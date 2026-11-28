@@ -15,6 +15,9 @@ import {
   oneItemPackageRoot,
 } from "@/lib/stream/item";
 
+// These vectors were recorded on r9 (its "6529 Works" signing names and hash labels).
+window.localStorage.setItem("stream-sepolia-instance", "r9");
+
 // Answers recorded from r9's SepoliaOpenGate (oneItemPackage, mediaHashOf) for these drafts.
 const draft = {
   artist: vectors.draft.artist as Hex,

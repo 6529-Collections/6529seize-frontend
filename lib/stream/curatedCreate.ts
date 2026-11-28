@@ -1,6 +1,7 @@
 import {
   BaseError,
   ContractFunctionRevertedError,
+  zeroAddress,
   hashTypedData,
   keccak256,
   parseEventLogs,
@@ -23,9 +24,12 @@ import {
 import { artistIdFor } from "./accounts";
 import { chainDeadline, deadlineStillUsable } from "./chainTime";
 import { getStreamClient } from "./client";
-import type { StoredFile } from "./content";
-import { cc0TextFileId, extrasDraft, fileIdOf, tokenIdFromStart, type CreateIo, type SigningIo, type WorkExtras } from "./create";
+import { toStoredFile, type StoredFile } from "./content";
+import { cc0TextFileId, extrasDraft, fileIdOf, storeFile, tokenIdFromStart, type CreateIo, type SigningIo, type WorkExtras } from "./create";
+import { encodePackageFile, PACKAGE_FILE_MIME } from "./packageFile";
+import { CURATED_START_FILE_MIME, encodeCuratedStartFile } from "./startFile";
 import { assertRunWallet, assertSignedBy, CreateRunError, sendWithKeptSignature } from "./createErrors";
+import { SHARE_DENOMINATOR, itemProblems } from "./collaborators";
 import { acceptanceTypedData, moveTypedData, type PackageAcceptance } from "./curatedSigning";
 import { profileDocHashOf, profileIdOf, walletProof } from "./independent";
 import { getStreamInstance } from "./instances";
@@ -61,6 +65,8 @@ export interface CuratedWorkContext {
   /** Edition cap (0 = none), or null for a 1/1 only. */
   readonly editionCap: number | null;
   readonly extras?: WorkExtras | undefined;
+  /** Credited collaborators; each must accept the package before the sale can start. */
+  readonly collaborators?: readonly Collaborator[] | undefined;
   /** The artist's ID in Accounts, read from the chain (an address's own number only for a new account). */
   artistId?: bigint;
   primaryFileId?: Hex;
@@ -161,6 +167,7 @@ export async function curatedPreflight(args: {
   readonly record: StoredFile;
   readonly editionCap: number | null;
   readonly extras?: WorkExtras | undefined;
+  readonly collaborators?: readonly Collaborator[] | undefined;
   readonly account: Address;
 }): Promise<{ sharedCollectionId: bigint | null }> {
   const client = getStreamClient();
@@ -211,12 +218,37 @@ export async function curatedPreflight(args: {
       record: args.record,
       editionCap: args.editionCap,
       extras: args.extras,
+      collaborators: args.collaborators,
     })
   );
   if (itemHashOf(item) !== minted.itemHash) {
     throw new CreateRunError("contentMinted", "this image is already a work on this instance");
   }
   return { sharedCollectionId };
+}
+
+/** A credited collaborator and its share of the artist portion (out of 100,000), paid at its address. */
+export interface Collaborator {
+  readonly account: Address;
+  readonly share: number;
+}
+
+/**
+ * The parties and payees for a work with collaborators: each collaborator is a
+ * party paid at its address, the lead keeps the rest through its account.
+ * Nothing extra for a work by one artist (the item builder's default).
+ */
+function splitDraft(leadArtistId: bigint, collaborators: readonly Collaborator[] | undefined) {
+  if (!collaborators || collaborators.length === 0) return {};
+  const taken = collaborators.reduce((sum, entry) => sum + entry.share, 0);
+  if (taken >= SHARE_DENOMINATOR) throw new CreateRunError("invalidSplit", "the collaborators' shares leave the artist nothing");
+  return {
+    collaborators: collaborators.map((entry) => entry.account),
+    payees: [
+      ...collaborators.map((entry) => ({ artistId: 0n, account: entry.account, share: entry.share })),
+      { artistId: leadArtistId, account: zeroAddress, share: SHARE_DENOMINATOR - taken },
+    ],
+  };
 }
 
 /** The draft of a run's item, from what the page shows (pure, except the CC0 text file ID read). */
@@ -228,8 +260,10 @@ async function curatedDraftOf(args: {
   readonly record: StoredFile;
   readonly editionCap: number | null;
   readonly extras?: WorkExtras | undefined;
+  readonly collaborators?: readonly Collaborator[] | undefined;
 }) {
   return {
+    ...splitDraft(args.artistId, args.collaborators),
     artist: args.artist,
     artistId: args.artistId,
     collectionId: args.collectionId,
@@ -286,10 +320,13 @@ async function prepareCuratedItem(context: CuratedWorkContext) {
     record: context.record,
     editionCap: context.editionCap,
     extras: context.extras,
+    collaborators: context.collaborators,
   });
   context.primaryFileId ??= draft.primaryFileId;
   context.recordFileId ??= draft.recordFileId;
   const item = buildItem(draft);
+  // The party and payee rules, before anything is approved or signed.
+  if (itemProblems(item).length > 0) throw new CreateRunError("invalidSplit", itemProblems(item).map((problem) => problem.rule).join(", "));
   const itemHash = itemHashOf(item);
   const packageRoot = oneItemPackageRoot(itemHash);
   const [gateItemHash, gateRoot] = await getStreamClient().readContract({
@@ -300,6 +337,19 @@ async function prepareCuratedItem(context: CuratedWorkContext) {
   });
   if (gateItemHash !== itemHash || gateRoot !== packageRoot) {
     throw new CreateRunError("digestMismatch", "the gate's item hash differs from the page's");
+  }
+  // Every item rule the start would apply, checked now, before anyone approves or signs.
+  // A refusal throws the contract's named error.
+  if (getStreamInstance().itemPreview) {
+    await getStreamClient().readContract({
+      address: getStreamInstance().addresses.packageRegistry,
+      abi: packageRegistryAbi,
+      functionName: "preview",
+      args: [
+        getStreamInstance().addresses.stream,
+        encodeStreamMint({ packageRoot, item, proof: [], nonce: 0n, deadline: 0n, signature: "0x" }),
+      ],
+    });
   }
   context.item = item;
   context.mediaList = mediaListOf(draft);
@@ -375,6 +425,19 @@ async function profileFieldsOf(account: Address): Promise<{ profileId: Hex; prof
 /** The artist accepts the package: one signature, then the transaction. */
 export async function acceptCuratedPackage(context: CuratedWorkContext, io: SigningIo): Promise<boolean> {
   const { packageRoot } = await ensurePrepared(context, io.account);
+  return acceptPackageRoot(context, packageRoot, io);
+}
+
+/** Where a kept acceptance lives: a run's context, or a collaborator's acceptance state. */
+export interface AcceptanceHolder {
+  heldAcceptance?: { readonly packageRoot: Hex; readonly acceptance: PackageAcceptance; readonly signature: Hex };
+}
+
+/**
+ * Any party (the lead or a collaborator) accepts a package root: one
+ * signature, then the transaction. False when this wallet already accepted.
+ */
+export async function acceptPackageRoot(holder: AcceptanceHolder, packageRoot: Hex, io: SigningIo): Promise<boolean> {
   const client = getStreamClient();
   const registry = getStreamInstance().addresses.packageRegistry;
   const accepted = await client.readContract({
@@ -384,9 +447,9 @@ export async function acceptCuratedPackage(context: CuratedWorkContext, io: Sign
     args: [packageRoot, io.account],
   });
   if (accepted !== 0n) return false;
-  const { acceptance, signature } = await acceptanceSignature(context, io, packageRoot);
+  const { acceptance, signature } = await acceptanceSignature(holder, io, packageRoot);
   // Kept until the send succeeds, so a rejected or lost send reuses it; dropped if the contract refuses it.
-  context.heldAcceptance = { packageRoot, acceptance, signature };
+  holder.heldAcceptance = { packageRoot, acceptance, signature };
   await sendWithKeptSignature(
     () =>
       io.send(
@@ -397,15 +460,15 @@ export async function acceptCuratedPackage(context: CuratedWorkContext, io: Sign
           args: [packageRoot, acceptance, walletProof(io.account, signature)],
         })
       ),
-    () => delete context.heldAcceptance
+    () => delete holder.heldAcceptance
   );
-  delete context.heldAcceptance;
+  delete holder.heldAcceptance;
   return true;
 }
 
 /** The acceptance kept from an earlier try while it is still usable, else a new signature. */
-async function acceptanceSignature(context: CuratedWorkContext, io: SigningIo, packageRoot: Hex) {
-  const held = context.heldAcceptance;
+async function acceptanceSignature(holder: AcceptanceHolder, io: SigningIo, packageRoot: Hex) {
+  const held = holder.heldAcceptance;
   if (
     held?.packageRoot === packageRoot &&
     sameAddress(held.acceptance.account, io.account) &&
@@ -458,7 +521,7 @@ export async function nextMoveNonce(artistId: bigint): Promise<bigint> {
  * else's work: that stops the run instead of being adopted.
  */
 async function mintedTokenOf(context: CuratedWorkContext, itemHash: Hex): Promise<bigint> {
-  const minted = await mintedFromContent(context.media.sha256);
+  const minted = await mintedFromContent(context.item?.contentHash ?? context.media.sha256);
   if (minted.tokenId === 0n) return 0n;
   if (minted.itemHash !== itemHash) throw new CreateRunError("contentMinted", "this image is already another work");
   return minted.tokenId;
@@ -606,4 +669,105 @@ export async function completeCuratedRecord(context: CuratedWorkContext, io: Cre
     sent = true;
   }
   return sent;
+}
+
+/**
+ * For a work with collaborators: stores the item and its media list as a
+ * public package file, so each collaborator's page can find and check it.
+ * Skipped for a work by one artist, and when the same file is stored already.
+ */
+export async function publishPackageFile(context: CuratedWorkContext, io: CreateIo): Promise<boolean> {
+  if (!context.collaborators || context.collaborators.length === 0) return false;
+  const { item, mediaList, packageRoot } = await ensurePrepared(context, io.account);
+  const file = await toStoredFile(encodePackageFile(packageRoot, item, mediaList), PACKAGE_FILE_MIME);
+  return (await storeFile(file, io)).sent;
+}
+
+/**
+ * Passes once every party has accepted the package; until then it stops the
+ * run with a named reason (nothing is sent), and "Continue" checks again.
+ */
+export async function waitForCollaborators(context: CuratedWorkContext, io: CreateIo): Promise<boolean> {
+  const { item, packageRoot } = await ensurePrepared(context, io.account);
+  const accepted = await Promise.all(
+    item.parties.map((party) =>
+      getStreamClient().readContract({
+        address: getStreamInstance().addresses.packageRegistry,
+        abi: packageRegistryAbi,
+        functionName: "acceptedAs",
+        args: [packageRoot, party.account],
+      })
+    )
+  );
+  const waiting = accepted.filter((value) => value === 0n).length;
+  if (waiting > 0) throw new CreateRunError("waitingForParties", `${waiting} parties have not accepted yet`);
+  return false;
+}
+
+/**
+ * A run rebuilt from a stored package, for the lead to start the sale from the
+ * Activity page once every collaborator has accepted. Its files are on chain
+ * already; only the item, media list and root are needed from here on.
+ */
+export function contextFromPackage(pkg: {
+  readonly packageRoot: Hex;
+  readonly item: PackageItem;
+  readonly media: readonly MediaFile[];
+  readonly itemHash: Hex;
+}): CuratedWorkContext {
+  return {
+    artist: pkg.item.parties[0]!.account,
+    // The stored files are not needed after the package exists; the content hash comes from the item.
+    media: { sha256: pkg.item.contentHash } as StoredFile,
+    record: {} as StoredFile,
+    collectionId: pkg.item.collectionId,
+    editionCap: pkg.item.kind === 1 ? pkg.item.edition.maxCount : null,
+    item: pkg.item,
+    mediaList: [...pkg.media],
+    itemHash: pkg.itemHash,
+    packageRoot: pkg.packageRoot,
+  };
+}
+
+/** A shelved start stays valid this long: the artist signs once, anyone starts later. */
+const SHELF_LIFETIME_S = 30 * 86_400;
+
+/**
+ * "Let anyone start the sale": instead of starting now, the artist signs the
+ * move with a long deadline and a random high nonce (so later runs, which take
+ * the first unused nonce, never spend it), and the signed start request is
+ * stored as a public curated start file. Anyone can then start the sale with
+ * one click (SaleStarter.start); the page checks it by simulating that call.
+ */
+export async function shelveCuratedStart(context: CuratedWorkContext, io: SigningIo): Promise<boolean> {
+  const { item, mediaList, itemHash, packageRoot } = await ensurePrepared(context, io.account);
+  if ((await mintedTokenOf(context, itemHash)) > 0n) return false;
+  const instance = getStreamInstance();
+  const client = getStreamClient();
+  const nonce = (1n << 64n) + BigInt(toHex(crypto.getRandomValues(new Uint8Array(8))));
+  const move: MoveToStream = { packageRoot, itemHash, nonce, deadline: await chainDeadline(SHELF_LIFETIME_S) };
+  const typedData = moveTypedData(instance.addresses.packageRegistry, move);
+  const expected = await client.readContract({
+    address: instance.addresses.packageRegistry,
+    abi: packageRegistryAbi,
+    functionName: "moveDigest",
+    args: [packageRoot, itemHash, nonce, move.deadline],
+  });
+  if (hashTypedData(typedData) !== expected) {
+    throw new CreateRunError("digestMismatch", "MoveToStream typed data does not match the contract");
+  }
+  const signature = await io.signTypedData(typedData);
+  await assertSignedBy({ ...typedData, signature } as never, io.account);
+  const request = encodeStreamMint({ packageRoot, item, proof: [], nonce, deadline: move.deadline, signature: walletProof(io.account, signature) });
+  // Stored only if the start would go through now.
+  await client.simulateContract({
+    address: instance.addresses.saleStarter,
+    abi: saleStarterAbi,
+    functionName: "start",
+    args: [instance.addresses.englishAuction, instance.addresses.stream, request, mediaList],
+    account: io.account,
+  });
+  const file = await toStoredFile(encodeCuratedStartFile(request, mediaList), CURATED_START_FILE_MIME);
+  await storeFile(file, io);
+  return true;
 }

@@ -26,6 +26,7 @@ import { TxAction } from "./TxAction";
 import { useNow } from "./useStreamData";
 import { WorkTitle } from "./WorkTitle";
 import { useStreamWallet, WalletGate } from "./WalletGate";
+import { PendingPackages } from "./PendingPackages";
 import { StreamLoading } from "./StreamLoading";
 
 const LINK = "tw-text-iron-100 tw-underline tw-decoration-white/20 tw-underline-offset-4 hover:tw-text-white";
@@ -181,6 +182,7 @@ function ActivityBody({ viewer }: { readonly viewer: Address }) {
   return (
     <div className="tw-flex tw-flex-col tw-gap-5">
       {empty ? <p className="tw-m-0 tw-text-sm tw-text-iron-400">{t(locale, "streamSepolia.me.empty")}</p> : null}
+      <PendingPackages viewer={viewer} />
       <EscrowLine viewer={viewer} />
       {oneOfOneBids.length > 0 ? (
         <Section title={t(locale, "streamSepolia.me.oneBids")}>

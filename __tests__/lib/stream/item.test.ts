@@ -9,6 +9,9 @@ import {
 } from "@/lib/stream/item";
 import type { Hex } from "viem";
 
+// These vectors were recorded on r9 (its "6529 Works" signing names and hash labels).
+window.localStorage.setItem("stream-sepolia-instance", "r9");
+
 describe("6529 Works item encoding", () => {
   const decoded = itemFromStartCalldata(fixture.input as Hex, false);
 

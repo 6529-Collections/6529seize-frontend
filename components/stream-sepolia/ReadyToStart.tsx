@@ -1,20 +1,18 @@
 "use client";
 
-import { englishAuctionAbi } from "@/lib/stream/abis";
 import { useRouter } from "next/navigation";
+import { useState } from "react";
 
 import { THE_MEMES_GRID_CLASS_NAME } from "@/components/the-memes/theMemesLayout";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/stream-sepolia";
-import { getStreamInstance } from "@/lib/stream/instances";
 import type { PendingStart } from "@/lib/stream/startFile";
+import { publishStartedWork, startFromFile } from "@/lib/stream/startShelf";
 
-import { tokenIdFromStart } from "@/lib/stream/create";
-import { streamTx } from "@/lib/stream/streamTx";
 
 import { workHref } from "./StreamNav";
-import { TxAction } from "./TxAction";
+import { StepRunner, type Step } from "./StepRunner";
 import { formatSpan } from "./format";
 import { usePendingStarts, useSaleTerms, useStartPreview } from "./useStreamData";
 import { useStreamWallet, WalletGate } from "./WalletGate";
@@ -28,6 +26,25 @@ function StartCard({ start, canSend }: { readonly start: PendingStart; readonly 
   const preview = useStartPreview(start);
   const terms = useSaleTerms();
   const title = preview.data?.title ?? t(locale, "streamSepolia.start.untitled");
+  const [run] = useState<{ tokenId?: bigint }>(() => ({}));
+  const steps: Step<{ tokenId?: bigint }>[] = [
+    {
+      id: "start",
+      label: t(locale, "streamSepolia.start.button"),
+      help: t(locale, "streamSepolia.start.help"),
+      run: async (ctx, io) => {
+        if (ctx.tokenId !== undefined) return false;
+        ctx.tokenId = await startFromFile(start, io);
+        return true;
+      },
+    },
+    {
+      id: "publish",
+      label: t(locale, "streamSepolia.start.publish"),
+      help: t(locale, "streamSepolia.start.publishHelp"),
+      run: (ctx, io) => (ctx.tokenId === undefined ? Promise.resolve(false) : publishStartedWork(start, ctx.tokenId, io)),
+    },
+  ];
   return (
     <li className="tw-flex tw-flex-col tw-gap-3">
       <div className="tw-flex tw-aspect-square tw-w-full tw-items-center tw-justify-center tw-overflow-hidden tw-rounded-lg tw-bg-iron-950">
@@ -47,38 +64,31 @@ function StartCard({ start, canSend }: { readonly start: PendingStart; readonly 
         ) : null}
       </div>
       {canSend ? (
-        <TxAction
-          fullWidth
-          label={t(locale, "streamSepolia.start.button")}
-          description={t(locale, "streamSepolia.start.help")}
-          doneText={t(locale, "streamSepolia.start.done")}
-          onDone={(receipt) => {
+        <StepRunner
+          steps={steps}
+          context={run}
+          startLabel={t(locale, "streamSepolia.start.button")}
+          onFinished={(ctx) => {
             // Straight to the work, where opening its edition sale is the next action.
-            const tokenId = tokenIdFromStart(receipt, start.token);
-            if (tokenId !== null) router.push(workHref({ token: start.token, tokenId }));
+            if (ctx.tokenId !== undefined) router.push(workHref({ token: start.token, tokenId: ctx.tokenId }));
           }}
-          request={() => (streamTx({
-            address: getStreamInstance().addresses.englishAuction,
-            abi: englishAuctionAbi,
-            functionName: "start",
-            args: [start.token, start.request],
-          }))}
         />
       ) : null}
     </li>
   );
 }
 
-/** Approved works nobody has started yet. Anyone may start a sale. */
-export function ReadyToStart() {
+/** Approved works of one product nobody has started yet. Anyone may start a sale, with one click. */
+export function ReadyToStart({ kind }: { readonly kind: PendingStart["kind"] }) {
   const locale = useBrowserLocale();
   const pending = usePendingStarts();
   const wallet = useStreamWallet();
-  if (!pending.data || pending.data.length === 0) return null;
+  const starts = (pending.data ?? []).filter((start) => start.kind === kind);
+  if (starts.length === 0) return null;
   const canSend = !!wallet.address && wallet.onSepolia;
   return (
-    <section className="tw-mt-6" aria-labelledby="stream-ready-to-start">
-      <h3 id="stream-ready-to-start" className={LABEL}>
+    <section className="tw-mt-6" aria-labelledby={`stream-ready-to-start-${kind}`}>
+      <h3 id={`stream-ready-to-start-${kind}`} className={LABEL}>
         {t(locale, "streamSepolia.start.title")}
       </h3>
       {canSend ? null : (
@@ -88,7 +98,7 @@ export function ReadyToStart() {
         </div>
       )}
       <ul className={`tw-m-0 tw-mt-3 tw-list-none tw-p-0 ${THE_MEMES_GRID_CLASS_NAME}`}>
-        {pending.data.map((start) => (
+        {starts.map((start) => (
           <StartCard key={start.itemHash} start={start} canSend={canSend} />
         ))}
       </ul>

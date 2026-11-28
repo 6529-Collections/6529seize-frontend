@@ -1,4 +1,4 @@
-import { contentStoreAbi, englishAuctionAbi, independentRegistryAbi } from "./abis";
+import { contentStoreAbi, englishAuctionAbi, independentRegistryAbi, saleStarterAbi } from "./abis";
 import {
   decodeAbiParameters,
   encodeAbiParameters,
@@ -10,7 +10,7 @@ import {
 
 import { getStreamClient } from "./client";
 import { getStreamInstance } from "./instances";
-import { decodeIndependentMint, encodeIndependentMint, itemHashOf, type MediaFile, type PackageItem } from "./item";
+import { decodeIndependentMint, decodeStreamMint, encodeIndependentMint, itemHashOf, type MediaFile, type PackageItem } from "./item";
 import { mediaDataUrl } from "./content";
 import { readVerifiedFile } from "./files";
 import { scanLogs } from "./reads";
@@ -38,6 +38,8 @@ export function encodeStartFile(token: Address, item: PackageItem, media: readon
 }
 
 export interface PendingStart {
+  /** "independent": EnglishAuction.start(token, request); "curated": SaleStarter.start with the artist's signed move. */
+  readonly kind: "independent" | "curated";
   readonly token: Address;
   readonly item: PackageItem;
   readonly media: readonly MediaFile[];
@@ -51,7 +53,41 @@ function decodeStartFile(data: Hex): PendingStart | null {
     const [token, request] = decodeAbiParameters(START_FILE_PARAMS, data);
     const mint = decodeIndependentMint(request);
     if (!mint) return null;
-    return { token, item: mint.item, media: mint.media, request, itemHash: itemHashOf(mint.item) };
+    return { kind: "independent", token, item: mint.item, media: mint.media, request, itemHash: itemHashOf(mint.item) };
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * A curated work its artist chose to let anyone start: the start request with
+ * the artist's signed move (long deadline) and the media list, as
+ * SaleStarter.start takes them. Same convention and checks as above.
+ */
+export const CURATED_START_FILE_MIME = "application/vnd.6529.stream-curated-start";
+
+const CURATED_START_FILE_PARAMS = [
+  { type: "bytes" },
+  {
+    type: "tuple[]",
+    components: [
+      { name: "fileId", type: "bytes32" },
+      { name: "sha256Hash", type: "bytes32" },
+      { name: "role", type: "uint8" },
+    ],
+  },
+] as const;
+
+export function encodeCuratedStartFile(request: Hex, media: readonly MediaFile[]): Uint8Array {
+  return hexToBytes(encodeAbiParameters(CURATED_START_FILE_PARAMS, [request, media]));
+}
+
+function decodeCuratedStartFile(data: Hex, stream: Address): PendingStart | null {
+  try {
+    const [request, media] = decodeAbiParameters(CURATED_START_FILE_PARAMS, data);
+    const mint = decodeStreamMint(request);
+    if (!mint) return null;
+    return { kind: "curated", token: stream, item: mint.item, media, request, itemHash: itemHashOf(mint.item) };
   } catch {
     return null;
   }
@@ -59,14 +95,34 @@ function decodeStartFile(data: Hex): PendingStart | null {
 
 const MANIFEST_REGISTERED = getAbiItem({ abi: contentStoreAbi, name: "ManifestRegistered" });
 
-/** Works their artists approved whose sale nobody has started yet. */
+/** The start call of a pending start, as anyone sends it. */
+export function startCallOf(start: PendingStart) {
+  const instance = getStreamInstance();
+  return start.kind === "curated"
+    ? {
+        address: instance.addresses.saleStarter,
+        abi: saleStarterAbi,
+        functionName: "start",
+        args: [instance.addresses.englishAuction, instance.addresses.stream, start.request, start.media],
+      } as const
+    : {
+        address: instance.addresses.englishAuction,
+        abi: englishAuctionAbi,
+        functionName: "start",
+        args: [start.token, start.request],
+      } as const;
+}
+
+/** Works their artists approved whose sale nobody has started yet, on either product. */
 export async function findStartableItems(): Promise<PendingStart[]> {
   const instance = getStreamInstance();
   const client = getStreamClient();
   const manifests = await scanLogs({ address: instance.addresses.contentStore, event: MANIFEST_REGISTERED });
-  const startFiles = manifests.filter((log) => log.args.mimeType === START_FILE_MIME && log.args.length <= 8_192n);
+  const files = manifests.filter(
+    (log) => (log.args.mimeType === START_FILE_MIME || log.args.mimeType === CURATED_START_FILE_MIME) && log.args.length <= 8_192n
+  );
   const decoded = await Promise.all(
-    startFiles.map(async (log) => {
+    files.map(async (log) => {
       const data = await client
         .readContract({
           address: instance.addresses.contentStore,
@@ -75,36 +131,43 @@ export async function findStartableItems(): Promise<PendingStart[]> {
           args: [log.args.fileId, 0n, log.args.length],
         })
         .catch(() => null);
-      return data ? decodeStartFile(data) : null;
+      if (!data) return null;
+      return log.args.mimeType === CURATED_START_FILE_MIME
+        ? decodeCuratedStartFile(data, instance.addresses.stream)
+        : decodeStartFile(data);
     })
   );
-  const candidates = decoded.filter((entry): entry is PendingStart => entry !== null);
+  const seen = new Set<Hex>();
+  const candidates = decoded.filter((entry): entry is PendingStart => {
+    if (!entry || seen.has(entry.itemHash)) return false;
+    seen.add(entry.itemHash);
+    return true;
+  });
+  // An Independent item must still be approved and unused in its contract's registry.
   const approvals = await Promise.all(
     candidates.map((entry) =>
-      client
-        .readContract({
-          address: instance.addresses.independentRegistry,
-          abi: independentRegistryAbi,
-          functionName: "itemOf",
-          args: [entry.token, entry.itemHash],
-        })
-        .catch(() => null)
+      entry.kind === "curated"
+        ? Promise.resolve(null)
+        : client
+            .readContract({
+              address: instance.addresses.independentRegistry,
+              abi: independentRegistryAbi,
+              functionName: "itemOf",
+              args: [entry.token, entry.itemHash],
+            })
+            .catch(() => null)
     )
   );
-  const approved = candidates.filter((_entry, index) => {
+  const approved = candidates.filter((entry, index) => {
+    if (entry.kind === "curated") return true;
     const approval = approvals[index];
     return !!approval && approval.approved && !approval.used;
   });
-  // Offer only starts the contract would accept right now.
+  // Offer only starts the contracts would accept right now (a curated one checks the signed move too).
   const simulated = await Promise.all(
     approved.map((entry) =>
       client
-        .simulateContract({
-          address: instance.addresses.englishAuction,
-          abi: englishAuctionAbi,
-          functionName: "start",
-          args: [entry.token, entry.request],
-        })
+        .simulateContract(startCallOf(entry) as never)
         .then(() => true)
         .catch(() => false)
     )
@@ -113,7 +176,7 @@ export async function findStartableItems(): Promise<PendingStart[]> {
 }
 
 /** The title and picture of a work waiting to start, from its stored record and media. */
-export async function readStartPreview(start: PendingStart): Promise<{ title: string | null; image: string | null }> {
+export async function readStartPreview(start: Pick<PendingStart, "item" | "media">): Promise<{ title: string | null; image: string | null }> {
   // Both files are checked against the store's recorded hash; the image also against the
   // hash the start request names for it.
   const [record, primary] = await Promise.all([

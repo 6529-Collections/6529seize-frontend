@@ -74,7 +74,9 @@ async function contractLogs(address: Address): Promise<Log[]> {
       for (let start = current.to + 1n; start <= latest; start += LOG_WINDOW) {
         const windowEnd = start + LOG_WINDOW - 1n;
         const end = windowEnd > latest ? latest : windowEnd;
-        const logs = await client.getLogs({ address, fromBlock: start, toBlock: end });
+        const logs = await logsOrBehind(() => client.getLogs({ address, fromBlock: start, toBlock: end }));
+        // The log node is still behind the head after retries: keep what is scanned, finish next time.
+        if (logs === null) break;
         // An abandoned scan that finishes late must not add its window twice.
         if (current.pending !== scan || start !== current.to + 1n) break;
         current.logs.push(...(logs as Log[]));
@@ -87,6 +89,31 @@ async function contractLogs(address: Address): Promise<Log[]> {
   })();
   current.pending = scan;
   return scan;
+}
+
+/** A log node one block behind the node that answered the head (publicnode does this). */
+function isBehindHead(error: unknown): boolean {
+  return error instanceof Error && /beyond current head/i.test(`${error.message} ${(error as { details?: string }).details ?? ""}`);
+}
+
+const BEHIND_HEAD_RETRIES = 3;
+const BEHIND_HEAD_WAIT_MS = 1_500;
+
+/**
+ * getLogs, retried up to three times when the node serving logs is behind the
+ * head the scan read (and only then). Null if it is still behind, so the scan
+ * keeps the windows it has and continues from there next time instead of failing.
+ */
+async function logsOrBehind<T>(read: () => Promise<T>): Promise<T | null> {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await read();
+    } catch (error) {
+      if (!isBehindHead(error)) throw error;
+      if (attempt >= BEHIND_HEAD_RETRIES) return null;
+      await new Promise((resolve) => setTimeout(resolve, BEHIND_HEAD_WAIT_MS));
+    }
+  }
 }
 
 /** One event's logs from a contract, optionally filtered by indexed arguments. */

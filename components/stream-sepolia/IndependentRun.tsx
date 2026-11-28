@@ -73,6 +73,7 @@ function IndependentSteps({
     extras: files.extras,
   }));
   const chunks = context.media.chunks.length;
+  const [shelved, setShelved] = useState(false);
   const steps: Step<IndependentWorkContext>[] = [
     {
       id: "media",
@@ -116,7 +117,9 @@ function IndependentSteps({
       run: (ctx, io) => startIndependentSale(ctx, io),
     },
   ];
-  if (draft.editions && editionsToken) {
+  // "Let anyone start the sale later": the start file stored above lets anyone start it from the home page.
+  if (draft.shelve) steps.pop();
+  if (!draft.shelve && draft.editions && editionsToken) {
     steps.push({
       id: "edition",
       label: t(locale, "streamSepolia.create.step.edition"),
@@ -126,12 +129,21 @@ function IndependentSteps({
       run: (ctx, io) => openIndependentEdition(ctx, io),
     });
   }
-  steps.push({
-    id: "facts",
-    label: t(locale, "streamSepolia.create.step.facts"),
-    help: t(locale, "streamSepolia.create.step.factsHelp"),
-    run: (ctx, io) => openWorkRecord(ctx, io),
-  });
+  if (!draft.shelve) {
+    steps.push({
+      id: "facts",
+      label: t(locale, "streamSepolia.create.step.facts"),
+      help: t(locale, "streamSepolia.create.step.factsHelp"),
+      run: (ctx, io) => openWorkRecord(ctx, io),
+    });
+  }
+  if (shelved) {
+    return (
+      <p role="status" className="tw-m-0 tw-text-sm tw-font-semibold tw-text-emerald-400">
+        {t(locale, "streamSepolia.create.shelvedDone")}
+      </p>
+    );
+  }
   return (
     <>
       <RunHeader
@@ -146,6 +158,10 @@ function IndependentSteps({
         context={context}
         startLabel={t(locale, "streamSepolia.create.go")}
         onFinished={(ctx) => {
+          if (draft.shelve) {
+            setShelved(true);
+            return;
+          }
           if (ctx.tokenId !== undefined) onDone({ token: ctx.token, tokenId: ctx.tokenId, editions: draft.editions });
         }}
       />

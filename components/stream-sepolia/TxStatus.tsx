@@ -62,6 +62,8 @@ const KNOWN_ERRORS: Record<string, MessageKey> = {
   InvalidItem: "streamSepolia.tx.error.invalidItem",
   InvalidMintRequest: "streamSepolia.tx.error.invalidItem",
   wrongSigner: "streamSepolia.tx.error.wrongSigner",
+  waitingForParties: "streamSepolia.tx.error.waitingForParties",
+  invalidSplit: "streamSepolia.tx.error.invalidSplit",
 };
 
 const LINK_CLASS =

@@ -65,6 +65,32 @@ interface WorkDraft {
   readonly preview?: { readonly fileId: Hex; readonly sha256: Hex } | undefined;
   /** Edition terms: undefined for a 1/1 only; maxCount 0 means no cap. */
   readonly edition?: { readonly maxCount: number } | undefined;
+  /** Credited collaborators after the lead artist; each must accept the package too. */
+  readonly collaborators?: readonly Address[] | undefined;
+  /** The payees of the artist portion; by default everything to the artist's account. */
+  readonly payees?: readonly Payee[] | undefined;
+}
+
+type Payee = PackageItem["payees"][number];
+
+/**
+ * Payees in the one order the contracts accept: strictly ascending by artist
+ * ID, then by address (Splits, `PayeesNotCanonical`). The SDK's `canonicalPayees`.
+ */
+function canonicalPayees(payees: readonly Payee[]): Payee[] {
+  const sorted = [...payees].sort((a, b) => {
+    if (a.artistId !== b.artistId) return a.artistId < b.artistId ? -1 : 1;
+    const [left, right] = [BigInt(a.account), BigInt(b.account)];
+    if (left === right) return 0;
+    return left < right ? -1 : 1;
+  });
+  sorted.forEach((payee, index) => {
+    const previous = sorted[index - 1];
+    if (previous?.artistId === payee.artistId && BigInt(previous.account) === BigInt(payee.account)) {
+      throw new Error("the same payee is listed twice");
+    }
+  });
+  return sorted;
 }
 
 
@@ -95,14 +121,19 @@ export function buildItem(draft: WorkDraft): PackageItem {
     contentHash: draft.contentHash,
     mediaHash: mediaHashOf(media),
     recordFileId: draft.recordFileId,
-    parties: [{ account: draft.artist, role: PARTY_ROLE.ARTIST }],
-    payees: [
-      {
-        artistId: draft.artistId ?? BigInt(draft.artist),
-        account: CURRENCY_ETH,
-        share: RATE_DENOMINATOR,
-      },
+    parties: [
+      { account: draft.artist, role: PARTY_ROLE.ARTIST },
+      ...(draft.collaborators ?? []).map((account) => ({ account, role: PARTY_ROLE.COLLABORATOR })),
     ],
+    payees: canonicalPayees(
+      draft.payees ?? [
+        {
+          artistId: draft.artistId ?? BigInt(draft.artist),
+          account: CURRENCY_ETH,
+          share: RATE_DENOMINATOR,
+        },
+      ]
+    ),
     license: draft.license ?? { spdxId: "CC0-1.0", textFileId: draft.cc0TextFileId },
     seedPolicy: SEED_POLICY_NONE,
     seed: ZERO_HASH,
@@ -187,6 +218,16 @@ export function encodeStreamMint(args: {
       move: { nonce: args.nonce, deadline: args.deadline, signature: args.signature },
     },
   ]);
+}
+
+/** Decodes `abi.encode(StreamMintRequest)` (a curated start request), or null. */
+export function decodeStreamMint(request: Hex): { packageRoot: Hex; item: PackageItem } | null {
+  try {
+    const [mint] = decodeAbiParameters(STREAM_MINT_PARAMS, request);
+    return { packageRoot: mint.packageRoot, item: mint.item };
+  } catch {
+    return null;
+  }
 }
 
 /** Decodes `abi.encode(IIndependentStream.IndependentMint)`. */
