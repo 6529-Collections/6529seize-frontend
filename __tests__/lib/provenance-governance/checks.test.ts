@@ -1,9 +1,11 @@
 /**
  * @jest-environment node
  */
+import type { PublicClient } from "viem";
 import { registryPins } from "@/lib/provenance-core/config/registries";
 import {
   buildGovernanceSafeTxs,
+  checkBeforeSigning,
   decodeGovernanceSafeTx,
   type GovernanceCheck,
   type GovernanceSafeTx,
@@ -158,6 +160,109 @@ describe("signingProblems", () => {
         detail: "A rule from a newer package.",
       },
     ]);
+  });
+
+  it("keeps a problem it does not name wherever the package lists it", () => {
+    const problems = signingProblems(
+      {
+        ...ok,
+        ownerIsPinnedSafe: false,
+        problems: [
+          "A rule from a newer package.",
+          "The registry's owner is not the pinned Safe.",
+        ],
+      },
+      pin,
+      freeze!
+    );
+    expect(problems).toContainEqual({
+      key: "provenance.governance.sign.problem.rule",
+      detail: "A rule from a newer package.",
+    });
+    expect(problems).toContainEqual({
+      key: "provenance.governance.sign.problem.owner",
+    });
+  });
+});
+
+// The vendored checkBeforeSigning, run on a chain where every check fails. Each problem it lists
+// must have its own name here, so no problem falls through to the package's words.
+describe("signingProblems against checkBeforeSigning", () => {
+  const OTHER = "0x000000000000000000000000000000000000bEEF";
+  const failingChain = {
+    getChainId: async () => 11155111,
+    getBlockNumber: async () => 100n,
+    // Code of no known build.
+    getCode: async () => "0x6002",
+    readContract: async ({ functionName }: { functionName: string }) => {
+      switch (functionName) {
+        case "owner":
+        case "pendingOwner":
+          return OTHER;
+        case "getOwners":
+          return [OTHER];
+        case "nonce":
+          return 21n;
+        case "VERSION":
+          return "1.1.1";
+        default:
+          throw new Error(functionName);
+      }
+    },
+  } as unknown as PublicClient;
+
+  it("names every problem for listed calls, risk and hash that differ from the SafeTx", async () => {
+    const [registration] = buildGovernanceSafeTxs(
+      pin,
+      [{ kind: "registerRecordType", literal: "TYPE_A" }],
+      19n
+    );
+    const g: GovernanceSafeTx = {
+      ...freeze!,
+      actions: registration!.actions,
+      risk: "normal",
+      hash: registration!.hash,
+    };
+    const check = await checkBeforeSigning(failingChain, pin, OTHER, g);
+    const problems = signingProblems(check, pin, g);
+    expect(problems.map((p) => p.key)).toEqual([
+      "provenance.governance.sign.problem.calls",
+      "provenance.governance.sign.problem.risk",
+      "provenance.governance.sign.problem.hash",
+      "provenance.governance.sign.problem.build",
+      "provenance.governance.sign.problem.safeVersion",
+      "provenance.governance.sign.problem.owner",
+      "provenance.governance.sign.problem.nonce",
+    ]);
+    expect(problems).toHaveLength(check.problems.length);
+  });
+
+  it("names the pending owner, the signer and the SafeTx rules", async () => {
+    const g: GovernanceSafeTx = {
+      ...accept!,
+      tx: { ...accept!.tx, value: 1n },
+    };
+    const check = await checkBeforeSigning(
+      failingChain,
+      pin,
+      "0x56ec02E81f5Cd36E49cA5382A5f55a00A4906F94",
+      g
+    );
+    const problems = signingProblems(check, pin, g);
+    expect(problems.map((p) => p.key)).toEqual([
+      "provenance.governance.sign.problem.rule",
+      "provenance.governance.sign.problem.hash",
+      "provenance.governance.sign.problem.build",
+      "provenance.governance.sign.problem.safeVersion",
+      "provenance.governance.sign.problem.pendingOwner",
+      "provenance.governance.sign.problem.signer",
+      "provenance.governance.sign.problem.nonce",
+    ]);
+    expect(problems[0]).toEqual({
+      key: "provenance.governance.sign.problem.rule",
+      detail: check.problems[0],
+    });
+    expect(problems).toHaveLength(check.problems.length);
   });
 });
 

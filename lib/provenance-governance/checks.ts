@@ -107,10 +107,18 @@ export function signingProblems(
   g: GovernanceSafeTx
 ): SigningProblem[] {
   const out = [...safeTxProblems(check, pin, g), ...chainProblems(check, g)];
-  // A newer package rule this list does not name still blocks signing, so its problems are shown
-  // in the package's own words rather than blocking without a reason.
-  for (const detail of check.problems.slice(out.length))
-    out.push({ key: "provenance.governance.sign.problem.rule", detail });
+  if (out.length === check.problems.length) return out;
+  // The package listed a problem this list does not name, such as a rule of a newer package. Its
+  // problems cannot be matched to the names above, so each one not already shown in its own words
+  // is added in them: none is lost, though a named problem may then show twice.
+  const shown = new Set(
+    out.flatMap((p) =>
+      p.key === "provenance.governance.sign.problem.rule" ? [p.detail] : []
+    )
+  );
+  for (const detail of check.problems)
+    if (!shown.has(detail))
+      out.push({ key: "provenance.governance.sign.problem.rule", detail });
   return out;
 }
 
