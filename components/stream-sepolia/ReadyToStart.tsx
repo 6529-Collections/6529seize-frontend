@@ -1,17 +1,15 @@
 "use client";
 
-import { englishAuctionAbi } from "@/lib/stream/abis";
 import { useRouter } from "next/navigation";
 
 import { THE_MEMES_GRID_CLASS_NAME } from "@/components/the-memes/theMemesLayout";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/stream-sepolia";
-import { getStreamInstance } from "@/lib/stream/instances";
-import type { PendingStart } from "@/lib/stream/startFile";
+import { startCallOf, type PendingStart } from "@/lib/stream/startFile";
 
 import { tokenIdFromStart } from "@/lib/stream/create";
-import { streamTx } from "@/lib/stream/streamTx";
+import type { StreamTxRequest as TxRequest } from "@/lib/stream/streamTx";
 
 import { workHref } from "./StreamNav";
 import { TxAction } from "./TxAction";
@@ -57,28 +55,24 @@ function StartCard({ start, canSend }: { readonly start: PendingStart; readonly 
             const tokenId = tokenIdFromStart(receipt, start.token);
             if (tokenId !== null) router.push(workHref({ token: start.token, tokenId }));
           }}
-          request={() => (streamTx({
-            address: getStreamInstance().addresses.englishAuction,
-            abi: englishAuctionAbi,
-            functionName: "start",
-            args: [start.token, start.request],
-          }))}
+          request={() => startCallOf(start) as unknown as TxRequest}
         />
       ) : null}
     </li>
   );
 }
 
-/** Approved works nobody has started yet. Anyone may start a sale. */
-export function ReadyToStart() {
+/** Approved works of one product nobody has started yet. Anyone may start a sale, with one click. */
+export function ReadyToStart({ kind }: { readonly kind: PendingStart["kind"] }) {
   const locale = useBrowserLocale();
   const pending = usePendingStarts();
   const wallet = useStreamWallet();
-  if (!pending.data || pending.data.length === 0) return null;
+  const starts = (pending.data ?? []).filter((start) => start.kind === kind);
+  if (starts.length === 0) return null;
   const canSend = !!wallet.address && wallet.onSepolia;
   return (
-    <section className="tw-mt-6" aria-labelledby="stream-ready-to-start">
-      <h3 id="stream-ready-to-start" className={LABEL}>
+    <section className="tw-mt-6" aria-labelledby={`stream-ready-to-start-${kind}`}>
+      <h3 id={`stream-ready-to-start-${kind}`} className={LABEL}>
         {t(locale, "streamSepolia.start.title")}
       </h3>
       {canSend ? null : (
@@ -88,7 +82,7 @@ export function ReadyToStart() {
         </div>
       )}
       <ul className={`tw-m-0 tw-mt-3 tw-list-none tw-p-0 ${THE_MEMES_GRID_CLASS_NAME}`}>
-        {pending.data.map((start) => (
+        {starts.map((start) => (
           <StartCard key={start.itemHash} start={start} canSend={canSend} />
         ))}
       </ul>

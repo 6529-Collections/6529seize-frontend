@@ -70,6 +70,8 @@ function ProductSection({
         <p className="tw-m-0 tw-mt-3 tw-text-sm tw-text-iron-500">{t(locale, "streamSepolia.home.none")}</p>
       ) : null}
       <Shelf title={t(locale, "streamSepolia.home.live")} sales={shelves.live} now={now} />
+      {/* Approved works anyone can put on sale with one click, right after the live ones. */}
+      {extra}
       <Shelf title={t(locale, "streamSepolia.home.sold")} sales={shelves.sold} now={now} />
       <Shelf title={t(locale, "streamSepolia.home.unsold")} sales={shelves.unsold} now={now} />
       <Shelf
@@ -78,7 +80,6 @@ function ProductSection({
         sales={shelves.finish}
         now={now}
       />
-      {extra}
     </section>
   );
 }
@@ -112,13 +113,19 @@ function Works({ sales, now }: { readonly sales: readonly SaleSummary[]; readonl
   return (
     <div className="tw-flex tw-flex-col tw-gap-2">
       <StreamHero featured={pickFeatured(shown, now)} now={now} />
-      <ProductSection title={t(locale, "streamSepolia.product.stream")} sales={curated} now={now} explainFinish />
+      <ProductSection
+        title={t(locale, "streamSepolia.product.stream")}
+        sales={curated}
+        now={now}
+        explainFinish
+        extra={<ReadyToStart kind="curated" />}
+      />
       <ProductSection
         title={t(locale, "streamSepolia.product.independent")}
         sales={independent}
         now={now}
         explainFinish={!curatedHasFinish}
-        extra={<ReadyToStart />}
+        extra={<ReadyToStart kind="independent" />}
       />
       <TestTokens sales={tests} now={now} />
     </div>

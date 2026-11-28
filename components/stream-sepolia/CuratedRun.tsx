@@ -22,6 +22,7 @@ import {
   openCuratedEdition,
   publishPackageFile,
   registerCuratedPackage,
+  shelveCuratedStart,
   startCuratedSale,
   waitForCollaborators,
   type Collaborator,
@@ -152,6 +153,7 @@ function CuratedSteps({
     collaborators: collaboratorsOf(draft),
   }));
   const withCollaborators = (run.collaborators ?? []).length > 0;
+  const [shelved, setShelved] = useState(false);
   const chunks = files.media.chunks.length;
   const needsCollection = sharedCollectionId === null;
   const steps: Step<CuratedWorkContext>[] = [
@@ -235,7 +237,16 @@ function CuratedSteps({
       run: (ctx, io) => startCuratedSale(ctx, io),
     }
   );
-  if (draft.editions) {
+  if (draft.shelve) {
+    // The artist signs the start now; anyone puts the work on sale later from the home page.
+    steps.pop();
+    steps.push({
+      id: "shelve",
+      label: t(locale, "streamSepolia.create.step.shelve"),
+      help: t(locale, "streamSepolia.create.step.shelveHelp"),
+      run: (ctx, io) => shelveCuratedStart(ctx, io),
+    });
+  } else if (draft.editions) {
     steps.push({
       id: "edition",
       label: t(locale, "streamSepolia.create.step.edition"),
@@ -245,16 +256,25 @@ function CuratedSteps({
       run: (ctx, io) => openCuratedEdition(ctx, io),
     });
   }
-  steps.push({
-    id: "facts",
-    label: t(locale, "streamSepolia.create.step.facts"),
-    help: t(locale, "streamSepolia.create.step.curatedFactsHelp"),
-    run: (ctx, io) => completeCuratedRecord(ctx, io),
-  });
+  if (!draft.shelve) {
+    steps.push({
+      id: "facts",
+      label: t(locale, "streamSepolia.create.step.facts"),
+      help: t(locale, "streamSepolia.create.step.curatedFactsHelp"),
+      run: (ctx, io) => completeCuratedRecord(ctx, io),
+    });
+  }
   // Files (chunks and registrations), collection, package, acceptance (sign + send),
   // start (sign + send), edition sale, record.
   const confirmations =
     chunks + 3 + extraConfirmations(files.extras) + (withCollaborators ? 2 : 0) + (needsCollection ? 1 : 0) + 1 + 2 + 2 + (draft.editions ? 1 : 0) + 1;
+  if (shelved) {
+    return (
+      <p role="status" className="tw-m-0 tw-text-sm tw-font-semibold tw-text-emerald-400">
+        {t(locale, "streamSepolia.create.shelvedDone")}
+      </p>
+    );
+  }
   return (
     <>
       <RunHeader
@@ -269,6 +289,10 @@ function CuratedSteps({
         context={run}
         startLabel={t(locale, "streamSepolia.create.go")}
         onFinished={(ctx) => {
+          if (draft.shelve) {
+            setShelved(true);
+            return;
+          }
           if (ctx.tokenId !== undefined) {
             onDone({ token: getStreamInstance().addresses.stream, tokenId: ctx.tokenId, editions: draft.editions });
           }

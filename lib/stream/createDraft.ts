@@ -23,6 +23,8 @@ export interface Draft {
   readonly preview: boolean;
   /** Credited collaborators on a 6529 Stream work, each with a share of the artist portion. */
   readonly collaborators: readonly CollaboratorDraft[];
+  /** 6529 Stream: sign the start now and let anyone start the sale later. */
+  readonly shelve: boolean;
 }
 
 /**

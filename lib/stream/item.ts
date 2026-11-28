@@ -220,6 +220,16 @@ export function encodeStreamMint(args: {
   ]);
 }
 
+/** Decodes `abi.encode(StreamMintRequest)` (a curated start request), or null. */
+export function decodeStreamMint(request: Hex): { packageRoot: Hex; item: PackageItem } | null {
+  try {
+    const [mint] = decodeAbiParameters(STREAM_MINT_PARAMS, request);
+    return { packageRoot: mint.packageRoot, item: mint.item };
+  } catch {
+    return null;
+  }
+}
+
 /** Decodes `abi.encode(IIndependentStream.IndependentMint)`. */
 export function decodeIndependentMint(
   request: Hex

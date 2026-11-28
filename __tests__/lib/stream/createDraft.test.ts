@@ -13,6 +13,7 @@ const draft: Draft = {
   licenseText: "",
   preview: false,
   collaborators: [],
+  shelve: false,
 };
 
 describe("parseCap", () => {

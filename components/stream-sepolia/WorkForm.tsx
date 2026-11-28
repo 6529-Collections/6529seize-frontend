@@ -27,6 +27,7 @@ export const EMPTY_DRAFT: Draft = {
   licenseText: "",
   preview: false,
   collaborators: [],
+  shelve: false,
 };
 
 function mediaHint(busy: boolean, media: Draft["media"], locale: SupportedLocale): string {
@@ -278,26 +279,46 @@ function CollaboratorsField({ draft, onChange }: { readonly draft: Draft; readon
   );
 }
 
-/** Also store a small preview made from the art, which the on-chain renderer can show inline. */
-function PreviewField({ draft, onChange }: { readonly draft: Draft; readonly onChange: (patch: Partial<Draft>) => void }) {
-  const locale = useBrowserLocale();
+/** A checkbox with a title and one line of help, in the form's boxed style. */
+function CheckField({
+  checked,
+  title,
+  help,
+  onChange,
+}: {
+  readonly checked: boolean;
+  readonly title: string;
+  readonly help: string;
+  readonly onChange: (checked: boolean) => void;
+}) {
   return (
     <div className="tw-rounded-lg tw-border tw-border-solid tw-border-white/[0.08] tw-p-3">
       <label className="tw-flex tw-items-start tw-gap-3 tw-text-sm tw-text-iron-100">
         <input
           type="checkbox"
           className="tw-mt-1 tw-accent-primary-500"
-          checked={draft.preview}
-          onChange={(event) => onChange({ preview: event.target.checked })}
+          checked={checked}
+          onChange={(event) => onChange(event.target.checked)}
         />
         <span>
-          <span className="tw-block tw-font-semibold">{t(locale, "streamSepolia.create.preview")}</span>
-          <span className="tw-block tw-text-xs tw-text-iron-400">
-            {t(locale, "streamSepolia.create.previewHelp", { kb: formatCount(MAX_PREVIEW_BYTES / 1024, locale) })}
-          </span>
+          <span className="tw-block tw-font-semibold">{title}</span>
+          <span className="tw-block tw-text-xs tw-text-iron-400">{help}</span>
         </span>
       </label>
     </div>
+  );
+}
+
+/** Also store a small preview made from the art, which the on-chain renderer can show inline. */
+function PreviewField({ draft, onChange }: { readonly draft: Draft; readonly onChange: (patch: Partial<Draft>) => void }) {
+  const locale = useBrowserLocale();
+  return (
+    <CheckField
+      checked={draft.preview}
+      title={t(locale, "streamSepolia.create.preview")}
+      help={t(locale, "streamSepolia.create.previewHelp", { kb: formatCount(MAX_PREVIEW_BYTES / 1024, locale) })}
+      onChange={(preview) => onChange({ preview })}
+    />
   );
 }
 
@@ -385,6 +406,14 @@ export function WorkForm({
       <EditionsField draft={draft} available={editionsAvailable} onChange={onChange} />
       {/* Collaborators are offered on 6529 Stream; on Independent Stream each needs a consent signature (not on these pages yet). */}
       {withRoyalty ? null : <CollaboratorsField draft={draft} onChange={onChange} />}
+      {withRoyalty ? null : (
+        <CheckField
+          checked={draft.shelve}
+          title={t(locale, "streamSepolia.create.shelve")}
+          help={t(locale, "streamSepolia.create.shelveHelp")}
+          onChange={(shelve) => onChange({ shelve })}
+        />
+      )}
       <LicenseField draft={draft} onChange={onChange} />
       <PreviewField draft={draft} onChange={onChange} />
     </div>
