@@ -1,4 +1,4 @@
-import { accountsAbi, editionAuctionAbi, englishAuctionAbi, independentEditionAuctionAbi, independentRegistryAbi, streamAbi, workFactsAbi } from "./abis";
+import { accountsAbi, editionAuctionAbi, englishAuctionAbi, independentEditionAuctionAbi, independentRegistryAbi, streamAbi, streamEditionsAbi, workFactsAbi } from "./abis";
 import {
   BaseError,
   ContractFunctionRevertedError,
@@ -465,11 +465,40 @@ export interface EditionDetail {
   readonly abandonable: boolean;
   readonly contractPaused: boolean;
   readonly bids: readonly EditionBidRow[];
-  /**
-   * The cap the sale opened with (`AuctionOpened.maxCount`, 0 = none). Once the
-   * supply is sealed the contract reports the final count as `maxCount`.
-   */
+  /** The creator's original cap: `AuctionOpened.maxCount` when the sale opened (0 = no cap). */
   readonly openedCap: number | null;
+  /** Copies minted so far, from the editions token's transfer events (mints from the zero address). */
+  readonly minted: bigint;
+  /**
+   * The maximum the supply was sealed at (`EditionSupplySealed`), or null until
+   * sealed. It is a maximum, not the number minted: copies can still be minted up to it.
+   */
+  readonly sealedMaximum: number | null;
+}
+
+const EDITION_SUPPLY_SEALED = getAbiItem({ abi: streamEditionsAbi, name: "EditionSupplySealed" });
+const EDITIONS_TRANSFER_SINGLE = getAbiItem({ abi: streamEditionsAbi, name: "TransferSingle" });
+const EDITIONS_TRANSFER_BATCH = getAbiItem({ abi: streamEditionsAbi, name: "TransferBatch" });
+
+/** Copies of one edition minted so far, and the maximum its supply was sealed at (null until sealed). */
+async function readEditionSupply(editionsToken: Address, tokenId: bigint): Promise<{ minted: bigint; sealedMaximum: number | null }> {
+  const [singles, batches, sealed] = await Promise.all([
+    scanLogs({ address: editionsToken, event: EDITIONS_TRANSFER_SINGLE }),
+    scanLogs({ address: editionsToken, event: EDITIONS_TRANSFER_BATCH }),
+    scanLogs({ address: editionsToken, event: EDITION_SUPPLY_SEALED, args: { editionId: tokenId } }),
+  ]);
+  let minted = 0n;
+  for (const log of singles) {
+    if (log.args.id === tokenId && isZeroAddress(log.args.from)) minted += log.args.value;
+  }
+  for (const log of batches) {
+    if (!isZeroAddress(log.args.from)) continue;
+    log.args.ids.forEach((id, index) => {
+      if (id === tokenId) minted += log.args.values[index] ?? 0n;
+    });
+  }
+  const last = sealed.at(-1);
+  return { minted, sealedMaximum: last ? Number(last.args.supply) : null };
 }
 
 /**
@@ -540,9 +569,11 @@ export async function readEdition(
       contractPaused: await read<boolean>("paused", []),
       bids: [],
       openedCap: null,
+      minted: 0n,
+      sealedMaximum: null,
     };
   }
-  const [endTimes, clearing, prices, totals, abandonable, paused, placed, raised, claimed, opened] =
+  const [endTimes, clearing, prices, totals, abandonable, paused, placed, raised, claimed, opened, supply] =
     await Promise.all([
       read<EditionDetail["endTimes"]>("endTimes"),
       read<NonNullable<EditionDetail["clearing"]>>("clearing").catch(() => null),
@@ -554,6 +585,7 @@ export async function readEdition(
       scanLogs({ address, event: EDITION_BID_RAISED, args: { saleId } }),
       scanLogs({ address, event: EDITION_BID_CLAIMED, args: { saleId } }),
       scanLogs({ address, event: AUCTION_OPENED, args: { saleId } }),
+      readEditionSupply(editionsToken, tokenId),
     ]);
   const stepOf = new Map<bigint, number>();
   const rows = new Map<bigint, { bidder: Address; step: number; quantity: number }>();
@@ -590,6 +622,8 @@ export async function readEdition(
     contractPaused: paused,
     bids,
     openedCap: opened[0] ? Number(opened[0].args.maxCount) : null,
+    minted: supply.minted,
+    sealedMaximum: supply.sealedMaximum,
   };
 }
 

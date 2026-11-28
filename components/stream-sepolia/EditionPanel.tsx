@@ -22,7 +22,7 @@ import {
 } from "@/lib/stream/editions";
 import { encodeEditionOpenData } from "@/lib/stream/item";
 import { quoteEditionBid, readStartItem, type EditionBidRow, type EditionDetail } from "@/lib/stream/reads";
-import { EDITION_STATUS, editionView, sameAddress, type EditionView } from "@/lib/stream/state";
+import { editionView, sameAddress, type EditionView } from "@/lib/stream/state";
 
 import { formatClock, formatCount, formatDuration, formatEth } from "./format";
 import { StreamIdentity } from "./StreamIdentity";
@@ -115,24 +115,27 @@ function Result({
 }
 
 /**
- * The edition cap. Once the supply is sealed the contract reports the final
- * count as its maximum, so the cap shown then is the one the sale opened with.
+ * Three separate numbers: copies minted, the maximum the supply was sealed at
+ * (a maximum, not a count: copies can still be minted up to it), and the
+ * creator's original cap from when the sale opened.
  */
 function CapLine({ detail }: { readonly detail: EditionDetail }) {
   const locale = useBrowserLocale();
-  const sealed = detail.sale.status === EDITION_STATUS.SETTLED;
   const cap = detail.openedCap ?? detail.sale.maxCount;
-  let text: string | null = null;
-  if (sealed) {
-    const count = formatCount(detail.sale.maxCount, locale);
-    text = cap > 0
-      ? t(locale, "streamSepolia.ed.capSealed", { count, cap: formatCount(cap, locale) })
-      : t(locale, "streamSepolia.ed.sealed", { count });
-  } else if (cap > 0) {
-    text = t(locale, "streamSepolia.ed.cap", { cap: formatCount(cap, locale) });
-  }
-  if (!text) return null;
-  return <p className="tw-m-0 tw-mt-1 tw-text-sm tw-text-iron-400">{text}</p>;
+  const rows: [string, string][] = [];
+  if (detail.minted > 0n) rows.push([t(locale, "streamSepolia.ed.minted"), formatCount(detail.minted, locale)]);
+  if (detail.sealedMaximum !== null) rows.push([t(locale, "streamSepolia.ed.sealedMaximum"), formatCount(detail.sealedMaximum, locale)]);
+  rows.push([t(locale, "streamSepolia.ed.creatorCap"), cap > 0 ? formatCount(cap, locale) : t(locale, "streamSepolia.ed.noCap")]);
+  return (
+    <dl className="tw-m-0 tw-mt-2 tw-grid tw-grid-cols-[auto_minmax(0,1fr)] tw-gap-x-4 tw-gap-y-1 tw-text-sm">
+      {rows.map(([term, value]) => (
+        <div key={term} className="tw-contents">
+          <dt className="tw-text-iron-500">{term}</dt>
+          <dd className="tw-m-0 tw-tabular-nums tw-text-iron-200">{value}</dd>
+        </div>
+      ))}
+    </dl>
+  );
 }
 
 function CloseLine({ detail, view }: { readonly detail: EditionDetail; readonly view: EditionView }) {
