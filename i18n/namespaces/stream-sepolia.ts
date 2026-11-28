@@ -113,6 +113,8 @@ export const STREAM_SEPOLIA_MESSAGES = registerSourceMessages({
   "streamSepolia.start.button": "Start the sale",
   "streamSepolia.start.help": "Puts the work up for sale and starts the clock. You pay only the network fee.",
   "streamSepolia.start.done": "The sale has started.",
+  "streamSepolia.start.publish": "Publish the work's details",
+  "streamSepolia.start.publishHelp": "So wallets and these pages show its title and art. Skipped if already done.",
   "streamSepolia.card.liveBid": "Current bid {amount} ETH · {left} left",
   "streamSepolia.card.liveNoBid": "No bids · {left} left",
   "streamSepolia.card.ended": "Ended \u00b7 finish this sale",

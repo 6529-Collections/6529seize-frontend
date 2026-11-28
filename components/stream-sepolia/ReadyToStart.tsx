@@ -1,18 +1,18 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { useState } from "react";
 
 import { THE_MEMES_GRID_CLASS_NAME } from "@/components/the-memes/theMemesLayout";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/stream-sepolia";
-import { startCallOf, type PendingStart } from "@/lib/stream/startFile";
+import type { PendingStart } from "@/lib/stream/startFile";
+import { publishStartedWork, startFromFile } from "@/lib/stream/startShelf";
 
-import { tokenIdFromStart } from "@/lib/stream/create";
-import type { StreamTxRequest as TxRequest } from "@/lib/stream/streamTx";
 
 import { workHref } from "./StreamNav";
-import { TxAction } from "./TxAction";
+import { StepRunner, type Step } from "./StepRunner";
 import { formatSpan } from "./format";
 import { usePendingStarts, useSaleTerms, useStartPreview } from "./useStreamData";
 import { useStreamWallet, WalletGate } from "./WalletGate";
@@ -26,6 +26,25 @@ function StartCard({ start, canSend }: { readonly start: PendingStart; readonly 
   const preview = useStartPreview(start);
   const terms = useSaleTerms();
   const title = preview.data?.title ?? t(locale, "streamSepolia.start.untitled");
+  const [run] = useState<{ tokenId?: bigint }>(() => ({}));
+  const steps: Step<{ tokenId?: bigint }>[] = [
+    {
+      id: "start",
+      label: t(locale, "streamSepolia.start.button"),
+      help: t(locale, "streamSepolia.start.help"),
+      run: async (ctx, io) => {
+        if (ctx.tokenId !== undefined) return false;
+        ctx.tokenId = await startFromFile(start, io);
+        return true;
+      },
+    },
+    {
+      id: "publish",
+      label: t(locale, "streamSepolia.start.publish"),
+      help: t(locale, "streamSepolia.start.publishHelp"),
+      run: (ctx, io) => (ctx.tokenId === undefined ? Promise.resolve(false) : publishStartedWork(start, ctx.tokenId, io)),
+    },
+  ];
   return (
     <li className="tw-flex tw-flex-col tw-gap-3">
       <div className="tw-flex tw-aspect-square tw-w-full tw-items-center tw-justify-center tw-overflow-hidden tw-rounded-lg tw-bg-iron-950">
@@ -45,17 +64,14 @@ function StartCard({ start, canSend }: { readonly start: PendingStart; readonly 
         ) : null}
       </div>
       {canSend ? (
-        <TxAction
-          fullWidth
-          label={t(locale, "streamSepolia.start.button")}
-          description={t(locale, "streamSepolia.start.help")}
-          doneText={t(locale, "streamSepolia.start.done")}
-          onDone={(receipt) => {
+        <StepRunner
+          steps={steps}
+          context={run}
+          startLabel={t(locale, "streamSepolia.start.button")}
+          onFinished={(ctx) => {
             // Straight to the work, where opening its edition sale is the next action.
-            const tokenId = tokenIdFromStart(receipt, start.token);
-            if (tokenId !== null) router.push(workHref({ token: start.token, tokenId }));
+            if (ctx.tokenId !== undefined) router.push(workHref({ token: start.token, tokenId: ctx.tokenId }));
           }}
-          request={() => startCallOf(start) as unknown as TxRequest}
         />
       ) : null}
     </li>
