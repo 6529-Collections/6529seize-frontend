@@ -607,9 +607,11 @@ export const STREAM_SEPOLIA_MESSAGES = registerSourceMessages({
   "streamSepolia.money.royaltyWaiting": "Waiting to move to the proceeds vault",
   "streamSepolia.money.eth": "{amount} ETH",
   "streamSepolia.money.payeeFlow": "Released {released} ETH · can release {releasable} ETH now",
+  "streamSepolia.money.youCanRelease": "Your wallet is this payee's payout address: you can take this out on the Activity page.",
   "streamSepolia.money.holdersTitle": "Editions in circulation",
   "streamSepolia.money.holdersSummary": "{supply} editions, held by {holders} wallets",
   "streamSepolia.money.holdersSource": "Counted from the editions contract's transfer events.",
+  "streamSepolia.facts.noAccountYet": "an artist account that does not exist yet",
   "streamSepolia.facts.payeesFromTx": "Payees decoded from the start transaction, whose item hashes to the item hash this token stores:",
   "streamSepolia.facts.fileUnreadable": "Could not read this file's details from the content store.",
 });

@@ -1,4 +1,4 @@
-import { getAbiItem, getAddress, isAddressEqual, zeroAddress, type Address } from "viem";
+import { getAbiItem, isAddressEqual, zeroAddress, type Address } from "viem";
 
 import { accountsAbi, revenueEscrowAbi, splitLedgerAbi, streamAbi, streamEditionsAbi } from "./abis";
 import { getStreamClient } from "./client";
@@ -18,21 +18,41 @@ const DENOMINATOR = 100_000;
 
 type Payee = PackageItem["payees"][number];
 
-/** One payee of a split wallet, with what it can take out now. */
-interface SplitPayee {
+/**
+ * One payee of a split wallet, with what it can take out now. Same names and
+ * meaning as the SDK's `SplitPayee`.
+ */
+export interface SplitPayee {
   readonly index: number;
-  /** Paid through this artist account's payout address when nonzero. */
+  /** "artist": named by an artist ID, paid at that account's payout address; "address": one fixed address. */
+  readonly kind: "artist" | "address";
+  /** The artist ID for an "artist" payee; zero for an "address" payee. */
   readonly artistId: bigint;
-  /** Paid at this fixed address when `artistId` is zero (else the currency marker). */
-  readonly account: Address;
-  /** Who is paid: the account's payout address, or `account` for a fixed payee. */
-  readonly paidTo: Address;
+  /** The fixed address of an "address" payee; null for an "artist" payee (the item holds the zero address there). */
+  readonly account: Address | null;
+  /** The payee exactly as the item lists it, for building release calls; never for display. */
+  readonly listed: Payee;
   readonly share: number;
   readonly percent: number;
+  /** Where the money goes now: the payout address (null if the account does not exist yet) or the fixed address. */
+  readonly paidTo: Address | null;
+  /** Who can send the plain release: only the payout address, or anyone (an "address" payee). */
+  readonly releasableBy: "payoutAddress" | "anyone";
   /** ETH this payee can release now. */
   readonly releasable: bigint;
   /** ETH this payee has released so far. */
   readonly released: bigint;
+}
+
+/**
+ * Whether `viewer` can send the plain release for this payee: for an "artist"
+ * payee only the wallet that is its payout address (the artist's other wallets
+ * need a signed authorization); for an "address" payee anyone, and the money
+ * still goes only to that address.
+ */
+export function canRelease(payee: Pick<SplitPayee, "releasableBy" | "paidTo">, viewer: Address | null | undefined): boolean {
+  if (!viewer || !payee.paidTo) return false;
+  return payee.releasableBy === "anyone" || isAddressEqual(viewer, payee.paidTo);
 }
 
 export interface Split {
@@ -41,7 +61,7 @@ export interface Split {
   readonly payees: readonly SplitPayee[];
 }
 
-async function payoutOf(payee: Payee): Promise<Address> {
+async function payoutOf(payee: Payee): Promise<Address | null> {
   if (payee.artistId === 0n) return payee.account;
   return getStreamClient()
     .readContract({
@@ -50,7 +70,8 @@ async function payoutOf(payee: Payee): Promise<Address> {
       functionName: "payoutAddress",
       args: [payee.artistId],
     })
-    .catch(() => getAddress(`0x${payee.artistId.toString(16).padStart(40, "0")}`));
+    .then((address) => (isAddressEqual(address, zeroAddress) ? null : address))
+    .catch(() => null);
 }
 
 /**
@@ -69,11 +90,15 @@ export async function readSplit(payees: readonly Payee[]): Promise<Split> {
         client.readContract({ ...ledger, functionName: "released", args: [wallet, zeroAddress, BigInt(index)] }),
         payoutOf(payee),
       ]);
+      const artist = payee.artistId !== 0n;
       return {
         index,
+        kind: artist ? "artist" : "address",
         artistId: payee.artistId,
-        account: payee.account,
+        account: artist ? null : payee.account,
+        listed: payee,
         paidTo,
+        releasableBy: artist ? "payoutAddress" : "anyone",
         share: payee.share,
         percent: (payee.share / DENOMINATOR) * 100,
         releasable,
@@ -132,7 +157,7 @@ export async function readRoyaltyVault(token: Address, tokenId: bigint): Promise
         address: getStreamInstance().addresses.splitLedger,
         abi: splitLedgerAbi,
         functionName: "isWallet",
-        args: [payee.account],
+        args: [payee.listed.account],
       });
       if (isVault) sellerShare = payee;
     }

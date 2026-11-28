@@ -31,10 +31,16 @@ interface ContractSource {
   readonly url: string;
 }
 
-/** A transaction whose calldata the facts were decoded from. */
+/**
+ * A transaction whose calldata the facts were decoded from (the SDK's
+ * `FactSource` kind "transaction"): its hash, and the contract it called.
+ */
 interface TransactionSource {
   readonly kind: "transaction";
-  readonly hash: Hex;
+  readonly transactionHash: Hex;
+  readonly contract: string;
+  readonly address: Address;
+  readonly reads: string;
 }
 
 export type FactSource = ContractSource | TransactionSource;
@@ -175,7 +181,17 @@ export async function readWorkPageFacts(args: {
       ],
       money: [
         token("workOf, royaltyInfo"),
-        ...(split && args.firstStartTx ? [{ kind: "transaction", hash: args.firstStartTx } as const] : []),
+        ...(split && args.firstStartTx
+          ? [
+              {
+                kind: "transaction",
+                transactionHash: args.firstStartTx,
+                contract: args.curated ? "SaleStarter" : "EnglishAuction",
+                address: args.curated ? instance.addresses.saleStarter : instance.addresses.englishAuction,
+                reads: "start (the item, from its calldata)",
+              } as const,
+            ]
+          : []),
         contract(
           "SplitLedger",
           instance.addresses.splitLedger,

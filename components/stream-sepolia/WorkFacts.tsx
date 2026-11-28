@@ -10,11 +10,13 @@ import { t } from "@/i18n/messages";
 import type { MessageKey } from "@/i18n/messages/en-US.complete";
 import "@/i18n/namespaces/stream-sepolia";
 import { getStreamInstance } from "@/lib/stream/instances";
+import { canRelease } from "@/lib/stream/money";
 import { readWorkPageFacts, type FactSource, type WorkPageFacts } from "@/lib/stream/workPage";
 
 import { formatCount, formatEth, formatShare, sepoliaAddressUrl, sepoliaTxUrl, shortAddress } from "./format";
 import { CARD, LABEL } from "./OneOfOnePanel";
 import { StreamIdentity } from "./StreamIdentity";
+import { useStreamWallet } from "./WalletGate";
 import { EditionHolders, RoyaltyRows } from "./WorkMoney";
 
 const LINK = "tw-text-primary-300 tw-underline tw-underline-offset-4 hover:tw-text-primary-400";
@@ -62,8 +64,8 @@ function SourceLine({ source }: { readonly source: FactSource }) {
     return (
       <span className="tw-block">
         {t(locale, "streamSepolia.facts.payeesFromTx")}{" "}
-        <a href={sepoliaTxUrl(source.hash)} target="_blank" rel="noreferrer" className={LINK}>
-          {`${source.hash.slice(0, 10)}…${source.hash.slice(-8)}`}
+        <a href={sepoliaTxUrl(source.transactionHash)} target="_blank" rel="noreferrer" className={LINK}>
+          {`${source.transactionHash.slice(0, 10)}…${source.transactionHash.slice(-8)}`}
         </a>
       </span>
     );
@@ -97,7 +99,7 @@ function FactCard({
       <dl className="tw-m-0 tw-grid tw-grid-cols-[auto_minmax(0,1fr)] tw-gap-x-4 tw-gap-y-2 tw-text-sm">{children}</dl>
       <p className="tw-m-0 tw-mt-3 tw-flex tw-flex-col tw-gap-1 tw-border-0 tw-border-t tw-border-solid tw-border-white/[0.07] tw-pt-3 tw-text-xs tw-text-iron-500">
         {sources.map((source) => (
-          <SourceLine key={source.kind === "contract" ? `${source.address}:${source.reads}` : source.hash} source={source} />
+          <SourceLine key={source.kind === "contract" ? `${source.address}:${source.reads}` : source.transactionHash} source={source} />
         ))}
       </p>
     </section>
@@ -175,6 +177,7 @@ export function WorkFacts({
   readonly editionsToken?: Address | null | undefined;
 }) {
   const locale = useBrowserLocale();
+  const viewer = useStreamWallet().address;
   const facts = useQuery({
     queryKey: [QueryKey.STREAM_SEPOLIA, getStreamInstance().name, "workFacts", token.toLowerCase(), tokenId.toString()],
     queryFn: () => readWorkPageFacts({ token, tokenId, firstStartTx, curated }),
@@ -246,7 +249,7 @@ export function WorkFacts({
                 <Row key={payee.index} term={t(locale, "streamSepolia.facts.payee")}>
                   <span className="tw-block">
                     {t(locale, "streamSepolia.facts.payeeValue", { percent: percent(payee.percent, locale) })}{" "}
-                    <StreamIdentity address={payee.paidTo} />
+                    {payee.paidTo ? <StreamIdentity address={payee.paidTo} /> : t(locale, "streamSepolia.facts.noAccountYet")}
                   </span>
                   <span className="tw-block tw-text-xs tw-text-iron-400">
                     {t(locale, "streamSepolia.money.payeeFlow", {
@@ -254,6 +257,9 @@ export function WorkFacts({
                       releasable: formatEth(payee.releasable, locale),
                     })}
                   </span>
+                  {payee.releasable > 0n && canRelease(payee, viewer) ? (
+                    <span className="tw-block tw-text-xs tw-text-emerald-400">{t(locale, "streamSepolia.money.youCanRelease")}</span>
+                  ) : null}
                   <span className="tw-block tw-text-xs tw-text-iron-500">
                     {t(locale, "streamSepolia.facts.artistId")}{" "}
                     <Hash value={`0x${payee.artistId.toString(16).padStart(40, "0")}`} />

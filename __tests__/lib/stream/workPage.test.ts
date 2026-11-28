@@ -111,7 +111,7 @@ describe("readWorkPageFacts", () => {
     const facts = await readWorkPageFacts({ token: TOKEN, tokenId: 1n, firstStartTx: START_TX, curated: true });
     expect(facts.checks.itemMatchesToken).toBe(true);
     expect(facts.split).toBe(SPLIT);
-    expect(facts.sources.money).toContainEqual({ kind: "transaction", hash: START_TX });
+    expect(facts.sources.money).toContainEqual(expect.objectContaining({ kind: "transaction", transactionHash: START_TX }));
   });
 
   it("maps the first sale outcome, unknown values included", async () => {
