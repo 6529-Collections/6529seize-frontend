@@ -26,6 +26,8 @@ import {
 import { isZeroAddress, sameAddress } from "./state";
 
 const LOG_WINDOW = 45_000n;
+/** Blocks left unscanned at the head (24 s on Sepolia), so every log node has them before they are read. */
+const HEAD_MARGIN_BLOCKS = 2n;
 
 /** Sale IDs are keccak256(abi.encode(token, tokenId)) on both auctions. */
 export function saleIdOf(token: Address, tokenId: bigint): bigint {
@@ -70,7 +72,9 @@ async function contractLogs(address: Address): Promise<Log[]> {
     try {
       const client = getStreamLogClient();
       // A fresh read: viem caches the block number, which could hide the newest block.
-      const latest = await client.getBlockNumber({ cacheTime: 0 });
+      // Two blocks short of the head: a log node a block or two behind can answer an empty
+      // list instead of an error for blocks it has not seen, and the cursor must not pass them.
+      const latest = (await client.getBlockNumber({ cacheTime: 0 })) - HEAD_MARGIN_BLOCKS;
       for (let start = current.to + 1n; start <= latest; start += LOG_WINDOW) {
         const windowEnd = start + LOG_WINDOW - 1n;
         const end = windowEnd > latest ? latest : windowEnd;
