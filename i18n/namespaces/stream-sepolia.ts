@@ -66,6 +66,8 @@ export const STREAM_SEPOLIA_MESSAGES = registerSourceMessages({
   "streamSepolia.tx.error.profileMismatch": "Your wallet's profile on this instance does not match. Nothing was sent.",
   "streamSepolia.tx.error.nonceUsed": "This start signature was already used, probably by someone starting the sale for you. Press Continue.",
   "streamSepolia.tx.error.unknownCollection": "That collection does not exist on this instance.",
+  "streamSepolia.work.notListed": "This contract is not a listed Independent Stream contract on this test instance, so these pages do not show its tokens as Stream works.",
+  "streamSepolia.tx.error.wrongSigner": "The signature did not come from this run's wallet (contract wallets are not supported on these test pages). Nothing was sent.",
   "streamSepolia.tx.error.invalidItem": "The work's details were not accepted by the contract. Nothing changed.",
   "streamSepolia.tx.error.bidTooLow": "Someone bid first. Your bid is now too low.",
   "streamSepolia.tx.error.restartTooEarly": "Too early to offer it again. Try after the time shown.",
@@ -608,4 +610,6 @@ export const STREAM_SEPOLIA_MESSAGES = registerSourceMessages({
   "streamSepolia.money.holdersTitle": "Editions in circulation",
   "streamSepolia.money.holdersSummary": "{supply} editions, held by {holders} wallets",
   "streamSepolia.money.holdersSource": "Counted from the editions contract's transfer events.",
+  "streamSepolia.facts.payeesFromTx": "Payees decoded from the start transaction, whose item hashes to the item hash this token stores:",
+  "streamSepolia.facts.fileUnreadable": "Could not read this file's details from the content store.",
 });

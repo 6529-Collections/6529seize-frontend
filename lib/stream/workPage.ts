@@ -21,7 +21,9 @@ type FirstSaleOutcome = (typeof OUTCOME_NAMES)[number] | "unknown";
 /** `FileRole` (ContentTypes.sol). An unknown role is treated as auxiliary. */
 const FILE_ROLE_NAMES = ["primary", "preview", "auxiliary"] as const;
 
-interface FactSource {
+/** A contract the facts were read from: its name, the functions called, its address and its source. */
+interface ContractSource {
+  readonly kind: "contract";
   readonly contract: string;
   readonly address: Address;
   readonly reads: string;
@@ -29,17 +31,27 @@ interface FactSource {
   readonly url: string;
 }
 
+/** A transaction whose calldata the facts were decoded from. */
+interface TransactionSource {
+  readonly kind: "transaction";
+  readonly hash: Hex;
+}
+
+export type FactSource = ContractSource | TransactionSource;
+
 interface WorkPageFile {
   readonly fileId: Hex;
   readonly role: (typeof FILE_ROLE_NAMES)[number];
-  readonly mimeType: string;
-  readonly length: bigint;
-  /** The SHA-256 the content store recorded. */
-  readonly sha256: Hex;
+  /** Null when the content store's `fileInfo` could not be read. */
+  readonly mimeType: string | null;
+  readonly length: bigint | null;
+  /** The SHA-256 the content store recorded; null when `fileInfo` could not be read. */
+  readonly sha256: Hex | null;
   /**
    * "verified": the stored bytes hash to it; "notStored": registered only (served off chain);
    * "incomplete": registered, but not every chunk is stored yet; "mismatch": they do not;
-   * "unread": large, encoded or unreadable, not checked here.
+   * "unread": large, encoded or unreadable, not checked here (with null details when
+   * even `fileInfo` failed).
    */
   readonly check: "verified" | "notStored" | "incomplete" | "mismatch" | "unread";
 }
@@ -61,7 +73,8 @@ export interface WorkPageFacts {
     /** The item found in the start transaction hashes to the item hash the token stores. */
     readonly itemMatchesToken: boolean | null;
   };
-  readonly sources: Readonly<Record<"work" | "record" | "files" | "split", FactSource>>;
+  /** Each card's sources, in the order its facts appear. */
+  readonly sources: Readonly<Record<"work" | "record" | "files" | "money", readonly FactSource[]>>;
 }
 
 const SHARE_DENOMINATOR = 100_000;
@@ -72,13 +85,22 @@ function sourceUrl(path: string): string {
   return `https://github.com/6529-Collections/6529-stream/blob/${getStreamInstance().sourceCommit}/${path}`;
 }
 
+function roleName(role: number): WorkPageFile["role"] {
+  return FILE_ROLE_NAMES[role] ?? "auxiliary";
+}
+
+/** A file whose details could not be read: listed, because `factsOf` says it exists. */
+function unreadFile(fileId: Hex, role: number): WorkPageFile {
+  return { fileId, role: roleName(role), mimeType: null, length: null, sha256: null, check: "unread" };
+}
+
 async function readFile(fileId: Hex, role: number): Promise<WorkPageFile> {
   const client = getStreamClient();
   const store = getStreamInstance().addresses.contentStore;
   const info = await client.readContract({ address: store, abi: contentStoreAbi, functionName: "fileInfo", args: [fileId] });
   const base = {
     fileId,
-    role: FILE_ROLE_NAMES[role] ?? "auxiliary",
+    role: roleName(role),
     mimeType: info.mimeType,
     length: info.length,
     sha256: info.sha256Hash,
@@ -110,9 +132,20 @@ export async function readWorkPageFacts(args: {
   ]);
   const [collection, files, started] = await Promise.all([
     client.readContract({ address: args.token, abi: streamAbi, functionName: "collectionOf", args: [BigInt(work.collectionId)] }),
-    Promise.all(facts.media.map((file) => readFile(file.fileId, file.role).catch(() => null))),
+    Promise.all(facts.media.map((file) => readFile(file.fileId, file.role).catch(() => unreadFile(file.fileId, file.role)))),
     args.firstStartTx ? readStartItem(args.firstStartTx, args.curated).catch(() => null) : Promise.resolve(null),
   ]);
+  const contract = (name: string, address: Address, reads: string, path: string): FactSource => ({
+    kind: "contract",
+    contract: name,
+    address,
+    reads,
+    url: sourceUrl(path),
+  });
+  const token = (reads: string): FactSource =>
+    contract(args.curated ? "Stream6529" : "Independent Stream contract", args.token, reads, "src/core/StreamBase.sol");
+  const workFacts = (): FactSource =>
+    contract("StreamWorkFacts6529", instance.addresses.workFacts, "factsOf", "src/core/StreamWorkFacts6529.sol");
   const itemMatchesToken = started ? itemHashOf(started.item) === work.itemHash : null;
   // The split is shown only from an item that is proven to be this work's.
   const split = started && itemMatchesToken ? await readSplit(started.item.payees).catch(() => null) : null;
@@ -130,19 +163,26 @@ export async function readWorkPageFacts(args: {
     },
     record: { opened: facts.opened, finalized: facts.finalized, onChainComplete: facts.onChainComplete, fileId: facts.recordFileId },
     license: facts.opened ? { spdxId: facts.licenseId, textFileId: facts.licenseTextFileId, locked: facts.licenseLocked } : null,
-    files: files.filter((file): file is WorkPageFile => file !== null),
+    files,
     split,
     checks: { itemMatchesToken },
     sources: {
-      work: {
-        contract: args.curated ? "Stream6529" : "Independent Stream contract",
-        address: args.token,
-        reads: "workOf, collectionOf",
-        url: sourceUrl("src/core/StreamBase.sol"),
-      },
-      record: { contract: "StreamWorkFacts6529", address: instance.addresses.workFacts, reads: "factsOf", url: sourceUrl("src/core/StreamWorkFacts6529.sol") },
-      files: { contract: "ContentStore", address: instance.addresses.contentStore, reads: "fileInfo, isComplete, read", url: sourceUrl("src/content/ContentStore.sol") },
-      split: { contract: "SplitLedger", address: instance.addresses.splitLedger, reads: "walletFor, releasable, released (payees paid at Accounts.payoutAddress)", url: sourceUrl("src/economics/SplitLedger.sol") },
+      work: [token("workOf, collectionOf")],
+      record: [workFacts()],
+      files: [
+        workFacts(),
+        contract("ContentStore", instance.addresses.contentStore, "fileInfo, isComplete, read", "src/content/ContentStore.sol"),
+      ],
+      money: [
+        token("workOf, royaltyInfo"),
+        ...(split && args.firstStartTx ? [{ kind: "transaction", hash: args.firstStartTx } as const] : []),
+        contract(
+          "SplitLedger",
+          instance.addresses.splitLedger,
+          "WalletCreated, isWallet, walletFor, releasable, released (payees paid at Accounts.payoutAddress)",
+          "src/economics/SplitLedger.sol"
+        ),
+      ],
     },
   };
 }

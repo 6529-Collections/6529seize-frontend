@@ -73,11 +73,21 @@ function CuratedPreflight({
   readonly onDone: (work: CreatedWork) => void;
 }) {
   const locale = useBrowserLocale();
+  const editionCap = draft.editions ? (parseCap(draft.cap) ?? 0) : null;
   const check = useQuery({
-    queryKey: [QueryKey.STREAM_SEPOLIA, getStreamInstance().name, "curatedPreflight", files.media.sha256, viewer.toLowerCase()],
-    queryFn: () => curatedPreflight({ media: files.media, account: viewer }),
+    queryKey: [
+      QueryKey.STREAM_SEPOLIA,
+      getStreamInstance().name,
+      "curatedPreflight",
+      files.media.sha256,
+      files.record.sha256,
+      editionCap,
+      viewer.toLowerCase(),
+    ],
+    queryFn: () => curatedPreflight({ media: files.media, record: files.record, editionCap, account: viewer }),
     retry: (count, error) => !(error instanceof CreateRunError) && count < 2,
-    staleTime: Infinity,
+    // The gate can close at any time; the first step checks again before paying.
+    staleTime: 60_000,
   });
   if (check.isLoading) return <StreamLoading onRetry={() => void check.refetch()} />;
   if (check.error || !check.data) {
@@ -130,6 +140,8 @@ function CuratedSteps({
       label: t(locale, "streamSepolia.create.step.media"),
       help: t(locale, "streamSepolia.create.step.mediaHelp", { count: chunks + 1 }),
       run: async (ctx, io) => {
+        // Checked again when the run starts: the gate may have closed since the review screen opened.
+        await curatedPreflight({ media: ctx.media, record: ctx.record, editionCap: ctx.editionCap, account: io.account });
         const { fileId, sent } = await storeFile(ctx.media, io);
         ctx.primaryFileId = fileId;
         return sent;

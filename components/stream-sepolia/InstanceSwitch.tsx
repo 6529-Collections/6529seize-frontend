@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
@@ -29,6 +29,31 @@ function useInstanceName(): string {
   );
 }
 
+/** Set once the visitor chose to switch anyway, so the reload does not ask a second time. */
+let leaveConfirmed = false;
+
+function switchAnyway(target: Parameters<typeof switchStreamInstance>[0]): void {
+  leaveConfirmed = true;
+  switchStreamInstance(target);
+}
+
+/** Asks the browser to confirm a reload or navigation away while a creation run is under way. */
+function useWarnBeforeUnload(): void {
+  useEffect(() => {
+    const onBeforeUnload = (event: BeforeUnloadEvent) => {
+      if (leaveConfirmed || !isRunActive()) return;
+      event.preventDefault();
+    };
+    window.addEventListener("beforeunload", onBeforeUnload);
+    return () => window.removeEventListener("beforeunload", onBeforeUnload);
+  }, []);
+}
+
+/** The confirmation replaces the clicked button; a stable ref callback moves keyboard focus into it once. */
+const focusOnMount = (node: HTMLButtonElement | null): void => {
+  node?.focus();
+};
+
 /** Switches instance, asking first while a creation run is under way (the reload would drop it). */
 function SwitchButton({ target, label }: { readonly target: Parameters<typeof switchStreamInstance>[0]; readonly label: string }) {
   const locale = useBrowserLocale();
@@ -37,10 +62,10 @@ function SwitchButton({ target, label }: { readonly target: Parameters<typeof sw
     return (
       <span role="alert" className="tw-inline-flex tw-flex-wrap tw-items-center tw-gap-x-3 tw-gap-y-1 tw-text-xs tw-text-amber-200">
         <span>{t(locale, "streamSepolia.instance.runWarning")}</span>
-        <button type="button" className={LINK} onClick={() => switchStreamInstance(target)}>
+        <button type="button" className={LINK} onClick={() => switchAnyway(target)}>
           {t(locale, "streamSepolia.instance.switchAnyway", { name: target })}
         </button>
-        <button type="button" className={LINK} onClick={() => setConfirming(false)}>
+        <button ref={focusOnMount} type="button" className={LINK} onClick={() => setConfirming(false)}>
           {t(locale, "streamSepolia.instance.stay")}
         </button>
       </span>
@@ -79,6 +104,8 @@ export function InstanceNotice() {
  */
 export function InstanceSwitch() {
   const locale = useBrowserLocale();
+  // Mounted once, in every page's footer: a reload or a link away would drop a run silently.
+  useWarnBeforeUnload();
   const name = useInstanceName();
   return (
     <p className="tw-m-0 tw-flex tw-flex-wrap tw-items-center tw-gap-x-3 tw-gap-y-1 tw-text-xs tw-text-iron-500">

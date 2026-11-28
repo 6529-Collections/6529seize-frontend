@@ -1,10 +1,14 @@
 "use client";
 
+import { useQuery } from "@tanstack/react-query";
 import { isAddress, type Address } from "viem";
+
+import { QueryKey } from "@/components/react-query-wrapper/query-keys";
 
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/stream-sepolia";
+import { isListedIndependent } from "@/lib/stream/independent";
 import { getStreamInstance } from "@/lib/stream/instances";
 import { ITEM_KIND } from "@/lib/stream/item";
 import { AUCTION_STATE, sameAddress } from "@/lib/stream/state";
@@ -26,7 +30,31 @@ export function WorkPage({ token, tokenId }: { readonly token: string; readonly 
   if (!isAddress(token) || !/^\d{1,78}$/.test(tokenId)) {
     return <p className="tw-text-sm tw-text-iron-400">{t(locale, "streamSepolia.work.notFound")}</p>;
   }
-  return <WorkBody token={token} tokenId={BigInt(tokenId)} />;
+  if (sameAddress(token, getStreamInstance().addresses.stream)) return <WorkBody token={token} tokenId={BigInt(tokenId)} />;
+  return <ListedOnly token={token} tokenId={BigInt(tokenId)} />;
+}
+
+/**
+ * Any other contract is shown only while its Independent Stream listing is
+ * active: an unlisted contract could answer with its own title and art "by"
+ * a real artist, presented as checked facts.
+ */
+function ListedOnly({ token, tokenId }: { readonly token: Address; readonly tokenId: bigint }) {
+  const locale = useBrowserLocale();
+  const listed = useQuery({
+    queryKey: [QueryKey.STREAM_SEPOLIA, getStreamInstance().name, "listed", token.toLowerCase()],
+    queryFn: () => isListedIndependent(token),
+    staleTime: 60_000,
+  });
+  if (listed.isLoading) return <StreamLoading onRetry={() => void listed.refetch()} />;
+  if (listed.data !== true) {
+    return (
+      <p role="alert" className="tw-text-sm tw-text-iron-300">
+        {listed.error ? t(locale, "streamSepolia.loadError") : t(locale, "streamSepolia.work.notListed")}
+      </p>
+    );
+  }
+  return <WorkBody token={token} tokenId={tokenId} />;
 }
 
 function WorkBody({ token, tokenId }: { readonly token: Address; readonly tokenId: bigint }) {

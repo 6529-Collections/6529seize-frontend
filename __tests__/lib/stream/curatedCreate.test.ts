@@ -1,8 +1,14 @@
+/**
+ * @jest-environment node
+ */
 import { BaseError, ContractFunctionRevertedError, encodeErrorResult, type Hex } from "viem";
 
 import { packageRegistryAbi } from "@/lib/stream/abis";
 import { CreateRunError } from "@/lib/stream/createErrors";
-import { isRevert, nextMoveNonce, registerCuratedPackage, type CuratedWorkContext } from "@/lib/stream/curatedCreate";
+import { toStoredFile } from "@/lib/stream/content";
+import { fileIdOf } from "@/lib/stream/create";
+import { curatedPreflight, isRevert, nextMoveNonce, registerCuratedPackage, type CuratedWorkContext } from "@/lib/stream/curatedCreate";
+import { buildItem, itemHashOf } from "@/lib/stream/item";
 import { StreamTxError } from "@/components/stream-sepolia/sendStreamTx";
 
 const mockClient = { readContract: jest.fn(), simulateContract: jest.fn() };
@@ -109,5 +115,75 @@ describe("registerCuratedPackage", () => {
     packageStatus(1);
     const other = { account: "0x625a35f75aB095D331b189B0DF59C46717fA1EA2" as const, send: jest.fn() };
     await expect(registerCuratedPackage(preparedContext(), other)).rejects.toBeInstanceOf(CreateRunError);
+  });
+});
+
+describe("curatedPreflight: an image already minted", () => {
+  const CC0 = `0x${"cc".repeat(32)}` as Hex;
+  const ATTESTATION = [`0x${"aa".repeat(32)}`, "0x"] as const;
+
+  async function files() {
+    const media = await toStoredFile(new Uint8Array([1, 2, 3, 4]), "image/png");
+    const record = await toStoredFile(new Uint8Array([5, 6, 7]), "application/json");
+    return { media, record };
+  }
+
+  function chain(answers: { minted: bigint; mintedItem: Hex | Error }) {
+    mockClient.simulateContract.mockResolvedValue({});
+    mockClient.readContract.mockImplementation(({ functionName }: { functionName: string }) => {
+      switch (functionName) {
+        case "attestationOf":
+          return Promise.resolve(ATTESTATION);
+        case "tokenOfContent":
+          return Promise.resolve(answers.minted);
+        case "itemHashOf":
+          return answers.mintedItem instanceof Error ? Promise.reject(answers.mintedItem) : Promise.resolve(answers.mintedItem);
+        case "collectionOf":
+          return Promise.resolve({ name: "6529 Stream test works" });
+        case "artistIdOf":
+          return Promise.resolve(0n);
+        case "cc0TextFileId":
+          return Promise.resolve(CC0);
+        default:
+          return Promise.reject(new Error(`unexpected read ${functionName}`));
+      }
+    });
+  }
+
+  it("passes a new image and returns the pinned shared collection", async () => {
+    const { media, record } = await files();
+    chain({ minted: 0n, mintedItem: `0x${"00".repeat(32)}` });
+    await expect(curatedPreflight({ media, record, editionCap: null, account: ARTIST })).resolves.toEqual({ sharedCollectionId: 4n });
+  });
+
+  it("passes a resumed run: the token was minted from exactly this item", async () => {
+    const { media, record } = await files();
+    const item = buildItem({
+      artist: ARTIST,
+      artistId: BigInt(ARTIST),
+      collectionId: 4n,
+      contentHash: media.sha256,
+      primaryFileId: fileIdOf(media),
+      recordFileId: fileIdOf(record),
+      cc0TextFileId: CC0,
+      edition: undefined,
+    });
+    chain({ minted: 9n, mintedItem: itemHashOf(item) });
+    await expect(curatedPreflight({ media, record, editionCap: null, account: ARTIST })).resolves.toEqual({ sharedCollectionId: 4n });
+  });
+
+  it("stops before any paid step when the image is another item, or the token is burned", async () => {
+    const { media, record } = await files();
+    chain({ minted: 9n, mintedItem: `0x${"99".repeat(32)}` });
+    await expect(curatedPreflight({ media, record, editionCap: null, account: ARTIST })).rejects.toMatchObject({ errorName: "contentMinted" });
+    chain({ minted: 9n, mintedItem: new Error("burned") });
+    await expect(curatedPreflight({ media, record, editionCap: null, account: ARTIST })).rejects.toMatchObject({ errorName: "contentMinted" });
+  });
+
+  it("stops when the gate refuses", async () => {
+    const { media, record } = await files();
+    chain({ minted: 0n, mintedItem: `0x${"00".repeat(32)}` });
+    mockClient.simulateContract.mockRejectedValue(revert("PackageExists", [ROOT]));
+    await expect(curatedPreflight({ media, record, editionCap: null, account: ARTIST })).rejects.toMatchObject({ errorName: "gateClosed" });
   });
 });

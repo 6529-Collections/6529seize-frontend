@@ -4,6 +4,7 @@ import {
   bytesToHex,
   ContractFunctionRevertedError,
   encodeAbiParameters,
+  getAddress,
   keccak256,
   parseEventLogs,
   type Address,
@@ -13,7 +14,7 @@ import {
 
 import { chainDeadline, deadlineStillUsable } from "./chainTime";
 import { artistIdFor } from "./accounts";
-import { assertRunWallet, CreateRunError } from "./createErrors";
+import { assertRunWallet, assertSignedBy, CreateRunError, sendWithKeptSignature } from "./createErrors";
 import { getStreamClient } from "./client";
 import { ENCODING_IDENTITY, toStoredFile, type StoredFile } from "./content";
 import {
@@ -145,7 +146,9 @@ async function prepareIndependentItem(context: IndependentWorkContext, artist: A
   context.primaryFileId ??= fileIdOf(context.media);
   context.recordFileId ??= fileIdOf(context.record);
   const draft = {
-    artist,
+    // The registry requires the party to be the account ID as an address (an
+    // account whose root wallet was replaced keeps its old ID), not the wallet.
+    artist: getAddress(`0x${context.artistId.toString(16).padStart(40, "0")}`),
     artistId: context.artistId,
     collectionId: 1n,
     contentHash: context.media.sha256,
@@ -220,15 +223,24 @@ async function mintedFromThisItem(context: IndependentWorkContext): Promise<bigi
     args: [context.media.sha256],
   });
   if (minted === 0n) return 0n;
-  // itemHashOf reverts for a burned token; the start then fails with the contract's own error.
+  // itemHashOf reverts for a burned token: its image stays used, so this run cannot mint it either.
   const mintedItem = await client
     .readContract({ address: context.token, abi: streamAbi, functionName: "itemHashOf", args: [minted] })
     .catch(() => null);
-  if (mintedItem === null) return 0n;
   if (mintedItem !== itemHashOf(context.item!)) {
     throw new CreateRunError("contentMinted", "this image is already another work in this contract");
   }
   return minted;
+}
+
+/**
+ * Before any paid step: the image is not already another work in the artist's
+ * contract. A token minted from exactly this run's item passes (a resumed run).
+ */
+export async function independentPreflight(context: IndependentWorkContext, account: Address): Promise<void> {
+  assertRunWallet(context.artist, account);
+  if (!context.item || !context.mediaList) await prepareIndependentItem(context, account);
+  await mintedFromThisItem(context);
 }
 
 export async function startIndependentSale(context: IndependentWorkContext, io: CreateIo): Promise<boolean> {
@@ -246,7 +258,7 @@ export async function startIndependentSale(context: IndependentWorkContext, io: 
     args: [context.token, encodeIndependentMint(context.item!, context.mediaList!)],
   }));
   const tokenId = tokenIdFromStart(receipt, context.token);
-  if (tokenId === null) throw new Error("no SaleStarted");
+  if (tokenId === null) throw new CreateRunError("failed", "no SaleStarted");
   context.tokenId = tokenId;
   return true;
 }
@@ -335,7 +347,7 @@ export async function deployIndependent(args: {
   }));
   const logs = parseEventLogs({ abi: independentDeployerAbi, logs: receipt.logs, eventName: "Deployed" });
   const token = logs[0]?.args.token;
-  if (!token) throw new Error("no Deployed log");
+  if (!token) throw new CreateRunError("failed", "no Deployed log");
   return token;
 }
 
@@ -364,8 +376,9 @@ export async function listIndependent(args: {
   if (listing.status !== 0) return false;
   const account = args.io.account;
   const { deadline, registration, consent } = await listingSignatures(args);
-  if (args.keep) args.keep.held = { token: args.token, account, deadline, registration, consent };
-  await args.io.send(streamTx({
+  const keep = args.keep;
+  if (keep) keep.held = { token: args.token, account, deadline, registration, consent };
+  await sendWithKeptSignature(() => args.io.send(streamTx({
     address: instance.addresses.independentRegistry,
     abi: independentRegistryAbi,
     functionName: "register",
@@ -382,8 +395,11 @@ export async function listIndependent(args: {
         consent: walletProof(account, consent),
       },
     ],
-  }));
-  if (args.keep) delete args.keep.held;
+  })), () => {
+    // The registry refused these signatures: "Continue" signs new ones.
+    if (keep) delete keep.held;
+  });
+  if (keep) delete keep.held;
   return true;
 }
 
@@ -410,13 +426,20 @@ async function listingSignatures(args: Parameters<typeof listIndependent>[0]) {
     functionName: "artistIdOf",
     args: [account],
   });
-  const registration: Hex =
-    artistId === 0n ? await args.io.signTypedData(registrationTypedData(account, deadline)) : "0x";
+  let registration: Hex = "0x";
+  if (artistId === 0n) {
+    const typedData = registrationTypedData(account, deadline);
+    registration = await args.io.signTypedData(typedData);
+    await assertSignedBy({ ...typedData, signature: registration } as never, account);
+  }
   const { subject } = await listingSubject({
     token: args.token,
     form: args.editions ? FORM.ERC1155 : FORM.ERC721,
     partner: args.editions && args.partner ? args.partner : ZERO_ADDRESS,
     deadline,
   });
-  return { deadline, registration, consent: await args.io.signTypedData(consentTypedData(subject)) };
+  const consentData = consentTypedData(subject);
+  const consent = await args.io.signTypedData(consentData);
+  await assertSignedBy({ ...consentData, signature: consent } as never, account);
+  return { deadline, registration, consent };
 }

@@ -60,6 +60,8 @@ const KNOWN_ERRORS: Record<string, MessageKey> = {
   MoveNonceUsed: "streamSepolia.tx.error.nonceUsed",
   UnknownCollection: "streamSepolia.tx.error.unknownCollection",
   InvalidItem: "streamSepolia.tx.error.invalidItem",
+  InvalidMintRequest: "streamSepolia.tx.error.invalidItem",
+  wrongSigner: "streamSepolia.tx.error.wrongSigner",
 };
 
 const LINK_CLASS =

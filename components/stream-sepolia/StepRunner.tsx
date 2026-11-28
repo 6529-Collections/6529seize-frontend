@@ -102,7 +102,8 @@ export function StepRunner<Context>({
             }),
           signTypedData: async (data) => {
             setCurrent({ id: step.id, tx: { phase: "wallet" } });
-            return signTypedDataAsync(data as never);
+            // Signed by the run's account, never whichever account the wallet has selected now.
+            return signTypedDataAsync({ ...(data as object), account } as never);
           },
         };
         try {

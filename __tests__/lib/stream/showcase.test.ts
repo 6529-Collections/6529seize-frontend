@@ -65,6 +65,12 @@ describe("pickFeatured", () => {
     expect(pick?.saleId).toBe(2n);
   });
 
+  it("counts a reserve without a bidder as no bid", () => {
+    const reserveOnly = { ...sale(1, AUCTION_STATE.ACTIVE, NOW + 50), bid: 50n, bidder: NOBODY };
+    const realBid = sale(2, AUCTION_STATE.ACTIVE, NOW + 900, 8n);
+    expect(pickFeatured([reserveOnly, realBid], NOW)?.saleId).toBe(2n);
+  });
+
   it("falls back to the latest sold work, then nothing", () => {
     expect(pickFeatured([sale(1, AUCTION_STATE.SETTLED, NOW - 900, 2n), sale(2, AUCTION_STATE.SETTLED, NOW - 9, 3n)], NOW)?.saleId).toBe(2n);
     expect(pickFeatured([sale(1, AUCTION_STATE.SETTLED, NOW - 9)], NOW)).toBeNull();

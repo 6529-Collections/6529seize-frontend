@@ -33,6 +33,12 @@ interface StreamInstance {
    * per instance here and nowhere else.
    */
   readonly naming: StreamNaming;
+  /**
+   * The shared test collection's ID once it exists on this instance, so the
+   * create page need not read every collection (anyone can add collections
+   * through the gate). Checked by name before use.
+   */
+  readonly sharedCollectionId?: bigint | undefined;
   readonly addresses: {
     readonly accounts: Address;
     readonly contentStore: Address;
@@ -95,6 +101,7 @@ const STREAM_INSTANCES: Record<StreamInstanceName, StreamInstance> = {
     curatedCreationOpen: true,
     rescuedToMuseum: true,
     naming: WORKS_NAMING,
+    sharedCollectionId: 4n,
     addresses: r9.addresses,
   },
   r8: {
