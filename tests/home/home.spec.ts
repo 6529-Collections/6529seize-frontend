@@ -4,7 +4,7 @@ import {
   test,
   waitForRouteReady,
 } from "../testHelpers";
-import { devices, type Page } from "@playwright/test";
+import { devices, type Page, type Route } from "@playwright/test";
 import { buildSync } from "esbuild";
 import {
   getAppEnvironment,
@@ -752,8 +752,12 @@ for (const slowEndpoint of ["leaderboard", "settings"] as const) {
     const responseReady = new Promise<void>((resolve) => {
       releaseResponse = resolve;
     });
+    // Count and hold only the page's own requests. Embedded artwork may call
+    // the same endpoint; those requests get the fixture at once.
+    const fromMainFrame = (route: Route) =>
+      route.request().frame() === page.mainFrame();
     await page.route(comingUpLeaderboardPattern, async (route) => {
-      if (slowEndpoint === "leaderboard") {
+      if (slowEndpoint === "leaderboard" && fromMainFrame(route)) {
         requests += 1;
         await responseReady;
       }
@@ -761,8 +765,10 @@ for (const slowEndpoint of ["leaderboard", "settings"] as const) {
     });
     if (slowEndpoint === "settings") {
       await page.route("**/api/settings", async (route) => {
-        requests += 1;
-        await responseReady;
+        if (fromMainFrame(route)) {
+          requests += 1;
+          await responseReady;
+        }
         await route.fulfill({ json: comingUpSettings });
       });
     }
