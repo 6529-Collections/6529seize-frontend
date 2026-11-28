@@ -65,7 +65,7 @@ export function splitOf(args: {
   return { collaborators, payees };
 }
 
-export interface ItemProblem {
+interface ItemProblem {
   readonly rule:
     | "PARTIES"
     | "LEAD_ARTIST_ROLE"

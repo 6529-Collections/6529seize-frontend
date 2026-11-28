@@ -77,7 +77,7 @@ type Payee = PackageItem["payees"][number];
  * Payees in the one order the contracts accept: strictly ascending by artist
  * ID, then by address (Splits, `PayeesNotCanonical`). The SDK's `canonicalPayees`.
  */
-export function canonicalPayees(payees: readonly Payee[]): Payee[] {
+function canonicalPayees(payees: readonly Payee[]): Payee[] {
   const sorted = [...payees].sort((a, b) => {
     if (a.artistId !== b.artistId) return a.artistId < b.artistId ? -1 : 1;
     const [left, right] = [BigInt(a.account), BigInt(b.account)];
