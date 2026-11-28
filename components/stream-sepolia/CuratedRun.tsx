@@ -20,14 +20,13 @@ import {
   curatedPreflight,
   ensureCollection,
   openCuratedEdition,
-  publishPackageFile,
   registerCuratedPackage,
-  shelveCuratedStart,
   startCuratedSale,
-  waitForCollaborators,
   type Collaborator,
   type CuratedWorkContext,
 } from "@/lib/stream/curatedCreate";
+import { publishPackageFile, waitForCollaborators } from "@/lib/stream/curatedPackage";
+import { shelveCuratedStart } from "@/lib/stream/curatedShelf";
 import { getStreamInstance } from "@/lib/stream/instances";
 
 import { extraConfirmations, extraFileSteps, FilesFailed, RunHeader, useStoredFiles } from "./createShared";

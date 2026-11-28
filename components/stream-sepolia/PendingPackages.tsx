@@ -14,12 +14,12 @@ import { getStreamClient } from "@/lib/stream/client";
 import {
   acceptPackageRoot,
   completeCuratedRecord,
-  contextFromPackage,
   openCuratedEdition,
   startCuratedSale,
   type AcceptanceHolder,
   type CuratedWorkContext,
 } from "@/lib/stream/curatedCreate";
+import { contextFromPackage } from "@/lib/stream/curatedPackage";
 import { getStreamInstance } from "@/lib/stream/instances";
 import { encodeStreamMint } from "@/lib/stream/item";
 import { payoutOf } from "@/lib/stream/money";
