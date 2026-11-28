@@ -16,6 +16,8 @@ import {
   decodeGovernanceSafeTx,
   GovernanceCheckError,
   proposeToTxService,
+  SafeTxSignatureError,
+  type CheckedSafeTx,
   type DecodedCall,
   type Eip1193Provider,
   type GovernanceCheck,
@@ -227,15 +229,22 @@ function SignPanel({
   pin,
   g,
   client,
+  check,
+  setCheck,
 }: {
   pin: RegistryPin;
   g: GovernanceSafeTx;
   client: PublicClient;
+  check: GovernanceCheck | undefined;
+  setCheck: (check: GovernanceCheck) => void;
 }) {
   const { connector } = useAccount();
   const { address, seizeConnect } = useSeizeConnectContext();
-  const [check, setCheck] = useState<GovernanceCheck>();
-  const [signature, setSignature] = useState<Hex>();
+  // The signature and the copy of the SafeTx it signs, as signCheckedSafeTx returned them.
+  const [signed, setSigned] = useState<{
+    signature: Hex;
+    checked: CheckedSafeTx;
+  }>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
   const signer = address as Address | undefined;
@@ -246,7 +255,7 @@ function SignPanel({
     if (signer === undefined) return;
     setBusy(true);
     setError(undefined);
-    setSignature(undefined);
+    setSigned(undefined);
     try {
       const c = await checkBeforeSigning(client, pin, signer, g);
       setCheck(c);
@@ -256,12 +265,19 @@ function SignPanel({
           | undefined;
         if (provider === undefined)
           throw new Error(tr("provenance.governance.wallet.unavailable"));
-        const signed = await signWithWallet(client, provider, signer, pin, g);
-        setCheck(signed.check);
-        setSignature(signed.signature);
+        const result = await signWithWallet(client, provider, signer, pin, g);
+        setCheck(result.check);
+        setSigned({
+          signature: result.signature,
+          checked: result.check.checked,
+        });
       }
     } catch (e) {
       if (e instanceof GovernanceCheckError) setCheck(e.check);
+      else if (e instanceof SafeTxSignatureError)
+        setError(
+          tr("provenance.governance.sign.badSignature", { reason: e.message })
+        );
       else
         setError(
           isUserRejection(e)
@@ -329,15 +345,22 @@ function SignPanel({
           {error}
         </p>
       )}
-      {signature !== undefined && signer !== undefined ? (
+      {signed === undefined ? null : (
         <>
           <p className="tw-m-0 tw-text-sm tw-text-success">
-            {tr("provenance.governance.sign.done")}
+            {tr("provenance.governance.sign.done", {
+              hash: signed.checked.safeTxHash,
+            })}
           </p>
-          <span className={MONO}>{signature}</span>
-          <ProposePanel pin={pin} g={g} signer={signer} signature={signature} />
+          <span className={MONO}>{signed.signature}</span>
+          <ProposePanel
+            pin={signed.checked.pin}
+            g={signed.checked.safeTx}
+            signer={signed.checked.signer}
+            signature={signed.signature}
+          />
         </>
-      ) : null}
+      )}
     </div>
   );
 }
@@ -371,6 +394,8 @@ export default function SafeTxCard({
   sim?: SimResult | undefined;
 }) {
   const id = useId();
+  // The latest check. Once there is one, the calls and hash shown are the ones it checked.
+  const [check, setCheck] = useState<GovernanceCheck>();
   // The risk, the warnings and the calls shown all come from the calldata whose hash is signed,
   // never from the actions the SafeTx was built from. Calldata that does not decode shows as high
   // impact, and the checks block signing it.
@@ -438,7 +463,7 @@ export default function SafeTxCard({
                 })
               : tr("provenance.governance.safeTx.direct")}
           </p>
-          <DecodedCalls calls={decoded} />
+          <DecodedCalls calls={check?.decoded ?? decoded} />
         </>
       ) : (
         <p role="alert" className={ERROR_TEXT}>
@@ -451,7 +476,7 @@ export default function SafeTxCard({
         <span className="tw-text-xs tw-font-semibold tw-text-iron-400">
           {tr("provenance.governance.safeTx.hash")}
         </span>
-        <span className={MONO}>{g.hash}</span>
+        <span className={MONO}>{check?.checked.safeTxHash ?? g.hash}</span>
         <span className={HINT}>
           {tr("provenance.governance.safeTx.hashHint")}
         </span>
@@ -464,7 +489,13 @@ export default function SafeTxCard({
           {simText}
         </p>
       )}
-      <SignPanel pin={pin} g={g} client={client} />
+      <SignPanel
+        pin={pin}
+        g={g}
+        client={client}
+        check={check}
+        setCheck={setCheck}
+      />
     </article>
   );
 }

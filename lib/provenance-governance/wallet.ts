@@ -66,8 +66,10 @@ export async function ensureChain(
 
 /**
  * Switches the wallet to the pin's chain, then asks it for the owner's SafeTx signature through
- * `signCheckedSafeTx`: the checks run again on the SafeTx the wallet signs, at the moment it
- * signs, and any problem throws `GovernanceCheckError` before the signature request is sent.
+ * `signCheckedSafeTx`: the checks run again on a copy of the SafeTx made before the first read
+ * (`check.checked`), any problem throws `GovernanceCheckError` before the signature request is
+ * sent, and an answer that is not `signer`'s signature of that copy throws
+ * `SafeTxSignatureError`. Propose `check.checked.safeTx` with the signature returned.
  */
 export async function signWithWallet(
   client: PublicClient,

@@ -1,22 +1,33 @@
+import { deserialize, serialize } from "node:v8";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { Address } from "viem";
+import { keccak256, stringToBytes, type Address } from "viem";
+import { privateKeyToAccount } from "viem/accounts";
 import GovernanceConsole from "@/app/provenance/governance/_components/GovernanceConsole";
 import SafeTxCard from "@/app/provenance/governance/_components/SafeTxCard";
 import { makeClient } from "@/lib/provenance-core/client";
 import { registryPins } from "@/lib/provenance-core/config/registries";
 import { buildGovernanceSafeTxs } from "@/lib/provenance-core/governance";
 
-const SAFE = registryPins[1]!.safe;
+const SAFE = registryPins[0]!.safe;
+// A key made for these tests: the package recovers the wallet's signature, so it signs for real.
+const signerAccount = privateKeyToAccount(
+  keccak256(stringToBytes("6529.io provenance governance test signer"))
+);
 const OWNERS: Address[] = [
-  "0x56ec02E81f5Cd36E49cA5382A5f55a00A4906F94",
+  signerAccount.address,
   "0xd4957eFe0D658A945D33e2D285D7ef103C3669de",
   "0xe98BA252eA2f4cF9a4F16De84930b9E7Ec205553",
 ];
 const ZERO = "0x0000000000000000000000000000000000000000";
 
+// jsdom lacks structuredClone, which the package uses to copy a SafeTx before checking it and
+// every browser the site supports has. Node's serializer is the same structured clone algorithm.
+globalThis.structuredClone ??= <T,>(value: T): T =>
+  deserialize(serialize(value)) as T;
+
 let connected: Address | undefined = OWNERS[0];
-// "0x6001" stands for the v1.0.0-rc.2 build the Museum registry runs; any other code is unknown.
+// "0x6001" stands for the v1.0.0-beta.1 build the Museum registry runs; any other code is unknown.
 let registryCode = "0x6001";
 const walletCalls: { method: string; params?: unknown }[] = [];
 const provider = {
@@ -24,7 +35,16 @@ const provider = {
     async ({ method, params }: { method: string; params?: unknown }) => {
       walletCalls.push({ method, params });
       if (method === "eth_chainId") return "0xaa36a7";
-      if (method === "eth_signTypedData_v4") return "0xplaceholdersignature";
+      if (method === "eth_signTypedData_v4") {
+        const typed = JSON.parse((params as [string, string])[1]);
+        const { EIP712Domain: _domain, ...types } = typed.types;
+        return signerAccount.signTypedData({
+          domain: typed.domain,
+          types,
+          primaryType: typed.primaryType,
+          message: typed.message,
+        });
+      }
       throw new Error(method);
     }
   ),
@@ -45,7 +65,11 @@ jest.mock("@/lib/provenance-core/config/builds", () => {
   return {
     ...actual,
     buildForCodeHash: (hash: string | undefined) =>
-      hash === keccak256("0x6001") ? actual.knownBuilds[1] : undefined,
+      hash === keccak256("0x6001")
+        ? actual.knownBuilds.find(
+            (b: { name: string }) => b.name === "v1.0.0-beta.1"
+          )
+        : undefined,
   };
 });
 // The chain, as the test Safe and Museum registry stand: owner is the Safe, nonce 19.
@@ -186,7 +210,9 @@ describe("GovernanceConsole", () => {
     const { user, card } = await buildFreeze();
     const c = within(card);
     await user.click(c.getByRole("button", { name: "Check and sign" }));
-    expect(await c.findByText("Signed.")).toBeInTheDocument();
+    expect(
+      await c.findByText(/^Signed safeTxHash 0x[0-9a-f]{64}\.$/)
+    ).toBeInTheDocument();
     expect(walletCalls.some((w) => w.method === "eth_signTypedData_v4")).toBe(
       true
     );
@@ -208,7 +234,7 @@ describe("GovernanceConsole", () => {
     expect(JSON.parse(init.body as string)).toMatchObject({
       nonce: "19",
       sender: OWNERS[0],
-      signature: "0xplaceholdersignature",
+      signature: expect.stringMatching(/^0x[0-9a-f]{130}$/),
     });
   });
 
@@ -231,7 +257,7 @@ describe("GovernanceConsole", () => {
   });
 
   it("shows calldata that does not decode as high impact and blocks signing it", async () => {
-    const pin = registryPins[1]!;
+    const pin = registryPins[0]!;
     const [g] = buildGovernanceSafeTxs(pin, [{ kind: "freeze" }], 19n);
     // The same freeze calldata sent to another address than the pinned registry.
     const tampered = { ...g!, tx: { ...g!.tx, to: OWNERS[1]! } };

@@ -12,7 +12,7 @@ import {
 } from "@/lib/provenance-core/governance";
 import { errorText, signingProblems } from "@/lib/provenance-governance/checks";
 
-const pin = registryPins[1]!;
+const pin = registryPins[0]!;
 const [freeze] = buildGovernanceSafeTxs(pin, [{ kind: "freeze" }], 19n);
 const [accept] = buildGovernanceSafeTxs(
   pin,

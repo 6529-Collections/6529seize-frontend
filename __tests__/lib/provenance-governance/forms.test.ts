@@ -58,7 +58,7 @@ describe("draftToAction", () => {
       if (!r.ok) throw new Error(`${d.kind}: ${r.key}`);
       return r.action;
     });
-    const txs = buildGovernanceSafeTxs(registryPins[1]!, actions, 0n);
+    const txs = buildGovernanceSafeTxs(registryPins[0]!, actions, 0n);
     expect(txs.flatMap((g) => g.actions)).toEqual(actions);
   });
 
