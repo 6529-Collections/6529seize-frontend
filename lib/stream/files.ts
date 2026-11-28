@@ -18,16 +18,18 @@ export async function readVerifiedFile(args: {
   readonly maxBytes: bigint;
   /** The hash the work's item or record names for this file. */
   readonly expectedSha256?: Hex | undefined;
+  /** Throw when a read fails (an RPC error), instead of answering null as if there were no file. */
+  readonly throwOnReadError?: boolean | undefined;
 }): Promise<{ bytes: Uint8Array; mimeType: string } | null> {
   const client = getStreamClient();
   const store = getStreamInstance().addresses.contentStore;
-  const info = await client
-    .readContract({ address: store, abi: contentStoreAbi, functionName: "fileInfo", args: [args.fileId] })
-    .catch(() => null);
+  const orNull = <T>(read: Promise<T>): Promise<T | null> => (args.throwOnReadError ? read : read.catch(() => null));
+  const info = await orNull(client.readContract({ address: store, abi: contentStoreAbi, functionName: "fileInfo", args: [args.fileId] }));
   if (!info || info.length > args.maxBytes || info.encoding !== ENCODING_IDENTITY) return null;
-  const raw = await client
-    .readContract({ address: store, abi: contentStoreAbi, functionName: "read", args: [args.fileId, 0n, info.length] })
-    .catch(() => null);
+  // A file whose bytes are not all stored has no art to show (its read would revert).
+  const complete = await orNull(client.readContract({ address: store, abi: contentStoreAbi, functionName: "isComplete", args: [args.fileId] }));
+  if (complete === false) return null;
+  const raw = await orNull(client.readContract({ address: store, abi: contentStoreAbi, functionName: "read", args: [args.fileId, 0n, info.length] }));
   if (!raw) return null;
   const bytes = hexToBytes(raw);
   const digest = sha256(bytes);

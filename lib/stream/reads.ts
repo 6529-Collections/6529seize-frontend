@@ -711,27 +711,30 @@ export async function readWorkArt(args: {
   const instance = getStreamInstance();
   const client = getStreamClient();
   // The work record holds the media list once it is open; before that, the start transaction does.
-  const facts = await client
-    .readContract({
-      address: instance.addresses.workFacts,
-      abi: workFactsAbi,
-      functionName: "factsOf",
-      args: [args.token, args.tokenId],
-    })
-    .catch(() => null);
-  let primary = facts?.opened ? facts.media[0] : undefined;
+  // A failed read throws (the query retries it) rather than answering "no art": the home page
+  // files a work with no art under "Test tokens".
+  const facts = await client.readContract({
+    address: instance.addresses.workFacts,
+    abi: workFactsAbi,
+    functionName: "factsOf",
+    args: [args.token, args.tokenId],
+  });
+  let primary = facts.opened ? facts.media[0] : undefined;
   if (!primary && args.firstStartTx) {
-    const started = await readStartItem(args.firstStartTx, args.curated).catch(() => null);
+    const started = await readStartItem(args.firstStartTx, args.curated);
     primary = started?.media[0];
   }
   if (!primary) return null;
   // Shown only if the bytes hash to what the store recorded, and that hash is this token's
   // content on its own contract (a content hash mints once), so no other file can stand in.
-  const file = await readVerifiedFile({ fileId: primary.fileId, maxBytes: 262_144n });
+  const file = await readVerifiedFile({ fileId: primary.fileId, maxBytes: 262_144n, throwOnReadError: true });
   if (!file?.mimeType.startsWith("image/")) return null;
-  const ownToken = await client
-    .readContract({ address: args.token, abi: streamAbi, functionName: "tokenOfContent", args: [sha256(file.bytes)] })
-    .catch(() => null);
+  const ownToken = await client.readContract({
+    address: args.token,
+    abi: streamAbi,
+    functionName: "tokenOfContent",
+    args: [sha256(file.bytes)],
+  });
   if (ownToken !== args.tokenId) return null;
   return mediaDataUrl(file.bytes, file.mimeType);
 }

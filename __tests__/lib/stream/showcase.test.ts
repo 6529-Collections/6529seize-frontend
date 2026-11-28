@@ -25,13 +25,19 @@ function sale(id: number, state: number, endTime: number, bid = 0n): SaleSummary
 }
 
 describe("isTestWork", () => {
-  it("hides works without art and operator test names", () => {
-    expect(isTestWork({ name: "Meridian", hasArt: true })).toBe(false);
-    expect(isTestWork({ name: "Meridian", hasArt: false })).toBe(true);
-    expect(isTestWork({ name: "r1 flows #3", hasArt: true })).toBe(true);
-    expect(isTestWork({ name: "Copy Test", hasArt: true })).toBe(true);
-    expect(isTestWork({ name: "Testament", hasArt: true })).toBe(false);
-    expect(isTestWork({ name: null, hasArt: true })).toBe(false);
+  const OPERATOR = "0x1e6078F7d688591823f77B0c1104D66aE1A442B5";
+  const ARTIST = "0x00000000000000000000000000000000000000aa";
+  it("hides works without art, and operator works with test-run names", () => {
+    expect(isTestWork({ name: "Meridian", hasArt: true, artist: OPERATOR })).toBe(false);
+    expect(isTestWork({ name: "Meridian", hasArt: false, artist: ARTIST })).toBe(true);
+    expect(isTestWork({ name: "r1 flows #3", hasArt: true, artist: OPERATOR })).toBe(true);
+    expect(isTestWork({ name: "Copy Test", hasArt: true, artist: OPERATOR })).toBe(true);
+    expect(isTestWork({ name: "Testament", hasArt: true, artist: OPERATOR })).toBe(false);
+  });
+  it("keeps an artist's own title and an unread work in the grids", () => {
+    expect(isTestWork({ name: "Lava Flow", hasArt: true, artist: ARTIST })).toBe(false);
+    expect(isTestWork({ name: "Copy Test", hasArt: null, artist: ARTIST })).toBe(false);
+    expect(isTestWork({ name: "Meridian", hasArt: null, artist: OPERATOR })).toBe(false);
   });
 });
 
