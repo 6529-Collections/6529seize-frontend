@@ -3,8 +3,17 @@ import {
   BaseError,
   bytesToHex,
   ContractFunctionRevertedError,
-  parseEventLogs, type Address, type Hex, type TransactionReceipt } from "viem";
+  encodeAbiParameters,
+  keccak256,
+  parseEventLogs,
+  type Address,
+  type Hex,
+  type TransactionReceipt,
+} from "viem";
 
+import { chainDeadline, deadlineStillUsable } from "./chainTime";
+import { artistIdFor } from "./accounts";
+import { assertRunWallet, CreateRunError } from "./createErrors";
 import { getStreamClient } from "./client";
 import { ENCODING_IDENTITY, toStoredFile, type StoredFile } from "./content";
 import {
@@ -29,15 +38,17 @@ import {
   type PackageItem,
 } from "./item";
 import { editionSaleExists, saleIdOf } from "./reads";
-import { ZERO_ADDRESS } from "./state";
+import { sameAddress, ZERO_ADDRESS } from "./state";
 
 /** What a create step may send. Matches the UI's transaction request shape. */
-interface CreateIo {
+export interface CreateIo {
   readonly account: Address;
   send(request: StreamTxRequest): Promise<TransactionReceipt>;
 }
 
 export interface IndependentWorkContext {
+  /** The wallet the run was started with. Every step refuses another account. */
+  readonly artist: Address;
   readonly token: Address;
   readonly editionsToken: Address | null;
   readonly media: StoredFile;
@@ -46,6 +57,7 @@ export interface IndependentWorkContext {
   readonly royaltyRate: number;
   /** Edition cap (0 = none), or null for a 1/1 only. */
   readonly editionCap: number | null;
+  artistId?: bigint;
   primaryFileId?: Hex;
   recordFileId?: Hex;
   item?: PackageItem;
@@ -57,14 +69,17 @@ function manifestOf(file: StoredFile) {
   return [file.chunkHashes, BigInt(file.bytes.length), ENCODING_IDENTITY, file.mimeType, file.sha256] as const;
 }
 
-/** A stored file's ID, computed by the content store from its manifest. */
-function fileIdOf(file: StoredFile): Promise<Hex> {
-  return getStreamClient().readContract({
-    address: getStreamInstance().addresses.contentStore,
-    abi: contentStoreAbi,
-    functionName: "manifestId",
-    args: manifestOf(file),
-  });
+/**
+ * A stored file's ID: `ContentStore.manifestId`, a pure hash of its manifest,
+ * computed here so the ID that goes into a signed item never comes from an RPC.
+ */
+export function fileIdOf(file: StoredFile): Hex {
+  return keccak256(
+    encodeAbiParameters(
+      [{ type: "bytes32[]" }, { type: "uint256" }, { type: "uint8" }, { type: "string" }, { type: "bytes32" }],
+      manifestOf(file)
+    )
+  );
 }
 
 /** Writes a file's missing chunks and registers its manifest. Returns its file ID and whether anything was sent. */
@@ -89,7 +104,7 @@ export async function storeFile(
     }
   }
   const manifest = manifestOf(file);
-  const fileId = await fileIdOf(file);
+  const fileId = fileIdOf(file);
   const registered = await client
     .readContract({ address: store, abi: contentStoreAbi, functionName: "fileInfo", args: [fileId] })
     .then(() => true)
@@ -112,7 +127,7 @@ export async function storeFile(
   return { fileId, sent };
 }
 
-function cc0TextFileId(): Promise<Hex> {
+export function cc0TextFileId(): Promise<Hex> {
   return getStreamClient().readContract({
     address: getStreamInstance().addresses.workFacts,
     abi: workFactsAbi,
@@ -125,10 +140,13 @@ function cc0TextFileId(): Promise<Hex> {
  * runs after a reload rebuilds what earlier steps knew from the chain.
  */
 async function prepareIndependentItem(context: IndependentWorkContext, artist: Address) {
-  context.primaryFileId ??= await fileIdOf(context.media);
-  context.recordFileId ??= await fileIdOf(context.record);
+  // The payee is the artist's account ID, read from Accounts (not assumed to be the address).
+  context.artistId ??= await artistIdFor(artist);
+  context.primaryFileId ??= fileIdOf(context.media);
+  context.recordFileId ??= fileIdOf(context.record);
   const draft = {
     artist,
+    artistId: context.artistId,
     collectionId: 1n,
     contentHash: context.media.sha256,
     primaryFileId: context.primaryFileId,
@@ -141,6 +159,7 @@ async function prepareIndependentItem(context: IndependentWorkContext, artist: A
 }
 
 export async function approveIndependentItem(context: IndependentWorkContext, io: CreateIo): Promise<boolean> {
+  assertRunWallet(context.artist, io.account);
   if (!context.item) await prepareIndependentItem(context, io.account);
   const registry = getStreamInstance().addresses.independentRegistry;
   const itemHash = itemHashOf(context.item!);
@@ -166,6 +185,7 @@ export async function approveIndependentItem(context: IndependentWorkContext, io
  * the sale already started or the file is already stored.
  */
 export async function storeStartFile(context: IndependentWorkContext, io: CreateIo): Promise<boolean> {
+  assertRunWallet(context.artist, io.account);
   if (!context.item || !context.mediaList) await prepareIndependentItem(context, io.account);
   const minted = await getStreamClient().readContract({
     address: context.token,
@@ -180,14 +200,18 @@ export async function storeStartFile(context: IndependentWorkContext, io: Create
 }
 
 /** The token a sale start minted, from its SaleStarted log. */
-function tokenIdFromStart(receipt: TransactionReceipt, token: Address): bigint | null {
+export function tokenIdFromStart(receipt: TransactionReceipt, token: Address): bigint | null {
   const logs = parseEventLogs({ abi: englishAuctionAbi, logs: receipt.logs, eventName: "SaleStarted" });
   const match = logs.find((log) => log.args.token.toLowerCase() === token.toLowerCase());
   return match ? match.args.tokenId : null;
 }
 
-export async function startIndependentSale(context: IndependentWorkContext, io: CreateIo): Promise<boolean> {
-  if (!context.item || !context.mediaList) await prepareIndependentItem(context, io.account);
+/**
+ * The token already minted from this run's item in the artist's contract, or 0.
+ * A token minted from the same image but another item is a different work:
+ * that stops the run instead of being adopted.
+ */
+async function mintedFromThisItem(context: IndependentWorkContext): Promise<bigint> {
   const client = getStreamClient();
   const minted = await client.readContract({
     address: context.token,
@@ -195,6 +219,22 @@ export async function startIndependentSale(context: IndependentWorkContext, io: 
     functionName: "tokenOfContent",
     args: [context.media.sha256],
   });
+  if (minted === 0n) return 0n;
+  // itemHashOf reverts for a burned token; the start then fails with the contract's own error.
+  const mintedItem = await client
+    .readContract({ address: context.token, abi: streamAbi, functionName: "itemHashOf", args: [minted] })
+    .catch(() => null);
+  if (mintedItem === null) return 0n;
+  if (mintedItem !== itemHashOf(context.item!)) {
+    throw new CreateRunError("contentMinted", "this image is already another work in this contract");
+  }
+  return minted;
+}
+
+export async function startIndependentSale(context: IndependentWorkContext, io: CreateIo): Promise<boolean> {
+  assertRunWallet(context.artist, io.account);
+  if (!context.item || !context.mediaList) await prepareIndependentItem(context, io.account);
+  const minted = await mintedFromThisItem(context);
   if (minted > 0n) {
     context.tokenId = minted;
     return false;
@@ -215,19 +255,15 @@ export async function startIndependentSale(context: IndependentWorkContext, io: 
 async function ensureStarted(context: IndependentWorkContext, artist: Address) {
   if (!context.item || !context.mediaList) await prepareIndependentItem(context, artist);
   if (context.tokenId === undefined) {
-    const minted = await getStreamClient().readContract({
-      address: context.token,
-      abi: streamAbi,
-      functionName: "tokenOfContent",
-      args: [context.media.sha256],
-    });
-    if (minted === 0n) throw new Error("the sale has not started");
+    const minted = await mintedFromThisItem(context);
+    if (minted === 0n) throw new CreateRunError("notStarted", "the sale has not started");
     context.tokenId = minted;
   }
   return { item: context.item!, mediaList: context.mediaList!, tokenId: context.tokenId };
 }
 
 export async function openIndependentEdition(context: IndependentWorkContext, io: CreateIo): Promise<boolean> {
+  assertRunWallet(context.artist, io.account);
   if (!context.editionsToken) return false;
   const { item, tokenId } = await ensureStarted(context, io.account);
   const address = getStreamInstance().addresses.independentEditionAuction;
@@ -244,6 +280,7 @@ export async function openIndependentEdition(context: IndependentWorkContext, io
 
 /** Opens the work's on-chain record and marks its media complete, so wallets show the art. */
 export async function openWorkRecord(context: IndependentWorkContext, io: CreateIo): Promise<boolean> {
+  assertRunWallet(context.artist, io.account);
   const { item, mediaList, tokenId } = await ensureStarted(context, io.account);
   const facts = getStreamInstance().addresses.workFacts;
   const client = getStreamClient();
@@ -275,7 +312,7 @@ export async function openWorkRecord(context: IndependentWorkContext, io: Create
   return sent;
 }
 
-interface SigningIo extends CreateIo {
+export interface SigningIo extends CreateIo {
   signTypedData(data: unknown): Promise<Hex>;
 }
 
@@ -313,6 +350,8 @@ export async function listIndependent(args: {
   /** For an editions contract: its 1/1 contract. */
   readonly partner: Address | null;
   readonly io: SigningIo;
+  /** Holds the listing signatures after a failed send, so a retry does not ask the wallet again. */
+  readonly keep?: { held?: HeldListing };
 }): Promise<boolean> {
   const instance = getStreamInstance();
   const client = getStreamClient();
@@ -324,22 +363,8 @@ export async function listIndependent(args: {
   });
   if (listing.status !== 0) return false;
   const account = args.io.account;
-  const deadline = BigInt(Math.floor(Date.now() / 1000) + 86_400);
-  const artistId = await client.readContract({
-    address: instance.addresses.accounts,
-    abi: accountsAbi,
-    functionName: "artistIdOf",
-    args: [account],
-  });
-  const registration =
-    artistId === 0n ? await args.io.signTypedData(registrationTypedData(account, deadline)) : "0x";
-  const { subject } = await listingSubject({
-    token: args.token,
-    form: args.editions ? FORM.ERC1155 : FORM.ERC721,
-    partner: args.editions && args.partner ? args.partner : ZERO_ADDRESS,
-    deadline,
-  });
-  const consent = await args.io.signTypedData(consentTypedData(subject));
+  const { deadline, registration, consent } = await listingSignatures(args);
+  if (args.keep) args.keep.held = { token: args.token, account, deadline, registration, consent };
   await args.io.send(streamTx({
     address: instance.addresses.independentRegistry,
     abi: independentRegistryAbi,
@@ -358,5 +383,40 @@ export async function listIndependent(args: {
       },
     ],
   }));
+  if (args.keep) delete args.keep.held;
   return true;
+}
+
+export interface HeldListing {
+  readonly token: Address;
+  readonly account: Address;
+  readonly deadline: bigint;
+  readonly registration: Hex;
+  readonly consent: Hex;
+}
+
+/** The listing signatures kept from an earlier try while still usable, else new ones. */
+async function listingSignatures(args: Parameters<typeof listIndependent>[0]) {
+  const account = args.io.account;
+  const held = args.keep?.held;
+  if (held && sameAddress(held.token, args.token) && sameAddress(held.account, account) && (await deadlineStillUsable(held.deadline))) {
+    return held;
+  }
+  const instance = getStreamInstance();
+  const deadline = await chainDeadline(86_400);
+  const artistId = await getStreamClient().readContract({
+    address: instance.addresses.accounts,
+    abi: accountsAbi,
+    functionName: "artistIdOf",
+    args: [account],
+  });
+  const registration: Hex =
+    artistId === 0n ? await args.io.signTypedData(registrationTypedData(account, deadline)) : "0x";
+  const { subject } = await listingSubject({
+    token: args.token,
+    form: args.editions ? FORM.ERC1155 : FORM.ERC721,
+    partner: args.editions && args.partner ? args.partner : ZERO_ADDRESS,
+    deadline,
+  });
+  return { deadline, registration, consent: await args.io.signTypedData(consentTypedData(subject)) };
 }

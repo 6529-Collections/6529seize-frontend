@@ -1,175 +1,127 @@
 "use client";
 
-import Link from "next/link";
+import type { ReactNode } from "react";
 
+import { THE_MEMES_GRID_CLASS_NAME } from "@/components/the-memes/theMemesLayout";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
-import type { SupportedLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/stream-sepolia";
 import type { SaleSummary } from "@/lib/stream/reads";
-import { AUCTION_STATE, isZeroAddress } from "@/lib/stream/state";
+import { arrangeShelves, pickFeatured } from "@/lib/stream/showcase";
 
-import { THE_MEMES_GRID_CLASS_NAME } from "@/components/the-memes/theMemesLayout";
-
-import { formatCount, formatDuration, formatEth } from "./format";
 import { ReadyToStart } from "./ReadyToStart";
-import { STREAM_BASE } from "./StreamNav";
-import { useNow, useSales, useWorkMeta } from "./useStreamData";
-import { WorkArt } from "./WorkArt";
+import { StreamHero } from "./StreamHero";
 import { StreamLoading } from "./StreamLoading";
+import { useNow, useSales, useShowcase } from "./useStreamData";
+import { WorkCard } from "./WorkCard";
 
-const LABEL =
-  "tw-m-0 tw-text-[11px] tw-font-semibold tw-uppercase tw-tracking-wider tw-text-iron-500";
-
-export function workHref(sale: Pick<SaleSummary, "token" | "tokenId">): string {
-  return `${STREAM_BASE}/work/${sale.token}/${sale.tokenId.toString()}`;
-}
-
-function statusLine(sale: SaleSummary, now: number, locale: SupportedLocale): string {
-  const left = Number(sale.endTime) - now;
-  const hasBid = !isZeroAddress(sale.bidder);
-  if (sale.state === AUCTION_STATE.ACTIVE && left > 0) {
-    return hasBid
-      ? t(locale, "streamSepolia.card.liveBid", {
-          amount: formatEth(sale.bid, locale),
-          left: formatDuration(left, locale),
-        })
-      : t(locale, "streamSepolia.card.liveNoBid", { left: formatDuration(left, locale) });
-  }
-  if (sale.state === AUCTION_STATE.ACTIVE || sale.state === AUCTION_STATE.ENDED) {
-    return t(locale, "streamSepolia.card.ended");
-  }
-  if (sale.state === AUCTION_STATE.SETTLED) {
-    return hasBid
-      ? t(locale, "streamSepolia.card.sold", { amount: formatEth(sale.bid, locale) })
-      : t(locale, "streamSepolia.card.unsold");
-  }
-  if (sale.state === AUCTION_STATE.PAUSED) return t(locale, "streamSepolia.card.paused");
-  if (sale.state === AUCTION_STATE.CANCELLED) return t(locale, "streamSepolia.card.cancelled");
-  return "";
-}
-
-function WorkCard({ sale, now }: { readonly sale: SaleSummary; readonly now: number }) {
-  const locale = useBrowserLocale();
-  const meta = useWorkMeta(sale.token, sale.tokenId);
-  const title =
-    meta.data?.name ?? t(locale, "streamSepolia.work.untitled", { id: sale.tokenId.toString() });
-  return (
-    <li>
-      <Link
-        href={workHref(sale)}
-        className="tw-group tw-flex tw-flex-col tw-gap-3 tw-rounded-xl tw-no-underline focus-visible:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400"
-      >
-        <WorkArt
-          token={sale.token}
-          tokenId={sale.tokenId}
-          firstStartTx={sale.firstStartTx}
-          curated={sale.curated}
-          title={title}
-        />
-        <div>
-          <p className="tw-m-0 tw-truncate tw-text-base tw-font-semibold tw-text-iron-50 group-hover:tw-text-white">
-            {title}
-          </p>
-          <p className="tw-m-0 tw-mt-1 tw-text-sm tw-tabular-nums tw-text-iron-400">
-            {statusLine(sale, now, locale)}
-          </p>
-          {sale.edition ? (
-            <p className="tw-m-0 tw-mt-0.5 tw-text-sm tw-tabular-nums tw-text-iron-500">
-              {sale.edition.count === 1n
-                ? t(locale, "streamSepolia.card.editionsOne", { price: formatEth(sale.edition.price, locale) })
-                : t(locale, "streamSepolia.card.editions", {
-                    count: formatCount(sale.edition.count, locale),
-                    price: formatEth(sale.edition.price, locale),
-                  })}
-            </p>
-          ) : null}
-        </div>
-      </Link>
-    </li>
-  );
-}
+const LABEL = "tw-m-0 tw-text-[11px] tw-font-semibold tw-uppercase tw-tracking-wider tw-text-iron-500";
 
 function Shelf({
   title,
+  intro,
   sales,
   now,
-  empty,
 }: {
   readonly title: string;
+  readonly intro?: string | undefined;
   readonly sales: readonly SaleSummary[];
   readonly now: number;
-  readonly empty: string;
 }) {
+  if (sales.length === 0) return null;
   return (
     <section className="tw-mt-6">
       <h3 className={LABEL}>{title}</h3>
-      {sales.length === 0 ? (
-        <p className="tw-m-0 tw-mt-3 tw-text-sm tw-text-iron-500">{empty}</p>
-      ) : (
-        <ul className={`tw-m-0 tw-mt-3 tw-list-none tw-p-0 ${THE_MEMES_GRID_CLASS_NAME}`}>
-          {sales.map((sale) => (
-            <WorkCard key={sale.saleId.toString()} sale={sale} now={now} />
-          ))}
-        </ul>
-      )}
+      {intro ? <p className="tw-m-0 tw-mt-1 tw-max-w-2xl tw-text-sm tw-text-iron-400">{intro}</p> : null}
+      <ul className={`tw-m-0 tw-mt-3 tw-list-none tw-p-0 ${THE_MEMES_GRID_CLASS_NAME}`}>
+        {sales.map((sale) => (
+          <WorkCard key={sale.saleId.toString()} sale={sale} now={now} />
+        ))}
+      </ul>
     </section>
   );
 }
 
+/**
+ * One product's works, by interest: live sales, then sold works, then works
+ * that ended without a buyer, and last the ended sales a visitor can finish.
+ */
 function ProductSection({
   title,
   sales,
   now,
+  explainFinish,
   extra,
 }: {
   readonly title: string;
   readonly sales: readonly SaleSummary[];
   readonly now: number;
-  /** Shown after the live shelf (e.g. works ready to start). */
-  readonly extra?: React.ReactNode;
+  /** Explain "Finish a sale" here (said once per page, in the first section that has one). */
+  readonly explainFinish: boolean;
+  /** Shown last (works approved and waiting for someone to start the sale). */
+  readonly extra?: ReactNode;
 }) {
   const locale = useBrowserLocale();
-  const live = sales
-    .filter((sale) => sale.state === AUCTION_STATE.ACTIVE && Number(sale.endTime) > now)
-    .sort((a, b) => Number(a.endTime - b.endTime));
-  const waiting = sales.filter(
-    (sale) =>
-      sale.state === AUCTION_STATE.ENDED ||
-      sale.state === AUCTION_STATE.PAUSED ||
-      (sale.state === AUCTION_STATE.ACTIVE && Number(sale.endTime) <= now)
-  );
-  const finished = sales
-    .filter(
-      (sale) => sale.state === AUCTION_STATE.SETTLED || sale.state === AUCTION_STATE.CANCELLED
-    )
-    .sort((a, b) => Number(b.endTime - a.endTime))
-    .slice(0, 12);
+  const shelves = arrangeShelves(sales, now);
   return (
     <section className="tw-mb-14">
       <h2 className="tw-m-0 tw-text-2xl tw-font-semibold tw-text-iron-50">{title}</h2>
+      {sales.length === 0 && extra === undefined ? (
+        <p className="tw-m-0 tw-mt-3 tw-text-sm tw-text-iron-500">{t(locale, "streamSepolia.home.none")}</p>
+      ) : null}
+      <Shelf title={t(locale, "streamSepolia.home.live")} sales={shelves.live} now={now} />
+      <Shelf title={t(locale, "streamSepolia.home.sold")} sales={shelves.sold} now={now} />
+      <Shelf title={t(locale, "streamSepolia.home.unsold")} sales={shelves.unsold} now={now} />
       <Shelf
-        title={t(locale, "streamSepolia.home.live")}
-        sales={live}
+        title={t(locale, "streamSepolia.home.finish")}
+        intro={explainFinish ? t(locale, "streamSepolia.home.finishIntro") : undefined}
+        sales={shelves.finish}
         now={now}
-        empty={t(locale, "streamSepolia.home.liveEmpty")}
       />
       {extra}
-      {waiting.length > 0 ? (
-        <Shelf
-          title={t(locale, "streamSepolia.home.waiting")}
-          sales={waiting}
-          now={now}
-          empty=""
-        />
-      ) : null}
-      <Shelf
-        title={t(locale, "streamSepolia.home.finished")}
-        sales={finished}
-        now={now}
-        empty={t(locale, "streamSepolia.home.finishedEmpty")}
-      />
     </section>
+  );
+}
+
+/** Works with no art or an operator's test name, out of the main grids but still reachable. */
+function TestTokens({ sales, now }: { readonly sales: readonly SaleSummary[]; readonly now: number }) {
+  const locale = useBrowserLocale();
+  if (sales.length === 0) return null;
+  return (
+    <details className="tw-group tw-mb-8">
+      <summary className="tw-cursor-pointer tw-text-sm tw-font-semibold tw-text-primary-300 tw-underline tw-underline-offset-4 hover:tw-text-primary-400 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-400">
+        {t(locale, "streamSepolia.home.testTokens", { count: sales.length.toString() })}
+      </summary>
+      <p className="tw-m-0 tw-mt-2 tw-text-sm tw-text-iron-500">{t(locale, "streamSepolia.home.testTokensHelp")}</p>
+      <ul className={`tw-m-0 tw-mt-3 tw-list-none tw-p-0 ${THE_MEMES_GRID_CLASS_NAME}`}>
+        {sales.map((sale) => (
+          <WorkCard key={sale.saleId.toString()} sale={sale} now={now} />
+        ))}
+      </ul>
+    </details>
+  );
+}
+
+function Works({ sales, now }: { readonly sales: readonly SaleSummary[]; readonly now: number }) {
+  const locale = useBrowserLocale();
+  const { shown, tests } = useShowcase(sales);
+  const curated = shown.filter((sale) => sale.curated);
+  const independent = shown.filter((sale) => !sale.curated);
+  const curatedHasFinish = arrangeShelves(curated, now).finish.length > 0;
+  // 6529 Stream always leads, then Independent Stream, on every instance.
+  return (
+    <div className="tw-flex tw-flex-col tw-gap-2">
+      <StreamHero featured={pickFeatured(shown, now)} now={now} />
+      <ProductSection title={t(locale, "streamSepolia.product.stream")} sales={curated} now={now} explainFinish />
+      <ProductSection
+        title={t(locale, "streamSepolia.product.independent")}
+        sales={independent}
+        now={now}
+        explainFinish={!curatedHasFinish}
+        extra={<ReadyToStart />}
+      />
+      <TestTokens sales={tests} now={now} />
+    </div>
   );
 }
 
@@ -188,18 +140,5 @@ export function StreamHome() {
       </p>
     );
   }
-  const curated = sales.data.filter((sale) => sale.curated);
-  const independent = sales.data.filter((sale) => !sale.curated);
-  return (
-    <div>
-      {/* Independent first while curated works on this instance are test tokens without art. */}
-      <ProductSection
-        title={t(locale, "streamSepolia.product.independent")}
-        sales={independent}
-        now={now}
-        extra={<ReadyToStart />}
-      />
-      <ProductSection title={t(locale, "streamSepolia.product.stream")} sales={curated} now={now} />
-    </div>
-  );
+  return <Works sales={sales.data} now={now} />;
 }

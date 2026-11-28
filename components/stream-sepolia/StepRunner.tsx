@@ -1,7 +1,7 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { Address, Hex, TransactionReceipt } from "viem";
 import { useSignTypedData, useWriteContract } from "wagmi";
 
@@ -12,9 +12,10 @@ import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/stream-sepolia";
 
 import { sepoliaTxUrl } from "./format";
+import { markRunActive } from "./runInProgress";
 import { TxStatus } from "./TxStatus";
 import { errorNameOf, sendStreamTx, StreamTxError, type TxRequest, type TxState } from "./sendStreamTx";
-import { useStreamWallet } from "./WalletGate";
+import { useStreamWallet, WalletGate } from "./WalletGate";
 
 export interface StepIo {
   readonly account: Address;
@@ -129,6 +130,9 @@ export function StepRunner<Context>({
   };
 
   const anyStarted = Object.keys(statuses).length > 0;
+  const inProgress = anyStarted && !finished;
+  // An instance switch asks first while this run has started and not finished.
+  useEffect(() => (inProgress ? markRunActive() : undefined), [inProgress]);
   return (
     <StepRunnerView
       steps={steps}
@@ -212,15 +216,18 @@ function StepRunnerView<Context>({
       </ol>
       {finished ? null : (
         <div className="tw-mt-4">
-          <Button
-            variant="action"
-            size="lg"
-            loading={running}
-            disabled={running || disabled || !account}
-            onClick={() => account && onRun(account)}
-          >
-            {label}
-          </Button>
+          {/* The wallet is asked for here, when the steps are about to start. */}
+          <WalletGate reason={t(locale, "streamSepolia.steps.connect")}>
+            <Button
+              variant="action"
+              size="md"
+              loading={running}
+              disabled={running || disabled || !account}
+              onClick={() => account && onRun(account)}
+            >
+              {label}
+            </Button>
+          </WalletGate>
         </div>
       )}
     </div>

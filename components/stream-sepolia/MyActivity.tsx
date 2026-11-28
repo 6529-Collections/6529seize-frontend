@@ -1,5 +1,6 @@
 "use client";
 
+import { readEscrow } from "@/lib/stream/money";
 import { editionAuctionAbi, splitLedgerAbi } from "@/lib/stream/abis";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
@@ -9,17 +10,18 @@ import { QueryKey } from "@/components/react-query-wrapper/query-keys";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import type { SupportedLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
+import type { MessageKey } from "@/i18n/messages/en-US.complete";
 import "@/i18n/namespaces/stream-sepolia";
 import { getStreamInstance } from "@/lib/stream/instances";
 import { CURRENCY_ETH, ZERO_HASH } from "@/lib/stream/item";
-import { readMyActivity, soloPayees, type MyEditionBid, type MyOneOfOneBid } from "@/lib/stream/activity";
+import { readMyActivity, type MyEditionBid, type MyOneOfOneBid } from "@/lib/stream/activity";
 import type { SaleSummary } from "@/lib/stream/reads";
 import { AUCTION_STATE, isZeroAddress } from "@/lib/stream/state";
 import { streamTx } from "@/lib/stream/streamTx";
 
 import { formatCount, formatEth } from "./format";
 import { CARD, LABEL } from "./OneOfOnePanel";
-import { workHref } from "./StreamHome";
+import { workHref } from "./StreamNav";
 import { TxAction } from "./TxAction";
 import { useNow } from "./useStreamData";
 import { WorkTitle } from "./WorkTitle";
@@ -136,6 +138,30 @@ function EditionRow({ bid, viewer }: { readonly bid: MyEditionBid; readonly view
   );
 }
 
+/**
+ * What the revenue escrow holds for this wallet: payments a sale could not
+ * deliver (a wallet that refused ETH), credited so the sale still settled.
+ * Shown only when something is held.
+ */
+function EscrowLine({ viewer }: { readonly viewer: Address }) {
+  const locale = useBrowserLocale();
+  const escrow = useQuery({
+    queryKey: [QueryKey.STREAM_SEPOLIA, "escrow", viewer.toLowerCase()],
+    queryFn: () => readEscrow(viewer),
+    refetchInterval: 60_000,
+  });
+  if (!escrow.data || escrow.data.owed === 0n) return null;
+  return (
+    <section className={CARD} aria-label={t(locale, "streamSepolia.me.escrow")}>
+      <h2 className={LABEL}>{t(locale, "streamSepolia.me.escrow")}</h2>
+      <p className="tw-m-0 tw-mt-2 tw-text-3xl tw-font-semibold tw-tabular-nums tw-text-iron-50">
+        {formatEth(escrow.data.owed, locale)} ETH
+      </p>
+      <p className="tw-m-0 tw-mt-1 tw-text-sm tw-text-iron-400">{t(locale, "streamSepolia.me.escrowHelp")}</p>
+    </section>
+  );
+}
+
 function ActivityBody({ viewer }: { readonly viewer: Address }) {
   const locale = useBrowserLocale();
   const now = useNow();
@@ -155,6 +181,7 @@ function ActivityBody({ viewer }: { readonly viewer: Address }) {
   return (
     <div className="tw-flex tw-flex-col tw-gap-5">
       {empty ? <p className="tw-m-0 tw-text-sm tw-text-iron-400">{t(locale, "streamSepolia.me.empty")}</p> : null}
+      <EscrowLine viewer={viewer} />
       {oneOfOneBids.length > 0 ? (
         <Section title={t(locale, "streamSepolia.me.oneBids")}>
           {oneOfOneBids.map((bid) => (
@@ -206,7 +233,7 @@ function ActivityBody({ viewer }: { readonly viewer: Address }) {
                 address: getStreamInstance().addresses.splitLedger,
                 abi: splitLedgerAbi,
                 functionName: "release",
-                args: [soloPayees(viewer), ZERO_HASH, CURRENCY_ETH, 0n],
+                args: [proceeds.payees, ZERO_HASH, CURRENCY_ETH, 0n],
               })
             }
           />
@@ -216,15 +243,42 @@ function ActivityBody({ viewer }: { readonly viewer: Address }) {
   );
 }
 
+/** What the page holds, shown before a wallet is connected. */
+function ActivityIntro() {
+  const locale = useBrowserLocale();
+  const items: [MessageKey, MessageKey][] = [
+    ["streamSepolia.me.introBidsTitle", "streamSepolia.me.introBids"],
+    ["streamSepolia.me.introWorksTitle", "streamSepolia.me.introWorks"],
+    ["streamSepolia.me.introProceedsTitle", "streamSepolia.me.introProceeds"],
+  ];
+  return (
+    <div className="tw-grid tw-gap-4 md:tw-grid-cols-3">
+      {items.map(([title, text]) => (
+        <section key={title} className={CARD}>
+          <h2 className="tw-m-0 tw-text-base tw-font-semibold tw-text-iron-50">{t(locale, title)}</h2>
+          <p className="tw-m-0 tw-mt-1 tw-text-sm tw-text-iron-400">{t(locale, text)}</p>
+        </section>
+      ))}
+    </div>
+  );
+}
+
 export function MyActivity() {
   const locale = useBrowserLocale();
   const wallet = useStreamWallet();
   return (
-    <div className="tw-max-w-3xl">
-      <h1 className="tw-m-0 tw-mb-6 tw-text-3xl tw-font-semibold tw-text-iron-50">{t(locale, "streamSepolia.me.title")}</h1>
-      <WalletGate reason={t(locale, "streamSepolia.me.connect")}>
-        {wallet.address ? <ActivityBody viewer={wallet.address} /> : null}
-      </WalletGate>
+    <div className="tw-flex tw-flex-col tw-gap-6">
+      <h1 className="tw-m-0 tw-text-3xl tw-font-semibold tw-text-iron-50">{t(locale, "streamSepolia.me.title")}</h1>
+      {wallet.address ? (
+        <div className="tw-max-w-4xl">
+          <ActivityBody viewer={wallet.address} />
+        </div>
+      ) : (
+        <>
+          <ActivityIntro />
+          <WalletGate reason={t(locale, "streamSepolia.me.connect")}>{null}</WalletGate>
+        </>
+      )}
     </div>
   );
 }

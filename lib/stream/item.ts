@@ -1,4 +1,5 @@
 import { englishAuctionAbi, saleStarterAbi, workFactsAbi } from "./abis";
+import { getStreamInstance } from "./instances";
 import {
   decodeAbiParameters,
   decodeFunctionData,
@@ -12,8 +13,13 @@ import {
 
 
 /** The contracts' constants, as WorksHashing / SaleKind / EconomicsTypes define them. */
-const PACKAGE_ITEM_DOMAIN = keccak256(toBytes("6529WORKS_PACKAGE_ITEM_V1"));
-const MEDIA_DOMAIN = keccak256(toBytes("6529WORKS_MEDIA_V1"));
+/** The instance's hash prefixes (they differ between contract versions; see instances.ts). */
+function packageItemDomain(): Hex {
+  return keccak256(toBytes(getStreamInstance().naming.packageItemPrefix));
+}
+function mediaDomain(): Hex {
+  return keccak256(toBytes(getStreamInstance().naming.mediaPrefix));
+}
 const SALE_KIND_ENGLISH = keccak256(toBytes("ENGLISH_AUCTION"));
 const SALE_KIND_UNIFORM = keccak256(toBytes("UNIFORM_AUCTION"));
 export const CURRENCY_ETH: Address = "0x0000000000000000000000000000000000000000";
@@ -40,8 +46,13 @@ export type PackageItem = AbiParameterToPrimitiveType<typeof ITEM_PARAM>;
 export type MediaFile = AbiParameterToPrimitiveType<typeof MEDIA_PARAM>[number];
 
 interface WorkDraft {
-  /** The artist (lead party). Its artist ID is its address as a number. */
+  /** The artist (lead party). */
   readonly artist: Address;
+  /**
+   * The artist's ID in Accounts. Defaults to the address as a number, which is
+   * the ID a new account gets; an account whose root was replaced keeps its old ID.
+   */
+  readonly artistId?: bigint | undefined;
   readonly collectionId: bigint;
   /** SHA-256 of the primary media file. */
   readonly contentHash: Hex;
@@ -65,7 +76,7 @@ export function mediaListOf(draft: WorkDraft): MediaFile[] {
 
 export function mediaHashOf(media: readonly MediaFile[]): Hex {
   return keccak256(
-    encodeAbiParameters([{ type: "bytes32" }, MEDIA_PARAM], [MEDIA_DOMAIN, media])
+    encodeAbiParameters([{ type: "bytes32" }, MEDIA_PARAM], [mediaDomain(), media])
   );
 }
 
@@ -81,7 +92,7 @@ export function buildItem(draft: WorkDraft): PackageItem {
     parties: [{ account: draft.artist, role: PARTY_ROLE.ARTIST }],
     payees: [
       {
-        artistId: BigInt(draft.artist),
+        artistId: draft.artistId ?? BigInt(draft.artist),
         account: CURRENCY_ETH,
         share: RATE_DENOMINATOR,
       },
@@ -101,10 +112,15 @@ export function buildItem(draft: WorkDraft): PackageItem {
   };
 }
 
+/** `WorksHashing.leaf`: a one-item package's root is the leaf of its only item. */
+export function oneItemPackageRoot(itemHash: Hex): Hex {
+  return keccak256(itemHash);
+}
+
 /** `WorksHashing.itemHash`. */
 export function itemHashOf(item: PackageItem): Hex {
   return keccak256(
-    encodeAbiParameters([{ type: "bytes32" }, ITEM_PARAM], [PACKAGE_ITEM_DOMAIN, item])
+    encodeAbiParameters([{ type: "bytes32" }, ITEM_PARAM], [packageItemDomain(), item])
   );
 }
 
@@ -146,6 +162,26 @@ const STREAM_MINT_PARAMS = [
     ],
   },
 ] as const;
+
+/** `abi.encode(StreamMintRequest)`: what a curated start carries, with the artist's signed move. */
+export function encodeStreamMint(args: {
+  readonly packageRoot: Hex;
+  readonly item: PackageItem;
+  readonly proof: readonly Hex[];
+  readonly nonce: bigint;
+  readonly deadline: bigint;
+  /** The wallet's 20 bytes followed by its 65-byte signature. */
+  readonly signature: Hex;
+}): Hex {
+  return encodeAbiParameters(STREAM_MINT_PARAMS, [
+    {
+      packageRoot: args.packageRoot,
+      item: args.item,
+      proof: args.proof,
+      move: { nonce: args.nonce, deadline: args.deadline, signature: args.signature },
+    },
+  ]);
+}
 
 /** Decodes `abi.encode(IIndependentStream.IndependentMint)`. */
 export function decodeIndependentMint(
