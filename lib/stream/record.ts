@@ -25,7 +25,14 @@ export interface RecordState {
   readonly viewerIsArtist: boolean;
   readonly recordFileId: Hex;
   /** The record's known fields, when the file could be read and checked. */
-  readonly parsed: { readonly name: string; readonly description: string; readonly artists: readonly string[]; readonly year: number | null } | null;
+  readonly parsed: {
+    readonly name: string;
+    readonly description: string;
+    /** The whole record as stored, so an edit keeps the fields this page does not show. */
+    readonly raw: Readonly<Record<string, unknown>>;
+  } | null;
+  /** WorkRules.workStateHash when this was read: an edit is sent against it, so a change made since makes it fail. */
+  readonly stateHash: Hex | null;
 }
 
 function workRules(): Address {
@@ -36,14 +43,11 @@ function workRules(): Address {
 
 function parseRecord(bytes: Uint8Array): RecordState["parsed"] {
   try {
-    const json = JSON.parse(new TextDecoder().decode(bytes)) as Record<string, unknown>;
+    const parsed: unknown = JSON.parse(new TextDecoder().decode(bytes));
+    if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) return null;
+    const json = parsed as Record<string, unknown>;
     const text = (value: unknown) => (typeof value === "string" ? value : "");
-    return {
-      name: text(json["name"]),
-      description: text(json["description"]),
-      artists: Array.isArray(json["artists"]) ? json["artists"].filter((value): value is string => typeof value === "string") : [],
-      year: typeof json["year"] === "number" ? json["year"] : null,
-    };
+    return { name: text(json["name"]), description: text(json["description"]), raw: json };
   } catch {
     return null;
   }
@@ -62,12 +66,16 @@ export async function readRecordState(token: Address, tokenId: bigint, viewer: A
         .readContract({ address: instance.addresses.accounts, abi: accountsAbi, functionName: "isWallet", args: [BigInt(work.artistId), viewer] })
         .catch(() => false)
     : false;
-  const file = await readVerifiedFile({ fileId: facts.recordFileId, maxBytes: BigInt(MAX_RECORD_BYTES) }).catch(() => null);
+  const [file, current] = await Promise.all([
+    readVerifiedFile({ fileId: facts.recordFileId, maxBytes: BigInt(MAX_RECORD_BYTES) }).catch(() => null),
+    instance.addresses.workRules ? stateHash(token, tokenId).catch(() => null) : Promise.resolve(null),
+  ]);
   return {
     finalized: facts.finalized,
     viewerIsArtist,
     recordFileId: facts.recordFileId,
     parsed: file ? parseRecord(file.bytes) : null,
+    stateHash: current,
   };
 }
 
@@ -76,25 +84,36 @@ async function stateHash(token: Address, tokenId: bigint): Promise<Hex> {
 }
 
 /**
- * Replaces the record with a stored file. Sent against the state the page just
- * read (`workStateHash`), so a change made meanwhile makes it fail instead of
- * being overwritten.
+ * Replaces the record with a stored file, sent against the state hash the
+ * artist saw when the edit began (`expectedStateHash`), so a change made since
+ * (another edit, a licence or royalty change) makes it fail instead of being
+ * overwritten.
  */
-export async function setRecord(args: { readonly token: Address; readonly tokenId: bigint; readonly recordFileId: Hex }): Promise<TxRequest> {
+export function setRecord(args: {
+  readonly token: Address;
+  readonly tokenId: bigint;
+  readonly recordFileId: Hex;
+  readonly expectedStateHash: Hex;
+}): TxRequest {
   return streamTx({
     address: workRules(),
     abi: workRulesAbi,
     functionName: "setRecord",
-    args: [args.token, args.tokenId, args.recordFileId, await stateHash(args.token, args.tokenId)],
+    args: [args.token, args.tokenId, args.recordFileId, args.expectedStateHash],
   });
 }
 
-/** Makes the record final: its file and renderer can never change again. */
-export async function finalizeRecord(args: { readonly token: Address; readonly tokenId: bigint }): Promise<TxRequest> {
+/** Makes the record final, at the state the artist saw: its file and renderer can never change again. */
+export function finalizeRecord(args: { readonly token: Address; readonly tokenId: bigint; readonly expectedStateHash: Hex }): TxRequest {
   return streamTx({
     address: workRules(),
     abi: workRulesAbi,
     functionName: "finalize",
-    args: [args.token, args.tokenId, await stateHash(args.token, args.tokenId)],
+    args: [args.token, args.tokenId, args.expectedStateHash],
   });
+}
+
+/** The new record's bytes: the stored record with only its name and description replaced. */
+export function editedRecordBytes(raw: Readonly<Record<string, unknown>>, name: string, description: string): Uint8Array {
+  return new TextEncoder().encode(JSON.stringify({ ...raw, name, description }));
 }

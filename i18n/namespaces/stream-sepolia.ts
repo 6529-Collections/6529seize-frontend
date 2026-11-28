@@ -639,6 +639,8 @@ export const STREAM_SEPOLIA_MESSAGES = registerSourceMessages({
   "streamSepolia.recordEdit.finalize": "Make the record final",
   "streamSepolia.recordEdit.finalizeHelp": "After this the title, description and renderer can never change. This cannot be undone.",
   "streamSepolia.recordEdit.finalized": "The record is final.",
+  "streamSepolia.recordEdit.finalizeConfirm": "I understand that the title \"{name}\", the description and the way the work is drawn become permanent and can never be changed by anyone.",
+  "streamSepolia.recordEdit.unreadable": "This record could not be read and checked here, so it cannot be edited from this page (an edit would overwrite fields the page cannot see).",
   "streamSepolia.create.license": "Licence",
   "streamSepolia.create.licenseCc0": "CC0: no rights reserved",
   "streamSepolia.create.licenseCc0Help": "Anyone may use the work for anything. A work can never leave CC0 once it has it.",
