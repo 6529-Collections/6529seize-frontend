@@ -10,9 +10,31 @@ import { AUCTION_STATE, isZeroAddress } from "./state";
 /** Names operators gave flow and probe runs ("r1 flows #3", "Copy Test"). */
 const TEST_NAME = /(?:^r\d+\b)|(?:\b(?:test|tests|flow|flows|probe|smoke)\b)/i;
 
-/** A work kept out of the main grids: no art, or a name from an operator's test run. */
-export function isTestWork(work: { readonly name: string | null; readonly hasArt: boolean }): boolean {
-  return !work.hasArt || (work.name !== null && TEST_NAME.test(work.name));
+/**
+ * The operator wallets that run the test flows on these pages. A test-run name
+ * hides a work only when one of them made it, so an artist's own title with
+ * "test" or "flow" in it stays in the grids.
+ */
+const OPERATOR_WALLETS: readonly string[] = [
+  "0x1e6078f7d688591823f77b0c1104d66ae1a442b5",
+  "0x625a35f75ab095d331b189b0df59c46717fa1ea2",
+  "0x8ad6488f23176914fa2b43ccfd4fa99b07d50fa7",
+];
+
+/**
+ * A work kept out of the main grids: one whose art was read and is not on
+ * chain, or one an operator wallet made under a test-run name. `hasArt` is
+ * null while unknown (not read yet, or the read failed): such a work stays in
+ * the grids.
+ */
+export function isTestWork(work: {
+  readonly name: string | null;
+  readonly hasArt: boolean | null;
+  readonly artist: string | null;
+}): boolean {
+  if (work.hasArt === false) return true;
+  const byOperator = work.artist !== null && OPERATOR_WALLETS.includes(work.artist.toLowerCase());
+  return byOperator && work.name !== null && TEST_NAME.test(work.name);
 }
 
 type ShelfName = "live" | "sold" | "unsold" | "finish";

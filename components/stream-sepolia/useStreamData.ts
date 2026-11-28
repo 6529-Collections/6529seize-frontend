@@ -222,7 +222,9 @@ export function useShowcase(sales: readonly SaleSummary[]): {
     const meta = metas[index]?.data;
     const art = arts[index];
     if (!meta || !art || art.isPending) return;
-    (isTestWork({ name: meta.name, hasArt: !!art.data }) ? tests : shown).push(sale);
+    // A failed art read is not "no art": the work stays in the grids, and the read is retried.
+    const hasArt = art.isError ? null : !!art.data;
+    (isTestWork({ name: meta.name, hasArt, artist: meta.artistWallet }) ? tests : shown).push(sale);
   });
   return { shown, tests };
 }

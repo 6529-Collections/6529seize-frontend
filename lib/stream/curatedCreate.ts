@@ -24,10 +24,8 @@ import {
 import { artistIdFor } from "./accounts";
 import { chainDeadline, deadlineStillUsable } from "./chainTime";
 import { getStreamClient } from "./client";
-import { toStoredFile, type StoredFile } from "./content";
-import { cc0TextFileId, extrasDraft, fileIdOf, storeFile, tokenIdFromStart, type CreateIo, type SigningIo, type WorkExtras } from "./create";
-import { encodePackageFile, PACKAGE_FILE_MIME } from "./packageFile";
-import { CURATED_START_FILE_MIME, encodeCuratedStartFile } from "./startFile";
+import type { StoredFile } from "./content";
+import { cc0TextFileId, extrasDraft, fileIdOf, tokenIdFromStart, type CreateIo, type SigningIo, type WorkExtras } from "./create";
 import { assertRunWallet, assertSignedBy, CreateRunError, sendWithKeptSignature } from "./createErrors";
 import { SHARE_DENOMINATOR, itemProblems } from "./collaborators";
 import { acceptanceTypedData, moveTypedData, type PackageAcceptance } from "./curatedSigning";
@@ -81,7 +79,7 @@ export interface CuratedWorkContext {
   heldMove?: { readonly move: MoveToStream; readonly signature: Hex };
 }
 
-interface MoveToStream {
+export interface MoveToStream {
   readonly packageRoot: Hex;
   readonly itemHash: Hex;
   readonly nonce: bigint;
@@ -204,6 +202,23 @@ export async function curatedPreflight(args: {
   ]);
   if (!collectionsOpen || !packagesOpen) throw new CreateRunError("gateClosed", "the test gate is closed");
   const [minted, sharedCollectionId] = await Promise.all([mintedFromContent(args.media.sha256), findSharedCollection()]);
+  await checkCollaborators(args);
+  // On r10 the registry checks every item rule before anything is uploaded or signed (it needs the collection).
+  if (sharedCollectionId !== null && instance.itemPreview && minted.tokenId === 0n) {
+    const leadId = await artistIdFor(args.account);
+    const item = buildItem(
+      await curatedDraftOf({ ...args, artist: args.account, artistId: leadId, collectionId: sharedCollectionId })
+    );
+    await client.readContract({
+      address: instance.addresses.packageRegistry,
+      abi: packageRegistryAbi,
+      functionName: "preview",
+      args: [
+        instance.addresses.stream,
+        encodeStreamMint({ packageRoot: oneItemPackageRoot(itemHashOf(item)), item, proof: [], nonce: 0n, deadline: 0n, signature: "0x" }),
+      ],
+    });
+  }
   if (minted.tokenId === 0n) return { sharedCollectionId };
   // Already minted: only from this very item (a resumed run). Without the shared collection it cannot be.
   if (minted.itemHash === null || sharedCollectionId === null) {
@@ -225,6 +240,41 @@ export async function curatedPreflight(args: {
     throw new CreateRunError("contentMinted", "this image is already a work on this instance");
   }
   return { sharedCollectionId };
+}
+
+/**
+ * The collaborator rules, before any paid upload: no collaborator is the lead
+ * or another wallet of the lead's account (the registry needs distinct artist
+ * IDs), and the item's parties and payees pass itemProblems. The collection
+ * does not change these rules, so a placeholder stands in for one not made yet.
+ */
+async function checkCollaborators(args: {
+  readonly media: StoredFile;
+  readonly record: StoredFile;
+  readonly editionCap: number | null;
+  readonly extras?: WorkExtras | undefined;
+  readonly collaborators?: readonly Collaborator[] | undefined;
+  readonly account: Address;
+}): Promise<void> {
+  if (!args.collaborators || args.collaborators.length === 0) return;
+  const leadId = await artistIdFor(args.account);
+  const ids = await Promise.all(args.collaborators.map((entry) => artistIdFor(entry.account)));
+  if (ids.some((id) => id === leadId) || new Set(ids.map(String)).size !== ids.length) {
+    throw new CreateRunError("invalidSplit", "a collaborator is the lead's account or listed twice");
+  }
+  const item = buildItem(
+    await curatedDraftOf({
+      artist: args.account,
+      artistId: leadId,
+      collectionId: 1n,
+      media: args.media,
+      record: args.record,
+      editionCap: args.editionCap,
+      extras: args.extras,
+      collaborators: args.collaborators,
+    })
+  );
+  if (itemProblems(item).length > 0) throw new CreateRunError("invalidSplit", itemProblems(item).map((problem) => problem.rule).join(", "));
 }
 
 /** A credited collaborator and its share of the artist portion (out of 100,000), paid at its address. */
@@ -358,7 +408,7 @@ async function prepareCuratedItem(context: CuratedWorkContext) {
   return { item, mediaList: context.mediaList, itemHash, packageRoot };
 }
 
-async function ensurePrepared(context: CuratedWorkContext, account: Address) {
+export async function ensurePrepared(context: CuratedWorkContext, account: Address) {
   assertArtist(context, account);
   if (context.item && context.mediaList && context.itemHash && context.packageRoot) {
     return { item: context.item, mediaList: context.mediaList, itemHash: context.itemHash, packageRoot: context.packageRoot };
@@ -520,7 +570,7 @@ export async function nextMoveNonce(artistId: bigint): Promise<bigint> {
  * same image but another item (another artist, collection or title) is someone
  * else's work: that stops the run instead of being adopted.
  */
-async function mintedTokenOf(context: CuratedWorkContext, itemHash: Hex): Promise<bigint> {
+export async function mintedTokenOf(context: CuratedWorkContext, itemHash: Hex): Promise<bigint> {
   const minted = await mintedFromContent(context.item?.contentHash ?? context.media.sha256);
   if (minted.tokenId === 0n) return 0n;
   if (minted.itemHash !== itemHash) throw new CreateRunError("contentMinted", "this image is already another work");
@@ -669,105 +719,4 @@ export async function completeCuratedRecord(context: CuratedWorkContext, io: Cre
     sent = true;
   }
   return sent;
-}
-
-/**
- * For a work with collaborators: stores the item and its media list as a
- * public package file, so each collaborator's page can find and check it.
- * Skipped for a work by one artist, and when the same file is stored already.
- */
-export async function publishPackageFile(context: CuratedWorkContext, io: CreateIo): Promise<boolean> {
-  if (!context.collaborators || context.collaborators.length === 0) return false;
-  const { item, mediaList, packageRoot } = await ensurePrepared(context, io.account);
-  const file = await toStoredFile(encodePackageFile(packageRoot, item, mediaList), PACKAGE_FILE_MIME);
-  return (await storeFile(file, io)).sent;
-}
-
-/**
- * Passes once every party has accepted the package; until then it stops the
- * run with a named reason (nothing is sent), and "Continue" checks again.
- */
-export async function waitForCollaborators(context: CuratedWorkContext, io: CreateIo): Promise<boolean> {
-  const { item, packageRoot } = await ensurePrepared(context, io.account);
-  const accepted = await Promise.all(
-    item.parties.map((party) =>
-      getStreamClient().readContract({
-        address: getStreamInstance().addresses.packageRegistry,
-        abi: packageRegistryAbi,
-        functionName: "acceptedAs",
-        args: [packageRoot, party.account],
-      })
-    )
-  );
-  const waiting = accepted.filter((value) => value === 0n).length;
-  if (waiting > 0) throw new CreateRunError("waitingForParties", `${waiting} parties have not accepted yet`);
-  return false;
-}
-
-/**
- * A run rebuilt from a stored package, for the lead to start the sale from the
- * Activity page once every collaborator has accepted. Its files are on chain
- * already; only the item, media list and root are needed from here on.
- */
-export function contextFromPackage(pkg: {
-  readonly packageRoot: Hex;
-  readonly item: PackageItem;
-  readonly media: readonly MediaFile[];
-  readonly itemHash: Hex;
-}): CuratedWorkContext {
-  return {
-    artist: pkg.item.parties[0]!.account,
-    // The stored files are not needed after the package exists; the content hash comes from the item.
-    media: { sha256: pkg.item.contentHash } as StoredFile,
-    record: {} as StoredFile,
-    collectionId: pkg.item.collectionId,
-    editionCap: pkg.item.kind === 1 ? pkg.item.edition.maxCount : null,
-    item: pkg.item,
-    mediaList: [...pkg.media],
-    itemHash: pkg.itemHash,
-    packageRoot: pkg.packageRoot,
-  };
-}
-
-/** A shelved start stays valid this long: the artist signs once, anyone starts later. */
-const SHELF_LIFETIME_S = 30 * 86_400;
-
-/**
- * "Let anyone start the sale": instead of starting now, the artist signs the
- * move with a long deadline and a random high nonce (so later runs, which take
- * the first unused nonce, never spend it), and the signed start request is
- * stored as a public curated start file. Anyone can then start the sale with
- * one click (SaleStarter.start); the page checks it by simulating that call.
- */
-export async function shelveCuratedStart(context: CuratedWorkContext, io: SigningIo): Promise<boolean> {
-  const { item, mediaList, itemHash, packageRoot } = await ensurePrepared(context, io.account);
-  if ((await mintedTokenOf(context, itemHash)) > 0n) return false;
-  const instance = getStreamInstance();
-  const client = getStreamClient();
-  const nonce = (1n << 64n) + BigInt(toHex(crypto.getRandomValues(new Uint8Array(8))));
-  const move: MoveToStream = { packageRoot, itemHash, nonce, deadline: await chainDeadline(SHELF_LIFETIME_S) };
-  const typedData = moveTypedData(instance.addresses.packageRegistry, move);
-  const expected = await client.readContract({
-    address: instance.addresses.packageRegistry,
-    abi: packageRegistryAbi,
-    functionName: "moveDigest",
-    args: [packageRoot, itemHash, nonce, move.deadline],
-  });
-  if (hashTypedData(typedData) !== expected) {
-    throw new CreateRunError("digestMismatch", "MoveToStream typed data does not match the contract");
-  }
-  const signature = await io.signTypedData(typedData);
-  await assertSignedBy({ ...typedData, signature } as never, io.account);
-  const request = encodeStreamMint({ packageRoot, item, proof: [], nonce, deadline: move.deadline, signature: walletProof(io.account, signature) });
-  // Stored only if the start would go through now.
-  await client.simulateContract({
-    address: instance.addresses.saleStarter,
-    abi: saleStarterAbi,
-    functionName: "start",
-    args: [instance.addresses.englishAuction, instance.addresses.stream, request, mediaList],
-    account: io.account,
-  });
-  const file = await toStoredFile(encodeCuratedStartFile(request, mediaList), CURATED_START_FILE_MIME);
-  await storeFile(file, io);
-  return true;
 }

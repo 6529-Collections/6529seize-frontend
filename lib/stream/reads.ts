@@ -26,6 +26,8 @@ import {
 import { isZeroAddress, sameAddress } from "./state";
 
 const LOG_WINDOW = 45_000n;
+/** Blocks left unscanned at the head (24 s on Sepolia), so every log node has them before they are read. */
+const HEAD_MARGIN_BLOCKS = 2n;
 
 /** Sale IDs are keccak256(abi.encode(token, tokenId)) on both auctions. */
 export function saleIdOf(token: Address, tokenId: bigint): bigint {
@@ -70,7 +72,9 @@ async function contractLogs(address: Address): Promise<Log[]> {
     try {
       const client = getStreamLogClient();
       // A fresh read: viem caches the block number, which could hide the newest block.
-      const latest = await client.getBlockNumber({ cacheTime: 0 });
+      // Two blocks short of the head: a log node a block or two behind can answer an empty
+      // list instead of an error for blocks it has not seen, and the cursor must not pass them.
+      const latest = (await client.getBlockNumber({ cacheTime: 0 })) - HEAD_MARGIN_BLOCKS;
       for (let start = current.to + 1n; start <= latest; start += LOG_WINDOW) {
         const windowEnd = start + LOG_WINDOW - 1n;
         const end = windowEnd > latest ? latest : windowEnd;
@@ -711,27 +715,30 @@ export async function readWorkArt(args: {
   const instance = getStreamInstance();
   const client = getStreamClient();
   // The work record holds the media list once it is open; before that, the start transaction does.
-  const facts = await client
-    .readContract({
-      address: instance.addresses.workFacts,
-      abi: workFactsAbi,
-      functionName: "factsOf",
-      args: [args.token, args.tokenId],
-    })
-    .catch(() => null);
-  let primary = facts?.opened ? facts.media[0] : undefined;
+  // A failed read throws (the query retries it) rather than answering "no art": the home page
+  // files a work with no art under "Test tokens".
+  const facts = await client.readContract({
+    address: instance.addresses.workFacts,
+    abi: workFactsAbi,
+    functionName: "factsOf",
+    args: [args.token, args.tokenId],
+  });
+  let primary = facts.opened ? facts.media[0] : undefined;
   if (!primary && args.firstStartTx) {
-    const started = await readStartItem(args.firstStartTx, args.curated).catch(() => null);
+    const started = await readStartItem(args.firstStartTx, args.curated);
     primary = started?.media[0];
   }
   if (!primary) return null;
   // Shown only if the bytes hash to what the store recorded, and that hash is this token's
   // content on its own contract (a content hash mints once), so no other file can stand in.
-  const file = await readVerifiedFile({ fileId: primary.fileId, maxBytes: 262_144n });
+  const file = await readVerifiedFile({ fileId: primary.fileId, maxBytes: 262_144n, throwOnReadError: true });
   if (!file?.mimeType.startsWith("image/")) return null;
-  const ownToken = await client
-    .readContract({ address: args.token, abi: streamAbi, functionName: "tokenOfContent", args: [sha256(file.bytes)] })
-    .catch(() => null);
+  const ownToken = await client.readContract({
+    address: args.token,
+    abi: streamAbi,
+    functionName: "tokenOfContent",
+    args: [sha256(file.bytes)],
+  });
   if (ownToken !== args.tokenId) return null;
   return mediaDataUrl(file.bytes, file.mimeType);
 }

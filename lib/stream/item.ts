@@ -220,11 +220,21 @@ export function encodeStreamMint(args: {
   ]);
 }
 
+/**
+ * Whether a media list is the one an item commits to: its hash is the item's
+ * mediaHash and its first (primary) file is the item's content. A stored file
+ * that pairs an item with another media list is refused, so the picture shown
+ * is the work signed for.
+ */
+export function mediaMatchesItem(item: PackageItem, media: readonly MediaFile[]): boolean {
+  return media.length > 0 && mediaHashOf(media) === item.mediaHash && media[0]!.sha256Hash === item.contentHash;
+}
+
 /** Decodes `abi.encode(StreamMintRequest)` (a curated start request), or null. */
-export function decodeStreamMint(request: Hex): { packageRoot: Hex; item: PackageItem } | null {
+export function decodeStreamMint(request: Hex): { packageRoot: Hex; item: PackageItem; nonce: bigint; deadline: bigint } | null {
   try {
     const [mint] = decodeAbiParameters(STREAM_MINT_PARAMS, request);
-    return { packageRoot: mint.packageRoot, item: mint.item };
+    return { packageRoot: mint.packageRoot, item: mint.item, nonce: mint.move.nonce, deadline: mint.move.deadline };
   } catch {
     return null;
   }

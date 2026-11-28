@@ -3,8 +3,8 @@ import { getAbiItem, isAddressEqual, zeroAddress, type Address } from "viem";
 import { accountsAbi, revenueEscrowAbi, splitLedgerAbi, streamAbi, streamEditionsAbi } from "./abis";
 import { getStreamClient } from "./client";
 import { getStreamInstance } from "./instances";
-import { CURRENCY_ETH, ZERO_HASH, type PackageItem } from "./item";
-import { scanLogs } from "./reads";
+import { CURRENCY_ETH, itemHashOf, ZERO_HASH, type PackageItem } from "./item";
+import { listSales, readStartItem, scanLogs } from "./reads";
 
 /**
  * Money reads for a work and a wallet, in the shape and with the names of the
@@ -61,7 +61,8 @@ export interface Split {
   readonly payees: readonly SplitPayee[];
 }
 
-async function payoutOf(payee: Payee): Promise<Address | null> {
+/** Who a payee is paid to now: the artist account's payout address (null if none yet), or its fixed address. */
+export async function payoutOf(payee: Payee): Promise<Address | null> {
   if (payee.artistId === 0n) return payee.account;
   return getStreamClient()
     .readContract({
@@ -219,4 +220,62 @@ export async function readEditionHolders(editionsToken: Address, tokenId: bigint
   }
   const holders = [...balances.values()].filter((entry) => entry.count > 0n).sort((a, b) => (a.count > b.count ? -1 : 1));
   return { supply, holders };
+}
+
+/** One share the viewer can take out: a vault, the payee index that is the viewer, and the works paying into it. */
+interface MyVaultShare {
+  readonly vault: Address;
+  /** The vault's payee list exactly as listed, for the release call. */
+  readonly payees: readonly Payee[];
+  readonly index: number;
+  readonly percent: number;
+  readonly releasable: bigint;
+  readonly released: bigint;
+  readonly works: readonly { readonly token: Address; readonly tokenId: bigint }[];
+}
+
+/**
+ * Every vault share `viewer` can take out itself, across the works on this
+ * instance: as an artist payee where `viewer` is the account's payout address,
+ * or as an address payee at `viewer`. Payees come from each work's start item,
+ * used only when it hashes to the item hash the token stores.
+ */
+export async function readMyVaultShares(viewer: Address): Promise<MyVaultShare[]> {
+  const client = getStreamClient();
+  const sales = await listSales();
+  const started = await Promise.all(
+    sales.map(async (sale) => {
+      const [item, work] = await Promise.all([
+        readStartItem(sale.firstStartTx, sale.curated).catch(() => null),
+        client.readContract({ address: sale.token, abi: streamAbi, functionName: "workOf", args: [sale.tokenId] }).catch(() => null),
+      ]);
+      if (!item || work?.itemHash !== itemHashOf(item.item)) return null;
+      return { sale, payees: item.item.payees };
+    })
+  );
+  const byVault = new Map<string, { payees: readonly Payee[]; works: { token: Address; tokenId: bigint }[] }>();
+  for (const entry of started) {
+    if (!entry) continue;
+    const key = entry.payees.map((payee) => `${payee.artistId}:${payee.account.toLowerCase()}:${payee.share}`).join("|");
+    const group = byVault.get(key) ?? { payees: entry.payees, works: [] };
+    group.works.push({ token: entry.sale.token, tokenId: entry.sale.tokenId });
+    byVault.set(key, group);
+  }
+  const shares = await Promise.all(
+    [...byVault.values()].map(async (group) => {
+      const split = await readSplit(group.payees);
+      return split.payees
+        .filter((payee) => payee.paidTo !== null && isAddressEqual(payee.paidTo, viewer))
+        .map((payee) => ({
+          vault: split.wallet,
+          payees: group.payees,
+          index: payee.index,
+          percent: payee.percent,
+          releasable: payee.releasable,
+          released: payee.released,
+          works: group.works,
+        }));
+    })
+  );
+  return shares.flat();
 }

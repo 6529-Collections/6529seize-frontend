@@ -3,7 +3,6 @@ import {
   englishAuctionAbi,
   independentDeployerAbi,
   independentRegistryAbi,
-  splitLedgerAbi,
   streamAbi,
   streamEditionsAbi,
 } from "./abis";
@@ -12,7 +11,6 @@ import { getAbiItem, type Address } from "viem";
 import { artistIdFor } from "./accounts";
 import { getStreamClient } from "./client";
 import { getStreamInstance } from "./instances";
-import { CURRENCY_ETH, ZERO_HASH } from "./item";
 import {
   AUCTION_OPENED,
   EDITION_BID_CLAIMED,
@@ -23,7 +21,7 @@ import {
   scanLogs,
   type SaleSummary,
 } from "./reads";
-import { isZeroAddress, sameAddress, ZERO_ADDRESS } from "./state";
+import { isZeroAddress, sameAddress } from "./state";
 
 const WORK_MINTED = getAbiItem({ abi: streamAbi, name: "WorkMinted" });
 
@@ -109,26 +107,12 @@ export interface MyEditionBid {
   readonly claimed: boolean;
 }
 
-interface MyProceeds {
-  readonly available: bigint;
-  readonly takenOut: bigint;
-  /** The payee list the release call names (the artist's solo vault). */
-  readonly payees: ReturnType<typeof soloPayees>;
-}
-
 interface MyActivity {
   readonly oneOfOneBids: readonly MyOneOfOneBid[];
   /** ETH from outbid 1/1 bids waiting to be withdrawn. */
   readonly oneOfOneCredit: bigint;
   readonly editionBids: readonly MyEditionBid[];
   readonly works: readonly SaleSummary[];
-  readonly proceeds: MyProceeds | null;
-}
-
-/** The artist's single-payee seller vault, as the create page sets it up. */
-/** The payee list of a solo work: everything to the artist's account (its artist ID). */
-function soloPayees(artistId: bigint) {
-  return [{ artistId, account: ZERO_ADDRESS, share: 100_000 }] as const;
 }
 
 async function readEditionBids(viewer: Address): Promise<MyEditionBid[]> {
@@ -241,34 +225,5 @@ export async function readMyActivity(viewer: Address): Promise<MyActivity> {
       myTokens.some((token) => sameAddress(token, sale.token)) ||
       (sale.curated && curatedWorks.tokens.has(sale.tokenId))
   );
-  let proceeds: MyProceeds | null = null;
-  if (works.length > 0) {
-    const payees = soloPayees(curatedWorks.artistId);
-    const vault = await client.readContract({
-      address: instance.addresses.splitLedger,
-      abi: splitLedgerAbi,
-      functionName: "walletFor",
-      args: [payees, ZERO_HASH],
-    });
-    const [available, takenOut] = await Promise.all([
-      client
-        .readContract({
-          address: instance.addresses.splitLedger,
-          abi: splitLedgerAbi,
-          functionName: "releasable",
-          args: [payees, ZERO_HASH, CURRENCY_ETH, 0n],
-        })
-        .catch(() => 0n),
-      client
-        .readContract({
-          address: instance.addresses.splitLedger,
-          abi: splitLedgerAbi,
-          functionName: "released",
-          args: [vault, CURRENCY_ETH, 0n],
-        })
-        .catch(() => 0n),
-    ]);
-    proceeds = { available, takenOut, payees };
-  }
-  return { oneOfOneBids, oneOfOneCredit, editionBids, works, proceeds };
+  return { oneOfOneBids, oneOfOneCredit, editionBids, works };
 }

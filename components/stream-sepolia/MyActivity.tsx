@@ -1,7 +1,8 @@
 "use client";
 
-import { readEscrow } from "@/lib/stream/money";
-import { editionAuctionAbi, splitLedgerAbi } from "@/lib/stream/abis";
+import { readEscrow, readMyVaultShares } from "@/lib/stream/money";
+import { editionAuctionAbi, packageRegistryAbi, splitLedgerAbi } from "@/lib/stream/abis";
+import { artistIdFor } from "@/lib/stream/accounts";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import type { Address } from "viem";
@@ -13,17 +14,17 @@ import { t } from "@/i18n/messages";
 import type { MessageKey } from "@/i18n/messages/en-US.complete";
 import "@/i18n/namespaces/stream-sepolia";
 import { getStreamInstance } from "@/lib/stream/instances";
-import { CURRENCY_ETH, ZERO_HASH } from "@/lib/stream/item";
+import { CURRENCY_ETH, decodeStreamMint, ZERO_HASH } from "@/lib/stream/item";
 import { readMyActivity, type MyEditionBid, type MyOneOfOneBid } from "@/lib/stream/activity";
 import type { SaleSummary } from "@/lib/stream/reads";
-import { AUCTION_STATE, isZeroAddress } from "@/lib/stream/state";
+import { AUCTION_STATE, isZeroAddress, sameAddress } from "@/lib/stream/state";
 import { streamTx } from "@/lib/stream/streamTx";
 
-import { formatCount, formatEth } from "./format";
+import { formatCount, formatEth, formatShare } from "./format";
 import { CARD, LABEL } from "./OneOfOnePanel";
 import { workHref } from "./StreamNav";
 import { TxAction } from "./TxAction";
-import { useNow } from "./useStreamData";
+import { useNow, usePendingStarts } from "./useStreamData";
 import { WorkTitle } from "./WorkTitle";
 import { useStreamWallet, WalletGate } from "./WalletGate";
 import { PendingPackages } from "./PendingPackages";
@@ -163,6 +164,98 @@ function EscrowLine({ viewer }: { readonly viewer: Address }) {
   );
 }
 
+/**
+ * Every share of sale proceeds this wallet can take out itself: one row per
+ * vault (a work by one artist, or a work with collaborators), each released at
+ * its own payee index. Shown only to the wallet the share is paid to.
+ */
+function VaultShares({ viewer }: { readonly viewer: Address }) {
+  const locale = useBrowserLocale();
+  const shares = useQuery({
+    queryKey: [QueryKey.STREAM_SEPOLIA, getStreamInstance().name, "vaultShares", viewer.toLowerCase()],
+    queryFn: () => readMyVaultShares(viewer),
+    refetchInterval: 60_000,
+  });
+  if (!shares.data || shares.data.length === 0) return null;
+  return (
+    <Section title={t(locale, "streamSepolia.me.payouts")}>
+      {shares.data.map((share) => (
+        <li key={`${share.vault}-${share.index}`} className="tw-flex tw-flex-col tw-gap-2 tw-py-3">
+          <div className="tw-flex tw-flex-wrap tw-items-baseline tw-justify-between tw-gap-2">
+            <span className="tw-text-sm tw-text-iron-200">
+              {share.works.map((work, index) => (
+                <span key={`${work.token}-${work.tokenId}`}>
+                  {index > 0 ? ", " : null}
+                  <Link href={workHref(work)} className={LINK}>
+                    <WorkTitle token={work.token} tokenId={work.tokenId} />
+                  </Link>
+                </span>
+              ))}
+              <span className="tw-text-iron-500"> · {t(locale, "streamSepolia.me.yourShare", { percent: formatShare(share.percent, locale) })}</span>
+            </span>
+            <span className="tw-text-lg tw-font-semibold tw-tabular-nums tw-text-iron-50">{formatEth(share.releasable, locale)} ETH</span>
+          </div>
+          <p className="tw-m-0 tw-text-xs tw-text-iron-400">{t(locale, "streamSepolia.me.takenOut", { amount: formatEth(share.released, locale) })}</p>
+          <TxAction
+            label={t(locale, "streamSepolia.me.release")}
+            doneText={t(locale, "streamSepolia.refund.done", { amount: formatEth(share.releasable, locale) })}
+            disabled={share.releasable === 0n}
+            request={() =>
+              streamTx({
+                address: getStreamInstance().addresses.splitLedger,
+                abi: splitLedgerAbi,
+                functionName: "release",
+                args: [[...share.payees], ZERO_HASH, CURRENCY_ETH, BigInt(share.index)],
+              })
+            }
+          />
+        </li>
+      ))}
+    </Section>
+  );
+}
+
+/**
+ * The artist's own curated works waiting for anyone to start them: each can be
+ * withdrawn (PackageRegistry.revokeMove spends the signed start's nonce), after
+ * which nobody can start it with that signature.
+ */
+function MyWaitingStarts({ viewer }: { readonly viewer: Address }) {
+  const locale = useBrowserLocale();
+  const pending = usePendingStarts();
+  const mine = (pending.data ?? []).filter(
+    (start) => start.kind === "curated" && start.item.parties[0] !== undefined && sameAddress(start.item.parties[0].account, viewer)
+  );
+  if (mine.length === 0) return null;
+  return (
+    <Section title={t(locale, "streamSepolia.me.waitingStarts")}>
+      {mine.map((start) => (
+        <li key={start.itemHash} className="tw-flex tw-flex-col tw-gap-2 tw-py-3">
+          <Link href="/stream/sepolia" className={LINK}>
+            {t(locale, "streamSepolia.me.waitingStart")}
+          </Link>
+          <TxAction
+            variant="secondary"
+            label={t(locale, "streamSepolia.me.withdrawStart")}
+            description={t(locale, "streamSepolia.me.withdrawStartHelp")}
+            doneText={t(locale, "streamSepolia.me.withdrawStartDone")}
+            request={async () => {
+              const mint = decodeStreamMint(start.request);
+              if (!mint) return null;
+              return streamTx({
+                address: getStreamInstance().addresses.packageRegistry,
+                abi: packageRegistryAbi,
+                functionName: "revokeMove",
+                args: [await artistIdFor(viewer), mint.nonce],
+              });
+            }}
+          />
+        </li>
+      ))}
+    </Section>
+  );
+}
+
 function ActivityBody({ viewer }: { readonly viewer: Address }) {
   const locale = useBrowserLocale();
   const now = useNow();
@@ -177,12 +270,13 @@ function ActivityBody({ viewer }: { readonly viewer: Address }) {
   if (!activity.data) {
     return <p role="alert" className="tw-text-sm tw-text-red">{t(locale, "streamSepolia.loadError")}</p>;
   }
-  const { oneOfOneBids, oneOfOneCredit, editionBids, works, proceeds } = activity.data;
+  const { oneOfOneBids, oneOfOneCredit, editionBids, works } = activity.data;
   const empty = oneOfOneBids.length + editionBids.length + works.length === 0;
   return (
     <div className="tw-flex tw-flex-col tw-gap-5">
       {empty ? <p className="tw-m-0 tw-text-sm tw-text-iron-400">{t(locale, "streamSepolia.me.empty")}</p> : null}
       <PendingPackages viewer={viewer} />
+      <MyWaitingStarts viewer={viewer} />
       <EscrowLine viewer={viewer} />
       {oneOfOneBids.length > 0 ? (
         <Section title={t(locale, "streamSepolia.me.oneBids")}>
@@ -217,30 +311,7 @@ function ActivityBody({ viewer }: { readonly viewer: Address }) {
           ))}
         </Section>
       ) : null}
-      {proceeds ? (
-        <section className={CARD} aria-label={t(locale, "streamSepolia.me.payouts")}>
-          <h2 className={LABEL}>{t(locale, "streamSepolia.me.payouts")}</h2>
-          <p className="tw-m-0 tw-mt-2 tw-text-3xl tw-font-semibold tw-tabular-nums tw-text-iron-50">
-            {formatEth(proceeds.available, locale)} ETH
-          </p>
-          <p className="tw-m-0 tw-mb-3 tw-mt-1 tw-text-sm tw-text-iron-400">
-            {t(locale, "streamSepolia.me.takenOut", { amount: formatEth(proceeds.takenOut, locale) })}
-          </p>
-          <TxAction
-            label={t(locale, "streamSepolia.me.release")}
-            doneText={t(locale, "streamSepolia.refund.done", { amount: formatEth(proceeds.available, locale) })}
-            disabled={proceeds.available === 0n}
-            request={() =>
-              streamTx({
-                address: getStreamInstance().addresses.splitLedger,
-                abi: splitLedgerAbi,
-                functionName: "release",
-                args: [proceeds.payees, ZERO_HASH, CURRENCY_ETH, 0n],
-              })
-            }
-          />
-        </section>
-      ) : null}
+      <VaultShares viewer={viewer} />
     </div>
   );
 }

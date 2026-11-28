@@ -20,18 +20,19 @@ import {
   curatedPreflight,
   ensureCollection,
   openCuratedEdition,
-  publishPackageFile,
   registerCuratedPackage,
-  shelveCuratedStart,
   startCuratedSale,
-  waitForCollaborators,
   type Collaborator,
   type CuratedWorkContext,
 } from "@/lib/stream/curatedCreate";
+import { publishPackageFile, waitForCollaborators } from "@/lib/stream/curatedPackage";
+import { shelveCuratedStart } from "@/lib/stream/curatedShelf";
 import { getStreamInstance } from "@/lib/stream/instances";
 
 import { extraConfirmations, extraFileSteps, FilesFailed, RunHeader, useStoredFiles } from "./createShared";
+import { errorNameOf } from "./sendStreamTx";
 import { StepRunner, type Step, type StepIo } from "./StepRunner";
+import { KNOWN_ERRORS } from "./TxStatus";
 import { StreamLoading } from "./StreamLoading";
 import { useEditionCloseOffset } from "./useStreamData";
 
@@ -109,7 +110,8 @@ function CuratedPreflight({
   });
   if (check.isLoading) return <StreamLoading onRetry={() => void check.refetch()} />;
   if (check.error || !check.data) {
-    const key = check.error instanceof CreateRunError ? PREFLIGHT_MESSAGES[check.error.errorName] : undefined;
+    // A named refusal (the gate, the minted image, or the registry's item preview) gets its own sentence.
+    const key = check.error instanceof CreateRunError ? PREFLIGHT_MESSAGES[check.error.errorName] : KNOWN_ERRORS[errorNameOf(check.error)];
     return (
       <p role="alert" className="tw-m-0 tw-text-sm tw-text-red">
         {t(locale, key ?? "streamSepolia.loadError")}

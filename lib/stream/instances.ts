@@ -118,6 +118,7 @@ const STREAM_INSTANCES: Record<StreamInstanceName, StreamInstance> = {
     rescuedToMuseum: true,
     itemPreview: true,
     naming: STREAM_NAMING,
+    sharedCollectionId: 2n,
     addresses: r10.addresses,
   },
   r9: {

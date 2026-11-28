@@ -10,7 +10,7 @@ import {
 
 import { getStreamClient } from "./client";
 import { getStreamInstance } from "./instances";
-import { decodeIndependentMint, decodeStreamMint, encodeIndependentMint, itemHashOf, type MediaFile, type PackageItem } from "./item";
+import { decodeIndependentMint, decodeStreamMint, encodeIndependentMint, itemHashOf, mediaMatchesItem, type MediaFile, type PackageItem } from "./item";
 import { mediaDataUrl } from "./content";
 import { readVerifiedFile } from "./files";
 import { scanLogs } from "./reads";
@@ -52,7 +52,7 @@ function decodeStartFile(data: Hex): PendingStart | null {
   try {
     const [token, request] = decodeAbiParameters(START_FILE_PARAMS, data);
     const mint = decodeIndependentMint(request);
-    if (!mint) return null;
+    if (!mint || !mediaMatchesItem(mint.item, mint.media)) return null;
     return { kind: "independent", token, item: mint.item, media: mint.media, request, itemHash: itemHashOf(mint.item) };
   } catch {
     return null;
@@ -86,7 +86,7 @@ function decodeCuratedStartFile(data: Hex, stream: Address): PendingStart | null
   try {
     const [request, media] = decodeAbiParameters(CURATED_START_FILE_PARAMS, data);
     const mint = decodeStreamMint(request);
-    if (!mint) return null;
+    if (!mint || !mediaMatchesItem(mint.item, media)) return null;
     return { kind: "curated", token: stream, item: mint.item, media, request, itemHash: itemHashOf(mint.item) };
   } catch {
     return null;
@@ -137,12 +137,8 @@ export async function findStartableItems(): Promise<PendingStart[]> {
         : decodeStartFile(data);
     })
   );
-  const seen = new Set<Hex>();
-  const candidates = decoded.filter((entry): entry is PendingStart => {
-    if (!entry || seen.has(entry.itemHash)) return false;
-    seen.add(entry.itemHash);
-    return true;
-  });
+  // Every file is checked; duplicates are dropped only after (a junk file stored first must not hide the real one).
+  const candidates = decoded.filter((entry): entry is PendingStart => entry !== null);
   // An Independent item must still be approved and unused in its contract's registry.
   const approvals = await Promise.all(
     candidates.map((entry) =>
@@ -172,7 +168,12 @@ export async function findStartableItems(): Promise<PendingStart[]> {
         .catch(() => false)
     )
   );
-  return approved.filter((_entry, index) => simulated[index]);
+  const seen = new Set<Hex>();
+  return approved.filter((entry, index) => {
+    if (!simulated[index] || seen.has(entry.itemHash)) return false;
+    seen.add(entry.itemHash);
+    return true;
+  });
 }
 
 /** The title and picture of a work waiting to start, from its stored record and media. */

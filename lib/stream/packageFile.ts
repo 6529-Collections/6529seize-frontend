@@ -3,7 +3,7 @@ import { decodeAbiParameters, encodeAbiParameters, getAbiItem, hexToBytes, isAdd
 import { contentStoreAbi, packageRegistryAbi, streamAbi } from "./abis";
 import { getStreamClient } from "./client";
 import { getStreamInstance } from "./instances";
-import { decodeIndependentMint, encodeIndependentMint, itemHashOf, oneItemPackageRoot, type MediaFile, type PackageItem } from "./item";
+import { decodeIndependentMint, encodeIndependentMint, itemHashOf, mediaMatchesItem, oneItemPackageRoot, type MediaFile, type PackageItem } from "./item";
 import { scanLogs } from "./reads";
 
 /**
@@ -44,8 +44,10 @@ function decodePackageFile(data: Hex): Omit<PendingPackage, "parties"> | null {
     const mint = decodeIndependentMint(encoded);
     if (!mint) return null;
     const itemHash = itemHashOf(mint.item);
-    // A one-item package: the root is the item's leaf. A file that claims another root is skipped.
+    // A one-item package: the root is the item's leaf. A file that claims another root is skipped,
+    // and so is one whose media list is not the one the item commits to (the picture shown).
     if (oneItemPackageRoot(itemHash) !== packageRoot) return null;
+    if (!mediaMatchesItem(mint.item, mint.media)) return null;
     return { packageRoot, item: mint.item, media: mint.media, itemHash };
   } catch {
     return null;
@@ -68,12 +70,10 @@ async function packagesWith(viewer: Address): Promise<PendingPackage[]> {
       return data ? decodePackageFile(data) : null;
     })
   );
-  const seen = new Set<Hex>();
-  const mine = decoded.filter((entry): entry is NonNullable<typeof entry> => {
-    if (!entry || seen.has(entry.packageRoot)) return false;
-    seen.add(entry.packageRoot);
-    return entry.item.parties.some((party) => isAddressEqual(party.account, viewer));
-  });
+  // Every file is checked; duplicates are dropped only after (a junk file stored first must not hide the real one).
+  const mine = decoded.filter(
+    (entry): entry is NonNullable<typeof entry> => !!entry && entry.item.parties.some((party) => isAddressEqual(party.account, viewer))
+  );
   const checked = await Promise.all(
     mine.map(async (entry): Promise<PendingPackage | null> => {
       const [[status], minted] = await Promise.all([
@@ -97,7 +97,12 @@ async function packagesWith(viewer: Address): Promise<PendingPackage[]> {
       };
     })
   );
-  return checked.filter((entry): entry is PendingPackage => entry !== null);
+  const seen = new Set<Hex>();
+  return checked.filter((entry): entry is PendingPackage => {
+    if (!entry || seen.has(entry.packageRoot)) return false;
+    seen.add(entry.packageRoot);
+    return true;
+  });
 }
 
 /**
@@ -106,8 +111,9 @@ async function packagesWith(viewer: Address): Promise<PendingPackage[]> {
  */
 export async function findPendingPackages(viewer: Address): Promise<{ toAccept: PendingPackage[]; toStart: PendingPackage[] }> {
   const packages = await packagesWith(viewer);
+  // Any party that has not accepted, the lead included (a lead whose run was closed before its acceptance).
   const toAccept = packages.filter((entry) =>
-    entry.parties.some((party, index) => index > 0 && !party.accepted && isAddressEqual(party.account, viewer))
+    entry.parties.some((party) => !party.accepted && isAddressEqual(party.account, viewer))
   );
   const toStart = packages.filter(
     (entry) => isAddressEqual(entry.parties[0]!.account, viewer) && entry.parties.every((party) => party.accepted)

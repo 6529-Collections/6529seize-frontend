@@ -2,7 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import type { Address } from "viem";
+import type { Address, Hex } from "viem";
 
 import { QueryKey } from "@/components/react-query-wrapper/query-keys";
 import Button from "@/components/utils/button/Button";
@@ -10,10 +10,10 @@ import { darkInputClassName } from "@/components/utils/input/dark-input-styles";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/stream-sepolia";
-import { recordBytes, toStoredFile, type StoredFile } from "@/lib/stream/content";
+import { toStoredFile, type StoredFile } from "@/lib/stream/content";
 import { fileIdOf, storeFile } from "@/lib/stream/create";
 import { getStreamInstance } from "@/lib/stream/instances";
-import { finalizeRecord, MAX_RECORD_BYTES, readRecordState, setRecord, type RecordState } from "@/lib/stream/record";
+import { editedRecordBytes, finalizeRecord, MAX_RECORD_BYTES, readRecordState, setRecord, type RecordState } from "@/lib/stream/record";
 
 import { FIELD_LABEL } from "./createShared";
 import { CARD } from "./OneOfOnePanel";
@@ -25,6 +25,8 @@ interface EditRun {
   readonly token: Address;
   readonly tokenId: bigint;
   readonly record: StoredFile;
+  /** The work's state hash when the edit began; the change is refused if it moved since. */
+  readonly expectedStateHash: Hex;
 }
 
 function EditSteps({ run, onDone }: { readonly run: EditRun; readonly onDone: () => void }) {
@@ -44,7 +46,7 @@ function EditSteps({ run, onDone }: { readonly run: EditRun; readonly onDone: ()
         const current = await readRecordState(ctx.token, ctx.tokenId, io.account);
         const recordFileId = fileIdOf(ctx.record);
         if (current.recordFileId === recordFileId) return false;
-        await io.send(await setRecord({ token: ctx.token, tokenId: ctx.tokenId, recordFileId }));
+        await io.send(setRecord({ token: ctx.token, tokenId: ctx.tokenId, recordFileId, expectedStateHash: ctx.expectedStateHash }));
         return true;
       },
     },
@@ -69,19 +71,23 @@ function EditForm({
   const [run, setRun] = useState<EditRun | null>(null);
   const [tooLarge, setTooLarge] = useState(false);
   if (run) return <EditSteps run={run} onDone={onClose} />;
+  // Only a record that was read and checked can be edited: its other fields are kept as they are.
+  const parsed = state.parsed;
+  const expectedStateHash = state.stateHash;
+  if (!parsed || !expectedStateHash) {
+    return (
+      <p role="alert" className="tw-m-0 tw-mt-4 tw-text-sm tw-text-iron-300">
+        {t(locale, "streamSepolia.recordEdit.unreadable")}
+      </p>
+    );
+  }
   const review = async () => {
-    // The artist and year stay as the record has them; only the words change.
-    const bytes = recordBytes({
-      name: name.trim(),
-      description: description.trim(),
-      artist: state.parsed?.artists[0] ?? "",
-      year: state.parsed?.year ?? new Date().getUTCFullYear(),
-    });
+    const bytes = editedRecordBytes(parsed.raw, name.trim(), description.trim());
     if (bytes.length > MAX_RECORD_BYTES) {
       setTooLarge(true);
       return;
     }
-    setRun({ token, tokenId, record: await toStoredFile(bytes, "application/json") });
+    setRun({ token, tokenId, expectedStateHash, record: await toStoredFile(bytes, "application/json") });
   };
   return (
     <div className="tw-mt-4 tw-flex tw-flex-col tw-gap-4">
@@ -127,6 +133,40 @@ function EditForm({
 }
 
 /**
+ * Making the record final cannot be undone, so it takes a second, explicit
+ * step that names what becomes permanent, and it is sent at the state shown.
+ */
+function FinalizeRecord({ token, tokenId, state }: { readonly token: Address; readonly tokenId: bigint; readonly state: RecordState }) {
+  const locale = useBrowserLocale();
+  const [understood, setUnderstood] = useState(false);
+  const expectedStateHash = state.stateHash;
+  return (
+    <div className="tw-flex tw-flex-col tw-gap-3 tw-border-0 tw-border-t tw-border-solid tw-border-white/[0.07] tw-pt-4">
+      <label className="tw-flex tw-items-start tw-gap-3 tw-text-sm tw-text-iron-200">
+        <input
+          type="checkbox"
+          className="tw-mt-1 tw-accent-primary-500"
+          checked={understood}
+          onChange={(event) => setUnderstood(event.target.checked)}
+        />
+        <span>
+          {t(locale, "streamSepolia.recordEdit.finalizeConfirm", {
+            name: state.parsed?.name ?? "",
+          })}
+        </span>
+      </label>
+      <TxAction
+        label={t(locale, "streamSepolia.recordEdit.finalize")}
+        description={t(locale, "streamSepolia.recordEdit.finalizeHelp")}
+        doneText={t(locale, "streamSepolia.recordEdit.finalized")}
+        disabled={!understood || !expectedStateHash}
+        request={() => (expectedStateHash ? finalizeRecord({ token, tokenId, expectedStateHash }) : null)}
+      />
+    </div>
+  );
+}
+
+/**
  * For the work's artist while the record is not final: change its title and
  * description, or make it final. Shown to nobody else.
  */
@@ -156,14 +196,7 @@ export function RecordEditor({ token, tokenId }: { readonly token: Address; read
               {t(locale, "streamSepolia.recordEdit.edit")}
             </Button>
           </div>
-          <div className="tw-border-0 tw-border-t tw-border-solid tw-border-white/[0.07] tw-pt-4">
-            <TxAction
-              label={t(locale, "streamSepolia.recordEdit.finalize")}
-              description={t(locale, "streamSepolia.recordEdit.finalizeHelp")}
-              doneText={t(locale, "streamSepolia.recordEdit.finalized")}
-              request={() => finalizeRecord({ token, tokenId })}
-            />
-          </div>
+          <FinalizeRecord token={token} tokenId={tokenId} state={state.data} />
         </div>
       )}
     </section>

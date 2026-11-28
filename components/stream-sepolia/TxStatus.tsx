@@ -8,7 +8,11 @@ import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { sepoliaTxUrl } from "./format";
 import type { TxState } from "./useStreamTx";
 
-const KNOWN_ERRORS: Record<string, MessageKey> = {
+export const KNOWN_ERRORS: Record<string, MessageKey> = {
+  InvalidLeadArtist: "streamSepolia.tx.error.invalidLeadArtist",
+  InvalidLicenseId: "streamSepolia.tx.error.invalidLicenseId",
+  InvalidWorkTerms: "streamSepolia.tx.error.invalidWorkTerms",
+  InvalidItemSale: "streamSepolia.tx.error.invalidWorkTerms",
   rejected: "streamSepolia.tx.error.rejected",
   chain: "streamSepolia.tx.error.chain",
   failed: "streamSepolia.tx.error.failed",
@@ -64,6 +68,7 @@ const KNOWN_ERRORS: Record<string, MessageKey> = {
   wrongSigner: "streamSepolia.tx.error.wrongSigner",
   waitingForParties: "streamSepolia.tx.error.waitingForParties",
   invalidSplit: "streamSepolia.tx.error.invalidSplit",
+  clockMismatch: "streamSepolia.tx.error.clockMismatch",
 };
 
 const LINK_CLASS =

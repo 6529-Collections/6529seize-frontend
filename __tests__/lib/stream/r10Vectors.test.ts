@@ -1,0 +1,34 @@
+import { decodeAbiParameters, getAbiItem, keccak256, toBytes, type Hex } from "viem";
+
+import vectors from "@/__tests__/fixtures/stream/sepolia-r10-vectors.json";
+import { workFactsAbi } from "@/lib/stream/abis";
+import { getStreamInstance } from "@/lib/stream/instances";
+import { itemHashOf, mediaHashOf, oneItemPackageRoot, type MediaFile, type PackageItem } from "@/lib/stream/item";
+
+// The default instance (r10, "6529 Stream" names) must hash exactly as the r10 contracts do:
+// the vectors come from 6529-stream's SdkVectors.t.sol at r10's source commit.
+const open = getAbiItem({ abi: workFactsAbi, name: "open" });
+const ITEM = open.inputs[2];
+const MEDIA = open.inputs[3];
+
+describe("r10 names and hashes", () => {
+  it("uses r10's hash labels and signing domain names", () => {
+    const naming = getStreamInstance().naming;
+    expect(getStreamInstance().name).toBe("r10");
+    expect(keccak256(toBytes(naming.packageItemPrefix))).toBe(vectors.constants.PACKAGE_ITEM_DOMAIN);
+    expect(keccak256(toBytes(naming.mediaPrefix))).toBe(vectors.constants.MEDIA_DOMAIN);
+    expect(naming.packageRegistryDomain).toBe(vectors.domains.packageRegistry);
+    expect(naming.artistRegistryDomain).toBe(vectors.domains.accounts);
+  });
+
+  it.each(vectors.items.map((entry, index) => [index, entry] as const))("hashes item %i as the contract does", (_index, entry) => {
+    const [item] = decodeAbiParameters([ITEM], entry.encoded as Hex) as unknown as [PackageItem];
+    expect(itemHashOf(item)).toBe(entry.itemHash);
+    expect(oneItemPackageRoot(entry.itemHash as Hex)).toBe(entry.leaf);
+  });
+
+  it.each(vectors.media.map((entry, index) => [index, entry] as const))("hashes media list %i as the contract does", (_index, entry) => {
+    const [media] = decodeAbiParameters([MEDIA], entry.encoded as Hex) as unknown as [MediaFile[]];
+    expect(mediaHashOf(media)).toBe(entry.mediaHash);
+  });
+});
