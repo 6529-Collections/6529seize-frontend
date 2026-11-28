@@ -1,0 +1,564 @@
+{
+  "rubric_version": "fe-polish-judge/2.0",
+  "candidate": "c4c5ed0120",
+  "coverage": [
+    {
+      "route": "/museum/network-onchain",
+      "state": "default",
+      "viewport": "1440x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/index-1440x1000-full.png"
+    },
+    {
+      "route": "/museum/network-onchain",
+      "state": "default",
+      "viewport": "820x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/index-820x1000-full.png"
+    },
+    {
+      "route": "/museum/network-onchain",
+      "state": "default",
+      "viewport": "390x844",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/index-390x844-full.png"
+    },
+    {
+      "route": "/museum/network-onchain/texts",
+      "state": "default",
+      "viewport": "1440x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/texts-1440x1000-full.png"
+    },
+    {
+      "route": "/museum/network-onchain/texts",
+      "state": "default",
+      "viewport": "820x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/texts-820x1000-full.png"
+    },
+    {
+      "route": "/museum/network-onchain/texts",
+      "state": "default",
+      "viewport": "390x844",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/texts-390x844-full.png"
+    },
+    {
+      "route": "/museum/network-onchain/records/0x31319b05e3ca5dfcb48fcf40eb1ccfd8bdb74de165cb83869021e9e93ad71290",
+      "state": "default",
+      "viewport": "1440x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/record-work-1440x1000-full.png"
+    },
+    {
+      "route": "/museum/network-onchain/records/0x31319b05e3ca5dfcb48fcf40eb1ccfd8bdb74de165cb83869021e9e93ad71290",
+      "state": "default",
+      "viewport": "820x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/record-work-820x1000-full.png"
+    },
+    {
+      "route": "/museum/network-onchain/records/0x31319b05e3ca5dfcb48fcf40eb1ccfd8bdb74de165cb83869021e9e93ad71290",
+      "state": "default",
+      "viewport": "390x844",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/record-work-390x844-full.png"
+    },
+    {
+      "route": "/museum/network-onchain/records/0x65869cc503cc5fb4de77f15fd68b1c74515ec239b4f88cecc61eb6b820824817",
+      "state": "default",
+      "viewport": "1440x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/record-work-portrait-1440x1000-full.png"
+    },
+    {
+      "route": "/museum/network-onchain/records/0x65869cc503cc5fb4de77f15fd68b1c74515ec239b4f88cecc61eb6b820824817",
+      "state": "default",
+      "viewport": "820x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/record-work-portrait-820x1000-full.png"
+    },
+    {
+      "route": "/museum/network-onchain/records/0x65869cc503cc5fb4de77f15fd68b1c74515ec239b4f88cecc61eb6b820824817",
+      "state": "default",
+      "viewport": "390x844",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/record-work-portrait-390x844-full.png"
+    },
+    {
+      "route": "/museum/network-onchain/records/0xca2d2a9343ca8ae989c46aabbbf4cd3783944214cb65cf7307bf388a0b37d2da",
+      "state": "default",
+      "viewport": "1440x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/record-work-noimage-1440x1000-full.png"
+    },
+    {
+      "route": "/museum/network-onchain/records/0xca2d2a9343ca8ae989c46aabbbf4cd3783944214cb65cf7307bf388a0b37d2da",
+      "state": "default",
+      "viewport": "820x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/record-work-noimage-820x1000-full.png"
+    },
+    {
+      "route": "/museum/network-onchain/records/0xca2d2a9343ca8ae989c46aabbbf4cd3783944214cb65cf7307bf388a0b37d2da",
+      "state": "default",
+      "viewport": "390x844",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/record-work-noimage-390x844-full.png"
+    },
+    {
+      "route": "/museum/network-onchain/records/0x9c14ef75f511dd4e936931bd24cc8253a2fcd2b82bfdb8ddc586147a6afecd51",
+      "state": "default",
+      "viewport": "1440x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/record-artist-1440x1000-full.png"
+    },
+    {
+      "route": "/museum/network-onchain/records/0x9c14ef75f511dd4e936931bd24cc8253a2fcd2b82bfdb8ddc586147a6afecd51",
+      "state": "default",
+      "viewport": "820x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/record-artist-820x1000-full.png"
+    },
+    {
+      "route": "/museum/network-onchain/records/0x9c14ef75f511dd4e936931bd24cc8253a2fcd2b82bfdb8ddc586147a6afecd51",
+      "state": "default",
+      "viewport": "390x844",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/record-artist-390x844-full.png"
+    },
+    {
+      "route": "/museum/network-onchain/records/0x660601ba82f5de584629bb9d5f4fa3bc77a8fa149fab40bd9204c75330e6e171",
+      "state": "default",
+      "viewport": "1440x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/record-object-1440x1000-full.png"
+    },
+    {
+      "route": "/museum/network-onchain/records/0x660601ba82f5de584629bb9d5f4fa3bc77a8fa149fab40bd9204c75330e6e171",
+      "state": "default",
+      "viewport": "820x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/record-object-820x1000-full.png"
+    },
+    {
+      "route": "/museum/network-onchain/records/0x660601ba82f5de584629bb9d5f4fa3bc77a8fa149fab40bd9204c75330e6e171",
+      "state": "default",
+      "viewport": "390x844",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/record-object-390x844-full.png"
+    },
+    {
+      "route": "/museum/network-onchain/records/0x27ef6b7d3082c4ca26fc1cbab18ef8ba7066658bd07f7a482573d968fce4db88",
+      "state": "default",
+      "viewport": "1440x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/record-digital-object-1440x1000-full.png"
+    },
+    {
+      "route": "/museum/network-onchain/records/0x27ef6b7d3082c4ca26fc1cbab18ef8ba7066658bd07f7a482573d968fce4db88",
+      "state": "default",
+      "viewport": "820x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/record-digital-object-820x1000-full.png"
+    },
+    {
+      "route": "/museum/network-onchain/records/0x27ef6b7d3082c4ca26fc1cbab18ef8ba7066658bd07f7a482573d968fce4db88",
+      "state": "default",
+      "viewport": "390x844",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/record-digital-object-390x844-full.png"
+    },
+    {
+      "route": "/museum/network-onchain/records/0xc81ac531cb09ca290458992c05dd822c115e38a09d196513f8dc5a736bd02b03",
+      "state": "default",
+      "viewport": "1440x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/record-relation-1440x1000-full.png"
+    },
+    {
+      "route": "/museum/network-onchain/records/0xc81ac531cb09ca290458992c05dd822c115e38a09d196513f8dc5a736bd02b03",
+      "state": "default",
+      "viewport": "820x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/record-relation-820x1000-full.png"
+    },
+    {
+      "route": "/museum/network-onchain/records/0xc81ac531cb09ca290458992c05dd822c115e38a09d196513f8dc5a736bd02b03",
+      "state": "default",
+      "viewport": "390x844",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/record-relation-390x844-full.png"
+    },
+    {
+      "route": "/museum/network-onchain/records/0xb75094e65e53cf03c43558ca8c5772bcf0eb6b577b5bc34d0387bcc2ba771512",
+      "state": "default",
+      "viewport": "1440x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/record-rights-1440x1000-full.png"
+    },
+    {
+      "route": "/museum/network-onchain/records/0xb75094e65e53cf03c43558ca8c5772bcf0eb6b577b5bc34d0387bcc2ba771512",
+      "state": "default",
+      "viewport": "820x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/record-rights-820x1000-full.png"
+    },
+    {
+      "route": "/museum/network-onchain/records/0xb75094e65e53cf03c43558ca8c5772bcf0eb6b577b5bc34d0387bcc2ba771512",
+      "state": "default",
+      "viewport": "390x844",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/record-rights-390x844-full.png"
+    },
+    {
+      "route": "/museum/network-onchain/records/0x5d1c1d501d1fd3c522748bb04d249bf6cded2a59e952223390312a62313503ed",
+      "state": "default",
+      "viewport": "1440x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/record-decision-1440x1000-full.png"
+    },
+    {
+      "route": "/museum/network-onchain/records/0x5d1c1d501d1fd3c522748bb04d249bf6cded2a59e952223390312a62313503ed",
+      "state": "default",
+      "viewport": "820x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/record-decision-820x1000-full.png"
+    },
+    {
+      "route": "/museum/network-onchain/records/0x5d1c1d501d1fd3c522748bb04d249bf6cded2a59e952223390312a62313503ed",
+      "state": "default",
+      "viewport": "390x844",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/record-decision-390x844-full.png"
+    },
+    {
+      "route": "/museum/network-onchain/records/0xab30738b6d04e421c7d674ac0bb251c77c4aa9963b35da8847310a68908d5ed8",
+      "state": "default",
+      "viewport": "1440x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/record-observation-1440x1000-full.png"
+    },
+    {
+      "route": "/museum/network-onchain/records/0xab30738b6d04e421c7d674ac0bb251c77c4aa9963b35da8847310a68908d5ed8",
+      "state": "default",
+      "viewport": "820x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/record-observation-820x1000-full.png"
+    },
+    {
+      "route": "/museum/network-onchain/records/0xab30738b6d04e421c7d674ac0bb251c77c4aa9963b35da8847310a68908d5ed8",
+      "state": "default",
+      "viewport": "390x844",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/record-observation-390x844-full.png"
+    },
+    {
+      "route": "/museum/network-onchain/records/0x7c4f3fef02861d9e5d0e4d4508e2a08905d8e69161b4eb511b27301ff2598964",
+      "state": "default",
+      "viewport": "1440x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/record-declaration-1440x1000-full.png"
+    },
+    {
+      "route": "/museum/network-onchain/records/0x7c4f3fef02861d9e5d0e4d4508e2a08905d8e69161b4eb511b27301ff2598964",
+      "state": "default",
+      "viewport": "820x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/record-declaration-820x1000-full.png"
+    },
+    {
+      "route": "/museum/network-onchain/records/0x7c4f3fef02861d9e5d0e4d4508e2a08905d8e69161b4eb511b27301ff2598964",
+      "state": "default",
+      "viewport": "390x844",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/record-declaration-390x844-full.png"
+    },
+    {
+      "route": "/museum/network-onchain/records/0xdf7210988d05711157492a2ba0358cd9d3b8c424a6bffd98dbb9ba6b7a9c1521",
+      "state": "default",
+      "viewport": "1440x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/record-text-essay-1440x1000-full.png"
+    },
+    {
+      "route": "/museum/network-onchain/records/0xdf7210988d05711157492a2ba0358cd9d3b8c424a6bffd98dbb9ba6b7a9c1521",
+      "state": "default",
+      "viewport": "820x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/record-text-essay-820x1000-full.png"
+    },
+    {
+      "route": "/museum/network-onchain/records/0xdf7210988d05711157492a2ba0358cd9d3b8c424a6bffd98dbb9ba6b7a9c1521",
+      "state": "default",
+      "viewport": "390x844",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/record-text-essay-390x844-full.png"
+    },
+    {
+      "route": "/museum/network-onchain/records/0x958cf32f4402d4bd580ebd1357016522b88baf58d639288486d6f6a2e52bd97a",
+      "state": "default",
+      "viewport": "1440x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/record-text-short-1440x1000-full.png"
+    },
+    {
+      "route": "/museum/network-onchain/records/0x958cf32f4402d4bd580ebd1357016522b88baf58d639288486d6f6a2e52bd97a",
+      "state": "default",
+      "viewport": "820x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/record-text-short-820x1000-full.png"
+    },
+    {
+      "route": "/museum/network-onchain/records/0x958cf32f4402d4bd580ebd1357016522b88baf58d639288486d6f6a2e52bd97a",
+      "state": "default",
+      "viewport": "390x844",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/record-text-short-390x844-full.png"
+    }
+  ],
+  "dimensions": {
+    "J02": {
+      "score": 7.5,
+      "evidence": [
+        "evidence/index-1440x1000-full.png"
+      ],
+      "findings": [
+        "V-002",
+        "V-003"
+      ],
+      "note": "Clear section chips and texts link, but a very long index of plain lists with repeated back links and no persistent orientation."
+    },
+    "J03": {
+      "score": 8.0,
+      "evidence": [
+        "evidence/record-work-1440x1000-01.png"
+      ],
+      "findings": [
+        "V-004"
+      ],
+      "note": "Title, verified badge and the work lead each record; the principal image is slightly taller than the viewport."
+    },
+    "J04": {
+      "score": 8.0,
+      "evidence": [
+        "evidence/contact-sheet-1440x1000.png"
+      ],
+      "findings": [],
+      "note": "Dark, restrained, content-led with real photographs; no crypto-casino or faux-science styling, and the test-registry banner is honest."
+    },
+    "J05": {
+      "score": 7.5,
+      "evidence": [
+        "evidence/index-1440x1000-06.png"
+      ],
+      "findings": [
+        "V-002",
+        "V-003"
+      ],
+      "note": "Record pages are well grouped; index and texts lists are dense but long and repetitive."
+    },
+    "J06": {
+      "score": 8.0,
+      "evidence": [
+        "evidence/record-work-1440x1000-02.png"
+      ],
+      "findings": [
+        "V-005"
+      ],
+      "note": "Consistent label and value roles, mono only for hashes and IDs, readable line length on desktop."
+    },
+    "J08": {
+      "score": 8.0,
+      "evidence": [
+        "evidence/index-1440x1000-01.png"
+      ],
+      "findings": [],
+      "note": "Filter by title works live and shows an empty state with a count; chips, copy buttons and disclosures are clear. Only the filter was exercised in the browser."
+    },
+    "J09": {
+      "score": 8.5,
+      "evidence": [
+        "evidence/record-work-noimage-1440x1000-01.png"
+      ],
+      "findings": [],
+      "note": "The no-image generative works carry an honest explanation and a link to the Museum site; the filter has an empty state. Failure states are out of the pinned scope."
+    },
+    "J10": {
+      "score": 7.5,
+      "evidence": [
+        "evidence/record-text-essay-390x844-03.png"
+      ],
+      "findings": [
+        "V-001",
+        "V-003"
+      ],
+      "note": "No horizontal overflow at any width, but at 390px the rail leaves a column of about 278px, which makes long texts hard to read."
+    },
+    "J11": {
+      "score": 8.0,
+      "evidence": [
+        "evidence/automated-checks.json"
+      ],
+      "findings": [],
+      "note": "Images arrive verified (22 blob sources, none broken); layout shift not measured. A cold page loaded in a few seconds."
+    },
+    "J13": {
+      "score": 8.5,
+      "evidence": [
+        "evidence/index-1440x1000-09.png"
+      ],
+      "findings": [],
+      "note": "Network, registry address, finalized block with an Etherscan link, six plain-language checks and a test-preview banner state what is shown and where it comes from."
+    }
+  },
+  "checks": {
+    "S1": "pass",
+    "S2": "pass",
+    "S3": "pass",
+    "S4": "pass",
+    "S5": "pass",
+    "S6": "pass"
+  },
+  "findings": [
+    {
+      "id": "V-001",
+      "targets": [
+        "J10",
+        "J06"
+      ],
+      "severity": "P2",
+      "status": "open",
+      "where": "every route · default · 390x844 · en-US",
+      "evidence": "evidence/record-text-essay-390x844-03.png",
+      "observation": "The site rail takes 80px and the content starts at x=96, so the reading column is about 278px of 390. The essay runs about 25 characters per line with ragged italic work titles; record tables and the declaration stack at the same width.",
+      "consequence": "Long texts, the main thing a reader comes for, are tiring to read on a phone; hash and CID rows wrap into 3 to 4 lines.",
+      "change": "At 480px and below, let the preview content use the full width (collapse or overlay the rail for these routes, or remove the extra left offset), keeping a 16px gutter on both sides; target 40 or more characters per line for prose.",
+      "acceptance_check": "At 390px the essay body is at least 340px wide, with no horizontal scroll, and Copy buttons and CIDs still fit.",
+      "admission": "baseline",
+      "reopen_reason": null
+    },
+    {
+      "id": "V-002",
+      "targets": [
+        "J02",
+        "J05"
+      ],
+      "severity": "P2",
+      "status": "open",
+      "where": "/museum/network-onchain · default · all viewports · en-US",
+      "evidence": "evidence/index-1440x1000-full.png",
+      "observation": "The index is 10,103px tall at 1440 and 14 tiles at 390. After the three image galleries it is about 13 plain link lists (Artists, Projects, Accessions, Accession lots, Accessioned objects, Collections, Institutions and more), each ending with its own 'Back to the sections' link. The chip row at the top is not kept in view.",
+      "consequence": "Finding a particular artist, accession or object means scrolling a very long page; the repeated back links add noise and there is no sense of where you are.",
+      "change": "Keep one 'Back to the sections' control (a sticky or end-of-page one) instead of one per section; fold the list-only sections of 30 or more entries behind disclosures that show their count, and keep the galleries open.",
+      "acceptance_check": "The index shows one back-to-sections control, the long list sections are collapsed by default with counts, and the chip row targets still land on each section at all three widths.",
+      "admission": "baseline",
+      "reopen_reason": null
+    },
+    {
+      "id": "V-003",
+      "targets": [
+        "J10",
+        "J05"
+      ],
+      "severity": "P2",
+      "status": "open",
+      "where": "/museum/network-onchain/texts · default · 390x844 and 820x1000 · en-US",
+      "evidence": "evidence/texts-390x844-full.png",
+      "observation": "The 186 texts page is 14 mobile tiles of two-line rows (title and kind) with the 12 folder chips wrapping over several rows at the top; the filter is the only way to jump.",
+      "consequence": "A reader on a phone scrolls past the whole chip block before seeing any text and then scrolls a very long list.",
+      "change": "Make the folder chips a single horizontally scrolling row or a select on narrow widths, and collapse each folder group beyond its first 10 entries behind a 'Show all N' control.",
+      "acceptance_check": "At 390px the first text titles appear within the first screen and each folder shows at most 10 entries until expanded.",
+      "admission": "baseline",
+      "reopen_reason": null
+    },
+    {
+      "id": "V-004",
+      "targets": [
+        "J03"
+      ],
+      "severity": "P3",
+      "status": "open",
+      "where": "/museum/network-onchain/records/0x31319b05e3ca5dfcb48fcf40eb1ccfd8bdb74de165cb83869021e9e93ad71290 · default · 1440x1000 · en-US",
+      "evidence": "evidence/record-work-1440x1000-01.png",
+      "observation": "The 800px square image is taller than the viewport, so the bottom third of the principal work and the start of the record table sit below the fold.",
+      "consequence": "Minor: the whole work cannot be seen at once on a 1000px screen.",
+      "change": "Cap the image height at about 80vh with object-fit contain so the whole work is visible without distortion.",
+      "acceptance_check": "At 1440x1000 the whole image is visible in the first viewport at its true aspect ratio.",
+      "admission": "baseline",
+      "reopen_reason": null
+    },
+    {
+      "id": "V-005",
+      "targets": [
+        "J06"
+      ],
+      "severity": "P3",
+      "status": "open",
+      "where": "/museum/network-onchain · default · 1440x1000 and 820x1000 · en-US",
+      "evidence": "evidence/automated-checks.json",
+      "observation": "The automated check lists 'h2: Collection' as clipped on the index. I could not see clipping on the captures I read.",
+      "consequence": "Possible clipped heading; unverified.",
+      "change": "Check the heading's box and overflow; fix only if text is cut off.",
+      "acceptance_check": "The check no longer reports the heading, or the heading is shown to be whole.",
+      "admission": "baseline",
+      "reopen_reason": null
+    }
+  ],
+  "preserve": [
+    "Test-registry banner at the top of every page",
+    "Verified badge with a one-sentence plain explanation under each title",
+    "Honest no-image panel for the generative Casey Reas works",
+    "Real photographs in aspect-correct galleries with title and artist captions",
+    "Label and value tables on record pages, with mono only for IDs and hashes",
+    "On-chain facts block with Copy buttons and a More stored values disclosure",
+    "How this is checked panel with six check marks, block number and Etherscan link",
+    "Live title filter with an empty state"
+  ]
+}

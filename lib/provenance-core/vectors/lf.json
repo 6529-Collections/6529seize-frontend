@@ -1,5 +1,5 @@
 {
-  "description": "LF_NORMALIZED and RAW_BYTES_LF: CRLF and lone CR become LF, byte by byte.",
+  "description": "The lf canonical form, of RAW_BYTES_LF and of any literal a registry's alias map reads as lf: CRLF and lone CR become LF, byte by byte.",
   "cases": [
     {
       "name": "CRLF",
