@@ -82,7 +82,7 @@ function headline(view: OneOfOneView, detail: OneOfOneDetail, locale: SupportedL
 function noBuyerText(view: OneOfOneView, detail: OneOfOneDetail, locale: SupportedLocale): string | null {
   const unsold = view.screen.startsWith("unsold_");
   if (view.halted && unsold) return t(locale, "streamSepolia.one.status.halted");
-  // On r9 a rescued sale ends cancelled; on r8 it ended settled with no buyer.
+  // From r9 on, a rescued sale ends cancelled.
   if ((unsold || view.screen === "cancelled") && detail.closedHow) {
     return t(locale, detail.closedHow === "rescued" ? "streamSepolia.one.status.rescued" : "streamSepolia.one.status.refused");
   }

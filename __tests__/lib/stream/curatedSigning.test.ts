@@ -2,6 +2,9 @@ import { hashTypedData, keccak256, toHex } from "viem";
 
 import { acceptanceTypedData, moveTypedData } from "@/lib/stream/curatedSigning";
 
+// These vectors were recorded on r9 (its "6529 Works" signing names and hash labels).
+window.localStorage.setItem("stream-sepolia-instance", "r9");
+
 // r9's PackageRegistry (6529-works deployments/11155111/core-1795840548.json). The expected
 // digests were read from its acceptanceDigest and moveDigest views on Sepolia for these inputs.
 const REGISTRY = "0x192e6D3fDb17Da0E8B7e0b473d6A7DEBEe1f63e6";

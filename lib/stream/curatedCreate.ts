@@ -301,6 +301,19 @@ async function prepareCuratedItem(context: CuratedWorkContext) {
   if (gateItemHash !== itemHash || gateRoot !== packageRoot) {
     throw new CreateRunError("digestMismatch", "the gate's item hash differs from the page's");
   }
+  // Every item rule the start would apply, checked now, before anyone approves or signs.
+  // A refusal throws the contract's named error.
+  if (getStreamInstance().itemPreview) {
+    await getStreamClient().readContract({
+      address: getStreamInstance().addresses.packageRegistry,
+      abi: packageRegistryAbi,
+      functionName: "preview",
+      args: [
+        getStreamInstance().addresses.stream,
+        encodeStreamMint({ packageRoot, item, proof: [], nonce: 0n, deadline: 0n, signature: "0x" }),
+      ],
+    });
+  }
   context.item = item;
   context.mediaList = mediaListOf(draft);
   context.itemHash = itemHash;

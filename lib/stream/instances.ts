@@ -1,6 +1,6 @@
 import type { Address } from "viem";
 
-import * as r8 from "./generated/r8/addresses";
+import * as r10 from "./generated/r10/addresses";
 import * as r9 from "./generated/r9/addresses";
 
 /**
@@ -27,6 +27,11 @@ interface StreamInstance {
   readonly curatedCreationOpen: boolean;
   /** EnglishAuction.sendRescuedToMuseum exists (added in r9). */
   readonly rescuedToMuseum: boolean;
+  /**
+   * PackageRegistry.preview runs every item check before any acceptance
+   * (r10 on), so the page checks the item before anyone signs.
+   */
+  readonly itemPreview: boolean;
   /**
    * The names the instance's contracts sign and hash under. They change between
    * code versions (r10 renames "6529 Works" to "6529 Stream"), so they are set
@@ -92,9 +97,29 @@ const WORKS_NAMING: StreamNaming = {
   independentListingLabel: "6529WORKS_INDEPENDENT_LISTING_V1",
 };
 
-type StreamInstanceName = "r9" | "r8";
+/** r10 on: the contracts are named "6529 Stream" (wallets show it when signing). */
+const STREAM_NAMING: StreamNaming = {
+  packageRegistryDomain: "6529 Stream Package Registry",
+  artistRegistryDomain: "6529 Stream Artist Registry",
+  packageItemPrefix: "6529STREAM_PACKAGE_ITEM_V1",
+  mediaPrefix: "6529STREAM_MEDIA_V1",
+  independentListingLabel: "6529STREAM_INDEPENDENT_LISTING_V1",
+};
+
+type StreamInstanceName = "r10" | "r9";
 
 const STREAM_INSTANCES: Record<StreamInstanceName, StreamInstance> = {
+  r10: {
+    name: "r10",
+    record: r10.record,
+    startBlock: r10.startBlock,
+    sourceCommit: r10.sourceCommit,
+    curatedCreationOpen: true,
+    rescuedToMuseum: true,
+    itemPreview: true,
+    naming: STREAM_NAMING,
+    addresses: r10.addresses,
+  },
   r9: {
     name: "r9",
     record: r9.record,
@@ -102,30 +127,21 @@ const STREAM_INSTANCES: Record<StreamInstanceName, StreamInstance> = {
     sourceCommit: r9.sourceCommit,
     curatedCreationOpen: true,
     rescuedToMuseum: true,
+    itemPreview: false,
     naming: WORKS_NAMING,
     sharedCollectionId: 4n,
     addresses: r9.addresses,
   },
-  r8: {
-    name: "r8",
-    record: r8.record,
-    startBlock: r8.startBlock,
-    sourceCommit: r8.sourceCommit,
-    curatedCreationOpen: false,
-    rescuedToMuseum: false,
-    naming: WORKS_NAMING,
-    addresses: r8.addresses,
-  },
 };
 
 /** The current instance. Older ones stay readable so works made there can still be seen. */
-export const DEFAULT_STREAM_INSTANCE: StreamInstanceName = "r9";
-export const OLDER_STREAM_INSTANCES: readonly StreamInstanceName[] = ["r8"];
+export const DEFAULT_STREAM_INSTANCE: StreamInstanceName = "r10";
+export const OLDER_STREAM_INSTANCES: readonly StreamInstanceName[] = ["r9"];
 
 const STORAGE_KEY = "stream-sepolia-instance";
 
 export function isInstanceName(value: unknown): value is StreamInstanceName {
-  return value === "r9" || value === "r8";
+  return value === "r10" || value === "r9";
 }
 
 /** The visitor's choice, kept per browser; anything unreadable means the default. */
