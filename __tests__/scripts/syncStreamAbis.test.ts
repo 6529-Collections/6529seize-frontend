@@ -49,6 +49,17 @@ describe("sync-stream-abis writeAddresses", () => {
     const dir = setup({ ...full, chainId: 1 });
     expect(() => writeAddresses({ source: dir, record: "record.json", gate: null, outDir: dir, commit: "abc" })).toThrow(/not a Sepolia/);
   });
+  it("writes the escrow and fee vault only when the record has them", () => {
+    const without = setup(full);
+    writeAddresses({ source: without, record: "record.json", gate: null, outDir: without, commit: "abc" });
+    expect(fs.readFileSync(path.join(without, "addresses.ts"), "utf8")).not.toContain("revenueEscrow");
+    const escrow = "0xD2b3bDb1A8E540E40911a72e7E891A1Fc9027aF1";
+    const withEscrow = setup({ ...full, RevenueEscrow: escrow });
+    writeAddresses({ source: withEscrow, record: "record.json", gate: null, outDir: withEscrow, commit: "abc" });
+    expect(fs.readFileSync(path.join(withEscrow, "addresses.ts"), "utf8")).toContain(`revenueEscrow: "${escrow}"`);
+    const bad = setup({ ...full, FeeRecipientVault: "nope" });
+    expect(() => writeAddresses({ source: bad, record: "record.json", gate: null, outDir: bad, commit: "abc" })).toThrow(/FeeRecipientVault/);
+  });
   it("refuses a record missing a contract", () => {
     const { Renderer: _omitted, ...missing } = full;
     const dir = setup(missing);

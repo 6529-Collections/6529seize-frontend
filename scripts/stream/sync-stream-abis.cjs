@@ -172,6 +172,10 @@ const RECORD_ADDRESSES = [
   ["StreamEditions6529", "streamEditions"],
   ["StreamWorkFacts6529", "workFacts"],
   ["MuseumVault", "museumVault"],
+];
+
+/** Written when the record has them (older records may not); the pages skip what is missing. */
+const OPTIONAL_RECORD_ADDRESSES = [
   ["RevenueEscrow", "revenueEscrow"],
   ["FeeRecipientVault", "feeVault"],
 ];
@@ -200,6 +204,14 @@ function writeAddresses({ source, record, gate, outDir, commit }) {
     const value = data[recordName];
     if (typeof value !== "string" || !ADDRESS.test(value)) {
       throw new Error(`${record} has no address for ${recordName}`);
+    }
+    lines.push(`  ${key}: "${value}",`);
+  }
+  for (const [recordName, key] of OPTIONAL_RECORD_ADDRESSES) {
+    const value = data[recordName];
+    if (value === undefined) continue;
+    if (typeof value !== "string" || !ADDRESS.test(value)) {
+      throw new Error(`${record} has an invalid address for ${recordName}`);
     }
     lines.push(`  ${key}: "${value}",`);
   }
