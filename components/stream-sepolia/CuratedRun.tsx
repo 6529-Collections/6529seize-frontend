@@ -10,7 +10,7 @@ import { t } from "@/i18n/messages";
 import type { MessageKey } from "@/i18n/messages/en-US.complete";
 import "@/i18n/namespaces/stream-sepolia";
 import type { StoredFile } from "@/lib/stream/content";
-import { storeFile } from "@/lib/stream/create";
+import { storeFile, type WorkExtras } from "@/lib/stream/create";
 import { parseCap, type Draft } from "@/lib/stream/createDraft";
 import { CreateRunError } from "@/lib/stream/createErrors";
 import {
@@ -25,7 +25,7 @@ import {
 } from "@/lib/stream/curatedCreate";
 import { getStreamInstance } from "@/lib/stream/instances";
 
-import { FilesFailed, RunHeader, useStoredFiles } from "./createShared";
+import { extraConfirmations, extraFileSteps, FilesFailed, RunHeader, useStoredFiles } from "./createShared";
 import { StepRunner, type Step } from "./StepRunner";
 import { StreamLoading } from "./StreamLoading";
 import { useEditionCloseOffset } from "./useStreamData";
@@ -42,7 +42,7 @@ const PREFLIGHT_MESSAGES: Record<string, MessageKey> = {
   contentMinted: "streamSepolia.tx.error.contentMinted",
 };
 
-type Files = { readonly media: StoredFile; readonly record: StoredFile };
+type Files = { readonly media: StoredFile; readonly record: StoredFile; readonly extras: WorkExtras };
 
 /** "Create an NFT on 6529 Stream": files, package, acceptance, start, edition sale, record. */
 export function CuratedRun({
@@ -84,7 +84,7 @@ function CuratedPreflight({
       editionCap,
       viewer.toLowerCase(),
     ],
-    queryFn: () => curatedPreflight({ media: files.media, record: files.record, editionCap, account: viewer }),
+    queryFn: () => curatedPreflight({ media: files.media, record: files.record, editionCap, extras: files.extras, account: viewer }),
     retry: (count, error) => !(error instanceof CreateRunError) && count < 2,
     // The gate can close at any time; the first step checks again before paying.
     staleTime: 60_000,
@@ -131,6 +131,7 @@ function CuratedSteps({
     record: files.record,
     collectionId: sharedCollectionId,
     editionCap: draft.editions ? (parseCap(draft.cap) ?? 0) : null,
+    extras: files.extras,
   }));
   const chunks = files.media.chunks.length;
   const needsCollection = sharedCollectionId === null;
@@ -141,7 +142,7 @@ function CuratedSteps({
       help: t(locale, "streamSepolia.create.step.mediaHelp", { count: chunks + 1 }),
       run: async (ctx, io) => {
         // Checked again when the run starts: the gate may have closed since the review screen opened.
-        await curatedPreflight({ media: ctx.media, record: ctx.record, editionCap: ctx.editionCap, account: io.account });
+        await curatedPreflight({ media: ctx.media, record: ctx.record, editionCap: ctx.editionCap, extras: ctx.extras, account: io.account });
         const { fileId, sent } = await storeFile(ctx.media, io);
         ctx.primaryFileId = fileId;
         return sent;
@@ -157,6 +158,7 @@ function CuratedSteps({
         return sent;
       },
     },
+    ...extraFileSteps<CuratedWorkContext>(files.extras, locale),
   ];
   // Only the first work on an instance creates the shared test collection.
   if (needsCollection) {
@@ -205,7 +207,8 @@ function CuratedSteps({
   });
   // Files (chunks and registrations), collection, package, acceptance (sign + send),
   // start (sign + send), edition sale, record.
-  const confirmations = chunks + 3 + (needsCollection ? 1 : 0) + 1 + 2 + 2 + (draft.editions ? 1 : 0) + 1;
+  const confirmations =
+    chunks + 3 + extraConfirmations(files.extras) + (needsCollection ? 1 : 0) + 1 + 2 + 2 + (draft.editions ? 1 : 0) + 1;
   return (
     <>
       <RunHeader

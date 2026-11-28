@@ -60,6 +60,7 @@ const CONTRACTS = [
   ["PackageRegistry", "abi/PackageRegistry.json", "packageRegistryAbi"],
   ["AssetAllowlist", "abi/AssetAllowlist.json", "assetAllowlistAbi"],
   ["RevenueEscrow", "abi/RevenueEscrow.json", "revenueEscrowAbi"],
+  ["WorkRules", "abi/WorkRules.json", "workRulesAbi"],
 ];
 
 /**
@@ -69,7 +70,7 @@ const CONTRACTS = [
  */
 const ABI_ALLOW = {
   Accounts: {
-    functions: ["artist", "artistIdOf", "editions", "payoutAddress", "register", "stream"],
+    functions: ["artist", "artistIdOf", "editions", "isWallet", "payoutAddress", "register", "stream"],
     events: [],
   },
   AssetAllowlist: {
@@ -109,6 +110,10 @@ const ABI_ALLOW = {
   },
   RevenueEscrow: {
     functions: ["expirableAt", "owed"],
+    events: [],
+  },
+  WorkRules: {
+    functions: ["finalize", "finalizeNoticeAt", "setRecord", "versionOf", "workStateHash"],
     events: [],
   },
   SaleStarter: {
@@ -178,6 +183,7 @@ const RECORD_ADDRESSES = [
 const OPTIONAL_RECORD_ADDRESSES = [
   ["RevenueEscrow", "revenueEscrow"],
   ["FeeRecipientVault", "feeVault"],
+  ["WorkRules", "workRules"],
 ];
 
 const ADDRESS = /^0x[0-9a-fA-F]{40}$/;

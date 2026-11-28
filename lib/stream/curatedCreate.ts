@@ -24,7 +24,7 @@ import { artistIdFor } from "./accounts";
 import { chainDeadline, deadlineStillUsable } from "./chainTime";
 import { getStreamClient } from "./client";
 import type { StoredFile } from "./content";
-import { cc0TextFileId, fileIdOf, tokenIdFromStart, type CreateIo, type SigningIo } from "./create";
+import { cc0TextFileId, extrasDraft, fileIdOf, tokenIdFromStart, type CreateIo, type SigningIo, type WorkExtras } from "./create";
 import { assertRunWallet, assertSignedBy, CreateRunError, sendWithKeptSignature } from "./createErrors";
 import { acceptanceTypedData, moveTypedData, type PackageAcceptance } from "./curatedSigning";
 import { profileDocHashOf, profileIdOf, walletProof } from "./independent";
@@ -60,6 +60,7 @@ export interface CuratedWorkContext {
   collectionId: bigint | null;
   /** Edition cap (0 = none), or null for a 1/1 only. */
   readonly editionCap: number | null;
+  readonly extras?: WorkExtras | undefined;
   /** The artist's ID in Accounts, read from the chain (an address's own number only for a new account). */
   artistId?: bigint;
   primaryFileId?: Hex;
@@ -159,6 +160,7 @@ export async function curatedPreflight(args: {
   readonly media: StoredFile;
   readonly record: StoredFile;
   readonly editionCap: number | null;
+  readonly extras?: WorkExtras | undefined;
   readonly account: Address;
 }): Promise<{ sharedCollectionId: bigint | null }> {
   const client = getStreamClient();
@@ -208,6 +210,7 @@ export async function curatedPreflight(args: {
       media: args.media,
       record: args.record,
       editionCap: args.editionCap,
+      extras: args.extras,
     })
   );
   if (itemHashOf(item) !== minted.itemHash) {
@@ -224,6 +227,7 @@ async function curatedDraftOf(args: {
   readonly media: StoredFile;
   readonly record: StoredFile;
   readonly editionCap: number | null;
+  readonly extras?: WorkExtras | undefined;
 }) {
   return {
     artist: args.artist,
@@ -233,6 +237,7 @@ async function curatedDraftOf(args: {
     primaryFileId: fileIdOf(args.media),
     recordFileId: fileIdOf(args.record),
     cc0TextFileId: await cc0TextFileId(),
+    ...extrasDraft(args.extras),
     edition: args.editionCap === null ? undefined : { maxCount: args.editionCap },
   };
 }
@@ -280,6 +285,7 @@ async function prepareCuratedItem(context: CuratedWorkContext) {
     media: context.media,
     record: context.record,
     editionCap: context.editionCap,
+    extras: context.extras,
   });
   context.primaryFileId ??= draft.primaryFileId;
   context.recordFileId ??= draft.recordFileId;

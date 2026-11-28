@@ -6,20 +6,33 @@ import type { Address } from "viem";
 
 import { QueryKey } from "@/components/react-query-wrapper/query-keys";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import type { SupportedLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/stream-sepolia";
 import { getStreamClient } from "@/lib/stream/client";
-import { estimateCreateGas, recordBytes, toStoredFile, type StoredFile } from "@/lib/stream/content";
-
-import type { Draft } from "@/lib/stream/createDraft";
+import { estimateCreateGas, makePreview, recordBytes, toStoredFile, type StoredFile } from "@/lib/stream/content";
+import { storeFile, type WorkExtras } from "@/lib/stream/create";
+import { parseSpdxId, type Draft } from "@/lib/stream/createDraft";
 
 import { formatEth, shortAddress } from "./format";
+import type { Step } from "./StepRunner";
 
 export const FIELD_LABEL = "tw-mb-1.5 tw-block tw-text-sm tw-font-semibold tw-text-iron-200";
 export const HINT = "tw-m-0 tw-mt-1.5 tw-text-xs tw-text-iron-500";
 export const LINK = "tw-text-primary-300 tw-underline tw-underline-offset-4 hover:tw-text-primary-400";
 
-type StoredFiles = { readonly media: StoredFile; readonly record: StoredFile };
+type StoredFiles = { readonly media: StoredFile; readonly record: StoredFile; readonly extras: WorkExtras };
+
+/** The licence text (another licence than CC0) and the small preview, as files, when the draft asks for them. */
+async function extraFiles(draft: Draft): Promise<WorkExtras> {
+  const spdxId = draft.license === "other" ? parseSpdxId(draft.spdxId) : null;
+  const license = spdxId
+    ? { spdxId, text: await toStoredFile(new TextEncoder().encode(draft.licenseText.trim()), "text/plain") }
+    : null;
+  const small = draft.preview && draft.media ? await makePreview(draft.media) : null;
+  const preview = small ? await toStoredFile(small.bytes, small.mimeType) : null;
+  return { license, preview };
+}
 
 /**
  * The art and its JSON record as content-store files, prepared once per run.
@@ -48,10 +61,11 @@ export function useStoredFiles(
         }),
         "application/json"
       ),
+      extraFiles(draft),
     ])
-      .then(([mediaFile, recordFile]) => {
+      .then(([mediaFile, recordFile, extras]) => {
         // A run keeps its first files, so a re-render never swaps them mid-run.
-        if (active) setFiles((current) => current ?? { media: mediaFile, record: recordFile });
+        if (active) setFiles((current) => current ?? { media: mediaFile, record: recordFile, extras });
       })
       .catch(() => {
         if (active) setFailed(true);
@@ -118,7 +132,11 @@ export function RunHeader({
       ? null
       : estimateCreateGas({
           mediaBytes: files.media.bytes.length,
-          recordBytes: files.record.bytes.length,
+          // The licence text and preview are stored like the record.
+          recordBytes:
+            files.record.bytes.length +
+            (files.extras.license?.text.bytes.length ?? 0) +
+            (files.extras.preview?.bytes.length ?? 0),
           curated,
           newCollection,
           editions,
@@ -136,4 +154,38 @@ export function RunHeader({
       {fee ? ` ${fee}` : null}
     </p>
   );
+}
+
+/**
+ * The steps that store a run's extra files (another licence's text, the
+ * preview), placed after the record. None when the work has neither.
+ */
+export function extraFileSteps<Context extends { readonly extras?: WorkExtras | undefined }>(
+  extras: WorkExtras,
+  locale: SupportedLocale
+): Step<Context>[] {
+  const steps: Step<Context>[] = [];
+  if (extras.license) {
+    steps.push({
+      id: "licenseText",
+      label: t(locale, "streamSepolia.create.step.licenseText"),
+      help: t(locale, "streamSepolia.create.step.licenseTextHelp", { spdx: extras.license.spdxId }),
+      run: async (ctx, io) => (ctx.extras?.license ? (await storeFile(ctx.extras.license.text, io)).sent : false),
+    });
+  }
+  if (extras.preview) {
+    steps.push({
+      id: "preview",
+      label: t(locale, "streamSepolia.create.step.preview"),
+      help: t(locale, "streamSepolia.create.step.previewHelp"),
+      run: async (ctx, io) => (ctx.extras?.preview ? (await storeFile(ctx.extras.preview, io)).sent : false),
+    });
+  }
+  return steps;
+}
+
+/** Wallet confirmations the extra files add at most: each file's chunks and its registration. */
+export function extraConfirmations(extras: WorkExtras): number {
+  const files = [extras.license?.text, extras.preview].filter((file): file is StoredFile => !!file);
+  return files.reduce((total, file) => total + file.chunks.length + 1, 0);
 }

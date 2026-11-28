@@ -7,8 +7,8 @@ import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import type { SupportedLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/stream-sepolia";
-import { MAX_MEDIA_BYTES, prepareMedia } from "@/lib/stream/content";
-import { parseCap, parseRoyalty, type Draft } from "@/lib/stream/createDraft";
+import { MAX_MEDIA_BYTES, MAX_PREVIEW_BYTES, prepareMedia } from "@/lib/stream/content";
+import { MAX_LICENSE_TEXT_BYTES, parseCap, parseRoyalty, parseSpdxId, type Draft } from "@/lib/stream/createDraft";
 
 import { FIELD_LABEL, HINT } from "./createShared";
 import { formatCount } from "./format";
@@ -21,6 +21,10 @@ export const EMPTY_DRAFT: Draft = {
   royalty: "6.529",
   editions: false,
   cap: "",
+  license: "cc0",
+  spdxId: "",
+  licenseText: "",
+  preview: false,
 };
 
 function mediaHint(busy: boolean, media: Draft["media"], locale: SupportedLocale): string {
@@ -133,6 +137,95 @@ function EditionsField({
   );
 }
 
+/** CC0 (the default) or another licence by SPDX ID with its text, which is stored as a file. */
+function LicenseField({ draft, onChange }: { readonly draft: Draft; readonly onChange: (patch: Partial<Draft>) => void }) {
+  const locale = useBrowserLocale();
+  const spdxValid = parseSpdxId(draft.spdxId) !== null;
+  const option = (value: Draft["license"], title: string, help: string) => (
+    <label className="tw-flex tw-items-start tw-gap-3 tw-text-sm tw-text-iron-100">
+      <input
+        type="radio"
+        name="stream-create-license"
+        className="tw-mt-1 tw-accent-primary-500"
+        checked={draft.license === value}
+        onChange={() => onChange({ license: value })}
+      />
+      <span>
+        <span className="tw-block tw-font-semibold">{title}</span>
+        <span className="tw-block tw-text-xs tw-text-iron-400">{help}</span>
+      </span>
+    </label>
+  );
+  return (
+    <fieldset className="tw-m-0 tw-flex tw-flex-col tw-gap-3 tw-rounded-lg tw-border tw-border-solid tw-border-white/[0.08] tw-p-3">
+      <legend className="tw-px-1 tw-text-sm tw-font-semibold tw-text-iron-200">{t(locale, "streamSepolia.create.license")}</legend>
+      {option("cc0", t(locale, "streamSepolia.create.licenseCc0"), t(locale, "streamSepolia.create.licenseCc0Help"))}
+      {option("other", t(locale, "streamSepolia.create.licenseOther"), t(locale, "streamSepolia.create.licenseOtherHelp"))}
+      {draft.license === "other" ? (
+        <div className="tw-flex tw-flex-col tw-gap-3 sm:tw-pl-7">
+          <div className="tw-max-w-xs">
+            <label htmlFor="stream-create-spdx" className={FIELD_LABEL}>
+              {t(locale, "streamSepolia.create.spdx")}
+            </label>
+            <input
+              id="stream-create-spdx"
+              className={darkInputClassName}
+              value={draft.spdxId}
+              maxLength={64}
+              placeholder="CC-BY-4.0"
+              aria-invalid={draft.spdxId.length > 0 && !spdxValid}
+              aria-describedby="stream-create-spdx-hint"
+              onChange={(event) => onChange({ spdxId: event.target.value })}
+            />
+            <p id="stream-create-spdx-hint" className={draft.spdxId.length > 0 && !spdxValid ? `${HINT} tw-text-red` : HINT}>
+              {t(locale, "streamSepolia.create.spdxHelp")}
+            </p>
+          </div>
+          <div>
+            <label htmlFor="stream-create-license-text" className={FIELD_LABEL}>
+              {t(locale, "streamSepolia.create.licenseText")}
+            </label>
+            <textarea
+              id="stream-create-license-text"
+              className={`${darkInputClassName} tw-h-28 tw-py-2.5`}
+              value={draft.licenseText}
+              maxLength={MAX_LICENSE_TEXT_BYTES}
+              aria-describedby="stream-create-license-text-hint"
+              onChange={(event) => onChange({ licenseText: event.target.value })}
+            />
+            <p id="stream-create-license-text-hint" className={HINT}>
+              {t(locale, "streamSepolia.create.licenseTextHelp")}
+            </p>
+          </div>
+        </div>
+      ) : null}
+    </fieldset>
+  );
+}
+
+/** Also store a small preview made from the art, which the on-chain renderer can show inline. */
+function PreviewField({ draft, onChange }: { readonly draft: Draft; readonly onChange: (patch: Partial<Draft>) => void }) {
+  const locale = useBrowserLocale();
+  return (
+    <div className="tw-rounded-lg tw-border tw-border-solid tw-border-white/[0.08] tw-p-3">
+      <label className="tw-flex tw-items-start tw-gap-3 tw-text-sm tw-text-iron-100">
+        <input
+          type="checkbox"
+          className="tw-mt-1 tw-accent-primary-500"
+          checked={draft.preview}
+          onChange={(event) => onChange({ preview: event.target.checked })}
+        />
+        <span>
+          <span className="tw-block tw-font-semibold">{t(locale, "streamSepolia.create.preview")}</span>
+          <span className="tw-block tw-text-xs tw-text-iron-400">
+            {t(locale, "streamSepolia.create.previewHelp", { kb: formatCount(MAX_PREVIEW_BYTES / 1024, locale) })}
+          </span>
+        </span>
+      </label>
+    </div>
+  );
+}
+
 /**
  * The work's fields. Shown and fillable without a wallet; the wallet is asked
  * for only when the steps start. Royalty is the artist's choice only on
@@ -215,6 +308,8 @@ export function WorkForm({
         ) : null}
       </div>
       <EditionsField draft={draft} available={editionsAvailable} onChange={onChange} />
+      <LicenseField draft={draft} onChange={onChange} />
+      <PreviewField draft={draft} onChange={onChange} />
     </div>
   );
 }
