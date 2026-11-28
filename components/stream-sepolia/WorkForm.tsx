@@ -406,14 +406,12 @@ export function WorkForm({
       <EditionsField draft={draft} available={editionsAvailable} onChange={onChange} />
       {/* Collaborators are offered on 6529 Stream; on Independent Stream each needs a consent signature (not on these pages yet). */}
       {withRoyalty ? null : <CollaboratorsField draft={draft} onChange={onChange} />}
-      {withRoyalty ? null : (
-        <CheckField
-          checked={draft.shelve}
-          title={t(locale, "streamSepolia.create.shelve")}
-          help={t(locale, "streamSepolia.create.shelveHelp")}
-          onChange={(shelve) => onChange({ shelve })}
-        />
-      )}
+      <CheckField
+        checked={draft.shelve}
+        title={t(locale, "streamSepolia.create.shelve")}
+        help={t(locale, withRoyalty ? "streamSepolia.create.shelveHelpIndependent" : "streamSepolia.create.shelveHelp")}
+        onChange={(shelve) => onChange({ shelve })}
+      />
       <LicenseField draft={draft} onChange={onChange} />
       <PreviewField draft={draft} onChange={onChange} />
     </div>

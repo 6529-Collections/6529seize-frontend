@@ -662,6 +662,7 @@ export const STREAM_SEPOLIA_MESSAGES = registerSourceMessages({
   "streamSepolia.preview.collaborator": "with {name} ({share})",
   "streamSepolia.create.shelve": "Let anyone start the sale later",
   "streamSepolia.create.shelveHelp": "You sign the start now (valid for 30 days) and the work waits, approved, on the home page until someone puts it on sale with one click. The 1-hour sale starts then, not now.",
+  "streamSepolia.create.shelveHelpIndependent": "Your work is approved and its start is stored publicly; it waits on the home page until someone puts it on sale with one click. The 1-hour sale starts then, not now.",
   "streamSepolia.create.step.shelve": "Sign the start and let anyone use it",
   "streamSepolia.create.step.shelveHelp": "Your wallet signs the start; it is stored publicly so anyone can start the sale later.",
   "streamSepolia.create.shelvedDone": "Your work is approved and waits on the home page. Anyone can start its sale.",
