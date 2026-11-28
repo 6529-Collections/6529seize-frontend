@@ -15,6 +15,7 @@ import { AUCTION_STATE, sameAddress } from "@/lib/stream/state";
 
 import { EditionPanel, OpenEdition } from "./EditionPanel";
 import { PublishRecord } from "./PublishRecord";
+import { RecordEditor } from "./RecordEditor";
 import { WorkFacts } from "./WorkFacts";
 import { StreamIdentity } from "./StreamIdentity";
 import { OneOfOnePanel } from "./OneOfOnePanel";
@@ -135,6 +136,7 @@ function WorkBody({ token, tokenId }: { readonly token: Address; readonly tokenI
           ) : null}
           <OneOfOnePanel detail={oneOfOne.data} independent={!curated} owner={meta.data.owner} />
           <PublishRecord token={token} tokenId={tokenId} firstStartTx={oneOfOne.data.firstStartTx} curated={curated} />
+          <RecordEditor token={token} tokenId={tokenId} />
         </div>
       </div>
       <WorkFacts token={token} tokenId={tokenId} firstStartTx={oneOfOne.data.firstStartTx} curated={curated} editionsToken={edition.data?.editionsToken ?? null} />

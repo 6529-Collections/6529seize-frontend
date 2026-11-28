@@ -11,6 +11,42 @@ export interface Draft {
   readonly royalty: string;
   readonly editions: boolean;
   readonly cap: string;
+  /** "cc0" (the default) or "other": another licence, named by its SPDX ID, with its text. */
+  readonly license: "cc0" | "other";
+  readonly spdxId: string;
+  readonly licenseText: string;
+  /** Also store a small preview image made from the art, for the on-chain renderer. */
+  readonly preview: boolean;
+}
+
+/** A licence text is stored as one file; this keeps it to a few transactions. */
+export const MAX_LICENSE_TEXT_BYTES = 24_576;
+
+/**
+ * An SPDX ID the contracts accept for another licence: 1 to 64 characters of
+ * letters, digits, ".", "+" and "-" (SpdxId.sol). CC0 is chosen with the CC0
+ * option instead (the contracts tie it to their own CC0 text).
+ */
+export function parseSpdxId(value: string): string | null {
+  const id = value.trim();
+  if (id.length === 0 || id.length > 64) return null;
+  const allowed = (character: string) =>
+    (character >= "a" && character <= "z") ||
+    (character >= "A" && character <= "Z") ||
+    (character >= "0" && character <= "9") ||
+    character === "." ||
+    character === "+" ||
+    character === "-";
+  if (![...id].every(allowed)) return null;
+  if (id.toLowerCase().startsWith("cc0")) return null;
+  return id;
+}
+
+/** Whether the licence part of the form is complete: CC0, or a valid SPDX ID with its text. */
+export function licenseReady(draft: Pick<Draft, "license" | "spdxId" | "licenseText">): boolean {
+  if (draft.license === "cc0") return true;
+  const bytes = new TextEncoder().encode(draft.licenseText.trim()).length;
+  return parseSpdxId(draft.spdxId) !== null && bytes > 0 && bytes <= MAX_LICENSE_TEXT_BYTES;
 }
 
 /** The largest edition cap the contracts take (uint32). */
@@ -41,6 +77,6 @@ export function parseRoyalty(value: string): number | null {
 /** Whether the form can go to review: art, a title, a valid cap, and (Independent) a valid royalty. */
 export function draftReady(draft: Draft, curated: boolean): boolean {
   const capValid = !draft.editions || parseCap(draft.cap) !== null;
-  const base = !!draft.media && draft.title.trim().length > 0 && capValid;
+  const base = !!draft.media && draft.title.trim().length > 0 && capValid && licenseReady(draft);
   return curated ? base : base && parseRoyalty(draft.royalty) !== null;
 }

@@ -23,5 +23,6 @@ export const addresses = {
   museumVault: "0x9c666FbA44650cC934b5Cb2cd352dDd79b5DD1fd",
   revenueEscrow: "0xD2b3bDb1A8E540E40911a72e7E891A1Fc9027aF1",
   feeVault: "0xEBb38ceEEb8000e81eBAc189B0C223336454ADDe",
+  workRules: "0x9a7a92144200f589bCDDF35F2d6acfD63E92b8af",
   openGate: "0x843d8DCdD279215225f39AFCA33a5Fd4E84370Ac",
 } as const;

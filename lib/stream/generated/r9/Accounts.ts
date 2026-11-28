@@ -3,6 +3,7 @@ export const accountsAbi = [
   {"inputs":[{"name":"artistId","type":"uint256"}],"name":"artist","outputs":[{"components":[{"name":"root","type":"address"},{"name":"payout","type":"address"},{"name":"profileId","type":"bytes32"},{"name":"profileDocHash","type":"bytes32"}],"name":"identity","type":"tuple"},{"name":"frozenUntil_","type":"uint48"}],"stateMutability":"view","type":"function"},
   {"inputs":[{"name":"account","type":"address"}],"name":"artistIdOf","outputs":[{"name":"id","type":"uint256"}],"stateMutability":"view","type":"function"},
   {"inputs":[],"name":"editions","outputs":[{"name":"","type":"address"}],"stateMutability":"view","type":"function"},
+  {"inputs":[{"name":"accountId","type":"uint256"},{"name":"wallet","type":"address"}],"name":"isWallet","outputs":[{"name":"","type":"bool"}],"stateMutability":"view","type":"function"},
   {"inputs":[{"name":"artistId","type":"uint256"}],"name":"payoutAddress","outputs":[{"name":"","type":"address"}],"stateMutability":"view","type":"function"},
   {"inputs":[{"name":"root","type":"address"},{"name":"profileId","type":"bytes32"},{"name":"profileDocHash","type":"bytes32"}],"name":"register","outputs":[{"name":"","type":"uint256"}],"stateMutability":"nonpayable","type":"function"},
   {"inputs":[],"name":"stream","outputs":[{"name":"","type":"address"}],"stateMutability":"view","type":"function"},

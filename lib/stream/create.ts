@@ -47,6 +47,20 @@ export interface CreateIo {
   send(request: StreamTxRequest): Promise<TransactionReceipt>;
 }
 
+/** Optional files a work can carry besides its art and record: another licence's text, a preview. */
+export interface WorkExtras {
+  readonly license?: { readonly spdxId: string; readonly text: StoredFile } | null | undefined;
+  readonly preview?: StoredFile | null | undefined;
+}
+
+/** The licence and preview parts of an item draft, from a run's extra files. */
+export function extrasDraft(extras: WorkExtras | undefined) {
+  return {
+    license: extras?.license ? { spdxId: extras.license.spdxId, textFileId: fileIdOf(extras.license.text) } : undefined,
+    preview: extras?.preview ? { fileId: fileIdOf(extras.preview), sha256: extras.preview.sha256 } : undefined,
+  };
+}
+
 export interface IndependentWorkContext {
   /** The wallet the run was started with. Every step refuses another account. */
   readonly artist: Address;
@@ -58,6 +72,7 @@ export interface IndependentWorkContext {
   readonly royaltyRate: number;
   /** Edition cap (0 = none), or null for a 1/1 only. */
   readonly editionCap: number | null;
+  readonly extras?: WorkExtras | undefined;
   artistId?: bigint;
   primaryFileId?: Hex;
   recordFileId?: Hex;
@@ -155,6 +170,7 @@ async function prepareIndependentItem(context: IndependentWorkContext, artist: A
     primaryFileId: context.primaryFileId,
     recordFileId: context.recordFileId,
     cc0TextFileId: await cc0TextFileId(),
+    ...extrasDraft(context.extras),
     edition: context.editionCap === null ? undefined : { maxCount: context.editionCap },
   };
   context.item = buildItem(draft);

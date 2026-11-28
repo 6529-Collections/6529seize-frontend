@@ -59,19 +59,25 @@ interface WorkDraft {
   readonly primaryFileId: Hex;
   readonly recordFileId: Hex;
   readonly cc0TextFileId: Hex;
+  /** Another licence than CC0: its SPDX ID and the stored file of its text. CC0 when undefined. */
+  readonly license?: { readonly spdxId: string; readonly textFileId: Hex } | undefined;
+  /** A small preview image the on-chain renderer can inline, listed after the primary file. */
+  readonly preview?: { readonly fileId: Hex; readonly sha256: Hex } | undefined;
   /** Edition terms: undefined for a 1/1 only; maxCount 0 means no cap. */
   readonly edition?: { readonly maxCount: number } | undefined;
 }
 
 
 export function mediaListOf(draft: WorkDraft): MediaFile[] {
-  return [
+  const media: MediaFile[] = [
     {
       fileId: draft.primaryFileId,
       sha256Hash: draft.contentHash,
       role: FILE_ROLE.PRIMARY,
     },
   ];
+  if (draft.preview) media.push({ fileId: draft.preview.fileId, sha256Hash: draft.preview.sha256, role: FILE_ROLE.PREVIEW });
+  return media;
 }
 
 export function mediaHashOf(media: readonly MediaFile[]): Hex {
@@ -97,7 +103,7 @@ export function buildItem(draft: WorkDraft): PackageItem {
         share: RATE_DENOMINATOR,
       },
     ],
-    license: { spdxId: "CC0-1.0", textFileId: draft.cc0TextFileId },
+    license: draft.license ?? { spdxId: "CC0-1.0", textFileId: draft.cc0TextFileId },
     seedPolicy: SEED_POLICY_NONE,
     seed: ZERO_HASH,
     sale: { saleKind: SALE_KIND_ENGLISH, currency: CURRENCY_ETH, params: "0x" },

@@ -1,4 +1,4 @@
-import { draftReady, parseCap, parseRoyalty, type Draft } from "@/lib/stream/createDraft";
+import { draftReady, licenseReady, parseCap, parseRoyalty, parseSpdxId, type Draft } from "@/lib/stream/createDraft";
 
 const draft: Draft = {
   media: { bytes: new Uint8Array([1]), mimeType: "image/png" },
@@ -8,6 +8,10 @@ const draft: Draft = {
   royalty: "6.529",
   editions: false,
   cap: "",
+  license: "cc0",
+  spdxId: "",
+  licenseText: "",
+  preview: false,
 };
 
 describe("parseCap", () => {
@@ -52,5 +56,23 @@ describe("draftReady", () => {
   it("checks the edition cap only when editions are on", () => {
     expect(draftReady({ ...draft, editions: true, cap: "12abc" }, true)).toBe(false);
     expect(draftReady({ ...draft, editions: false, cap: "12abc" }, true)).toBe(true);
+  });
+});
+
+describe("licence choice", () => {
+  it("takes SPDX IDs the contracts accept and refuses CC0 and bad characters", () => {
+    expect(parseSpdxId(" CC-BY-4.0 ")).toBe("CC-BY-4.0");
+    expect(parseSpdxId("GPL-3.0+")).toBe("GPL-3.0+");
+    expect(parseSpdxId("cc0-1.0")).toBeNull();
+    expect(parseSpdxId("MIT License")).toBeNull();
+    expect(parseSpdxId("")).toBeNull();
+    expect(parseSpdxId("A".repeat(65))).toBeNull();
+  });
+
+  it("needs the text for another licence", () => {
+    expect(licenseReady({ license: "cc0", spdxId: "", licenseText: "" })).toBe(true);
+    expect(licenseReady({ license: "other", spdxId: "CC-BY-4.0", licenseText: "" })).toBe(false);
+    expect(licenseReady({ license: "other", spdxId: "CC-BY-4.0", licenseText: "Attribution 4.0" })).toBe(true);
+    expect(draftReady({ ...draft, license: "other", spdxId: "bad id", licenseText: "x" }, false)).toBe(false);
   });
 });

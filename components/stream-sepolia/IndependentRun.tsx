@@ -16,10 +16,11 @@ import {
   storeFile,
   storeStartFile,
   type IndependentWorkContext,
+  type WorkExtras,
 } from "@/lib/stream/create";
 import { parseCap, parseRoyalty, type Draft } from "@/lib/stream/createDraft";
 
-import { FilesFailed, RunHeader, useStoredFiles } from "./createShared";
+import { extraFileSteps, FilesFailed, RunHeader, useStoredFiles } from "./createShared";
 import type { CreatedWork } from "./CuratedRun";
 import { StepRunner, type Step } from "./StepRunner";
 import { StreamLoading } from "./StreamLoading";
@@ -55,7 +56,7 @@ function IndependentSteps({
   readonly token: Address;
   readonly editionsToken: Address | null;
   readonly draft: Draft;
-  readonly files: { readonly media: StoredFile; readonly record: StoredFile };
+  readonly files: { readonly media: StoredFile; readonly record: StoredFile; readonly extras: WorkExtras };
   readonly onDone: (work: CreatedWork) => void;
 }) {
   const locale = useBrowserLocale();
@@ -69,6 +70,7 @@ function IndependentSteps({
     record: files.record,
     royaltyRate: parseRoyalty(draft.royalty) ?? 6529,
     editionCap: draft.editions ? (parseCap(draft.cap) ?? 0) : null,
+    extras: files.extras,
   }));
   const chunks = context.media.chunks.length;
   const steps: Step<IndependentWorkContext>[] = [
@@ -94,6 +96,7 @@ function IndependentSteps({
         return sent;
       },
     },
+    ...extraFileSteps<IndependentWorkContext>(files.extras, locale),
     {
       id: "approve",
       label: t(locale, "streamSepolia.create.step.approve"),

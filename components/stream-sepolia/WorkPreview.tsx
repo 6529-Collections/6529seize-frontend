@@ -4,7 +4,7 @@ import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/stream-sepolia";
 import { mediaDataUrl } from "@/lib/stream/content";
-import { parseCap, type Draft } from "@/lib/stream/createDraft";
+import { parseCap, parseSpdxId, type Draft } from "@/lib/stream/createDraft";
 
 import { formatCount, formatEth, formatSpan } from "./format";
 import { CARD, LABEL } from "./OneOfOnePanel";
@@ -112,6 +112,11 @@ export function WorkPreview({
         <p className="tw-m-0 tw-mt-1 tw-text-sm tw-text-iron-300">
           {t(locale, "streamSepolia.preview.oneOfOne")}
           {editionsLine ? ` · ${editionsLine}` : null}
+        </p>
+        <p className="tw-m-0 tw-mt-1 tw-text-sm tw-text-iron-400">
+          {t(locale, "streamSepolia.preview.license", {
+            license: draft.license === "other" ? (parseSpdxId(draft.spdxId) ?? "…") : "CC0-1.0",
+          })}
         </p>
       </div>
       <div className="tw-border-0 tw-border-t tw-border-solid tw-border-white/[0.07] tw-pt-4">

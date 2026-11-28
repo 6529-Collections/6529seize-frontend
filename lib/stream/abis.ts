@@ -24,3 +24,4 @@ export { packageRegistryAbi } from "./generated/r9/PackageRegistry";
 export { openGateAbi } from "./generated/r9/SepoliaOpenGate";
 export { assetAllowlistAbi } from "./generated/r9/AssetAllowlist";
 export { revenueEscrowAbi } from "./generated/r9/RevenueEscrow";
+export { workRulesAbi } from "./generated/r9/WorkRules";

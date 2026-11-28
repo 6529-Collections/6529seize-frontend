@@ -131,25 +131,63 @@ export async function prepareMedia(
   }
   const bitmap = await createImageBitmap(file);
   try {
-    for (const attempt of IMAGE_ATTEMPTS) {
-      const scale = Math.min(1, attempt.size / Math.max(bitmap.width, bitmap.height));
-      const canvas = document.createElement("canvas");
-      canvas.width = Math.max(1, Math.round(bitmap.width * scale));
-      canvas.height = Math.max(1, Math.round(bitmap.height * scale));
-      const context = canvas.getContext("2d");
-      if (!context) return null;
-      context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-      const blob = await new Promise<Blob | null>((resolve) =>
-        canvas.toBlob(resolve, "image/webp", attempt.quality)
-      );
-      if (blob?.type === "image/webp" && blob.size <= MAX_MEDIA_BYTES) {
-        return { bytes: new Uint8Array(await blob.arrayBuffer()), mimeType: "image/webp" };
-      }
-    }
+    return await shrinkToWebp(bitmap, IMAGE_ATTEMPTS, MAX_MEDIA_BYTES);
   } finally {
     bitmap.close();
   }
+}
+
+const WEBP = "image/webp";
+
+/** The first of the attempts (size, quality) whose WebP fits in maxBytes, or null. */
+async function shrinkToWebp(
+  bitmap: ImageBitmap,
+  attempts: readonly { size: number; quality: number }[],
+  maxBytes: number
+): Promise<{ bytes: Uint8Array; mimeType: string } | null> {
+  for (const attempt of attempts) {
+    const scale = Math.min(1, attempt.size / Math.max(bitmap.width, bitmap.height));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+    canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+    const context = canvas.getContext("2d");
+    if (!context) return null;
+    context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, WEBP, attempt.quality));
+    if (blob?.type === WEBP && blob.size <= maxBytes) {
+      return { bytes: new Uint8Array(await blob.arrayBuffer()), mimeType: WEBP };
+    }
+  }
   return null;
+}
+
+/**
+ * The renderer inlines a preview only up to 16,384 weighted bytes, and a file
+ * stored as is counts four times (Renderer.sol MAX_PREVIEW_BYTES); no contract
+ * enforces it, so the page does.
+ */
+export const MAX_PREVIEW_BYTES = 4_096;
+
+const PREVIEW_ATTEMPTS: readonly { size: number; quality: number }[] = [
+  { size: 256, quality: 0.7 },
+  { size: 200, quality: 0.62 },
+  { size: 160, quality: 0.55 },
+  { size: 128, quality: 0.5 },
+  { size: 96, quality: 0.45 },
+];
+
+/**
+ * A small WebP preview made from the art, small enough for the renderer to
+ * inline, or null when the art cannot be drawn or no size fits.
+ */
+export async function makePreview(media: { bytes: Uint8Array; mimeType: string }): Promise<{ bytes: Uint8Array; mimeType: string } | null> {
+  const bitmap = await createImageBitmap(new Blob([media.bytes as BlobPart], { type: media.mimeType })).catch(() => null);
+  if (!bitmap) return null;
+  try {
+    return await shrinkToWebp(bitmap, PREVIEW_ATTEMPTS, MAX_PREVIEW_BYTES);
+  } finally {
+    bitmap.close();
+  }
 }
 
 /** A data URL for stored media bytes, for showing a work's art. */
