@@ -1,11 +1,14 @@
-// Copied from 6529-Collections/6529-provenance-app src/verify.ts at commit 906377e17438133e8a61f154edf9c6a5792b9f3f.
+// Copied from 6529-Collections/6529-provenance-app src/verify.ts at commit ab4f137ec192ec92bda661e78c3214994571c8b9.
 // Do not edit here: change the package and run ops/scripts/sync-provenance-core.mjs.
 // Replaced by @6529-collections/provenance-core from npm once that is published.
 // SPDX-License-Identifier: Apache-2.0
 import { bytesToHex, hexToBytes, keccak256, sha256, type Hex } from "viem";
 import {
   cidCoversBytes,
+  cidMatchesBytes,
   decodeCidBytes,
+  MAX_CID_BYTES,
+  SINGLE_BLOCK_CODECS,
   unixfsFileCidV1,
   UNIXFS_MAX_FILE_BYTES,
   type DecodedCid,
@@ -29,20 +32,83 @@ export function hashBytes(algorithm: number, bytes: Uint8Array): Hex {
 /** How a canonicalization literal defines canonical bytes, as far as this package knows it. */
 export type CanonicalizationKind = "jcs" | "lf" | "raw" | "unknown";
 
-export function canonicalizationKind(literal: string | undefined): CanonicalizationKind {
-  switch (literal) {
-    case "RFC8785_JCS":
-      return "jcs";
-    case "LF_NORMALIZED":
-    case "RAW_BYTES_LF":
-      return "lf";
-    case "RAW_BYTES":
-    case "RAW":
-    case "IDENTITY":
-      return "raw";
-    default:
-      return "unknown";
+/**
+ * A registry's own meaning for canonicalization literals, keyed by literal. A literal is a name a
+ * registry's owner registers (contract rule REG-2); two registries can give one name two meanings.
+ * Pass a map only for the registry the version belongs to, from a source you trust for that
+ * registry, such as `canonicalizationAliasesFor`.
+ */
+export type CanonicalizationAliases = Readonly<
+  Record<string, CanonicalizationKind | { kind: CanonicalizationKind; specCid: Hex }>
+>;
+
+/**
+ * The profile's three canonicalization literals, by the meaning the draft provenance profile
+ * gives them, with the raw CIDv1 of each one's specification page as `profile/profile.json` lists
+ * it. A registry that registered a literal with that CID registered the profile's meaning.
+ */
+export const PROFILE_CANONICALIZATIONS: Readonly<
+  Record<string, { kind: CanonicalizationKind; specCid: Hex }>
+> = {
+  RFC8785_JCS: {
+    kind: "jcs",
+    specCid: "0x0155122049ff684091e74d19f3bd8093b6fef4839c3d95ae4bd15da40b9eb9eea4fb73aa",
+  },
+  RAW_BYTES_LF: {
+    kind: "lf",
+    specCid: "0x015512203fd7e61961456b7ad13f3098e0e4de376b0b9da0a2f0ecc23407ebbfeadee367",
+  },
+  RAW_BYTES: {
+    kind: "raw",
+    specCid: "0x01551220d2e12d61413892064c68f708156fb55f3ac99c1012f0d4d0ee79dd082d33dba6",
+  },
+};
+
+/**
+ * The kind of a canonicalization literal. The profile's literals (`PROFILE_CANONICALIZATIONS`)
+ * are read by their profile meaning; any other literal is `unknown` unless `aliases`, a map for
+ * the version's own registry, names it. Names such as `RAW`, `IDENTITY` or `LF_NORMALIZED` have no
+ * meaning outside the registry that registered them, so they are never read by name alone.
+ *
+ * Reading a profile literal by name assumes the registry registered the profile's meaning. To
+ * check that against the registry's registration, use `canonicalizationKindFor`.
+ */
+export function canonicalizationKind(
+  literal: string | undefined,
+  aliases?: CanonicalizationAliases,
+): CanonicalizationKind {
+  if (literal === undefined) return "unknown";
+  if (aliases && Object.prototype.hasOwnProperty.call(aliases, literal)) {
+    const a = aliases[literal]!;
+    return typeof a === "string" ? a : a.kind;
   }
+  return Object.prototype.hasOwnProperty.call(PROFILE_CANONICALIZATIONS, literal)
+    ? PROFILE_CANONICALIZATIONS[literal]!.kind
+    : "unknown";
+}
+
+/**
+ * The kind of a canonicalization as one registry registered it: its literal and the spec CID it
+ * registered with (contract function `canonicalization(id)`). A profile literal counts only when
+ * its spec CID is the profile's. Any other registration counts only through `aliases`, the
+ * registry's own map; an alias entry may also pin the spec CID. Everything else is `unknown`.
+ */
+export function canonicalizationKindFor(
+  registration: { literal: string; specCid: Hex },
+  aliases?: CanonicalizationAliases,
+): CanonicalizationKind {
+  const { literal } = registration;
+  const spec = (registration.specCid || "0x").toLowerCase();
+  if (aliases && Object.prototype.hasOwnProperty.call(aliases, literal)) {
+    const a = aliases[literal]!;
+    if (typeof a === "string") return a;
+    return a.specCid.toLowerCase() === spec ? a.kind : "unknown";
+  }
+  if (Object.prototype.hasOwnProperty.call(PROFILE_CANONICALIZATIONS, literal)) {
+    const p = PROFILE_CANONICALIZATIONS[literal]!;
+    return p.specCid.toLowerCase() === spec ? p.kind : "unknown";
+  }
+  return "unknown";
 }
 
 /** CRLF and lone CR become LF. The bytes are not decoded, so any encoding passes through. */
@@ -93,8 +159,8 @@ export interface CanonicalResult {
 /**
  * Converts fetched bytes into the canonical form of their canonicalization. A leading UTF-8 byte
  * order mark is dropped for JCS and LF text, since neither canonical form has one. Throws a
- * JcsError when JCS bytes are not I-JSON, or when JCS or LF text is not valid UTF-8: RAW_BYTES_LF
- * and its Sepolia alias LF_NORMALIZED are UTF-8 text. An unknown canonicalization returns the bytes
+ * JcsError when JCS bytes are not I-JSON, or when JCS or LF text is not valid UTF-8: the profile's
+ * RAW_BYTES_LF, and any literal a registry maps to `lf`, is UTF-8 text. An unknown canonicalization returns the bytes
  * as fetched with form `unknown`: the package cannot say what their canonical form is.
  */
 export function canonicalize(kind: CanonicalizationKind, fetched: Uint8Array, pointer = ""): CanonicalResult {
@@ -134,9 +200,17 @@ export interface Expected {
   cid?: Hex | undefined;
 }
 
+/**
+ * The CID check. `match` and `mismatch` come only from a CID the package can check from the bytes:
+ * one of a single-block codec (raw, dag-cbor, dag-json, json) over SHA-256, Keccak-256 or identity,
+ * or a dag-pb CID that the 1 MiB raw-leaf UnixFS import reproduces. `computed` is the digest the
+ * CID's hash function gives the bytes; for the identity multihash it is the bytes, when they are
+ * at most 64 bytes. `not-checkable` is any other CID: dag-pb from other import settings, another
+ * hash function, or another codec.
+ */
 export type CidCheck =
   | { status: "match"; cid: DecodedCid }
-  | { status: "mismatch"; cid: DecodedCid; computed: Hex }
+  | { status: "mismatch"; cid: DecodedCid; computed?: Hex | undefined }
   | { status: "not-checkable"; cid: DecodedCid; reason: string }
   | { status: "absent" }
   | { status: "invalid"; reason: string };
@@ -149,11 +223,16 @@ export type VerifyScope = "whole" | "member";
 
 /**
  * The outcome of a check. Only `match` means that the fetched bytes are the published bytes, in
- * their canonical form, at the location the version names; `verified` is true for `match` only.
+ * their canonical form, and that the version's CID, when it has one, addresses them; `verified`
+ * is true for `match` only.
  *
  * - `match`: the fetched bytes hash to the digest, are in canonical form, and the version's CID
- *   either addresses them, is absent (an Arweave-only version), or cannot be checked without an
- *   IPFS node (`cid.status` says which).
+ *   either addresses them or is absent (an Arweave-only version). `cid.status` says which.
+ * - `cid-unchecked`: the fetched bytes hash to the digest and are canonical, but the package cannot
+ *   check the version's CID from the bytes (`cid.status` `not-checkable`): a dag-pb CID from other
+ *   import settings than 1 MiB raw-leaf chunks, a hash function other than SHA-256, Keccak-256 or
+ *   identity, or a codec the package does not know. The content is the published content
+ *   (`contentVerified`); whether the CID's location holds it is unknown.
  * - `unknown-form`: the fetched bytes hash to the digest, but the package does not know the
  *   canonicalization, so their form is unchecked.
  * - `cid-mismatch`: the fetched bytes hash to the digest and are canonical, but the version's CID
@@ -171,6 +250,7 @@ export type VerifyScope = "whole" | "member";
  */
 export type Verdict =
   | "match"
+  | "cid-unchecked"
   | "unknown-form"
   | "cid-mismatch"
   | "not-canonical"
@@ -195,14 +275,33 @@ export interface VerifyOptions {
    * to the digest. Off by default, and such bytes then give `not-canonical`.
    */
   acceptCanonicalForm?: boolean | undefined;
+  /**
+   * The version's registry's own meaning for canonicalization literals; see
+   * `CanonicalizationAliases` and `canonicalizationAliasesFor`. Without it, only the profile's
+   * literals are known.
+   */
+  aliases?: CanonicalizationAliases | undefined;
+  /**
+   * The canonicalization's kind, when the caller decided it from the registry's registration, as
+   * `canonicalizationKindFor` does. It takes precedence over the literal and `aliases`.
+   */
+  kind?: CanonicalizationKind | undefined;
 }
 
 export interface VerifyResult {
   /**
-   * True for verdict `match` only. A screen shows content as verified when, and only when, this is
+   * True for verdict `match` only: the digest matches, the bytes are canonical, and the CID
+   * addresses them or is absent. A screen shows content as verified when, and only when, this is
    * true. Every other verdict needs its own wording; `member-match` covers one JSON member, not the file.
    */
   verified: boolean;
+  /**
+   * True when the fetched bytes, as fetched, hash to the digest and are in canonical form (scope
+   * `whole`), whatever the CID: verdicts `match`, `cid-unchecked` and `cid-mismatch`. It says the
+   * bytes are the published bytes. It says nothing about the CID, so a screen that shows it must
+   * not say the version's IPFS location holds them.
+   */
+  contentVerified: boolean;
   verdict: Verdict;
   /** The form of the fetched bytes (scope `whole`); for scope `member`, `not-canonical`, since a member is never the file. */
   form: FormCheck;
@@ -242,10 +341,18 @@ function checkCid(cidHex: Hex | undefined, bytes: Uint8Array): CidCheck {
     return { status: "invalid", reason: (e as Error).message };
   }
   if (cidCoversBytes(cid)) {
-    const computed = cid.hashCode === 0x12 ? sha256(bytes) : keccak256(bytes);
-    return bytesToHex(cid.digest) === computed
-      ? { status: "match", cid }
-      : { status: "mismatch", cid, computed };
+    if (cidMatchesBytes(cid, bytes)) return { status: "match", cid };
+    // An identity multihash embeds its bytes; the fetched bytes can be megabytes, so they are
+    // given only when they would fit in a CID the registry accepts.
+    const computed =
+      cid.hashCode === 0x12
+        ? sha256(bytes)
+        : cid.hashCode === 0x1b
+          ? keccak256(bytes)
+          : bytes.length <= MAX_CID_BYTES
+            ? bytesToHex(bytes)
+            : undefined;
+    return { status: "mismatch", cid, computed };
   }
   // A dag-pb CID over SHA-256 is checked by rebuilding the file's graph with the import settings
   // unixfsFileCidV1 reproduces. Another chunker gives another CID for the same bytes, so a
@@ -267,7 +374,12 @@ function checkCid(cidHex: Hex | undefined, bytes: Uint8Array): CidCheck {
   return {
     status: "not-checkable",
     cid,
-    reason: `A ${cid.codecName} CID addresses a block graph; checking it needs an IPFS node.`,
+    reason:
+      cid.codec === 0x70
+        ? `A dag-pb CID with the ${cid.hashName} multihash addresses a block graph; checking it needs an IPFS node.`
+        : SINGLE_BLOCK_CODECS.has(cid.codec)
+          ? `The package does not compute the ${cid.hashName} multihash; checking the CID needs an IPFS node.`
+          : `The package does not know the codec ${cid.codecName}; checking the CID needs an IPFS node.`,
   };
 }
 
@@ -276,7 +388,12 @@ function checkCid(cidHex: Hex | undefined, bytes: Uint8Array): CidCheck {
  * integrator guide: hash the bytes as fetched, compare the result with the digest, then check that
  * the bytes are in canonical form, then check the CID. The three answers are separate fields:
  * `digestMatch`, `form` and `cid`. Only verdict `match`, and so `verified`, means the bytes are the
- * published bytes in canonical form at the location the version names.
+ * published bytes in canonical form and the version's CID addresses them or is absent. A CID the
+ * package cannot check gives `cid-unchecked`, and `verified` is false. `contentVerified` is true
+ * for the digest and form alone.
+ *
+ * A JSON Pointer is read from the file after a leading UTF-8 byte order mark, as `tryMembers` and
+ * the whole-file check read it.
  *
  * Member checks are opt-in. With `pointer` or `tryMembers`, a JSON member whose canonical form
  * hashes to the digest gives `member-match`, and `digestMatch` stays false. Only that member is
@@ -291,7 +408,7 @@ export function verifyBytes(
   options?: string | VerifyOptions,
 ): VerifyResult {
   const o: VerifyOptions = typeof options === "string" ? { pointer: options } : (options ?? {});
-  const kind = canonicalizationKind(expected.canonicalizationLiteral);
+  const kind = o.kind ?? canonicalizationKind(expected.canonicalizationLiteral, o.aliases);
   const want = expected.digest.toLowerCase();
   const tried: string[] = [];
   const hash = (bytes: Uint8Array): Hex => hashBytes(expected.algorithm, bytes);
@@ -317,6 +434,7 @@ export function verifyBytes(
     const whole = scope === "whole";
     return {
       verified: verdict === "match",
+      contentVerified: whole && digestMatch && form === "canonical",
       verdict,
       form,
       digestMatch,
@@ -362,7 +480,8 @@ export function verifyBytes(
       );
     }
     try {
-      return member(o.pointer, resolvePointer(parseStrictJson(decodeUtf8Strict(fetched)), o.pointer));
+      const value = parseStrictJson(decodeUtf8Strict(withoutBom(fetched)));
+      return member(o.pointer, resolvePointer(value, o.pointer));
     } catch (e) {
       return result("invalid", "member", undefined, "invalid", (e as Error).message);
     }
@@ -393,6 +512,7 @@ export function verifyBytes(
       if (r.cid.status === "mismatch" || r.cid.status === "invalid") {
         return { ...r, verdict: "cid-mismatch", verified: false };
       }
+      if (r.cid.status === "not-checkable") return { ...r, verdict: "cid-unchecked", verified: false };
       return r;
     }
   } else if (digestMatch) {
@@ -420,6 +540,22 @@ export function verifyBytes(
     if (r.verdict === "member-match") return r;
   }
   return { ...whole, pointersTried: tried };
+}
+
+/**
+ * An `accept` check for `fetchContent` and `fetchFirst` that takes a body only when `verifyBytes`
+ * gives it `verified` true, verdict `match`. Any other verdict counts as a failed attempt, with the
+ * verdict as its error, and the fetch goes on to the next location. For a record checked by a JSON
+ * member (`member-match`), write the check with `verifyBytes` and the member's pointer instead.
+ */
+export function acceptVerified(
+  expected: Expected,
+  options: VerifyOptions = {},
+): (bytes: Uint8Array, url: string) => string | undefined {
+  return (bytes) => {
+    const r = verifyBytes(bytes, expected, options);
+    return r.verified ? undefined : `verdict ${r.verdict}${r.error ? `: ${r.error}` : ""}`;
+  };
 }
 
 export function hexOf(bytes: Uint8Array): Hex {

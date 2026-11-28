@@ -1,4 +1,4 @@
-// Copied from 6529-Collections/6529-provenance-app src/recordsImport.ts at commit 906377e17438133e8a61f154edf9c6a5792b9f3f.
+// Copied from 6529-Collections/6529-provenance-app src/recordsImport.ts at commit ab4f137ec192ec92bda661e78c3214994571c8b9.
 // Do not edit here: change the package and run ops/scripts/sync-provenance-core.mjs.
 // Replaced by @6529-collections/provenance-core from npm once that is published.
 // SPDX-License-Identifier: Apache-2.0
@@ -15,7 +15,7 @@ import {
   UNIXFS_MAX_FILE_BYTES,
   ZERO32,
 } from "./cid";
-import { canonicalize, canonicalizationKind, hashBytes } from "./verify";
+import { canonicalize, canonicalizationKind, hashBytes, type CanonicalizationAliases } from "./verify";
 
 /**
  * A record as a release file lists it.
@@ -230,6 +230,11 @@ export interface FileRecordOptions {
   /** "name" uses the file name; "heading" uses a Markdown file's first heading, else the name. */
   label: "name" | "heading" | "none";
   pointer?: string | undefined;
+  /**
+   * The registry's own meaning for `canonicalization` when it is not one of the profile's literals,
+   * such as `{ LF_NORMALIZED: "lf" }`; see `canonicalizationAliasesFor`.
+   */
+  aliases?: CanonicalizationAliases | undefined;
 }
 
 export interface FileRecord {
@@ -252,7 +257,7 @@ export interface FileRecord {
  * `UNIXFS_MAX_FILE_BYTES`.
  */
 export function recordFromFile(name: string, bytes: Uint8Array, o: FileRecordOptions): FileRecord {
-  const kind = canonicalizationKind(o.canonicalization);
+  const kind = canonicalizationKind(o.canonicalization, o.aliases);
   if (kind === "unknown")
     throw new Error(`${name}: the package does not know the canonicalization ${o.canonicalization}.`);
   const canonical = canonicalize(kind, bytes, o.pointer ?? "");

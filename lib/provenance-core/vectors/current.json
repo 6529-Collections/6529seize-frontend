@@ -1,0 +1,320 @@
+{
+  "description": "A subject's current version, the newest one not deleted, read with findCurrent(subjectId, fromVersion, maxVersions) at one block (contract rule DEL-9). deleted lists versions 1 to n, true where the version is deleted; subjectDeleted is the subject's own flag. findCurrent reverts UnknownSubject for a subject with no versions, SubjectIsDeleted for a deleted subject and NoCurrentVersion when no version is live. Otherwise it reads down from fromVersion, or from the latest version when fromVersion is 0, at most maxVersions versions, and returns (v, 0) for the first live version v, (0, 0) after reading version 1 deleted, or (0, resumeAt) when the window ran out, resumeAt being the next version to read. The reader calls it with maxVersions = options.window, from options.fromVersion (default 0); while it returns (0, r) with r not 0, it calls again from r, at most options.maxCalls calls (default 16). calls lists each findCurrent call with what the registry returns or reverts with. result: found, with the version, which the reader then reads with getVersion; none, with the revert's name, and (0, 0) gives NoCurrentVersion; or incomplete, with resumeAt, when maxCalls calls found nothing. result.calls counts the contract calls, getVersion included. A registry of an earlier test build has no findCurrent, and the reader calls current once instead.",
+  "cases": [
+    {
+      "name": "the latest version is live",
+      "deleted": [
+        false,
+        false
+      ],
+      "subjectDeleted": false,
+      "options": {
+        "window": 1000
+      },
+      "calls": [
+        {
+          "fromVersion": 0,
+          "maxVersions": 1000,
+          "returns": [
+            2,
+            0
+          ]
+        }
+      ],
+      "result": {
+        "status": "found",
+        "version": 2,
+        "calls": 2
+      }
+    },
+    {
+      "name": "pages down through deleted versions",
+      "deleted": [
+        false,
+        true,
+        true,
+        true,
+        true
+      ],
+      "subjectDeleted": false,
+      "options": {
+        "window": 2
+      },
+      "calls": [
+        {
+          "fromVersion": 0,
+          "maxVersions": 2,
+          "returns": [
+            0,
+            3
+          ]
+        },
+        {
+          "fromVersion": 3,
+          "maxVersions": 2,
+          "returns": [
+            0,
+            1
+          ]
+        },
+        {
+          "fromVersion": 1,
+          "maxVersions": 2,
+          "returns": [
+            1,
+            0
+          ]
+        }
+      ],
+      "result": {
+        "status": "found",
+        "version": 1,
+        "calls": 4
+      }
+    },
+    {
+      "name": "a window of one version",
+      "deleted": [
+        false,
+        true,
+        true
+      ],
+      "subjectDeleted": false,
+      "options": {
+        "window": 1
+      },
+      "calls": [
+        {
+          "fromVersion": 0,
+          "maxVersions": 1,
+          "returns": [
+            0,
+            2
+          ]
+        },
+        {
+          "fromVersion": 2,
+          "maxVersions": 1,
+          "returns": [
+            0,
+            1
+          ]
+        },
+        {
+          "fromVersion": 1,
+          "maxVersions": 1,
+          "returns": [
+            1,
+            0
+          ]
+        }
+      ],
+      "result": {
+        "status": "found",
+        "version": 1,
+        "calls": 4
+      }
+    },
+    {
+      "name": "a live version between deleted ones",
+      "deleted": [
+        true,
+        false,
+        true,
+        true
+      ],
+      "subjectDeleted": false,
+      "options": {
+        "window": 2
+      },
+      "calls": [
+        {
+          "fromVersion": 0,
+          "maxVersions": 2,
+          "returns": [
+            0,
+            2
+          ]
+        },
+        {
+          "fromVersion": 2,
+          "maxVersions": 2,
+          "returns": [
+            2,
+            0
+          ]
+        }
+      ],
+      "result": {
+        "status": "found",
+        "version": 2,
+        "calls": 3
+      }
+    },
+    {
+      "name": "maxCalls runs out: incomplete, with the version to resume at",
+      "deleted": [
+        false,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "subjectDeleted": false,
+      "options": {
+        "window": 2,
+        "maxCalls": 2
+      },
+      "calls": [
+        {
+          "fromVersion": 0,
+          "maxVersions": 2,
+          "returns": [
+            0,
+            4
+          ]
+        },
+        {
+          "fromVersion": 4,
+          "maxVersions": 2,
+          "returns": [
+            0,
+            2
+          ]
+        }
+      ],
+      "result": {
+        "status": "incomplete",
+        "resumeAt": 2,
+        "calls": 2
+      }
+    },
+    {
+      "name": "resuming an incomplete read from resumeAt",
+      "deleted": [
+        false,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "subjectDeleted": false,
+      "options": {
+        "window": 2,
+        "fromVersion": 2
+      },
+      "calls": [
+        {
+          "fromVersion": 2,
+          "maxVersions": 2,
+          "returns": [
+            1,
+            0
+          ]
+        }
+      ],
+      "result": {
+        "status": "found",
+        "version": 1,
+        "calls": 2
+      }
+    },
+    {
+      "name": "(0, 0): no live version at or below the start",
+      "deleted": [
+        true,
+        true,
+        false
+      ],
+      "subjectDeleted": false,
+      "options": {
+        "window": 1000,
+        "fromVersion": 2
+      },
+      "calls": [
+        {
+          "fromVersion": 2,
+          "maxVersions": 1000,
+          "returns": [
+            0,
+            0
+          ]
+        }
+      ],
+      "result": {
+        "status": "none",
+        "reason": "NoCurrentVersion",
+        "calls": 1
+      }
+    },
+    {
+      "name": "an unknown subject",
+      "deleted": [],
+      "subjectDeleted": false,
+      "options": {
+        "window": 1000
+      },
+      "calls": [
+        {
+          "fromVersion": 0,
+          "maxVersions": 1000,
+          "reverts": "UnknownSubject"
+        }
+      ],
+      "result": {
+        "status": "none",
+        "reason": "UnknownSubject",
+        "calls": 1
+      }
+    },
+    {
+      "name": "a deleted subject",
+      "deleted": [
+        true,
+        true
+      ],
+      "subjectDeleted": true,
+      "options": {
+        "window": 1000
+      },
+      "calls": [
+        {
+          "fromVersion": 0,
+          "maxVersions": 1000,
+          "reverts": "SubjectIsDeleted"
+        }
+      ],
+      "result": {
+        "status": "none",
+        "reason": "SubjectIsDeleted",
+        "calls": 1
+      }
+    },
+    {
+      "name": "every version deleted, the subject not",
+      "deleted": [
+        true,
+        true,
+        true
+      ],
+      "subjectDeleted": false,
+      "options": {
+        "window": 1000
+      },
+      "calls": [
+        {
+          "fromVersion": 0,
+          "maxVersions": 1000,
+          "reverts": "NoCurrentVersion"
+        }
+      ],
+      "result": {
+        "status": "none",
+        "reason": "NoCurrentVersion",
+        "calls": 1
+      }
+    }
+  ]
+}

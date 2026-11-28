@@ -1,4 +1,4 @@
-// Copied from 6529-Collections/6529-provenance-app src/governance.ts at commit 906377e17438133e8a61f154edf9c6a5792b9f3f.
+// Copied from 6529-Collections/6529-provenance-app src/governance.ts at commit ab4f137ec192ec92bda661e78c3214994571c8b9.
 // Do not edit here: change the package and run ops/scripts/sync-provenance-core.mjs.
 // Replaced by @6529-collections/provenance-core from npm once that is published.
 // SPDX-License-Identifier: Apache-2.0
@@ -6,12 +6,18 @@ import {
   ContractFunctionExecutionError,
   ContractFunctionRevertedError,
   ContractFunctionZeroDataError,
+  concat,
   decodeFunctionData,
   encodeFunctionData,
   getAddress,
+  hexToNumber,
   isAddressEqual,
+  isHex,
   keccak256,
+  numberToHex,
+  recoverAddress,
   size,
+  slice,
   zeroAddress,
   type Address,
   type Hex,
@@ -36,6 +42,7 @@ import {
   SAFE_TX_TYPES,
   type SafeTx,
 } from "./safe";
+import { freezeDeep } from "./freeze";
 
 /**
  * Governance: the calls the owner Safe signs. Publishing (openRelease, publish, sealRelease) is
@@ -338,7 +345,50 @@ export async function signSafeTx(
   })) as Hex;
 }
 
+/**
+ * What `checkBeforeSigning` checked: copies of the pin, the signer and the SafeTx made before its
+ * first read, and the SafeTx's hash for that pin. `signCheckedSafeTx` sends the wallet the typed
+ * data of exactly this SafeTx and recovers the signature against this hash, so a caller that
+ * changes its own objects while the checks run changes nothing that is signed. A signing screen
+ * shows `safeTxHash` and `GovernanceCheck.decoded`.
+ */
+export interface CheckedSafeTx {
+  readonly pin: Readonly<RegistryPin>;
+  readonly signer: Address;
+  readonly safeTx: Readonly<GovernanceSafeTx>;
+  readonly safeTxHash: Hex;
+}
+
+/**
+ * A deep, frozen copy of a governance SafeTx, its calls included. The checks, the wallet's typed
+ * data and the signature recovery all read one such copy.
+ */
+export function snapshotGovernanceSafeTx(g: GovernanceSafeTx): Readonly<GovernanceSafeTx> {
+  const t = g.tx;
+  const tx: SafeTx = {
+    to: t.to,
+    value: t.value,
+    data: t.data,
+    operation: t.operation,
+    safeTxGas: t.safeTxGas,
+    baseGas: t.baseGas,
+    gasPrice: t.gasPrice,
+    gasToken: t.gasToken,
+    refundReceiver: t.refundReceiver,
+    nonce: t.nonce,
+  };
+  return freezeDeep({ tx, hash: g.hash, actions: structuredClone(g.actions), risk: g.risk });
+}
+
+function snapshotChecked(pin: RegistryPin, signer: Address, g: GovernanceSafeTx): CheckedSafeTx {
+  const p = freezeDeep({ chainId: pin.chainId, registry: pin.registry, safe: pin.safe, name: pin.name });
+  const safeTx = snapshotGovernanceSafeTx(g);
+  return freezeDeep({ pin: p, signer, safeTx, safeTxHash: safeTxHash(p.chainId, p.safe, safeTx.tx) });
+}
+
 export interface GovernanceCheck {
+  /** The pin, signer and SafeTx that were checked, copied before the first read. */
+  checked: CheckedSafeTx;
   /** The chain the client's endpoint answered with. */
   chainId: number;
   /** The block every read was made at. */
@@ -391,6 +441,12 @@ export async function checkBeforeSigning(
   signer: Address,
   g: GovernanceSafeTx,
 ): Promise<GovernanceCheck> {
+  // Copied before the first await: everything below reads the copy, never the caller's objects.
+  return checkChecked(client, snapshotChecked(pin, signer, g));
+}
+
+async function checkChecked(client: PublicClient, checked: CheckedSafeTx): Promise<GovernanceCheck> {
+  const { pin, signer, safeTx: g } = checked;
   await assertChain(client, pin.chainId);
   let decoded: DecodedCall[] = [];
   try {
@@ -428,7 +484,7 @@ export async function checkBeforeSigning(
       problems.push("The calls listed with the SafeTx are not the calls its calldata makes.");
     if (g.risk !== risk) problems.push(`The SafeTx is marked ${g.risk} risk; its calls are ${risk} risk.`);
   }
-  const hash = safeTxHash(pin.chainId, pin.safe, g.tx);
+  const hash = checked.safeTxHash;
   if (hash.toLowerCase() !== g.hash.toLowerCase())
     problems.push(`The SafeTx hash ${g.hash} is not the hash of this SafeTx, ${hash}.`);
   if (!knownBuild) problems.push("The registry's code matches no known ProvenanceRegistry build.");
@@ -446,6 +502,7 @@ export async function checkBeforeSigning(
   if (!signerIsSafeOwner) problems.push("You are not a signer of this Safe.");
   if (nonce === "used") problems.push(`Nonce ${g.tx.nonce} is already used; the Safe is at ${safeNonce}.`);
   return {
+    checked,
     chainId: pin.chainId,
     block,
     decoded,
@@ -470,10 +527,16 @@ export class GovernanceCheckError extends Error {
 }
 
 /**
- * Signs a governance SafeTx only after `checkBeforeSigning` passes for the same pin, signer and
- * SafeTx, and only the SafeTx that was checked: the typed data comes from `g.tx` and the pin, the
- * same values the checks read. A nonce already used, or any other problem, throws
- * GovernanceCheckError with the full check, and nothing reaches the wallet.
+ * Signs a governance SafeTx only after `checkBeforeSigning` passes, and only the SafeTx that was
+ * checked. The pin, signer and SafeTx are copied once, before the first read
+ * (`GovernanceCheck.checked`); the checks read the copy, the wallet is sent the typed data of the
+ * copy, and the signature is recovered against the copy's hash. Changing `pin`, `signer` or `g`
+ * while this runs changes nothing that is checked or signed. A nonce already used, or any other
+ * problem, throws GovernanceCheckError with the full check, and nothing reaches the wallet.
+ *
+ * The wallet's answer goes through `checkSafeTxSignature`: a signature by another account, or one
+ * that does not recover, throws SafeTxSignatureError. The signature returned has v as 27 or 28,
+ * and is the signer's signature of `check.checked.safeTxHash`.
  */
 export async function signCheckedSafeTx(
   client: PublicClient,
@@ -482,10 +545,67 @@ export async function signCheckedSafeTx(
   signer: Address,
   g: GovernanceSafeTx,
 ): Promise<{ signature: Hex; check: GovernanceCheck }> {
-  const check = await checkBeforeSigning(client, pin, signer, g);
+  const checked = snapshotChecked(pin, signer, g);
+  const check = await checkChecked(client, checked);
   if (check.problems.length) throw new GovernanceCheckError(check);
-  const signature = await signSafeTx(provider, signer, pin.chainId, pin.safe, g.tx);
+  const { pin: p, safeTx } = checked;
+  const returned = await signSafeTx(provider, checked.signer, p.chainId, p.safe, safeTx.tx);
+  const signature = await checkSafeTxSignature(p.chainId, p.safe, safeTx.tx, checked.signer, returned);
   return { signature, check };
+}
+
+/** Thrown when a signature is not the expected owner's ECDSA signature of a SafeTx's hash. */
+export class SafeTxSignatureError extends Error {
+  constructor(
+    message: string,
+    readonly expected: Address,
+    readonly recovered?: Address | undefined,
+  ) {
+    super(message);
+    this.name = "SafeTxSignatureError";
+  }
+}
+
+/**
+ * Checks that `signature` is `signer`'s ECDSA signature of the SafeTx's hash for this chain and
+ * Safe, the form `eth_signTypedData_v4` returns, and returns it with v as 27 or 28: the form Safe
+ * and the Safe Transaction Service read as an owner's signature. A v of 0 or 1, which some
+ * hardware wallets return, becomes 27 or 28. Throws SafeTxSignatureError for a signature that is
+ * not 65 bytes of hex, has another v, does not recover, or recovers to another address.
+ */
+export async function checkSafeTxSignature(
+  chainId: number,
+  safe: Address,
+  tx: SafeTx,
+  signer: Address,
+  signature: Hex,
+): Promise<Hex> {
+  if (typeof signature !== "string" || !isHex(signature, { strict: true }) || size(signature) !== 65)
+    throw new SafeTxSignatureError(
+      `The wallet returned ${JSON.stringify(signature)?.slice(0, 80)}, not a 65-byte signature.`,
+      signer,
+    );
+  let v = hexToNumber(slice(signature, 64, 65));
+  if (v === 0 || v === 1) v += 27;
+  if (v !== 27 && v !== 28)
+    throw new SafeTxSignatureError(`The signature's v is ${v}; a typed-data signature has 27 or 28.`, signer);
+  const normalized = concat([slice(signature, 0, 64), numberToHex(v, { size: 1 })]);
+  let recovered: Address;
+  try {
+    recovered = await recoverAddress({ hash: safeTxHash(chainId, safe, tx), signature: normalized });
+  } catch (e) {
+    throw new SafeTxSignatureError(
+      `The signature does not recover to an address: ${(e as Error).message}`,
+      signer,
+    );
+  }
+  if (!isAddressEqual(recovered, signer))
+    throw new SafeTxSignatureError(
+      `The signature is by ${recovered}, not by ${signer}; Safe would not count it as that owner's.`,
+      signer,
+      recovered,
+    );
+  return normalized;
 }
 
 function isRevert(e: unknown): boolean {
@@ -507,13 +627,22 @@ export interface ProposeInput {
   fetchImpl?: typeof fetch;
 }
 
-/** Posts a signed governance SafeTx to the Safe Transaction Service, where the other signers find it. */
-export async function proposeToTxService(p: ProposeInput): Promise<void> {
+/**
+ * Posts a signed governance SafeTx to the Safe Transaction Service, where the other signers find
+ * it. Before anything is sent, it checks the SafeTx's shape and hash, and checks with
+ * `checkSafeTxSignature` that `signature` is `sender`'s signature of that hash; a failure throws
+ * and nothing is posted. The service gets the signature with v as 27 or 28.
+ */
+export async function proposeToTxService(input: ProposeInput): Promise<void> {
+  // Copied before the first await, so the SafeTx checked is the SafeTx posted.
+  const c = snapshotChecked(input.pin, input.sender, input.g);
+  const p = { ...input, pin: c.pin, g: c.safeTx, sender: c.signer };
   const problems = checkGovernanceSafeTx(p.pin, p.g.tx);
-  const hash = safeTxHash(p.pin.chainId, p.pin.safe, p.g.tx);
+  const hash = c.safeTxHash;
   if (hash.toLowerCase() !== p.g.hash.toLowerCase())
     problems.push(`the hash ${p.g.hash} is not the SafeTx's hash, ${hash}`);
   if (problems.length) throw new Error(`Not a valid governance SafeTx: ${problems.join("; ")}`);
+  const signature = await checkSafeTxSignature(p.pin.chainId, p.pin.safe, p.g.tx, p.sender, input.signature);
   const f = p.fetchImpl ?? fetch;
   const res = await f(proposalUrl(p.serviceUrl, p.pin.safe), {
     method: "POST",
@@ -521,7 +650,7 @@ export async function proposeToTxService(p: ProposeInput): Promise<void> {
       "content-type": "application/json",
       ...(p.apiKey ? { authorization: `Bearer ${p.apiKey}` } : {}),
     },
-    body: JSON.stringify(proposalBody(p.g.tx, hash, p.sender, p.signature, p.origin ?? "6529 Provenance")),
+    body: JSON.stringify(proposalBody(p.g.tx, hash, p.sender, signature, p.origin ?? "6529 Provenance")),
   });
   if (!res.ok)
     throw new Error(

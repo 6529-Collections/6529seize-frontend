@@ -1,4 +1,4 @@
-// Copied from 6529-Collections/6529-provenance-app src/simulate.ts at commit 906377e17438133e8a61f154edf9c6a5792b9f3f.
+// Copied from 6529-Collections/6529-provenance-app src/simulate.ts at commit ab4f137ec192ec92bda661e78c3214994571c8b9.
 // Do not edit here: change the package and run ops/scripts/sync-provenance-core.mjs.
 // Replaced by @6529-collections/provenance-core from npm once that is published.
 // SPDX-License-Identifier: Apache-2.0
@@ -14,7 +14,7 @@ import {
   type PublicClient,
 } from "viem";
 import { provenanceRegistryAbi as abi } from "./abi/provenanceRegistry";
-import { rc2EventsAbi, rc3EventsAbi } from "./abi/legacy";
+import { legacyReleaseEventsAbi, legacyIndexEventsAbi } from "./abi/legacy";
 import { describeAction, encodeAction, toCall, type Action } from "./actions";
 import {
   approvedHashSignatures,
@@ -167,8 +167,13 @@ const SAFE_ERRORS: Record<string, string> = {
 };
 
 function decodeEvents(logs: Log[]) {
-  // The rc.1 and rc.2 events have their own topics, so one parse names the events of every build.
-  const reg = parseEventLogs({ abi: [...abi, ...rc2EventsAbi, ...rc3EventsAbi], logs, strict: false });
+  // The earlier test builds' events have their own topics, so one parse names the events of every
+  // known build.
+  const reg = parseEventLogs({
+    abi: [...abi, ...legacyReleaseEventsAbi, ...legacyIndexEventsAbi],
+    logs,
+    strict: false,
+  });
   const safe = parseEventLogs({ abi: safeAbi, logs, strict: false });
   return [...reg, ...safe].map((e) => ({
     name: e.eventName as string,

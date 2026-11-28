@@ -1,4 +1,4 @@
-// Copied from 6529-Collections/6529-provenance-app src/jcs.ts at commit 906377e17438133e8a61f154edf9c6a5792b9f3f.
+// Copied from 6529-Collections/6529-provenance-app src/jcs.ts at commit ab4f137ec192ec92bda661e78c3214994571c8b9.
 // Do not edit here: change the package and run ops/scripts/sync-provenance-core.mjs.
 // Replaced by @6529-collections/provenance-core from npm once that is published.
 // SPDX-License-Identifier: Apache-2.0
@@ -14,7 +14,8 @@
  * Profile payloads are stricter. The 6529 provenance profile allows only integers from
  * -(2^53 - 1) to 2^53 - 1, written without a fraction or exponent, so every implementation reads
  * the same value; a larger number, such as a token ID, is a string. `parseProfileJson` checks that
- * rule on each number's original text, before it becomes a double and could be rounded.
+ * rule on each number's original text, before it becomes a double and could be rounded. It also
+ * refuses arrays and objects nested deeper than the profile's 64 levels (`PROFILE_MAX_DEPTH`).
  */
 
 export type JsonValue = null | boolean | number | string | JsonValue[] | { [key: string]: JsonValue };
@@ -34,9 +35,23 @@ const WS = new Set([0x20, 0x09, 0x0a, 0x0d]);
 /** The largest integer magnitude the profile allows in a payload: 2^53 - 1. */
 export const PROFILE_MAX_INTEGER = 2n ** 53n - 1n;
 
+/**
+ * The deepest the profile lets arrays and objects nest in a payload. The payload object is depth 1,
+ * an array or object inside it depth 2, and so on; a string, number, boolean or null adds none.
+ */
+export const PROFILE_MAX_DEPTH = 64;
+
+/** The nesting `parseStrictJson` refuses past, with or without `maxDepth`. */
+const PARSER_MAX_DEPTH = 512;
+
 export interface ParseOptions {
   /** Refuse any number that is not an integer within ±PROFILE_MAX_INTEGER, written plainly. */
   profileNumbers?: boolean | undefined;
+  /**
+   * Refuse arrays and objects nested deeper than this, counting the outermost array or object as
+   * depth 1. Without it the parser refuses nesting past 512.
+   */
+  maxDepth?: number | undefined;
 }
 
 /** Parses JSON text under I-JSON rules. Throws JcsError with the character position. */
@@ -130,10 +145,13 @@ export function parseStrictJson(text: string, options: ParseOptions = {}): JsonV
     return n;
   };
 
+  const maxDepth = Math.min(options.maxDepth ?? PARSER_MAX_DEPTH, PARSER_MAX_DEPTH);
+  // `depth` counts the arrays and objects around the value being parsed.
   const parseValue = (depth: number): JsonValue => {
-    if (depth > 512) throw new JcsError("nesting deeper than 512", i);
     skip();
     const c = text[i];
+    if ((c === "{" || c === "[") && depth + 1 > maxDepth)
+      throw new JcsError(`arrays and objects nest deeper than ${maxDepth}`, i);
     if (c === "{") {
       i++;
       const obj: { [key: string]: JsonValue } = Object.create(null);
@@ -254,11 +272,12 @@ export function decodeUtf8Strict(bytes: Uint8Array): string {
 }
 
 /**
- * Parses JSON text under I-JSON rules and the profile's number rule (`PROFILE_MAX_INTEGER`).
- * Throws JcsError naming the first number that breaks the rule.
+ * Parses JSON text under I-JSON rules, the profile's number rule (`PROFILE_MAX_INTEGER`) and its
+ * nesting limit (`PROFILE_MAX_DEPTH`). Throws JcsError naming the first number or the position
+ * that breaks a rule.
  */
 export function parseProfileJson(text: string): JsonValue {
-  return parseStrictJson(text, { profileNumbers: true });
+  return parseStrictJson(text, { profileNumbers: true, maxDepth: PROFILE_MAX_DEPTH });
 }
 
 /** Parses JSON bytes and returns their RFC 8785 canonical UTF-8 bytes. */

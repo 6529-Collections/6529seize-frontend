@@ -1,5 +1,5 @@
 {
-  "description": "cases: the raw CIDv1 (0x01 0x55 0x12 0x20 ‖ SHA-256) of bytes, in binary and base32 text. decode: binary CIDs and their parts. invalid: binary CIDs that must be rejected: varints are minimal, and a sha2-256 or keccak-256 digest is 32 bytes. registry: CID bytes against the registry's rule CID-1, which accepts no CID (empty) or 34 to 64 bytes starting with 0x01 and checks nothing else.",
+  "description": "cases: the raw CIDv1 (0x01 0x55 0x12 0x20 ‖ SHA-256) of bytes, in binary and base32 text. decode: binary CIDs and their parts, and checkableFromBytes: true for a CIDv1 of a single-block codec (raw 0x55, dag-cbor 0x71, dag-json 0x0129, json 0x0200) with a sha2-256 (0x12), keccak-256 (0x1b) or identity (0x00) multihash, whose block is the content bytes. invalid: binary CIDs that must be rejected: varints are minimal, and a sha2-256 or keccak-256 digest is 32 bytes. registry: CID bytes against the registry's rule CID-1, which accepts no CID (empty) or 34 to 64 bytes starting with 0x01 and checks nothing else.",
   "unixfs": {
     "description": "The CID of a file added to IPFS with CIDv1, raw leaves, a fixed 1 MiB chunker and the balanced layout. Byte k of the file is k mod 251. Up to 1 MiB the file is one raw block; above it, a dag-pb root whose links name the raw leaves in order, each with an empty name and the leaf's size, and whose UnixFS data is a File with the total size and each leaf's size.",
     "cases": [
@@ -66,7 +66,8 @@
       "version": 1,
       "codec": 85,
       "hashCode": 18,
-      "digest": "0x348eccad390a3cd3e211a73541923b9b2556deeeb88d93ada566fa496400c747"
+      "digest": "0x348eccad390a3cd3e211a73541923b9b2556deeeb88d93ada566fa496400c747",
+      "checkableFromBytes": true
     },
     {
       "name": "CIDv0",
@@ -75,7 +76,8 @@
       "version": 0,
       "codec": 112,
       "hashCode": 18,
-      "digest": "0x59948439065f29619ef41280cbb932be52c56d99c5966b65e0111239f098bbef"
+      "digest": "0x59948439065f29619ef41280cbb932be52c56d99c5966b65e0111239f098bbef",
+      "checkableFromBytes": false
     },
     {
       "name": "dag-pb CIDv1",
@@ -84,7 +86,8 @@
       "version": 1,
       "codec": 112,
       "hashCode": 18,
-      "digest": "0x59948439065f29619ef41280cbb932be52c56d99c5966b65e0111239f098bbef"
+      "digest": "0x59948439065f29619ef41280cbb932be52c56d99c5966b65e0111239f098bbef",
+      "checkableFromBytes": false
     },
     {
       "name": "dag-json keccak-256",
@@ -93,7 +96,48 @@
       "version": 1,
       "codec": 297,
       "hashCode": 27,
-      "digest": "0x0000000000000000000000000000000000000000000000000000000000000000"
+      "digest": "0x0000000000000000000000000000000000000000000000000000000000000000",
+      "checkableFromBytes": true
+    },
+    {
+      "name": "dag-cbor sha2-256",
+      "cid": "0x01711220348eccad390a3cd3e211a73541923b9b2556deeeb88d93ada566fa496400c747",
+      "text": "bafyreibur3gk2oikhtj6eenhgvazeo43evln53vyrwj23jlg7jewiaghi4",
+      "version": 1,
+      "codec": 113,
+      "hashCode": 18,
+      "digest": "0x348eccad390a3cd3e211a73541923b9b2556deeeb88d93ada566fa496400c747",
+      "checkableFromBytes": true
+    },
+    {
+      "name": "json sha2-256",
+      "cid": "0x0180041220348eccad390a3cd3e211a73541923b9b2556deeeb88d93ada566fa496400c747",
+      "text": "bagaaieragshmzljzbi6nhyqru42uder3tmsvnxxoxcgzhlnfm35eszaay5dq",
+      "version": 1,
+      "codec": 512,
+      "hashCode": 18,
+      "digest": "0x348eccad390a3cd3e211a73541923b9b2556deeeb88d93ada566fa496400c747",
+      "checkableFromBytes": true
+    },
+    {
+      "name": "raw identity",
+      "cid": "0x0155001e746869727479206279746573206f6620696e6c696e6520636f6e74656e74",
+      "text": "bafkqahtunbuxe5dzebrhs5dfomqg6zranfxgy2lomuqgg33oorsw45a",
+      "version": 1,
+      "codec": 85,
+      "hashCode": 0,
+      "digest": "0x746869727479206279746573206f6620696e6c696e6520636f6e74656e74",
+      "checkableFromBytes": true
+    },
+    {
+      "name": "raw blake3",
+      "cid": "0x01551e200000000000000000000000000000000000000000000000000000000000000000",
+      "text": "bafkr4iaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "version": 1,
+      "codec": 85,
+      "hashCode": 30,
+      "digest": "0x0000000000000000000000000000000000000000000000000000000000000000",
+      "checkableFromBytes": false
     }
   ],
   "invalid": [

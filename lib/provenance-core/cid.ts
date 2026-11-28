@@ -1,8 +1,8 @@
-// Copied from 6529-Collections/6529-provenance-app src/cid.ts at commit 906377e17438133e8a61f154edf9c6a5792b9f3f.
+// Copied from 6529-Collections/6529-provenance-app src/cid.ts at commit ab4f137ec192ec92bda661e78c3214994571c8b9.
 // Do not edit here: change the package and run ops/scripts/sync-provenance-core.mjs.
 // Replaced by @6529-collections/provenance-core from npm once that is published.
 // SPDX-License-Identifier: Apache-2.0
-import { bytesToHex, hexToBytes, sha256, type Hex } from "viem";
+import { bytesToHex, hexToBytes, keccak256, sha256, type Hex } from "viem";
 
 /**
  * CIDs as the registry stores them: binary CIDv1, 34 to 64 bytes. The registry checks only the
@@ -18,6 +18,7 @@ export const CODEC_NAMES: Record<number, string> = {
 };
 
 export const MULTIHASH_NAMES: Record<number, string> = {
+  0x00: "identity",
   0x12: "sha2-256",
   0x1b: "keccak-256",
   0x1e: "blake3",
@@ -286,13 +287,43 @@ export function encodeCidV1(codec: number, hashCode: number, digest: Uint8Array)
 }
 
 /**
- * Whether bytes can be checked against a CID without an IPFS node: true when the CID is a raw
- * block (codec 0x55) hashed with SHA-256 or Keccak-256. A dag-pb CID addresses a UnixFS graph; a
- * file added with the settings `unixfsFileCidV1` reproduces can be checked by recomputing that CID,
- * and any other graph needs its blocks.
+ * Codecs whose CID addresses one block: raw, dag-cbor, dag-json and json. The block is the content
+ * bytes themselves, so the CID's multihash is the hash of those bytes.
+ */
+export const SINGLE_BLOCK_CODECS: ReadonlySet<number> = new Set([0x55, 0x71, 0x0129, 0x0200]);
+
+/**
+ * Whether bytes can be checked against a CID without an IPFS node: true for a CIDv1 of a
+ * single-block codec (`SINGLE_BLOCK_CODECS`) whose multihash is SHA-256, Keccak-256 or identity.
+ * The check compares the multihash with the bytes; it does not decode the bytes under the codec,
+ * so a dag-cbor CID of JSON bytes passes when the hash matches. A dag-pb CID addresses a UnixFS
+ * graph: a file added with the settings `unixfsFileCidV1` reproduces can be checked by recomputing
+ * that CID, and any other graph needs its blocks.
  */
 export function cidCoversBytes(cid: DecodedCid): boolean {
-  return cid.version === 1 && cid.codec === 0x55 && (cid.hashCode === 0x12 || cid.hashCode === 0x1b);
+  return (
+    cid.version === 1 &&
+    SINGLE_BLOCK_CODECS.has(cid.codec) &&
+    (cid.hashCode === 0x12 || cid.hashCode === 0x1b || cid.hashCode === 0x00)
+  );
+}
+
+/**
+ * Whether a CID that `cidCoversBytes` accepts addresses exactly these bytes: its digest is their
+ * SHA-256 or Keccak-256, or, for the identity multihash, the bytes themselves. Throws for a CID
+ * `cidCoversBytes` refuses.
+ */
+export function cidMatchesBytes(cid: DecodedCid, bytes: Uint8Array): boolean {
+  if (!cidCoversBytes(cid))
+    throw new Error(
+      `CID: a ${cid.codecName} CID with the ${cid.hashName} multihash cannot be checked from bytes`,
+    );
+  if (cid.hashCode === 0x00) {
+    if (cid.digest.length !== bytes.length) return false;
+    return cid.digest.every((b, i) => b === bytes[i]);
+  }
+  const computed = cid.hashCode === 0x12 ? sha256(bytes) : keccak256(bytes);
+  return bytesToHex(cid.digest) === computed;
 }
 
 export function hex(bytes: Uint8Array): Hex {

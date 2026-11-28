@@ -1,7 +1,7 @@
 {
   "repository": "6529-Collections/6529-provenance",
-  "tag": "v1.0.0-rc.4",
-  "commit": "c6b91cee52c7d0fcec53ceae5a1be08dfa74f9d3",
+  "tag": "v1.0.0-beta.1",
+  "commit": "3f7ccb21c79cc9604b155802ce9df5b2f0581fb1",
   "sha256": {
     "ProvenanceRegistry.abi.json": "bacd05107d06f07975d3555504870b5ad832cddec0b2a3ea95ac59e8b8b90fec",
     "ProvenanceRegistry.code.json": "2314879b8aaffdcc996624f2dc1fc519725bb152d84a521b4314d2d0e70a0635"

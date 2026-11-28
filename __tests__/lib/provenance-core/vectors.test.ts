@@ -3,8 +3,9 @@
  */
 // Runs the shared vectors of @6529-collections/provenance-core against the copy in
 // lib/provenance-core/, the same files the package and the 6529-client Rust core check. The
-// profile's own integer vectors (profile/vectors/integers.json) are not copied here; the package's
-// tests run them.
+// profile's own vectors (profile/vectors/integers.json and depth.json) are not copied here, and
+// vectors/current.json drives readCurrentVersion through the package's scripted-registry test
+// helper, which is not part of the package; the package's tests run all three.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -22,6 +23,7 @@ import {
   type RecordInput,
 } from "@/lib/provenance-core/actions";
 import {
+  cidCoversBytes,
   cidProblem,
   cidToString,
   decodeCidBytes,
@@ -125,6 +127,7 @@ describe("vectors/cid.json", () => {
         bytesToHex(d.digest),
         cidToString(c.cid),
       ]).toEqual([c.version, c.codec, c.hashCode, c.digest, c.text]);
+      expect(cidCoversBytes(d)).toBe(c.checkableFromBytes);
     });
   }
   for (const c of f.unixfs.cases) {
@@ -153,6 +156,7 @@ describe("vectors/verify.json", () => {
       );
       expect(r.verdict).toBe(c.result.verdict);
       expect(r.verified).toBe(c.result.verified);
+      expect(r.contentVerified).toBe(c.result.contentVerified);
       expect(r.form).toBe(c.result.form);
       expect(r.digestMatch).toBe(c.result.digestMatch);
       expect(r.canonicalDigestMatch).toBe(c.result.canonicalDigestMatch);

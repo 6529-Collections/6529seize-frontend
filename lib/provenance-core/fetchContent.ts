@@ -1,9 +1,17 @@
-// Copied from 6529-Collections/6529-provenance-app src/fetchContent.ts at commit 906377e17438133e8a61f154edf9c6a5792b9f3f.
+// Copied from 6529-Collections/6529-provenance-app src/fetchContent.ts at commit ab4f137ec192ec92bda661e78c3214994571c8b9.
 // Do not edit here: change the package and run ops/scripts/sync-provenance-core.mjs.
 // Replaced by @6529-collections/provenance-core from npm once that is published.
 // SPDX-License-Identifier: Apache-2.0
-import { bytesToHex, keccak256, sha256, type Hex } from "viem";
-import { arweaveIdToString, cidCoversBytes, cidToString, decodeCidBytes } from "./cid";
+import type { Hex } from "viem";
+import {
+  arweaveIdToString,
+  cidCoversBytes,
+  cidMatchesBytes,
+  cidToString,
+  decodeCidBytes,
+  UNIXFS_MAX_FILE_BYTES,
+  type DecodedCid,
+} from "./cid";
 
 /**
  * Tried in order. 6529's gateways come first: 6529 pins the content of its registries, each as a
@@ -18,8 +26,24 @@ export const DEFAULT_IPFS_GATEWAYS = [
 ];
 export const DEFAULT_ARWEAVE_GATEWAYS = ["https://arweave.net"];
 
-/** The fetch functions refuse content larger than this, so a hostile host cannot exhaust memory. */
+/**
+ * The fetch functions refuse content larger than this by default, 32 MiB, so a hostile host cannot
+ * exhaust memory. Pass `maxBytes` for a larger limit, up to `MAX_FETCH_BYTES`.
+ */
 export const MAX_CONTENT_BYTES = 32 * 1024 * 1024;
+
+/**
+ * The largest `maxBytes` the fetch functions take: 174 MiB, the largest file `recordFromFile` and
+ * `unixfsFileCidV1` handle, so any record the package builds can be fetched and checked.
+ */
+export const MAX_FETCH_BYTES = UNIXFS_MAX_FILE_BYTES;
+
+/** Throws a RangeError unless `maxBytes` is a whole number from 1 to `MAX_FETCH_BYTES`. */
+export function checkMaxBytes(maxBytes: number): number {
+  if (!Number.isSafeInteger(maxBytes) || maxBytes < 1 || maxBytes > MAX_FETCH_BYTES)
+    throw new RangeError(`maxBytes must be a whole number from 1 to ${MAX_FETCH_BYTES}, not ${maxBytes}.`);
+  return maxBytes;
+}
 
 export interface FetchAttempt {
   url: string;
@@ -39,6 +63,7 @@ export async function fetchBytes(
   timeoutMs = 20000,
   maxBytes = MAX_CONTENT_BYTES,
 ): Promise<Uint8Array> {
+  checkMaxBytes(maxBytes);
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
@@ -46,7 +71,11 @@ export async function fetchBytes(
     if (!res.ok) throw new HttpError(res.status, `HTTP ${res.status}`);
     const declared = Number(res.headers.get("content-length") ?? "0");
     if (declared > maxBytes) throw new Error(`${declared} bytes is over the ${maxBytes}-byte limit`);
-    if (!res.body) return new Uint8Array(await res.arrayBuffer());
+    if (!res.body) {
+      const whole = new Uint8Array(await res.arrayBuffer());
+      if (whole.length > maxBytes) throw new Error(`over the ${maxBytes}-byte limit`);
+      return whole;
+    }
     const reader = res.body.getReader();
     const chunks: Uint8Array[] = [];
     let total = 0;
@@ -103,17 +132,20 @@ export type AcceptBytes = (bytes: Uint8Array, url: string) => string | undefined
 
 /**
  * Tries each URL in order and returns the first body that `accept` takes, or the first body when
- * there is no `accept`. Every failure is kept for display.
+ * there is no `accept`. Every failure is kept for display. A body over `maxBytes`
+ * (`MAX_CONTENT_BYTES` by default) counts as a failure.
  */
 export async function fetchFirst(
   urls: readonly string[],
   timeoutMs?: number,
   accept?: AcceptBytes,
+  maxBytes = MAX_CONTENT_BYTES,
 ): Promise<Fetched> {
+  checkMaxBytes(maxBytes);
   const attempts: FetchAttempt[] = [];
   for (const url of urls) {
     try {
-      const bytes = await fetchBytes(url, timeoutMs);
+      const bytes = await fetchBytes(url, timeoutMs, maxBytes);
       const problem = accept?.(bytes, url);
       if (problem) {
         attempts.push({ url, ok: false, status: 200, error: problem });
@@ -146,33 +178,37 @@ export interface FetchContentOptions {
   timeoutMs?: number;
   /** Checks each body; a body it refuses counts as a failed attempt. */
   accept?: AcceptBytes;
+  /**
+   * The largest body to take, `MAX_CONTENT_BYTES` (32 MiB) by default and `MAX_FETCH_BYTES`
+   * (174 MiB) at most. A larger value throws a RangeError before any fetch.
+   */
+  maxBytes?: number;
 }
 
 /**
- * For a raw CIDv1 with a SHA-256 or Keccak-256 multihash, a check that the bytes from an IPFS
- * gateway hash to the CID's digest. Undefined for other CIDs, whose bytes need an IPFS node to
- * check against the CID.
+ * For a CID whose block is the content bytes (`cidCoversBytes`: a single-block codec over SHA-256,
+ * Keccak-256 or identity), a check that the bytes from an IPFS gateway are the ones the CID
+ * addresses. Undefined for other CIDs, whose bytes need an IPFS node to check against the CID.
  */
 export function cidAccept(cid: Hex): AcceptBytes | undefined {
-  let decoded;
+  let decoded: DecodedCid;
   try {
     decoded = decodeCidBytes(cid);
   } catch {
     return undefined;
   }
   if (!cidCoversBytes(decoded)) return undefined;
-  const want = bytesToHex(decoded.digest);
-  const hash = decoded.hashCode === 0x12 ? sha256 : keccak256;
-  return (bytes) => (hash(bytes) === want ? undefined : "the bytes do not match the CID");
+  return (bytes) => (cidMatchesBytes(decoded, bytes) ? undefined : "the bytes do not match the CID");
 }
 
 /**
  * Fetches a version's content by its own locations: the CID through the IPFS gateways first, then
  * the Arweave ID, then a fallback URL. A deleted version has neither location in state, so only a
- * fallback URL can fetch it. For a raw CID, a gateway's bytes that do not hash to the CID count as
- * a failed attempt and the next location is tried.
+ * fallback URL can fetch it. For a CID `cidAccept` can check, a gateway's bytes that the CID does
+ * not address count as a failed attempt and the next location is tried.
  */
 export async function fetchContent(source: ContentSource, o: FetchContentOptions = {}): Promise<Fetched> {
+  if (o.maxBytes !== undefined) checkMaxBytes(o.maxBytes);
   const urls: string[] = [];
   const ipfs = new Set<string>();
   if (source.cid && source.cid !== "0x") {
@@ -192,5 +228,6 @@ export async function fetchContent(source: ContentSource, o: FetchContentOptions
     urls,
     o.timeoutMs,
     (bytes, url) => (byCid && ipfs.has(url) ? byCid(bytes, url) : undefined) ?? o.accept?.(bytes, url),
+    o.maxBytes,
   );
 }
