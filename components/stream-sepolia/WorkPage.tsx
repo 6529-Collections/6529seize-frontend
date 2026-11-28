@@ -109,7 +109,7 @@ function WorkBody({ token, tokenId }: { readonly token: Address; readonly tokenI
           <PublishRecord token={token} tokenId={tokenId} firstStartTx={oneOfOne.data.firstStartTx} curated={curated} />
         </div>
       </div>
-      <WorkFacts token={token} tokenId={tokenId} firstStartTx={oneOfOne.data.firstStartTx} curated={curated} />
+      <WorkFacts token={token} tokenId={tokenId} firstStartTx={oneOfOne.data.firstStartTx} curated={curated} editionsToken={edition.data?.editionsToken ?? null} />
       {showEditions && edition.data ? (
         <EditionPanel
           detail={edition.data}

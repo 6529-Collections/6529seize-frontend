@@ -1,6 +1,6 @@
 import { formatEther } from "viem";
 
-import { formatDate, formatInteger, formatNumber } from "@/i18n/format";
+import { formatDate, formatInteger, formatNumber, formatPercent } from "@/i18n/format";
 import { t } from "@/i18n/messages";
 import type { SupportedLocale } from "@/i18n/locales";
 import "@/i18n/namespaces/stream-sepolia";
@@ -15,6 +15,11 @@ export function formatEth(wei: bigint, locale: SupportedLocale): string {
 
 export function formatCount(value: number | bigint, locale: SupportedLocale): string {
   return formatInteger(locale, Number(value));
+}
+
+/** A share given in percent (6.529 -> "6.529%"), keeping up to three decimals. */
+export function formatShare(percent: number, locale: SupportedLocale): string {
+  return formatPercent(locale, percent / 100, 3);
 }
 
 /** "2h 05m", "4m 09s", "12s". */

@@ -21,5 +21,7 @@ export const addresses = {
   streamEditions: "0x1e6681a0BE89179a39ae64e89082894FDd05A169",
   workFacts: "0x145841212F20CBb7b527aceb7bD8d1f4A93628A0",
   museumVault: "0x9c666FbA44650cC934b5Cb2cd352dDd79b5DD1fd",
+  revenueEscrow: "0xD2b3bDb1A8E540E40911a72e7E891A1Fc9027aF1",
+  feeVault: "0xEBb38ceEEb8000e81eBAc189B0C223336454ADDe",
   openGate: "0x843d8DCdD279215225f39AFCA33a5Fd4E84370Ac",
 } as const;

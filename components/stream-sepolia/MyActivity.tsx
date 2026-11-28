@@ -1,5 +1,6 @@
 "use client";
 
+import { readEscrow } from "@/lib/stream/money";
 import { editionAuctionAbi, splitLedgerAbi } from "@/lib/stream/abis";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
@@ -137,6 +138,30 @@ function EditionRow({ bid, viewer }: { readonly bid: MyEditionBid; readonly view
   );
 }
 
+/**
+ * What the revenue escrow holds for this wallet: payments a sale could not
+ * deliver (a wallet that refused ETH), credited so the sale still settled.
+ * Shown only when something is held.
+ */
+function EscrowLine({ viewer }: { readonly viewer: Address }) {
+  const locale = useBrowserLocale();
+  const escrow = useQuery({
+    queryKey: [QueryKey.STREAM_SEPOLIA, "escrow", viewer.toLowerCase()],
+    queryFn: () => readEscrow(viewer),
+    refetchInterval: 60_000,
+  });
+  if (!escrow.data || escrow.data.owed === 0n) return null;
+  return (
+    <section className={CARD} aria-label={t(locale, "streamSepolia.me.escrow")}>
+      <h2 className={LABEL}>{t(locale, "streamSepolia.me.escrow")}</h2>
+      <p className="tw-m-0 tw-mt-2 tw-text-3xl tw-font-semibold tw-tabular-nums tw-text-iron-50">
+        {formatEth(escrow.data.owed, locale)} ETH
+      </p>
+      <p className="tw-m-0 tw-mt-1 tw-text-sm tw-text-iron-400">{t(locale, "streamSepolia.me.escrowHelp")}</p>
+    </section>
+  );
+}
+
 function ActivityBody({ viewer }: { readonly viewer: Address }) {
   const locale = useBrowserLocale();
   const now = useNow();
@@ -156,6 +181,7 @@ function ActivityBody({ viewer }: { readonly viewer: Address }) {
   return (
     <div className="tw-flex tw-flex-col tw-gap-5">
       {empty ? <p className="tw-m-0 tw-text-sm tw-text-iron-400">{t(locale, "streamSepolia.me.empty")}</p> : null}
+      <EscrowLine viewer={viewer} />
       {oneOfOneBids.length > 0 ? (
         <Section title={t(locale, "streamSepolia.me.oneBids")}>
           {oneOfOneBids.map((bid) => (

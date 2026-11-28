@@ -1,0 +1,197 @@
+import { getAbiItem, getAddress, isAddressEqual, zeroAddress, type Address } from "viem";
+
+import { accountsAbi, revenueEscrowAbi, splitLedgerAbi, streamAbi, streamEditionsAbi } from "./abis";
+import { getStreamClient } from "./client";
+import { getStreamInstance } from "./instances";
+import { CURRENCY_ETH, ZERO_HASH, type PackageItem } from "./item";
+import { scanLogs } from "./reads";
+
+/**
+ * Money reads for a work and a wallet, in the shape and with the names of the
+ * 6529 Stream SDK (`readRoyalty`, `readSplit`, `readRoyaltyVault`, `readEscrow`
+ * in 6529-stream-sdk `src/reads/`). A thin adapter: when the site installs the
+ * SDK, these become re-exports with the site's client and instance passed in.
+ */
+
+/** Shares are out of 100,000. */
+const DENOMINATOR = 100_000;
+
+type Payee = PackageItem["payees"][number];
+
+/** One payee of a split wallet, with what it can take out now. */
+interface SplitPayee {
+  readonly index: number;
+  /** Paid through this artist account's payout address when nonzero. */
+  readonly artistId: bigint;
+  /** Paid at this fixed address when `artistId` is zero (else the currency marker). */
+  readonly account: Address;
+  /** Who is paid: the account's payout address, or `account` for a fixed payee. */
+  readonly paidTo: Address;
+  readonly share: number;
+  readonly percent: number;
+  /** ETH this payee can release now. */
+  readonly releasable: bigint;
+  /** ETH this payee has released so far. */
+  readonly released: bigint;
+}
+
+export interface Split {
+  /** The vault's address. ETH sent to it is held even before its wallet contract exists. */
+  readonly wallet: Address;
+  readonly payees: readonly SplitPayee[];
+}
+
+async function payoutOf(payee: Payee): Promise<Address> {
+  if (payee.artistId === 0n) return payee.account;
+  return getStreamClient()
+    .readContract({
+      address: getStreamInstance().addresses.accounts,
+      abi: accountsAbi,
+      functionName: "payoutAddress",
+      args: [payee.artistId],
+    })
+    .catch(() => getAddress(`0x${payee.artistId.toString(16).padStart(40, "0")}`));
+}
+
+/**
+ * The vault of a payee list: its address, and what each payee has released and
+ * can release now. SplitLedger `walletFor`, `releasable`, `released` (salt zero,
+ * as the terms module derives a work's seller vault).
+ */
+export async function readSplit(payees: readonly Payee[]): Promise<Split> {
+  const client = getStreamClient();
+  const ledger = { address: getStreamInstance().addresses.splitLedger, abi: splitLedgerAbi } as const;
+  const wallet = await client.readContract({ ...ledger, functionName: "walletFor", args: [payees, ZERO_HASH] });
+  const rows = await Promise.all(
+    payees.map(async (payee, index): Promise<SplitPayee> => {
+      const [releasable, released, paidTo] = await Promise.all([
+        client.readContract({ ...ledger, functionName: "releasable", args: [payees, ZERO_HASH, zeroAddress, BigInt(index)] }),
+        client.readContract({ ...ledger, functionName: "released", args: [wallet, zeroAddress, BigInt(index)] }),
+        payoutOf(payee),
+      ]);
+      return {
+        index,
+        artistId: payee.artistId,
+        account: payee.account,
+        paidTo,
+        share: payee.share,
+        percent: (payee.share / DENOMINATOR) * 100,
+        releasable,
+        released,
+      };
+    })
+  );
+  return { wallet, payees: rows };
+}
+
+/** The ERC-2981 royalty for a sale of `salePrice` (`royaltyInfo`). */
+export async function readRoyalty(token: Address, tokenId: bigint, salePrice: bigint): Promise<{ receiver: Address; amount: bigint }> {
+  const [receiver, amount] = await getStreamClient().readContract({
+    address: token,
+    abi: streamAbi,
+    functionName: "royaltyInfo",
+    args: [tokenId, salePrice],
+  });
+  return { receiver, amount };
+}
+
+const WALLET_CREATED = getAbiItem({ abi: splitLedgerAbi, name: "WalletCreated" });
+
+/**
+ * A vault by its address, from the event the ledger emitted when it was
+ * created; the payee list must derive the address. Null for a vault nobody has
+ * created yet.
+ */
+async function readVault(wallet: Address): Promise<Split | null> {
+  const logs = await scanLogs({ address: getStreamInstance().addresses.splitLedger, event: WALLET_CREATED, args: { wallet } });
+  const log = logs[0];
+  if (log?.args.salt !== ZERO_HASH) return null;
+  const split = await readSplit(log.args.payees);
+  return isAddressEqual(split.wallet, wallet) ? split : null;
+}
+
+/**
+ * Where a work's royalties go. They are not paid to the seller vault: they go to
+ * a royalty vault that splits them between the network's fee recipient and the
+ * seller vault. Null split when the receiver is the seller vault itself.
+ */
+export async function readRoyaltyVault(token: Address, tokenId: bigint): Promise<{
+  readonly receiver: Address;
+  readonly split: Split | null;
+  readonly sellerShare: SplitPayee | null;
+}> {
+  const client = getStreamClient();
+  const work = await client.readContract({ address: token, abi: streamAbi, functionName: "workOf", args: [tokenId] });
+  const receiver = work.royaltyReceiver;
+  if (isAddressEqual(receiver, zeroAddress)) return { receiver, split: null, sellerShare: null };
+  const split = await readVault(receiver).catch(() => null);
+  let sellerShare: SplitPayee | null = null;
+  if (split?.payees.length === 2 && split.payees.every((payee) => payee.artistId === 0n)) {
+    for (const payee of split.payees) {
+      const isVault = await client.readContract({
+        address: getStreamInstance().addresses.splitLedger,
+        abi: splitLedgerAbi,
+        functionName: "isWallet",
+        args: [payee.account],
+      });
+      if (isVault) sellerShare = payee;
+    }
+  }
+  return { receiver, split: sellerShare ? split : null, sellerShare };
+}
+
+/** What the revenue escrow holds for a wallet in ETH: payments that could not be delivered. */
+export async function readEscrow(wallet: Address): Promise<{ readonly owed: bigint; readonly expirableNow: bigint } | null> {
+  const escrow = getStreamInstance().addresses.revenueEscrow;
+  if (!escrow) return null;
+  const client = getStreamClient();
+  const block = await client.getBlock({ blockTag: "latest" });
+  const [owed, expirableNow] = await Promise.all([
+    client.readContract({ address: escrow, abi: revenueEscrowAbi, functionName: "owed", args: [wallet, CURRENCY_ETH] }),
+    client.readContract({ address: escrow, abi: revenueEscrowAbi, functionName: "expirableAt", args: [wallet, CURRENCY_ETH, block.timestamp] }),
+  ]);
+  return { owed, expirableNow };
+}
+
+const TRANSFER_SINGLE = getAbiItem({ abi: streamEditionsAbi, name: "TransferSingle" });
+const TRANSFER_BATCH = getAbiItem({ abi: streamEditionsAbi, name: "TransferBatch" });
+
+/** Editions of a work in circulation and who holds them, from the editions token's transfer events. */
+export async function readEditionHolders(editionsToken: Address, tokenId: bigint): Promise<{
+  readonly supply: bigint;
+  readonly holders: readonly { readonly holder: Address; readonly count: bigint }[];
+}> {
+  const [singles, batches] = await Promise.all([
+    scanLogs({ address: editionsToken, event: TRANSFER_SINGLE }),
+    scanLogs({ address: editionsToken, event: TRANSFER_BATCH }),
+  ]);
+  const moves: { from: Address; to: Address; value: bigint; block: bigint; index: number }[] = [];
+  for (const log of singles) {
+    if (log.args.id === tokenId) moves.push({ from: log.args.from, to: log.args.to, value: log.args.value, block: log.blockNumber, index: log.logIndex });
+  }
+  for (const log of batches) {
+    log.args.ids.forEach((id, i) => {
+      if (id === tokenId) moves.push({ from: log.args.from, to: log.args.to, value: log.args.values[i] ?? 0n, block: log.blockNumber, index: log.logIndex });
+    });
+  }
+  moves.sort((a, b) => {
+    if (a.block !== b.block) return a.block < b.block ? -1 : 1;
+    return a.index - b.index;
+  });
+  const balances = new Map<string, { holder: Address; count: bigint }>();
+  let supply = 0n;
+  const adjust = (holder: Address, delta: bigint) => {
+    const key = holder.toLowerCase();
+    const entry = balances.get(key) ?? { holder, count: 0n };
+    entry.count += delta;
+    balances.set(key, entry);
+  };
+  for (const move of moves) {
+    if (isAddressEqual(move.from, zeroAddress)) supply += move.value;
+    else adjust(move.from, -move.value);
+    if (isAddressEqual(move.to, zeroAddress)) supply -= move.value;
+    else adjust(move.to, move.value);
+  }
+  const holders = [...balances.values()].filter((entry) => entry.count > 0n).sort((a, b) => (a.count > b.count ? -1 : 1));
+  return { supply, holders };
+}

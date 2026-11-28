@@ -12,9 +12,10 @@ import "@/i18n/namespaces/stream-sepolia";
 import { getStreamInstance } from "@/lib/stream/instances";
 import { readWorkPageFacts, type WorkPageFacts } from "@/lib/stream/workPage";
 
-import { formatCount, sepoliaAddressUrl, shortAddress } from "./format";
+import { formatCount, formatEth, formatShare, sepoliaAddressUrl, shortAddress } from "./format";
 import { CARD, LABEL } from "./OneOfOnePanel";
 import { StreamIdentity } from "./StreamIdentity";
+import { EditionHolders, RoyaltyRows } from "./WorkMoney";
 
 const LINK = "tw-text-primary-300 tw-underline tw-underline-offset-4 hover:tw-text-primary-400";
 
@@ -87,7 +88,7 @@ const CHECK_KEYS: Record<WorkPageFacts["files"][number]["check"], MessageKey> = 
 };
 
 function percent(value: number, locale: ReturnType<typeof useBrowserLocale>): string {
-  return `${formatCount(Math.round(value * 1000) / 1000, locale)}%`;
+  return formatShare(value, locale);
 }
 
 function licenseText(license: WorkPageFacts["license"], locale: ReturnType<typeof useBrowserLocale>): string {
@@ -110,11 +111,14 @@ export function WorkFacts({
   tokenId,
   firstStartTx,
   curated,
+  editionsToken,
 }: {
   readonly token: Address;
   readonly tokenId: bigint;
   readonly firstStartTx: Hex | null;
   readonly curated: boolean;
+  /** The editions token, for a work with editions (supply and holders are shown). */
+  readonly editionsToken?: Address | null | undefined;
 }) {
   const locale = useBrowserLocale();
   const facts = useQuery({
@@ -178,18 +182,25 @@ export function WorkFacts({
             })}
           </Row>
           <Row term={t(locale, "streamSepolia.facts.royaltyTo")}>
-            <StreamIdentity address={data.royalty.receiver} />
+            <AddressLink address={data.royalty.receiver} />
           </Row>
+          <RoyaltyRows token={token} tokenId={tokenId} />
           {data.split ? (
             <>
               <Row term={t(locale, "streamSepolia.facts.vault")}>
-                <AddressLink address={data.split.vault} />
+                <AddressLink address={data.split.wallet} />
               </Row>
               {data.split.payees.map((payee) => (
-                <Row key={`${payee.artistId}-${payee.account}`} term={t(locale, "streamSepolia.facts.payee")}>
+                <Row key={payee.index} term={t(locale, "streamSepolia.facts.payee")}>
                   <span className="tw-block">
                     {t(locale, "streamSepolia.facts.payeeValue", { percent: percent(payee.percent, locale) })}{" "}
-                    <StreamIdentity address={payee.wallet} />
+                    <StreamIdentity address={payee.paidTo} />
+                  </span>
+                  <span className="tw-block tw-text-xs tw-text-iron-400">
+                    {t(locale, "streamSepolia.money.payeeFlow", {
+                      released: formatEth(payee.released, locale),
+                      releasable: formatEth(payee.releasable, locale),
+                    })}
                   </span>
                   <span className="tw-block tw-text-xs tw-text-iron-500">
                     {t(locale, "streamSepolia.facts.artistId")}{" "}
@@ -202,6 +213,7 @@ export function WorkFacts({
             <Row term={t(locale, "streamSepolia.facts.vault")}>{t(locale, "streamSepolia.facts.splitUnknown")}</Row>
           )}
         </FactCard>
+        {data.editionMaster && editionsToken ? <EditionHolders editionsToken={editionsToken} tokenId={tokenId} /> : null}
       </div>
     </section>
   );

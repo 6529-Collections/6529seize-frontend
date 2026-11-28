@@ -59,6 +59,7 @@ const CONTRACTS = [
   ["SplitLedger", "abi/SplitLedger.json", "splitLedgerAbi"],
   ["PackageRegistry", "abi/PackageRegistry.json", "packageRegistryAbi"],
   ["AssetAllowlist", "abi/AssetAllowlist.json", "assetAllowlistAbi"],
+  ["RevenueEscrow", "abi/RevenueEscrow.json", "revenueEscrowAbi"],
 ];
 
 /**
@@ -68,7 +69,7 @@ const CONTRACTS = [
  */
 const ABI_ALLOW = {
   Accounts: {
-    functions: ["artist", "artistIdOf", "editions", "register", "stream"],
+    functions: ["artist", "artistIdOf", "editions", "payoutAddress", "register", "stream"],
     events: [],
   },
   AssetAllowlist: {
@@ -106,6 +107,10 @@ const ABI_ALLOW = {
     ],
     events: [],
   },
+  RevenueEscrow: {
+    functions: ["expirableAt", "owed"],
+    events: [],
+  },
   SaleStarter: {
     functions: ["start"],
     events: [],
@@ -115,19 +120,19 @@ const ABI_ALLOW = {
     events: [],
   },
   SplitLedger: {
-    functions: ["network", "releasable", "release", "released", "walletFor"],
-    events: [],
+    functions: ["isWallet", "network", "releasable", "release", "released", "walletFor"],
+    events: ["WalletCreated"],
   },
   Stream6529: {
     functions: [
       "approve", "collectionCount", "collectionOf", "createCollection", "facts", "itemHashOf", "name",
-      "ownerOf", "tokenOfContent", "tokenURI", "workOf",
+      "ownerOf", "royaltyInfo", "tokenOfContent", "tokenURI", "workOf",
     ],
     events: ["CollectionCreated", "WorkMinted"],
   },
   StreamEditions6529: {
     functions: ["name", "stream"],
-    events: [],
+    events: ["EditionSupplySealed", "TransferBatch", "TransferSingle"],
   },
   StreamWorkFacts6529: {
     functions: ["cc0TextFileId", "factsOf", "markOnChainComplete", "open"],
@@ -167,6 +172,8 @@ const RECORD_ADDRESSES = [
   ["StreamEditions6529", "streamEditions"],
   ["StreamWorkFacts6529", "workFacts"],
   ["MuseumVault", "museumVault"],
+  ["RevenueEscrow", "revenueEscrow"],
+  ["FeeRecipientVault", "feeVault"],
 ];
 
 const ADDRESS = /^0x[0-9a-fA-F]{40}$/;

@@ -53,6 +53,10 @@ interface StreamInstance {
     readonly streamEditions: Address;
     readonly workFacts: Address;
     readonly museumVault: Address;
+    /** RevenueEscrow: payments that could not be delivered, held until someone flushes them (synced from r9 on). */
+    readonly revenueEscrow?: Address | undefined;
+    /** The network's fee vault (FeeRecipientVault; synced from r9 on). */
+    readonly feeVault?: Address | undefined;
     /** The test-only open gate, where the instance has one. */
     readonly openGate?: Address | undefined;
   };
