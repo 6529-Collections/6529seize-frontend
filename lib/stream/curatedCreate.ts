@@ -6,6 +6,7 @@ import {
   parseEventLogs,
   sha256,
   toBytes,
+  toHex,
   type Address,
   type Hex,
 } from "viem";
@@ -24,7 +25,7 @@ import { chainDeadline, deadlineStillUsable } from "./chainTime";
 import { getStreamClient } from "./client";
 import type { StoredFile } from "./content";
 import { cc0TextFileId, fileIdOf, tokenIdFromStart, type CreateIo, type SigningIo } from "./create";
-import { assertRunWallet, CreateRunError } from "./createErrors";
+import { assertRunWallet, assertSignedBy, CreateRunError, sendWithKeptSignature } from "./createErrors";
 import { acceptanceTypedData, moveTypedData, type PackageAcceptance } from "./curatedSigning";
 import { profileDocHashOf, profileIdOf, walletProof } from "./independent";
 import { getStreamInstance } from "./instances";
@@ -69,7 +70,7 @@ export interface CuratedWorkContext {
   packageRoot?: Hex;
   tokenId?: bigint;
   /** Signatures kept after a failed send, so "Continue" does not ask the wallet again. */
-  heldAcceptance?: { readonly acceptance: PackageAcceptance; readonly signature: Hex };
+  heldAcceptance?: { readonly packageRoot: Hex; readonly acceptance: PackageAcceptance; readonly signature: Hex };
   heldMove?: { readonly move: MoveToStream; readonly signature: Hex };
 }
 
@@ -118,7 +119,12 @@ const SHARED_COLLECTION_NAME = "6529 Stream test works";
 /** The shared test collection's ID, or null if nobody has created it yet. Reads the chain, so a reload or lost receipt finds it. */
 async function findSharedCollection(): Promise<bigint | null> {
   const client = getStreamClient();
-  const stream = getStreamInstance().addresses.stream;
+  const instance = getStreamInstance();
+  const stream = instance.addresses.stream;
+  if (instance.sharedCollectionId !== undefined) {
+    const pinned = await client.readContract({ address: stream, abi: streamAbi, functionName: "collectionOf", args: [instance.sharedCollectionId] });
+    if (pinned.name === SHARED_COLLECTION_NAME) return instance.sharedCollectionId;
+  }
   const count = await client.readContract({ address: stream, abi: streamAbi, functionName: "collectionCount" });
   const ids: bigint[] = [];
   for (let id = count; id >= 1n; id--) ids.push(id);
@@ -130,19 +136,35 @@ async function findSharedCollection(): Promise<bigint | null> {
   return matches.at(-1) ?? null;
 }
 
+/** The token minted from an image, or 0n; and the item hash it was minted from (null if that read fails, e.g. burned). */
+async function mintedFromContent(contentHash: Hex): Promise<{ tokenId: bigint; itemHash: Hex | null }> {
+  const client = getStreamClient();
+  const stream = getStreamInstance().addresses.stream;
+  const tokenId = await client.readContract({ address: stream, abi: streamAbi, functionName: "tokenOfContent", args: [contentHash] });
+  if (tokenId === 0n) return { tokenId, itemHash: null };
+  const itemHash = await client
+    .readContract({ address: stream, abi: streamAbi, functionName: "itemHashOf", args: [tokenId] })
+    .catch(() => null);
+  return { tokenId, itemHash };
+}
+
 /**
  * Checks before any paid step: the gate still creates collections and approves
  * packages (the network can close it at once), and the image is not already a
  * work on this instance (a content hash mints once). An image already minted
- * passes only when the same artist minted it, so a resumed run can finish.
+ * passes only when it was minted from exactly the item this run builds (same
+ * artist, collection, files and edition setting), so a resumed run can finish.
  */
 export async function curatedPreflight(args: {
   readonly media: StoredFile;
+  readonly record: StoredFile;
+  readonly editionCap: number | null;
   readonly account: Address;
 }): Promise<{ sharedCollectionId: bigint | null }> {
   const client = getStreamClient();
   const instance = getStreamInstance();
-  const probeRoot = keccak256(toBytes(`6529 stream page gate check ${args.account}`));
+  // A fresh random root each time: a fixed one could be registered by anyone to make the probe fail.
+  const probeRoot = toHex(crypto.getRandomValues(new Uint8Array(32)));
   const [evidenceHash, attestation] = await client.readContract({
     address: gate(),
     abi: openGateAbi,
@@ -172,19 +194,47 @@ export async function curatedPreflight(args: {
       .catch((error: unknown) => (isRevert(error) ? false : Promise.reject(error))),
   ]);
   if (!collectionsOpen || !packagesOpen) throw new CreateRunError("gateClosed", "the test gate is closed");
-  const minted = await client.readContract({
-    address: instance.addresses.stream,
-    abi: streamAbi,
-    functionName: "tokenOfContent",
-    args: [args.media.sha256],
-  });
-  const sharedCollectionId = await findSharedCollection();
-  if (minted === 0n) return { sharedCollectionId };
-  const work = await client.readContract({ address: instance.addresses.stream, abi: streamAbi, functionName: "workOf", args: [minted] });
-  if (work.artistId !== (await artistIdFor(args.account))) {
+  const [minted, sharedCollectionId] = await Promise.all([mintedFromContent(args.media.sha256), findSharedCollection()]);
+  if (minted.tokenId === 0n) return { sharedCollectionId };
+  // Already minted: only from this very item (a resumed run). Without the shared collection it cannot be.
+  if (minted.itemHash === null || sharedCollectionId === null) {
+    throw new CreateRunError("contentMinted", "this image is already a work on this instance");
+  }
+  const item = buildItem(
+    await curatedDraftOf({
+      artist: args.account,
+      artistId: await artistIdFor(args.account),
+      collectionId: sharedCollectionId,
+      media: args.media,
+      record: args.record,
+      editionCap: args.editionCap,
+    })
+  );
+  if (itemHashOf(item) !== minted.itemHash) {
     throw new CreateRunError("contentMinted", "this image is already a work on this instance");
   }
   return { sharedCollectionId };
+}
+
+/** The draft of a run's item, from what the page shows (pure, except the CC0 text file ID read). */
+async function curatedDraftOf(args: {
+  readonly artist: Address;
+  readonly artistId: bigint;
+  readonly collectionId: bigint;
+  readonly media: StoredFile;
+  readonly record: StoredFile;
+  readonly editionCap: number | null;
+}) {
+  return {
+    artist: args.artist,
+    artistId: args.artistId,
+    collectionId: args.collectionId,
+    contentHash: args.media.sha256,
+    primaryFileId: fileIdOf(args.media),
+    recordFileId: fileIdOf(args.record),
+    cc0TextFileId: await cc0TextFileId(),
+    edition: args.editionCap === null ? undefined : { maxCount: args.editionCap },
+  };
 }
 
 /** Uses the shared test collection, creating it through the gate only if nobody has yet. */
@@ -223,18 +273,16 @@ export async function ensureCollection(context: CuratedWorkContext, io: CreateIo
  */
 async function prepareCuratedItem(context: CuratedWorkContext) {
   if (context.collectionId === null) throw new CreateRunError("failed", "no collection yet");
-  context.primaryFileId ??= fileIdOf(context.media);
-  context.recordFileId ??= fileIdOf(context.record);
-  const draft = {
+  const draft = await curatedDraftOf({
     artist: context.artist,
     artistId: await ensureArtistId(context),
     collectionId: context.collectionId,
-    contentHash: context.media.sha256,
-    primaryFileId: context.primaryFileId,
-    recordFileId: context.recordFileId,
-    cc0TextFileId: await cc0TextFileId(),
-    edition: context.editionCap === null ? undefined : { maxCount: context.editionCap },
-  };
+    media: context.media,
+    record: context.record,
+    editionCap: context.editionCap,
+  });
+  context.primaryFileId ??= draft.primaryFileId;
+  context.recordFileId ??= draft.recordFileId;
   const item = buildItem(draft);
   const itemHash = itemHashOf(item);
   const packageRoot = oneItemPackageRoot(itemHash);
@@ -331,15 +379,19 @@ export async function acceptCuratedPackage(context: CuratedWorkContext, io: Sign
   });
   if (accepted !== 0n) return false;
   const { acceptance, signature } = await acceptanceSignature(context, io, packageRoot);
-  // Kept until the send succeeds: a failed or rejected send reuses it on "Continue".
-  context.heldAcceptance = { acceptance, signature };
-  await io.send(
-    streamTx({
-      address: registry,
-      abi: packageRegistryAbi,
-      functionName: "acceptPackage",
-      args: [packageRoot, acceptance, walletProof(io.account, signature)],
-    })
+  // Kept until the send succeeds, so a rejected or lost send reuses it; dropped if the contract refuses it.
+  context.heldAcceptance = { packageRoot, acceptance, signature };
+  await sendWithKeptSignature(
+    () =>
+      io.send(
+        streamTx({
+          address: registry,
+          abi: packageRegistryAbi,
+          functionName: "acceptPackage",
+          args: [packageRoot, acceptance, walletProof(io.account, signature)],
+        })
+      ),
+    () => delete context.heldAcceptance
   );
   delete context.heldAcceptance;
   return true;
@@ -348,7 +400,11 @@ export async function acceptCuratedPackage(context: CuratedWorkContext, io: Sign
 /** The acceptance kept from an earlier try while it is still usable, else a new signature. */
 async function acceptanceSignature(context: CuratedWorkContext, io: SigningIo, packageRoot: Hex) {
   const held = context.heldAcceptance;
-  if (held && sameAddress(held.acceptance.account, io.account) && (await deadlineStillUsable(held.acceptance.deadline))) {
+  if (
+    held?.packageRoot === packageRoot &&
+    sameAddress(held.acceptance.account, io.account) &&
+    (await deadlineStillUsable(held.acceptance.deadline))
+  ) {
     return held;
   }
   const client = getStreamClient();
@@ -368,7 +424,9 @@ async function acceptanceSignature(context: CuratedWorkContext, io: SigningIo, p
   if (hashTypedData(typedData) !== expected) {
     throw new CreateRunError("digestMismatch", "PackageAcceptance typed data does not match the contract");
   }
-  return { acceptance, signature: await io.signTypedData(typedData) };
+  const signature = await io.signTypedData(typedData);
+  await assertSignedBy({ ...typedData, signature } as never, io.account);
+  return { acceptance, signature };
 }
 
 /** The artist's first unused move nonce, read 32 at a time. */
@@ -394,13 +452,10 @@ export async function nextMoveNonce(artistId: bigint): Promise<bigint> {
  * else's work: that stops the run instead of being adopted.
  */
 async function mintedTokenOf(context: CuratedWorkContext, itemHash: Hex): Promise<bigint> {
-  const client = getStreamClient();
-  const stream = getStreamInstance().addresses.stream;
-  const minted = await client.readContract({ address: stream, abi: streamAbi, functionName: "tokenOfContent", args: [context.media.sha256] });
-  if (minted === 0n) return 0n;
-  const mintedItem = await client.readContract({ address: stream, abi: streamAbi, functionName: "itemHashOf", args: [minted] });
-  if (mintedItem !== itemHash) throw new CreateRunError("contentMinted", "this image is already another work");
-  return minted;
+  const minted = await mintedFromContent(context.media.sha256);
+  if (minted.tokenId === 0n) return 0n;
+  if (minted.itemHash !== itemHash) throw new CreateRunError("contentMinted", "this image is already another work");
+  return minted.tokenId;
 }
 
 /** The artist signs the move; the starter then mints the work into the auction and opens its record. */
@@ -423,13 +478,17 @@ export async function startCuratedSale(context: CuratedWorkContext, io: SigningI
     deadline: move.deadline,
     signature: walletProof(io.account, signature),
   });
-  const receipt = await io.send(
-    streamTx({
-      address: instance.addresses.saleStarter,
-      abi: saleStarterAbi,
-      functionName: "start",
-      args: [instance.addresses.englishAuction, instance.addresses.stream, request, mediaList],
-    })
+  const receipt = await sendWithKeptSignature(
+    () =>
+      io.send(
+        streamTx({
+          address: instance.addresses.saleStarter,
+          abi: saleStarterAbi,
+          functionName: "start",
+          args: [instance.addresses.englishAuction, instance.addresses.stream, request, mediaList],
+        })
+      ),
+    () => delete context.heldMove
   );
   delete context.heldMove;
   const tokenId = tokenIdFromStart(receipt, instance.addresses.stream);
@@ -465,7 +524,9 @@ async function moveSignature(context: CuratedWorkContext, io: SigningIo, artistI
   if (hashTypedData(typedData) !== expected) {
     throw new CreateRunError("digestMismatch", "MoveToStream typed data does not match the contract");
   }
-  return { move, signature: await io.signTypedData(typedData) };
+  const signature = await io.signTypedData(typedData);
+  await assertSignedBy({ ...typedData, signature } as never, io.account);
+  return { move, signature };
 }
 
 async function ensureCuratedStarted(context: CuratedWorkContext, account: Address) {

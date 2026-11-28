@@ -9,6 +9,7 @@ import "@/i18n/namespaces/stream-sepolia";
 import type { StoredFile } from "@/lib/stream/content";
 import {
   approveIndependentItem,
+  independentPreflight,
   openIndependentEdition,
   openWorkRecord,
   startIndependentSale,
@@ -76,6 +77,8 @@ function IndependentSteps({
       label: t(locale, "streamSepolia.create.step.media"),
       help: t(locale, "streamSepolia.create.step.mediaHelp", { count: chunks + 1 }),
       run: async (ctx, io) => {
+        // Nothing is paid for an image that is already another work in this contract.
+        await independentPreflight(ctx, io.account);
         const { fileId, sent } = await storeFile(ctx.media, io);
         ctx.primaryFileId = fileId;
         return sent;

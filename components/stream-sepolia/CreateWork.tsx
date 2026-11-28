@@ -192,7 +192,7 @@ function StreamDoor({ viewer }: { readonly viewer: Address | undefined }) {
       curated
       product={t(locale, "streamSepolia.product.stream")}
       editionsAvailable
-      run={({ draft, viewer: artist, onDone }) => <CuratedRun draft={draft} viewer={artist} onDone={onDone} />}
+      run={({ draft, viewer: artist, onDone }) => <CuratedRun key={artist} draft={draft} viewer={artist} onDone={onDone} />}
     />
   );
 }
@@ -224,6 +224,7 @@ function IndependentDoor({ viewer }: { readonly viewer: Address | undefined }) {
       aside={editionsListed ? null : <DeployEditionsContract oneOfOne={oneOfOne} existing={editions} />}
       run={({ draft, viewer: artist, onDone }) => (
         <IndependentRun
+          key={artist}
           viewer={artist}
           token={oneOfOne.token}
           editionsToken={editionsListed?.token ?? null}

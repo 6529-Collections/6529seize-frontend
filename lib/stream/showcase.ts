@@ -45,12 +45,19 @@ export function arrangeShelves(sales: readonly SaleSummary[], now: number): Reco
   };
 }
 
+/** A sale's standing bid; without a bidder the bid field holds the reserve, which is no bid. */
+function standingBid(sale: SaleSummary): bigint {
+  return isZeroAddress(sale.bidder) ? 0n : sale.bid;
+}
+
 /** The work to show large: the live sale with the highest bid, else the most recently sold work. */
 export function pickFeatured(sales: readonly SaleSummary[], now: number): SaleSummary | null {
   const live = sales.filter((sale) => isLive(sale, now));
   if (live.length > 0) {
     return [...live].sort((a, b) => {
-      if (a.bid !== b.bid) return a.bid > b.bid ? -1 : 1;
+      const bidA = standingBid(a);
+      const bidB = standingBid(b);
+      if (bidA !== bidB) return bidA > bidB ? -1 : 1;
       return Number(a.endTime - b.endTime);
     })[0]!;
   }

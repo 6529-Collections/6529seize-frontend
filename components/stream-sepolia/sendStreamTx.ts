@@ -10,6 +10,7 @@ import {
 } from "viem";
 
 import { getStreamClient, STREAM_CHAIN } from "@/lib/stream/client";
+import { streamErrorName } from "@/lib/stream/errorNames";
 
 export interface TxRequest {
   readonly address: Address;
@@ -50,7 +51,8 @@ export function errorNameOf(error: unknown): string {
     }
     const reverted = error.walk((cause) => cause instanceof ContractFunctionRevertedError);
     if (reverted instanceof ContractFunctionRevertedError) {
-      return reverted.data?.errorName ?? reverted.reason ?? "failed";
+      // The called contract's ABI may not hold the error (it reverted in another contract): decode against all of them.
+      return reverted.data?.errorName ?? streamErrorName(reverted.raw) ?? reverted.reason ?? "failed";
     }
     if (/user rejected|user denied/i.test(error.message)) return "rejected";
     return "failed";

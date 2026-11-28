@@ -8,7 +8,7 @@ import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/stream-sepolia";
 import { artistIdFor } from "@/lib/stream/accounts";
-import type { IndependentContract } from "@/lib/stream/activity";
+import { readMyCollections, type IndependentContract } from "@/lib/stream/activity";
 import { deployIndependent, listIndependent, type HeldListing } from "@/lib/stream/create";
 import {
   independent721Config,
@@ -63,6 +63,12 @@ export function DeployContract({
       help: t(locale, "streamSepolia.contract.step.deployHelp"),
       run: async (ctx, io) => {
         if (ctx.token ?? known) return false;
+        // A deploy whose receipt was lost is on chain already: find it instead of deploying a second contract.
+        const deployed = artistContracts(await readMyCollections(io.account)).oneOfOne;
+        if (deployed) {
+          ctx.token = deployed.token;
+          return false;
+        }
         ctx.token = await deployIndependent({
           editions: false,
           salt: randomSalt(),
@@ -139,6 +145,13 @@ export function DeployEditionsContract({
       help: t(locale, "streamSepolia.contract.step.deployEditionsHelp"),
       run: async (ctx, io) => {
         if (ctx.token ?? known) return false;
+        const deployed = (await readMyCollections(io.account)).find(
+          (entry) => entry.editions && entry.partner !== null && sameAddress(entry.partner, oneOfOne.token)
+        );
+        if (deployed) {
+          ctx.token = deployed.token;
+          return false;
+        }
         ctx.token = await deployIndependent({
           editions: true,
           salt: randomSalt(),

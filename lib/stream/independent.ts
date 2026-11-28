@@ -193,3 +193,19 @@ export async function listingSubject(args: {
 export function walletProof(wallet: Address, signature: Hex): Hex {
   return `${wallet.toLowerCase()}${signature.slice(2)}` as Hex;
 }
+
+/**
+ * Whether a contract is an Independent Stream contract in good standing: its
+ * listing in the registry is active. A work page shows nothing else: any
+ * contract can answer `workOf` and `tokenURI`, so an unlisted one could dress
+ * itself as a Stream work by a real artist.
+ */
+export async function isListedIndependent(token: Address): Promise<boolean> {
+  const listing = await getStreamClient().readContract({
+    address: getStreamInstance().addresses.independentRegistry,
+    abi: independentRegistryAbi,
+    functionName: "listingOf",
+    args: [token],
+  });
+  return listing.status === LISTING_ACTIVE;
+}

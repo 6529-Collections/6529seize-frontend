@@ -10,9 +10,9 @@ import { t } from "@/i18n/messages";
 import type { MessageKey } from "@/i18n/messages/en-US.complete";
 import "@/i18n/namespaces/stream-sepolia";
 import { getStreamInstance } from "@/lib/stream/instances";
-import { readWorkPageFacts, type WorkPageFacts } from "@/lib/stream/workPage";
+import { readWorkPageFacts, type FactSource, type WorkPageFacts } from "@/lib/stream/workPage";
 
-import { formatCount, formatEth, formatShare, sepoliaAddressUrl, shortAddress } from "./format";
+import { formatCount, formatEth, formatShare, sepoliaAddressUrl, sepoliaTxUrl, shortAddress } from "./format";
 import { CARD, LABEL } from "./OneOfOnePanel";
 import { StreamIdentity } from "./StreamIdentity";
 import { EditionHolders, RoyaltyRows } from "./WorkMoney";
@@ -36,11 +36,40 @@ function Row({ term, children }: { readonly term: string; readonly children: Rea
   );
 }
 
-/** Where a card's facts were read: contract, function, address and the Solidity source. */
-function Source({ source }: { readonly source: WorkPageFacts["sources"]["work"] }) {
-  const locale = useBrowserLocale();
+/** Bidi controls (LRE…RLO, LRI…PDI, LRM, RLM) that could reorder text around a name. */
+function isBidiControl(codePoint: number): boolean {
   return (
-    <p className="tw-m-0 tw-mt-3 tw-border-0 tw-border-t tw-border-solid tw-border-white/[0.07] tw-pt-3 tw-text-xs tw-text-iron-500">
+    (codePoint >= 0x202a && codePoint <= 0x202e) ||
+    (codePoint >= 0x2066 && codePoint <= 0x2069) ||
+    codePoint === 0x200e ||
+    codePoint === 0x200f
+  );
+}
+
+/** A name anyone could set on chain, without bidi controls. */
+function displayName(name: string): string {
+  let out = "";
+  for (const char of name) {
+    if (!isBidiControl(char.codePointAt(0) ?? 0)) out += char;
+  }
+  return out;
+}
+
+/** One place a card's facts were read: a contract (function, address, Solidity source) or a transaction. */
+function SourceLine({ source }: { readonly source: FactSource }) {
+  const locale = useBrowserLocale();
+  if (source.kind === "transaction") {
+    return (
+      <span className="tw-block">
+        {t(locale, "streamSepolia.facts.payeesFromTx")}{" "}
+        <a href={sepoliaTxUrl(source.hash)} target="_blank" rel="noreferrer" className={LINK}>
+          {`${source.hash.slice(0, 10)}…${source.hash.slice(-8)}`}
+        </a>
+      </span>
+    );
+  }
+  return (
+    <span className="tw-block">
       {t(locale, "streamSepolia.facts.readFrom", { contract: source.contract, reads: source.reads })}{" "}
       <a href={sepoliaAddressUrl(source.address)} target="_blank" rel="noreferrer" className={LINK}>
         {shortAddress(source.address)}
@@ -49,24 +78,28 @@ function Source({ source }: { readonly source: WorkPageFacts["sources"]["work"] 
       <a href={source.url} target="_blank" rel="noreferrer" className={LINK}>
         {t(locale, "streamSepolia.facts.source")}
       </a>
-    </p>
+    </span>
   );
 }
 
 function FactCard({
   title,
-  source,
+  sources,
   children,
 }: {
   readonly title: string;
-  readonly source: WorkPageFacts["sources"]["work"];
+  readonly sources: readonly FactSource[];
   readonly children: ReactNode;
 }) {
   return (
     <section className={CARD} aria-label={title}>
       <h3 className={`${LABEL} tw-mb-3`}>{title}</h3>
       <dl className="tw-m-0 tw-grid tw-grid-cols-[auto_minmax(0,1fr)] tw-gap-x-4 tw-gap-y-2 tw-text-sm">{children}</dl>
-      <Source source={source} />
+      <p className="tw-m-0 tw-mt-3 tw-flex tw-flex-col tw-gap-1 tw-border-0 tw-border-t tw-border-solid tw-border-white/[0.07] tw-pt-3 tw-text-xs tw-text-iron-500">
+        {sources.map((source) => (
+          <SourceLine key={source.kind === "contract" ? `${source.address}:${source.reads}` : source.hash} source={source} />
+        ))}
+      </p>
     </section>
   );
 }
@@ -105,6 +138,27 @@ function AddressLink({ address }: { readonly address: Address }) {
   );
 }
 
+/** A file's type, size, recorded hash and check; a short note when its details could not be read. */
+function FileDetails({ file }: { readonly file: WorkPageFacts["files"][number] }) {
+  const locale = useBrowserLocale();
+  if (file.mimeType === null || file.length === null || file.sha256 === null) {
+    return <span className="tw-block tw-text-xs tw-text-iron-400">{t(locale, "streamSepolia.facts.fileUnreadable")}</span>;
+  }
+  return (
+    <>
+      <span className="tw-block">
+        {file.mimeType} · {t(locale, "streamSepolia.facts.size", { kb: formatCount(Math.ceil(Number(file.length) / 1024), locale) })}
+      </span>
+      <span className="tw-block">
+        {t(locale, "streamSepolia.facts.sha256")} <Hash value={file.sha256} />
+      </span>
+      <span className={`tw-block tw-text-xs ${file.check === "mismatch" ? "tw-text-red" : "tw-text-iron-400"}`}>
+        {t(locale, CHECK_KEYS[file.check])}
+      </span>
+    </>
+  );
+}
+
 /** The permanent facts the chain holds about a work: identity, files, record, licence and money. */
 export function WorkFacts({
   token,
@@ -130,6 +184,10 @@ export function WorkFacts({
   const data = facts.data;
   const yes = t(locale, "streamSepolia.facts.yes");
   const no = t(locale, "streamSepolia.facts.no");
+  const collectionName = t(locale, "streamSepolia.facts.collectionValue", {
+    id: data.collection.id.toString(),
+    name: displayName(data.collection.name),
+  });
   return (
     <section aria-labelledby="stream-facts" className="tw-mt-10">
       <h2 id="stream-facts" className="tw-m-0 tw-text-xl tw-font-semibold tw-text-iron-50">
@@ -137,12 +195,14 @@ export function WorkFacts({
       </h2>
       <p className="tw-m-0 tw-mt-1 tw-text-sm tw-text-iron-400">{t(locale, "streamSepolia.facts.intro")}</p>
       <div className="tw-mt-4 tw-grid tw-gap-4 md:tw-grid-cols-2">
-        <FactCard title={t(locale, "streamSepolia.facts.work")} source={data.sources.work}>
+        <FactCard title={t(locale, "streamSepolia.facts.work")} sources={data.sources.work}>
           <Row term={t(locale, "streamSepolia.facts.itemHash")}>
             <Hash value={data.itemHash} />
           </Row>
           <Row term={t(locale, "streamSepolia.facts.collection")}>
-            {t(locale, "streamSepolia.facts.collectionValue", { id: data.collection.id.toString(), name: data.collection.name })}
+            <span className="tw-block tw-truncate" title={collectionName}>
+              {collectionName}
+            </span>
           </Row>
           <Row term={t(locale, "streamSepolia.facts.serial")}>{formatCount(data.serial, locale)}</Row>
           <Row term={t(locale, "streamSepolia.facts.kind")}>
@@ -150,32 +210,24 @@ export function WorkFacts({
           </Row>
           <Row term={t(locale, "streamSepolia.facts.firstSale")}>{t(locale, OUTCOME_KEYS[data.firstSale])}</Row>
         </FactCard>
-        <FactCard title={t(locale, "streamSepolia.facts.files")} source={data.sources.files}>
+        <FactCard title={t(locale, "streamSepolia.facts.files")} sources={data.sources.files}>
           {data.files.length === 0 ? (
             <Row term="">{t(locale, "streamSepolia.facts.noFiles")}</Row>
           ) : (
             data.files.map((file) => (
               <Row key={file.fileId} term={t(locale, `streamSepolia.facts.role.${file.role}`)}>
-                <span className="tw-block">
-                  {file.mimeType} · {t(locale, "streamSepolia.facts.size", { kb: formatCount(Math.ceil(Number(file.length) / 1024), locale) })}
-                </span>
-                <span className="tw-block">
-                  {t(locale, "streamSepolia.facts.sha256")} <Hash value={file.sha256} />
-                </span>
-                <span className={`tw-block tw-text-xs ${file.check === "mismatch" ? "tw-text-red" : "tw-text-iron-400"}`}>
-                  {t(locale, CHECK_KEYS[file.check])}
-                </span>
+                <FileDetails file={file} />
               </Row>
             ))
           )}
         </FactCard>
-        <FactCard title={t(locale, "streamSepolia.facts.recordTitle")} source={data.sources.record}>
+        <FactCard title={t(locale, "streamSepolia.facts.recordTitle")} sources={data.sources.record}>
           <Row term={t(locale, "streamSepolia.facts.recordOpened")}>{data.record.opened ? yes : no}</Row>
           <Row term={t(locale, "streamSepolia.facts.recordFinalized")}>{data.record.finalized ? yes : no}</Row>
           <Row term={t(locale, "streamSepolia.facts.onChainComplete")}>{data.record.onChainComplete ? yes : no}</Row>
           <Row term={t(locale, "streamSepolia.facts.license")}>{licenseText(data.license, locale)}</Row>
         </FactCard>
-        <FactCard title={t(locale, "streamSepolia.facts.money")} source={data.sources.split}>
+        <FactCard title={t(locale, "streamSepolia.facts.money")} sources={data.sources.money}>
           <Row term={t(locale, "streamSepolia.facts.royalty")}>
             {t(locale, data.royalty.locked ? "streamSepolia.facts.royaltyLocked" : "streamSepolia.facts.royaltyOpen", {
               percent: percent(data.royalty.percent, locale),
