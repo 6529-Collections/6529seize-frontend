@@ -2,11 +2,13 @@ import type { Hex } from "viem";
 import { keccakUtf8 } from "./verify";
 
 /**
- * Reading 6529 provenance profile v1 payloads: the core fields every family
+ * Reading 6529 provenance profile v1.1 payloads: the core fields every family
  * shares, subject IDs, references and the checks a reader makes against the
- * registry version that holds the payload.
+ * registry version that holds the payload. A payload names the profile
+ * version, and its registry version names the schema of that version.
  */
-export const PROFILE_VERSION = "PRV_PROFILE_V1.0";
+export const PROFILE_VERSION = "PRV_PROFILE_V1.1";
+const SCHEMA_SUFFIX = "_V1.1";
 
 const RFC3339_SECONDS = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/u;
 
@@ -135,7 +137,9 @@ export function checkProfileVersion(
     return "subject_id";
   }
   if (facts.recordType !== core.recordType) return "record_type";
-  if (facts.schemaLiteral !== `${core.recordType}_V1.0`) return "schema";
+  if (facts.schemaLiteral !== `${core.recordType}${SCHEMA_SUFFIX}`) {
+    return "schema";
+  }
   if (
     !RFC3339_SECONDS.test(core.effectiveAt) ||
     Date.parse(core.effectiveAt) / 1000 !== facts.effectiveAt
