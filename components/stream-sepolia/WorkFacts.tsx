@@ -260,10 +260,12 @@ export function WorkFacts({
                   {payee.releasable > 0n && canRelease(payee, viewer) ? (
                     <span className="tw-block tw-text-xs tw-text-emerald-400">{t(locale, "streamSepolia.money.youCanRelease")}</span>
                   ) : null}
-                  <span className="tw-block tw-text-xs tw-text-iron-500">
-                    {t(locale, "streamSepolia.facts.artistId")}{" "}
-                    <Hash value={`0x${payee.artistId.toString(16).padStart(40, "0")}`} />
-                  </span>
+                  {payee.kind === "artist" ? (
+                    <span className="tw-block tw-text-xs tw-text-iron-500">
+                      {t(locale, "streamSepolia.facts.artistId")}{" "}
+                      <Hash value={`0x${payee.artistId.toString(16).padStart(40, "0")}`} />
+                    </span>
+                  ) : null}
                 </Row>
               ))}
             </>

@@ -113,7 +113,7 @@ export async function findStartableItems(): Promise<PendingStart[]> {
 }
 
 /** The title and picture of a work waiting to start, from its stored record and media. */
-export async function readStartPreview(start: PendingStart): Promise<{ title: string | null; image: string | null }> {
+export async function readStartPreview(start: Pick<PendingStart, "item" | "media">): Promise<{ title: string | null; image: string | null }> {
   // Both files are checked against the store's recorded hash; the image also against the
   // hash the start request names for it.
   const [record, primary] = await Promise.all([

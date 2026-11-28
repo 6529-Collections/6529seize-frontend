@@ -1,3 +1,7 @@
+import { isAddress } from "viem";
+
+import { parseShare, type CollaboratorDraft } from "./collaborators";
+
 /**
  * The create form's draft and its checks, kept free of React so they can be
  * tested on their own.
@@ -17,6 +21,26 @@ export interface Draft {
   readonly licenseText: string;
   /** Also store a small preview image made from the art, for the on-chain renderer. */
   readonly preview: boolean;
+  /** Credited collaborators on a 6529 Stream work, each with a share of the artist portion. */
+  readonly collaborators: readonly CollaboratorDraft[];
+}
+
+/**
+ * Whether the collaborators typed are usable: each a wallet address and a share
+ * above 0 (up to three decimals), no address twice, together under 100%. The
+ * lead's own address is refused when the run starts (it is not known here).
+ */
+export function collaboratorsReady(collaborators: readonly CollaboratorDraft[]): boolean {
+  let total = 0;
+  const seen = new Set<string>();
+  for (const entry of collaborators) {
+    const share = parseShare(entry.percent);
+    const address = entry.address.trim().toLowerCase();
+    if (share === null || !isAddress(address) || seen.has(address)) return false;
+    seen.add(address);
+    total += share;
+  }
+  return total < 100_000;
 }
 
 /** A licence text is stored as one file; this keeps it to a few transactions. */
@@ -77,6 +101,7 @@ export function parseRoyalty(value: string): number | null {
 /** Whether the form can go to review: art, a title, a valid cap, and (Independent) a valid royalty. */
 export function draftReady(draft: Draft, curated: boolean): boolean {
   const capValid = !draft.editions || parseCap(draft.cap) !== null;
-  const base = !!draft.media && draft.title.trim().length > 0 && capValid && licenseReady(draft);
+  const base =
+    !!draft.media && draft.title.trim().length > 0 && capValid && licenseReady(draft) && collaboratorsReady(draft.collaborators);
   return curated ? base : base && parseRoyalty(draft.royalty) !== null;
 }

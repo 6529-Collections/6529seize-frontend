@@ -2,7 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import type { Address } from "viem";
+import { getAddress, isAddress, type Address } from "viem";
 
 import { QueryKey } from "@/components/react-query-wrapper/query-keys";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
@@ -10,6 +10,7 @@ import { t } from "@/i18n/messages";
 import type { MessageKey } from "@/i18n/messages/en-US.complete";
 import "@/i18n/namespaces/stream-sepolia";
 import type { StoredFile } from "@/lib/stream/content";
+import { parseShare } from "@/lib/stream/collaborators";
 import { storeFile, type WorkExtras } from "@/lib/stream/create";
 import { parseCap, type Draft } from "@/lib/stream/createDraft";
 import { CreateRunError } from "@/lib/stream/createErrors";
@@ -19,14 +20,17 @@ import {
   curatedPreflight,
   ensureCollection,
   openCuratedEdition,
+  publishPackageFile,
   registerCuratedPackage,
   startCuratedSale,
+  waitForCollaborators,
+  type Collaborator,
   type CuratedWorkContext,
 } from "@/lib/stream/curatedCreate";
 import { getStreamInstance } from "@/lib/stream/instances";
 
 import { extraConfirmations, extraFileSteps, FilesFailed, RunHeader, useStoredFiles } from "./createShared";
-import { StepRunner, type Step } from "./StepRunner";
+import { StepRunner, type Step, type StepIo } from "./StepRunner";
 import { StreamLoading } from "./StreamLoading";
 import { useEditionCloseOffset } from "./useStreamData";
 
@@ -40,9 +44,19 @@ export interface CreatedWork {
 const PREFLIGHT_MESSAGES: Record<string, MessageKey> = {
   gateClosed: "streamSepolia.tx.error.gateClosed",
   contentMinted: "streamSepolia.tx.error.contentMinted",
+  invalidSplit: "streamSepolia.tx.error.invalidSplit",
 };
 
 type Files = { readonly media: StoredFile; readonly record: StoredFile; readonly extras: WorkExtras };
+
+/** The draft's collaborators as the run takes them (the form only allows valid ones through). */
+function collaboratorsOf(draft: Draft): Collaborator[] {
+  return draft.collaborators.flatMap((entry) => {
+    const share = parseShare(entry.percent);
+    const address = entry.address.trim();
+    return share !== null && isAddress(address) ? [{ account: getAddress(address), share }] : [];
+  });
+}
 
 /** "Create an NFT on 6529 Stream": files, package, acceptance, start, edition sale, record. */
 export function CuratedRun({
@@ -74,6 +88,7 @@ function CuratedPreflight({
 }) {
   const locale = useBrowserLocale();
   const editionCap = draft.editions ? (parseCap(draft.cap) ?? 0) : null;
+  const collaborators = collaboratorsOf(draft);
   const check = useQuery({
     queryKey: [
       QueryKey.STREAM_SEPOLIA,
@@ -82,9 +97,11 @@ function CuratedPreflight({
       files.media.sha256,
       files.record.sha256,
       editionCap,
+      collaborators.map((entry) => `${entry.account}:${entry.share}`).join(","),
       viewer.toLowerCase(),
     ],
-    queryFn: () => curatedPreflight({ media: files.media, record: files.record, editionCap, extras: files.extras, account: viewer }),
+    queryFn: () =>
+      curatedPreflight({ media: files.media, record: files.record, editionCap, extras: files.extras, collaborators, account: viewer }),
     retry: (count, error) => !(error instanceof CreateRunError) && count < 2,
     // The gate can close at any time; the first step checks again before paying.
     staleTime: 60_000,
@@ -132,7 +149,9 @@ function CuratedSteps({
     collectionId: sharedCollectionId,
     editionCap: draft.editions ? (parseCap(draft.cap) ?? 0) : null,
     extras: files.extras,
+    collaborators: collaboratorsOf(draft),
   }));
+  const withCollaborators = (run.collaborators ?? []).length > 0;
   const chunks = files.media.chunks.length;
   const needsCollection = sharedCollectionId === null;
   const steps: Step<CuratedWorkContext>[] = [
@@ -142,7 +161,14 @@ function CuratedSteps({
       help: t(locale, "streamSepolia.create.step.mediaHelp", { count: chunks + 1 }),
       run: async (ctx, io) => {
         // Checked again when the run starts: the gate may have closed since the review screen opened.
-        await curatedPreflight({ media: ctx.media, record: ctx.record, editionCap: ctx.editionCap, extras: ctx.extras, account: io.account });
+        await curatedPreflight({
+          media: ctx.media,
+          record: ctx.record,
+          editionCap: ctx.editionCap,
+          extras: ctx.extras,
+          collaborators: ctx.collaborators,
+          account: io.account,
+        });
         const { fileId, sent } = await storeFile(ctx.media, io);
         ctx.primaryFileId = fileId;
         return sent;
@@ -176,12 +202,32 @@ function CuratedSteps({
       help: t(locale, "streamSepolia.create.step.packageHelp"),
       run: (ctx, io) => registerCuratedPackage(ctx, io),
     },
+    ...(withCollaborators
+      ? [
+          {
+            id: "packageFile",
+            label: t(locale, "streamSepolia.create.step.packageFile"),
+            help: t(locale, "streamSepolia.create.step.packageFileHelp"),
+            run: (ctx: CuratedWorkContext, io: StepIo) => publishPackageFile(ctx, io),
+          },
+        ]
+      : []),
     {
       id: "accept",
       label: t(locale, "streamSepolia.create.step.accept"),
       help: t(locale, "streamSepolia.create.step.acceptHelp"),
       run: (ctx, io) => acceptCuratedPackage(ctx, io),
     },
+    ...(withCollaborators
+      ? [
+          {
+            id: "waitParties",
+            label: t(locale, "streamSepolia.create.step.waitParties"),
+            help: t(locale, "streamSepolia.create.step.waitPartiesHelp"),
+            run: (ctx: CuratedWorkContext, io: StepIo) => waitForCollaborators(ctx, io),
+          },
+        ]
+      : []),
     {
       id: "start",
       label: t(locale, "streamSepolia.create.step.curatedStart"),
@@ -208,7 +254,7 @@ function CuratedSteps({
   // Files (chunks and registrations), collection, package, acceptance (sign + send),
   // start (sign + send), edition sale, record.
   const confirmations =
-    chunks + 3 + extraConfirmations(files.extras) + (needsCollection ? 1 : 0) + 1 + 2 + 2 + (draft.editions ? 1 : 0) + 1;
+    chunks + 3 + extraConfirmations(files.extras) + (withCollaborators ? 2 : 0) + (needsCollection ? 1 : 0) + 1 + 2 + 2 + (draft.editions ? 1 : 0) + 1;
   return (
     <>
       <RunHeader

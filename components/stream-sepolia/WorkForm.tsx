@@ -8,10 +8,11 @@ import type { SupportedLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/stream-sepolia";
 import { MAX_MEDIA_BYTES, MAX_PREVIEW_BYTES, prepareMedia } from "@/lib/stream/content";
-import { MAX_LICENSE_TEXT_BYTES, parseCap, parseRoyalty, parseSpdxId, type Draft } from "@/lib/stream/createDraft";
+import { parseShare, type CollaboratorDraft } from "@/lib/stream/collaborators";
+import { collaboratorsReady, MAX_LICENSE_TEXT_BYTES, parseCap, parseRoyalty, parseSpdxId, type Draft } from "@/lib/stream/createDraft";
 
 import { FIELD_LABEL, HINT } from "./createShared";
-import { formatCount } from "./format";
+import { formatCount, formatShare } from "./format";
 
 export const EMPTY_DRAFT: Draft = {
   media: null,
@@ -25,6 +26,7 @@ export const EMPTY_DRAFT: Draft = {
   spdxId: "",
   licenseText: "",
   preview: false,
+  collaborators: [],
 };
 
 function mediaHint(busy: boolean, media: Draft["media"], locale: SupportedLocale): string {
@@ -203,6 +205,79 @@ function LicenseField({ draft, onChange }: { readonly draft: Draft; readonly onC
   );
 }
 
+const SMALL_BUTTON =
+  "tw-border-0 tw-bg-transparent tw-p-0 tw-text-sm tw-font-semibold tw-text-primary-300 tw-underline tw-underline-offset-4 hover:tw-text-primary-400 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-400";
+
+/**
+ * Credited collaborators on a 6529 Stream work, each with a share of the
+ * artist portion, paid at their own address. Each accepts the work from their
+ * Activity page before the sale can start.
+ */
+function CollaboratorsField({ draft, onChange }: { readonly draft: Draft; readonly onChange: (patch: Partial<Draft>) => void }) {
+  const locale = useBrowserLocale();
+  const rows = draft.collaborators;
+  const update = (index: number, patch: Partial<CollaboratorDraft>) =>
+    onChange({ collaborators: rows.map((row, at) => (at === index ? { ...row, ...patch } : row)) });
+  const total = rows.reduce((sum, row) => sum + (parseShare(row.percent) ?? 0), 0);
+  const valid = collaboratorsReady(rows);
+  return (
+    <fieldset className="tw-m-0 tw-flex tw-flex-col tw-gap-3 tw-rounded-lg tw-border tw-border-solid tw-border-white/[0.08] tw-p-3">
+      <legend className="tw-px-1 tw-text-sm tw-font-semibold tw-text-iron-200">{t(locale, "streamSepolia.create.collaborators")}</legend>
+      <p className="tw-m-0 tw-text-xs tw-text-iron-400">{t(locale, "streamSepolia.create.collaboratorsHelp")}</p>
+      {rows.map((row, index) => (
+        <div key={index} className="tw-grid tw-gap-2 sm:tw-grid-cols-[minmax(0,1fr)_7rem_auto] sm:tw-items-end">
+          <div>
+            <label htmlFor={`stream-collab-${index}-address`} className={FIELD_LABEL}>
+              {t(locale, "streamSepolia.create.collaboratorAddress", { n: String(index + 1) })}
+            </label>
+            <input
+              id={`stream-collab-${index}-address`}
+              className={darkInputClassName}
+              value={row.address}
+              placeholder="0x…"
+              spellCheck={false}
+              onChange={(event) => update(index, { address: event.target.value })}
+            />
+          </div>
+          <div>
+            <label htmlFor={`stream-collab-${index}-share`} className={FIELD_LABEL}>
+              {t(locale, "streamSepolia.create.collaboratorShare")}
+            </label>
+            <input
+              id={`stream-collab-${index}-share`}
+              className={darkInputClassName}
+              inputMode="decimal"
+              value={row.percent}
+              onChange={(event) => update(index, { percent: event.target.value })}
+            />
+          </div>
+          <button
+            type="button"
+            className={`${SMALL_BUTTON} tw-mb-2.5 tw-justify-self-start`}
+            onClick={() => onChange({ collaborators: rows.filter((_row, at) => at !== index) })}
+          >
+            {t(locale, "streamSepolia.create.collaboratorRemove")}
+          </button>
+        </div>
+      ))}
+      {rows.length > 0 ? (
+        <p className={valid ? HINT : `${HINT} tw-text-red`}>
+          {valid
+            ? t(locale, "streamSepolia.create.collaboratorsSplit", { you: formatShare((100_000 - total) / 1000, locale) })
+            : t(locale, "streamSepolia.create.collaboratorsInvalid")}
+        </p>
+      ) : null}
+      {rows.length < 15 ? (
+        <div>
+          <button type="button" className={SMALL_BUTTON} onClick={() => onChange({ collaborators: [...rows, { address: "", percent: "" }] })}>
+            {t(locale, "streamSepolia.create.collaboratorAdd")}
+          </button>
+        </div>
+      ) : null}
+    </fieldset>
+  );
+}
+
 /** Also store a small preview made from the art, which the on-chain renderer can show inline. */
 function PreviewField({ draft, onChange }: { readonly draft: Draft; readonly onChange: (patch: Partial<Draft>) => void }) {
   const locale = useBrowserLocale();
@@ -308,6 +383,8 @@ export function WorkForm({
         ) : null}
       </div>
       <EditionsField draft={draft} available={editionsAvailable} onChange={onChange} />
+      {/* Collaborators are offered on 6529 Stream; on Independent Stream each needs a consent signature (not on these pages yet). */}
+      {withRoyalty ? null : <CollaboratorsField draft={draft} onChange={onChange} />}
       <LicenseField draft={draft} onChange={onChange} />
       <PreviewField draft={draft} onChange={onChange} />
     </div>

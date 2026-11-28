@@ -1,0 +1,214 @@
+"use client";
+
+import { useQuery } from "@tanstack/react-query";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import type { Address } from "viem";
+
+import { QueryKey } from "@/components/react-query-wrapper/query-keys";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/stream-sepolia";
+import { packageRegistryAbi } from "@/lib/stream/abis";
+import { getStreamClient } from "@/lib/stream/client";
+import {
+  acceptPackageRoot,
+  completeCuratedRecord,
+  contextFromPackage,
+  openCuratedEdition,
+  startCuratedSale,
+  type AcceptanceHolder,
+  type CuratedWorkContext,
+} from "@/lib/stream/curatedCreate";
+import { getStreamInstance } from "@/lib/stream/instances";
+import { encodeStreamMint } from "@/lib/stream/item";
+import { findPendingPackages, type PendingPackage } from "@/lib/stream/packageFile";
+import { readStartPreview } from "@/lib/stream/startFile";
+
+import { formatShare } from "./format";
+import { CARD, LABEL } from "./OneOfOnePanel";
+import { StepRunner, type Step } from "./StepRunner";
+import { StreamIdentity } from "./StreamIdentity";
+import { workHref } from "./StreamNav";
+
+const KEY = [QueryKey.STREAM_SEPOLIA, getStreamInstance().name] as const;
+
+/** The work's picture, title, lead artist and split, so a party sees what it accepts. */
+function PackageSummary({ pkg }: { readonly pkg: PendingPackage }) {
+  const locale = useBrowserLocale();
+  const preview = useQuery({
+    queryKey: [...KEY, "packagePreview", pkg.packageRoot],
+    queryFn: () => readStartPreview(pkg),
+    staleTime: Infinity,
+  });
+  const title = preview.data?.title ?? t(locale, "streamSepolia.start.untitled");
+  return (
+    <div className="tw-grid tw-gap-4 sm:tw-grid-cols-[8rem_minmax(0,1fr)]">
+      <div className="tw-flex tw-aspect-square tw-w-32 tw-items-center tw-justify-center tw-overflow-hidden tw-rounded-lg tw-bg-iron-950">
+        {preview.data?.image ? (
+          // Art read from the chain and checked against its hash; next/image cannot optimise a data URL.
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={preview.data.image} alt={title} className="tw-h-full tw-w-full tw-object-contain" />
+        ) : null}
+      </div>
+      <div className="tw-min-w-0">
+        <p className="tw-m-0 tw-truncate tw-text-base tw-font-semibold tw-text-iron-50">{title}</p>
+        <p className="tw-m-0 tw-mt-1 tw-text-sm tw-text-iron-400">
+          {t(locale, "streamSepolia.pending.lead")} <StreamIdentity address={pkg.item.parties[0]!.account} />
+        </p>
+        <ul className="tw-m-0 tw-mt-2 tw-flex tw-list-none tw-flex-col tw-gap-1 tw-p-0 tw-text-sm">
+          {pkg.item.payees.map((payee) => {
+            const lead = payee.artistId !== 0n;
+            return (
+              <li key={`${payee.artistId}-${payee.account}`} className="tw-text-iron-300">
+                {formatShare((payee.share / 100_000) * 100, locale)}{" "}
+                {lead ? (
+                  t(locale, "streamSepolia.pending.toLead")
+                ) : (
+                  <>
+                    {t(locale, "streamSepolia.pending.to")} <StreamIdentity address={payee.account} />
+                  </>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+        <ul className="tw-m-0 tw-mt-2 tw-flex tw-list-none tw-flex-col tw-gap-1 tw-p-0 tw-text-xs tw-text-iron-500">
+          {pkg.parties.map((party) => (
+            <li key={party.account}>
+              <StreamIdentity address={party.account} />{" "}
+              {party.accepted ? t(locale, "streamSepolia.pending.accepted") : t(locale, "streamSepolia.pending.notYet")}
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>
+  );
+}
+
+/** A collaborator reviews the item (checked by the registry first) and accepts the package. */
+function AcceptCard({ pkg }: { readonly pkg: PendingPackage }) {
+  const locale = useBrowserLocale();
+  const [holder] = useState<AcceptanceHolder>(() => ({}));
+  const steps: Step<typeof holder>[] = [
+    {
+      id: "check",
+      label: t(locale, "streamSepolia.pending.step.check"),
+      help: t(locale, "streamSepolia.pending.step.checkHelp"),
+      run: async () => {
+        // The registry runs every rule the start will apply, before this wallet signs anything.
+        if (getStreamInstance().itemPreview) {
+          await getStreamClient().readContract({
+            address: getStreamInstance().addresses.packageRegistry,
+            abi: packageRegistryAbi,
+            functionName: "preview",
+            args: [
+              getStreamInstance().addresses.stream,
+              encodeStreamMint({ packageRoot: pkg.packageRoot, item: pkg.item, proof: [], nonce: 0n, deadline: 0n, signature: "0x" }),
+            ],
+          });
+        }
+        return false;
+      },
+    },
+    {
+      id: "accept",
+      label: t(locale, "streamSepolia.pending.step.accept"),
+      help: t(locale, "streamSepolia.pending.step.acceptHelp"),
+      run: (ctx, io) => acceptPackageRoot(ctx, pkg.packageRoot, io),
+    },
+  ];
+  return (
+    <section className={CARD} aria-label={t(locale, "streamSepolia.pending.acceptTitle")}>
+      <PackageSummary pkg={pkg} />
+      <div className="tw-mt-4">
+        <StepRunner steps={steps} context={holder} startLabel={t(locale, "streamSepolia.pending.accept")} />
+      </div>
+    </section>
+  );
+}
+
+/** The lead starts the sale once every collaborator has accepted, then opens editions and the record. */
+function StartCard({ pkg }: { readonly pkg: PendingPackage }) {
+  const locale = useBrowserLocale();
+  const router = useRouter();
+  const [run] = useState<CuratedWorkContext>(() => contextFromPackage(pkg));
+  const steps: Step<CuratedWorkContext>[] = [
+    {
+      id: "start",
+      label: t(locale, "streamSepolia.create.step.curatedStart"),
+      help: t(locale, "streamSepolia.create.step.curatedStartHelp"),
+      run: (ctx, io) => startCuratedSale(ctx, io),
+    },
+  ];
+  if (run.editionCap !== null) {
+    steps.push({
+      id: "edition",
+      label: t(locale, "streamSepolia.create.step.edition"),
+      help: t(locale, "streamSepolia.create.step.editionHelp"),
+      run: (ctx, io) => openCuratedEdition(ctx, io),
+    });
+  }
+  steps.push({
+    id: "facts",
+    label: t(locale, "streamSepolia.create.step.facts"),
+    help: t(locale, "streamSepolia.create.step.curatedFactsHelp"),
+    run: (ctx, io) => completeCuratedRecord(ctx, io),
+  });
+  return (
+    <section className={CARD} aria-label={t(locale, "streamSepolia.pending.startTitle")}>
+      <PackageSummary pkg={pkg} />
+      <div className="tw-mt-4">
+        <StepRunner
+          steps={steps}
+          context={run}
+          startLabel={t(locale, "streamSepolia.start.button")}
+          onFinished={(ctx) => {
+            if (ctx.tokenId !== undefined) router.push(workHref({ token: getStreamInstance().addresses.stream, tokenId: ctx.tokenId }));
+          }}
+        />
+      </div>
+    </section>
+  );
+}
+
+/**
+ * Works with collaborators waiting on this wallet: as a collaborator, to
+ * review and accept; as the lead artist, to start the sale once everyone has.
+ */
+export function PendingPackages({ viewer }: { readonly viewer: Address }) {
+  const locale = useBrowserLocale();
+  const pending = useQuery({
+    queryKey: [...KEY, "pendingPackages", viewer.toLowerCase()],
+    queryFn: () => findPendingPackages(viewer),
+    refetchInterval: 30_000,
+  });
+  if (!pending.data) return null;
+  const { toAccept, toStart } = pending.data;
+  if (toAccept.length === 0 && toStart.length === 0) return null;
+  return (
+    <div className="tw-flex tw-flex-col tw-gap-4">
+      {toAccept.length > 0 ? (
+        <section aria-labelledby="stream-pending-accept" className="tw-flex tw-flex-col tw-gap-3">
+          <h2 id="stream-pending-accept" className={LABEL}>
+            {t(locale, "streamSepolia.pending.acceptTitle")}
+          </h2>
+          <p className="tw-m-0 tw-text-sm tw-text-iron-400">{t(locale, "streamSepolia.pending.acceptHelp")}</p>
+          {toAccept.map((pkg) => (
+            <AcceptCard key={pkg.packageRoot} pkg={pkg} />
+          ))}
+        </section>
+      ) : null}
+      {toStart.length > 0 ? (
+        <section aria-labelledby="stream-pending-start" className="tw-flex tw-flex-col tw-gap-3">
+          <h2 id="stream-pending-start" className={LABEL}>
+            {t(locale, "streamSepolia.pending.startTitle")}
+          </h2>
+          {toStart.map((pkg) => (
+            <StartCard key={pkg.packageRoot} pkg={pkg} />
+          ))}
+        </section>
+      ) : null}
+    </div>
+  );
+}

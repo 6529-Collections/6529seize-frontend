@@ -12,6 +12,7 @@ const draft: Draft = {
   spdxId: "",
   licenseText: "",
   preview: false,
+  collaborators: [],
 };
 
 describe("parseCap", () => {
