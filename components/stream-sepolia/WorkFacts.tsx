@@ -11,6 +11,7 @@ import type { MessageKey } from "@/i18n/messages/en-US.complete";
 import "@/i18n/namespaces/stream-sepolia";
 import { getStreamInstance } from "@/lib/stream/instances";
 import { canRelease } from "@/lib/stream/money";
+import { sameAddress } from "@/lib/stream/state";
 import { readWorkPageFacts, type FactSource, type WorkPageFacts } from "@/lib/stream/workPage";
 
 import { formatCount, formatEth, formatShare, sepoliaAddressUrl, sepoliaTxUrl, shortAddress } from "./format";
@@ -257,7 +258,8 @@ export function WorkFacts({
                       releasable: formatEth(payee.releasable, locale),
                     })}
                   </span>
-                  {payee.releasable > 0n && canRelease(payee, viewer) ? (
+                  {/* Only the wallet this share is paid to is told it can take it out. */}
+                  {payee.releasable > 0n && !!viewer && payee.paidTo !== null && sameAddress(payee.paidTo, viewer) && canRelease(payee, viewer) ? (
                     <span className="tw-block tw-text-xs tw-text-emerald-400">{t(locale, "streamSepolia.money.youCanRelease")}</span>
                   ) : null}
                   {payee.kind === "artist" ? (

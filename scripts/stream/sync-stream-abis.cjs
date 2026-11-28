@@ -104,7 +104,7 @@ const ABI_ALLOW = {
   PackageRegistry: {
     functions: [
       "acceptPackage", "acceptanceDigest", "acceptedAs", "cc0TextFileId", "economics", "isMoveNonceUsed",
-      "moveDigest", "packageOf", "preview", "registerPackage", "stream",
+      "moveDigest", "packageOf", "preview", "registerPackage", "revokeMove", "stream",
     ],
     events: [],
   },

@@ -64,6 +64,7 @@ const KNOWN_ERRORS: Record<string, MessageKey> = {
   wrongSigner: "streamSepolia.tx.error.wrongSigner",
   waitingForParties: "streamSepolia.tx.error.waitingForParties",
   invalidSplit: "streamSepolia.tx.error.invalidSplit",
+  clockMismatch: "streamSepolia.tx.error.clockMismatch",
 };
 
 const LINK_CLASS =
