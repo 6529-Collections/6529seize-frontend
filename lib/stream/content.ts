@@ -177,11 +177,37 @@ const PREVIEW_ATTEMPTS: readonly { size: number; quality: number }[] = [
 ];
 
 /**
+ * Decodes image bytes for drawing. Browsers decode SVG only through an image
+ * element (createImageBitmap refuses an SVG blob), so SVG goes that way.
+ */
+async function decodeImage(media: { bytes: Uint8Array; mimeType: string }): Promise<ImageBitmap> {
+  const blob = new Blob([media.bytes as BlobPart], { type: media.mimeType });
+  if (media.mimeType !== "image/svg+xml") return createImageBitmap(blob);
+  const url = URL.createObjectURL(blob);
+  try {
+    const image = new Image();
+    image.decoding = "async";
+    image.src = url;
+    await image.decode();
+    // Rasterized at 512 px on the long side, keeping the aspect ratio (square if it has no size).
+    const width = image.naturalWidth || 512;
+    const height = image.naturalHeight || 512;
+    const scale = 512 / Math.max(width, height);
+    return await createImageBitmap(image, {
+      resizeWidth: Math.max(1, Math.round(width * scale)),
+      resizeHeight: Math.max(1, Math.round(height * scale)),
+    });
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
+/**
  * A small WebP preview made from the art, small enough for the renderer to
  * inline, or null when the art cannot be drawn or no size fits.
  */
 export async function makePreview(media: { bytes: Uint8Array; mimeType: string }): Promise<{ bytes: Uint8Array; mimeType: string } | null> {
-  const bitmap = await createImageBitmap(new Blob([media.bytes as BlobPart], { type: media.mimeType })).catch(() => null);
+  const bitmap = await decodeImage(media).catch(() => null);
   if (!bitmap) return null;
   try {
     return await shrinkToWebp(bitmap, PREVIEW_ATTEMPTS, MAX_PREVIEW_BYTES);

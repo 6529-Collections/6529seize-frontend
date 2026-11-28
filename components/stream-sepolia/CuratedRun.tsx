@@ -25,7 +25,7 @@ import {
 } from "@/lib/stream/curatedCreate";
 import { getStreamInstance } from "@/lib/stream/instances";
 
-import { extraFileSteps, FilesFailed, RunHeader, useStoredFiles } from "./createShared";
+import { extraConfirmations, extraFileSteps, FilesFailed, RunHeader, useStoredFiles } from "./createShared";
 import { StepRunner, type Step } from "./StepRunner";
 import { StreamLoading } from "./StreamLoading";
 import { useEditionCloseOffset } from "./useStreamData";
@@ -207,7 +207,8 @@ function CuratedSteps({
   });
   // Files (chunks and registrations), collection, package, acceptance (sign + send),
   // start (sign + send), edition sale, record.
-  const confirmations = chunks + 3 + (needsCollection ? 1 : 0) + 1 + 2 + 2 + (draft.editions ? 1 : 0) + 1;
+  const confirmations =
+    chunks + 3 + extraConfirmations(files.extras) + (needsCollection ? 1 : 0) + 1 + 2 + 2 + (draft.editions ? 1 : 0) + 1;
   return (
     <>
       <RunHeader

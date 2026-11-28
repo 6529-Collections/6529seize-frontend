@@ -20,7 +20,7 @@ import {
 } from "@/lib/stream/create";
 import { parseCap, parseRoyalty, type Draft } from "@/lib/stream/createDraft";
 
-import { extraFileSteps, FilesFailed, RunHeader, useStoredFiles } from "./createShared";
+import { extraConfirmations, extraFileSteps, FilesFailed, RunHeader, useStoredFiles } from "./createShared";
 import type { CreatedWork } from "./CuratedRun";
 import { StepRunner, type Step } from "./StepRunner";
 import { StreamLoading } from "./StreamLoading";
@@ -139,7 +139,7 @@ function IndependentSteps({
         curated={false}
         newCollection={false}
         editions={draft.editions && !!editionsToken}
-        confirmations={chunks + 3 + 1 + 2 + 1 + (draft.editions && editionsToken ? 1 : 0) + 2}
+        confirmations={chunks + 3 + extraConfirmations(files.extras) + 1 + 2 + 1 + (draft.editions && editionsToken ? 1 : 0) + 2}
       />
       <StepRunner
         steps={steps}

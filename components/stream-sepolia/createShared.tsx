@@ -132,7 +132,11 @@ export function RunHeader({
       ? null
       : estimateCreateGas({
           mediaBytes: files.media.bytes.length,
-          recordBytes: files.record.bytes.length,
+          // The licence text and preview are stored like the record.
+          recordBytes:
+            files.record.bytes.length +
+            (files.extras.license?.text.bytes.length ?? 0) +
+            (files.extras.preview?.bytes.length ?? 0),
           curated,
           newCollection,
           editions,
@@ -178,4 +182,10 @@ export function extraFileSteps<Context extends { readonly extras?: WorkExtras | 
     });
   }
   return steps;
+}
+
+/** Wallet confirmations the extra files add at most: each file's chunks and its registration. */
+export function extraConfirmations(extras: WorkExtras): number {
+  const files = [extras.license?.text, extras.preview].filter((file): file is StoredFile => !!file);
+  return files.reduce((total, file) => total + file.chunks.length + 1, 0);
 }
