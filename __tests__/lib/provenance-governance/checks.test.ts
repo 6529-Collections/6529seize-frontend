@@ -24,6 +24,12 @@ const [accept] = buildGovernanceSafeTxs(
 function passing(g: GovernanceSafeTx): GovernanceCheck {
   const decoded = decodeGovernanceSafeTx(pin, g.tx);
   return {
+    checked: {
+      pin,
+      signer: "0x56ec02E81f5Cd36E49cA5382A5f55a00A4906F94",
+      safeTx: g,
+      safeTxHash: g.hash,
+    },
     chainId: pin.chainId,
     block: 100n,
     decoded,
