@@ -111,8 +111,9 @@ async function packagesWith(viewer: Address): Promise<PendingPackage[]> {
  */
 export async function findPendingPackages(viewer: Address): Promise<{ toAccept: PendingPackage[]; toStart: PendingPackage[] }> {
   const packages = await packagesWith(viewer);
+  // Any party that has not accepted, the lead included (a lead whose run was closed before its acceptance).
   const toAccept = packages.filter((entry) =>
-    entry.parties.some((party, index) => index > 0 && !party.accepted && isAddressEqual(party.account, viewer))
+    entry.parties.some((party) => !party.accepted && isAddressEqual(party.account, viewer))
   );
   const toStart = packages.filter(
     (entry) => isAddressEqual(entry.parties[0]!.account, viewer) && entry.parties.every((party) => party.accepted)

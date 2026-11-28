@@ -146,6 +146,8 @@ describe("curatedPreflight: an image already minted", () => {
           return Promise.resolve(0n);
         case "cc0TextFileId":
           return Promise.resolve(CC0);
+        case "preview":
+          return Promise.resolve([{}, {}]);
         default:
           return Promise.reject(new Error(`unexpected read ${functionName}`));
       }
@@ -155,7 +157,7 @@ describe("curatedPreflight: an image already minted", () => {
   it("passes a new image and returns the shared collection", async () => {
     const { media, record } = await files();
     chain({ minted: 0n, mintedItem: `0x${"00".repeat(32)}` });
-    await expect(curatedPreflight({ media, record, editionCap: null, account: ARTIST })).resolves.toEqual({ sharedCollectionId: 1n });
+    await expect(curatedPreflight({ media, record, editionCap: null, account: ARTIST })).resolves.toEqual({ sharedCollectionId: 2n });
   });
 
   it("passes a resumed run: the token was minted from exactly this item", async () => {
@@ -163,7 +165,7 @@ describe("curatedPreflight: an image already minted", () => {
     const item = buildItem({
       artist: ARTIST,
       artistId: BigInt(ARTIST),
-      collectionId: 1n,
+      collectionId: 2n,
       contentHash: media.sha256,
       primaryFileId: fileIdOf(media),
       recordFileId: fileIdOf(record),
@@ -171,7 +173,7 @@ describe("curatedPreflight: an image already minted", () => {
       edition: undefined,
     });
     chain({ minted: 9n, mintedItem: itemHashOf(item) });
-    await expect(curatedPreflight({ media, record, editionCap: null, account: ARTIST })).resolves.toEqual({ sharedCollectionId: 1n });
+    await expect(curatedPreflight({ media, record, editionCap: null, account: ARTIST })).resolves.toEqual({ sharedCollectionId: 2n });
   });
 
   it("stops before any paid step when the image is another item, or the token is burned", async () => {

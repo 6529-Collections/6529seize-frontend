@@ -61,7 +61,8 @@ export interface Split {
   readonly payees: readonly SplitPayee[];
 }
 
-async function payoutOf(payee: Payee): Promise<Address | null> {
+/** Who a payee is paid to now: the artist account's payout address (null if none yet), or its fixed address. */
+export async function payoutOf(payee: Payee): Promise<Address | null> {
   if (payee.artistId === 0n) return payee.account;
   return getStreamClient()
     .readContract({

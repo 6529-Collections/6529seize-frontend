@@ -204,6 +204,23 @@ export async function curatedPreflight(args: {
   ]);
   if (!collectionsOpen || !packagesOpen) throw new CreateRunError("gateClosed", "the test gate is closed");
   const [minted, sharedCollectionId] = await Promise.all([mintedFromContent(args.media.sha256), findSharedCollection()]);
+  await checkCollaborators(args);
+  // On r10 the registry checks every item rule before anything is uploaded or signed (it needs the collection).
+  if (sharedCollectionId !== null && instance.itemPreview && minted.tokenId === 0n) {
+    const leadId = await artistIdFor(args.account);
+    const item = buildItem(
+      await curatedDraftOf({ ...args, artist: args.account, artistId: leadId, collectionId: sharedCollectionId })
+    );
+    await client.readContract({
+      address: instance.addresses.packageRegistry,
+      abi: packageRegistryAbi,
+      functionName: "preview",
+      args: [
+        instance.addresses.stream,
+        encodeStreamMint({ packageRoot: oneItemPackageRoot(itemHashOf(item)), item, proof: [], nonce: 0n, deadline: 0n, signature: "0x" }),
+      ],
+    });
+  }
   if (minted.tokenId === 0n) return { sharedCollectionId };
   // Already minted: only from this very item (a resumed run). Without the shared collection it cannot be.
   if (minted.itemHash === null || sharedCollectionId === null) {
@@ -225,6 +242,41 @@ export async function curatedPreflight(args: {
     throw new CreateRunError("contentMinted", "this image is already a work on this instance");
   }
   return { sharedCollectionId };
+}
+
+/**
+ * The collaborator rules, before any paid upload: no collaborator is the lead
+ * or another wallet of the lead's account (the registry needs distinct artist
+ * IDs), and the item's parties and payees pass itemProblems. The collection
+ * does not change these rules, so a placeholder stands in for one not made yet.
+ */
+async function checkCollaborators(args: {
+  readonly media: StoredFile;
+  readonly record: StoredFile;
+  readonly editionCap: number | null;
+  readonly extras?: WorkExtras | undefined;
+  readonly collaborators?: readonly Collaborator[] | undefined;
+  readonly account: Address;
+}): Promise<void> {
+  if (!args.collaborators || args.collaborators.length === 0) return;
+  const leadId = await artistIdFor(args.account);
+  const ids = await Promise.all(args.collaborators.map((entry) => artistIdFor(entry.account)));
+  if (ids.some((id) => id === leadId) || new Set(ids.map(String)).size !== ids.length) {
+    throw new CreateRunError("invalidSplit", "a collaborator is the lead's account or listed twice");
+  }
+  const item = buildItem(
+    await curatedDraftOf({
+      artist: args.account,
+      artistId: leadId,
+      collectionId: 1n,
+      media: args.media,
+      record: args.record,
+      editionCap: args.editionCap,
+      extras: args.extras,
+      collaborators: args.collaborators,
+    })
+  );
+  if (itemProblems(item).length > 0) throw new CreateRunError("invalidSplit", itemProblems(item).map((problem) => problem.rule).join(", "));
 }
 
 /** A credited collaborator and its share of the artist portion (out of 100,000), paid at its address. */

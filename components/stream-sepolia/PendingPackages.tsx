@@ -22,6 +22,7 @@ import {
 } from "@/lib/stream/curatedCreate";
 import { getStreamInstance } from "@/lib/stream/instances";
 import { encodeStreamMint } from "@/lib/stream/item";
+import { payoutOf } from "@/lib/stream/money";
 import { findPendingPackages, type PendingPackage } from "@/lib/stream/packageFile";
 import { readStartPreview } from "@/lib/stream/startFile";
 
@@ -32,6 +33,31 @@ import { StreamIdentity } from "./StreamIdentity";
 import { workHref } from "./StreamNav";
 
 const KEY = [QueryKey.STREAM_SEPOLIA, getStreamInstance().name] as const;
+
+function kindText(item: PendingPackage["item"], locale: ReturnType<typeof useBrowserLocale>): string {
+  if (item.kind !== 1) return t(locale, "streamSepolia.pending.kindOriginal");
+  if (item.edition.maxCount === 0) return t(locale, "streamSepolia.pending.kindEditions");
+  return t(locale, "streamSepolia.pending.kindEditionsCap", { cap: String(item.edition.maxCount) });
+}
+
+/** A payee by who is paid now: an artist account's payout address, or a fixed address. */
+function PayeeLine({ payee }: { readonly payee: PendingPackage["item"]["payees"][number] }) {
+  const locale = useBrowserLocale();
+  const paidTo = useQuery({
+    queryKey: [...KEY, "payout", payee.artistId.toString(), payee.account.toLowerCase()],
+    queryFn: () => payoutOf(payee),
+    staleTime: 60_000,
+  });
+  return (
+    <li className="tw-text-iron-300">
+      {formatShare((payee.share / 100_000) * 100, locale)} {t(locale, "streamSepolia.pending.to")}{" "}
+      {paidTo.data ? <StreamIdentity address={paidTo.data} /> : t(locale, "streamSepolia.facts.noAccountYet")}
+      {payee.artistId === 0n ? null : (
+        <span className="tw-text-xs tw-text-iron-500"> ({t(locale, "streamSepolia.pending.viaAccount")})</span>
+      )}
+    </li>
+  );
+}
 
 /** The work's picture, title, lead artist and split, so a party sees what it accepts. */
 function PackageSummary({ pkg }: { readonly pkg: PendingPackage }) {
@@ -56,22 +82,16 @@ function PackageSummary({ pkg }: { readonly pkg: PendingPackage }) {
         <p className="tw-m-0 tw-mt-1 tw-text-sm tw-text-iron-400">
           {t(locale, "streamSepolia.pending.lead")} <StreamIdentity address={pkg.item.parties[0]!.account} />
         </p>
+        {/* Everything the acceptance covers: the terms and every payee by who is paid. */}
+        <p className="tw-m-0 tw-mt-2 tw-text-sm tw-text-iron-300">
+          {kindText(pkg.item, locale)}
+          {" · "}
+          {t(locale, "streamSepolia.pending.license", { spdx: pkg.item.license.spdxId })}
+        </p>
         <ul className="tw-m-0 tw-mt-2 tw-flex tw-list-none tw-flex-col tw-gap-1 tw-p-0 tw-text-sm">
-          {pkg.item.payees.map((payee) => {
-            const lead = payee.artistId !== 0n;
-            return (
-              <li key={`${payee.artistId}-${payee.account}`} className="tw-text-iron-300">
-                {formatShare((payee.share / 100_000) * 100, locale)}{" "}
-                {lead ? (
-                  t(locale, "streamSepolia.pending.toLead")
-                ) : (
-                  <>
-                    {t(locale, "streamSepolia.pending.to")} <StreamIdentity address={payee.account} />
-                  </>
-                )}
-              </li>
-            );
-          })}
+          {pkg.item.payees.map((payee) => (
+            <PayeeLine key={`${payee.artistId}-${payee.account}`} payee={payee} />
+          ))}
         </ul>
         <ul className="tw-m-0 tw-mt-2 tw-flex tw-list-none tw-flex-col tw-gap-1 tw-p-0 tw-text-xs tw-text-iron-500">
           {pkg.parties.map((party) => (
