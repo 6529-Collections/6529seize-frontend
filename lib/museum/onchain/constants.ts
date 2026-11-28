@@ -2,17 +2,20 @@ import type { Address, Hex } from "viem";
 
 /**
  * The Sepolia `ProvenanceRegistry` that holds the Museum catalog as 6529
- * provenance profile v1 records, deployed from tag `v1.0.0-rc.2`.
+ * provenance profile v1.1 records, deployed from contract release
+ * `v1.0.0-beta.1`. It succeeds the profile v1.0 test registry
+ * 0xFF4d580292E85A9532E7653fadFD53F97cdA6B5e, which its declaration names.
  */
 const ONCHAIN_MUSEUM_REGISTRY: Address =
-  "0xFF4d580292E85A9532E7653fadFD53F97cdA6B5e";
+  "0x10e1c00D13c9281d9aed0c8581C41fEA95C2bc03";
 
 /**
- * keccak256 of the runtime code of tag `v1.0.0-rc.2`. The registry has no
- * immutables, so every deployment of a build shares it.
+ * keccak256 of the runtime code of `v1.0.0-beta.1`, the same code as tag
+ * `v1.0.0-rc.4`. The registry has no immutables, so every deployment of a
+ * build shares it.
  */
 const ONCHAIN_MUSEUM_CODE_HASH: Hex =
-  "0xcda6420e706dcdcea09342b20168921b35f50ca3d87413665b700370f9fc50a9";
+  "0xcb3d55665a7e9385d97c0bcbf69f0b0b8f8aaa0285aeadb19dfaa5f2705a1bd5";
 
 /**
  * Every trust anchor of the route, in one place. The registry address and
@@ -27,9 +30,9 @@ export const ONCHAIN_MUSEUM_SOURCE = {
   registry: ONCHAIN_MUSEUM_REGISTRY,
   owner: "0x87BD1Be4FbDEf9251C318b4870542217AA2AdB68" as Address,
   build: {
-    tag: "v1.0.0-rc.2",
+    tag: "v1.0.0-beta.1",
     runtimeCodeHash: ONCHAIN_MUSEUM_CODE_HASH,
-    interfaceId: "0x5d79f565" as Hex,
+    interfaceId: "0xbaf53c64" as Hex,
   },
   expected: { releases: 1, records: 589 },
 } as const;

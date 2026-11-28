@@ -79,10 +79,11 @@ describe("buildOnchainMuseum with profile records", () => {
     expect(museum.declaration).toMatchObject({
       state: "verified",
       ns: "6529networkmuseum",
-      profileVersion: "PRV_PROFILE_V1.0",
+      profileVersion: "PRV_PROFILE_V1.1",
       subjectDerivation: "v1",
-      registry: "eip155:11155111:0x0000000000000000000000000000000000000000",
-      predecessor: "eip155:11155111:0xee91c45a1893fbb45ce8eea170ef05d8d85bb850",
+      registry: "eip155:11155111:0x10e1c00d13c9281d9aed0c8581c41fea95c2bc03",
+      // The profile v1.0 test registry this one succeeds.
+      predecessor: "eip155:11155111:0xff4d580292e85a9532e7653fadfd53f97cda6b5e",
     });
     const document = museum.records.find(
       (record) => record.profile?.localId === "6529NM-DOC-0001"
