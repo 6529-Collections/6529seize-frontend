@@ -7,11 +7,7 @@ import type {
   DecisionOutcome,
 } from "@/lib/museum/catalogue/types";
 
-/**
- * A work or an acquisition no accession names: true of anything without a
- * status, since only an accession puts a work in the Collection.
- */
-type StatusWord = CatalogueStatus | DecisionOutcome | "notInCollection";
+type StatusWord = CatalogueStatus | DecisionOutcome;
 
 interface StatusLabelProps {
   readonly status: StatusWord;
@@ -25,7 +21,6 @@ const STATUS_KEYS: Readonly<Record<StatusWord, MessageKey>> = {
   adopted: "museum.catalogue.shell.status.adopted",
   notAdopted: "museum.catalogue.shell.status.notAdopted",
   open: "museum.catalogue.shell.status.open",
-  notInCollection: "museum.catalogue.shell.status.notInCollection",
 };
 
 /** The status word for a work, an acquisition or a decision outcome. */

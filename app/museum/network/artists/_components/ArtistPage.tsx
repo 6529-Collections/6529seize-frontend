@@ -168,8 +168,13 @@ export async function ArtistPage({
         works={works.proposed}
       />
       <WorkSection
-        id="not-in-collection"
-        title={t(locale, "museum.catalogue.artists.notInCollection")}
+        id="other-works"
+        title={t(
+          locale,
+          works.other.every((work) => work.path === "openCall")
+            ? "museum.catalogue.artists.selected"
+            : "museum.catalogue.artists.otherWorks"
+        )}
         works={works.other}
       />
 

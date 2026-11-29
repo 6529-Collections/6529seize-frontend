@@ -487,7 +487,13 @@ export function HomeMechanism({
                 key={group.status ?? "none"}
                 className="tw-flex tw-flex-col tw-items-start tw-gap-1.5"
               >
-                <StatusLabel status={group.status ?? "notInCollection"} />
+                {group.status === null ? (
+                  <span className="tw-text-xs tw-leading-5 tw-text-iron-300">
+                    {t(locale, "museum.catalogue.home.selectedNote")}
+                  </span>
+                ) : (
+                  <StatusLabel status={group.status} />
+                )}
                 {thumbnails(path, group.works, group.label, dimmed)}
               </div>
             ))}

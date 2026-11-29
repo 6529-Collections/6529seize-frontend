@@ -96,9 +96,8 @@ export function WorkThumbnail({
 }
 
 /**
- * A work in a grid: thumbnail, caption, status word ("Not in the
- * Collection" when no accession names it) and, when asked, the one line on
- * how it came. The whole card is one link to the work.
+ * A work in a grid: thumbnail, caption, status word and, when asked, the
+ * one line on how it came. The whole card is one link to the work.
  */
 export function WorkCard({
   work,
@@ -122,12 +121,15 @@ export function WorkCard({
             <WorkCaption work={work} />
           </Link>
         </Heading>
-        <div className="tw-flex tw-flex-wrap tw-items-center tw-gap-x-3 tw-gap-y-1">
-          <StatusLabel status={work.status ?? "notInCollection"} />
-          {showPath && work.pathFact !== null ? (
-            <PathLine fact={work.pathFact} />
-          ) : null}
-        </div>
+        {work.status === null &&
+        !(showPath && work.pathFact !== null) ? null : (
+          <div className="tw-flex tw-flex-wrap tw-items-center tw-gap-x-3 tw-gap-y-1">
+            {work.status === null ? null : <StatusLabel status={work.status} />}
+            {showPath && work.pathFact !== null ? (
+              <PathLine fact={work.pathFact} />
+            ) : null}
+          </div>
+        )}
       </div>
     </article>
   );

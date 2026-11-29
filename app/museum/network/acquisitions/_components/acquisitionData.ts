@@ -285,3 +285,23 @@ export function acquisitionJsonLd(
         }),
   };
 }
+
+/**
+ * For an open call whose selections no decision or accession yet names (no
+ * status word): "16 works selected, not yet minted or accessioned".
+ */
+export function selectedWorksNote(
+  locale: SupportedLocale,
+  acquisition: Pick<CatalogueAcquisition, "status" | "path" | "works">
+): string | null {
+  const count = acquisition.works.length;
+  if (acquisition.status !== null || acquisition.path !== "openCall") {
+    return null;
+  }
+  if (count === 0) return null;
+  return count === 1
+    ? t(locale, "museum.catalogue.acquisitions.selectedWorksOne")
+    : t(locale, "museum.catalogue.acquisitions.selectedWorks", {
+        count: formatInteger(locale, count),
+      });
+}

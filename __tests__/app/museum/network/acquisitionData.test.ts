@@ -5,6 +5,7 @@ import {
   hasFunding,
   orderedSteps,
   sortNewestFirst,
+  selectedWorksNote,
   sourceLabel,
   thumbnailWorks,
   yearOf,
@@ -288,5 +289,26 @@ describe("acquisitionJsonLd", () => {
     const data = acquisitionJsonLd(acquisition("Untitled"));
     expect(data).not.toHaveProperty("identifier");
     expect(data).not.toHaveProperty("hasPart");
+  });
+});
+
+describe("selectedWorksNote", () => {
+  it("states an open call's selections as facts, never as a status word", () => {
+    const selections = acquisition("Keys and Gates", {
+      status: null,
+      path: "openCall",
+      works: [work("1"), work("2")],
+    });
+    expect(selectedWorksNote(locale, selections)).toBe(
+      "2 works selected, not yet minted or accessioned"
+    );
+    expect(
+      selectedWorksNote(locale, { ...selections, works: [work("1")] })
+    ).toBe("1 work selected, not yet minted or accessioned");
+    expect(
+      selectedWorksNote(locale, { ...selections, status: "coming" })
+    ).toBeNull();
+    expect(selectedWorksNote(locale, { ...selections, path: "gift" })).toBeNull();
+    expect(selectedWorksNote(locale, { ...selections, works: [] })).toBeNull();
   });
 });

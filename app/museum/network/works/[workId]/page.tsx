@@ -198,13 +198,21 @@ function Tombstone({
           {work.copyright}
         </p>
       )}
-      <div className="tw-mt-4">
-        <StatusLabel status={work.status ?? "notInCollection"} />
-      </div>
-      {/* With no status word, the path says how the work stands. */}
+      {work.status === null ? null : (
+        <div className="tw-mt-4">
+          <StatusLabel status={work.status} />
+        </div>
+      )}
+      {/* With no status word, the path says how the work stands; an open
+          call's selection is not yet minted or accessioned. */}
       {work.status === null && work.pathFact !== null ? (
-        <p className="tw-m-0 tw-mt-4">
+        <p className="tw-m-0 tw-mt-4 tw-flex tw-flex-wrap tw-items-baseline tw-gap-x-3 tw-gap-y-1">
           <PathLine fact={work.pathFact} />
+          {work.path === "openCall" ? (
+            <span className="tw-text-sm tw-leading-6 tw-text-iron-300">
+              {t(locale, "museum.catalogue.shell.status.selectedNote")}
+            </span>
+          ) : null}
         </p>
       ) : null}
     </header>

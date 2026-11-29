@@ -49,6 +49,7 @@ import {
   hasFunding,
   orderedSteps,
   PATH_KEYS,
+  selectedWorksNote,
   sourceLabel,
   STEP_KEYS,
 } from "../_components/acquisitionData";
@@ -109,10 +110,18 @@ function headlineFacts(acquisition: CatalogueAcquisition): Fact[] {
       ),
     });
   }
-  facts.push({
-    label: t(locale, "museum.catalogue.acquisitions.status"),
-    value: <StatusLabel status={acquisition.status ?? "notInCollection"} />,
-  });
+  const selectedNote = selectedWorksNote(locale, acquisition);
+  if (acquisition.status !== null) {
+    facts.push({
+      label: t(locale, "museum.catalogue.acquisitions.status"),
+      value: <StatusLabel status={acquisition.status} />,
+    });
+  } else if (selectedNote !== null) {
+    facts.push({
+      label: t(locale, "museum.catalogue.acquisitions.status"),
+      value: selectedNote,
+    });
+  }
   if (acquisition.path !== null) {
     facts.push({
       label: t(locale, "museum.catalogue.acquisitions.method"),

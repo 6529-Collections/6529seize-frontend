@@ -19,6 +19,7 @@ import {
 } from "../artists/_components/CatalogueParts";
 import {
   PATH_KEYS,
+  selectedWorksNote,
   sortNewestFirst,
   thumbnailWorks,
 } from "./_components/acquisitionData";
@@ -34,6 +35,7 @@ export const metadata: Metadata = museumMetadata({
 function AcquisitionCard({
   acquisition,
 }: Readonly<{ acquisition: CatalogueAcquisition }>) {
+  const selectedNote = selectedWorksNote(locale, acquisition);
   const thumbnails = thumbnailWorks(acquisition.works);
   const artists = acquisition.artists.map((artist) => artist.label);
   return (
@@ -51,9 +53,14 @@ function AcquisitionCard({
         )}
       </div>
       <p className="tw-m-0 tw-flex tw-flex-wrap tw-items-center tw-gap-x-3 tw-gap-y-2 tw-text-sm tw-text-iron-200">
-          <StatusLabel status={acquisition.status ?? "notInCollection"} />
+          {acquisition.status === null ? null : (
+            <StatusLabel status={acquisition.status} />
+          )}
           {acquisition.path === null ? null : (
             <span>{t(locale, PATH_KEYS[acquisition.path])}</span>
+          )}
+          {selectedNote === null ? null : (
+            <span className="tw-text-iron-300">{selectedNote}</span>
           )}
           {acquisition.date === null ? null : (
             <time dateTime={acquisition.date} className="tw-text-iron-400">

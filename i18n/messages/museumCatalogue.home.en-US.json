@@ -48,6 +48,7 @@
   "museum.catalogue.home.worksComingOnPath": "Works coming on the {path} path",
   "museum.catalogue.home.worksProposedOnPath": "Works proposed on the {path} path",
   "museum.catalogue.home.worksSelectedOnPath": "Works selected on the {path} path",
+  "museum.catalogue.home.selectedNote": "Selected, not yet minted or accessioned",
   "museum.catalogue.home.showRoute": "Show the route of {title} by {artists}",
   "museum.catalogue.home.showRouteNoArtist": "Show the route of {title}",
   "museum.catalogue.home.fact.decision": "Decision",
