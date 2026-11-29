@@ -1,0 +1,187 @@
+import { render, screen, within } from "@testing-library/react";
+import DecisionPage from "@/app/museum/network/decisions/[id]/page";
+import DecisionsPage from "@/app/museum/network/decisions/page";
+import { getCatalogue } from "@/lib/museum/catalogue/runtime.server";
+import type {
+  Catalogue,
+  CatalogueDecision,
+  CataloguePolicy,
+} from "@/lib/museum/catalogue/types";
+
+jest.mock("next/server", () => ({ connection: jest.fn(async () => {}) }));
+jest.mock("next/navigation", () => ({
+  notFound: jest.fn(() => {
+    throw new Error("NEXT_NOT_FOUND");
+  }),
+}));
+jest.mock("@/lib/museum/catalogue/runtime.server", () => ({
+  getCatalogue: jest.fn(),
+}));
+
+const proof = {
+  subjectId: "0x01",
+  recordType: null,
+  kind: null,
+  versionCount: 1,
+  sequence: 1,
+  releaseId: null,
+  digest: null,
+  cid: null,
+  transactionHash: null,
+  blockNumber: null,
+};
+
+function decision(overrides: Partial<CatalogueDecision>): CatalogueDecision {
+  return {
+    id: "1",
+    href: "/museum/network/decisions/1",
+    title: "Casey Reas gift",
+    type: "giftAcceptance",
+    outcome: "adopted",
+    date: "2026-11-18",
+    voters: 45,
+    wave: { label: "1", href: "https://6529.io/waves/abc" },
+    text: {
+      title: "Proposal",
+      markdown: "# Proposal\n\nAccept seven works by Casey Reas.",
+      kind: null,
+      published: null,
+      proof,
+    },
+    acquisitions: [
+      {
+        label: "seven works by Casey Reas",
+        href: "/museum/network/acquisitions/casey-reas",
+      },
+    ],
+    policies: [],
+    proof,
+    ...overrides,
+  } as unknown as CatalogueDecision;
+}
+
+const decisions = [
+  decision({}),
+  decision({
+    id: "2",
+    href: "/museum/network/decisions/2",
+    title: "Collecting policy",
+    type: "policyAdoption",
+    outcome: "notAdopted",
+    date: "2026-10-01",
+    voters: 1,
+    acquisitions: [],
+  }),
+];
+
+const policies = [
+  {
+    slug: "collecting",
+    href: "/museum/network/policies/collecting",
+    title: "Collecting policy",
+  },
+] as unknown as CataloguePolicy[];
+
+function catalogue(): Catalogue {
+  return {
+    source: {
+      source: "fixture",
+      chainId: 11155111,
+      registryAddress: null,
+      blockNumber: null,
+      blockTimestamp: null,
+      records: 2,
+      verified: 2,
+      releases: 1,
+      loadedAt: "2026-11-29T00:00:00Z",
+    },
+    decisions,
+    policies,
+    decisionById: (id: string) =>
+      decisions.find((item) => item.id === id) ?? null,
+  } as unknown as Catalogue;
+}
+
+beforeEach(() => {
+  jest
+    .mocked(getCatalogue)
+    .mockResolvedValue({ status: "ready", catalogue: catalogue() });
+});
+
+describe("decision page", () => {
+  it("opens on what was decided, by whom and when", async () => {
+    render(await DecisionPage({ params: Promise.resolve({ id: "1" }) }));
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Casey Reas gift" })
+    ).toBeInTheDocument();
+    const lead = screen.getByText(/the 6529 Network voted to accept/u);
+    expect(lead.textContent).toBe(
+      "On 18 November 2026 the 6529 Network voted to accept the gift of seven works by Casey Reas."
+    );
+    expect(
+      within(lead).getByRole("link", { name: "seven works by Casey Reas" })
+    ).toHaveAttribute("href", "/museum/network/acquisitions/casey-reas");
+    expect(screen.getByText("45 voters")).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "The vote in the Wave" })
+    ).toHaveAttribute("href", "https://6529.io/waves/abc");
+    expect(
+      screen.getByRole("heading", { name: "Proposal" })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("Accept seven works by Casey Reas.")
+    ).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Record" })).toBeInTheDocument();
+    expect(screen.queryByText(/View Wave publication/u)).toBeNull();
+  });
+
+  it("answers an unknown decision with not found", async () => {
+    await expect(
+      DecisionPage({ params: Promise.resolve({ id: "missing" }) })
+    ).rejects.toThrow("NEXT_NOT_FOUND");
+  });
+
+  it("says the registry could not be read, without a decision", async () => {
+    jest
+      .mocked(getCatalogue)
+      .mockResolvedValue({ status: "unavailable", errorCode: "rpc" });
+    render(await DecisionPage({ params: Promise.resolve({ id: "1" }) }));
+    expect(screen.getByRole("alert")).toHaveTextContent("Try again");
+  });
+});
+
+describe("decisions index", () => {
+  it("lists decisions newest first with outcome, date, voters and type", async () => {
+    render(await DecisionsPage({ searchParams: Promise.resolve({}) }));
+    const list = screen.getByRole("list", { name: "2 decisions" });
+    const rows = within(list).getAllByRole("listitem");
+    expect(
+      rows.map((row) => within(row).getByRole("link").textContent)
+    ).toEqual([
+      "Gift acceptance: Casey Reas gift",
+      "Policy adoption: Collecting policy",
+    ]);
+    expect(rows[1]).toHaveTextContent("1 voter");
+    expect(rows[1]).toHaveTextContent("Policy adoption");
+    expect(
+      screen.getByRole("heading", { name: "Policies" })
+    ).toBeInTheDocument();
+  });
+
+  it("filters by the address and offers a way back to all", async () => {
+    render(
+      await DecisionsPage({
+        searchParams: Promise.resolve({ outcome: "not-adopted" }),
+      })
+    );
+    const list = screen.getByRole("list", { name: "1 decision" });
+    expect(within(list).getByRole("link").textContent).toBe(
+      "Policy adoption: Collecting policy"
+    );
+    expect(screen.getByRole("link", { name: "All decisions" })).toHaveAttribute(
+      "href",
+      "/museum/network/decisions"
+    );
+    expect(screen.getByLabelText("Outcome")).toHaveValue("not-adopted");
+  });
+});

@@ -1,0 +1,55 @@
+import { museumSitemapEntries } from "@/lib/museum/catalogue/sitemap";
+
+const M = "/museum/network";
+const item = (href: string) => ({ href }) as never;
+
+describe("museumSitemapEntries", () => {
+  it("lists the fixed pages when the registry cannot be read", () => {
+    expect(
+      museumSitemapEntries("https://6529.io/", null).map((entry) => entry.url)
+    ).toEqual([
+      "https://6529.io/museum/network",
+      "https://6529.io/museum/network/collection",
+      "https://6529.io/museum/network/artists",
+      "https://6529.io/museum/network/acquisitions",
+      "https://6529.io/museum/network/decisions",
+      "https://6529.io/museum/network/essays",
+      "https://6529.io/museum/network/about",
+    ]);
+  });
+
+  it("adds every item the catalogue computes, once, and only Museum pages", () => {
+    const entries = museumSitemapEntries("https://6529.io", {
+      works: [
+        item(`${M}/works/6529NM-W-0001`),
+        item(`${M}/works/6529NM-W-0001`),
+      ],
+      artists: [
+        item(`${M}/artists/casey-reas`),
+        item(`${M}/organizations/magnum-photos`),
+      ],
+      acquisitions: [item(`${M}/acquisitions/the-system-in-seven-states`)],
+      series: [item(`${M}/series/century`)],
+      decisions: [item(`${M}/decisions/1296797`)],
+      policies: [item(`${M}/policies/donation-acceptance`)],
+      essays: [item(`${M}/essays/a-field-of-practice`), item("/elsewhere")],
+    });
+    const urls = entries.map((entry) => entry.url);
+
+    expect(urls).toHaveLength(7 + 8);
+    expect(urls).toEqual(
+      expect.arrayContaining([
+        "https://6529.io/museum/network/works/6529NM-W-0001",
+        "https://6529.io/museum/network/artists/casey-reas",
+        "https://6529.io/museum/network/organizations/magnum-photos",
+        "https://6529.io/museum/network/acquisitions/the-system-in-seven-states",
+        "https://6529.io/museum/network/series/century",
+        "https://6529.io/museum/network/decisions/1296797",
+        "https://6529.io/museum/network/policies/donation-acceptance",
+        "https://6529.io/museum/network/essays/a-field-of-practice",
+      ])
+    );
+    expect(urls).not.toContain("https://6529.io/elsewhere");
+    expect(entries[0]).toMatchObject({ priority: 0.75 });
+  });
+});

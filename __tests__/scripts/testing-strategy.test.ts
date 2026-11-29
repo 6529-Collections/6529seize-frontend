@@ -582,10 +582,6 @@ describe("testing strategy CI plan", () => {
       ),
       "utf8"
     );
-    const aboutSpec = fs.readFileSync(
-      path.join(process.cwd(), "tests/museum/about-readonly.spec.ts"),
-      "utf8"
-    );
     const networkIaSpec = fs.readFileSync(
       path.join(process.cwd(), "tests/museum/network-ia-readonly.spec.ts"),
       "utf8"
@@ -657,8 +653,12 @@ describe("testing strategy CI plan", () => {
     );
     expect(museumSpec).not.toContain("let sourceCommit");
     expect(museumSpec).toContain("for (const profile of PROFILE_ROUTES)");
-    expect(aboutSpec).toContain("MUSEUM_PUBLICATION_EXPECTED_COMMIT");
-    expect(aboutSpec).toContain("museum_publication_expected_commit_not_exact");
+    // The GitHub publication is retired: deployed packs read the on-chain
+    // registry and no longer receive a publication commit.
+    expect(stagingWorkflow).not.toContain("MUSEUM_PUBLICATION_EXPECTED_COMMIT");
+    expect(productionWorkflow).not.toContain(
+      "MUSEUM_PUBLICATION_EXPECTED_COMMIT"
+    );
     expect(networkIaSpec).not.toContain("page.screenshot");
     expect(networkIaSpec).not.toContain("fullPage:");
     expect(networkIaSpec).toContain("newCDPSession(page)");
@@ -674,22 +674,6 @@ describe("testing strategy CI plan", () => {
     expect(networkIaSpec).toContain(
       "Museum viewport evidence capture timed out after"
     );
-    expect(
-      fs.existsSync(
-        path.join(
-          process.cwd(),
-          "__tests__/lib/museum/publication/institutionalPractice.test.ts"
-        )
-      )
-    ).toBe(true);
-    expect(
-      fs.existsSync(
-        path.join(
-          process.cwd(),
-          "__tests__/lib/museum/publication/pageSources.test.ts"
-        )
-      )
-    ).toBe(true);
 
     const parsed = YAML.parse(workflow) as {
       jobs: Record<

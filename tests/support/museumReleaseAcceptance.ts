@@ -1,7 +1,5 @@
 import type { Page } from "@playwright/test";
 
-import { DEFAULT_LOCALE } from "@/i18n/locales";
-import { t } from "@/i18n/messages";
 import {
   expect,
   expectNoHorizontalOverflow,
@@ -10,50 +8,405 @@ import {
 import { gotoDocumentWithTransientRetry } from "./routeReadiness";
 import { expectMuseumPath } from "./museumNavigation";
 
+/**
+ * Shared contract for the 6529 Network Museum at `/museum/network`, which is
+ * computed from the verified records of the 6529 Provenance registry and
+ * structured by the catalogue model: ten kinds, one page template each.
+ *
+ * Data-dependent assertions name subjects published in the registry's first
+ * two releases. Later releases add works, artists, acquisitions and texts and
+ * never remove these, so assertions check presence and structure, not counts.
+ */
+
+export const MUSEUM_NAME = "6529 Network Museum";
+
+/** The registry can be read cold on the first request of a server process. */
+export const MUSEUM_COLD_LOAD_TIMEOUT_MS = 120_000;
+
 export const MUSEUM_RELEASE_ACCEPTANCE_VIEWPORTS = [
   { name: "desktop-1440", width: 1440, height: 1000 },
-  { name: "tablet-820", width: 820, height: 1000 },
   { name: "mobile-390", width: 390, height: 844 },
 ] as const;
 
-export const MUSEUM_RELEASE_ACCEPTANCE_ROUTES = {
-  collection: "/museum/network/collection",
-  acquisitions: "/museum/network/acquisitions",
-  research: "/museum/network/research",
+export const MUSEUM_NAVIGATION_NAME = "Museum";
+
+/** Collection · Artists · Acquisitions · Decisions · Essays · About. */
+export const MUSEUM_NAVIGATION_LABELS = [
+  "Collection",
+  "Artists",
+  "Acquisitions",
+  "Decisions",
+  "Essays",
+  "About",
+] as const;
+
+export type MuseumNavigationLabel = (typeof MUSEUM_NAVIGATION_LABELS)[number];
+
+export interface MuseumIndexRoute {
+  readonly path: string;
+  /** The H1: the Museum's name on the home page, the kind on an index. */
+  readonly heading: string;
+  /** The navigation item the index is, or null for the home page. */
+  readonly navLabel: MuseumNavigationLabel | null;
+}
+
+export const MUSEUM_INDEX_ROUTES: readonly MuseumIndexRoute[] = [
+  { path: "/museum/network", heading: MUSEUM_NAME, navLabel: null },
+  {
+    path: "/museum/network/collection",
+    heading: "Collection",
+    navLabel: "Collection",
+  },
+  { path: "/museum/network/artists", heading: "Artists", navLabel: "Artists" },
+  {
+    path: "/museum/network/acquisitions",
+    heading: "Acquisitions",
+    navLabel: "Acquisitions",
+  },
+  {
+    path: "/museum/network/decisions",
+    heading: "Decisions",
+    navLabel: "Decisions",
+  },
+  { path: "/museum/network/essays", heading: "Essays", navLabel: "Essays" },
+  { path: "/museum/network/about", heading: "About", navLabel: "About" },
+];
+
+/** Subjects from releases 1 and 2 that every later release keeps. */
+export const MUSEUM_SUBJECTS = {
+  /** A work with a verified image, two artists, a series and an acquisition. */
+  molnar: {
+    path: "/museum/network/works/6529NM-W-0029",
+    title: "Themes and Variations #210",
+    artist: "Vera Molnár",
+    objectNumber: "6529NM.2026.003.01",
+    imageName: /cobalt blue and warm white/u,
+    artistPath: "/museum/network/artists/vera-molnar",
+    seriesPath: "/museum/network/series/themes-and-variations",
+    acquisitionPath:
+      "/museum/network/acquisitions/a-gift-of-themes-and-variations-210",
+  },
+  /** A single-artist work, accession 6529NM.2026.001.01. */
+  century: {
+    path: "/museum/network/works/6529NM-W-0001",
+    title: "CENTURY #31",
+    artist: "Casey Reas",
+    objectNumber: "6529NM.2026.001.01",
+    seriesPath: "/museum/network/series/century",
+  },
 } as const;
+
+export type MuseumTemplate =
+  | "home"
+  | "index"
+  | "work"
+  | "artist"
+  | "organization"
+  | "acquisition"
+  | "series"
+  | "decision"
+  | "policy"
+  | "essay"
+  | "about"
+  | "search";
+
+export interface MuseumTemplateRoute {
+  readonly template: MuseumTemplate;
+  readonly path: string;
+  /** The H1 when the records fix it; null when only one H1 is required. */
+  readonly heading: string | null;
+  /** The navigation item the page sits under, or null. */
+  readonly navLabel: MuseumNavigationLabel | null;
+  /** Kind pages end with the Record block for their subject. */
+  readonly endsWithRecord: boolean;
+}
+
+/** One representative page per template. */
+export const MUSEUM_TEMPLATE_ROUTES: readonly MuseumTemplateRoute[] = [
+  {
+    template: "home",
+    path: "/museum/network",
+    heading: MUSEUM_NAME,
+    navLabel: null,
+    endsWithRecord: false,
+  },
+  {
+    template: "index",
+    path: "/museum/network/collection",
+    heading: "Collection",
+    navLabel: "Collection",
+    endsWithRecord: false,
+  },
+  {
+    template: "work",
+    path: MUSEUM_SUBJECTS.molnar.path,
+    heading: MUSEUM_SUBJECTS.molnar.title,
+    navLabel: "Collection",
+    endsWithRecord: true,
+  },
+  {
+    template: "artist",
+    path: "/museum/network/artists/casey-reas",
+    heading: "Casey Reas",
+    navLabel: "Artists",
+    endsWithRecord: true,
+  },
+  {
+    template: "organization",
+    path: "/museum/network/organizations/magnum-photos",
+    heading: "Magnum Photos",
+    navLabel: "Artists",
+    endsWithRecord: true,
+  },
+  {
+    template: "acquisition",
+    path: "/museum/network/acquisitions/the-system-in-seven-states",
+    heading: "The System in Seven States",
+    navLabel: "Acquisitions",
+    endsWithRecord: true,
+  },
+  {
+    template: "series",
+    path: MUSEUM_SUBJECTS.century.seriesPath,
+    heading: "CENTURY",
+    navLabel: "Collection",
+    endsWithRecord: true,
+  },
+  {
+    template: "decision",
+    path: "/museum/network/decisions/1296797",
+    heading: "A Gift of Themes and Variations #210",
+    navLabel: "Decisions",
+    endsWithRecord: true,
+  },
+  {
+    template: "policy",
+    path: "/museum/network/policies/donation-acceptance",
+    heading: "6529 Network Museum Donation Acceptance Policy",
+    navLabel: "Decisions",
+    endsWithRecord: true,
+  },
+  {
+    template: "essay",
+    path: "/museum/network/essays/a-field-of-practice",
+    heading: "A field of practice",
+    navLabel: "Essays",
+    endsWithRecord: true,
+  },
+  {
+    template: "about",
+    path: "/museum/network/about",
+    heading: "About",
+    navLabel: "About",
+    endsWithRecord: false,
+  },
+  {
+    template: "search",
+    path: "/museum/network/search?q=Casey",
+    heading: "Search",
+    navLabel: null,
+    endsWithRecord: false,
+  },
+];
+
+/** "Title · 6529 Network Museum"; the home page's title is the Museum's name. */
+export function museumDocumentTitle(name: string): string {
+  return name === MUSEUM_NAME ? name : `${name} · ${MUSEUM_NAME}`;
+}
+
+export const MUSEUM_COLOPHON_PATTERN =
+  /^Computed from (?:[\d,]+ records|one record) on the 6529 Provenance registry(?: at block [\d,]+)?\.$/u;
 
 function escapeRegExp(value: string) {
   return value.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&");
 }
 
+// Loading and fallback strings never belong on a Museum page; a page that
+// still shows one has media that did not resolve.
 const unresolvedMediaPatternSource = [
-  t(DEFAULT_LOCALE, "museum.network.media.loading"),
-  t(DEFAULT_LOCALE, "museum.network.media.unavailable"),
-  t(DEFAULT_LOCALE, "museum.network.media.error"),
-  t(DEFAULT_LOCALE, "museum.network.media.metadataOnly"),
+  "Loading image.",
+  "Image displayed.",
+  "Image unavailable.",
+  "This image is temporarily unavailable.",
+  "No public image is available for this record.",
   "The public record does not currently include an image for this work.",
 ]
   .map(escapeRegExp)
   .join("|");
 
-type MuseumAcceptanceRoute =
-  (typeof MUSEUM_RELEASE_ACCEPTANCE_ROUTES)[keyof typeof MUSEUM_RELEASE_ACCEPTANCE_ROUTES];
-
-function museumMain(page: Page) {
-  return page.locator("main").last();
-}
-
-export async function openMuseumAcceptanceRoute(
-  page: Page,
-  path: MuseumAcceptanceRoute
-) {
+/** Opens a Museum page and waits until its address has settled. */
+export async function openMuseumAcceptanceRoute(page: Page, path: string) {
   const response = await gotoDocumentWithTransientRetry(page, path);
   expect(response?.status(), `${path} did not return a document response`).toBe(
     200
   );
-  await waitForRouteReady(page);
-  await expectMuseumPath(page, path);
+  await waitForRouteReady(page, { timeout: MUSEUM_COLD_LOAD_TIMEOUT_MS });
+  await expectMuseumPath(
+    page,
+    new URL(path, "https://museum.invalid").pathname
+  );
   await expect(page.locator("main").first()).toBeVisible();
+}
+
+/** The six sections, in order, with the current section marked. */
+export async function expectMuseumNavigation(
+  page: Page,
+  active: {
+    readonly label: MuseumNavigationLabel | null;
+    /** True on the index itself, false on a kind page under it. */
+    readonly exact: boolean;
+  }
+) {
+  const navigation = page.getByRole("navigation", {
+    name: MUSEUM_NAVIGATION_NAME,
+    exact: true,
+  });
+  await expect(navigation).toBeVisible();
+  await expect(navigation.getByRole("link")).toHaveText([
+    ...MUSEUM_NAVIGATION_LABELS,
+  ]);
+  await expect(
+    page
+      .getByRole("navigation", { name: MUSEUM_NAVIGATION_NAME, exact: true })
+      .locator("a[aria-current]")
+  ).toHaveText(active.label === null ? [] : [active.label]);
+  if (active.label !== null) {
+    await expect(
+      navigation.getByRole("link", { name: active.label, exact: true })
+    ).toHaveAttribute("aria-current", active.exact ? "page" : "true");
+  }
+  await expect(
+    page
+      .getByRole("search")
+      .getByRole("searchbox", { name: "Search the Museum", exact: true })
+      .first()
+  ).toBeVisible();
+}
+
+/** One H1, naming the page when the records fix its name. */
+export async function expectMuseumHeading(page: Page, name: string | null) {
+  const headings = page.getByRole("main").getByRole("heading", { level: 1 });
+  await expect(headings).toHaveCount(1);
+  if (name !== null) {
+    await expect(
+      page.getByRole("heading", { level: 1, name, exact: true })
+    ).toBeVisible();
+  } else {
+    await expect(headings).toBeVisible();
+  }
+}
+
+/** Every page shows what it was computed from in the footer colophon. */
+export async function expectMuseumColophon(page: Page) {
+  await expect(page.getByText(MUSEUM_COLOPHON_PATTERN)).toBeVisible();
+}
+
+/** The section under the page's last "Record" heading. */
+export function museumRecordBlock(page: Page) {
+  return page
+    .getByRole("heading", { level: 2, name: "Record", exact: true })
+    .last()
+    .locator("xpath=ancestor::section[1]");
+}
+
+/**
+ * The page ends with Record: the last section heading is "Record", and the
+ * proof under it names the page's subject by its full registry identifier.
+ */
+export async function expectMuseumRecordAtFoot(page: Page) {
+  const record = page.getByRole("heading", {
+    level: 2,
+    name: "Record",
+    exact: true,
+  });
+  await expect(record.first()).toBeVisible();
+  const sectionHeadings = await page.evaluate((navigationName) => {
+    const navigation = [...document.querySelectorAll("nav")].find(
+      (element) => element.getAttribute("aria-label") === navigationName
+    );
+    const root = navigation?.closest(".tailwind-scope") ?? document.body;
+    return [...root.querySelectorAll("h2")]
+      .filter((heading) => heading.getClientRects().length > 0)
+      .map((heading) => heading.textContent?.replace(/\s+/gu, " ").trim());
+  }, MUSEUM_NAVIGATION_NAME);
+  expect(
+    sectionHeadings.at(-1),
+    `Record must be the last section; found ${JSON.stringify(sectionHeadings)}`
+  ).toBe("Record");
+  const block = museumRecordBlock(page);
+  await expect(
+    block.getByText(/^Subject: 0x[0-9a-f]{64}$/iu).first()
+  ).toBeAttached();
+  // Records about the subject sit collapsed above the subject's own proof.
+  await expect(
+    block
+      .getByText("Version", { exact: true })
+      .filter({ visible: true })
+      .first()
+  ).toBeVisible();
+}
+
+/** No link without a destination. */
+export async function expectNoDeadMuseumLinks(page: Page) {
+  const deadLinks = await page.evaluate(() =>
+    [...document.querySelectorAll("a")]
+      .map((anchor) => anchor.getAttribute("href"))
+      .filter(
+        (href) => href === null || href.trim().length === 0 || href === "#"
+      )
+  );
+  expect(deadLinks).toEqual([]);
+}
+
+/** Same-site Museum addresses linked from the current page. */
+export async function museumLinksOnPage(page: Page): Promise<string[]> {
+  const hrefs = await page.evaluate(() =>
+    [...document.querySelectorAll("a[href]")].map(
+      (anchor) => (anchor as HTMLAnchorElement).href
+    )
+  );
+  const origin = new URL(page.url()).origin;
+  return [
+    ...new Set(
+      hrefs.flatMap((href) => {
+        const url = new URL(href);
+        return url.origin === origin &&
+          url.pathname.startsWith("/museum/network")
+          ? [url.pathname.replace(/\/+$/u, "")]
+          : [];
+      })
+    ),
+  ];
+}
+
+/**
+ * A work's image: fetched by CID, checked against its SHA-256, then shown.
+ * The full-screen control appears only once the check has passed.
+ */
+export async function expectVerifiedMuseumArtwork(
+  page: Page,
+  name: string | RegExp
+) {
+  const image = page.getByRole("img", { name }).first();
+  await image.scrollIntoViewIfNeeded();
+  await expect
+    .poll(
+      () =>
+        image.evaluate(
+          (element) =>
+            element instanceof HTMLImageElement &&
+            element.complete &&
+            element.naturalWidth > 0
+        ),
+      {
+        timeout: 60_000,
+        message: "The work's image must pass its SHA-256 check and decode",
+      }
+    )
+    .toBe(true);
+  await expect(
+    page.getByRole("button", { name: "Full screen", exact: true })
+  ).toBeVisible();
 }
 
 async function waitForLazyImageFrame(page: Page) {
@@ -248,331 +601,50 @@ export async function expectNoUnresolvedMuseumMedia(
   await expect.poll(readProblems).toEqual([]);
 }
 
-export async function expectCollectionAcceptance(page: Page) {
-  const holdings = page.locator(
-    'section[aria-labelledby="collection-holdings-title"]'
-  );
-  const holdingCards = holdings.locator(
-    '[data-testid="museum-landing-media-card"]'
-  );
-  await expect(holdingCards).toHaveCount(13);
-  await expect(holdingCards.getByRole("img")).toHaveCount(13);
-  const veraCard = holdingCards.filter({
-    has: page.getByRole("link", {
-      name: "Themes and Variations #210",
-      exact: true,
-    }),
-  });
-  await expect(
-    veraCard,
-    "Missing Collection card: Themes and Variations #210"
-  ).toHaveCount(1);
-  await expect(
-    veraCard.getByRole("link", {
-      name: "Themes and Variations #210",
-      exact: true,
-    })
-  ).toHaveAttribute("href", "/museum/network/works/6529NM-W-0029");
-  await expectNoUnresolvedMuseumMedia(
-    page,
-    'section[aria-labelledby="collection-holdings-title"]',
-    "img"
-  );
-
-  await expect(
-    page
-      .getByRole("main")
-      .last()
-      .locator(
-        'section[aria-labelledby="collection-holdings-title"] img[src^="https://media-proxy.artblocks.io/"]'
-      )
-  ).toHaveCount(0);
-
-  const magnumTitles = [
-    "Patrolling the border between the Negev Desert and Jordan",
-    "Government soldiers in a church, Suchitoto, El Salvador",
-    "Demonstration, Western Wall, Jerusalem",
-    "Tripoli, Libya",
-    "Palmyra, Syria",
-  ];
-  for (const title of magnumTitles) {
-    const card = holdingCards.filter({
-      has: page.getByRole("link", { name: title, exact: true }),
-    });
-    await expect(card, `Missing Collection card: ${title}`).toHaveCount(1);
-    await expect(card.locator("img")).toHaveCount(1);
-    await expect
-      .poll(() =>
-        card.locator("img").evaluate((element) => {
-          return (
-            element instanceof HTMLImageElement &&
-            element.complete &&
-            element.naturalWidth > 0 &&
-            element.naturalHeight > 0
-          );
-        })
-      )
-      .toBe(true);
-
-    const derivative = await card.locator("img").evaluate((element) => {
-      if (!(element instanceof HTMLImageElement)) {
-        throw new Error("Collection media must render as an image");
-      }
-      const srcSet = element.getAttribute("srcset") ?? "";
-      const candidates = srcSet
-        .split(",")
-        .map((candidate) => candidate.trim().split(/\s+/u))
-        .filter((candidate) => candidate.length === 2)
-        .map((candidate) => ({
-          url: candidate[0] ?? "",
-          width: Number.parseInt(candidate[1] ?? "", 10),
-        }))
-        .filter((candidate) => Number.isFinite(candidate.width))
-        .sort((left, right) => left.width - right.width);
-      return {
-        currentSrc: element.currentSrc,
-        currentCandidateWidth:
-          candidates.find(
-            (candidate) =>
-              new URL(candidate.url, document.baseURI).href ===
-              new URL(element.currentSrc, document.baseURI).href
-          )?.width ?? null,
-        viewportWidth: window.innerWidth,
-        sizes: element.getAttribute("sizes") ?? "",
-        candidates,
-      };
-    });
-    expect(
-      derivative.candidates.length,
-      `${title} must expose responsive derivative candidates`
-    ).toBeGreaterThanOrEqual(2);
-    expect(
-      derivative.sizes,
-      `${title} is missing an accurate sizes hint`
-    ).not.toBe("");
-    expect(
-      derivative.currentCandidateWidth,
-      `${title} must load one of its responsive derivative candidates`
-    ).not.toBeNull();
-    expect(
-      derivative.currentCandidateWidth ?? Number.POSITIVE_INFINITY,
-      `${title} must load a derivative bounded to the active viewport`
-    ).toBeLessThanOrEqual(derivative.viewportWidth * 2);
-  }
-
-  const inProgressHeading = page.getByRole("heading", {
-    name: "Acquisitions in progress",
-    exact: true,
-  });
-  await expect(inProgressHeading).toBeVisible();
-  const inProgress = inProgressHeading.locator("xpath=ancestor::section[1]");
-  await expect(inProgress).toContainText("Keys and Gates");
-  await expect(inProgress).toContainText(/selection|acquisition|accession/iu);
-  await expect(holdings).not.toContainText("Keys and Gates");
-}
-
-export async function expectAcquisitionsAcceptance(page: Page) {
-  const acquisitionArticles = page.locator("main article").filter({
-    has: page.locator('h2 a[href^="/museum/network/acquisitions/"]'),
-  });
-  await expect(acquisitionArticles).toHaveCount(4);
-
-  const expectedStatuses = [
-    [
-      "The System in Seven States",
-      /Accessioned into the permanent Collection/u,
-    ],
-    ["Conflict at Its Edges", /Accessioned into the permanent Collection/u],
-    [
-      "A Gift of Themes and Variations #210",
-      /Accessioned into the permanent Collection/u,
-    ],
-    [
-      "Keys and Gates",
-      /Selected through an acquisition program; unminted|acquisition.*in progress|selection.*complete/iu,
-    ],
-  ] as const;
-  for (const [title, status] of expectedStatuses) {
-    const article = acquisitionArticles.filter({ hasText: title });
-    await expect(article, `Missing acquisition article: ${title}`).toHaveCount(
-      1
-    );
-    await expect(article).toContainText(status);
-  }
-
-  const acquisitionHrefs = await acquisitionArticles
-    .locator('h2 a[href^="/museum/network/acquisitions/"]')
-    .evaluateAll((links) => links.map((link) => link.getAttribute("href")));
-  expect(new Set(acquisitionHrefs).size).toBe(4);
-
-  const identifiers = await museumMain(page).evaluate((main) => {
-    const internalIdentifierPattern = /\b6529NM-(?:AP|CA)-[A-Z0-9.-]+\b/gu;
-    const text = main.textContent ?? "";
-    const counts = new Map<string, number>();
-    for (const identifier of text.match(internalIdentifierPattern) ?? []) {
-      counts.set(identifier, (counts.get(identifier) ?? 0) + 1);
-    }
-    return [...counts.entries()]
-      .filter(([, count]) => count > 1)
-      .map(([identifier, count]) => `${identifier} (${count})`);
-  });
-  expect(
-    identifiers,
-    `Duplicate visible acquisition identifiers: ${identifiers.join(", ")}`
-  ).toEqual([]);
-
-  const articleSources = await acquisitionArticles
-    .locator("img")
-    .evaluateAll((images) =>
-      images.map((image) =>
-        image instanceof HTMLImageElement ? image.currentSrc || image.src : ""
-      )
-    );
-  expect(new Set(articleSources).size).toBe(4);
-  await expectNoUnresolvedMuseumMedia(page, "main article", "img");
-}
-
-export async function expectResearchAcceptance(page: Page) {
-  const section = (id: string) =>
-    page.locator(`section:has(> header > #museum-research-section-${id})`);
-  const acquisitions = section("acquisition-scholarship");
-  const artists = section("artists");
-  const works = section("works");
-  const contexts = section("contexts");
-  const practice = section("museum-practice");
-
-  await expect(acquisitions.locator("article")).toHaveCount(4);
-  await expect(acquisitions).toContainText("The System in Seven States");
-  await expect(acquisitions).toContainText("Conflict at Its Edges");
-  await expect(acquisitions).toContainText(
-    "A Gift of Themes and Variations #210"
-  );
-  await expect(acquisitions).toContainText("Access, Control, and Exit");
-  await expect(
-    acquisitions.getByText("Permanent Collection", { exact: true })
-  ).toHaveCount(3);
-  await expect(
-    acquisitions.getByText("Acquisition in progress", { exact: true })
-  ).toHaveCount(1);
-
-  await expect(artists.locator("article")).toHaveCount(8);
-  await expect(artists).toContainText("Vera Molnár");
-  await expect(artists).toContainText("Martin Grasser");
-  await expect(artists).toContainText("Casey Reas");
-  await expect(artists).toContainText("Larry Towell");
-  await expect(artists).toContainText("Moisés Saman");
-  await expect(artists).toContainText("HugoFaz");
-  await expect(works.locator("article")).toHaveCount(7);
-  await expect(works).toContainText("Themes and Variations #210");
-  await expect(contexts.locator("article")).toHaveCount(2);
-  await expect(contexts).toContainText("Magnum Photos");
-  await expect(contexts).toContainText("Keys and Gates");
-  await expect(practice.locator("article")).toHaveCount(4);
-  await expect(practice).toContainText("Museums to learn from");
-  await expect(practice).toContainText("Scholarship and writing");
-  await expect(practice).toContainText("The Open Museum");
-  await expect(practice).toContainText("From repository to chain");
-
-  // Wait for the expected sections/cards before taking the media inventory.
-  await expectNoUnresolvedMuseumMedia(page, "main", "img");
-  await expect(
-    page
-      .getByRole("main")
-      .last()
-      .locator('img[src^="https://media-proxy.artblocks.io/"]')
-  ).toHaveCount(0);
-
-  const imageArticles = await page
-    .getByRole("main")
-    .getByRole("article")
-    .evaluateAll((articles) =>
-      articles.flatMap((article) => {
-        const image = article.querySelector("img");
-        if (!(image instanceof HTMLImageElement)) return [];
-        const source = image.currentSrc || image.src;
-        if (source.length === 0) return [];
-        return [
-          {
-            source,
-            text: (article.textContent ?? "").replace(/\s+/gu, " ").trim(),
-          },
-        ];
-      })
-    );
-  const articlesBySource = new Map<string, string[]>();
-  for (const { source, text } of imageArticles) {
-    const articles = articlesBySource.get(source) ?? [];
-    articles.push(text);
-    articlesBySource.set(source, articles);
-  }
-  const repeatedSources = [...articlesBySource.entries()].filter(
-    ([, articles]) => articles.length > 1
-  );
-  expect(
-    repeatedSources,
-    "Only the accession essay and Work study may share their subject image"
-  ).toHaveLength(1);
-  const sharedImageArticles = repeatedSources[0]?.[1] ?? [];
-  expect(sharedImageArticles).toHaveLength(2);
-  expect(
-    sharedImageArticles.some(
-      (text) =>
-        text.includes("A Gift of Themes and Variations #210") &&
-        text.includes("Acquisition essay")
-    )
-  ).toBe(true);
-  expect(
-    sharedImageArticles.some(
-      (text) =>
-        text.includes("Themes and Variations #210") &&
-        text.includes("Work study")
-    )
-  ).toBe(true);
-
-  const publicText = await museumMain(page).innerText();
-  expect(publicText).not.toMatch(/\b6529NM-(?:RP|CA|AP|W|ART|ORG)-/u);
-  expect(publicText).not.toMatch(/(?:records|notes|docs)\/[a-z0-9_./-]+/iu);
-  expect(publicText).not.toMatch(
-    /Start with the art|Then follow the record|connected work/iu
-  );
-}
-
+/**
+ * Nothing is cut off at the edge of the viewport and no image overflows its
+ * frame. The Museum frame clips horizontal overflow, so a document scroll
+ * width check alone would not see content lost at the right edge.
+ */
 export async function expectMuseumGeometryAcceptance(page: Page) {
   await settleImages(page, "main img");
   await expectNoHorizontalOverflow(page, { tolerancePx: 1 });
-  const issues = await museumMain(page).evaluate((root) => {
-    const content =
-      root.querySelector("div.tw-mx-auto.tw-w-full.tw-min-w-0") ?? root;
+  const issues = await page.evaluate((navigationName) => {
+    const navigation = [...document.querySelectorAll("nav")].find(
+      (element) => element.getAttribute("aria-label") === navigationName
+    );
+    const root = navigation?.closest(".tailwind-scope") ?? document.body;
     const viewportWidth = document.documentElement.clientWidth;
-    const viewportHeight = window.innerHeight;
-    const contentWidth = content.getBoundingClientRect().width;
     const visible = (element: Element) => {
       const style = getComputedStyle(element);
       const rect = element.getBoundingClientRect();
       return (
         style.display !== "none" &&
         style.visibility !== "hidden" &&
-        rect.width > 0 &&
-        rect.height > 0
+        rect.width > 1 &&
+        rect.height > 1
       );
     };
-    const hasBorder = (element: Element) => {
-      const style = getComputedStyle(element);
-      return [
-        style.borderTopWidth,
-        style.borderRightWidth,
-        style.borderBottomWidth,
-        style.borderLeftWidth,
-      ].some((width) => Number.parseFloat(width) > 0);
+    const insideScroller = (element: Element) => {
+      for (
+        let ancestor = element.parentElement;
+        ancestor !== null && ancestor !== root;
+        ancestor = ancestor.parentElement
+      ) {
+        const overflowX = getComputedStyle(ancestor).overflowX;
+        if (overflowX === "auto" || overflowX === "scroll") return true;
+      }
+      return false;
     };
     const allIssues: string[] = [];
 
     for (const element of root.querySelectorAll("*")) {
-      if (!visible(element)) continue;
+      if (!visible(element) || insideScroller(element)) continue;
+      if (element.closest("dialog, [role=dialog]") !== null) continue;
       const rect = element.getBoundingClientRect();
       if (rect.left < -1 || rect.right > viewportWidth + 1) {
         allIssues.push(
-          `horizontal overflow: ${element.tagName.toLowerCase()} ${Math.round(rect.left)}..${Math.round(rect.right)}`
+          `cut off at the viewport edge: ${element.tagName.toLowerCase()} ${Math.round(rect.left)}..${Math.round(rect.right)}`
         );
       }
     }
@@ -580,122 +652,22 @@ export async function expectMuseumGeometryAcceptance(page: Page) {
     for (const image of root.querySelectorAll("img")) {
       if (!visible(image) || !(image instanceof HTMLImageElement)) continue;
       if (!image.complete || image.naturalWidth === 0) {
-        allIssues.push(`unresolved principal media: ${image.alt || image.src}`);
+        allIssues.push(`unresolved image: ${image.alt || "Unnamed image"}`);
       }
       const frame = image.closest("figure, [class*='tw-overflow-hidden']");
-      if (frame !== null) {
-        const imageRect = image.getBoundingClientRect();
-        const frameRect = frame.getBoundingClientRect();
-        if (
-          imageRect.left < frameRect.left - 1 ||
-          imageRect.right > frameRect.right + 1 ||
-          imageRect.top < frameRect.top - 1 ||
-          imageRect.bottom > frameRect.bottom + 1
-        ) {
-          allIssues.push(`clipped principal media: ${image.alt || image.src}`);
-        }
-      }
-    }
-
-    for (const figure of root.querySelectorAll("figure")) {
-      if (!visible(figure) || !hasBorder(figure)) continue;
-      const caption = figure.querySelector("figcaption");
-      if (caption !== null && hasBorder(caption)) {
-        allIssues.push(
-          "bordered caption nested inside a bordered artwork card"
-        );
-      }
-      const rect = figure.getBoundingClientRect();
+      if (frame === null) continue;
+      const imageRect = image.getBoundingClientRect();
+      const frameRect = frame.getBoundingClientRect();
       if (
-        rect.width > contentWidth * 0.6 &&
-        rect.height > viewportHeight * 0.4
+        imageRect.left < frameRect.left - 1 ||
+        imageRect.right > frameRect.right + 1 ||
+        imageRect.top < frameRect.top - 1 ||
+        imageRect.bottom > frameRect.bottom + 1
       ) {
-        allIssues.push("oversized decorative framed artwork region");
-      }
-    }
-
-    for (const element of root.querySelectorAll("*")) {
-      if (!visible(element)) continue;
-      const style = getComputedStyle(element);
-      const rect = element.getBoundingClientRect();
-      const leftOnlyBorder =
-        Number.parseFloat(style.borderLeftWidth) > 0 &&
-        Number.parseFloat(style.borderTopWidth) === 0 &&
-        Number.parseFloat(style.borderRightWidth) === 0 &&
-        Number.parseFloat(style.borderBottomWidth) === 0;
-      if (leftOnlyBorder && rect.height > 120) {
-        allIssues.push("decorative left rail exceeds 120px");
-      }
-      if (
-        element.tagName.toLowerCase() === "article" &&
-        hasBorder(element) &&
-        element.querySelector("figure") !== null &&
-        [...element.classList].some((name) => name.includes("tw-rounded"))
-      ) {
-        const roundedNested = element.querySelector(
-          "figure[class*='tw-rounded'], article[class*='tw-rounded'], section[class*='tw-rounded']"
-        );
-        if (roundedNested !== null && hasBorder(roundedNested)) {
-          allIssues.push("nested rounded bordered editorial surfaces");
-        }
-      }
-    }
-
-    for (const paragraph of root.querySelectorAll("p")) {
-      if (!visible(paragraph)) continue;
-      if (
-        paragraph.closest("footer, figcaption, dl") !== null ||
-        paragraph.textContent?.trim().length === undefined ||
-        (paragraph.textContent?.trim().length ?? 0) < 80
-      ) {
-        continue;
-      }
-      const style = getComputedStyle(paragraph);
-      const fontSize = Number.parseFloat(style.fontSize);
-      const lineHeight = Number.parseFloat(style.lineHeight);
-      const minimumFontSize =
-        (paragraph.textContent?.trim().length ?? 0) >= 160 ? 16 : 14;
-      if (fontSize < minimumFontSize) {
-        allIssues.push(
-          `body or secondary copy below type floor: ${fontSize}px`
-        );
-      }
-      if (Number.isFinite(lineHeight) && lineHeight / fontSize < 1.6) {
-        allIssues.push("body or secondary copy below line-height floor");
-      }
-      const previous = paragraph.previousElementSibling;
-      if (
-        previous !== null &&
-        /^(H1|H2|H3|H4|H5|H6)$/u.test(previous.tagName) &&
-        Number.parseFloat(style.marginTop) < 8
-      ) {
-        allIssues.push("heading-to-copy spacing below 8px");
-      }
-    }
-
-    for (const grid of root.querySelectorAll("[class*='tw-grid']")) {
-      if (!visible(grid)) continue;
-      const style = getComputedStyle(grid);
-      if (
-        style.display !== "grid" ||
-        grid.querySelector("article, figure") === null
-      ) {
-        continue;
-      }
-      const rect = grid.getBoundingClientRect();
-      const columns = style.gridTemplateColumns
-        .split(" ")
-        .map((column) => Number.parseFloat(column))
-        .filter((column) => Number.isFinite(column));
-      if (
-        rect.width >= 640 &&
-        columns.length > 1 &&
-        columns.some((column) => column < 320)
-      ) {
-        allIssues.push("desktop grid retains a column narrower than 20rem");
+        allIssues.push(`image overflows its frame: ${image.alt}`);
       }
     }
     return [...new Set(allIssues)];
-  });
+  }, MUSEUM_NAVIGATION_NAME);
   expect(issues, issues.join("\n")).toEqual([]);
 }

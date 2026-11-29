@@ -1,0 +1,59 @@
+import { DEFAULT_LOCALE } from "@/i18n/locales";
+import { t } from "@/i18n/messages";
+import type {
+  CatalogueDecision,
+  CatalogueLink,
+  CataloguePolicy,
+} from "@/lib/museum/catalogue/types";
+import {
+  fitDescription,
+  isoDay,
+  markdownExcerpt,
+  museumDate,
+} from "../_reading/museumText";
+
+const locale = DEFAULT_LOCALE;
+
+export interface PolicyAdoption {
+  readonly decision: CatalogueLink;
+  /** The adopting decision's calendar day, when recorded. */
+  readonly date: string | null;
+}
+
+/** The decision that adopted a policy, with its date from the decision. */
+export function policyAdoption(
+  policy: CataloguePolicy,
+  decisions: readonly CatalogueDecision[]
+): PolicyAdoption | null {
+  if (policy.adoptedBy === null) return null;
+  const decision = decisions.find(
+    (item) => item.href === policy.adoptedBy?.href
+  );
+  return {
+    decision: policy.adoptedBy,
+    date: isoDay(decision?.date ?? null),
+  };
+}
+
+/** A 110 to 160 character description of a policy page. */
+export function policyDescription(
+  policy: CataloguePolicy,
+  adoption: PolicyAdoption | null
+): string {
+  const title = policy.title;
+  const date = museumDate(adoption?.date ?? null);
+  let lead: string;
+  if (adoption === null) {
+    lead = t(locale, "museum.catalogue.policy.meta.plain", { title });
+  } else if (date === null) {
+    lead = t(locale, "museum.catalogue.policy.meta.adopted", { title });
+  } else {
+    lead = t(locale, "museum.catalogue.policy.meta.adoptedDate", {
+      title,
+      date,
+    });
+  }
+  // The rule's own first sentence fills out the description, not a stock tail.
+  const excerpt = markdownExcerpt(policy.text.markdown);
+  return fitDescription([excerpt === null ? null : `${lead} ${excerpt}`, lead]);
+}

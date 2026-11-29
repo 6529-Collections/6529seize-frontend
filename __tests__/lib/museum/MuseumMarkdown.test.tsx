@@ -8,9 +8,7 @@ const SOURCE_COMMIT = "b".repeat(40);
 function renderMarkdown(
   markdown: string,
   sourcePath = SOURCE_PATH,
-  workHrefs: Readonly<Record<string, string>> = {
-    "6529NM.2026.001.01": "/museum/network/works/6529NM-W-0001",
-  }
+  workHrefs: Readonly<Record<string, string>> = {}
 ) {
   return render(
     <MuseumMarkdown
@@ -24,16 +22,7 @@ function renderMarkdown(
 }
 
 describe("MuseumMarkdown public links", () => {
-  it("routes a relative Casey object document to its public object page", () => {
-    renderMarkdown("[Object](6529NM.2026.001.01.md)");
-
-    expect(screen.getByRole("link", { name: "Object" })).toHaveAttribute(
-      "href",
-      "/museum/network/works/6529NM-W-0001"
-    );
-  });
-
-  it("routes a program work manuscript to its canonical Work page", () => {
+  it("links a resolved repository path to the site address its caller supplies", () => {
     renderMarkdown(
       "[Next work](sina-beizavi-in-brazil.md)",
       "records/programs/6529NM-AP-01/public/works/take-the-key.md",
@@ -49,8 +38,8 @@ describe("MuseumMarkdown public links", () => {
     );
   });
 
-  it("does not manufacture a Work route when the canonical join is absent", () => {
-    renderMarkdown("[Object](6529NM.2026.001.01.md)", SOURCE_PATH, {});
+  it("cites the source file at the exact commit when no site address is supplied", () => {
+    renderMarkdown("[Object](6529NM.2026.001.01.md)");
 
     expect(screen.getByRole("link", { name: "Object" })).toHaveAttribute(
       "href",
@@ -58,45 +47,46 @@ describe("MuseumMarkdown public links", () => {
     );
   });
 
-  it("routes the collection essay to the gift essay section", () => {
-    renderMarkdown("[Gift essay](casey-reas-collection-essay.md)");
-
-    expect(screen.getByRole("link", { name: "Gift essay" })).toHaveAttribute(
-      "href",
-      "/museum/network/acquisitions/the-system-in-seven-states#casey-reas-collection-essay"
-    );
-  });
-
-  it("routes finished gift, project, and source manuscripts onsite", () => {
+  it("does not rewrite repository documents to retired Museum addresses", () => {
     renderMarkdown(
       [
-        "[Gift](gift-into-public-trust.md)",
-        "[Project](projects/century.md)",
-        "[Matrix](source-and-chronology-matrix.md)",
+        "[Gift essay](casey-reas-collection-essay.md)",
+        "[Certificate](accession-certificate.md#signatures)",
       ].join("\n\n")
     );
 
-    expect(screen.getByRole("link", { name: "Gift" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Gift essay" })).toHaveAttribute(
       "href",
-      "/museum/network/acquisitions/the-system-in-seven-states#gift-narrative-title"
+      `https://github.com/6529-Collections/6529networkmuseum/blob/${SOURCE_COMMIT}/records/accessions/6529NM.2026.001/public/casey-reas-collection-essay.md`
     );
-    expect(screen.getByRole("link", { name: "Project" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Certificate" })).toHaveAttribute(
       "href",
-      "/museum/network/projects/century#project-essay-title"
-    );
-    expect(screen.getByRole("link", { name: "Matrix" })).toHaveAttribute(
-      "href",
-      "/museum/network/research/sources-and-chronology"
+      `https://github.com/6529-Collections/6529networkmuseum/blob/${SOURCE_COMMIT}/records/accessions/6529NM.2026.001/public/accession-certificate.md#signatures`
     );
   });
 
-  it("uses the shared Casey dossier anchor for institutional documents", () => {
-    renderMarkdown("[Certificate](accession-certificate.md)");
-
-    expect(screen.getByRole("link", { name: "Certificate" })).toHaveAttribute(
-      "href",
-      "/museum/network/acquisitions/the-system-in-seven-states#accession-certificate"
+  it("keeps root-relative and fragment links on the site", () => {
+    renderMarkdown(
+      "[Collection](/museum/network/collection)\n\n[Note](#onchain-note-1)"
     );
+
+    expect(screen.getByRole("link", { name: "Collection" })).toHaveAttribute(
+      "href",
+      "/museum/network/collection"
+    );
+    expect(screen.getByRole("link", { name: "Note" })).toHaveAttribute(
+      "href",
+      "#onchain-note-1"
+    );
+  });
+
+  it("renders script and data URLs as inert text", () => {
+    renderMarkdown(
+      "[Script](javascript:alert(1))\n\n[Data](data:text/html,hello)"
+    );
+
+    expect(screen.queryByRole("link", { name: "Script" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Data" })).not.toBeInTheDocument();
   });
 
   it("keeps an external HTTPS link isolated in a new browsing context", () => {
@@ -233,43 +223,32 @@ describe("MuseumMarkdown public links", () => {
     ).toBeInTheDocument();
   });
 
-  it("routes the closed institutional-practice package onsite", () => {
+  it("cites institutional-practice documents and their shared research sources", () => {
     renderMarkdown(
       [
         "[Met](profiles/met.md)",
-        "[HEK](profiles/hek-basel.md)",
-        "[Adjacent](adjacent-chain-native-practice.md)",
-        "[Sources](source-register.md)",
         "[Inventory](../../docs/institutional-source-inventory.json)",
         "[Standard](../../docs/curatorial-publication-standard.md)",
+        "[Outside](../../docs/data-architecture.md)",
       ].join("\n\n"),
       "records/institutional-practice/a-field-of-practice.md"
     );
 
     expect(screen.getByRole("link", { name: "Met" })).toHaveAttribute(
       "href",
-      "/museum/network/research/institutional-practice/met"
-    );
-    expect(screen.getByRole("link", { name: "Sources" })).toHaveAttribute(
-      "href",
-      "/museum/network/research/institutional-practice/sources"
-    );
-    expect(screen.getByRole("link", { name: "HEK" })).toHaveAttribute(
-      "href",
-      "/museum/network/research/institutional-practice/hek-basel"
-    );
-    expect(screen.getByRole("link", { name: "Adjacent" })).toHaveAttribute(
-      "href",
-      "/museum/network/research/institutional-practice/adjacent-practice"
-    );
-    expect(screen.getByRole("link", { name: "Standard" })).toHaveAttribute(
-      "href",
-      "/museum/network/research/scholarship-and-writing"
+      `https://github.com/6529-Collections/6529networkmuseum/blob/${SOURCE_COMMIT}/records/institutional-practice/profiles/met.md`
     );
     expect(screen.getByRole("link", { name: "Inventory" })).toHaveAttribute(
       "href",
       `https://github.com/6529-Collections/6529networkmuseum/blob/${SOURCE_COMMIT}/docs/institutional-source-inventory.json`
     );
+    expect(screen.getByRole("link", { name: "Standard" })).toHaveAttribute(
+      "href",
+      `https://github.com/6529-Collections/6529networkmuseum/blob/${SOURCE_COMMIT}/docs/curatorial-publication-standard.md`
+    );
+    expect(
+      screen.queryByRole("link", { name: "Outside" })
+    ).not.toBeInTheDocument();
   });
 
   it("keeps the public editorial standard connected to its study and contribution source", () => {
@@ -280,7 +259,7 @@ describe("MuseumMarkdown public links", () => {
 
     expect(screen.getByRole("link", { name: "Study" })).toHaveAttribute(
       "href",
-      "/museum/network/research/institutional-practice"
+      `https://github.com/6529-Collections/6529networkmuseum/blob/${SOURCE_COMMIT}/records/institutional-practice/a-field-of-practice.md`
     );
     expect(screen.getByRole("link", { name: "Contribute" })).toHaveAttribute(
       "href",
@@ -288,16 +267,13 @@ describe("MuseumMarkdown public links", () => {
     );
   });
 
-  it("does not route an institutional filename collision onsite", () => {
-    renderMarkdown(
-      "[Collision](profiles/archive/century.md)",
-      "records/institutional-practice/a-field-of-practice.md"
-    );
+  it("renders a source file without a citable extension as inert text", () => {
+    renderMarkdown("[Archive](bundle.zip)");
 
-    expect(screen.getByRole("link", { name: "Collision" })).toHaveAttribute(
-      "href",
-      `https://github.com/6529-Collections/6529networkmuseum/blob/${SOURCE_COMMIT}/records/institutional-practice/profiles/archive/century.md`
-    );
+    expect(screen.getByText("Archive")).toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: "Archive" })
+    ).not.toBeInTheDocument();
   });
 
   it("retains source heading levels for a standalone manuscript", () => {

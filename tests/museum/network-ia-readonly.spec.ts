@@ -1,49 +1,71 @@
 import { writeFile } from "node:fs/promises";
 
-import type { Locator, Page, TestInfo } from "@playwright/test";
+import type { Page, TestInfo } from "@playwright/test";
 
 import {
   expect,
   expectAxeClean,
   expectNoHorizontalOverflow,
   test,
-  waitForRouteReady,
 } from "../testHelpers";
 import { installLocalMuseumCountryCheck } from "../support/localMuseumCountryCheck";
-import { gotoDocumentWithTransientRetry } from "../support/routeReadiness";
-import { expectMuseumPath } from "../support/museumNavigation";
 import {
-  expectNoUnresolvedMuseumMedia,
-  expectAcquisitionsAcceptance,
-  expectCollectionAcceptance,
+  expectMuseumColophon,
   expectMuseumGeometryAcceptance,
-  expectResearchAcceptance,
-  MUSEUM_RELEASE_ACCEPTANCE_ROUTES,
-  MUSEUM_RELEASE_ACCEPTANCE_VIEWPORTS,
+  expectMuseumHeading,
+  expectMuseumNavigation,
+  expectMuseumRecordAtFoot,
+  expectNoDeadMuseumLinks,
+  expectNoUnresolvedMuseumMedia,
+  expectVerifiedMuseumArtwork,
+  MUSEUM_COLD_LOAD_TIMEOUT_MS,
+  MUSEUM_INDEX_ROUTES,
+  MUSEUM_NAME,
+  MUSEUM_NAVIGATION_NAME,
+  MUSEUM_SUBJECTS,
+  MUSEUM_TEMPLATE_ROUTES,
+  museumDocumentTitle,
+  museumLinksOnPage,
   openMuseumAcceptanceRoute,
+  type MuseumNavigationLabel,
+  type MuseumTemplateRoute,
 } from "../support/museumReleaseAcceptance";
 
-const SOURCE_COMMIT =
-  process.env["MUSEUM_PUBLICATION_EXPECTED_COMMIT"]?.trim() || null;
-const EXACT_COMMIT_PATTERN = /^[a-f0-9]{40}$/u;
+// The PR gate for the 6529 Network Museum, computed from the 6529 Provenance
+// registry: six sections on every index, every kind within two clicks of the
+// home page, a work with its tombstone and Record, and one page per template
+// at the project's width (390 px on mobile, 1440 px on desktop).
 const MOBILE_PROJECT = "web-mobile-chromium";
 const MOBILE_VIEWPORT = { width: 390, height: 844 } as const;
+const DESKTOP_VIEWPORT = { width: 1440, height: 1000 } as const;
 const EVIDENCE_SCREENSHOT_TIMEOUT_MS = 15_000;
-const MUSEUM_WAVE_ID = "5f207393-5418-4a75-8738-e40edb44a94d";
-const MAGNUM_DROP_ID = "002bfa4f-8416-48bf-b35e-38f354e9a9f0";
-const MAGNUM_WAVE_CONTEXT_HREF = `https://6529.io/waves/${MUSEUM_WAVE_ID}?drop=${MAGNUM_DROP_ID}`;
+// A 4×3 opaque PNG, so the lazy-image check needs no Museum asset on disk.
+const LAZY_FIXTURE_PNG = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAQAAAADCAIAAAA7ljmRAAAAEElEQVR42mNocFCAIwacHADRZwqBjaeolwAAAABJRU5ErkJggg==",
+  "base64"
+);
+/** Address prefixes of the catalogue's kind pages. */
+const KIND_PREFIXES = [
+  "/museum/network/works/",
+  "/museum/network/artists/",
+  "/museum/network/organizations/",
+  "/museum/network/acquisitions/",
+  "/museum/network/series/",
+  "/museum/network/decisions/",
+  "/museum/network/policies/",
+  "/museum/network/essays/",
+] as const;
+/** Where each index's items live; About has no items of its own. */
+const INDEX_ITEM_PREFIX: Partial<Record<MuseumNavigationLabel, string>> = {
+  Collection: "/museum/network/works/",
+  Artists: "/museum/network/artists/",
+  Acquisitions: "/museum/network/acquisitions/",
+  Decisions: "/museum/network/decisions/",
+  Essays: "/museum/network/essays/",
+};
 
-if (SOURCE_COMMIT !== null && !EXACT_COMMIT_PATTERN.test(SOURCE_COMMIT)) {
-  throw new Error("museum_publication_expected_commit_not_exact");
-}
-
-async function openRoute(page: Page, path: string) {
-  const response = await gotoDocumentWithTransientRetry(page, path);
-  expect(response?.status(), `${path} did not return a document response`).toBe(
-    200
-  );
-  await waitForRouteReady(page);
-  await expectMuseumPath(page, path);
+function escapeRegExp(value: string) {
+  return value.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&");
 }
 
 async function retainScreenshot(page: Page, testInfo: TestInfo, name: string) {
@@ -78,34 +100,6 @@ async function retainScreenshot(page: Page, testInfo: TestInfo, name: string) {
   }
 }
 
-async function expectMuseumNavigation(page: Page, activeLabel: string | null) {
-  const navigation = page.locator('nav[aria-label="Museum sections"]');
-  await expect(navigation).toBeVisible();
-  await expect(navigation.locator("a")).toHaveText([
-    "Collection",
-    "Artists",
-    "Acquisitions",
-    "Research",
-    "About",
-  ]);
-  await expect(navigation.locator('a[aria-current="page"]')).toHaveText(
-    activeLabel === null ? [] : [activeLabel]
-  );
-}
-
-async function expectNoDeadLinks(page: Page) {
-  const deadLinks = await page
-    .locator("a")
-    .evaluateAll((anchors) =>
-      anchors
-        .map((anchor) => anchor.getAttribute("href"))
-        .filter(
-          (href) => href === null || href.trim().length === 0 || href === "#"
-        )
-    );
-  expect(deadLinks).toEqual([]);
-}
-
 function isDetachedElementError(error: unknown): error is Error {
   return (
     error instanceof Error &&
@@ -114,60 +108,67 @@ function isDetachedElementError(error: unknown): error is Error {
   );
 }
 
-async function expectImageLoadedAfterScroll(
-  scrollTarget: Locator,
-  image: Locator
-) {
-  await expect
-    .poll(
-      async () => {
-        try {
-          await scrollTarget.scrollIntoViewIfNeeded();
-          return await image.evaluate(
-            (element) =>
-              element instanceof HTMLImageElement &&
-              element.complete &&
-              element.naturalWidth > 0
-          );
-        } catch (error) {
-          if (isDetachedElementError(error)) {
-            return false;
-          }
-          throw error;
-        }
-      },
-      { timeout: 20_000 }
-    )
-    .toBe(true);
+/** Museum addresses linked from a page's server-rendered document. */
+async function museumLinksInDocument(
+  page: Page,
+  path: string
+): Promise<string[]> {
+  const response = await page.request.get(path, {
+    timeout: MUSEUM_COLD_LOAD_TIMEOUT_MS,
+  });
+  expect(response.status(), `${path} did not return a document`).toBe(200);
+  const origin = new URL(response.url()).origin;
+  const html = await response.text();
+  const links = new Set<string>();
+  for (const match of html.matchAll(/<a\b[^>]*?\shref="([^"]+)"/gu)) {
+    const href = (match[1] ?? "").replaceAll("&amp;", "&");
+    const url = new URL(href, response.url());
+    if (url.origin === origin && url.pathname.startsWith("/museum/network")) {
+      links.add(url.pathname.replace(/\/+$/u, ""));
+    }
+  }
+  return [...links];
 }
 
-async function expectUniformMediaStageRatio(
-  stages: Locator,
-  expectedRatios: readonly number[],
-  tolerance: number
-) {
-  await expect
-    .poll(
-      async () => {
-        const ratios = await stages.evaluateAll((elements) =>
-          elements.map((element) => {
-            const { width, height } = element.getBoundingClientRect();
-            return width / height;
-          })
-        );
-        return (
-          ratios.length > 0 &&
-          new Set(ratios.map((ratio) => ratio.toFixed(3))).size === 1 &&
-          ratios.every((ratio) =>
-            expectedRatios.some(
-              (expected) => Math.abs(ratio - expected) < tolerance
-            )
-          )
-        );
-      },
-      { timeout: 20_000 }
-    )
-    .toBe(true);
+/** An index or the home page is the navigation item itself. */
+function isSectionPage(route: MuseumTemplateRoute) {
+  return (
+    route.template === "home" ||
+    route.template === "index" ||
+    route.template === "about"
+  );
+}
+
+/** Record data (subject IDs, digests, transactions, CIDs) stays in Record. */
+async function expectRecordDataOnlyInRecord(page: Page) {
+  const leaks = await page.evaluate((navigationName) => {
+    const navigation = [...document.querySelectorAll("nav")].find(
+      (element) => element.getAttribute("aria-label") === navigationName
+    );
+    const root = navigation?.closest(".tailwind-scope") ?? document.body;
+    const recordSections = [...root.querySelectorAll("h2")]
+      .filter((heading) => heading.textContent?.trim() === "Record")
+      .map((heading) => heading.closest("section"))
+      .filter((section): section is HTMLElement => section !== null);
+    const pattern =
+      /\b0x[0-9a-f]{64}\b|\b(?:bafy|bafk)[a-z2-7]{20,}|\bQm[1-9A-HJ-NP-Za-km-z]{40,}/iu;
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    const found: string[] = [];
+    for (
+      let node = walker.nextNode();
+      node !== null;
+      node = walker.nextNode()
+    ) {
+      const parent = node.parentElement;
+      if (parent === null) continue;
+      if (recordSections.some((section) => section.contains(parent))) continue;
+      if (parent.closest("footer, script, style") !== null) continue;
+      const match = pattern.exec(node.textContent ?? "");
+      if (match !== null) found.push(match[0]);
+    }
+    return found;
+  }, MUSEUM_NAVIGATION_NAME);
+  expect(leaks, "Record data must appear only in the Record block").toEqual([]);
 }
 
 test.beforeEach(async ({ page, baseURL }) => {
@@ -179,16 +180,13 @@ test("settles an offscreen lazy image remounted with the same source @surface @r
 }) => {
   await page.setViewportSize({ width: 820, height: 1000 });
   await page.route("https://museum-lazy-fixture.invalid/**", (route) =>
-    route.fulfill({
-      contentType: "image/webp",
-      path: "public/museum/research/editorial/magnum/6529NM-W-0026-1280.webp",
-    })
+    route.fulfill({ contentType: "image/png", body: LAZY_FIXTURE_PNG })
   );
   await page.setContent(
     `<main>${Array.from(
       { length: 10 },
       (_, index) =>
-        `<article style="height:1500px"><img loading="lazy" width="400" height="300" alt="Work ${index}" src="https://museum-lazy-fixture.invalid/image.webp?index=${index}"></article>`
+        `<article style="height:1500px"><img loading="lazy" width="400" height="300" alt="Work ${index}" src="https://museum-lazy-fixture.invalid/image.png?index=${index}"></article>`
     ).join("")}</main>`
   );
   await page
@@ -213,345 +211,155 @@ test("settles an offscreen lazy image remounted with the same source @surface @r
   ).toBe("true");
 });
 
-test.describe("Museum public IA rendered contract @surface @readonly", () => {
+test.describe("Museum catalogue IA @surface @readonly", () => {
   test.skip(
     ({ browserName }) => browserName !== "chromium",
     "Retained Museum evidence uses the Chromium CDP in the exact desktop/mobile matrix."
   );
-  test.skip(
-    SOURCE_COMMIT === null,
-    "Requires the exact WP-1 source commit selected by the publication test harness."
-  );
-  test.setTimeout(180_000);
+  test.setTimeout(300_000);
 
   test.beforeEach(async ({ page }, testInfo) => {
-    if (testInfo.project.name === MOBILE_PROJECT) {
-      await page.setViewportSize(MOBILE_VIEWPORT);
-      expect(page.viewportSize()).toEqual(MOBILE_VIEWPORT);
+    page.setDefaultNavigationTimeout(MUSEUM_COLD_LOAD_TIMEOUT_MS);
+    const viewport =
+      testInfo.project.name === MOBILE_PROJECT
+        ? MOBILE_VIEWPORT
+        : DESKTOP_VIEWPORT;
+    await page.setViewportSize(viewport);
+    expect(page.viewportSize()).toEqual(viewport);
+  });
+
+  test("keeps the six sections, the catalogue title and one H1 on the home page and every index", async ({
+    page,
+  }, testInfo) => {
+    for (const route of MUSEUM_INDEX_ROUTES) {
+      await openMuseumAcceptanceRoute(page, route.path);
+      await expectMuseumNavigation(page, {
+        label: route.navLabel,
+        exact: true,
+      });
+      await expectMuseumHeading(page, route.heading);
+      await expect(page).toHaveTitle(museumDocumentTitle(route.heading));
+      await expectMuseumColophon(page);
+      await expectNoHorizontalOverflow(page, { tolerancePx: 1 });
+      await expectNoDeadMuseumLinks(page);
+      const name = route.navLabel?.toLowerCase() ?? "home";
+      await retainScreenshot(page, testInfo, `museum-network-${name}`);
     }
   });
 
-  test("keeps hubs, active navigation, canonical work context, and media intent bounded", async ({
+  test("reaches every kind of page within two clicks of the home page", async ({
+    page,
+  }) => {
+    await openMuseumAcceptanceRoute(page, "/museum/network");
+    const firstClick = await museumLinksOnPage(page);
+    for (const route of MUSEUM_INDEX_ROUTES.slice(1)) {
+      expect(firstClick, `The home page must link ${route.path}`).toContain(
+        route.path
+      );
+    }
+
+    // Second clicks: every Museum link on every page the home page links.
+    const reachable = new Set(firstClick);
+    const pending = firstClick.filter(
+      (path) => path !== "/museum/network" && path !== "/museum/network/search"
+    );
+    while (pending.length > 0) {
+      const batch = pending.splice(0, 4);
+      const results = await Promise.all(
+        batch.map(async (path) => ({
+          path,
+          links: await museumLinksInDocument(page, path),
+        }))
+      );
+      for (const { path, links } of results) {
+        // Each index lists the items of its kind.
+        const route = MUSEUM_INDEX_ROUTES.find((index) => index.path === path);
+        const itemPrefix =
+          route === undefined || route.navLabel === null
+            ? undefined
+            : INDEX_ITEM_PREFIX[route.navLabel];
+        if (itemPrefix !== undefined) {
+          expect(
+            links.some((href) => href.startsWith(itemPrefix)),
+            `${path} must list its items`
+          ).toBe(true);
+        }
+        for (const href of links) reachable.add(href);
+      }
+    }
+
+    const all = [...reachable];
+    for (const prefix of KIND_PREFIXES) {
+      expect(
+        all.some((href) => href.startsWith(prefix)),
+        `No ${prefix} page is within two clicks of the home page`
+      ).toBe(true);
+    }
+    for (const route of MUSEUM_TEMPLATE_ROUTES) {
+      const path = new URL(route.path, "https://museum.invalid").pathname;
+      if (route.template === "search") continue;
+      expect(
+        all,
+        `${route.template} page ${path} must be within two clicks of the home page`
+      ).toContain(path);
+    }
+  });
+
+  test("presents a work with its image, tombstone, links and Record", async ({
     page,
   }, testInfo) => {
-    const hubRoutes = [
-      ["/museum/network", null],
-      ["/museum/network/collection", "Collection"],
-      ["/museum/network/artists", "Artists"],
-      ["/museum/network/acquisitions", "Acquisitions"],
-      ["/museum/network/research", "Research"],
-      ["/museum/network/about", "About"],
-      ["/museum/network/works", null],
-      ["/museum/network/organizations", null],
-    ] as const;
-
-    for (const [path, activeLabel] of hubRoutes) {
-      await openRoute(page, path);
-      await expectMuseumNavigation(page, activeLabel);
-      await expectNoHorizontalOverflow(page);
-      await expectNoDeadLinks(page);
-    }
-
-    await openRoute(page, "/museum/network");
-    await expect(
-      page
-        .getByText(
-          "Vera Molnár, in collaboration with Martin Grasser · Themes and Variations",
-          { exact: true }
-        )
-        .first()
-    ).toBeVisible();
-    const acquisitionStories = page.locator(
-      '[aria-labelledby="museum-acquisition-stories-title"]'
-    );
-    for (const title of [
-      "The System in Seven States",
-      "Keys and Gates",
-      "Conflict at Its Edges",
-      "A Gift of Themes and Variations #210",
-    ]) {
-      await expect(
-        acquisitionStories.getByRole("link", { name: title, exact: true })
-      ).toBeVisible();
-    }
-    await retainScreenshot(page, testInfo, "museum-network-home");
-
-    await openRoute(page, "/museum/network/collection");
-    const permanentHoldings = page.getByTestId("museum-permanent-holdings");
-    const collectionWorkHrefs = await permanentHoldings
-      .locator('a[href^="/museum/network/works/"]')
-      .evaluateAll((links) => [
-        ...new Set(links.map((link) => link.getAttribute("href"))),
-      ]);
-    expect(collectionWorkHrefs).toHaveLength(13);
-    expect(
-      collectionWorkHrefs.every(
-        (href): href is string =>
-          typeof href === "string" &&
-          /^\/museum\/network\/works\/6529NM-W-\d{4}$/u.test(href)
+    const work = MUSEUM_SUBJECTS.molnar;
+    await openMuseumAcceptanceRoute(page, work.path);
+    await expectMuseumNavigation(page, { label: "Collection", exact: false });
+    await expectMuseumHeading(page, work.title);
+    await expect(page).toHaveTitle(
+      new RegExp(
+        `^${escapeRegExp(work.title)}, ${escapeRegExp(work.artist)}.* · ${escapeRegExp(MUSEUM_NAME)}$`,
+        "u"
       )
-    ).toBe(true);
-    const inProgressWorkHrefValues = await page
-      .getByTestId("museum-in-progress-works")
-      .locator('a[href^="/museum/network/works/"]')
-      .evaluateAll((links) => links.map((link) => link.getAttribute("href")));
-    const inProgressWorkHrefs = [...new Set(inProgressWorkHrefValues)];
-    expect(inProgressWorkHrefValues).toHaveLength(16);
-    expect(inProgressWorkHrefs).toHaveLength(16);
-    expect(
-      inProgressWorkHrefs.every(
-        (href): href is string =>
-          typeof href === "string" &&
-          /^\/museum\/network\/works\/6529NM-W-\d{4}$/u.test(href) &&
-          !collectionWorkHrefs.includes(href)
-      )
-    ).toBe(true);
-    for (const title of [
-      "Patrolling the border between the Negev Desert and Jordan",
-      "Government soldiers in a church, Suchitoto, El Salvador",
-      "Demonstration, Western Wall, Jerusalem",
-      "Tripoli, Libya",
-      "Palmyra, Syria",
+    );
+    await expectVerifiedMuseumArtwork(page, work.imageName);
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await retainScreenshot(page, testInfo, "museum-work-themes-and-variations");
+
+    // Tombstone: object number and status word.
+    await expect(
+      page.getByText(`Object number ${work.objectNumber}`, { exact: true })
+    ).toBeVisible();
+    await expect(
+      page.getByText("In the Collection", { exact: true }).first()
+    ).toBeVisible();
+    const links = await museumLinksOnPage(page);
+    for (const href of [
+      work.artistPath,
+      work.seriesPath,
+      work.acquisitionPath,
     ]) {
-      const card = page
-        .locator('[data-testid="museum-landing-media-card"]')
-        .filter({ has: page.getByRole("link", { name: title, exact: true }) });
-      await expect(card.locator("img")).toHaveCount(1);
-      await expect(
-        card.getByText(/does not currently include an image/iu)
-      ).toHaveCount(0);
+      expect(links, `The work page must link ${href}`).toContain(href);
     }
-    const firstMagnumCollectionCard = page
-      .locator('[data-testid="museum-landing-media-card"]')
-      .filter({
-        has: page.getByRole("link", {
-          name: "Patrolling the border between the Negev Desert and Jordan",
-          exact: true,
-        }),
-      });
-    await expectImageLoadedAfterScroll(
-      firstMagnumCollectionCard,
-      firstMagnumCollectionCard.getByRole("img")
-    );
-    await retainScreenshot(page, testInfo, "museum-network-collection");
-    await expectNoHorizontalOverflow(page);
+    expect(
+      links.some((href) => href.startsWith("/museum/network/decisions/")),
+      "The work page must link the decision that brought it"
+    ).toBe(true);
 
-    await openRoute(page, "/museum/network/projects");
-    const magnumProjectCard = page.locator("article").filter({
-      has: page.getByRole("link", { name: "Magnum Photos 75", exact: true }),
-    });
-    await expect(magnumProjectCard.locator("img")).toHaveCount(1);
-    await expect(magnumProjectCard.getByText("0", { exact: true })).toHaveCount(
-      0
-    );
-    await expectImageLoadedAfterScroll(
-      magnumProjectCard,
-      magnumProjectCard.getByRole("img")
-    );
-    await retainScreenshot(page, testInfo, "museum-network-projects");
-    await expectNoHorizontalOverflow(page);
+    await expectRecordDataOnlyInRecord(page);
+    await expectMuseumRecordAtFoot(page);
+    await expectMuseumColophon(page);
+    await expectNoHorizontalOverflow(page, { tolerancePx: 1 });
+    await expectNoDeadMuseumLinks(page);
+  });
 
-    await openRoute(page, "/museum/network/artists");
-    const artistHrefs = await page
-      .locator('a[href^="/museum/network/artists/"]')
-      .evaluateAll((links) => [
-        ...new Set(links.map((link) => link.getAttribute("href"))),
-      ]);
-    expect(artistHrefs).toHaveLength(23);
-    const artistMediaStages = page.getByTestId("museum-directory-media-stage");
-    await expect(artistMediaStages).toHaveCount(23);
-    await expectUniformMediaStageRatio(artistMediaStages, [4 / 3], 0.005);
-
-    await openRoute(page, "/museum/network/acquisitions");
-    await expect(page.locator("article")).toHaveCount(4);
-    const acquisitionMediaStages = page.getByTestId(
-      "museum-acquisition-media-stage"
+  test("names a single-artist work as Title, Artist", async ({ page }) => {
+    const work = MUSEUM_SUBJECTS.century;
+    await openMuseumAcceptanceRoute(page, work.path);
+    await expectMuseumHeading(page, work.title);
+    await expect(page).toHaveTitle(
+      museumDocumentTitle(`${work.title}, ${work.artist}`)
     );
-    await expect(acquisitionMediaStages).toHaveCount(4);
-    await expectUniformMediaStageRatio(
-      acquisitionMediaStages,
-      [4 / 5, 4 / 3],
-      0.01
-    );
-    await retainScreenshot(page, testInfo, "museum-network-acquisitions");
-
-    for (const [path, status] of [
-      [
-        "/museum/network/works/6529NM-W-0001",
-        "Accessioned into the permanent Collection",
-      ],
-      [
-        "/museum/network/works/6529NM-W-0008",
-        "Selected through an acquisition program; unminted",
-      ],
-      [
-        "/museum/network/works/6529NM-W-0024",
-        "Accessioned into the permanent Collection",
-      ],
-      [
-        "/museum/network/works/6529NM-W-0029",
-        "Accessioned into the permanent Collection",
-      ],
-    ] as const) {
-      await openRoute(page, path);
-      await expectMuseumNavigation(page, null);
-      await expect(page.getByText(status, { exact: true })).toBeVisible();
-      await expectNoHorizontalOverflow(page);
-      await expectNoDeadLinks(page);
-    }
-
-    await openRoute(page, "/museum/network/works/6529NM-W-0029");
-    const veraWorkImage = page.locator(
-      '[aria-labelledby="canonical-work-media-title"] img'
-    );
-    await expect(veraWorkImage).toHaveCount(1);
-    await expectImageLoadedAfterScroll(veraWorkImage, veraWorkImage);
     await expect(
-      page.getByText("This image is temporarily unavailable.", { exact: true })
-    ).toHaveCount(0);
-
-    await openRoute(page, "/museum/network/works/6529NM-W-0001");
-    await expect(page.getByText("By", { exact: true })).toBeVisible();
-    await expect(page.getByText("Part of", { exact: true })).toBeVisible();
-    await expect(
-      page.getByText("Acquired through", { exact: true })
+      page.getByText(`Object number ${work.objectNumber}`, { exact: true })
     ).toBeVisible();
-    await retainScreenshot(page, testInfo, "museum-work-casey");
-
-    await openRoute(page, "/museum/network/works/6529NM-W-0008");
-    await expect(
-      page.getByText("Selected through", { exact: true })
-    ).toBeVisible();
-    await expect(
-      page.getByRole("img", {
-        name: "A lone figure stands before a tall blue patterned gate as sunlight casts long geometric shadows across a stone hall.",
-      })
-    ).toBeVisible();
-    await expect(
-      page.getByText("No public image is available for this record.", {
-        exact: true,
-      })
-    ).toHaveCount(0);
-    await expect(
-      page.getByRole("button", { name: /historical proposal image/u })
-    ).toHaveCount(0);
-    await retainScreenshot(page, testInfo, "museum-work-keys-and-gates");
-
-    await openRoute(page, "/museum/network/works/6529NM-W-0028");
-    await expectMuseumNavigation(page, null);
-    await expect(
-      page.getByText("No public image is available for this record.", {
-        exact: true,
-      })
-    ).toHaveCount(0);
-    await expect(
-      page.getByText("Accessioned into the permanent Collection", {
-        exact: true,
-      })
-    ).toBeVisible();
-    await expect(
-      page.getByRole("heading", {
-        name: "The work",
-        exact: true,
-      })
-    ).toHaveCount(1);
-    await expect(
-      page.locator('[aria-labelledby="canonical-work-presentation-title"] img')
-    ).toHaveCount(1);
-    await expect(
-      page.getByRole("button", { name: /loads 16\.9 MB/u })
-    ).toHaveCount(0);
-    await expect(page.locator("[download]")).toHaveCount(0);
-    await expect(
-      page.locator(`a[href="${MAGNUM_WAVE_CONTEXT_HREF}"]`)
-    ).toHaveCount(2);
-    await expect(
-      page.getByRole("link", {
-        name: "View Wave publication",
-        exact: true,
-      })
-    ).toHaveCount(1);
-    await expect(
-      page.getByRole("link", { name: "Wave proposal, part 6", exact: true })
-    ).toHaveCount(1);
-    await retainScreenshot(page, testInfo, "museum-work-conflict-at-its-edges");
-    await expectNoHorizontalOverflow(page);
-
-    await openRoute(page, "/museum/network/acquisitions/keys-and-gates");
-    await expect(
-      page.getByRole("heading", { name: "Keys and Gates", exact: true })
-    ).toBeVisible();
-    const keysWorksRegion = page.getByRole("region", {
-      name: "Works in this acquisition",
-      exact: true,
-    });
-    await expect(keysWorksRegion.getByRole("img")).toHaveCount(16);
-    await expect(
-      page.getByRole("heading", { name: "Curatorial reading", exact: true })
-    ).toBeVisible();
-    await expect(
-      page.locator("details#acquisition-record")
-    ).not.toHaveAttribute("open");
-    await page.evaluate(() => window.scrollTo(0, 0));
-    await retainScreenshot(page, testInfo, "museum-acquisition-keys-and-gates");
-    await expectImageLoadedAfterScroll(
-      keysWorksRegion.getByRole("heading"),
-      keysWorksRegion.getByRole("img").first()
-    );
-    await retainScreenshot(
-      page,
-      testInfo,
-      "museum-acquisition-keys-and-gates-gallery"
-    );
-    await expectNoHorizontalOverflow(page);
-
-    await openRoute(page, "/museum/network/acquisitions/conflict-at-its-edges");
-    await expect(
-      page.getByRole("heading", {
-        name: "Conflict at Its Edges",
-        exact: true,
-        level: 1,
-      })
-    ).toBeVisible();
-    const conflictWorksRegion = page.getByRole("region", {
-      name: "Works in this acquisition",
-      exact: true,
-    });
-    await expect(conflictWorksRegion.getByRole("figure")).toHaveCount(5);
-    await expect(conflictWorksRegion.getByRole("img")).toHaveCount(5);
-    await expect(
-      page.getByRole("heading", { name: "Curatorial reading", exact: true })
-    ).toBeVisible();
-    await expect(
-      page.locator("details#acquisition-record")
-    ).not.toHaveAttribute("open");
-    await page.evaluate(() => window.scrollTo(0, 0));
-    await retainScreenshot(
-      page,
-      testInfo,
-      "museum-acquisition-conflict-at-its-edges"
-    );
-    await expect(conflictWorksRegion.getByRole("figure").first()).toContainText(
-      "Patrolling the border between the Negev Desert and Jordan"
-    );
-    await expectImageLoadedAfterScroll(
-      conflictWorksRegion.getByRole("heading"),
-      conflictWorksRegion.getByRole("img").first()
-    );
-    await retainScreenshot(
-      page,
-      testInfo,
-      "museum-acquisition-conflict-at-its-edges-gallery"
-    );
-    await expectNoHorizontalOverflow(page);
-
-    await openRoute(page, "/museum/network/works/6529NM-W-0027");
-    await expect(
-      page.getByText(/apparently young person/iu).first()
-    ).toBeVisible();
-    await expect(page.locator("body")).not.toContainText(
-      /\bchild\b|\bchildren\b/iu
-    );
+    await expectMuseumRecordAtFoot(page);
   });
 
   test("keeps representative Museum templates free of automated WCAG A and AA violations", async ({
@@ -559,10 +367,11 @@ test.describe("Museum public IA rendered contract @surface @readonly", () => {
   }) => {
     for (const path of [
       "/museum/network",
-      "/museum/network/acquisitions/keys-and-gates",
-      "/museum/network/works/6529NM-W-0008",
+      "/museum/network/collection",
+      MUSEUM_SUBJECTS.molnar.path,
+      "/museum/network/acquisitions/the-system-in-seven-states",
     ]) {
-      await openRoute(page, path);
+      await openMuseumAcceptanceRoute(page, path);
       await expectAxeClean(page, { route: path });
     }
   });
@@ -570,9 +379,9 @@ test.describe("Museum public IA rendered contract @surface @readonly", () => {
   test("keeps Museum section navigation keyboard-visible and touch-sized", async ({
     page,
   }) => {
-    await openRoute(page, "/museum/network");
+    await openMuseumAcceptanceRoute(page, "/museum/network");
     const links = page
-      .getByRole("navigation", { name: "Museum sections", exact: true })
+      .getByRole("navigation", { name: MUSEUM_NAVIGATION_NAME, exact: true })
       .getByRole("link");
 
     await expect
@@ -646,60 +455,42 @@ test.describe("Museum public IA rendered contract @surface @readonly", () => {
   });
 });
 
-test.describe("Museum deterministic release acceptance @surface @readonly", () => {
+test.describe("Museum catalogue templates at 390 and 1440 px @surface @readonly", () => {
   test.setTimeout(180_000);
 
-  test("accepts Collection media, lifecycle, derivatives, and geometry", async ({
-    page,
-  }, testInfo) => {
-    test.skip(
-      testInfo.project.name !== "web-desktop-chromium",
-      "The release acceptance matrix owns its explicit 1440/820/390 Chromium viewports."
-    );
-    for (const viewport of MUSEUM_RELEASE_ACCEPTANCE_VIEWPORTS) {
-      await page.setViewportSize(viewport);
-      await openMuseumAcceptanceRoute(
-        page,
-        MUSEUM_RELEASE_ACCEPTANCE_ROUTES.collection
-      );
-      await expectCollectionAcceptance(page);
-      await expectMuseumGeometryAcceptance(page);
-    }
+  test.beforeEach(async ({ page }, testInfo) => {
+    page.setDefaultNavigationTimeout(MUSEUM_COLD_LOAD_TIMEOUT_MS);
+    const viewport =
+      testInfo.project.name === MOBILE_PROJECT
+        ? MOBILE_VIEWPORT
+        : DESKTOP_VIEWPORT;
+    await page.setViewportSize(viewport);
+    expect(page.viewportSize()).toEqual(viewport);
   });
 
-  test("accepts Acquisitions lifecycle, identifiers, media, and geometry", async ({
-    page,
-  }, testInfo) => {
-    test.skip(
-      testInfo.project.name !== "web-desktop-chromium",
-      "The release acceptance matrix owns its explicit 1440/820/390 Chromium viewports."
-    );
-    for (const viewport of MUSEUM_RELEASE_ACCEPTANCE_VIEWPORTS) {
-      await page.setViewportSize(viewport);
-      await openMuseumAcceptanceRoute(
-        page,
-        MUSEUM_RELEASE_ACCEPTANCE_ROUTES.acquisitions
-      );
-      await expectAcquisitionsAcceptance(page);
+  for (const route of MUSEUM_TEMPLATE_ROUTES) {
+    test(`renders the ${route.template} template without cut-off content`, async ({
+      page,
+    }) => {
+      await openMuseumAcceptanceRoute(page, route.path);
+      await expectMuseumNavigation(page, {
+        label: route.navLabel,
+        exact: isSectionPage(route),
+      });
+      await expectMuseumHeading(page, route.heading);
+      if (route.heading !== null && route.template !== "work") {
+        await expect(page).toHaveTitle(museumDocumentTitle(route.heading));
+      } else {
+        await expect(page).toHaveTitle(
+          new RegExp(`. · ${escapeRegExp(MUSEUM_NAME)}$`, "u")
+        );
+      }
+      await expectMuseumColophon(page);
       await expectMuseumGeometryAcceptance(page);
-    }
-  });
-
-  test("accepts Research coverage, title controls, media, and geometry", async ({
-    page,
-  }, testInfo) => {
-    test.skip(
-      testInfo.project.name !== "web-desktop-chromium",
-      "The release acceptance matrix owns its explicit 1440/820/390 Chromium viewports."
-    );
-    for (const viewport of MUSEUM_RELEASE_ACCEPTANCE_VIEWPORTS) {
-      await page.setViewportSize(viewport);
-      await openMuseumAcceptanceRoute(
-        page,
-        MUSEUM_RELEASE_ACCEPTANCE_ROUTES.research
-      );
-      await expectResearchAcceptance(page);
-      await expectMuseumGeometryAcceptance(page);
-    }
-  });
+      if (route.endsWithRecord) {
+        await expectMuseumRecordAtFoot(page);
+      }
+      await expectNoDeadMuseumLinks(page);
+    });
+  }
 });

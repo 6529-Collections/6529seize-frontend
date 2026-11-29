@@ -1,0 +1,129 @@
+import { compareLocalized } from "@/i18n/format";
+import { DEFAULT_LOCALE } from "@/i18n/locales";
+import type {
+  CatalogueDecision,
+  DecisionOutcome,
+} from "@/lib/museum/catalogue/types";
+import { compareDatesNewestFirst } from "../_reading/museumText";
+
+export type DecisionType = CatalogueDecision["type"];
+
+/** Types in the order the filter lists them. */
+const DECISION_TYPES: readonly DecisionType[] = [
+  "giftAcceptance",
+  "purchase",
+  "selection",
+  "accession",
+  "policyAdoption",
+  "grantAward",
+  "governance",
+  "approval",
+];
+
+const DECISION_OUTCOMES: readonly DecisionOutcome[] = [
+  "adopted",
+  "notAdopted",
+  "open",
+];
+
+export const TYPE_PARAM = "type";
+export const OUTCOME_PARAM = "outcome";
+
+export interface DecisionFilters {
+  readonly type: DecisionType | null;
+  readonly outcome: DecisionOutcome | null;
+}
+
+export interface DecisionFilterOptions {
+  readonly types: readonly DecisionType[];
+  readonly outcomes: readonly DecisionOutcome[];
+}
+
+export type SearchParams = Readonly<
+  Record<string, string | readonly string[] | undefined>
+>;
+
+/** `giftAcceptance` as it appears in the address: `gift-acceptance`. */
+export function filterParamValue(
+  value: DecisionType | DecisionOutcome
+): string {
+  return value.replaceAll(/[A-Z]/gu, (letter) => `-${letter.toLowerCase()}`);
+}
+
+/** Newest first; undated decisions last, then by title. */
+export function sortDecisionsNewestFirst(
+  decisions: readonly CatalogueDecision[]
+): CatalogueDecision[] {
+  return [...decisions].sort(
+    (left, right) =>
+      compareDatesNewestFirst(left.date, right.date) ||
+      compareLocalized(DEFAULT_LOCALE, left.title, right.title)
+  );
+}
+
+/** The types and outcomes the decisions have, in the filter's order. */
+export function decisionFilterOptions(
+  decisions: readonly CatalogueDecision[]
+): DecisionFilterOptions {
+  const types = new Set(decisions.map((decision) => decision.type));
+  const outcomes = new Set(decisions.map((decision) => decision.outcome));
+  return {
+    types: DECISION_TYPES.filter((type) => types.has(type)),
+    outcomes: DECISION_OUTCOMES.filter((outcome) => outcomes.has(outcome)),
+  };
+}
+
+/** A filter is offered only when it has a choice to make. */
+export function visibleFilters(options: DecisionFilterOptions): {
+  readonly type: boolean;
+  readonly outcome: boolean;
+} {
+  return {
+    type: options.types.length >= 2,
+    outcome: options.outcomes.length >= 2,
+  };
+}
+
+function paramOf(params: SearchParams, name: string): string | null {
+  const value = params[name];
+  if (typeof value === "string") return value;
+  return value?.[0] ?? null;
+}
+
+function pick<T extends DecisionType | DecisionOutcome>(
+  value: string | null,
+  allowed: readonly T[]
+): T | null {
+  if (value === null) return null;
+  return allowed.find((option) => filterParamValue(option) === value) ?? null;
+}
+
+/**
+ * The filters the address asks for. A value that is unknown, or that no
+ * decision has, or that belongs to a hidden filter, is ignored.
+ */
+export function parseDecisionFilters(
+  params: SearchParams,
+  options: DecisionFilterOptions
+): DecisionFilters {
+  const visible = visibleFilters(options);
+  return {
+    type: visible.type
+      ? pick(paramOf(params, TYPE_PARAM), options.types)
+      : null,
+    outcome: visible.outcome
+      ? pick(paramOf(params, OUTCOME_PARAM), options.outcomes)
+      : null,
+  };
+}
+
+export function filterDecisions(
+  decisions: readonly CatalogueDecision[],
+  filters: DecisionFilters
+): CatalogueDecision[] {
+  return decisions.filter(
+    (decision) =>
+      (filters.type === null || decision.type === filters.type) &&
+      (filters.outcome === null || decision.outcome === filters.outcome)
+  );
+}

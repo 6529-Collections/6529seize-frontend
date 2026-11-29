@@ -11,10 +11,6 @@ import rehypeSanitize from "rehype-sanitize";
 import remarkGfm from "remark-gfm";
 import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
-import { getCaseyDossierAnchor } from "@/lib/museum/casey";
-import { MUSEUM_DATA_ARCHITECTURE_STANDARD_SLUGS } from "@/lib/museum/publication/dataArchitectureContract";
-import { MUSEUM_CASEY_ACQUISITION_SLUG } from "@/lib/museum/publication/routes";
-import { buildImmutableMuseumBlobUrl } from "@/lib/museum/publication/security";
 
 interface MuseumMarkdownProps {
   readonly children: string;
@@ -22,8 +18,11 @@ interface MuseumMarkdownProps {
   readonly documentHeadings?: boolean | undefined;
   readonly nestedDocumentHeadings?: boolean | undefined;
   readonly embeddedDocument?: boolean | undefined;
+  /** The exact source commit; repository-relative links cite it. */
   readonly sourceCommit: string | null;
+  /** The document's repository path; relative links resolve against it. */
   readonly sourcePath?: string | undefined;
+  /** Site addresses for repository paths, keyed by the resolved path. */
   readonly workHrefs?: Readonly<Record<string, string>> | undefined;
 }
 
@@ -86,190 +85,70 @@ function withoutEmbeddedDocumentTitle(markdown: string): string {
   return lines.join("\n");
 }
 
-const CASEY_OBJECT_DOCUMENT_PATTERN = /^(6529NM\.2026\.001\.\d{2})\.md$/u;
-
-const PROJECT_ROUTE_BY_DOCUMENT = new Map([
-  ["century.md", "century"],
-  ["process-and-pre-process.md", "pre-process"],
-  ["microimage-and-phototaxis.md", "phototaxis"],
-  ["atomism-and-923-empty-rooms.md", "923-empty-rooms"],
-  ["still-life-and-ex-nihilo.md", "ex-nihilo-cosmos"],
-]);
-
-const INSTITUTIONAL_PRACTICE_ROUTE =
-  "/museum/network/research/institutional-practice";
-const INSTITUTIONAL_PRACTICE_PROFILE_ROUTE_BY_PATH = new Map([
-  ["records/institutional-practice/profiles/met.md", "met"],
-  ["records/institutional-practice/profiles/getty.md", "getty"],
-  ["records/institutional-practice/profiles/moma.md", "moma"],
-  ["records/institutional-practice/profiles/whitney.md", "whitney"],
-  ["records/institutional-practice/profiles/tate.md", "tate"],
-  [
-    "records/institutional-practice/profiles/centre-pompidou.md",
-    "centre-pompidou",
-  ],
-  ["records/institutional-practice/profiles/sfmoma.md", "sfmoma"],
-  ["records/institutional-practice/profiles/guggenheim.md", "guggenheim"],
-  ["records/institutional-practice/profiles/zkm.md", "zkm"],
-  [
-    "records/institutional-practice/profiles/ars-electronica.md",
-    "ars-electronica",
-  ],
-  [
-    "records/institutional-practice/profiles/rhizome-new-museum.md",
-    "rhizome-new-museum",
-  ],
-  [
-    "records/institutional-practice/profiles/serpentine-arts-technologies.md",
-    "serpentine-arts-technologies",
-  ],
-  ["records/institutional-practice/profiles/v-and-a.md", "v-and-a"],
-  ["records/institutional-practice/profiles/lacma.md", "lacma"],
-  ["records/institutional-practice/profiles/hek-basel.md", "hek-basel"],
-  ["records/institutional-practice/profiles/li-ma.md", "li-ma"],
-  ["records/institutional-practice/profiles/v2.md", "v2"],
-  ["records/institutional-practice/profiles/transmediale.md", "transmediale"],
-  ["records/institutional-practice/profiles/acmi.md", "acmi"],
-  ["records/institutional-practice/profiles/m-plus.md", "m-plus"],
-  [
-    "records/institutional-practice/profiles/nam-june-paik-art-center.md",
-    "nam-june-paik-art-center",
-  ],
-  ["records/institutional-practice/profiles/ntt-icc.md", "ntt-icc"],
-  [
-    "records/institutional-practice/profiles/centro-multimedia.md",
-    "centro-multimedia",
-  ],
-  [
-    "records/institutional-practice/profiles/laboratorio-arte-alameda.md",
-    "laboratorio-arte-alameda",
-  ],
-  ["records/institutional-practice/profiles/dia.md", "dia"],
-  [
-    "records/institutional-practice/profiles/walker-art-center.md",
-    "walker-art-center",
-  ],
-  ["records/institutional-practice/profiles/mca-chicago.md", "mca-chicago"],
-]);
-const INSTITUTIONAL_PRACTICE_STUDY_PATH =
-  "records/institutional-practice/a-field-of-practice.md";
-const INSTITUTIONAL_PRACTICE_SOURCE_REGISTER_PATH =
-  "records/institutional-practice/source-register.md";
-const INSTITUTIONAL_PRACTICE_ADJACENT_PATH =
-  "records/institutional-practice/adjacent-chain-native-practice.md";
 const CURATORIAL_PUBLICATION_STANDARD_PATH =
   "docs/curatorial-publication-standard.md";
 const INSTITUTIONAL_SOURCE_INVENTORY_PATH =
   "docs/institutional-source-inventory.json";
-const DATA_ARCHITECTURE_OVERVIEW_PATH = "docs/data-architecture.md";
-const DATA_ARCHITECTURE_CASEY_PATH =
-  "docs/data-architecture/casey-reas-implementation.md";
-const DATA_ARCHITECTURE_STANDARD_PREFIX = "docs/data-architecture/";
-const DATA_ARCHITECTURE_STANDARD_SUFFIX = ".md";
-const DATA_ARCHITECTURE_STANDARD_SLUG_SET = new Set<string>(
-  MUSEUM_DATA_ARCHITECTURE_STANDARD_SLUGS
-);
-const RIGHTS_ROUTE_BY_PATH = new Map([
-  [
-    "records/institutional-practice/rights-and-licenses.md",
-    "/museum/network/research/rights",
-  ],
-  [
-    "records/institutional-practice/rights-for-artists.md",
-    "/museum/network/research/rights/artists",
-  ],
-  [
-    "records/institutional-practice/rights-for-collectors.md",
-    "/museum/network/research/rights/collectors",
-  ],
-]);
 
-function institutionalPracticeRoute(repositoryPath: string): string | null {
-  if (repositoryPath === INSTITUTIONAL_PRACTICE_STUDY_PATH) {
-    return INSTITUTIONAL_PRACTICE_ROUTE;
-  }
-  if (repositoryPath === INSTITUTIONAL_PRACTICE_SOURCE_REGISTER_PATH) {
-    return `${INSTITUTIONAL_PRACTICE_ROUTE}/sources`;
-  }
-  if (repositoryPath === INSTITUTIONAL_PRACTICE_ADJACENT_PATH) {
-    return `${INSTITUTIONAL_PRACTICE_ROUTE}/adjacent-practice`;
-  }
-  if (repositoryPath === CURATORIAL_PUBLICATION_STANDARD_PATH) {
-    return "/museum/network/research/scholarship-and-writing";
-  }
-  const profileSlug =
-    INSTITUTIONAL_PRACTICE_PROFILE_ROUTE_BY_PATH.get(repositoryPath);
-  return profileSlug === undefined
-    ? null
-    : `${INSTITUTIONAL_PRACTICE_ROUTE}/${profileSlug}`;
+const MUSEUM_SOURCE_REPOSITORY_URL =
+  "https://github.com/6529-Collections/6529networkmuseum";
+const CITABLE_SOURCE_EXTENSIONS = [
+  ".avif",
+  ".gif",
+  ".jpeg",
+  ".jpg",
+  ".json",
+  ".md",
+  ".pdf",
+  ".png",
+  ".svg",
+  ".txt",
+  ".webp",
+] as const;
+
+function isExactGitCommit(value: string | null | undefined): value is string {
+  return typeof value === "string" && /^[a-f0-9]{40}$/u.test(value);
 }
 
-function dataArchitectureRoute(repositoryPath: string): string | null {
-  const root = "/museum/network/research/data-architecture";
-  if (repositoryPath === DATA_ARCHITECTURE_OVERVIEW_PATH) return root;
-  if (repositoryPath === DATA_ARCHITECTURE_CASEY_PATH) {
-    return `${root}/casey-reas-implementation`;
-  }
+function isCitableRepositoryPath(path: string): boolean {
   if (
-    !repositoryPath.startsWith(DATA_ARCHITECTURE_STANDARD_PREFIX) ||
-    !repositoryPath.endsWith(DATA_ARCHITECTURE_STANDARD_SUFFIX)
+    path.length === 0 ||
+    path.length > 512 ||
+    path.startsWith("/") ||
+    /[\\%:?#\s\u0000-\u001f\u007f]/u.test(path) ||
+    !CITABLE_SOURCE_EXTENSIONS.some((suffix) => path.endsWith(suffix))
+  ) {
+    return false;
+  }
+  return path
+    .split("/")
+    .every(
+      (segment) =>
+        segment.length > 0 &&
+        segment !== "." &&
+        segment !== ".." &&
+        segment !== ".git"
+    );
+}
+
+/** The source file at the exact commit, or null when it cannot be cited. */
+function immutableSourceUrl(
+  commit: string | null | undefined,
+  repositoryPath: string,
+  hash: string
+): string | null {
+  if (
+    !isExactGitCommit(commit) ||
+    (hash.length > 0 && !hash.startsWith("#")) ||
+    !isCitableRepositoryPath(repositoryPath)
   ) {
     return null;
   }
-  const slug = repositoryPath.slice(
-    DATA_ARCHITECTURE_STANDARD_PREFIX.length,
-    -DATA_ARCHITECTURE_STANDARD_SUFFIX.length
-  );
-  return DATA_ARCHITECTURE_STANDARD_SLUG_SET.has(slug)
-    ? `${root}/${slug}`
-    : null;
-}
-
-function publicMuseumRoute(
-  url: string,
-  workHrefs: Readonly<Record<string, string>>
-): string | null {
-  const withoutFragment = url.split("#", 1)[0] ?? "";
-  const exactWorkHref = workHrefs[withoutFragment];
-  if (exactWorkHref !== undefined) return exactWorkHref;
-  const rightsRoute = RIGHTS_ROUTE_BY_PATH.get(withoutFragment);
-  if (rightsRoute !== undefined) {
-    return rightsRoute;
-  }
-  const practiceRoute = institutionalPracticeRoute(withoutFragment);
-  if (practiceRoute !== null) {
-    return practiceRoute;
-  }
-  const architectureRoute = dataArchitectureRoute(withoutFragment);
-  if (architectureRoute !== null) return architectureRoute;
-  if (withoutFragment.startsWith("records/institutional-practice/")) {
-    return null;
-  }
-  const fileName = withoutFragment.split("/").at(-1) ?? "";
-  const objectMatch = CASEY_OBJECT_DOCUMENT_PATTERN.exec(fileName);
-  if (objectMatch?.[1]) {
-    return workHrefs[objectMatch[1]] ?? null;
-  }
-  if (fileName === "casey-reas-artist-practice.md") {
-    return "/museum/network/artists/casey-reas";
-  }
-  if (fileName === "casey-reas-collection-essay.md") {
-    return `/museum/network/acquisitions/${MUSEUM_CASEY_ACQUISITION_SLUG}#casey-reas-collection-essay`;
-  }
-  if (fileName === "gift-into-public-trust.md") {
-    return `/museum/network/acquisitions/${MUSEUM_CASEY_ACQUISITION_SLUG}#gift-narrative-title`;
-  }
-  if (fileName === "source-and-chronology-matrix.md") {
-    return "/museum/network/research/sources-and-chronology";
-  }
-  const projectSlug = PROJECT_ROUTE_BY_DOCUMENT.get(fileName);
-  if (projectSlug !== undefined) {
-    return `/museum/network/projects/${projectSlug}#project-essay-title`;
-  }
-  const dossierAnchor = getCaseyDossierAnchor(fileName);
-  return dossierAnchor !== null
-    ? `/museum/network/acquisitions/${MUSEUM_CASEY_ACQUISITION_SLUG}#${dossierAnchor}`
-    : null;
+  const encodedPath = repositoryPath
+    .split("/")
+    .map(encodeURIComponent)
+    .join("/");
+  return `${MUSEUM_SOURCE_REPOSITORY_URL}/blob/${commit}/${encodedPath}${hash}`;
 }
 
 function hasUnsafeRelativePath(url: string): boolean {
@@ -365,16 +244,12 @@ function repositoryRelativeUrlTransform(
   if (repositoryPath === null) {
     return "";
   }
-  const museumRoute = publicMuseumRoute(repositoryPath, workHrefs);
-  if (museumRoute !== null) {
-    return museumRoute;
+  if (Object.hasOwn(workHrefs, repositoryPath)) {
+    return workHrefs[repositoryPath] ?? "";
   }
   try {
     const hash = new URL(url, "https://museum-link.invalid/").hash;
-    return (
-      buildImmutableMuseumBlobUrl(sourceCommit ?? null, repositoryPath, hash) ??
-      ""
-    );
+    return immutableSourceUrl(sourceCommit, repositoryPath, hash) ?? "";
   } catch {
     return "";
   }
@@ -648,8 +523,8 @@ const baseComponents: Components = {
   tr: MuseumMarkdownTableRow,
   th: MuseumMarkdownTableHeader,
   td: MuseumMarkdownTableCell,
-  // Markdown is a source-record surface. Typed publication routes render
-  // governed media separately; arbitrary Markdown image URLs stay inert.
+  // Markdown is a source-record surface. Pages render verified media
+  // separately; arbitrary Markdown image URLs stay inert.
   img: ({ alt }) => (
     <span className="tw-inline-flex tw-rounded-md tw-border tw-border-white/10 tw-bg-iron-900 tw-px-3 tw-py-2 tw-text-sm tw-text-iron-300">
       {t(DEFAULT_LOCALE, "museum.network.markdown.mediaOmitted", {
@@ -733,30 +608,5 @@ export function MuseumMarkdown({
     <div className={`tw-space-y-4 tw-text-base ${className}`}>
       {renderedMarkdown}
     </div>
-  );
-}
-
-export function MuseumJsonDisclosure({
-  label,
-  ...content
-}: {
-  readonly label: string;
-} & (
-  | { readonly value: unknown; readonly sourceJson?: never }
-  | { readonly sourceJson: string; readonly value?: never }
-)) {
-  const json =
-    "sourceJson" in content
-      ? content.sourceJson
-      : JSON.stringify(content.value, null, 2);
-  return (
-    <details className="tw-rounded-lg tw-border tw-border-white/10 tw-bg-iron-950/60">
-      <summary className="tw-cursor-pointer tw-list-none tw-px-4 tw-py-3 tw-text-sm tw-font-medium tw-text-iron-200 focus-visible:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400">
-        {label}
-      </summary>
-      <pre className="tw-m-0 tw-max-h-96 tw-overflow-auto tw-border-t tw-border-white/10 tw-p-4 tw-text-xs tw-leading-5 tw-text-iron-300">
-        {json}
-      </pre>
-    </details>
   );
 }

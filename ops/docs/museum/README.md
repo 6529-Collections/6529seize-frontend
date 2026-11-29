@@ -2,69 +2,84 @@
 
 ## Overview
 
-The 6529 Network Museum is the public art museum of the 6529 Network. Its
-homepage at `/museum/network` presents the institution as a public museum for a
-network state, then moves directly into accessioned art, collection pathways,
-programs, scholarship, and the public record. The complete institutional
-proposition is available at `/museum/network/about`.
+The 6529 Network Museum at `/museum/network` collects art chosen by the 6529
+Network. Every Museum page is computed from the verified records of the
+6529 Provenance registry, an on-chain record of the Museum's works, artists,
+acquisitions, decisions and texts. Today the registry is a test deployment on
+the Sepolia test network. The site reads it at request time and keeps what it
+read for up to ten minutes, so a new registry release appears without a deploy.
 
-Public pages are assembled from one verified edition of the
-[`6529networkmuseum`](https://github.com/6529-Collections/6529networkmuseum)
-repository. Each page identifies its source release and offers a route for
-proposing corrections or additions.
+The Museum menu has **Collection**, **Artists**, **Acquisitions**,
+**Decisions**, **Essays** and **About**, plus search.
 
-On a normal visit, Museum content opens from a complete verified edition that
-is already available with the site. The site checks for a newer edition in the
-background. A stale-but-valid edition is identified as stale; an edition beyond
-the last-valid limit is not shown, and the route reports publication
-unavailability while it attempts to refresh.
+| Page                                 | Address                                |
+| ------------------------------------ | -------------------------------------- |
+| Home                                 | `/museum/network`                      |
+| Collection (all works, with filters) | `/museum/network/collection`           |
+| Work                                 | `/museum/network/works/[work-id]`      |
+| Artists, A to Z                      | `/museum/network/artists`              |
+| Artist                               | `/museum/network/artists/[slug]`       |
+| Organization                         | `/museum/network/organizations/[slug]` |
+| Series                               | `/museum/network/series/[slug]`        |
+| Acquisitions                         | `/museum/network/acquisitions`         |
+| Acquisition                          | `/museum/network/acquisitions/[slug]`  |
+| Decisions, newest first              | `/museum/network/decisions`            |
+| Decision                             | `/museum/network/decisions/[id]`       |
+| Policy                               | `/museum/network/policies/[slug]`      |
+| Essays                               | `/museum/network/essays`               |
+| Essay                                | `/museum/network/essays/[slug]`        |
+| About                                | `/museum/network/about`                |
+| Search                               | `/museum/network/search`               |
 
-The institutional-practice study, _A field of practice_, examines how twenty-seven
-museums and digital-art organizations publish collections, conserve technical
-works, build research infrastructure, and acknowledge the limits of their
-records.
+A page shows only what the records establish. A work's status is
+**In the Collection**, **Coming** or **Proposed**; a decision's outcome is
+**Adopted**, **Not adopted** or **Open**. Every page ends with **Record**, which
+shows the registry record behind it (subject ID, version, digest, content ID
+and transaction), and the footer states how many records the page was computed
+from and at which block. The home page explains how the registry becomes the
+Museum; **Verify** checks each record's contents against the digest stored on
+chain, in the visitor's browser.
+
+The Museum's sitemap is `/museum/network/sitemap.xml`, built from the registry
+at request time; the site-wide sitemap leaves the Museum out and `robots.txt`
+points to it.
 
 ## Features
 
-- [Public Museum proposition](feature-public-museum-proposition.md): the
-  homepage hierarchy, Network ownership and TDH governance, present operating
-  boundaries, on-chain direction, permanence objective, and public-record
-  links.
-- [Inside the System](feature-inside-the-system.md): project-level generative
-  system studies, possibility-space maps, causal stages, and the positions of
-  works held by the Museum.
-- [Keys and Gates winners](feature-keys-and-gates.md): the sixteen works
-  selected by TDH, their current unminted state, and their text-only public
-  records pending mint and accession evidence.
-- [Institutional practice](feature-institutional-practice.md): the comparative
-  essay, twenty-seven profiles, an adjacent-practice study, the Museum's public
-  scholarship and editorial standard, and the primary-source register.
+- [A field of practice](feature-institutional-practice.md): the comparative
+  study of museums and digital-art organizations, now an essay.
+- [Retired Museum addresses](#retired-addresses): what happens to the
+  addresses of the earlier GitHub-backed Museum and the on-chain preview.
 
 ## Flows
 
-- The [public Museum guide](feature-public-museum-proposition.md#user-journey)
-  follows the route from the homepage proposition and featured artwork to the
-  complete institutional page and public record.
-- The [Inside the System guide](feature-inside-the-system.md#user-journey)
-  follows the route from a project or object to its analytical map, causal
-  sequence, held-work positions, and research limits.
-- The [Keys and Gates guide](feature-keys-and-gates.md#user-journey) follows a
-  winner from the program page to its text-only artwork record.
-- The [institutional-practice guide](feature-institutional-practice.md#user-journey)
-  follows the route from the study index to a profile, its citations, the
-  source register, and the public contribution links.
+- From the home page, every work, artist, acquisition, decision and essay is
+  reachable in two clicks: through the menu to an index, then to the item.
+- A work page links to its artist, series, acquisition and decision; an
+  acquisition page links back to its works and the decisions that authorized
+  it.
 
 ## Troubleshooting
 
-- The [Keys and Gates recovery guidance](feature-keys-and-gates.md#failure-and-recovery)
-  explains unavailable winner records and source publication failures.
-- The [failure and recovery section](feature-institutional-practice.md#failure-and-recovery)
-  explains source refreshes, unavailable publications, and external source
-  failures.
-- A Museum address that the current edition does not contain, such as an
-  unknown work, artist, acquisition, object, or collection, shows the Museum
-  not-found page and answers with HTTP status 404, so links and search results
-  can tell it apart from a real page.
+- When the registry cannot be read, Museum pages say so and offer
+  **Try again**; nothing from an older source is shown in its place.
+- An address the registry does not contain, such as an unknown work or artist,
+  shows the Museum not-found page and answers with HTTP status 404.
+- An address of the retired Museum that the new Museum does not use also
+  answers 404 (see below).
+
+## Retired addresses
+
+The GitHub-backed Museum and the `/museum/network-onchain` preview were retired
+on 29 November 2026. Their addresses are not redirected: an address the new
+Museum does not use, such as `/museum/network-onchain/**`,
+`/museum/network/projects/**`, `/objects/**`, `/accessions/**`, `/gifts/**`,
+`/programs/**`, `/acquisition-programs/**`, `/collections/**`,
+`/governance/**`, `/about/governance/**`, `/research/**`, `/stories/**`,
+`/methodology/**`, `/rights/**`, `/organizations` or `/works`, shows the normal
+not-found page with HTTP status 404. Addresses the new Museum kept, such as
+`/museum/network`, `/collection`, `/artists`, `/about` and `/search`, work as
+before. Use the menu or **Search** to find an item's new page.
 
 ## Stubs
 

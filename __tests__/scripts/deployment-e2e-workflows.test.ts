@@ -826,7 +826,7 @@ require('node:fs').writeFileSync(process.env.RESULT_PATH, JSON.stringify({
     ["staging", stagingE2e],
     ["production", productionE2e],
   ])(
-    "passes selected %s Museum packs and exact publication identity to Playwright",
+    "passes selected %s Museum packs to Playwright",
     (environment, e2e) => {
       const job =
         e2e.workflow.jobs.readonly ?? e2e.workflow.jobs["staging-packs"];
@@ -840,8 +840,7 @@ require('node:fs').writeFileSync(process.env.RESULT_PATH, JSON.stringify({
         "6529",
         `#!/usr/bin/env node
 require('node:fs').writeFileSync(process.env.RESULT_PATH, JSON.stringify({
-  args: process.argv.slice(2),
-  publication: process.env.MUSEUM_PUBLICATION_EXPECTED_COMMIT
+  args: process.argv.slice(2)
 }));
 `
       );
@@ -855,7 +854,6 @@ require('node:fs').writeFileSync(process.env.RESULT_PATH, JSON.stringify({
             RESULT_PATH: path.join(root, "arguments.json"),
             MUSEUM_SELECTED_PACKS_JSON: JSON.stringify(["museum-about"]),
             MUSEUM_AVAILABLE_PACKS_JSON: JSON.stringify(manifestMuseumPacks),
-            MUSEUM_PUBLICATION_EXPECTED_COMMIT: "b".repeat(40),
             SELECTED_PACK: "all",
           },
         });
@@ -863,7 +861,6 @@ require('node:fs').writeFileSync(process.env.RESULT_PATH, JSON.stringify({
         const invocation = JSON.parse(
           fs.readFileSync(path.join(root, "arguments.json"), "utf8")
         );
-        expect(invocation.publication).toBe("b".repeat(40));
         const excluded = invocation.args.flatMap(
           (arg: string, index: number) =>
             arg === "--exclude-pack" ? [invocation.args[index + 1]] : []
@@ -871,12 +868,12 @@ require('node:fs').writeFileSync(process.env.RESULT_PATH, JSON.stringify({
         expect(excluded).toEqual(
           manifestMuseumPacks.filter((pack) => pack !== "museum-about")
         );
-        expect(runPacks.env.MUSEUM_PUBLICATION_EXPECTED_COMMIT).toBe(
-          "${{ steps.museum-publication.outputs.publication_commit }}"
+        expect(runPacks.env).not.toHaveProperty(
+          "MUSEUM_PUBLICATION_EXPECTED_COMMIT"
         );
         const preserved = job.steps.find(
           (step: { name?: string }) =>
-            step.name === "Preserve Museum selection and publication evidence"
+            step.name === "Preserve Museum selection evidence"
         );
         expect(preserved.if).toBe("always()");
       } finally {

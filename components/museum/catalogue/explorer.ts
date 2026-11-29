@@ -1,0 +1,27 @@
+import { DEFAULT_MEDIA_RESOLVER_ENDPOINT } from "@/lib/media/decentralized-media";
+
+/** The registry lives on Sepolia; its explorer is Sepolia Etherscan. */
+const SEPOLIA_ETHERSCAN = "https://sepolia.etherscan.io";
+
+export function sepoliaAddressUrl(address: string): string {
+  return `${SEPOLIA_ETHERSCAN}/address/${address}`;
+}
+
+export function sepoliaTransactionUrl(hash: string): string {
+  return `${SEPOLIA_ETHERSCAN}/tx/${hash}`;
+}
+
+export function sepoliaBlockUrl(block: number): string {
+  return `${SEPOLIA_ETHERSCAN}/block/${block}`;
+}
+
+/** A CID on 6529's IPFS gateway, the one the loader reads records through. */
+export function ipfsGatewayUrl(cid: string): string {
+  return `${DEFAULT_MEDIA_RESOLVER_ENDPOINT}/ipfs/${encodeURIComponent(cid)}`;
+}
+
+/** `0x1234…cdef`: the start and end of a long value, for display only. */
+export function shortenValue(value: string, head = 6, tail = 4): string {
+  if (value.length <= head + tail + 1) return value;
+  return `${value.slice(0, head)}…${value.slice(-tail)}`;
+}

@@ -1,0 +1,327 @@
+import type { Hex } from "viem";
+import type { OnchainImageDerivative } from "@/lib/museum/onchain/media";
+import type { OnchainMuseumRecord } from "@/lib/museum/onchain/museum";
+import type { OnchainMuseumView } from "@/lib/museum/onchain/presentation";
+
+/**
+ * The 6529 Network Museum as the catalogue model's ten kinds, computed from
+ * the verified records of the 6529 Provenance registry. Pages read only this
+ * shape; nothing here holds copy. A field is null or empty when the records
+ * do not establish it, and a page then shows nothing for it.
+ */
+
+/** Public status of a work or an acquisition, computed from its records. */
+export type CatalogueStatus = "inCollection" | "coming" | "proposed";
+
+/** Outcome of a decision, computed from its API-status observation. */
+export type DecisionOutcome = "adopted" | "notAdopted" | "open";
+
+/** How an acquisition came to the Museum. */
+export type AcquisitionPath =
+  | "gift"
+  | "communityPurchase"
+  | "memeCardFunding"
+  | "openCall";
+
+/** Where a record sits on the registry: shown in every page's Record block. */
+export interface RecordProof {
+  readonly subjectId: Hex;
+  /** The registry's record type literal, such as `PRV_ENTITY`. */
+  readonly recordType: string | null;
+  readonly kind: string | null;
+  /** Number of versions the subject has; the current one is the last. */
+  readonly versionCount: number;
+  /** Registry sequence of the current version. */
+  readonly sequence: number;
+  readonly releaseId: number | null;
+  /** Digest of the payload as the chain records it, recomputed by the server. */
+  readonly digest: Hex | null;
+  readonly cid: string | null;
+  /** Transaction that wrote the current version, when the registry reports it. */
+  readonly transactionHash: Hex | null;
+  readonly blockNumber: number | null;
+}
+
+/** An image the browser fetches by CID and checks against its SHA-256. */
+export interface CatalogueImage {
+  readonly key: string;
+  readonly altText: string;
+  /** Smallest first. */
+  readonly derivatives: readonly OnchainImageDerivative[];
+  /** Width / height of the largest derivative; null when unknown. */
+  readonly aspectRatio: number | null;
+}
+
+export interface CatalogueLink {
+  readonly label: string;
+  readonly href: string;
+}
+
+/** A dated, sourced fact on an acquisition's route into the Museum. */
+export interface PathStep {
+  readonly step:
+    | "proposed"
+    | "authorized"
+    | "paid"
+    | "minted"
+    | "received"
+    | "title"
+    | "accessioned";
+  /** ISO date, when the record gives one. */
+  readonly date: string | null;
+  /** The decision, sale, mint or transfer that establishes the step. */
+  readonly evidence: CatalogueLink | null;
+  readonly transactionHash: Hex | null;
+}
+
+export interface Funding {
+  /** Number of people who paid or voted to fund, when recorded. */
+  readonly contributors: number | null;
+  /** Total raised, in wei, as a decimal string; null when not recorded. */
+  readonly totalWei: string | null;
+  /** Price paid for the work(s), in wei, as a decimal string. */
+  readonly priceWei: string | null;
+  /** Named funders other than the contributors (e.g. a matching donor). */
+  readonly funders: readonly CatalogueLink[];
+  /** The Meme Card that funded it, when the path is Meme Card funding or an open call. */
+  readonly memeCard: CatalogueLink | null;
+}
+
+export interface CatalogueWork {
+  /** Address segment: `/museum/network/works/{id}`. */
+  readonly id: string;
+  readonly href: string;
+  readonly title: string;
+  readonly artists: readonly CatalogueLink[];
+  /** Display date, such as "2021" or "1952"; null when not established. */
+  readonly date: string | null;
+  /** Medium at the level of the artwork, from the catalogue record. */
+  readonly medium: string | null;
+  /** "Edition of 500; this work is number 210", as data. */
+  readonly edition: { readonly size: number | null; readonly number: number | null } | null;
+  /** Object number, such as `6529NM.2026.001.01`. */
+  readonly objectNumber: string | null;
+  /** Credit line, ending with the acquisition year. */
+  readonly creditLine: string | null;
+  /** Copyright line shown under the caption. */
+  readonly copyright: string | null;
+  readonly status: CatalogueStatus | null;
+  readonly acquisition: CatalogueLink | null;
+  readonly series: readonly CatalogueLink[];
+  readonly decision: CatalogueLink | null;
+  readonly path: AcquisitionPath | null;
+  /** One line on how it came: data for "Gift, accepted by 45 voters". */
+  readonly pathFact: { readonly path: AcquisitionPath; readonly voters: number | null; readonly contributors: number | null } | null;
+  readonly image: CatalogueImage | null;
+  /** A live generator page for a generative work, when recorded. */
+  readonly liveView: string | null;
+  /** Token: chain, contract, token id, as CAIP-19 and an explorer link. */
+  readonly token: { readonly caip19: string; readonly href: string | null } | null;
+  /** Label (100-200 words), Markdown; its home is this page. */
+  readonly label: CatalogueText | null;
+  /** Extended entry, Markdown; its home is this page. */
+  readonly extendedEntry: CatalogueText | null;
+  readonly technicalNotes: readonly CatalogueText[];
+  readonly rights: { readonly status: string | null; readonly licence: string | null } | null;
+  /** Records shown under Record: provenance, custody, condition, rights. */
+  readonly records: readonly CatalogueRecordLine[];
+  readonly proof: RecordProof;
+  readonly subject: OnchainMuseumRecord;
+}
+
+export interface CatalogueArtist {
+  readonly slug: string;
+  /** `/museum/network/artists/{slug}` or `/museum/network/organizations/{slug}`. */
+  readonly href: string;
+  readonly name: string;
+  readonly isOrganization: boolean;
+  /** "American, born 1972"; null when not recorded. */
+  readonly nationalityAndDates: string | null;
+  /** Public collections that hold the artist's work, when recorded. */
+  readonly publicCollections: readonly string[];
+  readonly study: CatalogueText | null;
+  readonly works: readonly CatalogueWork[];
+  readonly series: readonly CatalogueLink[];
+  readonly proof: RecordProof;
+}
+
+/**
+ * A statement signed with an Ethereum key and published as a Museum record:
+ * a donor's deed of gift, a purchasing agent's statement. The text and the
+ * signature come from the registry record and its IPFS payload; the browser
+ * recovers the signer from them (EIP-191) and compares it with `signer`.
+ */
+export interface CatalogueSignedStatement {
+  readonly title: string;
+  /** The exact signed text, as the record holds it. */
+  readonly message: string;
+  readonly signature: `0x${string}`;
+  readonly scheme: "eip191";
+  /** The address the record says signed it. */
+  readonly signer: `0x${string}`;
+  /** ENS names the record gives for the signer, primary first. */
+  readonly signerNames: readonly string[];
+  /** ISO date the statement was signed, when recorded. */
+  readonly signedOn: string | null;
+  /** Other places the statement is published (a secondary source, never required). */
+  readonly publishedAt: readonly CatalogueLink[];
+  /** Accession numbers the statement covers, when recorded. */
+  readonly lots: readonly string[];
+  readonly proof: RecordProof;
+}
+
+export interface CatalogueAcquisition {
+  readonly slug: string;
+  readonly href: string;
+  readonly title: string;
+  /** Accession number, such as `6529NM.2026.001`. */
+  readonly accessionNumber: string | null;
+  readonly status: CatalogueStatus | null;
+  readonly path: AcquisitionPath | null;
+  /** The donor, seller or program that brought the works. */
+  readonly source: CatalogueLink | null;
+  readonly decisions: readonly CatalogueLink[];
+  readonly steps: readonly PathStep[];
+  readonly funding: Funding | null;
+  readonly works: readonly CatalogueWork[];
+  readonly artists: readonly CatalogueLink[];
+  /** Acquisition essay, gift narrative, source and chronology. */
+  readonly texts: readonly CatalogueText[];
+  /** Signed statements: the deed of gift, a purchasing agent's statement. */
+  readonly statements: readonly CatalogueSignedStatement[];
+  readonly records: readonly CatalogueRecordLine[];
+  /** ISO date of accession, or of authorization when not yet accessioned. */
+  readonly date: string | null;
+  readonly proof: RecordProof;
+}
+
+export interface CatalogueSeries {
+  readonly slug: string;
+  readonly href: string;
+  readonly title: string;
+  readonly artists: readonly CatalogueLink[];
+  readonly essay: CatalogueText | null;
+  readonly works: readonly CatalogueWork[];
+  readonly proof: RecordProof;
+}
+
+export interface CatalogueDecision {
+  /** Address segment: the Wave decision number when known, else the record's id. */
+  readonly id: string;
+  readonly href: string;
+  readonly title: string;
+  readonly type:
+    | "giftAcceptance"
+    | "purchase"
+    | "selection"
+    | "accession"
+    | "policyAdoption"
+    | "grantAward"
+    | "governance"
+    | "approval";
+  readonly outcome: DecisionOutcome | null;
+  /** ISO date of the decision. */
+  readonly date: string | null;
+  /** Number of voters, from the API-status observation. */
+  readonly voters: number | null;
+  /** The Wave drop, when recorded. */
+  readonly wave: CatalogueLink | null;
+  /** Proposal text as decided; its home is this page. */
+  readonly text: CatalogueText | null;
+  readonly acquisitions: readonly CatalogueLink[];
+  readonly policies: readonly CatalogueLink[];
+  readonly proof: RecordProof;
+}
+
+export interface CataloguePolicy {
+  readonly slug: string;
+  readonly href: string;
+  readonly title: string;
+  readonly text: CatalogueText;
+  readonly adoptedBy: CatalogueLink | null;
+  readonly proof: RecordProof;
+}
+
+export interface CatalogueEssay {
+  readonly slug: string;
+  readonly href: string;
+  readonly title: string;
+  readonly text: CatalogueText;
+  readonly about: readonly CatalogueLink[];
+  readonly proof: RecordProof;
+}
+
+export interface CatalogueText {
+  readonly title: string;
+  /** Verified Markdown, exactly as published on chain. */
+  readonly markdown: string;
+  readonly kind: string | null;
+  /** ISO date published, when recorded. */
+  readonly published: string | null;
+  readonly proof: RecordProof;
+}
+
+/** One line in a page's Record block: a provenance, custody or condition record. */
+export interface CatalogueRecordLine {
+  readonly label: string;
+  readonly date: string | null;
+  readonly proof: RecordProof;
+  /**
+   * A report, dossier or finding aid kept as a record (accession certificate,
+   * condition review, source chronology): shown collapsed under Record.
+   */
+  readonly text: CatalogueText | null;
+}
+
+export interface CatalogueCounts {
+  readonly works: number;
+  readonly worksInCollection: number;
+  readonly worksComing: number;
+  readonly artists: number;
+  readonly acquisitions: number;
+  readonly decisions: number;
+  readonly texts: number;
+  readonly records: number;
+}
+
+/** Where the page was computed from: shown on the home page and in every footer. */
+export interface CatalogueSource {
+  /** `chain` for Sepolia reads; `fixture` in tests and local captures. */
+  readonly source: "chain" | "fixture";
+  readonly chainId: number;
+  readonly registryAddress: Hex | null;
+  readonly blockNumber: number | null;
+  readonly blockTimestamp: number | null;
+  readonly records: number;
+  readonly verified: number;
+  readonly releases: number;
+  /** ISO time the snapshot was read. */
+  readonly loadedAt: string;
+}
+
+export interface Catalogue {
+  readonly source: CatalogueSource;
+  readonly counts: CatalogueCounts;
+  readonly works: readonly CatalogueWork[];
+  readonly artists: readonly CatalogueArtist[];
+  readonly acquisitions: readonly CatalogueAcquisition[];
+  readonly series: readonly CatalogueSeries[];
+  readonly decisions: readonly CatalogueDecision[];
+  readonly policies: readonly CataloguePolicy[];
+  readonly essays: readonly CatalogueEssay[];
+  /** Every signed statement, for the home page's on-chain story. */
+  readonly statements: readonly CatalogueSignedStatement[];
+  /** Old address (no host, no trailing slash) to its new home. */
+  readonly redirects: ReadonlyMap<string, string>;
+  readonly view: OnchainMuseumView;
+  workById(id: string): CatalogueWork | null;
+  artistBySlug(slug: string): CatalogueArtist | null;
+  organizationBySlug(slug: string): CatalogueArtist | null;
+  acquisitionBySlug(slug: string): CatalogueAcquisition | null;
+  seriesBySlug(slug: string): CatalogueSeries | null;
+  decisionById(id: string): CatalogueDecision | null;
+  policyBySlug(slug: string): CataloguePolicy | null;
+  essayBySlug(slug: string): CatalogueEssay | null;
+  /** The kind page for any verified subject, for the old record addresses. */
+  hrefForSubject(subjectId: Hex): string | null;
+}

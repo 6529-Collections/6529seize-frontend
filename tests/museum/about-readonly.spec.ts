@@ -1,48 +1,33 @@
 import type { Page } from "@playwright/test";
 
-import {
-  expect,
-  expectNoHorizontalOverflow,
-  test,
-  waitForRouteReady,
-} from "../testHelpers";
+import { expect, expectNoHorizontalOverflow, test } from "../testHelpers";
 import {
   assertNoConsoleErrors,
   assertNoFailedResponses,
   attachPageDiagnostics,
 } from "../support/pageAssertions";
 import { installLocalMuseumCountryCheck } from "../support/localMuseumCountryCheck";
-import { gotoDocumentWithTransientRetry } from "../support/routeReadiness";
 import { MUSEUM_SETTINGS_FETCH_ERROR_PATTERN } from "../support/museumConsoleDiagnostics";
+import {
+  expectMuseumColophon,
+  expectMuseumHeading,
+  expectMuseumNavigation,
+  MUSEUM_COLD_LOAD_TIMEOUT_MS,
+  MUSEUM_NAVIGATION_NAME,
+  museumDocumentTitle,
+  museumLinksOnPage,
+  openMuseumAcceptanceRoute,
+} from "../support/museumReleaseAcceptance";
 
 const ABOUT_PATH = "/museum/network/about";
 const MOBILE_PROJECT = "web-mobile-chromium";
 const MOBILE_VIEWPORT = { width: 390, height: 844 } as const;
-const SOURCE_REPOSITORY = "6529-Collections/6529networkmuseum";
-const EXACT_COMMIT_PATTERN = /^[a-f0-9]{40}$/u;
-const REQUIRED_SOURCE_COMMIT =
-  process.env["MUSEUM_PUBLICATION_EXPECTED_COMMIT"]?.trim() || null;
-const EXACT_SOURCE_PATTERN = new RegExp(
-  `^https://github\\.com/${SOURCE_REPOSITORY}/blob/[a-f0-9]{40}/docs/open-museum\\.md$`,
-  "u"
-);
-const EXACT_CONTRIBUTOR_GUIDE_PATTERN = new RegExp(
-  `^https://github\\.com/${SOURCE_REPOSITORY}/blob/[a-f0-9]{40}/CONTRIBUTING\\.md$`,
-  "u"
-);
 const ALLOWED_CONSOLE_ERROR_PATTERNS = [
   /^Analytics SDK: TypeError: Failed to fetch(?:\n|$)/u,
   /^Error checking Cross-Origin-Opener-Policy: Failed to fetch(?: \(6529\.io\))?(?:\n|$)/u,
   MUSEUM_SETTINGS_FETCH_ERROR_PATTERN,
   /^Failed to fetch cookie consent status Error: Network request failed\./u,
 ];
-
-if (
-  REQUIRED_SOURCE_COMMIT !== null &&
-  !EXACT_COMMIT_PATTERN.test(REQUIRED_SOURCE_COMMIT)
-) {
-  throw new Error("museum_publication_expected_commit_not_exact");
-}
 
 function parseRgb(value: string): [number, number, number] | null {
   const match = value.match(
@@ -60,8 +45,8 @@ function luminance(value: string): number {
 }
 
 async function expectSafeLinks(page: Page) {
-  const problems = await page.locator("a[href]").evaluateAll((anchors) =>
-    anchors.flatMap((anchor) => {
+  const problems = await page.evaluate(() =>
+    [...document.querySelectorAll("a[href]")].flatMap((anchor) => {
       const href = anchor.getAttribute("href") ?? "";
       const target = anchor.getAttribute("target") ?? "";
       const rel = new Set(
@@ -88,50 +73,44 @@ async function expectSafeLinks(page: Page) {
   expect(problems, problems.join("\n")).toEqual([]);
 }
 
-async function openAbout(page: Page) {
-  const response = await gotoDocumentWithTransientRetry(page, ABOUT_PATH);
-  expect(response?.status()).toBe(200);
-  await waitForRouteReady(page);
-  await expect(page).toHaveURL((url) => url.pathname === ABOUT_PATH);
-  await expect(
-    page.getByRole("heading", {
-      level: 1,
-      name: "The 6529 Network Museum",
-      exact: true,
-    })
-  ).toBeVisible({ timeout: 20_000 });
-}
-
-test.describe("Museum About proposition @surface @readonly", () => {
-  test.setTimeout(120_000);
+test.describe("Museum About @surface @readonly", () => {
+  test.setTimeout(180_000);
 
   test.beforeEach(async ({ page, baseURL }, testInfo) => {
     await installLocalMuseumCountryCheck(page, baseURL);
+    page.setDefaultNavigationTimeout(MUSEUM_COLD_LOAD_TIMEOUT_MS);
     if (testInfo.project.name === MOBILE_PROJECT) {
       await page.setViewportSize(MOBILE_VIEWPORT);
       expect(page.viewportSize()).toEqual(MOBILE_VIEWPORT);
     }
   });
 
-  test("keeps the proposition readable, inspectable, and free of browser failures", async ({
+  test("keeps About readable, linked to the Museum's policies, and free of browser failures", async ({
     page,
   }) => {
     const diagnostics = attachPageDiagnostics(page);
     let primaryError: unknown = null;
     try {
-      await openAbout(page);
-      await expectNoHorizontalOverflow(page);
+      await openMuseumAcceptanceRoute(page, ABOUT_PATH);
+      await expectMuseumNavigation(page, { label: "About", exact: true });
+      await expectMuseumHeading(page, "About");
+      await expect(page).toHaveTitle(museumDocumentTitle("About"));
+      await expectNoHorizontalOverflow(page, { tolerancePx: 1 });
       await expectSafeLinks(page);
 
-      const hierarchy = await page.evaluate(() => {
-        const heading = document.querySelector("header h1");
-        const lead = document.querySelector("header h1 + p");
-        const museumSection = document.querySelector(
-          '[aria-labelledby="museum-collection-purpose-title"]'
+      const hierarchy = await page.evaluate((navigationName) => {
+        const navigation = [...document.querySelectorAll("nav")].find(
+          (element) => element.getAttribute("aria-label") === navigationName
         );
-        const sectionHeading = museumSection?.querySelector("h2");
-        const sectionBody = museumSection?.querySelector("p");
-        if (!heading || !lead || !sectionHeading || !sectionBody) {
+        const root = navigation?.closest(".tailwind-scope") ?? document.body;
+        const heading = root.querySelector("h1");
+        const sectionHeading = root.querySelector("h2");
+        const body = [...root.querySelectorAll("p")].find(
+          (paragraph) =>
+            paragraph.closest("footer, header, nav, dl, figcaption") === null &&
+            (paragraph.textContent?.trim().length ?? 0) >= 80
+        );
+        if (!heading || !sectionHeading || !body) {
           throw new Error("museum_about_readability_elements_missing");
         }
         const style = (element: Element) => {
@@ -144,64 +123,35 @@ test.describe("Museum About proposition @surface @readonly", () => {
         };
         return {
           heading: style(heading),
-          lead: style(lead),
           sectionHeading: style(sectionHeading),
-          sectionBody: style(sectionBody),
+          body: style(body),
         };
-      });
+      }, MUSEUM_NAVIGATION_NAME);
 
-      expect(hierarchy.heading.fontSize).toBeGreaterThanOrEqual(32);
+      expect(hierarchy.heading.fontSize).toBeGreaterThanOrEqual(28);
       expect(hierarchy.heading.lineHeight).toBeGreaterThanOrEqual(
         hierarchy.heading.fontSize
       );
-      expect(hierarchy.lead.fontSize).toBeGreaterThanOrEqual(16);
-      expect(hierarchy.lead.lineHeight).toBeGreaterThanOrEqual(
-        hierarchy.lead.fontSize * 1.35
-      );
-      expect(hierarchy.sectionHeading.fontSize).toBeGreaterThanOrEqual(28);
-      expect(hierarchy.sectionBody.fontSize).toBeGreaterThanOrEqual(16);
-      expect(hierarchy.sectionBody.lineHeight).toBeGreaterThanOrEqual(
-        hierarchy.sectionBody.fontSize * 1.35
+      expect(hierarchy.sectionHeading.fontSize).toBeGreaterThanOrEqual(20);
+      expect(hierarchy.body.fontSize).toBeGreaterThanOrEqual(16);
+      expect(hierarchy.body.lineHeight).toBeGreaterThanOrEqual(
+        hierarchy.body.fontSize * 1.35
       );
       expect(luminance(hierarchy.heading.color)).toBeGreaterThan(
-        luminance(hierarchy.sectionBody.color)
-      );
-      expect(luminance(hierarchy.sectionHeading.color)).toBeGreaterThan(
-        luminance(hierarchy.sectionBody.color)
+        luminance(hierarchy.body.color)
       );
 
-      const sourcePanel = page.locator(
-        'aside[aria-labelledby="museum-open-source-title"]'
-      );
-      await expect(sourcePanel).toBeVisible();
-      await expect(sourcePanel).toContainText(
-        "Published from the Museum's public record."
-      );
+      // Policies are listed under Decisions and About.
+      const links = await museumLinksOnPage(page);
+      expect(
+        links.some((href) => href.startsWith("/museum/network/policies/")),
+        "About must link the Museum's policies"
+      ).toBe(true);
+      // The GitHub-backed source panel is retired with the GitHub publication.
       await expect(
-        sourcePanel.getByRole("link", { name: "Read the source", exact: true })
-      ).toHaveAttribute(
-        "href",
-        REQUIRED_SOURCE_COMMIT === null
-          ? EXACT_SOURCE_PATTERN
-          : `https://github.com/${SOURCE_REPOSITORY}/blob/${REQUIRED_SOURCE_COMMIT}/docs/open-museum.md`
-      );
-      await expect(
-        sourcePanel.getByRole("link", { name: "Propose an edit", exact: true })
-      ).toHaveAttribute(
-        "href",
-        `https://github.com/${SOURCE_REPOSITORY}/edit/main/docs/open-museum.md`
-      );
-      await expect(
-        sourcePanel.getByRole("link", {
-          name: "Contributor guide",
-          exact: true,
-        })
-      ).toHaveAttribute(
-        "href",
-        REQUIRED_SOURCE_COMMIT === null
-          ? EXACT_CONTRIBUTOR_GUIDE_PATTERN
-          : `https://github.com/${SOURCE_REPOSITORY}/blob/${REQUIRED_SOURCE_COMMIT}/CONTRIBUTING.md`
-      );
+        page.getByRole("link", { name: "Propose an edit", exact: true })
+      ).toHaveCount(0);
+      await expectMuseumColophon(page);
     } catch (error) {
       primaryError = error;
     }

@@ -1,0 +1,19 @@
+{
+  "instrument": "Deed of Gift, punk6529 for himself and 6529 Holdings LLC and its subsidiaries",
+  "signer_address": "0x6daa633c23615a29471deafae351727867e7dad1",
+  "signer_ens": [
+    "social.punk6529.eth",
+    "social.6529.eth (primary name)"
+  ],
+  "signature_scheme": "EIP-191 personal_sign",
+  "signature": "0x3fea64391edf248167dfcef070ba9cec302b096b5954e678d1db2371013f919e5a760d540de1153a937b7be50f1c4f151d12a4c781e65a7ff09e64de8802695a1c",
+  "message_utf8": "6529 Network Museum - Deed of Gift\n\nI, punk6529, for myself and as authorized signatory of 6529 Holdings LLC and its subsidiaries, give to the 6529 Network Museum, outright and without restriction, all right, title and interest that I, 6529 Holdings LLC or any of its subsidiaries hold in the works below. Each was transferred from 0x6daa633c23615a29471deafae351727867e7dad1 (social.punk6529.eth) to the Museum at 0xbecfa2ba5a782d11e1a0e821e8f2e30b6684178c (networkmuseum.6529.eth) on Ethereum mainnet.\n\n6529NM.2026.001 - 7 works by Casey Reas, transaction 0xbdde33b32d4b70335b10cbd37c0b00a027844f14c900d82aa4f75b7a7b390498, block 25660311.\n\n6529NM.2026.002 - 5 photographs, Conflict at Its Edges, 5 transactions in blocks 25741705 to 25741724.\n\n6529NM.2026.003 - Vera Molnar and Martin Grasser, Themes and Variations #210, transaction 0x618603d9f21dc09a4a7b2d6b6b242cc337127e8052116d0ee28c6c25f012a5cd, block 25816958.\n\n6529NM.2026.005 - 6 photographs by Sebastiao Salgado, Amazonia, transaction 0xd1c9986c1e885a5c29b03eb15ef5194ae890678ebf6d0ab84d607af8affc3808, block 25970845.\n\n6529NM.2026.007 - The Assembly Collection, the 160 works in the gift schedule of Museum Wave decision 1623969, 48 transactions in blocks 26519876 to 26520524.\n\nSigned 29 November 2026.",
+  "signed_on": "2026-11-29",
+  "lots": [
+    "6529NM.2026.001",
+    "6529NM.2026.002",
+    "6529NM.2026.003",
+    "6529NM.2026.005",
+    "6529NM.2026.007"
+  ]
+}
