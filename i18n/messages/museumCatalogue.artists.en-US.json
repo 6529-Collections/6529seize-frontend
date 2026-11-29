@@ -15,7 +15,7 @@
   "museum.catalogue.artists.holding": "{institution}:",
   "museum.catalogue.artists.record": "Record",
   "museum.catalogue.artists.notesCount": "Notes ({count})",
-  "museum.catalogue.artists.history": "Document history",
+  "museum.catalogue.artists.history": "Revision history",
   "museum.catalogue.artists.desc.lead": "{name}, {dates}.",
   "museum.catalogue.artists.desc.works": "{count} works by {name} in the 6529 Network Museum, including {titles}.",
   "museum.catalogue.artists.desc.worksOne": "One work by {name} in the 6529 Network Museum: {title}.",

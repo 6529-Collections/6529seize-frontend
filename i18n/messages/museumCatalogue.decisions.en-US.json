@@ -58,7 +58,7 @@
   "museum.catalogue.decisions.unavailable.body": "The 6529 Provenance registry could not be read just now. No record has changed. Try again in a minute.",
   "museum.catalogue.decisions.unavailable.retry": "Try again",
   "museum.catalogue.decisions.text.notes": "Notes",
-  "museum.catalogue.decisions.text.history": "Document history",
+  "museum.catalogue.decisions.text.history": "Revision history",
   "museum.catalogue.policy.eyebrow": "Policy",
   "museum.catalogue.policy.adopted": "Adopted by {decision} on {date}.",
   "museum.catalogue.policy.adoptedNoDate": "Adopted by {decision}.",
