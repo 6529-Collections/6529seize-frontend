@@ -54,6 +54,12 @@ describe("StandardsSection", () => {
     expect(screen.getByText("EDTF 1948~")).toBeInTheDocument();
   });
 
+  it("shows a plain year once, without repeating it as EDTF", async () => {
+    await renderSection({ ...workStandards(), date: "2023" });
+    expect(screen.getByText("2023")).toBeInTheDocument();
+    expect(screen.queryByText("EDTF 2023")).toBeNull();
+  });
+
   it("names an authority ID with no label by the bare ID, never as an AAT term", async () => {
     const base = workStandards();
     await renderSection({

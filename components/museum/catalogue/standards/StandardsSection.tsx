@@ -98,9 +98,12 @@ function Authorities({
             </dt>
             <dd className="tw-m-0 tw-min-w-0 tw-break-words tw-text-iron-100">
               {readable ?? date}
-              <span className="tw-ml-2 tw-font-mono tw-text-xs tw-text-iron-400">
-                {t(locale, "museum.catalogue.standards.edtf", { value: date })}
-              </span>
+              {/* The EDTF form only when it reads differently ("1948~"). */}
+              {readable === null || readable === date ? null : (
+                <span className="tw-ml-2 tw-font-mono tw-text-xs tw-text-iron-400">
+                  {t(locale, "museum.catalogue.standards.edtf", { value: date })}
+                </span>
+              )}
             </dd>
           </div>
         )}
