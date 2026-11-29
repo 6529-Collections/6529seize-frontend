@@ -7,5 +7,8 @@ Kept here as the workstream tracker entry that
 | --- | --- | --- | --- |
 | `/museum/network-onchain`, `/museum/network-onchain/texts`, `/museum/network-onchain/records/[subjectId]` | All of the preview's own copy, in `i18n/messages/museumOnchain.en-US.json` (labels, checks, captions, empty and failure states) | `en-US` for every locale | Translate the `museumOnchain` namespace once the preview leaves test status. Record values (titles, texts, credit lines) stay as the Museum published them and are not translated. |
 
-The pages render every date and number through `i18n/format.ts`. The ISO timestamps and accession
-numbers they sort by compare by code point, because they are identifiers, not words.
+The pages render dates and most numbers through `i18n/format.ts`. A few counts are still plain
+`String()` interpolation, which reads the same in `en-US` but should move to `formatInteger`: list
+counts in `FilterableGroups`, connection counts in the record page's headings, and
+`DecisionStatement`'s range count. The ISO timestamps and accession numbers the pages sort by
+compare by code point, because they are identifiers, not words.
