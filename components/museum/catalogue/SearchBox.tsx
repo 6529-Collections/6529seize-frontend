@@ -37,6 +37,9 @@ export function SearchBox({
         {t(DEFAULT_LOCALE, "museum.catalogue.shell.search.label")}
       </label>
       <input
+        // Screenshot tools restyle form controls before hydration (a
+        // hidden caret); their attributes are not the page's to match.
+        suppressHydrationWarning
         id={id}
         type="search"
         name="q"

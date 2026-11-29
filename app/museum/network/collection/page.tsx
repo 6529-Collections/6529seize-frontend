@@ -87,6 +87,9 @@ function FilterSelect({
         {t(locale, copy.label)}
       </label>
       <select
+        // Screenshot tools restyle form controls before hydration (a
+        // hidden caret); their attributes are not the page's to match.
+        suppressHydrationWarning
         id={id}
         name={filter.key}
         defaultValue={value ?? ""}
@@ -150,6 +153,9 @@ function Filters({
         {coming ? (
           <label className="tw-inline-flex tw-min-h-11 tw-cursor-pointer tw-items-center tw-gap-3 tw-text-sm tw-text-iron-200">
             <input
+              // Screenshot tools restyle form controls before hydration (a
+              // hidden caret); their attributes are not the page's to match.
+              suppressHydrationWarning
               type="checkbox"
               name="coming"
               value="1"

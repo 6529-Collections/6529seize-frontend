@@ -92,6 +92,9 @@ function DecisionFilterForm({
             {t(locale, "museum.catalogue.decisions.filter.type")}
           </label>
           <select
+            // Screenshot tools restyle form controls before hydration (a
+            // hidden caret); their attributes are not the page's to match.
+            suppressHydrationWarning
             id="decisions-type"
             name={TYPE_PARAM}
             defaultValue={
@@ -119,6 +122,9 @@ function DecisionFilterForm({
             {t(locale, "museum.catalogue.decisions.filter.outcome")}
           </label>
           <select
+            // Screenshot tools restyle form controls before hydration (a
+            // hidden caret); their attributes are not the page's to match.
+            suppressHydrationWarning
             id="decisions-outcome"
             name={OUTCOME_PARAM}
             defaultValue={
