@@ -112,7 +112,8 @@ for (const f of files) {
   const out = join(target, f.replace(/^src\//, ""));
   mkdirSync(dirname(out), { recursive: true });
   if (f.endsWith(".ts")) {
-    text = text.replace(/(from\s+"\.{1,2}\/[^"]+?)\.js"/g, '$1"').replace(/(import\(\s*"\.{1,2}\/[^"]+?)\.js"/g, '$1"');
+    // The same imports RELATIVE_IMPORT reads: from, side-effect and dynamic, with either quote.
+    text = text.replace(/(\bfrom\s+|\bimport\s*\(?\s*)(["'])(\.{1,2}\/[^"']+?)\.js\2/g, "$1$2$3$2");
     text = header(f) + text;
   }
   writeFileSync(out, text);

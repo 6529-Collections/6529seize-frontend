@@ -1,10 +1,11 @@
 import Link from "next/link";
+import { formatList } from "@/i18n/format";
 import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import { ONCHAIN_MUSEUM_SOURCE } from "@/lib/museum/onchain/constants";
 import { onchainMuseumRecordHref } from "@/lib/museum/onchain/fields";
 import type { OnchainMuseumView } from "@/lib/museum/onchain/presentation";
-import { profileVersionNumber } from "@/lib/museum/onchain/profile";
+import { profileVersionNumbers } from "@/lib/museum/onchain/profile";
 import {
   CopyValue,
   FactList,
@@ -197,6 +198,31 @@ function expectedKey(fixture: boolean, releases: number) {
     : ("museum.onchain.check.expected" as const);
 }
 
+/**
+ * The profile versions the verified records are written in: "version 1.1"
+ * for release 1, "version 1.2" after release 2, and both while release 2 is
+ * being published.
+ */
+function profileVersionPhrase(
+  records: OnchainMuseumView["snapshot"]["records"]
+): string {
+  const numbers = profileVersionNumbers(
+    records
+      .filter((record) => record.state === "verified")
+      .map((record) => record.profile)
+  );
+  if (numbers.length === 0) {
+    return t(locale, "museum.onchain.verification.profileVersion.none");
+  }
+  return numbers.length === 1
+    ? t(locale, "museum.onchain.verification.profileVersion.one", {
+        version: numbers[0]!,
+      })
+    : t(locale, "museum.onchain.verification.profileVersion.many", {
+        versions: formatList(locale, numbers),
+      });
+}
+
 /** How the page checks what it shows, and the result of each check. */
 export function Verification({ view }: Readonly<{ view: OnchainMuseumView }>) {
   const { snapshot } = view;
@@ -217,9 +243,7 @@ export function Verification({ view }: Readonly<{ view: OnchainMuseumView }>) {
         {LEAD_KEYS.map((key) => (
           <p key={key} className="tw-m-0">
             {t(locale, key, {
-              version: profileVersionNumber(
-                snapshot.declaration.profileVersion
-              ),
+              profileVersion: profileVersionPhrase(snapshot.records),
             })}
           </p>
         ))}

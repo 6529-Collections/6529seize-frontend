@@ -16,13 +16,17 @@ const SCHEMA_SUFFIX_BY_PROFILE: Readonly<Record<string, string>> = {
 };
 
 /**
- * The number of a supported profile version, such as `1.2` for
- * `PRV_PROFILE_V1.2`; `1` when the version is missing or not supported.
+ * The profile version numbers the given payloads are written in, such as
+ * `["1.1"]`, or `["1.1", "1.2"]` while a release moves subjects to V1.2.
  */
-export function profileVersionNumber(value: unknown): string {
-  return isSupportedProfileVersion(value)
-    ? value.replace(/^PRV_PROFILE_V/u, "")
-    : "1";
+export function profileVersionNumbers(
+  cores: readonly (ProfileCore | null | undefined)[]
+): string[] {
+  const numbers = new Set<string>();
+  for (const core of cores) {
+    if (core) numbers.add(core.profileVersion.replace(/^PRV_PROFILE_V/u, ""));
+  }
+  return [...numbers].sort((a, b) => Number(a) - Number(b));
 }
 
 /** Whether a profile version string is one this reader reads. */

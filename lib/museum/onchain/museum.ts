@@ -11,7 +11,6 @@ import {
   checkProfileVersion,
   isPlainObject,
   languageText,
-  isSupportedProfileVersion,
   readProfileCore,
   registryCaip10,
   type ProfileCore,
@@ -296,8 +295,8 @@ function readDeclaration(
   const conforms =
     declaration.registry?.toLowerCase() === registryId &&
     declaration.ns === profile.ns &&
-    isSupportedProfileVersion(declaration.profileVersion) &&
-    // A declaration states the profile version its own payload is written in.
+    // A declaration states the profile version its own payload is written in,
+    // which `readProfileCore` accepted only if this reader supports it.
     declaration.profileVersion === profile.profileVersion &&
     declaration.subjectDerivation === "v1";
   return conforms
