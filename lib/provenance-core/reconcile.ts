@@ -1,11 +1,11 @@
-// Copied from 6529-Collections/6529-provenance-app src/reconcile.ts at commit ab4f137ec192ec92bda661e78c3214994571c8b9.
+// Copied from 6529-Collections/6529-provenance-app src/reconcile.ts at commit ea1c2e4e332f146d0b4ba0e0cd1ff407f93cdf7c.
 // Do not edit here: change the package and run ops/scripts/sync-provenance-core.mjs.
 // Replaced by @6529-collections/provenance-core from npm once that is published.
 // SPDX-License-Identifier: Apache-2.0
 import { bytesToHex, type Address, type Hex, type PublicClient } from "viem";
 import { provenanceRegistryAbi as abi } from "./abi/provenanceRegistry";
 import { legacyGetReleaseAbi } from "./abi/legacy";
-import { parseCid } from "./cid";
+import { parseCidV1 } from "./cid";
 import { decodeUtf8Strict, parseStrictJson, type JsonValue } from "./jcs";
 import { readBuild, releaseHasSealedBy, revertErrorName, type Version } from "./registry";
 import { canonicalizationAliasesFor } from "./config/registries";
@@ -370,13 +370,16 @@ export async function reconcileRelease(
         `version ${JSON.stringify(versionField)} is not a version number from 1 to ${MAX_VERSION}.`,
         at,
       );
+    // A present CID must be one the registry could hold, read as its CIDv1, before any comparison:
+    // an invalid locator fails its row even when the version is deleted and there is nothing to
+    // compare it with.
     let rowCid: Hex | undefined;
     if (cidField !== undefined) {
       if (typeof cidField !== "string") return fail(`cid ${JSON.stringify(cidField)} is not text.`, at);
       try {
-        rowCid = bytesToHex(parseCid(cidField));
+        rowCid = bytesToHex(parseCidV1(cidField));
       } catch (e) {
-        return fail(`The row's CID does not parse: ${(e as Error).message}`, at);
+        return fail(`The row's CID is not a CID the registry could hold: ${(e as Error).message}`, at);
       }
     }
     if (index >= release.recordCount)
