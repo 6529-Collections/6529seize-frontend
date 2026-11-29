@@ -76,3 +76,15 @@ before the PR opens.
 - Score: `accepted` (judge-accepted (uncalibrated)), total 8.545. No floor or check failed, nothing is
   unverified, no required finding is open; E-007 (P3, optional) is open. Repair batches used:
   3 of 6. This is the candidate the PR ships.
+
+## After acceptance: CodeRabbit fixes (de4952f7cd)
+
+de4952f7cd fixes five CodeRabbit comments: list-wide title collisions, the rights statement link,
+and three footnote cases (continuation paragraphs, references inside code, label case). None
+changes what today's pages show, which was checked two ways against the accepted build 4891a980e3:
+
+- the rendered text of all 15 routes of this run: 14 identical, and the index differs only in its
+  "Read at block N … UTC" time, which changes with every chain read;
+- the text layout of all 186 verified texts of the live registry, old against new code: identical.
+
+The round 03 acceptance therefore stands for de4952f7cd; no further round was run.
