@@ -8,7 +8,10 @@ import {
   collectionGroups,
   type OnchainCollectionGroup,
 } from "@/lib/museum/onchain/collection";
-import { ONCHAIN_MUSEUM_BASE_PATH } from "@/lib/museum/onchain/fields";
+import {
+  ONCHAIN_MUSEUM_BASE_PATH,
+  ONCHAIN_MUSEUM_TEXTS_HREF,
+} from "@/lib/museum/onchain/fields";
 import type { OnchainMuseumRecord } from "@/lib/museum/onchain/museum";
 import type { OnchainMuseumView } from "@/lib/museum/onchain/presentation";
 import { getOnchainMuseum } from "@/lib/museum/onchain/runtime.server";
@@ -24,6 +27,7 @@ import {
   type FilterableGroup,
 } from "../_components/FilterableGroups";
 import { collectionName } from "../_components/indexGroups";
+import { codeLabel } from "../_components/labels";
 import { onchainMuseumMetadata } from "../_components/metadata";
 import {
   filterableItem,
@@ -72,16 +76,31 @@ function kindLabel(view: OnchainMuseumView, line: OnchainTextLine): string {
   return view.kindOf(line.record);
 }
 
+/**
+ * The folder a text is filed in, as a reader would name it: "Public edition"
+ * rather than "Public". Null when the folder only repeats the text's kind, as
+ * an essay in "Essays" does.
+ */
+function folderPhrase(folder: string, kind: string): string | null {
+  const noun = folder.toLocaleLowerCase("en-US");
+  const kindNoun = kind.toLocaleLowerCase("en-US");
+  if (noun === kindNoun || noun === `${kindNoun}s`) return null;
+  return codeLabel("texts.folder", noun.replaceAll(" ", "_"));
+}
+
 /** The line under a title: its kind, and what tells it from its namesakes. */
 function secondaryLine(view: OnchainMuseumView, line: OnchainTextLine): string {
   const kind = kindLabel(view, line);
   const { distinction } = line;
   if (distinction === null) return kind;
   if (distinction.by === "folder") {
-    return t(locale, "museum.onchain.texts.line.subject", {
-      kind,
-      subject: distinction.folder,
-    });
+    const phrase = folderPhrase(distinction.folder, kind);
+    return phrase === null
+      ? kind
+      : t(locale, "museum.onchain.texts.line.subject", {
+          kind,
+          subject: phrase,
+        });
   }
   const subject = view.labelOf(distinction.subject);
   return distinction.withKind
@@ -91,6 +110,40 @@ function secondaryLine(view: OnchainMuseumView, line: OnchainTextLine): string {
         subject,
       })
     : t(locale, "museum.onchain.texts.line.subject", { kind, subject });
+}
+
+/** A title of one or two words, such as "Alt text", says nothing on its own. */
+function isBareTitle(title: string): boolean {
+  return !title.includes(":") && title.split(/\s+/u).length <= 2;
+}
+
+/**
+ * A text's title in the list. A bare title names the record the text is
+ * about, as the other titles do: "Alt text: Themes and Variations #210".
+ */
+function textTitle(
+  view: OnchainMuseumView,
+  record: OnchainMuseumRecord
+): string {
+  const title = view.labelOf(record);
+  if (!isBareTitle(title.trim())) return title;
+  const subject = view
+    .aboutOf(record)
+    .find((item) => item.subjectId !== record.subjectId);
+  if (subject === undefined) return title;
+  const name = view.labelOf(subject);
+  // An essay titled "Larry Towell" about Larry Towell already names its subject.
+  const folded = (value: string) => value.toLocaleLowerCase("en-US");
+  if (
+    folded(name).includes(folded(title)) ||
+    folded(title).includes(folded(name))
+  ) {
+    return title;
+  }
+  return t(locale, "museum.onchain.texts.titleWithSubject", {
+    title,
+    subject: name,
+  });
 }
 
 const PROGRAM_KINDS: readonly OnchainTextGroupKind[] = [
@@ -284,7 +337,12 @@ function textGroups(view: OnchainMuseumView): {
         description: words.description,
         preview: GROUP_PREVIEW,
         items: textLines(view, records, repeated).map((line) =>
-          filterableItem(view, line.record, secondaryLine(view, line))
+          filterableItem(
+            view,
+            line.record,
+            secondaryLine(view, line),
+            textTitle(view, line.record)
+          )
         ),
       };
     }),
@@ -298,7 +356,9 @@ function textGroups(view: OnchainMuseumView): {
 export default async function OnchainMuseumTextsPage() {
   await connection();
   const state = await getOnchainMuseum();
-  if (state.status !== "ready") return <OnchainUnavailable />;
+  if (state.status !== "ready") {
+    return <OnchainUnavailable retryHref={ONCHAIN_MUSEUM_TEXTS_HREF} />;
+  }
   const view = onchainMuseumView(state.snapshot);
   const { groups, chips } = textGroups(view);
 

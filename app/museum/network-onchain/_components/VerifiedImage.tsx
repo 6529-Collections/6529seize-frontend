@@ -18,6 +18,8 @@ export interface VerifiedImageCopy {
   readonly failed: string;
   readonly unavailable: string;
   readonly retry: string;
+  /** Shown under a failure where the record's own verification is on screen. */
+  readonly recordVerified?: string;
 }
 
 type State =
@@ -100,6 +102,15 @@ function statusText(state: State, copy: VerifiedImageCopy): string {
  * SHA-256 anchored on-chain. Until then, and if the check fails, the frame
  * keeps the image's proportions and says what is happening.
  */
+const FRAME_RATIOS: Readonly<Record<string, number | undefined>> = {
+  square: 1,
+  landscape: 4 / 3,
+};
+
+function natural(largest: VerifiedImageDerivative | undefined): number {
+  return largest === undefined ? 1 : largest.width / largest.height;
+}
+
 export function VerifiedImage({
   derivatives,
   alt,
@@ -111,17 +122,17 @@ export function VerifiedImage({
   alt: string;
   copy: VerifiedImageCopy;
   eager?: boolean;
-  /** `square` letterboxes the image in a square frame, as in a grid. */
-  fit?: "natural" | "square";
+  /**
+   * `square` and `landscape` (4:3) letterbox the image in a frame of that
+   * shape, so a grid's captions line up; `natural` keeps its proportions.
+   */
+  fit?: "natural" | "square" | "landscape";
 }>) {
   const frame = useRef<HTMLDivElement>(null);
   const [state, setState] = useState<State>({ kind: "waiting" });
   const [attempt, setAttempt] = useState(0);
   const largest = derivatives.at(-1);
-  const aspectRatio =
-    fit === "square" || largest === undefined
-      ? 1
-      : largest.width / largest.height;
+  const aspectRatio = FRAME_RATIOS[fit] ?? natural(largest);
 
   useEffect(() => {
     const element = frame.current;
@@ -174,11 +185,13 @@ export function VerifiedImage({
     };
   }, [derivatives, eager, attempt]);
 
+  // A failure is a short band, not an empty frame the image's size.
+  const failed = state.kind === "failed" || state.kind === "unavailable";
   return (
     <div
       ref={frame}
-      className="tw-relative tw-w-full tw-overflow-hidden tw-bg-iron-950"
-      style={{ aspectRatio }}
+      className={`tw-relative tw-w-full tw-overflow-hidden tw-bg-iron-950 ${failed ? "tw-rounded-lg tw-border tw-border-solid tw-border-iron-800" : ""}`}
+      style={failed ? undefined : { aspectRatio }}
     >
       {state.kind === "verified" ? (
         // A verified blob URL: next/image cannot load object URLs.
@@ -191,10 +204,13 @@ export function VerifiedImage({
       ) : (
         <div
           role="status"
-          className="tw-absolute tw-inset-0 tw-flex tw-flex-col tw-items-center tw-justify-center tw-gap-3 tw-p-3 tw-text-center tw-text-xs tw-leading-5 tw-text-iron-300 sm:tw-text-sm sm:tw-leading-6"
+          className={`tw-flex tw-flex-col tw-items-center tw-justify-center tw-gap-3 tw-p-3 tw-text-center tw-text-xs tw-leading-5 tw-text-iron-300 sm:tw-text-sm sm:tw-leading-6 ${failed ? "tw-min-h-36 tw-py-5" : "tw-absolute tw-inset-0"}`}
         >
           <span>{statusText(state, copy)}</span>
-          {state.kind === "failed" || state.kind === "unavailable" ? (
+          {failed && copy.recordVerified !== undefined ? (
+            <span className="tw-text-iron-400">{copy.recordVerified}</span>
+          ) : null}
+          {failed ? (
             <button
               type="button"
               onClick={() => setAttempt((value) => value + 1)}

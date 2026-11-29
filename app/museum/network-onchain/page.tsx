@@ -4,7 +4,10 @@ import { connection } from "next/server";
 import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import { recordCounts } from "@/lib/museum/onchain/collection";
-import { ONCHAIN_MUSEUM_TEXTS_HREF } from "@/lib/museum/onchain/fields";
+import {
+  ONCHAIN_MUSEUM_BASE_PATH,
+  ONCHAIN_MUSEUM_TEXTS_HREF,
+} from "@/lib/museum/onchain/fields";
 import { getOnchainMuseum } from "@/lib/museum/onchain/runtime.server";
 import { collectionOf } from "@/lib/museum/onchain/works";
 import { FilterableGroups } from "./_components/FilterableGroups";
@@ -36,7 +39,9 @@ const CHIP_GROUPS = /^(?:work-collection|work-selected|entities:artist$)/u;
 export default async function OnchainMuseumPage() {
   await connection();
   const state = await getOnchainMuseum();
-  if (state.status !== "ready") return <OnchainUnavailable />;
+  if (state.status !== "ready") {
+    return <OnchainUnavailable retryHref={ONCHAIN_MUSEUM_BASE_PATH} />;
+  }
   const { snapshot } = state;
   const view = onchainMuseumView(snapshot);
   const groups = indexGroups(view);

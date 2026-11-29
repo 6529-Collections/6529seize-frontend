@@ -85,8 +85,6 @@ export interface FilterableGroupsCopy {
 const FOCUS =
   "focus-visible:tw-rounded-sm focus-visible:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400";
 const LINK = `tw-break-words tw-text-primary-300 tw-no-underline hover:tw-text-primary-200 hover:tw-underline ${FOCUS}`;
-/** Tall images keep a museum-wall height: their width follows this cap. */
-const GALLERY_MAX_HEIGHT_REM = 24;
 
 function normalize(value: string): string {
   return value.toLocaleLowerCase().normalize("NFKD").replaceAll(/\p{M}/gu, "");
@@ -191,7 +189,10 @@ type Pictured = {
   readonly image: NonNullable<FilterableItem["image"]>;
 };
 
-/** Works at their own proportions; each row's captions start on one line. */
+/**
+ * Works in 4:3 frames, each image whole inside its frame, so every row's
+ * captions start on one line.
+ */
 function Gallery({
   pictured,
   labelledBy,
@@ -206,30 +207,17 @@ function Gallery({
       aria-labelledby={labelledBy}
       className="tw-m-0 tw-grid tw-list-none tw-grid-cols-1 tw-gap-x-6 tw-gap-y-10 tw-p-0 min-[480px]:tw-grid-cols-2 lg:tw-grid-cols-3"
     >
-      {pictured.map(({ item, image }) => {
-        const largest = image.derivatives.at(-1);
-        const ratio =
-          largest === undefined ? 1 : largest.width / largest.height;
-        return (
-          <li key={item.key} className="tw-flex tw-min-w-0 tw-flex-col">
-            <div className="tw-flex tw-flex-1 tw-items-end">
-              <div
-                className="tw-w-full"
-                style={{
-                  maxWidth: `calc(${GALLERY_MAX_HEIGHT_REM}rem * ${ratio.toFixed(4)})`,
-                }}
-              >
-                <VerifiedImage
-                  derivatives={image.derivatives}
-                  alt={image.alt}
-                  copy={copy.image}
-                />
-              </div>
-            </div>
-            <Caption item={item} small={false} />
-          </li>
-        );
-      })}
+      {pictured.map(({ item, image }) => (
+        <li key={item.key} className="tw-min-w-0">
+          <VerifiedImage
+            derivatives={image.derivatives}
+            alt={image.alt}
+            copy={copy.image}
+            fit="landscape"
+          />
+          <Caption item={item} small={false} />
+        </li>
+      ))}
     </ul>
   );
 }

@@ -266,7 +266,15 @@ function workGroups(
             key: "work-selected",
             anchor: "entities-work-selected",
             heading: t(locale, "museum.onchain.works.selected"),
-            description: t(locale, "museum.onchain.index.selectedNote"),
+            // The registry names no token for a work that is not minted yet.
+            description: t(
+              locale,
+              selected.every(
+                (record) => identifiersOf(record, "caip19").length === 0
+              )
+                ? "museum.onchain.index.selectedNoteUnminted"
+                : "museum.onchain.index.selectedNote"
+            ),
             layout: "thumbnails" as const,
             divider: true,
             noImageNote: t(locale, "museum.onchain.image.noneList"),

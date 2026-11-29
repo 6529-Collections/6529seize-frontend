@@ -18,6 +18,7 @@ import type {
   OnchainMuseumView,
 } from "@/lib/museum/onchain/presentation";
 import { tokenPlatform } from "@/lib/museum/onchain/recordData";
+import { textsNaming } from "@/lib/museum/onchain/texts";
 import {
   parseCaip10,
   parseCaip19,
@@ -148,8 +149,80 @@ export function textFact(key: MessageKey, value: string | null): Fact[] {
   return value === null ? [] : [{ label: t(locale, key), value }];
 }
 
+/**
+ * The year a catalogue entry's title gives a work that records no date of its
+ * own, as in "Casey Reas, CENTURY #31, 2021".
+ */
+function entryYear(
+  view: OnchainMuseumView,
+  record: OnchainMuseumRecord
+): string | null {
+  const title = view.labelOf(record);
+  for (const text of textsNaming(view, title, "includes")) {
+    if (text.profile?.kind !== "catalogue_entry") continue;
+    const label = view.labelOf(text).trim();
+    const year = /, (\d{4})$/u.exec(label)?.[1];
+    if (year !== undefined && label.endsWith(`${title}, ${year}`)) return year;
+  }
+  return null;
+}
+
+/** A work's date: as recorded, else the year its catalogue entry gives. */
+function workDate(
+  view: OnchainMuseumView,
+  record: OnchainMuseumRecord
+): ReactNode {
+  const date = bodyText(record, "date");
+  if (date !== null) return formatRecordDate(date);
+  const year = entryYear(view, record);
+  if (year === null) {
+    return (
+      <span className="tw-text-iron-400">
+        {t(locale, "museum.onchain.record.dateNotEstablished")}
+      </span>
+    );
+  }
+  return (
+    <>
+      {year}
+      <span className="tw-block tw-text-iron-400">
+        {t(locale, "museum.onchain.record.dateFromEntry")}
+      </span>
+    </>
+  );
+}
+
+/**
+ * The credit line as recorded, noting an artist name it spells otherwise
+ * than the artist's own record ("Casey REAS" for Casey Reas).
+ */
+function creditValue(
+  view: OnchainMuseumView,
+  record: OnchainMuseumRecord,
+  credit: string
+): ReactNode {
+  const folded = credit.toLocaleLowerCase("en-US");
+  const respelled = creatorsOf(view, record)
+    .map((item) => view.labelOf(item))
+    .find((name) => {
+      const at = folded.indexOf(name.toLocaleLowerCase("en-US"));
+      return at !== -1 && credit.slice(at, at + name.length) !== name;
+    });
+  if (respelled === undefined) return credit;
+  return (
+    <>
+      {credit}
+      <span className="tw-block tw-text-iron-400">
+        {t(locale, "museum.onchain.record.creditSpelling", {
+          name: respelled,
+        })}
+      </span>
+    </>
+  );
+}
+
 /** A caption field every work shows, saying so when the record has none. */
-function recordedFact(key: MessageKey, value: string | null): Fact[] {
+function recordedFact(key: MessageKey, value: ReactNode | null): Fact[] {
   return [
     {
       label: t(locale, key),
@@ -295,7 +368,14 @@ function workFacts(
   const programs = memberships(view, record, "program").filter(
     (item) => !acquisitionLabels.has(view.labelOf(item))
   );
-  const date = bodyText(record, "date");
+  const credit = creditLineOf(view, record);
+  const creditValueShown =
+    credit === null ? null : creditValue(view, record, credit);
+  // The registry names no token for a work that is not minted yet.
+  const notHeldKey =
+    identifiersOf(record, "caip19").length === 0
+      ? "museum.onchain.record.notInCollectionUnminted"
+      : "museum.onchain.record.notInCollection";
   return [
     ...linksFact(
       view,
@@ -304,27 +384,17 @@ function workFacts(
     ),
     {
       label: t(locale, "museum.onchain.record.date"),
-      value:
-        date === null ? (
-          <span className="tw-text-iron-400">
-            {t(locale, "museum.onchain.record.dateNotEstablished")}
-          </span>
-        ) : (
-          formatRecordDate(date)
-        ),
+      value: workDate(view, record),
     },
     ...mediumFacts(mediumOf(record)),
     ...(creditShown
       ? []
-      : recordedFact(
-          "museum.onchain.record.creditLine",
-          creditLineOf(view, record)
-        )),
+      : recordedFact("museum.onchain.record.creditLine", creditValueShown)),
     {
       label: t(locale, "museum.onchain.record.collection"),
       value:
         collection === null ? (
-          t(locale, "museum.onchain.record.notInCollection")
+          t(locale, notHeldKey)
         ) : (
           <RecordLinks view={view} records={[collection]} />
         ),

@@ -98,7 +98,8 @@ export function filterCopy(): FilterableGroupsCopy {
 export function filterableItem(
   view: OnchainMuseumView,
   record: OnchainMuseumRecord,
-  secondary?: string
+  secondary?: string,
+  label: string = view.labelOf(record)
 ): FilterableItem {
   const image = workImage(view, record);
   return {
@@ -108,7 +109,7 @@ export function filterableItem(
         : { derivatives: image.image.derivatives, alt: image.image.altText },
     key: record.subjectId,
     href: onchainMuseumRecordHref(record.subjectId),
-    label: view.labelOf(record),
+    label,
     secondary,
     badge:
       record.state === "verified"

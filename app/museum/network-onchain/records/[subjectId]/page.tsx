@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Fragment, type ReactNode } from "react";
+import { formatList } from "@/i18n/format";
 import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t, tRich } from "@/i18n/messages";
 import type { OnchainMuseumRecord } from "@/lib/museum/onchain/museum";
@@ -33,6 +34,8 @@ import { textsNaming } from "@/lib/museum/onchain/texts";
 import { layoutOnchainText } from "@/lib/museum/onchain/textLayout";
 import { getOnchainMuseum } from "@/lib/museum/onchain/runtime.server";
 import {
+  collectionOf,
+  creatorsOf,
   creditLineOf,
   memberships,
   workImage,
@@ -41,6 +44,7 @@ import { formatRecordDate, registryValueLabel } from "../../_components/labels";
 import { onchainMuseumMetadata } from "../../_components/metadata";
 import {
   FactList,
+  formatCount,
   LIST_LINK,
   PageHeading,
   PayloadTree,
@@ -229,6 +233,9 @@ function ConnectionItem({
       ) : null}
       <Link
         href={onchainMuseumRecordHref(edge.relation.subjectId)}
+        aria-label={t(locale, "museum.onchain.record.relationRecordFor", {
+          relation: view.labelOf(edge.relation),
+        })}
         className="hover:tw-text-primary-200 tw-text-xs tw-text-iron-400 tw-underline tw-decoration-iron-600 tw-underline-offset-4 focus-visible:tw-rounded-sm focus-visible:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400"
       >
         {t(locale, "museum.onchain.record.relationRecord")}
@@ -300,6 +307,61 @@ function Connections({
   );
 }
 
+/**
+ * An artist's place in the Museum, for the opening of the artist's record:
+ * the works in the collection and the accessions they came through, then the
+ * works selected but not held.
+ */
+function artistStanding(
+  view: OnchainMuseumView,
+  record: OnchainMuseumRecord
+): string | null {
+  if (view.groupKeyOf(record) !== "artist") return null;
+  const works = view.snapshot.records.filter(
+    (item) =>
+      view.groupKeyOf(item) === "work" &&
+      creatorsOf(view, item).some(
+        (creator) => creator.subjectId === record.subjectId
+      )
+  );
+  const held = works.filter((item) => collectionOf(view, item) !== null);
+  const selected = works.length - held.length;
+  const accessions = [
+    ...new Set(
+      held.flatMap((item) =>
+        memberships(view, item, "accession").map((a) => view.labelOf(a))
+      )
+    ),
+  ];
+  const parts: string[] = [];
+  if (held.length > 0) {
+    parts.push(
+      t(
+        locale,
+        held.length === 1
+          ? "museum.onchain.artist.heldOne"
+          : "museum.onchain.artist.held",
+        {
+          count: formatCount(held.length),
+          accessions: formatList(locale, accessions),
+        }
+      )
+    );
+  }
+  if (selected > 0) {
+    parts.push(
+      t(
+        locale,
+        selected === 1
+          ? "museum.onchain.artist.selectedOne"
+          : "museum.onchain.artist.selected",
+        { count: formatCount(selected) }
+      )
+    );
+  }
+  return parts.length === 0 ? null : parts.join(" ");
+}
+
 /** A media record's file, shown when it is the published image of a work. */
 function PublishedMedia({
   view,
@@ -337,7 +399,14 @@ export default async function OnchainMuseumRecordPage({
 }: OnchainRecordRouteProps) {
   await connection();
   const loaded = await loadRecord(params);
-  if (loaded === "unavailable") return <OnchainUnavailable />;
+  if (loaded === "unavailable") {
+    const { subjectId } = await params;
+    return (
+      <OnchainUnavailable
+        retryHref={`${ONCHAIN_MUSEUM_BASE_PATH}/records/${encodeURIComponent(subjectId)}`}
+      />
+    );
+  }
   if (loaded === null) notFound();
   const { view, record } = loaded;
   const isDocument = familyOf(record) === "PRV_DOCUMENT";
@@ -358,7 +427,7 @@ export default async function OnchainMuseumRecordPage({
   const layout = text === null ? null : layoutOnchainText(text, noteHref);
   const subtitle =
     layout?.subtitle === null || layout?.subtitle === undefined
-      ? null
+      ? artistStanding(view, record)
       : cleanLabel(layout.subtitle);
   const sourcePath = documentPath(record);
 

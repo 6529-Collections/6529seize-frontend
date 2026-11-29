@@ -32,6 +32,7 @@ function verifiedImageCopy(): VerifiedImageCopy {
     failed: t(locale, "museum.onchain.image.failed"),
     unavailable: t(locale, "museum.onchain.image.unavailable"),
     retry: t(locale, "museum.onchain.image.retry"),
+    recordVerified: t(locale, "museum.onchain.image.recordVerified"),
   };
 }
 
@@ -131,18 +132,25 @@ function termsLine(
  * its caption directly beside its right edge on wide screens and under it
  * on narrow ones.
  */
+/** A thumbnail's width: a media record points to the work's full image. */
+const THUMBNAIL_WIDTH = "12rem";
+
 function ImageWithCaption({
   image,
   eager,
   caption,
+  thumbnail = false,
 }: Readonly<{
   image: OnchainWorkImage;
   eager: boolean;
   caption: ReactNode;
+  thumbnail?: boolean;
 }>) {
   const largest = image.derivatives.at(-1);
   const ratio = largest === undefined ? 1 : largest.width / largest.height;
-  const width = `calc(${HEIGHT_CAP} * ${ratio.toFixed(4)})`;
+  const width = thumbnail
+    ? THUMBNAIL_WIDTH
+    : `calc(${HEIGHT_CAP} * ${ratio.toFixed(4)})`;
   return (
     <figure className="tw-m-0 tw-mb-10 tw-max-w-6xl lg:tw-flex lg:tw-items-start lg:tw-gap-8">
       <div
@@ -212,6 +220,10 @@ export function RecordFigure({
 }
 
 /** A media record's file, when it is a work's published image. */
+/**
+ * A media record's file as a thumbnail: the work's own record shows it in
+ * full, so the image appears at full size once.
+ */
 export function MediaFigure({
   image,
   caption,
@@ -220,6 +232,7 @@ export function MediaFigure({
     <ImageWithCaption
       image={image}
       eager
+      thumbnail
       caption={<p className="tw-m-0 tw-text-iron-100">{caption}</p>}
     />
   );
