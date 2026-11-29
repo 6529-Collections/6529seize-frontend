@@ -2,7 +2,8 @@ import type { Address, Hex } from "viem";
 
 /**
  * The Sepolia `ProvenanceRegistry` that holds the Museum catalog as 6529
- * provenance profile v1.1 records, deployed from contract release
+ * provenance profile records (v1.1 in release 1, v1.2 from release 2),
+ * deployed from contract release
  * `v1.0.0-beta.1`. It succeeds the profile v1.0 test registry
  * 0xFF4d580292E85A9532E7653fadFD53F97cdA6B5e, which its declaration names.
  */
@@ -20,9 +21,11 @@ const ONCHAIN_MUSEUM_CODE_HASH: Hex =
 /**
  * Every trust anchor of the route, in one place. The registry address and
  * owner are published by the Museum; the code hash and interface ID name the
- * unaudited build the registry runs. The expected counts are the release the
- * Museum published to it. This is a test registry on Sepolia, not the
- * Museum's record on mainnet.
+ * unaudited build the registry runs. The expected counts are what the Museum
+ * published to it: 589 subjects, in release 1 (profile v1.1) and, once
+ * published, release 2, which gives every subject a new version under
+ * profile v1.2. This is a test registry on Sepolia, not the Museum's record
+ * on mainnet.
  */
 export const ONCHAIN_MUSEUM_SOURCE = {
   chainId: 11155111,
@@ -34,7 +37,7 @@ export const ONCHAIN_MUSEUM_SOURCE = {
     runtimeCodeHash: ONCHAIN_MUSEUM_CODE_HASH,
     interfaceId: "0xbaf53c64" as Hex,
   },
-  expected: { releases: 1, records: 589 },
+  expected: { releases: { min: 1, max: 2 }, records: 589 },
 } as const;
 
 export const ERC165_INTERFACE_ID: Hex = "0x01ffc9a7";
