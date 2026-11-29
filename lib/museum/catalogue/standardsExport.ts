@@ -80,11 +80,17 @@ function catalogRecords(input: StandardsInput) {
   }));
 }
 
+/**
+ * The subject's Linked Art document. Its own `id` is its page on this site;
+ * the other nodes it names (its maker, its files) are fragments on that
+ * page, so every address in it resolves.
+ */
 async function linkedArtDocument(
   input: StandardsInput,
   origin: string
 ): Promise<StandardDocument | null> {
   const { exportLinkedArt } = await import("@/lib/provenance-core/linkedArt");
+  const page = `${origin}${input.href}`;
   const result = exportLinkedArt(
     input.records.map((record) => ({
       registry: input.registry,
@@ -97,7 +103,8 @@ async function linkedArtDocument(
       payload: record.payload as never,
     })),
     {
-      baseUri: `${origin}/museum/network/linked-art/`,
+      // Ids become `<page>#<class>/<subject ID>`: distinct, and on a real page.
+      baseUri: `${page}#`,
       contentUrl: (cid) => `${GATEWAY}${cid}`,
     }
   );
@@ -106,11 +113,17 @@ async function linkedArtDocument(
     String(item["id"]).endsWith(subject)
   );
   if (doc === undefined) return null;
+  const ownId = doc["id"];
   const list = (key: string): unknown[] =>
     Array.isArray(doc[key]) ? (doc[key] as unknown[]) : [];
   return {
     kind: "linkedArt",
-    text: JSON.stringify(doc, null, 2),
+    // The subject itself, wherever the document names it, is its page.
+    text: JSON.stringify(
+      doc,
+      (key, value: unknown) => (key === "id" && value === ownId ? page : value),
+      2
+    ),
     fileName: fileName(input, "linked-art.json"),
     mediaType: "application/ld+json",
     summary: {
@@ -263,4 +276,36 @@ export async function exportStandard(
   } catch {
     return null;
   }
+}
+
+/** Each standards input's documents, by origin: one export per snapshot. */
+const written = new WeakMap<
+  StandardsInput,
+  Map<string, Promise<readonly (StandardDocument | null)[]>>
+>();
+
+/**
+ * The subject's record in every standard, in `STANDARD_KINDS` order, each
+ * null when left out. Written once per standards input and origin: the
+ * catalogue keeps one input per subject per snapshot, so a page's server
+ * renders reuse its first export instead of running the exporters again.
+ */
+export function exportStandards(
+  input: StandardsInput,
+  origin: string
+): Promise<readonly (StandardDocument | null)[]> {
+  let byOrigin = written.get(input);
+  if (byOrigin === undefined) {
+    byOrigin = new Map();
+    written.set(input, byOrigin);
+  }
+  let documents = byOrigin.get(origin);
+  if (documents === undefined) {
+    // Never rejects: `exportStandard` turns a failure into null.
+    documents = Promise.all(
+      STANDARD_KINDS.map((kind) => exportStandard(kind, input, origin))
+    );
+    byOrigin.set(origin, documents);
+  }
+  return documents;
 }

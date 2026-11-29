@@ -5,11 +5,24 @@ import {
   StandardsSectionBody,
 } from "@/components/museum/catalogue/standards/StandardsSection";
 import { museumSiteOrigin } from "@/lib/museum/catalogue/siteOrigin";
+import { exportStandard } from "@/lib/museum/catalogue/standardsExport";
 import {
   artistInput,
   WORK_HREF,
   workStandards,
 } from "@/__tests__/lib/museum/catalogue/standardsFixture";
+
+// The browser's exporter: the real one, which a test can make fail.
+jest.mock("@/lib/museum/catalogue/standardsExport", () => {
+  const actual = jest.requireActual("@/lib/museum/catalogue/standardsExport");
+  return { ...actual, exportStandard: jest.fn(actual.exportStandard) };
+});
+
+const browserExport = jest.mocked(exportStandard);
+
+beforeEach(() => {
+  browserExport.mockClear();
+});
 
 async function renderSection(
   standards: Parameters<typeof StandardsSectionBody>[0]["standards"]
@@ -114,7 +127,10 @@ describe("StandardsSection", () => {
       name: "Text of the Linked Art document",
     });
     expect(code).toHaveAttribute("tabindex", "0");
-    expect(JSON.parse(code.textContent ?? "").type).toBe("VisualItem");
+    const written = JSON.parse(code.textContent ?? "");
+    expect(written.type).toBe("VisualItem");
+    // The document names the work by its page, which exists.
+    expect(written.id).toBe(`${museumSiteOrigin()}${WORK_HREF}`);
     const panel = code.parentElement as HTMLElement;
     await act(async () => {
       fireEvent.click(
@@ -132,6 +148,58 @@ describe("StandardsSection", () => {
         name: "Download the Linked Art document as 6529NM-W-0901.linked-art.json",
       })
     ).toBeInTheDocument();
+  });
+
+  it("says the document could not be written when loading the exporter rejects, and tries again on the next open", async () => {
+    let fail: (error: Error) => void = () => undefined;
+    browserExport.mockReturnValueOnce(
+      new Promise((_, reject) => {
+        fail = reject;
+      })
+    );
+    await renderSection(workStandards());
+    const button = screen.getByRole("button", {
+      name: "Show the Linked Art document",
+    });
+    await act(async () => {
+      fireEvent.click(button);
+    });
+    // Working: marked busy, still closed, and a second press does nothing.
+    expect(button).toHaveAttribute("aria-busy", "true");
+    expect(button).toHaveAttribute("aria-disabled", "true");
+    expect(button).toHaveAttribute("aria-expanded", "false");
+    await act(async () => {
+      fireEvent.click(button);
+    });
+    expect(browserExport).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      fail(new Error("Loading chunk failed"));
+    });
+    expect(button).toHaveAttribute("aria-busy", "false");
+    expect(button).toHaveAttribute("aria-expanded", "true");
+    expect(
+      screen.getByText(
+        "The Linked Art document could not be written in this browser."
+      )
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("region", { name: "Text of the Linked Art document" })
+    ).toBeNull();
+
+    await act(async () => {
+      fireEvent.click(button);
+    });
+    await act(async () => {
+      fireEvent.click(button);
+    });
+    expect(
+      await screen.findByRole("region", {
+        name: "Text of the Linked Art document",
+      })
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/could not be written/u)).toBeNull();
+    expect(browserExport).toHaveBeenCalledTimes(2);
   });
 });
 

@@ -4,9 +4,8 @@ import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/museum-catalogue";
 import { museumSiteOrigin } from "@/lib/museum/catalogue/siteOrigin";
 import {
-  exportStandard,
+  exportStandards,
   iiifManifestUrl,
-  STANDARD_KINDS,
 } from "@/lib/museum/catalogue/standardsExport";
 import type {
   CatalogueStandards,
@@ -110,13 +109,12 @@ async function standardItems(
   standards: CatalogueStandards,
   origin: string
 ): Promise<StandardItem[]> {
-  const documents = await Promise.all(
-    STANDARD_KINDS.map((kind) => exportStandard(kind, standards.input, origin))
-  );
+  // Written once per snapshot's standards, not on every request.
+  const documents = await exportStandards(standards.input, origin);
+  const manifestUrl = iiifManifestUrl(origin, standards.input.href);
   const items: StandardItem[] = [];
   for (const doc of documents) {
     if (doc === null) continue;
-    const manifestUrl = iiifManifestUrl(origin, standards.input.href);
     items.push({
       kind: doc.kind,
       ...standardWords(doc.kind),

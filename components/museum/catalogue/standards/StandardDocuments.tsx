@@ -33,6 +33,24 @@ interface StandardDocumentProps {
   readonly origin: string;
 }
 
+/**
+ * The document, written by the exporter loaded on demand; null when the
+ * exporter writes nothing, throws, or its code fails to load. Never rejects.
+ */
+async function writeDocument(
+  kind: StandardKind,
+  input: StandardsInput,
+  origin: string
+): Promise<StandardDocument | null> {
+  try {
+    const { exportStandard } =
+      await import("@/lib/museum/catalogue/standardsExport");
+    return await exportStandard(kind, input, origin);
+  } catch {
+    return null;
+  }
+}
+
 function NewTab() {
   return (
     <span className="tw-sr-only">{` ${t(locale, "museum.catalogue.shell.newTab")}`}</span>
@@ -116,17 +134,20 @@ function StandardDocumentView({
   const [open, setOpen] = useState(false);
   const [doc, setDoc] = useState<StandardDocument | null>(null);
   const [failed, setFailed] = useState(false);
+  const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState("");
 
   const toggle = async () => {
+    if (busy) return;
     if (open) {
       setOpen(false);
       return;
     }
     if (doc === null) {
-      const { exportStandard } =
-        await import("@/lib/museum/catalogue/standardsExport");
-      const written = await exportStandard(kind, input, origin);
+      // A failed attempt is tried again the next time the visitor opens it.
+      setBusy(true);
+      const written = await writeDocument(kind, input, origin);
+      setBusy(false);
       setDoc(written);
       setFailed(written === null);
     }
@@ -168,8 +189,10 @@ function StandardDocumentView({
         type="button"
         aria-expanded={open}
         aria-controls={panelId}
+        aria-busy={busy}
+        aria-disabled={busy}
         onClick={() => void toggle()}
-        className={QUIET_BUTTON}
+        className={`${QUIET_BUTTON} ${busy ? "tw-cursor-progress" : ""}`}
       >
         <span
           aria-hidden="true"

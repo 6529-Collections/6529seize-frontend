@@ -1,19 +1,38 @@
 // Runs in the default jsdom environment, for DOMParser.
 // Each museum standard written from a release 3 work's verified records:
 // non-empty, and a document its format's parser reads.
+import { exportLinkedArt } from "@/lib/provenance-core/linkedArt";
 import {
   exportStandard,
+  exportStandards,
   iiifManifest,
   STANDARD_KINDS,
 } from "@/lib/museum/catalogue/standardsExport";
 import {
+  artist,
   artistInput,
   IMAGE_CID,
   WORK_HREF,
   workInput,
 } from "./standardsFixture";
 
+// The real exporter, counted.
+jest.mock("@/lib/provenance-core/linkedArt", () => {
+  const actual = jest.requireActual("@/lib/provenance-core/linkedArt");
+  return { ...actual, exportLinkedArt: jest.fn(actual.exportLinkedArt) };
+});
+
 const ORIGIN = "https://6529.io";
+
+/** Every `id` a JSON-LD document names, its own included. */
+function idsIn(text: string): string[] {
+  const ids: string[] = [];
+  JSON.parse(text, (key, value: unknown) => {
+    if (key === "id" && typeof value === "string") ids.push(value);
+    return value;
+  });
+  return ids;
+}
 
 function parseXml(text: string): Document {
   const doc = new DOMParser().parseFromString(text, "application/xml");
@@ -78,7 +97,22 @@ describe("exportStandard", () => {
       null,
       null,
     ]);
-    expect(JSON.parse(written[0]?.text ?? "").type).toBe("Person");
+    const person = JSON.parse(written[0]?.text ?? "");
+    expect(person.type).toBe("Person");
+    expect(person.id).toBe(`${ORIGIN}/museum/network/artists/david-seymour`);
+  });
+
+  it("names the subject by its page and every other node by a fragment on it", async () => {
+    const page = `${ORIGIN}${WORK_HREF}`;
+    const doc = await exportStandard("linkedArt", workInput(), ORIGIN);
+    const text = doc?.text ?? "";
+    expect(JSON.parse(text).id).toBe(page);
+    const local = idsIn(text).filter((id) => id.startsWith(ORIGIN));
+    // The work's maker is a node on the page, not an address of its own.
+    expect(local).toContain(`${page}#person/${artist.subjectId.toLowerCase()}`);
+    for (const id of local)
+      expect(id === page || id.startsWith(`${page}#`)).toBe(true);
+    expect(text).not.toContain("/linked-art/");
   });
 
   it("leaves a standard out when the exporter writes nothing or throws", async () => {
@@ -90,5 +124,29 @@ describe("exportStandard", () => {
     expect(
       await exportStandard("iiif", workInput(), "ftp://6529.io")
     ).toBeNull();
+  });
+});
+
+describe("exportStandards", () => {
+  it("writes each standards input's documents once per origin", async () => {
+    const count = jest.mocked(exportLinkedArt);
+    count.mockClear();
+    const input = workInput();
+    const first = await exportStandards(input, ORIGIN);
+    expect(first.map((doc) => doc?.kind ?? null)).toEqual(STANDARD_KINDS);
+    expect(first[0]?.text).toBe(
+      (await exportStandard("linkedArt", input, ORIGIN))?.text
+    );
+    count.mockClear();
+
+    expect(await exportStandards(input, ORIGIN)).toBe(first);
+    expect(count).not.toHaveBeenCalled();
+
+    // Another snapshot's input, or another origin, is written afresh.
+    expect(await exportStandards(workInput(), ORIGIN)).not.toBe(first);
+    expect(await exportStandards(input, "https://staging.6529.io")).not.toBe(
+      first
+    );
+    expect(count).toHaveBeenCalledTimes(2);
   });
 });
