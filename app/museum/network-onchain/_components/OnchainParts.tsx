@@ -281,6 +281,43 @@ export function CopyValue({
   );
 }
 
+/**
+ * A value in reading form, such as a token described in words, with a
+ * control that copies the value exactly as stored.
+ */
+export function ReadableCopy({
+  text,
+  value,
+  field,
+  href,
+}: Readonly<{
+  text: string;
+  value: string;
+  field: string;
+  href?: string | undefined;
+}>) {
+  return (
+    <span className="tw-flex tw-flex-wrap tw-items-start tw-gap-x-2 tw-gap-y-1">
+      <span className="tw-min-w-0 tw-break-words tw-pt-0.5">
+        {href === undefined ? (
+          text
+        ) : (
+          <a href={href} rel="noreferrer" className={TEXT_LINK}>
+            {text}
+          </a>
+        )}
+      </span>
+      <AiCopyButton
+        value={value}
+        text={t(locale, "museum.onchain.copy.text")}
+        copiedText={t(locale, "museum.onchain.copy.copied")}
+        failedText={t(locale, "museum.onchain.copy.failed")}
+        label={t(locale, "museum.onchain.copy.label", { field })}
+      />
+    </span>
+  );
+}
+
 function PayloadValue({ value }: Readonly<{ value: unknown }>): ReactNode {
   if (value === null) return <span className="tw-text-iron-500">null</span>;
   if (Array.isArray(value)) {

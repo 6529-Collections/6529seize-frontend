@@ -4,7 +4,7 @@ import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import type { MessageKey } from "@/i18n/messages/en-US.complete";
 import type { OnchainMuseumRecord } from "@/lib/museum/onchain/museum";
-import { isPlainObject, languageText } from "@/lib/museum/onchain/profile";
+import { isPlainObject } from "@/lib/museum/onchain/profile";
 import {
   asRecord,
   bodyOf,
@@ -17,6 +17,12 @@ import type {
   OnchainLink,
   OnchainMuseumView,
 } from "@/lib/museum/onchain/presentation";
+import { tokenPlatform } from "@/lib/museum/onchain/recordData";
+import {
+  parseCaip10,
+  parseCaip19,
+  sentenceStart,
+} from "@/lib/museum/onchain/recordFormat";
 import {
   collectionOf,
   creatorsOf,
@@ -26,31 +32,77 @@ import {
   objectRecordsOf,
   workForEntity,
 } from "@/lib/museum/onchain/works";
-import { registryValueLabel } from "./labels";
 import {
-  formatCount,
-  formatUtcDateTime,
-  LIST_LINK,
-  Mono,
-  TEXT_LINK,
-} from "./OnchainParts";
+  accountText,
+  fileSummary,
+  formatRecordDate,
+  tokenText,
+} from "./labels";
+import { LIST_LINK, Mono, ReadableCopy, TEXT_LINK } from "./OnchainParts";
 
 const locale = DEFAULT_LOCALE;
+const ETHERSCAN: Readonly<Record<string, string>> = {
+  "eip155:1": "https://etherscan.io",
+  "eip155:11155111": "https://sepolia.etherscan.io",
+};
 
-type Fact = { label: string; value: ReactNode };
+export type Fact = { label: string; value: ReactNode };
+
+/** An account's Etherscan page, on the chains this page links to. */
+function accountHref(caip10: string): string | undefined {
+  const account = parseCaip10(caip10);
+  const base =
+    account === null
+      ? undefined
+      : ETHERSCAN[`${account.namespace}:${account.chainId}`];
+  return base === undefined || account === null
+    ? undefined
+    : `${base}/address/${account.address}`;
+}
+
+/** A chain ID (CAIP-10 or CAIP-19) in words, with its stored form to copy. */
+export function ChainIdValue({
+  value,
+  field,
+  platform = null,
+}: Readonly<{ value: string; field: string; platform?: string | null }>) {
+  const token = tokenText(value, platform);
+  const account = token === null ? accountText(value) : null;
+  const text = token ?? account;
+  if (text === null) return <Mono>{value}</Mono>;
+  return (
+    <ReadableCopy
+      text={text}
+      value={value}
+      field={field}
+      href={account === null ? undefined : accountHref(value)}
+    />
+  );
+}
 
 export function EntityLink({ link }: Readonly<{ link: OnchainLink }>) {
-  return link.href === null ? (
+  if (link.href !== null) {
+    return (
+      <Link href={link.href} className={LIST_LINK}>
+        {link.label}
+      </Link>
+    );
+  }
+  if (parseCaip19(link.id) !== null || parseCaip10(link.id) !== null) {
+    return (
+      <ChainIdValue
+        value={link.id}
+        field={t(locale, "museum.onchain.record.chainId")}
+      />
+    );
+  }
+  return (
     <span>
       <Mono>{link.id}</Mono>{" "}
       <span className="tw-text-xs tw-text-iron-400">
         {t(locale, "museum.onchain.record.notInRegistry")}
       </span>
     </span>
-  ) : (
-    <Link href={link.href} className={LIST_LINK}>
-      {link.label}
-    </Link>
   );
 }
 
@@ -92,33 +144,8 @@ function linksFact(
       ];
 }
 
-function textFact(key: MessageKey, value: string | null): Fact[] {
+export function textFact(key: MessageKey, value: string | null): Fact[] {
   return value === null ? [] : [{ label: t(locale, key), value }];
-}
-
-/** Words that mark a clause as a caveat about the record, not a medium. */
-const CAVEAT =
-  /unverified|not (?:yet )?(?:been )?(?:independently )?verified|not established/iu;
-
-/**
- * The medium as the Museum records it. When the clauses after the first
- * semicolon are a caveat about the record, they are shown on their own line
- * with their words unchanged; a list of media stays whole.
- */
-function mediumFacts(medium: string | null): Fact[] {
-  const [lead = "", ...rest] = (medium ?? "").split(/;\s*/u);
-  const note = rest.join("; ");
-  if (note === "" || !CAVEAT.test(note)) {
-    return recordedFact("museum.onchain.record.medium", medium);
-  }
-  return [
-    ...recordedFact("museum.onchain.record.medium", lead === "" ? null : lead),
-    ...(note === ""
-      ? []
-      : [
-          { label: t(locale, "museum.onchain.record.mediumNote"), value: note },
-        ]),
-  ];
 }
 
 /** A caption field every work shows, saying so when the record has none. */
@@ -131,6 +158,37 @@ function recordedFact(key: MessageKey, value: string | null): Fact[] {
           {t(locale, "museum.onchain.record.notRecorded")}
         </span>
       ),
+    },
+  ];
+}
+
+/** Words that mark a clause as a caveat about the record, not a medium. */
+const CAVEAT =
+  /unverified|not (?:yet )?(?:been )?(?:independently )?verified|not established/iu;
+
+/**
+ * The medium as the Museum records it. When the clauses after the first
+ * semicolon are a caveat about the record, they are shown on their own line;
+ * a list of media stays whole. A clause stored in lower case starts with a
+ * capital here; its words are unchanged.
+ */
+function mediumFacts(medium: string | null): Fact[] {
+  const [lead = "", ...rest] = (medium ?? "").split(/;\s*/u);
+  const note = rest.join("; ");
+  if (note === "" || !CAVEAT.test(note)) {
+    return recordedFact(
+      "museum.onchain.record.medium",
+      medium === null ? null : sentenceStart(medium)
+    );
+  }
+  return [
+    ...recordedFact(
+      "museum.onchain.record.medium",
+      lead === "" ? null : sentenceStart(lead)
+    ),
+    {
+      label: t(locale, "museum.onchain.record.mediumNote"),
+      value: sentenceStart(note),
     },
   ];
 }
@@ -154,7 +212,7 @@ function RefValue({
   return <EntityLink link={view.resolveRef(value)} />;
 }
 
-function refsFact(
+export function refsFact(
   view: OnchainMuseumView,
   key: MessageKey,
   refs: readonly unknown[]
@@ -178,19 +236,39 @@ function refsFact(
       ];
 }
 
-/** Agents of a `created_by` or `decided_by` list. */
-function agentRefs(value: unknown): unknown[] {
+/** Agents of a `created_by`, `decided_by` or `authors` list. */
+export function agentRefs(value: unknown): unknown[] {
   return (Array.isArray(value) ? value : [])
     .map((item) => asRecord(item)?.["agent"])
     .filter((item) => item !== undefined);
 }
 
-function identifierFacts(record: OnchainMuseumRecord): Fact[] {
+function identifierFacts(
+  view: OnchainMuseumView,
+  record: OnchainMuseumRecord
+): Fact[] {
+  const token = identifiersOf(record, "caip19")[0] ?? null;
+  const asset = parseCaip19(token);
+  const label = t(locale, "museum.onchain.record.token");
   return [
-    ...textFact(
-      "museum.onchain.record.token",
-      identifiersOf(record, "caip19")[0] ?? null
-    ),
+    ...(token === null
+      ? []
+      : [
+          {
+            label,
+            value: (
+              <ChainIdValue
+                value={token}
+                field={label}
+                platform={
+                  asset === null
+                    ? null
+                    : tokenPlatform(view, record, asset.contract)
+                }
+              />
+            ),
+          },
+        ]),
     ...textFact(
       "museum.onchain.record.accessionNumber",
       identifiersOf(record, "accession_number")[0] ?? null
@@ -198,9 +276,15 @@ function identifierFacts(record: OnchainMuseumRecord): Fact[] {
   ];
 }
 
+export interface WorkFactOptions {
+  /** The image caption beside the work already shows its credit line. */
+  readonly creditShown: boolean;
+}
+
 function workFacts(
   view: OnchainMuseumView,
-  record: OnchainMuseumRecord
+  record: OnchainMuseumRecord,
+  { creditShown }: WorkFactOptions
 ): Fact[] {
   const collection = collectionOf(view, record);
   const acquisitions = memberships(view, record, "acquisition");
@@ -211,6 +295,7 @@ function workFacts(
   const programs = memberships(view, record, "program").filter(
     (item) => !acquisitionLabels.has(view.labelOf(item))
   );
+  const date = bodyText(record, "date");
   return [
     ...linksFact(
       view,
@@ -219,17 +304,22 @@ function workFacts(
     ),
     {
       label: t(locale, "museum.onchain.record.date"),
-      value: bodyText(record, "date") ?? (
-        <span className="tw-text-iron-400">
-          {t(locale, "museum.onchain.record.dateNotEstablished")}
-        </span>
-      ),
+      value:
+        date === null ? (
+          <span className="tw-text-iron-400">
+            {t(locale, "museum.onchain.record.dateNotEstablished")}
+          </span>
+        ) : (
+          formatRecordDate(date)
+        ),
     },
     ...mediumFacts(mediumOf(record)),
-    ...recordedFact(
-      "museum.onchain.record.creditLine",
-      creditLineOf(view, record)
-    ),
+    ...(creditShown
+      ? []
+      : recordedFact(
+          "museum.onchain.record.creditLine",
+          creditLineOf(view, record)
+        )),
     {
       label: t(locale, "museum.onchain.record.collection"),
       value:
@@ -251,7 +341,7 @@ function workFacts(
       "museum.onchain.record.project",
       memberships(view, record, "project")
     ),
-    ...identifierFacts(record),
+    ...identifierFacts(view, record),
     ...linksFact(
       view,
       "museum.onchain.record.objectRecords",
@@ -271,7 +361,7 @@ function objectFacts(
       "museum.onchain.record.work",
       work === null ? [] : [work]
     ),
-    ...identifierFacts(record),
+    ...identifierFacts(view, record),
     ...textFact("museum.onchain.record.creditLine", creditLineOf(view, record)),
     ...linksFact(
       view,
@@ -283,7 +373,7 @@ function objectFacts(
   ];
 }
 
-/** Files a digital object's `body.media` names, by role and type. */
+/** Files a digital object's `body.media` names, by role, type and size. */
 function mediaFacts(record: OnchainMuseumRecord): Fact[] {
   const media = bodyOf(record)["media"];
   const files = (Array.isArray(media) ? media : []).filter(isPlainObject);
@@ -291,230 +381,64 @@ function mediaFacts(record: OnchainMuseumRecord): Fact[] {
     {
       label: t(locale, "museum.onchain.record.files"),
       value:
-        files.length === 0
-          ? t(locale, "museum.onchain.record.noFiles")
-          : files
-              .map((file) => {
-                const content = asRecord(file["content"]);
-                const role = file["role"];
-                const type = content?.["media_type"];
-                const bytes = content?.["bytes"];
-                return t(locale, "museum.onchain.record.file", {
-                  role: registryValueLabel(
-                    "mediaRole",
-                    typeof role === "string" ? role : ""
-                  ),
-                  type: typeof type === "string" ? type : "",
-                  bytes: formatCount(typeof bytes === "number" ? bytes : 0),
-                });
-              })
-              .join("; "),
+        files.length === 0 ? (
+          t(locale, "museum.onchain.record.noFiles")
+        ) : (
+          <ul className="tw-m-0 tw-list-none tw-space-y-1 tw-p-0">
+            {files.map((file, index) => {
+              const content = asRecord(file["content"]);
+              const role = file["role"];
+              const type = content?.["media_type"];
+              const bytes = content?.["bytes"];
+              return (
+                // A file has no identity beyond its place in the record.
+                <li key={index}>
+                  {fileSummary(
+                    typeof role === "string" ? role : null,
+                    typeof type === "string" ? type : null,
+                    typeof bytes === "number" ? bytes : null
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        ),
     },
   ];
 }
 
-function entityFacts(
+/** What a verified PRV_ENTITY states, by its kind. */
+export function entityFacts(
   view: OnchainMuseumView,
-  record: OnchainMuseumRecord
+  record: OnchainMuseumRecord,
+  options: WorkFactOptions
 ): Fact[] {
   const kind = record.profile?.kind;
-  if (kind === "work") return workFacts(view, record);
+  if (kind === "work") return workFacts(view, record, options);
   if (kind === "object") return objectFacts(view, record);
   const body = bodyOf(record);
   const members = body["members"];
+  const date = bodyText(record, "date");
   return [
     ...refsFact(
       view,
       "museum.onchain.record.createdBy",
       agentRefs(body["created_by"])
     ),
-    ...textFact("museum.onchain.record.date", bodyText(record, "date")),
+    ...textFact(
+      "museum.onchain.record.date",
+      date === null ? null : formatRecordDate(date)
+    ),
     ...textFact(
       "museum.onchain.record.description",
       bodyText(record, "description")
     ),
-    ...identifierFacts(record),
+    ...identifierFacts(view, record),
     ...refsFact(
       view,
       "museum.onchain.record.members",
       Array.isArray(members) ? members : []
     ),
     ...(kind === "digital_object" ? mediaFacts(record) : []),
-  ];
-}
-
-function relationFacts(
-  view: OnchainMuseumView,
-  record: OnchainMuseumRecord
-): Fact[] {
-  const body = bodyOf(record);
-  const role = asRecord(body["qualifier"])?.["role"];
-  return [
-    {
-      label: t(locale, "museum.onchain.record.relationType"),
-      value: registryValueLabel("relationKind", record.profile?.kind ?? ""),
-    },
-    ...refsFact(view, "museum.onchain.record.source", [body["source"]]),
-    ...refsFact(view, "museum.onchain.record.target", [body["target"]]),
-    ...textFact(
-      "museum.onchain.record.role",
-      typeof role === "string" ? role : null
-    ),
-  ];
-}
-
-function aboutFact(
-  view: OnchainMuseumView,
-  record: OnchainMuseumRecord
-): Fact[] {
-  return refsFact(
-    view,
-    "museum.onchain.record.aboutRecords",
-    (record.profile?.about ?? []).map((item) => item.ref)
-  );
-}
-
-function rightsFacts(
-  view: OnchainMuseumView,
-  record: OnchainMuseumRecord
-): Fact[] {
-  const body = bodyOf(record);
-  const licence = asRecord(body["licence"]);
-  const uri = licence?.["uri"];
-  return [
-    {
-      label: t(locale, "museum.onchain.record.rightsStatus"),
-      value: registryValueLabel("rightsStatus", String(body["status"])),
-    },
-    ...(typeof licence?.["name"] === "string"
-      ? [
-          {
-            label: t(locale, "museum.onchain.record.licence"),
-            value:
-              typeof uri === "string" && uri.startsWith("https://") ? (
-                <a href={uri} rel="noreferrer" className={TEXT_LINK}>
-                  {licence["name"]}
-                </a>
-              ) : (
-                licence["name"]
-              ),
-          },
-        ]
-      : []),
-    ...textFact("museum.onchain.record.terms", bodyText(record, "terms")),
-    ...aboutFact(view, record),
-  ];
-}
-
-function decisionFacts(
-  view: OnchainMuseumView,
-  record: OnchainMuseumRecord
-): Fact[] {
-  const body = bodyOf(record);
-  return [
-    {
-      label: t(locale, "museum.onchain.record.outcome"),
-      value: registryValueLabel("outcome", String(body["outcome"])),
-    },
-    ...textFact("museum.onchain.record.statement", bodyText(record, "text")),
-    ...refsFact(
-      view,
-      "museum.onchain.record.decidedBy",
-      agentRefs(body["decided_by"])
-    ),
-    ...aboutFact(view, record),
-  ];
-}
-
-function observationFacts(
-  view: OnchainMuseumView,
-  record: OnchainMuseumRecord
-): Fact[] {
-  const body = bodyOf(record);
-  const method = asRecord(body["method"])?.["name"];
-  const from = body["observed_from"];
-  const to = body["observed_to"];
-  let observed: string | null = null;
-  if (typeof from === "string" && typeof to === "string") {
-    const time = (value: string) => formatUtcDateTime(Date.parse(value) / 1000);
-    observed = from === to ? time(from) : `${time(from)} – ${time(to)}`;
-  }
-  return [
-    ...textFact(
-      "museum.onchain.record.method",
-      typeof method === "string" ? registryValueLabel("method", method) : null
-    ),
-    ...refsFact(view, "museum.onchain.record.observationTarget", [
-      body["target"],
-    ]),
-    ...textFact("museum.onchain.record.observed", observed),
-  ];
-}
-
-function statementFacts(
-  view: OnchainMuseumView,
-  record: OnchainMuseumRecord
-): Fact[] {
-  const family = familyOf(record);
-  if (family === "PRV_RIGHTS") return rightsFacts(view, record);
-  if (family === "PRV_DECISION") return decisionFacts(view, record);
-  if (family === "PRV_OBSERVATION") return observationFacts(view, record);
-  return aboutFact(view, record);
-}
-
-function documentFacts(
-  view: OnchainMuseumView,
-  record: OnchainMuseumRecord
-): Fact[] {
-  return [
-    ...textFact(
-      "museum.onchain.record.language",
-      languageText(bodyOf(record)["content_lang"])
-    ),
-    ...refsFact(
-      view,
-      "museum.onchain.record.authors",
-      agentRefs(bodyOf(record)["authors"])
-    ),
-    ...aboutFact(view, record),
-  ];
-}
-
-/** What a verified record states, by its profile family and kind. */
-export function captionFacts(
-  view: OnchainMuseumView,
-  record: OnchainMuseumRecord
-): Fact[] {
-  const { profile } = record;
-  if (profile === null) return [];
-  const family = familyOf(record);
-  let facts: Fact[];
-  if (family === "PRV_ENTITY") facts = entityFacts(view, record);
-  else if (family === "PRV_RELATION") facts = relationFacts(view, record);
-  else if (family === "PRV_DOCUMENT") facts = documentFacts(view, record);
-  else if (family === "PRV_REGISTRY") facts = [];
-  else facts = statementFacts(view, record);
-  return [
-    ...facts,
-    ...(family === "PRV_REGISTRY"
-      ? []
-      : [
-          {
-            label: t(locale, "museum.onchain.record.entityId"),
-            value: <Mono>{profile.localId}</Mono>,
-          },
-        ]),
-    {
-      label: t(locale, "museum.onchain.record.status"),
-      value: registryValueLabel("status", profile.status),
-    },
-    ...(profile.assertionMode === null
-      ? []
-      : [
-          {
-            label: t(locale, "museum.onchain.record.assertion"),
-            value: registryValueLabel("assertion", profile.assertionMode),
-          },
-        ]),
   ];
 }

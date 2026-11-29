@@ -1,6 +1,11 @@
 import Link from "next/link";
 import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
+import {
+  profileVersionNumber,
+  profileVersionOf,
+  recordCounts,
+} from "@/lib/museum/onchain/collection";
 import { ONCHAIN_MUSEUM_SOURCE } from "@/lib/museum/onchain/constants";
 import { onchainMuseumRecordHref } from "@/lib/museum/onchain/fields";
 import type { OnchainMuseumView } from "@/lib/museum/onchain/presentation";
@@ -129,7 +134,7 @@ function Declaration({ view }: Readonly<{ view: OnchainMuseumView }>) {
               },
               {
                 label: t(locale, "museum.onchain.declaration.profile"),
-                value: <Mono>{declaration.profileVersion ?? "-"}</Mono>,
+                value: <ProfileValue literal={declaration.profileVersion} />,
               },
               {
                 label: t(locale, "museum.onchain.declaration.subjectIds"),
@@ -182,18 +187,40 @@ function Declaration({ view }: Readonly<{ view: OnchainMuseumView }>) {
   );
 }
 
+/** The declared profile, by its number and as stored. */
+function ProfileValue({ literal }: Readonly<{ literal: string | null }>) {
+  if (literal === null) return <Mono>-</Mono>;
+  const version = profileVersionNumber(literal);
+  return (
+    <>
+      {version === null ? null : (
+        <span className="tw-mr-2">
+          {t(locale, "museum.onchain.declaration.profileValue", { version })}
+        </span>
+      )}
+      <Mono>{literal}</Mono>
+    </>
+  );
+}
+
+/** How a record is checked, naming the profile version the registry declares. */
+function leadText(version: string | null): string {
+  return version === null
+    ? t(locale, "museum.onchain.verification.leadUnversioned")
+    : t(locale, "museum.onchain.verification.leadVersion", { version });
+}
+
 const LEAD_KEYS = [
-  "museum.onchain.verification.lead",
   "museum.onchain.verification.subjects",
   "museum.onchain.verification.texts",
   "museum.onchain.verification.images",
 ] as const;
 
 function expectedKey(fixture: boolean, releases: number) {
-  if (fixture) return "museum.onchain.check.expectedFixture" as const;
+  if (fixture) return "museum.onchain.check.expectedFixtureTexts" as const;
   return releases === 1
-    ? ("museum.onchain.check.expectedOne" as const)
-    : ("museum.onchain.check.expected" as const);
+    ? ("museum.onchain.check.expectedOneTexts" as const)
+    : ("museum.onchain.check.expectedTexts" as const);
 }
 
 /** How the page checks what it shows, and the result of each check. */
@@ -213,6 +240,7 @@ export function Verification({ view }: Readonly<{ view: OnchainMuseumView }>) {
         {t(locale, "museum.onchain.verification.heading")}
       </SectionHeading>
       <div className="tw-mt-3 tw-max-w-3xl tw-space-y-3 tw-text-base tw-leading-7 tw-text-iron-200">
+        <p className="tw-m-0">{leadText(profileVersionOf(snapshot))}</p>
         {LEAD_KEYS.map((key) => (
           <p key={key} className="tw-m-0">
             {t(locale, key)}
@@ -262,7 +290,7 @@ export function Verification({ view }: Readonly<{ view: OnchainMuseumView }>) {
         <CheckRow
           passed={checks.ownerMatches}
           skipped={fixture}
-          label={t(locale, "museum.onchain.check.owner")}
+          label={t(locale, "museum.onchain.check.ownerSafe")}
         />
         <CheckRow
           passed={snapshot.declaration.state === "verified"}
@@ -272,6 +300,7 @@ export function Verification({ view }: Readonly<{ view: OnchainMuseumView }>) {
           passed={snapshot.expected.matches}
           label={t(locale, expectedKey(fixture, snapshot.expected.releases), {
             records: formatCount(snapshot.expected.records),
+            texts: formatCount(recordCounts(view).texts),
             releases: formatCount(snapshot.expected.releases),
           })}
         />

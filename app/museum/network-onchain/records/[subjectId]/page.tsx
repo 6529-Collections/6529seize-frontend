@@ -2,20 +2,16 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
-import { MuseumMarkdown } from "@/components/museum/MuseumMarkdown";
+import { Fragment, type ReactNode } from "react";
 import { DEFAULT_LOCALE } from "@/i18n/locales";
-import { t } from "@/i18n/messages";
-import type { MessageKey } from "@/i18n/messages/en-US.complete";
-import type {
-  OnchainMuseumRecord,
-  OnchainRecordState,
-} from "@/lib/museum/onchain/museum";
+import { t, tRich } from "@/i18n/messages";
+import type { OnchainMuseumRecord } from "@/lib/museum/onchain/museum";
 import {
   bodyText,
+  cleanLabel,
   documentPath,
   familyOf,
   identifiersOf,
-  museumExtString,
   ONCHAIN_MUSEUM_BASE_PATH,
   ONCHAIN_MUSEUM_TEXTS_HREF,
   onchainMuseumRecordHref,
@@ -25,15 +21,23 @@ import type {
   OnchainEdge,
   OnchainMuseumView,
 } from "@/lib/museum/onchain/presentation";
+import {
+  publishedImageOf,
+  publishesFile,
+} from "@/lib/museum/onchain/recordData";
+import {
+  mediaProfile,
+  mediaTypeParts,
+} from "@/lib/museum/onchain/recordFormat";
 import { textsNaming } from "@/lib/museum/onchain/texts";
+import { layoutOnchainText } from "@/lib/museum/onchain/textLayout";
 import { getOnchainMuseum } from "@/lib/museum/onchain/runtime.server";
 import {
-  isGenerative,
+  creditLineOf,
   memberships,
   workImage,
-  worksAbout,
 } from "@/lib/museum/onchain/works";
-import { registryValueLabel } from "../../_components/labels";
+import { formatRecordDate, registryValueLabel } from "../../_components/labels";
 import { onchainMuseumMetadata } from "../../_components/metadata";
 import {
   FactList,
@@ -41,18 +45,20 @@ import {
   PageHeading,
   PayloadTree,
   SectionHeading,
-  StateBadge,
   TEXT_LINK,
 } from "../../_components/OnchainParts";
 import { OnchainFacts } from "../../_components/OnchainFacts";
 import { OnchainUnavailable } from "../../_components/OnchainUnavailable";
-import {
-  captionFacts,
-  EntityLink,
-  RecordLinks,
-} from "../../_components/RecordFacts";
-import { WorkFigure } from "../../_components/WorkFigure";
+import { EntityLink, RecordLinks } from "../../_components/RecordFacts";
 import { onchainMuseumView } from "../../_components/view";
+import { captionFacts } from "../_components/captionFacts";
+import { MediaFigure, RecordFigure } from "../_components/RecordFigure";
+import {
+  HeadingAside,
+  recordTitle,
+  sameLabelKinds,
+} from "../_components/RecordSummary";
+import { noteHref, RecordText } from "../_components/RecordText";
 
 const locale = DEFAULT_LOCALE;
 const NO_COMMIT = /^0x0*$/u;
@@ -86,51 +92,8 @@ export async function generateMetadata({
   const title =
     loaded === null || loaded === "unavailable"
       ? t(locale, "museum.onchain.title")
-      : loaded.view.labelOf(loaded.record);
+      : recordTitle(loaded.view, loaded.record);
   return onchainMuseumMetadata(title, t(locale, "museum.onchain.description"));
-}
-
-const STATE_DETAIL_KEYS = {
-  nonconforming: "museum.onchain.stateDetail.nonconforming",
-  mismatch: "museum.onchain.stateDetail.mismatch",
-  unavailable: "museum.onchain.stateDetail.unavailable",
-  unsupported: "museum.onchain.stateDetail.unsupported",
-  deleted: "museum.onchain.stateDetail.deleted",
-} as const satisfies Record<
-  Exclude<OnchainRecordState, "verified">,
-  MessageKey
->;
-
-const TEXT_DETAIL_KEYS = {
-  text_mismatch: "museum.onchain.stateDetail.textMismatch",
-  text_unavailable: "museum.onchain.stateDetail.textUnavailable",
-  text_unsupported: "museum.onchain.stateDetail.textUnsupported",
-  text_reference: "museum.onchain.stateDetail.textUnsupported",
-} as const satisfies Record<string, MessageKey>;
-
-function stateDetail(record: OnchainMuseumRecord, fixture: boolean): string {
-  if (record.state === "verified" && fixture) {
-    return t(
-      locale,
-      record.text === null
-        ? "museum.onchain.stateDetail.verifiedFixture"
-        : "museum.onchain.stateDetail.verifiedTextFixture"
-    );
-  }
-  if (record.state === "verified") {
-    const cid =
-      record.cidMatches === true
-        ? t(locale, "museum.onchain.stateDetail.cid")
-        : "";
-    return record.text === null
-      ? t(locale, "museum.onchain.stateDetail.verified", { cid })
-      : t(locale, "museum.onchain.stateDetail.verifiedText", { cid });
-  }
-  const check = record.check ?? "";
-  if (Object.hasOwn(TEXT_DETAIL_KEYS, check)) {
-    return t(locale, TEXT_DETAIL_KEYS[check as keyof typeof TEXT_DETAIL_KEYS]);
-  }
-  return t(locale, STATE_DETAIL_KEYS[record.state]);
 }
 
 /** Text groups for the sets and programs a work belongs to. */
@@ -219,12 +182,58 @@ function WorkDetail({
   record,
 }: Readonly<{ view: OnchainMuseumView; record: OnchainMuseumRecord }>) {
   if (view.groupKeyOf(record) !== "work") return null;
+  const date = bodyText(record, "date");
   const parts = [
-    bodyText(record, "date"),
+    date === null ? null : formatRecordDate(date),
     identifiersOf(record, "accession_number")[0] ?? null,
   ].filter((part): part is string => part !== null);
   return parts.length === 0 ? null : (
     <span className="tw-text-iron-400">{parts.join(" · ")}</span>
+  );
+}
+
+/** A still image a work's media record catalogues without publishing its file. */
+function isUnpublishedStill(record: OnchainMuseumRecord): boolean {
+  return (
+    familyOf(record) === "PRV_ENTITY" &&
+    record.profile?.kind === "digital_object" &&
+    mediaTypeParts(mediaProfile(record)?.["media_type"])?.kind === "image" &&
+    !publishesFile(record)
+  );
+}
+
+function ConnectionItem({
+  view,
+  edge,
+  kind,
+  stillNote,
+}: Readonly<{
+  view: OnchainMuseumView;
+  edge: OnchainEdge;
+  kind: string | undefined;
+  stillNote: boolean;
+}>) {
+  return (
+    <li className="tw-flex tw-flex-wrap tw-items-baseline tw-gap-x-3 tw-gap-y-1 tw-text-sm tw-leading-6">
+      <EntityLink link={view.resolveRef(edge.otherRef)} />
+      {kind === undefined ? null : (
+        <span className="tw-text-iron-400">{kind}</span>
+      )}
+      {edge.other === null ? null : (
+        <WorkDetail view={view} record={edge.other} />
+      )}
+      {stillNote ? (
+        <span className="tw-text-iron-400">
+          {t(locale, "museum.onchain.record.stillNotPublished")}
+        </span>
+      ) : null}
+      <Link
+        href={onchainMuseumRecordHref(edge.relation.subjectId)}
+        className="hover:tw-text-primary-200 tw-text-xs tw-text-iron-400 tw-underline tw-decoration-iron-600 tw-underline-offset-4 focus-visible:tw-rounded-sm focus-visible:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400"
+      >
+        {t(locale, "museum.onchain.record.relationRecord")}
+      </Link>
+    </li>
   );
 }
 
@@ -245,6 +254,10 @@ function Connections({
       <div className="tw-mt-4 tw-grid tw-gap-x-10 tw-gap-y-6 md:tw-grid-cols-2">
         {[...groups.entries()].map(([key, edges]) => {
           const headingId = `connections-${key.replaceAll(/[^a-z]+/gu, "-")}`;
+          const kinds = sameLabelKinds(
+            view,
+            edges.map((edge) => edge.other)
+          );
           return (
             <div key={key} className="tw-min-w-0">
               <h3
@@ -256,31 +269,27 @@ function Connections({
                   ({edges.length})
                 </span>
               </h3>
-              {key === "documents.in" && noImage ? (
-                <p className="tw-m-0 tw-mb-2 tw-text-sm tw-text-iron-400">
-                  {t(locale, "museum.onchain.record.mediaNote")}
-                </p>
-              ) : null}
               <ul
                 aria-labelledby={headingId}
                 className="tw-m-0 tw-list-none tw-space-y-2 tw-p-0"
               >
                 {edges.map((edge) => (
-                  <li
+                  <ConnectionItem
                     key={edge.relation.subjectId}
-                    className="tw-flex tw-flex-wrap tw-items-baseline tw-gap-x-3 tw-gap-y-1 tw-text-sm tw-leading-6"
-                  >
-                    <EntityLink link={view.resolveRef(edge.otherRef)} />
-                    {edge.other === null ? null : (
-                      <WorkDetail view={view} record={edge.other} />
-                    )}
-                    <Link
-                      href={onchainMuseumRecordHref(edge.relation.subjectId)}
-                      className="hover:tw-text-primary-200 tw-text-xs tw-text-iron-400 tw-underline tw-decoration-iron-600 tw-underline-offset-4 focus-visible:tw-rounded-sm focus-visible:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400"
-                    >
-                      {t(locale, "museum.onchain.record.relationRecord")}
-                    </Link>
-                  </li>
+                    view={view}
+                    edge={edge}
+                    kind={
+                      edge.other === null
+                        ? undefined
+                        : kinds.get(edge.other.subjectId)
+                    }
+                    stillNote={
+                      key === "documents.in" &&
+                      noImage &&
+                      edge.other !== null &&
+                      isUnpublishedStill(edge.other)
+                    }
+                  />
                 ))}
               </ul>
             </div>
@@ -291,74 +300,35 @@ function Connections({
   );
 }
 
-function HeadingAside({
+/** A media record's file, shown when it is the published image of a work. */
+function PublishedMedia({
   view,
   record,
 }: Readonly<{ view: OnchainMuseumView; record: OnchainMuseumRecord }>) {
-  const group = view.textGroupOf(record);
-  const named =
-    familyOf(record) === "PRV_DOCUMENT" ? worksAbout(view, record) : [];
-  // A text about one or a few works names them.
-  const works = named.length > 0 && named.length <= 3 ? named : [];
-  const isWork = view.groupKeyOf(record) === "work";
-  const route = museumExtString(record, "canonical_route");
+  const published = publishedImageOf(view, record);
+  if (published === null) return null;
+  const parts = tRich<ReactNode>(
+    locale,
+    "museum.onchain.media.publishedImage",
+    {
+      work: (
+        <Link
+          href={onchainMuseumRecordHref(published.work.subjectId)}
+          className={TEXT_LINK}
+        >
+          {view.labelOf(published.work)}
+        </Link>
+      ),
+    }
+  );
   return (
-    <div className="tw-mt-5 tw-space-y-3">
-      {group === null ? null : (
-        <p className="tw-m-0 tw-text-base tw-text-iron-200">
-          {t(locale, "museum.onchain.record.partOf")}{" "}
-          <Link
-            href={
-              group.contextHref ??
-              `${ONCHAIN_MUSEUM_TEXTS_HREF}#${group.anchor}`
-            }
-            className={TEXT_LINK}
-          >
-            {group.heading}
-          </Link>
-        </p>
-      )}
-      {works.length === 0 ? null : (
-        <p className="tw-m-0 tw-text-base tw-text-iron-200">
-          {t(locale, "museum.onchain.record.about")}{" "}
-          {works.map((work, index) => (
-            <span key={work.subjectId}>
-              {index > 0 ? ", " : null}
-              <Link
-                href={onchainMuseumRecordHref(work.subjectId)}
-                className={TEXT_LINK}
-              >
-                {view.labelOf(work)}
-              </Link>
-            </span>
-          ))}
-        </p>
-      )}
-      <div className="tw-flex tw-flex-wrap tw-items-start tw-gap-3">
-        <StateBadge state={record.state} />
-        <p className="tw-m-0 tw-min-w-0 tw-flex-1 tw-text-sm tw-leading-6 tw-text-iron-300">
-          {stateDetail(record, view.snapshot.source === "fixture")}
-        </p>
-      </div>
-      {isWork && workImage(view, record) === null ? (
-        <p className="tw-m-0 tw-text-sm tw-leading-6 tw-text-iron-300">
-          {t(
-            locale,
-            isGenerative(record)
-              ? "museum.onchain.image.generative"
-              : "museum.onchain.image.none"
-          )}
-          {route?.startsWith("/museum/network/") ? (
-            <>
-              {" "}
-              <Link href={route} className={TEXT_LINK}>
-                {t(locale, "museum.onchain.image.siteLink")}
-              </Link>
-            </>
-          ) : null}
-        </p>
-      ) : null}
-    </div>
+    <MediaFigure
+      image={published.image.image}
+      caption={parts.map((part, index) => (
+        // The parts are a fixed template's pieces, in order.
+        <Fragment key={index}>{part}</Fragment>
+      ))}
+    />
   );
 }
 
@@ -378,9 +348,19 @@ export default async function OnchainMuseumRecordPage({
     release === undefined || NO_COMMIT.test(release.sourceCommit)
       ? null
       : release.sourceCommit.slice(2);
-  const caption = captionFacts(view, record);
   const image = workImage(view, record);
+  const creditShown =
+    image !== null &&
+    image.recordedCredit !== null &&
+    image.recordedCredit === creditLineOf(view, record);
+  const caption = captionFacts(view, record, { creditShown });
   const text = record.text?.state === "verified" ? record.text.text : null;
+  const layout = text === null ? null : layoutOnchainText(text, noteHref);
+  const subtitle =
+    layout?.subtitle === null || layout?.subtitle === undefined
+      ? null
+      : cleanLabel(layout.subtitle);
+  const sourcePath = documentPath(record);
 
   return (
     <article data-verification-state={record.state}>
@@ -401,25 +381,28 @@ export default async function OnchainMuseumRecordPage({
       </p>
       <PageHeading
         eyebrow={view.kindOf(record)}
-        title={view.labelOf(record)}
+        title={recordTitle(view, record)}
+        intro={
+          subtitle === null ? undefined : (
+            <p className="tw-m-0 tw-text-lg tw-leading-7 tw-text-iron-200 sm:tw-text-xl sm:tw-leading-8">
+              {subtitle}
+            </p>
+          )
+        }
         aside={<HeadingAside view={view} record={record} />}
       />
-      {image === null ? null : <WorkFigure view={image} eager />}
+      {image === null ? (
+        <PublishedMedia view={view} record={record} />
+      ) : (
+        <RecordFigure view={image} eager />
+      )}
 
-      {text === null ? null : (
-        <section
-          aria-label={t(locale, "museum.onchain.record.document")}
-          className="tw-mb-12 tw-max-w-3xl"
-        >
-          <MuseumMarkdown
-            sourceCommit={sourceCommit}
-            sourcePath={documentPath(record) ?? undefined}
-            className="tw-break-words"
-            embeddedDocument
-          >
-            {text}
-          </MuseumMarkdown>
-        </section>
+      {layout === null ? null : (
+        <RecordText
+          layout={layout}
+          sourceCommit={sourceCommit}
+          sourcePath={sourcePath ?? undefined}
+        />
       )}
 
       {caption.length === 0 ? null : (
@@ -437,6 +420,8 @@ export default async function OnchainMuseumRecordPage({
       <OnchainFacts
         record={record}
         fixture={view.snapshot.source === "fixture"}
+        sourceCommit={sourceCommit}
+        sourcePath={sourcePath}
       />
 
       {record.content === null ? null : (
