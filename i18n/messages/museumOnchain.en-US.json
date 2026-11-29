@@ -332,7 +332,7 @@
   "museum.onchain.record.mint": "Mint",
   "museum.onchain.record.mintAsOf": "{status}, as of {date}",
   "museum.onchain.mintStatus.pending": "Pending",
-  "museum.onchain.mintStatus.verified": "Minted and verified",
+  "museum.onchain.mintStatus.verified": "Minted",
   "museum.onchain.artist.held": "{count} works by this artist are in the Museum's collection, through {accessions}.",
   "museum.onchain.artist.heldOne": "1 work by this artist is in the Museum's collection, through {accessions}.",
   "museum.onchain.artist.heldPlain": "{count} works by this artist are in the Museum's collection.",
