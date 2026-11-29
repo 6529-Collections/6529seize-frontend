@@ -9,6 +9,7 @@ import {
   type OnchainCollectionGroup,
 } from "@/lib/museum/onchain/collection";
 import {
+  documentPath,
   ONCHAIN_MUSEUM_BASE_PATH,
   ONCHAIN_MUSEUM_TEXTS_HREF,
 } from "@/lib/museum/onchain/fields";
@@ -16,6 +17,7 @@ import type { OnchainMuseumRecord } from "@/lib/museum/onchain/museum";
 import type { OnchainMuseumView } from "@/lib/museum/onchain/presentation";
 import { getOnchainMuseum } from "@/lib/museum/onchain/runtime.server";
 import {
+  normalizeTitle,
   repeatedTitles,
   textLines,
   type OnchainTextGroup,
@@ -84,32 +86,71 @@ function kindLabel(view: OnchainMuseumView, line: OnchainTextLine): string {
 function folderPhrase(folder: string, kind: string): string | null {
   const noun = folder.toLocaleLowerCase("en-US");
   const kindNoun = kind.toLocaleLowerCase("en-US");
-  if (noun === kindNoun || noun === `${kindNoun}s`) return null;
+  const singular = noun.endsWith("ies")
+    ? `${noun.slice(0, -3)}y`
+    : noun.replace(/s$/u, "");
+  if (noun === kindNoun || singular === kindNoun) return null;
   return codeLabel("texts.folder", noun.replaceAll(" ", "_"));
 }
 
-/** The line under a title: its kind, and what tells it from its namesakes. */
-function secondaryLine(view: OnchainMuseumView, line: OnchainTextLine): string {
-  const kind = kindLabel(view, line);
-  const { distinction } = line;
-  if (distinction === null) return kind;
-  if (distinction.by === "folder") {
-    const phrase = folderPhrase(distinction.folder, kind);
-    return phrase === null
-      ? kind
-      : t(locale, "museum.onchain.texts.line.subject", {
-          kind,
-          subject: phrase,
-        });
+/** The folder a text is filed in, in words: "public" for ".../public/x.md". */
+function folderOf(record: OnchainMuseumRecord): string | null {
+  const folder = documentPath(record)?.split("/").at(-2);
+  if (folder === undefined) return null;
+  const words = folder.replaceAll(/[-_]+/gu, " ").trim();
+  return words === "" ? null : words;
+}
+
+/** A title with what tells it from a namesake in the same list. */
+function qualified(title: string, qualifier: string): string {
+  return t(locale, "museum.onchain.texts.titleQualified", {
+    title,
+    qualifier:
+      qualifier.charAt(0).toLocaleLowerCase("en-US") + qualifier.slice(1),
+  });
+}
+
+/**
+ * Titles for one list's texts, each distinct within the list. Texts that
+ * share a title are told apart by where they are filed ("Conflict at Its
+ * Edges (record description)"), then by kind, then by number.
+ */
+function listTitles(
+  view: OnchainMuseumView,
+  lines: readonly OnchainTextLine[]
+): ReadonlyMap<string, string> {
+  const titles = new Map(
+    lines.map((line) => [line.record.subjectId, textTitle(view, line.record)])
+  );
+  const steps: ((
+    line: OnchainTextLine,
+    title: string,
+    index: number
+  ) => string)[] = [
+    (line, title) => {
+      const folder = folderOf(line.record);
+      const phrase =
+        folder === null ? null : folderPhrase(folder, kindLabel(view, line));
+      return phrase === null ? title : qualified(title, phrase);
+    },
+    (line, title) => qualified(title, kindLabel(view, line)),
+    (_line, title, index) => qualified(title, String(index + 1)),
+  ];
+  for (const step of steps) {
+    const groups = new Map<string, OnchainTextLine[]>();
+    for (const line of lines) {
+      const key = normalizeTitle(titles.get(line.record.subjectId) ?? "");
+      groups.set(key, [...(groups.get(key) ?? []), line]);
+    }
+    for (const same of groups.values()) {
+      if (same.length < 2) continue;
+      same.forEach((line, index) => {
+        const title = titles.get(line.record.subjectId) ?? "";
+        titles.set(line.record.subjectId, step(line, title, index));
+      });
+    }
   }
-  const subject = view.labelOf(distinction.subject);
-  return distinction.withKind
-    ? t(locale, "museum.onchain.texts.line.subjectKind", {
-        kind,
-        subjectKind: view.kindOf(distinction.subject),
-        subject,
-      })
-    : t(locale, "museum.onchain.texts.line.subject", { kind, subject });
+  return titles;
 }
 
 /** A title of one or two words, such as "Alt text", says nothing on its own. */
@@ -144,6 +185,19 @@ function textTitle(
     title,
     subject: name,
   });
+}
+
+/** A list's items: each text's title, distinct within the list, and its kind. */
+function listItems(view: OnchainMuseumView, lines: readonly OnchainTextLine[]) {
+  const titles = listTitles(view, lines);
+  return lines.map((line) =>
+    filterableItem(
+      view,
+      line.record,
+      kindLabel(view, line),
+      titles.get(line.record.subjectId)
+    )
+  );
 }
 
 const PROGRAM_KINDS: readonly OnchainTextGroupKind[] = [
@@ -336,14 +390,7 @@ function textGroups(view: OnchainMuseumView): {
         headingHref: words.headingHref,
         description: words.description,
         preview: GROUP_PREVIEW,
-        items: textLines(view, records, repeated).map((line) =>
-          filterableItem(
-            view,
-            line.record,
-            secondaryLine(view, line),
-            textTitle(view, line.record)
-          )
-        ),
+        items: listItems(view, textLines(view, records, repeated)),
       };
     }),
     chips: ordered.map(({ group, words }) => ({

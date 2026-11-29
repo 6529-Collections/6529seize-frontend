@@ -22,7 +22,8 @@ import {
 } from "./_components/OnchainParts";
 import { Releases } from "./_components/OnchainReleases";
 import { OnchainUnavailable } from "./_components/OnchainUnavailable";
-import { SectionChips, SectionsControl } from "./_components/SectionChips";
+import { SectionChips } from "./_components/SectionChips";
+import { SectionsControl } from "./_components/SectionsControl";
 import { Verification } from "./_components/Verification";
 import { onchainMuseumView } from "./_components/view";
 

@@ -192,14 +192,11 @@ function Declaration({ view }: Readonly<{ view: OnchainMuseumView }>) {
 function ProfileValue({ literal }: Readonly<{ literal: string | null }>) {
   if (literal === null) return <Mono>-</Mono>;
   const version = profileVersionNumber(literal);
+  if (version === null) return <Mono>{literal}</Mono>;
   return (
     <>
-      {version === null ? null : (
-        <span className="tw-mr-2">
-          {t(locale, "museum.onchain.declaration.profileValue", { version })}
-        </span>
-      )}
-      <Mono>{literal}</Mono>
+      {t(locale, "museum.onchain.declaration.profileValue", { version })} (
+      <Mono>{literal}</Mono>)
     </>
   );
 }

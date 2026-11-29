@@ -114,7 +114,8 @@ function payloadStringList(value: unknown): string[] {
     : [];
 }
 
-function normalizeTitle(value: string): string {
+/** A title compared without case or punctuation. */
+export function normalizeTitle(value: string): string {
   return cleanLabel(value)
     .toLocaleLowerCase("en-US")
     .replaceAll(/[^\p{L}\p{N}]+/gu, " ")
