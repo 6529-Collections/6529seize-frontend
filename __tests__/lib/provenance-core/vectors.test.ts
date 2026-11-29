@@ -38,7 +38,7 @@ import {
 } from "@/lib/provenance-core/governance";
 import { jcsBytes } from "@/lib/provenance-core/jcs";
 import { maxRecordsWithin } from "@/lib/provenance-core/pack";
-import { readSenderCapability } from "@/lib/provenance-core/publish";
+import { readSenderCapability } from "@/lib/provenance-core/senders";
 import {
   encodeMultiSendTransactions,
   safeTxHash,
