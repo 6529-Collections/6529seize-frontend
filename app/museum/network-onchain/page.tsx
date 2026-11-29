@@ -12,6 +12,7 @@ import {
   ONCHAIN_MUSEUM_TEXTS_HREF,
 } from "@/lib/museum/onchain/fields";
 import type { OnchainMuseumView } from "@/lib/museum/onchain/presentation";
+import { recordsInRelease } from "@/lib/museum/onchain/releases";
 import { getOnchainMuseum } from "@/lib/museum/onchain/runtime.server";
 import {
   collectionOf,
@@ -89,9 +90,7 @@ function Releases({ view }: Readonly<{ view: OnchainMuseumView }>) {
       </p>
       <ol className="tw-m-0 tw-mt-5 tw-grid tw-list-none tw-gap-4 tw-p-0 lg:tw-grid-cols-2">
         {releases.map((release) => {
-          const records = view.snapshot.records.filter(
-            (record) => record.version.releaseId === release.releaseId
-          );
+          const records = recordsInRelease(view.snapshot.records, release);
           const texts = records.filter(
             (record) => familyOf(record) === "PRV_DOCUMENT"
           ).length;
