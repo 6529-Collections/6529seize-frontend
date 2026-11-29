@@ -300,7 +300,12 @@ function NoImageNote({
       {generator === null && site === null ? null : (
         <p className="tw-m-0 tw-flex tw-flex-wrap tw-gap-x-5 tw-gap-y-1">
           {generator === null ? null : (
-            <a href={generator} rel="noreferrer" className={TEXT_LINK}>
+            <a
+              href={generator}
+              rel="noreferrer"
+              aria-label={t(locale, "museum.onchain.work.generatorLinkLabel")}
+              className={TEXT_LINK}
+            >
               {t(locale, "museum.onchain.work.generatorLink")}
             </a>
           )}

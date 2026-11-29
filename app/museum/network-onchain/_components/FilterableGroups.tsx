@@ -419,7 +419,11 @@ export function FilterableGroups({
         >
           {copy.label}
         </label>
+        {/* Test harnesses and browser extensions can add attributes (for
+            example an inline caret-color) to this server-rendered input before
+            React hydrates it; that is not a mismatch worth a console error. */}
         <input
+          suppressHydrationWarning
           id={inputId}
           type="search"
           value={query}

@@ -186,3 +186,32 @@ describe("footnotes as GFM reads them", () => {
     expect(layout.notes.map((note) => note.markdown)).toEqual(["Note."]);
   });
 });
+
+describe("front matter", () => {
+  it("keeps a leading thematic break and the prose after it in the text", () => {
+    const layout = layoutOnchainText(
+      [
+        "---",
+        "",
+        "Date: 2021, as the artist recalls it.",
+        "",
+        "---",
+        "",
+        "Body.",
+      ].join("\n"),
+      href
+    );
+    expect(layout.history).toBeNull();
+    expect(layout.body).toContain("Date: 2021, as the artist recalls it.");
+    expect(layout.body).toContain("Body.");
+  });
+
+  it("still reads front matter that opens with a key", () => {
+    const layout = layoutOnchainText(
+      ["---", "title: A text", "edition: 1", "---", "", "Body."].join("\n"),
+      href
+    );
+    expect(layout.body).toBe("Body.");
+    expect(layout.history).toContain("title: A text");
+  });
+});

@@ -41,6 +41,15 @@ export interface OnchainCollectionGroup {
 
 const ENTRY_FAMILIES = new Set(["PRV_DECISION", "PRV_EVENT"]);
 
+/**
+ * Order for identifiers, not words: ISO timestamps and accession numbers sort
+ * by code point, the same in every locale.
+ */
+function byCodepoint(left: string, right: string): number {
+  if (left === right) return 0;
+  return left < right ? -1 : 1;
+}
+
 function sameIds(
   left: readonly OnchainMuseumRecord[],
   right: readonly OnchainMuseumRecord[]
@@ -105,7 +114,7 @@ function entryRecordsOf(
     }
   }
   return [...found.values()].sort((left, right) =>
-    effectiveAt(left).localeCompare(effectiveAt(right), "en-US")
+    byCodepoint(effectiveAt(left), effectiveAt(right))
   );
 }
 
@@ -171,10 +180,7 @@ export function collectionGroups(
         Number(right.pictured > 0) - Number(left.pictured > 0) ||
         Number(left.accessionNumber === null) -
           Number(right.accessionNumber === null) ||
-        (left.accessionNumber ?? "").localeCompare(
-          right.accessionNumber ?? "",
-          "en-US"
-        )
+        byCodepoint(left.accessionNumber ?? "", right.accessionNumber ?? "")
     );
 }
 

@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { formatInteger } from "@/i18n/format";
+import { formatInteger, formatLanguageName } from "@/i18n/format";
 import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import type { MessageKey } from "@/i18n/messages/en-US.complete";
@@ -295,14 +295,7 @@ function observationFacts(
 }
 
 function languageName(code: string | null): string | null {
-  if (code === null) return null;
-  try {
-    return (
-      new Intl.DisplayNames([locale], { type: "language" }).of(code) ?? code
-    );
-  } catch {
-    return code;
-  }
+  return code === null ? null : formatLanguageName(locale, code);
 }
 
 function documentFacts(

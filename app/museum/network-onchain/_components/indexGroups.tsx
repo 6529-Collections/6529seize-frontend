@@ -209,7 +209,7 @@ function CollectionProvenance({
                 href={onchainMuseumRecordHref(record.subjectId)}
                 className={TEXT_LINK}
               >
-                {view.kindOf(record)}
+                {view.kindOf(record) || view.labelOf(record)}
               </Link>
             ))),
         ...(textGroup === null

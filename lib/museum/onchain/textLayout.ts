@@ -76,8 +76,11 @@ function splitFrontMatter(lines: readonly string[]): {
     (line, index) => index > 0 && line.trim() === "---"
   );
   const inner = end === -1 ? [] : lines.slice(1, end);
+  // Front matter opens with a key on the next line; a leading thematic break
+  // is followed by a blank line or prose, and stays in the text.
   if (
     inner.length === 0 ||
+    !/^[\w-]+:/u.test(inner[0] ?? "") ||
     !inner.every((line) => isBlank(line) || /^[\w-]+:|^\s/u.test(line))
   ) {
     return { frontMatter: null, rest: [...lines] };

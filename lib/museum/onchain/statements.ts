@@ -89,11 +89,10 @@ export function respelledCreator(
     if (nameWords.length === 0) continue;
     for (let at = 0; at + nameWords.length <= creditWords.length; at += 1) {
       const found = creditWords.slice(at, at + nameWords.length);
+      // Names, compared by letters regardless of case.
       const same = found.every(
         (word, index) =>
-          word.localeCompare(nameWords[index] ?? "", "en-US", {
-            sensitivity: "base",
-          }) === 0
+          word.toLowerCase() === (nameWords[index] ?? "").toLowerCase()
       );
       if (same && found.some((word, index) => word !== nameWords[index])) {
         return name;
