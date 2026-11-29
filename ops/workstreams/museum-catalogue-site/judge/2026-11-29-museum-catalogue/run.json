@@ -3,7 +3,7 @@
   "profile": "museum",
   "run_id": "2026-11-29-museum-catalogue",
   "candidate": {
-    "commit": "a0cf29d903",
+    "commit": "786c707420",
     "build": "production"
   },
   "scope": {
