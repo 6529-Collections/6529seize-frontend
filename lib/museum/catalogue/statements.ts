@@ -8,6 +8,7 @@ import {
   museumExt,
 } from "@/lib/museum/onchain/fields";
 import type { OnchainMuseumRecord } from "@/lib/museum/onchain/museum";
+import { recordLinkHref } from "./sourceFiles";
 import type {
   CatalogueLink,
   CatalogueSignedStatement,
@@ -45,20 +46,16 @@ function listOf(value: unknown): unknown[] {
   return value === undefined ? [] : [value];
 }
 
+/** https links, and `ipfs://` ones on the IPFS gateway; never the Museum's GitHub. */
 function httpsLinks(value: unknown): CatalogueLink[] {
   return listOf(value)
     .map((item): CatalogueLink | null => {
       const object = asRecord(item);
-      const href = text(
+      const href = recordLinkHref(
         object?.["url"] ?? object?.["uri"] ?? object?.["href"] ?? item
       );
-      if (href?.startsWith("https://") !== true) return null;
-      try {
-        const url = new URL(href);
-        return { label: text(object?.["label"]) ?? url.host, href: url.href };
-      } catch {
-        return null;
-      }
+      if (href === null) return null;
+      return { label: text(object?.["label"]) ?? new URL(href).host, href };
     })
     .filter((link): link is CatalogueLink => link !== null);
 }
@@ -86,7 +83,7 @@ function accountAddress(value: string | null): string | null {
   return value?.replace(/^eip155:\d+:/u, "") ?? null;
 }
 
-/** HTTPS evidence links that support a fact, such as `signature_publication`. */
+/** Evidence links that support a fact, such as `signature_publication`. */
 function evidenceLinks(
   record: OnchainMuseumRecord,
   supports: string

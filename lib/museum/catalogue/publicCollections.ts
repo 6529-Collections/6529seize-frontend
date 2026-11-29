@@ -3,14 +3,15 @@ import { compareLocalized } from "@/i18n/format";
 import { asRecord } from "@/lib/museum/onchain/fields";
 import type { OnchainMuseumRecord } from "@/lib/museum/onchain/museum";
 import { museumProfile } from "./recordFields";
+import { recordLinkHref } from "./sourceFiles";
 import type { CataloguePublicHolding } from "./types";
 
 /**
  * Public collections that hold an artist's work, read only from the artist
  * records (Museum #85, docs/public-entity-ontology.md): the entries of
  * `ext.6529networkmuseum.profile.practice.evidence_refs` with evidence class
- * D, a note starting "Public collection holding", an https source and a
- * label "Institution name, City: Work title".
+ * D, a note starting "Public collection holding", an https or `ipfs://`
+ * source and a label "Institution name, City: Work title".
  */
 
 const HOLDING_NOTE = /^Public collection holding/u;
@@ -19,10 +20,10 @@ function holdingOf(entry: unknown): CataloguePublicHolding | null {
   const item = asRecord(entry);
   if (item?.["evidence_class"] !== "D") return null;
   const note = item["notes"] ?? item["note"];
-  const href = item["uri"];
+  const href = recordLinkHref(item["uri"]);
   const label = item["label"];
   if (typeof note !== "string" || !HOLDING_NOTE.test(note.trim())) return null;
-  if (typeof href !== "string" || !href.startsWith("https://")) return null;
+  if (href === null) return null;
   if (typeof label !== "string" || label.trim() === "") return null;
   const split = label.indexOf(": ");
   const institution = (split === -1 ? label : label.slice(0, split)).trim();

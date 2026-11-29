@@ -10,6 +10,7 @@ import {
 import { museumMetadata } from "@/components/museum/catalogue/metadata";
 import { LIST_LINK, TEXT_LINK } from "@/components/museum/catalogue/styles";
 import { compareLocalized, formatInteger } from "@/i18n/format";
+import { getWavePathRoute } from "@/helpers/navigation.helpers";
 import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t, type MessageKey } from "@/i18n/messages";
 import { museumRoutes } from "@/lib/museum/catalogue/routes";
@@ -27,8 +28,9 @@ import { aboutTextGroups, type AboutTextGroup } from "./aboutTexts";
 
 const locale = DEFAULT_LOCALE;
 
-const CORRECTIONS_URL =
-  "https://github.com/6529-Collections/6529networkmuseum/issues";
+/** The 6529 Network Museum wave on 6529.io, where corrections are raised. */
+const MUSEUM_WAVE_ID = "5f207393-5418-4a75-8738-e40edb44a94d";
+const CORRECTIONS_URL = getWavePathRoute(MUSEUM_WAVE_ID);
 const PATHS_ANCHOR = "how-works-come-in";
 
 export const metadata: Metadata = museumMetadata({
@@ -262,9 +264,9 @@ export default async function MuseumAboutPage() {
           {t(locale, "museum.catalogue.about.corrections.body")}
         </p>
         <p className={LINK_ROW}>
-          <a href={CORRECTIONS_URL} rel="noreferrer" className={TEXT_LINK}>
+          <Link href={CORRECTIONS_URL} className={TEXT_LINK}>
             {t(locale, "museum.catalogue.about.corrections.link")}
-          </a>
+          </Link>
         </p>
       </ReadingSection>
     </ReadingPage>

@@ -24,6 +24,7 @@ import {
 import { titleOf } from "./recordViews";
 import { museumRoutes } from "./routes";
 import { buildSeries } from "./series";
+import { sourceFileResolver } from "./sourceFiles";
 import { standardsBuilder } from "./standards";
 import {
   buildAboutTexts,
@@ -258,5 +259,6 @@ export function buildCatalogue(view: OnchainMuseumView): Catalogue {
     standardsFor: standardsBuilder(context),
     hrefForSubject: (subjectId: Hex) => subjectHref.get(subjectId) ?? null,
     hrefForPath: pathResolver(context),
+    hrefForSourceFile: sourceFileResolver(view.snapshot.media.fileCids),
   };
 }

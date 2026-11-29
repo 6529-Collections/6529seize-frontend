@@ -62,7 +62,6 @@ interface MarkdownOptions {
 function markdown(text: string, options: MarkdownOptions) {
   return (
     <MuseumMarkdown
-      sourceCommit={null}
       sourcePath={options.sourcePath ?? undefined}
       resolveLink={options.resolveLink}
       headingIdPrefix={options.headingIdPrefix}

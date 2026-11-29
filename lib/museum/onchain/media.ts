@@ -59,6 +59,11 @@ export interface OnchainManifestState {
 
 export interface OnchainMediaState {
   readonly index: OnchainFileIndexState;
+  /**
+   * Each repository path in the verified file index, to its CID text: the
+   * IPFS copy a source link points to.
+   */
+  readonly fileCids: Readonly<Record<string, string>>;
   readonly manifests: readonly OnchainManifestState[];
   readonly images: Readonly<Record<string, OnchainWorkImage>>;
 }
@@ -353,5 +358,7 @@ export async function loadOnchainMedia(
     manifests.push({ path: file.path, state: "verified", items: found.length });
     for (const image of found) images[image.key] ??= image;
   }
-  return { index: index.state, manifests, images };
+  const fileCids: Record<string, string> = {};
+  for (const file of index.files.values()) fileCids[file.path] = file.cid;
+  return { index: index.state, fileCids, manifests, images };
 }

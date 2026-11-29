@@ -8,6 +8,7 @@ import {
 import { decisionWorks } from "@/app/museum/network/decisions/decisionList";
 import { MuseumMarkdown } from "@/components/museum/MuseumMarkdown";
 import { recordTypeText } from "@/components/museum/catalogue/RecordProof";
+import { sourceFileResolver } from "@/lib/museum/catalogue/sourceFiles";
 import type {
   Catalogue,
   CatalogueArtist,
@@ -25,6 +26,10 @@ const catalogue = {
         "/museum/network/artists/casey-reas",
       "/museum/network/onchain/works/w-1": "/museum/network/works/w-1",
     })[path] ?? null,
+  hrefForSourceFile: sourceFileResolver({
+    "records/accessions/2026-001/report.json":
+      "bafkreiglihffhmcnoxgdbttcoguyqu5czkq4qw3gwjwc4cxqtpuwldd5me",
+  }),
   workById: (id: string) => (id === "w-2" ? {} : null),
   artistBySlug: lookup(null),
   organizationBySlug: lookup(null),
@@ -90,7 +95,6 @@ describe("text links", () => {
   it("renders resolved links, and unresolved ones as words", () => {
     render(
       <MuseumMarkdown
-        sourceCommit={null}
         sourcePath="records/accessions/2026-001/essay.md"
         resolveLink={resolve}
       >
@@ -98,6 +102,8 @@ describe("text links", () => {
           "See [the study](../../artists/casey-reas/study.md), [an old page](/museum/network/old-page) and [the site](https://example.org).",
           "",
           "Browse: [Curated Acquisition](../x/index.md) · [Research Publication](../y/index.md)",
+          "",
+          "Sources: [the report](report.json), [its GitHub copy](https://github.com/6529-Collections/6529networkmuseum/blob/main/records/accessions/2026-001/report.json), [a missing file](missing.json) and [the issues](https://github.com/6529-Collections/6529networkmuseum/issues).",
         ].join("\n")}
       </MuseumMarkdown>
     );
@@ -112,6 +118,25 @@ describe("text links", () => {
       "https://example.org"
     );
     expect(screen.queryByText(/Browse/u)).toBeNull();
+    const ipfs =
+      "https://media.6529.io/ipfs/bafkreiglihffhmcnoxgdbttcoguyqu5czkq4qw3gwjwc4cxqtpuwldd5me";
+    expect(screen.getByRole("link", { name: "the report" })).toHaveAttribute(
+      "href",
+      ipfs
+    );
+    expect(
+      screen.getByRole("link", { name: "its GitHub copy" })
+    ).toHaveAttribute("href", ipfs);
+    expect(screen.queryByRole("link", { name: "a missing file" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "the issues" })).toBeNull();
+    expect(screen.getByText("the issues")).toBeInTheDocument();
+  });
+
+  it("sends a repository file with no page to its IPFS copy, or nowhere", () => {
+    expect(resolve("records/accessions/2026-001/report.json")).toBe(
+      "https://media.6529.io/ipfs/bafkreiglihffhmcnoxgdbttcoguyqu5czkq4qw3gwjwc4cxqtpuwldd5me"
+    );
+    expect(resolve("records/accessions/2026-001/missing.json")).toBeNull();
   });
 });
 

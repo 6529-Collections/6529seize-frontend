@@ -73,7 +73,6 @@ export function ReadingText({
   if (isEmptyLayout(layout)) return null;
   const markdown = (text: string, className = "", headingIds = false) => (
     <MuseumMarkdown
-      sourceCommit={null}
       sourcePath={sourcePath ?? undefined}
       resolveLink={resolveLink}
       headingIdPrefix={headingIds ? SECTION_ID_PREFIX : undefined}

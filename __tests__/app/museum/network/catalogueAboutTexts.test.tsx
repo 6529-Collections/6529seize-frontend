@@ -100,6 +100,7 @@ function catalogue(texts: readonly CatalogueAboutText[]): Catalogue {
     aboutTextBySlug: (slug: string) =>
       texts.find((item) => item.slug === slug) ?? null,
     hrefForPath: () => null,
+    hrefForSourceFile: () => null,
   } as unknown as Catalogue;
 }
 

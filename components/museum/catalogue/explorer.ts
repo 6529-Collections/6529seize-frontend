@@ -1,4 +1,4 @@
-import { DEFAULT_MEDIA_RESOLVER_ENDPOINT } from "@/lib/media/decentralized-media";
+import { ipfsGatewayHref } from "@/lib/museum/catalogue/sourceFiles";
 
 /** The registry lives on Sepolia; its explorer is Sepolia Etherscan. */
 const SEPOLIA_ETHERSCAN = "https://sepolia.etherscan.io";
@@ -24,7 +24,7 @@ export function sepoliaBlockUrl(block: number): string {
 
 /** A CID on 6529's IPFS gateway, the one the loader reads records through. */
 export function ipfsGatewayUrl(cid: string): string {
-  return `${DEFAULT_MEDIA_RESOLVER_ENDPOINT}/ipfs/${encodeURIComponent(cid)}`;
+  return ipfsGatewayHref(cid);
 }
 
 /** `0x1234…cdef`: the start and end of a long value, for display only. */

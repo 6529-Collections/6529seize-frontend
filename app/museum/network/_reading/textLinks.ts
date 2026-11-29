@@ -7,6 +7,7 @@ export type TextLinkResolver = (target: string) => string | null;
 type LinkCatalogue = Pick<
   Catalogue,
   | "hrefForPath"
+  | "hrefForSourceFile"
   | "workById"
   | "artistBySlug"
   | "organizationBySlug"
@@ -61,9 +62,11 @@ function currentPage(catalogue: LinkCatalogue, path: string): string | null {
 
 /**
  * Where a link in a verified text goes: a path in the Museum's repository
- * (`records/…/essay.md`) or an old `/museum/network/…` address becomes the
- * page that shows it now; a current Museum address the catalogue has stays.
- * Null when nothing in the catalogue answers: the link renders as words.
+ * (`records/…/essay.md`), its GitHub address, or an old `/museum/network/…`
+ * address becomes the page that shows it now; a current Museum address the
+ * catalogue has stays. Any other repository file goes to its IPFS copy
+ * when the release's file index lists it. Null when nothing answers: the
+ * link renders as words.
  */
 export function textLinkResolver(catalogue: LinkCatalogue): TextLinkResolver {
   return (target: string) => {
@@ -71,6 +74,7 @@ export function textLinkResolver(catalogue: LinkCatalogue): TextLinkResolver {
     if (path === "") return null;
     const viaTable = catalogue.hrefForPath(path);
     if (viaTable !== null) return viaTable;
-    return path.startsWith("/") ? currentPage(catalogue, path) : null;
+    if (path.startsWith("/")) return currentPage(catalogue, path);
+    return catalogue.hrefForSourceFile(target);
   };
 }

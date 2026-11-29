@@ -501,4 +501,10 @@ export interface Catalogue {
    * address: the link-rewrite table for rendered texts.
    */
   hrefForPath(path: string): string | null;
+  /**
+   * The IPFS copy of a source file a text cites, by its repository path or
+   * its GitHub address in the Museum's repository, through the release's
+   * verified file index; null when the index does not list it.
+   */
+  hrefForSourceFile(target: string): string | null;
 }

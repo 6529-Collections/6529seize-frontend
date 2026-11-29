@@ -69,7 +69,6 @@ export function CatalogueTextBody({
 }>) {
   const markdown = (text: string, headingIds = false) => (
     <MuseumMarkdown
-      sourceCommit={null}
       sourcePath={sourcePath ?? undefined}
       resolveLink={resolveLink}
       headingIdPrefix={headingIds ? headingIdPrefix : undefined}

@@ -1,9 +1,23 @@
 import { render, screen } from "@testing-library/react";
+import index from "@/__tests__/fixtures/museum-source-file-index.json";
 import { MuseumMarkdown } from "@/components/museum/MuseumMarkdown";
+import { sourceFileResolver } from "@/lib/museum/catalogue/sourceFiles";
 
 const SOURCE_PATH =
   "records/accessions/6529NM.2026.001/public/curatorial-accession-review.md";
-const SOURCE_COMMIT = "b".repeat(40);
+const GATEWAY = "https://media.6529.io/ipfs/";
+const REPOSITORY = "https://github.com/6529-Collections/6529networkmuseum";
+
+/** Source files resolve to their IPFS copies through the release's file index. */
+const resolveSourceFile = sourceFileResolver(
+  Object.fromEntries(
+    Object.entries(index.files).map(([path, file]) => [path, file.cid])
+  )
+);
+
+function cidOf(path: keyof typeof index.files): string {
+  return index.files[path].cid;
+}
 
 function renderMarkdown(
   markdown: string,
@@ -11,14 +25,23 @@ function renderMarkdown(
   workHrefs: Readonly<Record<string, string>> = {}
 ) {
   return render(
-    <MuseumMarkdown
-      sourceCommit={SOURCE_COMMIT}
-      sourcePath={sourcePath}
-      workHrefs={workHrefs}
-    >
+    <MuseumMarkdown sourcePath={sourcePath} workHrefs={workHrefs}>
       {markdown}
     </MuseumMarkdown>
   );
+}
+
+function renderResolved(markdown: string, sourcePath = SOURCE_PATH) {
+  return render(
+    <MuseumMarkdown sourcePath={sourcePath} resolveLink={resolveSourceFile}>
+      {markdown}
+    </MuseumMarkdown>
+  );
+}
+
+function expectWords(name: string) {
+  expect(screen.getByText(name)).toBeInTheDocument();
+  expect(screen.queryByRole("link", { name })).not.toBeInTheDocument();
 }
 
 describe("MuseumMarkdown public links", () => {
@@ -38,31 +61,67 @@ describe("MuseumMarkdown public links", () => {
     );
   });
 
-  it("cites the source file at the exact commit when no site address is supplied", () => {
+  it("renders a source citation as words when nothing resolves it", () => {
     renderMarkdown("[Object](6529NM.2026.001.01.md)");
 
-    expect(screen.getByRole("link", { name: "Object" })).toHaveAttribute(
-      "href",
-      `https://github.com/6529-Collections/6529networkmuseum/blob/${SOURCE_COMMIT}/records/accessions/6529NM.2026.001/public/6529NM.2026.001.01.md`
-    );
+    expectWords("Object");
   });
 
-  it("does not rewrite repository documents to retired Museum addresses", () => {
+  it("never links a source citation to the repository on GitHub", () => {
     renderMarkdown(
       [
         "[Gift essay](casey-reas-collection-essay.md)",
         "[Certificate](accession-certificate.md#signatures)",
+        `[Repository](${REPOSITORY}/blob/main/docs/data-architecture.md)`,
+        `[Issues](${REPOSITORY}/issues)`,
       ].join("\n\n")
     );
 
-    expect(screen.getByRole("link", { name: "Gift essay" })).toHaveAttribute(
-      "href",
-      `https://github.com/6529-Collections/6529networkmuseum/blob/${SOURCE_COMMIT}/records/accessions/6529NM.2026.001/public/casey-reas-collection-essay.md`
+    expectWords("Gift essay");
+    expectWords("Certificate");
+    expectWords("Repository");
+    expectWords("Issues");
+  });
+
+  it("links a cited source file to its IPFS copy through the file index", () => {
+    renderResolved(
+      [
+        "[Object record](../objects/6529NM.2026.001.01.json)",
+        `[Standard](${REPOSITORY}/blob/main/docs/curatorial-publication-standard.md#L4)`,
+        `[Architecture](${REPOSITORY}/tree/${"b".repeat(40)}/docs/data-architecture.md)`,
+      ].join("\n\n")
     );
-    expect(screen.getByRole("link", { name: "Certificate" })).toHaveAttribute(
+
+    const link = screen.getByRole("link", { name: "Object record" });
+    expect(link).toHaveAttribute(
       "href",
-      `https://github.com/6529-Collections/6529networkmuseum/blob/${SOURCE_COMMIT}/records/accessions/6529NM.2026.001/public/accession-certificate.md#signatures`
+      `${GATEWAY}${cidOf("records/accessions/6529NM.2026.001/objects/6529NM.2026.001.01.json")}`
     );
+    expect(link).toHaveAttribute("target", "_blank");
+    expect(screen.getByRole("link", { name: "Standard" })).toHaveAttribute(
+      "href",
+      `${GATEWAY}${cidOf("docs/curatorial-publication-standard.md")}`
+    );
+    expect(screen.getByRole("link", { name: "Architecture" })).toHaveAttribute(
+      "href",
+      `${GATEWAY}${cidOf("docs/data-architecture.md")}`
+    );
+  });
+
+  it("renders a cited path the file index does not list as words, never GitHub", () => {
+    renderResolved(
+      [
+        "[Certificate](accession-certificate.md#signatures)",
+        `[Rights](${REPOSITORY}/blob/main/RIGHTS.md)`,
+        `[Issues](${REPOSITORY}/issues)`,
+        `[Repository](${REPOSITORY})`,
+      ].join("\n\n")
+    );
+
+    expectWords("Certificate");
+    expectWords("Rights");
+    expectWords("Issues");
+    expectWords("Repository");
   });
 
   it("keeps root-relative and fragment links on the site", () => {
@@ -111,27 +170,6 @@ describe("MuseumMarkdown public links", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("keeps safe accession-relative citations on the immutable source commit", () => {
-    renderMarkdown("[Object record](../objects/6529NM.2026.001.01.json)");
-
-    expect(screen.getByRole("link", { name: "Object record" })).toHaveAttribute(
-      "href",
-      `https://github.com/6529-Collections/6529networkmuseum/blob/${SOURCE_COMMIT}/records/accessions/6529NM.2026.001/objects/6529NM.2026.001.01.json`
-    );
-  });
-
-  it("renders repository citations as inert text for an invalid source commit", () => {
-    render(
-      <MuseumMarkdown sourceCommit={null} sourcePath={SOURCE_PATH}>
-        [Object record](../objects/6529NM.2026.001.01.json)
-      </MuseumMarkdown>
-    );
-
-    expect(screen.getByText("Object record")).toBeInTheDocument();
-    expect(
-      screen.queryByRole("link", { name: "Object record" })
-    ).not.toBeInTheDocument();
-  });
 
   it("contains wide tables in a keyboard-focusable region", () => {
     renderMarkdown("| Fact | Source |\n| --- | --- |\n| Date | Record |");
@@ -227,48 +265,33 @@ describe("MuseumMarkdown public links", () => {
     ).toBeInTheDocument();
   });
 
-  it("cites institutional-practice documents and their shared research sources", () => {
-    renderMarkdown(
+  it("links institutional-practice research sources to their IPFS copies", () => {
+    renderResolved(
       [
         "[Met](profiles/met.md)",
-        "[Inventory](../../docs/institutional-source-inventory.json)",
         "[Standard](../../docs/curatorial-publication-standard.md)",
-        "[Outside](../../docs/data-architecture.md)",
       ].join("\n\n"),
       "records/institutional-practice/a-field-of-practice.md"
     );
 
-    expect(screen.getByRole("link", { name: "Met" })).toHaveAttribute(
-      "href",
-      `https://github.com/6529-Collections/6529networkmuseum/blob/${SOURCE_COMMIT}/records/institutional-practice/profiles/met.md`
-    );
-    expect(screen.getByRole("link", { name: "Inventory" })).toHaveAttribute(
-      "href",
-      `https://github.com/6529-Collections/6529networkmuseum/blob/${SOURCE_COMMIT}/docs/institutional-source-inventory.json`
-    );
+    expectWords("Met");
     expect(screen.getByRole("link", { name: "Standard" })).toHaveAttribute(
       "href",
-      `https://github.com/6529-Collections/6529networkmuseum/blob/${SOURCE_COMMIT}/docs/curatorial-publication-standard.md`
+      `${GATEWAY}${cidOf("docs/curatorial-publication-standard.md")}`
     );
-    expect(
-      screen.queryByRole("link", { name: "Outside" })
-    ).not.toBeInTheDocument();
   });
 
-  it("keeps the public editorial standard connected to its study and contribution source", () => {
-    renderMarkdown(
+  it("links the public editorial standard to its study's IPFS copy", () => {
+    renderResolved(
       "[Study](../records/institutional-practice/a-field-of-practice.md)\n\n[Contribute](../CONTRIBUTING.md)",
       "docs/curatorial-publication-standard.md"
     );
 
     expect(screen.getByRole("link", { name: "Study" })).toHaveAttribute(
       "href",
-      `https://github.com/6529-Collections/6529networkmuseum/blob/${SOURCE_COMMIT}/records/institutional-practice/a-field-of-practice.md`
+      `${GATEWAY}${cidOf("records/institutional-practice/a-field-of-practice.md")}`
     );
-    expect(screen.getByRole("link", { name: "Contribute" })).toHaveAttribute(
-      "href",
-      `https://github.com/6529-Collections/6529networkmuseum/blob/${SOURCE_COMMIT}/CONTRIBUTING.md`
-    );
+    expectWords("Contribute");
   });
 
   it("renders a source file without a citable extension as inert text", () => {
@@ -284,7 +307,6 @@ describe("MuseumMarkdown public links", () => {
     render(
       <MuseumMarkdown
         documentHeadings
-        sourceCommit={SOURCE_COMMIT}
         sourcePath="records/institutional-practice/profiles/met.md"
       >
         {"## Demonstrated practices\n\n### Object records"}
@@ -303,7 +325,6 @@ describe("MuseumMarkdown public links", () => {
     render(
       <MuseumMarkdown
         documentHeadings
-        sourceCommit={SOURCE_COMMIT}
         sourcePath="records/institutional-practice/profiles/met.md"
       >
         {"# Body title"}
@@ -321,7 +342,6 @@ describe("MuseumMarkdown public links", () => {
       <MuseumMarkdown
         documentHeadings
         nestedDocumentHeadings
-        sourceCommit={SOURCE_COMMIT}
         sourcePath="records/institutional-practice/profiles/met.md"
       >
         {"## Demonstrated practices\n\n### Object records"}

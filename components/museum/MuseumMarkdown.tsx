@@ -11,6 +11,7 @@ import rehypeSanitize from "rehype-sanitize";
 import remarkGfm from "remark-gfm";
 import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
+import { isMuseumRepositoryUrl } from "@/lib/museum/catalogue/sourceFiles";
 
 interface MuseumMarkdownProps {
   readonly children: string;
@@ -18,16 +19,15 @@ interface MuseumMarkdownProps {
   readonly documentHeadings?: boolean | undefined;
   readonly nestedDocumentHeadings?: boolean | undefined;
   readonly embeddedDocument?: boolean | undefined;
-  /** The exact source commit; repository-relative links cite it. */
-  readonly sourceCommit: string | null;
   /** The document's repository path; relative links resolve against it. */
   readonly sourcePath?: string | undefined;
   /** Site addresses for repository paths, keyed by the resolved path. */
   readonly workHrefs?: Readonly<Record<string, string>> | undefined;
   /**
    * The Museum page for a repository path or an old `/museum/network/…`
-   * address. When given, relative links and Museum addresses resolve only
-   * through it, and a link it cannot place renders as plain words.
+   * address, or a source file's IPFS copy. When given, relative links,
+   * Museum addresses and the Museum repository's GitHub addresses resolve
+   * only through it, and a link it cannot place renders as plain words.
    */
   readonly resolveLink?: LinkResolver | undefined;
   /**
@@ -105,67 +105,6 @@ const CURATORIAL_PUBLICATION_STANDARD_PATH =
   "docs/curatorial-publication-standard.md";
 const INSTITUTIONAL_SOURCE_INVENTORY_PATH =
   "docs/institutional-source-inventory.json";
-
-const MUSEUM_SOURCE_REPOSITORY_URL =
-  "https://github.com/6529-Collections/6529networkmuseum";
-const CITABLE_SOURCE_EXTENSIONS = [
-  ".avif",
-  ".gif",
-  ".jpeg",
-  ".jpg",
-  ".json",
-  ".md",
-  ".pdf",
-  ".png",
-  ".svg",
-  ".txt",
-  ".webp",
-] as const;
-
-function isExactGitCommit(value: string | null | undefined): value is string {
-  return typeof value === "string" && /^[a-f0-9]{40}$/u.test(value);
-}
-
-function isCitableRepositoryPath(path: string): boolean {
-  if (
-    path.length === 0 ||
-    path.length > 512 ||
-    path.startsWith("/") ||
-    /[\\%:?#\s\u0000-\u001f\u007f]/u.test(path) ||
-    !CITABLE_SOURCE_EXTENSIONS.some((suffix) => path.endsWith(suffix))
-  ) {
-    return false;
-  }
-  return path
-    .split("/")
-    .every(
-      (segment) =>
-        segment.length > 0 &&
-        segment !== "." &&
-        segment !== ".." &&
-        segment !== ".git"
-    );
-}
-
-/** The source file at the exact commit, or null when it cannot be cited. */
-function immutableSourceUrl(
-  commit: string | null | undefined,
-  repositoryPath: string,
-  hash: string
-): string | null {
-  if (
-    !isExactGitCommit(commit) ||
-    (hash.length > 0 && !hash.startsWith("#")) ||
-    !isCitableRepositoryPath(repositoryPath)
-  ) {
-    return null;
-  }
-  const encodedPath = repositoryPath
-    .split("/")
-    .map(encodeURIComponent)
-    .join("/");
-  return `${MUSEUM_SOURCE_REPOSITORY_URL}/blob/${commit}/${encodedPath}${hash}`;
-}
 
 function hasUnsafeRelativePath(url: string): boolean {
   const withoutFragment = url.split("#", 1)[0] ?? "";
@@ -252,10 +191,10 @@ function externalUrlTransform(url: string): string | null {
   }
 }
 
+/** A repository-relative link with no resolver: a work page, or "". */
 function repositoryRelativeUrlTransform(
   url: string,
   sourcePath?: string,
-  sourceCommit?: string | null,
   workHrefs: Readonly<Record<string, string>> = EMPTY_WORK_HREFS
 ): string {
   if (!sourcePath) {
@@ -265,15 +204,15 @@ function repositoryRelativeUrlTransform(
   if (repositoryPath === null) {
     return "";
   }
-  if (Object.hasOwn(workHrefs, repositoryPath)) {
-    return workHrefs[repositoryPath] ?? "";
-  }
-  try {
-    const hash = new URL(url, "https://museum-link.invalid/").hash;
-    return immutableSourceUrl(sourceCommit, repositoryPath, hash) ?? "";
-  } catch {
-    return "";
-  }
+  return Object.hasOwn(workHrefs, repositoryPath)
+    ? (workHrefs[repositoryPath] ?? "")
+    : "";
+}
+
+/** A link's `#fragment`, or "". */
+function fragmentOf(url: string): string {
+  const index = url.indexOf("#");
+  return index === -1 ? "" : url.slice(index);
 }
 
 /** A Museum address on 6529.io, written as a full URL, as a site path. */
@@ -289,7 +228,10 @@ function museumSitePath(url: string): string | null {
   }
 }
 
-/** A link through the resolver: a Museum page, or "" for plain words. */
+/**
+ * A link through the resolver: a Museum page, a source file's IPFS copy,
+ * or "" for plain words.
+ */
 function resolvedUrlTransform(
   url: string,
   resolveLink: LinkResolver,
@@ -302,6 +244,7 @@ function resolvedUrlTransform(
   }
   const sitePath = museumSitePath(url);
   if (sitePath !== null) return resolveLink(sitePath) ?? "";
+  if (isMuseumRepositoryUrl(url)) return resolveLink(url) ?? "";
   if (externalUrlTransform(url) !== null) return null;
   if (!sourcePath) return "";
   // Links between texts may cross folders; only catalogue pages come out.
@@ -310,13 +253,12 @@ function resolvedUrlTransform(
   if (Object.hasOwn(workHrefs, repositoryPath)) {
     return workHrefs[repositoryPath] ?? "";
   }
-  return resolveLink(repositoryPath) ?? "";
+  return resolveLink(`${repositoryPath}${fragmentOf(url)}`) ?? "";
 }
 
 function safeUrlTransform(
   url: string,
   sourcePath?: string,
-  sourceCommit?: string | null,
   workHrefs: Readonly<Record<string, string>> = EMPTY_WORK_HREFS,
   resolveLink?: LinkResolver
 ): string {
@@ -324,6 +266,11 @@ function safeUrlTransform(
     return url;
   }
   if (url.startsWith("//")) {
+    return "";
+  }
+  // The Museum never links to its repository: a resolver may place the
+  // address on a page or an IPFS copy; otherwise it is plain words.
+  if (isMuseumRepositoryUrl(url) && resolveLink === undefined) {
     return "";
   }
   if (resolveLink !== undefined) {
@@ -343,12 +290,7 @@ function safeUrlTransform(
   if (externalUrl !== null) {
     return externalUrl;
   }
-  return repositoryRelativeUrlTransform(
-    url,
-    sourcePath,
-    sourceCommit,
-    workHrefs
-  );
+  return repositoryRelativeUrlTransform(url, sourcePath, workHrefs);
 }
 
 function MuseumMarkdownLink({
@@ -731,7 +673,6 @@ export function MuseumMarkdown({
   documentHeadings = false,
   nestedDocumentHeadings = false,
   embeddedDocument = false,
-  sourceCommit,
   sourcePath,
   workHrefs = EMPTY_WORK_HREFS,
   resolveLink,
@@ -754,7 +695,7 @@ export function MuseumMarkdown({
       rehypePlugins={[rehypeSanitize]}
       remarkPlugins={[remarkGfm]}
       urlTransform={(url) =>
-        safeUrlTransform(url, sourcePath, sourceCommit, workHrefs, resolveLink)
+        safeUrlTransform(url, sourcePath, workHrefs, resolveLink)
       }
     >
       {markdown}
