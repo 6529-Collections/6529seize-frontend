@@ -244,6 +244,40 @@ describe("loadOnchainMedia", () => {
     expect(media.index.state).toBe("mismatch");
   });
 
+  it("resolves source files across every sealed release's index, the later one winning", async () => {
+    const essay = file(encoder.encode("# An essay"));
+    const essayRevised = file(encoder.encode("# An essay, revised"));
+    const note = file(encoder.encode("a note"));
+    const entry = (f: ReturnType<typeof file>) => ({
+      sha256: f.digest,
+      bytes: f.bytes.length,
+      cid: cidToText(f.cid),
+    });
+    const first = indexOf({
+      "docs/essay.md": entry(essay),
+      "notes/a.md": entry(note),
+    });
+    const second = indexOf({ "docs/essay.md": entry(essayRevised) });
+    const broken = rawCidFromSha256(sha256(encoder.encode("missing")));
+    const media = await loadOnchainMedia(
+      [
+        release(1, first.cid),
+        release(2, broken),
+        release(3, second.cid),
+      ],
+      fetcher({
+        [first.cid.toLowerCase()]: first.bytes,
+        [second.cid.toLowerCase()]: second.bytes,
+      })
+    );
+    // The latest index is the one the media layer reports.
+    expect(media.index.releaseId).toBe(3);
+    expect(media.fileCids).toEqual({
+      "docs/essay.md": cidToText(essayRevised.cid),
+      "notes/a.md": cidToText(note.cid),
+    });
+  });
+
   it("reports no index when no release names one", async () => {
     const media = await loadOnchainMedia([release(1, "0x")], fetcher({}));
     expect(media.index.state).toBe("absent");

@@ -119,20 +119,18 @@ function parseIndexFiles(root: unknown): OnchainIndexedFile[] | null {
   return files;
 }
 
+/** Whether a release names a root content ID: a file index. */
+function namesIndex(release: RegistryRelease): boolean {
+  return (
+    release.rootCid !== "0x" && sha256FromRawCid(release.rootCid) !== null
+  );
+}
+
 /** The latest release that names a root content ID. */
 function indexRelease(
   releases: readonly RegistryRelease[]
 ): RegistryRelease | null {
-  let found: RegistryRelease | null = null;
-  for (const release of releases) {
-    if (
-      release.rootCid !== "0x" &&
-      sha256FromRawCid(release.rootCid) !== null
-    ) {
-      found = release;
-    }
-  }
-  return found;
+  return releases.filter(namesIndex).at(-1) ?? null;
 }
 
 interface VerifiedIndex {
@@ -182,10 +180,9 @@ function isCanonical(bytes: Uint8Array, root: unknown): boolean {
  * SHA-256 are dropped.
  */
 async function loadFileIndex(
-  releases: readonly RegistryRelease[],
+  release: RegistryRelease | null,
   fetchCid: CidFetcher
 ): Promise<VerifiedIndex> {
-  const release = indexRelease(releases);
   if (release === null) return { state: EMPTY_INDEX, files: new Map() };
   const expected = sha256FromRawCid(release.rootCid) as Hex;
   const cidText = cidToText(release.rootCid);
@@ -335,6 +332,31 @@ async function loadManifest(
 }
 
 /**
+ * Each repository path to its CID across every sealed release's verified
+ * file index, a later release's entry replacing an earlier one's, so a
+ * file a text cites resolves whichever release pinned it. An index that
+ * cannot be read or verified adds nothing.
+ */
+async function sourceFileCids(
+  releases: readonly RegistryRelease[],
+  latest: RegistryRelease | null,
+  latestIndex: VerifiedIndex,
+  fetchCid: CidFetcher
+): Promise<Record<string, string>> {
+  const earlier = releases.filter(
+    (release) => namesIndex(release) && release !== latest
+  );
+  const indexes = await Promise.all(
+    earlier.map((release) => loadFileIndex(release, fetchCid))
+  );
+  const fileCids: Record<string, string> = {};
+  for (const verified of [...indexes, latestIndex]) {
+    for (const file of verified.files.values()) fileCids[file.path] = file.cid;
+  }
+  return fileCids;
+}
+
+/**
  * Builds the verified media layer: the file index from the latest release
  * that names one, then every presentation manifest it lists, fetched by CID
  * and checked by SHA-256. Images themselves are checked in the browser,
@@ -344,7 +366,8 @@ export async function loadOnchainMedia(
   releases: readonly RegistryRelease[],
   fetchCid: CidFetcher
 ): Promise<OnchainMediaState> {
-  const index = await loadFileIndex(releases, fetchCid);
+  const latest = indexRelease(releases);
+  const index = await loadFileIndex(latest, fetchCid);
   const manifests: OnchainManifestState[] = [];
   const images: Record<string, OnchainWorkImage> = {};
   for (const file of index.files.values()) {
@@ -358,7 +381,6 @@ export async function loadOnchainMedia(
     manifests.push({ path: file.path, state: "verified", items: found.length });
     for (const image of found) images[image.key] ??= image;
   }
-  const fileCids: Record<string, string> = {};
-  for (const file of index.files.values()) fileCids[file.path] = file.cid;
+  const fileCids = await sourceFileCids(releases, latest, index, fetchCid);
   return { index: index.state, fileCids, manifests, images };
 }
