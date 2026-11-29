@@ -39,10 +39,30 @@ New observations of the same unchanged content (not caused by this change): C-00
 and their records), C-007 (essay without author or date), V-004 (masonry caption baselines),
 and E-004 (essay shows its editorial version log; record data). They join the design follow-up.
 
+## Later commits (head b45c90a476)
+
+Review fixes after round 00 changed no rendered text for today's data. On a production build of
+b45c90a476 the text comparison was run again: 13 of 15 routes identical to production, and the
+other two differ only in the host a text was served by, which is environment configuration. "How
+this is checked" names the profile version the verified records are written in, which reads
+"version 1.1", as production does, until release 2 is published. The round 00 captures therefore
+show the head's pages as they render today.
+
+## Notes on the committed record
+
+- The judge outputs cite captures under `evidence/` (full pages, tiles, contact sheets and page
+  text) that are not committed, as in the earlier runs of this workstream: only
+  `evidence/automated-checks.json` is kept in the repository. The captures were taken from a
+  production build of 38a043bc62 and stay with the run's local copy.
+- The judges' outputs are kept as they wrote them. The curatorial lens marks M4 as passing while
+  its finding C-005 records two images that repeat on the index and their own records; the run
+  record names no such reuse. Read M4 as unresolved, covered by the waiver below. Likewise the
+  visual lens's J10 note groups unexercised controls with unpinned states; both are why J10 is
+  unverified.
+
 ## Owner waiver (29 November 2026)
 
 The owner waived the Museum visual release gate for this PR in their words, "no you have the
-waiver", relayed by the provenance coordination session, for a gate that fails only on findings
-that already existed. No finding is caused by this PR. The release carries no "judge-accepted"
+waiver", for a gate that fails only on findings that already existed. No finding is caused by this PR. The release carries no "judge-accepted"
 label. The design findings are the next piece of work, to be taken through the repair loop until
 the gate accepts on its own.

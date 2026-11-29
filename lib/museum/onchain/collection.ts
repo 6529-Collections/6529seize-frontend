@@ -1,5 +1,5 @@
 import { familyOf, identifiersOf } from "./fields";
-import type { OnchainMuseumRecord, OnchainMuseumSnapshot } from "./museum";
+import type { OnchainMuseumRecord } from "./museum";
 import type { OnchainMuseumView } from "./presentation";
 import type { OnchainTextGroup } from "./texts";
 import {
@@ -208,24 +208,4 @@ export function profileVersionNumber(literal: string | null): string | null {
   return digits.length <= 2 && digits.every((part) => /^\d+$/u.test(part))
     ? number
     : null;
-}
-
-/**
- * The provenance profile version the registry declares, as a number such as
- * "1.1"; else the version most of its verified records carry.
- */
-export function profileVersionOf(
-  snapshot: OnchainMuseumSnapshot
-): string | null {
-  const declared = profileVersionNumber(snapshot.declaration.profileVersion);
-  if (declared !== null) return declared;
-  const counts = new Map<string, number>();
-  for (const record of snapshot.records) {
-    const version = record.profile?.profileVersion;
-    if (version !== undefined) {
-      counts.set(version, (counts.get(version) ?? 0) + 1);
-    }
-  }
-  const [common] = [...counts.entries()].sort((a, b) => b[1] - a[1]);
-  return profileVersionNumber(common?.[0] ?? null);
 }

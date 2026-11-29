@@ -17,5 +17,7 @@ and the package is not on npm yet. Once it is published, delete this directory, 
 preview's `lib/museum/onchain/` switches to the same package at the same time.
 
 Copying changes two things: relative imports lose their `.js` suffix, and each TypeScript file gets
-a header naming the source commit. `__tests__/lib/provenance-core/vectors.test.ts` runs the
+a header naming the source commit. Only the main entry point is copied: files that only the
+package's optional entry points use (its IIIF, Linked Art, LIDO and PREMIS exports) are left out,
+and `SOURCE.json` lists them. `__tests__/lib/provenance-core/vectors.test.ts` runs the
 package's shared vectors against this copy.

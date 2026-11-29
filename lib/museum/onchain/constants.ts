@@ -2,7 +2,8 @@ import type { Address, Hex } from "viem";
 
 /**
  * The Sepolia `ProvenanceRegistry` that holds the Museum catalog as 6529
- * provenance profile v1.1 records, deployed from contract release
+ * provenance profile records (v1.1 in release 1, v1.2 from release 2),
+ * deployed from contract release
  * `v1.0.0-beta.1`. It succeeds the profile v1.0 test registry
  * 0xFF4d580292E85A9532E7653fadFD53F97cdA6B5e, which its declaration names.
  */

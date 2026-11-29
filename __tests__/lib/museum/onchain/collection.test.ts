@@ -7,7 +7,6 @@ import {
   collectionGroupFor,
   collectionGroups,
   profileVersionNumber,
-  profileVersionOf,
   recordCounts,
 } from "@/lib/museum/onchain/collection";
 import type {
@@ -174,26 +173,10 @@ describe("counts and the profile version", () => {
     expect(counts.total).toBe(counts.texts + counts.others);
   });
 
-  it("reads the version the declaration names, else the records'", () => {
+  it("reads a profile literal's version number", () => {
     expect(profileVersionNumber("PRV_PROFILE_V1.1")).toBe("1.1");
     expect(profileVersionNumber("PRV_PROFILE_V1.2")).toBe("1.2");
     expect(profileVersionNumber("PRV_PROFILE")).toBeNull();
     expect(profileVersionNumber(null)).toBeNull();
-    expect(profileVersionOf(snapshot)).toBe("1.1");
-    expect(
-      profileVersionOf({
-        ...snapshot,
-        declaration: { ...snapshot.declaration, profileVersion: null },
-      })
-    ).toBe("1.1");
-    expect(
-      profileVersionOf({
-        ...snapshot,
-        declaration: {
-          ...snapshot.declaration,
-          profileVersion: "PRV_PROFILE_V1.2",
-        },
-      })
-    ).toBe("1.2");
   });
 });
