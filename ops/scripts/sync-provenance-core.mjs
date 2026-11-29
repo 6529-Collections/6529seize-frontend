@@ -71,7 +71,7 @@ const optionalGraph = reach(
     .map(([, entry]) => srcOf(entry)),
 );
 // Files only an optional entry point reaches. Files neither graph reaches are still copied.
-const skipped = [...optionalGraph].filter((f) => !mainGraph.has(f)).sort();
+const skipped = [...optionalGraph].filter((f) => !mainGraph.has(f)).sort((a, b) => a.localeCompare(b));
 const files = tree.filter((f) => !skipped.includes(f));
 
 // README.md belongs to this repository, not the package; keep it across copies.
