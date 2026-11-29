@@ -27,6 +27,7 @@ import {
   cidProblem,
   cidToString,
   decodeCidBytes,
+  parseCidV1,
   rawCidV1,
   unixfsFileCidV1,
 } from "@/lib/provenance-core/cid";
@@ -37,7 +38,7 @@ import {
 } from "@/lib/provenance-core/governance";
 import { jcsBytes } from "@/lib/provenance-core/jcs";
 import { maxRecordsWithin } from "@/lib/provenance-core/pack";
-import { readSenderCapability } from "@/lib/provenance-core/publish";
+import { readSenderCapability } from "@/lib/provenance-core/senders";
 import {
   encodeMultiSendTransactions,
   safeTxHash,
@@ -144,6 +145,12 @@ describe("vectors/cid.json", () => {
   for (const c of f.registry)
     it(`registry rule: ${c.name}`, () =>
       expect(cidProblem(c.cid) === undefined).toBe(c.accepted));
+  for (const c of f.text.valid)
+    it(`reads text: ${c.name}`, () =>
+      expect(bytesToHex(parseCidV1(c.text))).toBe(c.cid));
+  for (const c of f.text.invalid)
+    it(`refuses text: ${c.name}`, () =>
+      expect(() => parseCidV1(c.text)).toThrow());
 });
 
 describe("vectors/verify.json", () => {

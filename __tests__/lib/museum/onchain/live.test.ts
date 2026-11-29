@@ -18,6 +18,7 @@ import {
   type OnchainMuseumSnapshot,
 } from "@/lib/museum/onchain/museum";
 import { readRegistrySnapshot } from "@/lib/museum/onchain/registry";
+import { recordsInRelease } from "@/lib/museum/onchain/releases";
 
 // Reads Sepolia and 6529 IPFS. Opt in with ONCHAIN_MUSEUM_LIVE=1 once the
 // registry address is set; ordinary runs make no network requests.
@@ -54,6 +55,11 @@ async function expectWholeRelease(museum: OnchainMuseumSnapshot) {
   expect(museum.records).toHaveLength(ONCHAIN_MUSEUM_SOURCE.expected.records);
   expect(museum.counts.verified).toBe(ONCHAIN_MUSEUM_SOURCE.expected.records);
   expect(museum.expected.matches).toBe(true);
+  // Every subject was first published in release 1, which keeps counting them
+  // after a later release gives them new versions.
+  expect(
+    recordsInRelease(museum.records, museum.registry.releases[0]!)
+  ).toHaveLength(ONCHAIN_MUSEUM_SOURCE.expected.records);
   const texts = museum.records.filter(
     (record) => familyOf(record) === "PRV_DOCUMENT"
   );

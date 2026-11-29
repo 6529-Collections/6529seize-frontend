@@ -1,5 +1,5 @@
 {
-  "description": "cases: the raw CIDv1 (0x01 0x55 0x12 0x20 ‖ SHA-256) of bytes, in binary and base32 text. decode: binary CIDs and their parts, and checkableFromBytes: true for a CIDv1 of a single-block codec (raw 0x55, dag-cbor 0x71, dag-json 0x0129, json 0x0200) with a sha2-256 (0x12), keccak-256 (0x1b) or identity (0x00) multihash, whose block is the content bytes. invalid: binary CIDs that must be rejected: varints are minimal, and a sha2-256 or keccak-256 digest is 32 bytes. registry: CID bytes against the registry's rule CID-1, which accepts no CID (empty) or 34 to 64 bytes starting with 0x01 and checks nothing else.",
+  "description": "cases: the raw CIDv1 (0x01 0x55 0x12 0x20 ‖ SHA-256) of bytes, in binary and base32 text. decode: binary CIDs and their parts, and checkableFromBytes: true for a CIDv1 of a single-block codec (raw 0x55, dag-cbor 0x71, dag-json 0x0129, json 0x0200) with a sha2-256 (0x12), keccak-256 (0x1b) or identity (0x00) multihash, whose block is the content bytes. invalid: binary CIDs that must be rejected: varints are minimal, and a sha2-256 or keccak-256 digest is 32 bytes. registry: CID bytes against the registry's rule CID-1, which accepts no CID (empty) or 34 to 64 bytes starting with 0x01 and checks nothing else. text: CIDs as a release manifest row or a records file gives them, read to the binary CIDv1 the registry would hold (parseCidV1). A CIDv0 reads as the dag-pb CIDv1 with the same multihash, so the two forms of one CID compare equal. Each invalid text must be refused, whatever the version it is compared with.",
   "unixfs": {
     "description": "The CID of a file added to IPFS with CIDv1, raw leaves, a fixed 1 MiB chunker and the balanced layout. Byte k of the file is k mod 251. Up to 1 MiB the file is one raw block; above it, a dag-pb root whose links name the raw leaves in order, each with an empty name and the leaf's size, and whose UnixFS data is a File with the total size and each leaf's size.",
     "cases": [
@@ -199,5 +199,72 @@
       "cid": "0x02ababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababab",
       "accepted": false
     }
-  ]
+  ],
+  "text": {
+    "valid": [
+      {
+        "name": "base32 CIDv1",
+        "text": "bafkreibur3gk2oikhtj6eenhgvazeo43evln53vyrwj23jlg7jewiaghi4",
+        "cid": "0x01551220348eccad390a3cd3e211a73541923b9b2556deeeb88d93ada566fa496400c747"
+      },
+      {
+        "name": "base32upper CIDv1, multibase prefix B",
+        "text": "BAFKREIBUR3GK2OIKHTJ6EENHGVAZEO43EVLN53VYRWJ23JLG7JEWIAGHI4",
+        "cid": "0x01551220348eccad390a3cd3e211a73541923b9b2556deeeb88d93ada566fa496400c747"
+      },
+      {
+        "name": "the same CIDv1 in hex",
+        "text": "0x01551220348eccad390a3cd3e211a73541923b9b2556deeeb88d93ada566fa496400c747",
+        "cid": "0x01551220348eccad390a3cd3e211a73541923b9b2556deeeb88d93ada566fa496400c747"
+      },
+      {
+        "name": "a dag-pb CIDv1",
+        "text": "bafybeidjogjfwuhbzwopgd4bn3skcf5m6oz72xshywcndzxgqb623nfclu",
+        "cid": "0x017012206971925b50e1cd9cf30f816ee4a117acf3b3fd5e47c584d1e6e6807dadb4a25d"
+      },
+      {
+        "name": "the same file's CIDv0 reads as that CIDv1",
+        "text": "QmVSFxhiMowUXt8fStnJQwBU7fG83td6YeYu1LuncTHuSc",
+        "cid": "0x017012206971925b50e1cd9cf30f816ee4a117acf3b3fd5e47c584d1e6e6807dadb4a25d"
+      }
+    ],
+    "invalid": [
+      {
+        "name": "empty text",
+        "text": ""
+      },
+      {
+        "name": "spaces around the text",
+        "text": " bafkreibur3gk2oikhtj6eenhgvazeo43evln53vyrwj23jlg7jewiaghi4"
+      },
+      {
+        "name": "longer than the hex of a 64-byte CID",
+        "text": "0x010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+      },
+      {
+        "name": "a digest one byte short of its multihash length",
+        "text": "bafkreibur3gk2oikhtj6eenhgvazeo43evln53vyrwj23jlg7jewiagh"
+      },
+      {
+        "name": "34 to 64 bytes starting 0x01, so CID-1 accepts it, but the multihash claims 33 bytes of a 32-byte digest",
+        "text": "0x01551221348eccad390a3cd3e211a73541923b9b2556deeeb88d93ada566fa496400c747"
+      },
+      {
+        "name": "a complete identity CID under the registry's 34 bytes",
+        "text": "bafkqaaa"
+      },
+      {
+        "name": "base58 text that is not a CIDv0",
+        "text": "QmQmQm"
+      },
+      {
+        "name": "a multibase prefix this package does not read",
+        "text": "zb2rhe5P4gXftAwvA4eXQ5HJwsER2owDyS9sKaQRRVQPn93bA"
+      },
+      {
+        "name": "hex with an odd number of digits",
+        "text": "0x015"
+      }
+    ]
+  }
 }
