@@ -1,4 +1,4 @@
-// Copied from 6529-Collections/6529-provenance-app src/senders.ts at commit ea1c2e4e332f146d0b4ba0e0cd1ff407f93cdf7c.
+// Copied from 6529-Collections/6529-provenance-app src/senders.ts at commit 87df70feabb864a94a1e2e9d312ef9d3c256e8f9.
 // Do not edit here: change the package and run ops/scripts/sync-provenance-core.mjs.
 // Replaced by @6529-collections/provenance-core from npm once that is published.
 // SPDX-License-Identifier: Apache-2.0
@@ -95,9 +95,13 @@ export interface SentTx {
   hash: Hex;
   logs?: readonly Log[] | undefined;
   /**
-   * What a sender's own observer, such as `ReceiptWait.onSubmitted`, threw after the hash existed.
-   * `sendPlan` records the mined step, then stops with a PublishError that carries it.
+   * True when a sender's own observer, such as `ReceiptWait.onSubmitted`, threw after the hash
+   * existed. `sendPlan` records the mined step, then stops with a PublishError that carries
+   * `observerError`. A sender sets it whenever the observer threw, because JavaScript lets code
+   * throw `undefined`, so `observerError` alone cannot say whether it did.
    */
+  observerFailed?: boolean | undefined;
+  /** What the observer threw, which can be any value, `undefined` included. */
   observerError?: unknown;
 }
 
@@ -129,7 +133,7 @@ export interface ReceiptWait {
    * Called with the hash as soon as the wallet returns it, before the receipt wait. Store it here:
    * if the wait then fails, the hash is the way to find what happened to the transaction. If the
    * callback throws, the send still waits for the receipt and returns the error with the hash
-   * (`SentTx.observerError`), and `sendPlan` stops after that transaction.
+   * (`SentTx.observerFailed` and `observerError`), and `sendPlan` stops after that transaction.
    */
   onSubmitted?: (hash: Hex, tx: PublishTx) => void;
 }
@@ -272,10 +276,12 @@ export function eip1193Sender(
       // The hash exists from here on: an onSubmitted that throws does not lose it. The send waits
       // for the receipt as usual and returns the callback's error with the hash, and sendPlan
       // stops with a PublishError that carries both.
+      let observerFailed = false;
       let observerError: unknown;
       try {
         w.onSubmitted?.(hash, tx);
       } catch (e) {
+        observerFailed = true;
         observerError = e;
       }
       let sent: SentTx;
@@ -290,7 +296,7 @@ export function eip1193Sender(
           { cause: e },
         );
       }
-      return observerError === undefined ? sent : { ...sent, observerError };
+      return observerFailed ? { ...sent, observerFailed, observerError } : sent;
     },
   };
 }
