@@ -17,8 +17,11 @@ const FOCUS =
   "focus-visible:tw-rounded-sm focus-visible:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-300 focus-visible:tw-ring-offset-2 focus-visible:tw-ring-offset-black";
 /** Links inside sentences and facts. */
 export const TEXT_LINK = `tw-text-primary-300 tw-underline tw-decoration-primary-300/40 tw-underline-offset-4 hover:tw-text-primary-200 ${FOCUS}`;
-/** Links that name a thing in a list: quiet until hovered. */
-export const NAME_LINK = `tw-text-inherit tw-no-underline hover:tw-text-primary-200 hover:tw-underline hover:tw-decoration-primary-300/50 hover:tw-underline-offset-4 ${FOCUS}`;
+/**
+ * Links that name a thing in a list: the name keeps its color and carries a
+ * thin accent underline at rest, so it reads as a link without hover.
+ */
+export const NAME_LINK = `tw-text-inherit tw-underline tw-decoration-primary-300/50 tw-decoration-1 tw-underline-offset-4 hover:tw-text-primary-200 hover:tw-decoration-primary-200 ${FOCUS}`;
 /** "All works", "All artists": the link from a section to its index. */
 export const INDEX_LINK = `tw-inline-flex tw-min-h-11 tw-items-center tw-gap-2 tw-text-sm tw-font-semibold tw-text-primary-300 tw-no-underline hover:tw-text-primary-200 hover:tw-underline hover:tw-underline-offset-4 ${FOCUS}`;
 export const SECTION_HEADING =
@@ -63,8 +66,10 @@ export function captionText(work: CatalogueWork): string {
 
 export function artistNames(work: CatalogueWork): string {
   if (work.artists.length === 0) return "";
-  return new Intl.ListFormat(locale, { style: "long", type: "conjunction" })
-    .format(work.artists.map((artist) => artist.label));
+  return new Intl.ListFormat(locale, {
+    style: "long",
+    type: "conjunction",
+  }).format(work.artists.map((artist) => artist.label));
 }
 
 /** A link to a Museum address, or out of the site in a new tab. */

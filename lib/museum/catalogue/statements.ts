@@ -1,7 +1,18 @@
 import type { Hex } from "viem";
-import { asRecord, bodyOf, cleanLabel, familyOf } from "@/lib/museum/onchain/fields";
+import {
+  asRecord,
+  bodyOf,
+  bodyText,
+  cleanLabel,
+  familyOf,
+  museumExt,
+} from "@/lib/museum/onchain/fields";
 import type { OnchainMuseumRecord } from "@/lib/museum/onchain/museum";
-import type { CatalogueLink, CatalogueSignedStatement, RecordProof } from "./types";
+import type {
+  CatalogueLink,
+  CatalogueSignedStatement,
+  RecordProof,
+} from "./types";
 
 /**
  * Signed statements in the records: a PRV_DOCUMENT (a title instrument such
@@ -20,9 +31,12 @@ function text(value: unknown): string | null {
 }
 
 function strings(value: unknown): string[] {
-  if (typeof value === "string") return value.trim() === "" ? [] : [value.trim()];
+  if (typeof value === "string")
+    return value.trim() === "" ? [] : [value.trim()];
   return Array.isArray(value)
-    ? value.filter((item): item is string => typeof item === "string" && item.trim() !== "")
+    ? value.filter(
+        (item): item is string => typeof item === "string" && item.trim() !== ""
+      )
     : [];
 }
 
@@ -35,7 +49,9 @@ function httpsLinks(value: unknown): CatalogueLink[] {
   return listOf(value)
     .map((item): CatalogueLink | null => {
       const object = asRecord(item);
-      const href = text(object?.["url"] ?? object?.["uri"] ?? object?.["href"] ?? item);
+      const href = text(
+        object?.["url"] ?? object?.["uri"] ?? object?.["href"] ?? item
+      );
       if (href?.startsWith("https://") !== true) return null;
       try {
         const url = new URL(href);
@@ -48,12 +64,76 @@ function httpsLinks(value: unknown): CatalogueLink[] {
 }
 
 /** The signature block of a payload: `body.signature` as an object, or flat fields. */
-function signatureBlock(record: OnchainMuseumRecord): Record<string, unknown> | null {
+function signatureBlock(
+  record: OnchainMuseumRecord
+): Record<string, unknown> | null {
   const body = bodyOf(record);
-  const nested = asRecord(body["signature"]) ?? asRecord(body["signed_statement"]);
-  if (nested !== null) return { ...nested, ...{ message: nested["message"] ?? body["message"] ?? body["signed_text"] } };
+  const nested =
+    asRecord(body["signature"]) ?? asRecord(body["signed_statement"]);
+  if (nested !== null)
+    return {
+      ...nested,
+      ...{
+        message: nested["message"] ?? body["message"] ?? body["signed_text"],
+      },
+    };
   if (typeof body["signature"] === "string") return body;
   return null;
+}
+
+/** A CAIP-10 account (`eip155:1:0x…`) as its address; other values unchanged. */
+function accountAddress(value: string | null): string | null {
+  return value?.replace(/^eip155:\d+:/u, "") ?? null;
+}
+
+/** HTTPS evidence links that support a fact, such as `signature_publication`. */
+function evidenceLinks(
+  record: OnchainMuseumRecord,
+  supports: string
+): CatalogueLink[] {
+  const evidence = record.content?.payload["evidence"];
+  return httpsLinks(
+    (Array.isArray(evidence) ? evidence : [])
+      .map((item) => asRecord(item))
+      .filter((item) => item?.["supports"] === supports)
+      .map((item) => ({ url: item?.["ref"], label: item?.["label"] }))
+  );
+}
+
+/**
+ * Release 3's shape: a title document (the Deed of Gift is a `report`) whose
+ * own verified content is the signed message, with `signature`,
+ * `signature_scheme`, a CAIP-10 `signer`, `lots` and `instrument` (a type,
+ * never the title) in `ext.6529networkmuseum`; the title is `body.title`.
+ */
+function extStatement(
+  record: OnchainMuseumRecord,
+  proof: RecordProof,
+  label: string
+): CatalogueSignedStatement | null {
+  const ext = museumExt(record);
+  if (ext === null || typeof ext["signature"] !== "string") return null;
+  const signature = text(ext["signature"]);
+  const signer = accountAddress(text(ext["signer"]));
+  const message = record.text?.state === "verified" ? record.text.text : null;
+  if (signature === null || signer === null || message === null) return null;
+  if (!SIGNATURE.test(signature) || !ADDRESS.test(signer)) return null;
+  if (
+    !/eip-?191|personal_sign/iu.test(text(ext["signature_scheme"]) ?? "eip191")
+  )
+    return null;
+  return {
+    title: cleanLabel(bodyText(record, "title") ?? label),
+    message,
+    signature: signature as Hex,
+    scheme: "eip191",
+    signer: signer as Hex,
+    signerNames: strings(ext["signer_ens"]),
+    signedOn: text(ext["signed_on"] ?? record.profile?.effectiveAt ?? null),
+    publishedAt: evidenceLinks(record, "signature_publication"),
+    lots: strings(ext["lots"]),
+    proof,
+  };
 }
 
 export function signedStatementOf(
@@ -63,10 +143,12 @@ export function signedStatementOf(
 ): CatalogueSignedStatement | null {
   if (familyOf(record) !== "PRV_DOCUMENT") return null;
   const block = signatureBlock(record);
-  if (block === null) return null;
+  if (block === null) return extStatement(record, proof, label);
   const signature = text(block["signature"] ?? block["value"]);
   const signerBlock = asRecord(block["signer"]);
-  const signer = text(signerBlock?.["address"] ?? block["signer_address"] ?? block["signer"]);
+  const signer = accountAddress(
+    text(signerBlock?.["address"] ?? block["signer_address"] ?? block["signer"])
+  );
   const message =
     text(block["message"] ?? block["message_utf8"] ?? block["signed_text"]) ??
     (record.text?.state === "verified" ? record.text.text : null);
@@ -80,11 +162,18 @@ export function signedStatementOf(
     signature: signature as Hex,
     scheme: "eip191",
     signer: signer as Hex,
-    signerNames: strings(signerBlock?.["ens"] ?? block["signer_ens"]).map((name) =>
-      name.replace(/\s*\(.*\)\s*$/u, "")
+    signerNames: strings(signerBlock?.["ens"] ?? block["signer_ens"]).map(
+      (name) => name.replace(/\s*\(.*\)\s*$/u, "")
     ),
-    signedOn: text(block["signed_on"] ?? block["signed_at"] ?? record.profile?.effectiveAt ?? null),
-    publishedAt: httpsLinks(block["published"] ?? block["published_at"] ?? block["sources"]),
+    signedOn: text(
+      block["signed_on"] ??
+        block["signed_at"] ??
+        record.profile?.effectiveAt ??
+        null
+    ),
+    publishedAt: httpsLinks(
+      block["published"] ?? block["published_at"] ?? block["sources"]
+    ),
     lots: strings(block["lots"] ?? block["accession_numbers"]),
     proof,
   };

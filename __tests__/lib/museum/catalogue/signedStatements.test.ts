@@ -91,7 +91,10 @@ describe("signedStatementOf", () => {
     ).toBeNull();
     expect(
       signedStatementOf(
-        documentRecord({ ...deed, signature: `${deed.signature.slice(0, -1)}z` }),
+        documentRecord({
+          ...deed,
+          signature: `${deed.signature.slice(0, -1)}z`,
+        }),
         proof,
         "Deed"
       )

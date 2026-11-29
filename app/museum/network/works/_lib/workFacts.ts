@@ -300,7 +300,10 @@ export function workDescription(
       position: 4,
     });
   }
-  return fitDescription({ text: identitySentence(work), position: 0 }, optional);
+  return fitDescription(
+    { text: identitySentence(work), position: 0 },
+    optional
+  );
 }
 
 /** A creator as schema.org names one: a Person or an Organization. */

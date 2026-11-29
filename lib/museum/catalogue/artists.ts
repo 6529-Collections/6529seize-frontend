@@ -1,9 +1,14 @@
-import { bodyOf, slug } from "@/lib/museum/onchain/fields";
+import { asRecord, bodyOf, museumExt } from "@/lib/museum/onchain/fields";
+import { profileSubjectId } from "@/lib/museum/onchain/profile";
 import type { ArtistDraft, BaseContext, TextContext } from "./context";
 import { publicCollectionsFor } from "./publicCollections";
 import {
+  catalogueSlug,
   entityKind,
+  hasWords,
+  isSuperseded,
   lastSegment,
+  localIdOf,
   museumProfile,
   nameKey,
   oldRoute,
@@ -22,48 +27,108 @@ export function artistLink(draft: ArtistDraft): CatalogueLink {
   return { label: draft.name, href: draft.href };
 }
 
-function artistDraftOf(context: BaseContext, key: string, group: Rec[]): ArtistDraft {
+function artistDraftOf(
+  context: BaseContext,
+  key: string,
+  group: Rec[]
+): ArtistDraft {
   const { view } = context;
-  const primary = group.find((record) => oldRoute(record) !== null) ?? group[0]!;
+  // The person's current record is the page; a superseded record it folds in keeps its old address.
+  const current = group.filter((record) => !isSuperseded(record));
+  const primary =
+    current.find((record) => oldRoute(record) !== null) ??
+    current[0] ??
+    group[0]!;
+  const routed = group.find((record) => oldRoute(record) !== null) ?? primary;
   const isOrganization =
     group.some((record) => entityKind(record) === "group") ||
     /organi[sz]ation|collective|agency|publisher|platform/iu.test(
       stringOf(museumProfile(primary)["agent_kind"]) ?? ""
     );
-  const route = oldRoute(primary);
+  const route = oldRoute(routed);
   const routeSlug =
     lastSegment(route, isOrganization ? "organizations" : "artists") ??
     lastSegment(route, "artists") ??
     lastSegment(route, "organizations");
-  const artistSlug = routeSlug ?? slug(titleOf(view, primary));
+  const artistSlug =
+    routeSlug ??
+    catalogueSlug(titleOf(view, primary), localIdOf(primary) ?? key);
   const href = isOrganization
     ? museumRoutes.organization(artistSlug)
     : museumRoutes.artist(artistSlug);
   for (const record of group) context.mapRoute(record, href);
-  return { key, records: group, primary, slug: artistSlug, href, name: titleOf(view, primary), isOrganization };
+  return {
+    key,
+    records: group,
+    primary,
+    slug: artistSlug,
+    href,
+    name: titleOf(view, primary),
+    isOrganization,
+  };
 }
 
-/** Artist drafts, keyed by name; maps each agent record's address as it goes. */
+/**
+ * Artist drafts, keyed by name; maps each agent record's address as it goes.
+ * A superseded agent record (release 3's `AGT-`) folds into the person's
+ * current `ART-` record and is never a page of its own.
+ */
 export function artistDraftsOf(context: BaseContext): ArtistDraft[] {
   const { view, byKind } = context;
   const institution = context.records.find(
-    (record) => entityKind(record) === "group" && oldRoute(record) === "/museum/network"
+    (record) =>
+      entityKind(record) === "group" && oldRoute(record) === "/museum/network"
   );
   const agentRecords = [...byKind("agent"), ...byKind("group")].filter(
     (record) => record.subjectId !== institution?.subjectId
   );
   const artistGroups = new Map<string, Rec[]>();
+  const keyOf = new Map<string, string>();
   for (const record of agentRecords) {
-    const key = nameKey(titleOf(view, record));
+    const key =
+      nameKey(titleOf(view, record)) || (localIdOf(record) ?? record.subjectId);
     artistGroups.set(key, [...(artistGroups.get(key) ?? []), record]);
+    keyOf.set(record.subjectId, key);
   }
-  return [...artistGroups.entries()].map(([key, group]) => artistDraftOf(context, key, group));
+  for (const record of context.superseded) {
+    const kind = entityKind(record);
+    if (kind !== "agent" && kind !== "group") continue;
+    const key =
+      keyOf.get(context.currentOf(record).subjectId) ??
+      nameKey(titleOf(view, record));
+    artistGroups.get(key)?.push(record);
+  }
+  return [...artistGroups.entries()].map(([key, group]) =>
+    artistDraftOf(context, key, group)
+  );
 }
 
-export function artistsBySubject(drafts: readonly ArtistDraft[]): Map<string, ArtistDraft> {
+/** Subject IDs of the agent records a current record says it carries (`merged_agent_records`). */
+function mergedSubjects(record: Rec): string[] {
+  const merged = museumExt(record)?.["merged_agent_records"];
+  const ns = record.profile?.ns;
+  if (!Array.isArray(merged) || ns === undefined) return [];
+  return merged
+    .map((item) =>
+      typeof item === "string" ? item : stringOf(asRecord(item)?.["local_id"])
+    )
+    .filter(
+      (localId): localId is string => localId !== null && localId.trim() !== ""
+    )
+    .map((localId) => profileSubjectId(ns, "PRV_ENTITY", localId));
+}
+
+export function artistsBySubject(
+  drafts: readonly ArtistDraft[]
+): Map<string, ArtistDraft> {
   const artistBySubject = new Map<string, ArtistDraft>();
   for (const draft of drafts) {
-    for (const record of draft.records) artistBySubject.set(record.subjectId, draft);
+    for (const record of draft.records) {
+      artistBySubject.set(record.subjectId, draft);
+      for (const merged of mergedSubjects(record)) {
+        if (!artistBySubject.has(merged)) artistBySubject.set(merged, draft);
+      }
+    }
   }
   return artistBySubject;
 }
@@ -74,24 +139,42 @@ export function buildArtists(
   works: readonly CatalogueWork[]
 ): CatalogueArtist[] {
   const { textsFor } = context;
-  return drafts.map((draft) => {
-    const artistWorks = works.filter((work) => work.artists.some((item) => item.href === draft.href));
-    const study =
-      textsFor((home) => home.kind === "artist" && home.names.some((name) => nameKey(name) === draft.key))[0] ??
-      textsFor((home) => home.kind === "artist" && home.names.some((name) => nameKey(name).includes(draft.key)))[0] ??
-      textsFor((home) => home.kind === "series" && nameKey(home.title) === draft.key)[0] ??
-      null;
-    return {
-      slug: draft.slug,
-      href: draft.href,
-      name: draft.name,
-      isOrganization: draft.isOrganization,
-      nationalityAndDates: stringOf(bodyOf(draft.primary)["nationality_and_dates"]) ?? null,
-      publicCollections: publicCollectionsFor(draft.name, draft.records),
-      study,
-      works: artistWorks,
-      series: uniqueBy(artistWorks.flatMap((work) => work.series), (item) => item.href),
-      proof: proofOf(draft.primary),
-    };
-  }).filter((artist) => artist.works.length > 0 || artist.study !== null);
+  return drafts
+    .map((draft) => {
+      const artistWorks = works.filter((work) =>
+        work.artists.some((item) => item.href === draft.href)
+      );
+      const study =
+        textsFor(
+          (home) =>
+            home.kind === "artist" &&
+            home.names.some((name) => nameKey(name) === draft.key)
+        )[0] ??
+        textsFor(
+          (home) =>
+            home.kind === "artist" &&
+            home.names.some((name) => hasWords(nameKey(name), draft.key))
+        )[0] ??
+        textsFor(
+          (home) => home.kind === "series" && nameKey(home.title) === draft.key
+        )[0] ??
+        null;
+      return {
+        slug: draft.slug,
+        href: draft.href,
+        name: draft.name,
+        isOrganization: draft.isOrganization,
+        nationalityAndDates:
+          stringOf(bodyOf(draft.primary)["nationality_and_dates"]) ?? null,
+        publicCollections: publicCollectionsFor(draft.records),
+        study,
+        works: artistWorks,
+        series: uniqueBy(
+          artistWorks.flatMap((work) => work.series),
+          (item) => item.href
+        ),
+        proof: proofOf(draft.primary),
+      };
+    })
+    .filter((artist) => artist.works.length > 0 || artist.study !== null);
 }

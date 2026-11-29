@@ -65,7 +65,10 @@ export function isAbortError(error: unknown): boolean {
   return error instanceof DOMException && error.name === "AbortError";
 }
 
-function withSignal(fetchImpl: typeof fetch, signal: AbortSignal): typeof fetch {
+function withSignal(
+  fetchImpl: typeof fetch,
+  signal: AbortSignal
+): typeof fetch {
   return (input, init) =>
     fetchImpl(input, {
       ...init,

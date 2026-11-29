@@ -5,6 +5,7 @@ import type {
   CatalogueArtist,
   CatalogueDecision,
   CatalogueImage,
+  CataloguePublicHolding,
   CatalogueStatus,
   CatalogueWork,
   DecisionOutcome,
@@ -36,6 +37,8 @@ export function work(
     readonly date?: string | null;
     readonly status?: CatalogueStatus | null;
     readonly image?: CatalogueImage | null;
+    readonly copyright?: string | null;
+    readonly creditLine?: string | null;
   } = {}
 ): CatalogueWork {
   return {
@@ -47,23 +50,42 @@ export function work(
       href: `/museum/network/artists/${name.toLowerCase().replaceAll(" ", "-")}`,
     })),
     date: options.date ?? null,
-    status: options.status ?? "inCollection",
+    status: options.status === undefined ? "inCollection" : options.status,
     image: options.image === undefined ? IMAGE : options.image,
-    creditLine: null,
+    creditLine: options.creditLine ?? null,
+    copyright: options.copyright ?? null,
   } as unknown as CatalogueWork;
 }
 
+/** A holding: "Institution" or "Institution: Work", cited at an https source. */
+export function holding(label: string): CataloguePublicHolding {
+  const split = label.indexOf(": ");
+  const institution = split === -1 ? label : label.slice(0, split);
+  const work = split === -1 ? null : label.slice(split + 2);
+  const slug = encodeURIComponent(label.toLowerCase().replaceAll(" ", "-"));
+  return { institution, work, href: `https://example.org/${slug}` };
+}
+
+/** An artist; by default with one work in the Collection. */
 export function artist(
   name: string,
-  publicCollections: readonly string[] = []
+  publicCollections: readonly string[] = [],
+  options: {
+    readonly isOrganization?: boolean;
+    readonly works?: readonly CatalogueWork[];
+  } = {}
 ): CatalogueArtist {
   const slug = name.toLowerCase().replaceAll(" ", "-");
+  const isOrganization = options.isOrganization ?? false;
   return {
     slug,
-    href: `/museum/network/artists/${slug}`,
+    href: isOrganization
+      ? `/museum/network/organizations/${slug}`
+      : `/museum/network/artists/${slug}`,
     name,
-    isOrganization: false,
-    publicCollections,
+    isOrganization,
+    publicCollections: publicCollections.map(holding),
+    works: options.works ?? [work(`${slug}-work`)],
   } as unknown as CatalogueArtist;
 }
 
@@ -81,7 +103,7 @@ export function acquisition(
     slug,
     href: `/museum/network/acquisitions/${slug}`,
     title: `Acquisition ${slug}`,
-    status: options.status ?? "inCollection",
+    status: options.status === undefined ? "inCollection" : options.status,
     path,
     source: null,
     decisions: (options.decisions ?? []).map((decision) => ({

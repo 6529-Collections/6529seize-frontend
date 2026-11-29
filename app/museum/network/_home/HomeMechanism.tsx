@@ -4,13 +4,14 @@ import "@/i18n/namespaces/museum-catalogue";
 import Link from "next/link";
 import { useId, useState, type ReactNode } from "react";
 import { ArtworkViewer } from "@/components/museum/catalogue/ArtworkViewer";
+import { StatusLabel } from "@/components/museum/catalogue/StatusLabel";
 import { formatInteger } from "@/i18n/format";
 import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t, type MessageKey } from "@/i18n/messages";
-import { museumRoutes } from "@/lib/museum/catalogue/routes";
 import type {
   AcquisitionPath,
   CatalogueImage,
+  CatalogueStatus,
 } from "@/lib/museum/catalogue/types";
 import { countText } from "./homeFormat";
 import { routeGeometry, type RouteGeometry } from "./mechanismGeometry";
@@ -27,6 +28,9 @@ export interface MechanismWork {
   readonly date: string | null;
   readonly image: CatalogueImage;
   readonly acquisitionSlug: string;
+  /** Only works in the Collection sit at the Collection stage. */
+  readonly stage: "acquisition" | "collection";
+  readonly status: CatalogueStatus | null;
 }
 
 export interface MechanismPath {
@@ -37,6 +41,12 @@ export interface MechanismPath {
   readonly works: readonly MechanismWork[];
   /** Works on the path without a thumbnail here. */
   readonly more: number;
+  /** Where "+N" leads: the path's works in the Collection, or Acquisitions. */
+  readonly moreHref: string;
+  /** Its acquisitions have no status yet: the works are selected, not acquired. */
+  readonly selectionOnly: boolean;
+  /** The route is drawn to the Collection: an untravelled path, or one with works there. */
+  readonly reachesCollection: boolean;
 }
 
 interface HomeMechanismProps {
@@ -85,6 +95,15 @@ const SMALL_CAPS =
 
 function pathSummary(path: MechanismPath): string | null {
   if (path.acquisitionSlugs.length === 0) return null;
+  if (path.selectionOnly) {
+    return path.workTotal === 0
+      ? null
+      : countText(
+          path.workTotal,
+          "museum.catalogue.home.worksSelectedOne",
+          "museum.catalogue.home.worksSelected"
+        );
+  }
   const parts = [
     countText(
       path.acquisitionSlugs.length,
@@ -175,8 +194,7 @@ function Routes({
                 orientation === "horizontal"
                   ? [along, across]
                   : [across, along];
-              const tick =
-                orientation === "horizontal" ? "h 0.01" : "v 0.01";
+              const tick = orientation === "horizontal" ? "h 0.01" : "v 0.01";
               return (
                 <g key={`${along}-${across}`}>
                   <path
@@ -201,6 +219,18 @@ function Routes({
       })}
     </svg>
   );
+}
+
+/** The thumbnail's name says what it does: it selects the work's route. */
+function routeButtonName(work: MechanismWork): string {
+  return work.artists === ""
+    ? t(locale, "museum.catalogue.home.showRouteNoArtist", {
+        title: work.title,
+      })
+    : t(locale, "museum.catalogue.home.showRoute", {
+        title: work.title,
+        artists: work.artists,
+      });
 }
 
 function Thumbnail({
@@ -234,7 +264,8 @@ function Thumbnail({
         type="button"
         aria-pressed={pressed}
         aria-controls={panelId}
-        aria-label={work.caption}
+        aria-label={routeButtonName(work)}
+        title={routeButtonName(work)}
         onClick={onSelect}
         onPointerEnter={() => onPreview(true)}
         onPointerLeave={() => onPreview(false)}
@@ -250,11 +281,49 @@ function Thumbnail({
   );
 }
 
+/** Works at the Acquisition stage, by status: a status word heads each group. */
+const ACQUISITION_GROUPS: readonly {
+  readonly status: CatalogueStatus | null;
+  readonly label: MessageKey;
+}[] = [
+  { status: "coming", label: "museum.catalogue.home.worksComingOnPath" },
+  { status: "proposed", label: "museum.catalogue.home.worksProposedOnPath" },
+  { status: null, label: "museum.catalogue.home.worksSelectedOnPath" },
+];
+
+const STAGE_LABEL =
+  "tw-text-xs tw-font-medium tw-tracking-[0.06em] tw-text-iron-500 [font-variant-caps:all-small-caps] lg:tw-hidden";
+
+function MoreWorks({ path }: { readonly path: MechanismPath }) {
+  if (path.more <= 0) return null;
+  return (
+    <Link
+      href={path.moreHref}
+      className={`hover:tw-text-primary-200 tw-pointer-events-auto tw-inline-flex tw-min-h-11 tw-min-w-11 tw-items-center tw-justify-center tw-rounded-sm tw-px-1 tw-text-sm tw-font-medium tw-text-primary-300 tw-underline tw-decoration-primary-300/40 tw-underline-offset-4 ${FOCUS}`}
+    >
+      <span aria-hidden="true">
+        {t(locale, "museum.catalogue.home.moreWorksVisible", {
+          count: formatInteger(locale, path.more),
+        })}
+      </span>
+      <span className="tw-sr-only">
+        {countText(
+          path.more,
+          "museum.catalogue.home.moreWorksOne",
+          "museum.catalogue.home.moreWorks"
+        )}
+      </span>
+    </Link>
+  );
+}
+
 /**
  * The four paths into the Collection drawn through the five stages. Each
  * path and each work is a toggle button; the selected route lights up in
  * the accent color, the others dim, and the facts panel shows what the
- * records establish for it.
+ * records establish for it. Only works in the Collection sit at the
+ * Collection stage; works coming or selected sit at the Acquisition stage,
+ * and a route with none in the Collection stops there.
  */
 export function HomeMechanism({
   paths,
@@ -285,8 +354,9 @@ export function HomeMechanism({
     return "rest";
   });
   const travelled = paths.map((path) => path.acquisitionSlugs.length > 0);
-  const horizontal = routeGeometry("horizontal", paths.length);
-  const vertical = routeGeometry("vertical", paths.length);
+  const reaches = paths.map((path) => path.reachesCollection);
+  const horizontal = routeGeometry("horizontal", paths.length, reaches);
+  const vertical = routeGeometry("vertical", paths.length, reaches);
 
   const selectPath = (path: MechanismPath) => {
     setSelection({ kind: "path", path: path.path });
@@ -312,6 +382,91 @@ export function HomeMechanism({
         work: work.caption,
         path: t(locale, PATH_KEYS[path.path]),
       })
+    );
+  };
+
+  const thumbnails = (
+    path: MechanismPath,
+    works: readonly MechanismWork[],
+    label: MessageKey,
+    dimmed: boolean
+  ) => (
+    <ul
+      aria-label={t(locale, label, { path: t(locale, PATH_KEYS[path.path]) })}
+      className="tw-m-0 tw-flex tw-list-none tw-flex-wrap tw-gap-1.5 tw-p-0"
+    >
+      {works.map((work) => (
+        <Thumbnail
+          key={work.id}
+          work={work}
+          pressed={
+            selection.kind === "work" &&
+            selection.workId === work.id &&
+            selection.path === path.path
+          }
+          dimmed={dimmed}
+          panelId={panelId}
+          onSelect={() => selectWork(path, work)}
+          onPreview={(on) => setPreview(on ? path.path : null)}
+        />
+      ))}
+    </ul>
+  );
+
+  /** The path's thumbnails at the Acquisition and Collection stages. */
+  const renderStages = (path: MechanismPath, dimmed: boolean) => {
+    const atAcquisition = ACQUISITION_GROUPS.flatMap((group) => {
+      const works = path.works.filter(
+        (work) => work.stage === "acquisition" && work.status === group.status
+      );
+      return works.length === 0 ? [] : [{ ...group, works }];
+    });
+    const inCollection = path.works.filter(
+      (work) => work.stage === "collection"
+    );
+    const showCollection =
+      inCollection.length > 0 ||
+      (atAcquisition.length === 0 && path.reachesCollection);
+    return (
+      <>
+        {atAcquisition.length === 0 && showCollection ? null : (
+          <div className="tw-flex tw-flex-col tw-gap-2 tw-pl-9 lg:tw-relative lg:tw-z-10 lg:tw-col-start-5 lg:tw-justify-self-center lg:tw-bg-black lg:tw-p-2">
+            <span aria-hidden="true" className={STAGE_LABEL}>
+              {t(locale, "museum.catalogue.home.stage.acquisition")}
+            </span>
+            {atAcquisition.map((group) => (
+              <div
+                key={group.status ?? "none"}
+                className="tw-flex tw-flex-col tw-items-start tw-gap-1.5"
+              >
+                {group.status === null ? null : (
+                  <StatusLabel status={group.status} />
+                )}
+                {thumbnails(path, group.works, group.label, dimmed)}
+              </div>
+            ))}
+            {showCollection ? null : <MoreWorks path={path} />}
+          </div>
+        )}
+        {showCollection ? (
+          <div className="tw-flex tw-flex-col tw-gap-2 tw-pl-9 lg:tw-col-start-6 lg:tw-pl-4">
+            <span aria-hidden="true" className={STAGE_LABEL}>
+              {t(locale, "museum.catalogue.home.stage.collection")}
+            </span>
+            <div className="tw-flex tw-flex-wrap tw-items-center tw-gap-1.5">
+              {inCollection.length === 0
+                ? null
+                : thumbnails(
+                    path,
+                    inCollection,
+                    "museum.catalogue.home.worksInCollectionOnPath",
+                    dimmed
+                  )}
+              <MoreWorks path={path} />
+            </div>
+          </div>
+        ) : null}
+      </>
     );
   };
 
@@ -400,51 +555,9 @@ export function HomeMechanism({
                     )}
                   </span>
                 </button>
-                {path.works.length === 0 && path.more === 0 ? null : (
-                  <div className="tw-flex tw-flex-wrap tw-items-center tw-gap-1.5 tw-pl-9 lg:tw-col-start-6 lg:tw-pl-4">
-                    <ul
-                      aria-label={t(locale, "museum.catalogue.home.worksOnPath", {
-                        path: t(locale, PATH_KEYS[path.path]),
-                      })}
-                      className="tw-m-0 tw-flex tw-list-none tw-flex-wrap tw-gap-1.5 tw-p-0"
-                    >
-                      {path.works.map((work) => (
-                        <Thumbnail
-                          key={work.id}
-                          work={work}
-                          pressed={
-                            selection.kind === "work" &&
-                            selection.workId === work.id &&
-                            selection.path === path.path
-                          }
-                          dimmed={dimmed}
-                          panelId={panelId}
-                          onSelect={() => selectWork(path, work)}
-                          onPreview={(on) => setPreview(on ? path.path : null)}
-                        />
-                      ))}
-                    </ul>
-                    {path.more > 0 ? (
-                      <Link
-                        href={museumRoutes.collection}
-                        className={`tw-pointer-events-auto tw-inline-flex tw-min-h-11 tw-min-w-11 tw-items-center tw-justify-center tw-rounded-sm tw-px-1 tw-text-sm tw-font-medium tw-text-primary-300 tw-no-underline hover:tw-text-primary-200 hover:tw-underline ${FOCUS}`}
-                      >
-                        <span aria-hidden="true">
-                          {t(locale, "museum.catalogue.home.moreWorksVisible", {
-                            count: formatInteger(locale, path.more),
-                          })}
-                        </span>
-                        <span className="tw-sr-only">
-                          {countText(
-                            path.more,
-                            "museum.catalogue.home.moreWorksOne",
-                            "museum.catalogue.home.moreWorks"
-                          )}
-                        </span>
-                      </Link>
-                    ) : null}
-                  </div>
-                )}
+                {path.works.length === 0 && path.more === 0
+                  ? null
+                  : renderStages(path, dimmed)}
               </li>
             );
           })}
@@ -474,15 +587,13 @@ export function HomeMechanism({
             <p className="tw-m-0 tw-mt-5 tw-text-base tw-leading-7 tw-text-iron-100">
               <Link
                 href={selectedWork.href}
-                className={`tw-text-iron-50 tw-underline tw-decoration-primary-300/50 tw-underline-offset-4 hover:tw-text-primary-200 ${FOCUS}`}
+                className={`hover:tw-text-primary-200 tw-text-iron-50 tw-underline tw-decoration-primary-300/50 tw-underline-offset-4 ${FOCUS}`}
               >
                 {selectedWork.artists === "" ? null : (
                   <>{selectedWork.artists}, </>
                 )}
                 <i>{selectedWork.title}</i>
-                {selectedWork.date === null ? null : (
-                  <>, {selectedWork.date}</>
-                )}
+                {selectedWork.date === null ? null : <>, {selectedWork.date}</>}
               </Link>
             </p>
           )}

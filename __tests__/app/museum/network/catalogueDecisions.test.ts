@@ -143,7 +143,7 @@ describe("decision lead", () => {
       subjects: [casey],
     });
     expect(decisionLeadText(lead!)).toBe(
-      "On 18 November 2026 the 6529 Network voted to accept the gift of Seven works by Casey Reas."
+      "On 18 November 2026 the 6529 Network voted for the gift of Seven works by Casey Reas."
     );
   });
 
@@ -182,7 +182,7 @@ describe("decision lead", () => {
       decision({ id: "1", acquisitions: [casey, magnum] })
     );
     expect(decisionLeadText(lead!)).toBe(
-      "On 18 November 2026 the 6529 Network voted to accept the gift of Seven works by Casey Reas and Magnum Photos 75."
+      "On 18 November 2026 the 6529 Network voted for the gift of Seven works by Casey Reas and Magnum Photos 75."
     );
   });
 
@@ -192,7 +192,7 @@ describe("decision lead", () => {
     );
     expect(lead?.date).toBeNull();
     expect(decisionLeadText(lead!)).toBe(
-      "The 6529 Network voted to accept the gift of Seven works by Casey Reas."
+      "The 6529 Network voted for the gift of Seven works by Casey Reas."
     );
   });
 
@@ -204,14 +204,14 @@ describe("decision lead", () => {
         )!
       )
     ).toBe(
-      "On 18 November 2026 the 6529 Network voted on a proposal to accept the gift of Seven works by Casey Reas and did not adopt it."
+      "On 18 November 2026 the 6529 Network voted on a proposal for the gift of Seven works by Casey Reas and did not adopt it."
     );
     const open = decisionLead(
       decision({ id: "1", outcome: "open", acquisitions: [casey] })
     );
     expect(open?.date).toBeNull();
     expect(decisionLeadText(open!)).toBe(
-      "The 6529 Network is voting on a proposal to accept the gift of Seven works by Casey Reas."
+      "The 6529 Network is voting on a proposal for the gift of Seven works by Casey Reas."
     );
   });
 
@@ -223,7 +223,7 @@ describe("decision lead", () => {
         )!
       )
     ).toBe(
-      "On 18 November 2026 the 6529 Network voted on a proposal to accept the gift of Seven works by Casey Reas."
+      "On 18 November 2026 the 6529 Network voted on a proposal for the gift of Seven works by Casey Reas."
     );
   });
 

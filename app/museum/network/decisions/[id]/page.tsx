@@ -6,6 +6,7 @@ import { Fragment } from "react";
 import { Breadcrumbs } from "@/components/museum/catalogue/Breadcrumbs";
 import { museumMetadata } from "@/components/museum/catalogue/metadata";
 import { StatusLabel } from "@/components/museum/catalogue/StatusLabel";
+import { WorkCard } from "@/components/museum/catalogue/WorkCard";
 import { LIST_LINK, TEXT_LINK } from "@/components/museum/catalogue/styles";
 import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t, type MessageKey } from "@/i18n/messages";
@@ -16,6 +17,7 @@ import type {
   CatalogueDecision,
   CatalogueLink,
 } from "@/lib/museum/catalogue/types";
+import { WorkGrid } from "../../artists/_components/CatalogueParts";
 import { findBySegment } from "../../_reading/params";
 import {
   LinkList,
@@ -31,14 +33,16 @@ import {
   layoutText,
   ReadingText,
 } from "../../_reading/ReadingText";
+import { textLinkResolver } from "../../_reading/textLinks";
 import { listSegments, museumDate } from "../../_reading/museumText";
 import {
   decisionDescription,
+  decisionKindWord,
   decisionLead,
-  decisionTypeWord,
-  votersText,
+  decisionVotersText,
   type DecisionLead,
 } from "../decisionLead";
+import { decisionWorks } from "../decisionList";
 import { decisionName } from "@/components/museum/catalogue/decisionName";
 
 const locale = DEFAULT_LOCALE;
@@ -136,7 +140,7 @@ function LeadSentence({ lead }: Readonly<{ lead: DecisionLead }>) {
 function DecisionFacts({
   decision,
 }: Readonly<{ decision: CatalogueDecision }>) {
-  const voters = votersText(decision.voters);
+  const voters = decisionVotersText(decision);
   if (decision.outcome === null && voters === null && decision.wave === null) {
     return null;
   }
@@ -204,6 +208,7 @@ export default async function DecisionPage({ params }: DecisionPageProps) {
   const lead = decisionLead(decision);
   const layout =
     decision.text === null ? null : layoutText(decision.text.markdown);
+  const works = decisionWorks(catalogue, decision);
 
   return (
     <ReadingPage>
@@ -222,19 +227,48 @@ export default async function DecisionPage({ params }: DecisionPageProps) {
       />
       <article>
         <ReadingHeader
-          eyebrow={decisionTypeWord(decision.type)}
+          eyebrow={decisionKindWord(decision)}
           title={decision.title}
         >
           {lead === null ? null : <LeadSentence lead={lead} />}
           <DecisionFacts decision={decision} />
         </ReadingHeader>
 
+        {works.length === 0 ? null : (
+          <section aria-labelledby="works" className="tw-mt-12 tw-min-w-0">
+            <h2
+              id="works"
+              className="tw-m-0 tw-mb-6 tw-scroll-mt-24 tw-text-2xl tw-font-semibold tw-tracking-tight tw-text-iron-50"
+            >
+              {t(
+                locale,
+                works.length === 1
+                  ? "museum.catalogue.decisions.work"
+                  : "museum.catalogue.decisions.works"
+              )}
+            </h2>
+            <WorkGrid>
+              {works.map((work) => (
+                <li key={work.id} className="tw-min-w-0">
+                  <WorkCard work={work} headingLevel={3} />
+                </li>
+              ))}
+            </WorkGrid>
+          </section>
+        )}
+
         {layout === null || isEmptyLayout(layout) ? null : (
           <ReadingSection
             id="proposal"
             heading={t(locale, "museum.catalogue.decisions.proposal")}
           >
-            <ReadingText layout={layout} headings="nested" subtitle />
+            <ReadingText
+              layout={layout}
+              headings="nested"
+              subtitle
+              sourcePath={decision.text?.path ?? null}
+              resolveLink={textLinkResolver(catalogue)}
+            />
           </ReadingSection>
         )}
 
@@ -251,14 +285,16 @@ export default async function DecisionPage({ params }: DecisionPageProps) {
           many="museum.catalogue.decisions.policies"
         />
 
-        <ReadingSection
-          id="voting"
-          heading={t(locale, "museum.catalogue.decisions.voting.heading")}
-        >
-          <p className="tw-m-0 tw-text-base tw-leading-7 tw-text-iron-300">
-            {t(locale, "museum.catalogue.decisions.voting.body")}
-          </p>
-        </ReadingSection>
+        {decision.decidedBy === "museum" ? null : (
+          <ReadingSection
+            id="voting"
+            heading={t(locale, "museum.catalogue.decisions.voting.heading")}
+          >
+            <p className="tw-m-0 tw-text-base tw-leading-7 tw-text-iron-300">
+              {t(locale, "museum.catalogue.decisions.voting.body")}
+            </p>
+          </ReadingSection>
+        )}
 
         <RecordBlock proof={decision.proof} source={catalogue.source} />
       </article>

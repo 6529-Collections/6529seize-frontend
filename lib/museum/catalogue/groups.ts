@@ -2,13 +2,13 @@ import {
   cleanLabel,
   documentPath,
   identifiersOf,
-  slug,
 } from "@/lib/museum/onchain/fields";
 import type { OnchainMuseumView } from "@/lib/museum/onchain/presentation";
 import { setRole } from "./classify";
 import type { BaseContext, GroupContext } from "./context";
 import { sourceIds } from "./observations";
 import {
+  catalogueSlug,
   lastSegment,
   localIdOf,
   nameKey,
@@ -22,60 +22,158 @@ import type { CatalogueLink } from "./types";
 
 /* Sets: the Collection, acquisitions (merged by shared works), series. */
 
+/** Member works per set, computed once per snapshot view. */
+const memberCache = new WeakMap<OnchainMuseumView, Map<string, Rec[]>>();
+
 /** The works a set holds, through `body.members` or member_of relations. */
 export function memberWorks(context: BaseContext, record: Rec): Rec[] {
   const { view, workRecords } = context;
+  let cache = memberCache.get(view);
+  if (cache === undefined) {
+    cache = new Map();
+    memberCache.set(view, cache);
+  }
+  const cached = cache.get(record.subjectId);
+  if (cached !== undefined) return cached;
   const viaMembers = membersOf(view, record);
   const viaRelations = related(view, record, "member_of", "in");
-  return uniqueBy(
+  const works = uniqueBy(
     [...viaMembers, ...viaRelations]
       .map((item) => workOf(view, item, workRecords))
       .filter((item): item is Rec => item !== null),
     (item) => item.subjectId
   );
+  cache.set(record.subjectId, works);
+  return works;
 }
 
-export function groupContext(context: BaseContext): GroupContext {
-  const { byKind } = context;
-  const setRecords = [...byKind("set"), ...byKind("collection"), ...byKind("exhibition")];
-  const permanentCollection = setRecords.find((record) => setRole(record) === "collection") ?? null;
-  const acquisitionSets = setRecords.filter((record) => setRole(record) === "acquisition");
+/** The group that shares a work or an accession number with a set. */
+function sharingGroup(
+  context: BaseContext,
+  groups: readonly Rec[][],
+  record: Rec
+): Rec[] | undefined {
+  const works = new Set(
+    memberWorks(context, record).map((work) => work.subjectId)
+  );
+  const numbers = identifiersOf(record, "accession_number");
+  return groups.find((existing) =>
+    existing.some(
+      (other) =>
+        memberWorks(context, other).some((work) => works.has(work.subjectId)) ||
+        identifiersOf(other, "accession_number").some((value) =>
+          numbers.includes(value)
+        )
+    )
+  );
+}
+
+/**
+ * Release 3: each curated acquisition (a set with the lot term) is one
+ * acquisition. The accessioned lot joins it by accession number or shared
+ * works, and a superseded accession entity joins the acquisition it names;
+ * neither is ever an acquisition of its own.
+ */
+function classifiedGroups(
+  context: BaseContext,
+  setRecords: readonly Rec[]
+): Rec[][] {
   const groups: Rec[][] = [];
-  for (const record of acquisitionSets) {
-    const works = new Set(memberWorks(context, record).map((work) => work.subjectId));
-    const numbers = identifiersOf(record, "accession_number");
-    const group = groups.find((existing) =>
-      existing.some(
-        (other) =>
-          memberWorks(context, other).some((work) => works.has(work.subjectId)) ||
-          identifiersOf(other, "accession_number").some((value) => numbers.includes(value))
-      )
-    );
+  for (const record of setRecords.filter(
+    (item) => setRole(item, true) === "acquisition"
+  )) {
+    const group = sharingGroup(context, groups, record);
     if (group === undefined) groups.push([record]);
     else group.push(record);
   }
-  return { ...context, setRecords, permanentCollection, groups, programs: byKind("program") };
+  for (const record of setRecords.filter(
+    (item) => setRole(item, true) === "lot"
+  )) {
+    sharingGroup(context, groups, record)?.push(record);
+  }
+  for (const record of context.superseded) {
+    const target = context.currentOf(record);
+    groups
+      .find((group) =>
+        group.some((member) => member.subjectId === target.subjectId)
+      )
+      ?.push(record);
+  }
+  return groups;
 }
 
-export function programTitlesFor(context: GroupContext, group: readonly Rec[]): string[] {
+export function groupContext(context: BaseContext): GroupContext {
+  const { byKind, classified } = context;
+  const setRecords = [
+    ...byKind("set"),
+    ...byKind("collection"),
+    ...byKind("exhibition"),
+  ];
+  const permanentCollection =
+    setRecords.find((record) => setRole(record, classified) === "collection") ??
+    null;
+  if (classified) {
+    const groups = classifiedGroups(context, setRecords);
+    return {
+      ...context,
+      setRecords,
+      permanentCollection,
+      groups,
+      programs: byKind("program"),
+    };
+  }
+  const acquisitionSets = setRecords.filter(
+    (record) => setRole(record) === "acquisition"
+  );
+  const groups: Rec[][] = [];
+  for (const record of acquisitionSets) {
+    const group = sharingGroup(context, groups, record);
+    if (group === undefined) groups.push([record]);
+    else group.push(record);
+  }
+  return {
+    ...context,
+    setRecords,
+    permanentCollection,
+    groups,
+    programs: byKind("program"),
+  };
+}
+
+export function programTitlesFor(
+  context: GroupContext,
+  group: readonly Rec[]
+): string[] {
   const { view } = context;
   const ids = new Set(group.flatMap((record) => [...sourceIds(record)]));
   return context.programs
     .filter((program) => {
       const local = localIdOf(program);
-      return (local !== null && ids.has(local)) ||
-        group.some((record) => nameKey(titleOf(view, record)) === nameKey(titleOf(view, program)));
+      return (
+        (local !== null && ids.has(local)) ||
+        group.some(
+          (record) =>
+            nameKey(titleOf(view, record)) === nameKey(titleOf(view, program))
+        )
+      );
     })
     .map((program) => titleOf(view, program));
 }
 
-export function groupIndexOf(groups: GroupContext["groups"], record: Rec): number {
-  return groups.findIndex((group) =>
-    group.some((member) => member.subjectId === record.subjectId) ||
-    group.some((member) => {
-      const local = localIdOf(member);
-      return local !== null && identifiersOf(record, "accession_number").includes(local);
-    })
+export function groupIndexOf(
+  groups: GroupContext["groups"],
+  record: Rec
+): number {
+  return groups.findIndex(
+    (group) =>
+      group.some((member) => member.subjectId === record.subjectId) ||
+      group.some((member) => {
+        const local = localIdOf(member);
+        return (
+          local !== null &&
+          identifiersOf(record, "accession_number").includes(local)
+        );
+      })
   );
 }
 
@@ -83,21 +181,33 @@ export function groupIndexOf(groups: GroupContext["groups"], record: Rec): numbe
 export function groupOfProgram(context: GroupContext, program: Rec): number {
   const { view } = context;
   return context.groups.findIndex((group) =>
-    group.some((member) => nameKey(titleOf(view, member)) === nameKey(titleOf(view, program)))
+    group.some(
+      (member) =>
+        nameKey(titleOf(view, member)) === nameKey(titleOf(view, program))
+    )
   );
 }
 
-export function groupOfAbout(context: GroupContext, about: readonly Rec[]): number {
+export function groupOfAbout(
+  context: GroupContext,
+  about: readonly Rec[]
+): number {
   const { groups } = context;
   for (const item of about) {
     const index = groupIndexOf(groups, item);
     if (index !== -1) return index;
     const local = localIdOf(item);
     const viaSource = groups.findIndex((group) =>
-      group.some((member) => local !== null && (localIdOf(member) === local || sourceIds(member).has(local)))
+      group.some(
+        (member) =>
+          local !== null &&
+          (localIdOf(member) === local || sourceIds(member).has(local))
+      )
     );
     if (viaSource !== -1) return viaSource;
-    const program = context.programs.find((entry) => entry.subjectId === item.subjectId);
+    const program = context.programs.find(
+      (entry) => entry.subjectId === item.subjectId
+    );
     if (program !== undefined) {
       const byTitle = groupOfProgram(context, program);
       if (byTitle !== -1) return byTitle;
@@ -109,15 +219,24 @@ export function groupOfAbout(context: GroupContext, about: readonly Rec[]): numb
 export function groupOfPath(context: GroupContext, record: Rec): number {
   const { groups, view } = context;
   const path = documentPath(record) ?? "";
-  const accession = /records\/accessions\/(6529NM\.\d{4}\.\d{3})\//u.exec(path)?.[1];
+  const accession = /records\/accessions\/(6529NM\.\d{4}\.\d{3})\//u.exec(
+    path
+  )?.[1];
   if (accession !== undefined) {
     return groups.findIndex((group) =>
-      group.some((member) => identifiersOf(member, "accession_number").includes(accession))
+      group.some((member) =>
+        identifiersOf(member, "accession_number").includes(accession)
+      )
     );
   }
-  const folder = /records\/(?:proposed-gifts|programs)\/(6529NM-[A-Z]+-[\d-]+)\//u.exec(path)?.[1];
+  const folder =
+    /records\/(?:proposed-gifts|programs)\/(6529NM-[A-Z]+-[\d-]+)\//u.exec(
+      path
+    )?.[1];
   if (folder !== undefined) {
-    const bySource = groups.findIndex((group) => group.some((member) => sourceIds(member).has(folder)));
+    const bySource = groups.findIndex((group) =>
+      group.some((member) => sourceIds(member).has(folder))
+    );
     if (bySource !== -1) return bySource;
   }
   if (record.profile?.kind === "program_text") {
@@ -132,32 +251,69 @@ export function groupOfPath(context: GroupContext, record: Rec): number {
   return -1;
 }
 
+/** Each work's first acquisition group, computed once per group list. */
+const workGroupCache = new WeakMap<
+  GroupContext["groups"],
+  Map<string, number>
+>();
+
 export function groupOfWork(context: GroupContext, work: Rec): number {
-  return context.groups.findIndex((group) =>
-    group.some((record) => memberWorks(context, record).some((item) => item.subjectId === work.subjectId))
-  );
+  let index = workGroupCache.get(context.groups);
+  if (index === undefined) {
+    const built = new Map<string, number>();
+    context.groups.forEach((group, groupIndex) => {
+      for (const record of group) {
+        for (const item of memberWorks(context, record)) {
+          if (!built.has(item.subjectId)) built.set(item.subjectId, groupIndex);
+        }
+      }
+    });
+    index = built;
+    workGroupCache.set(context.groups, index);
+  }
+  return index.get(work.subjectId) ?? -1;
 }
 
-export function acquisitionSlugOf(view: OnchainMuseumView, group: readonly Rec[]): string {
+export function acquisitionSlugOf(
+  view: OnchainMuseumView,
+  group: readonly Rec[]
+): string {
   for (const record of group) {
     const fromRoute = lastSegment(oldRoute(record), "acquisitions");
     if (fromRoute !== null) return fromRoute;
   }
-  const named = group.find((record) => identifiersOf(record, "accession_number").length === 0) ?? group[0]!;
-  return slug(titleOf(view, named));
+  const named =
+    group.find(
+      (record) => identifiersOf(record, "accession_number").length === 0
+    ) ?? group[0]!;
+  return catalogueSlug(titleOf(view, named), localIdOf(named) ?? "");
 }
 
-export function acquisitionTitleOf(view: OnchainMuseumView, group: readonly Rec[]): string {
+export function acquisitionTitleOf(
+  view: OnchainMuseumView,
+  group: readonly Rec[]
+): string {
   const routed = group.find((record) => oldRoute(record) !== null);
-  const named = routed ?? group.find((record) => identifiersOf(record, "accession_number").length === 0) ?? group[0]!;
+  const named =
+    routed ??
+    group.find(
+      (record) => identifiersOf(record, "accession_number").length === 0
+    ) ??
+    group[0]!;
   return titleOf(view, named);
 }
 
 export function seriesSlugOf(view: OnchainMuseumView, record: Rec): string {
-  return lastSegment(oldRoute(record), "projects") ?? slug(titleOf(view, record));
+  return (
+    lastSegment(oldRoute(record), "projects") ??
+    catalogueSlug(titleOf(view, record), localIdOf(record) ?? "")
+  );
 }
 
-export function seriesLinkOf(view: OnchainMuseumView, record: Rec): CatalogueLink {
+export function seriesLinkOf(
+  view: OnchainMuseumView,
+  record: Rec
+): CatalogueLink {
   return {
     label: titleOf(view, record),
     href: museumRoutes.series(seriesSlugOf(view, record)),

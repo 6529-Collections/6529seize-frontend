@@ -163,6 +163,10 @@
       "surface_ids": ["museum.home"]
     },
     {
+      "file": "app/museum/network/_home/HomeProvenance.tsx",
+      "surface_ids": ["museum.home"]
+    },
+    {
       "file": "app/museum/network/_home/HomeSections.tsx",
       "surface_ids": ["museum.home"]
     },
@@ -214,6 +218,15 @@
       ]
     },
     {
+      "file": "app/museum/network/_reading/editorialFields.ts",
+      "surface_ids": [
+        "museum.essay",
+        "museum.policy",
+        "museum.decision",
+        "museum.about.proposition"
+      ]
+    },
+    {
       "file": "app/museum/network/_reading/museumText.ts",
       "surface_ids": [
         "museum.essay",
@@ -224,6 +237,15 @@
     },
     {
       "file": "app/museum/network/_reading/params.ts",
+      "surface_ids": [
+        "museum.essay",
+        "museum.policy",
+        "museum.decision",
+        "museum.about.proposition"
+      ]
+    },
+    {
+      "file": "app/museum/network/_reading/textLinks.ts",
       "surface_ids": [
         "museum.essay",
         "museum.policy",
@@ -342,6 +364,10 @@
       "surface_ids": ["museum.shell"]
     },
     {
+      "file": "components/museum/catalogue/LiveThumbnail.tsx",
+      "surface_ids": ["museum.shell"]
+    },
+    {
       "file": "components/museum/catalogue/LiveWork.tsx",
       "surface_ids": ["museum.shell"]
     },
@@ -358,7 +384,15 @@
       "surface_ids": ["museum.shell"]
     },
     {
+      "file": "components/museum/catalogue/PlayableVideo.tsx",
+      "surface_ids": ["museum.shell"]
+    },
+    {
       "file": "components/museum/catalogue/RecordProof.tsx",
+      "surface_ids": ["museum.shell"]
+    },
+    {
+      "file": "components/museum/catalogue/RetainedHtmlWork.tsx",
       "surface_ids": ["museum.shell"]
     },
     {
@@ -375,6 +409,10 @@
     },
     {
       "file": "components/museum/catalogue/StatusLabel.tsx",
+      "surface_ids": ["museum.shell"]
+    },
+    {
+      "file": "components/museum/catalogue/TextContents.tsx",
       "surface_ids": ["museum.shell"]
     },
     {

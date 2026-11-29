@@ -121,7 +121,6 @@ export function SignedStatement({
   const SubHeading = SUBHEADING_LEVEL[headingLevel];
   const headingId = `statement-${statement.proof.subjectId.slice(2, 14)}`;
   const [primaryName, ...otherNames] = statement.signerNames;
-  const signerName = primaryName ?? statement.signer;
   const signedOn = signedOnText(statement.signedOn);
 
   return (
@@ -154,7 +153,10 @@ export function SignedStatement({
             spoken={t(locale, "museum.catalogue.shell.statement.addressFull", {
               address: statement.signer,
             })}
-            copyLabel={t(locale, "museum.catalogue.shell.statement.copyAddress")}
+            copyLabel={t(
+              locale,
+              "museum.catalogue.shell.statement.copyAddress"
+            )}
           />
           {otherNames.length === 0 ? null : (
             <span className="tw-block tw-text-iron-400">
@@ -205,7 +207,8 @@ export function SignedStatement({
           message={statement.message}
           signature={statement.signature}
           signer={statement.signer}
-          signerName={signerName}
+          // The check proves the address, so the result names the address.
+          signerName={statement.signer}
         />
       </div>
 

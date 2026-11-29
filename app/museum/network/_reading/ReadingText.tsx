@@ -1,23 +1,34 @@
 import { MuseumMarkdown } from "@/components/museum/MuseumMarkdown";
+import {
+  TextContents,
+  textHeadings,
+} from "@/components/museum/catalogue/TextContents";
 import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import {
   layoutOnchainText,
   type OnchainTextLayout,
 } from "@/lib/museum/onchain/textLayout";
+import { withEditorialFieldsAtFoot } from "./editorialFields";
 import { plainHeading } from "./museumText";
+import type { TextLinkResolver } from "./textLinks";
 
 const locale = DEFAULT_LOCALE;
 
 const NOTE_ID_PREFIX = "note-";
+/** One reading text per page: its section headings take this prefix. */
+const SECTION_ID_PREFIX = "section-";
 
 function noteHref(number: number): string {
   return `#${NOTE_ID_PREFIX}${number}`;
 }
 
-/** A verified text laid out for reading: notes numbered, history at the foot. */
+/**
+ * A verified text laid out for reading: notes numbered, and its history and
+ * opening editorial fields (version, status, cutoff) at the foot.
+ */
 export function layoutText(markdown: string): OnchainTextLayout {
-  return layoutOnchainText(markdown, noteHref);
+  return withEditorialFieldsAtFoot(layoutOnchainText(markdown, noteHref));
 }
 
 export function isEmptyLayout(layout: OnchainTextLayout): boolean {
@@ -47,16 +58,25 @@ export function ReadingText({
   layout,
   headings,
   subtitle = false,
+  sourcePath = null,
+  resolveLink,
 }: Readonly<{
   layout: OnchainTextLayout;
   headings: "document" | "nested";
   /** Show the text's own subtitle as its first line. */
   subtitle?: boolean;
+  /** The text's path in the Museum's repository, for its relative links. */
+  sourcePath?: string | null;
+  /** Links between texts and to old Museum addresses resolve through this. */
+  resolveLink?: TextLinkResolver | undefined;
 }>) {
   if (isEmptyLayout(layout)) return null;
-  const markdown = (text: string, className = "") => (
+  const markdown = (text: string, className = "", headingIds = false) => (
     <MuseumMarkdown
       sourceCommit={null}
+      sourcePath={sourcePath ?? undefined}
+      resolveLink={resolveLink}
+      headingIdPrefix={headingIds ? SECTION_ID_PREFIX : undefined}
       documentHeadings={headings === "document"}
       nestedDocumentHeadings={headings === "nested"}
       className={`tw-break-words ${className}`}
@@ -72,7 +92,14 @@ export function ReadingText({
             {plainHeading(layout.subtitle)}
           </p>
         ) : null}
-        {layout.body.trim() === "" ? null : markdown(layout.body)}
+        {layout.body.trim() === "" ? null : (
+          <>
+            <TextContents
+              headings={textHeadings(layout.body, SECTION_ID_PREFIX)}
+            />
+            {markdown(layout.body, "", true)}
+          </>
+        )}
         {layout.notes.length === 0 ? null : (
           <>
             {layout.notesHeaded ? null : (

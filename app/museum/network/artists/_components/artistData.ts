@@ -3,7 +3,10 @@ import type { SupportedLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import type { MessageKey } from "@/i18n/messages/en-US.complete";
 import type {
+  Catalogue,
   CatalogueArtist,
+  CatalogueLink,
+  CataloguePublicHolding,
   CatalogueWork,
 } from "@/lib/museum/catalogue/types";
 import { canonicalUrl } from "@/lib/structured-data/utils";
@@ -218,9 +221,10 @@ export function artistDescription(
     })
   );
   // The dates matter more than a third title: candidates with the lead last.
-  return fitDescription(
-    [...sentences, ...sentences.map((sentence) => `${lead}${sentence}`)]
-  );
+  return fitDescription([
+    ...sentences,
+    ...sentences.map((sentence) => `${lead}${sentence}`),
+  ]);
 }
 
 /** schema.org Person or Organization for an artist page. */
@@ -230,5 +234,79 @@ export function artistJsonLd(artist: CatalogueArtist): Record<string, unknown> {
     "@type": artist.isOrganization ? "Organization" : "Person",
     name: artist.name,
     url: canonicalUrl(artist.href),
+  };
+}
+
+/** Public holdings A to Z by institution, then by work. */
+export function sortHoldings(
+  locale: SupportedLocale,
+  holdings: readonly CataloguePublicHolding[]
+): CataloguePublicHolding[] {
+  return [...holdings].sort(
+    (left, right) =>
+      compareLocalized(locale, left.institution, right.institution) ||
+      compareLocalized(locale, left.work ?? "", right.work ?? "")
+  );
+}
+
+function names(text: string | null, name: string): boolean {
+  return (
+    text !== null &&
+    name.trim() !== "" &&
+    text
+      .toLocaleLowerCase("en-US")
+      .includes(name.trim().toLocaleLowerCase("en-US"))
+  );
+}
+
+function uniqueLinks(links: readonly CatalogueLink[]): CatalogueLink[] {
+  const seen = new Set<string>();
+  return links.filter((link) => {
+    if (seen.has(link.href)) return false;
+    seen.add(link.href);
+    return true;
+  });
+}
+
+interface OrganizationHoldings {
+  readonly works: readonly CatalogueWork[];
+  /** The artists who made those works, A to Z. */
+  readonly artists: readonly CatalogueLink[];
+  readonly acquisitions: readonly CatalogueLink[];
+}
+
+/**
+ * What an organization's page shows of the Collection: the works its
+ * records link, or else the works whose copyright or credit line names it
+ * (a photo agency's photographs); the artists who made them; and the
+ * acquisitions that brought them.
+ */
+export function organizationHoldings(
+  locale: SupportedLocale,
+  catalogue: Pick<Catalogue, "works">,
+  organization: CatalogueArtist
+): OrganizationHoldings {
+  const works =
+    organization.works.length > 0
+      ? organization.works
+      : catalogue.works.filter(
+          (work) =>
+            names(work.copyright, organization.name) ||
+            names(work.creditLine, organization.name)
+        );
+  const artists = uniqueLinks(works.flatMap((work) => work.artists)).filter(
+    (link) => link.href !== organization.href
+  );
+  const acquisitions = uniqueLinks(
+    works.flatMap((work) =>
+      work.acquisition === null ? [] : [work.acquisition]
+    )
+  );
+  return {
+    works,
+    artists: [...artists].sort((left, right) =>
+      compareLocalized(locale, left.label, right.label)
+    ),
+    acquisitions,
   };
 }

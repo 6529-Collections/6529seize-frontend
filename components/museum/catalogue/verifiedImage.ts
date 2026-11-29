@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type RefObject } from "react";
+import { useCallback, useEffect, useState, type RefObject } from "react";
 import { publicEnv } from "@/config/env";
 import { getDecentralizedMediaFetchUrls } from "@/lib/media/decentralized-media";
 import type { OnchainImageDerivative } from "@/lib/museum/onchain/media";
@@ -14,10 +14,20 @@ import type { OnchainImageDerivative } from "@/lib/museum/onchain/media";
 
 const FETCH_TIMEOUT_MS = 20_000;
 
-type VerifiedImageState =
+/**
+ * `unavailable`: no gateway returned the bytes. `mismatch`: bytes came back
+ * but none matched the record's size and digest, so they are not shown.
+ */
+export type VerifiedImageState =
   | { readonly kind: "pending" }
   | { readonly kind: "verified"; readonly url: string; readonly width: number }
-  | { readonly kind: "failed" };
+  | { readonly kind: "unavailable" }
+  | { readonly kind: "mismatch" };
+
+type CheckResult =
+  | { readonly kind: "verified"; readonly blob: Blob }
+  | { readonly kind: "unavailable" }
+  | { readonly kind: "mismatch" };
 
 /** The smallest derivative at least as wide as the rendered width needs. */
 function pickDerivative(
@@ -38,13 +48,20 @@ function toHex(buffer: ArrayBuffer): string {
   ).join("");
 }
 
+/** A gateway's error page sent with a 200 is not the file, so it is no mismatch. */
+function isTextResponse(response: Response): boolean {
+  const type = response.headers.get("content-type") ?? "";
+  return /^(?:text\/|application\/json)/iu.test(type);
+}
+
 async function fetchVerified(
   derivative: OnchainImageDerivative
-): Promise<Blob | null> {
+): Promise<CheckResult> {
   const urls = getDecentralizedMediaFetchUrls(`ipfs://${derivative.cid}`, {
     resolverEndpoint: publicEnv.MEDIA_RESOLVER_ENDPOINT,
     includeExternalFallbacks: true,
   });
+  let mismatched = false;
   for (const url of urls) {
     try {
       const response = await fetch(url, {
@@ -52,35 +69,47 @@ async function fetchVerified(
         credentials: "omit",
         referrerPolicy: "no-referrer",
       });
-      if (!response.ok) continue;
+      if (!response.ok || isTextResponse(response)) continue;
       const buffer = await response.arrayBuffer();
-      if (buffer.byteLength !== derivative.byteSize) continue;
-      const digest = toHex(await crypto.subtle.digest("SHA-256", buffer));
-      if (digest === derivative.sha256.toLowerCase()) {
-        return new Blob([buffer], { type: "image/webp" });
+      const digest =
+        buffer.byteLength === derivative.byteSize
+          ? toHex(await crypto.subtle.digest("SHA-256", buffer))
+          : null;
+      if (digest === derivative.sha256.replace(/^0x/u, "").toLowerCase()) {
+        return {
+          kind: "verified",
+          blob: new Blob([buffer], { type: "image/webp" }),
+        };
       }
+      mismatched = true;
     } catch {
       // A gateway that times out or refuses is skipped; the next is asked.
     }
   }
-  return null;
+  return { kind: mismatched ? "mismatch" : "unavailable" };
 }
 
 /*
  * One check per CID per page: a card, the hero and the full-screen view of
  * the same derivative share it. A failed check is forgotten so a later view
- * can try again.
+ * (or Try again) asks the gateways again.
  */
-const checks = new Map<string, Promise<Blob | null>>();
+const checks = new Map<string, Promise<CheckResult>>();
+/** The most checks kept at once; the oldest is dropped when a new one starts. */
+const MAX_CHECKS = 64;
 
 function verifiedBlob(
   derivative: OnchainImageDerivative
-): Promise<Blob | null> {
+): Promise<CheckResult> {
   const known = checks.get(derivative.cid);
   if (known !== undefined) return known;
-  const check = fetchVerified(derivative).then((blob) => {
-    if (blob === null) checks.delete(derivative.cid);
-    return blob;
+  if (checks.size >= MAX_CHECKS) {
+    const oldest = checks.keys().next().value;
+    if (oldest !== undefined) checks.delete(oldest);
+  }
+  const check = fetchVerified(derivative).then((result) => {
+    if (result.kind !== "verified") checks.delete(derivative.cid);
+    return result;
   });
   checks.set(derivative.cid, check);
   return check;
@@ -90,15 +119,20 @@ function verifiedBlob(
  * The verified image for a frame: waits until the frame is near the
  * viewport (unless `eager`), picks the smallest derivative that covers its
  * rendered width (or `minWidth`, when larger), and returns an object URL
- * only after the bytes pass the check.
+ * only after the bytes pass the check. `retry` asks the gateways again.
  */
 export function useVerifiedImage(
   derivatives: readonly OnchainImageDerivative[],
   frame: RefObject<HTMLElement | null>,
   options: { readonly eager?: boolean; readonly minWidth?: number } = {}
-): VerifiedImageState {
+): { readonly state: VerifiedImageState; readonly retry: () => void } {
   const { eager = false, minWidth = 0 } = options;
   const [state, setState] = useState<VerifiedImageState>({ kind: "pending" });
+  const [attempt, setAttempt] = useState(0);
+  const retry = useCallback(() => {
+    setState({ kind: "pending" });
+    setAttempt((value) => value + 1);
+  }, []);
 
   useEffect(() => {
     const element = frame.current;
@@ -113,17 +147,17 @@ export function useVerifiedImage(
         window.devicePixelRatio || 1
       );
       if (derivative === undefined) {
-        setState({ kind: "failed" });
+        setState({ kind: "unavailable" });
         return;
       }
       verifiedBlob(derivative)
-        .then((blob) => {
+        .then((result) => {
           if (cancelled) return;
-          if (blob === null) {
-            setState({ kind: "failed" });
+          if (result.kind !== "verified") {
+            setState({ kind: result.kind });
             return;
           }
-          objectUrl = URL.createObjectURL(blob);
+          objectUrl = URL.createObjectURL(result.blob);
           setState({
             kind: "verified",
             url: objectUrl,
@@ -131,7 +165,7 @@ export function useVerifiedImage(
           });
         })
         .catch(() => {
-          if (!cancelled) setState({ kind: "failed" });
+          if (!cancelled) setState({ kind: "unavailable" });
         });
     };
     let observer: IntersectionObserver | null = null;
@@ -154,7 +188,7 @@ export function useVerifiedImage(
       observer?.disconnect();
       if (objectUrl !== null) URL.revokeObjectURL(objectUrl);
     };
-  }, [derivatives, eager, frame, minWidth]);
+  }, [derivatives, eager, frame, minWidth, attempt]);
 
-  return state;
+  return { state, retry };
 }

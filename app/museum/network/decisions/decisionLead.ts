@@ -27,6 +27,18 @@ const ACTION_KEYS: Readonly<Partial<Record<DecisionType, MessageKey>>> = {
   approval: "museum.catalogue.decisions.action.approval",
 };
 
+/** What the Museum itself did, per type: its own acts, not votes. */
+const MUSEUM_ACTION_KEYS: Readonly<Partial<Record<DecisionType, MessageKey>>> =
+  {
+    giftAcceptance: "museum.catalogue.decisions.museumAction.giftAcceptance",
+    purchase: "museum.catalogue.decisions.museumAction.purchase",
+    selection: "museum.catalogue.decisions.museumAction.selection",
+    accession: "museum.catalogue.decisions.museumAction.accession",
+    policyAdoption: "museum.catalogue.decisions.museumAction.policyAdoption",
+    grantAward: "museum.catalogue.decisions.museumAction.grantAward",
+    approval: "museum.catalogue.decisions.museumAction.approval",
+  };
+
 const DECISION_TYPE_KEYS: Readonly<Record<DecisionType, MessageKey>> = {
   giftAcceptance: "museum.catalogue.decisions.type.giftAcceptance",
   purchase: "museum.catalogue.decisions.type.purchase",
@@ -107,11 +119,43 @@ function subjectsOf(decision: CatalogueDecision): readonly CatalogueLink[] {
 }
 
 /**
- * "On 18 November 2026 the 6529 Network voted to accept the gift of …",
- * from the decision's type, outcome, date and links. Each missing part has
- * its own sentence; null when the records establish nothing to say.
+ * "On 1 August 2026 the Museum accepted the gift of …": a decision the
+ * Museum made itself names the Museum and its act, never a vote.
+ */
+function museumLead(decision: CatalogueDecision): DecisionLead | null {
+  const action = MUSEUM_ACTION_KEYS[decision.type] ?? null;
+  const subjects = action === null ? [] : subjectsOf(decision);
+  const day = isoDay(decision.date);
+  if (action === null || subjects.length === 0) {
+    return day === null
+      ? null
+      : {
+          frame: "museum.catalogue.decisions.museumLead.plainDated",
+          action: null,
+          date: day,
+          subjects: [],
+        };
+  }
+  return {
+    frame:
+      day === null
+        ? "museum.catalogue.decisions.museumLead.undated"
+        : "museum.catalogue.decisions.museumLead.dated",
+    action,
+    date: day,
+    subjects,
+  };
+}
+
+/**
+ * The opening sentence of a decision page, by who decided. A vote of the
+ * 6529 Network: "On 18 November 2026 the 6529 Network voted for the gift of
+ * …", from the decision's type, outcome, date and links. A decision of the
+ * Museum: "On 1 August 2026 the Museum accepted the gift of …". Each missing
+ * part has its own sentence; null when the records establish nothing to say.
  */
 export function decisionLead(decision: CatalogueDecision): DecisionLead | null {
+  if (decision.decidedBy === "museum") return museumLead(decision);
   const action = ACTION_KEYS[decision.type] ?? null;
   const subjects = action === null ? [] : subjectsOf(decision);
   const hasSubject = action !== null && subjects.length > 0;
@@ -155,8 +199,27 @@ export function votersText(voters: number | null): string | null {
   });
 }
 
+/** The type as a filter names it, whoever decided. */
 export function decisionTypeWord(type: DecisionType): string {
   return t(locale, DECISION_TYPE_KEYS[type]);
+}
+
+/**
+ * The kind of one decision: a gift the 6529 Network voted on is a "Gift
+ * vote"; the Museum's own acceptance of a gift is a "Gift acceptance".
+ */
+export function decisionKindWord(
+  decision: Pick<CatalogueDecision, "type" | "decidedBy">
+): string {
+  if (decision.type === "giftAcceptance" && decision.decidedBy === "network") {
+    return t(locale, "museum.catalogue.decisions.type.giftVote");
+  }
+  return decisionTypeWord(decision.type);
+}
+
+/** Voters are shown only for a vote of the 6529 Network. */
+export function decisionVotersText(decision: CatalogueDecision): string | null {
+  return decision.decidedBy === "museum" ? null : votersText(decision.voters);
 }
 
 /** A 110 to 160 character description of a decision page. */
@@ -167,15 +230,19 @@ export function decisionDescription(decision: CatalogueDecision): string {
   // first sentence or the number of voters; a decision without one is named.
   const proposal =
     decision.text === null ? null : markdownExcerpt(decision.text.markdown);
-  const voters = votersText(decision.voters);
+  const voters = decisionVotersText(decision);
   return fitDescription([
     leadText === null || proposal === null ? null : `${leadText} ${proposal}`,
     leadText === null || voters === null
       ? null
       : `${leadText} ${t(locale, "museum.catalogue.decisions.meta.voters", { voters })}`,
     leadText,
-    t(locale, "museum.catalogue.decisions.meta.withTitle", {
-      title: decision.title,
-    }),
+    t(
+      locale,
+      decision.decidedBy === "museum"
+        ? "museum.catalogue.decisions.meta.withTitleMuseum"
+        : "museum.catalogue.decisions.meta.withTitle",
+      { title: decision.title }
+    ),
   ]);
 }

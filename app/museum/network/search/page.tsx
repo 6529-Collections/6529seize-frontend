@@ -139,7 +139,7 @@ export default async function MuseumSearchPage({
           },
         ]}
       />
-      <h1 className="tw-m-0 tw-text-3xl tw-font-semibold tw-leading-tight tw-tracking-tight tw-text-iron-50 sm:tw-text-4xl">
+      <h1 className="tw-m-0 tw-text-3xl tw-font-semibold tw-leading-tight tw-tracking-tight tw-text-iron-50 sm:tw-text-5xl">
         {t(locale, "museum.catalogue.shell.search.title")}
       </h1>
       <div className="tw-mt-6">

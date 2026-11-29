@@ -89,7 +89,7 @@ describe("SignedStatement", () => {
       fireEvent.click(screen.getByRole("button", { name: "Verify signature" }));
       expect(
         await within(status).findByText(
-          "Signed by social.punk6529.eth. The signature matches."
+          `The signature matches ${deed.signer_address}.`
         )
       ).toBeInTheDocument();
       expect(fetchSpy).not.toHaveBeenCalled();

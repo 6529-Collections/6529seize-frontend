@@ -1,11 +1,11 @@
 import type { Hex } from "viem";
-import { cleanLabel } from "@/lib/museum/onchain/fields";
+import { cleanLabel, documentPath } from "@/lib/museum/onchain/fields";
 import type { OnchainMuseumView } from "@/lib/museum/onchain/presentation";
 import { buildAcquisitions, mapProgramRoutes } from "./acquisitions";
 import { artistDraftsOf, artistsBySubject, buildArtists } from "./artists";
 import { setRole } from "./classify";
 import { baseContext, type CatalogueContext } from "./context";
-import { adoptedGroupsOf, buildDecisions, decisionDraftsOf } from "./decisions";
+import { buildDecisions, decisionDraftsOf, policyAdoptions } from "./decisions";
 import {
   acquisitionSlugOf,
   acquisitionTitleOf,
@@ -13,7 +13,13 @@ import {
   groupOfAbout,
   groupOfPath,
 } from "./groups";
-import { nameKey, oldRoute, sourceOf } from "./recordFields";
+import {
+  nameKey,
+  oldRoute,
+  safeDecode,
+  sourceOf,
+  type Rec,
+} from "./recordFields";
 import { titleOf } from "./recordViews";
 import { museumRoutes } from "./routes";
 import { buildSeries } from "./series";
@@ -40,12 +46,13 @@ function catalogueContext(view: OnchainMuseumView): CatalogueContext {
     artistDrafts,
     artistBySubject: artistsBySubject(artistDrafts),
     decisionDrafts,
-    adoptedGroups: adoptedGroupsOf(decisionDrafts),
     acquisitionLinks: texts.groups.map((group) => ({
       label: acquisitionTitleOf(view, group),
       href: museumRoutes.acquisition(acquisitionSlugOf(view, group)),
     })),
-    seriesRecords: texts.setRecords.filter((record) => setRole(record) === "series"),
+    seriesRecords: texts.setRecords.filter(
+      (record) => setRole(record, base.classified) === "series"
+    ),
   };
 }
 
@@ -61,9 +68,19 @@ function mapDocumentRoutes(
     if (home?.kind === "work") {
       const work = workBySubject.get(home.work.subjectId);
       if (work !== undefined) subjectHref.set(record.subjectId, work.href);
-    } else if (home?.kind === "acquisition" || home?.kind === "acquisitionRecord") {
-      const index = Math.max(groupOfAbout(context, home.about), groupOfPath(context, record));
-      if (index !== -1) subjectHref.set(record.subjectId, context.acquisitionLinks[index]!.href);
+    } else if (
+      home?.kind === "acquisition" ||
+      home?.kind === "acquisitionRecord"
+    ) {
+      const index = Math.max(
+        groupOfAbout(context, home.about),
+        groupOfPath(context, record)
+      );
+      if (index !== -1)
+        subjectHref.set(
+          record.subjectId,
+          context.acquisitionLinks[index]!.href
+        );
     }
   }
 }
@@ -75,10 +92,12 @@ function mapStudyRoutes(
 ): void {
   const { subjectHref } = context;
   for (const artist of artists) {
-    if (artist.study !== null) subjectHref.set(artist.study.proof.subjectId, artist.href);
+    if (artist.study !== null)
+      subjectHref.set(artist.study.proof.subjectId, artist.href);
   }
   for (const item of series) {
-    if (item.essay !== null) subjectHref.set(item.essay.proof.subjectId, item.href);
+    if (item.essay !== null)
+      subjectHref.set(item.essay.proof.subjectId, item.href);
   }
 }
 
@@ -93,33 +112,94 @@ function mapPublicationRoutes(
     if (route === null) continue;
     const title = nameKey(titleOf(view, record));
     const match = acquisitions.find((item) => nameKey(item.title) === title);
-    const text = context.documents.find((doc) => nameKey(cleanLabel(view.labelOf(doc))) === title);
-    const textHref = text === undefined ? null : (subjectHref.get(text.subjectId) ?? null);
-    context.redirects.set(route, match?.href ?? textHref ?? museumRoutes.essays);
+    const text = context.documents.find(
+      (doc) => nameKey(cleanLabel(view.labelOf(doc))) === title
+    );
+    const textHref =
+      text === undefined ? null : (subjectHref.get(text.subjectId) ?? null);
+    context.redirects.set(
+      route,
+      match?.href ?? textHref ?? museumRoutes.essays
+    );
   }
 }
 
-function indexBy<T>(items: readonly T[], key: (item: T) => string): (value: string) => T | null {
+/** A superseded subject has no page: its address is its successor's. */
+function mapSupersededRoutes(context: CatalogueContext): void {
+  for (const record of context.superseded) {
+    if (context.subjectHref.has(record.subjectId)) continue;
+    const href = context.subjectHref.get(context.currentOf(record).subjectId);
+    if (href !== undefined) context.mapRoute(record, href);
+  }
+}
+
+/** A repository path or an old address in the forms texts link them. */
+function normalizedPath(path: string): string {
+  return safeDecode(path.trim())
+    .replace(
+      /^https:\/\/github\.com\/6529-Collections\/6529networkmuseum\/(?:blob|tree)\/[^/]+\//u,
+      ""
+    )
+    .replace(/^https:\/\/(?:www\.)?6529\.io(?=\/)/u, "")
+    .replace(/[?#].*$/u, "")
+    .replace(/^\.\//u, "")
+    .replace(/(.)\/+$/u, "$1");
+}
+
+/** Document paths and old addresses to the page that now shows them. */
+function pathResolver(
+  context: CatalogueContext
+): (path: string) => string | null {
+  const byPath = new Map<string, Rec>();
+  for (const record of context.documents) {
+    const path = documentPath(record);
+    if (path !== null && !byPath.has(path)) byPath.set(path, record);
+  }
+  return (path: string) => {
+    const key = normalizedPath(path);
+    const record = byPath.get(key.replace(/^\/+/u, ""));
+    const viaRecord =
+      record === undefined
+        ? undefined
+        : context.subjectHref.get(record.subjectId);
+    return viaRecord ?? context.redirects.get(key) ?? null;
+  };
+}
+
+function indexBy<T>(
+  items: readonly T[],
+  key: (item: T) => string
+): (value: string) => T | null {
   const map = new Map(items.map((item) => [key(item), item]));
-  return (value: string) => map.get(value) ?? map.get(decodeURIComponent(value)) ?? null;
+  return (value: string) =>
+    map.get(value) ?? map.get(safeDecode(value)) ?? null;
 }
 
 /** The catalogue model's ten kinds, computed from a verified snapshot. */
 export function buildCatalogue(view: OnchainMuseumView): Catalogue {
   const context = catalogueContext(view);
   const works = buildWorks(context);
-  const workBySubject = new Map(works.map((work) => [work.subject.subjectId, work]));
-  const acquisitions = buildAcquisitions(context, workBySubject);
+  const workBySubject = new Map(
+    works.map((work) => [work.subject.subjectId, work])
+  );
+  const artists = buildArtists(context, context.artistDrafts, works);
+  const acquisitions = buildAcquisitions(
+    context,
+    workBySubject,
+    new Set(artists.map((artist) => artist.href))
+  );
   mapProgramRoutes(context);
   const series = buildSeries(context, works);
-  const artists = buildArtists(context, context.artistDrafts, works);
   const decisions = buildDecisions(context);
-  const policies = buildPolicies(context);
+  const adoptions = policyAdoptions(context);
+  const policies = buildPolicies(context, adoptions);
   const essays = buildEssays(context);
   mapDocumentRoutes(context, workBySubject);
   mapStudyRoutes(context, artists, series);
-  if (context.permanentCollection !== null) context.mapRoute(context.permanentCollection, museumRoutes.collection);
+  if (context.permanentCollection !== null)
+    context.mapRoute(context.permanentCollection, museumRoutes.collection);
   mapPublicationRoutes(context, acquisitions);
+  mapSupersededRoutes(context);
 
   const { subjectHref } = context;
   const people = artists.filter((artist) => !artist.isOrganization);
@@ -129,7 +209,8 @@ export function buildCatalogue(view: OnchainMuseumView): Catalogue {
     source: sourceOf(view),
     counts: {
       works: works.length,
-      worksInCollection: works.filter((work) => work.status === "inCollection").length,
+      worksInCollection: works.filter((work) => work.status === "inCollection")
+        .length,
       worksComing: works.filter((work) => work.status === "coming").length,
       artists: people.length,
       acquisitions: acquisitions.length,
@@ -139,7 +220,9 @@ export function buildCatalogue(view: OnchainMuseumView): Catalogue {
     },
     works,
     artists,
-    acquisitions: [...acquisitions].sort((left, right) => (right.date ?? "").localeCompare(left.date ?? "")),
+    acquisitions: [...acquisitions].sort((left, right) =>
+      (right.date ?? "").localeCompare(left.date ?? "")
+    ),
     series,
     decisions,
     policies,
@@ -156,5 +239,6 @@ export function buildCatalogue(view: OnchainMuseumView): Catalogue {
     policyBySlug: indexBy(policies, (item) => item.slug),
     essayBySlug: indexBy(essays, (item) => item.slug),
     hrefForSubject: (subjectId: Hex) => subjectHref.get(subjectId) ?? null,
+    hrefForPath: pathResolver(context),
   };
 }

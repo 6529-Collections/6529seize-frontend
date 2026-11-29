@@ -5,6 +5,7 @@ import { Breadcrumbs } from "@/components/museum/catalogue/Breadcrumbs";
 import { JsonLd } from "@/components/museum/catalogue/JsonLd";
 import { museumMetadata } from "@/components/museum/catalogue/metadata";
 import { RecordProof } from "@/components/museum/catalogue/RecordProof";
+import { TEXT_LINK } from "@/components/museum/catalogue/styles";
 import { WorkCard } from "@/components/museum/catalogue/WorkCard";
 import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
@@ -19,7 +20,10 @@ import {
   artistDescription,
   artistJsonLd,
   groupWorksByStatus,
+  organizationHoldings,
+  sortHoldings,
 } from "./artistData";
+import { textLinkResolver } from "../../_reading/textLinks";
 import {
   CatalogueUnavailable,
   LinkList,
@@ -113,7 +117,14 @@ export async function ArtistPage({
   const artist = find(catalogue, kind, slug);
   if (artist === null) notFound();
 
-  const works = groupWorksByStatus(artist.works);
+  // An organization (a photo agency) shows the works it holds rights in,
+  // with the artists who made them and the acquisitions that brought them.
+  const holdings =
+    kind === "organization"
+      ? organizationHoldings(locale, catalogue, artist)
+      : { works: artist.works, artists: [], acquisitions: [] };
+  const works = groupWorksByStatus(holdings.works);
+  const publicHoldings = sortHoldings(locale, artist.publicCollections);
   const studyHeading =
     kind === "artist"
       ? t(locale, "museum.catalogue.artists.study")
@@ -153,9 +164,41 @@ export async function ArtistPage({
         works={works.proposed}
       />
 
+      {holdings.artists.length === 0 ? null : (
+        <Section
+          id="artists"
+          title={t(
+            locale,
+            holdings.artists.length === 1
+              ? "museum.catalogue.organization.artistsOne"
+              : "museum.catalogue.organization.artists"
+          )}
+        >
+          <LinkList links={holdings.artists} />
+        </Section>
+      )}
+
+      {holdings.acquisitions.length === 0 ? null : (
+        <Section
+          id="acquisitions"
+          title={t(
+            locale,
+            holdings.acquisitions.length === 1
+              ? "museum.catalogue.organization.acquisitionsOne"
+              : "museum.catalogue.organization.acquisitions"
+          )}
+        >
+          <LinkList links={holdings.acquisitions} />
+        </Section>
+      )}
+
       {artist.study === null ? null : (
         <Section id="study" title={studyHeading}>
-          <CatalogueTextBody text={artist.study} anchor="study" />
+          <CatalogueTextBody
+            text={artist.study}
+            anchor="study"
+            resolveLink={textLinkResolver(catalogue)}
+          />
         </Section>
       )}
 
@@ -168,15 +211,35 @@ export async function ArtistPage({
         </Section>
       )}
 
-      {artist.publicCollections.length === 0 ? null : (
+      {publicHoldings.length === 0 ? null : (
         <Section
           id="public-collections"
           title={t(locale, "museum.catalogue.artists.publicCollections")}
         >
           <ul className="tw-m-0 tw-list-none tw-space-y-2 tw-p-0 tw-text-base tw-leading-7 tw-text-iron-200">
-            {artist.publicCollections.map((name) => (
-              <li key={name} className="tw-break-words">
-                {name}
+            {publicHoldings.map((holding) => (
+              <li
+                key={`${holding.institution}|${holding.work ?? ""}|${holding.href}`}
+                className="tw-break-words"
+              >
+                {holding.work === null ? (
+                  <a href={holding.href} rel="noreferrer" className={TEXT_LINK}>
+                    {holding.institution}
+                  </a>
+                ) : (
+                  <>
+                    {t(locale, "museum.catalogue.artists.holding", {
+                      institution: holding.institution,
+                    })}{" "}
+                    <a
+                      href={holding.href}
+                      rel="noreferrer"
+                      className={TEXT_LINK}
+                    >
+                      {holding.work}
+                    </a>
+                  </>
+                )}
               </li>
             ))}
           </ul>
@@ -185,7 +248,7 @@ export async function ArtistPage({
 
       <Section id="record" title={t(locale, "museum.catalogue.artists.record")}>
         <div className="tw-space-y-8">
-          <RecordProof proof={artist.proof} source={catalogue.source} />
+          <RecordProof proof={artist.proof} source={catalogue.source} intro />
           {artist.study === null ? null : (
             <div>
               <h3 className="tw-m-0 tw-mb-4 tw-break-words tw-text-lg tw-font-semibold tw-text-iron-100">

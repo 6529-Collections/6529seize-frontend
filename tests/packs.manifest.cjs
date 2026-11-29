@@ -369,7 +369,7 @@ const PACKS = [
   museumPack({
     ...localReadonlyPack(
       "test:e2e:museum-data-architecture",
-      "Network Museum data-architecture essays and retired reading-room redirects.",
+      "Network Museum data-architecture essays.",
       READONLY_SPECS.museumDataArchitecture,
       { timeoutMinutes: 30 }
     ),
@@ -378,7 +378,7 @@ const PACKS = [
   museumPack({
     ...localReadonlyPack(
       "test:e2e:museum-institutional-practice",
-      "Network Museum institutional-practice essays, profiles, and retired study redirects.",
+      "Network Museum institutional-practice essays and profiles.",
       READONLY_SPECS.museumInstitutionalPractice,
       { timeoutMinutes: 30 }
     ),
@@ -403,7 +403,7 @@ const PACKS = [
   museumPack({
     ...localReadonlyPack(
       "test:e2e:museum-rights",
-      "Network Museum rights essays, retired rights redirects, and a work's licence.",
+      "Network Museum rights essays and a work's licence.",
       READONLY_SPECS.museumRights
     ),
     triggers: ["pr-ci", "manual"],
@@ -857,7 +857,7 @@ const PACKS = [
     stagingPack(
       "museum-data-architecture",
       "museum-data-architecture",
-      "Staging Network Museum data-architecture essays and retired reading-room redirects.",
+      "Staging Network Museum data-architecture essays.",
       READONLY_SPECS.museumDataArchitecture,
       { timeoutMinutes: 30 }
     )
@@ -900,7 +900,7 @@ const PACKS = [
     stagingPack(
       "museum-rights",
       "museum-rights",
-      "Staging Network Museum rights essays, retired rights redirects, and a work's licence.",
+      "Staging Network Museum rights essays and a work's licence.",
       READONLY_SPECS.museumRights
     )
   ),
@@ -986,7 +986,7 @@ const PACKS = [
   museumPack(
     productionPack(
       "museum-data-architecture",
-      "Production Network Museum data-architecture essays and retired reading-room redirects.",
+      "Production Network Museum data-architecture essays.",
       READONLY_SPECS.museumDataArchitecture,
       ["post-deploy", "manual"],
       30,
@@ -1037,7 +1037,7 @@ const PACKS = [
   museumPack(
     productionPack(
       "museum-rights",
-      "Production Network Museum rights essays, retired rights redirects, and a work's licence.",
+      "Production Network Museum rights essays and a work's licence.",
       READONLY_SPECS.museumRights,
       ["post-deploy", "manual"],
       15,

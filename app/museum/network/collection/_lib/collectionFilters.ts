@@ -60,6 +60,27 @@ export function slugOfHref(href: string): string {
   }
 }
 
+/**
+ * The works the Collection lists: those in it and those coming to it. A
+ * work with no status (an open-call selection the Museum has not acquired)
+ * or one only proposed is not a holding; it appears on its acquisition's page.
+ */
+export function collectionWorks(
+  works: readonly CatalogueWork[]
+): CatalogueWork[] {
+  return works.filter(
+    (work) => work.status === "inCollection" || work.status === "coming"
+  );
+}
+
+/** How many filters the visitor chose, the Coming toggle included. */
+export function activeFilterCount(query: CollectionQuery): number {
+  return (
+    (query.coming ? 1 : 0) +
+    COLLECTION_FILTER_KEYS.filter((key) => query[key] !== null).length
+  );
+}
+
 /** The first four-digit year in a display date ("2021", "c. 1952"). */
 export function yearOf(date: string | null): number | null {
   if (date === null) return null;
@@ -110,7 +131,9 @@ function mediumOptions(
     .map((key) => ({ value: key, label: key }));
 }
 
-function dateOptions(works: readonly CatalogueWork[]): CollectionFilterOption[] {
+function dateOptions(
+  works: readonly CatalogueWork[]
+): CollectionFilterOption[] {
   const years = [
     ...new Set(
       works
@@ -135,8 +158,14 @@ export function collectionFilters(
   works: readonly CatalogueWork[]
 ): CollectionFilters {
   const candidates: CollectionFilter[] = [
-    { key: "artist", options: linkOptions(works.flatMap((work) => work.artists)) },
-    { key: "series", options: linkOptions(works.flatMap((work) => work.series)) },
+    {
+      key: "artist",
+      options: linkOptions(works.flatMap((work) => work.artists)),
+    },
+    {
+      key: "series",
+      options: linkOptions(works.flatMap((work) => work.series)),
+    },
     {
       key: "acquisition",
       options: linkOptions(

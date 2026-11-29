@@ -106,9 +106,8 @@ export function HomeVerify() {
     setState({ kind: "running", progress: { phase: "registry" } });
     setAnnouncement(t(locale, "museum.catalogue.home.verifyReading"));
     try {
-      const { verifyInBrowser, isAbortError } = await import(
-        "./verifyInBrowser"
-      );
+      const { verifyInBrowser, isAbortError } =
+        await import("./verifyInBrowser");
       try {
         const result = await verifyInBrowser({
           signal: abort.signal,
@@ -179,7 +178,7 @@ export function HomeVerify() {
         )}
         {text === "" ? null : (
           <p
-            className={`tw-m-0 tw-text-sm tw-leading-6 tw-tabular-nums ${
+            className={`tw-m-0 tw-text-sm tw-tabular-nums tw-leading-6 ${
               state.kind === "done" ? "tw-text-iron-50" : "tw-text-iron-300"
             }`}
           >
@@ -191,7 +190,10 @@ export function HomeVerify() {
         <div className="tw-mt-4 tw-h-px tw-w-full tw-max-w-md tw-bg-iron-800">
           {bar === null ? null : (
             <progress
-              aria-label={t(locale, "museum.catalogue.home.verifyProgressLabel")}
+              aria-label={t(
+                locale,
+                "museum.catalogue.home.verifyProgressLabel"
+              )}
               value={bar.value}
               max={bar.max}
               className="tw-block tw-h-px tw-w-full tw-appearance-none tw-overflow-hidden tw-border-0 tw-bg-iron-800 [&::-moz-progress-bar]:tw-bg-primary-400 [&::-webkit-progress-bar]:tw-bg-iron-800 [&::-webkit-progress-value]:tw-bg-primary-400 [&::-webkit-progress-value]:tw-transition-[width] [&::-webkit-progress-value]:tw-duration-300 motion-reduce:[&::-webkit-progress-value]:tw-transition-none"

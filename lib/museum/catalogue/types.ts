@@ -52,6 +52,18 @@ export interface CatalogueImage {
   readonly aspectRatio: number | null;
 }
 
+/**
+ * The token's own source media, played on the work page: a video (sound off
+ * until the visitor turns it on) or an HTML work in a sandboxed frame. The
+ * address is https on a host the site's CSP allows for media and frames.
+ */
+export interface CataloguePlayable {
+  readonly kind: "video" | "html";
+  readonly src: string;
+  /** The recorded media type, such as `video/mp4` or `text/html`. */
+  readonly mediaType: string | null;
+}
+
 export interface CatalogueLink {
   readonly label: string;
   readonly href: string;
@@ -61,6 +73,8 @@ export interface CatalogueLink {
 export interface PathStep {
   readonly step:
     | "proposed"
+    | "voted"
+    | "accepted"
     | "authorized"
     | "paid"
     | "minted"
@@ -98,7 +112,10 @@ export interface CatalogueWork {
   /** Medium at the level of the artwork, from the catalogue record. */
   readonly medium: string | null;
   /** "Edition of 500; this work is number 210", as data. */
-  readonly edition: { readonly size: number | null; readonly number: number | null } | null;
+  readonly edition: {
+    readonly size: number | null;
+    readonly number: number | null;
+  } | null;
   /** Object number, such as `6529NM.2026.001.01`. */
   readonly objectNumber: string | null;
   /** Credit line, ending with the acquisition year. */
@@ -111,22 +128,44 @@ export interface CatalogueWork {
   readonly decision: CatalogueLink | null;
   readonly path: AcquisitionPath | null;
   /** One line on how it came: data for "Gift, accepted by 45 voters". */
-  readonly pathFact: { readonly path: AcquisitionPath; readonly voters: number | null; readonly contributors: number | null } | null;
+  readonly pathFact: {
+    readonly path: AcquisitionPath;
+    readonly voters: number | null;
+    readonly contributors: number | null;
+  } | null;
   readonly image: CatalogueImage | null;
   /** A live generator page for a generative work, when recorded. */
   readonly liveView: string | null;
+  /** The token's video or HTML source, played on the work page; the image stays the card's. */
+  readonly playable: CataloguePlayable | null;
   /** Token: chain, contract, token id, as CAIP-19 and an explorer link. */
-  readonly token: { readonly caip19: string; readonly href: string | null } | null;
+  readonly token: {
+    readonly caip19: string;
+    readonly href: string | null;
+  } | null;
   /** Label (100-200 words), Markdown; its home is this page. */
   readonly label: CatalogueText | null;
   /** Extended entry, Markdown; its home is this page. */
   readonly extendedEntry: CatalogueText | null;
   readonly technicalNotes: readonly CatalogueText[];
-  readonly rights: { readonly status: string | null; readonly licence: string | null } | null;
+  readonly rights: {
+    readonly status: string | null;
+    readonly licence: string | null;
+  } | null;
   /** Records shown under Record: provenance, custody, condition, rights. */
   readonly records: readonly CatalogueRecordLine[];
   readonly proof: RecordProof;
   readonly subject: OnchainMuseumRecord;
+}
+
+/** A public collection's holding of an artist's work, with its source. */
+export interface CataloguePublicHolding {
+  /** "Institution name, City". */
+  readonly institution: string;
+  /** The work held, when the source names it. */
+  readonly work: string | null;
+  /** The source (https). */
+  readonly href: string;
 }
 
 export interface CatalogueArtist {
@@ -137,8 +176,8 @@ export interface CatalogueArtist {
   readonly isOrganization: boolean;
   /** "American, born 1972"; null when not recorded. */
   readonly nationalityAndDates: string | null;
-  /** Public collections that hold the artist's work, when recorded. */
-  readonly publicCollections: readonly string[];
+  /** Public collections that hold the artist's work, as the artist records state them; A to Z. */
+  readonly publicCollections: readonly CataloguePublicHolding[];
   readonly study: CatalogueText | null;
   readonly works: readonly CatalogueWork[];
   readonly series: readonly CatalogueLink[];
@@ -219,6 +258,12 @@ export interface CatalogueDecision {
     | "grantAward"
     | "governance"
     | "approval";
+  /**
+   * Who decided: the Network in a Wave vote (`GOV-<serial>`, TDH-weighted
+   * voting, or a Wave observation), or the Museum itself (formal acceptance,
+   * acquisition approval, accession).
+   */
+  readonly decidedBy: "network" | "museum";
   readonly outcome: DecisionOutcome | null;
   /** ISO date of the decision. */
   readonly date: string | null;
@@ -258,6 +303,8 @@ export interface CatalogueText {
   readonly kind: string | null;
   /** ISO date published, when recorded. */
   readonly published: string | null;
+  /** The text's path in the Museum's repository, for resolving its relative links. */
+  readonly path: string | null;
   readonly proof: RecordProof;
 }
 
@@ -324,4 +371,10 @@ export interface Catalogue {
   essayBySlug(slug: string): CatalogueEssay | null;
   /** The kind page for any verified subject, for the old record addresses. */
   hrefForSubject(subjectId: Hex): string | null;
+  /**
+   * The page that shows a text, by its path in the Museum's repository
+   * (`records/…/essay.md`), or the new page of an old `/museum/network/…`
+   * address: the link-rewrite table for rendered texts.
+   */
+  hrefForPath(path: string): string | null;
 }

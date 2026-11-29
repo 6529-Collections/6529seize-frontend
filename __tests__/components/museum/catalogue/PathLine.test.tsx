@@ -4,13 +4,13 @@ import { PathLine, pathLineText } from "@/components/museum/catalogue/PathLine";
 describe("pathLineText", () => {
   it("names a gift and how many voters accepted it", () => {
     expect(pathLineText({ path: "gift", voters: 45, contributors: null })).toBe(
-      "Gift, accepted by 45 voters"
+      "Gift, chosen by 45 voters"
     );
     expect(pathLineText({ path: "gift", voters: 1, contributors: null })).toBe(
-      "Gift, accepted by one voter"
+      "Gift, chosen by one voter"
     );
     expect(pathLineText({ path: "gift", voters: 1234, contributors: 9 })).toBe(
-      "Gift, accepted by 1,234 voters"
+      "Gift, chosen by 1,234 voters"
     );
   });
 
@@ -45,6 +45,6 @@ describe("pathLineText", () => {
     render(
       <PathLine fact={{ path: "gift", voters: 45, contributors: null }} />
     );
-    expect(screen.getByText("Gift, accepted by 45 voters")).toBeInTheDocument();
+    expect(screen.getByText("Gift, chosen by 45 voters")).toBeInTheDocument();
   });
 });

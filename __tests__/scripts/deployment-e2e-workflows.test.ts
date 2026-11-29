@@ -825,62 +825,58 @@ require('node:fs').writeFileSync(process.env.RESULT_PATH, JSON.stringify({
   it.each([
     ["staging", stagingE2e],
     ["production", productionE2e],
-  ])(
-    "passes selected %s Museum packs to Playwright",
-    (environment, e2e) => {
-      const job =
-        e2e.workflow.jobs.readonly ?? e2e.workflow.jobs["staging-packs"];
-      const runPacks = job.steps.find(
-        (step: { name?: string }) =>
-          step.name === `Run read-only ${environment} packs`
-      );
-      const root = fs.mkdtempSync(path.join(os.tmpdir(), "deployment-packs-"));
-      writeExecutable(
-        root,
-        "6529",
-        `#!/usr/bin/env node
+  ])("passes selected %s Museum packs to Playwright", (environment, e2e) => {
+    const job =
+      e2e.workflow.jobs.readonly ?? e2e.workflow.jobs["staging-packs"];
+    const runPacks = job.steps.find(
+      (step: { name?: string }) =>
+        step.name === `Run read-only ${environment} packs`
+    );
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "deployment-packs-"));
+    writeExecutable(
+      root,
+      "6529",
+      `#!/usr/bin/env node
 require('node:fs').writeFileSync(process.env.RESULT_PATH, JSON.stringify({
   args: process.argv.slice(2)
 }));
 `
+    );
+    try {
+      const result = childProcess.spawnSync(bash, ["-c", runPacks.run], {
+        cwd: root,
+        encoding: "utf8",
+        env: {
+          ...process.env,
+          DEPLOYED_SHA: "a".repeat(40),
+          RESULT_PATH: path.join(root, "arguments.json"),
+          MUSEUM_SELECTED_PACKS_JSON: JSON.stringify(["museum-about"]),
+          MUSEUM_AVAILABLE_PACKS_JSON: JSON.stringify(manifestMuseumPacks),
+          SELECTED_PACK: "all",
+        },
+      });
+      expect(result.status).toBe(0);
+      const invocation = JSON.parse(
+        fs.readFileSync(path.join(root, "arguments.json"), "utf8")
       );
-      try {
-        const result = childProcess.spawnSync(bash, ["-c", runPacks.run], {
-          cwd: root,
-          encoding: "utf8",
-          env: {
-            ...process.env,
-            DEPLOYED_SHA: "a".repeat(40),
-            RESULT_PATH: path.join(root, "arguments.json"),
-            MUSEUM_SELECTED_PACKS_JSON: JSON.stringify(["museum-about"]),
-            MUSEUM_AVAILABLE_PACKS_JSON: JSON.stringify(manifestMuseumPacks),
-            SELECTED_PACK: "all",
-          },
-        });
-        expect(result.status).toBe(0);
-        const invocation = JSON.parse(
-          fs.readFileSync(path.join(root, "arguments.json"), "utf8")
-        );
-        const excluded = invocation.args.flatMap(
-          (arg: string, index: number) =>
-            arg === "--exclude-pack" ? [invocation.args[index + 1]] : []
-        );
-        expect(excluded).toEqual(
-          manifestMuseumPacks.filter((pack) => pack !== "museum-about")
-        );
-        expect(runPacks.env).not.toHaveProperty(
-          "MUSEUM_PUBLICATION_EXPECTED_COMMIT"
-        );
-        const preserved = job.steps.find(
-          (step: { name?: string }) =>
-            step.name === "Preserve Museum selection evidence"
-        );
-        expect(preserved.if).toBe("always()");
-      } finally {
-        fs.rmSync(root, { recursive: true, force: true });
-      }
+      const excluded = invocation.args.flatMap((arg: string, index: number) =>
+        arg === "--exclude-pack" ? [invocation.args[index + 1]] : []
+      );
+      expect(excluded).toEqual(
+        manifestMuseumPacks.filter((pack) => pack !== "museum-about")
+      );
+      expect(runPacks.env).not.toHaveProperty(
+        "MUSEUM_PUBLICATION_EXPECTED_COMMIT"
+      );
+      const preserved = job.steps.find(
+        (step: { name?: string }) =>
+          step.name === "Preserve Museum selection evidence"
+      );
+      expect(preserved.if).toBe("always()");
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
     }
-  );
+  });
   function runSelectionWithTool(
     e2e: ReturnType<typeof parse>,
     environment: string,

@@ -4,6 +4,8 @@ import { DEFAULT_LOCALE } from "@/i18n/locales";
 import "@/i18n/namespaces/museum-catalogue";
 import type { CatalogueWork } from "@/lib/museum/catalogue/types";
 import { ArtworkViewer } from "./ArtworkViewer";
+import { liveFrameUrl } from "./liveFrame";
+import { LiveThumbnail } from "./LiveThumbnail";
 import { PathLine } from "./PathLine";
 import { StatusLabel } from "./StatusLabel";
 
@@ -60,6 +62,39 @@ function BlankThumbnail() {
 }
 
 /**
+ * A work's square thumbnail: its verified still; for a generative work with
+ * no still, its generator running in a sandboxed frame that takes no input.
+ * Card links carry the work's name, so the frame is hidden from assistive
+ * technology.
+ */
+export function WorkThumbnail({
+  work,
+  priority = false,
+}: Readonly<{
+  work: Pick<
+    CatalogueWork,
+    "image" | "liveView" | "artists" | "title" | "date"
+  >;
+  priority?: boolean;
+}>) {
+  if (work.image !== null) {
+    return (
+      <ArtworkViewer
+        image={work.image}
+        caption={workCaptionText(work)}
+        size="card"
+        priority={priority}
+      />
+    );
+  }
+  const live = liveFrameUrl(work.liveView);
+  if (live !== null) {
+    return <LiveThumbnail src={live} caption={workCaptionText(work)} />;
+  }
+  return <BlankThumbnail />;
+}
+
+/**
  * A work in a grid: thumbnail, caption, status word and, when asked, the
  * one line on how it came. The whole card is one link to the work.
  */
@@ -73,16 +108,7 @@ export function WorkCard({
   return (
     <article className="tw-group tw-relative tw-flex tw-min-w-0 tw-flex-col tw-gap-3">
       <div className="tw-overflow-hidden tw-rounded-sm tw-bg-iron-950 tw-ring-1 tw-ring-iron-800 tw-transition-[box-shadow] tw-duration-150 group-hover:tw-ring-iron-500 motion-reduce:tw-transition-none">
-        {work.image === null ? (
-          <BlankThumbnail />
-        ) : (
-          <ArtworkViewer
-            image={work.image}
-            caption={workCaptionText(work)}
-            size="card"
-            priority={priority}
-          />
-        )}
+        <WorkThumbnail work={work} priority={priority} />
       </div>
       <div className="tw-flex tw-min-w-0 tw-flex-col tw-gap-1.5">
         <Heading className="tw-m-0 tw-text-sm tw-font-normal tw-leading-6 tw-text-iron-100">

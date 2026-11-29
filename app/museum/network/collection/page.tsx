@@ -14,14 +14,13 @@ import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t, type MessageKey } from "@/i18n/messages";
 import { museumRoutes } from "@/lib/museum/catalogue/routes";
 import { getCatalogue } from "@/lib/museum/catalogue/runtime.server";
-import {
-  CatalogueUnavailable,
-  WorkGrid,
-} from "../works/_components/WorkParts";
+import { CatalogueUnavailable, WorkGrid } from "../works/_components/WorkParts";
 import { CollectionFilterForm } from "./_components/CollectionFilterForm";
 import {
+  activeFilterCount,
   collectionCountText,
   collectionFilters,
+  collectionWorks,
   filterWorks,
   hasActiveFilters,
   parseCollectionQuery,
@@ -41,7 +40,10 @@ export const metadata: Metadata = museumMetadata({
 });
 
 const FILTER_COPY: Readonly<
-  Record<CollectionFilterKey, { readonly label: MessageKey; readonly all: MessageKey }>
+  Record<
+    CollectionFilterKey,
+    { readonly label: MessageKey; readonly all: MessageKey }
+  >
 > = {
   artist: {
     label: "museum.catalogue.collection.filter.artist",
@@ -76,7 +78,10 @@ function FilterSelect({
   const copy = FILTER_COPY[filter.key];
   return (
     <div className="tw-flex tw-min-w-0 tw-flex-col tw-gap-1.5">
-      <label htmlFor={id} className="tw-text-sm tw-font-medium tw-text-iron-300">
+      <label
+        htmlFor={id}
+        className="tw-text-sm tw-font-medium tw-text-iron-300"
+      >
         {t(locale, copy.label)}
       </label>
       <select
@@ -105,12 +110,20 @@ function Filters({
   coming: boolean;
   query: CollectionQuery;
 }>) {
+  const active = activeFilterCount(query);
   return (
     <CollectionFilterForm
       key={queryKey(query)}
       action={museumRoutes.collection}
       label={t(locale, "museum.catalogue.collection.filters.label")}
-      className="tw-mb-8 tw-border-x-0 tw-border-b tw-border-t-0 tw-border-solid tw-border-iron-800 tw-pb-8"
+      summary={
+        active === 0
+          ? t(locale, "museum.catalogue.collection.filters.toggle")
+          : t(locale, "museum.catalogue.collection.filters.toggleActive", {
+              count: formatInteger(locale, active),
+            })
+      }
+      className="tw-mb-8 tw-border-x-0 tw-border-b tw-border-t-0 tw-border-solid tw-border-iron-800 tw-pb-6 sm:tw-pb-8"
     >
       {filters.length === 0 ? null : (
         <div className="tw-grid tw-grid-cols-[repeat(auto-fill,minmax(min(100%,14rem),1fr))] tw-gap-4">
@@ -143,7 +156,7 @@ function Filters({
           <Link
             href={museumRoutes.collection}
             scroll={false}
-            className={`tw-inline-flex tw-min-h-11 tw-items-center tw-text-sm tw-text-primary-300 tw-no-underline hover:tw-text-primary-200 hover:tw-underline ${FOCUS_RING}`}
+            className={`hover:tw-text-primary-200 tw-inline-flex tw-min-h-11 tw-items-center tw-text-sm tw-text-primary-300 tw-no-underline hover:tw-underline ${FOCUS_RING}`}
           >
             {t(locale, "museum.catalogue.collection.allWorks")}
           </Link>
@@ -161,7 +174,7 @@ export default async function MuseumCollectionPage({
   if (state.status !== "ready") {
     return <CatalogueUnavailable retryHref={museumRoutes.collection} />;
   }
-  const { works } = state.catalogue;
+  const works = collectionWorks(state.catalogue.works);
   const available = collectionFilters(works);
   const query = parseCollectionQuery(await searchParams, available);
   const filtered = hasActiveFilters(query);

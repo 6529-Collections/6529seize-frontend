@@ -9,24 +9,34 @@ type CatalogueLoadState =
   | { readonly status: "ready"; readonly catalogue: Catalogue }
   | { readonly status: "unavailable"; readonly errorCode: string };
 
-const catalogues = new WeakMap<object, Catalogue>();
+/** Each snapshot's catalogue, or its build failure, computed once. */
+const catalogues = new WeakMap<object, CatalogueLoadState>();
 
 /**
  * The Museum's catalogue, computed from the verified snapshot the on-chain
  * loader holds (read at most once per ten minutes per server process).
- * Per-render memoized so a layout and its page share one catalogue.
+ * Per-render memoized so a layout and its page share one catalogue. A record
+ * that makes the build throw leaves the Museum unavailable until the next
+ * snapshot, like a failed load, instead of rebuilding on every request.
  */
 async function loadCatalogue(): Promise<CatalogueLoadState> {
   const state = await getOnchainMuseum();
   if (state.status !== "ready") {
     return { status: "unavailable", errorCode: state.errorCode };
   }
-  let catalogue = catalogues.get(state.snapshot);
-  if (catalogue === undefined) {
-    catalogue = buildCatalogue(onchainMuseumView(state.snapshot));
-    catalogues.set(state.snapshot, catalogue);
+  let built = catalogues.get(state.snapshot);
+  if (built === undefined) {
+    try {
+      built = {
+        status: "ready",
+        catalogue: buildCatalogue(onchainMuseumView(state.snapshot)),
+      };
+    } catch {
+      built = { status: "unavailable", errorCode: "catalogue_build_failed" };
+    }
+    catalogues.set(state.snapshot, built);
   }
-  return { status: "ready", catalogue };
+  return built;
 }
 
 export const getCatalogue = cache(loadCatalogue);

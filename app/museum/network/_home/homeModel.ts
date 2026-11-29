@@ -1,9 +1,11 @@
+import { museumRoutes } from "@/lib/museum/catalogue/routes";
 import type {
   AcquisitionPath,
+  Catalogue,
   CatalogueAcquisition,
   CatalogueArtist,
-  CatalogueCounts,
   CatalogueDecision,
+  CataloguePublicHolding,
   CatalogueWork,
 } from "@/lib/museum/catalogue/types";
 
@@ -76,9 +78,7 @@ export function pickHeroWork(catalogue: {
 }): CatalogueWork | null {
   const withImage = catalogue.works.filter((work) => work.image !== null);
   for (const preference of HERO_PREFERENCES) {
-    const match = withImage.find((work) =>
-      matchesPreference(work, preference)
-    );
+    const match = withImage.find((work) => matchesPreference(work, preference));
     if (match !== undefined) return match;
   }
   return withImage.find((work) => work.status === "inCollection") ?? null;
@@ -93,61 +93,99 @@ const LEADING_ARTISTS: readonly string[] = [
   "guy bourdin",
   "casey reas",
   "vera molnar",
-  "magnum photos",
   "xcopy",
 ];
 
+/**
+ * The artists the home page lists: those with at least one work in the
+ * Collection or coming. An open call's picks (no status) do not make their
+ * artists Collection artists; the Artists page still lists everyone.
+ */
+export function collectionArtists(
+  artists: readonly CatalogueArtist[]
+): CatalogueArtist[] {
+  return artists.filter((artist) =>
+    artist.works.some(
+      (work) => work.status === "inCollection" || work.status === "coming"
+    )
+  );
+}
+
 interface OrderedArtists {
   readonly leading: readonly CatalogueArtist[];
-  /** Everyone else, A to Z. */
+  /** Everyone else: people A to Z, then organizations A to Z. */
   readonly rest: readonly CatalogueArtist[];
 }
 
+/**
+ * People lead; an organization (a photo agency, a studio) is never among
+ * the leading names and follows every person in the list.
+ */
 export function orderArtists(
   artists: readonly CatalogueArtist[],
   compare: Compare
 ): OrderedArtists {
+  const people = artists.filter((artist) => !artist.isOrganization);
   const leading = LEADING_ARTISTS.flatMap((name) => {
-    const match = artists.find((artist) => normalizeName(artist.name) === name);
+    const match = people.find((artist) => normalizeName(artist.name) === name);
     return match === undefined ? [] : [match];
   });
   const leadingSet = new Set(leading);
-  const rest = artists
-    .filter((artist) => !leadingSet.has(artist))
-    .sort((left, right) => compare(left.name, right.name));
+  const byName = (left: CatalogueArtist, right: CatalogueArtist) =>
+    compare(left.name, right.name);
+  const rest = [
+    ...people.filter((artist) => !leadingSet.has(artist)).sort(byName),
+    ...artists.filter((artist) => artist.isOrganization).sort(byName),
+  ];
   return { leading, rest };
+}
+
+interface ArtistHoldings {
+  readonly artist: CatalogueArtist;
+  /** The artist's holdings at this institution, in record order. */
+  readonly holdings: readonly CataloguePublicHolding[];
 }
 
 interface InstitutionHolding {
   readonly name: string;
-  readonly artists: readonly CatalogueArtist[];
+  /** A to Z. */
+  readonly artists: readonly ArtistHoldings[];
 }
 
 /**
  * Public collections that also hold the artists' work, each with the
- * artists it holds; the most widely shared first, then A to Z.
+ * artists it holds and the holdings the records cite; the institutions
+ * holding the most artists first, then A to Z.
  */
 export function aggregateInstitutions(
   artists: readonly CatalogueArtist[],
   compare: Compare
 ): InstitutionHolding[] {
-  const byKey = new Map<string, { name: string; artists: CatalogueArtist[] }>();
+  const byKey = new Map<
+    string,
+    { name: string; artists: Map<CatalogueArtist, CataloguePublicHolding[]> }
+  >();
   for (const artist of artists) {
-    for (const raw of artist.publicCollections) {
-      const name = raw.trim();
+    for (const holding of artist.publicCollections) {
+      const name = holding.institution.trim();
       if (name === "") continue;
       const key = normalizeName(name);
-      const entry = byKey.get(key) ?? { name, artists: [] };
-      if (!entry.artists.includes(artist)) entry.artists.push(artist);
+      const entry = byKey.get(key) ?? {
+        name,
+        artists: new Map<CatalogueArtist, CataloguePublicHolding[]>(),
+      };
+      const held = entry.artists.get(artist) ?? [];
+      held.push(holding);
+      entry.artists.set(artist, held);
       byKey.set(key, entry);
     }
   }
   return [...byKey.values()]
     .map((entry) => ({
       name: entry.name,
-      artists: [...entry.artists].sort((left, right) =>
-        compare(left.name, right.name)
-      ),
+      artists: [...entry.artists.entries()]
+        .map(([artist, holdings]) => ({ artist, holdings }))
+        .sort((left, right) => compare(left.artist.name, right.artist.name)),
     }))
     .sort(
       (left, right) =>
@@ -197,6 +235,54 @@ export function pathThumbnails(
 ): Thumbnails {
   const shown = works.filter((work) => work.image !== null).slice(0, cap);
   return { shown, more: works.length - shown.length };
+}
+
+/** Where a work sits in the paths graphic: only works in the Collection reach it. */
+export function workStage(work: CatalogueWork): "acquisition" | "collection" {
+  return work.status === "inCollection" ? "collection" : "acquisition";
+}
+
+/**
+ * True when a path has acquisitions and none of them has a status yet: its
+ * works are selected (an open call's picks), not acquired.
+ */
+export function isSelectionOnly(
+  acquisitions: readonly CatalogueAcquisition[]
+): boolean {
+  return (
+    acquisitions.length > 0 &&
+    acquisitions.every((acquisition) => acquisition.status === null)
+  );
+}
+
+/** The last segment of a Museum address: an acquisition's slug. */
+function lastSegment(href: string): string {
+  const path = href.split(/[?#]/u)[0] ?? "";
+  return (
+    path
+      .split("/")
+      .filter((segment) => segment !== "")
+      .at(-1) ?? ""
+  );
+}
+
+/** The Collection showing one acquisition's works. */
+export function collectionForAcquisition(href: string): string {
+  return `${museumRoutes.collection}?acquisition=${encodeURIComponent(
+    lastSegment(href)
+  )}`;
+}
+
+/**
+ * Where "+N more works" leads: the Collection filtered to the path's
+ * acquisition when it has exactly one, else the Acquisitions index.
+ */
+export function moreWorksHref(
+  acquisitions: readonly CatalogueAcquisition[]
+): string {
+  const [only, ...others] = acquisitions;
+  if (only === undefined || others.length > 0) return museumRoutes.acquisitions;
+  return collectionForAcquisition(only.href);
 }
 
 const WEI_PER_ETHER = 10n ** 18n;
@@ -261,24 +347,35 @@ export type HomeCountKey =
   | "artists"
   | "acquisitions"
   | "decisions"
-  | "texts";
+  | "essays";
 
-const HOME_COUNT_KEYS: readonly HomeCountKey[] = [
-  "worksInCollection",
-  "worksComing",
-  "artists",
-  "acquisitions",
-  "decisions",
-  "texts",
-];
+/** People (not organizations) with at least one work in the Collection. */
+export function collectionArtistCount(
+  artists: readonly CatalogueArtist[]
+): number {
+  return artists.filter(
+    (artist) =>
+      !artist.isOrganization &&
+      artist.works.some((work) => work.status === "inCollection")
+  ).length;
+}
 
-/** The figures the home page shows, only those above zero. */
+/**
+ * The figures the home page shows, each counting what the page it names
+ * shows, in order and only those above zero.
+ */
 export function homeCounts(
-  counts: CatalogueCounts
+  catalogue: Pick<Catalogue, "counts" | "artists" | "essays">
 ): { readonly key: HomeCountKey; readonly value: number }[] {
-  return HOME_COUNT_KEYS.flatMap((key) =>
-    counts[key] > 0 ? [{ key, value: counts[key] }] : []
-  );
+  const values: readonly (readonly [HomeCountKey, number])[] = [
+    ["worksInCollection", catalogue.counts.worksInCollection],
+    ["worksComing", catalogue.counts.worksComing],
+    ["artists", collectionArtistCount(catalogue.artists)],
+    ["acquisitions", catalogue.counts.acquisitions],
+    ["decisions", catalogue.counts.decisions],
+    ["essays", catalogue.essays.length],
+  ];
+  return values.flatMap(([key, value]) => (value > 0 ? [{ key, value }] : []));
 }
 
 /** Decisions by their address, to read a linked decision's facts. */

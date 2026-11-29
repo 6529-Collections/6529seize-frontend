@@ -28,10 +28,7 @@ const TONE: Readonly<Record<VerifyState["kind"], string>> = {
 };
 
 /** The result of a check as one plain sentence. */
-function signatureCheckText(
-  check: SignatureCheck,
-  signerName: string
-): string {
+function signatureCheckText(check: SignatureCheck, signerName: string): string {
   switch (check.kind) {
     case "match":
       return t(locale, "museum.catalogue.shell.statement.match", {

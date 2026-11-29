@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { ReactNode } from "react";
 import AiCopyButton from "@/components/ai-page/AiCopyButton";
 import { formatInteger } from "@/i18n/format";
@@ -5,6 +6,7 @@ import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import type { MessageKey } from "@/i18n/messages/en-US.complete";
 import "@/i18n/namespaces/museum-catalogue";
+import { museumRoutes } from "@/lib/museum/catalogue/routes";
 import type {
   CatalogueSource,
   RecordProof as Proof,
@@ -22,11 +24,17 @@ interface RecordProofProps {
   readonly proof: Proof;
   readonly source: CatalogueSource;
   readonly className?: string | undefined;
+  /**
+   * One line saying what the rows are, with a link to the About page's
+   * Records section: for the page's main Record block, not nested proofs.
+   */
+  readonly intro?: boolean | undefined;
 }
 
 const locale = DEFAULT_LOCALE;
 
-const RECORD_TYPE_KEYS: Readonly<Record<string, MessageKey>> = {
+/** A record family in plain words, when its kind adds nothing. */
+const RECORD_FAMILY_KEYS: Readonly<Record<string, MessageKey>> = {
   PRV_ENTITY: "museum.catalogue.shell.record.type.PRV_ENTITY",
   PRV_DOCUMENT: "museum.catalogue.shell.record.type.PRV_DOCUMENT",
   PRV_DECISION: "museum.catalogue.shell.record.type.PRV_DECISION",
@@ -38,22 +46,52 @@ const RECORD_TYPE_KEYS: Readonly<Record<string, MessageKey>> = {
   PRV_REGISTRY: "museum.catalogue.shell.record.type.PRV_REGISTRY",
 };
 
-/** "Entity: work": the record type and kind in plain words. */
-function recordTypeText(
+/** Kinds that name what a record is better than its family does. */
+const RECORD_KIND_KEYS: Readonly<
+  Record<string, Readonly<Record<string, MessageKey>>>
+> = {
+  PRV_ENTITY: {
+    work: "museum.catalogue.shell.record.kind.work",
+    agent: "museum.catalogue.shell.record.kind.agent",
+    group: "museum.catalogue.shell.record.kind.group",
+    set: "museum.catalogue.shell.record.kind.set",
+    collection: "museum.catalogue.shell.record.kind.collection",
+    digital_object: "museum.catalogue.shell.record.kind.digitalObject",
+  },
+  PRV_OBSERVATION: {
+    api_status: "museum.catalogue.shell.record.kind.apiStatus",
+    condition: "museum.catalogue.shell.record.kind.condition",
+    chain_state: "museum.catalogue.shell.record.kind.chainState",
+  },
+  PRV_EVENT: {
+    transfer: "museum.catalogue.shell.record.kind.transfer",
+    sale: "museum.catalogue.shell.record.kind.sale",
+    mint: "museum.catalogue.shell.record.kind.mint",
+  },
+};
+
+/**
+ * What the record is, in a visitor's words ("Work record", "Vote result"):
+ * its kind where that is plainer, else its family. Never a schema literal.
+ * @api
+ */
+export function recordTypeText(
   recordType: string | null,
   kind: string | null
 ): string | null {
-  const typeKey =
-    recordType === null ? undefined : RECORD_TYPE_KEYS[recordType];
-  const type = typeKey === undefined ? recordType : t(locale, typeKey);
-  const plainKind =
-    kind === null ? null : kind.replaceAll(/[_-]+/gu, " ").trim();
-  if (type === null) return plainKind === "" ? null : plainKind;
-  if (plainKind === null || plainKind === "") return type;
-  return t(locale, "museum.catalogue.shell.record.typeKind", {
-    type,
-    kind: plainKind,
-  });
+  if (recordType === null) return null;
+  const kindKey =
+    kind === null
+      ? undefined
+      : RECORD_KIND_KEYS[recordType]?.[
+          kind
+            .trim()
+            .toLowerCase()
+            .replaceAll(/[\s-]+/gu, "_")
+        ];
+  if (kindKey !== undefined) return t(locale, kindKey);
+  const familyKey = RECORD_FAMILY_KEYS[recordType];
+  return familyKey === undefined ? null : t(locale, familyKey);
 }
 
 /** "Version 2 of 2"; the current version is always the last. */
@@ -127,6 +165,7 @@ export function RecordProof({
   proof,
   source,
   className = "",
+  intro = false,
 }: RecordProofProps) {
   const label = (key: MessageKey) => t(locale, key);
   const rows: {
@@ -235,7 +274,7 @@ export function RecordProof({
     });
   }
 
-  return (
+  const list = (
     <dl
       data-subject={proof.subjectId}
       className={`tw-m-0 tw-grid tw-grid-cols-1 tw-gap-x-6 tw-gap-y-1 tw-text-sm tw-leading-6 sm:tw-grid-cols-[minmax(7rem,9rem)_minmax(0,1fr)] sm:tw-gap-y-2 ${className}`}
@@ -253,5 +292,21 @@ export function RecordProof({
         </div>
       ))}
     </dl>
+  );
+  if (!intro) return list;
+  return (
+    <div>
+      <p className="tw-m-0 tw-mb-4 tw-max-w-3xl tw-text-sm tw-leading-6 tw-text-iron-300">
+        {t(locale, "museum.catalogue.shell.record.intro")}{" "}
+        <Link
+          href={`${museumRoutes.about}#records`}
+          prefetch={false}
+          className={TEXT_LINK}
+        >
+          {t(locale, "museum.catalogue.shell.record.introLink")}
+        </Link>
+      </p>
+      {list}
+    </div>
   );
 }

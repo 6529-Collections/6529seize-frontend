@@ -85,8 +85,12 @@ describe("MuseumMarkdown public links", () => {
       "[Script](javascript:alert(1))\n\n[Data](data:text/html,hello)"
     );
 
-    expect(screen.queryByRole("link", { name: "Script" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: "Data" })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: "Script" })
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: "Data" })
+    ).not.toBeInTheDocument();
   });
 
   it("keeps an external HTTPS link isolated in a new browsing context", () => {

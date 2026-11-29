@@ -21,8 +21,9 @@ import {
   RecordBlock,
 } from "../../_reading/ReadingParts";
 import { layoutText, ReadingText } from "../../_reading/ReadingText";
-import { museumDate, plainHeading } from "../../_reading/museumText";
-import { essayDescription } from "../essayList";
+import { textLinkResolver } from "../../_reading/textLinks";
+import { plainHeading } from "../../_reading/museumText";
+import { essayDescription, essayPublishedOn } from "../essayList";
 
 const locale = DEFAULT_LOCALE;
 
@@ -86,7 +87,7 @@ export default async function EssayPage({ params }: EssayPageProps) {
   }
   const { catalogue, essay } = loaded;
   const layout = layoutText(essay.text.markdown);
-  const published = museumDate(essay.text.published);
+  const published = essayPublishedOn(essay);
 
   return (
     <ReadingPage>
@@ -121,7 +122,12 @@ export default async function EssayPage({ params }: EssayPageProps) {
             </p>
           )}
         </ReadingHeader>
-        <ReadingText layout={layout} headings="document" />
+        <ReadingText
+          layout={layout}
+          headings="document"
+          sourcePath={essay.text.path}
+          resolveLink={textLinkResolver(catalogue)}
+        />
         {essay.about.length === 0 ? null : (
           <ReadingSection
             id="about"

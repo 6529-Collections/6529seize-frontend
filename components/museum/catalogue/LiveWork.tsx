@@ -1,5 +1,6 @@
 "use client";
 
+import { ArrowsPointingOutIcon } from "@heroicons/react/24/outline";
 import { useRef, useState } from "react";
 import "@/i18n/namespaces/museum-catalogue";
 import { DEFAULT_LOCALE } from "@/i18n/locales";
@@ -9,20 +10,33 @@ import { QUIET_BUTTON, TEXT_LINK } from "./styles";
 const locale = DEFAULT_LOCALE;
 
 interface LiveWorkProps {
-  /** The generator page, already checked with `liveFrameUrl` (./liveFrame). */
+  /** The page to frame, already checked with `liveFrameUrl` (./liveFrame). */
   readonly src: string;
   /** "Artist, Title, date", for the frame's accessible name. */
   readonly caption: string;
+  /**
+   * `generator`: a generative work running live, linked as "Generator page".
+   * `html`: an HTML work such as a book, linked as "Full page".
+   */
+  readonly kind?: "generator" | "html";
+  /** Width / height of the frame; square when not recorded. */
+  readonly aspectRatio?: number | null;
 }
 
 /**
- * A generative work shown as it runs: the token's generator page in a
- * sandboxed frame (scripts only, no same-origin access, no navigation of the
- * page), square by default, with full screen and a link to the generator.
+ * A work that runs in the browser, shown in a sandboxed frame (scripts
+ * only, no same-origin access, no navigation of the page), with Full screen
+ * under its left edge and a link to the page it runs from.
  */
-export function LiveWork({ src, caption }: LiveWorkProps) {
+export function LiveWork({
+  src,
+  caption,
+  kind = "generator",
+  aspectRatio = null,
+}: LiveWorkProps) {
   const frame = useRef<HTMLDivElement>(null);
   const [failed, setFailed] = useState(false);
+  const ratio = aspectRatio !== null && aspectRatio > 0 ? aspectRatio : 1;
   const fullScreen = () => {
     const element = frame.current;
     if (element === null || typeof element.requestFullscreen !== "function") {
@@ -32,14 +46,22 @@ export function LiveWork({ src, caption }: LiveWorkProps) {
     element.requestFullscreen().catch(() => setFailed(true));
   };
   return (
-    <figure className="tw-m-0">
+    <figure
+      className="tw-m-0 tw-mx-auto tw-w-full"
+      style={{ maxWidth: `min(100%, calc(80svh * ${ratio}))` }}
+    >
       <div
         ref={frame}
-        className="tw-relative tw-mx-auto tw-aspect-square tw-w-full tw-max-w-[min(100%,80vh)] tw-overflow-hidden tw-bg-black"
+        className="tw-relative tw-w-full tw-overflow-hidden tw-bg-black"
+        style={{ aspectRatio: ratio }}
       >
         <iframe
           src={src}
-          title={t(locale, "museum.catalogue.shell.live.frameTitle", { caption })}
+          title={
+            kind === "html"
+              ? t(locale, "museum.catalogue.work.viewer.htmlTitle", { caption })
+              : t(locale, "museum.catalogue.shell.live.frameTitle", { caption })
+          }
           sandbox="allow-scripts"
           referrerPolicy="no-referrer"
           loading="lazy"
@@ -48,15 +70,14 @@ export function LiveWork({ src, caption }: LiveWorkProps) {
         />
       </div>
       <figcaption className="tw-mt-3 tw-flex tw-flex-wrap tw-items-center tw-gap-x-5 tw-gap-y-2 tw-text-sm tw-leading-6">
-        <button
-          type="button"
-          onClick={fullScreen}
-          className={QUIET_BUTTON}
-        >
+        <button type="button" onClick={fullScreen} className={QUIET_BUTTON}>
+          <ArrowsPointingOutIcon aria-hidden="true" className="tw-size-4" />
           {t(locale, "museum.catalogue.shell.live.fullScreen")}
         </button>
         <a href={src} rel="noreferrer" className={TEXT_LINK}>
-          {t(locale, "museum.catalogue.shell.live.open")}
+          {kind === "html"
+            ? t(locale, "museum.catalogue.work.viewer.htmlPage")
+            : t(locale, "museum.catalogue.shell.live.open")}
         </a>
         {failed ? (
           <span role="status" className="tw-text-iron-400">

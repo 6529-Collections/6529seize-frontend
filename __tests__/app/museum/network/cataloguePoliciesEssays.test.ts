@@ -2,6 +2,7 @@ import { aboutFigures } from "@/app/museum/network/about/aboutFigures";
 import {
   essayDescription,
   essayExcerpt,
+  essayPublishedOn,
   sortEssays,
 } from "@/app/museum/network/essays/essayList";
 import {
@@ -38,7 +39,13 @@ function essay(
     slug,
     href: `/museum/network/essays/${slug}`,
     title: slug,
-    text: { title: slug, markdown, published },
+    text: {
+      title: slug,
+      markdown,
+      published,
+      path: null,
+      proof: { versionCount: 1 },
+    },
     about: [],
   } as unknown as CatalogueEssay;
 }
@@ -106,6 +113,42 @@ describe("essays", () => {
     expect(essayExcerpt(essay("Grid", null))).toBe(
       "The first sentence of Grid."
     );
+  });
+
+  it("prints the essay's own publication date over its record's date", () => {
+    const own = essay(
+      "Dated",
+      "2026-08-15",
+      [
+        "# Dated",
+        "",
+        "- Version: 1.1.4",
+        "- Publication date: 2026-08-04",
+        "",
+        "The argument begins here.",
+      ].join("\n")
+    );
+    expect(essayPublishedOn(own)).toBe("4 August 2026");
+    expect(essayPublishedOn(essay("Plain", "2026-08-15"))).toBe(
+      "15 August 2026"
+    );
+  });
+
+  it("excerpts past opening fields and a contents line", () => {
+    const fielded = essay(
+      "Fielded",
+      null,
+      [
+        "# Fielded",
+        "",
+        "6529 Network Museum — project essay Version: 2.4.0 Publication status: Revised publication copy",
+        "",
+        "[Overview](#overview) · [Method](#method) · [Sources](#sources)",
+        "",
+        "The essay opens here. Then more.",
+      ].join("\n")
+    );
+    expect(essayExcerpt(fielded)).toBe("The essay opens here.");
   });
 
   it("writes a description of 110 to 160 characters", () => {

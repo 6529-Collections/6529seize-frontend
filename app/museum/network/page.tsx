@@ -15,8 +15,8 @@ import {
   HomeFigures,
   HomeHero,
   HomePaths,
-  HomeProvenance,
 } from "./_home/HomeSections";
+import { HomeProvenance } from "./_home/HomeProvenance";
 
 const locale = DEFAULT_LOCALE;
 const MUSEUM_NAME = t(locale, "museum.catalogue.home.title");
@@ -81,7 +81,7 @@ export default async function MuseumNetworkHomePage() {
         acquisitions={catalogue.acquisitions}
       />
       <HomeDecisions decisions={catalogue.decisions} />
-      <HomeFigures counts={catalogue.counts} />
+      <HomeFigures catalogue={catalogue} />
     </div>
   );
 }

@@ -18,6 +18,7 @@ import type {
   Funding,
   PathStep,
 } from "@/lib/museum/catalogue/types";
+import { liveFrameUrl } from "@/components/museum/catalogue/liveFrame";
 import { canonicalUrl } from "@/lib/structured-data/utils";
 
 const WEI_DIGITS = 18;
@@ -38,6 +39,8 @@ const SOURCE_KEYS: Readonly<Record<AcquisitionPath, MessageKey>> = {
 
 export const STEP_KEYS: Readonly<Record<PathStep["step"], MessageKey>> = {
   proposed: "museum.catalogue.acquisitions.step.proposed",
+  voted: "museum.catalogue.acquisitions.step.voted",
+  accepted: "museum.catalogue.acquisitions.step.accepted",
   authorized: "museum.catalogue.acquisitions.step.authorized",
   paid: "museum.catalogue.acquisitions.step.paid",
   minted: "museum.catalogue.acquisitions.step.minted",
@@ -48,6 +51,8 @@ export const STEP_KEYS: Readonly<Record<PathStep["step"], MessageKey>> = {
 
 const STEP_ORDER: readonly PathStep["step"][] = [
   "proposed",
+  "voted",
+  "accepted",
   "authorized",
   "paid",
   "minted",
@@ -114,12 +119,19 @@ export function orderedSteps(steps: readonly PathStep[]): PathStep[] {
     );
 }
 
-/** Up to `limit` works that have an image, for an index card's strip. */
+/**
+ * Up to `limit` works that can show a thumbnail, for an index card's
+ * strip: a verified still, or a generative work's live frame.
+ */
 export function thumbnailWorks(
   works: readonly CatalogueWork[],
   limit = 4
 ): CatalogueWork[] {
-  return works.filter((work) => work.image !== null).slice(0, limit);
+  return works
+    .filter(
+      (work) => work.image !== null || liveFrameUrl(work.liveView) !== null
+    )
+    .slice(0, limit);
 }
 
 /**

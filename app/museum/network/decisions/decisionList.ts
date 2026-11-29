@@ -1,7 +1,9 @@
 import { compareLocalized } from "@/i18n/format";
 import { DEFAULT_LOCALE } from "@/i18n/locales";
 import type {
+  Catalogue,
   CatalogueDecision,
+  CatalogueWork,
   DecisionOutcome,
 } from "@/lib/museum/catalogue/types";
 import { compareDatesNewestFirst } from "../_reading/museumText";
@@ -126,4 +128,26 @@ export function filterDecisions(
       (filters.type === null || decision.type === filters.type) &&
       (filters.outcome === null || decision.outcome === filters.outcome)
   );
+}
+
+/**
+ * The works a decision concerns: those of the acquisitions it links, in the
+ * order the acquisitions list them, each once.
+ */
+export function decisionWorks(
+  catalogue: Pick<Catalogue, "acquisitions">,
+  decision: Pick<CatalogueDecision, "acquisitions">
+): CatalogueWork[] {
+  const hrefs = new Set(decision.acquisitions.map((link) => link.href));
+  const seen = new Set<string>();
+  const works: CatalogueWork[] = [];
+  for (const acquisition of catalogue.acquisitions) {
+    if (!hrefs.has(acquisition.href)) continue;
+    for (const work of acquisition.works) {
+      if (seen.has(work.id)) continue;
+      seen.add(work.id);
+      works.push(work);
+    }
+  }
+  return works;
 }

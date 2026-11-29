@@ -1,16 +1,10 @@
-/** Whether the Museum shows a host's generator pages live; the CSP allows Art Blocks frames. */
-function isLiveHost(hostname: string): boolean {
-  return hostname === "artblocks.io" || hostname.endsWith(".artblocks.io");
-}
+import { museumMediaUrl } from "@/lib/museum/catalogue/media";
 
-/** The live generator's address when the Museum can show it in a frame. */
+/**
+ * The address of a live generator or an HTML work when the Museum can show
+ * it in a sandboxed frame: https on Art Blocks or on an Arweave or IPFS
+ * gateway, the hosts the CSP allows in `frame-src`.
+ */
 export function liveFrameUrl(url: string | null): string | null {
-  if (url === null) return null;
-  try {
-    const parsed = new URL(url);
-    if (parsed.protocol !== "https:") return null;
-    return isLiveHost(parsed.hostname) ? parsed.href : null;
-  } catch {
-    return null;
-  }
+  return url === null ? null : museumMediaUrl(url);
 }

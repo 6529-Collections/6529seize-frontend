@@ -2,9 +2,9 @@ import { isoDay, museumDate } from "@/components/museum/catalogue/museumDate";
 import { formatList } from "@/i18n/format";
 import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { layoutOnchainText } from "@/lib/museum/onchain/textLayout";
+import { splitLeadingFields } from "./editorialFields";
 
 const locale = DEFAULT_LOCALE;
-
 
 export { isoDay, museumDate };
 
@@ -149,6 +149,8 @@ function plainParagraph(paragraph: string): string | null {
   if (lines.every((line) => FIELD_LINE.test(line))) return null;
   if (BYLINE.test(first) && paragraph.length < 120) return null;
   const text = plainInline(lines.join(" "));
+  // "Overview · Selection method · Sources": a contents line, not a sentence.
+  if (/ · .+ · /u.test(text) && !/[.!?]/u.test(text)) return null;
   return text === "" ? null : text;
 }
 
@@ -178,7 +180,8 @@ export function markdownExcerpt(
   maxLength = EXCERPT_MAX_LENGTH
 ): string | null {
   const layout = layoutOnchainText(markdown, () => EXCERPT_NOTE);
-  for (const paragraph of layout.body.split(/\n\s*\n/u)) {
+  const { body } = splitLeadingFields(layout.body);
+  for (const paragraph of body.split(/\n\s*\n/u)) {
     const text = plainParagraph(paragraph);
     if (text !== null) return truncateAtWord(firstSentence(text), maxLength);
   }

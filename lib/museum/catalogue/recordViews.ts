@@ -3,6 +3,7 @@ import {
   bodyOf,
   bodyText,
   cleanLabel,
+  documentPath,
   identifiersOf,
 } from "@/lib/museum/onchain/fields";
 import type { OnchainMuseumView } from "@/lib/museum/onchain/presentation";
@@ -21,21 +22,31 @@ import type { CatalogueImage, CatalogueText } from "./types";
 
 export function titleOf(view: OnchainMuseumView, record: Rec): string {
   const profileTitle = stringOf(museumProfile(record)["title"]);
-  return cleanLabel(profileTitle ?? bodyText(record, "label") ?? view.labelOf(record));
+  return cleanLabel(
+    profileTitle ?? bodyText(record, "label") ?? view.labelOf(record)
+  );
 }
 
-export function textOf(view: OnchainMuseumView, record: Rec): CatalogueText | null {
-  if (record.text?.state !== "verified" || record.text.text === null) return null;
+export function textOf(
+  view: OnchainMuseumView,
+  record: Rec
+): CatalogueText | null {
+  if (record.text?.state !== "verified" || record.text.text === null)
+    return null;
   return {
     title: cleanLabel(view.labelOf(record)),
     markdown: record.text.text,
     kind: record.profile?.kind ?? null,
     published: isoDate(record.profile?.effectiveAt ?? null),
+    path: documentPath(record),
     proof: proofOf(record),
   };
 }
 
-export function imageOf(view: OnchainMuseumView, record: Rec): CatalogueImage | null {
+export function imageOf(
+  view: OnchainMuseumView,
+  record: Rec
+): CatalogueImage | null {
   const found = workImage(view, record);
   if (found === null || found.image.derivatives.length === 0) return null;
   const derivatives = [...found.image.derivatives].sort(
@@ -76,13 +87,19 @@ export function related(
 }
 
 /** The work record an object or work stands for (objects share accession numbers). */
-export function workOf(_view: OnchainMuseumView, record: Rec, works: readonly Rec[]): Rec | null {
+export function workOf(
+  _view: OnchainMuseumView,
+  record: Rec,
+  works: readonly Rec[]
+): Rec | null {
   if (entityKind(record) === "work") return record;
   if (entityKind(record) !== "object") return null;
   const numbers = identifiersOf(record, "accession_number");
   return (
     works.find((work) =>
-      identifiersOf(work, "accession_number").some((value) => numbers.includes(value))
+      identifiersOf(work, "accession_number").some((value) =>
+        numbers.includes(value)
+      )
     ) ?? null
   );
 }

@@ -367,9 +367,9 @@ describe("daily production canary", () => {
     expect(source.run).not.toContain("status=success&per_page=100");
     expect(source.run).toContain('test "$deployed_sha" =');
     expect(workflow.jobs.readonly.permissions.deployments).toBe("read");
-    expect(
-      requiredStep("Preserve Museum selection evidence").run
-    ).toContain("manual-production-version.json");
+    expect(requiredStep("Preserve Museum selection evidence").run).toContain(
+      "manual-production-version.json"
+    );
     expect(requiredStep("Classify production validation outcome").if).toBe(
       "always()"
     );

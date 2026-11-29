@@ -11,15 +11,16 @@ import type {
   CatalogueAcquisition,
   CatalogueArtist,
   CatalogueDecision,
+  CatalogueLink,
+  CataloguePublicHolding,
   CatalogueWork,
+  Funding,
 } from "@/lib/museum/catalogue/types";
 import { HomeMechanism, type MechanismPath } from "./HomeMechanism";
-import { HomeVerify } from "./HomeVerify";
 import {
   artistNames,
   captionText,
   countText,
-  ETHERSCAN_SEPOLIA,
   formatEther,
   formatRecordDate,
   INDEX_LINK,
@@ -33,12 +34,17 @@ import {
 } from "./homeFormat";
 import {
   aggregateInstitutions,
+  collectionArtists,
+  collectionForAcquisition,
   decisionsByHref,
   groupByPath,
   homeCounts,
+  isSelectionOnly,
   latestDecisions,
+  moreWorksHref,
   orderArtists,
   pathThumbnails,
+  workStage,
   type HomeCountKey,
 } from "./homeModel";
 import { decisionName } from "@/components/museum/catalogue/decisionName";
@@ -121,6 +127,11 @@ export function HomeHero({ work }: { readonly work: CatalogueWork | null }) {
                   {work.creditLine}
                 </span>
               )}
+              {work.copyright === null ? null : (
+                <span className="tw-block tw-text-xs tw-leading-5 tw-text-iron-500">
+                  {work.copyright}
+                </span>
+              )}
             </span>
             <Link href={museumRoutes.collection} className={INDEX_LINK}>
               {t(locale, "museum.catalogue.home.allWorks")}
@@ -131,6 +142,42 @@ export function HomeHero({ work }: { readonly work: CatalogueWork | null }) {
       )}
     </section>
   );
+}
+
+/** The works an institution holds, each linked to the source that cites it. */
+function HoldingLinks({
+  holdings,
+}: {
+  readonly holdings: readonly CataloguePublicHolding[];
+}): ReactNode {
+  const labels = holdings.map(
+    (holding) =>
+      holding.work ?? t(locale, "museum.catalogue.home.holdingSource")
+  );
+  const parts = new Intl.ListFormat(locale, {
+    style: "long",
+    type: "conjunction",
+  }).formatToParts(labels);
+  let index = 0;
+  return parts.map((part, position) => {
+    if (part.type === "literal") {
+      return <span key={`literal-${position}`}>{part.value}</span>;
+    }
+    const holding = holdings[index];
+    index += 1;
+    if (holding === undefined) return null;
+    return (
+      <a
+        key={`${holding.href}-${position}`}
+        href={holding.href}
+        target="_blank"
+        rel="noopener noreferrer"
+        className={TEXT_LINK}
+      >
+        {holding.work === null ? part.value : <i>{holding.work}</i>}
+      </a>
+    );
+  });
 }
 
 function MuseumsLine({
@@ -167,14 +214,30 @@ function MuseumsLine({
             <dt className="tw-text-sm tw-font-semibold tw-text-iron-100">
               {institution.name}
             </dt>
-            <dd className="tw-m-0 tw-text-sm tw-leading-6 tw-text-iron-400">
-              <LinkList
-                links={institution.artists.map((artist) => ({
-                  label: artist.name,
-                  href: artist.href,
-                }))}
-                className={NAME_LINK}
-              />
+            <dd className="tw-m-0 tw-text-sm tw-leading-6 tw-text-iron-300">
+              <ul className="tw-m-0 tw-list-none tw-p-0">
+                {institution.artists.map(({ artist, holdings }) => {
+                  const name = (
+                    <Link key="artist" href={artist.href} className={NAME_LINK}>
+                      {artist.name}
+                    </Link>
+                  );
+                  return (
+                    <li key={artist.href}>
+                      {tRich<ReactNode>(
+                        locale,
+                        "museum.catalogue.home.holdingLine",
+                        {
+                          artist: name,
+                          works: (
+                            <HoldingLinks key="works" holdings={holdings} />
+                          ),
+                        }
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
             </dd>
           </div>
         ))}
@@ -184,13 +247,17 @@ function MuseumsLine({
 }
 
 export function HomeArtists({
-  artists,
+  artists: allArtists,
 }: {
   readonly artists: readonly CatalogueArtist[];
 }) {
+  const artists = collectionArtists(allArtists);
   if (artists.length === 0) return null;
   const { leading, rest } = orderArtists(artists, compare);
-  const shownRest = rest.slice(0, Math.max(ARTIST_LIST_CAP - leading.length, 0));
+  const shownRest = rest.slice(
+    0,
+    Math.max(ARTIST_LIST_CAP - leading.length, 0)
+  );
   return (
     <section aria-labelledby="museum-home-artists">
       <SectionHeader
@@ -235,11 +302,7 @@ export function HomeArtists({
   );
 }
 
-function DecisionFacts({
-  decision,
-}: {
-  readonly decision: CatalogueDecision;
-}) {
+function DecisionFacts({ decision }: { readonly decision: CatalogueDecision }) {
   const date = formatRecordDate(decision.date);
   return (
     <>
@@ -282,6 +345,101 @@ function Fact({
   );
 }
 
+/** An acquisition's funding as the home page states it. */
+interface FundingValues {
+  readonly contributors: number | null;
+  readonly raised: string | null;
+  readonly price: string | null;
+  readonly funders: readonly CatalogueLink[];
+  readonly memeCard: CatalogueLink | null;
+}
+
+function fundingValues(funding: Funding | null): FundingValues {
+  return {
+    contributors: funding?.contributors ?? null,
+    raised: formatEther(funding?.totalWei ?? null),
+    price: formatEther(funding?.priceWei ?? null),
+    funders: funding?.funders ?? [],
+    memeCard: funding?.memeCard ?? null,
+  };
+}
+
+function hasFundingFacts(values: FundingValues): boolean {
+  return (
+    values.contributors !== null ||
+    values.raised !== null ||
+    values.price !== null ||
+    values.funders.length > 0 ||
+    values.memeCard !== null
+  );
+}
+
+/** The funding facts the records state, in reading order. */
+function FundingFacts({ values }: { readonly values: FundingValues }) {
+  const { contributors, raised, price, funders, memeCard } = values;
+  return (
+    <>
+      {contributors === null ? null : (
+        <Fact label="museum.catalogue.home.fact.contributors">
+          <span className="tw-tabular-nums">
+            {formatInteger(locale, contributors)}
+          </span>
+        </Fact>
+      )}
+      {raised === null ? null : (
+        <Fact label="museum.catalogue.home.fact.raised">
+          <span className="tw-tabular-nums">{raised}</span>
+        </Fact>
+      )}
+      {price === null ? null : (
+        <Fact label="museum.catalogue.home.fact.price">
+          <span className="tw-tabular-nums">{price}</span>
+        </Fact>
+      )}
+      {funders.length === 0 ? null : (
+        <Fact label="museum.catalogue.home.fact.funders">
+          <LinkList links={funders} className={TEXT_LINK} />
+        </Fact>
+      )}
+      {memeCard === null ? null : (
+        <Fact label="museum.catalogue.home.fact.memeCard">
+          <RecordLink link={memeCard} />
+        </Fact>
+      )}
+    </>
+  );
+}
+
+/** The works an acquisition brought, linked to them in the Collection. */
+function WorksFact({
+  acquisition,
+}: {
+  readonly acquisition: CatalogueAcquisition;
+}) {
+  const workTotal = acquisition.works.length;
+  if (workTotal === 0) return null;
+  return (
+    <Fact label="museum.catalogue.home.fact.works">
+      <Link
+        href={collectionForAcquisition(acquisition.href)}
+        className={`${TEXT_LINK} tw-tabular-nums`}
+      >
+        {acquisition.status === null
+          ? countText(
+              workTotal,
+              "museum.catalogue.home.worksSelectedOne",
+              "museum.catalogue.home.worksSelected"
+            )
+          : countText(
+              workTotal,
+              "museum.catalogue.home.workCountOne",
+              "museum.catalogue.home.workCount"
+            )}
+      </Link>
+    </Fact>
+  );
+}
+
 /** What the records establish about one acquisition's route. */
 function AcquisitionFacts({
   acquisition,
@@ -290,12 +448,12 @@ function AcquisitionFacts({
   readonly acquisition: CatalogueAcquisition;
   readonly decisions: ReadonlyMap<string, CatalogueDecision>;
 }) {
-  const funding = acquisition.funding;
-  const contributors = funding?.contributors ?? null;
-  const raised = formatEther(funding?.totalWei ?? null);
-  const price = formatEther(funding?.priceWei ?? null);
-  const funders = funding?.funders ?? [];
-  const memeCard = funding?.memeCard ?? null;
+  const funding = fundingValues(acquisition.funding);
+  const hasFacts =
+    acquisition.works.length > 0 ||
+    acquisition.source !== null ||
+    acquisition.decisions.length > 0 ||
+    hasFundingFacts(funding);
   return (
     <article className="tw-min-w-0">
       <h4 className="tw-m-0 tw-flex tw-flex-wrap tw-items-baseline tw-gap-x-3 tw-gap-y-1 tw-text-lg tw-font-semibold tw-leading-snug tw-text-iron-50">
@@ -308,52 +466,29 @@ function AcquisitionFacts({
           </span>
         )}
       </h4>
-      <dl className="tw-m-0 tw-mt-3">
-        {acquisition.source === null ? null : (
-          <Fact label="museum.catalogue.home.fact.source">
-            <RecordLink link={acquisition.source} />
-          </Fact>
-        )}
-        {acquisition.decisions.map((link) => {
-          const decision = decisions.get(link.href);
-          return (
-            <Fact key={link.href} label="museum.catalogue.home.fact.decision">
-              {decision === undefined ? (
-                <RecordLink link={link} />
-              ) : (
-                <DecisionFacts decision={decision} />
-              )}
+      {hasFacts ? (
+        <dl className="tw-m-0 tw-mt-3">
+          <WorksFact acquisition={acquisition} />
+          {acquisition.source === null ? null : (
+            <Fact label="museum.catalogue.home.fact.source">
+              <RecordLink link={acquisition.source} />
             </Fact>
-          );
-        })}
-        {contributors === null ? null : (
-          <Fact label="museum.catalogue.home.fact.contributors">
-            <span className="tw-tabular-nums">
-              {formatInteger(locale, contributors)}
-            </span>
-          </Fact>
-        )}
-        {raised === null ? null : (
-          <Fact label="museum.catalogue.home.fact.raised">
-            <span className="tw-tabular-nums">{raised}</span>
-          </Fact>
-        )}
-        {price === null ? null : (
-          <Fact label="museum.catalogue.home.fact.price">
-            <span className="tw-tabular-nums">{price}</span>
-          </Fact>
-        )}
-        {funders.length === 0 ? null : (
-          <Fact label="museum.catalogue.home.fact.funders">
-            <LinkList links={funders} className={TEXT_LINK} />
-          </Fact>
-        )}
-        {memeCard === null ? null : (
-          <Fact label="museum.catalogue.home.fact.memeCard">
-            <RecordLink link={memeCard} />
-          </Fact>
-        )}
-      </dl>
+          )}
+          {acquisition.decisions.map((link) => {
+            const decision = decisions.get(link.href);
+            return (
+              <Fact key={link.href} label="museum.catalogue.home.fact.decision">
+                {decision === undefined ? (
+                  <RecordLink link={link} />
+                ) : (
+                  <DecisionFacts decision={decision} />
+                )}
+              </Fact>
+            );
+          })}
+          <FundingFacts values={funding} />
+        </dl>
+      ) : null}
     </article>
   );
 }
@@ -380,6 +515,9 @@ function mechanismData(catalogue: Catalogue): {
       }
     }
     const { shown, more } = pathThumbnails(group.works, THUMBNAIL_CAP);
+    const anyInCollection = group.works.some(
+      (work) => workStage(work) === "collection"
+    );
     return {
       path: group.path,
       acquisitionSlugs: group.acquisitions.map(
@@ -387,6 +525,9 @@ function mechanismData(catalogue: Catalogue): {
       ),
       workTotal: group.works.length,
       more,
+      moreHref: moreWorksHref(group.acquisitions),
+      selectionOnly: isSelectionOnly(group.acquisitions),
+      reachesCollection: group.acquisitions.length === 0 || anyInCollection,
       works: shown.flatMap((work) =>
         work.image === null
           ? []
@@ -400,6 +541,8 @@ function mechanismData(catalogue: Catalogue): {
                 date: work.date,
                 image: work.image,
                 acquisitionSlug: acquisitionOf.get(work.id) ?? "",
+                stage: workStage(work),
+                status: work.status,
               },
             ]
       ),
@@ -435,166 +578,6 @@ export function HomePaths({ catalogue }: { readonly catalogue: Catalogue }) {
         acquisitionFacts={acquisitionFacts}
         initialPath={initialPath}
       />
-    </section>
-  );
-}
-
-/** Acquisitions by accession number, lowest first; unnumbered ones last. */
-function byAccession(
-  left: CatalogueAcquisition,
-  right: CatalogueAcquisition
-): number {
-  if (left.accessionNumber === right.accessionNumber) return 0;
-  if (left.accessionNumber === null) return 1;
-  if (right.accessionNumber === null) return -1;
-  return compare(left.accessionNumber, right.accessionNumber);
-}
-
-const DEED_OF_GIFT = /deed of gift/iu;
-
-/**
- * Where the home page sends a reader to check a signature: the first
- * acquisition, by accession number, that carries a deed of gift, else the
- * first that carries any signed statement. Null when the records hold none.
- */
-function signedStatementLink(
-  statements: Catalogue["statements"],
-  acquisitions: Catalogue["acquisitions"]
-): { readonly href: string; readonly deed: boolean } | null {
-  if (statements.length === 0) return null;
-  const signed = acquisitions
-    .filter((acquisition) => acquisition.statements.length > 0)
-    .sort(byAccession);
-  const deed = signed.find((acquisition) =>
-    acquisition.statements.some((statement) =>
-      DEED_OF_GIFT.test(statement.title)
-    )
-  );
-  const target = deed ?? signed[0];
-  if (target === undefined) return null;
-  return { href: `${target.href}#statements`, deed: deed !== undefined };
-}
-
-function SignedStatementLine({
-  statements,
-  acquisitions,
-}: {
-  readonly statements: Catalogue["statements"];
-  readonly acquisitions: Catalogue["acquisitions"];
-}) {
-  const target = signedStatementLink(statements, acquisitions);
-  if (target === null) return null;
-  const link = (
-    <Link key="link" href={target.href} className={TEXT_LINK}>
-      {t(locale, "museum.catalogue.home.checkSignature")}
-    </Link>
-  );
-  return (
-    <p className="tw-m-0 tw-mt-8 tw-max-w-3xl tw-text-base tw-leading-7 tw-text-iron-300">
-      {tRich<ReactNode>(
-        locale,
-        target.deed
-          ? "museum.catalogue.home.deed"
-          : "museum.catalogue.home.signedStatement",
-        { link }
-      )}
-    </p>
-  );
-}
-
-export function HomeProvenance({
-  source,
-  statements = [],
-  acquisitions = [],
-}: {
-  readonly source: Catalogue["source"];
-  readonly statements?: Catalogue["statements"];
-  readonly acquisitions?: Catalogue["acquisitions"];
-}) {
-  const records = formatInteger(locale, source.verified);
-  const block =
-    source.blockNumber === null ? null : (
-      <a
-        key="block"
-        href={`${ETHERSCAN_SEPOLIA}/block/${source.blockNumber}`}
-        target="_blank"
-        rel="noopener noreferrer"
-        className={`${TEXT_LINK} tw-tabular-nums`}
-      >
-        {t(locale, "museum.catalogue.home.block", {
-          number: formatInteger(locale, source.blockNumber),
-        })}
-      </a>
-    );
-  const computed: ReactNode =
-    block === null
-      ? t(locale, "museum.catalogue.home.computedNoBlock", { records })
-      : tRich<ReactNode>(locale, "museum.catalogue.home.computed", {
-          records,
-          block,
-        });
-  return (
-    <section
-      aria-labelledby="museum-home-provenance"
-      className="tw-border tw-border-solid tw-border-iron-800 tw-bg-iron-950 tw-px-5 tw-py-8 sm:tw-px-8 sm:tw-py-10 lg:tw-px-12"
-    >
-      <h2 id="museum-home-provenance" className={SECTION_HEADING}>
-        {t(locale, "museum.catalogue.home.provenanceHeading")}
-      </h2>
-      <p className="tw-m-0 tw-mt-3 tw-max-w-3xl tw-text-base tw-leading-7 tw-text-iron-300">
-        {t(locale, "museum.catalogue.home.provenanceLead")}
-      </p>
-      <p className="tw-m-0 tw-mt-8 tw-max-w-4xl tw-text-2xl tw-font-semibold tw-leading-snug tw-tracking-[-0.01em] tw-text-iron-50 sm:tw-text-3xl">
-        {computed}
-      </p>
-      {source.registryAddress === null ? null : (
-        <dl className="tw-m-0 tw-mt-4 tw-flex tw-flex-wrap tw-items-baseline tw-gap-x-3 tw-gap-y-1">
-          <dt className={SMALL_CAPS}>
-            {t(locale, "museum.catalogue.home.registry")}
-          </dt>
-          <dd className="tw-m-0 tw-min-w-0">
-            <a
-              href={`${ETHERSCAN_SEPOLIA}/address/${source.registryAddress}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className={`${TEXT_LINK} tw-break-all tw-font-mono tw-text-sm`}
-            >
-              {source.registryAddress}
-            </a>
-          </dd>
-        </dl>
-      )}
-      <div className="tw-mt-8 tw-max-w-3xl">
-        <p className="tw-m-0 tw-mb-4 tw-text-base tw-leading-7 tw-text-iron-300">
-          {t(locale, "museum.catalogue.home.verifyExplain")}
-        </p>
-        <HomeVerify />
-      </div>
-      <SignedStatementLine
-        statements={statements}
-        acquisitions={acquisitions}
-      />
-      <dl
-        aria-label={t(locale, "museum.catalogue.home.statusLabel")}
-        className="tw-m-0 tw-mt-10 tw-grid tw-gap-6 tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-iron-800 tw-pt-6 md:tw-grid-cols-2"
-      >
-        <div>
-          <dt className="tw-text-xs tw-font-semibold tw-uppercase tw-tracking-[0.16em] tw-text-primary-300">
-            {t(locale, "museum.catalogue.home.today")}
-          </dt>
-          <dd className="tw-m-0 tw-mt-2 tw-text-base tw-leading-7 tw-text-iron-200">
-            {t(locale, "museum.catalogue.home.todayText")}
-          </dd>
-        </div>
-        <div>
-          <dt className="tw-text-xs tw-font-semibold tw-uppercase tw-tracking-[0.16em] tw-text-iron-400">
-            {t(locale, "museum.catalogue.home.next")}
-          </dt>
-          <dd className="tw-m-0 tw-mt-2 tw-text-base tw-leading-7 tw-text-iron-300">
-            {t(locale, "museum.catalogue.home.nextText")}
-          </dd>
-        </div>
-      </dl>
     </section>
   );
 }
@@ -661,15 +644,15 @@ const COUNT_KEYS: Readonly<Record<HomeCountKey, MessageKey>> = {
   artists: "museum.catalogue.home.count.artists",
   acquisitions: "museum.catalogue.home.count.acquisitions",
   decisions: "museum.catalogue.home.count.decisions",
-  texts: "museum.catalogue.home.count.texts",
+  essays: "museum.catalogue.home.count.essays",
 };
 
 export function HomeFigures({
-  counts,
+  catalogue,
 }: {
-  readonly counts: Catalogue["counts"];
+  readonly catalogue: Pick<Catalogue, "counts" | "artists" | "essays">;
 }) {
-  const figures = homeCounts(counts);
+  const figures = homeCounts(catalogue);
   if (figures.length === 0) return null;
   return (
     <section aria-labelledby="museum-home-figures">

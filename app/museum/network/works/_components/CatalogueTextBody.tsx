@@ -35,14 +35,33 @@ export function catalogueTextLayout(
   return empty ? null : layout;
 }
 
-/** The words are the verified bytes; only their layout differs. */
+/**
+ * The words are the verified bytes; only their layout differs. Relative
+ * links resolve against `sourcePath` (the text's `path`) and, with old
+ * `/museum/network/…` addresses, through `resolveLink`
+ * (`textLinkResolver(catalogue)`); a link with no page renders as words.
+ * `headingIdPrefix` (`entry-`, `essay-`) gives the text's `#` and `##`
+ * headings the ids a `TextContents` list with the same prefix links to.
+ */
 export function CatalogueTextBody({
   layout,
   noteId,
-}: Readonly<{ layout: OnchainTextLayout; noteId: string }>) {
-  const markdown = (text: string) => (
+  sourcePath = null,
+  resolveLink,
+  headingIdPrefix,
+}: Readonly<{
+  layout: OnchainTextLayout;
+  noteId: string;
+  sourcePath?: string | null;
+  resolveLink?: ((target: string) => string | null) | undefined;
+  headingIdPrefix?: string | undefined;
+}>) {
+  const markdown = (text: string, headingIds = false) => (
     <MuseumMarkdown
       sourceCommit={null}
+      sourcePath={sourcePath ?? undefined}
+      resolveLink={resolveLink}
+      headingIdPrefix={headingIds ? headingIdPrefix : undefined}
       nestedDocumentHeadings
       className="tw-break-words"
     >
@@ -56,7 +75,7 @@ export function CatalogueTextBody({
           {layout.subtitle}
         </p>
       )}
-      {layout.body.trim() === "" ? null : markdown(layout.body)}
+      {layout.body.trim() === "" ? null : markdown(layout.body, true)}
       {layout.notes.length === 0 ? null : (
         <>
           {layout.notesHeaded ? null : (
@@ -77,7 +96,7 @@ export function CatalogueTextBody({
           </ol>
         </>
       )}
-      {layout.after.trim() === "" ? null : markdown(layout.after)}
+      {layout.after.trim() === "" ? null : markdown(layout.after, true)}
     </div>
   );
 }

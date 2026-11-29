@@ -23,6 +23,13 @@ const locale = DEFAULT_LOCALE;
 const SECTION_HEADING =
   "tw-m-0 tw-mb-6 tw-scroll-mt-24 tw-break-words tw-text-2xl tw-font-semibold tw-tracking-tight tw-text-iron-50";
 
+/**
+ * Headings inside a section's text sit one step below the section heading:
+ * a text's own headings never match the page's.
+ */
+const NESTED_HEADINGS =
+  "[&_h3]:tw-scroll-mt-24 [&_h3]:tw-text-xl [&_h3]:tw-leading-snug [&_h4]:tw-scroll-mt-24 [&_h4]:tw-text-lg [&_h4]:tw-leading-snug";
+
 /** A titled section; the title is a noun in sentence case. */
 export function Section({
   id,
@@ -34,10 +41,17 @@ export function Section({
       <h2 id={id} className={SECTION_HEADING}>
         {title}
       </h2>
-      {children}
+      <div className={`tw-min-w-0 ${NESTED_HEADINGS}`}>{children}</div>
     </section>
   );
 }
+
+/**
+ * The Record block's grid: the same label column as `RecordProof`, so every
+ * Record row's value starts at one edge.
+ */
+const RECORD_GRID =
+  "tw-m-0 tw-grid tw-grid-cols-1 tw-gap-x-6 tw-gap-y-1 tw-text-sm tw-leading-6 sm:tw-grid-cols-[minmax(7rem,9rem)_minmax(0,1fr)] sm:tw-gap-y-2";
 
 export interface Fact {
   readonly label: string;
@@ -47,13 +61,15 @@ export interface Fact {
 function FactList({ facts }: Readonly<{ facts: readonly Fact[] }>) {
   if (facts.length === 0) return null;
   return (
-    <dl className="tw-m-0 tw-grid tw-max-w-3xl tw-gap-x-6 tw-gap-y-3 sm:tw-grid-cols-[minmax(9rem,12rem)_minmax(0,1fr)]">
-      {facts.map((fact) => (
+    <dl className={RECORD_GRID}>
+      {facts.map((fact, index) => (
         <div key={fact.label} className="tw-contents">
-          <dt className="tw-text-sm tw-font-medium tw-text-iron-400">
+          <dt
+            className={`tw-text-iron-400 sm:tw-mt-0 ${index === 0 ? "" : "tw-mt-2"}`}
+          >
             {fact.label}
           </dt>
-          <dd className="tw-m-0 tw-min-w-0 tw-break-words tw-text-sm tw-leading-6 tw-text-iron-100">
+          <dd className="tw-m-0 tw-min-w-0 tw-break-words tw-text-iron-100">
             {fact.value}
           </dd>
         </div>
@@ -136,18 +152,24 @@ function RecordLine({
   line,
   index,
   source,
-}: Readonly<{ line: CatalogueRecordLine; index: number; source: CatalogueSource }>) {
+}: Readonly<{
+  line: CatalogueRecordLine;
+  index: number;
+  source: CatalogueSource;
+}>) {
   const layout =
-    line.text === null ? null : catalogueTextLayout(line.text, `record-${index}`);
+    line.text === null
+      ? null
+      : catalogueTextLayout(line.text, `record-${index}`);
   return (
     <li className="tw-border-x-0 tw-border-b tw-border-t-0 tw-border-solid tw-border-iron-800 tw-py-1">
       <details>
         <summary
-          className={`tw-cursor-pointer tw-break-words tw-py-2.5 tw-text-sm tw-font-medium tw-leading-6 tw-text-primary-300 hover:tw-text-primary-200 ${FOCUS_RING}`}
+          className={`hover:tw-text-primary-200 tw-cursor-pointer tw-break-words tw-py-2.5 tw-text-sm tw-font-medium tw-leading-6 tw-text-primary-300 ${FOCUS_RING}`}
         >
           {lineSummary(line)}
         </summary>
-        <div className="tw-mt-4 tw-space-y-6 tw-pb-2">
+        <div className={`tw-mt-4 tw-space-y-6 tw-pb-2 ${NESTED_HEADINGS}`}>
           {layout === null ? null : (
             <CatalogueTextBody layout={layout} noteId={`record-${index}`} />
           )}
@@ -199,7 +221,7 @@ export function RecordBlock({
             ))}
           </ul>
         )}
-        <RecordProof proof={proof} source={source} />
+        <RecordProof proof={proof} source={source} intro />
       </div>
     </section>
   );

@@ -1,15 +1,23 @@
 import {
   aggregateInstitutions,
+  collectionArtistCount,
+  collectionArtists,
   groupByPath,
   homeCounts,
+  isSelectionOnly,
   latestDecisions,
+  moreWorksHref,
   normalizeName,
   orderArtists,
   pathThumbnails,
   pickHeroWork,
   weiToEther,
+  workStage,
 } from "@/app/museum/network/_home/homeModel";
-import type { CatalogueCounts } from "@/lib/museum/catalogue/types";
+import type {
+  CatalogueCounts,
+  CatalogueEssay,
+} from "@/lib/museum/catalogue/types";
 import { acquisition, artist, decision, work } from "./fixture";
 
 const compare = (left: string, right: string) => left.localeCompare(right);
@@ -60,32 +68,57 @@ describe("normalizeName", () => {
 });
 
 describe("orderArtists", () => {
-  it("leads with the named artists in order, then the rest A to Z", () => {
+  it("leads with the named people in order, then people A to Z, then organizations", () => {
     const artists = [
       artist("Zed Artist"),
       artist("XCOPY"),
       artist("Casey Reas"),
       artist("Anna Ridler"),
       artist("Gregory Crewdson"),
-      artist("Magnum Photos"),
+      artist("Magnum Photos", [], { isOrganization: true }),
+      artist("Art Studio", [], { isOrganization: true }),
     ];
     const { leading, rest } = orderArtists(artists, compare);
     expect(leading.map((entry) => entry.name)).toEqual([
       "Gregory Crewdson",
       "Casey Reas",
-      "Magnum Photos",
       "XCOPY",
     ]);
     expect(rest.map((entry) => entry.name)).toEqual([
       "Anna Ridler",
       "Zed Artist",
+      "Art Studio",
+      "Magnum Photos",
     ]);
+  });
+});
+
+describe("collectionArtists", () => {
+  it("keeps artists with a work in the Collection or coming", () => {
+    const held = artist("Casey Reas");
+    const coming = artist("Coming Artist", [], {
+      works: [work("c", { status: "coming" })],
+    });
+    const picked = artist("Open Call Artist", [], {
+      works: [work("p", { status: null })],
+    });
+    const studyOnly = artist("Study Only", [], { works: [] });
+    expect(
+      collectionArtists([held, coming, picked, studyOnly]).map(
+        (entry) => entry.name
+      )
+    ).toEqual(["Casey Reas", "Coming Artist"]);
   });
 });
 
 describe("aggregateInstitutions", () => {
   it("counts distinct institutions, the most widely shared first", () => {
-    const reas = artist("Casey Reas", ["MoMA", "LACMA", "Whitney"]);
+    const reas = artist("Casey Reas", [
+      "MoMA: Process 18",
+      "MoMA: Process 6",
+      "LACMA",
+      "Whitney",
+    ]);
     const molnar = artist("Vera Molnár", ["MoMA", "Centre Pompidou", " "]);
     const soth = artist("Alec Soth", ["moma", "Whitney"]);
     const institutions = aggregateInstitutions([reas, molnar, soth], compare);
@@ -95,11 +128,18 @@ describe("aggregateInstitutions", () => {
       "Centre Pompidou",
       "LACMA",
     ]);
-    expect(institutions[0]?.artists.map((entry) => entry.name)).toEqual([
+    const moma = institutions[0];
+    expect(moma?.artists.map((entry) => entry.artist.name)).toEqual([
       "Alec Soth",
       "Casey Reas",
       "Vera Molnár",
     ]);
+    // Each artist keeps the works the sources cite there.
+    expect(moma?.artists[1]?.holdings.map((entry) => entry.work)).toEqual([
+      "Process 18",
+      "Process 6",
+    ]);
+    expect(moma?.artists[2]?.holdings[0]?.work).toBeNull();
   });
 
   it("is empty when no artist records public collections", () => {
@@ -138,14 +178,43 @@ describe("groupByPath", () => {
   });
 });
 
+describe("path stages", () => {
+  it("puts only works in the Collection at the Collection stage", () => {
+    expect(workStage(work("held"))).toBe("collection");
+    expect(workStage(work("coming", { status: "coming" }))).toBe("acquisition");
+    expect(workStage(work("picked", { status: null }))).toBe("acquisition");
+  });
+
+  it("treats a path whose acquisitions have no status as selections", () => {
+    expect(
+      isSelectionOnly([acquisition("keys", "openCall", [], { status: null })])
+    ).toBe(true);
+    expect(
+      isSelectionOnly([
+        acquisition("keys", "openCall", [], { status: null }),
+        acquisition("held", "openCall", []),
+      ])
+    ).toBe(false);
+    expect(isSelectionOnly([])).toBe(false);
+  });
+
+  it("sends +N to the Collection for one acquisition, else to Acquisitions", () => {
+    expect(moreWorksHref([acquisition("keys-and-gates", "openCall", [])])).toBe(
+      "/museum/network/collection?acquisition=keys-and-gates"
+    );
+    expect(
+      moreWorksHref([
+        acquisition("one", "gift", []),
+        acquisition("two", "gift", []),
+      ])
+    ).toBe("/museum/network/acquisitions");
+    expect(moreWorksHref([])).toBe("/museum/network/acquisitions");
+  });
+});
+
 describe("pathThumbnails", () => {
   it("shows works with images up to the cap and counts the rest", () => {
-    const works = [
-      work("a"),
-      work("b", { image: null }),
-      work("c"),
-      work("d"),
-    ];
+    const works = [work("a"), work("b", { image: null }), work("c"), work("d")];
     const { shown, more } = pathThumbnails(works, 2);
     expect(shown.map((entry) => entry.id)).toEqual(["a", "c"]);
     expect(more).toBe(2);
@@ -196,22 +265,52 @@ describe("latestDecisions", () => {
 });
 
 describe("homeCounts", () => {
-  it("keeps only the figures above zero, in order", () => {
-    const counts: CatalogueCounts = {
-      works: 29,
-      worksInCollection: 29,
-      worksComing: 0,
-      artists: 23,
-      acquisitions: 4,
-      decisions: 0,
-      texts: 186,
-      records: 589,
-    };
-    expect(homeCounts(counts)).toEqual([
-      { key: "worksInCollection", value: 29 },
-      { key: "artists", value: 23 },
+  const counts: CatalogueCounts = {
+    works: 29,
+    worksInCollection: 13,
+    worksComing: 0,
+    artists: 23,
+    acquisitions: 4,
+    decisions: 0,
+    texts: 186,
+    records: 589,
+  };
+  const reas = artist("Casey Reas", [], { works: [work("w1")] });
+  const picked = artist("Open Call Artist", [], {
+    works: [work("w2", { status: null })],
+  });
+  const coming = artist("Coming Artist", [], {
+    works: [work("w3", { status: "coming" })],
+  });
+  const magnum = artist("Magnum Photos", [], {
+    isOrganization: true,
+    works: [work("w4")],
+  });
+  const essays = [{}, {}] as unknown as CatalogueEssay[];
+
+  it("counts only people with a work in the Collection as artists", () => {
+    expect(collectionArtistCount([reas, picked, coming, magnum])).toBe(1);
+  });
+
+  it("keeps only the figures above zero, each counting its own page", () => {
+    expect(
+      homeCounts({ counts, artists: [reas, picked, coming, magnum], essays })
+    ).toEqual([
+      { key: "worksInCollection", value: 13 },
+      { key: "artists", value: 1 },
       { key: "acquisitions", value: 4 },
-      { key: "texts", value: 186 },
+      { key: "essays", value: 2 },
+    ]);
+    expect(
+      homeCounts({
+        counts: { ...counts, worksComing: 3 },
+        artists: [],
+        essays: [],
+      })
+    ).toEqual([
+      { key: "worksInCollection", value: 13 },
+      { key: "worksComing", value: 3 },
+      { key: "acquisitions", value: 4 },
     ]);
   });
 });

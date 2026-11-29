@@ -55,6 +55,7 @@ function work(
     artists: [],
     date: null,
     image: null,
+    liveView: null,
     ...overrides,
   } as unknown as CatalogueWork;
 }
@@ -164,6 +165,20 @@ describe("small helpers", () => {
     expect(sourceLabel(locale, "gift")).toBe("Donor");
     expect(sourceLabel(locale, "communityPurchase")).toBe("Seller");
     expect(sourceLabel(locale, null)).toBe("Source");
+  });
+
+  it("keeps a generative work without a still when it has a live frame", () => {
+    const works = [
+      work("still", {
+        image: { key: "k" } as unknown as CatalogueWork["image"],
+      }),
+      work("live", { liveView: "https://generator.artblocks.io/0x1/1" }),
+      work("none"),
+    ];
+    expect(thumbnailWorks(works).map((item) => item.id)).toEqual([
+      "still",
+      "live",
+    ]);
   });
 
   it("keeps up to four works that have an image", () => {

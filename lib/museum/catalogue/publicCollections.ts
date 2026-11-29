@@ -1,51 +1,57 @@
-import { asRecord, bodyOf, museumExt } from "@/lib/museum/onchain/fields";
+import { DEFAULT_LOCALE } from "@/i18n/locales";
+import { compareLocalized } from "@/i18n/format";
+import { asRecord } from "@/lib/museum/onchain/fields";
 import type { OnchainMuseumRecord } from "@/lib/museum/onchain/museum";
-import sourced from "./data/public-collections.json";
+import { museumProfile } from "./recordFields";
+import type { CataloguePublicHolding } from "./types";
 
 /**
- * Public collections that hold an artist's work. An artist record states them
- * from release 3 on (`body.public_collections`, or the Museum's profile
- * block); for artists accessioned earlier, a sourced table in
- * `data/public-collections.json` (artist name → institutions) fills the gap.
+ * Public collections that hold an artist's work, read only from the artist
+ * records (Museum #85, docs/public-entity-ontology.md): the entries of
+ * `ext.6529networkmuseum.profile.practice.evidence_refs` with evidence class
+ * D, a note starting "Public collection holding", an https source and a
+ * label "Institution name, City: Work title".
  */
 
-function names(value: unknown): string[] {
-  if (!Array.isArray(value)) return [];
-  return value
-    .map((item) => {
-      if (typeof item === "string") return item;
-      const object = asRecord(item);
-      const name = object?.["name"] ?? object?.["label"] ?? object?.["institution"];
-      return typeof name === "string" ? name : null;
-    })
-    .filter((name): name is string => name !== null && name.trim() !== "")
-    .map((name) => name.trim());
+const HOLDING_NOTE = /^Public collection holding/u;
+
+function holdingOf(entry: unknown): CataloguePublicHolding | null {
+  const item = asRecord(entry);
+  if (item?.["evidence_class"] !== "D") return null;
+  const note = item["notes"] ?? item["note"];
+  const href = item["uri"];
+  const label = item["label"];
+  if (typeof note !== "string" || !HOLDING_NOTE.test(note.trim())) return null;
+  if (typeof href !== "string" || !href.startsWith("https://")) return null;
+  if (typeof label !== "string" || label.trim() === "") return null;
+  const split = label.indexOf(": ");
+  const institution = (split === -1 ? label : label.slice(0, split)).trim();
+  const work = split === -1 ? null : label.slice(split + 2).trim() || null;
+  return institution === "" ? null : { institution, work, href };
 }
 
-function key(name: string): string {
-  return name
-    .normalize("NFKD")
-    .replaceAll(/[\u0300-\u036f]/gu, "")
-    .toLocaleLowerCase("en-US")
-    .replaceAll(/[^a-z0-9]+/gu, " ")
-    .trim();
-}
-
-const table = new Map(
-  Object.entries(sourced as Record<string, unknown>).map(([name, value]) => [
-    key(name),
-    names(asRecord(value)?.["collections"] ?? value),
-  ])
-);
-
+/** Holdings the records state, merged agent records included, A to Z by institution. */
 export function publicCollectionsFor(
-  artistName: string,
   records: readonly OnchainMuseumRecord[]
-): string[] {
-  const recorded = records.flatMap((record) => [
-    ...names(bodyOf(record)["public_collections"]),
-    ...names(asRecord(museumExt(record)?.["profile"])?.["public_collections"]),
-  ]);
-  const found = recorded.length > 0 ? recorded : (table.get(key(artistName)) ?? []);
-  return [...new Set(found)];
+): CataloguePublicHolding[] {
+  const seen = new Set<string>();
+  return records
+    .flatMap((record) => {
+      const refs = asRecord(museumProfile(record)["practice"])?.[
+        "evidence_refs"
+      ];
+      const list: unknown[] = Array.isArray(refs) ? refs : [];
+      return list;
+    })
+    .map(holdingOf)
+    .filter((holding): holding is CataloguePublicHolding => {
+      if (holding === null) return false;
+      const key = `${holding.institution}\u0000${holding.work ?? ""}\u0000${holding.href}`;
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    })
+    .sort((left, right) =>
+      compareLocalized(DEFAULT_LOCALE, left.institution, right.institution)
+    );
 }

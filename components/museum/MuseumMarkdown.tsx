@@ -24,7 +24,23 @@ interface MuseumMarkdownProps {
   readonly sourcePath?: string | undefined;
   /** Site addresses for repository paths, keyed by the resolved path. */
   readonly workHrefs?: Readonly<Record<string, string>> | undefined;
+  /**
+   * The Museum page for a repository path or an old `/museum/network/…`
+   * address. When given, relative links and Museum addresses resolve only
+   * through it, and a link it cannot place renders as plain words.
+   */
+  readonly resolveLink?: LinkResolver | undefined;
+  /**
+   * Gives the text's top-level headings (`#` and `##`) ids, this prefix
+   * and the heading's slug, so a contents list can link to them.
+   */
+  readonly headingIdPrefix?: string | undefined;
 }
+
+type LinkResolver = (target: string) => string | null;
+
+const MUSEUM_PATH_PREFIX = "/museum/network";
+const MUSEUM_HOSTS: ReadonlySet<string> = new Set(["6529.io", "www.6529.io"]);
 
 const EMPTY_WORK_HREFS: Readonly<Record<string, string>> = {};
 
@@ -177,7 +193,11 @@ function sourceBoundary(sourcePath: string): string {
   return segments[0] ? `${segments[0]}/` : "";
 }
 
-function resolveRepositoryPath(url: string, sourcePath: string): string | null {
+function resolveRepositoryPath(
+  url: string,
+  sourcePath: string,
+  bounded = true
+): string | null {
   try {
     if (url.includes("\\")) {
       return null;
@@ -206,7 +226,8 @@ function resolveRepositoryPath(url: string, sourcePath: string): string | null {
       normalizedPath.length === 0 ||
       normalizedPath.includes("\\") ||
       normalizedPath.split("/").includes("..") ||
-      (!normalizedPath.startsWith(sourceBoundary(sourcePath)) &&
+      (bounded &&
+        !normalizedPath.startsWith(sourceBoundary(sourcePath)) &&
         !isInstitutionalResearchDocument &&
         !isStandardRelatedPath)
     ) {
@@ -255,17 +276,64 @@ function repositoryRelativeUrlTransform(
   }
 }
 
+/** A Museum address on 6529.io, written as a full URL, as a site path. */
+function museumSitePath(url: string): string | null {
+  try {
+    const parsed = new URL(url);
+    if (!MUSEUM_HOSTS.has(parsed.hostname)) return null;
+    return parsed.pathname.startsWith(MUSEUM_PATH_PREFIX)
+      ? parsed.pathname
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+/** A link through the resolver: a Museum page, or "" for plain words. */
+function resolvedUrlTransform(
+  url: string,
+  resolveLink: LinkResolver,
+  sourcePath?: string,
+  workHrefs: Readonly<Record<string, string>> = EMPTY_WORK_HREFS
+): string | null {
+  if (url.startsWith("/")) {
+    if (!url.startsWith(MUSEUM_PATH_PREFIX)) return null;
+    return hasUnsafeRelativePath(url) ? "" : (resolveLink(url) ?? "");
+  }
+  const sitePath = museumSitePath(url);
+  if (sitePath !== null) return resolveLink(sitePath) ?? "";
+  if (externalUrlTransform(url) !== null) return null;
+  if (!sourcePath) return "";
+  // Links between texts may cross folders; only catalogue pages come out.
+  const repositoryPath = resolveRepositoryPath(url, sourcePath, false);
+  if (repositoryPath === null) return "";
+  if (Object.hasOwn(workHrefs, repositoryPath)) {
+    return workHrefs[repositoryPath] ?? "";
+  }
+  return resolveLink(repositoryPath) ?? "";
+}
+
 function safeUrlTransform(
   url: string,
   sourcePath?: string,
   sourceCommit?: string | null,
-  workHrefs: Readonly<Record<string, string>> = EMPTY_WORK_HREFS
+  workHrefs: Readonly<Record<string, string>> = EMPTY_WORK_HREFS,
+  resolveLink?: LinkResolver
 ): string {
   if (url.startsWith("#")) {
     return url;
   }
   if (url.startsWith("//")) {
     return "";
+  }
+  if (resolveLink !== undefined) {
+    const resolved = resolvedUrlTransform(
+      url,
+      resolveLink,
+      sourcePath,
+      workHrefs
+    );
+    if (resolved !== null) return resolved;
   }
   if (url.startsWith("/")) {
     return hasUnsafeRelativePath(url) ? "" : url;
@@ -303,6 +371,54 @@ function MuseumMarkdownLink({
       {children}
     </a>
   );
+}
+
+/** A separator between links in a navigation line: "·", "|" or a comma. */
+const NAVIGATION_SEPARATOR = /^\s*[·|,][\s·|,]*$/u;
+/** A navigation label before links ("Browse: ", " · See also: "). */
+const NAVIGATION_LABEL = /^[\s·|,]*\p{Lu}[\p{L} ]{0,30}:\s*$/u;
+
+type NavigationPart = "label" | "separator" | "space" | "deadLink";
+
+/**
+ * What one part of a paragraph is to a navigation line, or null when it
+ * makes the paragraph something else: words, other inline content, or a
+ * link that leads somewhere.
+ */
+function navigationPart(part: ReactNode): NavigationPart | null {
+  if (typeof part === "string") {
+    if (part.trim() === "") return "space";
+    if (NAVIGATION_SEPARATOR.test(part)) return "separator";
+    return NAVIGATION_LABEL.test(part) ? "label" : null;
+  }
+  if (!isValidElement(part) || part.type !== MuseumMarkdownLink) return null;
+  const { href } = part.props as { readonly href?: unknown };
+  const resolves = typeof href === "string" && safeUrlTransform(href) !== "";
+  return resolves ? null : "deadLink";
+}
+
+/**
+ * A paragraph or list item that is navigation of the repository the text
+ * came from, with no page here to go to: links that all lead nowhere,
+ * either after a label ("Browse: A", "See also: A · B") or two or more
+ * separated by "·", "|" or commas ("A · B"). A paragraph with one dead link
+ * and no label is not navigation: it keeps its words as plain text.
+ */
+function isDeadNavigation(children: ReactNode): boolean {
+  const parts: NavigationPart[] = [];
+  for (const child of Children.toArray(children)) {
+    const part = navigationPart(child);
+    if (part === null) return false;
+    if (part !== "space") parts.push(part);
+  }
+  const links = parts.filter((part) => part === "deadLink").length;
+  if (links === 0) return false;
+  if (parts[0] === "label") return true;
+  // Two links side by side, with only spaces between them, are not a list.
+  const separated = parts.every(
+    (part, index) => part !== "deadLink" || parts[index - 1] !== "deadLink"
+  );
+  return links >= 2 && separated;
 }
 
 interface MuseumMarkdownTableElementProps {
@@ -387,6 +503,40 @@ function markdownTextContent(node: ReactNode): string {
     })
     .join("")
     .trim();
+}
+
+/** A heading's address fragment: lower case, words joined by "-". */
+export function headingSlug(text: string): string {
+  return text
+    .normalize("NFKD")
+    .replaceAll(/\p{M}/gu, "")
+    .toLowerCase()
+    .replaceAll(/[^\p{L}\p{N}]+/gu, "-")
+    .replaceAll(/^-+|-+$/gu, "");
+}
+
+type HeadingComponent = (props: { readonly children?: ReactNode }) => ReactNode;
+
+/** The components with ids on the text's `#` and `##` headings. */
+function withHeadingIds(components: Components, prefix: string): Components {
+  const withId =
+    (original: unknown): HeadingComponent =>
+    ({ children }) => {
+      const rendered = (original as HeadingComponent)({ children });
+      if (!isValidElement<{ className?: string }>(rendered)) return rendered;
+      const slug = headingSlug(markdownTextContent(children));
+      return slug === ""
+        ? rendered
+        : cloneElement(rendered, {
+            id: `${prefix}${slug}`,
+            className: `${rendered.props.className ?? ""} tw-scroll-mt-24`,
+          } as Partial<{ className?: string }>);
+    };
+  return {
+    ...components,
+    h1: withId(components.h1),
+    h2: withId(components.h2),
+  };
 }
 
 function tableHeaderLabels(children: ReactNode): string[] {
@@ -480,9 +630,10 @@ const baseComponents: Components = {
       {children}
     </h4>
   ),
-  p: ({ children }) => (
-    <p className="tw-m-0 tw-leading-7 tw-text-iron-200">{children}</p>
-  ),
+  p: ({ children }) =>
+    isDeadNavigation(children) ? null : (
+      <p className="tw-m-0 tw-leading-7 tw-text-iron-200">{children}</p>
+    ),
   ul: ({ children }) => (
     <ul className="tw-m-0 tw-list-disc tw-space-y-2 tw-pl-5 tw-text-iron-200">
       {children}
@@ -493,7 +644,8 @@ const baseComponents: Components = {
       {children}
     </ol>
   ),
-  li: ({ children }) => <li className="tw-pl-1">{children}</li>,
+  li: ({ children }) =>
+    isDeadNavigation(children) ? null : <li className="tw-pl-1">{children}</li>,
   blockquote: ({ children }) => (
     <blockquote className="tw-m-0 tw-border-l-2 tw-border-primary-500/60 tw-pl-4 tw-text-iron-300">
       {children}
@@ -582,6 +734,8 @@ export function MuseumMarkdown({
   sourceCommit,
   sourcePath,
   workHrefs = EMPTY_WORK_HREFS,
+  resolveLink,
+  headingIdPrefix,
 }: MuseumMarkdownProps) {
   const markdown = embeddedDocument
     ? withoutEmbeddedDocumentTitle(children)
@@ -591,13 +745,16 @@ export function MuseumMarkdown({
   if (nestedDocumentHeadings) {
     markdownComponents = nestedDocumentHeadingComponents;
   }
+  if (headingIdPrefix !== undefined) {
+    markdownComponents = withHeadingIds(markdownComponents, headingIdPrefix);
+  }
   const renderedMarkdown = (
     <ReactMarkdown
       components={markdownComponents}
       rehypePlugins={[rehypeSanitize]}
       remarkPlugins={[remarkGfm]}
       urlTransform={(url) =>
-        safeUrlTransform(url, sourcePath, sourceCommit, workHrefs)
+        safeUrlTransform(url, sourcePath, sourceCommit, workHrefs, resolveLink)
       }
     >
       {markdown}

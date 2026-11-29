@@ -21,6 +21,7 @@ import {
   RichMessage,
 } from "../../_reading/ReadingParts";
 import { layoutText, ReadingText } from "../../_reading/ReadingText";
+import { textLinkResolver } from "../../_reading/textLinks";
 import { museumDate } from "../../_reading/museumText";
 import {
   policyAdoption,
@@ -145,7 +146,13 @@ export default async function PolicyPage({ params }: PolicyPageProps) {
         >
           {adoption === null ? null : <AdoptionLine adoption={adoption} />}
         </ReadingHeader>
-        <ReadingText layout={layout} headings="document" subtitle />
+        <ReadingText
+          layout={layout}
+          headings="document"
+          subtitle
+          sourcePath={policy.text.path}
+          resolveLink={textLinkResolver(catalogue)}
+        />
         <RecordBlock proof={policy.proof} source={catalogue.source} />
       </article>
       <JsonLd

@@ -22,8 +22,14 @@ import type {
   CatalogueWork,
 } from "@/lib/museum/catalogue/types";
 
-const reasLink = { label: "Casey Reas", href: "/museum/network/artists/casey-reas" };
-const studioLink = { label: "Studio", href: "/museum/network/organizations/studio" };
+const reasLink = {
+  label: "Casey Reas",
+  href: "/museum/network/artists/casey-reas",
+};
+const studioLink = {
+  label: "Studio",
+  href: "/museum/network/organizations/studio",
+};
 
 const reas = {
   slug: "casey-reas",
@@ -59,7 +65,10 @@ function work(partial: Partial<CatalogueWork>): CatalogueWork {
     creditLine: "Gift of Casey Reas, 2026",
     copyright: null,
     status: "inCollection",
-    acquisition: { label: "The Casey Reas gift", href: "/museum/network/acquisitions/casey-reas-gift" },
+    acquisition: {
+      label: "The Casey Reas gift",
+      href: "/museum/network/acquisitions/casey-reas-gift",
+    },
     series: [],
     image: null,
     ...partial,
@@ -70,8 +79,15 @@ describe("artistRecordFor", () => {
   it("finds the record by the slug in the link, then by name", () => {
     expect(artistRecordFor(lookup, reasLink)).toBe(reas);
     expect(artistRecordFor(lookup, studioLink)).toBe(studio);
-    expect(artistRecordFor(lookup, { label: "Casey Reas", href: "/elsewhere" })).toBe(reas);
-    expect(artistRecordFor(lookup, { label: "Nobody", href: "/museum/network/artists/nobody" })).toBeNull();
+    expect(
+      artistRecordFor(lookup, { label: "Casey Reas", href: "/elsewhere" })
+    ).toBe(reas);
+    expect(
+      artistRecordFor(lookup, {
+        label: "Nobody",
+        href: "/museum/network/artists/nobody",
+      })
+    ).toBeNull();
   });
 });
 
@@ -81,7 +97,9 @@ describe("work tombstone text", () => {
       "Edition of 500; this work is number 210"
     );
     expect(editionText({ size: 1000, number: null })).toBe("Edition of 1,000");
-    expect(editionText({ size: null, number: 7 })).toBe("Number 7 of its edition");
+    expect(editionText({ size: null, number: 7 })).toBe(
+      "Number 7 of its edition"
+    );
     expect(editionText({ size: 1, number: 1 })).toBe("Unique");
     expect(editionText({ size: null, number: null })).toBeNull();
     expect(editionText(null)).toBeNull();
@@ -97,7 +115,9 @@ describe("work tombstone text", () => {
     expect(rightsText({ status: "restricted", licence: null })).toBe(
       "Some uses restricted"
     );
-    expect(rightsText({ status: "selected_unminted", licence: null })).toBeNull();
+    expect(
+      rightsText({ status: "selected_unminted", licence: null })
+    ).toBeNull();
     expect(rightsText({ status: null, licence: "CC0 1.0" })).toBe("CC0 1.0");
     expect(rightsText(null)).toBeNull();
   });
@@ -136,7 +156,13 @@ describe("work metadata", () => {
 
   it("uses separate wording for missing parts", () => {
     const text = workDescription(
-      work({ artists: [], date: null, medium: null, creditLine: null, status: "coming" })
+      work({
+        artists: [],
+        date: null,
+        medium: null,
+        creditLine: null,
+        status: "coming",
+      })
     );
     expect(text).toBe(
       "CENTURY #31. Coming to the collection of the 6529 Network Museum. Part of The Casey Reas gift."
@@ -149,7 +175,10 @@ describe("work metadata", () => {
           status: null,
           creditLine: null,
           medium: "photographic submission; final state pending",
-          acquisition: { label: "Keys and Gates", href: "/museum/network/acquisitions/keys-and-gates" },
+          acquisition: {
+            label: "Keys and Gates",
+            href: "/museum/network/acquisitions/keys-and-gates",
+          },
         })
       )
     ).toBe(
@@ -192,7 +221,13 @@ describe("work metadata", () => {
           aspectRatio: 1,
           derivatives: [
             { width: 100, height: 100, cid: "small", sha256: "a", byteSize: 1 },
-            { width: 2000, height: 2000, cid: "large", sha256: "b", byteSize: 2 },
+            {
+              width: 2000,
+              height: 2000,
+              cid: "large",
+              sha256: "b",
+              byteSize: 2,
+            },
           ],
         },
       }),
@@ -209,7 +244,9 @@ describe("work metadata", () => {
       ],
       isPartOf: { "@type": "Collection", name: "The Casey Reas gift" },
     });
-    expect(String(data["url"])).toMatch(/\/museum\/network\/works\/6529NM-W-0001$/u);
+    expect(String(data["url"])).toMatch(
+      /\/museum\/network\/works\/6529NM-W-0001$/u
+    );
     expect(String(data["image"])).toMatch(/\/ipfs\/large$/u);
     expect(data).not.toHaveProperty("copyrightNotice");
     expect(largestImageUrl(null)).toBeNull();
@@ -223,10 +260,7 @@ describe("series metadata", () => {
     title: "CENTURY",
     artists: [reasLink],
     essay: null,
-    works: [
-      work({ id: "a", date: "2021" }),
-      work({ id: "b", date: "2023" }),
-    ],
+    works: [work({ id: "a", date: "2021" }), work({ id: "b", date: "2023" })],
   } as unknown as CatalogueSeries;
 
   it("describes the series, its works and their dates", () => {

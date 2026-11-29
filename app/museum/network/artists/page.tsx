@@ -26,33 +26,39 @@ export const metadata: Metadata = museumMetadata({
 });
 
 const JUMP_LINK =
-  "tw-inline-flex tw-min-h-11 tw-min-w-11 tw-items-center tw-justify-center tw-rounded-md tw-border tw-border-solid tw-border-iron-800 tw-px-3 tw-text-sm tw-font-semibold tw-text-iron-100 tw-no-underline hover:tw-border-primary-400 hover:tw-text-primary-200 focus-visible:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400";
+  "tw-inline-flex tw-min-h-11 tw-min-w-11 tw-items-center tw-justify-center tw-rounded-md tw-border tw-border-solid tw-border-iron-800 tw-px-2 tw-text-sm tw-font-semibold tw-text-iron-100 tw-no-underline hover:tw-border-primary-400 hover:tw-text-primary-200 focus-visible:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400";
+
+/** A letter: a small label inside the list's flow, not a page section. */
+const LETTER_HEADING =
+  "tw-m-0 tw-mb-1 tw-scroll-mt-24 tw-text-sm tw-font-semibold tw-uppercase tw-tracking-[0.16em] tw-text-primary-300";
 
 const GROUP_HEADING =
-  "tw-m-0 tw-scroll-mt-24 tw-border-x-0 tw-border-b tw-border-t-0 tw-border-solid tw-border-iron-800 tw-pb-2 tw-text-2xl tw-font-semibold tw-tracking-tight tw-text-iron-50";
+  "tw-m-0 tw-mb-4 tw-scroll-mt-24 tw-text-2xl tw-font-semibold tw-tracking-tight tw-text-iron-50";
+
+/** Names flow down columns; a letter's names stay in one column. */
+const COLUMNS = "tw-columns-1 tw-gap-x-10 sm:tw-columns-2 lg:tw-columns-3";
 
 function letterId(letter: string): string {
   return letter === "#" ? "letter-other" : `letter-${letter.toLowerCase()}`;
 }
 
+/** Name, then one line: nationality and dates, and the works held. */
 function Entry({ artist }: Readonly<{ artist: CatalogueArtist }>) {
   const holdings = holdingsLine(locale, holdingsOf(artist));
+  const details = [artist.nationalityAndDates, holdings].filter(
+    (part): part is string => part !== null && part !== ""
+  );
   return (
-    <li className="tw-min-w-0 tw-py-3">
+    <li className="tw-min-w-0 tw-break-inside-avoid tw-py-1.5">
       <Link
         href={artist.href}
-        className={`tw-text-lg tw-font-medium ${LIST_LINK}`}
+        className={`tw-inline-flex tw-min-h-6 tw-items-center tw-text-base tw-font-medium ${LIST_LINK}`}
       >
         {artist.name}
       </Link>
-      {artist.nationalityAndDates === null ? null : (
-        <p className="tw-m-0 tw-mt-1 tw-break-words tw-text-sm tw-leading-6 tw-text-iron-300">
-          {artist.nationalityAndDates}
-        </p>
-      )}
-      {holdings === "" ? null : (
-        <p className="tw-m-0 tw-mt-1 tw-text-sm tw-leading-6 tw-text-iron-400">
-          {holdings}
+      {details.length === 0 ? null : (
+        <p className="tw-m-0 tw-break-words tw-text-sm tw-leading-5 tw-text-iron-400">
+          {details.join(" · ")}
         </p>
       )}
     </li>
@@ -63,7 +69,7 @@ function EntryList({
   artists,
 }: Readonly<{ artists: readonly CatalogueArtist[] }>) {
   return (
-    <ul className="tw-m-0 tw-mt-2 tw-grid tw-list-none tw-grid-cols-1 tw-gap-x-8 tw-p-0 sm:tw-grid-cols-2 lg:tw-grid-cols-3">
+    <ul className="tw-m-0 tw-list-none tw-p-0">
       {artists.map((artist) => (
         <Entry key={artist.slug} artist={artist} />
       ))}
@@ -102,9 +108,9 @@ export default async function MuseumArtistsPage() {
         {groups.length + organizations.length === 0 ? null : (
           <nav
             aria-label={t(locale, "museum.catalogue.artists.letters")}
-            className="tw-mt-8"
+            className="tw-mt-6"
           >
-            <ul className="tw-m-0 tw-flex tw-list-none tw-flex-wrap tw-gap-2 tw-p-0">
+            <ul className="tw-m-0 tw-flex tw-list-none tw-flex-wrap tw-gap-1 tw-p-0">
               {groups.map((group) => (
                 <li key={group.letter}>
                   <a href={`#${letterId(group.letter)}`} className={JUMP_LINK}>
@@ -125,25 +131,31 @@ export default async function MuseumArtistsPage() {
       </PageHeader>
 
       <div className="tw-space-y-12">
-        {groups.map((group) => (
-          <section
-            key={group.letter}
-            aria-labelledby={letterId(group.letter)}
-            className="tw-min-w-0"
-          >
-            <h2 id={letterId(group.letter)} className={GROUP_HEADING}>
-              {group.letter}
-            </h2>
-            <EntryList artists={group.artists} />
-          </section>
-        ))}
+        {groups.length === 0 ? null : (
+          <div className={COLUMNS}>
+            {groups.map((group) => (
+              <section
+                key={group.letter}
+                aria-labelledby={letterId(group.letter)}
+                className="tw-mb-6 tw-min-w-0 tw-break-inside-avoid-column"
+              >
+                <h2 id={letterId(group.letter)} className={LETTER_HEADING}>
+                  {group.letter}
+                </h2>
+                <EntryList artists={group.artists} />
+              </section>
+            ))}
+          </div>
+        )}
 
         {organizations.length === 0 ? null : (
           <section aria-labelledby="organizations" className="tw-min-w-0">
             <h2 id="organizations" className={GROUP_HEADING}>
               {organizationsHeading}
             </h2>
-            <EntryList artists={organizations} />
+            <div className={COLUMNS}>
+              <EntryList artists={organizations} />
+            </div>
           </section>
         )}
       </div>

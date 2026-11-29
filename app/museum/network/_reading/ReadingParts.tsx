@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Fragment, type ReactNode } from "react";
 import { RecordProof } from "@/components/museum/catalogue/RecordProof";
-import { PAGE_COLUMN, TEXT_LINK } from "@/components/museum/catalogue/styles";
+import { TEXT_LINK } from "@/components/museum/catalogue/styles";
 import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t, tRich, type MessageKey } from "@/i18n/messages";
 import type {
@@ -11,13 +11,12 @@ import type {
 
 const locale = DEFAULT_LOCALE;
 
-/** The page column with the Museum's vertical rhythm. */
+/**
+ * A reading page's content. The Museum layout already gives every page its
+ * column and vertical rhythm, so this adds no gutter of its own.
+ */
 export function ReadingPage({ children }: Readonly<{ children: ReactNode }>) {
-  return (
-    <div className={`${PAGE_COLUMN} tw-py-8 sm:tw-py-12 lg:tw-py-14`}>
-      {children}
-    </div>
-  );
+  return <div className="tw-min-w-0">{children}</div>;
 }
 
 /** Kind above the name, then whatever opens the page. */
@@ -33,7 +32,7 @@ export function ReadingHeader({
           {eyebrow}
         </p>
       )}
-      <h1 className="tw-m-0 tw-break-words tw-text-3xl tw-font-semibold tw-leading-tight tw-tracking-tight tw-text-iron-50 sm:tw-text-4xl">
+      <h1 className="tw-m-0 tw-break-words tw-text-3xl tw-font-semibold tw-leading-tight tw-tracking-tight tw-text-iron-50 sm:tw-text-5xl">
         {title}
       </h1>
       {children}
@@ -97,7 +96,7 @@ export function RecordBlock({
         {t(locale, "museum.catalogue.decisions.record")}
       </h2>
       <div className="tw-mt-4">
-        <RecordProof proof={proof} source={source} />
+        <RecordProof proof={proof} source={source} intro />
       </div>
     </section>
   );
@@ -111,7 +110,7 @@ export function ReadingUnavailable({
   return (
     <ReadingPage>
       <section role="alert" className="tw-max-w-3xl">
-        <h1 className="tw-m-0 tw-text-3xl tw-font-semibold tw-tracking-tight tw-text-iron-50 sm:tw-text-4xl">
+        <h1 className="tw-m-0 tw-text-3xl tw-font-semibold tw-tracking-tight tw-text-iron-50 sm:tw-text-5xl">
           {title}
         </h1>
         <p className="tw-m-0 tw-mt-4 tw-text-base tw-leading-7 tw-text-iron-300">

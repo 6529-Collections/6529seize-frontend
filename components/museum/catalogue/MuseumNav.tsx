@@ -71,16 +71,21 @@ function activeNavItem(
   return { href: item.href, exact: pathname === item.href };
 }
 
-/** Collection · Artists · Acquisitions · Decisions · Essays · About. */
-export function MuseumNav() {
+/**
+ * Collection · Artists · Acquisitions · Decisions · Essays · About. On
+ * narrow screens one row that scrolls sideways; it wraps from lg up.
+ */
+export function MuseumNav({
+  className = "",
+}: Readonly<{ className?: string }> = {}) {
   const pathname = usePathname();
   const active = activeNavItem(pathname);
   return (
     <nav
       aria-label={t(DEFAULT_LOCALE, "museum.catalogue.shell.nav.label")}
-      className="tw-min-w-0"
+      className={`tw-min-w-0 ${className}`}
     >
-      <ul className="tw-m-0 tw-flex tw-list-none tw-flex-wrap tw-gap-x-5 tw-gap-y-0 tw-p-0">
+      <ul className="tw-m-0 -tw-mx-1 tw-flex tw-list-none tw-flex-nowrap tw-gap-x-5 tw-gap-y-0 tw-overflow-x-auto tw-overscroll-x-contain tw-p-0 tw-px-1 tw-py-0.5 [scrollbar-width:none] lg:tw-mx-0 lg:tw-flex-wrap lg:tw-overflow-visible lg:tw-p-0 [&::-webkit-scrollbar]:tw-hidden">
         {MUSEUM_NAV_ITEMS.map((item) => {
           const isActive = active?.href === item.href;
           let current: "page" | "true" | undefined;
@@ -88,7 +93,7 @@ export function MuseumNav() {
             current = active.exact ? "page" : "true";
           }
           return (
-            <li key={item.href}>
+            <li key={item.href} className="tw-shrink-0">
               <Link
                 href={item.href}
                 prefetch={false}

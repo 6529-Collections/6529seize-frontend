@@ -60,8 +60,36 @@ function decision(overrides: Partial<CatalogueDecision>): CatalogueDecision {
   } as unknown as CatalogueDecision;
 }
 
+function work(id: string, title: string) {
+  return {
+    id,
+    href: `/museum/network/works/${id}`,
+    title,
+    artists: [
+      { label: "Casey Reas", href: "/museum/network/artists/casey-reas" },
+    ],
+    date: "2026",
+    status: "inCollection",
+    image: null,
+    pathFact: null,
+    creditLine: null,
+    copyright: null,
+  };
+}
+
 const decisions = [
-  decision({}),
+  decision({ decidedBy: "network" }),
+  decision({
+    id: "3",
+    href: "/museum/network/decisions/3",
+    title: "Casey Reas gift",
+    decidedBy: "museum",
+    outcome: null,
+    date: "2026-08-01",
+    voters: null,
+    wave: null,
+    text: null,
+  }),
   decision({
     id: "2",
     href: "/museum/network/decisions/2",
@@ -97,6 +125,12 @@ function catalogue(): Catalogue {
     },
     decisions,
     policies,
+    acquisitions: [
+      {
+        href: "/museum/network/acquisitions/casey-reas",
+        works: [work("w-1", "Process 18"), work("w-2", "Process 19")],
+      },
+    ],
     decisionById: (id: string) =>
       decisions.find((item) => item.id === id) ?? null,
   } as unknown as Catalogue;
@@ -114,9 +148,10 @@ describe("decision page", () => {
     expect(
       screen.getByRole("heading", { level: 1, name: "Casey Reas gift" })
     ).toBeInTheDocument();
-    const lead = screen.getByText(/the 6529 Network voted to accept/u);
+    expect(screen.getByText("Gift vote")).toBeInTheDocument();
+    const lead = screen.getByText(/the 6529 Network voted for the gift of/u);
     expect(lead.textContent).toBe(
-      "On 18 November 2026 the 6529 Network voted to accept the gift of seven works by Casey Reas."
+      "On 18 November 2026 the 6529 Network voted for the gift of seven works by Casey Reas."
     );
     expect(
       within(lead).getByRole("link", { name: "seven works by Casey Reas" })
@@ -133,6 +168,29 @@ describe("decision page", () => {
     ).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Record" })).toBeInTheDocument();
     expect(screen.queryByText(/View Wave publication/u)).toBeNull();
+    expect(screen.getByRole("heading", { name: "Voting" })).toBeInTheDocument();
+  });
+
+  it("shows the works the decision concerns, from its acquisitions", async () => {
+    render(await DecisionPage({ params: Promise.resolve({ id: "1" }) }));
+    const works = screen.getByRole("heading", { level: 2, name: "Works" });
+    const section = works.closest("section");
+    expect(section).not.toBeNull();
+    expect(
+      within(section as HTMLElement).getAllByRole("heading", { level: 3 })
+    ).toHaveLength(2);
+  });
+
+  it("names the Museum, not a vote, for a decision the Museum made", async () => {
+    render(await DecisionPage({ params: Promise.resolve({ id: "3" }) }));
+    const lead = screen.getByText(/the Museum accepted the gift of/u);
+    expect(lead.textContent).toBe(
+      "On 1 August 2026 the Museum accepted the gift of seven works by Casey Reas."
+    );
+    expect(screen.getByText("Gift acceptance")).toBeInTheDocument();
+    expect(screen.queryByText(/voted/u)).toBeNull();
+    expect(screen.queryByText(/voters?$/u)).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Voting" })).toBeNull();
   });
 
   it("answers an unknown decision with not found", async () => {
@@ -153,16 +211,18 @@ describe("decision page", () => {
 describe("decisions index", () => {
   it("lists decisions newest first with outcome, date, voters and type", async () => {
     render(await DecisionsPage({ searchParams: Promise.resolve({}) }));
-    const list = screen.getByRole("list", { name: "2 decisions" });
+    const list = screen.getByRole("list", { name: "3 decisions" });
     const rows = within(list).getAllByRole("listitem");
     expect(
       rows.map((row) => within(row).getByRole("link").textContent)
     ).toEqual([
-      "Gift acceptance: Casey Reas gift",
+      "Gift vote: Casey Reas gift",
       "Policy adoption: Collecting policy",
+      "Gift acceptance: Casey Reas gift",
     ]);
     expect(rows[1]).toHaveTextContent("1 voter");
     expect(rows[1]).toHaveTextContent("Policy adoption");
+    expect(rows[2]).not.toHaveTextContent(/voter/u);
     expect(
       screen.getByRole("heading", { name: "Policies" })
     ).toBeInTheDocument();

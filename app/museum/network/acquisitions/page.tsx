@@ -1,12 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
-import { ArtworkViewer } from "@/components/museum/catalogue/ArtworkViewer";
 import { Breadcrumbs } from "@/components/museum/catalogue/Breadcrumbs";
 import { museumMetadata } from "@/components/museum/catalogue/metadata";
 import { StatusLabel } from "@/components/museum/catalogue/StatusLabel";
 import { LIST_LINK } from "@/components/museum/catalogue/styles";
-import { workCaptionText } from "@/components/museum/catalogue/WorkCard";
+import { WorkThumbnail } from "@/components/museum/catalogue/WorkCard";
 import { formatList } from "@/i18n/format";
 import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
@@ -38,7 +37,7 @@ function AcquisitionCard({
   const thumbnails = thumbnailWorks(acquisition.works);
   const artists = acquisition.artists.map((artist) => artist.label);
   return (
-    <article className="tw-flex tw-h-full tw-min-w-0 tw-flex-col tw-gap-4 tw-rounded-2xl tw-border tw-border-solid tw-border-iron-800 tw-bg-iron-950 tw-p-5 sm:tw-p-6">
+    <article className="tw-flex tw-h-full tw-min-w-0 tw-flex-col tw-gap-4 tw-rounded-xl tw-border tw-border-solid tw-border-iron-800 tw-bg-iron-950 tw-p-5 sm:tw-p-6">
       <div className="tw-min-w-0">
         <h2 className="tw-m-0 tw-break-words tw-text-xl tw-font-semibold tw-leading-snug tw-tracking-tight sm:tw-text-2xl">
           <Link href={acquisition.href} className={LIST_LINK}>
@@ -75,17 +74,14 @@ function AcquisitionCard({
       )}
       {thumbnails.length === 0 ? null : (
         <ul className="tw-m-0 tw-mt-auto tw-grid tw-list-none tw-grid-cols-4 tw-gap-2 tw-p-0">
-          {thumbnails.map((work) =>
-            work.image === null ? null : (
-              <li key={work.id} className="tw-min-w-0">
-                <ArtworkViewer
-                  image={work.image}
-                  caption={workCaptionText(work)}
-                  size="card"
-                />
-              </li>
-            )
-          )}
+          {thumbnails.map((work) => (
+            <li
+              key={work.id}
+              className="tw-min-w-0 tw-overflow-hidden tw-rounded-sm tw-bg-iron-950"
+            >
+              <WorkThumbnail work={work} />
+            </li>
+          ))}
         </ul>
       )}
     </article>

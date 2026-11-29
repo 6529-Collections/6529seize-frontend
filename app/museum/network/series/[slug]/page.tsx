@@ -5,11 +5,16 @@ import { Breadcrumbs } from "@/components/museum/catalogue/Breadcrumbs";
 import { JsonLd } from "@/components/museum/catalogue/JsonLd";
 import { museumMetadata } from "@/components/museum/catalogue/metadata";
 import { TEXT_LINK } from "@/components/museum/catalogue/styles";
+import {
+  TextContents,
+  textHeadings,
+} from "@/components/museum/catalogue/TextContents";
 import { WorkCard } from "@/components/museum/catalogue/WorkCard";
 import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import { museumRoutes } from "@/lib/museum/catalogue/routes";
 import { getCatalogue } from "@/lib/museum/catalogue/runtime.server";
+import { textLinkResolver } from "../../_reading/textLinks";
 import type { Catalogue, CatalogueSeries } from "@/lib/museum/catalogue/types";
 import {
   CatalogueTextBody,
@@ -115,11 +120,6 @@ export default async function MuseumSeriesPage({ params }: SeriesRouteProps) {
         )}
       </header>
 
-      {essay === null ? null : (
-        <Section id="about" title={t(locale, "museum.catalogue.series.about")}>
-          <CatalogueTextBody layout={essay} noteId="essay" />
-        </Section>
-      )}
       {series.works.length === 0 ? null : (
         <Section id="works" title={t(locale, "museum.catalogue.series.works")}>
           <WorkGrid>
@@ -129,6 +129,20 @@ export default async function MuseumSeriesPage({ params }: SeriesRouteProps) {
               </li>
             ))}
           </WorkGrid>
+        </Section>
+      )}
+      {essay === null ? null : (
+        <Section id="about" title={t(locale, "museum.catalogue.series.about")}>
+          <TextContents
+            headings={textHeadings(`${essay.body}\n${essay.after}`, "essay-")}
+          />
+          <CatalogueTextBody
+            layout={essay}
+            noteId="essay"
+            headingIdPrefix="essay-"
+            sourcePath={series.essay?.path ?? null}
+            resolveLink={textLinkResolver(catalogue)}
+          />
         </Section>
       )}
 

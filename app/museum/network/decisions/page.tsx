@@ -27,7 +27,11 @@ import {
   ReadingUnavailable,
 } from "../_reading/ReadingParts";
 import { museumDate } from "../_reading/museumText";
-import { decisionTypeWord, votersText } from "./decisionLead";
+import {
+  decisionKindWord,
+  decisionTypeWord,
+  decisionVotersText,
+} from "./decisionLead";
 import {
   decisionFilterOptions,
   filterDecisions,
@@ -154,7 +158,7 @@ function DecisionFilterForm({
 /** One decision: its title, then outcome, date, voters and type. */
 function DecisionRow({ decision }: Readonly<{ decision: CatalogueDecision }>) {
   const date = museumDate(decision.date);
-  const voters = votersText(decision.voters);
+  const voters = decisionVotersText(decision);
   return (
     <li className="tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-iron-800 tw-py-5">
       <Link
@@ -172,7 +176,7 @@ function DecisionRow({ decision }: Readonly<{ decision: CatalogueDecision }>) {
           <time dateTime={decision.date ?? ""}>{date}</time>
         )}
         {voters === null ? null : <span>{voters}</span>}
-        <span>{decisionTypeWord(decision.type)}</span>
+        <span>{decisionKindWord(decision)}</span>
       </p>
     </li>
   );

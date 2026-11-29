@@ -55,3 +55,29 @@ export function SearchBox({
     </form>
   );
 }
+
+/**
+ * The search on narrow screens: a button with the magnifying glass that
+ * opens the search box under the header. A `details` element, so it works
+ * without JavaScript.
+ */
+export function SearchToggle({
+  id,
+  className = "",
+}: Readonly<{ id: string; className?: string }>) {
+  return (
+    <details className={className}>
+      <summary
+        className={`tw-flex tw-size-11 tw-cursor-pointer tw-list-none tw-items-center tw-justify-center tw-rounded-md tw-text-iron-200 hover:tw-text-white [&::-webkit-details-marker]:tw-hidden ${FOCUS_RING}`}
+      >
+        <MagnifyingGlassIcon aria-hidden="true" className="tw-size-5" />
+        <span className="tw-sr-only">
+          {t(DEFAULT_LOCALE, "museum.catalogue.shell.search.label")}
+        </span>
+      </summary>
+      <div className="tw-absolute tw-inset-x-0 tw-top-full tw-z-30 tw-border-x-0 tw-border-b tw-border-t-0 tw-border-solid tw-border-iron-800 tw-bg-black tw-px-4 tw-py-3 sm:tw-px-6">
+        <SearchBox id={id} size="large" />
+      </div>
+    </details>
+  );
+}

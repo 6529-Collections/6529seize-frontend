@@ -38,6 +38,10 @@ import {
 } from "../../artists/_components/CatalogueParts";
 import { CatalogueTextBody } from "../../artists/_components/CatalogueTextBody";
 import {
+  textLinkResolver,
+  type TextLinkResolver,
+} from "../../_reading/textLinks";
+import {
   acquisitionDescription,
   acquisitionJsonLd,
   formatEthFromWei,
@@ -286,10 +290,12 @@ function RecordLine({
   line,
   index,
   source,
+  resolveLink,
 }: Readonly<{
   line: CatalogueRecordLine;
   index: number;
   source: CatalogueSource;
+  resolveLink: TextLinkResolver;
 }>) {
   const date =
     line.date === null ? null : (
@@ -316,7 +322,11 @@ function RecordLine({
         {date}
       </summary>
       <div className="tw-space-y-8 tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-iron-800 tw-px-4 tw-py-6">
-        <CatalogueTextBody text={line.text} anchor={`record-${index}`} />
+        <CatalogueTextBody
+          text={line.text}
+          anchor={`record-${index}`}
+          resolveLink={resolveLink}
+        />
         <RecordProof proof={line.proof} source={source} />
       </div>
     </details>
@@ -345,10 +355,13 @@ export default async function MuseumAcquisitionPage({
     ...found,
     decisions: found.decisions.map(named),
     steps: found.steps.map((step) =>
-      step.evidence === null ? step : { ...step, evidence: named(step.evidence) }
+      step.evidence === null
+        ? step
+        : { ...step, evidence: named(step.evidence) }
     ),
   };
   const { source } = catalogue;
+  const resolveLink = textLinkResolver(catalogue);
   const facts = headlineFacts(acquisition);
 
   return (
@@ -418,7 +431,11 @@ export default async function MuseumAcquisitionPage({
           id={`text-${index + 1}`}
           title={text.title}
         >
-          <CatalogueTextBody text={text} anchor={`text-${index + 1}`} />
+          <CatalogueTextBody
+            text={text}
+            anchor={`text-${index + 1}`}
+            resolveLink={resolveLink}
+          />
         </Section>
       ))}
 
@@ -427,13 +444,14 @@ export default async function MuseumAcquisitionPage({
         title={t(locale, "museum.catalogue.acquisitions.record")}
       >
         <div className="tw-space-y-8">
-          <RecordProof proof={acquisition.proof} source={source} />
+          <RecordProof proof={acquisition.proof} source={source} intro />
           {acquisition.records.map((line, index) => (
             <RecordLine
               key={`${line.proof.subjectId}-${index}`}
               line={line}
               index={index + 1}
               source={source}
+              resolveLink={resolveLink}
             />
           ))}
           {acquisition.texts.map((text) => (

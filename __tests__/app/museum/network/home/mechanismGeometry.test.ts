@@ -35,4 +35,24 @@ describe("routeGeometry", () => {
     expect([...middle].sort((a, b) => a - b)).toEqual(middle);
     expect(new Set(middle).size).toBe(4);
   });
+
+  it("stops a lane at the Acquisition stage when its works are not in the Collection", () => {
+    const horizontal = routeGeometry("horizontal", 4, [
+      true,
+      true,
+      true,
+      false,
+    ]);
+    expect(horizontal.lanes[0]).toMatch(/L 400 12\.5$/u);
+    expect(horizontal.lanes[3]).toMatch(/ 350 87\.5$/u);
+    expect(horizontal.dots[3]?.map(([along]) => along)).toEqual([
+      50, 150, 250, 350,
+    ]);
+    const vertical = routeGeometry("vertical", 4, [true, true, true, false]);
+    expect(vertical.dots[3]?.map(([along]) => along)).toEqual([
+      50, 150, 250, 350,
+    ]);
+    expect(vertical.lanes[3]).toMatch(/87\.5 350$/u);
+    expect(vertical.dots[0]).toHaveLength(5);
+  });
 });

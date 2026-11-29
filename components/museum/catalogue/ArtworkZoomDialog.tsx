@@ -55,12 +55,7 @@ function clampView(view: View, width: number, height: number): View {
  * Zooms to `scale` keeping the point (`px`, `py`), measured from the
  * stage's centre, where it is on screen.
  */
-function zoomAt(
-  view: View,
-  scale: number,
-  px: number,
-  py: number
-): View {
+function zoomAt(view: View, scale: number, px: number, py: number): View {
   const next = clampScale(scale);
   const ratio = next / view.scale;
   return {
@@ -108,7 +103,7 @@ export function ArtworkZoomDialog({
   const [view, setView] = useState<View>(FIT);
   const [dragging, setDragging] = useState(false);
   const largest = image.derivatives.at(-1);
-  const full = useVerifiedImage(image.derivatives, stage, {
+  const { state: full } = useVerifiedImage(image.derivatives, stage, {
     eager: true,
     minWidth: Number.POSITIVE_INFINITY,
   });
@@ -263,10 +258,11 @@ export function ArtworkZoomDialog({
       className="tailwind-scope tw-fixed tw-inset-0 tw-m-0 tw-flex tw-h-dvh tw-max-h-none tw-w-screen tw-max-w-none tw-flex-col tw-border-0 tw-bg-black tw-p-0 tw-text-iron-100 backdrop:tw-bg-black"
     >
       <div className="tw-flex tw-flex-wrap tw-items-center tw-justify-between tw-gap-2 tw-border-x-0 tw-border-b tw-border-t-0 tw-border-solid tw-border-iron-800 tw-px-3 tw-py-2 sm:tw-px-4">
-        <p className="tw-m-0 tw-min-w-0 tw-flex-1 tw-truncate tw-text-sm tw-text-iron-300">
+        {/* On a phone the caption takes its own row and wraps, never cut short. */}
+        <p className="tw-m-0 tw-w-full tw-min-w-0 tw-break-words tw-text-sm tw-leading-5 tw-text-iron-300 sm:tw-w-auto sm:tw-flex-1">
           {caption}
         </p>
-        <div className="tw-flex tw-items-center tw-gap-2">
+        <div className="tw-ml-auto tw-flex tw-items-center tw-gap-2">
           <button
             type="button"
             onClick={() => zoomBy(1 / STEP)}

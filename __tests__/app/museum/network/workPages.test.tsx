@@ -42,8 +42,14 @@ const proof = (id: string): RecordProof =>
     blockNumber: null,
   }) as RecordProof;
 
-const reasLink = { label: "Casey Reas", href: "/museum/network/artists/casey-reas" };
-const centuryLink = { label: "CENTURY", href: "/museum/network/series/century" };
+const reasLink = {
+  label: "Casey Reas",
+  href: "/museum/network/artists/casey-reas",
+};
+const centuryLink = {
+  label: "CENTURY",
+  href: "/museum/network/series/century",
+};
 const giftLink = {
   label: "The System in Seven States",
   href: "/museum/network/acquisitions/the-system-in-seven-states",
@@ -68,11 +74,15 @@ const century31 = {
   pathFact: { path: "gift", voters: 45, contributors: null },
   image: null,
   liveView: "https://generator.artblocks.io/1/0xa7d8/100000031",
-  token: { caip19: "eip155:1/erc721:0xa7d8/100000031", href: "https://etherscan.io/nft/0xa7d8/100000031" },
+  token: {
+    caip19: "eip155:1/erc721:0xa7d8/100000031",
+    href: "https://etherscan.io/nft/0xa7d8/100000031",
+  },
   label: null,
   extendedEntry: {
     title: "CENTURY #31",
-    markdown: "# Casey Reas, CENTURY #31, 2021\n\nA field of lines.[^1]\n\n[^1]: Seen on the generator.\n\n## Revision history\n\n- v1",
+    markdown:
+      "# Casey Reas, CENTURY #31, 2021\n\nA field of lines.[^1]\n\n[^1]: Seen on the generator.\n\n## Revision history\n\n- v1",
     kind: "catalogue_entry",
     published: null,
     proof: proof("e"),
@@ -109,7 +119,10 @@ const keyWork = {
   creditLine: null,
   copyright: null,
   status: "coming",
-  acquisition: { label: "Keys and Gates", href: "/museum/network/acquisitions/keys-and-gates" },
+  acquisition: {
+    label: "Keys and Gates",
+    href: "/museum/network/acquisitions/keys-and-gates",
+  },
   series: [],
   pathFact: null,
   liveView: null,
@@ -118,6 +131,92 @@ const keyWork = {
   rights: null,
   records: [],
 } as unknown as CatalogueWork;
+
+/** Release 2's open-call pick: no status, so not in the Collection. */
+const selection = {
+  ...keyWork,
+  id: "6529NM-W-0009",
+  href: "/museum/network/works/6529NM-W-0009",
+  title: "Gate of Dusk",
+  status: null,
+  copyright: "© Example Artist 2025",
+} as unknown as CatalogueWork;
+
+const stillImage = {
+  key: "molnar",
+  altText: "Grid of nested squares in red lines on white",
+  derivatives: [
+    {
+      cid: "bafkmolnar",
+      width: 1280,
+      height: 1280,
+      byteSize: 10,
+      sha256: "00",
+    },
+  ],
+  aspectRatio: 1,
+};
+
+/** A generative work with a still and its generator. */
+const molnar = {
+  ...century31,
+  id: "6529NM-W-0029",
+  href: "/museum/network/works/6529NM-W-0029",
+  title: "Themes and Variations #210",
+  image: stillImage,
+  liveView: "https://generator.artblocks.io/1/0xa7d8/210",
+  copyright: null,
+  rights: null,
+} as unknown as CatalogueWork;
+
+const video = {
+  ...keyWork,
+  id: "6529NM-W-0119",
+  href: "/museum/network/works/6529NM-W-0119",
+  title: "Assembly #19",
+  status: "inCollection",
+  image: stillImage,
+  playable: {
+    kind: "video",
+    src: "https://arweave.net/tx19/work.mp4",
+    mediaType: "video/mp4",
+  },
+} as unknown as CatalogueWork;
+
+const book = {
+  ...video,
+  id: "6529NM-W-0204",
+  href: "/museum/network/works/6529NM-W-0204",
+  title: "Assembly #104",
+  playable: {
+    kind: "html",
+    src: "https://ipfs.io/ipfs/bafybook/index.html",
+    mediaType: "text/html",
+  },
+} as unknown as CatalogueWork;
+
+/** An HTML work whose recorded Pinata address no longer serves it. */
+const pinataBook = {
+  ...book,
+  id: "6529NM-W-0205",
+  href: "/museum/network/works/6529NM-W-0205",
+  title: "The Endings 431",
+  playable: {
+    kind: "html",
+    src: "https://theendings.mypinata.cloud/ipfs/bafybeigdyrzt5sfp7udm7hu76uh7y26nf3efuylqabf3oclgtqy55fbzdi/index.html",
+    mediaType: "text/html",
+  },
+} as unknown as CatalogueWork;
+
+const allWorks = [
+  century31,
+  keyWork,
+  selection,
+  molnar,
+  video,
+  book,
+  pinataBook,
+];
 
 const reas = {
   slug: "casey-reas",
@@ -132,7 +231,24 @@ const century = {
   href: centuryLink.href,
   title: "CENTURY",
   artists: [reasLink],
-  essay: null,
+  essay: {
+    title: "CENTURY",
+    markdown: [
+      "# CENTURY",
+      "The series.",
+      "## Origins",
+      "A.",
+      "## Method",
+      "B.",
+      "## Editions",
+      "C.",
+      "## Reception",
+      "D.",
+    ].join("\n\n"),
+    kind: "essay",
+    published: null,
+    proof: proof("6"),
+  },
   works: [century31],
   proof: proof("5"),
 } as unknown as CatalogueSeries;
@@ -149,11 +265,10 @@ const catalogue = {
     releases: 1,
     loadedAt: "2026-11-29T00:00:00Z",
   },
-  works: [century31, keyWork],
+  works: allWorks,
   artists: [reas],
   series: [century],
-  workById: (id: string) =>
-    [century31, keyWork].find((item) => item.id === id) ?? null,
+  workById: (id: string) => allWorks.find((item) => item.id === id) ?? null,
   artistBySlug: (slug: string) => (slug === "casey-reas" ? reas : null),
   organizationBySlug: () => null,
   seriesBySlug: (slug: string) => (slug === "century" ? century : null),
@@ -182,6 +297,7 @@ describe("Work page", () => {
     expect(html).not.toContain("Revision history");
     expect(html).not.toContain(">Label<");
     expect(html).toContain("Licensed under CC BY-NC 4.0");
+    expect(html).toContain('href="/museum/network/collection"');
     expect(html).toContain("Condition review, 2 August 2026");
     expect(html).toContain('"@type":"VisualArtwork"');
   });
@@ -197,6 +313,71 @@ describe("Work page", () => {
     expect(html).not.toContain("Object number");
     expect(html).not.toContain("Live view");
     expect(html).not.toContain("Rights");
+  });
+
+  it("puts a work that is not in the Collection under its acquisition", async () => {
+    const html = renderToStaticMarkup(
+      await MuseumWorkPage({
+        params: Promise.resolve({ workId: "6529NM-W-0009" }),
+      })
+    );
+    expect(html).toContain('href="/museum/network/acquisitions"');
+    expect(html).toContain(
+      'href="/museum/network/acquisitions/keys-and-gates"'
+    );
+    expect(html).not.toContain('href="/museum/network/collection"');
+    // A copyright line alone still gives a Rights row.
+    expect(html).toContain(">Rights<");
+    expect(html).toContain("© Example Artist 2025");
+  });
+
+  it("runs a generator first and shows its still below, labelled", async () => {
+    const html = renderToStaticMarkup(
+      await MuseumWorkPage({
+        params: Promise.resolve({ workId: "6529NM-W-0029" }),
+      })
+    );
+    const frame = html.indexOf("<iframe");
+    const still = html.indexOf("Still from the generator");
+    expect(frame).toBeGreaterThan(-1);
+    expect(still).toBeGreaterThan(frame);
+    expect(html).toContain("Generator page");
+    expect(html).toContain("Full screen");
+    expect(html).not.toContain("Live view");
+  });
+
+  it("plays a video muted with its controls, and frames an HTML work", async () => {
+    const videoHtml = renderToStaticMarkup(
+      await MuseumWorkPage({
+        params: Promise.resolve({ workId: "6529NM-W-0119" }),
+      })
+    );
+    expect(videoHtml).toMatch(
+      /<video[^>]*controls=""[^>]*muted=""[^>]*playsinline/iu
+    );
+    expect(videoHtml).toContain('preload="metadata"');
+    expect(videoHtml).toContain('src="https://arweave.net/tx19/work.mp4"');
+    const bookHtml = renderToStaticMarkup(
+      await MuseumWorkPage({
+        params: Promise.resolve({ workId: "6529NM-W-0204" }),
+      })
+    );
+    expect(bookHtml).toContain(
+      'src="https://ipfs.io/ipfs/bafybook/index.html"'
+    );
+    expect(bookHtml).toContain('sandbox="allow-scripts"');
+    expect(bookHtml).toContain("Full page");
+    expect(bookHtml).not.toContain("Generator page");
+    const retainedHtml = renderToStaticMarkup(
+      await MuseumWorkPage({
+        params: Promise.resolve({ workId: "6529NM-W-0205" }),
+      })
+    );
+    // Read in the browser from a working gateway, never framed from Pinata.
+    expect(retainedHtml).not.toContain("mypinata.cloud");
+    expect(retainedHtml).toContain(
+      "The book loads from the Museum&#x27;s retained copies of its files."
+    );
   });
 
   it("answers an unknown work with not found, and titles a known one", async () => {
@@ -228,7 +409,11 @@ describe("Collection and Series pages", () => {
       await MuseumCollectionPage({ searchParams: Promise.resolve({}) })
     );
     expect(html).toContain(">Collection</h1>");
-    expect(html).toContain("2 works");
+    // The open-call pick with no status is not a holding.
+    expect(html).toContain("6 works");
+    expect(html).not.toContain("Gate of Dusk");
+    expect(html).toContain("<summary");
+    expect(html).toContain(">Filter</summary>");
     expect(html).toContain("All artists");
     expect(html).toContain("Only works coming to the Collection");
     expect(html).not.toContain("All series");
@@ -240,7 +425,8 @@ describe("Collection and Series pages", () => {
         searchParams: Promise.resolve({ coming: "1" }),
       })
     );
-    expect(html).toContain("1 of 2 works");
+    expect(html).toContain("1 of 6 works");
+    expect(html).toContain("Filter (1)");
     expect(html).toContain("Take the Key!");
     expect(html).not.toContain("CENTURY #31");
   });
@@ -252,6 +438,21 @@ describe("Collection and Series pages", () => {
     expect(html).toContain(">CENTURY</h1>");
     expect(html).toContain("Works in the Collection");
     expect(html).toContain('"@type":"Collection"');
-    expect(html).not.toContain("About the series");
+    // Works first, then the essay with its contents.
+    expect(html.indexOf("Works in the Collection")).toBeLessThan(
+      html.indexOf("About the series")
+    );
+    expect(html).toContain('href="#essay-method"');
+  });
+
+  it("shows a generator in a card that takes no input", async () => {
+    const html = renderToStaticMarkup(
+      await MuseumCollectionPage({ searchParams: Promise.resolve({}) })
+    );
+    expect(html).toMatch(
+      /<iframe[^>]*src="https:\/\/generator\.artblocks\.io\/1\/0xa7d8\/100000031"[^>]*aria-hidden="true"[^>]*tabindex="-1"/u
+    );
+    expect(html).toContain('loading="lazy"');
+    expect(html).toContain("tw-pointer-events-none");
   });
 });

@@ -76,7 +76,6 @@ describe("structured data helpers", () => {
       additionalType: ApiProfileClassification.Ai,
     });
   });
-
 });
 
 function graph(data: JsonLdObject): readonly JsonLdObject[] {

@@ -12,6 +12,9 @@ interface BreadcrumbsProps {
   readonly items: readonly CatalogueLink[];
 }
 
+/** A no-break space keeps "/" on the line of the item before it. */
+const SEPARATOR = `${String.fromCodePoint(0xa0)}/ `;
+
 /** An address on the site as an absolute URL on the app's own origin. */
 export function absoluteSiteUrl(path: string): string {
   try {
@@ -49,34 +52,36 @@ export function Breadcrumbs({ items }: BreadcrumbsProps) {
       aria-label={t(DEFAULT_LOCALE, "museum.catalogue.shell.breadcrumbs.label")}
       className="tw-mb-6 tw-min-w-0"
     >
-      <ol className="tw-m-0 tw-flex tw-min-w-0 tw-list-none tw-flex-wrap tw-items-center tw-gap-x-2 tw-p-0 tw-text-sm tw-leading-6">
+      {/*
+        Inline text, not flex: a long trail wraps between words, and each
+        separator stays at the end of the item before it (a no-break space
+        joins them), so no wrapped line starts with "/".
+      */}
+      <ol className="tw-m-0 tw-min-w-0 tw-list-none tw-p-0 tw-text-sm tw-leading-7">
         {visible.map((item, index) => {
           const current = index === visible.length - 1;
           return (
             <li
               key={`${item.href}-${index}`}
-              className="tw-flex tw-min-w-0 tw-items-center tw-gap-x-2"
+              className="tw-inline tw-break-words"
             >
-              {index > 0 ? (
-                <span aria-hidden="true" className="tw-text-iron-600">
-                  /
-                </span>
-              ) : null}
               {current ? (
-                <span
-                  aria-current="page"
-                  className="tw-min-w-0 tw-break-words tw-text-iron-300"
-                >
+                <span aria-current="page" className="tw-text-iron-300">
                   {item.label}
                 </span>
               ) : (
-                <Link
-                  href={item.href}
-                  prefetch={false}
-                  className={`tw-inline-flex tw-min-h-6 tw-min-w-0 tw-items-center tw-break-words tw-py-2.5 tw-text-iron-400 tw-no-underline hover:tw-text-white hover:tw-underline hover:tw-underline-offset-4 ${FOCUS_RING}`}
-                >
-                  {item.label}
-                </Link>
+                <>
+                  <Link
+                    href={item.href}
+                    prefetch={false}
+                    className={`tw-py-2.5 tw-text-iron-400 tw-no-underline hover:tw-text-white hover:tw-underline hover:tw-underline-offset-4 ${FOCUS_RING}`}
+                  >
+                    {item.label}
+                  </Link>
+                  <span aria-hidden="true" className="tw-text-iron-600">
+                    {SEPARATOR}
+                  </span>
+                </>
               )}
             </li>
           );

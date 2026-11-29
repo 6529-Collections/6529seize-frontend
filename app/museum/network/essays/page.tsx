@@ -14,8 +14,7 @@ import {
   ReadingPage,
   ReadingUnavailable,
 } from "../_reading/ReadingParts";
-import { museumDate } from "../_reading/museumText";
-import { essayExcerpt, sortEssays } from "./essayList";
+import { essayExcerpt, essayPublishedOn, sortEssays } from "./essayList";
 
 const locale = DEFAULT_LOCALE;
 
@@ -27,7 +26,7 @@ export const metadata: Metadata = museumMetadata({
 
 /** One essay: its title, the date it was published, its first sentence. */
 function EssayEntry({ essay }: Readonly<{ essay: CatalogueEssay }>) {
-  const date = museumDate(essay.text.published);
+  const date = essayPublishedOn(essay);
   const excerpt = essayExcerpt(essay);
   return (
     <li className="tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-iron-800 tw-py-6">

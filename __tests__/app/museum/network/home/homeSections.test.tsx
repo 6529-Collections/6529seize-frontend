@@ -3,11 +3,15 @@ import {
   HomeArtists,
   HomeDecisions,
   HomeFigures,
+  HomeHero,
   HomePaths,
 } from "@/app/museum/network/_home/HomeSections";
 import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
-import type { CatalogueCounts } from "@/lib/museum/catalogue/types";
+import type {
+  CatalogueCounts,
+  CatalogueEssay,
+} from "@/lib/museum/catalogue/types";
 import { acquisition, artist, catalogue, decision, work } from "./fixture";
 
 const locale = DEFAULT_LOCALE;
@@ -83,7 +87,9 @@ describe("HomePaths", () => {
 
   it("shows funding facts in ether for a community purchase", () => {
     render(<HomePaths catalogue={pathsCatalogue()} />);
-    fireEvent.click(screen.getByRole("button", { name: /^Community purchase/u }));
+    fireEvent.click(
+      screen.getByRole("button", { name: /^Community purchase/u })
+    );
     const facts = screen.getByRole("region", { name: "Community purchase" });
     expect(within(facts).getByText("1.5 ETH")).toBeInTheDocument();
     expect(within(facts).getByText("1.25 ETH")).toBeInTheDocument();
@@ -96,15 +102,16 @@ describe("HomePaths", () => {
     const openCall = screen.getByRole("button", { name: /^Open call/u });
     fireEvent.click(openCall);
     expect(openCall).toHaveAttribute("aria-pressed", "true");
-    expect(
-      screen.getByRole("button", { name: /^Gift/u })
-    ).toHaveAttribute("aria-pressed", "false");
+    expect(screen.getByRole("button", { name: /^Gift/u })).toHaveAttribute(
+      "aria-pressed",
+      "false"
+    );
     const facts = screen.getByRole("region", { name: "Open call" });
     const definition = t(locale, "museum.catalogue.home.definition.openCall");
     expect(within(facts).getByText(definition)).toBeInTheDocument();
     expect(within(facts).queryByRole("listitem")).toBeNull();
     expect(
-      screen.queryByRole("list", { name: "Works on the Open call path" })
+      screen.queryByRole("list", { name: /on the Open call path$/u })
     ).toBeNull();
     expect(
       screen.getByText(`Open call: ${definition}`, { selector: "[aria-live]" })
@@ -114,10 +121,10 @@ describe("HomePaths", () => {
   it("lights a work's route and links the work", () => {
     render(<HomePaths catalogue={pathsCatalogue()} />);
     const works = screen.getByRole("list", {
-      name: "Works on the Community purchase path",
+      name: "Works in the Collection on the Community purchase path",
     });
     const thumbnail = within(works).getByRole("button", {
-      name: "Casey Reas, CENTURY #31",
+      name: "Show the route of CENTURY #31 by Casey Reas",
     });
     fireEvent.click(thumbnail);
     expect(thumbnail).toHaveAttribute("aria-pressed", "true");
@@ -136,6 +143,101 @@ describe("HomePaths", () => {
   });
 });
 
+describe("HomePaths stages", () => {
+  function stagedCatalogue() {
+    const picks = Array.from({ length: 10 }, (_, index) =>
+      work(`k${index}`, {
+        title: `Pick ${index}`,
+        artists: ["Open Call Artist"],
+        status: null,
+      })
+    );
+    return catalogue({
+      acquisitions: [
+        acquisition("conflict-at-its-edges", "gift", [
+          work("m1", { title: "Border", artists: ["David Seymour"] }),
+          work("m2", {
+            title: "Arriving",
+            artists: ["Eve Arnold"],
+            status: "coming",
+          }),
+        ]),
+        acquisition("keys-and-gates", "openCall", picks, { status: null }),
+      ],
+    });
+  }
+
+  it("keeps works not in the Collection at the Acquisition stage", () => {
+    render(<HomePaths catalogue={stagedCatalogue()} />);
+    const held = screen.getByRole("list", {
+      name: "Works in the Collection on the Gift path",
+    });
+    expect(within(held).getAllByRole("button")).toHaveLength(1);
+    const coming = screen.getByRole("list", {
+      name: "Works coming on the Gift path",
+    });
+    expect(
+      within(coming).getByRole("button", {
+        name: "Show the route of Arriving by Eve Arnold",
+      })
+    ).toBeInTheDocument();
+    expect(coming.parentElement).toHaveTextContent("Coming");
+
+    expect(
+      screen.queryByRole("list", {
+        name: "Works in the Collection on the Open call path",
+      })
+    ).toBeNull();
+    const selected = screen.getByRole("list", {
+      name: "Works selected on the Open call path",
+    });
+    expect(within(selected).getAllByRole("button")).toHaveLength(8);
+  });
+
+  it("counts an open call's picks as selected, not acquired", () => {
+    render(<HomePaths catalogue={stagedCatalogue()} />);
+    const openCall = screen.getByRole("button", { name: /^Open call/u });
+    expect(openCall).toHaveTextContent("10 works selected");
+    expect(openCall).not.toHaveTextContent("acquisition");
+    fireEvent.click(openCall);
+    const facts = screen.getByRole("region", { name: "Open call" });
+    expect(
+      within(facts).getByRole("link", { name: "10 works selected" })
+    ).toHaveAttribute(
+      "href",
+      "/museum/network/collection?acquisition=keys-and-gates"
+    );
+  });
+
+  it("sends +N to the Collection filtered to the path's one acquisition", () => {
+    render(<HomePaths catalogue={stagedCatalogue()} />);
+    expect(screen.getByRole("link", { name: "2 more works" })).toHaveAttribute(
+      "href",
+      "/museum/network/collection?acquisition=keys-and-gates"
+    );
+  });
+});
+
+describe("HomeHero", () => {
+  it("carries the copyright line under the caption", () => {
+    render(
+      <HomeHero
+        work={work("w9", {
+          title: "Patrolling the border",
+          artists: ["David Seymour"],
+          date: "1952",
+          creditLine: "Gift of punk6529, 2026",
+          copyright: "© David Seymour/Magnum Photos 2022 All Rights Reserved",
+        })}
+      />
+    );
+    expect(
+      screen.getByText("© David Seymour/Magnum Photos 2022 All Rights Reserved")
+    ).toBeInTheDocument();
+    expect(screen.getByText("Gift of punk6529, 2026")).toBeInTheDocument();
+  });
+});
+
 describe("HomeArtists", () => {
   it("leads with the named artists and hides the museums line without data", () => {
     render(
@@ -149,6 +251,91 @@ describe("HomeArtists", () => {
       .filter((name) => name !== null && !name.startsWith("All artists"));
     expect(names).toEqual(["Casey Reas", "XCOPY", "Anna Ridler"]);
     expect(screen.queryByText(/also represented in/u)).toBeNull();
+  });
+
+  it("lists only artists with a work in the Collection or coming", () => {
+    render(
+      <HomeArtists
+        artists={[
+          artist("Casey Reas"),
+          artist("Coming Artist", [], {
+            works: [work("c", { status: "coming" })],
+          }),
+          artist("Open Call Artist", ["MoMA"], {
+            works: [work("p", { status: null })],
+          }),
+        ]}
+      />
+    );
+    const names = screen
+      .getAllByRole("link")
+      .map((link) => link.textContent)
+      .filter((name) => name !== null && !name.startsWith("All artists"));
+    expect(names).toEqual(["Casey Reas", "Coming Artist"]);
+    // Their public collections do not count either.
+    expect(screen.queryByText(/also represented in/u)).toBeNull();
+    expect(screen.getByRole("link", { name: /All artists/u })).toHaveAttribute(
+      "href",
+      "/museum/network/artists"
+    );
+  });
+
+  it("renders nothing when no artist has a work in the Collection or coming", () => {
+    const { container } = render(
+      <HomeArtists
+        artists={[
+          artist("Open Call Artist", [], {
+            works: [work("p", { status: null })],
+          }),
+        ]}
+      />
+    );
+    expect(container).toBeEmptyDOMElement();
+  });
+
+  it("lists organizations after every person, never among the leading names", () => {
+    render(
+      <HomeArtists
+        artists={[
+          artist("Magnum Photos", [], { isOrganization: true }),
+          artist("Zed Artist"),
+          artist("Casey Reas"),
+        ]}
+      />
+    );
+    const names = screen
+      .getAllByRole("link")
+      .map((link) => link.textContent)
+      .filter((name) => name !== null && !name.startsWith("All artists"));
+    expect(names).toEqual(["Casey Reas", "Zed Artist", "Magnum Photos"]);
+  });
+
+  it("lists each institution's artists with the cited works", () => {
+    render(
+      <HomeArtists
+        artists={[
+          artist("Casey Reas", ["MoMA: Process 18", "LACMA"]),
+          artist("Vera Molnár", ["MoMA: Interruptions"]),
+        ]}
+      />
+    );
+    expect(
+      screen.getByText(
+        "Artists in the Collection are also represented in the public collections of MoMA and LACMA."
+      )
+    ).toBeInTheDocument();
+    const work = screen.getByRole("link", { name: "Process 18" });
+    expect(work).toHaveAttribute(
+      "href",
+      "https://example.org/moma%3A-process-18"
+    );
+    expect(work.getAttribute("rel")).toContain("noreferrer");
+    expect(work.closest("li")).toHaveTextContent("Casey Reas: Process 18");
+    // A holding the source does not name a work links the source itself.
+    expect(screen.getByRole("link", { name: "source" })).toHaveAttribute(
+      "href",
+      "https://example.org/lacma"
+    );
   });
 
   it("names the count and three most shared museums", () => {
@@ -182,10 +369,9 @@ describe("HomeDecisions and HomeFigures", () => {
     const items = screen.getAllByRole("listitem");
     expect(items[0]).toHaveTextContent("Second");
     expect(items[1]).toHaveTextContent("3 voters");
-    expect(screen.getByRole("link", { name: /All decisions/u })).toHaveAttribute(
-      "href",
-      "/museum/network/decisions"
-    );
+    expect(
+      screen.getByRole("link", { name: /All decisions/u })
+    ).toHaveAttribute("href", "/museum/network/decisions");
   });
 
   it("renders nothing for no decisions and only figures above zero", () => {
@@ -201,9 +387,27 @@ describe("HomeDecisions and HomeFigures", () => {
       texts: 186,
       records: 589,
     };
-    render(<HomeFigures counts={counts} />);
+    const essays = [{}, {}, {}] as unknown as CatalogueEssay[];
+    render(
+      <HomeFigures
+        catalogue={{
+          counts,
+          essays,
+          artists: [
+            artist("Casey Reas", [], { works: [work("w1")] }),
+            artist("Open Call Artist", [], {
+              works: [work("w2", { status: null })],
+            }),
+          ],
+        }}
+      />
+    );
     expect(screen.getByText("Works in the Collection")).toBeInTheDocument();
     expect(screen.queryByText("Works coming")).toBeNull();
-    expect(screen.getByText("186")).toBeInTheDocument();
+    expect(screen.queryByText("186")).toBeNull();
+    const essaysFigure = screen.getByText("Essays").parentElement;
+    expect(essaysFigure).toHaveTextContent("3");
+    const artistsFigure = screen.getByText("Artists").parentElement;
+    expect(artistsFigure).toHaveTextContent("1");
   });
 });

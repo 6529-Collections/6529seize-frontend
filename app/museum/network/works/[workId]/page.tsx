@@ -10,13 +10,21 @@ import { JsonLd } from "@/components/museum/catalogue/JsonLd";
 import { liveFrameUrl } from "@/components/museum/catalogue/liveFrame";
 import { LiveWork } from "@/components/museum/catalogue/LiveWork";
 import { museumMetadata } from "@/components/museum/catalogue/metadata";
+import { PlayableVideo } from "@/components/museum/catalogue/PlayableVideo";
+import { RetainedHtmlWork } from "@/components/museum/catalogue/RetainedHtmlWork";
 import { StatusLabel } from "@/components/museum/catalogue/StatusLabel";
 import { LIST_LINK, TEXT_LINK } from "@/components/museum/catalogue/styles";
+import {
+  TextContents,
+  textHeadings,
+} from "@/components/museum/catalogue/TextContents";
 import { workCaptionText } from "@/components/museum/catalogue/WorkCard";
 import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t, tRich } from "@/i18n/messages";
+import { pinataIpfsTarget } from "@/lib/museum/catalogue/retainedHtml";
 import { museumRoutes } from "@/lib/museum/catalogue/routes";
 import { getCatalogue } from "@/lib/museum/catalogue/runtime.server";
+import { textLinkResolver } from "../../_reading/textLinks";
 import type {
   Catalogue,
   CatalogueLink,
@@ -238,15 +246,28 @@ function linkFacts(work: CatalogueWork): Fact[] {
   return facts;
 }
 
+/** The rights in words, then the copyright line, each on its own line. */
+function rightsFact(work: CatalogueWork): Fact | null {
+  const lines = [rightsText(work.rights), work.copyright].filter(
+    (line): line is string => line !== null && line.trim() !== ""
+  );
+  if (lines.length === 0) return null;
+  return {
+    label: t(locale, "museum.catalogue.work.record.rights"),
+    value: (
+      <span className="tw-flex tw-flex-col tw-gap-1">
+        {lines.map((line) => (
+          <span key={line}>{line}</span>
+        ))}
+      </span>
+    ),
+  };
+}
+
 function recordFacts(work: CatalogueWork): Fact[] {
   const facts: Fact[] = [];
-  const rights = rightsText(work.rights);
-  if (rights !== null) {
-    facts.push({
-      label: t(locale, "museum.catalogue.work.record.rights"),
-      value: rights,
-    });
-  }
+  const rights = rightsFact(work);
+  if (rights !== null) facts.push(rights);
   if (work.token !== null) {
     const href = safeHttpsUrl(work.token.href);
     const value = (
@@ -269,6 +290,118 @@ function recordFacts(work: CatalogueWork): Fact[] {
   return facts;
 }
 
+/**
+ * Home › Collection › the work; a work that is not in the Collection or
+ * coming to it (an open-call selection) sits under its acquisition instead.
+ */
+function workBreadcrumbs(
+  work: CatalogueWork
+): { readonly label: string; readonly href: string }[] {
+  const home = {
+    label: t(locale, "museum.catalogue.shell.name"),
+    href: museumRoutes.home,
+  };
+  const self = { label: work.title, href: museumRoutes.work(work.id) };
+  if (work.status !== null) {
+    return [
+      home,
+      {
+        label: t(locale, "museum.catalogue.collection.title"),
+        href: museumRoutes.collection,
+      },
+      self,
+    ];
+  }
+  return [
+    home,
+    {
+      label: t(locale, "museum.catalogue.acquisitions.title"),
+      href: museumRoutes.acquisitions,
+    },
+    ...(work.acquisition === null ? [] : [work.acquisition]),
+    self,
+  ];
+}
+
+/**
+ * The work itself, first on its page: a video or HTML work played from its
+ * source; a generative work running live, its still (when recorded) below it;
+ * otherwise the verified still. Full screen sits under the left edge of each.
+ */
+function WorkMedia({ work }: Readonly<{ work: CatalogueWork }>) {
+  const caption = workCaptionText(work);
+  const { playable } = work;
+  if (playable?.kind === "video") {
+    return (
+      <PlayableVideo
+        src={playable.src}
+        mediaType={playable.mediaType}
+        caption={caption}
+        poster={work.image}
+      />
+    );
+  }
+  if (playable?.kind === "html") {
+    // A Pinata address no longer serves the work: it is read from a working
+    // IPFS gateway instead, from the Museum's retained copies.
+    const retained = pinataIpfsTarget(playable.src);
+    if (retained !== null) {
+      return (
+        <RetainedHtmlWork
+          cid={retained.cid}
+          path={retained.path}
+          caption={caption}
+          aspectRatio={work.image?.aspectRatio ?? null}
+        />
+      );
+    }
+    return (
+      <LiveWork
+        src={playable.src}
+        caption={caption}
+        kind="html"
+        aspectRatio={work.image?.aspectRatio ?? null}
+      />
+    );
+  }
+  const liveView = safeHttpsUrl(work.liveView);
+  const liveFrame = liveFrameUrl(liveView);
+  if (liveFrame !== null) {
+    return (
+      <>
+        <LiveWork src={liveFrame} caption={caption} />
+        {work.image === null ? null : (
+          <figure className="tw-m-0 tw-mx-auto tw-mt-10 tw-w-full tw-max-w-md">
+            <ArtworkViewer image={work.image} caption={caption} size="hero" />
+            <figcaption className="tw-mt-1 tw-text-sm tw-leading-6 tw-text-iron-400">
+              {t(locale, "museum.catalogue.work.viewer.still")}
+            </figcaption>
+          </figure>
+        )}
+      </>
+    );
+  }
+  return (
+    <>
+      {work.image === null ? null : (
+        <ArtworkViewer
+          image={work.image}
+          caption={caption}
+          size="hero"
+          priority
+        />
+      )}
+      {liveView === null ? null : (
+        <p className="tw-m-0 tw-mt-3 tw-text-sm tw-leading-6">
+          <a href={liveView} rel="noreferrer" className={TEXT_LINK}>
+            {t(locale, "museum.catalogue.shell.live.open")}
+          </a>
+        </p>
+      )}
+    </>
+  );
+}
+
 export default async function MuseumWorkPage({ params }: WorkRouteProps) {
   await connection();
   const loaded = await loadWork(params);
@@ -278,9 +411,7 @@ export default async function MuseumWorkPage({ params }: WorkRouteProps) {
   }
   if (loaded === null) notFound();
   const { catalogue, work } = loaded;
-  const liveView = safeHttpsUrl(work.liveView);
-  // A generative work with no still is shown running, in a sandboxed frame.
-  const liveFrame = work.image === null ? liveFrameUrl(liveView) : null;
+  const resolveLink = textLinkResolver(catalogue);
   const label =
     work.label === null ? null : catalogueTextLayout(work.label, "label");
   const entry =
@@ -289,7 +420,9 @@ export default async function MuseumWorkPage({ params }: WorkRouteProps) {
       : catalogueTextLayout(work.extendedEntry, "entry");
   const technical = work.technicalNotes.flatMap((text, index) => {
     const layout = catalogueTextLayout(text, `technical-${index}`);
-    return layout === null ? [] : [{ text, layout, noteId: `technical-${index}` }];
+    return layout === null
+      ? []
+      : [{ text, layout, noteId: `technical-${index}` }];
   });
   const links = linkFacts(
     work.decision === null
@@ -306,47 +439,32 @@ export default async function MuseumWorkPage({ params }: WorkRouteProps) {
   return (
     <article className="tw-min-w-0">
       <JsonLd data={workJsonLd(work, catalogue)} />
-      <Breadcrumbs
-        items={[
-          {
-            label: t(locale, "museum.catalogue.shell.name"),
-            href: museumRoutes.home,
-          },
-          {
-            label: t(locale, "museum.catalogue.collection.title"),
-            href: museumRoutes.collection,
-          },
-          { label: work.title, href: museumRoutes.work(work.id) },
-        ]}
-      />
-      {work.image === null ? null : (
-        <ArtworkViewer
-          image={work.image}
-          caption={workCaptionText(work)}
-          size="hero"
-          priority
-        />
-      )}
-      {liveFrame === null ? null : (
-        <LiveWork src={liveFrame} caption={workCaptionText(work)} />
-      )}
-      {liveView === null || liveFrame !== null ? null : (
-        <p className="tw-m-0 tw-mt-3 tw-text-sm tw-leading-6">
-          <a href={liveView} rel="noreferrer" className={TEXT_LINK}>
-            {t(locale, "museum.catalogue.work.liveView")}
-          </a>
-        </p>
-      )}
+      <Breadcrumbs items={workBreadcrumbs(work)} />
+      <WorkMedia work={work} />
       <Tombstone catalogue={catalogue} work={work} />
 
       {label === null ? null : (
         <Section id="label" title={t(locale, "museum.catalogue.work.label")}>
-          <CatalogueTextBody layout={label} noteId="label" />
+          <CatalogueTextBody
+            layout={label}
+            noteId="label"
+            sourcePath={work.label?.path ?? null}
+            resolveLink={resolveLink}
+          />
         </Section>
       )}
       {entry === null ? null : (
         <Section id="about" title={t(locale, "museum.catalogue.work.about")}>
-          <CatalogueTextBody layout={entry} noteId="entry" />
+          <TextContents
+            headings={textHeadings(`${entry.body}\n${entry.after}`, "entry-")}
+          />
+          <CatalogueTextBody
+            layout={entry}
+            noteId="entry"
+            headingIdPrefix="entry-"
+            sourcePath={work.extendedEntry?.path ?? null}
+            resolveLink={resolveLink}
+          />
         </Section>
       )}
       {technical.length === 0 ? null : (
@@ -362,7 +480,12 @@ export default async function MuseumWorkPage({ params }: WorkRouteProps) {
                     {item.text.title}
                   </h3>
                 )}
-                <CatalogueTextBody layout={item.layout} noteId={item.noteId} />
+                <CatalogueTextBody
+                  layout={item.layout}
+                  noteId={item.noteId}
+                  sourcePath={item.text.path}
+                  resolveLink={resolveLink}
+                />
               </div>
             ))}
           </div>
