@@ -39,6 +39,7 @@ import type {
   Funding,
   PathStep,
 } from "./types";
+import { isMuseumAct } from "./museumOutcomes";
 
 /* Acquisitions. */
 
@@ -75,10 +76,7 @@ function isAdopted(draft: DecisionDraft): boolean {
   if (draft.type === "selection")
     return draft.recordOutcome === "selected" || draft.outcome === "adopted";
   if (draft.decidedBy === "network") return draft.outcome === "adopted";
-  return (
-    draft.recordOutcome === null ||
-    /accept|approv|adopt/u.test(draft.recordOutcome)
-  );
+  return isMuseumAct(draft.recordOutcome);
 }
 
 /** A decision that authorizes an acquisition: an adopted approval, gift acceptance or selection. */

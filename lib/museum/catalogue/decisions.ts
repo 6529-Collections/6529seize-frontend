@@ -15,6 +15,11 @@ import {
   memberWorks,
   programTitlesFor,
 } from "./groups";
+import {
+  isMuseumAct,
+  isMuseumOpen,
+  isMuseumRefusal,
+} from "./museumOutcomes";
 import { observationOf, sourceIds, type Observation } from "./observations";
 import {
   aboutRefsWithRole,
@@ -166,11 +171,6 @@ function observationType(
   return "governance";
 }
 
-/** Outcomes by which a Museum decision did what its type says. */
-const MUSEUM_ACTED = /accept|approv|adopt|accession|select|award|grant/u;
-/** Outcomes by which a Museum decision refused. */
-const MUSEUM_REFUSED = /declin|reject|refus|not_adopted|not_accepted/u;
-
 /**
  * A Museum decision's status word: "Not adopted" only for a stated refusal,
  * "Open" for an open or pending one, else none (its lead names the act, or
@@ -178,18 +178,8 @@ const MUSEUM_REFUSED = /declin|reject|refus|not_adopted|not_accepted/u;
  */
 function museumOutcome(stated: string | null): DecisionOutcome | null {
   if (stated === null) return null;
-  if (stated === "open" || stated.includes("pend")) return "open";
-  return MUSEUM_REFUSED.test(stated) ? "notAdopted" : null;
-}
-
-/**
- * True when a Museum decision did what its type says: its record states an
- * act (accepted, approved, accessioned, selected) or no outcome at all. A
- * refusal, an open decision or an unknown word is no act, so no lead says
- * the Museum accepted it.
- */
-function museumActed(stated: string | null): boolean {
-  return stated === null || MUSEUM_ACTED.test(stated);
+  if (isMuseumOpen(stated)) return "open";
+  return isMuseumRefusal(stated) ? "notAdopted" : null;
 }
 
 function draftOf(
@@ -396,7 +386,7 @@ function decisionOf(
     decidedBy: draft.decidedBy,
     outcome: draft.outcome,
     museumActed:
-      draft.decidedBy === "network" || museumActed(draft.recordOutcome),
+      draft.decidedBy === "network" || isMuseumAct(draft.recordOutcome),
     date: decisionDate(draft),
     voters:
       draft.decidedBy === "network"

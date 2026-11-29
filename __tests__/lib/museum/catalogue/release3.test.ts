@@ -284,6 +284,25 @@ function scaffold(): Payload[] {
       "not_adopted",
       "6529NM-CA-2026-097"
     ),
+    // A gift the Museum did not accept, worded as the field map's negatives are.
+    workPayload("6529NM-W-0052", "An unaccepted work", null),
+    entity("set", "6529NM-CA-2026-095", {
+      label: { en: "An unaccepted acquisition" },
+      classified_as: [AAT_LOTS, AAT_GIFT],
+      members: [ref("6529NM-W-0052")],
+    }),
+    payload(
+      "PRV_DECISION",
+      "gift_acceptance",
+      "6529NM-2026-095-GAA-01",
+      {
+        decided_by: [
+          { agent: ref("6529NM-I-0001"), role: "acquiring_institution" },
+        ],
+        outcome: "not_accepted",
+      },
+      { about: [{ ref: ref("6529NM-CA-2026-095"), role: "acquisition" }] }
+    ),
     // The Museum's own decision declining it.
     payload(
       "PRV_DECISION",
@@ -632,7 +651,7 @@ describe("release 3", () => {
   });
 
   it("makes each curated acquisition the acquisition, with its accession number; the lot joins it", () => {
-    expect(catalogue.acquisitions).toHaveLength(6);
+    expect(catalogue.acquisitions).toHaveLength(7);
     expect(acquisition("6529NM-CA-2026-006").accessionNumber).toBe(
       "6529NM.2026.004"
     );
@@ -699,6 +718,15 @@ describe("release 3", () => {
       museumActed: false,
     });
     expect(decision("6529nm-2026-006-aqa-01").museumActed).toBe(true);
+    // "not_accepted" is a refusal everywhere: no acceptance step, no status.
+    expect(decision("6529nm-2026-095-gaa-01")).toMatchObject({
+      outcome: "notAdopted",
+      museumActed: false,
+    });
+    const unaccepted = acquisition("6529NM-CA-2026-095");
+    expect(unaccepted.status).toBeNull();
+    expect(unaccepted.steps.map((step) => step.step)).not.toContain("accepted");
+    expect(work("6529NM-W-0052").status).toBeNull();
     expect(decision("6529nm-ap-01-out-001")).toMatchObject({
       type: "selection",
       decidedBy: "network",
