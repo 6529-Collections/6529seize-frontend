@@ -66,6 +66,9 @@ const catalogue = {
     { href: "/museum/network/policies/rights", title: "Rights policy" },
   ],
   essays: [{ href: "/museum/network/essays/on-century", title: "On Century" }],
+  aboutTexts: [
+    { href: "/museum/network/about/open-museum", title: "The Open Museum" },
+  ],
 } as unknown as SearchableCatalogue;
 
 describe("searchCatalogue", () => {
@@ -120,6 +123,21 @@ describe("searchCatalogue", () => {
       "/museum/network/works/w3"
     );
     expect(searchCatalogue(catalogue, "casey banana")).toEqual([]);
+  });
+
+  it("finds the texts on how the Museum works, under About", () => {
+    expect(searchCatalogue(catalogue, "open museum")).toEqual([
+      {
+        kind: "about",
+        hits: [
+          {
+            href: "/museum/network/about/open-museum",
+            title: "The Open Museum",
+            detail: null,
+          },
+        ],
+      },
+    ]);
   });
 
   it("lists organizations apart from artists", () => {

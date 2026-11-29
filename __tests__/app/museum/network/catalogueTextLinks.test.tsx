@@ -33,6 +33,7 @@ const catalogue = {
   decisionById: lookup(null),
   policyBySlug: lookup(null),
   essayBySlug: lookup(null),
+  aboutTextBySlug: (slug: string) => (slug === "open-museum" ? {} : null),
 } as unknown as Catalogue;
 
 describe("editorial fields", () => {
@@ -78,6 +79,10 @@ describe("text links", () => {
     expect(resolve("/museum/network/collection")).toBe(
       "/museum/network/collection"
     );
+    expect(resolve("/museum/network/about/open-museum")).toBe(
+      "/museum/network/about/open-museum"
+    );
+    expect(resolve("/museum/network/about/gone")).toBeNull();
     expect(resolve("/museum/network/works/gone")).toBeNull();
     expect(resolve("/museum/network/old-page")).toBeNull();
   });

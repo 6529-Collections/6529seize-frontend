@@ -1,4 +1,6 @@
 import { museumMediaUrl } from "@/lib/museum/catalogue/media";
+import { pinataIpfsTarget } from "@/lib/museum/catalogue/retainedHtml";
+import type { CatalogueWork } from "@/lib/museum/catalogue/types";
 
 /**
  * The address of a live generator or an HTML work when the Museum can show
@@ -7,4 +9,22 @@ import { museumMediaUrl } from "@/lib/museum/catalogue/media";
  */
 export function liveFrameUrl(url: string | null): string | null {
   return url === null ? null : museumMediaUrl(url);
+}
+
+/**
+ * What a card frames for a work with no still: its live generator, or the
+ * HTML work it plays when that is a frameable generator page (an Art Blocks
+ * token's source is its generator). A work read from the Museum's retained
+ * copies (a dead Pinata address) is played only on its own page.
+ */
+export function cardLiveUrl(
+  work: Pick<CatalogueWork, "liveView" | "playable">
+): string | null {
+  const live = liveFrameUrl(work.liveView);
+  if (live !== null) return live;
+  const { playable } = work;
+  if (playable?.kind !== "html" || pinataIpfsTarget(playable.src) !== null) {
+    return null;
+  }
+  return liveFrameUrl(playable.src);
 }

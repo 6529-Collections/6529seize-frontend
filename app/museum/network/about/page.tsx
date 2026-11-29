@@ -23,6 +23,7 @@ import {
   RichMessage,
 } from "../_reading/ReadingParts";
 import { aboutFigures } from "./aboutFigures";
+import { aboutTextGroups, type AboutTextGroup } from "./aboutTexts";
 
 const locale = DEFAULT_LOCALE;
 
@@ -82,6 +83,30 @@ function Figures({ catalogue }: Readonly<{ catalogue: Catalogue }>) {
   );
 }
 
+/** The texts on how the Museum works, by group; absent when there are none. */
+function AboutTexts({
+  groups,
+}: Readonly<{ groups: readonly AboutTextGroup[] }>) {
+  if (groups.length === 0) return null;
+  return (
+    <ReadingSection
+      id="how-the-museum-works"
+      heading={t(locale, "museum.catalogue.about.texts.heading")}
+    >
+      <div className="tw-space-y-8">
+        {groups.map((group) => (
+          <div key={group.documentClass}>
+            <h3 className="tw-m-0 tw-mb-3 tw-text-xl tw-font-semibold tw-text-iron-50">
+              {t(locale, group.heading)}
+            </h3>
+            <LinkList links={group.links} linkClassName={LIST_LINK} />
+          </div>
+        ))}
+      </div>
+    </ReadingSection>
+  );
+}
+
 export default async function MuseumAboutPage() {
   await connection();
   const state = await getCatalogue();
@@ -92,6 +117,7 @@ export default async function MuseumAboutPage() {
       : [...catalogue.policies].sort((left, right) =>
           compareLocalized(locale, left.title, right.title)
         );
+  const textGroups = aboutTextGroups(catalogue?.aboutTexts ?? []);
   const registry = catalogue?.source.registryAddress ?? null;
   const custody = catalogue?.source.custodyAccount ?? null;
   const title = t(locale, "museum.catalogue.about.title");
@@ -225,6 +251,8 @@ export default async function MuseumAboutPage() {
           </div>
         )}
       </ReadingSection>
+
+      <AboutTexts groups={textGroups} />
 
       <ReadingSection
         id="corrections"

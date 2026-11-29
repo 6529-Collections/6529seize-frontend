@@ -77,6 +77,11 @@
   ],
   "routes": [
     {
+      "file": "app/museum/network/about/[slug]/page.tsx",
+      "path": "/museum/network/about/[slug]",
+      "surface_ids": ["museum.about.proposition"]
+    },
+    {
       "file": "app/museum/network/about/page.tsx",
       "path": "/museum/network/about",
       "surface_ids": ["museum.about.proposition"]
@@ -255,6 +260,10 @@
     },
     {
       "file": "app/museum/network/about/aboutFigures.ts",
+      "surface_ids": ["museum.about.proposition"]
+    },
+    {
+      "file": "app/museum/network/about/aboutTexts.ts",
       "surface_ids": ["museum.about.proposition"]
     },
     {

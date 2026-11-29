@@ -10,6 +10,7 @@ export const SEARCH_KINDS = [
   "decisions",
   "policies",
   "essays",
+  "about",
 ] as const;
 
 export type SearchKind = (typeof SEARCH_KINDS)[number];
@@ -35,6 +36,7 @@ export type SearchableCatalogue = Pick<
   | "decisions"
   | "policies"
   | "essays"
+  | "aboutTexts"
 >;
 
 /** The longest query search reads; the rest is ignored. */
@@ -116,8 +118,8 @@ function joined(values: readonly (string | null)[]): string | null {
 /**
  * Searches the catalogue by name: works by title, artist and object number;
  * artists and organizations by name; acquisitions by title and accession
- * number; series, decisions, policies and essays by title. Every word of
- * the query must appear. Groups with no hits are left out.
+ * number; series, decisions, policies, essays and About texts by title.
+ * Every word of the query must appear. Groups with no hits are left out.
  */
 export function searchCatalogue(
   catalogue: SearchableCatalogue,
@@ -185,6 +187,11 @@ export function searchCatalogue(
     essays: catalogue.essays.map((essay) => ({
       hit: { href: essay.href, title: essay.title, detail: null },
       title: essay.title,
+      also: [],
+    })),
+    about: catalogue.aboutTexts.map((text) => ({
+      hit: { href: text.href, title: text.title, detail: null },
+      title: text.title,
       also: [],
     })),
   };

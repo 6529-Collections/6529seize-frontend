@@ -26,6 +26,8 @@ export const museumRoutes = {
     `${MUSEUM_BASE_PATH}/policies/${encodeURIComponent(slug)}`,
   essay: (slug: string) =>
     `${MUSEUM_BASE_PATH}/essays/${encodeURIComponent(slug)}`,
+  aboutText: (slug: string) =>
+    `${MUSEUM_BASE_PATH}/about/${encodeURIComponent(slug)}`,
   exhibition: (slug: string) =>
     `${MUSEUM_BASE_PATH}/exhibitions/${encodeURIComponent(slug)}`,
   tool: (slug: string) =>

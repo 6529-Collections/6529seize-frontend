@@ -18,7 +18,7 @@ import type {
   Funding,
   PathStep,
 } from "@/lib/museum/catalogue/types";
-import { liveFrameUrl } from "@/components/museum/catalogue/liveFrame";
+import { cardLiveUrl } from "@/components/museum/catalogue/liveFrame";
 import { canonicalUrl } from "@/lib/structured-data/utils";
 
 const WEI_DIGITS = 18;
@@ -128,9 +128,7 @@ export function thumbnailWorks(
   limit = 4
 ): CatalogueWork[] {
   return works
-    .filter(
-      (work) => work.image !== null || liveFrameUrl(work.liveView) !== null
-    )
+    .filter((work) => work.image !== null || cardLiveUrl(work) !== null)
     .slice(0, limit);
 }
 

@@ -27,6 +27,7 @@
   "museum.catalogue.shell.search.group.decisions": "Decisions",
   "museum.catalogue.shell.search.group.policies": "Policies",
   "museum.catalogue.shell.search.group.essays": "Essays",
+  "museum.catalogue.shell.search.group.about": "About",
   "museum.catalogue.shell.footer.colophon": "Drawn from {records} records on the 6529 Provenance registry, as of block {block}.",
   "museum.catalogue.shell.footer.colophonNoBlock": "Drawn from {records} records on the 6529 Provenance registry.",
   "museum.catalogue.shell.footer.colophonOne": "Drawn from one record on the 6529 Provenance registry, as of block {block}.",

@@ -33,10 +33,11 @@ describe("museumSitemapEntries", () => {
       decisions: [item(`${M}/decisions/1296797`)],
       policies: [item(`${M}/policies/donation-acceptance`)],
       essays: [item(`${M}/essays/a-field-of-practice`), item("/elsewhere")],
+      aboutTexts: [item(`${M}/about/open-museum`)],
     });
     const urls = entries.map((entry) => entry.url);
 
-    expect(urls).toHaveLength(7 + 8);
+    expect(urls).toHaveLength(7 + 9);
     expect(urls).toEqual(
       expect.arrayContaining([
         "https://6529.io/museum/network/works/6529NM-W-0001",
@@ -47,6 +48,7 @@ describe("museumSitemapEntries", () => {
         "https://6529.io/museum/network/decisions/1296797",
         "https://6529.io/museum/network/policies/donation-acceptance",
         "https://6529.io/museum/network/essays/a-field-of-practice",
+        "https://6529.io/museum/network/about/open-museum",
       ])
     );
     expect(urls).not.toContain("https://6529.io/elsewhere");

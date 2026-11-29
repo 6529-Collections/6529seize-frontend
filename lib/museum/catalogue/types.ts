@@ -303,6 +303,27 @@ export interface CatalogueEssay {
   readonly proof: RecordProof;
 }
 
+/** What a text filed under About is: the founding note, a statement, a standard. */
+export type AboutTextClass =
+  | "foundingNote"
+  | "institutionalStatement"
+  | "museumStandard";
+
+/**
+ * A text on how the Museum works, filed under About (`about_museum`): its
+ * founding note, institutional statements and standards. Not an essay,
+ * which is the Museum's writing about art.
+ */
+export interface CatalogueAboutText {
+  readonly slug: string;
+  /** `/museum/network/about/{slug}`. */
+  readonly href: string;
+  readonly title: string;
+  readonly documentClass: AboutTextClass;
+  readonly text: CatalogueText;
+  readonly proof: RecordProof;
+}
+
 export interface CatalogueText {
   readonly title: string;
   /** Verified Markdown, exactly as published on chain. */
@@ -368,6 +389,8 @@ export interface Catalogue {
   readonly decisions: readonly CatalogueDecision[];
   readonly policies: readonly CataloguePolicy[];
   readonly essays: readonly CatalogueEssay[];
+  /** Texts on how the Museum works, filed under About. */
+  readonly aboutTexts: readonly CatalogueAboutText[];
   /** Every signed statement, for the home page's on-chain story. */
   readonly statements: readonly CatalogueSignedStatement[];
   /** Old address (no host, no trailing slash) to its new home. */
@@ -381,6 +404,7 @@ export interface Catalogue {
   decisionById(id: string): CatalogueDecision | null;
   policyBySlug(slug: string): CataloguePolicy | null;
   essayBySlug(slug: string): CatalogueEssay | null;
+  aboutTextBySlug(slug: string): CatalogueAboutText | null;
   /** The kind page for any verified subject, for the old record addresses. */
   hrefForSubject(subjectId: Hex): string | null;
   /**

@@ -22,12 +22,14 @@ type SitemapCatalogue = Pick<
   | "decisions"
   | "policies"
   | "essays"
+  | "aboutTexts"
 >;
 
 /**
  * The Museum's sitemap: its fixed pages, then one entry per work, artist,
- * organization, acquisition, series, decision, policy and essay the catalogue
- * computes from the registry. Without a catalogue it lists the fixed pages.
+ * organization, acquisition, series, decision, policy, essay and About text
+ * the catalogue computes from the registry. Without a catalogue it lists the
+ * fixed pages.
  */
 export function museumSitemapEntries(
   siteUrl: string,
@@ -45,6 +47,7 @@ export function museumSitemapEntries(
           ...catalogue.decisions,
           ...catalogue.policies,
           ...catalogue.essays,
+          ...catalogue.aboutTexts,
         ].map((item) => item.href);
   const seen = new Set<string>();
   const entries: MetadataRoute.Sitemap = [];

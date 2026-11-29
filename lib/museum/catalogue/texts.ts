@@ -2,6 +2,7 @@ import {
   cleanLabel,
   documentPath,
   familyOf,
+  museumExt,
 } from "@/lib/museum/onchain/fields";
 import type { GroupContext, SignedDocument, TextContext } from "./context";
 import {
@@ -9,6 +10,7 @@ import {
   isListed,
   localIdOf,
   proofOf,
+  uniqueSlugs,
   type Rec,
 } from "./recordFields";
 import { textOf } from "./recordViews";
@@ -16,13 +18,15 @@ import { museumRoutes } from "./routes";
 import { signedStatementOf } from "./statements";
 import { fileSlug, policySlugOf, textHome, type TextHome } from "./textHomes";
 import type {
+  AboutTextClass,
+  CatalogueAboutText,
   CatalogueEssay,
   CatalogueLink,
   CataloguePolicy,
   CatalogueText,
 } from "./types";
 
-/* Texts: where each document lives, policies and essays. */
+/* Texts: where each document lives, policies, About texts and essays. */
 
 /**
  * A unique address segment among `used`: the base, else the base with its
@@ -160,4 +164,63 @@ export function buildEssays(context: TextContext): CatalogueEssay[] {
       };
     })
     .filter((item): item is CatalogueEssay => item !== null);
+}
+
+/** `ext.6529networkmuseum.document_class` values of the texts filed under About. */
+const ABOUT_TEXT_CLASSES: ReadonlyMap<string, AboutTextClass> = new Map([
+  ["founding_note", "foundingNote"],
+  ["institutional_statement", "institutionalStatement"],
+  ["museum_standard", "museumStandard"],
+]);
+
+/** A text's class under About; one that names no class it knows is a standard. */
+function aboutTextClassOf(record: Rec): AboutTextClass {
+  const value = museumExt(record)?.["document_class"];
+  return (
+    (typeof value === "string" ? ABOUT_TEXT_CLASSES.get(value) : undefined) ??
+    "museumStandard"
+  );
+}
+
+/**
+ * About texts: the texts on how the Museum works that the records file
+ * under About (`about_museum`), each with its own page. Superseded and
+ * withdrawn subjects are never among them.
+ */
+export function buildAboutTexts(context: TextContext): CatalogueAboutText[] {
+  const { view, subjectHref } = context;
+  const drafts = context.documents
+    .filter(
+      (record) =>
+        context.homes.get(record.subjectId)?.kind === "about" &&
+        !context.signedIds.has(record.subjectId)
+    )
+    .map((record) => ({ record, text: textOf(view, record) }))
+    .filter(
+      (draft): draft is { record: Rec; text: CatalogueText } =>
+        draft.text !== null
+    );
+  const slugs = uniqueSlugs(
+    drafts.map(({ record, text }) => ({
+      slug: catalogueSlug(
+        fileSlug(documentPath(record) ?? text.title),
+        localIdOf(record) ?? ""
+      ),
+      fixed: false,
+      localId: localIdOf(record),
+    }))
+  );
+  return drafts.map(({ record, text }, index): CatalogueAboutText => {
+    const slug = slugs[index]!;
+    const href = museumRoutes.aboutText(slug);
+    subjectHref.set(record.subjectId, href);
+    return {
+      slug,
+      href,
+      title: text.title,
+      documentClass: aboutTextClassOf(record),
+      text,
+      proof: proofOf(record),
+    };
+  });
 }

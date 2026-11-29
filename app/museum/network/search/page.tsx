@@ -37,6 +37,7 @@ const GROUP_KEYS: Readonly<Record<SearchKind, MessageKey>> = {
   decisions: "museum.catalogue.shell.search.group.decisions",
   policies: "museum.catalogue.shell.search.group.policies",
   essays: "museum.catalogue.shell.search.group.essays",
+  about: "museum.catalogue.shell.search.group.about",
 };
 
 function resultCount(groups: readonly SearchGroup[], query: string): string {

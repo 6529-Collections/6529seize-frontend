@@ -145,6 +145,30 @@ function vote(
   );
 }
 
+/** A text filed under About; null `documentClass` names none (SCAFFOLD). */
+function aboutText(
+  localId: string,
+  title: string,
+  path: string,
+  documentClass: string | null
+): Payload {
+  return payload(
+    "PRV_DOCUMENT",
+    "report",
+    localId,
+    { title: { en: title } },
+    {
+      about: [{ ref: ref("6529NM-I-0001"), role: "about_museum" }],
+      ext: {
+        [NS]:
+          documentClass === null
+            ? { path }
+            : { path, document_class: documentClass },
+      },
+    }
+  );
+}
+
 function edited(
   localId: string,
   change: (source: Payload) => Payload
@@ -302,10 +326,57 @@ function scaffold(): Payload[] {
   ];
 }
 
-/** The examples, with the fields the field map abridges filled in for the artist. */
+/**
+ * Texts filed under About (SCAFFOLD): the founding note, which supersedes
+ * release 2's policy text, a statement, and a standard that names no class.
+ */
+function aboutScaffold(): Payload[] {
+  return [
+    aboutText(
+      "6529NM-DOC-0303",
+      "Founding and Operating Principles",
+      "policies/founding-and-operating-principles.md",
+      "founding_note"
+    ),
+    payload(
+      "PRV_DOCUMENT",
+      "policy_text",
+      "6529NM-DOC-0029",
+      { title: { en: "Founding and Operating Principles" } },
+      {
+        status: "superseded",
+        superseded_by: ref("6529NM-DOC-0303", "PRV_DOCUMENT"),
+        ext: {
+          [NS]: { path: "policies/founding-and-operating-principles.md" },
+        },
+      }
+    ),
+    aboutText(
+      "6529NM-DOC-0296",
+      "The Open Museum",
+      "docs/open-museum.md",
+      "institutional_statement"
+    ),
+    aboutText(
+      "6529NM-DOC-0284",
+      "BagIt",
+      "docs/data-architecture/bagit.md",
+      null
+    ),
+  ];
+}
+
+/** The examples, with the fields the field map abridges filled in for the artist and the About text. */
 function examplePayloads(): Payload[] {
   return (examples as Payload[]).map((source) => {
     const localId = (source["subject"] as Payload)["local_id"];
+    if (localId === "6529NM-DOC-0282") {
+      const ext = {
+        path: "docs/curatorial-publication-standard.md",
+        document_class: "museum_standard",
+      };
+      return { ...source, ext: { [NS]: ext } };
+    }
     if (localId !== "6529NM-ART-0017") return source;
     return {
       ...source,
@@ -339,6 +410,10 @@ const TEXTS: Record<string, string> = {
   "6529NM-DOC-0004": "# Writing the 6529 Network Museum\n\nStandard text.",
   "6529NM-DOC-0002":
     "# Contributing to the 6529 Network Museum\n\nWithdrawn text.",
+  "6529NM-DOC-0303": "# Founding and Operating Principles\n\nPrinciples.",
+  "6529NM-DOC-0029": "# Founding and Operating Principles\n\nPrinciples.",
+  "6529NM-DOC-0296": "# The Open Museum\n\nStatement text.",
+  "6529NM-DOC-0284": "# BagIt\n\nStandard text.",
 };
 
 let catalogue: Catalogue;
@@ -352,7 +427,7 @@ beforeAll(async () => {
   );
   const template = base.records[0];
   if (template === undefined) throw new Error("empty fixture");
-  const records = [...examplePayloads(), ...scaffold()].map(
+  const records = [...examplePayloads(), ...scaffold(), ...aboutScaffold()].map(
     (item): OnchainMuseumRecord => {
       const profile = readProfileCore(item);
       if (profile === null) throw new Error(JSON.stringify(item["subject"]));
@@ -421,12 +496,14 @@ describe("release 3", () => {
       ...catalogue.acquisitions.map((item) => item.proof.subjectId),
       ...catalogue.essays.map((item) => item.proof.subjectId),
       ...catalogue.policies.map((item) => item.proof.subjectId),
+      ...catalogue.aboutTexts.map((item) => item.proof.subjectId),
     ]);
     for (const [localId, recordType] of [
       ["6529NM-AGT-0018", "PRV_ENTITY"],
       ["6529NM-ACC-ENT-0001", "PRV_ENTITY"],
       ["6529NM-DOC-0004", "PRV_DOCUMENT"],
       ["6529NM-DOC-0002", "PRV_DOCUMENT"],
+      ["6529NM-DOC-0029", "PRV_DOCUMENT"],
     ] as const) {
       expect(listed.has(subjectOf(localId, recordType))).toBe(false);
     }
@@ -443,7 +520,7 @@ describe("release 3", () => {
     expect(catalogue.hrefForSubject(subjectOf("6529NM-ACC-ENT-0001"))).toBe(
       acquisition("6529NM-CA-2026-001").href
     );
-    const standard = catalogue.essays.find(
+    const standard = catalogue.aboutTexts.find(
       (item) =>
         item.proof.subjectId === subjectOf("6529NM-DOC-0282", "PRV_DOCUMENT")
     );
@@ -451,6 +528,37 @@ describe("release 3", () => {
     expect(
       catalogue.hrefForSubject(subjectOf("6529NM-DOC-0004", "PRV_DOCUMENT"))
     ).toBe(standard?.href);
+    expect(
+      catalogue.hrefForSubject(subjectOf("6529NM-DOC-0029", "PRV_DOCUMENT"))
+    ).toBe("/museum/network/about/founding-and-operating-principles");
+  });
+
+  it("files the texts on how the Museum works under About, not under Essays", () => {
+    expect(
+      catalogue.aboutTexts
+        .map((item) => `${item.href} ${item.documentClass}`)
+        .sort()
+    ).toEqual([
+      "/museum/network/about/bagit museumStandard",
+      "/museum/network/about/curatorial-publication-standard museumStandard",
+      "/museum/network/about/founding-and-operating-principles foundingNote",
+      "/museum/network/about/open-museum institutionalStatement",
+    ]);
+    const essays = new Set(
+      catalogue.essays.map((item) => item.proof.subjectId)
+    );
+    for (const item of catalogue.aboutTexts) {
+      expect(essays.has(item.proof.subjectId)).toBe(false);
+      expect(catalogue.aboutTextBySlug(item.slug)).toBe(item);
+      expect(catalogue.hrefForSubject(item.proof.subjectId)).toBe(item.href);
+      expect(catalogue.hrefForPath(item.text.path ?? "")).toBe(item.href);
+    }
+    expect(
+      catalogue.hrefForPath("policies/founding-and-operating-principles.md")
+    ).toBe("/museum/network/about/founding-and-operating-principles");
+    expect(catalogue.hrefForPath("docs/data-architecture/bagit.md")).toBe(
+      "/museum/network/about/bagit"
+    );
   });
 
   it("makes each curated acquisition the acquisition, with its accession number; the lot joins it", () => {
@@ -677,6 +785,7 @@ describe("release 3", () => {
       catalogue.decisions,
       catalogue.policies,
       catalogue.essays,
+      catalogue.aboutTexts,
     ];
     const pages = new Set<string>([
       "/museum/network/collection",
@@ -709,6 +818,7 @@ describe("release 3", () => {
       decisions: catalogue.decisions,
       policies: catalogue.policies,
       essays: catalogue.essays,
+      aboutTexts: catalogue.aboutTexts,
       series: catalogue.series,
     });
     for (const href of internal) expect(pages.has(href)).toBe(true);

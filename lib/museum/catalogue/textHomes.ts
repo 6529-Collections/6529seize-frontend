@@ -17,6 +17,7 @@ export type TextHome =
   | { readonly kind: "acquisition"; readonly about: readonly Rec[] }
   | { readonly kind: "acquisitionRecord"; readonly about: readonly Rec[] }
   | { readonly kind: "policy" }
+  | { readonly kind: "about" }
   | { readonly kind: "essay" }
   | { readonly kind: "none" };
 
@@ -118,12 +119,13 @@ export function textHome(
   const path = documentPath(record) ?? "";
   const about = view.aboutOf(record);
   if (kind === "policy_text") return { kind: "policy" };
-  // Release 3 files the Museum's standards and founding note under About:
-  // `about` role `about_museum`. They are writing in their own right.
+  // Release 3 files the texts on how the Museum works (its founding note,
+  // statements and standards) under About: `about` role `about_museum`. An
+  // essay is the Museum's writing about art, so they are not essays.
   if (
     (record.profile?.about ?? []).some((item) => item.role === "about_museum")
   )
-    return { kind: "essay" };
+    return { kind: "about" };
   if (kind === "catalogue_entry")
     return catalogueEntryHome(view, record, works, about, path);
   if (kind === "report" || kind === "dossier" || kind === "finding_aid") {

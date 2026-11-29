@@ -15,6 +15,7 @@ type LinkCatalogue = Pick<
   | "decisionById"
   | "policyBySlug"
   | "essayBySlug"
+  | "aboutTextBySlug"
 >;
 
 const INDEX_ROUTES: ReadonlySet<string> = new Set([
@@ -52,6 +53,7 @@ function currentPage(catalogue: LinkCatalogue, path: string): string | null {
     decisions: (value) => catalogue.decisionById(value),
     policies: (value) => catalogue.policyBySlug(value),
     essays: (value) => catalogue.essayBySlug(value),
+    about: (value) => catalogue.aboutTextBySlug(value),
   };
   const lookup = lookups[kind];
   return lookup !== undefined && lookup(segment) !== null ? path : null;

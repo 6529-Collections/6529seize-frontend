@@ -4,7 +4,7 @@ import { DEFAULT_LOCALE } from "@/i18n/locales";
 import "@/i18n/namespaces/museum-catalogue";
 import type { CatalogueWork } from "@/lib/museum/catalogue/types";
 import { ArtworkViewer } from "./ArtworkViewer";
-import { liveFrameUrl } from "./liveFrame";
+import { cardLiveUrl } from "./liveFrame";
 import { LiveThumbnail } from "./LiveThumbnail";
 import { PathLine } from "./PathLine";
 import { StatusLabel } from "./StatusLabel";
@@ -63,7 +63,8 @@ function BlankThumbnail() {
 
 /**
  * A work's square thumbnail: its verified still; for a generative work with
- * no still, its generator running in a sandboxed frame that takes no input.
+ * no still, its generator (or the generator page it plays) running in a
+ * sandboxed frame that takes no input.
  * Card links carry the work's name, so the frame is hidden from assistive
  * technology.
  */
@@ -73,7 +74,7 @@ export function WorkThumbnail({
 }: Readonly<{
   work: Pick<
     CatalogueWork,
-    "image" | "liveView" | "artists" | "title" | "date"
+    "image" | "liveView" | "playable" | "artists" | "title" | "date"
   >;
   priority?: boolean;
 }>) {
@@ -87,7 +88,7 @@ export function WorkThumbnail({
       />
     );
   }
-  const live = liveFrameUrl(work.liveView);
+  const live = cardLiveUrl(work);
   if (live !== null) {
     return <LiveThumbnail src={live} caption={workCaptionText(work)} />;
   }

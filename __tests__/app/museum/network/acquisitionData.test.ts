@@ -56,6 +56,7 @@ function work(
     date: null,
     image: null,
     liveView: null,
+    playable: null,
     ...overrides,
   } as unknown as CatalogueWork;
 }
@@ -173,11 +174,28 @@ describe("small helpers", () => {
         image: { key: "k" } as unknown as CatalogueWork["image"],
       }),
       work("live", { liveView: "https://generator.artblocks.io/0x1/1" }),
+      // An Art Blocks token whose source is its generator page.
+      work("played", {
+        playable: {
+          kind: "html",
+          src: "https://generator.artblocks.io/0x1/2",
+          mediaType: "text/html",
+        },
+      }),
+      // A work read from the Museum's retained copies plays on its page only.
+      work("retained", {
+        playable: {
+          kind: "html",
+          src: "https://gateway.pinata.cloud/ipfs/bafybeigdyrzt5sfp7udm7hu76uh7y26nf3efuylqabf3oclgtqy55fbzdi/index.html",
+          mediaType: "text/html",
+        },
+      }),
       work("none"),
     ];
     expect(thumbnailWorks(works).map((item) => item.id)).toEqual([
       "still",
       "live",
+      "played",
     ]);
   });
 

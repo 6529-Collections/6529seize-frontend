@@ -24,7 +24,12 @@ import {
 import { titleOf } from "./recordViews";
 import { museumRoutes } from "./routes";
 import { buildSeries } from "./series";
-import { buildEssays, buildPolicies, textContext } from "./texts";
+import {
+  buildAboutTexts,
+  buildEssays,
+  buildPolicies,
+  textContext,
+} from "./texts";
 import type {
   Catalogue,
   CatalogueAcquisition,
@@ -201,6 +206,7 @@ export function buildCatalogue(view: OnchainMuseumView): Catalogue {
     context,
     new Map(policies.map((policy) => [policy.proof.subjectId, policy.href]))
   );
+  const aboutTexts = buildAboutTexts(context);
   const essays = buildEssays(context);
   mapDocumentRoutes(context, workBySubject);
   mapStudyRoutes(context, artists, series);
@@ -235,6 +241,7 @@ export function buildCatalogue(view: OnchainMuseumView): Catalogue {
     decisions,
     policies,
     essays,
+    aboutTexts,
     statements: context.signed.map(({ statement }) => statement),
     redirects: context.redirects,
     view,
@@ -246,6 +253,7 @@ export function buildCatalogue(view: OnchainMuseumView): Catalogue {
     decisionById: indexBy(decisions, (item) => item.id),
     policyBySlug: indexBy(policies, (item) => item.slug),
     essayBySlug: indexBy(essays, (item) => item.slug),
+    aboutTextBySlug: indexBy(aboutTexts, (item) => item.slug),
     hrefForSubject: (subjectId: Hex) => subjectHref.get(subjectId) ?? null,
     hrefForPath: pathResolver(context),
   };

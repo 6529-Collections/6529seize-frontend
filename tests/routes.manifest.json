@@ -1497,6 +1497,14 @@
       "classification": "crawlable",
       "family": "museum-publication"
     },
+    "/museum/network/about/[slug]": {
+      "classification": "fixture",
+      "fixtureOmissions": {
+        "staging": "release 2 files no text under About; release 3 does",
+        "production": "release 2 files no text under About; release 3 does"
+      },
+      "family": "museum-publication"
+    },
     "/museum/network/acquisitions": {
       "classification": "crawlable",
       "family": "museum-publication"
