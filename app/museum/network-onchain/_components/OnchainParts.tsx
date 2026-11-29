@@ -195,35 +195,6 @@ export function StateBadge({ state }: Readonly<{ state: OnchainRecordState }>) {
   );
 }
 
-export function JumpNav({
-  links,
-  id,
-}: Readonly<{
-  links: readonly { href: string; label: string }[];
-  id?: string;
-}>) {
-  return (
-    <nav
-      id={id}
-      aria-label={t(locale, "museum.onchain.jump.label")}
-      className="tw-mb-10 tw-scroll-mt-24"
-    >
-      <ul className="tw-m-0 tw-flex tw-list-none tw-gap-2 tw-overflow-x-auto tw-p-0 tw-pb-1 sm:tw-flex-wrap sm:tw-overflow-visible sm:tw-pb-0">
-        {links.map((link) => (
-          <li key={link.href} className="tw-shrink-0">
-            <a
-              href={link.href}
-              className="hover:tw-text-primary-200 tw-inline-flex tw-min-h-11 tw-items-center tw-whitespace-nowrap tw-rounded-full tw-border tw-border-solid tw-border-iron-700 tw-px-4 tw-text-sm tw-text-iron-100 tw-no-underline hover:tw-border-primary-400 focus-visible:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400 sm:tw-min-h-9"
-            >
-              {link.label}
-            </a>
-          </li>
-        ))}
-      </ul>
-    </nav>
-  );
-}
-
 export function FactList({
   facts,
 }: Readonly<{

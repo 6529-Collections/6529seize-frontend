@@ -17,6 +17,7 @@ import type { OnchainMuseumRecord } from "@/lib/museum/onchain/museum";
 import type { OnchainMuseumView } from "@/lib/museum/onchain/presentation";
 import {
   collectionOf,
+  creatorsOf,
   isGenerative,
   liveGeneratorOf,
   mediumOf,
@@ -24,9 +25,17 @@ import {
 } from "@/lib/museum/onchain/works";
 import type { FilterableGroup, FilterableItem } from "./FilterableGroups";
 import { filterableItem, formatCount, TEXT_LINK } from "./OnchainParts";
-import { workArtists } from "./WorkFigure";
 
 const locale = DEFAULT_LOCALE;
+
+/** The work's artists, in the record's order, as one phrase. */
+function workArtists(
+  view: OnchainMuseumView,
+  record: OnchainMuseumRecord
+): string | undefined {
+  const names = creatorsOf(view, record).map((item) => view.labelOf(item));
+  return names.length === 0 ? undefined : formatList(locale, names);
+}
 
 /** Entity groups whose lists stay closed until asked for or filtered. */
 const COLLAPSED_GROUPS = new Set(["agent", "digital_object"]);
@@ -54,7 +63,7 @@ export function collectionName(
 }
 
 /** A collection group's heading: its plain name, saying when it is software. */
-export function collectionHeading(
+function collectionHeading(
   view: OnchainMuseumView,
   group: OnchainCollectionGroup
 ): string {

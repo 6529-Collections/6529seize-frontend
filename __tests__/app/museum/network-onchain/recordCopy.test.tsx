@@ -101,7 +101,11 @@ function record(
   } as unknown as OnchainMuseumRecord;
 }
 
-function profile(recordType: string, kind: string, body: object) {
+function profile(
+  recordType: string,
+  kind: string,
+  body: Readonly<Record<string, unknown>>
+) {
   return {
     recordType,
     kind,
@@ -111,6 +115,10 @@ function profile(recordType: string, kind: string, body: object) {
     effectiveAt: "2026-08-08T10:15:02Z",
     status: "active",
     about: [],
+    profileVersion: "PRV_PROFILE_V1.2",
+    revisionReason: null,
+    assertionMode: null,
+    lang: "en",
   };
 }
 
@@ -136,15 +144,16 @@ describe("recordTitle", () => {
       ],
     }),
   });
+  const labels: Readonly<Record<string, string>> = {
+    "0x01": "Status observation, Aug 8, 2026",
+    "0x02": "Conflict at Its Edges",
+    "0x03": "CENTURY #31",
+  };
   function view(records: OnchainMuseumRecord[]): OnchainMuseumView {
     return {
       snapshot: { records },
       labelOf: (item: OnchainMuseumRecord) =>
-        ({
-          "0x01": "Status observation, Aug 8, 2026",
-          "0x02": "Conflict at Its Edges",
-          "0x03": "CENTURY #31",
-        })[item.subjectId] ?? item.label,
+        labels[item.subjectId] ?? item.label,
       groupKeyOf: (item: OnchainMuseumRecord) =>
         item.subjectId === "0x02" ? "acquisition" : null,
     } as unknown as OnchainMuseumView;

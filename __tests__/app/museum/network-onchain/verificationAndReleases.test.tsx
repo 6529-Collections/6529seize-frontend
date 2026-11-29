@@ -126,11 +126,14 @@ describe("the release check's label", () => {
         )}
       />
     );
-    // The accepted range comes from ONCHAIN_MUSEUM_SOURCE, so the label follows the rule.
-    const { min, max } = ONCHAIN_MUSEUM_SOURCE.expected.releases;
+    // The accepted count comes from ONCHAIN_MUSEUM_SOURCE: one number, or two
+    // adjacent ones joined by "or".
+    const { min, max }: { min: number; max: number } =
+      ONCHAIN_MUSEUM_SOURCE.expected.releases;
+    const range = min === max ? `${min}` : `${min} or ${max}`;
     expect(
       screen.getByText(
-        `The registry should hold the 589 records the Museum published, in ${min} or ${max} releases; it has 15 records in one release`
+        `The registry should hold the 589 records the Museum published, in ${range} releases; it has 15 records in one release`
       )
     ).toBeTruthy();
   });

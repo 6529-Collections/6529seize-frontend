@@ -116,7 +116,7 @@ function mediaKindOf(record: OnchainMuseumRecord) {
   return mediaTypeParts(mediaProfile(record)?.["media_type"])?.kind ?? null;
 }
 
-export interface WorkMediaState {
+interface WorkMediaState {
   /** A still image of the work is catalogued, but its file is not published. */
   readonly stillCatalogued: boolean;
   /** The work's live generator, as an https URL its media record gives. */
@@ -144,7 +144,7 @@ export function workMediaState(
   };
 }
 
-export interface PublishedImage {
+interface PublishedImage {
   readonly work: OnchainMuseumRecord;
   readonly image: OnchainWorkImageView;
 }

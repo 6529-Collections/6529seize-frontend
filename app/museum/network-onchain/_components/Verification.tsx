@@ -210,7 +210,7 @@ const LEAD_KEYS = [
   "museum.onchain.verification.images",
 ] as const;
 
-/** The release counts the check accepts, read from `ONCHAIN_MUSEUM_SOURCE`: "1 or 2". */
+/** The release counts the check accepts, from `ONCHAIN_MUSEUM_SOURCE`: "2", or "1 or 2". */
 function expectedReleaseRange(): string {
   // Widened from the constant's literal types, so the copy follows whatever range it states.
   const { min, max }: { min: number; max: number } =

@@ -63,6 +63,7 @@ const TEXT_DETAIL_KEYS = {
  * What the check established, beside the badge that names its result. A
  * verified record matches the hash stored in the registry and, when it was
  * fetched by it, its IPFS content ID; the bytes themselves are on IPFS.
+ * @api Exported for its copy test.
  */
 export function stateDetail(
   record: OnchainMuseumRecord,

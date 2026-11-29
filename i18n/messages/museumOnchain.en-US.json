@@ -343,7 +343,6 @@
   "museum.onchain.canonical.RAW_BYTES": "Bytes as stored",
   "museum.onchain.image.rights": "Rights: {status}",
   "museum.onchain.image.rightsLicensed": "Rights: licensed under {licence}.",
-  "museum.onchain.image.rightsRestricted": "{licence}, with some uses refused.",
   "museum.onchain.entityGroup.work": "Works",
   "museum.onchain.entityGroup.artist": "Artists",
   "museum.onchain.entityGroup.project": "Projects and series",

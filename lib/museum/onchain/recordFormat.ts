@@ -8,7 +8,7 @@ import { asRecord, museumExt } from "./fields";
  */
 
 /** A CAIP-19 asset ID, such as `eip155:1/erc721:0x…/100000031`. */
-export interface Caip19Asset {
+interface Caip19Asset {
   readonly namespace: string;
   readonly chainId: string;
   readonly assetNamespace: string;
@@ -43,7 +43,7 @@ export function parseCaip19(value: unknown): Caip19Asset | null {
 }
 
 /** A CAIP-10 account ID, such as `eip155:11155111:0x…`. */
-export interface Caip10Account {
+interface Caip10Account {
   readonly namespace: string;
   readonly chainId: string;
   readonly address: string;
@@ -95,7 +95,7 @@ export type MediaKind =
   | "webPage"
   | "file";
 
-export interface MediaTypeParts {
+interface MediaTypeParts {
   readonly kind: MediaKind;
   /** The file format's common name, such as `WebP` or `Markdown`. */
   readonly format: string;
@@ -213,7 +213,7 @@ export function profileVersionNumber(literal: unknown): string | null {
   return valid === true && version !== undefined ? version : null;
 }
 
-export interface AccessionStatement {
+interface AccessionStatement {
   readonly accession: string;
   readonly count: number;
   readonly objects: readonly string[];
@@ -252,7 +252,7 @@ export function parseAccessionStatement(
   };
 }
 
-export type IdRange =
+type IdRange =
   | { readonly kind: "single"; readonly id: string }
   /** `last` is the part after the shared prefix, such as `.07`. */
   | { readonly kind: "range"; readonly first: string; readonly last: string }

@@ -95,7 +95,14 @@ function extraRecords(make: Make): OnchainMuseumRecord[] {
     localId: string,
     body: Record<string, unknown>,
     ext?: Record<string, unknown>
-  ) => make({ recordType: "PRV_ENTITY", kind, localId, body, ext });
+  ) =>
+    make({
+      recordType: "PRV_ENTITY",
+      kind,
+      localId,
+      body,
+      ...(ext === undefined ? {} : { ext }),
+    });
   const relation = (
     kind: string,
     localId: string,
