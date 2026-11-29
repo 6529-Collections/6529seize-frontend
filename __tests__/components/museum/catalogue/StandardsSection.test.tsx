@@ -54,6 +54,42 @@ describe("StandardsSection", () => {
     expect(screen.getByText("EDTF 1948~")).toBeInTheDocument();
   });
 
+  it("names an authority ID with no label by the bare ID, never as an AAT term", async () => {
+    const base = workStandards();
+    await renderSection({
+      ...base,
+      rows: [
+        {
+          key: "wikidata",
+          terms: [
+            {
+              uri: "http://www.wikidata.org/entity/Q5006090",
+              id: "Q5006090",
+              label: null,
+              href: "https://www.wikidata.org/wiki/Q5006090",
+            },
+          ],
+        },
+        {
+          key: "ulan",
+          terms: [
+            {
+              uri: "http://vocab.getty.edu/ulan/500069009",
+              id: "500069009",
+              label: null,
+              href: "https://vocab.getty.edu/page/ulan/500069009",
+            },
+          ],
+        },
+        ...base.rows,
+      ],
+    } as typeof base);
+    expect(screen.getByRole("link", { name: "Q5006090" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "500069009" })).toBeInTheDocument();
+    expect(screen.queryByText("AAT Q5006090")).toBeNull();
+    expect(screen.queryByText("AAT 500069009")).toBeNull();
+  });
+
   it("lists each standard with what it is and a summary, and IIIF with its viewer link", async () => {
     await renderSection(workStandards());
     for (const name of ["Linked Art", "IIIF", "LIDO", "PREMIS"])

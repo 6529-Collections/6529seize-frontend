@@ -48,7 +48,11 @@ function TermLinks({
           {index === 0 ? null : ", "}
           <a href={term.href} rel="noreferrer" className={TEXT_LINK}>
             {term.label ??
-              t(locale, "museum.catalogue.standards.aatTerm", { id: term.id })}
+              (aat
+                ? t(locale, "museum.catalogue.standards.aatTerm", {
+                    id: term.id,
+                  })
+                : term.id)}
           </a>
         </Fragment>
       ))}

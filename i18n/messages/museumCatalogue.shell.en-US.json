@@ -202,7 +202,7 @@
   "museum.catalogue.standards.fact.eventsOne": "one event",
   "museum.catalogue.standards.fact.files": "{count} linked files",
   "museum.catalogue.standards.fact.filesOne": "one linked file",
-  "museum.catalogue.standards.fact.digests": "{count} files, each with its digest",
+  "museum.catalogue.standards.fact.digests": "{count} files with their digests",
   "museum.catalogue.standards.fact.digestsOne": "one file with its digest",
   "museum.catalogue.standards.fact.preservationEvents": "{count} preservation events",
   "museum.catalogue.standards.fact.preservationEventsOne": "one preservation event",
