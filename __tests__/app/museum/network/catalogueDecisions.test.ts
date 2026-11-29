@@ -26,6 +26,7 @@ function decision(
     title: `Decision ${overrides.id}`,
     type: "giftAcceptance",
     outcome: "adopted",
+    museumActed: true,
     date: "2026-11-18",
     voters: 45,
     wave: null,
@@ -293,6 +294,19 @@ describe("decision lead", () => {
         "On 18 November 2026 the Museum recorded a decision on Seven works by Casey Reas."
       );
     }
+    // An outcome word the site doesn't know takes no status word and no act.
+    const unknown = decisionLead(
+      decision({
+        id: "10",
+        decidedBy: "museum",
+        outcome: null,
+        museumActed: false,
+        acquisitions: [casey],
+      })
+    );
+    expect(decisionLeadText(unknown!)).toBe(
+      "On 18 November 2026 the Museum recorded a decision on Seven works by Casey Reas."
+    );
   });
 });
 

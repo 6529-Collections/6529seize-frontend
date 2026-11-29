@@ -38,6 +38,7 @@ function decision(overrides: Partial<CatalogueDecision>): CatalogueDecision {
     title: "Casey Reas gift",
     type: "giftAcceptance",
     outcome: "adopted",
+    museumActed: true,
     date: "2026-11-18",
     voters: 45,
     wave: { label: "1", href: "https://6529.io/waves/abc" },

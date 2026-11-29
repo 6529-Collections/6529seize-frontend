@@ -265,6 +265,13 @@ export interface CatalogueDecision {
    */
   readonly decidedBy: "network" | "museum";
   readonly outcome: DecisionOutcome | null;
+  /**
+   * For a Museum decision, true when its record states an act (accepted,
+   * approved, accessioned, selected) or no outcome; false for a refusal, an
+   * open decision or an outcome the site doesn't know. Always true for a
+   * Network vote.
+   */
+  readonly museumActed: boolean;
   /** ISO date of the decision. */
   readonly date: string | null;
   /** Number of voters, from the API-status observation. */

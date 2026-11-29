@@ -130,7 +130,9 @@ function subjectsOf(decision: CatalogueDecision): readonly CatalogueLink[] {
  * Museum recorded a decision on …".
  */
 function museumLead(decision: CatalogueDecision): DecisionLead | null {
-  const acted = decision.outcome === null || decision.outcome === "adopted";
+  const acted =
+    decision.museumActed &&
+    (decision.outcome === null || decision.outcome === "adopted");
   const typeAction = MUSEUM_ACTION_KEYS[decision.type] ?? null;
   const action: MessageKey | null =
     typeAction === null || acted

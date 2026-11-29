@@ -512,12 +512,15 @@ describe("release 3", () => {
       decidedBy: "museum",
       outcome: null,
     });
-    // A Museum decision that declined takes a word; one that acted does not.
+    // A Museum decision that declined takes a word and names no act; one
+    // that acted takes no word.
     expect(decision("6529nm-2026-097-gaa-01")).toMatchObject({
       type: "giftAcceptance",
       decidedBy: "museum",
       outcome: "notAdopted",
+      museumActed: false,
     });
+    expect(decision("6529nm-2026-006-aqa-01").museumActed).toBe(true);
     expect(decision("6529nm-ap-01-out-001")).toMatchObject({
       type: "selection",
       decidedBy: "network",
