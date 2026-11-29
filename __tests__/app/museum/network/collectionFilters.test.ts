@@ -139,7 +139,7 @@ describe("collectionFilters", () => {
 describe("parseCollectionQuery and filterWorks", () => {
   const available = collectionFilters(works);
 
-  it("keeps only values a shown filter offers", () => {
+  it("keeps only values the Collection offers, even for a filter it hides", () => {
     const query = parseCollectionQuery(
       {
         artist: "casey-reas",
@@ -149,9 +149,13 @@ describe("parseCollectionQuery and filterWorks", () => {
       },
       available
     );
+    // One series only, so the form hides its filter; a link may still use it.
+    expect(available.filters.map((filter) => filter.key)).not.toContain(
+      "series"
+    );
     expect(query).toEqual({
       artist: "casey-reas",
-      series: null,
+      series: "century",
       acquisition: null,
       medium: null,
       date: null,

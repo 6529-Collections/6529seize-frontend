@@ -1,4 +1,4 @@
-import { act, render } from "@testing-library/react";
+import { act, fireEvent, render } from "@testing-library/react";
 import { LiveThumbnail } from "@/components/museum/catalogue/LiveThumbnail";
 
 const SRC = "https://generator.artblocks.io/1/0xa7d8/100000031";
@@ -74,12 +74,33 @@ describe("LiveThumbnail", () => {
     expect(observers[0]?.disconnect).toHaveBeenCalled();
   });
 
-  it("shows the running work under reduced motion too", () => {
-    reducedMotion = true;
-    const { container } = show();
-    expect(observers).toHaveLength(1);
+  it("pauses on request and plays again", () => {
+    const { container, getByRole } = show();
     scroll(true);
+    expect(container.querySelector("iframe")).not.toBeNull();
+
+    fireEvent.click(
+      getByRole("button", { name: "Pause Casey Reas, Century 31, 2022" })
+    );
+    expect(container.querySelector("iframe")).toBeNull();
+
+    fireEvent.click(
+      getByRole("button", { name: "Play Casey Reas, Century 31, 2022" })
+    );
     expect(container.querySelector("iframe")?.getAttribute("src")).toBe(SRC);
-    expect(container.textContent).toBe("");
+  });
+
+  it("starts paused under reduced motion, with a Play button", () => {
+    reducedMotion = true;
+    const { container, getByRole } = show();
+    scroll(true);
+    expect(container.querySelector("iframe")).toBeNull();
+    const play = getByRole("button", {
+      name: "Play Casey Reas, Century 31, 2022",
+    });
+    expect(play.textContent).toBe("Play");
+
+    fireEvent.click(play);
+    expect(container.querySelector("iframe")?.getAttribute("src")).toBe(SRC);
   });
 });

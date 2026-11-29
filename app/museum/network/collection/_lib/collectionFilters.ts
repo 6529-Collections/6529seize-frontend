@@ -32,8 +32,13 @@ export interface CollectionFilter {
 
 /** The filters the works support, and whether the Coming toggle applies. */
 interface CollectionFilters {
-  /** Only the filters with two or more options. */
+  /** Only the filters with two or more options: the ones the form shows. */
   readonly filters: readonly CollectionFilter[];
+  /**
+   * Every filter with an option, shown or not. A link may choose the one
+   * acquisition the Collection has, whose filter the form doesn't show.
+   */
+  readonly known: readonly CollectionFilter[];
   /** True when some works are coming and some are not. */
   readonly coming: boolean;
 }
@@ -180,6 +185,7 @@ export function collectionFilters(
   const comingCount = works.filter((work) => work.status === "coming").length;
   return {
     filters: candidates.filter((filter) => filter.options.length >= 2),
+    known: candidates.filter((filter) => filter.options.length >= 1),
     coming: comingCount > 0 && comingCount < works.length,
   };
 }
@@ -191,8 +197,8 @@ function firstValue(value: string | string[] | undefined): string | null {
 
 /**
  * The filters a visitor chose, from the address. A value that is not one of
- * a shown filter's options is left out of the query; `hasUnavailableFilter`
- * tells the page to say that no work matches it.
+ * a filter's options (shown or not) is left out of the query;
+ * `hasUnavailableFilter` tells the page to say that no work matches it.
  */
 export function parseCollectionQuery(
   params: CollectionSearchParams,
@@ -200,7 +206,7 @@ export function parseCollectionQuery(
 ): CollectionQuery {
   const chosen = (key: CollectionFilterKey): string | null => {
     const value = firstValue(params[key]);
-    const filter = available.filters.find((item) => item.key === key);
+    const filter = available.known.find((item) => item.key === key);
     return value !== null &&
       filter?.options.some((option) => option.value === value) === true
       ? value

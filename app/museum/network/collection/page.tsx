@@ -18,6 +18,7 @@ import { CatalogueUnavailable, WorkGrid } from "../works/_components/WorkParts";
 import { CollectionFilterForm } from "./_components/CollectionFilterForm";
 import {
   activeFilterCount,
+  COLLECTION_FILTER_KEYS,
   collectionCountText,
   collectionFilters,
   collectionWorks,
@@ -112,6 +113,11 @@ function Filters({
   query: CollectionQuery;
 }>) {
   const active = activeFilterCount(query);
+  // A value chosen by link for a filter the form doesn't show stays chosen.
+  const kept = COLLECTION_FILTER_KEYS.filter(
+    (key) =>
+      query[key] !== null && !filters.some((filter) => filter.key === key)
+  );
   return (
     <CollectionFilterForm
       key={queryKey(query)}
@@ -126,6 +132,9 @@ function Filters({
       }
       className="tw-mb-8 tw-border-x-0 tw-border-b tw-border-t-0 tw-border-solid tw-border-iron-800 tw-pb-6 sm:tw-pb-8"
     >
+      {kept.map((key) => (
+        <input key={key} type="hidden" name={key} value={query[key] ?? ""} />
+      ))}
       {filters.length === 0 ? null : (
         <div className="tw-grid tw-grid-cols-[repeat(auto-fill,minmax(min(100%,14rem),1fr))] tw-gap-4">
           {filters.map((filter) => (

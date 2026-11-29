@@ -166,6 +166,20 @@ function observationType(
   return "governance";
 }
 
+/** Outcomes by which a Museum decision did what its type says. */
+const MUSEUM_ACTED = /accept|approv|adopt|accession|select|award|grant/u;
+
+/**
+ * A Museum decision takes no status word when it acted (accepted, approved,
+ * accessioned, selected) or states no outcome: its lead names the act. Only
+ * a stated refusal or an open decision takes a word, so that no lead says
+ * the Museum accepted what it declined.
+ */
+function museumOutcome(stated: string | null): DecisionOutcome | null {
+  if (stated === null || MUSEUM_ACTED.test(stated)) return null;
+  return stated === "open" || stated.includes("pend") ? "open" : "notAdopted";
+}
+
 function draftOf(
   context: GroupContext,
   record: Rec,
@@ -187,7 +201,7 @@ function draftOf(
         ? observationType(context, groups)
         : (DECISION_TYPES[record.profile?.kind ?? ""] ?? "governance"),
     decidedBy,
-    outcome: decidedBy === "network" ? outcome : null,
+    outcome: decidedBy === "network" ? outcome : museumOutcome(stated),
     works: namedWorks(context, record),
     recordOutcome: stated,
   };

@@ -33,6 +33,7 @@ const AAT_LOTS = "http://vocab.getty.edu/aat/300411308";
 const AAT_GIFT = "http://vocab.getty.edu/aat/300417637";
 const AAT_PURCHASE = "http://vocab.getty.edu/aat/300417642";
 const DONOR = "0x6daa633c23615a29471deafae351727867e7dad1";
+const CUSTODY = "eip155:1:0xd8da6bf26964af9d7eed9e03e53415d37aa96045";
 const HOLDING = {
   evidence_class: "D",
   label: "Example Museum of Photography, Paris: Children of Europe",
@@ -217,9 +218,28 @@ function scaffold(): Payload[] {
       "not_adopted",
       "6529NM-CA-2026-097"
     ),
+    // The Museum's own decision declining it.
+    payload(
+      "PRV_DECISION",
+      "gift_acceptance",
+      "6529NM-2026-097-GAA-01",
+      {
+        decided_by: [
+          { agent: ref("6529NM-I-0001"), role: "acquiring_institution" },
+        ],
+        outcome: "declined",
+      },
+      { about: [{ ref: ref("6529NM-CA-2026-097"), role: "acquisition" }] }
+    ),
     // An open call: the vote funding it names the acquisition, one work has its own selection.
-    workPayload("6529NM-W-0060", "A selected work", null),
-    workPayload("6529NM-W-0061", "A submitted work", null),
+    {
+      ...workPayload("6529NM-W-0060", "A selected work", null),
+      ext: { [NS]: { chain_identity: { custody_account: CUSTODY } } },
+    },
+    {
+      ...workPayload("6529NM-W-0061", "A submitted work", null),
+      ext: { [NS]: { chain_identity: { custody_account: CUSTODY } } },
+    },
     entity(
       "set",
       "6529NM-CA-2026-096",
@@ -492,6 +512,12 @@ describe("release 3", () => {
       decidedBy: "museum",
       outcome: null,
     });
+    // A Museum decision that declined takes a word; one that acted does not.
+    expect(decision("6529nm-2026-097-gaa-01")).toMatchObject({
+      type: "giftAcceptance",
+      decidedBy: "museum",
+      outcome: "notAdopted",
+    });
     expect(decision("6529nm-ap-01-out-001")).toMatchObject({
       type: "selection",
       decidedBy: "network",
@@ -699,6 +725,12 @@ describe("release 3", () => {
     );
     expect(catalogue.hrefForSubject(subjectOf("6529NM-ART-0902"))).toBe(
       "/museum/network/artists/s-ren-6529nm-art-0902"
+    );
+  });
+
+  it("names the custody account the records agree on, checksummed", () => {
+    expect(catalogue.source.custodyAccount).toBe(
+      "0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045"
     );
   });
 

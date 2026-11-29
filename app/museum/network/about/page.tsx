@@ -122,9 +122,11 @@ export default async function MuseumAboutPage() {
                   <a
                     href={ethereumAddressUrl(custody)}
                     rel="noreferrer"
+                    title={custody}
                     className={TEXT_LINK}
                   >
-                    {shortenValue(custody)}
+                    <span aria-hidden="true">{shortenValue(custody)}</span>
+                    <span className="tw-sr-only">{custody}</span>
                   </a>
                 ),
               }}

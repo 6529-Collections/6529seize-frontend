@@ -76,7 +76,7 @@
   "museum.catalogue.about.description": "The 6529 Network Museum holds digital art and photography chosen by vote of the 6529 Network or approved in advance, recorded on the 6529 Provenance registry.",
   "museum.catalogue.about.intro": "The 6529 Network Museum is a museum of digital art and photography whose Collection is chosen by votes of the 6529 Network or approved in advance, and held on Ethereum.",
   "museum.catalogue.about.custody": "The works it has accessioned are tokens on Ethereum.",
-  "museum.catalogue.about.custodyAccount": "The works it has accessioned are tokens on Ethereum, held by the Museum's Safe, {address}.",
+  "museum.catalogue.about.custodyAccount": "The works it has accessioned are tokens on Ethereum. Their records name {address} as the account that holds them.",
   "museum.catalogue.about.counts": "The Museum in figures",
   "museum.catalogue.about.count.inCollection": "Works in the Collection",
   "museum.catalogue.about.count.coming": "Works coming",

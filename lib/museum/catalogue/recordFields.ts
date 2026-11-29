@@ -146,30 +146,21 @@ export function proofOf(record: Rec): RecordProof {
 const MAINNET_ACCOUNT = /^eip155:1:(0x[0-9a-fA-F]{40})$/u;
 
 /**
- * The custody account the records name most often
- * (`chain_identity.custody_account`, on Ethereum mainnet), checksummed;
- * null when no record names one.
+ * The custody account the records name (`chain_identity.custody_account`,
+ * on Ethereum mainnet), checksummed; null when no record names one or when
+ * records name different accounts, so the site never picks one for them.
  */
 function custodyAccountOf(records: readonly Rec[]): string | null {
-  const counts = new Map<string, number>();
+  const accounts = new Set<string>();
   for (const record of records) {
     const identity = asRecord(museumExt(record)?.["chain_identity"]);
     const account = identity?.["custody_account"];
     if (typeof account !== "string") continue;
     const address = MAINNET_ACCOUNT.exec(account.trim())?.[1];
-    if (address === undefined) continue;
-    const key = address.toLowerCase();
-    counts.set(key, (counts.get(key) ?? 0) + 1);
+    if (address !== undefined) accounts.add(address.toLowerCase());
   }
-  let best: string | null = null;
-  let bestCount = 0;
-  for (const [address, count] of counts) {
-    if (count > bestCount) {
-      best = address;
-      bestCount = count;
-    }
-  }
-  return best === null ? null : getAddress(best);
+  const [only] = accounts;
+  return accounts.size === 1 && only !== undefined ? getAddress(only) : null;
 }
 
 export function sourceOf(view: OnchainMuseumView): CatalogueSource {
