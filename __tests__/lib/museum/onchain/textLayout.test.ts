@@ -139,3 +139,50 @@ describe("layoutOnchainText", () => {
     expect(entry.history).toBeNull();
   });
 });
+
+describe("footnotes as GFM reads them", () => {
+  it("keeps a blank-separated, indented paragraph inside its note", () => {
+    const layout = layoutOnchainText(
+      [
+        "Text.[^n]",
+        "",
+        "[^n]: First paragraph.",
+        "",
+        "    Second paragraph.",
+        "",
+        "After the notes.",
+      ].join("\n"),
+      href
+    );
+    expect(layout.notes.map((note) => note.markdown)).toEqual([
+      "First paragraph.\n\nSecond paragraph.",
+    ]);
+    expect(layout.body).not.toMatch(/Second paragraph/u);
+  });
+
+  it("orders notes by references outside code", () => {
+    const layout = layoutOnchainText(
+      [
+        "`[^a]` is code. First real citation.[^b] Then.[^a]",
+        "",
+        "[^a]: Note a.",
+        "[^b]: Note b.",
+      ].join("\n"),
+      href
+    );
+    expect(layout.notes.map((note) => note.markdown)).toEqual([
+      "Note b.",
+      "Note a.",
+    ]);
+    expect(layout.body).toContain("First real citation.[1](#note-1)");
+  });
+
+  it("matches references to definitions without regard to case", () => {
+    const layout = layoutOnchainText(
+      ["Text[^A].", "", "[^a]: Note."].join("\n"),
+      href
+    );
+    expect(layout.body).toBe("Text[1](#note-1).");
+    expect(layout.notes.map((note) => note.markdown)).toEqual(["Note."]);
+  });
+});

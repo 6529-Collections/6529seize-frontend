@@ -79,6 +79,27 @@ describe("listTitles", () => {
     ]);
   });
 
+  it("never numbers a namesake into a title the list already shows", () => {
+    const lines = textLines(
+      view,
+      ["DOC-REVIEW-1", "DOC-REVIEW-2", "DOC-WP"].map((id) => find(id))
+    );
+    const wp = find("DOC-WP");
+    const relabelled: OnchainMuseumView = {
+      ...view,
+      labelOf: (record) =>
+        record.subjectId === wp.subjectId
+          ? "Technical and condition review (1)"
+          : view.labelOf(record),
+    };
+    const titles = listTitles(relabelled, lines);
+    expect(lines.map((line) => titles.get(line.record.subjectId))).toEqual([
+      "Technical and condition review (2)",
+      "Technical and Condition Review (3)",
+      "Technical and condition review (1)",
+    ]);
+  });
+
   it("leaves a title no other text in the list shares", () => {
     expect(titlesOf(["DOC-ESSAY-1", "DOC-WP"])).toEqual([
       "Conflict at Its Edges",

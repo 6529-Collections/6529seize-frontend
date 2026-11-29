@@ -184,7 +184,10 @@ export function RecordFigure({
   const creditText = workCredit(view);
   const rights = rightsLine(view.rights, image.rightsStatus, creditText);
   const terms = termsLine(image.rightsTerms, [creditText, rights]);
-  const statement = view.rights[0]?.record;
+  // The statement the rights line was taken from: the first with a licence.
+  const statement = (
+    view.rights.find((item) => item.licence !== null) ?? view.rights[0]
+  )?.record;
   return (
     <ImageWithCaption
       image={image}

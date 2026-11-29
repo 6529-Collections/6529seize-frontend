@@ -118,6 +118,57 @@ function splitTitle(lines: string[]): {
   return { subtitle: heading, rest: after };
 }
 
+/** An indented line that continues a footnote definition. */
+const CONTINUATION = /^(?: {2,}|\t)\S/u;
+
+/** A footnote label as GFM matches it: references and definitions ignore case. */
+function noteKey(label: string): string {
+  return label.toLocaleLowerCase("en-US");
+}
+
+/** The parts of a text's lines outside fenced and inline code. */
+function outsideCode(text: string): string[] {
+  const lines = text.split("\n");
+  const fenced = fencedLines(lines);
+  return lines.flatMap((line, index) =>
+    fenced.has(index)
+      ? []
+      : line.split(/(`+[^`]*`+)/u).filter((part) => !part.startsWith("`"))
+  );
+}
+
+/**
+ * A definition's continuation after line `start`: indented lines, and further
+ * paragraphs that follow blank lines when indented. Returns the note's text
+ * from `first` on and the index of its last line.
+ */
+function readContinuation(
+  lines: readonly string[],
+  start: number,
+  first: string,
+  fenced: ReadonlySet<number>
+): { text: string; end: number } {
+  const parts = [first];
+  let index = start;
+  for (;;) {
+    if (CONTINUATION.test(lines[index + 1] ?? "")) {
+      index += 1;
+      parts.push((lines[index] ?? "").trim());
+      continue;
+    }
+    // Blank lines then an indented line: a further paragraph of the note.
+    let ahead = index + 1;
+    while (ahead < lines.length && isBlank(lines[ahead])) ahead += 1;
+    const further =
+      ahead > index + 1 &&
+      !fenced.has(ahead) &&
+      CONTINUATION.test(lines[ahead] ?? "");
+    if (!further) return { text: parts.join("\n"), end: index };
+    parts.push("");
+    index = ahead - 1;
+  }
+}
+
 /** Footnote definitions, removed from the lines, with continuation lines. */
 function takeDefinitions(lines: string[]): {
   definitions: Map<string, string>;
@@ -134,13 +185,10 @@ function takeDefinitions(lines: string[]): {
       rest.push(line);
       continue;
     }
-    const parts = [match[2] ?? ""];
-    while (/^(?: {2,}|\t)\S/u.test(lines[index + 1] ?? "")) {
-      index += 1;
-      parts.push((lines[index] ?? "").trim());
-    }
-    const label = match[1] ?? "";
-    if (!definitions.has(label)) definitions.set(label, parts.join("\n"));
+    const note = readContinuation(lines, index, match[2] ?? "", fenced);
+    index = note.end;
+    const label = noteKey(match[1] ?? "");
+    if (!definitions.has(label)) definitions.set(label, note.text);
     if (!marked) {
       rest.push(NOTES_MARK);
       marked = true;
@@ -212,7 +260,7 @@ function linkReferences(
               segment.startsWith("`")
                 ? segment
                 : segment.replaceAll(/\[\^([^\]\s]+)\]/gu, (whole, label) => {
-                    const number = numberOf(String(label));
+                    const number = numberOf(noteKey(String(label)));
                     return number === null
                       ? whole
                       : `[${number}](${noteHref(number)})`;
@@ -223,12 +271,12 @@ function linkReferences(
     .join("\n");
 }
 
-/** Footnote labels in order of first reference. */
+/** Footnote labels in order of first reference, outside code as linking is. */
 function referenceOrder(texts: readonly string[]): string[] {
   const order: string[] = [];
-  for (const text of texts) {
-    for (const match of text.matchAll(/\[\^([^\]\s]+)\](?!:)/gu)) {
-      const label = match[1] ?? "";
+  for (const part of texts.flatMap(outsideCode)) {
+    for (const match of part.matchAll(/\[\^([^\]\s]+)\](?!:)/gu)) {
+      const label = noteKey(match[1] ?? "");
       if (!order.includes(label)) order.push(label);
     }
   }

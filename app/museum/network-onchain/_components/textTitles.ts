@@ -91,9 +91,36 @@ export function textTitle(
   });
 }
 
-/** Whether every title in the list differs, compared without case or punctuation. */
-function allDistinct(titles: readonly string[]): boolean {
-  return new Set(titles.map(normalizeTitle)).size === titles.length;
+/**
+ * Whether the candidate titles differ from one another and from the titles
+ * already taken in the list, compared without case or punctuation.
+ */
+function fits(
+  candidate: readonly string[],
+  taken: ReadonlySet<string>
+): boolean {
+  const keys = candidate.map(normalizeTitle);
+  return (
+    new Set(keys).size === keys.length && keys.every((key) => !taken.has(key))
+  );
+}
+
+/** Numbered titles, each taking the lowest number not yet used in the list. */
+function numbered(
+  base: readonly string[],
+  taken: ReadonlySet<string>
+): string[] {
+  const used = new Set(taken);
+  return base.map((title) => {
+    let number = 1;
+    let candidate = qualified(title, String(number));
+    while (used.has(normalizeTitle(candidate))) {
+      number += 1;
+      candidate = qualified(title, String(number));
+    }
+    used.add(normalizeTitle(candidate));
+    return candidate;
+  });
 }
 
 /**
@@ -114,11 +141,7 @@ export function listTitles(
     const key = normalizeTitle(titles.get(line.record.subjectId) ?? "");
     namesakes.set(key, [...(namesakes.get(key) ?? []), line]);
   }
-  const strategies: ((
-    line: OnchainTextLine,
-    title: string,
-    index: number
-  ) => string)[] = [
+  const strategies: ((line: OnchainTextLine, title: string) => string)[] = [
     (line, title) => {
       const folder = folderOf(line.record);
       const phrase =
@@ -126,21 +149,26 @@ export function listTitles(
       return phrase === null ? title : qualified(title, phrase);
     },
     (line, title) => qualified(title, kindLabel(view, line)),
-    (_line, title, index) => qualified(title, String(index + 1)),
   ];
   for (const same of namesakes.values()) {
     if (same.length < 2) continue;
+    const members = new Set(same.map((line) => line.record.subjectId));
+    // Titles the rest of the list shows, which no qualified title may repeat.
+    const taken = new Set(
+      [...titles.entries()]
+        .filter(([subjectId]) => !members.has(subjectId))
+        .map(([, title]) => normalizeTitle(title))
+    );
     const base = same.map((line) => titles.get(line.record.subjectId) ?? "");
-    for (const strategy of strategies) {
-      const candidate = same.map((line, index) =>
-        strategy(line, base[index] ?? "", index)
-      );
-      if (!allDistinct(candidate)) continue;
-      same.forEach((line, index) => {
-        titles.set(line.record.subjectId, candidate[index] ?? "");
-      });
-      break;
-    }
+    const chosen =
+      strategies
+        .map((strategy) =>
+          same.map((line, index) => strategy(line, base[index] ?? ""))
+        )
+        .find((candidate) => fits(candidate, taken)) ?? numbered(base, taken);
+    same.forEach((line, index) => {
+      titles.set(line.record.subjectId, chosen[index] ?? "");
+    });
   }
   return titles;
 }
