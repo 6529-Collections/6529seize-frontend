@@ -59,3 +59,20 @@ small evidence files: `evidence/automated-checks.json` (console errors kept as c
 `evidence/states-and-interactions.json` and `evidence/accessible-names-record-work-1440x1000.txt`.
 Screenshots, contact sheets, page text and the reference page text stay with the run's local copy, as
 in the earlier runs of this workstream.
+
+## Repair batch 3 (d791319d37, then 4891a980e3)
+
+After round 02 accepted, a fresh code review found statements the pages made without the records'
+support (a work called unminted because it has no token identifier; a catalogue year matched by
+title alone). The fixes change what some pages say, so this candidate is judged again in round 03
+before the PR opens.
+
+4891a980e3 changes one word on top of d791319d37 (a verified mint status reads "Minted").
+
+## Round 03 (candidate 4891a980e3)
+
+- Evidence recaptured from a production build of 4891a980e3 (45 default cells, no flags; 9
+  failure-state cells from the production-mode servers; interactions as before).
+- Score: `accepted` (judge-accepted (uncalibrated)), total 8.545. No floor or check failed, nothing is
+  unverified, no required finding is open; E-007 (P3, optional) is open. Repair batches used:
+  3 of 6. This is the candidate the PR ships.

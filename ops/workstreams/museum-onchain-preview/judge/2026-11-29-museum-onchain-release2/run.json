@@ -3,7 +3,7 @@
   "profile": "museum",
   "run_id": "2026-11-29-museum-onchain-release2",
   "candidate": {
-    "commit": "ebe25a0533",
+    "commit": "4891a980e3",
     "build": "production"
   },
   "scope": {
