@@ -10,6 +10,7 @@ import {
   storeFetcher,
 } from "@/__tests__/fixtures/museum-onchain-profile";
 import { withRelease2 } from "@/__tests__/fixtures/museum-onchain-profile/release2";
+import { ONCHAIN_MUSEUM_SOURCE } from "@/lib/museum/onchain/constants";
 import { fixtureRegistrySnapshot } from "@/lib/museum/onchain/fixture";
 import { buildOnchainMuseum } from "@/lib/museum/onchain/museum";
 import type { RegistrySnapshot } from "@/lib/museum/onchain/registry";
@@ -111,9 +112,11 @@ describe("the release check's label", () => {
         )}
       />
     );
+    // The accepted range comes from ONCHAIN_MUSEUM_SOURCE, so the label follows the rule.
+    const { min, max } = ONCHAIN_MUSEUM_SOURCE.expected.releases;
     expect(
       screen.getByText(
-        "The registry should hold the 589 records the Museum published, in one or two releases; it has 15 records in one release"
+        `The registry should hold the 589 records the Museum published, in ${min} or ${max} releases; it has 15 records in one release`
       )
     ).toBeTruthy();
   });

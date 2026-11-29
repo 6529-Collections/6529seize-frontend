@@ -191,6 +191,21 @@ const LEAD_KEYS = [
   "museum.onchain.verification.images",
 ] as const;
 
+/** The release counts the check accepts, read from `ONCHAIN_MUSEUM_SOURCE`: "1 or 2". */
+function expectedReleaseRange(): string {
+  // Widened from the constant's literal types, so the copy follows whatever range it states.
+  const { min, max }: { min: number; max: number } =
+    ONCHAIN_MUSEUM_SOURCE.expected.releases;
+  if (min === max) return formatCount(min);
+  return t(
+    locale,
+    max - min === 1
+      ? "museum.onchain.check.releaseRangeOr"
+      : "museum.onchain.check.releaseRangeTo",
+    { min: formatCount(min), max: formatCount(max) }
+  );
+}
+
 function expectedKey(fixture: boolean, releases: number, matches: boolean) {
   if (fixture) return "museum.onchain.check.expectedFixture" as const;
   if (!matches) {
@@ -315,6 +330,7 @@ export function Verification({ view }: Readonly<{ view: OnchainMuseumView }>) {
               records: formatCount(snapshot.expected.records),
               releases: formatCount(snapshot.expected.releases),
               found: formatCount(snapshot.records.length),
+              expectedReleases: expectedReleaseRange(),
             }
           )}
         />

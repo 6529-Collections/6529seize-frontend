@@ -48,6 +48,18 @@ this is checked" names the profile version the verified records are written in, 
 "version 1.1", as production does, until release 2 is published. The round 00 captures therefore
 show the head's pages as they render today.
 
+## Notes on the committed record
+
+- The judge outputs cite captures under `evidence/` (full pages, tiles, contact sheets and page
+  text) that are not committed, as in the earlier runs of this workstream: only
+  `evidence/automated-checks.json` is kept in the repository. The captures were taken from a
+  production build of 38a043bc62 and stay with the run's local copy.
+- The judges' outputs are kept as they wrote them. The curatorial lens marks M4 as passing while
+  its finding C-005 records two images that repeat on the index and their own records; the run
+  record names no such reuse. Read M4 as unresolved, covered by the waiver below. Likewise the
+  visual lens's J10 note groups unexercised controls with unpinned states; both are why J10 is
+  unverified.
+
 ## Owner waiver (29 November 2026)
 
 The owner waived the Museum visual release gate for this PR in their words, "no you have the
