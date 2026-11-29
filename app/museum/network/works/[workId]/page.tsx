@@ -210,6 +210,9 @@ function Tombstone({
           <PathLine fact={work.pathFact} />
           {work.selectedUnminted ? (
             <span className="tw-text-sm tw-leading-6 tw-text-iron-300">
+              <span aria-hidden="true" className="tw-mr-3 tw-text-iron-500">
+                ·
+              </span>
               {t(locale, "museum.catalogue.shell.status.selectedNote")}
             </span>
           ) : null}

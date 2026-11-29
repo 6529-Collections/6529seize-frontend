@@ -1,5 +1,6 @@
 "use client";
 
+import { ArrowTopRightOnSquareIcon } from "@heroicons/react/24/outline";
 import { useId, useState } from "react";
 import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
@@ -51,9 +52,16 @@ async function writeDocument(
   }
 }
 
+/** Opens another site in a new tab: shown with an arrow, said in words. */
 function NewTab() {
   return (
-    <span className="tw-sr-only">{` ${t(locale, "museum.catalogue.shell.newTab")}`}</span>
+    <>
+      <ArrowTopRightOnSquareIcon
+        aria-hidden="true"
+        className="tw-ml-1 tw-inline tw-size-3.5 tw-align-[-0.125em]"
+      />
+      <span className="tw-sr-only">{` ${t(locale, "museum.catalogue.shell.newTab")}`}</span>
+    </>
   );
 }
 
@@ -251,12 +259,23 @@ function StandardDocumentView({
               })}
               className={`tw-m-0 tw-max-h-[32rem] tw-max-w-full tw-overflow-auto tw-rounded-lg tw-border tw-border-solid tw-border-iron-800 tw-bg-iron-950 tw-p-4 tw-font-mono tw-text-[0.8125rem] tw-leading-6 tw-text-iron-200 ${FOCUS_RING}`}
             >
-              <code>{doc.text}</code>
+              <code className="tw-bg-transparent tw-p-0 tw-text-[length:inherit] tw-text-iron-200">
+                {doc.text}
+              </code>
             </pre>
           </>
         ) : null}
       </div>
-      <p role="status" aria-live="polite" className="tw-sr-only">
+      {/* Copy and Download say what they did, on screen and to assistive technology. */}
+      <p
+        role="status"
+        aria-live="polite"
+        className={
+          status === ""
+            ? "tw-sr-only"
+            : "tw-m-0 tw-mt-2 tw-text-xs tw-leading-5 tw-text-iron-300"
+        }
+      >
         {status}
       </p>
     </div>
