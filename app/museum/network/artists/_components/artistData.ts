@@ -82,6 +82,8 @@ interface WorkGroups {
   readonly main: readonly CatalogueWork[];
   readonly coming: readonly CatalogueWork[];
   readonly proposed: readonly CatalogueWork[];
+  /** Works no accession or authorizing decision names (an open call's selections). */
+  readonly other: readonly CatalogueWork[];
 }
 
 /** Works split by status, each group in the order the catalogue gives. */
@@ -89,11 +91,10 @@ export function groupWorksByStatus(
   works: readonly CatalogueWork[]
 ): WorkGroups {
   return {
-    main: works.filter(
-      (work) => work.status === "inCollection" || work.status === null
-    ),
+    main: works.filter((work) => work.status === "inCollection"),
     coming: works.filter((work) => work.status === "coming"),
     proposed: works.filter((work) => work.status === "proposed"),
+    other: works.filter((work) => work.status === null),
   };
 }
 

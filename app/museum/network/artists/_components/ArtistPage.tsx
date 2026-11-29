@@ -166,6 +166,11 @@ export async function ArtistPage({
         title={t(locale, "museum.catalogue.artists.proposed")}
         works={works.proposed}
       />
+      <WorkSection
+        id="not-in-collection"
+        title={t(locale, "museum.catalogue.artists.notInCollection")}
+        works={works.other}
+      />
 
       {holdings.artists.length === 0 ? null : (
         <Section

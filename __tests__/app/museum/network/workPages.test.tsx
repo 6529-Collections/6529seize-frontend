@@ -440,10 +440,14 @@ describe("Collection and Series pages", () => {
       await MuseumSeriesPage({ params: Promise.resolve({ slug: "century" }) })
     );
     expect(html).toContain(">CENTURY</h1>");
-    expect(html).toContain("Works in the Collection");
+    // A series names its works by status card by card, so its heading
+    // claims no Collection membership for works that may be coming.
+    expect(html).toContain('id="works"');
+    expect(html).toContain(">Works</h2>");
+    expect(html).toContain("In the Collection");
     expect(html).toContain('"@type":"Collection"');
     // Works first, then the essay with its contents.
-    expect(html.indexOf("Works in the Collection")).toBeLessThan(
+    expect(html.indexOf(">Works</h2>")).toBeLessThan(
       html.indexOf("About the series")
     );
     expect(html).toContain('href="#essay-method"');

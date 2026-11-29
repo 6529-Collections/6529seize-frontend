@@ -7,24 +7,29 @@ import type {
   DecisionOutcome,
 } from "@/lib/museum/catalogue/types";
 
+/**
+ * A work or an acquisition no accession names: true of anything without a
+ * status, since only an accession puts a work in the Collection.
+ */
+type StatusWord = CatalogueStatus | DecisionOutcome | "notInCollection";
+
 interface StatusLabelProps {
-  readonly status: CatalogueStatus | DecisionOutcome;
+  readonly status: StatusWord;
   readonly className?: string | undefined;
 }
 
-const STATUS_KEYS: Readonly<
-  Record<CatalogueStatus | DecisionOutcome, MessageKey>
-> = {
+const STATUS_KEYS: Readonly<Record<StatusWord, MessageKey>> = {
   inCollection: "museum.catalogue.shell.status.inCollection",
   coming: "museum.catalogue.shell.status.coming",
   proposed: "museum.catalogue.shell.status.proposed",
   adopted: "museum.catalogue.shell.status.adopted",
   notAdopted: "museum.catalogue.shell.status.notAdopted",
   open: "museum.catalogue.shell.status.open",
+  notInCollection: "museum.catalogue.shell.status.notInCollection",
 };
 
 /** The status word for a work, an acquisition or a decision outcome. */
-export function statusWord(status: CatalogueStatus | DecisionOutcome): string {
+export function statusWord(status: StatusWord): string {
   return t(DEFAULT_LOCALE, STATUS_KEYS[status]);
 }
 

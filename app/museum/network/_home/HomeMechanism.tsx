@@ -487,9 +487,7 @@ export function HomeMechanism({
                 key={group.status ?? "none"}
                 className="tw-flex tw-flex-col tw-items-start tw-gap-1.5"
               >
-                {group.status === null ? null : (
-                  <StatusLabel status={group.status} />
-                )}
+                <StatusLabel status={group.status ?? "notInCollection"} />
                 {thumbnails(path, group.works, group.label, dimmed)}
               </div>
             ))}

@@ -35,7 +35,11 @@ function PlayIcon() {
 
 function PauseIcon() {
   return (
-    <svg aria-hidden="true" viewBox="0 0 16 16" className="tw-h-4 tw-w-4">
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 16 16"
+      className="tw-h-3 tw-w-3 sm:tw-h-4 sm:tw-w-4"
+    >
       <path d="M4 2.5h3v11H4zM9 2.5h3v11H9z" fill="currentColor" />
     </svg>
   );
@@ -119,7 +123,7 @@ export function LiveThumbnail({
           aria-label={t(DEFAULT_LOCALE, "museum.catalogue.shell.live.pause", {
             caption,
           })}
-          className={`${CONTROL} tw-absolute tw-bottom-2 tw-right-2 tw-z-10 tw-h-8 tw-w-8 tw-rounded-full tw-p-0`}
+          className={`${CONTROL} tw-absolute tw-bottom-1.5 tw-right-1.5 tw-z-10 tw-h-6 tw-w-6 tw-rounded-full tw-p-0 sm:tw-bottom-2 sm:tw-right-2 sm:tw-h-8 sm:tw-w-8`}
         >
           <PauseIcon />
         </button>

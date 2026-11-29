@@ -50,13 +50,8 @@ function AcquisitionCard({
           </p>
         )}
       </div>
-      {acquisition.status === null &&
-      acquisition.path === null &&
-      acquisition.date === null ? null : (
-        <p className="tw-m-0 tw-flex tw-flex-wrap tw-items-center tw-gap-x-3 tw-gap-y-2 tw-text-sm tw-text-iron-200">
-          {acquisition.status === null ? null : (
-            <StatusLabel status={acquisition.status} />
-          )}
+      <p className="tw-m-0 tw-flex tw-flex-wrap tw-items-center tw-gap-x-3 tw-gap-y-2 tw-text-sm tw-text-iron-200">
+          <StatusLabel status={acquisition.status ?? "notInCollection"} />
           {acquisition.path === null ? null : (
             <span>{t(locale, PATH_KEYS[acquisition.path])}</span>
           )}
@@ -66,7 +61,6 @@ function AcquisitionCard({
             </time>
           )}
         </p>
-      )}
       {artists.length === 0 ? null : (
         <p className="tw-m-0 tw-break-words tw-text-base tw-leading-7 tw-text-iron-100">
           {formatList(locale, artists)}

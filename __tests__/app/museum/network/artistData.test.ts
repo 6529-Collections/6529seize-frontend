@@ -108,11 +108,14 @@ describe("works by status", () => {
     work("e", "E", "coming"),
   ];
 
-  it("splits works into the Collection, Coming and Proposed", () => {
+  it("splits works into the Collection, Coming, Proposed and the rest", () => {
     const groups = groupWorksByStatus(works);
-    expect(groups.main.map((item) => item.id)).toEqual(["a", "c"]);
+    // Only an accession puts a work in the Collection: a work with no
+    // status (an open call's selection) is listed apart.
+    expect(groups.main.map((item) => item.id)).toEqual(["a"]);
     expect(groups.coming.map((item) => item.id)).toEqual(["b", "e"]);
     expect(groups.proposed.map((item) => item.id)).toEqual(["d"]);
+    expect(groups.other.map((item) => item.id)).toEqual(["c"]);
   });
 
   it("counts held and coming works for the index", () => {

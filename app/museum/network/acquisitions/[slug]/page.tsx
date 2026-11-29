@@ -108,12 +108,10 @@ function headlineFacts(acquisition: CatalogueAcquisition): Fact[] {
       ),
     });
   }
-  if (acquisition.status !== null) {
-    facts.push({
-      label: t(locale, "museum.catalogue.acquisitions.status"),
-      value: <StatusLabel status={acquisition.status} />,
-    });
-  }
+  facts.push({
+    label: t(locale, "museum.catalogue.acquisitions.status"),
+    value: <StatusLabel status={acquisition.status ?? "notInCollection"} />,
+  });
   if (acquisition.path !== null) {
     facts.push({
       label: t(locale, "museum.catalogue.acquisitions.method"),

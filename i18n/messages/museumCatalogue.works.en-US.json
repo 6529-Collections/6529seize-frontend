@@ -78,7 +78,7 @@
   "museum.catalogue.work.description.creditLine": "{creditLine}.",
   "museum.catalogue.work.description.acquisition": "Part of {acquisition}.",
   "museum.catalogue.series.about": "About the series",
-  "museum.catalogue.series.works": "Works in the Collection",
+  "museum.catalogue.series.works": "Works",
   "museum.catalogue.series.description.identity": "{title} is a series by {artists}.",
   "museum.catalogue.series.description.identityNoArtist": "{title} is a series of works.",
   "museum.catalogue.series.description.held": "The 6529 Network Museum holds {count} works from it.",

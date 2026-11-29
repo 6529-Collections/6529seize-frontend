@@ -41,6 +41,7 @@
   "museum.catalogue.shell.status.adopted": "Adopted",
   "museum.catalogue.shell.status.notAdopted": "Not adopted",
   "museum.catalogue.shell.status.open": "Open",
+  "museum.catalogue.shell.status.notInCollection": "Not in the Collection",
   "museum.catalogue.shell.path.gift": "Gift",
   "museum.catalogue.shell.path.giftVoters": "Gift, chosen by {count} voters",
   "museum.catalogue.shell.path.giftVotersOne": "Gift, chosen by one voter",

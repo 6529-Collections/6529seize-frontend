@@ -7,6 +7,7 @@
   "museum.catalogue.artists.worksCountOne": "1 work",
   "museum.catalogue.artists.comingCount": "{count} coming",
   "museum.catalogue.artists.worksInCollection": "Works in the Collection",
+  "museum.catalogue.artists.notInCollection": "Not in the Collection",
   "museum.catalogue.artists.coming": "Coming",
   "museum.catalogue.artists.proposed": "Proposed",
   "museum.catalogue.artists.study": "Artist study",

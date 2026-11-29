@@ -197,11 +197,9 @@ function Tombstone({
           {work.copyright}
         </p>
       )}
-      {work.status === null ? null : (
-        <div className="tw-mt-4">
-          <StatusLabel status={work.status} />
-        </div>
-      )}
+      <div className="tw-mt-4">
+        <StatusLabel status={work.status ?? "notInCollection"} />
+      </div>
       {/* With no status word, the path says how the work stands. */}
       {work.status === null && work.pathFact !== null ? (
         <p className="tw-m-0 tw-mt-4">
