@@ -1,0 +1,73 @@
+{
+  "$comment": "An invented example: the 1938 sale, reported only as autumn 1938. EDTF writes a season as 21 to 24 in the month's place: 23 is autumn. The registry address and every ID are placeholders.",
+  "envelope": {
+    "registry": "eip155:11155111:0x1111111111111111111111111111111111111111",
+    "recordType": "PRV_EVENT",
+    "schema": "PRV_EVENT_V1.2",
+    "subjectId": "0xa992de1d97a4352481d41062491f5044036b777d8baf5b19459b187acb4ed525",
+    "version": 1,
+    "effectiveAt": 1795392000
+  },
+  "payload": {
+    "profile": "PRV_PROFILE_V1.2",
+    "record_type": "PRV_EVENT",
+    "kind": "sale",
+    "subject": {
+      "ns": "example.org",
+      "local_id": "EX-EV-1938-0001"
+    },
+    "effective_at": "2026-11-23T00:00:00Z",
+    "revision": {
+      "reason": "initial"
+    },
+    "status": "active",
+    "assertion": {
+      "mode": "reported",
+      "asserted_by": [
+        {
+          "agent": {
+            "ns": "example.org",
+            "record_type": "PRV_ENTITY",
+            "local_id": "EX-I-0001"
+          },
+          "role": "provenance_researcher"
+        }
+      ],
+      "certainty": "probable"
+    },
+    "lang": "en",
+    "visibility": "public",
+    "about": [
+      {
+        "role": "primary",
+        "ref": {
+          "ns": "example.org",
+          "record_type": "PRV_ENTITY",
+          "local_id": "EX-W-0001"
+        }
+      }
+    ],
+    "evidence": [
+      {
+        "class": "D",
+        "ref": "https://example.org/archive/sale-catalogue-1938-11",
+        "supports": "sale",
+        "label": "Auction catalogue, lot 42"
+      }
+    ],
+    "body": {
+      "when": "1938-23",
+      "objects": [
+        {
+          "ns": "example.org",
+          "record_type": "PRV_ENTITY",
+          "local_id": "EX-W-0001"
+        }
+      ],
+      "summary": {
+        "en": "Sold at auction as lot 42.",
+        "de": "Bei einer Auktion als Los 42 verkauft."
+      }
+    }
+  }
+}

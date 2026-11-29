@@ -1,9 +1,11 @@
 import Link from "next/link";
+import { formatList } from "@/i18n/format";
 import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import { ONCHAIN_MUSEUM_SOURCE } from "@/lib/museum/onchain/constants";
 import { onchainMuseumRecordHref } from "@/lib/museum/onchain/fields";
 import type { OnchainMuseumView } from "@/lib/museum/onchain/presentation";
+import { profileVersionNumbers } from "@/lib/museum/onchain/profile";
 import {
   CopyValue,
   FactList,
@@ -189,11 +191,56 @@ const LEAD_KEYS = [
   "museum.onchain.verification.images",
 ] as const;
 
-function expectedKey(fixture: boolean, releases: number) {
+/** The release counts the check accepts, read from `ONCHAIN_MUSEUM_SOURCE`: "1 or 2". */
+function expectedReleaseRange(): string {
+  // Widened from the constant's literal types, so the copy follows whatever range it states.
+  const { min, max }: { min: number; max: number } =
+    ONCHAIN_MUSEUM_SOURCE.expected.releases;
+  if (min === max) return formatCount(min);
+  return t(
+    locale,
+    max - min === 1
+      ? "museum.onchain.check.releaseRangeOr"
+      : "museum.onchain.check.releaseRangeTo",
+    { min: formatCount(min), max: formatCount(max) }
+  );
+}
+
+function expectedKey(fixture: boolean, releases: number, matches: boolean) {
   if (fixture) return "museum.onchain.check.expectedFixture" as const;
+  if (!matches) {
+    return releases === 1
+      ? ("museum.onchain.check.expectedMismatchOne" as const)
+      : ("museum.onchain.check.expectedMismatch" as const);
+  }
   return releases === 1
     ? ("museum.onchain.check.expectedOne" as const)
     : ("museum.onchain.check.expected" as const);
+}
+
+/**
+ * The profile versions the verified records are written in: "version 1.1"
+ * for release 1, "version 1.2" after release 2, and both while release 2 is
+ * being published.
+ */
+function profileVersionPhrase(
+  records: OnchainMuseumView["snapshot"]["records"]
+): string {
+  const numbers = profileVersionNumbers(
+    records
+      .filter((record) => record.state === "verified")
+      .map((record) => record.profile)
+  );
+  if (numbers.length === 0) {
+    return t(locale, "museum.onchain.verification.profileVersion.none");
+  }
+  return numbers.length === 1
+    ? t(locale, "museum.onchain.verification.profileVersion.one", {
+        version: numbers[0]!,
+      })
+    : t(locale, "museum.onchain.verification.profileVersion.many", {
+        versions: formatList(locale, numbers),
+      });
 }
 
 /** How the page checks what it shows, and the result of each check. */
@@ -215,7 +262,9 @@ export function Verification({ view }: Readonly<{ view: OnchainMuseumView }>) {
       <div className="tw-mt-3 tw-max-w-3xl tw-space-y-3 tw-text-base tw-leading-7 tw-text-iron-200">
         {LEAD_KEYS.map((key) => (
           <p key={key} className="tw-m-0">
-            {t(locale, key)}
+            {t(locale, key, {
+              profileVersion: profileVersionPhrase(snapshot.records),
+            })}
           </p>
         ))}
       </div>
@@ -270,10 +319,20 @@ export function Verification({ view }: Readonly<{ view: OnchainMuseumView }>) {
         />
         <CheckRow
           passed={snapshot.expected.matches}
-          label={t(locale, expectedKey(fixture, snapshot.expected.releases), {
-            records: formatCount(snapshot.expected.records),
-            releases: formatCount(snapshot.expected.releases),
-          })}
+          label={t(
+            locale,
+            expectedKey(
+              fixture,
+              snapshot.expected.releases,
+              snapshot.expected.matches
+            ),
+            {
+              records: formatCount(snapshot.expected.records),
+              releases: formatCount(snapshot.expected.releases),
+              found: formatCount(snapshot.records.length),
+              expectedReleases: expectedReleaseRange(),
+            }
+          )}
         />
         {index.state === "absent" ? null : (
           <CheckRow
