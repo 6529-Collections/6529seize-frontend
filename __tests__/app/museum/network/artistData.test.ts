@@ -228,7 +228,7 @@ describe("artistJsonLd", () => {
     expect(
       artistJsonLd(artist("Art Blocks", { isOrganization: true }))["@type"]
     ).toBe("Organization");
-    expect(String(artistJsonLd(artist("Casey Reas")).url)).toMatch(
+    expect(String(artistJsonLd(artist("Casey Reas"))["url"])).toMatch(
       /\/museum\/network\/artists\/casey-reas$/u
     );
   });
