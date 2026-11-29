@@ -26,11 +26,16 @@ export function profileVersionNumbers(
   for (const core of cores) {
     if (core) numbers.add(core.profileVersion.replace(/^PRV_PROFILE_V/u, ""));
   }
-  return [...numbers].sort((a, b) => Number(a) - Number(b));
+  const parts = (version: string) => version.split(".").map(Number);
+  return [...numbers].sort((a, b) => {
+    const [aMajor = 0, aMinor = 0] = parts(a);
+    const [bMajor = 0, bMinor = 0] = parts(b);
+    return aMajor - bMajor || aMinor - bMinor;
+  });
 }
 
 /** Whether a profile version string is one this reader reads. */
-export function isSupportedProfileVersion(value: unknown): value is string {
+function isSupportedProfileVersion(value: unknown): value is string {
   return (
     typeof value === "string" && Object.hasOwn(SCHEMA_SUFFIX_BY_PROFILE, value)
   );

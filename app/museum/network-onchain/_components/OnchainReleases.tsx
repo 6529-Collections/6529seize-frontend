@@ -21,8 +21,13 @@ const NO_COMMIT = /^0x0*$/u;
 function releaseContents(
   records: number,
   texts: number,
-  indexFiles: number | null
+  indexFiles: number | null,
+  isSealed: boolean
 ): string {
+  // A release opened a moment ago, before its first record.
+  if (records === 0 && texts === 0 && !isSealed) {
+    return t(locale, "museum.onchain.releases.contentsNone");
+  }
   if (records === 0 && texts === 0 && indexFiles !== null) {
     return t(locale, "museum.onchain.releases.contentsIndex", {
       files: formatCount(indexFiles),
@@ -89,7 +94,8 @@ export function Releases({ view }: Readonly<{ view: OnchainMuseumView }>) {
                   texts,
                   view.snapshot.media.index.releaseId === release.releaseId
                     ? view.snapshot.media.index.fileCount
-                    : null
+                    : null,
+                  release.isSealed
                 )}
                 {view.snapshot.source === "fixture" ? null : (
                   <>

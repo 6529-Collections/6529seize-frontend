@@ -14,12 +14,16 @@ import { fixtureRegistrySnapshot } from "@/lib/museum/onchain/fixture";
 import { buildOnchainMuseum } from "@/lib/museum/onchain/museum";
 import type { RegistrySnapshot } from "@/lib/museum/onchain/registry";
 
-async function viewOf(snapshot: RegistrySnapshot, store = fixtureStore()) {
+async function viewOf(
+  snapshot: RegistrySnapshot,
+  store = fixtureStore(),
+  source: "chain" | "fixture" = "fixture"
+) {
   const museum = await buildOnchainMuseum(
     snapshot,
     storeFetcher(store),
     0,
-    "fixture"
+    source
   );
   return onchainMuseumView(museum);
 }
@@ -77,6 +81,40 @@ describe("Releases", () => {
     expect(
       within(releaseItem(1)).getByText(/14 records and 1 texts/u)
     ).toBeTruthy();
-    expect(within(releaseItem(2)).queryByText(/14 records/u)).toBeNull();
+    // The five subjects updated so far are none of them texts.
+    expect(
+      within(releaseItem(2)).getByText(
+        /^5 records: works, artists, accessions and the relations between them/u
+      )
+    ).toBeTruthy();
+  });
+
+  it("says an open release with no records yet holds none, not zero records", async () => {
+    const { snapshot, store } = withRelease2({ updated: 0, sealed: false });
+    render(<Releases view={await viewOf(snapshot, store)} />);
+    expect(
+      within(releaseItem(2)).getByText(/^No records published in it yet/u)
+    ).toBeTruthy();
+    expect(within(releaseItem(2)).queryByText(/^0 records/u)).toBeNull();
+  });
+});
+
+describe("the release check's label", () => {
+  it("states what was expected and what was found when it fails", async () => {
+    // Fifteen of the 589 subjects, read as the chain would be.
+    render(
+      <Verification
+        view={await viewOf(
+          fixtureRegistrySnapshot(profileFixture),
+          fixtureStore(),
+          "chain"
+        )}
+      />
+    );
+    expect(
+      screen.getByText(
+        "The registry should hold the 589 records the Museum published, in one or two releases; it has 15 records in one release"
+      )
+    ).toBeTruthy();
   });
 });

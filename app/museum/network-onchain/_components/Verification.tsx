@@ -191,8 +191,13 @@ const LEAD_KEYS = [
   "museum.onchain.verification.images",
 ] as const;
 
-function expectedKey(fixture: boolean, releases: number) {
+function expectedKey(fixture: boolean, releases: number, matches: boolean) {
   if (fixture) return "museum.onchain.check.expectedFixture" as const;
+  if (!matches) {
+    return releases === 1
+      ? ("museum.onchain.check.expectedMismatchOne" as const)
+      : ("museum.onchain.check.expectedMismatch" as const);
+  }
   return releases === 1
     ? ("museum.onchain.check.expectedOne" as const)
     : ("museum.onchain.check.expected" as const);
@@ -299,10 +304,19 @@ export function Verification({ view }: Readonly<{ view: OnchainMuseumView }>) {
         />
         <CheckRow
           passed={snapshot.expected.matches}
-          label={t(locale, expectedKey(fixture, snapshot.expected.releases), {
-            records: formatCount(snapshot.expected.records),
-            releases: formatCount(snapshot.expected.releases),
-          })}
+          label={t(
+            locale,
+            expectedKey(
+              fixture,
+              snapshot.expected.releases,
+              snapshot.expected.matches
+            ),
+            {
+              records: formatCount(snapshot.expected.records),
+              releases: formatCount(snapshot.expected.releases),
+              found: formatCount(snapshot.records.length),
+            }
+          )}
         />
         {index.state === "absent" ? null : (
           <CheckRow
