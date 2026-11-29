@@ -11,9 +11,13 @@
 // Changes made while copying: relative imports lose their ".js" suffix (the package compiles as
 // NodeNext ESM; this repository resolves TypeScript paths without it), and each file gets a header
 // naming the source commit. Nothing else changes.
+//
+// Only the main entry point is copied. Files that only the package's optional entry points reach
+// (package.json "exports" other than ".", such as its IIIF and Linked Art exports) are left out,
+// since the site does not use them; SOURCE.json lists them.
 import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
+import { dirname, join, posix, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const args = process.argv.slice(2);
@@ -33,9 +37,42 @@ const target = join(root, "lib", "provenance-core");
 // NOSONAR S4036: an operator-run local CLI; git comes from the operator's own PATH, as in a shell.
 const git = (...a) => execFileSync("git", ["-C", repo, ...a], { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 }); // NOSONAR S4036
 const full = git("rev-parse", `${commit}^{commit}`).trim();
-const files = git("ls-tree", "-r", "--name-only", full, "src", "vectors")
+const tree = git("ls-tree", "-r", "--name-only", full, "src", "vectors")
   .split("\n")
   .filter((f) => /\.(ts|json)$/.test(f));
+
+// The module graph from an entry point: relative imports, followed within the tree.
+const exportsMap = JSON.parse(git("show", `${full}:package.json`)).exports ?? {};
+const srcOf = (entry) => {
+  const built = typeof entry === "string" ? entry : entry?.import;
+  return typeof built === "string" && /^\.\/dist\/.+\.js$/.test(built)
+    ? built.replace(/^\.\/dist\//, "src/").replace(/\.js$/, ".ts")
+    : undefined;
+};
+const importsOf = (file) =>
+  [...git("show", `${full}:${file}`).matchAll(/(?:from\s+|import\(\s*)"(\.{1,2}\/[^"]+)"/g)].map((m) =>
+    posix.normalize(posix.join(posix.dirname(file), m[1].replace(/\.js$/, ".ts"))),
+  );
+const reach = (entries) => {
+  const seen = new Set();
+  const stack = entries.filter(Boolean);
+  while (stack.length) {
+    const file = stack.pop();
+    if (seen.has(file) || !tree.includes(file)) continue;
+    seen.add(file);
+    stack.push(...importsOf(file));
+  }
+  return seen;
+};
+const mainGraph = reach([srcOf(exportsMap["."])]);
+const optionalGraph = reach(
+  Object.entries(exportsMap)
+    .filter(([key]) => key !== ".")
+    .map(([, entry]) => srcOf(entry)),
+);
+// Files only an optional entry point reaches. Files neither graph reaches are still copied.
+const skipped = [...optionalGraph].filter((f) => !mainGraph.has(f)).sort();
+const files = tree.filter((f) => !skipped.includes(f));
 
 // README.md belongs to this repository, not the package; keep it across copies.
 const readmePath = join(target, "README.md");
@@ -67,6 +104,15 @@ for (const f of files) {
 if (readme !== undefined) writeFileSync(readmePath, readme);
 writeFileSync(
   join(target, "SOURCE.json"),
-  `${JSON.stringify({ repository: "6529-Collections/6529-provenance-app", commit: full, files: files.length }, null, 2)}\n`,
+  `${JSON.stringify(
+    {
+      repository: "6529-Collections/6529-provenance-app",
+      commit: full,
+      files: files.length,
+      ...(skipped.length > 0 ? { optionalEntryPointFilesNotCopied: skipped } : {}),
+    },
+    null,
+    2,
+  )}\n`,
 );
-console.log(`copied ${files.length} files from ${full}`);
+console.log(`copied ${files.length} files from ${full}; left out ${skipped.length} optional entry point files`);
