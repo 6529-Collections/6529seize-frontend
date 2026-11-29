@@ -1,0 +1,80 @@
+[
+  {
+    "name": "index-registry-unavailable",
+    "viewport": "1440x1000",
+    "note": "HTTP 200; the server's registry source fails, as when the Sepolia RPC or IPFS gateways do not answer",
+    "horizontalOverflow": false
+  },
+  {
+    "name": "record-work-image-unavailable",
+    "viewport": "1440x1000",
+    "note": "every IPFS gateway request for the image fails",
+    "horizontalOverflow": false
+  },
+  {
+    "name": "record-work-image-mismatch",
+    "viewport": "1440x1000",
+    "note": "every IPFS gateway serves bytes that do not match the image's recorded SHA-256",
+    "horizontalOverflow": false
+  },
+  {
+    "name": "interactions-index",
+    "viewport": "1440x1000",
+    "input": "mouse",
+    "notes": [
+      "filter \"Themes\": 8 of 169 shown",
+      "filter with no match: says Nothing matches this filter.",
+      "disclosure \"›Show all 21Show fewer\": open after click = true",
+      "copy button \"Copy the Registry contract\": shows \"Copied\"; clipboard holds \"0x10e1c00D13c9281d9aed0c8581C41fEA95C2bc03\"",
+      "non-inline targets under 24 px: 1 (a \"API\")"
+    ]
+  },
+  {
+    "name": "index-registry-unavailable",
+    "viewport": "820x1000",
+    "note": "HTTP 200; the server's registry source fails, as when the Sepolia RPC or IPFS gateways do not answer",
+    "horizontalOverflow": false
+  },
+  {
+    "name": "record-work-image-unavailable",
+    "viewport": "820x1000",
+    "note": "every IPFS gateway request for the image fails",
+    "horizontalOverflow": false
+  },
+  {
+    "name": "record-work-image-mismatch",
+    "viewport": "820x1000",
+    "note": "every IPFS gateway serves bytes that do not match the image's recorded SHA-256",
+    "horizontalOverflow": false
+  },
+  {
+    "name": "index-registry-unavailable",
+    "viewport": "390x844",
+    "note": "HTTP 200; the server's registry source fails, as when the Sepolia RPC or IPFS gateways do not answer",
+    "horizontalOverflow": false
+  },
+  {
+    "name": "record-work-image-unavailable",
+    "viewport": "390x844",
+    "note": "every IPFS gateway request for the image fails",
+    "horizontalOverflow": false
+  },
+  {
+    "name": "record-work-image-mismatch",
+    "viewport": "390x844",
+    "note": "every IPFS gateway serves bytes that do not match the image's recorded SHA-256",
+    "horizontalOverflow": false
+  },
+  {
+    "name": "interactions-index",
+    "viewport": "390x844",
+    "input": "touch",
+    "notes": [
+      "filter \"Themes\": 8 of 169 shown",
+      "filter with no match: says Nothing matches this filter.",
+      "disclosure \"›Show all 21Show fewer\": open after tap = true",
+      "copy button \"Copy the Registry contract\": shows \"Copied\"; clipboard holds \"0x10e1c00D13c9281d9aed0c8581C41fEA95C2bc03\"",
+      "non-inline targets under 24 px: 1 (a \"API\")"
+    ]
+  }
+]

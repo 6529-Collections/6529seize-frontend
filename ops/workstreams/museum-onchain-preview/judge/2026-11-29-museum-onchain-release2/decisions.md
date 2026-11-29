@@ -1,0 +1,61 @@
+# Coordinator notes
+
+## Round 00 (candidate 8f2758ed52)
+
+- Production build of the candidate, reading the live beta.1 registry with Museum release 2
+  published (two sealed releases, 589 subjects at version 2, profile V1.2) and 6529 IPFS.
+- 54 cells: 45 default cells (no flags: no overflow, broken image, image status left showing or
+  HTTP error) and 9 failure-state cells. Failure states were induced on the same build: a second
+  server whose registry source does not resolve (registry-unavailable), and on the Themes and
+  Variations #210 record, every IPFS gateway request for the image either failing
+  (image-unavailable) or returning bytes that do not match the recorded SHA-256 (image-mismatch).
+- Interactions recorded on the index at 1440x1000 (mouse) and 390x844 (touch): the title filter
+  with a match and with none, a closed list's disclosure, a copy button, and a count of non-inline
+  targets under 24 CSS px (one: the site footer's "API" link).
+- Two judge outputs (curatorial.json, copy.json) were written in the Windows-1252 code page. They
+  were re-encoded to UTF-8 without changing their content (the parsed JSON is identical); visual.json
+  was already UTF-8.
+- Score: `repair`, total 8.223. Floors failed: J09, J14. Checks
+  failed: I2, S4, M2, M4. Open required: C-001, C-002, C-003, C-004, C-005, V-001, V-002, V-003, E-001, E-002, E-003, E-004.
+
+## Repair batch 1 (2079e20b5b)
+
+All twelve required findings are addressed in one batch; see the commit message. One note for the
+judges:
+
+- E-003: the connection rows keep a short visible label, "Relation record", because a relation's
+  Museum ID ("6529NM-REL-0001") is catalogue jargon. Each link's accessible name names its relation,
+  for example "Relation record: Themes and Variations #210, created by Vera Molnár", so no two
+  links in a row share a name and each identifies its target.
+
+## Round 01 (candidate 2079e20b5b)
+
+- Evidence recaptured from a production build of 2079e20b5b (45 default cells, no flags; 9
+  failure-state cells; interactions as in round 00). Added
+  `evidence/accessible-names-record-work-1440x1000.txt`: each link's accessible name on the Themes and
+  Variations #210 record, read from the DOM, since page text shows only visible labels.
+- All three outputs were written as UTF-8.
+- Score: `repair`, total 8.464. No floor or check failed. Open required: E-004.
+
+## Repair batch 2 (ebe25a0533)
+
+E-004 (required) and the optional V-004 and E-005; see the commit message. E-006 concerns the
+capture, not the product: from this round the registry-unavailable server runs in its normal
+production mode, with requests to the Sepolia RPC host made to fail by a local capture-only
+preload, so its banner is the production one. The run record's decision describing the earlier
+fixture-path banner no longer applies.
+
+## Round 02 (candidate ebe25a0533)
+
+- Evidence recaptured from a production build of ebe25a0533 (45 default cells, no flags). The
+  registry-unavailable cells now come from the production-mode server described under batch 2.
+- Score: `accepted` (judge-accepted (uncalibrated)), total 8.545. No floor or check failed, no required
+  finding is open, and nothing is unverified. Repair batches used: 2 of 6.
+
+## What is committed
+
+`run.json`, the judge outputs under `rounds/`, the scoring output `score-NN.json`, these notes, and the
+small evidence files: `evidence/automated-checks.json` (console errors kept as counts),
+`evidence/states-and-interactions.json` and `evidence/accessible-names-record-work-1440x1000.txt`.
+Screenshots, contact sheets, page text and the reference page text stay with the run's local copy, as
+in the earlier runs of this workstream.
