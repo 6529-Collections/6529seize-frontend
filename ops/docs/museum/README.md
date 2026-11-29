@@ -40,7 +40,22 @@ the registry files them there. A work's status is
 **Adopted**, **Not adopted** or **Open**. Every page ends with **Record**, which
 shows the registry record behind it (subject ID, version, digest, content ID
 and transaction), and the footer states how many records the page was computed
-from and at which block. The home page explains how the registry becomes the
+from and at which block.
+
+Work, artist, organization, series, acquisition and decision pages carry
+**In museum standards** directly above **Record**. It lists the authorities and
+classifications the records give: an artist's Getty ULAN and Wikidata IDs, Getty
+AAT terms with Getty's English labels (a work's object type, medium and
+technique, an artist's role, a set's lot or series class; a term without a known
+label shows its AAT number), and a work's date in words with its EDTF value.
+Below, the subject's record in each standard: Linked Art (CIDOC CRM, JSON-LD)
+for every subject, and for a work LIDO XML, plus a IIIF Presentation 3 manifest
+and PREMIS when its records name image files. Each standard has a one-line
+explanation and a summary; its full document opens in a disclosure, written in
+the browser from the verified records, with **Copy** and **Download**. A work's
+manifest is also served at `/museum/network/works/[workId]/manifest.json` (any
+origin may read it), and **Open in a IIIF viewer** opens it in the Theseus
+viewer. A part the records give nothing for is left out. The home page explains how the registry becomes the
 Museum; **Verify** checks each record's contents against the digest stored on
 chain, in the visitor's browser.
 

@@ -135,6 +135,7 @@ function catalogue(): Catalogue {
     ],
     decisionById: (id: string) =>
       decisions.find((item) => item.id === id) ?? null,
+    standardsFor: () => null,
   } as unknown as Catalogue;
 }
 

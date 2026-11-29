@@ -348,6 +348,83 @@ export interface CatalogueRecordLine {
   readonly text: CatalogueText | null;
 }
 
+/**
+ * A vocabulary term or authority record a record names: a Getty AAT term, a
+ * Getty ULAN or Wikidata ID.
+ */
+export interface CatalogueTerm {
+  readonly uri: string;
+  /** The ID within its vocabulary: `300266042`, `500372881`, `Q372899`. */
+  readonly id: string;
+  /** The vocabulary's preferred English label, when the site holds it. */
+  readonly label: string | null;
+  /** The authority's own web page for the term. */
+  readonly href: string;
+}
+
+/** One row of a page's authorities and classifications, in display order. */
+export interface CatalogueStandardsRow {
+  readonly key:
+    | "ulan"
+    | "wikidata"
+    | "objectType"
+    | "medium"
+    | "technique"
+    | "role"
+    | "classification";
+  readonly terms: readonly CatalogueTerm[];
+}
+
+/** One verified record version, as the standards exporters read it. */
+export interface StandardsRecord {
+  readonly subjectId: Hex;
+  readonly version: number;
+  /** The verified payload without `ext`, the institution's own fields, which no exporter reads. */
+  readonly payload: Record<string, unknown>;
+  readonly cid: string | null;
+  readonly contentHash: {
+    readonly algorithm: number;
+    readonly digest: Hex;
+  } | null;
+  readonly publisher: Hex | null;
+  /** Block time of the version's publication, in seconds. */
+  readonly publishedAt: number | null;
+}
+
+/**
+ * What the exporters need to write a subject's record in a museum standard:
+ * plain JSON, so a client component can run them in the browser.
+ */
+export interface StandardsInput {
+  readonly subjectId: Hex;
+  /** The record's local ID, for file names: `6529NM-W-0001`. */
+  readonly localId: string;
+  /** `work` for a work; other subjects get Linked Art only. */
+  readonly subjectKind: "work" | "other";
+  /** The registry as a CAIP-10 account ID. */
+  readonly registry: string;
+  /** The page's address, without host: a work's manifest is served under it. */
+  readonly href: string;
+  /** The subject's records and those it names or that name it. */
+  readonly records: readonly StandardsRecord[];
+  /** Pixel sizes of the images the records name, from the verified presentation manifests. */
+  readonly imageSizes: readonly {
+    readonly cid: string;
+    readonly width: number;
+    readonly height: number;
+  }[];
+  /** Subjects whose IIIF manifest shows the work: the work, then files that document it. */
+  readonly iiifSubjects: readonly Hex[];
+}
+
+/** A subject in museum standards: authorities, classifications and an EDTF date. */
+export interface CatalogueStandards {
+  readonly rows: readonly CatalogueStandardsRow[];
+  /** The EDTF date the record gives (`body.date`), as stored. */
+  readonly date: string | null;
+  readonly input: StandardsInput;
+}
+
 export interface CatalogueCounts {
   readonly works: number;
   readonly worksInCollection: number;
@@ -405,6 +482,11 @@ export interface Catalogue {
   policyBySlug(slug: string): CataloguePolicy | null;
   essayBySlug(slug: string): CatalogueEssay | null;
   aboutTextBySlug(slug: string): CatalogueAboutText | null;
+  /**
+   * The subject in museum standards, for the page at `href`; null when the
+   * subject has no verified record.
+   */
+  standardsFor(subjectId: Hex, href: string): CatalogueStandards | null;
   /** The kind page for any verified subject, for the old record addresses. */
   hrefForSubject(subjectId: Hex): string | null;
   /**

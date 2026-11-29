@@ -13,6 +13,10 @@ import {
   storeFetcher,
 } from "@/__tests__/fixtures/museum-onchain-profile";
 import { buildCatalogue } from "@/lib/museum/catalogue/build";
+import {
+  exportStandard,
+  STANDARD_KINDS,
+} from "@/lib/museum/catalogue/standardsExport";
 import type { Catalogue } from "@/lib/museum/catalogue/types";
 import { fixtureRegistrySnapshot } from "@/lib/museum/onchain/fixture";
 import {
@@ -34,6 +38,13 @@ const AAT_GIFT = "http://vocab.getty.edu/aat/300417637";
 const AAT_PURCHASE = "http://vocab.getty.edu/aat/300417642";
 const DONOR = "0x6daa633c23615a29471deafae351727867e7dad1";
 const CUSTODY = "eip155:1:0xd8da6bf26964af9d7eed9e03e53415d37aa96045";
+const AAT = "http://vocab.getty.edu/aat/";
+/** The image of a file that documents W-0024 (SCAFFOLD), with its derivative's size. */
+const IMAGE = {
+  cid: "bafkreigsr2e3pssymr6obn5as6okqe4niij4hqfubagxnn7rks2seyjlaq",
+  sha256: "d28e89b7ca58647ce0b7a0979ca8138d4213c3c0b4080d76b7f154b522612b04",
+  bytes: 510_514,
+};
 const HOLDING = {
   evidence_class: "D",
   label: "Example Museum of Photography, Paris: Children of Europe",
@@ -74,6 +85,7 @@ function payload(
     subject: { ns: NS, local_id: localId },
     effective_at: "2026-11-29T14:00:00Z",
     status: "active",
+    visibility: "public",
     lang: "en",
     revision: { reason: "initial" },
     body,
@@ -196,7 +208,37 @@ function scaffold(): Payload[] {
     workPayload("6529NM-W-0001", "CENTURY #31", "6529NM.2026.001.01"),
     workPayload("6529NM-W-0030", "Amazônia, Yanomami", null),
     workPayload("6529NM-W-0024", "Picasso and Guernica", null, {
-      created_by: [{ agent: ref("6529NM-AGT-0018"), role: "artist" }],
+      created_by: [
+        {
+          agent: ref("6529NM-AGT-0018"),
+          role: "artist",
+          role_classified_as: [`${AAT}300025687`],
+        },
+      ],
+      // V1.2 terms and an EDTF date; 300010900 has no label the site holds.
+      classified_as: [`${AAT}300046300`],
+      materials: [`${AAT}300010900`],
+      date: "1937~",
+    }),
+    entity("digital_object", "6529NM-MED-0903", {
+      label: { en: "Picasso and Guernica presentation image" },
+      media: [
+        {
+          role: "derivative",
+          content: {
+            cid: IMAGE.cid,
+            sha256: `0x${IMAGE.sha256}`,
+            bytes: IMAGE.bytes,
+            media_type: "image/webp",
+            canonicalization: "RAW_BYTES",
+          },
+        },
+      ],
+    }),
+    payload("PRV_RELATION", "documents", "6529NM-REL-0903", {
+      source: ref("6529NM-MED-0903"),
+      target: ref("6529NM-W-0024"),
+      qualifier: { media_context: "documentation" },
     }),
     workPayload("6529NM-W-0050", "A proposed work", null),
     object("6529NM.2026.006.01"),
@@ -457,7 +499,35 @@ beforeAll(async () => {
   );
   catalogue = buildCatalogue(
     buildOnchainMuseumView(
-      { ...base, records },
+      {
+        ...base,
+        records,
+        media: {
+          ...base.media,
+          images: {
+            ...base.media.images,
+            "6529NM-W-0024": {
+              key: "6529NM-W-0024",
+              mediaEntityId: "6529NM-MED-0903",
+              altText: "Black-and-white photograph.",
+              derivatives: [
+                {
+                  width: 1280,
+                  height: 1920,
+                  cid: IMAGE.cid,
+                  sha256: IMAGE.sha256,
+                  byteSize: IMAGE.bytes,
+                },
+              ],
+              rightsStatus: null,
+              rightsTerms: [],
+              displayStatus: "approved_for_contextual_museum_display",
+              manifestPath:
+                "records/accessions/6529NM.2026.003/public/presentation-manifest.json",
+            },
+          },
+        },
+      },
       { labeler, compare: (left, right) => left.localeCompare(right, "en-US") }
     )
   );
@@ -863,5 +933,121 @@ describe("release 3", () => {
       )
     ).toBe(policy?.href);
     expect(catalogue.hrefForPath("records/missing.md")).toBeNull();
+  });
+});
+
+describe("release 3 in museum standards", () => {
+  const ORIGIN = "https://6529.io";
+
+  function standards(subjectId: `0x${string}`, href: string) {
+    const found = catalogue.standardsFor(subjectId, href);
+    if (found === null) throw new Error(href);
+    return found;
+  }
+
+  function seymour() {
+    const found = catalogue.artists.find(
+      (item) => item.name === "David Seymour"
+    );
+    if (found === undefined) throw new Error("David Seymour");
+    return found;
+  }
+
+  it("lists the authorities, Getty AAT terms and EDTF date the records give", () => {
+    const artist = seymour();
+    const artistRows = standards(artist.proof.subjectId, artist.href).rows;
+    expect(artistRows.map((row) => row.key)).toEqual([
+      "ulan",
+      "wikidata",
+      "role",
+    ]);
+    expect(artistRows[0]?.terms).toEqual([
+      {
+        uri: "http://vocab.getty.edu/ulan/500069009",
+        id: "500069009",
+        label: null,
+        href: "https://vocab.getty.edu/page/ulan/500069009",
+      },
+    ]);
+    expect(artistRows[2]?.terms.map((term) => term.label)).toEqual([
+      "photographers",
+    ]);
+
+    const picasso = work("6529NM-W-0024");
+    const workStandards = standards(picasso.proof.subjectId, picasso.href);
+    expect(workStandards.date).toBe("1937~");
+    expect(
+      workStandards.rows.map((row) => [
+        row.key,
+        row.terms.map((term) => term.label ?? term.id),
+      ])
+    ).toEqual([
+      ["objectType", ["photographs"]],
+      ["medium", ["300010900"]],
+    ]);
+
+    const lot = acquisition("6529NM-CA-2026-001");
+    expect(
+      standards(lot.proof.subjectId, lot.href).rows.map((row) => [
+        row.key,
+        row.terms.map((term) => term.label),
+      ])
+    ).toEqual([
+      [
+        "classification",
+        ["lots (object groupings)", "gift (method of acquisition)"],
+      ],
+    ]);
+    const decisionRows = catalogue.decisions.flatMap(
+      (item) => standards(item.proof.subjectId, item.href).rows
+    );
+    expect(decisionRows).toEqual([]);
+  });
+
+  it("gives the exporters the work, the files that document it and their image sizes", () => {
+    const picasso = work("6529NM-W-0024");
+    const { input } = standards(picasso.proof.subjectId, picasso.href);
+    const media = subjectOf("6529NM-MED-0903");
+    expect(input.subjectKind).toBe("work");
+    expect(input.localId).toBe("6529NM-W-0024");
+    expect(input.iiifSubjects).toEqual([picasso.proof.subjectId, media]);
+    expect(input.imageSizes).toEqual([
+      { cid: IMAGE.cid, width: 1280, height: 1920 },
+    ]);
+    expect(input.records.map((record) => record.subjectId)).toEqual(
+      expect.arrayContaining([media])
+    );
+    for (const record of input.records)
+      expect(record.payload["ext"]).toBeUndefined();
+  });
+
+  it("writes a work in all four standards and other subjects in Linked Art", async () => {
+    const picasso = work("6529NM-W-0024");
+    const { input } = standards(picasso.proof.subjectId, picasso.href);
+    const written = await Promise.all(
+      STANDARD_KINDS.map((kind) => exportStandard(kind, input, ORIGIN))
+    );
+    expect(written.map((doc) => doc?.kind)).toEqual([
+      "linkedArt",
+      "iiif",
+      "lido",
+      "premis",
+    ]);
+    const manifest = JSON.parse(written[1]?.text ?? "{}");
+    expect(manifest.id).toBe(`${ORIGIN}${picasso.href}/manifest.json`);
+    expect(manifest.items).toHaveLength(1);
+    expect(JSON.parse(written[0]?.text ?? "{}").type).toBe("VisualItem");
+
+    const artist = seymour();
+    const other = standards(artist.proof.subjectId, artist.href).input;
+    const kinds = await Promise.all(
+      STANDARD_KINDS.map((kind) => exportStandard(kind, other, ORIGIN))
+    );
+    expect(kinds.map((doc) => doc?.kind ?? null)).toEqual([
+      "linkedArt",
+      null,
+      null,
+      null,
+    ]);
   });
 });

@@ -44,6 +44,7 @@ import {
 } from "../decisionLead";
 import { decisionWorks } from "../decisionList";
 import { decisionName } from "@/components/museum/catalogue/decisionName";
+import { StandardsSection } from "@/components/museum/catalogue/standards/StandardsSection";
 
 const locale = DEFAULT_LOCALE;
 
@@ -297,6 +298,12 @@ export default async function DecisionPage({ params }: DecisionPageProps) {
           </ReadingSection>
         )}
 
+        <StandardsSection
+          standards={catalogue.standardsFor(
+            decision.proof.subjectId,
+            decision.href
+          )}
+        />
         <RecordBlock proof={decision.proof} source={catalogue.source} />
       </article>
     </ReadingPage>

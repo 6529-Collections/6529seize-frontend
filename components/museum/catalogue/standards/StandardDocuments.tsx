@@ -1,0 +1,241 @@
+"use client";
+
+import { useId, useState } from "react";
+import { DEFAULT_LOCALE } from "@/i18n/locales";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/museum-catalogue";
+import type {
+  StandardDocument,
+  StandardKind,
+} from "@/lib/museum/catalogue/standardsExport";
+import type { StandardsInput } from "@/lib/museum/catalogue/types";
+import { FOCUS_RING, QUIET_BUTTON, TEXT_LINK } from "../styles";
+
+const locale = DEFAULT_LOCALE;
+
+/** One standard in the list, with the words the server wrote for it. */
+export interface StandardItem {
+  readonly kind: StandardKind;
+  readonly name: string;
+  readonly about: string;
+  /** "Linked Art document", "IIIF manifest". */
+  readonly document: string;
+  /** A few facts the document states, from the server's own export. */
+  readonly summary: string | null;
+  /** For IIIF: the manifest's address and a viewer opened on it. */
+  readonly manifest: { readonly url: string; readonly viewer: string } | null;
+}
+
+interface StandardDocumentProps {
+  readonly kind: StandardKind;
+  readonly document: string;
+  readonly input: StandardsInput;
+  readonly origin: string;
+}
+
+function NewTab() {
+  return (
+    <span className="tw-sr-only">{` ${t(locale, "museum.catalogue.shell.newTab")}`}</span>
+  );
+}
+
+/** The standards a subject's records can be written in, each with its document. */
+export function StandardDocuments({
+  items,
+  input,
+  origin,
+}: Readonly<{
+  items: readonly StandardItem[];
+  input: StandardsInput;
+  origin: string;
+}>) {
+  return (
+    <ul className="tw-m-0 tw-list-none tw-space-y-8 tw-p-0">
+      {items.map((item) => (
+        <li
+          key={item.kind}
+          className="tw-min-w-0 tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-iron-800 tw-pt-6"
+        >
+          <h4 className="tw-m-0 tw-text-base tw-font-semibold tw-text-iron-50">
+            {item.name}
+          </h4>
+          <p className="tw-m-0 tw-mt-2 tw-max-w-3xl tw-text-sm tw-leading-6 tw-text-iron-300">
+            {item.about}
+          </p>
+          {item.summary === null ? null : (
+            <p className="tw-m-0 tw-mt-2 tw-max-w-3xl tw-text-base tw-leading-7 tw-text-iron-100">
+              {item.summary}
+            </p>
+          )}
+          {item.manifest === null ? null : (
+            <p className="tw-m-0 tw-mt-3 tw-flex tw-flex-wrap tw-gap-x-6 tw-gap-y-2 tw-text-sm tw-leading-6">
+              <a
+                href={item.manifest.viewer}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={TEXT_LINK}
+              >
+                {t(locale, "museum.catalogue.standards.iiif.viewer")}
+                <NewTab />
+              </a>
+              <a
+                href={item.manifest.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={TEXT_LINK}
+              >
+                {t(locale, "museum.catalogue.standards.iiif.manifestLink")}
+                <NewTab />
+              </a>
+            </p>
+          )}
+          <StandardDocumentView
+            kind={item.kind}
+            document={item.document}
+            input={input}
+            origin={origin}
+          />
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/**
+ * A standard's full document, behind a disclosure: written in the browser by
+ * the toolkit's exporter, loaded only when the visitor opens it, with Copy
+ * and Download.
+ */
+function StandardDocumentView({
+  kind,
+  document: name,
+  input,
+  origin,
+}: StandardDocumentProps) {
+  const panelId = useId();
+  const [open, setOpen] = useState(false);
+  const [doc, setDoc] = useState<StandardDocument | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [status, setStatus] = useState("");
+
+  const toggle = async () => {
+    if (open) {
+      setOpen(false);
+      return;
+    }
+    if (doc === null) {
+      const { exportStandard } =
+        await import("@/lib/museum/catalogue/standardsExport");
+      const written = await exportStandard(kind, input, origin);
+      setDoc(written);
+      setFailed(written === null);
+    }
+    setOpen(true);
+  };
+
+  const copy = async () => {
+    if (doc === null) return;
+    try {
+      await navigator.clipboard.writeText(doc.text);
+      setStatus(
+        t(locale, "museum.catalogue.standards.copied", { document: name })
+      );
+    } catch {
+      setStatus(
+        t(locale, "museum.catalogue.standards.copyFailed", { document: name })
+      );
+    }
+  };
+
+  const download = () => {
+    if (doc === null) return;
+    const url = URL.createObjectURL(
+      new Blob([doc.text], { type: `${doc.mediaType};charset=utf-8` })
+    );
+    const link = window.document.createElement("a");
+    link.href = url;
+    link.download = doc.fileName;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 0);
+    setStatus(
+      t(locale, "museum.catalogue.standards.downloaded", { file: doc.fileName })
+    );
+  };
+
+  return (
+    <div className="tw-mt-4 tw-min-w-0">
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-controls={panelId}
+        onClick={() => void toggle()}
+        className={QUIET_BUTTON}
+      >
+        <span
+          aria-hidden="true"
+          className={`tw-inline-block tw-transition-transform motion-reduce:tw-transition-none ${open ? "tw-rotate-90" : ""}`}
+        >
+          ›
+        </span>
+        {t(
+          locale,
+          open
+            ? "museum.catalogue.standards.hide"
+            : "museum.catalogue.standards.show",
+          { document: name }
+        )}
+      </button>
+      <div id={panelId} hidden={!open} className="tw-mt-4 tw-min-w-0">
+        {open && failed ? (
+          <p className="tw-m-0 tw-text-sm tw-leading-6 tw-text-iron-300">
+            {t(locale, "museum.catalogue.standards.failed", { document: name })}
+          </p>
+        ) : null}
+        {open && doc !== null ? (
+          <>
+            <div className="tw-mb-3 tw-flex tw-flex-wrap tw-items-center tw-gap-3">
+              <button
+                type="button"
+                onClick={() => void copy()}
+                aria-label={t(locale, "museum.catalogue.standards.copyLabel", {
+                  document: name,
+                })}
+                className={QUIET_BUTTON}
+              >
+                {t(locale, "museum.catalogue.standards.copy")}
+              </button>
+              <button
+                type="button"
+                onClick={download}
+                aria-label={t(
+                  locale,
+                  "museum.catalogue.standards.downloadLabel",
+                  { document: name, file: doc.fileName }
+                )}
+                className={QUIET_BUTTON}
+              >
+                {t(locale, "museum.catalogue.standards.download")}
+              </button>
+              <span className="tw-break-all tw-font-mono tw-text-xs tw-text-iron-400">
+                {doc.fileName}
+              </span>
+            </div>
+            <pre
+              tabIndex={0}
+              role="region"
+              aria-label={t(locale, "museum.catalogue.standards.codeLabel", {
+                document: name,
+              })}
+              className={`tw-m-0 tw-max-h-[32rem] tw-max-w-full tw-overflow-auto tw-rounded-lg tw-border tw-border-solid tw-border-iron-800 tw-bg-iron-950 tw-p-4 tw-font-mono tw-text-[0.8125rem] tw-leading-6 tw-text-iron-200 ${FOCUS_RING}`}
+            >
+              <code>{doc.text}</code>
+            </pre>
+          </>
+        ) : null}
+      </div>
+      <p role="status" aria-live="polite" className="tw-sr-only">
+        {status}
+      </p>
+    </div>
+  );
+}

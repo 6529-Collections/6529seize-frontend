@@ -270,6 +270,7 @@ const catalogue = {
   artists: [reas],
   series: [century],
   workById: (id: string) => allWorks.find((item) => item.id === id) ?? null,
+  standardsFor: () => null,
   artistBySlug: (slug: string) => (slug === "casey-reas" ? reas : null),
   organizationBySlug: () => null,
   seriesBySlug: (slug: string) => (slug === "century" ? century : null),

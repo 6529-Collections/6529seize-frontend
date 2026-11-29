@@ -5,6 +5,7 @@ import { Breadcrumbs } from "@/components/museum/catalogue/Breadcrumbs";
 import { JsonLd } from "@/components/museum/catalogue/JsonLd";
 import { museumMetadata } from "@/components/museum/catalogue/metadata";
 import { RecordProof } from "@/components/museum/catalogue/RecordProof";
+import { StandardsSection } from "@/components/museum/catalogue/standards/StandardsSection";
 import { TEXT_LINK } from "@/components/museum/catalogue/styles";
 import { WorkCard } from "@/components/museum/catalogue/WorkCard";
 import { DEFAULT_LOCALE } from "@/i18n/locales";
@@ -253,6 +254,11 @@ export async function ArtistPage({
           </ul>
         </Section>
       )}
+
+      <StandardsSection
+        framed={false}
+        standards={catalogue.standardsFor(artist.proof.subjectId, artist.href)}
+      />
 
       <Section id="record" title={t(locale, "museum.catalogue.artists.record")}>
         <div className="tw-space-y-8">

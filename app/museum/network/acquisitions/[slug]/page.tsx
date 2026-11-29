@@ -8,6 +8,7 @@ import { JsonLd } from "@/components/museum/catalogue/JsonLd";
 import { museumMetadata } from "@/components/museum/catalogue/metadata";
 import { RecordProof } from "@/components/museum/catalogue/RecordProof";
 import { SignedStatement } from "@/components/museum/catalogue/SignedStatement";
+import { StandardsSection } from "@/components/museum/catalogue/standards/StandardsSection";
 import { StatusLabel } from "@/components/museum/catalogue/StatusLabel";
 import { TEXT_LINK } from "@/components/museum/catalogue/styles";
 import { WorkCard } from "@/components/museum/catalogue/WorkCard";
@@ -439,6 +440,14 @@ export default async function MuseumAcquisitionPage({
           />
         </Section>
       ))}
+
+      <StandardsSection
+        framed={false}
+        standards={catalogue.standardsFor(
+          acquisition.proof.subjectId,
+          acquisition.href
+        )}
+      />
 
       <Section
         id="record"

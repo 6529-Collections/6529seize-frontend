@@ -335,6 +335,10 @@
       "surface_ids": ["museum.shell"]
     },
     {
+      "file": "app/museum/network/works/[workId]/manifest.json/route.ts",
+      "surface_ids": ["museum.work"]
+    },
+    {
       "file": "app/museum/network/works/_components/CatalogueTextBody.tsx",
       "surface_ids": ["museum.work"]
     },
@@ -454,6 +458,18 @@
     },
     {
       "file": "components/museum/catalogue/signedStatementCheck.ts",
+      "surface_ids": ["museum.shell"]
+    },
+    {
+      "file": "components/museum/catalogue/standards/StandardDocuments.tsx",
+      "surface_ids": ["museum.shell"]
+    },
+    {
+      "file": "components/museum/catalogue/standards/StandardsSection.tsx",
+      "surface_ids": ["museum.shell"]
+    },
+    {
+      "file": "components/museum/catalogue/standards/standardsText.ts",
       "surface_ids": ["museum.shell"]
     },
     {

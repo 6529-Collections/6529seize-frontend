@@ -24,6 +24,7 @@ import {
 import { titleOf } from "./recordViews";
 import { museumRoutes } from "./routes";
 import { buildSeries } from "./series";
+import { standardsBuilder } from "./standards";
 import {
   buildAboutTexts,
   buildEssays,
@@ -254,6 +255,7 @@ export function buildCatalogue(view: OnchainMuseumView): Catalogue {
     policyBySlug: indexBy(policies, (item) => item.slug),
     essayBySlug: indexBy(essays, (item) => item.slug),
     aboutTextBySlug: indexBy(aboutTexts, (item) => item.slug),
+    standardsFor: standardsBuilder(context),
     hrefForSubject: (subjectId: Hex) => subjectHref.get(subjectId) ?? null,
     hrefForPath: pathResolver(context),
   };

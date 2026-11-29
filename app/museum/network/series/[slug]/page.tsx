@@ -4,6 +4,7 @@ import { connection } from "next/server";
 import { Breadcrumbs } from "@/components/museum/catalogue/Breadcrumbs";
 import { JsonLd } from "@/components/museum/catalogue/JsonLd";
 import { museumMetadata } from "@/components/museum/catalogue/metadata";
+import { StandardsSection } from "@/components/museum/catalogue/standards/StandardsSection";
 import { TEXT_LINK } from "@/components/museum/catalogue/styles";
 import {
   TextContents,
@@ -150,6 +151,9 @@ export default async function MuseumSeriesPage({ params }: SeriesRouteProps) {
         </Section>
       )}
 
+      <StandardsSection
+        standards={catalogue.standardsFor(series.proof.subjectId, series.href)}
+      />
       <RecordBlock proof={series.proof} source={catalogue.source} />
     </article>
   );

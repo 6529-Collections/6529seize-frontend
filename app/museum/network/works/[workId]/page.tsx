@@ -13,6 +13,7 @@ import { museumMetadata } from "@/components/museum/catalogue/metadata";
 import { PathLine } from "@/components/museum/catalogue/PathLine";
 import { PlayableVideo } from "@/components/museum/catalogue/PlayableVideo";
 import { RetainedHtmlWork } from "@/components/museum/catalogue/RetainedHtmlWork";
+import { StandardsSection } from "@/components/museum/catalogue/standards/StandardsSection";
 import { StatusLabel } from "@/components/museum/catalogue/StatusLabel";
 import { LIST_LINK, TEXT_LINK } from "@/components/museum/catalogue/styles";
 import {
@@ -522,6 +523,9 @@ export default async function MuseumWorkPage({ params }: WorkRouteProps) {
         </nav>
       )}
 
+      <StandardsSection
+        standards={catalogue.standardsFor(work.proof.subjectId, work.href)}
+      />
       <RecordBlock
         proof={work.proof}
         source={catalogue.source}
