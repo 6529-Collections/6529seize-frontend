@@ -372,7 +372,7 @@ export default async function MuseumAcquisitionPage({
     ),
   };
   const { source } = catalogue;
-  const resolveLink = textLinkResolver(catalogue);
+  const resolveLink = textLinkResolver(catalogue, acquisition.href);
   const facts = headlineFacts(acquisition);
 
   return (

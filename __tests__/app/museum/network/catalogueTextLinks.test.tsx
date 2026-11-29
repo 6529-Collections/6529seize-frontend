@@ -25,9 +25,12 @@ const catalogue = {
       "records/artists/casey-reas/study.md":
         "/museum/network/artists/casey-reas",
       "/museum/network/onchain/works/w-1": "/museum/network/works/w-1",
+      "records/works/w-1/source-work.md": "/museum/network/works/w-1",
     })[path] ?? null,
   hrefForSourceFile: sourceFileResolver({
     "records/accessions/2026-001/report.json":
+      "bafkreiglihffhmcnoxgdbttcoguyqu5czkq4qw3gwjwc4cxqtpuwldd5me",
+    "records/works/w-1/source-work.md":
       "bafkreiglihffhmcnoxgdbttcoguyqu5czkq4qw3gwjwc4cxqtpuwldd5me",
   }),
   workById: (id: string) => (id === "w-2" ? {} : null),
@@ -137,6 +140,20 @@ describe("text links", () => {
       "https://media.6529.io/ipfs/bafkreiglihffhmcnoxgdbttcoguyqu5czkq4qw3gwjwc4cxqtpuwldd5me"
     );
     expect(resolve("records/accessions/2026-001/missing.json")).toBeNull();
+  });
+
+  it("never links a text to the page it sits on: the cited file's IPFS copy instead", () => {
+    // On another page, the cited record still opens the work page.
+    expect(resolve("records/works/w-1/source-work.md")).toBe(
+      "/museum/network/works/w-1"
+    );
+    const onWork = textLinkResolver(catalogue, "/museum/network/works/w-1");
+    expect(onWork("records/works/w-1/source-work.md")).toBe(
+      "https://media.6529.io/ipfs/bafkreiglihffhmcnoxgdbttcoguyqu5czkq4qw3gwjwc4cxqtpuwldd5me"
+    );
+    // A self link with no IPFS copy, or a current address of this page, is words.
+    expect(onWork("/museum/network/onchain/works/w-1")).toBeNull();
+    expect(onWork("/museum/network/works/w-1#notes")).toBeNull();
   });
 });
 

@@ -60,21 +60,33 @@ function currentPage(catalogue: LinkCatalogue, path: string): string | null {
   return lookup !== undefined && lookup(segment) !== null ? path : null;
 }
 
+/** The page part of an address, without query, fragment or trailing slash. */
+function pagePath(href: string): string {
+  return href.split(/[?#]/u)[0]?.replace(/\/+$/u, "") ?? "";
+}
+
 /**
  * Where a link in a verified text goes: a path in the Museum's repository
  * (`records/…/essay.md`), its GitHub address, or an old `/museum/network/…`
  * address becomes the page that shows it now; a current Museum address the
  * catalogue has stays. Any other repository file goes to its IPFS copy
- * when the release's file index lists it. Null when nothing answers: the
- * link renders as words.
+ * when the release's file index lists it. A link that would land on the
+ * page it sits on (`selfHref`) goes to the file's IPFS copy instead, since
+ * the cited text is not shown there. Null when nothing answers: the link
+ * renders as words.
  */
-export function textLinkResolver(catalogue: LinkCatalogue): TextLinkResolver {
+export function textLinkResolver(
+  catalogue: LinkCatalogue,
+  selfHref?: string
+): TextLinkResolver {
+  const self = selfHref === undefined ? null : pagePath(selfHref);
   return (target: string) => {
-    const path = target.split(/[?#]/u)[0]?.replace(/\/+$/u, "") ?? "";
+    const path = pagePath(target);
     if (path === "") return null;
-    const viaTable = catalogue.hrefForPath(path);
-    if (viaTable !== null) return viaTable;
-    if (path.startsWith("/")) return currentPage(catalogue, path);
+    const page = catalogue.hrefForPath(path) ??
+      (path.startsWith("/") ? currentPage(catalogue, path) : null);
+    if (page !== null && pagePath(page) !== self) return page;
+    if (path.startsWith("/")) return null;
     return catalogue.hrefForSourceFile(target);
   };
 }

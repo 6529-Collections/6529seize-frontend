@@ -269,7 +269,7 @@ export default async function DecisionPage({ params }: DecisionPageProps) {
               headings="nested"
               subtitle
               sourcePath={decision.text?.path ?? null}
-              resolveLink={textLinkResolver(catalogue)}
+              resolveLink={textLinkResolver(catalogue, decision.href)}
             />
           </ReadingSection>
         )}

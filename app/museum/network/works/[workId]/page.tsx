@@ -207,12 +207,17 @@ function Tombstone({
           record states was selected and not yet minted says so. */}
       {work.status === null && work.pathFact !== null ? (
         <p className="tw-m-0 tw-mt-4 tw-flex tw-flex-wrap tw-items-baseline tw-gap-x-3 tw-gap-y-1">
-          <PathLine fact={work.pathFact} />
-          {work.selectedUnminted ? (
-            <span className="tw-text-sm tw-leading-6 tw-text-iron-300">
-              <span aria-hidden="true" className="tw-mr-3 tw-text-iron-500">
+          {/* The middle dot stays with the first phrase when the line wraps. */}
+          <span className="tw-inline-flex tw-items-baseline tw-gap-3">
+            <PathLine fact={work.pathFact} />
+            {work.selectedUnminted ? (
+              <span aria-hidden="true" className="tw-text-iron-500">
                 ·
               </span>
+            ) : null}
+          </span>
+          {work.selectedUnminted ? (
+            <span className="tw-text-sm tw-leading-6 tw-text-iron-300">
               {t(locale, "museum.catalogue.shell.status.selectedNote")}
             </span>
           ) : null}
@@ -434,7 +439,7 @@ export default async function MuseumWorkPage({ params }: WorkRouteProps) {
   }
   if (loaded === null) notFound();
   const { catalogue, work } = loaded;
-  const resolveLink = textLinkResolver(catalogue);
+  const resolveLink = textLinkResolver(catalogue, work.href);
   const label =
     work.label === null ? null : catalogueTextLayout(work.label, "label");
   const entry =

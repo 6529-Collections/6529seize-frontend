@@ -118,7 +118,7 @@ export default async function AboutTextPage({ params }: AboutTextPageProps) {
           layout={layout}
           headings="document"
           sourcePath={aboutText.text.path}
-          resolveLink={textLinkResolver(catalogue)}
+          resolveLink={textLinkResolver(catalogue, aboutText.href)}
         />
         <RecordBlock proof={aboutText.proof} source={catalogue.source} />
       </article>

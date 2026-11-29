@@ -127,7 +127,7 @@ export default async function EssayPage({ params }: EssayPageProps) {
           layout={layout}
           headings="document"
           sourcePath={essay.text.path}
-          resolveLink={textLinkResolver(catalogue)}
+          resolveLink={textLinkResolver(catalogue, essay.href)}
         />
         {essay.about.length === 0 ? null : (
           <ReadingSection

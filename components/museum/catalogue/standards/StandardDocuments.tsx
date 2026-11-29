@@ -251,6 +251,18 @@ function StandardDocumentView({
                 {doc.fileName}
               </span>
             </div>
+            {/* Copy and Download say what they did, on screen and to assistive technology. */}
+            <p
+              role="status"
+              aria-live="polite"
+              className={
+                status === ""
+                  ? "tw-sr-only"
+                  : "tw-m-0 tw-mb-3 tw-text-xs tw-leading-5 tw-text-iron-300"
+              }
+            >
+              {status}
+            </p>
             <pre
               tabIndex={0}
               role="region"
@@ -266,18 +278,6 @@ function StandardDocumentView({
           </>
         ) : null}
       </div>
-      {/* Copy and Download say what they did, on screen and to assistive technology. */}
-      <p
-        role="status"
-        aria-live="polite"
-        className={
-          status === ""
-            ? "tw-sr-only"
-            : "tw-m-0 tw-mt-2 tw-text-xs tw-leading-5 tw-text-iron-300"
-        }
-      >
-        {status}
-      </p>
     </div>
   );
 }

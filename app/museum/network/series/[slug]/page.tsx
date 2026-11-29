@@ -146,7 +146,7 @@ export default async function MuseumSeriesPage({ params }: SeriesRouteProps) {
             noteId="essay"
             headingIdPrefix="essay-"
             sourcePath={series.essay?.path ?? null}
-            resolveLink={textLinkResolver(catalogue)}
+            resolveLink={textLinkResolver(catalogue, series.href)}
           />
         </Section>
       )}

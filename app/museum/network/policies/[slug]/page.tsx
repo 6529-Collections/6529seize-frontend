@@ -152,7 +152,7 @@ export default async function PolicyPage({ params }: PolicyPageProps) {
           headings="document"
           subtitle
           sourcePath={policy.text.path}
-          resolveLink={textLinkResolver(catalogue)}
+          resolveLink={textLinkResolver(catalogue, policy.href)}
         />
         <RecordBlock proof={policy.proof} source={catalogue.source} />
       </article>

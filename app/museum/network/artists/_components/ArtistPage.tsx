@@ -220,7 +220,7 @@ export async function ArtistPage({
           <CatalogueTextBody
             text={artist.study}
             anchor="study"
-            resolveLink={textLinkResolver(catalogue)}
+            resolveLink={textLinkResolver(catalogue, artist.href)}
           />
         </Section>
       )}
