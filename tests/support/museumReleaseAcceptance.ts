@@ -211,8 +211,10 @@ export function museumDocumentTitle(name: string): string {
   return name === MUSEUM_NAME ? name : `${name} · ${MUSEUM_NAME}`;
 }
 
+// The footer's colophon, as the Museum language review worded it:
+// "Drawn from 589 records on the 6529 Provenance registry, as of block …".
 export const MUSEUM_COLOPHON_PATTERN =
-  /^Computed from (?:[\d,]+ records|one record) on the 6529 Provenance registry(?: at block [\d,]+)?\.$/u;
+  /^Drawn from (?:[\d,]+ records|one record) on the 6529 Provenance registry(?:, as of block [\d,]+)?\.$/u;
 
 function escapeRegExp(value: string) {
   return value.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&");
@@ -302,6 +304,13 @@ async function expectMuseumSearch(page: Page) {
   await expect(toggle).toHaveCount(1);
   await expect(toggle).toBeVisible();
   await expect(searchBox).toBeHidden();
+  // The toggle is a plain `details` that needs no JavaScript. A development
+  // server can reload the page while it compiles a route, which would close
+  // it again, so let the page settle before opening it.
+  await page.waitForLoadState("load");
+  await page.waitForLoadState("networkidle", { timeout: 10_000 }).catch(() => {
+    // Live media can keep the network busy; the load state above suffices.
+  });
   await toggle.click();
   await expect(searchBox).toBeVisible();
   // Close it again so the page is left as it was found.
