@@ -71,7 +71,7 @@ describe("Releases", () => {
     // Fifteen fixture subjects, one of them a text, in each release.
     for (const id of [1, 2]) {
       expect(
-        within(releaseItem(id)).getByText(/14 records and 1 texts/u)
+        within(releaseItem(id)).getByText(/^15 records, 1 of them a text/u)
       ).toBeTruthy();
     }
   });
@@ -80,7 +80,7 @@ describe("Releases", () => {
     const { snapshot, store } = withRelease2({ updated: 5, sealed: false });
     render(<Releases view={await viewOf(snapshot, store)} />);
     expect(
-      within(releaseItem(1)).getByText(/14 records and 1 texts/u)
+      within(releaseItem(1)).getByText(/^15 records, 1 of them a text/u)
     ).toBeTruthy();
     // The five subjects updated so far are none of them texts.
     expect(
@@ -90,9 +90,23 @@ describe("Releases", () => {
     ).toBeTruthy();
   });
 
-  it("says an open release with no records yet holds none, not zero records", async () => {
+  it("names the file index of an open release that has no records yet", async () => {
     const { snapshot, store } = withRelease2({ updated: 0, sealed: false });
     render(<Releases view={await viewOf(snapshot, store)} />);
+    expect(
+      within(releaseItem(2)).getByText(/^No new records: the file index/u)
+    ).toBeTruthy();
+    expect(within(releaseItem(2)).queryByText(/^0 records/u)).toBeNull();
+  });
+
+  it("says an open release with no records and no file index holds none yet", async () => {
+    const { snapshot, store } = withRelease2({ updated: 0, sealed: false });
+    const [release1, release2] = snapshot.releases;
+    const noIndex = {
+      ...snapshot,
+      releases: [release1!, { ...release2!, rootCid: "0x" as const }],
+    };
+    render(<Releases view={await viewOf(noIndex, store)} />);
     expect(
       within(releaseItem(2)).getByText(/^No records published in it yet/u)
     ).toBeTruthy();
@@ -112,11 +126,14 @@ describe("the release check's label", () => {
         )}
       />
     );
-    // The accepted range comes from ONCHAIN_MUSEUM_SOURCE, so the label follows the rule.
-    const { min, max } = ONCHAIN_MUSEUM_SOURCE.expected.releases;
+    // The accepted count comes from ONCHAIN_MUSEUM_SOURCE: one number, or two
+    // adjacent ones joined by "or".
+    const { min, max }: { min: number; max: number } =
+      ONCHAIN_MUSEUM_SOURCE.expected.releases;
+    const range = min === max ? `${min}` : `${min} or ${max}`;
     expect(
       screen.getByText(
-        `The registry should hold the 589 records the Museum published, in ${min} or ${max} releases; it has 15 records in one release`
+        `The registry should hold the 589 records the Museum published, in ${range} releases; it has 15 records in one release`
       )
     ).toBeTruthy();
   });
