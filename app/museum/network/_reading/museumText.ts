@@ -116,16 +116,28 @@ const ABBREVIATIONS = new Set([
   "vs",
 ]);
 
+/**
+ * Removes HTML tags until none is left, so a tag split around another
+ * ("<scr<b>ipt>") cannot survive one pass.
+ */
+function withoutTags(text: string): string {
+  let current = text;
+  for (;;) {
+    const next = current.replaceAll(/<[^<>]*>/gu, "");
+    if (next === current) return next.replaceAll(/[<>]/gu, "");
+    current = next;
+  }
+}
+
 /** Inline Markdown as plain text: links, emphasis, code and notes unwrapped. */
 function plainInline(markdown: string): string {
-  return markdown
+  return withoutTags(markdown)
     .replaceAll(`](${EXCERPT_NOTE})`, "]()")
     .replaceAll(/\[\d+\]\(\)/gu, "")
     .replaceAll(/\[\^[^\]\s]+\]/gu, "")
     .replaceAll(/!\[[^\]]*\]\([^)]*\)/gu, "")
     .replaceAll(/\[([^\]]+)\]\([^)]*\)/gu, "$1")
     .replaceAll(/\[([^\]]+)\]\[[^\]]*\]/gu, "$1")
-    .replaceAll(/<[^>]+>/gu, "")
     .replaceAll(/`([^`]*)`/gu, "$1")
     .replaceAll(/(\*\*|__)(.+?)\1/gu, "$2")
     .replaceAll(/(?<![\w*])\*(?!\s)(.+?)(?<!\s)\*(?![\w*])/gu, "$1")

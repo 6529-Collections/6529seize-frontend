@@ -50,10 +50,10 @@ export function localIdOf(record: Rec): string | null {
 
 /** Getty AAT terms release 3 classifies sets and acquisitions with. */
 export const AAT = {
-  lots: "http://vocab.getty.edu/aat/300411308",
-  series: "http://vocab.getty.edu/aat/300027349",
-  gift: "http://vocab.getty.edu/aat/300417637",
-  purchase: "http://vocab.getty.edu/aat/300417642",
+  lots: "http://vocab.getty.edu/aat/300411308", // NOSONAR -- S5332: a vocabulary identifier, never fetched
+  series: "http://vocab.getty.edu/aat/300027349", // NOSONAR -- S5332: a vocabulary identifier, never fetched
+  gift: "http://vocab.getty.edu/aat/300417637", // NOSONAR -- S5332: a vocabulary identifier, never fetched
+  purchase: "http://vocab.getty.edu/aat/300417642", // NOSONAR -- S5332: a vocabulary identifier, never fetched
 } as const;
 
 /** `body.classified_as` terms. */

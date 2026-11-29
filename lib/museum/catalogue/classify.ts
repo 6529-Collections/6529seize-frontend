@@ -28,7 +28,7 @@ type SetRole =
 
 const AAT_SERIES = new Set([
   AAT.series, // series (object groupings)
-  "http://vocab.getty.edu/aat/300387316",
+  "http://vocab.getty.edu/aat/300387316", // NOSONAR -- S5332: a vocabulary identifier, never fetched
 ]);
 
 function isPermanentCollection(record: Rec): boolean {

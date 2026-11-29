@@ -6,7 +6,7 @@ import type { CatalogueTerm } from "./types";
  * 29 November 2026). A term not listed here is shown by its ID: the site
  * never writes a label of its own for a vocabulary term.
  */
-const AAT_PREFIX = "http://vocab.getty.edu/aat/";
+const AAT_PREFIX = "http://vocab.getty.edu/aat/"; // NOSONAR -- S5332: a vocabulary identifier, never fetched
 
 const AAT_LABELS: Readonly<Record<string, string>> = {
   "300025103": "artists (visual artists)",
@@ -44,23 +44,23 @@ export function aatTerm(uri: string): CatalogueTerm | null {
 const AUTHORITIES = {
   ulan: {
     prefixes: [
-      "http://vocab.getty.edu/ulan/",
+      "http://vocab.getty.edu/ulan/", // NOSONAR -- S5332: a vocabulary identifier, never fetched
       "https://vocab.getty.edu/ulan/",
-      "http://vocab.getty.edu/page/ulan/",
+      "http://vocab.getty.edu/page/ulan/", // NOSONAR -- S5332: a vocabulary identifier, never fetched
       "https://vocab.getty.edu/page/ulan/",
     ],
     id: /^\d+$/u,
-    uri: (id: string) => `http://vocab.getty.edu/ulan/${id}`,
+    uri: (id: string) => `http://vocab.getty.edu/ulan/${id}`, // NOSONAR -- S5332: a vocabulary identifier, never fetched
     href: (id: string) => `https://vocab.getty.edu/page/ulan/${id}`,
   },
   wikidata: {
     prefixes: [
-      "http://www.wikidata.org/entity/",
+      "http://www.wikidata.org/entity/", // NOSONAR -- S5332: a vocabulary identifier, never fetched
       "https://www.wikidata.org/entity/",
       "https://www.wikidata.org/wiki/",
     ],
     id: /^Q\d+$/u,
-    uri: (id: string) => `http://www.wikidata.org/entity/${id}`,
+    uri: (id: string) => `http://www.wikidata.org/entity/${id}`, // NOSONAR -- S5332: a vocabulary identifier, never fetched
     href: (id: string) => `https://www.wikidata.org/wiki/${id}`,
   },
 } as const;

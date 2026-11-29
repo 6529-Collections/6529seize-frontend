@@ -107,7 +107,7 @@ describe("exportStandard", () => {
     const doc = await exportStandard("linkedArt", workInput(), ORIGIN);
     const text = doc?.text ?? "";
     expect(JSON.parse(text).id).toBe(page);
-    const local = idsIn(text).filter((id) => id.startsWith(ORIGIN));
+    const local = idsIn(text).filter((id) => id.startsWith(`${ORIGIN}/`));
     // The work's maker is a node on the page, not an address of its own.
     expect(local).toContain(`${page}#person/${artist.subjectId.toLowerCase()}`);
     for (const id of local)
