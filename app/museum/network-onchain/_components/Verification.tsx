@@ -4,6 +4,7 @@ import { t } from "@/i18n/messages";
 import { ONCHAIN_MUSEUM_SOURCE } from "@/lib/museum/onchain/constants";
 import { onchainMuseumRecordHref } from "@/lib/museum/onchain/fields";
 import type { OnchainMuseumView } from "@/lib/museum/onchain/presentation";
+import { profileVersionNumber } from "@/lib/museum/onchain/profile";
 import {
   CopyValue,
   FactList,
@@ -215,7 +216,11 @@ export function Verification({ view }: Readonly<{ view: OnchainMuseumView }>) {
       <div className="tw-mt-3 tw-max-w-3xl tw-space-y-3 tw-text-base tw-leading-7 tw-text-iron-200">
         {LEAD_KEYS.map((key) => (
           <p key={key} className="tw-m-0">
-            {t(locale, key)}
+            {t(locale, key, {
+              version: profileVersionNumber(
+                snapshot.declaration.profileVersion
+              ),
+            })}
           </p>
         ))}
       </div>

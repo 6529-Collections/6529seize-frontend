@@ -49,9 +49,11 @@ const srcOf = (entry) => {
     ? built.replace(/^\.\/dist\//, "src/").replace(/\.js$/, ".ts")
     : undefined;
 };
+// `from "./x.js"`, `import "./x.js"` and `import("./x.js")`, with either quote.
+const RELATIVE_IMPORT = /(?:\bfrom\s+|\bimport\s*\(?\s*)(["'])(\.{1,2}\/[^"']+)\1/g;
 const importsOf = (file) =>
-  [...git("show", `${full}:${file}`).matchAll(/(?:from\s+|import\(\s*)"(\.{1,2}\/[^"]+)"/g)].map((m) =>
-    posix.normalize(posix.join(posix.dirname(file), m[1].replace(/\.js$/, ".ts"))),
+  [...git("show", `${full}:${file}`).matchAll(RELATIVE_IMPORT)].map((m) =>
+    posix.normalize(posix.join(posix.dirname(file), m[2].replace(/\.js$/, ".ts"))),
   );
 const reach = (entries) => {
   const seen = new Set();
@@ -64,15 +66,29 @@ const reach = (entries) => {
   }
   return seen;
 };
-const mainGraph = reach([srcOf(exportsMap["."])]);
+const mainEntry = srcOf(exportsMap["."]);
+if (!mainEntry || !tree.includes(mainEntry)) {
+  console.error(`the package's main entry point does not resolve to a file in src/: ${JSON.stringify(exportsMap["."])}`);
+  process.exit(1);
+}
+const mainGraph = reach([mainEntry]);
 const optionalGraph = reach(
   Object.entries(exportsMap)
     .filter(([key]) => key !== ".")
     .map(([, entry]) => srcOf(entry)),
 );
 // Files only an optional entry point reaches. Files neither graph reaches are still copied.
-const skipped = [...optionalGraph].filter((f) => !mainGraph.has(f)).sort((a, b) => a.localeCompare(b));
+const byCodepoint = (a, b) => (a < b ? -1 : Number(a > b));
+const skipped = [...optionalGraph].filter((f) => !mainGraph.has(f)).sort(byCodepoint);
 const files = tree.filter((f) => !skipped.includes(f));
+// Every relative import of a copied file must be copied too, or the copy would not compile.
+const missing = files
+  .filter((f) => f.endsWith(".ts"))
+  .flatMap((f) => importsOf(f).filter((dep) => !files.includes(dep)).map((dep) => `${f} -> ${dep}`));
+if (missing.length > 0) {
+  console.error(`copied files import files that are not copied:\n${missing.join("\n")}`);
+  process.exit(1);
+}
 
 // README.md belongs to this repository, not the package; keep it across copies.
 const readmePath = join(target, "README.md");

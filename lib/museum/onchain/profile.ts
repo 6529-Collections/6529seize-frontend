@@ -15,6 +15,16 @@ const SCHEMA_SUFFIX_BY_PROFILE: Readonly<Record<string, string>> = {
   "PRV_PROFILE_V1.2": "_V1.2",
 };
 
+/**
+ * The number of a supported profile version, such as `1.2` for
+ * `PRV_PROFILE_V1.2`; `1` when the version is missing or not supported.
+ */
+export function profileVersionNumber(value: unknown): string {
+  return isSupportedProfileVersion(value)
+    ? value.replace(/^PRV_PROFILE_V/u, "")
+    : "1";
+}
+
 /** Whether a profile version string is one this reader reads. */
 export function isSupportedProfileVersion(value: unknown): value is string {
   return (

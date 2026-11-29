@@ -297,6 +297,8 @@ function readDeclaration(
     declaration.registry?.toLowerCase() === registryId &&
     declaration.ns === profile.ns &&
     isSupportedProfileVersion(declaration.profileVersion) &&
+    // A declaration states the profile version its own payload is written in.
+    declaration.profileVersion === profile.profileVersion &&
     declaration.subjectDerivation === "v1";
   return conforms
     ? { declaration, failed: null }
