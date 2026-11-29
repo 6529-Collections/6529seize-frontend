@@ -3,11 +3,13 @@ import {
   TextContents,
   textHeadings,
 } from "@/components/museum/catalogue/TextContents";
+import { formatInteger } from "@/i18n/format";
 import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import type { CatalogueText } from "@/lib/museum/catalogue/types";
 import { layoutOnchainText } from "@/lib/museum/onchain/textLayout";
 import { withEditorialFieldsAtFoot } from "../../_reading/editorialFields";
+import { plainHeading } from "../../_reading/museumText";
 import type { TextLinkResolver } from "../../_reading/textLinks";
 
 const locale = DEFAULT_LOCALE;
@@ -21,6 +23,35 @@ const NOTE_REFERENCES =
 
 /** Smaller type for the notes and the document history. */
 const APPARATUS = "[&_li]:tw-text-sm [&_p]:tw-text-sm [&_p]:tw-leading-6";
+
+/** A disclosure for the notes and the bibliography, closed until asked for. */
+const DISCLOSURE =
+  "tw-mt-8 tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-iron-800 tw-pt-4";
+const SUMMARY =
+  "tw-min-h-11 tw-cursor-pointer tw-py-2 tw-text-base tw-font-semibold tw-text-iron-50 focus-visible:tw-rounded-sm focus-visible:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400";
+
+const HEADING_LINE = /^\s{0,3}#{1,6}\s+(.+?)\s*#*\s*$/u;
+
+/** The text without its last line when that line is a heading (the notes'). */
+function withoutClosingHeading(source: string): string {
+  const lines = source.trimEnd().split("\n");
+  if (!HEADING_LINE.test(lines.at(-1) ?? "")) return source;
+  return lines.slice(0, -1).join("\n").trimEnd();
+}
+
+/** A text's opening heading as plain words, and the text under it. */
+function openingHeading(source: string): {
+  readonly heading: string | null;
+  readonly rest: string;
+} {
+  const lines = source.trim().split("\n");
+  const text = HEADING_LINE.exec(lines[0] ?? "")?.[1];
+  if (text === undefined) return { heading: null, rest: source };
+  return {
+    heading: plainHeading(text),
+    rest: lines.slice(1).join("\n").trim(),
+  };
+}
 
 interface MarkdownOptions {
   readonly sourcePath: string | null;
@@ -66,6 +97,11 @@ export function CatalogueTextBody({
     layoutOnchainText(text.markdown, (number) => `#${notePrefix}${number}`)
   );
   const options: MarkdownOptions = { sourcePath: text.path, resolveLink };
+  // Long studies keep their notes and bibliography closed until asked for.
+  const body = layout.notesHeaded
+    ? withoutClosingHeading(layout.body)
+    : layout.body;
+  const after = openingHeading(layout.after);
   return (
     <div className="tw-max-w-3xl">
       <div className={`tw-space-y-4 ${NOTE_REFERENCES}`}>
@@ -74,24 +110,24 @@ export function CatalogueTextBody({
             {layout.subtitle}
           </p>
         )}
-        {layout.body === "" ? null : (
+        {body === "" ? null : (
           <>
-            <TextContents headings={textHeadings(layout.body, sectionPrefix)} />
-            {markdown(layout.body, {
+            <TextContents headings={textHeadings(body, sectionPrefix)} />
+            {markdown(body, {
               ...options,
               headingIdPrefix: sectionPrefix,
             })}
           </>
         )}
         {layout.notes.length === 0 ? null : (
-          <>
-            {layout.notesHeaded ? null : (
-              <h3 className="tw-mt-7 tw-text-xl tw-font-semibold tw-text-white">
-                {t(locale, "museum.catalogue.artists.notes")}
-              </h3>
-            )}
+          <details className={DISCLOSURE}>
+            <summary className={SUMMARY}>
+              {t(locale, "museum.catalogue.artists.notesCount", {
+                count: formatInteger(locale, layout.notes.length),
+              })}
+            </summary>
             <ol
-              className={`tw-m-0 tw-list-decimal tw-space-y-2 tw-pl-6 tw-text-iron-300 ${APPARATUS}`}
+              className={`tw-m-0 tw-mt-4 tw-list-decimal tw-space-y-2 tw-pl-6 tw-text-iron-300 ${APPARATUS}`}
             >
               {layout.notes.map((note) => (
                 <li
@@ -103,9 +139,21 @@ export function CatalogueTextBody({
                 </li>
               ))}
             </ol>
-          </>
+          </details>
         )}
-        {layout.after === "" ? null : markdown(layout.after, options)}
+        {after.heading === null && layout.after !== ""
+          ? markdown(layout.after, options)
+          : null}
+        {after.heading === null ? null : (
+          <details className={DISCLOSURE}>
+            <summary className={SUMMARY}>{after.heading}</summary>
+            {after.rest === "" ? null : (
+              <div className={`tw-mt-4 tw-text-iron-300 ${APPARATUS}`}>
+                {markdown(after.rest, options)}
+              </div>
+            )}
+          </details>
+        )}
       </div>
       {layout.history === null ? null : (
         <details className="tw-mt-10 tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-iron-800 tw-pt-4">

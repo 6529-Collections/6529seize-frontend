@@ -2,7 +2,7 @@
 
 import "@/i18n/namespaces/museum-catalogue";
 import Link from "next/link";
-import { useId, useState, type ReactNode } from "react";
+import { useId, useRef, useState, type ReactNode } from "react";
 import { ArtworkViewer } from "@/components/museum/catalogue/ArtworkViewer";
 import { StatusLabel } from "@/components/museum/catalogue/StatusLabel";
 import { formatInteger } from "@/i18n/format";
@@ -47,6 +47,8 @@ export interface MechanismPath {
   readonly selectionOnly: boolean;
   /** The route is drawn to the Collection: an untravelled path, or one with works there. */
   readonly reachesCollection: boolean;
+  /** Its acquisitions that rest on a vote of the 6529 Network. */
+  readonly votedAcquisitions: number;
 }
 
 interface HomeMechanismProps {
@@ -121,6 +123,50 @@ function pathSummary(path: MechanismPath): string | null {
     );
   }
   return parts.join(" · ");
+}
+
+/**
+ * Brings the facts panel into view after a work is chosen, at once under
+ * reduced motion.
+ */
+function revealPanel(panel: { readonly current: HTMLElement | null }) {
+  requestAnimationFrame(() => {
+    const reduced =
+      "matchMedia" in window &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    panel.current?.scrollIntoView({
+      block: "nearest",
+      behavior: reduced ? "auto" : "smooth",
+    });
+  });
+}
+
+/** How many of the path's acquisitions the 6529 Network voted on; null for none. */
+function votedSummary(path: MechanismPath): string | null {
+  const total = path.acquisitionSlugs.length;
+  const voted = path.votedAcquisitions;
+  if (voted <= 0 || total === 0) return null;
+  if (total === 1) return t(locale, "museum.catalogue.home.votedAcquisitionOne");
+  if (voted >= total) {
+    return t(locale, "museum.catalogue.home.votedAcquisitionsAll", {
+      total: formatInteger(locale, total),
+    });
+  }
+  return t(locale, "museum.catalogue.home.votedAcquisitions", {
+    voted: formatInteger(locale, voted),
+    total: formatInteger(locale, total),
+  });
+}
+
+/** The path's count of voted acquisitions, under its definition. */
+function VotedLine({ path }: { readonly path: MechanismPath }) {
+  const text = votedSummary(path);
+  if (text === null) return null;
+  return (
+    <p className="tw-m-0 tw-mt-2 tw-max-w-2xl tw-text-base tw-leading-7 tw-text-iron-300">
+      {text}
+    </p>
+  );
 }
 
 type LaneState = "selected" | "preview" | "rest";
@@ -339,6 +385,7 @@ export function HomeMechanism({
   });
   const [preview, setPreview] = useState<AcquisitionPath | null>(null);
   const [announcement, setAnnouncement] = useState("");
+  const panel = useRef<HTMLDivElement>(null);
 
   const selectedPath =
     paths.find((path) => path.path === selection.path) ?? paths[0];
@@ -377,6 +424,7 @@ export function HomeMechanism({
 
   const selectWork = (path: MechanismPath, work: MechanismWork) => {
     setSelection({ kind: "work", path: path.path, workId: work.id });
+    revealPanel(panel);
     setAnnouncement(
       t(locale, "museum.catalogue.home.announceWork", {
         work: work.caption,
@@ -569,10 +617,11 @@ export function HomeMechanism({
 
       {selectedPath === undefined ? null : (
         <div
+          ref={panel}
           id={panelId}
           role="region"
           aria-labelledby={headingId}
-          className="tw-mt-10 tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-primary-400/50 tw-pt-6"
+          className="tw-mt-10 tw-scroll-mb-6 tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-primary-400/50 tw-pt-6"
         >
           <h3
             id={headingId}
@@ -583,6 +632,7 @@ export function HomeMechanism({
           <p className="tw-m-0 tw-mt-2 tw-max-w-2xl tw-text-base tw-leading-7 tw-text-iron-300">
             {t(locale, DEFINITION_KEYS[selectedPath.path])}
           </p>
+          {selectedWork === null ? <VotedLine path={selectedPath} /> : null}
           {selectedWork === null ? null : (
             <p className="tw-m-0 tw-mt-5 tw-text-base tw-leading-7 tw-text-iron-100">
               <Link

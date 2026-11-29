@@ -6,6 +6,7 @@ import type {
   Catalogue,
   CatalogueAcquisition,
 } from "@/lib/museum/catalogue/types";
+import { shortenValue } from "@/components/museum/catalogue/explorer";
 import { HomeVerify } from "./HomeVerify";
 import {
   ETHERSCAN_SEPOLIA,
@@ -115,7 +116,7 @@ export function HomeProvenance({
   return (
     <section
       aria-labelledby="museum-home-provenance"
-      className="tw-border tw-border-solid tw-border-iron-800 tw-bg-iron-950 tw-px-5 tw-py-8 sm:tw-px-8 sm:tw-py-10 lg:tw-px-12"
+      className="tw-rounded-xl tw-border tw-border-solid tw-border-iron-800 tw-bg-iron-950 tw-px-5 tw-py-8 sm:tw-px-8 sm:tw-py-10 lg:tw-px-12"
     >
       <h2 id="museum-home-provenance" className={SECTION_HEADING}>
         {t(locale, "museum.catalogue.home.provenanceHeading")}
@@ -136,9 +137,16 @@ export function HomeProvenance({
               href={`${ETHERSCAN_SEPOLIA}/address/${source.registryAddress}`}
               target="_blank"
               rel="noopener noreferrer"
+              title={source.registryAddress}
               className={`${TEXT_LINK} tw-break-all tw-font-mono tw-text-sm`}
             >
-              {source.registryAddress}
+              {/* On a phone the address is shortened rather than broken. */}
+              <span className="sm:tw-hidden">
+                {shortenValue(source.registryAddress, 10, 8)}
+              </span>
+              <span className="tw-hidden sm:tw-inline">
+                {source.registryAddress}
+              </span>
             </a>
           </dd>
         </dl>

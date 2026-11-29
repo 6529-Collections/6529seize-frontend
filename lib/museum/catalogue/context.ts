@@ -95,8 +95,12 @@ export interface CatalogueContext extends TextContext {
   readonly artistDrafts: readonly ArtistDraft[];
   readonly artistBySubject: ReadonlyMap<string, ArtistDraft>;
   readonly decisionDrafts: readonly DecisionDraft[];
+  /** Each acquisition group's unique address segment, by group index. */
+  readonly acquisitionSlugs: readonly string[];
   readonly acquisitionLinks: readonly CatalogueLink[];
   readonly seriesRecords: readonly Rec[];
+  /** Each series record's unique address segment, by subject. */
+  readonly seriesSlugs: ReadonlyMap<string, string>;
 }
 
 export function baseContext(view: OnchainMuseumView): BaseContext {

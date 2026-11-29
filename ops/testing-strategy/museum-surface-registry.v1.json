@@ -396,6 +396,10 @@
       "surface_ids": ["museum.shell"]
     },
     {
+      "file": "components/museum/catalogue/RevealHashTarget.tsx",
+      "surface_ids": ["museum.shell"]
+    },
+    {
       "file": "components/museum/catalogue/SearchBox.tsx",
       "surface_ids": ["museum.shell"]
     },
@@ -494,11 +498,11 @@
         "museum.acquisition",
         "museum.series",
         "museum.decision",
-        "museum.policy",
         "museum.essay",
         "museum.home",
         "museum.search",
-        "museum.collection"
+        "museum.collection",
+        "museum.about.proposition"
       ]
     },
     {

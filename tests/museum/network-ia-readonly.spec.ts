@@ -44,7 +44,11 @@ const LAZY_FIXTURE_PNG = Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAAAQAAAADCAIAAAA7ljmRAAAAEElEQVR42mNocFCAIwacHADRZwqBjaeolwAAAABJRU5ErkJggg==",
   "base64"
 );
-/** Address prefixes of the catalogue's kind pages. */
+/**
+ * Address prefixes of the catalogue's kind pages. Policies are not listed: a
+ * policy has a page only once a recorded decision adopts it, and when one
+ * does, About (one click from home) lists it.
+ */
 const KIND_PREFIXES = [
   "/museum/network/works/",
   "/museum/network/artists/",
@@ -52,7 +56,6 @@ const KIND_PREFIXES = [
   "/museum/network/acquisitions/",
   "/museum/network/series/",
   "/museum/network/decisions/",
-  "/museum/network/policies/",
   "/museum/network/essays/",
 ] as const;
 /** Where each index's items live; About has no items of its own. */
@@ -493,4 +496,36 @@ test.describe("Museum catalogue templates at 390 and 1440 px @surface @readonly"
       await expectNoDeadMuseumLinks(page);
     });
   }
+
+  test("renders the policy template without cut-off content", async ({
+    page,
+  }) => {
+    // A policy has a page only once a recorded decision adopts it, so its
+    // address comes from About's Policies list rather than a fixed slug.
+    await openMuseumAcceptanceRoute(page, "/museum/network/about");
+    const policiesHeading = page
+      .getByRole("main")
+      .getByRole("heading", { level: 3, name: "Policies", exact: true });
+    test.skip(
+      (await policiesHeading.count()) === 0,
+      "No recorded decision adopts a policy yet, so no policy page exists."
+    );
+    const policyLink = page
+      .getByRole("main")
+      .getByRole("heading", { level: 3, name: "Policies", exact: true })
+      .locator("xpath=..")
+      .getByRole("link")
+      .first();
+    const name = (await policyLink.innerText()).trim();
+    const href = await policyLink.getAttribute("href");
+    expect(href).toMatch(/^\/museum\/network\/policies\/[^/]+$/u);
+    await openMuseumAcceptanceRoute(page, href ?? "");
+    await expectMuseumNavigation(page, { label: "Decisions", exact: false });
+    await expectMuseumHeading(page, name);
+    await expect(page).toHaveTitle(museumDocumentTitle(name));
+    await expectMuseumColophon(page);
+    await expectMuseumGeometryAcceptance(page);
+    await expectMuseumRecordAtFoot(page);
+    await expectNoDeadMuseumLinks(page);
+  });
 });

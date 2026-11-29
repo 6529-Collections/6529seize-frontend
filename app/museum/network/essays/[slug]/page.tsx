@@ -63,6 +63,7 @@ export async function generateMetadata({
       title: t(locale, "museum.catalogue.essays.title"),
       description: t(locale, "museum.catalogue.essays.description"),
       path: museumRoutes.essays,
+      robots: { index: false },
     });
   }
   const { essay } = loaded;

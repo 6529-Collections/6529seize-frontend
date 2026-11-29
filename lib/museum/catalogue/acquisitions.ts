@@ -5,7 +5,6 @@ import type { CatalogueContext, DecisionDraft } from "./context";
 import { decisionDate, decisionId } from "./decisions";
 import { eventSteps, eventsFor, fundingOf, recordLinesFor } from "./events";
 import {
-  acquisitionSlugOf,
   acquisitionTitleOf,
   groupOfAbout,
   groupOfPath,
@@ -353,7 +352,7 @@ function catalogueAcquisition(
     ? subjects.filter((record) => entityKind(record) !== "work")
     : group;
   return {
-    slug: acquisitionSlugOf(context.view, group),
+    slug: context.acquisitionSlugs[index]!,
     href: link.href,
     title: link.label,
     accessionNumber:

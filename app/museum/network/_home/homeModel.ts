@@ -266,23 +266,77 @@ function lastSegment(href: string): string {
   );
 }
 
-/** The Collection showing one acquisition's works. */
-export function collectionForAcquisition(href: string): string {
-  return `${museumRoutes.collection}?acquisition=${encodeURIComponent(
+/** The Collection filtered by one facet, from the item's Museum address. */
+function collectionFilteredBy(key: "acquisition" | "artist", href: string) {
+  return `${museumRoutes.collection}?${key}=${encodeURIComponent(
     lastSegment(href)
   )}`;
 }
 
+/** The Collection showing one acquisition's works. */
+function collectionForAcquisition(href: string): string {
+  return collectionFilteredBy("acquisition", href);
+}
+
+/** The one link every work shares, if there is one. */
+function sharedLink<T>(
+  works: readonly CatalogueWork[],
+  candidates: readonly T[],
+  covers: (candidate: T, work: CatalogueWork) => boolean
+): T | null {
+  return (
+    candidates.find((candidate) =>
+      works.every((work) => covers(candidate, work))
+    ) ?? null
+  );
+}
+
 /**
- * Where "+N more works" leads: the Collection filtered to the path's
- * acquisition when it has exactly one, else the Acquisitions index.
+ * Where "+N more works" leads, for the `works` it stands for: the Collection
+ * filtered to one acquisition, or else to one artist, when the works are all
+ * in the Collection and that one filter shows them all; otherwise the page
+ * of the path's largest acquisition (an open call's selection, not yet in
+ * the Collection, is listed there), or the Acquisitions index.
  */
 export function moreWorksHref(
-  acquisitions: readonly CatalogueAcquisition[]
+  acquisitions: readonly CatalogueAcquisition[],
+  works: readonly CatalogueWork[]
 ): string {
-  const [only, ...others] = acquisitions;
-  if (only === undefined || others.length > 0) return museumRoutes.acquisitions;
-  return collectionForAcquisition(only.href);
+  if (
+    works.length > 0 &&
+    works.every((work) => workStage(work) === "collection")
+  ) {
+    const acquisition = sharedLink(works, acquisitions, (candidate, work) =>
+      candidate.works.some((item) => item.id === work.id)
+    );
+    if (acquisition !== null) return collectionForAcquisition(acquisition.href);
+    const artist = sharedLink(
+      works,
+      works[0]?.artists ?? [],
+      (candidate, work) =>
+        work.artists.some((item) => item.href === candidate.href)
+    );
+    if (artist !== null) return collectionFilteredBy("artist", artist.href);
+  }
+  const largest = [...acquisitions].sort(
+    (left, right) => right.works.length - left.works.length
+  )[0];
+  return largest === undefined ? museumRoutes.acquisitions : largest.href;
+}
+
+/**
+ * How many of the acquisitions rest on a decision of the 6529 Network (a
+ * Wave vote); the others were decided by the Museum alone.
+ */
+export function votedAcquisitionCount(
+  acquisitions: readonly CatalogueAcquisition[],
+  decisions: ReadonlyMap<string, CatalogueDecision>
+): number {
+  return acquisitions.filter((acquisition) =>
+    acquisition.decisions.some(
+      (link) => decisions.get(link.href)?.decidedBy === "network"
+    )
+  ).length;
 }
 
 const WEI_PER_ETHER = 10n ** 18n;
@@ -361,17 +415,30 @@ export function collectionArtistCount(
 }
 
 /**
+ * Acquisitions with a status (in the Collection or coming); an open call's
+ * selection, with no status yet, is not counted.
+ */
+export function acquiredCount(
+  acquisitions: readonly CatalogueAcquisition[]
+): number {
+  return acquisitions.filter(
+    (acquisition) =>
+      acquisition.status === "inCollection" || acquisition.status === "coming"
+  ).length;
+}
+
+/**
  * The figures the home page shows, each counting what the page it names
  * shows, in order and only those above zero.
  */
 export function homeCounts(
-  catalogue: Pick<Catalogue, "counts" | "artists" | "essays">
+  catalogue: Pick<Catalogue, "counts" | "artists" | "acquisitions" | "essays">
 ): { readonly key: HomeCountKey; readonly value: number }[] {
   const values: readonly (readonly [HomeCountKey, number])[] = [
     ["worksInCollection", catalogue.counts.worksInCollection],
     ["worksComing", catalogue.counts.worksComing],
     ["artists", collectionArtistCount(catalogue.artists)],
-    ["acquisitions", catalogue.counts.acquisitions],
+    ["acquisitions", acquiredCount(catalogue.acquisitions)],
     ["decisions", catalogue.counts.decisions],
     ["essays", catalogue.essays.length],
   ];

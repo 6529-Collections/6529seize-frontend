@@ -7,11 +7,12 @@ import { setRole } from "./classify";
 import { baseContext, type CatalogueContext } from "./context";
 import { buildDecisions, decisionDraftsOf, policyAdoptions } from "./decisions";
 import {
-  acquisitionSlugOf,
+  acquisitionSlugsOf,
   acquisitionTitleOf,
   groupContext,
   groupOfAbout,
   groupOfPath,
+  seriesSlugsOf,
 } from "./groups";
 import {
   nameKey,
@@ -41,18 +42,22 @@ function catalogueContext(view: OnchainMuseumView): CatalogueContext {
   const artistDrafts = artistDraftsOf(base);
   const texts = textContext(groupContext(base));
   const decisionDrafts = decisionDraftsOf(texts);
+  const acquisitionSlugs = acquisitionSlugsOf(view, texts.groups);
+  const seriesRecords = texts.setRecords.filter(
+    (record) => setRole(record, base.classified) === "series"
+  );
   return {
     ...texts,
     artistDrafts,
     artistBySubject: artistsBySubject(artistDrafts),
     decisionDrafts,
-    acquisitionLinks: texts.groups.map((group) => ({
+    acquisitionSlugs,
+    acquisitionLinks: texts.groups.map((group, index) => ({
       label: acquisitionTitleOf(view, group),
-      href: museumRoutes.acquisition(acquisitionSlugOf(view, group)),
+      href: museumRoutes.acquisition(acquisitionSlugs[index]!),
     })),
-    seriesRecords: texts.setRecords.filter(
-      (record) => setRole(record, base.classified) === "series"
-    ),
+    seriesRecords,
+    seriesSlugs: seriesSlugsOf(view, seriesRecords),
   };
 }
 
@@ -190,9 +195,12 @@ export function buildCatalogue(view: OnchainMuseumView): Catalogue {
   );
   mapProgramRoutes(context);
   const series = buildSeries(context, works);
-  const decisions = buildDecisions(context);
   const adoptions = policyAdoptions(context);
   const policies = buildPolicies(context, adoptions);
+  const decisions = buildDecisions(
+    context,
+    new Map(policies.map((policy) => [policy.proof.subjectId, policy.href]))
+  );
   const essays = buildEssays(context);
   mapDocumentRoutes(context, workBySubject);
   mapStudyRoutes(context, artists, series);

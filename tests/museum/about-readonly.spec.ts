@@ -15,7 +15,6 @@ import {
   MUSEUM_COLD_LOAD_TIMEOUT_MS,
   MUSEUM_NAVIGATION_NAME,
   museumDocumentTitle,
-  museumLinksOnPage,
   openMuseumAcceptanceRoute,
 } from "../support/museumReleaseAcceptance";
 
@@ -141,12 +140,31 @@ test.describe("Museum About @surface @readonly", () => {
         luminance(hierarchy.body.color)
       );
 
-      // Policies are listed under Decisions and About.
-      const links = await museumLinksOnPage(page);
-      expect(
-        links.some((href) => href.startsWith("/museum/network/policies/")),
-        "About must link the Museum's policies"
-      ).toBe(true);
+      // Policies are listed under Decisions and About. A policy has a page
+      // only once a recorded decision adopts it, so the list appears only
+      // when the registry holds an adopted policy; when it does, every link
+      // in it opens a policy page.
+      const policiesHeading = page
+        .getByRole("main")
+        .getByRole("heading", { level: 3, name: "Policies", exact: true });
+      if ((await policiesHeading.count()) > 0) {
+        await expect(policiesHeading).toBeVisible();
+        const policyLinks = page
+          .getByRole("main")
+          .getByRole("heading", { level: 3, name: "Policies", exact: true })
+          .locator("xpath=..")
+          .getByRole("link");
+        await expect(policyLinks.first()).toBeVisible();
+        const policyHrefs = await policyLinks.evaluateAll((anchors) =>
+          anchors.map((anchor) => new URL((anchor as HTMLAnchorElement).href).pathname)
+        );
+        expect(
+          policyHrefs.every((href) =>
+            href.startsWith("/museum/network/policies/")
+          ),
+          "About's Policies list must link the Museum's policy pages"
+        ).toBe(true);
+      }
       // The GitHub-backed source panel is retired with the GitHub publication.
       await expect(
         page.getByRole("link", { name: "Propose an edit", exact: true })

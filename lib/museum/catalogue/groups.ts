@@ -5,7 +5,7 @@ import {
 } from "@/lib/museum/onchain/fields";
 import type { OnchainMuseumView } from "@/lib/museum/onchain/presentation";
 import { setRole } from "./classify";
-import type { BaseContext, GroupContext } from "./context";
+import type { BaseContext, CatalogueContext, GroupContext } from "./context";
 import { sourceIds } from "./observations";
 import {
   catalogueSlug,
@@ -14,7 +14,9 @@ import {
   nameKey,
   oldRoute,
   uniqueBy,
+  uniqueSlugs,
   type Rec,
+  type SlugCandidate,
 } from "./recordFields";
 import { membersOf, related, titleOf, workOf } from "./recordViews";
 import { museumRoutes } from "./routes";
@@ -274,19 +276,34 @@ export function groupOfWork(context: GroupContext, work: Rec): number {
   return index.get(work.subjectId) ?? -1;
 }
 
-export function acquisitionSlugOf(
+function acquisitionSlugCandidate(
   view: OnchainMuseumView,
   group: readonly Rec[]
-): string {
+): SlugCandidate {
   for (const record of group) {
     const fromRoute = lastSegment(oldRoute(record), "acquisitions");
-    if (fromRoute !== null) return fromRoute;
+    if (fromRoute !== null)
+      return { slug: fromRoute, fixed: true, localId: localIdOf(record) };
   }
   const named =
     group.find(
       (record) => identifiersOf(record, "accession_number").length === 0
     ) ?? group[0]!;
-  return catalogueSlug(titleOf(view, named), localIdOf(named) ?? "");
+  return {
+    slug: catalogueSlug(titleOf(view, named), localIdOf(named) ?? ""),
+    fixed: false,
+    localId: localIdOf(named),
+  };
+}
+
+/** Each acquisition group's address segment, unique among the groups. */
+export function acquisitionSlugsOf(
+  view: OnchainMuseumView,
+  groups: readonly (readonly Rec[])[]
+): string[] {
+  return uniqueSlugs(
+    groups.map((group) => acquisitionSlugCandidate(view, group))
+  );
 }
 
 export function acquisitionTitleOf(
@@ -303,19 +320,49 @@ export function acquisitionTitleOf(
   return titleOf(view, named);
 }
 
-export function seriesSlugOf(view: OnchainMuseumView, record: Rec): string {
+function seriesSlugCandidate(
+  view: OnchainMuseumView,
+  record: Rec
+): SlugCandidate {
+  const fromRoute = lastSegment(oldRoute(record), "projects");
+  return {
+    slug:
+      fromRoute ?? catalogueSlug(titleOf(view, record), localIdOf(record) ?? ""),
+    fixed: fromRoute !== null,
+    localId: localIdOf(record),
+  };
+}
+
+/** Each series record's address segment, unique among them, by subject. */
+export function seriesSlugsOf(
+  view: OnchainMuseumView,
+  records: readonly Rec[]
+): Map<string, string> {
+  const slugs = uniqueSlugs(
+    records.map((record) => seriesSlugCandidate(view, record))
+  );
+  return new Map(
+    records.map((record, index) => [record.subjectId, slugs[index]!])
+  );
+}
+
+/** A series record's address segment: its unique one, else its own. */
+export function seriesSlugOf(
+  context: Pick<CatalogueContext, "view" | "seriesSlugs">,
+  record: Rec
+): string {
   return (
-    lastSegment(oldRoute(record), "projects") ??
-    catalogueSlug(titleOf(view, record), localIdOf(record) ?? "")
+    context.seriesSlugs.get(record.subjectId) ??
+    seriesSlugCandidate(context.view, record).slug
   );
 }
 
 export function seriesLinkOf(
-  view: OnchainMuseumView,
+  context: Pick<CatalogueContext, "view" | "seriesSlugs">,
   record: Rec
 ): CatalogueLink {
   return {
-    label: titleOf(view, record),
-    href: museumRoutes.series(seriesSlugOf(view, record)),
+    label: titleOf(context.view, record),
+    href: museumRoutes.series(seriesSlugOf(context, record)),
   };
 }

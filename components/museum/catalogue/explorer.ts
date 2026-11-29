@@ -3,6 +3,13 @@ import { DEFAULT_MEDIA_RESOLVER_ENDPOINT } from "@/lib/media/decentralized-media
 /** The registry lives on Sepolia; its explorer is Sepolia Etherscan. */
 const SEPOLIA_ETHERSCAN = "https://sepolia.etherscan.io";
 
+/** The Museum's tokens live on Ethereum mainnet; its explorer is Etherscan. */
+const ETHERSCAN = "https://etherscan.io";
+
+export function ethereumAddressUrl(address: string): string {
+  return `${ETHERSCAN}/address/${address}`;
+}
+
 export function sepoliaAddressUrl(address: string): string {
   return `${SEPOLIA_ETHERSCAN}/address/${address}`;
 }

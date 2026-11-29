@@ -1,4 +1,4 @@
-import type { Hex } from "viem";
+import { getAddress, type Hex } from "viem";
 import {
   asRecord,
   bodyOf,
@@ -142,6 +142,36 @@ export function proofOf(record: Rec): RecordProof {
   };
 }
 
+/** "eip155:1:0x…": a CAIP-10 account on Ethereum mainnet. */
+const MAINNET_ACCOUNT = /^eip155:1:(0x[0-9a-fA-F]{40})$/u;
+
+/**
+ * The custody account the records name most often
+ * (`chain_identity.custody_account`, on Ethereum mainnet), checksummed;
+ * null when no record names one.
+ */
+function custodyAccountOf(records: readonly Rec[]): string | null {
+  const counts = new Map<string, number>();
+  for (const record of records) {
+    const identity = asRecord(museumExt(record)?.["chain_identity"]);
+    const account = identity?.["custody_account"];
+    if (typeof account !== "string") continue;
+    const address = MAINNET_ACCOUNT.exec(account.trim())?.[1];
+    if (address === undefined) continue;
+    const key = address.toLowerCase();
+    counts.set(key, (counts.get(key) ?? 0) + 1);
+  }
+  let best: string | null = null;
+  let bestCount = 0;
+  for (const [address, count] of counts) {
+    if (count > bestCount) {
+      best = address;
+      bestCount = count;
+    }
+  }
+  return best === null ? null : getAddress(best);
+}
+
 export function sourceOf(view: OnchainMuseumView): CatalogueSource {
   const { snapshot } = view;
   const registry = snapshot.registry as unknown as Record<string, unknown>;
@@ -155,6 +185,7 @@ export function sourceOf(view: OnchainMuseumView): CatalogueSource {
     verified: snapshot.counts.verified,
     releases: snapshot.registry.releases.length,
     loadedAt: snapshot.loadedAt,
+    custodyAccount: custodyAccountOf(snapshot.records),
   };
 }
 
@@ -200,6 +231,41 @@ export function catalogueSlug(value: string, fallback: string): string {
       .replaceAll(/[^a-z0-9]+/gu, "-")
       .replaceAll(/^-|-$/gu, "");
   return fold(value) || fold(fallback) || "item";
+}
+
+/** An item's preferred address segment, before de-duplication. */
+export interface SlugCandidate {
+  readonly slug: string;
+  /** True when an old address fixes the slug; it is kept before any other. */
+  readonly fixed: boolean;
+  /** The record's local id, the suffix on a collision. */
+  readonly localId: string | null;
+}
+
+/**
+ * One unique address segment per candidate, in order, among items that share
+ * an address space. Slugs an old address fixes are claimed first, so those
+ * addresses keep working; a slug that collides takes the item's local id
+ * (`casey-reas-art-0042`), else a number.
+ */
+export function uniqueSlugs(candidates: readonly SlugCandidate[]): string[] {
+  const used = new Set<string>();
+  const slugs: Array<string | undefined> = candidates.map((candidate) => {
+    if (!candidate.fixed || used.has(candidate.slug)) return undefined;
+    used.add(candidate.slug);
+    return candidate.slug;
+  });
+  return candidates.map((candidate, index) => {
+    const claimed = slugs[index];
+    if (claimed !== undefined) return claimed;
+    const base = candidate.slug;
+    let slug = base;
+    if (used.has(slug) && candidate.localId !== null)
+      slug = catalogueSlug(`${base} ${candidate.localId}`, base);
+    for (let count = 2; used.has(slug); count += 1) slug = `${base}-${count}`;
+    used.add(slug);
+    return slug;
+  });
 }
 
 /** `decodeURIComponent` that returns the input when it is not valid percent-encoding. */

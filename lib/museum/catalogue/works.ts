@@ -225,7 +225,7 @@ function workSeries(context: CatalogueContext, record: Rec): CatalogueLink[] {
       ),
     ].filter((item) => setRole(item, context.classified) === "series"),
     (item) => item.subjectId
-  ).map((item) => seriesLinkOf(context.view, item));
+  ).map((item) => seriesLinkOf(context, item));
 }
 
 /** The work's extended catalogue entry and its short wall label. */

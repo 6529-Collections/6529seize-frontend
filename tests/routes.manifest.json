@@ -1559,9 +1559,9 @@
     },
     "/museum/network/policies/[slug]": {
       "classification": "fixture",
-      "fixture": {
-        "staging": "/museum/network/policies/donation-acceptance",
-        "production": "/museum/network/policies/donation-acceptance"
+      "fixtureOmissions": {
+        "staging": "A policy has a page only once a recorded decision adopts it; no decision in the registry's published releases adopts one yet.",
+        "production": "A policy has a page only once a recorded decision adopts it; no decision in the registry's published releases adopts one yet."
       },
       "family": "museum-publication"
     },

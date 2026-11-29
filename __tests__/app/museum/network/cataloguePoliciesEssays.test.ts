@@ -15,6 +15,7 @@ import type {
   CatalogueEssay,
   CataloguePolicy,
 } from "@/lib/museum/catalogue/types";
+import { acquisition, artist, work } from "./home/fixture";
 
 function policy(overrides: Partial<CataloguePolicy> = {}): CataloguePolicy {
   return {
@@ -55,22 +56,31 @@ const decisions = [
     id: "12",
     href: "/museum/network/decisions/12",
     date: "2026-10-02",
+    type: "policyAdoption",
+    title: "Collecting policy",
+    decidedBy: "museum",
   },
 ] as unknown as CatalogueDecision[];
 
 describe("policy facts", () => {
-  it("dates the adoption from the adopting decision", () => {
+  it("names and dates the adoption from the adopting decision", () => {
     expect(policyAdoption(policy(), decisions)).toEqual({
       decision: {
-        label: "Adopt a collecting policy",
+        label: "Policy adoption: Collecting policy",
         href: "/museum/network/decisions/12",
       },
       date: "2026-10-02",
     });
   });
 
-  it("keeps the decision without a date when the catalogue lacks it", () => {
-    expect(policyAdoption(policy(), [])?.date).toBeNull();
+  it("keeps the link's label and no date when the catalogue lacks the decision", () => {
+    expect(policyAdoption(policy(), [])).toEqual({
+      decision: {
+        label: "Adopt a collecting policy",
+        href: "/museum/network/decisions/12",
+      },
+      date: null,
+    });
   });
 
   it("returns null for a policy with no adopting decision", () => {
@@ -162,22 +172,38 @@ describe("essays", () => {
 });
 
 describe("about figures", () => {
-  it("shows only the counts the records hold", () => {
+  it("counts what the home page counts, and only what the records hold", () => {
     const counts = {
-      works: 36,
-      worksInCollection: 29,
+      works: 29,
+      worksInCollection: 13,
       worksComing: 0,
       artists: 23,
       acquisitions: 4,
-      decisions: 4,
+      decisions: 6,
       texts: 186,
       records: 589,
     } satisfies CatalogueCounts;
-    expect(aboutFigures(counts)).toEqual([
-      { label: "museum.catalogue.about.count.inCollection", value: 29 },
-      { label: "museum.catalogue.about.count.artists", value: 23 },
-      { label: "museum.catalogue.about.count.acquisitions", value: 4 },
-      { label: "museum.catalogue.about.count.decisions", value: 4 },
+    const held = work("held");
+    const picked = work("picked", { status: null });
+    expect(
+      aboutFigures({
+        counts,
+        artists: [
+          artist("Casey Reas", [], { works: [held] }),
+          artist("Open Call Artist", [], { works: [picked] }),
+        ],
+        acquisitions: [
+          acquisition("reas", "gift", [held]),
+          acquisition("keys-and-gates", "openCall", [picked], {
+            status: null,
+          }),
+        ],
+      })
+    ).toEqual([
+      { label: "museum.catalogue.about.count.inCollection", value: 13 },
+      { label: "museum.catalogue.about.count.artists", value: 1 },
+      { label: "museum.catalogue.about.count.acquisitions", value: 1 },
+      { label: "museum.catalogue.about.count.decisions", value: 6 },
     ]);
   });
 });

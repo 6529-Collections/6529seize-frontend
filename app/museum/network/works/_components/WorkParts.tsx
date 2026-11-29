@@ -30,18 +30,30 @@ const SECTION_HEADING =
 const NESTED_HEADINGS =
   "[&_h3]:tw-scroll-mt-24 [&_h3]:tw-text-xl [&_h3]:tw-leading-snug [&_h4]:tw-scroll-mt-24 [&_h4]:tw-text-lg [&_h4]:tw-leading-snug";
 
-/** A titled section; the title is a noun in sentence case. */
+/**
+ * A titled section; the title is a noun in sentence case. A section of
+ * work cards passes `nestedHeadings={false}` so card captions keep their
+ * own size.
+ */
 export function Section({
   id,
   title,
   children,
-}: Readonly<{ id: string; title: string; children: ReactNode }>) {
+  nestedHeadings = true,
+}: Readonly<{
+  id: string;
+  title: string;
+  children: ReactNode;
+  nestedHeadings?: boolean;
+}>) {
   return (
     <section aria-labelledby={id} className="tw-mb-14 tw-min-w-0">
       <h2 id={id} className={SECTION_HEADING}>
         {title}
       </h2>
-      <div className={`tw-min-w-0 ${NESTED_HEADINGS}`}>{children}</div>
+      <div className={`tw-min-w-0 ${nestedHeadings ? NESTED_HEADINGS : ""}`}>
+        {children}
+      </div>
     </section>
   );
 }
@@ -160,7 +172,7 @@ function RecordLine({
   const layout =
     line.text === null
       ? null
-      : catalogueTextLayout(line.text, `record-${index}`);
+      : catalogueTextLayout(line.text, `record-${index}`, { record: true });
   return (
     <li className="tw-border-x-0 tw-border-b tw-border-t-0 tw-border-solid tw-border-iron-800 tw-py-1">
       <details>

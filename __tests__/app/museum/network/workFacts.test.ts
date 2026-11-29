@@ -148,7 +148,7 @@ describe("work metadata", () => {
   it("writes a description of 110 to 160 characters from the parts present", () => {
     const text = workDescription(work({}));
     expect(text).toBe(
-      "CENTURY #31 by Casey Reas, 2021. On-chain generative software. In the collection of the 6529 Network Museum. Gift of Casey Reas, 2026."
+      "CENTURY #31 by Casey Reas, 2021. On-chain generative software. In the Collection of the 6529 Network Museum. Gift of Casey Reas, 2026."
     );
     expect(text.length).toBeGreaterThanOrEqual(110);
     expect(text.length).toBeLessThanOrEqual(DESCRIPTION_MAX);
@@ -165,7 +165,7 @@ describe("work metadata", () => {
       })
     );
     expect(text).toBe(
-      "CENTURY #31. Coming to the collection of the 6529 Network Museum. Part of The Casey Reas gift."
+      "CENTURY #31. Coming to the Collection of the 6529 Network Museum. Part of The Casey Reas gift."
     );
     expect(
       workDescription(
@@ -193,7 +193,7 @@ describe("work metadata", () => {
     const longMedium = "x".repeat(90);
     const text = workDescription(work({ medium: longMedium }));
     expect(text).toBe(
-      "CENTURY #31 by Casey Reas, 2021. In the collection of the 6529 Network Museum. Gift of Casey Reas, 2026. Part of The Casey Reas gift."
+      "CENTURY #31 by Casey Reas, 2021. In the Collection of the 6529 Network Museum. Gift of Casey Reas, 2026. Part of The Casey Reas gift."
     );
     const real = workDescription(
       work({
@@ -203,7 +203,7 @@ describe("work metadata", () => {
       })
     );
     expect(real).toBe(
-      "CENTURY #31 by Casey Reas, 2021. On-chain generative software associated with an ERC-721 token on Ethereum. In the collection of the 6529 Network Museum."
+      "CENTURY #31 by Casey Reas, 2021. On-chain generative software associated with an ERC-721 token on Ethereum. In the Collection of the 6529 Network Museum."
     );
     expect(real.length).toBeLessThanOrEqual(DESCRIPTION_MAX);
     expect(

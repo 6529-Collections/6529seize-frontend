@@ -23,6 +23,7 @@ import {
   collectionWorks,
   filterWorks,
   hasActiveFilters,
+  hasUnavailableFilter,
   parseCollectionQuery,
   queryKey,
   type CollectionFilter,
@@ -176,9 +177,12 @@ export default async function MuseumCollectionPage({
   }
   const works = collectionWorks(state.catalogue.works);
   const available = collectionFilters(works);
-  const query = parseCollectionQuery(await searchParams, available);
-  const filtered = hasActiveFilters(query);
-  const shown = filterWorks(works, query);
+  const params = await searchParams;
+  const query = parseCollectionQuery(params, available);
+  // A filter value the Collection does not offer matches no work.
+  const unavailable = hasUnavailableFilter(params, query);
+  const filtered = unavailable || hasActiveFilters(query);
+  const shown = unavailable ? [] : filterWorks(works, query);
   const title = t(locale, "museum.catalogue.collection.title");
 
   return (
@@ -212,7 +216,12 @@ export default async function MuseumCollectionPage({
       </p>
       {shown.length === 0 && filtered ? (
         <p className="tw-m-0 tw-text-base tw-leading-7 tw-text-iron-200">
-          {t(locale, "museum.catalogue.collection.empty")}{" "}
+          {t(
+            locale,
+            unavailable
+              ? "museum.catalogue.collection.emptyUnavailable"
+              : "museum.catalogue.collection.empty"
+          )}{" "}
           <Link href={museumRoutes.collection} className={TEXT_LINK}>
             {t(locale, "museum.catalogue.collection.allWorks")}
           </Link>

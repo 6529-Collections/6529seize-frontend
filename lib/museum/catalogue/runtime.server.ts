@@ -31,7 +31,14 @@ async function loadCatalogue(): Promise<CatalogueLoadState> {
         status: "ready",
         catalogue: buildCatalogue(onchainMuseumView(state.snapshot)),
       };
-    } catch {
+    } catch (error) {
+      // Logged once per snapshot: the failure is cached with it below. Only
+      // the error's own name and message, which hold no request data.
+      const detail =
+        error instanceof Error
+          ? `${error.name}: ${error.message}`
+          : "unknown error";
+      console.error(`[museum] catalogue build failed: ${detail}`);
       built = { status: "unavailable", errorCode: "catalogue_build_failed" };
     }
     catalogues.set(state.snapshot, built);

@@ -106,6 +106,7 @@
   "museum.catalogue.shell.live.frameTitle": "{caption}, running live",
   "museum.catalogue.shell.live.fullScreen": "Full screen",
   "museum.catalogue.shell.live.open": "Generator page",
+  "museum.catalogue.shell.newTab": "(opens in a new tab)",
   "museum.catalogue.shell.live.fullScreenUnavailable": "This browser cannot show the work full screen.",
   "museum.catalogue.shell.decisionName.giftAcceptance": "Gift acceptance: {title}",
   "museum.catalogue.shell.decisionName.purchase": "Purchase: {title}",
@@ -121,8 +122,8 @@
   "museum.catalogue.shell.record.kind.work": "Work record",
   "museum.catalogue.shell.record.kind.agent": "Artist record",
   "museum.catalogue.shell.record.kind.group": "Organization record",
-  "museum.catalogue.shell.record.kind.set": "Acquisition or lot record",
-  "museum.catalogue.shell.record.kind.collection": "Collection or series record",
+  "museum.catalogue.shell.record.kind.set": "Acquisition or series record",
+  "museum.catalogue.shell.record.kind.collection": "Collection record",
   "museum.catalogue.shell.record.kind.digitalObject": "Media record",
   "museum.catalogue.shell.record.kind.apiStatus": "Vote result",
   "museum.catalogue.shell.record.kind.condition": "Condition report",
@@ -130,6 +131,6 @@
   "museum.catalogue.shell.record.kind.transfer": "Transfer",
   "museum.catalogue.shell.record.kind.sale": "Payment",
   "museum.catalogue.shell.record.kind.mint": "Mint",
-  "museum.catalogue.shell.record.intro": "This page is computed from the record below, kept on the 6529 Provenance registry.",
+  "museum.catalogue.shell.record.intro": "This page is drawn from the record below, kept on the 6529 Provenance registry.",
   "museum.catalogue.shell.record.introLink": "How the records are checked"
 }

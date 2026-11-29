@@ -16,6 +16,8 @@ interface ArtworkViewerProps {
   readonly image: CatalogueImage;
   /** Caption text for the dialog's accessible name: "Artist, Title, date". */
   readonly caption: string;
+  /** The work's copyright line, set under the full-screen caption. */
+  readonly copyright?: string | null;
   /** `hero` fills the page width; `card` is a thumbnail. */
   readonly size: "hero" | "card";
   readonly priority?: boolean;
@@ -133,8 +135,14 @@ function CardViewer({
 function HeroViewer({
   image,
   caption,
+  copyright,
   priority,
-}: Readonly<{ image: CatalogueImage; caption: string; priority: boolean }>) {
+}: Readonly<{
+  image: CatalogueImage;
+  caption: string;
+  copyright: string | null;
+  priority: boolean;
+}>) {
   const frame = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
@@ -183,6 +191,7 @@ function HeroViewer({
         <ArtworkZoomDialog
           image={image}
           caption={caption}
+          copyright={copyright}
           previewUrl={state.url}
           previewWidth={state.width}
           onClose={() => {
@@ -206,11 +215,19 @@ function HeroViewer({
 export function ArtworkViewer({
   image,
   caption,
+  copyright = null,
   size,
   priority = false,
 }: ArtworkViewerProps) {
   if (size === "card") {
     return <CardViewer image={image} priority={priority} />;
   }
-  return <HeroViewer image={image} caption={caption} priority={priority} />;
+  return (
+    <HeroViewer
+      image={image}
+      caption={caption}
+      copyright={copyright}
+      priority={priority}
+    />
+  );
 }

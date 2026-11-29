@@ -85,6 +85,7 @@ export async function generateMetadata({
       title: t(locale, "museum.catalogue.decisions.title"),
       description: t(locale, "museum.catalogue.decisions.description"),
       path: museumRoutes.decisions,
+      robots: { index: false },
     });
   }
   const { decision } = loaded;

@@ -1,3 +1,4 @@
+import { decisionName } from "@/components/museum/catalogue/decisionName";
 import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import type {
@@ -20,17 +21,22 @@ export interface PolicyAdoption {
   readonly date: string | null;
 }
 
-/** The decision that adopted a policy, with its date from the decision. */
+/**
+ * The decision that adopted a policy, named as the decisions pages name it
+ * ("Policy adoption: …"), with its date from the decision.
+ */
 export function policyAdoption(
   policy: CataloguePolicy,
   decisions: readonly CatalogueDecision[]
 ): PolicyAdoption | null {
-  if (policy.adoptedBy === null) return null;
-  const decision = decisions.find(
-    (item) => item.href === policy.adoptedBy?.href
-  );
+  const adoptedBy = policy.adoptedBy;
+  if (adoptedBy === null) return null;
+  const decision = decisions.find((item) => item.href === adoptedBy.href);
   return {
-    decision: policy.adoptedBy,
+    decision:
+      decision === undefined
+        ? adoptedBy
+        : { label: decisionName(decision), href: adoptedBy.href },
     date: isoDay(decision?.date ?? null),
   };
 }

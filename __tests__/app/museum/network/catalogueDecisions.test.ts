@@ -115,6 +115,27 @@ describe("decision list", () => {
     ).toEqual({ type: null, outcome: null });
   });
 
+  it("offers a gift vote of the Network apart from the Museum's gift acceptance", () => {
+    const gifts = [
+      decision({ id: "5", decidedBy: "network", type: "giftAcceptance" }),
+      decision({ id: "6", decidedBy: "museum", type: "giftAcceptance" }),
+      decision({ id: "7", decidedBy: "network", type: "purchase" }),
+    ];
+    const options = decisionFilterOptions(gifts);
+    expect(options.types).toEqual(["giftVote", "giftAcceptance", "purchase"]);
+    expect(filterParamValue("giftVote")).toBe("gift-vote");
+    expect(decisionTypeWord("giftVote")).toBe("Gift vote");
+    expect(decisionTypeWord("giftAcceptance")).toBe("Gift acceptance");
+    const vote = parseDecisionFilters({ type: "gift-vote" }, options);
+    expect(vote).toEqual({ type: "giftVote", outcome: null });
+    expect(filterDecisions(gifts, vote).map((item) => item.id)).toEqual(["5"]);
+    expect(
+      filterDecisions(gifts, { type: "giftAcceptance", outcome: null }).map(
+        (item) => item.id
+      )
+    ).toEqual(["6"]);
+  });
+
   it("keeps decisions that match every filter", () => {
     expect(
       filterDecisions(decisions, { type: "giftAcceptance", outcome: null }).map(
@@ -249,6 +270,29 @@ describe("decision lead", () => {
     expect(
       decisionLead(decision({ id: "1", outcome: null, date: null }))
     ).toBeNull();
+  });
+
+  it("names the Museum's act, or only that it recorded a decision it did not adopt", () => {
+    const museum = (outcome: CatalogueDecision["outcome"]) =>
+      decisionLead(
+        decision({
+          id: "9",
+          decidedBy: "museum",
+          outcome,
+          acquisitions: [casey],
+        })
+      );
+    expect(decisionLeadText(museum("adopted")!)).toBe(
+      "On 18 November 2026 the Museum accepted the gift of Seven works by Casey Reas."
+    );
+    expect(decisionLeadText(museum(null)!)).toBe(
+      "On 18 November 2026 the Museum accepted the gift of Seven works by Casey Reas."
+    );
+    for (const outcome of ["notAdopted", "open"] as const) {
+      expect(decisionLeadText(museum(outcome)!)).toBe(
+        "On 18 November 2026 the Museum recorded a decision on Seven works by Casey Reas."
+      );
+    }
   });
 });
 

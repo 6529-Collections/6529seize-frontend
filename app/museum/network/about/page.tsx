@@ -2,7 +2,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
 import { Breadcrumbs } from "@/components/museum/catalogue/Breadcrumbs";
-import { sepoliaAddressUrl } from "@/components/museum/catalogue/explorer";
+import {
+  ethereumAddressUrl,
+  sepoliaAddressUrl,
+  shortenValue,
+} from "@/components/museum/catalogue/explorer";
 import { museumMetadata } from "@/components/museum/catalogue/metadata";
 import { LIST_LINK, TEXT_LINK } from "@/components/museum/catalogue/styles";
 import { compareLocalized, formatInteger } from "@/i18n/format";
@@ -16,6 +20,7 @@ import {
   ReadingHeader,
   ReadingPage,
   ReadingSection,
+  RichMessage,
 } from "../_reading/ReadingParts";
 import { aboutFigures } from "./aboutFigures";
 
@@ -56,7 +61,7 @@ const LINK_ROW =
 
 /** Works, artists and decisions as figures, each only when there are some. */
 function Figures({ catalogue }: Readonly<{ catalogue: Catalogue }>) {
-  const figures = aboutFigures(catalogue.counts);
+  const figures = aboutFigures(catalogue);
   if (figures.length === 0) return null;
   return (
     <dl
@@ -88,6 +93,7 @@ export default async function MuseumAboutPage() {
           compareLocalized(locale, left.title, right.title)
         );
   const registry = catalogue?.source.registryAddress ?? null;
+  const custody = catalogue?.source.custodyAccount ?? null;
   const title = t(locale, "museum.catalogue.about.title");
 
   return (
@@ -106,7 +112,24 @@ export default async function MuseumAboutPage() {
           {t(locale, "museum.catalogue.about.intro")}
         </p>
         <p className={`${PROSE} tw-mt-4`}>
-          {t(locale, "museum.catalogue.about.custody")}
+          {custody === null ? (
+            t(locale, "museum.catalogue.about.custody")
+          ) : (
+            <RichMessage
+              messageKey="museum.catalogue.about.custodyAccount"
+              params={{
+                address: (
+                  <a
+                    href={ethereumAddressUrl(custody)}
+                    rel="noreferrer"
+                    className={TEXT_LINK}
+                  >
+                    {shortenValue(custody)}
+                  </a>
+                ),
+              }}
+            />
+          )}
         </p>
         {catalogue === null ? null : <Figures catalogue={catalogue} />}
       </ReadingHeader>

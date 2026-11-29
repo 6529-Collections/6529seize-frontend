@@ -71,6 +71,9 @@ export async function generateMetadata({
       title: t(locale, "museum.catalogue.acquisitions.title"),
       description: t(locale, "museum.catalogue.acquisitions.description"),
       path: museumRoutes.acquisition(slug),
+      // The registry could not be read (or the page is missing): keep the
+      // stand-in page out of search indexes, as the work page does.
+      robots: { index: false },
     });
   }
   return museumMetadata({

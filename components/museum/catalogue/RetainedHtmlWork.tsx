@@ -66,8 +66,16 @@ function pathGatewayBase(url: string): string | null {
 }
 
 /**
- * Reads the entry document from the Museum's resolver, then the public path
- * gateways, and checks a raw CID's bytes against its digest.
+ * Reads the entry document by CID from the Museum's gateway list (its
+ * resolver, then the public path gateways), and points the document's files
+ * at the gateway that answered, by CID, so every file the book loads comes
+ * from the same retained copies.
+ *
+ * The entry document is hash-checked only when its address is a raw CID
+ * (raw codec, SHA-256, no path below it): that CID is the digest of the
+ * bytes. A file inside a folder CID, or a dag-pb file, is named by a DAG a
+ * browser cannot check without fetching and decoding its blocks, so it is
+ * read from the gateway unchecked.
  */
 async function fetchRetained(target: IpfsTarget): Promise<Fetched> {
   const address =
@@ -113,9 +121,11 @@ async function fetchRetained(target: IpfsTarget): Promise<Fetched> {
 /**
  * An HTML work, such as a book, whose recorded address is a Pinata gateway
  * that no longer serves it. The entry document comes from the Museum's
- * working IPFS gateway, its Pinata links point there, and it runs in a
- * sandboxed `srcdoc` frame (scripts only, no same-origin access). Full
- * screen sits under its left edge, with a link to the book on that gateway.
+ * working IPFS gateway, its Pinata and relative links point there, and it
+ * renders in a sandboxed `srcdoc` frame (no same-origin access). The frame
+ * inherits this page's CSP, so the book's own scripts may not run; its text,
+ * images and videos do. Full screen sits under its left edge, with a link to
+ * the book on that gateway.
  */
 export function RetainedHtmlWork({
   cid,
@@ -217,8 +227,16 @@ export function RetainedHtmlWork({
                 />
                 {t(locale, "museum.catalogue.shell.live.fullScreen")}
               </button>
-              <a href={state.pageUrl} rel="noreferrer" className={TEXT_LINK}>
+              <a
+                href={state.pageUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={TEXT_LINK}
+              >
                 {t(locale, "museum.catalogue.work.viewer.htmlPage")}
+                <span className="tw-sr-only">
+                  {` ${t(locale, "museum.catalogue.shell.newTab")}`}
+                </span>
               </a>
             </>
           ) : null}

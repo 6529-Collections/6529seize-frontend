@@ -12,7 +12,11 @@ import {
   markdownExcerpt,
   museumDate,
 } from "../_reading/museumText";
-import type { DecisionType } from "./decisionList";
+import {
+  decisionFilterType,
+  type DecisionType,
+  type DecisionTypeFilter,
+} from "./decisionList";
 
 const locale = DEFAULT_LOCALE;
 
@@ -39,7 +43,8 @@ const MUSEUM_ACTION_KEYS: Readonly<Partial<Record<DecisionType, MessageKey>>> =
     approval: "museum.catalogue.decisions.museumAction.approval",
   };
 
-const DECISION_TYPE_KEYS: Readonly<Record<DecisionType, MessageKey>> = {
+const DECISION_TYPE_KEYS: Readonly<Record<DecisionTypeFilter, MessageKey>> = {
+  giftVote: "museum.catalogue.decisions.type.giftVote",
   giftAcceptance: "museum.catalogue.decisions.type.giftAcceptance",
   purchase: "museum.catalogue.decisions.type.purchase",
   selection: "museum.catalogue.decisions.type.selection",
@@ -120,10 +125,17 @@ function subjectsOf(decision: CatalogueDecision): readonly CatalogueLink[] {
 
 /**
  * "On 1 August 2026 the Museum accepted the gift of …": a decision the
- * Museum made itself names the Museum and its act, never a vote.
+ * Museum made itself names the Museum and its act, never a vote. A decision
+ * the Museum did not adopt (declined, or still open) names no act: "The
+ * Museum recorded a decision on …".
  */
 function museumLead(decision: CatalogueDecision): DecisionLead | null {
-  const action = MUSEUM_ACTION_KEYS[decision.type] ?? null;
+  const acted = decision.outcome === null || decision.outcome === "adopted";
+  const typeAction = MUSEUM_ACTION_KEYS[decision.type] ?? null;
+  const action: MessageKey | null =
+    typeAction === null || acted
+      ? typeAction
+      : "museum.catalogue.decisions.museumAction.recorded";
   const subjects = action === null ? [] : subjectsOf(decision);
   const day = isoDay(decision.date);
   if (action === null || subjects.length === 0) {
@@ -199,8 +211,8 @@ export function votersText(voters: number | null): string | null {
   });
 }
 
-/** The type as a filter names it, whoever decided. */
-export function decisionTypeWord(type: DecisionType): string {
+/** The type as the filter names it ("Gift vote" apart from "Gift acceptance"). */
+export function decisionTypeWord(type: DecisionTypeFilter): string {
   return t(locale, DECISION_TYPE_KEYS[type]);
 }
 
@@ -211,10 +223,7 @@ export function decisionTypeWord(type: DecisionType): string {
 export function decisionKindWord(
   decision: Pick<CatalogueDecision, "type" | "decidedBy">
 ): string {
-  if (decision.type === "giftAcceptance" && decision.decidedBy === "network") {
-    return t(locale, "museum.catalogue.decisions.type.giftVote");
-  }
-  return decisionTypeWord(decision.type);
+  return decisionTypeWord(decisionFilterType(decision));
 }
 
 /** Voters are shown only for a vote of the 6529 Network. */

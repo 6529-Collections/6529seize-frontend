@@ -74,10 +74,18 @@ export function LiveWork({
           <ArrowsPointingOutIcon aria-hidden="true" className="tw-size-4" />
           {t(locale, "museum.catalogue.shell.live.fullScreen")}
         </button>
-        <a href={src} rel="noreferrer" className={TEXT_LINK}>
+        <a
+          href={src}
+          target="_blank"
+          rel="noopener noreferrer"
+          className={TEXT_LINK}
+        >
           {kind === "html"
             ? t(locale, "museum.catalogue.work.viewer.htmlPage")
             : t(locale, "museum.catalogue.shell.live.open")}
+          <span className="tw-sr-only">
+            {` ${t(locale, "museum.catalogue.shell.newTab")}`}
+          </span>
         </a>
         {failed ? (
           <span role="status" className="tw-text-iron-400">

@@ -121,7 +121,11 @@ export interface MuseumTemplateRoute {
   readonly endsWithRecord: boolean;
 }
 
-/** One representative page per template. */
+/**
+ * One representative page per template. A policy has a page only once a
+ * recorded decision adopts it, so the policy template has no fixed address
+ * here; the IA gate reaches it from About's Policies list when one exists.
+ */
 export const MUSEUM_TEMPLATE_ROUTES: readonly MuseumTemplateRoute[] = [
   {
     template: "home",
@@ -176,13 +180,6 @@ export const MUSEUM_TEMPLATE_ROUTES: readonly MuseumTemplateRoute[] = [
     template: "decision",
     path: "/museum/network/decisions/1296797",
     heading: "A Gift of Themes and Variations #210",
-    navLabel: "Decisions",
-    endsWithRecord: true,
-  },
-  {
-    template: "policy",
-    path: "/museum/network/policies/donation-acceptance",
-    heading: "6529 Network Museum Donation Acceptance Policy",
     navLabel: "Decisions",
     endsWithRecord: true,
   },
@@ -275,12 +272,41 @@ export async function expectMuseumNavigation(
       navigation.getByRole("link", { name: active.label, exact: true })
     ).toHaveAttribute("aria-current", active.exact ? "page" : "true");
   }
-  await expect(
-    page
-      .getByRole("search")
-      .getByRole("searchbox", { name: "Search the Museum", exact: true })
-      .first()
-  ).toBeVisible();
+  await expectMuseumSearch(page);
+}
+
+/** Tailwind's `lg`: the header shows the search box open from here up. */
+const MUSEUM_HEADER_SEARCH_OPEN_MIN_WIDTH = 1024;
+
+const MUSEUM_SEARCH_LABEL = "Search the Museum";
+
+/**
+ * The header search. From `lg` up the box is open in the header; below it the
+ * header is one compact row (judge finding V-007) and a search button, a
+ * `details` summary named "Search the Museum", opens the box under it.
+ */
+async function expectMuseumSearch(page: Page) {
+  const searchBox = page
+    .getByRole("search")
+    .getByRole("searchbox", { name: MUSEUM_SEARCH_LABEL, exact: true })
+    .first();
+  const width = page.viewportSize()?.width ?? Number.POSITIVE_INFINITY;
+  if (width >= MUSEUM_HEADER_SEARCH_OPEN_MIN_WIDTH) {
+    await expect(searchBox).toBeVisible();
+    return;
+  }
+  // A summary has no ARIA role; reach it from its accessible name.
+  const toggle = page
+    .getByText(MUSEUM_SEARCH_LABEL, { exact: true })
+    .locator("xpath=ancestor::summary[1]");
+  await expect(toggle).toHaveCount(1);
+  await expect(toggle).toBeVisible();
+  await expect(searchBox).toBeHidden();
+  await toggle.click();
+  await expect(searchBox).toBeVisible();
+  // Close it again so the page is left as it was found.
+  await toggle.click();
+  await expect(searchBox).toBeHidden();
 }
 
 /** One H1, naming the page when the records fix its name. */

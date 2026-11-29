@@ -6,6 +6,7 @@ import { getAppMetadata } from "@/components/providers/metadata";
 import styles from "@/components/museum/catalogue/MuseumLayout.module.css";
 import { MuseumFooter } from "@/components/museum/catalogue/MuseumFooter";
 import { MuseumNav } from "@/components/museum/catalogue/MuseumNav";
+import { RevealHashTarget } from "@/components/museum/catalogue/RevealHashTarget";
 import {
   SearchBox,
   SearchToggle,
@@ -90,6 +91,7 @@ export default async function MuseumNetworkLayout({
         {children}
       </div>
       <MuseumFooter source={source} />
+      <RevealHashTarget />
     </div>
   );
 }

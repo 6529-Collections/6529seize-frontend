@@ -1,4 +1,5 @@
 import {
+  acquiredCount,
   aggregateInstitutions,
   collectionArtistCount,
   collectionArtists,
@@ -11,11 +12,13 @@ import {
   orderArtists,
   pathThumbnails,
   pickHeroWork,
+  votedAcquisitionCount,
   weiToEther,
   workStage,
 } from "@/app/museum/network/_home/homeModel";
 import type {
   CatalogueCounts,
+  CatalogueDecision,
   CatalogueEssay,
 } from "@/lib/museum/catalogue/types";
 import { acquisition, artist, decision, work } from "./fixture";
@@ -198,17 +201,77 @@ describe("path stages", () => {
     expect(isSelectionOnly([])).toBe(false);
   });
 
-  it("sends +N to the Collection for one acquisition, else to Acquisitions", () => {
-    expect(moreWorksHref([acquisition("keys-and-gates", "openCall", [])])).toBe(
-      "/museum/network/collection?acquisition=keys-and-gates"
+  it("sends +N to the Collection filter that shows exactly those works", () => {
+    const held = work("held");
+    expect(moreWorksHref([acquisition("reas", "gift", [held])], [held])).toBe(
+      "/museum/network/collection?acquisition=reas"
+    );
+    const reas = work("reas-1", { artists: ["Casey Reas"] });
+    const molnar = work("molnar-1", { artists: ["Vera Molnar"] });
+    const gifts = [
+      acquisition("molnar", "gift", [molnar]),
+      acquisition("reas", "gift", [reas, work("reas-2")]),
+    ];
+    expect(moreWorksHref(gifts, [reas])).toBe(
+      "/museum/network/collection?acquisition=reas"
+    );
+  });
+
+  it("falls back to an artist filter, then to the largest acquisition", () => {
+    const first = work("a", { artists: ["Casey Reas"] });
+    const second = work("b", { artists: ["Casey Reas"] });
+    const other = work("c", { artists: ["Vera Molnar"] });
+    const gifts = [
+      acquisition("one", "gift", [first]),
+      acquisition("two", "gift", [second, other]),
+    ];
+    expect(moreWorksHref(gifts, [first, second])).toBe(
+      "/museum/network/collection?artist=casey-reas"
+    );
+    expect(moreWorksHref(gifts, [first, other])).toBe(
+      "/museum/network/acquisitions/two"
+    );
+  });
+
+  it("sends an open call's selection to its acquisition page", () => {
+    const picked = work("picked", { status: null });
+    expect(
+      moreWorksHref(
+        [
+          acquisition("keys-and-gates", "openCall", [picked], {
+            status: null,
+          }),
+        ],
+        [picked]
+      )
+    ).toBe("/museum/network/acquisitions/keys-and-gates");
+    expect(moreWorksHref([], [])).toBe("/museum/network/acquisitions");
+  });
+});
+
+describe("votedAcquisitionCount", () => {
+  it("counts acquisitions that rest on a decision of the 6529 Network", () => {
+    const vote: CatalogueDecision = {
+      ...decision("1276093"),
+      decidedBy: "network",
+    };
+    const acceptance: CatalogueDecision = {
+      ...decision("gaa-01"),
+      decidedBy: "museum",
+    };
+    const decisions = new Map(
+      [vote, acceptance].map((entry) => [entry.href, entry])
     );
     expect(
-      moreWorksHref([
-        acquisition("one", "gift", []),
-        acquisition("two", "gift", []),
-      ])
-    ).toBe("/museum/network/acquisitions");
-    expect(moreWorksHref([])).toBe("/museum/network/acquisitions");
+      votedAcquisitionCount(
+        [
+          acquisition("voted", "gift", [], { decisions: [acceptance, vote] }),
+          acquisition("accepted", "gift", [], { decisions: [acceptance] }),
+          acquisition("none", "gift", []),
+        ],
+        decisions
+      )
+    ).toBe(1);
   });
 });
 
@@ -292,25 +355,40 @@ describe("homeCounts", () => {
     expect(collectionArtistCount([reas, picked, coming, magnum])).toBe(1);
   });
 
+  const acquisitions = [
+    acquisition("reas", "gift", []),
+    acquisition("molnar", "gift", [], { status: "coming" }),
+    acquisition("keys-and-gates", "openCall", [], { status: null }),
+  ];
+
+  it("counts only acquisitions with a status", () => {
+    expect(acquiredCount(acquisitions)).toBe(2);
+  });
+
   it("keeps only the figures above zero, each counting its own page", () => {
     expect(
-      homeCounts({ counts, artists: [reas, picked, coming, magnum], essays })
+      homeCounts({
+        counts,
+        artists: [reas, picked, coming, magnum],
+        acquisitions,
+        essays,
+      })
     ).toEqual([
       { key: "worksInCollection", value: 13 },
       { key: "artists", value: 1 },
-      { key: "acquisitions", value: 4 },
+      { key: "acquisitions", value: 2 },
       { key: "essays", value: 2 },
     ]);
     expect(
       homeCounts({
         counts: { ...counts, worksComing: 3 },
         artists: [],
+        acquisitions: [],
         essays: [],
       })
     ).toEqual([
       { key: "worksInCollection", value: 13 },
       { key: "worksComing", value: 3 },
-      { key: "acquisitions", value: 4 },
     ]);
   });
 });

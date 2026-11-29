@@ -65,19 +65,89 @@ export function splitLeadingFields(body: string): {
   };
 }
 
+/** "**Source alias:** OUT-001": a bold label and its value, not a list item. */
+const BOLD_FIELD_LINE = /^\s{0,3}\*\*[^*\n]{1,60}?\*\*\s/u;
+/** A line that already ends in a Markdown hard break. */
+const HARD_BREAK = /(?: {2,}|\\)$/u;
+const FENCE_MARKER = /^\s{0,3}(`{3,}|~{3,})/u;
+
 /**
- * The layout with the text's leading editorial fields moved from above its
- * first paragraph into the collapsed history at the foot.
+ * Each "**Field:** value" line on its own line: a hard break between two
+ * consecutive field lines, which Markdown would otherwise run together in
+ * one paragraph. Lines inside fenced code are left alone.
+ */
+export function separateFieldLines(markdown: string): string {
+  const lines = markdown.split("\n");
+  let fence: string | null = null;
+  return lines
+    .map((line, index) => {
+      const marker = FENCE_MARKER.exec(line)?.[1];
+      if (marker !== undefined) {
+        if (fence === null) fence = marker.charAt(0);
+        else if (marker.startsWith(fence)) fence = null;
+        return line;
+      }
+      const next = lines[index + 1];
+      if (
+        fence !== null ||
+        next === undefined ||
+        HARD_BREAK.test(line) ||
+        !BOLD_FIELD_LINE.test(line) ||
+        !BOLD_FIELD_LINE.test(next)
+      ) {
+        return line;
+      }
+      return `${line.trimEnd()}  `;
+    })
+    .join("\n");
+}
+
+/** "## Contents", "## Table of contents": a text's own contents heading. */
+const CONTENTS_HEADING = /^\s{0,3}#{1,6}\s+(?:table of )?contents\s*#*\s*$/iu;
+const ANY_HEADING = /^\s{0,3}#{1,6}\s/u;
+const TOP_HEADING = /^\s{0,3}#{1,2}\s/u;
+/** Pages list the contents of a text with more sections than this. */
+const PAGE_CONTENTS_MIN_EXCLUSIVE = 3;
+
+/**
+ * The text without its own contents section (the heading and the links
+ * under it, up to the next heading) when the page lists the text's
+ * contents itself, so the page says "Contents" once.
+ */
+export function withoutOwnContents(body: string): string {
+  const lines = body.split("\n");
+  const start = lines.findIndex((line) => CONTENTS_HEADING.test(line));
+  if (start === -1) return body;
+  const next = lines.findIndex(
+    (line, index) => index > start && ANY_HEADING.test(line)
+  );
+  const rest = [
+    ...lines.slice(0, start),
+    ...(next === -1 ? [] : lines.slice(next)),
+  ];
+  const sections = rest.filter((line) => TOP_HEADING.test(line)).length;
+  if (sections <= PAGE_CONTENTS_MIN_EXCLUSIVE) return body;
+  return rest.join("\n").trim();
+}
+
+/**
+ * The layout read as a catalogue text: its leading editorial fields moved
+ * from above its first paragraph into the collapsed history at the foot,
+ * its own contents section dropped when the page lists the contents, and
+ * each "**Field:** value" line on its own line.
  */
 export function withEditorialFieldsAtFoot(
   layout: OnchainTextLayout
 ): OnchainTextLayout {
   const { fields, body } = splitLeadingFields(layout.body);
-  if (fields === null) return layout;
+  let history = layout.history;
+  if (fields !== null) {
+    history = history === null ? fields : `${fields}\n\n${history}`;
+  }
   return {
     ...layout,
-    body,
-    history:
-      layout.history === null ? fields : `${fields}\n\n${layout.history}`,
+    body: separateFieldLines(withoutOwnContents(body)),
+    after: separateFieldLines(layout.after),
+    history,
   };
 }

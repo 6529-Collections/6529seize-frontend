@@ -3,7 +3,7 @@
   "profile": "museum",
   "run_id": "2026-11-29-museum-catalogue",
   "candidate": {
-    "commit": "d9c9555a81",
+    "commit": "63c7931d97",
     "build": "production"
   },
   "scope": {
@@ -54,8 +54,14 @@
     "audience": "Visitors to 6529.io who want to see what the 6529 Network Museum holds, how each work came to it, and that every page is computed from the Museum's records on the 6529 Provenance registry",
     "primary_task": "Find a work, artist, acquisition or decision, read it, and see how the work entered the Collection and that its record checks against the chain",
     "release_intent": "Rebuild /museum/network on the Sepolia-backed 6529 Provenance records as the main Museum, organized by the catalogue model's kinds (Collection, Work, Artist, Acquisition, Series, Decision, Policy, Essay, About), with the on-chain computing story front and center on the home page, and retire the GitHub-backed pages (their old addresses now return the normal 404 page).",
-    "viewports": ["1440x1000", "820x1000", "390x844"],
-    "locales": ["en-US"],
+    "viewports": [
+      "1440x1000",
+      "820x1000",
+      "390x844"
+    ],
+    "locales": [
+      "en-US"
+    ],
     "cells": [
       {
         "route": "/museum/network",

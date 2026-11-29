@@ -191,8 +191,8 @@ function firstValue(value: string | string[] | undefined): string | null {
 
 /**
  * The filters a visitor chose, from the address. A value that is not one of
- * a shown filter's options is ignored, so a stale or edited address shows
- * every work rather than none.
+ * a shown filter's options is left out of the query; `hasUnavailableFilter`
+ * tells the page to say that no work matches it.
  */
 export function parseCollectionQuery(
   params: CollectionSearchParams,
@@ -214,6 +214,20 @@ export function parseCollectionQuery(
     date: chosen("date"),
     coming: available.coming && firstValue(params["coming"]) === "1",
   };
+}
+
+/**
+ * True when the address asks for a filter value the Collection does not
+ * offer (an acquisition with no work in the Collection, say): no work
+ * matches it, so the page says so instead of dropping it silently.
+ */
+export function hasUnavailableFilter(
+  params: CollectionSearchParams,
+  query: CollectionQuery
+): boolean {
+  return COLLECTION_FILTER_KEYS.some(
+    (key) => firstValue(params[key]) !== null && query[key] === null
+  );
 }
 
 export function hasActiveFilters(query: CollectionQuery): boolean {

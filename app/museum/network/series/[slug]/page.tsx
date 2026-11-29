@@ -121,7 +121,11 @@ export default async function MuseumSeriesPage({ params }: SeriesRouteProps) {
       </header>
 
       {series.works.length === 0 ? null : (
-        <Section id="works" title={t(locale, "museum.catalogue.series.works")}>
+        <Section
+          id="works"
+          title={t(locale, "museum.catalogue.series.works")}
+          nestedHeadings={false}
+        >
           <WorkGrid>
             {series.works.map((work, index) => (
               <li key={work.id} className="tw-min-w-0">

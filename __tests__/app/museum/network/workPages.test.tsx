@@ -264,6 +264,7 @@ const catalogue = {
     verified: 2,
     releases: 1,
     loadedAt: "2026-11-29T00:00:00Z",
+    custodyAccount: null,
   },
   works: allWorks,
   artists: [reas],
@@ -376,7 +377,7 @@ describe("Work page", () => {
     // Read in the browser from a working gateway, never framed from Pinata.
     expect(retainedHtml).not.toContain("mypinata.cloud");
     expect(retainedHtml).toContain(
-      "The book loads from the Museum&#x27;s retained copies of its files."
+      "The book loads from the Museum&#x27;s own copies of its files."
     );
   });
 
@@ -445,14 +446,15 @@ describe("Collection and Series pages", () => {
     expect(html).toContain('href="#essay-method"');
   });
 
-  it("shows a generator in a card that takes no input", async () => {
+  it("starts a card's generator only in the browser, once the card is in view", async () => {
     const html = renderToStaticMarkup(
       await MuseumCollectionPage({ searchParams: Promise.resolve({}) })
     );
-    expect(html).toMatch(
-      /<iframe[^>]*src="https:\/\/generator\.artblocks\.io\/1\/0xa7d8\/100000031"[^>]*aria-hidden="true"[^>]*tabindex="-1"/u
+    // The frame mounts when the card scrolls near (LiveThumbnail's tests),
+    // under reduced motion too; the server sends the empty square only.
+    expect(html).not.toContain(
+      'src="https://generator.artblocks.io/1/0xa7d8/100000031"'
     );
-    expect(html).toContain('loading="lazy"');
-    expect(html).toContain("tw-pointer-events-none");
+    expect(html).not.toContain("Shown running on the work&#x27;s page");
   });
 });

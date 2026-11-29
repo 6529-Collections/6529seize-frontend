@@ -10,6 +10,7 @@ import { JsonLd } from "@/components/museum/catalogue/JsonLd";
 import { liveFrameUrl } from "@/components/museum/catalogue/liveFrame";
 import { LiveWork } from "@/components/museum/catalogue/LiveWork";
 import { museumMetadata } from "@/components/museum/catalogue/metadata";
+import { PathLine } from "@/components/museum/catalogue/PathLine";
 import { PlayableVideo } from "@/components/museum/catalogue/PlayableVideo";
 import { RetainedHtmlWork } from "@/components/museum/catalogue/RetainedHtmlWork";
 import { StatusLabel } from "@/components/museum/catalogue/StatusLabel";
@@ -201,6 +202,12 @@ function Tombstone({
           <StatusLabel status={work.status} />
         </div>
       )}
+      {/* With no status word, the path says how the work stands. */}
+      {work.status === null && work.pathFact !== null ? (
+        <p className="tw-m-0 tw-mt-4">
+          <PathLine fact={work.pathFact} />
+        </p>
+      ) : null}
     </header>
   );
 }
@@ -372,7 +379,12 @@ function WorkMedia({ work }: Readonly<{ work: CatalogueWork }>) {
         <LiveWork src={liveFrame} caption={caption} />
         {work.image === null ? null : (
           <figure className="tw-m-0 tw-mx-auto tw-mt-10 tw-w-full tw-max-w-md">
-            <ArtworkViewer image={work.image} caption={caption} size="hero" />
+            <ArtworkViewer
+              image={work.image}
+              caption={caption}
+              copyright={work.copyright}
+              size="hero"
+            />
             <figcaption className="tw-mt-1 tw-text-sm tw-leading-6 tw-text-iron-400">
               {t(locale, "museum.catalogue.work.viewer.still")}
             </figcaption>
@@ -387,6 +399,7 @@ function WorkMedia({ work }: Readonly<{ work: CatalogueWork }>) {
         <ArtworkViewer
           image={work.image}
           caption={caption}
+          copyright={work.copyright}
           size="hero"
           priority
         />

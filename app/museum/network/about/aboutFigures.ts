@@ -1,29 +1,52 @@
 import type { MessageKey } from "@/i18n/messages";
-import type { CatalogueCounts } from "@/lib/museum/catalogue/types";
+import type { Catalogue } from "@/lib/museum/catalogue/types";
+import {
+  acquiredCount,
+  collectionArtistCount,
+} from "../_home/homeModel";
 
 interface AboutFigure {
   readonly label: MessageKey;
   readonly value: number;
 }
 
+type FigureSource = Pick<Catalogue, "counts" | "artists" | "acquisitions">;
+
+/**
+ * Each figure counts what the home page's figure of the same name counts:
+ * artists with a work in the Collection, and acquisitions with a status
+ * (an open call's selection is not yet an acquisition).
+ */
 const FIGURES: readonly {
   readonly label: MessageKey;
-  readonly count: keyof CatalogueCounts;
+  readonly value: (catalogue: FigureSource) => number;
 }[] = [
   {
     label: "museum.catalogue.about.count.inCollection",
-    count: "worksInCollection",
+    value: (catalogue) => catalogue.counts.worksInCollection,
   },
-  { label: "museum.catalogue.about.count.coming", count: "worksComing" },
-  { label: "museum.catalogue.about.count.artists", count: "artists" },
-  { label: "museum.catalogue.about.count.acquisitions", count: "acquisitions" },
-  { label: "museum.catalogue.about.count.decisions", count: "decisions" },
+  {
+    label: "museum.catalogue.about.count.coming",
+    value: (catalogue) => catalogue.counts.worksComing,
+  },
+  {
+    label: "museum.catalogue.about.count.artists",
+    value: (catalogue) => collectionArtistCount(catalogue.artists),
+  },
+  {
+    label: "museum.catalogue.about.count.acquisitions",
+    value: (catalogue) => acquiredCount(catalogue.acquisitions),
+  },
+  {
+    label: "museum.catalogue.about.count.decisions",
+    value: (catalogue) => catalogue.counts.decisions,
+  },
 ];
 
 /** The Museum's counts worth showing: each only when the records hold some. */
-export function aboutFigures(counts: CatalogueCounts): AboutFigure[] {
-  return FIGURES.flatMap(({ label, count }) => {
-    const value = counts[count];
+export function aboutFigures(catalogue: FigureSource): AboutFigure[] {
+  return FIGURES.flatMap(({ label, value: count }) => {
+    const value = count(catalogue);
     return Number.isFinite(value) && value > 0 ? [{ label, value }] : [];
   });
 }

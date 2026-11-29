@@ -10,9 +10,9 @@ export function buildSeries(
   context: CatalogueContext,
   works: readonly CatalogueWork[]
 ): CatalogueSeries[] {
-  const { view, textsFor } = context;
+  const { textsFor } = context;
   return context.seriesRecords.map((record) => {
-    const link = seriesLinkOf(view, record);
+    const link = seriesLinkOf(context, record);
     context.mapRoute(record, link.href);
     const seriesWorks = works.filter((work) =>
       work.series.some((item) => item.href === link.href)
@@ -30,7 +30,7 @@ export function buildSeries(
       )[0] ??
       null;
     return {
-      slug: seriesSlugOf(view, record),
+      slug: seriesSlugOf(context, record),
       href: link.href,
       title: link.label,
       artists: uniqueBy(

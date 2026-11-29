@@ -87,12 +87,15 @@ function distance(
 export function ArtworkZoomDialog({
   image,
   caption,
+  copyright = null,
   previewUrl,
   previewWidth,
   onClose,
 }: Readonly<{
   image: CatalogueImage;
   caption: string;
+  /** The work's copyright line, in smaller type under the caption. */
+  copyright?: string | null;
   previewUrl: string;
   previewWidth: number;
   onClose: () => void;
@@ -255,13 +258,20 @@ export function ArtworkZoomDialog({
         event.preventDefault();
         onClose();
       }}
-      className="tailwind-scope tw-fixed tw-inset-0 tw-m-0 tw-flex tw-h-dvh tw-max-h-none tw-w-screen tw-max-w-none tw-flex-col tw-border-0 tw-bg-black tw-p-0 tw-text-iron-100 backdrop:tw-bg-black"
+      className="tailwind-scope tw-fixed tw-inset-0 tw-m-0 tw-flex tw-h-dvh tw-max-h-none tw-w-full tw-max-w-none tw-flex-col tw-border-0 tw-bg-black tw-p-0 tw-text-iron-100 backdrop:tw-bg-black"
     >
       <div className="tw-flex tw-flex-wrap tw-items-center tw-justify-between tw-gap-2 tw-border-x-0 tw-border-b tw-border-t-0 tw-border-solid tw-border-iron-800 tw-px-3 tw-py-2 sm:tw-px-4">
         {/* On a phone the caption takes its own row and wraps, never cut short. */}
-        <p className="tw-m-0 tw-w-full tw-min-w-0 tw-break-words tw-text-sm tw-leading-5 tw-text-iron-300 sm:tw-w-auto sm:tw-flex-1">
-          {caption}
-        </p>
+        <div className="tw-w-full tw-min-w-0 sm:tw-w-auto sm:tw-flex-1">
+          <p className="tw-m-0 tw-break-words tw-text-sm tw-leading-5 tw-text-iron-300">
+            {caption}
+          </p>
+          {copyright === null || copyright === "" ? null : (
+            <p className="tw-m-0 tw-mt-0.5 tw-break-words tw-text-xs tw-leading-5 tw-text-iron-400">
+              {copyright}
+            </p>
+          )}
+        </div>
         <div className="tw-ml-auto tw-flex tw-items-center tw-gap-2">
           <button
             type="button"

@@ -10,8 +10,15 @@ import { compareDatesNewestFirst } from "../_reading/museumText";
 
 export type DecisionType = CatalogueDecision["type"];
 
+/**
+ * A type as the filter offers it: a gift the 6529 Network voted on is a
+ * "Gift vote", apart from the Museum's own "Gift acceptance".
+ */
+export type DecisionTypeFilter = DecisionType | "giftVote";
+
 /** Types in the order the filter lists them. */
-const DECISION_TYPES: readonly DecisionType[] = [
+const DECISION_TYPES: readonly DecisionTypeFilter[] = [
+  "giftVote",
   "giftAcceptance",
   "purchase",
   "selection",
@@ -32,12 +39,12 @@ export const TYPE_PARAM = "type";
 export const OUTCOME_PARAM = "outcome";
 
 export interface DecisionFilters {
-  readonly type: DecisionType | null;
+  readonly type: DecisionTypeFilter | null;
   readonly outcome: DecisionOutcome | null;
 }
 
 export interface DecisionFilterOptions {
-  readonly types: readonly DecisionType[];
+  readonly types: readonly DecisionTypeFilter[];
   readonly outcomes: readonly DecisionOutcome[];
 }
 
@@ -47,9 +54,19 @@ export type SearchParams = Readonly<
 
 /** `giftAcceptance` as it appears in the address: `gift-acceptance`. */
 export function filterParamValue(
-  value: DecisionType | DecisionOutcome
+  value: DecisionTypeFilter | DecisionOutcome
 ): string {
   return value.replaceAll(/[A-Z]/gu, (letter) => `-${letter.toLowerCase()}`);
+}
+
+/** The type filter a decision falls under: `giftVote` for a Network gift vote. */
+export function decisionFilterType(
+  decision: Pick<CatalogueDecision, "type"> &
+    Partial<Pick<CatalogueDecision, "decidedBy">>
+): DecisionTypeFilter {
+  return decision.type === "giftAcceptance" && decision.decidedBy === "network"
+    ? "giftVote"
+    : decision.type;
 }
 
 /** Newest first; undated decisions last, then by title. */
@@ -67,7 +84,7 @@ export function sortDecisionsNewestFirst(
 export function decisionFilterOptions(
   decisions: readonly CatalogueDecision[]
 ): DecisionFilterOptions {
-  const types = new Set(decisions.map((decision) => decision.type));
+  const types = new Set(decisions.map(decisionFilterType));
   const outcomes = new Set(decisions.map((decision) => decision.outcome));
   return {
     types: DECISION_TYPES.filter((type) => types.has(type)),
@@ -92,7 +109,7 @@ function paramOf(params: SearchParams, name: string): string | null {
   return value?.[0] ?? null;
 }
 
-function pick<T extends DecisionType | DecisionOutcome>(
+function pick<T extends DecisionTypeFilter | DecisionOutcome>(
   value: string | null,
   allowed: readonly T[]
 ): T | null {
@@ -125,7 +142,7 @@ export function filterDecisions(
 ): CatalogueDecision[] {
   return decisions.filter(
     (decision) =>
-      (filters.type === null || decision.type === filters.type) &&
+      (filters.type === null || decisionFilterType(decision) === filters.type) &&
       (filters.outcome === null || decision.outcome === filters.outcome)
   );
 }

@@ -5,6 +5,7 @@ import {
   collectionWorks,
   filterWorks,
   hasActiveFilters,
+  hasUnavailableFilter,
   mediumKey,
   parseCollectionQuery,
   queryKey,
@@ -158,6 +159,20 @@ describe("parseCollectionQuery and filterWorks", () => {
     });
     expect(hasActiveFilters(query)).toBe(true);
     expect(filterWorks(works, query)).toEqual([]);
+  });
+
+  it("notices a value the Collection does not offer, so the page can say so", () => {
+    const params = { acquisition: "keys-and-gates" };
+    expect(
+      hasUnavailableFilter(params, parseCollectionQuery(params, available))
+    ).toBe(true);
+    const offered = { artist: "casey-reas" };
+    expect(
+      hasUnavailableFilter(offered, parseCollectionQuery(offered, available))
+    ).toBe(false);
+    expect(hasUnavailableFilter({}, parseCollectionQuery({}, available))).toBe(
+      false
+    );
   });
 
   it("filters by every chosen value at once", () => {

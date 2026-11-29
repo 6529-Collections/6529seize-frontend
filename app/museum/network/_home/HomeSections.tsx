@@ -35,7 +35,6 @@ import {
 import {
   aggregateInstitutions,
   collectionArtists,
-  collectionForAcquisition,
   decisionsByHref,
   groupByPath,
   homeCounts,
@@ -44,6 +43,7 @@ import {
   moreWorksHref,
   orderArtists,
   pathThumbnails,
+  votedAcquisitionCount,
   workStage,
   type HomeCountKey,
 } from "./homeModel";
@@ -105,6 +105,7 @@ export function HomeHero({ work }: { readonly work: CatalogueWork | null }) {
           <ArtworkViewer
             image={image}
             caption={captionText(work)}
+            copyright={work.copyright}
             size="hero"
             priority
           />
@@ -410,7 +411,10 @@ function FundingFacts({ values }: { readonly values: FundingValues }) {
   );
 }
 
-/** The works an acquisition brought, linked to them in the Collection. */
+/**
+ * The works an acquisition brought, linked to them in the Collection, or to
+ * the acquisition's page while they are not all there.
+ */
 function WorksFact({
   acquisition,
 }: {
@@ -421,7 +425,7 @@ function WorksFact({
   return (
     <Fact label="museum.catalogue.home.fact.works">
       <Link
-        href={collectionForAcquisition(acquisition.href)}
+        href={moreWorksHref([acquisition], acquisition.works)}
         className={`${TEXT_LINK} tw-tabular-nums`}
       >
         {acquisition.status === null
@@ -525,9 +529,13 @@ function mechanismData(catalogue: Catalogue): {
       ),
       workTotal: group.works.length,
       more,
-      moreHref: moreWorksHref(group.acquisitions),
+      moreHref: moreWorksHref(
+        group.acquisitions,
+        group.works.filter((work) => !shown.includes(work))
+      ),
       selectionOnly: isSelectionOnly(group.acquisitions),
       reachesCollection: group.acquisitions.length === 0 || anyInCollection,
+      votedAcquisitions: votedAcquisitionCount(group.acquisitions, decisions),
       works: shown.flatMap((work) =>
         work.image === null
           ? []
@@ -650,7 +658,10 @@ const COUNT_KEYS: Readonly<Record<HomeCountKey, MessageKey>> = {
 export function HomeFigures({
   catalogue,
 }: {
-  readonly catalogue: Pick<Catalogue, "counts" | "artists" | "essays">;
+  readonly catalogue: Pick<
+    Catalogue,
+    "counts" | "artists" | "acquisitions" | "essays"
+  >;
 }) {
   const figures = homeCounts(catalogue);
   if (figures.length === 0) return null;

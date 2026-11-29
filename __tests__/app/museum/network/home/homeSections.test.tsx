@@ -203,17 +203,14 @@ describe("HomePaths stages", () => {
     const facts = screen.getByRole("region", { name: "Open call" });
     expect(
       within(facts).getByRole("link", { name: "10 works selected" })
-    ).toHaveAttribute(
-      "href",
-      "/museum/network/collection?acquisition=keys-and-gates"
-    );
+    ).toHaveAttribute("href", "/museum/network/acquisitions/keys-and-gates");
   });
 
-  it("sends +N to the Collection filtered to the path's one acquisition", () => {
+  it("sends +N for works not in the Collection to their acquisition's page", () => {
     render(<HomePaths catalogue={stagedCatalogue()} />);
     expect(screen.getByRole("link", { name: "2 more works" })).toHaveAttribute(
       "href",
-      "/museum/network/collection?acquisition=keys-and-gates"
+      "/museum/network/acquisitions/keys-and-gates"
     );
   });
 });
@@ -399,10 +396,17 @@ describe("HomeDecisions and HomeFigures", () => {
               works: [work("w2", { status: null })],
             }),
           ],
+          acquisitions: [
+            acquisition("reas", "gift", [work("w1")]),
+            acquisition("keys-and-gates", "openCall", [], { status: null }),
+          ],
         }}
       />
     );
     expect(screen.getByText("Works in the Collection")).toBeInTheDocument();
+    expect(screen.getByText("Acquisitions").parentElement).toHaveTextContent(
+      "1"
+    );
     expect(screen.queryByText("Works coming")).toBeNull();
     expect(screen.queryByText("186")).toBeNull();
     const essaysFigure = screen.getByText("Essays").parentElement;

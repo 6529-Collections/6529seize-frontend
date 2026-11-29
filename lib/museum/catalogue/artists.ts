@@ -15,7 +15,9 @@ import {
   proofOf,
   stringOf,
   uniqueBy,
+  uniqueSlugs,
   type Rec,
+  type SlugCandidate,
 } from "./recordFields";
 import { titleOf } from "./recordViews";
 import { museumRoutes } from "./routes";
@@ -27,11 +29,20 @@ export function artistLink(draft: ArtistDraft): CatalogueLink {
   return { label: draft.name, href: draft.href };
 }
 
-function artistDraftOf(
+/** Who a group of agent records is, before its address is fixed. */
+interface ArtistIdentity {
+  readonly key: string;
+  readonly group: Rec[];
+  readonly primary: Rec;
+  readonly isOrganization: boolean;
+  readonly slug: SlugCandidate;
+}
+
+function artistIdentityOf(
   context: BaseContext,
   key: string,
   group: Rec[]
-): ArtistDraft {
+): ArtistIdentity {
   const { view } = context;
   // The person's current record is the page; a superseded record it folds in keeps its old address.
   const current = group.filter((record) => !isSuperseded(record));
@@ -50,9 +61,27 @@ function artistDraftOf(
     lastSegment(route, isOrganization ? "organizations" : "artists") ??
     lastSegment(route, "artists") ??
     lastSegment(route, "organizations");
-  const artistSlug =
-    routeSlug ??
-    catalogueSlug(titleOf(view, primary), localIdOf(primary) ?? key);
+  return {
+    key,
+    group,
+    primary,
+    isOrganization,
+    slug: {
+      slug:
+        routeSlug ??
+        catalogueSlug(titleOf(view, primary), localIdOf(primary) ?? key),
+      fixed: routeSlug !== null,
+      localId: localIdOf(primary),
+    },
+  };
+}
+
+function artistDraftOf(
+  context: BaseContext,
+  identity: ArtistIdentity,
+  artistSlug: string
+): ArtistDraft {
+  const { key, group, primary, isOrganization } = identity;
   const href = isOrganization
     ? museumRoutes.organization(artistSlug)
     : museumRoutes.artist(artistSlug);
@@ -63,7 +92,7 @@ function artistDraftOf(
     primary,
     slug: artistSlug,
     href,
-    name: titleOf(view, primary),
+    name: titleOf(context.view, primary),
     isOrganization,
   };
 }
@@ -71,7 +100,8 @@ function artistDraftOf(
 /**
  * Artist drafts, keyed by name; maps each agent record's address as it goes.
  * A superseded agent record (release 3's `AGT-`) folds into the person's
- * current `ART-` record and is never a page of its own.
+ * current `ART-` record and is never a page of its own. Artists and
+ * organizations each get unique addresses among their own kind.
  */
 export function artistDraftsOf(context: BaseContext): ArtistDraft[] {
   const { view, byKind } = context;
@@ -98,8 +128,20 @@ export function artistDraftsOf(context: BaseContext): ArtistDraft[] {
       nameKey(titleOf(view, record));
     artistGroups.get(key)?.push(record);
   }
-  return [...artistGroups.entries()].map(([key, group]) =>
-    artistDraftOf(context, key, group)
+  const identities = [...artistGroups.entries()].map(([key, group]) =>
+    artistIdentityOf(context, key, group)
+  );
+  const slugs = new Map<ArtistIdentity, string>();
+  for (const isOrganization of [false, true]) {
+    const ofKind = identities.filter(
+      (identity) => identity.isOrganization === isOrganization
+    );
+    uniqueSlugs(ofKind.map((identity) => identity.slug)).forEach(
+      (slug, index) => slugs.set(ofKind[index]!, slug)
+    );
+  }
+  return identities.map((identity) =>
+    artistDraftOf(context, identity, slugs.get(identity)!)
   );
 }
 

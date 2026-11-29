@@ -158,6 +158,9 @@ function edited(
 /** The records that connect the examples to one another (SCAFFOLD). */
 function scaffold(): Payload[] {
   return [
+    // Two different names that fold to one address segment ("s-ren").
+    entity("agent", "6529NM-ART-0901", { label: { en: "Søren" } }),
+    entity("agent", "6529NM-ART-0902", { label: { en: "S. Ren" } }),
     // Works, objects and lots the examples name.
     workPayload("6529NM-W-0036", "MAX PAIN", "6529NM.2026.004.01"),
     workPayload(
@@ -680,6 +683,23 @@ describe("release 3", () => {
       series: catalogue.series,
     });
     for (const href of internal) expect(pages.has(href)).toBe(true);
+    // Slugs are unique per kind too, and names that fold to one slug get
+    // one address each: the later one takes its local id.
+    for (const items of [
+      catalogue.artists.filter((item) => !item.isOrganization),
+      catalogue.artists.filter((item) => item.isOrganization),
+      catalogue.acquisitions,
+      catalogue.series,
+    ]) {
+      const slugs = items.map((item) => item.slug);
+      expect(new Set(slugs).size).toBe(slugs.length);
+    }
+    expect(catalogue.hrefForSubject(subjectOf("6529NM-ART-0901"))).toBe(
+      "/museum/network/artists/s-ren"
+    );
+    expect(catalogue.hrefForSubject(subjectOf("6529NM-ART-0902"))).toBe(
+      "/museum/network/artists/s-ren-6529nm-art-0902"
+    );
   });
 
   it("maps a text's repository path to its page", () => {

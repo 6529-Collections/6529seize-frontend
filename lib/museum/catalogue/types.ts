@@ -344,6 +344,11 @@ export interface CatalogueSource {
   readonly releases: number;
   /** ISO time the snapshot was read. */
   readonly loadedAt: string;
+  /**
+   * The Ethereum account that holds the Museum's tokens (its Safe): the
+   * custody account most work records name, checksummed. Null when none does.
+   */
+  readonly custodyAccount: string | null;
 }
 
 export interface Catalogue {

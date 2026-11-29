@@ -30,7 +30,6 @@ import {
 } from "./recordFields";
 import { titleOf, workOf } from "./recordViews";
 import { museumRoutes } from "./routes";
-import { policySlugOf } from "./textHomes";
 import type {
   CatalogueDecision,
   CatalogueLink,
@@ -329,7 +328,8 @@ export function policyAdoptions(
 
 function decisionOf(
   context: CatalogueContext,
-  draft: DecisionDraft
+  draft: DecisionDraft,
+  policyHrefs: ReadonlyMap<string, string>
 ): CatalogueDecision {
   const { view, subjectHref } = context;
   const id = decisionId(draft);
@@ -341,10 +341,15 @@ function decisionOf(
     draft.groups.length > 0
       ? acquisitionTitleOf(view, context.groups[draft.groups[0]!] ?? [])
       : null;
-  const policies = adoptedPolicies(context, draft).map((record) => ({
+  const adopted = adoptedPolicies(context, draft).map((record) => ({
     label: cleanLabel(view.labelOf(record)),
-    href: museumRoutes.policy(policySlugOf(view, record)),
+    href: policyHrefs.get(record.subjectId) ?? null,
   }));
+  // Linked at the address the policy page was built at; a policy text with
+  // no page (no readable text) is named in the title but not linked.
+  const policies = adopted.flatMap(({ label, href: policyHref }) =>
+    policyHref === null ? [] : [{ label, href: policyHref }]
+  );
   const ownLabel = titleOf(view, draft.record);
   const text =
     context.textsFor(
@@ -359,7 +364,7 @@ function decisionOf(
     href,
     title:
       groupTitle ??
-      policies[0]?.label ??
+      adopted[0]?.label ??
       (/^6529NM/u.test(ownLabel) ? id : ownLabel),
     type: draft.type,
     decidedBy: draft.decidedBy,
@@ -391,8 +396,15 @@ function compareDecisions(
   return right.date.localeCompare(left.date);
 }
 
-export function buildDecisions(context: CatalogueContext): CatalogueDecision[] {
+/**
+ * Every decision, newest first. `policyHrefs` holds each built policy page's
+ * address by its text's subject, so a decision links the page as built.
+ */
+export function buildDecisions(
+  context: CatalogueContext,
+  policyHrefs: ReadonlyMap<string, string>
+): CatalogueDecision[] {
   return context.decisionDrafts
-    .map((draft) => decisionOf(context, draft))
+    .map((draft) => decisionOf(context, draft, policyHrefs))
     .sort(compareDecisions);
 }

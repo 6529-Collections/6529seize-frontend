@@ -71,6 +71,9 @@ export async function artistMetadata(
       title: t(locale, "museum.catalogue.artists.title"),
       description: t(locale, "museum.catalogue.artists.description"),
       path: hrefFor(kind, slug),
+      // The registry could not be read (or the page is missing): keep the
+      // stand-in page out of search indexes, as the work page does.
+      robots: { index: false },
     });
   }
   return museumMetadata({
@@ -192,6 +195,15 @@ export async function ArtistPage({
         </Section>
       )}
 
+      {artist.series.length === 0 ? null : (
+        <Section
+          id="series"
+          title={t(locale, "museum.catalogue.artists.series")}
+        >
+          <LinkList links={artist.series} />
+        </Section>
+      )}
+
       {artist.study === null ? null : (
         <Section id="study" title={studyHeading}>
           <CatalogueTextBody
@@ -199,15 +211,6 @@ export async function ArtistPage({
             anchor="study"
             resolveLink={textLinkResolver(catalogue)}
           />
-        </Section>
-      )}
-
-      {artist.series.length === 0 ? null : (
-        <Section
-          id="series"
-          title={t(locale, "museum.catalogue.artists.series")}
-        >
-          <LinkList links={artist.series} />
         </Section>
       )}
 
