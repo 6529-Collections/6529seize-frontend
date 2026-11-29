@@ -18,11 +18,7 @@ import {
   type OnchainLabeler,
   type OnchainMuseumView,
 } from "@/lib/museum/onchain/presentation";
-import {
-  repeatedTitles,
-  textLines,
-  workingDocumentOf,
-} from "@/lib/museum/onchain/texts";
+import { workingDocumentOf } from "@/lib/museum/onchain/texts";
 import { liveGeneratorOf } from "@/lib/museum/onchain/works";
 import { byLocalId, extendedSnapshot, GENERATOR } from "./extendedFixture";
 
@@ -131,37 +127,16 @@ describe("text groups", () => {
     }
   });
 
-  it("tells repeated titles apart by subject, its kind, then folder", () => {
-    const repeated = repeatedTitles(view);
-    expect(repeated.has("technical and condition review")).toBe(true);
-    expect(repeated.has("acquisition narrative")).toBe(false);
-    const proposal = view.textGroupOf(find("DOC-ESSAY-1"));
-    const lines = textLines(view, proposal?.records ?? [], repeated);
-    const byId = new Map(
-      lines.map((line) => [line.record.profile?.localId, line.distinction])
+  it("never makes an essay a working document by its title alone", () => {
+    expect(
+      workingDocumentOf(
+        find("DOC-ESSAY-1"),
+        "The current state of generative art"
+      )
+    ).toBeNull();
+    expect(workingDocumentOf(find("DOC-ESSAY-1"), "WP-2 essay draft")).toBe(
+      "processNote"
     );
-    // The essay about the publication differs from the two about the
-    // same-named acquisition by its subject's kind; those two by folder.
-    expect(byId.get("DOC-ESSAY-1")).toMatchObject({
-      by: "subject",
-      withKind: true,
-    });
-    expect(byId.get("DOC-ESSAY-2")).toEqual({
-      by: "folder",
-      folder: "Entities",
-    });
-    expect(byId.get("DOC-ESSAY-3")).toEqual({
-      by: "folder",
-      folder: "Chronologies",
-    });
-    const [review] = textLines(view, [find("DOC-REVIEW-1")], repeated);
-    expect(review?.distinction).toMatchObject({
-      by: "subject",
-      withKind: false,
-    });
-    expect(review?.working).toBeNull();
-    const [unique] = textLines(view, [find("DOC-LINKED")], repeated);
-    expect(unique?.distinction).toBeNull();
   });
 });
 

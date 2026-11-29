@@ -127,14 +127,14 @@ function termsLine(
   return text;
 }
 
-/**
- * A verified image whole, at its proportions, no taller than the cap, with
- * its caption directly beside its right edge on wide screens and under it
- * on narrow ones.
- */
 /** A thumbnail's width: a media record points to the work's full image. */
 const THUMBNAIL_WIDTH = "12rem";
 
+/**
+ * A verified image whole, at its proportions, no taller than the cap (or as a
+ * thumbnail), with its caption directly beside its right edge on wide screens
+ * and under it on narrow ones.
+ */
 function ImageWithCaption({
   image,
   eager,
@@ -219,7 +219,6 @@ export function RecordFigure({
   );
 }
 
-/** A media record's file, when it is a work's published image. */
 /**
  * A media record's file as a thumbnail: the work's own record shows it in
  * full, so the image appears at full size once.

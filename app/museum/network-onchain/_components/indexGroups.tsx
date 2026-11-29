@@ -14,6 +14,10 @@ import {
   onchainMuseumRecordHref,
 } from "@/lib/museum/onchain/fields";
 import type { OnchainMuseumRecord } from "@/lib/museum/onchain/museum";
+import {
+  membershipStatusOf,
+  mintFactOf,
+} from "@/lib/museum/onchain/statements";
 import type { OnchainMuseumView } from "@/lib/museum/onchain/presentation";
 import {
   collectionOf,
@@ -35,6 +39,24 @@ function workArtists(
 ): string | undefined {
   const names = creatorsOf(view, record).map((item) => view.labelOf(item));
   return names.length === 0 ? undefined : formatList(locale, names);
+}
+
+/**
+ * The note on works selected but not held, saying only what their own records
+ * state: that the Museum does not hold them, and that their mints are pending.
+ */
+function selectedNote(selected: readonly OnchainMuseumRecord[]): string {
+  return [
+    t(locale, "museum.onchain.index.selectedNote"),
+    ...(selected.every(
+      (record) => membershipStatusOf(record) === "not_in_collection"
+    )
+      ? [t(locale, "museum.onchain.index.selectedNotHeld")]
+      : []),
+    ...(selected.every((record) => mintFactOf(record)?.status === "pending")
+      ? [t(locale, "museum.onchain.index.selectedMintPending")]
+      : []),
+  ].join(" ");
 }
 
 /** Entity groups whose lists stay closed until asked for or filtered. */
@@ -266,15 +288,7 @@ function workGroups(
             key: "work-selected",
             anchor: "entities-work-selected",
             heading: t(locale, "museum.onchain.works.selected"),
-            // The registry names no token for a work that is not minted yet.
-            description: t(
-              locale,
-              selected.every(
-                (record) => identifiersOf(record, "caip19").length === 0
-              )
-                ? "museum.onchain.index.selectedNoteUnminted"
-                : "museum.onchain.index.selectedNote"
-            ),
+            description: selectedNote(selected),
             layout: "thumbnails" as const,
             divider: true,
             noImageNote: t(locale, "museum.onchain.image.noneList"),

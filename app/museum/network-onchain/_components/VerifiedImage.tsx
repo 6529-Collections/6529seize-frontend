@@ -97,11 +97,7 @@ function statusText(state: State, copy: VerifiedImageCopy): string {
   return copy.checking;
 }
 
-/**
- * An image shown only after the browser has checked its bytes against the
- * SHA-256 anchored on-chain. Until then, and if the check fails, the frame
- * keeps the image's proportions and says what is happening.
- */
+/** Frames that letterbox the image, by `fit`; `natural` keeps its proportions. */
 const FRAME_RATIOS: Readonly<Record<string, number | undefined>> = {
   square: 1,
   landscape: 4 / 3,
@@ -111,6 +107,12 @@ function natural(largest: VerifiedImageDerivative | undefined): number {
   return largest === undefined ? 1 : largest.width / largest.height;
 }
 
+/**
+ * An image shown only after the browser has checked its bytes against the
+ * SHA-256 anchored on-chain. While it checks, the frame keeps the image's
+ * proportions and says so; if the check fails, it becomes a short band that
+ * says what happened and offers to try again.
+ */
 export function VerifiedImage({
   derivatives,
   alt,

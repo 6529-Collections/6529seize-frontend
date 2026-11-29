@@ -10,7 +10,8 @@ import { useEffect, useState } from "react";
 export function SectionsControl({
   href,
   label,
-}: Readonly<{ href: `#${string}`; label: string }>) {
+  accessibleName,
+}: Readonly<{ href: `#${string}`; label: string; accessibleName: string }>) {
   // Hidden on the server and on first render: the page opens at the chips.
   const [shown, setShown] = useState(false);
   useEffect(() => {
@@ -31,6 +32,7 @@ export function SectionsControl({
       {shown ? (
         <a
           href={href}
+          aria-label={accessibleName}
           className="hover:tw-text-primary-200 tw-pointer-events-auto tw-inline-flex tw-min-h-11 tw-items-center tw-gap-2 tw-rounded-full tw-border tw-border-solid tw-border-iron-700 tw-bg-iron-950/95 tw-px-4 tw-text-sm tw-text-iron-100 tw-no-underline tw-shadow-lg tw-shadow-black/60 hover:tw-border-primary-400 focus-visible:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400"
         >
           <span aria-hidden="true">↑</span>

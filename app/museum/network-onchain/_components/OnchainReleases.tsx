@@ -65,6 +65,27 @@ function releaseContents(
   );
 }
 
+/** "Gives 589 records a new version, in profile version 1.2." */
+function renewedLine(count: number, versions: readonly string[]): string {
+  // No verified record to read the profile from: say only how many.
+  if (versions.length === 0) {
+    return t(
+      locale,
+      count === 1
+        ? "museum.onchain.releases.changeRenewedPlainOne"
+        : "museum.onchain.releases.changeRenewedPlain",
+      { count: formatCount(count) }
+    );
+  }
+  return t(
+    locale,
+    count === 1
+      ? "museum.onchain.releases.changeRenewedOne"
+      : "museum.onchain.releases.changeRenewed",
+    { count: formatCount(count), versions: formatList(locale, [...versions]) }
+  );
+}
+
 /**
  * What a release changed: the records whose first version it published, and
  * the records it gave a new version, with the profile versions they are in.
@@ -103,18 +124,7 @@ function releaseChange(
         .filter((record) => record.state === "verified")
         .map((record) => record.profile)
     );
-    parts.push(
-      t(
-        locale,
-        renewed.length === 1
-          ? "museum.onchain.releases.changeRenewedOne"
-          : "museum.onchain.releases.changeRenewed",
-        {
-          count: formatCount(renewed.length),
-          versions: formatList(locale, versions),
-        }
-      )
-    );
+    parts.push(renewedLine(renewed.length, versions));
   }
   return parts.length === 0 ? null : parts.join(" ");
 }

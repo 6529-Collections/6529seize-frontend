@@ -170,6 +170,12 @@ export type OnchainWorkingDocument = "folderGuide" | "processNote";
 const WORK_PACKAGE_TITLE = /^WP-\d+\b/u;
 /** A note on the current state of work: "… — current state", "… - current …". */
 const CURRENT_STATE_TITLE = /\bcurrent state\b|\s[-–—]\s+current\b/iu;
+/** Kinds of text written about art, which a title alone never makes a process note. */
+const ART_TEXT_KINDS: ReadonlySet<string> = new Set([
+  "essay",
+  "catalogue_entry",
+  "dossier",
+]);
 
 /**
  * Whether a text documents the Museum's own process rather than its art: a
@@ -182,7 +188,10 @@ export function workingDocumentOf(
 ): OnchainWorkingDocument | null {
   const file = documentPath(record)?.split("/").at(-1)?.toLowerCase();
   if (file === "readme.md") return "folderGuide";
-  if (WORK_PACKAGE_TITLE.test(title) || CURRENT_STATE_TITLE.test(title)) {
+  if (WORK_PACKAGE_TITLE.test(title)) return "processNote";
+  // "The Current State of Generative Art" is an essay, not a process note.
+  const kind = record.profile?.kind ?? "";
+  if (!ART_TEXT_KINDS.has(kind) && CURRENT_STATE_TITLE.test(title)) {
     return "processNote";
   }
   return null;
@@ -268,115 +277,20 @@ export function buildTextGroups(
     );
 }
 
-/** How a listed text is told apart from others with the same title. */
-export type OnchainTextDistinction =
-  | {
-      readonly by: "subject";
-      readonly subject: OnchainMuseumRecord;
-      /** Name the subject's kind too: two texts are about same-named records. */
-      readonly withKind: boolean;
-    }
-  | { readonly by: "folder"; readonly folder: string };
-
 export interface OnchainTextLine {
   readonly record: OnchainMuseumRecord;
   readonly working: OnchainWorkingDocument | null;
-  readonly distinction: OnchainTextDistinction | null;
 }
 
-/** Titles, compared without case or punctuation, that more than one text has. */
-export function repeatedTitles(view: OnchainMuseumView): ReadonlySet<string> {
-  const counts = new Map<string, number>();
-  for (const text of view.texts) {
-    const title = normalizeTitle(view.labelOf(text));
-    counts.set(title, (counts.get(title) ?? 0) + 1);
-  }
-  return new Set(
-    [...counts.entries()]
-      .filter(([title, count]) => title !== "" && count > 1)
-      .map(([title]) => title)
-  );
-}
-
-/** The folder a text sits in, in words, such as "Essays". */
-function folderWords(record: OnchainMuseumRecord): string | null {
-  const folder = documentPath(record)?.split("/").at(-2);
-  if (folder === undefined || folder === "") return null;
-  const words = folder.replaceAll(/[-_]+/gu, " ").trim();
-  return words === ""
-    ? null
-    : words.charAt(0).toLocaleUpperCase("en-US") + words.slice(1);
-}
-
-function distinctionParts(
-  view: OnchainMuseumView,
-  distinction: OnchainTextDistinction | null
-): string[] {
-  if (distinction === null) return [];
-  if (distinction.by === "folder") return [distinction.folder];
-  const label = view.labelOf(distinction.subject);
-  return distinction.withKind
-    ? [view.kindOf(distinction.subject), label]
-    : [label];
-}
-
-/**
- * Lines for a group's texts. A working document, and a text whose title
- * another text shares, names the record it is about; where two texts of one
- * kind in the group are about same-named records, the subject's kind is
- * named too, and the text's folder when even that is the same. Record values
- * stay as stored.
- */
+/** Lines for a group's texts: each text with its working-document role. */
 export function textLines(
   view: OnchainMuseumView,
-  records: readonly OnchainMuseumRecord[],
-  repeated: ReadonlySet<string>
+  records: readonly OnchainMuseumRecord[]
 ): OnchainTextLine[] {
-  const firstLines = records.map((record): OnchainTextLine => {
-    const title = view.labelOf(record);
-    const working = workingDocumentOf(record, title);
-    if (working === null && !repeated.has(normalizeTitle(title))) {
-      return { record, working, distinction: null };
-    }
-    const subject = view
-      .aboutOf(record)
-      .find((item) => item.subjectId !== record.subjectId);
-    const folder = folderWords(record);
-    let distinction: OnchainTextDistinction | null = null;
-    if (subject !== undefined) {
-      distinction = { by: "subject", subject, withKind: false };
-    } else if (folder !== null) {
-      distinction = { by: "folder", folder };
-    }
-    return { record, working, distinction };
-  });
-  const collisions = (lines: readonly OnchainTextLine[]) => {
-    const counts = new Map<string, number>();
-    const keyOf = (line: OnchainTextLine) =>
-      JSON.stringify([
-        normalizeTitle(view.labelOf(line.record)),
-        view.kindOf(line.record),
-        ...distinctionParts(view, line.distinction),
-      ]);
-    for (const line of lines) {
-      counts.set(keyOf(line), (counts.get(keyOf(line)) ?? 0) + 1);
-    }
-    return (line: OnchainTextLine) => (counts.get(keyOf(line)) ?? 0) > 1;
-  };
-  const clashes = collisions(firstLines);
-  const withKinds = firstLines.map((line) =>
-    clashes(line) && line.distinction?.by === "subject"
-      ? { ...line, distinction: { ...line.distinction, withKind: true } }
-      : line
-  );
-  const stillClashes = collisions(withKinds);
-  return withKinds.map((line) => {
-    if (!stillClashes(line)) return line;
-    const folder = folderWords(line.record);
-    return folder === null
-      ? line
-      : { ...line, distinction: { by: "folder", folder } };
-  });
+  return records.map((record) => ({
+    record,
+    working: workingDocumentOf(record, view.labelOf(record)),
+  }));
 }
 
 /** Texts whose title names the given title, for a work or an artist. */

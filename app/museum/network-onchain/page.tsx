@@ -167,6 +167,10 @@ export default async function OnchainMuseumPage() {
         <SectionsControl
           href="#sections"
           label={t(locale, "museum.onchain.index.sectionsControl")}
+          accessibleName={t(
+            locale,
+            "museum.onchain.index.sectionsControlLabel"
+          )}
         />
       </div>
     </>

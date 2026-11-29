@@ -5,7 +5,7 @@ import { connection } from "next/server";
 import { Fragment, type ReactNode } from "react";
 import { formatList } from "@/i18n/format";
 import { DEFAULT_LOCALE } from "@/i18n/locales";
-import { t, tRich } from "@/i18n/messages";
+import { t, tRich, type MessageKey } from "@/i18n/messages";
 import type { OnchainMuseumRecord } from "@/lib/museum/onchain/museum";
 import {
   bodyText,
@@ -33,9 +33,8 @@ import {
 import { textsNaming } from "@/lib/museum/onchain/texts";
 import { layoutOnchainText } from "@/lib/museum/onchain/textLayout";
 import { getOnchainMuseum } from "@/lib/museum/onchain/runtime.server";
+import { artistHoldings } from "@/lib/museum/onchain/statements";
 import {
-  collectionOf,
-  creatorsOf,
   creditLineOf,
   memberships,
   workImage,
@@ -307,45 +306,37 @@ function Connections({
   );
 }
 
+/** The sentence for an artist's held works, with or without their accessions. */
+function heldKey(held: number, through: boolean): MessageKey {
+  if (through) {
+    return held === 1
+      ? "museum.onchain.artist.heldOne"
+      : "museum.onchain.artist.held";
+  }
+  return held === 1
+    ? "museum.onchain.artist.heldPlainOne"
+    : "museum.onchain.artist.heldPlain";
+}
+
 /**
  * An artist's place in the Museum, for the opening of the artist's record:
- * the works in the collection and the accessions they came through, then the
- * works selected but not held.
+ * the works in the collection, with the accessions they came through when
+ * every one names its accession, then the works selected.
  */
 function artistStanding(
   view: OnchainMuseumView,
   record: OnchainMuseumRecord
 ): string | null {
-  if (view.groupKeyOf(record) !== "artist") return null;
-  const works = view.snapshot.records.filter(
-    (item) =>
-      view.groupKeyOf(item) === "work" &&
-      creatorsOf(view, item).some(
-        (creator) => creator.subjectId === record.subjectId
-      )
-  );
-  const held = works.filter((item) => collectionOf(view, item) !== null);
-  const selected = works.length - held.length;
-  const accessions = [
-    ...new Set(
-      held.flatMap((item) =>
-        memberships(view, item, "accession").map((a) => view.labelOf(a))
-      )
-    ),
-  ];
+  const holdings = artistHoldings(view, record);
+  if (holdings === null) return null;
+  const { held, selected, accessions, allThroughAccession } = holdings;
   const parts: string[] = [];
-  if (held.length > 0) {
+  if (held > 0) {
     parts.push(
-      t(
-        locale,
-        held.length === 1
-          ? "museum.onchain.artist.heldOne"
-          : "museum.onchain.artist.held",
-        {
-          count: formatCount(held.length),
-          accessions: formatList(locale, accessions),
-        }
-      )
+      t(locale, heldKey(held, allThroughAccession && accessions.length > 0), {
+        count: formatCount(held),
+        accessions: formatList(locale, [...accessions]),
+      })
     );
   }
   if (selected > 0) {
