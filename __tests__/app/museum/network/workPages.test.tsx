@@ -295,7 +295,10 @@ describe("Work page", () => {
     expect(html).toContain("Generator page");
     expect(html).toContain("About the work");
     expect(html).toContain("A field of lines.");
-    expect(html).not.toContain("Revision history");
+    // The record's own "Revision history" heading becomes the closed
+    // section's label, shown once.
+    expect(html.match(/Revision history/gu)).toHaveLength(1);
+    expect(html).toContain(">Revision history</summary>");
     expect(html).not.toContain(">Label<");
     expect(html).toContain("Licensed under CC BY-NC 4.0");
     expect(html).toContain('href="/museum/network/collection"');

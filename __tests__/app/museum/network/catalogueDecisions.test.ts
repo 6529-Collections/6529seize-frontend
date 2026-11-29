@@ -289,11 +289,12 @@ describe("decision lead", () => {
     expect(decisionLeadText(museum(null)!)).toBe(
       "On 18 November 2026 the Museum accepted the gift of Seven works by Casey Reas."
     );
-    for (const outcome of ["notAdopted", "open"] as const) {
-      expect(decisionLeadText(museum(outcome)!)).toBe(
-        "On 18 November 2026 the Museum recorded a decision on Seven works by Casey Reas."
-      );
-    }
+    expect(decisionLeadText(museum("notAdopted")!)).toBe(
+      "On 18 November 2026 the Museum declined Seven works by Casey Reas."
+    );
+    expect(decisionLeadText(museum("open")!)).toBe(
+      "On 18 November 2026 the Museum took up Seven works by Casey Reas and has not yet decided."
+    );
     // An outcome word the site doesn't know takes no status word and no act.
     const unknown = decisionLead(
       decision({

@@ -1,7 +1,7 @@
 {
   "museum.catalogue.home.title": "6529 Network Museum",
   "museum.catalogue.home.metaDescription": "The 6529 Network Museum collects art chosen by the 6529 Network and records every acquisition on the 6529 Provenance registry, where anyone can check it.",
-  "museum.catalogue.home.intro": "Digital art and photography chosen by vote of the 6529 Network or approved in advance, with every acquisition recorded on the 6529 Provenance registry.",
+  "museum.catalogue.home.intro": "Digital art and photography chosen by vote of the 6529 Network, on each acquisition or in advance, with every acquisition recorded on the 6529 Provenance registry.",
   "museum.catalogue.home.unavailable": "The Museum's records could not be read just now.",
   "museum.catalogue.home.retry": "Try again",
   "museum.catalogue.home.allWorks": "All works",
@@ -25,7 +25,7 @@
   "museum.catalogue.home.path.communityPurchase": "Community purchase",
   "museum.catalogue.home.path.memeCardFunding": "Meme Card funding",
   "museum.catalogue.home.path.openCall": "Open call",
-  "museum.catalogue.home.definition.gift": "A holder offers works, the 6529 Network votes for the gift or has approved such gifts in advance, and the Museum accepts it when the works arrive.",
+  "museum.catalogue.home.definition.gift": "A holder offers works, the 6529 Network votes for the gift, and the Museum accepts it when the works arrive. Before 10 August 2026, gifts from collections the Network had approved in advance needed no vote of their own.",
   "museum.catalogue.home.definition.communityPurchase": "A member proposes a purchase, and those who vote for it share the price.",
   "museum.catalogue.home.definition.memeCardFunding": "A Meme Card's proceeds pay for a chosen work.",
   "museum.catalogue.home.definition.openCall": "A Meme Card funds a call, a Wave selects the works, and the artists are paid.",

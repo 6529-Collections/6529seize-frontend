@@ -124,10 +124,25 @@ function subjectsOf(decision: CatalogueDecision): readonly CatalogueLink[] {
 }
 
 /**
+ * What the Museum did when it did not act: declined, still deciding, or (for
+ * an outcome the site doesn't know) only recorded a decision.
+ */
+function unactedAction(decision: CatalogueDecision): MessageKey {
+  if (decision.outcome === "notAdopted") {
+    return "museum.catalogue.decisions.museumAction.declined";
+  }
+  if (decision.outcome === "open") {
+    return "museum.catalogue.decisions.museumAction.open";
+  }
+  return "museum.catalogue.decisions.museumAction.recorded";
+}
+
+/**
  * "On 1 August 2026 the Museum accepted the gift of …": a decision the
  * Museum made itself names the Museum and its act, never a vote. A decision
- * the Museum did not adopt (declined, or still open) names no act: "The
- * Museum recorded a decision on …".
+ * the Museum did not adopt says so: it "declined …" or "took up … and has
+ * not yet decided"; an outcome the site doesn't know reads "recorded a
+ * decision on …".
  */
 function museumLead(decision: CatalogueDecision): DecisionLead | null {
   const acted =
@@ -135,9 +150,7 @@ function museumLead(decision: CatalogueDecision): DecisionLead | null {
     (decision.outcome === null || decision.outcome === "adopted");
   const typeAction = MUSEUM_ACTION_KEYS[decision.type] ?? null;
   const action: MessageKey | null =
-    typeAction === null || acted
-      ? typeAction
-      : "museum.catalogue.decisions.museumAction.recorded";
+    typeAction === null || acted ? typeAction : unactedAction(decision);
   const subjects = action === null ? [] : subjectsOf(decision);
   const day = isoDay(decision.date);
   if (action === null || subjects.length === 0) {
