@@ -3,7 +3,7 @@
   "profile": "museum",
   "run_id": "2026-11-29-museum-catalogue",
   "candidate": {
-    "commit": "63c7931d97",
+    "commit": "bf96cd327b",
     "build": "production"
   },
   "scope": {
@@ -464,7 +464,8 @@
   "decisions": [
     "This run reads the live beta.1 registry on Sepolia at its latest finalized block (Museum release 2: 589 subjects, two sealed releases) and texts, the file index, manifests and images from 6529 IPFS, as production does. No fixtures in the default cells.",
     "Release 3 (acquisitions .004 to .007, Keys and Gates decisions, the Assembly artists and works, custody events, funding, signed deeds) is not on chain yet; pages render what release 2 establishes and nothing more.",
-    "Failure states: registry-unavailable is a production server whose Sepolia RPC is blocked by a --require preload; image-unavailable intercepts the image requests in the browser."
+    "Failure states: registry-unavailable is a production server whose Sepolia RPC is blocked by a --require preload; image-unavailable intercepts the image requests in the browser.",
+    "Default cells are captured with no motion preference, as most visitors browse. Reduced motion has its own interaction captures: live thumbnails start paused with a Play button, and any running thumbnail can be paused."
   ],
   "evidence_index": {
     "captures": "evidence/<slug>-<viewport>-full.png, evidence/<slug>-<viewport>-NN.png tiles, evidence/text/<slug>-<viewport>.txt, evidence/automated-checks.json, evidence/contact-sheet-<viewport>.png, failure cells as evidence/<slug>-<state>-<viewport>-full.png, interactions in evidence/states-and-interactions.json",
