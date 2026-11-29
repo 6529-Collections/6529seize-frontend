@@ -37,7 +37,9 @@ export const ONCHAIN_MUSEUM_SOURCE = {
     runtimeCodeHash: ONCHAIN_MUSEUM_CODE_HASH,
     interfaceId: "0xbaf53c64" as Hex,
   },
-  expected: { releases: { min: 1, max: 2 }, records: 589 },
+  // Release 2 (every subject at version 2, profile V1.2) is sealed, so the
+  // registry holds exactly two releases. Raise `max` before a release 3.
+  expected: { releases: { min: 2, max: 2 }, records: 589 },
 } as const;
 
 export const ERC165_INTERFACE_ID: Hex = "0x01ffc9a7";

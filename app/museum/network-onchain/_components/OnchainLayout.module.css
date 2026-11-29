@@ -1,0 +1,32 @@
+/*
+ * The on-chain preview's reading column at phone widths.
+ *
+ * In a narrow desktop window the site shell keeps its 5rem navigation rail
+ * (WebLayout's sidebar, with .layout-main padded by --collapsed-width), which
+ * leaves this route set a column of about 280px at 390px. Phones already get
+ * the small layout, with a header and no rail. Here, and only on these
+ * routes, the rail gives way below 480px so the preview reads at full width
+ * inside its own 16px gutters; .siteLink keeps a way back to the site.
+ */
+.root {
+  min-width: 0;
+}
+
+.siteLink {
+  display: none;
+}
+
+@media (max-width: 479.98px) {
+  :global(.layout-root[data-small="false"][data-offcanvas="false"]):has(.root)
+    > :global([data-web-sidebar]) {
+    display: none;
+  }
+
+  :global(.layout-root[data-small="false"]):has(.root) > :global(.layout-main) {
+    padding-left: 0;
+  }
+
+  :global(.layout-root[data-small="false"]) .siteLink {
+    display: block;
+  }
+}

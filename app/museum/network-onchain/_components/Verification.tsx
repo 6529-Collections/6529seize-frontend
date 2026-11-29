@@ -2,6 +2,10 @@ import Link from "next/link";
 import { formatList } from "@/i18n/format";
 import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
+import {
+  profileVersionNumber,
+  recordCounts,
+} from "@/lib/museum/onchain/collection";
 import { ONCHAIN_MUSEUM_SOURCE } from "@/lib/museum/onchain/constants";
 import { onchainMuseumRecordHref } from "@/lib/museum/onchain/fields";
 import type { OnchainMuseumView } from "@/lib/museum/onchain/presentation";
@@ -131,7 +135,7 @@ function Declaration({ view }: Readonly<{ view: OnchainMuseumView }>) {
               },
               {
                 label: t(locale, "museum.onchain.declaration.profile"),
-                value: <Mono>{declaration.profileVersion ?? "-"}</Mono>,
+                value: <ProfileValue literal={declaration.profileVersion} />,
               },
               {
                 label: t(locale, "museum.onchain.declaration.subjectIds"),
@@ -184,14 +188,26 @@ function Declaration({ view }: Readonly<{ view: OnchainMuseumView }>) {
   );
 }
 
+/** The declared profile, by its number and as stored. */
+function ProfileValue({ literal }: Readonly<{ literal: string | null }>) {
+  if (literal === null) return <Mono>-</Mono>;
+  const version = profileVersionNumber(literal);
+  if (version === null) return <Mono>{literal}</Mono>;
+  return (
+    <>
+      {t(locale, "museum.onchain.declaration.profileValue", { version })} (
+      <Mono>{literal}</Mono>)
+    </>
+  );
+}
+
 const LEAD_KEYS = [
-  "museum.onchain.verification.lead",
   "museum.onchain.verification.subjects",
   "museum.onchain.verification.texts",
   "museum.onchain.verification.images",
 ] as const;
 
-/** The release counts the check accepts, read from `ONCHAIN_MUSEUM_SOURCE`: "1 or 2". */
+/** The release counts the check accepts, from `ONCHAIN_MUSEUM_SOURCE`: "2", or "1 or 2". */
 function expectedReleaseRange(): string {
   // Widened from the constant's literal types, so the copy follows whatever range it states.
   const { min, max }: { min: number; max: number } =
@@ -207,15 +223,15 @@ function expectedReleaseRange(): string {
 }
 
 function expectedKey(fixture: boolean, releases: number, matches: boolean) {
-  if (fixture) return "museum.onchain.check.expectedFixture" as const;
+  if (fixture) return "museum.onchain.check.expectedFixtureTexts" as const;
   if (!matches) {
     return releases === 1
       ? ("museum.onchain.check.expectedMismatchOne" as const)
       : ("museum.onchain.check.expectedMismatch" as const);
   }
   return releases === 1
-    ? ("museum.onchain.check.expectedOne" as const)
-    : ("museum.onchain.check.expected" as const);
+    ? ("museum.onchain.check.expectedOneTexts" as const)
+    : ("museum.onchain.check.expectedTexts" as const);
 }
 
 /**
@@ -260,11 +276,14 @@ export function Verification({ view }: Readonly<{ view: OnchainMuseumView }>) {
         {t(locale, "museum.onchain.verification.heading")}
       </SectionHeading>
       <div className="tw-mt-3 tw-max-w-3xl tw-space-y-3 tw-text-base tw-leading-7 tw-text-iron-200">
+        <p className="tw-m-0">
+          {t(locale, "museum.onchain.verification.lead", {
+            profileVersion: profileVersionPhrase(snapshot.records),
+          })}
+        </p>
         {LEAD_KEYS.map((key) => (
           <p key={key} className="tw-m-0">
-            {t(locale, key, {
-              profileVersion: profileVersionPhrase(snapshot.records),
-            })}
+            {t(locale, key)}
           </p>
         ))}
       </div>
@@ -311,7 +330,7 @@ export function Verification({ view }: Readonly<{ view: OnchainMuseumView }>) {
         <CheckRow
           passed={checks.ownerMatches}
           skipped={fixture}
-          label={t(locale, "museum.onchain.check.owner")}
+          label={t(locale, "museum.onchain.check.ownerSafe")}
         />
         <CheckRow
           passed={snapshot.declaration.state === "verified"}
@@ -328,6 +347,7 @@ export function Verification({ view }: Readonly<{ view: OnchainMuseumView }>) {
             ),
             {
               records: formatCount(snapshot.expected.records),
+              texts: formatCount(recordCounts(view).texts),
               releases: formatCount(snapshot.expected.releases),
               found: formatCount(snapshot.records.length),
               expectedReleases: expectedReleaseRange(),

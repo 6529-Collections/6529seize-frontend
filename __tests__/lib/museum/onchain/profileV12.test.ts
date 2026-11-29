@@ -301,7 +301,7 @@ describe("the release check", () => {
 
   it.each([
     [0, false],
-    [1, true],
+    [1, false],
     [2, true],
     [3, false],
   ])(
