@@ -1,7 +1,7 @@
 /**
  * @jest-environment node
  */
-import { keccak256, sha256, toBytes, type Hex } from "viem";
+import { bytesToHex, keccak256, sha256, toBytes, type Hex } from "viem";
 import vectors from "@/__tests__/fixtures/provenance-museum-vectors.json";
 import {
   cidFromText,
@@ -11,6 +11,7 @@ import {
 import type { CidFetcher } from "@/lib/museum/onchain/ipfs";
 import { canonicalizeJsonBytes } from "@/lib/museum/onchain/jcs";
 import { loadOnchainMedia } from "@/lib/museum/onchain/media";
+import { unixfsFileCidV1 } from "@/lib/provenance-core/cid";
 import type { RegistryRelease } from "@/lib/museum/onchain/registry";
 
 const encoder = new TextEncoder();
@@ -196,7 +197,7 @@ describe("loadOnchainMedia", () => {
     expect(media.images).toEqual({});
   });
 
-  it("drops index entries whose raw CID names other bytes", async () => {
+  it("refuses an index with an entry whose raw CID names other bytes, as the toolkit does", async () => {
     const forged = indexOf({
       [manifestPath]: {
         sha256: manifest.digest,
@@ -221,9 +222,10 @@ describe("loadOnchainMedia", () => {
         [manifest.cid.toLowerCase()]: manifest.bytes,
       })
     );
-    expect(media.index.cidMismatches).toEqual([imagePath(1280)]);
-    // The manifest still verifies, but no derivative survives: the 640 px
-    // entry names a SHA-256 the manifest does not, the 1280 px one is dropped.
+    // verifyFileIndex (toolkit v0.4.2) treats any such entry as an invalid
+    // index, so none of it is used.
+    expect(media.index.state).toBe("mismatch");
+    expect(media.fileCids).toEqual({});
     expect(media.images).toEqual({});
   });
 
@@ -276,6 +278,59 @@ describe("loadOnchainMedia", () => {
       "docs/essay.md": cidToText(essayRevised.cid),
       "notes/a.md": cidToText(note.cid),
     });
+  });
+
+  it("reads an index over 1 MiB stored as a UnixFS file under a dag-pb root", async () => {
+    const files: Record<string, { sha256: string; bytes: number; cid: string }> =
+      {};
+    for (let n = 0; n < 7500; n += 1) {
+      const item = file(encoder.encode(`file ${n}`));
+      files[`records/large/file-${String(n).padStart(5, "0")}.json`] = {
+        sha256: item.digest,
+        bytes: item.bytes.length,
+        cid: cidToText(item.cid),
+      };
+    }
+    const bytes = canonicalizeJsonBytes({
+      kind: "6529-provenance file index v1",
+      catalog: CATALOG_ID,
+      files,
+    });
+    expect(bytes.length).toBeGreaterThan(1024 * 1024);
+    const root = bytesToHex(unixfsFileCidV1(bytes));
+    const media = await loadOnchainMedia(
+      [release(2, goodIndex.cid), release(3, root)],
+      fetcher({
+        [goodIndex.cid.toLowerCase()]: goodIndex.bytes,
+        [root.toLowerCase()]: bytes,
+        [manifest.cid.toLowerCase()]: manifest.bytes,
+      })
+    );
+    expect(media.index).toMatchObject({
+      state: "verified",
+      releaseId: 3,
+      fileCount: 7500,
+    });
+    // Release 2's files still resolve; release 3's are added.
+    expect(media.fileCids[manifestPath]).toBe(cidToText(manifest.cid));
+    expect(media.fileCids["records/large/file-07499.json"]).toBe(
+      files["records/large/file-07499.json"]?.cid
+    );
+  });
+
+  it("refuses UnixFS bytes that do not rebuild the dag-pb root", async () => {
+    const bytes = canonicalizeJsonBytes({
+      kind: "6529-provenance file index v1",
+      catalog: CATALOG_ID,
+      files: {},
+    });
+    const root = bytesToHex(unixfsFileCidV1(new Uint8Array(1024 * 1024 + 7)));
+    const media = await loadOnchainMedia(
+      [release(3, root)],
+      fetcher({ [root.toLowerCase()]: bytes })
+    );
+    expect(media.index.state).toBe("mismatch");
+    expect(media.fileCids).toEqual({});
   });
 
   it("reports no index when no release names one", async () => {
