@@ -25,13 +25,17 @@ The Museum menu has **Collection**, **Artists**, **Acquisitions**,
 | Acquisition                          | `/museum/network/acquisitions/[slug]`  |
 | Decisions, newest first              | `/museum/network/decisions`            |
 | Decision                             | `/museum/network/decisions/[id]`       |
-| Policy                               | `/museum/network/policies/[slug]`      |
+| Policy (once a decision adopts it)   | `/museum/network/policies/[slug]`      |
 | Essays                               | `/museum/network/essays`               |
 | Essay                                | `/museum/network/essays/[slug]`        |
 | About                                | `/museum/network/about`                |
+| About text (founding note, standard) | `/museum/network/about/[slug]`         |
 | Search                               | `/museum/network/search`               |
 
-A page shows only what the records establish. A work's status is
+A page shows only what the records establish. A policy text gets a page only
+when a decision of the Network adopts it. The Museum's founding note,
+statements and standards are listed on About, each with its own page, once
+the registry files them there. A work's status is
 **In the Collection**, **Coming** or **Proposed**; a decision's outcome is
 **Adopted**, **Not adopted** or **Open**. Every page ends with **Record**, which
 shows the registry record behind it (subject ID, version, digest, content ID
