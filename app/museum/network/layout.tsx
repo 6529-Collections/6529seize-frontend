@@ -3,7 +3,7 @@ import Link from "next/link";
 import { connection } from "next/server";
 import type { ReactNode } from "react";
 import { getAppMetadata } from "@/components/providers/metadata";
-import styles from "@/components/museum/catalogue/MuseumLayout.module.css";
+import styles from "./MuseumLayout.module.css";
 import { MuseumFooter } from "@/components/museum/catalogue/MuseumFooter";
 import { MuseumNav } from "@/components/museum/catalogue/MuseumNav";
 import { RevealHashTarget } from "@/components/museum/catalogue/RevealHashTarget";
