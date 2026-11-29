@@ -284,6 +284,19 @@ function scaffold(): Payload[] {
       "not_adopted",
       "6529NM-CA-2026-097"
     ),
+    // A work whose own record (release 2's shape) states it was selected
+    // through a program, mint pending.
+    {
+      ...workPayload("6529NM-W-0062", "A selected, unminted work", null),
+      ext: {
+        [NS]: {
+          profile: {
+            work_lifecycle_status: "selected_through_acquisition_program",
+            mint_fact: { status: "pending" },
+          },
+        },
+      },
+    },
     // A gift the Museum did not accept, worded as the field map's negatives are.
     workPayload("6529NM-W-0052", "An unaccepted work", null),
     entity("set", "6529NM-CA-2026-095", {
@@ -937,6 +950,13 @@ describe("release 3", () => {
     expect(catalogue.hrefForSubject(subjectOf("6529NM-ART-0902"))).toBe(
       "/museum/network/artists/s-ren-6529nm-art-0902"
     );
+  });
+
+  it("calls a work selected and unminted only when its record says so", () => {
+    expect(work("6529NM-W-0062").selectedUnminted).toBe(true);
+    // A submission with no selection, and a work with no such record, are not.
+    expect(work("6529NM-W-0061").selectedUnminted).toBe(false);
+    expect(work("6529NM-W-0051").selectedUnminted).toBe(false);
   });
 
   it("names the custody account the records agree on, checksummed", () => {

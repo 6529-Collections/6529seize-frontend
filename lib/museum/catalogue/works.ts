@@ -28,6 +28,7 @@ import type {
   TextContext,
 } from "./context";
 import { recordLinesFor } from "./events";
+import { mintFactOf } from "@/lib/museum/onchain/statements";
 import { playableOf } from "./media";
 import {
   groupOfWork,
@@ -299,6 +300,25 @@ function copyrightOf(recorded: string | null): string | null {
     : recorded.slice(copyrightAt).trim();
 }
 
+/** What a work's record states about its selection through a program. */
+const SELECTED = "selected_through_acquisition_program";
+
+/**
+ * True when the work's own record states that an acquisition program
+ * selected it (its lifecycle or Museum relation) and that it is not yet
+ * minted: its mint fact is pending, or it records no mint and no token.
+ */
+function selectedUnmintedOf(record: Rec, hasToken: boolean): boolean {
+  const profile = asRecord(museumExt(record)?.["profile"]);
+  const relation = asRecord(profile?.["current_museum_relation"]);
+  const selected =
+    profile?.["work_lifecycle_status"] === SELECTED ||
+    relation?.["relation_status"] === SELECTED;
+  if (!selected) return false;
+  const mint = mintFactOf(record)?.status ?? null;
+  return mint === null ? !hasToken : mint === "pending";
+}
+
 function catalogueWork(context: CatalogueContext, record: Rec): CatalogueWork {
   const { view } = context;
   const groupIndex = groupOfWork(context, record);
@@ -317,6 +337,7 @@ function catalogueWork(context: CatalogueContext, record: Rec): CatalogueWork {
     workImage(view, record)?.recordedCredit ?? creditLineOf(view, record);
   const playable = playableOf(view, record);
   const generator = liveGeneratorOf(view, record);
+  const token = tokenOf(record);
   return {
     id,
     href,
@@ -355,7 +376,8 @@ function catalogueWork(context: CatalogueContext, record: Rec): CatalogueWork {
     liveView:
       playable !== null && generator === playable.src ? null : generator,
     playable,
-    token: tokenOf(record),
+    token,
+    selectedUnminted: selectedUnmintedOf(record, token !== null),
     label,
     extendedEntry: entry,
     technicalNotes: [],

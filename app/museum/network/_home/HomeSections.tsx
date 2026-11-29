@@ -551,6 +551,7 @@ function mechanismData(catalogue: Catalogue): {
                 acquisitionSlug: acquisitionOf.get(work.id) ?? "",
                 stage: workStage(work),
                 status: work.status,
+                selectedUnminted: work.selectedUnminted,
               },
             ]
       ),

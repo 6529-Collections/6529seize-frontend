@@ -293,22 +293,28 @@ describe("acquisitionJsonLd", () => {
 });
 
 describe("selectedWorksNote", () => {
-  it("states an open call's selections as facts, never as a status word", () => {
+  it("counts only works whose records state they were selected, as facts", () => {
+    const selected = (id: string) =>
+      work(id, { status: null, selectedUnminted: true });
+    const submitted = work("s", { status: null, selectedUnminted: false });
     const selections = acquisition("Keys and Gates", {
       status: null,
       path: "openCall",
-      works: [work("1"), work("2")],
+      works: [selected("1"), selected("2"), submitted],
     });
     expect(selectedWorksNote(locale, selections)).toBe(
       "2 works selected, not yet minted or accessioned"
     );
     expect(
-      selectedWorksNote(locale, { ...selections, works: [work("1")] })
+      selectedWorksNote(locale, { ...selections, works: [selected("1")] })
     ).toBe("1 work selected, not yet minted or accessioned");
+    // A submission no record calls selected is never counted as one.
+    expect(
+      selectedWorksNote(locale, { ...selections, works: [submitted] })
+    ).toBeNull();
     expect(
       selectedWorksNote(locale, { ...selections, status: "coming" })
     ).toBeNull();
-    expect(selectedWorksNote(locale, { ...selections, path: "gift" })).toBeNull();
     expect(selectedWorksNote(locale, { ...selections, works: [] })).toBeNull();
   });
 });

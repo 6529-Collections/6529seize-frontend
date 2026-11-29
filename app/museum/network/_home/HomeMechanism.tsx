@@ -31,6 +31,8 @@ export interface MechanismWork {
   /** Only works in the Collection sit at the Collection stage. */
   readonly stage: "acquisition" | "collection";
   readonly status: CatalogueStatus | null;
+  /** Its record states a program selected it and it is not yet minted. */
+  readonly selectedUnminted: boolean;
 }
 
 export interface MechanismPath {
@@ -337,6 +339,26 @@ const ACQUISITION_GROUPS: readonly {
   { status: null, label: "museum.catalogue.home.worksSelectedOnPath" },
 ];
 
+/**
+ * A group's status word; for works with none whose records state they were
+ * selected and not yet minted, that fact in plain text.
+ */
+function GroupLabel({
+  status,
+  works,
+}: Readonly<{
+  status: CatalogueStatus | null;
+  works: readonly MechanismWork[];
+}>) {
+  if (status !== null) return <StatusLabel status={status} />;
+  if (!works.every((work) => work.selectedUnminted)) return null;
+  return (
+    <span className="tw-text-xs tw-leading-5 tw-text-iron-300">
+      {t(locale, "museum.catalogue.home.selectedNote")}
+    </span>
+  );
+}
+
 const STAGE_LABEL =
   "tw-text-xs tw-font-medium tw-tracking-[0.06em] tw-text-iron-500 [font-variant-caps:all-small-caps] lg:tw-hidden";
 
@@ -487,13 +509,7 @@ export function HomeMechanism({
                 key={group.status ?? "none"}
                 className="tw-flex tw-flex-col tw-items-start tw-gap-1.5"
               >
-                {group.status === null ? (
-                  <span className="tw-text-xs tw-leading-5 tw-text-iron-300">
-                    {t(locale, "museum.catalogue.home.selectedNote")}
-                  </span>
-                ) : (
-                  <StatusLabel status={group.status} />
-                )}
+                <GroupLabel status={group.status} works={group.works} />
                 {thumbnails(path, group.works, group.label, dimmed)}
               </div>
             ))}

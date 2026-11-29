@@ -287,17 +287,18 @@ export function acquisitionJsonLd(
 }
 
 /**
- * For an open call whose selections no decision or accession yet names (no
- * status word): "16 works selected, not yet minted or accessioned".
+ * For an acquisition with no status word whose works' own records state
+ * that a program selected them and they are not yet minted: "16 works
+ * selected, not yet minted or accessioned". Only those works are counted.
  */
 export function selectedWorksNote(
   locale: SupportedLocale,
-  acquisition: Pick<CatalogueAcquisition, "status" | "path" | "works">
+  acquisition: Pick<CatalogueAcquisition, "status" | "works">
 ): string | null {
-  const count = acquisition.works.length;
-  if (acquisition.status !== null || acquisition.path !== "openCall") {
-    return null;
-  }
+  if (acquisition.status !== null) return null;
+  const count = acquisition.works.filter(
+    (work) => work.status === null && work.selectedUnminted
+  ).length;
   if (count === 0) return null;
   return count === 1
     ? t(locale, "museum.catalogue.acquisitions.selectedWorksOne")

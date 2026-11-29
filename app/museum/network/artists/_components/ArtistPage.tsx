@@ -171,7 +171,7 @@ export async function ArtistPage({
         id="other-works"
         title={t(
           locale,
-          works.other.every((work) => work.path === "openCall")
+          works.other.every((work) => work.selectedUnminted)
             ? "museum.catalogue.artists.selected"
             : "museum.catalogue.artists.otherWorks"
         )}

@@ -138,6 +138,12 @@ export interface CatalogueWork {
   readonly liveView: string | null;
   /** The token's video or HTML source, played on the work page; the image stays the card's. */
   readonly playable: CataloguePlayable | null;
+  /**
+   * True when the work's own record states that an acquisition program
+   * selected it and that it is not yet minted (its mint is pending, or no
+   * mint and no token is recorded). Such a work with no status word says so.
+   */
+  readonly selectedUnminted: boolean;
   /** Token: chain, contract, token id, as CAIP-19 and an explorer link. */
   readonly token: {
     readonly caip19: string;
