@@ -124,6 +124,11 @@ dialog and private Following list. It covers own-profile authentication and
 proxy restrictions, total counts, pagination, profile navigation, unfollowing,
 and error recovery. The legacy followers URL remains a redirect.
 
+The `profiles.proxy-tab` record explains Received and Granted relationships,
+grantor-to-receiver status order, action buttons, and credit and end-time editors
+inside each relationship card. Its presentation facts preserve the existing
+permission and identity-move rules.
+
 The `content-moderation.controls` record covers WatchTower's red Deleted pills,
 reasoned and confirmed resolution of open reports for a deleted post, retained
 evidence and history, and the distinction from Mark reviewed. Live originals

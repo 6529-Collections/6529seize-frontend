@@ -90,8 +90,8 @@ export default function ProfileProxyEndTimeEdit({
 
   return (
     <div>
-      <div className="tw-h-full tw-rounded-lg tw-bg-iron-900 tw-py-3 tw-ring-1 tw-ring-inset tw-ring-iron-600 xl:tw-h-14">
-        <div className="tw-flex tw-h-full tw-w-full tw-flex-col tw-gap-x-3 tw-px-3 sm:tw-flex-row sm:tw-justify-between md:tw-items-center">
+      <div className="tw-p-4 md:tw-px-5">
+        <div className="tw-flex tw-w-full tw-flex-col tw-gap-x-3 sm:tw-flex-row sm:tw-justify-between md:tw-items-center">
           <div className="tw-flex tw-h-full tw-w-full tw-flex-col tw-items-center tw-gap-x-4 tw-gap-y-3 md:tw-flex-row">
             <div className="tw-mb-3 tw-w-full md:tw-w-auto">
               <ProxyCreateActionConfigEndTimeSwitch
@@ -115,8 +115,7 @@ export default function ProfileProxyEndTimeEdit({
               size="sm"
               onClick={setViewMode}
               disabled={submitting}
-              fullWidth
-              className="sm:tw-w-auto"
+              className="tw-flex-1 sm:tw-flex-none"
             >
               Cancel
             </Button>
@@ -126,8 +125,7 @@ export default function ProfileProxyEndTimeEdit({
               onClick={onSubmit}
               disabled={!isChangedAndValid || submitting}
               loading={submitting}
-              fullWidth
-              className="sm:tw-w-auto"
+              className="tw-flex-1 sm:tw-flex-none"
             >
               Update
             </Button>

@@ -134,55 +134,51 @@ export default function ProxyActionAcceptanceButton({
 
   return (
     <>
-      <div className="tw-flex md:tw-justify-end">
-        <div className="tw-grid tw-grid-cols-2 tw-gap-x-2 tw-gap-y-2 md:tw-grid-cols-1 lg:tw-grid-cols-2">
-          <div className="tw-col-span-1">
-            {possibleActions.includes(AcceptActionRequestActionEnum.Accept) && (
-              <Button
-                variant="success"
-                size="sm"
-                onClick={() => onSubmit(AcceptActionRequestActionEnum.Accept)}
-                loading={submitting}
-              >
-                Accept
-              </Button>
-            )}
-          </div>
-          <div className="tw-col-span-1">
-            {possibleActions.includes(AcceptActionRequestActionEnum.Reject) && (
-              <Button
-                variant="destructive"
-                size="sm"
-                onClick={() => onSubmit(AcceptActionRequestActionEnum.Reject)}
-                loading={submitting}
-              >
-                Reject
-              </Button>
-            )}
-            {possibleActions.includes(AcceptActionRequestActionEnum.Revoke) && (
-              <Button
-                variant="destructive"
-                size="sm"
-                onClick={() => onSubmit(AcceptActionRequestActionEnum.Revoke)}
-                loading={submitting}
-              >
-                Revoke
-              </Button>
-            )}
-            {possibleActions.includes(
-              AcceptActionRequestActionEnum.Restore
-            ) && (
-              <Button
-                variant="secondary"
-                size="sm"
-                onClick={() => onSubmit(AcceptActionRequestActionEnum.Restore)}
-                loading={submitting}
-              >
-                Restore
-              </Button>
-            )}
-          </div>
-        </div>
+      <div className="tw-flex tw-items-center tw-justify-end tw-gap-2">
+        {possibleActions.includes(AcceptActionRequestActionEnum.Reject) && (
+          <Button
+            variant="secondary"
+            size="sm"
+            className="tw-h-9 tw-rounded-lg tw-font-semibold [&]:tw-px-3.5 [&]:tw-text-sm"
+            onClick={() => onSubmit(AcceptActionRequestActionEnum.Reject)}
+            loading={submitting}
+          >
+            Reject
+          </Button>
+        )}
+        {possibleActions.includes(AcceptActionRequestActionEnum.Revoke) && (
+          <Button
+            variant="secondary"
+            size="sm"
+            className="tw-h-9 tw-rounded-lg tw-font-semibold [&]:tw-px-3.5 [&]:tw-text-sm"
+            onClick={() => onSubmit(AcceptActionRequestActionEnum.Revoke)}
+            loading={submitting}
+          >
+            Revoke
+          </Button>
+        )}
+        {possibleActions.includes(AcceptActionRequestActionEnum.Restore) && (
+          <Button
+            variant="secondary"
+            size="sm"
+            className="tw-h-9 tw-rounded-lg tw-font-semibold [&]:tw-px-3.5 [&]:tw-text-sm"
+            onClick={() => onSubmit(AcceptActionRequestActionEnum.Restore)}
+            loading={submitting}
+          >
+            Restore
+          </Button>
+        )}
+        {possibleActions.includes(AcceptActionRequestActionEnum.Accept) && (
+          <Button
+            variant="action"
+            size="sm"
+            className="tw-h-9 tw-rounded-lg tw-font-semibold [&]:tw-px-3.5 [&]:tw-text-sm"
+            onClick={() => onSubmit(AcceptActionRequestActionEnum.Accept)}
+            loading={submitting}
+          >
+            Accept
+          </Button>
+        )}
       </div>
       <CommonAnimationWrapper mode="sync" initial={true}>
         {showAcceptanceModal && !!connectedProfile && (

@@ -39,14 +39,14 @@ export default function ProxyListFilters({
   }));
 
   return (
-    <div className="tw-min-w-0 tw-flex-1 tw-basis-52">
+    <div className="tw-min-w-0 tw-flex-1 tw-basis-full md:tw-basis-52 md:[&_[role=tab]]:tw-flex-none md:[&_[role=tablist]>div]:tw-w-fit md:[&_[role=tablist]>div]:tw-min-w-0">
       <CommonTabs
         variant="connected"
         items={items}
         activeItem={selected}
         filterLabel="Proxy Type"
         setSelected={setSelected}
-        fill={false}
+        fill
       />
     </div>
   );

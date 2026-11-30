@@ -55,7 +55,7 @@ export default function ProxyActionRow({
   };
 
   return (
-    <div className="tw-@container/proxy-row tw-rounded-[10px] tw-ring-1 tw-ring-inset tw-ring-white/[0.15]">
+    <div className="tw-border-x-0 tw-border-b tw-border-t-0 tw-border-solid tw-border-white/[0.06] last:tw-border-b-0">
       <CommonChangeAnimation key={action.id}>
         {components[viewMode]}
       </CommonChangeAnimation>

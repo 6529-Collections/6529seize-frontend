@@ -44,7 +44,7 @@ export default function ProxyList({
 
   return (
     <div className="tailwind-scope tw-space-y-6">
-      <div className="tw-mt-4 sm:tw-mt-6 tw-flex tw-w-full tw-flex-wrap tw-items-center tw-justify-between tw-gap-x-4 tw-gap-y-3">
+      <div className="tw-mt-4 tw-flex tw-w-full tw-flex-wrap tw-items-center tw-justify-between tw-gap-x-4 tw-gap-y-3 sm:tw-mt-6">
         <ProxyListFilters selected={proxyType} setSelected={setProxyType} />
         {isSelf && !identityEditingPaused && (
           <CommonAnimationOpacity elementClasses="tw-ml-auto tw-shrink-0">
@@ -54,11 +54,12 @@ export default function ProxyList({
               onClick={() => onModeChange(ProxyMode.CREATE)}
             >
               <svg
-                className="tw-w-5 tw-h-5 -tw-ml-1"
+                className="-tw-ml-1 tw-h-5 tw-w-5"
                 viewBox="0 0 24 24"
                 fill="none"
                 aria-hidden="true"
-                xmlns="http://www.w3.org/2000/svg">
+                xmlns="http://www.w3.org/2000/svg"
+              >
                 <path
                   d="M12 5V19M5 12H19"
                   stroke="currentColor"
@@ -76,10 +77,13 @@ export default function ProxyList({
         proxyType
       ) && (
         <div>
-          <p className="tw-mt-5 tw-mb-[18px] tw-text-xl tw-font-semibold tw-leading-7 tw-tracking-tight tw-text-iron-50">
+          <p className="tw-mb-0 tw-mt-8 tw-text-base tw-font-semibold tw-leading-6 tw-text-iron-50">
             Received proxies
           </p>
-          <div className="tw-flex tw-flex-col tw-gap-6">
+          <p className="tw-mb-3.5 tw-mt-0.5 tw-text-[13px] tw-leading-[18px] tw-text-iron-400">
+            Profiles that let you act for them
+          </p>
+          <div className="tw-flex tw-flex-col tw-gap-4">
             {receivedProfileProxies.length ? (
               receivedProfileProxies.map((profileProxy) => (
                 <ProxyListItem
@@ -100,11 +104,14 @@ export default function ProxyList({
       {[ProfileProxyListType.ALL, ProfileProxyListType.GRANTED].includes(
         proxyType
       ) && (
-        <div className="tw-pt-4">
-          <p className="tw-mt-5 tw-mb-[18px] tw-text-xl tw-font-semibold tw-leading-7 tw-tracking-tight tw-text-iron-50">
+        <div>
+          <p className="tw-mb-0 tw-mt-8 tw-text-base tw-font-semibold tw-leading-6 tw-text-iron-50">
             Granted proxies
           </p>
-          <div className="tw-flex tw-flex-col tw-gap-6">
+          <p className="tw-mb-3.5 tw-mt-0.5 tw-text-[13px] tw-leading-[18px] tw-text-iron-400">
+            Profiles you let act for you
+          </p>
+          <div className="tw-flex tw-flex-col tw-gap-4">
             {grantedProfileProxies.length ? (
               grantedProfileProxies.map((profileProxy) => (
                 <ProxyListItem

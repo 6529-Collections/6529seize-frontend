@@ -33,7 +33,7 @@ export default function ProfileProxyEndTime({
 
   return (
     <div className="tw-flex tw-items-center">
-      <span className="tw-whitespace-nowrap tw-text-meta tw-font-normal tw-tabular-nums tw-leading-5 tw-text-iron-300">
+      <span className="tw-whitespace-nowrap tw-text-[13px] tw-font-normal tw-tabular-nums tw-leading-5 tw-text-iron-300">
         {profileProxyAction.end_time
           ? getTimeUntil(profileProxyAction.end_time)
           : "Not set"}

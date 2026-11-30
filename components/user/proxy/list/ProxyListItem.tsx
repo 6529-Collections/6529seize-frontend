@@ -75,11 +75,12 @@ export default function ProxyListItem({
     ),
   };
   return (
-    <div>
-      <div className="tw-flex tw-flex-wrap tw-items-center tw-gap-x-2.5 tw-gap-y-2">
+    <div className="tw-overflow-hidden tw-rounded-xl tw-bg-iron-900">
+      <div className="tw-flex tw-flex-wrap tw-items-center tw-gap-x-2.5 tw-gap-y-2 tw-border-x-0 tw-border-b tw-border-t-0 tw-border-solid tw-border-white/[0.06] tw-px-4 tw-py-3.5 md:tw-px-5">
         <Link
           href={`/${profileProxy.created_by.handle ?? profileProxy.created_by.primary_address}/proxy`}
-          className="tw-min-w-0 tw-no-underline">
+          className="tw-min-w-0 tw-flex-1 tw-no-underline md:tw-flex-none"
+        >
           <div className="tw-flex tw-min-w-0 tw-items-center tw-gap-x-2">
             {profileProxy.created_by.pfp ? (
               <img
@@ -88,12 +89,12 @@ export default function ProxyListItem({
                   ImageScale.W_AUTO_H_50
                 )}
                 alt="Profile picture"
-                className="tw-h-[22px] tw-w-[22px] tw-flex-none tw-rounded-md tw-bg-iron-800 tw-ring-1 tw-ring-inset tw-ring-white/[0.08]"
+                className="tw-size-6 tw-flex-none tw-rounded-md tw-bg-iron-800 tw-ring-1 tw-ring-inset tw-ring-white/[0.08]"
               />
             ) : (
-              <div className="tw-h-[22px] tw-w-[22px] tw-flex-none tw-rounded-md tw-bg-iron-800 tw-ring-1 tw-ring-inset tw-ring-white/[0.08]"></div>
+              <div className="tw-size-6 tw-flex-none tw-rounded-md tw-bg-iron-800 tw-ring-1 tw-ring-inset tw-ring-white/[0.08]"></div>
             )}
-            <p className="tw-m-0 tw-min-w-0 tw-break-all tw-flex-auto tw-font-semibold tw-text-iron-50 hover:tw-text-iron-400 tw-text-sm tw-leading-5 tw-transition tw-duration-300 tw-ease-out">
+            <p className="tw-m-0 tw-min-w-0 tw-flex-auto tw-break-all tw-text-sm tw-font-semibold tw-leading-5 tw-text-iron-50 tw-transition tw-duration-300 tw-ease-out hover:tw-text-iron-400">
               {profileProxy.created_by.handle ??
                 profileProxy.created_by.primary_address}
             </p>
@@ -106,7 +107,8 @@ export default function ProxyListItem({
           viewBox="0 0 24 24"
           fill="none"
           aria-hidden="true"
-          xmlns="http://www.w3.org/2000/svg">
+          xmlns="http://www.w3.org/2000/svg"
+        >
           <path
             d="M4 12H20M20 12L14 6M20 12L14 18"
             stroke="currentColor"
@@ -118,7 +120,8 @@ export default function ProxyListItem({
         <div className="tw-flex tw-min-w-0 tw-flex-1 tw-gap-x-4">
           <Link
             href={`/${profileProxy.granted_to.handle ?? profileProxy.granted_to.primary_address}/proxy`}
-            className="tw-group tw-min-w-0 tw-no-underline">
+            className="tw-group tw-min-w-0 tw-no-underline"
+          >
             <div className="tw-flex tw-min-w-0 tw-items-center tw-gap-x-2">
               {profileProxy.granted_to.pfp ? (
                 <img
@@ -127,12 +130,12 @@ export default function ProxyListItem({
                     ImageScale.W_AUTO_H_50
                   )}
                   alt="Profile picture"
-                  className="tw-h-[22px] tw-w-[22px] tw-flex-none tw-rounded-md tw-bg-iron-800 tw-ring-1 tw-ring-inset tw-ring-white/[0.08]"
+                  className="tw-size-6 tw-flex-none tw-rounded-md tw-bg-iron-800 tw-ring-1 tw-ring-inset tw-ring-white/[0.08]"
                 />
               ) : (
-                <div className="tw-h-[22px] tw-w-[22px] tw-flex-none tw-rounded-md tw-bg-iron-800 tw-ring-1 tw-ring-inset tw-ring-white/[0.08]"></div>
+                <div className="tw-size-6 tw-flex-none tw-rounded-md tw-bg-iron-800 tw-ring-1 tw-ring-inset tw-ring-white/[0.08]"></div>
               )}
-              <p className="tw-m-0 tw-min-w-0 tw-break-all tw-flex-auto tw-font-semibold tw-text-iron-50 tw-text-sm tw-leading-5 hover:tw-text-iron-400 tw-transition tw-duration-300 tw-ease-out">
+              <p className="tw-m-0 tw-min-w-0 tw-flex-auto tw-break-all tw-text-sm tw-font-semibold tw-leading-5 tw-text-iron-50 tw-transition tw-duration-300 tw-ease-out hover:tw-text-iron-400">
                 {profileProxy.granted_to.handle ??
                   profileProxy.granted_to.primary_address}
               </p>
@@ -147,11 +150,12 @@ export default function ProxyListItem({
               onClick={() => setViewType(VIEW_TYPE.CREATE_NEW)}
             >
               <svg
-                className="tw-w-5 tw-h-5 tw-mr-1.5 -tw-ml-1"
+                className="-tw-ml-1 tw-mr-1.5 tw-h-5 tw-w-5"
                 viewBox="0 0 24 24"
                 fill="none"
                 aria-hidden="true"
-                xmlns="http://www.w3.org/2000/svg">
+                xmlns="http://www.w3.org/2000/svg"
+              >
                 <path
                   d="M12 5V19M5 12H19"
                   stroke="currentColor"

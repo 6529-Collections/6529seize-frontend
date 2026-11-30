@@ -5,6 +5,10 @@
 The `Proxy` tab at `/{user}/proxy` shows proxy relationships and their actions in
 two sections: `Received proxies` and `Granted proxies`.
 
+`Received proxies` means profiles that let you act for them. `Granted proxies`
+means profiles you let act for you. Each relationship has one card, with the
+grantor and receiver linked in its header.
+
 Use this page to:
 
 - review proxy actions and statuses
@@ -43,9 +47,9 @@ Use this page to:
 1. Open `/{user}/proxy`.
 2. Use the list filter (`All`, `Received`, `Granted`) to scope the visible
    sections.
-3. Review each relationship row:
+3. Review each relationship card:
    - grantor and receiver profiles
-   - action rows with status chips, start time, end time, and, for credit-based
+   - action rows with plain-text statuses, start time, end time, and, for credit-based
      actions, both `Credit` and `Spent`
 4. In owner mode, click `Assign Proxy`:
    1. Search and select a profile owner target (`Search profile`).
@@ -74,6 +78,7 @@ return to your primary profile; that switch also requires signing in.
 
 - Default list filter is `All`.
 - `All`, `Received`, and `Granted` are visible tabs on phone, tablet, and desktop.
+  On phones, the filter fills the available width.
   Use the arrow keys to switch tabs, or `Home` / `End` to select the first / last tab.
 - Loading/empty states:
   - `Loading proxies...`
@@ -98,15 +103,23 @@ return to your primary profile; that switch also requires signing in.
 
 ## Action Controls and Status
 
-- Status chips are shown per side:
+- Each action shows its name and available buttons on the first line, with
+  statuses and details underneath. On phones, statuses have their own line
+  before the details.
+- Statuses read from grantor to receiver, separated by an arrow:
   - grantor side: `Granted` or `Revoked`
   - receiver side: `Pending`, `Accepted`, or `Rejected`
+- `Granted` and `Accepted` use neutral text; `Pending` is amber, and `Rejected`
+  and `Revoked` are red. `Accept` is a blue filled button, to the right of any
+  secondary action. `Reject`, `Revoke`, and `Restore` use neutral filled buttons.
 - Owner-side lifecycle controls:
   - grantor: `Revoke` and `Restore` (when revoked)
   - receiver: `Accept` and `Reject` (depends on current state)
 - Grantors can edit:
   - credit amount (credit actions only)
   - end time (`No end time` toggle or specific end time)
+- Credit and end-time editors open inside the same relationship card. `Cancel`
+  returns to its action details.
 - `Spent` is informational only, is shown for credit-based actions in both
   received and granted lists, and falls back to `0` when the API does not
   return a spent value.

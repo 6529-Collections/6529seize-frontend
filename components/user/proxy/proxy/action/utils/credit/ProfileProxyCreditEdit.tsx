@@ -78,8 +78,8 @@ export default function ProfileProxyCreditEdit({
   };
 
   return (
-    <div className="tw-h-full tw-rounded-lg tw-bg-iron-900 tw-py-3 tw-ring-1 tw-ring-inset tw-ring-iron-600 xl:tw-h-14">
-      <div className="tw-h-full tw-items-center tw-gap-x-3 tw-px-3 lg:tw-flex">
+    <div className="tw-p-4 md:tw-px-5">
+      <div className="tw-items-center tw-gap-x-3 lg:tw-flex">
         <div className="tw-flex tw-w-full tw-flex-col tw-justify-between tw-gap-x-3 sm:tw-flex-row sm:tw-items-center">
           <div className="tw-w-full sm:tw-w-40">
             <CommonInput
@@ -97,8 +97,7 @@ export default function ProfileProxyCreditEdit({
               size="sm"
               onClick={setViewMode}
               disabled={submitting}
-              fullWidth
-              className="sm:tw-w-auto"
+              className="tw-flex-1 sm:tw-flex-none"
             >
               Cancel
             </Button>
@@ -108,8 +107,7 @@ export default function ProfileProxyCreditEdit({
               onClick={onSubmit}
               disabled={submitting || !isChangedAndValid}
               loading={submitting}
-              fullWidth
-              className="sm:tw-w-auto"
+              className="tw-flex-1 sm:tw-flex-none"
             >
               Update
             </Button>
