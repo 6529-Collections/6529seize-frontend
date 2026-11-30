@@ -48888,7 +48888,6 @@ components:
         - artist_airdrops_count
         - team_airdrops_addresses
         - team_airdrops_count
-        - github_publication
       properties:
         photos_count:
           type: integer

@@ -42,7 +42,7 @@ export class DistributionOverview {
     /**
     * Last tracked GitHub publication, or null if there is no receipt
     */
-    'github_publication': ApiDistributionGitHubPublication | null;
+    'github_publication'?: ApiDistributionGitHubPublication | null;
 
     static readonly discriminator: string | undefined = undefined;
 
