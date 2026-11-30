@@ -453,7 +453,6 @@ describe("the /desktop pages", () => {
       "The Windows uninstaller is not signed yet",
       "takes over <code",
       "core6529://",
-      "minting, delegation and market trades are not sent to your wallet from the app",
       "There is no Linux version yet. It comes later.",
       "Macs with Apple silicon only",
     ]) {
@@ -467,7 +466,7 @@ describe("the /desktop pages", () => {
       "3. In 0.1.0-rc.3, transactions continue in your browser"
     );
     expect(html).toContain(
-      "In 0.1.0-rc.3, with a profile that signed in with a browser wallet"
+      "In 0.1.0-rc.3, with a profile that signed in with a browser wallet, transactions such as minting, delegation and market trades are not sent to your wallet from the app."
     );
     expect(html).toContain(
       "From 0.1.0-rc.4, the app sends a set list of requests to your browser wallet: messages and typed data to sign, and transactions for 6529 contracts."
