@@ -5592,9 +5592,13 @@ export const EN_US_ROOT_MESSAGES = {
   "drop.additionalInfo.openPreviewImage": "Open preview image",
   "drop.additionalInfo.openMedia": "Open additional media {index}",
   "drop.sourceAddress.heading": "Source address",
+  "drop.sourceAddress.description":
+    "Where the artwork file is stored. Copy it to open the file with an Arweave or IPFS tool.",
   "drop.sourceAddress.copy": "Copy",
   "drop.sourceAddress.copyLabel": "Copy source address",
   "drop.sourceAddress.copied": "Source address copied",
+  "drop.sourceAddress.copyUnconfirmed":
+    "Couldn’t confirm the copy. Select the address to copy it.",
   "drop.sourceAddress.copyFailed": "Couldn’t copy the source address",
   "drop.media.processingFailed": "Image processing failed.",
   "drop.media.processingTimedOut": "Image processing timed out.",
