@@ -70,7 +70,7 @@ export default function CommonTimeSelect({
       type="button"
       onClick={onTimeModeClick}
       disabled={disabled}
-      aria-haspopup="dialog"
+      aria-haspopup="menu"
       aria-label={t(locale, "user.proxy.selectedTimeMode", {
         unit: timeModeLabel,
       })}

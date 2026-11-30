@@ -390,6 +390,14 @@ test.describe("Proxy list layout @auth @medium @local-only", () => {
           "position",
           width === 1440 ? "absolute" : "static"
         );
+        if (width < 1024) {
+          await search.press("ArrowDown");
+          await expect(option).toHaveAttribute("data-focus", "");
+          await expect(option).not.toHaveCSS(
+            "background-color",
+            "rgba(0, 0, 0, 0)"
+          );
+        }
         const label = option.getByText(ASSIGN_TARGET.handle, { exact: true });
         await expect(label).toHaveCSS("text-overflow", "ellipsis");
         const iconOffset = await search.evaluate((input) => {
@@ -474,6 +482,7 @@ test.describe("Proxy list layout @auth @medium @local-only", () => {
             name: "Time Mode",
             exact: true,
           });
+          await expect(timeMode).toHaveAttribute("aria-haspopup", "menu");
           await timeMode.click();
           await expect(unitView).toHaveAttribute("id", sheetId!);
           await expect(unitView.getByRole("menuitem")).toHaveText([

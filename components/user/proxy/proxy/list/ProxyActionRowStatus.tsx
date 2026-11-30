@@ -75,7 +75,7 @@ export default function ProxyActionRowStatus({
         </span>
       </span>
       <BodyPortalTooltip id={tooltipId} opacity={1} style={TOOLTIP_STYLES}>
-        {statusOwnerProfile.handle}
+        {owner}
       </BodyPortalTooltip>
     </>
   );

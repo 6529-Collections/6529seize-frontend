@@ -180,7 +180,7 @@ export default function ProxyCreateTargetSearch({
                   disabled={loading}
                   className={({ active }) =>
                     classNames(
-                      "tw-group tw-relative -tw-mx-2 tw-flex tw-h-14 tw-cursor-pointer tw-select-none tw-items-center tw-rounded-lg tw-px-2 tw-transition-colors tw-duration-150 max-lg:data-[focus]:tw-bg-transparent max-lg:active:tw-bg-white/5 lg:tw-mx-0 lg:tw-h-11",
+                      "tw-group tw-relative -tw-mx-2 tw-flex tw-h-14 tw-cursor-pointer tw-select-none tw-items-center tw-rounded-lg tw-px-2 tw-transition-colors tw-duration-150 max-lg:active:tw-bg-white/5 lg:tw-mx-0 lg:tw-h-11",
                       getDropdownOptionStateClasses(active)
                     )
                   }
