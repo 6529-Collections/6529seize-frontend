@@ -480,19 +480,35 @@ describe("the /desktop pages", () => {
       "Up to 0.1.0-rc.3, the app sends no transactions to your wallet, such as minting, delegations and market trades. Continue them on 6529.io in your browser."
     );
     expect(actions).toContain(
-      "From 0.1.0-rc.4, you start these in the app and approve them in your browser wallet: delegations, minting The Memes and NextGen, topping up your Memes subscription, transferring your 6529 NFTs, signed drops and accepting a wave's terms, decision votes and entries in waves, submitting to The Memes, publishing a profile site, and turning on signed and encrypted messages for this computer."
+      "From 0.1.0-rc.4, you start these in the app and approve them in your browser wallet:"
     );
+    // The rc.4 actions are a list, one plain group per item.
+    const items = [...actions.matchAll(/<li[^>]*>(.*?)<\/li>/g)].map(
+      (match) => match[1]
+    );
+    expect(items).toEqual([
+      "Minting and NFTs: minting The Memes and NextGen, transferring your 6529 NFTs, and topping up your Memes subscription.",
+      "Delegations: registering, changing and revoking them, and locking a collection or use case.",
+      "Waves: posting where a wave asks you to sign, and accepting a wave's terms.",
+      "Decisions and The Memes: voting and adding entries in decisions, and submitting artwork to The Memes, on waves that have not moved to the 6529 Network.",
+      "Messages: turning on signed messages, and letting this computer send and read encrypted messages.",
+      "Your profile site: publishing it.",
+    ]);
     expect(actions).toContain(
-      "Market trades still continue in your browser, and so do the changes on the 6529 Network in entry 4."
+      "Market trades still continue in your browser, and so do the changes in entry 4."
     );
 
     const network = entry(4);
     expect(network).toContain(
       ">4. Changes on the 6529 Network continue in your browser<"
     );
-    expect(network).toContain(scope);
+    // The applicability line is stated once, in entry 3.
+    expect(network).not.toContain(scope);
     expect(network).toContain(
-      "Editing your identity, voting and submitting an entry on the 6529 Network don't work in the app yet."
+      "Like entry 3, this applies to a profile that signed in with a browser wallet."
+    );
+    expect(network).toContain(
+      "On waves that have moved to the 6529 Network, votes, poll answers and entries don't work in the app yet, and neither does editing your identity on the 6529 Network."
     );
     expect(network).toMatch(
       /From 0\.1\.0-rc\.4, the app shows <strong[^>]*>Continue in your browser<\/strong> for them; up to 0\.1\.0-rc\.3, they also continue in your browser\./
@@ -501,7 +517,9 @@ describe("the /desktop pages", () => {
 
     // Actions in plain words, not the request types behind them.
     for (const text of [actions, network]) {
-      expect(text).not.toMatch(/signatures|set list|typed data|contracts/i);
+      expect(text).not.toMatch(
+        /signatures|signed drops|set list|typed data|contracts/i
+      );
     }
     // The entries stay numbered in order after the new one.
     const headings = [...html.matchAll(/<h3[^>]*>(?:<[^>]+>)*\s*(\d+)\./g)].map(
