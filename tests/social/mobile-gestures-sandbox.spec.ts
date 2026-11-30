@@ -19,6 +19,7 @@ import {
 } from "../support/localSandbox";
 import { installSurfaceSimulation } from "../support/surfaceSimulation";
 import { longPressMessage } from "../support/longPressMessage";
+import { expectUrlState } from "../support/urlState";
 
 const WAVE = "00000000-0000-4000-8000-000000000529";
 const DM = "00000000-0000-4000-8000-000000000532";
@@ -45,11 +46,14 @@ async function touchDrag(
   target: Locator,
   movement: number | readonly TouchOffset[],
   dy = 0,
-  advanceFrame: () => Promise<void> = () =>
-    page.evaluate(
-      () =>
-        new Promise<void>((resolve) => requestAnimationFrame(() => resolve()))
-    )
+  {
+    startX,
+    advanceFrame = () =>
+      page.evaluate(
+        () =>
+          new Promise<void>((resolve) => requestAnimationFrame(() => resolve()))
+      ),
+  }: { startX?: number; advanceFrame?: () => Promise<void> } = {}
 ) {
   await target.click({ trial: true });
   const box = await target.boundingBox();
@@ -59,15 +63,17 @@ async function touchDrag(
       ? Math.max(0, movement)
       : Math.max(0, ...movement.map((offset) => offset.x));
   const viewportWidth = page.viewportSize()?.width ?? box.x + box.width;
-  const x = Math.max(
-    50,
-    box.x + 1,
-    Math.min(
-      300,
-      box.x + box.width * 0.65,
-      viewportWidth - rightwardDistance - 8
-    )
-  );
+  const x =
+    startX ??
+    Math.max(
+      50,
+      box.x + 1,
+      Math.min(
+        300,
+        box.x + box.width * 0.65,
+        viewportWidth - rightwardDistance - 8
+      )
+    );
   const y = box.y + box.height / 2;
   const client = await page.context().newCDPSession(page);
   await client.send("Input.dispatchTouchEvent", {
@@ -175,7 +181,7 @@ async function installWaveMessageFixture(
   await page.route(`**/api/v2/waves/${WAVE}/drops?**`, (route) =>
     route.fulfill({ json: { ...feed, drops } })
   );
-  return template;
+  return { template, wave: feed.wave, drops };
 }
 
 async function installMessageFixture(page: Page, baseURL: string | undefined) {
@@ -189,7 +195,7 @@ async function installMessageFixture(page: Page, baseURL: string | undefined) {
     route.fulfill({ json: [] })
   );
   const origin = getSandboxApiOrigin(baseURL);
-  const template = await installWaveMessageFixture(page, origin);
+  const { template } = await installWaveMessageFixture(page, origin);
   await page.route("**/api/v2/curated-profile-wave-drops?**", (route) =>
     route.fulfill({
       json: {
@@ -241,6 +247,237 @@ for (const platform of ["ios", "android"] as const) {
     });
 
     if (platform === "ios") {
+      test("Drop chat follows a rightward swipe from messages or the left edge", async ({
+        page,
+        baseURL,
+      }) => {
+        test.setTimeout(120_000);
+        const {
+          template: drop,
+          wave,
+          drops,
+        } = await installWaveMessageFixture(
+          page,
+          getSandboxApiOrigin(baseURL),
+          40
+        );
+        await page.route(
+          (url) =>
+            url.pathname.endsWith("/api/v2/drops") &&
+            url.searchParams.get("ids")?.split(",").includes(drop.id) === true,
+          (route) =>
+            route.fulfill({
+              json: { data: [{ ...drop, wave }], page: 1, next: false },
+            })
+        );
+        const replies = drops.filter(({ id }) => id !== drop.id);
+        await page.route(
+          (url) =>
+            url.pathname.endsWith("/api/v2/drops") &&
+            url.searchParams.get("parent_drop_id") === drop.id,
+          (route) =>
+            route.fulfill({
+              json: {
+                data: replies,
+                count: replies.length,
+                page: 1,
+                next: false,
+              },
+            })
+        );
+        await openWave(page);
+        await page.evaluate((dropId) => {
+          const url = new URL(location.href);
+          url.searchParams.set("drop", dropId);
+          history.pushState(null, "", url);
+        }, drop.id);
+        const overlay = page.getByTestId("wave-drop-overlay");
+        const openChat = overlay.getByRole("button", { name: "Show chat" });
+        const dialog = page.getByRole("dialog", { name: "Drop chat" });
+        const panel = dialog.getByTestId("drop-chat-panel");
+        const scrollArea = page
+          .getByRole("dialog", { name: "Drop chat" })
+          .locator('[data-wave-drops-scroll-container="true"]');
+        const panelOffset = () =>
+          panel.evaluate(
+            (element) =>
+              new DOMMatrixReadOnly(getComputedStyle(element).transform).m41
+          );
+        const edge = { startX: 14 };
+
+        await expect(openChat).toBeVisible({
+          timeout: LOCAL_SANDBOX_NAVIGATION_TIMEOUT_MS,
+        });
+        await openChat.tap();
+        await expect(panel).not.toHaveAttribute("data-transition", "");
+        await expect.poll(panelOffset).toBe(0);
+        await expect
+          .poll(() =>
+            scrollArea.evaluate((node) => node.scrollHeight - node.clientHeight)
+          )
+          .toBeGreaterThan(100);
+
+        const cancelled = await touchDrag(page, scrollArea, 96, 0, {
+          startX: 206,
+        });
+        await expect.poll(panelOffset).toBe(96);
+        await cancelled.reverse();
+        await cancelled.release();
+        await expect.poll(panelOffset).toBe(0);
+        await expect(panel).toBeVisible();
+
+        for (const startX of [146, edge.startX]) {
+          const committed = await touchDrag(page, scrollArea, 240, 0, {
+            startX,
+          });
+          await expect.poll(panelOffset).toBe(240);
+          const motion = await panel.evaluateHandle((element) => {
+            const frames: { x: number; width: number; leaving: boolean }[] = [];
+            const sample = () => {
+              if (!element.isConnected) return;
+              const { x, width } = element.getBoundingClientRect();
+              frames.push({
+                x,
+                width,
+                leaving: element.hasAttribute("data-leave"),
+              });
+              requestAnimationFrame(sample);
+            };
+            sample();
+            return frames;
+          });
+          await committed.release();
+          await expect(dialog).toHaveCount(0);
+          const frames = await motion.jsonValue();
+          await motion.dispose();
+          const moving = frames.filter(
+            ({ x, width }) => x > 241 && x < width - 8
+          );
+          expect(moving.length).toBeGreaterThan(0);
+          expect(moving.every(({ leaving }) => !leaving)).toBe(true);
+          expect(
+            frames.every(
+              ({ x }, index) => index === 0 || x >= frames[index - 1]!.x - 1
+            )
+          ).toBe(true);
+          expect(frames.some(({ x, width }) => x >= width - 1)).toBe(true);
+          await expect(overlay).toBeVisible();
+          await expectUrlState(
+            page,
+            (url) => url.searchParams.get("drop") === drop.id
+          );
+          await openChat.tap();
+          await expect(panel).not.toHaveAttribute("data-transition", "");
+          await expect.poll(panelOffset).toBe(0);
+        }
+
+        for (const startX of [206, edge.startX, 406]) {
+          await scrollArea.evaluate((node) => {
+            node.scrollTop = 0;
+          });
+          const vertical = await touchDrag(page, scrollArea, 0, 150, {
+            startX,
+          });
+          // Chromium can consume the next tap to stop a fling. Wait for the
+          // browser to settle this scroll before testing the next input.
+          const scrollEnd = await scrollArea.evaluateHandle((node) => {
+            const state = { finished: false };
+            node.addEventListener(
+              "scrollend",
+              () => {
+                state.finished = true;
+              },
+              { once: true }
+            );
+            return state;
+          });
+          await vertical.release();
+          await expect
+            .poll(() => scrollArea.evaluate((node) => node.scrollTop))
+            .toBeLessThan(-15);
+          await expect.poll(panelOffset).toBe(0);
+          await expect
+            .poll(() => scrollEnd.evaluate(({ finished }) => finished))
+            .toBe(true);
+          await scrollEnd.dispose();
+        }
+
+        await dialog.getByRole("button", { name: "Close chat" }).tap();
+        await expect(dialog).toHaveCount(0);
+
+        await page.emulateMedia({ reducedMotion: "reduce" });
+        await openChat.tap();
+        await expect(panel).not.toHaveAttribute("data-transition", "");
+        const reducedSwipe = await touchDrag(page, scrollArea, 240, 0, {
+          startX: 146,
+        });
+        await expect(panel).toHaveCSS("transform", "none");
+        await reducedSwipe.release();
+        await expect(dialog).toHaveCount(0);
+        await expect(openChat).toBeVisible();
+        await expectUrlState(
+          page,
+          (url) => url.searchParams.get("drop") === drop.id
+        );
+        await expectNoUnsafeSandboxMutations(baseURL);
+      });
+
+      test("the Drop overlay leaves the open chat at its reading position", async ({
+        page,
+        baseURL,
+      }) => {
+        test.setTimeout(120_000);
+        const { template: drop } = await installWaveMessageFixture(
+          page,
+          getSandboxApiOrigin(baseURL),
+          24
+        );
+        await openWave(page);
+        const surface = page.getByTestId("wave-swipe-surface");
+        const chat = page
+          .getByTestId("wave-swipe-surface")
+          .locator('[data-wave-drops-scroll-container="true"]');
+        await expect
+          .poll(() =>
+            chat.evaluate((node) => node.scrollHeight - node.clientHeight)
+          )
+          .toBeGreaterThan(100);
+        const scroll = await chat.elementHandle();
+        if (!scroll) throw new Error("Chat scroll container was not mounted");
+        const position = await scroll.evaluate((element) => {
+          // Chat starts at the bottom of a reversed scroll container.
+          element.scrollTop = (element.clientHeight - element.scrollHeight) / 2;
+          return element.scrollTop;
+        });
+        expect(position).toBeLessThan(-50);
+
+        await page.evaluate((dropId) => {
+          const url = new URL(location.href);
+          url.searchParams.set("drop", dropId);
+          history.pushState(null, "", url);
+        }, drop.id);
+        const overlay = page.getByTestId("wave-drop-overlay");
+        await expect(overlay).toHaveCSS("opacity", "1");
+        await expect(surface).toHaveAttribute("inert", "");
+        await overlay
+          .getByRole("button", { name: /^(Back|Close panel)$/ })
+          .tap();
+        await expect(overlay).toHaveCount(0);
+        await expect(surface).not.toHaveAttribute("inert", "");
+        await expectUrlState(
+          page,
+          (url) =>
+            url.pathname === `/waves/${WAVE}` && !url.searchParams.has("drop")
+        );
+        expect(await scroll.evaluate((element) => element.isConnected)).toBe(
+          true
+        );
+        expect(await scroll.evaluate((element) => element.scrollTop)).toBe(
+          position
+        );
+        await expectNoUnsafeSandboxMutations(baseURL);
+      });
+
       test("short landscape keeps the composer, reply preview and messages above the keyboard", async ({
         page,
         baseURL,
@@ -616,7 +853,7 @@ for (const platform of ["ios", "android"] as const) {
           { x: 76.4, y: 7 },
         ],
         0,
-        () => page.clock.runFor(16)
+        { advanceFrame: () => page.clock.runFor(16) }
       );
       await flick.release();
       await page.clock.resume();

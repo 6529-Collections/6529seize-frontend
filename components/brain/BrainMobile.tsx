@@ -32,8 +32,9 @@ import {
   LazyMotion,
   domAnimation,
   m,
-  useReducedMotion,
   useAnimationControls,
+  useIsPresent,
+  useReducedMotion,
 } from "framer-motion";
 import BrainMobileTabs from "./mobile/BrainMobileTabs";
 import { useRouter, useSearchParams, usePathname } from "next/navigation";
@@ -132,6 +133,35 @@ function getWaveTab(view: BrainView): MyStreamWaveTab | undefined {
       ? MyStreamWaveTab.CHAT
       : (view as unknown as MyStreamWaveTab);
   return Object.values(MyStreamWaveTab).includes(tab) ? tab : undefined;
+}
+
+const dropOverlayResting = { x: 0, opacity: 1 };
+const dropOverlayOffset = { x: 16, opacity: 0 };
+
+function NativeWaveDropOverlay({
+  children,
+  reduceMotion,
+}: {
+  readonly children: ReactNode;
+  readonly reduceMotion: boolean;
+}) {
+  const isPresent = useIsPresent();
+  return (
+    <m.div
+      className="tailwind-scope tw-fixed tw-inset-0 tw-z-[1010] tw-bg-[#0d0d0e]"
+      data-testid="wave-drop-overlay"
+      aria-hidden={isPresent ? undefined : true}
+      inert={isPresent ? undefined : true}
+      initial={reduceMotion ? false : dropOverlayOffset}
+      animate={dropOverlayResting}
+      exit={reduceMotion ? dropOverlayResting : dropOverlayOffset}
+      transition={
+        reduceMotion ? { duration: 0 } : { duration: 0.15, ease: "easeOut" }
+      }
+    >
+      {children}
+    </m.div>
+  );
 }
 
 /** Coordinate app section selection, Wave routes, overlays and shared content. */
@@ -479,9 +509,28 @@ const BrainMobileContent: React.FC<Props> = ({ children }) => {
     return null;
   }, [isApp, searchParams, connectedProfile, closeCreateOverlay]);
 
-  const dropOverlayClass = isApp
-    ? "tw-fixed tw-inset-0 tw-z-[1010] tw-bg-[#0d0d0e] tailwind-scope"
-    : "tw-absolute tw-inset-0 tw-z-[1010]";
+  let dropContent: ReactNode = null;
+  if (effectiveDropId) {
+    dropContent = isDropOpen ? (
+      <BrainDesktopDrop
+        drop={{
+          type: DropSize.FULL,
+          ...drop,
+          stableKey: drop.id,
+          stableHash: drop.id,
+        }}
+        onClose={onDropClose}
+      />
+    ) : (
+      <SingleWaveDropLoading
+        onClose={onDropClose}
+        isError={!!dropError && !isDropFetching}
+        onRetry={() => {
+          void refetchDrop();
+        }}
+      />
+    );
+  }
   const quickVoteRuntimeIntent =
     activeView === BrainView.WAVES && quickVote.shouldMountRuntime
       ? quickVote.runtimeIntent
@@ -494,28 +543,25 @@ const BrainMobileContent: React.FC<Props> = ({ children }) => {
       }`}
     >
       {createOverlay}
-      {effectiveDropId && (
-        <div className={dropOverlayClass}>
-          {isDropOpen ? (
-            <BrainDesktopDrop
-              drop={{
-                type: DropSize.FULL,
-                ...drop,
-                stableKey: drop.id,
-                stableHash: drop.id,
-              }}
-              onClose={onDropClose}
-            />
-          ) : (
-            <SingleWaveDropLoading
-              onClose={onDropClose}
-              isError={!!dropError && !isDropFetching}
-              onRetry={() => {
-                void refetchDrop();
-              }}
-            />
-          )}
-        </div>
+      {isApp ? (
+        <LazyMotion features={domAnimation}>
+          <AnimatePresence initial={false}>
+            {dropContent && (
+              <NativeWaveDropOverlay
+                key="drop"
+                reduceMotion={shouldReduceMotion}
+              >
+                {dropContent}
+              </NativeWaveDropOverlay>
+            )}
+          </AnimatePresence>
+        </LazyMotion>
+      ) : (
+        dropContent && (
+          <div className="tw-absolute tw-inset-0 tw-z-[1010]">
+            {dropContent}
+          </div>
+        )
       )}
       <div
         {...swipeBackHandlers}

@@ -98,6 +98,8 @@ swipe return to the feed at the saved reading position.
   navigation stays in place.
 - In the iPhone app, swiping right from inside a direct message moves its
   header and conversation together. Complete the swipe to return to Messages.
+- In the iPhone app, swipe right across messages or from the left edge of an
+  open Drop chat to return to the same Drop. Vertical swipes scroll the chat.
 - On iPhone and phone web, tapping Back from a wave or direct message slides
   the complete conversation, including its header, to the right. The Waves
   list, Messages list, or encrypted inbox stays still as it is revealed.
