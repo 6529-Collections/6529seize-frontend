@@ -67,6 +67,7 @@ const SIGNING_KEYS = jest.requireActual<
 const hash = (digit: string) => digit.repeat(64);
 const SETUP = "6529-Desktop_0.1.0-rc.2_windows-x64-setup.exe";
 const DMG = "6529-Desktop_0.1.0-rc.2_macos-arm64.dmg";
+const RC1_SETUP = "6529-Desktop_0.1.0-rc.1_windows-x64-setup.exe";
 
 /** A list in the shape 6529 Desktop's release tool writes; values made up. */
 const TEST_LIST = {
@@ -240,7 +241,7 @@ describe("the /desktop pages", () => {
     const missing = await fetchDownload(SETUP);
     expect(missing.status).toBe(404);
     expect(await missing.text()).toBe(
-      "The newest release has no file by that name." + String.fromCharCode(10)
+      "No release in the list has a file by that name." + String.fromCharCode(10)
     );
     expect(mockPresign).not.toHaveBeenCalled();
   });
@@ -524,9 +525,56 @@ describe("/desktop/download", () => {
     });
   });
 
+  it("serves a file of an older release the list still names, by its version", async () => {
+    const response = await fetchDownload("0.1.0-rc.1", RC1_SETUP);
+    expect(response.status).toBe(302);
+    expect(response.headers.get("cache-control")).toBe("no-store");
+    expect(response.headers.get("referrer-policy")).toBe("no-referrer");
+    expect(mockPresign).toHaveBeenCalledTimes(1);
+    expect(mockPresign).toHaveBeenCalledWith(
+      { bucket: "desktop-releases", region: "us-east-1" },
+      `releases/0.1.0-rc.1/${RC1_SETUP}`,
+      expect.objectContaining({
+        expiresInSeconds: 300,
+        responseParams: {
+          "response-content-disposition": `attachment; filename="${RC1_SETUP}"`,
+        },
+      })
+    );
+  });
+
+  it("serves the newest release for a file name alone", async () => {
+    expect((await fetchDownload(SETUP)).status).toBe(302);
+    expect(mockPresign.mock.calls[0]![1]).toBe(`releases/0.1.0-rc.2/${SETUP}`);
+  });
+
+  it("answers 404 for an older release the list names as unsafe", async () => {
+    storeHasSignedList({
+      ...TEST_LIST,
+      unsafe_versions: [
+        { version: "0.1.0-rc.1", reason: "Made-up reason for the test." },
+      ],
+    });
+    const response = await fetchDownload("0.1.0-rc.1", RC1_SETUP);
+    expect(response.status).toBe(404);
+    expect(mockPresign).not.toHaveBeenCalled();
+  });
+
   it.each([
-    [["0.1.0-rc.1", "6529-Desktop_0.1.0-rc.1_windows-x64-setup.exe"]],
+    // A version the list does not name, and versions that only look alike.
+    [["0.1.0-rc.0", RC1_SETUP]],
+    [["0.1.0-rc", RC1_SETUP]],
+    [["0.1.0-rc.1 ", RC1_SETUP]],
+    [["0.1.0-RC.1", RC1_SETUP]],
+    // A file of one release under another release's version.
+    [["0.1.0-rc.1", SETUP]],
+    [["0.1.0-rc.2", RC1_SETUP]],
+    // An older release's file without its version.
+    [[RC1_SETUP]],
     [["not-listed.exe"]],
+    [["0.1.0-rc.1", "..%2F..%2Ffeed%2Freleases.bundle.json"]],
+    [["..", "feed", "releases.bundle.json"]],
+    [["0.1.0-rc.1", "..", "feed", "releases.bundle.json"]],
     [["..%2Ffeed%2Freleases.bundle.json"]],
     [["0.1.0-rc.2", "..", "feed", "releases.bundle.json"]],
     [["%E0%A4%A"]],

@@ -20,7 +20,8 @@ type ListedRelease = {
   readonly files: readonly { readonly name: string }[];
 };
 
-function decodeSegment(segment: string | undefined): string | null {
+/** A path segment, URL-decoded; null when it is missing or malformed. */
+export function decodeSegment(segment: string | undefined): string | null {
   if (segment === undefined) {
     return null;
   }
