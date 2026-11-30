@@ -10,6 +10,7 @@ import type { OnchainMuseumView } from "@/lib/museum/onchain/presentation";
 import { entityKind, stringOf, type Rec } from "./recordFields";
 import { related } from "./recordViews";
 import { pinataIpfsTarget } from "./retainedHtml";
+import { ipfsUriHref } from "./sourceFiles";
 import type { CataloguePlayable } from "./types";
 
 /*
@@ -108,8 +109,14 @@ export function playableFromMedia(
     asRecord(media["token_source_locator"])?.["uri"],
   ];
   for (const uri of uris) {
+    // Release 3 records give token media as `ipfs://<CID>/<path>`: it plays
+    // from the site's own media resolver (a validated CID only), which the
+    // CSP allows in media-src and frame-src.
+    const viaGateway = typeof uri === "string" ? ipfsUriHref(uri) : null;
     const src =
-      museumMediaUrl(uri) ?? (kind === "html" ? pinataUrl(uri) : null);
+      museumMediaUrl(uri) ??
+      viaGateway ??
+      (kind === "html" ? pinataUrl(uri) : null);
     if (src !== null) return { kind, src, mediaType };
   }
   return null;

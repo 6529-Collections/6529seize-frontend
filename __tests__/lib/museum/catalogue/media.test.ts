@@ -122,6 +122,34 @@ describe("playableFromMedia", () => {
     ).toBe("video");
   });
 
+  it("plays release 3's ipfs:// token media from the Museum's gateway", () => {
+    // As release 3 records a video: a CIDv0 folder and the file in it.
+    expect(
+      playableFromMedia(
+        mediaProfile({
+          media_type: "video/mp4",
+          allowed_ui_affordances: ["alt_text", "play", "open_token_source"],
+          source_locator: {
+            uri: "ipfs://QmR16AgoRJUaAWKiWudNupKm7JREWEHrocGuxBgYMfB1nq/nft.mp4",
+          },
+        })
+      )
+    ).toEqual({
+      kind: "video",
+      src: "https://media.6529.io/ipfs/QmR16AgoRJUaAWKiWudNupKm7JREWEHrocGuxBgYMfB1nq/nft.mp4",
+      mediaType: "video/mp4",
+    });
+    // An ipfs:// value whose CID does not parse plays nothing.
+    expect(
+      playableFromMedia(
+        mediaProfile({
+          source_locator: { uri: "ipfs://not-a-cid/nft.mp4" },
+          token_source_locator: null,
+        })
+      )
+    ).toBeNull();
+  });
+
   it("falls back to the token source locator", () => {
     expect(
       playableFromMedia(
