@@ -215,10 +215,11 @@ describe("NFT preview metadata fallback", () => {
   it.each([
     [MEMES_CONTRACT, "The Memes", "nfts"],
     [GRADIENT_CONTRACT, "6529 Gradient", "nfts"],
-    [MEMELAB_CONTRACT, "Meme Lab", "nfts_memelab"],
+    [MEMELAB_CONTRACT, "Meme Lab", "meme-labs"],
   ])(
     "loads only the matching %s token from its trusted endpoint",
     async (contract, collection, endpoint) => {
+      const isMemeLab = endpoint === "meme-labs";
       mockFetch.mockResolvedValue(
         jsonResponse({
           data: [
@@ -227,8 +228,9 @@ describe("NFT preview metadata fallback", () => {
               contract,
               name: "Open Source",
               artist: "vertigo",
-              scaled: imageUrl,
-              image: "https://cdn.test/original.png",
+              ...(isMemeLab
+                ? { media: { scaled: imageUrl } }
+                : { scaled: imageUrl, image: "https://cdn.test/original.png" }),
             },
           ],
         })
@@ -243,7 +245,9 @@ describe("NFT preview metadata fallback", () => {
         displayId: null,
         imageUrl,
       });
-      const query = new URLSearchParams({ contract, id: "542" });
+      const query = new URLSearchParams(
+        isMemeLab ? { id: "542" } : { contract, id: "542" }
+      );
       expect(mockFetch).toHaveBeenCalledWith(
         `https://api.6529.test/api/${endpoint}?${query}`,
         expect.objectContaining({
