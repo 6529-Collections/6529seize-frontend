@@ -363,6 +363,8 @@ export * from '../models/ApiCurationDropsPage';
 export * from '../models/ApiDecentralizedMediaProtocol';
 export * from '../models/ApiDecentralizedMediaResolution';
 export * from '../models/ApiDefaultCompetition';
+export * from '../models/ApiDelegation';
+export * from '../models/ApiDelegationPage';
 export * from '../models/ApiDeleteEulaConsentRequest';
 export * from '../models/ApiDeleteEulaConsentResponse';
 export * from '../models/ApiDeleteMyWaveChatHistoryResponse';
@@ -883,6 +885,8 @@ export * from '../models/ApiVotingCreditReleaseReason';
 export * from '../models/ApiWallet';
 export * from '../models/ApiWalletAggregatedActivity';
 export * from '../models/ApiWalletAggregatedActivityMemes';
+export * from '../models/ApiWalletDelegation';
+export * from '../models/ApiWalletDelegationPage';
 export * from '../models/ApiWalletDistributionAllocation';
 export * from '../models/ApiWalletDistributionAllocations';
 export * from '../models/ApiWalletOwnerBalance';
@@ -1409,6 +1413,8 @@ import { ApiCurationDropsPage } from '../models/ApiCurationDropsPage';
 import { ApiDecentralizedMediaProtocol } from '../models/ApiDecentralizedMediaProtocol';
 import { ApiDecentralizedMediaResolution          } from '../models/ApiDecentralizedMediaResolution';
 import { ApiDefaultCompetition } from '../models/ApiDefaultCompetition';
+import { ApiDelegation } from '../models/ApiDelegation';
+import { ApiDelegationPage } from '../models/ApiDelegationPage';
 import { ApiDeleteEulaConsentRequest } from '../models/ApiDeleteEulaConsentRequest';
 import { ApiDeleteEulaConsentResponse } from '../models/ApiDeleteEulaConsentResponse';
 import { ApiDeleteMyWaveChatHistoryResponse } from '../models/ApiDeleteMyWaveChatHistoryResponse';
@@ -1929,6 +1935,8 @@ import { ApiVotingCreditReleaseReason } from '../models/ApiVotingCreditReleaseRe
 import { ApiWallet } from '../models/ApiWallet';
 import { ApiWalletAggregatedActivity } from '../models/ApiWalletAggregatedActivity';
 import { ApiWalletAggregatedActivityMemes } from '../models/ApiWalletAggregatedActivityMemes';
+import { ApiWalletDelegation } from '../models/ApiWalletDelegation';
+import { ApiWalletDelegationPage } from '../models/ApiWalletDelegationPage';
 import { ApiWalletDistributionAllocation, ApiWalletDistributionAllocationPhaseEnum     } from '../models/ApiWalletDistributionAllocation';
 import { ApiWalletDistributionAllocations } from '../models/ApiWalletDistributionAllocations';
 import { ApiWalletOwnerBalance } from '../models/ApiWalletOwnerBalance';
@@ -2749,6 +2757,8 @@ let typeMap: {[index: string]: any} = {
     "ApiCurationDropsPage": ApiCurationDropsPage,
     "ApiDecentralizedMediaResolution": ApiDecentralizedMediaResolution,
     "ApiDefaultCompetition": ApiDefaultCompetition,
+    "ApiDelegation": ApiDelegation,
+    "ApiDelegationPage": ApiDelegationPage,
     "ApiDeleteEulaConsentRequest": ApiDeleteEulaConsentRequest,
     "ApiDeleteEulaConsentResponse": ApiDeleteEulaConsentResponse,
     "ApiDeleteMyWaveChatHistoryResponse": ApiDeleteMyWaveChatHistoryResponse,
@@ -3226,6 +3236,8 @@ let typeMap: {[index: string]: any} = {
     "ApiWallet": ApiWallet,
     "ApiWalletAggregatedActivity": ApiWalletAggregatedActivity,
     "ApiWalletAggregatedActivityMemes": ApiWalletAggregatedActivityMemes,
+    "ApiWalletDelegation": ApiWalletDelegation,
+    "ApiWalletDelegationPage": ApiWalletDelegationPage,
     "ApiWalletDistributionAllocation": ApiWalletDistributionAllocation,
     "ApiWalletDistributionAllocations": ApiWalletDistributionAllocations,
     "ApiWalletOwnerBalance": ApiWalletOwnerBalance,

@@ -1,4 +1,4 @@
-import type { Delegation } from "@/entities/IDelegation";
+import type { ApiWalletDelegation } from "@/generated/models/ApiWalletDelegation";
 
 const USE_CASE_ALL = 1;
 const USE_CASE_MINTING = 2;
@@ -41,7 +41,10 @@ export interface SetupChecklist {
 
 const key = (address: string) => address.toLowerCase();
 
-function isActive(delegation: Delegation, nowSeconds: number): boolean {
+function isActive(
+  delegation: ApiWalletDelegation,
+  nowSeconds: number
+): boolean {
   // The contract ignores expiry when it checks a manager, so a manager role
   // stays listed until it is revoked.
   return (
@@ -54,7 +57,7 @@ function isActive(delegation: Delegation, nowSeconds: number): boolean {
 function addCounterpart(
   list: SetupCounterpart[],
   wallet: string,
-  display: string | undefined
+  display: string | null | undefined
 ) {
   const walletKey = key(wallet);
   if (list.some((item) => item.wallet === walletKey)) {
@@ -75,7 +78,7 @@ interface FactLists {
 function addRowFacts(
   lists: FactLists,
   walletKey: string,
-  row: Delegation,
+  row: ApiWalletDelegation,
   displayByWallet: ReadonlyMap<string, string>
 ) {
   const from = key(row.from_address);
@@ -112,7 +115,7 @@ function addRowFacts(
  */
 export function getSetupWalletFacts(
   wallets: readonly SetupWallet[],
-  delegationsByWallet: ReadonlyMap<string, readonly Delegation[]>,
+  delegationsByWallet: ReadonlyMap<string, readonly ApiWalletDelegation[]>,
   nowSeconds: number
 ): SetupWalletFacts[] {
   const displayByWallet = new Map(
