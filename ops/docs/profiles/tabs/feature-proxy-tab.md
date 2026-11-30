@@ -5,6 +5,10 @@
 The `Proxy` tab at `/{user}/proxy` shows proxy relationships and their actions in
 two sections: `Received proxies` and `Granted proxies`.
 
+`Received proxies` means profiles that let you act for them. `Granted proxies`
+means profiles you let act for you. Each relationship shows the linked grantor
+and receiver above its action blocks.
+
 Use this page to:
 
 - review proxy actions and statuses
@@ -43,16 +47,22 @@ Use this page to:
 1. Open `/{user}/proxy`.
 2. Use the list filter (`All`, `Received`, `Granted`) to scope the visible
    sections.
-3. Review each relationship row:
+3. Review each relationship group:
    - grantor and receiver profiles
-   - action rows with status chips, start time, end time, and, for credit-based
+   - action rows with plain-text statuses, start time, end time, and, for credit-based
      actions, both `Credit` and `Spent`
 4. In owner mode, click `Assign Proxy`:
    1. Search and select a profile owner target (`Search profile`).
    2. If that target already has a relationship, the existing relationship is
       reused.
    3. Choose an available action type.
-   4. Configure credit (if required) and optional end time.
+   4. Configure credit (if required) and optional end time. On desktop this
+      opens inline. Below 1024px it opens in a bottom sheet. Cancel, swiping
+      the sheet down, or tapping outside returns to the action choices.
+      The sheet stays open while saving.
+      Choose the end-time unit in the sheet’s `Time Mode` view. Selecting a
+      unit returns to the form and updates `Expires At`. The back arrow returns
+      to the form with the current unit, and swiping down closes the whole sheet.
    5. Save and return to list view.
 
 ## Current Tab Behavior
@@ -74,6 +84,8 @@ return to your primary profile; that switch also requires signing in.
 
 - Default list filter is `All`.
 - `All`, `Received`, and `Granted` are visible tabs on phone, tablet, and desktop.
+  The compact filters share one row with `Assign Proxy` when that button is
+  available. The filters scroll sideways when space is limited.
   Use the arrow keys to switch tabs, or `Home` / `End` to select the first / last tab.
 - Loading/empty states:
   - `Loading proxies...`
@@ -82,8 +94,9 @@ return to your primary profile; that switch also requires signing in.
 - Only relationships with at least one action appear in the list.
 - Outside owner mode, only currently active actions are shown. On the
   `Received` side, revoked actions are removed from the list.
-- Action rows are ordered with active/non-expired actions first, then expired
-  actions. Within each group, newer rows are shown first.
+- Within each relationship, pending actions appear first, accepted actions come
+  next, and rejected or revoked actions come last. Actions keep their original
+  order within each group.
 - The `Start` value is rendered from the action's effective `start_time`, so it
   can differ from when the action record was originally created.
 - Credit-based action rows show both the granted credit amount and a read-only
@@ -98,20 +111,36 @@ return to your primary profile; that switch also requires signing in.
 
 ## Action Controls and Status
 
-- Status chips are shown per side:
+- Each action shows its name and available buttons on the first line, with
+  statuses and details underneath. On phones, statuses have their own line
+  before the details.
+- Rejected and revoked actions have muted titles.
+- Statuses read from grantor to receiver, separated by an arrow:
   - grantor side: `Granted` or `Revoked`
   - receiver side: `Pending`, `Accepted`, or `Rejected`
+- `Granted` and `Accepted` use emerald text; `Pending` is amber, and `Rejected`
+  and `Revoked` are red. `Accept` is a solid emerald button, to the right of any
+  other action. `Reject` and `Revoke` have rose labels and borderless tinted
+  fills. Their labels stay rose on hover and focus. `Restore` uses a neutral
+  secondary button.
 - Owner-side lifecycle controls:
   - grantor: `Revoke` and `Restore` (when revoked)
   - receiver: `Accept` and `Reject` (depends on current state)
 - Grantors can edit:
   - credit amount (credit actions only)
   - end time (`No end time` toggle or specific end time)
+- Credit and end-time editors open inside the action's block on desktop and in
+  a bottom sheet below 1024px on mobile web and in the app. The sheet title is
+  the action name. On phones, `Cancel` and `Update` share one row.
+  `Cancel` returns to the action details without saving. The end-time unit
+  opens in the sheet's `Time Mode` view and returns to the same draft.
 - `Spent` is informational only, is shown for credit-based actions in both
   received and granted lists, and falls back to `0` when the API does not
   return a spent value.
 - For `Allocate Rep` and `Allocate NIC`, save stays disabled until credit is
   greater than `0`.
+- Proxy labels use English when a translation is unavailable. Expiry previews
+  use the active app locale and the viewer’s time zone.
 
 ## Failure and Recovery
 
