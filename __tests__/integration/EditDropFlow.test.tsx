@@ -354,6 +354,9 @@ describe("Edit Drop Integration Flow", () => {
   const renderWithProviders = (component: React.ReactElement) => {
     const authContextValue = {
       connectedProfile: authUser,
+      isAuthenticated: true,
+      isDirectProfileSession: true,
+      fetchingProfile: false,
       setToast: mockSetToast,
     } as any;
 
