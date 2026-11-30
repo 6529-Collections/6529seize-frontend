@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { useState, type DependencyList, type ReactNode } from "react";
 import CreateWaveGroupSearchField from "@/components/waves/create-wave/groups/CreateWaveGroupSearchField";
 import type { CreateWaveGroupSearchResultsLayout } from "@/components/waves/create-wave/groups/CreateWaveGroupSearchResults";
+import type { ApiGroupDetails } from "@/generated/models/ApiGroupDetails";
 import type { ApiGroupFull } from "@/generated/models/ApiGroupFull";
 import { commonApiFetch } from "@/services/api/common-api";
 
@@ -130,7 +131,7 @@ function renderStatefulSearchField({
 
   function StatefulSearchField() {
     const [currentSelectedGroup, setCurrentSelectedGroup] =
-      useState<ApiGroupFull | null>(selectedGroup);
+      useState<ApiGroupDetails | null>(selectedGroup);
 
     return (
       <CreateWaveGroupSearchField
