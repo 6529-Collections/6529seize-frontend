@@ -16431,7 +16431,7 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
     ).toHaveValue("Art");
   });
 
-  test("keeps Configuration editors inside the tablet information panel", async ({
+  test("keeps tablet settings in the panel and opens access editing in a modal", async ({
     page,
   }, testInfo) => {
     test.skip(
@@ -16478,6 +16478,13 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
         await expect(
           panel.getByRole("button", { name: "Cancel", exact: true })
         ).toHaveCount(0);
+      else {
+        const search = panel.getByRole("textbox", {
+          name: "Find an identity to include",
+          exact: true,
+        });
+        expect((await search.boundingBox())!.width).toBeGreaterThan(328);
+      }
       await panel
         .getByRole("button", {
           name: label === "Edit links" ? "Save" : "Save changes",
@@ -16489,7 +16496,12 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
       });
       if (label === "Edit Admins access") await page.keyboard.press("Escape");
       else
-        await panel.getByRole("button", { name: "Back", exact: true }).click();
+        await panel
+          .getByRole("button", {
+            name: label === "Edit links" ? "Back" : "Close dialog",
+            exact: true,
+          })
+          .click();
       await expect(trigger).toBeFocused();
       await expect(configuration).toHaveAttribute("aria-selected", "true");
       await expectNoHorizontalOverflow(page);

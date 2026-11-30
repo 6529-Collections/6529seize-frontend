@@ -631,7 +631,7 @@ export default function GroupAssignmentPanel(props: GroupAssignmentPanelProps) {
       />
     ) : null;
   const membersDialog =
-    membersRoleLabel && previewTarget ? (
+    !props.onMembersPreview && membersRoleLabel && previewTarget ? (
       <GroupMembersPreviewDialog
         key={previewTarget.kind}
         target={previewTarget}
