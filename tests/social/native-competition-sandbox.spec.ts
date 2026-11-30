@@ -12765,16 +12765,42 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
       await page.keyboard.press("Escape");
       await expect(options).toBeHidden();
       await expect(more).toBeFocused();
-      await row
-        .getByRole(app ? "button" : "tab", { name: "Votes", exact: true })
-        .click();
+      const indicator = page
+        .getByRole("main")
+        .getByTestId("wave-tab-indicator");
+      const initialIndicator = await indicator.elementHandle();
+      const votes = row.getByRole(app ? "button" : "tab", {
+        name: "Votes",
+        exact: true,
+      });
+      await votes.click();
       await expect(page).toHaveURL(/alpha\?tab=votes$/);
+      expect(await initialIndicator.evaluate((node) => node.isConnected)).toBe(
+        true
+      );
+      await expect(indicator).toHaveCSS("transition-duration", "0.2s");
+      const votesLabel = page
+        .getByRole("main")
+        .getByRole(app ? "button" : "tab", { name: "Votes", exact: true })
+        .getByText("Votes", { exact: true });
+      await expect
+        .poll(async () => {
+          const [line, label] = await Promise.all([
+            indicator.boundingBox(),
+            votesLabel.boundingBox(),
+          ]);
+          return line && label ? Math.abs(line.x - label.x) : Infinity;
+        })
+        .toBeLessThan(1);
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await expect(indicator).toHaveCSS("transition-property", "none");
       await selectWaveSection(page, "Settings", app);
       await expect(page).toHaveURL(/alpha\?tab=rules$/);
       await expect(selectedWaveSection(page, "Settings", app)).toBeVisible();
       await page.screenshot({
         path: testInfo.outputPath("phone-wave-tabs-390.png"),
       });
+      await page.emulateMedia({ reducedMotion: null });
 
       await page.setViewportSize({ width: 320, height: 844 });
       await expect(row).toBeVisible();
@@ -12793,24 +12819,26 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
       const chatBounds = await chat.boundingBox();
       expect(chatBounds!.width).toBeLessThan(64);
       await expect(more).toBeInViewport({ ratio: 1 });
-      const ink = await page
+      const moreLabel = page
         .getByRole("main")
         .locator("[data-wave-phone-more]")
-        .locator("[data-wave-tab-label]")
-        .evaluate((label) => {
-          const text = document.createRange();
-          text.selectNodeContents(label);
-          const underline = getComputedStyle(label, "::after");
-          return {
-            textWidth: text.getBoundingClientRect().width,
-            inkWidth: Number.parseFloat(underline.width),
-            inkHeight: Number.parseFloat(underline.height),
-            lines: text.getClientRects().length,
-          };
-        });
-      expect(ink.inkWidth).toBeCloseTo(ink.textWidth, 0);
-      expect(ink.inkHeight).toBe(2);
-      expect(ink.lines).toBe(1);
+        .locator("[data-wave-tab-label]");
+      await expect(async () => {
+        const [line, label] = await Promise.all([
+          indicator.boundingBox(),
+          moreLabel.evaluate((label) => {
+            const text = document.createRange();
+            text.selectNodeContents(label);
+            return {
+              width: text.getBoundingClientRect().width,
+              lines: text.getClientRects().length,
+            };
+          }),
+        ]);
+        expect(line?.width).toBeCloseTo(label.width, 0);
+        expect(line?.height).toBe(2);
+        expect(label.lines).toBe(1);
+      }).toPass({ timeout: 5000 });
       await expectNoHorizontalOverflow(page);
       await page.screenshot({
         path: testInfo.outputPath("phone-wave-tabs-320.png"),
