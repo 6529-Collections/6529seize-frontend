@@ -454,7 +454,6 @@ export default function CreateWaveInlineGroupIdentities(
           placeholder={searchPlaceholder}
           hideLabel={true}
           inputAppearance="modal"
-          preserveSurface={waveAccessPresentation && !mobilePresentation}
           inputClassName={
             waveAccessPresentation && mobilePresentation
               ? "tw-h-11 tw-text-base"

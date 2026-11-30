@@ -44,7 +44,6 @@ const FILTER_INPUT_PRESENTATION_CLASS_NAME = [
   "[@media(min-width:1024px)_and_(pointer:fine)_and_(hover:hover)]:[&_textarea]:tw-text-sm/6",
   "[@media(min-width:1024px)_and_(pointer:fine)_and_(hover:hover)]:[&_select]:tw-text-sm/6",
   "[@media(min-width:1024px)_and_(pointer:fine)_and_(hover:hover)]:[&_input~label]:tw-text-sm/6",
-  "[&_input.tw-form-input:where(:not([data-preserve-input-surface])):not([aria-invalid=true]):not(:focus)]:tw-ring-white/5 desktop-hover:[&_input.tw-form-input:where(:not([data-preserve-input-surface])):not([aria-invalid=true]):hover:not(:focus)]:tw-ring-white/10",
   // Keep shared invalid and disabled behavior and the existing focus treatment.
   "[&_input.tw-form-input:not([aria-invalid=true]):focus]:tw-ring-1 [&_input.tw-form-input:not([aria-invalid=true]):focus]:tw-ring-primary-400",
   "[&_input.tw-form-input::placeholder]:tw-text-iron-500 [&_input:not(:focus)~label]:tw-text-iron-500",
@@ -61,6 +60,7 @@ export default function GroupCriteriaEditor({
   disabled = false,
   scrollWithin = false,
   mobileNavigation = false,
+  variant = "default",
   label,
   onClose,
   onBack,
@@ -74,6 +74,7 @@ export default function GroupCriteriaEditor({
   readonly disabled?: boolean;
   readonly scrollWithin?: boolean;
   readonly mobileNavigation?: boolean;
+  readonly variant?: "default" | "wave-access";
   readonly label?: string;
   readonly onClose?: (() => void) | undefined;
   readonly onBack?: (() => void) | undefined;
@@ -81,12 +82,16 @@ export default function GroupCriteriaEditor({
   readonly mobileSummary?: ReactNode;
   readonly children: ReactNode;
 }) {
+  const desktopWaveAccess = variant === "wave-access" && !mobileNavigation;
   // Desktop Network controls are unboxed; Create Wave and mobile sections
   // place their controls inside lighter panels.
   const inputBackgroundClassName =
-    scrollWithin && !mobileNavigation
-      ? "[&_input.tw-form-input:where(:not([data-preserve-input-surface]))]:tw-bg-iron-900 [&_input.tw-form-input:focus~label]:tw-bg-iron-900 [&_input.tw-form-input:not(:placeholder-shown)~label]:tw-bg-iron-900"
-      : "[&_input.tw-form-input:where(:not([data-preserve-input-surface]))]:tw-bg-iron-950 [&_input.tw-form-input:focus~label]:tw-bg-iron-950 [&_input.tw-form-input:not(:placeholder-shown)~label]:tw-bg-iron-950";
+    desktopWaveAccess || (scrollWithin && !mobileNavigation)
+      ? "[&_input.tw-form-input]:tw-bg-iron-900 [&_input.tw-form-input:focus~label]:tw-bg-iron-900 [&_input.tw-form-input:not(:placeholder-shown)~label]:tw-bg-iron-900"
+      : "[&_input.tw-form-input]:tw-bg-iron-950 [&_input.tw-form-input:focus~label]:tw-bg-iron-950 [&_input.tw-form-input:not(:placeholder-shown)~label]:tw-bg-iron-950";
+  const inputRingClassName = desktopWaveAccess
+    ? "[&_input.tw-form-input:not([aria-invalid=true]):not(:focus)]:tw-ring-iron-700 desktop-hover:[&_input.tw-form-input:not([aria-invalid=true]):hover:not(:focus)]:tw-ring-iron-650"
+    : "[&_input.tw-form-input:not([aria-invalid=true]):not(:focus)]:tw-ring-white/5 desktop-hover:[&_input.tw-form-input:not([aria-invalid=true]):hover:not(:focus)]:tw-ring-white/10";
   const nestedCardClassName =
     !scrollWithin && !mobileNavigation
       ? "[&_[data-group-criteria-card]]:tw-bg-iron-800"
@@ -168,7 +173,7 @@ export default function GroupCriteriaEditor({
         )}
       <fieldset
         disabled={disabled}
-        className={`tw-m-0 tw-flex tw-min-h-0 tw-min-w-0 tw-flex-1 tw-flex-col tw-border-0 tw-p-0 ${mobileNavigation ? "[&_[data-grant-filter-panel]_input.tw-form-input:focus~label]:tw-bg-iron-900 [&_[data-grant-filter-panel]_input.tw-form-input:not(:placeholder-shown)~label]:tw-bg-iron-900 [&_[data-grant-filter-panel]_input.tw-form-input]:tw-bg-iron-900 [&_[data-group-criteria-tabs-row]]:tw-flex-col [&_[data-group-criteria-tabs-row]]:tw-items-stretch [&_[data-group-criteria-tabs]]:tw-w-full [&_[role=tab]]:tw-flex-1 [&_[role=tablist]>div>div]:tw-flex-1 [&_[role=tablist]>div]:tw-min-w-full" : "lg:tw-flex-row"} ${FILTER_INPUT_PRESENTATION_CLASS_NAME} ${inputBackgroundClassName} ${nestedCardClassName}`}
+        className={`tw-m-0 tw-flex tw-min-h-0 tw-min-w-0 tw-flex-1 tw-flex-col tw-border-0 tw-p-0 ${mobileNavigation ? "[&_[data-grant-filter-panel]_input.tw-form-input:focus~label]:tw-bg-iron-900 [&_[data-grant-filter-panel]_input.tw-form-input:not(:placeholder-shown)~label]:tw-bg-iron-900 [&_[data-grant-filter-panel]_input.tw-form-input]:tw-bg-iron-900 [&_[data-group-criteria-tabs-row]]:tw-flex-col [&_[data-group-criteria-tabs-row]]:tw-items-stretch [&_[data-group-criteria-tabs]]:tw-w-full [&_[role=tab]]:tw-flex-1 [&_[role=tablist]>div>div]:tw-flex-1 [&_[role=tablist]>div]:tw-min-w-full" : "lg:tw-flex-row"} ${FILTER_INPUT_PRESENTATION_CLASS_NAME} ${inputBackgroundClassName} ${inputRingClassName} ${nestedCardClassName}`}
       >
         <fieldset
           ref={navigationRef}

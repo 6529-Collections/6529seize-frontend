@@ -1884,6 +1884,14 @@ async function expectSubmissionLockAppearance(
   }
 }
 
+async function expectAccessInputSurface(input: Locator) {
+  await expect(input).toHaveCSS("background-color", "rgb(28, 28, 33)");
+  await expect(input).toHaveCSS(
+    "box-shadow",
+    /rgb\(55, 55, 62\) 0px 0px 0px 1px inset/
+  );
+}
+
 async function openAppearanceDraft(
   page: Page,
   viewport: { width: number; height: number }
@@ -2088,20 +2096,26 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
             name: "Find an identity to include",
             exact: true,
           });
-          await expect(identitySearch).toHaveCSS(
-            "background-color",
-            "rgb(28, 28, 33)"
-          );
-          await expect(identitySearch).toHaveCSS(
-            "box-shadow",
-            /rgb\(55, 55, 62\) 0px 0px 0px 1px inset/
-          );
-          await expect(
+          await expectAccessInputSurface(identitySearch);
+          await expectAccessInputSurface(
             editor.getByRole("textbox", {
               name: "Search allowlists",
               exact: true,
             })
-          ).toHaveCSS("background-color", "rgb(19, 19, 22)");
+          );
+          for (const criterion of ["Level", "Rep"]) {
+            await editor
+              .getByRole("button", { name: criterion, exact: true })
+              .click();
+            const inputs = [
+              ...(await editor.getByRole("textbox").all()),
+              ...(await editor.getByRole("combobox").all()),
+              ...(await editor.getByRole("spinbutton").all()),
+            ];
+            expect(inputs.length).toBeGreaterThan(0);
+            for (const input of inputs) await expectAccessInputSurface(input);
+          }
+          await editor.getByRole("button", { name: /^Identities/ }).click();
         }
         const includeMe = editor.getByRole("switch", {
           name: "Include me",

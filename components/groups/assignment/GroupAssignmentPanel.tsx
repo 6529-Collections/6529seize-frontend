@@ -165,6 +165,7 @@ function GroupAssignmentCriteriaPanel({
 
   return (
     <GroupCriteriaEditor
+      variant={variant}
       draft={displayedBuilder.draft}
       view={view}
       mobileNavigation={mobileNavigation}

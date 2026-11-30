@@ -22,7 +22,6 @@ export default function GroupCreateIdentitiesSearch({
   resultsLayout = "popover",
   appearance = "default",
   inputAppearance,
-  preserveSurface = false,
   sort,
 }: {
   readonly selectedWallets: string[];
@@ -35,7 +34,6 @@ export default function GroupCreateIdentitiesSearch({
   readonly resultsLayout?: GroupCreateIdentitiesSearchResultsLayout | undefined;
   readonly appearance?: GroupCreateIdentitiesSearchAppearance | undefined;
   readonly inputAppearance?: GroupCreateIdentitiesSearchAppearance | undefined;
-  readonly preserveSurface?: boolean;
   readonly sort?: CommunityMemberSearchSort | undefined;
 }) {
   const isModalInput = (inputAppearance ?? appearance) === "modal";
@@ -89,7 +87,6 @@ export default function GroupCreateIdentitiesSearch({
           onChange={(e) => onSearchCriteriaChange(e.target.value)}
           onFocus={() => onFocusChange(true)}
           id={randomId}
-          data-preserve-input-surface={preserveSurface || undefined}
           className={`${
             isModalInput
               ? "tw-h-11 tw-bg-iron-900 tw-py-0 tw-pl-10 tw-pr-4 tw-text-sm tw-font-medium tw-ring-1 tw-ring-inset tw-ring-iron-700 focus:tw-bg-iron-900 focus:tw-ring-2 focus:tw-ring-inset focus:tw-ring-primary-400 desktop-hover:hover:tw-bg-iron-800/80 desktop-hover:hover:tw-ring-iron-650"
