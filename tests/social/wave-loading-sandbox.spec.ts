@@ -79,6 +79,11 @@ for (const surface of [
       name: "Scroll wave 1",
       exact: true,
     });
+    const heldSurface = (name: string) =>
+      list
+        .getByRole("link", { name, exact: true })
+        .locator("xpath=ancestor::*[@data-pin-holding][1]")
+        .locator(":scope > div");
     await expect(
       list.getByRole("button", { name: /^(Drag|Reorder) / })
     ).toHaveCount(0);
@@ -89,9 +94,7 @@ for (const surface of [
     await expect(first).toHaveCSS("-webkit-user-drag", "none");
     if (isMobile) {
       const stationary = await startWaveRowTouch(page, first);
-      const held = list
-        .getByRole("link", { name: "Scroll wave 0", exact: true })
-        .locator("xpath=ancestor::*[@data-pin-holding][1]");
+      const held = heldSurface("Scroll wave 0");
       await expect(held).toHaveCount(1);
       await stationary.release();
       await expect(held).toHaveCount(0);
@@ -112,9 +115,10 @@ for (const surface of [
       if (!box || !target) throw new Error("Missing pinned wave rows");
       const distance = target.y + target.height / 2 - (box.y + box.height / 2);
       await page.waitForTimeout(LONG_WAVE_ROW_HOLD_MS);
-      await expect
-        .poll(async () => (await first.boundingBox())?.width ?? 0)
-        .toBeCloseTo(box.width * 1.02, 0);
+      await expect(heldSurface("Scroll wave 0")).toHaveCSS(
+        "transform",
+        "matrix(1.02, 0, 0, 1.02, 0, 0)"
+      );
       await expect(
         page.getByRole("dialog", { name: /^(Pin|Unpin) wave$/ })
       ).toHaveCount(0);
@@ -155,10 +159,7 @@ for (const surface of [
 
       await page.emulateMedia({ reducedMotion: "reduce" });
       const stationary = await startWaveRowTouch(page, second);
-      const lifted = list
-        .getByRole("link", { name: "Scroll wave 1", exact: true })
-        .locator("xpath=ancestor::*[@data-pin-holding][1]")
-        .locator(":scope > div");
+      const lifted = heldSurface("Scroll wave 1");
       const liftedSwipeSurface = lifted
         .getByTestId("wave-list-touch-row")
         .locator(":scope > div");
