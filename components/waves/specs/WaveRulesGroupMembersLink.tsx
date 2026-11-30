@@ -4,7 +4,7 @@ import { QueryKey } from "@/components/react-query-wrapper/query-keys";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useGroupCriteriaIdentityLabels } from "@/hooks/useGroupCriteriaIdentityLabels";
 import { t } from "@/i18n/messages";
-import type { ApiGroupFull } from "@/generated/models/ApiGroupFull";
+import type { ApiGroupDetails } from "@/generated/models/ApiGroupDetails";
 import { getGroupCriteriaSummary } from "@/helpers/groups/group-criteria-summary";
 import { formatGroupMembersCount } from "@/helpers/groups/group-members-count";
 import { fetchSavedGroupMembersPage } from "@/services/api/group-members-api";
@@ -21,7 +21,7 @@ export default function WaveRulesGroupMembersLink({
 }: {
   readonly groupId: string;
   /** The complete saved group response, including its criteria payload. */
-  readonly groupDetails?: ApiGroupFull | undefined;
+  readonly groupDetails?: ApiGroupDetails | undefined;
   readonly showCountTooltip?: boolean;
 }) {
   const locale = useBrowserLocale();

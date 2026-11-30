@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import type { ApiGroupFull } from "@/generated/models/ApiGroupFull";
+import type { ApiGroupDetails } from "@/generated/models/ApiGroupDetails";
 import { fetchGroupById } from "@/services/api/groups-api";
 import type { CreateWaveConfig } from "@/types/waves.types";
 import { useWaveConfig } from "./useWaveConfig";
@@ -17,7 +17,7 @@ export function useSubwaveWaveConfig({
     initialViewGroupId: parentViewGroupId,
     chatOnly: true,
   });
-  const [parentAdminGroup, setParentAdminGroup] = useState<ApiGroupFull | null>(
+  const [parentAdminGroup, setParentAdminGroup] = useState<ApiGroupDetails | null>(
     null
   );
 

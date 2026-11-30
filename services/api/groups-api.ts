@@ -1,4 +1,4 @@
-import type { ApiGroupFull } from "@/generated/models/ApiGroupFull";
+import type { ApiGroupDetails } from "@/generated/models/ApiGroupDetails";
 import { commonApiFetch } from "@/services/api/common-api";
 
 type FetchGroupOptions = Pick<
@@ -9,8 +9,8 @@ type FetchGroupOptions = Pick<
 export function fetchGroupById(
   groupId: string,
   options?: FetchGroupOptions
-): Promise<ApiGroupFull> {
-  return commonApiFetch<ApiGroupFull>({
+): Promise<ApiGroupDetails> {
+  return commonApiFetch<ApiGroupDetails>({
     ...options,
     endpoint: `groups/${encodeURIComponent(groupId)}`,
   });

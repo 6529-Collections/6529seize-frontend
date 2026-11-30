@@ -5,7 +5,7 @@ import { useState } from "react";
 import GroupMembersPreviewDialog from "@/components/groups/members/GroupMembersPreviewDialog";
 import GroupMembersPreviewTrigger from "@/components/groups/members/GroupMembersPreviewTrigger";
 import { QueryKey } from "@/components/react-query-wrapper/ReactQueryWrapper";
-import type { ApiGroupFull } from "@/generated/models/ApiGroupFull";
+import type { ApiGroupDetails } from "@/generated/models/ApiGroupDetails";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import type { GroupMembersPreviewTarget } from "@/services/api/group-members-api";
@@ -14,7 +14,7 @@ import { fetchGroupById } from "@/services/api/groups-api";
 type CreateWaveRulesGroupMembersProps =
   | {
       readonly groupId: string;
-      readonly cachedGroup: ApiGroupFull | undefined;
+      readonly cachedGroup: ApiGroupDetails | undefined;
       readonly roleLabel: string;
     }
   | {

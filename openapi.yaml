@@ -13851,7 +13851,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ApiGroupFull"
+                $ref: "#/components/schemas/ApiGroupDetails"
         "404":
           description: The group does not exist or is unavailable to the caller.
           content:
@@ -37688,13 +37688,9 @@ components:
           oneOf:
             - type: "null"
             - $ref: "#/components/schemas/ApiXTdhGrant"
-    ApiGroupFilterDirection:
-      type: string
-      enum:
-        - RECEIVED
-        - SENT
-    ApiGroupFull:
+    ApiGroupDetails:
       type: object
+      description: The full response from looking up one saved group by ID.
       required:
         - id
         - name
@@ -37726,6 +37722,46 @@ components:
           oneOf:
             - type: "null"
             - $ref: "#/components/schemas/ApiProfileMin"
+        visible:
+          type: boolean
+        is_private:
+          type: boolean
+        is_direct_message:
+          type: boolean
+    ApiGroupFilterDirection:
+      type: string
+      enum:
+        - RECEIVED
+        - SENT
+    ApiGroupFull:
+      type: object
+      required:
+        - id
+        - name
+        - group
+        - created_at
+        - created_by
+        - visible
+        - is_private
+        - stays_on_site
+      properties:
+        stays_on_site:
+          type: boolean
+          description: >-
+            True when the group stays on 6529.io: it is hidden, private, a
+            direct message's group, or made after the waves freeze. False when
+            it moves to the 6529 chain.
+        id:
+          type: string
+        name:
+          type: string
+        group:
+          $ref: "#/components/schemas/ApiGroupDescription"
+        created_at:
+          type: number
+          format: int64
+        created_by:
+          $ref: "#/components/schemas/ApiProfileMin"
         visible:
           type: boolean
         is_private:

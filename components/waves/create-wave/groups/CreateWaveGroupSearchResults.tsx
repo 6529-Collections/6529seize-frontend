@@ -7,7 +7,7 @@ import { AnimatePresence, LazyMotion, domAnimation, m } from "framer-motion";
 import CircleLoader, {
   CircleLoaderSize,
 } from "@/components/distribution-plan-tool/common/CircleLoader";
-import type { ApiGroupFull } from "@/generated/models/ApiGroupFull";
+import type { ApiGroupDetails } from "@/generated/models/ApiGroupDetails";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import { isChainGroupNamePending } from "@/lib/waves-move/chainGroupName";
@@ -107,14 +107,14 @@ function CreateWaveGroupSearchResultOption({
   onHover,
   onSelect,
 }: {
-  readonly group: ApiGroupFull;
+  readonly group: ApiGroupDetails;
   readonly index: number;
   readonly listboxId: string;
   readonly searchCriteria: string;
   readonly isActive: boolean;
   readonly isSelected: boolean;
   readonly onHover: (index: number) => void;
-  readonly onSelect: (group: ApiGroupFull) => void;
+  readonly onSelect: (group: ApiGroupDetails) => void;
 }) {
   const locale = useBrowserLocale();
   const optionStateClasses = getDropdownOptionStateClasses(
@@ -170,7 +170,7 @@ function CreateWaveGroupSearchResultsList({
   onOptionSelect,
 }: {
   readonly isFetching: boolean;
-  readonly suggestions: readonly ApiGroupFull[];
+  readonly suggestions: readonly ApiGroupDetails[];
   readonly selectedGroupId: string | null;
   readonly activeIndex: number;
   readonly listboxId: string;
@@ -178,7 +178,7 @@ function CreateWaveGroupSearchResultsList({
   readonly showNoResults: boolean;
   readonly helperText: string;
   readonly onActiveIndexChange: (index: number) => void;
-  readonly onOptionSelect: (group: ApiGroupFull) => void;
+  readonly onOptionSelect: (group: ApiGroupDetails) => void;
 }) {
   if (isFetching) {
     return (
@@ -248,14 +248,14 @@ export default function CreateWaveGroupSearchResults({
   readonly layout?: CreateWaveGroupSearchResultsLayout;
   readonly listboxId: string;
   readonly isFetching: boolean;
-  readonly suggestions: readonly ApiGroupFull[];
-  readonly selectedGroup: ApiGroupFull | null;
+  readonly suggestions: readonly ApiGroupDetails[];
+  readonly selectedGroup: ApiGroupDetails | null;
   readonly activeIndex: number;
   readonly searchCriteria: string;
   readonly showNoResults: boolean;
   readonly helperText: string;
   readonly onActiveIndexChange: (index: number) => void;
-  readonly onOptionSelect: (group: ApiGroupFull) => void;
+  readonly onOptionSelect: (group: ApiGroupDetails) => void;
 }) {
   const wrapperClasses =
     layout === "inline"

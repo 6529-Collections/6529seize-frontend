@@ -10,7 +10,7 @@ import { ActionButton } from "@/components/waves/create-wave/groups/CreateWaveIn
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
-import type { ApiGroupFull } from "@/generated/models/ApiGroupFull";
+import type { ApiGroupDetails } from "@/generated/models/ApiGroupDetails";
 import type { CreateWaveGroupSearchResultsLayout } from "@/components/waves/create-wave/groups/CreateWaveGroupSearchResults";
 import CreateWaveInlineGroupDraftSummary from "@/components/waves/create-wave/groups/CreateWaveInlineGroupDraftSummary";
 import CreateWaveInlineGroupExpandedPanel from "@/components/waves/create-wave/groups/CreateWaveInlineGroupExpandedPanel";
@@ -86,9 +86,9 @@ function SearchPanel({
   readonly defaultLabel: string;
   readonly disabled: boolean;
   readonly hasUnsavedGroup: boolean;
-  readonly onExistingGroupSelect: (group: ApiGroupFull | null) => void;
+  readonly onExistingGroupSelect: (group: ApiGroupDetails | null) => void;
   readonly resultsLayout?: CreateWaveGroupSearchResultsLayout;
-  readonly selectedGroup: ApiGroupFull | null;
+  readonly selectedGroup: ApiGroupDetails | null;
 }) {
   return (
     <CreateWaveInlineGroupSearch
@@ -288,7 +288,7 @@ function GroupAssignmentActivePanel({
   readonly simplifyCriteriaCopy: boolean;
   readonly panelState: GroupAssignmentPanelState;
   readonly quiet: boolean;
-  readonly selectedGroup: ApiGroupFull | null;
+  readonly selectedGroup: ApiGroupDetails | null;
 }) {
   const {
     displayedBuilder,

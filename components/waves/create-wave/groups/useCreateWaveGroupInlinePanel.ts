@@ -5,7 +5,7 @@ import { useClickAway } from "react-use";
 import type { CommunityMemberMinimal } from "@/entities/IProfile";
 import { areEqualAddresses } from "@/helpers/Helpers";
 import type { ApiCreateGroup } from "@/generated/models/ApiCreateGroup";
-import type { ApiGroupFull } from "@/generated/models/ApiGroupFull";
+import type { ApiGroupDetails } from "@/generated/models/ApiGroupDetails";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useGroupCriteriaIdentityLabels } from "@/hooks/useGroupCriteriaIdentityLabels";
 import { useXtdhGrantQuery } from "@/hooks/useXtdhGrantQuery";
@@ -46,7 +46,7 @@ type GroupInlinePanelBaseProps = {
   readonly suggestedName: string;
   readonly defaultLabel: string;
   readonly disabled?: boolean;
-  readonly selectedGroup: ApiGroupFull | null;
+  readonly selectedGroup: ApiGroupDetails | null;
   readonly selectedGroupIncludedWallets?: readonly string[] | undefined;
   readonly selectedGroupExcludedWallets?: readonly string[] | undefined;
   readonly allowGroupClear?: boolean;
@@ -63,11 +63,11 @@ type GroupInlinePanelBaseProps = {
 
 export type CreateWaveGroupInlinePanelProps = GroupInlinePanelBaseProps & {
   readonly onChange: (
-    group: ApiGroupFull | null
+    group: ApiGroupDetails | null
   ) => void | boolean | Promise<void | boolean>;
   readonly onCreateGroup: (
     payload: ApiCreateGroup
-  ) => Promise<ApiGroupFull | null>;
+  ) => Promise<ApiGroupDetails | null>;
 };
 
 export type GroupInlinePanelOptions = GroupInlinePanelBaseProps & {
@@ -106,7 +106,7 @@ function useCreateWaveGroupInlinePanelViewState({
   readonly disabled: boolean;
   readonly defaultIncludedIdentity: CommunityMemberMinimal | null;
   readonly isCreating: boolean;
-  readonly selectedGroup: ApiGroupFull | null;
+  readonly selectedGroup: ApiGroupDetails | null;
   readonly selectedGroupIncludedWallets: readonly string[] | undefined;
   readonly selectedGroupExcludedWallets: readonly string[] | undefined;
 }) {
@@ -230,7 +230,7 @@ function useCreateWaveGroupInlinePanelController({
     | undefined;
   readonly onCreateGroup: GroupInlinePanelOptions["onCreateGroup"];
   readonly onSaveDraft: GroupInlinePanelOptions["onSaveDraft"];
-  readonly selectedGroup: ApiGroupFull | null;
+  readonly selectedGroup: ApiGroupDetails | null;
   readonly selectedGroupIncludedWallets: readonly string[] | undefined;
   readonly selectedGroupExcludedWallets: readonly string[] | undefined;
   readonly setBuilder: Dispatch<
@@ -556,7 +556,7 @@ function useCreateWaveGroupInlinePanelController({
     onCriteriaReplacementChange?.(false);
   };
 
-  const selectExistingGroup = async (group: ApiGroupFull | null) => {
+  const selectExistingGroup = async (group: ApiGroupDetails | null) => {
     if (!onChange || (!group && !allowGroupClear)) {
       return;
     }
@@ -567,7 +567,7 @@ function useCreateWaveGroupInlinePanelController({
     }
   };
 
-  const onExistingGroupSelect = (group: ApiGroupFull | null) => {
+  const onExistingGroupSelect = (group: ApiGroupDetails | null) => {
     void selectExistingGroup(group);
   };
 

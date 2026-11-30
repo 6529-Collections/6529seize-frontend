@@ -16,7 +16,7 @@ import CircleLoader from "@/components/distribution-plan-tool/common/CircleLoade
 import Button from "@/components/utils/button/Button";
 import type { CommunityMemberMinimal } from "@/entities/IProfile";
 import type { ApiCreateGroup } from "@/generated/models/ApiCreateGroup";
-import type { ApiGroupFull } from "@/generated/models/ApiGroupFull";
+import type { ApiGroupDetails } from "@/generated/models/ApiGroupDetails";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useAndroidBackLayer } from "@/hooks/useAndroidBackLayer";
 import { t } from "@/i18n/messages";
@@ -55,7 +55,7 @@ export default function GroupAssignmentDialog({
   readonly description: string;
   readonly suggestedName: string;
   readonly defaultLabel: string;
-  readonly selectedGroup: ApiGroupFull | null;
+  readonly selectedGroup: ApiGroupDetails | null;
   readonly membersRoleLabel?: string | undefined;
   readonly selectedGroupCriteriaStatus?: "loading" | "unavailable" | undefined;
   readonly selectedGroupIncludedWallets?: readonly string[] | undefined;
@@ -76,10 +76,10 @@ export default function GroupAssignmentDialog({
   readonly onRetry?: (() => void) | undefined;
   readonly onClose: () => void;
   readonly onChange?:
-    | ((group: ApiGroupFull | null) => void | boolean | Promise<void | boolean>)
+    | ((group: ApiGroupDetails | null) => void | boolean | Promise<void | boolean>)
     | undefined;
   readonly onCreateGroup?:
-    | ((payload: ApiCreateGroup) => Promise<ApiGroupFull | null>)
+    | ((payload: ApiCreateGroup) => Promise<ApiGroupDetails | null>)
     | undefined;
 }) {
   const phoneNavigation = useContext(MobilePageContext) !== null;

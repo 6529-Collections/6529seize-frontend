@@ -9,7 +9,7 @@ import {
   CREATE_WAVE_SELECT_GROUP_LABELS,
 } from "@/helpers/waves/waves.constants";
 import type { ApiCreateGroup } from "@/generated/models/ApiCreateGroup";
-import type { ApiGroupFull } from "@/generated/models/ApiGroupFull";
+import type { ApiGroupDetails } from "@/generated/models/ApiGroupDetails";
 import { ApiWaveType } from "@/generated/models/ApiWaveType";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
@@ -31,7 +31,7 @@ function getSelectedGroupWallets({
   identityGroupId,
   restoredWallets,
 }: {
-  readonly selectedGroup: ApiGroupFull | null;
+  readonly selectedGroup: ApiGroupDetails | null;
   readonly identityGroupId: string | null;
   readonly restoredWallets: readonly string[] | undefined;
 }): readonly string[] | undefined {
@@ -69,16 +69,16 @@ export default function CreateWaveGroup({
   readonly chatEnabled: boolean;
   readonly adminCanDeleteDrops: boolean;
   readonly setChatEnabled: (enabled: boolean) => void;
-  readonly onGroupSelect: (group: ApiGroupFull | null) => void;
+  readonly onGroupSelect: (group: ApiGroupDetails | null) => void;
   readonly onCriteriaReplacementChange: (active: boolean) => void;
   readonly onGroupResolutionChange: (active: boolean) => void;
   readonly onInlineGroupCreate: (
     payload: ApiCreateGroup
-  ) => Promise<ApiGroupFull | null>;
+  ) => Promise<ApiGroupDetails | null>;
   readonly onMakeWavePublic?: (() => void) | undefined;
   readonly showMatchWaveAccess?: boolean | undefined;
   readonly onMatchWaveAccess?: (() => void) | undefined;
-  readonly groupsCache: Record<string, ApiGroupFull>;
+  readonly groupsCache: Record<string, ApiGroupDetails>;
   readonly groups: WaveGroupsConfig;
   readonly setDropsAdminCanDelete: (adminCanDeleteDrops: boolean) => void;
   readonly errorMessage: string | null;
@@ -105,7 +105,7 @@ export default function CreateWaveGroup({
   };
 
   const selectedGroupId = getSelectedGroupId();
-  const cachedSelectedGroup: ApiGroupFull | null =
+  const cachedSelectedGroup: ApiGroupDetails | null =
     selectedGroupId && groupsCache[selectedGroupId]
       ? groupsCache[selectedGroupId]
       : null;
@@ -117,7 +117,7 @@ export default function CreateWaveGroup({
     isError: isRestoreError,
     isFetching: isRestoring,
     refetch: retryRestore,
-  } = useQuery<ApiGroupFull>({
+  } = useQuery<ApiGroupDetails>({
     queryKey: [QueryKey.GROUPS, "create-wave-selected-group", savedGroupId],
     queryFn: async ({ signal }) => {
       await Promise.resolve();
@@ -226,7 +226,7 @@ export default function CreateWaveGroup({
     }
     setChatEnabled(enabled);
   };
-  const onSelectedGroupChange = (group: ApiGroupFull | null) => {
+  const onSelectedGroupChange = (group: ApiGroupDetails | null) => {
     onGroupResolutionChange(false);
     onGroupSelect(group);
   };

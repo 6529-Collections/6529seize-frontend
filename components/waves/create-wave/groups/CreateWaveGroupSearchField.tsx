@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef } from "react";
-import type { ApiGroupFull } from "@/generated/models/ApiGroupFull";
+import type { ApiGroupDetails } from "@/generated/models/ApiGroupDetails";
 import CreateWaveGroupSearchInput from "./CreateWaveGroupSearchInput";
 import CreateWaveGroupSearchResults, {
   type CreateWaveGroupSearchResultsLayout,
@@ -20,10 +20,10 @@ export default function CreateWaveGroupSearchField({
   readonly label: string;
   readonly defaultLabel: string;
   readonly disabled: boolean;
-  readonly selectedGroup: ApiGroupFull | null;
+  readonly selectedGroup: ApiGroupDetails | null;
   readonly allowClear?: boolean;
   readonly resultsLayout?: CreateWaveGroupSearchResultsLayout;
-  readonly onSelect: (group: ApiGroupFull | null) => void;
+  readonly onSelect: (group: ApiGroupDetails | null) => void;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const wrapperRef = useRef<HTMLDivElement>(null);

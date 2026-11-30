@@ -17,7 +17,7 @@ import type { ApiCompetitionDraftInput } from "@/generated/models/ApiCompetition
 import type { ApiUpdateCompetitionRequest } from "@/generated/models/ApiUpdateCompetitionRequest";
 import type { ApiCreateGroup } from "@/generated/models/ApiCreateGroup";
 import type { ApiGroup } from "@/generated/models/ApiGroup";
-import type { ApiGroupFull } from "@/generated/models/ApiGroupFull";
+import type { ApiGroupDetails } from "@/generated/models/ApiGroupDetails";
 import { ApiWaveType } from "@/generated/models/ApiWaveType";
 import { newCompetitionRequestKey } from "@/helpers/competition.helpers";
 import { useGroupMutations } from "@/hooks/groups/useGroupMutations";
@@ -91,7 +91,7 @@ export default function CompetitionAccess({
           : "competitions.failure"
       ),
     });
-  const changeGroup = async (next: ApiGroupFull | null): Promise<boolean> => {
+  const changeGroup = async (next: ApiGroupDetails | null): Promise<boolean> => {
     if (!editable || inFlight.current) return false;
     inFlight.current = true;
     setBusy(true);

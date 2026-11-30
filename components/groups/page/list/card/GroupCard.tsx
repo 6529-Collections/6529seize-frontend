@@ -1,6 +1,6 @@
 "use client";
 
-import type { ApiGroupFull } from "@/generated/models/ApiGroupFull";
+import type { ApiGroupDetails } from "@/generated/models/ApiGroupDetails";
 import { ApiRateMatter } from "@/generated/models/ApiRateMatter";
 import { getSafeCssColor } from "@/helpers/css-color.helpers";
 import { getRandomColorWithSeed } from "@/helpers/Helpers";
@@ -17,7 +17,7 @@ export default function GroupCard({
   group,
   userPlaceholder,
 }: {
-  readonly group?: ApiGroupFull | undefined;
+  readonly group?: ApiGroupDetails | undefined;
   readonly userPlaceholder?: string | undefined;
 }) {
   const banner1 =
