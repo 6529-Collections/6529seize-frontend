@@ -102,7 +102,10 @@ describe("E2E pack manifest", () => {
       safety: "sandbox",
       environments: ["local"],
       triggers: ["pr-ci", "manual"],
-      specs: ["tests/social/wave-link-preview-sandbox.spec.ts"],
+      specs: [
+        "tests/social/wave-link-preview-sandbox.spec.ts",
+        "tests/social/curation-wave-preview-sandbox.spec.ts",
+      ],
       projects: ["web-desktop-chromium", "web-mobile-chromium"],
     });
   });
