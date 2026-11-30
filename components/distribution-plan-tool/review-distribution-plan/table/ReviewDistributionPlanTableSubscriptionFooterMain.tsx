@@ -64,7 +64,7 @@ function getPublishBlockReason(
 }
 
 const footerSectionClass =
-  "tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-white/10 tw-py-4";
+  "tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-white/10 tw-py-5";
 const footerHeadingClass =
   "tw-m-0 tw-text-sm tw-font-semibold tw-text-iron-100";
 const footerActionRowClass =
@@ -214,7 +214,7 @@ function AssetRow({
   }
 >) {
   return (
-    <div className="tw-grid tw-grid-cols-[minmax(0,1fr)_auto] tw-items-center tw-gap-x-4 tw-gap-y-2 tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-white/10 tw-py-2.5 @[36rem]:tw-grid-cols-[minmax(0,1fr)_minmax(9rem,24%)_auto]">
+    <div className="tw-grid tw-grid-cols-[minmax(0,1fr)_auto] tw-items-center tw-gap-x-4 tw-gap-y-2 tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-white/10 tw-py-3 @[36rem]:tw-grid-cols-[minmax(0,1fr)_minmax(9rem,24%)_auto]">
       <span className="tw-text-sm tw-font-medium tw-text-iron-100">
         {label}
       </span>
@@ -549,8 +549,8 @@ export function SubscriptionFooterMain({
   const claim = Number(confirmedTokenId);
 
   return (
-    <div className="tw-min-w-0 tw-py-3 tw-@container">
-      <div className="tw-flex tw-flex-wrap tw-items-center tw-justify-between tw-gap-3 tw-pb-4">
+    <div className="tw-min-w-0 tw-pb-3 tw-@container">
+      <div className="tw-flex tw-flex-wrap tw-items-center tw-justify-between tw-gap-3 tw-py-4">
         <span className="tw-text-sm tw-text-iron-400">
           {t(locale, "emma.review.contractAndToken", {
             contract: formatAddress(contract),
