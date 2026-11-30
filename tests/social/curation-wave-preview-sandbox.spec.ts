@@ -40,11 +40,18 @@ async function expectFloatingCloseButton(page: Page) {
     .getByRole("dialog")
     .locator(".mobile-wrapper-dialog > div")
     .last();
-  const closeBox = await close.boundingBox();
-  const surfaceBox = await surface.boundingBox();
-  if (!closeBox || !surfaceBox)
-    throw new Error("Sheet and close button must have layout bounds");
-  expect(closeBox.y + closeBox.height).toBeLessThanOrEqual(surfaceBox.y);
+  // Wait for the sheet's opening transition before comparing its geometry.
+  await expect
+    .poll(async () => {
+      const [closeBox, surfaceBox] = await Promise.all([
+        close.boundingBox(),
+        surface.boundingBox(),
+      ]);
+      if (!closeBox || !surfaceBox)
+        throw new Error("Sheet and close button must have layout bounds");
+      return closeBox.y + closeBox.height - surfaceBox.y;
+    })
+    .toBeLessThanOrEqual(0);
   return close;
 }
 
@@ -58,6 +65,7 @@ async function installPreview(
     link = false,
     state = "ready",
     dropCount = 1,
+    dropSpacingMs = 1000,
     description = "A quiet place for artwork and conversation. Long descriptions remain readable beside the artwork without running into the close button. This description continues so the sheet exercises its three-line limit.",
   }: {
     count?: number;
@@ -67,6 +75,7 @@ async function installPreview(
     state?: "ready" | "loading" | "error";
     description?: string;
     dropCount?: number;
+    dropSpacingMs?: number;
   } = {}
 ) {
   const origin = getSandboxApiOrigin(baseURL);
@@ -134,7 +143,7 @@ async function installPreview(
           ...template,
           id: `00000000-0000-4000-8000-${String(530 + i).padStart(12, "0")}`,
           serial_no: i + 1,
-          created_at: template.created_at + i * 1000,
+          created_at: template.created_at + i * dropSpacingMs,
           author: {
             ...template.author,
             badges: {
@@ -585,6 +594,56 @@ test.describe("Profile-wave badge preview @auth @local-only", () => {
     expect(bounds.y).toBeGreaterThanOrEqual(8);
     expect(bounds.y + bounds.height).toBeLessThanOrEqual(1092);
     await expectNoHorizontalOverflow(page);
+  });
+
+  test("updates the hover height after scrolling an ancestor", async ({
+    page,
+    baseURL,
+  }, testInfo) => {
+    // A mouse/keyboard hover card is distinct from the touch sheet scroll owner.
+    test.skip(
+      testInfo.project.name !== "web-desktop-chromium",
+      "Desktop scroll positioning contract"
+    );
+    await page.setViewportSize({ width: 1600, height: 900 });
+    await installPreview(page, baseURL, {
+      count: 25,
+      banner: true,
+      dropCount: 12,
+      dropSpacingMs: 120_000,
+    });
+    const badge = page
+      .getByRole("button", { name: `Open ${NAME}`, exact: true })
+      .nth(5);
+    await badge.evaluate((element) => element.scrollIntoView({ block: "end" }));
+    await page.mouse.move(0, 0);
+    await badge.focus();
+    const card = page.getByRole("dialog");
+    await card.getByRole("button", { name: "Show all waves" }).press("Enter");
+    await badge.focus();
+    const shell = page.getByRole("dialog").locator(".tailwind-scope");
+    const beforeLimit = await shell.evaluate((element) =>
+      Number.parseFloat(element.style.maxHeight)
+    );
+    await badge.evaluate((element) =>
+      element.scrollIntoView({ block: "center" })
+    );
+    await expect
+      .poll(() =>
+        shell.evaluate((element) => Number.parseFloat(element.style.maxHeight))
+      )
+      .toBeLessThan(beforeLimit - 50);
+    await expect(badge).toBeFocused();
+    const badgeBounds = await badge.boundingBox();
+    const cardBounds = await card.boundingBox();
+    if (!badgeBounds || !cardBounds)
+      throw new Error("The scrolled hover card must retain layout bounds");
+    expect(cardBounds.y).toBeGreaterThanOrEqual(8);
+    expect(cardBounds.y + cardBounds.height).toBeLessThanOrEqual(
+      badgeBounds.y - 8
+    );
+    await expectNoHorizontalOverflow(page);
+    await captureSafeScreenshot(page, testInfo, "profile-wave-scrolled-hover");
   });
 
   test("retains the external link preview", async ({

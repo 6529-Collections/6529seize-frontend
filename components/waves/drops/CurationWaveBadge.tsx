@@ -88,16 +88,40 @@ export const CurationWaveBadge: React.FC<CurationWaveBadgeProps> = ({
     });
   }, [hasTouchScreen]);
   useEffect(() => {
+    let scrollFrame: number | null = null;
+    const updateOnScroll = () => {
+      if (
+        hasTouchScreen ||
+        globalThis.innerWidth < SIDEBAR_MOBILE_BREAKPOINT ||
+        scrollFrame !== null
+      ) {
+        return;
+      }
+      scrollFrame = globalThis.requestAnimationFrame(() => {
+        scrollFrame = null;
+        updatePreviewLayout();
+      });
+    };
     globalThis.addEventListener("resize", updatePreviewLayout);
+    globalThis.addEventListener("scroll", updateOnScroll, {
+      capture: true,
+      passive: true,
+    });
     globalThis.visualViewport?.addEventListener("resize", updatePreviewLayout);
+    globalThis.visualViewport?.addEventListener("scroll", updateOnScroll, {
+      passive: true,
+    });
     return () => {
       globalThis.removeEventListener("resize", updatePreviewLayout);
+      globalThis.removeEventListener("scroll", updateOnScroll, true);
       globalThis.visualViewport?.removeEventListener(
         "resize",
         updatePreviewLayout
       );
+      globalThis.visualViewport?.removeEventListener("scroll", updateOnScroll);
+      if (scrollFrame !== null) globalThis.cancelAnimationFrame(scrollFrame);
     };
-  }, [updatePreviewLayout]);
+  }, [hasTouchScreen, updatePreviewLayout]);
   const normalizedWaveName = getTrimmedText(waveName);
   const normalizedWavePfp = getTrimmedText(wavePfp);
   const waveImageSrc = normalizedWavePfp
