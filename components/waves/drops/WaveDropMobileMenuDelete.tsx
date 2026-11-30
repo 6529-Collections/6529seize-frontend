@@ -36,9 +36,12 @@ const WaveDropMobileMenuDelete: React.FC<WaveDropMobileMenuDeleteProps> = ({
 }) => {
   const [isDeleteMode, setIsDeleteMode] = useState<boolean>(false);
   const auth = useContext(AuthContext);
-  const { requestAuth, setToast } = auth;
-  const { hasProfileSession: hasDeleteSession, isSessionActive } =
-    useProfileActionSession(auth);
+  const { setToast } = auth;
+  const {
+    hasProfileSession: hasDeleteSession,
+    isSessionActive,
+    requestAuth,
+  } = useProfileActionSession(auth);
   const { invalidateDrops } = useContext(ReactQueryWrapperContext);
   const { processDropRemoved } = useMyStreamActions();
   const queryClient = useQueryClient();
