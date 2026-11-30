@@ -513,6 +513,67 @@ describe("separate post-deploy E2E", () => {
     expect(source).toContain("./bin/6529 exec playwright install chromium");
   });
 
+  it.each([
+    ["legacy publication", "scripts/museum-publication-compatibility.ts"],
+    ["on-chain registry", "lib/museum/onchain/registry.ts"],
+    ["unrecognized source", null],
+  ] as const)("resolves staging Museum provenance for %s", (_source, marker) => {
+    const step = stagingE2e.workflow.jobs["staging-packs"].steps.find(
+      (candidate: { id?: string }) => candidate.id === "museum-publication"
+    );
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "staging-provenance-"));
+    const outputs = path.join(root, "outputs");
+    const catalogCommit = "a".repeat(40);
+    const publicationCommit = "b".repeat(40);
+    try {
+      if (marker) {
+        const markerPath = path.join(root, marker);
+        fs.mkdirSync(path.dirname(markerPath), { recursive: true });
+        fs.writeFileSync(markerPath, "");
+      }
+      writeExecutable(
+        root,
+        "6529",
+        `#!/bin/bash
+set -eu
+test "$*" = "exec tsx scripts/museum-publication-compatibility.ts --source-commit $MUSEUM_CATALOG_COMMIT"
+printf '%s\\n' '${JSON.stringify({
+          contract: "museum-publication-compatibility-v1",
+          source_commit: catalogCommit,
+          accepted: true,
+          adapter_status: "current",
+          adapter_error_code: null,
+          publication_commit: publicationCommit,
+          catalog_id: `6529NM-PUBCAT-${publicationCommit}`,
+          catalog_content_hash: `0x${"c".repeat(64)}`,
+        })}'
+`
+      );
+      const result = childProcess.spawnSync(bash, ["-c", step.run], {
+        cwd: root,
+        encoding: "utf8",
+        env: {
+          ...process.env,
+          GITHUB_OUTPUT: outputs,
+          MUSEUM_CATALOG_COMMIT: catalogCommit,
+          RUNNER_TEMP: root,
+        },
+      });
+      expect(result.error).toBeUndefined();
+      expect(result.status).toBe(marker ? 0 : 1);
+      if (marker === "scripts/museum-publication-compatibility.ts") {
+        expect(fs.readFileSync(outputs, "utf8")).toContain(
+          `publication_commit=${publicationCommit}`
+        );
+      } else {
+        expect(fs.existsSync(outputs)).toBe(false);
+      }
+      if (!marker) expect(result.stdout).toContain("::error::Deployed Museum");
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+
   describe.each([
     ["staging", stagingE2e],
     ["production", productionE2e],

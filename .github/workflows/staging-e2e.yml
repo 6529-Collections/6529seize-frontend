@@ -250,6 +250,17 @@ jobs:
           MUSEUM_CATALOG_COMMIT: ${{ steps.museum-selection.outputs.source_commit }}
         run: |
           set -euo pipefail
+          # The workflow runs from main, so use the deployed source to decide
+          # whether the legacy publication verifier still applies.
+          if [ ! -f scripts/museum-publication-compatibility.ts ]; then
+            if [ -f lib/museum/onchain/registry.ts ]; then
+              echo "Deployed Museum uses the on-chain provenance registry."
+              exit 0
+            fi
+            echo "::error::Deployed Museum has neither the publication verifier nor the on-chain registry."
+            exit 1
+          fi
+
           identity_file="$RUNNER_TEMP/museum-publication-provenance.json"
           ./bin/6529 exec tsx scripts/museum-publication-compatibility.ts \
             --source-commit "$MUSEUM_CATALOG_COMMIT" > "$identity_file"
