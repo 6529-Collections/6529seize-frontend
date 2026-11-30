@@ -1,0 +1,403 @@
+import { identifiersOf } from "@/lib/museum/onchain/fields";
+import { artistLink } from "./artists";
+import { pathOf } from "./classify";
+import type { CatalogueContext, DecisionDraft } from "./context";
+import { decisionDate, decisionId } from "./decisions";
+import { eventSteps, eventsFor, fundingOf, recordLinesFor } from "./events";
+import {
+  acquisitionTitleOf,
+  groupOfAbout,
+  groupOfPath,
+  groupOfProgram,
+  memberWorks,
+  programTitlesFor,
+} from "./groups";
+import {
+  aboutRefsWithRole,
+  entityKind,
+  isoDate,
+  localIdOf,
+  museumProfile,
+  nameKey,
+  oldRoute,
+  proofOf,
+  stringOf,
+  uniqueBy,
+  type Rec,
+} from "./recordFields";
+import { membersOf, textOf, titleOf } from "./recordViews";
+import { museumRoutes } from "./routes";
+import type {
+  AcquisitionPath,
+  CatalogueAcquisition,
+  CatalogueLink,
+  CatalogueRecordLine,
+  CatalogueSignedStatement,
+  CatalogueStatus,
+  CatalogueText,
+  CatalogueWork,
+  Funding,
+  PathStep,
+} from "./types";
+import { isMuseumAct } from "./museumOutcomes";
+
+/* Acquisitions. */
+
+export function decisionLink(
+  context: CatalogueContext,
+  draft: DecisionDraft
+): CatalogueLink {
+  const group =
+    draft.groups.length > 0 ? context.groups[draft.groups[0]!] : undefined;
+  const href = museumRoutes.decision(decisionId(draft));
+  if (group !== undefined)
+    return { label: acquisitionTitleOf(context.view, group), href };
+  const ownTitle = titleOf(context.view, draft.record);
+  return {
+    label: /^6529NM/u.test(ownTitle) ? decisionId(draft) : ownTitle,
+    href,
+  };
+}
+
+/** An accession decision whose outcome is `accessioned` (release 2's carry no other outcome). */
+export function accessions(draft: DecisionDraft): boolean {
+  return (
+    draft.type === "accession" &&
+    (draft.recordOutcome === null || draft.recordOutcome === "accessioned")
+  );
+}
+
+/**
+ * Whether a decision went the acquisition's way: a Wave vote adopted, an
+ * open-call work selected, a Museum acceptance or approval made.
+ */
+function isAdopted(draft: DecisionDraft): boolean {
+  if (draft.type === "accession") return accessions(draft);
+  if (draft.type === "selection")
+    return draft.recordOutcome === "selected" || draft.outcome === "adopted";
+  if (draft.decidedBy === "network") return draft.outcome === "adopted";
+  return isMuseumAct(draft.recordOutcome);
+}
+
+/** A decision that authorizes an acquisition: an adopted approval, gift acceptance or selection. */
+export function authorizes(draft: DecisionDraft): boolean {
+  const kinds: readonly string[] = ["approval", "giftAcceptance", "selection"];
+  return kinds.includes(draft.type) && isAdopted(draft);
+}
+
+/** An open Wave vote. */
+export function isOpenVote(draft: DecisionDraft): boolean {
+  return draft.decidedBy === "network" && draft.outcome === "open";
+}
+
+/**
+ * In the Collection when every work is, or an accession decision names the
+ * lot; Coming when a work is coming or (gift, purchase) a decision authorizes
+ * the whole acquisition; Proposed when only an open Wave vote names it.
+ */
+function acquisitionStatus(
+  groupWorks: readonly CatalogueWork[],
+  drafts: readonly DecisionDraft[],
+  path: AcquisitionPath | null
+): CatalogueStatus | null {
+  const statuses = groupWorks.map((work) => work.status);
+  if (
+    (groupWorks.length > 0 &&
+      statuses.every((value) => value === "inCollection")) ||
+    drafts.some(accessions)
+  ) {
+    return "inCollection";
+  }
+  if (
+    statuses.includes("coming") ||
+    (path !== "openCall" && drafts.some(authorizes))
+  )
+    return "coming";
+  if (statuses.includes("proposed") || drafts.some(isOpenVote))
+    return "proposed";
+  return null;
+}
+
+/**
+ * The step a decision establishes, only when it went the acquisition's way:
+ * the Network's vote, the Museum's formal acceptance or approval, an
+ * open-call selection, the accession.
+ */
+function decisionStep(draft: DecisionDraft): PathStep["step"] | null {
+  if (!isAdopted(draft)) return null;
+  if (draft.type === "accession") return "accessioned";
+  if (draft.type === "selection") return "authorized";
+  if (draft.decidedBy === "network") return "voted";
+  return draft.type === "giftAcceptance" || draft.type === "approval"
+    ? "accepted"
+    : null;
+}
+
+function acquisitionSteps(
+  context: CatalogueContext,
+  drafts: readonly DecisionDraft[],
+  events: readonly Rec[],
+  statements: readonly CatalogueSignedStatement[]
+): PathStep[] {
+  const steps: PathStep[] = [];
+  for (const draft of drafts) {
+    const step = decisionStep(draft);
+    if (step === null) continue;
+    steps.push({
+      step,
+      date: decisionDate(draft),
+      evidence: decisionLink(context, draft),
+      transactionHash: null,
+    });
+  }
+  steps.push(...eventSteps(events));
+  for (const statement of statements) {
+    steps.push({
+      step: "title",
+      date: isoDate(statement.signedOn),
+      evidence: null,
+      transactionHash: null,
+    });
+  }
+  steps.sort((left, right) =>
+    (left.date ?? "").localeCompare(right.date ?? "")
+  );
+  return steps;
+}
+
+/** Reports, dossiers and finding aids about the acquisition, as record lines. */
+function recordTextsFor(
+  context: CatalogueContext,
+  index: number
+): CatalogueRecordLine[] {
+  const { view } = context;
+  return context.documents
+    .filter((record) => !context.signedIds.has(record.subjectId))
+    .filter((record) => {
+      const home = context.homes.get(record.subjectId);
+      if (home?.kind !== "acquisitionRecord") return false;
+      return (
+        groupOfAbout(context, home.about) === index ||
+        groupOfPath(context, record) === index
+      );
+    })
+    .map((record) => ({ record, text: textOf(view, record) }))
+    .filter((item) => item.text !== null)
+    .map(({ record, text }) => ({
+      label: text!.title,
+      date: isoDate(record.profile?.effectiveAt ?? null),
+      proof: proofOf(record),
+      text,
+    }));
+}
+
+function statementsFor(
+  context: CatalogueContext,
+  group: readonly Rec[],
+  subjects: readonly Rec[],
+  index: number
+): CatalogueSignedStatement[] {
+  const { view } = context;
+  const accessionNumbers = new Set(
+    group.flatMap((record) => identifiersOf(record, "accession_number"))
+  );
+  const groupSubjects = new Set(subjects.map((record) => record.subjectId));
+  return context.signed
+    .filter(
+      ({ record, statement }) =>
+        statement.lots.some((lot) => accessionNumbers.has(lot)) ||
+        view
+          .aboutOf(record)
+          .some((item) => groupSubjects.has(item.subjectId)) ||
+        groupOfAbout(context, view.aboutOf(record)) === index
+    )
+    .map(({ statement }) => statement);
+}
+
+/** The donor's artist page, when the public credit reads "Gift of …" and that page is built. */
+function donorLink(
+  context: CatalogueContext,
+  credit: string | null,
+  built: ReadonlySet<string>
+): CatalogueLink | null {
+  if (credit === null || !/^gift of /iu.test(credit)) return null;
+  const donor = credit.replace(/^gift of /iu, "").trim();
+  const draft = context.artistDrafts.find(
+    (item) => nameKey(item.name) === nameKey(donor) && built.has(item.href)
+  );
+  return draft === undefined ? null : artistLink(draft);
+}
+
+/** The objects an accessioned lot holds: its members that are objects. */
+function lotObjects(context: CatalogueContext, group: readonly Rec[]): Rec[] {
+  return group
+    .flatMap((record) => membersOf(context.view, record))
+    .filter((item) => entityKind(item) === "object");
+}
+
+/** The Main Stage drop of the Network approval that funded a Meme Card or open-call acquisition. */
+function memeCardOf(
+  drafts: readonly DecisionDraft[],
+  path: AcquisitionPath | null
+): CatalogueLink | null {
+  if (path !== "memeCardFunding" && path !== "openCall") return null;
+  for (const draft of drafts) {
+    if (draft.decidedBy !== "network" || draft.type !== "approval") continue;
+    const drop = aboutRefsWithRole(draft.record, "primary").find(
+      (ref): ref is string =>
+        typeof ref === "string" && ref.startsWith("https://6529.io/waves/")
+    );
+    if (drop !== undefined) return { label: decisionId(draft), href: drop };
+  }
+  return null;
+}
+
+interface GroupFacts {
+  readonly subjects: readonly Rec[];
+  readonly events: readonly Rec[];
+  readonly drafts: readonly DecisionDraft[];
+}
+
+/** The records an acquisition's steps, funding and statements read. */
+function groupFacts(
+  context: CatalogueContext,
+  group: readonly Rec[],
+  groupWorks: readonly CatalogueWork[],
+  index: number
+): GroupFacts {
+  const programs = context.classified
+    ? context.programs.filter(
+        (program) => groupOfProgram(context, program) === index
+      )
+    : [];
+  const objects = context.classified ? lotObjects(context, group) : [];
+  const subjects = uniqueBy(
+    [
+      ...group,
+      ...groupWorks.map((work) => work.subject),
+      ...objects,
+      ...programs,
+    ],
+    (record) => record.subjectId
+  );
+  const owners = new Set(
+    [...group, ...programs]
+      .flatMap((record) => [
+        localIdOf(record),
+        ...identifiersOf(record, "accession_number"),
+      ])
+      .filter((value): value is string => value !== null)
+  );
+  const drafts = context.decisionDrafts
+    .filter((draft) => draft.groups.includes(index))
+    .sort((left, right) =>
+      (decisionDate(left) ?? "￿").localeCompare(decisionDate(right) ?? "￿")
+    );
+  return { subjects, events: eventsFor(context, subjects, owners), drafts };
+}
+
+function catalogueAcquisition(
+  context: CatalogueContext,
+  workBySubject: ReadonlyMap<string, CatalogueWork>,
+  builtArtists: ReadonlySet<string>,
+  group: readonly Rec[],
+  index: number
+): CatalogueAcquisition {
+  const link = context.acquisitionLinks[index]!;
+  for (const record of group) context.mapRoute(record, link.href);
+  const groupWorks = uniqueBy(
+    group.flatMap((record) => memberWorks(context, record)),
+    (work) => work.subjectId
+  )
+    .map((work) => workBySubject.get(work.subjectId))
+    .filter((work): work is CatalogueWork => work !== undefined);
+  const { subjects, events, drafts } = groupFacts(
+    context,
+    group,
+    groupWorks,
+    index
+  );
+  const statements = statementsFor(context, group, subjects, index);
+  const steps = acquisitionSteps(context, drafts, events, statements);
+  const groupTexts: CatalogueText[] = context.textsFor((home, record) => {
+    if (home.kind !== "acquisition") return false;
+    return (
+      groupOfAbout(context, home.about) === index ||
+      groupOfPath(context, record) === index
+    );
+  });
+  const credit =
+    group
+      .map((record) => stringOf(museumProfile(record)["public_credit"]))
+      .find((value) => value !== null) ?? null;
+  const accessionStep = steps.find((step) => step.step === "accessioned");
+  const primary =
+    group.find((record) => oldRoute(record) !== null) ?? group[0]!;
+  const path = pathOf(group, programTitlesFor(context, group));
+  const linkFor = (record: Rec): CatalogueLink | null => {
+    const href = context.subjectHref.get(context.currentOf(record).subjectId);
+    return href === undefined
+      ? null
+      : { label: titleOf(context.view, context.currentOf(record)), href };
+  };
+  const funding: Funding | null = fundingOf(
+    context.view,
+    events,
+    linkFor,
+    memeCardOf(drafts, path)
+  );
+  const recordSubjects = context.classified
+    ? subjects.filter((record) => entityKind(record) !== "work")
+    : group;
+  return {
+    slug: context.acquisitionSlugs[index]!,
+    href: link.href,
+    title: link.label,
+    accessionNumber:
+      group.flatMap((record) => identifiersOf(record, "accession_number"))[0] ??
+      null,
+    status: acquisitionStatus(groupWorks, drafts, path),
+    path,
+    source: donorLink(context, credit, builtArtists),
+    decisions: drafts.map((draft) => decisionLink(context, draft)),
+    steps,
+    funding,
+    works: groupWorks,
+    artists: uniqueBy(
+      groupWorks.flatMap((work) => work.artists),
+      (item) => item.href
+    ),
+    texts: groupTexts,
+    statements,
+    records: [
+      ...recordTextsFor(context, index),
+      ...recordLinesFor(context.view, recordSubjects),
+    ],
+    date: accessionStep?.date ?? steps.at(-1)?.date ?? null,
+    proof: proofOf(primary),
+  };
+}
+
+/** One acquisition per group; maps each set record's address as it goes. */
+export function buildAcquisitions(
+  context: CatalogueContext,
+  workBySubject: ReadonlyMap<string, CatalogueWork>,
+  builtArtists: ReadonlySet<string>
+): CatalogueAcquisition[] {
+  return context.groups.map((group, index) =>
+    catalogueAcquisition(context, workBySubject, builtArtists, group, index)
+  );
+}
+
+/** Programs redirect to the acquisition they produced, else to Acquisitions. */
+export function mapProgramRoutes(context: CatalogueContext): void {
+  for (const program of context.programs) {
+    const index = groupOfProgram(context, program);
+    context.mapRoute(
+      program,
+      index === -1
+        ? museumRoutes.acquisitions
+        : context.acquisitionLinks[index]!.href
+    );
+  }
+}

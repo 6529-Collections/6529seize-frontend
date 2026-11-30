@@ -15,25 +15,6 @@ const SCHEMA_SUFFIX_BY_PROFILE: Readonly<Record<string, string>> = {
   "PRV_PROFILE_V1.2": "_V1.2",
 };
 
-/**
- * The profile version numbers the given payloads are written in, such as
- * `["1.1"]`, or `["1.1", "1.2"]` while a release moves subjects to V1.2.
- */
-export function profileVersionNumbers(
-  cores: readonly (ProfileCore | null | undefined)[]
-): string[] {
-  const numbers = new Set<string>();
-  for (const core of cores) {
-    if (core) numbers.add(core.profileVersion.replace(/^PRV_PROFILE_V/u, ""));
-  }
-  const parts = (version: string) => version.split(".").map(Number);
-  return [...numbers].sort((a, b) => {
-    const [aMajor = 0, aMinor = 0] = parts(a);
-    const [bMajor = 0, bMinor = 0] = parts(b);
-    return aMajor - bMajor || aMinor - bMinor;
-  });
-}
-
 /** Whether a profile version string is one this reader reads. */
 function isSupportedProfileVersion(value: unknown): value is string {
   return (

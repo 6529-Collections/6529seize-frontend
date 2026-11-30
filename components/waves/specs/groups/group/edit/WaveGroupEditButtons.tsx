@@ -55,7 +55,9 @@ export default function WaveGroupEditButtons({
   );
   const groupLabel = t(locale, GROUP_LABEL_KEYS[type]);
   const panel = useWaveInformationPanel(
-    t(locale, "waves.create.groups.editAccess.title", { groupLabel })
+    t(locale, "waves.create.groups.editAccess.title", { groupLabel }),
+    undefined,
+    "phone-page"
   );
   const { close: closePanel } = panel;
   const { submit: submitInlineGroup } = useGroupMutations({

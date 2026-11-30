@@ -7976,6 +7976,113 @@ paths:
                   $ref: "#/components/schemas/ApiContentModerationProfileListItem"
         "403":
           description: Moderator access required
+  /delegations:
+    get:
+      tags:
+        - Delegations
+      summary: List delegations
+      description: >-
+        Returns indexed delegations ordered by stored block value descending.
+        Expired delegations are excluded by default.
+      operationId: getDelegations
+      parameters:
+        - name: collection
+          in: query
+          description: Comma-separated collection contract addresses.
+          style: form
+          explode: false
+          schema:
+            type: array
+            items:
+              type: string
+        - name: use_case
+          in: query
+          description: Comma-separated delegation use-case IDs.
+          style: form
+          explode: false
+          schema:
+            type: array
+            items:
+              type: integer
+              format: int32
+        - name: show_expired
+          in: query
+          description: Include expired delegations when true.
+          schema:
+            type: boolean
+            default: false
+        - name: block
+          in: query
+          description: >-
+            Inclusive upper bound on the stored block value of each returned
+            row. An Ethereum block bound excludes native 6529 chain delegations,
+            whose block values are 1000000000 plus their chain height.
+          schema:
+            type: integer
+            format: int64
+            minimum: 0
+        - name: page
+          in: query
+          description: Page number. The server clamps it to the supported range.
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 1000000
+            default: 1
+        - name: page_size
+          in: query
+          description: Rows per page. The server clamps it to the supported range.
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+            default: 50
+      responses:
+        "200":
+          description: A page of matching delegations and the next page URL, if available.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiDelegationPage"
+  /delegations/{wallet}:
+    get:
+      tags:
+        - Delegations
+      summary: List incoming and outgoing delegations for a wallet
+      description: >-
+        Returns delegations where the wallet is the delegator or delegate,
+        including expired rows, ordered by stored block value descending.
+      operationId: getWalletDelegations
+      parameters:
+        - name: wallet
+          in: path
+          required: true
+          description: Wallet address to match against the delegator or delegate.
+          schema:
+            type: string
+        - name: page
+          in: query
+          description: Page number. The server clamps it to the supported range.
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 1000000
+            default: 1
+        - name: page_size
+          in: query
+          description: Rows per page. The server clamps it to the supported range.
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+            default: 50
+      responses:
+        "200":
+          description: A page of wallet delegations and the next page URL, if available.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiWalletDelegationPage"
   /distribution_phases/{contract}/{nft_id}:
     get:
       tags:
@@ -14897,6 +15004,95 @@ paths:
                 $ref: "#/components/schemas/ApiMediaResolveResponse"
         "400":
           description: Invalid request shape
+  /meme-labs:
+    get:
+      tags:
+        - Meme Lab
+      summary: List Meme Lab cards
+      description: >-
+        Lists cards in token ID order. Each include flag adds the named section
+        to every card, and omitted or false flags omit that section. Requested
+        stats or metadata can be null when unavailable.
+      operationId: getMemeLabs
+      security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        cache: true
+        handler:
+          import: "@/api/meme-labs/get-meme-labs.handler"
+          name: handleGetMemeLabs
+      parameters:
+        - name: id
+          in: query
+          description: Comma-separated Meme Lab token IDs.
+          schema:
+            type: string
+            pattern: ^(?:0|[1-9][0-9]*)(?:,(?:0|[1-9][0-9]*))*$
+        - name: collection
+          in: query
+          description: Comma-separated collection names from card metadata.
+          schema:
+            type: string
+        - name: meme_id
+          in: query
+          description: Comma-separated Meme token IDs that each card must reference.
+          schema:
+            type: string
+            pattern: ^(?:0|[1-9][0-9]*)(?:,(?:0|[1-9][0-9]*))*$
+        - name: sort_direction
+          in: query
+          description: Direction of the token ID sort.
+          schema:
+            type: string
+            enum:
+              - asc
+              - desc
+            default: desc
+        - name: page
+          in: query
+          schema:
+            type: integer
+            format: int64
+            minimum: 1
+            maximum: 1000000
+            default: 1
+        - name: page_size
+          in: query
+          schema:
+            type: integer
+            format: int64
+            minimum: 1
+            maximum: 50
+            default: 50
+        - name: include_stats
+          in: query
+          schema:
+            type: boolean
+            default: false
+        - name: include_metadata
+          in: query
+          schema:
+            type: boolean
+            default: false
+        - name: include_market_data
+          in: query
+          schema:
+            type: boolean
+            default: false
+      responses:
+        "200":
+          description: Meme Lab cards matching the filters.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiMemeLabPage"
+        "400":
+          description: Invalid query.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /memes_extended_data:
     get:
       tags:
@@ -33690,6 +33886,66 @@ components:
           description: >-
             Next known timing boundary in milliseconds since epoch. Clients also
             refresh on lifecycle changes and periodically for worker completion.
+    ApiDelegation:
+      type: object
+      required:
+        - created_at
+        - block
+        - from_address
+        - to_address
+        - collection
+        - use_case
+        - expiry
+        - all_tokens
+        - token_id
+      properties:
+        created_at:
+          type: string
+          description: >-
+            Timestamp when the row was created in the API index, in ISO 8601
+            UTC.
+        block:
+          type: integer
+          format: int64
+          description: >-
+            Ethereum block for records from NFTDelegation, including imported
+            records. For delegations set on the 6529 chain, this is 1000000000
+            plus the height at which the delegation was set.
+        from_address:
+          type: string
+          description: Wallet represented as the delegator.
+        to_address:
+          type: string
+          description: Wallet receiving the delegation.
+        collection:
+          type: string
+          description: Collection contract address or the all-collections address.
+        use_case:
+          type: integer
+          format: int32
+          description: Delegation use-case ID.
+        expiry:
+          type: integer
+          format: int64
+          description: Expiry in Unix seconds. The index uses 64060588800 for no expiry.
+        all_tokens:
+          type: boolean
+          description: Whether the delegation covers all tokens in the collection scope.
+        token_id:
+          type: integer
+          format: int32
+          description: Token ID for a token-scoped delegation.
+    ApiDelegationPage:
+      type: object
+      allOf:
+        - $ref: "#/components/schemas/ApiPageWithNextUriBase"
+      required:
+        - data
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/ApiDelegation"
     ApiDeleteEulaConsentRequest:
       type: object
       additionalProperties: false
@@ -40148,6 +40404,284 @@ components:
         pfp:
           type: string
           nullable: true
+    ApiMemeLab:
+      type: object
+      required:
+        - id
+        - name
+        - description
+        - contract
+        - collection
+        - artist
+        - artist_seize_handle
+        - token_type
+        - uri
+        - supply
+        - mint_price
+        - mint_date
+        - created_at
+        - meme_references
+        - media
+      properties:
+        id:
+          type: integer
+          format: int64
+        name:
+          type: string
+          nullable: true
+        description:
+          type: string
+        contract:
+          type: string
+        collection:
+          type: string
+        artist:
+          type: string
+        artist_seize_handle:
+          type: string
+        token_type:
+          type: string
+          enum:
+            - ERC721
+            - ERC1155
+        uri:
+          type: string
+          nullable: true
+        supply:
+          type: integer
+          format: int64
+        mint_price:
+          type: number
+          format: double
+        mint_date:
+          type: integer
+          format: int64
+          nullable: true
+          description: Mint time in Unix milliseconds.
+        created_at:
+          type: integer
+          format: int64
+          description: Card record timestamp in Unix milliseconds.
+        meme_references:
+          type: array
+          items:
+            type: integer
+            format: int64
+        media:
+          $ref: "#/components/schemas/ApiMemeLabMedia"
+        metadata:
+          type: object
+          nullable: true
+          description: Parsed NFT metadata.
+          additionalProperties: true
+        market_data:
+          $ref: "#/components/schemas/ApiMemeLabMarketData"
+        stats:
+          type: object
+          nullable: true
+          allOf:
+            - $ref: "#/components/schemas/ApiMemeLabStats"
+    ApiMemeLabMarketData:
+      type: object
+      required:
+        - floor_price
+        - floor_price_from
+        - market_cap
+        - highest_offer
+        - highest_offer_from
+        - total_volume_last_24_hours
+        - total_volume_last_7_days
+        - total_volume_last_1_month
+        - total_volume
+        - has_distribution
+      properties:
+        floor_price:
+          type: number
+          format: double
+        floor_price_from:
+          type: string
+          nullable: true
+        market_cap:
+          type: number
+          format: double
+        highest_offer:
+          type: number
+          format: double
+        highest_offer_from:
+          type: string
+          nullable: true
+        total_volume_last_24_hours:
+          type: number
+          format: double
+        total_volume_last_7_days:
+          type: number
+          format: double
+        total_volume_last_1_month:
+          type: number
+          format: double
+        total_volume:
+          type: number
+          format: double
+        has_distribution:
+          type: boolean
+    ApiMemeLabMedia:
+      type: object
+      required:
+        - icon
+        - thumbnail
+        - scaled
+        - image
+        - animation
+        - compressed_animation
+      properties:
+        icon:
+          type: string
+          nullable: true
+        thumbnail:
+          type: string
+          nullable: true
+        scaled:
+          type: string
+          nullable: true
+        image:
+          type: string
+          nullable: true
+        animation:
+          type: string
+          nullable: true
+        compressed_animation:
+          type: string
+          nullable: true
+    ApiMemeLabPage:
+      type: object
+      required:
+        - data
+      allOf:
+        - $ref: "#/components/schemas/ApiPageWithNextUriBase"
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/ApiMemeLab"
+    ApiMemeLabStats:
+      type: object
+      nullable: true
+      required:
+        - computed_at
+        - metadata_collection
+        - website
+        - collection_size
+        - edition_size
+        - edition_size_rank
+        - burnt
+        - edition_size_not_burnt
+        - edition_size_not_burnt_rank
+        - edition_size_cleaned
+        - edition_size_cleaned_rank
+        - museum_holdings
+        - museum_holdings_rank
+        - research_holdings
+        - research_holdings_rank
+        - edition_size_ex_research
+        - edition_size_ex_research_rank
+        - edition_size_ex_museum_and_research
+        - edition_size_ex_museum_and_research_rank
+        - hodlers
+        - hodlers_rank
+        - percent_unique
+        - percent_unique_rank
+        - percent_unique_not_burnt
+        - percent_unique_not_burnt_rank
+        - percent_unique_cleaned
+        - percent_unique_cleaned_rank
+      properties:
+        computed_at:
+          type: integer
+          format: int64
+          description: Extended data refresh time in Unix milliseconds.
+        metadata_collection:
+          type: string
+        website:
+          type: string
+          nullable: true
+        collection_size:
+          type: integer
+          format: int64
+        edition_size:
+          type: integer
+          format: int64
+        edition_size_rank:
+          type: integer
+          format: int64
+        burnt:
+          type: integer
+          format: int64
+        edition_size_not_burnt:
+          type: integer
+          format: int64
+        edition_size_not_burnt_rank:
+          type: integer
+          format: int64
+        edition_size_cleaned:
+          type: integer
+          format: int64
+        edition_size_cleaned_rank:
+          type: integer
+          format: int64
+        museum_holdings:
+          type: integer
+          format: int64
+        museum_holdings_rank:
+          type: integer
+          format: int64
+        research_holdings:
+          type: integer
+          format: int64
+          nullable: true
+        research_holdings_rank:
+          type: integer
+          format: int64
+          nullable: true
+        edition_size_ex_research:
+          type: integer
+          format: int64
+          nullable: true
+        edition_size_ex_research_rank:
+          type: integer
+          format: int64
+          nullable: true
+        edition_size_ex_museum_and_research:
+          type: integer
+          format: int64
+          nullable: true
+        edition_size_ex_museum_and_research_rank:
+          type: integer
+          format: int64
+          nullable: true
+        hodlers:
+          type: integer
+          format: int64
+        hodlers_rank:
+          type: integer
+          format: int64
+        percent_unique:
+          type: number
+          format: double
+        percent_unique_rank:
+          type: integer
+          format: int64
+        percent_unique_not_burnt:
+          type: number
+          format: double
+        percent_unique_not_burnt_rank:
+          type: integer
+          format: int64
+        percent_unique_cleaned:
+          type: number
+          format: double
+        percent_unique_cleaned_rank:
+          type: integer
+          format: int64
     ApiMemesExtendedData:
       type: object
       description: >-
@@ -46584,6 +47118,33 @@ components:
         transfers_out:
           type: integer
           format: int64
+    ApiWalletDelegation:
+      type: object
+      allOf:
+        - $ref: "#/components/schemas/ApiDelegation"
+      required:
+        - from_display
+        - to_display
+      properties:
+        from_display:
+          type: string
+          nullable: true
+          description: Display name for the delegator, if available.
+        to_display:
+          type: string
+          nullable: true
+          description: Display name for the delegate, if available.
+    ApiWalletDelegationPage:
+      type: object
+      allOf:
+        - $ref: "#/components/schemas/ApiPageWithNextUriBase"
+      required:
+        - data
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/ApiWalletDelegation"
     ApiWalletDistributionAllocation:
       type: object
       required:

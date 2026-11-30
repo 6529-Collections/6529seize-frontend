@@ -1,0 +1,690 @@
+{
+  "rubric_version": "fe-polish-judge/2.0",
+  "candidate": "d9c9555a81",
+  "lens": "curatorial",
+  "coverage": [
+    {
+      "route": "/museum/network",
+      "state": "default",
+      "viewport": "1440x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/home-1440x1000-full.png"
+    },
+    {
+      "route": "/museum/network",
+      "state": "default",
+      "viewport": "820x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/home-820x1000-full.png"
+    },
+    {
+      "route": "/museum/network",
+      "state": "default",
+      "viewport": "390x844",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/home-390x844-full.png"
+    },
+    {
+      "route": "/museum/network/collection",
+      "state": "default",
+      "viewport": "1440x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/collection-1440x1000-full.png"
+    },
+    {
+      "route": "/museum/network/collection",
+      "state": "default",
+      "viewport": "820x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/collection-820x1000-full.png"
+    },
+    {
+      "route": "/museum/network/collection",
+      "state": "default",
+      "viewport": "390x844",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/collection-390x844-full.png"
+    },
+    {
+      "route": "/museum/network/works/6529NM-W-0029",
+      "state": "default",
+      "viewport": "1440x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/work-molnar-1440x1000-full.png"
+    },
+    {
+      "route": "/museum/network/works/6529NM-W-0029",
+      "state": "default",
+      "viewport": "820x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/work-molnar-820x1000-full.png"
+    },
+    {
+      "route": "/museum/network/works/6529NM-W-0029",
+      "state": "default",
+      "viewport": "390x844",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/work-molnar-390x844-full.png"
+    },
+    {
+      "route": "/museum/network/works/6529NM-W-0024",
+      "state": "default",
+      "viewport": "1440x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/work-magnum-1440x1000-full.png"
+    },
+    {
+      "route": "/museum/network/works/6529NM-W-0024",
+      "state": "default",
+      "viewport": "820x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/work-magnum-820x1000-full.png"
+    },
+    {
+      "route": "/museum/network/works/6529NM-W-0024",
+      "state": "default",
+      "viewport": "390x844",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/work-magnum-390x844-full.png"
+    },
+    {
+      "route": "/museum/network/works/6529NM-W-0001",
+      "state": "default",
+      "viewport": "1440x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/work-reas-1440x1000-full.png"
+    },
+    {
+      "route": "/museum/network/works/6529NM-W-0001",
+      "state": "default",
+      "viewport": "820x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/work-reas-820x1000-full.png"
+    },
+    {
+      "route": "/museum/network/works/6529NM-W-0001",
+      "state": "default",
+      "viewport": "390x844",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/work-reas-390x844-full.png"
+    },
+    {
+      "route": "/museum/network/works/6529NM-W-0008",
+      "state": "default",
+      "viewport": "1440x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/work-keys-1440x1000-full.png"
+    },
+    {
+      "route": "/museum/network/works/6529NM-W-0008",
+      "state": "default",
+      "viewport": "820x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/work-keys-820x1000-full.png"
+    },
+    {
+      "route": "/museum/network/works/6529NM-W-0008",
+      "state": "default",
+      "viewport": "390x844",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/work-keys-390x844-full.png"
+    },
+    {
+      "route": "/museum/network/artists",
+      "state": "default",
+      "viewport": "1440x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/artists-1440x1000-full.png"
+    },
+    {
+      "route": "/museum/network/artists",
+      "state": "default",
+      "viewport": "820x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/artists-820x1000-full.png"
+    },
+    {
+      "route": "/museum/network/artists",
+      "state": "default",
+      "viewport": "390x844",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/artists-390x844-full.png"
+    },
+    {
+      "route": "/museum/network/artists/casey-reas",
+      "state": "default",
+      "viewport": "1440x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/artist-reas-1440x1000-full.png"
+    },
+    {
+      "route": "/museum/network/artists/casey-reas",
+      "state": "default",
+      "viewport": "820x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/artist-reas-820x1000-full.png"
+    },
+    {
+      "route": "/museum/network/artists/casey-reas",
+      "state": "default",
+      "viewport": "390x844",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/artist-reas-390x844-full.png"
+    },
+    {
+      "route": "/museum/network/organizations/magnum-photos",
+      "state": "default",
+      "viewport": "1440x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/org-magnum-1440x1000-full.png"
+    },
+    {
+      "route": "/museum/network/organizations/magnum-photos",
+      "state": "default",
+      "viewport": "820x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/org-magnum-820x1000-full.png"
+    },
+    {
+      "route": "/museum/network/organizations/magnum-photos",
+      "state": "default",
+      "viewport": "390x844",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/org-magnum-390x844-full.png"
+    },
+    {
+      "route": "/museum/network/acquisitions",
+      "state": "default",
+      "viewport": "1440x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/acquisitions-1440x1000-full.png"
+    },
+    {
+      "route": "/museum/network/acquisitions",
+      "state": "default",
+      "viewport": "820x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/acquisitions-820x1000-full.png"
+    },
+    {
+      "route": "/museum/network/acquisitions",
+      "state": "default",
+      "viewport": "390x844",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/acquisitions-390x844-full.png"
+    },
+    {
+      "route": "/museum/network/acquisitions/the-system-in-seven-states",
+      "state": "default",
+      "viewport": "1440x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/acquisition-reas-1440x1000-full.png"
+    },
+    {
+      "route": "/museum/network/acquisitions/the-system-in-seven-states",
+      "state": "default",
+      "viewport": "820x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/acquisition-reas-820x1000-full.png"
+    },
+    {
+      "route": "/museum/network/acquisitions/the-system-in-seven-states",
+      "state": "default",
+      "viewport": "390x844",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/acquisition-reas-390x844-full.png"
+    },
+    {
+      "route": "/museum/network/acquisitions/keys-and-gates",
+      "state": "default",
+      "viewport": "1440x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/acquisition-keys-1440x1000-full.png"
+    },
+    {
+      "route": "/museum/network/acquisitions/keys-and-gates",
+      "state": "default",
+      "viewport": "820x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/acquisition-keys-820x1000-full.png"
+    },
+    {
+      "route": "/museum/network/acquisitions/keys-and-gates",
+      "state": "default",
+      "viewport": "390x844",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/acquisition-keys-390x844-full.png"
+    },
+    {
+      "route": "/museum/network/series/century",
+      "state": "default",
+      "viewport": "1440x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/series-century-1440x1000-full.png"
+    },
+    {
+      "route": "/museum/network/series/century",
+      "state": "default",
+      "viewport": "820x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/series-century-820x1000-full.png"
+    },
+    {
+      "route": "/museum/network/series/century",
+      "state": "default",
+      "viewport": "390x844",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/series-century-390x844-full.png"
+    },
+    {
+      "route": "/museum/network/decisions",
+      "state": "default",
+      "viewport": "1440x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/decisions-1440x1000-full.png"
+    },
+    {
+      "route": "/museum/network/decisions",
+      "state": "default",
+      "viewport": "820x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/decisions-820x1000-full.png"
+    },
+    {
+      "route": "/museum/network/decisions",
+      "state": "default",
+      "viewport": "390x844",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/decisions-390x844-full.png"
+    },
+    {
+      "route": "/museum/network/decisions/1276093",
+      "state": "default",
+      "viewport": "1440x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/decision-magnum-1440x1000-full.png"
+    },
+    {
+      "route": "/museum/network/decisions/1276093",
+      "state": "default",
+      "viewport": "820x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/decision-magnum-820x1000-full.png"
+    },
+    {
+      "route": "/museum/network/decisions/1276093",
+      "state": "default",
+      "viewport": "390x844",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/decision-magnum-390x844-full.png"
+    },
+    {
+      "route": "/museum/network/policies/donation-acceptance",
+      "state": "default",
+      "viewport": "1440x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/policy-1440x1000-full.png"
+    },
+    {
+      "route": "/museum/network/policies/donation-acceptance",
+      "state": "default",
+      "viewport": "820x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/policy-820x1000-full.png"
+    },
+    {
+      "route": "/museum/network/policies/donation-acceptance",
+      "state": "default",
+      "viewport": "390x844",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/policy-390x844-full.png"
+    },
+    {
+      "route": "/museum/network/essays",
+      "state": "default",
+      "viewport": "1440x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/essays-1440x1000-full.png"
+    },
+    {
+      "route": "/museum/network/essays",
+      "state": "default",
+      "viewport": "820x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/essays-820x1000-full.png"
+    },
+    {
+      "route": "/museum/network/essays",
+      "state": "default",
+      "viewport": "390x844",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/essays-390x844-full.png"
+    },
+    {
+      "route": "/museum/network/essays/a-field-of-practice",
+      "state": "default",
+      "viewport": "1440x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/essay-1440x1000-full.png"
+    },
+    {
+      "route": "/museum/network/essays/a-field-of-practice",
+      "state": "default",
+      "viewport": "820x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/essay-820x1000-full.png"
+    },
+    {
+      "route": "/museum/network/essays/a-field-of-practice",
+      "state": "default",
+      "viewport": "390x844",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/essay-390x844-full.png"
+    },
+    {
+      "route": "/museum/network/about",
+      "state": "default",
+      "viewport": "1440x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/about-1440x1000-full.png"
+    },
+    {
+      "route": "/museum/network/about",
+      "state": "default",
+      "viewport": "820x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/about-820x1000-full.png"
+    },
+    {
+      "route": "/museum/network/about",
+      "state": "default",
+      "viewport": "390x844",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/about-390x844-full.png"
+    },
+    {
+      "route": "/museum/network/search?q=reas",
+      "state": "default",
+      "viewport": "1440x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/search-1440x1000-full.png"
+    },
+    {
+      "route": "/museum/network/search?q=reas",
+      "state": "default",
+      "viewport": "820x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/search-820x1000-full.png"
+    },
+    {
+      "route": "/museum/network/search?q=reas",
+      "state": "default",
+      "viewport": "390x844",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/search-390x844-full.png"
+    },
+    {
+      "route": "/museum/network",
+      "state": "registry-unavailable",
+      "viewport": "1440x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/home-registry-unavailable-1440x1000-full.png"
+    },
+    {
+      "route": "/museum/network",
+      "state": "registry-unavailable",
+      "viewport": "820x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/home-registry-unavailable-820x1000-full.png"
+    },
+    {
+      "route": "/museum/network",
+      "state": "registry-unavailable",
+      "viewport": "390x844",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/home-registry-unavailable-390x844-full.png"
+    },
+    {
+      "route": "/museum/network/works/6529NM-W-0024",
+      "state": "image-unavailable",
+      "viewport": "1440x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/work-magnum-image-unavailable-1440x1000-full.png"
+    },
+    {
+      "route": "/museum/network/works/6529NM-W-0024",
+      "state": "image-unavailable",
+      "viewport": "390x844",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/work-magnum-image-unavailable-390x844-full.png"
+    }
+  ],
+  "dimensions": {
+    "J01": {
+      "score": 7.5,
+      "evidence": [
+        "evidence/collection-1440x1000-01.png",
+        "evidence/interaction-collection-filter-1440x1000.png",
+        "evidence/interaction-home-verify-1440x1000.png",
+        "evidence/org-magnum-1440x1000-full.png",
+        "evidence/series-century-1440x1000-full.png",
+        "evidence/interaction-home-path-open-call-1440x1000.png",
+        "evidence/text/decisions-1440x1000.txt"
+      ],
+      "findings": ["C-001", "C-003", "C-004", "C-006"],
+      "note": "Finding, reading and checking a work all function (nav, search for 'reas', filters, tombstones, acquisition steps, in-browser Verify reporting 589 of 589 records), but seven of the thirteen holdings appear as blank cards, open-call selections are counted into the Collection, decision pages assert votes the records do not show, and the Magnum Photos, CENTURY and decision pages show none of the works they concern."
+    },
+    "J14": {
+      "score": 6.5,
+      "evidence": [
+        "evidence/contact-sheet-1440x1000.png",
+        "evidence/contact-sheet-390x844.png",
+        "evidence/artist-reas-1440x1000-01.png",
+        "evidence/work-molnar-1440x1000-02.png",
+        "evidence/work-reas-1440x1000-02.png",
+        "evidence/series-century-1440x1000-full.png",
+        "evidence/essay-1440x1000-01.png",
+        "evidence/home-1440x1000-02.png"
+      ],
+      "findings": ["C-001", "C-003", "C-005", "C-006", "C-007"],
+      "note": "Work pages read like a real catalogue (tombstone with object number, credit line and status; footnoted entries; record panel), but across the section more than half the holdings are blank squares, an agency is billed as an artist, recorded rights and display terms are dropped at the image, and manuscript front matter and full-length studies lead or swamp pages where the art should."
+    }
+  },
+  "checks": {
+    "M1": "fail",
+    "M2": "fail",
+    "M3": "fail",
+    "M4": "pass"
+  },
+  "findings": [
+    {
+      "id": "C-001",
+      "targets": ["M1", "J01", "J14"],
+      "severity": "P1",
+      "status": "open",
+      "where": "/museum/network/collection, /museum/network/artists/casey-reas, /museum/network/acquisitions/the-system-in-seven-states, /museum/network/series/century, /museum/network/acquisitions · default · 1440x1000, 820x1000, 390x844 · en-US",
+      "evidence": "evidence/collection-1440x1000-01.png; evidence/artist-reas-1440x1000-01.png; evidence/artist-reas-1440x1000-02.png; evidence/acquisition-reas-1440x1000-01.png; evidence/acquisitions-1440x1000-full.png; evidence/interaction-collection-filter-1440x1000.png; evidence/contact-sheet-1440x1000.png",
+      "observation": "Every Casey Reas card (CENTURY #31, #724, #401, Pre-Process #63, Phototaxis #308, 923 EMPTY ROOMS #713, Ex Nihilo (Cosmos) #248) renders its media area as an empty iron-950 square: no image, no label, no explanation (the DOM node is an aria-hidden empty div, confirmed on http://localhost:3101/museum/network/collection). The Collection's whole first row is four such squares; the Casey Reas artist page opens with seven of them under 'Works in the Collection'; the acquisition page and the CENTURY series page repeat them; the Acquisitions card for The System in Seven States has an empty media area; filtering the Collection by Casey Reas returns '7 of 29 works', all blank. The work page itself shows CENTURY #31 running live (evidence/work-reas-1440x1000-01.png), and the Casey Reas accession package record approves the generators for display 'with ... a labelled fallback surrogate'.",
+      "consequence": "Seven of the thirteen works the Museum holds, and the largest gift, are invisible wherever visitors browse; the squares read as failed loading, so the Collection, the principal artist page and the founding acquisition look broken rather than curated.",
+      "change": "Give every card a visible manifestation of the work. Preferred: a still documentation image for each token where the records carry one, labelled as documentation where the record calls it a surrogate. Alternative: a lazy, sandboxed live render like the work page, with a poster frame. Minimum: a labelled panel inside the card, for example 'Live generative work, shown running on its page', never an empty square.",
+      "acceptance_check": "At 1440x1000, 820x1000 and 390x844, every Casey Reas card on the Collection (unfiltered and filtered by artist), the Casey Reas artist page, The System in Seven States, the CENTURY series page and the Acquisitions card shows the work or a visible label explaining why it is not shown; no card media area is blank.",
+      "admission": "baseline",
+      "reopen_reason": null
+    },
+    {
+      "id": "C-002",
+      "targets": ["M1"],
+      "severity": "P1",
+      "status": "open",
+      "where": "/museum/network/works/6529NM-W-0024 · image-unavailable · 1440x1000, 390x844 · en-US",
+      "evidence": "evidence/work-magnum-image-unavailable-1440x1000-full.png; evidence/work-magnum-image-unavailable-390x844-full.png; evidence/text/work-magnum-image-unavailable-1440x1000.txt; evidence/work-magnum-image-mismatch-1440x1000-full.png",
+      "observation": "When every gateway fails, David Seymour's photograph is replaced by a blank grey panel at the photograph's proportions. No visible text says the image could not be loaded, the Full screen button disappears, and the page text is identical to the loaded page except for that button (the panel carries the alt text only for assistive technology). The digest-mismatch capture renders the same blank panel, so a visitor cannot tell a network failure from an image the Museum withheld because it failed its recorded SHA-256.",
+      "consequence": "The principal work vanishes without explanation; visitors conclude the image is lost or the page broken, and the Museum's own check of each image against its record is invisible at the moment it acts.",
+      "change": "Show a visible state inside the panel, keeping the tombstone and alt text. Unavailable: 'The image could not be loaded from IPFS just now.' with a Try again control. Mismatch (same component): 'This image did not match the digest in its record, so it is not shown.'",
+      "acceptance_check": "In the image-unavailable state at 1440x1000 and 390x844, the panel shows a short visible explanation and a retry control; in the mismatch state it shows the digest explanation; neither shows a bare blank panel.",
+      "admission": "baseline",
+      "reopen_reason": null
+    },
+    {
+      "id": "C-003",
+      "targets": ["M3", "J01", "J14"],
+      "severity": "P1",
+      "status": "open",
+      "where": "/museum/network (paths graphic, Artists, Figures), /museum/network/collection, /museum/network/works/6529NM-W-0008, /museum/network/acquisitions/keys-and-gates, /museum/network/acquisitions, /museum/network/about · default · 1440x1000, 820x1000, 390x844 · en-US",
+      "evidence": "evidence/interaction-home-path-open-call-1440x1000.png; evidence/interaction-home-path-open-call-390x844.png; evidence/text/collection-1440x1000.txt; evidence/work-keys-1440x1000-full.png; evidence/acquisition-keys-1440x1000-01.png; evidence/text/acquisition-keys-1440x1000.txt; evidence/text/home-1440x1000.txt; evidence/text/about-1440x1000.txt",
+      "observation": "The Keys and Gates record says the sixteen selections are 'selected_unminted' and 'are not holdings until the Museum completes the separate acquisition, rights, custody, technical, preservation, and accession records'. The site nonetheless: titles the page 'Collection' and counts '29 works', with the sixteen selections listed between the Reas and Magnum holdings; puts their thumbnails in the home graphic's 'COLLECTION' column; shows 'Artists 23' beside 'Works in the Collection 13' on home and About, although only eight artists have works in the Collection, and 'Acquisitions 4' including the open call; mixes the fifteen open-call artists into the home Artists list; gives Take the Key! the breadcrumb 'Collection / Take the Key!' and a tombstone with no status (the words 'not in the permanent Collection' appear only in the source note near the foot of the entry); and gives Keys and Gates no Status row, where The System in Seven States has 'IN THE COLLECTION'. The Collection cards themselves correctly say 'Chosen in an open call'.",
+      "consequence": "Visitors overcount the Museum's holdings and artists and take sixteen unminted, unaccessioned submissions for collection objects, contradicting the Museum's own record.",
+      "change": "Separate holdings from selections everywhere. Collection: holdings by default ('13 works'), with the selections in a labelled section or toggle such as 'Selected in an open call, not yet acquired (16)'. Home graphic: place or label the open-call thumbnails 'Selected, not yet acquired' rather than under 'Collection'. Figures and About: count artists with works in the Collection (8) and acquisitions that are complete, or label the figures for what they count. Take the Key!: status at the tombstone ('Selected in an open call · not in the Collection') and a breadcrumb through Acquisitions › Keys and Gates. Keys and Gates: a Status row, for example 'Selection complete; not yet acquired'.",
+      "acceptance_check": "No page counts the sixteen Keys and Gates selections as Collection works or their artists as Collection artists, or shows them under a Collection heading or column; Take the Key! and Keys and Gates show a not-in-the-Collection status at tombstone or header level; the Collection count, home Figures and About figures agree with 13 works in the Collection.",
+      "admission": "baseline",
+      "reopen_reason": null
+    },
+    {
+      "id": "C-004",
+      "targets": ["M3", "J01"],
+      "severity": "P1",
+      "status": "open",
+      "where": "/museum/network/decisions and the decision pages it lists (6529nm-2026-001-gaa-01, 6529nm-acc-2026-001, 6529nm-acc-2026-003), /museum/network/acquisitions/the-system-in-seven-states, /museum/network (Gift path, Latest decisions) · default · 1440x1000, 820x1000, 390x844 · en-US",
+      "evidence": "evidence/decisions-1440x1000-full.png; evidence/text/decisions-1440x1000.txt; evidence/text/acquisition-reas-1440x1000.txt; evidence/home-1440x1000-03.png; http://localhost:3101/museum/network/decisions/6529nm-acc-2026-001",
+      "observation": "The Reas gift acceptance and both accession decisions have no Wave link, no voter count and no outcome, yet their pages lead 'On 1 August 2026 the 6529 Network voted on a proposal to accept the gift of The System in Seven States', 'On 2 August 2026 the 6529 Network voted on a proposal to accession The System in Seven States' and 'On 23 August 2026 the 6529 Network voted on a proposal to accession A Gift of Themes and Variations #210', each followed by 'Every outcome is read from its Wave'. The records shown on the acquisition page describe the Museum formally accepting the Reas gift at 22:55 UTC on 1 August, with 'co-temporal authorized, acquired, and received-onchain administrative states' leading to accession by certificate on 2 August; the Molnár entry names an Accession Certificate. Only the Molnár and Magnum gift acceptances link a Wave vote ('ADOPTED', 23 and 29 voters). The home Gift path routes all thirteen works through 'Proposal in the Wave' and 'The Network's decision'.",
+      "consequence": "The site states that Network votes decided acts the records show as Museum administrative acts, misdescribing how seven of the thirteen holdings were acquired; a visitor who looks for those votes finds nothing.",
+      "change": "Word each decision by what its record shows. Keep 'voted' only for decisions that link a Wave vote with an outcome. Otherwise name the actor and instrument the record gives, for example 'On 1 August 2026 the Museum accepted the gift of The System in Seven States.' and 'On 2 August 2026 the Museum accessioned The System in Seven States by accession certificate.' Show the Voting panel only when a vote exists, and keep the home Gift path consistent with gifts accepted without a Wave proposal.",
+      "acceptance_check": "No decision page, decision list or path graphic says the 6529 Network voted unless that decision links its Wave vote and outcome; the Reas gift acceptance and the two accessions state the authorizing act their records describe.",
+      "admission": "baseline",
+      "reopen_reason": null
+    },
+    {
+      "id": "C-005",
+      "targets": ["M2", "J14"],
+      "severity": "P1",
+      "status": "open",
+      "where": "/museum/network (featured work caption and full-screen caption), /museum/network/works/6529NM-W-0024, /museum/network/works/6529NM-W-0029, /museum/network/essays/a-field-of-practice, /museum/network/essays · default · 1440x1000, 820x1000, 390x844 · en-US",
+      "evidence": "evidence/home-1440x1000-02.png; evidence/interaction-work-full-screen-1440x1000.png; evidence/text/work-magnum-1440x1000.txt; evidence/text/org-magnum-1440x1000.txt; evidence/work-molnar-1440x1000-02.png; evidence/text/work-molnar-1440x1000.txt; evidence/essay-1440x1000-01.png",
+      "observation": "(a) Home reproduces David Seymour's photograph full height with the caption 'David Seymour, Patrolling the border between the Negev Desert and Jordan, 1952 / Gift of punk6529, 2026' and no copyright notice; the full-screen caption also omits it. The record's credit is '© David Seymour/Magnum Photos 2022 All Rights Reserved' and the entry says reproduction permission is separate; the work page's tombstone drops 'All Rights Reserved', and its Record panel has no Rights row, although the Molnár and Reas pages have one. The Magnum Photos study states the Museum cites its sources 'without serving the five photographic files', which the published images contradict. (b) The Molnár record's display note says 'Use the live generator as the primary manifestation and label the PNG as a documentation surrogate'; the page leads with the PNG, unlabelled, and 'Live view' is a text link that leaves the Museum for the Art Blocks generator, while the Reas works run live in the page. (c) The essay header reads 'Published 15 August 2026' directly above the essay's own 'Publication date: 2026-08-04'; the Essays index lists 15 August.",
+      "consequence": "The Museum presents an All Rights Reserved photograph without its notice at its most prominent placement, presents a dated rendering as the work against its own display terms, and prints a publication date its text contradicts; each erodes trust in the records the site is built on.",
+      "change": "(a) Carry the record's full copyright line wherever the photograph is reproduced at display size (home caption, full-screen caption) and add a Rights row to its Record panel ('All Rights Reserved · © David Seymour/Magnum Photos 2022'). Ask the Museum to reconcile the study's 'without serving' sentence with the published image files; alternatively feature a work whose recorded licence permits display. (b) Show Themes and Variations #210 live in the same sandboxed frame as the Reas works, with the PNG labelled as documentation ('Documentation image, rendered 23 August 2026'), or at minimum label the PNG at the image and keep the live view inside the Museum. (c) Label the registry date for what it is ('Recorded 15 August 2026') or print the essay's own publication date when its text gives one.",
+      "acceptance_check": "The Seymour photograph's home and full-screen captions carry the © line and its Record panel has a Rights row; the Molnár image is labelled as a documentation surrogate at the image and its live generator is reachable from the image without leaving the Museum; no essay header date contradicts the date in the essay's text.",
+      "admission": "baseline",
+      "reopen_reason": null
+    },
+    {
+      "id": "C-006",
+      "targets": ["J01", "J14"],
+      "severity": "P2",
+      "status": "open",
+      "where": "/museum/network/organizations/magnum-photos, /museum/network/series/century, /museum/network/decisions/1276093, /museum/network (Artists) · default · 1440x1000, 820x1000, 390x844 · en-US",
+      "evidence": "evidence/org-magnum-1440x1000-full.png; evidence/series-century-1440x1000-full.png; evidence/series-century-390x844-full.png; evidence/decision-magnum-1440x1000-full.png; evidence/home-1440x1000-02.png",
+      "observation": "The Magnum Photos page holds only a study and two record panels: none of the five photographs, no links to the five photographers or to Conflict at Its Edges. The CENTURY series page places its three works at the foot of a 9,725 px page at 1440 (18,065 px at 390), after the full essay, notes and bibliography, whereas the artist and acquisition pages lead with their works. The decision page for Conflict at Its Edges names the acquisition but shows none of the five works it accepted. On home, 'Magnum Photos' is set in the large type beside Casey Reas and Vera Molnár under 'Artists', while the five Magnum photographers sit in the small list, so an agency is billed as an artist.",
+      "consequence": "Visitors arriving at Magnum Photos from Artists or the home page reach a dead end with no route to the works; series and decision readers never see the art in question; the home page misattributes the photographs' authorship hierarchy.",
+      "change": "Magnum Photos: add 'Works in the Collection' (the five photographs with photographer and title) and a link to Conflict at Its Edges above the study. CENTURY: move 'Works in the Collection' above 'About the series', as on the artist and acquisition pages. Decisions: show the works a decision covers, taken from its acquisition. Home: list only artists in the Artists row and show organizations separately and labelled.",
+      "acceptance_check": "The Magnum Photos page shows the five works and links to their photographers and Conflict at Its Edges before the study; CENTURY's three works appear before its essay; each gift-acceptance decision page shows the works it covers; the home Artists row contains only artists.",
+      "admission": "baseline",
+      "reopen_reason": null
+    },
+    {
+      "id": "C-007",
+      "targets": ["J14"],
+      "severity": "P2",
+      "status": "open",
+      "where": "/museum/network/works/6529NM-W-0001, /museum/network/series/century, /museum/network/essays/a-field-of-practice, /museum/network/artists/casey-reas, /museum/network/acquisitions/the-system-in-seven-states · default · 1440x1000, 820x1000, 390x844 · en-US",
+      "evidence": "evidence/work-reas-1440x1000-02.png; evidence/text/series-century-1440x1000.txt; evidence/essay-1440x1000-01.png; evidence/artist-reas-390x844-full.png; evidence/acquisition-reas-390x844-full.png; evidence/automated-checks.json",
+      "observation": "CENTURY #31's 'About the work' opens with a bulleted manuscript header (Accession, Version 1.5.0, Publication date, Institutional author, Publication status: Published manuscript, Research cutoff) before its Label. 'About the series' on CENTURY opens with the essay's front matter run together as one paragraph ('6529 Network Museum — project essay Version: 2.4.0 Publication status: Revised publication copy …'). The essay opens with a nine-item list (Subtitle, Series, Status, Institutional author, Version, …) before its first sentence. The longest pages carry full studies, notes and bibliographies inline with no contents: the Casey Reas artist page is 37,805 px at 1440 and 73,944 px at 390, and The System in Seven States reproduces two complete essays (22,718 px at 1440, 43,772 px at 390).",
+      "consequence": "Visitors meet editorial apparatus before the label or the argument, and the scholarship, strong in itself, buries the works and the acquisition facts, so pages read as an archive dump rather than a museum publication.",
+      "change": "Lead with the label or the text and move manuscript front matter into a compact citation block at the end of the text (or a closed disclosure). On artist and acquisition pages, show each study's opening with a contents list and a link to the full text, or collapse notes and bibliography by default; keep the full essays on their essay routes.",
+      "acceptance_check": "No work, series or essay page shows version, status or cutoff metadata before its label or first paragraph; the Casey Reas artist page and The System in Seven States give a contents list or a link to the full study, and their notes and bibliographies no longer run open by default.",
+      "admission": "baseline",
+      "reopen_reason": null
+    },
+    {
+      "id": "C-008",
+      "targets": ["M2"],
+      "severity": "P3",
+      "status": "open",
+      "where": "/museum/network/works/6529NM-W-0008, /museum/network/artists · default · all viewports · en-US",
+      "evidence": "evidence/text/work-keys-1440x1000.txt; evidence/artists-1440x1000-full.png",
+      "observation": "The tombstone and the Artists index credit 'GulYildiz', while the entry's object data names the artist 'Gül Yıldız (GulYildiz)'.",
+      "consequence": "Minor: the credit uses the platform handle where the record gives a personal name.",
+      "change": "If the artist record carries the personal name, credit 'Gül Yıldız' with the handle secondary; otherwise leave as recorded.",
+      "acceptance_check": "The tombstone credit matches the name the artist record gives.",
+      "admission": "baseline",
+      "reopen_reason": null
+    }
+  ],
+  "preserve": [
+    "Work-page tombstone: linked artist names, italic title with date, medium, object number, 'Gift of punk6529, 2026' credit line and status label, followed by the catalogue entry and a Record panel.",
+    "CENTURY #31 running live and whole in a sandboxed frame, with Full screen and a link to the generator page.",
+    "The full-screen viewer with the work's caption, zoom controls and Escape to close.",
+    "The careful status language carried from the records: Keys and Gates' 'not holdings until …' paragraph and Take the Key!'s 'Status and source note'.",
+    "Collection card status words that distinguish 'IN THE COLLECTION' from 'Chosen in an open call', with the acceptance vote count on gift cards.",
+    "Acquisition pages' 'How the works came' steps with dates (Authorized, Accessioned) linked to their records.",
+    "Home 6529 Provenance section: record count with block, registry address, in-browser Verify ('Verified 589 of 589 records'), and the plain Today/Next statement that the registry is on Sepolia.",
+    "The registry-unavailable page: 'The Museum's records could not be read just now. Try again', with no invented content.",
+    "Footnoted studies with numbered notes, sources and bibliographies, and the Record panel on every page.",
+    "Correct titles, artists and dates across cards, tombstones and records (for example Themes and Variations #210, 2023; Patrolling the border between the Negev Desert and Jordan, 1952; Ex Nihilo (Cosmos) #248, 2026)."
+  ]
+}

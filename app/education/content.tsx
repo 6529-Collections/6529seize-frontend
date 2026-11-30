@@ -55,7 +55,7 @@ export const educationMigratedWordPressPage: MigratedWordPressStaticPageContent 
       {
         type: "html",
         html: migratedWordPressTrustedHtml(
-          '<p>For a concise statement of the original thesis, read the <a href="/about/open-metaverse">Open Metaverse overview</a>. For a current institution built around public access and open records, read about the <a href="/museum/network/about">6529 Network Museum</a>, browse its <a href="/museum/network/collection">permanent collection</a>, or visit the <a href="/museum/network/research">Museum research hub</a>.</p>'
+          '<p>For a concise statement of the original thesis, read the <a href="/about/open-metaverse">Open Metaverse overview</a>. For a current institution built around public access and open records, read about the <a href="/museum/network/about">6529 Network Museum</a>, browse its <a href="/museum/network/collection">Collection</a>, or read its <a href="/museum/network/essays">essays</a>.</p>'
         ),
       },
       {

@@ -84,7 +84,7 @@ export function isIsoDate(value: unknown): value is string {
   );
 }
 
-export type MediaKind =
+type MediaKind =
   | "image"
   | "video"
   | "audio"
@@ -149,7 +149,7 @@ export function mediaTypeParts(mediaType: unknown): MediaTypeParts | null {
   return { kind: kinds[top] ?? "file", format };
 }
 
-export interface ByteSize {
+interface ByteSize {
   readonly unit: "bytes" | "KB" | "MB" | "GB";
   readonly value: number;
   readonly fractionDigits: number;
@@ -180,7 +180,7 @@ export function sentenceStart(text: string): string {
 }
 
 /** A snake_case code as words: `pass_with_conditions` is "pass with conditions". */
-export function codeWords(code: string): string {
+function codeWords(code: string): string {
   return code.replaceAll("_", " ").trim();
 }
 
@@ -287,16 +287,6 @@ export function compactIdRange(ids: readonly string[]): IdRange | null {
   };
 }
 
-/** An https URL's host, for a link's text; null for anything else. */
-export function httpsHost(value: unknown): string | null {
-  if (typeof value !== "string" || !value.startsWith("https://")) return null;
-  try {
-    return new URL(value).hostname;
-  } catch {
-    return null;
-  }
-}
-
 /**
  * Uses the Museum's rights record refuses, in its order: the grants its
  * `ext` lists with the status `denied`. A display detail; the rights
@@ -308,13 +298,6 @@ export function refusedUses(record: OnchainMuseumRecord): string[] {
   return Object.entries(grants)
     .filter(([, grant]) => asRecord(grant)?.["grant_status"] === "denied")
     .map(([use]) => use);
-}
-
-/** The `ext` media profile of a digital object, a display detail. */
-export function mediaProfile(
-  record: OnchainMuseumRecord
-): Readonly<Record<string, unknown>> | null {
-  return asRecord(asRecord(museumExt(record)?.["profile"])?.["media"]);
 }
 
 /** SHA-256 digests (bare lower-case hex) of the files `body.media` names. */

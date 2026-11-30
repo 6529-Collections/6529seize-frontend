@@ -65,6 +65,20 @@ describe("NFT preview metadata fallback", () => {
     );
   });
 
+  it("keeps visitor staging access off the production API", async () => {
+    jest.replaceProperty(publicEnv, "API_ENDPOINT", "https://api.6529.io");
+    mockFetch.mockResolvedValue(jsonResponse({ data: [] }));
+
+    await fetchNftCardMetadata(MEMELAB_CONTRACT, "1", undefined, {
+      stagingAccess: "test-viewer-access",
+    });
+
+    expect(mockFetch).toHaveBeenCalledWith(
+      "https://api.6529.io/api/meme-labs?id=1",
+      expect.objectContaining({ headers: { Accept: "application/json" } })
+    );
+  });
+
   it.each([401, 403])(
     "retries staging %s once on the fixed public API without credentials",
     async (status) => {
@@ -215,10 +229,11 @@ describe("NFT preview metadata fallback", () => {
   it.each([
     [MEMES_CONTRACT, "The Memes", "nfts"],
     [GRADIENT_CONTRACT, "6529 Gradient", "nfts"],
-    [MEMELAB_CONTRACT, "Meme Lab", "nfts_memelab"],
+    [MEMELAB_CONTRACT, "Meme Lab", "meme-labs"],
   ])(
     "loads only the matching %s token from its trusted endpoint",
     async (contract, collection, endpoint) => {
+      const isMemeLab = endpoint === "meme-labs";
       mockFetch.mockResolvedValue(
         jsonResponse({
           data: [
@@ -227,8 +242,9 @@ describe("NFT preview metadata fallback", () => {
               contract,
               name: "Open Source",
               artist: "vertigo",
-              scaled: imageUrl,
-              image: "https://cdn.test/original.png",
+              ...(isMemeLab
+                ? { media: { scaled: imageUrl } }
+                : { scaled: imageUrl, image: "https://cdn.test/original.png" }),
             },
           ],
         })
@@ -243,7 +259,9 @@ describe("NFT preview metadata fallback", () => {
         displayId: null,
         imageUrl,
       });
-      const query = new URLSearchParams({ contract, id: "542" });
+      const query = new URLSearchParams(
+        isMemeLab ? { id: "542" } : { contract, id: "542" }
+      );
       expect(mockFetch).toHaveBeenCalledWith(
         `https://api.6529.test/api/${endpoint}?${query}`,
         expect.objectContaining({

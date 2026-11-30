@@ -360,7 +360,7 @@ export default function GroupMembersPreviewDialog({
               locale,
               "waves.create.groups.members.searchPlaceholder"
             )}
-            className="tw-h-11 tw-w-full tw-rounded-lg tw-border tw-border-solid tw-border-iron-700 tw-bg-iron-900 tw-py-2 tw-pl-9 tw-pr-10 tw-text-sm tw-text-iron-100 tw-outline-none placeholder:tw-text-iron-500 focus:tw-border-primary-500 focus:tw-ring-1 focus:tw-ring-primary-500"
+            className="tw-h-11 tw-w-full tw-rounded-lg tw-border tw-border-solid tw-border-iron-700 tw-bg-iron-900 tw-py-2 tw-pl-9 tw-pr-10 tw-text-base/6 tw-text-iron-100 tw-outline-none placeholder:tw-text-iron-500 focus:tw-border-primary-500 focus:tw-ring-1 focus:tw-ring-primary-500 [@media(min-width:1024px)_and_(pointer:fine)_and_(hover:hover)]:[.mobile-wrapper-dialog_&[type=search]]:tw-text-sm/6"
           />
           {search.length > 0 ? (
             <IconButton

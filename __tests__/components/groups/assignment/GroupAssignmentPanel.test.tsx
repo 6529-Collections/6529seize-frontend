@@ -597,6 +597,31 @@ describe("GroupAssignmentPanel shared layout", () => {
     );
   });
 
+  it("delegates member inspection to its containing dialog", async () => {
+    const user = userEvent.setup();
+    const onMembersPreview = jest.fn();
+    render(
+      <GroupAssignmentPanel
+        suggestedName="My Wave Visibility"
+        defaultLabel="Public"
+        selectedGroup={
+          { id: "group-1", name: "Existing Group" } as ApiGroupFull
+        }
+        membersRoleLabel="Visibility"
+        onMembersPreview={onMembersPreview}
+      />
+    );
+
+    await user.click(screen.getByRole("button", { name: "View members" }));
+    expect(onMembersPreview).toHaveBeenCalledWith({
+      kind: "saved",
+      group: { id: "group-1", name: "Existing Group" },
+    });
+    expect(
+      screen.queryByTestId("members-preview-dialog")
+    ).not.toBeInTheDocument();
+  });
+
   it("offers the same member inspection for a default audience", async () => {
     const user = userEvent.setup();
     renderDialogPanel({

@@ -8,10 +8,12 @@ import {
 } from "@/helpers/seo/nft-route-policy";
 import type { DBResponse } from "@/entities/IDBResponse";
 import type { BaseNFT } from "@/entities/INFT";
+import type { ApiMemeLab } from "@/generated/models/ApiMemeLab";
 import { areEqualAddresses, idStringToDisplay } from "@/helpers/Helpers";
 import { DEFAULT_LOCALE, type SupportedLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import { fetchUrl } from "@/services/6529api";
+import { fetchMemeLabs } from "@/services/api/meme-labs";
 import {
   getAppMetadata,
   getLargeSocialCardMetadata,
@@ -22,7 +24,7 @@ import {
  * `undefined` means no prefetch was attempted and metadata should fetch the NFT.
  * `null` means the prefetch completed successfully and no NFT exists.
  */
-type PrefetchedNft = BaseNFT | null | undefined;
+type PrefetchedNft = Pick<ApiMemeLab, "name" | "artist"> | null | undefined;
 
 export enum MEME_FOCUS {
   LIVE = "live",
@@ -100,12 +102,11 @@ async function getMetadataProps(
   locale: SupportedLocale = DEFAULT_LOCALE,
   prefetchedNft?: PrefetchedNft
 ) {
-  let urlPath = "nfts";
+  const isMemeLab = areEqualAddresses(contract, MEMELAB_CONTRACT);
   let collectionRoute: NftCollectionRoute = "the-memes";
   const idDisplay = idStringToDisplay(id);
   let name = `The Memes #${idDisplay}`;
-  if (areEqualAddresses(contract, MEMELAB_CONTRACT)) {
-    urlPath = "nfts_memelab";
+  if (isMemeLab) {
     collectionRoute = "meme-lab";
     name = `Meme Lab #${idDisplay}`;
   }
@@ -116,9 +117,9 @@ async function getMetadataProps(
   try {
     let nft = prefetchedNft ?? undefined;
     if (prefetchedNft === undefined) {
-      const response = await fetchUrl<DBResponse<BaseNFT>>(
-        apiUrl(`/api/${urlPath}?${query}`)
-      );
+      const response = isMemeLab
+        ? await fetchMemeLabs({ id: Number(id) })
+        : await fetchUrl<DBResponse<BaseNFT>>(apiUrl(`/api/nfts?${query}`));
       nft = Array.isArray(response.data) ? response.data[0] : undefined;
     }
     if (nft && typeof nft.name === "string" && nft.name.trim().length > 0) {
