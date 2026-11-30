@@ -378,6 +378,7 @@ export * from '../models/ApiDeviceSignedEvent';
 export * from '../models/ApiDeviceSignedWriteRequest';
 export * from '../models/ApiDistributionAirdropsCsvUploadRequest';
 export * from '../models/ApiDistributionAirdropsUploadResponse';
+export * from '../models/ApiDistributionGitHubPublication';
 export * from '../models/ApiDmDropsUnreadCount';
 export * from '../models/ApiDmUnreadConversationState';
 export * from '../models/ApiDmUnreadSnapshot';
@@ -638,6 +639,11 @@ export * from '../models/ApiMemeCollaborationInviteRequest';
 export * from '../models/ApiMemeCollaborationResponseRequest';
 export * from '../models/ApiMemeCollaborationState';
 export * from '../models/ApiMemeCollaboratorProfile';
+export * from '../models/ApiMemeLab';
+export * from '../models/ApiMemeLabMarketData';
+export * from '../models/ApiMemeLabMedia';
+export * from '../models/ApiMemeLabPage';
+export * from '../models/ApiMemeLabStats';
 export * from '../models/ApiMemesExtendedData';
 export * from '../models/ApiMemesExtendedDataPage';
 export * from '../models/ApiMemesMintStat';
@@ -1429,6 +1435,7 @@ import { ApiDeviceSignedEvent } from '../models/ApiDeviceSignedEvent';
 import { ApiDeviceSignedWriteRequest } from '../models/ApiDeviceSignedWriteRequest';
 import { ApiDistributionAirdropsCsvUploadRequest } from '../models/ApiDistributionAirdropsCsvUploadRequest';
 import { ApiDistributionAirdropsUploadResponse } from '../models/ApiDistributionAirdropsUploadResponse';
+import { ApiDistributionGitHubPublication } from '../models/ApiDistributionGitHubPublication';
 import { ApiDmDropsUnreadCount } from '../models/ApiDmDropsUnreadCount';
 import { ApiDmUnreadConversationState } from '../models/ApiDmUnreadConversationState';
 import { ApiDmUnreadSnapshot } from '../models/ApiDmUnreadSnapshot';
@@ -1689,6 +1696,11 @@ import { ApiMemeCollaborationInviteRequest } from '../models/ApiMemeCollaboratio
 import { ApiMemeCollaborationResponseRequest, ApiMemeCollaborationResponseRequestActionEnum      } from '../models/ApiMemeCollaborationResponseRequest';
 import { ApiMemeCollaborationState } from '../models/ApiMemeCollaborationState';
 import { ApiMemeCollaboratorProfile } from '../models/ApiMemeCollaboratorProfile';
+import { ApiMemeLab       , ApiMemeLabTokenTypeEnum             } from '../models/ApiMemeLab';
+import { ApiMemeLabMarketData } from '../models/ApiMemeLabMarketData';
+import { ApiMemeLabMedia } from '../models/ApiMemeLabMedia';
+import { ApiMemeLabPage } from '../models/ApiMemeLabPage';
+import { ApiMemeLabStats } from '../models/ApiMemeLabStats';
 import { ApiMemesExtendedData                                   , ApiMemesExtendedDataTokenTypeEnum                               } from '../models/ApiMemesExtendedData';
 import { ApiMemesExtendedDataPage } from '../models/ApiMemesExtendedDataPage';
 import { ApiMemesMintStat } from '../models/ApiMemesMintStat';
@@ -2308,6 +2320,7 @@ let enumsMap: Set<string> = new Set<string>([
     "ApiMediaUploadPurpose",
     "ApiMemeCollaborationInvitationStatusEnum",
     "ApiMemeCollaborationResponseRequestActionEnum",
+    "ApiMemeLabTokenTypeEnum",
     "ApiMemesExtendedDataTokenTypeEnum",
     "ApiModeratedProfileStatus",
     "ApiModerationAction",
@@ -2774,6 +2787,7 @@ let typeMap: {[index: string]: any} = {
     "ApiDeviceSignedWriteRequest": ApiDeviceSignedWriteRequest,
     "ApiDistributionAirdropsCsvUploadRequest": ApiDistributionAirdropsCsvUploadRequest,
     "ApiDistributionAirdropsUploadResponse": ApiDistributionAirdropsUploadResponse,
+    "ApiDistributionGitHubPublication": ApiDistributionGitHubPublication,
     "ApiDmDropsUnreadCount": ApiDmDropsUnreadCount,
     "ApiDmUnreadConversationState": ApiDmUnreadConversationState,
     "ApiDmUnreadSnapshot": ApiDmUnreadSnapshot,
@@ -3013,6 +3027,11 @@ let typeMap: {[index: string]: any} = {
     "ApiMemeCollaborationResponseRequest": ApiMemeCollaborationResponseRequest,
     "ApiMemeCollaborationState": ApiMemeCollaborationState,
     "ApiMemeCollaboratorProfile": ApiMemeCollaboratorProfile,
+    "ApiMemeLab": ApiMemeLab,
+    "ApiMemeLabMarketData": ApiMemeLabMarketData,
+    "ApiMemeLabMedia": ApiMemeLabMedia,
+    "ApiMemeLabPage": ApiMemeLabPage,
+    "ApiMemeLabStats": ApiMemeLabStats,
     "ApiMemesExtendedData": ApiMemesExtendedData,
     "ApiMemesExtendedDataPage": ApiMemesExtendedDataPage,
     "ApiMemesMintStat": ApiMemesMintStat,
