@@ -29,6 +29,14 @@ export type FetchOgApiJson = (
   query?: OgApiQuery
 ) => Promise<unknown>;
 
+export type OgApiJsonOptions = {
+  readonly timeoutMs?: number | undefined;
+  readonly stagingAccess?: string | undefined;
+};
+
+export const isStagingOgApi = (): boolean =>
+  new URL(getApiBase()).origin === STAGING_API_ORIGIN;
+
 export const asRecord = (value: unknown): JsonRecord | null =>
   typeof value === "object" && value !== null && !Array.isArray(value)
     ? (value as JsonRecord)
@@ -93,7 +101,7 @@ const buildApiUrl = (
 export async function withOgApiJson<T>(
   signal: AbortSignal | undefined,
   run: (fetchJson: FetchOgApiJson) => Promise<T>,
-  options: { readonly timeoutMs?: number } = {}
+  options: OgApiJsonOptions = {}
 ): Promise<T> {
   const controller = new AbortController();
   const abort = () => controller.abort();
@@ -103,8 +111,9 @@ export async function withOgApiJson<T>(
     abort,
     options.timeoutMs ?? DEFAULT_METADATA_TIMEOUT_MS
   );
-  const apiAuth = getStagingApiKey() ?? null;
-  const mayUsePublicApi = new URL(getApiBase()).origin === STAGING_API_ORIGIN;
+  const mayUsePublicApi = isStagingOgApi();
+  const viewerAccess = mayUsePublicApi ? options.stagingAccess : undefined;
+  const apiAuth = viewerAccess ?? getStagingApiKey();
   let usePublicApi = false;
   const requestOnce = (url: string): Promise<Response> =>
     fetch(url, {
@@ -112,9 +121,13 @@ export async function withOgApiJson<T>(
       redirect: "error",
       headers: {
         Accept: "application/json",
-        ...(apiAuth === null || usePublicApi ? {} : { "x-6529-auth": apiAuth }),
+        ...(apiAuth === undefined || usePublicApi
+          ? {}
+          : { "x-6529-auth": apiAuth }),
       },
-      next: { revalidate: 3600 },
+      ...(viewerAccess
+        ? { cache: "no-store" }
+        : { next: { revalidate: 3600 } }),
     });
   const requestMetadata = async (
     segments: readonly string[],
