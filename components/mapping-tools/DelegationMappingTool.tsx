@@ -8,7 +8,7 @@ import {
 } from "@/components/delegation/delegation-constants";
 import { apiUrl } from "@/services/api/api-endpoints";
 import { DELEGATION_ALL_ADDRESS, MEMES_CONTRACT } from "@/constants/constants";
-import type { Delegation } from "@/entities/IDelegation";
+import type { ApiDelegationPage } from "@/generated/models/ApiDelegationPage";
 import { areEqualAddresses } from "@/helpers/Helpers";
 import { fetchAllPages } from "@/services/6529api";
 import { useEffect, useState } from "react";
@@ -34,7 +34,7 @@ export default function DelegationMappingTool() {
   const [collection, setCollection] = useState<string>("0");
   const [useCase, setUseCase] = useState<number>(0);
   const [processing, setProcessing] = useState(false);
-  const [delegations, setDelegations] = useState<Delegation[]>([]);
+  const [delegations, setDelegations] = useState<ApiDelegationPage["data"]>([]);
 
   const [csvData, setCsvData] = useState<string[]>([]);
   const [error, setError] = useState<MappingToolErrorKind | null>(null);
@@ -53,7 +53,7 @@ export default function DelegationMappingTool() {
       `/api/delegations?${useCaseFilter}${collectionFilter}`
     );
 
-    fetchAllPages<Delegation>(initialUrl)
+    fetchAllPages<ApiDelegationPage["data"][number]>(initialUrl)
       .then((loadedDelegations) => {
         setDelegations(loadedDelegations);
         if (file) {
