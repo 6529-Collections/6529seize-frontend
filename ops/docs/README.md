@@ -171,9 +171,9 @@ Route patterns use normalized placeholders: `{param}` for one segment,
   [Navigation](navigation/README.md) and [Shared](shared/README.md),
   including `/open-mobile` and `/about/6529-apps`
 - Network Museum:
-  `/museum/network`, including collection, artist, project, gift, program,
-  about, and Stories & Research routes. The institutional-practice study is at
-  `/museum/network/stories/a-field-of-practice/{param*}`.
+  `/museum/network`, including Collection, work, artist, organization, series,
+  acquisition, decision, policy, essay, About and search routes, computed from
+  the 6529 Provenance registry; the retired Museum's addresses return 404.
 - Education:
   `/education`, `/education/tweetstorms`, `/education/podcasts`, and
   `/education/education-collaboration-form`
