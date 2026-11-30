@@ -674,7 +674,7 @@ export const STREAM_SEPOLIA_MESSAGES = registerSourceMessages({
   "streamSepolia.create.step.packageFileHelp": "Stores the work's details publicly, so each collaborator's page can show it to them.",
   "streamSepolia.create.step.waitParties": "Wait for your collaborators to accept",
   "streamSepolia.create.step.waitPartiesHelp": "Free. Each collaborator accepts on their Activity page; press Continue to check again. You can also start the sale later from your Activity page.",
-  "streamSepolia.tx.error.waitingForParties": "Not every collaborator has accepted yet. Nothing was sent. Ask them to open their Activity page, then press Continue.",
+  "streamSepolia.tx.error.waitingForParties": "Not every collaborator has accepted (or consented) yet. Nothing was sent. Ask them to open their Activity page, then press Continue.",
   "streamSepolia.tx.error.invalidSplit": "The collaborators or their shares do not fit the rules (a party twice, or shares that leave the artist nothing). Nothing was sent.",
   "streamSepolia.preview.collaborator": "with {name} ({share})",
   "streamSepolia.create.shelve": "Let anyone start the sale later",
