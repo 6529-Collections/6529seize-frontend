@@ -1,4 +1,3 @@
-import React from "react";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import "@testing-library/jest-dom";
 import { CurationWaveBadge } from "@/components/waves/drops/CurationWaveBadge";
@@ -52,8 +51,8 @@ describe("CurationWaveBadge", () => {
     const badge = screen.getByRole("button", { name: "Open Profile Wave" });
     const measure = jest.spyOn(badge, "getBoundingClientRect");
 
-    fireEvent.scroll(globalThis);
-    fireEvent.resize(globalThis);
+    fireEvent.scroll(globalThis.window);
+    fireEvent.resize(globalThis.window);
     act(() => jest.advanceTimersByTime(32));
     expect(measure).not.toHaveBeenCalled();
 
@@ -62,19 +61,19 @@ describe("CurationWaveBadge", () => {
     expect(screen.getByRole("dialog")).toBeInTheDocument();
     act(() => jest.advanceTimersByTime(32));
     measure.mockClear();
-    fireEvent.scroll(globalThis);
+    fireEvent.scroll(globalThis.window);
     act(() => jest.advanceTimersByTime(32));
     expect(measure).toHaveBeenCalled();
     measure.mockClear();
-    fireEvent.resize(globalThis);
+    fireEvent.resize(globalThis.window);
     act(() => jest.advanceTimersByTime(32));
     expect(measure).toHaveBeenCalled();
 
     fireEvent.keyDown(document, { key: "Escape" });
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     measure.mockClear();
-    fireEvent.scroll(globalThis);
-    fireEvent.resize(globalThis);
+    fireEvent.scroll(globalThis.window);
+    fireEvent.resize(globalThis.window);
     act(() => jest.advanceTimersByTime(32));
     expect(measure).not.toHaveBeenCalled();
     unmount();

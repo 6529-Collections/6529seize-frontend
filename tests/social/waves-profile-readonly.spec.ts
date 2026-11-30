@@ -2178,7 +2178,7 @@ test.describe("Waves and profile read-only coverage @surface @medium @large @rea
       page.getByRole("tab", { name: "My Votes", exact: true })
     ).toHaveCount(0);
     const submissionAction = page.getByRole("button", {
-      name: /^(How to Submit|Submit Work|Submit Work to The Memes)$/,
+      name: /^(How to Submit|Submit Work|Submit Work to The Memes|Submissions Paused)$/,
     });
     if (
       testInfo.project.name === "web-mobile-chromium" &&
@@ -2200,6 +2200,26 @@ test.describe("Waves and profile read-only coverage @surface @medium @large @rea
       await expect(more).toHaveCount(0);
     } else {
       await expect(submissionAction).toBeVisible();
+    }
+
+    // Deployed builds can pause entries for the network move. Verify that
+    // restriction's explanation instead of requiring an active submission.
+    const pausedSubmission = page.getByRole("button", {
+      name: "Submissions Paused",
+      exact: true,
+    });
+    if (await pausedSubmission.isVisible()) {
+      await pausedSubmission.click();
+      const pauseDetails = page.getByRole("dialog", {
+        name: "Submissions Paused",
+        exact: true,
+      });
+      await expect(pauseDetails).toContainText(
+        englishMessages["wavesMove.paused"] ??
+          "Paused for the move to the 6529 Network."
+      );
+      await page.keyboard.press("Escape");
+      await expect(pauseDetails).toHaveCount(0);
     }
 
     await waveTabs

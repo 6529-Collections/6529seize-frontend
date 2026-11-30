@@ -894,6 +894,18 @@ jobs:
           NODE_OPTIONS: --max-old-space-size=7680
         run: ./bin/6529 run typecheck:tests
 
+      - name: Fetch immutable Museum shadow fixture history
+        if: matrix.lane == 'quality'
+        run: |
+          set -euo pipefail
+          revisions="$(jq -er '[.fixtures[] | .base_sha, .head_sha] | unique | .[]' ops/testing-strategy/museum-release-shadow-evidence.v1.json)"
+          while IFS= read -r revision; do
+            [[ "$revision" =~ ^[0-9a-f]{40}$ ]]
+            if ! git cat-file -e "${revision}^{commit}" 2>/dev/null; then
+              git fetch --no-tags origin "$revision"
+            fi
+          done <<< "$revisions"
+
       # Filesystem reads are invisible to Jest's module dependency graph.
       # Run path-selected contracts even for YAML/JSON-only or deleted inputs.
       - name: Verify filesystem contracts
