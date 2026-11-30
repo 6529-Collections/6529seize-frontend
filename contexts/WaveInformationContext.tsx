@@ -5,6 +5,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useEffectEvent,
   useMemo,
   useState,
   useRef,
@@ -263,25 +264,22 @@ export function WaveInformationProvider({
         history.pushState = originalPush;
     };
   }, [request]);
+  const isSameSubview = useEffectEvent(
+    (state: WaveInformationHistoryState | null) =>
+      request !== null &&
+      request.view !== "about" &&
+      state?.waveInformation === request.id &&
+      state.waveInformationView === request.view
+  );
   useEffect(() => {
     const onBack = (event: PopStateEvent) => {
       if (restoring.current) {
         restoring.current = false;
         return;
       }
-      const state = event.state as {
-        waveInformation?: unknown;
-        waveInformationView?: unknown;
-        waveInformationViewTitle?: unknown;
-      } | null;
+      const state = event.state as WaveInformationHistoryState | null;
       // A nested preview removes its own history entry without leaving this view.
-      if (
-        request &&
-        state?.waveInformation === request.id &&
-        state.waveInformationView === request.view
-      ) {
-        return;
-      }
+      if (isSameSubview(state)) return;
       if (
         !traversing.current &&
         backGuard.current?.(() => {
@@ -327,7 +325,7 @@ export function WaveInformationProvider({
     };
     window.addEventListener("popstate", onBack);
     return () => window.removeEventListener("popstate", onBack);
-  }, [request]);
+  }, []);
   const value = useMemo(
     () => ({
       request,
