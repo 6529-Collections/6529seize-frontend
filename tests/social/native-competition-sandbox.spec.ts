@@ -2073,6 +2073,13 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
         await expect(
           editor.getByRole("tab", { name: "Included", exact: true })
         ).toHaveCSS("font-size", "12px");
+        await expect(save).toHaveCSS("font-size", "14px");
+        const searchHeading = editor.getByRole("heading", {
+          name: "Find an identity to include",
+          exact: true,
+        });
+        await expect(searchHeading).toHaveCSS("font-size", "15px");
+        await expect(searchHeading).toHaveCSS("font-weight", "600");
         const includeMe = editor.getByRole("switch", {
           name: "Include me",
           exact: true,

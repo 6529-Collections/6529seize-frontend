@@ -417,7 +417,11 @@ export default function CreateWaveInlineGroupIdentities(
     >
       <div
         data-group-criteria-tabs
-        className={`${waveAccessPresentation ? "tailwind-scope" : ""} ${waveAccessPresentation && mobilePresentation ? "tw-w-full" : "tw-w-fit"}`}
+        className={
+          waveAccessPresentation && mobilePresentation
+            ? "tw-w-full"
+            : "tw-w-fit"
+        }
       >
         <CommonTabs<InlineIdentityMode>
           variant="connected"

@@ -230,7 +230,9 @@ export default function GroupAssignmentDialog({
         fallbackFocus: () => modalRef.current ?? document.body,
       }}
     >
-      <div className="tw-relative tw-z-50 tw-cursor-default">
+      <div
+        className={`tw-relative tw-z-50 tw-cursor-default ${pinnedFooter ? "tailwind-scope" : ""}`}
+      >
         <div className="tw-fixed tw-inset-0 tw-bg-gray-950/75"></div>
         <div
           ref={keyboardViewportRef}
