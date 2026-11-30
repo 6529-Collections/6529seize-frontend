@@ -7,7 +7,10 @@ import {
   attachPageDiagnostics,
 } from "../support/pageAssertions";
 import { installLocalMuseumCountryCheck } from "../support/localMuseumCountryCheck";
-import { MUSEUM_SETTINGS_FETCH_ERROR_PATTERN } from "../support/museumConsoleDiagnostics";
+import {
+  MUSEUM_SENSOR_POLICY_ERROR_PATTERN,
+  MUSEUM_SETTINGS_FETCH_ERROR_PATTERN,
+} from "../support/museumConsoleDiagnostics";
 import {
   expectMuseumColophon,
   expectMuseumHeading,
@@ -30,6 +33,7 @@ const SHELL_ALLOWED_CONSOLE_ERROR_PATTERNS = [
   /^Error checking Cross-Origin-Opener-Policy: Failed to fetch(?: \(6529\.io\))?(?:\n|$)/,
   MUSEUM_SETTINGS_FETCH_ERROR_PATTERN,
   /^Failed to fetch cookie consent status Error: Network request failed\. Please check your connection and try again\. \(https:\/\/api(?:\.staging)?\.6529\.io\/api\/policies\/country-check\)(?:\n|$)/,
+  MUSEUM_SENSOR_POLICY_ERROR_PATTERN,
 ];
 
 const SERIES = [

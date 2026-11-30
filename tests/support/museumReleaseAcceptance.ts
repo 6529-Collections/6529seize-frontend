@@ -446,7 +446,11 @@ export async function expectVerifiedMuseumArtwork(
   name: string | RegExp
 ) {
   const image = page.getByRole("img", { name }).first();
-  await image.scrollIntoViewIfNeeded();
+  // The page can swap the image element while it settles, which detaches it
+  // mid-scroll; scroll again until the element in place stays attached.
+  await expect(async () => {
+    await image.scrollIntoViewIfNeeded({ timeout: 5_000 });
+  }).toPass({ timeout: 30_000 });
   await expect
     .poll(
       () =>

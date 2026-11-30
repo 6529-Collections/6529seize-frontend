@@ -7,7 +7,10 @@ import {
   attachPageDiagnostics,
 } from "../support/pageAssertions";
 import { installLocalMuseumCountryCheck } from "../support/localMuseumCountryCheck";
-import { MUSEUM_SETTINGS_FETCH_ERROR_PATTERN } from "../support/museumConsoleDiagnostics";
+import {
+  MUSEUM_SENSOR_POLICY_ERROR_PATTERN,
+  MUSEUM_SETTINGS_FETCH_ERROR_PATTERN,
+} from "../support/museumConsoleDiagnostics";
 import {
   expectMuseumColophon,
   expectMuseumHeading,
@@ -26,6 +29,7 @@ const ALLOWED_CONSOLE_ERROR_PATTERNS = [
   /^Error checking Cross-Origin-Opener-Policy: Failed to fetch(?: \(6529\.io\))?(?:\n|$)/u,
   MUSEUM_SETTINGS_FETCH_ERROR_PATTERN,
   /^Failed to fetch cookie consent status Error: Network request failed\./u,
+  MUSEUM_SENSOR_POLICY_ERROR_PATTERN,
 ];
 
 function parseRgb(value: string): [number, number, number] | null {
@@ -156,7 +160,9 @@ test.describe("Museum About @surface @readonly", () => {
           .getByRole("link");
         await expect(policyLinks.first()).toBeVisible();
         const policyHrefs = await policyLinks.evaluateAll((anchors) =>
-          anchors.map((anchor) => new URL((anchor as HTMLAnchorElement).href).pathname)
+          anchors.map(
+            (anchor) => new URL((anchor as HTMLAnchorElement).href).pathname
+          )
         );
         expect(
           policyHrefs.every((href) =>

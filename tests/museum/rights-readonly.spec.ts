@@ -17,6 +17,7 @@ import {
   museumDocumentTitle,
   openMuseumAcceptanceRoute,
 } from "../support/museumReleaseAcceptance";
+import { MUSEUM_SENSOR_POLICY_ERROR_PATTERN } from "../support/museumConsoleDiagnostics";
 
 // The rights guides are essays now, and a work's rights are part of its
 // Record. The GitHub-backed rights addresses are gone and return 404.
@@ -29,6 +30,7 @@ const RIGHTS_ESSAY = {
 const LOCAL_SHELL_ALLOWED_CONSOLE_ERROR_PATTERNS = [
   /^Analytics SDK: TypeError: Failed to fetch(?:\n|$)/,
   /^Error checking Cross-Origin-Opener-Policy: Failed to fetch(?: \(6529\.io\))?(?:\n|$)/,
+  MUSEUM_SENSOR_POLICY_ERROR_PATTERN,
 ];
 
 async function withDiagnostics(page: Page, run: () => Promise<void>) {

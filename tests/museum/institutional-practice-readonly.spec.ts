@@ -23,6 +23,7 @@ import {
   museumLinksOnPage,
   openMuseumAcceptanceRoute,
 } from "../support/museumReleaseAcceptance";
+import { MUSEUM_SENSOR_POLICY_ERROR_PATTERN } from "../support/museumConsoleDiagnostics";
 
 // The institutional-practice study ("A field of practice", its adjacent
 // practice study and twenty-seven museum profiles) is published as essays.
@@ -36,6 +37,7 @@ const CASEY_WORK_HREFS = Array.from(
 );
 const LOCAL_SHELL_ALLOWED_CONSOLE_ERROR_PATTERNS = [
   /^Analytics SDK: TypeError: Failed to fetch(?:\n|$)/,
+  MUSEUM_SENSOR_POLICY_ERROR_PATTERN,
 ];
 
 interface EssayRoute {

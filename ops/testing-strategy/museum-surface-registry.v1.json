@@ -492,7 +492,7 @@
     },
     {
       "file": "tests/museum/data-architecture-readonly.spec.ts",
-      "surface_ids": ["museum.shell", "museum.essay"]
+      "surface_ids": ["museum.shell", "museum.about.proposition"]
     },
     {
       "file": "tests/museum/inside-system-readonly.spec.ts",

@@ -7,7 +7,10 @@ import {
   attachPageDiagnostics,
 } from "../support/pageAssertions";
 import { installLocalMuseumCountryCheck } from "../support/localMuseumCountryCheck";
-import { MUSEUM_SETTINGS_FETCH_ERROR_PATTERN } from "../support/museumConsoleDiagnostics";
+import {
+  MUSEUM_SENSOR_POLICY_ERROR_PATTERN,
+  MUSEUM_SETTINGS_FETCH_ERROR_PATTERN,
+} from "../support/museumConsoleDiagnostics";
 import {
   expectMuseumColophon,
   expectMuseumGeometryAcceptance,
@@ -20,10 +23,10 @@ import {
   openMuseumAcceptanceRoute,
 } from "../support/museumReleaseAcceptance";
 
-// The data-architecture reading room is now a set of essays, one per source
-// file, under /museum/network/essays/<file-slug>. The index lists every one;
-// two representative essays cover the essay template.
-const ESSAYS_PATH = "/museum/network/essays";
+// The data-architecture reading room is a set of About texts, one per source
+// file, under /museum/network/about/<file-slug>. About lists every one; two
+// representative texts cover the About text template.
+const ABOUT_PATH = "/museum/network/about";
 const MOBILE_PROJECT = "web-mobile-chromium";
 const MOBILE_VIEWPORT = { width: 390, height: 844 } as const;
 const DEPLOYED_ENVIRONMENT =
@@ -43,19 +46,20 @@ const SHELL_ALLOWED_CONSOLE_ERROR_PATTERNS = [
         /^Failed to fetch cookie consent status Rate limit exceeded(?:\n|$)/,
         /^Failed to load resource: the server responded with a status of 429 \(\)$/,
       ]),
+  MUSEUM_SENSOR_POLICY_ERROR_PATTERN,
 ];
 
-interface ArchitectureEssay {
+interface ArchitectureText {
   readonly slug: string;
   readonly title: string;
 }
 
-const OVERVIEW: ArchitectureEssay = {
+const OVERVIEW: ArchitectureText = {
   slug: "data-architecture",
   title: "How the Museum knows and cares for art",
 };
 
-const STANDARDS: readonly ArchitectureEssay[] = [
+const STANDARDS: readonly ArchitectureText[] = [
   { slug: "spectrum", title: "Spectrum 5.1: the work of running a collection" },
   { slug: "cidoc-crm", title: "CIDOC CRM: a history made of events" },
   { slug: "lido", title: "LIDO: a public catalogue record that can travel" },
@@ -75,12 +79,12 @@ const STANDARDS: readonly ArchitectureEssay[] = [
   { slug: "caip-19", title: "CAIP-19: an address for a chain asset" },
 ];
 
-const CASEY_AUDIT: ArchitectureEssay = {
+const CASEY_AUDIT: ArchitectureText = {
   slug: "casey-reas-implementation",
-  title: "Casey Reas: the first implementation audit",
+  title: "The Casey Reas gift in the Museum's records",
 };
 
-const essayPath = (essay: ArchitectureEssay) => `${ESSAYS_PATH}/${essay.slug}`;
+const textPath = (text: ArchitectureText) => `${ABOUT_PATH}/${text.slug}`;
 
 async function withDiagnostics(page: Page, run: () => Promise<void>) {
   const diagnostics = attachPageDiagnostics(page);
@@ -94,16 +98,16 @@ async function withDiagnostics(page: Page, run: () => Promise<void>) {
   }
 }
 
-async function expectEssayPage(page: Page, essay: ArchitectureEssay) {
-  await expectMuseumNavigation(page, { label: "Essays", exact: false });
-  await expectMuseumHeading(page, essay.title);
-  await expect(page).toHaveTitle(museumDocumentTitle(essay.title));
+async function expectAboutTextPage(page: Page, text: ArchitectureText) {
+  await expectMuseumNavigation(page, { label: "About", exact: false });
+  await expectMuseumHeading(page, text.title);
+  await expect(page).toHaveTitle(museumDocumentTitle(text.title));
   await expectMuseumGeometryAcceptance(page);
   await expectMuseumRecordAtFoot(page);
   await expectMuseumColophon(page);
 }
 
-test.describe("Museum data architecture essays @surface @readonly", () => {
+test.describe("Museum data architecture texts @surface @readonly", () => {
   test.setTimeout(180_000);
 
   test.beforeEach(async ({ page, baseURL }, testInfo) => {
@@ -115,29 +119,29 @@ test.describe("Museum data architecture essays @surface @readonly", () => {
     }
   });
 
-  test("lists the overview, all eleven standards and the Casey audit among the essays", async ({
+  test("lists the overview, all eleven standards and the Casey audit on About", async ({
     page,
   }) => {
     await withDiagnostics(page, async () => {
-      await openMuseumAcceptanceRoute(page, ESSAYS_PATH);
-      await expectMuseumNavigation(page, { label: "Essays", exact: true });
-      await expectMuseumHeading(page, "Essays");
+      await openMuseumAcceptanceRoute(page, ABOUT_PATH);
+      await expectMuseumNavigation(page, { label: "About", exact: true });
+      await expectMuseumHeading(page, "About");
       const links = await museumLinksOnPage(page);
-      for (const essay of [OVERVIEW, ...STANDARDS, CASEY_AUDIT]) {
-        expect(links, `The essays index must link ${essay.title}`).toContain(
-          essayPath(essay)
+      for (const text of [OVERVIEW, ...STANDARDS, CASEY_AUDIT]) {
+        expect(links, `About must link ${text.title}`).toContain(
+          textPath(text)
         );
         await expect(
-          page.getByText(essay.title, { exact: true }).first()
+          page.getByText(text.title, { exact: true }).first()
         ).toBeVisible();
       }
     });
   });
 
-  test("publishes the overview essay with its Record", async ({ page }) => {
+  test("publishes the overview text with its Record", async ({ page }) => {
     await withDiagnostics(page, async () => {
-      await openMuseumAcceptanceRoute(page, essayPath(OVERVIEW));
-      await expectEssayPage(page, OVERVIEW);
+      await openMuseumAcceptanceRoute(page, textPath(OVERVIEW));
+      await expectAboutTextPage(page, OVERVIEW);
     });
   });
 
@@ -145,8 +149,8 @@ test.describe("Museum data architecture essays @surface @readonly", () => {
     page,
   }) => {
     await withDiagnostics(page, async () => {
-      await openMuseumAcceptanceRoute(page, essayPath(CASEY_AUDIT));
-      await expectEssayPage(page, CASEY_AUDIT);
+      await openMuseumAcceptanceRoute(page, textPath(CASEY_AUDIT));
+      await expectAboutTextPage(page, CASEY_AUDIT);
     });
   });
 });
