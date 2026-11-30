@@ -2190,12 +2190,13 @@ test.describe("Waves and profile read-only coverage @surface @medium @large @rea
       page.getByRole("tab", { name: "My Votes", exact: true })
     ).toHaveCount(0);
     const helpLabel = EN_US_MESSAGES["waves.dropEligibility.howToSubmit"];
+    const pausedLabel = EN_US_MESSAGES["wavesMove.submissionsPaused"];
     const pausedReason = EN_US_MESSAGES["wavesMove.paused"];
     const submissionAction = page.getByRole("button", {
       name: /^(How to Submit|Submit Work|Submit Work to The Memes)$/,
     });
     const pausedAction = page.getByRole("button", {
-      name: EN_US_MESSAGES["wavesMove.submissionsPaused"],
+      name: pausedLabel,
       exact: true,
     });
     // The frozen and pre-chain moved notices describe closed submissions. The
@@ -2248,6 +2249,17 @@ test.describe("Waves and profile read-only coverage @surface @medium @large @rea
           await expect(submissionAction).toBeVisible({ timeout: 1_000 });
         }
       }).toPass({ timeout: RESPONSE_TIMEOUT_MS });
+    }
+
+    if (await pausedAction.isVisible()) {
+      await pausedAction.click();
+      const pauseDetails = page.getByRole("dialog", {
+        name: pausedLabel,
+        exact: true,
+      });
+      await expect(pauseDetails).toContainText(pausedReason);
+      await page.keyboard.press("Escape");
+      await expect(pauseDetails).toHaveCount(0);
     }
 
     await waveTabs
