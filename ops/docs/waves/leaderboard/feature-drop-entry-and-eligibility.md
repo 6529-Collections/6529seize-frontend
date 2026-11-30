@@ -30,6 +30,14 @@ Entry behavior differs by wave type:
 - Standard waves:
   - Header `Drop` is shown only when logged in and eligible.
   - Empty list shows `Drop` in the `No drops to show` card.
+- Approval waves, including QUORUM:
+  - On phones, the eligible create action appears inside the approval status
+    card, with `Approval rules` on the right. It opens the same submission form.
+  - All four status rows remain visible. Time-weighted scoring guidance and
+    approval loading errors with their retry action remain above the footer.
+  - Without permission to create, the footer keeps only `Approval rules`,
+    aligned to the right. `My submissions` remains in the toolbar when available.
+  - Tablet and desktop layouts keep the create action in the toolbar.
 - Curation waves:
   - Eligible users can use header `Drop Art`.
   - Empty curation lists can show `Drop`.

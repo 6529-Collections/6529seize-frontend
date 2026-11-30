@@ -26,6 +26,7 @@ import { useVisibleInterval } from "@/hooks/usePageVisibility";
 import Button from "@/components/utils/button/Button";
 
 interface WaveApprovalStatusBarProps {
+  readonly mobileAction?: ReactNode;
   readonly approvedCount: number | null;
   readonly closeStatus: ApprovalWaveCloseStatus;
   readonly isApprovalCountError?: boolean | undefined;
@@ -119,7 +120,7 @@ const ApprovalStatusItem: FC<ApprovalStatusItemProps> = ({
   withSeparator = false,
 }) => (
   <div
-    className={`tw-flex tw-w-full tw-min-w-0 tw-items-baseline tw-justify-between tw-gap-4 tw-text-left tw-text-xs tw-leading-5 md:tw-w-auto md:tw-justify-start md:tw-gap-1.5 ${
+    className={`tw-flex tw-w-full tw-min-w-0 tw-items-baseline tw-justify-between tw-gap-4 tw-text-left tw-text-[13px] tw-leading-5 md:tw-w-auto md:tw-justify-start md:tw-gap-1.5 md:tw-text-xs ${
       withSeparator
         ? "md:tw-border-0 md:tw-border-l md:tw-border-solid md:tw-border-iron-700 md:tw-pl-3"
         : ""
@@ -305,11 +306,12 @@ const ApprovalRulesButton: FC<ApprovalRulesButtonProps> = ({
     aria-expanded={ariaExpanded}
     aria-haspopup={ariaHasPopup}
     onClick={onClick}
-    size={24}
+    size={32}
     variant="ghost"
     shape="circle"
+    className="md:tw-size-6"
   >
-    <FontAwesomeIcon icon={faInfoCircle} className="tw-size-3.5" />
+    <FontAwesomeIcon icon={faInfoCircle} className="tw-size-4 md:tw-size-3.5" />
   </IconButton>
 );
 
@@ -480,6 +482,7 @@ const getRetryError = ({
 };
 
 export default function WaveApprovalStatusBar({
+  mobileAction,
   approvedCount,
   closeStatus,
   isApprovalCountError = false,
@@ -597,7 +600,7 @@ export default function WaveApprovalStatusBar({
       <div
         role="group"
         aria-label="Approval status"
-        className="tw-min-w-0 tw-flex-1 tw-rounded-lg tw-border tw-border-solid tw-border-iron-800 tw-bg-iron-950 tw-px-3 tw-py-2"
+        className="tw-min-w-0 tw-flex-1 tw-rounded-xl tw-bg-iron-950 tw-px-4 tw-py-3 md:tw-rounded-lg md:tw-border md:tw-border-solid md:tw-border-iron-800 md:tw-px-3 md:tw-py-2"
       >
         <div className="tw-flex tw-flex-col tw-gap-y-1 md:tw-flex-row md:tw-flex-wrap md:tw-items-center md:tw-gap-x-3 md:tw-gap-y-1">
           <ApprovalStatusItem
@@ -640,8 +643,12 @@ export default function WaveApprovalStatusBar({
             )}
           </div>
         )}
+        <div className="tw-mt-3 tw-flex tw-items-center tw-justify-between tw-gap-3 tw-border-0 tw-border-t tw-border-solid tw-border-white/[0.06] tw-pt-3 md:tw-hidden">
+          {mobileAction ?? <span />}
+          <div className="-tw-mr-1.5">{approvalRulesButton}</div>
+        </div>
       </div>
-      <div className="tw-flex tw-shrink-0 tw-items-center">
+      <div className="tw-hidden tw-shrink-0 tw-items-center md:tw-flex">
         {approvalRulesButton}
       </div>
       {useMobileHelp && (

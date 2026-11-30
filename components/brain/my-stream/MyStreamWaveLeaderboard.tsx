@@ -16,6 +16,9 @@ import WaveMySubmissions from "@/components/waves/leaderboard/WaveMySubmissions"
 import { WaveLeaderboardTime } from "@/components/waves/leaderboard/WaveLeaderboardTime";
 import WaveApprovalStatusBar from "@/components/waves/approval/WaveApprovalStatusBar";
 import { WaveLeaderboardHeader } from "@/components/waves/leaderboard/header/WaveleaderboardHeader";
+import Button from "@/components/utils/button/Button";
+import { PlusIcon } from "@heroicons/react/24/solid";
+import { useWaveSubmissionButtonLabel } from "@/hooks/waves/useWaveMetadata";
 import { WaveDropCreate } from "@/components/waves/leaderboard/create/WaveDropCreate";
 import { WaveLeaderboardCurationDropModal } from "@/components/waves/leaderboard/create/WaveLeaderboardCurationDropModal";
 import { WaveLeaderboardDrops } from "@/components/waves/leaderboard/drops/WaveLeaderboardDrops";
@@ -495,6 +498,11 @@ const MyStreamWaveLeaderboard: React.FC<MyStreamWaveLeaderboardProps> = ({
     return viewMode;
   }, [isMemesWave, viewMode]);
   const createDropAction = canOpenCreateDrop ? onCreateDrop : undefined;
+  const createLabel = useWaveSubmissionButtonLabel({
+    enabled: isApproveWave && canOpenCreateDrop,
+    submissionExperience,
+    waveId: wave.id,
+  });
   const shouldDelayApprovalControlsSticky =
     isApproveWave && effectiveViewMode === "list";
   const renderLeaderboardHeader = (additionalActions?: React.ReactNode) => (
@@ -510,6 +518,7 @@ const MyStreamWaveLeaderboard: React.FC<MyStreamWaveLeaderboardProps> = ({
       sort={effectiveSort}
       onViewModeChange={(mode) => setViewMode(mode)}
       onCreateDrop={createDropAction}
+      hideCreateOnMobile={isApproveWave}
       onSortChange={handleSortChange}
       minPrice={minPrice}
       maxPrice={maxPrice}
@@ -547,6 +556,14 @@ const MyStreamWaveLeaderboard: React.FC<MyStreamWaveLeaderboardProps> = ({
       >
         {isApproveWave ? (
           <WaveApprovalStatusBar
+            mobileAction={
+              canOpenCreateDrop ? (
+                <Button variant="primary" size="sm" onClick={createDropAction}>
+                  <PlusIcon className="tw-size-4 tw-flex-shrink-0" />
+                  <span>{createLabel}</span>
+                </Button>
+              ) : undefined
+            }
             approvedCount={approvedCount}
             closeStatus={approvalCloseStatus}
             isApprovalCountError={isApprovalCountError}

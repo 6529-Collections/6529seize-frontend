@@ -4565,14 +4565,16 @@
         "Use the selected decision’s main Leaderboard tab to inspect its entries and ranking.",
         "Decision leaderboard cards appear with each page. Background score refreshes keep loaded artwork visible; opening a card loads its full drop.",
         "Non-Memes Grid view and Content only cards show previews for supported NFT marketplace links when no media is uploaded. Content only hides the text summary for those previews. Unsupported links stay readable as text, and unavailable NFT previews link to the original destination. Shared marketplace previews open and copy the original link. The iOS app hides the price button.",
-        "Full wave leaderboard list, grid, and Memes gallery views update scores and ranks live while preserving the visible artwork's position. During touch or momentum scrolling, scores keep updating and card reordering waits until scrolling settles."
+        "Full wave leaderboard list, grid, and Memes gallery views update scores and ranks live while preserving the visible artwork's position. During touch or momentum scrolling, scores keep updating and card reordering waits until scrolling settles.",
+        "On phones below 768px, approval waves including QUORUM show the eligible create action in the approval status card footer, with Approval rules on the right. It opens the same submission form. Without create permission, only Approval rules appears in the footer. All four status rows, time-weighted scoring guidance and approval error/retry controls remain available. My submissions stays in the toolbar when available. Tablet, desktop and Main Stage retain their existing action placement."
       ],
       "canonical_path": "/waves",
       "related_paths": ["/waves"],
       "tags": ["waves", "leaderboard"],
       "source_refs": [
         "ops/docs/waves/leaderboard/README.md",
-        "ops/docs/waves/leaderboard/feature-drop-states.md"
+        "ops/docs/waves/leaderboard/feature-drop-states.md",
+        "ops/docs/waves/leaderboard/feature-drop-entry-and-eligibility.md"
       ]
     },
     {

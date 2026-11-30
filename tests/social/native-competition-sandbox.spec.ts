@@ -1901,6 +1901,188 @@ async function openAppearanceDraft(
 }
 
 test.describe("Native competition sandbox @auth @medium @local-only", () => {
+  for (const canSubmit of [true, false]) {
+    test(`keeps approval header actions available at responsive widths (${canSubmit ? "eligible" : "visitor"})`, async ({
+      page,
+      isMobile,
+    }, testInfo) => {
+      const sandbox = await installCompetitionApi(page, false, canSubmit);
+      const defaults = competition("alpha", "Approval header");
+      sandbox.onlyCompetition("alpha");
+      sandbox.setCompetition("alpha", {
+        type: "APPROVE",
+        capabilities: ["QUORUM"],
+        decisions: { ...defaults.decisions, time_lock_ms: 120_000 },
+        permissions: { ...defaults.permissions, submit: canSubmit },
+        presentation: [
+          {
+            data_key: "wave_display.submission.button_label",
+            data_value: "Create Proposal",
+          },
+        ],
+      });
+      await page.goto(`${ROOT}/alpha?tab=leaderboard`);
+      const card = page.getByRole("group", { name: "Approval status" });
+      await expect(card).toBeVisible({ timeout: 30000 });
+      for (const label of [
+        "Credit needed",
+        "Hold time",
+        "Approved drops",
+        "Approval window",
+      ]) {
+        await expect(card.getByText(label, { exact: true })).toBeVisible();
+      }
+      await expect(card.getByText(/Time-weighted scoring is on/)).toBeVisible();
+      await page.screenshot({
+        path: testInfo.outputPath("approval-header-initial.png"),
+      });
+      const toolbar = page.getByTestId("leaderboard-header-row");
+      const mine = toolbar.getByRole("button", {
+        name: "My submissions",
+        exact: true,
+      });
+      const create = page.getByRole("button", {
+        name: "Create Proposal",
+        exact: true,
+      });
+      const modes = toolbar.getByRole("tablist", {
+        name: "Leaderboard view modes",
+      });
+      for (const width of [390, 360, 639, 767, 768, 820, 1024, 1280]) {
+        await page.setViewportSize({ width, height: 900 });
+        await expect(mine).toBeVisible();
+        const cardCreate = card.getByRole("button", {
+          name: "Create Proposal",
+          exact: true,
+        });
+        if (canSubmit) {
+          await expect(create).toHaveCount(1);
+          if (width < 768) await expect(cardCreate).toBeVisible();
+          else await expect(cardCreate).toBeHidden();
+        } else {
+          await expect(create).toHaveCount(0);
+        }
+        const rules = page.getByRole("button", {
+          name: "Approval rules",
+          exact: true,
+        });
+        await expect(rules).toHaveCount(1);
+        const cardRules = card.getByRole("button", { name: "Approval rules" });
+        if (width < 768) await expect(cardRules).toBeVisible();
+        else await expect(cardRules).toBeHidden();
+        const sort = toolbar.getByRole("button", { name: /^Sort:/ });
+        await expect
+          .poll(async () => {
+            const modeBox = await modes.boundingBox();
+            if (!modeBox) return false;
+            if (modeBox.height !== (width < 768 ? 36 : 38)) return false;
+            if (width >= 1024) return true;
+            const sortBox = await sort.boundingBox();
+            return (
+              !!sortBox &&
+              sortBox.height === (width < 768 ? 36 : 32) &&
+              Math.abs(
+                modeBox.y + modeBox.height / 2 - sortBox.y - sortBox.height / 2
+              ) <= (width < 768 ? 1 : 4)
+            );
+          })
+          .toBe(true);
+        if (width < 768) {
+          await expect
+            .poll(async () => {
+              const cardBox = await card.boundingBox();
+              const controlsBox = await toolbar
+                .getByTestId("leaderboard-header-controls-row")
+                .boundingBox();
+              return cardBox && controlsBox
+                ? Math.max(
+                    Math.abs(cardBox.x - controlsBox.x),
+                    Math.abs(cardBox.width - controlsBox.width)
+                  )
+                : Infinity;
+            })
+            .toBeLessThanOrEqual(1);
+          await expect(rules).toHaveCSS("height", "32px");
+          if (!canSubmit) {
+            const cardBox = await card.boundingBox();
+            const rulesBox = await rules.boundingBox();
+            expect(
+              cardBox!.x + cardBox!.width - rulesBox!.x - rulesBox!.width
+            ).toBeLessThanOrEqual(16);
+          }
+        }
+        await expectNoHorizontalOverflow(page);
+        await page.screenshot({
+          path: testInfo.outputPath(`approval-header-${width}.png`),
+        });
+      }
+      await mine.click();
+      const submissions = page.getByRole("dialog", {
+        name: "My submissions",
+        exact: true,
+      });
+      await expect(
+        submissions.getByRole("heading", {
+          name: "My submissions",
+          exact: true,
+        })
+      ).toBeVisible();
+      await submissions
+        .getByRole("button", { name: "Close my submissions" })
+        .click();
+      await expect(submissions).toHaveCount(0);
+      await page.setViewportSize({ width: isMobile ? 390 : 1280, height: 900 });
+      if (!canSubmit) {
+        let failCount = true;
+        await page.route(
+          `**/v3/waves/${WAVE}/competitions/alpha/winners*`,
+          (route) =>
+            failCount
+              ? route.fulfill({
+                  status: 503,
+                  json: { message: "Temporary count failure" },
+                })
+              : route.fallback()
+        );
+        await page.reload();
+        const countError = card.getByText("Unable to load approved count.", {
+          exact: true,
+        });
+        await expect(countError).toBeVisible({ timeout: 30000 });
+        await expect(
+          card.getByText(/Time-weighted scoring is on/)
+        ).toBeVisible();
+        const retry = card.getByRole("button", {
+          name: "Try again",
+          exact: true,
+        });
+        await retry.click({ trial: true });
+        failCount = false;
+        await retry.click();
+        await expect(countError).toHaveCount(0);
+      }
+      if (isMobile) {
+        await card.getByRole("button", { name: "Approval rules" }).tap();
+        const rulesSheet = page.getByRole("dialog", { name: "Approval rules" });
+        await expect(
+          rulesSheet.getByRole("heading", {
+            name: "Approval rules",
+            exact: true,
+          })
+        ).toBeVisible();
+        await page.keyboard.press("Escape");
+        await expect(rulesSheet).toHaveCount(0);
+      }
+      if (canSubmit) {
+        await create.click();
+        await expect(
+          page.getByRole("button", { name: "Close modal", exact: true })
+        ).toBeVisible();
+      }
+      expect(sandbox.requests).toEqual([]);
+    });
+  }
+
   test("keeps the last vote clear of the native keyboard", async ({
     page,
     baseURL,

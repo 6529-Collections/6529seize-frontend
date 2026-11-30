@@ -40,11 +40,11 @@ export function getHeaderControlsRowClass({
   if (showAdditionalActionFilter) {
     return "tw-flex tw-min-w-0 tw-flex-1 tw-flex-wrap tw-items-center tw-gap-2";
   }
-  return `tw-flex tw-min-w-0 ${flexClass} tw-flex-nowrap tw-items-start ${
+  return `tw-flex tw-min-w-0 ${flexClass} tw-flex-nowrap tw-items-center tw-justify-between md:tw-items-start ${
     compactSubmissionControls
       ? "tw-gap-1 [&_[role=tab]]:tw-w-[26px]"
       : "tw-gap-2"
-  } ${basisClass} ${balanceSubmissionRows ? "tw-justify-between" : ""} ${
+  } ${basisClass} ${balanceSubmissionRows ? "md:tw-justify-between" : "md:tw-justify-start"} ${
     enableControlsScroll
       ? "tw-no-scrollbar tw-overflow-x-auto tw-scrollbar-thin tw-scrollbar-track-transparent tw-scrollbar-thumb-iron-700/60"
       : "tw-overflow-x-hidden"
@@ -97,6 +97,7 @@ export function SubmissionActionsRow({
   isVisible,
   refObject,
   balanceRows,
+  hideCreateOnMobile,
   additionalActions,
   onCreateDrop,
   createLabel,
@@ -104,6 +105,7 @@ export function SubmissionActionsRow({
   readonly isVisible: boolean;
   readonly refObject: React.RefObject<HTMLDivElement | null>;
   readonly balanceRows: boolean;
+  readonly hideCreateOnMobile: boolean;
   readonly additionalActions: React.ReactNode;
   readonly onCreateDrop: (() => void) | undefined;
   readonly createLabel: string;
@@ -115,11 +117,16 @@ export function SubmissionActionsRow({
       ref={refObject}
       className={`tw-flex tw-max-w-full tw-flex-wrap tw-items-center tw-gap-2 ${
         balanceRows ? "tw-w-full tw-justify-between" : "tw-ml-auto"
-      }`}
+      } ${hideCreateOnMobile ? "max-md:tw-w-full max-md:tw-justify-start" : ""} ${hideCreateOnMobile && !Boolean(additionalActions) ? "max-md:tw-hidden" : ""}`}
     >
       {additionalActions}
       {onCreateDrop && (
-        <Button onClick={onCreateDrop} variant="primary" size="sm">
+        <Button
+          onClick={onCreateDrop}
+          variant="primary"
+          size="sm"
+          className={hideCreateOnMobile ? "max-md:tw-hidden" : undefined}
+        >
           <PlusIcon className="tw-h-4 tw-w-4 tw-flex-shrink-0" />
           <span>{createLabel}</span>
         </Button>
@@ -242,7 +249,7 @@ export const HeaderViewModeTabs: React.FC<HeaderViewModeTabsProps> = ({
     ref={refObject}
     role="tablist"
     aria-label="Leaderboard view modes"
-    className={`tw-box-border tw-flex tw-h-[38px] tw-flex-shrink-0 tw-items-center tw-whitespace-nowrap ${CONNECTED_TAB_LIST_CLASSES} ${isMainStage ? "" : "tw-backdrop-blur"}`}
+    className={`tw-box-border tw-flex ${isMainStage ? "tw-h-[38px]" : "tw-h-9 md:tw-h-[38px]"} tw-flex-shrink-0 tw-items-center tw-whitespace-nowrap ${CONNECTED_TAB_LIST_CLASSES} ${isMainStage ? "" : "tw-backdrop-blur"}`}
   >
     {viewModes.map((mode) => {
       const label = getViewModeLabel(mode);
@@ -292,6 +299,7 @@ export const HeaderViewModeTabs: React.FC<HeaderViewModeTabsProps> = ({
 );
 
 interface PriceActionsProps {
+  readonly hideCreateOnMobile?: boolean | undefined;
   readonly createLabel: string;
   readonly isCompactActions: boolean;
   readonly isPriceFiltersOpen: boolean;
@@ -308,6 +316,7 @@ export const PriceActions: React.FC<PriceActionsProps> = ({
   isPriceFiltersOpen,
   hasActivePriceFilters,
   showCreateAction,
+  hideCreateOnMobile = false,
   waveId,
   onCreateDrop,
   onTogglePriceFilters,
@@ -342,7 +351,7 @@ export const PriceActions: React.FC<PriceActionsProps> = ({
         onClick={() => onCreateDrop?.()}
         variant="primary"
         size="sm"
-        className={isCompactActions ? "tw-w-9 tw-px-0" : "tw-px-3.5"}
+        className={`${isCompactActions ? "tw-w-9 tw-px-0" : "tw-px-3.5"} ${hideCreateOnMobile ? "max-md:tw-hidden" : ""}`}
       >
         {isCompactActions ? (
           <>

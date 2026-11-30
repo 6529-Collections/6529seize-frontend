@@ -35,6 +35,13 @@ import { WaveLeaderboardVirtualizedRows } from "@/components/waves/leaderboard/W
 import { Time } from "@/helpers/time";
 import CompetitionMySubmissions from "./CompetitionMySubmissions";
 import WaveLeaderboardError from "@/components/waves/leaderboard/WaveLeaderboardError";
+import { useAuth } from "@/components/auth/Auth";
+import Button from "@/components/utils/button/Button";
+import { PlusIcon } from "@heroicons/react/24/solid";
+import { getWaveDropEligibility } from "@/components/waves/leaderboard/dropEligibility";
+import { resolveWaveSubmissionExperience } from "@/helpers/waves/wave-submission-experience.helpers";
+import { useWaveSubmissionButtonLabel } from "@/hooks/waves/useWaveMetadata";
+import { useWave } from "@/hooks/useWave";
 
 const sorts: Partial<Record<WaveDropsLeaderboardSort, string>> = {
   RANK: "rating",
@@ -214,6 +221,27 @@ export default function CompetitionLeaderboard({
     [wave, competition]
   );
   const isApprove = competition.type === ApiCompetitionType.Approve;
+  const { connectedProfile, activeProfileProxy } = useAuth();
+  const { isMemesWave, isCurationWave, isQuorumWave, participation } =
+    useWave(presentation);
+  const { canCreateDrop } = getWaveDropEligibility({
+    isLoggedIn: Boolean(connectedProfile?.handle),
+    isProxy: Boolean(activeProfileProxy),
+    isCurationWave,
+    participation,
+  });
+  const mobileCreateAction =
+    isApprove && !isMainStage && canCreateDrop ? onCreateDrop : undefined;
+  const createLabel = useWaveSubmissionButtonLabel({
+    enabled: Boolean(mobileCreateAction),
+    submissionExperience: resolveWaveSubmissionExperience({
+      isMemesWave,
+      isCurationWave,
+      isQuorumWave,
+      submissionStrategy: presentation.participation.submission_strategy,
+    }),
+    waveId: wave.id,
+  });
   const winners = useCompetitionResource(
     identity,
     "winners",
@@ -321,6 +349,14 @@ export default function CompetitionLeaderboard({
     >
       {isApprove ? (
         <WaveApprovalStatusBar
+          mobileAction={
+            mobileCreateAction && (
+              <Button variant="primary" size="sm" onClick={mobileCreateAction}>
+                <PlusIcon className="tw-size-4 tw-flex-shrink-0" />
+                <span>{createLabel}</span>
+              </Button>
+            )
+          }
           wave={presentation}
           approvedCount={winners.hasNextPage ? null : approvedCount}
           closeStatus={closeStatus}
@@ -344,6 +380,7 @@ export default function CompetitionLeaderboard({
         sort={sort}
         onSortChange={setSort}
         onCreateDrop={isMainStage ? undefined : onCreateDrop}
+        hideCreateOnMobile={isApprove && !isMainStage}
         additionalActions={<CompetitionMySubmissions />}
         minPrice={priceRange.minPrice}
         maxPrice={priceRange.maxPrice}

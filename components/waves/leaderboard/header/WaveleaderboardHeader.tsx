@@ -47,6 +47,7 @@ import {
 } from "./waveLeaderboardHeaderLayout";
 
 interface WaveLeaderboardHeaderProps {
+  readonly hideCreateOnMobile?: boolean | undefined;
   readonly additionalActionOnly?: boolean | undefined;
   readonly onAdditionalActionChange?: ((checked: boolean) => void) | undefined;
   readonly wave: ApiWave;
@@ -291,6 +292,7 @@ const WaveLeaderboardPriceFilters: React.FC<
 };
 
 export const WaveLeaderboardHeader: React.FC<WaveLeaderboardHeaderProps> = ({
+  hideCreateOnMobile = false,
   wave,
   onCreateDrop,
   additionalActions,
@@ -442,6 +444,7 @@ export const WaveLeaderboardHeader: React.FC<WaveLeaderboardHeaderProps> = ({
     <>
       {showAdditionalActions && additionalActions}
       <PriceActions
+        hideCreateOnMobile={hideCreateOnMobile}
         createLabel={createLabel}
         isCompactActions={isCompactActions}
         isPriceFiltersOpen={isPriceFiltersOpen}
@@ -467,14 +470,14 @@ export const WaveLeaderboardHeader: React.FC<WaveLeaderboardHeaderProps> = ({
         <div
           ref={controlsRowRef}
           data-testid="leaderboard-header-controls-row"
-          className={getHeaderControlsRowClass({
+          className={`${getHeaderControlsRowClass({
             flexClass: controlsRowFlexClass,
             basisClass: controlsRowBasisClass,
             compactSubmissionControls,
             balanceSubmissionRows,
             enableControlsScroll: layout.enableControlsScroll,
             showAdditionalActionFilter,
-          })}
+          })} ${isApproveWave ? "max-md:tw-basis-full" : ""}`}
         >
           <HeaderViewModeTabs
             isMainStage={showAdditionalActionFilter}
@@ -511,6 +514,7 @@ export const WaveLeaderboardHeader: React.FC<WaveLeaderboardHeaderProps> = ({
           {priceActionControls}
         </PriceActionsRow>
         <SubmissionActionsRow
+          hideCreateOnMobile={hideCreateOnMobile}
           isVisible={
             showDefaultCreateRow || (!showPriceActions && showAdditionalActions)
           }
