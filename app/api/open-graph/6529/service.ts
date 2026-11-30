@@ -2,26 +2,21 @@ import { MEMES_MANIFOLD_PROXY_ABI } from "@/abis/abis";
 import type { PreviewPlan } from "@/app/api/open-graph/compound/service";
 import {
   MANIFOLD_LAZY_CLAIM_CONTRACT,
-  MEMELAB_CONTRACT,
   MEMES_CONTRACT,
 } from "@/constants/constants";
 import { publicEnv } from "@/config/env";
-import type {
-  BaseNFT,
-  LabExtendedData,
-  LabNFT,
-  NFT,
-  Rememe,
-} from "@/entities/INFT";
+import type { BaseNFT, NFT, Rememe } from "@/entities/INFT";
 import type {
   NextGenCollection,
   NextGenToken,
   NextGenTrait,
 } from "@/entities/INextgen";
 import type { ApiMemesExtendedData } from "@/generated/models/ApiMemesExtendedData";
+import type { ApiMemeLab } from "@/generated/models/ApiMemeLab";
 import { matchesDomainOrSubdomain } from "@/lib/url/domains";
 import { getEthereumMainnetClient } from "@/lib/ethereum/mainnetClient";
 import type { SeizeCollectionLinkPreview } from "@/services/api/link-preview-api";
+import { MEME_LABS_ENDPOINT } from "@/services/api/meme-labs";
 import {
   fetchFirstPageItem,
   fetchOptionalApiJson,
@@ -64,15 +59,13 @@ const NEXTGEN_TOKEN_ID_MULTIPLIER = 10_000_000_000;
 const NEXTGEN_SHORT_TOKEN_LOOKUP_MAX_COLLECTIONS = 5;
 
 type NftRecord = Partial<BaseNFT> &
-  Partial<NFT> &
-  Partial<LabNFT> & {
+  Partial<NFT> & {
     readonly edition_size_floor?: number | null | undefined;
     readonly owner?: string | null | undefined;
     readonly owner_display?: string | null | undefined;
   };
 
 type MemesRecord = NftRecord & Partial<ApiMemesExtendedData>;
-type LabRecord = NftRecord & Partial<LabExtendedData>;
 
 type ResolvedTarget =
   | { readonly kind: "the-memes"; readonly id: string }
@@ -307,16 +300,15 @@ async function fetchMemeLabPreview(
   requestUrl: URL,
   context?: ApiContext
 ): Promise<SeizeCollectionLinkPreview> {
-  const [nft, extended] = await Promise.all([
-    fetchFirstPageItem<LabRecord>(
-      "nfts_memelab",
-      { contract: MEMELAB_CONTRACT, id },
-      context
-    ),
-    fetchFirstPageItem<LabRecord>("lab_extended_data", { id }, context),
-  ]);
-
-  const source = nft ?? extended;
+  const source = await fetchFirstPageItem<ApiMemeLab>(
+    MEME_LABS_ENDPOINT,
+    {
+      id: Number(id),
+      include_stats: "true",
+      include_metadata: "true",
+    },
+    context
+  );
   if (!source) {
     throw new Error("Meme Lab card was not found.");
   }
@@ -329,7 +321,7 @@ async function fetchMemeLabPreview(
   );
   const artistName = firstNonEmptyString(artistHandle, source.artist);
   const editionSize = firstPositiveNumber(
-    extended?.edition_size,
+    source.stats?.edition_size,
     source.supply
   );
   const mintDate = formatMintDate(source.mint_date);
@@ -354,9 +346,9 @@ async function fetchMemeLabPreview(
       createFact("Mint date", mintDate),
     ]),
     imageUrl: selectHttpsImageUrl(
-      source.thumbnail,
-      source.scaled,
-      source.image,
+      source.media.thumbnail,
+      source.media.scaled,
+      source.media.image,
       readMetadataString(metadata, "image_url"),
       readMetadataString(metadata, "image")
     ),

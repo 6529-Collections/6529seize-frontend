@@ -1,3 +1,10 @@
+import {
+  memeLabCard,
+  memeLabMarketData,
+  memeLabStats,
+} from "@/__tests__/fixtures/memeLabFixtures";
+import { ApiMemeLabTokenTypeEnum } from "@/generated/models/ApiMemeLab";
+import type { ApiMemeLabStats } from "@/generated/models/ApiMemeLabStats";
 import { SeizeConnectProvider } from "@/components/auth/SeizeConnectContext";
 import MemeLabPageComponent from "@/components/memelab/MemeLabPage";
 import { MEME_FOCUS } from "@/components/the-memes/MemeShared";
@@ -326,78 +333,31 @@ const renderWithQueryClient = (component: React.ReactElement) => {
 };
 
 // Test data factories
-function createMockMeta(overrides: any = {}) {
+function createMockNft(
+  overrides: NonNullable<Parameters<typeof memeLabCard>[0]> = {},
+  stats: ApiMemeLabStats | null = memeLabStats()
+) {
   return {
     data: [
-      {
-        id: 1,
-        metadata_collection: "Test Collection",
-        website: "",
-        meme_references: [],
-        edition_size: 100,
-        edition_size_rank: 1,
-        collection_size: 50,
-        museum_holdings: 0,
-        museum_holdings_rank: 1,
-        edition_size_cleaned: 100,
-        edition_size_cleaned_rank: 1,
-        hodlers: 10,
-        hodlers_rank: 1,
-        percent_unique: 0.1,
-        percent_unique_rank: 1,
-        percent_unique_cleaned: 0.1,
-        percent_unique_cleaned_rank: 1,
-        burnt: 0,
-        edition_size_not_burnt: 100,
-        edition_size_not_burnt_rank: 1,
-        percent_unique_not_burnt: 0.1,
-        percent_unique_not_burnt_rank: 1,
-        name: "Test Meta",
-        created_at: new Date("2023-01-01"),
+      memeLabCard({
+        collection: "Test Collection",
+        token_type: ApiMemeLabTokenTypeEnum.Erc721,
+        uri: "https://metadata.example/lab.json",
+        metadata: {
+          attributes: [],
+          image_details: { format: "PNG" },
+          animation_details: { format: "MP4" },
+        },
+        market_data: memeLabMarketData(),
         ...overrides,
-      },
+        media: {
+          image: "https://test.com/image.png",
+          animation: "",
+          ...overrides.media,
+        },
+        stats,
+      }),
     ],
-  };
-}
-
-function createMockNft(overrides: any = {}) {
-  const defaultNft = {
-    id: 1,
-    contract: "0x4db52a61dc491e15a2f78f5ac001c14ffe3568cb",
-    meme_references: [],
-    artist: "Test Artist",
-    mint_date: new Date("2023-01-01"),
-    name: "Test NFT",
-    image: "https://test.com/image.png",
-    animation: "",
-    token_type: "ERC721",
-    description: "Test Description",
-    supply: 100,
-    created_at: new Date("2023-01-01"),
-    mint_price: 0,
-    collection: "Test Collection",
-    artist_seize_handle: "testartist",
-    uri: "https://metadata.example/lab.json",
-    icon: "",
-    thumbnail: "",
-    scaled: "",
-    market_cap: 0,
-    floor_price: 0,
-    total_volume_last_24_hours: 0,
-    total_volume_last_7_days: 0,
-    total_volume_last_1_month: 0,
-    total_volume: 0,
-    has_distribution: false,
-    highest_offer: 0,
-    metadata: {
-      attributes: [],
-      image_details: { format: "PNG" },
-      animation_details: { format: "MP4" },
-    },
-  };
-
-  return {
-    data: [{ ...defaultNft, ...overrides }],
   };
 }
 
@@ -429,17 +389,15 @@ function createMockTransactions(balance: number) {
 
 function setupMockApiCalls(
   balance = 1,
-  nftOverrides: any = {},
-  metaOverrides: any = {}
+  nftOverrides: NonNullable<Parameters<typeof memeLabCard>[0]> = {},
+  statsOverrides: Partial<ApiMemeLabStats> = {}
 ) {
-  const meta = createMockMeta(metaOverrides);
-  const nft = createMockNft(nftOverrides);
+  const nft = createMockNft(nftOverrides, memeLabStats(statsOverrides));
   const transactions = createMockTransactions(balance);
   const activity = { data: [], count: 0 };
 
   mockFetchUrl.mockImplementation((url: string) => {
-    if (url.includes("lab_extended_data")) return Promise.resolve(meta);
-    if (url.includes("nfts_memelab")) return Promise.resolve(nft);
+    if (url.includes("/api/meme-labs")) return Promise.resolve(nft);
     if (url.includes("transactions_memelab") && url.includes("wallet="))
       return Promise.resolve(transactions);
     if (url.includes("transactions_memelab") && url.includes("page_size"))
@@ -538,34 +496,20 @@ describe("MemeLabPageComponent", () => {
     ).toHaveClass("tw-hidden", "md:tw-flex");
   });
 
-  it("fetches lab extended data on mount", async () => {
+  it("fetches the card, market data, metadata and stats in one request", async () => {
     setupMockApiCalls();
 
     await act(async () => {
       renderWithQueryClient(<MemeLabPageComponent nftId="1" />);
     });
 
-    await waitFor(() => {
-      expect(mockFetchUrl).toHaveBeenCalledWith(
-        "https://api.test.6529.io/api/lab_extended_data?id=1",
-        expect.objectContaining({ signal: expect.anything() })
-      );
-    });
-  });
-
-  it("fetches nft data after metadata loads", async () => {
-    setupMockApiCalls();
-
-    await act(async () => {
-      renderWithQueryClient(<MemeLabPageComponent nftId="1" />);
-    });
-
-    await waitFor(() => {
-      expect(mockFetchUrl).toHaveBeenCalledWith(
-        "https://api.test.6529.io/api/nfts_memelab?id=1",
-        expect.objectContaining({ signal: expect.anything() })
-      );
-    });
+    expect(mockFetchUrl).toHaveBeenCalledWith(
+      "https://api.test.6529.io/api/meme-labs?id=1&include_stats=true&include_metadata=true&include_market_data=true",
+      expect.objectContaining({ signal: expect.any(AbortSignal) })
+    );
+    expect(
+      mockFetchUrl.mock.calls.filter(([url]) => url.includes("/api/meme-labs"))
+    ).toHaveLength(1);
   });
 
   it("shows user balance when wallet is connected", async () => {
@@ -842,8 +786,10 @@ describe("MemeLabPageComponent", () => {
     mockSearchParamsWithFocus(MEME_FOCUS.THE_ART);
 
     setupMockApiCalls(1, {
-      image: "https://top-level.example/image.png",
-      animation: "https://top-level.example/animation.mp4",
+      media: {
+        image: "https://top-level.example/image.png",
+        animation: "https://top-level.example/animation.mp4",
+      },
       metadata: {
         attributes: [],
         image_details: { format: "PNG" },
@@ -887,7 +833,7 @@ describe("MemeLabPageComponent", () => {
     mockSearchParamsWithFocus(MEME_FOCUS.THE_ART);
 
     setupMockApiCalls(1, {
-      animation: "https://cdn.example.com/animation.mp4",
+      media: { animation: "https://cdn.example.com/animation.mp4" },
       metadata: {
         attributes: [],
         image_details: { format: "PNG" },
@@ -916,7 +862,7 @@ describe("MemeLabPageComponent", () => {
     mockSearchParamsWithFocus(MEME_FOCUS.THE_ART);
 
     setupMockApiCalls(1, {
-      image: "  https://top-level.example/image.png  ",
+      media: { image: "  https://top-level.example/image.png  " },
       metadata: {
         attributes: [],
         image: "   ",
@@ -949,8 +895,7 @@ describe("MemeLabPageComponent", () => {
 
     setupMockApiCalls(1, {
       uri: null,
-      image: null,
-      animation: null,
+      media: { image: null, animation: null },
       metadata: {
         attributes: [],
         image: null,
@@ -974,7 +919,7 @@ describe("MemeLabPageComponent", () => {
     mockSearchParamsWithFocus(MEME_FOCUS.THE_ART);
 
     setupMockApiCalls(1, {
-      animation: "",
+      media: { animation: "" },
       metadata: {
         attributes: [],
         image_details: { format: "PNG", width: 1200, height: 800 },
@@ -1016,7 +961,7 @@ describe("MemeLabPageComponent", () => {
     mockSearchParamsWithFocus(MEME_FOCUS.THE_ART);
 
     setupMockApiCalls(1, {
-      image: "https://metadata.example/image.png",
+      media: { image: "https://metadata.example/image.png" },
       metadata: {
         attributes: [],
         image_details: { format: "PNG", width: 1200, height: 800 },
@@ -1035,18 +980,13 @@ describe("MemeLabPageComponent", () => {
     });
   });
 
-  it("handles empty metadata response", async () => {
-    mockFetchUrl.mockImplementation((url: string) => {
-      if (url.includes("lab_extended_data"))
-        return Promise.resolve({ data: [] });
-      return Promise.resolve({ data: [] });
-    });
+  it("handles an empty card response", async () => {
+    mockFetchUrl.mockResolvedValue({ data: [] });
 
     await act(async () => {
       renderWithQueryClient(<MemeLabPageComponent nftId="1" />);
     });
 
-    // Should handle no metadata gracefully
     expect(
       screen.getByRole("heading", { name: "Meme Lab" })
     ).toBeInTheDocument();
@@ -1097,9 +1037,8 @@ describe("MemeLabPageComponent", () => {
     };
 
     mockFetchUrl.mockImplementation((url: string) => {
-      if (url.includes("lab_extended_data"))
-        return Promise.resolve(createMockMeta());
-      if (url.includes("nfts_memelab")) return Promise.resolve(createMockNft());
+      if (url.includes("/api/meme-labs"))
+        return Promise.resolve(createMockNft());
       if (url.includes("transactions_memelab") && url.includes("wallet="))
         return Promise.resolve(transactions);
       if (url.includes("transactions_memelab") && url.includes("page_size"))
@@ -1168,23 +1107,38 @@ describe("MemeLabPageComponent", () => {
       ).toBeInTheDocument();
     });
 
-    it("does not render NFT content when no metadata is available", async () => {
-      mockFetchUrl.mockImplementation((url: string) => {
-        if (url.includes("lab_extended_data"))
-          return Promise.resolve({ data: [] });
-        return Promise.resolve({ data: [], count: 0 });
-      });
+    it("renders the NFT when extended stats are pending", async () => {
+      mockFetchUrl.mockImplementation((url: string) =>
+        Promise.resolve(
+          url.includes("/api/meme-labs")
+            ? createMockNft({}, null)
+            : { data: [], count: 0 }
+        )
+      );
 
       await act(async () => {
         renderWithQueryClient(<MemeLabPageComponent nftId="1" />);
       });
 
-      expect(
-        screen.getByRole("heading", { name: "Meme Lab" })
-      ).toBeInTheDocument();
-      // Should not render NFT-specific content without metadata
-      expect(screen.queryByTestId("nft-image")).not.toBeInTheDocument();
+      expect(screen.getByTestId("nft-image")).toBeInTheDocument();
       expect(screen.queryByTestId("nft-navigation")).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole("region", { name: "Card details" })
+      ).not.toBeInTheDocument();
+    });
+
+    it("uses the native reference ID array to load original Memes", async () => {
+      mockSearchParamsWithFocus(MEME_FOCUS.REFERENCES);
+      setupMockApiCalls(1, { meme_references: [2, 3] });
+
+      renderWithQueryClient(<MemeLabPageComponent nftId="1" />);
+
+      await waitFor(() =>
+        expect(mockFetchUrl).toHaveBeenCalledWith(
+          expect.stringMatching(/\/api\/nfts\?.*&id=2,3$/),
+          expect.objectContaining({ signal: expect.any(AbortSignal) })
+        )
+      );
     });
   });
 

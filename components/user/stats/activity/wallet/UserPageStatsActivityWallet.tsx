@@ -8,6 +8,8 @@ import type { ApiIdentity } from "@/generated/models/ApiIdentity";
 import type { Page } from "@/helpers/Types";
 import { DEFAULT_LOCALE, type SupportedLocale } from "@/i18n/locales";
 import { commonApiFetch } from "@/services/api/common-api";
+import { toMemeLabNftLite } from "@/services/api/meme-lab-card";
+import { fetchAllMemeLabs } from "@/services/api/meme-labs";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useMemo } from "react";
@@ -184,17 +186,10 @@ export default function UserPageStatsActivityWallet({
 
   const { isFetching: isFirstLoadingMemeLab, data: memeLab } = useQuery({
     queryKey: [QueryKey.MEMELAB_LITE],
-    queryFn: async () => {
-      const memeLabResponse = await commonApiFetch<{
-        count: number;
-        data: NFTLite[];
-        next: string | null;
-        page: number;
-      }>({
-        endpoint: "memelab_lite",
-      });
-      return memeLabResponse.data;
-    },
+    queryFn: async ({ signal }) =>
+      (await fetchAllMemeLabs({ sort_direction: "asc" }, { signal })).map(
+        toMemeLabNftLite
+      ),
   });
 
   const { data: nextgenCollections } = useQuery({

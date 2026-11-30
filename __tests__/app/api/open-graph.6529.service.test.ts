@@ -1,5 +1,9 @@
+import {
+  memeLabCard,
+  memeLabStats,
+} from "@/__tests__/fixtures/memeLabFixtures";
 import { createFirstParty6529Plan } from "@/app/api/open-graph/6529/service";
-import { MEMELAB_CONTRACT, MEMES_CONTRACT } from "@/constants/constants";
+import { MEMES_CONTRACT } from "@/constants/constants";
 import { publicEnv } from "@/config/env";
 import { getStagingApiKey } from "@/config/serverEnv";
 
@@ -937,24 +941,19 @@ describe("createFirstParty6529Plan", () => {
     mockFetch.mockImplementation(async (input: RequestInfo | URL) => {
       const url = readFetchUrl(input);
 
-      if (url.pathname === "/api/nfts_memelab") {
+      if (url.pathname === "/api/meme-labs") {
         return jsonResponse({
           data: [
-            {
+            memeLabCard({
               id: 71,
               name: "The Outsiders Companion",
               artist: "Artist 6529",
               artist_seize_handle: "artist6529",
-              mint_date: "2025-03-02T00:00:00.000Z",
-              thumbnail: "https://cdn.6529.io/memelab/71.png",
-            },
+              mint_date: Date.UTC(2025, 2, 2),
+              media: { thumbnail: "https://cdn.6529.io/memelab/71.png" },
+              stats: memeLabStats({ edition_size: 420 }),
+            }),
           ],
-        });
-      }
-
-      if (url.pathname === "/api/lab_extended_data") {
-        return jsonResponse({
-          data: [{ id: 71, edition_size: 420 }],
         });
       }
 
@@ -969,12 +968,9 @@ describe("createFirstParty6529Plan", () => {
     const fetchUrls = mockFetch.mock.calls.map((call) =>
       readFetchUrl(call[0]).toString()
     );
-    expect(fetchUrls).toEqual(
-      expect.arrayContaining([
-        `https://api.test/api/nfts_memelab?contract=${MEMELAB_CONTRACT}&id=71`,
-        "https://api.test/api/lab_extended_data?id=71",
-      ])
-    );
+    expect(fetchUrls).toEqual([
+      "https://api.test/api/meme-labs?id=71&include_stats=true&include_metadata=true",
+    ]);
     expect(data).toMatchObject({
       type: "6529.collection",
       kind: "meme-lab",
