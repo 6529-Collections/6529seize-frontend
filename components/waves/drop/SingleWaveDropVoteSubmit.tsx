@@ -209,6 +209,8 @@ const SingleWaveDropVoteSubmit = forwardRef<
     };
 
     useEffect(() => {
+      if (!hasProfileSession) return;
+
       const triangleBurst = new mojs.Burst({
         parent: `.vote-button-container-${randomID}`,
         radius: { 50: 110 },
@@ -288,6 +290,7 @@ const SingleWaveDropVoteSubmit = forwardRef<
         animationTimelineRef.current = null;
       };
     }, [
+      hasProfileSession,
       particleCount,
       particlesDelay,
       particlesDuration,
