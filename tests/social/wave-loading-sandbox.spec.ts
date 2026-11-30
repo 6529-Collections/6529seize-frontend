@@ -143,6 +143,9 @@ for (const surface of [
       });
       await expect(lifted).toHaveCSS("transform", "none");
       await expect(lifted).toHaveCSS("background-color", "rgb(28, 28, 33)");
+      await expect(
+        lifted.getByTestId("wave-list-touch-row").locator(":scope > div")
+      ).toHaveCSS("background-color", "rgb(28, 28, 33)");
       await expect(lifted).toHaveCSS(
         "box-shadow",
         /rgba\(0, 0, 0, 0.5\) 0px 8px 24px/u

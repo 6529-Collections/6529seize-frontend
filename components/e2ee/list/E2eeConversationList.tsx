@@ -353,7 +353,7 @@ function E2eeConversationRow({
     <div
       className={clsx(
         "tw-group/conversation tw-relative",
-        sortable && lift.surface
+        sortable && lift["surface"]
       )}
     >
       <Link
@@ -385,7 +385,7 @@ function E2eeConversationRow({
     <div
       className={clsx(
         "tw-group/conversation tw-relative tw-isolate tw-flex tw-min-w-0 tw-items-center tw-gap-2 tw-rounded-lg tw-px-3",
-        sortable ? lift.surface : "tw-transition-colors",
+        sortable ? lift["surface"] : "tw-transition-colors",
         rowClass
       )}
     >
@@ -456,7 +456,7 @@ function E2eeConversationRow({
         sortable
           ? clsx(
               "motion-reduce:tw-!transition-none tw-select-none [-webkit-touch-callout:none]",
-              lift.row
+              lift["row"]
             )
           : undefined
       }

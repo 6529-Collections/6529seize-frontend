@@ -116,7 +116,10 @@ function SortablePinnedWave({
   return (
     <div
       ref={setNodeRef}
-      className={clsx("motion-reduce:tw-!transition-none tw-min-w-0", lift.row)}
+      className={clsx(
+        "motion-reduce:tw-!transition-none tw-min-w-0",
+        lift["row"]
+      )}
       data-pin-dragging={isDragging || undefined}
       style={{
         transform: CSS.Translate.toString(transform),
@@ -125,7 +128,7 @@ function SortablePinnedWave({
     >
       <div
         className={clsx(
-          lift.surface,
+          lift["surface"],
           "[-webkit-touch-callout:none] [&_img]:[-webkit-user-drag:none]",
           controls && "tw-select-none [&_a]:tw-cursor-grab"
         )}
