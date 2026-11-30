@@ -399,11 +399,7 @@ export default function CreateWaveInlineGroupIdentities(
     <p
       role="status"
       aria-live="polite"
-      className={
-        waveAccessPresentation
-          ? "tw-m-0 tw-rounded-lg tw-border tw-border-solid tw-border-iron-700 tw-bg-iron-900 tw-px-3 tw-py-2 tw-text-xs tw-font-medium tw-leading-relaxed tw-text-iron-200"
-          : "tw-m-0 tw-rounded-lg tw-border tw-border-solid tw-border-[#fef08a]/20 tw-bg-[#fef08a]/10 tw-px-3 tw-py-2 tw-text-xs tw-font-medium tw-leading-relaxed tw-text-[#fef08a]"
-      }
+      className="tw-m-0 tw-rounded-lg tw-border tw-border-solid tw-border-[#fef08a]/20 tw-bg-[#fef08a]/10 tw-px-3 tw-py-2 tw-text-xs tw-font-medium tw-leading-relaxed tw-text-[#fef08a]"
     >
       {t(locale, "waves.create.groups.inlineIdentities.creatorExcludedWarning")}
     </p>
@@ -458,6 +454,7 @@ export default function CreateWaveInlineGroupIdentities(
           placeholder={searchPlaceholder}
           hideLabel={true}
           inputAppearance="modal"
+          preserveSurface={waveAccessPresentation && !mobilePresentation}
           inputClassName={
             waveAccessPresentation && mobilePresentation
               ? "tw-h-11 tw-text-base"

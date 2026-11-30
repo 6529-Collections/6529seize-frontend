@@ -231,7 +231,7 @@ export default function GroupAssignmentDialog({
       }}
     >
       <div
-        className={`tw-relative tw-z-50 tw-cursor-default ${pinnedFooter ? "tailwind-scope" : ""}`}
+        className={`tw-relative tw-cursor-default ${pinnedFooter ? "tailwind-scope tw-z-[80]" : "tw-z-50"}`}
       >
         <div
           className={`tw-fixed tw-inset-0 ${pinnedFooter ? "tw-bg-gray-600/50 tw-backdrop-blur-[1px]" : "tw-bg-gray-950/75"}`}

@@ -62,16 +62,19 @@ function DraftPrivacyControl({
   disabled,
   isPrivate,
   onChange,
+  inline = false,
 }: {
   readonly disabled: boolean;
   readonly isPrivate: boolean | undefined;
   readonly onChange: (isPrivate: boolean) => void;
+  readonly inline?: boolean;
 }) {
   return (
     <CreateWaveInlineGroupPrivacy
       disabled={disabled}
       isPrivate={isPrivate ?? false}
       onChange={onChange}
+      inline={inline}
     />
   );
 }
@@ -199,9 +202,7 @@ function GroupAssignmentCriteriaPanel({
       {view !== null &&
         (view === "identities" ? (
           <>
-            {(variant === WAVE_ACCESS_VARIANT
-              ? !mobileNavigation
-              : mobileNavigation) && (
+            {variant !== WAVE_ACCESS_VARIANT && mobileNavigation && (
               <h3 className="tw-mb-4 tw-mt-0 tw-text-base tw-font-semibold tw-text-iron-100">
                 {t(locale, "waves.create.groups.identities")}
               </h3>
@@ -385,6 +386,7 @@ function GroupAssignmentDraftFooter({
   const privacyControl =
     showPrivacyControl && isCriteriaReplacementActive && !isSearchPanel ? (
       <DraftPrivacyControl
+        inline={actionsContainer !== undefined && !mobileNavigation}
         disabled={disabled}
         isPrivate={displayedBuilder.draft.is_private}
         onChange={(isPrivate) =>
@@ -474,7 +476,9 @@ function SharedGroupAssignmentPanel({
     (showMatchWaveAccess && Boolean(onMatchWaveAccess));
 
   let panelClassName =
-    quiet || presentation === "embedded"
+    quiet ||
+    presentation === "embedded" ||
+    (variant === WAVE_ACCESS_VARIANT && !mobileNavigation)
       ? "tw-relative tw-flex tw-min-w-0 tw-flex-col tw-gap-4"
       : GROUP_ASSIGNMENT_PANEL_CLASS_NAME;
   if (variant === WAVE_ACCESS_VARIANT && mobileNavigation) {

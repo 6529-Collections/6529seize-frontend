@@ -44,7 +44,7 @@ const FILTER_INPUT_PRESENTATION_CLASS_NAME = [
   "[@media(min-width:1024px)_and_(pointer:fine)_and_(hover:hover)]:[&_textarea]:tw-text-sm/6",
   "[@media(min-width:1024px)_and_(pointer:fine)_and_(hover:hover)]:[&_select]:tw-text-sm/6",
   "[@media(min-width:1024px)_and_(pointer:fine)_and_(hover:hover)]:[&_input~label]:tw-text-sm/6",
-  "[&_input.tw-form-input:not([aria-invalid=true]):not(:focus)]:tw-ring-white/5 desktop-hover:[&_input.tw-form-input:not([aria-invalid=true]):hover:not(:focus)]:tw-ring-white/10",
+  "[&_input.tw-form-input:where(:not([data-preserve-input-surface])):not([aria-invalid=true]):not(:focus)]:tw-ring-white/5 desktop-hover:[&_input.tw-form-input:where(:not([data-preserve-input-surface])):not([aria-invalid=true]):hover:not(:focus)]:tw-ring-white/10",
   // Keep shared invalid and disabled behavior and the existing focus treatment.
   "[&_input.tw-form-input:not([aria-invalid=true]):focus]:tw-ring-1 [&_input.tw-form-input:not([aria-invalid=true]):focus]:tw-ring-primary-400",
   "[&_input.tw-form-input::placeholder]:tw-text-iron-500 [&_input:not(:focus)~label]:tw-text-iron-500",
@@ -85,8 +85,8 @@ export default function GroupCriteriaEditor({
   // place their controls inside lighter panels.
   const inputBackgroundClassName =
     scrollWithin && !mobileNavigation
-      ? "[&_input.tw-form-input]:tw-bg-iron-900 [&_input.tw-form-input:focus~label]:tw-bg-iron-900 [&_input.tw-form-input:not(:placeholder-shown)~label]:tw-bg-iron-900"
-      : "[&_input.tw-form-input]:tw-bg-iron-950 [&_input.tw-form-input:focus~label]:tw-bg-iron-950 [&_input.tw-form-input:not(:placeholder-shown)~label]:tw-bg-iron-950";
+      ? "[&_input.tw-form-input:where(:not([data-preserve-input-surface]))]:tw-bg-iron-900 [&_input.tw-form-input:focus~label]:tw-bg-iron-900 [&_input.tw-form-input:not(:placeholder-shown)~label]:tw-bg-iron-900"
+      : "[&_input.tw-form-input:where(:not([data-preserve-input-surface]))]:tw-bg-iron-950 [&_input.tw-form-input:focus~label]:tw-bg-iron-950 [&_input.tw-form-input:not(:placeholder-shown)~label]:tw-bg-iron-950";
   const nestedCardClassName =
     !scrollWithin && !mobileNavigation
       ? "[&_[data-group-criteria-card]]:tw-bg-iron-800"

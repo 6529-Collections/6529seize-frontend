@@ -2080,6 +2080,29 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
         });
         await expect(searchHeading).toHaveCSS("font-size", "15px");
         await expect(searchHeading).toHaveCSS("font-weight", "600");
+        if (!phone) {
+          await expect(
+            editor.getByRole("heading", { name: "Identities", exact: true })
+          ).toHaveCount(0);
+          const identitySearch = editor.getByRole("textbox", {
+            name: "Find an identity to include",
+            exact: true,
+          });
+          await expect(identitySearch).toHaveCSS(
+            "background-color",
+            "rgb(28, 28, 33)"
+          );
+          await expect(identitySearch).toHaveCSS(
+            "box-shadow",
+            /rgb\(55, 55, 62\) 0px 0px 0px 1px inset/
+          );
+          await expect(
+            editor.getByRole("textbox", {
+              name: "Search allowlists",
+              exact: true,
+            })
+          ).toHaveCSS("background-color", "rgb(19, 19, 22)");
+        }
         const includeMe = editor.getByRole("switch", {
           name: "Include me",
           exact: true,
@@ -2145,6 +2168,21 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
         });
         await privacy.scrollIntoViewIfNeeded();
         await expect(save).toBeInViewport({ ratio: 1 });
+        await expect
+          .poll(() =>
+            save.evaluate((button) => {
+              const box = button.getBoundingClientRect();
+              return [
+                [box.left + 8, box.top + 8],
+                [box.right - 8, box.top + 8],
+                [box.left + 8, box.bottom - 8],
+                [box.right - 8, box.bottom - 8],
+              ].every(([x, y]) =>
+                button.contains(document.elementFromPoint(x!, y!))
+              );
+            })
+          )
+          .toBe(true);
         if (!phone)
           await expect(
             editor
