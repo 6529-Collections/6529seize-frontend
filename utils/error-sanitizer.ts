@@ -4,6 +4,7 @@
  */
 
 import { publicEnv } from "@/config/env";
+import { mentions6529Network } from "@/utils/6529-network-message";
 
 export const INDEXEDDB_ERROR_MESSAGE =
   "Browser storage connection lost. Please refresh the page to try again.";
@@ -254,6 +255,14 @@ export const sanitizeErrorForUser = (error: unknown): string => {
   // Check if the error contains sensitive data
   if (containsSensitiveData(errorString) || containsSensitiveData(message)) {
     return "Authentication error occurred. Please try again.";
+  }
+
+  // A sentence about the 6529 Network passes through before the generic
+  // patterns, which would read its "network" as a connection problem.
+  if (mentions6529Network(message)) {
+    return message.length < 200
+      ? message
+      : "An error occurred. Please try again.";
   }
 
   // Check against known error patterns
