@@ -237,6 +237,20 @@ export function formatRelativeTime(
   return new Intl.RelativeTimeFormat(locale, options).format(value, unit);
 }
 
+/** A language's name in the locale ("English" for "en"); the code itself if unknown. */
+export function formatLanguageName(
+  locale: SupportedLocale,
+  code: string
+): string {
+  try {
+    return (
+      new Intl.DisplayNames([locale], { type: "language" }).of(code) ?? code
+    );
+  } catch {
+    return code;
+  }
+}
+
 export function compareLocalized(
   locale: SupportedLocale,
   left: string,

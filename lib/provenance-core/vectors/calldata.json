@@ -1,5 +1,5 @@
 {
-  "description": "Each registry write with its arguments and its ABI calldata at tag v1.0.0-rc.1. Integers are decimal strings.",
+  "description": "Each registry write with its arguments and its ABI calldata, which is the same in every known build, v1.0.0-beta.1 included. Integers are decimal strings.",
   "cases": [
     {
       "name": "registerCanonicalization",

@@ -14,14 +14,20 @@ import type { RegistryPin } from "@/lib/provenance-core/config/registries";
 import {
   checkBeforeSigning,
   decodeGovernanceSafeTx,
+  GovernanceCheckError,
   proposeToTxService,
-  riskOf,
+  SafeTxSignatureError,
+  type CheckedSafeTx,
   type DecodedCall,
   type Eip1193Provider,
   type GovernanceCheck,
   type GovernanceSafeTx,
 } from "@/lib/provenance-core/governance";
-import { errorText, signingProblems } from "@/lib/provenance-governance/checks";
+import {
+  errorText,
+  signingProblems,
+  type SigningProblem,
+} from "@/lib/provenance-governance/checks";
 import { formatArg } from "@/lib/provenance-governance/forms";
 import {
   isUserRejection,
@@ -64,6 +70,10 @@ function simMessage(sim: SimResult): string {
   return tr("provenance.governance.simulate.fail", {
     reason: sim.reason ?? "",
   });
+}
+
+function problemText({ key, ...values }: SigningProblem): string {
+  return tr(key, values);
 }
 
 function argNames(functionName: string): string[] {
@@ -219,24 +229,33 @@ function SignPanel({
   pin,
   g,
   client,
+  check,
+  setCheck,
 }: {
   pin: RegistryPin;
   g: GovernanceSafeTx;
   client: PublicClient;
+  check: GovernanceCheck | undefined;
+  setCheck: (check: GovernanceCheck) => void;
 }) {
   const { connector } = useAccount();
   const { address, seizeConnect } = useSeizeConnectContext();
-  const [check, setCheck] = useState<GovernanceCheck>();
-  const [signature, setSignature] = useState<Hex>();
+  // The signature and the copy of the SafeTx it signs, as signCheckedSafeTx returned them.
+  const [signed, setSigned] = useState<{
+    signature: Hex;
+    checked: CheckedSafeTx;
+  }>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
   const signer = address as Address | undefined;
 
+  // The checks run first without the wallet, so a blocked SafeTx never asks the wallet to switch
+  // chains. signWithWallet then checks again and signs only the SafeTx it checked.
   const sign = async () => {
     if (signer === undefined) return;
     setBusy(true);
     setError(undefined);
-    setSignature(undefined);
+    setSigned(undefined);
     try {
       const c = await checkBeforeSigning(client, pin, signer, g);
       setCheck(c);
@@ -246,20 +265,31 @@ function SignPanel({
           | undefined;
         if (provider === undefined)
           throw new Error(tr("provenance.governance.wallet.unavailable"));
-        setSignature(await signWithWallet(provider, signer, pin, g));
+        const result = await signWithWallet(client, provider, signer, pin, g);
+        setCheck(result.check);
+        setSigned({
+          signature: result.signature,
+          checked: result.check.checked,
+        });
       }
     } catch (e) {
-      setError(
-        isUserRejection(e)
-          ? tr("provenance.governance.sign.rejected")
-          : tr("provenance.governance.sign.error", { reason: errorText(e) })
-      );
+      if (e instanceof GovernanceCheckError) setCheck(e.check);
+      else if (e instanceof SafeTxSignatureError)
+        setError(
+          tr("provenance.governance.sign.badSignature", { reason: e.message })
+        );
+      else
+        setError(
+          isUserRejection(e)
+            ? tr("provenance.governance.sign.rejected")
+            : tr("provenance.governance.sign.error", { reason: errorText(e) })
+        );
     } finally {
       setBusy(false);
     }
   };
 
-  const problems = check === undefined ? [] : signingProblems(check, g);
+  const problems = check === undefined ? [] : signingProblems(check, pin, g);
   return (
     <div
       className="tw-flex tw-flex-col tw-gap-2 tw-border-0 tw-border-t tw-border-solid tw-border-white/10 tw-pt-3"
@@ -296,13 +326,9 @@ function SignPanel({
         <div role="alert" className="tw-text-sm tw-text-error">
           <p className="tw-m-0">{tr("provenance.governance.sign.blocked")}</p>
           <ul className="tw-m-0 tw-pl-5">
-            {problems.map((p) => {
-              const text =
-                p.key === "provenance.governance.sign.problem.nonce"
-                  ? tr(p.key, { nonce: p.nonce, current: p.current })
-                  : tr(p.key);
-              return <li key={p.key}>{text}</li>;
-            })}
+            {problems.map((p, i) => (
+              <li key={`${p.key}-${i}`}>{problemText(p)}</li>
+            ))}
           </ul>
         </div>
       ) : null}
@@ -319,17 +345,37 @@ function SignPanel({
           {error}
         </p>
       )}
-      {signature !== undefined && signer !== undefined ? (
+      {signed === undefined ? null : (
         <>
           <p className="tw-m-0 tw-text-sm tw-text-success">
-            {tr("provenance.governance.sign.done")}
+            {tr("provenance.governance.sign.done", {
+              hash: signed.checked.safeTxHash,
+            })}
           </p>
-          <span className={MONO}>{signature}</span>
-          <ProposePanel pin={pin} g={g} signer={signer} signature={signature} />
+          <span className={MONO}>{signed.signature}</span>
+          <ProposePanel
+            pin={signed.checked.pin}
+            g={signed.checked.safeTx}
+            signer={signed.checked.signer}
+            signature={signed.signature}
+          />
         </>
-      ) : null}
+      )}
     </div>
   );
+}
+
+/** The SafeTx's calls decoded from its own calldata, or why they do not decode. */
+type Decoding =
+  | { calls: DecodedCall[]; error?: undefined }
+  | { calls: []; error: string };
+
+function decodeCalls(pin: RegistryPin, g: GovernanceSafeTx): Decoding {
+  try {
+    return { calls: decodeGovernanceSafeTx(pin, g.tx) };
+  } catch (e) {
+    return { calls: [], error: errorText(e) };
+  }
 }
 
 export default function SafeTxCard({
@@ -348,14 +394,21 @@ export default function SafeTxCard({
   sim?: SimResult | undefined;
 }) {
   const id = useId();
-  const decoded = useMemo(() => decodeGovernanceSafeTx(pin, g.tx), [pin, g]);
-  const high = g.risk === "high";
+  // The latest check. Once there is one, the calls and hash shown are the ones it checked.
+  const [check, setCheck] = useState<GovernanceCheck>();
+  // The risk, the warnings and the calls shown all come from the calldata whose hash is signed,
+  // never from the actions the SafeTx was built from. Calldata that does not decode shows as high
+  // impact, and the checks block signing it.
+  const decoding = useMemo(() => decodeCalls(pin, g), [pin, g]);
+  const decoded = decoding.calls;
+  const high =
+    decoding.error !== undefined || decoded.some((c) => c.risk === "high");
   // A batch can grant a publisher key, so warn for every high-impact call it holds, once each.
   const warnings = [
     ...new Set(
-      g.actions
-        .filter((a) => riskOf(a) === "high")
-        .map((a) => WARNING_KEYS[a.kind])
+      decoded
+        .filter((c) => c.risk === "high")
+        .map((c) => WARNING_KEYS[c.action.kind])
         .filter((k): k is MessageKey => k !== undefined)
     ),
   ];
@@ -401,17 +454,29 @@ export default function SafeTxCard({
           {tr(warning)}
         </p>
       ))}
-      <p className="tw-m-0 tw-text-sm tw-text-iron-300">
-        {g.tx.operation === 1
-          ? tr("provenance.governance.safeTx.batch", { count: decoded.length })
-          : tr("provenance.governance.safeTx.direct")}
-      </p>
-      <DecodedCalls calls={decoded} />
+      {decoding.error === undefined ? (
+        <>
+          <p className="tw-m-0 tw-text-sm tw-text-iron-300">
+            {g.tx.operation === 1
+              ? tr("provenance.governance.safeTx.batch", {
+                  count: decoded.length,
+                })
+              : tr("provenance.governance.safeTx.direct")}
+          </p>
+          <DecodedCalls calls={check?.decoded ?? decoded} />
+        </>
+      ) : (
+        <p role="alert" className={ERROR_TEXT}>
+          {tr("provenance.governance.safeTx.undecodable", {
+            reason: decoding.error,
+          })}
+        </p>
+      )}
       <div className="tw-flex tw-flex-col tw-gap-1">
         <span className="tw-text-xs tw-font-semibold tw-text-iron-400">
           {tr("provenance.governance.safeTx.hash")}
         </span>
-        <span className={MONO}>{g.hash}</span>
+        <span className={MONO}>{check?.checked.safeTxHash ?? g.hash}</span>
         <span className={HINT}>
           {tr("provenance.governance.safeTx.hashHint")}
         </span>
@@ -424,7 +489,13 @@ export default function SafeTxCard({
           {simText}
         </p>
       )}
-      <SignPanel pin={pin} g={g} client={client} />
+      <SignPanel
+        pin={pin}
+        g={g}
+        client={client}
+        check={check}
+        setCheck={setCheck}
+      />
     </article>
   );
 }

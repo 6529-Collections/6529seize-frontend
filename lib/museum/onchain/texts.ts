@@ -114,7 +114,8 @@ function payloadStringList(value: unknown): string[] {
     : [];
 }
 
-function normalizeTitle(value: string): string {
+/** A title compared without case or punctuation. */
+export function normalizeTitle(value: string): string {
   return cleanLabel(value)
     .toLocaleLowerCase("en-US")
     .replaceAll(/[^\p{L}\p{N}]+/gu, " ")
@@ -162,6 +163,76 @@ function contextEntity(
   return record?.profile === null || record === undefined ? null : record;
 }
 
+/** A text's working-document role, shown in plain words on the texts page. */
+export type OnchainWorkingDocument = "folderGuide" | "processNote";
+
+/** A work-package code that opens a title, such as "WP-3 source register". */
+const WORK_PACKAGE_TITLE = /^WP-\d+\b/u;
+/** A note on the current state of work: "… — current state", "… - current …". */
+const CURRENT_STATE_TITLE = /\bcurrent state\b|\s[-–—]\s+current\b/iu;
+/** Kinds of text written about art, which a title alone never makes a process note. */
+const ART_TEXT_KINDS: ReadonlySet<string> = new Set([
+  "essay",
+  "catalogue_entry",
+  "dossier",
+]);
+
+/**
+ * Whether a text documents the Museum's own process rather than its art: a
+ * folder's README, a work-package document or a note on the current state of
+ * work. Read from the text's file name and title, which stay as stored.
+ */
+export function workingDocumentOf(
+  record: OnchainMuseumRecord,
+  title: string
+): OnchainWorkingDocument | null {
+  const file = documentPath(record)?.split("/").at(-1)?.toLowerCase();
+  if (file === "readme.md") return "folderGuide";
+  if (WORK_PACKAGE_TITLE.test(title)) return "processNote";
+  // "The Current State of Generative Art" is an essay, not a process note.
+  const kind = record.profile?.kind ?? "";
+  if (!ART_TEXT_KINDS.has(kind) && CURRENT_STATE_TITLE.test(title)) {
+    return "processNote";
+  }
+  return null;
+}
+
+/**
+ * The accession a text's `about` names: an accession, or its lot, by the
+ * accession number both carry. Release 2 links texts to their accession this
+ * way; a text without such a link is placed by its folder.
+ */
+function aboutAccession(
+  text: OnchainMuseumRecord,
+  graph: Graph
+): string | null {
+  for (const item of text.profile?.about ?? []) {
+    const id = graph.refSubject(item.ref);
+    const record = id === null ? undefined : graph.bySubject.get(id);
+    if (record?.profile?.kind !== "set") continue;
+    const [number] = identifiersOf(record, "accession_number");
+    if (number !== undefined) return number;
+  }
+  return null;
+}
+
+/**
+ * Places a text: working documents together, then by the accession its
+ * `about` names, then by its folder.
+ */
+function placeText(
+  text: OnchainMuseumRecord,
+  graph: Graph,
+  labelOf: (record: OnchainMuseumRecord) => string
+): TextGroupKey {
+  if (workingDocumentOf(text, labelOf(text)) !== null) {
+    return { kind: "documentation", contextId: null };
+  }
+  const accession = aboutAccession(text, graph);
+  if (accession !== null) return { kind: "accession", contextId: accession };
+  return textGroupKey(documentPath(text));
+}
+
 export function buildTextGroups(
   texts: readonly OnchainMuseumRecord[],
   records: readonly OnchainMuseumRecord[],
@@ -172,7 +243,7 @@ export function buildTextGroups(
   const members = new Map<string, OnchainMuseumRecord[]>();
   const keys = new Map<string, TextGroupKey>();
   for (const text of texts) {
-    const groupKey = textGroupKey(documentPath(text));
+    const groupKey = placeText(text, graph, labelOf);
     const key = `${groupKey.kind}:${groupKey.contextId ?? ""}`;
     push(members, key, text);
     keys.set(key, groupKey);
@@ -204,6 +275,22 @@ export function buildTextGroups(
         TEXT_GROUP_ORDER.indexOf(left.kind) -
           TEXT_GROUP_ORDER.indexOf(right.kind) || compare(left.key, right.key)
     );
+}
+
+export interface OnchainTextLine {
+  readonly record: OnchainMuseumRecord;
+  readonly working: OnchainWorkingDocument | null;
+}
+
+/** Lines for a group's texts: each text with its working-document role. */
+export function textLines(
+  view: OnchainMuseumView,
+  records: readonly OnchainMuseumRecord[]
+): OnchainTextLine[] {
+  return records.map((record) => ({
+    record,
+    working: workingDocumentOf(record, view.labelOf(record)),
+  }));
 }
 
 /** Texts whose title names the given title, for a work or an artist. */
