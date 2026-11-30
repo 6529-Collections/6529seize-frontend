@@ -132,6 +132,56 @@ async function expectReadablePreview(card: Locator) {
 }
 
 test.describe("Embedded wave preview sandbox @auth @local-only", () => {
+  test("keeps an unavailable Foundation NFT identifiable and openable without a large empty frame", async ({
+    page,
+    baseURL,
+  }, testInfo) => {
+    const href =
+      "https://www.foundation.app/mint/eth/0x330e35276fc1f8cd4f6e4039dd0e3ebe7389d86f/1";
+    await installPreview(page, baseURL, WAVE_NAME, true, href);
+    await page.route("**/api/nft-link?*", (route) =>
+      route.fulfill({
+        json: {
+          is_enrichable: true,
+          validation_error: null,
+          data: {
+            canonical_id: "FOUNDATION:eth:token:1",
+            platform: "FOUNDATION",
+            name: null,
+            media_uri: null,
+            last_error_message: "MEDIA_UNAVAILABLE",
+          },
+        },
+      })
+    );
+    await page.goto(`/waves/${WAVE_ID}`, { waitUntil: "domcontentloaded" });
+    await waitForRouteReady(page);
+    const card = page
+      .getByRole("region", { name: "Wave chat file upload area" })
+      .getByTestId("marketplace-preview-unavailable");
+    await expect(
+      card.getByText("Foundation · Token #1", { exact: true })
+    ).toBeVisible();
+    await expect(
+      card.getByText("Ethereum · 0x330e…d86f", { exact: true })
+    ).toBeVisible();
+    await expect(
+      card.getByText("Preview unavailable", { exact: true })
+    ).toHaveCount(1);
+    await expect(
+      card.getByRole("link", { name: /Open Foundation/ })
+    ).toHaveAttribute("href", href);
+    await expect(
+      card.getByRole("button", { name: "Copy link", exact: true })
+    ).toBeVisible();
+    await expect(
+      card.getByTestId("marketplace-preview-unavailable-media")
+    ).toHaveCount(0);
+    expect(await card.evaluate((el) => el.clientHeight)).toBeLessThan(260);
+    await expectNoHorizontalOverflow(page);
+    await captureSafeScreenshot(page, testInfo, "foundation-link-fallback");
+    await expectNoUnsafeSandboxMutations(baseURL);
+  });
   useLocalSandboxMutationGuard(
     test,
     "PLAYWRIGHT_AUTH_SANDBOX",
@@ -159,7 +209,9 @@ test.describe("Embedded wave preview sandbox @auth @local-only", () => {
     await page.goto(`/waves/${WAVE_ID}`, { waitUntil: "domcontentloaded" });
     await waitForRouteReady(page);
 
-    const chat = page.getByRole("region", { name: "Wave chat file upload area" });
+    const chat = page.getByRole("region", {
+      name: "Wave chat file upload area",
+    });
     const title = chat.getByRole("link", { name: "Network", exact: true });
     await expect(title).toHaveAttribute("href", groupHref, {
       timeout: LOCAL_SANDBOX_NAVIGATION_TIMEOUT_MS,
@@ -167,9 +219,7 @@ test.describe("Embedded wave preview sandbox @auth @local-only", () => {
     await expect(title).toHaveText("Network");
     await expect(title).toHaveAttribute("title", "Network");
     await expect(title).toHaveAccessibleDescription(/>= 100.*Created /);
-    await expect(
-      chat.getByText(group.name, { exact: true })
-    ).toHaveCount(0);
+    await expect(chat.getByText(group.name, { exact: true })).toHaveCount(0);
     const criterion = chat.getByText(">= 100", { exact: true });
     await expect(criterion).toBeVisible();
     await criterion.scrollIntoViewIfNeeded();

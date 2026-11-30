@@ -313,11 +313,57 @@ describe("useMarketplacePreviewState", () => {
         expect.objectContaining({
           type: "error",
           href,
+          resolvedTitle: "No media",
           error: expect.objectContaining({
             message: "Failed to load marketplace preview",
           }),
         })
       )
+    );
+  });
+
+  it("keeps known Foundation metadata without trying its closed marketplace page", async () => {
+    const href =
+      "https://foundation.app/mint/eth/0x330e35276fc1f8cd4f6e4039dd0e3ebe7389d86f/1";
+    mockedFetchNftLink.mockResolvedValue({
+      is_enrichable: true,
+      validation_error: null,
+      data: {
+        canonical_id: "FOUNDATION:eth:token:1",
+        platform: "FOUNDATION",
+        name: "Known title",
+        media_uri: null,
+        last_error_message: "MEDIA_UNAVAILABLE",
+      },
+    } as Awaited<ReturnType<typeof fetchNftLink>>);
+    const { result } = renderHook(() => useMarketplacePreviewState({ href }), {
+      wrapper: createWrapper(),
+    });
+    await waitFor(() =>
+      expect(result.current).toMatchObject({
+        type: "error",
+        resolvedTitle: "Known title",
+      })
+    );
+    expect(mockedFetchLinkPreview).not.toHaveBeenCalled();
+  });
+
+  it("keeps a known title when non-Foundation Open Graph enrichment fails", async () => {
+    const href = "https://manifold.xyz/@creator/id/123";
+    mockedFetchNftLink.mockResolvedValue({
+      is_enrichable: true,
+      validation_error: null,
+      data: { name: "Known title", media_uri: null },
+    } as Awaited<ReturnType<typeof fetchNftLink>>);
+    mockedFetchLinkPreview.mockRejectedValue(new Error("unavailable page"));
+    const { result } = renderHook(() => useMarketplacePreviewState({ href }), {
+      wrapper: createWrapper(),
+    });
+    await waitFor(() =>
+      expect(result.current).toMatchObject({
+        type: "error",
+        resolvedTitle: "Known title",
+      })
     );
   });
 
