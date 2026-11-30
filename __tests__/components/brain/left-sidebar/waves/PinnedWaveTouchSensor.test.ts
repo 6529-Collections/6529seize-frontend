@@ -1,19 +1,22 @@
 import { PinnedWaveTouchSensor } from "@/components/brain/left-sidebar/waves/PinnedWaveTouchSensor";
 
-function touchEvent(type: string, y: number) {
-  return Object.assign(new Event(type, { cancelable: true }), {
+function touchEvent(type: string, y: number, cancelable = true) {
+  return Object.assign(new Event(type, { cancelable }), {
     touches: [{ clientX: 100, clientY: y, identifier: 1 }],
   });
 }
 
 afterEach(() => {
   document.dispatchEvent(new Event("touchcancel"));
+  document.querySelector("[data-test-wave-row]")?.remove();
   jest.useRealTimers();
 });
 
 function holdWaveRow() {
   jest.useFakeTimers();
   const row = document.createElement("div");
+  row.setAttribute("data-test-wave-row", "");
+  document.body.append(row);
   const callbacks = {
     onStart: jest.fn(),
     onMove: jest.fn(),
@@ -64,6 +67,31 @@ it("does not lift after a quick scroll aborts the hold", () => {
   expect(row).not.toHaveAttribute("data-pin-holding");
   expect(scroll.defaultPrevented).toBe(false);
   expect(onStart).not.toHaveBeenCalled();
+  expect(onCancel).toHaveBeenCalledTimes(1);
+});
+
+it("settles immediately when the browser takes over scrolling after a hold", () => {
+  const { row, onStart, onCancel } = holdWaveRow();
+  jest.advanceTimersByTime(200);
+  expect(row).toHaveAttribute("data-pin-holding");
+
+  document.dispatchEvent(touchEvent("touchmove", 110, false));
+
+  expect(row).not.toHaveAttribute("data-pin-holding");
+  expect(onStart).not.toHaveBeenCalled();
+  expect(onCancel).toHaveBeenCalledTimes(1);
+});
+
+it("disarms the hold when the browser cancels the row's touch pointer", () => {
+  const { row, onCancel } = holdWaveRow();
+  row.dispatchEvent(
+    Object.assign(new Event("pointercancel", { bubbles: true }), {
+      pointerType: "touch",
+    })
+  );
+
+  jest.advanceTimersByTime(200);
+  expect(row).not.toHaveAttribute("data-pin-holding");
   expect(onCancel).toHaveBeenCalledTimes(1);
 });
 

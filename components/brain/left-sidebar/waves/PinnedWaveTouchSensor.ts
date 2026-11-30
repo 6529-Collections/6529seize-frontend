@@ -54,6 +54,7 @@ export class PinnedWaveTouchSensor {
     document.addEventListener("touchmove", this.move, { passive: false });
     document.addEventListener("touchend", this.end);
     document.addEventListener("touchcancel", this.cancel);
+    document.addEventListener("pointercancel", this.pointerCancel, true);
     document.addEventListener("touchstart", this.additionalTouch);
     document.addEventListener("keydown", this.keydown);
     globalThis.addEventListener("blur", this.cancel);
@@ -64,7 +65,8 @@ export class PinnedWaveTouchSensor {
     if (
       !touch ||
       event.touches.length !== 1 ||
-      touch.identifier !== this.initial.id
+      touch.identifier !== this.initial.id ||
+      !event.cancelable
     ) {
       this.cancel();
       return;
@@ -79,13 +81,13 @@ export class PinnedWaveTouchSensor {
         if (Math.max(dx, dy) >= DRAG_DISTANCE) this.cancel();
         return;
       }
-      if (dy < dx * 1.5 || !event.cancelable) return;
+      if (dy < dx * 1.5) return;
       // Claim the first vertical move after a hold before native scrolling starts.
       event.preventDefault();
       if (dy < DRAG_DISTANCE) return;
       this.activated = true;
       this.props.onStart(this.initial);
-    } else if (event.cancelable) {
+    } else {
       event.preventDefault();
     }
     this.props.onMove({ x: touch.clientX, y: touch.clientY });
@@ -93,6 +95,17 @@ export class PinnedWaveTouchSensor {
 
   private readonly additionalTouch = (event: TouchEvent) => {
     if (event.touches.length !== 1) this.cancel();
+  };
+
+  private readonly pointerCancel = (event: PointerEvent) => {
+    // Native scrolling can cancel the pointer before the next touch event.
+    if (
+      event.pointerType === "touch" &&
+      event.target instanceof Node &&
+      this.row?.contains(event.target)
+    ) {
+      this.cancel();
+    }
   };
 
   private readonly keydown = (event: KeyboardEvent) => {
@@ -106,6 +119,7 @@ export class PinnedWaveTouchSensor {
     document.removeEventListener("touchmove", this.move);
     document.removeEventListener("touchend", this.end);
     document.removeEventListener("touchcancel", this.cancel);
+    document.removeEventListener("pointercancel", this.pointerCancel, true);
     document.removeEventListener("touchstart", this.additionalTouch);
     document.removeEventListener("keydown", this.keydown);
     globalThis.removeEventListener("blur", this.cancel);
