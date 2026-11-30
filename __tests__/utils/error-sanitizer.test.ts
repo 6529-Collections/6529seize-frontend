@@ -93,6 +93,14 @@ describe("sanitizeErrorForUser and the 6529 Network", () => {
     );
   });
 
+  it.each(["6529Network request failed", "6529-Network request failed"])(
+    "needs the words 6529 Network with a space: %s",
+    (message) => {
+      expect(mentions6529Network(message)).toBe(false);
+      expect(sanitizeErrorForUser(new Error(message))).toBe(CONNECTION_MESSAGE);
+    }
+  );
+
   it("still hides sensitive data in a message about the 6529 Network", () => {
     expect(
       sanitizeErrorForUser(
@@ -104,11 +112,27 @@ describe("sanitizeErrorForUser and the 6529 Network", () => {
         new Error(`6529 Network: ${JWT_SHAPED_FIXTURE}`)
       )
     ).toBe("Authentication error occurred. Please try again.");
+    expect(
+      sanitizeErrorForUser(new Error("6529 Network refused it: api_key=abc123"))
+    ).toBe("Authentication error occurred. Please try again.");
   });
 
-  it("does not pass through an overlong message about the 6529 Network", () => {
-    const message = `6529 Network ${"x".repeat(400)}`;
-    expect(sanitizeErrorForUser(new Error(message))).toBe(
+  it("still hides a 6529 Network message whose error object carries sensitive data", () => {
+    expect(
+      sanitizeErrorForUser({
+        message: WAVES_ON_CHAIN,
+        details: { authorization: "abc123" },
+      })
+    ).toBe("Authentication error occurred. Please try again.");
+  });
+
+  it("passes a 6529 Network message through up to 400 characters", () => {
+    const prefix = "6529 Network ";
+    const atCap = `${prefix}${"x".repeat(400 - prefix.length)}`;
+    const overCap = `${atCap}x`;
+    expect(atCap).toHaveLength(400);
+    expect(sanitizeErrorForUser(new Error(atCap))).toBe(atCap);
+    expect(sanitizeErrorForUser(new Error(overCap))).toBe(
       "An error occurred. Please try again."
     );
   });
