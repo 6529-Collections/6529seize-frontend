@@ -4,6 +4,7 @@ import { MemesArtResubmitAction } from "@/components/waves/memes/submission/Meme
 import { ApiDropType } from "@/generated/models/ApiDropType";
 import type { ApiWave } from "@/generated/models/ApiWave";
 import type { ExtendedDrop } from "@/helpers/waves/drop.helpers";
+import { MemesDropSourceAddress } from "./MemesDropSourceAddress";
 import { SingleWaveDropInfoDetails } from "./SingleWaveDropInfoDetails";
 import { SingleWaveDropTraits } from "./SingleWaveDropTraits";
 import { WaveDropAdditionalInfo } from "./WaveDropAdditionalInfo";
@@ -53,6 +54,7 @@ export function MemesDropDetailsSection({
         <SingleWaveDropTraits drop={drop} />
         <SingleWaveDropInfoDetails drop={drop} voteSummary={voteSummary} />
         <WaveDropAdditionalInfo drop={drop} metadataState={metadataState} />
+        <MemesDropSourceAddress media={artworkMedia} />
 
         {hasDownloads ? (
           <div className="tw-mt-8 tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-iron-800 tw-pt-8">

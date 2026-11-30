@@ -12,12 +12,14 @@ describe("EducationPage", () => {
     expect(
       screen.getByRole("link", { name: "6529 Network Museum" })
     ).toHaveAttribute("href", "/museum/network/about");
-    expect(
-      screen.getByRole("link", { name: "permanent collection" })
-    ).toHaveAttribute("href", "/museum/network/collection");
-    expect(
-      screen.getByRole("link", { name: "Museum research hub" })
-    ).toHaveAttribute("href", "/museum/network/research");
+    expect(screen.getByRole("link", { name: "Collection" })).toHaveAttribute(
+      "href",
+      "/museum/network/collection"
+    );
+    expect(screen.getByRole("link", { name: "essays" })).toHaveAttribute(
+      "href",
+      "/museum/network/essays"
+    );
     expect(
       screen.getByRole("link", { name: "send a collaboration inquiry" })
     ).toHaveAttribute("href", "/education/education-collaboration-form");

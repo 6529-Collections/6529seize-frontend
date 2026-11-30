@@ -234,6 +234,49 @@
       ]
     },
     {
+      "id": "media.interactive-source-address",
+      "kind": "ui_affordance",
+      "title": "See and copy the Arweave or IPFS address of interactive artwork",
+      "aliases": [
+        "Arweave link missing",
+        "where is my ar:// link",
+        "IPFS address of my submission",
+        "copy HTML artwork address"
+      ],
+      "keywords": [
+        "interactive",
+        "HTML",
+        "Arweave",
+        "IPFS",
+        "ar://",
+        "ipfs://",
+        "source address",
+        "copy"
+      ],
+      "facts": [
+        "Open a Memes submission whose artwork is interactive HTML. Its details show a Source address section: where the artwork file is stored, to copy into an Arweave or IPFS tool. It shows the address the artist submitted, for example ar://<transaction-id>, ipfs://<cid>/index.html or https://arweave.net/<transaction-id>.",
+        "The address is plain text, not a link: selecting or copying it doesn’t open it, and on 6529.io the artwork plays only inside its sandboxed frame. Select it, or use Copy. Source address copied confirms the copy. If the browser blocks copying and shows its own copy prompt instead, the page says Couldn’t confirm the copy. Select the address to copy it.",
+        "The banner over the artwork shows only the host the artwork loads from, which can be the 6529 media host rather than the address that was submitted.",
+        "The section appears only for recognised Arweave and IPFS addresses on interactive HTML artwork."
+      ],
+      "canonical_path": "/waves",
+      "link_label": "Open Waves",
+      "related_paths": [
+        "/the-memes"
+      ],
+      "tags": [
+        "media",
+        "interactive",
+        "memes"
+      ],
+      "source_refs": [
+        "components/waves/drop/MemesDropSourceAddress.tsx",
+        "components/waves/drop/MemesDropDetailsSection.tsx",
+        "components/common/SandboxedExternalIframe.tsx",
+        "ops/docs/media/rendering/feature-interactive-html-rendering.md"
+      ]
+    },
+    {
       "id": "media.video-player",
       "kind": "ui_affordance",
       "title": "Video playback controls and timeline",
@@ -849,7 +892,7 @@
       "facts": [
         "The Education landing page at /education introduces a historical archive of 6529 Tweetstorms and podcast appearances.",
         "Tweetstorm entries link to their original sources. Podcast entries link to their original sources and retain their recorded publication dates.",
-        "The landing page identifies /about/open-metaverse as the original thesis and links current context through the 6529 Network Museum's institutional overview, permanent Collection, and research hub.",
+        "The landing page identifies /about/open-metaverse as the original thesis and links current context through the 6529 Network Museum's About page, Collection and Essays.",
         "The collaboration page at /education/education-collaboration-form provides support@6529.io for relevant education, research, advocacy, and policy inquiries. Selecting the address prepares an email in a configured mail application; it does not send automatically."
       ],
       "canonical_path": "/education",
@@ -861,7 +904,7 @@
         "/about/open-metaverse",
         "/museum/network/about",
         "/museum/network/collection",
-        "/museum/network/research"
+        "/museum/network/essays"
       ],
       "tags": ["education", "research", "archive"],
       "source_refs": ["ops/docs/education/feature-education-library.md"]
@@ -873,126 +916,99 @@
       "aliases": [
         "museum",
         "network museum",
+        "6529 Network Museum",
         "museum collection",
-        "open museum",
-        "contribute to museum",
-        "museum source",
-        "Inside the System",
-        "generative art analysis",
-        "possibility space",
-        "compare minted works",
-        "generative art randomizer",
-        "Keys and Gates",
-        "acquisitions",
-        "research",
-        "Magnum Photos"
+        "on-chain museum",
+        "6529 Provenance",
+        "provenance registry",
+        "museum artists",
+        "museum acquisitions",
+        "museum decisions",
+        "museum essays",
+        "Casey Reas",
+        "Magnum Photos",
+        "Keys and Gates"
       ],
       "keywords": [
         "museum",
         "collection",
-        "accession",
-        "governance",
-        "Keys and Gates",
-        "Casey Reas",
-        "algorithm",
-        "generative system",
-        "possibility space",
-        "provenance",
-        "methodology",
         "works",
-        "organizations"
+        "artists",
+        "organizations",
+        "series",
+        "acquisitions",
+        "decisions",
+        "policies",
+        "essays",
+        "provenance",
+        "registry",
+        "on-chain",
+        "Sepolia",
+        "verify",
+        "museum standards",
+        "Linked Art",
+        "IIIF",
+        "LIDO",
+        "PREMIS",
+        "Getty AAT",
+        "ULAN",
+        "Wikidata",
+        "EDTF"
       ],
       "facts": [
-        "The 6529 Network Museum presents itself at /museum/network as the public art museum of the 6529 Network: a permanent digital-art collection held by the Network on Ethereum, governed through TDH, and open worldwide.",
-        "The homepage establishes one institutional proposition and introduces the Casey Reas, Keys and Gates, and Magnum Photos 75 acquisition stories through artwork-led presentations. The Collection page contains twelve accessioned works: seven by Casey Reas and five from Magnum Photos 75.",
-        "The complete institutional proposition is at /museum/network/about. It explains what Network holding means, the absence of fractional or economic claims for members, the Museum's present delegated operating boundaries, the on-chain direction, and the permanence objective.",
-        "Keys and Gates is published at /museum/network/acquisition-programs/keys-and-gates with sixteen selected photographs and its program record.",
-        "The sixteen Keys and Gates works carry the status Selected through the Keys and Gates program; minting and acquisition will follow, and the permanent Collection begins at formal accession.",
-        "Keys and Gates presents all sixteen selected works through reviewed Museum-hosted display surrogates with source, fixity, rights, credit, and accessibility records. Selection, minting, acquisition, and accession remain independent facts.",
-        "Collection means works formally accessioned by the Museum at /museum/network/collection; canonical Work records are available at /museum/network/works/[work-id].",
-        "Artists, projects, organizations, acquisitions, and research connect works to curatorial writing, provenance, rights, and collection care.",
-        "Acquisitions at /museum/network/acquisitions presents Casey Reas, Keys and Gates, and Magnum Photos 75 with each present stage and its related works.",
-        "Magnum Photos 75, Conflict at Its Edges, is an accessioned gift of five photographs in the permanent Collection at /museum/network/acquisitions/conflict-at-its-edges.",
-        "The Museum adapter resolves canonical 6529-Collections/6529networkmuseum main to one exact commit, validates the release inventory, and activates the complete public publication atomically.",
-        "The governed Gift into Public Trust narrative and all five Casey Reas project essays are readable onsite from the same atomic publication snapshot.",
-        "Inside the System publishes project-level studies for CENTURY, Pre-Process, Phototaxis, 923 EMPTY ROOMS, and Ex Nihilo (Cosmos) at /museum/network/projects/[project-slug]/system.",
-        "Each study keeps the Museum artwork fixed and lets visitors compare any minted work by edition number, token ID, random selection, or published-trait filter.",
-        "Try a variation changes selected conditions in a clearly labeled Museum model. It does not generate or claim a new Casey Reas artwork.",
-        "Copy comparison link preserves the selected work and the complete versioned Museum-model or restaged-session settings, so the same view opens after reload.",
-        "Suggested comparisons use published traits and the Museum's reviewed NextGen-compatible descriptor for the pinned edition snapshot. They are not judgments of quality or value and use no marketplace data.",
-        "Every project also provides a visual map and semantic data table, traces the causal algorithm, and locates the Museum's held works without ranking quality, price, or desirability.",
-        "Generative studies belong to projects rather than gifts, so later accessions from the same project can be added to the same analysis.",
-        "Research is published at /museum/network/research, with sources and chronology, art and artists, Museum practice, and sources and methods available as distinct reading paths.",
-        "A field of practice is published at /museum/network/stories/a-field-of-practice with a comparative essay, twenty-seven institutional profiles, an adjacent-practice study, the public scholarship and editorial standard, and a primary-source register admitted from one exact Museum source release.",
-        "The System in Seven States and Conflict at Its Edges are formally accessioned gifts in the permanent Collection. Keys and Gates carries the selected-program status; its works remain unminted and outside the Collection.",
-        "Official Art Blocks still and live URLs remain labeled upstream presentation sources for Casey Reas. Keys and Gates uses reviewed Museum-hosted display surrogates; Conflict at Its Edges uses reviewed signed-Wave display sources.",
-        "The public release supplies current status. Accession, rights, ownership, and preservation records each carry their own evidence.",
-        "The Museum repository is the transitional public working record: visitors can inspect exact source commits, fork the repository, and propose reviewed changes through pull requests.",
-        "Every Museum page carries a quiet source and contribution strip. Exact inspection links stay bound to the verified release commit; the actionable contributor guide points to canonical main so its instructions remain current.",
-        "The Open Museum operating statement is working public guidance with policy adoption pending. The on-chain transition statement is a working migration statement awaiting deployment evidence.",
-        "The Museum has an accessioned collection, adopted collecting policies, TDH-weighted decisions, dedicated Ethereum custody, and a public machine-readable record. Current operations use public repository records and Museum Safe signers.",
-        "The planned on-chain system is designed to connect independently verifiable decisions, decision-constrained custody, and execution. Deployment and activation remain future steps.",
-        "The permanence objective requires Ethereum state, content-addressed records, preserved media and software, rights and provenance evidence, migration paths, and replaceable interfaces. Preservation is a documented institutional practice."
+        "The 6529 Network Museum is at /museum/network. It collects art chosen by the 6529 Network, and every page is computed from the verified records of the 6529 Provenance registry, an on-chain record of the Museum's works, artists, acquisitions, decisions and texts. Today the registry is a test deployment on the Sepolia test network.",
+        "The Museum menu has Collection, Artists, Acquisitions, Decisions, Essays and About, plus Search at /museum/network/search.",
+        "Collection at /museum/network/collection lists every work and can be filtered by artist, series, acquisition, medium, date and works marked Coming. Each work has its own page at /museum/network/works/[work-id] with the image (zoom and full screen), artist, title, date, medium, edition, object number, credit line, label and extended entry, and links to its artist, series, acquisition and decision.",
+        "A work's status is In the Collection, Coming or Proposed.",
+        "Artists at /museum/network/artists lists artists from A to Z with organizations such as Magnum Photos; each has a page at /museum/network/artists/[slug] or /museum/network/organizations/[slug]. Series such as CENTURY have pages at /museum/network/series/[slug].",
+        "Acquisitions at /museum/network/acquisitions shows how works came to the Museum (a gift, a community purchase, Meme Card funding or an open call), with the dated steps, funding and works of each acquisition at /museum/network/acquisitions/[slug].",
+        "Decisions at /museum/network/decisions lists the Network's decisions newest first, filterable by type and outcome (Adopted, Not adopted or Open). Each decision has a page at /museum/network/decisions/[id]. A policy has a page at /museum/network/policies/[slug] once a decision of the Network adopts it.",
+        "Essays at /museum/network/essays holds the Museum's longer texts, such as A field of practice. About at /museum/network/about describes the Museum and how it works; when the registry records them, it also lists the Museum's founding note, statements and standards, each on its own page at /museum/network/about/[slug].",
+        "The home page explains how the registry becomes the Museum. Verify reads the registry and checks each record's contents against the digest stored on chain, in the visitor's own browser.",
+        "Every Museum page ends with a Record section showing the registry record behind it (subject ID, version, digest, content ID and transaction), and the footer states how many records the page was computed from and at which block.",
+        "Work, artist, organization, series, acquisition and decision pages have an In museum standards section above Record. It lists the authorities and classifications the records give (Getty ULAN and Wikidata IDs, Getty AAT terms such as a work's object type or an artist's role, and a work's EDTF date) and offers the record as Linked Art for every subject, and for a work as LIDO, plus a IIIF manifest and PREMIS when its records name image files. Each document opens in the page with Copy and Download; a work's IIIF manifest is served at /museum/network/works/[work-id]/manifest.json, and Open in a IIIF viewer shows it in a IIIF viewer.",
+        "When the registry cannot be read, Museum pages say so and offer Try again.",
+        "The earlier GitHub-backed Museum pages and the /museum/network-onchain preview were retired, and their addresses are not redirected. An old address the new Museum does not use, such as /museum/network/projects, /museum/network/objects, /museum/network/research or /museum/network-onchain, shows the not-found page (HTTP 404); use the Museum menu or Search to find the item's new page."
       ],
       "canonical_path": "/museum/network",
       "related_paths": [
         "/museum/network/collection",
-        "/museum/network/collection/6529NM.2026.001.01",
-        "/museum/network/works",
         "/museum/network/works/6529NM-W-0001",
         "/museum/network/artists",
         "/museum/network/artists/casey-reas",
+        "/museum/network/organizations/magnum-photos",
+        "/museum/network/series/century",
         "/museum/network/acquisitions",
         "/museum/network/acquisitions/the-system-in-seven-states",
-        "/museum/network/acquisition-programs",
-        "/museum/network/acquisition-programs/keys-and-gates",
-        "/museum/network/organizations",
-        "/museum/network/research",
-        "/museum/network/projects/century",
-        "/museum/network/projects/pre-process",
-        "/museum/network/projects/phototaxis",
-        "/museum/network/projects/923-empty-rooms",
-        "/museum/network/projects/ex-nihilo-cosmos",
-        "/museum/network/projects/century/system",
-        "/museum/network/projects/pre-process/system",
-        "/museum/network/projects/phototaxis/system",
-        "/museum/network/projects/923-empty-rooms/system",
-        "/museum/network/projects/ex-nihilo-cosmos/system",
-        "/museum/network/gifts/6529NM.2026.001",
-        "/museum/network/programs",
-        "/museum/network/programs/6529NM-AP-01",
-        "/museum/network/objects/6529NM-AP-01-OUT-001",
-        "/museum/network/stories",
-        "/museum/network/stories/source-and-chronology",
-        "/museum/network/stories/a-field-of-practice",
-        "/museum/network/stories/a-field-of-practice/adjacent-practice",
-        "/museum/network/stories/scholarship-and-writing",
+        "/museum/network/decisions",
+        "/museum/network/decisions/1296797",
+        "/museum/network/policies/donation-acceptance",
+        "/museum/network/essays",
+        "/museum/network/essays/a-field-of-practice",
         "/museum/network/about",
+        "/museum/network/search",
         "/museum"
       ],
       "tags": ["museum", "art", "collection", "artists", "provenance"],
       "source_refs": [
         "app/museum/network/page.tsx",
+        "app/museum/network/layout.tsx",
         "app/museum/network/collection/page.tsx",
-        "components/museum/MuseumArtworkViewer.tsx",
-        "components/museum/MuseumPossibilitySpace.tsx",
-        "components/museum/MuseumGenerativeSystemStudyPage.tsx",
-        "ops/docs/museum/feature-inside-the-system.md",
-        "components/museum/MuseumGiftPage.tsx",
-        "components/museum/MuseumProgramImage.tsx",
-        "components/museum/MuseumProgramOutcomePage.tsx",
-        "components/museum/MuseumMarkdown.tsx",
-        "app/museum/network/programs/[programId]/page.tsx",
-        "app/museum/network/stories/source-and-chronology/page.tsx",
+        "app/museum/network/works/[workId]/page.tsx",
+        "app/museum/network/artists/page.tsx",
+        "app/museum/network/acquisitions/page.tsx",
+        "app/museum/network/decisions/page.tsx",
+        "app/museum/network/essays/page.tsx",
         "app/museum/network/about/page.tsx",
-        "components/museum/MuseumSourceContribution.tsx",
-        "components/museum/MuseumNetworkProposition.tsx",
-        "lib/museum/publication/legacyCasey.ts",
-        "lib/museum/publication/openMuseum.ts",
-        "lib/museum/publication/runtime.ts",
-        "lib/museum/normalize.ts",
-        "ops/docs/museum/feature-keys-and-gates.md",
-        "__tests__/lib/museum/publication/runtime.test.ts"
+        "app/museum/network/about/[slug]/page.tsx",
+        "app/museum/network/search/page.tsx",
+        "lib/museum/catalogue/types.ts",
+        "lib/museum/catalogue/build.ts",
+        "lib/museum/catalogue/routes.ts",
+        "lib/museum/catalogue/standards.ts",
+        "components/museum/catalogue/standards/StandardsSection.tsx",
+        "app/museum/network/works/[workId]/manifest.json/route.ts",
+        "ops/docs/museum/README.md"
       ]
     },
     {
@@ -1018,26 +1034,13 @@
         "sources"
       ],
       "facts": [
-        "A field of practice is the Network Museum's comparative study of twenty-seven contemporary-art, digital-art, conservation, and research institutions.",
-        "The study is at /museum/network/stories/a-field-of-practice; each institution has its own profile, adjacent chain-native practice is at /museum/network/stories/a-field-of-practice/adjacent-practice, the public writing standard is at /museum/network/stories/scholarship-and-writing, and the primary-source register is at /museum/network/stories/a-field-of-practice/sources.",
-        "The twenty-seven profiles are organized into four reading paths: software, networks, and technical culture; media art across regions; collection and conservation; and scholarship, archives, and long duration.",
-        "Each profile presents demonstrated practices, what the Network Museum should adopt, the limits of the comparison, and its sources.",
-        "The study is a research instrument rather than a ranking; the profiles keep lessons and analytical limits attached to their institutional context.",
-        "The comparative essay, all twenty-seven profiles, the adjacent-practice study, the scholarship and editorial standard, and the source register must validate from the same exact Museum repository commit before the site publishes the study.",
-        "Read the source opens the immutable manuscript used for the page. Propose an edit opens the maintained manuscript on main, and Contributor guide explains the reviewed pull-request process.",
-        "The source register records each primary source, its displayed date, its source type, and the evidence drawn from it.",
-        "If the current source cannot be verified, the Museum may serve a clearly identified last complete release; it never combines manuscripts from different source releases."
+        "A field of practice is the Network Museum's comparative study of contemporary-art, digital-art, conservation and research institutions, published as an essay at /museum/network/essays/a-field-of-practice.",
+        "Like every Museum text, it is read from the 6529 Provenance registry and shown exactly as recorded on chain; the Record section at the foot of the page shows the record behind it.",
+        "The study's earlier addresses under /museum/network/stories and /museum/network/research/institutional-practice were retired and show the not-found page (HTTP 404); the essay is listed under Essays at /museum/network/essays."
       ],
-      "canonical_path": "/museum/network/stories/a-field-of-practice",
+      "canonical_path": "/museum/network/essays/a-field-of-practice",
       "link_label": "Read A field of practice",
-      "related_paths": [
-        "/museum/network/stories",
-        "/museum/network/stories/a-field-of-practice/adjacent-practice",
-        "/museum/network/stories/a-field-of-practice/sources",
-        "/museum/network/stories/scholarship-and-writing",
-        "/museum/network/stories/a-field-of-practice/centre-pompidou",
-        "/museum/network/stories/a-field-of-practice/serpentine-arts-technologies"
-      ],
+      "related_paths": ["/museum/network/essays", "/museum/network"],
       "tags": [
         "museum",
         "research",
@@ -1048,9 +1051,8 @@
       "source_refs": [
         "ops/docs/museum/README.md",
         "ops/docs/museum/feature-institutional-practice.md",
-        "app/museum/network/stories/a-field-of-practice/adjacent-practice/page.tsx",
-        "app/museum/network/stories/scholarship-and-writing/page.tsx",
-        "tests/museum/institutional-practice-readonly.spec.ts"
+        "app/museum/network/essays/[slug]/page.tsx",
+        "app/museum/network/essays/page.tsx"
       ]
     },
     {
@@ -1068,7 +1070,7 @@
       ],
       "facts": [
         "The sidebar orders primary navigation as NFTs, Museum, Waves, DMs, Join 6529 (Validator for signed-in members with a profile), 6529 AI, and About, with gated Drop Forge after About. The same slot and membership rule apply to desktop collapsed and expanded rails, mobile web, native app menus, and page search. The slot uses the existing navigation styling without a special highlight. While wallet/profile restoration is unresolved, the slot reserves space without showing the wrong action. Validator links to /validator and is not added to public navigation. 6529 AI links to /ai for everyone, signed in or not, in the same styling, is active on every /ai page, and is under Pages in page search.",
-        "Museum is a standalone web and app sidebar row linking to /museum/network; historical /museum gallery routes remain available from the Museum entry point.",
+        "Museum is a standalone web and app sidebar row linking to the 6529 Network Museum at /museum/network, and stays highlighted on every Museum page; historical /museum gallery routes remain available from the Museum entry point.",
         "Home remains available through the 6529 logo link to /.",
         "The web sidebar Waves row opens /waves directly; Discover Waves remains secondary inside the Waves experience and searchable, while Network, Delegation, Tools, Open Data, and reference material live under About.",
         "Drop Forge appears as a standalone sidebar row after About only when the connected wallet can access /drop-forge.",
@@ -2358,8 +2360,8 @@
       ],
       "facts": [
         "Profiles, handles, ratings, consolidations and delegations move from 6529.io to the 6529 Network. A notice above the profile tabs says when.",
-        "From the freeze (Thursday 26 November 2026 00:00 UTC) you can't change them for about 24 hours. Edit profile, Add statement, statement removal, Set primary, Add wallet, Rep and NIC rating, group bulk ratings, Assign Proxy and new Allocate Rep or Allocate NIC proxy actions, and Create profile are paused or hidden, and a request sent anyway shows Paused for the move to the 6529 Network.",
-        "From the switch-on (Friday 27 November 2026 00:00 UTC) you change them on the 6529 Network, through this site.",
+        "From the freeze (Sunday 29 November 2026 00:00 UTC) you can't change them for about 26 hours. Edit profile, Add statement, statement removal, Set primary, Add wallet, Rep and NIC rating, group bulk ratings, Assign Proxy and new Allocate Rep or Allocate NIC proxy actions, and Create profile are paused or hidden, and a request sent anyway shows Paused for the move to the 6529 Network.",
+        "From the switch-on (Monday 30 November 2026 02:00 UTC) you change them on the 6529 Network, through this site.",
         "Wave and drop ratings, follows, artwork alerts and profile preferences are not affected.",
         "From the freeze, new delegations and consolidations on NFTDelegation don't count for 6529. Delegations and consolidations as of the freeze moved to the 6529 Network. The Delegation Center under /safe-collecting says so on every page.",
         "NextGen mints still read delegations from NFTDelegation, not from the 6529 Network."
@@ -2388,6 +2390,7 @@
         "claim handle",
         "add wallet",
         "remove wallet",
+        "leave identity",
         "sign on this browser",
         "REP left to give",
         "get fake6529",
@@ -2404,12 +2407,12 @@
         "delegation"
       ],
       "facts": [
-        "/network/identity shows the connected wallet's identity on the 6529 Network: create an identity, get $fake6529 for fees, move $fake6529 to the identity, see the REP and NIC left to give, claim a handle, save the profile, add or remove wallets, and give this browser a key.",
+        "/network/identity shows the connected wallet's identity on the 6529 Network: create an identity, get $fake6529 for fees, move $fake6529 to the identity, see the REP and NIC left to give, claim a handle, save the profile, add wallets or let the connected wallet leave, and give this browser a key.",
         "Each change shows the most it can cost in $fake6529 before the wallet is asked, then waits until the 6529 Network has made it final. The identity pays for its own changes; the wallet pays for creating an identity and for moving $fake6529.",
         "Your TDH is the most REP you can give across everyone, and the most NIC. The page and the REP and NIC forms on profile pages show what is left, read from the 6529 Network.",
         "Sign on this browser: the wallet signs once to give this browser a key for 30 days that signs REP, NIC and profile changes without a wallet prompt each time. The key signs a change on its own only when its fee is at most 20 times the change's cost at the 6529 Network's lowest fees; above that it signs no change, and the page says the fee so the wallet can sign it.",
-        "Adding a wallet needs both wallets: the identity's wallet signs first, and 6529.io holds that signature. The new wallet then signs in to 6529.io, on any device, opens /network/identity and signs the request there.",
-        "Removing a wallet shows, before signing, the date until which that wallet can't join another identity or create one, from the 6529 Network's rule. It can rejoin the same identity at any time.",
+        "Adding a wallet needs both wallets: the identity's wallet signs first, and 6529.io holds that signature. The new wallet then signs in to 6529.io, on any device, opens /network/identity and signs the request there. For now no other wallet can remove an added wallet, so add only a wallet you control.",
+        "A wallet can leave its identity, unless it is the last one. Removing an identity's other wallets comes later. When the 6529 Network gives a wait, leaving shows its end date before signing: until then that wallet can't join another identity or create one. It can rejoin the same identity at any time.",
         "The Delegation Center landing page lists, registers and revokes delegations on the 6529 Network."
       ],
       "canonical_path": "/network/identity",
@@ -3888,6 +3891,9 @@
       "kind": "workflow",
       "title": "Encrypted chats, reporting and safety tools",
       "aliases": [
+        "read sync",
+        "read on other devices",
+        "unread on my other devices",
         "encrypted chat",
         "end-to-end encrypted messages",
         "e2ee",
@@ -3911,6 +3917,8 @@
         "pin a DM"
       ],
       "keywords": [
+        "read sync",
+        "read receipts",
         "encrypted",
         "e2ee",
         "end-to-end",
@@ -3940,12 +3948,13 @@
         "Connect only creates an additional signed-in app session. Connect with Post Signing & DM Encryption requests a browser-wallet signature first, then one private link both signs in and enrolls the receiving app without connecting a wallet there. The source session remains connected and the source browser need not enable encryption itself. Desktop secure setup opens a private link in the chosen app. Use a production code for 6529 Desktop. Secure setup in 6529 Desktop Classic requires v0.4.1 or later. Working receiver keys/history are preserved; source history is not copied.",
         "On mobile web and in the app, select + beside the encrypted message input to open Attach, Poll when available, and GIF below it. Pick an action, start typing, or tap outside the tray to close it. On desktop those actions sit to the left of the input. The emoji button sits inside the message input. The emoji picker opens beside its button on desktop and in the regular mobile slide panel. Emoji selections preserve the draft and caret and do not update ordinary reaction history. Desktop Enter sends and Shift+Enter adds a line. On mobile web and in the app, Return does not submit; use Send. Arrow Up from an empty composer with no reply, edit or attachment in progress edits your latest eligible message. On mobile web and in the app, an accepted send removes input focus and dismisses the keyboard. A failed send restores the draft without deliberately dismissing the keyboard, and a delayed send leaves a newly started draft alone. Dismissing the native keyboard also removes input focus.",
         "Encrypted messages appear in the bell inbox and All notifications feed even without local keys. Known senders use the normal clickable avatar, handle, level and badges; older entries without sender details use a lock and New encrypted message. The server stores sender identity and opaque chat/message references, never plaintext. A ready device previews only the exact referenced message readable in its local history, with a lock indicator. Missing history or old entries without a sequence stay generic. Without setup the action is Set up Encrypted DMs; otherwise Open encrypted chat. Direct messages and wave activity preferences apply. In-app creation has no 60-second cooldown; pushes are separate. Missing historical notifications are not backfilled.",
+        "Reading an encrypted chat on one of your devices marks it read on your other devices too, usually within a minute. Your devices share read positions through a hidden encrypted chat that only your own devices are in; 6529 cannot read it. A device joins once it runs the current version and its wallet is trusted on your other devices; a device added very recently can take a few minutes longer. Encrypted backups include read positions, so a restore brings them back. The bell and app-icon badge work as before.",
         "The shared desktop avatar tooltip combines wallet connection status with Signed Posts and Encrypted DMs states and expiry detail when due, with bold on/off and a short hover delay. The mobile sidepanel prints connection status on one row and a shield beside permission states on the next, above TDH. Green means both ready without renewal due; amber means partial setup or renewal due; neutral covers off, unavailable or unresolved states. Connected-profile avatars also show smaller shields. An inactive profile shows Signed Posts as on only when this device's signing permission was recently verified for that profile. If verification is missing or stale, it shows could not verify. Disconnecting a wallet does not revoke local grants.",
         "Where available, encrypted chats appear under Messages as an Encrypted section at /messages/encrypted, with devices and encrypted backup in Preferences > Devices & security, which the inbox's Devices & security button opens. Select the plus beside Messages to open the New message page at /messages/new. Select the open chat again in the messages side pane to return to the encrypted inbox.",
         "Encrypted direct messages show one list and sidebar entry per person. If a chat was left or replaced, Chat history above the timeline opens earlier histories, including messages imported into them. Search and messages belong to the selected history. Open current chat returns to the active chat; Continue encrypted chat starts a replacement if no usable chat remains, subject to current message preferences and device availability. Old links still open their original history. Histories are not deleted or copied together. Group chats remain separate.",
         "Select Direct Message on someone’s profile or profile card to open New message with that person already selected. Opening the composer creates no conversation. Choose Open chat for an existing encrypted DM, or Start chat to create one when both people can use encrypted messaging.",
         "In New message, search in To and select recipients to see their encrypted-message eligibility. Start chat creates an encrypted DM with one person or a group with two or more, with an optional group name. More options lets you start a group with one other person. Open chat reuses an existing encrypted DM or a group with exactly these members on the current device. With several group matches, choose one. Start a new group creates a separate chat with the same members.",
-        "In the 6529 app, the back arrow to the left of the encrypted chat avatar returns to the encrypted messages list. It remains visible on iPad in portrait and landscape.",
+        "In the 6529 app, the back arrow to the left of the encrypted chat avatar, or a swipe to the right, returns to the list the chat was opened from: Messages or the encrypted messages list. A chat opened another way, such as from a profile or a link, returns to the encrypted messages list. The arrow remains visible on iPad in portrait and landscape.",
         "Messages are end-to-end encrypted on your devices; 6529 delivers them but cannot read them. Each browser or app signs once with your wallet to become a device; there is no prompt per message.",
         "All manual setup entries use the same consent card before a wallet request. When both permissions are missing it says Turn on signed posts and encrypted DMs and Sign to enable both. If only signing is missing it offers Turn on signed posts; if only encryption is missing it offers Turn on encrypted DMs and requests encryption alone. The encrypted inbox uses the same content inline and hides its encrypted header until ready. Ordinary web sign-in can include a combined grant, adopted without a second signature. No setup popup opens automatically after sign-in. After signing for setup, the app shows Finishing encrypted message setup… while it turns encryption on. Combined-setup failure offers explicit next steps; partial signing success is retained while encryption is retried. If encryption is still registering after about 20 seconds, the card says signed posts are on and encrypted DMs are still finishing setup, then closes once encryption is on.",
         "New device security alerts show which permissions the device gained. Choose This was me once to clear the alert across your devices as they refresh. A combined grant has one alert shared between Encrypted DMs and Waves.",
@@ -3974,7 +3983,7 @@
         "Permissions normally last 180 days. During the last 14 days, the shield status shows expiry and dismissible renewal reminders appear for signing-only in Waves, encryption-only in Messages (inbox and selected chats), and combined grants in both. Renewing an existing encryption device preserves keys/history; expiry alone does not erase saved history. showRenewal=true previews only Waves/Messages and uses preview wording and disabled actions if nothing is actually due.",
         "Preferences > Devices & security (/preferences?tab=security; old /messages/encrypted/devices and tab=devices links lead there) lists each device once with its permissions as chips: this browser pinned with Active now, its expiry date, wallet and Rename; Other devices with Revoke; each device with a signing permission says where it was authorized (Authorized from, for example 6529.io); Earlier setups of this browser (same name, inactive since it was set up again, usually this browser before it lost its keys) with a reviewed Clean up; and Revoked or expired in the last 30 days, collapsed. Revoke names the device and what stops; a combined grant ends both permissions. Revoking this browser is in its More menu and opens Revoke this browser?, which says that only messages in the last backup can be restored and offers Set up backup first when backup is off. A revoke made where encrypted messages aren't running never deletes chats here; if it revoked this browser's own encrypted device, a notice offers Remove this browser's encrypted data, which asks before removing them. A device of yours signed by a wallet this browser hasn't added shows Not added on this device with its wallet and Add device; until you add it, this browser doesn't add it to your encrypted chats. Revoking this browser clears its encrypted history and keys right away. With encrypted messages on in this browser, revoking another device signs its revocation so your devices can verify it, and that device deletes its history once it confirms the revocation; without them on here, a combined grant's revocation is unsigned and the history stays on that device until it is removed there. A device listed as revoked whose revocation can't be confirmed stops sending and receiving and keeps its saved data until you act: choose Remove encrypted messages from this browser on its card (or at sign-out) and turn encrypted messages on again; only an encrypted backup restores that history.",
         "A new device with encryption on still cannot read earlier history it never received. Restore an encrypted backup and join the chat for future messages. An old notification can stay generic or open Chat not found on this device even while the browser that holds the history reads it normally.",
-        "On touch layouts, swipe left on an available message to start a reply on release; reversing below the reply threshold before release, or releasing a short drag, cancels. Timestamps and message actions stay available. Read-only chats, notices and pending, unsent, deleted or unreadable messages cannot swipe to reply. In the native app, swipe right across content to return to the encrypted messages list, or use Back. Scrolling, multi-touch, controls and text selection do not start these gestures."
+        "On touch layouts, swipe left on an available message to start a reply on release; reversing below the reply threshold before release, or releasing a short drag, cancels. Timestamps and message actions stay available. Read-only chats, notices and pending, unsent, deleted or unreadable messages cannot swipe to reply. In the native app, swipe right across content, or use Back, to return to the list the chat was opened from: Messages, otherwise the encrypted messages list. Scrolling, multi-touch, controls and text selection do not start these gestures."
       ],
       "canonical_path": "/messages/encrypted",
       "related_paths": [
@@ -4209,7 +4218,8 @@
         "When Explain vote is enabled, clearing an edited rationale blocks submission until text is added or the switch is turned off. An untouched generated rationale remains valid.",
         "If an optional rationale reply fails after a successful vote, the vote stays saved and the user is told that the reply failed.",
         "Boosting is a per-user flame toggle on full drop cards and boosted cards in wave and direct-message threads.",
-        "Wave creator badges and drop state indicators explain context around submitted drops."
+        "Wave creator badges and drop state indicators explain context around submitted drops.",
+        "On touch devices, including tablets, or in any window narrower than 1024px, selecting a profile-wave badge opens a content-sized sheet with one scrolling area and a close button floating above the sheet. Open profile wave is the full-width main action, with Show all waves or Hide waves underneath. On mouse and trackpad devices in windows at least 1024px wide, hover opens the preview and clicking the badge opens the profile wave. Show all waves expands the author’s created-wave list; Hide waves collapses it. Show all brain activity opens the author’s Brain tab. The preview retains the artwork, wave details and captions."
       ],
       "canonical_path": "/waves",
       "related_paths": ["/waves"],
@@ -4218,7 +4228,8 @@
         "ops/docs/waves/drop-actions/feature-reactions-and-ratings.md",
         "ops/docs/waves/drop-actions/feature-vote-slider.md",
         "ops/docs/waves/drop-actions/feature-vote-summary-and-modal.md",
-        "ops/docs/waves/drop-actions/feature-drop-boosting.md"
+        "ops/docs/waves/drop-actions/feature-drop-boosting.md",
+        "ops/docs/waves/drop-actions/feature-wave-creator-badge.md"
       ]
     },
     {

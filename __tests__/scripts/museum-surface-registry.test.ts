@@ -204,10 +204,42 @@ describe("Museum surface registry", () => {
 
   it("validates complete ownership of the checked-in Museum inventory", () => {
     const result = registryScript.validateRegistry(process.cwd());
-    expect(result.inventory.routes).toHaveLength(56);
-    expect(result.inventory.supportFiles).toHaveLength(13);
-    expect(result.inventory.components).toHaveLength(70);
-    expect(result.inventory.e2eSpecs).toHaveLength(6);
+    const registry = JSON.parse(
+      fs.readFileSync(
+        path.join(
+          process.cwd(),
+          "ops/testing-strategy/museum-surface-registry.v1.json"
+        ),
+        "utf8"
+      )
+    ) as Record<string, readonly unknown[]>;
+    expect(result.inventory.routes).toHaveLength(registry["routes"]!.length);
+    expect(result.inventory.supportFiles).toHaveLength(
+      registry["support_files"]!.length
+    );
+    expect(result.inventory.components).toHaveLength(
+      registry["components"]!.length
+    );
+    expect(result.inventory.e2eSpecs).toHaveLength(
+      registry["e2e_specs"]!.length
+    );
+    // One page per catalogue kind: home, indexes, items, About and Search.
+    expect(result.inventory.routes).toEqual(
+      expect.arrayContaining([
+        "app/museum/network/page.tsx",
+        "app/museum/network/collection/page.tsx",
+        "app/museum/network/works/[workId]/page.tsx",
+        "app/museum/network/artists/[slug]/page.tsx",
+        "app/museum/network/organizations/[slug]/page.tsx",
+        "app/museum/network/series/[slug]/page.tsx",
+        "app/museum/network/acquisitions/[slug]/page.tsx",
+        "app/museum/network/decisions/[id]/page.tsx",
+        "app/museum/network/policies/[slug]/page.tsx",
+        "app/museum/network/essays/[slug]/page.tsx",
+        "app/museum/network/about/page.tsx",
+        "app/museum/network/search/page.tsx",
+      ])
+    );
   });
 
   it.each([
@@ -305,6 +337,23 @@ describe("Museum surface registry", () => {
           { root: fixture.root, registry: fixture.registry }
         )
       ).toThrow(/unresolved local imports/u);
+    } finally {
+      fs.rmSync(fixture.root, { recursive: true, force: true });
+    }
+  });
+
+  it("leaves stylesheet imports out of the source graph", () => {
+    const fixture = createFixtureRoot();
+    try {
+      write(
+        fixture.root,
+        "app/museum/network/about/page.tsx",
+        'import styles from "@/components/museum/About.module.css"; export default function About() { return <main className={styles.page} />; }\n'
+      );
+      const graph = registryScript.buildReverseImportGraph(fixture.root, {
+        entryFiles: ["app/museum/network/about/page.tsx"],
+      });
+      expect(graph.unresolved).toEqual([]);
     } finally {
       fs.rmSync(fixture.root, { recursive: true, force: true });
     }

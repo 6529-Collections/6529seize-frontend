@@ -1,0 +1,26 @@
+{
+  "kind": "6529-provenance file index v1",
+  "catalog": "6529NM-PUBCAT-bd952754d33170f885def78689a593a4d75b000e",
+  "files": {
+    "docs/curatorial-publication-standard.md": {
+      "bytes": 34600,
+      "cid": "bafkreig6lngsf3fanmd47bffvg6pd7hqgsfimnbdt3ltcmqqeqck3whcwu",
+      "sha256": "de5b4d22eca06b07cf84a5a9bcf1fcf0348a8634239ed73132102404add8e2b5"
+    },
+    "records/accessions/6529NM.2026.001/objects/6529NM.2026.001.01.json": {
+      "bytes": 25453,
+      "cid": "bafkreiglihffhmcnoxgdbttcoguyqu5czkq4qw3gwjwc4cxqtpuwldd5me",
+      "sha256": "cb41ca53b04d75cc30ce6271a98853a2caa1c85b66b26c2e0af09be9658c7d61"
+    },
+    "records/institutional-practice/a-field-of-practice.md": {
+      "bytes": 8928,
+      "cid": "bafkreig4nzfwvxunyysbzoz2c6c3qkon6lc3qogy77w6bagca5qflfztyy",
+      "sha256": "dc6e4b6ade8dc6241cbb3a1785b829cdf2c5b838d8ffede080c20760559733c6"
+    },
+    "docs/data-architecture.md": {
+      "bytes": 13687,
+      "cid": "bafkreie3t5con4a7mlbhvppo3ob3ownqbxnmgrhfzof6f4k3xergu626tq",
+      "sha256": "9b9f44e6f01f62c27abdeedb83b759b00ddac344e5cb8be2f15bb9226a7b5e9c"
+    }
+  }
+}

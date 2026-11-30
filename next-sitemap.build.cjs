@@ -34,7 +34,7 @@ if (typeof sitemapConfig.buildAdditionalSitemapPaths !== "function") {
 module.exports = {
   ...config,
   additionalPaths: async () =>
-    sitemapConfig.buildAdditionalSitemapPaths(undefined, undefined, {
+    sitemapConfig.buildAdditionalSitemapPaths(undefined, {
       env: process.env,
     }),
 };

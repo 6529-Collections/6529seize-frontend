@@ -39,6 +39,7 @@ import {
   SMALL_WEB_STARTUP_STYLES,
 } from "@/components/layout/smallWebStartup";
 import Providers from "@/components/providers/Providers";
+import { IdentityMoveRenderTimeProvider } from "@/hooks/useIdentityMovePhase";
 import RuntimeFavicon from "@/components/providers/RuntimeFavicon";
 import { getAppMetadata } from "@/components/providers/metadata";
 import { getApiBase } from "@/services/api/api-endpoints";
@@ -88,6 +89,13 @@ export default function RootLayout({
   // it renders is prerendered. Wave and chat routes stay request-time in
   // their own segments. See "Static Rendering Readiness" in
   // ops/docs/developer/next-config-runtime-rationale.md.
+
+  // When the server rendered this page: per request, or at build time for a
+  // prerendered route. The HTML and the page data carry the same value, so
+  // the browser hydrates the identity-move phase the server rendered. With
+  // cacheComponents on, prerendering would reject this read.
+  // eslint-disable-next-line react-hooks/purity -- read once per server render, on purpose
+  const renderedAtMs = Date.now();
 
   return (
     // Headless UI may add its focus-visible marker before React hydrates when
@@ -180,10 +188,12 @@ export default function RootLayout({
         <VersionReloadScreen />
         <RuntimeFavicon />
         <MobileLaunchTimingReporter />
-        <Providers>
-          <DynamicHeadTitle />
-          <LayoutWrapper>{children}</LayoutWrapper>
-        </Providers>
+        <IdentityMoveRenderTimeProvider renderedAtMs={renderedAtMs}>
+          <Providers>
+            <DynamicHeadTitle />
+            <LayoutWrapper>{children}</LayoutWrapper>
+          </Providers>
+        </IdentityMoveRenderTimeProvider>
       </body>
     </html>
   );

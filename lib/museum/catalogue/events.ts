@@ -1,0 +1,293 @@
+import type { Hex } from "viem";
+import {
+  asRecord,
+  bodyOf,
+  bodyText,
+  familyOf,
+  identifiersOf,
+} from "@/lib/museum/onchain/fields";
+import type { OnchainMuseumView } from "@/lib/museum/onchain/presentation";
+import type { BaseContext } from "./context";
+import {
+  evidenceOf,
+  hexOf,
+  isoDate,
+  localIdOf,
+  proofOf,
+  stringOf,
+  uniqueBy,
+  type Rec,
+} from "./recordFields";
+import type {
+  CatalogueLink,
+  CatalogueRecordLine,
+  Funding,
+  PathStep,
+} from "./types";
+
+/* --------------------------------------------------------------- events */
+
+/** Ether, as release 3's funding transfers name it in `body.objects`. */
+const ETHER = "eip155:1/slip44:60";
+const MUSEUM = "6529NM-I-0001";
+const WEI_DIGITS = 18;
+const FUNDER_ROLE = /fund|donor|contribut|sponsor/u;
+/** Roles in a funding transfer that hold or spend the money rather than give it. */
+const AGENT_ROLES = new Set([
+  "museum_safe",
+  "purchasing_agent",
+  "acquisition_agent",
+  "meme_card_proceeds",
+]);
+
+interface Participant {
+  readonly agent: unknown;
+  readonly role: string;
+}
+
+function participantsOf(record: Rec): Participant[] {
+  const list = bodyOf(record)["participants"];
+  return (Array.isArray(list) ? list : [])
+    .map((item) => asRecord(item))
+    .filter((item): item is Record<string, unknown> => item !== null)
+    .map((item) => ({
+      agent: item["agent"],
+      role: stringOf(item["role"]) ?? "",
+    }));
+}
+
+function isMuseum(agent: unknown): boolean {
+  return asRecord(agent)?.["local_id"] === MUSEUM;
+}
+
+function isEtherTransfer(record: Rec): boolean {
+  const objects = bodyOf(record)["objects"];
+  return (
+    record.profile?.kind === "transfer" &&
+    Array.isArray(objects) &&
+    objects.includes(ETHER)
+  );
+}
+
+function hasRole(record: Rec, role: string): boolean {
+  return participantsOf(record).some((item) => item.role === role);
+}
+
+/**
+ * The step an event establishes. A transfer of ether is funding, not a step;
+ * a token transfer is Received when the Museum is its recipient (or when the
+ * record names no participants, as release 2's shape would).
+ */
+function eventStep(record: Rec): PathStep["step"] | null {
+  const kind = record.profile?.kind ?? "";
+  if (kind === "sale" || kind === "payment") return "paid";
+  if (kind === "mint") return "minted";
+  if (kind !== "transfer" || isEtherTransfer(record)) return null;
+  const participants = participantsOf(record);
+  if (participants.length === 0) return "received";
+  return participants.some(
+    (item) => item.role === "recipient" && isMuseum(item.agent)
+  )
+    ? "received"
+    : null;
+}
+
+const TX_HASH = /0x[0-9a-fA-F]{64}/u;
+const DIGITS = /^\d+$/u;
+/** The words release 3 puts after a lot, object or program in an event's local ID. */
+const EVENT_MARKERS = new Set([
+  "FUNDS",
+  "SALE",
+  "RECEIPT",
+  "PURCHASE",
+  "PAYMENT",
+  "MINT",
+]);
+
+/** The transaction an event names: a body field, an identifier, its `transaction` evidence, or its summary. */
+function eventTransaction(record: Rec): Hex | null {
+  const body = bodyOf(record);
+  const direct = hexOf(
+    body["transaction"] ?? body["tx_hash"] ?? body["transaction_hash"]
+  );
+  if (direct !== null) return direct;
+  const fromIds = hexOf(
+    identifiersOf(record, "tx_hash")[0] ??
+      identifiersOf(record, "transaction")[0]
+  );
+  if (fromIds !== null) return fromIds;
+  const evidence = evidenceOf(record, "transaction")
+    .map((item) => stringOf(item["ref"]) ?? "")
+    .find((ref) => /\/tx\/0x[0-9a-fA-F]{64}$/u.test(ref));
+  const fromEvidence =
+    evidence === undefined ? null : (TX_HASH.exec(evidence)?.[0] ?? null);
+  if (fromEvidence !== null) return fromEvidence as Hex;
+  const summary = bodyText(record, "summary") ?? "";
+  return (/transaction (0x[0-9a-fA-F]{64})/u.exec(summary)?.[1] ??
+    null) as Hex | null;
+}
+
+function eventDate(record: Rec): string | null {
+  const body = bodyOf(record);
+  return isoDate(
+    body["when"] ??
+      body["timestamp"] ??
+      body["date"] ??
+      record.profile?.effectiveAt ??
+      null
+  );
+}
+
+/** A decimal ether amount as a wei string; null when it is not a plain decimal. */
+function etherToWei(amount: string): string | null {
+  const [whole = "", fraction = "", ...rest] = amount.trim().split(".");
+  if (rest.length > 0 || !DIGITS.test(whole) || fraction.length > WEI_DIGITS)
+    return null;
+  if (fraction !== "" && !DIGITS.test(fraction)) return null;
+  return (
+    BigInt(whole) * 10n ** BigInt(WEI_DIGITS) +
+    BigInt(fraction.padEnd(WEI_DIGITS, "0"))
+  ).toString();
+}
+
+/** The ether an event moved, in wei: `body.amount`, else the amount its summary states. */
+function eventWei(record: Rec): bigint | null {
+  const body = bodyOf(record);
+  const amount = asRecord(body["amount"]);
+  const stated = stringOf(amount?.["value"] ?? body["amount"]);
+  const fromSummary =
+    /([\d.]+) ETH\b/u.exec(bodyText(record, "summary") ?? "")?.[1] ?? null;
+  const wei = etherToWei(stated ?? fromSummary ?? "");
+  return wei === null ? null : BigInt(wei);
+}
+
+function sumWei(records: readonly Rec[]): string | null {
+  const amounts = records
+    .map(eventWei)
+    .filter((value): value is bigint => value !== null);
+  return amounts.length === 0
+    ? null
+    : amounts.reduce((total, value) => total + value, 0n).toString();
+}
+
+/** The lot, object or program a release-3 event's local ID belongs to (`<lot>.FUNDS.01`). */
+function eventOwner(record: Rec): string | null {
+  const parts = (localIdOf(record) ?? "").split(".");
+  const marker = parts.findIndex((part) => EVENT_MARKERS.has(part));
+  return marker > 0 ? parts.slice(0, marker).join(".") : null;
+}
+
+/**
+ * The events of an acquisition: those about its records, works, objects or
+ * program, and those whose local ID names its lot or program.
+ */
+export function eventsFor(
+  context: BaseContext,
+  subjects: readonly Rec[],
+  owners: ReadonlySet<string>
+): Rec[] {
+  const ids = new Set(subjects.map((subject) => subject.subjectId));
+  return context.records.filter((record) => {
+    if (familyOf(record) !== "PRV_EVENT") return false;
+    if (context.view.aboutOf(record).some((item) => ids.has(item.subjectId)))
+      return true;
+    const owner = eventOwner(record);
+    return owner !== null && owners.has(owner);
+  });
+}
+
+/**
+ * Paid, Minted and Received steps from the PRV_EVENT records about an
+ * acquisition or its works (release 3 publishes them; release 2 has none).
+ * One step per event; the Record block keeps every event's proof.
+ */
+export function eventSteps(events: readonly Rec[]): PathStep[] {
+  return uniqueBy(events, (record) => record.subjectId)
+    .map((record): PathStep | null => {
+      const step = eventStep(record);
+      if (step === null) return null;
+      return {
+        step,
+        date: eventDate(record),
+        evidence: null,
+        transactionHash: eventTransaction(record),
+      };
+    })
+    .filter((step): step is PathStep => step !== null);
+}
+
+/**
+ * Funding from the events: the Meme Card proceeds paid into the Museum Safe
+ * (total), the sales (price) and named funders with pages. Contributors are
+ * counted only where a record states a count, which release 3 does not.
+ */
+export function fundingOf(
+  view: OnchainMuseumView,
+  events: readonly Rec[],
+  linkFor: (record: Rec) => CatalogueLink | null,
+  memeCard: CatalogueLink | null
+): Funding | null {
+  const unique = uniqueBy(events, (record) => record.subjectId);
+  const proceeds = unique.filter(
+    (record) =>
+      isEtherTransfer(record) &&
+      hasRole(record, "meme_card_proceeds") &&
+      hasRole(record, "museum_safe")
+  );
+  const totalWei = sumWei(proceeds);
+  const priceWei = sumWei(
+    unique.filter((record) => record.profile?.kind === "sale")
+  );
+  // Who paid in: the sender of ether into the Safe, or a participant whose role names funding.
+  const funders = uniqueBy(
+    unique
+      .flatMap((record) =>
+        participantsOf(record).filter(
+          (item) =>
+            FUNDER_ROLE.test(item.role) ||
+            (isEtherTransfer(record) &&
+              hasRole(record, "museum_safe") &&
+              !AGENT_ROLES.has(item.role))
+        )
+      )
+      .filter((item) => !isMuseum(item.agent))
+      .map((item) => view.recordForRef(item.agent))
+      .filter((record): record is Rec => record !== null)
+      .map(linkFor)
+      .filter((link): link is CatalogueLink => link !== null),
+    (link) => link.href
+  );
+  if (
+    totalWei === null &&
+    priceWei === null &&
+    funders.length === 0 &&
+    memeCard === null
+  )
+    return null;
+  return { contributors: null, totalWei, priceWei, funders, memeCard };
+}
+
+/** The Record block's lines: observations, events and rights about the subjects. */
+export function recordLinesFor(
+  view: OnchainMuseumView,
+  subjects: readonly Rec[]
+): CatalogueRecordLine[] {
+  return uniqueBy(
+    subjects
+      .flatMap((subject) => view.recordsAbout(subject))
+      .filter((record) => {
+        const family = familyOf(record);
+        return (
+          family === "PRV_OBSERVATION" ||
+          family === "PRV_EVENT" ||
+          family === "PRV_RIGHTS"
+        );
+      }),
+    (record) => record.subjectId
+  ).map((record) => ({
+    label: view.kindOf(record),
+    date: isoDate(record.profile?.effectiveAt ?? null),
+    proof: proofOf(record),
+    text: null,
+  }));
+}
