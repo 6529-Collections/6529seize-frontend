@@ -222,6 +222,7 @@ test.describe("Profile-wave badge preview @auth @local-only", () => {
     page,
     baseURL,
   }, testInfo) => {
+    // Run this input-specific contract only in its matching device project.
     test.skip(
       testInfo.project.name !== "web-desktop-chromium",
       "Mouse interaction contract"
@@ -270,6 +271,7 @@ test.describe("Profile-wave badge preview @auth @local-only", () => {
     page,
     baseURL,
   }, testInfo) => {
+    // Run this input-specific contract only in its matching device project.
     test.skip(!testInfo.project.use.hasTouch, "Touch interaction contract");
     const badge = await installPreview(page, baseURL);
     await badge.tap();
@@ -314,6 +316,7 @@ test.describe("Profile-wave badge preview @auth @local-only", () => {
     page,
     baseURL,
   }, testInfo) => {
+    // Run this input-specific contract only in its matching device project.
     test.skip(
       testInfo.project.name !== "web-desktop-chromium",
       "Non-touch viewport interaction contract"
@@ -384,6 +387,7 @@ test.describe("Profile-wave badge preview @auth @local-only", () => {
       page,
       baseURL,
     }, testInfo) => {
+      // Run this input-specific contract only in its matching device project.
       test.skip(!testInfo.project.use.hasTouch, "Touch sheet geometry");
       await page.setViewportSize({ width: 390, height: 844 });
       const badge = await installPreview(page, baseURL, {
@@ -436,6 +440,7 @@ test.describe("Profile-wave badge preview @auth @local-only", () => {
     page,
     baseURL,
   }, testInfo) => {
+    // Run this input-specific contract only in its matching device project.
     test.skip(!testInfo.project.use.hasTouch, "Touch scrolling contract");
     const badge = await installPreview(page, baseURL, { tiles: 1, count: 25 });
     await badge.tap();
@@ -497,6 +502,7 @@ test.describe("Profile-wave badge preview @auth @local-only", () => {
     page,
     baseURL,
   }, testInfo) => {
+    // Run this input-specific contract only in its matching device project.
     test.skip(
       testInfo.project.name !== "web-desktop-chromium",
       "Desktop viewport edge contract"
@@ -545,6 +551,7 @@ test.describe("Profile-wave badge preview @auth @local-only", () => {
     page,
     baseURL,
   }, testInfo) => {
+    // Run this input-specific contract only in its matching device project.
     test.skip(
       testInfo.project.name !== "web-desktop-chromium",
       "Desktop anchor orientation contract"
@@ -609,6 +616,7 @@ test.describe("Profile-wave badge preview @auth @local-only", () => {
       page,
       baseURL,
     }, testInfo) => {
+      // Run this input-specific contract only in its matching device project.
       test.skip(
         testInfo.project.name !== "web-mobile-chromium",
         "One tablet representative"

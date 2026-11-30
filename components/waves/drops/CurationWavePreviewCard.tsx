@@ -241,6 +241,24 @@ const PreviewActions: React.FC<{
   </div>
 );
 
+const getPreviewLayout = (
+  variant: CurationWavePreviewCardVariant,
+  expanded: boolean,
+  hoverLayout: CurationWavePreviewCardProps["hoverLayout"]
+) => {
+  const twoColumns =
+    expanded &&
+    variant === "hovercard" &&
+    (hoverLayout?.canExpandSideways ?? true);
+  const isAnchoredAbove =
+    variant === "hovercard" && hoverLayout?.placement === "top";
+  return {
+    twoColumns,
+    showFooterAfterWaves: expanded && !twoColumns && isAnchoredAbove,
+    footerClassName: isAnchoredAbove ? "tw-mt-auto" : undefined,
+  };
+};
+
 export const CurationWavePreviewCard: React.FC<
   CurationWavePreviewCardProps
 > = ({
@@ -331,14 +349,8 @@ export const CurationWavePreviewCard: React.FC<
     normalizedProfileIdentity !== null && profileBrainHref !== null;
   const isCreatedWavesExpanded =
     canShowCreatedWavesPanel && areCreatedWavesOpen;
-  const twoColumns =
-    isCreatedWavesExpanded &&
-    variant === "hovercard" &&
-    (hoverLayout?.canExpandSideways ?? true);
-  const isAnchoredAbove =
-    variant === "hovercard" && hoverLayout?.placement === "top";
-  const showFooterAfterWaves =
-    isCreatedWavesExpanded && !twoColumns && isAnchoredAbove;
+  const { twoColumns, showFooterAfterWaves, footerClassName } =
+    getPreviewLayout(variant, isCreatedWavesExpanded, hoverLayout);
   const bannerBackground = getBannerBackground({
     banner1: resolvedWave?.author.banner1_color,
     banner2: resolvedWave?.author.banner2_color,
@@ -363,7 +375,7 @@ export const CurationWavePreviewCard: React.FC<
       createdWavesPanelId={createdWavesPanelId}
       onToggleCreatedWaves={onToggleCreatedWaves}
       variant={variant}
-      className={isAnchoredAbove ? "tw-mt-auto" : undefined}
+      className={footerClassName}
       toggleRef={toggleRef}
     />
   );
