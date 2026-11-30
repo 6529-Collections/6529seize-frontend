@@ -1,5 +1,5 @@
 {
-  "description": "cases: the raw CIDv1 (0x01 0x55 0x12 0x20 ‖ SHA-256) of bytes, in binary and base32 text. decode: binary CIDs and their parts, and checkableFromBytes: true for a CIDv1 of a single-block codec (raw 0x55, dag-cbor 0x71, dag-json 0x0129, json 0x0200) with a sha2-256 (0x12), keccak-256 (0x1b) or identity (0x00) multihash, whose block is the content bytes. invalid: binary CIDs that must be rejected: varints are minimal, and a sha2-256 or keccak-256 digest is 32 bytes. registry: CID bytes against the registry's rule CID-1, which accepts no CID (empty) or 34 to 64 bytes starting with 0x01 and checks nothing else. text: CIDs as a release manifest row or a records file gives them, read to the binary CIDv1 the registry would hold (parseCidV1). A CIDv0 reads as the dag-pb CIDv1 with the same multihash, so the two forms of one CID compare equal. Each invalid text must be refused, whatever the version it is compared with.",
+  "description": "cases: the raw CIDv1 (0x01 0x55 0x12 0x20 ‖ SHA-256) of bytes, in binary and base32 text. decode: binary CIDs and their parts, and checkableFromBytes: true for a CIDv1 of a single-block codec (raw 0x55, dag-cbor 0x71, dag-json 0x0129, json 0x0200) with a sha2-256 (0x12), keccak-256 (0x1b) or identity (0x00) multihash, whose block is the content bytes. invalid: binary CIDs that must be rejected: varints are minimal, and a sha2-256 or keccak-256 digest is 32 bytes. registry: CID bytes against the registry's rule CID-1, which accepts no CID (empty) or 34 to 64 bytes starting with 0x01 and checks nothing else. text: CIDs as a release manifest row or a records file gives them, read to the binary CIDv1 the registry would hold (parseCidV1). A CIDv0 reads as the dag-pb CIDv1 with the same multihash, so the two forms of one CID compare equal. The text's form and the CID's version agree: base32 text (b or B) decodes to a CIDv1, whose first byte is 0x01, and Qm text to a CIDv0, the 34-byte SHA-256 multihash; 0x hex is the binary form of either. Each invalid text must be refused, whatever the version it is compared with.",
   "unixfs": {
     "description": "The CID of a file added to IPFS with CIDv1, raw leaves, a fixed 1 MiB chunker and the balanced layout. Byte k of the file is k mod 251. Up to 1 MiB the file is one raw block; above it, a dag-pb root whose links name the raw leaves in order, each with an empty name and the leaf's size, and whose UnixFS data is a File with the total size and each leaf's size.",
     "cases": [
@@ -256,6 +256,10 @@
       {
         "name": "base58 text that is not a CIDv0",
         "text": "QmQmQm"
+      },
+      {
+        "name": "base32 text of a bare CIDv0 multihash, which is not a CIDv1",
+        "text": "bciqftfeehedf6klbt32bfaglxezl4uwfnwm4lftlmxqbcerz6cmlx3y"
       },
       {
         "name": "a multibase prefix this package does not read",
