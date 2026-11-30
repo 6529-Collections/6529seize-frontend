@@ -65,9 +65,9 @@ export default function MarketplaceUnavailableCard({
           <div className="tw-flex tw-min-w-0 tw-flex-1 tw-items-start tw-gap-3">
             <div
               aria-hidden="true"
-              className="tw-flex tw-size-12 tw-shrink-0 tw-items-center tw-justify-center tw-rounded-lg tw-bg-iron-800/60 tw-text-iron-300"
+              className="tw-flex tw-size-10 tw-shrink-0 tw-items-center tw-justify-center tw-rounded-lg tw-bg-iron-800/60 tw-text-iron-300"
             >
-              <LinkIcon className="tw-size-6" />
+              <LinkIcon className="tw-size-5" />
             </div>
             <div className="tw-min-w-0 tw-flex-1">
               <p
