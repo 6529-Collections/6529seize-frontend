@@ -984,6 +984,31 @@ describe("createFirstParty6529Plan", () => {
     ]);
   });
 
+  it("falls back to token metadata for Meme Lab cards without a media object", async () => {
+    mockFetch.mockResolvedValue(
+      jsonResponse({
+        data: [
+          {
+            id: 72,
+            name: "Meme Lab art",
+            supply: 20,
+            metadata: { image: "https://cdn.6529.io/memelab/72.png" },
+          },
+        ],
+      })
+    );
+    const plan = createFirstParty6529Plan(
+      new URL("https://6529.io/meme-lab/72")
+    );
+    const { data } = await plan!.execute();
+
+    expect(data).toMatchObject({
+      title: "Meme Lab art",
+      image: { url: "https://cdn.6529.io/memelab/72.png" },
+      facts: [{ label: "Edition size", value: "20" }],
+    });
+  });
+
   it("builds Gradient previews with artist, collector, TDH, and mint date", async () => {
     mockFetch.mockImplementation(async (input: RequestInfo | URL) => {
       const url = readFetchUrl(input);

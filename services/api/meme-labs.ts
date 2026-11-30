@@ -20,7 +20,9 @@ interface MemeLabsQuery {
 function memeLabsUrl(query?: MemeLabsQuery): string {
   const search = new URLSearchParams();
   for (const [key, value] of Object.entries(query ?? {})) {
-    search.set(key, String(value));
+    if (value !== false && value !== undefined) {
+      search.set(key, String(value));
+    }
   }
   const params = search.toString();
   const path = `/api/${MEME_LABS_ENDPOINT}`;

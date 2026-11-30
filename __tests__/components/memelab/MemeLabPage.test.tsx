@@ -1111,7 +1111,14 @@ describe("MemeLabPageComponent", () => {
       mockFetchUrl.mockImplementation((url: string) =>
         Promise.resolve(
           url.includes("/api/meme-labs")
-            ? createMockNft({}, null)
+            ? {
+                data: [
+                  memeLabCard({
+                    media: { image: "https://test.com/image.png" },
+                    stats: null,
+                  }),
+                ],
+              }
             : { data: [], count: 0 }
         )
       );

@@ -313,6 +313,7 @@ async function fetchMemeLabPreview(
     throw new Error("Meme Lab card was not found.");
   }
 
+  const media = asRecord(source.media);
   const metadata = parseMetadata(source.metadata);
   const attributes = readAttributes(metadata);
   const artistHandle = firstNonEmptyString(
@@ -346,9 +347,9 @@ async function fetchMemeLabPreview(
       createFact("Mint date", mintDate),
     ]),
     imageUrl: selectHttpsImageUrl(
-      source.media.thumbnail,
-      source.media.scaled,
-      source.media.image,
+      media?.["thumbnail"],
+      media?.["scaled"],
+      media?.["image"],
       readMetadataString(metadata, "image_url"),
       readMetadataString(metadata, "image")
     ),

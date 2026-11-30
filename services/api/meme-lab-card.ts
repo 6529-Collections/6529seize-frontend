@@ -15,12 +15,20 @@ export function toMemeLabNftLite(card: ApiMemeLab): NFTLite {
   };
 }
 
+function readMintDate(value: number | null): Date | undefined {
+  if (typeof value !== "number" || !Number.isSafeInteger(value)) {
+    return undefined;
+  }
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? undefined : date;
+}
+
 export function toMemeLabNft(card: ApiMemeLab): LabNFT {
   const market = card.market_data;
   return {
     ...toMemeLabNftLite(card),
     created_at: new Date(card.created_at),
-    mint_date: card.mint_date === null ? undefined : new Date(card.mint_date),
+    mint_date: readMintDate(card.mint_date),
     mint_price: card.mint_price,
     supply: card.supply,
     collection: card.collection,
