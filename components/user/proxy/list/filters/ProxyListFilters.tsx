@@ -1,5 +1,6 @@
 import type { CommonSelectItem } from "@/components/utils/select/CommonSelect";
 import CommonTabs from "@/components/utils/select/tabs/CommonTabs";
+import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { ProfileProxyListType } from "../ProxyList";
 
 export default function ProxyListFilters({
@@ -9,6 +10,7 @@ export default function ProxyListFilters({
   readonly selected: ProfileProxyListType;
   readonly setSelected: (selected: ProfileProxyListType) => void;
 }) {
+  const isPhone = useMediaQuery("(max-width: 767px)");
   const PROFILE_PROXY_TYPE_OPTIONS: Record<
     ProfileProxyListType,
     {
@@ -39,14 +41,15 @@ export default function ProxyListFilters({
   }));
 
   return (
-    <div className="tw-min-w-0 tw-flex-1 tw-basis-full md:tw-basis-52 md:[&_[role=tab]]:tw-flex-none md:[&_[role=tablist]>div]:tw-w-fit md:[&_[role=tablist]>div]:tw-min-w-0">
+    <div className="tw-min-w-0 tw-flex-1 tw-basis-full md:tw-basis-52">
       <CommonTabs
         variant="connected"
+        connectedSize={isPhone ? "sm" : "md"}
         items={items}
         activeItem={selected}
         filterLabel="Proxy Type"
         setSelected={setSelected}
-        fill
+        fill={isPhone}
       />
     </div>
   );

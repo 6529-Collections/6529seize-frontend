@@ -78,7 +78,7 @@ return to your primary profile; that switch also requires signing in.
 
 - Default list filter is `All`.
 - `All`, `Received`, and `Granted` are visible tabs on phone, tablet, and desktop.
-  On phones, the filter fills the available width.
+  On phones, the compact filter fills the available width.
   Use the arrow keys to switch tabs, or `Home` / `End` to select the first / last tab.
 - Loading/empty states:
   - `Loading proxies...`

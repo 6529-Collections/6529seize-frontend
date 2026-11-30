@@ -180,6 +180,9 @@ test.describe("Proxy list layout @auth @medium @local-only", () => {
       }
       if (width < 768) {
         const tabs = await filters.getByRole("tab").all();
+        for (const tab of tabs) {
+          await expect(tab).toHaveCSS("height", "32px");
+        }
         const widths = await Promise.all(
           tabs.map((tab) =>
             tab.evaluate((element) => element.getBoundingClientRect().width)

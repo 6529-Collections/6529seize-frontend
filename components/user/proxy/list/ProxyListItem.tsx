@@ -75,7 +75,7 @@ export default function ProxyListItem({
     ),
   };
   return (
-    <div className="tw-overflow-hidden tw-rounded-xl tw-bg-iron-900">
+    <div className="tw-overflow-hidden tw-rounded-xl tw-bg-iron-950">
       <div className="tw-flex tw-flex-wrap tw-items-center tw-gap-x-2.5 tw-gap-y-2 tw-border-x-0 tw-border-b tw-border-t-0 tw-border-solid tw-border-white/[0.06] tw-px-4 tw-py-3.5 md:tw-px-5">
         <Link
           href={`/${profileProxy.created_by.handle ?? profileProxy.created_by.primary_address}/proxy`}
