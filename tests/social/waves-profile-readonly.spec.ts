@@ -2199,7 +2199,31 @@ test.describe("Waves and profile read-only coverage @surface @medium @large @rea
       await page.keyboard.press("Escape");
       await expect(more).toHaveCount(0);
     } else {
-      await expect(submissionAction).toBeVisible();
+      const pausedAction = page.getByRole("button", {
+        name: "Submissions Paused",
+        exact: true,
+      });
+      const moveRestriction = page
+        .getByRole("region", {
+          name: "Waves move to the 6529 Network",
+          exact: true,
+        })
+        .filter({
+          hasText: /You can't change them (?:until|on this site yet)/,
+        });
+      await expect(
+        submissionAction.or(pausedAction).filter({ visible: true })
+      ).toBeVisible();
+      if (
+        (await moveRestriction.isVisible()) ||
+        (await pausedAction.isVisible())
+      ) {
+        await expect(moveRestriction).toBeVisible();
+        await expect(pausedAction).toBeVisible();
+        await expect(pausedAction).toHaveAccessibleDescription(
+          "Paused for the move to the 6529 Network."
+        );
+      }
     }
 
     await waveTabs
