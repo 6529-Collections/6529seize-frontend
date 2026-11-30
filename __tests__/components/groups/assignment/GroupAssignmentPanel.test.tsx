@@ -2,6 +2,7 @@ import React from "react";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ApiCreateGroup } from "@/generated/models/ApiCreateGroup";
+import type { ApiGroupDetails } from "@/generated/models/ApiGroupDetails";
 import type { ApiGroupFull } from "@/generated/models/ApiGroupFull";
 import type { CommunityMemberMinimal } from "@/entities/IProfile";
 import GroupAssignmentPanel from "@/components/groups/assignment/GroupAssignmentPanel";
@@ -202,9 +203,8 @@ function renderDialogPanel({
   const initialSelectedGroup = selectedGroup;
 
   function ControlledPanel() {
-    const [currentGroup, setCurrentGroup] = React.useState<ApiGroupFull | null>(
-      () => initialSelectedGroup
-    );
+    const [currentGroup, setCurrentGroup] =
+      React.useState<ApiGroupDetails | null>(() => initialSelectedGroup);
 
     return (
       <GroupAssignmentPanel

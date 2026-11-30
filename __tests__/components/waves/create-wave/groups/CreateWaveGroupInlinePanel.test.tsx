@@ -3,6 +3,7 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { ApiGroupBeneficiaryGrantMatchMode } from "@/generated/models/ApiGroupBeneficiaryGrantMatchMode";
 import { ApiGroupFilterDirection } from "@/generated/models/ApiGroupFilterDirection";
+import type { ApiGroupDetails } from "@/generated/models/ApiGroupDetails";
 import type { ApiGroupFull } from "@/generated/models/ApiGroupFull";
 import { ApiGroupTdhInclusionStrategy } from "@/generated/models/ApiGroupTdhInclusionStrategy";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
@@ -319,9 +320,8 @@ function renderInlinePanel({
     : null;
 
   function ControlledPanel() {
-    const [currentGroup, setCurrentGroup] = React.useState<ApiGroupFull | null>(
-      () => initialSelectedGroup
-    );
+    const [currentGroup, setCurrentGroup] =
+      React.useState<ApiGroupDetails | null>(() => initialSelectedGroup);
 
     return (
       <CreateWaveGroupInlinePanel
@@ -378,9 +378,8 @@ function renderInlinePanelWithDisabledControls({
     : null;
 
   function ControlledPanel() {
-    const [currentGroup, setCurrentGroup] = React.useState<ApiGroupFull | null>(
-      () => initialSelectedGroup
-    );
+    const [currentGroup, setCurrentGroup] =
+      React.useState<ApiGroupDetails | null>(() => initialSelectedGroup);
     const [disabled, setDisabled] = React.useState(initialDisabled);
 
     return (
