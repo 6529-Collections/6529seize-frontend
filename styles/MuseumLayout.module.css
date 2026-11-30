@@ -27,7 +27,14 @@
     padding-left: 0;
   }
 
-  :global(.layout-root[data-small="false"]) .siteLink {
+  /* Not while a phone waits for the small layout: the startup script marks
+     the root before hydration, and the bar would otherwise show and then
+     collapse, moving the page by its height (and losing a tap). */
+  :global(
+      :root:not([data-small-web-startup="true"])
+        .layout-root[data-small="false"]
+    )
+    .siteLink {
     display: block;
   }
 }
