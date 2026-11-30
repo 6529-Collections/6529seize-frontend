@@ -264,10 +264,11 @@ for (const platform of ["ios", "android"] as const) {
         const scroll = await chat.elementHandle();
         if (!scroll) throw new Error("Chat scroll container was not mounted");
         const position = await scroll.evaluate((element) => {
-          element.scrollTop = (element.scrollHeight - element.clientHeight) / 2;
+          // Chat starts at the bottom of a reversed scroll container.
+          element.scrollTop = (element.clientHeight - element.scrollHeight) / 2;
           return element.scrollTop;
         });
-        expect(position).toBeGreaterThan(50);
+        expect(position).toBeLessThan(-50);
 
         await page.evaluate((dropId) => {
           const url = new URL(location.href);
