@@ -2036,20 +2036,34 @@ test.describe("Authenticated read-only route shells @auth @medium @readonly", ()
     const exports = row.getByRole("button", {
       name: `Exports for ${longName}`,
     });
-    for (const width of [320, 390]) {
+    for (const width of [1440, 320, 390]) {
       await page.setViewportSize({ width, height: 900 });
       await expect(table).toHaveCSS("display", "table");
       await expect(row).toHaveCSS("display", "table-row");
+      await expect(table.getByRole("columnheader")).toHaveCount(4);
       await expect(
         table.getByRole("columnheader", { name: "Wallets" })
       ).toBeVisible();
       await expect(row.getByRole("cell")).toHaveCount(3);
-      await expect(exports).toBeVisible();
-      expect(
-        await table.evaluate(
-          (element) => element.scrollWidth <= element.clientWidth + 1
-        )
-      ).toBe(true);
+      if (width !== 1440) {
+        await expect(exports).toBeVisible();
+      }
+      const geometry = await table.evaluate((element) => {
+        const tableBounds = element.getBoundingClientRect();
+        const header = element.querySelector("thead tr");
+        const first = header?.firstElementChild?.getBoundingClientRect();
+        const last = header?.lastElementChild?.getBoundingClientRect();
+        return {
+          firstInset: first
+            ? Math.abs(first.left - tableBounds.left)
+            : Infinity,
+          lastInset: last ? Math.abs(tableBounds.right - last.right) : Infinity,
+          fits: element.scrollWidth <= element.clientWidth + 1,
+        };
+      });
+      expect(geometry.firstInset).toBeLessThanOrEqual(2);
+      expect(geometry.lastInset).toBeLessThanOrEqual(2);
+      expect(geometry.fits).toBe(true);
       await expectNoHorizontalOverflow(page);
     }
     await exports.press("Enter");
