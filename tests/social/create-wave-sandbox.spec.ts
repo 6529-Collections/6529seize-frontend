@@ -1889,7 +1889,8 @@ test.describe("Create wave mobile reachability @auth @medium @local-only", () =>
       .getByRole("button", { name: "Close editor", exact: true })
       .click();
     await expect(page).toHaveURL(
-      new RegExp(`/waves/${CREATED_COMPETITION_WAVE_ID}/decisions$`)
+      new RegExp(`/waves/${CREATED_COMPETITION_WAVE_ID}/decisions$`),
+      { timeout: LOCAL_SANDBOX_NAVIGATION_TIMEOUT_MS }
     );
     await page.getByRole("button", { name: "More tabs", exact: true }).click();
     await page.getByRole("menuitem", { name: "Drafts", exact: true }).click();

@@ -1,4 +1,4 @@
-import type { ApiGroupFull } from "@/generated/models/ApiGroupFull";
+import type { ApiGroupDetails } from "@/generated/models/ApiGroupDetails";
 import type { ApiWave } from "@/generated/models/ApiWave";
 import type { ApiWaveMetadata } from "@/generated/models/ApiWaveMetadata";
 import type { DisplayTimeZone } from "@/lib/display-time-zone/displayTimeZone";
@@ -18,7 +18,7 @@ type BuildWaveRulesInput =
     }
   | {
       readonly config: CreateWaveConfig;
-      readonly groupsCache?: Readonly<Record<string, ApiGroupFull>> | undefined;
+      readonly groupsCache?: Readonly<Record<string, ApiGroupDetails>> | undefined;
     };
 
 export const buildWaveRules = (input: BuildWaveRulesInput): WaveRules => {

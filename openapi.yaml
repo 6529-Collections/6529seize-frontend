@@ -13931,6 +13931,46 @@ paths:
           description: Invalid request
         "401":
           description: Authentication required
+  /groups/{group_id}:
+    get:
+      tags:
+        - Groups
+      summary: Get a group by ID
+      description: >-
+        Returns the saved group's criteria and its included and excluded
+        identity list IDs and counts. Non-private groups are readable without
+        authentication. A private group is readable by its creator or an
+        eligible member.
+      operationId: getGroupById
+      security:
+        - {}
+        - bearerAuth: []
+      parameters:
+        - name: group_id
+          in: path
+          required: true
+          description: ID of the saved group.
+          schema:
+            type: string
+      responses:
+        "200":
+          description: The saved group and its criteria.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiGroupDetails"
+        "404":
+          description: The group does not exist or is unavailable to the caller.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+        "503":
+          description: Membership eligibility is temporarily unavailable.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /groups/{id}/visible:
     post:
       tags:
@@ -37904,6 +37944,49 @@ components:
           oneOf:
             - type: "null"
             - $ref: "#/components/schemas/ApiXTdhGrant"
+    ApiGroupDetails:
+      type: object
+      description: The full response from looking up one saved group by ID.
+      required:
+        - id
+        - name
+        - group
+        - created_at
+        - created_by
+        - visible
+        - is_private
+        - stays_on_site
+      properties:
+        stays_on_site:
+          type: boolean
+          description: >-
+            True when the group stays on 6529.io: it is hidden, private, a
+            direct message's group, or made after the waves freeze. False when
+            it moves to the 6529 chain.
+        id:
+          type: string
+        name:
+          type: string
+        group:
+          $ref: "#/components/schemas/ApiGroupDescription"
+        created_at:
+          description: Unix timestamp in milliseconds.
+          type: integer
+          format: int64
+        created_by:
+          description: The creator's profile summary, or null if unavailable.
+          oneOf:
+            - type: object
+              nullable: true
+              enum:
+                - null
+            - $ref: "#/components/schemas/ApiProfileMin"
+        visible:
+          type: boolean
+        is_private:
+          type: boolean
+        is_direct_message:
+          type: boolean
     ApiGroupFilterDirection:
       type: string
       enum:

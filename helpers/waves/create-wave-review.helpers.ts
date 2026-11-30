@@ -1,4 +1,4 @@
-import type { ApiGroupFull } from "@/generated/models/ApiGroupFull";
+import type { ApiGroupDetails } from "@/generated/models/ApiGroupDetails";
 import { ApiWaveType } from "@/generated/models/ApiWaveType";
 import { formatNumber, formatPercent } from "@/i18n/format";
 import type { SupportedLocale } from "@/i18n/locales";
@@ -98,7 +98,7 @@ export function buildCreateWaveReview({
 }: {
   readonly config: CreateWaveConfig;
   readonly isCompetition?: boolean;
-  readonly groupsCache: Readonly<Record<string, ApiGroupFull>>;
+  readonly groupsCache: Readonly<Record<string, ApiGroupDetails>>;
   readonly locale: SupportedLocale;
   readonly parentWaveName?: string | null | undefined;
 }): WaveRules {
