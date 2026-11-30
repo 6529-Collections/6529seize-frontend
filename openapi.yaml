@@ -7271,21 +7271,26 @@ paths:
         - Consolidations
       summary: Get the consolidation group or registrations for a wallet
       description: >-
-        By default, data contains the addresses in the wallet's current
-        consolidation group, or just the requested address if the wallet has no
-        group. With show_incomplete=true, data contains all stored registrations
-        directly involving the wallet, including confirmed and unconfirmed
-        pairs. In both modes, count is the number of returned entries, page is
-        always 1 and next is always null.
+        The literal `show_incomplete=true` selects
+        `ApiConsolidationRegistrationsPage`, whose data contains confirmed and
+        unconfirmed registrations directly involving the wallet. An omitted flag
+        or any other value selects `ApiConsolidationWalletsPage`, whose data
+        contains the current group's addresses. An unmatched wallet returns an
+        empty registration array or a single-element address array containing
+        the supplied wallet, respectively. In both modes, count is the number of
+        returned entries, page is always 1 and next is always null.
       operationId: getConsolidationsForWallet
       security: []
       parameters:
         - name: wallet
           in: path
           required: true
-          description: Ethereum wallet address
+          description: >-
+            Ethereum wallet address. The legacy lookup accepts non-address
+            strings and treats unmatched values as wallets with no group.
           schema:
             type: string
+            example: "0x1111111111111111111111111111111111111111"
         - name: show_incomplete
           in: query
           required: false
@@ -7300,6 +7305,32 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiConsolidationsForWalletResponse"
+              examples:
+                wallet_addresses:
+                  summary: Current group when show_incomplete is omitted or false
+                  value:
+                    count: 2
+                    page: 1
+                    next: null
+                    data:
+                      - "0x1111111111111111111111111111111111111111"
+                      - "0x2222222222222222222222222222222222222222"
+                registrations:
+                  summary: Stored registration rows when show_incomplete is true
+                  value:
+                    count: 1
+                    page: 1
+                    next: null
+                    data:
+                      - created_at: "2025-01-01T00:00:00.000Z"
+                        block: 21530000
+                        wallet1: "0x1111111111111111111111111111111111111111"
+                        wallet2: "0x2222222222222222222222222222222222222222"
+                        confirmed: false
+                        wallet1_registered_at: 1735689600
+                        wallet2_registered_at: null
+                        wallet1_display: example.eth
+                        wallet2_display: null
   /content-moderation/checks/access:
     get:
       tags:
@@ -32160,6 +32191,10 @@ components:
           items:
             $ref: "#/components/schemas/ApiConsolidationRegistration"
     ApiConsolidationsForWalletResponse:
+      description: >-
+        The request's `show_incomplete` query flag selects the response model.
+        Address arrays have at least one entry, and registration arrays may be
+        empty.
       oneOf:
         - $ref: "#/components/schemas/ApiConsolidationWalletsPage"
         - $ref: "#/components/schemas/ApiConsolidationRegistrationsPage"
