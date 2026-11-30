@@ -55,11 +55,13 @@ function positionIndicator(
   row: HTMLDivElement,
   label: HTMLElement | null | undefined
 ) {
-  if (!label) {
+  const bounds = label?.getBoundingClientRect();
+  if (!bounds || bounds.width <= 0) {
     indicator.style.opacity = "0";
+    indicator.style.removeProperty("transform");
     return;
   }
-  const { left, width } = label.getBoundingClientRect();
+  const { left, width } = bounds;
   const offset = left - row.getBoundingClientRect().left + row.scrollLeft;
   const transform = `translateX(${offset}px) scaleX(${width})`;
   if (indicator.style.transform !== transform) {

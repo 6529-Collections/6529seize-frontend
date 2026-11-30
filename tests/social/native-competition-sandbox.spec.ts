@@ -12268,6 +12268,7 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
       await page.screenshot({
         path: testInfo.outputPath("phone-wave-tabs-390.png"),
       });
+      await page.emulateMedia({ reducedMotion: null });
 
       await page.setViewportSize({ width: 320, height: 844 });
       await expect(row).toBeVisible();
