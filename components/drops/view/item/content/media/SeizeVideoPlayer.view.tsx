@@ -176,7 +176,11 @@ export function SeizeVideoMinimalControls({
       )}
 
       <div className="tw-absolute tw-bottom-3 tw-left-3 tw-right-3">
+        {/* Test harnesses and browser extensions can add attributes (for
+            example an inline caret-color) to this server-rendered input before
+            React hydrates it; that is not a mismatch worth a console error. */}
         <input
+          suppressHydrationWarning
           type="range"
           min="0"
           max="100"
