@@ -1856,10 +1856,11 @@ test.describe("Authenticated read-only route shells @auth @medium @readonly", ()
     await expectProfileShell(page, "Proxy");
     const filters = page.getByRole("tablist", { name: "Proxy Type" });
     await expect(filters).toBeVisible();
+    const filterFontSize = page.viewportSize()!.width < 768 ? "12px" : "13px";
     for (const name of ["All", "Received", "Granted"]) {
       const tab = filters.getByRole("tab", { name, exact: true });
       await expect(tab).toBeInViewport({ ratio: 1 });
-      await expect(tab).toHaveCSS("font-size", "13px");
+      await expect(tab).toHaveCSS("font-size", filterFontSize);
     }
     await expect(
       filters.getByRole("tab", { name: "All", exact: true })

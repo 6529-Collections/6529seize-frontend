@@ -9,6 +9,10 @@ import ProxyListItem from "./ProxyListItem";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
 import Button from "@/components/utils/button/Button";
 import { useIdentityEditingPaused } from "@/hooks/useIdentityMovePhase";
+import { useMediaQuery } from "@/hooks/useMediaQuery";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/profile-proxy";
 
 export enum ProfileProxyListType {
   ALL = "ALL",
@@ -35,30 +39,38 @@ export default function ProxyList({
   readonly profile: ApiIdentity;
   readonly loading: boolean;
 }) {
+  const locale = useBrowserLocale();
   const [proxyType, setProxyType] = useState<ProfileProxyListType>(
     ProfileProxyListType.ALL
   );
   // Every action this form offers gives REP or NIC, which move to the
   // 6529 Network at the freeze.
   const identityEditingPaused = useIdentityEditingPaused();
+  const isPhone = useMediaQuery("(max-width: 767px)");
 
   return (
     <div className="tailwind-scope tw-space-y-6">
-      <div className="tw-mt-4 sm:tw-mt-6 tw-flex tw-w-full tw-flex-wrap tw-items-center tw-justify-between tw-gap-x-4 tw-gap-y-3">
+      <div className="tw-mt-4 tw-flex tw-w-full tw-items-center tw-justify-between tw-gap-3 sm:tw-mt-6">
         <ProxyListFilters selected={proxyType} setSelected={setProxyType} />
         {isSelf && !identityEditingPaused && (
           <CommonAnimationOpacity elementClasses="tw-ml-auto tw-shrink-0">
             <Button
               variant="primary"
-              size="md"
+              size={isPhone ? "sm" : "md"}
+              className={
+                isPhone
+                  ? "tw-h-[38px] tw-gap-1.5 max-[375px]:tw-px-2"
+                  : undefined
+              }
               onClick={() => onModeChange(ProxyMode.CREATE)}
             >
               <svg
-                className="tw-w-5 tw-h-5 -tw-ml-1"
+                className="-tw-ml-0.5 tw-size-4"
                 viewBox="0 0 24 24"
                 fill="none"
                 aria-hidden="true"
-                xmlns="http://www.w3.org/2000/svg">
+                xmlns="http://www.w3.org/2000/svg"
+              >
                 <path
                   d="M12 5V19M5 12H19"
                   stroke="currentColor"
@@ -67,7 +79,7 @@ export default function ProxyList({
                   strokeLinejoin="round"
                 />
               </svg>
-              <span>Assign Proxy</span>
+              <span>{t(locale, "user.proxy.assign")}</span>
             </Button>
           </CommonAnimationOpacity>
         )}
@@ -76,10 +88,10 @@ export default function ProxyList({
         proxyType
       ) && (
         <div>
-          <p className="tw-mt-5 tw-mb-[18px] tw-text-xl tw-font-semibold tw-leading-7 tw-tracking-tight tw-text-iron-50">
-            Received proxies
+          <p className="tw-m-0 tw-mb-5 tw-mt-8 tw-text-xl tw-font-semibold tw-text-iron-100">
+            {t(locale, "user.proxy.received")}
           </p>
-          <div className="tw-flex tw-flex-col tw-gap-6">
+          <div className="tw-flex tw-flex-col tw-gap-7">
             {receivedProfileProxies.length ? (
               receivedProfileProxies.map((profileProxy) => (
                 <ProxyListItem
@@ -91,7 +103,10 @@ export default function ProxyList({
               ))
             ) : (
               <div className="tw-py-4 tw-text-sm tw-italic tw-text-iron-500">
-                {loading ? "Loading proxies..." : "No received proxies"}
+                {t(
+                  locale,
+                  loading ? "user.proxy.loading" : "user.proxy.noReceived"
+                )}
               </div>
             )}
           </div>
@@ -100,11 +115,11 @@ export default function ProxyList({
       {[ProfileProxyListType.ALL, ProfileProxyListType.GRANTED].includes(
         proxyType
       ) && (
-        <div className="tw-pt-4">
-          <p className="tw-mt-5 tw-mb-[18px] tw-text-xl tw-font-semibold tw-leading-7 tw-tracking-tight tw-text-iron-50">
-            Granted proxies
+        <div>
+          <p className="tw-m-0 tw-mb-5 tw-mt-12 tw-text-xl tw-font-semibold tw-text-iron-100">
+            {t(locale, "user.proxy.granted")}
           </p>
-          <div className="tw-flex tw-flex-col tw-gap-6">
+          <div className="tw-flex tw-flex-col tw-gap-7">
             {grantedProfileProxies.length ? (
               grantedProfileProxies.map((profileProxy) => (
                 <ProxyListItem
@@ -116,7 +131,10 @@ export default function ProxyList({
               ))
             ) : (
               <div className="tw-py-4 tw-text-sm tw-italic tw-text-iron-500">
-                {loading ? "Loading proxies..." : "No granted proxies"}
+                {t(
+                  locale,
+                  loading ? "user.proxy.loading" : "user.proxy.noGranted"
+                )}
               </div>
             )}
           </div>

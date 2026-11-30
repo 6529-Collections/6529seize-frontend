@@ -12,6 +12,14 @@ import { commonApiPost } from "@/services/api/common-api";
 import { AuthContext } from "@/components/auth/Auth";
 import { ReactQueryWrapperContext } from "@/components/react-query-wrapper/ReactQueryWrapper";
 import { getToastErrorDetails } from "@/helpers/toast.helpers";
+import { TimeMode } from "@/components/utils/time/common-time-select.helpers";
+import useIsMobileLayoutViewport from "@/hooks/useIsMobileLayoutViewport";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/profile-proxy";
+import ProxyTimeModeSheet, {
+  useProxyTimeModeSheet,
+} from "../ProxyTimeModeSheet";
 
 export default function ProxyCreateAction({
   profileProxy,
@@ -23,10 +31,33 @@ export default function ProxyCreateAction({
   readonly onCancel?: (() => void) | undefined;
 }) {
   const { setToast, requestAuth } = useContext(AuthContext);
+  const locale = useBrowserLocale();
   const { onProfileProxyModify } = useContext(ReactQueryWrapperContext);
-  const [selectedActionType, setSelectedActionType] =
-    useState<ApiProfileProxyActionType | null>(null);
+  const [config, setConfig] = useState<{
+    readonly type: ApiProfileProxyActionType;
+    readonly open: boolean;
+    readonly inSheet: boolean;
+  } | null>(null);
+  const [timeMode, setTimeMode] = useState<TimeMode>(TimeMode.HOURS);
+  const isMobile = useIsMobileLayoutViewport();
+  const selectedActionType = config?.open === true ? config.type : null;
+  const isSheetOpen = config?.inSheet === true && config.open;
+  const sheetView = useProxyTimeModeSheet(isSheetOpen);
 
+  const selectConfig = (actionType: ApiProfileProxyActionType) => {
+    sheetView.reset();
+    setTimeMode(TimeMode.HOURS);
+    // Keep the same form mounted if the viewport crosses the breakpoint.
+    setConfig({ type: actionType, open: true, inSheet: isMobile });
+  };
+  const closeConfig = () => {
+    // Keep the title and fields available to the sheet during its exit animation.
+    setConfig((current) =>
+      current?.inSheet ? { ...current, open: false } : null
+    );
+  };
+  const finishClosingConfig = () =>
+    setConfig((current) => (current?.open === true ? current : null));
   const [submitting, setSubmitting] = useState(false);
 
   const createProxyActionMutation = useMutation({
@@ -56,27 +87,25 @@ export default function ProxyCreateAction({
         details: getToastErrorDetails(error),
       });
     },
-    onSettled: () => {
-      setSubmitting(false);
-    },
   });
 
   const onSubmit = async (action: CreateProxyAction) => {
     setSubmitting(true);
-    const { success } = await requestAuth();
-    if (!success) {
+    try {
+      const { success } = await requestAuth();
+      if (!success) return;
+      await createProxyActionMutation.mutateAsync(action);
+    } finally {
       setSubmitting(false);
-      return;
     }
-    await createProxyActionMutation.mutateAsync(action);
   };
 
   return (
     <div>
       <CommonChangeAnimation>
-        {!selectedActionType ? (
+        {selectedActionType === null || isSheetOpen ? (
           <ProxyCreateActionSelectType
-            setSelectedActionType={setSelectedActionType}
+            setSelectedActionType={selectConfig}
             currentActions={profileProxy.actions}
             onCancel={onCancel}
           />
@@ -86,11 +115,34 @@ export default function ProxyCreateAction({
               selectedActionType={selectedActionType}
               submitting={submitting}
               onSubmit={onSubmit}
-              onCancel={() => setSelectedActionType(null)}
+              onCancel={closeConfig}
             />
           </div>
         )}
       </CommonChangeAnimation>
+      {config?.inSheet === true && (
+        <ProxyTimeModeSheet
+          isOpen={config.open}
+          title={t(locale, `user.proxy.action.${config.type}`)}
+          onClose={closeConfig}
+          onAfterLeave={finishClosingConfig}
+          busy={submitting}
+          timeMode={timeMode}
+          onTimeModeChange={setTimeMode}
+          view={sheetView}
+        >
+          <ProxyCreateActionConfig
+            selectedActionType={config.type}
+            submitting={submitting}
+            onSubmit={onSubmit}
+            onCancel={closeConfig}
+            inSheet
+            timeMode={timeMode}
+            onTimeModeChange={setTimeMode}
+            onTimeModeClick={sheetView.openTimeMode}
+          />
+        </ProxyTimeModeSheet>
+      )}
     </div>
   );
 }
