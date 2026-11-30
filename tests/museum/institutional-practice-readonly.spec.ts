@@ -196,6 +196,8 @@ test.describe("Museum institutional-practice essays @surface @large @readonly", 
   test("opens A field of practice from the essays index", async ({ page }) => {
     await withDiagnostics(page, async () => {
       await openMuseumAcceptanceRoute(page, ESSAYS_PATH);
+      await expectMuseumNavigation(page, { label: "Essays", exact: true });
+      await page.evaluate(() => document.fonts.ready);
       await page
         .getByRole("link", { name: FIELD_OF_PRACTICE.title, exact: true })
         .first()
