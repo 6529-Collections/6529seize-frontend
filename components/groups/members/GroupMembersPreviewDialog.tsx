@@ -26,7 +26,7 @@ import GroupCardConfigs from "@/components/groups/page/list/card/GroupCardConfig
 import { QueryKey } from "@/components/react-query-wrapper/ReactQueryWrapper";
 import type { ApiCommunityMemberOverview } from "@/generated/models/ApiCommunityMemberOverview";
 import type { ApiCommunityMembersPage } from "@/generated/models/ApiCommunityMembersPage";
-import type { ApiGroupFull } from "@/generated/models/ApiGroupFull";
+import type { ApiGroupDetails } from "@/generated/models/ApiGroupDetails";
 import { formatGroupMembersCount } from "@/helpers/groups/group-members-count";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatInteger } from "@/i18n/format";
@@ -65,7 +65,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
 }
 
-function hasRenderableSavedGroupCriteria(group: ApiGroupFull): boolean {
+function hasRenderableSavedGroupCriteria(group: ApiGroupDetails): boolean {
   const criteria = (group as { readonly group?: unknown }).group;
   if (!isRecord(criteria)) {
     return false;
