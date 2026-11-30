@@ -1,6 +1,5 @@
 "use client";
 
-import { Capacitor } from "@capacitor/core";
 import {
   ArrowLeftIcon,
   InformationCircleIcon,
@@ -35,6 +34,8 @@ interface E2eeConversationHeaderProps {
   readonly searchPanelId: string;
   readonly onToggleSearch: () => void;
   readonly onOpenInfo: () => void;
+  /** The conversation list this chat returns to. */
+  readonly backHref?: string | undefined;
 }
 
 export function E2eeConversationHeader({
@@ -44,11 +45,11 @@ export function E2eeConversationHeader({
   searchPanelId,
   onToggleSearch,
   onOpenInfo,
+  backHref = getEncryptedMessagesRoute(),
 }: E2eeConversationHeaderProps) {
   const locale = useBrowserLocale();
   const router = useRouter();
   const { isCapacitor } = useCapacitor();
-  const backHref = getEncryptedMessagesRoute();
   const title = getConversationTitle(locale, conversation, selfProfileId);
   const peer = getDmPeer(conversation, selfProfileId);
   const unpaired = isUnpairedDm(conversation, selfProfileId);
@@ -65,16 +66,18 @@ export function E2eeConversationHeader({
       <Link
         href={backHref}
         onNavigate={(event) => {
-          if (
-            (isCapacitor && Capacitor.getPlatform() !== "ios") ||
-            !window.matchMedia(PHONE_WAVES_LAYOUT_QUERY).matches
-          ) {
+          if (!window.matchMedia(PHONE_WAVES_LAYOUT_QUERY).matches) {
             return;
           }
           event.preventDefault();
           runPhoneChevronBackTransition(backHref, () => router.push(backHref));
         }}
-        aria-label={t(locale, "e2ee.conversation.back")}
+        aria-label={t(
+          locale,
+          backHref === getEncryptedMessagesRoute()
+            ? "e2ee.conversation.back"
+            : "e2ee.conversation.backToMessages"
+        )}
         className={`tw-flex tw-size-9 tw-flex-shrink-0 tw-items-center tw-justify-center tw-rounded-lg tw-text-iron-300 tw-no-underline hover:tw-bg-iron-900 hover:tw-text-iron-50 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400 ${isCapacitor ? "" : "lg:tw-hidden"}`}
       >
         <ArrowLeftIcon aria-hidden="true" className="tw-size-5" />

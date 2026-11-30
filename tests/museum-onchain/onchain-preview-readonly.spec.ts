@@ -100,11 +100,12 @@ test.describe("on-chain Museum preview", () => {
     await expect(
       figure.getByRole("img", { name: /cobalt blue and warm white/u })
     ).toBeVisible({ timeout: 60_000 });
-    // The credit names the license; the rights line says some uses are
-    // refused and links to the PRV_RIGHTS record.
+    // The credit names the license; the rights line names the refused uses
+    // and links to the PRV_RIGHTS record.
     await expect(
-      figure.getByText(/^CC BY-NC 4\.0, with some uses refused\./u)
+      figure.getByText(/Licensed under CC BY-NC 4\.0\.$/u)
     ).toBeVisible();
+    await expect(figure.getByText(/^Refused uses: [^.]+\./u)).toBeVisible();
     await expect(
       figure.getByRole("link", { name: "Full rights statement" })
     ).toBeVisible();

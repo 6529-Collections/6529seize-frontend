@@ -7,9 +7,17 @@
 //   PROVENANCE_FORK_RPC=http://127.0.0.1:8546 6529 run test __tests__/lib/provenance-governance/fork.test.ts
 //
 // It builds and checks SafeTxs against the real test Safe and registry state, simulates them with
-// eth_simulateV1, signs with a mock wallet and posts to a mock service. No key signs anything and
-// nothing reaches Sepolia or the Safe Transaction Service.
-import type { Address } from "viem";
+// eth_simulateV1, signs with a key made for the test and posts to a mock service. That key becomes
+// a Safe owner on the fork only; nothing reaches Sepolia or the Safe Transaction Service.
+import {
+  encodeFunctionData,
+  keccak256,
+  parseAbi,
+  stringToBytes,
+  type Address,
+  type Hex,
+} from "viem";
+import { privateKeyToAccount } from "viem/accounts";
 import { makeClient } from "@/lib/provenance-core/client";
 import { registryPins } from "@/lib/provenance-core/config/registries";
 import {
@@ -17,17 +25,37 @@ import {
   checkBeforeSigning,
   proposeToTxService,
 } from "@/lib/provenance-core/governance";
+import { checkRegistry } from "@/lib/provenance-core/registry";
 import { readSafe } from "@/lib/provenance-core/safeInfo";
 import { simulatePlan } from "@/lib/provenance-core/simulate";
 import { signWithWallet } from "@/lib/provenance-governance/wallet";
 
 const RPC = process.env["PROVENANCE_FORK_RPC"];
 const run = RPC ? describe : describe.skip;
-const pin = { ...registryPins[1]!, chainId: 31337 };
+const pin = { ...registryPins[0]!, chainId: 31337 };
 
 run("governance flow on a fork", () => {
   jest.setTimeout(120_000);
   const client = makeClient(31337, RPC ?? "");
+
+  it("recognizes every pinned registry's build and passes the checks before signing", async () => {
+    // The package pins the v1.0.0-beta.1 registry the Museum publishes to.
+    for (const p of registryPins.map((x) => ({ ...x, chainId: 31337 }))) {
+      const reg = await checkRegistry(client, p.registry, { chainId: 31337 });
+      expect([p.name, reg.build?.name]).toEqual([p.name, "v1.0.0-beta.1"]);
+      const safe = (await readSafe(client, p.safe))!;
+      const [g] = buildGovernanceSafeTxs(p, [{ kind: "freeze" }], safe.nonce);
+      const check = await checkBeforeSigning(
+        client,
+        p,
+        safe.owners[0] as Address,
+        g!
+      );
+      expect([p.name, check.problems]).toEqual([p.name, []]);
+      expect(check.decoded.map((c) => c.functionName)).toEqual(["freeze"]);
+      expect(check.risk).toBe("high");
+    }
+  });
 
   it("checks, simulates, signs and proposes a publisher grant and a registration batch", async () => {
     const safe = (await readSafe(client, pin.safe))!;
@@ -70,17 +98,76 @@ run("governance flow on a fork", () => {
     expect(sim.txs.map((t) => t.ok)).toEqual([true]);
     expect(sim.txs.map((t) => t.safeTxHash)).toEqual(txs.map((g) => g.hash));
 
+    // The Safe's owners' keys are not here, and the package recovers every signature, so a key
+    // made for the test becomes an owner on the fork only. Safe takes addOwnerWithThreshold from
+    // the Safe itself, which Anvil impersonates; the Safe's nonce does not change.
+    const account = privateKeyToAccount(
+      keccak256(stringToBytes("6529.io provenance governance fork signer"))
+    );
+    const rpc = (method: string, params: unknown[]) =>
+      client.request({ method, params } as never);
+    await rpc("anvil_impersonateAccount", [pin.safe]);
+    try {
+      await rpc("anvil_setBalance", [pin.safe, "0xde0b6b3a7640000"]);
+      const added = (await rpc("eth_sendTransaction", [
+        {
+          from: pin.safe,
+          to: pin.safe,
+          data: encodeFunctionData({
+            abi: parseAbi([
+              "function addOwnerWithThreshold(address owner, uint256 _threshold)",
+            ]),
+            functionName: "addOwnerWithThreshold",
+            args: [account.address, BigInt(safe.threshold)],
+          }),
+        },
+      ])) as Hex;
+      expect(
+        (await client.waitForTransactionReceipt({ hash: added })).status
+      ).toBe("success");
+    } finally {
+      await rpc("anvil_stopImpersonatingAccount", [pin.safe]);
+    }
+
     const wallet = {
-      request: async ({ method }: { method: string }) =>
-        method === "eth_chainId" ? "0x7a69" : "0xplaceholder",
+      request: async ({
+        method,
+        params,
+      }: {
+        method: string;
+        params?: unknown;
+      }) => {
+        if (method === "eth_chainId") return "0x7a69";
+        const typed = JSON.parse((params as [string, string])[1]);
+        const { EIP712Domain: _domain, ...types } = typed.types;
+        return account.signTypedData({
+          domain: typed.domain,
+          types,
+          primaryType: typed.primaryType,
+          message: typed.message,
+        });
+      },
     };
-    const signature = await signWithWallet(wallet, signer, pin, txs[0]!);
+    const { signature, check } = await signWithWallet(
+      client,
+      wallet,
+      account.address,
+      pin,
+      txs[0]!
+    );
+    expect(check.checked.safeTxHash).toBe(txs[0]!.hash);
+    expect(check.knownBuild).toBe(true);
+    expect(check.decoded.map((c) => c.functionName)).toEqual([
+      "registerRecordType",
+      "registerRecordType",
+      "setPublisher",
+    ]);
     const posted: string[] = [];
     await proposeToTxService({
       serviceUrl: "https://service.invalid",
-      pin,
-      g: txs[0]!,
-      sender: signer,
+      pin: check.checked.pin,
+      g: check.checked.safeTx,
+      sender: check.checked.signer,
       signature,
       fetchImpl: (async (url: string) => {
         posted.push(url);
