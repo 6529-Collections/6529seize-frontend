@@ -7217,6 +7217,89 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiCompetitionError"
+  /consolidations:
+    get:
+      tags:
+        - Consolidations
+      summary: List wallet consolidation groups
+      description: >-
+        Lists multi-wallet consolidation groups in descending order of boosted
+        TDH. Follow the returned next URL to read the next page.
+      operationId: getConsolidations
+      security: []
+      parameters:
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 1
+            minimum: 1
+            maximum: 1000000
+        - name: page_size
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 2000
+            minimum: 1
+            maximum: 2000
+        - name: block
+          in: query
+          required: false
+          description: Include only stored groups with a block at or below this number.
+          schema:
+            type: integer
+            format: int64
+            minimum: 0
+      responses:
+        "200":
+          description: A page of wallet consolidation groups
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiConsolidationsPage"
+        "400":
+          description: The block filter must be a single non-negative integer
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+  /consolidations/{wallet}:
+    get:
+      tags:
+        - Consolidations
+      summary: Get the consolidation group or registrations for a wallet
+      description: >-
+        By default, data contains the addresses in the wallet's current
+        consolidation group, or just the requested address if the wallet has no
+        group. With show_incomplete=true, data contains all stored registrations
+        directly involving the wallet, including confirmed and unconfirmed
+        pairs. In both modes, count is the number of returned entries, page is
+        always 1 and next is always null.
+      operationId: getConsolidationsForWallet
+      security: []
+      parameters:
+        - name: wallet
+          in: path
+          required: true
+          description: Ethereum wallet address
+          schema:
+            type: string
+        - name: show_incomplete
+          in: query
+          required: false
+          description: Return registration rows when set to true.
+          schema:
+            type: boolean
+            default: false
+      responses:
+        "200":
+          description: Wallet addresses or registration rows, depending on show_incomplete
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiConsolidationsForWalletResponse"
   /content-moderation/checks/access:
     get:
       tags:
@@ -31966,6 +32049,28 @@ components:
       enum:
         - boosted
         - unboosted
+    ApiConsolidation:
+      type: object
+      required:
+        - consolidation_display
+        - consolidation_key
+        - wallets
+        - primary
+      properties:
+        consolidation_display:
+          type: string
+          description: Display label for the consolidation group.
+        consolidation_key:
+          type: string
+          description: Key identifying the consolidation group.
+        wallets:
+          type: array
+          items:
+            type: string
+        primary:
+          type: string
+          nullable: true
+          description: Highest-boosted-TDH wallet in the group, when available.
     ApiConsolidationPolicy:
       type: object
       required:
@@ -31992,6 +32097,95 @@ components:
         four_wallet_signing_opens_at:
           type: string
           description: Guided signing opens ten minutes after the activation cutoff.
+    ApiConsolidationRegistration:
+      type: object
+      required:
+        - created_at
+        - block
+        - wallet1
+        - wallet2
+        - confirmed
+        - wallet1_registered_at
+        - wallet2_registered_at
+        - wallet1_display
+        - wallet2_display
+      properties:
+        created_at:
+          type: string
+          description: ISO 8601 timestamp when the row was created.
+        block:
+          type: integer
+          format: int64
+          description: Block number stored for the registration pair.
+        wallet1:
+          type: string
+          description: Address that registered the first link in the pair.
+        wallet2:
+          type: string
+          description: Recipient address of the first link in the pair.
+        confirmed:
+          type: boolean
+          description: Whether wallet2 also registered a link back to wallet1.
+        wallet1_registered_at:
+          type: integer
+          format: int64
+          nullable: true
+          description: >-
+            Unix timestamp in seconds of the latest wallet1 registration, if
+            recorded.
+        wallet2_registered_at:
+          type: integer
+          format: int64
+          nullable: true
+          description: >-
+            Unix timestamp in seconds of the latest wallet2 registration, if
+            recorded.
+        wallet1_display:
+          type: string
+          nullable: true
+          description: ENS display name for wallet1, if available.
+        wallet2_display:
+          type: string
+          nullable: true
+          description: ENS display name for wallet2, if available.
+    ApiConsolidationRegistrationsPage:
+      type: object
+      required:
+        - data
+      allOf:
+        - $ref: "#/components/schemas/ApiPageWithNextUriBase"
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/ApiConsolidationRegistration"
+    ApiConsolidationsForWalletResponse:
+      oneOf:
+        - $ref: "#/components/schemas/ApiConsolidationWalletsPage"
+        - $ref: "#/components/schemas/ApiConsolidationRegistrationsPage"
+    ApiConsolidationsPage:
+      type: object
+      required:
+        - data
+      allOf:
+        - $ref: "#/components/schemas/ApiPageWithNextUriBase"
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/ApiConsolidation"
+    ApiConsolidationWalletsPage:
+      type: object
+      required:
+        - data
+      allOf:
+        - $ref: "#/components/schemas/ApiPageWithNextUriBase"
+      properties:
+        data:
+          type: array
+          minItems: 1
+          items:
+            type: string
     ApiContentModerationAuditEntry:
       type: object
       required:
@@ -33936,6 +34130,20 @@ components:
           type: boolean
         message:
           type: string
+    ApiDistributionGitHubPublication:
+      type: object
+      required:
+        - folder
+        - photos_changed
+      properties:
+        folder:
+          type: string
+          description: GitHub folder from the last recorded publication
+        photos_changed:
+          type: boolean
+          description: >-
+            Whether the current ordered photo list differs from the last
+            recorded publication
     ApiDmDropsUnreadCount:
       type: object
       required:
@@ -49048,6 +49256,14 @@ components:
           type: integer
           format: int64
           description: Total count in the Airdrop - Team phase
+        github_publication:
+          nullable: true
+          description: >-
+            Last recorded GitHub publication, or null if there is no receipt. If
+            GitHub accepted a publish but the receipt could not be saved, this
+            value can lag GitHub until a retry succeeds.
+          allOf:
+            - $ref: "#/components/schemas/ApiDistributionGitHubPublication"
     DistributionPhasesPage:
       type: object
       required:

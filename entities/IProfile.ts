@@ -346,16 +346,6 @@ export interface ApiCreateOrUpdateProfileRequest {
   banner_2?: string | undefined;
 }
 
-export interface WalletConsolidationState {
-  readonly created_at: Date;
-  readonly block: number;
-  readonly wallet1: string;
-  readonly wallet2: string;
-  readonly confirmed: 0 | 1;
-  readonly wallet1_display: string | null;
-  readonly wallet2_display: string | null;
-}
-
 export interface ApiCreateOrUpdateProfileCicStatement extends Omit<
   ApiCreateProfileCicStatement,
   "statement_group"
