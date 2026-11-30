@@ -184,10 +184,12 @@ test.describe("Embedded wave preview sandbox @auth @local-only", () => {
       el.style.width = "230px";
       el.style.maxWidth = "100%";
     });
-    await expect(card.locator(":scope > div")).toHaveCSS(
-      "flex-direction",
-      "column"
-    );
+    await expect(
+      page
+        .getByRole("region", { name: "Wave chat file upload area" })
+        .getByTestId("marketplace-preview-unavailable")
+        .locator(":scope > div")
+    ).toHaveCSS("flex-direction", "column");
     const titleBox = await card
       .getByTestId("marketplace-fallback-title")
       .boundingBox();
