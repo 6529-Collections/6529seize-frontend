@@ -1,3 +1,8 @@
+import {
+  memeLabCard,
+  memeLabMarketData,
+  memeLabStats,
+} from "@/__tests__/fixtures/memeLabFixtures";
 import { expect, test } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import path from "node:path";
@@ -68,61 +73,32 @@ const captured = (bid: boolean, index = 0) => ({
   caveats: [],
 });
 
-const nft = {
+const nft = memeLabCard({
   id: 70,
   contract: LAB,
   name: asset.name,
   artist: "Lab artist",
   artist_seize_handle: "",
   description: "An edition from Meme Lab.",
-  image: asset.image_url,
-  animation: "",
-  icon: asset.image_url,
-  thumbnail: asset.image_url,
-  scaled: asset.image_url,
-  mint_date: "2024-01-01T00:00:00Z",
-  created_at: "2024-01-01T00:00:00Z",
-  token_type: "ERC1155",
-  supply: 100,
-  mint_price: 0,
-  collection: "Meme Lab",
-  meme_references: [],
-  uri: "",
-  has_distribution: false,
-  market_cap: 0,
-  floor_price: 0,
-  highest_offer: 0,
-  total_volume_last_24_hours: 0,
-  total_volume_last_7_days: 0,
-  total_volume_last_1_month: 0,
-  total_volume: 0,
+  media: {
+    image: asset.image_url,
+    icon: asset.image_url,
+    thumbnail: asset.image_url,
+    scaled: asset.image_url,
+  },
+  mint_date: Date.UTC(2024, 0, 1),
+  created_at: Date.UTC(2024, 0, 1),
+  market_data: memeLabMarketData(),
   metadata: { attributes: [], image_details: { format: "JPEG" } },
-};
-const meta = {
-  id: 70,
-  metadata_collection: "Meme Lab",
-  name: asset.name,
-  website: "",
-  meme_references: [],
-  edition_size: 100,
-  edition_size_rank: 1,
-  collection_size: 100,
-  museum_holdings: 0,
-  museum_holdings_rank: 1,
-  edition_size_cleaned: 100,
-  edition_size_cleaned_rank: 1,
-  hodlers: 40,
-  hodlers_rank: 1,
-  percent_unique: 0.4,
-  percent_unique_rank: 1,
-  percent_unique_cleaned: 0.4,
-  percent_unique_cleaned_rank: 1,
-  burnt: 0,
-  edition_size_not_burnt: 100,
-  edition_size_not_burnt_rank: 1,
-  percent_unique_not_burnt: 0.4,
-  percent_unique_not_burnt_rank: 1,
-};
+  stats: memeLabStats({
+    metadata_collection: "Meme Lab",
+    collection_size: 100,
+    hodlers: 40,
+    percent_unique: 0.4,
+    percent_unique_not_burnt: 0.4,
+    percent_unique_cleaned: 0.4,
+  }),
+});
 
 test("Meme Lab shares card trading actions and market navigation before wallet connection", async ({
   page,
@@ -164,10 +140,10 @@ test("Meme Lab shares card trading actions and market navigation before wallet c
         path: path.resolve("public/the-memes-4.jpeg"),
         contentType: "image/jpeg",
       });
-    if (url.pathname === "/api/lab_extended_data")
-      return route.fulfill({ json: { data: [meta], count: 1 } });
-    if (url.pathname === "/api/nfts_memelab")
-      return route.fulfill({ json: { data: [nft], count: 1 } });
+    if (url.pathname === "/api/meme-labs")
+      return route.fulfill({
+        json: { data: [nft], count: 1, page: 1, next: null },
+      });
     if (url.pathname === "/api/collect/assets") {
       lookups.push(url.searchParams.get("family") ?? "");
       return route.fulfill({
