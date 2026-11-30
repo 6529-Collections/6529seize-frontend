@@ -454,12 +454,82 @@ describe("the /desktop pages", () => {
       "The Windows uninstaller is not signed yet",
       "takes over <code",
       "core6529://",
-      "minting, delegation and market trades are not sent to your wallet from the app",
       "There is no Linux version yet. It comes later.",
       "Macs with Apple silicon only",
     ]) {
       expect(html).toContain(text);
     }
+  });
+
+  it("scope the browser wallet entries to the version they describe", () => {
+    const html = renderToStaticMarkup(DesktopKnownIssuesRoute()).replaceAll(
+      "&#x27;",
+      "'"
+    );
+    // Each entry, from its heading to the next one.
+    const entry = (number: number) => {
+      const start = html.indexOf(`>${number}. `);
+      return html.slice(start, html.indexOf(`>${number + 1}. `, start));
+    };
+    const scope =
+      "This applies to a profile that signed in with a browser wallet, in every version so far. The app shows its version in its title bar.";
+
+    const actions = entry(3);
+    expect(actions).toContain(">3. Some actions continue in your browser<");
+    expect(actions).toContain(scope);
+    expect(actions).toContain(
+      "Up to 0.1.0-rc.3, the app sends no transactions to your wallet, such as minting, delegations and market trades. Continue them on 6529.io in your browser."
+    );
+    expect(actions).toContain(
+      "From 0.1.0-rc.4, you start these in the app and approve them in your browser wallet:"
+    );
+    // The rc.4 actions are a list, one plain group per item.
+    const items = [...actions.matchAll(/<li[^>]*>(.*?)<\/li>/g)].map(
+      (match) => match[1]
+    );
+    expect(items).toEqual([
+      "Minting and NFTs: minting The Memes and NextGen, transferring your 6529 NFTs, and topping up your Memes subscription.",
+      "Delegations: registering, changing and revoking them, and locking a collection or use case.",
+      "Waves: posting where a wave asks you to sign, and accepting a wave's terms.",
+      "Decisions and The Memes: voting and adding entries in decisions, and submitting artwork to The Memes, on waves that have not moved to the 6529 Network.",
+      "Messages: turning on signed messages, and letting this computer send and read encrypted messages.",
+      "Your profile site: publishing it.",
+    ]);
+    expect(actions).toContain(
+      "Market trades still continue in your browser, and so do the changes in entry 4."
+    );
+
+    const network = entry(4);
+    expect(network).toContain(
+      ">4. Changes on the 6529 Network continue in your browser<"
+    );
+    // The applicability line is stated once, in entry 3.
+    expect(network).not.toContain(scope);
+    expect(network).toContain(
+      "Like entry 3, this applies to a profile that signed in with a browser wallet."
+    );
+    expect(network).toContain(
+      "On waves that have moved to the 6529 Network, votes, poll answers and entries don't work in the app yet, and neither does editing your identity on the 6529 Network."
+    );
+    expect(network).toMatch(
+      /From 0\.1\.0-rc\.4, the app shows <strong[^>]*>Continue in your browser<\/strong> for them; up to 0\.1\.0-rc\.3, they also continue in your browser\./
+    );
+    expect(network).toContain("A later version adds this to the app.");
+
+    // Actions in plain words, not the request types behind them.
+    for (const text of [actions, network]) {
+      expect(text).not.toMatch(
+        /signatures|signed drops|set list|typed data|contracts/i
+      );
+    }
+    // The lists take the paragraphs' size, not the body's smaller size on
+    // narrow screens (globals.css).
+    expect(html).toMatch(/<article class="[^"]*\btw-text-base\b[^"]*">/);
+    // The entries stay numbered in order after the new one.
+    const headings = [...html.matchAll(/<h3[^>]*>(?:<[^>]+>)*\s*(\d+)\./g)].map(
+      (match) => Number(match[1])
+    );
+    expect(headings).toEqual([1, 2, 3, 4, 5, 6, 7]);
   });
 
   it("list every release under its own anchor, with downloads for the newest only", async () => {
