@@ -1,4 +1,11 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { focusManager } from "@tanstack/react-query";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import ChainIdentityPage from "@/components/chain-identity/ChainIdentityPage";
 import { chainGateway } from "@/lib/chain-identity/gateway";
 import { draftOperation, submitAndAwait } from "@/lib/chain-identity/operation";
@@ -25,6 +32,7 @@ jest.mock("@/lib/chain-identity/gateway", () => ({
   chainGateway: {
     getIdentityByWallet: jest.fn(),
     getOps: jest.fn(),
+    getStatus: jest.fn(),
     getState: jest.fn(),
     getHandle: jest.fn(),
     getDoc: jest.fn(),
@@ -65,6 +73,8 @@ beforeEach(() => {
     ruleVersion: 6,
     currencyAsset: ASSET,
   });
+  // Rule version 6: identities hold money and pay for their own changes.
+  gateway["getStatus"]!.mockResolvedValue({ ruleVersion: 6 });
   gateway["getState"]!.mockResolvedValue({
     valueFields: { amount: "2000000000000000000" },
   });
@@ -267,4 +277,122 @@ it("holds the move's own fee back when moving all of a wallet's $fake6529", asyn
     ([request]) => (request as { body: { amount: string } }).body.amount
   );
   expect(amounts).toEqual(["2000000000000000000", "1999999000000000000"]);
+});
+
+describe("who pays, by the chain's rule version", () => {
+  const OLD_EMPTY =
+    "Your identity has no $fake6529 yet, so it can't pay for changes. Get $fake6529 for this wallet, then move it to your identity.";
+  const NEW_EMPTY =
+    "This wallet has no $fake6529 yet, so it can't pay for your changes. Get $fake6529 for it.";
+  const OLD_IDENTITY_HINT = "Fees for your identity's changes come from here.";
+  const NEW_IDENTITY_HINT =
+    "$fake6529 left on your identity. It pays for a change only if it covers the whole fee.";
+  const NEW_WALLET_HINT =
+    "Pays for your changes when what is left on your identity doesn't cover the fee.";
+
+  beforeEach(() => {
+    gateway["getIdentityByWallet"]!.mockResolvedValue({
+      principalId: PRINCIPAL,
+      handle: "tester_one",
+      wallets: [WALLET],
+      profile: null,
+    });
+  });
+
+  // Nothing on the identity, and nothing on the wallet either.
+  const bothEmpty = () =>
+    gateway["getState"]!.mockResolvedValue({ value: null, valueFields: null });
+
+  it("offers the move to the identity, with today's copy, before the switch", async () => {
+    render(<ChainIdentityPage />);
+    expect(
+      await screen.findByRole("button", { name: "Move to identity" })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "Your identity pays the fees for its own changes. Move $fake6529 from this wallet to your identity. The fee for the move comes from this wallet."
+      )
+    ).toBeInTheDocument();
+    expect(screen.getByText(OLD_IDENTITY_HINT)).toBeInTheDocument();
+  });
+
+  it("shows today's empty notice before the switch", async () => {
+    bothEmpty();
+    render(<ChainIdentityPage />);
+    expect(await screen.findByText(OLD_EMPTY)).toBeInTheDocument();
+    expect(screen.queryByText(NEW_EMPTY)).not.toBeInTheDocument();
+  });
+
+  it("hides the move and says the wallet pays once identities hold no money", async () => {
+    gateway["getStatus"]!.mockResolvedValue({ ruleVersion: 7 });
+    bothEmpty();
+    render(<ChainIdentityPage />);
+    expect(await screen.findByText(NEW_EMPTY)).toBeInTheDocument();
+    expect(screen.getByText(NEW_IDENTITY_HINT)).toBeInTheDocument();
+    expect(screen.getByText(NEW_WALLET_HINT)).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Move to identity" })
+    ).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Amount to move")).not.toBeInTheDocument();
+    expect(screen.queryByText(OLD_EMPTY)).not.toBeInTheDocument();
+    expect(screen.queryByText(OLD_IDENTITY_HINT)).not.toBeInTheDocument();
+  });
+
+  it("hides the move when the rule version can't be read", async () => {
+    gateway["getStatus"]!.mockRejectedValue(new Error("status unavailable"));
+    bothEmpty();
+    render(<ChainIdentityPage />);
+    expect(await screen.findByText("tester_one")).toBeInTheDocument();
+    await waitFor(() => expect(gateway["getStatus"]).toHaveBeenCalled());
+    expect(
+      screen.queryByRole("button", { name: "Move to identity" })
+    ).not.toBeInTheDocument();
+    // Neither notice claims who pays while that is unknown.
+    expect(screen.queryByText(OLD_EMPTY)).not.toBeInTheDocument();
+    expect(screen.queryByText(NEW_EMPTY)).not.toBeInTheDocument();
+    expect(screen.queryByText(OLD_IDENTITY_HINT)).not.toBeInTheDocument();
+    expect(screen.queryByText(NEW_IDENTITY_HINT)).not.toBeInTheDocument();
+  });
+
+  it("hides the move when a later status read fails", async () => {
+    render(<ChainIdentityPage />);
+    expect(
+      await screen.findByRole("button", { name: "Move to identity" })
+    ).toBeInTheDocument();
+    gateway["getStatus"]!.mockRejectedValue(new Error("status unavailable"));
+    // Coming back to the tab reads the status again.
+    act(() => {
+      focusManager.setFocused(false);
+      focusManager.setFocused(true);
+    });
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("button", { name: "Move to identity" })
+      ).not.toBeInTheDocument()
+    );
+    expect(screen.queryByText(OLD_IDENTITY_HINT)).not.toBeInTheDocument();
+    act(() => focusManager.setFocused(undefined));
+  });
+
+  it("tells a wallet with no identity what its balance pays for", async () => {
+    gateway["getStatus"]!.mockResolvedValue({ ruleVersion: 7 });
+    gateway["getIdentityByWallet"]!.mockResolvedValue(null);
+    render(<ChainIdentityPage />);
+    expect(
+      await screen.findByText(
+        "Fees for creating an identity and for wallet-only delegations come from here."
+      )
+    ).toBeInTheDocument();
+    expect(screen.queryByText(NEW_WALLET_HINT)).not.toBeInTheDocument();
+  });
+
+  it("hides the move when the status names no rule version", async () => {
+    gateway["getStatus"]!.mockResolvedValue({});
+    render(<ChainIdentityPage />);
+    expect(await screen.findByText("tester_one")).toBeInTheDocument();
+    await waitFor(() => expect(gateway["getStatus"]).toHaveBeenCalled());
+    expect(
+      screen.queryByRole("button", { name: "Move to identity" })
+    ).not.toBeInTheDocument();
+  });
 });

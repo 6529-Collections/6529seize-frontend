@@ -92,6 +92,15 @@ export interface ChainDraft {
     readonly maxFee: string;
     readonly sizeBytes: number;
   };
+  /**
+   * Who pays the fee as the head stands: the identity, while what is left on
+   * it covers the whole fee, or the signing wallet. Null when no balance
+   * pays; absent from gateways that don't say.
+   */
+  readonly feePayer?: {
+    readonly kind: string;
+    readonly account: Hex;
+  } | null;
 }
 
 export interface ChainDraftRequest {
@@ -308,12 +317,16 @@ async function request<T>(
 const lower = (value: string): string => value.toLowerCase();
 
 export const chainGateway = {
-  /** The node's status; each read stamp names the network. */
+  /**
+   * The node's status; each read stamp names the network, and ruleVersion
+   * is the rule version at the head's next slot.
+   */
   getStatus: (signal?: AbortSignal) =>
     request<
       | {
           readonly finalized?: { readonly network?: Hex };
           readonly head?: { readonly network?: Hex };
+          readonly ruleVersion?: number | null;
         }
       | undefined
     >("GET", "/v1/status", { signal }),
