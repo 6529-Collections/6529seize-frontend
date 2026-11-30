@@ -1,7 +1,9 @@
+import BodyPortalTooltip from "@/components/utils/tooltip/BodyPortalTooltip";
 import { ProfileProxyActionStatus, ProfileProxySide } from "@/entities/IProxy";
 import type { ApiProfileMin } from "@/generated/models/ApiProfileMin";
-import { Tooltip } from "react-tooltip";
 import { getScaledImageUri, ImageScale } from "@/helpers/image.helpers";
+import { buildTooltipId, TOOLTIP_STYLES } from "@/helpers/tooltip.helpers";
+import { useId } from "react";
 
 const STATUS_CLASSES: Record<ProfileProxyActionStatus, string> = {
   [ProfileProxyActionStatus.ACTIVE]: "tw-text-green",
@@ -37,11 +39,13 @@ export default function ProxyActionRowStatus({
   readonly statusOwnerProfile: ApiProfileMin;
   readonly side: ProfileProxySide;
 }) {
+  const tooltipId = buildTooltipId("proxy-status", useId());
+
   return (
     <>
-      <div
+      <span
         className="tw-inline-flex tw-items-center"
-        data-tooltip-id={`proxy-status-${statusOwnerProfile.id}`}
+        data-tooltip-id={tooltipId}
       >
         {statusOwnerProfile.pfp ? (
           <img
@@ -50,27 +54,20 @@ export default function ProxyActionRowStatus({
               ImageScale.W_AUTO_H_50
             )}
             alt="Profile picture"
-            className="tw-size-4 tw-flex-none tw-rounded tw-bg-iron-800 tw-ring-0"
+            className="tw-size-4 tw-flex-none tw-rounded tw-bg-iron-800"
           />
         ) : (
-          <div className="tw-size-4 tw-flex-none tw-rounded tw-bg-iron-800 tw-ring-0"></div>
+          <span className="tw-size-4 tw-flex-none tw-rounded tw-bg-iron-800" />
         )}
-        <div
-          className={`${STATUS_CLASSES[status]} tw-flex-none tw-pl-1.5 tw-text-[13px] tw-font-medium tw-leading-5`}
+        <span
+          className={`${STATUS_CLASSES[status]} tw-flex-none tw-pl-1.5 tw-text-[13px] tw-font-medium tw-leading-[18px]`}
         >
           {STATUS_LABELS[side][status]}
-        </div>
-      </div>
-      <Tooltip
-        id={`proxy-status-${statusOwnerProfile.id}`}
-        style={{
-          backgroundColor: "#1F2937",
-          color: "white",
-          padding: "4px 8px",
-        }}
-      >
+        </span>
+      </span>
+      <BodyPortalTooltip id={tooltipId} opacity={1} style={TOOLTIP_STYLES}>
         {statusOwnerProfile.handle}
-      </Tooltip>
+      </BodyPortalTooltip>
     </>
   );
 }

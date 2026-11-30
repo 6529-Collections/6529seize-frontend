@@ -1,0 +1,127 @@
+"use client";
+
+import {
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type MouseEventHandler,
+  type ReactNode,
+} from "react";
+import MobileWrapperDialog from "@/components/mobile-wrapper-dialog/MobileWrapperDialog";
+import CommonDropdownItem from "@/components/utils/select/dropdown/CommonDropdownItem";
+import {
+  TIME_MODE_ITEMS,
+  type TimeMode,
+} from "@/components/utils/time/common-time-select.helpers";
+
+export function useProxyTimeModeSheet(isOpen: boolean) {
+  const [timeModeHeight, setTimeModeHeight] = useState<number | null>(null);
+  const formRef = useRef<HTMLDivElement>(null);
+  const menuRef = useRef<HTMLUListElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const isTimeModeView = timeModeHeight !== null;
+
+  useLayoutEffect(() => {
+    if (!isOpen) return;
+    if (isTimeModeView) {
+      menuRef.current
+        ?.querySelector<HTMLButtonElement>('[aria-current="true"]')
+        ?.focus();
+    } else {
+      triggerRef.current?.focus({ preventScroll: true });
+      triggerRef.current = null;
+    }
+  }, [isOpen, isTimeModeView]);
+
+  const showForm = () => setTimeModeHeight(null);
+  const openTimeMode: MouseEventHandler<HTMLButtonElement> = (event) => {
+    triggerRef.current = event.currentTarget;
+    setTimeModeHeight(formRef.current?.offsetHeight ?? 0);
+  };
+  const reset = () => {
+    triggerRef.current = null;
+    showForm();
+  };
+
+  return { timeModeHeight, formRef, menuRef, openTimeMode, showForm, reset };
+}
+
+export default function ProxyTimeModeSheet({
+  title,
+  isOpen,
+  busy,
+  onClose,
+  onAfterLeave,
+  timeMode,
+  onTimeModeChange,
+  view,
+  children,
+}: {
+  readonly title: string;
+  readonly isOpen: boolean;
+  readonly busy: boolean;
+  readonly onClose: () => void;
+  readonly onAfterLeave?: (() => void) | undefined;
+  readonly timeMode: TimeMode;
+  readonly onTimeModeChange: (mode: TimeMode) => void;
+  readonly view: ReturnType<typeof useProxyTimeModeSheet>;
+  readonly children: ReactNode;
+}) {
+  const { timeModeHeight, formRef, menuRef, showForm, reset } = view;
+  const isTimeModeView = timeModeHeight !== null;
+
+  return (
+    <MobileWrapperDialog
+      isOpen={isOpen}
+      title={isTimeModeView ? "Time Mode" : title}
+      onClose={onClose}
+      onBack={isTimeModeView ? showForm : undefined}
+      onAfterLeave={() => {
+        reset();
+        onAfterLeave?.();
+      }}
+      showCloseButton={false}
+      showHeaderDivider={false}
+      headerClassName="tw-flex tw-min-h-10 tw-flex-col tw-justify-center"
+      busy={busy}
+    >
+      <div
+        className="tw-flow-root tw-min-h-[var(--proxy-sheet-h,0px)]"
+        style={
+          isTimeModeView
+            ? ({ "--proxy-sheet-h": `${timeModeHeight}px` } as CSSProperties)
+            : undefined
+        }
+      >
+        <div ref={formRef} hidden={isTimeModeView}>
+          {children}
+        </div>
+        {isTimeModeView && (
+          <ul
+            ref={menuRef}
+            role="menu"
+            aria-label="Time Mode"
+            className="tw-mx-0 tw-mb-0 tw-mt-3.5 tw-flex tw-list-none tw-flex-col tw-gap-0.5 tw-px-3 tw-pb-5"
+          >
+            {TIME_MODE_ITEMS.map((item, index) => (
+              <CommonDropdownItem
+                key={item.key}
+                item={item}
+                itemIdx={index}
+                totalItems={TIME_MODE_ITEMS.length}
+                activeItem={timeMode}
+                ariaCurrent={item.value === timeMode || undefined}
+                isMobile
+                setSelected={(mode) => {
+                  onTimeModeChange(mode);
+                  showForm();
+                }}
+              />
+            ))}
+          </ul>
+        )}
+      </div>
+    </MobileWrapperDialog>
+  );
+}

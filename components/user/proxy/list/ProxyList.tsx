@@ -9,6 +9,7 @@ import ProxyListItem from "./ProxyListItem";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
 import Button from "@/components/utils/button/Button";
 import { useIdentityEditingPaused } from "@/hooks/useIdentityMovePhase";
+import { useMediaQuery } from "@/hooks/useMediaQuery";
 
 export enum ProfileProxyListType {
   ALL = "ALL",
@@ -41,20 +42,26 @@ export default function ProxyList({
   // Every action this form offers gives REP or NIC, which move to the
   // 6529 Network at the freeze.
   const identityEditingPaused = useIdentityEditingPaused();
+  const isPhone = useMediaQuery("(max-width: 767px)");
 
   return (
     <div className="tailwind-scope tw-space-y-6">
-      <div className="tw-mt-4 tw-flex tw-w-full tw-flex-wrap tw-items-center tw-justify-between tw-gap-x-4 tw-gap-y-3 sm:tw-mt-6">
+      <div className="tw-mt-4 tw-flex tw-w-full tw-items-center tw-justify-between tw-gap-3 sm:tw-mt-6">
         <ProxyListFilters selected={proxyType} setSelected={setProxyType} />
         {isSelf && !identityEditingPaused && (
           <CommonAnimationOpacity elementClasses="tw-ml-auto tw-shrink-0">
             <Button
               variant="primary"
-              size="md"
+              size={isPhone ? "sm" : "md"}
+              className={
+                isPhone
+                  ? "tw-h-[38px] tw-gap-1.5 max-[375px]:tw-px-2"
+                  : undefined
+              }
               onClick={() => onModeChange(ProxyMode.CREATE)}
             >
               <svg
-                className="-tw-ml-1 tw-h-5 tw-w-5"
+                className="-tw-ml-0.5 tw-size-4"
                 viewBox="0 0 24 24"
                 fill="none"
                 aria-hidden="true"
@@ -77,13 +84,10 @@ export default function ProxyList({
         proxyType
       ) && (
         <div>
-          <p className="tw-mb-0 tw-mt-8 tw-text-base tw-font-semibold tw-leading-6 tw-text-iron-50">
+          <p className="tw-m-0 tw-mb-5 tw-mt-8 tw-text-xl tw-font-semibold tw-text-iron-100">
             Received proxies
           </p>
-          <p className="tw-mb-3.5 tw-mt-0.5 tw-text-[13px] tw-leading-[18px] tw-text-iron-400">
-            Profiles that let you act for them
-          </p>
-          <div className="tw-flex tw-flex-col tw-gap-4">
+          <div className="tw-flex tw-flex-col tw-gap-7">
             {receivedProfileProxies.length ? (
               receivedProfileProxies.map((profileProxy) => (
                 <ProxyListItem
@@ -105,13 +109,10 @@ export default function ProxyList({
         proxyType
       ) && (
         <div>
-          <p className="tw-mb-0 tw-mt-8 tw-text-base tw-font-semibold tw-leading-6 tw-text-iron-50">
+          <p className="tw-m-0 tw-mb-5 tw-mt-12 tw-text-xl tw-font-semibold tw-text-iron-100">
             Granted proxies
           </p>
-          <p className="tw-mb-3.5 tw-mt-0.5 tw-text-[13px] tw-leading-[18px] tw-text-iron-400">
-            Profiles you let act for you
-          </p>
-          <div className="tw-flex tw-flex-col tw-gap-4">
+          <div className="tw-flex tw-flex-col tw-gap-7">
             {grantedProfileProxies.length ? (
               grantedProfileProxies.map((profileProxy) => (
                 <ProxyListItem

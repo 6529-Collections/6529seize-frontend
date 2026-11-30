@@ -1,19 +1,17 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type MouseEventHandler } from "react";
+import { ChevronDownIcon } from "@heroicons/react/24/outline";
 import { Time } from "@/helpers/time";
 import CommonInput from "../input/CommonInput";
-import type { CommonSelectItem } from "../select/CommonSelect";
+import { NUMBER_INPUT_WITHOUT_SPIN_BUTTONS } from "../input/number-input-styles";
 import CommonDropdown from "../select/dropdown/CommonDropdown";
-import { getExpiryMillis, TimeMode } from "./common-time-select.helpers";
-
-const TIME_MODE_LABEL: Record<TimeMode, string> = {
-  [TimeMode.MINUTES]: "Minutes",
-  [TimeMode.HOURS]: "Hours",
-  [TimeMode.DAYS]: "Days",
-  [TimeMode.WEEKS]: "Weeks",
-  [TimeMode.MONTHS]: "Months",
-};
+import {
+  getExpiryMillis,
+  TIME_MODE_ITEMS,
+  TIME_MODE_LABEL,
+  TimeMode,
+} from "./common-time-select.helpers";
 
 export default function CommonTimeSelect({
   currentTime,
@@ -21,26 +19,32 @@ export default function CommonTimeSelect({
   disabled = false,
   inline = false,
   size = "md",
+  layout = "stacked",
+  timeMode: controlledTimeMode,
+  onTimeModeChange,
+  onTimeModeClick,
 }: {
   readonly currentTime: number | null;
   readonly onMillis: (millis: number) => void;
   readonly disabled?: boolean | undefined;
   readonly inline?: boolean | undefined;
   readonly size?: "sm" | "md" | undefined;
+  readonly layout?: "stacked" | "row" | undefined;
+  readonly timeMode?: TimeMode | undefined;
+  readonly onTimeModeChange?: ((mode: TimeMode) => void) | undefined;
+  readonly onTimeModeClick?: MouseEventHandler<HTMLButtonElement> | undefined;
 }) {
   const hours = currentTime
     ? +Time.millis(currentTime).diffFromNow().toHours().toFixed(0)
     : 0;
   const [value, setValue] = useState<number>(hours);
 
-  const [timeMode, setTimeMode] = useState<TimeMode>(TimeMode.HOURS);
-  const timeModeItems: CommonSelectItem<TimeMode>[] = Object.values(
-    TimeMode
-  ).map((mode) => ({
-    label: TIME_MODE_LABEL[mode],
-    value: mode,
-    key: mode,
-  }));
+  const [localTimeMode, setLocalTimeMode] = useState<TimeMode>(TimeMode.HOURS);
+  const timeMode = controlledTimeMode ?? localTimeMode;
+  const selectTimeMode = (mode: TimeMode) => {
+    if (controlledTimeMode === undefined) setLocalTimeMode(mode);
+    onTimeModeChange?.(mode);
+  };
 
   const getMillis = (): number => getExpiryMillis(timeMode, value);
 
@@ -55,11 +59,90 @@ export default function CommonTimeSelect({
     setExpiresAt(getExpiresAt());
   }, [value, timeMode]);
 
+  const timeModeTrigger = onTimeModeClick ? (
+    <button
+      type="button"
+      onClick={onTimeModeClick}
+      disabled={disabled}
+      aria-haspopup="dialog"
+      aria-label={`Time Mode: ${TIME_MODE_LABEL[timeMode]}`}
+      className={`tw-flex tw-w-full tw-items-center tw-justify-between tw-gap-2 tw-rounded-lg tw-border-0 tw-px-3 tw-text-iron-50 tw-ring-1 tw-ring-inset tw-ring-iron-700 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-[-2px] focus-visible:tw-outline-primary-400 active:tw-bg-iron-800 disabled:tw-opacity-50 ${layout === "row" ? "tw-h-11 tw-bg-iron-900 tw-text-base" : "tw-h-10 tw-bg-iron-800 tw-text-sm"}`}
+    >
+      <span className="tw-truncate">{TIME_MODE_LABEL[timeMode]}</span>
+      <ChevronDownIcon
+        className="tw-size-4 tw-flex-none tw-text-iron-400"
+        strokeWidth={2}
+        aria-hidden="true"
+      />
+    </button>
+  ) : null;
+
+  if (layout === "row") {
+    return (
+      <div className="tw-ml-auto tw-flex tw-max-w-full tw-flex-col tw-items-end tw-gap-y-2">
+        <div className="tw-flex tw-items-center tw-gap-2">
+          <div
+            className={`tw-w-[72px] [&_input]:tw-text-right ${NUMBER_INPUT_WITHOUT_SPIN_BUTTONS}`}
+          >
+            <CommonInput
+              value={value.toString()}
+              inputType="number"
+              disabled={disabled}
+              onChange={(newV) => setValue(parseInt(newV ?? "0"))}
+              placeholder="Time"
+              theme="dark"
+            />
+          </div>
+          <div className="tw-w-[124px] desktop-hover:[&_button[aria-haspopup]:enabled:hover]:tw-text-iron-50 desktop-hover:[&_button[aria-haspopup]:enabled:hover]:tw-ring-iron-600 [&_button[aria-haspopup]]:tw-bg-iron-900 [&_button[aria-haspopup]]:tw-text-iron-50 [&_button[aria-haspopup]]:tw-ring-iron-700">
+            {timeModeTrigger ?? (
+              <CommonDropdown
+                items={TIME_MODE_ITEMS}
+                activeItem={timeMode}
+                disabled={disabled}
+                filterLabel="Time Mode"
+                metrics={{ height: 44, left: 12, right: 36, text: "base" }}
+                setSelected={selectTimeMode}
+              />
+            )}
+          </div>
+        </div>
+        {!disabled && (
+          <div className="tw-flex tw-items-center tw-gap-x-1.5 tw-text-right">
+            <svg
+              className="tw-size-4 tw-flex-none tw-text-iron-400"
+              viewBox="0 0 24 24"
+              fill="none"
+              aria-hidden="true"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <path
+                d="M12 6V12L16 14M22 12C22 17.5228 17.5228 22 12 22C6.47715 22 2 17.5228 2 12C2 6.47715 6.47715 2 12 2C17.5228 2 22 6.47715 22 12Z"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+            <span className="tw-space-x-1 tw-text-[13px] tw-font-medium">
+              <span className="tw-text-iron-400">Expires At:</span>
+              <span className="tw-text-iron-300">{expiresAt}</span>
+            </span>
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  const fieldWidth = onTimeModeClick ? "tw-w-full" : "tw-w-full lg:tw-w-40";
   return (
-    <div className="tw-flex tw-flex-col tw-gap-y-3 tw-w-full">
-      <div className="tw-flex tw-flex-col md:tw-flex-row md:tw-items-center tw-gap-4">
-        <div className="tw-flex tw-flex-col sm:tw-flex-row sm:tw-items-center tw-gap-4 tw-w-full md:tw-w-auto">
-          <div className="tw-w-full lg:tw-w-40">
+    <div className="tw-flex tw-w-full tw-flex-col tw-gap-y-3">
+      <div
+        className={`tw-flex tw-flex-col tw-gap-4 ${onTimeModeClick ? "" : "md:tw-flex-row md:tw-items-center"}`}
+      >
+        <div
+          className={`tw-flex tw-w-full tw-flex-col tw-gap-4 ${onTimeModeClick ? "" : "sm:tw-flex-row sm:tw-items-center md:tw-w-auto"}`}
+        >
+          <div className={`${fieldWidth} ${NUMBER_INPUT_WITHOUT_SPIN_BUTTONS}`}>
             <CommonInput
               value={value.toString()}
               inputType="number"
@@ -70,30 +153,36 @@ export default function CommonTimeSelect({
               size={size}
             />
           </div>
-          <div className="tw-w-full lg:tw-w-40">
-            <CommonDropdown
-              items={timeModeItems}
-              activeItem={timeMode}
-              disabled={disabled}
-              dynamicPosition={false}
-              filterLabel="Time Mode"
-              theme="light"
-              size="sm"
-              setSelected={setTimeMode}
-            />
+          <div
+            className={`${fieldWidth} desktop-hover:[&_button[aria-haspopup]:enabled:hover]:tw-text-iron-50 desktop-hover:[&_button[aria-haspopup]:enabled:hover]:tw-ring-iron-600 [&_button[aria-haspopup]]:tw-bg-iron-800 [&_button[aria-haspopup]]:tw-text-iron-50 [&_button[aria-haspopup]]:tw-ring-iron-700`}
+          >
+            {timeModeTrigger ?? (
+              <CommonDropdown
+                items={TIME_MODE_ITEMS}
+                activeItem={timeMode}
+                disabled={disabled}
+                filterLabel="Time Mode"
+                theme="light"
+                size="sm"
+                metrics={{ height: 40, left: 12, right: 36, text: "sm" }}
+                setSelected={selectTimeMode}
+              />
+            )}
           </div>
         </div>
         {inline && (
           <div
             className={`${
-              disabled ? "tw-opacity-50 tw-hidden" : ""
-            }  tw-flex tw-items-center tw-gap-x-1.5`}>
+              disabled ? "tw-hidden tw-opacity-50" : ""
+            } tw-flex tw-items-center tw-gap-x-1.5`}
+          >
             <svg
-              className="tw-flex-shrink-0 tw-h-4 tw-w-4 tw-text-iron-400"
+              className="tw-h-4 tw-w-4 tw-flex-shrink-0 tw-text-iron-400"
               viewBox="0 0 24 24"
               fill="none"
               aria-hidden="true"
-              xmlns="http://www.w3.org/2000/svg">
+              xmlns="http://www.w3.org/2000/svg"
+            >
               <path
                 d="M12 6V12L16 14M22 12C22 17.5228 17.5228 22 12 22C6.47715 22 2 17.5228 2 12C2 6.47715 6.47715 2 12 2C17.5228 2 22 6.47715 22 12Z"
                 stroke="currentColor"
@@ -102,9 +191,9 @@ export default function CommonTimeSelect({
                 strokeLinejoin="round"
               />
             </svg>
-            <span className="tw-text-iron-400 tw-text-xs tw-font-medium tw-space-x-1">
+            <span className="tw-space-x-1 tw-text-xs tw-font-medium tw-text-iron-400">
               <span>Expires At:</span>
-              <span className="tw-text-iron-300 tw-font-semibold">
+              <span className="tw-font-semibold tw-text-iron-300">
                 {expiresAt}
               </span>
             </span>
@@ -114,14 +203,16 @@ export default function CommonTimeSelect({
       {!inline && (
         <div
           className={`${
-            disabled ? "tw-opacity-50 tw-hidden" : ""
-          }  tw-flex tw-items-center tw-gap-x-1.5`}>
+            disabled ? "tw-hidden tw-opacity-50" : ""
+          } tw-flex tw-items-center tw-gap-x-1.5`}
+        >
           <svg
             className="tw-h-4 tw-w-4 tw-text-iron-400"
             viewBox="0 0 24 24"
             fill="none"
             aria-hidden="true"
-            xmlns="http://www.w3.org/2000/svg">
+            xmlns="http://www.w3.org/2000/svg"
+          >
             <path
               d="M12 6V12L16 14M22 12C22 17.5228 17.5228 22 12 22C6.47715 22 2 17.5228 2 12C2 6.47715 6.47715 2 12 2C17.5228 2 22 6.47715 22 12Z"
               stroke="currentColor"
@@ -130,9 +221,9 @@ export default function CommonTimeSelect({
               strokeLinejoin="round"
             />
           </svg>
-          <span className="tw-text-iron-400 tw-text-xs tw-font-medium tw-space-x-1">
+          <span className="tw-space-x-1 tw-text-xs tw-font-medium tw-text-iron-400">
             <span>Expires At:</span>
-            <span className="tw-text-iron-300 tw-font-semibold">
+            <span className="tw-font-semibold tw-text-iron-300">
               {expiresAt}
             </span>
           </span>

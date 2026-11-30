@@ -3,7 +3,8 @@
 import type { ApiProfileProxyAction } from "@/generated/models/ApiProfileProxyAction";
 import type { ApiProfileProxy } from "@/generated/models/ApiProfileProxy";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
-import { useState, type JSX } from "react";
+import { useState } from "react";
+import useIsMobileLayoutViewport from "@/hooks/useIsMobileLayoutViewport";
 import ProxyActionRowDataMode from "./ProxyActionRowDataMode";
 import CommonChangeAnimation from "@/components/utils/animation/CommonChangeAnimation";
 import ProfileProxyCreditEdit from "../action/utils/credit/ProfileProxyCreditEdit";
@@ -26,39 +27,65 @@ export default function ProxyActionRow({
   readonly profile: ApiIdentity;
   readonly isSelf: boolean;
 }) {
-  const [viewMode, setViewMode] = useState(PROXY_ACTION_ROW_VIEW_MODE.DATA);
-
-  const components: Record<PROXY_ACTION_ROW_VIEW_MODE, JSX.Element> = {
-    [PROXY_ACTION_ROW_VIEW_MODE.DATA]: (
-      <ProxyActionRowDataMode
-        action={action}
-        profileProxy={profileProxy}
-        profile={profile}
-        isSelf={isSelf}
-        setViewMode={setViewMode}
-      />
-    ),
-    [PROXY_ACTION_ROW_VIEW_MODE.CREDIT_EDIT]: (
-      <ProfileProxyCreditEdit
-        profileProxy={profileProxy}
-        profileProxyAction={action}
-        setViewMode={() => setViewMode(PROXY_ACTION_ROW_VIEW_MODE.DATA)}
-      />
-    ),
-    [PROXY_ACTION_ROW_VIEW_MODE.END_TIME_EDIT]: (
-      <ProfileProxyEndTimeEdit
-        profileProxy={profileProxy}
-        profileProxyAction={action}
-        setViewMode={() => setViewMode(PROXY_ACTION_ROW_VIEW_MODE.DATA)}
-      />
-    ),
+  const isMobile = useIsMobileLayoutViewport();
+  const [editor, setEditor] = useState<{
+    readonly mode: Exclude<
+      PROXY_ACTION_ROW_VIEW_MODE,
+      PROXY_ACTION_ROW_VIEW_MODE.DATA
+    >;
+    readonly inSheet: boolean;
+    readonly open: boolean;
+  } | null>(null);
+  const closeEditor = () => {
+    setEditor((current) =>
+      current?.inSheet ? { ...current, open: false } : null
+    );
+  };
+  const finishClosingEditor = () =>
+    setEditor((current) => current?.open === true ? current : null);
+  const setViewMode = (mode: PROXY_ACTION_ROW_VIEW_MODE) => {
+    // Keep the editor and its draft mounted across a viewport resize.
+    setEditor(
+      mode === PROXY_ACTION_ROW_VIEW_MODE.DATA
+        ? null
+        : { mode, inSheet: isMobile, open: true }
+    );
   };
 
+  const editorProps = {
+    profileProxy,
+    profileProxyAction: action,
+    setViewMode: closeEditor,
+    sheet: editor?.inSheet
+      ? {
+          isOpen: editor.open,
+          onAfterLeave: finishClosingEditor,
+        }
+      : undefined,
+  };
+  const editorContent =
+    editor?.mode === PROXY_ACTION_ROW_VIEW_MODE.CREDIT_EDIT ? (
+      <ProfileProxyCreditEdit {...editorProps} />
+    ) : (
+      <ProfileProxyEndTimeEdit {...editorProps} />
+    );
+
   return (
-    <div className="tw-border-x-0 tw-border-b tw-border-t-0 tw-border-solid tw-border-white/[0.06] last:tw-border-b-0">
+    <div className="tw-overflow-hidden tw-rounded-xl tw-bg-iron-950">
       <CommonChangeAnimation key={action.id}>
-        {components[viewMode]}
+        {editor && !editor.inSheet ? (
+          editorContent
+        ) : (
+          <ProxyActionRowDataMode
+            action={action}
+            profileProxy={profileProxy}
+            profile={profile}
+            isSelf={isSelf}
+            setViewMode={setViewMode}
+          />
+        )}
       </CommonChangeAnimation>
+      {editor?.inSheet && editorContent}
     </div>
   );
 }

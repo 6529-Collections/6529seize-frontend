@@ -75,10 +75,10 @@ export default function ProxyCreateActionSelectType({
 
   return (
     <div>
-      <p className="tw-mb-0 tw-text-lg tw-font-semibold tw-text-iron-100">
+      <p className="tw-mb-2 tw-mt-0 tw-text-[11px] tw-font-medium tw-uppercase tw-leading-4 tw-tracking-wider tw-text-iron-500">
         Select action type
       </p>
-      <ul className="tw-mt-2 sm:tw-mt-4 tw-list-none tw-pl-0 tw-flex tw-items-center tw-gap-x-3">
+      <ul className="motion-safe:tw-animate-in motion-safe:tw-fade-in tw-m-0 tw-list-none tw-overflow-hidden tw-rounded-xl tw-bg-iron-950 tw-p-0 motion-safe:tw-duration-150">
         {availableActions.map((actionType) => (
           <ProxyCreateActionSelectTypeItem
             key={actionType}
@@ -87,12 +87,8 @@ export default function ProxyCreateActionSelectType({
           />
         ))}
         {onCancel && (
-          <li>
-            <Button
-              variant="secondary"
-              size="md"
-              onClick={onCancel}
-            >
+          <li className="tw-px-4 tw-py-3">
+            <Button variant="secondary" size="md" onClick={onCancel}>
               Cancel
             </Button>
           </li>

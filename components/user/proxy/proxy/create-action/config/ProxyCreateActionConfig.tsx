@@ -1,10 +1,9 @@
 "use client";
 
-import { useState, type JSX } from "react";
-import type {
-  CreateProxyAction} from "@/entities/IProxy";
+import { useState, type JSX, type MouseEventHandler } from "react";
 import {
   PROFILE_PROXY_ACTION_LABELS,
+  type CreateProxyAction,
 } from "@/entities/IProxy";
 import { ApiProfileProxyActionType } from "@/generated/models/ApiProfileProxyActionType";
 import ProxyCreateActionConfigAllocateCic from "./ProxyCreateActionConfigAllocateCic";
@@ -15,18 +14,28 @@ import ProxyCreateActionConfigPublishCms from "./ProxyCreateActionConfigPublishC
 import ProxyCreateActionConfigRateWaveDrop from "./ProxyCreateActionConfigRateWaveDrop";
 import ProxyCreateActionConfigReadWave from "./ProxyCreateActionConfigReadWave";
 import CommonTimeSelect from "@/components/utils/time/CommonTimeSelect";
+import { TimeMode } from "@/components/utils/time/common-time-select.helpers";
 import ProxyCreateActionConfigEndTimeSwitch from "./ProxyCreateActionConfigEndTimeSwitch";
+import { PROXY_CREATE_CONFIG_ROW } from "./proxyCreateConfigStyles";
 
 export default function ProxyCreateActionConfig({
   selectedActionType,
   submitting,
   onSubmit,
   onCancel,
+  inSheet = false,
+  timeMode,
+  onTimeModeChange,
+  onTimeModeClick,
 }: {
   readonly selectedActionType: ApiProfileProxyActionType;
   readonly submitting: boolean;
   readonly onSubmit: (action: CreateProxyAction) => void;
   readonly onCancel: () => void;
+  readonly inSheet?: boolean | undefined;
+  readonly timeMode?: TimeMode | undefined;
+  readonly onTimeModeChange?: ((mode: TimeMode) => void) | undefined;
+  readonly onTimeModeClick?: MouseEventHandler<HTMLButtonElement> | undefined;
 }) {
   const [isEndTimeDisabled, setIsEndTimeDisabled] = useState<boolean>(true);
   const [endTime, setEndTime] = useState<number | null>(null);
@@ -96,35 +105,49 @@ export default function ProxyCreateActionConfig({
     ),
   };
   return (
-    <div className="tw-p-5 tw-flex tw-flex-col tw-bg-iron-900 tw-rounded-lg tw-ring-1 tw-ring-inset tw-ring-iron-800 tw-shadow-sm">
-      <p className="tw-mb-0 tw-text-lg tw-text-iron-50 tw-font-semibold">
-        {PROFILE_PROXY_ACTION_LABELS[selectedActionType]}
-      </p>
-      <ProxyCreateActionConfigEndTimeSwitch
-        isActive={isEndTimeDisabled}
-        setIsActive={setIsEndTimeDisabled}
-      />
-      <div className="tw-mt-4 tw-flex tw-flex-col md:tw-flex-row tw-gap-x-6 tw-gap-y-5">
+    <div
+      data-proxy-config=""
+      data-sheet={inSheet ? "" : undefined}
+      className="tw-group/proxy-config motion-safe:tw-animate-in motion-safe:tw-fade-in motion-safe:tw-duration-150"
+    >
+      {!inSheet && (
+        <p className="tw-mb-2 tw-mt-0 tw-text-[11px] tw-font-medium tw-uppercase tw-leading-4 tw-tracking-wider tw-text-iron-500">
+          {PROFILE_PROXY_ACTION_LABELS[selectedActionType]}
+        </p>
+      )}
+      <div
+        className={
+          inSheet
+            ? "tw-flex tw-flex-col"
+            : "tw-flex tw-flex-col tw-rounded-xl tw-bg-iron-950"
+        }
+      >
+        <ProxyCreateActionConfigEndTimeSwitch
+          isActive={isEndTimeDisabled}
+          setIsActive={(disabled) => {
+            setIsEndTimeDisabled(disabled);
+            if (disabled) onTimeModeChange?.(TimeMode.HOURS);
+          }}
+        />
         {!isEndTimeDisabled && (
-          <div className="tw-w-full md:tw-w-auto">
-            <span
-              className={`${
-                isEndTimeDisabled ? "tw-opacity-50" : ""
-              } tw-block tw-text-sm tw-font-medium tw-leading-5 tw-text-iron-300`}>
+          <div
+            className={`${PROXY_CREATE_CONFIG_ROW} tw-flex-wrap tw-py-3 [&]:tw-items-start`}
+          >
+            <span className="tw-whitespace-nowrap tw-text-[15px] tw-font-medium tw-leading-[44px] tw-text-iron-100">
               End time
             </span>
-            <div className="tw-mt-1.5">
-              <CommonTimeSelect
-                currentTime={endTime}
-                onMillis={setEndTime}
-                disabled={isEndTimeDisabled}
-              />
-            </div>
+            <CommonTimeSelect
+              layout="row"
+              currentTime={endTime}
+              onMillis={setEndTime}
+              disabled={isEndTimeDisabled}
+              timeMode={timeMode}
+              onTimeModeChange={onTimeModeChange}
+              onTimeModeClick={onTimeModeClick}
+            />
           </div>
         )}
-        <div className="tw-w-full md:tw-w-auto">
-          {components[selectedActionType]}
-        </div>
+        {components[selectedActionType]}
       </div>
     </div>
   );

@@ -2,6 +2,7 @@ import type { ApiIdentity } from "@/generated/models/ApiIdentity";
 import {
   PROFILE_PROXY_ACTION_HAVE_CREDIT,
   PROFILE_PROXY_ACTION_LABELS,
+  ProfileProxyActionStatus,
   ProfileProxySide,
 } from "@/entities/IProxy";
 import type { ApiProfileProxy } from "@/generated/models/ApiProfileProxy";
@@ -36,14 +37,17 @@ export default function ProxyActionRowDataMode({
     action,
     side: ProfileProxySide.RECEIVED,
   });
+  const isInactive =
+    grantorStatus === ProfileProxyActionStatus.REVOKED ||
+    receiverStatus === ProfileProxyActionStatus.REJECTED;
 
   return (
     <div
       data-proxy-action-row
-      className="tw-relative tw-flex tw-w-full tw-flex-col tw-gap-y-2 tw-p-4 md:tw-gap-y-1 md:tw-px-5"
+      className="tw-flex tw-flex-col tw-gap-2 tw-px-4 tw-py-4 md:tw-gap-1 md:tw-px-5"
     >
-      <div className="tw-flex tw-min-w-0 tw-items-center tw-gap-x-3">
-        <p className="tw-m-0 tw-min-w-0 tw-text-[15px] tw-font-medium tw-leading-5 tw-text-iron-50">
+      <div className="tw-flex tw-items-center tw-gap-3">
+        <p className={`tw-m-0 tw-min-w-0 tw-flex-1 tw-text-[15px] tw-font-medium tw-leading-[22px] ${isInactive ? "tw-text-iron-400" : "tw-text-iron-50"}`}>
           {PROFILE_PROXY_ACTION_LABELS[action.action_type]}
         </p>
         {isSelf && (
@@ -57,7 +61,7 @@ export default function ProxyActionRowDataMode({
         )}
       </div>
       <div className="tw-flex tw-flex-wrap tw-items-center tw-gap-x-5 tw-gap-y-1">
-        <div className="tw-flex tw-basis-full tw-items-center tw-gap-x-2 md:tw-basis-auto">
+        <div className="tw-flex tw-items-center tw-gap-2 max-md:tw-w-full">
           <ProxyActionRowStatus
             status={grantorStatus}
             statusOwnerProfile={profileProxy.created_by}
@@ -96,16 +100,14 @@ export default function ProxyActionRowDataMode({
             <ProfileProxyCreditSpent profileProxyAction={action} />
           </>
         )}
-        <p className="tw-m-0 tw-flex tw-items-center tw-space-x-1 tw-whitespace-nowrap tw-text-[13px] tw-font-normal tw-tabular-nums tw-leading-5 tw-text-iron-500">
-          <span>Start:</span>
-          <span className="tw-font-normal tw-text-iron-300">
+        <p className="tw-m-0 tw-flex tw-items-center tw-gap-1 tw-text-[13px] tw-leading-[18px]">
+          <span className="tw-text-iron-500">Start:</span>
+          <span className="tw-text-iron-300">
             {getTimeAgo(action.start_time)}
           </span>
         </p>
-        <div className="tw-flex tw-items-center tw-space-x-1">
-          <span className="tw-text-[13px] tw-font-normal tw-leading-5 tw-text-iron-500">
-            End:
-          </span>
+        <div className="tw-flex tw-items-center tw-gap-1 tw-text-[13px] tw-leading-[18px]">
+          <span className="tw-text-iron-500">End:</span>
           <ProfileProxyEndTime
             profileProxy={profileProxy}
             profileProxyAction={action}

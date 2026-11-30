@@ -2,6 +2,7 @@
 
 import { useContext, useState } from "react";
 import CommonInput from "@/components/utils/input/CommonInput";
+import { NUMBER_INPUT_WITHOUT_SPIN_BUTTONS } from "@/components/utils/input/number-input-styles";
 import type { ApiProfileProxy } from "@/generated/models/ApiProfileProxy";
 import type { ApiProfileProxyAction } from "@/generated/models/ApiProfileProxyAction";
 import { AuthContext } from "@/components/auth/Auth";
@@ -12,15 +13,24 @@ import { getToastErrorDetails } from "@/helpers/toast.helpers";
 
 import Button from "@/components/utils/button/Button";
 import type { ApiUpdateProxyActionRequest } from "@/generated/models/ApiUpdateProxyActionRequest";
+import { PROFILE_PROXY_ACTION_LABELS } from "@/entities/IProxy";
+import MobileWrapperDialog from "@/components/mobile-wrapper-dialog/MobileWrapperDialog";
 
 export default function ProfileProxyCreditEdit({
   profileProxy,
   profileProxyAction,
   setViewMode,
+  sheet,
 }: {
   readonly profileProxy: ApiProfileProxy;
   readonly profileProxyAction: ApiProfileProxyAction;
   readonly setViewMode: () => void;
+  readonly sheet?:
+    | {
+        readonly isOpen: boolean;
+        readonly onAfterLeave: () => void;
+      }
+    | undefined;
 }) {
   const { requestAuth, setToast } = useContext(AuthContext);
   const { onProfileProxyModify } = useContext(ReactQueryWrapperContext);
@@ -77,41 +87,93 @@ export default function ProfileProxyCreditEdit({
     });
   };
 
+  const actionName =
+    PROFILE_PROXY_ACTION_LABELS[profileProxyAction.action_type];
+  const input = (
+    <CommonInput
+      value={creditAmount.toString()}
+      inputType="number"
+      onChange={(newV) => setCreditAmount(parseInt(newV ?? "0"))}
+      placeholder="Credit Amount"
+      theme={sheet ? "dark" : "light"}
+      size={sheet ? "md" : "sm"}
+    />
+  );
+  const buttonClassName = sheet
+    ? "tw-h-11 tw-w-full"
+    : "tw-w-full sm:tw-w-auto";
+  const buttons = (
+    <div
+      className={
+        sheet
+          ? "tw-mt-4 tw-grid tw-grid-cols-2 tw-gap-3"
+          : "tw-mt-4 tw-grid tw-grid-cols-2 tw-gap-3 sm:tw-mt-0 sm:tw-flex sm:tw-justify-start"
+      }
+    >
+      <Button
+        variant="secondary"
+        size={sheet ? "md" : "sm"}
+        onClick={setViewMode}
+        disabled={submitting}
+        className={buttonClassName}
+      >
+        Cancel
+      </Button>
+      <Button
+        variant="primary"
+        size={sheet ? "md" : "sm"}
+        onClick={onSubmit}
+        disabled={submitting || !isChangedAndValid}
+        loading={submitting}
+        className={buttonClassName}
+      >
+        Update
+      </Button>
+    </div>
+  );
+
+  if (sheet) {
+    return (
+      <MobileWrapperDialog
+        isOpen={sheet.isOpen}
+        title={actionName}
+        onClose={setViewMode}
+        onAfterLeave={sheet.onAfterLeave}
+        showCloseButton={false}
+        showHeaderDivider={false}
+        headerClassName="tw-flex tw-min-h-10 tw-flex-col tw-justify-center"
+        busy={submitting}
+      >
+        <div className="tw-px-4 supports-[-webkit-touch-callout:none]:[[data-mobile-dialog-keyboard-visible=true]_&]:tw-pb-14">
+          <div className="tw-flex tw-min-h-[52px] tw-items-center tw-justify-between tw-gap-4">
+            <span className="tw-text-[15px] tw-font-medium tw-text-iron-100">
+              Credit Amount
+            </span>
+            <div
+              className={`tw-w-36 [&_input]:tw-text-right ${NUMBER_INPUT_WITHOUT_SPIN_BUTTONS}`}
+            >
+              {input}
+            </div>
+          </div>
+          {buttons}
+        </div>
+      </MobileWrapperDialog>
+    );
+  }
+
   return (
-    <div className="tw-p-4 md:tw-px-5">
-      <div className="tw-items-center tw-gap-x-3 lg:tw-flex">
+    <div className="tw-mx-4 tw-my-3 tw-rounded-lg tw-bg-iron-900 tw-p-3 tw-ring-1 tw-ring-inset tw-ring-white/[0.08] md:tw-mx-5 md:tw-px-4 md:tw-py-3.5">
+      <p className="tw-m-0 tw-mb-3 tw-text-[15px] tw-font-medium tw-leading-[22px] tw-text-iron-50">
+        {actionName}
+      </p>
+      <div className="tw-items-center tw-gap-x-3 tw-px-0 lg:tw-flex">
         <div className="tw-flex tw-w-full tw-flex-col tw-justify-between tw-gap-x-3 sm:tw-flex-row sm:tw-items-center">
-          <div className="tw-w-full sm:tw-w-40">
-            <CommonInput
-              value={creditAmount.toString()}
-              inputType="number"
-              onChange={(newV) => setCreditAmount(parseInt(newV ?? "0"))}
-              placeholder="Credit Amount"
-              theme="light"
-              size="sm"
-            />
+          <div
+            className={`tw-w-full sm:tw-w-40 ${NUMBER_INPUT_WITHOUT_SPIN_BUTTONS}`}
+          >
+            {input}
           </div>
-          <div className="tw-mt-4 tw-flex tw-items-center tw-justify-end tw-gap-x-3 sm:tw-mt-0 sm:tw-justify-start">
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={setViewMode}
-              disabled={submitting}
-              className="tw-flex-1 sm:tw-flex-none"
-            >
-              Cancel
-            </Button>
-            <Button
-              variant="action"
-              size="sm"
-              onClick={onSubmit}
-              disabled={submitting || !isChangedAndValid}
-              loading={submitting}
-              className="tw-flex-1 sm:tw-flex-none"
-            >
-              Update
-            </Button>
-          </div>
+          {buttons}
         </div>
       </div>
     </div>

@@ -41,7 +41,7 @@ export default function ProxyListFilters({
   }));
 
   return (
-    <div className="tw-min-w-0 tw-flex-1 tw-basis-full md:tw-basis-52">
+    <div className="tw-min-w-0 tw-flex-initial md:[&_[role=tab]]:tw-min-h-[34px]">
       <CommonTabs
         variant="connected"
         connectedSize={isPhone ? "sm" : "md"}
@@ -49,7 +49,7 @@ export default function ProxyListFilters({
         activeItem={selected}
         filterLabel="Proxy Type"
         setSelected={setSelected}
-        fill={isPhone}
+        fill={false}
       />
     </div>
   );

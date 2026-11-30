@@ -4,7 +4,13 @@ import { useEffect, useState } from "react";
 import type { CreateProxyAllocateRepAction } from "@/entities/IProxy";
 import { ApiProfileProxyActionType } from "@/generated/models/ApiProfileProxyActionType";
 import CommonInput from "@/components/utils/input/CommonInput";
+import { NUMBER_INPUT_WITHOUT_SPIN_BUTTONS } from "@/components/utils/input/number-input-styles";
 import Button from "@/components/utils/button/Button";
+import {
+  PROXY_CREATE_CONFIG_BUTTON,
+  PROXY_CREATE_CONFIG_BUTTONS,
+  PROXY_CREATE_CONFIG_ROW,
+} from "./proxyCreateConfigStyles";
 
 export default function ProxyCreateActionConfigAllocateRep({
   endTime,
@@ -29,44 +35,46 @@ export default function ProxyCreateActionConfigAllocateRep({
   const [disabled, setDisabled] = useState(true);
   useEffect(() => setDisabled(creditAmount <= 0), [creditAmount]);
   return (
-    <div className="md:tw-flex md:tw-items-end tw-gap-x-3">
-      <div>
-        <span className="tw-block tw-text-sm tw-font-medium tw-leading-5 tw-text-iron-300">
+    <>
+      <div className={`${PROXY_CREATE_CONFIG_ROW} tw-min-h-14 tw-py-2`}>
+        <span className="tw-text-[15px] tw-font-medium tw-text-iron-100">
           Credit Amount
         </span>
-        <div className="tw-mt-1.5 tw-w-full md:tw-w-40">
+        <div
+          className={`tw-w-36 [&_input]:tw-text-right ${NUMBER_INPUT_WITHOUT_SPIN_BUTTONS}`}
+        >
           <CommonInput
             value={creditAmount.toString()}
             inputType="number"
             onChange={(newV) => setCreditAmount(parseInt(newV ?? "0"))}
             placeholder="Credit Amount"
-            theme="light"
+            theme="dark"
           />
         </div>
       </div>
-      <div className="tw-mt-5 md:tw-mt-0 tw-flex tw-items-center tw-justify-end md:tw-justify-start tw-gap-x-3">
+      <div className={PROXY_CREATE_CONFIG_BUTTONS}>
         <Button
           variant="secondary"
           size="md"
           disabled={submitting}
           onClick={onCancel}
           fullWidth
-          className="sm:tw-w-auto"
+          className={PROXY_CREATE_CONFIG_BUTTON}
         >
           Cancel
         </Button>
         <Button
-          variant="action"
+          variant="primary"
           size="md"
           disabled={disabled}
           loading={submitting}
           onClick={handleSubmit}
           fullWidth
-          className="sm:tw-w-auto"
+          className={PROXY_CREATE_CONFIG_BUTTON}
         >
           Save
         </Button>
       </div>
-    </div>
+    </>
   );
 }

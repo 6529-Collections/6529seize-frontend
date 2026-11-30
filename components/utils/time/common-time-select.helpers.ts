@@ -8,6 +8,20 @@ export enum TimeMode {
   MONTHS = "MONTHS",
 }
 
+export const TIME_MODE_LABEL: Readonly<Record<TimeMode, string>> = {
+  [TimeMode.MINUTES]: "Minutes",
+  [TimeMode.HOURS]: "Hours",
+  [TimeMode.DAYS]: "Days",
+  [TimeMode.WEEKS]: "Weeks",
+  [TimeMode.MONTHS]: "Months",
+};
+
+export const TIME_MODE_ITEMS = Object.values(TimeMode).map((mode) => ({
+  label: TIME_MODE_LABEL[mode],
+  value: mode,
+  key: mode,
+}));
+
 const MINUTE_MS = 60_000;
 const HOUR_MS = 3_600_000;
 const DAYS_PER_WEEK = 7;

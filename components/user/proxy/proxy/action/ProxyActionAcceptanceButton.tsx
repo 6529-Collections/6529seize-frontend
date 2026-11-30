@@ -20,6 +20,9 @@ import HeaderProxyNewModal from "@/components/header/proxy/HeaderProxyNewModal";
 import CommonAnimationWrapper from "@/components/utils/animation/CommonAnimationWrapper";
 import CommonAnimationOpacity from "@/components/utils/animation/CommonAnimationOpacity";
 
+const SOFT_ROSE_ACTION_CLASSES =
+  "[&]:tw-border-transparent [&]:tw-bg-red/[0.14] desktop-hover:hover:[&]:tw-border-transparent desktop-hover:hover:[&]:tw-bg-red/20 active:[&]:tw-border-transparent active:[&]:tw-bg-red/20";
+
 export default function ProxyActionAcceptanceButton({
   action,
   profile,
@@ -139,7 +142,7 @@ export default function ProxyActionAcceptanceButton({
           <Button
             variant="destructiveOutline"
             size="sm"
-            className="tw-h-9 tw-rounded-lg tw-font-semibold [&]:tw-bg-red/10 [&]:tw-px-3.5 [&]:tw-text-sm"
+            className={SOFT_ROSE_ACTION_CLASSES}
             onClick={() => onSubmit(AcceptActionRequestActionEnum.Reject)}
             loading={submitting}
           >
@@ -150,7 +153,7 @@ export default function ProxyActionAcceptanceButton({
           <Button
             variant="destructiveOutline"
             size="sm"
-            className="tw-h-9 tw-rounded-lg tw-font-semibold [&]:tw-bg-red/10 [&]:tw-px-3.5 [&]:tw-text-sm"
+            className={SOFT_ROSE_ACTION_CLASSES}
             onClick={() => onSubmit(AcceptActionRequestActionEnum.Revoke)}
             loading={submitting}
           >
@@ -161,7 +164,6 @@ export default function ProxyActionAcceptanceButton({
           <Button
             variant="secondary"
             size="sm"
-            className="tw-h-9 tw-rounded-lg tw-font-semibold [&]:tw-px-3.5 [&]:tw-text-sm"
             onClick={() => onSubmit(AcceptActionRequestActionEnum.Restore)}
             loading={submitting}
           >
@@ -172,7 +174,6 @@ export default function ProxyActionAcceptanceButton({
           <Button
             variant="success"
             size="sm"
-            className="tw-h-9 tw-rounded-lg tw-font-semibold [&]:tw-px-3.5 [&]:tw-text-sm"
             onClick={() => onSubmit(AcceptActionRequestActionEnum.Accept)}
             loading={submitting}
           >

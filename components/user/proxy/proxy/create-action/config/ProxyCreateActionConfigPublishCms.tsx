@@ -1,6 +1,10 @@
 import type { CreateProxyPublishCmsAction } from "@/entities/IProxy";
 import { ApiProfileProxyActionType } from "@/generated/models/ApiProfileProxyActionType";
 import Button from "@/components/utils/button/Button";
+import {
+  PROXY_CREATE_CONFIG_BUTTON,
+  PROXY_CREATE_CONFIG_BUTTONS_WITH_DIVIDER,
+} from "./proxyCreateConfigStyles";
 
 export default function ProxyCreateActionConfigPublishCms({
   endTime,
@@ -17,13 +21,13 @@ export default function ProxyCreateActionConfigPublishCms({
       end_time: endTime,
     });
   return (
-    <div className="tw-flex tw-items-center tw-justify-end md:tw-justify-start tw-gap-x-3">
+    <div className={PROXY_CREATE_CONFIG_BUTTONS_WITH_DIVIDER}>
       <Button
         variant="secondary"
         size="md"
         onClick={onCancel}
         fullWidth
-        className="sm:tw-w-auto"
+        className={PROXY_CREATE_CONFIG_BUTTON}
       >
         Cancel
       </Button>
@@ -32,7 +36,7 @@ export default function ProxyCreateActionConfigPublishCms({
         size="md"
         onClick={handleSubmit}
         fullWidth
-        className="sm:tw-w-auto"
+        className={PROXY_CREATE_CONFIG_BUTTON}
       >
         Save
       </Button>

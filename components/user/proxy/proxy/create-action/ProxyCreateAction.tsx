@@ -6,12 +6,18 @@ import ProxyCreateActionSelectType from "./select-type/ProxyCreateActionSelectTy
 import CommonChangeAnimation from "@/components/utils/animation/CommonChangeAnimation";
 import type { ApiProfileProxyActionType } from "@/generated/models/ApiProfileProxyActionType";
 import ProxyCreateActionConfig from "./config/ProxyCreateActionConfig";
-import type { CreateProxyAction } from "@/entities/IProxy";
+import {
+  PROFILE_PROXY_ACTION_LABELS,
+  type CreateProxyAction,
+} from "@/entities/IProxy";
 import { useMutation } from "@tanstack/react-query";
 import { commonApiPost } from "@/services/api/common-api";
 import { AuthContext } from "@/components/auth/Auth";
 import { ReactQueryWrapperContext } from "@/components/react-query-wrapper/ReactQueryWrapper";
 import { getToastErrorDetails } from "@/helpers/toast.helpers";
+import { TimeMode } from "@/components/utils/time/common-time-select.helpers";
+import useIsMobileLayoutViewport from "@/hooks/useIsMobileLayoutViewport";
+import ProxyTimeModeSheet, { useProxyTimeModeSheet } from "../ProxyTimeModeSheet";
 
 export default function ProxyCreateAction({
   profileProxy,
@@ -24,9 +30,27 @@ export default function ProxyCreateAction({
 }) {
   const { setToast, requestAuth } = useContext(AuthContext);
   const { onProfileProxyModify } = useContext(ReactQueryWrapperContext);
-  const [selectedActionType, setSelectedActionType] =
-    useState<ApiProfileProxyActionType | null>(null);
+  const [config, setConfig] = useState<{
+    readonly type: ApiProfileProxyActionType;
+    readonly open: boolean;
+    readonly inSheet: boolean;
+  } | null>(null);
+  const [timeMode, setTimeMode] = useState<TimeMode>(TimeMode.HOURS);
+  const isMobile = useIsMobileLayoutViewport();
+  const selectedActionType = config?.open === true ? config.type : null;
+  const isSheetOpen = config?.inSheet === true && config.open;
+  const sheetView = useProxyTimeModeSheet(isSheetOpen);
 
+  const selectConfig = (actionType: ApiProfileProxyActionType) => {
+    sheetView.reset();
+    setTimeMode(TimeMode.HOURS);
+    // Keep the same form mounted if the viewport crosses the breakpoint.
+    setConfig({ type: actionType, open: true, inSheet: isMobile });
+  };
+  const closeConfig = () => {
+    // Keep the title and fields available to the sheet during its exit animation.
+    setConfig((current) => current?.inSheet ? { ...current, open: false } : null);
+  };
   const [submitting, setSubmitting] = useState(false);
 
   const createProxyActionMutation = useMutation({
@@ -74,9 +98,9 @@ export default function ProxyCreateAction({
   return (
     <div>
       <CommonChangeAnimation>
-        {!selectedActionType ? (
+        {selectedActionType === null || isSheetOpen ? (
           <ProxyCreateActionSelectType
-            setSelectedActionType={setSelectedActionType}
+            setSelectedActionType={selectConfig}
             currentActions={profileProxy.actions}
             onCancel={onCancel}
           />
@@ -86,11 +110,33 @@ export default function ProxyCreateAction({
               selectedActionType={selectedActionType}
               submitting={submitting}
               onSubmit={onSubmit}
-              onCancel={() => setSelectedActionType(null)}
+              onCancel={closeConfig}
             />
           </div>
         )}
       </CommonChangeAnimation>
+      {config?.inSheet === true && (
+        <ProxyTimeModeSheet
+          isOpen={config.open}
+          title={PROFILE_PROXY_ACTION_LABELS[config.type]}
+          onClose={closeConfig}
+          busy={submitting}
+          timeMode={timeMode}
+          onTimeModeChange={setTimeMode}
+          view={sheetView}
+        >
+          <ProxyCreateActionConfig
+            selectedActionType={config.type}
+            submitting={submitting}
+            onSubmit={onSubmit}
+            onCancel={closeConfig}
+            inSheet
+            timeMode={timeMode}
+            onTimeModeChange={setTimeMode}
+            onTimeModeClick={sheetView.openTimeMode}
+          />
+        </ProxyTimeModeSheet>
+      )}
     </div>
   );
 }
