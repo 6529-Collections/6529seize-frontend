@@ -775,7 +775,7 @@ async function expectWaveSectionOffered(
   }
 }
 
-async function expectSubmissionActionsGrouped(page: Page, singleRow = false) {
+async function expectSubmissionActionsGrouped(page: Page) {
   const toolbar = page.getByTestId("leaderboard-header-row");
   const mine = toolbar.getByRole("button", {
     name: "My submissions",
@@ -793,57 +793,33 @@ async function expectSubmissionActionsGrouped(page: Page, singleRow = false) {
         : Number.POSITIVE_INFINITY;
     })
     .toBeLessThanOrEqual(1);
-  if (singleRow) {
-    const controls = toolbar.getByTestId("leaderboard-header-controls-row");
-    await expect
-      .poll(async () => {
-        const controlsBox = await controls.boundingBox();
-        const mineBox = await mine.boundingBox();
-        return controlsBox && mineBox
-          ? Math.abs(controlsBox.y - mineBox.y)
-          : Number.POSITIVE_INFINITY;
-      })
-      .toBeLessThanOrEqual(1);
-  }
 }
 
-async function expectBalancedSubmissionRows(page: Page) {
-  const toolbar = page.getByTestId("leaderboard-header-row");
-  await expect(toolbar).toHaveAttribute("data-submission-layout", "two-rows");
+async function expectPhoneSubmissionRow(page: Page) {
   await expectSubmissionActionsGrouped(page);
+  const toolbar = page.getByTestId("leaderboard-header-row");
+  const actions = toolbar.getByTestId("leaderboard-phone-actions");
   const controls = toolbar.getByTestId("leaderboard-header-controls-row");
-  await expect
-    .poll(async () =>
-      controls.evaluate((element) => element.scrollWidth - element.clientWidth)
-    )
-    .toBeLessThanOrEqual(1);
-  const mine = toolbar.getByRole("button", {
-    name: "My submissions",
-    exact: true,
-  });
-  const create = toolbar.getByRole("button", { name: "Drop", exact: true });
-  const sort = toolbar.getByRole("button", {
-    name: "Sort: Current Vote",
-    exact: true,
-  });
-  await expect(sort).toBeInViewport({ ratio: 1 });
-  await expect(sort).not.toContainText("Sort:");
+  await expect(
+    actions.getByRole("button", { name: "Drop", exact: true })
+  ).toBeVisible();
+  await expect(
+    actions.getByRole("button", { name: "My submissions", exact: true })
+  ).toBeVisible();
   await expect
     .poll(async () => {
-      const rowBox = await toolbar.boundingBox();
-      const mineBox = await mine.boundingBox();
-      const createBox = await create.boundingBox();
-      const sortBox = await sort.boundingBox();
-      if (!rowBox || !mineBox || !createBox || !sortBox) {
-        return Number.POSITIVE_INFINITY;
-      }
-      return Math.max(
-        Math.abs(mineBox.x - rowBox.x),
-        Math.abs(createBox.x + createBox.width - rowBox.x - rowBox.width),
-        Math.abs(sortBox.x + sortBox.width - createBox.x - createBox.width)
+      const actionsBox = await actions.boundingBox();
+      const controlsBox = await controls.boundingBox();
+      return (
+        !!actionsBox &&
+        !!controlsBox &&
+        actionsBox.y + actionsBox.height <= controlsBox.y
       );
     })
-    .toBeLessThanOrEqual(1);
+    .toBe(true);
+  await expect(
+    controls.getByRole("button", { name: "Sort: Current Vote", exact: true })
+  ).toBeInViewport({ ratio: 1 });
 }
 
 async function selectLegacyNewestSort(page: Page, mobile: boolean) {
@@ -1901,11 +1877,39 @@ async function openAppearanceDraft(
 }
 
 test.describe("Native competition sandbox @auth @medium @local-only", () => {
-  for (const canSubmit of [true, false]) {
-    test(`keeps approval header actions available at responsive widths (${canSubmit ? "eligible" : "visitor"})`, async ({
+  const permissionLayouts = [
+    { canSubmit: true, hasMine: true, version: "both" },
+    { canSubmit: true, hasMine: false, version: "create only" },
+    { canSubmit: false, hasMine: true, version: "my submissions only" },
+    { canSubmit: false, hasMine: false, version: "neither" },
+  ] as const;
+
+  async function hidePersonalEntries(page: Page) {
+    await page.route(
+      `**/v3/waves/${WAVE}/competitions/alpha/entries?**`,
+      (route) =>
+        new URL(route.request().url()).searchParams.has("submitter")
+          ? route.fulfill({ json: pageResult([]) })
+          : route.fallback()
+    );
+  }
+
+  for (const { canSubmit, hasMine, version } of permissionLayouts) {
+    test(`keeps approval header actions available at responsive widths (${version})`, async ({
       page,
       isMobile,
+      context,
+      baseURL,
     }, testInfo) => {
+      if (testInfo.project.name.startsWith("capacitor-")) {
+        await installSurfaceSimulation(
+          context,
+          testInfo.project.name === "capacitor-ios-sim"
+            ? "capacitor-ios-sim"
+            : "capacitor-android-sim",
+          baseURL
+        );
+      }
       const sandbox = await installCompetitionApi(page, false, canSubmit);
       const defaults = competition("alpha", "Approval header");
       sandbox.onlyCompetition("alpha");
@@ -1921,8 +1925,10 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
           },
         ],
       });
+      if (!hasMine) await hidePersonalEntries(page);
       await page.goto(`${ROOT}/alpha?tab=leaderboard`);
       const card = page.getByRole("group", { name: "Approval status" });
+      const footer = card.getByTestId("approval-status-actions");
       await expect(card).toBeVisible({ timeout: 30000 });
       for (const label of [
         "Credit needed",
@@ -1937,7 +1943,7 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
         path: testInfo.outputPath("approval-header-initial.png"),
       });
       const toolbar = page.getByTestId("leaderboard-header-row");
-      const mine = toolbar.getByRole("button", {
+      const mine = page.getByRole("button", {
         name: "My submissions",
         exact: true,
       });
@@ -1950,8 +1956,14 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
       });
       for (const width of [390, 360, 639, 767, 768, 820, 1024, 1280]) {
         await page.setViewportSize({ width, height: 900 });
-        await expect(mine).toBeVisible();
-        const cardCreate = card.getByRole("button", {
+        await expect(mine).toHaveCount(Number(hasMine));
+        const cardMine = footer.getByRole("button", {
+          name: "My submissions",
+          exact: true,
+        });
+        if (hasMine && width < 768) await expect(cardMine).toBeVisible();
+        else await expect(cardMine).toBeHidden();
+        const cardCreate = footer.getByRole("button", {
           name: "Create Proposal",
           exact: true,
         });
@@ -1988,6 +2000,8 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
           })
           .toBe(true);
         if (width < 768) {
+          if (canSubmit || hasMine) await expect(footer).toBeVisible();
+          else await expect(footer).toBeHidden();
           await expect
             .poll(async () => {
               const cardBox = await card.boundingBox();
@@ -2002,7 +2016,12 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
                 : Infinity;
             })
             .toBeLessThanOrEqual(1);
-          await expect(rules).toHaveCSS("height", "32px");
+          await expect(rules).toHaveCSS("height", "28px");
+          const creditBox = await card
+            .getByText("Credit needed", { exact: true })
+            .boundingBox();
+          const rulesBox = await rules.boundingBox();
+          expect(Math.abs(creditBox!.y - rulesBox!.y)).toBeLessThan(12);
           if (!canSubmit) {
             const cardBox = await card.boundingBox();
             const rulesBox = await rules.boundingBox();
@@ -2016,23 +2035,26 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
           path: testInfo.outputPath(`approval-header-${width}.png`),
         });
       }
-      await mine.click();
-      const submissions = page.getByRole("dialog", {
-        name: "My submissions",
-        exact: true,
-      });
-      await expect(
-        submissions.getByRole("heading", {
+      await page.setViewportSize({ width: 390, height: 900 });
+      if (hasMine) {
+        await mine.click();
+        const submissions = page.getByRole("dialog", {
           name: "My submissions",
           exact: true,
-        })
-      ).toBeVisible();
-      await submissions
-        .getByRole("button", { name: "Close my submissions" })
-        .click();
-      await expect(submissions).toHaveCount(0);
+        });
+        await expect(
+          submissions.getByRole("heading", {
+            name: "My submissions",
+            exact: true,
+          })
+        ).toBeVisible();
+        await submissions
+          .getByRole("button", { name: "Close my submissions" })
+          .click();
+        await expect(submissions).toHaveCount(0);
+      }
       await page.setViewportSize({ width: isMobile ? 390 : 1280, height: 900 });
-      if (!canSubmit) {
+      if (!canSubmit && hasMine) {
         let failCount = true;
         await page.route(
           `**/v3/waves/${WAVE}/competitions/alpha/winners*`,
@@ -2081,6 +2103,125 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
       }
       expect(sandbox.requests).toEqual([]);
     });
+  }
+
+  for (const isCuration of [false, true]) {
+    for (const { canSubmit, hasMine, version } of permissionLayouts) {
+      test(`stacks phone ${isCuration ? "curation" : "rank"} header actions (${version})`, async ({
+        page,
+        context,
+        baseURL,
+      }, testInfo) => {
+        if (testInfo.project.name.startsWith("capacitor-")) {
+          await installSurfaceSimulation(
+            context,
+            testInfo.project.name === "capacitor-ios-sim"
+              ? "capacitor-ios-sim"
+              : "capacitor-android-sim",
+            baseURL
+          );
+        }
+        const sandbox = await installCompetitionApi(page, false, canSubmit);
+        const defaults = competition("alpha", "Phone actions");
+        const label = isCuration ? "Drop Art" : "Drop";
+        sandbox.onlyCompetition("alpha");
+        sandbox.setCompetition("alpha", {
+          capabilities: isCuration ? ["CURATION"] : [],
+          permissions: { ...defaults.permissions, submit: canSubmit },
+          presentation: [
+            {
+              data_key: "wave_display.submission.button_label",
+              data_value: label,
+            },
+          ],
+        });
+        if (!hasMine) await hidePersonalEntries(page);
+        await page.setViewportSize({ width: 390, height: 900 });
+        await page.goto(`${ROOT}/alpha?tab=leaderboard`);
+        const header = page.getByTestId("leaderboard-header-row");
+        const actions = header.getByTestId("leaderboard-phone-actions");
+        const controls = header.getByTestId("leaderboard-header-controls-row");
+        const create = header.getByRole("button", { name: label, exact: true });
+        const mine = header.getByRole("button", {
+          name: "My submissions",
+          exact: true,
+        });
+        const sort = controls.getByRole("button", { name: /^Sort:/ });
+        const modes = controls.getByRole("tablist", {
+          name: "Leaderboard view modes",
+        });
+        await expect(sort).toHaveCSS("height", "36px", { timeout: 30000 });
+        await expect(modes).toHaveCSS("height", "36px");
+        await expect(create).toHaveCount(Number(canSubmit));
+        await expect(mine).toHaveCount(Number(hasMine));
+        if (canSubmit || hasMine || isCuration) {
+          await expect(actions).toBeVisible();
+          await expect
+            .poll(async () => {
+              const row = await actions.boundingBox();
+              const toolbar = await controls.boundingBox();
+              return !!row && !!toolbar && row.y + row.height <= toolbar.y;
+            })
+            .toBe(true);
+        } else {
+          await expect(actions).toBeHidden();
+        }
+        if (canSubmit)
+          await expect(
+            actions.getByRole("button", { name: label, exact: true })
+          ).toBeVisible();
+        if (hasMine)
+          await expect(
+            actions.getByRole("button", { name: "My submissions", exact: true })
+          ).toBeVisible();
+        if (isCuration) {
+          const filters = page.getByRole("button", {
+            name: "Toggle filters",
+            exact: true,
+          });
+          const panel = page.getByTestId("leaderboard-price-panel");
+          const min = panel.getByRole("spinbutton", { name: "Minimum ETH" });
+          const max = panel.getByRole("spinbutton", { name: "Maximum ETH" });
+          const clear = panel.getByRole("button", {
+            name: "Clear filters",
+            exact: true,
+          });
+          await expect(filters).toHaveCount(1);
+          await expect(
+            actions.getByRole("button", { name: "Toggle filters" })
+          ).toBeVisible();
+          await expect(panel).toBeHidden();
+          await filters.click();
+          await expect(panel).toBeVisible();
+          await expect(clear).toBeHidden();
+          await min.fill("1");
+          await min.press("Enter");
+          await expect(clear).toBeVisible();
+          await max.fill("2");
+          await max.press("Enter");
+          await min.fill("");
+          await min.press("Enter");
+          await filters.click();
+          await expect(filters).toHaveAttribute("aria-expanded", "false");
+          await expect(panel).toBeHidden();
+          await filters.click();
+          await expect(min).toHaveValue("");
+          await expect(max).toHaveValue("2");
+          await clear.click();
+          await expect(panel).toBeHidden();
+          await sort.click();
+          await expect(
+            page.getByRole("menuitem", { name: "Price", exact: true })
+          ).toBeVisible();
+          await page.keyboard.press("Escape");
+        }
+        await expectNoHorizontalOverflow(page);
+        await header.screenshot({
+          path: testInfo.outputPath("phone-header.png"),
+        });
+        expect(sandbox.requests).toEqual([]);
+      });
+    }
   }
 
   test("keeps the last vote clear of the native keyboard", async ({
@@ -14203,13 +14344,13 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
     await expectNoHorizontalOverflow(page);
     const initialViewport = page.viewportSize();
     await page.setViewportSize({ width: 653, height: 897 });
-    await expectSubmissionActionsGrouped(page, true);
+    await expectPhoneSubmissionRow(page);
     await expectNoHorizontalOverflow(page);
     await page.setViewportSize({ width: 442, height: 897 });
-    await expectBalancedSubmissionRows(page);
+    await expectPhoneSubmissionRow(page);
     await expectNoHorizontalOverflow(page);
     await page.setViewportSize({ width: 320, height: 780 });
-    await expectBalancedSubmissionRows(page);
+    await expectPhoneSubmissionRow(page);
     await expectNoHorizontalOverflow(page);
     if (initialViewport) await page.setViewportSize(initialViewport);
     await page.getByRole("button", { name: "Drop", exact: true }).click();

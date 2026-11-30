@@ -32,8 +32,10 @@ import {
   getLeaderboardViewModes,
   HeaderViewModeTabs,
   MeasurementProbes,
+  MobileLeaderboardCreateButton,
   PriceActions,
   PriceActionsRow,
+  PriceFilterToggle,
   SubmissionActionsRow,
 } from "./WaveLeaderboardHeaderAuxiliary";
 import { useLeaderboardHeaderControlMeasurements } from "./useLeaderboardHeaderControlMeasurements";
@@ -47,7 +49,6 @@ import {
 } from "./waveLeaderboardHeaderLayout";
 
 interface WaveLeaderboardHeaderProps {
-  readonly hideCreateOnMobile?: boolean | undefined;
   readonly additionalActionOnly?: boolean | undefined;
   readonly onAdditionalActionChange?: ((checked: boolean) => void) | undefined;
   readonly wave: ApiWave;
@@ -292,7 +293,6 @@ const WaveLeaderboardPriceFilters: React.FC<
 };
 
 export const WaveLeaderboardHeader: React.FC<WaveLeaderboardHeaderProps> = ({
-  hideCreateOnMobile = false,
   wave,
   onCreateDrop,
   additionalActions,
@@ -440,19 +440,25 @@ export const WaveLeaderboardHeader: React.FC<WaveLeaderboardHeaderProps> = ({
     hasFullControlsBasis: controlsRowBasisClass !== "",
   });
   const showHeaderActions = showPriceActions && !shouldRenderActionsInPriceRow;
+  const useStackedPhoneLayout = !showAdditionalActionFilter;
+  const showMobileCreateAction = showPriceActions
+    ? showCreateAction
+    : showDefaultCreateRow && canCreateDrop;
+  const priceFilterProps = {
+    isPriceFiltersOpen,
+    hasActivePriceFilters,
+    waveId: wave.id,
+    onTogglePriceFilters,
+  };
   const priceActionControls = (
     <>
       {showAdditionalActions && additionalActions}
       <PriceActions
-        hideCreateOnMobile={hideCreateOnMobile}
+        {...priceFilterProps}
         createLabel={createLabel}
         isCompactActions={isCompactActions}
-        isPriceFiltersOpen={isPriceFiltersOpen}
-        hasActivePriceFilters={hasActivePriceFilters}
         showCreateAction={showCreateAction}
-        waveId={wave.id}
         onCreateDrop={onCreateDrop}
-        onTogglePriceFilters={onTogglePriceFilters}
       />
     </>
   );
@@ -465,19 +471,45 @@ export const WaveLeaderboardHeader: React.FC<WaveLeaderboardHeaderProps> = ({
         data-submission-layout={balanceSubmissionRows ? "two-rows" : "inline"}
         className={`tw-flex tw-items-start tw-gap-2 ${
           showAdditionalActions ? "tw-flex-wrap" : headerRowFlexClass
-        }`}
+        } ${useStackedPhoneLayout ? "max-md:tw-grid max-md:tw-grid-cols-1" : ""}`}
       >
+        {useStackedPhoneLayout && (
+          <div
+            data-testid="leaderboard-phone-actions"
+            className="tw-flex tw-min-w-0 tw-flex-wrap tw-items-center tw-gap-x-4 tw-gap-y-2 empty:tw-hidden md:tw-hidden"
+          >
+            {!isApproveWave && (
+              <>
+                {showMobileCreateAction && onCreateDrop && (
+                  <MobileLeaderboardCreateButton
+                    label={createLabel}
+                    onClick={onCreateDrop}
+                  />
+                )}
+                {showAdditionalActions && additionalActions}
+              </>
+            )}
+            {showPriceActions && (
+              <PriceFilterToggle
+                {...priceFilterProps}
+                className="tw-ml-auto"
+                isCompactActions={false}
+                testId="leaderboard-phone-price-toggle"
+              />
+            )}
+          </div>
+        )}
         <div
           ref={controlsRowRef}
           data-testid="leaderboard-header-controls-row"
-          className={`${getHeaderControlsRowClass({
+          className={getHeaderControlsRowClass({
             flexClass: controlsRowFlexClass,
             basisClass: controlsRowBasisClass,
             compactSubmissionControls,
             balanceSubmissionRows,
             enableControlsScroll: layout.enableControlsScroll,
             showAdditionalActionFilter,
-          })} ${isApproveWave ? "max-md:tw-basis-full" : ""}`}
+          })}
         >
           <HeaderViewModeTabs
             isMainStage={showAdditionalActionFilter}
@@ -505,6 +537,7 @@ export const WaveLeaderboardHeader: React.FC<WaveLeaderboardHeaderProps> = ({
           )}
         </div>
         <PriceActionsRow
+          desktopOnly={useStackedPhoneLayout}
           isVisible={showHeaderActions}
           testId="leaderboard-header-actions-row"
           actionMode={layout.actionMode}
@@ -514,7 +547,7 @@ export const WaveLeaderboardHeader: React.FC<WaveLeaderboardHeaderProps> = ({
           {priceActionControls}
         </PriceActionsRow>
         <SubmissionActionsRow
-          hideCreateOnMobile={hideCreateOnMobile}
+          desktopOnly={useStackedPhoneLayout}
           isVisible={
             showDefaultCreateRow || (!showPriceActions && showAdditionalActions)
           }
@@ -551,6 +584,7 @@ export const WaveLeaderboardHeader: React.FC<WaveLeaderboardHeaderProps> = ({
                 }}
                 trailingActions={
                   <PriceActionsRow
+                    desktopOnly={useStackedPhoneLayout}
                     isVisible={shouldRenderActionsInPriceRow}
                     testId="leaderboard-price-actions-row"
                     showAdditionalActions={showAdditionalActions}

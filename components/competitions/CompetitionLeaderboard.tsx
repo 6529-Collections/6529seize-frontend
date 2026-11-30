@@ -8,7 +8,14 @@ import type { ApiCompetitionEntryContext } from "@/generated/models/ApiCompetiti
 import type { ApiCompetitionLeaderboardEntry } from "@/generated/models/ApiCompetitionLeaderboardEntry";
 import { ApiCompetitionType } from "@/generated/models/ApiCompetitionType";
 
-import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+  type RefObject,
+} from "react";
 import { isCompetitionAccessError } from "@/helpers/competition.helpers";
 import { useCompetition } from "@/contexts/CompetitionContext";
 import { useWavesWritesPaused } from "@/hooks/useWavesMovePhase";
@@ -36,8 +43,7 @@ import { Time } from "@/helpers/time";
 import CompetitionMySubmissions from "./CompetitionMySubmissions";
 import WaveLeaderboardError from "@/components/waves/leaderboard/WaveLeaderboardError";
 import { useAuth } from "@/components/auth/Auth";
-import Button from "@/components/utils/button/Button";
-import { PlusIcon } from "@heroicons/react/24/solid";
+import { MobileLeaderboardCreateButton } from "@/components/waves/leaderboard/header/WaveLeaderboardHeaderAuxiliary";
 import { getWaveDropEligibility } from "@/components/waves/leaderboard/dropEligibility";
 import { resolveWaveSubmissionExperience } from "@/helpers/waves/wave-submission-experience.helpers";
 import { useWaveSubmissionButtonLabel } from "@/hooks/waves/useWaveMetadata";
@@ -342,20 +348,20 @@ export default function CompetitionLeaderboard({
       </>
     );
   }
-  return (
-    <div
-      className="tw-space-y-4"
-      ref={providedScrollContainer ? undefined : localScrollContainer}
-    >
+  const renderLeaderboard = (additionalActions: ReactNode) => (
+    <>
       {isApprove ? (
         <WaveApprovalStatusBar
-          mobileAction={
-            mobileCreateAction && (
-              <Button variant="primary" size="sm" onClick={mobileCreateAction}>
-                <PlusIcon className="tw-size-4 tw-flex-shrink-0" />
-                <span>{createLabel}</span>
-              </Button>
-            )
+          mobileActions={
+            <>
+              {mobileCreateAction && (
+                <MobileLeaderboardCreateButton
+                  label={createLabel}
+                  onClick={mobileCreateAction}
+                />
+              )}
+              {!isMainStage && additionalActions}
+            </>
           }
           wave={presentation}
           approvedCount={winners.hasNextPage ? null : approvedCount}
@@ -380,12 +386,23 @@ export default function CompetitionLeaderboard({
         sort={sort}
         onSortChange={setSort}
         onCreateDrop={isMainStage ? undefined : onCreateDrop}
-        hideCreateOnMobile={isApprove && !isMainStage}
-        additionalActions={<CompetitionMySubmissions />}
+        additionalActions={<>{additionalActions}</>}
         minPrice={priceRange.minPrice}
         maxPrice={priceRange.maxPrice}
         onPriceRangeChange={isCuration ? setPriceRange : undefined}
       />
+    </>
+  );
+  return (
+    <div
+      className="tw-space-y-4"
+      ref={providedScrollContainer ? undefined : localScrollContainer}
+    >
+      {isMainStage ? (
+        renderLeaderboard(<CompetitionMySubmissions />)
+      ) : (
+        <CompetitionMySubmissions renderLeaderboard={renderLeaderboard} />
+      )}
       {content}
     </div>
   );

@@ -7,10 +7,10 @@ created: 2026-06-19
 
 # 6529 Help Bot Knowledge Index
 
-The `waves.leaderboard` record covers phone approval-card actions: the eligible
-create action sits in the card footer beside Approval rules, while My submissions
-remains in the toolbar. All status rows, scoring guidance and retry controls stay
-available. Tablet, desktop and Main Stage retain their existing action placement.
+The `waves.leaderboard` record covers phone action placement. Approval rules sits
+beside the first status row, and the footer holds the available create and My
+submissions actions. Rank and Curation group these actions above the view and
+sort controls, with Filters at the right on Curation waves.
 
 The Waves record covers touch pinning with the visible row button or a right
 swipe. Move below the threshold before release to cancel the swipe. The record

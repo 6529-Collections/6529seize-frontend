@@ -40,11 +40,11 @@ export function getHeaderControlsRowClass({
   if (showAdditionalActionFilter) {
     return "tw-flex tw-min-w-0 tw-flex-1 tw-flex-wrap tw-items-center tw-gap-2";
   }
-  return `tw-flex tw-min-w-0 ${flexClass} tw-flex-nowrap tw-items-center tw-justify-between md:tw-items-start ${
+  return `tw-flex tw-min-w-0 ${flexClass} tw-flex-nowrap tw-items-start max-md:tw-w-full max-md:tw-items-center max-md:tw-justify-between ${
     compactSubmissionControls
-      ? "tw-gap-1 [&_[role=tab]]:tw-w-[26px]"
+      ? "tw-gap-2 md:tw-gap-1 md:[&_[role=tab]]:tw-w-[26px]"
       : "tw-gap-2"
-  } ${basisClass} ${balanceSubmissionRows ? "md:tw-justify-between" : "md:tw-justify-start"} ${
+  } ${basisClass} ${balanceSubmissionRows ? "md:tw-justify-between" : ""} ${
     enableControlsScroll
       ? "tw-no-scrollbar tw-overflow-x-auto tw-scrollbar-thin tw-scrollbar-track-transparent tw-scrollbar-thumb-iron-700/60"
       : "tw-overflow-x-hidden"
@@ -65,6 +65,7 @@ export function PriceActionsRow({
   showAdditionalActions,
   actionMode,
   wrapActions,
+  desktopOnly,
   children,
 }: {
   readonly isVisible: boolean;
@@ -74,6 +75,7 @@ export function PriceActionsRow({
   readonly showAdditionalActions: boolean;
   readonly actionMode?: "full" | "icon" | undefined;
   readonly wrapActions?: boolean | undefined;
+  readonly desktopOnly: boolean;
   readonly children: React.ReactNode;
 }) {
   if (!isVisible) return null;
@@ -86,7 +88,7 @@ export function PriceActionsRow({
       data-wrap={wrapStatus}
       className={`tw-ml-auto tw-flex tw-flex-shrink-0 tw-items-center tw-gap-2 ${
         showAdditionalActions ? "tw-max-w-full tw-flex-wrap" : ""
-      } ${wrapActions ? "tw-basis-auto" : ""}`}
+      } ${wrapActions ? "tw-basis-auto" : ""} ${desktopOnly ? "max-md:tw-hidden" : ""}`}
     >
       {children}
     </div>
@@ -97,7 +99,7 @@ export function SubmissionActionsRow({
   isVisible,
   refObject,
   balanceRows,
-  hideCreateOnMobile,
+  desktopOnly,
   additionalActions,
   onCreateDrop,
   createLabel,
@@ -105,7 +107,7 @@ export function SubmissionActionsRow({
   readonly isVisible: boolean;
   readonly refObject: React.RefObject<HTMLDivElement | null>;
   readonly balanceRows: boolean;
-  readonly hideCreateOnMobile: boolean;
+  readonly desktopOnly: boolean;
   readonly additionalActions: React.ReactNode;
   readonly onCreateDrop: (() => void) | undefined;
   readonly createLabel: string;
@@ -117,21 +119,36 @@ export function SubmissionActionsRow({
       ref={refObject}
       className={`tw-flex tw-max-w-full tw-flex-wrap tw-items-center tw-gap-2 ${
         balanceRows ? "tw-w-full tw-justify-between" : "tw-ml-auto"
-      } ${hideCreateOnMobile ? "max-md:tw-w-full max-md:tw-justify-start" : ""} ${hideCreateOnMobile && !Boolean(additionalActions) ? "max-md:tw-hidden" : ""}`}
+      } ${desktopOnly ? "max-md:tw-hidden" : ""}`}
     >
       {additionalActions}
       {onCreateDrop && (
-        <Button
-          onClick={onCreateDrop}
-          variant="primary"
-          size="sm"
-          className={hideCreateOnMobile ? "max-md:tw-hidden" : undefined}
-        >
+        <Button onClick={onCreateDrop} variant="primary" size="sm">
           <PlusIcon className="tw-h-4 tw-w-4 tw-flex-shrink-0" />
           <span>{createLabel}</span>
         </Button>
       )}
     </div>
+  );
+}
+
+export function MobileLeaderboardCreateButton({
+  label,
+  onClick,
+}: {
+  readonly label: string;
+  readonly onClick: () => void;
+}) {
+  return (
+    <Button
+      onClick={onClick}
+      variant="primary"
+      size="sm"
+      className="tw-min-w-0 tw-max-w-full max-md:tw-text-[13px]"
+    >
+      <PlusIcon className="tw-size-4 tw-flex-shrink-0" />
+      <span className="tw-truncate">{label}</span>
+    </Button>
   );
 }
 
@@ -298,62 +315,75 @@ export const HeaderViewModeTabs: React.FC<HeaderViewModeTabsProps> = ({
   </div>
 );
 
-interface PriceActionsProps {
-  readonly hideCreateOnMobile?: boolean | undefined;
-  readonly createLabel: string;
+interface PriceFilterToggleProps {
   readonly isCompactActions: boolean;
   readonly isPriceFiltersOpen: boolean;
   readonly hasActivePriceFilters: boolean;
-  readonly showCreateAction: boolean;
   readonly waveId: string;
-  readonly onCreateDrop?: (() => void) | undefined;
   readonly onTogglePriceFilters: () => void;
+  readonly className?: string | undefined;
+  readonly testId?: string | undefined;
+}
+
+export const PriceFilterToggle: React.FC<PriceFilterToggleProps> = ({
+  isCompactActions,
+  isPriceFiltersOpen,
+  hasActivePriceFilters,
+  waveId,
+  onTogglePriceFilters,
+  className,
+  testId = "leaderboard-price-toggle",
+}) => (
+  <button
+    type="button"
+    data-testid={testId}
+    aria-label="Toggle filters"
+    aria-expanded={isPriceFiltersOpen}
+    aria-controls={`leaderboard-price-panel-${waveId}`}
+    onClick={onTogglePriceFilters}
+    className={`tw-inline-flex tw-h-9 tw-items-center tw-rounded-lg tw-border tw-border-solid tw-text-meta tw-font-medium tw-transition ${
+      isCompactActions
+        ? "tw-w-9 tw-justify-center tw-px-0"
+        : "tw-gap-2 tw-px-3.5"
+    } ${
+      isPriceFiltersOpen || hasActivePriceFilters
+        ? "tw-border-white/15 tw-bg-white/10 tw-text-iron-100"
+        : "tw-border-white/10 tw-bg-iron-950 tw-text-iron-200 desktop-hover:hover:tw-border-white/15 desktop-hover:hover:tw-bg-white/5"
+    } ${className ?? ""}`}
+  >
+    <AdjustmentsHorizontalIcon className="tw-size-4 tw-flex-shrink-0" />
+    {isCompactActions ? (
+      <span className="tw-sr-only">Filters</span>
+    ) : (
+      <span>Filters</span>
+    )}
+  </button>
+);
+
+interface PriceActionsProps extends PriceFilterToggleProps {
+  readonly createLabel: string;
+  readonly showCreateAction: boolean;
+  readonly onCreateDrop?: (() => void) | undefined;
 }
 
 export const PriceActions: React.FC<PriceActionsProps> = ({
   createLabel,
-  isCompactActions,
-  isPriceFiltersOpen,
-  hasActivePriceFilters,
   showCreateAction,
-  hideCreateOnMobile = false,
-  waveId,
   onCreateDrop,
-  onTogglePriceFilters,
+  ...filterProps
 }) => (
   <>
-    <button
-      type="button"
-      data-testid="leaderboard-price-toggle"
-      aria-label="Toggle filters"
-      aria-expanded={isPriceFiltersOpen}
-      aria-controls={`leaderboard-price-panel-${waveId}`}
-      onClick={onTogglePriceFilters}
-      className={`tw-inline-flex tw-h-9 tw-items-center tw-rounded-lg tw-border tw-border-solid tw-text-meta tw-font-medium tw-transition ${
-        isCompactActions
-          ? "tw-w-9 tw-justify-center tw-px-0"
-          : "tw-gap-2 tw-px-3.5"
-      } ${
-        isPriceFiltersOpen || hasActivePriceFilters
-          ? "tw-border-white/15 tw-bg-white/10 tw-text-iron-100"
-          : "tw-border-white/10 tw-bg-iron-950 tw-text-iron-200 desktop-hover:hover:tw-border-white/15 desktop-hover:hover:tw-bg-white/5"
-      }`}
-    >
-      <AdjustmentsHorizontalIcon className="tw-size-4 tw-flex-shrink-0" />
-      {isCompactActions ? (
-        <span className="tw-sr-only">Filters</span>
-      ) : (
-        <span>Filters</span>
-      )}
-    </button>
+    <PriceFilterToggle {...filterProps} />
     {showCreateAction && (
       <Button
         onClick={() => onCreateDrop?.()}
         variant="primary"
         size="sm"
-        className={`${isCompactActions ? "tw-w-9 tw-px-0" : "tw-px-3.5"} ${hideCreateOnMobile ? "max-md:tw-hidden" : ""}`}
+        className={
+          filterProps.isCompactActions ? "tw-w-9 tw-px-0" : "tw-px-3.5"
+        }
       >
-        {isCompactActions ? (
+        {filterProps.isCompactActions ? (
           <>
             <DropModeGlyphIcon />
             <span className="tw-sr-only">{createLabel}</span>
