@@ -12,6 +12,7 @@ const mockFonts = [
   },
 ];
 const mockLoadMontserratFonts = jest.fn();
+const mockCookies = jest.fn();
 const mockFetch = jest.fn();
 const originalFetch = global.fetch;
 const png = Uint8Array.from(
@@ -23,6 +24,10 @@ const png = Uint8Array.from(
 
 jest.mock("next/og", () => ({
   ImageResponse: mockImageResponse,
+}));
+
+jest.mock("next/headers", () => ({
+  cookies: mockCookies,
 }));
 
 jest.mock("next/server", () => ({
@@ -45,8 +50,11 @@ jest.mock("@/app/api/og-metadata/profiles/[identity]/font", () => ({
 }));
 
 import { GET } from "@/app/api/og-metadata/nfts/[contract]/[id]/route";
+import { publicEnv } from "@/config/env";
 import {
+  API_AUTH_COOKIE,
   GRADIENT_CONTRACT,
+  MEMELAB_CONTRACT,
   MEMES_CONTRACT,
   NEXTGEN_CONTRACT,
 } from "@/constants/constants";
@@ -173,9 +181,11 @@ describe("/api/og-metadata/nfts/[contract]/[id]", () => {
   });
   afterEach(() => {
     jest.useRealTimers();
+    jest.restoreAllMocks();
   });
   beforeEach(() => {
     global.fetch = mockFetch;
+    mockCookies.mockReset();
     mockFetch.mockReset();
     mockBackend(undefined);
     mockImageResponse.mockClear();
@@ -215,6 +225,53 @@ describe("/api/og-metadata/nfts/[contract]/[id]", () => {
       ).toBe(true);
     }
   );
+
+  it("renders the Meme Lab share image with the visitor's staging access", async () => {
+    jest.replaceProperty(
+      publicEnv,
+      "API_ENDPOINT",
+      "https://api.staging.6529.io"
+    );
+    const get = jest.fn().mockReturnValue({ value: "test-viewer-access" });
+    mockCookies.mockResolvedValue({ get });
+    mockBackend({
+      data: [
+        {
+          id: 1,
+          contract: MEMELAB_CONTRACT,
+          name: "Spread the Memes",
+          artist: "6529er",
+          media: { scaled: "https://cdn.test/lab.png" },
+        },
+      ],
+    });
+
+    const { element } = await renderCard(
+      MEMELAB_CONTRACT,
+      "1",
+      "",
+      "https://staging.6529.io"
+    );
+
+    expect(get).toHaveBeenCalledWith(API_AUTH_COOKIE);
+    expect(mockFetch).toHaveBeenCalledWith(
+      "https://api.staging.6529.io/api/meme-labs?id=1",
+      expect.objectContaining({
+        cache: "no-store",
+        headers: {
+          Accept: "application/json",
+          "x-6529-auth": "test-viewer-access",
+        },
+      })
+    );
+    expect(getText(element)).toContain("Spread the Memes");
+    expect(collectImageSrcs(element).join(" ")).toContain(
+      encodeURIComponent("https://cdn.test/lab.png")
+    );
+    expect(mockImageResponse.mock.calls[0]?.[1]?.headers).toEqual({
+      "Cache-Control": "private, no-store",
+    });
+  });
 
   it("ignores display text, badge and artwork supplied in the query", async () => {
     mockBackend(memeResponse());

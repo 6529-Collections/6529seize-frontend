@@ -1,3 +1,4 @@
+import { memeLabCard } from "@/__tests__/fixtures/memeLabFixtures";
 import MemeLabPage, { generateMetadata } from "@/app/meme-lab/[id]/page";
 import { MEMELAB_CONTRACT } from "@/constants/constants";
 import { render, screen } from "@testing-library/react";
@@ -36,7 +37,7 @@ describe("Meme Lab detail page", () => {
   beforeEach(() => {
     jest.clearAllMocks();
     mockFetchUrl.mockResolvedValue({
-      data: [{ id: 123, contract: MEMELAB_CONTRACT }],
+      data: [memeLabCard({ id: 123 })],
     });
   });
 
