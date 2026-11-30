@@ -1,11 +1,12 @@
-import { sha256, type Hex } from "viem";
+import { sha256 } from "viem";
 import { cidFromText, cidToText, sha256FromRawCid } from "./cid";
+import {
+  verifyFileIndex,
+  type FileIndexResult,
+} from "@/lib/provenance-core/fileIndex";
 import type { CidFetcher } from "./ipfs";
-import { canonicalizeJsonBytes } from "./jcs";
 import type { RegistryRelease } from "./registry";
 
-/** The file index a release names by `rootCid`. */
-const FILE_INDEX_KIND = "6529-provenance file index v1";
 const PRESENTATION_MANIFEST =
   /^records\/(?:accessions\/6529NM\.\d{4}\.\d{3}|programs\/[A-Za-z0-9-]+)\/public\/presentation-manifest\.json$/u;
 const HEX_64 = /^[0-9a-f]{64}$/u;
@@ -59,6 +60,11 @@ export interface OnchainManifestState {
 
 export interface OnchainMediaState {
   readonly index: OnchainFileIndexState;
+  /**
+   * Each repository path in the verified file index, to its CID text: the
+   * IPFS copy a source link points to.
+   */
+  readonly fileCids: Readonly<Record<string, string>>;
   readonly manifests: readonly OnchainManifestState[];
   readonly images: Readonly<Record<string, OnchainWorkImage>>;
 }
@@ -100,34 +106,16 @@ function bareSha256(value: unknown): string | null {
   return HEX_64.test(hex) ? hex : null;
 }
 
-function parseIndexFiles(root: unknown): OnchainIndexedFile[] | null {
-  if (!isRecord(root) || !isRecord(root["files"])) return null;
-  const files: OnchainIndexedFile[] = [];
-  for (const [path, value] of Object.entries(root["files"])) {
-    if (!isRecord(value)) return null;
-    const digest = bareSha256(value["sha256"]);
-    const bytes = positiveInteger(value["bytes"]);
-    const cid = text(value["cid"]);
-    if (digest === null || bytes === null || cid === null) return null;
-    files.push({ path, cid, sha256: digest, bytes });
-  }
-  return files;
+/** Whether a release names a root content ID: a file index. */
+function namesIndex(release: RegistryRelease): boolean {
+  return release.rootCid !== "0x";
 }
 
 /** The latest release that names a root content ID. */
 function indexRelease(
   releases: readonly RegistryRelease[]
 ): RegistryRelease | null {
-  let found: RegistryRelease | null = null;
-  for (const release of releases) {
-    if (
-      release.rootCid !== "0x" &&
-      sha256FromRawCid(release.rootCid) !== null
-    ) {
-      found = release;
-    }
-  }
-  return found;
+  return releases.filter(namesIndex).at(-1) ?? null;
 }
 
 interface VerifiedIndex {
@@ -158,66 +146,56 @@ function checkEntries(entries: readonly OnchainIndexedFile[]): {
   return { files, cidMismatches };
 }
 
-function isCanonical(bytes: Uint8Array, root: unknown): boolean {
-  try {
-    const canonical = canonicalizeJsonBytes(root);
-    return (
-      canonical.length === bytes.length &&
-      canonical.every((byte, index) => byte === bytes[index])
-    );
-  } catch {
-    return false;
-  }
+/** An index state with no files: the release's root could not be used. */
+function unusedIndex(
+  base: Pick<OnchainFileIndexState, "releaseId" | "cidText">,
+  state: "mismatch" | "unavailable",
+  servedBy: string | null
+): VerifiedIndex {
+  return {
+    state: { ...EMPTY_INDEX, ...base, state, servedBy },
+    files: new Map(),
+  };
 }
 
 /**
- * Fetches the file index by the raw CID the release names on-chain and
- * accepts it only if its SHA-256 is the digest the CID names and its bytes
- * are the RFC 8785 form of the index. Entries whose raw CID names another
- * SHA-256 are dropped.
+ * Fetches the file index a release names in `rootCid` and accepts it only
+ * as the toolkit's `verifyFileIndex` does: the bytes must give the root CID
+ * (a single raw block, or a UnixFS file rebuilt with CIDv1, raw leaves and
+ * 1 MiB chunks, as an index over 1 MiB is stored) and be a file index in
+ * RFC 8785 form. Entries whose raw CID names another SHA-256 are dropped.
  */
 async function loadFileIndex(
-  releases: readonly RegistryRelease[],
+  release: RegistryRelease | null,
   fetchCid: CidFetcher
 ): Promise<VerifiedIndex> {
-  const release = indexRelease(releases);
   if (release === null) return { state: EMPTY_INDEX, files: new Map() };
-  const expected = sha256FromRawCid(release.rootCid) as Hex;
-  const cidText = cidToText(release.rootCid);
-  const base = { releaseId: release.releaseId, cidText };
-  const fetched = await fetchCid(
-    release.rootCid,
-    (bytes) => sha256(bytes).toLowerCase() === expected.toLowerCase()
+  const rootCid = release.rootCid;
+  const base = { releaseId: release.releaseId, cidText: cidToText(rootCid) };
+  // A root the toolkit cannot check is never fetched.
+  if (verifyFileIndex(new Uint8Array(), rootCid).status === "unsupported") {
+    return unusedIndex(base, "mismatch", null);
+  }
+  let result: FileIndexResult | null = null;
+  const fetched = await fetchCid(rootCid, (bytes) => {
+    const checked = verifyFileIndex(bytes, rootCid);
+    if (checked.status === "mismatch") return false;
+    result = checked;
+    return true;
+  });
+  if (fetched === null) return unusedIndex(base, "unavailable", null);
+  const verified = fetched.accepted ? (result as FileIndexResult | null) : null;
+  if (verified?.status !== "verified" || verified.index === undefined) {
+    return unusedIndex(base, "mismatch", fetched.host);
+  }
+  const entries = Object.entries(verified.index.files).map(
+    ([path, entry]): OnchainIndexedFile => ({
+      path,
+      cid: entry.cid,
+      sha256: entry.sha256,
+      bytes: entry.bytes,
+    })
   );
-  if (!fetched?.accepted) {
-    return {
-      state: {
-        ...EMPTY_INDEX,
-        ...base,
-        state: fetched === null ? "unavailable" : "mismatch",
-        servedBy: fetched?.host ?? null,
-      },
-      files: new Map(),
-    };
-  }
-  const root = parseJson(fetched.bytes);
-  const entries = parseIndexFiles(root);
-  if (
-    entries === null ||
-    !isRecord(root) ||
-    root["kind"] !== FILE_INDEX_KIND ||
-    !isCanonical(fetched.bytes, root)
-  ) {
-    return {
-      state: {
-        ...EMPTY_INDEX,
-        ...base,
-        state: "mismatch",
-        servedBy: fetched.host,
-      },
-      files: new Map(),
-    };
-  }
   const { files, cidMismatches } = checkEntries(entries);
   return {
     state: {
@@ -330,6 +308,31 @@ async function loadManifest(
 }
 
 /**
+ * Each repository path to its CID across every sealed release's verified
+ * file index, a later release's entry replacing an earlier one's, so a
+ * file a text cites resolves whichever release pinned it. An index that
+ * cannot be read or verified adds nothing.
+ */
+async function sourceFileCids(
+  releases: readonly RegistryRelease[],
+  latest: RegistryRelease | null,
+  latestIndex: VerifiedIndex,
+  fetchCid: CidFetcher
+): Promise<Record<string, string>> {
+  const earlier = releases.filter(
+    (release) => namesIndex(release) && release !== latest
+  );
+  const indexes = await Promise.all(
+    earlier.map((release) => loadFileIndex(release, fetchCid))
+  );
+  const fileCids: Record<string, string> = {};
+  for (const verified of [...indexes, latestIndex]) {
+    for (const file of verified.files.values()) fileCids[file.path] = file.cid;
+  }
+  return fileCids;
+}
+
+/**
  * Builds the verified media layer: the file index from the latest release
  * that names one, then every presentation manifest it lists, fetched by CID
  * and checked by SHA-256. Images themselves are checked in the browser,
@@ -339,7 +342,8 @@ export async function loadOnchainMedia(
   releases: readonly RegistryRelease[],
   fetchCid: CidFetcher
 ): Promise<OnchainMediaState> {
-  const index = await loadFileIndex(releases, fetchCid);
+  const latest = indexRelease(releases);
+  const index = await loadFileIndex(latest, fetchCid);
   const manifests: OnchainManifestState[] = [];
   const images: Record<string, OnchainWorkImage> = {};
   for (const file of index.files.values()) {
@@ -353,5 +357,6 @@ export async function loadOnchainMedia(
     manifests.push({ path: file.path, state: "verified", items: found.length });
     for (const image of found) images[image.key] ??= image;
   }
-  return { index: index.state, manifests, images };
+  const fileCids = await sourceFileCids(releases, latest, index, fetchCid);
+  return { index: index.state, fileCids, manifests, images };
 }

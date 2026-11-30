@@ -8,7 +8,7 @@ hashes, and builds the owner Safe's governance SafeTxs.
 **Do not edit these files.** Change the package in its own repository, then copy it again:
 
 ```bash
-node ops/scripts/sync-provenance-core.mjs --repo ../6529-provenance-app --commit <sha>
+node ops/scripts/sync-provenance-core.mjs --repo ../6529-provenance-app --commit <sha>   --exports iiif,lido,linked-art,premis
 ```
 
 The copy is temporary. This repository's package policy refuses `link:` and `file:` dependencies,
@@ -17,7 +17,11 @@ and the package is not on npm yet. Once it is published, delete this directory, 
 preview's `lib/museum/onchain/` switches to the same package at the same time.
 
 Copying changes two things: relative imports lose their `.js` suffix, and each TypeScript file gets
-a header naming the source commit. Only the main entry point is copied: files that only the
-package's optional entry points use (its IIIF, Linked Art, LIDO and PREMIS exports) are left out,
-and `SOURCE.json` lists them. `__tests__/lib/provenance-core/vectors.test.ts` runs the
-package's shared vectors against this copy.
+a header naming the source commit. The main entry point is always copied. Files that only the
+package's optional entry points use are left out unless `--exports` names those entry points; this
+copy includes all four (IIIF, LIDO, Linked Art and PREMIS), which the Museum's "In museum
+standards" section uses (`components/museum/catalogue/standards/`). `SOURCE.json` lists the
+optional entry points copied and any files left out. Import an optional entry point by its file,
+such as `@/lib/provenance-core/linkedArt`, and only with a dynamic `import()` in the browser, so
+pages do not carry it. `__tests__/lib/provenance-core/vectors.test.ts` runs the package's shared
+vectors against this copy.
