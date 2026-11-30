@@ -1942,12 +1942,17 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
       );
       await expect(configuration).toHaveAttribute("aria-selected", "true");
     }
+    await page.setViewportSize({ width: 390, height: 850 });
+    await expect(
+      panel.getByRole("button", { name: "Back", exact: true })
+    ).toBeVisible();
     await panel
       .getByRole("button", { name: "Edit Chat access", exact: true })
       .click();
     const editor = page.getByRole("dialog").filter({
       has: page.getByRole("button", { name: "Save changes", exact: true }),
     });
+    await editor.getByRole("button", { name: /^Identities/ }).click();
     await editor.getByRole("tab", { name: "Excluded", exact: true }).click();
     await editor
       .getByLabel("Choose a CSV file of identities to exclude", { exact: true })
@@ -1960,7 +1965,7 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
       await page.setViewportSize({ width, height: 850 });
       await expect(surface).toHaveCSS(
         "width",
-        `${width < 768 ? width : 328}px`
+        `${width < 768 ? width : width - 32}px`
       );
       await expect(editor).toHaveAccessibleName(
         width < 768 ? "Identities" : "Edit Chat access"
@@ -2007,32 +2012,107 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
     await expect(panel).toHaveCount(0);
   });
 
-  test("matches member search typography to desktop and phone inputs", async ({
-    page,
-    isMobile,
-  }) => {
-    await installCompetitionApi(page, true);
-    await page.setViewportSize({ width: isMobile ? 390 : 1280, height: 850 });
-    await page.goto(`/waves/${WAVE}?tab=chat`);
-    const information = await openWaveInformation(page);
-    await information
-      .getByRole("tab", { name: "Configuration", exact: true })
-      .click();
-    await information
-      .getByRole("button", { name: "Edit Chat access", exact: true })
-      .click();
-    const editor = page.getByRole("dialog").filter({
-      has: page.getByRole("button", { name: "Save changes", exact: true }),
+  for (const compact of [false, true]) {
+    test(`keeps member preview interactions inside the active dialog on ${compact ? "compact" : "wide"} layouts`, async ({
+      page,
+      isMobile,
+    }) => {
+      await installCompetitionApi(page, true);
+      const width = isMobile ? (compact ? 768 : 390) : compact ? 900 : 1280;
+      const phone = isMobile && !compact;
+      await page.setViewportSize({ width, height: 850 });
+      await page.goto(`/waves/${WAVE}?tab=chat`);
+      const information = await openWaveInformation(page);
+      await information
+        .getByRole("tab", { name: "Configuration", exact: true })
+        .click();
+      await information
+        .getByRole("button", { name: "Edit Chat access", exact: true })
+        .click();
+      const editor = page.getByRole("dialog").filter({
+        has: page.getByRole("button", { name: "Save changes", exact: true }),
+      });
+      const privacy = editor.getByRole("switch", {
+        name: "Hide criteria and members",
+        exact: true,
+      });
+      await editor
+        .getByText("Hide criteria and members", { exact: true })
+        .click();
+      await expect(privacy).toBeChecked();
+      const viewMembers = editor.getByRole("button", {
+        name: "View members",
+        exact: true,
+      });
+      await viewMembers.click();
+      const members = page.getByRole("dialog", {
+        name: "Who can chat",
+        exact: true,
+      });
+      const search = members.getByRole("searchbox", {
+        name: "Find an identity",
+        exact: true,
+      });
+      await expect(search).toHaveCSS(
+        "font-size",
+        !isMobile && width >= 1024 ? "14px" : "16px"
+      );
+      const criteria = members.getByText("Why these identities qualify", {
+        exact: true,
+      });
+      await criteria.click();
+      await expect
+        .poll(() =>
+          criteria.evaluate(
+            (el) =>
+              el.parentElement instanceof HTMLDetailsElement &&
+              el.parentElement.open
+          )
+        )
+        .toBe(true);
+      await search.click();
+      await expect(search).toBeFocused();
+      await search.fill("collector-02");
+      const rows = members
+        .getByRole("list", { name: "Current group members", exact: true })
+        .getByRole("listitem");
+      await expect(rows).toHaveCount(1);
+      await expect(
+        members.getByText("collector-02", { exact: true })
+      ).toBeVisible();
+      await members
+        .getByRole("button", { name: "Clear identity search", exact: true })
+        .click();
+      await expect(search).toHaveValue("");
+      await expect(rows).toHaveCount(20);
+      await members.getByRole("button", { name: "Next", exact: true }).click();
+      await expect(
+        members.getByText("collector-21", { exact: true })
+      ).toBeVisible();
+      await members
+        .getByRole("button", { name: phone ? "Back" : "Close", exact: true })
+        .click();
+      await expect(members).toHaveCount(0);
+      await expect(editor).toBeVisible();
+      await expect(privacy).toBeChecked();
+      if (!phone) {
+        await expect(viewMembers).toBeFocused();
+        await viewMembers.click();
+        await search.click();
+        await page.keyboard.press("Escape");
+        await expect(members).toHaveCount(0);
+        await expect(editor).toBeVisible();
+        await expect(privacy).toBeChecked();
+        await viewMembers.click();
+        await expect(search).toBeVisible();
+        if (isMobile) await page.touchscreen.tap(20, 20);
+        else await page.mouse.click(20, 20);
+        await expect(members).toHaveCount(0);
+        await expect(editor).toBeVisible();
+        await expect(privacy).toBeChecked();
+      }
     });
-    await editor
-      .getByRole("button", { name: "View members", exact: true })
-      .click();
-    await expect(
-      page
-        .getByRole("dialog", { name: "Who can chat", exact: true })
-        .getByRole("searchbox", { name: "Find an identity", exact: true })
-    ).toHaveCSS("font-size", isMobile ? "16px" : "14px");
-  });
+  }
 
   for (const surface of ["web", "ios"] as const) {
     test(`keeps access identity editing clean and Save reachable on ${surface}`, async ({
@@ -2052,7 +2132,9 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
           baseURL
         );
       await installCompetitionApi(page, true);
-      for (const width of isMobile ? [360, 390, 430, 768] : [1024, 1440]) {
+      for (const width of isMobile
+        ? [360, 390, 430, 768]
+        : [768, 900, 1024, 1440]) {
         const phone = isMobile && width < 768;
         await page.setViewportSize({ width, height: 850 });
         await page.goto(`/waves/${WAVE}?tab=chat`);
@@ -2109,6 +2191,11 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
           editor.getByRole("tab", { name: "Included", exact: true })
         ).toHaveCSS("font-size", "12px");
         await expect(save).toHaveCSS("font-size", "14px");
+        if (!phone) {
+          await expect(save).toHaveCSS("padding-left", "14px");
+          await expect(save).toHaveCSS("padding-right", "14px");
+          expect((await editor.boundingBox())!.width).toBeGreaterThan(600);
+        }
         const searchHeading = editor.getByRole("heading", {
           name: "Find an identity to include",
           exact: true,

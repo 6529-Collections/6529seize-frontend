@@ -28,13 +28,22 @@ export const WaveInformationPanelContext = createContext<{
 export function useWaveInformationPanel(
   title: string,
   viewId?: string,
-  presentation: "page" | "modal" = "page"
+  presentation: "page" | "modal" | "phone-page" = "page"
 ) {
   const context = useContext(WaveInformationPanelContext);
-  const sheet = context?.isPhone && presentation === "modal" ? null : context;
   const generatedId = useId();
   const id = viewId ?? generatedId;
   const [standaloneOpen, setStandaloneOpen] = useState(false);
+  // Keep an open editor on its original surface so resizing preserves its draft.
+  let sheet = context;
+  if (
+    (presentation === "modal" && context?.isPhone) ||
+    (presentation === "phone-page" &&
+      context?.view !== id &&
+      (!context?.isPhone || standaloneOpen))
+  ) {
+    sheet = null;
+  }
   const isOpen = sheet ? sheet.view === id : standaloneOpen;
   const opener = useRef<HTMLElement | null>(null);
   const wasOpen = useRef(false);

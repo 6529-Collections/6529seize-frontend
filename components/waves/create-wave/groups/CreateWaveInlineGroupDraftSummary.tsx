@@ -75,7 +75,7 @@ export default function CreateWaveInlineGroupDraftSummary({
     actionsClassName = mobilePresentation ? "tw-w-full" : "tw-ml-auto";
     buttonClassName = mobilePresentation
       ? "tw-h-11 tw-w-full tw-rounded-xl tw-text-[15px] tw-font-semibold"
-      : "tw-h-10 tw-rounded-lg tw-px-5";
+      : undefined;
   }
   const actions = (
     <>

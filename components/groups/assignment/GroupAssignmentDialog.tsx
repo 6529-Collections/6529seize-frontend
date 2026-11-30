@@ -8,15 +8,20 @@ import IconButton from "@/components/utils/button/IconButton";
 
 import { faXmark } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { FocusTrap } from "focus-trap-react";
+import {
+  Dialog,
+  Description,
+  DialogPanel,
+  DialogTitle,
+} from "@headlessui/react";
 import { useContext, useId, useRef, useState, type ReactNode } from "react";
-import { createPortal } from "react-dom";
-import { useClickAway, useKeyPressEvent } from "react-use";
 import CircleLoader from "@/components/distribution-plan-tool/common/CircleLoader";
 import Button from "@/components/utils/button/Button";
 import type { CommunityMemberMinimal } from "@/entities/IProfile";
 import type { ApiCreateGroup } from "@/generated/models/ApiCreateGroup";
 import type { ApiGroupFull } from "@/generated/models/ApiGroupFull";
+import GroupMembersPreviewDialog from "@/components/groups/members/GroupMembersPreviewDialog";
+import type { GroupMembersPreviewTarget } from "@/services/api/group-members-api";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useAndroidBackLayer } from "@/hooks/useAndroidBackLayer";
 import { t } from "@/i18n/messages";
@@ -85,11 +90,23 @@ export default function GroupAssignmentDialog({
   const phoneNavigation = useContext(MobilePageContext) !== null;
   const locale = useBrowserLocale();
   const keyboardViewportRef = useDialogKeyboard(!embedded);
-  const modalRef = useRef<HTMLDialogElement>(null);
+  const modalRef = useRef<HTMLDivElement>(null);
   const titleId = useId();
   const descriptionId = useId();
   const [actionsContainer, setActionsContainer] =
     useState<HTMLDivElement | null>(null);
+  const [membersPreviewTarget, setMembersPreviewTarget] =
+    useState<GroupMembersPreviewTarget | null>(null);
+  const membersDialog =
+    membersRoleLabel && membersPreviewTarget ? (
+      <GroupMembersPreviewDialog
+        key={membersPreviewTarget.kind}
+        target={membersPreviewTarget}
+        roleLabel={membersRoleLabel}
+        onClose={() => setMembersPreviewTarget(null)}
+      />
+    ) : null;
+  const dialogPaused = paused || membersDialog !== null;
   const pinnedFooter = isWaveAccessEditor && !criteriaDraft;
   const desktopFooterClassName = `tw-flex tw-shrink-0 tw-items-center tw-justify-between tw-gap-4 tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-iron-800 tw-bg-iron-950 tw-px-6 tw-py-4 empty:tw-hidden ${embedded ? "tw-flex-wrap" : ""}`;
   const footer = pinnedFooter ? (
@@ -104,19 +121,11 @@ export default function GroupAssignmentDialog({
     />
   ) : null;
   useAndroidBackLayer(!embedded, modalRef, () => {
-    if (!paused) onClose();
+    if (!dialogPaused) onClose();
   });
 
-  useClickAway(modalRef, () => {
-    if (!paused && !embedded) {
-      onClose();
-    }
-  });
-  useKeyPressEvent("Escape", (event: KeyboardEvent) => {
-    if (embedded || paused || event.defaultPrevented) {
-      return;
-    }
-
+  const closeOnEscape = () => {
+    if (dialogPaused) return;
     const activeElement = document.activeElement as HTMLElement | null;
     if (
       activeElement &&
@@ -131,10 +140,11 @@ export default function GroupAssignmentDialog({
     }
 
     onClose();
-  });
+  };
 
   let panelContent: ReactNode = (
     <GroupAssignmentPanel
+      onMembersPreview={setMembersPreviewTarget}
       variant={pinnedFooter ? "wave-access" : "default"}
       actionsContainer={pinnedFooter ? actionsContainer : undefined}
       suggestedName={suggestedName}
@@ -218,78 +228,86 @@ export default function GroupAssignmentDialog({
           {panelContent}
         </div>
         {footer}
+        {membersDialog}
       </div>
     );
   }
 
-  return createPortal(
-    <FocusTrap
-      paused={paused}
-      focusTrapOptions={{
-        allowOutsideClick: true,
-        fallbackFocus: () => modalRef.current ?? document.body,
+  return (
+    <Dialog
+      open
+      onClose={() => {
+        if (!dialogPaused) onClose();
+      }}
+      className={`tw-fixed tw-inset-0 tw-cursor-default ${pinnedFooter ? "tailwind-scope tw-z-[9999]" : "tw-z-50"}`}
+      onKeyDown={(event) => {
+        if (
+          event.key !== "Escape" ||
+          event.defaultPrevented ||
+          !(event.target instanceof Element) ||
+          event.target.closest('[role="dialog"], [role="alertdialog"]') !==
+            event.currentTarget
+        )
+          return;
+        event.preventDefault();
+        event.stopPropagation();
+        closeOnEscape();
       }}
     >
       <div
-        className={`tw-relative tw-cursor-default ${pinnedFooter ? "tailwind-scope tw-z-[80]" : "tw-z-50"}`}
+        className={`tw-fixed tw-inset-0 ${pinnedFooter ? "tw-bg-gray-600/50 tw-backdrop-blur-[1px]" : "tw-bg-gray-950/75"}`}
+      />
+      <div
+        ref={keyboardViewportRef}
+        style={DIALOG_KEYBOARD_VIEWPORT_STYLE}
+        className="tw-fixed tw-inset-0 tw-z-10 tw-overflow-y-auto"
       >
-        <div
-          className={`tw-fixed tw-inset-0 ${pinnedFooter ? "tw-bg-gray-600/50 tw-backdrop-blur-[1px]" : "tw-bg-gray-950/75"}`}
-        />
-        <div
-          ref={keyboardViewportRef}
-          style={DIALOG_KEYBOARD_VIEWPORT_STYLE}
-          className="tw-fixed tw-inset-0 tw-z-10 tw-overflow-y-auto"
-        >
-          <div className="tw-flex tw-min-h-full tw-items-end tw-justify-center tw-px-0 tw-pt-8 tw-text-center sm:tw-items-center sm:tw-p-4">
-            <dialog
-              ref={modalRef}
-              aria-modal="true"
-              aria-labelledby={titleId}
-              aria-describedby={descriptionId}
-              tabIndex={-1}
-              open
-              className={`tw-relative tw-m-0 tw-flex tw-max-h-[90dvh] tw-w-full tw-transform tw-flex-col tw-overflow-hidden tw-border tw-border-solid tw-border-white/10 tw-bg-iron-950 tw-p-0 tw-text-left tw-shadow-2xl tw-transition-all tw-duration-300 sm:tw-max-w-5xl ${pinnedFooter ? "tw-rounded-xl" : "tw-rounded-t-2xl sm:tw-rounded-2xl"}`}
-            >
-              <div className="tw-flex tw-flex-shrink-0 tw-items-start tw-justify-between tw-gap-4 tw-border-x-0 tw-border-b tw-border-t-0 tw-border-solid tw-border-white/5 tw-p-5 sm:tw-p-6">
-                <div className="tw-min-w-0 tw-flex-1">
-                  <p
-                    id={titleId}
-                    className="tw-mb-1.5 tw-text-lg tw-font-semibold tw-text-iron-50"
-                  >
-                    {title}
-                  </p>
-                  <p
-                    id={descriptionId}
-                    className="tw-mb-0 tw-text-sm tw-leading-5 tw-text-iron-400"
-                  >
-                    {description}
-                  </p>
-                </div>
-                <IconButton
-                  onClick={onClose}
-                  type="button"
-                  aria-label="Close dialog"
-                  size={36}
-                  variant="ghost"
+        <div className="tw-flex tw-h-full tw-min-h-0 tw-items-end tw-justify-center tw-px-0 tw-pt-8 tw-text-center sm:tw-items-center sm:tw-p-4">
+          <DialogPanel
+            ref={modalRef}
+            tabIndex={-1}
+            className={`tw-relative tw-m-0 tw-flex tw-max-h-[min(90dvh,100%)] tw-w-full tw-transform tw-flex-col tw-overflow-hidden tw-border tw-border-solid tw-border-white/10 tw-bg-iron-950 tw-p-0 tw-text-left tw-shadow-2xl tw-transition-all tw-duration-300 sm:tw-max-w-5xl ${pinnedFooter ? "tw-rounded-xl" : "tw-rounded-t-2xl sm:tw-rounded-2xl"}`}
+          >
+            <div className="tw-flex tw-flex-shrink-0 tw-items-start tw-justify-between tw-gap-4 tw-border-x-0 tw-border-b tw-border-t-0 tw-border-solid tw-border-white/5 tw-p-5 sm:tw-p-6">
+              <div className="tw-min-w-0 tw-flex-1">
+                <DialogTitle
+                  as="p"
+                  id={titleId}
+                  className="tw-mb-1.5 tw-text-lg tw-font-semibold tw-text-iron-50"
                 >
-                  <span className="tw-sr-only">Close</span>
-                  <FontAwesomeIcon icon={faXmark} className="tw-size-4" />
-                </IconButton>
+                  {title}
+                </DialogTitle>
+                <Description
+                  as="p"
+                  id={descriptionId}
+                  className="tw-mb-0 tw-text-sm tw-leading-5 tw-text-iron-400"
+                >
+                  {description}
+                </Description>
               </div>
+              <IconButton
+                onClick={onClose}
+                type="button"
+                aria-label="Close dialog"
+                size={36}
+                variant="ghost"
+              >
+                <span className="tw-sr-only">Close</span>
+                <FontAwesomeIcon icon={faXmark} className="tw-size-4" />
+              </IconButton>
+            </div>
 
-              <div className="tw-min-h-0 tw-flex-1 tw-overflow-y-auto tw-p-5 sm:tw-p-6">
-                <div className="tw-flex tw-flex-col tw-gap-4">
-                  {beforePanel}
-                  {panelContent}
-                </div>
+            <div className="tw-min-h-0 tw-flex-1 tw-overflow-y-auto tw-p-5 sm:tw-p-6">
+              <div className="tw-flex tw-flex-col tw-gap-4">
+                {beforePanel}
+                {panelContent}
               </div>
-              {footer}
-            </dialog>
-          </div>
+            </div>
+            {footer}
+          </DialogPanel>
         </div>
       </div>
-    </FocusTrap>,
-    document.body
+      {membersDialog}
+    </Dialog>
   );
 }

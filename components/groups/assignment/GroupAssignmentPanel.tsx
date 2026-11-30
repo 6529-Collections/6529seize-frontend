@@ -56,6 +56,7 @@ type GroupAssignmentPanelProps = GroupInlinePanelOptions & {
   readonly onMatchWaveAccess?: (() => void) | undefined;
   readonly actionsContainer?: HTMLElement | null | undefined;
   readonly variant?: "default" | "wave-access";
+  readonly onMembersPreview?: (target: GroupMembersPreviewTarget) => void;
 };
 
 function DraftPrivacyControl({
@@ -586,6 +587,7 @@ export default function GroupAssignmentPanel(props: GroupAssignmentPanelProps) {
   } = props;
   const [previewTarget, setPreviewTarget] =
     useState<GroupMembersPreviewTarget | null>(null);
+  const openMembersPreview = props.onMembersPreview ?? setPreviewTarget;
   const panelState = useCreateWaveGroupInlinePanel({
     ...props,
     initialCriteriaDraft: props.criteriaDraft?.initial,
@@ -608,7 +610,7 @@ export default function GroupAssignmentPanel(props: GroupAssignmentPanelProps) {
         disabled={disabled}
         quiet={props.presentation === "quiet"}
         criteriaStatus={selectedGroupCriteriaStatus}
-        onOpen={() => setPreviewTarget(currentMembersTarget)}
+        onOpen={() => openMembersPreview(currentMembersTarget)}
       />
     ) : null;
   const draftMembersTarget: GroupMembersPreviewTarget | null =
@@ -625,7 +627,7 @@ export default function GroupAssignmentPanel(props: GroupAssignmentPanelProps) {
         target={draftMembersTarget}
         disabled={disabled || panelState.isCreating}
         quiet={props.presentation === "quiet"}
-        onOpen={() => setPreviewTarget(draftMembersTarget)}
+        onOpen={() => openMembersPreview(draftMembersTarget)}
       />
     ) : null;
   const membersDialog =

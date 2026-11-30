@@ -57,7 +57,9 @@ Users can:
    Desktop sidebar links use normal browser back navigation.
 6. Editors can select a Configuration access-row gear to open the group editor
    directly. There is no intermediate action menu.
-7. On desktop, the dialog opens on `Identities`; `Save changes` and
+7. On desktop and tablets using the narrow information sidebar, access editing
+   opens in a separate modal rather than inside that sidebar. The dialog opens
+   on `Identities`; `Save changes` and
    `Hide criteria and members` remain in its footer while the criteria and
    `After editing` summary scroll. On phones, the editor opens on the criteria
    list. Select `Identities` for its Included/Excluded tabs, identity search,
@@ -70,7 +72,8 @@ Users can:
    grant requirement, and criteria/member privacy setting are prefilled.
 8. Continue editing the prefilled criteria or use `Cancel` to discard the
    pending replacement. `View members` remains available for both the saved
-   group and a valid draft.
+   group and a valid draft. Expanding its criteria, searching, and paging keep
+   the preview open. Closing it returns to the unchanged editor draft.
 9. Visibility with a group also offers `Make wave public`. The app explains
    that everyone will be able to find and view the wave and requires explicit
    confirmation.

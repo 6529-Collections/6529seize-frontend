@@ -269,6 +269,19 @@ export function WaveInformationProvider({
         restoring.current = false;
         return;
       }
+      const state = event.state as {
+        waveInformation?: unknown;
+        waveInformationView?: unknown;
+        waveInformationViewTitle?: unknown;
+      } | null;
+      // A nested preview removes its own history entry without leaving this view.
+      if (
+        request &&
+        state?.waveInformation === request.id &&
+        state.waveInformationView === request.view
+      ) {
+        return;
+      }
       if (
         !traversing.current &&
         backGuard.current?.(() => {
@@ -281,11 +294,6 @@ export function WaveInformationProvider({
         return;
       }
       traversing.current = false;
-      const state = event.state as {
-        waveInformation?: unknown;
-        waveInformationView?: unknown;
-        waveInformationViewTitle?: unknown;
-      } | null;
       const saved = navigationReturn.current?.request;
       const currentRoute = `${window.location.pathname}?${new URLSearchParams(window.location.search).toString()}`;
       if (
@@ -319,7 +327,7 @@ export function WaveInformationProvider({
     };
     window.addEventListener("popstate", onBack);
     return () => window.removeEventListener("popstate", onBack);
-  }, []);
+  }, [request]);
   const value = useMemo(
     () => ({
       request,

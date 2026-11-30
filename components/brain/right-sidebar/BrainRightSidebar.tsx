@@ -276,6 +276,7 @@ const OverlaySidebar = ({
   }
   const panel = useMemo(
     () => ({
+      isPhone,
       view: subview?.view ?? "about",
       contentId,
       container,
@@ -286,7 +287,7 @@ const OverlaySidebar = ({
           current?.view === subview?.view ? null : current
         ),
     }),
-    [subview, contentId, container]
+    [isPhone, subview, contentId, container]
   );
   const title =
     (isPhone ? navigation?.title : undefined) ?? subview?.title ?? panelLabel;
@@ -391,7 +392,7 @@ const OverlaySidebar = ({
             <m.div
               ref={keyboardViewportRef}
               {...(isPhone ? { style: DIALOG_KEYBOARD_VIEWPORT_STYLE } : {})}
-              className="tw-fixed tw-inset-y-0 tw-right-0 tw-z-[100] tw-w-full tw-max-w-full tw-will-change-transform md:tw-w-[20.5rem]"
+              className="tw-fixed tw-inset-y-0 tw-right-0 tw-z-[100] tw-w-full tw-max-w-full tw-will-change-transform md:tw-w-[20.5rem] md:has-[[data-wave-access-dialog]]:tw-inset-4 md:has-[[data-wave-access-dialog]]:tw-mx-auto md:has-[[data-wave-access-dialog]]:tw-w-auto md:has-[[data-wave-access-dialog]]:tw-max-w-5xl"
               initial={prefersReducedMotion ? false : { x: "100%" }}
               animate={{ x: 0 }}
               exit={{
@@ -404,7 +405,7 @@ const OverlaySidebar = ({
                 id={BRAIN_RIGHT_SIDEBAR_ID}
                 data-testid="brain-right-sidebar-panel"
                 aria-label={panelLabel}
-                className="tw-relative tw-flex tw-h-full tw-w-full tw-min-w-0 tw-flex-col tw-overflow-visible tw-border-0 tw-border-solid tw-border-iron-800 tw-bg-iron-950 tw-shadow-2xl md:tw-border-l"
+                className="tw-relative tw-flex tw-h-full tw-w-full tw-min-w-0 tw-flex-col tw-overflow-visible tw-border-0 tw-border-solid tw-border-iron-800 tw-bg-iron-950 tw-shadow-2xl md:tw-border-l md:has-[[data-wave-access-dialog]]:tw-overflow-hidden md:has-[[data-wave-access-dialog]]:tw-rounded-xl"
               >
                 <div className="tw-absolute -tw-left-5 tw-top-2 tw-z-[110] tw-hidden md:tw-block">
                   <IconButton
