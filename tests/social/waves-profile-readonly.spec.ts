@@ -1,4 +1,5 @@
 import type { Locator, Page } from "@playwright/test";
+import { escapeRegExp } from "lodash";
 import { ApiProfileClassification } from "../../generated/models/ApiProfileClassification";
 import type { ApiWaveOverviewPage } from "../../generated/models/ApiWaveOverviewPage";
 import type { ApiWaveDropsFeedV2 } from "../../generated/models/ApiWaveDropsFeedV2";
@@ -59,6 +60,17 @@ const APP_SECTIONS_LABEL =
 const PROFILE_FEED_TITLE = "Latest From Profile Waves";
 const EMPTY_COMPETITION_ACTIVITY =
   englishMessages["competitions.emptyResource"] ?? "Nothing to show yet.";
+const WAVES_MOVE_ENTRIES_PAUSED = new RegExp(
+  [EN_US_MESSAGES["wavesMove.frozen"], EN_US_MESSAGES["wavesMove.moved"]]
+    .map((message) =>
+      message
+        .split(/\{\w+\}/u)
+        .map(escapeRegExp)
+        .join(".+")
+    )
+    .join("|"),
+  "u"
+);
 
 const PROFILE_TAB_PATHS = [
   {
@@ -2177,53 +2189,65 @@ test.describe("Waves and profile read-only coverage @surface @medium @large @rea
     await expect(
       page.getByRole("tab", { name: "My Votes", exact: true })
     ).toHaveCount(0);
+    const helpLabel = EN_US_MESSAGES["waves.dropEligibility.howToSubmit"];
+    const pausedReason = EN_US_MESSAGES["wavesMove.paused"];
     const submissionAction = page.getByRole("button", {
       name: /^(How to Submit|Submit Work|Submit Work to The Memes)$/,
     });
-    if (
-      testInfo.project.name === "web-mobile-chromium" &&
-      !(await submissionAction.isVisible())
-    ) {
-      // Narrow headers keep ineligible submission help in More. Preserve the
-      // same availability check without changing eligible submission behavior.
-      await page
-        .getByRole("button", { name: "More wave actions", exact: true })
-        .click();
-      const more = page.getByRole("dialog", {
-        name: "More wave actions",
+    const pausedAction = page.getByRole("button", {
+      name: EN_US_MESSAGES["wavesMove.submissionsPaused"],
+      exact: true,
+    });
+    // The frozen and pre-chain moved notices describe closed submissions. The
+    // moved notice for chain-enabled builds is different and entries can reopen.
+    const moveRestriction = page
+      .getByRole("region", {
+        name: EN_US_MESSAGES["wavesMove.noticeLabel"],
         exact: true,
-      });
-      await expect(
-        more.getByRole("button", { name: "How to Submit", exact: true })
-      ).toBeVisible();
-      await page.keyboard.press("Escape");
-      await expect(more).toHaveCount(0);
-    } else {
-      const pausedAction = page.getByRole("button", {
-        name: "Submissions Paused",
-        exact: true,
-      });
-      const moveRestriction = page
-        .getByRole("region", {
-          name: "Waves move to the 6529 Network",
+      })
+      .filter({ hasText: WAVES_MOVE_ENTRIES_PAUSED });
+    const directAction = submissionAction.or(pausedAction).filter({
+      visible: true,
+    });
+    const moreLabel = "More wave actions";
+    const moreTrigger = page.getByRole("button", {
+      name: moreLabel,
+      exact: true,
+    });
+    const mobile = testInfo.project.name === "web-mobile-chromium";
+    if (mobile) {
+      await expect(directAction.or(moreTrigger).first()).toBeVisible();
+    }
+    if (mobile && !(await directAction.isVisible())) {
+      // The narrow layout puts submission help in More.
+      await moreTrigger.click();
+      const more = page.getByRole("dialog", { name: moreLabel, exact: true });
+      const help = more.getByRole("button", { name: helpLabel, exact: true });
+      await expect(help).toBeVisible();
+      if (await moveRestriction.isVisible()) {
+        await help.click();
+        const helpDialog = page.getByRole("dialog", {
+          name: helpLabel,
           exact: true,
-        })
-        .filter({
-          hasText: /You can't change them (?:until|on this site yet)/,
         });
-      await expect(
-        submissionAction.or(pausedAction).filter({ visible: true })
-      ).toBeVisible();
-      if (
-        (await moveRestriction.isVisible()) ||
-        (await pausedAction.isVisible())
-      ) {
-        await expect(moveRestriction).toBeVisible();
-        await expect(pausedAction).toBeVisible();
-        await expect(pausedAction).toHaveAccessibleDescription(
-          "Paused for the move to the 6529 Network."
-        );
+        await expect(helpDialog.getByText(pausedReason)).toBeVisible();
+        await page.keyboard.press("Escape");
+        await expect(helpDialog).toBeHidden();
+      } else {
+        await page.keyboard.press("Escape");
       }
+      await expect(more).toBeHidden();
+    } else {
+      await expect(async () => {
+        if (await moveRestriction.isVisible()) {
+          await expect(pausedAction).toBeVisible({ timeout: 1_000 });
+          await expect(pausedAction).toHaveAccessibleDescription(pausedReason, {
+            timeout: 1_000,
+          });
+        } else {
+          await expect(submissionAction).toBeVisible({ timeout: 1_000 });
+        }
+      }).toPass({ timeout: RESPONSE_TIMEOUT_MS });
     }
 
     await waveTabs
