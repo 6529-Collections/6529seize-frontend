@@ -233,7 +233,9 @@ export default function GroupAssignmentDialog({
       <div
         className={`tw-relative tw-z-50 tw-cursor-default ${pinnedFooter ? "tailwind-scope" : ""}`}
       >
-        <div className="tw-fixed tw-inset-0 tw-bg-gray-950/75"></div>
+        <div
+          className={`tw-fixed tw-inset-0 ${pinnedFooter ? "tw-bg-gray-600/50 tw-backdrop-blur-[1px]" : "tw-bg-gray-950/75"}`}
+        />
         <div
           ref={keyboardViewportRef}
           style={DIALOG_KEYBOARD_VIEWPORT_STYLE}

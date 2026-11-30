@@ -165,7 +165,7 @@ function CurrentUserSwitch({
     <label
       className={
         waveAccessPresentation
-          ? "tw-mt-3 tw-flex tw-min-h-11 tw-w-full tw-cursor-pointer tw-items-center tw-justify-between tw-gap-3 tw-border-x-0 tw-border-b tw-border-t-0 tw-border-solid tw-border-white/[0.06] tw-pb-3"
+          ? "tw-flex tw-min-h-11 tw-w-full tw-cursor-pointer tw-items-center tw-justify-between tw-gap-3 tw-border-x-0 tw-border-b tw-border-t-0 tw-border-solid tw-border-white/[0.06] tw-pb-3"
           : "tw-inline-flex tw-min-h-11 tw-cursor-pointer tw-items-center tw-gap-x-2 sm:tw-gap-x-3"
       }
     >
@@ -253,7 +253,7 @@ function IdentityControlsRow({
     <div
       className={
         waveAccessPresentation
-          ? "!tw-mt-0 tw-flex tw-flex-col tw-gap-3"
+          ? "tw-flex tw-flex-col tw-gap-3"
           : "tw-flex tw-flex-wrap tw-items-center tw-justify-between tw-gap-3"
       }
     >
@@ -439,11 +439,7 @@ export default function CreateWaveInlineGroupIdentities(
       </div>
 
       <div
-        className={
-          mobilePresentation
-            ? "tw-min-w-0 tw-space-y-3 tw-rounded-xl tw-bg-iron-900 tw-p-4"
-            : "tw-space-y-3"
-        }
+        className={`${waveAccessPresentation ? "tw-flex tw-flex-col tw-gap-3" : "tw-space-y-3"} ${mobilePresentation ? "tw-min-w-0 tw-rounded-xl tw-bg-iron-900 tw-p-4" : ""}`}
       >
         <h3
           className={
@@ -462,7 +458,11 @@ export default function CreateWaveInlineGroupIdentities(
           placeholder={searchPlaceholder}
           hideLabel={true}
           inputAppearance="modal"
-          inputClassName={`focus:!tw-ring-1 desktop-hover:hover:focus:tw-ring-primary-400 ${waveAccessPresentation && mobilePresentation ? "tw-h-11 tw-text-base" : ""}`}
+          inputClassName={
+            waveAccessPresentation && mobilePresentation
+              ? "tw-h-11 tw-text-base"
+              : ""
+          }
           iconClassName="tw-text-iron-500"
           resultsLayout={resultsLayout}
           sort="level"
