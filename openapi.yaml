@@ -13672,8 +13672,8 @@ paths:
                 $ref: "#/components/schemas/ApiErrorResponse"
         "401":
           description: >-
-            API password required or invalid when the deployment enables the API
-            password gate
+            When the deployment enables the API password gate, send a valid
+            password in the `x-6529-auth` header.
           content:
             application/json:
               schema:
