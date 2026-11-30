@@ -13,6 +13,7 @@ import { TabCountBadge } from "@/components/common/TabCountBadge";
 import TabButton from "@/components/common/TabButton";
 import {
   getUnderlineTabClasses,
+  UNDERLINE_TAB_INDICATOR_CLASSES,
   UNDERLINE_TAB_TEXT_INDICATOR_CLASSES,
 } from "@/components/common/underlineTabStyles";
 import MobileWrapperDialog from "@/components/mobile-wrapper-dialog/MobileWrapperDialog";
@@ -41,6 +42,7 @@ interface PhoneWaveTabsProps {
   readonly tabs: readonly PhoneWaveTab[];
   readonly primaryKeys: readonly string[];
   readonly activeKey: string;
+  readonly animateIndicator?: boolean | undefined;
   readonly trailingAction?: ReactNode;
   readonly settingsRef?: Ref<HTMLButtonElement> | undefined;
   readonly settingsKey?: string | undefined;
@@ -50,17 +52,41 @@ function TabBadge({ tab }: { readonly tab: PhoneWaveTab }) {
   return tab.badge ?? <TabCountBadge count={tab.badgeCount} variant="wave" />;
 }
 
+function positionIndicator(
+  indicator: HTMLSpanElement,
+  row: HTMLDivElement,
+  label: HTMLElement | null | undefined
+) {
+  if (!label) {
+    indicator.style.opacity = "0";
+    return;
+  }
+  const { left, width } = label.getBoundingClientRect();
+  const offset = left - row.getBoundingClientRect().left + row.scrollLeft;
+  const transform = `translateX(${offset}px) scaleX(${width})`;
+  if (indicator.style.transform !== transform) {
+    // The line starts under the selected label on the first paint.
+    indicator.style.transitionProperty = indicator.style.transform
+      ? ""
+      : "none";
+    indicator.style.transform = transform;
+  }
+  indicator.style.opacity = "1";
+}
+
 /** Small waves show every section; larger waves keep everyday destinations first. */
 export default function PhoneWaveTabs({
   tabs,
   primaryKeys,
   activeKey,
+  animateIndicator = false,
   trailingAction,
   settingsRef,
   settingsKey,
 }: PhoneWaveTabsProps) {
   const [isOpen, setIsOpen] = useState(false);
   const rowRef = useRef<HTMLDivElement>(null);
+  const indicatorRef = useRef<HTMLSpanElement>(null);
   const dialogId = useId();
   const locale = useBrowserLocale();
   const more = t(locale, "wave.navigation.more");
@@ -103,22 +129,26 @@ export default function PhoneWaveTabs({
   useEffect(() => {
     const row = rowRef.current;
     if (!row) return;
-    const revealActiveTab = () =>
-      row
-        .querySelector<HTMLElement>(
-          '[aria-selected="true"], [aria-current="true"]'
-        )
-        ?.scrollIntoView({ block: "nearest", inline: "nearest" });
+    const indicator = indicatorRef.current;
+    const active = row.querySelector<HTMLElement>(
+      '[aria-selected="true"], [aria-current="true"]'
+    );
+    const label = active?.querySelector<HTMLElement>("[data-wave-tab-label]");
+    const revealActiveTab = () => {
+      active?.scrollIntoView({ block: "nearest", inline: "nearest" });
+      if (indicator) positionIndicator(indicator, row, label);
+    };
     revealActiveTab();
     const observer = new ResizeObserver(revealActiveTab);
     observer.observe(row);
+    if (indicator && label) observer.observe(label);
     row
       .querySelectorAll<HTMLElement>(
         "[data-wave-tab-value], [data-wave-phone-more]"
       )
       .forEach((tab) => observer.observe(tab));
     return () => observer.disconnect();
-  }, [activeKey, activeSecondary?.label, rowLayout]);
+  }, [activeKey, activeSecondary?.label, animateIndicator, rowLayout]);
 
   return (
     <>
@@ -128,7 +158,7 @@ export default function PhoneWaveTabs({
       <div className="tw-flex tw-w-full tw-min-w-0 tw-items-center tw-gap-1">
         <div
           ref={rowRef}
-          className="tw-flex tw-min-w-0 tw-flex-1 tw-scroll-px-px tw-items-stretch tw-gap-1 tw-overflow-x-auto tw-overflow-y-hidden tw-overscroll-x-contain tw-pr-px tw-scrollbar-none"
+          className={`tw-flex tw-min-w-0 tw-flex-1 tw-scroll-px-px tw-items-stretch tw-gap-1 tw-overflow-x-auto tw-overflow-y-hidden tw-overscroll-x-contain tw-pr-px tw-scrollbar-none ${animateIndicator ? "tw-relative" : ""}`}
           data-wave-phone-tabs=""
         >
           <div
@@ -161,7 +191,7 @@ export default function PhoneWaveTabs({
                 >
                   {tab.leadingIcon}
                   <span
-                    className={`${TAB_LABEL} ${selected ? UNDERLINE_TAB_TEXT_INDICATOR_CLASSES : ""}`}
+                    className={`${TAB_LABEL} ${selected && !animateIndicator ? UNDERLINE_TAB_TEXT_INDICATOR_CLASSES : ""}`}
                     data-wave-tab-label=""
                   >
                     {tab.label}
@@ -199,7 +229,7 @@ export default function PhoneWaveTabs({
               onClick={() => setIsOpen(true)}
             >
               <span
-                className={`${TAB_LABEL} ${activeSecondary ? UNDERLINE_TAB_TEXT_INDICATOR_CLASSES : ""}`}
+                className={`${TAB_LABEL} ${activeSecondary && !animateIndicator ? UNDERLINE_TAB_TEXT_INDICATOR_CLASSES : ""}`}
                 data-wave-tab-label=""
               >
                 {activeSecondary?.label ?? more}
@@ -210,6 +240,15 @@ export default function PhoneWaveTabs({
                 className="tw-size-3 tw-shrink-0"
               />
             </button>
+          )}
+          {animateIndicator && (
+            <span
+              ref={indicatorRef}
+              aria-hidden="true"
+              className={UNDERLINE_TAB_INDICATOR_CLASSES}
+              data-wave-tab-indicator=""
+              style={{ opacity: 0 }}
+            />
           )}
         </div>
         {trailingAction}

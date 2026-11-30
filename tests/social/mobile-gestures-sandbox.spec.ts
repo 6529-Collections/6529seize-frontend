@@ -241,6 +241,60 @@ for (const platform of ["ios", "android"] as const) {
     });
 
     if (platform === "ios") {
+      test("the Drop overlay leaves the open chat at its reading position", async ({
+        page,
+        baseURL,
+      }) => {
+        test.setTimeout(120_000);
+        const drop = await installWaveMessageFixture(
+          page,
+          getSandboxApiOrigin(baseURL),
+          24
+        );
+        await openWave(page);
+        const surface = page.getByTestId("wave-swipe-surface");
+        const chat = surface.locator(
+          '[data-wave-drops-scroll-container="true"]'
+        );
+        await expect
+          .poll(() =>
+            chat.evaluate((node) => node.scrollHeight - node.clientHeight)
+          )
+          .toBeGreaterThan(100);
+        const scroll = await chat.elementHandle();
+        if (!scroll) throw new Error("Chat scroll container was not mounted");
+        const position = await scroll.evaluate((element) => {
+          element.scrollTop = (element.scrollHeight - element.clientHeight) / 2;
+          return element.scrollTop;
+        });
+        expect(position).toBeGreaterThan(50);
+
+        await page.evaluate((dropId) => {
+          const url = new URL(location.href);
+          url.searchParams.set("drop", dropId);
+          history.pushState(null, "", url);
+        }, drop.id);
+        const overlay = page.locator("[data-wave-drop-overlay]");
+        await expect(overlay).toHaveCSS("opacity", "1");
+        await expect(surface).toHaveAttribute("inert", "");
+        await overlay
+          .getByRole("button", { name: /^(Back|Close panel)$/ })
+          .tap();
+        await expect(overlay).toHaveCount(0);
+        await expect(surface).not.toHaveAttribute("inert", "");
+        await expect(page).toHaveURL(
+          new RegExp(`/waves/${WAVE}(?:\\?[^#]+)?$`)
+        );
+        expect(new URL(page.url()).searchParams.has("drop")).toBe(false);
+        expect(await scroll.evaluate((element) => element.isConnected)).toBe(
+          true
+        );
+        expect(await scroll.evaluate((element) => element.scrollTop)).toBe(
+          position
+        );
+        await expectNoUnsafeSandboxMutations(baseURL);
+      });
+
       test("short landscape keeps the composer, reply preview and messages above the keyboard", async ({
         page,
         baseURL,

@@ -12233,10 +12233,32 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
       await page.keyboard.press("Escape");
       await expect(options).toBeHidden();
       await expect(more).toBeFocused();
-      await row
-        .getByRole(app ? "button" : "tab", { name: "Votes", exact: true })
-        .click();
+      const indicator = row.locator("[data-wave-tab-indicator]");
+      const initialIndicator = app ? await indicator.elementHandle() : null;
+      const votes = row.getByRole(app ? "button" : "tab", {
+        name: "Votes",
+        exact: true,
+      });
+      await votes.click();
       await expect(page).toHaveURL(/alpha\?tab=votes$/);
+      if (app) {
+        expect(
+          await initialIndicator?.evaluate((node) => node.isConnected)
+        ).toBe(true);
+        await expect(indicator).toHaveCSS("transition-duration", "0.2s");
+        const votesLabel = votes.locator("[data-wave-tab-label]");
+        await expect
+          .poll(async () => {
+            const [line, label] = await Promise.all([
+              indicator.boundingBox(),
+              votesLabel.boundingBox(),
+            ]);
+            return line && label ? Math.abs(line.x - label.x) : Infinity;
+          })
+          .toBeLessThan(1);
+        await page.emulateMedia({ reducedMotion: "reduce" });
+        await expect(indicator).toHaveCSS("transition-property", "none");
+      }
       await selectWaveSection(page, "Settings", app);
       await expect(page).toHaveURL(/alpha\?tab=rules$/);
       await expect(selectedWaveSection(page, "Settings", app)).toBeVisible();
@@ -12261,18 +12283,20 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
       const chatBounds = await chat.boundingBox();
       expect(chatBounds!.width).toBeLessThan(64);
       await expect(more).toBeInViewport({ ratio: 1 });
-      const ink = await page
-        .getByRole("main")
-        .locator("[data-wave-phone-more]")
+      const ink = await more
         .locator("[data-wave-tab-label]")
         .evaluate((label) => {
           const text = document.createRange();
           text.selectNodeContents(label);
-          const underline = getComputedStyle(label, "::after");
+          const indicator = label
+            .closest("[data-wave-phone-tabs]")
+            ?.querySelector("[data-wave-tab-indicator]");
+          const ink = indicator?.getBoundingClientRect();
+          const staticInk = getComputedStyle(label, "::after");
           return {
             textWidth: text.getBoundingClientRect().width,
-            inkWidth: Number.parseFloat(underline.width),
-            inkHeight: Number.parseFloat(underline.height),
+            inkWidth: ink?.width ?? Number.parseFloat(staticInk.width),
+            inkHeight: ink?.height ?? Number.parseFloat(staticInk.height),
             lines: text.getClientRects().length,
           };
         });

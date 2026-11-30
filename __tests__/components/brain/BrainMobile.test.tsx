@@ -451,7 +451,7 @@ describe("BrainMobile", () => {
     expect(screen.getByTestId("drop")).toBeInTheDocument();
   });
 
-  it("closes an unavailable drop immediately and preserves native route state", () => {
+  it("restores native route state and chat interaction as the unavailable drop closes", async () => {
     mockPathname = "/waves/wave-1";
     mockSearchParams.set("drop", "d1");
     mockDropError = new Error("Unavailable");
@@ -469,7 +469,17 @@ describe("BrainMobile", () => {
     ).toBe("/waves/wave-1?tab=chat#message");
     expect(window.history.state).toEqual({ savedTab: "chat" });
     expect(mockReplace).not.toHaveBeenCalled();
-    expect(screen.queryByTestId("single-drop-loading")).not.toBeInTheDocument();
+    expect(screen.getByTestId("wave-swipe-surface")).not.toHaveAttribute(
+      "inert"
+    );
+    expect(
+      screen.queryByRole("button", { name: "Close panel" })
+    ).not.toBeInTheDocument();
+    await waitFor(() =>
+      expect(
+        screen.queryByTestId("single-drop-loading")
+      ).not.toBeInTheDocument()
+    );
   });
 
   it("shows pending feedback during a retry that retains the previous error", () => {
