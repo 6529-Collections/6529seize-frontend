@@ -2007,6 +2007,33 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
     await expect(panel).toHaveCount(0);
   });
 
+  test("matches member search typography to desktop and phone inputs", async ({
+    page,
+    isMobile,
+  }) => {
+    await installCompetitionApi(page, true);
+    await page.setViewportSize({ width: isMobile ? 390 : 1280, height: 850 });
+    await page.goto(`/waves/${WAVE}?tab=chat`);
+    const information = await openWaveInformation(page);
+    await information
+      .getByRole("tab", { name: "Configuration", exact: true })
+      .click();
+    await information
+      .getByRole("button", { name: "Edit Chat access", exact: true })
+      .click();
+    const editor = page.getByRole("dialog").filter({
+      has: page.getByRole("button", { name: "Save changes", exact: true }),
+    });
+    await editor
+      .getByRole("button", { name: "View members", exact: true })
+      .click();
+    await expect(
+      page
+        .getByRole("dialog", { name: "Who can chat", exact: true })
+        .getByRole("searchbox", { name: "Find an identity", exact: true })
+    ).toHaveCSS("font-size", isMobile ? "16px" : "14px");
+  });
+
   for (const surface of ["web", "ios"] as const) {
     test(`keeps access identity editing clean and Save reachable on ${surface}`, async ({
       page,
