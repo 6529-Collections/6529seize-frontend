@@ -2211,6 +2211,9 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
             exact: true,
           });
           await expectAccessInputSurface(identitySearch);
+          await identitySearch.press("Escape");
+          await expect(editor).toBeVisible();
+          await expect(identitySearch).toBeFocused();
           await expectAccessInputSurface(
             editor.getByRole("textbox", {
               name: "Search allowlists",
