@@ -31,17 +31,20 @@ The Memes token distribution outputs.
   - get footer controls: `Change Token ID`, `Reset Subscriptions`,
     `Artist Airdrops`, `Team Airdrops`, `Distribution Photos`,
     the preparation controls, and `Publish to GitHub`.
-- Admin users must confirm token ID before footer actions and subscription
-  downloads unlock.
-- `Confirm Token ID` is blocking (`backdrop="static"` and `keyboard={false}`).
-- Token ID is prefilled from the first number in the plan name when available.
+- Admin users confirm the token ID before footer actions and subscription
+  downloads unlock. EMMA remembers that choice in the same browser for the
+  signed-in profile and plan.
+- The first confirmation is required. EMMA prefills the first number in the
+  plan name when available.
+- **Change Token ID** starts with the current ID. Confirming replaces the
+  saved choice. Closing the dialog keeps the current ID.
 
 ## Review Workflow
 
 1. Inspect phase and component rows.
 2. Export baseline results (`JSON` / `CSV` / `Manifold`) for normal rows.
    On narrow screens, use the **Exports** menu.
-3. If you are a subscriptions admin, confirm token ID.
+3. If you are a subscriptions admin and EMMA asks for a token ID, confirm it.
 4. Upload allocations in the **Artist Airdrops** and **Team Airdrops** rows.
 5. Under **Prepare distribution**, choose a preparation mode for the confirmed token.
    - **Prepare manually** opens the phase controls. Use the blue download
@@ -57,8 +60,8 @@ The Memes token distribution outputs.
      The blue **Download lists** icon appears in each phase and Public row
      once the job completes with matching phase inputs. The preparation row
      shows **Completed** with **Lists ready to download** as secondary text.
-   The information button next to **Prepare distribution** explains both
-   methods and the effects of resetting.
+     The information button next to **Prepare distribution** explains both
+     methods and the effects of resetting.
 6. Once finalization completes, **Prepare distribution** shows subscription
    cards and wallets, and allowlist spots and wallets for each phase. The
    **Distribution Photos** row below it shows the photo count, **View**, and **Upload**.

@@ -126,9 +126,15 @@ jest.mock(
   () => ({
     ConfirmTokenIdModal: (props: any) => (
       <div data-testid="Confirm Token ID">
+        {props.initialTokenId && (
+          <span>Current choice {props.initialTokenId}</span>
+        )}
+        {props.onClose && (
+          <button onClick={props.onClose}>Cancel change</button>
+        )}
         <button
           data-testid="confirm-token-id-button"
-          onClick={() => props.onConfirm("123")}
+          onClick={() => props.onConfirm(props.initialTokenId ? "456" : "123")}
         >
           Confirm
         </button>
@@ -215,6 +221,7 @@ function TestWrapper({
         { id: "p2", name: "Phase 2" },
       ],
       confirmedTokenId,
+      isTokenIdReady: true,
       setConfirmedTokenId,
     }),
     [confirmedTokenId]
@@ -405,22 +412,22 @@ test("loads artist airdrops into a viewer modal from the get endpoint", async ()
   });
 });
 
-test("change token id button opens confirm modal", async () => {
+test("keeps the current token until a change is confirmed", async () => {
   const user = userEvent.setup();
   (isSubscriptionsAdmin as jest.Mock).mockReturnValue(true);
-  render(<TestWrapper />);
+  render(<TestWrapper initialTokenId="123" />);
 
+  const changeToken = screen.getByRole("button", { name: "Change Token ID" });
+  await user.click(changeToken);
+
+  expect(screen.getByText("Current choice 123")).toBeVisible();
+  await user.click(screen.getByRole("button", { name: "Cancel change" }));
+  expect(screen.queryByTestId("Confirm Token ID")).not.toBeInTheDocument();
+  expect(screen.getByText(/Token ID: 123$/)).toBeVisible();
+
+  await user.click(changeToken);
   await user.click(screen.getByTestId("confirm-token-id-button"));
-
-  await waitFor(() => {
-    expect(screen.getByText("Change Token ID")).toBeInTheDocument();
-  });
-
-  await user.click(screen.getByText("Change Token ID"));
-
-  await waitFor(() => {
-    expect(screen.getByTestId("Confirm Token ID")).toBeInTheDocument();
-  });
+  expect(screen.getByText(/Token ID: 456$/)).toBeVisible();
 });
 
 test("resetSubscriptions posts data and shows toast directly", async () => {

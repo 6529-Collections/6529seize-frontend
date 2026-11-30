@@ -20,22 +20,28 @@ export default function ReviewDistributionPlanTable() {
   );
   const { connectedProfile } = useContext(AuthContext);
   const { seizeSettings } = useSeizeSettings();
+  const profileKey = (
+    connectedProfile?.id ?? connectedProfile?.primary_wallet
+  )?.toLowerCase();
 
   const [rows, setRows] = useState<ReviewDistributionPlanTablePhase[]>([]);
 
   const [manualChoice, setManualChoice] = useState<{
     planId: string;
+    profileKey: string | undefined;
     tokenId: string;
   } | null>(null);
   const showManual =
     manualChoice !== null &&
     manualChoice.planId === distributionPlan?.id &&
+    manualChoice.profileKey === profileKey &&
     manualChoice.tokenId === confirmedTokenId;
 
   function chooseManual() {
     if (distributionPlan && confirmedTokenId)
       setManualChoice({
         planId: distributionPlan.id,
+        profileKey,
         tokenId: confirmedTokenId,
       });
   }
@@ -73,6 +79,7 @@ export default function ReviewDistributionPlanTable() {
         </table>
       </div>
       <ReviewDistributionPlanTableSubscriptionFooter
+        key={`${distributionPlan?.id ?? ""}:${profileKey ?? ""}`}
         showManual={showManual}
         onChooseManual={chooseManual}
         onClearManualChoice={() => setManualChoice(null)}

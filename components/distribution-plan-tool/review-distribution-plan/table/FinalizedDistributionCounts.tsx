@@ -76,7 +76,8 @@ export function FinalizedDistributionCounts({
         aria-label={heading}
         className={clsx(
           styles["fixedLayout"],
-          "tw-mt-2 tw-border-collapse tw-text-left tw-text-xs"
+          styles["finalizedCounts"],
+          "tw-mt-2 tw-border-collapse tw-border-x-0 tw-border-b tw-border-t-0 tw-border-solid tw-border-white/10 tw-text-left tw-text-xs"
         )}
       >
         <thead className="tw-bg-iron-800 tw-text-iron-300">
@@ -92,7 +93,7 @@ export function FinalizedDistributionCounts({
             </th>
           </tr>
         </thead>
-        <tbody className="tw-divide-x-0 tw-divide-y tw-divide-solid tw-divide-white/10">
+        <tbody className="tw-divide-x-0 tw-divide-y tw-divide-solid tw-divide-white/5">
           {phases.map(({ key, number, aliases }) => {
             const phaseNames: readonly string[] = aliases;
             const airdrop = data.airdrops.find(({ phase }) =>

@@ -51,3 +51,12 @@
     width: 3.5rem;
   }
 }
+
+/* The finalized table's bottom rule doubles as the Photos section divider. */
+.preparationSection:has(.finalizedCounts) {
+  padding-bottom: 0;
+}
+
+.preparationSection:has(.finalizedCounts) ~ .photosSection > div {
+  border-top-width: 0;
+}

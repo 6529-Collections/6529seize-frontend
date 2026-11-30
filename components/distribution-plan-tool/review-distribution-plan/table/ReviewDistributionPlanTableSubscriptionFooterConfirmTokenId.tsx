@@ -13,12 +13,14 @@ import { ReviewDistributionPlanTableSubscriptionFooterModal } from "./ReviewDist
 export function ConfirmTokenIdModal(
   props: Readonly<{
     plan: AllowlistDescription;
+    initialTokenId?: string;
     onConfirm(tokenId: string): void;
+    onClose?: () => void;
   }>
 ) {
   const contract = MEMES_CONTRACT;
   const numbers = extractAllNumbers(props.plan.name);
-  const initialTokenId = numbers.length > 0 ? numbers[0]!.toString() : "";
+  const initialTokenId = props.initialTokenId ?? numbers[0]?.toString() ?? "";
   const [tokenId, setTokenId] = useState<string>(
     isValidPositiveInteger(initialTokenId) ? initialTokenId : ""
   );
@@ -35,9 +37,9 @@ export function ConfirmTokenIdModal(
   return (
     <ReviewDistributionPlanTableSubscriptionFooterModal
       title="Confirm Token ID"
-      onClose={() => {}}
-      closeButton={false}
-      isDismissable={false}
+      onClose={props.onClose ?? (() => {})}
+      closeButton={props.onClose !== undefined}
+      isDismissable={props.onClose !== undefined}
       footer={
         <button
           disabled={!isValid}

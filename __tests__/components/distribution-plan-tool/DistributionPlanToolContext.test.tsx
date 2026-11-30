@@ -1,4 +1,6 @@
 import React from "react";
+import { AuthContext } from "@/components/auth/Auth";
+import { ApiIdentity } from "@/generated/models/ApiIdentity";
 import { render, screen, act } from "@testing-library/react";
 import DistributionPlanToolContextWrapper, {
   DistributionPlanToolContext,
@@ -192,6 +194,19 @@ function ContextReader() {
   return (
     <>
       <div data-testid="step">{context.step}</div>
+      <div data-testid="token-choice">
+        {context.isTokenIdReady
+          ? (context.confirmedTokenId ?? "unconfirmed")
+          : "loading"}
+      </div>
+      <button
+        data-testid="confirm-token"
+        onClick={() => context.setConfirmedTokenId("581")}
+      />
+      <button
+        data-testid="set-other-plan"
+        onClick={() => context.setState({ ...plan, id: "2" })}
+      />
       <div data-testid="run-status">
         {context.distributionPlan?.activeRun?.status}
       </div>
@@ -244,6 +259,24 @@ function setup() {
   );
 }
 
+function TokenChoiceHarness({ profileId }: { readonly profileId: string }) {
+  const auth = React.useContext(AuthContext);
+
+  return (
+    <AuthContext.Provider
+      value={{
+        ...auth,
+        connectedProfile: Object.assign(new ApiIdentity(), { id: profileId }),
+        isAuthenticated: true,
+      }}
+    >
+      <DistributionPlanToolContextWrapper>
+        <ContextReader />
+      </DistributionPlanToolContextWrapper>
+    </AuthContext.Provider>
+  );
+}
+
 describe("DistributionPlanToolContext", () => {
   beforeEach(() => {
     (distributionPlanApiFetch as jest.Mock).mockResolvedValue({
@@ -260,6 +293,30 @@ describe("DistributionPlanToolContext", () => {
 
   afterEach(() => {
     window.history.replaceState(null, "", "/");
+    window.localStorage.removeItem("emma:confirmed-token:admin-a:1");
+  });
+
+  it("restores a confirmed token after reopening and isolates it by profile and plan", async () => {
+    const initial = render(<TokenChoiceHarness profileId="admin-a" />);
+    await act(async () => screen.getByTestId("set-plan").click());
+    expect(screen.getByTestId("token-choice")).toHaveTextContent("unconfirmed");
+    await act(async () => screen.getByTestId("confirm-token").click());
+    expect(screen.getByTestId("token-choice")).toHaveTextContent("581");
+    initial.unmount();
+
+    const reopened = render(<TokenChoiceHarness profileId="admin-a" />);
+    await act(async () => screen.getByTestId("set-plan").click());
+    expect(screen.getByTestId("token-choice")).toHaveTextContent("581");
+
+    reopened.rerender(<TokenChoiceHarness profileId="admin-b" />);
+    expect(screen.getByTestId("token-choice")).toHaveTextContent("unconfirmed");
+    reopened.rerender(<TokenChoiceHarness profileId="admin-a" />);
+    expect(screen.getByTestId("token-choice")).toHaveTextContent("581");
+
+    await act(async () => screen.getByTestId("set-other-plan").click());
+    expect(screen.getByTestId("token-choice")).toHaveTextContent("unconfirmed");
+    await act(async () => screen.getByTestId("set-plan").click());
+    expect(screen.getByTestId("token-choice")).toHaveTextContent("581");
   });
 
   it("writes a restored step back to the same plan's URL", async () => {

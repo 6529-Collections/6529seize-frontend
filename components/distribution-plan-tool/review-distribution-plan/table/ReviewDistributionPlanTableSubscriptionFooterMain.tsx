@@ -31,6 +31,8 @@ import {
 import Image from "next/image";
 import Link from "next/link";
 import { FinalizedDistributionCounts } from "./FinalizedDistributionCounts";
+import clsx from "clsx";
+import styles from "./ReviewDistributionPlanTable.module.css";
 import {
   type ComponentProps,
   type ReactElement,
@@ -342,7 +344,7 @@ function PreparationSection({
     <>
       <section
         aria-label={t(locale, "emma.review.prepare")}
-        className={footerSectionClass}
+        className={clsx(footerSectionClass, styles["preparationSection"])}
       >
         <div className={footerActionRowClass}>
           <div className="tw-flex tw-min-h-10 tw-items-center tw-gap-2">
@@ -460,6 +462,7 @@ export function SubscriptionFooterMain({
   viewingPhotos,
   viewingAirdropsPhase,
   onConfirmTokenId,
+  onCloseConfirmTokenId,
   onChangeTokenId,
   onResetSubscriptions,
   onShowUploadAirdrops,
@@ -507,6 +510,7 @@ export function SubscriptionFooterMain({
   viewingPhotos: boolean;
   viewingAirdropsPhase: DistributionAirdropsPhase | null;
   onConfirmTokenId: (tokenId: string) => void;
+  onCloseConfirmTokenId: () => void;
   onChangeTokenId: () => void;
   onResetSubscriptions: () => void;
   onShowUploadAirdrops: (phase: DistributionAirdropsPhase) => void;
@@ -612,7 +616,7 @@ export function SubscriptionFooterMain({
           Number.isSafeInteger(claim) &&
           claim > 0 && <FinalizedDistributionCounts claim={claim} />}
       </PreparationSection>
-      <section aria-label={photosLabel}>
+      <section aria-label={photosLabel} className={styles["photosSection"]}>
         <AssetRow
           label={photosLabel}
           count={formatAssetCount(
@@ -724,7 +728,9 @@ export function SubscriptionFooterMain({
           {showConfirmTokenId && (
             <ConfirmTokenIdModal
               plan={distributionPlan}
+              initialTokenId={confirmedTokenId}
               onConfirm={onConfirmTokenId}
+              onClose={onCloseConfirmTokenId}
             />
           )}
           {showUploadPhotos && (

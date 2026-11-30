@@ -25,6 +25,7 @@ import {
   useState,
 } from "react";
 import useDownloader from "@/hooks/useDownloader";
+import { skipToken, useQuery, useQueryClient } from "@tanstack/react-query";
 import { DistributionAirdropsPhase } from "./ReviewDistributionPlanTableSubscriptionFooterPhaseAirdrops";
 import { ConfirmTokenIdModal } from "./ReviewDistributionPlanTableSubscriptionFooterConfirmTokenId";
 import type { GithubUploadResult } from "./ReviewDistributionPlanTableSubscriptionFooterGithubUploadModal";
@@ -60,8 +61,13 @@ export function ReviewDistributionPlanTableSubscriptionFooter({
   onClearManualChoice?: () => void;
 }> = {}) {
   const locale = useBrowserLocale();
-  const { distributionPlan, phases, confirmedTokenId, setConfirmedTokenId } =
-    useContext(DistributionPlanToolContext);
+  const {
+    distributionPlan,
+    phases,
+    confirmedTokenId,
+    isTokenIdReady,
+    setConfirmedTokenId,
+  } = useContext(DistributionPlanToolContext);
   const { connectedProfile, setToast } = useContext(AuthContext);
   const { seizeSettings } = useSeizeSettings();
   const distributionAdminWallets = useMemo(
@@ -103,8 +109,6 @@ export function ReviewDistributionPlanTableSubscriptionFooter({
   const [githubUploadError, setGithubUploadError] = useState<string | null>(
     null
   );
-  const [overview, setOverview] = useState<DistributionOverview | null>(null);
-  const [isLoadingOverview, setIsLoadingOverview] = useState(false);
   const [viewingPhotos, setViewingPhotos] = useState(false);
   const [viewedPhotos, setViewedPhotos] = useState<DistributionPhoto[]>([]);
   const [viewedPhotosError, setViewedPhotosError] = useState<string | null>(
@@ -142,67 +146,54 @@ export function ReviewDistributionPlanTableSubscriptionFooter({
 
   const { download: downloadAirdropsCsv, error: airdropsDownloadError } =
     useDownloader();
-  const overviewRequestIdRef = useRef(0);
   const photosViewerRequestIdRef = useRef(0);
   const airdropsViewerRequestIdRef = useRef(0);
 
-  const clearOverviewState = useCallback(() => {
-    overviewRequestIdRef.current += 1;
-    setOverview(null);
-    setIsLoadingOverview(false);
-  }, []);
-
+  const queryClient = useQueryClient();
+  const planId = distributionPlan?.id;
+  const profileKey = (
+    connectedProfile?.id ?? connectedProfile?.primary_wallet
+  )?.toLowerCase();
+  const {
+    data,
+    isError,
+    isFetching: isLoadingOverview,
+  } = useQuery({
+    queryKey: [
+      "emma-distribution-overview",
+      planId,
+      profileKey,
+      MEMES_CONTRACT,
+      confirmedTokenId,
+    ],
+    queryFn:
+      canPrepare && planId !== undefined && confirmedTokenId !== null
+        ? ({ signal }) =>
+            commonApiFetch<DistributionOverview>({
+              endpoint: `distributions/${MEMES_CONTRACT}/${confirmedTokenId}/overview`,
+              signal,
+            })
+        : skipToken,
+    refetchOnMount: "always",
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+    retry: false,
+  });
+  const overview = isLoadingOverview || isError ? null : (data ?? null);
   const refreshOverview = useCallback(
-    async (contract: string, tokenId?: string) => {
-      if (!tokenId) {
-        clearOverviewState();
-        return;
-      }
-
-      const requestId = overviewRequestIdRef.current + 1;
-      overviewRequestIdRef.current = requestId;
-      setOverview(null);
-      setIsLoadingOverview(true);
-      try {
-        const data = await commonApiFetch<DistributionOverview>({
-          endpoint: `distributions/${contract}/${tokenId}/overview`,
-        });
-        if (overviewRequestIdRef.current !== requestId) {
-          return;
-        }
-        setOverview(data);
-      } catch (error) {
-        console.error("Failed to fetch distribution overview:", error);
-      } finally {
-        if (overviewRequestIdRef.current === requestId) {
-          setIsLoadingOverview(false);
-        }
-      }
-    },
-    [clearOverviewState]
+    (contract: string, tokenId: string) =>
+      queryClient.invalidateQueries({
+        queryKey: [
+          "emma-distribution-overview",
+          planId,
+          profileKey,
+          contract,
+          tokenId,
+        ],
+        exact: true,
+      }),
+    [planId, profileKey, queryClient]
   );
-
-  useEffect(() => {
-    if (
-      !distributionPlan ||
-      !isSubscriptionsAdmin(connectedProfile, distributionAdminWallets)
-    ) {
-      return;
-    }
-
-    if (!confirmedTokenId) {
-      setShowConfirmTokenId(true);
-      return;
-    }
-
-    refreshOverview(MEMES_CONTRACT, confirmedTokenId);
-  }, [
-    confirmedTokenId,
-    connectedProfile,
-    distributionAdminWallets,
-    distributionPlan,
-    refreshOverview,
-  ]);
 
   useEffect(() => {
     if (!airdropsDownloadError?.errorMessage) {
@@ -218,16 +209,11 @@ export function ReviewDistributionPlanTableSubscriptionFooter({
   }, [airdropsDownloadError, setToast]);
 
   const handleConfirmTokenId = (tokenId: string) => {
-    clearOverviewState();
-    setConfirmedTokenId(tokenId);
+    if (tokenId.trim() !== confirmedTokenId) {
+      onClearManualChoice?.();
+      setConfirmedTokenId(tokenId);
+    }
     setShowConfirmTokenId(false);
-  };
-
-  const handleChangeTokenId = () => {
-    clearOverviewState();
-    onClearManualChoice?.();
-    setConfirmedTokenId(null);
-    setShowConfirmTokenId(true);
   };
 
   const resetSubscriptions = async (
@@ -525,7 +511,7 @@ export function ReviewDistributionPlanTableSubscriptionFooter({
     setViewedAirdropsError(null);
   }, []);
 
-  if (!canPrepare) {
+  if (!canPrepare || !isTokenIdReady) {
     return <></>;
   }
 
@@ -620,7 +606,8 @@ export function ReviewDistributionPlanTableSubscriptionFooter({
       viewingPhotos={viewingPhotos}
       viewingAirdropsPhase={viewingAirdropsPhase}
       onConfirmTokenId={handleConfirmTokenId}
-      onChangeTokenId={handleChangeTokenId}
+      onCloseConfirmTokenId={() => setShowConfirmTokenId(false)}
+      onChangeTokenId={() => setShowConfirmTokenId(true)}
       onResetSubscriptions={handleResetSubscriptions}
       onShowUploadAirdrops={setShowUploadAirdropsPhase}
       onShowViewAirdrops={(phase) =>
