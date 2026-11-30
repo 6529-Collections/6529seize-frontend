@@ -157,7 +157,13 @@ test.describe("Proxy list layout @auth @medium @local-only", () => {
       });
       await expect(accept).toHaveCSS("height", "36px");
       await expect(accept).toHaveCSS("font-size", "14px");
+      await expect(accept).toHaveCSS("background-color", "rgb(5, 150, 105)");
       await expect(reject).toHaveCSS("font-size", "14px");
+      await expect(reject).toHaveCSS("color", "rgb(249, 112, 102)");
+      await expect(reject).toHaveCSS(
+        "background-color",
+        "rgba(249, 112, 102, 0.1)"
+      );
       const rejectBox = (await reject.boundingBox())!;
       const acceptBox = (await accept.boundingBox())!;
       expect(rejectBox.x + rejectBox.width).toBeLessThan(acceptBox.x);
@@ -215,6 +221,21 @@ test.describe("Proxy list layout @auth @medium @local-only", () => {
     await expect(noCredit.getByText("Spent:", { exact: true })).toHaveCount(0);
     await expect(noCredit.getByText("Start:", { exact: true })).toBeVisible();
     await expect(noCredit.getByText("Not set", { exact: true })).toBeVisible();
+  });
+
+  test("keeps Reject and Revoke rose on hover and focus", async ({ page }) => {
+    await page.goto("/playwright/proxy", { waitUntil: "domcontentloaded" });
+    const main = page.getByRole("main");
+    for (const name of ["Reject", "Revoke"]) {
+      const button = main.getByRole("button", { name, exact: true }).first();
+      await expect(button).toHaveCSS("color", "rgb(249, 112, 102)");
+      await button.hover();
+      await expect(button).toHaveCSS("color", "rgb(249, 112, 102)");
+      await page.keyboard.press("Tab");
+      await button.focus();
+      await expect(button).toBeFocused();
+      await expect(button).toHaveCSS("color", "rgb(249, 112, 102)");
+    }
   });
 
   test("opens and cancels both editors inside the relationship card", async ({

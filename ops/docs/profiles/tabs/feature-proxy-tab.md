@@ -110,8 +110,10 @@ return to your primary profile; that switch also requires signing in.
   - grantor side: `Granted` or `Revoked`
   - receiver side: `Pending`, `Accepted`, or `Rejected`
 - `Granted` and `Accepted` use emerald text; `Pending` is amber, and `Rejected`
-  and `Revoked` are red. `Accept` is a blue filled button, to the right of any
-  secondary action. `Reject`, `Revoke`, and `Restore` use neutral filled buttons.
+  and `Revoked` are red. `Accept` is a solid emerald button, to the right of any
+  other action. `Reject` and `Revoke` have rose labels, tinted fills and soft rose
+  edges; their labels stay rose on hover and focus. `Restore` uses a neutral
+  secondary button.
 - Owner-side lifecycle controls:
   - grantor: `Revoke` and `Restore` (when revoked)
   - receiver: `Accept` and `Reject` (depends on current state)

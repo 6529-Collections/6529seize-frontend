@@ -137,9 +137,9 @@ export default function ProxyActionAcceptanceButton({
       <div className="tw-flex tw-items-center tw-justify-end tw-gap-2">
         {possibleActions.includes(AcceptActionRequestActionEnum.Reject) && (
           <Button
-            variant="secondary"
+            variant="destructiveOutline"
             size="sm"
-            className="tw-h-9 tw-rounded-lg tw-font-semibold [&]:tw-px-3.5 [&]:tw-text-sm"
+            className="tw-h-9 tw-rounded-lg tw-font-semibold [&]:tw-bg-red/10 [&]:tw-px-3.5 [&]:tw-text-sm"
             onClick={() => onSubmit(AcceptActionRequestActionEnum.Reject)}
             loading={submitting}
           >
@@ -148,9 +148,9 @@ export default function ProxyActionAcceptanceButton({
         )}
         {possibleActions.includes(AcceptActionRequestActionEnum.Revoke) && (
           <Button
-            variant="secondary"
+            variant="destructiveOutline"
             size="sm"
-            className="tw-h-9 tw-rounded-lg tw-font-semibold [&]:tw-px-3.5 [&]:tw-text-sm"
+            className="tw-h-9 tw-rounded-lg tw-font-semibold [&]:tw-bg-red/10 [&]:tw-px-3.5 [&]:tw-text-sm"
             onClick={() => onSubmit(AcceptActionRequestActionEnum.Revoke)}
             loading={submitting}
           >
@@ -170,7 +170,7 @@ export default function ProxyActionAcceptanceButton({
         )}
         {possibleActions.includes(AcceptActionRequestActionEnum.Accept) && (
           <Button
-            variant="action"
+            variant="success"
             size="sm"
             className="tw-h-9 tw-rounded-lg tw-font-semibold [&]:tw-px-3.5 [&]:tw-text-sm"
             onClick={() => onSubmit(AcceptActionRequestActionEnum.Accept)}
