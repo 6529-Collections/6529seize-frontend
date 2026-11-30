@@ -25,7 +25,13 @@ export default function MarketplacePreview({
   }
 
   if (state.type === "error") {
-    return <MarketplaceUnavailableCard href={href} compact={compact} />;
+    return (
+      <MarketplaceUnavailableCard
+        href={href}
+        compact={compact}
+        title={state.resolvedTitle}
+      />
+    );
   }
 
   const media = state.resolvedMedia;
@@ -46,5 +52,11 @@ export default function MarketplacePreview({
     );
   }
 
-  return <MarketplaceUnavailableCard href={href} compact={compact} />;
+  return (
+    <MarketplaceUnavailableCard
+      href={href}
+      compact={compact}
+      title={state.resolvedTitle}
+    />
+  );
 }
