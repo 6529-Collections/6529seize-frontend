@@ -194,6 +194,7 @@ function applyEffectiveAppPrCiPlan(plan) {
         "components/react-query-wrapper/utils/updateAttachmentInCachedDrops.ts",
         "tests/media/waveImagePreviewCases.ts",
         "components/waves/drop/MemesDropArtworkHero.tsx",
+        "components/waves/drop/SingleWaveDropWrapper.tsx",
         "components/drops/view/item/content/media/DropImagePreview.tsx",
         "components/drops/view/item/content/media/GifPreviewLoadingIndicator.tsx",
         "components/drops/view/item/content/media/DropListItemContentMedia.tsx",
