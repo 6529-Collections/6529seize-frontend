@@ -559,14 +559,14 @@ test.describe("NextGen and collections read-only coverage @surface @medium @larg
     {
       name: "Meme Lab",
       path: "/meme-lab",
-      apiPath: "/api/nfts_memelab",
+      apiPath: "/api/meme-labs",
       cardName: /^View .+, Meme Lab card #\d+/,
       collectionView: false,
     },
     {
       name: "Meme Lab collection",
       path: "/meme-lab?sort=collections",
-      apiPath: "/api/lab_extended_data",
+      apiPath: "/api/meme-labs",
       cardName: /^View .+, Meme Lab card #\d+/,
       collectionView: true,
     },
@@ -691,7 +691,7 @@ test.describe("NextGen and collections read-only coverage @surface @medium @larg
     });
     await page.route(
       (url) =>
-        url.pathname === "/api/nfts_memelab" &&
+        url.pathname === "/api/meme-labs" &&
         url.searchParams.get("page") === "2",
       async (route) => {
         await pageGate;
