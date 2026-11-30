@@ -32,11 +32,18 @@ import { WorkPreview } from "./WorkPreview";
 type Door = "stream" | "independent";
 
 function reviewLine(draft: Draft, locale: SupportedLocale): string {
-  if (!draft.editions) return t(locale, "streamSepolia.create.reviewOne");
   const cap = parseCap(draft.cap) ?? 0;
-  return t(locale, "streamSepolia.create.reviewEditions", {
-    cap: cap > 0 ? formatCount(cap, locale) : t(locale, "streamSepolia.create.noCap"),
-  });
+  const kind = draft.editions
+    ? t(locale, "streamSepolia.create.reviewEditions", {
+        cap: cap > 0 ? formatCount(cap, locale) : t(locale, "streamSepolia.create.noCap"),
+      })
+    : t(locale, "streamSepolia.create.reviewOne");
+  if (draft.moreWorks.length === 0) return kind;
+  // A package of several works: name the others; each is sold the same way.
+  const others = new Intl.ListFormat(locale, { style: "long", type: "conjunction" }).format(
+    draft.moreWorks.map((work) => work.title.trim())
+  );
+  return `${kind} ${t(locale, "streamSepolia.create.reviewPackage", { count: formatCount(draft.moreWorks.length + 1, locale), others })}`;
 }
 
 /** The two things this page does, 6529 Stream first. */
