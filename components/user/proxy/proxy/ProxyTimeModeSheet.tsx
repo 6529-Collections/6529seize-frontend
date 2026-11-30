@@ -2,6 +2,7 @@
 
 import {
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
   type CSSProperties,
@@ -10,8 +11,11 @@ import {
 } from "react";
 import MobileWrapperDialog from "@/components/mobile-wrapper-dialog/MobileWrapperDialog";
 import CommonDropdownItem from "@/components/utils/select/dropdown/CommonDropdownItem";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/profile-proxy";
 import {
-  TIME_MODE_ITEMS,
+  getTimeModeItems,
   type TimeMode,
 } from "@/components/utils/time/common-time-select.helpers";
 
@@ -70,11 +74,14 @@ export default function ProxyTimeModeSheet({
 }) {
   const { timeModeHeight, formRef, menuRef, showForm, reset } = view;
   const isTimeModeView = timeModeHeight !== null;
+  const locale = useBrowserLocale();
+  const timeModeItems = useMemo(() => getTimeModeItems(locale), [locale]);
+  const timeModeTitle = t(locale, "user.proxy.timeMode");
 
   return (
     <MobileWrapperDialog
       isOpen={isOpen}
-      title={isTimeModeView ? "Time Mode" : title}
+      title={isTimeModeView ? timeModeTitle : title}
       onClose={onClose}
       onBack={isTimeModeView ? showForm : undefined}
       onAfterLeave={() => {
@@ -101,15 +108,15 @@ export default function ProxyTimeModeSheet({
           <ul
             ref={menuRef}
             role="menu"
-            aria-label="Time Mode"
+            aria-label={timeModeTitle}
             className="tw-mx-0 tw-mb-0 tw-mt-3.5 tw-flex tw-list-none tw-flex-col tw-gap-0.5 tw-px-3 tw-pb-5"
           >
-            {TIME_MODE_ITEMS.map((item, index) => (
+            {timeModeItems.map((item, index) => (
               <CommonDropdownItem
                 key={item.key}
                 item={item}
                 itemIdx={index}
-                totalItems={TIME_MODE_ITEMS.length}
+                totalItems={timeModeItems.length}
                 activeItem={timeMode}
                 ariaCurrent={item.value === timeMode || undefined}
                 isMobile

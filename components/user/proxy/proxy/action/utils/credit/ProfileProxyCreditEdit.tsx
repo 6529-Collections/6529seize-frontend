@@ -13,7 +13,9 @@ import { getToastErrorDetails } from "@/helpers/toast.helpers";
 
 import Button from "@/components/utils/button/Button";
 import type { ApiUpdateProxyActionRequest } from "@/generated/models/ApiUpdateProxyActionRequest";
-import { PROFILE_PROXY_ACTION_LABELS } from "@/entities/IProxy";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/profile-proxy";
 import MobileWrapperDialog from "@/components/mobile-wrapper-dialog/MobileWrapperDialog";
 
 export default function ProfileProxyCreditEdit({
@@ -33,6 +35,7 @@ export default function ProfileProxyCreditEdit({
     | undefined;
 }) {
   const { requestAuth, setToast } = useContext(AuthContext);
+  const locale = useBrowserLocale();
   const { onProfileProxyModify } = useContext(ReactQueryWrapperContext);
   const [creditAmount, setCreditAmount] = useState<number>(
     profileProxyAction.credit_amount ?? 0
@@ -87,14 +90,17 @@ export default function ProfileProxyCreditEdit({
     });
   };
 
-  const actionName =
-    PROFILE_PROXY_ACTION_LABELS[profileProxyAction.action_type];
+  const actionName = t(
+    locale,
+    `user.proxy.action.${profileProxyAction.action_type}`
+  );
+  const creditAmountLabel = t(locale, "user.proxy.creditAmount");
   const input = (
     <CommonInput
       value={creditAmount.toString()}
       inputType="number"
       onChange={(newV) => setCreditAmount(parseInt(newV ?? "0"))}
-      placeholder="Credit Amount"
+      placeholder={creditAmountLabel}
       theme={sheet ? "dark" : "light"}
       size={sheet ? "md" : "sm"}
     />
@@ -117,7 +123,7 @@ export default function ProfileProxyCreditEdit({
         disabled={submitting}
         className={buttonClassName}
       >
-        Cancel
+        {t(locale, "user.proxy.cancel")}
       </Button>
       <Button
         variant="primary"
@@ -127,7 +133,7 @@ export default function ProfileProxyCreditEdit({
         loading={submitting}
         className={buttonClassName}
       >
-        Update
+        {t(locale, "user.proxy.update")}
       </Button>
     </div>
   );
@@ -147,7 +153,7 @@ export default function ProfileProxyCreditEdit({
         <div className="tw-px-4 supports-[-webkit-touch-callout:none]:[[data-mobile-dialog-keyboard-visible=true]_&]:tw-pb-14">
           <div className="tw-flex tw-min-h-[52px] tw-items-center tw-justify-between tw-gap-4">
             <span className="tw-text-[15px] tw-font-medium tw-text-iron-100">
-              Credit Amount
+              {creditAmountLabel}
             </span>
             <div
               className={`tw-w-36 [&_input]:tw-text-right ${NUMBER_INPUT_WITHOUT_SPIN_BUTTONS}`}

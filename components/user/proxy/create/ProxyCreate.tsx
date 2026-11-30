@@ -13,6 +13,9 @@ import { ReactQueryWrapperContext } from "@/components/react-query-wrapper/React
 import ProxyCreateAction from "../proxy/create-action/ProxyCreateAction";
 import { getToastErrorDetails } from "@/helpers/toast.helpers";
 import IconButton from "@/components/utils/button/IconButton";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/profile-proxy";
 
 export default function ProxyCreate({
   profileProxies,
@@ -25,6 +28,7 @@ export default function ProxyCreate({
   const { setProfileProxy, onProfileProxyModify } = useContext(
     ReactQueryWrapperContext
   );
+  const locale = useBrowserLocale();
   const [submitting, setSubmitting] = useState(false);
   const [newProfileProxy, setNewProfileProxy] =
     useState<ApiProfileProxy | null>(null);
@@ -102,7 +106,7 @@ export default function ProxyCreate({
           size={36}
           variant="ghost"
           shape="rounded"
-          aria-label="Back"
+          aria-label={t(locale, "common.back")}
           className="-tw-ml-2"
         >
           <svg
@@ -122,7 +126,7 @@ export default function ProxyCreate({
           </svg>
         </IconButton>
         <h2 className="tw-m-0 tw-text-xl tw-font-semibold tw-text-iron-100">
-          Assign Proxy
+          {t(locale, "user.proxy.assign")}
         </h2>
       </div>
       <ProxyCreateTargetSearch

@@ -13,6 +13,9 @@ import { isRatingProxyAction } from "@/lib/identity-move/editGuard";
 import Link from "next/link";
 import Button from "@/components/utils/button/Button";
 import { getScaledImageUri, ImageScale } from "@/helpers/image.helpers";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/profile-proxy";
 
 enum VIEW_TYPE {
   LIST = "LIST",
@@ -29,6 +32,7 @@ export default function ProxyListItem({
   readonly profile: ApiIdentity;
 }) {
   const { connectedProfile } = useContext(AuthContext);
+  const locale = useBrowserLocale();
   const isGrantor = connectedProfile?.id === profileProxy.created_by.id;
 
   const [viewType, setViewType] = useState(VIEW_TYPE.LIST);
@@ -81,7 +85,7 @@ export default function ProxyListItem({
                   profileProxy.created_by.pfp,
                   ImageScale.W_AUTO_H_50
                 )}
-                alt="Profile picture"
+                alt=""
                 className="tw-size-6 tw-flex-none tw-rounded-md tw-bg-iron-800 tw-ring-1 tw-ring-inset tw-ring-white/[0.08]"
               />
             ) : (
@@ -122,7 +126,7 @@ export default function ProxyListItem({
                     profileProxy.granted_to.pfp,
                     ImageScale.W_AUTO_H_50
                   )}
-                  alt="Profile picture"
+                  alt=""
                   className="tw-size-6 tw-flex-none tw-rounded-md tw-bg-iron-800 tw-ring-1 tw-ring-inset tw-ring-white/[0.08]"
                 />
               ) : (
@@ -158,7 +162,7 @@ export default function ProxyListItem({
                   strokeLinejoin="round"
                 />
               </svg>
-              <span>Add A Proxy</span>
+              <span>{t(locale, "user.proxy.add")}</span>
             </Button>
           </div>
         )}

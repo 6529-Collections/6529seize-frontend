@@ -10,6 +10,9 @@ import type { ApiIdentity } from "@/generated/models/ApiIdentity";
 import Button from "@/components/utils/button/Button";
 import { useIdentityEditingPaused } from "@/hooks/useIdentityMovePhase";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/profile-proxy";
 
 export enum ProfileProxyListType {
   ALL = "ALL",
@@ -36,6 +39,7 @@ export default function ProxyList({
   readonly profile: ApiIdentity;
   readonly loading: boolean;
 }) {
+  const locale = useBrowserLocale();
   const [proxyType, setProxyType] = useState<ProfileProxyListType>(
     ProfileProxyListType.ALL
   );
@@ -75,7 +79,7 @@ export default function ProxyList({
                   strokeLinejoin="round"
                 />
               </svg>
-              <span>Assign Proxy</span>
+              <span>{t(locale, "user.proxy.assign")}</span>
             </Button>
           </CommonAnimationOpacity>
         )}
@@ -85,7 +89,7 @@ export default function ProxyList({
       ) && (
         <div>
           <p className="tw-m-0 tw-mb-5 tw-mt-8 tw-text-xl tw-font-semibold tw-text-iron-100">
-            Received proxies
+            {t(locale, "user.proxy.received")}
           </p>
           <div className="tw-flex tw-flex-col tw-gap-7">
             {receivedProfileProxies.length ? (
@@ -99,7 +103,10 @@ export default function ProxyList({
               ))
             ) : (
               <div className="tw-py-4 tw-text-sm tw-italic tw-text-iron-500">
-                {loading ? "Loading proxies..." : "No received proxies"}
+                {t(
+                  locale,
+                  loading ? "user.proxy.loading" : "user.proxy.noReceived"
+                )}
               </div>
             )}
           </div>
@@ -110,7 +117,7 @@ export default function ProxyList({
       ) && (
         <div>
           <p className="tw-m-0 tw-mb-5 tw-mt-12 tw-text-xl tw-font-semibold tw-text-iron-100">
-            Granted proxies
+            {t(locale, "user.proxy.granted")}
           </p>
           <div className="tw-flex tw-flex-col tw-gap-7">
             {grantedProfileProxies.length ? (
@@ -124,7 +131,10 @@ export default function ProxyList({
               ))
             ) : (
               <div className="tw-py-4 tw-text-sm tw-italic tw-text-iron-500">
-                {loading ? "Loading proxies..." : "No granted proxies"}
+                {t(
+                  locale,
+                  loading ? "user.proxy.loading" : "user.proxy.noGranted"
+                )}
               </div>
             )}
           </div>

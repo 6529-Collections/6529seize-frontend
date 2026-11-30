@@ -6,10 +6,7 @@ import ProxyCreateActionSelectType from "./select-type/ProxyCreateActionSelectTy
 import CommonChangeAnimation from "@/components/utils/animation/CommonChangeAnimation";
 import type { ApiProfileProxyActionType } from "@/generated/models/ApiProfileProxyActionType";
 import ProxyCreateActionConfig from "./config/ProxyCreateActionConfig";
-import {
-  PROFILE_PROXY_ACTION_LABELS,
-  type CreateProxyAction,
-} from "@/entities/IProxy";
+import type { CreateProxyAction } from "@/entities/IProxy";
 import { useMutation } from "@tanstack/react-query";
 import { commonApiPost } from "@/services/api/common-api";
 import { AuthContext } from "@/components/auth/Auth";
@@ -17,7 +14,12 @@ import { ReactQueryWrapperContext } from "@/components/react-query-wrapper/React
 import { getToastErrorDetails } from "@/helpers/toast.helpers";
 import { TimeMode } from "@/components/utils/time/common-time-select.helpers";
 import useIsMobileLayoutViewport from "@/hooks/useIsMobileLayoutViewport";
-import ProxyTimeModeSheet, { useProxyTimeModeSheet } from "../ProxyTimeModeSheet";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/profile-proxy";
+import ProxyTimeModeSheet, {
+  useProxyTimeModeSheet,
+} from "../ProxyTimeModeSheet";
 
 export default function ProxyCreateAction({
   profileProxy,
@@ -29,6 +31,7 @@ export default function ProxyCreateAction({
   readonly onCancel?: (() => void) | undefined;
 }) {
   const { setToast, requestAuth } = useContext(AuthContext);
+  const locale = useBrowserLocale();
   const { onProfileProxyModify } = useContext(ReactQueryWrapperContext);
   const [config, setConfig] = useState<{
     readonly type: ApiProfileProxyActionType;
@@ -49,7 +52,9 @@ export default function ProxyCreateAction({
   };
   const closeConfig = () => {
     // Keep the title and fields available to the sheet during its exit animation.
-    setConfig((current) => current?.inSheet ? { ...current, open: false } : null);
+    setConfig((current) =>
+      current?.inSheet ? { ...current, open: false } : null
+    );
   };
   const [submitting, setSubmitting] = useState(false);
 
@@ -118,7 +123,7 @@ export default function ProxyCreateAction({
       {config?.inSheet === true && (
         <ProxyTimeModeSheet
           isOpen={config.open}
-          title={PROFILE_PROXY_ACTION_LABELS[config.type]}
+          title={t(locale, `user.proxy.action.${config.type}`)}
           onClose={closeConfig}
           busy={submitting}
           timeMode={timeMode}

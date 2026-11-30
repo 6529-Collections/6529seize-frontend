@@ -1,6 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/profile-proxy";
 import type { CreateProxyAllocateRepAction } from "@/entities/IProxy";
 import { ApiProfileProxyActionType } from "@/generated/models/ApiProfileProxyActionType";
 import CommonInput from "@/components/utils/input/CommonInput";
@@ -23,6 +26,7 @@ export default function ProxyCreateActionConfigAllocateRep({
   readonly onSubmit: (action: CreateProxyAllocateRepAction) => void;
   readonly onCancel: () => void;
 }) {
+  const locale = useBrowserLocale();
   const [creditAmount, setCreditAmount] = useState<number>(0);
 
   const handleSubmit = () =>
@@ -38,7 +42,7 @@ export default function ProxyCreateActionConfigAllocateRep({
     <>
       <div className={`${PROXY_CREATE_CONFIG_ROW} tw-min-h-14 tw-py-2`}>
         <span className="tw-text-[15px] tw-font-medium tw-text-iron-100">
-          Credit Amount
+          {t(locale, "user.proxy.creditAmount")}
         </span>
         <div
           className={`tw-w-36 [&_input]:tw-text-right ${NUMBER_INPUT_WITHOUT_SPIN_BUTTONS}`}
@@ -47,7 +51,7 @@ export default function ProxyCreateActionConfigAllocateRep({
             value={creditAmount.toString()}
             inputType="number"
             onChange={(newV) => setCreditAmount(parseInt(newV ?? "0"))}
-            placeholder="Credit Amount"
+            placeholder={t(locale, "user.proxy.creditAmount")}
             theme="dark"
           />
         </div>
@@ -61,7 +65,7 @@ export default function ProxyCreateActionConfigAllocateRep({
           fullWidth
           className={PROXY_CREATE_CONFIG_BUTTON}
         >
-          Cancel
+          {t(locale, "user.proxy.cancel")}
         </Button>
         <Button
           variant="primary"
@@ -72,7 +76,7 @@ export default function ProxyCreateActionConfigAllocateRep({
           fullWidth
           className={PROXY_CREATE_CONFIG_BUTTON}
         >
-          Save
+          {t(locale, "user.proxy.save")}
         </Button>
       </div>
     </>

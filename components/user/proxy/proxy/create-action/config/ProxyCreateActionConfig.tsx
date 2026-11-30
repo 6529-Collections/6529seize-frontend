@@ -1,10 +1,7 @@
 "use client";
 
 import { useState, type JSX, type MouseEventHandler } from "react";
-import {
-  PROFILE_PROXY_ACTION_LABELS,
-  type CreateProxyAction,
-} from "@/entities/IProxy";
+import type { CreateProxyAction } from "@/entities/IProxy";
 import { ApiProfileProxyActionType } from "@/generated/models/ApiProfileProxyActionType";
 import ProxyCreateActionConfigAllocateCic from "./ProxyCreateActionConfigAllocateCic";
 import ProxyCreateActionConfigAllocateRep from "./ProxyCreateActionConfigAllocateRep";
@@ -15,6 +12,9 @@ import ProxyCreateActionConfigRateWaveDrop from "./ProxyCreateActionConfigRateWa
 import ProxyCreateActionConfigReadWave from "./ProxyCreateActionConfigReadWave";
 import CommonTimeSelect from "@/components/utils/time/CommonTimeSelect";
 import { TimeMode } from "@/components/utils/time/common-time-select.helpers";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/profile-proxy";
 import ProxyCreateActionConfigEndTimeSwitch from "./ProxyCreateActionConfigEndTimeSwitch";
 import { PROXY_CREATE_CONFIG_ROW } from "./proxyCreateConfigStyles";
 
@@ -37,6 +37,7 @@ export default function ProxyCreateActionConfig({
   readonly onTimeModeChange?: ((mode: TimeMode) => void) | undefined;
   readonly onTimeModeClick?: MouseEventHandler<HTMLButtonElement> | undefined;
 }) {
+  const locale = useBrowserLocale();
   const [isEndTimeDisabled, setIsEndTimeDisabled] = useState<boolean>(true);
   const [endTime, setEndTime] = useState<number | null>(null);
 
@@ -112,7 +113,7 @@ export default function ProxyCreateActionConfig({
     >
       {!inSheet && (
         <p className="tw-mb-2 tw-mt-0 tw-text-[11px] tw-font-medium tw-uppercase tw-leading-4 tw-tracking-wider tw-text-iron-500">
-          {PROFILE_PROXY_ACTION_LABELS[selectedActionType]}
+          {t(locale, `user.proxy.action.${selectedActionType}`)}
         </p>
       )}
       <div
@@ -134,7 +135,7 @@ export default function ProxyCreateActionConfig({
             className={`${PROXY_CREATE_CONFIG_ROW} tw-flex-wrap tw-py-3 [&]:tw-items-start`}
           >
             <span className="tw-whitespace-nowrap tw-text-[15px] tw-font-medium tw-leading-[44px] tw-text-iron-100">
-              End time
+              {t(locale, "user.proxy.endTime")}
             </span>
             <CommonTimeSelect
               layout="row"

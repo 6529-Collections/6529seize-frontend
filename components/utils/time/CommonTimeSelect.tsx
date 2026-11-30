@@ -1,15 +1,18 @@
 "use client";
 
-import { useEffect, useState, type MouseEventHandler } from "react";
+import { useEffect, useMemo, useState, type MouseEventHandler } from "react";
 import { ChevronDownIcon } from "@heroicons/react/24/outline";
 import { Time } from "@/helpers/time";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/profile-proxy";
 import CommonInput from "../input/CommonInput";
 import { NUMBER_INPUT_WITHOUT_SPIN_BUTTONS } from "../input/number-input-styles";
 import CommonDropdown from "../select/dropdown/CommonDropdown";
 import {
   getExpiryMillis,
-  TIME_MODE_ITEMS,
-  TIME_MODE_LABEL,
+  getTimeModeItems,
+  getTimeModeLabel,
   TimeMode,
 } from "./common-time-select.helpers";
 
@@ -40,7 +43,10 @@ export default function CommonTimeSelect({
   const [value, setValue] = useState<number>(hours);
 
   const [localTimeMode, setLocalTimeMode] = useState<TimeMode>(TimeMode.HOURS);
+  const locale = useBrowserLocale();
+  const timeModeItems = useMemo(() => getTimeModeItems(locale), [locale]);
   const timeMode = controlledTimeMode ?? localTimeMode;
+  const timeModeLabel = getTimeModeLabel(locale, timeMode);
   const selectTimeMode = (mode: TimeMode) => {
     if (controlledTimeMode === undefined) setLocalTimeMode(mode);
     onTimeModeChange?.(mode);
@@ -65,10 +71,12 @@ export default function CommonTimeSelect({
       onClick={onTimeModeClick}
       disabled={disabled}
       aria-haspopup="dialog"
-      aria-label={`Time Mode: ${TIME_MODE_LABEL[timeMode]}`}
+      aria-label={t(locale, "user.proxy.selectedTimeMode", {
+        unit: timeModeLabel,
+      })}
       className={`tw-flex tw-w-full tw-items-center tw-justify-between tw-gap-2 tw-rounded-lg tw-border-0 tw-px-3 tw-text-iron-50 tw-ring-1 tw-ring-inset tw-ring-iron-700 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-[-2px] focus-visible:tw-outline-primary-400 active:tw-bg-iron-800 disabled:tw-opacity-50 ${layout === "row" ? "tw-h-11 tw-bg-iron-900 tw-text-base" : "tw-h-10 tw-bg-iron-800 tw-text-sm"}`}
     >
-      <span className="tw-truncate">{TIME_MODE_LABEL[timeMode]}</span>
+      <span className="tw-truncate">{timeModeLabel}</span>
       <ChevronDownIcon
         className="tw-size-4 tw-flex-none tw-text-iron-400"
         strokeWidth={2}
@@ -89,17 +97,17 @@ export default function CommonTimeSelect({
               inputType="number"
               disabled={disabled}
               onChange={(newV) => setValue(Number.parseInt(newV ?? "0"))}
-              placeholder="Time"
+              placeholder={t(locale, "user.proxy.time")}
               theme="dark"
             />
           </div>
           <div className="tw-w-[124px] desktop-hover:[&_button[aria-haspopup]:enabled:hover]:tw-text-iron-50 desktop-hover:[&_button[aria-haspopup]:enabled:hover]:tw-ring-iron-600 [&_button[aria-haspopup]]:tw-bg-iron-900 [&_button[aria-haspopup]]:tw-text-iron-50 [&_button[aria-haspopup]]:tw-ring-iron-700">
             {timeModeTrigger ?? (
               <CommonDropdown
-                items={TIME_MODE_ITEMS}
+                items={timeModeItems}
                 activeItem={timeMode}
                 disabled={disabled}
-                filterLabel="Time Mode"
+                filterLabel={t(locale, "user.proxy.timeMode")}
                 metrics={{ height: 44, left: 12, right: 36, text: "base" }}
                 setSelected={selectTimeMode}
               />
@@ -124,7 +132,9 @@ export default function CommonTimeSelect({
               />
             </svg>
             <span className="tw-space-x-1 tw-text-[13px] tw-font-medium">
-              <span className="tw-text-iron-400">Expires At:</span>
+              <span className="tw-text-iron-400">
+                {t(locale, "user.proxy.expiresAt")}
+              </span>
               <span className="tw-text-iron-300">{expiresAt}</span>
             </span>
           </div>
@@ -148,7 +158,7 @@ export default function CommonTimeSelect({
               inputType="number"
               disabled={disabled}
               onChange={(newV) => setValue(Number.parseInt(newV ?? "0"))}
-              placeholder="Time"
+              placeholder={t(locale, "user.proxy.time")}
               theme="light"
               size={size}
             />
@@ -158,10 +168,10 @@ export default function CommonTimeSelect({
           >
             {timeModeTrigger ?? (
               <CommonDropdown
-                items={TIME_MODE_ITEMS}
+                items={timeModeItems}
                 activeItem={timeMode}
                 disabled={disabled}
-                filterLabel="Time Mode"
+                filterLabel={t(locale, "user.proxy.timeMode")}
                 theme="light"
                 size="sm"
                 metrics={{ height: 40, left: 12, right: 36, text: "sm" }}
@@ -192,7 +202,7 @@ export default function CommonTimeSelect({
               />
             </svg>
             <span className="tw-space-x-1 tw-text-xs tw-font-medium tw-text-iron-400">
-              <span>Expires At:</span>
+              <span>{t(locale, "user.proxy.expiresAt")}</span>
               <span className="tw-font-semibold tw-text-iron-300">
                 {expiresAt}
               </span>
@@ -222,7 +232,7 @@ export default function CommonTimeSelect({
             />
           </svg>
           <span className="tw-space-x-1 tw-text-xs tw-font-medium tw-text-iron-400">
-            <span>Expires At:</span>
+            <span>{t(locale, "user.proxy.expiresAt")}</span>
             <span className="tw-font-semibold tw-text-iron-300">
               {expiresAt}
             </span>

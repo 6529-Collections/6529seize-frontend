@@ -7,6 +7,9 @@ import type { ApiProfileProxy } from "@/generated/models/ApiProfileProxy";
 import type { ApiProfileProxyAction } from "@/generated/models/ApiProfileProxyAction";
 import { AuthContext } from "@/components/auth/Auth";
 import { getTimeUntil } from "@/helpers/Helpers";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/profile-proxy";
 import PencilIcon, {
   PencilIconSize,
 } from "@/components/utils/icons/PencilIcon";
@@ -21,6 +24,7 @@ export default function ProfileProxyEndTime({
   readonly onEndTimeEdit: () => void;
 }) {
   const { connectedProfile } = useContext(AuthContext);
+  const locale = useBrowserLocale();
   const isOwner =
     !!connectedProfile && connectedProfile.id === profileProxy.created_by.id;
 
@@ -29,12 +33,12 @@ export default function ProfileProxyEndTime({
       <span className="tw-text-iron-300">
         {profileProxyAction.end_time
           ? getTimeUntil(profileProxyAction.end_time)
-          : "Not set"}
+          : t(locale, "user.proxy.endTimeUnset")}
       </span>
       {isOwner && (
         <IconButton
           type="button"
-          aria-label="Edit end time"
+          aria-label={t(locale, "user.proxy.editEndTime")}
           size={28}
           variant="ghost"
           shape="circle"

@@ -139,6 +139,8 @@ return to your primary profile; that switch also requires signing in.
   return a spent value.
 - For `Allocate Rep` and `Allocate NIC`, save stays disabled until credit is
   greater than `0`.
+- Proxy labels use English when a translation is unavailable. Expiry previews
+  use the active app locale and the viewer’s time zone.
 
 ## Failure and Recovery
 

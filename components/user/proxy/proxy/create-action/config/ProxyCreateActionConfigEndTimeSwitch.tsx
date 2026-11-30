@@ -1,5 +1,8 @@
 import { Switch } from "@headlessui/react";
 import { classNames } from "@/helpers/Helpers";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/profile-proxy";
 
 export default function ProxyCreateActionConfigEndTimeSwitch({
   isActive,
@@ -8,10 +11,12 @@ export default function ProxyCreateActionConfigEndTimeSwitch({
   readonly isActive: boolean;
   readonly setIsActive: (isActive: boolean) => void;
 }) {
+  const locale = useBrowserLocale();
+  const label = t(locale, "user.proxy.noEndTime");
   return (
     <div className="tw-mt-4 tw-flex tw-items-center group-data-[proxy-config]/proxy-config:tw-mt-0 group-data-[proxy-config]/proxy-config:tw-min-h-[52px] group-data-[proxy-config]/proxy-config:tw-justify-between group-data-[proxy-config]/proxy-config:tw-gap-4 group-data-[proxy-config]/proxy-config:tw-px-4">
       <span className="tw-order-last tw-ml-3 tw-whitespace-nowrap tw-text-sm tw-font-medium tw-text-iron-300 group-data-[proxy-config]/proxy-config:tw-order-first group-data-[proxy-config]/proxy-config:tw-ml-0 group-data-[proxy-config]/proxy-config:tw-text-[15px] group-data-[proxy-config]/proxy-config:tw-text-iron-100">
-        No end time
+        {label}
       </span>
       <Switch
         checked={isActive}
@@ -21,7 +26,7 @@ export default function ProxyCreateActionConfigEndTimeSwitch({
           "tw-relative tw-inline-flex tw-h-6 tw-w-11 tw-flex-shrink-0 tw-cursor-pointer tw-rounded-full tw-border-2 tw-border-transparent tw-p-0 tw-transition-colors tw-duration-200 tw-ease-in-out"
         )}
       >
-        <span className="tw-sr-only">No end time</span>
+        <span className="tw-sr-only">{label}</span>
         <span
           className={classNames(
             isActive ? "tw-translate-x-5" : "tw-translate-x-0",

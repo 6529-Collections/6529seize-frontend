@@ -5,6 +5,9 @@ import { assertUnreachable } from "@/helpers/AllowlistToolHelpers";
 import ProxyCreateActionSelectTypeItem from "./ProxyCreateActionSelectTypeItem";
 import Button from "@/components/utils/button/Button";
 import { useIdentityEditingPaused } from "@/hooks/useIdentityMovePhase";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/profile-proxy";
 import { isRatingProxyAction } from "@/lib/identity-move/editGuard";
 
 export default function ProxyCreateActionSelectType({
@@ -19,6 +22,7 @@ export default function ProxyCreateActionSelectType({
   readonly onCancel?: (() => void) | undefined;
 }) {
   const identityEditingPaused = useIdentityEditingPaused();
+  const locale = useBrowserLocale();
   const isActionAvailable = (
     actionType: ApiProfileProxyActionType
   ): boolean => {
@@ -76,7 +80,7 @@ export default function ProxyCreateActionSelectType({
   return (
     <div>
       <p className="tw-mb-2 tw-mt-0 tw-text-[11px] tw-font-medium tw-uppercase tw-leading-4 tw-tracking-wider tw-text-iron-500">
-        Select action type
+        {t(locale, "user.proxy.selectAction")}
       </p>
       <ul className="motion-safe:tw-animate-in motion-safe:tw-fade-in tw-m-0 tw-list-none tw-overflow-hidden tw-rounded-xl tw-bg-iron-950 tw-p-0 motion-safe:tw-duration-150">
         {availableActions.map((actionType) => (
@@ -89,7 +93,7 @@ export default function ProxyCreateActionSelectType({
         {onCancel && (
           <li className="tw-px-4 tw-py-3">
             <Button variant="secondary" size="md" onClick={onCancel}>
-              Cancel
+              {t(locale, "user.proxy.cancel")}
             </Button>
           </li>
         )}

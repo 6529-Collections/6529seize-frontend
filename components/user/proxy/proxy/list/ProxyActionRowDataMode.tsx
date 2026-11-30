@@ -1,7 +1,6 @@
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
 import {
   PROFILE_PROXY_ACTION_HAVE_CREDIT,
-  PROFILE_PROXY_ACTION_LABELS,
   ProfileProxyActionStatus,
   ProfileProxySide,
 } from "@/entities/IProxy";
@@ -9,6 +8,9 @@ import type { ApiProfileProxy } from "@/generated/models/ApiProfileProxy";
 import type { ApiProfileProxyAction } from "@/generated/models/ApiProfileProxyAction";
 import { getTimeAgo } from "@/helpers/Helpers";
 import { getProfileProxyActionStatus } from "@/helpers/profile-proxy.helpers";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/profile-proxy";
 import ProxyActionAcceptanceButton from "../action/ProxyActionAcceptanceButton";
 import ProfileProxyCredit from "../action/utils/credit/ProfileProxyCredit";
 import ProfileProxyCreditSpent from "../action/utils/credit/ProfileProxyCreditSpent";
@@ -29,6 +31,7 @@ export default function ProxyActionRowDataMode({
   readonly isSelf: boolean;
   readonly setViewMode: (mode: PROXY_ACTION_ROW_VIEW_MODE) => void;
 }) {
+  const locale = useBrowserLocale();
   const grantorStatus = getProfileProxyActionStatus({
     action,
     side: ProfileProxySide.GRANTED,
@@ -47,8 +50,10 @@ export default function ProxyActionRowDataMode({
       className="tw-flex tw-flex-col tw-gap-2 tw-px-4 tw-py-4 md:tw-gap-1 md:tw-px-5"
     >
       <div className="tw-flex tw-items-center tw-gap-3">
-        <p className={`tw-m-0 tw-min-w-0 tw-flex-1 tw-text-[15px] tw-font-medium tw-leading-[22px] ${isInactive ? "tw-text-iron-400" : "tw-text-iron-50"}`}>
-          {PROFILE_PROXY_ACTION_LABELS[action.action_type]}
+        <p
+          className={`tw-m-0 tw-min-w-0 tw-flex-1 tw-text-[15px] tw-font-medium tw-leading-[22px] ${isInactive ? "tw-text-iron-400" : "tw-text-iron-50"}`}
+        >
+          {t(locale, `user.proxy.action.${action.action_type}`)}
         </p>
         {isSelf && (
           <div className="tw-ml-auto tw-shrink-0">
@@ -82,6 +87,9 @@ export default function ProxyActionRowDataMode({
               strokeLinejoin="round"
             />
           </svg>
+          <span className="tw-sr-only">
+            {t(locale, "user.proxy.statusDirection")}
+          </span>
           <ProxyActionRowStatus
             status={receiverStatus}
             statusOwnerProfile={profileProxy.granted_to}
@@ -101,13 +109,17 @@ export default function ProxyActionRowDataMode({
           </>
         )}
         <p className="tw-m-0 tw-flex tw-items-center tw-gap-1 tw-text-[13px] tw-leading-[18px]">
-          <span className="tw-text-iron-500">Start:</span>
+          <span className="tw-text-iron-500">
+            {t(locale, "user.proxy.start")}
+          </span>
           <span className="tw-text-iron-300">
             {getTimeAgo(action.start_time)}
           </span>
         </p>
         <div className="tw-flex tw-items-center tw-gap-1 tw-text-[13px] tw-leading-[18px]">
-          <span className="tw-text-iron-500">End:</span>
+          <span className="tw-text-iron-500">
+            {t(locale, "user.proxy.end")}
+          </span>
           <ProfileProxyEndTime
             profileProxy={profileProxy}
             profileProxyAction={action}

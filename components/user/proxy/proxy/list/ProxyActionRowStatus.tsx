@@ -3,6 +3,9 @@ import { ProfileProxyActionStatus, ProfileProxySide } from "@/entities/IProxy";
 import type { ApiProfileMin } from "@/generated/models/ApiProfileMin";
 import { getScaledImageUri, ImageScale } from "@/helpers/image.helpers";
 import { buildTooltipId, TOOLTIP_STYLES } from "@/helpers/tooltip.helpers";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t, type MessageKey } from "@/i18n/messages";
+import "@/i18n/namespaces/profile-proxy";
 import { useId } from "react";
 
 const STATUS_CLASSES: Record<ProfileProxyActionStatus, string> = {
@@ -14,19 +17,19 @@ const STATUS_CLASSES: Record<ProfileProxyActionStatus, string> = {
 
 const STATUS_LABELS: Record<
   ProfileProxySide,
-  Record<ProfileProxyActionStatus, string>
+  Record<ProfileProxyActionStatus, MessageKey>
 > = {
   [ProfileProxySide.GRANTED]: {
-    [ProfileProxyActionStatus.ACTIVE]: "Granted",
-    [ProfileProxyActionStatus.REJECTED]: "Rejected",
-    [ProfileProxyActionStatus.REVOKED]: "Revoked",
-    [ProfileProxyActionStatus.PENDING]: "Pending",
+    [ProfileProxyActionStatus.ACTIVE]: "user.proxy.status.granted",
+    [ProfileProxyActionStatus.REJECTED]: "user.proxy.status.rejected",
+    [ProfileProxyActionStatus.REVOKED]: "user.proxy.status.revoked",
+    [ProfileProxyActionStatus.PENDING]: "user.proxy.status.pending",
   },
   [ProfileProxySide.RECEIVED]: {
-    [ProfileProxyActionStatus.ACTIVE]: "Accepted",
-    [ProfileProxyActionStatus.REJECTED]: "Rejected",
-    [ProfileProxyActionStatus.REVOKED]: "Revoked",
-    [ProfileProxyActionStatus.PENDING]: "Pending",
+    [ProfileProxyActionStatus.ACTIVE]: "user.proxy.status.accepted",
+    [ProfileProxyActionStatus.REJECTED]: "user.proxy.status.rejected",
+    [ProfileProxyActionStatus.REVOKED]: "user.proxy.status.revoked",
+    [ProfileProxyActionStatus.PENDING]: "user.proxy.status.pending",
   },
 };
 
@@ -40,6 +43,8 @@ export default function ProxyActionRowStatus({
   readonly side: ProfileProxySide;
 }) {
   const tooltipId = buildTooltipId("proxy-status", useId());
+  const locale = useBrowserLocale();
+  const owner = statusOwnerProfile.handle ?? statusOwnerProfile.primary_address;
 
   return (
     <>
@@ -53,16 +58,20 @@ export default function ProxyActionRowStatus({
               statusOwnerProfile.pfp,
               ImageScale.W_AUTO_H_50
             )}
-            alt="Profile picture"
+            alt={owner}
             className="tw-size-4 tw-flex-none tw-rounded tw-bg-iron-800"
           />
         ) : (
-          <span className="tw-size-4 tw-flex-none tw-rounded tw-bg-iron-800" />
+          <span
+            role="img"
+            aria-label={owner}
+            className="tw-size-4 tw-flex-none tw-rounded tw-bg-iron-800"
+          />
         )}
         <span
           className={`${STATUS_CLASSES[status]} tw-flex-none tw-pl-1.5 tw-text-[13px] tw-font-medium tw-leading-[18px]`}
         >
-          {STATUS_LABELS[side][status]}
+          {t(locale, STATUS_LABELS[side][status])}
         </span>
       </span>
       <BodyPortalTooltip id={tooltipId} opacity={1} style={TOOLTIP_STYLES}>

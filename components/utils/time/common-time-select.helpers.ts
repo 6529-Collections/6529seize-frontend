@@ -1,4 +1,7 @@
 import { assertUnreachable } from "@/helpers/AllowlistToolHelpers";
+import type { SupportedLocale } from "@/i18n/locales";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/profile-proxy";
 
 export enum TimeMode {
   MINUTES = "MINUTES",
@@ -8,19 +11,17 @@ export enum TimeMode {
   MONTHS = "MONTHS",
 }
 
-export const TIME_MODE_LABEL: Readonly<Record<TimeMode, string>> = {
-  [TimeMode.MINUTES]: "Minutes",
-  [TimeMode.HOURS]: "Hours",
-  [TimeMode.DAYS]: "Days",
-  [TimeMode.WEEKS]: "Weeks",
-  [TimeMode.MONTHS]: "Months",
-};
+export function getTimeModeLabel(locale: SupportedLocale, mode: TimeMode) {
+  return t(locale, `user.proxy.timeUnit.${mode}`);
+}
 
-export const TIME_MODE_ITEMS = Object.values(TimeMode).map((mode) => ({
-  label: TIME_MODE_LABEL[mode],
-  value: mode,
-  key: mode,
-}));
+export function getTimeModeItems(locale: SupportedLocale) {
+  return Object.values(TimeMode).map((mode) => ({
+    label: getTimeModeLabel(locale, mode),
+    value: mode,
+    key: mode,
+  }));
+}
 
 const MINUTE_MS = 60_000;
 const HOUR_MS = 3_600_000;

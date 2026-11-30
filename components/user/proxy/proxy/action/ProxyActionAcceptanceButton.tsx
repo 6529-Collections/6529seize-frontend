@@ -19,6 +19,9 @@ import { getToastErrorDetails } from "@/helpers/toast.helpers";
 import HeaderProxyNewModal from "@/components/header/proxy/HeaderProxyNewModal";
 import CommonAnimationWrapper from "@/components/utils/animation/CommonAnimationWrapper";
 import CommonAnimationOpacity from "@/components/utils/animation/CommonAnimationOpacity";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/profile-proxy";
 
 const SOFT_ROSE_ACTION_CLASSES =
   "[&]:tw-border-transparent [&]:tw-bg-red/[0.14] desktop-hover:hover:[&]:tw-border-transparent desktop-hover:hover:[&]:tw-bg-red/20 active:[&]:tw-border-transparent active:[&]:tw-bg-red/20";
@@ -33,6 +36,7 @@ export default function ProxyActionAcceptanceButton({
   readonly profileProxy: ApiProfileProxy;
 }) {
   const { setToast, connectedProfile, requestAuth } = useContext(AuthContext);
+  const locale = useBrowserLocale();
   const { onProfileProxyModify } = useContext(ReactQueryWrapperContext);
   const getPossibleActions = (): AcceptActionRequestActionEnum[] => {
     if (!connectedProfile?.id) {
@@ -146,7 +150,7 @@ export default function ProxyActionAcceptanceButton({
             onClick={() => onSubmit(AcceptActionRequestActionEnum.Reject)}
             loading={submitting}
           >
-            Reject
+            {t(locale, "user.proxy.reject")}
           </Button>
         )}
         {possibleActions.includes(AcceptActionRequestActionEnum.Revoke) && (
@@ -157,7 +161,7 @@ export default function ProxyActionAcceptanceButton({
             onClick={() => onSubmit(AcceptActionRequestActionEnum.Revoke)}
             loading={submitting}
           >
-            Revoke
+            {t(locale, "user.proxy.revoke")}
           </Button>
         )}
         {possibleActions.includes(AcceptActionRequestActionEnum.Restore) && (
@@ -167,7 +171,7 @@ export default function ProxyActionAcceptanceButton({
             onClick={() => onSubmit(AcceptActionRequestActionEnum.Restore)}
             loading={submitting}
           >
-            Restore
+            {t(locale, "user.proxy.restore")}
           </Button>
         )}
         {possibleActions.includes(AcceptActionRequestActionEnum.Accept) && (
@@ -177,7 +181,7 @@ export default function ProxyActionAcceptanceButton({
             onClick={() => onSubmit(AcceptActionRequestActionEnum.Accept)}
             loading={submitting}
           >
-            Accept
+            {t(locale, "user.proxy.accept")}
           </Button>
         )}
       </div>

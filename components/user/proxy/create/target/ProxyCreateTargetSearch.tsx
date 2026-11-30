@@ -24,6 +24,9 @@ import { AuthContext } from "@/components/auth/Auth";
 import { QueryKey } from "@/components/react-query-wrapper/ReactQueryWrapper";
 import { getScaledImageUri, ImageScale } from "@/helpers/image.helpers";
 import { SIDEBAR_MOBILE_BREAKPOINT } from "@/constants/sidebar";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/profile-proxy";
 
 const MIN_SEARCH_LENGTH = 3;
 function classNames(...classes: unknown[]) {
@@ -40,6 +43,7 @@ export default function ProxyCreateTargetSearch({
   readonly onTargetSelect: (target: CommunityMemberMinimal | null) => void;
 }) {
   const { connectedProfile } = useContext(AuthContext);
+  const locale = useBrowserLocale();
   const labelRef = useRef<HTMLLabelElement>(null);
   const [query, setQuery] = useState("");
   const [debouncedQuery, setDebouncedQuery] = useState<string | null>(query);
@@ -82,7 +86,7 @@ export default function ProxyCreateTargetSearch({
         ref={labelRef}
         className="tw-mb-2 tw-block tw-scroll-mt-[81px] tw-text-[11px] tw-font-medium tw-uppercase tw-leading-4 tw-tracking-wider tw-text-iron-500"
       >
-        Assigned to
+        {t(locale, "user.proxy.assignedTo")}
       </Label>
       {profileProxy ? (
         <div>
@@ -93,7 +97,7 @@ export default function ProxyCreateTargetSearch({
                   profileProxy.granted_to.pfp,
                   ImageScale.W_AUTO_H_50
                 )}
-                alt="Profile picture"
+                alt=""
                 width={28}
                 height={28}
                 unoptimized
@@ -108,7 +112,7 @@ export default function ProxyCreateTargetSearch({
             </span>
             <IconButton
               type="button"
-              aria-label="Remove selected profile"
+              aria-label={t(locale, "user.proxy.removeProfile")}
               onClick={() => onTargetSelect(null)}
               size={28}
               variant="ghost"
@@ -137,7 +141,7 @@ export default function ProxyCreateTargetSearch({
           <div className="tw-relative">
             <ComboboxInput
               className="tw-form-input tw-block tw-h-11 tw-w-full tw-rounded-lg tw-border-0 tw-bg-iron-950 tw-py-0 tw-pl-11 tw-pr-4 tw-text-base tw-font-normal tw-text-iron-50 tw-caret-primary-400 tw-shadow-none tw-ring-1 tw-ring-inset tw-ring-white/[0.08] tw-transition-shadow tw-duration-200 placeholder:tw-text-iron-500 focus:tw-bg-iron-950 focus:tw-outline-none focus:tw-ring-primary-400 desktop-hover:hover:tw-ring-white/[0.14] lg:tw-text-[15px]"
-              placeholder="Search profile"
+              placeholder={t(locale, "user.proxy.searchProfile")}
               autoComplete="off"
               onChange={(event) => setQuery(event.target.value)}
               onFocus={() => {
@@ -189,7 +193,7 @@ export default function ProxyCreateTargetSearch({
                             profile.pfp,
                             ImageScale.W_AUTO_H_50
                           )}
-                          alt="Profile picture"
+                          alt=""
                           width={36}
                           height={36}
                           unoptimized

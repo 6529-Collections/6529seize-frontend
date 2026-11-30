@@ -14,7 +14,9 @@ import ProxyCreateActionConfigEndTimeSwitch from "@/components/user/proxy/proxy/
 import { Time } from "@/helpers/time";
 import Button from "@/components/utils/button/Button";
 import type { ApiUpdateProxyActionRequest } from "@/generated/models/ApiUpdateProxyActionRequest";
-import { PROFILE_PROXY_ACTION_LABELS } from "@/entities/IProxy";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/profile-proxy";
 import { TimeMode } from "@/components/utils/time/common-time-select.helpers";
 import ProxyTimeModeSheet, {
   useProxyTimeModeSheet,
@@ -37,6 +39,7 @@ export default function ProfileProxyEndTimeEdit({
     | undefined;
 }) {
   const { requestAuth, setToast } = useContext(AuthContext);
+  const locale = useBrowserLocale();
   const { onProfileProxyModify } = useContext(ReactQueryWrapperContext);
   const [isEndTimeDisabled, setIsEndTimeDisabled] = useState<boolean>(
     !profileProxyAction.end_time
@@ -102,8 +105,10 @@ export default function ProfileProxyEndTimeEdit({
     });
   };
 
-  const actionName =
-    PROFILE_PROXY_ACTION_LABELS[profileProxyAction.action_type];
+  const actionName = t(
+    locale,
+    `user.proxy.action.${profileProxyAction.action_type}`
+  );
   const endTimeSwitch = (
     <ProxyCreateActionConfigEndTimeSwitch
       isActive={isEndTimeDisabled}
@@ -143,7 +148,7 @@ export default function ProfileProxyEndTimeEdit({
         disabled={submitting}
         className={buttonClassName}
       >
-        Cancel
+        {t(locale, "user.proxy.cancel")}
       </Button>
       <Button
         variant="primary"
@@ -153,7 +158,7 @@ export default function ProfileProxyEndTimeEdit({
         loading={submitting}
         className={buttonClassName}
       >
-        Update
+        {t(locale, "user.proxy.update")}
       </Button>
     </div>
   );
@@ -180,7 +185,7 @@ export default function ProfileProxyEndTimeEdit({
           {!isEndTimeDisabled && (
             <div className="tw-flex tw-items-start tw-justify-between tw-gap-3 tw-pt-3">
               <span className="tw-whitespace-nowrap tw-text-[15px] tw-font-medium tw-leading-[44px] tw-text-iron-100">
-                End time
+                {t(locale, "user.proxy.endTime")}
               </span>
               {timeSelect}
             </div>
