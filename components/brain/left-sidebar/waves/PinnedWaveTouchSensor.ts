@@ -20,6 +20,7 @@ type Props = Pick<
 >;
 
 const DRAG_DISTANCE = 8;
+const HOLD_ATTRIBUTE = "data-pin-holding";
 
 /** Vertical movement after a hold starts reordering. Quick swipes can scroll or pin. */
 export class PinnedWaveTouchSensor {
@@ -60,9 +61,8 @@ export class PinnedWaveTouchSensor {
   }
 
   private readonly lift = () => {
-    if (!this.row?.isConnected || this.row.hasAttribute("data-pin-holding"))
-      return;
-    this.row.setAttribute("data-pin-holding", "");
+    if (!this.row?.isConnected || this.row.hasAttribute(HOLD_ATTRIBUTE)) return;
+    this.row.setAttribute(HOLD_ATTRIBUTE, "");
     triggerPinnedRowHaptic();
   };
 
@@ -122,7 +122,7 @@ export class PinnedWaveTouchSensor {
   private detach() {
     this.finished = true;
     globalThis.clearTimeout(this.holdTimer);
-    this.row?.removeAttribute("data-pin-holding");
+    this.row?.removeAttribute(HOLD_ATTRIBUTE);
     document.removeEventListener("touchmove", this.move);
     document.removeEventListener("touchend", this.end);
     document.removeEventListener("touchcancel", this.cancel);
@@ -136,7 +136,7 @@ export class PinnedWaveTouchSensor {
   private readonly end = (event: TouchEvent) => {
     if (this.finished) return;
     // Releasing a lifted row in place should not also open its link.
-    if (!this.activated && this.row?.hasAttribute("data-pin-holding")) {
+    if (!this.activated && this.row?.hasAttribute(HOLD_ATTRIBUTE)) {
       event.preventDefault();
     }
     this.detach();
