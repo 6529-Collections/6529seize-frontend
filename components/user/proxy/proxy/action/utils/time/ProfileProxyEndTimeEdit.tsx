@@ -84,9 +84,6 @@ export default function ProfileProxyEndTimeEdit({
         details: getToastErrorDetails(error),
       });
     },
-    onSettled: () => {
-      setSubmitting(false);
-    },
   });
 
   const onSubmit = async () => {
@@ -94,15 +91,15 @@ export default function ProfileProxyEndTimeEdit({
       return;
     }
     setSubmitting(true);
-    const { success } = await requestAuth();
-    if (!success) {
+    try {
+      const { success } = await requestAuth();
+      if (!success) return;
+      await profileProxyActionCreditMutation.mutateAsync({
+        end_time: isEndTimeDisabled ? null : endTime,
+      });
+    } finally {
       setSubmitting(false);
-      return;
     }
-
-    await profileProxyActionCreditMutation.mutateAsync({
-      end_time: isEndTimeDisabled ? null : endTime,
-    });
   };
 
   const actionName = t(

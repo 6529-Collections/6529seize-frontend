@@ -56,6 +56,8 @@ export default function ProxyCreateAction({
       current?.inSheet ? { ...current, open: false } : null
     );
   };
+  const finishClosingConfig = () =>
+    setConfig((current) => (current?.open === true ? current : null));
   const [submitting, setSubmitting] = useState(false);
 
   const createProxyActionMutation = useMutation({
@@ -85,19 +87,17 @@ export default function ProxyCreateAction({
         details: getToastErrorDetails(error),
       });
     },
-    onSettled: () => {
-      setSubmitting(false);
-    },
   });
 
   const onSubmit = async (action: CreateProxyAction) => {
     setSubmitting(true);
-    const { success } = await requestAuth();
-    if (!success) {
+    try {
+      const { success } = await requestAuth();
+      if (!success) return;
+      await createProxyActionMutation.mutateAsync(action);
+    } finally {
       setSubmitting(false);
-      return;
     }
-    await createProxyActionMutation.mutateAsync(action);
   };
 
   return (
@@ -125,6 +125,7 @@ export default function ProxyCreateAction({
           isOpen={config.open}
           title={t(locale, `user.proxy.action.${config.type}`)}
           onClose={closeConfig}
+          onAfterLeave={finishClosingConfig}
           busy={submitting}
           timeMode={timeMode}
           onTimeModeChange={setTimeMode}

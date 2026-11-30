@@ -483,9 +483,28 @@ test.describe("Proxy list layout @auth @medium @local-only", () => {
             "Weeks",
             "Months",
           ]);
+          const hoursOption = unitView.getByRole("menuitem", {
+            name: "Hours",
+            exact: true,
+          });
+          await expect(hoursOption).toHaveAttribute("aria-current", "true");
+          await expect(hoursOption).toBeFocused();
+          const daysOption = unitView.getByRole("menuitem", {
+            name: "Days",
+            exact: true,
+          });
+          await page.keyboard.press("ArrowDown");
+          await expect(daysOption).toBeFocused();
+          await page.keyboard.press("ArrowUp");
+          await expect(hoursOption).toBeFocused();
+          await page.keyboard.press("End");
           await expect(
-            unitView.getByRole("menuitem", { name: "Hours", exact: true })
-          ).toHaveAttribute("aria-current", "true");
+            unitView.getByRole("menuitem", { name: "Months", exact: true })
+          ).toBeFocused();
+          await page.keyboard.press("Home");
+          await expect(
+            unitView.getByRole("menuitem", { name: "Minutes", exact: true })
+          ).toBeFocused();
           expect(Math.abs((await sheetHeight()) - initialHeight)).toBeLessThan(
             1
           );

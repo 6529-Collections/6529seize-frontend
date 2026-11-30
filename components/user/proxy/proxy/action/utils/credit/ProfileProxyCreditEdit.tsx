@@ -73,21 +73,19 @@ export default function ProfileProxyCreditEdit({
         details: getToastErrorDetails(error),
       });
     },
-    onSettled: () => {
-      setSubmitting(false);
-    },
   });
 
   const onSubmit = async () => {
     setSubmitting(true);
-    const { success } = await requestAuth();
-    if (!success) {
+    try {
+      const { success } = await requestAuth();
+      if (!success) return;
+      await profileProxyActionCreditMutation.mutateAsync({
+        credit_amount: creditAmount,
+      });
+    } finally {
       setSubmitting(false);
-      return;
     }
-    await profileProxyActionCreditMutation.mutateAsync({
-      credit_amount: creditAmount,
-    });
   };
 
   const actionName = t(

@@ -6,6 +6,7 @@ import {
   useRef,
   useState,
   type CSSProperties,
+  type KeyboardEvent,
   type MouseEventHandler,
   type ReactNode,
 } from "react";
@@ -18,6 +19,37 @@ import {
   getTimeModeItems,
   type TimeMode,
 } from "@/components/utils/time/common-time-select.helpers";
+
+function handleTimeModeKeyDown(event: KeyboardEvent<HTMLUListElement>) {
+  const items = Array.from(
+    event.currentTarget.querySelectorAll<HTMLButtonElement>(
+      'button[role="menuitem"]'
+    )
+  );
+  const currentIndex = items.findIndex((item) => item === event.target);
+  if (currentIndex === -1) return;
+
+  let nextIndex: number;
+  switch (event.key) {
+    case "ArrowDown":
+      nextIndex = (currentIndex + 1) % items.length;
+      break;
+    case "ArrowUp":
+      nextIndex = (currentIndex + items.length - 1) % items.length;
+      break;
+    case "Home":
+      nextIndex = 0;
+      break;
+    case "End":
+      nextIndex = items.length - 1;
+      break;
+    default:
+      return;
+  }
+
+  event.preventDefault();
+  items[nextIndex]?.focus();
+}
 
 export function useProxyTimeModeSheet(isOpen: boolean) {
   const [timeModeHeight, setTimeModeHeight] = useState<number | null>(null);
@@ -109,6 +141,7 @@ export default function ProxyTimeModeSheet({
             ref={menuRef}
             role="menu"
             aria-label={timeModeTitle}
+            onKeyDown={handleTimeModeKeyDown}
             className="tw-mx-0 tw-mb-0 tw-mt-3.5 tw-flex tw-list-none tw-flex-col tw-gap-0.5 tw-px-3 tw-pb-5"
           >
             {timeModeItems.map((item, index) => (
