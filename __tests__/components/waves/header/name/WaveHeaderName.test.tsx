@@ -21,8 +21,8 @@ jest.mock("next/link", () => ({
 }));
 
 jest.mock(
-  "@/components/waves/header/name/WaveHeaderNameEdit",
-  () => (props: any) => <div data-testid="edit" />
+  "@/components/waves/header/name/WaveHeaderNameEditModal",
+  () => () => null
 );
 
 jest.mock("@/helpers/waves/waves.helpers", () => ({
@@ -42,20 +42,28 @@ describe("WaveHeaderName", () => {
     } as ApiWave["chat"],
   });
 
-  it("shows edit button when user can edit", () => {
+  it("uses the desktop name as a rename trigger when user can edit", () => {
     (canEditWave as jest.Mock).mockReturnValue(true);
     render(<WaveHeaderName wave={wave} />);
-    expect(screen.getByTestId("edit")).toBeInTheDocument();
-    expect(screen.getByText("Wave").closest("a")).toHaveAttribute(
-      "href",
-      "/waves/w1"
-    );
+    expect(
+      screen.getByRole("button", { name: "Edit wave name" })
+    ).toBeVisible();
+    const name = screen.getByRole("button", { name: "Wave" });
+    expect(name).toHaveAttribute("aria-haspopup", "dialog");
+    fireEvent.click(name);
+    expect(name).toHaveAttribute("aria-expanded", "true");
+    expect(screen.queryByRole("link", { name: "Wave" })).toBeNull();
   });
 
-  it("hides edit button when cannot edit", () => {
+  it("shows a static desktop heading when user cannot edit", () => {
     (canEditWave as jest.Mock).mockReturnValue(false);
     render(<WaveHeaderName wave={wave} />);
-    expect(screen.queryByTestId("edit")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Edit wave name" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Wave" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Wave" })).toBeNull();
+    expect(
+      screen.getByRole("heading", { name: "Wave" }).className
+    ).not.toContain("group-hover");
   });
 
   it.each([true, false])(
@@ -105,7 +113,7 @@ describe("WaveHeaderName", () => {
         }}
       />
     );
-    expect(screen.queryByTestId("edit")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Edit wave name" })).toBeNull();
   });
 
   it("shows subwave context with parent link", () => {
@@ -138,10 +146,8 @@ describe("WaveHeaderName", () => {
     );
     expect(parentLink).toHaveAttribute("href", "/waves/parent-wave");
     expect(screen.getAllByText("Child Wave")).toHaveLength(1);
-    expect(screen.getByRole("link", { name: "Child Wave" })).toHaveAttribute(
-      "href",
-      "/waves/w1"
-    );
+    expect(screen.getByRole("heading", { name: "Child Wave" })).toBeVisible();
+    expect(screen.queryByRole("link", { name: "Child Wave" })).toBeNull();
   });
 
   it("hides subwave hierarchy for root waves", () => {

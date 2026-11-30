@@ -2981,6 +2981,8 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
   test("edits shared wave metadata through v3 without rewriting its original competition", async ({
     page,
   }) => {
+    const desktop = test.info().project.name === "web-desktop-chromium";
+    if (desktop) await page.emulateMedia({ reducedMotion: "reduce" });
     const sandbox = await installCompetitionApi(page, true);
     await sandbox.legacyPrimary("alpha");
     const response = await page.request.get(
@@ -3016,9 +3018,32 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
     });
     await page.goto(`${ROOT}/alpha`);
     const information = await openWaveInformation(page);
-    await information
-      .getByRole("button", { name: "Edit wave name", exact: true })
-      .press("Enter");
+    const pencil = information.getByRole("button", {
+      name: "Edit wave name",
+      exact: true,
+    });
+    if (desktop) {
+      const name = information.getByRole("button", {
+        name: "Local Composer Sandbox Wave",
+        exact: true,
+      });
+      const originalUrl = page.url();
+      await name.hover();
+      await expect(pencil).toHaveCSS("opacity", "1");
+      await name.click();
+      const rename = page.getByRole("dialog", {
+        name: "Rename wave",
+        exact: true,
+      });
+      const nameField = rename.getByRole("textbox", { name: "Wave name" });
+      await expect(nameField).toHaveValue("Local Composer Sandbox Wave");
+      await expect(nameField).toBeFocused();
+      await expect(page).toHaveURL(originalUrl);
+      await page.keyboard.press("Escape");
+      await expect(nameField).toBeHidden();
+      await expect(name).toBeFocused();
+    }
+    await pencil.press("Enter");
     const editor = page
       .getByRole("complementary", { name: "Wave details" })
       .or(page.getByRole("dialog", { name: "Rename wave", exact: true }));
