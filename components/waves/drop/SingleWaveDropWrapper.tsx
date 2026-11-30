@@ -97,7 +97,7 @@ export const SingleWaveDropWrapper: React.FC<SingleWaveDropWrapperProps> = ({
       typeof panel.animate !== "function" ||
       globalThis.matchMedia("(prefers-reduced-motion: reduce)").matches
     ) {
-      if (panel) delete panel.dataset.swiping;
+      panel?.removeAttribute("data-swiping");
       setIsChatOpen(false);
       return;
     }
@@ -119,7 +119,7 @@ export const SingleWaveDropWrapper: React.FC<SingleWaveDropWrapperProps> = ({
     const backdrop = chatBackdropRef.current;
 
     // Keep the dialog mounted until the panel and its backdrop have finished moving.
-    panel.dataset.swiping = "";
+    panel.setAttribute("data-swiping", "");
     const exit = panel.animate(
       [
         { transform: `translate3d(${start}px, 0, 0)` },
@@ -137,7 +137,7 @@ export const SingleWaveDropWrapper: React.FC<SingleWaveDropWrapperProps> = ({
       if (chatExit.current !== exit) return;
       chatExit.current = null;
       exit.cancel();
-      delete panel.dataset.swiping;
+      panel.removeAttribute("data-swiping");
       setIsChatOpen(false);
     };
     void exit.finished.then(finish, finish);
@@ -153,7 +153,7 @@ export const SingleWaveDropWrapper: React.FC<SingleWaveDropWrapperProps> = ({
       exit.cancel();
       const panel = chatPanelRef.current;
       panel?.style.removeProperty(CHAT_SWIPE_OFFSET);
-      if (panel) delete panel.dataset.swiping;
+      panel?.removeAttribute("data-swiping");
       chatBackdropRef.current?.style.removeProperty("opacity");
     },
     [drop.id, isChatOpen, isCompactLayout]
@@ -173,7 +173,7 @@ export const SingleWaveDropWrapper: React.FC<SingleWaveDropWrapperProps> = ({
         const panel = chatPanelRef.current;
         if (!panel) return;
         chatPanelWidth.current = panel.clientWidth;
-        panel.dataset.swiping = "";
+        panel.setAttribute("data-swiping", "");
       },
       onMove: (distance) => {
         if (chatExit.current) return;
@@ -190,7 +190,7 @@ export const SingleWaveDropWrapper: React.FC<SingleWaveDropWrapperProps> = ({
           dismissChat(velocity);
           return;
         }
-        delete panel.dataset.swiping;
+        panel.removeAttribute("data-swiping");
         if (isChatOpen && isCompactLayout)
           panel.style.removeProperty(CHAT_SWIPE_OFFSET);
       },
