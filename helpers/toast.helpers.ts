@@ -1,5 +1,6 @@
 import type { TypeOptions } from "react-toastify";
 
+import { mentions6529Network } from "@/utils/6529-network-message";
 import { sanitizeErrorForUser } from "@/utils/error-sanitizer";
 import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
@@ -255,7 +256,7 @@ export const getFriendlyToastContent = ({
   // Other sentences about the 6529 Network (a change it refused) are
   // already plain words: never a connection problem or a cancelled wallet
   // prompt.
-  if (lowerMessage.includes("6529 network")) {
+  if (mentions6529Network(message)) {
     return { title: normalized };
   }
 
