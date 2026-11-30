@@ -216,6 +216,9 @@ const BrainMobileContent: React.FC<Props> = ({ children }) => {
     enabled: !!effectiveDropId,
     staleTime: DROP_DETAIL_STALE_TIME_MS,
   });
+  useEffect(() => {
+    if (effectiveDropId) singleWaveDropLoader.preload();
+  }, [effectiveDropId]);
 
   // Use MyStreamContext for waveId to support client-side navigation via pushState
   const waveId = retainedScreen
@@ -436,10 +439,6 @@ const BrainMobileContent: React.FC<Props> = ({ children }) => {
     !!effectiveDropId &&
     !!drop &&
     drop.id.toLowerCase() === effectiveDropId.toLowerCase();
-  const isDropViewReady = singleWaveDropLoader.useIsReady({
-    enabled: Boolean(effectiveDropId),
-    onError: onDropClose,
-  });
 
   const hasWave = Boolean(waveId);
   const isDirectMessage = pathname.startsWith("/messages/");
@@ -517,26 +516,25 @@ const BrainMobileContent: React.FC<Props> = ({ children }) => {
 
   let dropContent: ReactNode = null;
   if (effectiveDropId) {
-    dropContent =
-      isDropOpen && isDropViewReady ? (
-        <BrainDesktopDrop
-          drop={{
-            type: DropSize.FULL,
-            ...drop,
-            stableKey: drop.id,
-            stableHash: drop.id,
-          }}
-          onClose={onDropClose}
-        />
-      ) : (
-        <SingleWaveDropLoading
-          onClose={onDropClose}
-          isError={!!dropError && !isDropFetching}
-          onRetry={() => {
-            void refetchDrop();
-          }}
-        />
-      );
+    dropContent = isDropOpen ? (
+      <BrainDesktopDrop
+        drop={{
+          type: DropSize.FULL,
+          ...drop,
+          stableKey: drop.id,
+          stableHash: drop.id,
+        }}
+        onClose={onDropClose}
+      />
+    ) : (
+      <SingleWaveDropLoading
+        onClose={onDropClose}
+        isError={!!dropError && !isDropFetching}
+        onRetry={() => {
+          void refetchDrop();
+        }}
+      />
+    );
   }
   const quickVoteRuntimeIntent =
     activeView === BrainView.WAVES && quickVote.shouldMountRuntime
