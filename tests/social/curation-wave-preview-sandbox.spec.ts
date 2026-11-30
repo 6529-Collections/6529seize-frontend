@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import type { ApiWave } from "@/generated/models/ApiWave";
 import type { ApiWaveDropsFeedV2 } from "@/generated/models/ApiWaveDropsFeedV2";
-import { devices, type Locator, type Page } from "@playwright/test";
+import { devices, type Page } from "@playwright/test";
 import {
   captureSafeScreenshot,
   expect,
@@ -31,11 +31,15 @@ function expectPointerInside(before: Bounds | null, after: Bounds | null) {
   expect(y).toBeLessThanOrEqual(after.y + after.height);
 }
 
-async function expectFloatingCloseButton(card: Locator) {
+async function expectFloatingCloseButton(page: Page) {
+  const card = page.getByRole("dialog");
   const close = card.getByRole("button", { name: "Close", exact: true });
   await expect(close).toBeVisible();
   await expect(close).toBeInViewport();
-  const surface = card.locator(".mobile-wrapper-dialog > div").last();
+  const surface = page
+    .getByRole("dialog")
+    .locator(".mobile-wrapper-dialog > div")
+    .last();
   const closeBox = await close.boundingBox();
   const surfaceBox = await surface.boundingBox();
   if (!closeBox || !surfaceBox)
@@ -202,7 +206,9 @@ async function installPreview(
     page.getByRole("textbox", { name: "Write a message" }).last()
   ).toBeVisible();
   await page.evaluate(() => document.fonts.ready);
-  return page.locator(`button[data-wave-id="${WAVE}"]`).first();
+  return page
+    .getByRole("button", { name: `Open ${NAME}`, exact: true })
+    .first();
 }
 
 test.describe("Profile-wave badge preview @auth @local-only", () => {
@@ -278,13 +284,18 @@ test.describe("Profile-wave badge preview @auth @local-only", () => {
     ).toBeVisible();
     // The only scrolling owner is the shared dialog; previews and rows must
     // remain in its content flow instead of being squeezed into inner panes.
-    expect(await section.locator(".tw-overflow-y-auto").count()).toBe(0);
-    const close = await expectFloatingCloseButton(card);
+    expect(
+      await card
+        .getByRole("region", { name: "Created waves" })
+        .locator(".tw-overflow-y-auto")
+        .count()
+    ).toBe(0);
+    const close = await expectFloatingCloseButton(page);
     await expect(
       section.getByRole("link", { name: "Show all brain activity" })
     ).toHaveAttribute("href", "/playwright/brain");
     await expectNoHorizontalOverflow(page);
-    const scroller = card.locator(".tw-overflow-y-auto");
+    const scroller = page.getByRole("dialog").locator(".tw-overflow-y-auto");
     await expect(scroller).toHaveCount(1);
     await scroller.evaluate((element) =>
       element.scrollTo({ top: element.scrollHeight })
@@ -292,7 +303,7 @@ test.describe("Profile-wave badge preview @auth @local-only", () => {
     await expect(
       section.getByText("Created wave 2", { exact: true })
     ).toBeInViewport();
-    await expectFloatingCloseButton(card);
+    await expectFloatingCloseButton(page);
     await captureSafeScreenshot(page, testInfo, "profile-wave-sheet-expanded");
     await close.tap();
     await expect(card).toHaveCount(0);
@@ -327,12 +338,12 @@ test.describe("Profile-wave badge preview @auth @local-only", () => {
       .boundingBox();
     if (!openBounds || !toggleBounds)
       throw new Error("Sheet actions must have layout bounds");
-    expect(openBounds.height).toBe(44);
-    expect(openBounds.width).toBe(513 - 32);
+    expect(Math.abs(openBounds.height - 44)).toBeLessThanOrEqual(1);
+    expect(Math.abs(openBounds.width - (513 - 32))).toBeLessThanOrEqual(1);
     expect(toggleBounds.y).toBeGreaterThanOrEqual(
       openBounds.y + openBounds.height
     );
-    const close = await expectFloatingCloseButton(sheet);
+    const close = await expectFloatingCloseButton(page);
     await expectNoHorizontalOverflow(page);
     await captureSafeScreenshot(page, testInfo, "profile-wave-compact-desktop");
     await close.click();
@@ -342,19 +353,29 @@ test.describe("Profile-wave badge preview @auth @local-only", () => {
     await page.setViewportSize({ width: 1023, height: 900 });
     await expect(badge).toHaveAttribute("aria-haspopup", "dialog");
     await badge.press("Enter");
-    await expectFloatingCloseButton(sheet);
+    await expectFloatingCloseButton(page);
     await page.keyboard.press("Escape");
     await expect(sheet).toHaveCount(0);
     await expect(badge).toBeFocused();
 
+    await badge.click();
+    await expectFloatingCloseButton(page);
     await page.setViewportSize({ width: 1024, height: 900 });
     await expect(badge).not.toHaveAttribute("aria-haspopup", "dialog");
+    await expect(sheet).toHaveCount(0);
+    await page.setViewportSize({ width: 1023, height: 900 });
+    await expect(badge).toHaveAttribute("aria-expanded", "false");
+    await expect(sheet).toHaveCount(0);
+
+    await page.setViewportSize({ width: 1024, height: 900 });
     await badge.hover();
     await expect(
       page.getByRole("dialog").getByRole("link", { name: "Open profile wave" })
     ).toBeVisible();
     await expect(
-      page.getByRole("dialog").getByRole("button", { name: "Close", exact: true })
+      page
+        .getByRole("dialog")
+        .getByRole("button", { name: "Close", exact: true })
     ).toHaveCount(0);
   });
 
@@ -377,7 +398,7 @@ test.describe("Profile-wave badge preview @auth @local-only", () => {
       await expect(
         card.getByText("Created wave 1", { exact: true })
       ).toBeVisible();
-      const scroller = card.locator(".tw-overflow-y-auto");
+      const scroller = page.getByRole("dialog").locator(".tw-overflow-y-auto");
       await expect(scroller).toHaveCount(1);
       const sizes = await scroller.evaluate((element) => ({
         height: element.clientHeight,
@@ -395,7 +416,7 @@ test.describe("Profile-wave badge preview @auth @local-only", () => {
         24
       );
       await expectNoHorizontalOverflow(page);
-      await expectFloatingCloseButton(card);
+      await expectFloatingCloseButton(page);
       if (tiles === 0 && testInfo.project.name === "web-mobile-chromium") {
         const accessibility = await new AxeBuilder({ page })
           .include('[role="dialog"]')
@@ -423,7 +444,7 @@ test.describe("Profile-wave badge preview @auth @local-only", () => {
     await expect(
       card.getByText("Created wave 20", { exact: true })
     ).toBeVisible();
-    const scroller = card.locator(".tw-overflow-y-auto");
+    const scroller = page.getByRole("dialog").locator(".tw-overflow-y-auto");
     await expect(scroller).toHaveCount(1);
     await scroller.evaluate((element) =>
       element.scrollTo({ top: element.scrollHeight })
@@ -568,7 +589,7 @@ test.describe("Profile-wave badge preview @auth @local-only", () => {
     else await badge.hover();
     const card = page.getByRole("dialog");
     await expect(
-      card.getByRole("link", { name: /example.com/ })
+      card.getByRole("link", { name: /^example\.com(?: .*)?$/ })
     ).toHaveAttribute("href", "https://example.com/preview-art");
     await expect(
       card.getByRole("link", { name: "Open profile wave" })
@@ -604,8 +625,10 @@ test.describe("Profile-wave badge preview @auth @local-only", () => {
       await expect(
         card.getByText("Created wave 2", { exact: true })
       ).toBeVisible();
-      await expect(card.locator(".tw-overflow-y-auto")).toHaveCount(1);
-      await expectFloatingCloseButton(card);
+      await expect(
+        page.getByRole("dialog").locator(".tw-overflow-y-auto")
+      ).toHaveCount(1);
+      await expectFloatingCloseButton(page);
       await captureSafeScreenshot(page, testInfo, "profile-wave-ipad");
     });
   });

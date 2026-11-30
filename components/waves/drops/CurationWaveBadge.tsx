@@ -18,6 +18,7 @@ import HoverCard from "@/components/utils/tooltip/HoverCard";
 import MobileWrapperDialog from "@/components/mobile-wrapper-dialog/MobileWrapperDialog";
 import useDeviceInfo from "@/hooks/useDeviceInfo";
 import useIsMobileLayoutViewport from "@/hooks/useIsMobileLayoutViewport";
+import { SIDEBAR_MOBILE_BREAKPOINT } from "@/constants/sidebar";
 import type { CurationPreviewHoverLayout } from "./curation-preview/types";
 import { CurationWavePreviewCard } from "./CurationWavePreviewCard";
 
@@ -65,7 +66,10 @@ export const CurationWaveBadge: React.FC<CurationWaveBadgeProps> = ({
   const [isMobilePreviewOpen, setIsMobilePreviewOpen] = useState(false);
   const badgeRef = useRef<HTMLButtonElement>(null);
   const [hoverLayout, setHoverLayout] = useState<CurationPreviewHoverLayout>();
-  const updateExpansionLayout = useCallback(() => {
+  const updatePreviewLayout = useCallback(() => {
+    if (!hasTouchScreen && globalThis.innerWidth >= SIDEBAR_MOBILE_BREAKPOINT) {
+      setIsMobilePreviewOpen(false);
+    }
     const rect = badgeRef.current?.getBoundingClientRect();
     if (!rect) return;
     const viewport = globalThis.visualViewport;
@@ -82,21 +86,18 @@ export const CurationWaveBadge: React.FC<CurationWaveBadgeProps> = ({
       // Reserve the 10px anchor gap, 8px viewport gutter and 2px card border.
       maxHeight: Math.max(0, Math.floor(Math.max(spaceAbove, spaceBelow) - 20)),
     });
-  }, []);
+  }, [hasTouchScreen]);
   useEffect(() => {
-    globalThis.addEventListener("resize", updateExpansionLayout);
-    globalThis.visualViewport?.addEventListener(
-      "resize",
-      updateExpansionLayout
-    );
+    globalThis.addEventListener("resize", updatePreviewLayout);
+    globalThis.visualViewport?.addEventListener("resize", updatePreviewLayout);
     return () => {
-      globalThis.removeEventListener("resize", updateExpansionLayout);
+      globalThis.removeEventListener("resize", updatePreviewLayout);
       globalThis.visualViewport?.removeEventListener(
         "resize",
-        updateExpansionLayout
+        updatePreviewLayout
       );
     };
-  }, [updateExpansionLayout]);
+  }, [updatePreviewLayout]);
   const normalizedWaveName = getTrimmedText(waveName);
   const normalizedWavePfp = getTrimmedText(wavePfp);
   const waveImageSrc = normalizedWavePfp
@@ -126,8 +127,8 @@ export const CurationWaveBadge: React.FC<CurationWaveBadgeProps> = ({
   const button = (
     <AuthorBadgeButton
       ref={badgeRef}
-      onMouseEnter={updateExpansionLayout}
-      onFocus={updateExpansionLayout}
+      onMouseEnter={updatePreviewLayout}
+      onFocus={updatePreviewLayout}
       size={size}
       onClick={(e) => {
         e.preventDefault();

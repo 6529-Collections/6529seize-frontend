@@ -73,6 +73,8 @@ section includes `Show all brain activity`, which opens `/{user}/brain`.
   devices. Touch devices, including tablets, use the sheet at every window width.
   `Open profile wave` is a full-width button above the centered
   `Show all waves` / `Hide waves` disclosure.
+- Widening a compact desktop window closes an open sheet. Narrowing the window
+  again leaves it closed until the badge is selected.
 - The sheet fits shorter content. Longer content scrolls together, including the
   header, artwork captions, actions and created-wave rows. The close button floats
   above the sheet, and the drag handle remains available.
