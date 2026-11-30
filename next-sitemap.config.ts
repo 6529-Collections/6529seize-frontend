@@ -15,13 +15,12 @@ import {
   type SitemapFailurePolicy,
   type SitemapRetryOptions,
 } from "@/helpers/seo/sitemap-resilience";
-import { getMuseumPublicationBundle } from "@/lib/museum/publication/runtimeBundle";
-import type {
-  MuseumPublicationLoadState,
-  MuseumPublicEntityRecord,
-} from "@/lib/museum/publication/types";
 
 const SITE_URL = "https://6529.io";
+// The Museum's pages come from the 6529 Provenance registry at request time,
+// so its sitemap is the metadata route `app/museum/network/sitemap.ts`; this
+// build-time sitemap leaves the Museum out and robots.txt points to it.
+export const MUSEUM_SITEMAP_URL = `${SITE_URL}/museum/network/sitemap.xml`;
 const API_BASE_URL = "https://api.6529.io/api";
 const API_SITEMAP_BASE_URL = "https://api.6529.io/sitemap";
 const SITEMAP_PAGE_GUARD = 1_000;
@@ -139,64 +138,13 @@ const PREFIX_EXCLUDED_PATHS = [
   "/managers/",
   "/validator/",
 ] as const;
-const LEGACY_MUSEUM_PREFIXES = [
-  "/museum/network/accessions",
-  "/museum/network/collection/",
-  "/museum/network/collections",
-  "/museum/network/gifts",
-  "/museum/network/methodology",
-  "/museum/network/objects",
-  "/museum/network/programs",
-  "/museum/network/stories",
-  "/museum/network/governance",
-  "/museum/network/rights",
-] as const;
-
-const MUSEUM_FIXED_DATA_ARCHITECTURE_PATHS = [
-  "spectrum",
-  "cidoc-crm",
-  "lido",
-  "premis",
-  "prov-o",
-  "getty-aat-ulan",
-  "iiif",
-  "c2pa",
-  "bagit",
-  "ocfl",
-  "caip-19",
-] as const;
-
-export const MUSEUM_STATIC_CANONICAL_PATHS = [
-  "/museum/network",
-  "/museum/network/collection",
-  "/museum/network/artists",
-  "/museum/network/acquisitions",
-  "/museum/network/research",
-  "/museum/network/about",
-  "/museum/network/works",
-  "/museum/network/projects",
-  "/museum/network/organizations",
-  "/museum/network/acquisition-programs",
-  "/museum/network/research/institutional-practice",
-  "/museum/network/research/institutional-practice/adjacent-practice",
-  "/museum/network/research/institutional-practice/sources",
-  "/museum/network/research/scholarship-and-writing",
-  "/museum/network/research/sources-and-chronology",
-  "/museum/network/research/data-architecture",
-  ...MUSEUM_FIXED_DATA_ARCHITECTURE_PATHS.map(
-    (slug) => `/museum/network/research/data-architecture/${slug}`
-  ),
-  "/museum/network/research/data-architecture/casey-reas-implementation",
-  "/museum/network/research/rights",
-  "/museum/network/research/rights/artists",
-  "/museum/network/research/rights/collectors",
-  "/museum/network/about/governance",
-] as const;
+// The Museum (`/museum/network`) is listed by its own sitemap; the retired
+// `/museum/network-onchain` preview, which shares the prefix, is not listed.
+const MUSEUM_SITEMAP_PREFIX = "/museum/network";
 
 const STATIC_PATH_SET = new Set<string>([
   ...STATIC_INDEXABLE_PATHS,
   ...ABOUT_SECTIONS.map((section) => `/about/${section}`),
-  ...MUSEUM_STATIC_CANONICAL_PATHS,
 ]);
 
 type SitemapPathOptions = {
@@ -225,7 +173,6 @@ const ROUTE_OVERRIDES = new Map<string, RouteOverride>([
 const UTILITY_PAGE_PATHS = new Set(["/meme-accounting", "/meme-gas"]);
 
 type FetchJson = (url: string) => Promise<unknown>;
-type MuseumBundleLoader = typeof getMuseumPublicationBundle;
 type SitemapBuildOptions = {
   readonly minimumItems?: Partial<Record<SitemapFeedName, number>>;
   /**
@@ -660,12 +607,6 @@ function getAboutPaths(): ISitemapField[] {
   );
 }
 
-function getMuseumCanonicalPaths(): ISitemapField[] {
-  return MUSEUM_STATIC_CANONICAL_PATHS.map((path) =>
-    createSitemapPath(path, { changefreq: "monthly", priority: 0.6 })
-  );
-}
-
 function getStrategicStaticPaths(): ISitemapField[] {
   return STATIC_INDEXABLE_PATHS.map((loc) =>
     createSitemapPath(loc, getRouteOverride(loc))
@@ -727,79 +668,8 @@ export function validateSitemapFields(
   return Array.from(pathsByLocation.values());
 }
 
-function getMuseumEntityPaths(
-  state: MuseumPublicationLoadState
-): ISitemapField[] {
-  if (state.status === "unavailable") {
-    throw new Error(
-      `Museum sitemap publication unavailable: ${state.errorCode}`
-    );
-  }
-  const graph = state.publication.entityGraph;
-  if (graph === undefined) {
-    throw new Error(
-      "Museum sitemap requires an accepted publication entity graph"
-    );
-  }
-  return graph.entities.flatMap((entity: MuseumPublicEntityRecord) => {
-    if (
-      entity.entityStatus !== "published" ||
-      entity.pageExposure !== "canonical_page" ||
-      !entity.canonicalRoute
-    ) {
-      return [];
-    }
-
-    const canonicalRoute = getMuseumEntityCanonicalRoute(entity);
-
-    if (canonicalRoute === null || entity.canonicalRoute !== canonicalRoute) {
-      return [];
-    }
-
-    return [
-      createSitemapPath(canonicalRoute, {
-        changefreq: "monthly",
-        priority: 0.6,
-      }),
-    ];
-  });
-}
-
-/**
- * The accepted Museum entity graph is the source of truth for instance
- * routes. Keep aliases out of the sitemap: their route handlers redirect to
- * one of these canonical records. This explicit route map also prevents a
- * newly-added entity type from becoming crawlable before it has a public page
- * implementation and an identity policy.
- */
-function getMuseumEntityCanonicalRoute(
-  entity: MuseumPublicEntityRecord
-): string | null {
-  if (entity.entityType === "WORK") {
-    return /^6529NM-W-\d{4}$/u.test(entity.id) && entity.slug === entity.id
-      ? `/museum/network/works/${entity.id}`
-      : null;
-  }
-
-  if (entity.slug === null) return null;
-
-  const prefixes: Partial<
-    Record<MuseumPublicEntityRecord["entityType"], string>
-  > = {
-    ARTIST: "/museum/network/artists/",
-    ORGANIZATION: "/museum/network/organizations/",
-    PROJECT_OR_SERIES: "/museum/network/projects/",
-    CURATED_ACQUISITION: "/museum/network/acquisitions/",
-    ACQUISITION_PROGRAM: "/museum/network/acquisition-programs/",
-    RESEARCH_PUBLICATION: "/museum/network/research/",
-  };
-  const prefix = prefixes[entity.entityType];
-  return prefix === undefined ? null : `${prefix}${entity.slug}`;
-}
-
 export async function buildAdditionalSitemapPaths(
   fetchJson: FetchJson = defaultFetchJson,
-  getMuseumBundle: MuseumBundleLoader = getMuseumPublicationBundle,
   options: SitemapBuildOptions = {}
 ): Promise<ISitemapField[]> {
   const env = options.env ?? {};
@@ -862,32 +732,29 @@ export async function buildAdditionalSitemapPaths(
     },
   ];
 
-  const [sections, museumBundle] = await Promise.all([
-    Promise.all(
-      feeds.map((feed) =>
-        loadSitemapSection(
-          feed.name,
-          async () => {
-            const loaded = await feed.load();
-            const paths = Array.isArray(loaded) ? loaded : loaded.paths;
-            const sourceItems = Array.isArray(loaded)
-              ? paths.length / feed.urlsPerItem
-              : loaded.sourceItems;
-            assertSourceFloor(feed.name, sourceItems, options);
-            return paths;
-          },
-          {
-            policy,
-            optional: feed.optional,
-            retry: options.retry,
-            log,
-            warn,
-          }
-        )
+  const sections = await Promise.all(
+    feeds.map((feed) =>
+      loadSitemapSection(
+        feed.name,
+        async () => {
+          const loaded = await feed.load();
+          const paths = Array.isArray(loaded) ? loaded : loaded.paths;
+          const sourceItems = Array.isArray(loaded)
+            ? paths.length / feed.urlsPerItem
+            : loaded.sourceItems;
+          assertSourceFloor(feed.name, sourceItems, options);
+          return paths;
+        },
+        {
+          policy,
+          optional: feed.optional,
+          retry: options.retry,
+          log,
+          warn,
+        }
       )
-    ),
-    getMuseumBundle(),
-  ]);
+    )
+  );
 
   log(
     `dynamic sections (URLs before de-duplication): ${sections
@@ -910,8 +777,6 @@ export async function buildAdditionalSitemapPaths(
   return validateSitemapFields([
     ...getStrategicStaticPaths(),
     ...getAboutPaths(),
-    ...getMuseumCanonicalPaths(),
-    ...getMuseumEntityPaths(museumBundle.publicationState),
     ...sections.flatMap((section) => section.items),
   ]);
 }
@@ -921,7 +786,7 @@ export function shouldExcludeSitemapPath(path: string): boolean {
   return (
     EXACT_EXCLUDED_PATHS.has(pathname) ||
     PREFIX_EXCLUDED_PATHS.some((prefix) => pathname.startsWith(prefix)) ||
-    LEGACY_MUSEUM_PREFIXES.some((prefix) => pathname.startsWith(prefix)) ||
+    pathname.startsWith(MUSEUM_SITEMAP_PREFIX) ||
     /^\/(?!about\/)[^/]+\/(subscriptions|brain|cms(?:\/|$)|builder(?:\/|$))/u.test(
       pathname
     )
@@ -977,17 +842,14 @@ const config: IConfig = {
   siteUrl: SITE_URL,
   generateRobotsTxt: true,
   robotsTxtOptions: {
+    additionalSitemaps: [MUSEUM_SITEMAP_URL],
     transformRobotsTxt: async (_config, robotsTxt) =>
       appendAgentDiscoveryBlock(robotsTxt),
   },
   sitemapSize: 50_000,
   changefreq: "weekly",
   priority: 0.65,
-  exclude: [
-    ...EXACT_EXCLUDED_PATHS,
-    "/reviews/*",
-    ...LEGACY_MUSEUM_PREFIXES.map((prefix) => `${prefix}*`),
-  ],
+  exclude: [...EXACT_EXCLUDED_PATHS, "/reviews/*", `${MUSEUM_SITEMAP_PREFIX}*`],
   additionalPaths: async () => buildAdditionalSitemapPaths(),
   transform: async (_config, path): Promise<ISitemapField | undefined> => {
     const pathname = path.split(/[?#]/)[0] ?? path;

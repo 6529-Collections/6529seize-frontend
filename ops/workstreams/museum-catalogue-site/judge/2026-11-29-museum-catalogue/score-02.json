@@ -1,0 +1,36 @@
+{
+  "rubric_version": "fe-polish-judge/2.0",
+  "run_id": "2026-11-29-museum-catalogue",
+  "calibration": "uncalibrated",
+  "decision": "repair",
+  "label": null,
+  "round": 2,
+  "file": "02",
+  "candidate": "02c48535b0",
+  "total": 8.732,
+  "applicable_weight": 110,
+  "failed_floors": [],
+  "failed_checks": [
+    "M3"
+  ],
+  "open_required": [
+    "C-003"
+  ],
+  "unverified": {
+    "coverage": [],
+    "dimensions": [],
+    "checks": []
+  },
+  "errors": [],
+  "budget": {
+    "repair_batches": 6,
+    "used": 2,
+    "remaining": 4,
+    "no_progress_streak": 0,
+    "recovery_batch": false
+  },
+  "best": {
+    "round": 2,
+    "candidate": "02c48535b0"
+  }
+}

@@ -343,6 +343,36 @@ describe("MemesSingleWaveDropInfoPanel", () => {
     );
   });
 
+  it("shows the submitted address of interactive HTML artwork in the details", () => {
+    const url = "ar://ZYg7tDQqAbCdEfGhIjKlMnOpQrStUvWxYz0123456_-";
+    render(
+      <MemesSingleWaveDropInfoPanel
+        drop={dropWithMedia("text/html", url)}
+        wave={null}
+      />
+    );
+
+    const section = screen.getByRole("region", { name: "Source address" });
+    expect(section).toHaveTextContent(url);
+    expect(section.querySelector("[href]")).toBeNull();
+  });
+
+  it("does not show a source address for image artwork", () => {
+    render(
+      <MemesSingleWaveDropInfoPanel
+        drop={dropWithMedia(
+          "image/png",
+          "ar://ZYg7tDQqAbCdEfGhIjKlMnOpQrStUvWxYz0123456_-"
+        )}
+        wave={null}
+      />
+    );
+
+    expect(
+      screen.queryByRole("region", { name: "Source address" })
+    ).not.toBeInTheDocument();
+  });
+
   it("passes single-drop close callback to resubmit source deletion", async () => {
     const onClose = jest.fn();
 

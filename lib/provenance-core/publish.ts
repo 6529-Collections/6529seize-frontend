@@ -1,4 +1,4 @@
-// Copied from 6529-Collections/6529-provenance-app src/publish.ts at commit ea1c2e4e332f146d0b4ba0e0cd1ff407f93cdf7c.
+// Copied from 6529-Collections/6529-provenance-app src/publish.ts at commit 87df70feabb864a94a1e2e9d312ef9d3c256e8f9.
 // Do not edit here: change the package and run ops/scripts/sync-provenance-core.mjs.
 // Replaced by @6529-collections/provenance-core from npm once that is published.
 // SPDX-License-Identifier: Apache-2.0
@@ -476,17 +476,22 @@ export async function sendPlan(
       }
       releaseId = opened;
     }
+    // Whether an observer threw is kept apart from what it threw, which can be `undefined`. A
+    // sender that sets only `observerError` still counts as one whose observer threw.
+    let observerFailed =
+      typeof sent === "object" && (sent.observerFailed === true || sent.observerError !== undefined);
     let observerError = typeof sent === "object" ? sent.observerError : undefined;
     let observer = "the sender's onSubmitted callback";
-    if (observerError === undefined) {
+    if (!observerFailed) {
       try {
         o.onSent?.(tx, hash);
       } catch (e) {
+        observerFailed = true;
         observerError = e;
         observer = "the onSent callback";
       }
     }
-    if (observerError !== undefined) {
+    if (observerFailed) {
       const why = observerError instanceof Error ? observerError.message : String(observerError);
       throw new PublishError(
         `Transaction ${tx.index + 1} (${tx.description}) is mined${hash ? ` as ${hash}` : ""}, but ${observer} threw: ${why}. Nothing more was sent; this error carries every mined step and the release ID.`,

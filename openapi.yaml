@@ -8090,6 +8090,113 @@ paths:
                   $ref: "#/components/schemas/ApiContentModerationProfileListItem"
         "403":
           description: Moderator access required
+  /delegations:
+    get:
+      tags:
+        - Delegations
+      summary: List delegations
+      description: >-
+        Returns indexed delegations ordered by stored block value descending.
+        Expired delegations are excluded by default.
+      operationId: getDelegations
+      parameters:
+        - name: collection
+          in: query
+          description: Comma-separated collection contract addresses.
+          style: form
+          explode: false
+          schema:
+            type: array
+            items:
+              type: string
+        - name: use_case
+          in: query
+          description: Comma-separated delegation use-case IDs.
+          style: form
+          explode: false
+          schema:
+            type: array
+            items:
+              type: integer
+              format: int32
+        - name: show_expired
+          in: query
+          description: Include expired delegations when true.
+          schema:
+            type: boolean
+            default: false
+        - name: block
+          in: query
+          description: >-
+            Inclusive upper bound on the stored block value of each returned
+            row. An Ethereum block bound excludes native 6529 chain delegations,
+            whose block values are 1000000000 plus their chain height.
+          schema:
+            type: integer
+            format: int64
+            minimum: 0
+        - name: page
+          in: query
+          description: Page number. The server clamps it to the supported range.
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 1000000
+            default: 1
+        - name: page_size
+          in: query
+          description: Rows per page. The server clamps it to the supported range.
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+            default: 50
+      responses:
+        "200":
+          description: A page of matching delegations and the next page URL, if available.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiDelegationPage"
+  /delegations/{wallet}:
+    get:
+      tags:
+        - Delegations
+      summary: List incoming and outgoing delegations for a wallet
+      description: >-
+        Returns delegations where the wallet is the delegator or delegate,
+        including expired rows, ordered by stored block value descending.
+      operationId: getWalletDelegations
+      parameters:
+        - name: wallet
+          in: path
+          required: true
+          description: Wallet address to match against the delegator or delegate.
+          schema:
+            type: string
+        - name: page
+          in: query
+          description: Page number. The server clamps it to the supported range.
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 1000000
+            default: 1
+        - name: page_size
+          in: query
+          description: Rows per page. The server clamps it to the supported range.
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+            default: 50
+      responses:
+        "200":
+          description: A page of wallet delegations and the next page URL, if available.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiWalletDelegationPage"
   /distribution_phases/{contract}/{nft_id}:
     get:
       tags:
@@ -33879,6 +33986,66 @@ components:
           description: >-
             Next known timing boundary in milliseconds since epoch. Clients also
             refresh on lifecycle changes and periodically for worker completion.
+    ApiDelegation:
+      type: object
+      required:
+        - created_at
+        - block
+        - from_address
+        - to_address
+        - collection
+        - use_case
+        - expiry
+        - all_tokens
+        - token_id
+      properties:
+        created_at:
+          type: string
+          description: >-
+            Timestamp when the row was created in the API index, in ISO 8601
+            UTC.
+        block:
+          type: integer
+          format: int64
+          description: >-
+            Ethereum block for records from NFTDelegation, including imported
+            records. For delegations set on the 6529 chain, this is 1000000000
+            plus the height at which the delegation was set.
+        from_address:
+          type: string
+          description: Wallet represented as the delegator.
+        to_address:
+          type: string
+          description: Wallet receiving the delegation.
+        collection:
+          type: string
+          description: Collection contract address or the all-collections address.
+        use_case:
+          type: integer
+          format: int32
+          description: Delegation use-case ID.
+        expiry:
+          type: integer
+          format: int64
+          description: Expiry in Unix seconds. The index uses 64060588800 for no expiry.
+        all_tokens:
+          type: boolean
+          description: Whether the delegation covers all tokens in the collection scope.
+        token_id:
+          type: integer
+          format: int32
+          description: Token ID for a token-scoped delegation.
+    ApiDelegationPage:
+      type: object
+      allOf:
+        - $ref: "#/components/schemas/ApiPageWithNextUriBase"
+      required:
+        - data
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/ApiDelegation"
     ApiDeleteEulaConsentRequest:
       type: object
       additionalProperties: false
@@ -46730,6 +46897,33 @@ components:
         transfers_out:
           type: integer
           format: int64
+    ApiWalletDelegation:
+      type: object
+      allOf:
+        - $ref: "#/components/schemas/ApiDelegation"
+      required:
+        - from_display
+        - to_display
+      properties:
+        from_display:
+          type: string
+          nullable: true
+          description: Display name for the delegator, if available.
+        to_display:
+          type: string
+          nullable: true
+          description: Display name for the delegate, if available.
+    ApiWalletDelegationPage:
+      type: object
+      allOf:
+        - $ref: "#/components/schemas/ApiPageWithNextUriBase"
+      required:
+        - data
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/ApiWalletDelegation"
     ApiWalletDistributionAllocation:
       type: object
       required:

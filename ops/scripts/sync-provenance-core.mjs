@@ -3,6 +3,8 @@
 // 6529-Collections/6529-provenance-app at a commit:
 //
 //   node ops/scripts/sync-provenance-core.mjs --repo ../6529-provenance-app --commit <sha>
+//   node ops/scripts/sync-provenance-core.mjs --repo ../6529-provenance-app --commit <sha> \
+//     --exports iiif,lido,linked-art,premis
 //
 // The copy is temporary: once the package is on npm, delete lib/provenance-core/ and depend on
 // @6529-collections/provenance-core instead. The repository's package policy refuses link: and
@@ -12,9 +14,10 @@
 // NodeNext ESM; this repository resolves TypeScript paths without it), and each file gets a header
 // naming the source commit. Nothing else changes.
 //
-// Only the main entry point is copied. Files that only the package's optional entry points reach
-// (package.json "exports" other than ".", such as its IIIF and Linked Art exports) are left out,
-// since the site does not use them; SOURCE.json lists them.
+// The main entry point is always copied. Files that only the package's optional entry points reach
+// (package.json "exports" other than ".", such as its IIIF and Linked Art exports) are left out
+// unless --exports names those entry points, as a comma-separated list of "exports" keys with or
+// without "./"; SOURCE.json lists the entry points copied and the files left out.
 import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
@@ -28,10 +31,15 @@ const arg = (name) => {
 };
 const repo = arg("--repo");
 const commit = arg("--commit");
-if (!repo || !commit) {
-  console.error("usage: sync-provenance-core.mjs --repo PATH --commit SHA");
+const exportsArg = arg("--exports");
+if (!repo || !commit || (args.includes("--exports") && !exportsArg)) {
+  console.error("usage: sync-provenance-core.mjs --repo PATH --commit SHA [--exports NAME,NAME...]");
   process.exit(2);
 }
+const include = (exportsArg ?? "")
+  .split(",")
+  .map((name) => name.trim())
+  .filter(Boolean);
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const target = join(root, "lib", "provenance-core");
@@ -43,13 +51,18 @@ const tree = git("ls-tree", "-r", "--name-only", full, "src", "vectors")
   .filter((f) => /\.(ts|json)$/.test(f));
 
 const exportsMap = JSON.parse(git("show", `${full}:package.json`)).exports ?? {};
-const { mainEntry, files, skipped, missing } = planCopy({
+const { mainEntry, files, skipped, missing, included, unresolved } = planCopy({
   tree,
   exportsMap,
   read: (file) => git("show", `${full}:${file}`),
+  include,
 });
 if (!mainEntry) {
   console.error(`the package's main entry point does not resolve to a file in src/: ${JSON.stringify(exportsMap["."])}`);
+  process.exit(1);
+}
+if (unresolved.length > 0) {
+  console.error(`--exports names entry points the package does not build from src/: ${unresolved.join(", ")}`);
   process.exit(1);
 }
 // Every relative import of a copied file must be copied too, or the copy would not compile.
@@ -94,10 +107,12 @@ writeFileSync(
       repository: "6529-Collections/6529-provenance-app",
       commit: full,
       files: files.length,
+      ...(included.length > 0 ? { optionalEntryPointsCopied: included } : {}),
       ...(skipped.length > 0 ? { optionalEntryPointFilesNotCopied: skipped } : {}),
     },
     null,
     2,
   )}\n`,
 );
-console.log(`copied ${files.length} files from ${full}; left out ${skipped.length} optional entry point files`);
+const withExports = included.length > 0 ? `, with the entry points ${included.join(", ")}` : "";
+console.log(`copied ${files.length} files from ${full}${withExports}; left out ${skipped.length} optional entry point files`);

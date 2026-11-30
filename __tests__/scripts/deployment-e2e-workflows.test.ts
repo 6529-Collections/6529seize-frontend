@@ -15,8 +15,11 @@ const parse = (file: string) => {
   return { source, workflow: YAML.parse(source) };
 };
 
-describe("staging Museum validation runtime", () => {
-  const steps = parse("staging-e2e.yml").workflow.jobs["staging-packs"].steps;
+describe.each([
+  ["staging", "staging-e2e.yml", "staging-packs"],
+  ["production", "production-e2e.yml", "readonly"],
+])("%s Museum validation runtime", (_environment, file, jobName) => {
+  const steps = parse(file).workflow.jobs[jobName].steps;
   const runtime = steps.find(
     (step: { id?: string }) => step.id === "museum-runtime"
   );
