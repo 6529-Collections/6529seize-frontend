@@ -27,6 +27,7 @@ import { publishPackageFile, waitForCollaborators } from "@/lib/stream/curatedPa
 import { shelveCuratedStart } from "@/lib/stream/curatedShelf";
 import { getStreamInstance } from "@/lib/stream/instances";
 
+import { CuratedPackageRun } from "./CuratedPackageRun";
 import { extraConfirmations, extraFileSteps, FilesFailed, RunHeader, useStoredFiles } from "./createShared";
 import { errorNameOf } from "./sendStreamTx";
 import { StepRunner, type Step, type StepIo } from "./StepRunner";
@@ -38,6 +39,8 @@ export interface CreatedWork {
   readonly token: Address;
   readonly tokenId: bigint;
   readonly editions: boolean;
+  /** The other works of a package of several, in package order. */
+  readonly more?: readonly { readonly token: Address; readonly tokenId: bigint }[] | undefined;
 }
 
 /** Plain sentences for what stops a curated run before any step is paid for. */
@@ -51,6 +54,19 @@ type Files = { readonly media: StoredFile; readonly record: StoredFile; readonly
 
 /** "Create an NFT on 6529 Stream": files, package, acceptance, start, edition sale, record. */
 export function CuratedRun({
+  draft,
+  viewer,
+  onDone,
+}: {
+  readonly draft: Draft;
+  readonly viewer: Address;
+  readonly onDone: (work: CreatedWork) => void;
+}) {
+  if (draft.moreWorks.length > 0) return <CuratedPackageRun draft={draft} viewer={viewer} onDone={onDone} />;
+  return <CuratedSingleRun draft={draft} viewer={viewer} onDone={onDone} />;
+}
+
+function CuratedSingleRun({
   draft,
   viewer,
   onDone,

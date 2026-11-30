@@ -42,7 +42,7 @@ export async function shelveCuratedStart(context: CuratedWorkContext, io: Signin
   }
   const signature = await io.signTypedData(typedData);
   await assertSignedBy({ ...typedData, signature } as never, io.account);
-  const request = encodeStreamMint({ packageRoot, item, proof: [], nonce, deadline: move.deadline, signature: walletProof(io.account, signature) });
+  const request = encodeStreamMint({ packageRoot, item, proof: context.proof ?? [], nonce, deadline: move.deadline, signature: walletProof(io.account, signature) });
   // Stored only if the start would go through now.
   await client.simulateContract({
     address: instance.addresses.saleStarter,

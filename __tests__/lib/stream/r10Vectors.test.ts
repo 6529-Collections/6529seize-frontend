@@ -4,6 +4,7 @@ import vectors from "@/__tests__/fixtures/stream/sepolia-r10-vectors.json";
 import { workFactsAbi } from "@/lib/stream/abis";
 import { independentConsentWhat } from "@/lib/stream/independentConsentRead";
 import { getStreamInstance } from "@/lib/stream/instances";
+import { isPackageItem, packageTree } from "@/lib/stream/packageTree";
 import { itemHashOf, mediaHashOf, oneItemPackageRoot, type MediaFile, type PackageItem } from "@/lib/stream/item";
 
 // The default instance (r10, "6529 Stream" names) must hash exactly as the r10 contracts do:
@@ -36,4 +37,16 @@ describe("r10 names and hashes", () => {
   it("computes an Independent collaborator's consent as the contract does", () => {
     expect(independentConsentWhat(vectors.ids.independentConsentItem as Hex, vectors.ids.independentConsentRate)).toBe(vectors.ids.independentConsent);
   });
+
+  it.each(vectors.packages.map((entry) => [entry.itemHashes.length, entry] as const))(
+    "builds the package of %i items, with proofs, as the contract does",
+    (_count, entry) => {
+      const tree = packageTree(entry.itemHashes as Hex[]);
+      expect(tree.root).toBe(entry.root);
+      entry.itemHashes.forEach((hash, index) => {
+        expect(tree.proofOf(hash as Hex)).toEqual(entry.proofs[index]);
+        expect(isPackageItem(entry.proofs[index] as Hex[], entry.root as Hex, hash as Hex)).toBe(true);
+      });
+    }
+  );
 });

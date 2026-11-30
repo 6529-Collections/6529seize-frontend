@@ -98,9 +98,21 @@ function DoneCard({ work }: { readonly work: CreatedWork }) {
   return (
     <section className={CARD} role="status">
       <p className="tw-m-0 tw-text-lg tw-font-semibold tw-text-emerald-400">{t(locale, "streamSepolia.create.done")}</p>
-      <Link href={workHref(work)} className={`${LINK} tw-mt-2 tw-inline-block tw-text-sm tw-font-semibold`}>
-        {t(locale, "streamSepolia.create.viewWork")}
-      </Link>
+      {work.more && work.more.length > 0 ? (
+        <ul className="tw-m-0 tw-mt-2 tw-flex tw-list-none tw-flex-wrap tw-gap-x-4 tw-gap-y-1 tw-p-0">
+          {[work, ...work.more].map((entry, index) => (
+            <li key={entry.tokenId.toString()}>
+              <Link href={workHref(entry)} className={`${LINK} tw-text-sm tw-font-semibold`}>
+                {t(locale, "streamSepolia.create.viewWorkN", { n: String(index + 1) })}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <Link href={workHref(work)} className={`${LINK} tw-mt-2 tw-inline-block tw-text-sm tw-font-semibold`}>
+          {t(locale, "streamSepolia.create.viewWork")}
+        </Link>
+      )}
     </section>
   );
 }

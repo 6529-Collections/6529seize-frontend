@@ -72,6 +72,8 @@ export interface CuratedWorkContext {
   mediaList?: MediaFile[];
   itemHash?: Hex;
   packageRoot?: Hex;
+  /** The item's Merkle proof in a package of several works; empty for a package of one. */
+  proof?: readonly Hex[];
   tokenId?: bigint;
   /** Signatures kept after a failed send, so "Continue" does not ask the wallet again. */
   heldAcceptance?: { readonly packageRoot: Hex; readonly acceptance: PackageAcceptance; readonly signature: Hex };
@@ -277,7 +279,7 @@ async function checkCollaborators(args: {
 }
 
 /** The draft of a run's item, from what the page shows (pure, except the CC0 text file ID read). */
-async function curatedDraftOf(args: {
+export async function curatedDraftOf(args: {
   readonly artist: Address;
   readonly artistId: bigint;
   readonly collectionId: bigint;
@@ -567,7 +569,7 @@ export async function startCuratedSale(context: CuratedWorkContext, io: SigningI
   const request = encodeStreamMint({
     packageRoot,
     item,
-    proof: [],
+    proof: context.proof ?? [],
     nonce: move.nonce,
     deadline: move.deadline,
     signature: walletProof(io.account, signature),
@@ -648,7 +650,7 @@ export async function openCuratedEdition(context: CuratedWorkContext, io: Create
       args: [
         instance.addresses.streamEditions,
         tokenId,
-        encodeEditionOpenData({ item, media: mediaList, packageRoot, proof: [] }, true),
+        encodeEditionOpenData({ item, media: mediaList, packageRoot, proof: context.proof ?? [] }, true),
       ],
     })
   );

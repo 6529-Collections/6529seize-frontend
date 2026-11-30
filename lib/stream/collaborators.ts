@@ -11,7 +11,7 @@ import type { PackageItem } from "./item";
  */
 
 /** Shares are out of 100,000. */
-export const SHARE_DENOMINATOR = 100_000;
+const SHARE_DENOMINATOR = 100_000;
 /** The most parties one item names (Limits.MAX_PARTIES). */
 const MAX_PARTIES = 16;
 const PARTY_ROLE = { ARTIST: 0, COLLABORATOR: 1 } as const;

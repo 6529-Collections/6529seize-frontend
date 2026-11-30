@@ -14,6 +14,7 @@ const draft: Draft = {
   preview: false,
   collaborators: [],
   shelve: false,
+  moreWorks: [],
 };
 
 describe("parseCap", () => {
