@@ -9,6 +9,7 @@ import {
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
+import clsx from "clsx";
 import {
   useMemo,
   useRef,
@@ -30,6 +31,7 @@ import {
   suppressPinnedRowDropClick,
   usePinnedRowSensors,
 } from "./pinnedRowDrag";
+import lift from "./pinnedRowDrag.module.css";
 
 interface PinnedWaveGroup {
   readonly id: string;
@@ -114,16 +116,19 @@ function SortablePinnedWave({
   return (
     <div
       ref={setNodeRef}
-      className={`motion-reduce:tw-!transition-none tw-min-w-0 ${
-        isDragging ? "tw-relative tw-z-20 tw-bg-iron-950" : ""
-      }`}
+      className={clsx("motion-reduce:tw-!transition-none tw-min-w-0", lift.row)}
+      data-pin-dragging={isDragging || undefined}
       style={{
         transform: CSS.Translate.toString(transform),
         transition,
       }}
     >
       <div
-        className={`[-webkit-touch-callout:none] [&_img]:[-webkit-user-drag:none] ${controls ? "tw-select-none [&_a]:tw-cursor-grab" : ""}`}
+        className={clsx(
+          lift.surface,
+          "[-webkit-touch-callout:none] [&_img]:[-webkit-user-drag:none]",
+          controls && "tw-select-none [&_a]:tw-cursor-grab"
+        )}
         onMouseDown={controls ? onMouseDown : undefined}
         onTouchStart={controls ? onTouchStart : undefined}
       >

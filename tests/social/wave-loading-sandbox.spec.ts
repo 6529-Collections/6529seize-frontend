@@ -90,12 +90,15 @@ for (const surface of [
         response.request().method() === "PUT"
     );
     if (isMobile) {
-      const gesture = await startWaveRowTouch(page, first);
       const box = await first.boundingBox();
+      const gesture = await startWaveRowTouch(page, first);
       const target = await second.boundingBox();
       if (!box || !target) throw new Error("Missing pinned wave rows");
       const distance = target.y + target.height / 2 - (box.y + box.height / 2);
       await page.waitForTimeout(LONG_WAVE_ROW_HOLD_MS);
+      await expect
+        .poll(async () => (await first.boundingBox())?.width ?? 0)
+        .toBeCloseTo(box.width * 1.02, 0);
       await expect(
         page.getByRole("dialog", { name: /^(Pin|Unpin) wave$/ })
       ).toHaveCount(0);
@@ -132,6 +135,23 @@ for (const surface of [
         .poll(async () => (await sidebarScrollMetrics(list)).top)
         .toBeGreaterThan(scroll.top);
       await expect(firstTwo).toHaveText(["Scroll wave 1", "Scroll wave 0"]);
+
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      const stationary = await startWaveRowTouch(page, second);
+      const lifted = list.locator("[data-pin-holding] > div").filter({
+        has: page.getByRole("link", { name: "Scroll wave 1", exact: true }),
+      });
+      await expect(lifted).toHaveCSS("transform", "none");
+      await expect(lifted).toHaveCSS("background-color", "rgb(28, 28, 33)");
+      await expect(lifted).toHaveCSS(
+        "box-shadow",
+        /rgba\(0, 0, 0, 0.5\) 0px 8px 24px/u
+      );
+      await stationary.move(-20);
+      await expect(lifted).toHaveCount(0);
+      await stationary.release();
+      await expect(firstTwo).toHaveText(["Scroll wave 1", "Scroll wave 0"]);
+
       await first.tap();
     } else {
       await first.click();

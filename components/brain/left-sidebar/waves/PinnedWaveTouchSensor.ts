@@ -8,6 +8,7 @@ interface Options {
 type Props = Pick<
   SensorProps<Options>,
   | "active"
+  | "activeNode"
   | "event"
   | "options"
   | "onAbort"
@@ -25,6 +26,8 @@ export class PinnedWaveTouchSensor {
   private readonly props: Props;
   private readonly initial: { x: number; y: number; id: number };
   private readonly started = performance.now();
+  private readonly row: HTMLElement | null;
+  private readonly holdTimer: ReturnType<typeof globalThis.setTimeout>;
   private activated = false;
   private finished = false;
 
@@ -43,6 +46,11 @@ export class PinnedWaveTouchSensor {
     this.props = props;
     const touch = (props.event as TouchEvent).touches[0]!;
     this.initial = { x: touch.clientX, y: touch.clientY, id: touch.identifier };
+    this.row = props.activeNode.node.current;
+    // Give feedback for a stationary hold without starting a sortable drag.
+    this.holdTimer = globalThis.setTimeout(() => {
+      this.row?.setAttribute("data-pin-holding", "");
+    }, props.options.delay);
     document.addEventListener("touchmove", this.move, { passive: false });
     document.addEventListener("touchend", this.end);
     document.addEventListener("touchcancel", this.cancel);
@@ -93,6 +101,8 @@ export class PinnedWaveTouchSensor {
 
   private detach() {
     this.finished = true;
+    globalThis.clearTimeout(this.holdTimer);
+    this.row?.removeAttribute("data-pin-holding");
     document.removeEventListener("touchmove", this.move);
     document.removeEventListener("touchend", this.end);
     document.removeEventListener("touchcancel", this.cancel);

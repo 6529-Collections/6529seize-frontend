@@ -1,0 +1,12 @@
+/* Keep the lift inside the node that dnd-kit measures and moves. */
+.surface {
+  @apply tw-transition-[transform,background-color,box-shadow,border-radius,color] tw-duration-150 tw-ease-out motion-reduce:tw-transition-none;
+}
+
+.row:is([data-pin-holding], [data-pin-dragging]) {
+  @apply tw-relative tw-z-20;
+}
+
+.row:is([data-pin-holding], [data-pin-dragging]) > .surface {
+  @apply tw-rounded-xl tw-bg-iron-900 tw-shadow-[0_8px_24px_rgba(0,0,0,0.5)] motion-safe:tw-scale-[1.02];
+}
