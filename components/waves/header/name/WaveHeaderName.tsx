@@ -30,7 +30,9 @@ export default function WaveHeaderName({
     !wavesWritesPaused &&
     !isDirectMessage &&
     canEditWave({ connectedProfile, activeProfileProxy, wave });
-  const readOnlyName = informationSheet ? (
+  const showReadOnlyLink =
+    informationSheet && !informationSheet.plainReadOnlyName;
+  const readOnlyName = showReadOnlyLink ? (
     <Link
       href={getWavePathRoute(wave.id)}
       className="tw-block tw-min-w-0 tw-flex-1 tw-no-underline"

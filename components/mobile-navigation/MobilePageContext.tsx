@@ -19,16 +19,21 @@ interface MobilePageNavigation {
   readonly protectDrafts: boolean;
 }
 
+type RegisterDraft = (
+  id: string,
+  read: () => { dirty: boolean; busy: boolean }
+) => () => void;
+
 export const MobilePageContext = createContext<{
-  readonly registerDraft: (
-    id: string,
-    read: () => { dirty: boolean; busy: boolean }
-  ) => () => void;
+  readonly registerDraft: RegisterDraft;
   readonly setNavigation: (
     id: string,
     navigation: MobilePageNavigation | null
   ) => void;
 } | null>(null);
+
+// A responsive editor can retain draft ownership without keeping phone navigation.
+export const MobilePageDraftContext = createContext<RegisterDraft | null>(null);
 
 /** Shared draft protection and nested titles for responsive phone surfaces. */
 export function useMobilePageState(guardDrafts = true) {
@@ -88,12 +93,13 @@ export function useMobilePageState(guardDrafts = true) {
 /** Forms report their draft; the containing phone view owns dismissal. */
 export function useMobilePageDraft(dirty: boolean, busy = false) {
   const context = useContext(MobilePageContext);
+  const responsiveRegisterDraft = useContext(MobilePageDraftContext);
   const id = useId();
   const current = useRef({ dirty, busy });
   useLayoutEffect(() => {
     current.current = { dirty, busy };
   }, [dirty, busy]);
-  const registerDraft = context?.registerDraft;
+  const registerDraft = context?.registerDraft ?? responsiveRegisterDraft;
   useEffect(
     () => registerDraft?.(id, () => current.current),
     [registerDraft, id]

@@ -55,16 +55,39 @@ describe("WaveHeaderName", () => {
     expect(screen.queryByRole("link", { name: "Wave" })).toBeNull();
   });
 
-  it("shows a static desktop heading when user cannot edit", () => {
-    (canEditWave as jest.Mock).mockReturnValue(false);
-    render(<WaveHeaderName wave={wave} />);
-    expect(screen.queryByRole("button", { name: "Edit wave name" })).toBeNull();
-    expect(screen.queryByRole("link", { name: "Wave" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Wave" })).toBeNull();
-    expect(
-      screen.getByRole("heading", { name: "Wave" }).className
-    ).not.toContain("group-hover");
-  });
+  it.each(["inline", "overlay"])(
+    "shows a static desktop heading in the %s sidebar when user cannot edit",
+    (layout) => {
+      (canEditWave as jest.Mock).mockReturnValue(false);
+      const name = <WaveHeaderName wave={wave} />;
+      render(
+        layout === "overlay" ? (
+          <WaveInformationPanelContext.Provider
+            value={{
+              plainReadOnlyName: true,
+              view: "about",
+              contentId: "editor",
+              container: null,
+              open: jest.fn(),
+              back: jest.fn(),
+            }}
+          >
+            {name}
+          </WaveInformationPanelContext.Provider>
+        ) : (
+          name
+        )
+      );
+      expect(
+        screen.queryByRole("button", { name: "Edit wave name" })
+      ).toBeNull();
+      expect(screen.queryByRole("link", { name: "Wave" })).toBeNull();
+      expect(screen.queryByRole("button", { name: "Wave" })).toBeNull();
+      expect(
+        screen.getByRole("heading", { name: "Wave" }).className
+      ).not.toContain("group-hover");
+    }
+  );
 
   it.each([true, false])(
     "uses the name to rename inside About only when edit eligible (%s)",
