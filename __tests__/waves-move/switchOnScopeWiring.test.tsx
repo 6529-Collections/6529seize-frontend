@@ -53,6 +53,9 @@ const inWave =
       value={
         {
           connectedProfile: { id: "p1", handle: "me" },
+          isAuthenticated: true,
+          isDirectProfileSession: true,
+          fetchingProfile: false,
           activeProfileProxy: null,
         } as unknown as ContextType<typeof AuthContext>
       }
