@@ -30,8 +30,7 @@ const INLINE_TYPES: Readonly<Record<string, string>> = {
  * `<version>/<file>` names the release with exactly that version: the
  * newest, or an older one the list still lists and does not list as unsafe
  * (`unsafe_versions`). 6529 Desktop's Windows updater fetches its own
- * version's installer this way while a newer release is out (the owner,
- * 2026-11-30).
+ * version's installer this way while a newer release is out.
  */
 function releaseForPath(
   releases: readonly DesktopRelease[],
