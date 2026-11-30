@@ -46,7 +46,7 @@ const subscribeToClientRender = () => () => {};
 const getClientRenderSnapshot = () => true;
 const getServerRenderSnapshot = () => false;
 
-// HoverCard mounts its content only while open, so closed badges do no scroll work.
+// HoverCard mounts its content only while open, so closed badges do no layout work.
 function CurationHoverPreview({
   updateLayout,
   children,
@@ -55,26 +55,40 @@ function CurationHoverPreview({
   readonly children: React.ReactNode;
 }) {
   useEffect(() => {
-    let scrollFrame: number | null = null;
-    const updateOnScroll = () => {
-      if (scrollFrame !== null) return;
-      scrollFrame = globalThis.requestAnimationFrame(() => {
-        scrollFrame = null;
+    let layoutFrame: number | null = null;
+    const scheduleLayoutUpdate = () => {
+      if (layoutFrame !== null) return;
+      layoutFrame = globalThis.requestAnimationFrame(() => {
+        layoutFrame = null;
         updateLayout();
       });
     };
     updateLayout();
-    globalThis.addEventListener("scroll", updateOnScroll, {
+    globalThis.addEventListener("resize", scheduleLayoutUpdate);
+    globalThis.addEventListener("scroll", scheduleLayoutUpdate, {
       capture: true,
       passive: true,
     });
-    globalThis.visualViewport?.addEventListener("scroll", updateOnScroll, {
-      passive: true,
-    });
+    globalThis.visualViewport?.addEventListener("resize", scheduleLayoutUpdate);
+    globalThis.visualViewport?.addEventListener(
+      "scroll",
+      scheduleLayoutUpdate,
+      {
+        passive: true,
+      }
+    );
     return () => {
-      globalThis.removeEventListener("scroll", updateOnScroll, true);
-      globalThis.visualViewport?.removeEventListener("scroll", updateOnScroll);
-      if (scrollFrame !== null) globalThis.cancelAnimationFrame(scrollFrame);
+      globalThis.removeEventListener("resize", scheduleLayoutUpdate);
+      globalThis.removeEventListener("scroll", scheduleLayoutUpdate, true);
+      globalThis.visualViewport?.removeEventListener(
+        "resize",
+        scheduleLayoutUpdate
+      );
+      globalThis.visualViewport?.removeEventListener(
+        "scroll",
+        scheduleLayoutUpdate
+      );
+      if (layoutFrame !== null) globalThis.cancelAnimationFrame(layoutFrame);
     };
   }, [updateLayout]);
   return children;
@@ -101,9 +115,6 @@ export const CurationWaveBadge: React.FC<CurationWaveBadgeProps> = ({
   const badgeRef = useRef<HTMLButtonElement>(null);
   const [hoverLayout, setHoverLayout] = useState<CurationPreviewHoverLayout>();
   const updatePreviewLayout = useCallback(() => {
-    if (!hasTouchScreen && globalThis.innerWidth >= SIDEBAR_MOBILE_BREAKPOINT) {
-      setIsMobilePreviewOpen(false);
-    }
     const rect = badgeRef.current?.getBoundingClientRect();
     if (!rect) return;
     const viewport = globalThis.visualViewport;
@@ -120,18 +131,19 @@ export const CurationWaveBadge: React.FC<CurationWaveBadgeProps> = ({
       // Reserve the 10px anchor gap, 8px viewport gutter and 2px card border.
       maxHeight: Math.max(0, Math.floor(Math.max(spaceAbove, spaceBelow) - 20)),
     });
-  }, [hasTouchScreen]);
+  }, []);
   useEffect(() => {
-    globalThis.addEventListener("resize", updatePreviewLayout);
-    globalThis.visualViewport?.addEventListener("resize", updatePreviewLayout);
-    return () => {
-      globalThis.removeEventListener("resize", updatePreviewLayout);
-      globalThis.visualViewport?.removeEventListener(
-        "resize",
-        updatePreviewLayout
-      );
+    if (!isMobilePreviewOpen || hasTouchScreen) return;
+    const closeSheetOnDesktop = () => {
+      if (globalThis.innerWidth >= SIDEBAR_MOBILE_BREAKPOINT) {
+        setIsMobilePreviewOpen(false);
+      }
     };
-  }, [updatePreviewLayout]);
+    globalThis.addEventListener("resize", closeSheetOnDesktop);
+    return () => {
+      globalThis.removeEventListener("resize", closeSheetOnDesktop);
+    };
+  }, [hasTouchScreen, isMobilePreviewOpen]);
   const normalizedWaveName = getTrimmedText(waveName);
   const normalizedWavePfp = getTrimmedText(wavePfp);
   const waveImageSrc = normalizedWavePfp

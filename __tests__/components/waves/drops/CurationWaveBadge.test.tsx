@@ -44,7 +44,7 @@ describe("CurationWaveBadge", () => {
     jest.restoreAllMocks();
   });
 
-  it("refreshes scroll geometry only while the hover preview is open", () => {
+  it("refreshes scroll and resize geometry only while the hover preview is open", () => {
     jest.useFakeTimers();
     const { unmount } = render(
       <CurationWaveBadge waveId="wave-1" waveName="Profile Wave" />
@@ -53,6 +53,7 @@ describe("CurationWaveBadge", () => {
     const measure = jest.spyOn(badge, "getBoundingClientRect");
 
     fireEvent.scroll(globalThis);
+    fireEvent.resize(globalThis);
     act(() => jest.advanceTimersByTime(32));
     expect(measure).not.toHaveBeenCalled();
 
@@ -64,11 +65,16 @@ describe("CurationWaveBadge", () => {
     fireEvent.scroll(globalThis);
     act(() => jest.advanceTimersByTime(32));
     expect(measure).toHaveBeenCalled();
+    measure.mockClear();
+    fireEvent.resize(globalThis);
+    act(() => jest.advanceTimersByTime(32));
+    expect(measure).toHaveBeenCalled();
 
     fireEvent.keyDown(document, { key: "Escape" });
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     measure.mockClear();
     fireEvent.scroll(globalThis);
+    fireEvent.resize(globalThis);
     act(() => jest.advanceTimersByTime(32));
     expect(measure).not.toHaveBeenCalled();
     unmount();
