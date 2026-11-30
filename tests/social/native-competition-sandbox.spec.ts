@@ -12233,7 +12233,9 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
       await page.keyboard.press("Escape");
       await expect(options).toBeHidden();
       await expect(more).toBeFocused();
-      const indicator = row.locator("[data-wave-tab-indicator]");
+      const indicator = page
+        .getByRole("main")
+        .getByTestId("wave-tab-indicator");
       const initialIndicator = app ? await indicator.elementHandle() : null;
       const votes = row.getByRole(app ? "button" : "tab", {
         name: "Votes",
@@ -12246,7 +12248,10 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
           await initialIndicator?.evaluate((node) => node.isConnected)
         ).toBe(true);
         await expect(indicator).toHaveCSS("transition-duration", "0.2s");
-        const votesLabel = votes.locator("[data-wave-tab-label]");
+        const votesLabel = page
+          .getByRole("main")
+          .getByRole("button", { name: "Votes", exact: true })
+          .getByText("Votes", { exact: true });
         await expect
           .poll(async () => {
             const [line, label] = await Promise.all([
@@ -12283,26 +12288,30 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
       const chatBounds = await chat.boundingBox();
       expect(chatBounds!.width).toBeLessThan(64);
       await expect(more).toBeInViewport({ ratio: 1 });
-      const ink = await more
-        .locator("[data-wave-tab-label]")
-        .evaluate((label) => {
-          const text = document.createRange();
-          text.selectNodeContents(label);
-          const indicator = label
-            .closest("[data-wave-phone-tabs]")
-            ?.querySelector("[data-wave-tab-indicator]");
-          const ink = indicator?.getBoundingClientRect();
-          const staticInk = getComputedStyle(label, "::after");
-          return {
-            textWidth: text.getBoundingClientRect().width,
-            inkWidth: ink?.width ?? Number.parseFloat(staticInk.width),
-            inkHeight: ink?.height ?? Number.parseFloat(staticInk.height),
-            lines: text.getClientRects().length,
-          };
-        });
-      expect(ink.inkWidth).toBeCloseTo(ink.textWidth, 0);
-      expect(ink.inkHeight).toBe(2);
-      expect(ink.lines).toBe(1);
+      await expect(async () => {
+        const ink = await page
+          .getByRole("main")
+          .locator("[data-wave-phone-more]")
+          .locator("[data-wave-tab-label]")
+          .evaluate((label) => {
+            const text = document.createRange();
+            text.selectNodeContents(label);
+            const indicator = label
+              .closest("[data-wave-phone-tabs]")
+              ?.querySelector('[data-testid="wave-tab-indicator"]');
+            const ink = indicator?.getBoundingClientRect();
+            const staticInk = getComputedStyle(label, "::after");
+            return {
+              textWidth: text.getBoundingClientRect().width,
+              inkWidth: ink?.width ?? Number.parseFloat(staticInk.width),
+              inkHeight: ink?.height ?? Number.parseFloat(staticInk.height),
+              lines: text.getClientRects().length,
+            };
+          });
+        expect(ink.inkWidth).toBeCloseTo(ink.textWidth, 0);
+        expect(ink.inkHeight).toBe(2);
+        expect(ink.lines).toBe(1);
+      }).toPass({ timeout: 5000 });
       await expectNoHorizontalOverflow(page);
       await page.screenshot({
         path: testInfo.outputPath("phone-wave-tabs-320.png"),

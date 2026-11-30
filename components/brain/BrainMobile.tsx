@@ -149,7 +149,7 @@ function NativeWaveDropOverlay({
   return (
     <m.div
       className="tailwind-scope tw-fixed tw-inset-0 tw-z-[1010] tw-bg-[#0d0d0e]"
-      data-wave-drop-overlay=""
+      data-testid="wave-drop-overlay"
       aria-hidden={isPresent ? undefined : true}
       inert={isPresent ? undefined : true}
       initial={reduceMotion ? false : dropOverlayOffset}

@@ -246,7 +246,7 @@ export default function PhoneWaveTabs({
               ref={indicatorRef}
               aria-hidden="true"
               className={UNDERLINE_TAB_INDICATOR_CLASSES}
-              data-wave-tab-indicator=""
+              data-testid="wave-tab-indicator"
               style={{ opacity: 0 }}
             />
           )}

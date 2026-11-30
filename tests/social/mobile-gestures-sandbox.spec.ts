@@ -19,6 +19,7 @@ import {
 } from "../support/localSandbox";
 import { installSurfaceSimulation } from "../support/surfaceSimulation";
 import { longPressMessage } from "../support/longPressMessage";
+import { expectUrlState } from "../support/urlState";
 
 const WAVE = "00000000-0000-4000-8000-000000000529";
 const DM = "00000000-0000-4000-8000-000000000532";
@@ -253,9 +254,9 @@ for (const platform of ["ios", "android"] as const) {
         );
         await openWave(page);
         const surface = page.getByTestId("wave-swipe-surface");
-        const chat = surface.locator(
-          '[data-wave-drops-scroll-container="true"]'
-        );
+        const chat = page
+          .getByTestId("wave-swipe-surface")
+          .locator('[data-wave-drops-scroll-container="true"]');
         await expect
           .poll(() =>
             chat.evaluate((node) => node.scrollHeight - node.clientHeight)
@@ -275,7 +276,7 @@ for (const platform of ["ios", "android"] as const) {
           url.searchParams.set("drop", dropId);
           history.pushState(null, "", url);
         }, drop.id);
-        const overlay = page.locator("[data-wave-drop-overlay]");
+        const overlay = page.getByTestId("wave-drop-overlay");
         await expect(overlay).toHaveCSS("opacity", "1");
         await expect(surface).toHaveAttribute("inert", "");
         await overlay
@@ -283,10 +284,11 @@ for (const platform of ["ios", "android"] as const) {
           .tap();
         await expect(overlay).toHaveCount(0);
         await expect(surface).not.toHaveAttribute("inert", "");
-        await expect(page).toHaveURL(
-          new RegExp(`/waves/${WAVE}(?:\\?[^#]+)?$`)
+        await expectUrlState(
+          page,
+          (url) =>
+            url.pathname === `/waves/${WAVE}` && !url.searchParams.has("drop")
         );
-        expect(new URL(page.url()).searchParams.has("drop")).toBe(false);
         expect(await scroll.evaluate((element) => element.isConnected)).toBe(
           true
         );
