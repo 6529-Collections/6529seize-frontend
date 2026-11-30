@@ -8,7 +8,7 @@
 }
 
 .row:is([data-pin-holding], [data-pin-dragging]) > .surface {
-  --pinned-row-lift-fill: theme(colors.iron.900);
+  --pinned-row-lift-fill: theme(colors.iron.950);
   --pinned-row-lift-radius: theme(borderRadius.xl);
   background-color: var(--pinned-row-lift-fill);
   border-radius: var(--pinned-row-lift-radius);
