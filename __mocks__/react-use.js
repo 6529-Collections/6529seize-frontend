@@ -8,4 +8,5 @@ module.exports = {
   createBreakpoint: jest.fn(() => () => 'LG'),
   useIntersection: jest.fn(() => ({ isIntersecting: true })),
   useDebounce: jest.fn((value) => value),
+  useCopyToClipboard: jest.fn(() => [{}, jest.fn()]),
 };

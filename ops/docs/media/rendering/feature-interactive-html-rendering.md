@@ -19,6 +19,8 @@
 - `Submit Work to The Memes` modal (`/waves/{waveId}`), Artwork step,
   `Interactive HTML` tab preview.
 - Home `Latest Drop` artwork (`/`) when the NFT animation format is HTML.
+- The details of a Memes submission (single-drop view), where the
+  `Source address` section shows the address the artist submitted.
 
 ## Entry Points
 
@@ -75,6 +77,17 @@
    remaining approved gateways before giving up. Touch devices can still
    require `Tap to load`.
 
+9. Memes submission details: when the artwork is interactive HTML
+   (`text/html` or `application/xhtml+xml`) and its stored address is an
+   Arweave or IPFS address, the details section shows a `Source address`
+   section with that address exactly as submitted, for example
+   `ar://<transaction-id>`, `ipfs://<cid>/index.html`, or
+   `https://arweave.net/<transaction-id>`. The address is plain, selectable
+   text that wraps on narrow screens, not a link. A `Copy` button copies the
+   full address and a status message (`Source address copied`) confirms it.
+   The sandbox banner over the artwork still shows only the host it loads
+   from.
+
 ## Common Scenarios
 
 - The Memes #445, **Red Light, Green Light** by Meebits x DocLove, uses a
@@ -120,6 +133,9 @@
   visible until `Tap to load` activates the iframe.
 - Shared renderer drops invalid canonical URLs without an inline card-level
   error.
+- The `Source address` section appears only for recognised Arweave and IPFS
+  addresses (`ar://`, `ipfs://`, or an https Arweave/IPFS gateway URL). Other
+  stored values, other schemes, and non-HTML artwork show no section.
 - `Latest Drop` NFT animation path does not use the same canonicalization and
   host-banner flow as shared sandboxed renderers.
 
