@@ -171,7 +171,7 @@ export default function ProxyCreateTargetSearch({
           </div>
           {!!filteredProfiles.length && (
             <ComboboxOptions
-              className={`tw-mt-1 tw-w-full tw-list-none tw-p-0 focus:tw-outline-none lg:tw-absolute lg:tw-z-10 lg:tw-mt-1.5 lg:tw-max-h-72 lg:tw-overflow-auto lg:tw-rounded-lg lg:tw-bg-iron-900 lg:tw-p-1.5 lg:tw-shadow-lg lg:tw-ring-1 lg:tw-ring-white/10 ${DROPDOWN_LISTBOX_FOCUS_CLASSES}`}
+              className={`tw-mt-1 tw-w-full tw-list-none tw-p-0 lg:tw-absolute lg:tw-z-10 lg:tw-mt-1.5 lg:tw-max-h-72 lg:tw-overflow-auto lg:tw-rounded-lg lg:tw-bg-iron-900 lg:tw-p-1.5 lg:tw-shadow-lg lg:tw-ring-1 lg:tw-ring-white/10 ${DROPDOWN_LISTBOX_FOCUS_CLASSES}`}
             >
               {filteredProfiles.map((profile) => (
                 <ComboboxOption
