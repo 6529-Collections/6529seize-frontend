@@ -63,9 +63,10 @@ function withLowV(signature: Hex): Hex {
 
 /** The same signature with s above half the curve order (and v flipped): it recovers to the same signer. */
 function withHighS(signature: Hex): Hex {
-  const s = BigInt(`0x${signature.slice(66, 130)}`);
-  const v = Number.parseInt(signature.slice(130), 16);
-  return `${signature.slice(0, 66)}${(SECP256K1_ORDER - s).toString(16).padStart(64, "0")}${(v === 27 ? 28 : 27).toString(16)}` as Hex;
+  const s: bigint = BigInt(`0x${signature.slice(66, 130)}`);
+  const highS: bigint = SECP256K1_ORDER - s;
+  const flippedV: number = Number.parseInt(signature.slice(130), 16) === 27 ? 28 : 27;
+  return `${signature.slice(0, 66)}${highS.toString(16).padStart(64, "0")}${flippedV.toString(16)}` as Hex;
 }
 
 function file(collaborator: Address, signature: Hex, overrides: Partial<ConsentFile> = {}): ConsentFile {

@@ -59,8 +59,8 @@ const HALF_ORDER = 0x7fffffffffffffffffffffffffffffff5d576e7357a4501ddfe92f46681
  */
 export function isContractSignature(signature: Hex): boolean {
   if (!/^0x[0-9a-fA-F]{130}$/.test(signature)) return false;
-  const s = BigInt(`0x${signature.slice(66, 130)}`);
-  const v = Number.parseInt(signature.slice(130, 132), 16);
+  const s: bigint = BigInt(`0x${signature.slice(66, 130)}`);
+  const v: number = Number.parseInt(signature.slice(130, 132), 16);
   return (v === 27 || v === 28) && s <= HALF_ORDER;
 }
 
