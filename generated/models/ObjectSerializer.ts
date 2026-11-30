@@ -291,7 +291,13 @@ export * from '../models/ApiConsolidatedTdhMetricsContent';
 export * from '../models/ApiConsolidatedTdhMetricsPage';
 export * from '../models/ApiConsolidatedTdhMetricsSort';
 export * from '../models/ApiConsolidatedTdhView';
+export * from '../models/ApiConsolidation';
 export * from '../models/ApiConsolidationPolicy';
+export * from '../models/ApiConsolidationRegistration';
+export * from '../models/ApiConsolidationRegistrationsPage';
+export * from '../models/ApiConsolidationWalletsPage';
+export * from '../models/ApiConsolidationsForWalletResponse';
+export * from '../models/ApiConsolidationsPage';
 export * from '../models/ApiContentModerationAuditEntry';
 export * from '../models/ApiContentModerationBlockActivityItem';
 export * from '../models/ApiContentModerationDropDecisionRequest';
@@ -1348,7 +1354,13 @@ import { ApiConsolidatedTdhMetricsContent } from '../models/ApiConsolidatedTdhMe
 import { ApiConsolidatedTdhMetricsPage } from '../models/ApiConsolidatedTdhMetricsPage';
 import { ApiConsolidatedTdhMetricsSort } from '../models/ApiConsolidatedTdhMetricsSort';
 import { ApiConsolidatedTdhView } from '../models/ApiConsolidatedTdhView';
+import { ApiConsolidation } from '../models/ApiConsolidation';
 import { ApiConsolidationPolicy } from '../models/ApiConsolidationPolicy';
+import { ApiConsolidationRegistration } from '../models/ApiConsolidationRegistration';
+import { ApiConsolidationRegistrationsPage } from '../models/ApiConsolidationRegistrationsPage';
+import { ApiConsolidationWalletsPage } from '../models/ApiConsolidationWalletsPage';
+import { ApiConsolidationsForWalletResponseClass } from '../models/ApiConsolidationsForWalletResponse';
+import { ApiConsolidationsPage } from '../models/ApiConsolidationsPage';
 import { ApiContentModerationAuditEntry } from '../models/ApiContentModerationAuditEntry';
 import { ApiContentModerationBlockActivityItem , ApiContentModerationBlockActivityItemActionEnum           } from '../models/ApiContentModerationBlockActivityItem';
 import { ApiContentModerationDropDecisionRequest, ApiContentModerationDropDecisionRequestDecisionEnum    } from '../models/ApiContentModerationDropDecisionRequest';
@@ -2704,7 +2716,13 @@ let typeMap: {[index: string]: any} = {
     "ApiConsolidatedTdh": ApiConsolidatedTdh,
     "ApiConsolidatedTdhMetrics": ApiConsolidatedTdhMetrics,
     "ApiConsolidatedTdhMetricsPage": ApiConsolidatedTdhMetricsPage,
+    "ApiConsolidation": ApiConsolidation,
     "ApiConsolidationPolicy": ApiConsolidationPolicy,
+    "ApiConsolidationRegistration": ApiConsolidationRegistration,
+    "ApiConsolidationRegistrationsPage": ApiConsolidationRegistrationsPage,
+    "ApiConsolidationWalletsPage": ApiConsolidationWalletsPage,
+    "ApiConsolidationsForWalletResponse": ApiConsolidationsForWalletResponseClass,
+    "ApiConsolidationsPage": ApiConsolidationsPage,
     "ApiContentModerationAuditEntry": ApiContentModerationAuditEntry,
     "ApiContentModerationBlockActivityItem": ApiContentModerationBlockActivityItem,
     "ApiContentModerationDropDecisionRequest": ApiContentModerationDropDecisionRequest,
