@@ -13569,6 +13569,128 @@ paths:
                 type: array
                 items:
                   $ref: "#/components/schemas/ApiFeedItem"
+  /gas/collection/{collection_type}:
+    get:
+      tags:
+        - Gas
+      summary: Get gas fees by token for a collection
+      description: >-
+        Returns historical Ethereum gas fees attributed to each NFT in The Memes
+        or Meme Lab, ordered by token ID. Date and block bounds apply together
+        to the transactions used in the totals. NFTs with no matching
+        transactions have zero gas.
+      operationId: getCollectionGas
+      security: []
+      parameters:
+        - name: collection_type
+          in: path
+          required: true
+          description: >-
+            Collection to report on. Use memes for The Memes or memelab for Meme
+            Lab.
+          schema:
+            type: string
+            enum:
+              - memes
+              - memelab
+        - name: primary
+          in: query
+          description: >-
+            Set to true for mint and primary distribution gas. Primary transfers
+            include those from the zero address or Manifold and transfers of
+            Meme Lab token 12 from the ACK deployer. The default reports
+            secondary transfer gas.
+          schema:
+            type: boolean
+            default: false
+        - name: artist
+          in: query
+          description: Filter NFTs by a credited artist name.
+          schema:
+            type: string
+            maxLength: 200
+        - name: from_date
+          in: query
+          description: >-
+            Inclusive start of the transaction date range. Accepts YYYY-MM-DD
+            for the start of a day or an ISO-style date and time.
+          schema:
+            type: string
+            example: "2026-01-01"
+        - name: to_date
+          in: query
+          description: >-
+            Inclusive last transaction day. Accepts YYYY-MM-DD or an ISO-style
+            date and time, which is interpreted as a UTC calendar date.
+          schema:
+            type: string
+            example: "2026-01-31"
+        - name: from_block
+          in: query
+          description: Inclusive start block. Zero and non-integer values are ignored.
+          schema:
+            type: integer
+        - name: to_block
+          in: query
+          description: Inclusive end block. Zero and non-integer values are ignored.
+          schema:
+            type: integer
+        - name: download
+          in: query
+          description: Set to true to download CSV. The default returns JSON.
+          schema:
+            type: boolean
+            default: false
+      responses:
+        "200":
+          description: Collection gas report
+          headers:
+            Content-Disposition:
+              description: >-
+                CSV attachment named gas_memes.csv or gas_memelab.csv when
+                download is true.
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ApiCollectionGasRow"
+            text/csv:
+              schema:
+                type: string
+                format: binary
+                description: >-
+                  CSV with token_id, contract, name, artist, and gas columns
+                  when rows match.
+        "400":
+          description: Invalid date or artist filter
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+        "401":
+          description: >-
+            When the deployment enables the API password gate, send a valid
+            password in the `x-6529-auth` header.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+        "404":
+          description: Unknown collection
+          content:
+            text/html:
+              schema:
+                type: string
+                example: Not found
+        "500":
+          description: The server could not generate the report
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /groups:
     get:
       tags:
@@ -28471,6 +28593,34 @@ components:
           type: string
           pattern: ^(0|[1-9][0-9]{0,77})$
           maxLength: 78
+    ApiCollectionGasRow:
+      type: object
+      additionalProperties: false
+      required:
+        - token_id
+        - contract
+        - name
+        - artist
+        - thumbnail
+        - gas
+      properties:
+        token_id:
+          type: integer
+          format: int32
+        contract:
+          type: string
+        name:
+          type: string
+          nullable: true
+        artist:
+          type: string
+        thumbnail:
+          type: string
+          nullable: true
+        gas:
+          type: number
+          format: double
+          description: Total attributed gas fees in ETH.
     ApiCollectKind:
       type: string
       enum:
