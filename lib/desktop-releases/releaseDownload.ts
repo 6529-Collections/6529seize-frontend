@@ -1,4 +1,5 @@
 import {
+  decodeSegment,
   downloadResponseParams,
   findListedFile,
   type ReleaseDownloadResult,
@@ -9,7 +10,11 @@ import {
 } from "@/lib/validator-page/releasesBucket";
 
 import { getDesktopReleasesLocation } from "./releaseList";
-import { getDesktopReleases, getNewestDesktopRelease } from "./releases";
+import {
+  getDesktopReleases,
+  getNewestDesktopRelease,
+  type DesktopRelease,
+} from "./releases";
 
 /** A presigned URL works this long after the redirect. */
 const DOWNLOAD_URL_TTL_SECONDS = 300;
@@ -21,11 +26,35 @@ const INLINE_TYPES: Readonly<Record<string, string>> = {
 };
 
 /**
- * Finds a file of the newest release in 6529 Desktop's verified list and
- * presigns it from the Desktop releases bucket, at
- * `releases/<version>/<file>`. A path names `<file>`, or `<version>/<file>`
- * with the newest release's version. A file the list does not name is
- * never fetched, so the path cannot reach any other object in the bucket.
+ * The release a download path names. `<file>` names the newest release.
+ * `<version>/<file>` names the release with exactly that version: the
+ * newest, or an older one the list still lists and does not list as unsafe
+ * (`unsafe_versions`). 6529 Desktop's Windows updater fetches its own
+ * version's installer this way while a newer release is out.
+ */
+function releaseForPath(
+  releases: readonly DesktopRelease[],
+  segments: readonly string[]
+): DesktopRelease | undefined {
+  const newest = getNewestDesktopRelease(releases);
+  if (!newest || segments.length !== 2) {
+    return newest;
+  }
+  const version = decodeSegment(segments[0]);
+  if (version === newest.version) {
+    return newest;
+  }
+  return releases.find(
+    (release) => release.version === version && release.unsafeReason === null
+  );
+}
+
+/**
+ * Finds a file of a release in 6529 Desktop's verified list and presigns it
+ * from the Desktop releases bucket, at `releases/<version>/<file>`. A path
+ * names `<file>` of the newest release, or `<version>/<file>` of a listed
+ * release (see `releaseForPath`). A file the release does not list is never
+ * fetched, so the path cannot reach any other object in the bucket.
  */
 export async function resolveDesktopDownload(
   segments: readonly string[]
@@ -34,7 +63,7 @@ export async function resolveDesktopDownload(
   if (state === "error") {
     return { state: "unavailable" };
   }
-  const release = getNewestDesktopRelease(releases);
+  const release = releaseForPath(releases, segments);
   const fileName = release ? findListedFile(release, segments) : null;
   if (!release || !fileName) {
     return { state: "not-found" };
