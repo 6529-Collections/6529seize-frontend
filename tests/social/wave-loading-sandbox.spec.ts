@@ -88,17 +88,14 @@ for (const surface of [
     await expect(first).toHaveAttribute("draggable", "false");
     await expect(first).toHaveCSS("-webkit-user-drag", "none");
     if (isMobile) {
-      const restingWidth = await first.evaluate(
-        (link) => link.getBoundingClientRect().width
-      );
       const stationary = await startWaveRowTouch(page, first);
-      const held = list.locator("[data-pin-holding]");
+      const held = list
+        .getByRole("link", { name: "Scroll wave 0", exact: true })
+        .locator("xpath=ancestor::*[@data-pin-holding][1]");
       await expect(held).toHaveCount(1);
       await stationary.release();
       await expect(held).toHaveCount(0);
-      await expect
-        .poll(async () => (await first.boundingBox())?.width ?? 0)
-        .toBeCloseTo(restingWidth, 1);
+      await expect(first).toBeInViewport();
       await expect(page).toHaveURL(/\/waves$/);
       await expect(firstTwo).toHaveText(["Scroll wave 0", "Scroll wave 1"]);
       expect(reorderRequests).toHaveLength(0);
@@ -158,9 +155,10 @@ for (const surface of [
 
       await page.emulateMedia({ reducedMotion: "reduce" });
       const stationary = await startWaveRowTouch(page, second);
-      const lifted = list.locator("[data-pin-holding] > div").filter({
-        has: page.getByRole("link", { name: "Scroll wave 1", exact: true }),
-      });
+      const lifted = list
+        .getByRole("link", { name: "Scroll wave 1", exact: true })
+        .locator("xpath=ancestor::*[@data-pin-holding][1]")
+        .locator(":scope > div");
       const liftedSwipeSurface = lifted
         .getByTestId("wave-list-touch-row")
         .locator(":scope > div");

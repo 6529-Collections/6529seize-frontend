@@ -365,7 +365,11 @@ function E2eeConversationRow({
           pinned ? t(locale, "e2ee.list.pinnedChat", { title }) : title
         }
         title={title}
-        className={`tw-relative tw-flex tw-justify-center tw-rounded-lg tw-p-2 tw-no-underline focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400 ${rowClass}`}
+        className={clsx(
+          "tw-relative tw-flex tw-justify-center tw-rounded-lg tw-p-2 tw-no-underline focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400",
+          rowClass,
+          sortable && lift["collapsedLink"]
+        )}
       >
         <ConversationAvatar
           conversation={conversation}

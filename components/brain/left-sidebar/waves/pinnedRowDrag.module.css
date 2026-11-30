@@ -15,6 +15,10 @@
   @apply tw-shadow-[0_8px_24px_rgba(0,0,0,0.5)] motion-safe:tw-scale-[1.02];
 }
 
+.row:is([data-pin-holding], [data-pin-dragging]) > .surface > .collapsedLink {
+  background-color: transparent;
+}
+
 /* The opaque swipe layer covers the lift surface on touch screens. */
 .waveSwipeSurface {
   background-color: var(
