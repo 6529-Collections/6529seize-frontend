@@ -234,6 +234,43 @@
       ]
     },
     {
+      "id": "media.interactive-source-address",
+      "kind": "ui_affordance",
+      "title": "See and copy the Arweave or IPFS address of interactive artwork",
+      "aliases": [
+        "Arweave link missing",
+        "where is my ar:// link",
+        "IPFS address of my submission",
+        "copy HTML artwork address"
+      ],
+      "keywords": [
+        "interactive",
+        "HTML",
+        "Arweave",
+        "IPFS",
+        "ar://",
+        "ipfs://",
+        "source address",
+        "copy"
+      ],
+      "facts": [
+        "Open a Memes submission whose artwork is interactive HTML. Its details show a Source address section: where the artwork file is stored, to copy into an Arweave or IPFS tool. It shows the address the artist submitted, for example ar://<transaction-id>, ipfs://<cid>/index.html or https://arweave.net/<transaction-id>.",
+        "The address is plain text, not a link: selecting or copying it doesn’t open it, and on 6529.io the artwork plays only inside its sandboxed frame. Select it, or use Copy. Source address copied confirms the copy. If the browser blocks copying and shows its own copy prompt instead, the page says Couldn’t confirm the copy. Select the address to copy it.",
+        "The banner over the artwork shows only the host the artwork loads from, which can be the 6529 media host rather than the address that was submitted.",
+        "The section appears only for recognised Arweave and IPFS addresses on interactive HTML artwork."
+      ],
+      "canonical_path": "/waves",
+      "link_label": "Open Waves",
+      "related_paths": ["/the-memes"],
+      "tags": ["media", "interactive", "memes"],
+      "source_refs": [
+        "components/waves/drop/MemesDropSourceAddress.tsx",
+        "components/waves/drop/MemesDropDetailsSection.tsx",
+        "components/common/SandboxedExternalIframe.tsx",
+        "ops/docs/media/rendering/feature-interactive-html-rendering.md"
+      ]
+    },
+    {
       "id": "media.video-player",
       "kind": "ui_affordance",
       "title": "Video playback controls and timeline",
