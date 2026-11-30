@@ -486,6 +486,12 @@ it("restores a browser Back entry while a draft awaits discard confirmation", as
   );
   fireEvent.click(screen.getByText("Open mobile information"));
   fireEvent.click(screen.getByText("Open configuration editor"));
+  const editorEntry = window.history.state;
+  window.history.pushState({ ...editorEntry, mobileForm: "members" }, "");
+  window.history.back();
+  await waitFor(() => expect(window.history.state).toEqual(editorEntry));
+  expect(guard).not.toHaveBeenCalled();
+  expect(screen.getByText("Edit links")).toBeVisible();
   window.history.back();
   await waitFor(() => expect(guard).toHaveBeenCalledTimes(1));
   await waitFor(() =>
