@@ -6,9 +6,9 @@ import type { ProfileFixture } from "@/lib/museum/onchain/fixture";
 import type { CidFetcher } from "@/lib/museum/onchain/ipfs";
 
 /**
- * Fifteen records of the profile-v1 Museum release, as exact payload bytes,
- * and the text one of them names. The registry is the release's placeholder
- * address, which is also what the declaration states.
+ * Fifteen records of the profile-v1.1 Museum release in the v1.0.0-beta.1
+ * Sepolia registry, as exact payload bytes, and the text one of them names.
+ * The registry is the one the declaration states.
  */
 const ROOT = path.join(__dirname);
 

@@ -58,8 +58,6 @@ import { getWavePathRoute } from "@/helpers/navigation.helpers";
 import { useWaveViewMode } from "@/hooks/useWaveViewMode";
 import { useWave } from "@/hooks/useWave";
 import type { ApiDrop } from "@/generated/models/ApiDrop";
-import { ApiDropType } from "@/generated/models/ApiDropType";
-import { areSameProfileIdentity } from "@/helpers/ProfileHelpers";
 import useDeviceInfo from "@/hooks/useDeviceInfo";
 import { getDropQueryKey } from "@/services/api/drop-api";
 import { markMobileLaunchStep } from "@/utils/monitoring/mobileLaunchTiming";
@@ -88,7 +86,11 @@ import {
 } from "./waveDropAction.helpers";
 import { getWaveReplyEligibility } from "@/helpers/waves/wave-chat-replies.helpers";
 import WavesMoveNotice from "@/components/waves-move/WavesMoveNotice";
+import ViewsBelowNotice from "./layout/ViewsBelowNotice";
+import { useElementHeight } from "./layout/useElementHeight";
 import { WavesMoveScope } from "@/components/waves-move/WavesMoveScope";
+import { useWavesWritesPaused } from "@/hooks/useWavesMovePhase";
+import { editPostRefusal } from "./editPostRequest";
 
 export interface MyStreamWaveProps {
   readonly waveId: string;
@@ -197,6 +199,11 @@ const MyStreamWaveContent: React.FC<MyStreamWaveProps> = ({
     dropId: requestedEditPostId,
     enabled: requestedEditPostId.length > 0,
   });
+  // A post with a poll can't be edited while its wave moves.
+  const pollEditsPaused = useWavesWritesPaused();
+  // The waves move notice sits above the views, which size themselves from
+  // the viewport, so each view is shortened by the notice's height.
+  const [noticeRef, noticeHeight] = useElementHeight();
 
   useEffect(() => {
     if (!requestedEditPostId || !requestedEditPost) {
@@ -211,21 +218,16 @@ const MyStreamWaveContent: React.FC<MyStreamWaveProps> = ({
         scroll: false,
       });
     };
-    const canEdit =
-      requestedEditPost.wave.id === waveId &&
-      requestedEditPost.drop_type !== ApiDropType.Participatory &&
-      !activeProfileProxy &&
-      areSameProfileIdentity({
-        left: requestedEditPost.author,
-        right: connectedProfile,
-      });
-
-    if (!canEdit) {
+    const refusal = editPostRefusal({
+      post: requestedEditPost,
+      waveId,
+      isProxy: !!activeProfileProxy,
+      connectedProfile,
+      pollEditsPaused,
+    });
+    if (refusal !== null) {
       clearEditRequest();
-      setToast({
-        type: "warning",
-        message: t(locale, "profileCuration.actions.authorOnly"),
-      });
+      setToast({ type: "warning", message: t(locale, refusal) });
       return;
     }
 
@@ -236,6 +238,7 @@ const MyStreamWaveContent: React.FC<MyStreamWaveProps> = ({
     connectedProfile,
     locale,
     pathname,
+    pollEditsPaused,
     requestedEditPost,
     requestedEditPostId,
     router,
@@ -723,10 +726,12 @@ const MyStreamWaveContent: React.FC<MyStreamWaveProps> = ({
         )}
 
         {!isDm && (
-          <WavesMoveNotice
-            className="tw-mx-2 tw-my-2 tw-shrink-0 sm:tw-mx-4"
-            wave={wave}
-          />
+          <div ref={noticeRef} className="tw-flow-root tw-shrink-0">
+            <WavesMoveNotice
+              className="tw-mx-2 tw-my-2 tw-shrink-0 sm:tw-mx-4"
+              wave={wave}
+            />
+          </div>
         )}
 
         {defaultNavigation.resolve &&
@@ -735,24 +740,26 @@ const MyStreamWaveContent: React.FC<MyStreamWaveProps> = ({
             <DefaultCompetitionState selection={defaultNavigation.selection} />
           )}
 
-        <div
-          className="tw-relative tw-min-h-0 tw-min-w-0 tw-flex-grow tw-overflow-hidden focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-[-2px] focus-visible:tw-outline-primary-400"
-          role={isApp && flat ? "region" : "tabpanel"}
-          tabIndex={-1}
-          aria-label={isApp && flat ? wave.name : undefined}
-          id={
-            activeCurationId
-              ? `my-stream-wave-tabpanel-curation-${activeCurationId}`
-              : getContentTabPanelId(activeContentTab)
-          }
-        >
-          <WaveChatActivity
-            active={activeTabContent === components[MyStreamWaveTab.CHAT]}
-            chat={components[MyStreamWaveTab.CHAT]}
+        <ViewsBelowNotice height={noticeHeight}>
+          <div
+            className="tw-relative tw-min-h-0 tw-min-w-0 tw-flex-grow tw-overflow-hidden focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-[-2px] focus-visible:tw-outline-primary-400"
+            role={isApp && flat ? "region" : "tabpanel"}
+            tabIndex={-1}
+            aria-label={isApp && flat ? wave.name : undefined}
+            id={
+              activeCurationId
+                ? `my-stream-wave-tabpanel-curation-${activeCurationId}`
+                : getContentTabPanelId(activeContentTab)
+            }
           >
-            {activeTabContent}
-          </WaveChatActivity>
-        </div>
+            <WaveChatActivity
+              active={activeTabContent === components[MyStreamWaveTab.CHAT]}
+              chat={components[MyStreamWaveTab.CHAT]}
+            >
+              {activeTabContent}
+            </WaveChatActivity>
+          </div>
+        </ViewsBelowNotice>
         <MemesArtSubmissionModal
           isOpen={isAppMemesSubmitModalOpen}
           wave={submissionWave ?? wave}
