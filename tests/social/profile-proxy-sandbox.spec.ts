@@ -324,6 +324,17 @@ async function expectTimeMenuBesideTrigger(
   menu: Locator,
   side: "above" | "below"
 ) {
+  // The menu is portalled to an absolutely positioned child of body. Its
+  // origin includes the reserved left scrollbar gutter on classic scrollbars.
+  const portalPageOffset = await trigger.evaluate(() => {
+    const origin = document.createElement("span");
+    origin.style.cssText = "position:absolute;left:0;top:0;visibility:hidden";
+    document.body.append(origin);
+    const offset = origin.getBoundingClientRect().left + window.scrollX;
+    origin.remove();
+    return offset;
+  });
+
   await expect
     .poll(async () => {
       const [button, panel] = await Promise.all([
@@ -332,7 +343,7 @@ async function expectTimeMenuBesideTrigger(
       ]);
       if (!button || !panel) return null;
       return {
-        leftOffset: Math.round(panel.x - button.x),
+        leftOffset: Math.round(panel.x - button.x - portalPageOffset),
         gap: Math.round(
           side === "below"
             ? panel.y - (button.y + button.height)
