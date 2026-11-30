@@ -1,5 +1,5 @@
 import Address from "@/components/address/Address";
-import type { Delegation } from "@/entities/IDelegation";
+import type { ApiWalletDelegation } from "@/generated/models/ApiWalletDelegation";
 import { areEqualAddresses } from "@/helpers/Helpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatInteger } from "@/i18n/format";
@@ -60,7 +60,7 @@ function getCollectionDisplay(collection: string) {
   return resolved ? resolved.title : collection;
 }
 
-function getDelegationKey(scope: string, delegation: Delegation) {
+function getDelegationKey(scope: string, delegation: ApiWalletDelegation) {
   return [
     scope,
     delegation.block,
@@ -160,7 +160,7 @@ function ConsolidationActionMessage(
 }
 
 function DelegationAddressCells(
-  props: Readonly<{ checkedAddress: string; delegation: Delegation }>
+  props: Readonly<{ checkedAddress: string; delegation: ApiWalletDelegation }>
 ) {
   return (
     <>
@@ -168,14 +168,14 @@ function DelegationAddressCells(
         <CheckedWalletAddress
           checkedAddress={props.checkedAddress}
           address={props.delegation.from_address}
-          display={props.delegation.from_display}
+          display={props.delegation.from_display ?? undefined}
         />
       </td>
       <td className={TABLE_CELL_CLASS}>
         <CheckedWalletAddress
           checkedAddress={props.checkedAddress}
           address={props.delegation.to_address}
-          display={props.delegation.to_display}
+          display={props.delegation.to_display ?? undefined}
         />
       </td>
       <td className={TABLE_CELL_CLASS}>
@@ -188,9 +188,9 @@ function DelegationAddressCells(
 function DelegationsResults(
   props: Readonly<{
     fetchedAddress: string;
-    delegations: Delegation[];
-    subDelegations: Delegation[];
-    activeDelegation: Delegation | undefined;
+    delegations: ApiWalletDelegation[];
+    subDelegations: ApiWalletDelegation[];
+    activeDelegation: ApiWalletDelegation | undefined;
     locale: SupportedLocale;
   }>
 ) {
@@ -298,7 +298,7 @@ function DelegationsResults(
                     wallets={[
                       props.activeDelegation.to_address as `0x${string}`,
                     ]}
-                    display={props.activeDelegation.to_display}
+                    display={props.activeDelegation.to_display ?? undefined}
                   />
                 </span>
                 <span>
@@ -534,9 +534,9 @@ export default function WalletCheckerResults(
   props: Readonly<{
     fetchedAddress: string;
     delegationsLoaded: boolean;
-    delegations: Delegation[];
-    subDelegations: Delegation[];
-    activeDelegation: Delegation | undefined;
+    delegations: ApiWalletDelegation[];
+    subDelegations: ApiWalletDelegation[];
+    activeDelegation: ApiWalletDelegation | undefined;
     consolidationsLoaded: boolean;
     consolidations: ConsolidationDisplay[];
     consolidatedWallets: ConsolidatedWallet[];
