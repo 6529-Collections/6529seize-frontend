@@ -359,7 +359,7 @@ describe("CurationWavePreviewCard", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("uses contained scrolling for created waves in the touch sheet variant", () => {
+  it("keeps created waves in the sheet’s single scrolling content flow", () => {
     useWavesMock.mockReturnValue({
       waves: [createCreatedWave()],
       isFetching: false,
@@ -387,19 +387,50 @@ describe("CurationWavePreviewCard", () => {
       ".tw-overflow-y-auto"
     );
 
-    expect(scrollContainer).not.toBeNull();
-    expect(createdWavesPanel).toHaveClass(
-      "tw-flex",
-      "tw-min-h-0",
-      "tw-flex-[1_1_14rem]",
-      "tw-flex-col"
+    expect(scrollContainer).toBeNull();
+    expect(createdWavesPanel).toHaveClass("tw-flex-none");
+  });
+
+  it("retains action focus across responsive footer moves without taking outside focus", () => {
+    useWavesMock.mockReturnValue({
+      waves: [createCreatedWave()],
+      isFetching: false,
+      isFetchingNextPage: false,
+      hasNextPage: false,
+      fetchNextPage: jest.fn(),
+      status: "success",
+      error: null,
+    });
+    const preview = (canExpandSideways: boolean) => (
+      <>
+        <button type="button">Outside preview</button>
+        <CurationWavePreviewCard
+          waveId="wave-1"
+          profileIdentity="alice"
+          hoverLayout={{ canExpandSideways, placement: "top", maxHeight: 800 }}
+        />
+      </>
     );
-    expect(scrollContainer as Element).toHaveClass(
-      "tw-min-h-0",
-      "tw-flex-1",
-      "tw-overflow-y-auto",
-      "tw-max-h-none"
-    );
+    const { rerender } = render(preview(true));
+    const toggle = screen.getByRole("button", { name: "Show all waves" });
+    toggle.focus();
+    fireEvent.click(toggle);
+    expect(screen.getByRole("button", { name: "Hide waves" })).toHaveFocus();
+
+    screen.getByRole("link", { name: "Open profile wave" }).focus();
+    rerender(preview(false));
+    expect(
+      screen.getByRole("link", { name: "Open profile wave" })
+    ).toHaveFocus();
+
+    screen.getByRole("button", { name: "Hide waves" }).focus();
+    rerender(preview(true));
+    expect(screen.getByRole("button", { name: "Hide waves" })).toHaveFocus();
+
+    const outside = screen.getByRole("button", { name: "Outside preview" });
+    outside.focus();
+    rerender(preview(false));
+    expect(outside).toHaveFocus();
   });
 
   it("omits the all-waves disclosure without a profile identity", () => {
