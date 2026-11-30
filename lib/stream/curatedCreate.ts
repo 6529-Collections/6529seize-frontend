@@ -1,7 +1,6 @@
 import {
   BaseError,
   ContractFunctionRevertedError,
-  zeroAddress,
   hashTypedData,
   keccak256,
   parseEventLogs,
@@ -27,7 +26,7 @@ import { getStreamClient } from "./client";
 import type { StoredFile } from "./content";
 import { cc0TextFileId, extrasDraft, fileIdOf, tokenIdFromStart, type CreateIo, type SigningIo, type WorkExtras } from "./create";
 import { assertRunWallet, assertSignedBy, CreateRunError, sendWithKeptSignature } from "./createErrors";
-import { SHARE_DENOMINATOR, itemProblems } from "./collaborators";
+import { itemProblems, splitDraft, type Collaborator } from "./collaborators";
 import { acceptanceTypedData, moveTypedData, type PackageAcceptance } from "./curatedSigning";
 import { profileDocHashOf, profileIdOf, walletProof } from "./independent";
 import { getStreamInstance } from "./instances";
@@ -275,30 +274,6 @@ async function checkCollaborators(args: {
     })
   );
   if (itemProblems(item).length > 0) throw new CreateRunError("invalidSplit", itemProblems(item).map((problem) => problem.rule).join(", "));
-}
-
-/** A credited collaborator and its share of the artist portion (out of 100,000), paid at its address. */
-export interface Collaborator {
-  readonly account: Address;
-  readonly share: number;
-}
-
-/**
- * The parties and payees for a work with collaborators: each collaborator is a
- * party paid at its address, the lead keeps the rest through its account.
- * Nothing extra for a work by one artist (the item builder's default).
- */
-function splitDraft(leadArtistId: bigint, collaborators: readonly Collaborator[] | undefined) {
-  if (!collaborators || collaborators.length === 0) return {};
-  const taken = collaborators.reduce((sum, entry) => sum + entry.share, 0);
-  if (taken >= SHARE_DENOMINATOR) throw new CreateRunError("invalidSplit", "the collaborators' shares leave the artist nothing");
-  return {
-    collaborators: collaborators.map((entry) => entry.account),
-    payees: [
-      ...collaborators.map((entry) => ({ artistId: 0n, account: entry.account, share: entry.share })),
-      { artistId: leadArtistId, account: zeroAddress, share: SHARE_DENOMINATOR - taken },
-    ],
-  };
 }
 
 /** The draft of a run's item, from what the page shows (pure, except the CC0 text file ID read). */

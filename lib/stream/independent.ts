@@ -133,7 +133,12 @@ export function registrationTypedData(account: Address, deadline: bigint) {
 }
 
 /** EIP-712: the account consents to `what` for the Independent Stream module. */
-export function consentTypedData(what: Hex) {
+/**
+ * An Accounts `Consent(subject, what)`: by default the listing consent, whose
+ * subject is the registry; an Independent collaborator's consent names the
+ * token contract as its subject.
+ */
+export function consentTypedData(what: Hex, subject?: Address) {
   return {
     domain: accountsDomain(),
     types: {
@@ -143,7 +148,7 @@ export function consentTypedData(what: Hex) {
       ],
     },
     primaryType: "Consent",
-    message: { subject: getStreamInstance().addresses.independentRegistry, what },
+    message: { subject: subject ?? getStreamInstance().addresses.independentRegistry, what },
   } as const;
 }
 

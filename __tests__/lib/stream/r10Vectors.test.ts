@@ -2,6 +2,7 @@ import { decodeAbiParameters, getAbiItem, keccak256, toBytes, type Hex } from "v
 
 import vectors from "@/__tests__/fixtures/stream/sepolia-r10-vectors.json";
 import { workFactsAbi } from "@/lib/stream/abis";
+import { independentConsentWhat } from "@/lib/stream/independentConsentRead";
 import { getStreamInstance } from "@/lib/stream/instances";
 import { itemHashOf, mediaHashOf, oneItemPackageRoot, type MediaFile, type PackageItem } from "@/lib/stream/item";
 
@@ -30,5 +31,9 @@ describe("r10 names and hashes", () => {
   it.each(vectors.media.map((entry, index) => [index, entry] as const))("hashes media list %i as the contract does", (_index, entry) => {
     const [media] = decodeAbiParameters([MEDIA], entry.encoded as Hex) as unknown as [MediaFile[]];
     expect(mediaHashOf(media)).toBe(entry.mediaHash);
+  });
+
+  it("computes an Independent collaborator's consent as the contract does", () => {
+    expect(independentConsentWhat(vectors.ids.independentConsentItem as Hex, vectors.ids.independentConsentRate)).toBe(vectors.ids.independentConsent);
   });
 });

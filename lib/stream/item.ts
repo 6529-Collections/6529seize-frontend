@@ -174,9 +174,9 @@ const INDEPENDENT_MINT_PARAMS = [
 ] as const;
 
 /** `abi.encode(IIndependentStream.IndependentMint)`: the request an Independent Stream start sends. */
-export function encodeIndependentMint(item: PackageItem, media: readonly MediaFile[]): Hex {
+export function encodeIndependentMint(item: PackageItem, media: readonly MediaFile[], consents: readonly Hex[] = []): Hex {
   return encodeAbiParameters(INDEPENDENT_MINT_PARAMS, [
-    { item, media, consents: [] },
+    { item, media, consents },
   ]);
 }
 

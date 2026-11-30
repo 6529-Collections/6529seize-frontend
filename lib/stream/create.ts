@@ -14,6 +14,7 @@ import {
 
 import { chainDeadline, deadlineStillUsable } from "./chainTime";
 import { artistIdFor } from "./accounts";
+import { itemProblems, splitDraft, type Collaborator } from "./collaborators";
 import { assertRunWallet, assertSignedBy, CreateRunError, sendWithKeptSignature } from "./createErrors";
 import { getStreamClient } from "./client";
 import { ENCODING_IDENTITY, toStoredFile, type StoredFile } from "./content";
@@ -26,6 +27,7 @@ import {
   registrationTypedData,
   walletProof,
 } from "./independent";
+import { gatherConsents } from "./independentConsentRead";
 import { getStreamInstance } from "./instances";
 import { encodeStartFile, START_FILE_MIME } from "./startFile";
 import { streamTx, type StreamTxRequest } from "./streamTx";
@@ -73,6 +75,8 @@ export interface IndependentWorkContext {
   /** Edition cap (0 = none), or null for a 1/1 only. */
   readonly editionCap: number | null;
   readonly extras?: WorkExtras | undefined;
+  /** Credited collaborators; each signs a consent before the sale can start. */
+  readonly collaborators?: readonly Collaborator[] | undefined;
   artistId?: bigint;
   primaryFileId?: Hex;
   recordFileId?: Hex;
@@ -171,6 +175,7 @@ async function prepareIndependentItem(context: IndependentWorkContext, artist: A
     recordFileId: context.recordFileId,
     cc0TextFileId: await cc0TextFileId(),
     ...extrasDraft(context.extras),
+    ...splitDraft(context.artistId, context.collaborators),
     edition: context.editionCap === null ? undefined : { maxCount: context.editionCap },
   };
   context.item = buildItem(draft);
@@ -257,6 +262,14 @@ export async function independentPreflight(context: IndependentWorkContext, acco
   assertRunWallet(context.artist, account);
   if (!context.item || !context.mediaList) await prepareIndependentItem(context, account);
   await mintedFromThisItem(context);
+  // Collaborator rules, before any paid upload: none is the artist's own account or listed twice.
+  if (context.collaborators && context.collaborators.length > 0) {
+    const ids = await Promise.all(context.collaborators.map((entry) => artistIdFor(entry.account)));
+    const lead = context.artistId ?? (await artistIdFor(account));
+    if (ids.some((id) => id === lead) || new Set(ids.map(String)).size !== ids.length || itemProblems(context.item!).length > 0) {
+      throw new CreateRunError("invalidSplit", "a collaborator is the artist's account or listed twice");
+    }
+  }
 }
 
 export async function startIndependentSale(context: IndependentWorkContext, io: CreateIo): Promise<boolean> {
@@ -267,11 +280,14 @@ export async function startIndependentSale(context: IndependentWorkContext, io: 
     context.tokenId = minted;
     return false;
   }
+  // Each collaborator's consent, in party order (none for a work by one artist).
+  const { consents, missing } = await gatherConsents(context.token, context.item!, context.royaltyRate);
+  if (missing.length > 0) throw new CreateRunError("waitingForParties", `${missing.length} collaborators have not consented yet`);
   const receipt = await io.send(streamTx({
     address: getStreamInstance().addresses.englishAuction,
     abi: englishAuctionAbi,
     functionName: "start",
-    args: [context.token, encodeIndependentMint(context.item!, context.mediaList!)],
+    args: [context.token, encodeIndependentMint(context.item!, context.mediaList!, consents)],
   }));
   const tokenId = tokenIdFromStart(receipt, context.token);
   if (tokenId === null) throw new CreateRunError("failed", "no SaleStarted");

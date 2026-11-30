@@ -24,7 +24,8 @@ import { getStreamInstance } from "@/lib/stream/instances";
 import { encodeStreamMint } from "@/lib/stream/item";
 import { payoutOf } from "@/lib/stream/money";
 import { findPendingPackages, type PendingPackage } from "@/lib/stream/packageFile";
-import { readStartPreview } from "@/lib/stream/startFile";
+import { signIndependentConsent } from "@/lib/stream/independentConsent";
+import { findConsentRequests, readStartPreview, type PendingStart } from "@/lib/stream/startFile";
 
 import { formatShare } from "./format";
 import { CARD, LABEL } from "./OneOfOnePanel";
@@ -60,10 +61,13 @@ function PayeeLine({ payee }: { readonly payee: PendingPackage["item"]["payees"]
 }
 
 /** The work's picture, title, lead artist and split, so a party sees what it accepts. */
-function PackageSummary({ pkg }: { readonly pkg: PendingPackage }) {
+/** What a party is shown before signing: a package (with who accepted) or an Independent start (consents). */
+type Summarized = Pick<PendingPackage, "item" | "media" | "itemHash"> & { readonly parties?: PendingPackage["parties"] | undefined };
+
+function PackageSummary({ pkg }: { readonly pkg: Summarized }) {
   const locale = useBrowserLocale();
   const preview = useQuery({
-    queryKey: [...KEY, "packagePreview", pkg.packageRoot],
+    queryKey: [...KEY, "packagePreview", pkg.itemHash],
     queryFn: () => readStartPreview(pkg),
     staleTime: Infinity,
   });
@@ -94,7 +98,7 @@ function PackageSummary({ pkg }: { readonly pkg: PendingPackage }) {
           ))}
         </ul>
         <ul className="tw-m-0 tw-mt-2 tw-flex tw-list-none tw-flex-col tw-gap-1 tw-p-0 tw-text-xs tw-text-iron-500">
-          {pkg.parties.map((party) => (
+          {(pkg.parties ?? []).map((party) => (
             <li key={party.account}>
               <StreamIdentity address={party.account} />{" "}
               {party.accepted ? t(locale, "streamSepolia.pending.accepted") : t(locale, "streamSepolia.pending.notYet")}
@@ -188,6 +192,53 @@ function StartCard({ pkg }: { readonly pkg: PendingPackage }) {
           }}
         />
       </div>
+    </section>
+  );
+}
+
+/**
+ * Independent works naming this wallet as a collaborator that wait for its
+ * consent: the same summary, then one signature, passed on as a consent file.
+ */
+function ConsentCard({ start }: { readonly start: PendingStart }) {
+  const locale = useBrowserLocale();
+  const [context] = useState<object>(() => ({}));
+  const steps: Step<object>[] = [
+    {
+      id: "consent",
+      label: t(locale, "streamSepolia.pending.step.consent"),
+      help: t(locale, "streamSepolia.pending.step.consentHelp"),
+      run: (_ctx, io) => signIndependentConsent({ token: start.token, item: start.item, io }),
+    },
+  ];
+  return (
+    <section className={CARD} aria-label={t(locale, "streamSepolia.pending.consentTitle")}>
+      <PackageSummary pkg={start} />
+      <div className="tw-mt-4">
+        <StepRunner steps={steps} context={context} startLabel={t(locale, "streamSepolia.pending.consent")} />
+      </div>
+    </section>
+  );
+}
+
+/** Independent works waiting for this wallet's consent as a collaborator. */
+export function ConsentRequests({ viewer }: { readonly viewer: Address }) {
+  const locale = useBrowserLocale();
+  const requests = useQuery({
+    queryKey: [...KEY, "consentRequests", viewer.toLowerCase()],
+    queryFn: () => findConsentRequests(viewer),
+    refetchInterval: 30_000,
+  });
+  if (!requests.data || requests.data.length === 0) return null;
+  return (
+    <section aria-labelledby="stream-consent-requests" className="tw-flex tw-flex-col tw-gap-3">
+      <h2 id="stream-consent-requests" className={LABEL}>
+        {t(locale, "streamSepolia.pending.consentTitle")}
+      </h2>
+      <p className="tw-m-0 tw-text-sm tw-text-iron-400">{t(locale, "streamSepolia.pending.consentHelp")}</p>
+      {requests.data.map((start) => (
+        <ConsentCard key={start.itemHash} start={start} />
+      ))}
     </section>
   );
 }

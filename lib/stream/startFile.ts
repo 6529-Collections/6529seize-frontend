@@ -4,11 +4,13 @@ import {
   encodeAbiParameters,
   getAbiItem,
   hexToBytes,
+  isAddressEqual,
   type Address,
   type Hex,
 } from "viem";
 
 import { getStreamClient } from "./client";
+import { gatherConsents } from "./independentConsentRead";
 import { getStreamInstance } from "./instances";
 import { decodeIndependentMint, decodeStreamMint, encodeIndependentMint, itemHashOf, mediaMatchesItem, type MediaFile, type PackageItem } from "./item";
 import { mediaDataUrl } from "./content";
@@ -154,11 +156,24 @@ export async function findStartableItems(): Promise<PendingStart[]> {
             .catch(() => null)
     )
   );
-  const approved = candidates.filter((entry, index) => {
+  const usable = candidates.filter((entry, index) => {
     if (entry.kind === "curated") return true;
     const approval = approvals[index];
     return !!approval && approval.approved && !approval.used;
   });
+  // An Independent work with collaborators starts only with every consent, in party order.
+  const withConsents = await Promise.all(
+    usable.map(async (entry) => {
+      if (entry.kind === "curated" || entry.item.parties.length < 2) return entry;
+      const approval = approvals[candidates.indexOf(entry)]!;
+      const { consents, missing } = await gatherConsents(entry.token, entry.item, approval.royaltyRate).catch(() => ({
+        consents: [],
+        missing: [entry.token],
+      }));
+      return missing.length > 0 ? null : { ...entry, request: encodeIndependentMint(entry.item, entry.media, consents) };
+    })
+  );
+  const approved = withConsents.filter((entry): entry is PendingStart => entry !== null);
   // Offer only starts the contracts would accept right now (a curated one checks the signed move too).
   const simulated = await Promise.all(
     approved.map((entry) =>
@@ -197,4 +212,43 @@ export async function readStartPreview(start: Pick<PendingStart, "item" | "media
   }
   const image = primary?.mimeType.startsWith("image/") ? mediaDataUrl(primary.bytes, primary.mimeType) : null;
   return { title, image };
+}
+
+/**
+ * Independent works waiting for this wallet's consent: approved, not minted,
+ * naming the wallet as a collaborator, with no consent of its stored yet.
+ */
+export async function findConsentRequests(viewer: Address): Promise<PendingStart[]> {
+  const instance = getStreamInstance();
+  const client = getStreamClient();
+  const manifests = await scanLogs({ address: instance.addresses.contentStore, event: MANIFEST_REGISTERED });
+  const files = manifests.filter((log) => log.args.mimeType === START_FILE_MIME && log.args.length <= 8_192n);
+  const decoded = await Promise.all(
+    files.map(async (log) => {
+      const data = await client
+        .readContract({ address: instance.addresses.contentStore, abi: contentStoreAbi, functionName: "read", args: [log.args.fileId, 0n, log.args.length] })
+        .catch(() => null);
+      return data ? decodeStartFile(data) : null;
+    })
+  );
+  const mine = decoded.filter(
+    (entry): entry is PendingStart =>
+      !!entry && entry.item.parties.slice(1).some((party) => isAddressEqual(party.account, viewer))
+  );
+  const open = await Promise.all(
+    mine.map(async (entry) => {
+      const approval = await client
+        .readContract({ address: instance.addresses.independentRegistry, abi: independentRegistryAbi, functionName: "itemOf", args: [entry.token, entry.itemHash] })
+        .catch(() => null);
+      if (!approval?.approved || approval.used) return null;
+      const { missing } = await gatherConsents(entry.token, entry.item, approval.royaltyRate);
+      return missing.some((account) => isAddressEqual(account, viewer)) ? entry : null;
+    })
+  );
+  const seen = new Set<Hex>();
+  return open.filter((entry): entry is PendingStart => {
+    if (!entry || seen.has(entry.itemHash)) return false;
+    seen.add(entry.itemHash);
+    return true;
+  });
 }

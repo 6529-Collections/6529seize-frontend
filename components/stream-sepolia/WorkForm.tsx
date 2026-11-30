@@ -9,6 +9,7 @@ import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/stream-sepolia";
 import { MAX_MEDIA_BYTES, MAX_PREVIEW_BYTES, prepareMedia } from "@/lib/stream/content";
 import { parseShare, type CollaboratorDraft } from "@/lib/stream/collaborators";
+import { getStreamInstance } from "@/lib/stream/instances";
 import { collaboratorsReady, MAX_LICENSE_TEXT_BYTES, parseCap, parseRoyalty, parseSpdxId, type Draft } from "@/lib/stream/createDraft";
 
 import { FIELD_LABEL, HINT } from "./createShared";
@@ -214,7 +215,15 @@ const SMALL_BUTTON =
  * artist portion, paid at their own address. Each accepts the work from their
  * Activity page before the sale can start.
  */
-function CollaboratorsField({ draft, onChange }: { readonly draft: Draft; readonly onChange: (patch: Partial<Draft>) => void }) {
+function CollaboratorsField({
+  draft,
+  onChange,
+  independent,
+}: {
+  readonly draft: Draft;
+  readonly onChange: (patch: Partial<Draft>) => void;
+  readonly independent: boolean;
+}) {
   const locale = useBrowserLocale();
   const rows = draft.collaborators;
   const update = (index: number, patch: Partial<CollaboratorDraft>) =>
@@ -224,7 +233,9 @@ function CollaboratorsField({ draft, onChange }: { readonly draft: Draft; readon
   return (
     <fieldset className="tw-m-0 tw-flex tw-flex-col tw-gap-3 tw-rounded-lg tw-border tw-border-solid tw-border-white/[0.08] tw-p-3">
       <legend className="tw-px-1 tw-text-sm tw-font-semibold tw-text-iron-200">{t(locale, "streamSepolia.create.collaborators")}</legend>
-      <p className="tw-m-0 tw-text-xs tw-text-iron-400">{t(locale, "streamSepolia.create.collaboratorsHelp")}</p>
+      <p className="tw-m-0 tw-text-xs tw-text-iron-400">
+        {t(locale, independent ? "streamSepolia.create.collaboratorsHelpIndependent" : "streamSepolia.create.collaboratorsHelp")}
+      </p>
       {rows.map((row, index) => (
         <div key={index} className="tw-grid tw-gap-2 sm:tw-grid-cols-[minmax(0,1fr)_7rem_auto] sm:tw-items-end">
           <div>
@@ -404,8 +415,10 @@ export function WorkForm({
         ) : null}
       </div>
       <EditionsField draft={draft} available={editionsAvailable} onChange={onChange} />
-      {/* Collaborators are offered on 6529 Stream; on Independent Stream each needs a consent signature (not on these pages yet). */}
-      {withRoyalty ? null : <CollaboratorsField draft={draft} onChange={onChange} />}
+      {/* On Independent Stream each collaborator signs a consent; offered where the instance takes them. */}
+      {!withRoyalty || getStreamInstance().naming.independentConsentLabel ? (
+        <CollaboratorsField draft={draft} onChange={onChange} independent={withRoyalty} />
+      ) : null}
       <CheckField
         checked={draft.shelve}
         title={t(locale, "streamSepolia.create.shelve")}

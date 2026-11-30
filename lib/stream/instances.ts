@@ -86,6 +86,12 @@ interface StreamNaming {
   readonly mediaPrefix: string;
   /** Label hashed into the subject an artist consents to when listing an Independent contract. */
   readonly independentListingLabel: string;
+  /**
+   * The tag of an Independent collaborator's consent (Core.independentConsent):
+   * keccak256 of this label as one word from r10 on; null where the pages do not
+   * offer Independent collaborators (r9 encoded the label as a string).
+   */
+  readonly independentConsentLabel: string | null;
 }
 
 /** The names r8 and r9 were deployed with (6529-stream before the rename). */
@@ -95,6 +101,7 @@ const WORKS_NAMING: StreamNaming = {
   packageItemPrefix: "6529WORKS_PACKAGE_ITEM_V1",
   mediaPrefix: "6529WORKS_MEDIA_V1",
   independentListingLabel: "6529WORKS_INDEPENDENT_LISTING_V1",
+  independentConsentLabel: null,
 };
 
 /** r10 on: the contracts are named "6529 Stream" (wallets show it when signing). */
@@ -104,6 +111,7 @@ const STREAM_NAMING: StreamNaming = {
   packageItemPrefix: "6529STREAM_PACKAGE_ITEM_V1",
   mediaPrefix: "6529STREAM_MEDIA_V1",
   independentListingLabel: "6529STREAM_INDEPENDENT_LISTING_V1",
+  independentConsentLabel: "6529STREAM_INDEPENDENT_CONSENT_V1",
 };
 
 type StreamInstanceName = "r10" | "r9";

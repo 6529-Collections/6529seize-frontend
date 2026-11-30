@@ -1,6 +1,6 @@
-import { isAddress } from "viem";
+import { getAddress, isAddress } from "viem";
 
-import { parseShare, type CollaboratorDraft } from "./collaborators";
+import { parseShare, type Collaborator, type CollaboratorDraft } from "./collaborators";
 
 /**
  * The create form's draft and its checks, kept free of React so they can be
@@ -106,4 +106,13 @@ export function draftReady(draft: Draft, curated: boolean): boolean {
   const base =
     !!draft.media && draft.title.trim().length > 0 && capValid && licenseReady(draft) && collaboratorsReady(draft.collaborators);
   return curated ? base : base && parseRoyalty(draft.royalty) !== null;
+}
+
+/** The draft's collaborators as a run takes them (the form only lets valid ones through). */
+export function collaboratorsOf(draft: Pick<Draft, "collaborators">): Collaborator[] {
+  return draft.collaborators.flatMap((entry) => {
+    const share = parseShare(entry.percent);
+    const address = entry.address.trim();
+    return share !== null && isAddress(address) ? [{ account: getAddress(address), share }] : [];
+  });
 }
