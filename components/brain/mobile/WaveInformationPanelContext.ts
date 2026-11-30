@@ -17,10 +17,15 @@ export const WAVE_OPTIONS_VIEW = "wave-options";
 /** Editors share the information sheet's surface, focus trap and Back history. */
 export const WaveInformationPanelContext = createContext<{
   readonly isPhone?: boolean;
+  readonly plainReadOnlyName?: boolean;
   readonly view: string;
   readonly contentId: string;
   readonly container: HTMLDivElement | null;
-  readonly open: (view: string, title: string) => void;
+  readonly open: (
+    view: string,
+    title: string,
+    retainDraftOnResize?: boolean
+  ) => void;
   readonly back: () => void;
   readonly prepareNavigation?: (destination: string) => void;
 } | null>(null);
@@ -28,13 +33,22 @@ export const WaveInformationPanelContext = createContext<{
 export function useWaveInformationPanel(
   title: string,
   viewId?: string,
-  presentation: "page" | "modal" = "page"
+  presentation: "page" | "modal" | "phone-page" = "page"
 ) {
   const context = useContext(WaveInformationPanelContext);
-  const sheet = context?.isPhone && presentation === "modal" ? null : context;
   const generatedId = useId();
   const id = viewId ?? generatedId;
   const [standaloneOpen, setStandaloneOpen] = useState(false);
+  // Keep an open editor on its original surface so resizing preserves its draft.
+  let sheet = context;
+  if (
+    (presentation === "modal" && context?.isPhone) ||
+    (presentation === "phone-page" &&
+      context?.view !== id &&
+      (!context?.isPhone || standaloneOpen))
+  ) {
+    sheet = null;
+  }
   const isOpen = sheet ? sheet.view === id : standaloneOpen;
   const opener = useRef<HTMLElement | null>(null);
   const wasOpen = useRef(false);
@@ -46,10 +60,15 @@ export function useWaveInformationPanel(
         (document.activeElement instanceof HTMLElement
           ? document.activeElement
           : null);
-      if (sheet) sheet.open(id, title);
-      else setStandaloneOpen(true);
+      if (!sheet) {
+        setStandaloneOpen(true);
+      } else if (presentation === "phone-page") {
+        sheet.open(id, title, true);
+      } else {
+        sheet.open(id, title);
+      }
     },
-    [sheet, id, title]
+    [sheet, id, title, presentation]
   );
   const close = useCallback(() => {
     if (sheet) sheet.back();
