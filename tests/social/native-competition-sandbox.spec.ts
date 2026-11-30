@@ -2070,6 +2070,9 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
               .locator("..")
           ).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
         }
+        await expect(
+          editor.getByRole("tab", { name: "Included", exact: true })
+        ).toHaveCSS("font-size", "12px");
         const includeMe = editor.getByRole("switch", {
           name: "Include me",
           exact: true,
