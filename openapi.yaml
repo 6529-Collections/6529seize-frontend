@@ -37715,12 +37715,15 @@ components:
           $ref: "#/components/schemas/ApiGroupDescription"
         created_at:
           description: Unix timestamp in milliseconds.
-          type: number
+          type: integer
           format: int64
         created_by:
           description: The creator's profile summary, or null if unavailable.
           oneOf:
-            - type: "null"
+            - type: object
+              nullable: true
+              enum:
+                - null
             - $ref: "#/components/schemas/ApiProfileMin"
         visible:
           type: boolean
