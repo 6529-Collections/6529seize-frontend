@@ -88,7 +88,7 @@ export default function CommonTimeSelect({
               value={value.toString()}
               inputType="number"
               disabled={disabled}
-              onChange={(newV) => setValue(parseInt(newV ?? "0"))}
+              onChange={(newV) => setValue(Number.parseInt(newV ?? "0"))}
               placeholder="Time"
               theme="dark"
             />
@@ -147,7 +147,7 @@ export default function CommonTimeSelect({
               value={value.toString()}
               inputType="number"
               disabled={disabled}
-              onChange={(newV) => setValue(parseInt(newV ?? "0"))}
+              onChange={(newV) => setValue(Number.parseInt(newV ?? "0"))}
               placeholder="Time"
               theme="light"
               size={size}

@@ -5,7 +5,8 @@ import ProxyActionRow from "./ProxyActionRow";
 
 function getActionDisplayOrder(action: ApiProfileProxyAction): number {
   if (Boolean(action.revoked_at) || Boolean(action.rejected_at)) return 2;
-  return Boolean(action.accepted_at) ? 1 : 0;
+  const isAccepted = Boolean(action.accepted_at);
+  return isAccepted ? 1 : 0;
 }
 
 export default function ProxyActions({
