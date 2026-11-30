@@ -100,9 +100,7 @@ test.describe("on-chain Museum", () => {
       record.getByText(/^Content digest: 0x[0-9a-f]{64}$/iu).first()
     ).toBeAttached();
     await expect(
-      record
-        .getByRole("link", { name: /^IPFS address \(CID\): \S+$/u })
-        .first()
+      record.getByRole("link", { name: /^IPFS address \(CID\): \S+$/u }).first()
     ).toBeVisible();
     await expect(
       record.getByRole("link", { name: /^Registry: 0x[0-9a-f]{40}$/iu }).first()
