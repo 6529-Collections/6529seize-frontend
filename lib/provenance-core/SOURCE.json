@@ -1,17 +1,11 @@
 {
   "repository": "6529-Collections/6529-provenance-app",
-  "commit": "ea1c2e4e332f146d0b4ba0e0cd1ff407f93cdf7c",
-  "files": 41,
-  "optionalEntryPointFilesNotCopied": [
-    "src/iiif.ts",
-    "src/imageSize.ts",
-    "src/lido.ts",
-    "src/linkedArt/edtf.ts",
-    "src/linkedArt/index.ts",
-    "src/linkedArt/types.ts",
-    "src/linkedArt/vocab.ts",
-    "src/premis.ts",
-    "src/recordCatalog.ts",
-    "src/xml.ts"
+  "commit": "87df70feabb864a94a1e2e9d312ef9d3c256e8f9",
+  "files": 52,
+  "optionalEntryPointsCopied": [
+    "./iiif",
+    "./lido",
+    "./linked-art",
+    "./premis"
   ]
 }
