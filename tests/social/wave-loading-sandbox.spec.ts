@@ -141,11 +141,17 @@ for (const surface of [
       const lifted = list.locator("[data-pin-holding] > div").filter({
         has: page.getByRole("link", { name: "Scroll wave 1", exact: true }),
       });
+      const liftedSwipeSurface = lifted
+        .getByTestId("wave-list-touch-row")
+        .locator(":scope > div");
       await expect(lifted).toHaveCSS("transform", "none");
       await expect(lifted).toHaveCSS("background-color", "rgb(19, 19, 22)");
-      await expect(
-        lifted.getByTestId("wave-list-touch-row").locator(":scope > div")
-      ).toHaveCSS("background-color", "rgb(19, 19, 22)");
+      await expect(liftedSwipeSurface).toHaveCSS(
+        "background-color",
+        "rgb(19, 19, 22)"
+      );
+      await expect(lifted).toHaveCSS("border-radius", "8px");
+      await expect(liftedSwipeSurface).toHaveCSS("border-radius", "8px");
       await expect(lifted).toHaveCSS(
         "box-shadow",
         /rgba\(0, 0, 0, 0.5\) 0px 8px 24px/u
