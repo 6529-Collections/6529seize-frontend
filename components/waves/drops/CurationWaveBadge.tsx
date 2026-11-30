@@ -46,6 +46,40 @@ const subscribeToClientRender = () => () => {};
 const getClientRenderSnapshot = () => true;
 const getServerRenderSnapshot = () => false;
 
+// HoverCard mounts its content only while open, so closed badges do no scroll work.
+function CurationHoverPreview({
+  updateLayout,
+  children,
+}: {
+  readonly updateLayout: () => void;
+  readonly children: React.ReactNode;
+}) {
+  useEffect(() => {
+    let scrollFrame: number | null = null;
+    const updateOnScroll = () => {
+      if (scrollFrame !== null) return;
+      scrollFrame = globalThis.requestAnimationFrame(() => {
+        scrollFrame = null;
+        updateLayout();
+      });
+    };
+    updateLayout();
+    globalThis.addEventListener("scroll", updateOnScroll, {
+      capture: true,
+      passive: true,
+    });
+    globalThis.visualViewport?.addEventListener("scroll", updateOnScroll, {
+      passive: true,
+    });
+    return () => {
+      globalThis.removeEventListener("scroll", updateOnScroll, true);
+      globalThis.visualViewport?.removeEventListener("scroll", updateOnScroll);
+      if (scrollFrame !== null) globalThis.cancelAnimationFrame(scrollFrame);
+    };
+  }, [updateLayout]);
+  return children;
+}
+
 export const CurationWaveBadge: React.FC<CurationWaveBadgeProps> = ({
   waveId,
   tooltipId = "wave-creator-badge",
@@ -88,40 +122,16 @@ export const CurationWaveBadge: React.FC<CurationWaveBadgeProps> = ({
     });
   }, [hasTouchScreen]);
   useEffect(() => {
-    let scrollFrame: number | null = null;
-    const updateOnScroll = () => {
-      if (
-        hasTouchScreen ||
-        globalThis.innerWidth < SIDEBAR_MOBILE_BREAKPOINT ||
-        scrollFrame !== null
-      ) {
-        return;
-      }
-      scrollFrame = globalThis.requestAnimationFrame(() => {
-        scrollFrame = null;
-        updatePreviewLayout();
-      });
-    };
     globalThis.addEventListener("resize", updatePreviewLayout);
-    globalThis.addEventListener("scroll", updateOnScroll, {
-      capture: true,
-      passive: true,
-    });
     globalThis.visualViewport?.addEventListener("resize", updatePreviewLayout);
-    globalThis.visualViewport?.addEventListener("scroll", updateOnScroll, {
-      passive: true,
-    });
     return () => {
       globalThis.removeEventListener("resize", updatePreviewLayout);
-      globalThis.removeEventListener("scroll", updateOnScroll, true);
       globalThis.visualViewport?.removeEventListener(
         "resize",
         updatePreviewLayout
       );
-      globalThis.visualViewport?.removeEventListener("scroll", updateOnScroll);
-      if (scrollFrame !== null) globalThis.cancelAnimationFrame(scrollFrame);
     };
-  }, [hasTouchScreen, updatePreviewLayout]);
+  }, [updatePreviewLayout]);
   const normalizedWaveName = getTrimmedText(waveName);
   const normalizedWavePfp = getTrimmedText(wavePfp);
   const waveImageSrc = normalizedWavePfp
@@ -216,7 +226,11 @@ export const CurationWaveBadge: React.FC<CurationWaveBadgeProps> = ({
 
   return (
     <HoverCard
-      content={previewCard}
+      content={
+        <CurationHoverPreview updateLayout={updatePreviewLayout}>
+          {previewCard}
+        </CurationHoverPreview>
+      }
       ariaLabel={`Wave details for ${waveLabel}`}
       placement={hoverLayout?.placement ?? "bottom"}
       alignment="start"

@@ -1,5 +1,5 @@
 import React from "react";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import "@testing-library/jest-dom";
 import { CurationWaveBadge } from "@/components/waves/drops/CurationWaveBadge";
 
@@ -34,7 +34,46 @@ jest.mock("react-tooltip", () => ({
   ),
 }));
 
+jest.mock("@/components/waves/drops/CurationWavePreviewCard", () => ({
+  CurationWavePreviewCard: () => <div>Wave preview</div>,
+}));
+
 describe("CurationWaveBadge", () => {
+  afterEach(() => {
+    jest.useRealTimers();
+    jest.restoreAllMocks();
+  });
+
+  it("refreshes scroll geometry only while the hover preview is open", () => {
+    jest.useFakeTimers();
+    const { unmount } = render(
+      <CurationWaveBadge waveId="wave-1" waveName="Profile Wave" />
+    );
+    const badge = screen.getByRole("button", { name: "Open Profile Wave" });
+    const measure = jest.spyOn(badge, "getBoundingClientRect");
+
+    fireEvent.scroll(globalThis);
+    act(() => jest.advanceTimersByTime(32));
+    expect(measure).not.toHaveBeenCalled();
+
+    fireEvent.mouseEnter(badge);
+    act(() => jest.advanceTimersByTime(500));
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    act(() => jest.advanceTimersByTime(32));
+    measure.mockClear();
+    fireEvent.scroll(globalThis);
+    act(() => jest.advanceTimersByTime(32));
+    expect(measure).toHaveBeenCalled();
+
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    measure.mockClear();
+    fireEvent.scroll(globalThis);
+    act(() => jest.advanceTimersByTime(32));
+    expect(measure).not.toHaveBeenCalled();
+    unmount();
+  });
+
   it("renders the wave image and tooltip copy from the wave name", () => {
     const onBadgeClick = jest.fn();
 
