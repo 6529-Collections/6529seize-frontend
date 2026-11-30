@@ -72,8 +72,8 @@ function textFacts(record: OnchainMuseumRecord): Fact[] {
       ? []
       : [
           {
-            label: field("museum.onchain.field.textServedBy"),
-            value: <Mono>{text.servedBy}</Mono>,
+            label: field("museum.onchain.field.textFetchedFrom"),
+            value: text.servedBy,
           },
         ]),
   ];
@@ -106,8 +106,8 @@ function publicationFacts(record: OnchainMuseumRecord): Fact[] {
       ? []
       : [
           {
-            label: field("museum.onchain.field.servedBy"),
-            value: <Mono>{record.servedBy}</Mono>,
+            label: field("museum.onchain.field.recordFetchedFrom"),
+            value: record.servedBy,
           },
         ]),
   ];
@@ -135,6 +135,50 @@ function failureFacts(record: OnchainMuseumRecord): Fact[] {
   ];
 }
 
+/** Where the record comes from in the Museum's repository, when it says. */
+function sourceFacts(
+  sourceCommit: string | null,
+  sourcePath: string | null
+): Fact[] {
+  const field = (key: MessageKey) => t(locale, key);
+  return [
+    ...(sourceCommit === null
+      ? []
+      : [
+          {
+            label: field("museum.onchain.field.sourceCommit"),
+            value: (
+              <CopyValue
+                value={sourceCommit}
+                field={field("museum.onchain.field.sourceCommit")}
+              />
+            ),
+          },
+        ]),
+    ...(sourcePath === null
+      ? []
+      : [
+          {
+            label: field("museum.onchain.field.path"),
+            value: <Mono>{sourcePath}</Mono>,
+          },
+        ]),
+  ];
+}
+
+/** The Museum's own ID for the record, which the subject ID is derived from. */
+function museumIdFacts(record: OnchainMuseumRecord): Fact[] {
+  const { profile } = record;
+  if (profile === null || profile.recordType === "PRV_REGISTRY") return [];
+  const label = t(locale, "museum.onchain.record.entityId");
+  return [
+    {
+      label,
+      value: <CopyValue value={profile.localId} field={label} />,
+    },
+  ];
+}
+
 /**
  * The values the registry stores for a record: the ones that identify and
  * check it first, the rest behind a disclosure. A fixture has no
@@ -143,7 +187,16 @@ function failureFacts(record: OnchainMuseumRecord): Fact[] {
 export function OnchainFacts({
   record,
   fixture,
-}: Readonly<{ record: OnchainMuseumRecord; fixture: boolean }>) {
+  sourceCommit = null,
+  sourcePath = null,
+}: Readonly<{
+  record: OnchainMuseumRecord;
+  fixture: boolean;
+  /** The Museum repository commit the record's release was built from. */
+  sourceCommit?: string | null;
+  /** A text's path in that repository. */
+  sourcePath?: string | null;
+}>) {
   const { version } = record;
   const field = (key: MessageKey) => t(locale, key);
   const primary: Fact[] = [
@@ -156,6 +209,7 @@ export function OnchainFacts({
         />
       ),
     },
+    ...museumIdFacts(record),
     {
       label: field("museum.onchain.field.recordType"),
       value: <Mono>{literalLabel(record.recordType)}</Mono>,
@@ -222,6 +276,7 @@ export function OnchainFacts({
       }),
     },
     ...(fixture ? [] : publicationFacts(record)),
+    ...sourceFacts(sourceCommit, sourcePath),
   ];
   return (
     <section aria-labelledby="record-facts" className="tw-mb-10">
