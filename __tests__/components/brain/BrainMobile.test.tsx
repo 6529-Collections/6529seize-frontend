@@ -148,6 +148,13 @@ jest.mock("@/components/brain/BrainDesktopDrop", () => ({
   ),
 }));
 
+const mockPreloadDropView = jest.fn();
+jest.mock("@/components/waves/drop/singleWaveDropLoader", () => ({
+  singleWaveDropLoader: {
+    preload: () => mockPreloadDropView(),
+  },
+}));
+
 let latestTabsProps: any = null;
 jest.mock("@/components/brain/mobile/BrainMobileTabs", () => ({
   __esModule: true,
@@ -505,6 +512,19 @@ describe("BrainMobile", () => {
     dropData = { id: "d1" };
     render(<BrainMobile>child</BrainMobile>);
     expect(screen.getByTestId("drop")).toBeInTheDocument();
+  });
+
+  it("starts loading a linked Drop view before its data arrives", () => {
+    mockSearchParams.set("drop", "d1");
+    const { rerender } = render(<BrainMobile>child</BrainMobile>);
+    const overlay = screen.getByTestId("wave-drop-overlay");
+    expect(mockPreloadDropView).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole("status", { name: "Loading…" })).toBeVisible();
+
+    dropData = { id: "d1" };
+    rerender(<BrainMobile>child</BrainMobile>);
+    expect(screen.getByTestId("wave-drop-overlay")).toBe(overlay);
+    expect(screen.getByTestId("drop")).toBeVisible();
   });
 
   it("opens rules through the app view and focuses its persistent tab", async () => {

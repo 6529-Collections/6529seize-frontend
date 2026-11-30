@@ -41,6 +41,7 @@ import { useRouter, useSearchParams, usePathname } from "next/navigation";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import BrainDesktopDrop from "./BrainDesktopDrop";
 import SingleWaveDropLoading from "@/components/waves/drop/SingleWaveDropLoading";
+import { singleWaveDropLoader } from "@/components/waves/drop/singleWaveDropLoader";
 import type { ExtendedDrop } from "@/helpers/waves/drop.helpers";
 import { DropSize } from "@/helpers/waves/drop.helpers";
 import { useWaveData } from "@/hooks/useWaveData";
@@ -215,6 +216,9 @@ const BrainMobileContent: React.FC<Props> = ({ children }) => {
     enabled: !!effectiveDropId,
     staleTime: DROP_DETAIL_STALE_TIME_MS,
   });
+  useEffect(() => {
+    if (effectiveDropId) singleWaveDropLoader.preload();
+  }, [effectiveDropId]);
 
   // Use MyStreamContext for waveId to support client-side navigation via pushState
   const waveId = retainedScreen
@@ -417,6 +421,7 @@ const BrainMobileContent: React.FC<Props> = ({ children }) => {
   );
 
   const onDropClick = (selectedDrop: ExtendedDrop) => {
+    singleWaveDropLoader.preload();
     const params = new URLSearchParams(searchParams.toString() || "");
     params.set("drop", selectedDrop.id);
     params.delete("default");
