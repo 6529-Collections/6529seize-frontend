@@ -11,6 +11,7 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useClickAway, useDebounce, useKeyPressEvent } from "react-use";
 import { QueryKey } from "@/components/react-query-wrapper/ReactQueryWrapper";
 import type { GroupsRequestParams } from "@/entities/IGroup";
+import type { ApiGroupDetails } from "@/generated/models/ApiGroupDetails";
 import type { ApiGroupFull } from "@/generated/models/ApiGroupFull";
 import type { Mutable, NonNullableNotRequired } from "@/helpers/Types";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
@@ -24,9 +25,9 @@ type CreateWaveGroupSearchParams = {
   readonly defaultLabel: string;
   readonly disabled: boolean;
   readonly inputRef: RefObject<HTMLInputElement | null>;
-  readonly selectedGroup: ApiGroupFull | null;
+  readonly selectedGroup: ApiGroupDetails | null;
   readonly allowClear: boolean;
-  readonly onSelect: (group: ApiGroupFull | null) => void;
+  readonly onSelect: (group: ApiGroupDetails | null) => void;
   readonly wrapperRef: RefObject<HTMLDivElement | null>;
 };
 
@@ -37,7 +38,7 @@ type CreateWaveGroupSearchState = {
   readonly activeIndex: number;
 };
 
-function getSelectedGroupKey(group: ApiGroupFull | null): string | null {
+function getSelectedGroupKey(group: ApiGroupDetails | null): string | null {
   if (!group) {
     return null;
   }
@@ -123,10 +124,10 @@ function useCreateWaveGroupKeyboardNavigation({
   readonly activeIndex: number;
   readonly closeSearch: () => void;
   readonly isOpen: boolean;
-  readonly onOptionSelect: (group: ApiGroupFull) => void;
+  readonly onOptionSelect: (group: ApiGroupDetails) => void;
   readonly setActiveIndex: Dispatch<SetStateAction<number>>;
   readonly setIsOpen: Dispatch<SetStateAction<boolean>>;
-  readonly suggestions: readonly ApiGroupFull[];
+  readonly suggestions: readonly ApiGroupDetails[];
 }) {
   return useCallback(
     (event: KeyboardEvent<HTMLInputElement>) => {
@@ -349,7 +350,7 @@ export function useCreateWaveGroupSearch({
   };
 
   const onOptionSelect = useCallback(
-    (group: ApiGroupFull) => {
+    (group: ApiGroupDetails) => {
       setSearchState({
         selectedGroupKey,
         inputValue: group.name,

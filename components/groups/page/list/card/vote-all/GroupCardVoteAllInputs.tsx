@@ -1,4 +1,4 @@
-import type { ApiGroupFull } from "@/generated/models/ApiGroupFull";
+import type { ApiGroupDetails } from "@/generated/models/ApiGroupDetails";
 import { ApiRateMatter } from "@/generated/models/ApiRateMatter";
 import RepCategorySearch, {
   RepCategorySearchSize,
@@ -38,7 +38,7 @@ export default function GroupCardVoteAllInputs({
   compact = false,
 }: {
   readonly matter: GroupCardRateMatter;
-  readonly group: ApiGroupFull;
+  readonly group: ApiGroupDetails;
   readonly amountToAdd: number | null;
   readonly category: string | null;
   readonly creditDirection: CreditDirection;

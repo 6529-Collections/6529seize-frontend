@@ -15,7 +15,7 @@ import {
   getInlineGroupIdentityFromProfile,
 } from "@/components/waves/create-wave/groups/createWaveInlineGroupBuilder";
 import type { ApiCreateGroup } from "@/generated/models/ApiCreateGroup";
-import type { ApiGroupFull } from "@/generated/models/ApiGroupFull";
+import type { ApiGroupDetails } from "@/generated/models/ApiGroupDetails";
 import { useGroupCriteria } from "@/hooks/groups/useGroupCriteria";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useGroupCriteriaIdentityLabels } from "@/hooks/useGroupCriteriaIdentityLabels";
@@ -30,7 +30,7 @@ const GroupAssignmentPanel = dynamic(
 
 export function useCurationCriteriaPreview(
   draft: ApiCreateGroup | null,
-  savedGroup: ApiGroupFull | null
+  savedGroup: ApiGroupDetails | null
 ): GroupMembersPreviewTarget | null {
   const locale = useBrowserLocale();
   const identityLabels = useGroupCriteriaIdentityLabels(draft?.group ?? null);

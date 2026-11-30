@@ -63,6 +63,15 @@ describe("GroupCard", () => {
     expect(link).toHaveAccessibleDescription("TDH 100 Created by h");
   });
 
+  it("renders the saved group card when the creator overview is missing", () => {
+    const { getByRole } = renderComp({ group: { ...group, created_by: null } });
+
+    expect(getByRole("link", { name: "Network" })).toHaveAttribute(
+      "href",
+      `/network?page=1&group=${group.id}`
+    );
+  });
+
   it("navigates to community view when pressing Enter", async () => {
     const user = userEvent.setup();
     const { getByRole } = renderComp();
