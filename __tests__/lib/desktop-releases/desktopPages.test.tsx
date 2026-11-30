@@ -461,24 +461,48 @@ describe("the /desktop pages", () => {
   });
 
   it("scope the browser wallet entries to the version they describe", () => {
-    const html = renderToStaticMarkup(DesktopKnownIssuesRoute());
-    expect(html).toContain(
-      "3. Up to 0.1.0-rc.3, transactions continue in your browser"
+    const html = renderToStaticMarkup(DesktopKnownIssuesRoute()).replaceAll(
+      "&#x27;",
+      "'"
     );
-    expect(html).toContain(
-      "Up to 0.1.0-rc.3, with a profile that signed in with a browser wallet, transactions such as minting, delegation and market trades are not sent to your wallet from the app."
+    // Each entry, from its heading to the next one.
+    const entry = (number: number) => {
+      const start = html.indexOf(`>${number}. `);
+      return html.slice(start, html.indexOf(`>${number + 1}. `, start));
+    };
+    const scope =
+      "This applies to a profile that signed in with a browser wallet, in every version so far. The app shows its version in its title bar.";
+
+    const actions = entry(3);
+    expect(actions).toContain(">3. Some actions continue in your browser<");
+    expect(actions).toContain(scope);
+    expect(actions).toContain(
+      "Up to 0.1.0-rc.3, the app sends no transactions to your wallet, such as minting, delegations and market trades. Continue them on 6529.io in your browser."
     );
-    expect(html).toContain(
-      "From 0.1.0-rc.4, the app sends a set list of requests to your browser wallet: messages and typed data to sign, and transactions for 6529 contracts."
+    expect(actions).toContain(
+      "From 0.1.0-rc.4, you start these in the app and approve them in your browser wallet: delegations, minting The Memes and NextGen, topping up your Memes subscription, transferring your 6529 NFTs, signed drops and accepting a wave's terms, decision votes and entries in waves, submitting to The Memes, publishing a profile site, and turning on signed and encrypted messages for this computer."
     );
-    expect(html).toContain(
-      "4. Changes on the 6529 Network continue in your browser"
+    expect(actions).toContain(
+      "Market trades still continue in your browser, and so do the changes on the 6529 Network in entry 4."
     );
-    expect(html).toContain(
-      "In 0.1.0-rc.4, the app cannot yet send 6529 Network signatures to your browser wallet."
+
+    const network = entry(4);
+    expect(network).toContain(
+      ">4. Changes on the 6529 Network continue in your browser<"
     );
-    expect(html).toMatch(/<strong[^>]*>Continue in your browser<\/strong>/);
-    expect(html).toContain("A later version adds this to the app.");
+    expect(network).toContain(scope);
+    expect(network).toContain(
+      "Editing your identity, voting and submitting an entry on the 6529 Network don't work in the app yet."
+    );
+    expect(network).toMatch(
+      /From 0\.1\.0-rc\.4, the app shows <strong[^>]*>Continue in your browser<\/strong> for them; up to 0\.1\.0-rc\.3, they also continue in your browser\./
+    );
+    expect(network).toContain("A later version adds this to the app.");
+
+    // Actions in plain words, not the request types behind them.
+    for (const text of [actions, network]) {
+      expect(text).not.toMatch(/signatures|set list|typed data|contracts/i);
+    }
     // The entries stay numbered in order after the new one.
     const headings = [...html.matchAll(/<h3[^>]*>(?:<[^>]+>)*\s*(\d+)\./g)].map(
       (match) => Number(match[1])
