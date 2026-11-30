@@ -1,7 +1,18 @@
 "use client";
 
-import { createContext, useCallback, useEffect, useRef, useState } from "react";
+import {
+  createContext,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 
+import { useAuth } from "@/components/auth/Auth";
+import { isValidPositiveInteger } from "@/helpers/Helpers";
+import { safeLocalStorage } from "@/helpers/safeLocalStorage";
+import { useHasHydrated } from "@/hooks/useHasHydrated";
 import type { AppToastInput } from "@/components/utils/toast/AppToast";
 import { showAppToast, showAppToasts } from "@/components/utils/toast/AppToast";
 import type { TypeOptions } from "react-toastify";
@@ -62,7 +73,8 @@ type DistributionPlanToolContextType = {
   }) => void;
   setToast: (toast: AppToastInput) => void;
   confirmedTokenId: string | null;
-  setConfirmedTokenId: (tokenId: string | null) => void;
+  isTokenIdReady: boolean;
+  setConfirmedTokenId: (tokenId: string) => void;
 };
 
 const setToast = (toast: AppToastInput) => showAppToast(toast);
@@ -98,6 +110,7 @@ export const DistributionPlanToolContext =
     setToasts: () => {},
     setToast: () => {},
     confirmedTokenId: null,
+    isTokenIdReady: false,
     setConfirmedTokenId: () => {},
   });
 
@@ -144,7 +157,45 @@ export default function DistributionPlanToolContextWrapper({
   const [phases, setPhases] = useState<AllowlistPhaseWithComponentAndItems[]>(
     []
   );
-  const [confirmedTokenId, setConfirmedTokenId] = useState<string | null>(null);
+  const { connectedProfile } = useAuth();
+  const profileKey = (
+    connectedProfile?.id ?? connectedProfile?.primary_wallet
+  )?.toLowerCase();
+  const tokenStorageKey =
+    distributionPlan && profileKey
+      ? `emma:confirmed-token:${profileKey}:${distributionPlan.id}`
+      : null;
+  const hasHydrated = useHasHydrated();
+  const savedTokenId = useMemo(() => {
+    if (!hasHydrated || tokenStorageKey === null) return null;
+    try {
+      const tokenId = safeLocalStorage.getItem(tokenStorageKey);
+      return tokenId !== null && isValidPositiveInteger(tokenId)
+        ? tokenId.trim()
+        : null;
+    } catch {
+      return null;
+    }
+  }, [hasHydrated, tokenStorageKey]);
+  const [tokenConfirmation, setTokenConfirmation] = useState<{
+    key: string;
+    tokenId: string;
+  } | null>(null);
+  const confirmedTokenId =
+    tokenConfirmation?.key === tokenStorageKey
+      ? tokenConfirmation.tokenId
+      : savedTokenId;
+
+  function setConfirmedTokenId(tokenId: string) {
+    if (!tokenStorageKey || !isValidPositiveInteger(tokenId)) return;
+    const confirmed = tokenId.trim();
+    setTokenConfirmation({ key: tokenStorageKey, tokenId: confirmed });
+    try {
+      safeLocalStorage.setItem(tokenStorageKey, confirmed);
+    } catch {
+      // Keep the in-page confirmation if saving it for later is unavailable.
+    }
+  }
 
   const runOperations = async () => {
     const planId = distributionPlan?.id;
@@ -310,6 +361,7 @@ export default function DistributionPlanToolContextWrapper({
           setToasts,
           setToast,
           confirmedTokenId,
+          isTokenIdReady: hasHydrated && tokenStorageKey !== null,
           setConfirmedTokenId,
         }}
       >
