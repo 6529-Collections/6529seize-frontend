@@ -188,7 +188,7 @@ export default function UserPageStatsActivityWallet({
     queryKey: [QueryKey.MEMELAB_LITE],
     queryFn: async ({ signal }) =>
       (await fetchAllMemeLabs({ sort_direction: "asc" }, { signal })).map(
-        toMemeLabNftLite
+        (card) => ({ ...toMemeLabNftLite(card), artist: card.artist })
       ),
   });
 

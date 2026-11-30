@@ -14745,6 +14745,7 @@ paths:
         to every card, and omitted or false flags omit that section. Requested
         stats or metadata can be null when unavailable.
       operationId: getMemeLabs
+      security: []
       x-6529-router:
         enabled: true
         auth: none
@@ -14758,6 +14759,7 @@ paths:
           description: Comma-separated Meme Lab token IDs.
           schema:
             type: string
+            pattern: ^(?:0|[1-9][0-9]*)(?:,(?:0|[1-9][0-9]*))*$
         - name: collection
           in: query
           description: Comma-separated collection names from card metadata.
@@ -14768,6 +14770,7 @@ paths:
           description: Comma-separated Meme token IDs that each card must reference.
           schema:
             type: string
+            pattern: ^(?:0|[1-9][0-9]*)(?:,(?:0|[1-9][0-9]*))*$
         - name: sort_direction
           in: query
           description: Direction of the token ID sort.
