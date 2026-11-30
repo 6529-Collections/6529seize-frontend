@@ -33786,6 +33786,20 @@ components:
           type: boolean
         message:
           type: string
+    ApiDistributionGitHubPublication:
+      type: object
+      required:
+        - folder
+        - photos_changed
+      properties:
+        folder:
+          type: string
+          description: GitHub folder written by the last successful publication
+        photos_changed:
+          type: boolean
+          description: >-
+            Whether the current ordered photo list differs from the one
+            published
     ApiDmDropsUnreadCount:
       type: object
       required:
@@ -48874,6 +48888,7 @@ components:
         - artist_airdrops_count
         - team_airdrops_addresses
         - team_airdrops_count
+        - github_publication
       properties:
         photos_count:
           type: integer
@@ -48898,6 +48913,11 @@ components:
           type: integer
           format: int64
           description: Total count in the Airdrop - Team phase
+        github_publication:
+          nullable: true
+          description: Last tracked GitHub publication, or null if there is no receipt
+          allOf:
+            - $ref: "#/components/schemas/ApiDistributionGitHubPublication"
     DistributionPhasesPage:
       type: object
       required:

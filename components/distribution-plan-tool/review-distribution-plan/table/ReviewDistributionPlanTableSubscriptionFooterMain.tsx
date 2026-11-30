@@ -31,7 +31,6 @@ import {
 import Image from "next/image";
 import Link from "next/link";
 import { FinalizedDistributionCounts } from "./FinalizedDistributionCounts";
-import type { EmmaDistributionOverview } from "./emma-distribution-overview";
 import {
   type ComponentProps,
   type ReactElement,
@@ -482,7 +481,7 @@ export function SubscriptionFooterMain({
   contract: string;
   confirmedTokenId: string;
   distributionPlan: AllowlistDescription | null;
-  overview: EmmaDistributionOverview | null;
+  overview: DistributionOverview | null;
   isLoadingOverview: boolean;
   isResetting: boolean;
   isUploading: boolean;

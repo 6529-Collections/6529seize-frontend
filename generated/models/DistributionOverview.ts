@@ -11,6 +11,7 @@
  * Do not edit the class manually.
  */
 
+import { ApiDistributionGitHubPublication } from '../models/ApiDistributionGitHubPublication';
 import { HttpFile } from '../http/http';
 
 export class DistributionOverview {
@@ -38,6 +39,10 @@ export class DistributionOverview {
     * Total count in the Airdrop - Team phase
     */
     'team_airdrops_count': number;
+    /**
+    * Last tracked GitHub publication, or null if there is no receipt
+    */
+    'github_publication': ApiDistributionGitHubPublication | null;
 
     static readonly discriminator: string | undefined = undefined;
 
@@ -79,6 +84,12 @@ export class DistributionOverview {
             "baseName": "team_airdrops_count",
             "type": "number",
             "format": "int64"
+        },
+        {
+            "name": "github_publication",
+            "baseName": "github_publication",
+            "type": "ApiDistributionGitHubPublication",
+            "format": ""
         }    ];
 
     static getAttributeTypeMap() {
