@@ -378,11 +378,28 @@ for (const platform of ["ios", "android"] as const) {
           const vertical = await touchDrag(page, scrollArea, 0, 150, {
             startX,
           });
+          // Chromium can consume the next tap to stop a fling. Wait for the
+          // browser to settle this scroll before testing the next input.
+          const scrollEnd = await scrollArea.evaluateHandle((node) => {
+            const state = { finished: false };
+            node.addEventListener(
+              "scrollend",
+              () => {
+                state.finished = true;
+              },
+              { once: true }
+            );
+            return state;
+          });
           await vertical.release();
           await expect
             .poll(() => scrollArea.evaluate((node) => node.scrollTop))
             .toBeLessThan(-15);
           await expect.poll(panelOffset).toBe(0);
+          await expect
+            .poll(() => scrollEnd.evaluate(({ finished }) => finished))
+            .toBe(true);
+          await scrollEnd.dispose();
         }
 
         await dialog.getByRole("button", { name: "Close chat" }).tap();
