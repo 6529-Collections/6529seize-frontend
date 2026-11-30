@@ -461,6 +461,32 @@ describe("the /desktop pages", () => {
     }
   });
 
+  it("scope the browser wallet entries to the version they describe", () => {
+    const html = renderToStaticMarkup(DesktopKnownIssuesRoute());
+    expect(html).toContain(
+      "3. In 0.1.0-rc.3, transactions continue in your browser"
+    );
+    expect(html).toContain(
+      "In 0.1.0-rc.3, with a profile that signed in with a browser wallet"
+    );
+    expect(html).toContain(
+      "From 0.1.0-rc.4, the app sends a set list of requests to your browser wallet: messages and typed data to sign, and transactions for 6529 contracts."
+    );
+    expect(html).toContain(
+      "4. Changes on the 6529 Network continue in your browser"
+    );
+    expect(html).toContain(
+      "In 0.1.0-rc.4, the app cannot yet send 6529 Network signatures to your browser wallet."
+    );
+    expect(html).toMatch(/<strong[^>]*>Continue in your browser<\/strong>/);
+    expect(html).toContain("A later version adds this to the app.");
+    // The entries stay numbered in order after the new one.
+    const headings = [...html.matchAll(/<h3[^>]*>(?:<[^>]+>)*\s*(\d+)\./g)].map(
+      (match) => Number(match[1])
+    );
+    expect(headings).toEqual([1, 2, 3, 4, 5, 6, 7]);
+  });
+
   it("list every release under its own anchor, with downloads for the newest only", async () => {
     storeHasSignedList();
     const html = renderToStaticMarkup(await DesktopReleasesRoute());
