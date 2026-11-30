@@ -26,8 +26,8 @@ The Memes token distribution outputs.
   - can export `JSON`, `CSV`, and `Manifold` for normal phase/component rows.
 - Subscriptions admins:
   - get an extra synthetic `Public` phase row.
-  - get phase-level `Subscription Lists` / `Public Subscriptions` downloads
-    after choosing manual preparation or completing a background job.
+  - get blue **Download lists** icons on the phase and Public rows after
+    choosing manual preparation or completing a background job.
   - get footer controls: `Change Token ID`, `Reset Subscriptions`,
     `Artist Airdrops`, `Team Airdrops`, `Distribution Photos`,
     the preparation controls, and `Publish to GitHub`.
@@ -42,11 +42,11 @@ The Memes token distribution outputs.
 2. Export baseline results (`JSON` / `CSV` / `Manifold`) for normal rows.
    On narrow screens, use the **Exports** menu.
 3. If you are a subscriptions admin, confirm token ID.
-4. Upload artist and team allocations under **Distribution assets**.
+4. Upload allocations in the **Artist Airdrops** and **Team Airdrops** rows.
 5. Under **Prepare distribution**, choose a preparation mode for the confirmed token.
-   - **Prepare manually** opens the phase controls. Download `Subscription Lists`
-     for Phase 0, Phase 1 and Phase 2 in order. Download `Public Subscriptions`,
-     then click `Finalize Distribution`. You can still select **Process and
+   - **Prepare manually** opens the phase controls. Use the blue download
+     icon for Phase 0, Phase 1 and Phase 2 in order, then use it for Public.
+     Click `Finalize Distribution`. You can still select **Process and
      Finalize** before the first manual write succeeds. A red × beside
      `Finalize Distribution` indicates that finalization is still needed.
      A green check shows it is complete.
@@ -54,14 +54,14 @@ The Memes token distribution outputs.
      the current step out of five, and refreshing restores progress.
      If EMMA couldn’t load processing status, use **Retry status check**.
      If authorization expires before input capture, click `Sign in to resume`.
-     `Download lists` appears in each phase and Public row once the job
-     completes with matching phase inputs. The preparation row then says
-     **Completed · Lists ready to download**.
+     The blue **Download lists** icon appears in each phase and Public row
+     once the job completes with matching phase inputs. The preparation row
+     shows **Completed** with **Lists ready to download** as secondary text.
    The information button next to **Prepare distribution** explains both
    methods and the effects of resetting.
-6. Below preparation, **Distribution Photos** contains **View** and **Upload**.
-   Once finalization completes, the counts above those controls show
-   subscription cards and wallets, and allowlist spots and wallets for each phase.
+6. Once finalization completes, **Prepare distribution** shows subscription
+   cards and wallets, and allowlist spots and wallets for each phase. The
+   **Distribution Photos** row below it shows the photo count, **View**, and **Upload**.
 7. In **Publish distribution**, click `Publish to GitHub` when it becomes
    enabled and follow its dialog.
 

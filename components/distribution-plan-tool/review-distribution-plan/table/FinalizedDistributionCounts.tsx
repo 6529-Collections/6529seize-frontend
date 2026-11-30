@@ -9,6 +9,8 @@ import {
   getMemesMintingAllowlists,
 } from "@/services/api/memes-minting-claims-api";
 import { useQuery } from "@tanstack/react-query";
+import clsx from "clsx";
+import styles from "./ReviewDistributionPlanTable.module.css";
 
 const phases = [
   { key: "phase0", number: 0, aliases: ["phase0", "0"] },
@@ -71,7 +73,10 @@ export function FinalizedDistributionCounts({
     content = (
       <table
         aria-label={heading}
-        className="tw-mt-1 tw-w-full tw-table-fixed tw-text-left tw-text-xs"
+        className={clsx(
+          styles["fixedLayout"],
+          "tw-mt-1 tw-text-left tw-text-xs"
+        )}
       >
         <thead className="tw-text-iron-300">
           <tr>
@@ -137,14 +142,11 @@ export function FinalizedDistributionCounts({
     );
   }
   return (
-    <section
-      aria-label={heading}
-      className="tw-my-2 tw-rounded-lg tw-border tw-border-solid tw-border-white/10 tw-bg-iron-950/30 tw-px-3 tw-py-2.5 sm:tw-px-4"
-    >
+    <div className="tw-mt-3">
       <h4 className="tw-m-0 tw-text-sm tw-font-semibold tw-text-iron-100">
         {heading}
       </h4>
       {content}
-    </section>
+    </div>
   );
 }

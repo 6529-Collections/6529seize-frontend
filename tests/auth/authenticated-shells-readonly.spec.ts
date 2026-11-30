@@ -2047,6 +2047,7 @@ test.describe("Authenticated read-only route shells @auth @medium @readonly", ()
       await expect(row.getByRole("cell")).toHaveCount(3);
       if (width !== 1440) {
         await expect(exports).toBeVisible();
+        await expect(exports).toHaveText("");
       }
       const geometry = await table.evaluate((element) => {
         const tableBounds = element.getBoundingClientRect();

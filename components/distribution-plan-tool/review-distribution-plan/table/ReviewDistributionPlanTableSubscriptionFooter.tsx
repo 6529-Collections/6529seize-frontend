@@ -7,6 +7,7 @@ import { MEMES_CONTRACT } from "@/constants/constants";
 import { useSeizeSettings } from "@/contexts/SeizeSettingsContext";
 import { ApiDistributionAirdropsCsvUploadRequest } from "@/generated/models/ApiDistributionAirdropsCsvUploadRequest";
 import { ApiDistributionAirdropsUploadResponse } from "@/generated/models/ApiDistributionAirdropsUploadResponse";
+import type { DistributionOverview } from "@/generated/models/DistributionOverview";
 import { DistributionPhoto } from "@/generated/models/DistributionPhoto";
 import { PhaseAirdrop } from "@/generated/models/PhaseAirdrop";
 import { getToastErrorDetails } from "@/helpers/toast.helpers";
@@ -38,7 +39,6 @@ import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/drop-forge";
 import "@/i18n/namespaces/emma";
 import { isSubscriptionsAdmin } from "./ReviewDistributionPlanTableSubscription.utils";
-import type { EmmaDistributionOverview } from "./emma-distribution-overview";
 
 function getErrorMessage(error: unknown): string {
   if (typeof error === "string") {
@@ -103,9 +103,7 @@ export function ReviewDistributionPlanTableSubscriptionFooter({
   const [githubUploadError, setGithubUploadError] = useState<string | null>(
     null
   );
-  const [overview, setOverview] = useState<EmmaDistributionOverview | null>(
-    null
-  );
+  const [overview, setOverview] = useState<DistributionOverview | null>(null);
   const [isLoadingOverview, setIsLoadingOverview] = useState(false);
   const [viewingPhotos, setViewingPhotos] = useState(false);
   const [viewedPhotos, setViewedPhotos] = useState<DistributionPhoto[]>([]);
@@ -166,7 +164,7 @@ export function ReviewDistributionPlanTableSubscriptionFooter({
       setOverview(null);
       setIsLoadingOverview(true);
       try {
-        const data = await commonApiFetch<EmmaDistributionOverview>({
+        const data = await commonApiFetch<DistributionOverview>({
           endpoint: `distributions/${contract}/${tokenId}/overview`,
         });
         if (overviewRequestIdRef.current !== requestId) {

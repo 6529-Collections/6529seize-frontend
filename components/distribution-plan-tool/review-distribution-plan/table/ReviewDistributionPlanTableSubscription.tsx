@@ -3,9 +3,8 @@ import { ApiDropForgeJobStatusEnum as JobStatus } from "@/generated/models/ApiDr
 import { useContext, useState } from "react";
 import type { AllowlistDescription } from "@/components/allowlist-tool/allowlist-tool.types";
 import { AuthContext } from "@/components/auth/Auth";
-import CircleLoader, {
-  CircleLoaderSize,
-} from "@/components/distribution-plan-tool/common/CircleLoader";
+import Button from "@/components/utils/button/Button";
+import CustomTooltip from "@/components/utils/tooltip/CustomTooltip";
 import { DistributionPlanToolContext } from "@/components/distribution-plan-tool/DistributionPlanToolContext";
 import { MEMES_CONTRACT } from "@/constants/constants";
 import { useSeizeSettings } from "@/contexts/SeizeSettingsContext";
@@ -23,9 +22,7 @@ import {
   getForgePhaseIds,
 } from "@/services/api/drop-forge-process-inputs";
 import { forgeList } from "@/services/api/drop-forge-api";
-import { QueueListIcon } from "@heroicons/react/24/outline";
-import clsx from "clsx";
-import styles from "./ReviewDistributionPlanTable.module.css";
+import { ArrowDownTrayIcon } from "@heroicons/react/24/outline";
 import { PUBLIC_SUBSCRIPTIONS_PHASE_ID } from "./constants";
 import {
   ReviewDistributionPlanTableItemType,
@@ -36,6 +33,35 @@ type SubscriptionLinksProps = Readonly<{
   plan: AllowlistDescription;
   phase: ReviewDistributionPlanTableItem;
 }>;
+
+function SubscriptionDownloadButton({
+  label,
+  downloading,
+  onDownload,
+}: Readonly<{
+  label?: string;
+  downloading: boolean;
+  onDownload: () => Promise<void>;
+}>) {
+  const locale = useBrowserLocale();
+  const tooltip = t(locale, "dropForge.download");
+
+  return (
+    <CustomTooltip content={tooltip} disabled={downloading}>
+      <Button
+        variant="action"
+        size="xs"
+        className="tw-w-8 !tw-px-0"
+        loading={downloading}
+        hideChildrenWhenLoading
+        aria-label={label ?? tooltip}
+        onClick={() => void onDownload()}
+      >
+        <ArrowDownTrayIcon className="tw-size-4" aria-hidden="true" />
+      </Button>
+    </CustomTooltip>
+  );
+}
 
 export function SubscriptionLinks({
   plan,
@@ -127,33 +153,10 @@ function PreparedSubscriptionLinks({ plan, phase }: SubscriptionLinksProps) {
   if (!completed) return null;
 
   return (
-    <button
-      type="button"
-      disabled={downloading}
-      onClick={() => {
-        void download();
-      }}
-      aria-busy={downloading}
-      className={clsx(
-        styles["narrowAction"],
-        "tw-flex tw-h-8 tw-shrink-0 tw-items-center tw-justify-center tw-gap-2 tw-rounded-lg tw-border-0 tw-bg-primary-500 tw-px-3 tw-text-xs tw-font-medium tw-text-white disabled:tw-opacity-50"
-      )}
-    >
-      {downloading ? (
-        <CircleLoader size={CircleLoaderSize.SMALL} />
-      ) : (
-        <QueueListIcon
-          className={styles["narrowActionIcon"]}
-          aria-hidden="true"
-        />
-      )}
-      <span className={styles["actionLabel"]}>
-        {t(
-          locale,
-          downloading ? "dropForge.downloading" : "dropForge.download"
-        )}
-      </span>
-    </button>
+    <SubscriptionDownloadButton
+      downloading={downloading}
+      onDownload={download}
+    />
   );
 }
 interface WalletResult {
@@ -220,27 +223,11 @@ function ManualSubscriptionLinks({
   };
 
   return (
-    <button
-      onClick={handleDownload}
-      disabled={downloading}
-      type="button"
-      className={clsx(
-        styles["narrowAction"],
-        "tw-group tw-flex tw-h-8 tw-shrink-0 tw-items-center tw-justify-center tw-gap-2 tw-rounded-full tw-border-none tw-bg-blue-500 tw-px-3 tw-text-xs tw-font-medium tw-text-white tw-ring-1 tw-ring-inset tw-ring-iron-500/50 tw-transition tw-duration-300 tw-ease-out hover:tw-bg-blue-500/50"
-      )}
-    >
-      {downloading ? (
-        <CircleLoader size={CircleLoaderSize.SMALL} />
-      ) : (
-        <QueueListIcon
-          className={styles["narrowActionIcon"]}
-          aria-hidden="true"
-        />
-      )}
-      <span className={styles["actionLabel"]}>
-        {downloading ? "Downloading" : label}
-      </span>
-    </button>
+    <SubscriptionDownloadButton
+      label={label}
+      downloading={downloading}
+      onDownload={handleDownload}
+    />
   );
 }
 

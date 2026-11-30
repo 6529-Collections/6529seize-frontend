@@ -8,10 +8,7 @@ import Button from "@/components/utils/button/Button";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/emma";
-import {
-  ArrowDownTrayIcon,
-  ChevronDownIcon,
-} from "@heroicons/react/24/outline";
+import { ArrowDownTrayIcon } from "@heroicons/react/24/outline";
 import clsx from "clsx";
 import styles from "./ReviewDistributionPlanTable.module.css";
 import { FetchResultsType } from "./ReviewDistributionPlanTable.types";
@@ -69,20 +66,13 @@ export function ReviewDistributionExports({
             trigger={
               <Button
                 variant="secondary"
-                size="sm"
-                className={styles["narrowAction"]}
+                size="xs"
+                className="tw-w-8 !tw-px-0"
+                title={label}
                 loading={loading !== null}
                 hideChildrenWhenLoading
               >
-                <ArrowDownTrayIcon
-                  className={styles["narrowActionIcon"]}
-                  aria-hidden="true"
-                />
-                <span className={styles["actionLabel"]}>{label}</span>
-                <ChevronDownIcon
-                  className={clsx(styles["actionChevron"], "tw-size-3")}
-                  aria-hidden="true"
-                />
+                <ArrowDownTrayIcon className="tw-size-4" aria-hidden="true" />
               </Button>
             }
             // File format and product names are the same across locales.

@@ -200,9 +200,11 @@ it.each([false, true])(
       <QueryClientProvider client={client}>{links()}</QueryClientProvider>
     );
 
-    expect(
-      await screen.findByRole("button", { name: "Download lists" })
-    ).toBeEnabled();
+    const download = await screen.findByRole("button", {
+      name: "Download lists",
+    });
+    expect(download).toBeEnabled();
+    expect(download).toHaveTextContent(/^$/);
     expect(
       screen.queryByRole("button", { name: "Subscription Lists" })
     ).toBeNull();

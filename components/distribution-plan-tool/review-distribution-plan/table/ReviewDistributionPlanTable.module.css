@@ -2,16 +2,16 @@
   container: emma-review-table / inline-size;
 }
 
-.table {
+.fixedLayout {
   width: 100%;
   table-layout: fixed;
 }
 
 /* Global pseudo-elements create anonymous cells in fixed-layout tables. */
-.table::before,
-.table::after,
-.table :is(thead, tbody, tr)::before,
-.table :is(thead, tbody, tr)::after {
+.fixedLayout::before,
+.fixedLayout::after,
+.fixedLayout :is(thead, tbody, tr)::before,
+.fixedLayout :is(thead, tbody, tr)::after {
   content: none;
 }
 
@@ -21,7 +21,7 @@
 }
 
 .table th:last-child:not(:first-child) {
-  width: 15.5rem;
+  width: 11rem;
 }
 
 .table .compactExports {
@@ -30,7 +30,7 @@
 
 @container emma-review-table (max-width: 48rem) {
   .table th:last-child:not(:first-child) {
-    width: 14rem;
+    width: 6rem;
   }
 
   .table .formatButtons {
@@ -42,10 +42,6 @@
   }
 }
 
-.table .narrowActionIcon {
-  display: none;
-}
-
 @container emma-review-table (max-width: 34rem) {
   .table th:nth-child(2) {
     width: 3.75rem;
@@ -53,51 +49,5 @@
 
   .table th:nth-child(3) {
     width: 3.5rem;
-  }
-
-  .table th:last-child:not(:first-child) {
-    width: 8.5rem;
-  }
-
-  .table .narrowAction {
-    max-width: 100%;
-    min-height: 2rem;
-    height: auto;
-    padding-block: 0.25rem;
-    white-space: normal;
-    overflow-wrap: anywhere;
-  }
-}
-
-@container emma-review-table (max-width: 29rem) {
-  .table th:last-child:not(:first-child) {
-    width: 3.5rem;
-  }
-
-  .table .narrowAction {
-    width: 2rem;
-    height: 2rem;
-    padding-inline: 0;
-  }
-
-  .table .narrowActionIcon {
-    display: block;
-    width: 1rem;
-    height: 1rem;
-    flex: none;
-  }
-
-  .table .actionChevron {
-    display: none;
-  }
-
-  .table .actionLabel {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    padding: 0;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
   }
 }

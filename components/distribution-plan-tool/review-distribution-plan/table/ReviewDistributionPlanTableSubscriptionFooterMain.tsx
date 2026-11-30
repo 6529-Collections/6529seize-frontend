@@ -31,7 +31,6 @@ import {
 import Image from "next/image";
 import Link from "next/link";
 import { FinalizedDistributionCounts } from "./FinalizedDistributionCounts";
-import type { EmmaDistributionOverview } from "./emma-distribution-overview";
 import {
   type ComponentProps,
   type ReactElement,
@@ -215,7 +214,7 @@ function AssetRow({
   }
 >) {
   return (
-    <div className="tw-grid tw-grid-cols-[minmax(0,1fr)_auto] tw-items-center tw-gap-x-4 tw-gap-y-2 tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-white/10 tw-py-2.5 first:tw-border-t-0 @[36rem]:tw-grid-cols-[minmax(0,1fr)_minmax(9rem,24%)_auto]">
+    <div className="tw-grid tw-grid-cols-[minmax(0,1fr)_auto] tw-items-center tw-gap-x-4 tw-gap-y-2 tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-white/10 tw-py-2.5 @[36rem]:tw-grid-cols-[minmax(0,1fr)_minmax(9rem,24%)_auto]">
       <span className="tw-text-sm tw-font-medium tw-text-iron-100">
         {label}
       </span>
@@ -328,11 +327,13 @@ function PreparationSection({
   processingControl,
   finalizeControl,
   status,
+  children,
 }: Readonly<{
   choice: ReactElement | undefined;
   processingControl: ReactElement | undefined;
   finalizeControl: ReactElement | undefined;
   status: string | undefined;
+  children?: ReactNode;
 }>) {
   const locale = useBrowserLocale();
   const [showPreparationHelp, setShowPreparationHelp] = useState(false);
@@ -378,6 +379,7 @@ function PreparationSection({
             {status}
           </output>
         )}
+        {children}
       </section>
       <Dialog
         open={showPreparationHelp}
@@ -482,7 +484,7 @@ export function SubscriptionFooterMain({
   contract: string;
   confirmedTokenId: string;
   distributionPlan: AllowlistDescription | null;
-  overview: EmmaDistributionOverview | null;
+  overview: DistributionOverview | null;
   isLoadingOverview: boolean;
   isResetting: boolean;
   isUploading: boolean;
@@ -537,7 +539,6 @@ export function SubscriptionFooterMain({
 }>) {
   const locale = useBrowserLocale();
   const publishStatusId = useId();
-  const photosHeadingId = useId();
   const photosLabel = t(locale, "emma.review.assetPhotos");
   const photoCount = overview?.photos_count ?? 0;
   const publishBlockReason = getPublishBlockReason(overview);
@@ -576,31 +577,21 @@ export function SubscriptionFooterMain({
           </Button>
         </div>
       </div>
-      <section
-        aria-label={t(locale, "emma.review.assets")}
-        className={footerSectionClass}
-      >
-        <h3 className={footerHeadingClass}>
-          {t(locale, "emma.review.assets")}
-        </h3>
-        <div className="tw-mt-2">
-          {(["artist", "team"] as const).map((phase) => (
-            <AirdropAssetRow
-              key={phase}
-              phase={phase}
-              overview={overview}
-              loadingCount={isLoadingOverview}
-              viewing={viewingAirdropsPhase === phase}
-              uploading={uploadingAirdropsPhase === phase}
-              uploadDisabled={uploadingAirdropsPhase !== null}
-              downloading={downloadingAirdropsPhases[phase]}
-              onView={() => onShowViewAirdrops(phase)}
-              onUpload={() => onShowUploadAirdrops(phase)}
-              onDownload={() => onDownloadAirdrops(phase)}
-            />
-          ))}
-        </div>
-      </section>
+      {(["artist", "team"] as const).map((phase) => (
+        <AirdropAssetRow
+          key={phase}
+          phase={phase}
+          overview={overview}
+          loadingCount={isLoadingOverview}
+          viewing={viewingAirdropsPhase === phase}
+          uploading={uploadingAirdropsPhase === phase}
+          uploadDisabled={uploadingAirdropsPhase !== null}
+          downloading={downloadingAirdropsPhases[phase]}
+          onView={() => onShowViewAirdrops(phase)}
+          onUpload={() => onShowUploadAirdrops(phase)}
+          onDownload={() => onDownloadAirdrops(phase)}
+        />
+      ))}
       <PreparationSection
         choice={preparationChoice}
         processingControl={processingControl}
@@ -616,35 +607,26 @@ export function SubscriptionFooterMain({
           ) : undefined
         }
         status={preparationStatus}
-      />
-      <section aria-labelledby={photosHeadingId} className={footerSectionClass}>
-        <h3 id={photosHeadingId} className={footerHeadingClass}>
-          {photosLabel}
-        </h3>
+      >
         {overview?.is_normalized &&
           Number.isSafeInteger(claim) &&
           claim > 0 && <FinalizedDistributionCounts claim={claim} />}
-        <div className="tw-mt-2 tw-flex tw-flex-wrap tw-items-center tw-justify-between tw-gap-x-4 tw-gap-y-2">
-          <span className="tw-text-sm tw-tabular-nums tw-text-iron-400">
-            {isLoadingOverview
-              ? "…"
-              : formatAssetCount(
-                  locale,
-                  "emma.review.photosOne",
-                  "emma.review.photosOther",
-                  photoCount
-                )}
-          </span>
-          <div className="tw-ml-auto tw-flex tw-flex-wrap tw-items-center tw-gap-2">
-            <AssetActions
-              label={photosLabel}
-              viewing={viewingPhotos}
-              uploading={isUploading}
-              onView={onShowViewPhotos}
-              onUpload={onShowUploadPhotos}
-            />
-          </div>
-        </div>
+      </PreparationSection>
+      <section aria-label={photosLabel}>
+        <AssetRow
+          label={photosLabel}
+          count={formatAssetCount(
+            locale,
+            "emma.review.photosOne",
+            "emma.review.photosOther",
+            photoCount
+          )}
+          loadingCount={isLoadingOverview}
+          viewing={viewingPhotos}
+          uploading={isUploading}
+          onView={onShowViewPhotos}
+          onUpload={onShowUploadPhotos}
+        />
       </section>
       <section
         aria-label={t(locale, "emma.review.publish")}
