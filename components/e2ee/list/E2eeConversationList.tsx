@@ -1,11 +1,13 @@
 "use client";
 
 import { BellSlashIcon } from "@heroicons/react/24/outline";
+import clsx from "clsx";
 import Link from "next/link";
 import { getEncryptedConversationRouteFromMessages } from "../conversation/e2eeChatOrigin";
 import { useRouter } from "next/navigation";
 import { useId, useState, type ReactNode } from "react";
 import { useAuth } from "@/components/auth/Auth";
+import lift from "@/components/brain/left-sidebar/waves/pinnedRowDrag.module.css";
 import { PinIcon } from "@/components/common/icons/PinIcon";
 import IconButton from "@/components/utils/button/IconButton";
 import { PHONE_WAVES_LAYOUT_QUERY } from "@/constants/waves-layout";
@@ -311,10 +313,7 @@ function E2eeConversationRow({
   const locale = useBrowserLocale();
   const timestampId = useId();
   const { engine } = useE2eeContext();
-  const { rowProps, linkProps, isDragging } = useSortableChatPin(
-    threadKey,
-    sortable
-  );
+  const { rowProps, linkProps } = useSortableChatPin(threadKey, sortable);
   const router = useRouter();
   const title = getConversationTitle(locale, conversation, selfProfileId);
   const statusKey = STATUS_KEYS[conversation.status];
@@ -325,10 +324,6 @@ function E2eeConversationRow({
   const rowClass = active
     ? "tw-bg-iron-900 tw-text-iron-50"
     : "tw-text-iron-200 desktop-hover:group-hover/conversation:tw-bg-iron-900/60";
-  const dragClass = sortable
-    ? "tw-select-none [-webkit-touch-callout:none] motion-reduce:tw-!transition-none"
-    : "";
-  const draggedClass = isDragging ? "tw-z-20 tw-bg-iron-950" : "";
   const instructionsId = linkProps?.["aria-describedby"];
   const pinButton = engine ? (
     <ConversationPinButton
@@ -357,44 +352,49 @@ function E2eeConversationRow({
     );
   };
 
-  if (collapsed) {
-    return (
-      <li
-        {...rowProps}
-        className={`tw-group/conversation tw-relative ${dragClass} ${draggedClass}`}
+  const surface = collapsed ? (
+    <div
+      className={clsx(
+        "tw-group/conversation tw-relative",
+        sortable && lift["surface"]
+      )}
+    >
+      <Link
+        {...linkProps}
+        href={href}
+        onNavigate={handleNavigate}
+        aria-current={active ? "page" : undefined}
+        aria-label={
+          pinned ? t(locale, "e2ee.list.pinnedChat", { title }) : title
+        }
+        title={title}
+        className={clsx(
+          "tw-relative tw-flex tw-justify-center tw-rounded-lg tw-p-2 tw-no-underline focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400",
+          rowClass,
+          sortable && lift["collapsedLink"]
+        )}
       >
-        <Link
-          {...linkProps}
-          href={href}
-          onNavigate={handleNavigate}
-          aria-current={active ? "page" : undefined}
-          aria-label={
-            pinned ? t(locale, "e2ee.list.pinnedChat", { title }) : title
-          }
+        <ConversationAvatar
+          conversation={conversation}
+          selfProfileId={selfProfileId}
           title={title}
-          className={`tw-relative tw-flex tw-justify-center tw-rounded-lg tw-p-2 tw-no-underline focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400 ${rowClass}`}
-        >
-          <ConversationAvatar
-            conversation={conversation}
-            selfProfileId={selfProfileId}
-            title={title}
+        />
+        {!muted && (conversation.unread > 0 || conversation.mentions > 0) ? (
+          <span
+            aria-hidden="true"
+            className="tw-absolute tw-right-1.5 tw-top-1.5 tw-size-2.5 tw-rounded-full tw-bg-primary-400"
           />
-          {!muted && (conversation.unread > 0 || conversation.mentions > 0) ? (
-            <span
-              aria-hidden="true"
-              className="tw-absolute tw-right-1.5 tw-top-1.5 tw-size-2.5 tw-rounded-full tw-bg-primary-400"
-            />
-          ) : null}
-        </Link>
-        {pinButton}
-      </li>
-    );
-  }
-
-  return (
-    <li
-      {...rowProps}
-      className={`tw-group/conversation tw-relative tw-isolate tw-flex tw-min-w-0 tw-items-center tw-gap-2 tw-rounded-lg tw-px-3 tw-transition-colors ${rowClass} ${dragClass} ${draggedClass}`}
+        ) : null}
+      </Link>
+      {pinButton}
+    </div>
+  ) : (
+    <div
+      className={clsx(
+        "tw-group/conversation tw-relative tw-isolate tw-flex tw-min-w-0 tw-items-center tw-gap-2 tw-rounded-lg tw-px-3",
+        sortable ? lift["surface"] : "tw-transition-colors",
+        rowClass
+      )}
     >
       <Link
         {...linkProps}
@@ -453,6 +453,22 @@ function E2eeConversationRow({
       >
         {formatE2eeTimestamp(locale, conversation.updatedAt, { zone })}
       </time>
+    </div>
+  );
+
+  return (
+    <li
+      {...rowProps}
+      className={
+        sortable
+          ? clsx(
+              "motion-reduce:tw-!transition-none tw-select-none [-webkit-touch-callout:none]",
+              lift["row"]
+            )
+          : undefined
+      }
+    >
+      {surface}
     </li>
   );
 }

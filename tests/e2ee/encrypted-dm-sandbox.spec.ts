@@ -223,8 +223,24 @@ test.describe("Encrypted DMs @medium @local-only @e2ee", () => {
     await expect(links).toHaveText(original);
     await expect(carolLink).not.toHaveAttribute("aria-keyshortcuts", "Space");
     await expect(groupLink).toHaveAttribute("aria-keyshortcuts", "Space");
+    if (!mobile) {
+      await expect(
+        inbox.getByRole("button", { name: `Pin ${groupTitle} to top` })
+      ).toBeFocused();
+    }
+    const source = mobile ? groupLink : bobLink;
+    const restingWidth = await source.evaluate(
+      (link) => link.getBoundingClientRect().width
+    );
+    const expectLift = () =>
+      expect
+        .poll(() =>
+          source.evaluate((link) => link.getBoundingClientRect().width)
+        )
+        .toBeCloseTo(restingWidth * 1.02, 0);
+
     if (mobile) {
-      await dragPinnedChat(page, groupLink, bobLink, true);
+      await dragPinnedChat(page, groupLink, bobLink, true, expectLift);
     } else {
       const moveGroupUp = async () => {
         await groupLink.focus();
@@ -256,10 +272,13 @@ test.describe("Encrypted DMs @medium @local-only @e2ee", () => {
       await moveGroupUp();
       await page.keyboard.press("Space");
       await expect(links).toHaveText(reordered);
-      await dragPinnedChat(page, bobLink, groupLink);
+      await dragPinnedChat(page, bobLink, groupLink, false, expectLift);
     }
     const expected = mobile ? reordered : original;
     await expect(links).toHaveText(expected);
+    await expect
+      .poll(() => source.evaluate((link) => link.getBoundingClientRect().width))
+      .toBeCloseTo(restingWidth, 0);
     await expect(page).toHaveURL(new RegExp(`${ENCRYPTED_ROUTE}$`, "u"));
     await page.reload();
     await expect(links).toHaveText(expected, {
