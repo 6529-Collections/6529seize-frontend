@@ -172,7 +172,7 @@ export default function ReviewDistributionPlanTableRow({
         {isPublic ? "—" : formatCount(item.spotsCount)}
       </td>
       <td className={cell}>
-        <div className="tw-flex tw-min-w-0 tw-flex-wrap tw-items-center tw-gap-2">
+        <div className="tw-flex tw-min-w-0 tw-items-center tw-gap-2">
           <ReviewDistributionExports
             name={item.name}
             loading={loadingType}

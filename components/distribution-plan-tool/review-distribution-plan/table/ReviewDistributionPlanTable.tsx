@@ -59,7 +59,11 @@ export default function ReviewDistributionPlanTable() {
         )}
       >
         <table
-          className={clsx(styles["table"], "tw-divide-y tw-divide-iron-700/60")}
+          className={clsx(
+            styles["fixedLayout"],
+            styles["table"],
+            "tw-divide-y tw-divide-iron-700/60"
+          )}
         >
           <ReviewDistributionPlanTableHeader rows={rows} />
           <ReviewDistributionPlanTableBody

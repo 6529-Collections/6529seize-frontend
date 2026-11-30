@@ -375,6 +375,7 @@ export * from '../models/ApiDeviceSignedEvent';
 export * from '../models/ApiDeviceSignedWriteRequest';
 export * from '../models/ApiDistributionAirdropsCsvUploadRequest';
 export * from '../models/ApiDistributionAirdropsUploadResponse';
+export * from '../models/ApiDistributionGitHubPublication';
 export * from '../models/ApiDmDropsUnreadCount';
 export * from '../models/ApiDmUnreadConversationState';
 export * from '../models/ApiDmUnreadSnapshot';
@@ -1421,6 +1422,7 @@ import { ApiDeviceSignedEvent } from '../models/ApiDeviceSignedEvent';
 import { ApiDeviceSignedWriteRequest } from '../models/ApiDeviceSignedWriteRequest';
 import { ApiDistributionAirdropsCsvUploadRequest } from '../models/ApiDistributionAirdropsCsvUploadRequest';
 import { ApiDistributionAirdropsUploadResponse } from '../models/ApiDistributionAirdropsUploadResponse';
+import { ApiDistributionGitHubPublication } from '../models/ApiDistributionGitHubPublication';
 import { ApiDmDropsUnreadCount } from '../models/ApiDmDropsUnreadCount';
 import { ApiDmUnreadConversationState } from '../models/ApiDmUnreadConversationState';
 import { ApiDmUnreadSnapshot } from '../models/ApiDmUnreadSnapshot';
@@ -2761,6 +2763,7 @@ let typeMap: {[index: string]: any} = {
     "ApiDeviceSignedWriteRequest": ApiDeviceSignedWriteRequest,
     "ApiDistributionAirdropsCsvUploadRequest": ApiDistributionAirdropsCsvUploadRequest,
     "ApiDistributionAirdropsUploadResponse": ApiDistributionAirdropsUploadResponse,
+    "ApiDistributionGitHubPublication": ApiDistributionGitHubPublication,
     "ApiDmDropsUnreadCount": ApiDmDropsUnreadCount,
     "ApiDmUnreadConversationState": ApiDmUnreadConversationState,
     "ApiDmUnreadSnapshot": ApiDmUnreadSnapshot,
