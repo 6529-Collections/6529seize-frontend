@@ -499,7 +499,6 @@ const BrainMobileTabs: React.FC<BrainMobileTabsProps> = ({
         tabs={tabs}
         primaryKeys={PHONE_PRIMARY_VIEWS}
         activeKey={tabs.find((tab) => tab.active)?.key ?? ""}
-        animateIndicator={isApp}
         settingsRef={showSettingsTab ? setConfigurationButtonRef : undefined}
         settingsKey={BrainView.CONFIGURATION}
         trailingAction={
