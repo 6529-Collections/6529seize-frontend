@@ -15,6 +15,7 @@ import {
   getEncryptedMessagesRoute,
 } from "@/helpers/navigation.helpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import useCapacitor from "@/hooks/useCapacitor";
 import { useDisplayTimeZone } from "@/hooks/useDisplayTimeZone";
 import { formatInteger } from "@/i18n/format";
 import type { SupportedLocale } from "@/i18n/locales";
@@ -210,6 +211,7 @@ interface E2eeConversationRowProps {
   readonly selfProfileId: string | null;
   readonly active: boolean;
   readonly collapsed: boolean;
+  readonly isApp: boolean;
   /** Muted on this device: a muted mark instead of unread badges. */
   readonly muted: boolean;
   /** The display time zone for the last-activity time. */
@@ -301,6 +303,7 @@ function E2eeConversationRow({
   selfProfileId,
   active,
   collapsed,
+  isApp,
   muted,
   zone,
   fromMessages,
@@ -401,7 +404,7 @@ function E2eeConversationRow({
         aria-describedby={
           instructionsId ? `${timestampId} ${instructionsId}` : timestampId
         }
-        className="tw-flex tw-min-w-0 tw-flex-1 tw-items-center tw-gap-3 tw-py-2 tw-text-inherit tw-no-underline before:tw-absolute before:tw-inset-0 before:tw-z-[5] before:tw-rounded-lg before:tw-content-[''] focus-visible:tw-outline-none focus-visible:before:tw-ring-2 focus-visible:before:tw-ring-inset focus-visible:before:tw-ring-primary-400"
+        className={`tw-flex tw-min-w-0 tw-flex-1 tw-items-center tw-gap-3 tw-py-2 tw-text-inherit tw-no-underline before:tw-absolute before:tw-inset-0 before:tw-z-[5] before:tw-rounded-lg before:tw-content-[''] focus-visible:tw-outline-none focus-visible:before:tw-ring-2 focus-visible:before:tw-ring-inset focus-visible:before:tw-ring-primary-400 ${isApp ? "active:before:tw-bg-white/[0.08]" : ""}`}
       >
         <ConversationAvatar
           conversation={conversation}
@@ -474,6 +477,7 @@ export function E2eeConversationList({
   label,
   fromMessages = false,
 }: E2eeConversationListProps) {
+  const { isCapacitor: isApp } = useCapacitor();
   const muted = useMutedE2eeChats(selfProfileId);
   const zone = useDisplayTimeZone();
   const { engine } = useE2eeContext();
@@ -541,6 +545,7 @@ export function E2eeConversationList({
                   (session) => session.g === activeGroup
                 )}
                 collapsed={collapsed}
+                isApp={isApp}
                 muted={unmuted.length === 0}
                 zone={zone}
                 fromMessages={fromMessages}
