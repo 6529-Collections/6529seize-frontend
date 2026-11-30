@@ -49,6 +49,7 @@ it("copies the complete original URL without opening the link or bubbling to the
     expect(screen.getByRole("status")).toHaveTextContent("Link copied")
   );
   expect(screen.getByRole("button", { name: "Copy link" })).toBeVisible();
+  expect(screen.getByTestId("marketplace-copy-confirmation")).toBeVisible();
   expect(screen.getByRole("status")).toHaveAttribute("aria-live", "polite");
   expect(copy).toHaveBeenCalledWith(href);
   expect(parent).not.toHaveBeenCalled();
@@ -69,11 +70,27 @@ it("keeps copy confirmation available past one second and clears its timer on un
     });
     act(() => jest.advanceTimersByTime(1000));
     expect(screen.getByRole("status")).toHaveTextContent("Link copied");
+    expect(screen.getByTestId("marketplace-copy-confirmation")).toBeVisible();
     unmount();
     expect(jest.getTimerCount()).toBe(0);
   } finally {
     jest.useRealTimers();
   }
+});
+
+it("keeps the normal copy state when clipboard access fails", async () => {
+  const copy = jest.fn().mockRejectedValue(new Error("permission denied"));
+  Object.defineProperty(navigator, "clipboard", {
+    configurable: true,
+    value: { writeText: copy },
+  });
+  render(<MarketplaceUnavailableCard href={href} />);
+  await act(async () => {
+    fireEvent.click(screen.getByRole("button", { name: "Copy link" }));
+  });
+  expect(copy).toHaveBeenCalledWith(href);
+  expect(screen.getByRole("status")).toBeEmptyDOMElement();
+  expect(screen.queryByTestId("marketplace-copy-confirmation")).toBeNull();
 });
 
 it("does not expose active content as an openable fallback", () => {

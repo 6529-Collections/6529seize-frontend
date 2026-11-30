@@ -79,7 +79,8 @@ export const useMarketplacePreviewState = ({
       }
     },
     enabled: hasHref,
-    staleTime: MARKETPLACE_PREVIEW_STALE_TIME_MS,
+    staleTime: (query) =>
+      query.state.data?.media ? MARKETPLACE_PREVIEW_STALE_TIME_MS : 0,
     retry: false,
   });
 

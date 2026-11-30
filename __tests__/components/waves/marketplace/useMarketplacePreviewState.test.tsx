@@ -61,9 +61,13 @@ describe("useMarketplacePreviewState", () => {
       },
     });
 
-    const { result } = renderHook(() => useMarketplacePreviewState({ href }), {
-      wrapper: createWrapper(),
-    });
+    const wrapper = createWrapper();
+    const { result, unmount } = renderHook(
+      () => useMarketplacePreviewState({ href }),
+      {
+        wrapper,
+      }
+    );
 
     await waitFor(() =>
       expect(result.current).toEqual(
@@ -81,6 +85,12 @@ describe("useMarketplacePreviewState", () => {
       )
     );
     expect(mockedFetchLinkPreview).not.toHaveBeenCalled();
+    unmount();
+    const remounted = renderHook(() => useMarketplacePreviewState({ href }), {
+      wrapper,
+    });
+    await waitFor(() => expect(remounted.result.current.type).toBe("success"));
+    expect(mockedFetchNftLink).toHaveBeenCalledTimes(1);
   });
 
   it("resolves fresh data health when nft-link update is recent", async () => {
@@ -365,6 +375,43 @@ describe("useMarketplacePreviewState", () => {
         resolvedTitle: "Known title",
       })
     );
+  });
+
+  it("refetches a media-free fallback on remount and recovers without losing the known title", async () => {
+    const href = "https://manifold.xyz/@creator/id/123";
+    mockedFetchNftLink.mockResolvedValue({
+      is_enrichable: true,
+      validation_error: null,
+      data: { name: "Known title", media_uri: null },
+    } as Awaited<ReturnType<typeof fetchNftLink>>);
+    mockedFetchLinkPreview.mockRejectedValueOnce(new Error("unavailable page"));
+    const wrapper = createWrapper();
+    const first = renderHook(() => useMarketplacePreviewState({ href }), {
+      wrapper,
+    });
+    await waitFor(() =>
+      expect(first.result.current).toMatchObject({
+        type: "error",
+        resolvedTitle: "Known title",
+      })
+    );
+    first.unmount();
+    mockedFetchLinkPreview.mockResolvedValueOnce({
+      title: "Recovered page",
+      image: { url: "https://cdn.example.com/recovered.png" },
+    });
+    const recovered = renderHook(() => useMarketplacePreviewState({ href }), {
+      wrapper,
+    });
+    await waitFor(() =>
+      expect(recovered.result.current).toMatchObject({
+        type: "success",
+        resolvedTitle: "Known title",
+        resolvedMedia: { url: "https://cdn.example.com/recovered.png" },
+      })
+    );
+    expect(mockedFetchNftLink).toHaveBeenCalledTimes(2);
+    expect(mockedFetchLinkPreview).toHaveBeenCalledTimes(2);
   });
 
   it("returns error health state when nft-link includes last_error_message", async () => {

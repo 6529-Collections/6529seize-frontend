@@ -178,6 +178,28 @@ test.describe("Embedded wave preview sandbox @auth @local-only", () => {
       card.getByTestId("marketplace-preview-unavailable-media")
     ).toHaveCount(0);
     expect(await card.evaluate((el) => el.clientHeight)).toBeLessThan(260);
+    // Compact grids can be narrow even on a desktop viewport. Keep the
+    // identity readable and place actions beneath it at that container width.
+    await card.evaluate((el) => {
+      el.style.width = "230px";
+      el.style.maxWidth = "100%";
+    });
+    await expect(card.locator(":scope > div")).toHaveCSS(
+      "flex-direction",
+      "column"
+    );
+    const titleBox = await card
+      .getByTestId("marketplace-fallback-title")
+      .boundingBox();
+    const actionsBox = await card
+      .getByTestId("marketplace-preview-unavailable-actions")
+      .boundingBox();
+    expect(titleBox).not.toBeNull();
+    expect(actionsBox).not.toBeNull();
+    expect(titleBox!.width).toBeGreaterThanOrEqual(100);
+    expect(actionsBox!.y).toBeGreaterThanOrEqual(
+      titleBox!.y + titleBox!.height
+    );
     await expectNoHorizontalOverflow(page);
     await captureSafeScreenshot(page, testInfo, "foundation-link-fallback");
     await expectNoUnsafeSandboxMutations(baseURL);

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type MouseEvent } from "react";
+import { CheckIcon } from "@heroicons/react/24/outline";
 import CopyIcon from "@/components/utils/icons/CopyIcon";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
@@ -32,6 +33,15 @@ export default function MarketplaceCopyListingButton({
     variant === "link"
       ? "drop.media.linkFallback.linkCopied"
       : "drop.media.linkFallback.listingCopied";
+  const linkIcon = copied ? (
+    <CheckIcon
+      className="tw-size-5 tw-text-emerald-400"
+      aria-hidden="true"
+      data-testid="marketplace-copy-confirmation"
+    />
+  ) : (
+    <CopyIcon />
+  );
 
   const copyToClipboard = (event: MouseEvent<HTMLButtonElement>) => {
     stopPropagation(event);
@@ -59,7 +69,7 @@ export default function MarketplaceCopyListingButton({
         onTouchStart={(event) => event.stopPropagation()}
       >
         {variant === "link" ? (
-          <CopyIcon />
+          linkIcon
         ) : (
           <svg
             className="tw-size-3.5 tw-flex-shrink-0"
