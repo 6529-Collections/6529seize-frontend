@@ -466,7 +466,7 @@ const PACKS = [
       {
         ...COMPOSER_SANDBOX_ENV,
         PLAYWRIGHT_BASE_URL: "http://localhost:3296",
-        PLAYWRIGHT_WEB_SERVER_URL: "http://localhost:3296/api/version",
+        PLAYWRIGHT_WEB_SERVER_URL: "http://localhost:3296",
         PLAYWRIGHT_COMPOSER_SANDBOX_API_PORT: "4296",
         NEXT_DEV_DIST_DIR: ".next-playwright-pdf",
         PLAYWRIGHT_WEB_SERVER_COMMAND:
