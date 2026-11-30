@@ -18,7 +18,8 @@ export default function GroupCardCreator({
   readonly userPlaceholder?: string | undefined;
 }) {
   const timeAgo = group ? getTimeAgo(new Date(group.created_at).getTime()) : "";
-  const rawCreatorHandle = group?.created_by.handle;
+  const creator = group?.created_by;
+  const rawCreatorHandle = creator?.handle;
   const fallbackHandle = userPlaceholder ?? "";
   const creatorHandle = rawCreatorHandle ?? fallbackHandle;
   const shouldTruncateHandle =
@@ -28,15 +29,12 @@ export default function GroupCardCreator({
   return (
     <div className="tw-flex tw-items-center tw-gap-x-2">
       <div className="tw-relative tw-size-7 tw-flex-shrink-0 tw-overflow-hidden tw-rounded-md tw-bg-white/5 tw-shadow-inner tw-shadow-black/40 tw-ring-1 tw-ring-white/10">
-        {group?.created_by.pfp ? (
+        {creator?.pfp ? (
           <Image
-            src={getScaledImageUri(
-              group.created_by.pfp,
-              ImageScale.W_AUTO_H_50
-            )}
+            src={getScaledImageUri(creator.pfp, ImageScale.W_AUTO_H_50)}
             alt={
-              group.created_by.handle
-                ? `${group.created_by.handle} profile picture`
+              rawCreatorHandle
+                ? `${rawCreatorHandle} profile picture`
                 : "Group creator profile picture"
             }
             fill

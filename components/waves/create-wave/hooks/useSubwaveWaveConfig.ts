@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import type { ApiGroupFull } from "@/generated/models/ApiGroupFull";
-import { commonApiFetch } from "@/services/api/common-api";
+import { fetchGroupById } from "@/services/api/groups-api";
 import type { CreateWaveConfig } from "@/types/waves.types";
 import { useWaveConfig } from "./useWaveConfig";
 
@@ -27,8 +27,7 @@ export function useSubwaveWaveConfig({
     }
 
     const abortController = new AbortController();
-    void commonApiFetch<ApiGroupFull>({
-      endpoint: `groups/${parentAdminGroupId}`,
+    void fetchGroupById(parentAdminGroupId, {
       signal: abortController.signal,
     })
       .then(setParentAdminGroup)

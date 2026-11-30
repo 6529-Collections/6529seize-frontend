@@ -33,6 +33,7 @@ import {
   invalidateCompetition,
   updateCompetition,
 } from "@/services/api/competitions-api";
+import { fetchGroupById } from "@/services/api/groups-api";
 
 export default function CompetitionAccess({
   type,
@@ -55,11 +56,7 @@ export default function CompetitionAccess({
   const groupId = competition[type].group_id;
   const groupQuery = useQuery({
     queryKey: [QueryKey.GROUP, groupId],
-    queryFn: ({ signal }) =>
-      commonApiFetch<ApiGroupFull>({
-        endpoint: `groups/${encodeURIComponent(groupId ?? "")}`,
-        signal,
-      }),
+    queryFn: ({ signal }) => fetchGroupById(groupId ?? "", { signal }),
     enabled: groupId !== null,
     staleTime: 60_000,
   });

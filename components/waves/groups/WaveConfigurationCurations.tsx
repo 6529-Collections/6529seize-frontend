@@ -16,7 +16,6 @@ import { QueryKey } from "@/components/react-query-wrapper/ReactQueryWrapper";
 import type { CompactMenuItem } from "@/components/compact-menu";
 import MyStreamWaveCurationCreateDialog from "@/components/brain/my-stream/tabs/MyStreamWaveCurationCreateDialog";
 import MyStreamWaveCurationTabMenu from "@/components/brain/my-stream/tabs/MyStreamWaveCurationTabMenu";
-import type { ApiGroupFull } from "@/generated/models/ApiGroupFull";
 import type { ApiWave } from "@/generated/models/ApiWave";
 import type { ApiWaveCuration } from "@/generated/models/ApiWaveCuration";
 import WaveGroupMembersScope from "@/components/waves/specs/groups/group/WaveGroupMembersScope";
@@ -28,7 +27,7 @@ import {
 } from "@/hooks/useProfileQueryViewer";
 import { useWaveCurationReorderMutation } from "@/hooks/waves/useWaveCurationReorderMutation";
 import { useWaveCurations } from "@/hooks/waves/useWaveCurations";
-import { commonApiFetch } from "@/services/api/common-api";
+import { fetchGroupById } from "@/services/api/groups-api";
 import { getCurrentProfileQueryViewer } from "@/services/auth/profile-query-viewer";
 import WavePanelSection from "./WavePanelSection";
 
@@ -54,14 +53,13 @@ function WaveConfigurationCurationRow({
   wave,
 }: WaveConfigurationCurationRowProps) {
   // A wave editor only sees private criteria returned for their own session.
-  const groupQuery = useQuery<ApiGroupFull>({
+  const groupQuery = useQuery({
     queryKey: [QueryKey.GROUP, curation.group_id, viewer],
     queryFn: async ({ signal }) => {
       if (getCurrentProfileQueryViewer() !== viewer) {
         throw new CancelledError({ revert: true });
       }
-      return await commonApiFetch<ApiGroupFull>({
-        endpoint: `groups/${encodeURIComponent(curation.group_id)}`,
+      return await fetchGroupById(curation.group_id, {
         signal,
         cache: "no-store",
       });

@@ -21,11 +21,11 @@ export default function GroupCard({
   readonly userPlaceholder?: string | undefined;
 }) {
   const banner1 =
-    getSafeCssColor(group?.created_by.banner1_color) ??
-    getRandomColorWithSeed(group?.created_by.handle ?? "");
+    getSafeCssColor(group?.created_by?.banner1_color) ??
+    getRandomColorWithSeed(group?.created_by?.handle ?? "");
   const banner2 =
-    getSafeCssColor(group?.created_by.banner2_color) ??
-    getRandomColorWithSeed(group?.created_by.handle ?? "");
+    getSafeCssColor(group?.created_by?.banner2_color) ??
+    getRandomColorWithSeed(group?.created_by?.handle ?? "");
 
   const gradientStyle = {
     background: `linear-gradient(135deg, ${banner1} 0%, ${banner2} 100%)`,

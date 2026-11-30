@@ -13824,6 +13824,46 @@ paths:
           description: Invalid request
         "401":
           description: Authentication required
+  /groups/{group_id}:
+    get:
+      tags:
+        - Groups
+      summary: Get a group by ID
+      description: >-
+        Returns the saved group's criteria and its included and excluded
+        identity list IDs and counts. Non-private groups are readable without
+        authentication. A private group is readable by its creator or an
+        eligible member.
+      operationId: getGroupById
+      security:
+        - {}
+        - bearerAuth: []
+      parameters:
+        - name: group_id
+          in: path
+          required: true
+          description: ID of the saved group.
+          schema:
+            type: string
+      responses:
+        "200":
+          description: The saved group and its criteria.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiGroupFull"
+        "404":
+          description: The group does not exist or is unavailable to the caller.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+        "503":
+          description: Membership eligibility is temporarily unavailable.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /groups/{id}/visible:
     post:
       tags:
@@ -33936,6 +33976,20 @@ components:
           type: boolean
         message:
           type: string
+    ApiDistributionGitHubPublication:
+      type: object
+      required:
+        - folder
+        - photos_changed
+      properties:
+        folder:
+          type: string
+          description: GitHub folder from the last recorded publication
+        photos_changed:
+          type: boolean
+          description: >-
+            Whether the current ordered photo list differs from the last
+            recorded publication
     ApiDmDropsUnreadCount:
       type: object
       required:
@@ -37664,10 +37718,14 @@ components:
         group:
           $ref: "#/components/schemas/ApiGroupDescription"
         created_at:
+          description: Unix timestamp in milliseconds.
           type: number
           format: int64
         created_by:
-          $ref: "#/components/schemas/ApiProfileMin"
+          description: The creator's profile summary, or null if unavailable.
+          oneOf:
+            - type: "null"
+            - $ref: "#/components/schemas/ApiProfileMin"
         visible:
           type: boolean
         is_private:
@@ -49048,6 +49106,14 @@ components:
           type: integer
           format: int64
           description: Total count in the Airdrop - Team phase
+        github_publication:
+          nullable: true
+          description: >-
+            Last recorded GitHub publication, or null if there is no receipt. If
+            GitHub accepted a publish but the receipt could not be saved, this
+            value can lag GitHub until a retry succeeds.
+          allOf:
+            - $ref: "#/components/schemas/ApiDistributionGitHubPublication"
     DistributionPhasesPage:
       type: object
       required:

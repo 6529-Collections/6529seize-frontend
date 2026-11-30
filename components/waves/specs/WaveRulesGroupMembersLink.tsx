@@ -7,8 +7,8 @@ import { t } from "@/i18n/messages";
 import type { ApiGroupFull } from "@/generated/models/ApiGroupFull";
 import { getGroupCriteriaSummary } from "@/helpers/groups/group-criteria-summary";
 import { formatGroupMembersCount } from "@/helpers/groups/group-members-count";
-import { commonApiFetch } from "@/services/api/common-api";
 import { fetchSavedGroupMembersPage } from "@/services/api/group-members-api";
+import { fetchGroupById } from "@/services/api/groups-api";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useContext, useId } from "react";
@@ -51,13 +51,9 @@ export default function WaveRulesGroupMembersLink({
     data: group,
     isError: isGroupError,
     isLoading: isGroupLoading,
-  } = useQuery<ApiGroupFull>({
+  } = useQuery({
     queryKey: [QueryKey.GROUP, groupId],
-    queryFn: async ({ signal }) =>
-      await commonApiFetch<ApiGroupFull>({
-        endpoint: `groups/${encodeURIComponent(groupId)}`,
-        signal,
-      }),
+    queryFn: ({ signal }) => fetchGroupById(groupId, { signal }),
     enabled: groupId.length > 0 && groupDetails === undefined,
     staleTime: 60_000,
   });

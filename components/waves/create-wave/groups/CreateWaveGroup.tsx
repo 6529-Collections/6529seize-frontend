@@ -14,6 +14,7 @@ import { ApiWaveType } from "@/generated/models/ApiWaveType";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import { commonApiFetch } from "@/services/api/common-api";
+import { fetchGroupById } from "@/services/api/groups-api";
 import { useAuth } from "@/components/auth/Auth";
 import Button from "@/components/utils/button/Button";
 import CreateWaveToggle from "../utils/CreateWaveToggle";
@@ -129,10 +130,7 @@ export default function CreateWaveGroup({
       };
       reportResolution(true);
       try {
-        const restoredGroup = await commonApiFetch<ApiGroupFull>({
-          endpoint: `groups/${encodeURIComponent(savedGroupId)}`,
-          signal,
-        });
+        const restoredGroup = await fetchGroupById(savedGroupId, { signal });
         reportResolution(false);
         return restoredGroup;
       } catch (error) {

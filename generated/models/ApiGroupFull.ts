@@ -23,8 +23,11 @@ export class ApiGroupFull {
     'id': string;
     'name': string;
     'group': ApiGroupDescription;
+    /**
+    * Unix timestamp in milliseconds.
+    */
     'created_at': number;
-    'created_by': ApiProfileMin;
+    'created_by': ApiProfileMin | null;
     'visible': boolean;
     'is_private': boolean;
     'is_direct_message'?: boolean;

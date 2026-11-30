@@ -142,7 +142,7 @@ function CreateWaveGroupSearchResultOption({
         )}
         <span className="tw-truncate tw-text-xs tw-text-iron-400">
           <HighlightedText
-            text={`@${group.created_by.handle ?? "unknown"}`}
+            text={`@${group.created_by?.handle ?? "unknown"}`}
             query={searchCriteria}
           />
         </span>
