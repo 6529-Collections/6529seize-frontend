@@ -28,3 +28,13 @@ export function cardLiveUrl(
   }
   return liveFrameUrl(playable.src);
 }
+
+/** Whether an address is a generator page (Art Blocks), not a document. */
+export function isGeneratorPage(url: string): boolean {
+  try {
+    const host = new URL(url).hostname.toLowerCase();
+    return host === "artblocks.io" || host.endsWith(".artblocks.io");
+  } catch {
+    return false;
+  }
+}

@@ -169,6 +169,19 @@ const molnar = {
   rights: null,
 } as unknown as CatalogueWork;
 
+/** Release 3's shape: the token's source is its generator page, played as HTML. */
+const molnarPlayed = {
+  ...molnar,
+  id: "6529NM-W-0129",
+  href: "/museum/network/works/6529NM-W-0129",
+  liveView: null,
+  playable: {
+    kind: "html",
+    src: "https://generator.artblocks.io/1/0xa7d8/210",
+    mediaType: "text/html",
+  },
+} as unknown as CatalogueWork;
+
 const video = {
   ...keyWork,
   id: "6529NM-W-0119",
@@ -213,6 +226,7 @@ const allWorks = [
   keyWork,
   selection,
   molnar,
+  molnarPlayed,
   video,
   book,
   pinataBook,
@@ -351,6 +365,17 @@ describe("Work page", () => {
     expect(html).not.toContain("Live view");
   });
 
+  it("runs a generator page the token plays and shows its still below", async () => {
+    const html = renderToStaticMarkup(
+      await MuseumWorkPage({
+        params: Promise.resolve({ workId: "6529NM-W-0129" }),
+      })
+    );
+    const frame = html.indexOf("<iframe");
+    expect(frame).toBeGreaterThan(-1);
+    expect(html.indexOf("Still from the generator")).toBeGreaterThan(frame);
+  });
+
   it("plays a video muted with its controls, and frames an HTML work", async () => {
     const videoHtml = renderToStaticMarkup(
       await MuseumWorkPage({
@@ -373,6 +398,8 @@ describe("Work page", () => {
     expect(bookHtml).toContain('sandbox="allow-scripts"');
     expect(bookHtml).toContain("Full page");
     expect(bookHtml).not.toContain("Generator page");
+    // A book is a document, not a generator: no "still from the generator".
+    expect(bookHtml).not.toContain("Still from the generator");
     const retainedHtml = renderToStaticMarkup(
       await MuseumWorkPage({
         params: Promise.resolve({ workId: "6529NM-W-0205" }),
@@ -415,7 +442,7 @@ describe("Collection and Series pages", () => {
     );
     expect(html).toContain(">Collection</h1>");
     // The open-call pick with no status is not a holding.
-    expect(html).toContain("6 works");
+    expect(html).toContain("7 works");
     expect(html).not.toContain("Gate of Dusk");
     expect(html).toContain("<summary");
     expect(html).toContain(">Filter</summary>");
@@ -430,7 +457,7 @@ describe("Collection and Series pages", () => {
         searchParams: Promise.resolve({ coming: "1" }),
       })
     );
-    expect(html).toContain("1 of 6 works");
+    expect(html).toContain("1 of 7 works");
     expect(html).toContain("Filter (1)");
     expect(html).toContain("Take the Key!");
     expect(html).not.toContain("CENTURY #31");

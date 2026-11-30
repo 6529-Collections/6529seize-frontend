@@ -7,7 +7,10 @@ import { ArtworkViewer } from "@/components/museum/catalogue/ArtworkViewer";
 import { Breadcrumbs } from "@/components/museum/catalogue/Breadcrumbs";
 import { decisionLinkName } from "@/components/museum/catalogue/decisionName";
 import { JsonLd } from "@/components/museum/catalogue/JsonLd";
-import { liveFrameUrl } from "@/components/museum/catalogue/liveFrame";
+import {
+  isGeneratorPage,
+  liveFrameUrl,
+} from "@/components/museum/catalogue/liveFrame";
 import { LiveWork } from "@/components/museum/catalogue/LiveWork";
 import { museumMetadata } from "@/components/museum/catalogue/metadata";
 import { PathLine } from "@/components/museum/catalogue/PathLine";
@@ -350,6 +353,27 @@ function workBreadcrumbs(
  * source; a generative work running live, its still (when recorded) below it;
  * otherwise the verified still. Full screen sits under the left edge of each.
  */
+/** The work's verified still under its running version, when recorded. */
+function StillBelow({
+  work,
+  caption,
+}: Readonly<{ work: CatalogueWork; caption: string }>) {
+  if (work.image === null) return null;
+  return (
+    <figure className="tw-m-0 tw-mx-auto tw-mt-10 tw-w-full tw-max-w-md">
+      <ArtworkViewer
+        image={work.image}
+        caption={caption}
+        copyright={work.copyright}
+        size="hero"
+      />
+      <figcaption className="tw-mt-1 tw-text-sm tw-leading-6 tw-text-iron-400">
+        {t(locale, "museum.catalogue.work.viewer.still")}
+      </figcaption>
+    </figure>
+  );
+}
+
 function WorkMedia({ work }: Readonly<{ work: CatalogueWork }>) {
   const caption = workCaptionText(work);
   const { playable } = work;
@@ -377,13 +401,20 @@ function WorkMedia({ work }: Readonly<{ work: CatalogueWork }>) {
         />
       );
     }
+    // A generator page the token plays (an Art Blocks token's source), with
+    // the verified still below it, as for a live view.
     return (
-      <LiveWork
-        src={playable.src}
-        caption={caption}
-        kind="html"
-        aspectRatio={work.image?.aspectRatio ?? null}
-      />
+      <>
+        <LiveWork
+          src={playable.src}
+          caption={caption}
+          kind="html"
+          aspectRatio={work.image?.aspectRatio ?? null}
+        />
+        {isGeneratorPage(playable.src) ? (
+          <StillBelow work={work} caption={caption} />
+        ) : null}
+      </>
     );
   }
   const liveView = safeHttpsUrl(work.liveView);
@@ -392,19 +423,7 @@ function WorkMedia({ work }: Readonly<{ work: CatalogueWork }>) {
     return (
       <>
         <LiveWork src={liveFrame} caption={caption} />
-        {work.image === null ? null : (
-          <figure className="tw-m-0 tw-mx-auto tw-mt-10 tw-w-full tw-max-w-md">
-            <ArtworkViewer
-              image={work.image}
-              caption={caption}
-              copyright={work.copyright}
-              size="hero"
-            />
-            <figcaption className="tw-mt-1 tw-text-sm tw-leading-6 tw-text-iron-400">
-              {t(locale, "museum.catalogue.work.viewer.still")}
-            </figcaption>
-          </figure>
-        )}
+        <StillBelow work={work} caption={caption} />
       </>
     );
   }
