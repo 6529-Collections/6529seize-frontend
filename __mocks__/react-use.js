@@ -8,4 +8,8 @@ module.exports = {
   createBreakpoint: jest.fn(() => () => 'LG'),
   useIntersection: jest.fn(() => ({ isIntersecting: true })),
   useDebounce: jest.fn((value) => value),
+  // Suites that render a copy control without testing it (for example the
+  // Memes submission details) need the hook; suites that test copying mock
+  // react-use themselves.
+  useCopyToClipboard: jest.fn(() => [{ noUserInteraction: true }, jest.fn()]),
 };
