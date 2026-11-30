@@ -20,13 +20,25 @@ const NO_DERIVATIVES: CatalogueImage["derivatives"] = [];
  * only once its bytes pass the check. Full screen sits under its left edge,
  * as on every work.
  */
+/**
+ * The `type` a source declares. A browser skips a source whose type it calls
+ * unplayable, and Chrome and Firefox say so of `video/quicktime`, though such
+ * files are usually H.264 they play; for it, let the browser sniff the file.
+ */
+function sourceType(mediaType: string | null): string | undefined {
+  if (mediaType === null) return undefined;
+  return mediaType.toLowerCase().startsWith("video/quicktime")
+    ? undefined
+    : mediaType;
+}
+
 export function PlayableVideo({
   src,
   mediaType,
   caption,
   poster,
 }: Readonly<{
-  /** The video, already checked with `museumMediaUrl`. */
+  /** The video: an allowed media host, or the Museum's IPFS gateway. */
   src: string;
   mediaType: string | null;
   /** "Artist, Title, date", for the video's accessible name. */
@@ -76,7 +88,7 @@ export function PlayableVideo({
           })}
           className="tw-absolute tw-inset-0 tw-h-full tw-w-full tw-object-contain"
         >
-          <source src={src} type={mediaType ?? undefined} />
+          <source src={src} type={sourceType(mediaType)} />
         </video>
       </div>
       <figcaption className="tw-mt-3 tw-flex tw-flex-wrap tw-items-center tw-gap-x-5 tw-gap-y-2 tw-text-sm tw-leading-6">

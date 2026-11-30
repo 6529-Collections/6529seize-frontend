@@ -374,6 +374,9 @@ describe("Work page", () => {
     const frame = html.indexOf("<iframe");
     expect(frame).toBeGreaterThan(-1);
     expect(html.indexOf("Still from the generator")).toBeGreaterThan(frame);
+    // It runs as a generator, so its link names the generator page.
+    expect(html).toContain("Generator page");
+    expect(html).not.toContain("Full page");
   });
 
   it("plays a video muted with its controls, and frames an HTML work", async () => {

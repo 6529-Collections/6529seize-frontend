@@ -16,13 +16,15 @@ import type { CataloguePlayable } from "./types";
 /*
  * Media the Museum plays or frames on a work page: Art Blocks generator
  * pages, and files on the Arweave and IPFS gateways the site's CSP allows
- * in `media-src` and `frame-src` (config/securityHeaders.ts).
+ * in `media-src` and `frame-src` (config/securityHeaders.ts); token videos
+ * given as `ipfs://` play from the Museum's own media resolver.
  */
 
 const ARWEAVE_HOSTS = new Set<string>(ARWEAVE_GATEWAY_HOSTS);
 const IPFS_HOSTS = new Set<string>(IPFS_PATH_GATEWAY_HOSTS);
 
-function isArtBlocksHost(hostname: string): boolean {
+/** Art Blocks or one of its subdomains, such as its generator. */
+export function isArtBlocksHost(hostname: string): boolean {
   return hostname === "artblocks.io" || hostname.endsWith(".artblocks.io");
 }
 
@@ -109,10 +111,11 @@ export function playableFromMedia(
     asRecord(media["token_source_locator"])?.["uri"],
   ];
   for (const uri of uris) {
-    // Release 3 records give token media as `ipfs://<CID>/<path>`: it plays
-    // from the site's own media resolver (a validated CID only), which the
-    // CSP allows in media-src and frame-src.
-    const viaGateway = typeof uri === "string" ? ipfsUriHref(uri) : null;
+    // Release 3 records give token videos as `ipfs://<CID>/<path>`: they
+    // play from the site's own media resolver (a validated CID only), which
+    // the CSP allows in media-src. HTML is never framed from there.
+    const viaGateway =
+      kind === "video" && typeof uri === "string" ? ipfsUriHref(uri) : null;
     const src =
       museumMediaUrl(uri) ??
       viaGateway ??

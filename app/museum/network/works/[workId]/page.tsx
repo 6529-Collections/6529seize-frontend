@@ -348,11 +348,6 @@ function workBreadcrumbs(
   ];
 }
 
-/**
- * The work itself, first on its page: a video or HTML work played from its
- * source; a generative work running live, its still (when recorded) below it;
- * otherwise the verified still. Full screen sits under the left edge of each.
- */
 /** The work's verified still under its running version, when recorded. */
 function StillBelow({
   work,
@@ -374,6 +369,11 @@ function StillBelow({
   );
 }
 
+/**
+ * The work itself, first on its page: a video or HTML work played from its
+ * source; a generative work running live, its still (when recorded) below it;
+ * otherwise the verified still. Full screen sits under the left edge of each.
+ */
 function WorkMedia({ work }: Readonly<{ work: CatalogueWork }>) {
   const caption = workCaptionText(work);
   const { playable } = work;
@@ -401,19 +401,19 @@ function WorkMedia({ work }: Readonly<{ work: CatalogueWork }>) {
         />
       );
     }
-    // A generator page the token plays (an Art Blocks token's source), with
-    // the verified still below it, as for a live view.
+    // A generator page the token plays (an Art Blocks token's source) runs
+    // as a generator, with the verified still below it, as a live view does;
+    // an HTML document plays as itself.
+    const generator = isGeneratorPage(playable.src);
     return (
       <>
         <LiveWork
           src={playable.src}
           caption={caption}
-          kind="html"
+          kind={generator ? "generator" : "html"}
           aspectRatio={work.image?.aspectRatio ?? null}
         />
-        {isGeneratorPage(playable.src) ? (
-          <StillBelow work={work} caption={caption} />
-        ) : null}
+        {generator ? <StillBelow work={work} caption={caption} /> : null}
       </>
     );
   }

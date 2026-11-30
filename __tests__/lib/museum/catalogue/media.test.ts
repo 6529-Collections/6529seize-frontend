@@ -9,7 +9,10 @@ import {
 } from "@/lib/museum/catalogue/media";
 import type { OnchainMuseumRecord } from "@/lib/museum/onchain/museum";
 import type { OnchainMuseumView } from "@/lib/museum/onchain/presentation";
-import { liveFrameUrl } from "@/components/museum/catalogue/liveFrame";
+import {
+  isGeneratorPage,
+  liveFrameUrl,
+} from "@/components/museum/catalogue/liveFrame";
 
 const NS = "6529networkmuseum";
 
@@ -81,6 +84,17 @@ describe("museumMediaUrl", () => {
     expect(museumMediaUrl(42)).toBeNull();
   });
 
+  it("knows a generator page by its Art Blocks host, never a lookalike", () => {
+    expect(isGeneratorPage("https://generator.artblocks.io/1/0xa7d8/31")).toBe(
+      true
+    );
+    expect(isGeneratorPage("https://GENERATOR.ARTBLOCKS.IO./1/x")).toBe(true);
+    expect(isGeneratorPage("https://evilartblocks.io/1/x")).toBe(false);
+    expect(isGeneratorPage("https://artblocks.io.evil.com/1/x")).toBe(false);
+    expect(isGeneratorPage("https://ipfs.io/ipfs/bafy/book.html")).toBe(false);
+    expect(isGeneratorPage("not a url")).toBe(false);
+  });
+
   it("frames the same hosts", () => {
     expect(liveFrameUrl("https://ipfs.io/ipfs/bafy/book.html")).not.toBeNull();
     expect(liveFrameUrl("https://example.com/book.html")).toBeNull();
@@ -139,6 +153,18 @@ describe("playableFromMedia", () => {
       src: "https://media.6529.io/ipfs/QmR16AgoRJUaAWKiWudNupKm7JREWEHrocGuxBgYMfB1nq/nft.mp4",
       mediaType: "video/mp4",
     });
+    // An HTML work is never framed from the Museum's own gateway.
+    expect(
+      playableFromMedia(
+        mediaProfile({
+          media_type: "text/html",
+          source_locator: {
+            uri: "ipfs://QmR16AgoRJUaAWKiWudNupKm7JREWEHrocGuxBgYMfB1nq/index.html",
+          },
+          token_source_locator: null,
+        })
+      )
+    ).toBeNull();
     // An ipfs:// value whose CID does not parse plays nothing.
     expect(
       playableFromMedia(

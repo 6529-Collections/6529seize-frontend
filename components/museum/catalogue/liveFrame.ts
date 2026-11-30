@@ -1,4 +1,5 @@
-import { museumMediaUrl } from "@/lib/museum/catalogue/media";
+import { canonicalizeGatewayHostname } from "@/lib/media/decentralized-media";
+import { isArtBlocksHost, museumMediaUrl } from "@/lib/museum/catalogue/media";
 import { pinataIpfsTarget } from "@/lib/museum/catalogue/retainedHtml";
 import type { CatalogueWork } from "@/lib/museum/catalogue/types";
 
@@ -32,8 +33,7 @@ export function cardLiveUrl(
 /** Whether an address is a generator page (Art Blocks), not a document. */
 export function isGeneratorPage(url: string): boolean {
   try {
-    const host = new URL(url).hostname.toLowerCase();
-    return host === "artblocks.io" || host.endsWith(".artblocks.io");
+    return isArtBlocksHost(canonicalizeGatewayHostname(new URL(url).hostname));
   } catch {
     return false;
   }
