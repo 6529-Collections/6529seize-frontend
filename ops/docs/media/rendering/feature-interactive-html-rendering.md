@@ -43,8 +43,8 @@
    live iframe.
 4. Otherwise, if accepted, the surface renders:
    - host banner (`Untrusted interactive content` + the source host as plain
-     text; the host is not a link, so the artwork never opens outside its
-     sandboxed frame)
+     text; the host is not a link, and on 6529.io the artwork plays only
+     inside its sandboxed frame)
    - in the Memes submission preview, a banner `Full screen` button that
      expands the sandboxed frame itself (hidden in the native app and where
      the browser cannot show an element full screen); drop media keep their
@@ -85,7 +85,7 @@
    exactly as submitted, for example `ar://<transaction-id>`,
    `ipfs://<cid>/index.html`, or `https://arweave.net/<transaction-id>`. The
    address is plain, selectable text that wraps on narrow screens, not a
-   link. The `Copy` button (at least 44 px tall on touch screens) copies the
+   link: selecting or copying it doesn’t open it. The `Copy` button (at least 44 px tall on touch screens) copies the
    full address, and a status message reports the result:
    - `Source address copied` with a check icon when the copy is confirmed.
    - `Couldn’t confirm the copy. Select the address to copy it.` when the

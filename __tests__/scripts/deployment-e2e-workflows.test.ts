@@ -15,6 +15,126 @@ const parse = (file: string) => {
   return { source, workflow: YAML.parse(source) };
 };
 
+describe.each([
+  ["staging", "staging-e2e.yml", "staging-packs"],
+  ["production", "production-e2e.yml", "readonly"],
+])("%s Museum validation runtime", (_environment, file, jobName) => {
+  const steps = parse(file).workflow.jobs[jobName].steps;
+  const runtime = steps.find(
+    (step: { id?: string }) => step.id === "museum-runtime"
+  );
+  const publication = steps.find(
+    (step: { id?: string }) => step.id === "museum-publication"
+  );
+
+  it("keeps the publication check required for legacy deployments", () => {
+    expect(steps.indexOf(runtime)).toBeLessThan(steps.indexOf(publication));
+    expect(runtime["continue-on-error"]).toBeUndefined();
+    expect(publication.if).toBe(
+      "steps.museum-runtime.outputs.legacy_publication == 'true'"
+    );
+    expect(publication["continue-on-error"]).toBeUndefined();
+    expect(publication.run).toContain(
+      "tsx scripts/museum-publication-compatibility.ts"
+    );
+  });
+
+  it.each([
+    {
+      label: "legacy",
+      legacy: true,
+      catalogue: false,
+      legacyRuntime: true,
+      expected: "true",
+    },
+    {
+      label: "catalogue",
+      legacy: false,
+      catalogue: true,
+      legacyRuntime: false,
+      expected: "false",
+    },
+    {
+      label: "transitional",
+      legacy: true,
+      catalogue: true,
+      legacyRuntime: true,
+      expected: "true",
+    },
+    {
+      label: "missing legacy validator",
+      legacy: false,
+      catalogue: true,
+      legacyRuntime: true,
+      expected: null,
+    },
+    {
+      label: "unsupported",
+      legacy: false,
+      catalogue: false,
+      legacyRuntime: false,
+      expected: null,
+    },
+  ])(
+    "validates the $label runtime",
+    ({ legacy, catalogue, legacyRuntime, expected }) => {
+      const root = fs.mkdtempSync(
+        path.join(os.tmpdir(), "e2e-museum-runtime-")
+      );
+      try {
+        if (legacy) {
+          fs.mkdirSync(path.join(root, "scripts"), { recursive: true });
+          fs.writeFileSync(
+            path.join(root, "scripts/museum-publication-compatibility.ts"),
+            ""
+          );
+        }
+        if (catalogue) {
+          fs.mkdirSync(path.join(root, "lib/museum/catalogue"), {
+            recursive: true,
+          });
+          fs.writeFileSync(
+            path.join(root, "lib/museum/catalogue/runtime.server.ts"),
+            ""
+          );
+        }
+        if (legacyRuntime) {
+          fs.mkdirSync(path.join(root, "lib/museum/publication"), {
+            recursive: true,
+          });
+          fs.writeFileSync(
+            path.join(root, "lib/museum/publication/runtime.ts"),
+            ""
+          );
+        }
+        const output = path.join(root, "github-output");
+        const result = childProcess.spawnSync("bash", [], {
+          input: runtime.run as string,
+          cwd: root,
+          env: { ...process.env, GITHUB_OUTPUT: output },
+          encoding: "utf8",
+          timeout: 5000,
+        });
+        expect(result.error).toBeUndefined();
+        if (expected === null) {
+          expect(result.status).not.toBe(0);
+          expect(result.stdout).toContain(
+            "no supported Museum validation runtime"
+          );
+          expect(fs.existsSync(output)).toBe(false);
+        } else {
+          expect(result.status).toBe(0);
+          expect(fs.readFileSync(output, "utf8")).toBe(
+            `legacy_publication=${expected}\n`
+          );
+        }
+      } finally {
+        fs.rmSync(root, { recursive: true, force: true });
+      }
+    }
+  );
+});
+
 describe("staging Ubuntu mirror preparation", () => {
   const steps = parse("staging-e2e.yml").workflow.jobs["staging-packs"].steps;
   const preparation = steps.find(
@@ -825,58 +945,65 @@ require('node:fs').writeFileSync(process.env.RESULT_PATH, JSON.stringify({
   it.each([
     ["staging", stagingE2e],
     ["production", productionE2e],
-  ])("passes selected %s Museum packs to Playwright", (environment, e2e) => {
-    const job =
-      e2e.workflow.jobs.readonly ?? e2e.workflow.jobs["staging-packs"];
-    const runPacks = job.steps.find(
-      (step: { name?: string }) =>
-        step.name === `Run read-only ${environment} packs`
-    );
-    const root = fs.mkdtempSync(path.join(os.tmpdir(), "deployment-packs-"));
-    writeExecutable(
-      root,
-      "6529",
-      `#!/usr/bin/env node
+  ])(
+    "passes selected %s Museum packs and exact publication identity to Playwright",
+    (environment, e2e) => {
+      const job =
+        e2e.workflow.jobs.readonly ?? e2e.workflow.jobs["staging-packs"];
+      const runPacks = job.steps.find(
+        (step: { name?: string }) =>
+          step.name === `Run read-only ${environment} packs`
+      );
+      const root = fs.mkdtempSync(path.join(os.tmpdir(), "deployment-packs-"));
+      writeExecutable(
+        root,
+        "6529",
+        `#!/usr/bin/env node
 require('node:fs').writeFileSync(process.env.RESULT_PATH, JSON.stringify({
-  args: process.argv.slice(2)
+  args: process.argv.slice(2),
+  publication: process.env.MUSEUM_PUBLICATION_EXPECTED_COMMIT
 }));
 `
-    );
-    try {
-      const result = childProcess.spawnSync(bash, ["-c", runPacks.run], {
-        cwd: root,
-        encoding: "utf8",
-        env: {
-          ...process.env,
-          DEPLOYED_SHA: "a".repeat(40),
-          RESULT_PATH: path.join(root, "arguments.json"),
-          MUSEUM_SELECTED_PACKS_JSON: JSON.stringify(["museum-about"]),
-          MUSEUM_AVAILABLE_PACKS_JSON: JSON.stringify(manifestMuseumPacks),
-          SELECTED_PACK: "all",
-        },
-      });
-      expect(result.status).toBe(0);
-      const invocation = JSON.parse(
-        fs.readFileSync(path.join(root, "arguments.json"), "utf8")
       );
-      const excluded = invocation.args.flatMap((arg: string, index: number) =>
-        arg === "--exclude-pack" ? [invocation.args[index + 1]] : []
-      );
-      expect(excluded).toEqual(
-        manifestMuseumPacks.filter((pack) => pack !== "museum-about")
-      );
-      expect(runPacks.env).not.toHaveProperty(
-        "MUSEUM_PUBLICATION_EXPECTED_COMMIT"
-      );
-      const preserved = job.steps.find(
-        (step: { name?: string }) =>
-          step.name === "Preserve Museum selection evidence"
-      );
-      expect(preserved.if).toBe("always()");
-    } finally {
-      fs.rmSync(root, { recursive: true, force: true });
+      try {
+        const result = childProcess.spawnSync(bash, ["-c", runPacks.run], {
+          cwd: root,
+          encoding: "utf8",
+          env: {
+            ...process.env,
+            DEPLOYED_SHA: "a".repeat(40),
+            RESULT_PATH: path.join(root, "arguments.json"),
+            MUSEUM_SELECTED_PACKS_JSON: JSON.stringify(["museum-about"]),
+            MUSEUM_AVAILABLE_PACKS_JSON: JSON.stringify(manifestMuseumPacks),
+            MUSEUM_PUBLICATION_EXPECTED_COMMIT: "b".repeat(40),
+            SELECTED_PACK: "all",
+          },
+        });
+        expect(result.status).toBe(0);
+        const invocation = JSON.parse(
+          fs.readFileSync(path.join(root, "arguments.json"), "utf8")
+        );
+        expect(invocation.publication).toBe("b".repeat(40));
+        const excluded = invocation.args.flatMap(
+          (arg: string, index: number) =>
+            arg === "--exclude-pack" ? [invocation.args[index + 1]] : []
+        );
+        expect(excluded).toEqual(
+          manifestMuseumPacks.filter((pack) => pack !== "museum-about")
+        );
+        expect(runPacks.env.MUSEUM_PUBLICATION_EXPECTED_COMMIT).toBe(
+          "${{ steps.museum-publication.outputs.publication_commit }}"
+        );
+        const preserved = job.steps.find(
+          (step: { name?: string }) =>
+            step.name === "Preserve Museum selection and publication evidence"
+        );
+        expect(preserved.if).toBe("always()");
+      } finally {
+        fs.rmSync(root, { recursive: true, force: true });
+      }
     }
-  });
+  );
   function runSelectionWithTool(
     e2e: ReturnType<typeof parse>,
     environment: string,

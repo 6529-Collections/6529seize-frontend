@@ -2008,6 +2008,35 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
     ).toBeFocused();
     await page.keyboard.press("Escape");
     await expect(editor).toHaveAccessibleName("Edit Chat access");
+
+    await page.setViewportSize({ width: 900, height: 850 });
+    const cancelDiscard = page
+      .getByRole("dialog", { name: "Discard changes?", exact: true })
+      .getByRole("button", { name: "Cancel", exact: true });
+    for (const dismiss of [
+      () => editor.getByRole("button", { name: "Back", exact: true }).click(),
+      () => editor.getByRole("button", { name: "Close", exact: true }).click(),
+      () =>
+        editor
+          .getByRole("button", { name: "Back", exact: true })
+          .press("Escape"),
+      () =>
+        page
+          .getByTestId("brain-right-sidebar-backdrop")
+          .click({ position: { x: 3, y: 3 } }),
+    ]) {
+      await dismiss();
+      await expect(cancelDiscard).toBeVisible();
+      await cancelDiscard.click();
+      await expect(cancelDiscard).toBeHidden();
+    }
+    await expect(
+      editor.getByRole("button", { name: "Save changes", exact: true })
+    ).toBeEnabled();
+    await page.setViewportSize({ width: 390, height: 850 });
+    await expect(
+      editor.getByRole("button", { name: "Close", exact: true })
+    ).toHaveCount(0);
     await editor.getByRole("button", { name: "Back", exact: true }).click();
     await page
       .getByRole("dialog", { name: "Discard changes?", exact: true })

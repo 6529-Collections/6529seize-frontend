@@ -17,10 +17,15 @@ export const WAVE_OPTIONS_VIEW = "wave-options";
 /** Editors share the information sheet's surface, focus trap and Back history. */
 export const WaveInformationPanelContext = createContext<{
   readonly isPhone?: boolean;
+  readonly plainReadOnlyName?: boolean;
   readonly view: string;
   readonly contentId: string;
   readonly container: HTMLDivElement | null;
-  readonly open: (view: string, title: string) => void;
+  readonly open: (
+    view: string,
+    title: string,
+    retainDraftOnResize?: boolean
+  ) => void;
   readonly back: () => void;
   readonly prepareNavigation?: (destination: string) => void;
 } | null>(null);
@@ -55,10 +60,15 @@ export function useWaveInformationPanel(
         (document.activeElement instanceof HTMLElement
           ? document.activeElement
           : null);
-      if (sheet) sheet.open(id, title);
-      else setStandaloneOpen(true);
+      if (!sheet) {
+        setStandaloneOpen(true);
+      } else if (presentation === "phone-page") {
+        sheet.open(id, title, true);
+      } else {
+        sheet.open(id, title);
+      }
     },
-    [sheet, id, title]
+    [sheet, id, title, presentation]
   );
   const close = useCallback(() => {
     if (sheet) sheet.back();

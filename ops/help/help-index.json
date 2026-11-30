@@ -255,7 +255,7 @@
       ],
       "facts": [
         "Open a Memes submission whose artwork is interactive HTML. Its details show a Source address section: where the artwork file is stored, to copy into an Arweave or IPFS tool. It shows the address the artist submitted, for example ar://<transaction-id>, ipfs://<cid>/index.html or https://arweave.net/<transaction-id>.",
-        "The address is plain text, not a link, so the artwork never opens outside its sandboxed frame. Select it, or use Copy. Source address copied confirms the copy. If the browser blocks copying and shows its own copy prompt instead, the page says Couldn't confirm the copy. Select the address to copy it.",
+        "The address is plain text, not a link: selecting or copying it doesn’t open it, and on 6529.io the artwork plays only inside its sandboxed frame. Select it, or use Copy. Source address copied confirms the copy. If the browser blocks copying and shows its own copy prompt instead, the page says Couldn’t confirm the copy. Select the address to copy it.",
         "The banner over the artwork shows only the host the artwork loads from, which can be the 6529 media host rather than the address that was submitted.",
         "The section appears only for recognised Arweave and IPFS addresses on interactive HTML artwork."
       ],
@@ -3991,7 +3991,7 @@
         "On mobile, selecting the wave name opens a dismissible information panel containing About, REP and Configuration. About includes the pinned drop.",
         "On phones the information panel fills the screen and slides in from the right. Use the Back chevron, swipe right, press Escape, or use device Back to return to the original decision, tab, curation and scroll position. The underlying view stays mounted. Vertical gestures scroll the information content; short or cancelled horizontal swipes keep it open. There is no Close icon, drag handle or outside backdrop.",
         "On tablet-sized layouts, the overlay side panel also keeps these editors inside the panel. Back or Escape returns to the selected information tab.",
-        "An open side panel fills the viewport when the browser becomes narrower than 768 px. Its selected information tab and access-editor draft stay in place; widening the browser restores the side-panel width.",
+        "Within the web information overlay, the open side panel fills the viewport below 768 px and preserves the selected tab and access-editor draft. Widening back to the tablet overlay restores the side-panel width. Unsaved access edits opened at phone width still show the discard prompt after widening.",
         "Each row in Configuration's Curations section shows the assigned group's criteria summary and a member count. Select the count to open the full criteria and current members in Network.",
         "Selecting a section switches information for the active wave without navigating away from the thread.",
         "On phones the header avatar and name open the same details view. The header score is display-only; tap Score in About statistics for its breakdown and Learn more. The Joined count opens a Members page.",

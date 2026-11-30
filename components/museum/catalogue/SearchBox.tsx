@@ -69,7 +69,10 @@ export function SearchToggle({
   className = "",
 }: Readonly<{ id: string; className?: string }>) {
   return (
-    <details className={className}>
+    // The open state belongs to the browser: a tap on a slow phone can open
+    // the disclosure before hydration, which React would report as a
+    // mismatch. React leaves it open either way.
+    <details className={className} suppressHydrationWarning>
       <summary
         className={`tw-flex tw-size-11 tw-cursor-pointer tw-list-none tw-items-center tw-justify-center tw-rounded-md tw-text-iron-200 hover:tw-text-white [&::-webkit-details-marker]:tw-hidden ${FOCUS_RING}`}
       >

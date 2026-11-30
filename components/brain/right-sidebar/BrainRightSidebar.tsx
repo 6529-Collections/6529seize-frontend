@@ -44,6 +44,7 @@ import { PHONE_WAVES_LAYOUT_QUERY } from "@/constants/waves-layout";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import {
   MobilePageContext,
+  MobilePageDraftContext,
   useMobilePageState,
 } from "@/components/mobile-navigation/MobilePageContext";
 import MobileWrapperConfirmationDialog from "@/components/mobile-wrapper-dialog/MobileWrapperConfirmationDialog";
@@ -268,6 +269,7 @@ const OverlaySidebar = ({
   const [subview, setSubview] = useState<{
     view: string;
     title: string;
+    retainDraftOnResize: boolean;
   } | null>(null);
   const [wasOpen, setWasOpen] = useState(isOpen);
   if (wasOpen !== isOpen) {
@@ -277,10 +279,12 @@ const OverlaySidebar = ({
   const panel = useMemo(
     () => ({
       isPhone,
+      plainReadOnlyName: !isPhone,
       view: subview?.view ?? "about",
       contentId,
       container,
-      open: (view: string, title: string) => setSubview({ view, title }),
+      open: (view: string, title: string, retainDraftOnResize = false) =>
+        setSubview({ view, title, retainDraftOnResize }),
       // A save from an earlier editor must not close the editor opened since.
       back: () =>
         setSubview((current) =>
@@ -289,17 +293,22 @@ const OverlaySidebar = ({
     }),
     [isPhone, subview, contentId, container]
   );
-  const title =
-    (isPhone ? navigation?.title : undefined) ?? subview?.title ?? panelLabel;
+  const activeNavigation = isPhone ? navigation : undefined;
+  const resizedAccessEditor = !isPhone && subview?.retainDraftOnResize === true;
+  const protectsDrafts = isPhone || resizedAccessEditor;
+  const title = activeNavigation?.title ?? subview?.title ?? panelLabel;
   const requestBack = () => {
-    const leave =
-      (isPhone ? navigation?.back : undefined) ??
-      (subview ? panel.back : close);
-    if (isPhone && (navigation?.protectDrafts ?? true) && guard(leave)) return;
+    const leave = activeNavigation?.back ?? (subview ? panel.back : close);
+    if (
+      protectsDrafts &&
+      (activeNavigation?.protectDrafts ?? true) &&
+      guard(leave)
+    )
+      return;
     leave();
   };
   const requestClose = () => {
-    if (isPhone && guard(close)) return;
+    if (protectsDrafts && guard(close)) return;
     close();
   };
 
@@ -407,24 +416,26 @@ const OverlaySidebar = ({
                 aria-label={panelLabel}
                 className="tw-relative tw-flex tw-h-full tw-w-full tw-min-w-0 tw-flex-col tw-overflow-visible tw-border-0 tw-border-solid tw-border-iron-800 tw-bg-iron-950 tw-shadow-2xl md:tw-border-l md:has-[[data-wave-access-dialog]]:tw-overflow-hidden md:has-[[data-wave-access-dialog]]:tw-rounded-xl"
               >
-                <div className="tw-absolute -tw-left-5 tw-top-2 tw-z-[110] tw-hidden md:tw-block">
-                  <IconButton
-                    type="button"
-                    onClick={requestClose}
-                    ref={closeButtonRef}
-                    data-autofocus
-                    layout="sidebar-edge"
-                    aria-label={waveRightPanelText(
-                      "waves.sidebar.rightPanel.close"
-                    )}
-                  >
-                    <ChevronDoubleRightIcon
-                      aria-hidden="true"
-                      strokeWidth={2}
-                      className="tw-size-4 tw-text-iron-200 tw-transition-all tw-duration-200 motion-reduce:tw-transition-none"
-                    />
-                  </IconButton>
-                </div>
+                {!resizedAccessEditor && (
+                  <div className="tw-absolute -tw-left-5 tw-top-2 tw-z-[110] tw-hidden md:tw-block">
+                    <IconButton
+                      type="button"
+                      onClick={requestClose}
+                      ref={closeButtonRef}
+                      data-autofocus
+                      layout="sidebar-edge"
+                      aria-label={waveRightPanelText(
+                        "waves.sidebar.rightPanel.close"
+                      )}
+                    >
+                      <ChevronDoubleRightIcon
+                        aria-hidden="true"
+                        strokeWidth={2}
+                        className="tw-size-4 tw-text-iron-200 tw-transition-all tw-duration-200 motion-reduce:tw-transition-none"
+                      />
+                    </IconButton>
+                  </div>
+                )}
                 <MobilePageContext.Provider
                   value={isPhone ? pageContext : null}
                 >
@@ -435,7 +446,7 @@ const OverlaySidebar = ({
                         titleRef={titleRef}
                         onBack={requestBack}
                         onClose={requestClose}
-                        showDesktopCloseButton={false}
+                        showDesktopCloseButton={resizedAccessEditor}
                         className="tw-pt-[max(1rem,env(safe-area-inset-top))]"
                         backLabel={t(locale, "common.back")}
                         closeLabel={t(locale, "common.close")}
@@ -445,7 +456,13 @@ const OverlaySidebar = ({
                       hidden={subview !== null}
                       className="tw-h-full tw-min-h-0"
                     >
-                      {children}
+                      <MobilePageDraftContext.Provider
+                        value={
+                          resizedAccessEditor ? pageContext.registerDraft : null
+                        }
+                      >
+                        {children}
+                      </MobilePageDraftContext.Provider>
                     </div>
                     <div
                       id={contentId}
@@ -456,6 +473,7 @@ const OverlaySidebar = ({
                   </WaveInformationPanelContext.Provider>
                 </MobilePageContext.Provider>
                 <MobileWrapperConfirmationDialog
+                  key={resizedAccessEditor ? "wide-access" : "default"}
                   isOpen={pendingLeave !== null}
                   title={t(locale, "waves.information.discardTitle")}
                   message={t(locale, "waves.information.discardMessage")}
