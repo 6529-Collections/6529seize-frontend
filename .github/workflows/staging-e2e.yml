@@ -244,6 +244,45 @@ jobs:
             echo "source_commit=$source_commit"
           } >> "$GITHUB_OUTPUT"
 
+      - name: Identify Museum validation runtime
+        id: museum-runtime
+        run: |
+          set -euo pipefail
+          if [ -f scripts/museum-publication-compatibility.ts ]; then
+            echo "legacy_publication=true" >> "$GITHUB_OUTPUT"
+          elif [ -f lib/museum/catalogue/runtime.server.ts ] &&
+               [ ! -f lib/museum/publication/runtime.ts ]; then
+            echo "legacy_publication=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "::error::Deployed source has no supported Museum validation runtime."
+            exit 1
+          fi
+
+      - name: Resolve immutable Museum publication provenance
+        id: museum-publication
+        if: steps.museum-runtime.outputs.legacy_publication == 'true'
+        env:
+          MUSEUM_CATALOG_COMMIT: ${{ steps.museum-selection.outputs.source_commit }}
+        run: |
+          set -euo pipefail
+          identity_file="$RUNNER_TEMP/museum-publication-provenance.json"
+          ./bin/6529 exec tsx scripts/museum-publication-compatibility.ts \
+            --source-commit "$MUSEUM_CATALOG_COMMIT" > "$identity_file"
+          jq -e --arg catalog_commit "$MUSEUM_CATALOG_COMMIT" '
+            .contract == "museum-publication-compatibility-v1" and
+            .source_commit == $catalog_commit and
+            .accepted == true and
+            .adapter_status == "current" and
+            .adapter_error_code == null and
+            (.publication_commit | test("^[a-f0-9]{40}$")) and
+            .catalog_id == ("6529NM-PUBCAT-" + .publication_commit) and
+            (.catalog_content_hash | test("^0x[a-f0-9]{64}$"))
+          ' "$identity_file" >/dev/null
+          {
+            echo "file=$identity_file"
+            echo "publication_commit=$(jq -r .publication_commit "$identity_file")"
+          } >> "$GITHUB_OUTPUT"
+
       - name: Use HTTPS Ubuntu archive for browser dependencies
         run: |
           # The hosted runner's Azure HTTP mirror can stall apt while the
@@ -304,6 +343,7 @@ jobs:
         env:
           MUSEUM_SELECTED_PACKS_JSON: ${{ steps.museum-selection.outputs.selected_packs }}
           MUSEUM_AVAILABLE_PACKS_JSON: ${{ steps.museum-selection.outputs.museum_packs }}
+          MUSEUM_PUBLICATION_EXPECTED_COMMIT: ${{ steps.museum-publication.outputs.publication_commit }}
           DEPLOYED_SHA: ${{ steps.source.outputs.sha }}
           PLAYWRIGHT_STAGING_ACCESS_CODE: ${{ secrets.PLAYWRIGHT_STAGING_ACCESS_CODE }}
         run: |
@@ -349,14 +389,15 @@ jobs:
               --parallel 1 \
               --retry-failed-packs 0
 
-      - name: Preserve Museum selection evidence
+      - name: Preserve Museum selection and publication evidence
         if: always()
         env:
           SELECTION_FILE: ${{ steps.museum-selection.outputs.file }}
+          PUBLICATION_FILE: ${{ steps.museum-publication.outputs.file }}
         run: |
           set -euo pipefail
           mkdir -p staging-e2e-artifacts
-          for evidence_file in "$SELECTION_FILE"; do
+          for evidence_file in "$SELECTION_FILE" "$PUBLICATION_FILE"; do
             if [ -n "$evidence_file" ] && [ -f "$evidence_file" ]; then
               install -m 0644 "$evidence_file" \
                 "staging-e2e-artifacts/$(basename "$evidence_file")"

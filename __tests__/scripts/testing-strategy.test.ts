@@ -653,12 +653,18 @@ describe("testing strategy CI plan", () => {
     );
     expect(museumSpec).not.toContain("let sourceCommit");
     expect(museumSpec).toContain("for (const profile of PROFILE_ROUTES)");
-    // The GitHub publication is retired: deployed packs read the on-chain
-    // registry and no longer receive a publication commit.
-    expect(stagingWorkflow).not.toContain("MUSEUM_PUBLICATION_EXPECTED_COMMIT");
-    expect(productionWorkflow).not.toContain(
-      "MUSEUM_PUBLICATION_EXPECTED_COMMIT"
-    );
+    // The GitHub publication is retired: the Museum packs read the on-chain
+    // registry. The deployed workflows still pass a publication commit, but
+    // only a legacy deployment (one that ships the publication check)
+    // resolves one.
+    for (const spec of [museumSpec, networkIaSpec]) {
+      expect(spec).not.toContain("MUSEUM_PUBLICATION_EXPECTED_COMMIT");
+    }
+    for (const deployedWorkflow of [stagingWorkflow, productionWorkflow]) {
+      expect(deployedWorkflow).toContain(
+        "if: steps.museum-runtime.outputs.legacy_publication == 'true'"
+      );
+    }
     expect(networkIaSpec).not.toContain("page.screenshot");
     expect(networkIaSpec).not.toContain("fullPage:");
     expect(networkIaSpec).toContain("newCDPSession(page)");
