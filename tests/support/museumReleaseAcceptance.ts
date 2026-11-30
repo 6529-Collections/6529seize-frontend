@@ -439,8 +439,12 @@ export async function expectVerifiedMuseumArtwork(
       }
     )
     .toBe(true);
+  // The image viewer's own control (it opens a dialog), not a live
+  // generator's, which a generative work shows above its still.
   await expect(
-    page.getByRole("button", { name: "Full screen", exact: true })
+    page
+      .getByRole("button", { name: "Full screen", exact: true })
+      .locator('xpath=self::*[@aria-haspopup="dialog"]')
   ).toBeVisible();
 }
 
