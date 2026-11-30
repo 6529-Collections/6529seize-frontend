@@ -57,7 +57,10 @@ for (const surface of [
       await installSurfaceSimulation(page.context(), surface, baseURL);
     }
     await hideNextDevOverlay(page.context());
-    await installWaveListScrollFixture(page, baseURL);
+    const { reorderRequests } = await installWaveListScrollFixture(
+      page,
+      baseURL
+    );
     await page.goto("/waves", { waitUntil: "domcontentloaded" });
     await page
       .getByRole("group", { name: "Wave list filter" })
@@ -84,6 +87,22 @@ for (const surface of [
     await expect(firstTwo).toHaveText(["Scroll wave 0", "Scroll wave 1"]);
     await expect(first).toHaveAttribute("draggable", "false");
     await expect(first).toHaveCSS("-webkit-user-drag", "none");
+    if (isMobile) {
+      const restingWidth = await first.evaluate(
+        (link) => link.getBoundingClientRect().width
+      );
+      const stationary = await startWaveRowTouch(page, first);
+      const held = list.locator("[data-pin-holding]");
+      await expect(held).toHaveCount(1);
+      await stationary.release();
+      await expect(held).toHaveCount(0);
+      await expect
+        .poll(async () => (await first.boundingBox())?.width ?? 0)
+        .toBeCloseTo(restingWidth, 1);
+      await expect(page).toHaveURL(/\/waves$/);
+      await expect(firstTwo).toHaveText(["Scroll wave 0", "Scroll wave 1"]);
+      expect(reorderRequests).toHaveLength(0);
+    }
     const saved = page.waitForResponse(
       (response) =>
         response.url().endsWith("/api/v2/waves/pinned") &&
@@ -116,6 +135,7 @@ for (const surface of [
       await first.dragTo(second, { steps: 8 });
     }
     expect((await saved).ok()).toBe(true);
+    expect(reorderRequests).toHaveLength(1);
     await expect(firstTwo).toHaveText(["Scroll wave 1", "Scroll wave 0"]);
 
     await page.reload({ waitUntil: "domcontentloaded" });

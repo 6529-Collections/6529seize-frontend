@@ -49,7 +49,7 @@ function holdWaveRow() {
 it.each(["touchend", "touchcancel"])(
   "lifts at the hold threshold and settles on %s without starting a drag",
   (eventType) => {
-    const { row, onStart, onMove, onAbort } = holdWaveRow();
+    const { row, onStart, onMove, onAbort, onEnd, onCancel } = holdWaveRow();
 
     jest.advanceTimersByTime(199);
     expect(row).not.toHaveAttribute("data-pin-holding");
@@ -60,11 +60,28 @@ it.each(["touchend", "touchcancel"])(
     expect(onStart).not.toHaveBeenCalled();
     expect(onMove).not.toHaveBeenCalled();
 
-    document.dispatchEvent(touchEvent(eventType, 100));
+    const release = touchEvent(eventType, 100);
+    document.dispatchEvent(release);
     expect(row).not.toHaveAttribute("data-pin-holding");
-    expect(onAbort).toHaveBeenCalledWith("wave");
+    expect(onAbort.mock.calls).toEqual([["wave"]]);
+    expect(release.defaultPrevented).toBe(eventType === "touchend");
+    expect(onEnd).toHaveBeenCalledTimes(eventType === "touchend" ? 1 : 0);
+    expect(onCancel).toHaveBeenCalledTimes(eventType === "touchcancel" ? 1 : 0);
   }
 );
+
+it("leaves a tap alone when it ends before the hold threshold", () => {
+  const { row, onStart, onEnd } = holdWaveRow();
+  const tap = touchEvent("touchend", 100);
+  document.dispatchEvent(tap);
+  jest.advanceTimersByTime(200);
+
+  expect(tap.defaultPrevented).toBe(false);
+  expect(row).not.toHaveAttribute("data-pin-holding");
+  expect(triggerPinnedRowHaptic).not.toHaveBeenCalled();
+  expect(onStart).not.toHaveBeenCalled();
+  expect(onEnd).toHaveBeenCalledTimes(1);
+});
 
 it("does not lift after a quick scroll aborts the hold", () => {
   const { row, onStart, onCancel } = holdWaveRow();
@@ -102,6 +119,40 @@ it("disarms the hold when the browser cancels the row's touch pointer", () => {
   jest.advanceTimersByTime(200);
   expect(row).not.toHaveAttribute("data-pin-holding");
   expect(onCancel).toHaveBeenCalledTimes(1);
+});
+
+it("aborts before lifting when a second finger touches the list", () => {
+  const { row, onAbort, onCancel, onStart } = holdWaveRow();
+  document.dispatchEvent(
+    Object.assign(new Event("touchstart"), {
+      touches: [{ identifier: 1 }, { identifier: 2 }],
+    })
+  );
+
+  jest.advanceTimersByTime(200);
+
+  expect(row).not.toHaveAttribute("data-pin-holding");
+  expect(triggerPinnedRowHaptic).not.toHaveBeenCalled();
+  expect(onStart).not.toHaveBeenCalled();
+  expect(onAbort.mock.calls).toEqual([["wave"]]);
+  expect(onCancel).toHaveBeenCalledTimes(1);
+});
+
+it("cancels a started reorder if native scrolling takes over before release", () => {
+  const { row, onStart, onMove, onAbort, onCancel, onEnd } = holdWaveRow();
+  jest.advanceTimersByTime(200);
+  document.dispatchEvent(touchEvent("touchmove", 110));
+  expect(onStart).toHaveBeenCalledTimes(1);
+
+  document.dispatchEvent(touchEvent("touchmove", 120, false));
+  document.dispatchEvent(touchEvent("touchend", 120));
+
+  expect(row).not.toHaveAttribute("data-pin-holding");
+  expect(triggerPinnedRowHaptic).toHaveBeenCalledTimes(1);
+  expect(onMove).toHaveBeenCalledTimes(1);
+  expect(onCancel).toHaveBeenCalledTimes(1);
+  expect(onAbort).not.toHaveBeenCalled();
+  expect(onEnd).not.toHaveBeenCalled();
 });
 
 it("claims the first small vertical movement after a hold before starting the drag", () => {

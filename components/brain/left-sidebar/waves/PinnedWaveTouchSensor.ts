@@ -51,7 +51,7 @@ export class PinnedWaveTouchSensor {
     // Give feedback for a stationary hold without starting a sortable drag.
     this.holdTimer = globalThis.setTimeout(this.lift, props.options.delay);
     document.addEventListener("touchmove", this.move, { passive: false });
-    document.addEventListener("touchend", this.end);
+    document.addEventListener("touchend", this.end, { passive: false });
     document.addEventListener("touchcancel", this.cancel);
     document.addEventListener("pointercancel", this.pointerCancel, true);
     document.addEventListener("touchstart", this.additionalTouch);
@@ -133,8 +133,12 @@ export class PinnedWaveTouchSensor {
     if (!this.activated) this.props.onAbort(this.props.active);
   }
 
-  private readonly end = () => {
+  private readonly end = (event: TouchEvent) => {
     if (this.finished) return;
+    // Releasing a lifted row in place should not also open its link.
+    if (!this.activated && this.row?.hasAttribute("data-pin-holding")) {
+      event.preventDefault();
+    }
     this.detach();
     this.props.onEnd();
   };
