@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import type { ApiWave } from "@/generated/models/ApiWave";
 import type { ApiWaveDropsFeedV2 } from "@/generated/models/ApiWaveDropsFeedV2";
-import { devices, type Page } from "@playwright/test";
+import { devices, type Locator, type Page } from "@playwright/test";
 import {
   captureSafeScreenshot,
   expect,
@@ -29,6 +29,34 @@ function expectPointerInside(before: Bounds | null, after: Bounds | null) {
   expect(x).toBeLessThanOrEqual(after.x + after.width);
   expect(y).toBeGreaterThanOrEqual(after.y);
   expect(y).toBeLessThanOrEqual(after.y + after.height);
+}
+
+async function scrollBadgeOutsideViewport(
+  badge: Locator,
+  edge: "above" | "below"
+) {
+  await badge.evaluate((element, edge) => {
+    const bounds = element.getBoundingClientRect();
+    const delta =
+      edge === "above"
+        ? bounds.bottom + 80
+        : bounds.top - globalThis.innerHeight - 80;
+    for (
+      let parent = element.parentElement;
+      parent;
+      parent = parent.parentElement
+    ) {
+      const overflow = globalThis.getComputedStyle(parent).overflowY;
+      if (
+        (overflow === "auto" || overflow === "scroll") &&
+        parent.scrollHeight > parent.clientHeight
+      ) {
+        parent.scrollTop += delta;
+        return;
+      }
+    }
+    throw new Error("The badge must have a scrolling ancestor");
+  }, edge);
 }
 
 async function expectFloatingCloseButton(page: Page) {
@@ -596,6 +624,66 @@ test.describe("Profile-wave badge preview @auth @local-only", () => {
     await expectNoHorizontalOverflow(page);
   });
 
+  test("retains action focus when an expanded hover card changes columns", async ({
+    page,
+    baseURL,
+  }, testInfo) => {
+    test.skip(
+      testInfo.project.name !== "web-desktop-chromium",
+      "Desktop responsive focus contract"
+    );
+    await page.setViewportSize({ width: 1600, height: 900 });
+    await installPreview(page, baseURL, {
+      count: 25,
+      dropCount: 12,
+      dropSpacingMs: 120_000,
+    });
+    const badge = page
+      .getByRole("button", { name: `Open ${NAME}`, exact: true })
+      .nth(5);
+    await badge.evaluate((element) => element.scrollIntoView({ block: "end" }));
+    await badge.focus();
+    const card = page.getByRole("dialog");
+    await card.getByRole("button", { name: "Show all waves" }).press("Enter");
+    const shell = page.getByRole("dialog").locator(".tailwind-scope");
+    await expect
+      .poll(async () => (await shell.boundingBox())?.width ?? 0)
+      .toBeGreaterThan(600);
+
+    const openProfile = card.getByRole("link", { name: "Open profile wave" });
+    await openProfile.focus();
+    await page.setViewportSize({ width: 1024, height: 900 });
+    await expect
+      .poll(async () => (await shell.boundingBox())?.width ?? Infinity)
+      .toBeLessThanOrEqual(360);
+    await expect(openProfile).toBeFocused();
+    await expect(openProfile).toBeInViewport({ ratio: 1 });
+
+    const hide = card.getByRole("button", { name: "Hide waves" });
+    await hide.focus();
+    await page.setViewportSize({ width: 1600, height: 900 });
+    await expect
+      .poll(async () => (await shell.boundingBox())?.width ?? 0)
+      .toBeGreaterThan(600);
+    await expect(hide).toBeFocused();
+    await page.setViewportSize({ width: 1024, height: 900 });
+    await expect
+      .poll(async () => (await shell.boundingBox())?.width ?? Infinity)
+      .toBeLessThanOrEqual(360);
+    await expect(hide).toBeFocused();
+    await expect(hide).toBeInViewport({ ratio: 1 });
+    await page.keyboard.press("Enter");
+    await expect(
+      card.getByRole("button", { name: "Show all waves" })
+    ).toBeFocused();
+    await page.keyboard.press("Space");
+    await expect(hide).toBeFocused();
+    await captureSafeScreenshot(page, testInfo, "profile-wave-resize-focus");
+    await page.keyboard.press("Escape");
+    await expect(card).toHaveCount(0);
+    await expect(badge).toBeFocused();
+  });
+
   test("updates the hover height after scrolling an ancestor", async ({
     page,
     baseURL,
@@ -644,6 +732,47 @@ test.describe("Profile-wave badge preview @auth @local-only", () => {
     );
     await expectNoHorizontalOverflow(page);
     await captureSafeScreenshot(page, testInfo, "profile-wave-scrolled-hover");
+
+    await page.setViewportSize({ width: 1600, height: 300 });
+    for (const edge of ["above", "below"] as const) {
+      await scrollBadgeOutsideViewport(badge, edge);
+      await expect
+        .poll(() =>
+          badge.evaluate((element, edge) => {
+            const bounds = element.getBoundingClientRect();
+            return edge === "above"
+              ? -bounds.bottom
+              : bounds.top - globalThis.innerHeight;
+          }, edge)
+        )
+        .toBeGreaterThan(0);
+      await expect
+        .poll(async () => {
+          const bounds = await card.boundingBox();
+          return bounds
+            ? Math.max(8 - bounds.y, bounds.y + bounds.height - 292)
+            : Infinity;
+        })
+        .toBeLessThanOrEqual(0);
+      expect((await card.boundingBox())?.height).toBeGreaterThan(200);
+      await shell.evaluate((element) =>
+        element.scrollTo({ top: element.scrollHeight })
+      );
+      await expect(
+        card.getByRole("link", { name: "Open profile wave" })
+      ).toBeInViewport({ ratio: 1 });
+      await expect(
+        card.getByRole("button", { name: "Hide waves" })
+      ).toBeInViewport({
+        ratio: 1,
+      });
+      await expect(badge).toBeFocused();
+    }
+    await captureSafeScreenshot(
+      page,
+      testInfo,
+      "profile-wave-offscreen-anchor"
+    );
   });
 
   test("retains the external link preview", async ({

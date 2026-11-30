@@ -121,15 +121,19 @@ export const CurationWaveBadge: React.FC<CurationWaveBadgeProps> = ({
     const viewportRight =
       (viewport?.offsetLeft ?? 0) + (viewport?.width ?? globalThis.innerWidth);
     const viewportTop = viewport?.offsetTop ?? 0;
-    const viewportBottom =
-      viewportTop + (viewport?.height ?? globalThis.innerHeight);
+    const viewportHeight = viewport?.height ?? globalThis.innerHeight;
+    const viewportBottom = viewportTop + viewportHeight;
     const spaceAbove = rect.top - viewportTop;
     const spaceBelow = viewportBottom - rect.bottom;
+    const availableHeight = Math.max(spaceAbove, spaceBelow) - 20;
     setHoverLayout({
       canExpandSideways: viewportRight - rect.left - 10 >= 720,
       placement: spaceAbove >= spaceBelow ? "top" : "bottom",
-      // Reserve the 10px anchor gap, 8px viewport gutter and 2px card border.
-      maxHeight: Math.max(0, Math.floor(Math.max(spaceAbove, spaceBelow) - 20)),
+      // Fit the anchor gap and the viewport gutters, including the card border.
+      maxHeight: Math.max(
+        0,
+        Math.floor(Math.min(availableHeight, viewportHeight - 18))
+      ),
     });
   }, []);
   useEffect(() => {

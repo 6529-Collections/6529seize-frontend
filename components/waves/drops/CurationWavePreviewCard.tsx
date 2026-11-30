@@ -1,7 +1,7 @@
 "use client";
 
 import type React from "react";
-import { useId, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useId, useRef, useState } from "react";
 import Link from "next/link";
 import {
   ArrowRightIcon,
@@ -181,7 +181,8 @@ const PreviewActions: React.FC<{
   readonly onToggleCreatedWaves: () => void;
   readonly variant: CurationWavePreviewCardVariant;
   readonly className?: string | undefined;
-  readonly toggleRef: React.RefObject<HTMLButtonElement | null>;
+  readonly waveLinkRef: React.RefCallback<HTMLAnchorElement>;
+  readonly toggleRef: React.RefCallback<HTMLButtonElement>;
 }> = ({
   waveHref,
   canShowCreatedWavesPanel,
@@ -190,6 +191,7 @@ const PreviewActions: React.FC<{
   onToggleCreatedWaves,
   variant,
   className = "",
+  waveLinkRef,
   toggleRef,
 }) => (
   <div
@@ -200,6 +202,7 @@ const PreviewActions: React.FC<{
     } ${className}`}
   >
     <Link
+      ref={waveLinkRef}
       href={waveHref}
       prefetch={false}
       className={`tw-group/open-wave tw-inline-flex tw-items-center tw-gap-1.5 tw-no-underline tw-transition-colors tw-duration-300 focus-visible:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400 focus-visible:tw-ring-offset-2 focus-visible:tw-ring-offset-iron-950 ${
@@ -259,6 +262,26 @@ const getPreviewLayout = (
   };
 };
 
+// The footer can change parents. Restore the focused action on its replacement.
+function useActionFocusRef<T extends HTMLElement>(): React.RefCallback<T> {
+  const restoreFocus = useRef(false);
+  return useCallback((node: T | null) => {
+    if (node === null) return;
+    const shouldRestore = restoreFocus.current;
+    restoreFocus.current = false;
+    if (shouldRestore && document.activeElement === document.body) {
+      node.focus({ preventScroll: true });
+    }
+    return () => {
+      restoreFocus.current = document.activeElement === node;
+      // A later reappearance must not take focus after this commit has finished.
+      globalThis.queueMicrotask(() => {
+        restoreFocus.current = false;
+      });
+    };
+  }, []);
+}
+
 export const CurationWavePreviewCard: React.FC<
   CurationWavePreviewCardProps
 > = ({
@@ -271,8 +294,8 @@ export const CurationWavePreviewCard: React.FC<
 }) => {
   const createdWavesPanelId = useId();
   const [areCreatedWavesOpen, setAreCreatedWavesOpen] = useState(false);
-  const toggleRef = useRef<HTMLButtonElement>(null);
-  const shouldRestoreToggleFocus = useRef(false);
+  const waveLinkRef = useActionFocusRef<HTMLAnchorElement>();
+  const toggleRef = useActionFocusRef<HTMLButtonElement>();
   const normalizedProfileIdentity = getTrimmedText(profileIdentity);
   const { wave, isError: isWaveError } = useWaveById(waveId);
   const resolvedWave = wave?.id === waveId ? wave : undefined;
@@ -357,15 +380,8 @@ export const CurationWavePreviewCard: React.FC<
   });
   const hasBannerCover = bannerBackground !== null;
   const onToggleCreatedWaves = () => {
-    shouldRestoreToggleFocus.current =
-      document.activeElement === toggleRef.current;
     setAreCreatedWavesOpen((current) => !current);
   };
-  useLayoutEffect(() => {
-    if (!shouldRestoreToggleFocus.current) return;
-    shouldRestoreToggleFocus.current = false;
-    toggleRef.current?.focus({ preventScroll: true });
-  }, [isCreatedWavesExpanded]);
 
   const actions = (
     <PreviewActions
@@ -376,6 +392,7 @@ export const CurationWavePreviewCard: React.FC<
       onToggleCreatedWaves={onToggleCreatedWaves}
       variant={variant}
       className={footerClassName}
+      waveLinkRef={waveLinkRef}
       toggleRef={toggleRef}
     />
   );

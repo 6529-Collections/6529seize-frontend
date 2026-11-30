@@ -391,6 +391,48 @@ describe("CurationWavePreviewCard", () => {
     expect(createdWavesPanel).toHaveClass("tw-flex-none");
   });
 
+  it("retains action focus across responsive footer moves without taking outside focus", () => {
+    useWavesMock.mockReturnValue({
+      waves: [createCreatedWave()],
+      isFetching: false,
+      isFetchingNextPage: false,
+      hasNextPage: false,
+      fetchNextPage: jest.fn(),
+      status: "success",
+      error: null,
+    });
+    const preview = (canExpandSideways: boolean) => (
+      <>
+        <button type="button">Outside preview</button>
+        <CurationWavePreviewCard
+          waveId="wave-1"
+          profileIdentity="alice"
+          hoverLayout={{ canExpandSideways, placement: "top", maxHeight: 800 }}
+        />
+      </>
+    );
+    const { rerender } = render(preview(true));
+    const toggle = screen.getByRole("button", { name: "Show all waves" });
+    toggle.focus();
+    fireEvent.click(toggle);
+    expect(screen.getByRole("button", { name: "Hide waves" })).toHaveFocus();
+
+    screen.getByRole("link", { name: "Open profile wave" }).focus();
+    rerender(preview(false));
+    expect(
+      screen.getByRole("link", { name: "Open profile wave" })
+    ).toHaveFocus();
+
+    screen.getByRole("button", { name: "Hide waves" }).focus();
+    rerender(preview(true));
+    expect(screen.getByRole("button", { name: "Hide waves" })).toHaveFocus();
+
+    const outside = screen.getByRole("button", { name: "Outside preview" });
+    outside.focus();
+    rerender(preview(false));
+    expect(outside).toHaveFocus();
+  });
+
   it("omits the all-waves disclosure without a profile identity", () => {
     render(<CurationWavePreviewCard waveId="wave-1" />);
 
