@@ -6,7 +6,7 @@ import type { Hex } from "viem";
 import { toStoredFile } from "@/lib/stream/content";
 import type { CuratedWorkContext } from "@/lib/stream/curatedCreate";
 import { prepareCuratedPackage } from "@/lib/stream/curatedPackage";
-import { itemHashOf } from "@/lib/stream/item";
+import { encodeStreamMint, itemHashOf } from "@/lib/stream/item";
 import { isPackageItem } from "@/lib/stream/packageTree";
 
 const mockClient = { readContract: jest.fn(), simulateContract: jest.fn() };
@@ -57,12 +57,29 @@ describe("prepareCuratedPackage", () => {
       expect(isPackageItem([...work.proof!], root, work.itemHash!)).toBe(true);
     }
     expect(new Set(runs.map((work) => work.itemHash)).size).toBe(3);
-    const previews = mockClient.readContract.mock.calls.filter(([call]) => call.functionName === "preview");
+    // Each preview carries the work's own item and proof under the shared root (an empty proof would not match).
+    const previews = mockClient.readContract.mock.calls.filter(([call]) => call.functionName === "preview").map(([call]) => call.args[1]);
     expect(previews).toHaveLength(3);
-    previews.forEach(([call], index) => {
-      expect(call.args[1]).toBeDefined();
-      expect(isPackageItem([...runs[index]!.proof!], root, runs[index]!.itemHash!)).toBe(true);
-    });
+    for (const work of runs) {
+      expect(work.proof!.length).toBeGreaterThan(0);
+      expect(previews).toContain(
+        encodeStreamMint({ packageRoot: root, item: work.item!, proof: [...work.proof!], nonce: 0n, deadline: 0n, signature: "0x" })
+      );
+    }
+  });
+
+  it("fills no run when a preview fails, so Continue checks every item again", async () => {
+    const runs = await Promise.all([run(8), run(9)]);
+    const answer = mockClient.readContract.getMockImplementation()!;
+    mockClient.readContract.mockImplementation((call: { functionName: string }) =>
+      call.functionName === "preview" ? Promise.reject(new Error("InvalidItem")) : answer(call)
+    );
+    await expect(prepareCuratedPackage(runs, ARTIST)).rejects.toThrow("InvalidItem");
+    expect(runs.every((work) => work.item === undefined && work.packageRoot === undefined && work.proof === undefined)).toBe(true);
+    mockClient.readContract.mockImplementation(answer);
+    await prepareCuratedPackage(runs, ARTIST);
+    expect(mockClient.readContract.mock.calls.filter(([call]) => call.functionName === "preview")).toHaveLength(4);
+    expect(runs.every((work) => work.proof !== undefined)).toBe(true);
   });
 
   it("builds nothing again once every work is prepared", async () => {

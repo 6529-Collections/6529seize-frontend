@@ -1,4 +1,4 @@
-import { BaseError, ContractFunctionRevertedError, recoverTypedDataAddress, type Address } from "viem";
+import { BaseError, ContractFunctionRevertedError, recoverTypedDataAddress, type Address, type Hex } from "viem";
 
 /**
  * An error of a create run with a name the page turns into a plain sentence
@@ -49,11 +49,29 @@ export async function sendWithKeptSignature<T>(send: () => Promise<T>, drop: () 
   }
 }
 
+/** secp256k1 order / 2: the contract refuses a signature whose s is above it. */
+const HALF_ORDER = 0x7fffffffffffffffffffffffffffffff5d576e7357a4501ddfe92f46681b20a0n;
+
+/**
+ * Whether a signature has the form the contracts accept (`SignatureVerifier`):
+ * 65 bytes, v 27 or 28, low s. viem also recovers v 0/1 and high s, which the
+ * contracts refuse, so a copy rewritten that way must not count.
+ */
+export function isContractSignature(signature: Hex): boolean {
+  if (!/^0x[0-9a-fA-F]{130}$/.test(signature)) return false;
+  const s = BigInt(`0x${signature.slice(66, 130)}`);
+  const v = Number.parseInt(signature.slice(130, 132), 16);
+  return (v === 27 || v === 28) && s <= HALF_ORDER;
+}
+
 /** A signature is kept only if it recovers to the run's wallet (a contract wallet's or another account's would never verify). */
 export async function assertSignedBy(
   typedData: Parameters<typeof recoverTypedDataAddress>[0],
   account: Address
 ): Promise<void> {
+  if (typeof typedData.signature === "string" && !isContractSignature(typedData.signature)) {
+    throw new CreateRunError("badSignature", "the wallet returned a signature form the contracts refuse");
+  }
   const signer = await recoverTypedDataAddress(typedData);
   if (signer.toLowerCase() !== account.toLowerCase()) {
     throw new CreateRunError("wrongSigner", `signed by ${signer}, not ${account}`);

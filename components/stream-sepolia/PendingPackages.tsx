@@ -24,8 +24,8 @@ import { getStreamInstance } from "@/lib/stream/instances";
 import { encodeStreamMint } from "@/lib/stream/item";
 import { payoutOf } from "@/lib/stream/money";
 import { findPendingPackages, type PendingPackage } from "@/lib/stream/packageFile";
-import { signIndependentConsent } from "@/lib/stream/independentConsent";
-import { findConsentRequests, readStartPreview, type PendingStart } from "@/lib/stream/startFile";
+import { signIndependentConsent, type ConsentHolder } from "@/lib/stream/independentConsent";
+import { findConsentRequests, readStartPreview, type ConsentRequest } from "@/lib/stream/startFile";
 
 import { formatShare } from "./format";
 import { CARD, LABEL } from "./OneOfOnePanel";
@@ -200,20 +200,28 @@ function StartCard({ pkg }: { readonly pkg: PendingPackage }) {
  * Independent works naming this wallet as a collaborator that wait for its
  * consent: the same summary, then one signature, passed on as a consent file.
  */
-function ConsentCard({ start }: { readonly start: PendingStart }) {
+function ConsentCard({ start }: { readonly start: ConsentRequest }) {
   const locale = useBrowserLocale();
-  const [context] = useState<object>(() => ({}));
-  const steps: Step<object>[] = [
+  const [context] = useState<ConsentHolder>(() => ({}));
+  const steps: Step<ConsentHolder>[] = [
     {
       id: "consent",
       label: t(locale, "streamSepolia.pending.step.consent"),
       help: t(locale, "streamSepolia.pending.step.consentHelp"),
-      run: (_ctx, io) => signIndependentConsent({ token: start.token, item: start.item, io }),
+      // Exactly the rate shown below: the step refuses if the artist has approved another since.
+      run: (ctx, io) => signIndependentConsent({ token: start.token, item: start.item, royaltyRate: start.royaltyRate, io, keep: ctx }),
     },
   ];
   return (
     <section className={CARD} aria-label={t(locale, "streamSepolia.pending.consentTitle")}>
       <PackageSummary pkg={start} />
+      {/* What the consent covers beyond the item: the royalty rate and the contract. */}
+      <dl className="tw-m-0 tw-mt-3 tw-grid tw-grid-cols-[auto_minmax(0,1fr)] tw-gap-x-3 tw-gap-y-1 tw-text-sm">
+        <dt className="tw-text-iron-400">{t(locale, "streamSepolia.pending.royalty")}</dt>
+        <dd className="tw-m-0 tw-font-semibold tw-text-iron-100">{formatShare(start.royaltyRate / 1_000, locale)}</dd>
+        <dt className="tw-text-iron-400">{t(locale, "streamSepolia.pending.contract")}</dt>
+        <dd className="tw-m-0 tw-break-all tw-font-mono tw-text-xs tw-text-iron-200">{start.token}</dd>
+      </dl>
       <div className="tw-mt-4">
         <StepRunner steps={steps} context={context} startLabel={t(locale, "streamSepolia.pending.consent")} />
       </div>
@@ -237,7 +245,7 @@ export function ConsentRequests({ viewer }: { readonly viewer: Address }) {
       </h2>
       <p className="tw-m-0 tw-text-sm tw-text-iron-400">{t(locale, "streamSepolia.pending.consentHelp")}</p>
       {requests.data.map((start) => (
-        <ConsentCard key={start.itemHash} start={start} />
+        <ConsentCard key={`${start.token}:${start.itemHash}:${start.royaltyRate}`} start={start} />
       ))}
     </section>
   );

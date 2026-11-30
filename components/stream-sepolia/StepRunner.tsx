@@ -33,6 +33,12 @@ export interface Step<Context> {
   readonly help?: string | undefined;
   /** Runs the step. Returns false when the chain already has it (nothing sent). */
   run(context: Context, io: StepIo): Promise<boolean | void>;
+  /**
+   * Steps of one group depend on each other but not on other groups: when one
+   * fails (other than a wallet rejection), the rest of its group waits and the
+   * run goes on with the next group. Steps without a group stop the run.
+   */
+  readonly group?: string | undefined;
 }
 
 type StepStatus = "waiting" | "running" | "done" | "skipped" | "failed";
@@ -77,10 +83,14 @@ export function StepRunner<Context>({
 
   const runAll = async (account: Address) => {
     setRunning(true);
+    // The groups that failed in this pass, and the first such failure to show at the end.
+    const broken = new Set<string>();
+    let firstFailure: { id: string; tx: TxState } | null = null;
     try {
       for (const step of steps) {
         const status = statuses[step.id];
         if (status === "done" || status === "skipped") continue;
+        if (step.group !== undefined && broken.has(step.group)) continue;
         setStatuses((all) => ({ ...all, [step.id]: "running" }));
         setCurrent({ id: step.id, tx: { phase: "idle" } });
         const io: StepIo = {
@@ -111,16 +121,24 @@ export function StepRunner<Context>({
           setStatuses((all) => ({ ...all, [step.id]: sent === false ? "skipped" : "done" }));
         } catch (error) {
           setStatuses((all) => ({ ...all, [step.id]: "failed" }));
-          setCurrent((previous) => ({
+          const failure = {
             id: step.id,
             tx: {
-              phase: "error",
-              hash: error instanceof StreamTxError ? error.hash : previous?.tx.hash,
+              phase: "error" as const,
+              hash: error instanceof StreamTxError ? error.hash : undefined,
               error: errorNameOf(error),
             },
-          }));
-          return;
+          };
+          setCurrent((previous) => ({ ...failure, tx: { ...failure.tx, hash: failure.tx.hash ?? previous?.tx.hash } }));
+          // A wallet rejection stops everything: the person chose to stop.
+          if (step.group === undefined || failure.tx.error === "rejected") return;
+          broken.add(step.group);
+          firstFailure ??= failure;
         }
+      }
+      if (firstFailure) {
+        setCurrent(firstFailure);
+        return;
       }
       setCurrent(null);
       await queryClient.invalidateQueries({ queryKey: [QueryKey.STREAM_SEPOLIA] });

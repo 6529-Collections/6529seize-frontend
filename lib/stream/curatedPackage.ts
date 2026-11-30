@@ -106,6 +106,23 @@ export async function prepareCuratedPackage(runs: readonly CuratedWorkContext[],
     })
   );
   const tree = packageTree(built.map((entry) => entry.itemHash));
+  if (instance.itemPreview) {
+    // Every item, with its proof, before the runs are filled: a run counts as prepared
+    // (and "Continue" skips this) only once the registry has checked all of them.
+    await Promise.all(
+      built.map((entry) =>
+        getStreamClient().readContract({
+          address: instance.addresses.packageRegistry,
+          abi: packageRegistryAbi,
+          functionName: "preview",
+          args: [
+            instance.addresses.stream,
+            encodeStreamMint({ packageRoot: tree.root, item: entry.item, proof: tree.proofOf(entry.itemHash), nonce: 0n, deadline: 0n, signature: "0x" }),
+          ],
+        })
+      )
+    );
+  }
   for (const [index, run] of runs.entries()) {
     const entry = built[index]!;
     run.artistId = artistId;
@@ -114,21 +131,6 @@ export async function prepareCuratedPackage(runs: readonly CuratedWorkContext[],
     run.itemHash = entry.itemHash;
     run.packageRoot = tree.root;
     run.proof = tree.proofOf(entry.itemHash);
-  }
-  if (instance.itemPreview) {
-    await Promise.all(
-      runs.map((run) =>
-        getStreamClient().readContract({
-          address: instance.addresses.packageRegistry,
-          abi: packageRegistryAbi,
-          functionName: "preview",
-          args: [
-            instance.addresses.stream,
-            encodeStreamMint({ packageRoot: tree.root, item: run.item!, proof: [...run.proof!], nonce: 0n, deadline: 0n, signature: "0x" }),
-          ],
-        })
-      )
-    );
   }
   return false;
 }

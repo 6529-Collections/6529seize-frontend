@@ -311,5 +311,16 @@
     ]
    ]
   }
- ]
+ ],
+ "accounts": {
+  "chainId": 31337,
+  "verifyingContract": "0x113C1E8521F63a9506329eF3a6c707Dc0782F33F",
+  "signer": "0x1277118a0bb4c35e0fae7d739df6248a10f0bdac",
+  "consent": {
+   "subject": "0x228F8331B0043989164d2885002477375325542A",
+   "what": "0x0c5385b0d3124870eb014e9af752d99fc89980d4e882a9550936b8bff06990a3",
+   "digest": "0xd112bbc3bd9a4b0dc5c3ef54fd8bee4b9c14b8a34eefe8b1d6f8a38f7555baf7",
+   "signature": "0x71e295f70939e0a7798cfd5bf00436a1cfed8a296d6121d74f8f48ff4b327d143a35feeceec84a5fd3e93143deff7a2cd9be7225597e728bded34734db28ac5c1b"
+  }
+ }
 }

@@ -134,8 +134,14 @@ function IndependentSteps({
       run: (ctx, io) => startIndependentSale(ctx, io),
     },
   ];
-  // "Let anyone start the sale later": the start file stored above lets anyone start it from the home page.
-  if (draft.shelve) steps.pop();
+  // "Let anyone start the sale later": the start file stored above lets anyone start it from the home page,
+  // once every collaborator has consented, so the run ends with that file.
+  if (draft.shelve) {
+    for (const id of ["start", "waitConsents"]) {
+      const at = steps.findIndex((step) => step.id === id);
+      if (at >= 0) steps.splice(at, 1);
+    }
+  }
   if (!draft.shelve && draft.editions && editionsToken) {
     steps.push({
       id: "edition",
