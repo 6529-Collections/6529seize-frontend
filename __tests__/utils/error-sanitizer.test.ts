@@ -1,4 +1,33 @@
-import { isIndexedDBError } from "@/utils/error-sanitizer";
+import { mentions6529Network } from "@/utils/6529-network-message";
+import {
+  isIndexedDBError,
+  sanitizeErrorForUser,
+} from "@/utils/error-sanitizer";
+
+const CONNECTION_MESSAGE =
+  "Network error. Please check your connection and try again.";
+
+// The API's HTTP 423 refusals (codes IDENTITY_FROZEN, WAVES_FROZEN and
+// WAVES_ON_CHAIN), as the backend words them.
+const IDENTITY_FROZEN_ON_CHAIN =
+  "Profiles, handles, REP and NIC now live on the 6529 Network. " +
+  "Change them on the 6529 Network, through this site.";
+const IDENTITY_FROZEN_NOMINATION =
+  "This wallet has no profile yet, and new profiles can't be made here " +
+  "while profiles move to the 6529 Network. " +
+  "Nominate a wallet that already has a profile, or try again later.";
+const WAVES_FROZEN =
+  "Waves and decisions are moving to the 6529 Network. " +
+  "Until the move is done, waves, their groups, decisions, entries, votes, " +
+  "wave REP and polls can't be changed here. Chat works as usual.";
+// Built at runtime so no JWT-shaped literal appears in the source.
+const JWT_SHAPED_FIXTURE = [
+  "eyJhbGciOiJIUzI1NiJ9",
+  "eyJzdWIiOiJmYWtlIn0",
+  "ZmFrZS1zaWduYXR1cmU",
+].join(".");
+const WAVES_ON_CHAIN =
+  "This wave moved to the 6529 Network, so this change is made there now, not through this route.";
 
 describe("isIndexedDBError", () => {
   it.each([
@@ -26,5 +55,61 @@ describe("isIndexedDBError", () => {
     "Attempt to store a record in an object store without an in-progress transaction",
   ])("does not classify a near-miss database error: %s", (message) => {
     expect(isIndexedDBError(message)).toBe(false);
+  });
+});
+
+describe("sanitizeErrorForUser and the 6529 Network", () => {
+  it.each([
+    ["IDENTITY_FROZEN", IDENTITY_FROZEN_ON_CHAIN],
+    ["IDENTITY_FROZEN nomination", IDENTITY_FROZEN_NOMINATION],
+    ["WAVES_FROZEN", WAVES_FROZEN],
+    ["WAVES_ON_CHAIN", WAVES_ON_CHAIN],
+  ])("passes the %s refusal through unchanged", (_code, message) => {
+    expect(sanitizeErrorForUser(new Error(message))).toBe(message);
+    expect(sanitizeErrorForUser(message)).toBe(message);
+    expect(sanitizeErrorForUser({ message })).toBe(message);
+  });
+
+  it("matches the 6529 Network in any case", () => {
+    const message = "This change is made on the 6529 NETWORK now.";
+    expect(mentions6529Network(message)).toBe(true);
+    expect(mentions6529Network("the 6529 network")).toBe(true);
+    expect(sanitizeErrorForUser(new Error(message))).toBe(message);
+  });
+
+  it.each([
+    "Network request failed",
+    "NetworkError when attempting to fetch resource.",
+    "NETWORK ERROR",
+    "network timeout",
+  ])("still maps a connection failure to the connection message: %s", (message) => {
+    expect(mentions6529Network(message)).toBe(false);
+    expect(sanitizeErrorForUser(new Error(message))).toBe(CONNECTION_MESSAGE);
+  });
+
+  it("does not treat another number before Network as the 6529 Network", () => {
+    expect(sanitizeErrorForUser(new Error("Network 6529 request failed"))).toBe(
+      CONNECTION_MESSAGE
+    );
+  });
+
+  it("still hides sensitive data in a message about the 6529 Network", () => {
+    expect(
+      sanitizeErrorForUser(
+        new Error("6529 Network refused the request: Bearer abc.def.ghi")
+      )
+    ).toBe("Authentication error occurred. Please try again.");
+    expect(
+      sanitizeErrorForUser(
+        new Error(`6529 Network: ${JWT_SHAPED_FIXTURE}`)
+      )
+    ).toBe("Authentication error occurred. Please try again.");
+  });
+
+  it("does not pass through an overlong message about the 6529 Network", () => {
+    const message = `6529 Network ${"x".repeat(400)}`;
+    expect(sanitizeErrorForUser(new Error(message))).toBe(
+      "An error occurred. Please try again."
+    );
   });
 });
