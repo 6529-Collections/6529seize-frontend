@@ -15,6 +15,78 @@ const parse = (file: string) => {
   return { source, workflow: YAML.parse(source) };
 };
 
+describe("staging Museum validation runtime", () => {
+  const steps = parse("staging-e2e.yml").workflow.jobs["staging-packs"].steps;
+  const runtime = steps.find(
+    (step: { id?: string }) => step.id === "museum-runtime"
+  );
+  const publication = steps.find(
+    (step: { id?: string }) => step.id === "museum-publication"
+  );
+
+  it("keeps the publication check required for legacy deployments", () => {
+    expect(steps.indexOf(runtime)).toBeLessThan(steps.indexOf(publication));
+    expect(runtime["continue-on-error"]).toBeUndefined();
+    expect(publication.if).toBe(
+      "steps.museum-runtime.outputs.legacy_publication == 'true'"
+    );
+    expect(publication["continue-on-error"]).toBeUndefined();
+    expect(publication.run).toContain(
+      "tsx scripts/museum-publication-compatibility.ts"
+    );
+  });
+
+  it.each([
+    { label: "legacy", legacy: true, catalogue: false, expected: "true" },
+    { label: "catalogue", legacy: false, catalogue: true, expected: "false" },
+    { label: "transitional", legacy: true, catalogue: true, expected: "true" },
+    { label: "unsupported", legacy: false, catalogue: false, expected: null },
+  ])("validates the $label runtime", ({ legacy, catalogue, expected }) => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "e2e-museum-runtime-"));
+    try {
+      if (legacy) {
+        fs.mkdirSync(path.join(root, "scripts"), { recursive: true });
+        fs.writeFileSync(
+          path.join(root, "scripts/museum-publication-compatibility.ts"),
+          ""
+        );
+      }
+      if (catalogue) {
+        fs.mkdirSync(path.join(root, "lib/museum/catalogue"), {
+          recursive: true,
+        });
+        fs.writeFileSync(
+          path.join(root, "lib/museum/catalogue/runtime.server.ts"),
+          ""
+        );
+      }
+      const output = path.join(root, "github-output");
+      const result = childProcess.spawnSync("bash", [], {
+        input: runtime.run as string,
+        cwd: root,
+        env: { ...process.env, GITHUB_OUTPUT: output },
+        encoding: "utf8",
+        timeout: 5000,
+      });
+      expect(result.error).toBeUndefined();
+      if (expected === null) {
+        expect(result.status).not.toBe(0);
+        expect(result.stdout).toContain(
+          "no supported Museum validation runtime"
+        );
+        expect(fs.existsSync(output)).toBe(false);
+      } else {
+        expect(result.status).toBe(0);
+        expect(fs.readFileSync(output, "utf8")).toBe(
+          `legacy_publication=${expected}\n`
+        );
+      }
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+});
+
 describe("staging Ubuntu mirror preparation", () => {
   const steps = parse("staging-e2e.yml").workflow.jobs["staging-packs"].steps;
   const preparation = steps.find(

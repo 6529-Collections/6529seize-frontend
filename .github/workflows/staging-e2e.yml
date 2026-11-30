@@ -244,8 +244,22 @@ jobs:
             echo "source_commit=$source_commit"
           } >> "$GITHUB_OUTPUT"
 
+      - name: Identify Museum validation runtime
+        id: museum-runtime
+        run: |
+          set -euo pipefail
+          if [ -f scripts/museum-publication-compatibility.ts ]; then
+            echo "legacy_publication=true" >> "$GITHUB_OUTPUT"
+          elif [ -f lib/museum/catalogue/runtime.server.ts ]; then
+            echo "legacy_publication=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "::error::Deployed source has no supported Museum validation runtime."
+            exit 1
+          fi
+
       - name: Resolve immutable Museum publication provenance
         id: museum-publication
+        if: steps.museum-runtime.outputs.legacy_publication == 'true'
         env:
           MUSEUM_CATALOG_COMMIT: ${{ steps.museum-selection.outputs.source_commit }}
         run: |
