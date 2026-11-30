@@ -166,6 +166,11 @@ test.describe("Proxy list layout @auth @medium @local-only", () => {
         "background-color",
         "rgba(0, 0, 0, 0)"
       );
+      for (const label of ["Granted", "Accepted"]) {
+        const status = rows.getByText(label, { exact: true }).first();
+        await expect(status).toHaveCSS("color", "rgb(60, 203, 127)");
+        await expect(status).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+      }
       for (const row of await rows.all()) {
         expect(
           await row.evaluate(

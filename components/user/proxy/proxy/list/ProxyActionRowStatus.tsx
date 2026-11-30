@@ -4,7 +4,7 @@ import { Tooltip } from "react-tooltip";
 import { getScaledImageUri, ImageScale } from "@/helpers/image.helpers";
 
 const STATUS_CLASSES: Record<ProfileProxyActionStatus, string> = {
-  [ProfileProxyActionStatus.ACTIVE]: "tw-text-iron-300",
+  [ProfileProxyActionStatus.ACTIVE]: "tw-text-green",
   [ProfileProxyActionStatus.REJECTED]: "tw-text-red",
   [ProfileProxyActionStatus.REVOKED]: "tw-text-red",
   [ProfileProxyActionStatus.PENDING]: "tw-text-[#FEC84B]",
