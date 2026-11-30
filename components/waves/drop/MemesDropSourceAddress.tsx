@@ -130,7 +130,7 @@ export function MemesDropSourceAddress({
             setFeedbackRequest((request) => request + 1);
           }}
           aria-label={t(locale, "drop.sourceAddress.copyLabel")}
-          className="touch-only:tw-min-h-11tw-items-center tw-inline-flex tw-min-h-8 tw-flex-none tw-gap-1.5 tw-rounded-md tw-border tw-border-solid tw-border-white/10 tw-bg-iron-900 tw-px-2.5 tw-text-xs tw-font-medium tw-text-iron-300 tw-transition focus:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400 desktop-hover:hover:tw-border-white/20 desktop-hover:hover:tw-text-iron-50"
+          className="tw-inline-flex tw-min-h-8 tw-flex-none tw-items-center tw-gap-1.5 tw-rounded-md tw-border tw-border-solid tw-border-white/10 tw-bg-iron-900 tw-px-2.5 tw-text-xs tw-font-medium tw-text-iron-300 tw-transition focus:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400 desktop-hover:hover:tw-border-white/20 desktop-hover:hover:tw-text-iron-50 touch-only:tw-min-h-11"
         >
           {outcome === "copied" ? (
             <CheckIcon

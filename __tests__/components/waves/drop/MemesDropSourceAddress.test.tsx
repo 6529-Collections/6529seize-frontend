@@ -76,6 +76,19 @@ describe("MemesDropSourceAddress", () => {
     expect(container.querySelector("[href]")).toBeNull();
   });
 
+  it("keeps every utility class separate, including the touch target", () => {
+    const { container } = renderAddress();
+
+    const button = screen.getByRole("button", COPY_BUTTON);
+    expect(button).toHaveClass("tw-items-center", "touch-only:tw-min-h-11");
+    for (const element of container.querySelectorAll("[class]")) {
+      for (const token of element.getAttribute("class")?.split(/\s+/) ?? []) {
+        // Two utilities glued together contain "tw-" more than once.
+        expect(token.split("tw-").length - 1).toBeLessThanOrEqual(1);
+      }
+    }
+  });
+
   it("copies an https gateway address exactly as stored", () => {
     const url = `https://ipfs.io/ipfs/${IPFS_CID}/index.html`;
     renderAddress(url);
