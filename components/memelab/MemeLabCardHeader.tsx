@@ -191,7 +191,7 @@ export function MemeLabStaticCardHeader({
   locale = DEFAULT_LOCALE,
 }: {
   readonly nft: LabNFT;
-  readonly nftMeta: LabExtendedData;
+  readonly nftMeta: LabExtendedData | undefined;
   readonly showMarketplaceLinks: boolean;
   readonly artworkFooter?: ReactNode | undefined;
   readonly onMarketChange?: (() => void) | undefined;
@@ -230,7 +230,7 @@ function MemeLabLiveDetails({
   locale,
 }: {
   readonly nft: LabNFT;
-  readonly nftMeta: LabExtendedData;
+  readonly nftMeta: LabExtendedData | undefined;
   readonly showMarketplaceLinks: boolean;
   readonly onMarketChange?: (() => void) | undefined;
   readonly locale: SupportedLocale;
@@ -268,12 +268,14 @@ function MemeLabLiveDetails({
           <MemeLabDistributionPlanLink nft={nft} locale={locale} />
         </section>
       )}
-      <section
-        aria-label="Card details"
-        className="tw-border-x-0 tw-border-b tw-border-t-0 tw-border-solid tw-border-iron-800 tw-py-6 md:tw-py-8"
-      >
-        <MemeLabCardDetailsStats nftMeta={nftMeta} locale={locale} />
-      </section>
+      {nftMeta && (
+        <section
+          aria-label="Card details"
+          className="tw-border-x-0 tw-border-b tw-border-t-0 tw-border-solid tw-border-iron-800 tw-py-6 md:tw-py-8"
+        >
+          <MemeLabCardDetailsStats nftMeta={nftMeta} locale={locale} />
+        </section>
+      )}
       <section className="tw-pt-6 md:tw-pt-8">
         <div className={MEME_LAB_MARKET_GRID_CLASS}>
           {!isDesktop && (

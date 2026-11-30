@@ -58,7 +58,7 @@ export function MemeLabStaticHeader({
   onMarketChange,
 }: {
   readonly nft: LabNFT;
-  readonly nftMeta: LabExtendedData;
+  readonly nftMeta: LabExtendedData | undefined;
   readonly showMarketplaceLinks: boolean;
   readonly locale: SupportedLocale;
   readonly hasOwnershipContext: boolean;
