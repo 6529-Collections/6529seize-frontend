@@ -1,4 +1,4 @@
-import type { ApiGroupFull } from "@/generated/models/ApiGroupFull";
+import type { ApiGroupDetails } from "@/generated/models/ApiGroupDetails";
 import type { ApiIntRange } from "@/generated/models/ApiIntRange";
 import { ApiWaveCreditScope } from "@/generated/models/ApiWaveCreditScope";
 import { ApiWaveMetadataType } from "@/generated/models/ApiWaveMetadataType";
@@ -229,7 +229,7 @@ export const getCreateGroupLabel = ({
   fallback,
 }: {
   readonly groupId: string | null | undefined;
-  readonly groupsCache: Readonly<Record<string, ApiGroupFull>> | undefined;
+  readonly groupsCache: Readonly<Record<string, ApiGroupDetails>> | undefined;
   readonly fallback: string;
 }): string => {
   if (groupId === null || groupId === undefined || groupId.length === 0) {
@@ -244,7 +244,7 @@ export const getCreateChatAccessRow = ({
   groupsCache,
 }: {
   readonly groupId: string | null | undefined;
-  readonly groupsCache: Readonly<Record<string, ApiGroupFull>> | undefined;
+  readonly groupsCache: Readonly<Record<string, ApiGroupDetails>> | undefined;
 }): WaveRuleRow =>
   getChatAccessRow({
     value: getCreateGroupLabel({

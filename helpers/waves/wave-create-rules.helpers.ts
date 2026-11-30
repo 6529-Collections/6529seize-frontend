@@ -1,4 +1,4 @@
-import type { ApiGroupFull } from "@/generated/models/ApiGroupFull";
+import type { ApiGroupDetails } from "@/generated/models/ApiGroupDetails";
 import { ApiWaveCreditType } from "@/generated/models/ApiWaveCreditType";
 import { ApiWaveType } from "@/generated/models/ApiWaveType";
 import { getCreateWaveEndDate } from "@/helpers/waves/create-wave.helpers";
@@ -34,7 +34,7 @@ import {
 
 interface CreateRulesContext {
   readonly config: CreateWaveConfig;
-  readonly groupsCache: Readonly<Record<string, ApiGroupFull>> | undefined;
+  readonly groupsCache: Readonly<Record<string, ApiGroupDetails>> | undefined;
   readonly endDate: number | null;
   readonly creditLabel: string;
   readonly isChatWave: boolean;
@@ -393,7 +393,7 @@ export const getCreateRules = ({
   groupsCache,
 }: {
   readonly config: CreateWaveConfig;
-  readonly groupsCache: Readonly<Record<string, ApiGroupFull>> | undefined;
+  readonly groupsCache: Readonly<Record<string, ApiGroupDetails>> | undefined;
 }): WaveRules => {
   const isChatWave = config.overview.type === ApiWaveType.Chat;
   const bindingRules = normalizeWaveCustomRules(config.drops.terms);

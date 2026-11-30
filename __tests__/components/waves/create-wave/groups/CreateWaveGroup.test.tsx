@@ -7,6 +7,7 @@ import type CreateWaveGroupInlinePanel from "@/components/waves/create-wave/grou
 import type { WaveGroupsConfig } from "@/types/waves.types";
 import { CreateWaveGroupConfigType } from "@/types/waves.types";
 import { ApiWaveType } from "@/generated/models/ApiWaveType";
+import type { ApiGroupDetails } from "@/generated/models/ApiGroupDetails";
 import type { ApiGroupFull } from "@/generated/models/ApiGroupFull";
 import { commonApiFetch } from "@/services/api/common-api";
 import { QueryKey } from "@/components/react-query-wrapper/ReactQueryWrapper";
@@ -293,7 +294,7 @@ describe("CreateWaveGroup", () => {
 
       function ControlledGroup() {
         const [selectedGroup, setSelectedGroup] =
-          React.useState<ApiGroupFull | null>(null);
+          React.useState<ApiGroupDetails | null>(null);
         const [groupId, setGroupId] = React.useState<string | null>(
           exampleGroup.id
         );
