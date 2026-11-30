@@ -463,10 +463,10 @@ describe("the /desktop pages", () => {
   it("scope the browser wallet entries to the version they describe", () => {
     const html = renderToStaticMarkup(DesktopKnownIssuesRoute());
     expect(html).toContain(
-      "3. In 0.1.0-rc.3, transactions continue in your browser"
+      "3. Up to 0.1.0-rc.3, transactions continue in your browser"
     );
     expect(html).toContain(
-      "In 0.1.0-rc.3, with a profile that signed in with a browser wallet, transactions such as minting, delegation and market trades are not sent to your wallet from the app."
+      "Up to 0.1.0-rc.3, with a profile that signed in with a browser wallet, transactions such as minting, delegation and market trades are not sent to your wallet from the app."
     );
     expect(html).toContain(
       "From 0.1.0-rc.4, the app sends a set list of requests to your browser wallet: messages and typed data to sign, and transactions for 6529 contracts."
