@@ -55,7 +55,7 @@ test.describe("on-chain Museum", () => {
     });
     await expect(section).toBeVisible();
     const computedFrom = section.getByText(
-      /^Computed from [\d,]+ records on chain(?: at block [\d,]+)?\.$/u
+      /^Drawn from [\d,]+ records on chain(?:, as of .+)?\.$/u
     );
     await expect(computedFrom).toBeVisible();
     const [records = 0] = counts(await computedFrom.textContent());
@@ -72,7 +72,9 @@ test.describe("on-chain Museum", () => {
     await verify.click();
     const result = section
       .getByText(/^Verified [\d,]+ of [\d,]+ records in [\d,]+ seconds?\.$/u)
-      .filter({ visible: true });
+      .filter({ visible: true })
+      // The polite live region repeats the sentence for screen readers.
+      .first();
     await expect(result).toBeVisible({ timeout: BROWSER_VERIFY_TIMEOUT_MS });
     const [verified = 0, total = -1] = counts(await result.textContent());
     expect(total).toBeGreaterThan(0);

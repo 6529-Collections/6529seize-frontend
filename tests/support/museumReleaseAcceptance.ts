@@ -119,6 +119,11 @@ export interface MuseumTemplateRoute {
   readonly navLabel: MuseumNavigationLabel | null;
   /** Kind pages end with the Record block for their subject. */
   readonly endsWithRecord: boolean;
+  /**
+   * The page title when it names more than the H1: a decision's title says
+   * what was decided ("Gift vote: …") above a heading that names the subject.
+   */
+  readonly documentTitle?: string;
 }
 
 /**
@@ -182,6 +187,7 @@ export const MUSEUM_TEMPLATE_ROUTES: readonly MuseumTemplateRoute[] = [
     heading: "A Gift of Themes and Variations #210",
     navLabel: "Decisions",
     endsWithRecord: true,
+    documentTitle: "Gift vote: A Gift of Themes and Variations #210",
   },
   {
     template: "essay",
@@ -692,10 +698,19 @@ export async function expectMuseumGeometryAcceptance(page: Page) {
       }
       return false;
     };
+    // A closed disclosure's content is not shown, but Chromium still lays
+    // it out inside the summary's box; only the summary is on screen.
+    const insideClosedDetails = (element: Element) => {
+      const details = element.parentElement?.closest("details:not([open])");
+      if (details === null || details === undefined) return false;
+      const summary = details.querySelector(":scope > summary");
+      return summary === null || !summary.contains(element);
+    };
     const allIssues: string[] = [];
 
     for (const element of root.querySelectorAll("*")) {
       if (!visible(element) || insideScroller(element)) continue;
+      if (insideClosedDetails(element)) continue;
       if (element.closest("dialog, [role=dialog]") !== null) continue;
       const rect = element.getBoundingClientRect();
       if (rect.left < -1 || rect.right > viewportWidth + 1) {

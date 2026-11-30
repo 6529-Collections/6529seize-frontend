@@ -482,7 +482,9 @@ test.describe("Museum catalogue templates at 390 and 1440 px @surface @readonly"
       });
       await expectMuseumHeading(page, route.heading);
       if (route.heading !== null && route.template !== "work") {
-        await expect(page).toHaveTitle(museumDocumentTitle(route.heading));
+        await expect(page).toHaveTitle(
+          museumDocumentTitle(route.documentTitle ?? route.heading)
+        );
       } else {
         await expect(page).toHaveTitle(
           new RegExp(`. · ${escapeRegExp(MUSEUM_NAME)}$`, "u")
