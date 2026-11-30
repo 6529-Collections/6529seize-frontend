@@ -11,6 +11,7 @@ import {
   withOgApiJson,
   type FetchOgApiJson,
   type JsonRecord,
+  type OgApiJsonOptions,
 } from "@/app/api/og-metadata/_lib/apiMetadata";
 import { shortenAddress } from "@/app/api/og-metadata/_lib/imageUtils";
 import type { ApiMemeLabPage } from "@/generated/models/ApiMemeLabPage";
@@ -179,7 +180,7 @@ export async function fetchNftCardMetadata(
   contract: string,
   id: string,
   signal?: AbortSignal,
-  options: { readonly timeoutMs?: number } = {}
+  options: OgApiJsonOptions = {}
 ): Promise<NftCardMetadata | null> {
   if (!NFT_CONTRACT_PATTERN.test(contract) || !NFT_TOKEN_ID_PATTERN.test(id)) {
     return null;

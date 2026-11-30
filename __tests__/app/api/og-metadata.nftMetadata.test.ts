@@ -65,6 +65,20 @@ describe("NFT preview metadata fallback", () => {
     );
   });
 
+  it("keeps visitor staging access off the production API", async () => {
+    jest.replaceProperty(publicEnv, "API_ENDPOINT", "https://api.6529.io");
+    mockFetch.mockResolvedValue(jsonResponse({ data: [] }));
+
+    await fetchNftCardMetadata(MEMELAB_CONTRACT, "1", undefined, {
+      stagingAccess: "test-viewer-access",
+    });
+
+    expect(mockFetch).toHaveBeenCalledWith(
+      "https://api.6529.io/api/meme-labs?id=1",
+      expect.objectContaining({ headers: { Accept: "application/json" } })
+    );
+  });
+
   it.each([401, 403])(
     "retries staging %s once on the fixed public API without credentials",
     async (status) => {
