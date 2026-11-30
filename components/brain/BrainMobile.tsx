@@ -41,6 +41,7 @@ import { useRouter, useSearchParams, usePathname } from "next/navigation";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import BrainDesktopDrop from "./BrainDesktopDrop";
 import SingleWaveDropLoading from "@/components/waves/drop/SingleWaveDropLoading";
+import { singleWaveDropLoader } from "@/components/waves/drop/singleWaveDropLoader";
 import type { ExtendedDrop } from "@/helpers/waves/drop.helpers";
 import { DropSize } from "@/helpers/waves/drop.helpers";
 import { useWaveData } from "@/hooks/useWaveData";
@@ -417,6 +418,7 @@ const BrainMobileContent: React.FC<Props> = ({ children }) => {
   );
 
   const onDropClick = (selectedDrop: ExtendedDrop) => {
+    singleWaveDropLoader.preload();
     const params = new URLSearchParams(searchParams.toString() || "");
     params.set("drop", selectedDrop.id);
     params.delete("default");
@@ -434,6 +436,10 @@ const BrainMobileContent: React.FC<Props> = ({ children }) => {
     !!effectiveDropId &&
     !!drop &&
     drop.id.toLowerCase() === effectiveDropId.toLowerCase();
+  const isDropViewReady = singleWaveDropLoader.useIsReady({
+    enabled: Boolean(effectiveDropId),
+    onError: onDropClose,
+  });
 
   const hasWave = Boolean(waveId);
   const isDirectMessage = pathname.startsWith("/messages/");
@@ -511,25 +517,26 @@ const BrainMobileContent: React.FC<Props> = ({ children }) => {
 
   let dropContent: ReactNode = null;
   if (effectiveDropId) {
-    dropContent = isDropOpen ? (
-      <BrainDesktopDrop
-        drop={{
-          type: DropSize.FULL,
-          ...drop,
-          stableKey: drop.id,
-          stableHash: drop.id,
-        }}
-        onClose={onDropClose}
-      />
-    ) : (
-      <SingleWaveDropLoading
-        onClose={onDropClose}
-        isError={!!dropError && !isDropFetching}
-        onRetry={() => {
-          void refetchDrop();
-        }}
-      />
-    );
+    dropContent =
+      isDropOpen && isDropViewReady ? (
+        <BrainDesktopDrop
+          drop={{
+            type: DropSize.FULL,
+            ...drop,
+            stableKey: drop.id,
+            stableHash: drop.id,
+          }}
+          onClose={onDropClose}
+        />
+      ) : (
+        <SingleWaveDropLoading
+          onClose={onDropClose}
+          isError={!!dropError && !isDropFetching}
+          onRetry={() => {
+            void refetchDrop();
+          }}
+        />
+      );
   }
   const quickVoteRuntimeIntent =
     activeView === BrainView.WAVES && quickVote.shouldMountRuntime
