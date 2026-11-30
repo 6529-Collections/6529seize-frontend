@@ -81,7 +81,7 @@ export default function MarketplaceUnavailableCard({
                 title={fallback.contract}
               >
                 {t(locale, "drop.media.linkFallback.identity", {
-                  chain: "Ethereum",
+                  chain: t(locale, "drop.media.linkFallback.chain.ethereum"),
                   contract: shortenContract(fallback.contract),
                 })}
               </p>
@@ -90,7 +90,10 @@ export default function MarketplaceUnavailableCard({
               className="tw-m-0 tw-mt-1 tw-truncate tw-text-sm tw-leading-5 tw-text-iron-300"
               title={fallback.href ?? undefined}
             >
-              {fallback.displayUrl}
+              <span aria-hidden="true">{fallback.displayUrl}</span>
+              <span className="tw-sr-only">
+                {fallback.href ?? fallback.displayUrl}
+              </span>
             </p>
             <p className="tw-m-0 tw-mt-2 tw-text-xs tw-leading-5 tw-text-iron-400">
               {t(locale, "drop.media.previewUnavailable")}

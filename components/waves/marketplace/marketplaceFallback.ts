@@ -2,6 +2,8 @@ import { getMarketplaceBrand } from "./MarketplaceItemPreviewCard.utils";
 import { getMarketplaceUrlKind } from "./urlKind";
 
 const ETHEREUM_TOKEN_KINDS = new Set([
+  // These routes all identify Ethereum tokens. Other chains need an explicit
+  // chain mapping before they can participate in this identity fallback.
   "foundation.mint",
   "superrare.artwork",
   "opensea.item",
@@ -42,6 +44,8 @@ export function getMarketplaceFallback(href: string) {
       /0x[\da-f]{40}/gi,
       shortenContract
     );
+    // Compact display omits query/fragment; opening and copying retain href
+    // exactly, including those suffixes and the full contract address.
 
     return {
       href,

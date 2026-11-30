@@ -5571,6 +5571,7 @@ export const EN_US_ROOT_MESSAGES = {
   "drop.media.previewUnavailable": "Preview unavailable",
   "drop.media.linkFallback.tokenTitle": "{marketplace} · Token #{tokenId}",
   "drop.media.linkFallback.identity": "{chain} · {contract}",
+  "drop.media.linkFallback.chain.ethereum": "Ethereum",
   "drop.media.linkFallback.linkLabel": "NFT link",
   "drop.media.linkFallback.openLink": "Open link",
   "drop.media.linkFallback.openAria": "Open {title}",

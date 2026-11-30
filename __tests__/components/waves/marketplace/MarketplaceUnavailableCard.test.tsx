@@ -1,4 +1,10 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import MarketplaceUnavailableCard from "@/components/waves/marketplace/MarketplaceUnavailableCard";
 
 const href =
@@ -40,10 +46,34 @@ it("copies the complete original URL without opening the link or bubbling to the
   );
   fireEvent.click(screen.getByRole("button", { name: "Copy link" }));
   await waitFor(() =>
-    expect(screen.getByRole("button", { name: "Link copied" })).toBeVisible()
+    expect(screen.getByRole("status")).toHaveTextContent("Link copied")
   );
+  expect(screen.getByRole("button", { name: "Copy link" })).toBeVisible();
+  expect(screen.getByRole("status")).toHaveAttribute("aria-live", "polite");
   expect(copy).toHaveBeenCalledWith(href);
   expect(parent).not.toHaveBeenCalled();
+});
+
+it("keeps copy confirmation available past one second and clears its timer on unmount", async () => {
+  jest.useFakeTimers();
+  const copy = jest.fn().mockResolvedValue(undefined);
+  Object.defineProperty(navigator, "clipboard", {
+    configurable: true,
+    value: { writeText: copy },
+  });
+  try {
+    const { unmount } = render(<MarketplaceUnavailableCard href={href} />);
+    expect(screen.getByRole("status")).toBeEmptyDOMElement();
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Copy link" }));
+    });
+    act(() => jest.advanceTimersByTime(1000));
+    expect(screen.getByRole("status")).toHaveTextContent("Link copied");
+    unmount();
+    expect(jest.getTimerCount()).toBe(0);
+  } finally {
+    jest.useRealTimers();
+  }
 });
 
 it("does not expose active content as an openable fallback", () => {

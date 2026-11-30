@@ -39,6 +39,7 @@ it.each([
   `https://foundation.app.evil.example/mint/eth/${contract}/1`,
   `https://foundation.app/mint/eth/${contract}/not-a-token`,
   "https://manifold.xyz/@creator/id/123",
+  "https://foundation.app/123",
 ])(
   "does not invent an Ethereum token identity from unrelated paths",
   (href) => {
@@ -46,3 +47,10 @@ it.each([
     expect(getMarketplaceFallback(href).contract).toBeNull();
   }
 );
+
+it("keeps query and fragment in the destination while shortening only the visible identity", () => {
+  const href = `https://foundation.app/mint/eth/${contract}/1?source=wave#original`;
+  const fallback = getMarketplaceFallback(href);
+  expect(fallback.href).toBe(href);
+  expect(fallback.displayUrl).toBe("foundation.app/mint/eth/0x330e…d86f/1");
+});
