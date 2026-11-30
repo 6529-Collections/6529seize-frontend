@@ -92,14 +92,17 @@ test.describe("on-chain Museum", () => {
     const record = museumRecordBlock(page);
     // The work's own entity record: type, digest and content ID, each in
     // full for assistive technology and linked where an explorer shows it.
+    // Labels as the Museum's judged copy words them.
     await expect(
-      record.getByText("Entity: work", { exact: true })
+      record.getByText("Work record", { exact: true }).first()
     ).toBeVisible();
     await expect(
-      record.getByText(/^Digest: 0x[0-9a-f]{64}$/iu).first()
+      record.getByText(/^Content digest: 0x[0-9a-f]{64}$/iu).first()
     ).toBeAttached();
     await expect(
-      record.getByRole("link", { name: /^CID: \S+$/u }).first()
+      record
+        .getByRole("link", { name: /^IPFS address \(CID\): \S+$/u })
+        .first()
     ).toBeVisible();
     await expect(
       record.getByRole("link", { name: /^Registry: 0x[0-9a-f]{40}$/iu }).first()

@@ -312,7 +312,22 @@ async function expectMuseumSearch(page: Page) {
     // Live media can keep the network busy; the load state above suffices.
   });
   await toggle.click();
-  await expect(searchBox).toBeVisible();
+  // If the page was reset under the click (a development server can reload
+  // a route while it compiles), the details element is closed again: open
+  // it once more. An open details element whose box stays hidden still fails.
+  await expect
+    .poll(
+      async () => {
+        if (await searchBox.isVisible()) return true;
+        const open = await toggle.evaluate(
+          (summary) => (summary.parentElement as HTMLDetailsElement).open
+        );
+        if (!open) await toggle.click();
+        return false;
+      },
+      { timeout: 15_000, message: "The search toggle must open the box" }
+    )
+    .toBe(true);
   // Close it again so the page is left as it was found.
   await toggle.click();
   await expect(searchBox).toBeHidden();
@@ -370,7 +385,9 @@ export async function expectMuseumRecordAtFoot(page: Page) {
   ).toBe("Record");
   const block = museumRecordBlock(page);
   await expect(
-    block.getByText(/^Subject: 0x[0-9a-f]{64}$/iu).first()
+    // The full record ID, given to screen readers beside its short form; the
+    // label is the judged copy's "Record ID" (formerly "Subject").
+    block.getByText(/^Record ID: 0x[0-9a-f]{64}$/iu).first()
   ).toBeAttached();
   // Records about the subject sit collapsed above the subject's own proof.
   await expect(
