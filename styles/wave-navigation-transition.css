@@ -33,6 +33,11 @@ html[data-wave-navigation-transition="forward"] {
   --wave-exit-scale: 1;
 }
 
+html[data-wave-navigation-transition="wave-entry"] {
+  --wave-enter-scale: 1;
+  --wave-exit-scale: 1;
+}
+
 html[data-wave-navigation-transition="back"] {
   --wave-enter-scale: 1;
   --wave-exit-scale: 0.98;
@@ -70,6 +75,99 @@ html[data-wave-navigation-content-pending]::view-transition-new(
   visibility: hidden;
 }
 
+/* Chevron Back captures the complete phone page; the destination stays still. */
+html[data-wave-navigation-transition="chevron-back"]::view-transition,
+html[data-wave-navigation-transition="conversation-entry"]::view-transition {
+  pointer-events: none;
+}
+
+/* Keep the list in the root snapshot while the complete conversation enters. */
+html[data-wave-navigation-transition="conversation-entry"]::view-transition-old(
+    root
+  ) {
+  display: block;
+  mix-blend-mode: normal;
+  animation: wave-underlay-forward var(--wave-navigation-duration, 260ms)
+    var(--wave-navigation-easing, ease-out) both;
+}
+
+html[data-wave-navigation-transition="conversation-entry"]::view-transition-new(
+    root
+  ) {
+  display: none;
+}
+
+html[data-wave-navigation-transition="conversation-entry"]::view-transition-new(
+    wave-navigation
+  ) {
+  animation: wave-conversation-enter var(--wave-navigation-duration, 260ms)
+    var(--wave-navigation-easing, ease-out) both;
+  box-shadow: -6px 0 22px rgb(0 0 0 / 0.28);
+}
+
+@keyframes wave-conversation-enter {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+html[data-wave-navigation-transition="chevron-back"]::view-transition-old(
+    wave-navigation
+  ) {
+  z-index: 2;
+  animation: wave-chevron-back var(--wave-navigation-duration, 260ms)
+    var(--wave-navigation-easing, ease-out) both;
+  box-shadow: -6px 0 22px rgb(0 0 0 / 0.28);
+}
+
+html[data-wave-navigation-transition="chevron-back"]::view-transition-new(
+    root
+  ) {
+  animation: wave-underlay-back var(--wave-navigation-duration, 260ms)
+    var(--wave-navigation-easing, ease-out) both;
+}
+
+@keyframes wave-underlay-forward {
+  to {
+    transform: translateX(-33.333%);
+    filter: brightness(0.88);
+  }
+}
+
+@keyframes wave-underlay-back {
+  from {
+    transform: translateX(-33.333%);
+    filter: brightness(0.88);
+  }
+  to {
+    transform: translateX(0);
+    filter: brightness(1);
+  }
+}
+
+@keyframes wave-navigation-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes wave-navigation-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes wave-chevron-back {
+  to {
+    transform: translateX(100%);
+  }
+}
+
 @keyframes wave-navigation-swipe-leave {
   to {
     transform: translateX(var(--wave-swipe-remainder));
@@ -99,8 +197,18 @@ html[data-wave-navigation-content-pending]::view-transition-new(
 }
 
 @media (prefers-reduced-motion: reduce) {
-  html[data-wave-navigation-transition]::view-transition-old(wave-navigation),
-  html[data-wave-navigation-transition]::view-transition-new(wave-navigation) {
+  html[data-wave-navigation-transition]::view-transition-old(root),
+  html[data-wave-navigation-transition]::view-transition-new(root) {
     animation: none;
+    transform: none;
+    filter: none;
+  }
+  html[data-wave-navigation-transition]::view-transition-old(wave-navigation) {
+    animation: wave-navigation-fade-out 120ms linear both;
+    box-shadow: none;
+  }
+  html[data-wave-navigation-transition]::view-transition-new(wave-navigation) {
+    animation: wave-navigation-fade-in 120ms linear both;
+    box-shadow: none;
   }
 }

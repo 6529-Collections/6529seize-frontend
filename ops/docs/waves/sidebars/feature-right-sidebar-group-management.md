@@ -99,12 +99,22 @@ Users can:
     rules to that curation.
     On mobile and in the tablet overlay, both forms use the information panel
     at the same height. Back discards the draft and returns to Configuration.
-    Close or a downward header swipe dismisses the panel. Successful saves
-    return to Configuration. Failed saves keep the draft open. On desktop,
+    Phone information stays full-screen; a rightward swipe also goes back.
+    Back from the main phone information view returns to the thread. Tablet
+    overlays also offer Close. Successful saves return to Configuration. Failed
+    saves keep the draft open. On desktop,
     curations open in dialogs.
 
 ## Common Scenarios
 
+- On phones, the curation form places the name input above a horizontally
+  scrollable preset row. Tapping a preset fills and focuses the input. Criteria
+  appear above the eligible member count and `View members`, with `Edit criteria`
+  alongside them. The full-width `Create` or `Save` action stays in the footer.
+- Below 768px, a Curation's options open a bottom sheet containing
+  `Edit Curation` and `Delete Curation`. Selecting either closes the action
+  sheet before opening its editor or confirmation. Wider Wave controls retain
+  the dropdown menu.
 - Use decision Settings to inspect or change entry and voting groups.
 - Restrict a public wave and public Chat by assigning one Visibility group in
   one save.

@@ -14,17 +14,31 @@ const VELOCITY_JITTER_PX = 1;
 interface HorizontalSwipeOptions {
   readonly enabled: boolean;
   readonly direction: -1 | 1;
-  readonly threshold: number;
+  readonly threshold: number | (() => number);
   readonly intentRatio?: number;
   readonly flick?: boolean;
+  /** Average recent source events for phone Back; other gestures keep their timing. */
+  readonly velocityWindowMs?: number | undefined;
+  /** Catch a running animation at touch-down, before axis intent is known. */
+  readonly captureOnPress?: boolean | (() => boolean);
+  /** Continue past the starting position, or start in reverse after catching motion. */
+  readonly allowReverse?: boolean;
+  /** Rightward navigation from this left-edge zone outranks content gestures. */
+  readonly priorityLeftEdgeWidth?: number;
   readonly onStart?: () => void;
   readonly onMove: (distance: number, ready: boolean) => void;
-  readonly onEnd: (committed: boolean, distance: number) => void;
+  readonly onEnd: (
+    committed: boolean,
+    distance: number,
+    velocity: number
+  ) => void;
 }
 
 interface Candidate {
   readonly element: HTMLElement;
   readonly options: { current: HorizontalSwipeOptions };
+  readonly priorityEdge: boolean;
+  readonly capturedOnPress: boolean;
 }
 
 interface Gesture {
@@ -32,12 +46,15 @@ interface Gesture {
   readonly x: number;
   readonly y: number;
   readonly candidates: Candidate[];
+  readonly capture: boolean;
   owner: Candidate | null;
   distance: number;
   velocityDistance: number;
   velocityPeak: number;
   velocityPeakAt: number;
+  sourceVelocityPeakAt: number;
   velocity: number;
+  readonly velocitySamples: { distance: number; time: number }[];
   movedAt: number;
   frame: number | null;
 }
@@ -49,8 +66,7 @@ let gesture: Gesture | null = null;
 let releaseClickSuppression: (() => void) | null = null;
 let clickExpiry: ReturnType<typeof setTimeout> | null = null;
 
-function ignoreTarget(element: HTMLElement, target: EventTarget | null) {
-  if (!(target instanceof Element) || !element.contains(target)) return true;
+function ignoreTarget(element: HTMLElement, target: Element) {
   if (
     target.closest(
       "a, button, input, textarea, select, summary, iframe, video, audio, canvas, [contenteditable]:not([contenteditable='false']), [role='slider'], [role='button']:not([data-horizontal-swipe-content='true']), [data-wave-swipe-back-ignore='true'], [data-horizontal-swipe-ignore], .swiper"
@@ -71,6 +87,11 @@ function ignoreTarget(element: HTMLElement, target: EventTarget | null) {
     if (overflow === "auto" || overflow === "scroll") return true;
   }
   return false;
+}
+
+function isPriorityEdge(options: HorizontalSwipeOptions, x: number) {
+  const width = options.priorityLeftEdgeWidth ?? 0;
+  return options.direction === 1 && width > 0 && x >= 0 && x <= width;
 }
 
 function suppressClick(element: HTMLElement) {
@@ -96,34 +117,51 @@ function suppressClick(element: HTMLElement) {
 function paint(current: Gesture) {
   current.frame = null;
   const options = current.owner?.options.current;
-  options?.onMove(current.distance, current.distance >= options.threshold);
+  if (!options) return;
+  const threshold =
+    typeof options.threshold === "function"
+      ? options.threshold()
+      : options.threshold;
+  options.onMove(current.distance, current.distance >= threshold);
 }
 
-function finish(commit: boolean) {
+function finish(commit: boolean, timestamp?: number) {
   const current = gesture;
   gesture = null;
-  document.removeEventListener("touchmove", move);
-  document.removeEventListener("touchend", end);
-  document.removeEventListener("touchcancel", cancel);
+  const capture = current?.capture ?? false;
+  document.removeEventListener("touchmove", move, capture);
+  document.removeEventListener("touchend", end, capture);
+  document.removeEventListener("touchcancel", cancel, capture);
   document.removeEventListener("touchstart", additionalTouch);
   globalThis.removeEventListener("blur", cancel);
   if (!current) return;
   if (current.frame !== null) globalThis.cancelAnimationFrame(current.frame);
+  for (const candidate of current.candidates) {
+    if (candidate !== current.owner && candidate.capturedOnPress)
+      candidate.options.current.onEnd(false, 0, 0);
+  }
   const options = current.owner?.options.current;
   if (!options) return;
   clickExpiry = globalThis.setTimeout(() => releaseClickSuppression?.(), 400);
   paint(current);
-  const velocity =
-    performance.now() - current.movedAt <= 100 ? current.velocity : 0;
+  const lastSample = current.velocitySamples.at(-1);
+  const sampleAge =
+    (options.velocityWindowMs ?? 0) > 0 && timestamp !== undefined && lastSample
+      ? timestamp - lastSample.time
+      : performance.now() - current.movedAt;
+  const velocity = sampleAge <= 100 ? current.velocity : 0;
   const committed =
     commit &&
     options.enabled &&
     velocity > -0.2 &&
-    (current.distance >= options.threshold ||
+    (current.distance >=
+      (typeof options.threshold === "function"
+        ? options.threshold()
+        : options.threshold) ||
       (options.flick === true &&
         current.distance >= FLICK_DISTANCE &&
         velocity >= FLICK_VELOCITY));
-  options.onEnd(committed, current.distance);
+  options.onEnd(committed, current.distance, velocity * 1000);
 }
 
 function cancel() {
@@ -134,70 +172,120 @@ function additionalTouch(event: TouchEvent) {
   if (event.touches.length !== 1) cancel();
 }
 
-function trackVelocity(current: Gesture, distance: number) {
-  if (distance !== current.distance) {
-    const now = performance.now();
-    if (distance > current.velocityPeak) {
-      current.velocityPeak = distance;
-      current.velocityPeakAt = now;
-    }
-    const reversing = current.velocityPeak - distance >= VELOCITY_JITTER_PX;
-    const referenceDistance = reversing
-      ? current.velocityPeak
-      : current.velocityDistance;
-    const referenceTime = reversing ? current.velocityPeakAt : current.movedAt;
-    // Native WebViews interpolate tiny final moves as well as rounding release
-    // coordinates. Keep either from replacing the finger's forward velocity.
-    if (Math.abs(distance - referenceDistance) >= VELOCITY_JITTER_PX) {
-      current.velocity =
-        (distance - referenceDistance) / Math.max(1, now - referenceTime);
-      current.movedAt = now;
-      current.velocityDistance = distance;
-      current.velocityPeak = distance;
-      current.velocityPeakAt = now;
-    }
-    current.distance = distance;
-  }
+function sampledVelocity(
+  samples: Gesture["velocitySamples"],
+  distance: number,
+  timestamp: number,
+  windowMs: number
+) {
+  samples.push({ distance, time: timestamp });
+  while (samples.length > 1 && timestamp - samples[0]!.time > windowMs)
+    samples.shift();
+  const first = samples[0]!;
+  return (distance - first.distance) / Math.max(1, timestamp - first.time);
 }
 
-function track(current: Gesture, touch: Touch) {
-  const deltaX = touch.clientX - current.x;
-  const absoluteDeltaX = Math.abs(deltaX);
-  const deltaY = Math.abs(touch.clientY - current.y);
-  if (!current.owner) {
-    if (globalThis.getSelection()?.isCollapsed === false) {
-      cancel();
-      return;
-    }
-    if (deltaY >= VERTICAL_SLOP && deltaY >= absoluteDeltaX) {
-      cancel();
-      return;
-    }
-    if (absoluteDeltaX < AXIS_SLOP) return;
-    const candidate = current.candidates.find(
-      ({ options }) =>
-        options.current.enabled && deltaX * options.current.direction > 0
-    );
-    if (!candidate) {
-      if (absoluteDeltaX >= deltaY * AXIS_RATIO) cancel();
-      return;
-    }
-    const intentRatio = candidate.options.current.intentRatio ?? AXIS_RATIO;
-    if (absoluteDeltaX < deltaY * intentRatio) return;
-    current.owner = candidate;
-    suppressClick(current.owner.element);
-    current.owner.options.current.onStart?.();
+function trackVelocity(current: Gesture, distance: number, timestamp: number) {
+  if (distance === current.distance) return;
+  const now = performance.now();
+  if (distance > current.velocityPeak) {
+    current.velocityPeak = distance;
+    current.velocityPeakAt = now;
+    current.sourceVelocityPeakAt = timestamp;
   }
-  const distance = Math.max(
-    0,
-    deltaX * current.owner.options.current.direction
-  );
-  trackVelocity(current, distance);
+  const windowMs = current.owner?.options.current.velocityWindowMs ?? 0;
+  const reversing = current.velocityPeak - distance >= VELOCITY_JITTER_PX;
+  const referenceDistance = reversing
+    ? current.velocityPeak
+    : current.velocityDistance;
+  const peakAt =
+    windowMs > 0 ? current.sourceVelocityPeakAt : current.velocityPeakAt;
+  const referenceTime = reversing ? peakAt : current.movedAt;
+  current.distance = distance;
+  // Native WebViews interpolate tiny final moves as well as rounding release
+  // coordinates. Keep either from replacing the finger's forward velocity.
+  if (Math.abs(distance - referenceDistance) < VELOCITY_JITTER_PX) return;
+  const samples = current.velocitySamples;
+  if (windowMs > 0 && !reversing) {
+    // WebKit may batch delivery and taper a flick's last few pixels. Use
+    // event times over a short window, rather than the last delivered pair.
+    current.velocity = sampledVelocity(samples, distance, timestamp, windowMs);
+  } else {
+    current.velocity =
+      (distance - referenceDistance) /
+      Math.max(1, (windowMs > 0 ? timestamp : now) - referenceTime);
+    // Reversing must cancel immediately, without older forward samples.
+    if (windowMs > 0)
+      samples.splice(0, samples.length, { distance, time: timestamp });
+  }
+  current.movedAt = now;
+  current.velocityDistance = distance;
+  current.velocityPeak = distance;
+  current.velocityPeakAt = now;
+  current.sourceVelocityPeakAt = timestamp;
+}
+
+function claimGesture(current: Gesture, deltaX: number, deltaY: number) {
+  const absoluteDeltaX = Math.abs(deltaX);
+  const candidate =
+    current.candidates.find(
+      ({ priorityEdge, options }) =>
+        priorityEdge && options.current.enabled && deltaX > 0
+    ) ??
+    current.candidates.find(
+      ({ options, capturedOnPress }) =>
+        options.current.enabled &&
+        (deltaX * options.current.direction > 0 ||
+          (capturedOnPress && options.current.allowReverse === true))
+    );
+  if (
+    !candidate?.priorityEdge &&
+    globalThis.getSelection()?.isCollapsed === false
+  ) {
+    cancel();
+    return;
+  }
+  if (deltaY >= VERTICAL_SLOP && deltaY >= absoluteDeltaX) {
+    cancel();
+    return;
+  }
+  if (absoluteDeltaX < AXIS_SLOP) return;
+  if (!candidate) {
+    if (absoluteDeltaX >= deltaY * AXIS_RATIO) cancel();
+    return;
+  }
+  const intentRatio = candidate.options.current.intentRatio ?? AXIS_RATIO;
+  if (absoluteDeltaX < deltaY * intentRatio) return;
+  current.owner = candidate;
+  suppressClick(current.owner.element);
+  if (!current.owner.capturedOnPress) current.owner.options.current.onStart?.();
+}
+
+function track(current: Gesture, touch: Touch, timestamp: number) {
+  const deltaX = touch.clientX - current.x;
+  const deltaY = Math.abs(touch.clientY - current.y);
+  if (!current.owner) claimGesture(current, deltaX, deltaY);
+  if (!current.owner) return;
+  const delta = deltaX * current.owner.options.current.direction;
+  const distance = current.owner.options.current.allowReverse
+    ? delta
+    : Math.max(0, delta);
+  trackVelocity(current, distance, timestamp);
 }
 
 /** A long press/menu owns the remainder of its original touch sequence. */
 export function cancelHorizontalSwipe() {
   cancel();
+}
+
+function isEdgeMovement(current: Gesture, touch: Touch) {
+  if (current.owner) return current.owner.priorityEdge;
+  return (
+    touch.clientX > current.x &&
+    current.candidates.some(
+      ({ priorityEdge, options }) => priorityEdge && options.current.enabled
+    )
+  );
 }
 
 function move(event: TouchEvent) {
@@ -207,15 +295,20 @@ function move(event: TouchEvent) {
     !current ||
     !touch ||
     event.touches.length !== 1 ||
-    touch.identifier !== current.id ||
-    !event.cancelable
+    touch.identifier !== current.id
   ) {
     cancel();
     return;
   }
-  track(current, touch);
+  // A coasting horizontal row can make the next touch non-cancelable. An edge
+  // Back still tracks that finger; ordinary content continues to yield.
+  if (!event.cancelable && !isEdgeMovement(current, touch)) {
+    cancel();
+    return;
+  }
+  track(current, touch, event.timeStamp);
   if (gesture !== current || !current.owner) return;
-  event.preventDefault();
+  if (event.cancelable) event.preventDefault();
   current.frame ??= globalThis.requestAnimationFrame(() => paint(current));
 }
 
@@ -231,8 +324,8 @@ function end(event: TouchEvent) {
   }
   // An end event cannot acquire a gesture: vertical scrolling or a tap must
   // have demonstrated horizontal intent while the finger was down.
-  if (current.owner) track(current, touch);
-  finish(true);
+  if (current.owner) track(current, touch, event.timeStamp);
+  finish(true, event.timeStamp);
 }
 
 function removeCandidate(candidate: Candidate | null) {
@@ -242,7 +335,10 @@ function removeCandidate(candidate: Candidate | null) {
     return;
   }
   const index = gesture.candidates.indexOf(candidate);
-  if (index >= 0) gesture.candidates.splice(index, 1);
+  if (index >= 0) {
+    gesture.candidates.splice(index, 1);
+    if (candidate.capturedOnPress) candidate.options.current.onEnd(false, 0, 0);
+  }
   if (gesture.candidates.length === 0) cancel();
 }
 
@@ -262,13 +358,21 @@ export function useHorizontalSwipe(
     releaseClickSuppression?.();
     const touch = event.touches[0];
     if (!latest.current.enabled || !touch || event.touches.length !== 1) return;
-    // Leave OS/browser edge navigation available on both platforms.
+    const priorityEdge = isPriorityEdge(latest.current, touch.clientX);
+    // Portalled dialogs keep their own Back/draft guards, even at the edge.
     if (
-      touch.clientX < EDGE_RESERVE ||
-      touch.clientX > globalThis.innerWidth - EDGE_RESERVE
+      !(event.target instanceof Element) ||
+      !event.currentTarget.contains(event.target)
     )
       return;
-    if (ignoreTarget(event.currentTarget, event.target)) return;
+    // Other consumers retain the OS/browser reserve and all content exclusions.
+    if (
+      !priorityEdge &&
+      (touch.clientX < EDGE_RESERVE ||
+        touch.clientX > globalThis.innerWidth - EDGE_RESERVE ||
+        ignoreTarget(event.currentTarget, event.target))
+    )
+      return;
     if (gesture?.id !== touch.identifier) {
       cancel();
       gesture = {
@@ -276,25 +380,49 @@ export function useHorizontalSwipe(
         x: touch.clientX,
         y: touch.clientY,
         candidates: [],
+        capture: priorityEdge,
         owner: null,
         distance: 0,
         velocityDistance: 0,
         velocityPeak: 0,
-        velocityPeakAt: 0,
+        velocityPeakAt: performance.now(),
+        sourceVelocityPeakAt: event.timeStamp,
         velocity: 0,
+        velocitySamples: [{ distance: 0, time: event.timeStamp }],
         movedAt: performance.now(),
         frame: null,
       };
-      document.addEventListener("touchmove", move, { passive: false });
-      document.addEventListener("touchend", end, { passive: true });
-      document.addEventListener("touchcancel", cancel, { passive: true });
+      // Edge navigation sees movement before nested controls can stop bubbling.
+      document.addEventListener("touchmove", move, {
+        passive: false,
+        capture: priorityEdge,
+      });
+      document.addEventListener("touchend", end, {
+        passive: true,
+        capture: priorityEdge,
+      });
+      document.addEventListener("touchcancel", cancel, {
+        passive: true,
+        capture: priorityEdge,
+      });
       document.addEventListener("touchstart", additionalTouch, {
         passive: true,
       });
       globalThis.addEventListener("blur", cancel);
     }
-    const next = { element: event.currentTarget, options: latest };
+    const captureOnPress = latest.current.captureOnPress;
+    const capturedOnPress =
+      typeof captureOnPress === "function"
+        ? captureOnPress()
+        : captureOnPress === true;
+    const next = {
+      element: event.currentTarget,
+      options: latest,
+      priorityEdge,
+      capturedOnPress,
+    };
     candidate.current = next;
     gesture.candidates.push(next);
+    if (capturedOnPress) latest.current.onStart?.();
   }, []);
 }

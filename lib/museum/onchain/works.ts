@@ -239,6 +239,34 @@ function documentingMedia(
   );
 }
 
+/** An absolute https URL, or null. */
+function httpsUrl(value: unknown): string | null {
+  if (typeof value !== "string" || !value.startsWith("https://")) return null;
+  try {
+    return new URL(value).href;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The live generator of a generative work: a digital object documenting it
+ * that the Museum describes as an HTML page at an https address (a display
+ * detail in `ext`, `profile.media.source_locator`).
+ */
+export function liveGeneratorOf(
+  view: OnchainMuseumView,
+  record: OnchainMuseumRecord
+): string | null {
+  for (const item of documentingMedia(view, record)) {
+    const media = asRecord(asRecord(museumExt(item)?.["profile"])?.["media"]);
+    if (media?.["media_type"] !== "text/html") continue;
+    const url = httpsUrl(asRecord(media["source_locator"])?.["uri"]);
+    if (url !== null) return url;
+  }
+  return null;
+}
+
 /**
  * A work's verified presentation image: the manifest item keyed by the
  * work's local ID, else the item whose derivative is a file one of the

@@ -1,0 +1,52 @@
+{
+  "rubric_version": "fe-polish-judge/2.0",
+  "run_id": "2026-11-28-museum-onchain-beta1",
+  "calibration": "uncalibrated",
+  "decision": "repair",
+  "label": null,
+  "round": 0,
+  "file": "00",
+  "candidate": "c4c5ed0120",
+  "total": 7.859,
+  "applicable_weight": 110,
+  "failed_floors": [
+    "J02",
+    "J05",
+    "J07",
+    "J10",
+    "J14"
+  ],
+  "failed_checks": [],
+  "open_required": [
+    "C-001",
+    "C-002",
+    "V-001",
+    "V-002",
+    "V-003",
+    "E-001",
+    "E-002",
+    "E-003",
+    "E-004",
+    "E-005",
+    "E-006",
+    "E-007",
+    "E-009"
+  ],
+  "unverified": {
+    "coverage": [],
+    "dimensions": [],
+    "checks": []
+  },
+  "errors": [],
+  "budget": {
+    "repair_batches": 6,
+    "used": 0,
+    "remaining": 6,
+    "no_progress_streak": 0,
+    "recovery_batch": false
+  },
+  "best": {
+    "round": 0,
+    "candidate": "c4c5ed0120"
+  }
+}

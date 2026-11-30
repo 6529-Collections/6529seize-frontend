@@ -10,6 +10,7 @@ import useDeviceInfo from "@/hooks/useDeviceInfo";
 import { useMyStreamOptional } from "@/contexts/wave/MyStreamContext";
 import {
   getActiveWaveIdFromUrl,
+  getMessageIdFromPathname,
   getMessagesBaseRoute,
   isMessageComposePathname,
   getWavesBaseRoute,
@@ -22,15 +23,22 @@ import { useExitActiveWave } from "./useExitActiveWave";
 import { isCompetitionPathname } from "@/helpers/competition.helpers";
 import { getMissingWaveNavigationRoute } from "@/helpers/waves/missing-wave-navigation.helpers";
 import { isProfileWavesFeed } from "@/helpers/waves/profile-feed-navigation";
+import { runPhoneChevronBackTransition } from "@/helpers/waves/wave-navigation-transition";
+import { usePhoneNavigationScreen } from "@/contexts/PhoneNavigationScreenContext";
 
 export default function BackButton({
   returnTo,
+  className,
 }: {
   readonly returnTo?: string | null | undefined;
+  readonly className?: string | undefined;
 }) {
   const router = useRouter();
-  const pathname = usePathname();
-  const searchParams = useSearchParams();
+  const currentPathname = usePathname();
+  const currentSearchParams = useSearchParams();
+  const retainedScreen = usePhoneNavigationScreen();
+  const pathname = retainedScreen?.pathname ?? currentPathname;
+  const searchParams = retainedScreen?.searchParams ?? currentSearchParams;
   const searchParamsString = searchParams.toString();
   const [loading, startNavigation] = useTransition();
   const { isApp } = useDeviceInfo();
@@ -39,10 +47,11 @@ export default function BackButton({
   const { goBack, goBackTo } = useNavigationHistoryContext();
   const information = useWaveInformation();
 
-  const waveId =
-    myStream?.activeWave.id ??
-    getActiveWaveIdFromUrl({ pathname, searchParams }) ??
-    null;
+  const waveId = retainedScreen
+    ? null
+    : (myStream?.activeWave.id ??
+      getActiveWaveIdFromUrl({ pathname, searchParams }) ??
+      null);
   const dropIdFromUrl = searchParams.get("drop") ?? undefined;
   const { effectiveDropId: dropId, beginClosingDrop } =
     useClosingDropId(dropIdFromUrl);
@@ -86,6 +95,10 @@ export default function BackButton({
 
   const { isDm } = useWave(wave);
 
+  const isMessageRoute =
+    Boolean(getMessageIdFromPathname(pathname)) ||
+    (pathname === getMessagesBaseRoute(isApp) && searchParams.has("wave"));
+  const isDirectMessage = isMessageRoute || isDm;
   const handleClick = () => {
     if (loading) return;
     if (information?.returnFromNavigation) {
@@ -124,13 +137,15 @@ export default function BackButton({
 
     // Inside a wave → go back to wave list
     if (waveId) {
-      exitActiveWave(isDm);
+      exitActiveWave(isDirectMessage);
       return;
     }
 
     if (returnTo) {
       if (isClientFeedReturn) {
-        myStream.activeWave.set(null);
+        runPhoneChevronBackTransition("/waves", () =>
+          myStream.activeWave.set(null)
+        );
         return;
       }
       startNavigation(() => goBackTo(returnTo));
@@ -148,7 +163,7 @@ export default function BackButton({
       aria-busy={loading}
       disabled={loading}
       onClick={handleClick}
-      className="tw-relative tw-flex tw-size-11 tw-touch-manipulation tw-items-center tw-justify-center tw-rounded-lg tw-border-none tw-bg-transparent tw-p-0 tw-transition-colors tw-duration-150 focus-visible:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400 active:tw-bg-white/[0.08] disabled:tw-cursor-default disabled:tw-opacity-70 desktop-hover:hover:tw-bg-white/[0.06]"
+      className={`tw-relative tw-flex tw-size-11 tw-touch-manipulation tw-items-center tw-justify-center tw-rounded-lg tw-border-none tw-bg-transparent tw-p-0 tw-transition-colors tw-duration-150 focus-visible:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400 active:tw-bg-white/[0.08] disabled:tw-cursor-default disabled:tw-opacity-70 desktop-hover:hover:tw-bg-white/[0.06] ${className ?? ""}`}
     >
       <ChevronLeftIcon
         strokeWidth={2}

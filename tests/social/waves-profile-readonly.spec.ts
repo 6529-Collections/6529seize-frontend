@@ -233,10 +233,11 @@ test.describe("Waves and profile read-only coverage @surface @medium @large @rea
       await expect(sortControl).toHaveCount(1);
       await expect(sortControl).toBeDisabled();
       await expect(sortControl).toHaveCSS("font-size", "14px");
-      await expect(sortControl).toHaveCSS(
-        "height",
-        (page.viewportSize()?.width ?? 1280) >= 1024 ? "32px" : "44px"
-      );
+      const width = page.viewportSize()?.width ?? 1280;
+      let sortHeight = "44px";
+      if (width < 768) sortHeight = "40px";
+      else if (width >= 1024) sortHeight = "32px";
+      await expect(sortControl).toHaveCSS("height", sortHeight);
       loadingLayout = await skeleton.evaluate(measureCard);
       await expectNoHorizontalOverflow(page);
       await captureSafeScreenshot(
@@ -657,22 +658,17 @@ test.describe("Waves and profile read-only coverage @surface @medium @large @rea
       await expect(statuses).toHaveCount(3);
       await expect(upcoming.getByRole("switch")).toHaveCount(0);
       await expect(upcoming.getByRole("combobox")).toHaveCount(0);
-      for (const width of [390, 492, 639, 640, 1024]) {
+      for (const width of [390, 492, 639, 640, 767, 768, 1024]) {
         await page.setViewportSize({ width, height: 900 });
         const imageBox = await artwork.boundingBox();
         const labelBox = await mintingToday.boundingBox();
         expect(imageBox).not.toBeNull();
         expect(labelBox).not.toBeNull();
-        if (width < 640) {
-          expect(labelBox!.y).toBeGreaterThanOrEqual(
-            imageBox!.y + imageBox!.height
-          );
-          expect(Math.abs(labelBox!.x - imageBox!.x)).toBeLessThanOrEqual(1);
-        } else {
-          expect(labelBox!.x).toBeGreaterThanOrEqual(
-            imageBox!.x + imageBox!.width
-          );
-        }
+        expect(labelBox!.x).toBeGreaterThanOrEqual(
+          imageBox!.x + imageBox!.width
+        );
+        expect(imageBox!.width).toBe(width < 768 ? 48 : 80);
+        expect(imageBox!.height).toBe(width < 768 ? 68 : 113);
         const rightEdges = await statuses.evaluateAll((elements) =>
           elements.map((element) => element.getBoundingClientRect().right)
         );
@@ -1481,8 +1477,8 @@ test.describe("Waves and profile read-only coverage @surface @medium @large @rea
     expect(narrowTitle).not.toBeNull();
     expect(narrowQuantityBox).not.toBeNull();
     expect(narrowStatusBox).not.toBeNull();
-    // Visitor values may share the title line when space permits; neither
-    // layout may overlap or split quantity from its status.
+    // Below md, the approved visitor stack places status above quantity.
+    // Values beside the name must still leave room for the complete title.
     if (narrowQuantityBox!.y < narrowTitle!.y + narrowTitle!.height) {
       expect(narrowQuantityBox!.x).toBeGreaterThanOrEqual(
         narrowTitle!.x + narrowTitle!.width
@@ -1492,8 +1488,15 @@ test.describe("Waves and profile read-only coverage @surface @medium @large @rea
         narrowTitle!.y + narrowTitle!.height
       );
     }
+    expect(narrowQuantityBox!.y).toBeGreaterThanOrEqual(
+      narrowStatusBox!.y + narrowStatusBox!.height - 1
+    );
     expect(
-      Math.abs(narrowQuantityBox!.y - narrowStatusBox!.y)
+      Math.abs(
+        narrowQuantityBox!.x +
+          narrowQuantityBox!.width -
+          (narrowStatusBox!.x + narrowStatusBox!.width)
+      )
     ).toBeLessThanOrEqual(1);
     const settingsOpener = page.getByRole("button", {
       name: "Minting settings",
@@ -1677,7 +1680,7 @@ test.describe("Waves and profile read-only coverage @surface @medium @large @rea
     await page.setViewportSize({ width: 390, height: viewport.height });
     await expect(
       upcoming.getByRole("button", { name: "Show More", exact: true })
-    ).toHaveCSS("justify-content", "center");
+    ).toHaveCSS("justify-content", "space-between");
     for (const quantity of await upcoming
       .getByRole("group", {
         name: /^Subscription quantity for The Memes #/,
@@ -1774,7 +1777,11 @@ test.describe("Waves and profile read-only coverage @surface @medium @large @rea
     expect(settings.memes_wave_id).toMatch(/^[0-9a-f-]{36}$/i);
     await gotoReady(page, `/waves/${settings.memes_wave_id}`);
     await page
-      .getByRole("navigation", { name: "Wave sections" })
+      .getByRole("button")
+      .locator(":scope[data-wave-phone-more]")
+      .click();
+    await page
+      .getByRole("dialog", { name: "Wave sections", exact: true })
       .getByRole("button", { name: "Settings", exact: true })
       .click();
     const rules = page
@@ -2116,10 +2123,30 @@ test.describe("Waves and profile read-only coverage @surface @medium @large @rea
     const waveTabs = page.getByRole("tablist").filter({
       has: page.getByRole("tab", { name: "Chat", exact: true }),
     });
-    for (const name of ["Chat", "Leaderboard", "Winners", "FAQ"]) {
+    for (const name of ["Chat", "Leaderboard", "Winners"]) {
       await expect(
         waveTabs.getByRole("tab", { name, exact: true })
       ).toBeAttached();
+    }
+    const faq = waveTabs.getByRole("tab", { name: "FAQ", exact: true });
+    if (await faq.count()) {
+      await expect(faq).toBeAttached();
+    } else {
+      const more = page.getByRole("main").locator("[data-wave-phone-more]");
+      if (testInfo.project.use.hasTouch) await more.tap();
+      else await more.click();
+      const sections = page.getByRole("dialog", {
+        name: "Wave sections",
+        exact: true,
+      });
+      await expect(
+        sections.getByRole("button", { name: "FAQ", exact: true })
+      ).toBeVisible();
+      await expect(
+        sections.getByRole("button", { name: /^Outcomes?$/, exact: true })
+      ).toHaveCount(0);
+      await page.keyboard.press("Escape");
+      await expect(sections).toBeHidden();
     }
     await expect(
       waveTabs.getByRole("tab", { name: /^Outcomes?$/, exact: true })
@@ -2592,7 +2619,7 @@ test.describe("Waves and profile read-only coverage @surface @medium @large @rea
       .locator("header")
       .filter({ has: page.getByRole("heading", { level: 1 }) });
     const utilityTrigger = header.getByRole("button", {
-      name: compact ? "Wave details" : "Show right sidebar",
+      name: compact ? "More wave actions" : "Show right sidebar",
       exact: true,
     });
     await expect(utilityTrigger).toBeVisible();
@@ -2740,6 +2767,12 @@ test.describe("Waves and profile read-only coverage @surface @medium @large @rea
     }
 
     await utilityTrigger.click();
+    if (compact) {
+      await page
+        .getByRole("dialog", { name: "More wave actions", exact: true })
+        .getByRole("button", { name: "Wave details", exact: true })
+        .click();
+    }
     if (!compact) {
       await page.mouse.move(0, 0);
       const openToggle = page.getByRole("button", {
@@ -2761,7 +2794,9 @@ test.describe("Waves and profile read-only coverage @surface @medium @large @rea
     }
     const aboutPanel = page
       .getByRole("complementary", { name: "Wave details" })
-      .or(page.getByRole("dialog", { name: "Wave details" }));
+      .or(
+        page.getByRole("dialog", { name: compact ? /^About / : "Wave details" })
+      );
     await expect(
       aboutPanel.getByRole("tab", { name: "About", exact: true })
     ).toBeVisible();

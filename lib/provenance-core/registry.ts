@@ -1,8 +1,20 @@
-// Copied from 6529-Collections/6529-provenance-app src/registry.ts at commit 512b6629470e06981905f3a94cff3f381d181478.
+// Copied from 6529-Collections/6529-provenance-app src/registry.ts at commit ea1c2e4e332f146d0b4ba0e0cd1ff407f93cdf7c.
 // Do not edit here: change the package and run ops/scripts/sync-provenance-core.mjs.
 // Replaced by @6529-collections/provenance-core from npm once that is published.
-import { keccak256, type Address, type ContractFunctionReturnType, type Hex, type PublicClient } from "viem";
+// SPDX-License-Identifier: Apache-2.0
+// Reads a registry from contract state. readCurrentVersion is in current.ts and the label readers
+// in labels.ts; the multicall helpers they share are in read.ts.
+import {
+  ContractFunctionRevertedError,
+  keccak256,
+  zeroAddress,
+  type Address,
+  type ContractFunctionReturnType,
+  type Hex,
+  type PublicClient,
+} from "viem";
 import { provenanceRegistryAbi as abi } from "./abi/provenanceRegistry";
+import { legacyGetReleaseAbi } from "./abi/legacy";
 import {
   buildForCodeHash,
   ERC165_ID,
@@ -10,6 +22,17 @@ import {
   knownBuilds,
   type KnownBuild,
 } from "./config/builds";
+import {
+  append,
+  at,
+  blockFor,
+  checkCount,
+  isRevert,
+  multi,
+  multiRange,
+  MULTICALL_CHUNK,
+  type Call,
+} from "./read";
 
 export type Version = ContractFunctionReturnType<typeof abi, "view", "current">;
 export type Subject = ContractFunctionReturnType<typeof abi, "view", "subject">;
@@ -20,25 +43,39 @@ export type PublisherChange = ContractFunctionReturnType<typeof abi, "view", "pu
 export type OwnerRecord = ContractFunctionReturnType<typeof abi, "view", "ownerAt">;
 export type HashRef = Version["contentHash"];
 
-/** Calls per eth_call through Multicall3. The public Sepolia endpoint caps a call at 50M gas. */
-const MULTICALL_CHUNK = 100;
-
-async function multi<T>(
-  client: PublicClient,
-  contracts: readonly {
-    address: Address;
-    abi: typeof abi;
-    functionName: string;
-    args?: readonly unknown[];
-  }[],
-): Promise<T[]> {
-  const out: T[] = [];
-  for (let i = 0; i < contracts.length; i += MULTICALL_CHUNK) {
-    const chunk = contracts.slice(i, i + MULTICALL_CHUNK);
-    const res = await client.multicall({ contracts: chunk as never, allowFailure: false, batchSize: 0 });
-    out.push(...(res as T[]));
+/** Thrown when a client is on another chain than the one a registry or pin names. */
+export class ChainMismatchError extends Error {
+  constructor(
+    readonly expected: number,
+    readonly actual: number,
+  ) {
+    super(`The RPC endpoint is on chain ${actual}, not chain ${expected}.`);
+    this.name = "ChainMismatchError";
   }
-  return out;
+}
+
+/**
+ * Throws ChainMismatchError unless the client's endpoint answers eth_chainId with `expected`. A
+ * registry and a Safe can sit at the same addresses on two chains, so the address alone does not
+ * say which chain a read came from.
+ */
+export async function assertChain(client: PublicClient, expected: number): Promise<void> {
+  const actual = await client.getChainId();
+  if (actual !== expected) throw new ChainMismatchError(expected, actual);
+}
+
+/**
+ * The custom error a contract call reverted with, such as "UnknownSubject", found through the
+ * error's causes. Undefined for a transport error, a revert without data, or an error the ABI does
+ * not name.
+ */
+export function revertErrorName(e: unknown): string | undefined {
+  let cur: unknown = e;
+  for (let depth = 0; depth < 8 && cur instanceof Error; depth++) {
+    if (cur instanceof ContractFunctionRevertedError) return cur.data?.errorName;
+    cur = cur.cause;
+  }
+  return undefined;
 }
 
 export interface RegistryCheck {
@@ -52,16 +89,32 @@ export interface RegistryCheck {
   interfaces: { build: KnownBuild; supported?: boolean | undefined }[];
 }
 
-/** Checks an address the way docs/integrators.md describes: ERC-165 detection, then the runtime code hash. */
-export async function checkRegistry(client: PublicClient, address: Address): Promise<RegistryCheck> {
-  const code = await client.getCode({ address });
+/**
+ * Checks an address the way the contract's integrator guide describes: ERC-165 detection, then the
+ * runtime code hash. With `chainId`, it first throws ChainMismatchError when the client is on
+ * another chain. A transport error throws; only a revert counts as "not supported".
+ */
+export async function checkRegistry(
+  client: PublicClient,
+  address: Address,
+  options: { chainId?: number; blockNumber?: bigint } = {},
+): Promise<RegistryCheck> {
+  if (options.chainId !== undefined) await assertChain(client, options.chainId);
+  const code = await client.getCode({ address, ...at(options.blockNumber) });
   if (!code || code === "0x") return { hasCode: false, codeBytes: 0, interfaces: [] };
   const codeHash = keccak256(code);
   const call = async (id: Hex) => {
     try {
-      return await client.readContract({ address, abi, functionName: "supportsInterface", args: [id] });
-    } catch {
-      return undefined;
+      return await client.readContract({
+        address,
+        abi,
+        functionName: "supportsInterface",
+        args: [id],
+        ...at(options.blockNumber),
+      });
+    } catch (e) {
+      if (isRevert(e)) return undefined;
+      throw e;
     }
   };
   const [erc165, invalid, ...ifaces] = await Promise.all([
@@ -116,10 +169,17 @@ const OVERVIEW_FIELDS = [
   "publisherChangeCount",
 ] as const;
 
-export async function readOverview(client: PublicClient, address: Address): Promise<Overview> {
+/** Reads the registry's counters and state. With `chainId`, throws ChainMismatchError first on another chain. */
+export async function readOverview(
+  client: PublicClient,
+  address: Address,
+  options: { chainId?: number; blockNumber?: bigint } = {},
+): Promise<Overview> {
+  if (options.chainId !== undefined) await assertChain(client, options.chainId);
   const values = await multi<unknown>(
     client,
     OVERVIEW_FIELDS.map((functionName) => ({ address, abi, functionName })),
+    options.blockNumber,
   );
   const o: Record<string, unknown> = {};
   OVERVIEW_FIELDS.forEach((k, i) => {
@@ -154,25 +214,27 @@ export async function readRegistrations(
   client: PublicClient,
   address: Address,
   o: Overview,
+  block?: bigint,
 ): Promise<Registrations> {
-  const range = (n: number) => Array.from({ length: n }, (_, i) => BigInt(i));
+  const blockNumber = await blockFor(client, block);
   const [canonIds, typeIds, schemaIds] = await Promise.all([
-    multi<Hex>(
+    multiRange<Hex>(
       client,
-      range(o.canonicalizationCount).map((i) => ({
-        address,
-        abi,
-        functionName: "canonicalizationAt",
-        args: [i],
-      })),
+      o.canonicalizationCount,
+      (i) => ({ address, abi, functionName: "canonicalizationAt", args: [BigInt(i)] }),
+      blockNumber,
     ),
-    multi<Hex>(
+    multiRange<Hex>(
       client,
-      range(o.recordTypeCount).map((i) => ({ address, abi, functionName: "recordTypeAt", args: [i] })),
+      o.recordTypeCount,
+      (i) => ({ address, abi, functionName: "recordTypeAt", args: [BigInt(i)] }),
+      blockNumber,
     ),
-    multi<Hex>(
+    multiRange<Hex>(
       client,
-      range(o.schemaCount).map((i) => ({ address, abi, functionName: "schemaAt", args: [i] })),
+      o.schemaCount,
+      (i) => ({ address, abi, functionName: "schemaAt", args: [BigInt(i)] }),
+      blockNumber,
     ),
   ]);
   type C = { literal: string; specCid: Hex; registeredAt: number };
@@ -181,14 +243,17 @@ export async function readRegistrations(
     multi<C>(
       client,
       canonIds.map((id) => ({ address, abi, functionName: "canonicalization", args: [id] })),
+      blockNumber,
     ),
     multi<T>(
       client,
       typeIds.map((id) => ({ address, abi, functionName: "recordType", args: [id] })),
+      blockNumber,
     ),
     multi<Schema>(
       client,
       schemaIds.map((id) => ({ address, abi, functionName: "schema", args: [id] })),
+      blockNumber,
     ),
   ]);
   return {
@@ -235,28 +300,35 @@ export async function readSubjectPage(
   address: Address,
   offset: number,
   limit: number,
+  blockNumber?: bigint,
 ): Promise<SubjectSummary[]> {
+  const block = blockNumber ?? (await client.getBlockNumber({ cacheTime: 0 }));
   const ids = (await client.readContract({
     address,
     abi,
     functionName: "subjects",
     args: [BigInt(offset), BigInt(limit)],
+    blockNumber: block,
   })) as readonly Hex[];
-  return readSubjectSummaries(client, address, ids);
+  return readSubjectSummaries(client, address, ids, block);
 }
 
 export async function readSubjectSummaries(
   client: PublicClient,
   address: Address,
   ids: readonly Hex[],
+  blockNumber?: bigint,
 ): Promise<SubjectSummary[]> {
+  const block = blockNumber ?? (await client.getBlockNumber({ cacheTime: 0 }));
   const subjects = await multi<Subject>(
     client,
     ids.map((id) => ({ address, abi, functionName: "subject", args: [id] })),
+    block,
   );
   const latest = await multi<Version>(
     client,
     ids.map((id) => ({ address, abi, functionName: "latest", args: [id] })),
+    block,
   );
   return ids.map((id, i) => ({ id, subject: subjects[i]!, latest: latest[i] }));
 }
@@ -266,7 +338,9 @@ export async function readVersions(
   address: Address,
   subjectId: Hex,
   versionCount: number,
+  blockNumber?: bigint,
 ): Promise<Version[]> {
+  const block = blockNumber ?? (await client.getBlockNumber({ cacheTime: 0 }));
   const out: Version[] = [];
   const page = 50;
   for (let from = 1; from <= versionCount; from += page) {
@@ -275,31 +349,92 @@ export async function readVersions(
       abi,
       functionName: "getVersions",
       args: [subjectId, from, page],
+      blockNumber: block,
     })) as readonly Version[];
     out.push(...res);
   }
   return out;
 }
 
+/**
+ * The known build at `address`, from its runtime code hash, or undefined for unknown code.
+ */
+export async function readBuild(
+  client: PublicClient,
+  address: Address,
+  blockNumber?: bigint,
+): Promise<KnownBuild | undefined> {
+  const code = await client.getCode({ address, ...at(blockNumber) });
+  return code ? buildForCodeHash(keccak256(code)) : undefined;
+}
+
+/**
+ * Whether `getRelease` at a registry of this build returns `sealedBy`. Test builds 1 and 2 do not;
+ * unknown code is read with the pinned ABI.
+ */
+export function releaseHasSealedBy(build: KnownBuild | undefined): boolean {
+  return build === undefined || build.sealedBy;
+}
+
+/**
+ * Releases `from` to `from + count - 1`, a page of `pageSize` (500 by default) at a time, all read
+ * at one block: `blockNumber`, or the latest block when the first page is read. Memory holds one
+ * page. `from` and `pageSize` must be at least 1 and `count` at least 0, or it throws a RangeError
+ * before any read. A registry of test build 1 or 2 does not record who sealed a release,
+ * so `sealedBy` reads as the zero address there.
+ */
+export async function* iterateReleases(
+  client: PublicClient,
+  address: Address,
+  count: number,
+  o: { from?: number | undefined; pageSize?: number | undefined; blockNumber?: bigint | undefined } = {},
+): AsyncGenerator<Release[]> {
+  checkCount("count", count, 0);
+  const first = checkCount("from", o.from ?? 1, 1);
+  const pageSize = checkCount("pageSize", o.pageSize ?? 500, 1);
+  const blockNumber = await blockFor(client, o.blockNumber);
+  const withSealedBy = releaseHasSealedBy(await readBuild(client, address, blockNumber));
+  for (let start = 0; start < count; start += pageSize) {
+    const n = Math.min(pageSize, count - start);
+    const page = await multiRange<Release>(
+      client,
+      n,
+      (k) => ({
+        address,
+        abi: withSealedBy ? abi : legacyGetReleaseAbi,
+        functionName: "getRelease",
+        args: [first + start + k],
+      }),
+      blockNumber,
+    );
+    yield withSealedBy ? page : page.map((r) => ({ ...r, sealedBy: zeroAddress }));
+  }
+}
+
+/** Releases 1 to `count`, read at one block. `iterateReleases` reads them a page at a time. */
 export async function readReleases(
   client: PublicClient,
   address: Address,
   count: number,
+  blockNumber?: bigint,
 ): Promise<Release[]> {
-  return multi<Release>(
-    client,
-    Array.from({ length: count }, (_, i) => ({ address, abi, functionName: "getRelease", args: [i + 1] })),
-  );
+  const out: Release[] = [];
+  for await (const page of iterateReleases(client, address, count, { blockNumber })) append(out, page);
+  return out;
 }
 
 export async function readDeletions(
   client: PublicClient,
   address: Address,
   count: number,
+  blockNumber?: bigint,
 ): Promise<Deletion[]> {
-  return multi<Deletion>(
+  const block = await blockFor(client, blockNumber);
+  return multiRange<Deletion>(
     client,
-    Array.from({ length: count }, (_, i) => ({ address, abi, functionName: "deletion", args: [i + 1] })),
+    count,
+    (i) => ({ address, abi, functionName: "deletion", args: [i + 1] }),
+    block,
   );
 }
 
@@ -307,20 +442,20 @@ export async function readPublisherLog(
   client: PublicClient,
   address: Address,
   count: number,
+  blockNumber?: bigint,
 ): Promise<{ log: PublisherChange[]; current: Map<Address, boolean> }> {
-  const log = await multi<PublisherChange>(
+  const block = await blockFor(client, blockNumber);
+  const log = await multiRange<PublisherChange>(
     client,
-    Array.from({ length: count }, (_, i) => ({
-      address,
-      abi,
-      functionName: "publisherChangeAt",
-      args: [BigInt(i)],
-    })),
+    count,
+    (i) => ({ address, abi, functionName: "publisherChangeAt", args: [BigInt(i)] }),
+    block,
   );
   const keys = [...new Set(log.map((c) => c.publisher))];
   const flags = await multi<boolean>(
     client,
     keys.map((k) => ({ address, abi, functionName: "isPublisher", args: [k] })),
+    block,
   );
   return { log, current: new Map(keys.map((k, i) => [k, flags[i]!])) };
 }
@@ -329,10 +464,14 @@ export async function readOwnerLog(
   client: PublicClient,
   address: Address,
   count: number,
+  blockNumber?: bigint,
 ): Promise<OwnerRecord[]> {
-  return multi<OwnerRecord>(
+  const block = await blockFor(client, blockNumber);
+  return multiRange<OwnerRecord>(
     client,
-    Array.from({ length: count }, (_, i) => ({ address, abi, functionName: "ownerAt", args: [BigInt(i)] })),
+    count,
+    (i) => ({ address, abi, functionName: "ownerAt", args: [BigInt(i)] }),
+    block,
   );
 }
 
@@ -341,50 +480,108 @@ export interface IndexedVersion extends Version {
   recordType: Hex;
 }
 
+/** Versions per `getVersions` call. */
+const VERSIONS_PER_CALL = 50;
+
+export interface IterateAllVersionsOptions {
+  blockNumber?: bigint | undefined;
+  /** Subject IDs read per `subjects` call; 100 by default. */
+  subjectsPerPage?: number | undefined;
+  /**
+   * The most versions one yield holds; 5,000 by default. A subject with more versions than this
+   * spans several yields.
+   */
+  maxVersionsPerYield?: number | undefined;
+  /** Called after each page of subjects, with the subjects done and the total. */
+  onProgress?: ((done: number, total: number) => void) | undefined;
+}
+
 /**
- * Every version of every subject, from state. A release's records are the versions whose
- * sequence falls in its range; no read function lists them directly, so the app reads the whole
- * registry. That costs one call per 50 versions of each subject, batched through Multicall3.
+ * Every version of every subject, from state, in subject order, in chunks of at most
+ * `maxVersionsPerYield` versions. Memory holds one page of subject IDs and one chunk, however many
+ * versions a subject has. Every call reads the same block, `blockNumber` or the latest block when
+ * the first page is read, so a publish during the read cannot mix two states. A chunk's versions
+ * are in subject order, not sequence order. `subjectCount` must be at least 0 and the sizes at
+ * least 1, or it throws a RangeError before any read.
+ */
+export async function* iterateAllVersions(
+  client: PublicClient,
+  address: Address,
+  subjectCount: number,
+  o: IterateAllVersionsOptions = {},
+): AsyncGenerator<IndexedVersion[]> {
+  checkCount("subjectCount", subjectCount, 0);
+  const perPage = checkCount("subjectsPerPage", o.subjectsPerPage ?? 100, 1);
+  const maxPerYield = checkCount("maxVersionsPerYield", o.maxVersionsPerYield ?? 5000, 1);
+  const block = await blockFor(client, o.blockNumber);
+  let out: IndexedVersion[] = [];
+  // getVersions calls not yet made, each sized so that together they fill `out` to `maxPerYield`
+  // at most.
+  let calls: Call[] = [];
+  let owners: { id: Hex; recordType: Hex }[] = [];
+  let pending = 0;
+  const flush = async () => {
+    if (!calls.length) return;
+    const pages = await multi<readonly Version[]>(client, calls, block);
+    pages.forEach((page, k) => {
+      for (const v of page) out.push({ ...v, subjectId: owners[k]!.id, recordType: owners[k]!.recordType });
+    });
+    calls = [];
+    owners = [];
+    pending = 0;
+  };
+  for (let off = 0; off < subjectCount; off += perPage) {
+    const chunk = (await client.readContract({
+      address,
+      abi,
+      functionName: "subjects",
+      args: [BigInt(off), BigInt(Math.min(perPage, subjectCount - off))],
+      blockNumber: block,
+    })) as readonly Hex[];
+    const subjects = await multi<Subject>(
+      client,
+      chunk.map((id) => ({ address, abi, functionName: "subject", args: [id] })),
+      block,
+    );
+    for (let k = 0; k < chunk.length; k++) {
+      const id = chunk[k]!;
+      const { versionCount, recordType } = subjects[k]!;
+      for (let from = 1; from <= versionCount;) {
+        const room = maxPerYield - out.length - pending;
+        const limit = Math.min(VERSIONS_PER_CALL, versionCount - from + 1, room);
+        calls.push({ address, abi, functionName: "getVersions", args: [id, from, limit] });
+        owners.push({ id, recordType });
+        pending += limit;
+        from += limit;
+        if (out.length + pending >= maxPerYield || calls.length === MULTICALL_CHUNK) await flush();
+        if (out.length >= maxPerYield) {
+          yield out;
+          out = [];
+        }
+      }
+    }
+    o.onProgress?.(Math.min(off + perPage, subjectCount), subjectCount);
+  }
+  await flush();
+  if (out.length) yield out;
+}
+
+/**
+ * Every version of every subject, from state, sorted by sequence. A release's records are the
+ * versions whose sequence falls in its range; no read function lists them directly, so this reads
+ * the whole registry and holds it in memory. For a registry too large for that, use
+ * `iterateAllVersions`. Pass the block `subjectCount` was read at.
  */
 export async function readAllVersions(
   client: PublicClient,
   address: Address,
   subjectCount: number,
   onProgress?: (done: number, total: number) => void,
+  blockNumber?: bigint,
 ): Promise<IndexedVersion[]> {
-  const ids: Hex[] = [];
-  for (let off = 0; off < subjectCount; off += 500) {
-    const page = (await client.readContract({
-      address,
-      abi,
-      functionName: "subjects",
-      args: [BigInt(off), 500n],
-    })) as readonly Hex[];
-    ids.push(...page);
-  }
   const out: IndexedVersion[] = [];
-  const step = 100;
-  for (let i = 0; i < ids.length; i += step) {
-    const chunk = ids.slice(i, i + step);
-    const subjects = await multi<Subject>(
-      client,
-      chunk.map((id) => ({ address, abi, functionName: "subject", args: [id] })),
-    );
-    const calls: { address: Address; abi: typeof abi; functionName: string; args: readonly unknown[] }[] = [];
-    const owners: { id: Hex; recordType: Hex }[] = [];
-    chunk.forEach((id, k) => {
-      const s = subjects[k]!;
-      for (let from = 1; from <= s.versionCount; from += 50) {
-        calls.push({ address, abi, functionName: "getVersions", args: [id, from, 50] });
-        owners.push({ id, recordType: s.recordType });
-      }
-    });
-    const pages = await multi<readonly Version[]>(client, calls);
-    pages.forEach((page, k) => {
-      for (const v of page) out.push({ ...v, subjectId: owners[k]!.id, recordType: owners[k]!.recordType });
-    });
-    onProgress?.(Math.min(i + step, ids.length), ids.length);
-  }
+  for await (const chunk of iterateAllVersions(client, address, subjectCount, { blockNumber, onProgress }))
+    append(out, chunk);
   out.sort((a, b) => a.sequence - b.sequence);
   return out;
 }
@@ -393,11 +590,13 @@ export async function readSchemaDocument(
   client: PublicClient,
   address: Address,
   schemaId: Hex,
+  blockNumber?: bigint,
 ): Promise<Hex> {
   return (await client.readContract({
     address,
     abi,
     functionName: "schemaDocument",
     args: [schemaId],
+    ...at(blockNumber),
   })) as Hex;
 }

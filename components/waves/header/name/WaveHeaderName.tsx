@@ -7,6 +7,7 @@ import { useContext, useRef } from "react";
 import { AuthContext } from "@/components/auth/Auth";
 import WaveHeaderNameEdit from "./WaveHeaderNameEdit";
 import { canEditWave } from "@/helpers/waves/waves.helpers";
+import { useWavesWritesPaused } from "@/hooks/useWavesMovePhase";
 import { getWavePathRoute } from "@/helpers/navigation.helpers";
 import WaveParentNavigation from "../WaveParentNavigation";
 import {
@@ -17,7 +18,7 @@ import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 
 const NAME_CLASS_NAME =
-  "tw-m-0 tw-truncate tw-text-lg tw-font-semibold tw-leading-normal tw-tracking-tight tw-text-iron-50 tw-transition tw-duration-300 tw-ease-out desktop-hover:group-hover:tw-text-iron-400";
+  "tw-m-0 tw-truncate tw-text-lg tw-font-medium tw-leading-normal tw-tracking-tight tw-text-iron-50 tw-transition tw-duration-300 tw-ease-out desktop-hover:group-hover:tw-text-iron-400";
 
 export default function WaveHeaderName({
   wave: source,
@@ -33,7 +34,9 @@ export default function WaveHeaderName({
   );
   const { connectedProfile, activeProfileProxy } = useContext(AuthContext);
   const isDirectMessage = wave.chat.scope.group?.is_direct_message ?? false;
+  const wavesWritesPaused = useWavesWritesPaused();
   const showEdit =
+    !wavesWritesPaused &&
     !isDirectMessage &&
     canEditWave({ connectedProfile, activeProfileProxy, wave });
 

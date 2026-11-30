@@ -145,6 +145,150 @@ describe("production exact-artifact deployment contract", () => {
     expect(build.env.NEXT_PUBLIC_E2EE_DM_ENABLED).toBe("true");
   });
 
+  it("bakes the identity freeze only as a UTC instant, and only when set", () => {
+    // The identity times come from their own settings change; with none, the
+    // build has no freeze and nothing about the move shows or pauses.
+    const freeze: unknown = build.env.NEXT_PUBLIC_IDENTITY_FREEZE_AT;
+    if (freeze === undefined) {
+      return;
+    }
+    expect(freeze).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/);
+    expect(
+      new Date(Date.parse(String(freeze))).toISOString().replace(".000Z", "Z")
+    ).toBe(freeze);
+  });
+
+  it("switches identities on at the freeze plus 24 hours or a later UTC instant", () => {
+    const switchOn: unknown = build.env.NEXT_PUBLIC_IDENTITY_SWITCH_ON_AT;
+    if (switchOn === undefined) {
+      return;
+    }
+    expect(switchOn).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/);
+    // A real instant as written: the app refuses one Date.parse would roll
+    // forward (31 November, 24:00).
+    expect(
+      new Date(Date.parse(String(switchOn))).toISOString().replace(".000Z", "Z")
+    ).toBe(switchOn);
+    expect(Date.parse(String(switchOn))).toBeGreaterThan(
+      Date.parse(build.env.NEXT_PUBLIC_IDENTITY_FREEZE_AT) + 24 * 60 * 60 * 1000
+    );
+  });
+
+  it("gives staging the same freeze and switch-on as production", () => {
+    const staging = YAML.parse(read("deploy-staging.yml"));
+    const stagingEnv = Object.values(
+      staging.jobs as Record<string, { env?: Record<string, unknown> }>
+    )
+      .map((job) => job.env ?? {})
+      .find((env) => "NEXT_PUBLIC_IDENTITY_FREEZE_AT" in env);
+    expect(stagingEnv?.["NEXT_PUBLIC_IDENTITY_FREEZE_AT"]).toBe(
+      build.env.NEXT_PUBLIC_IDENTITY_FREEZE_AT
+    );
+    expect(stagingEnv?.["NEXT_PUBLIC_IDENTITY_SWITCH_ON_AT"]).toBe(
+      build.env.NEXT_PUBLIC_IDENTITY_SWITCH_ON_AT
+    );
+  });
+
+  describe("the 6529 Network settings", () => {
+    const CHAIN_NAMES = [
+      "NEXT_PUBLIC_FEATURE_CHAIN_IDENTITY",
+      "NEXT_PUBLIC_FEATURE_CHAIN_WAVES",
+      "NEXT_PUBLIC_CHAIN_GATEWAY_URL",
+      "NEXT_PUBLIC_CHAIN_NETWORK_ID",
+    ] as const;
+    const TIME_NAMES = [
+      "NEXT_PUBLIC_IDENTITY_FREEZE_AT",
+      "NEXT_PUBLIC_IDENTITY_SWITCH_ON_AT",
+      "NEXT_PUBLIC_WAVES_FREEZE_AT",
+      "NEXT_PUBLIC_WAVES_SWITCH_ON_AT",
+    ] as const;
+    type Env = Record<string, unknown>;
+    // Every env block of a workflow: top level, each job and each step.
+    const envOf = (workflow: {
+      env?: Env;
+      jobs?: Record<string, { env?: Env; steps?: { env?: Env }[] }>;
+    }): Env =>
+      Object.assign(
+        {},
+        workflow.env,
+        ...Object.values(workflow.jobs ?? {}).flatMap((job) => [
+          job.env,
+          ...(job.steps ?? []).map((step) => step.env),
+        ])
+      );
+    const pick = (env: Env, names: readonly string[]) =>
+      Object.fromEntries(
+        names.filter((name) => name in env).map((name) => [name, env[name]])
+      );
+    const chainSettings = (env: Env) => pick(env, CHAIN_NAMES);
+    const stagingSource = read("deploy-staging.yml");
+    const staging = envOf(YAML.parse(stagingSource));
+
+    it("keeps staging off the live chain: no chain flag, gateway or network id in any form", () => {
+      for (const name of CHAIN_NAMES) {
+        expect(stagingSource).not.toContain(name);
+      }
+      expect(chainSettings(staging)).toEqual({});
+    });
+
+    it("gives staging the same identity and waves times as production", () => {
+      expect(pick(staging, TIME_NAMES)).toEqual(pick(envOf(build), TIME_NAMES));
+    });
+
+    it("bakes the exact chain settings into production builds", () => {
+      expect(chainSettings(envOf(build))).toEqual({
+        NEXT_PUBLIC_FEATURE_CHAIN_IDENTITY: "true",
+        NEXT_PUBLIC_FEATURE_CHAIN_WAVES: "true",
+        NEXT_PUBLIC_CHAIN_GATEWAY_URL: "https://gateway.6529.io",
+        NEXT_PUBLIC_CHAIN_NETWORK_ID:
+          "0xf2da16732d8b1807cf341522824d9942be9c3d21def66ac1ee79610191c7dedf",
+      });
+    });
+  });
+
+  it("gives the help record the freeze and switch-on dates the build uses", () => {
+    if (build.env.NEXT_PUBLIC_IDENTITY_FREEZE_AT === undefined) {
+      return;
+    }
+    const DAY = 24 * 60 * 60 * 1000;
+    const freeze = Date.parse(build.env.NEXT_PUBLIC_IDENTITY_FREEZE_AT);
+    const setting: unknown = build.env.NEXT_PUBLIC_IDENTITY_SWITCH_ON_AT;
+    const configured =
+      typeof setting === "string" ? Date.parse(setting) : Number.NaN;
+    const switchOn =
+      Number.isFinite(configured) && configured > freeze + DAY
+        ? configured
+        : freeze + DAY;
+    const inWords = (ms: number) => {
+      const at = new Date(ms);
+      const weekday = at.toLocaleDateString("en-US", {
+        weekday: "long",
+        timeZone: "UTC",
+      });
+      const month = at.toLocaleDateString("en-US", {
+        month: "long",
+        timeZone: "UTC",
+      });
+      const time = at.toISOString().slice(11, 16);
+      return `${weekday} ${at.getUTCDate()} ${month} ${at.getUTCFullYear()} ${time} UTC`;
+    };
+    const help = JSON.parse(
+      fs.readFileSync(
+        path.join(process.cwd(), "ops", "help", "help-index.json"),
+        "utf8"
+      )
+    ) as { records: { id: string; facts: string[] }[] };
+    const record = help.records.find(
+      (item) => item.id === "profiles.network-move"
+    );
+    const facts = record?.facts.join("\n") ?? "";
+    expect(facts).toContain(`From the freeze (${inWords(freeze)})`);
+    expect(facts).toContain(`From the switch-on (${inWords(switchOn)})`);
+    expect(facts).toContain(
+      `you can't change them for about ${Math.round((switchOn - freeze) / (60 * 60 * 1000))} hours`
+    );
+  });
+
   it("leaves gap-only chat sync off in production builds", () => {
     // Production flips need the owner (WAVES-PLAN 0.7/0.8, C11).
     expect(build.env).not.toHaveProperty("NEXT_PUBLIC_FEATURE_CHAT_GAP_SYNC");
@@ -153,6 +297,13 @@ describe("production exact-artifact deployment contract", () => {
   it("leaves the app-socket PING off in production builds", () => {
     // Production flips need the owner; the API must answer PING first.
     expect(build.env).not.toHaveProperty("NEXT_PUBLIC_FEATURE_WS_PING");
+  });
+
+  it("bakes the waves freeze and switch-on into production builds", () => {
+    expect(build.env.NEXT_PUBLIC_WAVES_FREEZE_AT).toBe("2026-11-30T00:00:00Z");
+    expect(build.env.NEXT_PUBLIC_WAVES_SWITCH_ON_AT).toBe(
+      "2026-12-01T00:00:00Z"
+    );
   });
 
   it("generates the production sitemap under the fail-closed policy", () => {

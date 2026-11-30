@@ -1,6 +1,12 @@
 "use client";
-import { WAVE_HEADER_TEXT_ACTION_SURFACE_CLASSES } from "@/components/brain/left-sidebar/waves/WaveHeaderActions";
-import { COMPACT_ACTION_BUTTON_CLASS } from "@/components/utils/button/compactActionButtonStyles";
+import {
+  WAVE_HEADER_MOBILE_TEXT_ACTION_SURFACE_CLASSES,
+  WAVE_HEADER_TEXT_ACTION_SURFACE_CLASSES,
+} from "@/components/brain/left-sidebar/waves/WaveHeaderActions";
+import {
+  COMPACT_ACTION_BUTTON_CLASS,
+  COMPACT_ACTION_TOUCH_TARGET_CLASS,
+} from "@/components/utils/button/compactActionButtonStyles";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -10,9 +16,10 @@ import {
   PlusIcon,
 } from "@heroicons/react/24/outline";
 import { TabToggleWithOverflow } from "@/components/common/TabToggleWithOverflow";
-import MobileTabsScrollControls from "@/components/brain/my-stream/MobileTabsScrollControls";
+import { PHONE_WAVES_LAYOUT_QUERY } from "@/constants/waves-layout";
 import useDeviceInfo from "@/hooks/useDeviceInfo";
 import useIsMobileLayoutViewport from "@/hooks/useIsMobileLayoutViewport";
+import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { useLayout } from "@/components/brain/my-stream/layout/LayoutContext";
 import type { ApiCompetition } from "@/generated/models/ApiCompetition";
 import type { ApiWaveV3 } from "@/generated/models/ApiWaveV3";
@@ -23,6 +30,7 @@ import {
 import { getCompetitionRoute } from "@/helpers/competition.helpers";
 import { getWavePathRoute } from "@/helpers/navigation.helpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { useWavesWritesPaused } from "@/hooks/useWavesMovePhase";
 import { t } from "@/i18n/messages";
 import { formatDate } from "@/i18n/format";
 import { Time } from "@/helpers/time";
@@ -126,11 +134,22 @@ function CompetitionCard({
 function CompetitionCollection({ hub }: { readonly hub: ApiWaveV3 }) {
   const locale = useBrowserLocale();
   const { isApp } = useDeviceInfo();
+  const isPhone = useMediaQuery(PHONE_WAVES_LAYOUT_QUERY);
+  const useCompactFilters = isApp || isPhone;
   const isMobileViewport = useIsMobileLayoutViewport();
-  const canCreateCompetition = hub.permissions.create_competition;
-  const createClassName = `${COMPACT_ACTION_BUTTON_CLASS} tw-no-underline hover:tw-no-underline ${isApp || isMobileViewport ? "tw-min-h-11" : "tw-h-8"}`;
+  // New decisions move to the 6529 Network.
+  const wavesWritesPaused = useWavesWritesPaused();
+  const canCreateCompetition =
+    hub.permissions.create_competition && !wavesWritesPaused;
+  const createClassName = `${COMPACT_ACTION_BUTTON_CLASS} ${isMobileViewport ? COMPACT_ACTION_TOUCH_TARGET_CLASS : ""} tw-h-8 tw-no-underline hover:tw-no-underline`;
   const createContent = (
-    <span className={WAVE_HEADER_TEXT_ACTION_SURFACE_CLASSES}>
+    <span
+      className={
+        isMobileViewport
+          ? WAVE_HEADER_MOBILE_TEXT_ACTION_SURFACE_CLASSES
+          : WAVE_HEADER_TEXT_ACTION_SURFACE_CLASSES
+      }
+    >
       <PlusIcon className="-tw-ml-1 tw-size-4 tw-shrink-0" aria-hidden="true" />
       <span>{t(locale, "competitions.createAction")}</span>
     </span>
@@ -158,7 +177,7 @@ function CompetitionCollection({ hub }: { readonly hub: ApiWaveV3 }) {
       });
     });
     return () => window.cancelAnimationFrame(frame);
-  }, [filter, isApp]);
+  }, [filter, useCompactFilters]);
 
   const query = useCompetitionList(hub.id, filter);
   const visible = query.data?.pages.flatMap((page) => page.data) ?? [];
@@ -181,9 +200,11 @@ function CompetitionCollection({ hub }: { readonly hub: ApiWaveV3 }) {
         ))}
       </ul>
     ) : (
-      <output className="tw-block tw-text-sm tw-text-iron-400">
-        {t(locale, "competitions.empty")}
-      </output>
+      <div className="tw-space-y-3">
+        <output className="tw-block tw-text-sm tw-text-iron-400">
+          {t(locale, "competitions.empty")}
+        </output>
+      </div>
     );
   const filters: CompetitionCollectionFilter[] = ["active", "history"];
   if (hub.permissions.administer) filters.push("drafts");
@@ -198,6 +219,12 @@ function CompetitionCollection({ hub }: { readonly hub: ApiWaveV3 }) {
     const selected = filters.find((value) => value === key);
     if (selected) setFilter(selected);
   };
+  const displayTabOptions = useCompactFilters
+    ? [
+        ...tabOptions.filter((option) => option.key === filter),
+        ...tabOptions.filter((option) => option.key !== filter),
+      ]
+    : tabOptions;
   return (
     <>
       <div className="tw-flex tw-shrink-0 tw-items-center tw-gap-3 tw-bg-iron-950 tw-px-4 tw-py-1.5 md:tw-px-6">
@@ -205,27 +232,26 @@ function CompetitionCollection({ hub }: { readonly hub: ApiWaveV3 }) {
           <div
             ref={filtersScrollerRef}
             data-competition-filters-scroll
-            className={`tw-scroll-px-10 tw-overflow-x-auto ${isApp ? "tw-no-scrollbar tw-overscroll-x-contain" : "tw-scrollbar-thin tw-scrollbar-track-iron-800 tw-scrollbar-thumb-iron-500"}`}
+            className={`tw-overflow-x-auto ${useCompactFilters ? "tw-no-scrollbar tw-scroll-px-0 tw-overscroll-x-contain" : "tw-scroll-px-10 tw-scrollbar-thin tw-scrollbar-track-iron-800 tw-scrollbar-thumb-iron-500"}`}
           >
-            <div className="tw-w-max tw-pr-px [&_[role=tab][aria-selected=true]]:!tw-font-medium">
+            <div className="tw-w-max tw-pr-px [&_button]:tw-text-meta [&_button]:tw-font-medium">
               <TabToggleWithOverflow
                 variant="compactPills"
-                maxVisibleTabs={isApp ? 1 : tabOptions.length}
-                options={tabOptions}
+                maxVisibleTabs={useCompactFilters ? 1 : tabOptions.length}
+                options={displayTabOptions}
                 activeKey={filter}
                 onSelect={selectFilter}
               />
             </div>
           </div>
-          <MobileTabsScrollControls
-            scrollerRef={filtersScrollerRef}
-            showButtons={false}
-          />
         </div>
         {canCreateCompetition && (
           <Link
             href={getCompetitionRoute(hub.id, "new")}
             className={createClassName}
+            aria-label={
+              isMobileViewport ? t(locale, "competitions.new") : undefined
+            }
           >
             {createContent}
           </Link>

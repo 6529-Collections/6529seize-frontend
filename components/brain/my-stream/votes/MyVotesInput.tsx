@@ -1,12 +1,20 @@
 "use client";
 
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { useEffect, useId, useRef, useState, type Ref } from "react";
+import {
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type ReactNode,
+  type Ref,
+} from "react";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatInteger } from "@/i18n/format";
 import BodyPortalTooltip from "@/components/utils/tooltip/BodyPortalTooltip";
 import Button from "@/components/utils/button/Button";
 import { TOOLTIP_STYLES } from "@/helpers/tooltip.helpers";
+import useKeyboardFocusScroll from "@/components/waves/create-wave/hooks/useKeyboardFocusScroll";
 import {
   MY_VOTES_EFFECT_TRANSITION,
   MY_VOTES_FADE_TRANSITION,
@@ -32,7 +40,7 @@ interface MyVotesInputProps {
   readonly disabled: boolean;
   readonly busy: boolean;
   readonly helperText: string;
-  readonly error?: string | null | undefined;
+  readonly error?: ReactNode;
   readonly saveLabel: string;
   readonly saveAriaLabel?: string | undefined;
   readonly explainLabel: string;
@@ -171,7 +179,9 @@ export function MyVotesInput({
 }: MyVotesInputProps) {
   const locale = useBrowserLocale();
   const [focused, setFocused] = useState(false);
+  const formRef = useRef<HTMLFormElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  useKeyboardFocusScroll(formRef, "reveal", { appOnly: true });
   const saveRef = useRef<HTMLButtonElement>(null);
   const numeric = Number(value);
   const hasNumber = /^-?\d+$/.test(value) && Number.isSafeInteger(numeric);
@@ -202,6 +212,7 @@ export function MyVotesInput({
   return (
     <>
       <form
+        ref={formRef}
         data-vote-controls
         className={`tw-grid tw-w-full tw-min-w-0 tw-cursor-default tw-items-center tw-gap-x-2 tw-gap-y-1 ${onExplain ? "tw-grid-cols-[minmax(0,1fr)_auto]" : "tw-grid-cols-1"} ${className}`}
         onSubmit={(event) => {

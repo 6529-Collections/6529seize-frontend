@@ -69,6 +69,21 @@ exclude Validator after results settle and still navigate through Join 6529.
 Member search results are covered by the focused search unit tests, alongside
 the member navigation scenarios in the session recovery sandbox.
 
+Homepage layout and homepage-based search checks use a synthetic mint newer
+than the server-rendered live selection, with its roots and artwork fulfilled
+locally. This lets the existing client fixture settle without stale mint data
+leaving live interactive artwork in the page. Transition scenarios set their
+clock after this fixture mint's scheduled grace period. Sidebar storage init
+scripts run only in the top frame so sandboxed artwork frames retain their
+storage isolation.
+
+The Coming Up visitor-timezone scenario also supplies a completed mint and
+waits for the controlled artwork, signed-out sections and fonts before resizing
+or scrolling. Its fixed clock and Shanghai midnight assertions remain separate
+from live mint selection; seeing the decision label alone is not page readiness.
+The scenario uses the existing data-response readiness budget rather than
+changing the overall test timeout or adding retries.
+
 The profile pages sandbox also checks Collected personal actions against its
 isolated API. Anonymous and visitor profiles omit the entire action row. Owners
 retain action alignment, browser/native Back, filter and focus restoration;
@@ -77,6 +92,16 @@ replace the old anonymous action-navigation assumptions in the public read-only
 profile and native-shell packs.
 
 ## Pack registry
+
+The native competition pack's wave-loading sandbox covers touch row pin/unpin
+with real browser input, release reversal, native scrolling, reduced motion,
+visible 44px row pin controls and their state in All/Joined/Pinned, native
+header/list alignment, and ordinary tap navigation. Reorder tests hold the row
+before dragging vertically, check for interruptions from pin controls, and
+verify the saved order across reload on mobile web and in simulated iOS and
+Android shells. The pack also covers desktop drag and keyboard reordering.
+Gesture, row action, pin status, and touch sensor changes select this pack
+through the effective CI planner.
 
 The reaction sandbox covers live count and profile-list updates, desktop tooltip
 and dialog overflow, recoverable detail-read failures, and mobile long press.
@@ -136,6 +161,9 @@ tests. The pack also owns the wave header Join call to action
 (`components/waves/header/WaveJoinCta.tsx`) and the sidebar row pin tooltip
 layering (`components/brain/left-sidebar/waves/BrainLeftSidebarWavePin.tsx`),
 so changes to either select it.
+The pack also checks aligned About metric labels and values, the underlined
+Score action, and its expanded touch area on mobile web, iOS, and Android.
+Changes to `WaveHeaderTrustStats.tsx` select this pack through the same planner.
 Keep those ownership rules covered in
 `__tests__/scripts/app-pr-ci-effective-plan.test.ts`; merely registering a
 pack here does not make a product-only PR select it.
