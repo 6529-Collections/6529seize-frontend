@@ -521,6 +521,9 @@ describe("the /desktop pages", () => {
         /signatures|signed drops|set list|typed data|contracts/i
       );
     }
+    // The lists take the paragraphs' size, not the body's smaller size on
+    // narrow screens (globals.css).
+    expect(html).toMatch(/<article class="[^"]*\btw-text-base\b[^"]*">/);
     // The entries stay numbered in order after the new one.
     const headings = [...html.matchAll(/<h3[^>]*>(?:<[^>]+>)*\s*(\d+)\./g)].map(
       (match) => Number(match[1])
