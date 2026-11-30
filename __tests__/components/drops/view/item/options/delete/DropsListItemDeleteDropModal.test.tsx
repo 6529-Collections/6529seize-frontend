@@ -113,7 +113,7 @@ describe("DropsListItemDeleteDropModal", () => {
     expect(mockWithdrawEntry).not.toHaveBeenCalled();
   });
 
-  it.each(["sign-out", "unmount"])(
+  it.each(["sign-out", "unmount", "recovery", "profile switch"])(
     "does not delete after %s while authentication is pending",
     async (transition) => {
       const user = userEvent.setup();
@@ -125,13 +125,33 @@ describe("DropsListItemDeleteDropModal", () => {
 
       if (transition === "unmount") {
         unmount();
+      } else if (transition === "profile switch") {
+        sessionOverrides = {
+          connectedProfile: {
+            ...auth.connectedProfile,
+            id: "other",
+            handle: "other",
+          },
+        };
+        rerender(
+          <DropsListItemDeleteDropModal drop={drop} closeModal={jest.fn()} />
+        );
       } else {
         sessionOverrides = { isAuthenticated: false };
         rerender(
           <DropsListItemDeleteDropModal drop={drop} closeModal={jest.fn()} />
         );
+        expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+        if (transition === "recovery") {
+          sessionOverrides = {};
+          rerender(
+            <DropsListItemDeleteDropModal drop={drop} closeModal={jest.fn()} />
+          );
+        }
       }
-      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      if (transition === "sign-out" || transition === "unmount") {
+        expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      }
       await act(async () => pendingAuth.resolve({ success: true }));
 
       expect(mutateAsync).not.toHaveBeenCalled();

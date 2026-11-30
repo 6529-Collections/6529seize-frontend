@@ -357,7 +357,8 @@ const WaveDropMobileMenuContent: FC<WaveDropMobileMenuProps> = ({
 }) => {
   const auth = useContext(AuthContext);
   const { connectedProfile, activeProfileProxy } = auth;
-  const standaloneRemoval = canReplyFromSession(auth)
+  const hasProfileSession = canReplyFromSession(auth);
+  const standaloneRemoval = hasProfileSession
     ? standaloneQuickRemoveCuration
     : null;
   const locale = useBrowserLocale();
@@ -379,6 +380,9 @@ const WaveDropMobileMenuContent: FC<WaveDropMobileMenuProps> = ({
   const [isReportOpen, setIsReportOpen] = useState(false);
   const [activeView, setActiveView] =
     useState<WaveDropMobileMenuView>("actions");
+  if (activeView === "reactions" && !hasProfileSession) {
+    setActiveView("actions");
+  }
   const reactionButtonRef = useRef<HTMLButtonElement>(null);
   const [isSignatureOpen, setIsSignatureOpen] = useState(false);
   const [replyHandoff, setReplyHandoff] = useState(false);

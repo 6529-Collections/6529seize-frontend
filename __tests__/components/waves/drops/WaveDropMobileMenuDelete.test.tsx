@@ -123,7 +123,7 @@ describe("WaveDropMobileMenuDelete", () => {
     expect(mockWithdrawEntry).not.toHaveBeenCalled();
   });
 
-  it.each(["proxy session", "unmount"])(
+  it.each(["proxy session", "unmount", "recovery", "profile switch"])(
     "does not delete after %s while authentication is pending",
     async (transition) => {
       const user = userEvent.setup();
@@ -136,15 +136,39 @@ describe("WaveDropMobileMenuDelete", () => {
 
       if (transition === "unmount") {
         unmount();
+      } else if (transition === "profile switch") {
+        sessionOverrides = {
+          connectedProfile: {
+            id: "other",
+            handle: "other",
+          } as AuthContextType["connectedProfile"],
+        };
+        rerender(
+          <WaveDropMobileMenuDelete drop={drop} onDropDeleted={onDropDeleted} />
+        );
       } else {
         sessionOverrides = { isDirectProfileSession: false };
         rerender(
           <WaveDropMobileMenuDelete drop={drop} onDropDeleted={onDropDeleted} />
         );
+        expect(
+          screen.queryByRole("button", { name: "Are you sure?" })
+        ).not.toBeInTheDocument();
+        if (transition === "recovery") {
+          sessionOverrides = {};
+          rerender(
+            <WaveDropMobileMenuDelete
+              drop={drop}
+              onDropDeleted={onDropDeleted}
+            />
+          );
+        }
       }
-      expect(
-        screen.queryByRole("button", { name: "Are you sure?" })
-      ).not.toBeInTheDocument();
+      if (transition === "proxy session" || transition === "unmount") {
+        expect(
+          screen.queryByRole("button", { name: "Are you sure?" })
+        ).not.toBeInTheDocument();
+      }
       await act(async () => pendingAuth.resolve({ success: true }));
 
       expect(deleteDrop).not.toHaveBeenCalled();

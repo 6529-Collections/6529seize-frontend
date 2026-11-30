@@ -118,7 +118,7 @@ const WaveDropInner = ({
   const { editingDropId, setEditingDropId } = useEditingDrop();
   const auth = useAuth();
   const hasReplySession = Boolean(canReplyFromSession(auth));
-  const isEditing = editingDropId === drop.id && hasReplySession;
+  const isEditing = editingDropId === drop.id;
   const longPressTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const touchStartPosition = useRef<{ x: number; y: number } | null>(null);
   const timestampSwipeStartRef = useRef<TimestampSwipeStart | null>(null);

@@ -59,8 +59,9 @@ export default function DropListItemRateGiveSubmit({
   readonly isMobile?: boolean | undefined;
 }) {
   const auth = useContext(AuthContext);
-  const { requestAuth, setToast, connectedProfile, activeProfileProxy } = auth;
-  const { hasProfileSession, isSessionActive } = useProfileActionSession(auth);
+  const { setToast, connectedProfile, activeProfileProxy } = auth;
+  const { hasProfileSession, isSessionActive, requestAuth } =
+    useProfileActionSession(auth);
   const queryClient = useQueryClient();
   const [mutating, setMutating] = useState<boolean>(false);
   const [clickCount, setClickCount] = useState<number>(0);

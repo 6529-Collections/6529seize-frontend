@@ -1030,14 +1030,7 @@ test("preserves the default mobile menu layer when its override is undefined", (
 test("resets the reaction view when the underlying drop changes", async () => {
   const user = userEvent.setup();
   const renderMenu = (drop: ApiDrop) => (
-    <AuthContext.Provider
-      value={
-        {
-          connectedProfile: { handle: "alice" },
-          activeProfileProxy: null,
-        } as AuthProviderValue
-      }
-    >
+    <AuthContext.Provider value={authenticatedAuth}>
       <WaveDropMobileMenu
         drop={drop}
         isOpen
@@ -1058,4 +1051,33 @@ test("resets the reaction view when the underlying drop changes", async () => {
 
   expect(screen.queryByTestId("reaction-picker")).not.toBeInTheDocument();
   expect(screen.getByTestId("add-reaction")).toBeInTheDocument();
+});
+
+test("returns from the reaction picker to actions when the session ends and stays there after recovery", async () => {
+  const user = userEvent.setup();
+  const renderMenu = (value: AuthProviderValue) => (
+    <AuthContext.Provider value={value}>
+      <WaveDropMobileMenu
+        drop={dropFixture}
+        isOpen
+        showReplyAndQuote
+        longPressTriggered={false}
+        setOpen={jest.fn()}
+        onReply={jest.fn()}
+        onAddReaction={jest.fn()}
+      />
+    </AuthContext.Provider>
+  );
+  const { rerender } = render(renderMenu(authenticatedAuth));
+  await user.click(screen.getByTestId("add-reaction"));
+  expect(screen.getByTestId("reaction-picker")).toBeInTheDocument();
+  rerender(renderMenu({ ...authenticatedAuth, fetchingProfile: true }));
+  expect(screen.queryByTestId("reaction-picker")).not.toBeInTheDocument();
+  expect(
+    screen.getByRole("button", { name: /Copy text/i })
+  ).toBeInTheDocument();
+  rerender(renderMenu(authenticatedAuth));
+  expect(screen.queryByTestId("reaction-picker")).not.toBeInTheDocument();
+  await user.click(screen.getByTestId("add-reaction"));
+  expect(screen.getByTestId("reaction-picker")).toBeInTheDocument();
 });

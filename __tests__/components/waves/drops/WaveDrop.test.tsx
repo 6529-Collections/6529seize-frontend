@@ -272,7 +272,7 @@ describe("WaveDrop", () => {
     "uses the same session guard for Reply, swipe and Edit (%s)",
     (session) => {
       const onReply = jest.fn();
-      const auth = {
+      let auth = {
         connectedProfile: { id: "profile-1", handle: "alice" },
         isAuthenticated: session !== "guest",
         isDirectProfileSession: session !== "proxy",
@@ -317,6 +317,16 @@ describe("WaveDrop", () => {
       expect(getLastMockProps(mockWaveDropContent).isEditing).toBe(
         session === "own"
       );
+      if (session === "own") {
+        auth = { ...auth, fetchingProfile: true };
+        view.rerender(<EditingDropProvider>{content()}</EditingDropProvider>);
+        expect(getLastMockProps(mockWaveDropContent).isEditing).toBe(true);
+        fireEvent.click(screen.getByTestId("save-edit"));
+        expect(mockMutate).not.toHaveBeenCalled();
+        auth = { ...auth, fetchingProfile: false };
+        view.rerender(<EditingDropProvider>{content()}</EditingDropProvider>);
+        expect(getLastMockProps(mockWaveDropContent).isEditing).toBe(true);
+      }
       if (session !== "own") {
         fireEvent.click(screen.getByTestId("save-edit"));
         expect(mockMutate).not.toHaveBeenCalled();

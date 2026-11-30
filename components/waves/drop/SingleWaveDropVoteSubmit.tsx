@@ -110,9 +110,8 @@ const SingleWaveDropVoteSubmit = forwardRef<
     const chainWriters = useChainWavesWriters();
     const position = drop.rank;
     const auth = useContext(AuthContext);
-    const { requestAuth, setToast, connectedProfile, activeProfileProxy } =
-      auth;
-    const { hasProfileSession, isSessionActive } =
+    const { setToast, connectedProfile, activeProfileProxy } = auth;
+    const { hasProfileSession, isSessionActive, requestAuth } =
       useProfileActionSession(auth);
     const queryClient = useQueryClient();
     const [loading, setLoading] = useState(false);
