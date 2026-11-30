@@ -14,11 +14,14 @@ const VELOCITY_JITTER_PX = 1;
 interface HorizontalSwipeOptions {
   readonly enabled: boolean;
   readonly direction: -1 | 1;
-  readonly threshold: number;
+  readonly threshold: number | (() => number);
   readonly intentRatio?: number;
   readonly flick?: boolean;
+  /** Average recent source events for phone Back; other gestures keep their timing. */
+  readonly velocityWindowMs?: number | undefined;
   /** Catch a running animation at touch-down, before axis intent is known. */
-  readonly captureOnPress?: boolean;
+  readonly captureOnPress?: boolean | (() => boolean);
+  /** Continue past the starting position, or start in reverse after catching motion. */
   readonly allowReverse?: boolean;
   /** Rightward navigation from this left-edge zone outranks content gestures. */
   readonly priorityLeftEdgeWidth?: number;
@@ -35,6 +38,7 @@ interface Candidate {
   readonly element: HTMLElement;
   readonly options: { current: HorizontalSwipeOptions };
   readonly priorityEdge: boolean;
+  readonly capturedOnPress: boolean;
 }
 
 interface Gesture {
@@ -48,7 +52,9 @@ interface Gesture {
   velocityDistance: number;
   velocityPeak: number;
   velocityPeakAt: number;
+  sourceVelocityPeakAt: number;
   velocity: number;
+  readonly velocitySamples: { distance: number; time: number }[];
   movedAt: number;
   frame: number | null;
 }
@@ -111,10 +117,15 @@ function suppressClick(element: HTMLElement) {
 function paint(current: Gesture) {
   current.frame = null;
   const options = current.owner?.options.current;
-  options?.onMove(current.distance, current.distance >= options.threshold);
+  if (!options) return;
+  const threshold =
+    typeof options.threshold === "function"
+      ? options.threshold()
+      : options.threshold;
+  options.onMove(current.distance, current.distance >= threshold);
 }
 
-function finish(commit: boolean) {
+function finish(commit: boolean, timestamp?: number) {
   const current = gesture;
   gesture = null;
   const capture = current?.capture ?? false;
@@ -126,20 +137,27 @@ function finish(commit: boolean) {
   if (!current) return;
   if (current.frame !== null) globalThis.cancelAnimationFrame(current.frame);
   for (const candidate of current.candidates) {
-    if (candidate !== current.owner && candidate.options.current.captureOnPress)
+    if (candidate !== current.owner && candidate.capturedOnPress)
       candidate.options.current.onEnd(false, 0, 0);
   }
   const options = current.owner?.options.current;
   if (!options) return;
   clickExpiry = globalThis.setTimeout(() => releaseClickSuppression?.(), 400);
   paint(current);
-  const velocity =
-    performance.now() - current.movedAt <= 100 ? current.velocity : 0;
+  const lastSample = current.velocitySamples.at(-1);
+  const sampleAge =
+    (options.velocityWindowMs ?? 0) > 0 && timestamp !== undefined && lastSample
+      ? timestamp - lastSample.time
+      : performance.now() - current.movedAt;
+  const velocity = sampleAge <= 100 ? current.velocity : 0;
   const committed =
     commit &&
     options.enabled &&
     velocity > -0.2 &&
-    (current.distance >= options.threshold ||
+    (current.distance >=
+      (typeof options.threshold === "function"
+        ? options.threshold()
+        : options.threshold) ||
       (options.flick === true &&
         current.distance >= FLICK_DISTANCE &&
         velocity >= FLICK_VELOCITY));
@@ -154,30 +172,57 @@ function additionalTouch(event: TouchEvent) {
   if (event.touches.length !== 1) cancel();
 }
 
-function trackVelocity(current: Gesture, distance: number) {
-  if (distance !== current.distance) {
-    const now = performance.now();
-    if (distance > current.velocityPeak) {
-      current.velocityPeak = distance;
-      current.velocityPeakAt = now;
-    }
-    const reversing = current.velocityPeak - distance >= VELOCITY_JITTER_PX;
-    const referenceDistance = reversing
-      ? current.velocityPeak
-      : current.velocityDistance;
-    const referenceTime = reversing ? current.velocityPeakAt : current.movedAt;
-    // Native WebViews interpolate tiny final moves as well as rounding release
-    // coordinates. Keep either from replacing the finger's forward velocity.
-    if (Math.abs(distance - referenceDistance) >= VELOCITY_JITTER_PX) {
-      current.velocity =
-        (distance - referenceDistance) / Math.max(1, now - referenceTime);
-      current.movedAt = now;
-      current.velocityDistance = distance;
-      current.velocityPeak = distance;
-      current.velocityPeakAt = now;
-    }
-    current.distance = distance;
+function sampledVelocity(
+  samples: Gesture["velocitySamples"],
+  distance: number,
+  timestamp: number,
+  windowMs: number
+) {
+  samples.push({ distance, time: timestamp });
+  while (samples.length > 1 && timestamp - samples[0]!.time > windowMs)
+    samples.shift();
+  const first = samples[0]!;
+  return (distance - first.distance) / Math.max(1, timestamp - first.time);
+}
+
+function trackVelocity(current: Gesture, distance: number, timestamp: number) {
+  if (distance === current.distance) return;
+  const now = performance.now();
+  if (distance > current.velocityPeak) {
+    current.velocityPeak = distance;
+    current.velocityPeakAt = now;
+    current.sourceVelocityPeakAt = timestamp;
   }
+  const windowMs = current.owner?.options.current.velocityWindowMs ?? 0;
+  const reversing = current.velocityPeak - distance >= VELOCITY_JITTER_PX;
+  const referenceDistance = reversing
+    ? current.velocityPeak
+    : current.velocityDistance;
+  const peakAt =
+    windowMs > 0 ? current.sourceVelocityPeakAt : current.velocityPeakAt;
+  const referenceTime = reversing ? peakAt : current.movedAt;
+  current.distance = distance;
+  // Native WebViews interpolate tiny final moves as well as rounding release
+  // coordinates. Keep either from replacing the finger's forward velocity.
+  if (Math.abs(distance - referenceDistance) < VELOCITY_JITTER_PX) return;
+  const samples = current.velocitySamples;
+  if (windowMs > 0 && !reversing) {
+    // WebKit may batch delivery and taper a flick's last few pixels. Use
+    // event times over a short window, rather than the last delivered pair.
+    current.velocity = sampledVelocity(samples, distance, timestamp, windowMs);
+  } else {
+    current.velocity =
+      (distance - referenceDistance) /
+      Math.max(1, (windowMs > 0 ? timestamp : now) - referenceTime);
+    // Reversing must cancel immediately, without older forward samples.
+    if (windowMs > 0)
+      samples.splice(0, samples.length, { distance, time: timestamp });
+  }
+  current.movedAt = now;
+  current.velocityDistance = distance;
+  current.velocityPeak = distance;
+  current.velocityPeakAt = now;
+  current.sourceVelocityPeakAt = timestamp;
 }
 
 function claimGesture(current: Gesture, deltaX: number, deltaY: number) {
@@ -188,10 +233,10 @@ function claimGesture(current: Gesture, deltaX: number, deltaY: number) {
         priorityEdge && options.current.enabled && deltaX > 0
     ) ??
     current.candidates.find(
-      ({ options }) =>
+      ({ options, capturedOnPress }) =>
         options.current.enabled &&
         (deltaX * options.current.direction > 0 ||
-          options.current.allowReverse === true)
+          (capturedOnPress && options.current.allowReverse === true))
     );
   if (
     !candidate?.priorityEdge &&
@@ -213,11 +258,10 @@ function claimGesture(current: Gesture, deltaX: number, deltaY: number) {
   if (absoluteDeltaX < deltaY * intentRatio) return;
   current.owner = candidate;
   suppressClick(current.owner.element);
-  if (!current.owner.options.current.captureOnPress)
-    current.owner.options.current.onStart?.();
+  if (!current.owner.capturedOnPress) current.owner.options.current.onStart?.();
 }
 
-function track(current: Gesture, touch: Touch) {
+function track(current: Gesture, touch: Touch, timestamp: number) {
   const deltaX = touch.clientX - current.x;
   const deltaY = Math.abs(touch.clientY - current.y);
   if (!current.owner) claimGesture(current, deltaX, deltaY);
@@ -226,7 +270,7 @@ function track(current: Gesture, touch: Touch) {
   const distance = current.owner.options.current.allowReverse
     ? delta
     : Math.max(0, delta);
-  trackVelocity(current, distance);
+  trackVelocity(current, distance, timestamp);
 }
 
 /** A long press/menu owns the remainder of its original touch sequence. */
@@ -262,7 +306,7 @@ function move(event: TouchEvent) {
     cancel();
     return;
   }
-  track(current, touch);
+  track(current, touch, event.timeStamp);
   if (gesture !== current || !current.owner) return;
   if (event.cancelable) event.preventDefault();
   current.frame ??= globalThis.requestAnimationFrame(() => paint(current));
@@ -280,8 +324,8 @@ function end(event: TouchEvent) {
   }
   // An end event cannot acquire a gesture: vertical scrolling or a tap must
   // have demonstrated horizontal intent while the finger was down.
-  if (current.owner) track(current, touch);
-  finish(true);
+  if (current.owner) track(current, touch, event.timeStamp);
+  finish(true, event.timeStamp);
 }
 
 function removeCandidate(candidate: Candidate | null) {
@@ -293,8 +337,7 @@ function removeCandidate(candidate: Candidate | null) {
   const index = gesture.candidates.indexOf(candidate);
   if (index >= 0) {
     gesture.candidates.splice(index, 1);
-    if (candidate.options.current.captureOnPress)
-      candidate.options.current.onEnd(false, 0, 0);
+    if (candidate.capturedOnPress) candidate.options.current.onEnd(false, 0, 0);
   }
   if (gesture.candidates.length === 0) cancel();
 }
@@ -343,7 +386,9 @@ export function useHorizontalSwipe(
         velocityDistance: 0,
         velocityPeak: 0,
         velocityPeakAt: performance.now(),
+        sourceVelocityPeakAt: event.timeStamp,
         velocity: 0,
+        velocitySamples: [{ distance: 0, time: event.timeStamp }],
         movedAt: performance.now(),
         frame: null,
       };
@@ -365,13 +410,19 @@ export function useHorizontalSwipe(
       });
       globalThis.addEventListener("blur", cancel);
     }
+    const captureOnPress = latest.current.captureOnPress;
+    const capturedOnPress =
+      typeof captureOnPress === "function"
+        ? captureOnPress()
+        : captureOnPress === true;
     const next = {
       element: event.currentTarget,
       options: latest,
       priorityEdge,
+      capturedOnPress,
     };
     candidate.current = next;
     gesture.candidates.push(next);
-    if (latest.current.captureOnPress) latest.current.onStart?.();
+    if (capturedOnPress) latest.current.onStart?.();
   }, []);
 }

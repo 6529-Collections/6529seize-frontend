@@ -4,6 +4,8 @@ import { useCallback, useSyncExternalStore } from "react";
 import type { ApiDrop } from "@/generated/models/ApiDrop";
 import { useAuth } from "@/components/auth/Auth";
 import { canReplyFromSession } from "@/helpers/waves/drop-reply-eligibility";
+import { ApiDropType } from "@/generated/models/ApiDropType";
+import { useWavesWritesPaused } from "@/hooks/useWavesMovePhase";
 
 const EDIT_WINDOW_MS = 5 * 60_000;
 const getServerSnapshot = () => false;
@@ -37,10 +39,17 @@ export function useDropEditWindow(drop: ApiDrop, isAuthor: boolean): boolean {
     },
     [deadline, exempt, isAuthor]
   );
-  const withinEditWindow = useSyncExternalStore(
+  const inWindow = useSyncExternalStore(
     subscribe,
     getSnapshot,
     getServerSnapshot
   );
-  return hasProfileSession && !drop.id.startsWith("temp-") && withinEditWindow;
+  // Once its wave moves, 6529.io takes no edit of an entry or of a post
+  // with a poll: the poll footer says why for the poll.
+  const editPaused =
+    useWavesWritesPaused() &&
+    (!!drop.poll || drop.drop_type !== ApiDropType.Chat);
+  return (
+    hasProfileSession && !drop.id.startsWith("temp-") && inWindow && !editPaused
+  );
 }

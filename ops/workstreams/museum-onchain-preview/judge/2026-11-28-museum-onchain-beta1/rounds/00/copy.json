@@ -1,0 +1,562 @@
+{
+  "rubric_version": "fe-polish-judge/2.0",
+  "candidate": "c4c5ed0120",
+  "coverage": [
+    {
+      "route": "/museum/network-onchain",
+      "state": "default",
+      "viewport": "1440x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/text/index-1440x1000.txt"
+    },
+    {
+      "route": "/museum/network-onchain",
+      "state": "default",
+      "viewport": "820x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/text/index-820x1000.txt"
+    },
+    {
+      "route": "/museum/network-onchain",
+      "state": "default",
+      "viewport": "390x844",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/text/index-390x844.txt"
+    },
+    {
+      "route": "/museum/network-onchain/texts",
+      "state": "default",
+      "viewport": "1440x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/text/texts-1440x1000.txt"
+    },
+    {
+      "route": "/museum/network-onchain/texts",
+      "state": "default",
+      "viewport": "820x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/text/texts-820x1000.txt"
+    },
+    {
+      "route": "/museum/network-onchain/texts",
+      "state": "default",
+      "viewport": "390x844",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/text/texts-390x844.txt"
+    },
+    {
+      "route": "/museum/network-onchain/records/0x31319b05e3ca5dfcb48fcf40eb1ccfd8bdb74de165cb83869021e9e93ad71290",
+      "state": "default",
+      "viewport": "1440x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/text/record-work-1440x1000.txt"
+    },
+    {
+      "route": "/museum/network-onchain/records/0x31319b05e3ca5dfcb48fcf40eb1ccfd8bdb74de165cb83869021e9e93ad71290",
+      "state": "default",
+      "viewport": "820x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/text/record-work-820x1000.txt"
+    },
+    {
+      "route": "/museum/network-onchain/records/0x31319b05e3ca5dfcb48fcf40eb1ccfd8bdb74de165cb83869021e9e93ad71290",
+      "state": "default",
+      "viewport": "390x844",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/text/record-work-390x844.txt"
+    },
+    {
+      "route": "/museum/network-onchain/records/0x65869cc503cc5fb4de77f15fd68b1c74515ec239b4f88cecc61eb6b820824817",
+      "state": "default",
+      "viewport": "1440x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/text/record-work-portrait-1440x1000.txt"
+    },
+    {
+      "route": "/museum/network-onchain/records/0x65869cc503cc5fb4de77f15fd68b1c74515ec239b4f88cecc61eb6b820824817",
+      "state": "default",
+      "viewport": "820x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/text/record-work-portrait-820x1000.txt"
+    },
+    {
+      "route": "/museum/network-onchain/records/0x65869cc503cc5fb4de77f15fd68b1c74515ec239b4f88cecc61eb6b820824817",
+      "state": "default",
+      "viewport": "390x844",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/text/record-work-portrait-390x844.txt"
+    },
+    {
+      "route": "/museum/network-onchain/records/0xca2d2a9343ca8ae989c46aabbbf4cd3783944214cb65cf7307bf388a0b37d2da",
+      "state": "default",
+      "viewport": "1440x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/text/record-work-noimage-1440x1000.txt"
+    },
+    {
+      "route": "/museum/network-onchain/records/0xca2d2a9343ca8ae989c46aabbbf4cd3783944214cb65cf7307bf388a0b37d2da",
+      "state": "default",
+      "viewport": "820x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/text/record-work-noimage-820x1000.txt"
+    },
+    {
+      "route": "/museum/network-onchain/records/0xca2d2a9343ca8ae989c46aabbbf4cd3783944214cb65cf7307bf388a0b37d2da",
+      "state": "default",
+      "viewport": "390x844",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/text/record-work-noimage-390x844.txt"
+    },
+    {
+      "route": "/museum/network-onchain/records/0x9c14ef75f511dd4e936931bd24cc8253a2fcd2b82bfdb8ddc586147a6afecd51",
+      "state": "default",
+      "viewport": "1440x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/text/record-artist-1440x1000.txt"
+    },
+    {
+      "route": "/museum/network-onchain/records/0x9c14ef75f511dd4e936931bd24cc8253a2fcd2b82bfdb8ddc586147a6afecd51",
+      "state": "default",
+      "viewport": "820x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/text/record-artist-820x1000.txt"
+    },
+    {
+      "route": "/museum/network-onchain/records/0x9c14ef75f511dd4e936931bd24cc8253a2fcd2b82bfdb8ddc586147a6afecd51",
+      "state": "default",
+      "viewport": "390x844",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/text/record-artist-390x844.txt"
+    },
+    {
+      "route": "/museum/network-onchain/records/0x660601ba82f5de584629bb9d5f4fa3bc77a8fa149fab40bd9204c75330e6e171",
+      "state": "default",
+      "viewport": "1440x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/text/record-object-1440x1000.txt"
+    },
+    {
+      "route": "/museum/network-onchain/records/0x660601ba82f5de584629bb9d5f4fa3bc77a8fa149fab40bd9204c75330e6e171",
+      "state": "default",
+      "viewport": "820x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/text/record-object-820x1000.txt"
+    },
+    {
+      "route": "/museum/network-onchain/records/0x660601ba82f5de584629bb9d5f4fa3bc77a8fa149fab40bd9204c75330e6e171",
+      "state": "default",
+      "viewport": "390x844",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/text/record-object-390x844.txt"
+    },
+    {
+      "route": "/museum/network-onchain/records/0x27ef6b7d3082c4ca26fc1cbab18ef8ba7066658bd07f7a482573d968fce4db88",
+      "state": "default",
+      "viewport": "1440x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/text/record-digital-object-1440x1000.txt"
+    },
+    {
+      "route": "/museum/network-onchain/records/0x27ef6b7d3082c4ca26fc1cbab18ef8ba7066658bd07f7a482573d968fce4db88",
+      "state": "default",
+      "viewport": "820x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/text/record-digital-object-820x1000.txt"
+    },
+    {
+      "route": "/museum/network-onchain/records/0x27ef6b7d3082c4ca26fc1cbab18ef8ba7066658bd07f7a482573d968fce4db88",
+      "state": "default",
+      "viewport": "390x844",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/text/record-digital-object-390x844.txt"
+    },
+    {
+      "route": "/museum/network-onchain/records/0xc81ac531cb09ca290458992c05dd822c115e38a09d196513f8dc5a736bd02b03",
+      "state": "default",
+      "viewport": "1440x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/text/record-relation-1440x1000.txt"
+    },
+    {
+      "route": "/museum/network-onchain/records/0xc81ac531cb09ca290458992c05dd822c115e38a09d196513f8dc5a736bd02b03",
+      "state": "default",
+      "viewport": "820x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/text/record-relation-820x1000.txt"
+    },
+    {
+      "route": "/museum/network-onchain/records/0xc81ac531cb09ca290458992c05dd822c115e38a09d196513f8dc5a736bd02b03",
+      "state": "default",
+      "viewport": "390x844",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/text/record-relation-390x844.txt"
+    },
+    {
+      "route": "/museum/network-onchain/records/0xb75094e65e53cf03c43558ca8c5772bcf0eb6b577b5bc34d0387bcc2ba771512",
+      "state": "default",
+      "viewport": "1440x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/text/record-rights-1440x1000.txt"
+    },
+    {
+      "route": "/museum/network-onchain/records/0xb75094e65e53cf03c43558ca8c5772bcf0eb6b577b5bc34d0387bcc2ba771512",
+      "state": "default",
+      "viewport": "820x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/text/record-rights-820x1000.txt"
+    },
+    {
+      "route": "/museum/network-onchain/records/0xb75094e65e53cf03c43558ca8c5772bcf0eb6b577b5bc34d0387bcc2ba771512",
+      "state": "default",
+      "viewport": "390x844",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/text/record-rights-390x844.txt"
+    },
+    {
+      "route": "/museum/network-onchain/records/0x5d1c1d501d1fd3c522748bb04d249bf6cded2a59e952223390312a62313503ed",
+      "state": "default",
+      "viewport": "1440x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/text/record-decision-1440x1000.txt"
+    },
+    {
+      "route": "/museum/network-onchain/records/0x5d1c1d501d1fd3c522748bb04d249bf6cded2a59e952223390312a62313503ed",
+      "state": "default",
+      "viewport": "820x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/text/record-decision-820x1000.txt"
+    },
+    {
+      "route": "/museum/network-onchain/records/0x5d1c1d501d1fd3c522748bb04d249bf6cded2a59e952223390312a62313503ed",
+      "state": "default",
+      "viewport": "390x844",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/text/record-decision-390x844.txt"
+    },
+    {
+      "route": "/museum/network-onchain/records/0xab30738b6d04e421c7d674ac0bb251c77c4aa9963b35da8847310a68908d5ed8",
+      "state": "default",
+      "viewport": "1440x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/text/record-observation-1440x1000.txt"
+    },
+    {
+      "route": "/museum/network-onchain/records/0xab30738b6d04e421c7d674ac0bb251c77c4aa9963b35da8847310a68908d5ed8",
+      "state": "default",
+      "viewport": "820x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/text/record-observation-820x1000.txt"
+    },
+    {
+      "route": "/museum/network-onchain/records/0xab30738b6d04e421c7d674ac0bb251c77c4aa9963b35da8847310a68908d5ed8",
+      "state": "default",
+      "viewport": "390x844",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/text/record-observation-390x844.txt"
+    },
+    {
+      "route": "/museum/network-onchain/records/0x7c4f3fef02861d9e5d0e4d4508e2a08905d8e69161b4eb511b27301ff2598964",
+      "state": "default",
+      "viewport": "1440x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/text/record-declaration-1440x1000.txt"
+    },
+    {
+      "route": "/museum/network-onchain/records/0x7c4f3fef02861d9e5d0e4d4508e2a08905d8e69161b4eb511b27301ff2598964",
+      "state": "default",
+      "viewport": "820x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/text/record-declaration-820x1000.txt"
+    },
+    {
+      "route": "/museum/network-onchain/records/0x7c4f3fef02861d9e5d0e4d4508e2a08905d8e69161b4eb511b27301ff2598964",
+      "state": "default",
+      "viewport": "390x844",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/text/record-declaration-390x844.txt"
+    },
+    {
+      "route": "/museum/network-onchain/records/0xdf7210988d05711157492a2ba0358cd9d3b8c424a6bffd98dbb9ba6b7a9c1521",
+      "state": "default",
+      "viewport": "1440x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/text/record-text-essay-1440x1000.txt"
+    },
+    {
+      "route": "/museum/network-onchain/records/0xdf7210988d05711157492a2ba0358cd9d3b8c424a6bffd98dbb9ba6b7a9c1521",
+      "state": "default",
+      "viewport": "820x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/text/record-text-essay-820x1000.txt"
+    },
+    {
+      "route": "/museum/network-onchain/records/0xdf7210988d05711157492a2ba0358cd9d3b8c424a6bffd98dbb9ba6b7a9c1521",
+      "state": "default",
+      "viewport": "390x844",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/text/record-text-essay-390x844.txt"
+    },
+    {
+      "route": "/museum/network-onchain/records/0x958cf32f4402d4bd580ebd1357016522b88baf58d639288486d6f6a2e52bd97a",
+      "state": "default",
+      "viewport": "1440x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/text/record-text-short-1440x1000.txt"
+    },
+    {
+      "route": "/museum/network-onchain/records/0x958cf32f4402d4bd580ebd1357016522b88baf58d639288486d6f6a2e52bd97a",
+      "state": "default",
+      "viewport": "820x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/text/record-text-short-820x1000.txt"
+    },
+    {
+      "route": "/museum/network-onchain/records/0x958cf32f4402d4bd580ebd1357016522b88baf58d639288486d6f6a2e52bd97a",
+      "state": "default",
+      "viewport": "390x844",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/text/record-text-short-390x844.txt"
+    }
+  ],
+  "dimensions": {
+    "J07": {
+      "score": 7,
+      "evidence": [
+        "evidence/text/index-1440x1000.txt",
+        "evidence/text/record-work-noimage-1440x1000.txt",
+        "evidence/text/record-observation-1440x1000.txt"
+      ],
+      "findings": [
+        "E-001",
+        "E-002",
+        "E-003",
+        "E-004",
+        "E-005",
+        "E-006",
+        "E-007",
+        "E-008",
+        "E-009"
+      ],
+      "note": "Counts and statuses are true and the hero is plain, but machine identifiers, catalogue jargon, a status contradiction and thin record pages hold copy at competent."
+    },
+    "J12": {
+      "score": 8,
+      "evidence": [
+        "evidence/text/texts-1440x1000.txt",
+        "evidence/text/texts-390x844.txt"
+      ],
+      "findings": [
+        "E-006"
+      ],
+      "note": "en-US only; dates and numbers follow US format; 'Texts appear in the language the Museum published them in' is a clear notice; page text is identical across viewports with no wrapping breakage seen."
+    }
+  },
+  "checks": {
+    "I1": "pass",
+    "I2": "pass",
+    "I3": "pass"
+  },
+  "findings": [
+    {
+      "id": "E-001",
+      "targets": [
+        "J07",
+        "I3"
+      ],
+      "severity": "P2",
+      "status": "open",
+      "where": "all record routes · default · all viewports · en-US",
+      "evidence": "evidence/text/record-work-1440x1000.txt",
+      "observation": "Every record page opens with 'Verified: these are the exact bytes the Museum recorded on-chain, and they match its IPFS content ID.' The bytes live on IPFS; only the hash and content ID are stored in the registry. Text pages use the more accurate 'the record's bytes match the hash on-chain' but as a run-on 'match..., and they match..., and ... match' sentence.",
+      "consequence": "A visitor learns that the chain holds the record itself, which the index page's own 'How this is checked' contradicts; reviewers trust the page less.",
+      "change": "Use one accurate sentence on every record: 'Verified: this record matches the hash the Museum stored in the registry and its IPFS content ID.' For texts add 'The text also matches its SHA-256.'",
+      "acceptance_check": "No record page says the bytes are 'on-chain'; the verification sentence is short and agrees with How this is checked.",
+      "admission": "baseline",
+      "reopen_reason": null
+    },
+    {
+      "id": "E-002",
+      "targets": [
+        "J07",
+        "I1"
+      ],
+      "severity": "P2",
+      "status": "open",
+      "where": "/museum/network-onchain/texts and /museum/network-onchain · default · all viewports · en-US",
+      "evidence": "evidence/text/texts-1440x1000.txt",
+      "observation": "Texts groups 'ACCESSION: Conflict at Its Edges accession 6529NM.2026.002 (12)' and a separate 'PROPOSED GIFT: Conflict at Its Edges (24)' coexist, while the index lists the five Conflict at Its Edges photographs as works in the collection under accession .002.",
+      "consequence": "Visitors cannot tell whether Conflict at Its Edges is accessioned or still proposed; the two pages disagree on status.",
+      "change": "Label the second group by what the texts are ('Conflict at Its Edges: acquisition proposal texts') or retitle 'Proposed gift' to the record's actual status; make index and texts agree.",
+      "acceptance_check": "'Proposed' is absent or explained as a past stage, and the texts page and index state the same status for Conflict at Its Edges.",
+      "admission": "baseline",
+      "reopen_reason": null
+    },
+    {
+      "id": "E-003",
+      "targets": [
+        "J07",
+        "I2"
+      ],
+      "severity": "P2",
+      "status": "open",
+      "where": "record-work, record-work-noimage, record-object, record-decision, record-declaration, index · default · all viewports · en-US",
+      "evidence": "evidence/text/record-work-noimage-1440x1000.txt",
+      "observation": "Machine strings appear in reading fields: Token 'eip155:1/erc721:0xa7d8...bd270/100000031', Contract and Previous registry as CAIP-10 strings, Decision statement 'acceptance date: 2026-08-01T22:55:00Z' with seven object numbers in a row, Files 'Derivative, image/webp, 510,514 bytes', 'Museum repository commit 92966f2836eb', Museum IDs like 6529NM-WAVE-OBS-2026-08-08-001.",
+      "consequence": "Reading fields carry identifiers a visitor cannot parse, next to plain facts, so the label hierarchy flattens.",
+      "change": "Show the token as 'Ethereum, Art Blocks contract 0xa7d8...d270, token 100000031' with the raw string behind Copy; format dates as 'Aug 1, 2026'; say 'Image (WebP), 499 KB'; move Museum ID and commit to the on-chain facts block.",
+      "acceptance_check": "No reading field shows an eip155 string or ISO timestamp; raw identifiers live in the on-chain facts block or a Copy control.",
+      "admission": "baseline",
+      "reopen_reason": null
+    },
+    {
+      "id": "E-004",
+      "targets": [
+        "J07"
+      ],
+      "severity": "P2",
+      "status": "open",
+      "where": "record-observation, record-declaration, record-relation · default · all viewports · en-US",
+      "evidence": "evidence/text/record-observation-1440x1000.txt",
+      "observation": "The status observation page says only 'Method: Signed drop read back from the 6529 API; What was observed: Page on 6529.io; Observed: Aug 8, 2026' and its title 'Status observation, Aug 8, 2026' never says what status. The registry declaration page's About block is empty (name, contract, namespace appear only on the index). The relation page has a heading but no plain sentence.",
+      "consequence": "These records are opened to be read and give almost nothing; the declaration page, which a reviewer follows from the index, shows no declaration.",
+      "change": "Title observations by subject and result ('Status of the Keys and Gates drop, Aug 8, 2026'); show the observed target as a link and what was found; show the declaration's name, contract, namespace and previous registry on its own page; add a plain sentence to relations.",
+      "acceptance_check": "Each of the three pages answers what, about what, and result in its first screen.",
+      "admission": "baseline",
+      "reopen_reason": null
+    },
+    {
+      "id": "E-005",
+      "targets": [
+        "J07"
+      ],
+      "severity": "P2",
+      "status": "open",
+      "where": "/museum/network-onchain/records/0xca2d... (CENTURY #31) · default · all viewports · en-US",
+      "evidence": "evidence/text/record-work-noimage-1440x1000.txt",
+      "observation": "Under 'Documented by' the page says 'Catalogued in the Museum's records; not published as images in this registry' and lists 'CENTURY #31 official Art Blocks still', 'Casey retained preservation evidence manifest' and 'Casey token-linked metadata source', after the lead says no still image is published. 'Registry' is used for the page's whole source without introduction.",
+      "consequence": "Contradictory and internal-sounding; working file names read as record titles.",
+      "change": "Say 'The Museum presents this work through its live generator, not as a still image.' Drop or rewrite the helper line; give documents readable titles or group them under 'Source files'.",
+      "acceptance_check": "The no-image note appears once, and no related-record title begins with a first name alone.",
+      "admission": "baseline",
+      "reopen_reason": null
+    },
+    {
+      "id": "E-006",
+      "targets": [
+        "J07"
+      ],
+      "severity": "P2",
+      "status": "open",
+      "where": "/museum/network-onchain/texts and record-text-essay · default · all viewports · en-US",
+      "evidence": "evidence/text/texts-1440x1000.txt",
+      "observation": "Text type labels are coarse and uneven: 'Alt text', 'Chronology' and 'Accession certificate' are all 'Report'; 'Casey REAS accession package' is 'Policy'; 'Essay · Conflict at its edges' repeats the title row above it. Casey REAS and Casey Reas alternate. On the essay page the heading is 'The System in Seven States' but the body begins with its own title 'Casey Reas in the 6529 Network Museum'.",
+      "consequence": "Listings are harder to scan and the page headline and the first line of text disagree.",
+      "change": "Type labels from the record's real kind (Alt text, Chronology, Certificate); drop repeated subtitles; one spelling of the artist's name; show the essay's own title once or explain the series title.",
+      "acceptance_check": "Labels name the actual text kind, and no row repeats its title as its type line.",
+      "admission": "baseline",
+      "reopen_reason": null
+    },
+    {
+      "id": "E-007",
+      "targets": [
+        "J07",
+        "I3"
+      ],
+      "severity": "P2",
+      "status": "open",
+      "where": "/museum/network-onchain · default · all viewports · en-US",
+      "evidence": "evidence/text/index-1440x1000.txt",
+      "observation": "How this is checked says records are 'in the 6529 provenance profile, version 1' and the registry is named 'catalog registry, profile v1 (Sepolia test)', while the declaration's Profile row reads PRV_PROFILE_V1.1. A check reads 'owned by the Museum's test Safe' with no explanation of Safe. The 589 total and 'Release 1: 403 records and 186 texts' are not related in words.",
+      "consequence": "Reviewers cannot tell which profile version was verified; jargon (Safe, Keccak-256) goes unexplained.",
+      "change": "State 'profile version 1.1' consistently; say 'a multi-signature wallet (Safe) controlled by the Museum'; add '403 records plus 186 texts make the 589'.",
+      "acceptance_check": "One profile version string across the page; Safe is glossed once.",
+      "admission": "baseline",
+      "reopen_reason": null
+    },
+    {
+      "id": "E-008",
+      "targets": [
+        "J07"
+      ],
+      "severity": "P3",
+      "status": "open",
+      "where": "record-work, record-work-portrait · default · all viewports · en-US",
+      "evidence": "evidence/text/record-work-portrait-1440x1000.txt",
+      "observation": "The credit line appears twice (lead and Credit line row); the licence appears three times; 'Status: Active' and 'Source of statement: Stated by the Museum' repeat on every page; Keys and Gates appears twice under Part of; the portrait work shows 'Medium: photographic submission', 'Note on the medium: final technical and identity state unverified' and 'Credit line: Not recorded'.",
+      "consequence": "Padding and thin source fragments dilute the label hierarchy.",
+      "change": "Show the credit line once; hide Status when Active; merge duplicate relations; rewrite the note ('The final technical state and the identity of the photographer have not been verified').",
+      "acceptance_check": "Each fact appears once per page on work records.",
+      "admission": "baseline",
+      "reopen_reason": null
+    },
+    {
+      "id": "E-009",
+      "targets": [
+        "J07"
+      ],
+      "severity": "P2",
+      "status": "open",
+      "where": "/museum/network-onchain · default · all viewports · en-US",
+      "evidence": "evidence/text/index-1440x1000.txt",
+      "observation": "Section and chip labels use catalogue jargon as primary words: 'Casey Reas accession 6529NM.2026.001' is the first navigation chip and group heading, plus 'Accession lots', 'Accessioned objects', 'Media references', 'Gift acceptances'. 'Accession decision: Accession lot 6529NM.2026.001' is a headline-level record name.",
+      "consequence": "A general visitor meets an accession number before a plain description, with no glossed vocabulary.",
+      "change": "Lead with 'Casey Reas: seven generative works (accession 6529NM.2026.001)'; add one gloss sentence under Collection explaining accession; rename 'Accession lots' to 'Gift lots'.",
+      "acceptance_check": "The first nav chip and group heading name the donor or artist in plain words, with the accession number secondary.",
+      "admission": "baseline",
+      "reopen_reason": null
+    }
+  ],
+  "preserve": [
+    "Test-registry banner on every page: 'Not the Museum's record on Ethereum mainnet'",
+    "Index hero: true counts (13 in the collection, 16 selected, 186 texts, 589 of 589) in plain sentences",
+    "'How this is checked' sequence, six named checks, and block/time line with Etherscan link",
+    "Honest no-image note for generative works, and 'Not established in the Museum's record' / 'No reuse terms are stated' wording",
+    "Plain 'Verified' vocabulary and the separate On-chain facts block",
+    "Texts page grouped by Museum folder with the language notice"
+  ]
+}

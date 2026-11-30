@@ -6,6 +6,11 @@ import { animate } from "framer-motion";
 import { useHorizontalSwipe } from "@/hooks/useHorizontalSwipe";
 import { MOTION_SPRINGS } from "@/lib/motion/springs";
 import {
+  beginPhoneBackGesture,
+  canCatchPhoneBackGesture,
+  type PhoneBackGesture,
+} from "@/lib/motion/phone-navigation-registry";
+import {
   navigateAfterWaveSwipe,
   runWaveNavigationTransition,
   skipWaveNavigationTransition,
@@ -21,6 +26,7 @@ interface UseWaveListSwipeBackArgs {
   readonly onSwipeBack: () => void;
   readonly targetScreen?: WaveScreen | undefined;
   readonly edgeSwipeBack?: boolean;
+  readonly includeHeader?: boolean;
 }
 
 export function useWaveListSwipeBack<T extends HTMLElement = HTMLDivElement>({
@@ -30,17 +36,21 @@ export function useWaveListSwipeBack<T extends HTMLElement = HTMLDivElement>({
   onSwipeBack,
   targetScreen,
   edgeSwipeBack = false,
+  includeHeader = false,
 }: UseWaveListSwipeBackArgs) {
   const ref = useRef<T>(null);
   const surface = useRef<HTMLElement | null>(null);
   const width = useRef(0);
   const position = useRef(0);
   const origin = useRef(0);
+  const phoneGesture = useRef<PhoneBackGesture | null>(null);
+  const intentStarted = useRef(false);
   const animation = useRef<Animation | ReturnType<typeof animate> | null>(null);
   const settling = useRef(false);
   const generation = useRef(0);
   const navigate = useRef(onSwipeBack);
   const useSpring = edgeSwipeBack && targetScreen === "list";
+  const movesWholePage = targetScreen === "list" || includeHeader;
   useLayoutEffect(() => {
     navigate.current = onSwipeBack;
   });
@@ -48,41 +58,80 @@ export function useWaveListSwipeBack<T extends HTMLElement = HTMLDivElement>({
     {
       enabled,
       direction: 1,
-      threshold: 100,
+      threshold: () =>
+        (width.current || globalThis.innerWidth) / 2 - origin.current,
       // Recognize a rightward thumb arc before the browser starts a scroll.
       // Reply retains the recognizer's narrower default direction cone.
       intentRatio: 1.2,
       flick: true,
+      velocityWindowMs: 120,
+      // Promoting the chat to a transformed layer on touch-down can interrupt
+      // WebKit scrolling. Prepare it on Back intent unless it is already moving.
+      captureOnPress: () =>
+        includeHeader &&
+        (canCatchPhoneBackGesture() ||
+          (useSpring && animation.current !== null && position.current > 0)),
+      allowReverse: true,
       priorityLeftEdgeWidth: edgeSwipeBack ? LEFT_EDGE_WIDTH : 0,
       onStart: () => {
+        intentStarted.current = false;
+        phoneGesture.current = beginPhoneBackGesture();
+        if (phoneGesture.current) {
+          width.current = phoneGesture.current.width;
+          origin.current = phoneGesture.current.origin;
+          return;
+        }
         const previousAnimation = animation.current;
         animation.current = null;
         if (previousAnimation && "stop" in previousAnimation)
           previousAnimation.stop();
         else previousAnimation?.cancel();
         origin.current = useSpring ? position.current : 0;
-        // Live returns to Waves move the header with the conversation. Keep
-        // Feed's existing snapshot handoff on its original content surface.
-        surface.current =
-          targetScreen === "list"
-            ? (ref.current?.closest<HTMLElement>("[data-wave-swipe-page]") ??
-              ref.current)
-            : ref.current;
+        // Feed's snapshot handoff still uses its original content surface.
+        surface.current = movesWholePage
+          ? (ref.current?.closest<HTMLElement>("[data-wave-swipe-page]") ??
+            ref.current)
+          : ref.current;
         const measuredWidth =
           surface.current?.getBoundingClientRect().width ?? 0;
         width.current =
           measuredWidth > 0 ? measuredWidth : globalThis.innerWidth;
         surface.current?.style.setProperty("will-change", "transform");
-        onIntentStart?.();
       },
       onMove: (distance) => {
-        position.current = Math.min(origin.current + distance, width.current);
+        if (!intentStarted.current) {
+          intentStarted.current = true;
+          const input = document.activeElement;
+          if (
+            input instanceof HTMLElement &&
+            (input.matches("input, textarea") || input.isContentEditable)
+          )
+            input.blur();
+          onIntentStart?.();
+        }
+        if (phoneGesture.current) {
+          phoneGesture.current.move(distance);
+          return;
+        }
+        position.current = Math.max(
+          0,
+          Math.min(origin.current + distance, width.current)
+        );
         surface.current?.style.setProperty(
           "transform",
           `translate3d(${position.current}px, 0, 0)`
         );
       },
       onEnd: (committed, distance, velocity) => {
+        const shouldNavigate = committed && enabled;
+        const nativeGesture = phoneGesture.current;
+        phoneGesture.current = null;
+        if (nativeGesture) {
+          nativeGesture.end(shouldNavigate, velocity, () =>
+            navigateAfterWaveSwipe(navigate.current)
+          );
+          return;
+        }
         const element = surface.current;
         if (!element) return;
         const reducedMotion = globalThis.matchMedia(
@@ -103,7 +152,7 @@ export function useWaveListSwipeBack<T extends HTMLElement = HTMLDivElement>({
           (!useSpring && typeof element.animate !== "function")
         ) {
           cleanup();
-          if (committed && enabled) navigateAfterWaveSwipe(navigate.current);
+          if (shouldNavigate) navigateAfterWaveSwipe(navigate.current);
           return;
         }
         settling.current = committed;
@@ -135,7 +184,10 @@ export function useWaveListSwipeBack<T extends HTMLElement = HTMLDivElement>({
           return;
         }
         const destination = committed ? width.current : 0;
-        const start = Math.min(origin.current + distance, width.current);
+        const start = Math.max(
+          0,
+          Math.min(origin.current + distance, width.current)
+        );
         let navigated = false;
         const finishNavigation = () => {
           if (navigated || generation.current !== releasedGeneration) return;
@@ -158,7 +210,7 @@ export function useWaveListSwipeBack<T extends HTMLElement = HTMLDivElement>({
           : element.animate(
               [
                 {
-                  transform: `translate3d(${Math.min(distance, width.current)}px, 0, 0)`,
+                  transform: `translate3d(${start}px, 0, 0)`,
                 },
                 { transform: `translate3d(${destination}px, 0, 0)` },
               ],
@@ -208,7 +260,7 @@ export function useWaveListSwipeBack<T extends HTMLElement = HTMLDivElement>({
       element?.style.removeProperty("transform");
       element?.style.removeProperty("will-change");
     };
-  }, [enabled, scope, targetScreen]);
+  }, [enabled, movesWholePage, scope, targetScreen]);
 
   const onTouchStart = useCallback(
     (event: TouchEvent<HTMLElement>) => {

@@ -107,6 +107,21 @@ links and images do not open or load separately. Long previews end with an
 ellipsis. Custom emojis render inline at a compact size, while code keeps emoji
 shortcodes literal.
 
+Use the pin icon on a chat row in the encrypted inbox or sidebar to keep the
+chat above unpinned chats. When a row shows a timestamp, the pin sits just to
+its left. On desktop, hover the row or tab to the icon. On a touchscreen,
+tap the icon. Select the filled pin to unpin the chat. **Chat info**
+also has **Pin to top** and **Unpin chat**. Your pin follows the direct
+conversation when it continues in a new encryption session. Pins sync privately
+to your other trusted devices after they connect. If encrypted sync is off, the
+pin is saved on this device until sync is available.
+
+Drag a pinned chat row to move it among your pins. On a touchscreen, hold
+briefly, then drag vertically. With a keyboard, focus the chat, press Space,
+move it with the arrow keys, then press Space again to save. Press Escape to
+cancel. New pins and re-pins go to the bottom. Your order syncs privately to
+your trusted devices and is included in encrypted backup when enabled.
+
 On mobile web and in the app, open **+** beside the message input for **Attach**,
 **Poll** when available, and **GIF**. The tray opens below the input and closes
 when you pick an action, start typing, or tap outside it. On desktop, these
@@ -272,8 +287,11 @@ Select **Direct Message** on someone’s profile or profile card to open
 chat** for an existing encrypted conversation or **Start chat** for a new one.
 Opening the composer creates no conversation.
 
-In the 6529 app, the back arrow to the left of the chat avatar returns to the
-encrypted messages list. It stays visible on iPad in portrait and landscape.
+In the 6529 app, the back arrow to the left of the chat avatar (and a swipe
+to the right) returns to the list you opened the chat from: **Messages** or the
+encrypted messages list. A chat opened another way, such as from a profile or a
+link, returns to the encrypted messages list. The arrow stays visible on iPad
+in portrait and landscape.
 
 1. Select **+** beside **Messages** to open **New message** at `/messages/new`.
    On desktop, the chat list stays beside the form.
@@ -691,8 +709,9 @@ restore it on a new device.
   exists, closing the dialog doesn't stop the upload.
 - What is backed up: messages you have on this device (text, edits,
   deletions, reactions, notices), the chat names and members needed to show
-  them, and references to attachments with their keys. Never the device's
-  encryption state; a new device always joins chats as a new device.
+  them, references to attachments with their keys, and the pins saved on
+  this device. A fresh device restores this inbox state with the backup
+  and joins chats using its own encryption keys.
 - Backups are incremental: after a change the device uploads only what
   changed, about 30 seconds later. **Back up now** uploads immediately and
   then shows "Backup is up to date." in the status line for a few seconds.
@@ -750,6 +769,14 @@ restore it on a new device.
 
 - Unread and mention counts appear on encrypted chats and count toward the
   Messages badge.
+- **Read sync across your own devices.** Reading an encrypted chat on one of
+  your devices marks it read on your other devices too, usually within a
+  minute. Your devices share read positions through a hidden encrypted chat
+  that only your own devices are in; 6529 cannot read it. A device joins once
+  it runs the current version and its wallet is trusted on your other devices
+  (see [Device trust](#device-trust)); a device added very recently can take a
+  few minutes longer. Encrypted backups include read positions, so a restore
+  brings them back. The bell and app-icon badge work as before.
 - Phone message pushes use title **New encrypted message** and body
   **Open 6529 Mobile to view** in production or **Open 6529 Staging to view**
   on staging. Invitation pushes say that you were added to an encrypted chat.
@@ -998,7 +1025,8 @@ menu remain available. Pending, unsent, deleted and unreadable messages, notices
 and read-only conversations do not offer swipe to reply. Links, media controls and text selection keep their own interactions.
 
 In the native app, swipe right across conversation content to return to the
-Encrypted messages list, or use the existing Back control. Reverse below the
+same list as the Back control: **Messages** for a chat opened there, otherwise
+the Encrypted messages list. Reverse below the
 gesture threshold before release to cancel the return. Vertical scrolling
 and multi-touch do not trigger the shortcut. Reduced motion removes the added
 settling animation.

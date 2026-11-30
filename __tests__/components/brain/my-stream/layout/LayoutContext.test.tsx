@@ -1,4 +1,5 @@
-import React, { useEffect, useRef } from "react";
+import PhoneListLayoutProvider from "@/components/mobile-navigation/PhoneListLayoutProvider";
+import React, { StrictMode, useCallback, useEffect, useRef } from "react";
 import { act, render, screen, waitFor } from "@testing-library/react";
 import {
   LayoutProvider,
@@ -77,6 +78,75 @@ function TestComponent() {
   );
 }
 
+function ScopedHeaderProbe({
+  name,
+  height,
+}: {
+  readonly name: string;
+  readonly height: number;
+}) {
+  const { registerRef, spaces } = useLayout();
+  const setHeader = useCallback(
+    (node: HTMLDivElement | null) => {
+      if (node)
+        node.getBoundingClientRect = () => new DOMRect(0, 0, 400, height);
+      registerRef("header", node);
+    },
+    [height, registerRef]
+  );
+  return (
+    <>
+      <div ref={setHeader} />
+      <output data-testid={name}>{spaces.headerSpace}</output>
+    </>
+  );
+}
+
+it("isolates retained header measurements and keeps a fallback during loading", () => {
+  const view = (height: number, active: boolean) => (
+    <LayoutProvider>
+      <ScopedHeaderProbe name="outer-header" height={100} />
+      <PhoneListLayoutProvider active={active}>
+        <ScopedHeaderProbe name="retained-header" height={height} />
+      </PhoneListLayoutProvider>
+    </LayoutProvider>
+  );
+  const { rerender } = render(view(0, false));
+  expect(screen.getByTestId("outer-header")).toHaveTextContent("100");
+  expect(screen.getByTestId("retained-header")).toHaveTextContent("64");
+  rerender(view(70, true));
+  expect(screen.getByTestId("outer-header")).toHaveTextContent("100");
+  expect(screen.getByTestId("retained-header")).toHaveTextContent("70");
+  rerender(view(0, false));
+  expect(screen.getByTestId("outer-header")).toHaveTextContent("100");
+  expect(screen.getByTestId("retained-header")).toHaveTextContent("70");
+});
+
+function NavigationRegistrationProbe({
+  visible,
+}: {
+  readonly visible: boolean;
+}) {
+  const { registerRef, spaces } = useLayout();
+  const setNavRef = useCallback(
+    (node: HTMLDivElement | null) => {
+      if (node) {
+        node.getBoundingClientRect = () => ({ height: 80 }) as DOMRect;
+      }
+      registerRef("mobileNav", node);
+    },
+    [registerRef]
+  );
+  return (
+    <>
+      {visible && <div ref={setNavRef} />}
+      <output data-testid="registered-nav-height">
+        {spaces.mobileNavSpace}
+      </output>
+    </>
+  );
+}
+
 function MobileWavesTestComponent() {
   const { registerRef, mobileWavesViewStyle } = useLayout();
   const headerRef = useRef<HTMLDivElement>(null);
@@ -108,12 +178,14 @@ function MobileWavesTestComponent() {
 }
 
 function FallbackStyleComponent() {
-  const { contentContainerStyle, waveViewStyle } = useLayout();
+  const { contentContainerStyle, waveViewStyle, myVotesViewStyle } =
+    useLayout();
 
   return (
     <>
       <div data-testid="content-container" style={contentContainerStyle} />
       <div data-testid="wave-view" style={waveViewStyle} />
+      <div data-testid="my-votes-view" style={myVotesViewStyle} />
     </>
   );
 }
@@ -138,6 +210,55 @@ function ViewportLockTestComponent({ isOpen }: { readonly isOpen: boolean }) {
 }
 
 describe("LayoutProvider", () => {
+  it.each([true, false])(
+    "gives the final vote keyboard clearance only in the app (%s)",
+    (isCapacitor) => {
+      mockCapacitorValues = { isCapacitor, isAndroid: isCapacitor };
+      render(
+        <LayoutProvider>
+          <FallbackStyleComponent />
+        </LayoutProvider>
+      );
+      const { style } = screen.getByTestId("my-votes-view");
+      expect(style.height.includes("--native-keyboard-inset-bottom")).toBe(
+        isCapacitor
+      );
+      expect(style.maxHeight).toBe(style.height);
+    }
+  );
+
+  it("updates changed registrations before animation frames without warnings in StrictMode", () => {
+    const originalRequestAnimationFrame = global.requestAnimationFrame;
+    global.requestAnimationFrame = jest.fn(() => 1);
+    const consoleError = jest
+      .spyOn(console, "error")
+      .mockImplementation(() => {});
+    const view = (visible: boolean) => (
+      <StrictMode>
+        <LayoutProvider>
+          <NavigationRegistrationProbe visible={visible} />
+        </LayoutProvider>
+      </StrictMode>
+    );
+    try {
+      const { rerender, unmount } = render(view(true));
+      expect(screen.getByTestId("registered-nav-height")).toHaveTextContent(
+        /^80$/u
+      );
+      for (const visible of [false, true, false, true]) {
+        rerender(view(visible));
+        expect(screen.getByTestId("registered-nav-height")).toHaveTextContent(
+          visible ? /^80$/u : /^0$/u
+        );
+      }
+      unmount();
+      expect(consoleError).not.toHaveBeenCalled();
+    } finally {
+      consoleError.mockRestore();
+      global.requestAnimationFrame = originalRequestAnimationFrame;
+    }
+  });
+
   it("provides viewport-sized fallback styles before measurement completes", () => {
     const originalRequestAnimationFrame = global.requestAnimationFrame;
     global.requestAnimationFrame = jest.fn(

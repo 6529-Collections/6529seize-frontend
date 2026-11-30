@@ -168,6 +168,7 @@ const dropFixture = {
     forbid_negative_votes: false,
     pinned: false,
     identity_wave: false,
+    stays_on_site: true,
   },
   author: {
     id: "author-1",

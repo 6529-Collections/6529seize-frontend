@@ -1,0 +1,101 @@
+{
+  "$comment": "CENTURY #31 as a V1.2 entity: the V1.1 example's facts, classified with Getty AAT terms. The terms show the fields' use; the Museum's own record does not carry them.",
+  "envelope": {
+    "registry": "eip155:11155111:0xee91c45a1893fbb45ce8eea170ef05d8d85bb850",
+    "recordType": "PRV_ENTITY",
+    "schema": "PRV_ENTITY_V1.2",
+    "subjectId": "0xca2d2a9343ca8ae989c46aabbbf4cd3783944214cb65cf7307bf388a0b37d2da",
+    "version": 1,
+    "effectiveAt": 1785652200
+  },
+  "payload": {
+    "profile": "PRV_PROFILE_V1.2",
+    "record_type": "PRV_ENTITY",
+    "kind": "work",
+    "subject": {
+      "ns": "6529networkmuseum",
+      "local_id": "6529NM-W-0001"
+    },
+    "effective_at": "2026-08-02T06:30:00Z",
+    "revision": {
+      "reason": "initial"
+    },
+    "status": "active",
+    "assertion": {
+      "mode": "asserted",
+      "asserted_by": [
+        {
+          "agent": {
+            "record_type": "PRV_ENTITY",
+            "local_id": "6529NM-I-0001"
+          },
+          "role": "registrar"
+        }
+      ]
+    },
+    "lang": "en",
+    "visibility": "public",
+    "about": [
+      {
+        "role": "primary",
+        "ref": "eip155:1/erc721:0xa7d8d9ef8d8ce8992df33d8b8cf4aebabd5bd270/100000031"
+      }
+    ],
+    "evidence": [
+      {
+        "class": "A",
+        "ref": "eip155:1/erc721:0xa7d8d9ef8d8ce8992df33d8b8cf4aebabd5bd270/100000031",
+        "supports": "token_identity",
+        "label": "Art Blocks token 100000031"
+      },
+      {
+        "class": "B",
+        "ref": {
+          "registry": "eip155:11155111:0xee91c45a1893fbb45ce8eea170ef05d8d85bb850",
+          "subject": "0x352029effa923cda1261aa1b392ace8385d968a112c15fd71ab07c18182eb858",
+          "version": 1,
+          "digest": "keccak256:0xbb7ae9a906654a44b95590468a6f9c120f05ff4e21d6a132bbfe8466d563fb86"
+        },
+        "supports": "description",
+        "label": "WORK_DESCRIPTION 6529NM.2026.001.01"
+      }
+    ],
+    "body": {
+      "label": {
+        "en": "CENTURY #31"
+      },
+      "identifiers": [
+        {
+          "scheme": "caip19",
+          "value": "eip155:1/erc721:0xa7d8d9ef8d8ce8992df33d8b8cf4aebabd5bd270/100000031"
+        },
+        {
+          "scheme": "accession_number",
+          "value": "6529NM.2026.001.01"
+        }
+      ],
+      "classified_as": [
+        "http://vocab.getty.edu/aat/300133025",
+        "http://vocab.getty.edu/aat/300266042"
+      ],
+      "materials": [
+        "http://vocab.getty.edu/aat/300028566"
+      ],
+      "techniques": [
+        "http://vocab.getty.edu/aat/300054641"
+      ],
+      "created_by": [
+        {
+          "agent": {
+            "record_type": "PRV_ENTITY",
+            "local_id": "6529NM-ART-0001"
+          },
+          "role": "artist",
+          "role_classified_as": [
+            "http://vocab.getty.edu/aat/300025103"
+          ]
+        }
+      ]
+    }
+  }
+}

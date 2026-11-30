@@ -3,64 +3,50 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
-import type { OnchainMuseumRecord } from "@/lib/museum/onchain/museum";
 import {
-  documentPath,
+  collectionGroupFor,
+  collectionGroups,
+  type OnchainCollectionGroup,
+} from "@/lib/museum/onchain/collection";
+import {
   ONCHAIN_MUSEUM_BASE_PATH,
+  ONCHAIN_MUSEUM_TEXTS_HREF,
 } from "@/lib/museum/onchain/fields";
+import type { OnchainMuseumRecord } from "@/lib/museum/onchain/museum";
 import type { OnchainMuseumView } from "@/lib/museum/onchain/presentation";
 import { getOnchainMuseum } from "@/lib/museum/onchain/runtime.server";
 import {
+  textLines,
+  type OnchainTextGroup,
+  type OnchainTextGroupKind,
+  type OnchainTextLine,
+} from "@/lib/museum/onchain/texts";
+import {
   FilterableGroups,
-  type FilterableItem,
+  type FilterableGroup,
 } from "../_components/FilterableGroups";
+import { collectionName } from "../_components/indexGroups";
 import { onchainMuseumMetadata } from "../_components/metadata";
 import {
   filterableItem,
   filterCopy,
   formatCount,
-  JumpNav,
   PageHeading,
   TEXT_LINK,
 } from "../_components/OnchainParts";
 import { OnchainUnavailable } from "../_components/OnchainUnavailable";
+import { SectionChips } from "../_components/SectionChips";
+import { kindLabel, listTitles } from "../_components/textTitles";
 import { onchainMuseumView } from "../_components/view";
 
 const locale = DEFAULT_LOCALE;
+/** Entries a group shows before "Show all". */
+const GROUP_PREVIEW = 10;
 
 export const metadata: Metadata = onchainMuseumMetadata(
   t(locale, "museum.onchain.texts.title"),
   t(locale, "museum.onchain.texts.description")
 );
-
-/**
- * Rows for a group's texts. Texts that share a title carry the name of their
- * file, in words, so they can be told apart.
- */
-function withDistinctTitles(
-  view: OnchainMuseumView,
-  records: readonly OnchainMuseumRecord[]
-): FilterableItem[] {
-  const counts = new Map<string, number>();
-  for (const record of records) {
-    const label = view.labelOf(record);
-    counts.set(label, (counts.get(label) ?? 0) + 1);
-  }
-  return [...records]
-    .sort((left, right) => kindRank(left) - kindRank(right))
-    .map((record) => {
-      const file =
-        (counts.get(view.labelOf(record)) ?? 0) > 1
-          ? fileTitle(documentPath(record))
-          : undefined;
-      const kind = view.kindOf(record);
-      return filterableItem(
-        view,
-        record,
-        file === undefined ? kind : `${kind} · ${file}`
-      );
-    });
-}
 
 /** Essays and catalogue entries before the working documents. */
 const KIND_ORDER = [
@@ -78,33 +64,226 @@ function kindRank(record: OnchainMuseumRecord): number {
   return index === -1 ? KIND_ORDER.length : index;
 }
 
-function fileTitle(path: string | null): string | undefined {
-  const name = path?.split("/").pop()?.replace(/\.md$/u, "");
-  if (name === undefined || name === "") return undefined;
-  const words = name.replaceAll(/[-_]+/gu, " ").trim();
-  return words.charAt(0).toUpperCase() + words.slice(1);
+/** A list's items: each text's title, distinct within the list, and its kind. */
+function listItems(view: OnchainMuseumView, lines: readonly OnchainTextLine[]) {
+  const titles = listTitles(view, lines);
+  return lines.map((line) =>
+    filterableItem(
+      view,
+      line.record,
+      kindLabel(view, line),
+      titles.get(line.record.subjectId)
+    )
+  );
+}
+
+const PROGRAM_KINDS: readonly OnchainTextGroupKind[] = [
+  "program",
+  "programWorks",
+  "programArtists",
+];
+
+/** A program's texts, works and artists sit together, in that order. */
+function inReadingOrder(
+  groups: readonly OnchainTextGroup[]
+): OnchainTextGroup[] {
+  const bucketOf = (group: OnchainTextGroup) =>
+    PROGRAM_KINDS.includes(group.kind)
+      ? `program:${group.contextId ?? ""}`
+      : group.key;
+  const firstIndex = new Map<string, number>();
+  groups.forEach((group, index) => {
+    const bucket = bucketOf(group);
+    if (!firstIndex.has(bucket)) firstIndex.set(bucket, index);
+  });
+  return groups
+    .map((group, index) => ({ group, index }))
+    .sort(
+      (left, right) =>
+        (firstIndex.get(bucketOf(left.group)) ?? 0) -
+          (firstIndex.get(bucketOf(right.group)) ?? 0) ||
+        PROGRAM_KINDS.indexOf(left.group.kind) -
+          PROGRAM_KINDS.indexOf(right.group.kind) ||
+        left.index - right.index
+    )
+    .map(({ group }) => group);
+}
+
+interface GroupWords {
+  readonly kicker?: string | undefined;
+  readonly heading: string;
+  readonly chip: string;
+  readonly description?: string | undefined;
+  readonly headingHref?: string | undefined;
+}
+
+/** An accession's texts, named as the index names its works. */
+function accessionWords(
+  view: OnchainMuseumView,
+  group: OnchainTextGroup,
+  collection: OnchainCollectionGroup | null
+): GroupWords {
+  const name = collection === null ? null : collectionName(view, collection);
+  const heading = name ?? group.heading;
+  return {
+    kicker: t(locale, "museum.onchain.texts.kicker.accessions"),
+    heading,
+    chip: heading,
+    description:
+      name === null || group.contextId === null
+        ? undefined
+        : t(locale, "museum.onchain.texts.accessionLine", {
+            number: group.contextId,
+          }),
+    headingHref: group.contextHref ?? undefined,
+  };
+}
+
+function programWords(group: OnchainTextGroup): GroupWords {
+  const name = group.heading;
+  const headingKeys = {
+    program: "museum.onchain.texts.heading.programTexts",
+    programWorks: "museum.onchain.texts.heading.programWorks",
+    programArtists: "museum.onchain.texts.heading.programArtists",
+  } as const;
+  const heading = t(
+    locale,
+    headingKeys[group.kind as keyof typeof headingKeys]
+  );
+  return {
+    kicker: t(locale, "museum.onchain.texts.kicker.program", { name }),
+    heading,
+    chip: t(locale, "museum.onchain.texts.chip.named", { name, heading }),
+    headingHref:
+      group.kind === "program" ? (group.contextHref ?? undefined) : undefined,
+  };
+}
+
+/**
+ * A gift proposal's texts. When the works the proposal's acquisition holds
+ * are in the collection, the group says which accession they are part of, so
+ * the page states the status the index does.
+ */
+function proposalWords(
+  group: OnchainTextGroup,
+  collection: readonly OnchainCollectionGroup[]
+): GroupWords {
+  const accessioned = collection.find(
+    (item) =>
+      item.accessionNumber !== null &&
+      group.contextSubjectId !== null &&
+      item.sharedAcquisition?.subjectId === group.contextSubjectId
+  );
+  return {
+    kicker: t(locale, "museum.onchain.texts.kicker.proposals"),
+    heading: group.heading,
+    chip: t(locale, "museum.onchain.texts.chip.proposal", {
+      name: group.heading,
+    }),
+    description:
+      accessioned?.accessionNumber === null || accessioned === undefined
+        ? undefined
+        : t(locale, "museum.onchain.texts.proposalAccessioned", {
+            number: accessioned.accessionNumber,
+          }),
+    headingHref: group.contextHref ?? undefined,
+  };
+}
+
+/**
+ * Plain headings for a group: a group within a larger one carries that one
+ * as its kicker, so headings read as phrases rather than dotted paths.
+ */
+function groupWords(
+  view: OnchainMuseumView,
+  group: OnchainTextGroup,
+  collection: readonly OnchainCollectionGroup[]
+): GroupWords {
+  switch (group.kind) {
+    case "accession":
+      return accessionWords(
+        view,
+        group,
+        collectionGroupFor(collection, group.contextId)
+      );
+    case "proposedGift":
+      return proposalWords(group, collection);
+    case "program":
+    case "programWorks":
+    case "programArtists":
+      return programWords(group);
+    case "institutionalPractice": {
+      const heading = t(locale, "museum.onchain.texts.heading.practice");
+      return { heading, chip: heading };
+    }
+    case "institutionalProfiles": {
+      const heading = t(locale, "museum.onchain.texts.heading.profiles");
+      return {
+        kicker: t(locale, "museum.onchain.texts.heading.practice"),
+        heading,
+        chip: heading,
+      };
+    }
+    case "documentation":
+      return {
+        heading: group.heading,
+        chip: group.heading,
+        description: t(locale, "museum.onchain.texts.workingDescription"),
+      };
+    case "policies":
+    case "dataArchitecture":
+    case "contributing":
+    case "other":
+      return {
+        heading: group.heading,
+        chip: group.heading,
+        headingHref: group.contextHref ?? undefined,
+      };
+  }
+}
+
+/** The texts page's groups, and a chip for each. */
+function textGroups(view: OnchainMuseumView): {
+  readonly groups: FilterableGroup[];
+  readonly chips: { readonly href: string; readonly label: string }[];
+} {
+  const works = view.entityGroups.find((group) => group.key === "work");
+  const collection = collectionGroups(view, works?.records ?? []);
+  const ordered = inReadingOrder(view.textGroups).map((group) => ({
+    group,
+    words: groupWords(view, group, collection),
+  }));
+  return {
+    groups: ordered.map(({ group, words }) => {
+      const records = [...group.records].sort(
+        (left, right) => kindRank(left) - kindRank(right)
+      );
+      return {
+        key: group.key,
+        anchor: group.anchor,
+        heading: words.heading,
+        kicker: words.kicker,
+        headingHref: words.headingHref,
+        description: words.description,
+        preview: GROUP_PREVIEW,
+        items: listItems(view, textLines(view, records)),
+      };
+    }),
+    chips: ordered.map(({ group, words }) => ({
+      href: `#${group.anchor}`,
+      label: words.chip,
+    })),
+  };
 }
 
 export default async function OnchainMuseumTextsPage() {
   await connection();
   const state = await getOnchainMuseum();
-  if (state.status !== "ready") return <OnchainUnavailable />;
-  const view = onchainMuseumView(state.snapshot);
-  const headingCounts = new Map<string, number>();
-  for (const group of view.textGroups) {
-    headingCounts.set(
-      group.heading,
-      (headingCounts.get(group.heading) ?? 0) + 1
-    );
+  if (state.status !== "ready") {
+    return <OnchainUnavailable retryHref={ONCHAIN_MUSEUM_TEXTS_HREF} />;
   }
-  const groups = view.textGroups.map((group) => ({
-    key: group.key,
-    anchor: group.anchor,
-    heading: group.heading,
-    kicker: group.heading === group.kicker ? undefined : group.kicker,
-    headingHref: group.contextHref ?? undefined,
-    items: withDistinctTitles(view, group.records),
-  }));
+  const view = onchainMuseumView(state.snapshot);
+  const { groups, chips } = textGroups(view);
 
   return (
     <>
@@ -131,19 +310,12 @@ export default async function OnchainMuseumTextsPage() {
       />
       <FilterableGroups
         groups={groups}
-        copy={filterCopy()}
+        copy={{
+          ...filterCopy(),
+          showFewer: t(locale, "museum.onchain.index.showFewer"),
+        }}
         headingLevel={2}
-        afterFilter={
-          <JumpNav
-            links={view.textGroups.map((group) => ({
-              href: `#${group.anchor}`,
-              label:
-                (headingCounts.get(group.heading) ?? 0) > 1
-                  ? `${group.kicker}: ${group.heading}`
-                  : group.heading,
-            }))}
-          />
-        }
+        afterFilter={<SectionChips links={chips} />}
       />
     </>
   );

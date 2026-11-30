@@ -1,5 +1,6 @@
 "use client";
 
+import "@/i18n/namespaces/wave-sidebar";
 import IconButton from "@/components/utils/button/IconButton";
 
 import useDeviceInfo from "@/hooks/useDeviceInfo";
@@ -37,6 +38,7 @@ export function SidebarWaveNavigationControls({
   readonly isCollectionLoading?: boolean;
 }) {
   const locale = useBrowserLocale();
+  const { isApp } = useDeviceInfo();
   const inputId = useId();
   const { ref: featureUsageRef } = useWaveFeatureUsage("sidebar");
   const hasHydrated = useHasHydrated();
@@ -58,12 +60,14 @@ export function SidebarWaveNavigationControls({
   const searchLoading =
     navigation.searching &&
     navigation.queryText.trim().length >= 3 &&
-    (!navigation.queryEnabled || navigation.results.isFetching);
+    (!navigation.hasMatchingSearch ||
+      navigation.results.isPending ||
+      navigation.results.isFetching);
   return (
     <>
       <div
         ref={featureUsageRef}
-        className="tailwind-scope tw-sticky tw-top-0 tw-z-30 tw-bg-[var(--wave-sidebar-background,#000)] tw-px-4 tw-py-2"
+        className={`tailwind-scope tw-sticky tw-top-0 tw-z-30 tw-bg-[var(--wave-sidebar-background,#000)] tw-py-2 ${isApp ? "tw-px-2 sm:tw-px-4" : "tw-px-4"}`}
       >
         {searchOpen ? (
           <>
@@ -186,8 +190,8 @@ export function SidebarWaveSearchResults({
   const { isApp } = useDeviceInfo();
   const locale = useBrowserLocale();
   const { activeWave } = useMyStream();
-  const { queryText, queryEnabled, results, resultWaves } = navigation;
-  const loading = !queryEnabled || results.isPending;
+  const { queryText, hasMatchingSearch, results, resultWaves } = navigation;
+  const loading = !hasMatchingSearch || results.isPending;
   const showResults = queryText.trim().length >= 3 && !loading;
   let feedback = t(locale, "waves.sidebar.searchHint");
   if (queryText.trim().length >= 3) {

@@ -10,6 +10,7 @@ import DeviceSecurityStatus from "@/components/device-signing/DeviceSecurityStat
 import { getScaledImageUri, ImageScale } from "@/helpers/image.helpers";
 import { DEFAULT_CONNECTED_PROFILE_FALLBACK_PFP } from "@/constants/constants";
 import { useNavigationHistoryContext } from "@/contexts/NavigationHistoryContext";
+import { usePhoneNavigationScreen } from "@/contexts/PhoneNavigationScreenContext";
 import {
   type HeaderWaveDropAction,
   useHeaderContext,
@@ -342,7 +343,9 @@ export default function AppHeader() {
   const { waveDropAction } = useHeaderContext();
   const { isCapacitor } = useCapacitor();
   // react-doctor-disable-next-line react-doctor/nextjs-no-use-search-params-without-suspense
-  const searchParams = useSearchParams();
+  const currentSearchParams = useSearchParams();
+  const retainedScreen = usePhoneNavigationScreen();
+  const searchParams = retainedScreen?.searchParams ?? currentSearchParams;
   const {
     address,
     hasValidWalletAuth,
@@ -352,7 +355,8 @@ export default function AppHeader() {
     seizeSwitchConnectedAccount,
   } = useSeizeConnectContext();
   const { connectedProfile, activeProfileProxy } = useAuth();
-  const pathname = usePathname();
+  const currentPathname = usePathname();
+  const pathname = retainedScreen?.pathname ?? currentPathname;
   const params = useParams();
   const { canGoBack } = useNavigationHistoryContext();
   const information = useWaveInformation();
@@ -386,7 +390,7 @@ export default function AppHeader() {
       .replace(/^./, (c) => c.toUpperCase()) ?? "Home";
 
   const { activeWave, headerWavePreview, isWaveResolving, waveId } =
-    useHeaderActiveWave(myStream);
+    useHeaderActiveWave(myStream, retainedScreen ? null : undefined);
   const headerDropAction = getHeaderDropAction({ activeWave, waveDropAction });
 
   const { viewMode, toggleViewMode } = useWaveViewMode(waveId ?? "");
@@ -595,6 +599,7 @@ export default function AppHeader() {
       <div
         className={clsx(
           "tw-flex tw-flex-shrink-0 tw-items-center tw-justify-end",
+          isWavesDirectory && "tw-justify-self-end",
           (isInsideWave && isWavesRoute) || (isMessagesRoute && !isInsideWave)
             ? "tw-gap-x-2"
             : "tw-gap-x-0.5"
@@ -649,10 +654,13 @@ export default function AppHeader() {
     <div className="tw-w-full tw-bg-black tw-pt-[env(safe-area-inset-top,0px)] tw-text-iron-50">
       <div
         className={clsx(
-          "tw-flex tw-items-center tw-justify-between",
+          "tw-items-center",
           isPhoneWave
             ? "tw-min-h-14 tw-gap-1 tw-px-2 tw-py-1"
-            : "tw-h-16 tw-gap-x-2 tw-px-4"
+            : "tw-h-16 tw-gap-x-2 tw-px-4",
+          isWavesDirectory
+            ? "tw-flex min-[360px]:tw-grid min-[360px]:tw-grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]"
+            : "tw-flex tw-justify-between"
         )}
       >
         <div
@@ -692,7 +700,6 @@ export default function AppHeader() {
         <div
           className={clsx(
             "tw-flex tw-min-w-0 tw-flex-1 tw-items-center tw-gap-2",
-            isWavesDirectory && "min-[360px]:tw-pl-[88px]",
             isInsideWave ? "tw-justify-start" : "tw-justify-center"
           )}
         >

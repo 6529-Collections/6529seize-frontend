@@ -1,15 +1,17 @@
 import { parseAbi } from "viem";
 
 /**
- * The read functions of `IProvenanceRegistry` (tag `v1.0.0-rc.2`, the same
- * interface as `v1.0.0-rc.1`) this route uses. Struct layouts match the interface field for field.
+ * The read functions of `IProvenanceRegistry` (contract release
+ * `v1.0.0-beta.1`, the interface of tag `v1.0.0-rc.4`) this route uses. Struct
+ * layouts match the interface field for field; from `v1.0.0-rc.3` on, a
+ * release records the account that sealed it (`sealedBy`).
  */
 export const PROVENANCE_REGISTRY_READ_ABI = parseAbi([
   "struct HashRef { uint16 algorithm; bytes32 digest; bytes32 canonicalizationId; }",
   "struct Version { uint32 version; uint32 sequence; uint32 releaseId; bytes32 schemaId; HashRef contentHash; uint64 effectiveAt; uint40 publishedAt; address publisher; bool deleted; uint32 deletionId; bytes cid; bytes32 arweaveId; string label; }",
   "struct Subject { bytes32 recordType; uint32 versionCount; uint32 firstSequence; bool deleted; uint32 liveVersionCount; uint32 deletionId; }",
   "struct Deletion { bytes32 subjectId; bytes32 reasonDigest; uint32 fromVersion; uint32 toVersion; uint32 deletedCount; bool wholeSubject; uint40 deletedAt; }",
-  "struct Release { uint32 releaseId; bool isSealed; uint40 openedAt; uint40 sealedAt; uint32 firstSequence; uint32 recordCount; address openedBy; bytes manifestCid; HashRef manifestHash; bytes rootCid; bytes32 arweaveId; bytes20 sourceCommit; string label; }",
+  "struct Release { uint32 releaseId; bool isSealed; uint40 openedAt; uint40 sealedAt; uint32 firstSequence; uint32 recordCount; address openedBy; address sealedBy; bytes manifestCid; HashRef manifestHash; bytes rootCid; bytes32 arweaveId; bytes20 sourceCommit; string label; }",
   "struct Schema { string literal; HashRef documentHash; bytes cid; address[] chunks; uint32 documentLength; uint40 registeredAt; }",
   "struct RecordType { string literal; uint40 registeredAt; }",
   "struct Canonicalization { string literal; bytes specCid; uint40 registeredAt; }",
