@@ -1,0 +1,498 @@
+{
+  "rubric_version": "fe-polish-judge/2.0",
+  "profile": "museum",
+  "run_id": "2026-11-29-museum-catalogue",
+  "candidate": {
+    "commit": "786c707420",
+    "build": "production"
+  },
+  "scope": {
+    "routes": [
+      "/museum/network",
+      "/museum/network/collection",
+      "/museum/network/works/6529NM-W-0029",
+      "/museum/network/works/6529NM-W-0024",
+      "/museum/network/works/6529NM-W-0001",
+      "/museum/network/works/6529NM-W-0008",
+      "/museum/network/artists",
+      "/museum/network/artists/casey-reas",
+      "/museum/network/organizations/magnum-photos",
+      "/museum/network/acquisitions",
+      "/museum/network/acquisitions/the-system-in-seven-states",
+      "/museum/network/acquisitions/keys-and-gates",
+      "/museum/network/series/century",
+      "/museum/network/decisions",
+      "/museum/network/decisions/1276093",
+      "/museum/network/policies/donation-acceptance",
+      "/museum/network/essays",
+      "/museum/network/essays/a-field-of-practice",
+      "/museum/network/about",
+      "/museum/network/search?q=reas"
+    ],
+    "templates": {
+      "/museum/network": "Home: one work, the artists, the museums line (renders when artist records carry public collections), the four paths into the Collection as an interactive graphic, the 6529 Provenance section with in-browser Verify, the latest decisions and figures",
+      "/museum/network/collection": "Collection index: every work as a card with caption, status word and path line; filters by artist, series, acquisition, medium and date, and a Coming toggle when some works are coming",
+      "/museum/network/works/6529NM-W-0029": "Work page with a square verified image: Vera Molnár and Martin Grasser, Themes and Variations #210 (tombstone, catalogue entry, links, Record)",
+      "/museum/network/works/6529NM-W-0024": "Work page with a portrait photograph and a copyright line: David Seymour, Patrolling the border between the Negev Desert and Jordan",
+      "/museum/network/works/6529NM-W-0001": "Generative work with no still: Casey Reas, CENTURY #31, shown live in a sandboxed generator frame",
+      "/museum/network/works/6529NM-W-0008": "Work with an image and no status (selected in an open call, not yet in the Collection): Take the Key!",
+      "/museum/network/artists": "Artists index, A to Z, with organizations",
+      "/museum/network/artists/casey-reas": "Artist page with a long artist study and seven works",
+      "/museum/network/organizations/magnum-photos": "Organization page: Magnum Photos",
+      "/museum/network/acquisitions": "Acquisitions index, newest first",
+      "/museum/network/acquisitions/the-system-in-seven-states": "Acquisition page: a gift of seven works, with its decisions, steps, essays and records",
+      "/museum/network/acquisitions/keys-and-gates": "Acquisition page for an open call: sixteen photographs, no decision record yet",
+      "/museum/network/series/century": "Series page: CENTURY by Casey Reas, with its essay and the works the Museum holds",
+      "/museum/network/decisions": "Decisions index with type and outcome filters, and the policies",
+      "/museum/network/decisions/1276093": "Decision page: the Network's vote to accept the gift of Conflict at Its Edges",
+      "/museum/network/policies/donation-acceptance": "Policy page: Donation Acceptance Policy",
+      "/museum/network/essays": "Essays index",
+      "/museum/network/essays/a-field-of-practice": "Essay page: A field of practice",
+      "/museum/network/about": "About",
+      "/museum/network/search?q=reas": "Search results for “reas”"
+    },
+    "audience": "Visitors to 6529.io who want to see what the 6529 Network Museum holds, how each work came to it, and that every page is computed from the Museum's records on the 6529 Provenance registry",
+    "primary_task": "Find a work, artist, acquisition or decision, read it, and see how the work entered the Collection and that its record checks against the chain",
+    "release_intent": "Rebuild /museum/network on the Sepolia-backed 6529 Provenance records as the main Museum, organized by the catalogue model's kinds (Collection, Work, Artist, Acquisition, Series, Decision, Policy, Essay, About), with the on-chain computing story front and center on the home page, and retire the GitHub-backed pages (their old addresses now return the normal 404 page).",
+    "viewports": [
+      "1440x1000",
+      "820x1000",
+      "390x844"
+    ],
+    "locales": [
+      "en-US"
+    ],
+    "cells": [
+      {
+        "route": "/museum/network",
+        "state": "default",
+        "viewport": "1440x1000",
+        "locale": "en-US"
+      },
+      {
+        "route": "/museum/network",
+        "state": "default",
+        "viewport": "820x1000",
+        "locale": "en-US"
+      },
+      {
+        "route": "/museum/network",
+        "state": "default",
+        "viewport": "390x844",
+        "locale": "en-US"
+      },
+      {
+        "route": "/museum/network/collection",
+        "state": "default",
+        "viewport": "1440x1000",
+        "locale": "en-US"
+      },
+      {
+        "route": "/museum/network/collection",
+        "state": "default",
+        "viewport": "820x1000",
+        "locale": "en-US"
+      },
+      {
+        "route": "/museum/network/collection",
+        "state": "default",
+        "viewport": "390x844",
+        "locale": "en-US"
+      },
+      {
+        "route": "/museum/network/works/6529NM-W-0029",
+        "state": "default",
+        "viewport": "1440x1000",
+        "locale": "en-US"
+      },
+      {
+        "route": "/museum/network/works/6529NM-W-0029",
+        "state": "default",
+        "viewport": "820x1000",
+        "locale": "en-US"
+      },
+      {
+        "route": "/museum/network/works/6529NM-W-0029",
+        "state": "default",
+        "viewport": "390x844",
+        "locale": "en-US"
+      },
+      {
+        "route": "/museum/network/works/6529NM-W-0024",
+        "state": "default",
+        "viewport": "1440x1000",
+        "locale": "en-US"
+      },
+      {
+        "route": "/museum/network/works/6529NM-W-0024",
+        "state": "default",
+        "viewport": "820x1000",
+        "locale": "en-US"
+      },
+      {
+        "route": "/museum/network/works/6529NM-W-0024",
+        "state": "default",
+        "viewport": "390x844",
+        "locale": "en-US"
+      },
+      {
+        "route": "/museum/network/works/6529NM-W-0001",
+        "state": "default",
+        "viewport": "1440x1000",
+        "locale": "en-US"
+      },
+      {
+        "route": "/museum/network/works/6529NM-W-0001",
+        "state": "default",
+        "viewport": "820x1000",
+        "locale": "en-US"
+      },
+      {
+        "route": "/museum/network/works/6529NM-W-0001",
+        "state": "default",
+        "viewport": "390x844",
+        "locale": "en-US"
+      },
+      {
+        "route": "/museum/network/works/6529NM-W-0008",
+        "state": "default",
+        "viewport": "1440x1000",
+        "locale": "en-US"
+      },
+      {
+        "route": "/museum/network/works/6529NM-W-0008",
+        "state": "default",
+        "viewport": "820x1000",
+        "locale": "en-US"
+      },
+      {
+        "route": "/museum/network/works/6529NM-W-0008",
+        "state": "default",
+        "viewport": "390x844",
+        "locale": "en-US"
+      },
+      {
+        "route": "/museum/network/artists",
+        "state": "default",
+        "viewport": "1440x1000",
+        "locale": "en-US"
+      },
+      {
+        "route": "/museum/network/artists",
+        "state": "default",
+        "viewport": "820x1000",
+        "locale": "en-US"
+      },
+      {
+        "route": "/museum/network/artists",
+        "state": "default",
+        "viewport": "390x844",
+        "locale": "en-US"
+      },
+      {
+        "route": "/museum/network/artists/casey-reas",
+        "state": "default",
+        "viewport": "1440x1000",
+        "locale": "en-US"
+      },
+      {
+        "route": "/museum/network/artists/casey-reas",
+        "state": "default",
+        "viewport": "820x1000",
+        "locale": "en-US"
+      },
+      {
+        "route": "/museum/network/artists/casey-reas",
+        "state": "default",
+        "viewport": "390x844",
+        "locale": "en-US"
+      },
+      {
+        "route": "/museum/network/organizations/magnum-photos",
+        "state": "default",
+        "viewport": "1440x1000",
+        "locale": "en-US"
+      },
+      {
+        "route": "/museum/network/organizations/magnum-photos",
+        "state": "default",
+        "viewport": "820x1000",
+        "locale": "en-US"
+      },
+      {
+        "route": "/museum/network/organizations/magnum-photos",
+        "state": "default",
+        "viewport": "390x844",
+        "locale": "en-US"
+      },
+      {
+        "route": "/museum/network/acquisitions",
+        "state": "default",
+        "viewport": "1440x1000",
+        "locale": "en-US"
+      },
+      {
+        "route": "/museum/network/acquisitions",
+        "state": "default",
+        "viewport": "820x1000",
+        "locale": "en-US"
+      },
+      {
+        "route": "/museum/network/acquisitions",
+        "state": "default",
+        "viewport": "390x844",
+        "locale": "en-US"
+      },
+      {
+        "route": "/museum/network/acquisitions/the-system-in-seven-states",
+        "state": "default",
+        "viewport": "1440x1000",
+        "locale": "en-US"
+      },
+      {
+        "route": "/museum/network/acquisitions/the-system-in-seven-states",
+        "state": "default",
+        "viewport": "820x1000",
+        "locale": "en-US"
+      },
+      {
+        "route": "/museum/network/acquisitions/the-system-in-seven-states",
+        "state": "default",
+        "viewport": "390x844",
+        "locale": "en-US"
+      },
+      {
+        "route": "/museum/network/acquisitions/keys-and-gates",
+        "state": "default",
+        "viewport": "1440x1000",
+        "locale": "en-US"
+      },
+      {
+        "route": "/museum/network/acquisitions/keys-and-gates",
+        "state": "default",
+        "viewport": "820x1000",
+        "locale": "en-US"
+      },
+      {
+        "route": "/museum/network/acquisitions/keys-and-gates",
+        "state": "default",
+        "viewport": "390x844",
+        "locale": "en-US"
+      },
+      {
+        "route": "/museum/network/series/century",
+        "state": "default",
+        "viewport": "1440x1000",
+        "locale": "en-US"
+      },
+      {
+        "route": "/museum/network/series/century",
+        "state": "default",
+        "viewport": "820x1000",
+        "locale": "en-US"
+      },
+      {
+        "route": "/museum/network/series/century",
+        "state": "default",
+        "viewport": "390x844",
+        "locale": "en-US"
+      },
+      {
+        "route": "/museum/network/decisions",
+        "state": "default",
+        "viewport": "1440x1000",
+        "locale": "en-US"
+      },
+      {
+        "route": "/museum/network/decisions",
+        "state": "default",
+        "viewport": "820x1000",
+        "locale": "en-US"
+      },
+      {
+        "route": "/museum/network/decisions",
+        "state": "default",
+        "viewport": "390x844",
+        "locale": "en-US"
+      },
+      {
+        "route": "/museum/network/decisions/1276093",
+        "state": "default",
+        "viewport": "1440x1000",
+        "locale": "en-US"
+      },
+      {
+        "route": "/museum/network/decisions/1276093",
+        "state": "default",
+        "viewport": "820x1000",
+        "locale": "en-US"
+      },
+      {
+        "route": "/museum/network/decisions/1276093",
+        "state": "default",
+        "viewport": "390x844",
+        "locale": "en-US"
+      },
+      {
+        "route": "/museum/network/policies/donation-acceptance",
+        "state": "default",
+        "viewport": "1440x1000",
+        "locale": "en-US"
+      },
+      {
+        "route": "/museum/network/policies/donation-acceptance",
+        "state": "default",
+        "viewport": "820x1000",
+        "locale": "en-US"
+      },
+      {
+        "route": "/museum/network/policies/donation-acceptance",
+        "state": "default",
+        "viewport": "390x844",
+        "locale": "en-US"
+      },
+      {
+        "route": "/museum/network/essays",
+        "state": "default",
+        "viewport": "1440x1000",
+        "locale": "en-US"
+      },
+      {
+        "route": "/museum/network/essays",
+        "state": "default",
+        "viewport": "820x1000",
+        "locale": "en-US"
+      },
+      {
+        "route": "/museum/network/essays",
+        "state": "default",
+        "viewport": "390x844",
+        "locale": "en-US"
+      },
+      {
+        "route": "/museum/network/essays/a-field-of-practice",
+        "state": "default",
+        "viewport": "1440x1000",
+        "locale": "en-US"
+      },
+      {
+        "route": "/museum/network/essays/a-field-of-practice",
+        "state": "default",
+        "viewport": "820x1000",
+        "locale": "en-US"
+      },
+      {
+        "route": "/museum/network/essays/a-field-of-practice",
+        "state": "default",
+        "viewport": "390x844",
+        "locale": "en-US"
+      },
+      {
+        "route": "/museum/network/about",
+        "state": "default",
+        "viewport": "1440x1000",
+        "locale": "en-US"
+      },
+      {
+        "route": "/museum/network/about",
+        "state": "default",
+        "viewport": "820x1000",
+        "locale": "en-US"
+      },
+      {
+        "route": "/museum/network/about",
+        "state": "default",
+        "viewport": "390x844",
+        "locale": "en-US"
+      },
+      {
+        "route": "/museum/network/search?q=reas",
+        "state": "default",
+        "viewport": "1440x1000",
+        "locale": "en-US"
+      },
+      {
+        "route": "/museum/network/search?q=reas",
+        "state": "default",
+        "viewport": "820x1000",
+        "locale": "en-US"
+      },
+      {
+        "route": "/museum/network/search?q=reas",
+        "state": "default",
+        "viewport": "390x844",
+        "locale": "en-US"
+      },
+      {
+        "route": "/museum/network",
+        "state": "registry-unavailable",
+        "viewport": "1440x1000",
+        "locale": "en-US"
+      },
+      {
+        "route": "/museum/network",
+        "state": "registry-unavailable",
+        "viewport": "820x1000",
+        "locale": "en-US"
+      },
+      {
+        "route": "/museum/network",
+        "state": "registry-unavailable",
+        "viewport": "390x844",
+        "locale": "en-US"
+      },
+      {
+        "route": "/museum/network/works/6529NM-W-0024",
+        "state": "image-unavailable",
+        "viewport": "1440x1000",
+        "locale": "en-US"
+      },
+      {
+        "route": "/museum/network/works/6529NM-W-0024",
+        "state": "image-unavailable",
+        "viewport": "390x844",
+        "locale": "en-US"
+      }
+    ]
+  },
+  "not_applicable": {},
+  "references": [
+    "https://www.moma.org/collection/",
+    "https://www.tate.org.uk/art/artworks",
+    "https://www.metmuseum.org/art/collection"
+  ],
+  "decisions": [
+    "This run reads the live beta.1 registry on Sepolia at its latest finalized block (Museum release 2: 589 subjects, two sealed releases) and texts, the file index, manifests and images from 6529 IPFS, as production does. No fixtures in the default cells.",
+    "Release 3 (acquisitions .004 to .007, Keys and Gates decisions, the Assembly artists and works, custody events, funding, signed deeds) is not on chain yet; pages render what release 2 establishes and nothing more.",
+    "Failure states: registry-unavailable is a production server whose Sepolia RPC is blocked by a --require preload; image-unavailable intercepts the image requests in the browser.",
+    "Default cells are captured with no motion preference, as most visitors browse. Reduced motion has its own interaction captures: live thumbnails start paused with a Play button, and any running thumbnail can be paused."
+  ],
+  "evidence_index": {
+    "captures": "evidence/<slug>-<viewport>-full.png, evidence/<slug>-<viewport>-NN.png tiles, evidence/text/<slug>-<viewport>.txt, evidence/automated-checks.json, evidence/contact-sheet-<viewport>.png, failure cells as evidence/<slug>-<state>-<viewport>-full.png, interactions in evidence/states-and-interactions.json",
+    "slugs": {
+      "/museum/network": "home",
+      "/museum/network/collection": "collection",
+      "/museum/network/works/6529NM-W-0029": "work-molnar",
+      "/museum/network/works/6529NM-W-0024": "work-magnum",
+      "/museum/network/works/6529NM-W-0001": "work-reas",
+      "/museum/network/works/6529NM-W-0008": "work-keys",
+      "/museum/network/artists": "artists",
+      "/museum/network/artists/casey-reas": "artist-reas",
+      "/museum/network/organizations/magnum-photos": "org-magnum",
+      "/museum/network/acquisitions": "acquisitions",
+      "/museum/network/acquisitions/the-system-in-seven-states": "acquisition-reas",
+      "/museum/network/acquisitions/keys-and-gates": "acquisition-keys",
+      "/museum/network/series/century": "series-century",
+      "/museum/network/decisions": "decisions",
+      "/museum/network/decisions/1276093": "decision-magnum",
+      "/museum/network/policies/donation-acceptance": "policy",
+      "/museum/network/essays": "essays",
+      "/museum/network/essays/a-field-of-practice": "essay",
+      "/museum/network/about": "about",
+      "/museum/network/search?q=reas": "search"
+    }
+  },
+  "budget": {
+    "repair_batches": 6
+  }
+}

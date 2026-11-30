@@ -6,6 +6,7 @@ import { DESKTOP_DOWNLOAD_MESSAGES } from "@/i18n/namespaces/desktop-download";
 import { DROP_FORGE_MESSAGES } from "@/i18n/namespaces/drop-forge";
 import { EMMA_MESSAGES } from "@/i18n/namespaces/emma";
 import { MUSEUM_MESSAGES } from "@/i18n/namespaces/museum";
+import { MUSEUM_CATALOGUE_MESSAGES } from "@/i18n/namespaces/museum-catalogue";
 import { MUSEUM_ONCHAIN_MESSAGES } from "@/i18n/namespaces/museum-onchain";
 import { NETWORK_TDH_MESSAGES } from "@/i18n/namespaces/network-tdh";
 import { NETWORK_TDH_CONSOLIDATION_MESSAGES } from "@/i18n/namespaces/network-tdh-consolidation";
@@ -35,6 +36,7 @@ export const EN_US_MESSAGES = {
   ...DROP_FORGE_MESSAGES,
   ...EMMA_MESSAGES,
   ...MUSEUM_MESSAGES,
+  ...MUSEUM_CATALOGUE_MESSAGES,
   ...MUSEUM_ONCHAIN_MESSAGES,
   ...NETWORK_TDH_MESSAGES,
   ...NETWORK_TDH_CONSOLIDATION_MESSAGES,
