@@ -120,13 +120,14 @@ describe("DropListItemRateGiveSubmit", () => {
       { wrapper }
     );
     fireEvent.click(screen.getByTestId("clap"));
+    fireEvent.click(screen.getByTestId("clap"));
 
     await act(async () => {
       jest.advanceTimersByTime(400);
     });
 
     expect(auth.requestAuth).toHaveBeenCalled();
-    expect(mutateAsync).toHaveBeenCalled();
+    expect(mutateAsync).toHaveBeenCalledWith({ rate: 2, category: "Rep" });
     expect(invalidateQueries).toHaveBeenCalledWith({
       queryKey: [QueryKey.WAVE, { wave_id: "wave-1" }],
     });
@@ -147,6 +148,41 @@ describe("DropListItemRateGiveSubmit", () => {
       queryKey: [QueryKey.DROP_VOTE_LOGS, { dropId: "1" }],
     });
   });
+
+  it.each(["different profile", "recovered session"])(
+    "discards queued clicks after a %s and accepts a fresh click",
+    async (transition) => {
+      const renderSession = (overrides = {}) => (
+        <AuthContext.Provider value={{ ...auth, ...overrides }}>
+          <DropListItemRateGiveSubmit
+            rate={1}
+            drop={drop}
+            canVote
+            onSuccessfulRateChange={() => {}}
+          />
+        </AuthContext.Provider>
+      );
+      const { rerender } = render(renderSession(), { wrapper });
+      fireEvent.click(screen.getByTestId("clap"));
+      act(() => jest.advanceTimersByTime(100));
+
+      if (transition === "different profile") {
+        rerender(renderSession({ connectedProfile: { handle: "other" } }));
+      } else {
+        rerender(renderSession({ fetchingProfile: true }));
+        rerender(renderSession());
+      }
+
+      await act(async () => jest.advanceTimersByTime(400));
+      expect(auth.requestAuth).not.toHaveBeenCalled();
+      expect(mutateAsync).not.toHaveBeenCalled();
+
+      fireEvent.click(screen.getByTestId("clap"));
+      await act(async () => jest.advanceTimersByTime(400));
+      expect(mutateAsync).toHaveBeenCalledTimes(1);
+      expect(mutateAsync).toHaveBeenCalledWith({ rate: 1, category: "Rep" });
+    }
+  );
 
   it("votes on the 6529 Network, without a 6529.io sign-in, and refetches only once the index has the block", async () => {
     mockChainActive = true;

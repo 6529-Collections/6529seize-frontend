@@ -65,6 +65,11 @@ export default function DropListItemRateGiveSubmit({
   const queryClient = useQueryClient();
   const [mutating, setMutating] = useState<boolean>(false);
   const [clickCount, setClickCount] = useState<number>(0);
+  const [clickSession, setClickSession] = useState(() => isSessionActive);
+  if (clickSession !== isSessionActive) {
+    setClickSession(() => isSessionActive);
+    setClickCount(0);
+  }
   const timeoutRef = useRef<NodeJS.Timeout | null>(null);
   const { voteState } = useDropInteractionRules(drop);
   const { applyOptimisticDropUpdate } = useMyStreamActions();
