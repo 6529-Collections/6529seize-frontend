@@ -3,13 +3,11 @@ import type { OnchainMuseumRecord } from "./museum";
 import { isPlainObject, languageText } from "./profile";
 
 /** Routes of the preview, and the fields of a record the pages read. */
-export const ONCHAIN_MUSEUM_BASE_PATH = "/museum/network-onchain";
+const ONCHAIN_MUSEUM_BASE_PATH = "/museum/network-onchain";
 
 export function onchainMuseumRecordHref(subjectId: Hex): string {
   return `${ONCHAIN_MUSEUM_BASE_PATH}/records/${subjectId.toLowerCase()}`;
 }
-
-export const ONCHAIN_MUSEUM_TEXTS_HREF = `${ONCHAIN_MUSEUM_BASE_PATH}/texts`;
 
 const SUBJECT_ID_PATTERN = /^0x[0-9a-f]{64}$/u;
 /** A Museum identifier used as a label, such as 6529NM.2026.001. */
@@ -54,7 +52,7 @@ export function museumExt(
   return asRecord(asRecord(record.content.payload["ext"])?.[record.profile.ns]);
 }
 
-export function museumExtString(
+function museumExtString(
   record: OnchainMuseumRecord,
   key: string
 ): string | null {
