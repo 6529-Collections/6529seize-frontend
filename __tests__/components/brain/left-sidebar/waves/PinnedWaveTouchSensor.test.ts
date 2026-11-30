@@ -1,4 +1,9 @@
 import { PinnedWaveTouchSensor } from "@/components/brain/left-sidebar/waves/PinnedWaveTouchSensor";
+import { triggerPinnedRowHaptic } from "@/helpers/pinned-row-haptics";
+
+jest.mock("@/helpers/pinned-row-haptics", () => ({
+  triggerPinnedRowHaptic: jest.fn(),
+}));
 
 function touchEvent(type: string, y: number, cancelable = true) {
   return Object.assign(new Event(type, { cancelable }), {
@@ -9,6 +14,7 @@ function touchEvent(type: string, y: number, cancelable = true) {
 afterEach(() => {
   document.dispatchEvent(new Event("touchcancel"));
   document.querySelector("[data-test-wave-row]")?.remove();
+  jest.clearAllMocks();
   jest.useRealTimers();
 });
 
@@ -47,8 +53,10 @@ it.each(["touchend", "touchcancel"])(
 
     jest.advanceTimersByTime(199);
     expect(row).not.toHaveAttribute("data-pin-holding");
+    expect(triggerPinnedRowHaptic).not.toHaveBeenCalled();
     jest.advanceTimersByTime(1);
     expect(row).toHaveAttribute("data-pin-holding");
+    expect(triggerPinnedRowHaptic).toHaveBeenCalledTimes(1);
     expect(onStart).not.toHaveBeenCalled();
     expect(onMove).not.toHaveBeenCalled();
 
@@ -65,6 +73,7 @@ it("does not lift after a quick scroll aborts the hold", () => {
 
   jest.advanceTimersByTime(200);
   expect(row).not.toHaveAttribute("data-pin-holding");
+  expect(triggerPinnedRowHaptic).not.toHaveBeenCalled();
   expect(scroll.defaultPrevented).toBe(false);
   expect(onStart).not.toHaveBeenCalled();
   expect(onCancel).toHaveBeenCalledTimes(1);
@@ -111,6 +120,7 @@ it("claims the first small vertical movement after a hold before starting the dr
   expect(onStart).toHaveBeenCalledTimes(1);
   expect(onMove).toHaveBeenCalledWith({ x: 100, y: 110 });
   expect(row).toHaveAttribute("data-pin-holding");
+  expect(triggerPinnedRowHaptic).toHaveBeenCalledTimes(1);
 
   document.dispatchEvent(touchEvent("touchend", 110));
   expect(row).not.toHaveAttribute("data-pin-holding");

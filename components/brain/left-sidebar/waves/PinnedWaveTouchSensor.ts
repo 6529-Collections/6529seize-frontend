@@ -1,5 +1,6 @@
 import { TouchSensor, type Activators, type SensorProps } from "@dnd-kit/core";
 import type { TouchEvent as ReactTouchEvent } from "react";
+import { triggerPinnedRowHaptic } from "@/helpers/pinned-row-haptics";
 
 interface Options {
   readonly delay: number;
@@ -48,9 +49,7 @@ export class PinnedWaveTouchSensor {
     this.initial = { x: touch.clientX, y: touch.clientY, id: touch.identifier };
     this.row = props.activeNode.node.current;
     // Give feedback for a stationary hold without starting a sortable drag.
-    this.holdTimer = globalThis.setTimeout(() => {
-      this.row?.setAttribute("data-pin-holding", "");
-    }, props.options.delay);
+    this.holdTimer = globalThis.setTimeout(this.lift, props.options.delay);
     document.addEventListener("touchmove", this.move, { passive: false });
     document.addEventListener("touchend", this.end);
     document.addEventListener("touchcancel", this.cancel);
@@ -59,6 +58,13 @@ export class PinnedWaveTouchSensor {
     document.addEventListener("keydown", this.keydown);
     globalThis.addEventListener("blur", this.cancel);
   }
+
+  private readonly lift = () => {
+    if (!this.row?.isConnected || this.row.hasAttribute("data-pin-holding"))
+      return;
+    this.row.setAttribute("data-pin-holding", "");
+    triggerPinnedRowHaptic();
+  };
 
   private readonly move = (event: TouchEvent) => {
     const touch = event.touches[0];
@@ -86,6 +92,7 @@ export class PinnedWaveTouchSensor {
       event.preventDefault();
       if (dy < DRAG_DISTANCE) return;
       this.activated = true;
+      this.lift();
       this.props.onStart(this.initial);
     } else {
       event.preventDefault();
