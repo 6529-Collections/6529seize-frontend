@@ -40165,6 +40165,7 @@ components:
             $ref: "#/components/schemas/ApiMemeLab"
     ApiMemeLabStats:
       type: object
+      nullable: true
       required:
         - computed_at
         - metadata_collection
