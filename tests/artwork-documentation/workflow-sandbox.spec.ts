@@ -47,6 +47,7 @@ for (const version of [2, 3] as const) {
   }) => {
     const sandbox = await installDocumentationSandbox(page, baseURL, version);
     await page.goto(sandbox.path, {
+      waitUntil: "domcontentloaded",
       timeout: LOCAL_SANDBOX_NAVIGATION_TIMEOUT_MS,
     });
     const title = page
