@@ -15,7 +15,9 @@
   @apply tw-shadow-[0_8px_24px_rgba(0,0,0,0.5)] motion-safe:tw-scale-[1.02];
 }
 
-.row:is([data-pin-holding], [data-pin-dragging]) > .surface > .collapsedLink {
+/* Keep the lift fill visible through the chat link and its press feedback. */
+.row:is([data-pin-holding], [data-pin-dragging]) > .surface > .collapsedLink,
+.row:is([data-pin-holding], [data-pin-dragging]) > .surface > a::before {
   background-color: transparent;
 }
 
