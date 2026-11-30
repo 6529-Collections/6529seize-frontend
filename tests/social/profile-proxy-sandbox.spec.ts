@@ -649,13 +649,21 @@ test.describe("Proxy list layout @auth @medium @local-only", () => {
       const height = width < 768 ? 38 : 40;
       await expect(tabs).toHaveCSS("height", `${height}px`);
       await expect(assign).toHaveCSS("height", `${height}px`);
-      const tabsBox = (await tabs.boundingBox())!;
-      const assignBox = (await assign.boundingBox())!;
-      expect(Math.abs(tabsBox.y - assignBox.y)).toBeLessThan(1);
-      expect(assignBox.x - (tabsBox.x + tabsBox.width)).toBeGreaterThanOrEqual(
-        12
-      );
-      expect(assignBox.x + assignBox.width).toBeLessThanOrEqual(width);
+      const { topDifference, gap, right } = await assign.evaluate((button) => {
+        const tabList = button.parentElement!.parentElement!.querySelector(
+          '[role="tablist"]'
+        )!;
+        const tabsBox = tabList.getBoundingClientRect();
+        const assignBox = button.getBoundingClientRect();
+        return {
+          topDifference: Math.abs(tabsBox.top - assignBox.top),
+          gap: assignBox.left - tabsBox.right,
+          right: assignBox.right,
+        };
+      });
+      expect(topDifference).toBeLessThan(1);
+      expect(gap).toBeGreaterThanOrEqual(12);
+      expect(right).toBeLessThanOrEqual(width);
       const tabWidths = await tabs.evaluate((element) => ({
         scroll: element.scrollWidth,
         available: element.clientWidth,
@@ -822,10 +830,15 @@ test.describe("Proxy list layout @auth @medium @local-only", () => {
     for (const width of [1440, 541, 390, 360]) {
       await page.setViewportSize({ width, height: 1000 });
       await expect(add).toHaveCSS("height", width < 768 ? "32px" : "40px");
-      const heading = await from.evaluate((link) => {
-        const header = link.parentElement!;
-        const box = header.getBoundingClientRect();
-        return { bottom: box.bottom, right: box.right };
+      const { headingRight, gapBelowHeading } = await from.evaluate((link) => {
+        const heading = link.parentElement!;
+        const headingBox = heading.getBoundingClientRect();
+        const firstBlock = heading.nextElementSibling!.firstElementChild!;
+        return {
+          headingRight: headingBox.right,
+          gapBelowHeading:
+            firstBlock.getBoundingClientRect().top - headingBox.bottom,
+        };
       });
       const [fromBox, toBox, addBox] = await Promise.all([
         from.boundingBox(),
@@ -834,7 +847,7 @@ test.describe("Proxy list layout @auth @medium @local-only", () => {
       ]);
       expect(fromBox!.x + fromBox!.width).toBeLessThan(toBox!.x);
       expect(toBox!.x + toBox!.width).toBeLessThan(addBox!.x);
-      expect(addBox!.x + addBox!.width).toBeCloseTo(heading.right, 0);
+      expect(addBox!.x + addBox!.width).toBeCloseTo(headingRight, 0);
       expect(fromBox!.y + fromBox!.height / 2).toBeCloseTo(
         addBox!.y + addBox!.height / 2,
         0
@@ -861,7 +874,7 @@ test.describe("Proxy list layout @auth @medium @local-only", () => {
           };
         })
       );
-      expect(blocks[0]!.top).toBeCloseTo(heading.bottom, 0);
+      expect(gapBelowHeading).toBeCloseTo(0, 0);
       expect(blocks[1]!.top - blocks[0]!.bottom).toBeCloseTo(8, 0);
       expect(blocks.map((block) => block.background)).toEqual([
         "rgb(19, 19, 22)",
