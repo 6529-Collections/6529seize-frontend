@@ -1085,7 +1085,9 @@ test.describe("Profile editing @auth @medium @local-only", () => {
         const widths = isCapacitorSimulationProject(testInfo.project.name)
           ? [390]
           : [320, 390, 768];
-        const headingText = heading.locator("span");
+        const headingText = page
+          .getByRole("heading", { name: title, exact: true })
+          .locator("span");
         const sections = page.getByRole("navigation", {
           name: "Profile sections",
         });
@@ -1211,7 +1213,9 @@ test.describe("Profile editing @auth @medium @local-only", () => {
             await readCurationLayoutBoxes(
               page,
               shortHeading,
-              shortHeading.locator("span"),
+              page
+                .getByRole("heading", { name: "Art", exact: true })
+                .locator("span"),
               manage
             );
           expect(Math.abs(headingBox!.y - manageBox!.y)).toBeLessThanOrEqual(1);
