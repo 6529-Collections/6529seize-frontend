@@ -2,7 +2,7 @@ import {
   SeizeVideoMinimalControls,
   type SeizeVideoLabels,
 } from "@/components/drops/view/item/content/media/SeizeVideoPlayer.view";
-import { act } from "react";
+import { act, type CSSProperties } from "react";
 import { hydrateRoot } from "react-dom/client";
 import { renderToString } from "react-dom/server";
 
@@ -53,6 +53,31 @@ describe("SeizeVideoMinimalControls seek slider", () => {
   afterEach(() => {
     jest.restoreAllMocks();
     document.body.innerHTML = "";
+  });
+
+  it("detects the mismatch on a range input without the suppression (control)", async () => {
+    // Proves the harness below catches this class of mismatch, so the main
+    // test fails if the seek slider loses suppressHydrationWarning.
+    const renderPlainSlider = () => (
+      <input
+        type="range"
+        readOnly
+        value={0}
+        style={{ "--video-progress": "0%" } as CSSProperties}
+      />
+    );
+    const container = document.createElement("div");
+    document.body.appendChild(container);
+    container.innerHTML = renderToString(renderPlainSlider());
+    const slider = container.querySelector("input");
+    slider?.style.setProperty("caret-color", "transparent");
+    const errorSpy = jest.spyOn(console, "error").mockImplementation();
+
+    await act(async () => {
+      hydrateRoot(container, renderPlainSlider());
+    });
+
+    expect(errorSpy).toHaveBeenCalled();
   });
 
   it("hydrates without a console error when it was modified before hydration", async () => {
