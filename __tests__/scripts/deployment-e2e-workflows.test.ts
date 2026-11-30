@@ -37,54 +37,99 @@ describe("staging Museum validation runtime", () => {
   });
 
   it.each([
-    { label: "legacy", legacy: true, catalogue: false, expected: "true" },
-    { label: "catalogue", legacy: false, catalogue: true, expected: "false" },
-    { label: "transitional", legacy: true, catalogue: true, expected: "true" },
-    { label: "unsupported", legacy: false, catalogue: false, expected: null },
-  ])("validates the $label runtime", ({ legacy, catalogue, expected }) => {
-    const root = fs.mkdtempSync(path.join(os.tmpdir(), "e2e-museum-runtime-"));
-    try {
-      if (legacy) {
-        fs.mkdirSync(path.join(root, "scripts"), { recursive: true });
-        fs.writeFileSync(
-          path.join(root, "scripts/museum-publication-compatibility.ts"),
-          ""
-        );
-      }
-      if (catalogue) {
-        fs.mkdirSync(path.join(root, "lib/museum/catalogue"), {
-          recursive: true,
+    {
+      label: "legacy",
+      legacy: true,
+      catalogue: false,
+      legacyRuntime: true,
+      expected: "true",
+    },
+    {
+      label: "catalogue",
+      legacy: false,
+      catalogue: true,
+      legacyRuntime: false,
+      expected: "false",
+    },
+    {
+      label: "transitional",
+      legacy: true,
+      catalogue: true,
+      legacyRuntime: true,
+      expected: "true",
+    },
+    {
+      label: "missing legacy validator",
+      legacy: false,
+      catalogue: true,
+      legacyRuntime: true,
+      expected: null,
+    },
+    {
+      label: "unsupported",
+      legacy: false,
+      catalogue: false,
+      legacyRuntime: false,
+      expected: null,
+    },
+  ])(
+    "validates the $label runtime",
+    ({ legacy, catalogue, legacyRuntime, expected }) => {
+      const root = fs.mkdtempSync(
+        path.join(os.tmpdir(), "e2e-museum-runtime-")
+      );
+      try {
+        if (legacy) {
+          fs.mkdirSync(path.join(root, "scripts"), { recursive: true });
+          fs.writeFileSync(
+            path.join(root, "scripts/museum-publication-compatibility.ts"),
+            ""
+          );
+        }
+        if (catalogue) {
+          fs.mkdirSync(path.join(root, "lib/museum/catalogue"), {
+            recursive: true,
+          });
+          fs.writeFileSync(
+            path.join(root, "lib/museum/catalogue/runtime.server.ts"),
+            ""
+          );
+        }
+        if (legacyRuntime) {
+          fs.mkdirSync(path.join(root, "lib/museum/publication"), {
+            recursive: true,
+          });
+          fs.writeFileSync(
+            path.join(root, "lib/museum/publication/runtime.ts"),
+            ""
+          );
+        }
+        const output = path.join(root, "github-output");
+        const result = childProcess.spawnSync("bash", [], {
+          input: runtime.run as string,
+          cwd: root,
+          env: { ...process.env, GITHUB_OUTPUT: output },
+          encoding: "utf8",
+          timeout: 5000,
         });
-        fs.writeFileSync(
-          path.join(root, "lib/museum/catalogue/runtime.server.ts"),
-          ""
-        );
+        expect(result.error).toBeUndefined();
+        if (expected === null) {
+          expect(result.status).not.toBe(0);
+          expect(result.stdout).toContain(
+            "no supported Museum validation runtime"
+          );
+          expect(fs.existsSync(output)).toBe(false);
+        } else {
+          expect(result.status).toBe(0);
+          expect(fs.readFileSync(output, "utf8")).toBe(
+            `legacy_publication=${expected}\n`
+          );
+        }
+      } finally {
+        fs.rmSync(root, { recursive: true, force: true });
       }
-      const output = path.join(root, "github-output");
-      const result = childProcess.spawnSync("bash", [], {
-        input: runtime.run as string,
-        cwd: root,
-        env: { ...process.env, GITHUB_OUTPUT: output },
-        encoding: "utf8",
-        timeout: 5000,
-      });
-      expect(result.error).toBeUndefined();
-      if (expected === null) {
-        expect(result.status).not.toBe(0);
-        expect(result.stdout).toContain(
-          "no supported Museum validation runtime"
-        );
-        expect(fs.existsSync(output)).toBe(false);
-      } else {
-        expect(result.status).toBe(0);
-        expect(fs.readFileSync(output, "utf8")).toBe(
-          `legacy_publication=${expected}\n`
-        );
-      }
-    } finally {
-      fs.rmSync(root, { recursive: true, force: true });
     }
-  });
+  );
 });
 
 describe("staging Ubuntu mirror preparation", () => {
