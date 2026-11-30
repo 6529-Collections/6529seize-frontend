@@ -68,6 +68,20 @@ describe("E2E pack manifest", () => {
     expect(checkedInE2eScripts).toEqual(rendered);
   });
 
+  it("waits for the subscription status sandbox server through /api/version", () => {
+    expect(
+      packs.find(
+        (pack) => pack.scriptKey === "test:e2e:subscription-status-sandbox"
+      )
+    ).toMatchObject({
+      triggers: ["pr-ci", "manual"],
+      env: {
+        PLAYWRIGHT_BASE_URL: "http://localhost:3327",
+        PLAYWRIGHT_WEB_SERVER_URL: "http://localhost:3327/api/version",
+      },
+    });
+  });
+
   it("runs wave creation on both web shells in its isolated PR sandbox lane", () => {
     expect(
       packs.find((pack) => pack.scriptKey === "test:e2e:wave-creation-sandbox")
@@ -79,6 +93,7 @@ describe("E2E pack manifest", () => {
       projects: ["web-desktop-chromium", "web-mobile-chromium"],
       env: {
         PLAYWRIGHT_BASE_URL: "http://localhost:3298",
+        PLAYWRIGHT_WEB_SERVER_URL: "http://localhost:3298/api/version",
         NEXT_DEV_DIST_DIR: ".next-playwright-wave-creation",
       },
     });
