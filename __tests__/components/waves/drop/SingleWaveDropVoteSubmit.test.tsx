@@ -1,4 +1,5 @@
 import React from "react";
+import mojs from "@mojs/core";
 import {
   render,
   screen,
@@ -1010,5 +1011,8 @@ describe("SingleWaveDropVoteSubmit", () => {
     );
 
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
+    expect(mojs.Burst).not.toHaveBeenCalled();
+    expect(mojs.Html).not.toHaveBeenCalled();
+    expect(mojs.Timeline).not.toHaveBeenCalled();
   });
 });

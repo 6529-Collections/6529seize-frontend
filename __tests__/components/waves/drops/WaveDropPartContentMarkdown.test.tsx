@@ -148,6 +148,9 @@ it("passes link preview toggle control for author drops with links", () => {
       value={
         {
           connectedProfile: { handle: "alice" },
+          isAuthenticated: true,
+          isDirectProfileSession: true,
+          fetchingProfile: false,
           activeProfileProxy: null,
         } as any
       }
@@ -179,6 +182,9 @@ it("keeps link preview toggle control stable across equivalent drop rerenders", 
 
   const authContextValue = {
     connectedProfile: { handle: "alice" },
+    isAuthenticated: true,
+    isDirectProfileSession: true,
+    fetchingProfile: false,
     activeProfileProxy: null,
   } as any;
 
