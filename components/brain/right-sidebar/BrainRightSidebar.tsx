@@ -473,6 +473,7 @@ const OverlaySidebar = ({
                   </WaveInformationPanelContext.Provider>
                 </MobilePageContext.Provider>
                 <MobileWrapperConfirmationDialog
+                  key={resizedAccessEditor ? "wide-access" : "default"}
                   isOpen={pendingLeave !== null}
                   title={t(locale, "waves.information.discardTitle")}
                   message={t(locale, "waves.information.discardMessage")}

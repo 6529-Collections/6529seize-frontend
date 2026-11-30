@@ -2028,6 +2028,9 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
       editor.getByRole("button", { name: "Save changes", exact: true })
     ).toBeEnabled();
     await page.setViewportSize({ width: 390, height: 850 });
+    await expect(
+      editor.getByRole("button", { name: "Close", exact: true })
+    ).toHaveCount(0);
     await editor.getByRole("button", { name: "Back", exact: true }).click();
     await page
       .getByRole("dialog", { name: "Discard changes?", exact: true })
