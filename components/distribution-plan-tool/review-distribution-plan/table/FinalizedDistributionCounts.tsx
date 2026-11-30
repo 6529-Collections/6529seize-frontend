@@ -45,7 +45,8 @@ export function FinalizedDistributionCounts({
 
   const heading = t(locale, "emma.review.finalizedCounts");
   const data = totals.data;
-  const cell = "tw-min-w-0 tw-break-words tw-py-1.5 tw-pr-2 tw-align-top";
+  const cell = "tw-break-words tw-px-2 tw-py-2.5 tw-align-top sm:tw-px-3";
+  const countCell = `${cell} tw-text-right tw-tabular-nums`;
   let content;
   if (totals.isError) {
     content = (
@@ -75,23 +76,23 @@ export function FinalizedDistributionCounts({
         aria-label={heading}
         className={clsx(
           styles["fixedLayout"],
-          "tw-mt-1 tw-text-left tw-text-xs"
+          "tw-mt-2 tw-border-collapse tw-text-left tw-text-xs"
         )}
       >
-        <thead className="tw-text-iron-300">
+        <thead className="tw-bg-iron-800 tw-text-iron-300">
           <tr>
-            <th scope="col" className={`${cell} tw-w-1/5 tw-font-medium`}>
+            <th scope="col" className={`${cell} tw-w-1/4 tw-font-medium`}>
               {t(locale, "emma.review.countPhase")}
             </th>
-            <th scope="col" className={`${cell} tw-font-medium`}>
+            <th scope="col" className={`${countCell} tw-font-medium`}>
               {t(locale, "emma.review.countAirdrops")}
             </th>
-            <th scope="col" className={`${cell} tw-font-medium`}>
+            <th scope="col" className={`${countCell} tw-font-medium`}>
               {t(locale, "emma.review.countAllowlist")}
             </th>
           </tr>
         </thead>
-        <tbody className="tw-divide-y tw-divide-white/10">
+        <tbody className="tw-divide-x-0 tw-divide-y tw-divide-solid tw-divide-white/10">
           {phases.map(({ key, number, aliases }) => {
             const phaseNames: readonly string[] = aliases;
             const airdrop = data.airdrops.find(({ phase }) =>
@@ -112,7 +113,7 @@ export function FinalizedDistributionCounts({
                         number: formatInteger(locale, number),
                       })}
                 </th>
-                <td className={cell}>
+                <td className={countCell}>
                   <strong className="tw-font-semibold tw-text-iron-100">
                     {count(airdrop?.total ?? 0, "card")}
                   </strong>
@@ -120,7 +121,7 @@ export function FinalizedDistributionCounts({
                     {count(airdrop?.addresses ?? 0, "wallet")}
                   </span>
                 </td>
-                <td className={cell}>
+                <td className={countCell}>
                   {number === null && !allowlist ? (
                     "—"
                   ) : (
@@ -142,7 +143,7 @@ export function FinalizedDistributionCounts({
     );
   }
   return (
-    <div className="tw-mt-3">
+    <div className="tw-mt-4">
       <h4 className="tw-m-0 tw-text-sm tw-font-semibold tw-text-iron-100">
         {heading}
       </h4>
