@@ -841,12 +841,7 @@ test("places manual finalization in Prepare distribution before photo upload and
   const publishing = screen.getByRole("region", {
     name: "Publish distribution",
   });
-  const sections = [
-    screen.getByRole("region", { name: "Distribution assets" }),
-    preparation,
-    photos,
-    publishing,
-  ];
+  const sections = [preparation, photos, publishing];
   expect(
     screen.getAllByRole("region").filter((region) => sections.includes(region))
   ).toEqual(sections);
@@ -860,7 +855,7 @@ test("places manual finalization in Prepare distribution before photo upload and
     within(photos).getByRole("button", { name: "Upload Distribution Photos" })
   ).toBeEnabled();
   expect(
-    within(photos).queryByRole("table", {
+    within(preparation).queryByRole("table", {
       name: "Finalized distribution counts",
     })
   ).toBeNull();
@@ -900,7 +895,7 @@ test("describes a finalized manual distribution without changing the button name
   );
 });
 
-test("shows finalized Craft totals above the controls in Distribution Photos", async () => {
+test("shows finalized Craft totals in Prepare distribution before the photos row", async () => {
   jest
     .spyOn(require("@/services/api/common-api"), "commonApiFetch")
     .mockResolvedValue(createOverview({ is_normalized: true }));
@@ -914,9 +909,15 @@ test("shows finalized Craft totals above the controls in Distribution Photos", a
   const photos = within(
     screen.getByRole("region", { name: "Distribution Photos" })
   );
-  const counts = await photos.findByRole("table", {
+  const preparation = within(
+    screen.getByRole("region", { name: "Prepare distribution" })
+  );
+  const counts = await preparation.findByRole("table", {
     name: "Finalized distribution counts",
   });
+  expect(
+    photos.queryByRole("table", { name: "Finalized distribution counts" })
+  ).toBeNull();
   const upload = photos.getByRole("button", {
     name: "Upload Distribution Photos",
   });

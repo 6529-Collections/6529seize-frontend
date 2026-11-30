@@ -80,8 +80,12 @@ function PreparationStatus({
             completed ? "dropForge.completed" : "dropForge.processing"
           )}
         </span>{" "}
-        <span aria-hidden="true">·</span>{" "}
-        <span className="tw-text-iron-300">
+        <span
+          className={
+            completed ? "tw-text-xs tw-text-iron-400" : "tw-text-iron-300"
+          }
+        >
+          <span aria-hidden="true">·</span>{" "}
           {completed
             ? t(locale, "dropForge.listsReady")
             : t(locale, "dropForge.processingStep", {
