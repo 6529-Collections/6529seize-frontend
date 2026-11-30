@@ -35,7 +35,6 @@ const OG_IMAGE_SHARP_TRACE_INCLUDES = [
   "node_modules/@img/sharp-libvips-*/**/*",
   "node_modules/.pnpm/@img+sharp-libvips-*/node_modules/@img/sharp-libvips-*/**/*",
 ];
-const MUSEUM_PUBLICATION_TRACE_INCLUDES = [".museum-publication/current.json"];
 
 // Upstream size ceiling for the built-in image optimizer. This equals the Next
 // 16.3.8 default and is pinned so an upgrade cannot change it silently. It stays
@@ -289,7 +288,6 @@ export function sharedConfig(
       incomingRequests: false,
     },
     outputFileTracingIncludes: {
-      "/*": MUSEUM_PUBLICATION_TRACE_INCLUDES,
       "/api/og-metadata/image": OG_IMAGE_SHARP_TRACE_INCLUDES,
     },
     async headers() {

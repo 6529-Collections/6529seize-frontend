@@ -323,7 +323,7 @@ describe("daily production canary", () => {
     expect(result.output).toBe("");
   });
 
-  it("runs all cron packs using the shared source, publication and evidence controls", () => {
+  it("runs all cron packs using the shared source and evidence controls", () => {
     expect(workflow.on.schedule).toEqual([{ cron: "30 5 * * *" }]);
     expect(workflow.on.workflow_dispatch.inputs.scope).toMatchObject({
       options: ["post-deploy", "canary"],
@@ -337,10 +337,8 @@ describe("daily production canary", () => {
     expect(run.run).toContain("--env production --trigger cron");
     expect(run.run).toContain("--parallel 3 --retry-failed-packs 1");
     expect(run.run).not.toContain("--exclude-pack");
-    expect(run.env).toMatchObject({
+    expect(run.env).toEqual({
       DEPLOYMENT_E2E_SOURCE_SHA: "${{ steps.source.outputs.sha }}",
-      MUSEUM_PUBLICATION_EXPECTED_COMMIT:
-        "${{ steps.museum-publication.outputs.publication_commit }}",
     });
     expect(
       requiredStep(
@@ -369,9 +367,9 @@ describe("daily production canary", () => {
     expect(source.run).not.toContain("status=success&per_page=100");
     expect(source.run).toContain('test "$deployed_sha" =');
     expect(workflow.jobs.readonly.permissions.deployments).toBe("read");
-    expect(
-      requiredStep("Preserve Museum selection and publication evidence").run
-    ).toContain("manual-production-version.json");
+    expect(requiredStep("Preserve Museum selection evidence").run).toContain(
+      "manual-production-version.json"
+    );
     expect(requiredStep("Classify production validation outcome").if).toBe(
       "always()"
     );

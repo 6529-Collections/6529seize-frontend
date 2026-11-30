@@ -11,7 +11,6 @@ build
 generated
 *.generated.*
 native/mls-wasm/target
-lib/museum/generative-studies/minted-indexes/*.json
 # byte-exact copies of published files, checked by SHA-256
 lib/explained/fixtures
 # Exact payload and text bytes, hashed by the on-chain Museum tests.
