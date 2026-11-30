@@ -11,7 +11,7 @@ import { useWaveGroupEditButtonsController } from "./buttons/hooks/useWaveGroupE
 import WaveGroupEditButton from "./buttons/subcomponents/WaveGroupEditButton";
 import WaveGroupChangeDialog from "./WaveGroupChangeDialog";
 import type { ApiCreateGroup } from "@/generated/models/ApiCreateGroup";
-import type { ApiGroupFull } from "@/generated/models/ApiGroupFull";
+import type { ApiGroupDetails } from "@/generated/models/ApiGroupDetails";
 import { useGroupMutations } from "@/hooks/groups/useGroupMutations";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t, type MessageKey } from "@/i18n/messages";
@@ -80,7 +80,7 @@ export default function WaveGroupEditButtons({
   }, [closePanel]);
 
   const handleGroupChange = useCallback(
-    async (group: ApiGroupFull | null): Promise<boolean> => {
+    async (group: ApiGroupDetails | null): Promise<boolean> => {
       const skipAuth = skipNextGroupChangeAuthRef.current;
       skipNextGroupChangeAuthRef.current = false;
       const groupId = group?.id ?? null;
@@ -136,7 +136,7 @@ export default function WaveGroupEditButtons({
   );
 
   const handleInlineGroupCreate = useCallback(
-    async (payload: ApiCreateGroup): Promise<ApiGroupFull | null> => {
+    async (payload: ApiCreateGroup): Promise<ApiGroupDetails | null> => {
       const result = await submitInlineGroup({
         payload,
         currentHandle: connectedProfile?.handle ?? null,

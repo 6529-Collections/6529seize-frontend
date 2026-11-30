@@ -13,7 +13,7 @@ import {
 } from "@/helpers/waves/waves.constants";
 import type { ApiCreateGroup } from "@/generated/models/ApiCreateGroup";
 import type { ApiGroup } from "@/generated/models/ApiGroup";
-import type { ApiGroupFull } from "@/generated/models/ApiGroupFull";
+import type { ApiGroupDetails } from "@/generated/models/ApiGroupDetails";
 import type { ApiWave } from "@/generated/models/ApiWave";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t, type MessageKey } from "@/i18n/messages";
@@ -117,11 +117,11 @@ export default function WaveGroupChangeDialog({
   readonly embedded?: boolean;
   readonly onClose: () => void;
   readonly onGroupChange: (
-    group: ApiGroupFull | null
+    group: ApiGroupDetails | null
   ) => void | boolean | Promise<void | boolean>;
   readonly onCreateGroup: (
     payload: ApiCreateGroup
-  ) => Promise<ApiGroupFull | null>;
+  ) => Promise<ApiGroupDetails | null>;
 }) {
   const locale = useBrowserLocale();
   const [confirmationAction, setConfirmationAction] =

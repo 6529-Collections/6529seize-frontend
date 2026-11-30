@@ -1,4 +1,4 @@
-import type { ApiGroupFull } from "@/generated/models/ApiGroupFull";
+import type { ApiGroupDetails } from "@/generated/models/ApiGroupDetails";
 import CreateWaveGroupSearchField from "./CreateWaveGroupSearchField";
 import type { CreateWaveGroupSearchResultsLayout } from "./CreateWaveGroupSearchResults";
 
@@ -14,10 +14,10 @@ export default function CreateWaveInlineGroupSearch({
   readonly defaultLabel: string;
   readonly disabled: boolean;
   readonly hasUnsavedGroup: boolean;
-  readonly selectedGroup: ApiGroupFull | null;
+  readonly selectedGroup: ApiGroupDetails | null;
   readonly allowGroupClear?: boolean;
   readonly resultsLayout?: CreateWaveGroupSearchResultsLayout;
-  readonly onSelect: (group: ApiGroupFull | null) => void;
+  readonly onSelect: (group: ApiGroupDetails | null) => void;
 }) {
   return (
     <div className="tw-space-y-3">
