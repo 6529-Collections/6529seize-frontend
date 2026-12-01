@@ -118,6 +118,51 @@ it("coalesces resume, online and server recovery markers", () => {
   expect(engine.sync).toHaveBeenCalledTimes(1);
 });
 
+it("keeps recovery when resume, reconnect and inbox entry commit together", () => {
+  const engine = createFakeE2eeEngine({ status: "ready" });
+  mockActive = false;
+  mockStatus = WebSocketStatus.DISCONNECTED;
+  const { rerender } = renderHook(
+    ({ inbox }) => useE2eeRecoverySync(engine, inbox),
+    { initialProps: { inbox: false } }
+  );
+  mockActive = true;
+  mockStatus = WebSocketStatus.CONNECTED;
+  rerender({ inbox: true });
+  flushTimers();
+  expect(engine.sync).toHaveBeenCalledTimes(1);
+});
+
+it("retains a queued recovery when leaving the inbox before its timer fires", () => {
+  const engine = createFakeE2eeEngine({ status: "ready" });
+  const { rerender } = renderHook(
+    ({ inbox }) => useE2eeRecoverySync(engine, inbox),
+    { initialProps: { inbox: true } }
+  );
+  act(() => globalThis.dispatchEvent(new Event("online")));
+  rerender({ inbox: false });
+  flushTimers();
+  expect(engine.sync).toHaveBeenCalledTimes(1);
+});
+
+it("catches up the new engine when a backgrounded browser changes profiles", () => {
+  const oldEngine = createFakeE2eeEngine({ status: "ready" });
+  const nextEngine = createFakeE2eeEngine({ status: "ready" });
+  const { rerender } = renderHook(
+    ({ engine }) => useE2eeRecoverySync(engine, true),
+    { initialProps: { engine: oldEngine } }
+  );
+  act(() => setVisibility("hidden"));
+  rerender({ engine: nextEngine });
+  act(() => {
+    jest.advanceTimersByTime(30_000);
+    setVisibility("visible");
+  });
+  flushTimers();
+  expect(nextEngine.sync).toHaveBeenCalledTimes(1);
+  expect(oldEngine.sync).not.toHaveBeenCalled();
+});
+
 it("defers recovery received while hidden until visible", () => {
   const engine = createFakeE2eeEngine({ status: "ready" });
   renderHook(() => useE2eeRecoverySync(engine, true));

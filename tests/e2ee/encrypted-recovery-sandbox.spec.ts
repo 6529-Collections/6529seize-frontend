@@ -17,11 +17,10 @@ import { installSurfaceSimulation } from "../support/surfaceSimulation";
 
 test.describe("Encrypted inbox recovery @medium @local-only @e2ee", () => {
   test.describe.configure({ timeout: 180_000 });
-  test.skip(
-    process.env["PLAYWRIGHT_E2EE_SANDBOX"] !== "1" ||
-      process.env["PLAYWRIGHT_ENV"] !== "local",
-    "Requires the local encrypted-message delivery service."
-  );
+  const localSandbox =
+    process.env["PLAYWRIGHT_E2EE_SANDBOX"] === "1" &&
+    process.env["PLAYWRIGHT_ENV"] === "local";
+  test.skip(!localSandbox, "Local sandbox only"); // NOSONAR: synthetic API only.
   let sessions: E2eeUserSession[] = [];
   test.afterEach(async () => {
     const open = sessions;
@@ -54,6 +53,7 @@ test.describe("Encrypted inbox recovery @medium @local-only @e2ee", () => {
           json: { error: "Fixture RPC unavailable" },
         })
       );
+      // install() keeps time advancing; pauseAt() below holds engine polling.
       await bob.page.clock.install();
       await enroll(alice);
       await enroll(bob, { app: true });

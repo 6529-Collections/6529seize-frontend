@@ -55,6 +55,7 @@ export function useE2eeRecoverySync(
 
   useEffect(() => {
     pending.current = false;
+    // The new engine owns its initial sync and a fresh browser-resume window.
     lastSyncAt.current = Date.now();
     return () => {
       if (timer.current !== null) clearTimeout(timer.current);
