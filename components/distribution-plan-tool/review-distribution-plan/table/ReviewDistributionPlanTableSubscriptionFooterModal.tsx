@@ -219,7 +219,7 @@ export function ReviewDistributionPlanTableSubscriptionFooterModal({
                 <div className="tw-min-w-0">
                   <h2
                     id={titleId}
-                    className="tw-m-0 tw-text-lg tw-font-semibold tw-text-iron-50"
+                    className="tw-m-0 tw-break-words tw-text-lg tw-font-semibold tw-text-iron-50"
                   >
                     {title}
                   </h2>

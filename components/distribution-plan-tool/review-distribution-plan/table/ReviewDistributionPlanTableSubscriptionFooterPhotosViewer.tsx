@@ -47,6 +47,17 @@ function getPhotoFileName(link: string): string {
   }
 }
 
+function canSaveGallery(
+  gallery: readonly GalleryPhoto[],
+  photos: readonly DistributionPhoto[]
+): boolean {
+  if (gallery.length === 0) return false;
+  return (
+    gallery.length !== photos.length ||
+    gallery.some(({ source }, index) => source !== photos[index]?.link)
+  );
+}
+
 export function DistributionPhotosViewerModal({
   confirmedTokenId,
   initialUpload,
@@ -68,10 +79,10 @@ export function DistributionPhotosViewerModal({
 }>) {
   const locale = useBrowserLocale();
   const inputRef = useRef<HTMLInputElement>(null);
+  const addPhotosRef = useRef<HTMLButtonElement>(null);
   const objectUrls = useRef(new Set<string>());
   const selection = useRef<PhotoSelection>({ kind: "add" });
   const pickerId = useId();
-  const lastPhotoNoteId = useId();
   const [edits, setEdits] = useState<GalleryPhoto[] | null>(null);
   const [expanded, setExpanded] = useState<GalleryPhoto | null>(null);
   const [fileError, setFileError] = useState<string | null>(null);
@@ -84,9 +95,8 @@ export function DistributionPhotosViewerModal({
       name: getPhotoFileName(link),
       source: link,
     }));
-  const dirty =
-    gallery.length !== photos.length ||
-    gallery.some(({ source }, index) => source !== photos[index]?.link);
+  const canSave = canSaveGallery(gallery, photos);
+  const isEmptyDraft = edits?.length === 0;
   const addingFirstPhotos = initialUpload && photos.length === 0;
   const title = t(
     locale,
@@ -159,10 +169,11 @@ export function DistributionPhotosViewerModal({
   };
 
   const removePhoto = (photo: GalleryPhoto) => {
-    if (gallery.length <= 1 || isSaving) return;
+    if (isSaving) return;
     releasePreview(photo);
     setFileError(null);
     setEdits(gallery.filter(({ key }) => key !== photo.key));
+    if (gallery.length === 1) addPhotosRef.current?.focus();
   };
 
   const closePreview = () => {
@@ -173,7 +184,7 @@ export function DistributionPhotosViewerModal({
   };
 
   const save = async () => {
-    if (!dirty || isSaving || !gallery.length) return;
+    if (!canSave || isSaving) return;
     setSaveError(null);
     const failure = await onSave(gallery.map(({ source }) => source));
     if (failure === null) handleClose();
@@ -212,22 +223,30 @@ export function DistributionPhotosViewerModal({
         ) : (
           ready && (
             <>
-              <Button
-                size="sm"
-                variant="ghost"
-                disabled={isSaving}
-                onClick={handleClose}
-              >
-                {t(locale, "emma.review.cancel")}
-              </Button>
-              <Button
-                size="sm"
-                loading={isSaving}
-                disabled={!dirty || !gallery.length}
-                onClick={save}
-              >
-                {t(locale, isSaving ? "emma.review.savingPhotos" : saveAction)}
-              </Button>
+              <output className="tw-m-0 tw-me-auto tw-text-sm tw-text-iron-400">
+                {isEmptyDraft && t(locale, "emma.review.keepOnePhoto")}
+              </output>
+              <div className="tw-ms-auto tw-flex tw-flex-wrap tw-justify-end tw-gap-2">
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  disabled={isSaving}
+                  onClick={handleClose}
+                >
+                  {t(locale, "emma.review.cancel")}
+                </Button>
+                <Button
+                  size="sm"
+                  loading={isSaving}
+                  disabled={!canSave}
+                  onClick={save}
+                >
+                  {t(
+                    locale,
+                    isSaving ? "emma.review.savingPhotos" : saveAction
+                  )}
+                </Button>
+              </div>
             </>
           )
         )
@@ -275,6 +294,7 @@ export function DistributionPhotosViewerModal({
                 <output className="tw-text-sm tw-text-iron-400">{count}</output>
                 <div className="tw-flex tw-flex-wrap tw-gap-2">
                   <Button
+                    ref={addPhotosRef}
                     size="sm"
                     variant="secondary"
                     disabled={isSaving}
@@ -303,9 +323,11 @@ export function DistributionPhotosViewerModal({
                 onChange={handleFiles}
               />
               {gallery.length === 0 ? (
-                <p className="tw-m-0 tw-text-sm tw-text-iron-400">
-                  {t(locale, "emma.review.emptyPhotos")}
-                </p>
+                !isEmptyDraft && (
+                  <p className="tw-m-0 tw-text-sm tw-text-iron-400">
+                    {t(locale, "emma.review.emptyPhotos")}
+                  </p>
+                )
               ) : (
                 <div className="tw-grid tw-grid-cols-1 tw-gap-3 min-[400px]:tw-grid-cols-2 sm:tw-grid-cols-3">
                   {gallery.map((photo) => (
@@ -314,9 +336,6 @@ export function DistributionPhotosViewerModal({
                       photo={photo}
                       locale={locale}
                       previewId={pickerId + photo.key}
-                      lastPhotoNoteId={
-                        gallery.length === 1 ? lastPhotoNoteId : undefined
-                      }
                       isSaving={isSaving}
                       onPreview={() => setExpanded(photo)}
                       onReplace={() =>
@@ -339,7 +358,6 @@ function PhotoTile({
   photo,
   locale,
   previewId,
-  lastPhotoNoteId,
   isSaving,
   onPreview,
   onReplace,
@@ -348,13 +366,15 @@ function PhotoTile({
   photo: GalleryPhoto;
   locale: SupportedLocale;
   previewId: string;
-  lastPhotoNoteId: string | undefined;
   isSaving: boolean;
   onPreview: () => void;
   onReplace: () => void;
   onRemove: () => void;
 }>) {
   const name = photo.name;
+  const filenameCharacters = Array.from(name);
+  const isNew = typeof photo.source !== "string";
+  const newLabelId = previewId + "-new";
   return (
     <div className="tw-flex tw-min-w-0 tw-flex-col tw-gap-1.5">
       <div className="tw-relative">
@@ -364,6 +384,7 @@ function PhotoTile({
           disabled={isSaving}
           onClick={onPreview}
           aria-label={t(locale, "emma.review.previewPhoto", { name })}
+          aria-describedby={isNew ? newLabelId : undefined}
           className="tw-relative tw-block tw-aspect-[4/3] tw-w-full tw-cursor-zoom-in tw-overflow-hidden tw-rounded-lg tw-border tw-border-solid tw-border-white/10 tw-bg-iron-900 tw-p-0 focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400"
         >
           <Image
@@ -375,7 +396,14 @@ function PhotoTile({
             className="tw-object-contain"
           />
         </button>
-        {typeof photo.source === "string" && (
+        {isNew ? (
+          <span
+            id={newLabelId}
+            className="tw-pointer-events-none tw-absolute tw-start-2 tw-top-2 tw-rounded-full tw-border tw-border-solid tw-border-white/15 tw-bg-iron-950 tw-px-2 tw-py-0.5 tw-text-xs tw-font-medium tw-text-iron-100"
+          >
+            {t(locale, "emma.review.newPhoto")}
+          </span>
+        ) : (
           <PhotoSourceLink
             link={photo.link}
             label={t(locale, "emma.review.openPhoto", { name })}
@@ -383,7 +411,17 @@ function PhotoTile({
           />
         )}
       </div>
-      <p className="tw-m-0 tw-break-all tw-text-xs tw-text-iron-400">{name}</p>
+      <p
+        aria-hidden="true"
+        className="tw-m-0 tw-flex tw-overflow-hidden tw-whitespace-nowrap tw-text-xs tw-text-iron-400"
+      >
+        <span className="tw-truncate">
+          {filenameCharacters.slice(0, -12).join("")}
+        </span>
+        <span className="tw-shrink-0">
+          {filenameCharacters.slice(-12).join("")}
+        </span>
+      </p>
       <div className="tw-flex tw-flex-wrap tw-gap-1.5">
         <Button
           size="sm"
@@ -397,19 +435,13 @@ function PhotoTile({
         <Button
           size="sm"
           variant="ghost"
-          disabled={isSaving || lastPhotoNoteId !== undefined}
+          disabled={isSaving}
           aria-label={t(locale, "emma.review.removeNamedPhoto", { name })}
-          aria-describedby={lastPhotoNoteId}
           onClick={onRemove}
         >
           {t(locale, "emma.review.removePhoto")}
         </Button>
       </div>
-      {lastPhotoNoteId !== undefined && (
-        <p id={lastPhotoNoteId} className="tw-m-0 tw-text-xs tw-text-iron-400">
-          {t(locale, "emma.review.keepOnePhoto")}
-        </p>
-      )}
     </div>
   );
 }
