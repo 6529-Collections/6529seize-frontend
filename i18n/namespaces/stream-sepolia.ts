@@ -383,6 +383,8 @@ export const STREAM_SEPOLIA_MESSAGES = registerSourceMessages({
   "streamSepolia.nav.howItWorks": "How it works",
   "streamSepolia.nav.contract": "Your contract",
   "streamSepolia.nav.network": "Network",
+  "streamSepolia.historyUnavailable": "The data provider cannot serve the history these pages need right now (it has pruned old blocks), so some lists may be missing. Nothing is lost on chain. Reload to try another provider.",
+  "streamSepolia.historyUnavailableShort": "The data provider cannot serve the history this needs right now. Nothing is lost on chain.",
   "streamSepolia.hero.title": "6529 Stream",
   "streamSepolia.hero.line": "Art on Ethereum, with three promises written into the contracts. These test pages run on Sepolia with test ETH.",
   "streamSepolia.door.legend": "What do you want to make?",

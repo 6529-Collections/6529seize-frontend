@@ -2,6 +2,7 @@ import { BaseError, ContractFunctionRevertedError, getAbiItem, isAddressEqual, z
 
 import { accountsAbi, revenueEscrowAbi, splitLedgerAbi, streamAbi, streamEditionsAbi } from "./abis";
 import { getStreamClient } from "./client";
+import { HistoryUnavailableError, unlessHistory } from "./history";
 import { getStreamInstance } from "./instances";
 import { CURRENCY_ETH, itemHashOf, ZERO_HASH, type PackageItem } from "./item";
 import { listSales, readStartItem, scanLogs } from "./reads";
@@ -286,7 +287,7 @@ export async function readMyVaultShares(viewer: Address): Promise<MyVaultShare[]
   const started = await Promise.all(
     sales.map(async (sale) => {
       const [item, work] = await Promise.all([
-        readStartItem(sale.firstStartTx, sale.curated).catch(() => null),
+        readStartItem(sale.firstStartTx, sale.curated).catch(unlessHistory(null)),
         client.readContract({ address: sale.token, abi: streamAbi, functionName: "workOf", args: [sale.tokenId] }).catch(() => null),
       ]);
       if (!item || work?.itemHash !== itemHashOf(item.item)) return null;
@@ -324,8 +325,10 @@ export async function readMyVaultShares(viewer: Address): Promise<MyVaultShare[]
     })
   );
   const shares = settled.flatMap((result) => (result.status === "fulfilled" ? [result.value] : []));
-  if (shares.length === 0 && settled.some((result) => result.status === "rejected")) {
-    throw (settled.find((result) => result.status === "rejected") as PromiseRejectedResult).reason;
-  }
+  const failures = settled.flatMap((result) => (result.status === "rejected" ? [result.reason as unknown] : []));
+  // A history failure is never a silently missing vault: the page says the provider cannot serve it.
+  const history = failures.find((reason) => reason instanceof HistoryUnavailableError);
+  if (history) throw history;
+  if (shares.length === 0 && failures.length > 0) throw failures[0];
   return shares.flat();
 }

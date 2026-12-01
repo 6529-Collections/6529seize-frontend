@@ -8,6 +8,7 @@ import {
   parseEventLogs,
   sha256,
   keccak256,
+  TransactionNotFoundError,
   type AbiEvent,
   type Address,
   type Hex,
@@ -15,6 +16,7 @@ import {
 } from "viem";
 
 import { getStreamClient, getStreamLogClient } from "./client";
+import { HistoryUnavailableError, isPrunedHistory, noteHistoryUnavailable } from "./history";
 import { mediaDataUrl } from "./content";
 import { readVerifiedFile } from "./files";
 import { getStreamInstance } from "./instances";
@@ -78,7 +80,7 @@ async function contractLogs(address: Address): Promise<Log[]> {
       for (let start = current.to + 1n; start <= latest; start += LOG_WINDOW) {
         const windowEnd = start + LOG_WINDOW - 1n;
         const end = windowEnd > latest ? latest : windowEnd;
-        const logs = await logsOrBehind(() => client.getLogs({ address, fromBlock: start, toBlock: end }));
+        const logs = await logsOrBehind(start, end, () => client.getLogs({ address, fromBlock: start, toBlock: end }));
         // The log node is still behind the head after retries: keep what is scanned, finish next time.
         if (logs === null) break;
         // An abandoned scan that finishes late must not add its window twice.
@@ -102,22 +104,37 @@ function isBehindHead(error: unknown): boolean {
 
 const BEHIND_HEAD_RETRIES = 3;
 const BEHIND_HEAD_WAIT_MS = 1_500;
+const PRUNED_RETRIES = 3;
 
 /**
  * getLogs, retried up to three times when the node serving logs is behind the
- * head the scan read (and only then). Null if it is still behind, so the scan
- * keeps the windows it has and continues from there next time instead of failing.
+ * head the scan read: null if it is still behind, so the scan keeps the windows
+ * it has and continues from there next time. Also retried (a little later each
+ * time) when a node says it has pruned the range: another node of the same
+ * provider, or the next provider, may keep it. Still pruned after that, it
+ * throws a HistoryUnavailableError, never an empty list.
  */
-async function logsOrBehind<T>(read: () => Promise<T>): Promise<T | null> {
+async function logsOrBehind<T>(fromBlock: bigint, toBlock: bigint, read: () => Promise<T>): Promise<T | null> {
   for (let attempt = 0; ; attempt++) {
     try {
       return await read();
     } catch (error) {
-      if (!isBehindHead(error)) throw error;
-      if (attempt >= BEHIND_HEAD_RETRIES) return null;
-      await new Promise((resolve) => setTimeout(resolve, BEHIND_HEAD_WAIT_MS));
+      const wait = logRetryWait(error, attempt, fromBlock, toBlock);
+      if (wait === null) return null;
+      await new Promise((resolve) => setTimeout(resolve, wait));
     }
   }
+}
+
+/** How long to wait before asking again, null to stop (still behind the head), or a throw. */
+function logRetryWait(error: unknown, attempt: number, fromBlock: bigint, toBlock: bigint): number | null {
+  if (isPrunedHistory(error)) {
+    if (attempt < PRUNED_RETRIES) return 400 * (attempt + 1);
+    noteHistoryUnavailable();
+    throw new HistoryUnavailableError(fromBlock, toBlock, { cause: error });
+  }
+  if (!isBehindHead(error)) throw error;
+  return attempt < BEHIND_HEAD_RETRIES ? BEHIND_HEAD_WAIT_MS : null;
 }
 
 /** One event's logs from a contract, optionally filtered by indexed arguments. */
@@ -319,8 +336,22 @@ export async function readStartItem(
   startTx: Hex,
   curated: boolean
 ): Promise<StartedWork | null> {
-  const tx = await getStreamClient().getTransaction({ hash: startTx });
-  return itemFromStartCalldata(tx.input, curated);
+  // The hash comes from a log, so the transaction exists: a provider that answers "not found" (or
+  // 4444) has pruned it. Asked again a few times, then a HistoryUnavailableError, never "no item".
+  for (let attempt = 0; ; attempt++) {
+    try {
+      const tx = await getStreamClient().getTransaction({ hash: startTx });
+      return itemFromStartCalldata(tx.input, curated);
+    } catch (error) {
+      const pruned = error instanceof TransactionNotFoundError || isPrunedHistory(error);
+      if (!pruned) throw error;
+      if (attempt >= PRUNED_RETRIES) {
+        noteHistoryUnavailable();
+        throw new HistoryUnavailableError(null, null, { cause: error });
+      }
+      await new Promise((resolve) => setTimeout(resolve, 400 * (attempt + 1)));
+    }
+  }
 }
 
 export interface OneOfOneBid {
