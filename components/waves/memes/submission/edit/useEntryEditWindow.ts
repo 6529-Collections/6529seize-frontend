@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useSyncExternalStore } from "react";
+import { useCallback, useMemo, useSyncExternalStore } from "react";
+import type { MemesSubmissionIdentity } from "../hooks/useMemesSubmissionIdentity";
 import { useAuth } from "@/components/auth/Auth";
 import { ApiDropType } from "@/generated/models/ApiDropType";
 import type { ExtendedDrop } from "@/helpers/waves/drop.helpers";
@@ -75,4 +76,17 @@ export function useEntryEditWindow(drop: ExtendedDrop): number {
     editable ? getEntryEditDeadline(drop.created_at) : null
   );
   return editable ? minutesLeft : 0;
+}
+
+/** Once the edit window closes, the form offers no Save. */
+export function useEditableSubmissionIdentity(
+  identity: MemesSubmissionIdentity,
+  isEdit: boolean,
+  minutesLeft: number
+): MemesSubmissionIdentity {
+  const closed = isEdit && minutesLeft === 0;
+  return useMemo(
+    () => (closed ? { ...identity, canSubmit: false } : identity),
+    [closed, identity]
+  );
 }

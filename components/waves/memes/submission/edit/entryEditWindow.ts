@@ -14,6 +14,29 @@ export const ENTRY_EDIT_WINDOW_MS = 15 * 60_000;
 export const getEntryEditDeadline = (submittedAt: number): number | null =>
   Number.isFinite(submittedAt) ? submittedAt + ENTRY_EDIT_WINDOW_MS : null;
 
+/**
+ * Which form the submission modal shows: an edit of `sourceDrop`'s entry, a
+ * resubmission of it, or a new submission; and an edit's window deadline.
+ */
+export const getSubmissionMode = (
+  sourceDrop: { readonly created_at: number } | undefined,
+  editing: boolean
+): {
+  readonly isEdit: boolean;
+  readonly isResubmission: boolean;
+  readonly editDeadline: number | null;
+} => {
+  if (!sourceDrop)
+    return { isEdit: false, isResubmission: false, editDeadline: null };
+  if (!editing)
+    return { isEdit: false, isResubmission: true, editDeadline: null };
+  return {
+    isEdit: true,
+    isResubmission: false,
+    editDeadline: getEntryEditDeadline(sourceDrop.created_at),
+  };
+};
+
 /** Whole minutes left, rounded up; 0 once the window has closed. */
 export const getEntryEditMinutesLeft = (
   deadline: number | null,

@@ -9,8 +9,18 @@ import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import { getAuthStateFingerprint } from "@/services/auth/auth-token-fingerprint";
 import { getAuthJwt, getWalletAddress } from "@/services/auth/auth.utils";
-import type { FC, ReactNode } from "react";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useImperativeHandle,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type FC,
+  type ReactNode,
+  type Ref,
+} from "react";
 import { MemesArtSubmissionShell } from "./MemesArtSubmissionShell";
 import { MemesArtSubmissionStepContent } from "./MemesArtSubmissionStepContent";
 import { ResubmitAcknowledgement } from "./ResubmitAcknowledgement";
@@ -23,6 +33,12 @@ import MemesSubmissionDocumentation, {
 } from "./MemesSubmissionDocumentation";
 import { SubmissionStep } from "./types/Steps";
 import { useArtworkSubmissionForm } from "./hooks/useArtworkSubmissionForm";
+import type { RestoredArtworkDraft } from "./hooks/artworkSubmissionDraft";
+import {
+  useMemesSubmissionDraft,
+  type MemesSubmissionDraftScope,
+} from "./hooks/useMemesSubmissionDraft";
+import MobileWrapperConfirmationDialog from "@/components/mobile-wrapper-dialog/MobileWrapperConfirmationDialog";
 import { applyMainStagePreviewDefaults } from "./utils/mainStageTraits";
 import { presentationCompetition } from "@/helpers/competition-presentation.helpers";
 import {
@@ -36,17 +52,27 @@ import type { SubmissionPhase } from "./ui/SubmissionProgress";
 import { buildPreviewDrop } from "./utils/buildPreviewDrop";
 import { buildMemesSubmissionDraftFromDrop } from "./utils/submissionDraft";
 import { createProposalCardThumbnail } from "@/lib/proposal-card/thumbnail";
-import { ApiCompetitionEntryStatus } from "@/generated/models/ApiCompetitionEntryStatus";
 import type { CompetitionEntryEditTarget as EditTarget } from "@/hooks/competitions/useCompetitionEntrySubmit";
-import { fetchDropCompetitionContextNow } from "@/services/api/competitions-api";
-import { EntryEditResetVotesConfirmation } from "./edit/EntryEditResetVotesConfirmation";
 import {
-  formatEntryEditTimeLeft,
-  getEntryEditDeadline,
-} from "./edit/entryEditWindow";
-import { useEntryEditMinutesLeft } from "./edit/useEntryEditWindow";
+  EntryEditFormFrame,
+  EntryEditLiveStatus,
+} from "./edit/EntryEditFormFrame";
+import { getSubmissionFormCopy } from "./edit/entryEditPresentation";
+import { getSubmissionMode } from "./edit/entryEditWindow";
+import { useEntryEditSave } from "./edit/useEntryEditSave";
+import {
+  useEditableSubmissionIdentity,
+  useEntryEditMinutesLeft,
+} from "./edit/useEntryEditWindow";
+
+export interface MemesArtSubmissionHandle {
+  readonly requestClose: () => void;
+}
 
 interface MemesArtSubmissionContainerProps {
+  readonly ref?: Ref<MemesArtSubmissionHandle> | undefined;
+  readonly draftScope?: MemesSubmissionDraftScope | undefined;
+  readonly restoredDraft?: RestoredArtworkDraft | undefined;
   readonly onClose: () => void;
   readonly wave: ApiWave;
   readonly sourceDrop?: ExtendedDrop | undefined;
@@ -67,6 +93,9 @@ interface MemesArtSubmissionContainerProps {
  * 6. Using a dedicated progress component for visual feedback
  */
 const MemesArtSubmissionContainer: FC<MemesArtSubmissionContainerProps> = ({
+  ref,
+  draftScope,
+  restoredDraft,
   onClose,
   wave,
   sourceDrop,
@@ -75,55 +104,45 @@ const MemesArtSubmissionContainer: FC<MemesArtSubmissionContainerProps> = ({
 }) => {
   const keyboardFocusContainerRef = useRef<HTMLDivElement>(null);
   useKeyboardFocusScroll(keyboardFocusContainerRef);
+  useLayoutEffect(() => {
+    // The completed draft read replaces the loading shell's focused close button.
+    if (draftScope && document.activeElement === document.body) {
+      keyboardFocusContainerRef.current
+        ?.querySelector<HTMLElement>("[data-autofocus]")
+        ?.focus({ preventScroll: true });
+    }
+  }, [draftScope]);
 
   const initialDraft = useMemo(
     () =>
       sourceDrop ? buildMemesSubmissionDraftFromDrop(sourceDrop) : undefined,
     [sourceDrop]
   );
-  const isEdit = Boolean(editing && sourceDrop);
-  const isResubmission = Boolean(sourceDrop) && !isEdit;
+  const { isEdit, isResubmission, editDeadline } = getSubmissionMode(
+    sourceDrop,
+    editing
+  );
   const [hasAcknowledgedResubmission, setHasAcknowledgedResubmission] =
     useState(!isResubmission);
 
   // Use the form hook to manage all state
   const form = useArtworkSubmissionForm(
     { waveId: wave.id, terms: wave.participation.terms },
-    initialDraft
+    initialDraft,
+    restoredDraft
   );
   const { handleBackToArtwork, setAdditionalMedia } = form;
   const { connectedProfile, activeProfileProxy, setToast } = useAuth();
   const { isSafeWallet } = useSeizeConnectContext();
-  const submissionIdentity = useMemesSubmissionIdentity(wave, {
-    editing: isEdit,
-  });
+  const editMinutesLeft = useEntryEditMinutesLeft(editDeadline);
+  const identity = useEditableSubmissionIdentity(
+    useMemesSubmissionIdentity(wave, { editing: isEdit }),
+    isEdit,
+    editMinutesLeft
+  );
   const locale = useBrowserLocale();
-  let submitLabel = t(locale, "memes.submission.action.submitArtwork");
-  if (isEdit) {
-    submitLabel = t(locale, "memes.entryEdit.save");
-  } else if (isResubmission) {
-    submitLabel = t(locale, "memes.submission.action.submitNewVersion");
-  }
-  const editMinutesLeft = useEntryEditMinutesLeft(
-    isEdit && sourceDrop ? getEntryEditDeadline(sourceDrop.created_at) : null
-  );
-  // Once the edit window closes, the form offers no Save.
-  const identity = useMemo(
-    () =>
-      isEdit && editMinutesLeft === 0
-        ? { ...submissionIdentity, canSubmit: false }
-        : submissionIdentity,
-    [editMinutesLeft, isEdit, submissionIdentity]
-  );
-  // Where focus was when the vote reset confirmation opened.
-  const confirmationReturnFocusRef = useRef<HTMLElement | null>(null);
-  const [isCheckingEdit, setIsCheckingEdit] = useState(false);
   // The entry an edit replaces, set right before the submit it belongs to.
   const editTargetRef = useRef<EditTarget | null>(null);
-  const [resetVotesConfirmation, setResetVotesConfirmation] = useState<{
-    readonly target: EditTarget;
-    readonly voterCount: number;
-  } | null>(null);
   const [isPreviewMode, setIsPreviewMode] = useState(false);
   const [isPreparingPreview, setIsPreparingPreview] = useState(false);
   const previewThumbnailUrl = useRef<string | null>(null);
@@ -146,17 +165,6 @@ const MemesArtSubmissionContainer: FC<MemesArtSubmissionContainerProps> = ({
     string | null
   >(null);
   const hasDocumentation = documentationStartedBy === documentationActor;
-  const requestClose = useCallback(() => {
-    const preparation = documentationRef.current?.prepareClose();
-    if (!preparation) {
-      onClose();
-      return;
-    }
-    void preparation.then((saved) => {
-      if (saved) onClose();
-    });
-  }, [onClose]);
-
   // Use the mutation hook for submission
   const {
     submitArtwork,
@@ -165,6 +173,61 @@ const MemesArtSubmissionContainer: FC<MemesArtSubmissionContainerProps> = ({
     submissionError,
     isSubmitting,
   } = useArtworkSubmissionMutation(presentationCompetition(wave));
+  const handleDraftRemovalFailure = useCallback(() => {
+    setToast({
+      type: "error",
+      message: t(locale, "memes.submission.draft.removeFailed"),
+    });
+  }, [locale, setToast]);
+  const { clearDraft, storageFailed } = useMemesSubmissionDraft(
+    draftScope,
+    form.draft,
+    restoredDraft,
+    submissionPhase === "success",
+    handleDraftRemovalFailure
+  );
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
+  const lastFocusedInForm = useRef<HTMLElement | null>(null);
+  const keepEditing = () => {
+    setConfirmDiscard(false);
+    const target = lastFocusedInForm.current;
+    globalThis.requestAnimationFrame(() => {
+      const focusTarget = target?.isConnected
+        ? target
+        : keyboardFocusContainerRef.current?.querySelector<HTMLElement>(
+            "[data-autofocus]"
+          );
+      focusTarget?.focus({ preventScroll: true });
+    });
+  };
+  const preparingClose = useRef(false);
+  const closeSubmission = useCallback(() => {
+    clearDraft();
+    onClose();
+  }, [clearDraft, onClose]);
+  const prepareClose = useCallback(() => {
+    if (preparingClose.current) return;
+    const preparation = documentationRef.current?.prepareClose();
+    if (!preparation) {
+      closeSubmission();
+      return;
+    }
+    preparingClose.current = true;
+    void preparation.then((saved) => {
+      preparingClose.current = false;
+      if (saved) closeSubmission();
+    });
+  }, [closeSubmission]);
+  const requestClose = useCallback(() => {
+    if (preparingClose.current) return;
+    if (draftScope && form.draft && submissionPhase !== "success") {
+      setConfirmDiscard(true);
+      return;
+    }
+    prepareClose();
+  }, [draftScope, form.draft, prepareClose, submissionPhase]);
+  useImperativeHandle(ref, () => ({ requestClose }), [requestClose]);
+
   const {
     replacementDrop,
     replacementPending,
@@ -185,11 +248,11 @@ const MemesArtSubmissionContainer: FC<MemesArtSubmissionContainerProps> = ({
     if (isResubmission || hasDocumentation) return;
     if (submissionPhase !== "success") return;
     const timer = setTimeout(() => {
-      onClose();
+      closeSubmission();
     }, 1200); // Brief delay to show success state
 
     return () => clearTimeout(timer);
-  }, [isResubmission, hasDocumentation, submissionPhase, onClose]);
+  }, [isResubmission, hasDocumentation, submissionPhase, closeSubmission]);
 
   const resetPreviewState = useCallback(() => {
     previewGeneration.current += 1;
@@ -360,6 +423,7 @@ const MemesArtSubmissionContainer: FC<MemesArtSubmissionContainerProps> = ({
     }
     const media = form.getMediaSelection();
     const onSubmitted = async (drop: SubmittedArtwork | null) => {
+      if (drop) clearDraft();
       if (
         drop &&
         // 6529.io links documentation to a drop it holds: its source-links
@@ -457,6 +521,7 @@ const MemesArtSubmissionContainer: FC<MemesArtSubmissionContainerProps> = ({
     );
     return onSubmitted(result);
   }, [
+    clearDraft,
     form,
     handlePhaseChange,
     handleResubmissionSubmitted,
@@ -474,115 +539,33 @@ const MemesArtSubmissionContainer: FC<MemesArtSubmissionContainerProps> = ({
     wave.participation.terms,
   ]);
 
-  const submitEdit = useCallback(
-    async (target: EditTarget) => {
-      editTargetRef.current = target;
-      try {
-        return await handleSubmit();
-      } finally {
-        editTargetRef.current = null;
-      }
-    },
-    [handleSubmit]
-  );
-
-  /**
-   * Before signing an edit: the entry must still be the artist's active
-   * entry inside its window (the server decides again), and an entry with
-   * votes asks first, because the edit resets them.
-   */
-  const handleEditSave = useCallback(async () => {
-    if (!sourceDrop) return;
-    setIsCheckingEdit(true);
-    try {
-      const context = await fetchDropCompetitionContextNow(
-        wave.id,
-        sourceDrop.id
-      );
-      const entry = context.entry;
-      if (
-        entry?.drop_id !== sourceDrop.id ||
-        entry.status !== ApiCompetitionEntryStatus.Active
-      ) {
-        setToast({
-          type: "error",
-          message: t(locale, "memes.entryEdit.error.notActive"),
-        });
-        return;
-      }
-      const deadline = getEntryEditDeadline(entry.submitted_at);
-      if (deadline === null || Date.now() >= deadline) {
-        setToast({
-          type: "error",
-          message: t(locale, "memes.entryEdit.error.windowClosed"),
-        });
-        return;
-      }
-      const target = { entryId: entry.id, dropId: entry.drop_id };
-      const voterCount = context.vote_summary?.raters_count ?? 0;
-      if (voterCount > 0) {
-        confirmationReturnFocusRef.current =
-          document.activeElement instanceof HTMLElement
-            ? document.activeElement
-            : null;
-        setResetVotesConfirmation({ target, voterCount });
-        return;
-      }
-      await submitEdit(target);
-    } catch {
-      setToast({
-        type: "error",
-        message: t(locale, "memes.entryEdit.error.unavailable"),
-      });
-    } finally {
-      setIsCheckingEdit(false);
-    }
-  }, [submitEdit, locale, setToast, sourceDrop, wave.id]);
-
+  const entryEdit = useEntryEditSave({
+    sourceDrop,
+    waveId: wave.id,
+    editTargetRef,
+    submit: handleSubmit,
+  });
+  const saveEdit = entryEdit.save;
   const handleSubmitClick = useCallback(() => {
-    if (isEdit) {
-      void handleEditSave();
-      return;
-    }
-    void handleSubmit();
-  }, [handleEditSave, handleSubmit, isEdit]);
-
-  const handleConfirmResetVotes = useCallback(() => {
-    const confirmation = resetVotesConfirmation;
-    setResetVotesConfirmation(null);
-    if (confirmation) void submitEdit(confirmation.target);
-  }, [submitEdit, resetVotesConfirmation]);
-
-  const handleCancelResetVotes = useCallback(() => {
-    setResetVotesConfirmation(null);
-    const returnFocus = confirmationReturnFocusRef.current;
-    confirmationReturnFocusRef.current = null;
-    // The form stayed mounted (hidden): focus goes back to Save.
-    requestAnimationFrame(() => returnFocus?.focus());
-  }, []);
+    void (isEdit ? saveEdit() : handleSubmit());
+  }, [handleSubmit, isEdit, saveEdit]);
 
   const handleAcceptResubmissionAcknowledgement = useCallback(() => {
     setHasAcknowledgedResubmission(true);
   }, []);
 
-  let shellDescription =
+  const copy = getSubmissionFormCopy({
+    locale,
+    isEdit,
+    isResubmission,
+    minutesLeft: editMinutesLeft,
+    succeeded: submissionPhase === "success",
+    isCheckingEdit: entryEdit.isChecking,
+  });
+  const shellDescription =
     isResubmission && hasAcknowledgedResubmission && !replacementDrop
       ? t(locale, "memes.submission.shell.resubmissionDescription")
-      : undefined;
-  if (isEdit && submissionPhase !== "success") {
-    shellDescription =
-      editMinutesLeft > 0
-        ? t(locale, "memes.entryEdit.shellDescription", {
-            timeLeft: formatEntryEditTimeLeft(locale, editMinutesLeft),
-          })
-        : t(locale, "memes.entryEdit.shellDescriptionClosed");
-  }
-  let shellTitle = t(locale, "memes.submission.shell.submitTitle");
-  if (isEdit) {
-    shellTitle = t(locale, "memes.entryEdit.shellTitle");
-  } else if (isResubmission) {
-    shellTitle = t(locale, "memes.submission.shell.resubmitTitle");
-  }
+      : copy.editDescription;
 
   let submissionContent: ReactNode;
 
@@ -614,15 +597,18 @@ const MemesArtSubmissionContainer: FC<MemesArtSubmissionContainerProps> = ({
   } else {
     submissionContent = (
       <MemesArtSubmissionStepContent
+        restoreUploads={Boolean(draftScope)}
         form={form}
         wave={wave}
         isPreviewMode={isPreviewMode}
         previewDrop={previewDrop}
-        isSubmitting={isSubmitting || isPreparingPreview || isCheckingEdit}
+        isSubmitting={
+          isSubmitting || isPreparingPreview || entryEdit.isChecking
+        }
         submissionPhase={submissionPhase}
         uploadProgress={uploadProgress}
         submissionError={submissionError}
-        submitLabel={submitLabel}
+        submitLabel={copy.submitLabel}
         identity={identity}
         onClose={requestClose}
         onContinueFromTerms={handleContinueFromTerms}
@@ -636,46 +622,42 @@ const MemesArtSubmissionContainer: FC<MemesArtSubmissionContainerProps> = ({
       />
     );
   }
-  if (isEdit) {
-    // One stable tree while editing: the form stays mounted (hidden) under
-    // the vote reset confirmation, so Keep Editing returns focus to Save.
-    submissionContent = (
-      <>
-        {resetVotesConfirmation && (
-          <EntryEditResetVotesConfirmation
-            voterCount={resetVotesConfirmation.voterCount}
-            onConfirm={handleConfirmResetVotes}
-            onCancel={handleCancelResetVotes}
-          />
-        )}
-        <div hidden={Boolean(resetVotesConfirmation)} className="tw-h-full">
-          {submissionContent}
-        </div>
-      </>
-    );
-  }
-  let editStatus = "";
-  if (isEdit && isCheckingEdit) {
-    editStatus = t(locale, "memes.entryEdit.checking");
-  } else if (isEdit && editMinutesLeft === 0) {
-    editStatus = t(locale, "memes.entryEdit.shellDescriptionClosed");
-  } else if (isEdit && editMinutesLeft <= 2) {
-    // Announced as the window nears its end, not every minute.
-    editStatus = formatEntryEditTimeLeft(locale, editMinutesLeft);
-  }
+  submissionContent = (
+    <EntryEditFormFrame
+      active={isEdit}
+      confirmation={entryEdit.confirmation}
+      error={entryEdit.error}
+      onConfirm={entryEdit.confirm}
+      onCancel={entryEdit.cancel}
+    >
+      {submissionContent}
+    </EntryEditFormFrame>
+  );
 
   return (
-    <div ref={keyboardFocusContainerRef} className="tw-h-full tw-min-h-0">
+    <div
+      ref={keyboardFocusContainerRef}
+      className="tw-h-full tw-min-h-0"
+      onFocusCapture={({ target, currentTarget }) => {
+        if (target instanceof HTMLElement && currentTarget.contains(target)) {
+          lastFocusedInForm.current = target;
+        }
+      }}
+    >
       <MemesArtSubmissionShell
-        title={shellTitle}
+        title={copy.title}
         description={shellDescription}
         onClose={requestClose}
       >
         <div className="tw-flex tw-h-full tw-min-h-0 tw-flex-col">
-          {isEdit && (
-            <span role="status" aria-live="polite" className="tw-sr-only">
-              {editStatus}
-            </span>
+          <EntryEditLiveStatus active={isEdit} text={copy.editStatus} />
+          {storageFailed && submissionPhase !== "success" && (
+            <p
+              role="status"
+              className="tw-m-0 tw-px-4 tw-py-2 tw-text-sm tw-text-iron-200 md:tw-px-8"
+            >
+              {t(locale, "memes.submission.draft.storageFailed")}
+            </p>
           )}
           <div className="tw-min-h-0 tw-flex-1">{submissionContent}</div>
           {connectedProfile?.id && !activeProfileProxy && (
@@ -691,11 +673,28 @@ const MemesArtSubmissionContainer: FC<MemesArtSubmissionContainerProps> = ({
                 hasDocumentation
               }
               onStarted={() => setDocumentationStartedBy(documentationActor)}
-              onDiscardClose={onClose}
+              onDiscardClose={closeSubmission}
             />
           )}
         </div>
       </MemesArtSubmissionShell>
+      {confirmDiscard && submissionPhase !== "success" && (
+        <MobileWrapperConfirmationDialog
+          isOpen
+          title={t(locale, "waves.create.dialog.discardTitle")}
+          message={t(locale, "memes.submission.draft.discardMessage")}
+          messageClassName="tw-text-pretty tw-text-sm tw-leading-6 tw-text-iron-400"
+          confirmText={t(locale, "waves.create.dialog.discardConfirm")}
+          confirmVariant="destructive"
+          cancelText={t(locale, "waves.create.dialog.keepEditing")}
+          onClose={keepEditing}
+          onConfirm={() => {
+            setConfirmDiscard(false);
+            prepareClose();
+          }}
+          zIndexClassName="tw-z-[10000]"
+        />
+      )}
     </div>
   );
 };

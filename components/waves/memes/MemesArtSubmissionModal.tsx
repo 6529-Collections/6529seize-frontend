@@ -1,7 +1,6 @@
 "use client";
 
 import { useCompetitionSubmissionWave } from "@/hooks/competitions/useCompetitionSubmissionWave";
-import { CompetitionState } from "@/components/competitions/CompetitionState";
 import {
   Dialog,
   DialogBackdrop,
@@ -10,11 +9,16 @@ import {
   Transition,
   TransitionChild,
 } from "@headlessui/react";
-import React, { Fragment, useMemo, useRef } from "react";
+import React, { Fragment, useMemo, useRef, type KeyboardEvent } from "react";
 import { createPortal } from "react-dom";
 import type { ApiWave } from "@/generated/models/ApiWave";
 import type { ExtendedDrop } from "@/helpers/waves/drop.helpers";
-import MemesArtSubmissionContainer from "./submission/MemesArtSubmissionContainer";
+import MemesArtSubmissionContainer, {
+  type MemesArtSubmissionHandle,
+} from "./submission/MemesArtSubmissionContainer";
+import MemesArtSubmissionDraftLoader from "./submission/MemesArtSubmissionDraftLoader";
+import MemesArtSubmissionLoading from "./submission/MemesArtSubmissionLoading";
+import { isKeyboardTextEntryElement } from "@/hooks/nativeKeyboardFocus";
 import { useDropDetailMetadata } from "@/components/waves/drop/useDropDetailMetadata";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useAndroidBackLayer } from "@/hooks/useAndroidBackLayer";
@@ -47,7 +51,27 @@ const MemesArtSubmissionModal: React.FC<MemesArtSubmissionModalProps> = ({
 }) => {
   const dialogRef = useRef<HTMLDivElement>(null);
   const keyboardViewportRef = useDialogKeyboard(isOpen);
-  useAndroidBackLayer(isOpen, dialogRef, onClose);
+  const submissionRef = useRef<MemesArtSubmissionHandle>(null);
+  const requestClose = () => {
+    if (submissionRef.current) submissionRef.current.requestClose();
+    else onClose();
+  };
+  useAndroidBackLayer(isOpen, dialogRef, requestClose);
+  const preventDeleteNavigation = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (sourceDrop || event.defaultPrevented || event.nativeEvent.isComposing)
+      return;
+    if (event.key !== "Backspace" && event.key !== "Delete") return;
+    const path = event.nativeEvent.composedPath();
+    if (!path.includes(event.currentTarget)) return;
+    if (
+      path.some(
+        (element) =>
+          element instanceof Element && isKeyboardTextEntryElement(element)
+      )
+    )
+      return;
+    event.preventDefault();
+  };
   const locale = useBrowserLocale();
   const { metadata, metadataState } = useDropDetailMetadata(sourceDrop, isOpen);
   const hydratedSourceDrop = useMemo(
@@ -55,11 +79,26 @@ const MemesArtSubmissionModal: React.FC<MemesArtSubmissionModalProps> = ({
     [sourceDrop, metadata]
   );
   const target = useCompetitionSubmissionWave(wave, isOpen);
-  let dialogTitle = sourceDrop
-    ? "Resubmit Work to The Memes"
-    : "Submit Work to The Memes";
+  let dialogTitle = t(
+    locale,
+    sourceDrop
+      ? "memes.submission.shell.resubmitTitle"
+      : "memes.submission.shell.submitTitle"
+  );
   if (sourceDrop && editing)
     dialogTitle = t(locale, "memes.entryEdit.dialogTitle");
+  const opacityTransition = sourceDrop
+    ? {
+        enter:
+          "tw-transition-opacity tw-duration-200 tw-ease-out motion-reduce:tw-transition-none",
+        enterFrom: "tw-opacity-0",
+        enterTo: "tw-opacity-100",
+        leave:
+          "tw-transition-opacity tw-duration-150 tw-ease-in motion-reduce:tw-transition-none",
+        leaveFrom: "tw-opacity-100",
+        leaveTo: "tw-opacity-0",
+      }
+    : {};
   let metadataMessageKey: MessageKey = "memes.submission.resubmit.loaded";
   if (metadataState.status === "loading") {
     metadataMessageKey = "memes.submission.resubmit.loading";
@@ -69,8 +108,12 @@ const MemesArtSubmissionModal: React.FC<MemesArtSubmissionModalProps> = ({
 
   if (typeof document === "undefined") return null;
 
+  const SubmissionForm = sourceDrop
+    ? MemesArtSubmissionContainer
+    : MemesArtSubmissionDraftLoader;
   let submissionContent = target.wave ? (
-    <MemesArtSubmissionContainer
+    <SubmissionForm
+      ref={sourceDrop ? undefined : submissionRef}
       onClose={onClose}
       wave={target.wave}
       sourceDrop={hydratedSourceDrop}
@@ -78,7 +121,12 @@ const MemesArtSubmissionModal: React.FC<MemesArtSubmissionModalProps> = ({
       editing={editing}
     />
   ) : (
-    <CompetitionState error={!target.pending} retry={target.retry} />
+    <MemesArtSubmissionLoading
+      title={dialogTitle}
+      onClose={onClose}
+      error={!target.pending}
+      retry={target.retry}
+    />
   );
   if (sourceDrop && metadataState.status !== "ready") {
     submissionContent = (
@@ -109,17 +157,10 @@ const MemesArtSubmissionModal: React.FC<MemesArtSubmissionModalProps> = ({
       <Dialog
         ref={dialogRef}
         className="tailwind-scope tw-fixed tw-inset-0 tw-z-[1020] tw-overflow-hidden"
-        onClose={onClose}
+        onClose={requestClose}
+        onKeyDown={preventDeleteNavigation}
       >
-        <TransitionChild
-          as={Fragment}
-          enter="tw-transition-opacity tw-duration-200 tw-ease-out motion-reduce:tw-transition-none"
-          enterFrom="tw-opacity-0"
-          enterTo="tw-opacity-100"
-          leave="tw-transition-opacity tw-duration-150 tw-ease-in motion-reduce:tw-transition-none"
-          leaveFrom="tw-opacity-100"
-          leaveTo="tw-opacity-0"
-        >
+        <TransitionChild as={Fragment} {...opacityTransition}>
           <DialogBackdrop
             data-testid="memes-art-submission-modal-backdrop"
             className="tw-fixed tw-inset-0 tw-bg-gray-600/80 tw-backdrop-blur-sm"
@@ -131,15 +172,7 @@ const MemesArtSubmissionModal: React.FC<MemesArtSubmissionModalProps> = ({
           style={DIALOG_KEYBOARD_VIEWPORT_STYLE}
           className="tw-fixed tw-inset-0 tw-flex tw-items-start tw-justify-center md:tw-inset-4 md:tw-items-center md:[--dialog-bottom-reserve:1rem]"
         >
-          <TransitionChild
-            as={Fragment}
-            enter="tw-transition-opacity tw-duration-200 tw-ease-out motion-reduce:tw-transition-none"
-            enterFrom="tw-opacity-0"
-            enterTo="tw-opacity-100"
-            leave="tw-transition-opacity tw-duration-150 tw-ease-in motion-reduce:tw-transition-none"
-            leaveFrom="tw-opacity-100"
-            leaveTo="tw-opacity-0"
-          >
+          <TransitionChild as={Fragment} {...opacityTransition}>
             <DialogPanel
               data-testid="memes-art-submission-modal-panel"
               className="tw-flex tw-h-[min(var(--dialog-viewport-height,100dvh),calc(100dvh-var(--native-keyboard-inset-bottom,0px)))] tw-max-h-[min(var(--dialog-viewport-height,100dvh),calc(100dvh-var(--native-keyboard-inset-bottom,0px)))] tw-w-full tw-max-w-screen-xl tw-flex-col tw-transition-[height,max-height] tw-ease-out motion-reduce:tw-transition-none md:tw-h-full md:tw-max-h-none"

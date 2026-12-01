@@ -154,6 +154,8 @@ export const MemesLeaderboardDrop: React.FC<MemesLeaderboardDropProps> = ({
     handleMobileMenuClose();
   }, [handleMobileMenuClose]);
 
+  // The touch menu opens at most one form once it has left: the menu item
+  // that set its flag (each item closes the menu as it sets it).
   const handleMobileMenuAfterLeave = useCallback(() => {
     const opensEdit = openEditAfterMenuCloseRef.current;
     if (!openResubmitAfterMenuCloseRef.current && !opensEdit) {

@@ -4,8 +4,8 @@ import { useEffect, useRef } from "react";
 import PrimaryButton from "@/components/utils/button/PrimaryButton";
 import SecondaryButton from "@/components/utils/button/SecondaryButton";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
-import { formatInteger, selectPluralCategory } from "@/i18n/format";
 import { t } from "@/i18n/messages";
+import { formatResetVotersMessage } from "./entryEditPresentation";
 
 interface EntryEditResetVotesConfirmationProps {
   /** Voters whose votes the edit removes; shown only when there are some. */
@@ -25,13 +25,12 @@ export function EntryEditResetVotesConfirmation({
   useEffect(() => {
     headingRef.current?.focus();
   }, []);
-  const countKey =
-    selectPluralCategory(locale, voterCount) === "one"
-      ? "memes.entryEdit.confirm.voters.one"
-      : "memes.entryEdit.confirm.voters.other";
   return (
     <div className="tw-h-full tw-overflow-y-auto tw-px-4 tw-pb-8 tw-pt-6 md:tw-px-8 md:tw-pt-8">
+      {/* An alert dialog: screen readers read its title and the reset
+          message when focus moves in. */}
       <section
+        role="alertdialog"
         aria-labelledby="entry-edit-reset-votes-title"
         aria-describedby="entry-edit-reset-votes-description"
         className="tw-mx-auto tw-w-full tw-max-w-2xl"
@@ -57,7 +56,7 @@ export function EntryEditResetVotesConfirmation({
             {t(locale, "memes.entryEdit.confirm.resetVotes")}
           </p>
           <p className="tw-mb-0 tw-mt-2 tw-text-pretty tw-text-sm tw-leading-6 tw-text-iron-300">
-            {t(locale, countKey, { count: formatInteger(locale, voterCount) })}
+            {formatResetVotersMessage(locale, voterCount)}
           </p>
         </div>
         <div className="tw-mt-6 tw-flex tw-flex-col-reverse tw-gap-3 sm:tw-flex-row sm:tw-justify-end">

@@ -15,7 +15,11 @@ import { useSeizeConnectContext } from "@/components/auth/SeizeConnectContext";
 import { useAuth } from "@/components/auth/Auth";
 import { commonApiDelete } from "@/services/api/common-api";
 import type { InteractiveMediaMimeType } from "@/components/waves/memes/submission/constants/media";
+import type { ApiDrop } from "@/generated/models/ApiDrop";
 import { createProposalCardThumbnail } from "@/lib/proposal-card/thumbnail";
+import { createInitialState } from "@/components/waves/memes/submission/hooks/artworkSubmissionFormState";
+import { getArtworkDraft } from "@/components/waves/memes/submission/hooks/artworkSubmissionDraft";
+import { readMemesSubmissionDraft } from "@/components/waves/memes/submission/hooks/useMemesSubmissionDraft";
 
 jest.mock("@/lib/proposal-card/thumbnail", () => ({
   createProposalCardThumbnail: jest.fn(),
@@ -435,6 +439,109 @@ describe("MemesArtSubmissionContainer", () => {
       false,
       expect.any(Object)
     );
+  });
+
+  it("clears the retained draft when submission succeeds and closes without a prompt", async () => {
+    const user = userEvent.setup();
+    const scope = { key: "successful-submission", persistent: false };
+    const artwork = { id: "submitted-drop" } as ApiDrop;
+    const submitArtwork = jest.fn(async () => artwork);
+    mockMutation.mockReturnValue({
+      ...mockMutation(),
+      submitArtwork,
+    });
+    formState.currentStep = SubmissionStep.ADDITIONAL_INFO;
+    formState.selectedFile = new File(["artwork"], "artwork.png", {
+      type: "image/png",
+    });
+    formState.draft = getArtworkDraft({
+      ...createInitialState({}),
+      selectedFile: formState.selectedFile,
+      acceptedAgreement: formState.acceptedAgreement,
+    });
+    const { rerender } = render(
+      <MemesArtSubmissionContainer
+        onClose={onClose}
+        wave={wave}
+        draftScope={scope}
+      />
+    );
+    await expect(readMemesSubmissionDraft(scope)).resolves.toEqual({
+      draft: formState.draft,
+      savedOnDevice: false,
+    });
+    await user.click(screen.getByTestId("additional-submit"));
+    expect(submitArtwork).toHaveBeenCalledTimes(1);
+    await expect(readMemesSubmissionDraft(scope)).resolves.toBeNull();
+    formState.draft = { ...formState.draft };
+    rerender(
+      <MemesArtSubmissionContainer
+        onClose={onClose}
+        wave={wave}
+        draftScope={scope}
+      />
+    );
+    await expect(readMemesSubmissionDraft(scope)).resolves.toBeNull();
+    mockMutation.mockReturnValue({
+      ...mockMutation(),
+      submissionPhase: "success",
+    });
+    rerender(
+      <MemesArtSubmissionContainer
+        onClose={onClose}
+        wave={wave}
+        draftScope={scope}
+      />
+    );
+    await user.click(screen.getByRole("button", { name: "Close modal" }));
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText("Discard your changes?")).not.toBeInTheDocument();
+  });
+
+  it("keeps a saved draft recoverable after a failed submit without warning on reload", async () => {
+    const user = userEvent.setup();
+    const scope = { key: "failed-submission", persistent: true };
+    const submitArtwork = jest.fn(async () => null);
+    mockMutation.mockReturnValue({ ...mockMutation(), submitArtwork });
+    formState.currentStep = SubmissionStep.ADDITIONAL_INFO;
+    formState.selectedFile = new File(["artwork"], "artwork.png", {
+      type: "image/png",
+    });
+    const draft = getArtworkDraft({
+      ...createInitialState({}),
+      selectedFile: formState.selectedFile,
+      acceptedAgreement: formState.acceptedAgreement,
+    });
+    if (!draft) throw new Error("Expected a saved draft for the test");
+    formState.draft = { ...draft };
+    const addEventListener = jest.spyOn(globalThis, "addEventListener");
+    try {
+      render(
+        <MemesArtSubmissionContainer
+          onClose={onClose}
+          wave={wave}
+          draftScope={scope}
+          restoredDraft={{ draft, savedOnDevice: true, filePreview: null }}
+        />
+      );
+      const listener = addEventListener.mock.calls.find(
+        ([eventName]) => eventName === "beforeunload"
+      )?.[1];
+      if (typeof listener !== "function")
+        throw new Error("Expected a draft unload listener");
+      const expectNoUnloadWarning = () => {
+        const reload = new Event("beforeunload", { cancelable: true });
+        listener(reload);
+        expect(reload.defaultPrevented).toBe(false);
+      };
+      expectNoUnloadWarning();
+      await user.click(screen.getByTestId("additional-submit"));
+      expect(submitArtwork).toHaveBeenCalledTimes(1);
+      expect(onClose).not.toHaveBeenCalled();
+      expectNoUnloadWarning();
+    } finally {
+      addEventListener.mockRestore();
+    }
   });
 
   it("auto closes on success", () => {
@@ -986,6 +1093,11 @@ describe("MemesArtSubmissionContainer", () => {
         await screen.findByRole("heading", { name: "Save your changes?" })
       ).toBeInTheDocument();
       expect(
+        screen.getByRole("alertdialog", { name: "Save your changes?" })
+      ).toHaveAccessibleDescription(
+        "Editing resets the votes this entry has received. Votes from 3 voters will be removed. They can vote again on the edited version."
+      );
+      expect(
         screen.getByText("Editing resets the votes this entry has received.")
       ).toBeInTheDocument();
       expect(
@@ -1068,6 +1180,10 @@ describe("MemesArtSubmissionContainer", () => {
           "Submissions can be edited only in the first 15 minutes after submitting. Your submission was not changed.",
       });
       expect(submitArtwork).not.toHaveBeenCalled();
+      // The refusal also stays in the form, not only in the toast.
+      expect(screen.getByRole("alert")).toHaveTextContent(
+        "Submissions can be edited only in the first 15 minutes after submitting."
+      );
     });
   });
 });

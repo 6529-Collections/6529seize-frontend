@@ -1,10 +1,13 @@
-import type { NextGenCollection, NextGenToken } from "@/entities/INextgen";
+import type {
+  NextGenCollection,
+  NextGenArtworkToken,
+} from "@/entities/INextgen";
 import SlideshowHeader from "./hooks/SlideshowHeader";
 import TokenSlideshow from "./hooks/TokenSlideshow";
 
 interface Props {
   readonly collection: NextGenCollection;
-  readonly initialTokens?: NextGenToken[] | undefined;
+  readonly initialTokens?: NextGenArtworkToken[] | undefined;
 }
 
 export default function NextGenCollectionSlideshow(props: Readonly<Props>) {

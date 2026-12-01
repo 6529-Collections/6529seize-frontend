@@ -4,6 +4,7 @@ import {
   getEntryEditDeadline,
   getEntryEditErrorMessageKey,
   getEntryEditMinutesLeft,
+  getSubmissionMode,
 } from "@/components/waves/memes/submission/edit/entryEditWindow";
 
 const submittedAt = Date.UTC(2026, 11, 1, 12, 0, 0);
@@ -26,6 +27,25 @@ describe("entry edit window", () => {
     expect(getEntryEditMinutesLeft(deadline, submittedAt + 900_000)).toBe(0);
     expect(getEntryEditMinutesLeft(deadline, submittedAt + 3_600_000)).toBe(0);
     expect(getEntryEditMinutesLeft(null, submittedAt)).toBe(0);
+  });
+
+  it("tells an edit from a resubmission and a new submission", () => {
+    const drop = { created_at: submittedAt };
+    expect(getSubmissionMode(undefined, true)).toEqual({
+      isEdit: false,
+      isResubmission: false,
+      editDeadline: null,
+    });
+    expect(getSubmissionMode(drop, false)).toEqual({
+      isEdit: false,
+      isResubmission: true,
+      editDeadline: null,
+    });
+    expect(getSubmissionMode(drop, true)).toEqual({
+      isEdit: true,
+      isResubmission: false,
+      editDeadline: submittedAt + 900_000,
+    });
   });
 
   it("formats the time left with plural forms", () => {

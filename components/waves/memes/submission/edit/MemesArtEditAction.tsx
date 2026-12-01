@@ -140,7 +140,12 @@ export function MemesArtEditAction({
           className="tw-h-4 tw-w-4 tw-flex-shrink-0"
           aria-hidden="true"
         />
-        <span className="tw-text-xs tw-font-medium">{timeLeft}</span>
+        <span className="tw-text-xs tw-font-semibold">
+          {t(locale, "memes.entryEdit.action")}
+        </span>
+        <span className="tw-whitespace-nowrap tw-text-xs tw-font-medium">
+          {timeLeft}
+        </span>
       </button>
       <Tooltip
         id={tooltipId}
