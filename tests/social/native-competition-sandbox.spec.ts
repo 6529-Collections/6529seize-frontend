@@ -1008,6 +1008,7 @@ const competition = (id: string, title: string) => ({
     participation: {
       ...competitionRuleDefaults.participation,
       max_entries_per_participant: null as number | null,
+      starts_at: null as number | null,
       ends_at: null as number | null,
     },
   }),
@@ -3218,6 +3219,193 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
     expect(sandbox.requests).toEqual([]);
   });
 
+  test("keeps an unfinished Main Stage draft through close attempts and navigation", async ({
+    page,
+  }) => {
+    test.setTimeout(120000);
+    const sandbox = await installCompetitionApi(page, false, true, MEMES_WAVE);
+    sandbox.onlyCompetition("alpha");
+    await sandbox.legacyPrimary("alpha");
+    await page.goto(`/waves/${MEMES_WAVE}/decisions/alpha?tab=leaderboard`, {
+      waitUntil: "domcontentloaded",
+    });
+    await page.addStyleTag({
+      content: "nextjs-portal { display: none !important; }",
+    });
+
+    const modal = page.getByRole("dialog", {
+      name: "Submit Work to The Memes",
+    });
+    const close = modal.getByRole("button", { name: "Close modal" });
+    const discard = page.getByRole("dialog", { name: "Discard your changes?" });
+    const keep = discard.getByRole("button", { name: "Keep editing" });
+    const agree = modal.getByRole("button", { name: "Check terms agreement" });
+    const title = modal.getByRole("textbox", {
+      name: "Artwork Title",
+      exact: true,
+    });
+
+    const visibility = await page.evaluateHandle(() => {
+      const frames: {
+        opacity: string | null;
+        backdropOpacity: string | null;
+      }[] = [];
+      let animationFrame = 0;
+      const record = () => {
+        const panel = document.querySelector(
+          '[data-testid="memes-art-submission-modal-panel"]'
+        );
+        const backdrop = document.querySelector(
+          '[data-testid="memes-art-submission-modal-backdrop"]'
+        );
+        if (panel || backdrop) {
+          frames.push({
+            opacity: panel ? getComputedStyle(panel).opacity : null,
+            backdropOpacity: backdrop
+              ? getComputedStyle(backdrop).opacity
+              : null,
+          });
+        }
+        animationFrame = requestAnimationFrame(record);
+      };
+      animationFrame = requestAnimationFrame(record);
+      return {
+        finish() {
+          cancelAnimationFrame(animationFrame);
+          return frames;
+        },
+      };
+    });
+    await openSubmissionAction(page);
+    await agree.waitFor();
+    await close.click();
+    await expect(modal).toBeHidden();
+    const visibilityFrames = await visibility.evaluate((observer) =>
+      observer.finish()
+    );
+    await visibility.dispose();
+    expect(visibilityFrames.length).toBeGreaterThan(0);
+    expect(
+      visibilityFrames.every(
+        ({ opacity, backdropOpacity }) =>
+          opacity === "1" && backdropOpacity === "1"
+      )
+    ).toBe(true);
+    await expect(keep).toBeHidden();
+
+    await openSubmissionAction(page);
+    await agree.click();
+    await modal.getByRole("button", { name: "I Agree & Continue" }).click();
+    await modal
+      .getByTestId("artwork-file-input")
+      .setInputFiles("public/artwork-documentation/examples/an-alteration.png");
+    await title.fill("Draft title!");
+    await title.evaluate((input: HTMLInputElement) =>
+      input.setSelectionRange(input.value.length, input.value.length)
+    );
+    await title.press("Backspace");
+    await title.evaluate((input: HTMLInputElement) =>
+      input.setSelectionRange(0, 0)
+    );
+    await title.press("Delete");
+    await expect(title).toHaveValue("raft title");
+    await close.focus();
+    await page.keyboard.press("Delete");
+    await page.keyboard.press("Backspace");
+    await expect(close).toBeFocused();
+    await expect(title).toHaveValue("raft title");
+
+    if ((page.viewportSize()?.width ?? 1280) >= 768) {
+      await page.mouse.click(1, 1);
+    } else {
+      await page.keyboard.press("Escape");
+    }
+    await expect(keep).toBeVisible();
+    await keep.click();
+    await expect(title).toHaveValue("raft title");
+    await expect(close).toBeFocused();
+
+    await close.click();
+    await expect(keep).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(keep).toBeHidden();
+    await expect(title).toHaveValue("raft title");
+
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await page.addStyleTag({
+      content: "nextjs-portal { display: none !important; }",
+    });
+    await openSubmissionAction(page);
+    await expect(title).toHaveValue("raft title");
+    const artwork = modal.getByRole("img", { name: "Artwork preview" });
+    await expect(artwork).toBeVisible();
+    await expect
+      .poll(() =>
+        artwork.evaluate((image: HTMLImageElement) => image.naturalWidth)
+      )
+      .toBeGreaterThan(0);
+
+    await close.click();
+    await discard.getByRole("button", { name: "Discard changes" }).click();
+    await expect(modal).toBeHidden();
+    await openSubmissionAction(page);
+    await expect(agree).toBeVisible();
+    expect(sandbox.requests).toEqual([]);
+  });
+
+  test("Android Back confirms a Main Stage draft and dismisses its confirmation first", async ({
+    page,
+    baseURL,
+    isMobile,
+  }) => {
+    test.skip(!isMobile, "Android simulation requires the phone layout.");
+    await installSurfaceSimulation(
+      page.context(),
+      "capacitor-android-sim",
+      baseURL
+    );
+    const sandbox = await installCompetitionApi(page, false, true, MEMES_WAVE);
+    sandbox.onlyCompetition("alpha");
+    await sandbox.legacyPrimary("alpha");
+    await page.goto(`/waves/${MEMES_WAVE}/decisions/alpha?tab=leaderboard`);
+    await dismissNextDevTools(page);
+    await openSubmissionAction(page);
+    const modal = page.getByRole("dialog", {
+      name: "Submit Work to The Memes",
+    });
+    const agree = modal.getByRole("button", { name: "Check terms agreement" });
+    await agree.tap();
+    const back = async () => {
+      await page.waitForFunction(() => {
+        const runtime = globalThis as typeof globalThis & {
+          __playwrightAppListeners?: string[];
+          __playwrightLastBackAt?: number;
+        };
+        return (
+          runtime.__playwrightAppListeners?.includes("backButton") &&
+          Date.now() - (runtime.__playwrightLastBackAt ?? 0) >= 260
+        );
+      });
+      await page.evaluate(() =>
+        globalThis.dispatchEvent(
+          new CustomEvent("playwright:backButton", {
+            detail: { canGoBack: true },
+            cancelable: true,
+          })
+        )
+      );
+    };
+    await back();
+    const keep = page.getByRole("button", { name: "Keep editing" });
+    await expect(keep).toBeVisible();
+    await back();
+    await expect(keep).toBeHidden();
+    await expect(
+      modal.getByRole("button", { name: "Uncheck terms agreement" })
+    ).toBeVisible();
+    expect(sandbox.requests).toEqual([]);
+  });
+
   test("preserves Additional Action through the actual submission flow", async ({
     page,
   }, testInfo) => {
@@ -4359,8 +4547,8 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
             hotness_score: 98,
             rep_sort_score: 85,
           };
-          wave.subscribed_actions = [];
         }
+        wave.subscribed_actions = [];
         if (!eligible)
           sandbox.setCompetition("alpha", {
             permissions: {
@@ -4381,12 +4569,18 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
         const findSubmission = (scope: Page | Locator) =>
           scope.getByRole("button", { name: submitName });
         const submit = findSubmission(page);
+        const phoneSubmit = page.getByRole("button", {
+          name: "Submit",
+          exact: true,
+        });
         const submissionHelpDialogName = phone
           ? "How to Submit"
           : "Main Stage submission eligibility";
         const expectSubmissionAvailable = async () => {
           if (phone) {
             await expect(submit).toHaveCount(0);
+            if (eligible) await expect(phoneSubmit).toBeInViewport({ ratio: 1 });
+            else await expect(phoneSubmit).toHaveCount(0);
             const menu = await openPhoneWaveActions(page);
             await expect(findSubmission(menu)).toBeInViewport({ ratio: 1 });
             await expect(
@@ -4435,6 +4629,23 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
             const box = await moreActions.boundingBox();
             expect(box?.width).toBeGreaterThanOrEqual(44);
             expect(box?.height).toBeGreaterThanOrEqual(44);
+            if (eligible) {
+              const join = page.getByRole("button", { name: /^Join / });
+              await expect(join).toBeInViewport({ ratio: 1 });
+              const [joinBox, submitBox] = await Promise.all([
+                join.boundingBox(),
+                phoneSubmit.boundingBox(),
+              ]);
+              expect(submitBox!.x).toBeGreaterThanOrEqual(
+                joinBox!.x + joinBox!.width
+              );
+              expect(
+                Math.abs(
+                  submitBox!.y + submitBox!.height / 2 -
+                    (joinBox!.y + joinBox!.height / 2)
+                )
+              ).toBeLessThanOrEqual(1);
+            }
             await expect(
               page
                 .getByRole("banner", { includeHidden: true })
@@ -4497,7 +4708,7 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
           testInfo.project.name === "web-mobile-chromium"
         ) {
           const identity = page.getByRole("heading", { level: 1 });
-          for (const width of [320, 375, 430]) {
+          for (const width of [320, 375, 390, 430]) {
             await page.setViewportSize({ width, height: 900 });
             await expect(
               identity.getByRole("button", { name: /^About / })
@@ -4517,6 +4728,7 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
             ).toBeInViewport({ ratio: 1 });
             await expect(moreActions).toBeInViewport({ ratio: 1 });
             await expect(submit).toHaveCount(0);
+            if (eligible) await expectHeaderPosition();
             await expectNoHorizontalOverflow(page);
           }
         }
@@ -4526,8 +4738,12 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
             `main-stage-leaderboard-${surface}-${eligible}.png`
           ),
         });
-        const actionScope = phone ? await openPhoneWaveActions(page) : page;
-        await findSubmission(actionScope).click();
+        if (phone && eligible) {
+          await phoneSubmit.tap();
+        } else {
+          const actionScope = phone ? await openPhoneWaveActions(page) : page;
+          await findSubmission(actionScope).click();
+        }
         if (eligible) {
           await expect(
             page.getByRole("dialog", {
@@ -4599,6 +4815,132 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
         expect(sandbox.requests).toEqual([]);
       });
     }
+
+    test(`keeps the active Main Stage phone button readable through submission states (${surface})`, async ({
+      page,
+    }, testInfo) => {
+      test.skip(
+        testInfo.project.name !== "web-mobile-chromium",
+        "Main Stage phone header layout."
+      );
+      test.setTimeout(150000);
+      if (surface === "app")
+        await installSurfaceSimulation(
+          page.context(),
+          "capacitor-ios-sim",
+          testInfo.project.use.baseURL
+        );
+      const sandbox = await installCompetitionApi(page, false, true, MEMES_WAVE);
+      sandbox.onlyCompetition("alpha");
+      const wave = await sandbox.legacyPrimary("alpha");
+      const fixture = competition("alpha", "Main Stage");
+      const hour = 60 * 60 * 1000;
+      const now = Date.now();
+      const submit = page.getByRole("button", { name: "Submit", exact: true });
+      const url = `/waves/${MEMES_WAVE}/decisions/alpha?tab=leaderboard`;
+      const states = [
+        { name: "open", ends: 36, visible: true },
+        {
+          name: "under 24 hours",
+          ends: 12,
+          visible: true,
+          color: "rgb(180, 83, 9)",
+        },
+        {
+          name: "under 6 hours",
+          ends: 3,
+          visible: true,
+          color: "rgb(180, 83, 9)",
+          pulse: true,
+        },
+        {
+          name: "under 1 hour",
+          ends: 0.5,
+          visible: true,
+          color: "rgb(190, 18, 60)",
+          pulse: true,
+        },
+        { name: "not eligible", ends: 36, eligible: false },
+        { name: "closed", ends: -1 },
+        { name: "opens soon", starts: 3, ends: 36 },
+        { name: "submission limit", ends: 36, count: 3 },
+        ...(surface === "app" ? [{ name: "locked", ends: 36, vote: false }] : []),
+      ];
+      await page.setViewportSize({ width: 390, height: 900 });
+      for (const [index, state] of states.entries()) {
+        await test.step(state.name, async () => {
+          const joined = index % 2 !== 0;
+          wave.subscribed_actions = joined ? ["DROP_CREATED"] : [];
+          sandbox.setCompetition("alpha", {
+            permissions: {
+              ...fixture.permissions,
+              submit: state.eligible ?? true,
+              vote: state.vote ?? true,
+            },
+            participation: {
+              ...fixture.participation,
+              starts_at: now + (state.starts ?? -24) * hour,
+              ends_at: now + state.ends * hour,
+              max_entries_per_participant: 3,
+            },
+            your_active_entries_count: state.count ?? 0,
+          });
+          await page.goto(url, { waitUntil: "domcontentloaded" });
+          await dismissNextDevTools(page);
+          await expect(waveHeaderMore(page)).toBeInViewport({
+            ratio: 1,
+            timeout: LOCAL_SANDBOX_NAVIGATION_TIMEOUT_MS,
+          });
+          if (!state.visible) {
+            const menu = await openPhoneWaveActions(page);
+            await expect(
+              menu.getByRole("button", { name: "How to Submit", exact: true })
+            ).toBeVisible();
+            await page.keyboard.press("Escape");
+            await expect(menu.getByRole("heading")).toBeHidden();
+            await expect(submit).toHaveCount(0);
+            return;
+          }
+          const join = page.getByRole("button", { name: /^Join / });
+          await expect(submit).toBeInViewport({ ratio: 1 });
+          if (joined) await expect(join).toHaveCount(0);
+          else await expect(join).toBeInViewport({ ratio: 1 });
+          await expect(submit).toHaveCSS("height", "32px");
+          await expect(submit).toHaveCSS(
+            "background-color",
+            "rgb(236, 236, 238)"
+          );
+          const icon = page
+            .getByRole("button", { name: "Submit", exact: true })
+            .locator("svg");
+          await expect(icon).toHaveCSS("color", state.color ?? "rgb(19, 19, 22)");
+          await page.emulateMedia({ reducedMotion: "no-preference" });
+          await expect(icon).toHaveCSS(
+            "animation-name",
+            state.pulse ? "tw-pulse" : "none"
+          );
+          await page.emulateMedia({ reducedMotion: "reduce" });
+          await expect(icon).toHaveCSS("animation-name", "none");
+          for (const width of [320, 375, 390, 430]) {
+            await page.setViewportSize({ width, height: 900 });
+            await expect(submit).toBeInViewport({ ratio: 1 });
+            const label = submit.getByText("Submit", { exact: true });
+            await expect(label).toHaveCSS("position", "static");
+            await expect(icon).toHaveCSS(
+              "display",
+              width < 384 ? "none" : "block"
+            );
+            await expectNoHorizontalOverflow(page);
+          }
+          if (surface === "app") {
+            await page.setViewportSize({ width: 768, height: 900 });
+            await expect(submit.getByText("Submit", { exact: true })).toBeVisible();
+          }
+          await page.setViewportSize({ width: 390, height: 900 });
+        });
+      }
+      expect(sandbox.requests).toEqual([]);
+    });
   }
 
   test("locks the Main Stage submit action at the active entry limit", async ({

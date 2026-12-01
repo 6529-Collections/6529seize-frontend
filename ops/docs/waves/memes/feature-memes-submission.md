@@ -20,9 +20,11 @@ submit states are documented separately.
       `Submit Meme (Closes Soon!)`
     - narrower desktop widths can show compact labels (for example
       `Submit Work`)
-  - Native app wave header: icon-only submit action
-    - when submission is blocked, the action becomes a lock; select it to see
-      the exact restriction
+  - On phones, the active `Submit` button sits beside `Join` in the wave
+    header and is also in `More wave actions`. The label stays visible on
+    narrow headers.
+  - When submission is blocked, open `More wave actions` on phones or select
+    the lock in a wider header to see the restriction.
   - Mobile leaderboard header: `Drop`
   - Mobile chat thread: floating `+` button (top-right)
 
@@ -169,6 +171,19 @@ reached), select the header restriction control to see the reason, then use
 - Switching between `Upload File` and `Interactive HTML` keeps each source
   draft for the current modal session.
 
+## Saving and discarding a draft
+
+- Accepting the terms starts a draft. The browser or app saves it for the
+  current profile and decision. Reopen the submission form on the same device to pick
+  up your artwork and form fields after leaving the page or reloading. If the
+  form says it couldn’t save your draft, keep the page open to continue editing.
+- Closing an unfinished form asks `Discard your changes?`. Select
+  `Keep editing` to return to the form or `Discard changes` to remove the
+  draft. An untouched form closes immediately. A successful submission clears
+  its saved draft.
+- Wait for supporting media uploads to finish before leaving. The draft keeps
+  supporting media uploads that have finished.
+
 ## Edge Cases
 
 - Pasting `ipfs://...`, `https://ipfs.io/ipfs/...`, or
@@ -208,7 +223,6 @@ reached), select the header restriction control to see the reason, then use
   missing item in form order: media first, then title, description, and traits.
 - `Close` icon, backdrop click, `Cancel`, or `Escape` closes the modal from any
   step.
-- Closing the modal discards the draft. Reopening starts a new draft.
 
 ## Limitations / Notes
 

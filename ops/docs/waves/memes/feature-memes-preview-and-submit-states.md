@@ -156,8 +156,8 @@ these can differ between wallets.
   returns to `Agreement` and asks you to review and agree again. Your artwork
   and additional information stay in the draft.
 - Canceling the signature in your wallet stops the submission and shows
-  `Signature request was canceled in your wallet.` The draft stays available
-  while the submission modal remains open. Closing the modal discards it.
+  `Signature request was canceled in your wallet.` You can retry from the draft.
+  See [Saving and discarding a draft](feature-memes-submission.md#saving-and-discarding-a-draft).
 - If the authorization expires before submission completes, retry from the
   same draft and review a new signature request.
 - A failed or unsupported typed-data signing request stops the attempt. The

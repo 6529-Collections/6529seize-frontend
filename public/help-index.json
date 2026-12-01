@@ -587,11 +587,14 @@
         "Submit a Meme Card to The Memes",
         "Memes submission signature",
         "What will my wallet show?",
-        "Unknown Signature Type"
+        "Unknown Signature Type",
+        "recover a Meme Card draft",
+        "discard a Meme Card draft"
       ],
       "keywords": [
         "memes",
         "submission",
+        "draft",
         "profile",
         "wallet",
         "signature",
@@ -607,6 +610,8 @@
         "green"
       ],
       "facts": [
+        "Accepting the terms starts a new Meme Card draft. The browser or app saves it for the same profile and decision. Reopen the form on the same device to recover artwork and form fields after leaving or reloading once it saves successfully. Keep the window open if the form says your device couldn’t save the draft. Wait for supporting media uploads to finish before leaving.",
+        "Closing an unfinished Meme Card form asks Discard your changes? Select Keep editing to return or Discard changes to remove it. An untouched form closes immediately and a successful submission clears its draft.",
         "Additional Information and Submission Preview show the authenticated submitting profile's avatar and handle beside grouped action buttons on desktop, even when its wallet is disconnected. On smaller screens, the buttons sit below the identity and can wrap. Normal eligibility is not labeled; eligibility checks, errors, and blocking explanations remain visible.",
         "The connection dot on the avatar is amber when the active profile's wallet is not connected and green when it is connected. Hover, keyboard focus, or tap the avatar reveals Connect a wallet to submit or Wallet connected. The footer does not show a Submitting as label, wallet address, or wallet-provider name. Back actions use a quiet text style while Preview stays outlined and the primary action stays filled.",
         "Connect Wallet replaces Submit Artwork when the active profile has no signing connection. Connecting never starts artwork submission automatically; review the profile and click Submit Artwork separately.",
@@ -4891,7 +4896,7 @@
         "The Memes - Main Stage is a Memes wave context, not the /the-memes collection browse or mint route.",
         "Submission availability depends on login, proxy mode, participation eligibility, the submission window, and per-user submission limits. Main Stage locks the submit action when your active entries reach the configured limit. Winning entries do not use an active slot.",
         "Submission limits count your active entries in the selected decision. Winning, withdrawn, and deleted entries do not use capacity; entries in other decisions have separate limits. Main Stage allows three active submissions. At the limit, the header submission action is locked and the form cannot submit another entry. Removing an active submission frees a slot.",
-        "On The Memes Main Stage, Chat and Leaderboard keep the same submission control in the top wave header above the tabs. On web it shows Submit Work to The Memes or the compact Submit Work label when available; How to Submit opens nomination guidance when participation eligibility is missing. Timing and submission-limit restrictions stay in that header. The native app uses the equivalent submit or lock icon in its top header in both views. My submissions appears in the leaderboard toolbar for signed-in users on their own profile when they have entries; a failed lookup still allows retry; Main Stage has no separate Drop button beside the leaderboard sort controls.",
+        "On The Memes Main Stage, Chat and Leaderboard offer the active submission button in the wave header. Phones keep the Submit label visible beside Join when eligible. The action is also in More wave actions. How to Submit opens nomination guidance when participation eligibility is missing. The submission control can also explain timing or submission-limit restrictions. My submissions appears in the leaderboard toolbar for signed-in users on their own profile when they have entries; a failed lookup still allows retry; Main Stage has no separate Drop button beside the leaderboard sort controls.",
         "Unavailable conversation-header submission actions show a lock icon on desktop, tablet, and phone. Hover, focus, or select the lock to read the full restriction reason, including opening or closing dates and submission limits. Recover by logging in, disabling proxy mode, waiting for the submission window, or freeing submission capacity. The desktop How to Submit helper keeps its label.",
         "In the Artwork step, Continue remains available before required fields are complete, except while an interactive artwork hash is being verified; selecting Continue turns every missing or invalid field and the missing media control red, shows inline recovery messages, and focuses the first missing item in form order.",
         "Memes submission text metadata, including About the Artist and Artwork Commentary, removes leading and trailing whitespace, including non-breaking spaces, tabs and blank lines, before signing and submitting. Internal spaces and paragraph breaks are preserved. Required fields containing only whitespace still block progress, and text length limits use the trimmed value.",
