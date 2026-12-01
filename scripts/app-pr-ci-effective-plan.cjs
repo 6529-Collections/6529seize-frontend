@@ -141,6 +141,10 @@ function applyEffectiveAppPrCiPlan(plan) {
         file
       ) ||
       [
+        "components/waves/CreateDropEmojiPicker.tsx",
+        "components/waves/drops/WaveDropActionsAddReaction.tsx",
+        "components/waves/drops/WaveDropMobileMenu.tsx",
+        "components/waves/drops/WaveDropMobileMenuReactionPicker.tsx",
         "contexts/wave/hooks/useWaveRealtimeUpdater.helpers.ts",
         "__tests__/useWaveRealtimeUpdater.test.ts",
         "tests/support/composerSandboxServer.cjs",

@@ -29,7 +29,7 @@ export default function WaveDropMobileMenuReactionPicker({
 
   return (
     <div
-      className="tw-flex tw-size-full tw-items-center tw-justify-center"
+      className="tw-flex tw-min-h-0 tw-flex-1 tw-flex-col tw-items-center tw-overflow-y-auto"
       onTouchMove={(event) => event.stopPropagation()}
     >
       <LazyEmojiPicker onEmojiSelect={handleEmojiSelect} autoFocus />
