@@ -1,8 +1,8 @@
 import { apiUrl } from "@/services/api/api-endpoints";
-import type { DBResponse } from "@/entities/IDBResponse";
 import type { NFTLite } from "@/entities/INFT";
 import type { NextGenCollection } from "@/entities/INextgen";
 import type { ApiGradient } from "@/generated/models/ApiGradient";
+import type { ApiMemesLitePage } from "@/generated/models/ApiMemesLitePage";
 import { fetchAllPages, fetchUrl } from "@/services/6529api";
 import { commonApiFetch } from "@/services/api/common-api";
 import type { GradientJson } from "@/services/api/gradients";
@@ -61,7 +61,7 @@ export function useNFTCollections(initialCollections?: {
     const fetchCollections = async () => {
       const [memes, memeLab, gradients] = await Promise.all([
         fetchCollection("The Memes", async () => {
-          const response = await fetchUrl<DBResponse<NFTLite>>(
+          const response = await fetchUrl<ApiMemesLitePage>(
             apiUrl("/api/memes_lite")
           );
           return response.data;

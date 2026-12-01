@@ -4,6 +4,7 @@ import {
   text,
   withOgApiJson,
 } from "@/app/api/og-metadata/_lib/apiMetadata";
+import type { ApiMemesLatest } from "@/generated/models/ApiMemesLatest";
 
 const MAX_IMAGE_URL_LENGTH = 8192;
 
@@ -46,7 +47,8 @@ export async function fetchLatestMemeMintTitle(
 ): Promise<string | null> {
   try {
     return await withOgApiJson(signal, async (fetchJson) => {
-      const nft = asRecord(await fetchJson(["memes_latest"]));
+      const nft: Partial<Record<keyof ApiMemesLatest, unknown>> | null =
+        asRecord(await fetchJson(["memes_latest"]));
       const id = nft?.["id"];
       const name = text(nft?.["name"]);
       return isTokenNumber(id) && name !== null
