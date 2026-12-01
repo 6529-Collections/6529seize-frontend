@@ -82,12 +82,16 @@ const MemesArtSubmissionModal: React.FC<MemesArtSubmissionModalProps> = ({
       ? "memes.submission.shell.resubmitTitle"
       : "memes.submission.shell.submitTitle"
   );
-  const openingTransition = sourceDrop
+  const opacityTransition = sourceDrop
     ? {
         enter:
           "tw-transition-opacity tw-duration-200 tw-ease-out motion-reduce:tw-transition-none",
         enterFrom: "tw-opacity-0",
         enterTo: "tw-opacity-100",
+        leave:
+          "tw-transition-opacity tw-duration-150 tw-ease-in motion-reduce:tw-transition-none",
+        leaveFrom: "tw-opacity-100",
+        leaveTo: "tw-opacity-0",
       }
     : {};
   let metadataMessageKey: MessageKey = "memes.submission.resubmit.loaded";
@@ -150,13 +154,7 @@ const MemesArtSubmissionModal: React.FC<MemesArtSubmissionModalProps> = ({
         onClose={requestClose}
         onKeyDown={preventDeleteNavigation}
       >
-        <TransitionChild
-          as={Fragment}
-          {...openingTransition}
-          leave="tw-transition-opacity tw-duration-150 tw-ease-in motion-reduce:tw-transition-none"
-          leaveFrom="tw-opacity-100"
-          leaveTo="tw-opacity-0"
-        >
+        <TransitionChild as={Fragment} {...opacityTransition}>
           <DialogBackdrop
             data-testid="memes-art-submission-modal-backdrop"
             className="tw-fixed tw-inset-0 tw-bg-gray-600/80 tw-backdrop-blur-sm"
@@ -168,13 +166,7 @@ const MemesArtSubmissionModal: React.FC<MemesArtSubmissionModalProps> = ({
           style={DIALOG_KEYBOARD_VIEWPORT_STYLE}
           className="tw-fixed tw-inset-0 tw-flex tw-items-start tw-justify-center md:tw-inset-4 md:tw-items-center md:[--dialog-bottom-reserve:1rem]"
         >
-          <TransitionChild
-            as={Fragment}
-            {...openingTransition}
-            leave="tw-transition-opacity tw-duration-150 tw-ease-in motion-reduce:tw-transition-none"
-            leaveFrom="tw-opacity-100"
-            leaveTo="tw-opacity-0"
-          >
+          <TransitionChild as={Fragment} {...opacityTransition}>
             <DialogPanel
               data-testid="memes-art-submission-modal-panel"
               className="tw-flex tw-h-[min(var(--dialog-viewport-height,100dvh),calc(100dvh-var(--native-keyboard-inset-bottom,0px)))] tw-max-h-[min(var(--dialog-viewport-height,100dvh),calc(100dvh-var(--native-keyboard-inset-bottom,0px)))] tw-w-full tw-max-w-screen-xl tw-flex-col tw-transition-[height,max-height] tw-ease-out motion-reduce:tw-transition-none md:tw-h-full md:tw-max-h-none"

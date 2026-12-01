@@ -3239,8 +3239,11 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
       exact: true,
     });
 
-    const opening = await page.evaluateHandle(() => {
-      const frames: { opacity: string; backdropOpacity: string }[] = [];
+    const visibility = await page.evaluateHandle(() => {
+      const frames: {
+        opacity: string | null;
+        backdropOpacity: string | null;
+      }[] = [];
       let animationFrame = 0;
       const record = () => {
         const panel = document.querySelector(
@@ -3249,10 +3252,12 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
         const backdrop = document.querySelector(
           '[data-testid="memes-art-submission-modal-backdrop"]'
         );
-        if (panel && backdrop) {
+        if (panel || backdrop) {
           frames.push({
-            opacity: getComputedStyle(panel).opacity,
-            backdropOpacity: getComputedStyle(backdrop).opacity,
+            opacity: panel ? getComputedStyle(panel).opacity : null,
+            backdropOpacity: backdrop
+              ? getComputedStyle(backdrop).opacity
+              : null,
           });
         }
         animationFrame = requestAnimationFrame(record);
@@ -3267,19 +3272,19 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
     });
     await openSubmissionAction(page);
     await agree.waitFor();
-    const openingFrames = await opening.evaluate((observer) =>
+    await close.click();
+    await expect(modal).toBeHidden();
+    const visibilityFrames = await visibility.evaluate((observer) =>
       observer.finish()
     );
-    await opening.dispose();
-    expect(openingFrames.length).toBeGreaterThan(0);
+    await visibility.dispose();
+    expect(visibilityFrames.length).toBeGreaterThan(0);
     expect(
-      openingFrames.every(
+      visibilityFrames.every(
         ({ opacity, backdropOpacity }) =>
           opacity === "1" && backdropOpacity === "1"
       )
     ).toBe(true);
-    await close.click();
-    await expect(modal).toBeHidden();
     await expect(keep).toBeHidden();
 
     await openSubmissionAction(page);
