@@ -1,7 +1,11 @@
 import { AuthContext } from "@/components/auth/Auth";
 import { ReactQueryWrapperContext } from "@/components/react-query-wrapper/ReactQueryWrapper";
 import QuorumProposalDropModal from "@/components/waves/quorum/QuorumProposalDropModal";
-import { render, screen, waitFor } from "@testing-library/react";
+import {
+  ActiveDropAction,
+  type ActiveDropState,
+} from "@/types/dropInteractionTypes";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 jest.mock("next/dynamic", () => ({
@@ -40,6 +44,14 @@ jest.mock("@/components/waves/CreateDropReplyingWrapper", () => ({
   default: () => null,
 }));
 
+jest.mock(
+  "@/components/drops/view/part/DropPartMarkdownWithPropLogger",
+  () => ({
+    __esModule: true,
+    default: ({ partContent }: { partContent: string }) => <p>{partContent}</p>,
+  })
+);
+
 const wave = {
   id: "wave-1",
   name: "QUORUM",
@@ -62,7 +74,12 @@ const wave = {
   wave: {},
 } as any;
 
-const renderModal = (submitDrop = jest.fn(), modalWave = wave) => {
+const renderModal = (
+  submitDrop = jest.fn(),
+  modalWave = wave,
+  onClose = jest.fn(),
+  activeDrop: ActiveDropState | null = null
+) => {
   render(
     <AuthContext.Provider
       value={
@@ -78,12 +95,12 @@ const renderModal = (submitDrop = jest.fn(), modalWave = wave) => {
       >
         <QuorumProposalDropModal
           isOpen
-          activeDrop={null}
+          activeDrop={activeDrop}
           onCancelReplyQuote={jest.fn()}
           wave={modalWave}
           dropId={null}
           submitDrop={submitDrop}
-          onClose={jest.fn()}
+          onClose={onClose}
         />
       </ReactQueryWrapperContext.Provider>
     </AuthContext.Provider>
@@ -91,12 +108,43 @@ const renderModal = (submitDrop = jest.fn(), modalWave = wave) => {
 };
 
 describe("QuorumProposalDropModal", () => {
+  it("only asks to discard when the form has input and keeps it when editing resumes", async () => {
+    const user = userEvent.setup();
+    const onClose = jest.fn();
+    renderModal(jest.fn(), wave, onClose);
+
+    await user.click(screen.getByRole("button", { name: "Close modal" }));
+    expect(onClose).toHaveBeenCalledTimes(1);
+    onClose.mockClear();
+
+    await user.type(screen.getByLabelText("Summary"), "Keep this draft.");
+    await user.keyboard("{Escape}");
+    const discard = await screen.findByRole("dialog", {
+      name: "Discard your changes?",
+    });
+    expect(onClose).not.toHaveBeenCalled();
+    await user.click(
+      within(discard).getByRole("button", { name: "Keep editing" })
+    );
+    expect(screen.getByLabelText("Summary")).toHaveValue("Keep this draft.");
+
+    await user.click(screen.getByRole("button", { name: "Close modal" }));
+    await user.click(
+      await screen.findByRole("button", { name: "Discard changes" })
+    );
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(screen.getByLabelText("Summary")).toHaveValue("");
+  });
+
   it("builds markdown and submits one participatory drop part", async () => {
     const user = userEvent.setup();
     const submitDrop = jest.fn();
     renderModal(submitDrop);
 
     await user.type(screen.getByLabelText("Summary"), "Coordinate proposals.");
+    expect(screen.getByLabelText("Summary")).toHaveValue(
+      "Coordinate proposals."
+    );
     for (let i = 0; i < 4; i += 1) {
       await user.click(screen.getByRole("button", { name: "Next" }));
     }
@@ -114,6 +162,33 @@ describe("QuorumProposalDropModal", () => {
       "# Untitled QUORUM Proposal"
     );
     expect(submitBody.drop.parts[0].content).toContain("Coordinate proposals.");
+  });
+
+  it("keeps a pending proposal open and preserves its fields after a failed submit", async () => {
+    const user = userEvent.setup();
+    const submitDrop = jest.fn();
+    const onClose = jest.fn();
+    renderModal(submitDrop, wave, onClose);
+
+    await user.type(screen.getByLabelText("Summary"), "Keep this if it fails.");
+    for (let i = 0; i < 4; i += 1) {
+      await user.click(screen.getByRole("button", { name: "Next" }));
+    }
+    await user.click(screen.getByRole("button", { name: "Submit Proposal" }));
+    await waitFor(() => expect(submitDrop).toHaveBeenCalledTimes(1));
+
+    expect(screen.getByRole("button", { name: "Close modal" })).toBeDisabled();
+    await user.keyboard("{Escape}");
+    expect(
+      screen.queryByRole("dialog", { name: "Discard your changes?" })
+    ).toBeNull();
+    expect(onClose).not.toHaveBeenCalled();
+
+    act(() => submitDrop.mock.calls[0][0].onError());
+    expect(
+      screen.getByRole("button", { name: "Submit Proposal" })
+    ).toBeEnabled();
+    expect(screen.getByText("Keep this if it fails.")).toBeVisible();
   });
 
   it("signs the client_drop_id it submits", async () => {
@@ -144,6 +219,36 @@ describe("QuorumProposalDropModal", () => {
       })
     );
   });
+
+  it.each([ActiveDropAction.REPLY, ActiveDropAction.QUOTE])(
+    "keeps the existing %s reference on the proposal payload",
+    async (action) => {
+      const user = userEvent.setup();
+      const submitDrop = jest.fn();
+      renderModal(submitDrop, wave, jest.fn(), {
+        action,
+        drop: { id: "original-drop" } as ActiveDropState["drop"],
+        partId: 2,
+      });
+
+      await user.type(screen.getByLabelText("Summary"), "Keep the reference.");
+      for (let i = 0; i < 4; i += 1) {
+        await user.click(screen.getByRole("button", { name: "Next" }));
+      }
+      await user.click(screen.getByRole("button", { name: "Submit Proposal" }));
+
+      await waitFor(() => expect(submitDrop).toHaveBeenCalledTimes(1));
+      const payload = submitDrop.mock.calls[0][0].drop;
+      const reference = { drop_id: "original-drop", drop_part_id: 2 };
+      if (action === ActiveDropAction.REPLY) {
+        expect(payload.reply_to).toEqual(reference);
+        expect(payload.parts[0].quoted_drop).toBeNull();
+      } else {
+        expect(payload.reply_to).toBeUndefined();
+        expect(payload.parts[0].quoted_drop).toEqual(reference);
+      }
+    }
+  );
 
   it("keeps submit disabled until the draft has content", async () => {
     const user = userEvent.setup();

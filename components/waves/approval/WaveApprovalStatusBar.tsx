@@ -26,6 +26,7 @@ import { useVisibleInterval } from "@/hooks/usePageVisibility";
 import Button from "@/components/utils/button/Button";
 
 interface WaveApprovalStatusBarProps {
+  readonly mobileActions?: ReactNode;
   readonly approvedCount: number | null;
   readonly closeStatus: ApprovalWaveCloseStatus;
   readonly isApprovalCountError?: boolean | undefined;
@@ -119,7 +120,7 @@ const ApprovalStatusItem: FC<ApprovalStatusItemProps> = ({
   withSeparator = false,
 }) => (
   <div
-    className={`tw-flex tw-w-full tw-min-w-0 tw-items-baseline tw-justify-between tw-gap-4 tw-text-left tw-text-xs tw-leading-5 md:tw-w-auto md:tw-justify-start md:tw-gap-1.5 ${
+    className={`tw-flex tw-w-full tw-min-w-0 tw-items-baseline tw-justify-between tw-gap-4 tw-text-left tw-text-[13px] tw-leading-5 md:tw-w-auto md:tw-justify-start md:tw-gap-1.5 md:tw-text-xs ${
       withSeparator
         ? "md:tw-border-0 md:tw-border-l md:tw-border-solid md:tw-border-iron-700 md:tw-pl-3"
         : ""
@@ -286,6 +287,7 @@ const ApprovalRulesHelp: FC<ApprovalRulesHelpProps> = ({
 );
 
 interface ApprovalRulesButtonProps {
+  readonly phone?: boolean | undefined;
   readonly "aria-controls"?: string | undefined;
   readonly "aria-expanded"?: boolean | undefined;
   readonly "aria-haspopup"?: "dialog" | undefined;
@@ -293,6 +295,7 @@ interface ApprovalRulesButtonProps {
 }
 
 const ApprovalRulesButton: FC<ApprovalRulesButtonProps> = ({
+  phone = false,
   "aria-controls": ariaControls,
   "aria-expanded": ariaExpanded,
   "aria-haspopup": ariaHasPopup,
@@ -305,13 +308,51 @@ const ApprovalRulesButton: FC<ApprovalRulesButtonProps> = ({
     aria-expanded={ariaExpanded}
     aria-haspopup={ariaHasPopup}
     onClick={onClick}
-    size={24}
+    size={phone ? 28 : 24}
     variant="ghost"
-    shape="circle"
+    shape={phone ? "rounded" : "circle"}
+    className={phone ? "-tw-mr-1 -tw-mt-1" : undefined}
   >
     <FontAwesomeIcon icon={faInfoCircle} className="tw-size-3.5" />
   </IconButton>
 );
+
+function ApprovalRulesTrigger({
+  phone,
+  help,
+  helpId,
+  isHelpOpen,
+  openHelp,
+}: {
+  readonly phone?: boolean;
+  readonly help: ReactNode;
+  readonly helpId: string;
+  readonly isHelpOpen: boolean;
+  readonly openHelp?: (() => void) | undefined;
+}) {
+  if (openHelp) {
+    return (
+      <ApprovalRulesButton
+        phone={phone}
+        aria-controls={isHelpOpen ? helpId : undefined}
+        aria-expanded={isHelpOpen}
+        aria-haspopup="dialog"
+        onClick={openHelp}
+      />
+    );
+  }
+  return (
+    <CustomTooltip
+      content={help}
+      placement="left"
+      delayShow={300}
+      delayHide={0}
+      offset={8}
+    >
+      <ApprovalRulesButton phone={phone} />
+    </CustomTooltip>
+  );
+}
 
 const formatWinningThreshold = (
   winningThreshold: number | null | undefined
@@ -480,6 +521,7 @@ const getRetryError = ({
 };
 
 export default function WaveApprovalStatusBar({
+  mobileActions,
   approvedCount,
   closeStatus,
   isApprovalCountError = false,
@@ -573,31 +615,19 @@ export default function WaveApprovalStatusBar({
     />
   );
   const useMobileHelp = isClientHydrated && hasTouchScreen && isMobileDevice;
-  const approvalRulesButton = useMobileHelp ? (
-    <ApprovalRulesButton
-      aria-controls={isHelpOpen ? approvalRulesHelpId : undefined}
-      aria-expanded={isHelpOpen}
-      aria-haspopup="dialog"
-      onClick={() => setIsHelpOpen(true)}
-    />
-  ) : (
-    <CustomTooltip
-      content={approvalRulesHelp}
-      placement="left"
-      delayShow={300}
-      delayHide={0}
-      offset={8}
-    >
-      <ApprovalRulesButton />
-    </CustomTooltip>
-  );
+  const rulesTriggerProps = {
+    help: approvalRulesHelp,
+    helpId: approvalRulesHelpId,
+    isHelpOpen,
+    openHelp: useMobileHelp ? () => setIsHelpOpen(true) : undefined,
+  };
 
   return (
-    <div className="tw-mt-2 tw-flex tw-flex-none tw-items-stretch tw-gap-2 md:tw-mt-3">
+    <div className="tw-mt-1 tw-flex tw-flex-none tw-items-stretch tw-gap-2 md:tw-mt-2">
       <div
         role="group"
         aria-label="Approval status"
-        className="tw-min-w-0 tw-flex-1 tw-rounded-lg tw-border tw-border-solid tw-border-iron-800 tw-bg-iron-950 tw-px-3 tw-py-2"
+        className="tw-min-w-0 tw-flex-1 tw-rounded-xl tw-bg-iron-950 tw-py-3 tw-pl-4 tw-pr-3 max-md:tw-grid max-md:tw-grid-cols-[minmax(0,1fr)_auto] max-md:tw-items-start max-md:tw-gap-x-3 md:tw-rounded-lg md:tw-border md:tw-border-solid md:tw-border-iron-800 md:tw-px-3 md:tw-py-2"
       >
         <div className="tw-flex tw-flex-col tw-gap-y-1 md:tw-flex-row md:tw-flex-wrap md:tw-items-center md:tw-gap-x-3 md:tw-gap-y-1">
           <ApprovalStatusItem
@@ -621,28 +651,42 @@ export default function WaveApprovalStatusBar({
             withSeparator
           />
         </div>
+        <div className="md:tw-hidden">
+          <ApprovalRulesTrigger {...rulesTriggerProps} phone />
+        </div>
         {timeWeightedDurationLabel !== null && (
-          <p className="tw-mb-0 tw-mt-2 tw-border-0 tw-border-t tw-border-solid tw-border-iron-800 tw-pt-2 tw-text-xs tw-font-medium tw-leading-5 tw-text-iron-400">
+          <p className="tw-col-span-2 tw-mb-0 tw-mt-3 tw-border-0 tw-border-t tw-border-solid tw-border-white/[0.06] tw-pt-3 tw-text-[13px] tw-font-medium tw-leading-5 tw-text-iron-400 md:tw-mt-2 md:tw-border-iron-800 md:tw-pt-2 md:tw-text-xs">
             Time-weighted scoring is on: approval uses a{" "}
             {timeWeightedDurationLabel} average, not the raw votes-given-now{" "}
             total.
           </p>
         )}
         {errorMessage && (
-          <div className="tw-mt-3 tw-flex tw-flex-col tw-gap-2 sm:tw-flex-row sm:tw-items-center sm:tw-justify-between">
+          <div className="tw-col-span-2 tw-mt-3 tw-flex tw-items-center tw-justify-between tw-gap-2">
             <p className="tw-mb-0 tw-text-xs tw-font-medium tw-text-iron-400">
               {errorMessage}
             </p>
             {retryError && (
-              <Button onClick={retryError} variant="tertiary" size="xs">
+              <Button
+                onClick={retryError}
+                variant="tertiary"
+                size="xs"
+                className="tw-shrink-0"
+              >
                 Try again
               </Button>
             )}
           </div>
         )}
+        <div
+          data-testid="approval-status-actions"
+          className="tw-col-span-2 tw-mt-3 tw-flex tw-flex-wrap tw-items-center tw-gap-x-4 tw-gap-y-2 tw-border-0 tw-border-t tw-border-solid tw-border-white/[0.06] tw-pt-3 empty:tw-hidden md:tw-hidden"
+        >
+          {mobileActions}
+        </div>
       </div>
-      <div className="tw-flex tw-shrink-0 tw-items-center">
-        {approvalRulesButton}
+      <div className="tw-hidden tw-shrink-0 tw-items-center md:tw-flex">
+        <ApprovalRulesTrigger {...rulesTriggerProps} />
       </div>
       {useMobileHelp && (
         <MobileWrapperDialog
