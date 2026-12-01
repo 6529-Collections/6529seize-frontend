@@ -1,0 +1,321 @@
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import { privateKeyToAccount, type PrivateKeyAccount } from "viem/accounts";
+
+import BotGrantSigner from "@/components/tools/bot-grant/BotGrantSigner";
+import {
+  botGrantTypedData,
+  isBotGrantReady,
+  PINNED_BOT_GRANTS,
+  type PinnedBotGrant,
+} from "@/lib/bot-grants/pinned-grants";
+import { DESKTOP_BROWSER_WALLET_CONNECTOR_ID } from "@/wagmiConfig/desktopBrowserWalletConnector";
+
+type Wallet = {
+  address: string | undefined;
+  isConnected: boolean;
+  connector?: { id: string } | undefined;
+};
+
+let wallet: Wallet;
+const seizeConnect = jest.fn();
+const seizeConnectFresh = jest.fn(() => Promise.resolve());
+const signAppGrant = jest.fn();
+
+jest.mock("@/components/auth/SeizeConnectContext", () => ({
+  useSeizeConnectContext: () => ({ seizeConnect, seizeConnectFresh }),
+}));
+jest.mock("@/components/auth/useAppGrantSigner", () => ({
+  useAppGrantSigner: () => signAppGrant,
+}));
+jest.mock("@/services/desktop/continueInBrowser", () => ({
+  continueInBrowser: () => true,
+  getWebsiteHost: () => "6529.io",
+}));
+jest.mock("wagmi", () => ({
+  useAccount: () => ({
+    address: wallet.address,
+    isConnected: wallet.isConnected,
+    connector: wallet.connector,
+  }),
+}));
+
+// Hardhat's first test account, never a real wallet: it stands in for a bot
+// wallet whose key the test holds, so a real signature can be checked.
+const TEST_ACCOUNT = privateKeyToAccount(
+  "0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80"
+);
+const TEST_WALLET = TEST_ACCOUNT.address.toLowerCase();
+const DEPLOYER_WALLET = "0x4b76837f8d8ad0a28590d06e53dcd44b6b7d4554";
+const SUBS_WALLET = "0x6496c16a6d7266602eed35dc1a5969c17aa5d043";
+const OTHER_WALLET = "0x1111111111111111111111111111111111111111";
+
+// Test grants: one the test account can sign, one it can't, one not ready.
+const GRANTS: readonly PinnedBotGrant[] = [
+  {
+    handle: "help6529",
+    profileId: "3c0cc4f2-0900-47ad-baf8-3eca09998276",
+    wallet: TEST_WALLET,
+    deviceKeyHex:
+      "0x3d4017c3e843895a92b70aa74d1b7ebc9c982ccf2ec4968cc0cd55f12af4660c",
+    issuedAtSeconds: 1796169600,
+    expiresAtSeconds: 1811721600,
+  },
+  {
+    handle: "6529Deployer",
+    profileId: "e071a3d6-3eb4-11ef-9d82-029a0e4b6159",
+    wallet: DEPLOYER_WALLET,
+    deviceKeyHex:
+      "0xd75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a",
+    issuedAtSeconds: 1796169845,
+    expiresAtSeconds: 1811721840,
+  },
+  {
+    handle: "subs6529",
+    profileId: "027af379-1f37-4429-a42e-fdf22dafbba4",
+    wallet: SUBS_WALLET,
+    deviceKeyHex: null,
+    issuedAtSeconds: null,
+    expiresAtSeconds: null,
+  },
+];
+
+/** viem's overloads do not take the grant's v1 | v2 typed-data union. */
+const signAs = (signer: PrivateKeyAccount, typedData: unknown) =>
+  signer.signTypedData(
+    typedData as Parameters<PrivateKeyAccount["signTypedData"]>[0]
+  );
+
+function connect(address: string) {
+  wallet = { ...wallet, address, isConnected: true };
+}
+
+function open(grants: readonly PinnedBotGrant[] = GRANTS) {
+  return render(<BotGrantSigner grants={grants} />);
+}
+
+async function clickSign() {
+  await act(async () => {
+    fireEvent.click(screen.getByRole("button", { name: /^Sign/ }));
+  });
+}
+
+beforeEach(() => {
+  wallet = { address: undefined, isConnected: false };
+  seizeConnect.mockReset();
+  seizeConnectFresh.mockClear();
+  signAppGrant.mockReset();
+  globalThis.fetch = jest.fn(() =>
+    Promise.reject(new Error("the page must not call the network"))
+  ) as typeof fetch;
+});
+
+afterEach(() => {
+  expect(globalThis.fetch).not.toHaveBeenCalled();
+});
+
+describe("the bot grant page", () => {
+  it("asks for a wallet first", () => {
+    open();
+    expect(
+      screen.getByRole("heading", { name: "Connect the bot's wallet" })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        /works with the wallets of help6529, 6529Deployer, and subs6529\./
+      )
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Connect wallet" }));
+    expect(seizeConnect).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole("button", { name: /^Sign/ })).toBeNull();
+  });
+
+  it("offers nothing to sign to a wallet that no bot uses", () => {
+    connect(OTHER_WALLET);
+    open();
+    expect(
+      screen.getByRole("heading", { name: "This wallet isn't a bot wallet" })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(`There is nothing to sign with ${OTHER_WALLET}.`, {
+        exact: false,
+      })
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Sign/ })).toBeNull();
+    expect(screen.queryByText(/sign its own posts/)).toBeNull();
+    fireEvent.click(
+      screen.getByRole("button", { name: "Connect another wallet" })
+    );
+    expect(seizeConnectFresh).toHaveBeenCalledTimes(1);
+  });
+
+  it("offers only the connected bot's grant, in plain words", async () => {
+    connect(DEPLOYER_WALLET.toUpperCase().replace("0X", "0x"));
+    signAppGrant.mockResolvedValue({ userRejected: true });
+    open();
+
+    expect(
+      screen.getByRole("heading", {
+        name: "Let 6529Deployer sign its own posts",
+      })
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/help6529 sign/)).toBeNull();
+    expect(screen.queryByText(/subs6529 sign/)).toBeNull();
+    expect(screen.getByText(DEPLOYER_WALLET)).toBeInTheDocument();
+    expect(
+      screen.getByText("Post and react in waves as 6529Deployer.")
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "Move funds, change the handle, add devices, act as an admin or read encrypted messages."
+      )
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("In 6529's locked-down AWS account.")
+    ).toBeInTheDocument();
+    // The UTC day the signed statement names ("until 31 May 2027").
+    expect(screen.getByText("May 31, 2027")).toBeInTheDocument();
+    expect(screen.getByText("No transaction, no gas.")).toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: /^Sign/ })).toHaveLength(1);
+
+    await clickSign();
+
+    expect(signAppGrant).toHaveBeenCalledTimes(1);
+    expect(signAppGrant).toHaveBeenCalledWith(
+      botGrantTypedData("6529Deployer", GRANTS)
+    );
+    expect(
+      screen.getByText("You declined in your wallet. Nothing was signed.")
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Sign again" })).toBeEnabled();
+  });
+
+  it("shows the signature once it recovers to the bot wallet, focused, with Copy", async () => {
+    connect(TEST_WALLET);
+    const writeText = jest.fn(() => Promise.resolve());
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: { writeText },
+    });
+    let signature = "";
+    signAppGrant.mockImplementation(async (typedData: unknown) => {
+      signature = await signAs(TEST_ACCOUNT, typedData);
+      return { signature };
+    });
+    open();
+
+    await clickSign();
+
+    const heading = await screen.findByRole("heading", {
+      name: "Signed. Copy this and send it to the 6529 team",
+    });
+    expect(heading).toHaveFocus();
+    expect(screen.getByText(signature)).toBeInTheDocument();
+    expect(screen.getByText("Signature for help6529")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Sign/ })).toBeNull();
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Copy" }));
+    });
+    expect(writeText).toHaveBeenCalledWith(signature);
+    expect(screen.getByRole("button", { name: "Copied" })).toBeInTheDocument();
+  });
+
+  it("says so when the clipboard is unavailable", async () => {
+    connect(TEST_WALLET);
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: { writeText: jest.fn(() => Promise.reject(new Error("denied"))) },
+    });
+    signAppGrant.mockImplementation(async (typedData: unknown) => ({
+      signature: await signAs(TEST_ACCOUNT, typedData),
+    }));
+    open();
+    await clickSign();
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Copy" }));
+    });
+    expect(
+      screen.getByText("Couldn't copy. Select the signature and copy it.")
+    ).toBeInTheDocument();
+  });
+
+  it("shows an error, not the signature, when it recovers to another wallet", async () => {
+    connect(DEPLOYER_WALLET);
+    let signature = "";
+    signAppGrant.mockImplementation(async (typedData: unknown) => {
+      // Signed, but by a key that is not the bot wallet's.
+      signature = await signAs(TEST_ACCOUNT, typedData);
+      return { signature };
+    });
+    open();
+
+    await clickSign();
+
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      `The signature didn't come from ${DEPLOYER_WALLET}, so there is nothing to send.`
+    );
+    expect(signature).toMatch(/^0x[0-9a-f]{130}$/);
+    expect(screen.queryByText(signature)).toBeNull();
+    expect(screen.queryByText(/^Signed\./)).toBeNull();
+    expect(screen.getByRole("button", { name: "Sign again" })).toBeEnabled();
+  });
+
+  it("shows an error when the wallet fails", async () => {
+    connect(DEPLOYER_WALLET);
+    signAppGrant.mockResolvedValue({ error: new Error("boom") });
+    open();
+
+    await clickSign();
+
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Your wallet couldn't sign. Try again."
+    );
+  });
+
+  it("shows a bot whose key is a placeholder as not ready, with nothing to sign", () => {
+    connect(SUBS_WALLET);
+    open();
+    expect(
+      screen.getByRole("heading", { name: "Let subs6529 sign its own posts" })
+    ).toBeInTheDocument();
+    expect(screen.getByText(/^Not ready yet\./)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Sign/ })).toBeNull();
+    expect(screen.queryByText("No transaction, no gas.")).toBeNull();
+  });
+
+  // The real pinned values: while a bot's KMS key is still a placeholder the
+  // page must say "not ready" for it; once filled in, it must offer signing.
+  it.each(PINNED_BOT_GRANTS.map((grant) => [grant.handle, grant] as const))(
+    "shows the pinned %s grant as not ready unless its key is filled in",
+    (handle, grant) => {
+      connect(grant.wallet);
+      open(PINNED_BOT_GRANTS);
+      expect(
+        screen.getByRole("heading", {
+          name: `Let ${handle} sign its own posts`,
+        })
+      ).toBeInTheDocument();
+      if (isBotGrantReady(grant)) {
+        expect(screen.queryByText(/^Not ready yet\./)).toBeNull();
+        expect(screen.getByRole("button", { name: "Sign" })).toBeEnabled();
+      } else {
+        expect(screen.getByText(/^Not ready yet\./)).toBeInTheDocument();
+        expect(screen.queryByRole("button", { name: /^Sign/ })).toBeNull();
+      }
+    }
+  );
+
+  it("sends 6529 Desktop's forwarded wallet to the website", () => {
+    wallet = {
+      address: DEPLOYER_WALLET,
+      isConnected: true,
+      connector: { id: DESKTOP_BROWSER_WALLET_CONNECTOR_ID },
+    };
+    open();
+    expect(
+      screen.getByRole("button", { name: "Continue in your browser" })
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Sign/ })).toBeNull();
+  });
+});
