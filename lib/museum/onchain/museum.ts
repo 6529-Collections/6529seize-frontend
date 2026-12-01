@@ -11,7 +11,6 @@ import {
   checkProfileVersion,
   isPlainObject,
   languageText,
-  PROFILE_VERSION,
   readProfileCore,
   registryCaip10,
   type ProfileCore,
@@ -73,7 +72,10 @@ export interface OnchainMuseumRecord {
   readonly schemaLiteral: string | null;
   readonly canonicalizationLiteral: string | null;
   readonly versionCount: number;
+  /** The sequence of the subject's first version. */
+  readonly firstSequence: number;
   readonly subjectDeleted: boolean;
+  /** The subject's current version, or its latest when none is live. */
   readonly version: RegistryVersion;
   readonly cidText: string | null;
   readonly state: OnchainRecordState;
@@ -121,7 +123,10 @@ export interface OnchainMuseumSnapshot {
   readonly media: OnchainMediaState;
   readonly records: readonly OnchainMuseumRecord[];
   readonly counts: Readonly<Record<OnchainRecordState, number>>;
-  /** The release and record counts the Museum published, and whether they hold. */
+  /**
+   * The subjects the Museum published and the registry's release count, and
+   * whether they match what the Museum published (`ONCHAIN_MUSEUM_SOURCE`).
+   */
   readonly expected: {
     readonly releases: number;
     readonly records: number;
@@ -168,6 +173,7 @@ function baseRecord(
       registry.canonicalizations[version.contentHash.canonicalizationId] ??
       null,
     versionCount: subject.versionCount,
+    firstSequence: subject.firstSequence,
     subjectDeleted: subject.deleted,
     version,
     cidText: version.cid === "0x" ? null : cidToText(version.cid),
@@ -289,7 +295,9 @@ function readDeclaration(
   const conforms =
     declaration.registry?.toLowerCase() === registryId &&
     declaration.ns === profile.ns &&
-    declaration.profileVersion === PROFILE_VERSION &&
+    // A declaration states the profile version its own payload is written in,
+    // which `readProfileCore` accepted only if this reader supports it.
+    declaration.profileVersion === profile.profileVersion &&
     declaration.subjectDerivation === "v1";
   return conforms
     ? { declaration, failed: null }
@@ -480,9 +488,11 @@ export async function buildOnchainMuseum(
     records,
     counts,
     expected: {
-      ...expected,
+      records: expected.records,
+      releases: registry.releases.length,
       matches:
-        registry.releases.length === expected.releases &&
+        registry.releases.length >= expected.releases.min &&
+        registry.releases.length <= expected.releases.max &&
         records.length === expected.records,
     },
   };

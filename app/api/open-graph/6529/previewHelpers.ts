@@ -157,8 +157,8 @@ export function formatDecimal(value: number): string {
 }
 
 export function formatMintDate(value: unknown): string | undefined {
-  const raw = readString(value);
-  if (!raw) {
+  const raw = typeof value === "number" ? value : readString(value);
+  if (raw === undefined) {
     return undefined;
   }
 

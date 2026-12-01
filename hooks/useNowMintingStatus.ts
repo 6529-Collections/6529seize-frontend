@@ -1,4 +1,4 @@
-import type { ApiMemesExtendedData } from "@/generated/models/ApiMemesExtendedData";
+import type { LatestMeme } from "@/services/api/memes-latest";
 import { MEMES_MANIFOLD_PROXY_ABI } from "@/abis/abis";
 import {
   MANIFOLD_LAZY_CLAIM_CONTRACT,
@@ -12,7 +12,7 @@ import { mainnet } from "viem/chains";
 import { useNowMinting } from "@/hooks/useNowMinting";
 
 export type NowMintingStatus = {
-  readonly nft: ApiMemesExtendedData | undefined;
+  readonly nft: LatestMeme | undefined;
   readonly isFetching: boolean;
   readonly status: ManifoldClaimStatus | null;
   readonly isDropComplete: boolean;

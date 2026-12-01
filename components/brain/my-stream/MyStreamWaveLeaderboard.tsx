@@ -16,6 +16,8 @@ import WaveMySubmissions from "@/components/waves/leaderboard/WaveMySubmissions"
 import { WaveLeaderboardTime } from "@/components/waves/leaderboard/WaveLeaderboardTime";
 import WaveApprovalStatusBar from "@/components/waves/approval/WaveApprovalStatusBar";
 import { WaveLeaderboardHeader } from "@/components/waves/leaderboard/header/WaveleaderboardHeader";
+import { MobileLeaderboardCreateButton } from "@/components/waves/leaderboard/header/WaveLeaderboardHeaderAuxiliary";
+import { useWaveSubmissionButtonLabel } from "@/hooks/waves/useWaveMetadata";
 import { WaveDropCreate } from "@/components/waves/leaderboard/create/WaveDropCreate";
 import { WaveLeaderboardCurationDropModal } from "@/components/waves/leaderboard/create/WaveLeaderboardCurationDropModal";
 import { WaveLeaderboardDrops } from "@/components/waves/leaderboard/drops/WaveLeaderboardDrops";
@@ -495,6 +497,11 @@ const MyStreamWaveLeaderboard: React.FC<MyStreamWaveLeaderboardProps> = ({
     return viewMode;
   }, [isMemesWave, viewMode]);
   const createDropAction = canOpenCreateDrop ? onCreateDrop : undefined;
+  const createLabel = useWaveSubmissionButtonLabel({
+    enabled: isApproveWave && canOpenCreateDrop,
+    submissionExperience,
+    waveId: wave.id,
+  });
   const shouldDelayApprovalControlsSticky =
     isApproveWave && effectiveViewMode === "list";
   const renderLeaderboardHeader = (additionalActions?: React.ReactNode) => (
@@ -517,19 +524,59 @@ const MyStreamWaveLeaderboard: React.FC<MyStreamWaveLeaderboardProps> = ({
       additionalActions={additionalActions}
     />
   );
-  const leaderboardControls = isMemesWave ? (
-    renderLeaderboardHeader()
-  ) : (
-    <div className="tw-space-y-3">
-      <WaveMySubmissions
-        key={`${wave.id}:${connectedProfile?.id ?? "anonymous"}:${activeProfileProxy?.id ?? "self"}`}
-        wave={wave}
-        receiptDrop={receiptDrop}
-        onDismissReceipt={() => setReceiptDrop(null)}
-        renderHeader={renderLeaderboardHeader}
-      />
-    </div>
-  );
+  const renderLeaderboardControls = (
+    additionalActions?: React.ReactNode,
+    receipt?: React.ReactNode
+  ) => {
+    const controls = (
+      <div className="tw-space-y-3">
+        {renderLeaderboardHeader(additionalActions)}
+        {receipt}
+      </div>
+    );
+    return (
+      <>
+        {isApproveWave ? (
+          <WaveApprovalStatusBar
+            mobileActions={
+              <>
+                {createDropAction && (
+                  <MobileLeaderboardCreateButton
+                    label={createLabel}
+                    onClick={createDropAction}
+                  />
+                )}
+                {additionalActions}
+              </>
+            }
+            approvedCount={approvedCount}
+            closeStatus={approvalCloseStatus}
+            isApprovalCountError={isApprovalCountError}
+            isApprovalStatusError={isApprovalStatusError}
+            retryApprovalCount={retryApprovalCount}
+            retryApprovalStatus={retryApprovalStatus}
+            wave={wave}
+          />
+        ) : (
+          <WaveLeaderboardTime wave={wave} fullBleed />
+        )}
+
+        {/* Desktop controls can follow the list while it scrolls. */}
+        {shouldDelayApprovalControlsSticky ? (
+          <ApproveListStickyLeaderboardControls
+            key={`${wave.id}:list`}
+            rootRef={leaderboardContainerRef}
+          >
+            {controls}
+          </ApproveListStickyLeaderboardControls>
+        ) : (
+          <LeaderboardControlsFrame isSticky>
+            {controls}
+          </LeaderboardControlsFrame>
+        )}
+      </>
+    );
+  };
 
   return (
     <div
@@ -545,47 +592,27 @@ const MyStreamWaveLeaderboard: React.FC<MyStreamWaveLeaderboardProps> = ({
             : "tw-flex-col"
         }`}
       >
-        {isApproveWave ? (
-          <WaveApprovalStatusBar
-            approvedCount={approvedCount}
-            closeStatus={approvalCloseStatus}
-            isApprovalCountError={isApprovalCountError}
-            isApprovalStatusError={isApprovalStatusError}
-            retryApprovalCount={retryApprovalCount}
-            retryApprovalStatus={retryApprovalStatus}
-            wave={wave}
-          />
+        {isMemesWave ? (
+          <>
+            <WaveLeaderboardTime
+              wave={wave}
+              className="tw-relative tw-z-40 tw-w-full tw-min-w-0 tw-flex-none tw-basis-full @[46rem]/leaderboard-toolbar:tw-w-auto @[46rem]/leaderboard-toolbar:tw-flex-[1_1_17rem]"
+            />
+            <LeaderboardControlsFrame
+              isSticky
+              className="tw-w-full tw-min-w-0 tw-max-w-full !tw-flex-none !tw-basis-full !tw-pb-2 !tw-pt-2 @[46rem]/leaderboard-toolbar:!tw-w-auto @[46rem]/leaderboard-toolbar:!tw-flex-[0_0_27rem] sm:!tw-pt-4"
+            >
+              {renderLeaderboardHeader()}
+            </LeaderboardControlsFrame>
+          </>
         ) : (
-          <WaveLeaderboardTime
+          <WaveMySubmissions
+            key={`${wave.id}:${connectedProfile?.id ?? "anonymous"}:${activeProfileProxy?.id ?? "self"}`}
             wave={wave}
-            fullBleed={!isMemesWave}
-            className={
-              isMemesWave
-                ? "tw-relative tw-z-40 tw-w-full tw-min-w-0 tw-flex-none tw-basis-full @[46rem]/leaderboard-toolbar:tw-w-auto @[46rem]/leaderboard-toolbar:tw-flex-[1_1_17rem]"
-                : undefined
-            }
+            receiptDrop={receiptDrop}
+            onDismissReceipt={() => setReceiptDrop(null)}
+            renderHeader={renderLeaderboardControls}
           />
-        )}
-
-        {/* Desktop controls can follow the list while it scrolls. */}
-        {shouldDelayApprovalControlsSticky ? (
-          <ApproveListStickyLeaderboardControls
-            key={`${wave.id}:list`}
-            rootRef={leaderboardContainerRef}
-          >
-            {leaderboardControls}
-          </ApproveListStickyLeaderboardControls>
-        ) : (
-          <LeaderboardControlsFrame
-            isSticky
-            className={
-              isMemesWave
-                ? "tw-w-full tw-min-w-0 tw-max-w-full !tw-flex-none !tw-basis-full !tw-pb-2 !tw-pt-2 @[46rem]/leaderboard-toolbar:!tw-w-auto @[46rem]/leaderboard-toolbar:!tw-flex-[0_0_27rem] sm:!tw-pt-4"
-                : undefined
-            }
-          >
-            {leaderboardControls}
-          </LeaderboardControlsFrame>
         )}
 
         {/* Content section */}
@@ -635,6 +662,7 @@ const MyStreamWaveLeaderboard: React.FC<MyStreamWaveLeaderboardProps> = ({
               onCancel={closeCreateDrop}
               onSuccess={closeCreateDrop}
               onServerDropCreated={setReceiptDrop}
+              isModalContent
             />
           )}
 

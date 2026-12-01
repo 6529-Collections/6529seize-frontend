@@ -582,10 +582,6 @@ describe("testing strategy CI plan", () => {
       ),
       "utf8"
     );
-    const aboutSpec = fs.readFileSync(
-      path.join(process.cwd(), "tests/museum/about-readonly.spec.ts"),
-      "utf8"
-    );
     const networkIaSpec = fs.readFileSync(
       path.join(process.cwd(), "tests/museum/network-ia-readonly.spec.ts"),
       "utf8"
@@ -657,8 +653,18 @@ describe("testing strategy CI plan", () => {
     );
     expect(museumSpec).not.toContain("let sourceCommit");
     expect(museumSpec).toContain("for (const profile of PROFILE_ROUTES)");
-    expect(aboutSpec).toContain("MUSEUM_PUBLICATION_EXPECTED_COMMIT");
-    expect(aboutSpec).toContain("museum_publication_expected_commit_not_exact");
+    // The GitHub publication is retired: the Museum packs read the on-chain
+    // registry. The deployed workflows still pass a publication commit, but
+    // only a legacy deployment (one that ships the publication check)
+    // resolves one.
+    for (const spec of [museumSpec, networkIaSpec]) {
+      expect(spec).not.toContain("MUSEUM_PUBLICATION_EXPECTED_COMMIT");
+    }
+    for (const deployedWorkflow of [stagingWorkflow, productionWorkflow]) {
+      expect(deployedWorkflow).toContain(
+        "if: steps.museum-runtime.outputs.legacy_publication == 'true'"
+      );
+    }
     expect(networkIaSpec).not.toContain("page.screenshot");
     expect(networkIaSpec).not.toContain("fullPage:");
     expect(networkIaSpec).toContain("newCDPSession(page)");
@@ -674,22 +680,6 @@ describe("testing strategy CI plan", () => {
     expect(networkIaSpec).toContain(
       "Museum viewport evidence capture timed out after"
     );
-    expect(
-      fs.existsSync(
-        path.join(
-          process.cwd(),
-          "__tests__/lib/museum/publication/institutionalPractice.test.ts"
-        )
-      )
-    ).toBe(true);
-    expect(
-      fs.existsSync(
-        path.join(
-          process.cwd(),
-          "__tests__/lib/museum/publication/pageSources.test.ts"
-        )
-      )
-    ).toBe(true);
 
     const parsed = YAML.parse(workflow) as {
       jobs: Record<
@@ -745,7 +735,7 @@ describe("testing strategy CI plan", () => {
       if: "needs.plan.outputs.core_playwright_required == 'true' && github.event.pull_request.head.repo.full_name == github.repository",
       "runs-on": "${{ matrix.runner }}",
       "timeout-minutes":
-        "${{ (matrix.lane == 'playwright-smoke' || matrix.lane == 'playwright-native-competition' || startsWith(matrix.lane, 'playwright-critical-shell')) && 30 || 20 }}",
+        "${{ matrix.lane == 'playwright-native-competition' && 45 || matrix.lane == 'playwright-critical-shell-profile' && 40 || (matrix.lane == 'playwright-smoke' || startsWith(matrix.lane, 'playwright-critical-shell')) && 30 || 20 }}",
       container: {
         image:
           "mcr.microsoft.com/playwright:v1.65.1-noble@sha256:1507cbfc550a63a6b7396791ca4f00df17beb56342d2447b3f106c306f525579",

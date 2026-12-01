@@ -8,6 +8,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
@@ -140,7 +141,12 @@ it("renders meme controls and handles actions", async () => {
   await user.click(screen.getByTestId("sort"));
   expect(onSortChange).toHaveBeenCalledWith("SORT");
   // create drop
-  await user.click(screen.getByRole("button", { name: "Drop" }));
+  await user.click(
+    within(screen.getByTestId("leaderboard-submission-actions")).getByRole(
+      "button",
+      { name: "Drop" }
+    )
+  );
   expect(onCreate).toHaveBeenCalled();
 });
 
@@ -405,7 +411,9 @@ it("renders curation price controls and commits range updates", async () => {
     "data-wrap",
     "no"
   );
-  const createButton = screen.getByRole("button", { name: "Drop Art" });
+  const createButton = within(
+    screen.getByTestId("leaderboard-header-actions-row")
+  ).getByRole("button", { name: "Drop Art" });
   expect(createButton).toHaveClass("tw-h-9", "tw-px-3.5", "tw-text-xs");
   const createIcon = createButton.querySelector("svg");
   expect(createIcon).toHaveClass("tw-h-4", "tw-w-4");
@@ -489,7 +497,9 @@ it("uses custom create label for leaderboard create actions", async () => {
     </AuthContext.Provider>
   );
 
-  const createButton = screen.getByRole("button", { name: "Apply" });
+  const createButton = within(
+    screen.getByTestId("leaderboard-submission-actions")
+  ).getByRole("button", { name: "Apply" });
   await userEvent.click(createButton);
   expect(onCreateDrop).toHaveBeenCalledTimes(1);
 });
@@ -1135,7 +1145,7 @@ it("renders icon-only curation actions with drop glyph when layout requests comp
   expect(actionsRow).toHaveAttribute("data-action-mode", "icon");
   expect(actionsRow).toHaveAttribute("data-wrap", "no");
 
-  const createButton = screen.getByRole("button", { name: "Drop" });
+  const createButton = within(actionsRow).getByRole("button", { name: "Drop" });
   expect(createButton).toHaveClass("tw-h-9", "tw-w-9", "tw-px-0");
   expect(createButton.querySelector('path[d^="M8.62826"]')).not.toBeNull();
 });

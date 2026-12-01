@@ -64,8 +64,7 @@ describe("filesystem contract selection", () => {
   });
 
   it.each([
-    ["staging-e2e", "museum-publication-compatibility"],
-    ["museum-publication-compatibility", "museum-publication-compatibility"],
+    ["staging-e2e", "deployment-e2e-workflows"],
     ["coverage-floor", "coverage-floor"],
     ["dependency-governance", "dependency-governance-workflow"],
     ["runner-benchmark", "runner-benchmark-workflow"],
@@ -78,11 +77,11 @@ describe("filesystem contract selection", () => {
     ).toEqual([`__tests__/scripts/${test}.test.ts`]);
   });
 
-  it("selects both daily canary and publication contracts", () => {
+  it("selects both daily canary and deployment workflow contracts", () => {
     expect(
       selectFileContractTests([".github/workflows/production-e2e.yml"]).sort()
     ).toEqual([
-      "__tests__/scripts/museum-publication-compatibility.test.ts",
+      "__tests__/scripts/deployment-e2e-workflows.test.ts",
       "__tests__/scripts/production-canary-workflow.test.ts",
     ]);
   });

@@ -78,6 +78,7 @@ export function fixtureRegistrySnapshot(
       subjectId: record.subjectId,
       recordType: recordTypeId,
       versionCount: 1,
+      firstSequence: index + 1,
       liveVersionCount: 1,
       deleted: false,
       deletionId: 0,

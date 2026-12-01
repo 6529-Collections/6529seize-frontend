@@ -1,6 +1,12 @@
 "use client";
 
-import React, { useState, useSyncExternalStore } from "react";
+import React, {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import Image from "next/image";
 import AuthorBadgeButton, {
   type AuthorBadgeSize,
@@ -11,6 +17,9 @@ import { getScaledImageUri, ImageScale } from "@/helpers/image.helpers";
 import HoverCard from "@/components/utils/tooltip/HoverCard";
 import MobileWrapperDialog from "@/components/mobile-wrapper-dialog/MobileWrapperDialog";
 import useDeviceInfo from "@/hooks/useDeviceInfo";
+import useIsMobileLayoutViewport from "@/hooks/useIsMobileLayoutViewport";
+import { SIDEBAR_MOBILE_BREAKPOINT } from "@/constants/sidebar";
+import type { CurationPreviewHoverLayout } from "./curation-preview/types";
 import { CurationWavePreviewCard } from "./CurationWavePreviewCard";
 
 interface CurationWaveBadgeProps {
@@ -37,6 +46,54 @@ const subscribeToClientRender = () => () => {};
 const getClientRenderSnapshot = () => true;
 const getServerRenderSnapshot = () => false;
 
+// HoverCard mounts its content only while open, so closed badges do no layout work.
+function CurationHoverPreview({
+  updateLayout,
+  children,
+}: {
+  readonly updateLayout: () => void;
+  readonly children: React.ReactNode;
+}) {
+  useEffect(() => {
+    let layoutFrame: number | null = null;
+    const scheduleLayoutUpdate = () => {
+      if (layoutFrame !== null) return;
+      layoutFrame = globalThis.requestAnimationFrame(() => {
+        layoutFrame = null;
+        updateLayout();
+      });
+    };
+    updateLayout();
+    globalThis.addEventListener("resize", scheduleLayoutUpdate);
+    globalThis.addEventListener("scroll", scheduleLayoutUpdate, {
+      capture: true,
+      passive: true,
+    });
+    globalThis.visualViewport?.addEventListener("resize", scheduleLayoutUpdate);
+    globalThis.visualViewport?.addEventListener(
+      "scroll",
+      scheduleLayoutUpdate,
+      {
+        passive: true,
+      }
+    );
+    return () => {
+      globalThis.removeEventListener("resize", scheduleLayoutUpdate);
+      globalThis.removeEventListener("scroll", scheduleLayoutUpdate, true);
+      globalThis.visualViewport?.removeEventListener(
+        "resize",
+        scheduleLayoutUpdate
+      );
+      globalThis.visualViewport?.removeEventListener(
+        "scroll",
+        scheduleLayoutUpdate
+      );
+      if (layoutFrame !== null) globalThis.cancelAnimationFrame(layoutFrame);
+    };
+  }, [updateLayout]);
+  return children;
+}
+
 export const CurationWaveBadge: React.FC<CurationWaveBadgeProps> = ({
   waveId,
   tooltipId = "wave-creator-badge",
@@ -47,6 +104,7 @@ export const CurationWaveBadge: React.FC<CurationWaveBadgeProps> = ({
   wavePfp,
 }) => {
   const { hasTouchScreen } = useDeviceInfo();
+  const isMobileLayoutViewport = useIsMobileLayoutViewport();
   const isClientHydrated = useSyncExternalStore(
     subscribeToClientRender,
     getClientRenderSnapshot,
@@ -54,6 +112,42 @@ export const CurationWaveBadge: React.FC<CurationWaveBadgeProps> = ({
   );
   const [failedImageSrc, setFailedImageSrc] = useState<string | null>(null);
   const [isMobilePreviewOpen, setIsMobilePreviewOpen] = useState(false);
+  const badgeRef = useRef<HTMLButtonElement>(null);
+  const [hoverLayout, setHoverLayout] = useState<CurationPreviewHoverLayout>();
+  const updatePreviewLayout = useCallback(() => {
+    const rect = badgeRef.current?.getBoundingClientRect();
+    if (!rect) return;
+    const viewport = globalThis.visualViewport;
+    const viewportRight =
+      (viewport?.offsetLeft ?? 0) + (viewport?.width ?? globalThis.innerWidth);
+    const viewportTop = viewport?.offsetTop ?? 0;
+    const viewportHeight = viewport?.height ?? globalThis.innerHeight;
+    const viewportBottom = viewportTop + viewportHeight;
+    const spaceAbove = rect.top - viewportTop;
+    const spaceBelow = viewportBottom - rect.bottom;
+    const availableHeight = Math.max(spaceAbove, spaceBelow) - 20;
+    setHoverLayout({
+      canExpandSideways: viewportRight - rect.left - 10 >= 720,
+      placement: spaceAbove >= spaceBelow ? "top" : "bottom",
+      // Fit the anchor gap and the viewport gutters, including the card border.
+      maxHeight: Math.max(
+        0,
+        Math.floor(Math.min(availableHeight, viewportHeight - 18))
+      ),
+    });
+  }, []);
+  useEffect(() => {
+    if (!isMobilePreviewOpen || hasTouchScreen) return;
+    const closeSheetOnDesktop = () => {
+      if (globalThis.innerWidth >= SIDEBAR_MOBILE_BREAKPOINT) {
+        setIsMobilePreviewOpen(false);
+      }
+    };
+    globalThis.addEventListener("resize", closeSheetOnDesktop);
+    return () => {
+      globalThis.removeEventListener("resize", closeSheetOnDesktop);
+    };
+  }, [hasTouchScreen, isMobilePreviewOpen]);
   const normalizedWaveName = getTrimmedText(waveName);
   const normalizedWavePfp = getTrimmedText(wavePfp);
   const waveImageSrc = normalizedWavePfp
@@ -66,7 +160,8 @@ export const CurationWaveBadge: React.FC<CurationWaveBadgeProps> = ({
   const imageSize = IMAGE_SIZE[size];
   const showImage = waveImageSrc !== null && failedImageSrc !== waveImageSrc;
   const imageSrc = showImage ? waveImageSrc : null;
-  const usesSheetPreview = isClientHydrated && hasTouchScreen;
+  const usesSheetPreview =
+    isClientHydrated && (hasTouchScreen || isMobileLayoutViewport);
 
   const previewCard = (
     <CurationWavePreviewCard
@@ -75,11 +170,15 @@ export const CurationWaveBadge: React.FC<CurationWaveBadgeProps> = ({
       fallbackName={normalizedWaveName}
       fallbackPfp={normalizedWavePfp}
       variant={usesSheetPreview ? "sheet" : "hovercard"}
+      hoverLayout={hoverLayout}
     />
   );
 
   const button = (
     <AuthorBadgeButton
+      ref={badgeRef}
+      onMouseEnter={updatePreviewLayout}
+      onFocus={updatePreviewLayout}
       size={size}
       onClick={(e) => {
         e.preventDefault();
@@ -127,11 +226,11 @@ export const CurationWaveBadge: React.FC<CurationWaveBadgeProps> = ({
       <>
         {button}
         <MobileWrapperDialog
+          ariaLabel={`Wave details for ${waveLabel}`}
           isOpen={isMobilePreviewOpen}
           onClose={() => setIsMobilePreviewOpen(false)}
           noPadding
           showScrollbar
-          tall
           showHeaderCloseButton={false}
           zIndexClassName="tw-z-[1200]"
         >
@@ -143,9 +242,14 @@ export const CurationWaveBadge: React.FC<CurationWaveBadgeProps> = ({
 
   return (
     <HoverCard
-      content={previewCard}
+      content={
+        <CurationHoverPreview updateLayout={updatePreviewLayout}>
+          {previewCard}
+        </CurationHoverPreview>
+      }
       ariaLabel={`Wave details for ${waveLabel}`}
-      placement="auto"
+      placement={hoverLayout?.placement ?? "bottom"}
+      alignment="start"
       delayShow={500}
       delayHide={0}
       offset={10}

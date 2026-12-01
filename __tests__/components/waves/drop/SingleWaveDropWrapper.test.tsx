@@ -33,7 +33,7 @@ jest.mock("@headlessui/react", () => ({
       {children}
     </div>
   ),
-  DialogPanel: ({ children, ...props }: any) => (
+  DialogPanel: ({ children, transition: _transition, ...props }: any) => (
     <div {...props}>{children}</div>
   ),
   Transition: ({ show, children }: any) => (show ? <>{children}</> : null),

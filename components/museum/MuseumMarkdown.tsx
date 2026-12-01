@@ -11,10 +11,7 @@ import rehypeSanitize from "rehype-sanitize";
 import remarkGfm from "remark-gfm";
 import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
-import { getCaseyDossierAnchor } from "@/lib/museum/casey";
-import { MUSEUM_DATA_ARCHITECTURE_STANDARD_SLUGS } from "@/lib/museum/publication/dataArchitectureContract";
-import { MUSEUM_CASEY_ACQUISITION_SLUG } from "@/lib/museum/publication/routes";
-import { buildImmutableMuseumBlobUrl } from "@/lib/museum/publication/security";
+import { isMuseumRepositoryUrl } from "@/lib/museum/catalogue/sourceFiles";
 
 interface MuseumMarkdownProps {
   readonly children: string;
@@ -22,10 +19,28 @@ interface MuseumMarkdownProps {
   readonly documentHeadings?: boolean | undefined;
   readonly nestedDocumentHeadings?: boolean | undefined;
   readonly embeddedDocument?: boolean | undefined;
-  readonly sourceCommit: string | null;
+  /** The document's repository path; relative links resolve against it. */
   readonly sourcePath?: string | undefined;
+  /** Site addresses for repository paths, keyed by the resolved path. */
   readonly workHrefs?: Readonly<Record<string, string>> | undefined;
+  /**
+   * The Museum page for a repository path or an old `/museum/network/…`
+   * address, or a source file's IPFS copy. When given, relative links,
+   * Museum addresses and the Museum repository's GitHub addresses resolve
+   * only through it, and a link it cannot place renders as plain words.
+   */
+  readonly resolveLink?: LinkResolver | undefined;
+  /**
+   * Gives the text's top-level headings (`#` and `##`) ids, this prefix
+   * and the heading's slug, so a contents list can link to them.
+   */
+  readonly headingIdPrefix?: string | undefined;
 }
+
+type LinkResolver = (target: string) => string | null;
+
+const MUSEUM_PATH_PREFIX = "/museum/network";
+const MUSEUM_HOSTS: ReadonlySet<string> = new Set(["6529.io", "www.6529.io"]);
 
 const EMPTY_WORK_HREFS: Readonly<Record<string, string>> = {};
 
@@ -86,191 +101,10 @@ function withoutEmbeddedDocumentTitle(markdown: string): string {
   return lines.join("\n");
 }
 
-const CASEY_OBJECT_DOCUMENT_PATTERN = /^(6529NM\.2026\.001\.\d{2})\.md$/u;
-
-const PROJECT_ROUTE_BY_DOCUMENT = new Map([
-  ["century.md", "century"],
-  ["process-and-pre-process.md", "pre-process"],
-  ["microimage-and-phototaxis.md", "phototaxis"],
-  ["atomism-and-923-empty-rooms.md", "923-empty-rooms"],
-  ["still-life-and-ex-nihilo.md", "ex-nihilo-cosmos"],
-]);
-
-const INSTITUTIONAL_PRACTICE_ROUTE =
-  "/museum/network/research/institutional-practice";
-const INSTITUTIONAL_PRACTICE_PROFILE_ROUTE_BY_PATH = new Map([
-  ["records/institutional-practice/profiles/met.md", "met"],
-  ["records/institutional-practice/profiles/getty.md", "getty"],
-  ["records/institutional-practice/profiles/moma.md", "moma"],
-  ["records/institutional-practice/profiles/whitney.md", "whitney"],
-  ["records/institutional-practice/profiles/tate.md", "tate"],
-  [
-    "records/institutional-practice/profiles/centre-pompidou.md",
-    "centre-pompidou",
-  ],
-  ["records/institutional-practice/profiles/sfmoma.md", "sfmoma"],
-  ["records/institutional-practice/profiles/guggenheim.md", "guggenheim"],
-  ["records/institutional-practice/profiles/zkm.md", "zkm"],
-  [
-    "records/institutional-practice/profiles/ars-electronica.md",
-    "ars-electronica",
-  ],
-  [
-    "records/institutional-practice/profiles/rhizome-new-museum.md",
-    "rhizome-new-museum",
-  ],
-  [
-    "records/institutional-practice/profiles/serpentine-arts-technologies.md",
-    "serpentine-arts-technologies",
-  ],
-  ["records/institutional-practice/profiles/v-and-a.md", "v-and-a"],
-  ["records/institutional-practice/profiles/lacma.md", "lacma"],
-  ["records/institutional-practice/profiles/hek-basel.md", "hek-basel"],
-  ["records/institutional-practice/profiles/li-ma.md", "li-ma"],
-  ["records/institutional-practice/profiles/v2.md", "v2"],
-  ["records/institutional-practice/profiles/transmediale.md", "transmediale"],
-  ["records/institutional-practice/profiles/acmi.md", "acmi"],
-  ["records/institutional-practice/profiles/m-plus.md", "m-plus"],
-  [
-    "records/institutional-practice/profiles/nam-june-paik-art-center.md",
-    "nam-june-paik-art-center",
-  ],
-  ["records/institutional-practice/profiles/ntt-icc.md", "ntt-icc"],
-  [
-    "records/institutional-practice/profiles/centro-multimedia.md",
-    "centro-multimedia",
-  ],
-  [
-    "records/institutional-practice/profiles/laboratorio-arte-alameda.md",
-    "laboratorio-arte-alameda",
-  ],
-  ["records/institutional-practice/profiles/dia.md", "dia"],
-  [
-    "records/institutional-practice/profiles/walker-art-center.md",
-    "walker-art-center",
-  ],
-  ["records/institutional-practice/profiles/mca-chicago.md", "mca-chicago"],
-]);
-const INSTITUTIONAL_PRACTICE_STUDY_PATH =
-  "records/institutional-practice/a-field-of-practice.md";
-const INSTITUTIONAL_PRACTICE_SOURCE_REGISTER_PATH =
-  "records/institutional-practice/source-register.md";
-const INSTITUTIONAL_PRACTICE_ADJACENT_PATH =
-  "records/institutional-practice/adjacent-chain-native-practice.md";
 const CURATORIAL_PUBLICATION_STANDARD_PATH =
   "docs/curatorial-publication-standard.md";
 const INSTITUTIONAL_SOURCE_INVENTORY_PATH =
   "docs/institutional-source-inventory.json";
-const DATA_ARCHITECTURE_OVERVIEW_PATH = "docs/data-architecture.md";
-const DATA_ARCHITECTURE_CASEY_PATH =
-  "docs/data-architecture/casey-reas-implementation.md";
-const DATA_ARCHITECTURE_STANDARD_PREFIX = "docs/data-architecture/";
-const DATA_ARCHITECTURE_STANDARD_SUFFIX = ".md";
-const DATA_ARCHITECTURE_STANDARD_SLUG_SET = new Set<string>(
-  MUSEUM_DATA_ARCHITECTURE_STANDARD_SLUGS
-);
-const RIGHTS_ROUTE_BY_PATH = new Map([
-  [
-    "records/institutional-practice/rights-and-licenses.md",
-    "/museum/network/research/rights",
-  ],
-  [
-    "records/institutional-practice/rights-for-artists.md",
-    "/museum/network/research/rights/artists",
-  ],
-  [
-    "records/institutional-practice/rights-for-collectors.md",
-    "/museum/network/research/rights/collectors",
-  ],
-]);
-
-function institutionalPracticeRoute(repositoryPath: string): string | null {
-  if (repositoryPath === INSTITUTIONAL_PRACTICE_STUDY_PATH) {
-    return INSTITUTIONAL_PRACTICE_ROUTE;
-  }
-  if (repositoryPath === INSTITUTIONAL_PRACTICE_SOURCE_REGISTER_PATH) {
-    return `${INSTITUTIONAL_PRACTICE_ROUTE}/sources`;
-  }
-  if (repositoryPath === INSTITUTIONAL_PRACTICE_ADJACENT_PATH) {
-    return `${INSTITUTIONAL_PRACTICE_ROUTE}/adjacent-practice`;
-  }
-  if (repositoryPath === CURATORIAL_PUBLICATION_STANDARD_PATH) {
-    return "/museum/network/research/scholarship-and-writing";
-  }
-  const profileSlug =
-    INSTITUTIONAL_PRACTICE_PROFILE_ROUTE_BY_PATH.get(repositoryPath);
-  return profileSlug === undefined
-    ? null
-    : `${INSTITUTIONAL_PRACTICE_ROUTE}/${profileSlug}`;
-}
-
-function dataArchitectureRoute(repositoryPath: string): string | null {
-  const root = "/museum/network/research/data-architecture";
-  if (repositoryPath === DATA_ARCHITECTURE_OVERVIEW_PATH) return root;
-  if (repositoryPath === DATA_ARCHITECTURE_CASEY_PATH) {
-    return `${root}/casey-reas-implementation`;
-  }
-  if (
-    !repositoryPath.startsWith(DATA_ARCHITECTURE_STANDARD_PREFIX) ||
-    !repositoryPath.endsWith(DATA_ARCHITECTURE_STANDARD_SUFFIX)
-  ) {
-    return null;
-  }
-  const slug = repositoryPath.slice(
-    DATA_ARCHITECTURE_STANDARD_PREFIX.length,
-    -DATA_ARCHITECTURE_STANDARD_SUFFIX.length
-  );
-  return DATA_ARCHITECTURE_STANDARD_SLUG_SET.has(slug)
-    ? `${root}/${slug}`
-    : null;
-}
-
-function publicMuseumRoute(
-  url: string,
-  workHrefs: Readonly<Record<string, string>>
-): string | null {
-  const withoutFragment = url.split("#", 1)[0] ?? "";
-  const exactWorkHref = workHrefs[withoutFragment];
-  if (exactWorkHref !== undefined) return exactWorkHref;
-  const rightsRoute = RIGHTS_ROUTE_BY_PATH.get(withoutFragment);
-  if (rightsRoute !== undefined) {
-    return rightsRoute;
-  }
-  const practiceRoute = institutionalPracticeRoute(withoutFragment);
-  if (practiceRoute !== null) {
-    return practiceRoute;
-  }
-  const architectureRoute = dataArchitectureRoute(withoutFragment);
-  if (architectureRoute !== null) return architectureRoute;
-  if (withoutFragment.startsWith("records/institutional-practice/")) {
-    return null;
-  }
-  const fileName = withoutFragment.split("/").at(-1) ?? "";
-  const objectMatch = CASEY_OBJECT_DOCUMENT_PATTERN.exec(fileName);
-  if (objectMatch?.[1]) {
-    return workHrefs[objectMatch[1]] ?? null;
-  }
-  if (fileName === "casey-reas-artist-practice.md") {
-    return "/museum/network/artists/casey-reas";
-  }
-  if (fileName === "casey-reas-collection-essay.md") {
-    return `/museum/network/acquisitions/${MUSEUM_CASEY_ACQUISITION_SLUG}#casey-reas-collection-essay`;
-  }
-  if (fileName === "gift-into-public-trust.md") {
-    return `/museum/network/acquisitions/${MUSEUM_CASEY_ACQUISITION_SLUG}#gift-narrative-title`;
-  }
-  if (fileName === "source-and-chronology-matrix.md") {
-    return "/museum/network/research/sources-and-chronology";
-  }
-  const projectSlug = PROJECT_ROUTE_BY_DOCUMENT.get(fileName);
-  if (projectSlug !== undefined) {
-    return `/museum/network/projects/${projectSlug}#project-essay-title`;
-  }
-  const dossierAnchor = getCaseyDossierAnchor(fileName);
-  return dossierAnchor !== null
-    ? `/museum/network/acquisitions/${MUSEUM_CASEY_ACQUISITION_SLUG}#${dossierAnchor}`
-    : null;
-}
 
 function hasUnsafeRelativePath(url: string): boolean {
   const withoutFragment = url.split("#", 1)[0] ?? "";
@@ -298,7 +132,11 @@ function sourceBoundary(sourcePath: string): string {
   return segments[0] ? `${segments[0]}/` : "";
 }
 
-function resolveRepositoryPath(url: string, sourcePath: string): string | null {
+function resolveRepositoryPath(
+  url: string,
+  sourcePath: string,
+  bounded = true
+): string | null {
   try {
     if (url.includes("\\")) {
       return null;
@@ -327,7 +165,8 @@ function resolveRepositoryPath(url: string, sourcePath: string): string | null {
       normalizedPath.length === 0 ||
       normalizedPath.includes("\\") ||
       normalizedPath.split("/").includes("..") ||
-      (!normalizedPath.startsWith(sourceBoundary(sourcePath)) &&
+      (bounded &&
+        !normalizedPath.startsWith(sourceBoundary(sourcePath)) &&
         !isInstitutionalResearchDocument &&
         !isStandardRelatedPath)
     ) {
@@ -352,10 +191,10 @@ function externalUrlTransform(url: string): string | null {
   }
 }
 
+/** A repository-relative link with no resolver: a work page, or "". */
 function repositoryRelativeUrlTransform(
   url: string,
   sourcePath?: string,
-  sourceCommit?: string | null,
   workHrefs: Readonly<Record<string, string>> = EMPTY_WORK_HREFS
 ): string {
   if (!sourcePath) {
@@ -365,32 +204,83 @@ function repositoryRelativeUrlTransform(
   if (repositoryPath === null) {
     return "";
   }
-  const museumRoute = publicMuseumRoute(repositoryPath, workHrefs);
-  if (museumRoute !== null) {
-    return museumRoute;
-  }
+  return Object.hasOwn(workHrefs, repositoryPath)
+    ? (workHrefs[repositoryPath] ?? "")
+    : "";
+}
+
+/** A link's `#fragment`, or "". */
+function fragmentOf(url: string): string {
+  const index = url.indexOf("#");
+  return index === -1 ? "" : url.slice(index);
+}
+
+/** A Museum address on 6529.io, written as a full URL, as a site path. */
+function museumSitePath(url: string): string | null {
   try {
-    const hash = new URL(url, "https://museum-link.invalid/").hash;
-    return (
-      buildImmutableMuseumBlobUrl(sourceCommit ?? null, repositoryPath, hash) ??
-      ""
-    );
+    const parsed = new URL(url);
+    if (!MUSEUM_HOSTS.has(parsed.hostname)) return null;
+    return parsed.pathname.startsWith(MUSEUM_PATH_PREFIX)
+      ? parsed.pathname
+      : null;
   } catch {
-    return "";
+    return null;
   }
+}
+
+/**
+ * A link through the resolver: a Museum page, a source file's IPFS copy,
+ * or "" for plain words.
+ */
+function resolvedUrlTransform(
+  url: string,
+  resolveLink: LinkResolver,
+  sourcePath?: string,
+  workHrefs: Readonly<Record<string, string>> = EMPTY_WORK_HREFS
+): string | null {
+  if (url.startsWith("/")) {
+    if (!url.startsWith(MUSEUM_PATH_PREFIX)) return null;
+    return hasUnsafeRelativePath(url) ? "" : (resolveLink(url) ?? "");
+  }
+  const sitePath = museumSitePath(url);
+  if (sitePath !== null) return resolveLink(sitePath) ?? "";
+  if (isMuseumRepositoryUrl(url)) return resolveLink(url) ?? "";
+  if (externalUrlTransform(url) !== null) return null;
+  if (!sourcePath) return "";
+  // Links between texts may cross folders; only catalogue pages come out.
+  const repositoryPath = resolveRepositoryPath(url, sourcePath, false);
+  if (repositoryPath === null) return "";
+  if (Object.hasOwn(workHrefs, repositoryPath)) {
+    return workHrefs[repositoryPath] ?? "";
+  }
+  return resolveLink(`${repositoryPath}${fragmentOf(url)}`) ?? "";
 }
 
 function safeUrlTransform(
   url: string,
   sourcePath?: string,
-  sourceCommit?: string | null,
-  workHrefs: Readonly<Record<string, string>> = EMPTY_WORK_HREFS
+  workHrefs: Readonly<Record<string, string>> = EMPTY_WORK_HREFS,
+  resolveLink?: LinkResolver
 ): string {
   if (url.startsWith("#")) {
     return url;
   }
   if (url.startsWith("//")) {
     return "";
+  }
+  // The Museum never links to its repository: a resolver may place the
+  // address on a page or an IPFS copy; otherwise it is plain words.
+  if (isMuseumRepositoryUrl(url) && resolveLink === undefined) {
+    return "";
+  }
+  if (resolveLink !== undefined) {
+    const resolved = resolvedUrlTransform(
+      url,
+      resolveLink,
+      sourcePath,
+      workHrefs
+    );
+    if (resolved !== null) return resolved;
   }
   if (url.startsWith("/")) {
     return hasUnsafeRelativePath(url) ? "" : url;
@@ -400,12 +290,7 @@ function safeUrlTransform(
   if (externalUrl !== null) {
     return externalUrl;
   }
-  return repositoryRelativeUrlTransform(
-    url,
-    sourcePath,
-    sourceCommit,
-    workHrefs
-  );
+  return repositoryRelativeUrlTransform(url, sourcePath, workHrefs);
 }
 
 function MuseumMarkdownLink({
@@ -428,6 +313,54 @@ function MuseumMarkdownLink({
       {children}
     </a>
   );
+}
+
+/** A separator between links in a navigation line: "·", "|" or a comma. */
+const NAVIGATION_SEPARATOR = /^\s*[·|,][\s·|,]*$/u;
+/** A navigation label before links ("Browse: ", " · See also: "). */
+const NAVIGATION_LABEL = /^[\s·|,]*\p{Lu}[\p{L} ]{0,30}:\s*$/u;
+
+type NavigationPart = "label" | "separator" | "space" | "deadLink";
+
+/**
+ * What one part of a paragraph is to a navigation line, or null when it
+ * makes the paragraph something else: words, other inline content, or a
+ * link that leads somewhere.
+ */
+function navigationPart(part: ReactNode): NavigationPart | null {
+  if (typeof part === "string") {
+    if (part.trim() === "") return "space";
+    if (NAVIGATION_SEPARATOR.test(part)) return "separator";
+    return NAVIGATION_LABEL.test(part) ? "label" : null;
+  }
+  if (!isValidElement(part) || part.type !== MuseumMarkdownLink) return null;
+  const { href } = part.props as { readonly href?: unknown };
+  const resolves = typeof href === "string" && safeUrlTransform(href) !== "";
+  return resolves ? null : "deadLink";
+}
+
+/**
+ * A paragraph or list item that is navigation of the repository the text
+ * came from, with no page here to go to: links that all lead nowhere,
+ * either after a label ("Browse: A", "See also: A · B") or two or more
+ * separated by "·", "|" or commas ("A · B"). A paragraph with one dead link
+ * and no label is not navigation: it keeps its words as plain text.
+ */
+function isDeadNavigation(children: ReactNode): boolean {
+  const parts: NavigationPart[] = [];
+  for (const child of Children.toArray(children)) {
+    const part = navigationPart(child);
+    if (part === null) return false;
+    if (part !== "space") parts.push(part);
+  }
+  const links = parts.filter((part) => part === "deadLink").length;
+  if (links === 0) return false;
+  if (parts[0] === "label") return true;
+  // Two links side by side, with only spaces between them, are not a list.
+  const separated = parts.every(
+    (part, index) => part !== "deadLink" || parts[index - 1] !== "deadLink"
+  );
+  return links >= 2 && separated;
 }
 
 interface MuseumMarkdownTableElementProps {
@@ -512,6 +445,40 @@ function markdownTextContent(node: ReactNode): string {
     })
     .join("")
     .trim();
+}
+
+/** A heading's address fragment: lower case, words joined by "-". */
+export function headingSlug(text: string): string {
+  return text
+    .normalize("NFKD")
+    .replaceAll(/\p{M}/gu, "")
+    .toLowerCase()
+    .replaceAll(/[^\p{L}\p{N}]+/gu, "-")
+    .replaceAll(/^-+|-+$/gu, "");
+}
+
+type HeadingComponent = (props: { readonly children?: ReactNode }) => ReactNode;
+
+/** The components with ids on the text's `#` and `##` headings. */
+function withHeadingIds(components: Components, prefix: string): Components {
+  const withId =
+    (original: unknown): HeadingComponent =>
+    ({ children }) => {
+      const rendered = (original as HeadingComponent)({ children });
+      if (!isValidElement<{ className?: string }>(rendered)) return rendered;
+      const slug = headingSlug(markdownTextContent(children));
+      return slug === ""
+        ? rendered
+        : cloneElement(rendered, {
+            id: `${prefix}${slug}`,
+            className: `${rendered.props.className ?? ""} tw-scroll-mt-24`,
+          } as Partial<{ className?: string }>);
+    };
+  return {
+    ...components,
+    h1: withId(components.h1),
+    h2: withId(components.h2),
+  };
 }
 
 function tableHeaderLabels(children: ReactNode): string[] {
@@ -605,9 +572,10 @@ const baseComponents: Components = {
       {children}
     </h4>
   ),
-  p: ({ children }) => (
-    <p className="tw-m-0 tw-leading-7 tw-text-iron-200">{children}</p>
-  ),
+  p: ({ children }) =>
+    isDeadNavigation(children) ? null : (
+      <p className="tw-m-0 tw-leading-7 tw-text-iron-200">{children}</p>
+    ),
   ul: ({ children }) => (
     <ul className="tw-m-0 tw-list-disc tw-space-y-2 tw-pl-5 tw-text-iron-200">
       {children}
@@ -618,7 +586,8 @@ const baseComponents: Components = {
       {children}
     </ol>
   ),
-  li: ({ children }) => <li className="tw-pl-1">{children}</li>,
+  li: ({ children }) =>
+    isDeadNavigation(children) ? null : <li className="tw-pl-1">{children}</li>,
   blockquote: ({ children }) => (
     <blockquote className="tw-m-0 tw-border-l-2 tw-border-primary-500/60 tw-pl-4 tw-text-iron-300">
       {children}
@@ -648,8 +617,8 @@ const baseComponents: Components = {
   tr: MuseumMarkdownTableRow,
   th: MuseumMarkdownTableHeader,
   td: MuseumMarkdownTableCell,
-  // Markdown is a source-record surface. Typed publication routes render
-  // governed media separately; arbitrary Markdown image URLs stay inert.
+  // Markdown is a source-record surface. Pages render verified media
+  // separately; arbitrary Markdown image URLs stay inert.
   img: ({ alt }) => (
     <span className="tw-inline-flex tw-rounded-md tw-border tw-border-white/10 tw-bg-iron-900 tw-px-3 tw-py-2 tw-text-sm tw-text-iron-300">
       {t(DEFAULT_LOCALE, "museum.network.markdown.mediaOmitted", {
@@ -704,9 +673,10 @@ export function MuseumMarkdown({
   documentHeadings = false,
   nestedDocumentHeadings = false,
   embeddedDocument = false,
-  sourceCommit,
   sourcePath,
   workHrefs = EMPTY_WORK_HREFS,
+  resolveLink,
+  headingIdPrefix,
 }: MuseumMarkdownProps) {
   const markdown = embeddedDocument
     ? withoutEmbeddedDocumentTitle(children)
@@ -716,13 +686,16 @@ export function MuseumMarkdown({
   if (nestedDocumentHeadings) {
     markdownComponents = nestedDocumentHeadingComponents;
   }
+  if (headingIdPrefix !== undefined) {
+    markdownComponents = withHeadingIds(markdownComponents, headingIdPrefix);
+  }
   const renderedMarkdown = (
     <ReactMarkdown
       components={markdownComponents}
       rehypePlugins={[rehypeSanitize]}
       remarkPlugins={[remarkGfm]}
       urlTransform={(url) =>
-        safeUrlTransform(url, sourcePath, sourceCommit, workHrefs)
+        safeUrlTransform(url, sourcePath, workHrefs, resolveLink)
       }
     >
       {markdown}
@@ -733,30 +706,5 @@ export function MuseumMarkdown({
     <div className={`tw-space-y-4 tw-text-base ${className}`}>
       {renderedMarkdown}
     </div>
-  );
-}
-
-export function MuseumJsonDisclosure({
-  label,
-  ...content
-}: {
-  readonly label: string;
-} & (
-  | { readonly value: unknown; readonly sourceJson?: never }
-  | { readonly sourceJson: string; readonly value?: never }
-)) {
-  const json =
-    "sourceJson" in content
-      ? content.sourceJson
-      : JSON.stringify(content.value, null, 2);
-  return (
-    <details className="tw-rounded-lg tw-border tw-border-white/10 tw-bg-iron-950/60">
-      <summary className="tw-cursor-pointer tw-list-none tw-px-4 tw-py-3 tw-text-sm tw-font-medium tw-text-iron-200 focus-visible:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400">
-        {label}
-      </summary>
-      <pre className="tw-m-0 tw-max-h-96 tw-overflow-auto tw-border-t tw-border-white/10 tw-p-4 tw-text-xs tw-leading-5 tw-text-iron-300">
-        {json}
-      </pre>
-    </details>
   );
 }

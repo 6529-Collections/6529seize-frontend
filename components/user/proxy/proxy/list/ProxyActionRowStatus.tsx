@@ -1,33 +1,35 @@
+import BodyPortalTooltip from "@/components/utils/tooltip/BodyPortalTooltip";
 import { ProfileProxyActionStatus, ProfileProxySide } from "@/entities/IProxy";
 import type { ApiProfileMin } from "@/generated/models/ApiProfileMin";
-import { Tooltip } from "react-tooltip";
 import { getScaledImageUri, ImageScale } from "@/helpers/image.helpers";
+import { buildTooltipId, TOOLTIP_STYLES } from "@/helpers/tooltip.helpers";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t, type MessageKey } from "@/i18n/messages";
+import "@/i18n/namespaces/profile-proxy";
+import { useId } from "react";
 
 const STATUS_CLASSES: Record<ProfileProxyActionStatus, string> = {
-  [ProfileProxyActionStatus.ACTIVE]:
-    "tw-text-green tw-bg-green/10 tw-ring-green/20",
-  [ProfileProxyActionStatus.REJECTED]:
-    "tw-text-red tw-bg-red/10 tw-ring-red/20",
-  [ProfileProxyActionStatus.REVOKED]: "tw-text-red tw-bg-red/10 tw-ring-red/20",
-  [ProfileProxyActionStatus.PENDING]:
-    "tw-text-[#FEC84B] tw-bg-[#FEC84B]/10 tw-ring-[#FEC84B]/20",
+  [ProfileProxyActionStatus.ACTIVE]: "tw-text-green",
+  [ProfileProxyActionStatus.REJECTED]: "tw-text-red",
+  [ProfileProxyActionStatus.REVOKED]: "tw-text-red",
+  [ProfileProxyActionStatus.PENDING]: "tw-text-[#FEC84B]",
 };
 
 const STATUS_LABELS: Record<
   ProfileProxySide,
-  Record<ProfileProxyActionStatus, string>
+  Record<ProfileProxyActionStatus, MessageKey>
 > = {
   [ProfileProxySide.GRANTED]: {
-    [ProfileProxyActionStatus.ACTIVE]: "Granted",
-    [ProfileProxyActionStatus.REJECTED]: "Rejected",
-    [ProfileProxyActionStatus.REVOKED]: "Revoked",
-    [ProfileProxyActionStatus.PENDING]: "Pending",
+    [ProfileProxyActionStatus.ACTIVE]: "user.proxy.status.granted",
+    [ProfileProxyActionStatus.REJECTED]: "user.proxy.status.rejected",
+    [ProfileProxyActionStatus.REVOKED]: "user.proxy.status.revoked",
+    [ProfileProxyActionStatus.PENDING]: "user.proxy.status.pending",
   },
   [ProfileProxySide.RECEIVED]: {
-    [ProfileProxyActionStatus.ACTIVE]: "Accepted",
-    [ProfileProxyActionStatus.REJECTED]: "Rejected",
-    [ProfileProxyActionStatus.REVOKED]: "Revoked",
-    [ProfileProxyActionStatus.PENDING]: "Pending",
+    [ProfileProxyActionStatus.ACTIVE]: "user.proxy.status.accepted",
+    [ProfileProxyActionStatus.REJECTED]: "user.proxy.status.rejected",
+    [ProfileProxyActionStatus.REVOKED]: "user.proxy.status.revoked",
+    [ProfileProxyActionStatus.PENDING]: "user.proxy.status.pending",
   },
 };
 
@@ -40,11 +42,15 @@ export default function ProxyActionRowStatus({
   readonly statusOwnerProfile: ApiProfileMin;
   readonly side: ProfileProxySide;
 }) {
+  const tooltipId = buildTooltipId("proxy-status", useId());
+  const locale = useBrowserLocale();
+  const owner = statusOwnerProfile.handle ?? statusOwnerProfile.primary_address;
+
   return (
     <>
-      <div
-        className={`tw-inline-flex tw-items-center tw-gap-1.5 ${side === ProfileProxySide.GRANTED ? "tw-min-w-24" : ""}`}
-        data-tooltip-id={`proxy-status-${statusOwnerProfile.id}`}
+      <span
+        className="tw-inline-flex tw-items-center"
+        data-tooltip-id={tooltipId}
       >
         {statusOwnerProfile.pfp ? (
           <img
@@ -52,28 +58,25 @@ export default function ProxyActionRowStatus({
               statusOwnerProfile.pfp,
               ImageScale.W_AUTO_H_50
             )}
-            alt="Profile picture"
-            className="tw-h-[22px] tw-w-[22px] tw-flex-none tw-rounded-md tw-bg-iron-800 tw-ring-1 tw-ring-inset tw-ring-white/[0.08]"
+            alt={owner}
+            className="tw-size-4 tw-flex-none tw-rounded tw-bg-iron-800"
           />
         ) : (
-          <div className="tw-h-[22px] tw-w-[22px] tw-flex-none tw-rounded-md tw-bg-iron-800 tw-ring-1 tw-ring-inset tw-ring-white/[0.08]"></div>
+          <span
+            role="img"
+            aria-label={owner}
+            className="tw-size-4 tw-flex-none tw-rounded tw-bg-iron-800"
+          />
         )}
-        <div
-          className={`${STATUS_CLASSES[status]} tw-flex-none tw-rounded-full tw-px-2 tw-py-0.5 tw-text-center tw-text-[11px] tw-font-medium tw-leading-4 tw-ring-1 tw-ring-inset`}
+        <span
+          className={`${STATUS_CLASSES[status]} tw-flex-none tw-pl-1.5 tw-text-[13px] tw-font-medium tw-leading-[18px]`}
         >
-          {STATUS_LABELS[side][status]}
-        </div>
-      </div>
-      <Tooltip
-        id={`proxy-status-${statusOwnerProfile.id}`}
-        style={{
-          backgroundColor: "#1F2937",
-          color: "white",
-          padding: "4px 8px",
-        }}
-      >
-        {statusOwnerProfile.handle}
-      </Tooltip>
+          {t(locale, STATUS_LABELS[side][status])}
+        </span>
+      </span>
+      <BodyPortalTooltip id={tooltipId} opacity={1} style={TOOLTIP_STYLES}>
+        {owner}
+      </BodyPortalTooltip>
     </>
   );
 }

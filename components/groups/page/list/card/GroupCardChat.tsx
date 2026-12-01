@@ -1,7 +1,6 @@
 import { keepPreviousData } from "@tanstack/query-core";
 import { useQuery } from "@tanstack/react-query";
-import type { ApiGroupFull } from "@/generated/models/ApiGroupFull";
-import { commonApiFetch } from "@/services/api/common-api";
+import { fetchGroupById } from "@/services/api/groups-api";
 import GroupCard from "./GroupCard";
 import { QueryKey } from "@/components/react-query-wrapper/ReactQueryWrapper";
 import ChatItemHrefButtons from "@/components/waves/ChatItemHrefButtons";
@@ -13,12 +12,9 @@ export default function GroupCardChat({
   readonly href: string;
   readonly groupId: string;
 }) {
-  const { data: group } = useQuery<ApiGroupFull>({
+  const { data: group } = useQuery({
     queryKey: [QueryKey.GROUP, groupId],
-    queryFn: async () =>
-      await commonApiFetch<ApiGroupFull>({
-        endpoint: `groups/${groupId}`,
-      }),
+    queryFn: () => fetchGroupById(groupId),
     placeholderData: keepPreviousData,
     enabled: !!groupId,
   });

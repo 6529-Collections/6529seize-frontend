@@ -3,7 +3,7 @@ import {
   getSetupWalletFacts,
   type SetupWallet,
 } from "@/components/delegation/safe-collecting/safe-collecting-setup";
-import type { Delegation } from "@/entities/IDelegation";
+import type { ApiWalletDelegation } from "@/generated/models/ApiWalletDelegation";
 
 const VAULT = `0x${"a".repeat(40)}`;
 const TRANSACTION = `0x${"b".repeat(40)}`;
@@ -22,8 +22,9 @@ function row(
   to: string,
   useCase: number,
   expiry = 64_060_588_800
-): Delegation {
+): ApiWalletDelegation {
   return {
+    created_at: "2026-01-01T00:00:00.000Z",
     block: 1,
     from_address: from.toUpperCase().replace("0X", "0x"),
     from_display: from,

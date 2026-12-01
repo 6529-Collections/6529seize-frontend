@@ -31,7 +31,8 @@ import {
 } from "./ui";
 import { useChainState } from "./useChainState";
 
-const DEFAULT_PIN = registryPins[1] ?? registryPins[0];
+// The package pins the registries a Safe may govern; earlier test registries are not among them.
+const DEFAULT_PIN = registryPins[0];
 
 function RegistryPicker({
   pin,

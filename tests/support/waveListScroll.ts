@@ -30,6 +30,7 @@ export async function installWaveListScrollFixture(
   }));
   let savedPins = waves;
   const pinRequests: string[] = [];
+  const reorderRequests: string[][] = [];
   const overviewWaves = () =>
     waves.map((wave) => ({
       ...wave,
@@ -62,6 +63,7 @@ export async function installWaveListScrollFixture(
     const { previous_wave_ids, wave_ids } = route
       .request()
       .postDataJSON() as ApiUpdatePinnedWaveOrder;
+    reorderRequests.push(wave_ids);
     expect(previous_wave_ids).toEqual(savedPins.map((wave) => wave.id));
     const byId = new Map(savedPins.map((wave) => [wave.id, wave]));
     savedPins = wave_ids.map((id) => {
@@ -113,6 +115,7 @@ export async function installWaveListScrollFixture(
   );
   return {
     pinRequests,
+    reorderRequests,
     async incoming(index: number) {
       await expect.poll(() => sockets.length).toBeGreaterThan(0);
       for (const socket of sockets)

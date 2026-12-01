@@ -1,10 +1,10 @@
 import { mainnet } from "viem/chains";
 import { MEMES_CONTRACT } from "@/constants/constants";
-import type { ApiMemesExtendedData } from "@/generated/models/ApiMemesExtendedData";
 import {
   getDimensionsFromMetadata,
   getFileTypeFromMetadata,
 } from "@/helpers/nft.helpers";
+import type { LatestMeme } from "@/services/api/memes-latest";
 import LatestDropAllowlistStatus from "./LatestDropAllowlistStatus";
 import LatestDropNextMintSubscribe from "./LatestDropNextMintSubscribe";
 import NowMintingCountdown from "./NowMintingCountdown";
@@ -13,7 +13,7 @@ import NowMintingHeader from "./NowMintingHeader";
 import NowMintingStatsGrid from "./NowMintingStatsGrid";
 
 interface NowMintingDetailsProps {
-  readonly nft: ApiMemesExtendedData;
+  readonly nft: LatestMeme;
 }
 
 export default function NowMintingDetails({ nft }: NowMintingDetailsProps) {
@@ -27,7 +27,7 @@ export default function NowMintingDetails({ nft }: NowMintingDetailsProps) {
     <div className="tw-flex tw-w-full tw-flex-col tw-gap-8 lg:tw-gap-10">
       <NowMintingHeader
         cardNumber={nft.id}
-        title={nft.name}
+        title={nft.name ?? ""}
         artistHandle={nft.artist_seize_handle ?? ""}
         artistName={nft.artist}
       />

@@ -1,11 +1,10 @@
 "use client";
 
-import Button from "@/components/utils/button/Button";
+import MobileWrapperDialogCloseButton from "@/components/mobile-wrapper-dialog/MobileWrapperDialogCloseButton";
 import { PreviewModalShell } from "@/components/waves/drops/PreviewModalShell";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import { DialogTitle } from "@headlessui/react";
-import { XMarkIcon } from "@heroicons/react/24/outline";
 import type { ReactNode } from "react";
 
 export default function MySubmissionsDialog({
@@ -33,15 +32,12 @@ export default function MySubmissionsDialog({
                 {competitionName}
               </p>
             </div>
-            <Button
-              variant="tertiary"
-              size={null}
-              className="tw-size-11 tw-p-0"
+            <MobileWrapperDialogCloseButton
+              variant="minimal"
+              className="!tw-mr-0 !tw-size-11"
               onClick={onClose}
-              aria-label={t(locale, "waves.submissions.close")}
-            >
-              <XMarkIcon aria-hidden="true" className="tw-size-5" />
-            </Button>
+              label={t(locale, "waves.submissions.close")}
+            />
           </header>
           <div className="tw-min-h-0 tw-overflow-y-auto tw-overscroll-contain tw-p-4 sm:tw-p-6">
             {children(isApp)}

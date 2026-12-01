@@ -587,6 +587,14 @@ const MEMES_QUICK_VOTE_MESSAGES = objectMessages("memes.quickVote", {
 } as const);
 
 const MEMES_SUBMISSION_MESSAGES = objectMessages("memes.submission", {
+  "draft.discardMessage":
+    "Your unfinished Meme Card submission will be deleted from this device.",
+  "draft.storageFailed":
+    "This device couldn’t save your draft. Keep this window open to continue editing.",
+  "draft.removeFailed":
+    "This device couldn’t remove the saved draft. Reopening the form will retry the cleanup.",
+  "draft.readFailed":
+    "This device couldn’t load your saved draft. Try again to continue without replacing it.",
   "agreement.changed":
     "The submission destination or terms changed. Review and agree again to continue. Your artwork draft has been kept.",
   "agreement.reviewRequired":
@@ -610,6 +618,16 @@ const MEMES_SUBMISSION_MESSAGES = objectMessages("memes.submission", {
   "traits.invalidChoice": "Select one of the available choices.",
   "traits.invalidPoints": "Enter a nonzero number from {min} to {max}.",
   "traits.invalidBoolean": "Choose Yes or No.",
+  "media.add": "Add",
+  "media.addLimit": "Add (Max {max})",
+  "media.addSection": "Add {section}",
+  "media.previewTitle": "Preview *",
+  "media.promoVideoTitle": "Promo Video",
+  "media.supportingTitle": "Supporting Media",
+  "media.preview": "Media preview",
+  "media.remove": "Remove media",
+  "media.previewItem": "{section} item {number} preview",
+  "media.removeItem": "Remove {section} item {number}",
   "media.missingUpload": "Select artwork or choose Interactive HTML.",
   "media.missingInteractive": "Enter a valid hash or choose Upload File.",
   "media.gifPreview.guide":
@@ -5569,6 +5587,18 @@ export const EN_US_ROOT_MESSAGES = {
     "Couldn't load the original image. You can try again.",
   "drop.media.previewAlt": "Expanded image preview",
   "drop.media.previewUnavailable": "Preview unavailable",
+  "drop.media.linkFallback.tokenTitle": "{marketplace} · Token #{tokenId}",
+  "drop.media.linkFallback.identity": "{chain} · {contract}",
+  "drop.media.linkFallback.chain.ethereum": "Ethereum",
+  "drop.media.linkFallback.linkLabel": "NFT link",
+  "drop.media.linkFallback.openLink": "Open link",
+  "drop.media.linkFallback.openAria": "Open {title}",
+  "drop.media.linkFallback.openExternalAria":
+    "Open {title} (opens in a new tab)",
+  "drop.media.linkFallback.copyLink": "Copy link",
+  "drop.media.linkFallback.linkCopied": "Link copied",
+  "drop.media.linkFallback.copyListing": "Copy listing link",
+  "drop.media.linkFallback.listingCopied": "Listing link copied",
   "drop.media.retryPreview": "Retry preview",
   "drop.media.unavailableGeneric": "Media unavailable",
   "drop.media.loadFailed": "Couldn’t load image.",
@@ -5591,6 +5621,15 @@ export const EN_US_ROOT_MESSAGES = {
   "drop.additionalInfo.mediaAlt": "Additional media {index}",
   "drop.additionalInfo.openPreviewImage": "Open preview image",
   "drop.additionalInfo.openMedia": "Open additional media {index}",
+  "drop.sourceAddress.heading": "Source address",
+  "drop.sourceAddress.description":
+    "Where the artwork file is stored. Copy it to open the file with an Arweave or IPFS tool.",
+  "drop.sourceAddress.copy": "Copy",
+  "drop.sourceAddress.copyLabel": "Copy source address",
+  "drop.sourceAddress.copied": "Source address copied",
+  "drop.sourceAddress.copyUnconfirmed":
+    "Couldn’t confirm the copy. Select the address to copy it.",
+  "drop.sourceAddress.copyFailed": "Couldn’t copy the source address",
   "drop.media.processingFailed": "Image processing failed.",
   "drop.media.processingTimedOut": "Image processing timed out.",
   "media.interactive.untrustedContent": "Untrusted interactive content",
@@ -5757,6 +5796,9 @@ export const EN_US_ROOT_MESSAGES = {
   ...WAVE_VOTE_DETAILS_MESSAGES,
   ...WAVE_DROP_ACTIONS_MESSAGES,
   ...WAVE_PROPOSAL_CARD_MESSAGES,
+  "waves.quorumProposal.progress": "Proposal progress",
+  "waves.quorumProposal.preview": "Preview",
+  "waves.quorumProposal.discardMessage": "Unsaved changes will be lost.",
   ...WAVE_COMPETITION_BADGE_MESSAGES,
   "waves.artistPreview.submissionCategories": "Submission categories",
   "waves.artistPreview.activeSubmissions": "Active Submissions",

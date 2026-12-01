@@ -3,7 +3,9 @@
 import NftMarketActivity from "@/components/nft-market-activity/NftMarketActivity";
 import Pagination from "@/components/pagination/Pagination";
 import { NEXTGEN_CONTRACT } from "@/constants/constants";
-import type { NextGenCollection, NextGenLog } from "@/entities/INextgen";
+import type { NextGenCollection } from "@/entities/INextgen";
+import type { ApiNextgenCollectionOnlyLog } from "@/generated/models/ApiNextgenCollectionOnlyLog";
+import type { ApiNextgenCollectionOnlyLogsPage } from "@/generated/models/ApiNextgenCollectionOnlyLogsPage";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import { commonApiFetch } from "@/services/api/common-api";
@@ -23,7 +25,7 @@ export default function NextGenTokenProvenance(props: Readonly<Props>) {
   const locale = useBrowserLocale();
   const logsScrollTarget = useRef<HTMLElement>(null);
 
-  const [logs, setLogs] = useState<NextGenLog[]>([]);
+  const [logs, setLogs] = useState<ApiNextgenCollectionOnlyLog[]>([]);
   const [logsLoaded, setLogsLoaded] = useState(false);
   const [logsError, setLogsError] = useState(false);
   const [logsTotalResults, setLogsTotalResults] = useState(0);
@@ -35,12 +37,7 @@ export default function NextGenTokenProvenance(props: Readonly<Props>) {
     setLogsLoaded(false);
     setLogsError(false);
 
-    void commonApiFetch<{
-      count: number;
-      page: number;
-      next: unknown;
-      data: NextGenLog[];
-    }>({
+    void commonApiFetch<ApiNextgenCollectionOnlyLogsPage>({
       endpoint: `nextgen/collections/${props.collection.id}/logs/${props.token_id}?page_size=${PAGE_SIZE}&page=${logsPage}`,
     })
       .then((response) => {

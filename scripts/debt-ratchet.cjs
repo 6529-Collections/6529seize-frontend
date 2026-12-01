@@ -81,6 +81,10 @@ const EXCLUDED_DIR_NAMES = new Set([
   "generated",
 ]);
 const TEST_EXCLUDED_DIR_NAMES = new Set(["node_modules"]);
+// Copies of another repository's package, kept byte-for-byte with a header
+// naming the source commit (lib/provenance-core/README.md: "Do not edit
+// these files"). Their size and debt belong to that repository.
+const VENDORED_DIRS = new Set(["lib/provenance-core"]);
 const EXCLUDED_FILE_PATTERNS = [
   /\.test\.[cm]?[jt]sx?$/,
   /\.spec\.[cm]?[jt]sx?$/,
@@ -174,7 +178,9 @@ function walkFiles(absoluteDir, relativeDir, collected, options = {}) {
       : entry.name;
 
     if (entry.isDirectory()) {
-      if (excludedDirNames.has(entry.name)) continue;
+      if (excludedDirNames.has(entry.name) || VENDORED_DIRS.has(relativePath)) {
+        continue;
+      }
       walkFiles(absolutePath, relativePath, collected, options);
       continue;
     }

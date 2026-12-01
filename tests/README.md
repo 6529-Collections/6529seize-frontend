@@ -77,12 +77,53 @@ clock after this fixture mint's scheduled grace period. Sidebar storage init
 scripts run only in the top frame so sandboxed artwork frames retain their
 storage isolation.
 
+Installing the synthetic homepage artwork also isolates direct child-frame
+documents inside the homepage's `data-home-drop` slot. Server-rendered live
+interactive art can start before browser API mocks settle, starving fixture
+hydration and fake-clock/layout operations. The helper fulfills only those
+artwork document GETs with inert HTML; it leaves the main document, other
+iframes, images, APIs and mutation guard unchanged. Initial-HTML and dedicated
+artwork/media checks that do not install this fixture retain real media
+behavior. Do not use this isolation in tests of the interactive artwork itself.
+
+The delayed Coming Up response scenarios wait for the held endpoint to start
+before advancing the browser clock. The leaderboard case also establishes its
+initial loading UI first, then verifies that it survives the full simulated
+delay. Hydration startup is not part of that delay. The original one-request,
+loading, recovery and overflow assertions remain in place.
+
+The card-sizing scenario likewise waits for the existing page-scroll movement
+assertion after scrolling, instead of sampling the position only once. It still
+requires the same upward grid movement and checks the original responsive card
+geometry.
+
 The Coming Up visitor-timezone scenario also supplies a completed mint and
 waits for the controlled artwork, signed-out sections and fonts before resizing
 or scrolling. Its fixed clock and Shanghai midnight assertions remain separate
 from live mint selection; seeing the decision label alone is not page readiness.
-The scenario uses the existing data-response readiness budget rather than
-changing the overall test timeout or adding retries.
+All consumers of this layout-readiness helper use the existing data-response
+budget, so fixture hydration is not constrained by the default five-second
+assertion deadline. The overall test timeout and configured retries are
+unchanged.
+The initial Coming Up card/credit assertions use that data-response budget too;
+cached-return, delayed-response recovery and interaction assertions retain
+their existing deadlines.
+
+Mint metadata layout checks read the date, price, values, statistics and links
+in one browser task. Async trading content and viewport changes can move the
+whole block between separate bounding-box requests; mixing those coordinates
+is not evidence of overlap. The checks still require the original desktop and
+phone ordering at all five widths. A synthetic regression schedules a layout
+shift between browser tasks and separately proves real link overlap remains
+detectable. Initial client detail data uses the existing response budget;
+geometry assertions keep their five-second convergence budget.
+
+The sidebar update layout scenario waits for its controlled version response
+after each full document navigation, before checking Update and the unchanged
+row/account geometry. An SSR sidebar alone does not mean the new version
+provider has hydrated. Messages keyboard coverage likewise establishes the
+initial selected tab and lazy panel, then sends real keyboard input to the
+verified focus target while continuing to assert both focus and selection.
 
 The profile pages sandbox also checks Collected personal actions against its
 isolated API. Anonymous and visitor profiles omit the entire action row. Owners
@@ -90,6 +131,14 @@ retain action alignment, browser/native Back, filter and focus restoration;
 iOS owners retain the existing purchasing restriction. These owner-only cases
 replace the old anonymous action-navigation assumptions in the public read-only
 profile and native-shell packs.
+
+The same profile pack includes the Proxy list's mocked relationship groups,
+individual action blocks, statuses, compact filters and responsive credit and
+end-time editors. It checks responsive widths on desktop, mobile web and native browser
+simulations. The Assign Proxy flow uses a clock before the identity freeze and a
+mock save response to check the desktop form, mobile sheet and dismissal gestures
+without creating or changing real proxies. Proxy component changes
+select this pack through the effective PR CI planner.
 
 ## Pack registry
 
@@ -108,6 +157,14 @@ and dialog overflow, recoverable detail-read failures, and mobile long press.
 It uses synthetic local data and checks that hidden lists do not refetch.
 App PR CI selects it when reaction components, hooks, API helpers, or its browser
 contract change.
+
+The native competition sandbox pack also checks Configuration access identity
+editing at phone, tablet, and desktop widths, including simulated iOS. It verifies
+the pinned Save action, scoped identity rows, Included/Excluded, CSV removal,
+privacy, and unsaved Back navigation.
+Desktop resize coverage opens Configuration before narrowing the viewport,
+checks both sides of the 768 px breakpoint, and retains the access editor's
+selected identity tab and CSV draft while switching to the full-width phone view.
 
 The native competition sandbox pack exercises Additional Action through the real
 Main Stage submission modal on desktop and phone. It checks the optional plan,
@@ -253,14 +310,14 @@ Generated from `tests/packs.manifest.cjs` by
 | `test:e2e:notifications-mutation-guard`             | —                             | readonly | local       | pr-ci, manual             | 15m     | Negative contract: notifications must not mutate.                                                     |
 | `test:e2e:profile-deep-links-readonly`              | —                             | readonly | local       | pr-ci, manual             | 15m     | Profile deep-link redirect coverage.                                                                  |
 | `test:e2e:search-waves-readonly`                    | —                             | readonly | local       | pr-ci, manual             | 15m     | Global and wave-local search coverage.                                                                |
-| `test:e2e:museum-data-architecture`                 | —                             | readonly | local       | pr-ci, manual             | 30m     | Network Museum data-architecture reading room and machine profile sweep.                              |
-| `test:e2e:museum-institutional-practice`            | —                             | readonly | local       | manual                    | 30m     | Network Museum institutional-practice study route sweep.                                              |
-| `test:e2e:museum-network-ia`                        | —                             | readonly | local       | manual                    | 15m     | Network Museum information-architecture gate across hubs, works, and acquisitions.                    |
-| `test:e2e:museum-about`                             | —                             | readonly | local       | pr-ci, manual             | 15m     | Network Museum About proposition route readability and source contract.                               |
-| `test:e2e:museum-rights`                            | —                             | readonly | local       | pr-ci, manual             | 15m     | Network Museum rights education and object-license route sweep.                                       |
+| `test:e2e:museum-data-architecture`                 | —                             | readonly | local       | pr-ci, manual             | 30m     | Network Museum data-architecture essays.                                                              |
+| `test:e2e:museum-institutional-practice`            | —                             | readonly | local       | manual                    | 30m     | Network Museum institutional-practice essays and profiles.                                            |
+| `test:e2e:museum-network-ia`                        | —                             | readonly | local       | manual                    | 15m     | Network Museum catalogue gate: section navigation, two-click reach, work page, and templates.         |
+| `test:e2e:museum-about`                             | —                             | readonly | local       | pr-ci, manual             | 15m     | Network Museum About page readability, policy links, and browser diagnostics.                         |
+| `test:e2e:museum-rights`                            | —                             | readonly | local       | pr-ci, manual             | 15m     | Network Museum rights essays and a work's licence.                                                    |
 | `test:e2e:provenance-governance`                    | —                             | readonly | local       | manual                    | 15m     | Unlinked provenance governance page: Sepolia Safe reads and SafeTx building without a wallet.         |
-| `test:e2e:museum-onchain-preview`                   | —                             | readonly | local       | manual                    | 20m     | Unlinked on-chain Museum preview: Sepolia registry reads and hash-verified records.                   |
-| `test:e2e:museum-inside-system`                     | —                             | readonly | local       | pr-ci, manual             | 30m     | Network Museum Inside the System project and comparison sweep.                                        |
+| `test:e2e:museum-onchain-preview`                   | —                             | readonly | local       | manual                    | 20m     | On-chain Museum: home registry count, in-browser Verify, and a work's Record proof.                   |
+| `test:e2e:museum-inside-system`                     | —                             | readonly | local       | pr-ci, manual             | 30m     | Network Museum series pages reached from the retired Inside the System explorers.                     |
 | `test:e2e:artwork-documentation-sandbox`            | —                             | sandbox  | local       | pr-ci, manual             | 15m     | Artwork documentation saving and upload recovery through the real editor with isolated HTTP fixtures. |
 | `test:e2e:pdf-attachments-sandbox`                  | —                             | sandbox  | local       | pr-ci, manual             | 15m     | PDF attachment scrolling, recovery and touch layout in WebKit.                                        |
 | `test:e2e:composer-sandbox`                         | —                             | sandbox  | local       | manual                    | 15m     | Waves composer sandbox against the local mock API.                                                    |
@@ -272,7 +329,7 @@ Generated from `tests/packs.manifest.cjs` by
 | `test:e2e:signature-sandbox`                        | —                             | sandbox  | local       | manual                    | 15m     | Signed participation sandbox that fails closed unsigned.                                              |
 | `test:e2e:session-recovery-sandbox`                 | —                             | sandbox  | local       | pr-ci, manual             | 15m     | Expired session cold-start and foreground recovery against the local mock API.                        |
 | `test:e2e:auth-sandbox`                             | —                             | sandbox  | local       | manual                    | 15m     | Aggregate authenticated sandbox pack.                                                                 |
-| `test:e2e:wave-link-preview-sandbox`                | —                             | sandbox  | local       | pr-ci, manual             | 15m     | Embedded wave preview readability in the sidebar and responsive chat.                                 |
+| `test:e2e:wave-link-preview-sandbox`                | —                             | sandbox  | local       | pr-ci, manual             | 15m     | Embedded wave previews and profile-wave badge sheets and hover cards.                                 |
 | `test:e2e:notifications-inbox-sandbox`              | —                             | sandbox  | local       | manual                    | 15m     | Desktop notification preview, explicit read actions, and mobile navigation.                           |
 | `test:e2e:profile-following-sandbox`                | —                             | sandbox  | local       | pr-ci, manual             | 15m     | Profile editing, Following, artist artwork alerts and REP editing dialogs, permissions and recovery.  |
 | `test:e2e:subscription-status-sandbox`              | —                             | sandbox  | local       | pr-ci, manual             | 15m     | Subscription status explanations, funding controls, recovery and native purchasing gates.             |
@@ -301,12 +358,12 @@ Generated from `tests/packs.manifest.cjs` by
 | `test:e2e:staging:search-waves-readonly`            | search-waves-readonly         | readonly | staging     | post-deploy, manual       | 15m     | Staging search pack.                                                                                  |
 | `test:e2e:staging:media-readonly`                   | media-readonly                | readonly | staging     | post-deploy, manual       | 15m     | Staging media and mint detail read-only pack.                                                         |
 | `test:e2e:staging:network-open-data-readonly`       | network-open-data-readonly    | readonly | staging     | post-deploy, manual       | 15m     | Staging network and open-data read-only pack.                                                         |
-| `test:e2e:staging:museum-data-architecture`         | museum-data-architecture      | readonly | staging     | post-deploy, manual       | 30m     | Staging Network Museum data-architecture reading room and machine profile sweep.                      |
+| `test:e2e:staging:museum-data-architecture`         | museum-data-architecture      | readonly | staging     | post-deploy, manual       | 30m     | Staging Network Museum data-architecture essays.                                                      |
 | `test:e2e:staging:museum-institutional-practice`    | museum-institutional-practice | readonly | staging     | post-deploy, manual       | 15m     | Staging Network Museum institutional-practice deployed route smoke.                                   |
-| `test:e2e:staging:museum-network-ia`                | museum-network-ia             | readonly | staging     | post-deploy, manual       | 15m     | Staging Network Museum information-architecture gate across hubs, works, and acquisitions.            |
-| `test:e2e:staging:museum-about`                     | museum-about                  | readonly | staging     | post-deploy, manual       | 15m     | Staging Network Museum About proposition route smoke.                                                 |
-| `test:e2e:staging:museum-inside-system`             | museum-inside-system          | readonly | staging     | post-deploy, manual       | 30m     | Staging Network Museum Inside the System project and comparison sweep.                                |
-| `test:e2e:staging:museum-rights`                    | museum-rights                 | readonly | staging     | post-deploy, manual       | 15m     | Staging Network Museum rights education and object-license route sweep.                               |
+| `test:e2e:staging:museum-network-ia`                | museum-network-ia             | readonly | staging     | post-deploy, manual       | 15m     | Staging Network Museum catalogue gate: section navigation, two-click reach, work page, and templates. |
+| `test:e2e:staging:museum-about`                     | museum-about                  | readonly | staging     | post-deploy, manual       | 15m     | Staging Network Museum About page smoke.                                                              |
+| `test:e2e:staging:museum-inside-system`             | museum-inside-system          | readonly | staging     | post-deploy, manual       | 30m     | Staging Network Museum series pages reached from the retired Inside the System explorers.             |
+| `test:e2e:staging:museum-rights`                    | museum-rights                 | readonly | staging     | post-deploy, manual       | 15m     | Staging Network Museum rights essays and a work's licence.                                            |
 | `test:e2e:staging:e2ee`                             | e2ee-staging                  | stateful | staging     | manual                    | 75m     | Encrypted DMs, device revocation and live wave unread badges for throwaway users (writes QA data).    |
 | `test:e2e:production:home-readonly`                 | home-readonly                 | readonly | production  | post-deploy, manual       | 15m     | Production home-page read-only canary.                                                                |
 | `test:e2e:production:social-readonly`               | social-readonly               | readonly | production  | cron, manual, post-deploy | 15m     | Production waves and profile read-only canary.                                                        |
@@ -319,12 +376,12 @@ Generated from `tests/packs.manifest.cjs` by
 | `test:e2e:production:public-content-readonly`       | public-content-readonly       | readonly | production  | cron, manual, post-deploy | 15m     | Production public-content read-only canary.                                                           |
 | `test:e2e:production:profile-deep-links-readonly`   | profile-deep-links-readonly   | readonly | production  | cron, manual, post-deploy | 15m     | Production profile deep-link canary.                                                                  |
 | `test:e2e:production:search-waves-readonly`         | search-waves-readonly         | readonly | production  | cron, manual, post-deploy | 15m     | Production search canary.                                                                             |
-| `test:e2e:production:museum-data-architecture`      | museum-data-architecture      | readonly | production  | post-deploy, manual       | 30m     | Production Network Museum data-architecture reading room and machine profile sweep.                   |
+| `test:e2e:production:museum-data-architecture`      | museum-data-architecture      | readonly | production  | post-deploy, manual       | 30m     | Production Network Museum data-architecture essays.                                                   |
 | `test:e2e:production:museum-institutional-practice` | museum-institutional-practice | readonly | production  | cron, post-deploy, manual | 30m     | Production Network Museum institutional-practice deployed route smoke.                                |
-| `test:e2e:production:museum-network-ia`             | museum-network-ia             | readonly | production  | cron, post-deploy, manual | 15m     | Production Network Museum information-architecture gate across hubs, works, and acquisitions.         |
-| `test:e2e:production:museum-about`                  | museum-about                  | readonly | production  | post-deploy, manual       | 15m     | Production Network Museum About proposition route smoke.                                              |
-| `test:e2e:production:museum-inside-system`          | museum-inside-system          | readonly | production  | post-deploy, manual       | 30m     | Production Network Museum Inside the System project and comparison sweep.                             |
-| `test:e2e:production:museum-rights`                 | museum-rights                 | readonly | production  | post-deploy, manual       | 15m     | Production Network Museum rights education and object-license route sweep.                            |
+| `test:e2e:production:museum-network-ia`             | museum-network-ia             | readonly | production  | cron, post-deploy, manual | 15m     | Production Network Museum catalogue gate: navigation, two-click reach, work page, and templates.      |
+| `test:e2e:production:museum-about`                  | museum-about                  | readonly | production  | post-deploy, manual       | 15m     | Production Network Museum About page smoke.                                                           |
+| `test:e2e:production:museum-inside-system`          | museum-inside-system          | readonly | production  | post-deploy, manual       | 30m     | Production Network Museum series pages reached from the retired Inside the System explorers.          |
+| `test:e2e:production:museum-rights`                 | museum-rights                 | readonly | production  | post-deploy, manual       | 15m     | Production Network Museum rights essays and a work's licence.                                         |
 | `test:e2e:production:readonly`                      | readonly                      | readonly | production  | manual                    | 60m     | Combined production-safe release validation.                                                          |
 
 <!-- END GENERATED: e2e-pack-table -->
@@ -790,11 +847,20 @@ Large-pack ownership:
   education, museum, OM, news, capital, blog, author, legacy content rendering,
   image/link rendering, route canonicalizing, or read-only mutation guard
   behavior.
-- `test:e2e:museum-institutional-practice` is the Network Museum
-  institutional-practice route sweep. Selection runs it when a change affects
-  the pages its spec visits (institutional-practice studies, sources, artists,
-  acquisitions, acquisition programs, or works); manual operators may select
-  the pack directly.
+- `test:e2e:museum-institutional-practice` covers the Network Museum
+  institutional-practice essays ("A field of practice", its adjacent-practice
+  study, and the museum profiles) and the redirects from their retired research
+  addresses. Selection runs it when a change affects the pages its spec visits
+  (essays, artists, acquisitions, or works); manual operators may select the
+  pack directly.
+- The Network Museum at `/museum/network` is computed from the 6529 Provenance
+  registry on Sepolia. Its packs read the live registry unless the server runs
+  with `MUSEUM_ONCHAIN_FIXTURE_ROOT` and `PLAYWRIGHT_READONLY=1`. They pin
+  subjects from the registry's first two releases and assert presence and
+  structure, not counts, so later releases do not break them. The retired
+  GitHub-backed addresses are checked as 308 redirects to their new homes.
+  `test:e2e:museum-onchain-preview` stays manual: its in-browser Verify reads
+  the chain from the browser.
 - `test:e2e:authenticated-shells-readonly` is owned by PR or train owners
   changing auth restoration, wallet/profile gating, direct messages,
   subscriptions, profile proxy, profile tab visibility, or the read-only
