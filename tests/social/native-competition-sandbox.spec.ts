@@ -3923,8 +3923,16 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
       const frames: {
         opacity: string | null;
         backdropOpacity: string | null;
+        panelRendered: boolean;
+        backdropRendered: boolean;
       }[] = [];
       let animationFrame = 0;
+      const isRendered = (element: Element | null) =>
+        Boolean(
+          element &&
+          element.getClientRects().length &&
+          getComputedStyle(element).visibility === "visible"
+        );
       const record = () => {
         const panel = document.querySelector(
           '[data-testid="memes-art-submission-modal-panel"]'
@@ -3938,6 +3946,8 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
             backdropOpacity: backdrop
               ? getComputedStyle(backdrop).opacity
               : null,
+            panelRendered: isRendered(panel),
+            backdropRendered: isRendered(backdrop),
           });
         }
         animationFrame = requestAnimationFrame(record);
@@ -3954,6 +3964,9 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
     await agree.waitFor();
     await close.click();
     await expect(modal).toBeHidden();
+    await expect(
+      page.getByTestId("memes-art-submission-modal-backdrop")
+    ).toBeHidden();
     const visibilityFrames = await visibility.evaluate((observer) =>
       observer.finish()
     );
@@ -3961,8 +3974,10 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
     expect(visibilityFrames.length).toBeGreaterThan(0);
     expect(
       visibilityFrames.every(
-        ({ opacity, backdropOpacity }) =>
-          opacity === "1" && backdropOpacity === "1"
+        ({ opacity, backdropOpacity, panelRendered, backdropRendered }) =>
+          opacity === "1" &&
+          backdropOpacity === "1" &&
+          panelRendered === backdropRendered
       )
     ).toBe(true);
     await expect(keep).toBeHidden();
@@ -4005,34 +4020,46 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
     await expect(keep).toBeHidden();
     await expect(title).toHaveValue("raft title");
 
-    await expect
-      .poll(() =>
-        page.evaluate(
-          async (key) => {
-            const opening = indexedDB.open("keyval-store");
-            const db = await new Promise<IDBDatabase>((resolve, reject) => {
-              opening.onsuccess = () => resolve(opening.result);
-              opening.onerror = () => reject(opening.error);
+    const readSavedDraft = () =>
+      page.evaluate(
+        async (key) => {
+          const opening = indexedDB.open("keyval-store");
+          const db = await new Promise<IDBDatabase>((resolve, reject) => {
+            opening.onsuccess = () => resolve(opening.result);
+            opening.onerror = () => reject(opening.error);
+          });
+          try {
+            const read = db
+              .transaction("keyval", "readonly")
+              .objectStore("keyval")
+              .get(key);
+            return await new Promise<{
+              exists: boolean;
+              title: string | null;
+            }>((resolve, reject) => {
+              read.onsuccess = () => {
+                const draft = read.result as ArtworkDraft | null | undefined;
+                resolve({
+                  exists: Boolean(draft),
+                  title: draft?.traits.title ?? null,
+                });
+              };
+              read.onerror = () => reject(read.error);
             });
-            try {
-              const read = db
-                .transaction("keyval", "readonly")
-                .objectStore("keyval")
-                .get(key);
-              return await new Promise<string | undefined>((resolve, reject) => {
-                read.onsuccess = () =>
-                  resolve((read.result as ArtworkDraft | undefined)?.traits.title);
-                read.onerror = () => reject(read.error);
-              });
-            } finally {
-              db.close();
-            }
-          },
-          JSON.stringify([
-            "memes-submission-draft-v1", MEMES_WAVE, "alpha", PROFILE, null,
-          ])
-        )
-      )
+          } finally {
+            db.close();
+          }
+        },
+        JSON.stringify([
+          "memes-submission-draft-v1",
+          MEMES_WAVE,
+          "alpha",
+          PROFILE,
+          null,
+        ])
+      );
+    await expect
+      .poll(async () => (await readSavedDraft()).title)
       .toBe("raft title");
     await page.addInitScript(() => {
       const runtime = globalThis as typeof globalThis & {
@@ -4060,10 +4087,12 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
     });
     await openSubmissionAction(page);
     await expect(
-      modal.getByRole("alert").getByText(
-        "This device couldn’t load your saved draft. Try again to continue without replacing it.",
-        { exact: true }
-      )
+      modal
+        .getByRole("alert")
+        .getByText(
+          "This device couldn’t load your saved draft. Try again to continue without replacing it.",
+          { exact: true }
+        )
     ).toBeVisible();
     await expect(title).toHaveCount(0);
     await expect(agree).toHaveCount(0);
@@ -4086,8 +4115,21 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
     await close.click();
     await discard.getByRole("button", { name: "Discard changes" }).click();
     await expect(modal).toBeHidden();
+    await expect.poll(async () => (await readSavedDraft()).exists).toBe(false);
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await page.addStyleTag({
+      content: "nextjs-portal { display: none !important; }",
+    });
+    await page.evaluate(() => {
+      const runtime = globalThis as typeof globalThis & {
+        __playwrightBlockMemeDraftRead?: boolean;
+      };
+      runtime.__playwrightBlockMemeDraftRead = false;
+    });
     await openSubmissionAction(page);
     await expect(agree).toBeVisible();
+    await expect(title).toHaveCount(0);
+    await expect(artwork).toHaveCount(0);
     expect(sandbox.requests).toEqual([]);
   });
 
