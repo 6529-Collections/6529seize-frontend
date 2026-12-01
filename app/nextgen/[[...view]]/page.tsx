@@ -3,7 +3,8 @@ import {
   getCollectionSocialCardImagePath,
   getLargeSocialCardMetadata,
 } from "@/components/providers/metadata";
-import type { NextGenCollection } from "@/entities/INextgen";
+import type { ApiNextgenCollection } from "@/generated/models/ApiNextgenCollection";
+import type { ApiNextgenFeaturedCollectionResponse } from "@/generated/models/ApiNextgenFeaturedCollectionResponse";
 import { getAppCommonHeaders } from "@/helpers/server.app.helpers";
 import JsonLdScript from "@/lib/structured-data/json-ld";
 import { buildNextgenLandingPageJsonLd } from "@/lib/structured-data/nextgen";
@@ -13,13 +14,23 @@ import { getNextgenTitle } from "../title-utils";
 import NextGenPageClient from "./NextGenPageClient";
 import { getNextGenView } from "./view-utils";
 
+function isFeaturedCollection(value: unknown): value is ApiNextgenCollection {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    "id" in value &&
+    typeof value.id === "number"
+  );
+}
+
 async function fetchFeaturedNextGenCollection(
   headers: Record<string, string>
-): Promise<NextGenCollection> {
-  return await commonApiFetch<NextGenCollection>({
+): Promise<ApiNextgenCollection | null> {
+  const featured = await commonApiFetch<ApiNextgenFeaturedCollectionResponse>({
     endpoint: `nextgen/featured`,
     headers: headers,
   });
+  return isFeaturedCollection(featured) ? featured : null;
 }
 
 export async function generateMetadata({

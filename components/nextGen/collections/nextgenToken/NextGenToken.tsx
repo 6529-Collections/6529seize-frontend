@@ -79,7 +79,7 @@ export default function NextGenTokenPage(props: Readonly<Props>) {
           tokenId={props.token.id}
           max={1}
           title={props.token.name ?? `6529 NextGen #${props.token.id}`}
-          thumbUrl={props.token.thumbnail_url}
+          thumbUrl={props.token.thumbnail_url ?? undefined}
           presentation="inline"
         />
       </div>

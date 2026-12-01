@@ -2,15 +2,20 @@
 
 import { apiUrl } from "@/services/api/api-endpoints";
 import { useEffect, useState } from "react";
-import type { DBResponse } from "@/entities/IDBResponse";
+import type { ApiNextgenCollectionsPage } from "@/generated/models/ApiNextgenCollectionsPage";
 import type { NextGenCollection } from "@/entities/INextgen";
 import { areEqualAddresses } from "@/helpers/Helpers";
 import { fetchUrl } from "@/services/6529api";
 import NextGenCollectionArtist from "./collectionParts/NextGenCollectionArtist";
 
+interface ArtistCollections {
+  collection: NextGenCollection;
+  collections: NextGenCollection[];
+}
+
 export default function NextGenArtists() {
   const [artistCollections, setArtistCollections] = useState<
-    { address: string; collections: NextGenCollection[] }[]
+    ArtistCollections[]
   >([]);
   const [artistsLoaded, setArtistsLoaded] = useState(false);
   const [artistsError, setArtistsError] = useState(false);
@@ -20,34 +25,33 @@ export default function NextGenArtists() {
     setArtistsLoaded(false);
     setArtistsError(false);
     const url = apiUrl("/api/nextgen/collections");
-    void fetchUrl<DBResponse<NextGenCollection>>(url)
+    void fetchUrl<ApiNextgenCollectionsPage>(url)
       .then((response) => {
         if (cancelled) {
           return;
         }
 
         setArtistCollections(
-          response.data.reduce<
-            { address: string; collections: NextGenCollection[] }[]
-          >((acc, collection) => {
+          response.data.reduce<ArtistCollections[]>((groups, collection) => {
+            const address = collection.artist_address;
             if (
-              !acc.find((a) =>
-                areEqualAddresses(a.address, collection.artist_address)
+              !groups.some((group) =>
+                areEqualAddresses(group.collection.artist_address, address)
               )
             ) {
-              acc.push({
-                address: collection.artist_address,
-                collections: response.data
-                  .filter((c) =>
-                    areEqualAddresses(
-                      c.artist_address,
-                      collection.artist_address
-                    )
-                  )
-                  .sort((a, b) => a.id - b.id),
+              const collections = response.data
+                .filter(
+                  (entry) =>
+                    entry.id === collection.id ||
+                    areEqualAddresses(entry.artist_address, address)
+                )
+                .sort((a, b) => a.id - b.id);
+              groups.push({
+                collection: collections[0] ?? collection,
+                collections,
               });
             }
-            return acc;
+            return groups;
           }, [])
         );
         setArtistsLoaded(true);
@@ -92,8 +96,8 @@ export default function NextGenArtists() {
           !artistsError &&
           artistCollections.map((artist) => (
             <NextGenCollectionArtist
-              key={`nextgen-artist-${artist.address}`}
-              collection={artist.collections[0]!}
+              key={artist.collection.id}
+              collection={artist.collection}
               link_collections={artist.collections}
             />
           ))}

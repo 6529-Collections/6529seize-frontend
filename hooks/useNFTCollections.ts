@@ -3,6 +3,7 @@ import type { NFTLite } from "@/entities/INFT";
 import type { NextGenCollection } from "@/entities/INextgen";
 import type { ApiGradient } from "@/generated/models/ApiGradient";
 import type { ApiMemesLitePage } from "@/generated/models/ApiMemesLitePage";
+import type { ApiNextgenCollectionsPage } from "@/generated/models/ApiNextgenCollectionsPage";
 import { fetchAllPages, fetchUrl } from "@/services/6529api";
 import { commonApiFetch } from "@/services/api/common-api";
 import type { GradientJson } from "@/services/api/gradients";
@@ -98,12 +99,7 @@ export function useNFTCollections(initialCollections?: {
       return;
     }
 
-    commonApiFetch<{
-      count: number;
-      page: number;
-      next: unknown;
-      data: NextGenCollection[];
-    }>({
+    commonApiFetch<ApiNextgenCollectionsPage>({
       endpoint: `nextgen/collections`,
     })
       .then((response) => {

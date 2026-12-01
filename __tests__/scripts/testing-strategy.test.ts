@@ -735,7 +735,7 @@ describe("testing strategy CI plan", () => {
       if: "needs.plan.outputs.core_playwright_required == 'true' && github.event.pull_request.head.repo.full_name == github.repository",
       "runs-on": "${{ matrix.runner }}",
       "timeout-minutes":
-        "${{ matrix.lane == 'playwright-native-competition' && 45 || (matrix.lane == 'playwright-smoke' || startsWith(matrix.lane, 'playwright-critical-shell')) && 30 || 20 }}",
+        "${{ matrix.lane == 'playwright-native-competition' && 45 || matrix.lane == 'playwright-critical-shell-profile' && 40 || (matrix.lane == 'playwright-smoke' || startsWith(matrix.lane, 'playwright-critical-shell')) && 30 || 20 }}",
       container: {
         image:
           "mcr.microsoft.com/playwright:v1.65.1-noble@sha256:1507cbfc550a63a6b7396791ca4f00df17beb56342d2447b3f106c306f525579",
