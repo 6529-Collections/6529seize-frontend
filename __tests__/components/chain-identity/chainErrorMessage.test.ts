@@ -3,8 +3,11 @@ import {
   chainFailureText,
   chainRatingFailureText,
   chainRefusalName,
+  feeRefusalCause,
   isCreateHandleRefusal,
   isFeeShortfall,
+  isMoveToIdentityRefusal,
+  moveToIdentityReason,
 } from "@/components/chain-identity/chainErrorMessage";
 import { ChainGatewayError } from "@/lib/chain-identity/gateway";
 import { ChainOperationError } from "@/lib/chain-identity/operation";
@@ -139,6 +142,74 @@ describe("the 6529 Network's refusals in plain words", () => {
     expect(
       isCreateHandleRefusal(refusal("0x2103 HANDLE_TAKEN, detail 131072"))
     ).toBe(false);
+  });
+
+  it("knows a move to an identity, which the seventh rule version refuses", () => {
+    const refusal = (message: string) =>
+      new ChainGatewayError(422, "inadmissible", message);
+    expect(
+      isMoveToIdentityRefusal(refusal("0x010A BAD_ENUM, detail 196608"))
+    ).toBe(true);
+    // Refused in its block: the detail comes with the chain's result.
+    const ran = (detail: number | null) =>
+      new ChainOperationError("failed", "refused", "BAD_ENUM", {}, detail);
+    expect(isMoveToIdentityRefusal(ran(196608))).toBe(true);
+    expect(isMoveToIdentityRefusal(ran(null))).toBe(false);
+    expect(isMoveToIdentityRefusal(ran(65536))).toBe(false);
+    expect(
+      isMoveToIdentityRefusal(refusal("0x010A BAD_ENUM, detail 65536"))
+    ).toBe(false);
+    expect(
+      isMoveToIdentityRefusal(refusal("0x010D FIELD_RULE, detail 196608"))
+    ).toBe(false);
+  });
+
+  it("reads a fee refusal's cause from its block result too", () => {
+    const ran = (detail: number | null) =>
+      new ChainOperationError("failed", "refused", "FEE_UNCOVERED", {}, detail);
+    // Header field 13 (maxFee): the fee rose past the limit signed.
+    expect(feeRefusalCause(ran((0x100 + 13) * 0x10000))).toBe("limit");
+    expect(isFeeShortfall(ran((0x100 + 13) * 0x10000))).toBe(false);
+    expect(feeRefusalCause(ran(0))).toBe("balance");
+    expect(isFeeShortfall(ran(null))).toBe(true);
+  });
+
+  it("says why a move to an identity failed, inside the usual sentence", () => {
+    const closed =
+      "Since 1 Dec, $fake6529 can't be moved into an identity. Keep it in your wallets.";
+    const atSubmit = new ChainGatewayError(
+      422,
+      "inadmissible",
+      "0x010A BAD_ENUM, detail 196608"
+    );
+    const inBlock = new ChainOperationError(
+      "failed",
+      "refused",
+      "BAD_ENUM",
+      {},
+      196608
+    );
+    expect(moveToIdentityReason(L, atSubmit)).toBe(closed);
+    expect(chainFailureText(L, atSubmit, closed)).toBe(
+      `Nothing changed. ${closed}`
+    );
+    expect(chainFailureText(L, inBlock, closed)).toBe(
+      `The change didn't go through, and its fee was still charged. ${closed}`
+    );
+    // An empty reason counts as none.
+    expect(chainFailureText(L, atSubmit, "")).toBe(
+      chainFailureText(L, atSubmit)
+    );
+    expect(
+      moveToIdentityReason(
+        L,
+        new ChainGatewayError(
+          422,
+          "inadmissible",
+          "0x2101 ADDRESS_BOUND, detail 1"
+        )
+      )
+    ).toBeNull();
   });
 
   it("words the handle claim limits", () => {

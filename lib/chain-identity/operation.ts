@@ -14,7 +14,8 @@ import { pinnedTypes, type PinnedTypes } from "./typedDataTypes";
 /**
  * One operation on the 6529 Network: the gateway drafts it, this file checks
  * the draft says what was asked, the wallet or the session key signs it, the
- * gateway relays it, and the result is read back once it is final.
+ * gateway relays it, and the result is read back once it is final, or once
+ * a block holds it for writes a later one replaces (ratings, votes).
  */
 
 const ZERO_WORD: Hex = `0x${"00".repeat(32)}`;
@@ -38,7 +39,9 @@ export class ChainOperationError extends Error {
     /** The chain's result name when it refused the change, e.g. STALE_VERSION. */
     readonly resultName: string | null = null,
     /** Values for the plain sentence the page shows for this error. */
-    readonly values: Readonly<Record<string, string>> = {}
+    readonly values: Readonly<Record<string, string>> = {},
+    /** The chain's detail for that refusal (which field), when it gave one. */
+    readonly resultDetail: number | null = null
   ) {
     super(message);
     this.name = "ChainOperationError";
@@ -315,7 +318,9 @@ export async function awaitFinal(
       throw new ChainOperationError(
         "failed",
         `The 6529 Network refused this change: ${name}.`,
-        status.result?.name ?? null
+        status.result?.name ?? null,
+        {},
+        status.result?.detail ?? null
       );
     }
     if (

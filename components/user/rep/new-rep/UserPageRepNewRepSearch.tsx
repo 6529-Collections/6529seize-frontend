@@ -386,6 +386,7 @@ function GrantRepForm({
     onSuccess: async () => {
       setToast({
         message: t(locale, "rep.categories.grant.toast.updated"),
+        ...grantRep.savedToast,
         type: "success",
       });
       await onProfileRepModify({
