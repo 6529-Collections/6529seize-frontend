@@ -8,12 +8,16 @@ import { useCompetition } from "@/contexts/CompetitionContext";
 import { useCompetitionResource } from "@/hooks/competitions/useCompetitionQueries";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import CompetitionEntryCard from "./CompetitionEntryCard";
 import { CompetitionLoadMore } from "./CompetitionLoadMore";
 import { CompetitionState } from "./CompetitionState";
 
-export default function CompetitionMySubmissions() {
+export default function CompetitionMySubmissions({
+  renderLeaderboard,
+}: {
+  readonly renderLeaderboard?: (trigger: ReactNode) => ReactNode;
+}) {
   const { competition } = useCompetition();
   const { connectedProfile, activeProfileProxy } = useAuth();
   const locale = useBrowserLocale();
@@ -27,7 +31,7 @@ export default function CompetitionMySubmissions() {
     { submitter: authorId ?? "", sort: "submitted_at", direction: "DESC" },
     !!authorId && !activeProfileProxy
   );
-  if (!authorId || activeProfileProxy) return null;
+  if (!authorId || activeProfileProxy) return renderLeaderboard?.(null) ?? null;
   const loadedEntries = query.data?.pages.flatMap((page) => page.data) ?? [];
   const entries = loadedEntries.filter(
     (entry) =>
@@ -37,18 +41,20 @@ export default function CompetitionMySubmissions() {
   );
   const invalidEntries = entries.length !== loadedEntries.length;
   const hasEntries = entries.length > 0;
+  const trigger =
+    isOpen || hasEntries || query.isError || invalidEntries ? (
+      <MySubmissionsButton
+        onClick={() => {
+          setOpenScope(scope);
+          if (query.isStale) void query.refetch();
+        }}
+      >
+        {t(locale, "waves.submissions.mine")}
+      </MySubmissionsButton>
+    ) : null;
   return (
     <>
-      {(isOpen || hasEntries || query.isError || invalidEntries) && (
-        <MySubmissionsButton
-          onClick={() => {
-            setOpenScope(scope);
-            if (query.isStale) void query.refetch();
-          }}
-        >
-          {t(locale, "waves.submissions.mine")}
-        </MySubmissionsButton>
-      )}
+      {renderLeaderboard ? renderLeaderboard(trigger) : trigger}
       <MySubmissionsDialog
         isOpen={isOpen}
         onClose={() => setOpenScope(null)}

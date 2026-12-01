@@ -32,7 +32,19 @@ jest.mock("@/contexts/CompetitionContext", () => ({
   }),
 }));
 jest.mock("@/helpers/competition-presentation.helpers", () => ({
-  competitionPresentationWave: () => ({ id: "wave" }),
+  ...jest.requireActual("@/helpers/competition-presentation.helpers"),
+  competitionPresentationWave: () => ({
+    id: "wave",
+    participation: {
+      authenticated_user_eligible: false,
+      no_of_applications_allowed_per_participant: null,
+      submission_strategy: null,
+    },
+    voting: {},
+    wave: { type: mockType },
+    metrics: { your_participation_drops_count: null },
+    chat: { authenticated_user_eligible: false, enabled: true },
+  }),
 }));
 jest.mock("@/helpers/competition.helpers", () => ({
   isMultiCompetitionEnabled: () => true,
