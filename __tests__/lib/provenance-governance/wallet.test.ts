@@ -1,21 +1,93 @@
 /**
  * @jest-environment node
  */
-import { hashTypedData } from "viem";
+import {
+  hashTypedData,
+  keccak256,
+  stringToBytes,
+  type Hex,
+  type PublicClient,
+} from "viem";
+import { privateKeyToAccount } from "viem/accounts";
 import { registryPins } from "@/lib/provenance-core/config/registries";
-import { buildGovernanceSafeTxs } from "@/lib/provenance-core/governance";
+import {
+  buildGovernanceSafeTxs,
+  GovernanceCheckError,
+  SafeTxSignatureError,
+} from "@/lib/provenance-core/governance";
 import {
   ensureChain,
   isUserRejection,
   signWithWallet,
 } from "@/lib/provenance-governance/wallet";
 
-const SIGNER = "0x56ec02E81f5Cd36E49cA5382A5f55a00A4906F94";
-const pin = registryPins[1]!;
+// The registry's runtime code stands in for the v1.0.0-beta.1 build the Museum registry runs.
+jest.mock("@/lib/provenance-core/config/builds", () => {
+  const actual = jest.requireActual("@/lib/provenance-core/config/builds");
+  const { keccak256 } = jest.requireActual("viem");
+  return {
+    ...actual,
+    buildForCodeHash: (hash: string | undefined) =>
+      hash === keccak256("0x6001")
+        ? actual.knownBuilds.find(
+            (b: { name: string }) => b.name === "v1.0.0-beta.1"
+          )
+        : undefined,
+  };
+});
 
-/** A wallet that records requests. It signs nothing: the "signature" is a fixed placeholder. */
+// A key made for these tests: the package recovers every signature, so the wallet signs for real.
+const account = privateKeyToAccount(
+  keccak256(stringToBytes("6529.io provenance governance test signer"))
+);
+const SIGNER = account.address;
+const pin = registryPins[0]!;
+
+/** Sepolia as the test Safe and Museum registry stand: owner is the Safe, nonce 19. */
+function mockChain(owners: string[] = [SIGNER]): PublicClient {
+  return {
+    getChainId: async () => 11155111,
+    getBlockNumber: async () => 100n,
+    getCode: async () => "0x6001",
+    readContract: async ({ functionName }: { functionName: string }) => {
+      switch (functionName) {
+        case "owner":
+          return pin.safe;
+        case "pendingOwner":
+          return "0x0000000000000000000000000000000000000000";
+        case "getOwners":
+          return owners;
+        case "nonce":
+          return 19n;
+        case "VERSION":
+          return "1.4.1";
+        default:
+          throw new Error(functionName);
+      }
+    },
+  } as unknown as PublicClient;
+}
+
+/** Signs eth_signTypedData_v4's JSON typed data with the test key. */
+async function signTyped(json: string): Promise<Hex> {
+  const typed = JSON.parse(json);
+  const { EIP712Domain: _domain, ...types } = typed.types;
+  return account.signTypedData({
+    domain: typed.domain,
+    types,
+    primaryType: typed.primaryType,
+    message: typed.message,
+  });
+}
+
+/** A wallet that records requests and signs with the test key, or answers `answer`. */
 function mockWallet(
-  opts: { chain?: number; unknownChain?: boolean; reject?: boolean } = {}
+  opts: {
+    chain?: number;
+    unknownChain?: boolean;
+    reject?: boolean;
+    answer?: string;
+  } = {}
 ) {
   let chain = opts.chain ?? 1;
   const calls: { method: string; params?: unknown }[] = [];
@@ -50,7 +122,7 @@ function mockWallet(
           case "eth_signTypedData_v4":
             if (opts.reject)
               throw Object.assign(new Error("User rejected"), { code: 4001 });
-            return "0xplaceholder";
+            return opts.answer ?? signTyped((params as [string, string])[1]);
           default:
             throw new Error(method);
         }
@@ -88,9 +160,17 @@ describe("signWithWallet", () => {
 
   it("asks for eth_signTypedData_v4 over the SafeTx whose hash the page shows", async () => {
     const w = mockWallet();
-    expect(await signWithWallet(w.provider, SIGNER, pin, g!)).toBe(
-      "0xplaceholder"
+    const signed = await signWithWallet(
+      mockChain(),
+      w.provider,
+      SIGNER,
+      pin,
+      g!
     );
+    expect(signed.check.problems).toEqual([]);
+    expect(signed.check.checked.safeTxHash).toBe(g!.hash);
+    expect(signed.signature).toBe(await account.sign({ hash: g!.hash }));
+    expect(signed.check.decoded.map((c) => c.functionName)).toEqual(["freeze"]);
     const req = w.calls.find((c) => c.method === "eth_signTypedData_v4")!;
     const [signer, json] = req.params as [string, string];
     expect(signer).toBe(SIGNER);
@@ -112,9 +192,42 @@ describe("signWithWallet", () => {
 
   it("reports a declined signature as a rejection", async () => {
     const w = mockWallet({ reject: true });
-    const error = await signWithWallet(w.provider, SIGNER, pin, g!).catch(
-      (e: unknown) => e
-    );
+    const error = await signWithWallet(
+      mockChain(),
+      w.provider,
+      SIGNER,
+      pin,
+      g!
+    ).catch((e: unknown) => e);
     expect(isUserRejection(error)).toBe(true);
+  });
+
+  it("refuses an answer that is not the signer's signature of the SafeTx", async () => {
+    const other = privateKeyToAccount(
+      keccak256(stringToBytes("another test key"))
+    );
+    const w = mockWallet({ answer: await other.sign({ hash: g!.hash }) });
+    const error = await signWithWallet(
+      mockChain(),
+      w.provider,
+      SIGNER,
+      pin,
+      g!
+    ).catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(SafeTxSignatureError);
+  });
+
+  it("sends nothing to sign when the checks find a problem", async () => {
+    const w = mockWallet();
+    const error = await signWithWallet(
+      mockChain(["0x000000000000000000000000000000000000bEEF"]),
+      w.provider,
+      SIGNER,
+      pin,
+      g!
+    ).catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(GovernanceCheckError);
+    expect((error as GovernanceCheckError).check.signerIsSafeOwner).toBe(false);
+    expect(w.calls.map((c) => c.method)).not.toContain("eth_signTypedData_v4");
   });
 });

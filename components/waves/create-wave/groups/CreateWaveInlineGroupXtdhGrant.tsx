@@ -412,10 +412,7 @@ export default function CreateWaveInlineGroupXtdhGrant({
             )}
 
             {!isLoading && !isSearchError && !grants.length && (
-              <p
-                data-group-criteria-card
-                className="tw-m-0 tw-rounded-lg tw-bg-iron-900 tw-p-4 tw-text-sm tw-text-iron-400"
-              >
+              <p className="tw-m-0 tw-py-4 tw-text-sm tw-text-iron-400">
                 No grants matched the selected filters.
               </p>
             )}

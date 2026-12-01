@@ -3,8 +3,7 @@
 import { useAuth } from "@/components/auth/authContext";
 import { useSeizeConnectContext } from "@/components/auth/SeizeConnectContext";
 import { apiUrl } from "@/services/api/api-endpoints";
-import type { DBResponse } from "@/entities/IDBResponse";
-import type { Delegation } from "@/entities/IDelegation";
+import type { ApiWalletDelegationPage } from "@/generated/models/ApiWalletDelegationPage";
 import { fetchUrl } from "@/services/6529api";
 import { useQueries, type UseQueryResult } from "@tanstack/react-query";
 import { useMemo } from "react";
@@ -29,7 +28,7 @@ export type SafeCollectingSetupState =
     };
 
 interface WalletDelegations {
-  readonly rows: readonly Delegation[];
+  readonly rows: Readonly<ApiWalletDelegationPage["data"]>;
   /** When the rows were fetched, used to skip expired delegations. */
   readonly fetchedAtSeconds: number;
 }
@@ -43,7 +42,7 @@ interface CombinedDelegations {
 async function fetchWalletDelegations(
   wallet: string
 ): Promise<WalletDelegations> {
-  const response = await fetchUrl<DBResponse<Delegation>>(
+  const response = await fetchUrl<ApiWalletDelegationPage>(
     apiUrl(`/api/delegations/${wallet}`)
   );
   return {

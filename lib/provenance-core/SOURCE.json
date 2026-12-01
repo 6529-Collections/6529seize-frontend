@@ -1,5 +1,11 @@
 {
   "repository": "6529-Collections/6529-provenance-app",
-  "commit": "512b6629470e06981905f3a94cff3f381d181478",
-  "files": 33
+  "commit": "87df70feabb864a94a1e2e9d312ef9d3c256e8f9",
+  "files": 52,
+  "optionalEntryPointsCopied": [
+    "./iiif",
+    "./lido",
+    "./linked-art",
+    "./premis"
+  ]
 }

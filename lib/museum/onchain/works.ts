@@ -93,7 +93,7 @@ function objectsOfWork(
 }
 
 /** The work an object or a work entity stands for. */
-export function workForEntity(
+function workForEntity(
   view: OnchainMuseumView,
   record: OnchainMuseumRecord
 ): OnchainMuseumRecord | null {
@@ -175,7 +175,7 @@ export function objectRecordsOf(
   return unique([...objects, ...about]);
 }
 
-export interface OnchainRightsView {
+interface OnchainRightsView {
   readonly record: OnchainMuseumRecord;
   readonly status: string | null;
   readonly licence: string | null;
@@ -205,7 +205,7 @@ export function rightsOf(
     });
 }
 
-export interface OnchainWorkImageView {
+interface OnchainWorkImageView {
   readonly image: OnchainWorkImage;
   /**
    * The credit as the Museum records it: the object's credit line, else the
@@ -237,6 +237,34 @@ function documentingMedia(
   return relatedIn(view, record, "documents").filter((item) =>
     isEntity(item, "digital_object")
   );
+}
+
+/** An absolute https URL, or null. */
+function httpsUrl(value: unknown): string | null {
+  if (typeof value !== "string" || !value.startsWith("https://")) return null;
+  try {
+    return new URL(value).href;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The live generator of a generative work: a digital object documenting it
+ * that the Museum describes as an HTML page at an https address (a display
+ * detail in `ext`, `profile.media.source_locator`).
+ */
+export function liveGeneratorOf(
+  view: OnchainMuseumView,
+  record: OnchainMuseumRecord
+): string | null {
+  for (const item of documentingMedia(view, record)) {
+    const media = asRecord(asRecord(museumExt(item)?.["profile"])?.["media"]);
+    if (media?.["media_type"] !== "text/html") continue;
+    const url = httpsUrl(asRecord(media["source_locator"])?.["uri"]);
+    if (url !== null) return url;
+  }
+  return null;
 }
 
 /**

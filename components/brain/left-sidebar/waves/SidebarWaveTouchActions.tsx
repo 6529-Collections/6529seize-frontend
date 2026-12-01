@@ -21,6 +21,8 @@ import {
   useSyncExternalStore,
   type ReactNode,
 } from "react";
+import clsx from "clsx";
+import lift from "./pinnedRowDrag.module.css";
 
 // Material Standard spatial spring, damping ratio 0.9 (mass 1).
 const ROW_SPRING = { type: "spring", stiffness: 500, damping: 40.25 } as const;
@@ -110,7 +112,7 @@ function TouchActions({ waveId, isPinned, children }: Omit<Props, "enabled">) {
       </motion.span>
       <motion.div
         style={{ x }}
-        className="tw-relative tw-bg-[var(--wave-sidebar-background,#000)]"
+        className={clsx("tw-relative", lift["waveSwipeSurface"])}
       >
         {children}
       </motion.div>

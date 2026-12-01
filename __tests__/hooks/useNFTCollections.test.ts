@@ -1,5 +1,6 @@
+import { memeLabCard } from "@/__tests__/fixtures/memeLabFixtures";
 import type { DBResponse } from "@/entities/IDBResponse";
-import type { NFT } from "@/entities/INFT";
+import type { NFT, NFTLite } from "@/entities/INFT";
 import type { NextGenCollection } from "@/entities/INextgen";
 import { useNFTCollections } from "@/hooks/useNFTCollections";
 import { fetchAllPages, fetchUrl } from "@/services/6529api";
@@ -36,14 +37,25 @@ const mockMemes: NFT[] = [
   } as NFT,
 ];
 
-const mockMemeLab: NFT[] = [
+const mockMemeLabCards = [
+  memeLabCard({
+    id: 8,
+    name: "Test MemeLab",
+    media: { image: "memelab-8.jpg" },
+  }),
+];
+
+const mockMemeLab: NFTLite[] = [
   {
     id: 8,
-    contract: "0x4D7fD5A31A56d93fFDEBCc8A1C33c56f9f76d50d",
-    token_id: "8",
+    contract: mockMemeLabCards[0]!.contract,
     name: "Test MemeLab",
     image: "memelab-8.jpg",
-  } as NFT,
+    thumbnail: "",
+    icon: "",
+    scaled: "",
+    animation: "",
+  },
 ];
 
 const mockGradients: NFT[] = [
@@ -58,15 +70,13 @@ const mockGradients: NFT[] = [
 
 const mockNextgenCollections: NextGenCollection[] = [
   {
-    id: "1",
+    id: 1,
     name: "Test NextGen Collection",
-    contract: "0x456",
     description: "Test description",
   } as NextGenCollection,
   {
-    id: "2",
+    id: 2,
     name: "Another NextGen Collection",
-    contract: "0x789",
     description: "Another test description",
   } as NextGenCollection,
 ];
@@ -76,21 +86,13 @@ describe("useNFTCollections", () => {
     jest.clearAllMocks();
 
     // Default mock implementations
-    mockFetchUrl.mockImplementation(async (url) => {
-      if (url.includes("memelab_lite")) {
-        return {
-          count: mockMemeLab.length,
-          data: mockMemeLab,
-        } as DBResponse;
-      }
-
-      return {
-        count: mockMemes.length,
-        data: mockMemes,
-      } as DBResponse;
-    });
-
-    mockFetchAllPages.mockResolvedValue(mockGradients);
+    mockFetchUrl.mockResolvedValue({
+      count: mockMemes.length,
+      data: mockMemes,
+    } as DBResponse);
+    mockFetchAllPages.mockImplementation(async (url) =>
+      url.includes("/api/meme-labs") ? mockMemeLabCards : mockGradients
+    );
 
     mockCommonApiFetch.mockResolvedValue({
       count: mockNextgenCollections.length,
@@ -149,8 +151,9 @@ describe("useNFTCollections", () => {
       expect(mockFetchUrl).toHaveBeenCalledWith(
         "https://api.test.6529.io/api/memes_lite"
       );
-      expect(mockFetchUrl).toHaveBeenCalledWith(
-        "https://api.test.6529.io/api/memelab_lite"
+      expect(mockFetchAllPages).toHaveBeenCalledWith(
+        "https://api.test.6529.io/api/meme-labs?sort_direction=asc",
+        undefined
       );
 
       expect(mockFetchAllPages).toHaveBeenCalledWith(
@@ -330,12 +333,7 @@ describe("useNFTCollections", () => {
     });
 
     it("keeps other NFT metadata when the MemeLab API fails", async () => {
-      mockFetchUrl
-        .mockResolvedValueOnce({
-          count: mockMemes.length,
-          data: mockMemes,
-        } as DBResponse)
-        .mockRejectedValueOnce(new Error("memelab failed"));
+      mockFetchAllPages.mockRejectedValueOnce(new Error("memelab failed"));
 
       const { result } = renderHook(() => useNFTCollections());
 
@@ -351,7 +349,9 @@ describe("useNFTCollections", () => {
     });
 
     it("keeps other NFT metadata when the Gradients API fails", async () => {
-      mockFetchAllPages.mockRejectedValueOnce(new Error("gradients failed"));
+      mockFetchAllPages
+        .mockResolvedValueOnce(mockMemeLabCards)
+        .mockRejectedValueOnce(new Error("gradients failed"));
 
       const { result } = renderHook(() => useNFTCollections());
 
@@ -401,8 +401,8 @@ describe("useNFTCollections", () => {
         expect(result.current.loading).toBe(false);
       });
 
-      expect(mockFetchUrl).toHaveBeenCalledTimes(2);
-      expect(mockFetchAllPages).toHaveBeenCalledTimes(1);
+      expect(mockFetchUrl).toHaveBeenCalledTimes(1);
+      expect(mockFetchAllPages).toHaveBeenCalledTimes(2);
       expect(mockCommonApiFetch).toHaveBeenCalledTimes(1);
     });
 
@@ -460,8 +460,9 @@ describe("useNFTCollections", () => {
         expect(mockFetchUrl).toHaveBeenCalledWith(
           "https://custom-api.example.com/api/memes_lite"
         );
-        expect(mockFetchUrl).toHaveBeenCalledWith(
-          "https://custom-api.example.com/api/memelab_lite"
+        expect(mockFetchAllPages).toHaveBeenCalledWith(
+          "https://custom-api.example.com/api/meme-labs?sort_direction=asc",
+          undefined
         );
         expect(mockFetchAllPages).toHaveBeenCalledWith(
           "https://custom-api.example.com/api/nfts/gradients?&page_size=101"

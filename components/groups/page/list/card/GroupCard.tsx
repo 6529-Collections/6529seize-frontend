@@ -1,6 +1,6 @@
 "use client";
 
-import type { ApiGroupFull } from "@/generated/models/ApiGroupFull";
+import type { ApiGroupDetails } from "@/generated/models/ApiGroupDetails";
 import { ApiRateMatter } from "@/generated/models/ApiRateMatter";
 import { getSafeCssColor } from "@/helpers/css-color.helpers";
 import { getRandomColorWithSeed } from "@/helpers/Helpers";
@@ -17,15 +17,15 @@ export default function GroupCard({
   group,
   userPlaceholder,
 }: {
-  readonly group?: ApiGroupFull | undefined;
+  readonly group?: ApiGroupDetails | undefined;
   readonly userPlaceholder?: string | undefined;
 }) {
   const banner1 =
-    getSafeCssColor(group?.created_by.banner1_color) ??
-    getRandomColorWithSeed(group?.created_by.handle ?? "");
+    getSafeCssColor(group?.created_by?.banner1_color) ??
+    getRandomColorWithSeed(group?.created_by?.handle ?? "");
   const banner2 =
-    getSafeCssColor(group?.created_by.banner2_color) ??
-    getRandomColorWithSeed(group?.created_by.handle ?? "");
+    getSafeCssColor(group?.created_by?.banner2_color) ??
+    getRandomColorWithSeed(group?.created_by?.handle ?? "");
 
   const gradientStyle = {
     background: `linear-gradient(135deg, ${banner1} 0%, ${banner2} 100%)`,

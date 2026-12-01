@@ -1,0 +1,308 @@
+import {
+  compareLocalized,
+  formatDecimalString,
+  formatInteger,
+  formatList,
+} from "@/i18n/format";
+import type { SupportedLocale } from "@/i18n/locales";
+import { t } from "@/i18n/messages";
+import type { MessageKey } from "@/i18n/messages/en-US.complete";
+import {
+  DESCRIPTION_MAX,
+  fitDescription,
+} from "@/app/museum/network/artists/_components/artistData";
+import type {
+  AcquisitionPath,
+  CatalogueAcquisition,
+  CatalogueWork,
+  Funding,
+  PathStep,
+} from "@/lib/museum/catalogue/types";
+import { cardLiveUrl } from "@/components/museum/catalogue/liveFrame";
+import { canonicalUrl } from "@/lib/structured-data/utils";
+
+const WEI_DIGITS = 18;
+
+export const PATH_KEYS: Readonly<Record<AcquisitionPath, MessageKey>> = {
+  gift: "museum.catalogue.acquisitions.path.gift",
+  communityPurchase: "museum.catalogue.acquisitions.path.communityPurchase",
+  memeCardFunding: "museum.catalogue.acquisitions.path.memeCardFunding",
+  openCall: "museum.catalogue.acquisitions.path.openCall",
+};
+
+const SOURCE_KEYS: Readonly<Record<AcquisitionPath, MessageKey>> = {
+  gift: "museum.catalogue.acquisitions.source.gift",
+  communityPurchase: "museum.catalogue.acquisitions.source.communityPurchase",
+  memeCardFunding: "museum.catalogue.acquisitions.source.memeCardFunding",
+  openCall: "museum.catalogue.acquisitions.source.openCall",
+};
+
+export const STEP_KEYS: Readonly<Record<PathStep["step"], MessageKey>> = {
+  proposed: "museum.catalogue.acquisitions.step.proposed",
+  voted: "museum.catalogue.acquisitions.step.voted",
+  accepted: "museum.catalogue.acquisitions.step.accepted",
+  authorized: "museum.catalogue.acquisitions.step.authorized",
+  paid: "museum.catalogue.acquisitions.step.paid",
+  minted: "museum.catalogue.acquisitions.step.minted",
+  received: "museum.catalogue.acquisitions.step.received",
+  title: "museum.catalogue.acquisitions.step.title",
+  accessioned: "museum.catalogue.acquisitions.step.accessioned",
+};
+
+const STEP_ORDER: readonly PathStep["step"][] = [
+  "proposed",
+  "voted",
+  "accepted",
+  "authorized",
+  "paid",
+  "minted",
+  "received",
+  "title",
+  "accessioned",
+];
+
+const DESCRIPTION_PHRASE_KEYS: Readonly<Record<AcquisitionPath, MessageKey>> = {
+  gift: "museum.catalogue.acquisitions.desc.gift",
+  communityPurchase: "museum.catalogue.acquisitions.desc.communityPurchase",
+  memeCardFunding: "museum.catalogue.acquisitions.desc.memeCardFunding",
+  openCall: "museum.catalogue.acquisitions.desc.openCall",
+};
+
+/** "Donor" for a gift, "Seller" for a purchase, "Program" for a Meme Card. */
+export function sourceLabel(
+  locale: SupportedLocale,
+  path: AcquisitionPath | null
+): string {
+  return t(
+    locale,
+    path === null
+      ? "museum.catalogue.acquisitions.source.other"
+      : SOURCE_KEYS[path]
+  );
+}
+
+function timeOf(date: string | null): number | null {
+  if (date === null) return null;
+  const time = Date.parse(date);
+  return Number.isNaN(time) ? null : time;
+}
+
+/** Newest first; undated last; then by accession number, latest first. */
+export function sortNewestFirst(
+  locale: SupportedLocale,
+  acquisitions: readonly CatalogueAcquisition[]
+): CatalogueAcquisition[] {
+  return [...acquisitions].sort((left, right) => {
+    const leftTime = timeOf(left.date);
+    const rightTime = timeOf(right.date);
+    if (leftTime !== rightTime) {
+      if (leftTime === null) return 1;
+      if (rightTime === null) return -1;
+      return rightTime - leftTime;
+    }
+    const byNumber = compareLocalized(
+      locale,
+      right.accessionNumber ?? "",
+      left.accessionNumber ?? ""
+    );
+    return byNumber || compareLocalized(locale, left.title, right.title);
+  });
+}
+
+/** The steps the records establish, in the order a work travels them. */
+export function orderedSteps(steps: readonly PathStep[]): PathStep[] {
+  return [...steps]
+    .filter((step) => STEP_ORDER.includes(step.step))
+    .sort(
+      (left, right) =>
+        STEP_ORDER.indexOf(left.step) - STEP_ORDER.indexOf(right.step)
+    );
+}
+
+/**
+ * Up to `limit` works that can show a thumbnail, for an index card's
+ * strip: a verified still, or a generative work's live frame.
+ */
+export function thumbnailWorks(
+  works: readonly CatalogueWork[],
+  limit = 4
+): CatalogueWork[] {
+  return works
+    .filter((work) => work.image !== null || cardLiveUrl(work) !== null)
+    .slice(0, limit);
+}
+
+/**
+ * An amount in wei as ETH, "1.25" for "1250000000000000000", rounded half
+ * up to `fractionDigits` places with trailing zeros dropped. Null for
+ * anything that is not a whole, non-negative number of wei.
+ */
+export function formatEthFromWei(
+  locale: SupportedLocale,
+  wei: string | null,
+  fractionDigits = 4
+): string | null {
+  if (wei === null || !/^\d+$/u.test(wei.trim())) return null;
+  const value = BigInt(wei.trim());
+  const unit = 10n ** BigInt(WEI_DIGITS - fractionDigits);
+  const rounded = (value + unit / 2n) / unit;
+  const scale = 10n ** BigInt(fractionDigits);
+  const whole = (rounded / scale).toString();
+  const fraction = (rounded % scale)
+    .toString()
+    .padStart(fractionDigits, "0")
+    .replace(/0+$/u, "");
+  if (rounded === 0n && value > 0n) {
+    // Smaller than the rounding step: show it in full rather than as zero.
+    const exact = value
+      .toString()
+      .padStart(WEI_DIGITS, "0")
+      .replace(/0+$/u, "");
+    return formatDecimalString(locale, `0.${exact}`);
+  }
+  return formatDecimalString(
+    locale,
+    fraction === "" ? whole : `${whole}.${fraction}`
+  );
+}
+
+/** Whether a funding record establishes anything to show. */
+export function hasFunding(funding: Funding | null): funding is Funding {
+  return (
+    funding !== null &&
+    (funding.contributors !== null ||
+      funding.totalWei !== null ||
+      funding.priceWei !== null ||
+      funding.funders.length > 0 ||
+      funding.memeCard !== null)
+  );
+}
+
+export function yearOf(date: string | null): string | null {
+  const year = date === null ? undefined : /^(\d{4})/u.exec(date)?.[1];
+  return year ?? null;
+}
+
+function worksPhrase(locale: SupportedLocale, count: number): string {
+  if (count === 0)
+    return t(locale, "museum.catalogue.acquisitions.desc.worksUncounted");
+  if (count === 1)
+    return t(locale, "museum.catalogue.acquisitions.desc.worksCountOne");
+  return t(locale, "museum.catalogue.acquisitions.desc.worksCount", {
+    count: formatInteger(locale, count),
+  });
+}
+
+/**
+ * "Title: a gift of 3 works by A and B to the 6529 Network Museum in 2026.
+ * Accession number 6529NM.2026.001." Long artist lists shorten to "A, B and
+ * others"; the accession sentence goes first when the text runs long.
+ */
+export function acquisitionDescription(
+  locale: SupportedLocale,
+  acquisition: CatalogueAcquisition
+): string {
+  const names = acquisition.artists.map((artist) => artist.label);
+  const year = yearOf(acquisition.date);
+  const works = worksPhrase(locale, acquisition.works.length);
+  const artistVariants: (string | null)[] =
+    names.length === 0
+      ? [null]
+      : [
+          formatList(locale, names),
+          ...[2, 1]
+            .filter((count) => count < names.length)
+            .map((count) =>
+              t(locale, "museum.catalogue.acquisitions.desc.artistsMore", {
+                names: names.slice(0, count).join(", "),
+              })
+            ),
+        ];
+  const sentences = artistVariants.map((artists) => {
+    const what =
+      artists === null
+        ? works
+        : t(locale, "museum.catalogue.acquisitions.desc.by", {
+            works,
+            artists,
+          });
+    const phrase = t(
+      locale,
+      acquisition.path === null
+        ? "museum.catalogue.acquisitions.desc.other"
+        : DESCRIPTION_PHRASE_KEYS[acquisition.path],
+      { what }
+    );
+    return year === null
+      ? t(locale, "museum.catalogue.acquisitions.desc.sentence", {
+          title: acquisition.title,
+          phrase,
+        })
+      : t(locale, "museum.catalogue.acquisitions.desc.sentenceYear", {
+          title: acquisition.title,
+          phrase,
+          year,
+        });
+  });
+  const accession =
+    acquisition.accessionNumber === null
+      ? null
+      : t(locale, "museum.catalogue.acquisitions.desc.accession", {
+          accession: acquisition.accessionNumber,
+        });
+  // Fullest last: every sentence alone, then each with its accession number.
+  const ordered = [...sentences].reverse();
+  const candidates = [
+    ...ordered,
+    ...(accession === null
+      ? []
+      : ordered.map((sentence) => `${sentence} ${accession}`)),
+  ];
+  const fitting = candidates.filter((item) => item.length <= DESCRIPTION_MAX);
+  return fitDescription(fitting.length === 0 ? candidates : fitting);
+}
+
+/** schema.org Collection for an acquisition page. */
+export function acquisitionJsonLd(
+  acquisition: CatalogueAcquisition
+): Record<string, unknown> {
+  return {
+    "@context": "https://schema.org",
+    "@type": "Collection",
+    name: acquisition.title,
+    url: canonicalUrl(acquisition.href),
+    ...(acquisition.accessionNumber === null
+      ? {}
+      : { identifier: acquisition.accessionNumber }),
+    ...(acquisition.works.length === 0
+      ? {}
+      : {
+          hasPart: acquisition.works.map((work) => ({
+            "@type": "VisualArtwork",
+            name: work.title,
+            url: canonicalUrl(work.href),
+          })),
+        }),
+  };
+}
+
+/**
+ * For an acquisition with no status word whose works' own records state
+ * that a program selected them and they are not yet minted: "16 works
+ * selected, not yet minted or accessioned". Only those works are counted.
+ */
+export function selectedWorksNote(
+  locale: SupportedLocale,
+  acquisition: Pick<CatalogueAcquisition, "status" | "works">
+): string | null {
+  if (acquisition.status !== null) return null;
+  const count = acquisition.works.filter(
+    (work) => work.status === null && work.selectedUnminted
+  ).length;
+  if (count === 0) return null;
+  return count === 1
+    ? t(locale, "museum.catalogue.acquisitions.selectedWorksOne")
+    : t(locale, "museum.catalogue.acquisitions.selectedWorks", {
+        count: formatInteger(locale, count),
+      });
+}

@@ -1,5 +1,4 @@
 import TheMemesMint from "@/components/the-memes/TheMemesMint";
-import type { ApiMemesExtendedData } from "@/generated/models/ApiMemesExtendedData";
 import { render, screen } from "@testing-library/react";
 import { renderToString } from "react-dom/server";
 
@@ -59,7 +58,7 @@ const nft = {
   compressed_animation: "https://cdn.example/scaledx750/123.MP4",
   metadata: { animation_url: "https://arweave.net/first-film" },
   mint_date: null,
-} as ApiMemesExtendedData;
+};
 
 beforeEach(() => {
   jest.clearAllMocks();

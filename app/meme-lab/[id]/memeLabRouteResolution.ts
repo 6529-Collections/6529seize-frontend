@@ -1,12 +1,9 @@
-import { apiUrl } from "@/services/api/api-endpoints";
-import { MEMELAB_CONTRACT } from "@/constants/constants";
-import type { DBResponse } from "@/entities/IDBResponse";
-import type { BaseNFT } from "@/entities/INFT";
-import { fetchUrl } from "@/services/6529api";
+import type { ApiMemeLab } from "@/generated/models/ApiMemeLab";
+import { fetchMemeLabs } from "@/services/api/meme-labs";
 import { cache } from "react";
 
 type MemeLabRouteResolution =
-  | { readonly kind: "published"; readonly nft: BaseNFT }
+  | { readonly kind: "published"; readonly nft: ApiMemeLab }
   | { readonly kind: "missing" }
   | { readonly kind: "unavailable" };
 
@@ -22,9 +19,8 @@ export const resolveMemeLabRoute = cache(
     }
 
     try {
-      const params = new URLSearchParams({ contract: MEMELAB_CONTRACT, id });
-      const response = await fetchUrl<DBResponse<BaseNFT>>(
-        apiUrl(`/api/nfts_memelab?${params.toString()}`),
+      const response = await fetchMemeLabs(
+        { id: numericId },
         { cache: "no-store" }
       );
       if (!Array.isArray(response.data)) {

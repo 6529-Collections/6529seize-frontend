@@ -1,13 +1,15 @@
 "use client";
 
 import { QueryKey } from "@/components/react-query-wrapper/ReactQueryWrapper";
-import type { NFTLite } from "@/components/user/settings/UserSettingsImgSelectMeme";
-import type { NextGenCollection } from "@/entities/INextgen";
+import type { ApiMemesLitePage } from "@/generated/models/ApiMemesLitePage";
+import type { ApiNextgenCollectionsPage } from "@/generated/models/ApiNextgenCollectionsPage";
 import type { Transaction } from "@/entities/ITransaction";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
 import type { Page } from "@/helpers/Types";
 import { DEFAULT_LOCALE, type SupportedLocale } from "@/i18n/locales";
 import { commonApiFetch } from "@/services/api/common-api";
+import { toMemeLabNftLite } from "@/services/api/meme-lab-card";
+import { fetchAllMemeLabs } from "@/services/api/meme-labs";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useMemo } from "react";
@@ -170,12 +172,7 @@ export default function UserPageStatsActivityWallet({
   const { isFetching: isFirstLoadingMemes, data: memes } = useQuery({
     queryKey: [QueryKey.MEMES_LITE],
     queryFn: async () => {
-      const memesResponse = await commonApiFetch<{
-        count: number;
-        data: NFTLite[];
-        next: string | null;
-        page: number;
-      }>({
+      const memesResponse = await commonApiFetch<ApiMemesLitePage>({
         endpoint: "memes_lite",
       });
       return memesResponse.data;
@@ -184,30 +181,19 @@ export default function UserPageStatsActivityWallet({
 
   const { isFetching: isFirstLoadingMemeLab, data: memeLab } = useQuery({
     queryKey: [QueryKey.MEMELAB_LITE],
-    queryFn: async () => {
-      const memeLabResponse = await commonApiFetch<{
-        count: number;
-        data: NFTLite[];
-        next: string | null;
-        page: number;
-      }>({
-        endpoint: "memelab_lite",
-      });
-      return memeLabResponse.data;
-    },
+    queryFn: async ({ signal }) =>
+      (await fetchAllMemeLabs({ sort_direction: "asc" }, { signal })).map(
+        (card) => ({ ...toMemeLabNftLite(card), artist: card.artist })
+      ),
   });
 
   const { data: nextgenCollections } = useQuery({
     queryKey: [QueryKey.NEXTGEN_COLLECTIONS],
     queryFn: async () => {
-      const nextgenCollectionsResponse = await commonApiFetch<{
-        count: number;
-        page: number;
-        next: string | null;
-        data: NextGenCollection[];
-      }>({
-        endpoint: "nextgen/collections",
-      });
+      const nextgenCollectionsResponse =
+        await commonApiFetch<ApiNextgenCollectionsPage>({
+          endpoint: "nextgen/collections",
+        });
       return nextgenCollectionsResponse.data;
     },
   });

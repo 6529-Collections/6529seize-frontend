@@ -173,10 +173,12 @@ describe("buildOnchainMuseumView", () => {
   });
 
   it("groups texts by folder and names what they are about", () => {
+    // policies/README.md is a folder's guide, so it sits with the working
+    // documents rather than with the policies it lists.
     const document = record("6529NM-DOC-0001");
     expect(view.textGroupOf(document)).toMatchObject({
-      kind: "policies",
-      heading: "texts:policies",
+      kind: "documentation",
+      heading: "texts:documentation",
     });
     expect(worksAbout(view, document)).toEqual([]);
     expect(

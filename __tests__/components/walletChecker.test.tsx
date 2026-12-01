@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import WalletChecker from "@/components/delegation/walletChecker/WalletChecker";
-import type { WalletConsolidation } from "@/entities/IDelegation";
+import type { ApiConsolidationRegistration } from "@/generated/models/ApiConsolidationRegistration";
 import { fetchUrl } from "@/services/6529api";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import React from "react";
@@ -184,18 +184,21 @@ function pair(
   wallet2: string,
   confirmed: boolean,
   block = 100
-): WalletConsolidation {
+): ApiConsolidationRegistration {
   return {
+    created_at: "2025-01-01T00:00:00.000Z",
     block,
     wallet1,
     wallet1_display: DISPLAYS[wallet1.toLowerCase()] ?? wallet1,
+    wallet1_registered_at: null,
     wallet2,
     wallet2_display: DISPLAYS[wallet2.toLowerCase()] ?? wallet2,
+    wallet2_registered_at: null,
     confirmed,
   };
 }
 
-function involves(row: WalletConsolidation, wallet: string) {
+function involves(row: ApiConsolidationRegistration, wallet: string) {
   return (
     row.wallet1.toLowerCase() === wallet.toLowerCase() ||
     row.wallet2.toLowerCase() === wallet.toLowerCase()
@@ -214,7 +217,7 @@ function countShowIncompleteCalls(wallet: string) {
 }
 
 function mockConsolidationApi(options: {
-  rowsFor(wallet: string): WalletConsolidation[];
+  rowsFor(wallet: string): ApiConsolidationRegistration[];
   resolved?: string[];
   resolvedAfter?: Promise<void>;
   failing?: string[];

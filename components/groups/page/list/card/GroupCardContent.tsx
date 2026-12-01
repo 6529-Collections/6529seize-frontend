@@ -1,6 +1,6 @@
 "use client";
 
-import type { ApiGroupFull } from "@/generated/models/ApiGroupFull";
+import type { ApiGroupDetails } from "@/generated/models/ApiGroupDetails";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import GroupCardConfigs from "./GroupCardConfigs";
@@ -8,7 +8,7 @@ import GroupCardConfigs from "./GroupCardConfigs";
 export default function GroupCardContent({
   group,
 }: {
-  readonly group?: ApiGroupFull | undefined;
+  readonly group?: ApiGroupDetails | undefined;
 }) {
   const locale = useBrowserLocale();
 

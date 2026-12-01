@@ -1493,55 +1493,15 @@
       "classification": "crawlable",
       "family": "museum-publication"
     },
-    "/museum/network-onchain": {
-      "classification": "exempt",
-      "exemptReason": "Unlinked noindex test preview of the Network Museum read from the Sepolia ProvenanceRegistry and IPFS; covered by the manual museum-onchain-preview pack, not route sampling."
-    },
-    "/museum/network-onchain/records/[subjectId]": {
-      "classification": "exempt",
-      "exemptReason": "Unlinked noindex test preview of the Network Museum read from the Sepolia ProvenanceRegistry and IPFS; covered by the manual museum-onchain-preview pack, not route sampling."
-    },
-    "/museum/network-onchain/texts": {
-      "classification": "exempt",
-      "exemptReason": "Unlinked noindex test preview of the Network Museum read from the Sepolia ProvenanceRegistry and IPFS; covered by the manual museum-onchain-preview pack, not route sampling."
-    },
     "/museum/network/about": {
       "classification": "crawlable",
       "family": "museum-publication"
     },
-    "/museum/network/about/governance": {
-      "classification": "crawlable",
-      "family": "museum-publication"
-    },
-    "/museum/network/about/governance/[decisionId]": {
+    "/museum/network/about/[slug]": {
       "classification": "fixture",
-      "family": "museum-publication",
       "fixtureOmissions": {
-        "staging": "No fixture has been selected from the published entity or legacy-alias catalog for this route; publication-specific IDs must be qualified before use.",
-        "production": "No fixture has been selected from the published entity or legacy-alias catalog for this route; publication-specific IDs must be qualified before use."
-      }
-    },
-    "/museum/network/accessions": {
-      "classification": "crawlable",
-      "family": "museum-publication"
-    },
-    "/museum/network/accessions/[accessionId]": {
-      "classification": "fixture",
-      "family": "museum-publication",
-      "fixtureOmissions": {
-        "staging": "No fixture has been selected from the published entity or legacy-alias catalog for this route; publication-specific IDs must be qualified before use.",
-        "production": "No fixture has been selected from the published entity or legacy-alias catalog for this route; publication-specific IDs must be qualified before use."
-      }
-    },
-    "/museum/network/acquisition-programs": {
-      "classification": "crawlable",
-      "family": "museum-publication"
-    },
-    "/museum/network/acquisition-programs/[slug]": {
-      "classification": "fixture",
-      "fixture": {
-        "staging": "/museum/network/acquisition-programs/keys-and-gates",
-        "production": "/museum/network/acquisition-programs/keys-and-gates"
+        "staging": "release 2 files no text under About; release 3 does",
+        "production": "release 2 files no text under About; release 3 does"
       },
       "family": "museum-publication"
     },
@@ -1552,8 +1512,8 @@
     "/museum/network/acquisitions/[slug]": {
       "classification": "fixture",
       "fixture": {
-        "staging": "/museum/network/acquisitions/keys-and-gates",
-        "production": "/museum/network/acquisitions/keys-and-gates"
+        "staging": "/museum/network/acquisitions/the-system-in-seven-states",
+        "production": "/museum/network/acquisitions/the-system-in-seven-states"
       },
       "family": "museum-publication"
     },
@@ -1573,239 +1533,63 @@
       "classification": "crawlable",
       "family": "museum-publication"
     },
-    "/museum/network/collections": {
+    "/museum/network/decisions": {
       "classification": "crawlable",
       "family": "museum-publication"
     },
-    "/museum/network/collections/[slug]": {
-      "classification": "fixture",
-      "family": "museum-publication",
-      "fixtureOmissions": {
-        "staging": "No fixture has been selected from the published entity or legacy-alias catalog for this route; publication-specific IDs must be qualified before use.",
-        "production": "No fixture has been selected from the published entity or legacy-alias catalog for this route; publication-specific IDs must be qualified before use."
-      }
-    },
-    "/museum/network/gifts/[accessionId]": {
-      "classification": "fixture",
-      "family": "museum-publication",
-      "fixtureOmissions": {
-        "staging": "No fixture has been selected from the published entity or legacy-alias catalog for this route; publication-specific IDs must be qualified before use.",
-        "production": "No fixture has been selected from the published entity or legacy-alias catalog for this route; publication-specific IDs must be qualified before use."
-      }
-    },
-    "/museum/network/governance": {
-      "classification": "crawlable",
-      "family": "museum-publication"
-    },
-    "/museum/network/governance/[decisionId]": {
-      "classification": "fixture",
-      "family": "museum-publication",
-      "fixtureOmissions": {
-        "staging": "No fixture has been selected from the published entity or legacy-alias catalog for this route; publication-specific IDs must be qualified before use.",
-        "production": "No fixture has been selected from the published entity or legacy-alias catalog for this route; publication-specific IDs must be qualified before use."
-      }
-    },
-    "/museum/network/methodology": {
-      "classification": "crawlable",
-      "family": "museum-publication"
-    },
-    "/museum/network/methodology/data-architecture": {
-      "classification": "crawlable",
-      "family": "museum-publication"
-    },
-    "/museum/network/methodology/data-architecture/[slug]": {
+    "/museum/network/decisions/[id]": {
       "classification": "fixture",
       "fixture": {
-        "staging": "/museum/network/methodology/data-architecture/casey-reas-implementation",
-        "production": "/museum/network/methodology/data-architecture/casey-reas-implementation"
+        "staging": "/museum/network/decisions/1296797",
+        "production": "/museum/network/decisions/1296797"
       },
       "family": "museum-publication"
     },
-    "/museum/network/objects/[objectId]": {
-      "classification": "fixture",
-      "fixture": {
-        "staging": "/museum/network/objects/6529NM.2026.001.01",
-        "production": "/museum/network/objects/6529NM.2026.001.01"
-      },
+    "/museum/network/essays": {
+      "classification": "crawlable",
       "family": "museum-publication"
     },
-    "/museum/network/organizations": {
-      "classification": "crawlable",
+    "/museum/network/essays/[slug]": {
+      "classification": "fixture",
+      "fixture": {
+        "staging": "/museum/network/essays/a-field-of-practice",
+        "production": "/museum/network/essays/a-field-of-practice"
+      },
       "family": "museum-publication"
     },
     "/museum/network/organizations/[slug]": {
       "classification": "fixture",
-      "family": "museum-publication",
-      "fixtureOmissions": {
-        "staging": "No fixture has been selected from the published entity or legacy-alias catalog for this route; publication-specific IDs must be qualified before use.",
-        "production": "No fixture has been selected from the published entity or legacy-alias catalog for this route; publication-specific IDs must be qualified before use."
-      }
-    },
-    "/museum/network/programs": {
-      "classification": "crawlable",
-      "family": "museum-publication"
-    },
-    "/museum/network/programs/[programId]": {
-      "classification": "fixture",
-      "family": "museum-publication",
-      "fixtureOmissions": {
-        "staging": "No fixture has been selected from the published entity or legacy-alias catalog for this route; publication-specific IDs must be qualified before use.",
-        "production": "No fixture has been selected from the published entity or legacy-alias catalog for this route; publication-specific IDs must be qualified before use."
-      }
-    },
-    "/museum/network/projects": {
-      "classification": "crawlable",
-      "family": "museum-publication"
-    },
-    "/museum/network/projects/[slug]": {
-      "classification": "fixture",
       "fixture": {
-        "staging": "/museum/network/projects/century",
-        "production": "/museum/network/projects/century"
+        "staging": "/museum/network/organizations/magnum-photos",
+        "production": "/museum/network/organizations/magnum-photos"
       },
       "family": "museum-publication"
     },
-    "/museum/network/projects/[slug]/system": {
+    "/museum/network/policies/[slug]": {
       "classification": "fixture",
-      "fixture": {
-        "staging": "/museum/network/projects/century/system",
-        "production": "/museum/network/projects/century/system"
-      },
-      "family": "museum-publication"
-    },
-    "/museum/network/research": {
-      "classification": "crawlable",
-      "family": "museum-publication"
-    },
-    "/museum/network/research/[slug]": {
-      "classification": "fixture",
-      "family": "museum-publication",
       "fixtureOmissions": {
-        "staging": "No fixture has been selected from the published entity or legacy-alias catalog for this route; publication-specific IDs must be qualified before use.",
-        "production": "No fixture has been selected from the published entity or legacy-alias catalog for this route; publication-specific IDs must be qualified before use."
-      }
-    },
-    "/museum/network/research/data-architecture": {
-      "classification": "crawlable",
-      "family": "museum-publication"
-    },
-    "/museum/network/research/data-architecture/[slug]": {
-      "classification": "fixture",
-      "fixture": {
-        "staging": "/museum/network/research/data-architecture/casey-reas-implementation",
-        "production": "/museum/network/research/data-architecture/casey-reas-implementation"
+        "staging": "A policy has a page only once a recorded decision adopts it; no decision in the registry's published releases adopts one yet.",
+        "production": "A policy has a page only once a recorded decision adopts it; no decision in the registry's published releases adopts one yet."
       },
       "family": "museum-publication"
     },
-    "/museum/network/research/institutional-practice": {
+    "/museum/network/search": {
       "classification": "crawlable",
       "family": "museum-publication"
     },
-    "/museum/network/research/institutional-practice/[slug]": {
+    "/museum/network/series/[slug]": {
       "classification": "fixture",
       "fixture": {
-        "staging": "/museum/network/research/institutional-practice/tate",
-        "production": "/museum/network/research/institutional-practice/tate"
+        "staging": "/museum/network/series/century",
+        "production": "/museum/network/series/century"
       },
-      "family": "museum-publication"
-    },
-    "/museum/network/research/institutional-practice/adjacent-practice": {
-      "classification": "crawlable",
-      "family": "museum-publication"
-    },
-    "/museum/network/research/institutional-practice/sources": {
-      "classification": "crawlable",
-      "family": "museum-publication"
-    },
-    "/museum/network/research/rights": {
-      "classification": "crawlable",
-      "family": "museum-publication"
-    },
-    "/museum/network/research/rights/[expressionId]": {
-      "classification": "fixture",
-      "family": "museum-publication",
-      "fixtureOmissions": {
-        "staging": "No fixture has been selected from the published entity or legacy-alias catalog for this route; publication-specific IDs must be qualified before use.",
-        "production": "No fixture has been selected from the published entity or legacy-alias catalog for this route; publication-specific IDs must be qualified before use."
-      }
-    },
-    "/museum/network/research/rights/artists": {
-      "classification": "crawlable",
-      "family": "museum-publication"
-    },
-    "/museum/network/research/rights/collectors": {
-      "classification": "crawlable",
-      "family": "museum-publication"
-    },
-    "/museum/network/research/scholarship-and-writing": {
-      "classification": "crawlable",
-      "family": "museum-publication"
-    },
-    "/museum/network/research/sources-and-chronology": {
-      "classification": "crawlable",
-      "family": "museum-publication"
-    },
-    "/museum/network/rights": {
-      "classification": "crawlable",
-      "family": "museum-publication"
-    },
-    "/museum/network/rights/[expressionId]": {
-      "classification": "fixture",
-      "family": "museum-publication",
-      "fixtureOmissions": {
-        "staging": "No fixture has been selected from the published entity or legacy-alias catalog for this route; publication-specific IDs must be qualified before use.",
-        "production": "No fixture has been selected from the published entity or legacy-alias catalog for this route; publication-specific IDs must be qualified before use."
-      }
-    },
-    "/museum/network/rights/artists": {
-      "classification": "crawlable",
-      "family": "museum-publication"
-    },
-    "/museum/network/rights/collectors": {
-      "classification": "crawlable",
-      "family": "museum-publication"
-    },
-    "/museum/network/stories": {
-      "classification": "crawlable",
-      "family": "museum-publication"
-    },
-    "/museum/network/stories/a-field-of-practice": {
-      "classification": "crawlable",
-      "family": "museum-publication"
-    },
-    "/museum/network/stories/a-field-of-practice/[slug]": {
-      "classification": "fixture",
-      "fixture": {
-        "staging": "/museum/network/stories/a-field-of-practice/tate",
-        "production": "/museum/network/stories/a-field-of-practice/tate"
-      },
-      "family": "museum-publication"
-    },
-    "/museum/network/stories/a-field-of-practice/adjacent-practice": {
-      "classification": "crawlable",
-      "family": "museum-publication"
-    },
-    "/museum/network/stories/a-field-of-practice/sources": {
-      "classification": "crawlable",
-      "family": "museum-publication"
-    },
-    "/museum/network/stories/scholarship-and-writing": {
-      "classification": "crawlable",
-      "family": "museum-publication"
-    },
-    "/museum/network/stories/source-and-chronology": {
-      "classification": "crawlable",
-      "family": "museum-publication"
-    },
-    "/museum/network/works": {
-      "classification": "crawlable",
       "family": "museum-publication"
     },
     "/museum/network/works/[workId]": {
       "classification": "fixture",
       "fixture": {
-        "staging": "/museum/network/works/6529NM-W-0008",
-        "production": "/museum/network/works/6529NM-W-0008"
+        "staging": "/museum/network/works/6529NM-W-0001",
+        "production": "/museum/network/works/6529NM-W-0001"
       },
       "family": "museum-publication"
     },

@@ -39,7 +39,8 @@ export async function dragPinnedChat(
   page: Page,
   source: Locator,
   target: Locator,
-  touch = false
+  touch = false,
+  onLift?: () => Promise<void>
 ) {
   await source.scrollIntoViewIfNeeded();
   await target.scrollIntoViewIfNeeded();
@@ -55,6 +56,10 @@ export async function dragPinnedChat(
     await page.mouse.move(x, startY);
     await page.mouse.down();
     try {
+      if (onLift) {
+        await page.mouse.move(x, startY + Math.sign(endY - startY) * 8);
+        await onLift();
+      }
       await page.mouse.move(x, endY, { steps: 12 });
     } finally {
       await page.mouse.up();
@@ -69,7 +74,11 @@ export async function dragPinnedChat(
       touchPoints: [{ x, y: startY }],
     });
     // Hold past the gesture's activation delay before moving vertically.
-    await new Promise((resolve) => setTimeout(resolve, 250));
+    if (onLift) {
+      await onLift();
+    } else {
+      await new Promise((resolve) => setTimeout(resolve, 250));
+    }
     for (let step = 1; step <= 12; step++) {
       await client.send("Input.dispatchTouchEvent", {
         type: "touchMove",

@@ -67,6 +67,19 @@ Only `https://` URLs match. Host must be apex or `www`.
 - Transient NFT: `https://transient.xyz/nfts/ethereum/{contract}/{tokenId}`
 - Transient mint: `https://transient.xyz/mint/{slugOrId}`
 
+### Unavailable marketplace previews
+
+When artwork cannot be loaded, a compact link card keeps the known NFT title,
+readable original URL, and Open link and Copy link actions. If no title is
+available, supported Ethereum token URLs show the marketplace, exact token ID,
+chain and shortened contract address. Listing IDs are not presented as token IDs.
+Preview unavailable appears once as secondary information rather than occupying
+an empty image frame. Cached artwork continues to use its normal image card.
+Foundation previews do not request Open Graph enrichment from the closed
+marketplace. Other marketplaces retain their existing enrichment fallback;
+known titles survive a failed enrichment request. On narrow screens, link actions
+move below the identity text. The same fallback works in chat and compact cards.
+
 ### Art Blocks
 
 - `https://artblocks.io/token/{tokenId}`

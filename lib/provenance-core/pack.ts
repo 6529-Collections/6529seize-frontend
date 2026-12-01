@@ -1,8 +1,10 @@
-// Copied from 6529-Collections/6529-provenance-app src/pack.ts at commit 512b6629470e06981905f3a94cff3f381d181478.
+// Copied from 6529-Collections/6529-provenance-app src/pack.ts at commit 87df70feabb864a94a1e2e9d312ef9d3c256e8f9.
 // Do not edit here: change the package and run ops/scripts/sync-provenance-core.mjs.
 // Replaced by @6529-collections/provenance-core from npm once that is published.
+// SPDX-License-Identifier: Apache-2.0
 import { size } from "viem";
 import { encodeAction, type Action, type RecordInput, type ReleaseInput } from "./actions";
+import { freezeDeep } from "./freeze";
 import type { PlannedTx } from "./simulate";
 
 export interface Measured {
@@ -12,7 +14,7 @@ export interface Measured {
 }
 
 /**
- * Runs `candidate` after `prefix`, on the chain, with the budget as its gas limit. In the app it
+ * Runs `candidate` after `prefix`, on the chain, with the budget as its gas limit. In planPublish it
  * is an eth_simulateV1 run of the whole prefix plus the candidate; the tests pass a model. A
  * candidate fits when it succeeds at that limit: under Glamsterdam a transaction can fail at a
  * limit above its gas used, because the limit also funds state gas.
@@ -39,7 +41,7 @@ export interface ReleasePlanInput {
   /**
    * Limits of the sending wallet, applied to each publish call before gas is measured: calldata
    * bytes and records per call. 6529 Desktop's forwarded browser wallets carry at most 10 KiB of
-   * calldata, about 15 records.
+   * calldata: 17 Museum records with labels of about 60 bytes (vectors/publish-limits.json).
    */
   limits?: CallLimits;
 }
@@ -87,8 +89,30 @@ const MAX_TRIES_PER_TX = 8;
  * guesses a count from the gas per record measured so far, measures it, and narrows between
  * the largest count that fit and the smallest that did not. It accepts a count once it uses
  * 90% of the budget, the two bounds meet, or it has measured 8 candidates.
+ *
+ * The target, records, pre-actions and limits are copied before the first measurement, and each
+ * candidate is frozen before it is measured. A returned transaction holds the very candidate that
+ * was measured, never one built again from the caller's input after an await.
  */
-export async function planRelease(input: ReleasePlanInput, measure: Measure): Promise<PackedTx[]> {
+export async function planRelease(given: ReleasePlanInput, measure: Measure): Promise<PackedTx[]> {
+  const copied: ReleasePlanInput = structuredClone({
+    target: given.target,
+    preActions: given.preActions ?? [],
+    records: given.records,
+    seal: given.seal,
+    budget: given.budget,
+    sender: given.sender,
+    ...(given.perRecordGuess === undefined ? {} : { perRecordGuess: given.perRecordGuess }),
+    ...(given.limits
+      ? {
+          limits: {
+            maxCalldataBytes: given.limits.maxCalldataBytes,
+            maxRecordsPerCall: given.limits.maxRecordsPerCall,
+          },
+        }
+      : {}),
+  });
+  const input: ReleasePlanInput = { ...freezeDeep(copied), onProgress: given.onProgress };
   const { target, records, budget, sender } = input;
   const releaseId = target.releaseId;
   const sealCount = (target.kind === "existing" ? target.recordsSoFar : 0) + records.length;
@@ -98,7 +122,8 @@ export async function planRelease(input: ReleasePlanInput, measure: Measure): Pr
   const out: PackedTx[] = [];
   const prefix = () => out.map((t) => ({ actions: t.actions }));
 
-  const accept = async (actions: Action[], n: number) => {
+  const accept = async (given: Action[], n: number) => {
+    const actions = freezeDeep(given);
     const r = await measure(prefix(), { actions });
     if (!r.ok)
       throw new PlanError(
@@ -131,19 +156,22 @@ export async function planRelease(input: ReleasePlanInput, measure: Measure): Pr
         { kind: "publish", releaseId, records: records.slice(i, i + count) },
       ];
       if (sender === "safe" && input.seal && i + count === records.length) actions.push(sealAction);
-      return actions;
+      return freezeDeep(actions);
     };
 
     let fit = 0;
     let fitGas = 0n;
+    let fitActions: Action[] = [];
     let over = remaining + 1;
     let count = clamp(Number(budget / (perRecord > 0n ? perRecord : 1n)), 1, remaining);
     for (let tries = 0; tries < MAX_TRIES_PER_TX; tries++) {
       input.onProgress?.(`Transaction ${out.length + 1}: measuring ${count} records`);
-      const r = await measure(prefix(), { actions: build(count) });
+      const candidate = build(count);
+      const r = await measure(prefix(), { actions: candidate });
       if (r.ok && r.gasUsed <= budget) {
         fit = count;
         fitGas = r.gasUsed;
+        fitActions = candidate;
         if (count >= 2) perRecord = r.gasUsed / BigInt(count);
       } else {
         if (!r.ok && count === 1) {
@@ -161,7 +189,7 @@ export async function planRelease(input: ReleasePlanInput, measure: Measure): Pr
       count = clamp(count, fit + 1, over - 1);
     }
     if (fit === 0) throw new PlanError(`Record ${i + 1} alone does not fit in ${budget} gas.`);
-    out.push({ actions: build(fit), gasUsed: fitGas, records: fit });
+    out.push({ actions: fitActions, gasUsed: fitGas, records: fit });
     i += fit;
   }
 

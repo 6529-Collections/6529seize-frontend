@@ -6,6 +6,7 @@ import { useQuery } from "@tanstack/react-query";
 import { QueryKey } from "@/components/react-query-wrapper/ReactQueryWrapper";
 import { fetchLinkPreview } from "@/services/api/link-preview-api";
 import { fetchNftLink } from "@/services/api/nft-link-api";
+import { getMarketplaceUrlKind } from "./urlKind";
 import {
   deriveMarketplaceDataHealth,
   fromNftLink,
@@ -57,7 +58,10 @@ export const useMarketplacePreviewState = ({
         // Ignore nft-link errors and continue with open-graph fallback.
       }
 
-      if (!needsOpenGraphFallback(preview)) {
+      if (
+        getMarketplaceUrlKind(normalizedHref) === "foundation.mint" ||
+        !needsOpenGraphFallback(preview)
+      ) {
         return preview;
       }
 
@@ -69,16 +73,14 @@ export const useMarketplacePreviewState = ({
           current: preview,
           linkPreview,
         });
-      } catch (error) {
-        if (preview.media !== null) {
-          return preview;
-        }
-
-        throw error;
+      } catch {
+        // Keep any known NFT title even when artwork and page enrichment fail.
+        return preview;
       }
     },
     enabled: hasHref,
-    staleTime: MARKETPLACE_PREVIEW_STALE_TIME_MS,
+    staleTime: (query) =>
+      query.state.data?.media ? MARKETPLACE_PREVIEW_STALE_TIME_MS : 0,
     retry: false,
   });
 
@@ -123,5 +125,6 @@ export const useMarketplacePreviewState = ({
     type: "error",
     href,
     error: toError(error, "Failed to load marketplace preview"),
+    resolvedTitle: toNonEmptyString(marketplacePreviewQuery.data?.title),
   };
 };

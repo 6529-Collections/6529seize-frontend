@@ -40,6 +40,8 @@ export interface RegistrySubject {
   readonly subjectId: Hex;
   readonly recordType: Hex;
   readonly versionCount: number;
+  /** The sequence of the subject's first version, which places it in a release. */
+  readonly firstSequence: number;
   readonly liveVersionCount: number;
   readonly deleted: boolean;
   readonly deletionId: number;
@@ -384,6 +386,7 @@ async function readListing(
 type SubjectRaw = {
   recordType: Hex;
   versionCount: number;
+  firstSequence: number;
   liveVersionCount: number;
   deleted: boolean;
   deletionId: number;
@@ -398,6 +401,7 @@ function toSubject(
     subjectId,
     recordType: raw.recordType,
     versionCount: raw.versionCount,
+    firstSequence: raw.firstSequence,
     liveVersionCount: raw.liveVersionCount,
     deleted: raw.deleted,
     deletionId: raw.deletionId,

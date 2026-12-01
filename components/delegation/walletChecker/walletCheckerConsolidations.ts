@@ -1,6 +1,6 @@
 import { apiUrl } from "@/services/api/api-endpoints";
-import type { DBResponse } from "@/entities/IDBResponse";
-import type { WalletConsolidation } from "@/entities/IDelegation";
+import type { ApiConsolidationRegistration } from "@/generated/models/ApiConsolidationRegistration";
+import type { ApiConsolidationRegistrationsPage } from "@/generated/models/ApiConsolidationRegistrationsPage";
 import { areEqualAddresses } from "@/helpers/Helpers";
 import { fetchUrl } from "@/services/6529api";
 import type {
@@ -17,10 +17,8 @@ function getConsolidationsUrl(address: string) {
   return apiUrl(`/api/consolidations/${address}?show_incomplete=true`);
 }
 
-async function fetchConsolidationRows(
-  address: string
-): Promise<WalletConsolidation[]> {
-  const response: DBResponse<WalletConsolidation> = await fetchUrl(
+async function fetchConsolidationRows(address: string) {
+  const response = await fetchUrl<ApiConsolidationRegistrationsPage>(
     getConsolidationsUrl(address)
   );
   return response.data;
@@ -28,7 +26,7 @@ async function fetchConsolidationRows(
 
 async function fetchLinkedConsolidationRows(
   address: string
-): Promise<WalletConsolidation[]> {
+): Promise<ApiConsolidationRegistration[]> {
   try {
     return await fetchConsolidationRows(address);
   } catch (error) {
@@ -42,7 +40,7 @@ async function fetchLinkedConsolidationRows(
 
 function getLinkedConsolidationWallets(
   address: string,
-  rows: WalletConsolidation[]
+  rows: ApiConsolidationRegistration[]
 ): string[] {
   const seen = new Set([address.toLowerCase()]);
   const linkedWallets: string[] = [];
@@ -74,7 +72,7 @@ function getLinkedConsolidationWallets(
   return linkedWallets;
 }
 
-function getConsolidationPairKey(row: WalletConsolidation) {
+function getConsolidationPairKey(row: ApiConsolidationRegistration) {
   const wallet1 = row.wallet1.toLowerCase();
   const wallet2 = row.wallet2.toLowerCase();
   return wallet1 < wallet2 ? `${wallet1}-${wallet2}` : `${wallet2}-${wallet1}`;
@@ -85,9 +83,9 @@ function getConsolidationPairKey(row: WalletConsolidation) {
 // the same block, prefer the unconfirmed copy so a possibly incomplete link is
 // shown rather than hidden.
 function dedupeConsolidationPairs(
-  rows: WalletConsolidation[]
-): WalletConsolidation[] {
-  const rowsByPair = new Map<string, WalletConsolidation>();
+  rows: ApiConsolidationRegistration[]
+): ApiConsolidationRegistration[] {
+  const rowsByPair = new Map<string, ApiConsolidationRegistration>();
 
   for (const row of rows) {
     const key = getConsolidationPairKey(row);
@@ -111,7 +109,7 @@ function dedupeConsolidationPairs(
  */
 export async function fetchConsolidationGroupRows(
   address: string
-): Promise<WalletConsolidation[]> {
+): Promise<ApiConsolidationRegistration[]> {
   const firstData = await fetchConsolidationRows(address);
   const linkedData = await Promise.all(
     getLinkedConsolidationWallets(address, firstData).map((wallet) =>

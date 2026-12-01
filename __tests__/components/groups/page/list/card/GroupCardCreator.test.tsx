@@ -34,4 +34,12 @@ describe("GroupCardCreator", () => {
     expect(screen.queryByRole("link", { name: "u" })).toBeNull();
     expect(screen.getByText("u")).toBeInTheDocument();
   });
+
+  it("keeps the creation time when the creator overview is missing", () => {
+    render(<GroupCardCreator group={{ ...group, created_by: null }} />);
+
+    expect(screen.queryByRole("img")).toBeNull();
+    expect(screen.queryByRole("link")).toBeNull();
+    expect(screen.getByText("Created 1d")).toBeInTheDocument();
+  });
 });

@@ -1,0 +1,2909 @@
+[
+  {
+    "about": [
+      {
+        "ref": "https://6529.io/waves/5f207393-5418-4a75-8738-e40edb44a94d?drop=87e1fc3a-deef-4d1d-bf36-b2a44507f17b",
+        "role": "primary"
+      },
+      {
+        "ref": {
+          "local_id": "6529NM-CA-2026-006",
+          "record_type": "PRV_ENTITY"
+        },
+        "role": "acquisition"
+      }
+    ],
+    "assertion": {
+      "asserted_by": [
+        {
+          "agent": {
+            "local_id": "6529NM-I-0001",
+            "record_type": "PRV_ENTITY"
+          },
+          "role": "registrar"
+        }
+      ],
+      "mode": "asserted"
+    },
+    "body": {
+      "authority": {
+        "local_id": "6529NM-GOV-1052604",
+        "record_type": "PRV_DECISION"
+      },
+      "decided_by": [
+        {
+          "agent": "https://6529.io/waves/5f207393-5418-4a75-8738-e40edb44a94d",
+          "role": "tdh_vote"
+        }
+      ],
+      "outcome": "adopted",
+      "text": {
+        "en": "Adopts the purchase of one original MAX PAIN by XCOPY for the permanent Collection, effective at the Wave decision time. The voters who supported the proposal fund the purchase in equal shares, sent to a designated acquisition wallet; contributors receive no individual or fractional ownership interest. The work enters the permanent Collection only after the Museum's ordinary procedures for provenance, title, authenticity, legal compliance, custody, technical receivability, and accession. The proposal names no token. The work bought under it is lot 6529NM.2026.004. This decision does not itself acquire, accept, or accession any work or asset."
+      }
+    },
+    "effective_at": "2026-08-27T18:30:18Z",
+    "evidence": [
+      {
+        "class": "B",
+        "content": {
+          "bytes": 4605,
+          "canonicalization": "RAW_BYTES",
+          "cid": "bafkreiggbqo6uvlogewlhdldpfjbrtbpqstwytuvpegj3qwjsh4ygmxg74",
+          "media_type": "application/json",
+          "sha256": "0xc60c1dea556e312cb38d63795218cc2f84a76c4e95790c9dc2c991f98332e6ff"
+        },
+        "label": "Museum record 6529NM-GOV-1336667",
+        "ref": "https://github.com/6529-Collections/6529networkmuseum/blob/efb0d009814486442421bb9555cd288f3c7eb16c/records/governance/6529NM-GOV-1336667.json",
+        "supports": "source_record"
+      },
+      {
+        "class": "B",
+        "label": "Wave API status WINNER, observed 2026-11-29T13:21:03Z",
+        "ref": {
+          "local_id": "6529NM-GOV-1336667.API-01",
+          "record_type": "PRV_OBSERVATION"
+        },
+        "supports": "wave_status"
+      },
+      {
+        "class": "B",
+        "content": {
+          "bytes": 2366,
+          "canonicalization": "RAW_BYTES",
+          "cid": "bafkreigf552gprhn3rnqj2k2bnddcg3srnf2jh62mzfvpmfhhgxfdvsvoi",
+          "media_type": "application/json",
+          "sha256": "0xc5ef7467c4eddc5b04e95a0b46311b728b4ba49fda664b57b0a739ae51d65572"
+        },
+        "label": "Public-safe projection of the Wave API readback: WINNER",
+        "observed_at": "2026-11-29T13:21:03Z",
+        "ref": "https://github.com/6529-Collections/6529networkmuseum/blob/main/evidence/waves/museum-wave-governance-2026-11-29-acquisitions/projections/drop-87e1fc3a-deef-4d1d-bf36-b2a44507f17b.json"
+      },
+      {
+        "class": "B",
+        "content": {
+          "bytes": 3032,
+          "canonicalization": "RAW_BYTES_LF",
+          "cid": "bafkreiaewvncrsmq6zvbjvdj7lm2aholvg6pdxepqxcgfpaj6fcdqrhboa",
+          "media_type": "text/plain",
+          "sha256": "0x04b55a28c990f66a14d469fad9a01dcba9bcf1dc8f85c462bc09f1443844e170"
+        },
+        "label": "Exact proposal text: parts[0].content as returned by the API",
+        "observed_at": "2026-11-29T13:21:03Z",
+        "ref": "https://github.com/6529-Collections/6529networkmuseum/blob/main/evidence/waves/museum-wave-governance-2026-11-29-acquisitions/parts/drop-87e1fc3a-deef-4d1d-bf36-b2a44507f17b-part-1.txt"
+      }
+    ],
+    "ext": {
+      "6529networkmuseum": {
+        "…": "the Museum record's other fields, unchanged"
+      }
+    },
+    "kind": "approval",
+    "lang": "en",
+    "profile": "PRV_PROFILE_V1.2",
+    "record_type": "PRV_DECISION",
+    "revision": {
+      "reason": "initial"
+    },
+    "status": "active",
+    "subject": {
+      "local_id": "6529NM-GOV-1336667",
+      "ns": "6529networkmuseum"
+    },
+    "visibility": "public"
+  },
+  {
+    "about": [
+      {
+        "ref": {
+          "local_id": "6529NM-GOV-1336667",
+          "record_type": "PRV_DECISION"
+        },
+        "role": "primary"
+      }
+    ],
+    "assertion": {
+      "asserted_by": [
+        {
+          "agent": {
+            "local_id": "6529NM-I-0001",
+            "record_type": "PRV_ENTITY"
+          },
+          "role": "registrar"
+        }
+      ],
+      "mode": "observed"
+    },
+    "body": {
+      "method": {
+        "name": "wave_api_drop_readback",
+        "ref": "https://api.6529.io/api/drops/87e1fc3a-deef-4d1d-bf36-b2a44507f17b"
+      },
+      "observed_from": "2026-11-29T13:21:03Z",
+      "observed_to": "2026-11-29T13:21:03Z",
+      "result": {
+        "decision_time": "2026-08-27T18:30:18.491Z",
+        "drop_id": "87e1fc3a-deef-4d1d-bf36-b2a44507f17b",
+        "drop_type": "WINNER",
+        "raters_count": 25,
+        "rating": 97358417,
+        "wave_serial": "1336667"
+      },
+      "target": "https://api.6529.io/api/drops/87e1fc3a-deef-4d1d-bf36-b2a44507f17b"
+    },
+    "effective_at": "2026-11-29T13:21:03Z",
+    "evidence": [
+      {
+        "class": "B",
+        "content": {
+          "bytes": 4605,
+          "canonicalization": "RAW_BYTES",
+          "cid": "bafkreiggbqo6uvlogewlhdldpfjbrtbpqstwytuvpegj3qwjsh4ygmxg74",
+          "media_type": "application/json",
+          "sha256": "0xc60c1dea556e312cb38d63795218cc2f84a76c4e95790c9dc2c991f98332e6ff"
+        },
+        "label": "Museum record 6529NM-GOV-1336667",
+        "ref": "https://github.com/6529-Collections/6529networkmuseum/blob/efb0d009814486442421bb9555cd288f3c7eb16c/records/governance/6529NM-GOV-1336667.json",
+        "supports": "source_record"
+      },
+      {
+        "class": "B",
+        "content": {
+          "bytes": 2366,
+          "canonicalization": "RAW_BYTES",
+          "cid": "bafkreigf552gprhn3rnqj2k2bnddcg3srnf2jh62mzfvpmfhhgxfdvsvoi",
+          "media_type": "application/json",
+          "sha256": "0xc5ef7467c4eddc5b04e95a0b46311b728b4ba49fda664b57b0a739ae51d65572"
+        },
+        "label": "Public-safe projection of the Wave API readback: WINNER",
+        "observed_at": "2026-11-29T13:21:03Z",
+        "ref": "https://github.com/6529-Collections/6529networkmuseum/blob/main/evidence/waves/museum-wave-governance-2026-11-29-acquisitions/projections/drop-87e1fc3a-deef-4d1d-bf36-b2a44507f17b.json"
+      },
+      {
+        "class": "B",
+        "content": {
+          "bytes": 3032,
+          "canonicalization": "RAW_BYTES_LF",
+          "cid": "bafkreiaewvncrsmq6zvbjvdj7lm2aholvg6pdxepqxcgfpaj6fcdqrhboa",
+          "media_type": "text/plain",
+          "sha256": "0x04b55a28c990f66a14d469fad9a01dcba9bcf1dc8f85c462bc09f1443844e170"
+        },
+        "label": "Exact proposal text: parts[0].content as returned by the API",
+        "observed_at": "2026-11-29T13:21:03Z",
+        "ref": "https://github.com/6529-Collections/6529networkmuseum/blob/main/evidence/waves/museum-wave-governance-2026-11-29-acquisitions/parts/drop-87e1fc3a-deef-4d1d-bf36-b2a44507f17b-part-1.txt"
+      }
+    ],
+    "kind": "api_status",
+    "lang": "en",
+    "profile": "PRV_PROFILE_V1.2",
+    "record_type": "PRV_OBSERVATION",
+    "revision": {
+      "reason": "initial"
+    },
+    "status": "active",
+    "subject": {
+      "local_id": "6529NM-GOV-1336667.API-01",
+      "ns": "6529networkmuseum"
+    },
+    "visibility": "public"
+  },
+  {
+    "about": [
+      {
+        "ref": "https://6529.io/waves/5f207393-5418-4a75-8738-e40edb44a94d?drop=6387c484-c602-4a2f-8d8b-456395cf077f",
+        "role": "primary"
+      },
+      {
+        "ref": {
+          "local_id": "6529NM-DOC-0187",
+          "record_type": "PRV_DOCUMENT"
+        },
+        "role": "adopts"
+      }
+    ],
+    "assertion": {
+      "asserted_by": [
+        {
+          "agent": {
+            "local_id": "6529NM-I-0001",
+            "record_type": "PRV_ENTITY"
+          },
+          "role": "registrar"
+        }
+      ],
+      "mode": "asserted"
+    },
+    "body": {
+      "authority": {
+        "local_id": "6529NM-GOV-1052812",
+        "record_type": "PRV_DECISION"
+      },
+      "decided_by": [
+        {
+          "agent": "https://6529.io/waves/5f207393-5418-4a75-8738-e40edb44a94d",
+          "role": "tdh_vote"
+        }
+      ],
+      "outcome": "adopted",
+      "text": {
+        "en": "Adopts the Museum Gifts, Acquisition Programs, and Funding Assets Policy (6529NM-POL-004), effective at the Wave decision time. Every proposed gift of art or collection assets, including a gift from a preapproved collection, must clear a gift-specific TDH vote in the Museum Wave before formal acceptance; the four adopted collection preapprovals remain collection-level eligibility findings. A complete TDH-authorized acquisition program does not require a second curatorial vote, and its registrar, title, rights, technical, payment, custody, and accession checks remain mandatory. Unrestricted gifts of the assets in settlement-asset schedule 6529NM-ASA-1 (native Ether, USDC, and USDT on Ethereum mainnet) may be accepted administratively after the checks the policy lists. Restricted funding gifts require TDH approval before formal acceptance unless the restriction falls entirely within an already authorized acquisition program that expressly permits that contribution and specifies its effect. Naming the Museum wallet as a Meme Card collaborator, royalty recipient, revenue recipient, or beneficiary requires prior Museum authorization; no additional vote is required when the designation and its exact use are already part of an authorized acquisition program. Donors are to convert non-approved assets before giving them; an exception requires prior TDH approval of the exact asset or an adopted conversion program. Unsolicited transfers are not accepted gifts. The policy amends the Donation Acceptance Policy (6529NM-GOV-1052812) and related decisions only where necessary, applies prospectively, does not reopen the Casey Reas accession, and replaces withdrawn Wave proposals 1281404 and 1282040. This decision does not itself accept, acquire, or accession any work or asset."
+      }
+    },
+    "effective_at": "2026-08-10T09:55:07Z",
+    "evidence": [
+      {
+        "class": "B",
+        "content": {
+          "bytes": 7417,
+          "canonicalization": "RAW_BYTES",
+          "cid": "bafkreiccwitnzoyya6cl4bg2mwq274bawb4hlppy7an7yx6wnd37nzcquu",
+          "media_type": "application/json",
+          "sha256": "0x42b226dcbb180784be04da65a1aff020b07875bdf8f81bfc5fd668f7f6e450a5"
+        },
+        "label": "Museum record 6529NM-GOV-1282091",
+        "ref": "https://github.com/6529-Collections/6529networkmuseum/blob/efb0d009814486442421bb9555cd288f3c7eb16c/records/governance/6529NM-GOV-1282091.json",
+        "supports": "source_record"
+      },
+      {
+        "class": "B",
+        "label": "Wave API status WINNER, observed 2026-10-18T08:28:48Z",
+        "ref": {
+          "local_id": "6529NM-GOV-1282091.API-01",
+          "record_type": "PRV_OBSERVATION"
+        },
+        "supports": "wave_status"
+      },
+      {
+        "class": "B",
+        "content": {
+          "bytes": 2432,
+          "canonicalization": "RAW_BYTES",
+          "cid": "bafkreidng43ocnszuzjja5lbdqeakh23cqatmw4tre7kxi35gurpfzejke",
+          "media_type": "application/json",
+          "sha256": "0x6d3736e13659a6529075611c08051f5b1401365b93893eaba37d3522f2e48951"
+        },
+        "label": "Public-safe projection of the Wave API readback: WINNER",
+        "observed_at": "2026-10-18T08:28:48Z",
+        "ref": "https://github.com/6529-Collections/6529networkmuseum/blob/main/evidence/waves/museum-wave-governance-2026-10-18/projections/drop-6387c484-c602-4a2f-8d8b-456395cf077f.json"
+      },
+      {
+        "class": "B",
+        "content": {
+          "bytes": 16289,
+          "canonicalization": "RAW_BYTES_LF",
+          "cid": "bafkreigojfraolo5bs72zn5aog7fdltxtrgk4qcbbbi6modojhfeaw7mwi",
+          "media_type": "text/plain",
+          "sha256": "0xce4962072ddd0cbfacb7a071be51ae779c4cae40410851e6386e49ca405becb2"
+        },
+        "label": "Exact proposal text: parts[0].content as returned by the API",
+        "observed_at": "2026-10-18T08:28:48Z",
+        "ref": "https://github.com/6529-Collections/6529networkmuseum/blob/main/evidence/waves/museum-wave-governance-2026-10-18/parts/drop-6387c484-c602-4a2f-8d8b-456395cf077f-part-1.txt"
+      },
+      {
+        "class": "B",
+        "label": "Publication receipt with the PARTICIPATORY readback at publication",
+        "observed_at": "2026-08-08T09:43:57Z",
+        "ref": "https://github.com/6529-Collections/6529networkmuseum/blob/main/notes/wip/2026-08-08-museum-gifts-acquisition-programs-and-funding-assets-publication.md"
+      },
+      {
+        "class": "B",
+        "content": {
+          "bytes": 10430,
+          "canonicalization": "RAW_BYTES",
+          "cid": "bafkreiaauy33fkj4cawl4qu6menyhe3cy2b5ra5lfmolfqr4auvgdkaqne",
+          "media_type": "application/json",
+          "sha256": "0x00a637b2a93c102cbe429e611b839362c683d883ab2b1cb2c23c052a61a81069"
+        },
+        "label": "Readbacks of withdrawn proposals 1281404 and 1282040: HTTP 404",
+        "observed_at": "2026-10-18T08:28:49Z",
+        "ref": "https://github.com/6529-Collections/6529networkmuseum/blob/main/evidence/waves/museum-wave-governance-2026-10-18/summary.json"
+      }
+    ],
+    "ext": {
+      "6529networkmuseum": {
+        "…": "the Museum record's other fields, unchanged"
+      }
+    },
+    "kind": "policy_adoption",
+    "lang": "en",
+    "profile": "PRV_PROFILE_V1.2",
+    "record_type": "PRV_DECISION",
+    "revision": {
+      "reason": "initial"
+    },
+    "status": "active",
+    "subject": {
+      "local_id": "6529NM-GOV-1282091",
+      "ns": "6529networkmuseum"
+    },
+    "visibility": "public"
+  },
+  {
+    "about": [
+      {
+        "ref": {
+          "local_id": "6529NM-I-0001",
+          "record_type": "PRV_ENTITY"
+        },
+        "role": "about_museum"
+      }
+    ],
+    "assertion": {
+      "asserted_by": [
+        {
+          "agent": {
+            "local_id": "6529NM-I-0001",
+            "record_type": "PRV_ENTITY"
+          },
+          "role": "registrar"
+        }
+      ],
+      "mode": "asserted"
+    },
+    "body": {
+      "content": {
+        "bytes": 34600,
+        "canonicalization": "RAW_BYTES_LF",
+        "cid": "bafkreig6lngsf3fanmd47bffvg6pd7hqgsfimnbdt3ltcmqqeqck3whcwu",
+        "media_type": "text/markdown",
+        "sha256": "0xde5b4d22eca06b07cf84a5a9bcf1fcf0348a8634239ed73132102404add8e2b5"
+      },
+      "content_lang": "en",
+      "title": {
+        "en": "Writing the 6529 Network Museum"
+      }
+    },
+    "effective_at": "2026-08-15T22:58:50Z",
+    "evidence": [
+      {
+        "class": "C",
+        "content": {
+          "bytes": 34600,
+          "canonicalization": "RAW_BYTES_LF",
+          "cid": "bafkreig6lngsf3fanmd47bffvg6pd7hqgsfimnbdt3ltcmqqeqck3whcwu",
+          "media_type": "text/markdown",
+          "sha256": "0xde5b4d22eca06b07cf84a5a9bcf1fcf0348a8634239ed73132102404add8e2b5"
+        },
+        "label": "Museum text docs/curatorial-publication-standard.md",
+        "ref": "https://github.com/6529-Collections/6529networkmuseum/blob/efb0d009814486442421bb9555cd288f3c7eb16c/docs/curatorial-publication-standard.md",
+        "supports": "content"
+      }
+    ],
+    "ext": {
+      "6529networkmuseum": {
+        "…": "the Museum record's other fields, unchanged"
+      }
+    },
+    "kind": "report",
+    "lang": "en",
+    "profile": "PRV_PROFILE_V1.2",
+    "record_type": "PRV_DOCUMENT",
+    "revision": {
+      "reason": "initial",
+      "summary": "Republishes 6529NM-DOC-0004, which this supersedes, as a text filed under About."
+    },
+    "status": "active",
+    "subject": {
+      "local_id": "6529NM-DOC-0282",
+      "ns": "6529networkmuseum"
+    },
+    "visibility": "public"
+  },
+  {
+    "assertion": {
+      "asserted_by": [
+        {
+          "agent": {
+            "local_id": "6529NM-I-0001",
+            "record_type": "PRV_ENTITY"
+          },
+          "role": "registrar"
+        }
+      ],
+      "mode": "asserted"
+    },
+    "body": {
+      "content": {
+        "bytes": 34600,
+        "canonicalization": "RAW_BYTES_LF",
+        "cid": "bafkreig6lngsf3fanmd47bffvg6pd7hqgsfimnbdt3ltcmqqeqck3whcwu",
+        "media_type": "text/markdown",
+        "sha256": "0xde5b4d22eca06b07cf84a5a9bcf1fcf0348a8634239ed73132102404add8e2b5"
+      },
+      "content_lang": "en",
+      "title": {
+        "en": "Writing the 6529 Network Museum"
+      }
+    },
+    "effective_at": "2026-11-29T14:21:49Z",
+    "evidence": [
+      {
+        "class": "C",
+        "label": "PUBLIC_DOCUMENT docs/curatorial-publication-standard.md",
+        "ref": {
+          "digest": "sha256:0xde5b4d22eca06b07cf84a5a9bcf1fcf0348a8634239ed73132102404add8e2b5",
+          "registry": "eip155:11155111:0xee91c45a1893fbb45ce8eea170ef05d8d85bb850",
+          "subject": "0x0220dc8775b2347e91d659c9a7b72fcadc2226438c3e9a32b427b6b004dbe5b5",
+          "version": 1
+        },
+        "supports": "content"
+      }
+    ],
+    "ext": {
+      "6529networkmuseum": {
+        "…": "the Museum record's other fields, unchanged"
+      }
+    },
+    "kind": "policy_text",
+    "lang": "en",
+    "profile": "PRV_PROFILE_V1.2",
+    "record_type": "PRV_DOCUMENT",
+    "revision": {
+      "reason": "update",
+      "summary": "Filed under About: the text is republished as 6529NM-DOC-0282, a report about how the Museum works, which supersedes this policy_text (a kind never changes)."
+    },
+    "status": "superseded",
+    "subject": {
+      "local_id": "6529NM-DOC-0004",
+      "ns": "6529networkmuseum"
+    },
+    "superseded_by": {
+      "local_id": "6529NM-DOC-0282",
+      "record_type": "PRV_DOCUMENT"
+    },
+    "visibility": "public"
+  },
+  {
+    "assertion": {
+      "asserted_by": [
+        {
+          "agent": {
+            "local_id": "6529NM-I-0001",
+            "record_type": "PRV_ENTITY"
+          },
+          "role": "registrar"
+        }
+      ],
+      "mode": "asserted"
+    },
+    "body": {
+      "content": {
+        "bytes": 7726,
+        "canonicalization": "RAW_BYTES_LF",
+        "cid": "bafkreih6dh4y3axvtixwfv3fh3iefo6floie2oxt6f46kq3ctpy4nbz5s4",
+        "media_type": "text/markdown",
+        "sha256": "0xfe19f98d82f59a2f62d7653ed042bbc55b904d3af3f179e543629bf1c6873d97"
+      },
+      "content_lang": "en",
+      "title": {
+        "en": "Contributing to the 6529 Network Museum"
+      }
+    },
+    "effective_at": "2026-11-29T14:21:49Z",
+    "evidence": [
+      {
+        "class": "C",
+        "label": "PUBLIC_DOCUMENT CONTRIBUTING.md",
+        "ref": {
+          "digest": "sha256:0xfe19f98d82f59a2f62d7653ed042bbc55b904d3af3f179e543629bf1c6873d97",
+          "registry": "eip155:11155111:0xee91c45a1893fbb45ce8eea170ef05d8d85bb850",
+          "subject": "0x759c2cfe334f072d5531302b8e2322e4d7a9a42ac87c0057403d81c0289b0d0e",
+          "version": 1
+        },
+        "supports": "content"
+      }
+    ],
+    "ext": {
+      "6529networkmuseum": {
+        "…": "the Museum record's other fields, unchanged"
+      }
+    },
+    "kind": "policy_text",
+    "lang": "en",
+    "profile": "PRV_PROFILE_V1.2",
+    "record_type": "PRV_DOCUMENT",
+    "revision": {
+      "reason": "update",
+      "summary": "Withdrawn from the Museum's published texts: it is not an adopted policy, and the Museum does not publish it as part of its record."
+    },
+    "status": "withdrawn",
+    "subject": {
+      "local_id": "6529NM-DOC-0002",
+      "ns": "6529networkmuseum"
+    },
+    "visibility": "public"
+  },
+  {
+    "about": [
+      {
+        "ref": "https://6529.io/waves/5f207393-5418-4a75-8738-e40edb44a94d?drop=002bfa4f-8416-48bf-b35e-38f354e9a9f0",
+        "role": "primary"
+      },
+      {
+        "ref": {
+          "local_id": "6529NM-CA-2026-003",
+          "record_type": "PRV_ENTITY"
+        },
+        "role": "acquisition"
+      }
+    ],
+    "assertion": {
+      "asserted_by": [
+        {
+          "agent": {
+            "local_id": "6529NM-I-0001",
+            "record_type": "PRV_ENTITY"
+          },
+          "role": "registrar"
+        }
+      ],
+      "mode": "asserted"
+    },
+    "body": {
+      "decided_by": [
+        {
+          "agent": "https://6529.io/waves/5f207393-5418-4a75-8738-e40edb44a94d",
+          "role": "tdh_vote"
+        }
+      ],
+      "outcome": "adopted",
+      "text": {
+        "en": "The 6529 Network decided proposed gift 6529NM-PG-2026-001 in the Museum Wave (drop 002bfa4f-8416-48bf-b35e-38f354e9a9f0, serial 1276093): Wave status WINNER, rating 121603214 TDH from 29 raters. The Museum's gift acceptance 6529NM.2026.002.GAA-01 and accession follow from it."
+      }
+    },
+    "effective_at": "2026-08-08T10:15:02Z",
+    "evidence": [
+      {
+        "class": "B",
+        "label": "Wave API status WINNER, observed 2026-08-08T10:15:02Z",
+        "ref": {
+          "local_id": "6529NM-WAVE-OBS-2026-08-08-001",
+          "record_type": "PRV_OBSERVATION"
+        },
+        "supports": "wave_status"
+      },
+      {
+        "class": "B",
+        "content": {
+          "bytes": 3994,
+          "canonicalization": "RAW_BYTES",
+          "cid": "bafkreidn6vkzaknhk55ljw4zuhz4l4jqjznudm6l7l5fxxvjmn2pjxqqbi",
+          "media_type": "application/json",
+          "sha256": "0x6df5559029a7577ab4db99a1f3c5f1304e5b41b3cbfafa5bdea96374f4de100a"
+        },
+        "label": "WAVE_STATUS_OBSERVATION 6529NM-WAVE-OBS-2026-08-08-001",
+        "ref": "https://github.com/6529-Collections/6529networkmuseum/blob/efb0d009814486442421bb9555cd288f3c7eb16c/records/proposed-gifts/6529NM-PG-2026-001/wave-status-observation-2026-08-08.json",
+        "supports": "source_record"
+      }
+    ],
+    "ext": {
+      "6529networkmuseum": {
+        "…": "the Museum record's other fields, unchanged"
+      }
+    },
+    "kind": "gift_acceptance",
+    "lang": "en",
+    "profile": "PRV_PROFILE_V1.2",
+    "record_type": "PRV_DECISION",
+    "revision": {
+      "reason": "initial"
+    },
+    "status": "active",
+    "subject": {
+      "local_id": "6529NM-GOV-1276093",
+      "ns": "6529networkmuseum"
+    },
+    "visibility": "public"
+  },
+  {
+    "about": [
+      {
+        "ref": {
+          "local_id": "6529NM.2026.006",
+          "record_type": "PRV_ENTITY"
+        },
+        "role": "primary"
+      },
+      {
+        "ref": {
+          "local_id": "6529NM.2026.006.01",
+          "record_type": "PRV_ENTITY"
+        },
+        "role": "object"
+      }
+    ],
+    "assertion": {
+      "asserted_by": [
+        {
+          "agent": {
+            "local_id": "6529NM-I-0001",
+            "record_type": "PRV_ENTITY"
+          },
+          "role": "registrar"
+        }
+      ],
+      "mode": "asserted"
+    },
+    "body": {
+      "authority": {
+        "local_id": "6529NM-GOV-1400081",
+        "record_type": "PRV_DECISION"
+      },
+      "decided_by": [
+        {
+          "agent": {
+            "local_id": "6529NM-I-0001",
+            "record_type": "PRV_ENTITY"
+          },
+          "role": "acquiring_institution"
+        }
+      ],
+      "outcome": "formally_accepted",
+      "text": {
+        "en": "The Museum accepts this exact token for the permanent Collection under ordinary collection stewardship responsibilities. Credit line: Purchased with the proceeds of Meme Card #550, organized by RegularDad, and a contribution from MadaCollects; sale arranged by SquiggleDAO, 2026."
+      }
+    },
+    "effective_at": "2026-11-29T14:00:00Z",
+    "evidence": [
+      {
+        "class": "B",
+        "content": {
+          "bytes": 13019,
+          "canonicalization": "RAW_BYTES",
+          "cid": "bafkreid3cgnznjkwwpjnpanrxkqalhwnz4xszv4jj3rofweb5z6ghoad5e",
+          "media_type": "application/json",
+          "sha256": "0x7b119b96a556b3d2d781b1baa0059ecdcf2f2cd7894ee2e2d881ee7c63b803e9"
+        },
+        "label": "ACQUISITION_AUTHORIZATION 6529NM.2026.006.AQA-01",
+        "ref": "https://github.com/6529-Collections/6529networkmuseum/blob/efb0d009814486442421bb9555cd288f3c7eb16c/records/accessions/6529NM.2026.006/acquisition-authorization.json",
+        "supports": "source_record"
+      },
+      {
+        "class": "B",
+        "content": {
+          "bytes": 5403,
+          "canonicalization": "RAW_BYTES",
+          "cid": "bafkreieyd5nhj2vmfwk5zf2xaeqybl5stiqhggdc4bw5d3uhqdd7ggdnfu",
+          "media_type": "application/json",
+          "sha256": "0x981f5a74eaac2d95dc9757012180afb29a20731862e06dd1ee8780c7f3186d2d"
+        },
+        "label": "Public-safe projection of the Main Stage drop readback: WINNER",
+        "observed_at": "2026-11-29T13:27:28Z",
+        "ref": "https://github.com/6529-Collections/6529networkmuseum/blob/main/evidence/waves/chromie-squiggle-6529-procurement/raw/api/main-stage-drop-21864547-9df2-46f0-9ef9-c6bf13814b5c.json"
+      },
+      {
+        "class": "A",
+        "content": {
+          "bytes": 6457,
+          "canonicalization": "RAW_BYTES",
+          "cid": "bafkreif236bhq6dwkbr2ipl5pg7shswxx6glhebv3kmi35czlyhdzh67oq",
+          "media_type": "application/json",
+          "sha256": "0xbadf827878765063a43d7d79bf23cad7bf8cb39035da988df4595e0e3c9fdf74"
+        },
+        "label": "Finalized custody and Transfer census summary",
+        "observed_at": "2026-11-29T13:27:39Z",
+        "ref": "https://github.com/6529-Collections/6529networkmuseum/blob/main/evidence/chromie-squiggle-6529-custody/summary.json"
+      },
+      {
+        "class": "A",
+        "content": {
+          "bytes": 16376,
+          "canonicalization": "RAW_BYTES",
+          "cid": "bafkreihhvuk6xtdirxgkmtsz6bmm5luud7zxaoogr7clqfp7nuwqrvufna",
+          "media_type": "application/json",
+          "sha256": "0xe7ad15ebcc688dcca64e59f058ceae941ff37039c68fc4b815ff6d2d08d68568"
+        },
+        "label": "Funding evidence summary: card payout, Safe transfer, payment and balance checkpoints",
+        "observed_at": "2026-11-29T13:27:25Z",
+        "ref": "https://github.com/6529-Collections/6529networkmuseum/blob/main/evidence/chromie-squiggle-6529-funding/summary.json"
+      },
+      {
+        "class": "A",
+        "content": {
+          "bytes": 7587,
+          "canonicalization": "RAW_BYTES",
+          "cid": "bafkreid3ayjjkmdkebc5ekefwdjabfoxqz3wfwdg3gpcnpgxwutrse4bcm",
+          "media_type": "application/json",
+          "sha256": "0x7b061295306a2045d22885b0d20095d7867762d866d99e26bcd7b52719138113"
+        },
+        "label": "On-chain project, token and script manifest",
+        "observed_at": "2026-11-29T13:27:20Z",
+        "ref": "https://github.com/6529-Collections/6529networkmuseum/blob/main/evidence/chromie-squiggle-6529-technical/manifest.json"
+      }
+    ],
+    "ext": {
+      "6529networkmuseum": {
+        "…": "the Museum record's other fields, unchanged"
+      }
+    },
+    "kind": "approval",
+    "lang": "en",
+    "profile": "PRV_PROFILE_V1.2",
+    "record_type": "PRV_DECISION",
+    "revision": {
+      "reason": "initial"
+    },
+    "status": "active",
+    "subject": {
+      "local_id": "6529NM.2026.006.AQA-01",
+      "ns": "6529networkmuseum"
+    },
+    "visibility": "public"
+  },
+  {
+    "about": [
+      {
+        "ref": {
+          "local_id": "6529NM.2026.006",
+          "record_type": "PRV_ENTITY"
+        },
+        "role": "primary"
+      },
+      {
+        "ref": {
+          "local_id": "6529NM.2026.006.01",
+          "record_type": "PRV_ENTITY"
+        },
+        "role": "object"
+      }
+    ],
+    "assertion": {
+      "asserted_by": [
+        {
+          "agent": {
+            "local_id": "6529NM-I-0001",
+            "record_type": "PRV_ENTITY"
+          },
+          "role": "registrar"
+        }
+      ],
+      "mode": "asserted"
+    },
+    "body": {
+      "authority": {
+        "local_id": "6529NM.2026.006.AQA-01",
+        "record_type": "PRV_DECISION"
+      },
+      "decided_by": [
+        {
+          "agent": {
+            "local_id": "6529NM-I-0001",
+            "record_type": "PRV_ENTITY"
+          },
+          "role": "accessioning_institution"
+        }
+      ],
+      "outcome": "accessioned",
+      "text": {
+        "en": "Accession 6529NM.2026.006: 1 object (6529NM.2026.006.01) accessioned by 6529 Network Museum; acquisition method: purchase; acceptance date: 2026-11-29T14:00:00Z."
+      }
+    },
+    "effective_at": "2026-11-29T14:00:00Z",
+    "evidence": [
+      {
+        "class": "B",
+        "content": {
+          "bytes": 11198,
+          "canonicalization": "RAW_BYTES",
+          "cid": "bafkreifg2nn6m54ljezitlfxglv676g353u4n7buwqiaq5db7kukwzn2ra",
+          "media_type": "application/json",
+          "sha256": "0xa6d35be6778b493289acb732ebeff8dbeee9c6fc34b410087461faa8ab65ba88"
+        },
+        "label": "ACCESSION 6529NM-ACC-2026-006",
+        "ref": "https://github.com/6529-Collections/6529networkmuseum/blob/efb0d009814486442421bb9555cd288f3c7eb16c/records/accessions/6529NM.2026.006/accession-certificate.json",
+        "supports": "source_record"
+      },
+      {
+        "class": "A",
+        "content": {
+          "bytes": 6457,
+          "canonicalization": "RAW_BYTES",
+          "cid": "bafkreif236bhq6dwkbr2ipl5pg7shswxx6glhebv3kmi35czlyhdzh67oq",
+          "media_type": "application/json",
+          "sha256": "0xbadf827878765063a43d7d79bf23cad7bf8cb39035da988df4595e0e3c9fdf74"
+        },
+        "label": "Finalized custody and Transfer census summary",
+        "observed_at": "2026-11-29T13:27:39Z",
+        "ref": "https://github.com/6529-Collections/6529networkmuseum/blob/main/evidence/chromie-squiggle-6529-custody/summary.json"
+      },
+      {
+        "class": "A",
+        "content": {
+          "bytes": 7587,
+          "canonicalization": "RAW_BYTES",
+          "cid": "bafkreid3ayjjkmdkebc5ekefwdjabfoxqz3wfwdg3gpcnpgxwutrse4bcm",
+          "media_type": "application/json",
+          "sha256": "0x7b061295306a2045d22885b0d20095d7867762d866d99e26bcd7b52719138113"
+        },
+        "label": "On-chain project, token and script manifest",
+        "observed_at": "2026-11-29T13:27:20Z",
+        "ref": "https://github.com/6529-Collections/6529networkmuseum/blob/main/evidence/chromie-squiggle-6529-technical/manifest.json"
+      }
+    ],
+    "ext": {
+      "6529networkmuseum": {
+        "…": "the Museum record's other fields, unchanged"
+      }
+    },
+    "kind": "accession",
+    "lang": "en",
+    "profile": "PRV_PROFILE_V1.2",
+    "record_type": "PRV_DECISION",
+    "revision": {
+      "reason": "initial"
+    },
+    "status": "active",
+    "subject": {
+      "local_id": "6529NM-ACC-2026-006",
+      "ns": "6529networkmuseum"
+    },
+    "visibility": "public"
+  },
+  {
+    "about": [
+      {
+        "ref": {
+          "local_id": "6529NM-W-0008",
+          "record_type": "PRV_ENTITY"
+        },
+        "role": "primary"
+      },
+      {
+        "ref": {
+          "local_id": "6529NM-AP-ENT-0002",
+          "record_type": "PRV_ENTITY"
+        },
+        "role": "program"
+      }
+    ],
+    "assertion": {
+      "asserted_by": [
+        {
+          "agent": {
+            "local_id": "6529NM-I-0001",
+            "record_type": "PRV_ENTITY"
+          },
+          "role": "registrar"
+        }
+      ],
+      "mode": "asserted"
+    },
+    "body": {
+      "authority": {
+        "local_id": "6529NM-GOV-943899",
+        "record_type": "PRV_DECISION"
+      },
+      "decided_by": [
+        {
+          "agent": "https://6529.io/waves/4ff022b3-aa17-4a0a-ba78-58f64ff1d427",
+          "role": "tdh_vote"
+        }
+      ],
+      "outcome": "selected",
+      "text": {
+        "en": "The Keys and Gates open call selected \"Take the Key!\" by GulYildiz (place 1, 62 voters) for acquisition by the 6529 Network Museum. The work is selected and unminted; it is not accessioned."
+      }
+    },
+    "effective_at": "2026-07-09T12:00:00Z",
+    "evidence": [
+      {
+        "class": "B",
+        "content": {
+          "bytes": 7996,
+          "canonicalization": "RAW_BYTES",
+          "cid": "bafkreicjx4dlo4dh7ny7gu3z2dspelxcai37idfo4udot7aapblqsnu5ve",
+          "media_type": "application/json",
+          "sha256": "0x49bf06b77067fb71f35379d0e4f22ee20237f40caee506e9fc00785709369da9"
+        },
+        "label": "PROGRAM_OUTCOME 6529NM-AP-01-OUT-001",
+        "ref": "https://github.com/6529-Collections/6529networkmuseum/blob/efb0d009814486442421bb9555cd288f3c7eb16c/records/programs/6529NM-AP-01/outcomes/OUT-001.json",
+        "supports": "source_record"
+      },
+      {
+        "class": "B",
+        "label": "Wave API status WINNER, observed 2026-08-01T15:03:35Z",
+        "ref": {
+          "local_id": "6529NM-AP-01-OUT-001.API-01",
+          "record_type": "PRV_OBSERVATION"
+        },
+        "supports": "wave_status"
+      }
+    ],
+    "ext": {
+      "6529networkmuseum": {
+        "…": "the Museum record's other fields, unchanged"
+      }
+    },
+    "kind": "selection",
+    "lang": "en",
+    "profile": "PRV_PROFILE_V1.2",
+    "record_type": "PRV_DECISION",
+    "revision": {
+      "reason": "initial"
+    },
+    "status": "active",
+    "subject": {
+      "local_id": "6529NM-AP-01-OUT-001",
+      "ns": "6529networkmuseum"
+    },
+    "visibility": "public"
+  },
+  {
+    "about": [
+      {
+        "ref": {
+          "local_id": "6529NM-W-0008",
+          "record_type": "PRV_ENTITY"
+        },
+        "role": "primary"
+      },
+      {
+        "ref": {
+          "local_id": "6529NM-AP-ENT-0002",
+          "record_type": "PRV_ENTITY"
+        },
+        "role": "program"
+      }
+    ],
+    "assertion": {
+      "asserted_by": [
+        {
+          "agent": {
+            "local_id": "6529NM-I-0001",
+            "record_type": "PRV_ENTITY"
+          },
+          "role": "registrar"
+        }
+      ],
+      "certainty": "certain",
+      "mode": "asserted"
+    },
+    "body": {
+      "objects": [
+        {
+          "local_id": "6529NM-W-0008",
+          "record_type": "PRV_ENTITY"
+        }
+      ],
+      "participants": [
+        {
+          "agent": {
+            "local_id": "6529NM-I-0001",
+            "record_type": "PRV_ENTITY"
+          },
+          "role": "buyer"
+        },
+        {
+          "agent": "eip155:1:0xd735db175fb7cc284ed04f220d21d0cafa7ba1ef",
+          "role": "artist_payee"
+        }
+      ],
+      "summary": {
+        "en": "The Museum Safe paid 0.5 ETH to GulYildiz (0xd735db175fb7cc284ed04f220d21d0cafa7ba1ef) for the selected Keys and Gates work 6529NM-W-0008 in transaction 0xf56ed6ffeec3d8e47dd377405b633248f7acae98f33b2fa893079e70a32674b2, block 25993455."
+      },
+      "when": "2026-09-16T23:54:47Z"
+    },
+    "effective_at": "2026-09-16T23:54:47Z",
+    "evidence": [
+      {
+        "class": "A",
+        "label": "Safe transaction 0xf56ed6ffeec3d8e47dd377405b633248f7acae98f33b2fa893079e70a32674b2",
+        "ref": "https://etherscan.io/tx/0xf56ed6ffeec3d8e47dd377405b633248f7acae98f33b2fa893079e70a32674b2",
+        "supports": "transaction"
+      },
+      {
+        "class": "A",
+        "label": "Keys and Gates artist payments evidence package",
+        "ref": "https://github.com/6529-Collections/6529networkmuseum/blob/efb0d009814486442421bb9555cd288f3c7eb16c/evidence/keys-and-gates-artist-payments/summary.json",
+        "supports": "payment_evidence"
+      }
+    ],
+    "kind": "sale",
+    "lang": "en",
+    "profile": "PRV_PROFILE_V1.2",
+    "record_type": "PRV_EVENT",
+    "revision": {
+      "reason": "initial"
+    },
+    "status": "active",
+    "subject": {
+      "local_id": "6529NM-AP-01-OUT-001.PAYMENT",
+      "ns": "6529networkmuseum"
+    },
+    "visibility": "public"
+  },
+  {
+    "assertion": {
+      "asserted_by": [
+        {
+          "agent": {
+            "local_id": "6529NM-I-0001",
+            "record_type": "PRV_ENTITY"
+          },
+          "role": "registrar"
+        }
+      ],
+      "mode": "asserted"
+    },
+    "body": {
+      "classified_as": [
+        "http://vocab.getty.edu/aat/300411308",
+        "http://vocab.getty.edu/aat/300417642"
+      ],
+      "identifiers": [
+        {
+          "scheme": "accession_number",
+          "value": "6529NM.2026.004"
+        }
+      ],
+      "label": {
+        "en": "A Community-Funded Acquisition of MAX PAIN #4188/7394"
+      },
+      "members": [
+        {
+          "local_id": "6529NM-W-0036",
+          "record_type": "PRV_ENTITY"
+        }
+      ]
+    },
+    "effective_at": "2026-10-18T12:15:00Z",
+    "evidence": [
+      {
+        "class": "B",
+        "content": {
+          "bytes": 14543,
+          "canonicalization": "RAW_BYTES",
+          "cid": "bafkreib44bdhc5b3orsmowh5ky5cwsbio4qs7jmlbj2cvk4onuedxfhlmu",
+          "media_type": "application/json",
+          "sha256": "0x3ce04671743b7464c758fd563a2b482877212fa58b0a742aab8e6d083b94eb65"
+        },
+        "label": "PUBLIC_ENTITY 6529NM-CA-2026-006",
+        "ref": "https://github.com/6529-Collections/6529networkmuseum/blob/efb0d009814486442421bb9555cd288f3c7eb16c/records/entities/6529NM-CA-2026-006.json",
+        "supports": "source_record"
+      },
+      {
+        "class": "E",
+        "label": "Community-funded acquisition essay",
+        "observed_at": "2026-10-18T12:15:00Z",
+        "ref": "https://github.com/6529-Collections/6529networkmuseum/blob/main/records/accessions/6529NM.2026.004/public/community-funded-acquisition.md"
+      },
+      {
+        "class": "B",
+        "label": "Acquisition authorization",
+        "observed_at": "2026-10-18T12:15:00Z",
+        "ref": "https://github.com/6529-Collections/6529networkmuseum/blob/main/records/accessions/6529NM.2026.004/acquisition-authorization.json"
+      },
+      {
+        "class": "B",
+        "label": "Accession certificate",
+        "observed_at": "2026-10-18T12:15:00Z",
+        "ref": "https://github.com/6529-Collections/6529networkmuseum/blob/main/records/accessions/6529NM.2026.004/accession-certificate.json"
+      }
+    ],
+    "ext": {
+      "6529networkmuseum": {
+        "acquisition_path": "community_purchase",
+        "canonical_route": "/museum/network/acquisitions/a-community-funded-acquisition-of-max-pain-4188",
+        "constructor": {
+          "id": "claude-code-task:max-pain-4188-accession-2026-10-18",
+          "observed_at": "2026-10-18T12:15:00Z",
+          "role": "constructor"
+        },
+        "created_at": "2026-10-18T12:15:00Z",
+        "entity_status": "review_pending",
+        "entity_type": "CURATED_ACQUISITION",
+        "observed_at": "2026-10-18T12:15:00Z",
+        "page_exposure": "canonical_page",
+        "payload_sha256": "sha256:700891619e7dc41db86d7e74270ab1906ed5c18101d4c8742b0b99d46057e12b",
+        "profile": {
+          "acquisition_method": "purchase",
+          "collection_effect": "permanent_collection",
+          "evidence_refs": [
+            {
+              "evidence_class": "E",
+              "label": "Community-funded acquisition essay",
+              "observed_at": "2026-10-18T12:15:00Z",
+              "uri": "https://github.com/6529-Collections/6529networkmuseum/blob/main/records/accessions/6529NM.2026.004/public/community-funded-acquisition.md"
+            },
+            {
+              "evidence_class": "B",
+              "label": "Acquisition authorization",
+              "observed_at": "2026-10-18T12:15:00Z",
+              "uri": "https://github.com/6529-Collections/6529networkmuseum/blob/main/records/accessions/6529NM.2026.004/acquisition-authorization.json"
+            },
+            {
+              "evidence_class": "B",
+              "label": "Accession certificate",
+              "observed_at": "2026-10-18T12:15:00Z",
+              "uri": "https://github.com/6529-Collections/6529networkmuseum/blob/main/records/accessions/6529NM.2026.004/accession-certificate.json"
+            }
+          ],
+          "independent_acquisition_facts": {
+            "custody": {
+              "as_of": "2026-10-18T12:15:00Z",
+              "evidence_refs": [
+                {
+                  "evidence_class": "A",
+                  "label": "Finalized custody summary",
+                  "observed_at": "2026-10-18T12:15:00Z",
+                  "uri": "https://github.com/6529-Collections/6529networkmuseum/blob/main/evidence/xcopy-max-pain-4188-custody/summary.json"
+                }
+              ],
+              "notes": "Finalized Ethereum evidence records the token in the Museum custody address.",
+              "status": "verified"
+            },
+            "display": {
+              "as_of": "2026-10-18T12:15:00Z",
+              "evidence_refs": [
+                {
+                  "evidence_class": "B",
+                  "label": "Web presentation authority",
+                  "observed_at": "2026-10-18T12:15:00Z",
+                  "uri": "https://github.com/6529-Collections/6529networkmuseum/blob/main/records/accessions/6529NM.2026.004/public/web-presentation-authority.md"
+                },
+                {
+                  "evidence_class": "C",
+                  "label": "Flash-analysis evidence",
+                  "observed_at": "2026-10-18T12:15:00Z",
+                  "uri": "https://github.com/6529-Collections/6529networkmuseum/blob/main/evidence/xcopy-max-pain-4188-display/manifest.json"
+                }
+              ],
+              "notes": "The Museum shows a first-frame poster and plays the animation only on request, after a flashing warning, no larger than 512 CSS pixels and never enlarged; under reduced motion it shows only the poster.",
+              "status": "verified_with_conditions"
+            },
+            "mint": {
+              "as_of": "2026-10-18T12:15:00Z",
+              "evidence_refs": [
+                {
+                  "evidence_class": "A",
+                  "label": "On-chain technical evidence",
+                  "observed_at": "2026-10-18T12:15:00Z",
+                  "uri": "https://github.com/6529-Collections/6529networkmuseum/blob/main/evidence/xcopy-max-pain-4188-technical/summary.json"
+                }
+              ],
+              "notes": "Nifty Gateway minted the token on 24 March 2022, long before the Museum's purchase; mint and purchase are separate facts.",
+              "status": "verified"
+            },
+            "payment": {
+              "as_of": "2026-10-18T12:15:00Z",
+              "evidence_refs": [
+                {
+                  "evidence_class": "B",
+                  "label": "Acquisition authorization",
+                  "observed_at": "2026-10-18T12:15:00Z",
+                  "uri": "https://github.com/6529-Collections/6529networkmuseum/blob/main/records/accessions/6529NM.2026.004/acquisition-authorization.json"
+                },
+                {
+                  "evidence_class": "A",
+                  "label": "Finalized custody summary",
+                  "observed_at": "2026-10-18T12:15:00Z",
+                  "uri": "https://github.com/6529-Collections/6529networkmuseum/blob/main/evidence/xcopy-max-pain-4188-custody/summary.json"
+                }
+              ],
+              "notes": "The organizer's acquisition wallet paid 0.4589999999 ETH through Seaport 1.6 from pooled contributions; the authorization makes no valuation or tax claim.",
+              "status": "verified"
+            },
+            "preservation": {
+              "as_of": "2026-10-18T12:15:00Z",
+              "evidence_refs": [
+                {
+                  "evidence_class": "A",
+                  "label": "Source-evidence manifest",
+                  "observed_at": "2026-10-18T12:15:00Z",
+                  "uri": "https://github.com/6529-Collections/6529networkmuseum/blob/main/evidence/xcopy-max-pain-4188-sources/manifest.json"
+                }
+              ],
+              "notes": "The Museum retains the GIF, metadata, and fixity; replication of the IPFS objects outside the platform CDN continues.",
+              "status": "in_progress"
+            },
+            "rights": {
+              "as_of": "2026-10-18T12:15:00Z",
+              "evidence_refs": [
+                {
+                  "evidence_class": "B",
+                  "label": "Rights statement",
+                  "observed_at": "2026-10-18T12:15:00Z",
+                  "uri": "https://github.com/6529-Collections/6529networkmuseum/blob/main/records/accessions/6529NM.2026.004/rights/6529NM.2026.004.RIGHTS.01.json"
+                }
+              ],
+              "notes": "XCOPY's CC0 1.0 dedication covers the work; Museum use implies no affiliation with or endorsement by XCOPY, and the Museum asserts no copyright.",
+              "status": "verified_with_conditions"
+            },
+            "technical": {
+              "as_of": "2026-10-18T12:15:00Z",
+              "evidence_refs": [
+                {
+                  "evidence_class": "B",
+                  "label": "Technical and condition record",
+                  "observed_at": "2026-10-18T12:15:00Z",
+                  "uri": "https://github.com/6529-Collections/6529networkmuseum/blob/main/records/accessions/6529NM.2026.004/technical/6529NM.2026.004.01.json"
+                },
+                {
+                  "evidence_class": "A",
+                  "label": "On-chain technical evidence",
+                  "observed_at": "2026-10-18T12:15:00Z",
+                  "uri": "https://github.com/6529-Collections/6529networkmuseum/blob/main/evidence/xcopy-max-pain-4188-technical/summary.json"
+                }
+              ],
+              "notes": "The token, its IPFS-bound GIF, supply, and provenance were recorded at finalized blocks; the metadata's CDN image URL is mutable and the animation flashes.",
+              "status": "verified_with_conditions"
+            },
+            "title": {
+              "as_of": "2026-10-18T12:15:00Z",
+              "evidence_refs": [
+                {
+                  "evidence_class": "B",
+                  "label": "Accession certificate",
+                  "observed_at": "2026-10-18T12:15:00Z",
+                  "uri": "https://github.com/6529-Collections/6529networkmuseum/blob/main/records/accessions/6529NM.2026.004/accession-certificate.json"
+                }
+              ],
+              "notes": "The accession certificate's purchase title declaration passes the executing agent's transferable token interest to the Museum; copyright is a separate matter.",
+              "status": "verified"
+            }
+          },
+          "lifecycle": {
+            "as_of": "2026-10-18T12:15:00Z",
+            "evidence_refs": [
+              {
+                "evidence_class": "B",
+                "label": "Accession certificate",
+                "observed_at": "2026-10-18T12:15:00Z",
+                "uri": "https://github.com/6529-Collections/6529networkmuseum/blob/main/records/accessions/6529NM.2026.004/accession-certificate.json"
+              },
+              {
+                "evidence_class": "B",
+                "label": "Acquisition authorization",
+                "observed_at": "2026-10-18T12:15:00Z",
+                "uri": "https://github.com/6529-Collections/6529networkmuseum/blob/main/records/accessions/6529NM.2026.004/acquisition-authorization.json"
+              }
+            ],
+            "status": "accessioned_into_permanent_collection"
+          },
+          "lifecycle_observations": [
+            {
+              "evidence_refs": [
+                {
+                  "evidence_class": "B",
+                  "label": "Acquisition authorization",
+                  "observed_at": "2026-10-18T12:15:00Z",
+                  "uri": "https://github.com/6529-Collections/6529networkmuseum/blob/main/records/accessions/6529NM.2026.004/acquisition-authorization.json"
+                },
+                {
+                  "evidence_class": "B",
+                  "label": "Accession certificate",
+                  "observed_at": "2026-10-18T12:15:00Z",
+                  "uri": "https://github.com/6529-Collections/6529networkmuseum/blob/main/records/accessions/6529NM.2026.004/accession-certificate.json"
+                }
+              ],
+              "notes": "The Wave-authorized purchase was received, formally accepted, and accessioned into the permanent Collection.",
+              "observation_id": "6529NM-CA-OBS-0007",
+              "observed_at": "2026-10-18T12:15:00Z",
+              "source_record_ids": [
+                "6529NM-ACC-2026-004",
+                "6529NM.2026.004.AQA-01"
+              ],
+              "source_status": "accessioned",
+              "status": "accessioned_into_permanent_collection"
+            }
+          ],
+          "profile_type": "CURATED_ACQUISITION",
+          "program_or_pathway": {
+            "entity_ids": [],
+            "kind": "museum_wave_proposal",
+            "source_record_ids": ["6529NM-PA-2026-001", "6529NM-GOV-1336667"]
+          },
+          "public_credit": "Acquired through a community-funded purchase organized by Shelby and authorized by the 6529 Network Museum Wave, 2026",
+          "source_work_record_ids": ["6529NM.2026.004.01"],
+          "thesis": "Twenty-five members of the network voted to buy one edition of XCOPY's MAX PAIN for the Museum and paid for it in equal shares. The organizer bought edition 4188/7394 and transferred it to the Museum, which accessioned the token and retains the GIF its token names by IPFS hash.",
+          "title": "A Community-Funded Acquisition of MAX PAIN #4188/7394",
+          "work_entity_ids": ["6529NM-W-0036"]
+        },
+        "public_slug": "a-community-funded-acquisition-of-max-pain-4188",
+        "record_status": "review_pending",
+        "record_type": "PUBLIC_ENTITY",
+        "record_version": "1.0.0",
+        "references": [
+          "6529NM-ACC-2026-004",
+          "6529NM-ACC-ENT-0005",
+          "6529NM-GOV-1336667",
+          "6529NM-PA-2026-001",
+          "6529NM-W-0036",
+          "6529NM.2026.004.AQA-01"
+        ],
+        "review_status": "pending_independent_review",
+        "reviewer": null,
+        "schema_id": "0xd8aef6592fe156c4c3c10e59de540f5cdf8b130eedca322e0e22b30764bee1a9",
+        "second_review": "pending",
+        "source_record_ids": [
+          "6529NM-ACC-2026-004",
+          "6529NM-ACC-ENT-0005",
+          "6529NM-GOV-1336667",
+          "6529NM-PA-2026-001",
+          "6529NM-W-0036",
+          "6529NM.2026.004.AQA-01"
+        ],
+        "status_observation": {
+          "evidence_refs": [
+            {
+              "evidence_class": "E",
+              "label": "Community-funded acquisition essay",
+              "observed_at": "2026-10-18T12:15:00Z",
+              "uri": "https://github.com/6529-Collections/6529networkmuseum/blob/main/records/accessions/6529NM.2026.004/public/community-funded-acquisition.md"
+            },
+            {
+              "evidence_class": "B",
+              "label": "Acquisition authorization",
+              "observed_at": "2026-10-18T12:15:00Z",
+              "uri": "https://github.com/6529-Collections/6529networkmuseum/blob/main/records/accessions/6529NM.2026.004/acquisition-authorization.json"
+            },
+            {
+              "evidence_class": "B",
+              "label": "Accession certificate",
+              "observed_at": "2026-10-18T12:15:00Z",
+              "uri": "https://github.com/6529-Collections/6529networkmuseum/blob/main/records/accessions/6529NM.2026.004/accession-certificate.json"
+            }
+          ],
+          "observed_at": "2026-10-18T12:15:00Z",
+          "status_label": "review_pending"
+        }
+      }
+    },
+    "kind": "set",
+    "lang": "en",
+    "profile": "PRV_PROFILE_V1.2",
+    "record_type": "PRV_ENTITY",
+    "revision": {
+      "reason": "initial",
+      "summary": "Classified as an acquisition lot with its method of acquisition (Getty AAT)."
+    },
+    "status": "active",
+    "subject": {
+      "local_id": "6529NM-CA-2026-006",
+      "ns": "6529networkmuseum"
+    },
+    "visibility": "public"
+  },
+  {
+    "assertion": {
+      "asserted_by": [
+        {
+          "agent": {
+            "local_id": "6529NM-I-0001",
+            "record_type": "PRV_ENTITY"
+          },
+          "role": "registrar"
+        }
+      ],
+      "mode": "asserted"
+    },
+    "body": {
+      "classified_as": ["http://vocab.getty.edu/aat/300027349"],
+      "label": {
+        "en": "Amazônia"
+      },
+      "members": [
+        {
+          "local_id": "6529NM-W-0030",
+          "record_type": "PRV_ENTITY"
+        },
+        {
+          "local_id": "6529NM-W-0031",
+          "record_type": "PRV_ENTITY"
+        },
+        {
+          "local_id": "6529NM-W-0032",
+          "record_type": "PRV_ENTITY"
+        },
+        {
+          "local_id": "6529NM-W-0033",
+          "record_type": "PRV_ENTITY"
+        },
+        {
+          "local_id": "6529NM-W-0034",
+          "record_type": "PRV_ENTITY"
+        },
+        {
+          "local_id": "6529NM-W-0035",
+          "record_type": "PRV_ENTITY"
+        }
+      ]
+    },
+    "effective_at": "2026-09-13T22:41:23Z",
+    "evidence": [
+      {
+        "class": "B",
+        "content": {
+          "bytes": 5740,
+          "canonicalization": "RAW_BYTES",
+          "cid": "bafkreick77sa6wapedilt6vdumnqbont7w43kmws4qdzihxessxjxkpdwa",
+          "media_type": "application/json",
+          "sha256": "0x4affe40f580f20d0b9faa3a31b00b9b3fdb9b532d2e407941ee494ae9ba9e3b0"
+        },
+        "label": "PUBLIC_ENTITY 6529NM-PRJ-0008",
+        "ref": "https://github.com/6529-Collections/6529networkmuseum/blob/efb0d009814486442421bb9555cd288f3c7eb16c/records/entities/6529NM-PRJ-0008.json",
+        "supports": "source_record"
+      },
+      {
+        "class": "E",
+        "content": {
+          "bytes": 3914,
+          "canonicalization": "RAW_BYTES_LF",
+          "cid": "bafkreifvuu7yxmu5vugjw7wyq3yoebgthgyf4qwutgcv4hvmrk33mbdhrq",
+          "media_type": "text/markdown",
+          "sha256": "0xb5a53f8bb29dad0c9b7ed886f0e204d339b05e42d499855e1eac8ab7b604678c"
+        },
+        "label": "Amazônia project study",
+        "observed_at": "2026-11-05T09:08:50Z",
+        "ref": "https://github.com/6529-Collections/6529networkmuseum/blob/main/records/accessions/6529NM.2026.005/public/amazonia-project.md"
+      },
+      {
+        "class": "C",
+        "content": {
+          "bytes": 11776,
+          "canonicalization": "RAW_BYTES",
+          "cid": "bafkreibitvt2wl26fomm3qouje4f2rannaire42ohy3ckny7lovieqcdoq",
+          "media_type": "application/json",
+          "sha256": "0x289d67ab2f5e2b98cdc1d449385d440d681112734e3e3625371f5baa82404374"
+        },
+        "label": "Source image and metadata characterization",
+        "observed_at": "2026-09-13T22:41:23Z",
+        "ref": "https://github.com/6529-Collections/6529networkmuseum/blob/main/evidence/salgado-amazonia-sources/manifest.json"
+      }
+    ],
+    "ext": {
+      "6529networkmuseum": {
+        "…": "the Museum record's other fields, unchanged"
+      }
+    },
+    "kind": "set",
+    "lang": "en",
+    "profile": "PRV_PROFILE_V1.2",
+    "record_type": "PRV_ENTITY",
+    "revision": {
+      "reason": "initial",
+      "summary": "Classified as a series (Getty AAT)."
+    },
+    "status": "active",
+    "subject": {
+      "local_id": "6529NM-PRJ-0008",
+      "ns": "6529networkmuseum"
+    },
+    "visibility": "public"
+  },
+  {
+    "assertion": {
+      "asserted_by": [
+        {
+          "agent": {
+            "local_id": "6529NM-I-0001",
+            "record_type": "PRV_ENTITY"
+          },
+          "role": "registrar"
+        }
+      ],
+      "mode": "asserted"
+    },
+    "body": {
+      "classified_as": ["http://vocab.getty.edu/aat/300027349"],
+      "label": {
+        "en": "Magnum Photos 75"
+      }
+    },
+    "effective_at": "2026-11-29T14:21:49Z",
+    "evidence": [
+      {
+        "class": "B",
+        "label": "PUBLIC_ENTITY 6529NM-PRJ-0006",
+        "ref": {
+          "digest": "keccak256:0xefcc59f08d0dc1cbedc566f0b758b0cb969aaf5cb6570baedb433989e7a6aa15",
+          "registry": "eip155:11155111:0xee91c45a1893fbb45ce8eea170ef05d8d85bb850",
+          "subject": "0xe772a7631f1a10a949b5b0a1cc0e9e9c13e8270b708f543ba7ee668e121511df",
+          "version": 1
+        },
+        "supports": "source_record"
+      },
+      {
+        "class": "B",
+        "label": "Magnum Photos 75 research profile",
+        "observed_at": "2026-08-09T00:00:00Z",
+        "ref": "https://github.com/6529-Collections/6529networkmuseum/blob/main/records/proposed-gifts/6529NM-PG-2026-001/public/scholarship/entities/magnum-photos-75.md"
+      },
+      {
+        "class": "B",
+        "label": "Five-work proposal set",
+        "ref": "https://6529.io/waves/5f207393-5418-4a75-8738-e40edb44a94d?drop=002bfa4f-8416-48bf-b35e-38f354e9a9f0"
+      }
+    ],
+    "ext": {
+      "6529networkmuseum": {
+        "…": "the Museum record's other fields, unchanged"
+      }
+    },
+    "kind": "collection",
+    "lang": "en",
+    "profile": "PRV_PROFILE_V1.2",
+    "record_type": "PRV_ENTITY",
+    "revision": {
+      "reason": "update",
+      "summary": "Classified as a series (Getty AAT)."
+    },
+    "status": "active",
+    "subject": {
+      "local_id": "6529NM-PRJ-0006",
+      "ns": "6529networkmuseum"
+    },
+    "visibility": "public"
+  },
+  {
+    "assertion": {
+      "asserted_by": [
+        {
+          "agent": {
+            "local_id": "6529NM-I-0001",
+            "record_type": "PRV_ENTITY"
+          },
+          "role": "registrar"
+        }
+      ],
+      "mode": "asserted"
+    },
+    "body": {
+      "identifiers": [
+        {
+          "scheme": "wikidata",
+          "value": "Q375282"
+        },
+        {
+          "scheme": "ulan",
+          "value": "500069009"
+        }
+      ],
+      "label": {
+        "en": "David Seymour"
+      }
+    },
+    "effective_at": "2026-11-29T14:21:49Z",
+    "evidence": [
+      {
+        "class": "B",
+        "label": "PUBLIC_ENTITY 6529NM-ART-0017",
+        "ref": {
+          "digest": "keccak256:0x5006a0c251883c819473b294aa1033bfa11b077d1020433eec7f49b64c286b54",
+          "registry": "eip155:11155111:0xee91c45a1893fbb45ce8eea170ef05d8d85bb850",
+          "subject": "0x6d8b54940d19f84077abafbb31bf342919994edf65896094dfcfc2526fc31651",
+          "version": 1
+        },
+        "supports": "source_record"
+      },
+      {
+        "class": "B",
+        "label": "Proposed gift artist label",
+        "ref": "https://6529.io/waves/5f207393-5418-4a75-8738-e40edb44a94d?drop=002bfa4f-8416-48bf-b35e-38f354e9a9f0"
+      },
+      {
+        "class": "B",
+        "label": "Museum artist research profile",
+        "observed_at": "2026-08-09T00:00:00Z",
+        "ref": "https://github.com/6529-Collections/6529networkmuseum/blob/main/records/proposed-gifts/6529NM-PG-2026-001/public/scholarship/artists/david-seymour.md"
+      }
+    ],
+    "ext": {
+      "6529networkmuseum": {
+        "…": "the Museum record's other fields, unchanged"
+      }
+    },
+    "kind": "agent",
+    "lang": "en",
+    "profile": "PRV_PROFILE_V1.2",
+    "record_type": "PRV_ENTITY",
+    "revision": {
+      "reason": "update",
+      "summary": "One agent subject for the person: carries the Museum's agent record 6529NM-AGT-0018."
+    },
+    "status": "active",
+    "subject": {
+      "local_id": "6529NM-ART-0017",
+      "ns": "6529networkmuseum"
+    },
+    "visibility": "public"
+  },
+  {
+    "assertion": {
+      "asserted_by": [
+        {
+          "agent": {
+            "local_id": "6529NM-I-0001",
+            "record_type": "PRV_ENTITY"
+          },
+          "role": "registrar"
+        }
+      ],
+      "mode": "asserted"
+    },
+    "body": {
+      "identifiers": [
+        {
+          "scheme": "wikidata",
+          "value": "Q375282"
+        },
+        {
+          "scheme": "ulan",
+          "value": "500069009"
+        }
+      ],
+      "label": {
+        "en": "David Seymour"
+      }
+    },
+    "effective_at": "2026-11-29T14:21:49Z",
+    "evidence": [
+      {
+        "class": "B",
+        "label": "PUBLIC_ENTITY 6529NM-AGT-0018",
+        "ref": {
+          "digest": "keccak256:0x23ba259c601dcde46f7fbcc879841ac2390f25c97bbbd22e7ce5336f51fc85b0",
+          "registry": "eip155:11155111:0xee91c45a1893fbb45ce8eea170ef05d8d85bb850",
+          "subject": "0x7cdc878fde3fe98b1f7398b13bd3e78f72281228e17d6b5f32fab0d48eb10a2d",
+          "version": 1
+        },
+        "supports": "source_record"
+      },
+      {
+        "class": "B",
+        "label": "Proposed gift object label",
+        "ref": "https://6529.io/waves/5f207393-5418-4a75-8738-e40edb44a94d?drop=002bfa4f-8416-48bf-b35e-38f354e9a9f0"
+      }
+    ],
+    "ext": {
+      "6529networkmuseum": {
+        "…": "the Museum record's other fields, unchanged"
+      }
+    },
+    "kind": "agent",
+    "lang": "en",
+    "profile": "PRV_PROFILE_V1.2",
+    "record_type": "PRV_ENTITY",
+    "revision": {
+      "reason": "update",
+      "summary": "The person's single agent subject is 6529NM-ART-0017; this record is superseded by it."
+    },
+    "status": "superseded",
+    "subject": {
+      "local_id": "6529NM-AGT-0018",
+      "ns": "6529networkmuseum"
+    },
+    "superseded_by": {
+      "local_id": "6529NM-ART-0017",
+      "record_type": "PRV_ENTITY"
+    },
+    "visibility": "public"
+  },
+  {
+    "assertion": {
+      "asserted_by": [
+        {
+          "agent": {
+            "local_id": "6529NM-I-0001",
+            "record_type": "PRV_ENTITY"
+          },
+          "role": "registrar"
+        }
+      ],
+      "mode": "asserted"
+    },
+    "body": {
+      "identifiers": [
+        {
+          "scheme": "accession_number",
+          "value": "6529NM.2026.001"
+        }
+      ],
+      "label": {
+        "en": "Casey Reas accession 6529NM.2026.001"
+      },
+      "members": [
+        {
+          "local_id": "6529NM-W-0001",
+          "record_type": "PRV_ENTITY"
+        },
+        {
+          "local_id": "6529NM-W-0002",
+          "record_type": "PRV_ENTITY"
+        },
+        {
+          "local_id": "6529NM-W-0003",
+          "record_type": "PRV_ENTITY"
+        },
+        {
+          "local_id": "6529NM-W-0004",
+          "record_type": "PRV_ENTITY"
+        },
+        {
+          "local_id": "6529NM-W-0005",
+          "record_type": "PRV_ENTITY"
+        },
+        {
+          "local_id": "6529NM-W-0006",
+          "record_type": "PRV_ENTITY"
+        },
+        {
+          "local_id": "6529NM-W-0007",
+          "record_type": "PRV_ENTITY"
+        }
+      ]
+    },
+    "effective_at": "2026-11-29T14:21:49Z",
+    "evidence": [
+      {
+        "class": "B",
+        "label": "PUBLIC_ENTITY 6529NM-ACC-ENT-0001",
+        "ref": {
+          "digest": "keccak256:0x47f51fb3585783785a50d155385f1ac8262bd71066fcfa36a4d6942969756c88",
+          "registry": "eip155:11155111:0xee91c45a1893fbb45ce8eea170ef05d8d85bb850",
+          "subject": "0xa1a0c158220054688a173d855a0f288246105ae66e568e5a45e565548f57eb6a",
+          "version": 1
+        },
+        "supports": "source_record"
+      },
+      {
+        "class": "B",
+        "label": "Accession certificate",
+        "observed_at": "2026-08-02T06:30:00Z",
+        "ref": "https://github.com/6529-Collections/6529networkmuseum/blob/main/records/accessions/6529NM.2026.001/accession-certificate.json"
+      }
+    ],
+    "ext": {
+      "6529networkmuseum": {
+        "…": "the Museum record's other fields, unchanged"
+      }
+    },
+    "kind": "set",
+    "lang": "en",
+    "profile": "PRV_PROFILE_V1.2",
+    "record_type": "PRV_ENTITY",
+    "revision": {
+      "reason": "update",
+      "summary": "The acquisition is 6529NM-CA-2026-001; this accession entity is superseded by it."
+    },
+    "status": "superseded",
+    "subject": {
+      "local_id": "6529NM-ACC-ENT-0001",
+      "ns": "6529networkmuseum"
+    },
+    "superseded_by": {
+      "local_id": "6529NM-CA-2026-001",
+      "record_type": "PRV_ENTITY"
+    },
+    "visibility": "public"
+  },
+  {
+    "assertion": {
+      "asserted_by": [
+        {
+          "agent": {
+            "local_id": "6529NM-I-0001",
+            "record_type": "PRV_ENTITY"
+          },
+          "role": "registrar"
+        }
+      ],
+      "certainty": "certain",
+      "mode": "asserted"
+    },
+    "body": {
+      "objects": ["eip155:1/slip44:60"],
+      "participants": [
+        {
+          "agent": "eip155:1:0x4b76837f8d8ad0a28590d06e53dcd44b6b7d4554",
+          "role": "meme_card_proceeds"
+        },
+        {
+          "agent": "eip155:1:0xbecfa2ba5a782d11e1a0e821e8f2e30b6684178c",
+          "role": "museum_safe"
+        }
+      ],
+      "summary": {
+        "en": "2.513665 ETH transferred from 0x4b76837f8d8ad0a28590d06e53dcd44b6b7d4554 to 0xbecfa2ba5a782d11e1a0e821e8f2e30b6684178c in transaction 0x96ea2e6b04e26b6a86f87039405ca6f75434b3364cec01451e7b919ca6e42e3a, block 26024837: card payout, for 6529NM.2026.006."
+      },
+      "when": "2026-09-21T08:56:23Z"
+    },
+    "effective_at": "2026-09-21T08:56:23Z",
+    "evidence": [
+      {
+        "class": "A",
+        "label": "Transaction 0x96ea2e6b04e26b6a86f87039405ca6f75434b3364cec01451e7b919ca6e42e3a",
+        "ref": "https://etherscan.io/tx/0x96ea2e6b04e26b6a86f87039405ca6f75434b3364cec01451e7b919ca6e42e3a",
+        "supports": "transaction"
+      },
+      {
+        "class": "A",
+        "label": "Museum evidence package chromie-squiggle-6529-funding",
+        "ref": "https://github.com/6529-Collections/6529networkmuseum/blob/efb0d009814486442421bb9555cd288f3c7eb16c/evidence/chromie-squiggle-6529-funding/summary.json",
+        "supports": "funding_evidence"
+      }
+    ],
+    "kind": "transfer",
+    "lang": "en",
+    "profile": "PRV_PROFILE_V1.2",
+    "record_type": "PRV_EVENT",
+    "revision": {
+      "reason": "initial"
+    },
+    "status": "active",
+    "subject": {
+      "local_id": "6529NM.2026.006.FUNDS.01",
+      "ns": "6529networkmuseum"
+    },
+    "visibility": "public"
+  },
+  {
+    "assertion": {
+      "asserted_by": [
+        {
+          "agent": {
+            "local_id": "6529NM-I-0001",
+            "record_type": "PRV_ENTITY"
+          },
+          "role": "registrar"
+        }
+      ],
+      "certainty": "certain",
+      "mode": "asserted"
+    },
+    "body": {
+      "objects": ["eip155:1/slip44:60"],
+      "participants": [
+        {
+          "agent": "eip155:1:0xbecfa2ba5a782d11e1a0e821e8f2e30b6684178c",
+          "role": "museum_safe"
+        },
+        {
+          "agent": "eip155:1:0x4616575b0fb13c2ea80b24d9236b9031fd8af8c2",
+          "role": "purchasing_agent"
+        }
+      ],
+      "summary": {
+        "en": "2.513665 ETH transferred from 0xbecfa2ba5a782d11e1a0e821e8f2e30b6684178c to 0x4616575b0fb13c2ea80b24d9236b9031fd8af8c2 in transaction 0x618d011c16eb54937dbfe568aa6185b95f904f976f0ebfd9904623e94cdfcea1, block 26191622: safe transfer, for 6529NM.2026.006."
+      },
+      "when": "2026-10-14T15:25:23Z"
+    },
+    "effective_at": "2026-10-14T15:25:23Z",
+    "evidence": [
+      {
+        "class": "A",
+        "label": "Transaction 0x618d011c16eb54937dbfe568aa6185b95f904f976f0ebfd9904623e94cdfcea1",
+        "ref": "https://etherscan.io/tx/0x618d011c16eb54937dbfe568aa6185b95f904f976f0ebfd9904623e94cdfcea1",
+        "supports": "transaction"
+      },
+      {
+        "class": "A",
+        "label": "Museum evidence package chromie-squiggle-6529-funding",
+        "ref": "https://github.com/6529-Collections/6529networkmuseum/blob/efb0d009814486442421bb9555cd288f3c7eb16c/evidence/chromie-squiggle-6529-funding/summary.json",
+        "supports": "funding_evidence"
+      }
+    ],
+    "kind": "transfer",
+    "lang": "en",
+    "profile": "PRV_PROFILE_V1.2",
+    "record_type": "PRV_EVENT",
+    "revision": {
+      "reason": "initial"
+    },
+    "status": "active",
+    "subject": {
+      "local_id": "6529NM.2026.006.FUNDS.02",
+      "ns": "6529networkmuseum"
+    },
+    "visibility": "public"
+  },
+  {
+    "about": [
+      {
+        "ref": {
+          "local_id": "6529NM.2026.006.01",
+          "record_type": "PRV_ENTITY"
+        },
+        "role": "primary"
+      }
+    ],
+    "assertion": {
+      "asserted_by": [
+        {
+          "agent": {
+            "local_id": "6529NM-I-0001",
+            "record_type": "PRV_ENTITY"
+          },
+          "role": "registrar"
+        }
+      ],
+      "certainty": "certain",
+      "mode": "asserted"
+    },
+    "body": {
+      "objects": [
+        "eip155:1/erc721:0x059edd72cd353df5106d2b9cc5ab83a52287ac3a/6529"
+      ],
+      "participants": [
+        {
+          "agent": "eip155:1:0x4616575b0fb13c2ea80b24d9236b9031fd8af8c2",
+          "role": "buyer_agent"
+        },
+        {
+          "agent": "eip155:1:0xb37b10229f92741aa21e122fdb0c33d2a46b9247",
+          "role": "payee"
+        },
+        {
+          "agent": {
+            "local_id": "6529NM-I-0001",
+            "record_type": "PRV_ENTITY"
+          },
+          "role": "acquiring_institution"
+        }
+      ],
+      "summary": {
+        "en": "Purchase of lot 6529NM.2026.006 (6529NM.2026.006.01): 3.01 ETH paid by 0x4616575b0fb13c2ea80b24d9236b9031fd8af8c2 (authorized purchasing agent) to 0xb37b10229f92741aa21e122fdb0c33d2a46b9247 in transaction 0x8895c9e85bd2e38f1527d95ddd384a5734ac925631a0a66750909c0159ebb59e, block 26227396."
+      },
+      "when": "2026-10-19T15:03:59Z"
+    },
+    "effective_at": "2026-10-19T15:03:59Z",
+    "evidence": [
+      {
+        "class": "A",
+        "label": "Payment transaction 0x8895c9e85bd2e38f1527d95ddd384a5734ac925631a0a66750909c0159ebb59e",
+        "ref": "https://etherscan.io/tx/0x8895c9e85bd2e38f1527d95ddd384a5734ac925631a0a66750909c0159ebb59e",
+        "supports": "transaction"
+      },
+      {
+        "class": "B",
+        "label": "Consideration recorded in 6529NM.2026.006.AQA-01",
+        "ref": {
+          "local_id": "6529NM.2026.006.AQA-01",
+          "record_type": "PRV_DECISION"
+        },
+        "supports": "consideration"
+      }
+    ],
+    "kind": "sale",
+    "lang": "en",
+    "profile": "PRV_PROFILE_V1.2",
+    "record_type": "PRV_EVENT",
+    "revision": {
+      "reason": "initial"
+    },
+    "status": "active",
+    "subject": {
+      "local_id": "6529NM.2026.006.SALE.01",
+      "ns": "6529networkmuseum"
+    },
+    "visibility": "public"
+  },
+  {
+    "about": [
+      {
+        "ref": {
+          "local_id": "6529NM.2026.006.01",
+          "record_type": "PRV_ENTITY"
+        },
+        "role": "primary"
+      }
+    ],
+    "assertion": {
+      "asserted_by": [
+        {
+          "agent": {
+            "local_id": "6529NM-I-0001",
+            "record_type": "PRV_ENTITY"
+          },
+          "role": "registrar"
+        }
+      ],
+      "certainty": "certain",
+      "mode": "asserted"
+    },
+    "body": {
+      "objects": [
+        "eip155:1/erc721:0x059edd72cd353df5106d2b9cc5ab83a52287ac3a/6529"
+      ],
+      "participants": [
+        {
+          "agent": "eip155:1:0x11a15784a229ec5a5001c67b8bf76cb2c88f03b6",
+          "role": "first_holder"
+        }
+      ],
+      "summary": {
+        "en": "eip155:1/erc721:0x059edd72cd353df5106d2b9cc5ab83a52287ac3a/6529 minted to 0x11a15784a229ec5a5001c67b8bf76cb2c88f03b6 in transaction 0x321dd57f1ac6f1ba32c997fe153bbc05523cc41b6f019f41fefe7ef33c850853, block 11658972."
+      },
+      "when": "2021-01-15T09:50:07Z"
+    },
+    "effective_at": "2021-01-15T09:50:07Z",
+    "evidence": [
+      {
+        "class": "A",
+        "label": "Mint transaction 0x321dd57f1ac6f1ba32c997fe153bbc05523cc41b6f019f41fefe7ef33c850853",
+        "ref": "https://etherscan.io/tx/0x321dd57f1ac6f1ba32c997fe153bbc05523cc41b6f019f41fefe7ef33c850853",
+        "supports": "transaction"
+      },
+      {
+        "class": "A",
+        "label": "Provenance schedule of 6529NM.2026.006",
+        "ref": {
+          "local_id": "6529NM.2026.006",
+          "record_type": "PRV_ENTITY"
+        },
+        "supports": "provenance_schedule"
+      }
+    ],
+    "kind": "mint",
+    "lang": "en",
+    "profile": "PRV_PROFILE_V1.2",
+    "record_type": "PRV_EVENT",
+    "revision": {
+      "reason": "initial"
+    },
+    "status": "active",
+    "subject": {
+      "local_id": "6529NM.2026.006.01.MINT",
+      "ns": "6529networkmuseum"
+    },
+    "visibility": "public"
+  },
+  {
+    "about": [
+      {
+        "ref": {
+          "local_id": "6529NM.2026.007.038",
+          "record_type": "PRV_ENTITY"
+        },
+        "role": "primary"
+      }
+    ],
+    "assertion": {
+      "asserted_by": [
+        {
+          "agent": {
+            "local_id": "6529NM-I-0001",
+            "record_type": "PRV_ENTITY"
+          },
+          "role": "registrar"
+        }
+      ],
+      "certainty": "certain",
+      "mode": "asserted"
+    },
+    "body": {
+      "objects": [
+        "eip155:1/erc721:0x46ac8540d698167fcbb9e846511beb8cf8af9bd8/60006"
+      ],
+      "participants": [
+        {
+          "agent": "eip155:1:0x6daa633c23615a29471deafae351727867e7dad1",
+          "role": "sender"
+        },
+        {
+          "agent": {
+            "local_id": "6529NM-I-0001",
+            "record_type": "PRV_ENTITY"
+          },
+          "role": "recipient"
+        }
+      ],
+      "summary": {
+        "en": "1 token of lot 6529NM.2026.007 (6529NM.2026.007.038) transferred from 0x6daa633c23615a29471deafae351727867e7dad1 to the Museum's custody address 0xbecfa2ba5a782d11e1a0e821e8f2e30b6684178c (networkmuseum.6529.eth) in transaction 0xd6e31804485684b84deb9c50af15d246d393c40acd6fa63e022f040fffaec0a9, block 26519876."
+      },
+      "when": "2026-11-29T09:00:35Z"
+    },
+    "effective_at": "2026-11-29T09:00:35Z",
+    "evidence": [
+      {
+        "class": "A",
+        "label": "Ethereum transaction 0xd6e31804485684b84deb9c50af15d246d393c40acd6fa63e022f040fffaec0a9",
+        "ref": "https://etherscan.io/tx/0xd6e31804485684b84deb9c50af15d246d393c40acd6fa63e022f040fffaec0a9",
+        "supports": "transaction"
+      },
+      {
+        "class": "B",
+        "label": "Custody receipt recorded in 6529NM.2026.007.GAA-01",
+        "ref": {
+          "local_id": "6529NM.2026.007.GAA-01",
+          "record_type": "PRV_DECISION"
+        },
+        "supports": "custody_receipt"
+      }
+    ],
+    "kind": "transfer",
+    "lang": "en",
+    "profile": "PRV_PROFILE_V1.2",
+    "record_type": "PRV_EVENT",
+    "revision": {
+      "reason": "initial"
+    },
+    "status": "active",
+    "subject": {
+      "local_id": "6529NM.2026.007.RECEIPT.01",
+      "ns": "6529networkmuseum"
+    },
+    "visibility": "public"
+  },
+  {
+    "about": [
+      {
+        "ref": {
+          "local_id": "6529NM.2026.006.01",
+          "record_type": "PRV_ENTITY"
+        },
+        "role": "primary"
+      }
+    ],
+    "assertion": {
+      "asserted_by": [
+        {
+          "agent": {
+            "local_id": "6529NM-I-0001",
+            "record_type": "PRV_ENTITY"
+          },
+          "role": "registrar"
+        }
+      ],
+      "mode": "observed"
+    },
+    "body": {
+      "environment": {
+        "chain": "eip155:1"
+      },
+      "method": {
+        "name": "erc721_owner_of_at_finalized_block"
+      },
+      "observed_from": "2026-11-29T13:10:47Z",
+      "observed_to": "2026-11-29T13:10:47Z",
+      "result": {
+        "block_hash": "0x5ede042b87c443bf1b22d7df378603193d3557752b88b8a4c0cd993a3c22e933",
+        "block_number": 26521123,
+        "museum_holds_every_token": true,
+        "owner": "0xbecfa2ba5a782d11e1a0e821e8f2e30b6684178c",
+        "tokens": [
+          "eip155:1/erc721:0x059edd72cd353df5106d2b9cc5ab83a52287ac3a/6529"
+        ]
+      },
+      "target": "eip155:1/erc721:0x059edd72cd353df5106d2b9cc5ab83a52287ac3a/6529"
+    },
+    "effective_at": "2026-11-29T13:10:47Z",
+    "evidence": [
+      {
+        "class": "A",
+        "content": {
+          "bytes": 6457,
+          "canonicalization": "RAW_BYTES",
+          "cid": "bafkreif236bhq6dwkbr2ipl5pg7shswxx6glhebv3kmi35czlyhdzh67oq",
+          "media_type": "application/json",
+          "sha256": "0xbadf827878765063a43d7d79bf23cad7bf8cb39035da988df4595e0e3c9fdf74"
+        },
+        "label": "Museum custody evidence chromie-squiggle-6529-custody",
+        "ref": "https://github.com/6529-Collections/6529networkmuseum/blob/efb0d009814486442421bb9555cd288f3c7eb16c/evidence/chromie-squiggle-6529-custody/summary.json",
+        "supports": "rpc_readings"
+      }
+    ],
+    "kind": "chain_state",
+    "lang": "en",
+    "profile": "PRV_PROFILE_V1.2",
+    "record_type": "PRV_OBSERVATION",
+    "revision": {
+      "reason": "initial"
+    },
+    "status": "active",
+    "subject": {
+      "local_id": "6529NM.2026.006.CHAIN.01",
+      "ns": "6529networkmuseum"
+    },
+    "visibility": "public"
+  },
+  {
+    "about": [
+      {
+        "ref": {
+          "local_id": "6529NM.2026.006.01",
+          "record_type": "PRV_ENTITY"
+        },
+        "role": "primary"
+      }
+    ],
+    "assertion": {
+      "asserted_by": [
+        {
+          "agent": {
+            "local_id": "6529NM-I-0001",
+            "record_type": "PRV_ENTITY"
+          },
+          "role": "registrar"
+        }
+      ],
+      "mode": "observed"
+    },
+    "body": {
+      "method": {
+        "name": "sha256_manifest"
+      },
+      "observed_from": "2026-11-29T14:00:00Z",
+      "observed_to": "2026-11-29T14:00:00Z",
+      "result": {
+        "fixity_sha256": "sha256:7b061295306a2045d22885b0d20095d7867762d866d99e26bcd7b52719138113",
+        "manifest_sha256": "sha256:7b061295306a2045d22885b0d20095d7867762d866d99e26bcd7b52719138113",
+        "objects": [
+          {
+            "generator_raw_status": "retained_onchain_script",
+            "generator_sha256": "sha256:d6e475f342854bcc8424867a97965e1bca31b79971c71a21456d8c1a9b230390",
+            "metadata_sha256": "sha256:3119af011b109b502d1fb1f7d5976110ad2dab3f66c6255cda5c5a866ed04e3e",
+            "object_id": "6529NM.2026.006.01"
+          }
+        ],
+        "status": "in_progress"
+      },
+      "target": "https://github.com/6529-Collections/6529networkmuseum/blob/main/evidence/chromie-squiggle-6529-technical/manifest.json"
+    },
+    "effective_at": "2026-11-29T14:00:00Z",
+    "evidence": [
+      {
+        "class": "B",
+        "content": {
+          "bytes": 11772,
+          "canonicalization": "RAW_BYTES",
+          "cid": "bafkreiduzwelgjl2tqrimkvxhku6yz32zrv6hbpwucj7wgjjk4bvn34qgu",
+          "media_type": "application/json",
+          "sha256": "0x74cd88b3257a9c22862ab73aa9ec677acc6be385f6a093fb1929570356ef9035"
+        },
+        "label": "ACCESSION_LOT 6529NM.2026.006",
+        "ref": "https://github.com/6529-Collections/6529networkmuseum/blob/efb0d009814486442421bb9555cd288f3c7eb16c/records/accessions/6529NM.2026.006/accession-statement.json",
+        "supports": "source_record"
+      },
+      {
+        "class": "C",
+        "content": {
+          "bytes": 7587,
+          "canonicalization": "RAW_BYTES",
+          "cid": "bafkreid3ayjjkmdkebc5ekefwdjabfoxqz3wfwdg3gpcnpgxwutrse4bcm",
+          "media_type": "application/json",
+          "sha256": "0x7b061295306a2045d22885b0d20095d7867762d866d99e26bcd7b52719138113"
+        },
+        "label": "Preservation manifest",
+        "observed_at": "2026-11-29T14:00:00Z",
+        "ref": "https://github.com/6529-Collections/6529networkmuseum/blob/main/evidence/chromie-squiggle-6529-technical/manifest.json"
+      }
+    ],
+    "kind": "fixity",
+    "lang": "en",
+    "profile": "PRV_PROFILE_V1.2",
+    "record_type": "PRV_OBSERVATION",
+    "revision": {
+      "reason": "initial"
+    },
+    "status": "active",
+    "subject": {
+      "local_id": "6529NM.2026.006.FIXITY.01",
+      "ns": "6529networkmuseum"
+    },
+    "visibility": "public"
+  },
+  {
+    "about": [
+      {
+        "ref": {
+          "local_id": "6529NM.2026.006.01",
+          "record_type": "PRV_ENTITY"
+        },
+        "role": "primary"
+      }
+    ],
+    "assertion": {
+      "asserted_by": [
+        {
+          "agent": {
+            "local_id": "6529NM-I-0001",
+            "record_type": "PRV_ENTITY"
+          },
+          "role": "registrar"
+        }
+      ],
+      "mode": "observed"
+    },
+    "body": {
+      "method": {
+        "name": "museum_technical_evidence_package"
+      },
+      "observed_from": "2026-11-29T13:27:20Z",
+      "observed_to": "2026-11-29T13:27:20Z",
+      "result": {
+        "accession_id": "6529NM.2026.006",
+        "caip19": "eip155:1/erc721:0x059edd72cd353df5106d2b9cc5ab83a52287ac3a/6529",
+        "object_id": "6529NM.2026.006.01",
+        "observed_at": "2026-11-29T13:27:20.430Z"
+      },
+      "target": {
+        "local_id": "6529NM.2026.006.01",
+        "record_type": "PRV_ENTITY"
+      }
+    },
+    "effective_at": "2026-11-29T13:27:20Z",
+    "evidence": [
+      {
+        "class": "C",
+        "content": {
+          "bytes": 8675,
+          "canonicalization": "RAW_BYTES",
+          "cid": "bafkreiaixie62wia6q3agxunp6ybbyiwpztteejfgwk4spkgbohi7jfgau",
+          "media_type": "application/json",
+          "sha256": "0x08ba09ed5900f436035e8d7fb010e1167e673211253595c93d460b8e8fa4a605"
+        },
+        "label": "Museum technical evidence chromie-squiggle-6529-technical",
+        "ref": "https://github.com/6529-Collections/6529networkmuseum/blob/efb0d009814486442421bb9555cd288f3c7eb16c/evidence/chromie-squiggle-6529-technical/summary.json",
+        "supports": "technical_evidence"
+      }
+    ],
+    "kind": "technical_analysis",
+    "lang": "en",
+    "profile": "PRV_PROFILE_V1.2",
+    "record_type": "PRV_OBSERVATION",
+    "revision": {
+      "reason": "initial"
+    },
+    "status": "active",
+    "subject": {
+      "local_id": "6529NM.2026.006.TECH.01",
+      "ns": "6529networkmuseum"
+    },
+    "visibility": "public"
+  },
+  {
+    "about": [
+      {
+        "ref": {
+          "local_id": "6529NM.2026.006.01",
+          "record_type": "PRV_ENTITY"
+        },
+        "role": "primary"
+      }
+    ],
+    "assertion": {
+      "asserted_by": [
+        {
+          "agent": {
+            "local_id": "6529NM-I-0001",
+            "record_type": "PRV_ENTITY"
+          },
+          "role": "registrar"
+        }
+      ],
+      "mode": "observed"
+    },
+    "body": {
+      "method": {
+        "name": "condition_report"
+      },
+      "observed_from": "2026-11-29T14:00:00Z",
+      "observed_to": "2026-11-29T14:00:00Z",
+      "result": {
+        "assessments": {
+          "behavior": "amber",
+          "dependencies": "amber",
+          "documentation": "amber",
+          "metadata": "amber",
+          "rendering": "amber",
+          "script": "green",
+          "token": "green"
+        },
+        "outcome": "Pass with conditions: token identity, hash, finalized custody and the locked on-chain script match. The script requires p5.js 1.0.0, and the Art Blocks metadata, still and generator are service dependencies until the Museum records a rendering from on-chain sources in a second environment."
+      },
+      "target": {
+        "local_id": "6529NM.2026.006.01",
+        "record_type": "PRV_ENTITY"
+      }
+    },
+    "effective_at": "2026-11-29T14:00:00Z",
+    "evidence": [
+      {
+        "class": "B",
+        "content": {
+          "bytes": 4230,
+          "canonicalization": "RAW_BYTES",
+          "cid": "bafkreiheqbkzx5aem23va2amuuaddl6zcjhht45etlhdrxmc55rolp4d2y",
+          "media_type": "application/json",
+          "sha256": "0xe480559bf40466b750680ca50031afd9124e79f3a49ace38dd82ef62e5bf83d6"
+        },
+        "label": "CONDITION_REPORT 6529NM.2026.006.COND.01",
+        "ref": "https://github.com/6529-Collections/6529networkmuseum/blob/efb0d009814486442421bb9555cd288f3c7eb16c/records/accessions/6529NM.2026.006/technical/6529NM.2026.006.01.json",
+        "supports": "source_record"
+      }
+    ],
+    "ext": {
+      "6529networkmuseum": {
+        "…": "the Museum record's other fields, unchanged"
+      }
+    },
+    "kind": "condition",
+    "lang": "en",
+    "profile": "PRV_PROFILE_V1.2",
+    "record_type": "PRV_OBSERVATION",
+    "revision": {
+      "reason": "initial"
+    },
+    "status": "active",
+    "subject": {
+      "local_id": "6529NM.2026.006.COND.01",
+      "ns": "6529networkmuseum"
+    },
+    "visibility": "public"
+  },
+  {
+    "about": [
+      {
+        "ref": {
+          "local_id": "6529NM.2026.006.01",
+          "record_type": "PRV_ENTITY"
+        },
+        "role": "primary"
+      }
+    ],
+    "assertion": {
+      "asserted_by": [
+        {
+          "agent": {
+            "local_id": "6529NM-I-0001",
+            "record_type": "PRV_ENTITY"
+          },
+          "role": "registrar"
+        }
+      ],
+      "mode": "asserted"
+    },
+    "body": {
+      "licence": {
+        "name": "Chromie Squiggles NFT License"
+      },
+      "scope": "all_listed_uses",
+      "status": "licensed",
+      "terms": {
+        "en": "Under the Chromie Squiggles NFT License the artist, Erick Calderon (Snowfro), owns all intellectual property in the work; the current owner of the token holds a licence to use, copy and display it for non-commercial purposes, and the licence encourages display by museums for the public and scholarly recognition of generative art. The work may not be modified, cropped or recoloured, used to advertise or endorse, or made the basis of a derivative work. The token metadata and the contract name the licence as NFT License."
+      }
+    },
+    "effective_at": "2026-11-29T14:00:00Z",
+    "evidence": [
+      {
+        "class": "B",
+        "content": {
+          "bytes": 6626,
+          "canonicalization": "RAW_BYTES",
+          "cid": "bafkreiaiy3w5kuszquzb45r3g7pnvfvjvdmw7bt2sasntpd53rrk7fm744",
+          "media_type": "application/json",
+          "sha256": "0x08c6edd5525985321e763b37deda96a9a8d96f867a9024d9bc7ddc62af959fe7"
+        },
+        "label": "RIGHTS_STATEMENT 6529NM.2026.006.RIGHTS.01",
+        "ref": "https://github.com/6529-Collections/6529networkmuseum/blob/efb0d009814486442421bb9555cd288f3c7eb16c/records/accessions/6529NM.2026.006/rights/6529NM.2026.006.RIGHTS.01.json",
+        "supports": "source_record"
+      }
+    ],
+    "ext": {
+      "6529networkmuseum": {
+        "…": "the Museum record's other fields, unchanged"
+      }
+    },
+    "kind": "licence",
+    "lang": "en",
+    "profile": "PRV_PROFILE_V1.2",
+    "record_type": "PRV_RIGHTS",
+    "revision": {
+      "reason": "initial"
+    },
+    "status": "active",
+    "subject": {
+      "local_id": "6529NM.2026.006.RIGHTS.01",
+      "ns": "6529networkmuseum"
+    },
+    "visibility": "public"
+  },
+  {
+    "about": [
+      {
+        "ref": "https://github.com/6529-Collections/6529networkmuseum/tree/efb0d009814486442421bb9555cd288f3c7eb16c",
+        "role": "primary"
+      }
+    ],
+    "assertion": {
+      "asserted_by": [
+        {
+          "agent": {
+            "local_id": "6529NM-I-0001",
+            "record_type": "PRV_ENTITY"
+          },
+          "role": "registrar"
+        }
+      ],
+      "mode": "observed"
+    },
+    "body": {
+      "method": {
+        "name": "museum_record_review_fields",
+        "ref": "https://github.com/6529-Collections/6529networkmuseum/tree/efb0d009814486442421bb9555cd288f3c7eb16c"
+      },
+      "observed_from": "2026-11-29T14:21:49Z",
+      "observed_to": "2026-11-29T14:21:49Z",
+      "result": {
+        "folded_records": {
+          "6529NM-ACC-ENT-0001": "6529NM-CA-2026-001",
+          "6529NM-ACC-ENT-0002": "6529NM-CA-2026-003",
+          "6529NM-ACC-ENT-0003": "6529NM-CA-2026-004",
+          "…": "more"
+        },
+        "meaning": "The Museum's internal second-review gate (review_status, record_status and entity_status in each record). It is not a publication state: every record is published and displayed whatever it says.",
+        "second_review_complete": [
+          "6529NM-ACC-2026-001",
+          "6529NM-ACC-2026-005",
+          "6529NM-GOV-1282091",
+          "6529NM-WAVE-OBS-2026-09-13-003",
+          "… 44 more"
+        ],
+        "second_review_pending": [
+          "6529NM-ACC-2026-002",
+          "6529NM-ACC-2026-003",
+          "6529NM-ACC-2026-004",
+          "6529NM-ACC-2026-006",
+          "… 501 more"
+        ]
+      },
+      "target": "https://github.com/6529-Collections/6529networkmuseum/tree/efb0d009814486442421bb9555cd288f3c7eb16c"
+    },
+    "effective_at": "2026-11-29T14:21:49Z",
+    "evidence": [
+      {
+        "class": "C",
+        "label": "The Museum repository at commit efb0d009814486442421bb9555cd288f3c7eb16c",
+        "ref": "https://github.com/6529-Collections/6529networkmuseum/tree/efb0d009814486442421bb9555cd288f3c7eb16c",
+        "supports": "source_records"
+      }
+    ],
+    "kind": "publication_capture",
+    "lang": "en",
+    "profile": "PRV_PROFILE_V1.2",
+    "record_type": "PRV_OBSERVATION",
+    "revision": {
+      "reason": "initial"
+    },
+    "status": "active",
+    "subject": {
+      "local_id": "6529NM-REVIEW-efb0d0098144",
+      "ns": "6529networkmuseum"
+    },
+    "visibility": "public"
+  },
+  {
+    "about": [
+      {
+        "ref": {
+          "local_id": "6529NM-CA-2026-001",
+          "record_type": "PRV_ENTITY"
+        },
+        "role": "acquisition"
+      },
+      {
+        "ref": {
+          "local_id": "6529NM-CA-2026-003",
+          "record_type": "PRV_ENTITY"
+        },
+        "role": "acquisition"
+      },
+      {
+        "ref": {
+          "local_id": "6529NM-CA-2026-004",
+          "record_type": "PRV_ENTITY"
+        },
+        "role": "acquisition"
+      },
+      {
+        "ref": {
+          "local_id": "6529NM-CA-2026-005",
+          "record_type": "PRV_ENTITY"
+        },
+        "role": "acquisition"
+      },
+      {
+        "ref": {
+          "local_id": "6529NM.2026.007",
+          "record_type": "PRV_ENTITY"
+        },
+        "role": "acquisition"
+      }
+    ],
+    "assertion": {
+      "asserted_by": [
+        {
+          "agent": {
+            "local_id": "6529NM-I-0001",
+            "record_type": "PRV_ENTITY"
+          },
+          "role": "registrar"
+        }
+      ],
+      "mode": "asserted"
+    },
+    "body": {
+      "authors": [
+        {
+          "agent": "eip155:1:0x6daa633c23615a29471deafae351727867e7dad1",
+          "role": "donor_signer"
+        }
+      ],
+      "content": {
+        "bytes": 1266,
+        "canonicalization": "RAW_BYTES_LF",
+        "cid": "bafkreiapmwszcsvrxpyz7xckgvn4xn7elukp4o4tbhoqwnfoyjqxyq2qha",
+        "media_type": "text/plain",
+        "sha256": "0x0f65a5914ab1bbf19fdc4a355bcbb7e45d14fe3b9309dd0b34aec2617c435038"
+      },
+      "content_lang": "en",
+      "title": {
+        "en": "Deed of Gift, punk6529 for himself and 6529 Holdings LLC and its subsidiaries, 29 November 2026"
+      }
+    },
+    "effective_at": "2026-11-29T14:01:59Z",
+    "evidence": [
+      {
+        "class": "B",
+        "content": {
+          "bytes": 1266,
+          "canonicalization": "RAW_BYTES_LF",
+          "cid": "bafkreiapmwszcsvrxpyz7xckgvn4xn7elukp4o4tbhoqwnfoyjqxyq2qha",
+          "media_type": "text/plain",
+          "sha256": "0x0f65a5914ab1bbf19fdc4a355bcbb7e45d14fe3b9309dd0b34aec2617c435038"
+        },
+        "label": "The exact signed bytes of the deed",
+        "ref": "https://github.com/6529-Collections/6529networkmuseum/blob/efb0d009814486442421bb9555cd288f3c7eb16c/evidence/title-instruments/punk6529-deed-of-gift-2026-11-29/signed-message.txt",
+        "supports": "signed_message"
+      },
+      {
+        "class": "C",
+        "content": {
+          "bytes": 672,
+          "canonicalization": "RAW_BYTES",
+          "cid": "bafkreifkkln37ncl2rk2n6cgaa643rgjl2up5wluba5xhcatbokmb6x2ca",
+          "media_type": "application/json",
+          "sha256": "0xaa52dbbfb44bd455a6f846003dcdc4c95ea8fed974083b7388130b94c0fafa10"
+        },
+        "label": "EIP-191 personal_sign by 0x6daa633c23615a29471deafae351727867e7dad1 over the deed's exa…",
+        "supports": "signature"
+      },
+      {
+        "class": "C",
+        "label": "The Museum's recovery of the signer from the signature",
+        "ref": {
+          "local_id": "6529NM-DEED-2026-11-29-01.SIG-01",
+          "record_type": "PRV_OBSERVATION"
+        },
+        "supports": "signature_verification"
+      },
+      {
+        "class": "D",
+        "label": "One published copy of the signed message (Etherscan verified signatures)",
+        "ref": "https://etherscan.io/verifySig/343925",
+        "supports": "signature_publication"
+      }
+    ],
+    "ext": {
+      "6529networkmuseum": {
+        "instrument": "deed_of_gift",
+        "lots": [
+          "6529NM.2026.001",
+          "6529NM.2026.002",
+          "6529NM.2026.003",
+          "6529NM.2026.005",
+          "6529NM.2026.007"
+        ],
+        "message_sha256": "0x0f65a5914ab1bbf19fdc4a355bcbb7e45d14fe3b9309dd0b34aec2617c435038",
+        "signature": "0x3fea64391edf248167dfcef070ba9cec302b096b5954e678d1db2371013f919e5a760d540de1153a937b7be50f1c4f151d12a4c781e65a7ff09e64de8802695a1c",
+        "signature_scheme": "eip191_personal_sign",
+        "signer": "eip155:1:0x6daa633c23615a29471deafae351727867e7dad1"
+      }
+    },
+    "kind": "report",
+    "lang": "en",
+    "profile": "PRV_PROFILE_V1.2",
+    "record_type": "PRV_DOCUMENT",
+    "revision": {
+      "reason": "initial"
+    },
+    "status": "active",
+    "subject": {
+      "local_id": "6529NM-DEED-2026-11-29-01",
+      "ns": "6529networkmuseum"
+    },
+    "visibility": "public"
+  },
+  {
+    "about": [
+      {
+        "ref": {
+          "local_id": "6529NM-DEED-2026-11-29-01",
+          "record_type": "PRV_DOCUMENT"
+        },
+        "role": "primary"
+      }
+    ],
+    "assertion": {
+      "asserted_by": [
+        {
+          "agent": {
+            "local_id": "6529NM-I-0001",
+            "record_type": "PRV_ENTITY"
+          },
+          "role": "registrar"
+        }
+      ],
+      "mode": "observed"
+    },
+    "body": {
+      "method": {
+        "name": "eip191_personal_sign_ecrecover"
+      },
+      "observed_from": "2026-11-29T14:01:59Z",
+      "observed_to": "2026-11-29T14:01:59Z",
+      "observer": {
+        "agent": {
+          "local_id": "6529NM-I-0001",
+          "record_type": "PRV_ENTITY"
+        },
+        "role": "registrar"
+      },
+      "result": {
+        "message_bytes": 1266,
+        "message_cid": "bafkreiapmwszcsvrxpyz7xckgvn4xn7elukp4o4tbhoqwnfoyjqxyq2qha",
+        "message_sha256": "0x0f65a5914ab1bbf19fdc4a355bcbb7e45d14fe3b9309dd0b34aec2617c435038",
+        "recovered_signer": "eip155:1:0x6daa633c23615a29471deafae351727867e7dad1",
+        "scheme": "eip191_personal_sign",
+        "signature": "0x3fea64391edf248167dfcef070ba9cec302b096b5954e678d1db2371013f919e5a760d540de1153a937b7be50f1c4f151d12a4c781e65a7ff09e64de8802695a1c",
+        "signer": "eip155:1:0x6daa633c23615a29471deafae351727867e7dad1",
+        "valid": true
+      },
+      "target": {
+        "local_id": "6529NM-DEED-2026-11-29-01",
+        "record_type": "PRV_DOCUMENT"
+      }
+    },
+    "effective_at": "2026-11-29T14:01:59Z",
+    "evidence": [
+      {
+        "class": "C",
+        "content": {
+          "bytes": 672,
+          "canonicalization": "RAW_BYTES",
+          "cid": "bafkreifkkln37ncl2rk2n6cgaa643rgjl2up5wluba5xhcatbokmb6x2ca",
+          "media_type": "application/json",
+          "sha256": "0xaa52dbbfb44bd455a6f846003dcdc4c95ea8fed974083b7388130b94c0fafa10"
+        },
+        "label": "EIP-191 personal_sign by 0x6daa633c23615a29471deafae351727867e7dad1 over the deed's exa…",
+        "supports": "signature"
+      },
+      {
+        "class": "B",
+        "content": {
+          "bytes": 1266,
+          "canonicalization": "RAW_BYTES_LF",
+          "cid": "bafkreiapmwszcsvrxpyz7xckgvn4xn7elukp4o4tbhoqwnfoyjqxyq2qha",
+          "media_type": "text/plain",
+          "sha256": "0x0f65a5914ab1bbf19fdc4a355bcbb7e45d14fe3b9309dd0b34aec2617c435038"
+        },
+        "label": "The exact signed bytes of the deed",
+        "ref": "https://github.com/6529-Collections/6529networkmuseum/blob/efb0d009814486442421bb9555cd288f3c7eb16c/evidence/title-instruments/punk6529-deed-of-gift-2026-11-29/signed-message.txt",
+        "supports": "signed_message"
+      },
+      {
+        "class": "D",
+        "label": "One published copy of the signed message (Etherscan verified signatures)",
+        "ref": "https://etherscan.io/verifySig/343925",
+        "supports": "signature_publication"
+      }
+    ],
+    "kind": "technical_analysis",
+    "lang": "en",
+    "profile": "PRV_PROFILE_V1.2",
+    "record_type": "PRV_OBSERVATION",
+    "revision": {
+      "reason": "initial"
+    },
+    "status": "active",
+    "subject": {
+      "local_id": "6529NM-DEED-2026-11-29-01.SIG-01",
+      "ns": "6529networkmuseum"
+    },
+    "visibility": "public"
+  },
+  {
+    "about": [
+      {
+        "ref": {
+          "local_id": "6529NM-DEED-2026-11-29-01",
+          "record_type": "PRV_DOCUMENT"
+        },
+        "role": "primary"
+      }
+    ],
+    "assertion": {
+      "asserted_by": [
+        {
+          "agent": {
+            "local_id": "6529NM-I-0001",
+            "record_type": "PRV_ENTITY"
+          },
+          "role": "registrar"
+        }
+      ],
+      "mode": "asserted"
+    },
+    "body": {
+      "qualifier": {
+        "instrument": "deed_of_gift",
+        "lot": "6529NM.2026.001"
+      },
+      "source": {
+        "local_id": "6529NM-DEED-2026-11-29-01",
+        "record_type": "PRV_DOCUMENT"
+      },
+      "target": {
+        "local_id": "6529NM.2026.001.RECEIPT.01",
+        "record_type": "PRV_EVENT"
+      }
+    },
+    "effective_at": "2026-11-29T14:01:59Z",
+    "evidence": [
+      {
+        "class": "C",
+        "content": {
+          "bytes": 672,
+          "canonicalization": "RAW_BYTES",
+          "cid": "bafkreifkkln37ncl2rk2n6cgaa643rgjl2up5wluba5xhcatbokmb6x2ca",
+          "media_type": "application/json",
+          "sha256": "0xaa52dbbfb44bd455a6f846003dcdc4c95ea8fed974083b7388130b94c0fafa10"
+        },
+        "label": "EIP-191 personal_sign by 0x6daa633c23615a29471deafae351727867e7dad1 over the deed's exa…",
+        "supports": "signature"
+      },
+      {
+        "class": "C",
+        "label": "The Museum's recovery of the signer from the signature",
+        "ref": {
+          "local_id": "6529NM-DEED-2026-11-29-01.SIG-01",
+          "record_type": "PRV_OBSERVATION"
+        },
+        "supports": "signature_verification"
+      }
+    ],
+    "kind": "bound_to",
+    "lang": "en",
+    "profile": "PRV_PROFILE_V1.2",
+    "record_type": "PRV_RELATION",
+    "revision": {
+      "reason": "initial"
+    },
+    "status": "active",
+    "subject": {
+      "local_id": "6529NM-DEED-2026-11-29-01.BIND.001",
+      "ns": "6529networkmuseum"
+    },
+    "visibility": "public"
+  }
+]

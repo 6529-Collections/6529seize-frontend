@@ -55,7 +55,7 @@ describe('ProxyCreateTargetSearch', () => {
   it('requests AUTOx50 derivatives for selected and searched profile pictures', async () => {
     const profileProxy = { granted_to: { handle: 'bob', pfp: CDN_AVATAR_URL } } as any;
     const { unmount } = renderWithContext({ profileProxy, loading: false, onTargetSelect: jest.fn() });
-    expect(getRequestedImageSrc(screen.getByAltText('Profile picture'))).toContain(
+    expect(getRequestedImageSrc(screen.getByAltText(''))).toContain(
       scaledAvatarPath(ImageScale.W_AUTO_H_50)
     );
     unmount();
@@ -68,7 +68,7 @@ describe('ProxyCreateTargetSearch', () => {
     const user = userEvent.setup();
     renderWithContext({ profileProxy: null, loading: false, onTargetSelect: jest.fn() });
     await user.type(screen.getByPlaceholderText('Search profile'), 'bob');
-    expect(getRequestedImageSrc(screen.getByAltText('Profile picture'))).toContain(
+    expect(getRequestedImageSrc(screen.getByAltText(''))).toContain(
       scaledAvatarPath(ImageScale.W_AUTO_H_50)
     );
   });
