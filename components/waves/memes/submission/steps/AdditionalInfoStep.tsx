@@ -29,6 +29,8 @@ import type { MemesSubmissionIdentity } from "../hooks/useMemesSubmissionIdentit
 import { SubmissionActionButton } from "../ui/SubmissionActionButton";
 import { SubmissionIdentityPanel } from "../ui/SubmissionIdentityPanel";
 import { SubmissionSigningNote } from "../ui/SubmissionSigningNote";
+import { SubmissionSigningOutcome } from "../ui/SubmissionSigningOutcome";
+import type { SubmissionSigningOutcome as SigningOutcome } from "../hooks/useArtworkSubmissionMutation";
 import type { SubmissionPhase } from "../ui/SubmissionProgress";
 
 interface AdditionalInfoStepProps {
@@ -61,6 +63,7 @@ interface AdditionalInfoStepProps {
   readonly identity: MemesSubmissionIdentity;
   readonly isSubmitting: boolean;
   readonly submissionPhase: SubmissionPhase;
+  readonly signingOutcome?: SigningOutcome | undefined;
   readonly uploadProgress: number;
   readonly submitLabel?: string | undefined;
 }
@@ -96,6 +99,7 @@ const AdditionalInfoStep: FC<AdditionalInfoStepProps> = ({
   identity,
   isSubmitting,
   submissionPhase,
+  signingOutcome = null,
   uploadProgress,
   submitLabel,
 }) => {
@@ -333,6 +337,9 @@ const AdditionalInfoStep: FC<AdditionalInfoStepProps> = ({
             </span>
           )}
         </output>
+        <div className="tw-mx-auto tw-w-full tw-max-w-4xl tw-px-4 md:tw-px-8">
+          <SubmissionSigningOutcome outcome={signingOutcome} />
+        </div>
         <div className="tw-mx-auto tw-flex tw-w-full tw-max-w-4xl tw-flex-col tw-gap-2 tw-px-4 md:tw-flex-row md:tw-items-center md:tw-justify-between md:tw-gap-3 md:tw-px-8">
           <SubmissionIdentityPanel identity={identity} />
           <div className="tw-flex tw-flex-wrap tw-items-center tw-gap-2 md:tw-shrink-0">

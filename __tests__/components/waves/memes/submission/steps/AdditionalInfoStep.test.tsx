@@ -196,6 +196,34 @@ describe("AdditionalInfoStep", () => {
     ).toBeEnabled();
   });
 
+  it("says calmly that nothing was submitted when signing was cancelled", () => {
+    render(<AdditionalInfoStep {...baseProps} signingOutcome="cancelled" />);
+
+    const note = screen.getByText(
+      "Signing was cancelled. Nothing was submitted."
+    );
+    expect(note.closest("output")).not.toBeNull();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("explains a failed signature in the form without wallet details", () => {
+    render(
+      <AdditionalInfoStep
+        {...baseProps}
+        signingOutcome="failed"
+        submissionPhase="error"
+      />
+    );
+
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "We couldn’t sign your submission. Nothing was submitted and no fee was charged. Try again."
+    );
+    expect(screen.queryByText(/JSON-RPC|viem/)).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Submit Artwork" })
+    ).toBeEnabled();
+  });
+
   describe("while supporting media is uploading", () => {
     const UPLOADS_IN_PROGRESS =
       "Wait for media uploads to finish before you preview or submit.";
