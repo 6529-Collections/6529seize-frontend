@@ -2,7 +2,7 @@
 
 import { QueryKey } from "@/components/react-query-wrapper/ReactQueryWrapper";
 import type { ApiMemesLitePage } from "@/generated/models/ApiMemesLitePage";
-import type { NextGenCollection } from "@/entities/INextgen";
+import type { ApiNextgenCollectionsPage } from "@/generated/models/ApiNextgenCollectionsPage";
 import type { Transaction } from "@/entities/ITransaction";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
 import type { Page } from "@/helpers/Types";
@@ -190,14 +190,10 @@ export default function UserPageStatsActivityWallet({
   const { data: nextgenCollections } = useQuery({
     queryKey: [QueryKey.NEXTGEN_COLLECTIONS],
     queryFn: async () => {
-      const nextgenCollectionsResponse = await commonApiFetch<{
-        count: number;
-        page: number;
-        next: string | null;
-        data: NextGenCollection[];
-      }>({
-        endpoint: "nextgen/collections",
-      });
+      const nextgenCollectionsResponse =
+        await commonApiFetch<ApiNextgenCollectionsPage>({
+          endpoint: "nextgen/collections",
+        });
       return nextgenCollectionsResponse.data;
     },
   });

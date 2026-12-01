@@ -11,6 +11,7 @@ import type {
   NextGenToken,
   NextGenTrait,
 } from "@/entities/INextgen";
+import type { ApiNextgenCollectionsPage } from "@/generated/models/ApiNextgenCollectionsPage";
 import type { ApiMemesExtendedData } from "@/generated/models/ApiMemesExtendedData";
 import type { ApiMemeLab } from "@/generated/models/ApiMemeLab";
 import { matchesDomainOrSubdomain } from "@/lib/url/domains";
@@ -23,7 +24,6 @@ import {
   fetchOptionalApiJson,
   getCacheAuthScope,
   type ApiContext,
-  type ApiPage,
 } from "./apiClient";
 import {
   asRecord,
@@ -459,7 +459,7 @@ async function fetchNextGenToken(
 async function fetchNextGenCollections(
   context?: ApiContext
 ): Promise<readonly NextGenCollection[]> {
-  const page = await fetchOptionalApiJson<ApiPage<NextGenCollection>>(
+  const page = await fetchOptionalApiJson<ApiNextgenCollectionsPage>(
     "nextgen/collections",
     { page_size: NEXTGEN_SHORT_TOKEN_LOOKUP_MAX_COLLECTIONS },
     context
