@@ -10,6 +10,7 @@ export function makeClient(chainId: number, rpcUrl: string): PublicClient {
   const chain = chainById(chainId);
   return createPublicClient({
     chain,
+    ccipRead: false,
     transport: http(rpcUrl, { retryCount: 4, retryDelay: 600, timeout: 60_000 }),
     batch: { multicall: false },
   }) as PublicClient;

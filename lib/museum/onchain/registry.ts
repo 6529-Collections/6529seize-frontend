@@ -165,6 +165,7 @@ function createOnchainMuseumClient(
 ): PublicClient {
   return createPublicClient({
     chain: sepolia,
+    ccipRead: false,
     transport: http(rpcUrl, {
       retryCount: RPC_RETRIES,
       retryDelay: 250,
