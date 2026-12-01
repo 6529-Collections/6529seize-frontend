@@ -469,9 +469,9 @@ export const WaveLeaderboardHeader: React.FC<WaveLeaderboardHeaderProps> = ({
         ref={headerRowRef}
         data-testid="leaderboard-header-row"
         data-submission-layout={balanceSubmissionRows ? "two-rows" : "inline"}
-        className={`tw-flex tw-items-start tw-gap-2 ${
+        className={`tw-flex tw-gap-2 ${
           showAdditionalActions ? "tw-flex-wrap" : headerRowFlexClass
-        } ${useStackedPhoneLayout ? "max-md:tw-grid max-md:tw-grid-cols-1" : ""}`}
+        } ${useStackedPhoneLayout ? "tw-items-center max-md:tw-grid max-md:tw-grid-cols-1" : "tw-items-start"}`}
       >
         {useStackedPhoneLayout && (
           <div

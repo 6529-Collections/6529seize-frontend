@@ -2288,21 +2288,33 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
         const cardRules = card.getByRole("button", { name: "Approval rules" });
         if (width < 768) await expect(cardRules).toBeVisible();
         else await expect(cardRules).toBeHidden();
-        const sort = toolbar.getByRole("button", { name: /^Sort:/ });
+        const sort =
+          width >= 1024
+            ? toolbar.getByRole("tablist", { name: "Sort options" })
+            : toolbar.getByRole("button", { name: /^Sort:/ });
+        const modeHeight = width < 768 ? 36 : 38;
+        const sortHeight = width >= 768 && width < 1024 ? 32 : modeHeight;
         await expect
           .poll(async () => {
             const modeBox = await modes.boundingBox();
-            if (!modeBox) return false;
-            if (modeBox.height !== (width < 768 ? 36 : 38)) return false;
-            if (width >= 1024) return true;
             const sortBox = await sort.boundingBox();
-            return (
-              !!sortBox &&
-              sortBox.height === (width < 768 ? 36 : 32) &&
-              Math.abs(
-                modeBox.y + modeBox.height / 2 - sortBox.y - sortBox.height / 2
-              ) <= (width < 768 ? 1 : 4)
-            );
+            if (modeBox?.height !== modeHeight || sortBox?.height !== sortHeight)
+              return false;
+            const centerY = modeBox.y + modeBox.height / 2;
+            if (Math.abs(centerY - (sortBox.y + sortBox.height / 2)) > 1)
+              return false;
+            if (
+              canSubmit &&
+              width >= 768 &&
+              (await toolbar.getAttribute("data-submission-layout")) === "inline"
+            ) {
+              const createBox = await create.boundingBox();
+              return (
+                !!createBox &&
+                Math.abs(centerY - (createBox.y + createBox.height / 2)) <= 1
+              );
+            }
+            return true;
           })
           .toBe(true);
         if (width < 768) {

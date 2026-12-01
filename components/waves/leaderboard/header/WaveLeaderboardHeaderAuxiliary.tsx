@@ -40,7 +40,7 @@ export function getHeaderControlsRowClass({
   if (showAdditionalActionFilter) {
     return "tw-flex tw-min-w-0 tw-flex-1 tw-flex-wrap tw-items-center tw-gap-2";
   }
-  return `tw-flex tw-min-w-0 ${flexClass} tw-flex-nowrap tw-items-start max-md:tw-w-full max-md:tw-items-center max-md:tw-justify-between ${
+  return `tw-flex tw-min-w-0 ${flexClass} tw-flex-nowrap tw-items-center max-md:tw-w-full max-md:tw-justify-between ${
     compactSubmissionControls
       ? "tw-gap-2 md:tw-gap-1 md:[&_[role=tab]]:tw-w-[26px]"
       : "tw-gap-2"

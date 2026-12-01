@@ -623,7 +623,7 @@ export default function WaveApprovalStatusBar({
   };
 
   return (
-    <div className="tw-mt-2 tw-flex tw-flex-none tw-items-stretch tw-gap-2 md:tw-mt-3">
+    <div className="tw-mt-1 tw-flex tw-flex-none tw-items-stretch tw-gap-2 md:tw-mt-2">
       <div
         role="group"
         aria-label="Approval status"
