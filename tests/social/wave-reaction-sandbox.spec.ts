@@ -239,10 +239,8 @@ test.describe("Mobile emoji picker dismissal @auth @medium @local-only", () => {
   }, testInfo) => {
     await page.setViewportSize({ width: 390, height: 700 });
     await page.emulateMedia({ reducedMotion: "reduce" });
-    await gotoSandboxWave(
-      page,
-      isCapacitorSimulationProject(testInfo.project.name)
-    );
+    const nativeKeyboard = isCapacitorSimulationProject(testInfo.project.name);
+    await gotoSandboxWave(page, nativeKeyboard);
 
     const drop = page
       .getByRole("tabpanel", { includeHidden: true })
@@ -264,13 +262,15 @@ test.describe("Mobile emoji picker dismissal @auth @medium @local-only", () => {
     await addReaction.tap();
     await closePickerWhileTyping(
       page,
-      page.getByRole("dialog", { name: "Add reaction to drop", exact: true })
+      page.getByRole("dialog", { name: "Add reaction to drop", exact: true }),
+      nativeKeyboard
     );
 
     await page.getByRole("button", { name: "Open emoji picker" }).tap();
     await closePickerWhileTyping(
       page,
-      page.getByRole("dialog", { name: "Emoji picker", exact: true })
+      page.getByRole("dialog", { name: "Emoji picker", exact: true }),
+      nativeKeyboard
     );
 
     expect(await getReactionMutationMethods(baseURL)).toEqual([]);
@@ -280,15 +280,27 @@ test.describe("Mobile emoji picker dismissal @auth @medium @local-only", () => {
 
 const MOBILE_KEYBOARD_HEIGHT = 340;
 
-async function closePickerWhileTyping(page: Page, dialog: Locator) {
+async function closePickerWhileTyping(
+  page: Page,
+  dialog: Locator,
+  nativeKeyboard: boolean
+) {
   const search = dialog.getByPlaceholder("Search", { exact: true });
+  await search.tap();
+  await expect(search).toBeFocused();
+  await setSimulatedPickerKeyboard(
+    page,
+    MOBILE_KEYBOARD_HEIGHT,
+    nativeKeyboard
+  );
   await search.fill("smile");
   await expect(
     dialog.getByRole("button", { name: "😄", exact: true }).first()
   ).toBeVisible();
   await search.clear();
-  await expect(search).toBeFocused();
-  await setSimulatedPickerKeyboard(page, MOBILE_KEYBOARD_HEIGHT);
+  await expect(
+    dialog.getByRole("button", { name: "Frequently used", exact: true })
+  ).toBeVisible();
 
   const close = dialog.getByRole("button", { name: "Close", exact: true });
   const initialTop = (await close.boundingBox())?.y;
@@ -315,28 +327,39 @@ async function closePickerWhileTyping(page: Page, dialog: Locator) {
   // Use the physical coordinates so the test cannot bring a clipped X into view.
   await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
   await expect(dialog).toHaveCount(0);
-  await setSimulatedPickerKeyboard(page, 0);
+  await setSimulatedPickerKeyboard(page, 0, nativeKeyboard);
 }
 
-async function setSimulatedPickerKeyboard(page: Page, keyboardHeight: number) {
-  await page.evaluate((height) => {
-    document.documentElement.style.setProperty(
-      "--native-keyboard-inset-bottom",
-      `${height}px`
-    );
-    // Mobile web receives the same occlusion from VisualViewport instead.
-    const viewport = globalThis.visualViewport;
-    if (!viewport) return;
-    if (height > 0) {
-      Object.defineProperty(viewport, "height", {
-        configurable: true,
-        value: globalThis.innerHeight - height,
-      });
-    } else {
-      Reflect.deleteProperty(viewport, "height");
-    }
-    viewport.dispatchEvent(new Event("resize"));
-  }, keyboardHeight);
+async function setSimulatedPickerKeyboard(
+  page: Page,
+  height: number,
+  nativeKeyboard: boolean
+) {
+  await page.evaluate(
+    ({ height, nativeKeyboard }) => {
+      // The iOS app overlays the keyboard and publishes an inset without
+      // shrinking the WebView. Mobile browsers instead resize VisualViewport.
+      if (nativeKeyboard) {
+        document.documentElement.style.setProperty(
+          "--native-keyboard-inset-bottom",
+          `${height}px`
+        );
+        return;
+      }
+      const viewport = globalThis.visualViewport;
+      if (!viewport) return;
+      if (height > 0) {
+        Object.defineProperty(viewport, "height", {
+          configurable: true,
+          value: globalThis.innerHeight - height,
+        });
+      } else {
+        Reflect.deleteProperty(viewport, "height");
+      }
+      viewport.dispatchEvent(new Event("resize"));
+    },
+    { height, nativeKeyboard }
+  );
 }
 
 async function gotoSandboxWave(page: Page, nativeHeader = false) {
