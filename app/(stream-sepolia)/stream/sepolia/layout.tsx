@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 
+import { HistoryNotice } from "@/components/stream-sepolia/HistoryNotice";
 import { InstanceNotice, InstanceSwitch } from "@/components/stream-sepolia/InstanceSwitch";
 import { RefundBanner } from "@/components/stream-sepolia/RefundBanner";
 import { TxResultBar } from "@/components/stream-sepolia/TxResultBar";
@@ -36,6 +37,7 @@ export default function StreamSepoliaLayout({ children }: { readonly children: R
         </div>
         <div className="tw-pt-8">
           <InstanceNotice />
+          <HistoryNotice />
           <RefundBanner />
           <TxResultBar />
           {children}

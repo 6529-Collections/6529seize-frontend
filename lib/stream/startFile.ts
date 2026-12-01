@@ -12,6 +12,7 @@ import {
 
 import { getStreamClient } from "./client";
 import { LISTING_ACTIVE } from "./independent";
+import { unlessHistory } from "./history";
 import { gatherConsents, readConsentFiles } from "./independentConsentRead";
 import { getStreamInstance } from "./instances";
 import { decodeIndependentMint, decodeStreamMint, encodeIndependentMint, itemHashOf, mediaMatchesItem, type MediaFile, type PackageItem } from "./item";
@@ -165,15 +166,15 @@ export async function findStartableItems(): Promise<PendingStart[]> {
   });
   // An Independent work with collaborators starts only with every consent, in party order.
   const needsConsents = usable.some((entry) => entry.kind === "independent" && entry.item.parties.length > 1);
-  const consentFiles = needsConsents ? await readConsentFiles().catch(() => []) : [];
+  // A history failure is passed on (the page says so), never read as "no consents".
+  const consentFiles = needsConsents ? await readConsentFiles().catch(unlessHistory([])) : [];
   const withConsents = await Promise.all(
     usable.map(async (entry) => {
       if (entry.kind === "curated" || entry.item.parties.length < 2) return entry;
       const approval = approvals[candidates.indexOf(entry)]!;
-      const { consents, missing } = await gatherConsents(entry.token, entry.item, approval.royaltyRate, consentFiles).catch(() => ({
-        consents: [],
-        missing: [entry.token],
-      }));
+      const { consents, missing } = await gatherConsents(entry.token, entry.item, approval.royaltyRate, consentFiles).catch(
+        unlessHistory({ consents: [] as Hex[], missing: [entry.token] })
+      );
       return missing.length > 0 ? null : { ...entry, request: encodeIndependentMint(entry.item, entry.media, consents) };
     })
   );

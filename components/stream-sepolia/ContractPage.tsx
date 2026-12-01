@@ -15,6 +15,7 @@ import { artistContracts, DeployContract, DeployEditionsContract } from "./Deplo
 import { sepoliaAddressUrl, shortAddress } from "./format";
 import { CARD, LABEL } from "./OneOfOnePanel";
 import { STREAM_BASE, workHref } from "./StreamNav";
+import { LoadFailed } from "./HistoryNotice";
 import { StreamLoading } from "./StreamLoading";
 import { useMyCollections, useSales } from "./useStreamData";
 import { useStreamWallet, WalletGate } from "./WalletGate";
@@ -46,7 +47,9 @@ function ContractBody({ viewer }: { readonly viewer: Address }) {
   const collections = useMyCollections(viewer);
   const sales = useSales();
   if (collections.isLoading) return <StreamLoading onRetry={() => void collections.refetch()} />;
-  const contracts = collections.data ?? [];
+  // Not read is not "no contract": never offer to deploy one the wallet may already have.
+  if (!collections.data) return <LoadFailed error={collections.error} onRetry={() => void collections.refetch()} />;
+  const contracts = collections.data;
   const { oneOfOne, editions } = artistContracts(contracts);
   const listed = oneOfOne?.status === LISTING_ACTIVE ? oneOfOne : null;
   const works = (sales.data ?? []).filter((sale) => listed && sameAddress(sale.token, listed.token));

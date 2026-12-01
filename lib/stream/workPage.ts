@@ -1,3 +1,4 @@
+import { unlessHistory } from "./history";
 import { sha256, type Address, type Hex } from "viem";
 
 import { contentStoreAbi, streamAbi, workFactsAbi } from "./abis";
@@ -139,7 +140,7 @@ export async function readWorkPageFacts(args: {
   const [collection, files, started] = await Promise.all([
     client.readContract({ address: args.token, abi: streamAbi, functionName: "collectionOf", args: [BigInt(work.collectionId)] }),
     Promise.all(facts.media.map((file) => readFile(file.fileId, file.role).catch(() => unreadFile(file.fileId, file.role)))),
-    args.firstStartTx ? readStartItem(args.firstStartTx, args.curated).catch(() => null) : Promise.resolve(null),
+    args.firstStartTx ? readStartItem(args.firstStartTx, args.curated).catch(unlessHistory(null)) : Promise.resolve(null),
   ]);
   const contract = (name: string, address: Address, reads: string, path: string): FactSource => ({
     kind: "contract",
@@ -154,7 +155,7 @@ export async function readWorkPageFacts(args: {
     contract("StreamWorkFacts6529", instance.addresses.workFacts, "factsOf", "src/core/StreamWorkFacts6529.sol");
   const itemMatchesToken = started ? itemHashOf(started.item) === work.itemHash : null;
   // The split is shown only from an item that is proven to be this work's.
-  const split = started && itemMatchesToken ? await readSplit(started.item.payees).catch(() => null) : null;
+  const split = started && itemMatchesToken ? await readSplit(started.item.payees).catch(unlessHistory(null)) : null;
   return {
     itemHash: work.itemHash,
     artistId: BigInt(work.artistId),

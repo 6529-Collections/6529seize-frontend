@@ -24,7 +24,8 @@ export function assertRunWallet(runWallet: string, account: string): void {
 }
 
 /** Error names that mean the send never reached a contract decision (the wallet or the transport). */
-const NOT_A_REFUSAL = new Set(["rejected", "chain", "failed", "notSent"]);
+// historyUnavailable: the RPC provider has pruned the history a step needs, the same for every step.
+const NOT_A_REFUSAL = new Set(["rejected", "chain", "failed", "notSent", "historyUnavailable"]);
 
 /** Whether the contract refused the call (a revert, simulated or mined), as opposed to a rejection or transport failure. */
 export function isContractRefusal(error: unknown): boolean {

@@ -23,6 +23,7 @@ import { CARD } from "./OneOfOnePanel";
 import { RecentWorks } from "./RecentWorks";
 import { useStreamHandle } from "./StreamIdentity";
 import { STREAM_BASE, workHref } from "./StreamNav";
+import { LoadFailed } from "./HistoryNotice";
 import { StreamLoading } from "./StreamLoading";
 import { useMyCollections } from "./useStreamData";
 import { useStreamWallet, WalletGate } from "./WalletGate";
@@ -229,7 +230,9 @@ function IndependentDoor({ viewer }: { readonly viewer: Address | undefined }) {
     );
   }
   if (collections.isLoading) return <StreamLoading onRetry={() => void collections.refetch()} />;
-  const { oneOfOne, editions } = artistContracts(collections.data ?? []);
+  // Not read is not "no contract": never offer to deploy one the wallet may already have.
+  if (!collections.data) return <LoadFailed error={collections.error} onRetry={() => void collections.refetch()} />;
+  const { oneOfOne, editions } = artistContracts(collections.data);
   if (oneOfOne?.status !== LISTING_ACTIVE) {
     return <DeployContract existing={oneOfOne} onDone={() => void collections.refetch()} />;
   }
