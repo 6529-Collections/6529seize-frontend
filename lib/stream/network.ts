@@ -481,35 +481,11 @@ const ROLE_GRANTED = getAbiItem({ abi: accessManagerAbi, name: "RoleGranted" });
 /** The instance this view's governance table belongs to. */
 export const NETWORK_VIEW_INSTANCE = "r10";
 
-/**
- * A read-only view of how the instance is governed right now: the network
- * account, the modules in force and any waiting to replace them, each role and
- * who holds it, the role each governed function needs, the settings, and the
- * calls scheduled in the access manager with the time each can run.
- *
- * Role holders checked are the network, the genesis holders, the open gate,
- * every account a `RoleGranted` event names, and any `extraAccounts`: the access
- * manager cannot list a role's members, so `hasRole` confirms each one.
- * Unlike the SDK, this takes no client or block range: it reads through the
- * pages' shared Sepolia clients and log cache.
- */
-export async function readNetwork(
-  options: { readonly extraAccounts?: readonly { readonly account: Address; readonly label: string }[] } = {}
-): Promise<NetworkState> {
-  const instance = getStreamInstance();
-  if (instance.name !== NETWORK_VIEW_INSTANCE) {
-    throw new Error(`The network view reads ${NETWORK_VIEW_INSTANCE}, not ${instance.name}.`);
-  }
-  const a = instance.addresses;
-  const accessManager = a.accessManager;
-  if (!accessManager) throw new Error("This instance has no access manager address.");
-  const client = getStreamClient();
-  const manager = { address: accessManager, abi: accessManagerAbi } as const;
-  const now = (await client.getBlock({ blockTag: "latest" })).timestamp;
-  const contracts = r10Contracts(a);
-  const functionsTable = governedFunctions(R10_FUNCTIONS, contracts, R10_ROLES);
+type InstanceAddresses = ReturnType<typeof getStreamInstance>["addresses"];
 
-  // --- modules
+/** Each module slot on the token contracts and the directory, and each contract's module wait. */
+function readModules(a: InstanceAddresses) {
+  const client = getStreamClient();
   const holdersOfSlots = [
     { on: "Stream6529", address: a.stream, kind: "token", abi: streamAbi },
     { on: "StreamEditions6529", address: a.streamEditions, kind: "token", abi: streamEditionsAbi },
@@ -542,6 +518,59 @@ export async function readNetwork(
       seconds: await client.readContract({ address: holder.address, abi: holder.abi, functionName: "moduleDelay" }),
     }))
   );
+
+  return { modulesPromise, moduleDelaysPromise };
+}
+
+/** Each setting now, next to its value at launch. */
+function readSettings(contracts: Readonly<Record<string, Address | undefined>>): Promise<NetworkSetting[]> {
+  const client = getStreamClient();
+  // Read by raw selector, as the SDK does (some getters are not in the synced ABIs).
+  return Promise.all(
+    R10_SETTINGS.flatMap((setting) => {
+      const address = contracts[setting.contract];
+      if (!address) return [];
+      return [
+        (async (): Promise<NetworkSetting> => {
+          const answer = await orOnRevert(client.call({ to: address, data: toFunctionSelector(setting.getter) }), null);
+          const value = answer?.data && answer.data !== "0x" ? decodeAbiParameters([{ type: "uint256" }], answer.data)[0] : null;
+          return { contract: setting.contract, address, getter: setting.getter, now: value, ...compareSetting(value, setting.atGenesis) };
+        })(),
+      ];
+    })
+  );
+
+}
+
+/**
+ * A read-only view of how the instance is governed right now: the network
+ * account, the modules in force and any waiting to replace them, each role and
+ * who holds it, the role each governed function needs, the settings, and the
+ * calls scheduled in the access manager with the time each can run.
+ *
+ * Role holders checked are the network, the genesis holders, the open gate,
+ * every account a `RoleGranted` event names, and any `extraAccounts`: the access
+ * manager cannot list a role's members, so `hasRole` confirms each one.
+ * Unlike the SDK, this takes no client or block range: it reads through the
+ * pages' shared Sepolia clients and log cache.
+ */
+export async function readNetwork(
+  options: { readonly extraAccounts?: readonly { readonly account: Address; readonly label: string }[] } = {}
+): Promise<NetworkState> {
+  const instance = getStreamInstance();
+  if (instance.name !== NETWORK_VIEW_INSTANCE) {
+    throw new Error(`The network view reads ${NETWORK_VIEW_INSTANCE}, not ${instance.name}.`);
+  }
+  const a = instance.addresses;
+  const accessManager = a.accessManager;
+  if (!accessManager) throw new Error("This instance has no access manager address.");
+  const client = getStreamClient();
+  const manager = { address: accessManager, abi: accessManagerAbi } as const;
+  const now = (await client.getBlock({ blockTag: "latest" })).timestamp;
+  const contracts = r10Contracts(a);
+  const functionsTable = governedFunctions(R10_FUNCTIONS, contracts, R10_ROLES);
+
+  const { modulesPromise, moduleDelaysPromise } = readModules(a);
 
   // --- events of the access manager: scheduled calls and later role grants (one cached scan)
   const [scheduledLogs, executedLogs, canceledLogs, grantedLogs] = await Promise.all([
@@ -593,20 +622,7 @@ export async function readNetwork(
     })
   );
 
-  // --- settings: read by raw selector, as the SDK does (some getters are not in the synced ABIs)
-  const settingsPromise = Promise.all(
-    R10_SETTINGS.flatMap((setting) => {
-      const address = contracts[setting.contract];
-      if (!address) return [];
-      return [
-        (async (): Promise<NetworkSetting> => {
-          const answer = await orOnRevert(client.call({ to: address, data: toFunctionSelector(setting.getter) }), null);
-          const value = answer?.data && answer.data !== "0x" ? decodeAbiParameters([{ type: "uint256" }], answer.data)[0] : null;
-          return { contract: setting.contract, address, getter: setting.getter, now: value, ...compareSetting(value, setting.atGenesis) };
-        })(),
-      ];
-    })
-  );
+  const settingsPromise = readSettings(contracts);
 
   // --- scheduled calls: every OperationScheduled not closed, confirmed by its schedule
   const open = openOperations(
