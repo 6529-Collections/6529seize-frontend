@@ -241,7 +241,8 @@ describe("the /desktop pages", () => {
     const missing = await fetchDownload(SETUP);
     expect(missing.status).toBe(404);
     expect(await missing.text()).toBe(
-      "No release in the list has a file by that name." + String.fromCharCode(10)
+      "No release in the list has a file by that name." +
+        String.fromCharCode(10)
     );
     expect(mockPresign).not.toHaveBeenCalled();
   });
@@ -421,7 +422,7 @@ describe("the /desktop pages", () => {
       "From 0.1.0-rc.4, the app also sends some transactions, such as minting and delegations, to your browser wallet; market trades still continue in your browser."
     );
     expect(html).toMatch(
-      /<a href="\/desktop\/known-issues"[^>]*>Known issues<\/a> lists what works in the app\./
+      /<a href="\/desktop\/known-issues"[^>]*>Known issues<\/a> lists what the app sends to your browser wallet and what still continues in your browser\./
     );
     expect(html).toContain(
       "On waves that have moved to the 6529 Network, votes, poll answers and entries don't work in the app yet, and neither does editing your identity on the 6529 Network. Finish them on 6529.io in your browser."
