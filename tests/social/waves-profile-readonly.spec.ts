@@ -2220,12 +2220,14 @@ test.describe("Waves and profile read-only coverage @surface @medium @large @rea
       await expect(directAction.or(moreTrigger).first()).toBeVisible();
     }
     if (mobile && !(await directAction.isVisible())) {
+      // The modal hides the pause notice from role locators once it opens.
+      const submissionsPaused = await moveRestriction.isVisible();
       // The narrow layout puts submission help in More.
       await moreTrigger.click();
       const more = page.getByRole("dialog", { name: moreLabel, exact: true });
       const help = more.getByRole("button", { name: helpLabel, exact: true });
       await expect(help).toBeVisible();
-      if (await moveRestriction.isVisible()) {
+      if (submissionsPaused) {
         await help.click();
         const helpDialog = page.getByRole("dialog", {
           name: helpLabel,
@@ -2252,6 +2254,7 @@ test.describe("Waves and profile read-only coverage @surface @medium @large @rea
     }
 
     if (await pausedAction.isVisible()) {
+      await expect(submissionAction).toHaveCount(0);
       await pausedAction.click();
       const pauseDetails = page.getByRole("dialog", {
         name: pausedLabel,
