@@ -26,6 +26,9 @@ interface AdditionalMediaUploadProps {
   readonly onPromoVideoChange: (url: string) => void;
   readonly onArtworkCommentaryChange: (commentary: string) => void;
   readonly onAboutArtistChange: (aboutArtist: string) => void;
+  readonly onUploadsInProgressChange?:
+    | ((inProgress: boolean) => void)
+    | undefined;
   readonly artworkCommentaryLengthStatus?:
     | MetadataValueLengthStatus
     | undefined;
@@ -54,6 +57,7 @@ const AdditionalMediaUpload: FC<AdditionalMediaUploadProps> = ({
   onPromoVideoChange,
   onArtworkCommentaryChange,
   onAboutArtistChange,
+  onUploadsInProgressChange,
   artworkCommentaryLengthStatus,
   aboutArtistLengthStatus,
   additionalMediaLengthStatus,
@@ -109,15 +113,28 @@ const AdditionalMediaUpload: FC<AdditionalMediaUploadProps> = ({
     }
   }, [promoVideoServerUrl, onPromoVideoChange]);
 
+  // Files upload one at a time and only finished uploads reach the form, so
+  // the parent blocks preview and submit until every section is done.
+  const activeUploadBatchesRef = useRef(0);
+
   const handleFileChange = useCallback(
     (upload: ReturnType<typeof useMediaUpload>) =>
       (e: ChangeEvent<HTMLInputElement>) => {
         const files = e.target.files;
         if (!files) return;
-        upload.addFiles(Array.from(files));
+        activeUploadBatchesRef.current += 1;
+        if (activeUploadBatchesRef.current === 1) {
+          onUploadsInProgressChange?.(true);
+        }
+        void upload.addFiles(Array.from(files)).finally(() => {
+          activeUploadBatchesRef.current -= 1;
+          if (activeUploadBatchesRef.current === 0) {
+            onUploadsInProgressChange?.(false);
+          }
+        });
         e.target.value = "";
       },
-    []
+    [onUploadsInProgressChange]
   );
 
   const renderMediaItem = (

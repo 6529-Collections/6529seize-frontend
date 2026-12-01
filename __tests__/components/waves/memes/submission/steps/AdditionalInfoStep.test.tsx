@@ -1,7 +1,12 @@
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import AdditionalInfoStep from "@/components/waves/memes/submission/steps/AdditionalInfoStep";
 import type { TraitsData } from "@/components/waves/memes/submission/types/TraitsData";
+import { multiPartUpload } from "@/components/waves/create-wave/services/multiPartUpload";
+
+jest.mock("@/components/waves/create-wave/services/multiPartUpload", () => ({
+  multiPartUpload: jest.fn(),
+}));
 
 jest.mock("@/hooks/useEnsResolution", () => ({
   useEnsResolution: ({ initialValue = "" } = {}) => ({
@@ -187,5 +192,81 @@ describe("AdditionalInfoStep", () => {
     expect(
       screen.getByRole("button", { name: "Submit Artwork" })
     ).toBeEnabled();
+  });
+
+  describe("while supporting media is uploading", () => {
+    const UPLOADS_IN_PROGRESS =
+      "Wait for media uploads to finish before you preview or submit.";
+    const originalCreateObjectURL = URL.createObjectURL;
+    const originalRevokeObjectURL = URL.revokeObjectURL;
+
+    beforeAll(() => {
+      URL.createObjectURL = jest.fn(() => "blob:preview");
+      URL.revokeObjectURL = jest.fn();
+    });
+
+    afterAll(() => {
+      URL.createObjectURL = originalCreateObjectURL;
+      URL.revokeObjectURL = originalRevokeObjectURL;
+    });
+
+    it("blocks preview and submit until the last file finishes uploading", async () => {
+      const user = userEvent.setup();
+      const resolvers: Array<(url: string) => void> = [];
+      jest.mocked(multiPartUpload).mockImplementation(
+        () =>
+          new Promise((resolve) => {
+            resolvers.push((url) => resolve({ url, mime_type: "image/png" }));
+          })
+      );
+      const onSupportingMediaChange = jest.fn();
+      const onSubmit = jest.fn();
+      const { container } = render(
+        <AdditionalInfoStep
+          {...baseProps}
+          onSupportingMediaChange={onSupportingMediaChange}
+          onSubmit={onSubmit}
+        />
+      );
+      const input =
+        container.querySelector<HTMLInputElement>('input[type="file"]');
+      expect(input).not.toBeNull();
+
+      await user.upload(input!, [
+        new File(["a"], "one.png", { type: "image/png" }),
+        new File(["b"], "two.png", { type: "image/png" }),
+      ]);
+
+      const preview = screen.getByRole("button", { name: "Preview" });
+      const submit = screen.getByRole("button", { name: "Submit Artwork" });
+      expect(preview).toBeDisabled();
+      expect(submit).toBeDisabled();
+      expect(
+        screen.getByText(UPLOADS_IN_PROGRESS).closest('[role="status"]')
+      ).not.toBeNull();
+
+      // Files upload one at a time: the first finishing must not unblock.
+      await act(async () => {
+        resolvers[0]!("https://cdn.example/one.png");
+      });
+      expect(onSupportingMediaChange).toHaveBeenLastCalledWith([
+        "https://cdn.example/one.png",
+      ]);
+      expect(preview).toBeDisabled();
+      expect(submit).toBeDisabled();
+      await user.click(submit);
+      expect(onSubmit).not.toHaveBeenCalled();
+
+      await act(async () => {
+        resolvers[1]!("https://cdn.example/two.png");
+      });
+      expect(onSupportingMediaChange).toHaveBeenLastCalledWith([
+        "https://cdn.example/one.png",
+        "https://cdn.example/two.png",
+      ]);
+      expect(preview).toBeEnabled();
+      expect(submit).toBeEnabled();
+      expect(screen.queryByText(UPLOADS_IN_PROGRESS)).not.toBeInTheDocument();
+    });
   });
 });
