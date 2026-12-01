@@ -51,28 +51,12 @@ type Signing =
 
 const IDLE: Signing = { status: "idle" };
 
-function Notice({
-  children,
-  tone = "plain",
-}: {
-  readonly children: ReactNode;
-  readonly tone?: "plain" | "error";
-}) {
-  if (tone === "error") {
-    return (
-      <p
-        role="alert"
-        className="tw-m-0 tw-text-base tw-leading-7 tw-text-error"
-      >
-        {children}
-      </p>
-    );
-  }
-  // <output> is a status: screen readers say it when it appears.
+/** An error, said as soon as it appears. */
+function ErrorNotice({ children }: { readonly children: ReactNode }) {
   return (
-    <output className="tw-m-0 tw-block tw-text-base tw-leading-7 tw-text-iron-100">
+    <p role="alert" className="tw-m-0 tw-text-base tw-leading-7 tw-text-error">
       {children}
-    </output>
+    </p>
   );
 }
 
@@ -169,15 +153,32 @@ function NotABotWallet({
 
 type CopyState = "idle" | "copied" | "failed";
 
-const COPY_TEXT: Readonly<
-  Record<CopyState, "tools.botGrant.copy.idle" | "tools.botGrant.copy.copied">
+const COPY_STATUS: Readonly<
+  Record<
+    Exclude<CopyState, "idle">,
+    "tools.botGrant.copy.copied" | "tools.botGrant.copy.failed"
+  >
 > = {
-  idle: "tools.botGrant.copy.idle",
   copied: "tools.botGrant.copy.copied",
-  failed: "tools.botGrant.copy.idle",
+  failed: "tools.botGrant.copy.failed",
 };
 
-/** The signature, focused when it appears, with a Copy button. */
+/**
+ * A status that is always in the page, so screen readers say each new text
+ * once; hidden while it says nothing.
+ */
+function LiveStatus({ children }: { readonly children: ReactNode }) {
+  return (
+    <output className="tw-m-0 tw-block tw-text-base tw-leading-7 tw-text-iron-100 empty:tw-hidden">
+      {children}
+    </output>
+  );
+}
+
+/**
+ * The signature, with a Copy button. Focus moves to its heading when it
+ * appears, which is how it is announced (it is not in a live region).
+ */
 function SignedResult({
   locale,
   grant,
@@ -222,30 +223,35 @@ function SignedResult({
   };
 
   return (
-    <div className="tw-flex tw-flex-col tw-gap-4">
+    <section
+      aria-labelledby="bot-grant-signed"
+      className="tw-flex tw-flex-col tw-gap-4"
+    >
       <div className="tw-flex tw-items-start tw-gap-3">
         <CheckCircleIcon
           aria-hidden="true"
           className="tw-size-7 tw-flex-none tw-text-success"
         />
+        {/* focus:, not focus-visible:, so the ring shows after focus(). */}
         <h3
+          id="bot-grant-signed"
           ref={heading}
           tabIndex={-1}
-          className={`${HEADING} focus:tw-outline-none focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-400`}
+          className={`${HEADING} tw-rounded-sm focus:tw-outline focus:tw-outline-2 focus:tw-outline-offset-2 focus:tw-outline-primary-400`}
         >
           {t(locale, "tools.botGrant.signed.heading")}
         </h3>
       </div>
-      <p id="bot-grant-signature-label" className={SMALL}>
+      <p className={SMALL}>
         {t(locale, "tools.botGrant.signed.label", { bot: grant.handle })}
       </p>
       <p
         ref={box}
-        aria-labelledby="bot-grant-signature-label"
         className={`${MONO} tw-m-0 tw-select-all tw-rounded-lg tw-border tw-border-solid tw-border-iron-700 tw-bg-iron-950 tw-p-3 tw-text-iron-100`}
       >
         {signature}
       </p>
+      {/* A fixed name; whether it copied is said in the status below. */}
       <Button
         size="lg"
         variant="secondary"
@@ -257,26 +263,37 @@ function SignedResult({
         ) : (
           <ClipboardDocumentIcon aria-hidden="true" className="tw-size-5" />
         )}
-        <span aria-live="polite">{t(locale, COPY_TEXT[copy])}</span>
+        {t(locale, "tools.botGrant.copy.button")}
       </Button>
-      {copy === "failed" && (
-        <Notice>{t(locale, "tools.botGrant.copy.failed")}</Notice>
-      )}
+      <LiveStatus>
+        {copy === "idle" ? null : t(locale, COPY_STATUS[copy])}
+      </LiveStatus>
       <p className={SMALL}>{t(locale, "tools.botGrant.signed.note")}</p>
-    </div>
+    </section>
   );
 }
 
 function signLabel(signing: Signing) {
-  if (signing.status === "wallet") {
-    return "tools.botGrant.sign.waiting" as const;
-  }
-  return signing.status === "idle"
+  return signing.status === "idle" || signing.status === "wallet"
     ? ("tools.botGrant.sign.first" as const)
     : ("tools.botGrant.sign.again" as const);
 }
 
-function SigningNotice({
+/** Waiting and declined, said once each by the card's status. */
+function signingStatusText(
+  locale: SupportedLocale,
+  signing: Signing
+): string | null {
+  if (signing.status === "wallet") {
+    return t(locale, "tools.botGrant.sign.waiting");
+  }
+  return signing.status === "rejected"
+    ? t(locale, "tools.botGrant.sign.rejected")
+    : null;
+}
+
+/** What went wrong, as an alert. */
+function SigningError({
   locale,
   grant,
   signing,
@@ -286,20 +303,19 @@ function SigningNotice({
   readonly signing: Signing;
 }) {
   switch (signing.status) {
-    case "rejected":
-      return <Notice>{t(locale, "tools.botGrant.sign.rejected")}</Notice>;
     case "failed":
       return (
-        <Notice tone="error">{t(locale, "tools.botGrant.sign.failed")}</Notice>
+        <ErrorNotice>{t(locale, "tools.botGrant.sign.failed")}</ErrorNotice>
       );
     case "mismatch":
       return (
-        <Notice tone="error">
+        <ErrorNotice>
           {t(locale, "tools.botGrant.sign.mismatch", { wallet: grant.wallet })}
-        </Notice>
+        </ErrorNotice>
       );
     case "idle":
     case "wallet":
+    case "rejected":
     case "signed":
       return null;
   }
@@ -347,7 +363,7 @@ function BotGrantCard({
       result.signature
     );
     show(
-      signer === grant.wallet
+      signer === grant.wallet.toLowerCase()
         ? { status: "signed", signature: result.signature }
         : { status: "mismatch" }
     );
@@ -392,19 +408,17 @@ function BotGrantCard({
       {typedData ? (
         <>
           <p className={TEXT}>{t(locale, "tools.botGrant.cost")}</p>
-          {/* The result is announced here and takes focus when it appears. */}
-          <div aria-live="polite" className="tw-flex tw-flex-col tw-gap-4">
-            {signing.status === "signed" && (
-              <SignedResult
-                locale={locale}
-                grant={grant}
-                signature={signing.signature}
-              />
-            )}
-          </div>
-          {signing.status !== "signed" && (
+          {signing.status === "signed" ? (
+            <SignedResult
+              locale={locale}
+              grant={grant}
+              signature={signing.signature}
+            />
+          ) : (
             <>
-              <SigningNotice locale={locale} grant={grant} signing={signing} />
+              <LiveStatus>{signingStatusText(locale, signing)}</LiveStatus>
+              <SigningError locale={locale} grant={grant} signing={signing} />
+              {/* Disabled while the wallet is open: one request at a time. */}
               <Button
                 size="lg"
                 className={ACTION}
@@ -418,7 +432,7 @@ function BotGrantCard({
           )}
         </>
       ) : (
-        <Notice tone="error">{t(locale, "tools.botGrant.invalid")}</Notice>
+        <ErrorNotice>{t(locale, "tools.botGrant.invalid")}</ErrorNotice>
       )}
     </section>
   );
@@ -453,7 +467,9 @@ export default function BotGrantSigner({
       <ConnectStep locale={locale} grants={grants} onConnect={seizeConnect} />
     );
   }
-  const grant = grants.find((pinned) => pinned.wallet === account);
+  const grant = grants.find(
+    (pinned) => pinned.wallet.toLowerCase() === account
+  );
   if (!grant) {
     return (
       <NotABotWallet

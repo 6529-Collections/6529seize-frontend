@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { privateKeyToAccount, type PrivateKeyAccount } from "viem/accounts";
 
 import BotGrantSigner from "@/components/tools/bot-grant/BotGrantSigner";
@@ -184,10 +184,55 @@ describe("the bot grant page", () => {
     expect(signAppGrant).toHaveBeenCalledWith(
       botGrantTypedData("6529Deployer", GRANTS)
     );
-    expect(
-      screen.getByText("You declined in your wallet. Nothing was signed.")
-    ).toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "You declined in your wallet. Nothing was signed."
+    );
     expect(screen.getByRole("button", { name: "Sign again" })).toBeEnabled();
+  });
+
+  it("matches a pinned wallet in any letter case", () => {
+    connect(DEPLOYER_WALLET);
+    open(
+      GRANTS.map((grant) =>
+        grant.handle === "6529Deployer"
+          ? { ...grant, wallet: "0x4B76837F8D8Ad0A28590d06E53dCD44b6B7D4554" }
+          : grant
+      )
+    );
+    expect(
+      screen.getByRole("heading", {
+        name: "Let 6529Deployer sign its own posts",
+      })
+    ).toBeInTheDocument();
+  });
+
+  it("says it is waiting for the wallet and takes no second click", async () => {
+    connect(DEPLOYER_WALLET);
+    let answer: (value: { userRejected: true }) => void = () => undefined;
+    signAppGrant.mockReturnValue(
+      new Promise((resolve) => {
+        answer = resolve;
+      })
+    );
+    open();
+    const status = screen.getByRole("status");
+    expect(status).toBeEmptyDOMElement();
+
+    await clickSign();
+
+    expect(status).toHaveTextContent("Waiting for your wallet…");
+    const button = screen.getByRole("button", { name: "Sign" });
+    expect(button).toBeDisabled();
+    expect(button).toHaveAttribute("aria-busy", "true");
+    fireEvent.click(button);
+    expect(signAppGrant).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      answer({ userRejected: true });
+    });
+    expect(status).toHaveTextContent(
+      "You declined in your wallet. Nothing was signed."
+    );
   });
 
   it("shows the signature once it recovers to the bot wallet, focused, with Copy", async () => {
@@ -209,16 +254,28 @@ describe("the bot grant page", () => {
     const heading = await screen.findByRole("heading", {
       name: "Signed. Copy this and send it to the 6529 team",
     });
+    // Announced by the focus move alone: a region named by its heading, not
+    // inside a live region.
     expect(heading).toHaveFocus();
-    expect(screen.getByText(signature)).toBeInTheDocument();
+    expect(heading.closest("[aria-live]")).toBeNull();
+    const result = screen.getByRole("region", {
+      name: "Signed. Copy this and send it to the 6529 team",
+    });
+    expect(result).toContainElement(screen.getByText(signature));
     expect(screen.getByText("Signature for help6529")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /^Sign/ })).toBeNull();
+    const status = within(result).getByRole("status");
+    expect(status).toBeEmptyDOMElement();
 
     await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "Copy" }));
+      fireEvent.click(screen.getByRole("button", { name: "Copy signature" }));
     });
     expect(writeText).toHaveBeenCalledWith(signature);
-    expect(screen.getByRole("button", { name: "Copied" })).toBeInTheDocument();
+    // The button keeps its name; the status says it copied.
+    expect(
+      screen.getByRole("button", { name: "Copy signature" })
+    ).toBeInTheDocument();
+    expect(status).toHaveTextContent("Copied the signature.");
   });
 
   it("says so when the clipboard is unavailable", async () => {
@@ -234,11 +291,11 @@ describe("the bot grant page", () => {
     await clickSign();
 
     await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "Copy" }));
+      fireEvent.click(screen.getByRole("button", { name: "Copy signature" }));
     });
-    expect(
-      screen.getByText("Couldn't copy. Select the signature and copy it.")
-    ).toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Couldn't copy. Select the signature and copy it."
+    );
   });
 
   it("shows an error, not the signature, when it recovers to another wallet", async () => {

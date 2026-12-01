@@ -33,7 +33,7 @@
   "tools.botGrant.signed.heading": "Signed. Copy this and send it to the 6529 team",
   "tools.botGrant.signed.label": "Signature for {bot}",
   "tools.botGrant.signed.note": "The signature is not a secret, and it works only for this grant. This page hasn't sent it anywhere.",
-  "tools.botGrant.copy.idle": "Copy",
-  "tools.botGrant.copy.copied": "Copied",
+  "tools.botGrant.copy.button": "Copy signature",
+  "tools.botGrant.copy.copied": "Copied the signature.",
   "tools.botGrant.copy.failed": "Couldn't copy. Select the signature and copy it."
 }
