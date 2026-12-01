@@ -26,6 +26,7 @@ type RegisterDraft = (
 
 export const MobilePageContext = createContext<{
   readonly registerDraft: RegisterDraft;
+  readonly springMotion?: boolean;
   readonly setNavigation: (
     id: string,
     navigation: MobilePageNavigation | null
@@ -36,7 +37,7 @@ export const MobilePageContext = createContext<{
 export const MobilePageDraftContext = createContext<RegisterDraft | null>(null);
 
 /** Shared draft protection and nested titles for responsive phone surfaces. */
-export function useMobilePageState(guardDrafts = true) {
+export function useMobilePageState(guardDrafts = true, springMotion = false) {
   const drafts = useRef(
     new Map<string, () => { dirty: boolean; busy: boolean }>()
   );
@@ -66,8 +67,8 @@ export function useMobilePageState(guardDrafts = true) {
     []
   );
   const pageContext = useMemo(
-    () => ({ registerDraft, setNavigation }),
-    [registerDraft, setNavigation]
+    () => ({ registerDraft, setNavigation, springMotion }),
+    [registerDraft, setNavigation, springMotion]
   );
   const guard = useCallback(
     (leave: () => void) => {
