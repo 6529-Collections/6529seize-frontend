@@ -64,16 +64,10 @@ jest.mock(
 jest.mock(
   "@/components/distribution-plan-tool/review-distribution-plan/table/ReviewDistributionPlanTableSubscription.utils",
   () => ({
-    isSubscriptionsAdmin: jest.fn(),
-  })
-);
-
-jest.mock(
-  "@/components/distribution-plan-tool/review-distribution-plan/table/ReviewDistributionPlanTableSubscriptionFooterUploadPhotos",
-  () => ({
-    UploadDistributionPhotosModal: () => (
-      <div data-testid="Upload Distribution Photos" />
+    ...jest.requireActual(
+      "@/components/distribution-plan-tool/review-distribution-plan/table/ReviewDistributionPlanTableSubscription.utils"
     ),
+    isSubscriptionsAdmin: jest.fn(),
   })
 );
 
@@ -112,7 +106,13 @@ jest.mock(
   "@/components/distribution-plan-tool/review-distribution-plan/table/ReviewDistributionPlanTableSubscriptionFooterPhotosViewer",
   () => ({
     DistributionPhotosViewerModal: (props: any) => (
-      <div data-testid="distribution-photos-viewer-modal">
+      <div
+        data-testid={
+          props.initialUpload
+            ? "Upload Distribution Photos"
+            : "distribution-photos-viewer-modal"
+        }
+      >
         <div>{props.isLoading ? "Loading photos" : "Loaded photos"}</div>
         <div>{`Photo error: ${props.error ?? "none"}`}</div>
         <div>{`Photos: ${props.photos.length}`}</div>
@@ -280,8 +280,8 @@ test("renders split admin controls after token id is confirmed", async () => {
       screen.getByRole("button", { name: /upload distribution photos/i })
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: /^view distribution photos$/i })
-    ).toBeInTheDocument();
+      screen.queryByRole("button", { name: /^view distribution photos$/i })
+    ).not.toBeInTheDocument();
     expect(screen.getByText("Prepare manually")).toBeInTheDocument();
     expect(screen.getByText("Process and Finalize")).toBeInTheDocument();
     expect(screen.queryByText("Finalize Distribution")).not.toBeInTheDocument();
@@ -353,15 +353,23 @@ test("loads distribution photos into a viewer modal from the photos endpoint", a
     { id: 2, link: "https://example.com/2.jpg" },
   ]);
 
+  jest
+    .spyOn(require("@/services/api/common-api"), "commonApiFetch")
+    .mockResolvedValue(createOverview({ photos_count: 2 }));
   render(<TestWrapper initialTokenId="123" />);
 
   await user.click(
-    screen.getByRole("button", { name: /^view distribution photos$/i })
+    await screen.findByRole("button", { name: /^view distribution photos$/i })
   );
+
+  expect(
+    screen.queryByRole("button", { name: /^upload distribution photos$/i })
+  ).not.toBeInTheDocument();
 
   await waitFor(() => {
     expect(mockFetchAllPages).toHaveBeenCalledWith(
-      "https://api.test.6529.io/api/distribution_photos/0x33FD426905F149f8376e227d0C9D3340AaD17aF1/123"
+      "https://api.test.6529.io/api/distribution_photos/0x33FD426905F149f8376e227d0C9D3340AaD17aF1/123",
+      { cache: "no-store" }
     );
     expect(
       screen.getByTestId("distribution-photos-viewer-modal")
@@ -859,8 +867,10 @@ test("places manual finalization in Prepare distribution before photo upload and
     name: "Publish to GitHub",
   });
   expect(
-    within(photos).getByRole("button", { name: "Upload Distribution Photos" })
-  ).toBeEnabled();
+    await within(photos).findByRole("button", {
+      name: "Upload Distribution Photos",
+    })
+  ).toBeInTheDocument();
   expect(
     within(preparation).queryByRole("table", {
       name: "Finalized distribution counts",

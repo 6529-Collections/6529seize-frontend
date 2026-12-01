@@ -1,7 +1,10 @@
 "use client";
 
 import CircleLoader from "@/components/distribution-plan-tool/common/CircleLoader";
-import { formatAddress } from "@/helpers/Helpers";
+import IconButton from "@/components/utils/button/IconButton";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/emma";
 import { XMarkIcon } from "@heroicons/react/24/outline";
 import { FocusTrap } from "focus-trap-react";
 import { type ReactNode, useEffect, useId, useRef } from "react";
@@ -11,6 +14,7 @@ import { useKeyPressEvent } from "react-use";
 interface ReviewDistributionPlanTableSubscriptionFooterModalProps {
   readonly show?: boolean;
   readonly title: string;
+  readonly description?: string | undefined;
   readonly onClose: () => void;
   readonly children: ReactNode;
   readonly footer?: ReactNode;
@@ -18,16 +22,6 @@ interface ReviewDistributionPlanTableSubscriptionFooterModalProps {
   readonly closeButton?: boolean;
   readonly isDismissable?: boolean;
   readonly bodyTestId?: string;
-}
-
-interface ReviewDistributionPlanTableSubscriptionFooterContractRowProps {
-  readonly contract: string;
-  readonly tokenId: string;
-  readonly muted?: boolean;
-}
-
-interface ReviewDistributionPlanTableSubscriptionFooterContractOnlyRowProps {
-  readonly contract: string;
 }
 
 interface ReviewDistributionPlanTableSubscriptionFooterTokenIdRowProps {
@@ -42,7 +36,7 @@ interface ReviewDistributionPlanTableSubscriptionFooterMessageRowProps {
 }
 
 interface ReviewDistributionPlanTableSubscriptionFooterAlertRowProps extends ReviewDistributionPlanTableSubscriptionFooterMessageRowProps {
-  readonly variant: "danger" | "secondary" | "warning";
+  readonly variant: "danger" | "secondary";
 }
 
 const ALERT_ROW_CLASSNAMES: Record<
@@ -50,11 +44,9 @@ const ALERT_ROW_CLASSNAMES: Record<
   string
 > = {
   danger:
-    "tw-mb-0 tw-rounded-lg tw-border tw-border-red/30 tw-bg-red/10 tw-px-4 tw-py-3 tw-text-red",
+    "tw-mb-0 tw-break-words tw-rounded-lg tw-border tw-border-solid tw-border-error/30 tw-bg-error/10 tw-px-3 tw-py-2 tw-text-sm tw-text-error",
   secondary:
-    "tw-mb-0 tw-rounded-lg tw-border tw-border-iron-300 tw-bg-iron-100 tw-px-4 tw-py-3 tw-text-iron-800",
-  warning:
-    "tw-mb-0 tw-rounded-lg tw-border tw-border-yellow-700 tw-bg-yellow-100 tw-px-4 tw-py-3 tw-text-yellow-900",
+    "tw-mb-0 tw-rounded-lg tw-border tw-border-solid tw-border-white/10 tw-bg-iron-900 tw-px-3 tw-py-2 tw-text-sm tw-text-iron-300",
 };
 
 const MODAL_SIZE_CLASSNAMES: Record<
@@ -62,8 +54,8 @@ const MODAL_SIZE_CLASSNAMES: Record<
   string
 > = {
   sm: "sm:tw-max-w-[300px]",
-  lg: "sm:tw-max-w-[800px]",
-  xl: "sm:tw-max-w-[1140px]",
+  lg: "sm:tw-max-w-xl",
+  xl: "sm:tw-max-w-5xl",
 };
 
 const ARIA_HIDDEN = "aria-hidden";
@@ -129,6 +121,7 @@ function lockPageForModal(modalRoot: HTMLElement | null) {
 export function ReviewDistributionPlanTableSubscriptionFooterModal({
   show = true,
   title,
+  description,
   onClose,
   children,
   footer,
@@ -144,6 +137,8 @@ export function ReviewDistributionPlanTableSubscriptionFooterModal({
   const onCloseRef = useRef(onClose);
   const previousActiveElement = useRef<HTMLElement | null>(null);
   const titleId = useId();
+  const descriptionId = useId();
+  const locale = useBrowserLocale();
   const showCloseButton = closeButton && isDismissable;
 
   useEffect(() => {
@@ -199,49 +194,61 @@ export function ReviewDistributionPlanTableSubscriptionFooterModal({
         {isDismissable ? (
           <button
             type="button"
-            aria-label="Close modal backdrop"
+            aria-label={t(locale, "emma.review.closeBackdrop")}
             onClick={onClose}
-            className="tw-fixed tw-inset-0 tw-border-0 tw-bg-black/50 tw-p-0 tw-backdrop-blur-[1px]"
+            className="tw-fixed tw-inset-0 tw-border-0 tw-bg-gray-600/50 tw-p-0 tw-backdrop-blur-[1px]"
           />
         ) : (
           <div
             aria-hidden="true"
-            className="tw-fixed tw-inset-0 tw-bg-black/50 tw-backdrop-blur-[1px]"
+            className="tw-fixed tw-inset-0 tw-bg-gray-600/50 tw-backdrop-blur-[1px]"
           />
         )}
         <div className="tw-pointer-events-none tw-fixed tw-inset-0 tw-z-10 tw-overflow-y-auto">
-          <div className="tw-flex tw-min-h-full tw-items-start tw-justify-center tw-px-2 tw-py-7 sm:tw-px-0 sm:tw-py-8">
+          <div className="tw-flex tw-min-h-full tw-items-start tw-justify-center tw-px-3 tw-py-7 sm:tw-p-6">
             <dialog
               ref={modalRef}
               open
               tabIndex={-1}
               aria-modal="true"
               aria-labelledby={titleId}
-              className={`tw-pointer-events-auto tw-relative tw-m-0 tw-flex tw-w-full tw-flex-col tw-overflow-hidden tw-rounded-lg tw-border tw-border-solid tw-border-iron-300 tw-bg-white tw-p-0 tw-text-left tw-text-iron-900 tw-shadow-xl tw-outline-none ${modalSizeClassName}`}
+              aria-describedby={description ? descriptionId : undefined}
+              className={`tw-pointer-events-auto tw-relative tw-m-0 tw-flex tw-w-full tw-flex-col tw-overflow-hidden tw-rounded-xl tw-border tw-border-solid tw-border-white/10 tw-bg-iron-950 tw-p-0 tw-text-left tw-text-iron-100 tw-shadow-2xl tw-outline-none [color-scheme:dark] ${modalSizeClassName}`}
             >
-              <div className="tw-flex tw-items-start tw-justify-between tw-gap-4 tw-border-0 tw-border-b tw-border-solid tw-border-iron-200 tw-px-4 tw-py-3">
-                <h2
-                  id={titleId}
-                  className="tw-mb-0 tw-text-lg tw-font-semibold tw-text-iron-950"
-                >
-                  {title}
-                </h2>
-                {showCloseButton && (
-                  <button
-                    type="button"
-                    aria-label="Close modal"
-                    onClick={onClose}
-                    className="tw-inline-flex tw-h-8 tw-w-8 tw-shrink-0 tw-items-center tw-justify-center tw-rounded-lg tw-border-0 tw-bg-transparent tw-p-0 tw-text-iron-500 tw-transition hover:tw-bg-iron-100 hover:tw-text-iron-900 focus-visible:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400"
+              <div className="tw-flex tw-items-start tw-justify-between tw-gap-3 tw-border-x-0 tw-border-b tw-border-t-0 tw-border-solid tw-border-white/5 tw-p-4 sm:tw-px-5">
+                <div className="tw-min-w-0">
+                  <h2
+                    id={titleId}
+                    className="tw-m-0 tw-text-lg tw-font-semibold tw-text-iron-50"
                   >
-                    <XMarkIcon className="tw-h-5 tw-w-5" aria-hidden="true" />
-                  </button>
+                    {title}
+                  </h2>
+                  {description && (
+                    <p
+                      id={descriptionId}
+                      className="tw-mb-0 tw-mt-1 tw-break-words tw-text-sm tw-text-iron-400"
+                    >
+                      {description}
+                    </p>
+                  )}
+                </div>
+                {showCloseButton && (
+                  <IconButton
+                    variant="ghost"
+                    size={36}
+                    className="tw-shrink-0"
+                    aria-label={t(locale, "emma.review.closeModal")}
+                    onClick={onClose}
+                  >
+                    <XMarkIcon className="tw-size-5" aria-hidden="true" />
+                  </IconButton>
                 )}
               </div>
-              <div className="tw-px-4 tw-py-3" data-testid={bodyTestId}>
-                <div>{children}</div>
+              <div className="tw-p-4 sm:tw-px-5" data-testid={bodyTestId}>
+                {children}
               </div>
               {footer !== undefined && footer !== null && (
-                <div className="tw-flex tw-flex-wrap tw-items-center tw-justify-end tw-gap-2 tw-border-0 tw-border-t tw-border-solid tw-border-iron-200 tw-px-4 tw-py-3">
+                <div className="tw-flex tw-flex-wrap tw-items-center tw-justify-end tw-gap-2 tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-iron-800 tw-bg-iron-950 tw-px-4 tw-py-3 sm:tw-px-5">
                   {footer}
                 </div>
               )}
@@ -254,51 +261,26 @@ export function ReviewDistributionPlanTableSubscriptionFooterModal({
   );
 }
 
-export function ReviewDistributionPlanTableSubscriptionFooterContractRow({
-  contract,
-  tokenId,
-  muted = false,
-}: Readonly<ReviewDistributionPlanTableSubscriptionFooterContractRowProps>) {
-  return (
-    <div className="tw-py-2">
-      <div className={muted ? "tw-text-sm tw-text-iron-500" : undefined}>
-        Contract: The Memes - {formatAddress(contract)} | Token ID: {tokenId}
-      </div>
-    </div>
-  );
-}
-
-export function ReviewDistributionPlanTableSubscriptionFooterContractOnlyRow({
-  contract,
-}: Readonly<ReviewDistributionPlanTableSubscriptionFooterContractOnlyRowProps>) {
-  return (
-    <div className="tw-py-2">
-      <div>
-        Contract: The Memes - <span>{formatAddress(contract)}</span>
-      </div>
-    </div>
-  );
-}
-
 export function ReviewDistributionPlanTableSubscriptionFooterTokenIdRow({
   confirmedTokenId,
   displayTokenId,
   tokenId,
   onTokenIdChange,
 }: Readonly<ReviewDistributionPlanTableSubscriptionFooterTokenIdRowProps>) {
+  const locale = useBrowserLocale();
   return (
     <div className="tw-py-2">
       <div>
-        Token ID:{" "}
+        {t(locale, "emma.review.tokenLabel")}{" "}
         {confirmedTokenId !== undefined && confirmedTokenId !== null ? (
           <span>{displayTokenId}</span>
         ) : (
           <input
-            className="tw-w-[100px] tw-text-black"
+            className="tw-w-28 tw-rounded-lg tw-border tw-border-solid tw-border-iron-700 tw-bg-iron-900 tw-px-3 tw-py-2 tw-text-iron-50 focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400"
             min={1}
             step={1}
             type="number"
-            aria-label="Token ID"
+            aria-label={t(locale, "emma.review.tokenLabel")}
             value={tokenId}
             onChange={(e) => {
               onTokenIdChange(e.target.value);
@@ -330,18 +312,13 @@ export function ReviewDistributionPlanTableSubscriptionFooterAlertRow({
   return (
     <div className="tw-py-2">
       <div>
-        <div className={ALERT_ROW_CLASSNAMES[variant]}>{children}</div>
+        <div
+          role={variant === "danger" ? "alert" : undefined}
+          className={ALERT_ROW_CLASSNAMES[variant]}
+        >
+          {children}
+        </div>
       </div>
-    </div>
-  );
-}
-
-export function ReviewDistributionPlanTableSubscriptionFooterRow({
-  children,
-}: Readonly<ReviewDistributionPlanTableSubscriptionFooterMessageRowProps>) {
-  return (
-    <div className="tw-py-2">
-      <div>{children}</div>
     </div>
   );
 }
