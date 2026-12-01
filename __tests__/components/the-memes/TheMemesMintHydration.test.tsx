@@ -1,5 +1,4 @@
 import TheMemesMint from "@/components/the-memes/TheMemesMint";
-import type { ApiMemesExtendedData } from "@/generated/models/ApiMemesExtendedData";
 import { act } from "@testing-library/react";
 import { hydrateRoot, type Root } from "react-dom/client";
 import { renderToString } from "react-dom/server";
@@ -63,7 +62,7 @@ const nft = {
   animation: null,
   metadata: {},
   mint_date: null,
-} as unknown as ApiMemesExtendedData;
+};
 
 let container: HTMLDivElement;
 let root: Root | null = null;
