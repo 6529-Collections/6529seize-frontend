@@ -1,3 +1,6 @@
+import type { ApiNextgenMerkleRoot } from "@/generated/models/ApiNextgenMerkleRoot";
+import type { ApiNextgenWalletProof } from "@/generated/models/ApiNextgenWalletProof";
+
 export interface Info {
   name: string;
   artist: string;
@@ -48,34 +51,12 @@ export interface TokensPerAddress {
   total: number;
 }
 
-export enum AllowlistType {
-  ALLOWLIST = "allowlist",
-  EXTERNAL_BURN = "external_burn",
-}
+export type CollectionWithMerkle = Omit<ApiNextgenMerkleRoot, "merkle_tree">;
 
-export interface CollectionWithMerkle {
-  collection_id: number;
-  merkle_root: string;
-  merkle_tree: unknown;
-  al_type: AllowlistType;
-  phase: string;
-  burn_collection: string;
-  burn_collection_id: number;
-  min_token_index: number;
-  max_token_index: number;
-  burn_address: string;
-  status: boolean;
-}
-
-export interface ProofResponseBurn {
-  keccak: string;
-  info: unknown;
-  proof: string[];
-}
-
-export interface ProofResponse extends ProofResponseBurn {
-  spots: number;
-}
+export type ProofResponse = Pick<
+  ApiNextgenWalletProof,
+  "keccak" | "info" | "proof" | "spots"
+>;
 
 export enum Status {
   UPCOMING = "UPCOMING",

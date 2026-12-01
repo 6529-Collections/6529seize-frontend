@@ -10,7 +10,7 @@ export type ApiContext = {
   readonly apiAuth?: string | null | undefined;
 };
 
-export type ApiPage<T> = {
+type ApiPage<T> = {
   readonly data?: readonly T[] | null | undefined;
 };
 

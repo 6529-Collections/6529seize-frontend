@@ -10,7 +10,7 @@ import Link from "next/link";
 import { Fragment, useEffect, useState } from "react";
 import type { SetStateAction } from "react";
 import { Tooltip } from "react-tooltip";
-import type { DBResponse } from "@/entities/IDBResponse";
+import type { ApiNextgenTraitSetsPage } from "@/generated/models/ApiNextgenTraitSetsPage";
 import type {
   NextGenCollection,
   NextgenTraitSet,
@@ -51,7 +51,7 @@ const ULTIMATE = "Ultimate";
 const fetchTraitValues = (endpoint: string) =>
   commonApiFetch<TraitValues[]>({ endpoint });
 const fetchTraitSets = (endpoint: string) =>
-  commonApiFetch<DBResponse<NextgenTraitSet>>({ endpoint });
+  commonApiFetch<ApiNextgenTraitSetsPage>({ endpoint });
 
 function useTraitSetRequest<T>(
   endpoint: string | null,
@@ -127,7 +127,7 @@ export default function NextGenTraitSets(
     selectedTrait === ULTIMATE
       ? `nextgen/collections/${props.collection.id}/ultimate_trait_set?trait=${availableTraits.join(",")}&page_size=${PAGE_SIZE}&page=${page}${search}`
       : `nextgen/collections/${props.collection.id}/trait_sets/${encodeURIComponent(selectedTrait ?? "")}?page_size=${PAGE_SIZE}&page=${page}${search}`;
-  const setsRequest = useTraitSetRequest<DBResponse<NextgenTraitSet>>(
+  const setsRequest = useTraitSetRequest<ApiNextgenTraitSetsPage>(
     traitsLoaded && selectedTrait !== null ? resultPath : null,
     reload,
     fetchTraitSets

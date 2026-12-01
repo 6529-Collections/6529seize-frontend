@@ -37,8 +37,8 @@ export function displayScore(number: number) {
 function TraitAccordion(
   props: Readonly<{
     title: string;
-    score: number;
-    rank: number;
+    score: number | null;
+    rank: number | null;
     token_count: number;
     collection: NextGenCollection;
     traits?:
@@ -63,12 +63,12 @@ function TraitAccordion(
           </span>
           <span className="tw-grid tw-grid-cols-2 tw-gap-4 tw-text-sm sm:tw-gap-8">
             <span>
-              <span className="tw-text-iron-400">Rank:</span> #
-              {props.rank.toLocaleString()}
+              <span className="tw-text-iron-400">Rank:</span>{" "}
+              {props.rank === null ? "—" : `#${props.rank.toLocaleString()}`}
             </span>
             <span>
               <span className="tw-text-iron-400">Score:</span>{" "}
-              {displayScore(props.score)}
+              {props.score === null ? "—" : displayScore(props.score)}
             </span>
           </span>
         </div>
