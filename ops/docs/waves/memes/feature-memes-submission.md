@@ -134,6 +134,10 @@ reached), select the header restriction control to see the reason, then use
   received.`, with the number of voters. Their votes are removed as if never
   cast, so their voting power is free again and they can vote on the edited
   version. `Keep Editing` returns to the form without saving.
+- Each voter whose vote an edit resets gets a notification (and push, if
+  their vote notifications are on): the submission was edited by its author,
+  their vote was reset, and the voting credits were returned to them. It
+  links to the edited submission so they can vote again.
 - After 15 minutes the edit is refused and the submission is not changed. Use
   `Resubmit` to post a new version instead.
 - The 15 minutes count from the original submission and are measured by the

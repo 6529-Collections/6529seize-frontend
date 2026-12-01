@@ -50188,6 +50188,7 @@ components:
       enum:
         - WIN
         - AUTHOR_DELETED
+        - AUTHOR_EDITED
     ApiWallet:
       type: object
       required:
