@@ -1,8 +1,9 @@
 "use client";
 
-import { useMemo, useState, type ReactNode } from "react";
+import { useContext, useMemo, useState, type ReactNode } from "react";
 import { ArrowPathIcon, GlobeAltIcon } from "@heroicons/react/24/outline";
 import GroupAssignmentDialog from "@/components/groups/assignment/GroupAssignmentDialog";
+import { MobilePageContext } from "@/components/mobile-navigation/MobilePageContext";
 import MobileWrapperConfirmationDialog from "@/components/mobile-wrapper-dialog/MobileWrapperConfirmationDialog";
 import Button from "@/components/utils/button/Button";
 import { buildInlineGroupName } from "@/components/waves/create-wave/groups/createWaveInlineGroupBuilder";
@@ -124,6 +125,7 @@ export default function WaveGroupChangeDialog({
   ) => Promise<ApiGroupDetails | null>;
 }) {
   const locale = useBrowserLocale();
+  const mobilePage = useContext(MobilePageContext);
   const [confirmationAction, setConfirmationAction] =
     useState<ConfirmationAction | null>(null);
   const [isConfirming, setIsConfirming] = useState(false);
@@ -254,6 +256,9 @@ export default function WaveGroupChangeDialog({
         onCreateGroup={onCreateGroup}
       />
       <MobileWrapperConfirmationDialog
+        zIndexClassName={
+          embedded && mobilePage?.springMotion ? "tw-z-[11000]" : undefined
+        }
         isOpen={confirmationAction !== null}
         title={t(locale, confirmationTitleKey)}
         message={t(locale, confirmationMessageKey, {
