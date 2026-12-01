@@ -1,6 +1,6 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, type QueryClient } from "@tanstack/react-query";
 import { createContext, useContext } from "react";
 import { QueryKey } from "@/components/react-query-wrapper/query-keys";
 import { chainGateway } from "@/lib/chain-identity/gateway";
@@ -14,6 +14,23 @@ export const ChainRuleVersionContext = createContext<number | null>(null);
 export const useChainRuleVersion = (): number | null =>
   useContext(ChainRuleVersionContext);
 
+const CHAIN_STATUS_KEY = [QueryKey.CHAIN_IDENTITY, "status"] as const;
+
+const statusQuery = {
+  queryKey: CHAIN_STATUS_KEY,
+  queryFn: ({ signal }: { readonly signal: AbortSignal }) =>
+    chainGateway.getStatus(signal),
+  staleTime: 30_000,
+  // The next read comes within a minute anyway; a failed one counts as
+  // unknown at once rather than after a run of retries.
+  retry: false,
+} as const;
+
+const ruleVersionOf = (
+  status: { readonly ruleVersion?: number | null } | undefined
+): number | null =>
+  typeof status?.ruleVersion === "number" ? status.ruleVersion : null;
+
 /**
  * Reads the chain's rule version from the gateway's status. It decides who
  * pays fees and whether an identity can hold money, so it is read again
@@ -23,16 +40,22 @@ export const useChainRuleVersion = (): number | null =>
  */
 export function useChainRuleVersionQuery(enabled: boolean): number | null {
   const status = useQuery({
-    queryKey: [QueryKey.CHAIN_IDENTITY, "status"],
-    queryFn: ({ signal }) => chainGateway.getStatus(signal),
+    ...statusQuery,
     enabled,
-    staleTime: 30_000,
     refetchInterval: 60_000,
     refetchIntervalInBackground: true,
     refetchOnWindowFocus: "always",
   });
-  const ruleVersion = status.data?.ruleVersion;
-  return !status.isError && typeof ruleVersion === "number"
-    ? ruleVersion
-    : null;
+  return status.isError ? null : ruleVersionOf(status.data);
+}
+
+/** The rule version for one write: read now unless just read; null if not. */
+export async function fetchChainRuleVersion(
+  queryClient: QueryClient
+): Promise<number | null> {
+  try {
+    return ruleVersionOf(await queryClient.fetchQuery(statusQuery));
+  } catch {
+    return null;
+  }
 }

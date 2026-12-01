@@ -16,8 +16,16 @@ const OTHER_WALLET = "0x00000000000000000000000000000000000000bb";
 const IDENTITY_PAYS: ChainDraftPayer = {
   kind: "identity",
   account: `0x${"0a".repeat(32)}`,
+  signs: false,
 };
-const WALLET_PAYS: ChainDraftPayer = { kind: "wallet", account: OTHER_WALLET };
+// The signing wallet pays.
+const WALLET_PAYS: ChainDraftPayer = {
+  kind: "wallet",
+  account: OTHER_WALLET,
+  signs: true,
+};
+// Another wallet pays: the identity's first wallet, for this browser's key.
+const OTHER_PAYS: ChainDraftPayer = { ...WALLET_PAYS, signs: false };
 
 const confirm = (
   payer: "identity" | "wallet",
@@ -85,13 +93,22 @@ describe("from the switch (rule version 7)", () => {
   });
 
   it("names the paying wallet for this browser's key", () => {
-    show(7, confirm("identity", WALLET_PAYS, 2));
+    show(7, confirm("identity", OTHER_PAYS, 2));
     expect(
       screen.getByText(
         "Fee: at most 0.000001 $fake6529, from wallet 0x000000…0000bb."
       )
     ).toBeInTheDocument();
     expect(screen.queryByText(WALLET_LINE)).not.toBeInTheDocument();
+  });
+
+  it("names a paying wallet that isn't the one signing", () => {
+    show(7, confirm("identity", OTHER_PAYS, 1));
+    expect(
+      screen.getByText(
+        "Fee: at most 0.000001 $fake6529, from wallet 0x000000…0000bb."
+      )
+    ).toBeInTheDocument();
   });
 
   it("drops the join line when the draft says the wallet pays", () => {

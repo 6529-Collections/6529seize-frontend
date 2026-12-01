@@ -29,7 +29,7 @@ it("says the wallet pays unless the identity's leftover covers it, from the swit
   render(<ChainRatingNote />);
   expect(
     await screen.findByText(
-      `${SIGNS} The fee comes from what is left on your identity if that covers it, otherwise from your wallet.`
+      `${SIGNS} The fee comes from what is left on your identity if that covers it, otherwise from the wallet that signs, or for this browser's key, your identity's first wallet.`
     )
   ).toBeInTheDocument();
 });

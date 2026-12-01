@@ -282,7 +282,7 @@ export default function ChainIdentityPage() {
               value={amount(balances.data?.wallet)}
               hint={hint(
                 // A wallet with no identity has no leftover to mention.
-                !current && rules === "wallets"
+                !current && rules !== "identity"
                   ? "chainIdentity.summary.walletNoIdentityHint"
                   : hints.wallet
               )}

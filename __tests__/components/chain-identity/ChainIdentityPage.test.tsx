@@ -288,7 +288,7 @@ describe("who pays, by the chain's rule version", () => {
   const NEW_IDENTITY_HINT =
     "$fake6529 left on your identity. It pays for a change only if it covers the whole fee.";
   const NEW_WALLET_HINT =
-    "Pays for your changes when what is left on your identity doesn't cover the fee.";
+    "Pays for the changes this wallet signs when what is left on your identity doesn't cover the fee.";
 
   beforeEach(() => {
     gateway["getIdentityByWallet"]!.mockResolvedValue({

@@ -6,7 +6,7 @@ import type { ChainDraft } from "@/lib/chain-identity/gateway";
  * its own: the chain refuses a transfer to an identity, and a change signed
  * for an identity is paid by what is left on the identity only when that
  * covers the whole fee, otherwise by the signing wallet (for this browser's
- * key, the wallet that gave the browser its key).
+ * key, the identity's anchor wallet: its first wallet).
  */
 export const WALLETS_PAY_FROM_RULE_VERSION = 7;
 
@@ -14,11 +14,13 @@ export const WALLETS_PAY_FROM_RULE_VERSION = 7;
 export interface ChainDraftPayer {
   readonly kind: "identity" | "wallet";
   readonly account: Hex;
+  /** Whether the paying account is the wallet that signs the draft. */
+  readonly signs: boolean;
 }
 
 /**
  * Who a fee line names: the identity, the signing wallet, another wallet
- * (the one that gave this browser its key), or no payer at all.
+ * (for this browser's key, the identity's first wallet), or no payer.
  */
 export type ChainFeeLine = "identity" | "wallet" | "otherWallet" | "unnamed";
 
@@ -47,17 +49,29 @@ export function moneyRulesOf(ruleVersion: number | null): ChainMoneyRules {
   return holdsMoney ? "identity" : "wallets";
 }
 
-/** The payer a draft names, when the gateway names one. */
+const ACCOUNT_PATTERN = {
+  identity: /^0x[0-9a-fA-F]{64}$/,
+  wallet: /^0x[0-9a-fA-F]{40}$/,
+} as const;
+
+/** The payer a draft names, when the gateway names one in a usable form. */
 export function draftFeePayer(draft: ChainDraft): ChainDraftPayer | null {
   const payer = draft.feePayer;
-  if (
-    payer &&
-    (payer.kind === "identity" || payer.kind === "wallet") &&
-    typeof payer.account === "string"
-  ) {
-    return { kind: payer.kind, account: payer.account };
+  if (!payer || (payer.kind !== "identity" && payer.kind !== "wallet")) {
+    return null;
   }
-  return null;
+  const { kind, account } = payer;
+  if (typeof account !== "string" || !ACCOUNT_PATTERN[kind].test(account)) {
+    return null;
+  }
+  const signer = draft.signatures.find((row) => row.role === 0)?.signer;
+  return {
+    kind,
+    account,
+    signs:
+      typeof signer === "string" &&
+      signer.toLowerCase() === account.toLowerCase(),
+  };
 }
 
 /**
@@ -71,8 +85,8 @@ export function draftFeePayer(draft: ChainDraft): ChainDraftPayer | null {
  * - Rule version known and before the switch: the change's own payer.
  * - Changes with no identity behind them: the signing wallet.
  * - From the switch, with a payer named in the draft: that payer. A wallet
- *   payer for this browser's key is the wallet that gave the key, not
- *   necessarily this one, so it is named as another wallet.
+ *   payer that isn't the signing wallet (for this browser's key, the
+ *   identity's first wallet) is named by its address.
  * - Otherwise no payer: never one that may be wrong.
  */
 export function confirmFeeLine({
@@ -94,7 +108,7 @@ export function confirmFeeLine({
     if (draftPayer.kind === "identity") {
       return "identity";
     }
-    return keyType === 1 ? "wallet" : "otherWallet";
+    return keyType === 1 && draftPayer.signs ? "wallet" : "otherWallet";
   }
   return "unnamed";
 }
