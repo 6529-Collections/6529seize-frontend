@@ -526,7 +526,13 @@ const WaveDropMobileMenuContent: FC<WaveDropMobileMenuProps> = ({
       {!replyHandoff && (
         <MobileWrapperDialog
           ariaLabel={dialogLabel}
+          className={
+            activeView === "reactions"
+              ? "[--mobile-wrapper-dialog-viewport-reserve:max(4rem,env(safe-area-inset-top,0px))]"
+              : undefined
+          }
           avoidKeyboard={activeView === "reactions"}
+          scrollableContent={activeView === "actions"}
           isOpen={isOpen}
           onClose={closeMenu}
           onBack={activeView === "reactions" ? backToActions : undefined}
