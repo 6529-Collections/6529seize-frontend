@@ -11,8 +11,8 @@ import type {
 } from "@/components/manifold-minting/manifold-mint-metadata";
 import { useTitle } from "@/contexts/TitleContext";
 import { MemesMintingRootsProvider } from "@/contexts/MemesMintingRootsContext";
-import type { ApiMemesExtendedData } from "@/generated/models/ApiMemesExtendedData";
 import { Time } from "@/helpers/time";
+import type { LatestMeme } from "@/services/api/memes-latest";
 
 const ManifoldMinting = dynamic(
   () => import("../manifold-minting/ManifoldMinting"),
@@ -22,7 +22,10 @@ const ManifoldMinting = dynamic(
 );
 
 interface TheMemesMintProps {
-  readonly nft: ApiMemesExtendedData;
+  readonly nft: Pick<
+    LatestMeme,
+    "id" | "name" | "metadata" | "animation" | "mint_date"
+  >;
   readonly standalone?: boolean;
 }
 
@@ -40,12 +43,12 @@ function TheMemesMintContent({ nft, standalone = false }: TheMemesMintProps) {
   const { setTitle } = useTitle();
 
   useEffect(() => {
-    const nftName = nft.name.trim();
-    setTitle(
-      standalone
-        ? `Mint #${nft.id} | ${nftName} | The Memes by 6529`
-        : `Mint #${nft.id} | ${nftName} | The Memes`
-    );
+    const collection = standalone ? "The Memes by 6529" : "The Memes";
+    const title =
+      typeof nft.name === "string"
+        ? `Mint #${nft.id} | ${nft.name.trim()} | ${collection}`
+        : `Mint | ${collection}`;
+    setTitle(title);
   }, [nft.id, nft.name, setTitle, standalone]);
 
   const { contract, chain } = useDropForgeMintingConfig();
@@ -66,7 +69,7 @@ function TheMemesMintContent({ nft, standalone = false }: TheMemesMintProps) {
       contract={contract}
       chain={chain}
       abi={MEMES_MANIFOLD_PROXY_ABI}
-      mint_date={Time.fromString(nft.mint_date?.toString() ?? "")}
+      mint_date={Time.fromString(nft.mint_date ?? "")}
       mintMetadata={mintMetadata}
       animationSrc={nft.animation}
       standalone={standalone}

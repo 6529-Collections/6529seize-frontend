@@ -13,7 +13,9 @@ import CommonDropdown from "@/components/utils/select/dropdown/CommonDropdown";
 import { apiUrl } from "@/services/api/api-endpoints";
 import { useSetTitle } from "@/contexts/TitleContext";
 import type { DBResponse } from "@/entities/IDBResponse";
-import type { NFTLite, Rememe } from "@/entities/INFT";
+import type { Rememe } from "@/entities/INFT";
+import type { ApiMemesLite } from "@/generated/models/ApiMemesLite";
+import type { ApiMemesLitePage } from "@/generated/models/ApiMemesLitePage";
 import { formatAddress } from "@/helpers/Helpers";
 import { TOOLTIP_STYLES } from "@/helpers/tooltip.helpers";
 import { formatInteger } from "@/i18n/format";
@@ -76,7 +78,7 @@ export default function Rememes({
   const router = useRouter();
   const pathname = usePathname();
 
-  const [memes, setMemes] = useState<NFTLite[]>([]);
+  const [memes, setMemes] = useState<ApiMemesLite[]>([]);
 
   const [rememes, setRememes] = useState<Rememe[]>([]);
   const [totalResults, setTotalResults] = useState(0);
@@ -125,8 +127,8 @@ export default function Rememes({
   const activeFetchRequest = useRef<AbortController | null>(null);
 
   useEffect(() => {
-    fetchUrl(apiUrl("/api/memes_lite"))
-      .then((response: DBResponse) => {
+    fetchUrl<ApiMemesLitePage>(apiUrl("/api/memes_lite"))
+      .then((response) => {
         setMemes(response.data);
       })
       .catch((error) => {

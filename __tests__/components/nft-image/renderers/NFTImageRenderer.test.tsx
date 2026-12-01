@@ -509,6 +509,13 @@ describe("NFTImageRenderer", () => {
       // Should handle undefined name gracefully
       expect(image).toBeInTheDocument();
     });
+
+    it("labels an unnamed artwork with its token ID", () => {
+      const nft = { ...createMockNFT(), name: null };
+      render(<NFTImageRenderer {...createDefaultProps({ nft })} />);
+
+      expect(screen.getByRole("img", { name: "#1" })).toBeInTheDocument();
+    });
   });
 
   describe("Performance Attributes", () => {
