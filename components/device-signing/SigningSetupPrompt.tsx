@@ -4,8 +4,6 @@ import { useAuth } from "@/components/auth/Auth";
 import Button from "@/components/utils/button/Button";
 import { useEnableSignedMessages } from "@/hooks/device-signing/useEnableSignedMessages";
 import { useAndroidBackLayer } from "@/hooks/useAndroidBackLayer";
-import type { SupportedLocale } from "@/i18n/locales";
-import { t } from "@/i18n/messages";
 import {
   resolveSetupRequests,
   resolveSigningDecision,
@@ -22,32 +20,17 @@ import {
 import { ExclamationTriangleIcon } from "@heroicons/react/24/outline";
 import { useCallback, useRef } from "react";
 import SignedMessagesEnableStatus from "./SignedMessagesEnableStatus";
+import { SIGNING_SETUP_COPY as COPY } from "./signingSetupCopy";
 
 const SETUP_REQUIRED: SigningFailureReason = "setup-required";
 
-/** A write its wave needs signed by this device, with nothing to sign it yet. */
-export const isSetupReason = (reason: SigningFailureReason): boolean =>
-  reason === SETUP_REQUIRED || reason === "browser-unsupported";
-
 const getCopy = (
-  locale: SupportedLocale,
   request: PendingSigningDecision,
   compact: boolean
 ): { readonly title: string; readonly body: string } =>
   request.reason === SETUP_REQUIRED
-    ? {
-        title: t(locale, "signedMessages.setup.title"),
-        body: t(
-          locale,
-          compact
-            ? "signedMessages.setup.bodyShort"
-            : "signedMessages.setup.body"
-        ),
-      }
-    : {
-        title: t(locale, "signedMessages.browserUnsupported.title"),
-        body: t(locale, "signedMessages.browserUnsupported.body"),
-      };
+    ? { title: COPY.title, body: compact ? COPY.bodyShort : COPY.body }
+    : { title: COPY.unsupportedTitle, body: COPY.unsupportedBody };
 
 /**
  * "Sign in again on this device", for a write its wave needs signed. It runs
@@ -60,10 +43,8 @@ const getCopy = (
  * only close the prompt.
  */
 export default function SigningSetupPrompt({
-  locale,
   request,
 }: {
-  readonly locale: SupportedLocale;
   readonly request: PendingSigningDecision;
 }) {
   const { setToast } = useAuth();
@@ -72,7 +53,7 @@ export default function SigningSetupPrompt({
     useEnableSignedMessages({ onEnabled });
   const unsupported = request.reason !== SETUP_REQUIRED;
   const compact = request.action === "delete" || request.action === "react";
-  const copy = getCopy(locale, request, compact);
+  const copy = getCopy(request, compact);
   const dialogRef = useRef<HTMLDivElement>(null);
   // A browser wallet, the connect dialog and a network switch ask in their
   // own windows, so the prompt steps aside. A wallet app on a phone asks
@@ -88,12 +69,8 @@ export default function SigningSetupPrompt({
     }
     setToast({
       type: "info",
-      message: t(
-        locale,
-        request.action === "post"
-          ? "signedMessages.setup.declined.post"
-          : "signedMessages.setup.declined.other"
-      ),
+      message:
+        request.action === "post" ? COPY.declinedPost : COPY.declinedOther,
     });
   };
   useAndroidBackLayer(open, dialogRef, decline);
@@ -153,7 +130,7 @@ export default function SigningSetupPrompt({
                   data-autofocus
                   onClick={decline}
                 >
-                  {t(locale, "signedMessages.browserUnsupported.close")}
+                  {COPY.unsupportedClose}
                 </Button>
               ) : (
                 <>
@@ -163,7 +140,7 @@ export default function SigningSetupPrompt({
                     data-autofocus={canEnable ? undefined : true}
                     onClick={decline}
                   >
-                    {t(locale, "signedMessages.setup.notNow")}
+                    {COPY.notNow}
                   </Button>
                   {canEnable && (
                     <Button
@@ -173,7 +150,7 @@ export default function SigningSetupPrompt({
                       loading={isEnabling}
                       onClick={() => enable("signing-setup")}
                     >
-                      {t(locale, "signedMessages.setup.action")}
+                      {COPY.action}
                     </Button>
                   )}
                 </>

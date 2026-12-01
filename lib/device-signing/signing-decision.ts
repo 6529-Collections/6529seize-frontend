@@ -38,6 +38,10 @@ export type SigningFailureReason =
 
 export type SigningDecision = "retry" | "unsigned" | "cancel";
 
+/** A write its wave needs signed by this device, with nothing to sign it yet. */
+export const isSetupReason = (reason: SigningFailureReason): boolean =>
+  reason === "setup-required" || reason === "browser-unsupported";
+
 interface SigningDecisionRequest {
   readonly action: SignedWriteAction;
   readonly reason: SigningFailureReason;
@@ -160,6 +164,28 @@ export function resolveSetupRequests(decision: SigningDecision): void {
   for (const entry of setups) {
     entry.resolve(decision);
   }
+}
+
+const unavailableListeners = new Set<() => void>();
+
+/**
+ * Says that this page couldn't load the code a write needs (after a deploy,
+ * or a dropped connection: a failed chunk stays failed until reload). The
+ * host tells the user to reload; the write itself is cancelled.
+ */
+export function reportSigningUnavailable(): void {
+  for (const listener of unavailableListeners) {
+    listener();
+  }
+}
+
+export function subscribeToSigningUnavailable(
+  listener: () => void
+): () => void {
+  unavailableListeners.add(listener);
+  return () => {
+    unavailableListeners.delete(listener);
+  };
 }
 
 /** The prompt to show now, or null. */

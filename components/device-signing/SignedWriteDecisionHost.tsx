@@ -9,9 +9,11 @@ import { t } from "@/i18n/messages";
 import {
   getActiveSigningDecisionHost,
   getCurrentSigningDecision,
+  isSetupReason,
   registerSigningDecisionHost,
   resolveSigningDecision,
   subscribeToSigningDecisions,
+  subscribeToSigningUnavailable,
   type PendingSigningDecision,
   type SignedWriteAction,
   type SigningFailureReason,
@@ -25,6 +27,8 @@ import {
 } from "@headlessui/react";
 import { ExclamationTriangleIcon } from "@heroicons/react/24/outline";
 import {
+  Component,
+  type ReactNode,
   useCallback,
   useEffect,
   useId,
@@ -33,7 +37,14 @@ import {
   useSyncExternalStore,
 } from "react";
 import { useAndroidBackLayer } from "@/hooks/useAndroidBackLayer";
-import SigningSetupPrompt, { isSetupReason } from "./SigningSetupPrompt";
+import { noteWalletChunkFailure } from "@/components/providers/walletChunkRecovery";
+import dynamic from "next/dynamic";
+
+// Loaded only when a write needs the user to sign in again: it brings the
+// wallet connection flow, which every page would otherwise download.
+const SigningSetupPrompt = dynamic(() => import("./SigningSetupPrompt"), {
+  ssr: false,
+});
 
 const TITLE_KEYS = {
   post: "signedMessages.prompt.title.post",
@@ -294,6 +305,55 @@ function SigningDecisionPrompt({ locale, request }: PromptProps) {
   );
 }
 
+/** One "reload" line however many writes it stops. */
+const LOAD_FAILED_TOAST_ID = "signed-messages-load-failed";
+
+/**
+ * If the sign-in prompt's code fails to load (a deploy since the page
+ * opened, or a dropped connection), the page stays: the write is cancelled,
+ * so a post keeps its draft, and `onFailure` says to reload.
+ */
+class SetupPromptBoundary extends Component<
+  {
+    readonly onFailure: (error: unknown) => void;
+    readonly children: ReactNode;
+  },
+  { readonly failed: boolean }
+> {
+  override state = { failed: false };
+
+  static getDerivedStateFromError(): { readonly failed: boolean } {
+    return { failed: true };
+  }
+
+  override componentDidCatch(error: unknown): void {
+    this.props.onFailure(error);
+  }
+
+  override render(): ReactNode {
+    return this.state.failed ? null : this.props.children;
+  }
+}
+
+function SetupPrompt({ locale, request }: PromptProps) {
+  const { setToast } = useAuth();
+  const onFailure = (error: unknown) => {
+    // A failed chunk stays failed in this page; the next wallet use reloads.
+    noteWalletChunkFailure(error);
+    resolveSigningDecision(request.id, "cancel");
+    setToast({
+      type: "error",
+      message: t(locale, "signedMessages.loadFailed"),
+      toastId: LOAD_FAILED_TOAST_ID,
+    });
+  };
+  return (
+    <SetupPromptBoundary onFailure={onFailure}>
+      <SigningSetupPrompt request={request} />
+    </SetupPromptBoundary>
+  );
+}
+
 /**
  * Shows the "Couldn't sign this …" and "Sign in again on this device"
  * prompts for writes waiting on a signing decision, one at a time, and warms
@@ -303,7 +363,20 @@ function SigningDecisionPrompt({ locale, request }: PromptProps) {
 export default function SignedWriteDecisionHost() {
   const locale = useBrowserLocale();
   const hostId = useId();
+  const { setToast } = useAuth();
   useDeviceSigningPrewarm();
+  // The code a write needs couldn't load; the write was cancelled.
+  useEffect(
+    () =>
+      subscribeToSigningUnavailable(() =>
+        setToast({
+          type: "error",
+          message: t(locale, "signedMessages.loadFailed"),
+          toastId: LOAD_FAILED_TOAST_ID,
+        })
+      ),
+    [locale, setToast]
+  );
   useEffect(() => registerSigningDecisionHost(hostId), [hostId]);
   const activeHostId = useSyncExternalStore(
     subscribeToSigningDecisions,
@@ -320,9 +393,7 @@ export default function SignedWriteDecisionHost() {
     return null;
   }
   if (isSetupReason(request.reason)) {
-    return (
-      <SigningSetupPrompt key={request.id} locale={locale} request={request} />
-    );
+    return <SetupPrompt key={request.id} locale={locale} request={request} />;
   }
   return (
     <SigningDecisionPrompt key={request.id} locale={locale} request={request} />

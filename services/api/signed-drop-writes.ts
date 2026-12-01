@@ -8,8 +8,47 @@ import {
   withDeviceSignature,
 } from "@/lib/device-signing/device-signature-body";
 import { DeviceEventKind } from "@/lib/device-signing/interim-event";
-import { sendDeviceSignedWrite } from "@/lib/device-signing/sign-write";
+import { noteWalletChunkFailure } from "@/components/providers/walletChunkRecovery";
+import { logErrorSecurely } from "@/utils/error-sanitizer";
+import { isSignedMessagesEnabled } from "@/lib/device-signing/feature";
+import {
+  reportSigningUnavailable,
+  SignedWriteCancelledError,
+} from "@/lib/device-signing/signing-decision";
+import type * as SignWrite from "@/lib/device-signing/sign-write";
 import { commonApiDelete, commonApiPost } from "@/services/api/common-api";
+
+type SendDeviceSignedWrite = typeof SignWrite.sendDeviceSignedWrite;
+
+async function loadSignedWrite(): Promise<SendDeviceSignedWrite> {
+  const { sendDeviceSignedWrite } =
+    await import("@/lib/device-signing/sign-write");
+  return sendDeviceSignedWrite;
+}
+
+/**
+ * Device signing loads with the first write (and ahead of it, when a
+ * composer warms the key), so pages that only show drops don't download
+ * it. With signed posts off, the write goes out at once, as before. If
+ * the code can't load, nothing is sent: the write is cancelled (a post
+ * keeps its draft) and the page says to reload.
+ */
+const sendDeviceSignedWrite: SendDeviceSignedWrite = async (write, send) => {
+  if (!isSignedMessagesEnabled()) {
+    return send(null);
+  }
+  let signedWrite: SendDeviceSignedWrite;
+  try {
+    signedWrite = await loadSignedWrite();
+  } catch (error) {
+    // A broken deploy would cancel every write; leave a trace of why.
+    logErrorSecurely("device_signing_load", error);
+    noteWalletChunkFailure(error);
+    reportSigningUnavailable();
+    throw new SignedWriteCancelledError();
+  }
+  return signedWrite(write, send);
+};
 
 type ApiErrorMode = NonNullable<
   Parameters<typeof commonApiPost>[0]["errorMode"]

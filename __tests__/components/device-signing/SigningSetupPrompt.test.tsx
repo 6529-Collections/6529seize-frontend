@@ -48,7 +48,6 @@ const ask = (request: Parameters<typeof requestSigningDecision>[0]) => {
 const renderPrompt = () =>
   render(
     <SigningSetupPrompt
-      locale="en-US"
       request={getCurrentSigningDecision() as PendingSigningDecision}
     />
   );

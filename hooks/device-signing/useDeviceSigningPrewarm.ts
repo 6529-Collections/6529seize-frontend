@@ -1,7 +1,7 @@
 "use client";
 
 import { isSignedMessagesEnabled } from "@/lib/device-signing/feature";
-import { prewarmDeviceSigning } from "@/lib/device-signing/sign-write";
+import { prewarmDeviceSigning } from "@/lib/device-signing/prewarm";
 import { useCallback, useEffect } from "react";
 
 /**

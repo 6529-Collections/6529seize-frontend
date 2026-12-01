@@ -27,6 +27,7 @@ import { DeviceSecurityNotice } from "./DeviceSecurityNotice";
 import { useDeviceSecurityState } from "./DeviceSecurityStatus";
 import { openDeviceSetup } from "./deviceSetup";
 import SignedMessagesEnableStatus from "./SignedMessagesEnableStatus";
+import { SIGNING_SETUP_COPY } from "./signingSetupCopy";
 import {
   useSignedMessagesNotice,
   type SignedMessagesNoticeModel,
@@ -181,9 +182,9 @@ function SignedMessagesNoticeContent({
   const required = signingRequired && isSetupNotice(model);
   const copy = required
     ? {
-        title: t(locale, "signedMessages.setup.notice"),
+        title: SIGNING_SETUP_COPY.notice,
         body: null,
-        action: t(locale, "signedMessages.setup.action"),
+        action: SIGNING_SETUP_COPY.action,
       }
     : getNoticeCopy(locale, model, canEnableEncryption);
   const iconClass = "tw-col-start-1 tw-row-start-1 tw-size-5 tw-shrink-0";
@@ -322,7 +323,6 @@ function useBrowserCannotSign(): boolean {
 
 /** In a wave that needs this device's signature, on a browser that can't sign. */
 function BrowserCannotSignNotice() {
-  const locale = useBrowserLocale();
   if (!useBrowserCannotSign()) {
     return null;
   }
@@ -336,9 +336,7 @@ function BrowserCannotSignNotice() {
         aria-hidden="true"
         className="tw-size-5 tw-shrink-0 tw-text-iron-400"
       />
-      <span className="tw-min-w-0">
-        {t(locale, "signedMessages.browserUnsupported.notice")}
-      </span>
+      <span className="tw-min-w-0">{SIGNING_SETUP_COPY.unsupportedNotice}</span>
     </p>
   );
 }

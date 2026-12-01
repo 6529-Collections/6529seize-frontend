@@ -1,5 +1,6 @@
 import SignedWriteDecisionHost from "@/components/device-signing/SignedWriteDecisionHost";
 import {
+  reportSigningUnavailable,
   requestSigningDecision,
   type SigningDecision,
 } from "@/lib/device-signing/signing-decision";
@@ -12,22 +13,36 @@ jest.mock("@/hooks/device-signing/useDeviceSigningPrewarm", () => ({
 }));
 
 // The "sign in again" prompt has its own tests (SigningSetupPrompt.test.tsx).
+// Here it can fail to load, as its chunk can after a deploy.
+let mockPromptFails = false;
 jest.mock("@/components/device-signing/SigningSetupPrompt", () => ({
   __esModule: true,
-  isSetupReason: (reason: string) =>
-    reason === "setup-required" || reason === "browser-unsupported",
-  default: ({ request }: { request: { action: string } }) => (
-    <div role="alertdialog" aria-label="setup prompt">
-      {request.action}
-    </div>
-  ),
+  default: ({ request }: { request: { action: string } }) => {
+    if (mockPromptFails) {
+      throw Object.assign(new Error("Loading chunk failed"), {
+        name: "ChunkLoadError",
+      });
+    }
+    return (
+      <div role="alertdialog" aria-label="setup prompt">
+        {request.action}
+      </div>
+    );
+  },
+}));
+
+const mockNoteChunkFailure = jest.fn();
+jest.mock("@/components/providers/walletChunkRecovery", () => ({
+  noteWalletChunkFailure: (error: unknown) => mockNoteChunkFailure(error),
 }));
 
 const mockRequestGrant = jest.fn();
+const mockSetToast = jest.fn();
 let mockCanEnable = true;
 jest.mock("@/components/auth/Auth", () => ({
   useAuth: () => ({
     requestSignedMessagesGrant: mockCanEnable ? mockRequestGrant : undefined,
+    setToast: mockSetToast,
   }),
 }));
 
@@ -43,6 +58,9 @@ describe("SignedWriteDecisionHost", () => {
   beforeEach(() => {
     mockPrewarm.mockClear();
     mockRequestGrant.mockReset();
+    mockSetToast.mockReset();
+    mockNoteChunkFailure.mockReset();
+    mockPromptFails = false;
     mockCanEnable = true;
   });
 
@@ -284,6 +302,52 @@ describe("SignedWriteDecisionHost", () => {
       await user.keyboard("{Escape}");
 
       await expect(decision).resolves.toBe("cancel");
+    });
+
+    it("keeps the page when the sign-in prompt fails to load, and cancels the write", async () => {
+      mockPromptFails = true;
+      const error = jest.spyOn(console, "error").mockImplementation(() => {});
+      render(<SignedWriteDecisionHost />);
+      const decision = ask({
+        action: "post",
+        reason: "setup-required",
+        signatureRequired: true,
+      });
+
+      await expect(decision).resolves.toBe("cancel");
+      expect(mockSetToast).toHaveBeenCalledWith({
+        type: "error",
+        message: "Posting couldn't load. Reload the page to try again.",
+        toastId: "signed-messages-load-failed",
+      });
+      expect(mockNoteChunkFailure).toHaveBeenCalledWith(
+        expect.objectContaining({ name: "ChunkLoadError" })
+      );
+
+      // The host is still there for the next write.
+      mockPromptFails = false;
+      void ask({ action: "react", reason: "timeout" });
+      expect(
+        await screen.findByRole("alertdialog", {
+          name: "Couldn't sign this reaction",
+        })
+      ).toBeVisible();
+      act(() => {
+        screen.getByRole("button", { name: "Cancel" }).click();
+      });
+      error.mockRestore();
+    });
+
+    it("says to reload when the code a write needs couldn't load", () => {
+      render(<SignedWriteDecisionHost />);
+
+      act(() => reportSigningUnavailable());
+
+      expect(mockSetToast).toHaveBeenCalledWith({
+        type: "error",
+        message: "Posting couldn't load. Reload the page to try again.",
+        toastId: "signed-messages-load-failed",
+      });
     });
 
     it("hands a sign-in request to the sign-in prompt", async () => {

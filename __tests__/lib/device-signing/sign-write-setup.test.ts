@@ -61,10 +61,8 @@ import {
   saveDeviceGrant,
 } from "@/lib/device-signing/device-key-store";
 import { DeviceEventKind } from "@/lib/device-signing/interim-event";
-import {
-  isDeviceSetupRefusal,
-  prepareDeviceSignedWrite,
-} from "@/lib/device-signing/sign-write";
+import { prepareDeviceSignedWrite } from "@/lib/device-signing/prepare-signed-write";
+import { isDeviceSetupRefusal } from "@/lib/device-signing/setup-path";
 import * as signingDecision from "@/lib/device-signing/signing-decision";
 import {
   DEVICE_SIGNATURE_REQUIREMENT_TTL_MS,

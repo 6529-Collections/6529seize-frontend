@@ -7,7 +7,7 @@ jest.mock("@/lib/device-signing/feature", () => ({
 }));
 
 const mockPrewarm = jest.fn(async () => undefined);
-jest.mock("@/lib/device-signing/sign-write", () => ({
+jest.mock("@/lib/device-signing/prewarm", () => ({
   prewarmDeviceSigning: () => mockPrewarm(),
 }));
 

@@ -21,6 +21,7 @@ import type { ActiveDropState } from "@/types/dropInteractionTypes";
 import type { EditorState } from "lexical";
 import dynamic from "next/dynamic";
 import type React from "react";
+import { useEffect } from "react";
 import CreateDropIdentityField from "../CreateDropIdentityField";
 import CreateDropIdentityPickerModal from "../CreateDropIdentityPickerModal";
 import type { CreateDropInputHandles } from "../CreateDropInput";
@@ -210,6 +211,14 @@ export default function CreateDropLayout(props: CreateDropLayoutProps) {
   // says so by refusing unsigned ones.
   const waveMoved = useWaveMovedToChain(wave);
   const signingRequired = useDeviceSignatureRequired() && waveMoved;
+  useEffect(() => {
+    // Fetch the sign-in prompt now, so it opens at once when a post needs it.
+    if (signingRequired) {
+      void import("@/components/device-signing/SigningSetupPrompt").catch(
+        () => undefined
+      );
+    }
+  }, [signingRequired]);
   const isChatClosed =
     wave.wave.type === ApiWaveType.Chat && !wave.chat.enabled;
 

@@ -1,6 +1,6 @@
 import { ApiDropType } from "@/generated/models/ApiDropType";
 import { DeviceEventKind } from "@/lib/device-signing/interim-event";
-import { prepareDeviceSignedWrite } from "@/lib/device-signing/sign-write";
+import { prepareDeviceSignedWrite } from "@/lib/device-signing/prepare-signed-write";
 
 /**
  * Before the composer clears a chat post: where this device must sign it and
