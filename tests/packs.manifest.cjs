@@ -487,7 +487,8 @@ const PACKS = [
     "test:e2e:reaction-sandbox",
     "Drop reaction sandbox against the local mock API.",
     ["tests/social/wave-reaction-sandbox.spec.ts"],
-    AUTH_SANDBOX_ENV
+    AUTH_SANDBOX_ENV,
+    [DESKTOP, MOBILE, "capacitor-ios-sim"]
   ),
   sandboxPack(
     "test:e2e:edit-drop-sandbox",

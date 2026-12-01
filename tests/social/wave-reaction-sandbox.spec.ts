@@ -1,4 +1,4 @@
-import type { Page, Route } from "@playwright/test";
+import type { Locator, Page, Route } from "@playwright/test";
 import type { ApiWaveDropsFeedV2 } from "@/generated/models/ApiWaveDropsFeedV2";
 
 import {
@@ -15,6 +15,7 @@ import {
   LOCAL_SANDBOX_NAVIGATION_TIMEOUT_MS,
   useLocalSandboxMutationGuard,
 } from "../support/localSandbox";
+import { isCapacitorSimulationProject } from "../support/surfaceSimulation";
 
 const SANDBOX_WAVE_ID = "00000000-0000-4000-8000-000000000529";
 const SANDBOX_DROP_ID = "00000000-0000-4000-8000-000000000530";
@@ -26,6 +27,7 @@ const PREVIEW_DESCRIPTION = "Deterministic local preview served by Playwright.";
 test.describe.configure({ mode: "serial" });
 
 test.describe("Wave reaction local sandbox @auth @medium @local-only", () => {
+  test.skip(({ hasTouch }) => hasTouch, "Uses desktop hover actions.");
   useLocalSandboxMutationGuard(
     test,
     "PLAYWRIGHT_COMPOSER_SANDBOX",
@@ -223,7 +225,118 @@ test.describe("Wave reaction local sandbox @auth @medium @local-only", () => {
   });
 });
 
-async function gotoSandboxWave(page: Page) {
+test.describe("Mobile emoji picker dismissal @auth @medium @local-only", () => {
+  test.skip(({ hasTouch }) => !hasTouch, "Uses touch picker actions.");
+  useLocalSandboxMutationGuard(
+    test,
+    "PLAYWRIGHT_COMPOSER_SANDBOX",
+    "Reaction sandbox requires the local mock API runner."
+  );
+
+  test("closes reaction and composer pickers with the search keyboard still open", async ({
+    page,
+    baseURL,
+  }, testInfo) => {
+    await page.setViewportSize({ width: 390, height: 700 });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await gotoSandboxWave(
+      page,
+      isCapacitorSimulationProject(testInfo.project.name)
+    );
+
+    const drop = page.locator('[data-serial-no="1"]').first();
+    const actions = page.getByRole("dialog", {
+      name: "Drop actions",
+      exact: true,
+    });
+    await drop.dispatchEvent("touchstart", {
+      touches: [{ identifier: 0, clientX: 40, clientY: 40 }],
+    });
+    const addReaction = actions.getByRole("button", {
+      name: "Add Reaction",
+      exact: true,
+    });
+    await expect(addReaction).toBeVisible();
+    await drop.dispatchEvent("touchcancel", { touches: [] });
+    await addReaction.tap();
+    await closePickerWhileTyping(
+      page,
+      page.getByRole("dialog", { name: "Add reaction to drop", exact: true })
+    );
+
+    await page.getByRole("button", { name: "Open emoji picker" }).tap();
+    await closePickerWhileTyping(
+      page,
+      page.getByRole("dialog", { name: "Emoji picker", exact: true })
+    );
+
+    expect(await getReactionMutationMethods(baseURL)).toEqual([]);
+    await expectNoUnsafeSandboxMutations(baseURL);
+  });
+});
+
+const MOBILE_KEYBOARD_HEIGHT = 340;
+
+async function closePickerWhileTyping(page: Page, dialog: Locator) {
+  const search = dialog.getByPlaceholder("Search", { exact: true });
+  await search.fill("smile");
+  await expect(
+    dialog.getByRole("button", { name: "😄", exact: true }).first()
+  ).toBeVisible();
+  await search.clear();
+  await expect(search).toBeFocused();
+  await setSimulatedPickerKeyboard(page, MOBILE_KEYBOARD_HEIGHT);
+
+  const close = dialog.getByRole("button", { name: "Close", exact: true });
+  const initialTop = (await close.boundingBox())?.y;
+  expect(initialTop).toBeGreaterThanOrEqual(64);
+  const scrollOffset = await dialog
+    .locator("em-emoji-picker")
+    .evaluate((picker) => {
+      let scrollport = picker.parentElement;
+      while (scrollport && getComputedStyle(scrollport).overflowY !== "auto") {
+        scrollport = scrollport.parentElement;
+      }
+      if (!scrollport) return 0;
+      scrollport.scrollTop = 100;
+      return scrollport.scrollTop;
+    });
+  expect(scrollOffset).toBeGreaterThan(0);
+  await expect
+    .poll(async () => (await close.boundingBox())?.y)
+    .toBe(initialTop);
+
+  const box = await close.boundingBox();
+  if (!box) throw new Error("The picker close button has no tap target.");
+  expect(box.y + box.height).toBeLessThan(700 - MOBILE_KEYBOARD_HEIGHT);
+  // Use the physical coordinates so the test cannot bring a clipped X into view.
+  await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+  await expect(dialog).toHaveCount(0);
+  await setSimulatedPickerKeyboard(page, 0);
+}
+
+async function setSimulatedPickerKeyboard(page: Page, keyboardHeight: number) {
+  await page.evaluate((height) => {
+    document.documentElement.style.setProperty(
+      "--native-keyboard-inset-bottom",
+      `${height}px`
+    );
+    // Mobile web receives the same occlusion from VisualViewport instead.
+    const viewport = globalThis.visualViewport;
+    if (!viewport) return;
+    if (height > 0) {
+      Object.defineProperty(viewport, "height", {
+        configurable: true,
+        value: globalThis.innerHeight - height,
+      });
+    } else {
+      Reflect.deleteProperty(viewport, "height");
+    }
+    viewport.dispatchEvent(new Event("resize"));
+  }, keyboardHeight);
+}
+
+async function gotoSandboxWave(page: Page, nativeHeader = false) {
   await seedQuickReaction(page);
   await installExternalDataFixtures(page);
   await installWaveReadSideEffectFixture(page);
@@ -231,7 +344,7 @@ async function gotoSandboxWave(page: Page) {
   await page.goto(`/waves/${SANDBOX_WAVE_ID}`, {
     waitUntil: "domcontentloaded",
   });
-  await expectSandboxWaveReady(page);
+  await expectSandboxWaveReady(page, nativeHeader);
 }
 
 async function reloadSandboxWave(page: Page) {
@@ -262,14 +375,19 @@ async function installCanonicalDropReadFixture(page: Page) {
   });
 }
 
-async function expectSandboxWaveReady(page: Page) {
+async function expectSandboxWaveReady(page: Page, nativeHeader = false) {
   await waitForRouteReady(page);
   await expect(page).toHaveURL(new RegExp(`/waves/${SANDBOX_WAVE_ID}$`));
   await expect(
-    page.getByRole("heading", {
-      level: 1,
-      name: "Local Composer Sandbox Wave",
-    })
+    nativeHeader
+      ? page.getByRole("button", {
+          name: "About Local Composer Sandbox Wave",
+          exact: true,
+        })
+      : page.getByRole("heading", {
+          level: 1,
+          name: "Local Composer Sandbox Wave",
+        })
   ).toBeVisible({ timeout: LOCAL_SANDBOX_NAVIGATION_TIMEOUT_MS });
   await dismissNextDevTools(page);
   await expectNoHorizontalOverflow(page);
@@ -396,6 +514,7 @@ async function getReactionMutationMethods(baseURL: string | undefined) {
 }
 
 test.describe("Live reaction details @auth @medium @local-only", () => {
+  test.skip(({ hasTouch }) => hasTouch, "Uses desktop hover actions.");
   useLocalSandboxMutationGuard(
     test,
     "PLAYWRIGHT_COMPOSER_SANDBOX",
@@ -585,6 +704,10 @@ test.describe("Live reaction details @auth @medium @local-only", () => {
 });
 
 test.describe("Touch reaction details @auth @medium @local-only", () => {
+  test.skip(
+    ({ browserName }) => browserName !== "chromium",
+    "Uses Chromium CDP for a trusted long press."
+  );
   test.use({
     hasTouch: true,
     isMobile: true,
