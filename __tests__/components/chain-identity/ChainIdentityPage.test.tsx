@@ -535,6 +535,31 @@ describe("create, then claim a handle, from rule version 8", () => {
     expect(claimButton()).toBeDisabled();
   });
 
+  it("holds a short handle back when only the handle read says so", async () => {
+    withIdentity(undefined, "tester_one");
+    answer({
+      claimable: false,
+      handleClaim: { ...OPEN, eligible: false, reason: "short" },
+    });
+    render(<ChainIdentityPage />);
+    await type("ally");
+    expect(await screen.findByText(SHORT)).toBeInTheDocument();
+    expect(claimButton()).toBeDisabled();
+  });
+
+  it("never reads as available when the chain says the claim can't go ahead", async () => {
+    withIdentity(undefined, "tester_one");
+    answer({
+      claimable: false,
+      handleClaim: { ...OPEN, eligible: false, reason: "wait" },
+    });
+    render(<ChainIdentityPage />);
+    await type("tester_two");
+    expect(await screen.findByText(NOT_YET)).toBeInTheDocument();
+    expect(screen.queryByText("Available.")).not.toBeInTheDocument();
+    expect(claimButton()).toBeDisabled();
+  });
+
   it("holds short handles back on an older gateway's plain answer too", async () => {
     withIdentity(OPEN);
     render(<ChainIdentityPage />);
@@ -573,6 +598,11 @@ describe("create, then claim a handle, from rule version 8", () => {
         "Handles need 1,000 TDH from wallets that have been in your identity for 30 days. Your identity has 200."
       )
     ).toBeInTheDocument();
+    // The reason is read out with the field, before the hint.
+    expect(screen.getByLabelText("New handle")).toHaveAttribute(
+      "aria-describedby",
+      "chain-identity-handle-reason chain-identity-handle-hint"
+    );
     await type("tester_two");
     expect(await screen.findByText(NOT_YET)).toBeInTheDocument();
     expect(claimButton()).toBeDisabled();
@@ -600,7 +630,7 @@ describe("create, then claim a handle, from rule version 8", () => {
     await type("tester_two");
     expect(
       await screen.findByText(
-        "Available. Your TDH can't be checked right now, so it is checked when the claim runs. Under 1,000 TDH, the claim fails and its fee is still paid."
+        "Available. Your TDH can't be checked right now, so it is checked when the claim runs. Handles need 1,000 TDH from wallets that have been in your identity for 30 days. With less, the claim fails and its fee is still paid."
       )
     ).toBeInTheDocument();
     expect(claimButton()).toBeEnabled();

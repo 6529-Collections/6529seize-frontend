@@ -96,8 +96,8 @@ function answerCopy(
     return t(locale, "chainIdentity.handle.short");
   }
   const blocked = claimBlockedCopy(locale, claim);
-  if (answer.claimable === false && blocked !== null) {
-    return explained
+  if (answer.claimable === false) {
+    return blocked === null || explained
       ? t(locale, "chainIdentity.handle.availableNotYet")
       : blocked;
   }
@@ -205,7 +205,12 @@ export default function ChainIdentityHandle({
       )}
     >
       {blocked !== null && (
-        <p className="tw-mb-3 tw-mt-0 tw-text-sm tw-text-iron-200">{blocked}</p>
+        <p
+          id="chain-identity-handle-reason"
+          className="tw-mb-3 tw-mt-0 tw-text-sm tw-text-iron-200"
+        >
+          {blocked}
+        </p>
       )}
       <label
         htmlFor="chain-identity-handle-input"
@@ -223,7 +228,11 @@ export default function ChainIdentityHandle({
           maxLength={15}
           disabled={action.busy}
           aria-invalid={invalid}
-          aria-describedby="chain-identity-handle-hint"
+          aria-describedby={
+            blocked === null
+              ? "chain-identity-handle-hint"
+              : "chain-identity-handle-reason chain-identity-handle-hint"
+          }
           onChange={(event) => setInput(event.target.value)}
         />
         <Button
