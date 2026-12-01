@@ -67,9 +67,53 @@ const AdditionalMediaUpload: FC<AdditionalMediaUploadProps> = ({
   const previewInputRef = useRef<HTMLInputElement>(null);
   const promoVideoInputRef = useRef<HTMLInputElement>(null);
 
-  const mediaUpload = useMediaUpload(MAX_FILES);
-  const previewUpload = useMediaUpload(1);
-  const promoVideoUpload = useMediaUpload(1);
+  // Files upload one at a time and only finished uploads reach the form, so
+  // the parent blocks preview and submit while any section has an item with
+  // status "uploading". Each hook reports changes from its own item list.
+  const sectionsUploadingRef = useRef({
+    media: false,
+    preview: false,
+    promoVideo: false,
+  });
+  const anyUploadingRef = useRef(false);
+  const handleSectionUploadingChange = useCallback(
+    (section: "media" | "preview" | "promoVideo", isUploading: boolean) => {
+      const sections = sectionsUploadingRef.current;
+      sections[section] = isUploading;
+      const anyUploading =
+        sections.media || sections.preview || sections.promoVideo;
+      if (anyUploading !== anyUploadingRef.current) {
+        anyUploadingRef.current = anyUploading;
+        onUploadsInProgressChange?.(anyUploading);
+      }
+    },
+    [onUploadsInProgressChange]
+  );
+  const handleMediaUploadingChange = useCallback(
+    (isUploading: boolean) =>
+      handleSectionUploadingChange("media", isUploading),
+    [handleSectionUploadingChange]
+  );
+  const handlePreviewUploadingChange = useCallback(
+    (isUploading: boolean) =>
+      handleSectionUploadingChange("preview", isUploading),
+    [handleSectionUploadingChange]
+  );
+  const handlePromoVideoUploadingChange = useCallback(
+    (isUploading: boolean) =>
+      handleSectionUploadingChange("promoVideo", isUploading),
+    [handleSectionUploadingChange]
+  );
+
+  const mediaUpload = useMediaUpload(MAX_FILES, {
+    onUploadingChange: handleMediaUploadingChange,
+  });
+  const previewUpload = useMediaUpload(1, {
+    onUploadingChange: handlePreviewUploadingChange,
+  });
+  const promoVideoUpload = useMediaUpload(1, {
+    onUploadingChange: handlePromoVideoUploadingChange,
+  });
 
   const prevMediaUrlsRef = useRef<string>("");
   const prevPreviewUrlRef = useRef<string>("");
@@ -113,28 +157,15 @@ const AdditionalMediaUpload: FC<AdditionalMediaUploadProps> = ({
     }
   }, [promoVideoServerUrl, onPromoVideoChange]);
 
-  // Files upload one at a time and only finished uploads reach the form, so
-  // the parent blocks preview and submit until every section is done.
-  const activeUploadBatchesRef = useRef(0);
-
   const handleFileChange = useCallback(
     (upload: ReturnType<typeof useMediaUpload>) =>
       (e: ChangeEvent<HTMLInputElement>) => {
         const files = e.target.files;
         if (!files) return;
-        activeUploadBatchesRef.current += 1;
-        if (activeUploadBatchesRef.current === 1) {
-          onUploadsInProgressChange?.(true);
-        }
-        void upload.addFiles(Array.from(files)).finally(() => {
-          activeUploadBatchesRef.current -= 1;
-          if (activeUploadBatchesRef.current === 0) {
-            onUploadsInProgressChange?.(false);
-          }
-        });
+        void upload.addFiles(Array.from(files));
         e.target.value = "";
       },
-    [onUploadsInProgressChange]
+    []
   );
 
   const renderMediaItem = (

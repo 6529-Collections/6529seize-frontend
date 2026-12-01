@@ -269,5 +269,107 @@ describe("AdditionalInfoStep", () => {
       expect(submit).toBeEnabled();
       expect(screen.queryByText(UPLOADS_IN_PROGRESS)).not.toBeInTheDocument();
     });
+    const deferUploads = () => {
+      const pending: Array<{
+        resolve: (url: string) => void;
+        reject: (error: Error) => void;
+      }> = [];
+      jest.mocked(multiPartUpload).mockImplementation(
+        () =>
+          new Promise((resolve, reject) => {
+            pending.push({
+              resolve: (url) => resolve({ url, mime_type: "image/png" }),
+              reject,
+            });
+          })
+      );
+      return pending;
+    };
+
+    const fileInputs = (container: HTMLElement) =>
+      Array.from(
+        container.querySelectorAll<HTMLInputElement>('input[type="file"]')
+      );
+
+    it("unblocks as soon as the uploading file is removed", async () => {
+      const user = userEvent.setup();
+      const pending = deferUploads();
+      const onSupportingMediaChange = jest.fn();
+      const { container } = render(
+        <AdditionalInfoStep
+          {...baseProps}
+          onSupportingMediaChange={onSupportingMediaChange}
+        />
+      );
+
+      await user.upload(
+        fileInputs(container)[0]!,
+        new File(["a"], "one.png", { type: "image/png" })
+      );
+      const submit = screen.getByRole("button", { name: "Submit Artwork" });
+      expect(submit).toBeDisabled();
+
+      await user.click(screen.getByRole("button", { name: "Remove media" }));
+      expect(submit).toBeEnabled();
+      expect(screen.getByRole("button", { name: "Preview" })).toBeEnabled();
+      expect(screen.queryByText(UPLOADS_IN_PROGRESS)).not.toBeInTheDocument();
+
+      // The removed file finishing later neither re-blocks nor reappears.
+      await act(async () => {
+        pending[0]!.resolve("https://cdn.example/one.png");
+      });
+      expect(submit).toBeEnabled();
+      expect(onSupportingMediaChange).not.toHaveBeenCalledWith([
+        "https://cdn.example/one.png",
+      ]);
+    });
+
+    it("unblocks when an upload fails and keeps the failure visible", async () => {
+      const user = userEvent.setup();
+      const pending = deferUploads();
+      const { container } = render(<AdditionalInfoStep {...baseProps} />);
+
+      await user.upload(
+        fileInputs(container)[0]!,
+        new File(["a"], "one.png", { type: "image/png" })
+      );
+      const submit = screen.getByRole("button", { name: "Submit Artwork" });
+      expect(submit).toBeDisabled();
+
+      await act(async () => {
+        pending[0]!.reject(new Error("network down"));
+      });
+      expect(submit).toBeEnabled();
+      expect(screen.getByRole("button", { name: "Preview" })).toBeEnabled();
+      expect(
+        screen.getByRole("button", { name: "Remove media" })
+      ).toBeVisible();
+    });
+
+    it("also waits for the preview image upload", async () => {
+      const user = userEvent.setup();
+      const pending = deferUploads();
+      const { container } = render(
+        <AdditionalInfoStep
+          {...baseProps}
+          requiresPreviewImage
+          previewRequiredMediaType="HTML"
+          previewImage="https://cdn.example/existing-preview.png"
+        />
+      );
+      const [previewInput] = fileInputs(container);
+
+      await user.upload(
+        previewInput!,
+        new File(["p"], "preview.png", { type: "image/png" })
+      );
+      const submit = screen.getByRole("button", { name: "Submit Artwork" });
+      expect(submit).toBeDisabled();
+
+      await act(async () => {
+        pending[0]!.resolve("https://cdn.example/preview.png");
+      });
+      expect(submit).toBeEnabled();
+    });
   });
 });

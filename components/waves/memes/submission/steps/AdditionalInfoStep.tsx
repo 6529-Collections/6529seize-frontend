@@ -320,7 +320,10 @@ const AdditionalInfoStep: FC<AdditionalInfoStepProps> = ({
             <SubmissionSigningNote />
           </div>
         )}
-        <output className="tw-mx-auto tw-block tw-w-full tw-max-w-4xl tw-px-4 md:tw-px-8">
+        <output
+          aria-live="polite"
+          className="tw-mx-auto tw-block tw-w-full tw-max-w-4xl tw-px-4 md:tw-px-8"
+        >
           {mediaUploadsInProgress && (
             <span className="tw-mb-2 tw-block tw-text-sm tw-text-iron-300">
               {t(locale, "memes.submission.additionalInfo.uploadsInProgress")}
