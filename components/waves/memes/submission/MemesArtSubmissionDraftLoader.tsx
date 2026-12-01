@@ -2,9 +2,14 @@
 
 import { useEffect, useState, type ComponentProps } from "react";
 import { useAuth } from "@/components/auth/Auth";
+import HeaderUserConnect from "@/components/header/user/HeaderUserConnect";
+import { COMPETITION_BUTTON } from "@/components/competitions/CompetitionState";
 import { presentationCompetition } from "@/helpers/competition-presentation.helpers";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 import MemesArtSubmissionContainer from "./MemesArtSubmissionContainer";
 import MemesArtSubmissionLoading from "./MemesArtSubmissionLoading";
+import { MemesArtSubmissionShell } from "./MemesArtSubmissionShell";
 import type { RestoredArtworkDraft } from "./hooks/artworkSubmissionDraft";
 import {
   readMemesSubmissionDraft,
@@ -15,21 +20,22 @@ type ContainerProps = ComponentProps<typeof MemesArtSubmissionContainer>;
 
 function DraftForm({
   draftKey,
-  persistent,
   ...props
 }: ContainerProps & {
   readonly draftKey: string;
-  readonly persistent: boolean;
 }) {
+  const locale = useBrowserLocale();
   const [scope] = useState<MemesSubmissionDraftScope>(() => ({
     key: draftKey,
-    persistent,
+    persistent: true,
   }));
   const [restoredDraft, setRestoredDraft] = useState<
     RestoredArtworkDraft | null | undefined
   >(undefined);
+  const [readFailed, setReadFailed] = useState(false);
 
   useEffect(() => {
+    if (readFailed) return;
     let active = true;
     let filePreview: string | null = null;
     void readMemesSubmissionDraft(scope).then(
@@ -43,15 +49,35 @@ function DraftForm({
         setRestoredDraft(stored ? { ...stored, filePreview } : null);
       },
       () => {
-        if (active) setRestoredDraft(null);
+        if (active) setReadFailed(true);
       }
     );
     return () => {
       active = false;
       if (filePreview) URL.revokeObjectURL(filePreview);
     };
-  }, [scope]);
+  }, [scope, readFailed]);
 
+  if (readFailed)
+    return (
+      <MemesArtSubmissionShell
+        title={t(locale, "memes.submission.shell.submitTitle")}
+        onClose={props.onClose}
+      >
+        <div role="alert" className="tw-space-y-3 tw-p-6">
+          <p className="tw-m-0 tw-text-pretty tw-text-sm tw-text-iron-300">
+            {t(locale, "memes.submission.draft.readFailed")}
+          </p>
+          <button
+            type="button"
+            className={COMPETITION_BUTTON}
+            onClick={() => setReadFailed(false)}
+          >
+            {t(locale, "competitions.retry")}
+          </button>
+        </div>
+      </MemesArtSubmissionShell>
+    );
   if (restoredDraft === undefined)
     return <MemesArtSubmissionLoading onClose={props.onClose} />;
   return (
@@ -66,6 +92,7 @@ function DraftForm({
 /** Keep drafts bound to the artist and the actual competition across all entry points. */
 export default function MemesArtSubmissionDraftLoader(props: ContainerProps) {
   const { connectedProfile, activeProfileProxy, fetchingProfile } = useAuth();
+  const locale = useBrowserLocale();
   const competition = presentationCompetition(props.wave);
   const key = JSON.stringify([
     "memes-submission-draft-v1",
@@ -76,12 +103,19 @@ export default function MemesArtSubmissionDraftLoader(props: ContainerProps) {
   ]);
   if (fetchingProfile && !connectedProfile)
     return <MemesArtSubmissionLoading onClose={props.onClose} />;
-  return (
-    <DraftForm
-      key={key}
-      draftKey={key}
-      persistent={Boolean(connectedProfile?.id)}
-      {...props}
-    />
-  );
+  if (!connectedProfile?.id)
+    return (
+      <MemesArtSubmissionShell
+        title={t(locale, "memes.submission.shell.submitTitle")}
+        onClose={props.onClose}
+      >
+        <div className="tw-space-y-3 tw-p-6">
+          <p className="tw-m-0 tw-text-pretty tw-text-sm tw-text-iron-300">
+            {t(locale, "competitions.signIn")}
+          </p>
+          <HeaderUserConnect label={t(locale, "competitions.connectWallet")} />
+        </div>
+      </MemesArtSubmissionShell>
+    );
+  return <DraftForm key={key} draftKey={key} {...props} />;
 }
