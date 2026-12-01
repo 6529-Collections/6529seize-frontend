@@ -154,7 +154,12 @@ const MemesArtSubmissionContainer: FC<MemesArtSubmissionContainerProps> = ({
     setConfirmDiscard(false);
     const target = lastFocusedInForm.current;
     globalThis.requestAnimationFrame(() => {
-      if (target?.isConnected) target.focus({ preventScroll: true });
+      const focusTarget = target?.isConnected
+        ? target
+        : keyboardFocusContainerRef.current?.querySelector<HTMLElement>(
+            "[data-autofocus]"
+          );
+      focusTarget?.focus({ preventScroll: true });
     });
   };
   const preparingClose = useRef(false);

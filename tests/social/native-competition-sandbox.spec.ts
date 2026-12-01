@@ -3286,9 +3286,13 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
     });
     await openSubmissionAction(page);
     await expect(title).toHaveValue("raft title");
-    await expect(
-      modal.getByRole("img", { name: "Artwork preview" })
-    ).toBeVisible();
+    const artwork = modal.getByRole("img", { name: "Artwork preview" });
+    await expect(artwork).toBeVisible();
+    await expect
+      .poll(() =>
+        artwork.evaluate((image: HTMLImageElement) => image.naturalWidth)
+      )
+      .toBeGreaterThan(0);
 
     await close.click();
     await discard.getByRole("button", { name: "Discard changes" }).click();

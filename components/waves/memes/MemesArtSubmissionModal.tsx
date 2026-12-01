@@ -76,9 +76,12 @@ const MemesArtSubmissionModal: React.FC<MemesArtSubmissionModalProps> = ({
     [sourceDrop, metadata]
   );
   const target = useCompetitionSubmissionWave(wave, isOpen);
-  const dialogTitle = sourceDrop
-    ? "Resubmit Work to The Memes"
-    : "Submit Work to The Memes";
+  const dialogTitle = t(
+    locale,
+    sourceDrop
+      ? "memes.submission.shell.resubmitTitle"
+      : "memes.submission.shell.submitTitle"
+  );
   let metadataMessageKey: MessageKey = "memes.submission.resubmit.loaded";
   if (metadataState.status === "loading") {
     metadataMessageKey = "memes.submission.resubmit.loading";

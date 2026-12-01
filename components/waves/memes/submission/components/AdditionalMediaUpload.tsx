@@ -3,6 +3,8 @@
 import { PlusIcon } from "@heroicons/react/24/outline";
 import Image from "next/image";
 import { isVideoUrl } from "@/helpers/video.helpers";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 import type { ChangeEvent, FC, RefObject } from "react";
 import { memo, useCallback, useEffect, useMemo, useRef } from "react";
 import SeizeVideoPlayer from "@/components/drops/view/item/content/media/SeizeVideoPlayer";
@@ -63,6 +65,7 @@ const AdditionalMediaUpload: FC<AdditionalMediaUploadProps> = ({
   additionalMediaLengthStatus,
   errors,
 }) => {
+  const locale = useBrowserLocale();
   const mediaInputRef = useRef<HTMLInputElement>(null);
   const previewInputRef = useRef<HTMLInputElement>(null);
   const promoVideoInputRef = useRef<HTMLInputElement>(null);
@@ -137,11 +140,15 @@ const AdditionalMediaUpload: FC<AdditionalMediaUploadProps> = ({
   const renderMediaItem = (
     item: MediaUploadItem,
     onRemove: (id: string) => void,
-    videoOnly: boolean
+    videoOnly: boolean,
+    labels: { readonly preview: string; readonly remove: string }
   ) => {
+    const mediaType = item.file?.type;
     const isVideo =
       videoOnly ||
-      (item.file?.type.startsWith("video/") ?? isVideoUrl(item.previewUrl));
+      (mediaType
+        ? mediaType.startsWith("video/")
+        : isVideoUrl(item.file?.name ?? item.previewUrl));
     const previewClassName = `tw-w-full tw-h-full tw-object-cover ${
       item.status === "uploading" ? "tw-opacity-50" : ""
     }`;
@@ -154,6 +161,7 @@ const AdditionalMediaUpload: FC<AdditionalMediaUploadProps> = ({
         {isVideo ? (
           <SeizeVideoPlayer
             src={item.previewUrl}
+            aria-label={labels.preview}
             template="poster-gated"
             className={previewClassName}
             muted
@@ -164,7 +172,7 @@ const AdditionalMediaUpload: FC<AdditionalMediaUploadProps> = ({
         ) : (
           <Image
             src={item.previewUrl}
-            alt="Media preview"
+            alt={labels.preview}
             fill
             unoptimized
             sizes="100vw"
@@ -195,7 +203,7 @@ const AdditionalMediaUpload: FC<AdditionalMediaUploadProps> = ({
           type="button"
           onClick={() => onRemove(item.id)}
           className="tw-absolute tw-right-1.5 tw-top-1.5 tw-z-10 tw-flex tw-size-6 tw-cursor-pointer tw-items-center tw-justify-center tw-rounded-full tw-border-0 tw-bg-iron-800 tw-text-iron-300 tw-transition-all tw-duration-300 desktop-hover:hover:tw-bg-iron-700 desktop-hover:hover:tw-text-red"
-          aria-label="Remove media"
+          aria-label={labels.remove}
         >
           <svg
             className="tw-size-3.5 tw-flex-shrink-0"
@@ -275,9 +283,32 @@ const AdditionalMediaUpload: FC<AdditionalMediaUploadProps> = ({
 
       {upload.items.length > 0 && (
         <div className="tw-grid tw-grid-cols-4 tw-gap-4">
-          {upload.items.map((item) =>
-            renderMediaItem(item, upload.removeItem, acceptTypes === "video/*")
-          )}
+          {upload.items.map((item, index) => {
+            const itemParams = { section: title, number: index + 1 };
+            const labels = restoreUploads
+              ? {
+                  preview: t(
+                    locale,
+                    "memes.submission.media.previewItem",
+                    itemParams
+                  ),
+                  remove: t(
+                    locale,
+                    "memes.submission.media.removeItem",
+                    itemParams
+                  ),
+                }
+              : {
+                  preview: t(locale, "memes.submission.media.preview"),
+                  remove: t(locale, "memes.submission.media.remove"),
+                };
+            return renderMediaItem(
+              item,
+              upload.removeItem,
+              acceptTypes === "video/*",
+              labels
+            );
+          })}
         </div>
       )}
 
@@ -291,7 +322,7 @@ const AdditionalMediaUpload: FC<AdditionalMediaUploadProps> = ({
         {requiresPreviewImage && (
           <div className="tw-flex tw-flex-col tw-gap-y-2">
             {renderMediaSection(
-              "Preview *",
+              t(locale, "memes.submission.media.previewTitle"),
               previewUpload,
               previewInputRef,
               1,
@@ -304,7 +335,7 @@ const AdditionalMediaUpload: FC<AdditionalMediaUploadProps> = ({
         {requiresPromoVideoOption && (
           <div className="tw-flex tw-flex-col tw-gap-y-2">
             {renderMediaSection(
-              "Promo Video",
+              t(locale, "memes.submission.media.promoVideoTitle"),
               promoVideoUpload,
               promoVideoInputRef,
               1,
@@ -317,7 +348,7 @@ const AdditionalMediaUpload: FC<AdditionalMediaUploadProps> = ({
 
         <div className="tw-flex tw-flex-col tw-gap-y-2">
           {renderMediaSection(
-            "Supporting Media",
+            t(locale, "memes.submission.media.supportingTitle"),
             mediaUpload,
             mediaInputRef,
             MAX_FILES,

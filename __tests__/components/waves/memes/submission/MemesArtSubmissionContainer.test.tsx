@@ -500,20 +500,34 @@ describe("MemesArtSubmissionContainer", () => {
     });
     if (!draft) throw new Error("Expected a saved draft for the test");
     formState.draft = { ...draft };
-    render(
-      <MemesArtSubmissionContainer
-        onClose={onClose}
-        wave={wave}
-        draftScope={scope}
-        restoredDraft={{ draft, savedOnDevice: true, filePreview: null }}
-      />
-    );
-    await user.click(screen.getByTestId("additional-submit"));
-    expect(submitArtwork).toHaveBeenCalledTimes(1);
-    expect(onClose).not.toHaveBeenCalled();
-    const reload = new Event("beforeunload", { cancelable: true });
-    globalThis.dispatchEvent(reload);
-    expect(reload.defaultPrevented).toBe(false);
+    const addEventListener = jest.spyOn(globalThis, "addEventListener");
+    try {
+      render(
+        <MemesArtSubmissionContainer
+          onClose={onClose}
+          wave={wave}
+          draftScope={scope}
+          restoredDraft={{ draft, savedOnDevice: true, filePreview: null }}
+        />
+      );
+      const listener = addEventListener.mock.calls.find(
+        ([eventName]) => eventName === "beforeunload"
+      )?.[1];
+      if (typeof listener !== "function")
+        throw new Error("Expected a draft unload listener");
+      const expectNoUnloadWarning = () => {
+        const reload = new Event("beforeunload", { cancelable: true });
+        listener(reload);
+        expect(reload.defaultPrevented).toBe(false);
+      };
+      expectNoUnloadWarning();
+      await user.click(screen.getByTestId("additional-submit"));
+      expect(submitArtwork).toHaveBeenCalledTimes(1);
+      expect(onClose).not.toHaveBeenCalled();
+      expectNoUnloadWarning();
+    } finally {
+      addEventListener.mockRestore();
+    }
   });
 
   it("auto closes on success", () => {
