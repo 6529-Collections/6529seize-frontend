@@ -4,6 +4,7 @@ import type { ButtonVariant } from "@/components/utils/button/buttonStyles";
 import Button from "@/components/utils/button/Button";
 import MobileWrapperDialog from "./MobileWrapperDialog";
 import { Description } from "@headlessui/react";
+import clsx from "clsx";
 import type { ReactNode } from "react";
 
 interface MobileWrapperConfirmationDialogProps {
@@ -17,6 +18,7 @@ interface MobileWrapperConfirmationDialogProps {
   readonly isConfirming?: boolean | undefined;
   readonly confirmDisabled?: boolean | undefined;
   readonly confirmVariant?: ButtonVariant | undefined;
+  readonly confirmButtonClassName?: string | undefined;
   readonly zIndexClassName?: string | undefined;
   readonly children?: ReactNode;
   readonly titleClassName?: string | undefined;
@@ -35,6 +37,7 @@ export default function MobileWrapperConfirmationDialog({
   isConfirming = false,
   confirmDisabled = false,
   confirmVariant = "primary",
+  confirmButtonClassName,
   zIndexClassName,
   children,
   titleClassName,
@@ -78,7 +81,7 @@ export default function MobileWrapperConfirmationDialog({
             onClick={onConfirm}
             fullWidth
             hideChildrenWhenLoading
-            className="sm:tw-w-auto"
+            className={clsx("sm:tw-w-auto", confirmButtonClassName)}
           >
             {confirmText}
           </Button>
