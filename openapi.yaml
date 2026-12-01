@@ -18202,6 +18202,32 @@ paths:
           description: successful operation
         "400":
           description: Invalid request
+  /profiles/{identity}/cic/rating/{raterIdentity}:
+    get:
+      tags:
+        - ProfileCIC
+      summary: Get a rater's profile NIC rating and remaining allowance
+      operationId: getProfileCicRatingByRater
+      parameters:
+        - name: identity
+          in: path
+          required: true
+          description: Target profile identity
+          schema:
+            type: string
+        - name: raterIdentity
+          in: path
+          required: true
+          description: Rater profile identity
+          schema:
+            type: string
+      responses:
+        "200":
+          description: The rater's rating of the target and total remaining NIC allowance
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiProfileRaterCicState"
   /profiles/{identity}/cic/statements:
     get:
       tags:
@@ -18563,6 +18589,46 @@ paths:
                 $ref: "#/components/schemas/ApiRatingWithProfileInfoAndLevelPage"
         "404":
           description: Profile not found
+  /profiles/{identity}/rep/ratings/received:
+    get:
+      tags:
+        - ProfileREP
+      summary: Get the REP a profile received, grouped by category
+      operationId: getProfileRepRatingsReceived
+      parameters:
+        - name: identity
+          in: path
+          required: true
+          description: Recipient profile identity
+          schema:
+            type: string
+        - name: rater
+          in: query
+          required: false
+          description: >-
+            One rater identity. If absent, empty, or unknown, the rater's
+            contribution and allowance fields are null.
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Received REP totals and category breakdown
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiProfileReceivedRepRatesState"
+        "400":
+          description: The rater parameter must be a single value
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+        "404":
+          description: Recipient profile not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /profiles/{identity}/rep/overview:
     get:
       tags:
@@ -19263,6 +19329,106 @@ paths:
                 $ref: "#/components/schemas/ApiIdentity"
         "400":
           description: Invalid request
+  /profiles/{identity}/collected:
+    get:
+      tags:
+        - Profiles
+      summary: List a profile's collected cards and collection metrics
+      description: >-
+        For legacy callers, a nonempty `identity` query value takes precedence
+        over the path identity.
+      operationId: getProfileCollected
+      parameters:
+        - name: identity
+          in: path
+          required: true
+          description: Profile identity or wallet
+          schema:
+            type: string
+        - name: collection
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - MEMES
+              - GRADIENTS
+              - MEMELAB
+              - NEXTGEN
+        - name: account_for_consolidations
+          in: query
+          required: false
+          description: >-
+            Include the identity's consolidated wallets. When false, use the
+            requested wallet or ENS address, or the primary wallet for a profile
+            identity.
+          schema:
+            type: boolean
+            default: true
+        - name: seized
+          in: query
+          required: false
+          description: Filter by whether the wallet or consolidation holds the card
+          schema:
+            type: string
+            enum:
+              - SEIZED
+              - NOT_SEIZED
+              - ALL
+            default: ALL
+        - name: szn
+          in: query
+          required: false
+          description: Match the Memes season or the NextGen collection name
+          schema:
+            type: string
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: page_size
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 2000
+            default: 50
+        - name: sort_direction
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - ASC
+              - DESC
+            default: ASC
+        - name: sort
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - token_id
+              - tdh
+              - rank
+            default: token_id
+      responses:
+        "200":
+          description: A page of cards, or an empty first page if no wallets resolve
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiCollectedCardsPage"
+        "400":
+          description: Invalid query parameter
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /profiles/{identity}/wave:
     get:
       tags:
@@ -28953,6 +29119,63 @@ components:
           enum:
             - BEST_FOUND
           description: Best evaluated portfolio; not a globally optimal guarantee.
+    ApiCollectedCard:
+      type: object
+      additionalProperties: false
+      required:
+        - collection
+        - token_id
+        - token_name
+        - img
+        - tdh
+        - rank
+        - seized_count
+        - szn
+      properties:
+        collection:
+          type: string
+          description: MEMES, GRADIENTS, MEMELAB, or NEXTGEN
+        token_id:
+          type: integer
+        token_name:
+          type: string
+        img:
+          type: string
+          description: Card thumbnail URL
+        tdh:
+          type: number
+          nullable: true
+        rank:
+          type: integer
+          nullable: true
+        seized_count:
+          type: integer
+          nullable: true
+        szn:
+          type: string
+          nullable: true
+          description: Memes season or NextGen collection name when present
+    ApiCollectedCardsPage:
+      type: object
+      additionalProperties: false
+      required:
+        - count
+        - page
+        - next
+        - data
+      properties:
+        count:
+          type: integer
+          minimum: 0
+        page:
+          type: integer
+          minimum: 1
+        next:
+          type: boolean
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/ApiCollectedCard"
     ApiCollectedStats:
       type: object
       required:
@@ -45043,6 +45266,47 @@ components:
         - CREATE_DROP_TO_WAVE
         - RATE_WAVE_DROP
         - PUBLISH_CMS
+    ApiProfileRaterCicState:
+      type: object
+      additionalProperties: false
+      required:
+        - cic_rating_by_rater
+        - cic_ratings_left_to_give_by_rater
+      properties:
+        cic_rating_by_rater:
+          type: integer
+          nullable: true
+          description: >-
+            NIC rating of the target. Returns zero if either identity cannot be
+            resolved and null if both resolve with no rating.
+        cic_ratings_left_to_give_by_rater:
+          type: integer
+          description: Remaining NIC allowance, or zero when the rater cannot be resolved
+    ApiProfileReceivedRepRatesState:
+      type: object
+      additionalProperties: false
+      required:
+        - total_rep_rating
+        - total_rep_rating_by_rater
+        - number_of_raters
+        - rep_rates_left_for_rater
+        - rating_stats
+      properties:
+        total_rep_rating:
+          type: integer
+        total_rep_rating_by_rater:
+          type: integer
+          nullable: true
+        number_of_raters:
+          type: integer
+          minimum: 0
+        rep_rates_left_for_rater:
+          type: integer
+          nullable: true
+        rating_stats:
+          type: array
+          items:
+            $ref: "#/components/schemas/ApiProfileRepRatingStats"
     ApiProfileRepCategorySummary:
       type: object
       required:
@@ -45054,6 +45318,25 @@ components:
         rep:
           type: number
           format: int64
+    ApiProfileRepRatingStats:
+      type: object
+      additionalProperties: false
+      required:
+        - category
+        - rating
+        - contributor_count
+        - rater_contribution
+      properties:
+        category:
+          type: string
+        rating:
+          type: integer
+        contributor_count:
+          type: integer
+          minimum: 0
+        rater_contribution:
+          type: integer
+          nullable: true
     ApiProfileWave:
       type: object
       required:

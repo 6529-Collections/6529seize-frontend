@@ -13,31 +13,31 @@ const repRates = {
       category: "Builder",
       rating: 12,
       contributor_count: 2,
-      rater_contribution: 0,
+      rater_contribution: null,
     },
     {
       category: "Collector",
       rating: 7,
       contributor_count: 5,
-      rater_contribution: 0,
+      rater_contribution: null,
     },
     {
       category: "Curator",
       rating: 7,
       contributor_count: 8,
-      rater_contribution: 0,
+      rater_contribution: null,
     },
     {
       category: "Muted",
       rating: -2,
       contributor_count: 1,
-      rater_contribution: 0,
+      rater_contribution: null,
     },
   ],
 } satisfies ApiProfileRepRatesState;
 
 describe("UserProfileTooltipTopRep", () => {
-  it("renders the top rep categories with compact brain-style tags", () => {
+  it("renders anonymous top REP categories with compact brain-style tags", () => {
     render(<UserProfileTooltipTopRep repRates={repRates} />);
 
     expect(screen.getByText("Top Rep")).toHaveClass(
