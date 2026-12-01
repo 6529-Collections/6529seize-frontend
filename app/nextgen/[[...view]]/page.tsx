@@ -14,6 +14,15 @@ import { getNextgenTitle } from "../title-utils";
 import NextGenPageClient from "./NextGenPageClient";
 import { getNextGenView } from "./view-utils";
 
+function isFeaturedCollection(value: unknown): value is ApiNextgenCollection {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    "id" in value &&
+    typeof value.id === "number"
+  );
+}
+
 async function fetchFeaturedNextGenCollection(
   headers: Record<string, string>
 ): Promise<ApiNextgenCollection | null> {
@@ -21,7 +30,7 @@ async function fetchFeaturedNextGenCollection(
     endpoint: `nextgen/featured`,
     headers: headers,
   });
-  return featured && "id" in featured ? featured : null;
+  return isFeaturedCollection(featured) ? featured : null;
 }
 
 export async function generateMetadata({

@@ -159,7 +159,7 @@ export function NextGenTokenImage(
         props.rarity_type.toLowerCase() as Lowercase<NextGenTokenRarityType>;
       const score = props.token[rarityType];
       const rank = props.token[`${rarityType}_rank`];
-      if (score != null && rank != null) {
+      if (typeof score === "number" && typeof rank === "number") {
         rarityDisplay = <TraitScore score={score} rank={rank} />;
       }
     }

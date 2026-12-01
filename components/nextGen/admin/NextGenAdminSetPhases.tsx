@@ -73,11 +73,13 @@ export default function NextGenAdminSetPhases(props: Readonly<Props>) {
 
   useEffect(() => {
     if (collectionID) {
-      commonApiFetch<ApiNextgenAllowlistPhase[]>({
+      void commonApiFetch<ApiNextgenAllowlistPhase[]>({
         endpoint: `nextgen/allowlist_phases/${collectionID}`,
-      }).then((collections) => {
-        setAvailableAllowlistCollections(collections);
-      });
+      })
+        .then(setAvailableAllowlistCollections)
+        .catch((cause: unknown) => {
+          console.error("Unable to load NextGen allowlist phases", cause);
+        });
     }
   }, [collectionID]);
 

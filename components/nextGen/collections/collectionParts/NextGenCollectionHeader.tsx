@@ -130,10 +130,7 @@ export function NextGenCountdown(props: Readonly<CountdownProps>) {
 
   function getButtonLabel() {
     if (collectionLoaded) {
-      if (
-        collection &&
-        collection.al_type === ApiNextgenMerkleRootAlTypeEnum.ExternalBurn
-      ) {
+      if (collection?.al_type === ApiNextgenMerkleRootAlTypeEnum.ExternalBurn) {
         return "BURN TO MINT";
       }
       return "MINT";

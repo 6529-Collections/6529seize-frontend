@@ -26,14 +26,18 @@ export function useTokenSlideshow(
   const [hasMoreOnServer, setHasMoreOnServer] = useState(false);
   const [isLoading, setIsLoading] = useState(initialTokens.length === 0);
 
-  const fetchMoreTokens = useCallback(async () => {
-    commonApiFetch<ApiNextgenCollectionTokensPage>({
+  const fetchMoreTokens = useCallback(() => {
+    void commonApiFetch<ApiNextgenCollectionTokensPage>({
       endpoint: `nextgen/collections/${collectionId}/tokens?page_size=${FETCH_SIZE}&page=${currentPage}&sort=random`,
-    }).then((response) => {
-      setAllTokens((prev) => [...prev, ...response.data]);
-      setHasMoreOnServer(Boolean(response.next));
-      setIsLoading(false);
-    });
+    })
+      .then((response) => {
+        setAllTokens((prev) => [...prev, ...response.data]);
+        setHasMoreOnServer(Boolean(response.next));
+      })
+      .catch((cause: unknown) => {
+        console.error("Unable to load NextGen slideshow tokens", cause);
+      })
+      .finally(() => setIsLoading(false));
   }, [collectionId, currentPage]);
 
   // Initial fetch (skip if we have initial tokens)

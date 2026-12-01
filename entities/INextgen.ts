@@ -14,6 +14,7 @@ export type NextGenTrait = ApiNextgenTokenTrait;
 export type TraitValues = ApiNextgenCollectionTrait;
 export type NextgenTraitSet = ApiNextgenTraitSet;
 
+// Image and slideshow views also accept collection rows without a linked token ID.
 export type NextGenArtworkToken = ApiNextgenTokenData &
   Pick<ApiNextgenCollectionToken, "id"> &
   Partial<

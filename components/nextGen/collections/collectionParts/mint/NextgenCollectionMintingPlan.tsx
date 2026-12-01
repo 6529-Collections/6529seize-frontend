@@ -54,18 +54,22 @@ export default function NextgenCollectionMintingPlan(props: Readonly<Props>) {
     );
     const index = addressEntries.findIndex((al) => al.keccak === keccak);
     const spots = addressEntries[index]?.spots;
-    return index > 0 && spots != null
+    return index > 0 && typeof spots === "number"
       ? spots - (addressEntries[index - 1]?.spots ?? 0)
       : spots;
   }
 
   useEffect(() => {
-    commonApiFetch<ApiNextgenAllowlistPhase[]>({
+    void commonApiFetch<ApiNextgenAllowlistPhase[]>({
       endpoint: `nextgen/allowlist_phases/${props.collection.id}?page_size=250`,
-    }).then((collections) => {
-      setPhases(collections.toSorted((a, b) => a.start_time - b.start_time));
-      setPhasesSet(true);
-    });
+    })
+      .then((collections) => {
+        setPhases(collections.toSorted((a, b) => a.start_time - b.start_time));
+        setPhasesSet(true);
+      })
+      .catch((cause: unknown) => {
+        console.error("Unable to load NextGen allowlist phases", cause);
+      });
   }, []);
 
   function fetchAllowlist(mypage: number) {
@@ -74,15 +78,19 @@ export default function NextgenCollectionMintingPlan(props: Readonly<Props>) {
     if (searchWallets.length > 0) {
       filters.push(`&address=${searchWallets.join(",")}`);
     }
-    commonApiFetch<ApiNextgenAllowlistPage>({
+    void commonApiFetch<ApiNextgenAllowlistPage>({
       endpoint: `nextgen/${props.collection.id}/allowlist_merkle/${
         selectedPhase?.merkle_root ?? ""
       }?page_size=${PAGE_SIZE}&page=${mypage}${filters}`,
-    }).then((response) => {
-      setTotalResults(response.count);
-      setAllowlist(response.data);
-      setAllowlistLoaded(true);
-    });
+    })
+      .then((response) => {
+        setTotalResults(response.count);
+        setAllowlist(response.data);
+        setAllowlistLoaded(true);
+      })
+      .catch((cause: unknown) => {
+        console.error("Unable to load NextGen allowlist entries", cause);
+      });
   }
 
   useEffect(() => {

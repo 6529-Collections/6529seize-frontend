@@ -98,16 +98,15 @@ export default function NextGenMint(props: Readonly<Props>) {
   }, [collectionMintCountRead.data, props.collection.total_supply]);
 
   function getDelegationAddress() {
-    if (collection && mintingDetails) {
-      if (collection.al_type === ApiNextgenMerkleRootAlTypeEnum.Allowlist) {
-        return mintingDetails.del_address;
-      } else if (
-        collection.al_type === ApiNextgenMerkleRootAlTypeEnum.ExternalBurn
-      ) {
-        return collection.burn_collection;
-      }
+    if (!collection || !mintingDetails) {
+      return "";
     }
-    return "";
+    switch (collection.al_type) {
+      case ApiNextgenMerkleRootAlTypeEnum.Allowlist:
+        return mintingDetails.del_address;
+      case ApiNextgenMerkleRootAlTypeEnum.ExternalBurn:
+        return collection.burn_collection ?? "";
+    }
   }
 
   const delegationsRead = useReadContracts({
@@ -319,38 +318,35 @@ export default function NextGenMint(props: Readonly<Props>) {
   }
 
   function printMintWidget(type: ApiNextgenMerkleRootAlTypeEnum) {
-    if (type === ApiNextgenMerkleRootAlTypeEnum.Allowlist) {
-      return (
-        <NextGenMintWidget
-          collection={props.collection}
-          available_supply={available}
-          mint_price={props.mint_price}
-          mint_counts={addressMintCounts}
-          delegators={delegators}
-          mintForAddress={setMintForAddress}
-          fetchingMintCounts={fetchingMintCounts}
-          refreshMintCounts={refreshMintCounts}
-        />
-      );
-    } else if (
-      collection &&
-      type == ApiNextgenMerkleRootAlTypeEnum.ExternalBurn
-    ) {
-      return (
-        <NextGenMintBurnWidget
-          collection={props.collection}
-          collection_merkle={collection}
-          available_supply={available}
-          mint_price={props.mint_price}
-          mint_counts={addressMintCounts}
-          delegators={delegators}
-          mintForAddress={setMintForAddress}
-          fetchingMintCounts={fetchingMintCounts}
-          refreshMintCounts={refreshMintCounts}
-        />
-      );
+    switch (type) {
+      case ApiNextgenMerkleRootAlTypeEnum.Allowlist:
+        return (
+          <NextGenMintWidget
+            collection={props.collection}
+            available_supply={available}
+            mint_price={props.mint_price}
+            mint_counts={addressMintCounts}
+            delegators={delegators}
+            mintForAddress={setMintForAddress}
+            fetchingMintCounts={fetchingMintCounts}
+            refreshMintCounts={refreshMintCounts}
+          />
+        );
+      case ApiNextgenMerkleRootAlTypeEnum.ExternalBurn:
+        return collection ? (
+          <NextGenMintBurnWidget
+            collection={props.collection}
+            collection_merkle={collection}
+            available_supply={available}
+            mint_price={props.mint_price}
+            mint_counts={addressMintCounts}
+            delegators={delegators}
+            mintForAddress={setMintForAddress}
+            fetchingMintCounts={fetchingMintCounts}
+            refreshMintCounts={refreshMintCounts}
+          />
+        ) : null;
     }
-    return;
   }
 
   function printMintWidgetContent() {

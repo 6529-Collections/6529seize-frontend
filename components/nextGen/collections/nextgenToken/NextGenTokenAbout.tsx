@@ -21,9 +21,10 @@ import {
   getRoyaltyImage,
   isNullAddress,
   numberWithCommas,
-  printMintDate,
 } from "@/helpers/Helpers";
+import { formatMintDate } from "@/helpers/mint-date.helpers";
 import { useIdentity } from "@/hooks/useIdentity";
+import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { commonApiFetch } from "@/services/api/common-api";
 import { faFire } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
@@ -74,14 +75,18 @@ export default function NextgenTokenAbout(props: Readonly<Props>) {
   });
 
   useEffect(() => {
-    commonApiFetch<ApiNextgenTdhPage>({
+    void commonApiFetch<ApiNextgenTdhPage>({
       endpoint: `nextgen/tdh?token_id=${props.token.id}`,
-    }).then((result) => {
-      const record = result.data.length === 1 ? result.data[0] : undefined;
-      if (record) {
-        setTdh(record.boosted_tdh);
-      }
-    });
+    })
+      .then((result) => {
+        const record = result.data.length === 1 ? result.data[0] : undefined;
+        if (record) {
+          setTdh(record.boosted_tdh);
+        }
+      })
+      .catch((cause: unknown) => {
+        console.error("Unable to load NextGen token TDH", cause);
+      });
   }, [props.token.owner, props.token.id]);
 
   const isOwner = useMemo(() => {
@@ -97,9 +102,9 @@ export default function NextgenTokenAbout(props: Readonly<Props>) {
     me_price: magicEdenPrice,
     me_royalty: magicEdenRoyalty,
   } = props.token;
-  const listedOnOpenSea = (openSeaPrice ?? 0) > 0;
-  const listedOnBlur = (blurPrice ?? 0) > 0;
-  const listedOnMagicEden = (magicEdenPrice ?? 0) > 0;
+  const listedOnOpenSea = openSeaPrice !== null && openSeaPrice > 0;
+  const listedOnBlur = blurPrice !== null && blurPrice > 0;
+  const listedOnMagicEden = magicEdenPrice !== null && magicEdenPrice > 0;
 
   const marketplaceLinkClassName =
     "tw-flex tw-min-w-0 tw-items-center tw-gap-2 tw-rounded-lg tw-border tw-border-solid tw-border-white/5 tw-bg-black/20 tw-px-3 tw-py-2.5 tw-text-white tw-no-underline tw-transition hover:tw-bg-white/5 hover:tw-text-white focus:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400";
@@ -115,7 +120,7 @@ export default function NextgenTokenAbout(props: Readonly<Props>) {
         </DetailRow>
         <DetailRow label="Contract Token ID">{props.token.id}</DetailRow>
         <DetailRow label="Minted">
-          {printMintDate(new Date(props.token.mint_date))}
+          {formatMintDate(DEFAULT_LOCALE, props.token.mint_date)}
         </DetailRow>
         <DetailRow label="Mint Price">
           {props.token.mint_price ? (
