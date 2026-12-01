@@ -623,7 +623,7 @@ const MemesArtSubmissionContainer: FC<MemesArtSubmissionContainerProps> = ({
           isOpen
           title={t(locale, "waves.create.dialog.discardTitle")}
           message={t(locale, "memes.submission.draft.discardMessage")}
-          messageClassName="tw-text-balance tw-text-sm tw-leading-6 tw-text-iron-400"
+          messageClassName="tw-text-pretty tw-text-sm tw-leading-6 tw-text-iron-400"
           confirmText={t(locale, "waves.create.dialog.discardConfirm")}
           cancelText={t(locale, "waves.create.dialog.keepEditing")}
           onClose={keepEditing}
