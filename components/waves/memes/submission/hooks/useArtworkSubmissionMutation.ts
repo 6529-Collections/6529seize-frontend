@@ -639,11 +639,15 @@ export function useArtworkSubmissionMutation(
         updatePhase("idle", { onPhaseChange: options.onPhaseChange });
         return null;
       }
-      const errorMessage =
+      const editErrorKey = data.editTarget
+        ? getEntryEditErrorMessageKey(error)
+        : null;
+      let errorMessage =
         chainEntryFailure(locale, error) ??
         (error instanceof Error
           ? error.message
           : "Submission failed. Please try again.");
+      if (editErrorKey) errorMessage = t(locale, editErrorKey);
       updatePhase(
         "error",
         { onPhaseChange: options.onPhaseChange },

@@ -594,7 +594,10 @@ describe("editing an entry", () => {
       title: "Couldn't save your changes.",
       description:
         "Submissions can be edited only in the first 15 minutes after submitting. Your submission was not changed.",
-    });
+    }); // The form's own error line says the same, not the server's text.
+    expect(result.current.submissionError).toBe(
+      "Submissions can be edited only in the first 15 minutes after submitting. Your submission was not changed."
+    );
   });
 
   it("sends no edit of an entry in a wave that moved to the 6529 Network", async () => {

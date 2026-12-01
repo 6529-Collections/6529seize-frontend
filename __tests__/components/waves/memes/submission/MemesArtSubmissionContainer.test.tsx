@@ -55,7 +55,7 @@ jest.mock("@/services/api/common-api", () => ({
 const mockFetchDropCompetitionContext = jest.fn();
 jest.mock("@/services/api/competitions-api", () => ({
   ...jest.requireActual("@/services/api/competitions-api"),
-  fetchDropCompetitionContext: (...args: unknown[]) =>
+  fetchDropCompetitionContextNow: (...args: unknown[]) =>
     mockFetchDropCompetitionContext(...args),
 }));
 jest.mock("@/services/auth/auth.utils", () => ({
@@ -1013,6 +1013,8 @@ describe("MemesArtSubmissionContainer", () => {
       const user = userEvent.setup();
       mockFetchDropCompetitionContext.mockResolvedValue(context(1));
       const submitArtwork = setupEdit();
+      const save = screen.getByTestId("additional-submit");
+      save.focus();
       await act(async () => {
         await additionalInfoProps.onSubmit();
       });
@@ -1021,9 +1023,29 @@ describe("MemesArtSubmissionContainer", () => {
           "The vote from 1 voter will be removed. They can vote again on the edited version."
         )
       ).toBeInTheDocument();
+      expect(save).not.toBeVisible();
       await user.click(screen.getByRole("button", { name: "Keep Editing" }));
-      expect(screen.getByTestId("additional-submit")).toBeInTheDocument();
+      expect(screen.getByTestId("additional-submit")).toBeVisible();
+      await waitFor(() => expect(save).toHaveFocus());
       expect(submitArtwork).not.toHaveBeenCalled();
+    });
+
+    it("offers no Save once the window has closed while the form is open", () => {
+      formState.currentStep = SubmissionStep.ADDITIONAL_INFO;
+      render(
+        <MemesArtSubmissionContainer
+          onClose={onClose}
+          wave={wave}
+          sourceDrop={{ ...sourceDrop(), created_at: Date.now() - 16 * 60_000 }}
+          editing
+        />
+      );
+      expect(additionalInfoProps.identity.canSubmit).toBe(false);
+      expect(
+        screen.getAllByText(
+          "The 15-minute edit window has closed. Your submission was not changed."
+        ).length
+      ).toBeGreaterThan(0);
     });
 
     it("refuses to sign once the 15-minute window has closed", async () => {

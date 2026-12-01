@@ -208,6 +208,18 @@ jest.mock("@/components/waves/memes/submission/MemesArtResubmitAction", () => ({
   ),
 }));
 
+jest.mock(
+  "@/components/waves/memes/submission/edit/MemesArtEditAction",
+  () => ({
+    MemesArtEditAction: (p: any) =>
+      p.variant === "menu" ? (
+        <button data-testid="edit-action" onClick={p.onOpenModal}>
+          edit
+        </button>
+      ) : null,
+  })
+);
+
 const mockMemesArtSubmissionModal = jest.fn((p: any) =>
   p.isOpen ? (
     <button data-testid="resubmit-modal" onClick={p.onSourceDropDeleted}>
@@ -685,6 +697,36 @@ test("opens mobile resubmit modal after the touch menu leaves", async () => {
     expect.objectContaining({ isOpen: true })
   );
   expect(screen.getByTestId("resubmit-modal")).toBeInTheDocument();
+});
+
+test("opens the mobile edit form after the touch menu leaves", async () => {
+  const setIsActive = jest.fn();
+  useDeviceInfo.mockReturnValue({ hasTouchScreen: true });
+  useIsMobileScreen.mockReturnValue(false);
+  useLongPressInteraction.mockReturnValueOnce({
+    isActive: true,
+    setIsActive,
+    touchHandlers: {},
+  });
+
+  render(
+    <MemesLeaderboardDrop
+      drop={drop}
+      wave={{ id: "w1" } as any}
+      onDropClick={jest.fn()}
+    />
+  );
+
+  await userEvent.click(screen.getByTestId("edit-action"));
+
+  expect(setIsActive).toHaveBeenCalledWith(false);
+  expect(mockMemesArtSubmissionModal).not.toHaveBeenCalled();
+
+  await userEvent.click(screen.getByTestId("after-leave"));
+
+  expect(mockMemesArtSubmissionModal).toHaveBeenCalledWith(
+    expect.objectContaining({ isOpen: true, editing: true, sourceDrop: drop })
+  );
 });
 
 test("shows copy link in the touch action sheet", () => {
