@@ -128,7 +128,14 @@ export function identityChangeTypedData(change: { readonly artistId: bigint; rea
 
 /** A signed change kept after a failed send, so "Continue" does not ask the wallet again. */
 export interface IdentityChangeHolder {
-  heldChange?: { readonly next: ArtistIdentity; readonly nonce: bigint; readonly deadline: bigint; readonly account: Address; readonly signature: Hex };
+  heldChange?: {
+    readonly artistId: bigint;
+    readonly next: ArtistIdentity;
+    readonly nonce: bigint;
+    readonly deadline: bigint;
+    readonly account: Address;
+    readonly signature: Hex;
+  };
 }
 
 /**
@@ -167,7 +174,18 @@ export async function stagePayoutChange(args: {
   if (isAddressEqual(shown.payout, payout)) return false;
   const next: ArtistIdentity = { ...shown, payout };
   let held = keep?.heldChange;
-  if (!held || !isAddressEqual(held.account, io.account) || !isAddressEqual(held.next.payout, payout)) {
+  // Reused only for exactly this account, wallet and new identity, while it lives.
+  const block = await client.getBlock({ blockTag: "latest" });
+  const reusable =
+    !!held &&
+    held.artistId === artistId &&
+    isAddressEqual(held.account, io.account) &&
+    isAddressEqual(held.next.root, next.root) &&
+    isAddressEqual(held.next.payout, next.payout) &&
+    held.next.profileId === next.profileId &&
+    held.next.profileDocHash === next.profileDocHash &&
+    held.deadline > block.timestamp + 300n;
+  if (!held || !reusable) {
     // The nonce is the account's counter: a wrong one makes the change fail, it cannot change what is signed for.
     const nonce = await client.readContract({ ...accounts(), functionName: "changeNonce", args: [artistId] });
     const deadline = await chainDeadline(3_600);
@@ -176,7 +194,7 @@ export async function stagePayoutChange(args: {
     if (onChain !== hashTypedData(typedData)) throw new CreateRunError("digestMismatch", "Accounts computes another digest for this change");
     const signature = await io.signTypedData(typedData);
     await assertSignedBy({ ...typedData, signature } as never, io.account);
-    held = { next, nonce, deadline, account: io.account, signature };
+    held = { artistId, next, nonce, deadline, account: io.account, signature };
     if (keep) keep.heldChange = held;
   }
   const signed = held;

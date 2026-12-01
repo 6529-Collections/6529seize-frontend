@@ -2,7 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { parseEther, type Address } from "viem";
+import { keccak256, parseEther, toBytes, type Address } from "viem";
 
 import { QueryKey } from "@/components/react-query-wrapper/query-keys";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
@@ -10,7 +10,8 @@ import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/stream-sepolia";
 import "@/i18n/namespaces/stream-sepolia-money";
 import { getStreamInstance } from "@/lib/stream/instances";
-import { splitLedgerAbi } from "@/lib/stream/abis";
+import { economicsAbi, splitLedgerAbi } from "@/lib/stream/abis";
+import { getStreamClient } from "@/lib/stream/client";
 import { CURRENCY_ETH, ZERO_HASH, type PackageItem } from "@/lib/stream/item";
 import { canRelease, readEditionHolders, readRoyalty, readRoyaltyVault, type Split } from "@/lib/stream/money";
 import { findSignedReleases, releaseSignedRequest, signReleaseAuthorization, type ReleaseHolder } from "@/lib/stream/release";
@@ -55,9 +56,9 @@ export function RoyaltyRows({ token, tokenId }: { readonly token: Address; reado
   const seller = vault.sellerShare;
   // By index: react-query's structural sharing can give the same payee two different objects.
   const other = seller ? (vault.split?.payees.find((payee) => payee.index !== seller.index) ?? null) : null;
-  const feeVault = getStreamInstance().addresses.feeVault;
-  // Called the network only when it is the network's fee vault; otherwise its address is shown.
-  const isNetwork = !!other?.account && !!feeVault && other.account.toLowerCase() === feeVault.toLowerCase();
+  // Called the network only when it is the network's fee recipient, read from the chain; otherwise its address is shown.
+  const feeRecipient = royalty.data.feeRecipient;
+  const isNetwork = !!other?.account && other.account.toLowerCase() === feeRecipient.toLowerCase();
   return (
     <>
       <Row term={t(locale, "streamSepolia.money.quote")}>
@@ -83,8 +84,18 @@ function useRoyalty(token: Address, tokenId: bigint) {
   return useQuery({
     queryKey: [...KEY, "royalty", token.toLowerCase(), tokenId.toString()],
     queryFn: async () => {
-      const [quote, vault] = await Promise.all([readRoyalty(token, tokenId, QUOTE_PRICE), readRoyaltyVault(token, tokenId)]);
-      return { quote, vault };
+      const [quote, vault, feeRecipient] = await Promise.all([
+        readRoyalty(token, tokenId, QUOTE_PRICE),
+        readRoyaltyVault(token, tokenId),
+        getStreamClient().readContract({
+          address: getStreamInstance().addresses.economics,
+          abi: economicsAbi,
+          functionName: "networkFeeRecipient",
+          // The work's own product: the shared 6529 Stream contract, or an Independent contract.
+          args: [keccak256(toBytes(token.toLowerCase() === getStreamInstance().addresses.stream.toLowerCase() ? "PRODUCT_STREAM" : "PRODUCT_INDEPENDENT"))],
+        }),
+      ]);
+      return { quote, vault, feeRecipient };
     },
     staleTime: 60_000,
   });
@@ -186,10 +197,15 @@ function SignedReleaseRows({ payees }: { readonly payees: readonly Payee[] }) {
     queryFn: () => findSignedReleases(payees),
     refetchInterval: 60_000,
   });
-  if (!releases.data || releases.data.length === 0) return null;
+  if (!releases.data || (releases.data.releases.length === 0 && !releases.data.cut)) return null;
   return (
     <>
-      {releases.data.map((release) => (
+      {releases.data.cut ? (
+        <Row term={t(locale, "streamSepolia.money.signedRelease")}>
+          <span className="tw-text-xs tw-text-iron-400">{t(locale, "streamSepolia.money.releasesCut")}</span>
+        </Row>
+      ) : null}
+      {releases.data.releases.map((release) => (
         <Row key={`${release.authorization.account}-${release.authorization.nonce}`} term={t(locale, "streamSepolia.money.signedRelease")}>
           <span className="tw-block">
             {t(locale, "streamSepolia.money.signedReleaseValue", { amount: formatEth(release.releasable, locale) })}{" "}
