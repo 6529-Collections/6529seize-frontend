@@ -225,6 +225,7 @@ export * from '../models/ApiCollectTrait';
 export * from '../models/ApiCollectedStats';
 export * from '../models/ApiCollectedStatsSeason';
 export * from '../models/ApiCollectionGasRow';
+export * from '../models/ApiCollectionRoyaltyRow';
 export * from '../models/ApiCommunityMemberMinimal';
 export * from '../models/ApiCommunityMemberOverview';
 export * from '../models/ApiCommunityMembersPage';
@@ -653,10 +654,14 @@ export * from '../models/ApiMemeLabPage';
 export * from '../models/ApiMemeLabStats';
 export * from '../models/ApiMemesExtendedData';
 export * from '../models/ApiMemesExtendedDataPage';
+export * from '../models/ApiMemesLatest';
+export * from '../models/ApiMemesLite';
+export * from '../models/ApiMemesLitePage';
 export * from '../models/ApiMemesMintStat';
 export * from '../models/ApiMemesMintStatsPage';
 export * from '../models/ApiMemesMintStatsTotals';
 export * from '../models/ApiMemesMintStatsYearly';
+export * from '../models/ApiMemesSeason';
 export * from '../models/ApiMentionAlias';
 export * from '../models/ApiMentionAliasMember';
 export * from '../models/ApiMentionAliasRequest';
@@ -813,6 +818,8 @@ export * from '../models/ApiReviewProfileCmsAgentProposalRequest';
 export * from '../models/ApiRevokePushInstallationRequest';
 export * from '../models/ApiRevokePushInstallationResponse';
 export * from '../models/ApiRollbackProfileCmsPackageRequest';
+export * from '../models/ApiRoyaltiesUploadItem';
+export * from '../models/ApiRoyaltiesUploadsPage';
 export * from '../models/ApiSaveEulaConsentRequest';
 export * from '../models/ApiSaveEulaConsentResponse';
 export * from '../models/ApiSaveProfileCmsPackageDraftRequest';
@@ -1289,6 +1296,7 @@ import { ApiCollectTrait } from '../models/ApiCollectTrait';
 import { ApiCollectedStats } from '../models/ApiCollectedStats';
 import { ApiCollectedStatsSeason } from '../models/ApiCollectedStatsSeason';
 import { ApiCollectionGasRow } from '../models/ApiCollectionGasRow';
+import { ApiCollectionRoyaltyRow } from '../models/ApiCollectionRoyaltyRow';
 import { ApiCommunityMemberMinimal } from '../models/ApiCommunityMemberMinimal';
 import { ApiCommunityMemberOverview } from '../models/ApiCommunityMemberOverview';
 import { ApiCommunityMembersPage } from '../models/ApiCommunityMembersPage';
@@ -1717,10 +1725,14 @@ import { ApiMemeLabPage } from '../models/ApiMemeLabPage';
 import { ApiMemeLabStats } from '../models/ApiMemeLabStats';
 import { ApiMemesExtendedData                                   , ApiMemesExtendedDataTokenTypeEnum                               } from '../models/ApiMemesExtendedData';
 import { ApiMemesExtendedDataPage } from '../models/ApiMemesExtendedDataPage';
+import { ApiMemesLatest } from '../models/ApiMemesLatest';
+import { ApiMemesLite } from '../models/ApiMemesLite';
+import { ApiMemesLitePage } from '../models/ApiMemesLitePage';
 import { ApiMemesMintStat } from '../models/ApiMemesMintStat';
 import { ApiMemesMintStatsPage } from '../models/ApiMemesMintStatsPage';
 import { ApiMemesMintStatsTotals } from '../models/ApiMemesMintStatsTotals';
 import { ApiMemesMintStatsYearly } from '../models/ApiMemesMintStatsYearly';
+import { ApiMemesSeason } from '../models/ApiMemesSeason';
 import { ApiMentionAlias } from '../models/ApiMentionAlias';
 import { ApiMentionAliasMember } from '../models/ApiMentionAliasMember';
 import { ApiMentionAliasRequest } from '../models/ApiMentionAliasRequest';
@@ -1877,6 +1889,8 @@ import { ApiReviewProfileCmsAgentProposalRequest, ApiReviewProfileCmsAgentPropos
 import { ApiRevokePushInstallationRequest } from '../models/ApiRevokePushInstallationRequest';
 import { ApiRevokePushInstallationResponse } from '../models/ApiRevokePushInstallationResponse';
 import { ApiRollbackProfileCmsPackageRequest } from '../models/ApiRollbackProfileCmsPackageRequest';
+import { ApiRoyaltiesUploadItem } from '../models/ApiRoyaltiesUploadItem';
+import { ApiRoyaltiesUploadsPage } from '../models/ApiRoyaltiesUploadsPage';
 import { ApiSaveEulaConsentRequest    } from '../models/ApiSaveEulaConsentRequest';
 import { ApiSaveEulaConsentResponse   } from '../models/ApiSaveEulaConsentResponse';
 import { ApiSaveProfileCmsPackageDraftRequest } from '../models/ApiSaveProfileCmsPackageDraftRequest';
@@ -2665,6 +2679,7 @@ let typeMap: {[index: string]: any} = {
     "ApiCollectedStats": ApiCollectedStats,
     "ApiCollectedStatsSeason": ApiCollectedStatsSeason,
     "ApiCollectionGasRow": ApiCollectionGasRow,
+    "ApiCollectionRoyaltyRow": ApiCollectionRoyaltyRow,
     "ApiCommunityMemberMinimal": ApiCommunityMemberMinimal,
     "ApiCommunityMemberOverview": ApiCommunityMemberOverview,
     "ApiCommunityMembersPage": ApiCommunityMembersPage,
@@ -3055,10 +3070,14 @@ let typeMap: {[index: string]: any} = {
     "ApiMemeLabStats": ApiMemeLabStats,
     "ApiMemesExtendedData": ApiMemesExtendedData,
     "ApiMemesExtendedDataPage": ApiMemesExtendedDataPage,
+    "ApiMemesLatest": ApiMemesLatest,
+    "ApiMemesLite": ApiMemesLite,
+    "ApiMemesLitePage": ApiMemesLitePage,
     "ApiMemesMintStat": ApiMemesMintStat,
     "ApiMemesMintStatsPage": ApiMemesMintStatsPage,
     "ApiMemesMintStatsTotals": ApiMemesMintStatsTotals,
     "ApiMemesMintStatsYearly": ApiMemesMintStatsYearly,
+    "ApiMemesSeason": ApiMemesSeason,
     "ApiMentionAlias": ApiMentionAlias,
     "ApiMentionAliasMember": ApiMentionAliasMember,
     "ApiMentionAliasRequest": ApiMentionAliasRequest,
@@ -3204,6 +3223,8 @@ let typeMap: {[index: string]: any} = {
     "ApiRevokePushInstallationRequest": ApiRevokePushInstallationRequest,
     "ApiRevokePushInstallationResponse": ApiRevokePushInstallationResponse,
     "ApiRollbackProfileCmsPackageRequest": ApiRollbackProfileCmsPackageRequest,
+    "ApiRoyaltiesUploadItem": ApiRoyaltiesUploadItem,
+    "ApiRoyaltiesUploadsPage": ApiRoyaltiesUploadsPage,
     "ApiSaveEulaConsentRequest": ApiSaveEulaConsentRequest,
     "ApiSaveEulaConsentResponse": ApiSaveEulaConsentResponse,
     "ApiSaveProfileCmsPackageDraftRequest": ApiSaveProfileCmsPackageDraftRequest,
