@@ -4,6 +4,16 @@ import MemesArtSubmissionModal from "@/components/waves/memes/MemesArtSubmission
 import type { ApiWave } from "@/generated/models/ApiWave";
 import { dismissAndroidBackLayer } from "@/services/capacitor/android-back-layers";
 
+jest.mock("@/components/auth/Auth", () => ({
+  useAuth: () => ({
+    connectedProfile: { id: "artist" },
+    fetchingProfile: false,
+  }),
+}));
+jest.mock(
+  "@/components/waves/memes/submission/hooks/useMemesSubmissionDraft",
+  () => ({ readMemesSubmissionDraft: () => Promise.resolve(null) })
+);
 jest.mock("@capacitor/core", () => ({
   ...jest.requireActual("@capacitor/core"),
   Capacitor: {
