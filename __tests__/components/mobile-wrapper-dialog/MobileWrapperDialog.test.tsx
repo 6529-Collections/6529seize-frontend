@@ -719,6 +719,27 @@ describe("MobileWrapperDialog", () => {
       await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
     });
 
+    it("checks the updated close guard after the swipe settles", async () => {
+      const onClose = jest.fn();
+      const props = { ...defaultProps, isOpen: true, onClose };
+      const { rerender } = render(
+        <MobileWrapperDialog {...props} onBeforeDragClose={() => true} />
+      );
+      const header = screen.getByTestId("mobile-dialog-header");
+      fireTouch(header, "touchstart", 20);
+      fireTouch(header, "touchmove", 100);
+      fireTouch(header, "touchend");
+
+      const keepOpen = jest.fn(() => false);
+      rerender(<MobileWrapperDialog {...props} onBeforeDragClose={keepOpen} />);
+
+      await waitFor(() => expect(keepOpen).toHaveBeenCalledTimes(1));
+      expect(onClose).not.toHaveBeenCalled();
+      expect(
+        header.closest<HTMLElement>(".mobile-wrapper-dialog")?.style.transform
+      ).toBe("translate3d(0, 0px, 0)");
+    });
+
     it.each(["busy", "non-dismissible"])(
       "cancels a pending drag dismissal when the dialog becomes %s",
       async (mode) => {

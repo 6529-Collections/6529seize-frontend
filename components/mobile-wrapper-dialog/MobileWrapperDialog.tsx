@@ -17,23 +17,21 @@ import {
 import type { CSSProperties, ReactNode, RefObject } from "react";
 import MobileWrapperDialogCloseButton from "./MobileWrapperDialogCloseButton";
 import MobileWrapperDialogHeader from "./MobileWrapperDialogHeader";
+import { useMobileDialogBrowserViewport } from "./useMobileDialogBrowserViewport";
 import { useMobileDialogDrag } from "./useMobileDialogDrag";
 import {
   getMobileDialogContainerStyle,
   getMobileDialogSurfaceStyle,
-  MOBILE_DIALOG_VIEWPORT_RESERVE,
 } from "./mobileDialogSizing";
 import { useAndroidBackLayer } from "@/hooks/useAndroidBackLayer";
 import { useLayoutViewportLock } from "@/components/brain/my-stream/layout/LayoutContext";
 import { observeFocusedField } from "@/helpers/focused-field-visibility";
 
-// Browser chrome can resize the viewport slightly without opening a keyboard.
-const BROWSER_KEYBOARD_MIN_INSET = 100;
-
 type MobileWrapperDialogProps = {
   readonly id?: string | undefined;
   readonly className?: string | undefined;
   readonly title?: string | undefined;
+  readonly eyebrow?: string | undefined;
   readonly subtitle?: string | undefined;
   readonly ariaLabel?: string | undefined;
   readonly isOpen: boolean;
@@ -73,6 +71,8 @@ type MobileWrapperDialogProps = {
   readonly mobileCloseButtonClassName?: string | undefined;
   readonly showDragHandle?: boolean | undefined;
   readonly enableDragToClose?: boolean | undefined;
+  /** Return false to restore the sheet after a swipe that needs confirmation. */
+  readonly onBeforeDragClose?: (() => boolean) | undefined;
   /**
    * Defaults to the shared in-sheet header close button. Disable only for an
    * intentional full-bleed surface that requires the shared floating control.
@@ -87,6 +87,8 @@ type MobileWrapperDialogProps = {
   readonly initialFocusRef?: RefObject<HTMLElement | null> | undefined;
   readonly backLabel?: string | undefined;
   readonly closeLabel?: string | undefined;
+  /** Allow the dialog's backdrop to receive clicks outside its panel. */
+  readonly closeOnBackdropClick?: boolean | undefined;
   readonly dismissible?: boolean | undefined;
   /** Keep header geometry while disabling dismissal during an async action. */
   readonly busy?: boolean | undefined;
@@ -387,6 +389,7 @@ export default function MobileWrapperDialog({
   id,
   className,
   title,
+  eyebrow,
   subtitle,
   ariaLabel,
   isOpen,
@@ -418,6 +421,7 @@ export default function MobileWrapperDialog({
   mobileCloseButtonClassName,
   showDragHandle,
   enableDragToClose,
+  onBeforeDragClose,
   showHeaderCloseButton = true,
   showCloseButton = true,
   showHeaderDivider,
@@ -429,6 +433,7 @@ export default function MobileWrapperDialog({
   initialFocusRef,
   backLabel,
   closeLabel,
+  closeOnBackdropClick = false,
   dismissible = true,
   busy = false,
   preserveFocusOnEscape = false,
@@ -477,6 +482,7 @@ export default function MobileWrapperDialog({
     enableDragToClose,
     tabletModal,
     onClose,
+    onBeforeDragClose,
     onExpand: canResize && !isExpanded ? expand : undefined,
     onAfterLeave,
   });
@@ -533,62 +539,8 @@ export default function MobileWrapperDialog({
   });
   useRetainedDialogFocus(keepMounted, dialogOpen, dialogRef);
 
-  const fitBrowserViewport = useCallback(
-    (container: HTMLDivElement | null) => {
-      const viewport = globalThis.visualViewport;
-      if (
-        !avoidKeyboard ||
-        !fitVisualViewport ||
-        isCapacitor ||
-        !container ||
-        !viewport
-      ) {
-        return;
-      }
-      // Native shells already own this inset. Browsers expose their keyboard
-      // avoidance through the visual viewport instead of native plugin events.
-      const updateInset = () => {
-        const isZoomed = viewport.scale > 1;
-        const inset = isZoomed
-          ? 0
-          : Math.max(
-              0,
-              globalThis.innerHeight - viewport.height - viewport.offsetTop
-            );
-        if (isZoomed) {
-          container.style.removeProperty(
-            "--mobile-wrapper-dialog-available-height"
-          );
-        } else {
-          container.style.setProperty(
-            "--mobile-wrapper-dialog-available-height",
-            `max(0px, calc(${viewport.height}px - ${MOBILE_DIALOG_VIEWPORT_RESERVE}))`
-          );
-        }
-        container.style.setProperty(
-          "--mobile-wrapper-dialog-keyboard-inset",
-          `${inset}px`
-        );
-        container.dataset["mobileDialogKeyboardVisible"] = String(
-          inset > BROWSER_KEYBOARD_MIN_INSET
-        );
-      };
-      updateInset();
-      viewport.addEventListener("resize", updateInset);
-      viewport.addEventListener("scroll", updateInset, { passive: true });
-      return () => {
-        viewport.removeEventListener("resize", updateInset);
-        viewport.removeEventListener("scroll", updateInset);
-        container.style.removeProperty(
-          "--mobile-wrapper-dialog-keyboard-inset"
-        );
-        container.style.removeProperty(
-          "--mobile-wrapper-dialog-available-height"
-        );
-        delete container.dataset["mobileDialogKeyboardVisible"];
-      };
-    },
-    [avoidKeyboard, fitVisualViewport, isCapacitor]
+  const fitBrowserViewport = useMobileDialogBrowserViewport(
+    avoidKeyboard && fitVisualViewport && !isCapacitor
   );
 
   useEffect(() => {
@@ -676,14 +628,23 @@ export default function MobileWrapperDialog({
 
         <div
           className="tw-fixed tw-inset-0"
-          onClick={(e) => {
-            e.stopPropagation();
-            handleClose();
-          }}
+          onClick={
+            closeOnBackdropClick
+              ? undefined
+              : (event) => {
+                  event.stopPropagation();
+                  handleClose();
+                }
+          }
         >
           <div
-            className="tw-absolute tw-inset-0 tw-overflow-hidden"
-            onClick={(e) => e.stopPropagation()}
+            className={clsx(
+              "tw-absolute tw-inset-0 tw-overflow-hidden",
+              closeOnBackdropClick && "tw-pointer-events-none"
+            )}
+            onClick={
+              closeOnBackdropClick ? undefined : (e) => e.stopPropagation()
+            }
           >
             <div
               ref={fitVisualViewport ? fitBrowserViewport : undefined}
@@ -750,6 +711,7 @@ export default function MobileWrapperDialog({
                           />
                           <MobileWrapperDialogHeader
                             title={title}
+                            eyebrow={eyebrow}
                             subtitle={subtitle}
                             showDesktopCloseButton={
                               showDesktopHeaderCloseButton
