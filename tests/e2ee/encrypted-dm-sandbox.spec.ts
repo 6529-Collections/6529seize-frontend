@@ -474,7 +474,7 @@ test.describe("Encrypted DMs @medium @local-only @e2ee", () => {
     await expect(title).toHaveCSS("line-height", "28px");
 
     await page.setViewportSize({ width: 320, height: 560 });
-    const body = title.locator("..");
+    const body = setup.getByRole("heading", { level: 2 }).locator("..");
     const sign = enrollButton(page);
     await expect(sign).toBeEnabled({ timeout: E2EE_UI_TIMEOUT_MS });
     await expect
