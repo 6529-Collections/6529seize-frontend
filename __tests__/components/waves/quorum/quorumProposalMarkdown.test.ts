@@ -1,4 +1,5 @@
 import {
+  buildQuorumProposalContent,
   buildQuorumProposalMarkdown,
   EMPTY_QUORUM_PROPOSAL_FORM_VALUES,
   hasQuorumProposalContent,
@@ -27,14 +28,14 @@ describe("quorumProposalMarkdown", () => {
       risksTradeoffs: "More structure for submitters.",
     };
 
+    const markdown = buildQuorumProposalMarkdown(values);
     expect(hasQuorumProposalContent(values)).toBe(true);
-    expect(buildQuorumProposalMarkdown(values)).toContain("# Roadmap lane");
-    expect(buildQuorumProposalMarkdown(values)).toContain(
-      "## Working Spec (Required)"
-    );
-    expect(buildQuorumProposalMarkdown(values)).toContain("Medium");
-    expect(buildQuorumProposalMarkdown(values)).toContain(
-      "No roadmap automation."
+    expect(markdown).toContain("# Roadmap lane");
+    expect(markdown).toContain("## Working Spec (Required)");
+    expect(markdown).toContain("Medium");
+    expect(markdown).toContain("No roadmap automation.");
+    expect(buildQuorumProposalContent(values)).toEqual(
+      parseQuorumProposalMarkdown(markdown)
     );
   });
 

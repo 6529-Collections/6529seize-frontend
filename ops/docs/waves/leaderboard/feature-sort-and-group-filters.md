@@ -29,6 +29,8 @@ UI state.
 ## Control Behavior
 
 - `Sort` is always visible in the leaderboard header.
+- Below 768px, ordinary wave view-mode tabs and the sort dropdown share one
+  row with matching heights. Main Stage retains its own toolbar layout.
 - On wider layouts, `Sort` uses compact pill tabs. Main Stage keeps a compact
   dropdown beside the `Additional Action` checkbox.
 - Click or tap the `Additional Action` checkbox or its label to show only marked
