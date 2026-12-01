@@ -83,7 +83,7 @@ describe("findStartableItems: an Independent work with a collaborator", () => {
 
   function chainWith(files: { mime: string; bytes: Uint8Array }[]) {
     const ids = files.map((_file, index) => toHex(index + 1, { size: 32 }));
-    mockLogs.mockResolvedValue(ids.map((fileId, index) => ({ args: { mimeType: files[index]!.mime, length: 4_000n, fileId } })));
+    mockLogs.mockResolvedValue(ids.map((fileId, index) => ({ args: { mimeType: files[index]!.mime, length: BigInt(files[index]!.bytes.length), fileId } })));
     mockClient.readContract.mockImplementation(({ functionName, args }: { functionName: string; args: readonly unknown[] }) => {
       if (functionName === "read") return Promise.resolve(toHex(files[ids.indexOf(args[0] as Hex)]!.bytes));
       if (functionName === "itemOf") return Promise.resolve({ approved: true, used: false, royaltyRate: RATE });
