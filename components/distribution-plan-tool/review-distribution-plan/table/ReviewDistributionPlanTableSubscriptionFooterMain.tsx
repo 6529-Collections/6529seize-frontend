@@ -415,6 +415,7 @@ export function SubscriptionFooterMain({
   distributionPlan,
   overview,
   isLoadingOverview,
+  onRetryOverview,
   isResetting,
   isUploading,
   uploadingAirdropsPhase,
@@ -460,6 +461,7 @@ export function SubscriptionFooterMain({
   distributionPlan: AllowlistDescription | null;
   overview: DistributionOverview | null;
   isLoadingOverview: boolean;
+  onRetryOverview?: (() => void) | undefined;
   isResetting: boolean;
   isUploading: boolean;
   uploadingAirdropsPhase: DistributionAirdropsPhase | null;
@@ -596,6 +598,18 @@ export function SubscriptionFooterMain({
                   photoCount
                 )}
           </span>
+          {onRetryOverview && (
+            <Button
+              variant="secondary"
+              size="sm"
+              className="tw-min-w-24 tw-justify-self-end"
+              disabled={isLoadingOverview}
+              aria-label={t(locale, "emma.review.retryPhotosOverview")}
+              onClick={onRetryOverview}
+            >
+              {t(locale, "emma.review.retryDialog")}
+            </Button>
+          )}
           {photoCount !== undefined && (
             <Button
               variant="secondary"

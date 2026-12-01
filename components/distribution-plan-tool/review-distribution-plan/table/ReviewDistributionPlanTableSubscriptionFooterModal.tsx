@@ -19,6 +19,7 @@ interface ReviewDistributionPlanTableSubscriptionFooterModalProps {
   readonly children: ReactNode;
   readonly footer?: ReactNode;
   readonly size?: "sm" | "lg" | "xl";
+  readonly compactHeader?: boolean;
   readonly closeButton?: boolean;
   readonly isDismissable?: boolean;
   readonly bodyTestId?: string;
@@ -126,6 +127,7 @@ export function ReviewDistributionPlanTableSubscriptionFooterModal({
   children,
   footer,
   size,
+  compactHeader = false,
   closeButton = true,
   isDismissable = true,
   bodyTestId,
@@ -215,7 +217,9 @@ export function ReviewDistributionPlanTableSubscriptionFooterModal({
               aria-describedby={description ? descriptionId : undefined}
               className={`tw-pointer-events-auto tw-relative tw-m-0 tw-flex tw-w-full tw-flex-col tw-overflow-hidden tw-rounded-xl tw-border tw-border-solid tw-border-white/10 tw-bg-iron-950 tw-p-0 tw-text-left tw-text-iron-100 tw-shadow-2xl tw-outline-none [color-scheme:dark] ${modalSizeClassName}`}
             >
-              <div className="tw-flex tw-items-start tw-justify-between tw-gap-3 tw-border-x-0 tw-border-b tw-border-t-0 tw-border-solid tw-border-white/5 tw-p-4 sm:tw-px-5">
+              <div
+                className={`tw-flex tw-justify-between tw-gap-3 tw-border-x-0 tw-border-b tw-border-t-0 tw-border-solid tw-border-white/5 tw-px-4 sm:tw-px-5 ${compactHeader ? "tw-items-center tw-py-2" : "tw-items-start tw-py-4"}`}
+              >
                 <div className="tw-min-w-0">
                   <h2
                     id={titleId}

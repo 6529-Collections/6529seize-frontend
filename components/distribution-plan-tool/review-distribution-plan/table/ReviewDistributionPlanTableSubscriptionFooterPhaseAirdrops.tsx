@@ -28,8 +28,8 @@ import {
 export type DistributionAirdropsPhase = "artist" | "team";
 
 type CsvRow = { address: string; count: number };
-type CsvFileState = { content: string; error: string | null; reading: boolean };
-const emptyFile: CsvFileState = { content: "", error: null, reading: false };
+type CsvDraft = { content: string; fileError: string | null; reading: boolean };
+const emptyDraft: CsvDraft = { content: "", fileError: null, reading: false };
 const MAX_CSV_BYTES = 10 * 1024 * 1024;
 const CSV_HEADER = "address,count";
 
@@ -108,10 +108,9 @@ export function DistributionPhaseAirdropsModal(
     return isValidPositiveInteger(initial) ? initial : "";
   });
   const displayTokenId = props.confirmedTokenId ?? tokenId;
-  const [method, setMethod] = useState<"file" | "paste">("file");
-  const [csvFile, setCsvFile] = useState(emptyFile);
-  const [pasteCsv, setPasteCsv] = useState("");
+  const [draft, setDraft] = useState(emptyDraft);
   const [showFormat, setShowFormat] = useState(false);
+  const csvRowsId = useId();
   const csvErrorId = useId();
   const csvHelpId = useId();
   const formatId = useId();
@@ -122,46 +121,51 @@ export function DistributionPhaseAirdropsModal(
     locale,
     isArtist ? "emma.review.uploadArtist" : "emma.review.uploadTeam"
   );
-  const isFileMethod = method === "file";
   const { parsedRows, errorMessage } = validateCsv(
-    isFileMethod ? csvFile.content : pasteCsv,
-    isFileMethod ? csvFile.error : null,
+    draft.content,
+    draft.fileError,
     locale
   );
-  const reading = isFileMethod && csvFile.reading;
+  const reading = draft.reading;
   const valid = isValidPositiveInteger(displayTokenId) && parsedRows.length > 0;
   const describedBy = errorMessage ? csvHelpId + " " + csvErrorId : csvHelpId;
 
   const handleFileChange = async (event: ChangeEvent<HTMLInputElement>) => {
-    const version = ++fileVersion.current;
     const file = event.currentTarget.files?.[0];
-    if (!file) {
-      setCsvFile(emptyFile);
-      return;
-    }
+    if (!file) return;
+    const version = ++fileVersion.current;
     if (file.size > MAX_CSV_BYTES) {
-      setCsvFile({ ...emptyFile, error: t(locale, "emma.review.csvTooLarge") });
+      setDraft((current) => ({
+        ...current,
+        reading: false,
+        fileError: t(locale, "emma.review.csvTooLarge"),
+      }));
       return;
     }
 
-    setCsvFile({ ...emptyFile, reading: true });
+    setDraft((current) => ({ ...current, fileError: null, reading: true }));
     try {
       const content = (await file.text()).replace(
         /^\s*address,count[ \t]*(?:\r?\n|$)/,
         ""
       );
       if (version !== fileVersion.current) return;
-      setCsvFile({
-        ...emptyFile,
-        content,
-        error: content.trim() ? null : t(locale, "emma.review.csvEmpty"),
-      });
+      setDraft((current) =>
+        content.trim()
+          ? { ...emptyDraft, content }
+          : {
+              ...current,
+              reading: false,
+              fileError: t(locale, "emma.review.csvEmpty"),
+            }
+      );
     } catch {
-      if (version === fileVersion.current)
-        setCsvFile({
-          ...emptyFile,
-          error: t(locale, "emma.review.csvReadError"),
-        });
+      if (version !== fileVersion.current) return;
+      setDraft((current) => ({
+        ...current,
+        reading: false,
+        fileError: t(locale, "emma.review.csvReadError"),
+      }));
     }
   };
 
@@ -241,55 +245,36 @@ export function DistributionPhaseAirdropsModal(
             )}
           </span>
         </p>
-        <fieldset className="tw-m-0 tw-flex tw-w-fit tw-min-w-0 tw-flex-wrap tw-gap-1 tw-rounded-lg tw-border tw-border-solid tw-border-white/10 tw-bg-iron-900 tw-p-1">
-          <legend className="tw-sr-only">
-            {t(locale, "emma.review.csvInputMethod")}
-          </legend>
-          {(["file", "paste"] as const).map((value) => (
-            <Button
-              key={value}
-              variant={method === value ? "secondary" : "ghost"}
-              size="sm"
-              aria-pressed={method === value}
-              disabled={props.isUploading}
-              onClick={() => setMethod(value)}
-            >
-              {t(
-                locale,
-                value === "file"
-                  ? "emma.review.uploadCsv"
-                  : "emma.review.pasteCsv"
-              )}
-            </Button>
-          ))}
-        </fieldset>
         <input
-          hidden={method !== "file"}
           type="file"
           accept=".csv,text/csv,text/plain"
           onChange={handleFileChange}
-          disabled={props.isUploading}
+          disabled={reading || props.isUploading}
           aria-label={t(locale, "emma.review.chooseCsv")}
           aria-describedby={describedBy}
           className="tw-w-full tw-min-w-0 tw-text-sm tw-text-iron-400 file:tw-me-2 file:tw-cursor-pointer file:tw-rounded-lg file:tw-border file:tw-border-solid file:tw-border-iron-700 file:tw-bg-iron-800 file:tw-px-3 file:tw-py-2 file:tw-text-sm file:tw-font-medium file:tw-text-iron-100 hover:file:tw-bg-iron-700"
         />
-        {method === "paste" && (
+        <div className="tw-flex tw-flex-col tw-gap-1.5">
+          <label htmlFor={csvRowsId} className="tw-text-sm tw-font-medium">
+            {t(locale, "emma.review.csvRows")}
+          </label>
           <textarea
-            value={pasteCsv}
-            onChange={(event) => setPasteCsv(event.target.value)}
+            id={csvRowsId}
+            value={draft.content}
+            onChange={(event) =>
+              setDraft({ ...emptyDraft, content: event.target.value })
+            }
             rows={4}
             disabled={props.isUploading}
+            readOnly={reading}
             placeholder="0x…,20"
-            aria-label={t(locale, "emma.review.pasteCsv")}
             aria-describedby={describedBy}
             aria-invalid={Boolean(errorMessage)}
             className="tw-w-full tw-resize-y tw-rounded-lg tw-border tw-border-solid tw-border-iron-700 tw-bg-iron-900 tw-px-3 tw-py-2 tw-font-mono tw-text-base tw-text-iron-50 focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400 sm:tw-text-sm"
           />
-        )}
+        </div>
         <p id={csvHelpId} className="tw-m-0 tw-text-sm tw-text-iron-400">
-          {method === "file"
-            ? t(locale, "emma.review.csvFileHint", { header: CSV_HEADER })
-            : t(locale, "emma.review.csvPasteHint")}
+          {t(locale, "emma.review.csvRowsHint", { header: CSV_HEADER })}
         </p>
         <div>
           <Button

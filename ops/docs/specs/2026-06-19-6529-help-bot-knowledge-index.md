@@ -558,7 +558,9 @@ a submitted or confirmed purchase.
 The EMMA record covers the five fixed collection shortcuts, Memes season
 selection, Intern JPG token IDs, and the manual contract path in Create Snapshots.
 The Review workflow covers the blue phase download controls, finalized counts in
-Prepare distribution, and the separate Distribution Photos row.
+Prepare distribution, and the separate Distribution Photos row. It explains how
+to edit imported artist or team CSV rows, retry loading the photo count, and
+find the file size and external-link icon in the photo preview footer.
 
 The Memes mint-route record covers **Confirm in your wallet**, the expandable
 **Wallet not showing?** instructions, **Mint submitted**, and the

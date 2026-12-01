@@ -83,8 +83,9 @@ The Memes token distribution outputs.
   - each footer group provides upload, view, and CSV download controls for one
     airdrop phase.
   - the row shows wallet and token counts from the current distribution overview.
-  - select **Upload CSV** or **Paste CSV** in the upload dialog. It accepts pasted CSV text or `.csv`, `text/csv`, `text/plain` files up
-    to `10MB`.
+  - choose a CSV file to fill **CSV rows**, or paste rows directly. Edit the
+    rows before uploading. The file picker accepts `.csv`, `text/csv`, and
+    `text/plain` files up to 10 MB.
   - downloaded CSVs include an `address,count` header. File uploads accept
     that header or a headerless CSV. Paste only wallet-and-count data rows.
   - each line must contain exactly one valid Ethereum address and one positive
@@ -106,7 +107,8 @@ The Memes token distribution outputs.
   - if you remove every photo from the draft, the footer shows **Keep at least
     one photo** and disables **Save changes** until you add a photo.
   - selecting a thumbnail opens a larger preview with the full filename. The
-    external-link button opens a saved image in a new tab.
+    footer shows the file size for newly selected files and an external-link
+    icon next to **Back to photos**.
 - `Process and Finalize`:
   - requires a distribution plan, a confirmed token ID, and one phase each
     for 0, 1, and 2. Names like `Phase 1`, `Phase1`, `P 1`, `P1`, and `1`
@@ -144,6 +146,8 @@ The Memes token distribution outputs.
   `Download successful`.
 - Airdrop and photo viewers can show inline loading, empty, or error states
   without leaving `Review`.
+- If the photo count fails to load, choose **Retry** in the **Distribution
+  Photos** row.
 - Reset, upload, process and publish failures show toast or inline errors.
 - A failed process can be retried after correcting its cause. Refresh checks
   the current job before starting another; completed downloads never retry writes.

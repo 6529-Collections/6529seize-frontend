@@ -5,6 +5,7 @@ import { MEMES_CONTRACT } from "@/constants/constants";
 import type { DistributionPhoto } from "@/generated/models/DistributionPhoto";
 import { formatAddress } from "@/helpers/Helpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { formatNumber } from "@/i18n/format";
 import type { SupportedLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/emma";
@@ -24,7 +25,8 @@ const imageTypes = new Set([
   "image/gif",
   "image/webp",
 ]);
-const maxPhotoBytes = 500 * 1024 * 1024;
+const bytesPerMegabyte = 1024 * 1024;
+const maxPhotoBytes = 500 * bytesPerMegabyte;
 const photoTileActionClasses =
   "tw-min-h-7 tw-min-w-0 tw-px-1.5 tw-py-1 tw-text-xs !tw-font-medium tw-shadow-none [@media(pointer:coarse)]:tw-min-h-9";
 
@@ -208,7 +210,6 @@ export function DistributionPhotosViewerModal({
     contract: formatAddress(MEMES_CONTRACT),
     tokenId: confirmedTokenId,
   });
-
   return (
     <ReviewDistributionPlanTableSubscriptionFooterModal
       title={expanded?.name ?? title}
@@ -216,12 +217,15 @@ export function DistributionPhotosViewerModal({
       onClose={expanded ? closePreview : handleClose}
       isDismissable={!isSaving}
       size={expanded ? "xl" : "lg"}
+      compactHeader={expanded !== null}
       bodyTestId="distribution-photos-viewer-modal"
       footer={
         expanded ? (
-          <Button size="sm" variant="secondary" onClick={closePreview}>
-            {t(locale, "emma.review.returnToPhotos")}
-          </Button>
+          <PhotoPreviewFooter
+            photo={expanded}
+            locale={locale}
+            onBack={closePreview}
+          />
         ) : (
           ready && (
             <>
@@ -255,25 +259,15 @@ export function DistributionPhotosViewerModal({
       }
     >
       {expanded ? (
-        <div className="tw-flex tw-flex-col tw-items-end tw-gap-2">
-          <div className="tw-relative tw-h-[min(65dvh,46rem)] tw-w-full">
-            <Image
-              src={expanded.link}
-              alt={expanded.name}
-              fill
-              unoptimized
-              sizes="(max-width: 64rem) 100vw, 64rem"
-              className="tw-object-contain"
-            />
-          </div>
-          {typeof expanded.source === "string" && (
-            <PhotoSourceLink
-              link={expanded.link}
-              label={t(locale, "emma.review.openPhoto", {
-                name: expanded.name,
-              })}
-            />
-          )}
+        <div className="tw-relative tw-h-[min(65dvh,46rem)] tw-w-full">
+          <Image
+            src={expanded.link}
+            alt={expanded.name}
+            fill
+            unoptimized
+            sizes="(max-width: 64rem) 100vw, 64rem"
+            className="tw-object-contain"
+          />
         </div>
       ) : (
         <>
@@ -353,6 +347,45 @@ export function DistributionPhotosViewerModal({
         </>
       )}
     </ReviewDistributionPlanTableSubscriptionFooterModal>
+  );
+}
+
+function PhotoPreviewFooter({
+  photo,
+  locale,
+  onBack,
+}: Readonly<{
+  photo: GalleryPhoto;
+  locale: SupportedLocale;
+  onBack: () => void;
+}>) {
+  const fileSize =
+    typeof photo.source === "string"
+      ? null
+      : formatNumber(locale, photo.source.size / bytesPerMegabyte, {
+          style: "unit",
+          unit: "megabyte",
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2,
+        });
+
+  return (
+    <>
+      {fileSize !== null && (
+        <span className="tw-text-sm tw-tabular-nums tw-text-iron-400">
+          {fileSize}
+        </span>
+      )}
+      <div className="tw-ms-auto tw-flex tw-items-center tw-gap-2">
+        <PhotoSourceLink
+          link={photo.link}
+          label={t(locale, "emma.review.openPhoto", { name: photo.name })}
+        />
+        <Button size="sm" variant="secondary" onClick={onBack}>
+          {t(locale, "emma.review.returnToPhotos")}
+        </Button>
+      </div>
+    </>
   );
 }
 
