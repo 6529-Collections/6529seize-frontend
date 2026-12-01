@@ -107,8 +107,8 @@ The fuller guide lives at `/tools/api/authentication`.
   This applies to API clients as well as the site UI.
 - The snippet expects `token` and `wallet.address` to already exist.
 - The snippet sends no `device_signature`. Since the waves switch-on, that
-  works only in direct messages and waves that stay on 6529.io
-  (`stays_on_site: true`). In a wave that moved to the 6529 Network,
+  works only in direct messages and waves that stay on 6529.io (the API's
+  `stays_on_site` field is a display guide, not a guarantee). In a wave that moved to the 6529 Network,
   `POST /api/drops` without a device signature returns HTTP 403 with
   `code: "DEVICE_SIGNATURE_REQUIRED"`, and the native session login above
   cannot grant a device key, so signing in again does not help. See
