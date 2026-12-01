@@ -118,6 +118,8 @@ describe("effective App PR CI plan", () => {
     "tests/social/profile-rep-edit-sandbox.spec.ts",
     "tests/social/profile-about-sandbox.spec.ts",
     "tests/social/profile-xtdh-sandbox.spec.ts",
+    "tests/social/profile-proxy-sandbox.spec.ts",
+    "components/user/proxy/proxy/list/ProxyActionRowDataMode.tsx",
     "components/user/xtdh/UserPageXtdh.tsx",
     "components/xtdh/received/index.tsx",
     "components/user/user-page-header/about/UserPageHeaderAbout.tsx",

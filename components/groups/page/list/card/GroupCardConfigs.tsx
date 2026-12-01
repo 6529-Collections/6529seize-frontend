@@ -4,7 +4,7 @@ import { useState } from "react";
 import { GroupDescriptionType } from "@/entities/IGroup";
 import type { ApiGroupDescription } from "@/generated/models/ApiGroupDescription";
 import { ApiGroupBeneficiaryGrantMatchMode } from "@/generated/models/ApiGroupBeneficiaryGrantMatchMode";
-import type { ApiGroupFull } from "@/generated/models/ApiGroupFull";
+import type { ApiGroupDetails } from "@/generated/models/ApiGroupDetails";
 import { ApiGroupTdhInclusionStrategy } from "@/generated/models/ApiGroupTdhInclusionStrategy";
 import { ApiXTdhGrantStatus } from "@/generated/models/ApiXTdhGrantStatus";
 import { ApiXTdhGrantTargetTokenMode } from "@/generated/models/ApiXTdhGrantTargetTokenMode";
@@ -61,7 +61,7 @@ export default function GroupCardConfigs({
   group,
   quiet = false,
 }: {
-  readonly group?: ApiGroupFull | undefined;
+  readonly group?: ApiGroupDetails | undefined;
   readonly quiet?: boolean | undefined;
 }) {
   const [nowMs] = useState<number>(() => Date.now());

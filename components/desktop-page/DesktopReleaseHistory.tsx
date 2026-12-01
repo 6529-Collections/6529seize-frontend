@@ -75,7 +75,7 @@ function ReleaseEntry({
           rows={listDesktopReleaseFiles(release).map((entry) =>
             toDesktopFileRow(
               entry,
-              // Only the newest release's files are handed out.
+              // The page links only the newest release's files.
               isNewest ? getDesktopDownloadPath(release, entry.file) : undefined
             )
           )}

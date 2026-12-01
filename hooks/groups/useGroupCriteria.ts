@@ -3,11 +3,12 @@
 import { useCallback } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { QueryKey } from "@/components/react-query-wrapper/ReactQueryWrapper";
-import type { ApiGroupFull } from "@/generated/models/ApiGroupFull";
+import type { ApiGroupDetails } from "@/generated/models/ApiGroupDetails";
 import { commonApiFetch } from "@/services/api/common-api";
+import { fetchGroupById } from "@/services/api/groups-api";
 
 export interface GroupCriteria {
-  readonly group: ApiGroupFull | null;
+  readonly group: ApiGroupDetails | null;
   readonly includedWallets: readonly string[];
   readonly excludedWallets: readonly string[];
 }
@@ -20,11 +21,10 @@ const normalizeWallets = (wallets: readonly string[]): string[] => [
 
 export function useSavedGroup(groupId: string | null) {
   const normalizedGroupId = groupId ?? "";
-  return useQuery<ApiGroupFull>({
+  return useQuery({
     queryKey: [QueryKey.GROUP, normalizedGroupId],
-    queryFn: async ({ signal }) =>
-      await commonApiFetch<ApiGroupFull>({
-        endpoint: `groups/${encodeURIComponent(normalizedGroupId)}`,
+    queryFn: ({ signal }) =>
+      fetchGroupById(normalizedGroupId, {
         errorMode: "structured",
         signal,
       }),

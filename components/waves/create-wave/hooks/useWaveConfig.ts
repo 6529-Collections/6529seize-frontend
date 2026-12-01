@@ -9,7 +9,7 @@ import type {
 import { CreateWaveGroupConfigType, CreateWaveStep } from "@/types/waves.types";
 import { ApiWaveType } from "@/generated/models/ApiWaveType";
 import { Time } from "@/helpers/time";
-import type { ApiGroupFull } from "@/generated/models/ApiGroupFull";
+import type { ApiGroupDetails } from "@/generated/models/ApiGroupDetails";
 import { ApiWaveCreditScope } from "@/generated/models/ApiWaveCreditScope";
 import { ApiWaveCreditType } from "@/generated/models/ApiWaveCreditType";
 import type { ApiWaveCreditNft } from "@/generated/models/ApiWaveCreditNft";
@@ -186,7 +186,7 @@ export function useWaveConfig({
   const [groupValidationErrorVisible, setGroupValidationErrorVisible] =
     useState(false);
 
-  const [groupsCache, setGroupsCache] = useState<Record<string, ApiGroupFull>>(
+  const [groupsCache, setGroupsCache] = useState<Record<string, ApiGroupDetails>>(
     {}
   );
   // Manual privilege choices stay sticky while editing the current Wave type,
@@ -416,7 +416,7 @@ export function useWaveConfig({
     syncPrivilegeGroups = true,
     syncMatchingViewGroups = false,
   }: {
-    readonly group: ApiGroupFull | null;
+    readonly group: ApiGroupDetails | null;
     readonly groupType: CreateWaveGroupConfigType;
     readonly syncPrivilegeGroups?: boolean;
     readonly syncMatchingViewGroups?: boolean;

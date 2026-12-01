@@ -277,7 +277,7 @@ jobs:
             corePlaywrightLanes.push({ lane: "playwright-subscription-status", label: "Subscription status and funding", runner: defaultRunner });
           }
           const waveLinkPreviewRequired = plan.changed_files.some((file) =>
-            /^(?:components\/waves\/list\/WaveItem(?:Wide|Chat|Follow)\.tsx$|tests\/social\/wave-link-preview-sandbox\.spec\.ts$)/.test(file)
+            /^(?:components\/waves\/list\/WaveItem(?:Wide|Chat|Follow)\.tsx$|components\/waves\/drops\/(?:CurationWave(?:Badge|PreviewCard)\.tsx$|WaveCreatorPreview(?:Item|List)\.tsx$|curation-preview\/)|components\/utils\/tooltip\/(?:HoverCard\.tsx|tooltipPositioning\.ts)$|tests\/social\/(?:curation-wave-preview|wave-link-preview)-sandbox\.spec\.ts$)/.test(file)
           );
           if (waveLinkPreviewRequired) {
             corePlaywrightLanes.push({ lane: "playwright-wave-link-preview", label: "Wave link previews desktop and mobile", runner: defaultRunner });
@@ -894,6 +894,18 @@ jobs:
           NODE_OPTIONS: --max-old-space-size=7680
         run: ./bin/6529 run typecheck:tests
 
+      - name: Fetch immutable Museum shadow fixture history
+        if: matrix.lane == 'quality'
+        run: |
+          set -euo pipefail
+          revisions="$(jq -er '[.fixtures[] | .base_sha, .head_sha] | unique | .[]' ops/testing-strategy/museum-release-shadow-evidence.v1.json)"
+          while IFS= read -r revision; do
+            [[ "$revision" =~ ^[0-9a-f]{40}$ ]]
+            if ! git cat-file -e "${revision}^{commit}" 2>/dev/null; then
+              git fetch --no-tags origin "$revision"
+            fi
+          done <<< "$revisions"
+
       # Filesystem reads are invisible to Jest's module dependency graph.
       # Run path-selected contracts even for YAML/JSON-only or deleted inputs.
       - name: Verify filesystem contracts
@@ -1166,7 +1178,7 @@ jobs:
           fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${lines.join("\n")}\n`);
           NODE
 
-      - name: Verify Museum surface registry and source-shell corpus
+      - name: Verify Museum surface registry
         if: startsWith(matrix.lane, 'playwright-museum-')
         run: |
           set -euo pipefail
@@ -1178,12 +1190,10 @@ jobs:
             --changed-from "$base_sha" \
             --changed-to "$head_sha" \
             --output test-results/app-pr-ci/museum-surface-registry/registry.json
-          ./bin/6529 run test:no-coverage --runInBand --runTestsByPath \
-            __tests__/lib/museum/publication/corpusContracts.test.ts
           {
-            echo "## Museum surface registry and source-shell corpus"
+            echo "## Museum surface registry"
             echo
-            echo "Registry and corpus sentinel passed before route-browser qualification."
+            echo "Registry passed before route-browser qualification."
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Restore Next.js build cache

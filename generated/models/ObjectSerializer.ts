@@ -364,6 +364,8 @@ export * from '../models/ApiCurationDropsPage';
 export * from '../models/ApiDecentralizedMediaProtocol';
 export * from '../models/ApiDecentralizedMediaResolution';
 export * from '../models/ApiDefaultCompetition';
+export * from '../models/ApiDelegation';
+export * from '../models/ApiDelegationPage';
 export * from '../models/ApiDeleteEulaConsentRequest';
 export * from '../models/ApiDeleteEulaConsentResponse';
 export * from '../models/ApiDeleteMyWaveChatHistoryResponse';
@@ -376,6 +378,7 @@ export * from '../models/ApiDeviceSignedEvent';
 export * from '../models/ApiDeviceSignedWriteRequest';
 export * from '../models/ApiDistributionAirdropsCsvUploadRequest';
 export * from '../models/ApiDistributionAirdropsUploadResponse';
+export * from '../models/ApiDistributionGitHubPublication';
 export * from '../models/ApiDmDropsUnreadCount';
 export * from '../models/ApiDmUnreadConversationState';
 export * from '../models/ApiDmUnreadSnapshot';
@@ -546,6 +549,7 @@ export * from '../models/ApiGroup';
 export * from '../models/ApiGroupBeneficiaryGrantMatchMode';
 export * from '../models/ApiGroupCicFilter';
 export * from '../models/ApiGroupDescription';
+export * from '../models/ApiGroupDetails';
 export * from '../models/ApiGroupFilterDirection';
 export * from '../models/ApiGroupFull';
 export * from '../models/ApiGroupLevelFilter';
@@ -636,6 +640,11 @@ export * from '../models/ApiMemeCollaborationInviteRequest';
 export * from '../models/ApiMemeCollaborationResponseRequest';
 export * from '../models/ApiMemeCollaborationState';
 export * from '../models/ApiMemeCollaboratorProfile';
+export * from '../models/ApiMemeLab';
+export * from '../models/ApiMemeLabMarketData';
+export * from '../models/ApiMemeLabMedia';
+export * from '../models/ApiMemeLabPage';
+export * from '../models/ApiMemeLabStats';
 export * from '../models/ApiMemesExtendedData';
 export * from '../models/ApiMemesExtendedDataPage';
 export * from '../models/ApiMemesMintStat';
@@ -884,6 +893,8 @@ export * from '../models/ApiVotingCreditReleaseReason';
 export * from '../models/ApiWallet';
 export * from '../models/ApiWalletAggregatedActivity';
 export * from '../models/ApiWalletAggregatedActivityMemes';
+export * from '../models/ApiWalletDelegation';
+export * from '../models/ApiWalletDelegationPage';
 export * from '../models/ApiWalletDistributionAllocation';
 export * from '../models/ApiWalletDistributionAllocations';
 export * from '../models/ApiWalletOwnerBalance';
@@ -1411,6 +1422,8 @@ import { ApiCurationDropsPage } from '../models/ApiCurationDropsPage';
 import { ApiDecentralizedMediaProtocol } from '../models/ApiDecentralizedMediaProtocol';
 import { ApiDecentralizedMediaResolution          } from '../models/ApiDecentralizedMediaResolution';
 import { ApiDefaultCompetition } from '../models/ApiDefaultCompetition';
+import { ApiDelegation } from '../models/ApiDelegation';
+import { ApiDelegationPage } from '../models/ApiDelegationPage';
 import { ApiDeleteEulaConsentRequest } from '../models/ApiDeleteEulaConsentRequest';
 import { ApiDeleteEulaConsentResponse } from '../models/ApiDeleteEulaConsentResponse';
 import { ApiDeleteMyWaveChatHistoryResponse } from '../models/ApiDeleteMyWaveChatHistoryResponse';
@@ -1423,6 +1436,7 @@ import { ApiDeviceSignedEvent } from '../models/ApiDeviceSignedEvent';
 import { ApiDeviceSignedWriteRequest } from '../models/ApiDeviceSignedWriteRequest';
 import { ApiDistributionAirdropsCsvUploadRequest } from '../models/ApiDistributionAirdropsCsvUploadRequest';
 import { ApiDistributionAirdropsUploadResponse } from '../models/ApiDistributionAirdropsUploadResponse';
+import { ApiDistributionGitHubPublication } from '../models/ApiDistributionGitHubPublication';
 import { ApiDmDropsUnreadCount } from '../models/ApiDmDropsUnreadCount';
 import { ApiDmUnreadConversationState } from '../models/ApiDmUnreadConversationState';
 import { ApiDmUnreadSnapshot } from '../models/ApiDmUnreadSnapshot';
@@ -1593,6 +1607,7 @@ import { ApiGroup } from '../models/ApiGroup';
 import { ApiGroupBeneficiaryGrantMatchMode } from '../models/ApiGroupBeneficiaryGrantMatchMode';
 import { ApiGroupCicFilter     } from '../models/ApiGroupCicFilter';
 import { ApiGroupDescription             } from '../models/ApiGroupDescription';
+import { ApiGroupDetails } from '../models/ApiGroupDetails';
 import { ApiGroupFilterDirection } from '../models/ApiGroupFilterDirection';
 import { ApiGroupFull } from '../models/ApiGroupFull';
 import { ApiGroupLevelFilter } from '../models/ApiGroupLevelFilter';
@@ -1683,6 +1698,11 @@ import { ApiMemeCollaborationInviteRequest } from '../models/ApiMemeCollaboratio
 import { ApiMemeCollaborationResponseRequest, ApiMemeCollaborationResponseRequestActionEnum      } from '../models/ApiMemeCollaborationResponseRequest';
 import { ApiMemeCollaborationState } from '../models/ApiMemeCollaborationState';
 import { ApiMemeCollaboratorProfile } from '../models/ApiMemeCollaboratorProfile';
+import { ApiMemeLab       , ApiMemeLabTokenTypeEnum             } from '../models/ApiMemeLab';
+import { ApiMemeLabMarketData } from '../models/ApiMemeLabMarketData';
+import { ApiMemeLabMedia } from '../models/ApiMemeLabMedia';
+import { ApiMemeLabPage } from '../models/ApiMemeLabPage';
+import { ApiMemeLabStats } from '../models/ApiMemeLabStats';
 import { ApiMemesExtendedData                                   , ApiMemesExtendedDataTokenTypeEnum                               } from '../models/ApiMemesExtendedData';
 import { ApiMemesExtendedDataPage } from '../models/ApiMemesExtendedDataPage';
 import { ApiMemesMintStat } from '../models/ApiMemesMintStat';
@@ -1931,6 +1951,8 @@ import { ApiVotingCreditReleaseReason } from '../models/ApiVotingCreditReleaseRe
 import { ApiWallet } from '../models/ApiWallet';
 import { ApiWalletAggregatedActivity } from '../models/ApiWalletAggregatedActivity';
 import { ApiWalletAggregatedActivityMemes } from '../models/ApiWalletAggregatedActivityMemes';
+import { ApiWalletDelegation } from '../models/ApiWalletDelegation';
+import { ApiWalletDelegationPage } from '../models/ApiWalletDelegationPage';
 import { ApiWalletDistributionAllocation, ApiWalletDistributionAllocationPhaseEnum     } from '../models/ApiWalletDistributionAllocation';
 import { ApiWalletDistributionAllocations } from '../models/ApiWalletDistributionAllocations';
 import { ApiWalletOwnerBalance } from '../models/ApiWalletOwnerBalance';
@@ -2300,6 +2322,7 @@ let enumsMap: Set<string> = new Set<string>([
     "ApiMediaUploadPurpose",
     "ApiMemeCollaborationInvitationStatusEnum",
     "ApiMemeCollaborationResponseRequestActionEnum",
+    "ApiMemeLabTokenTypeEnum",
     "ApiMemesExtendedDataTokenTypeEnum",
     "ApiModeratedProfileStatus",
     "ApiModerationAction",
@@ -2752,6 +2775,8 @@ let typeMap: {[index: string]: any} = {
     "ApiCurationDropsPage": ApiCurationDropsPage,
     "ApiDecentralizedMediaResolution": ApiDecentralizedMediaResolution,
     "ApiDefaultCompetition": ApiDefaultCompetition,
+    "ApiDelegation": ApiDelegation,
+    "ApiDelegationPage": ApiDelegationPage,
     "ApiDeleteEulaConsentRequest": ApiDeleteEulaConsentRequest,
     "ApiDeleteEulaConsentResponse": ApiDeleteEulaConsentResponse,
     "ApiDeleteMyWaveChatHistoryResponse": ApiDeleteMyWaveChatHistoryResponse,
@@ -2764,6 +2789,7 @@ let typeMap: {[index: string]: any} = {
     "ApiDeviceSignedWriteRequest": ApiDeviceSignedWriteRequest,
     "ApiDistributionAirdropsCsvUploadRequest": ApiDistributionAirdropsCsvUploadRequest,
     "ApiDistributionAirdropsUploadResponse": ApiDistributionAirdropsUploadResponse,
+    "ApiDistributionGitHubPublication": ApiDistributionGitHubPublication,
     "ApiDmDropsUnreadCount": ApiDmDropsUnreadCount,
     "ApiDmUnreadConversationState": ApiDmUnreadConversationState,
     "ApiDmUnreadSnapshot": ApiDmUnreadSnapshot,
@@ -2921,6 +2947,7 @@ let typeMap: {[index: string]: any} = {
     "ApiGroup": ApiGroup,
     "ApiGroupCicFilter": ApiGroupCicFilter,
     "ApiGroupDescription": ApiGroupDescription,
+    "ApiGroupDetails": ApiGroupDetails,
     "ApiGroupFull": ApiGroupFull,
     "ApiGroupLevelFilter": ApiGroupLevelFilter,
     "ApiGroupMembersPreviewRequest": ApiGroupMembersPreviewRequest,
@@ -3003,6 +3030,11 @@ let typeMap: {[index: string]: any} = {
     "ApiMemeCollaborationResponseRequest": ApiMemeCollaborationResponseRequest,
     "ApiMemeCollaborationState": ApiMemeCollaborationState,
     "ApiMemeCollaboratorProfile": ApiMemeCollaboratorProfile,
+    "ApiMemeLab": ApiMemeLab,
+    "ApiMemeLabMarketData": ApiMemeLabMarketData,
+    "ApiMemeLabMedia": ApiMemeLabMedia,
+    "ApiMemeLabPage": ApiMemeLabPage,
+    "ApiMemeLabStats": ApiMemeLabStats,
     "ApiMemesExtendedData": ApiMemesExtendedData,
     "ApiMemesExtendedDataPage": ApiMemesExtendedDataPage,
     "ApiMemesMintStat": ApiMemesMintStat,
@@ -3229,6 +3261,8 @@ let typeMap: {[index: string]: any} = {
     "ApiWallet": ApiWallet,
     "ApiWalletAggregatedActivity": ApiWalletAggregatedActivity,
     "ApiWalletAggregatedActivityMemes": ApiWalletAggregatedActivityMemes,
+    "ApiWalletDelegation": ApiWalletDelegation,
+    "ApiWalletDelegationPage": ApiWalletDelegationPage,
     "ApiWalletDistributionAllocation": ApiWalletDistributionAllocation,
     "ApiWalletDistributionAllocations": ApiWalletDistributionAllocations,
     "ApiWalletOwnerBalance": ApiWalletOwnerBalance,

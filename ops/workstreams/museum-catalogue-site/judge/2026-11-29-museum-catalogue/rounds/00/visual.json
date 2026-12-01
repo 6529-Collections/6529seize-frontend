@@ -1,0 +1,810 @@
+{
+  "rubric_version": "fe-polish-judge/2.0",
+  "candidate": "d9c9555a81",
+  "lens": "visual",
+  "coverage": [
+    {
+      "route": "/museum/network",
+      "state": "default",
+      "viewport": "1440x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/home-1440x1000-full.png"
+    },
+    {
+      "route": "/museum/network",
+      "state": "default",
+      "viewport": "820x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/home-820x1000-full.png"
+    },
+    {
+      "route": "/museum/network",
+      "state": "default",
+      "viewport": "390x844",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/home-390x844-full.png"
+    },
+    {
+      "route": "/museum/network/collection",
+      "state": "default",
+      "viewport": "1440x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/collection-1440x1000-full.png"
+    },
+    {
+      "route": "/museum/network/collection",
+      "state": "default",
+      "viewport": "820x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/collection-820x1000-full.png"
+    },
+    {
+      "route": "/museum/network/collection",
+      "state": "default",
+      "viewport": "390x844",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/collection-390x844-full.png"
+    },
+    {
+      "route": "/museum/network/works/6529NM-W-0029",
+      "state": "default",
+      "viewport": "1440x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/work-molnar-1440x1000-full.png"
+    },
+    {
+      "route": "/museum/network/works/6529NM-W-0029",
+      "state": "default",
+      "viewport": "820x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/work-molnar-820x1000-full.png"
+    },
+    {
+      "route": "/museum/network/works/6529NM-W-0029",
+      "state": "default",
+      "viewport": "390x844",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/work-molnar-390x844-full.png"
+    },
+    {
+      "route": "/museum/network/works/6529NM-W-0024",
+      "state": "default",
+      "viewport": "1440x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/work-magnum-1440x1000-full.png"
+    },
+    {
+      "route": "/museum/network/works/6529NM-W-0024",
+      "state": "default",
+      "viewport": "820x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/work-magnum-820x1000-full.png"
+    },
+    {
+      "route": "/museum/network/works/6529NM-W-0024",
+      "state": "default",
+      "viewport": "390x844",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/work-magnum-390x844-full.png"
+    },
+    {
+      "route": "/museum/network/works/6529NM-W-0001",
+      "state": "default",
+      "viewport": "1440x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/work-reas-1440x1000-full.png"
+    },
+    {
+      "route": "/museum/network/works/6529NM-W-0001",
+      "state": "default",
+      "viewport": "820x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/work-reas-820x1000-full.png"
+    },
+    {
+      "route": "/museum/network/works/6529NM-W-0001",
+      "state": "default",
+      "viewport": "390x844",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/work-reas-390x844-full.png"
+    },
+    {
+      "route": "/museum/network/works/6529NM-W-0008",
+      "state": "default",
+      "viewport": "1440x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/work-keys-1440x1000-full.png"
+    },
+    {
+      "route": "/museum/network/works/6529NM-W-0008",
+      "state": "default",
+      "viewport": "820x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/work-keys-820x1000-full.png"
+    },
+    {
+      "route": "/museum/network/works/6529NM-W-0008",
+      "state": "default",
+      "viewport": "390x844",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/work-keys-390x844-full.png"
+    },
+    {
+      "route": "/museum/network/artists",
+      "state": "default",
+      "viewport": "1440x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/artists-1440x1000-full.png"
+    },
+    {
+      "route": "/museum/network/artists",
+      "state": "default",
+      "viewport": "820x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/artists-820x1000-full.png"
+    },
+    {
+      "route": "/museum/network/artists",
+      "state": "default",
+      "viewport": "390x844",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/artists-390x844-full.png"
+    },
+    {
+      "route": "/museum/network/artists/casey-reas",
+      "state": "default",
+      "viewport": "1440x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/artist-reas-1440x1000-full.png"
+    },
+    {
+      "route": "/museum/network/artists/casey-reas",
+      "state": "default",
+      "viewport": "820x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/artist-reas-820x1000-full.png"
+    },
+    {
+      "route": "/museum/network/artists/casey-reas",
+      "state": "default",
+      "viewport": "390x844",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/artist-reas-390x844-full.png"
+    },
+    {
+      "route": "/museum/network/organizations/magnum-photos",
+      "state": "default",
+      "viewport": "1440x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/org-magnum-1440x1000-full.png"
+    },
+    {
+      "route": "/museum/network/organizations/magnum-photos",
+      "state": "default",
+      "viewport": "820x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/org-magnum-820x1000-full.png"
+    },
+    {
+      "route": "/museum/network/organizations/magnum-photos",
+      "state": "default",
+      "viewport": "390x844",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/org-magnum-390x844-full.png"
+    },
+    {
+      "route": "/museum/network/acquisitions",
+      "state": "default",
+      "viewport": "1440x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/acquisitions-1440x1000-full.png"
+    },
+    {
+      "route": "/museum/network/acquisitions",
+      "state": "default",
+      "viewport": "820x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/acquisitions-820x1000-full.png"
+    },
+    {
+      "route": "/museum/network/acquisitions",
+      "state": "default",
+      "viewport": "390x844",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/acquisitions-390x844-full.png"
+    },
+    {
+      "route": "/museum/network/acquisitions/the-system-in-seven-states",
+      "state": "default",
+      "viewport": "1440x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/acquisition-reas-1440x1000-full.png"
+    },
+    {
+      "route": "/museum/network/acquisitions/the-system-in-seven-states",
+      "state": "default",
+      "viewport": "820x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/acquisition-reas-820x1000-full.png"
+    },
+    {
+      "route": "/museum/network/acquisitions/the-system-in-seven-states",
+      "state": "default",
+      "viewport": "390x844",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/acquisition-reas-390x844-full.png"
+    },
+    {
+      "route": "/museum/network/acquisitions/keys-and-gates",
+      "state": "default",
+      "viewport": "1440x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/acquisition-keys-1440x1000-full.png"
+    },
+    {
+      "route": "/museum/network/acquisitions/keys-and-gates",
+      "state": "default",
+      "viewport": "820x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/acquisition-keys-820x1000-full.png"
+    },
+    {
+      "route": "/museum/network/acquisitions/keys-and-gates",
+      "state": "default",
+      "viewport": "390x844",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/acquisition-keys-390x844-full.png"
+    },
+    {
+      "route": "/museum/network/series/century",
+      "state": "default",
+      "viewport": "1440x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/series-century-1440x1000-full.png"
+    },
+    {
+      "route": "/museum/network/series/century",
+      "state": "default",
+      "viewport": "820x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/series-century-820x1000-full.png"
+    },
+    {
+      "route": "/museum/network/series/century",
+      "state": "default",
+      "viewport": "390x844",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/series-century-390x844-full.png"
+    },
+    {
+      "route": "/museum/network/decisions",
+      "state": "default",
+      "viewport": "1440x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/decisions-1440x1000-full.png"
+    },
+    {
+      "route": "/museum/network/decisions",
+      "state": "default",
+      "viewport": "820x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/decisions-820x1000-full.png"
+    },
+    {
+      "route": "/museum/network/decisions",
+      "state": "default",
+      "viewport": "390x844",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/decisions-390x844-full.png"
+    },
+    {
+      "route": "/museum/network/decisions/1276093",
+      "state": "default",
+      "viewport": "1440x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/decision-magnum-1440x1000-full.png"
+    },
+    {
+      "route": "/museum/network/decisions/1276093",
+      "state": "default",
+      "viewport": "820x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/decision-magnum-820x1000-full.png"
+    },
+    {
+      "route": "/museum/network/decisions/1276093",
+      "state": "default",
+      "viewport": "390x844",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/decision-magnum-390x844-full.png"
+    },
+    {
+      "route": "/museum/network/policies/donation-acceptance",
+      "state": "default",
+      "viewport": "1440x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/policy-1440x1000-full.png"
+    },
+    {
+      "route": "/museum/network/policies/donation-acceptance",
+      "state": "default",
+      "viewport": "820x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/policy-820x1000-full.png"
+    },
+    {
+      "route": "/museum/network/policies/donation-acceptance",
+      "state": "default",
+      "viewport": "390x844",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/policy-390x844-full.png"
+    },
+    {
+      "route": "/museum/network/essays",
+      "state": "default",
+      "viewport": "1440x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/essays-1440x1000-full.png"
+    },
+    {
+      "route": "/museum/network/essays",
+      "state": "default",
+      "viewport": "820x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/essays-820x1000-full.png"
+    },
+    {
+      "route": "/museum/network/essays",
+      "state": "default",
+      "viewport": "390x844",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/essays-390x844-full.png"
+    },
+    {
+      "route": "/museum/network/essays/a-field-of-practice",
+      "state": "default",
+      "viewport": "1440x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/essay-1440x1000-full.png"
+    },
+    {
+      "route": "/museum/network/essays/a-field-of-practice",
+      "state": "default",
+      "viewport": "820x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/essay-820x1000-full.png"
+    },
+    {
+      "route": "/museum/network/essays/a-field-of-practice",
+      "state": "default",
+      "viewport": "390x844",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/essay-390x844-full.png"
+    },
+    {
+      "route": "/museum/network/about",
+      "state": "default",
+      "viewport": "1440x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/about-1440x1000-full.png"
+    },
+    {
+      "route": "/museum/network/about",
+      "state": "default",
+      "viewport": "820x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/about-820x1000-full.png"
+    },
+    {
+      "route": "/museum/network/about",
+      "state": "default",
+      "viewport": "390x844",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/about-390x844-full.png"
+    },
+    {
+      "route": "/museum/network/search?q=reas",
+      "state": "default",
+      "viewport": "1440x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/search-1440x1000-full.png"
+    },
+    {
+      "route": "/museum/network/search?q=reas",
+      "state": "default",
+      "viewport": "820x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/search-820x1000-full.png"
+    },
+    {
+      "route": "/museum/network/search?q=reas",
+      "state": "default",
+      "viewport": "390x844",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/search-390x844-full.png"
+    },
+    {
+      "route": "/museum/network",
+      "state": "registry-unavailable",
+      "viewport": "1440x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/home-registry-unavailable-1440x1000-full.png"
+    },
+    {
+      "route": "/museum/network",
+      "state": "registry-unavailable",
+      "viewport": "820x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/home-registry-unavailable-820x1000-full.png"
+    },
+    {
+      "route": "/museum/network",
+      "state": "registry-unavailable",
+      "viewport": "390x844",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/home-registry-unavailable-390x844-full.png"
+    },
+    {
+      "route": "/museum/network/works/6529NM-W-0024",
+      "state": "image-unavailable",
+      "viewport": "1440x1000",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/work-magnum-image-unavailable-1440x1000-full.png"
+    },
+    {
+      "route": "/museum/network/works/6529NM-W-0024",
+      "state": "image-unavailable",
+      "viewport": "390x844",
+      "locale": "en-US",
+      "status": "verified",
+      "evidence": "evidence/work-magnum-image-unavailable-390x844-full.png"
+    }
+  ],
+  "dimensions": {
+    "J02": {
+      "score": 7.5,
+      "evidence": [
+        "evidence/artist-reas-1440x1000-full.png",
+        "evidence/series-century-1440x1000-full.png",
+        "evidence/org-magnum-1440x1000-full.png",
+        "evidence/home-1440x1000-03.png"
+      ],
+      "findings": ["V-005", "V-006"],
+      "note": "Section nav, breadcrumbs and relation tables are sound, but the roughly 13,000-word artist study and the long series and acquisition texts have no contents list, and relations and works are buried below them (the series page shows its works only at the very bottom)."
+    },
+    "J03": {
+      "score": 7,
+      "evidence": [
+        "evidence/collection-1440x1000-01.png",
+        "evidence/artist-reas-1440x1000-01.png",
+        "evidence/acquisition-reas-1440x1000-01.png",
+        "evidence/work-keys-1440x1000-02.png"
+      ],
+      "findings": ["V-002", "V-004"],
+      "note": "Art leads on work pages, but the Collection, artist, acquisition and series grids open on rows of empty grey squares (the seven Reas works), and record headings render at the same 24px as the page's own section headings."
+    },
+    "J04": {
+      "score": 8,
+      "evidence": [
+        "evidence/contact-sheet-1440x1000.png",
+        "evidence/home-1440x1000-03.png",
+        "evidence/home-1440x1000-04.png",
+        "evidence/decisions-1440x1000-full.png"
+      ],
+      "findings": ["V-002", "V-003"],
+      "note": "Restrained, dark, iron-and-primary, with a mechanism diagram instead of decoration; held back by blank panels that read as missing images and by two page shells and two framed-panel radii across the section."
+    },
+    "J05": {
+      "score": 7.5,
+      "evidence": [
+        "evidence/artists-1440x1000-full.png",
+        "evidence/artists-390x844-full.png"
+      ],
+      "findings": ["V-008"],
+      "note": "Grids, decision lists and the Record table are dense enough, but the Artists index spends 3,464 px at 1440 on 23 names in 15 mostly one- or two-name letter sections."
+    },
+    "J06": {
+      "score": 7.5,
+      "evidence": [
+        "evidence/work-molnar-1440x1000-full.png",
+        "evidence/work-magnum-1440x1000-full.png",
+        "evidence/essay-1440x1000-01.png",
+        "evidence/collection-1440x1000-01.png"
+      ],
+      "findings": ["V-003", "V-004"],
+      "note": "Consistent type roles and status chips; specific defects: two content edges and H1 scales across routes, a Record table with two value columns, and media controls that change position, icon and label between work pages."
+    },
+    "J08": {
+      "score": 7.5,
+      "evidence": [
+        "evidence/interaction-collection-filter-1440x1000.png",
+        "evidence/interaction-home-verify-1440x1000.png",
+        "evidence/interaction-home-path-open-call-1440x1000.png",
+        "evidence/interaction-work-full-screen-1440x1000.png"
+      ],
+      "findings": ["V-006"],
+      "note": "Filters (7 of 29 works, All works reset), Verify (Stop, result, Verify again) and the viewer (zoom, fit, Escape) work; the Paths graphic's work thumbnails only switch the path, '+7 more works' opens the unfiltered Collection, and home list links have no visible affordance."
+    },
+    "J09": {
+      "score": 6.5,
+      "evidence": [
+        "evidence/work-magnum-image-unavailable-1440x1000-full.png",
+        "evidence/work-magnum-image-mismatch-1440x1000-01.png",
+        "evidence/home-registry-unavailable-1440x1000-full.png",
+        "evidence/interaction-home-path-open-call-1440x1000.png"
+      ],
+      "findings": ["V-001", "V-002"],
+      "note": "Registry-unavailable is calm with Try again, and Verify failure reads 'The registry could not be read.'; but a failed or mismatched image is a silent blank frame identical to loading, and works without a still are permanent blank squares."
+    },
+    "J10": {
+      "score": 7.5,
+      "evidence": [
+        "evidence/collection-390x844-01.png",
+        "evidence/interaction-work-full-screen-390x844.png",
+        "evidence/home-390x844-01.png",
+        "evidence/essay-390x844-01.png"
+      ],
+      "findings": ["V-007", "V-003"],
+      "note": "No overflow at any width and the Paths graphic turns vertical; at 390 the Museum header takes 225 px, the Collection filters push the first work below two screens, and the viewer caption truncates to 'Davi…'."
+    },
+    "J11": {
+      "score": 8.5,
+      "evidence": [
+        "evidence/automated-checks.json",
+        "evidence/states-and-interactions.json"
+      ],
+      "findings": [],
+      "note": "Production build; frames reserve each image's ratio so verified images arrive without layout shift, cards lazy-load, and Verify finished 589 records in 2-4 s with progress and Stop."
+    },
+    "J13": {
+      "score": 8.5,
+      "evidence": [
+        "evidence/interaction-home-verify-1440x1000.png",
+        "evidence/home-1440x1000-04.png",
+        "evidence/work-molnar-1440x1000-04.png"
+      ],
+      "findings": ["V-010"],
+      "note": "No wallet prompt anywhere; Sepolia is named as a test network at every mention, the registry address is checksummed, Verify explains itself before running; Record labels (Subject, Digest, CID, Release) are unexplained but sit last."
+    }
+  },
+  "checks": {
+    "S1": "pass",
+    "S2": "pass",
+    "S3": "pass",
+    "S4": "pass",
+    "S5": "pass",
+    "S6": "pass"
+  },
+  "findings": [
+    {
+      "id": "V-001",
+      "targets": ["J09"],
+      "severity": "P1",
+      "status": "open",
+      "where": "/museum/network/works/6529NM-W-0024 · image-unavailable (and the extra image-mismatch capture) · 1440x1000, 390x844 · en-US",
+      "evidence": "evidence/work-magnum-image-unavailable-1440x1000-full.png",
+      "observation": "When every IPFS request for the image fails, the principal image is replaced by an empty iron-950 rectangle of about 544 x 820 px with no text; the mismatch capture (evidence/work-magnum-image-mismatch-1440x1000-01.png) renders the same empty frame. The page text differs from the default state only by the missing 'Full screen' button (evidence/text/work-magnum-image-unavailable-1440x1000.txt). The same empty frame is what a visitor sees while the image is still being fetched and checked, so loading, unavailable and failed-check are one indistinguishable state, and it never resolves.",
+      "consequence": "A visitor cannot tell whether the photograph is loading, missing, or was withheld because it failed its integrity check, and has no retry. On a site whose premise is that every record checks against the chain, a failed check is the most important thing to say, and the page says nothing.",
+      "change": "Give the hero and card frames three visible states inside the reserved frame: loading (a quiet skeleton, static under reduced motion); unavailable (one line plus a Try again button, e.g. 'The image could not be loaded from IPFS.'); and failed check (a distinct line, e.g. 'This file did not match its recorded fingerprint, so it is not shown.', with a link to the Record section). Cards get a one-line version. Copy goes through i18n message keys.",
+      "acceptance_check": "With image requests failing, the work page frame keeps its proportions and shows a visible message and a working Try again within the load timeout; with mismatched bytes it shows the distinct failed-check message; neither state is a blank frame, and both wrap inside the frame at 390 px.",
+      "admission": "baseline",
+      "reopen_reason": null
+    },
+    {
+      "id": "V-002",
+      "targets": ["J03", "J04"],
+      "severity": "P2",
+      "status": "open",
+      "where": "/museum/network/collection, /museum/network/artists/casey-reas, /museum/network/acquisitions/the-system-in-seven-states, /museum/network/series/century, /museum/network/acquisitions · default · all viewports · en-US",
+      "evidence": "evidence/collection-1440x1000-01.png",
+      "observation": "The seven Casey Reas works have no still, and every grid draws them as empty grey squares with a ring: the whole first row and half the second row of the Collection at 1440 (the first two rows at 390, evidence/collection-390x844-02.png), all seven tiles under 'Works in the Collection' on the artist page (evidence/artist-reas-1440x1000-01.png), all of 'Works' on the acquisition page (evidence/acquisition-reas-1440x1000-01.png), and the series works (evidence/series-century-1440x1000-full.png). The System in Seven States card on the Acquisitions index has no thumbnails at all. The work page itself renders the live generator (evidence/work-reas-1440x1000-01.png), so the art is available to the frontend. (The curatorial lens owns M1; this finding covers composition and hierarchy.)",
+      "consequence": "The Museum's main browse surface and its first artist page open on rows of empty boxes, which read as broken images and push the first visible artwork below the fold.",
+      "change": "Give every work card a visual: for a live generative work, mount its sandboxed live frame in the card when it scrolls near (paused or a single frame under reduced motion), or use a recorded still when one exists; only if neither is possible, show a designed placeholder that names what the work is, e.g. 'Live software, shown on the work page' (via i18n), never an empty frame.",
+      "acceptance_check": "At 1440, 820 and 390, no work card on the Collection, artist, acquisition or series pages is an empty frame; the Collection's first row at 1440 shows artwork or a labeled placeholder in every card.",
+      "admission": "baseline",
+      "reopen_reason": null
+    },
+    {
+      "id": "V-003",
+      "targets": ["J06", "J04", "J10"],
+      "severity": "P2",
+      "status": "open",
+      "where": "/museum/network/decisions, /decisions/1276093, /policies/donation-acceptance, /essays, /essays/a-field-of-practice, /about · default · all viewports · en-US",
+      "evidence": "evidence/decisions-1440x1000-full.png",
+      "observation": "These six routes nest the Museum page column twice: at 1440 their breadcrumb and H1 start at x≈202 and y≈218 while the Museum header title, the footer and every other route start at x=170 and y≈162 (compare evidence/collection-1440x1000-01.png with evidence/essay-1440x1000-01.png); at 390 the gutter doubles to 32 px against the header's 16 px (evidence/essay-390x844-01.png, evidence/policy-390x844-01.png). Their H1 is 36 px against 48 px on Collection, Artists and Acquisitions. Framed surfaces also disagree: the home 6529 Provenance panel has square corners while the Acquisitions cards are tw-rounded-xl.",
+      "consequence": "The content edge and title scale jump as a visitor moves between sections, so half the Museum looks like a different template, and 390 px readers lose 8% of the line width.",
+      "change": "Render those routes in the single page column used by the other routes, use one H1 scale per template role, and give the Provenance panel the standard tw-rounded-xl framed-surface radius (or record why it differs).",
+      "acceptance_check": "On all 20 routes the breadcrumb and H1 left edges align with the header title (x=170 at 1440, x=16 at 390) and start at the same height; index and detail H1s share one size per role; framed panels share one radius.",
+      "admission": "baseline",
+      "reopen_reason": null
+    },
+    {
+      "id": "V-004",
+      "targets": ["J06", "J03"],
+      "severity": "P2",
+      "status": "open",
+      "where": "/museum/network/works/6529NM-W-0029, -0024, -0001, -0008 · default · 1440x1000, 820x1000 · en-US",
+      "evidence": "evidence/work-molnar-1440x1000-full.png",
+      "observation": "Media controls change between work pages: on still images 'Full screen' (with icon) sits right-aligned at the page edge (x 1223-1350) below a centered image that ends at x=1032 or 1170, detached from it (evidence/work-magnum-1440x1000-full.png, evidence/home-1440x1000-02.png); on the live work 'Full screen' has no icon and sits at the left beside 'Generator page' (evidence/work-reas-1440x1000-02.png); on the Molnár page the same destination is called 'Live view', is a lone left-aligned link and opens artblocks.io in the same tab. In the Record section, Rights and Token values sit at x≈386 while Registry to CID values sit at x≈338 (evidence/work-molnar-1440x1000-03.png, -04.png). In the record body, the page's 'About the work' (H2) and the record's own headings such as 'Object data' and 'Caption' (H3) are all 24 px/600, so on Take the Key! an empty 'About the work' is followed by an equal-weight 'Object data' (evidence/work-keys-1440x1000-02.png).",
+      "consequence": "Visitors have to relearn where the view controls are on each work, a control floats in empty space away from the image it acts on, and the Record and catalogue text look unaligned and flat.",
+      "change": "One media toolbar directly under the image, aligned to the image's own left or right edge, with the same order, icons and labels for still and live works (for example 'Full screen' and 'Live view', the latter marked as opening an external site); one label/value grid for the whole Record section; render headings inside 'About the work' one step smaller than the section heading.",
+      "acceptance_check": "On the four work pages at 1440 the controls align to the image edge and use the same labels and icons; every Record row shares one value column; within 'About the work' subsection headings render smaller than the section heading.",
+      "admission": "baseline",
+      "reopen_reason": null
+    },
+    {
+      "id": "V-005",
+      "targets": ["J02"],
+      "severity": "P2",
+      "status": "open",
+      "where": "/museum/network/artists/casey-reas, /museum/network/series/century, /museum/network/acquisitions/the-system-in-seven-states, /museum/network/organizations/magnum-photos · default · all viewports · en-US",
+      "evidence": "evidence/artist-reas-1440x1000-full.png",
+      "observation": "The artist study runs about 13,000 words in 17 numbered sections with no contents list, making the page 37,805 px tall at 1440 and 73,944 px at 390 (evidence/automated-checks.json); its Series links come only after the study and notes. The CENTURY series page shows its works only at the very bottom, after an essay of about 3,000 words (evidence/series-century-1440x1000-full.png), the reverse of the artist page, which shows works first. The acquisition page's essay (the page holds about 6,000 words) also has no contents. The Magnum Photos page ends in two Record blocks, the second headed only 'Magnum Photos' (evidence/org-magnum-1440x1000-03.png). The essay template already renders a Contents line (evidence/essay-1440x1000-01.png), so the pattern exists.",
+      "consequence": "A visitor cannot see the shape of a long study, jump to a section, or reach the related series and works without scrolling through tens of thousands of pixels, and the same relation sits in different places on sibling templates.",
+      "change": "Add an in-page contents list built from the text's headings on artist, organization, series, acquisition and policy pages when a text has four or more sections; place works and relation lists (series, acquisitions) before the long text on both artist and series templates; label the second Record block for what it is (for example 'Study record', via i18n).",
+      "acceptance_check": "On artist-reas, series-century and acquisition-reas a contents list appears above the long text and each entry jumps to its section; Series links and works appear above the study; the series page shows its works before the essay.",
+      "admission": "baseline",
+      "reopen_reason": null
+    },
+    {
+      "id": "V-006",
+      "targets": ["J08", "J02"],
+      "severity": "P2",
+      "status": "open",
+      "where": "/museum/network · default · 1440x1000, 390x844 · en-US",
+      "evidence": "evidence/interaction-home-path-open-call-1440x1000.png",
+      "observation": "In 'Paths into the Collection' each thumbnail is a button named for a single work (for example 'David Seymour, Patrolling the border…, 1952') that only switches the selected path; '+7 more works' and '+8 more works' link to the unfiltered Collection of 29 works. Selecting Open call shows 'Keys and Gates' over an empty fact list, so the panel ends in blank space. The acquisition titles in that panel, the artist names under 'Artists' and the rows under 'Latest decisions' are links styled as plain white text with no underline until hover (evidence/home-1440x1000-02.png, evidence/home-1440x1000-05.png), unlike the primary-300 list links on every other route.",
+      "consequence": "A visitor who clicks a work in the graphic does not reach it, '+7 more works' does not show those seven, and on touch, where there is no hover, the home page's lists do not look clickable.",
+      "change": "Make each thumbnail a link to its work and keep path selection on the path label and line; point '+N more works' at a Collection view of exactly those works (add a path filter, or use the acquisition filter when the path has one acquisition); show one fact line for an acquisition with no decision yet (its status and work count, via i18n); give home list links the same persistent affordance as the Museum's other list links.",
+      "acceptance_check": "Clicking a thumbnail opens that work; '+7 more works' lands on a view listing exactly the Gift works; the Open call panel shows at least one line under Keys and Gates; the home artist and decision links are distinguishable from body text without hover at 390 px.",
+      "admission": "baseline",
+      "reopen_reason": null
+    },
+    {
+      "id": "V-007",
+      "targets": ["J10"],
+      "severity": "P2",
+      "status": "open",
+      "where": "all routes; /museum/network/collection; work full-screen view · default · 390x844 · en-US",
+      "evidence": "evidence/collection-390x844-01.png",
+      "observation": "At 390 the Museum header (title, a two-row nav and an always-open full-width search field) is about 225 px tall on every page, so the home H1 starts near y=395 (evidence/home-390x844-01.png) and a work's image starts near y=500 when the site bar is present. On the Collection, five stacked selects and 'Show works' fill the first screen and the first work card starts on the second (evidence/collection-390x844-01.png, -02.png). In the full-screen viewer the caption is squeezed to 46 px and reads 'Davi…' (evidence/interaction-work-full-screen-390x844.png). Breadcrumbs that wrap start the new line with the '/' separator (evidence/essay-390x844-01.png, evidence/work-reas-390x844-01.png), and the registry address on the home panel wraps to leave a single '3' on its own line (evidence/home-390x844-06.png).",
+      "consequence": "On a phone the visitor scrolls through chrome and form controls before reaching any art, cannot read which work is open in full screen, and sees ragged wraps on the identity lines.",
+      "change": "On narrow screens collapse the Museum search to a button that opens the field and keep the nav to one horizontally scrollable row; put the Collection filters behind a 'Filter' disclosure that summarizes active filters; in the viewer, move the caption to its own row under the controls at narrow widths; keep each breadcrumb separator with the item after it; shorten the home registry address in the middle as the Record rows already do.",
+      "acceptance_check": "At 390: the Museum header is no taller than about 120 px; the first Collection card is visible within the first 844 px; the viewer shows at least the artist and title; no wrapped breadcrumb line starts with '/'; the address does not leave an orphaned character.",
+      "admission": "baseline",
+      "reopen_reason": null
+    },
+    {
+      "id": "V-008",
+      "targets": ["J05"],
+      "severity": "P2",
+      "status": "open",
+      "where": "/museum/network/artists · default · all viewports · en-US",
+      "evidence": "evidence/artists-1440x1000-full.png",
+      "observation": "Twenty-three names and one organization are laid out as 15 letter sections plus Organizations, each with its own heading and rule and about 150 px of height, mostly holding one or two names; the page is 3,464 px tall at 1440 and 4,169 px at 390, with a 15-button A to Z bar for a list that fits on one screen. No entry carries an image.",
+      "consequence": "The index reads as mostly empty space and takes three to four screens to scan a list a visitor could take in at a glance.",
+      "change": "Lay the index out as a compact multi-column list (letters as small group labels inside the flow) or as cards with one representative thumbnail per artist, and show the A to Z bar only above a size threshold.",
+      "acceptance_check": "At 1440 the whole artists list, organizations included, fits within about one and a half viewports, and every entry has the same metadata line.",
+      "admission": "baseline",
+      "reopen_reason": null
+    },
+    {
+      "id": "V-009",
+      "targets": ["J04"],
+      "severity": "P3",
+      "status": "open",
+      "where": "/museum/network/collection and other work grids · default · all viewports · en-US",
+      "evidence": "evidence/collection-1440x1000-02.png",
+      "observation": "Landscape and portrait images are contained in square frames filled with iron-950 inside a ring, so each card shows grey bands above and below (or beside) the picture, slightly lighter than the page.",
+      "consequence": "The frames read as boxes around the art rather than the art itself; optional polish.",
+      "change": "Drop the frame fill to the page black and keep only the hover ring, or align images to a shared baseline in the square.",
+      "acceptance_check": "Grid cards show no visible mat band around non-square images.",
+      "admission": "baseline",
+      "reopen_reason": null
+    },
+    {
+      "id": "V-010",
+      "targets": ["J13"],
+      "severity": "P3",
+      "status": "open",
+      "where": "Record section on every detail route · default · all viewports · en-US",
+      "evidence": "evidence/work-molnar-1440x1000-04.png",
+      "observation": "The Record rows are labeled Subject, Digest, CID, Record ('Entity: work'), Version and Release with no explanation at the point of use; the home panel explains the digest, but a visitor arriving on a work page does not see it. Per the component source, a partial Verify result would read only 'Verified N of 589 records' without naming the records that failed (not observed).",
+      "consequence": "Advanced detail is correctly last but opaque to a newcomer; optional polish.",
+      "change": "Add one line under the Record heading that says what the rows are and links to the About page's Records section; on a partial Verify result, list or link the records that did not match.",
+      "acceptance_check": "Each Record section carries a one-line explanation with a link; a simulated partial Verify names the unmatched records.",
+      "admission": "baseline",
+      "reopen_reason": null
+    },
+    {
+      "id": "V-011",
+      "targets": ["J06", "J09"],
+      "severity": "P3",
+      "status": "open",
+      "where": "/museum/network · registry-unavailable · all viewports; long-text routes · default · 1440x1000 · en-US",
+      "evidence": "evidence/home-registry-unavailable-1440x1000-full.png",
+      "observation": "In the registry-unavailable state the Museum footer keeps its '6529 Network Museum' heading with nothing under it. On long texts the reading column is 768 px of 16 px Montserrat, about 85 to 95 characters per line.",
+      "consequence": "Small finish issues; optional polish.",
+      "change": "Hide the footer block when it has no lines (or keep the Sepolia note, which does not depend on the read); cap the reading column near 68 to 72 characters.",
+      "acceptance_check": "The error page shows no empty footer heading; long-text lines measure at most about 75 characters at 1440.",
+      "admission": "baseline",
+      "reopen_reason": null
+    }
+  ],
+  "preserve": [
+    "The 'Paths into the Collection' graphic: a real diagram of the four paths through the Network's decision, with live counts and its vertical adaptation at 820 and 390 px.",
+    "In-browser Verify: explained before it runs, Stop while running, 'Verified 589 of 589 records in N seconds', a calm 'The registry could not be read.' on failure, and Verify again.",
+    "Hero images at their recorded aspect ratio, capped to the viewport height, with frames reserved so nothing shifts when the verified image arrives.",
+    "The full-screen viewer with zoom, fit, Escape to close and focus returned to the trigger.",
+    "The Collection filter as a plain GET form with the '7 of 29 works' count and the 'All works' reset.",
+    "The live generator shown in-page on the CENTURY #31 work page.",
+    "Dark iron palette, primary-300 links, quiet outlined status chips and the rounded-xl Acquisitions cards; no gradients, glow or crypto styling.",
+    "Relation tables on work pages (Artists, Series, Acquisition, Decision) and the Record rows with shortened hashes and Copy buttons, kept last.",
+    "Sepolia named as a test network in the home panel and in the Museum footer on every page.",
+    "No horizontal overflow at 1440, 820 or 390 on any route."
+  ]
+}

@@ -7,7 +7,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { keccak256, sha256, toBytes, type Hex } from "viem";
-import { onchainMuseumView } from "@/app/museum/network-onchain/_components/view";
+import { onchainMuseumView } from "@/lib/museum/catalogue/onchainView";
 import {
   fixtureStore,
   payloadBytes,

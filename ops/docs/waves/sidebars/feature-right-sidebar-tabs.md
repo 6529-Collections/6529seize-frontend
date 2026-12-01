@@ -74,6 +74,10 @@ Pin and mute use matching compact dark button surfaces.
 - Delete all my messages confirms in a sheet with a red destructive action.
 - On tablet-sized layouts, the overlay side panel also keeps these editors
   inside the panel. Back or Escape returns to the selected information tab.
+- Within the web overlay layout, the open side panel fills the viewport below
+  768 px and preserves the selected tab and access-editor draft. Widening back
+  to the tablet overlay restores the side-panel width. Unsaved access edits
+  opened at phone width still show the discard prompt after widening.
 - Decision access, rules, appearance and pauses belong to **Settings** in the
   main row. Voter lists and vote activity belong to **Votes**.
 - Information tabs support ArrowLeft, ArrowRight, Home and End. Mobile confines

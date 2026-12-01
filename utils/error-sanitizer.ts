@@ -4,6 +4,7 @@
  */
 
 import { publicEnv } from "@/config/env";
+import { mentions6529Network } from "@/utils/6529-network-message";
 
 export const INDEXEDDB_ERROR_MESSAGE =
   "Browser storage connection lost. Please refresh the page to try again.";
@@ -223,6 +224,24 @@ const ERROR_PATTERNS = [
   },
 ];
 
+// The API's 6529 Network refusals are up to about 190 characters long; the
+// cap leaves room for longer wording and still bounds what is shown.
+const MAX_6529_NETWORK_SENTENCE_LENGTH = 400;
+
+/**
+ * A sentence about the 6529 Network passes through before the generic
+ * patterns, which would read its "network" as a connection problem.
+ * Returns null for any other message.
+ */
+const get6529NetworkSentence = (message: string): string | null => {
+  if (!mentions6529Network(message)) {
+    return null;
+  }
+  return message.length <= MAX_6529_NETWORK_SENTENCE_LENGTH
+    ? message
+    : "An error occurred. Please try again.";
+};
+
 /**
  * Sanitizes an error object for safe display to users
  * Removes any sensitive data and returns a user-friendly message
@@ -254,6 +273,11 @@ export const sanitizeErrorForUser = (error: unknown): string => {
   // Check if the error contains sensitive data
   if (containsSensitiveData(errorString) || containsSensitiveData(message)) {
     return "Authentication error occurred. Please try again.";
+  }
+
+  const networkSentence = get6529NetworkSentence(message);
+  if (networkSentence) {
+    return networkSentence;
   }
 
   // Check against known error patterns

@@ -1863,6 +1863,14 @@ async function expectSubmissionLockAppearance(
   }
 }
 
+async function expectAccessInputSurface(input: Locator) {
+  await expect(input).toHaveCSS("background-color", "rgb(28, 28, 33)");
+  await expect(input).toHaveCSS(
+    "box-shadow",
+    /rgb\(55, 55, 62\) 0px 0px 0px 1px inset/
+  );
+}
+
 async function openAppearanceDraft(
   page: Page,
   viewport: { width: number; height: number }
@@ -2559,6 +2567,505 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
     }
   }
 
+  test("fills the phone viewport when an open information sidebar is resized", async ({
+    page,
+  }, testInfo) => {
+    test.skip(
+      testInfo.project.name !== "web-desktop-chromium",
+      "Desktop browser resizing coverage."
+    );
+    await installCompetitionApi(page, true);
+    await page.setViewportSize({ width: 1100, height: 850 });
+    await page.goto(`/waves/${WAVE}?tab=chat`);
+    const information = await openWaveInformation(page);
+    await information
+      .getByRole("tab", { name: "Configuration", exact: true })
+      .click();
+    await page.setViewportSize({ width: 900, height: 850 });
+    const panel = page.getByRole("dialog", {
+      name: "Wave details",
+      exact: true,
+    });
+    const surface = page.getByTestId("brain-right-sidebar-panel");
+    const configuration = panel.getByRole("tab", {
+      name: "Configuration",
+      exact: true,
+    });
+    await expect(configuration).toHaveAttribute("aria-selected", "true");
+    for (const width of [767, 390, 768]) {
+      await page.setViewportSize({ width, height: 850 });
+      await expect(surface).toHaveCSS(
+        "width",
+        `${width < 768 ? width : 328}px`
+      );
+      await expect(configuration).toHaveAttribute("aria-selected", "true");
+    }
+    await page.setViewportSize({ width: 390, height: 850 });
+    await expect(
+      panel.getByRole("button", { name: "Back", exact: true })
+    ).toBeVisible();
+    await panel
+      .getByRole("button", { name: "Edit Chat access", exact: true })
+      .click();
+    const editor = page.getByRole("dialog").filter({
+      has: page.getByRole("button", { name: "Save changes", exact: true }),
+    });
+    await editor.getByRole("button", { name: /^Identities/ }).click();
+    await editor.getByRole("tab", { name: "Excluded", exact: true }).click();
+    await editor
+      .getByLabel("Choose a CSV file of identities to exclude", { exact: true })
+      .setInputFiles({
+        name: "resize-draft.csv",
+        mimeType: "text/csv",
+        buffer: Buffer.from("0x0000000000000000000000000000000000000532"),
+      });
+    for (const width of [767, 390, 768, 900, 390]) {
+      await page.setViewportSize({ width, height: 850 });
+      await expect(surface).toHaveCSS(
+        "width",
+        `${width < 768 ? width : width - 32}px`
+      );
+      await expect(editor).toHaveAccessibleName(
+        width < 768 ? "Identities" : "Edit Chat access"
+      );
+      await expect(
+        editor.getByRole("tab", { name: "Excluded", exact: true })
+      ).toHaveAttribute("aria-selected", "true");
+      await expect(
+        editor.getByText("resize-draft.csv", { exact: true })
+      ).toBeVisible();
+      await expect(
+        editor.getByText("1 unique identity excluded", { exact: true })
+      ).toBeVisible();
+      await expect(
+        editor.getByRole("button", { name: "Save changes", exact: true })
+      ).toBeInViewport({ ratio: 1 });
+      await expectNoHorizontalOverflow(page);
+    }
+    await page.setViewportSize({ width: 390, height: 480 });
+    await expect(
+      editor.getByRole("button", { name: "Save changes", exact: true })
+    ).toBeInViewport({ ratio: 1 });
+    await page.setViewportSize({ width: 390, height: 850 });
+    await page.screenshot({
+      path: testInfo.outputPath("access-identities-resized-phone.png"),
+      style: "nextjs-portal { visibility: hidden; }",
+    });
+    await expect(
+      editor.getByRole("heading", { name: "Identities", exact: true })
+    ).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(
+      editor.getByRole("tab", { name: "Excluded", exact: true })
+    ).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(editor).toHaveAccessibleName("Edit Chat access");
+
+    await page.setViewportSize({ width: 900, height: 850 });
+    const cancelDiscard = page
+      .getByRole("dialog", { name: "Discard changes?", exact: true })
+      .getByRole("button", { name: "Cancel", exact: true });
+    for (const dismiss of [
+      () => editor.getByRole("button", { name: "Back", exact: true }).click(),
+      () => editor.getByRole("button", { name: "Close", exact: true }).click(),
+      () =>
+        editor
+          .getByRole("button", { name: "Back", exact: true })
+          .press("Escape"),
+      () =>
+        page
+          .getByTestId("brain-right-sidebar-backdrop")
+          .click({ position: { x: 3, y: 3 } }),
+    ]) {
+      await dismiss();
+      await expect(cancelDiscard).toBeVisible();
+      await cancelDiscard.click();
+      await expect(cancelDiscard).toBeHidden();
+    }
+    await expect(
+      editor.getByRole("button", { name: "Save changes", exact: true })
+    ).toBeEnabled();
+    await page.setViewportSize({ width: 390, height: 850 });
+    await expect(
+      editor.getByRole("button", { name: "Close", exact: true })
+    ).toHaveCount(0);
+    await editor.getByRole("button", { name: "Back", exact: true }).click();
+    await page
+      .getByRole("dialog", { name: "Discard changes?", exact: true })
+      .getByRole("button", { name: "Discard changes", exact: true })
+      .click();
+    await expect(configuration).toHaveAttribute("aria-selected", "true");
+    await panel.getByRole("button", { name: "Back", exact: true }).click();
+    await expect(panel).toHaveCount(0);
+  });
+
+  for (const compact of [false, true]) {
+    test(`keeps member preview interactions inside the active dialog on ${compact ? "compact" : "wide"} layouts`, async ({
+      page,
+      isMobile,
+    }) => {
+      await installCompetitionApi(page, true);
+      const width = isMobile ? (compact ? 768 : 390) : compact ? 900 : 1280;
+      const phone = isMobile && !compact;
+      await page.setViewportSize({ width, height: 850 });
+      await page.goto(`/waves/${WAVE}?tab=chat`);
+      const information = await openWaveInformation(page);
+      await information
+        .getByRole("tab", { name: "Configuration", exact: true })
+        .click();
+      await information
+        .getByRole("button", { name: "Edit Chat access", exact: true })
+        .click();
+      const editor = page.getByRole("dialog").filter({
+        has: page.getByRole("button", { name: "Save changes", exact: true }),
+      });
+      const privacy = editor.getByRole("switch", {
+        name: "Hide criteria and members",
+        exact: true,
+      });
+      await editor
+        .getByText("Hide criteria and members", { exact: true })
+        .click();
+      await expect(privacy).toBeChecked();
+      const viewMembers = editor.getByRole("button", {
+        name: "View members",
+        exact: true,
+      });
+      await viewMembers.click();
+      const members = page.getByRole("dialog", {
+        name: "Who can chat",
+        exact: true,
+      });
+      const search = members.getByRole("searchbox", {
+        name: "Find an identity",
+        exact: true,
+      });
+      await expect(search).toHaveCSS(
+        "font-size",
+        !isMobile && width >= 1024 ? "14px" : "16px"
+      );
+      const criteria = members.getByText("Why these identities qualify", {
+        exact: true,
+      });
+      await criteria.click();
+      await expect
+        .poll(() =>
+          criteria.evaluate(
+            (el) =>
+              el.parentElement instanceof HTMLDetailsElement &&
+              el.parentElement.open
+          )
+        )
+        .toBe(true);
+      await search.click();
+      await expect(search).toBeFocused();
+      await search.fill("collector-02");
+      const rows = members
+        .getByRole("list", { name: "Current group members", exact: true })
+        .getByRole("listitem");
+      await expect(rows).toHaveCount(1);
+      await expect(
+        members.getByText("collector-02", { exact: true })
+      ).toBeVisible();
+      await members
+        .getByRole("button", { name: "Clear identity search", exact: true })
+        .click();
+      await expect(search).toHaveValue("");
+      await expect(rows).toHaveCount(20);
+      await members.getByRole("button", { name: "Next", exact: true }).click();
+      await expect(
+        members.getByText("collector-21", { exact: true })
+      ).toBeVisible();
+      await members
+        .getByRole("button", { name: phone ? "Back" : "Close", exact: true })
+        .click();
+      await expect(members).toHaveCount(0);
+      await expect(editor).toBeVisible();
+      await expect(privacy).toBeChecked();
+      if (!phone) {
+        await expect(viewMembers).toBeFocused();
+        await viewMembers.click();
+        await search.click();
+        await page.keyboard.press("Escape");
+        await expect(members).toHaveCount(0);
+        await expect(editor).toBeVisible();
+        await expect(privacy).toBeChecked();
+        await viewMembers.click();
+        await expect(search).toBeVisible();
+        if (isMobile) await page.touchscreen.tap(20, 20);
+        else await page.mouse.click(20, 20);
+        await expect(members).toHaveCount(0);
+        await expect(editor).toBeVisible();
+        await expect(privacy).toBeChecked();
+      }
+    });
+  }
+
+  for (const surface of ["web", "ios"] as const) {
+    test(`keeps access identity editing clean and Save reachable on ${surface}`, async ({
+      page,
+      baseURL,
+      isMobile,
+    }, testInfo) => {
+      test.skip(
+        surface === "ios" && !isMobile,
+        "iOS uses the phone presentation."
+      );
+      test.setTimeout(180000);
+      if (surface === "ios")
+        await installSurfaceSimulation(
+          page.context(),
+          "capacitor-ios-sim",
+          baseURL
+        );
+      await installCompetitionApi(page, true);
+      for (const width of isMobile
+        ? [360, 390, 430, 768]
+        : [768, 900, 1024, 1440]) {
+        const phone = isMobile && width < 768;
+        await page.setViewportSize({ width, height: 850 });
+        await page.goto(`/waves/${WAVE}?tab=chat`);
+        const information = await openWaveInformation(page);
+        await information
+          .getByRole("tab", { name: "Configuration", exact: true })
+          .click();
+        await information
+          .getByRole("button", { name: "Edit Chat access", exact: true })
+          .click();
+        const editor = page.getByRole("dialog").filter({
+          has: page.getByRole("button", { name: "Save changes", exact: true }),
+        });
+        const save = editor.getByRole("button", {
+          name: "Save changes",
+          exact: true,
+        });
+        await expect(save).toHaveCount(1);
+        await expect(save).toBeInViewport({ ratio: 1 });
+        if (phone) {
+          await expect(
+            editor.getByText("Before editing", { exact: true })
+          ).toBeVisible();
+          await editor.getByRole("button", { name: /^Identities/ }).click();
+          await expect(editor).toHaveAccessibleName("Identities");
+          await expect(
+            editor.getByRole("heading", { name: "Identities", exact: true })
+          ).toHaveCount(1);
+          await expect(
+            editor.getByText("Before editing", { exact: true })
+          ).toBeHidden();
+          const input = editor.getByRole("textbox", {
+            name: "Find an identity to include",
+            exact: true,
+          });
+          await expect(input).toHaveCSS("font-size", "16px");
+          const tabs = editor.getByRole("tab");
+          const included = await tabs.nth(0).boundingBox();
+          const excluded = await tabs.nth(1).boundingBox();
+          expect(
+            Math.abs(included!.width - excluded!.width)
+          ).toBeLessThanOrEqual(1);
+          const remove = editor.getByRole("button", {
+            name: /Remove playwright, wallet/,
+          });
+          await expect(remove).toHaveCSS("width", "44px");
+          await expect(
+            editor
+              .getByRole("button", { name: /Remove playwright, wallet/ })
+              .locator("..")
+          ).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+        }
+        await expect(
+          editor.getByRole("tab", { name: "Included", exact: true })
+        ).toHaveCSS("font-size", "12px");
+        await expect(save).toHaveCSS("font-size", "14px");
+        if (!phone) {
+          await expect(save).toHaveCSS("padding-left", "14px");
+          await expect(save).toHaveCSS("padding-right", "14px");
+          expect((await editor.boundingBox())!.width).toBeGreaterThan(600);
+        }
+        const searchHeading = editor.getByRole("heading", {
+          name: "Find an identity to include",
+          exact: true,
+        });
+        await expect(searchHeading).toHaveCSS("font-size", "15px");
+        await expect(searchHeading).toHaveCSS("font-weight", "600");
+        if (!phone) {
+          await expect(
+            editor.getByRole("heading", { name: "Identities", exact: true })
+          ).toHaveCount(0);
+          const identitySearch = editor.getByRole("textbox", {
+            name: "Find an identity to include",
+            exact: true,
+          });
+          await expectAccessInputSurface(identitySearch);
+          await identitySearch.press("Escape");
+          await expect(editor).toBeVisible();
+          await expect(identitySearch).toBeFocused();
+          await expectAccessInputSurface(
+            editor.getByRole("textbox", {
+              name: "Search allowlists",
+              exact: true,
+            })
+          );
+          for (const criterion of ["Level", "Rep"]) {
+            await editor
+              .getByRole("button", { name: criterion, exact: true })
+              .click();
+            const inputs = [
+              ...(await editor.getByRole("textbox").all()),
+              ...(await editor.getByRole("combobox").all()),
+              ...(await editor.getByRole("spinbutton").all()),
+            ];
+            expect(inputs.length).toBeGreaterThan(0);
+            for (const input of inputs) await expectAccessInputSurface(input);
+          }
+          await editor.getByRole("button", { name: /^Identities/ }).click();
+        }
+        const includeMe = editor.getByRole("switch", {
+          name: "Include me",
+          exact: true,
+        });
+        if (phone) {
+          await expect
+            .poll(() =>
+              editor
+                .getByRole("heading", { name: "Identities", exact: true })
+                .evaluate((el) =>
+                  Math.round(
+                    el
+                      .closest("[data-mobile-navigation-view]")!
+                      .getBoundingClientRect().left
+                  )
+                )
+            )
+            .toBe(0);
+        }
+        await page.addStyleTag({
+          content: "nextjs-portal { visibility: hidden; }",
+        });
+        await page.screenshot({
+          path: testInfo.outputPath(
+            `access-identities-${surface}-${width}-top.png`
+          ),
+        });
+        await expect(includeMe).toBeChecked();
+        await editor.getByText("Include me", { exact: true }).click();
+        await expect(includeMe).not.toBeChecked();
+        await editor.getByText("Include me", { exact: true }).click();
+        await expect(includeMe).toBeChecked();
+        await editor
+          .getByRole("tab", { name: "Excluded", exact: true })
+          .click();
+        await expect(
+          editor.getByRole("textbox", {
+            name: "Find an identity to exclude",
+            exact: true,
+          })
+        ).toBeVisible();
+        await editor
+          .getByLabel("Choose a CSV file of identities to exclude", {
+            exact: true,
+          })
+          .setInputFiles({
+            name: "excluded.csv",
+            mimeType: "text/csv",
+            buffer: Buffer.from("0x0000000000000000000000000000000000000532"),
+          });
+        await expect(
+          editor.getByText("1 unique identity excluded", { exact: true })
+        ).toBeVisible();
+        await editor
+          .getByRole("button", { name: "Remove CSV file", exact: true })
+          .click();
+        await editor
+          .getByRole("tab", { name: "Included", exact: true })
+          .click();
+        const privacy = editor.getByRole("switch", {
+          name: "Hide criteria and members",
+          exact: true,
+        });
+        await privacy.scrollIntoViewIfNeeded();
+        await expect(save).toBeInViewport({ ratio: 1 });
+        await expect
+          .poll(() =>
+            save.evaluate((button) => {
+              const box = button.getBoundingClientRect();
+              return [
+                [box.left + 8, box.top + 8],
+                [box.right - 8, box.top + 8],
+                [box.left + 8, box.bottom - 8],
+                [box.right - 8, box.bottom - 8],
+              ].every(([x, y]) =>
+                button.contains(document.elementFromPoint(x!, y!))
+              );
+            })
+          )
+          .toBe(true);
+        if (!phone)
+          await expect(
+            editor
+              .getByRole("switch", {
+                name: "Hide criteria and members",
+                exact: true,
+              })
+              .evaluate(
+                (el) => el.closest("[data-wave-access-footer]") !== null
+              )
+          ).resolves.toBe(true);
+        await editor
+          .getByText("Hide criteria and members", { exact: true })
+          .click();
+        await expect(privacy).toBeChecked();
+        await page.screenshot({
+          path: testInfo.outputPath(
+            `access-identities-${surface}-${width}.png`
+          ),
+        });
+        await expectNoHorizontalOverflow(page);
+        if (surface === "ios") {
+          await emitNativeKeyboard(page, "keyboardWillShow", 300);
+          await emitNativeKeyboard(page, "keyboardDidShow", 300);
+          await expect
+            .poll(() =>
+              save.evaluate((el) => el.getBoundingClientRect().bottom)
+            )
+            .toBeLessThanOrEqual(550);
+          await emitNativeKeyboard(page, "keyboardWillHide");
+          await emitNativeKeyboard(page, "keyboardDidHide");
+        } else {
+          await page.setViewportSize({ width, height: 480 });
+          await expect(save).toBeInViewport({ ratio: 1 });
+          await page.setViewportSize({ width, height: 850 });
+        }
+        if (phone) {
+          await editor
+            .getByRole("button", { name: "Back", exact: true })
+            .click();
+          await expect(
+            editor.getByText("Before editing", { exact: true })
+          ).toBeVisible();
+          await editor
+            .getByRole("button", { name: "Back", exact: true })
+            .click();
+          const discard = page.getByRole("dialog", {
+            name: "Discard changes?",
+            exact: true,
+          });
+          await expect(
+            discard.getByRole("heading", {
+              name: "Discard changes?",
+              exact: true,
+            })
+          ).toBeVisible();
+          await discard
+            .getByRole("button", { name: "Cancel", exact: true })
+            .click();
+          await expect(save).toBeInViewport({ ratio: 1 });
+        }
+      }
+    });
+  }
+
   test("keeps the last vote clear of the native keyboard", async ({
     page,
     baseURL,
@@ -3161,6 +3668,8 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
   test("edits shared wave metadata through v3 without rewriting its original competition", async ({
     page,
   }) => {
+    const desktop = test.info().project.name === "web-desktop-chromium";
+    if (desktop) await page.emulateMedia({ reducedMotion: "reduce" });
     const sandbox = await installCompetitionApi(page, true);
     await sandbox.legacyPrimary("alpha");
     const response = await page.request.get(
@@ -3196,9 +3705,32 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
     });
     await page.goto(`${ROOT}/alpha`);
     const information = await openWaveInformation(page);
-    await information
-      .getByRole("button", { name: "Edit wave name", exact: true })
-      .press("Enter");
+    const pencil = information.getByRole("button", {
+      name: "Edit wave name",
+      exact: true,
+    });
+    if (desktop) {
+      const name = information.getByRole("button", {
+        name: "Local Composer Sandbox Wave",
+        exact: true,
+      });
+      const originalUrl = page.url();
+      await name.hover();
+      await expect(pencil).toHaveCSS("opacity", "1");
+      await name.click();
+      const rename = page.getByRole("dialog", {
+        name: "Rename wave",
+        exact: true,
+      });
+      const nameField = rename.getByRole("textbox", { name: "Wave name" });
+      await expect(nameField).toHaveValue("Local Composer Sandbox Wave");
+      await expect(nameField).toBeFocused();
+      await expect(page).toHaveURL(originalUrl);
+      await page.keyboard.press("Escape");
+      await expect(nameField).toBeHidden();
+      await expect(name).toBeFocused();
+    }
+    await pencil.press("Enter");
     const editor = page
       .getByRole("complementary", { name: "Wave details" })
       .or(page.getByRole("dialog", { name: "Rename wave", exact: true }));
@@ -12891,16 +13423,42 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
       await page.keyboard.press("Escape");
       await expect(options).toBeHidden();
       await expect(more).toBeFocused();
-      await row
-        .getByRole(app ? "button" : "tab", { name: "Votes", exact: true })
-        .click();
+      const indicator = page
+        .getByRole("main")
+        .getByTestId("wave-tab-indicator");
+      const initialIndicator = await indicator.elementHandle();
+      const votes = row.getByRole(app ? "button" : "tab", {
+        name: "Votes",
+        exact: true,
+      });
+      await votes.click();
       await expect(page).toHaveURL(/alpha\?tab=votes$/);
+      expect(await initialIndicator.evaluate((node) => node.isConnected)).toBe(
+        true
+      );
+      await expect(indicator).toHaveCSS("transition-duration", "0.2s");
+      const votesLabel = page
+        .getByRole("main")
+        .getByRole(app ? "button" : "tab", { name: "Votes", exact: true })
+        .getByText("Votes", { exact: true });
+      await expect
+        .poll(async () => {
+          const [line, label] = await Promise.all([
+            indicator.boundingBox(),
+            votesLabel.boundingBox(),
+          ]);
+          return line && label ? Math.abs(line.x - label.x) : Infinity;
+        })
+        .toBeLessThan(1);
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await expect(indicator).toHaveCSS("transition-property", "none");
       await selectWaveSection(page, "Settings", app);
       await expect(page).toHaveURL(/alpha\?tab=rules$/);
       await expect(selectedWaveSection(page, "Settings", app)).toBeVisible();
       await page.screenshot({
         path: testInfo.outputPath("phone-wave-tabs-390.png"),
       });
+      await page.emulateMedia({ reducedMotion: null });
 
       await page.setViewportSize({ width: 320, height: 844 });
       await expect(row).toBeVisible();
@@ -12919,24 +13477,26 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
       const chatBounds = await chat.boundingBox();
       expect(chatBounds!.width).toBeLessThan(64);
       await expect(more).toBeInViewport({ ratio: 1 });
-      const ink = await page
+      const moreLabel = page
         .getByRole("main")
         .locator("[data-wave-phone-more]")
-        .locator("[data-wave-tab-label]")
-        .evaluate((label) => {
-          const text = document.createRange();
-          text.selectNodeContents(label);
-          const underline = getComputedStyle(label, "::after");
-          return {
-            textWidth: text.getBoundingClientRect().width,
-            inkWidth: Number.parseFloat(underline.width),
-            inkHeight: Number.parseFloat(underline.height),
-            lines: text.getClientRects().length,
-          };
-        });
-      expect(ink.inkWidth).toBeCloseTo(ink.textWidth, 0);
-      expect(ink.inkHeight).toBe(2);
-      expect(ink.lines).toBe(1);
+        .locator("[data-wave-tab-label]");
+      await expect(async () => {
+        const [line, label] = await Promise.all([
+          indicator.boundingBox(),
+          moreLabel.evaluate((label) => {
+            const text = document.createRange();
+            text.selectNodeContents(label);
+            return {
+              width: text.getBoundingClientRect().width,
+              lines: text.getClientRects().length,
+            };
+          }),
+        ]);
+        expect(line?.width).toBeCloseTo(label.width, 0);
+        expect(line?.height).toBe(2);
+        expect(label.lines).toBe(1);
+      }).toPass({ timeout: 5000 });
       await expectNoHorizontalOverflow(page);
       await page.screenshot({
         path: testInfo.outputPath("phone-wave-tabs-320.png"),
@@ -16614,7 +17174,7 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
     ).toHaveValue("Art");
   });
 
-  test("keeps Configuration editors inside the tablet information panel", async ({
+  test("keeps tablet settings in the panel and opens access editing in a modal", async ({
     page,
   }, testInfo) => {
     test.skip(
@@ -16661,6 +17221,13 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
         await expect(
           panel.getByRole("button", { name: "Cancel", exact: true })
         ).toHaveCount(0);
+      else {
+        const search = panel.getByRole("textbox", {
+          name: "Find an identity to include",
+          exact: true,
+        });
+        expect((await search.boundingBox())!.width).toBeGreaterThan(328);
+      }
       await panel
         .getByRole("button", {
           name: label === "Edit links" ? "Save" : "Save changes",
@@ -16672,7 +17239,12 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
       });
       if (label === "Edit Admins access") await page.keyboard.press("Escape");
       else
-        await panel.getByRole("button", { name: "Back", exact: true }).click();
+        await panel
+          .getByRole("button", {
+            name: label === "Edit links" ? "Back" : "Close dialog",
+            exact: true,
+          })
+          .click();
       await expect(trigger).toBeFocused();
       await expect(configuration).toHaveAttribute("aria-selected", "true");
       await expectNoHorizontalOverflow(page);
