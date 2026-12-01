@@ -21,7 +21,7 @@ import CircleLoader, {
   CircleLoaderSize,
 } from "@/components/distribution-plan-tool/common/CircleLoader";
 import { getApiBase } from "@/services/api/api-endpoints";
-import type { MemeSeason } from "@/entities/ISeason";
+import type { MemeSeason, MemeSeasonResponse } from "@/entities/ISeason";
 import type { SeasonMintRow } from "@/components/meme-calendar/meme-calendar.helpers";
 import {
   getCardsRemainingUntilEndOf,
@@ -248,7 +248,7 @@ export default function SubscriptionsReportComponent() {
   }
 
   async function fetchSeasons() {
-    return await commonApiFetch<MemeSeason[]>({
+    return await commonApiFetch<MemeSeasonResponse[]>({
       endpoint: "new_memes_seasons",
     });
   }

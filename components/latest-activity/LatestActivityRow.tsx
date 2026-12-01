@@ -156,17 +156,18 @@ export default function LatestActivityRow(props: Readonly<Props>) {
     if (!nft) {
       return "";
     }
+    const { icon, thumbnail, scaled, image } = nft;
     if (!src) {
-      return nft.icon;
+      return icon ?? "";
     }
-    if (areEqualURLS(src, nft.icon)) {
-      return nft.thumbnail;
+    if (icon && areEqualURLS(src, icon)) {
+      return thumbnail ?? "";
     }
-    if (areEqualURLS(src, nft.thumbnail)) {
-      return nft.scaled;
+    if (thumbnail && areEqualURLS(src, thumbnail)) {
+      return scaled ?? "";
     }
-    if (areEqualURLS(src, nft.scaled)) {
-      return nft.image;
+    if (scaled && areEqualURLS(src, scaled)) {
+      return image ?? "";
     }
     return "";
   }
@@ -244,7 +245,7 @@ export default function LatestActivityRow(props: Readonly<Props>) {
             height={0}
             style={{ height: "100%", width: "100%", objectFit: "contain" }}
             src={getNftImageSrc(props.nft)}
-            alt={props.nft.name}
+            alt={props.nft.name ?? ""}
             onError={({ currentTarget }) => {
               currentTarget.src = getNftImageSrc(props.nft, currentTarget.src);
             }}

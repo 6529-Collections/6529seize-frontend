@@ -16,14 +16,14 @@ function getSrc(
   showOriginal: boolean
 ): string {
   if (showThumbnail) {
-    return nft.thumbnail;
+    return nft.thumbnail ?? "";
   }
 
   if (!showOriginal && nft.scaled) {
     return nft.scaled;
   }
 
-  return nft.image;
+  return nft.image ?? "";
 }
 
 function getMetadataImage(nft: BaseRendererProps["nft"]): string | undefined {
@@ -99,14 +99,14 @@ export default function NFTImageRenderer(props: Readonly<BaseRendererProps>) {
         }}
         id={props.id ?? `image-${props.nft.id}`}
         src={src}
-        alt={props.nft.name}
+        alt={props.nft.name ?? ""}
         onError={withArweaveFallback(({ currentTarget }) => {
           if (currentTarget.src === props.nft.thumbnail) {
             currentTarget.src = props.nft.scaled
               ? props.nft.scaled
-              : props.nft.image;
+              : (props.nft.image ?? "");
           } else if (currentTarget.src === props.nft.scaled) {
-            currentTarget.src = props.nft.image;
+            currentTarget.src = props.nft.image ?? "";
           } else {
             const metadataImage = getMetadataImage(props.nft);
             if (metadataImage) {

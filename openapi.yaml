@@ -15289,6 +15289,101 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiMemesExtendedDataPage"
+  /memes_latest:
+    get:
+      tags:
+        - Memes
+      summary: Get the latest indexed Meme Card
+      description: >-
+        Returns the indexed Meme Card with the highest token ID, including any
+        available season and edition data. Mint status is determined separately.
+      operationId: getMemesLatest
+      security: []
+      parameters:
+        - $ref: "#/components/parameters/ApiPasswordHeader"
+      responses:
+        "200":
+          description: Latest indexed Meme Card
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiMemesLatest"
+        "401":
+          description: A valid x-6529-auth header is required on this deployment
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+        "500":
+          description: >-
+            No card is indexed, the latest card could not be loaded, or its
+            stored metadata could not be decoded.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+  /memes_lite:
+    get:
+      tags:
+        - Memes
+      summary: List Meme Card names and media
+      description: >-
+        Returns the full indexed Meme Card catalog in a single response. The
+        page is always 1 and next is always null. The service ignores page and
+        page_size query parameters.
+      operationId: getMemesLite
+      security: []
+      parameters:
+        - $ref: "#/components/parameters/ApiPasswordHeader"
+        - name: sort_direction
+          in: query
+          required: false
+          description: >-
+            Sort direction by token ID. ASC and DESC are case-insensitive. An
+            omitted or unrecognized value defaults to ascending order.
+          schema:
+            type: string
+            default: asc
+      responses:
+        "200":
+          description: Meme Card catalog with names and media
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiMemesLitePage"
+        "401":
+          description: A valid x-6529-auth header is required on this deployment
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+  /new_memes_seasons:
+    get:
+      tags:
+        - Memes
+      summary: List indexed Meme Card seasons
+      description: >-
+        Returns the season catalog ordered by season ID ascending. Each row
+        includes the token ID range, card count, display label, and TDH boost.
+      operationId: getNewMemesSeasons
+      security: []
+      parameters:
+        - $ref: "#/components/parameters/ApiPasswordHeader"
+      responses:
+        "200":
+          description: Meme Card seasons
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ApiMemesSeason"
+        "401":
+          description: A valid x-6529-auth header is required on this deployment
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /meme-cards/{meme_card_id}/drop:
     get:
       tags:
@@ -24620,6 +24715,16 @@ components:
       description: >-
         Proposal-only capability for one saved draft; never accepted by wallet
         endpoints.
+  parameters:
+    ApiPasswordHeader:
+      name: x-6529-auth
+      in: header
+      required: false
+      description: >-
+        Required only on deployments where API password protection is enabled.
+        Other deployments accept anonymous requests.
+      schema:
+        type: string
   schemas:
     AirdropAddressResponse:
       type: object
@@ -41089,6 +41194,366 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/ApiMemesExtendedData"
+    ApiMemesLatest:
+      type: object
+      description: >-
+        Flat result of a left join between the latest NFT row and its extended
+        Meme Card row. Every selected column has a key in the response. The
+        extended fields, including the joined id and created_at, have null
+        values when the card has no extended row yet.
+      required:
+        - id
+        - contract
+        - created_at
+        - mint_date
+        - mint_price
+        - supply
+        - edition_size_floor
+        - name
+        - collection
+        - token_type
+        - description
+        - artist
+        - artist_seize_handle
+        - uri
+        - icon
+        - thumbnail
+        - scaled
+        - image
+        - compressed_animation
+        - animation
+        - metadata
+        - floor_price
+        - floor_price_from
+        - market_cap
+        - total_volume_last_24_hours
+        - total_volume_last_7_days
+        - total_volume_last_1_month
+        - total_volume
+        - highest_offer
+        - highest_offer_from
+        - hodl_rate
+        - boosted_tdh
+        - tdh
+        - tdh__raw
+        - tdh_rank
+        - season
+        - meme
+        - meme_name
+        - collection_size
+        - edition_size
+        - edition_size_rank
+        - museum_holdings
+        - museum_holdings_rank
+        - research_holdings
+        - research_holdings_rank
+        - edition_size_cleaned
+        - edition_size_cleaned_rank
+        - edition_size_ex_research
+        - edition_size_ex_research_rank
+        - edition_size_ex_museum_and_research
+        - edition_size_ex_museum_and_research_rank
+        - hodlers
+        - hodlers_rank
+        - percent_unique
+        - percent_unique_rank
+        - percent_unique_cleaned
+        - percent_unique_cleaned_rank
+        - burnt
+        - edition_size_not_burnt
+        - edition_size_not_burnt_rank
+        - percent_unique_not_burnt
+        - percent_unique_not_burnt_rank
+        - recorded_in_tdh
+        - ranked_collection_size
+      properties:
+        id:
+          type: integer
+          format: int64
+          nullable: true
+          description: Token ID from the extended row, or null if that row is missing.
+        contract:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+          nullable: true
+          description: Timestamp from the extended row, or null if that row is missing.
+        mint_date:
+          type: string
+          format: date-time
+          nullable: true
+        mint_price:
+          type: number
+          format: double
+        supply:
+          type: integer
+          format: int64
+        edition_size_floor:
+          type: integer
+          format: int64
+          description: Lower bound on the edition-size denominator in TDH calculations.
+        name:
+          type: string
+          nullable: true
+        collection:
+          type: string
+        token_type:
+          type: string
+        description:
+          type: string
+        artist:
+          type: string
+        artist_seize_handle:
+          type: string
+        uri:
+          type: string
+          nullable: true
+        icon:
+          type: string
+          nullable: true
+        thumbnail:
+          type: string
+          nullable: true
+        scaled:
+          type: string
+          nullable: true
+        image:
+          type: string
+          nullable: true
+        compressed_animation:
+          type: string
+          nullable: true
+        animation:
+          type: string
+          nullable: true
+        metadata:
+          type: object
+          additionalProperties: true
+          description: >-
+            Token metadata decoded from stored JSON. If animation_details is
+            stored as a JSON string, it is decoded before being returned.
+            Metadata keys vary by card.
+        floor_price:
+          type: number
+          format: double
+        floor_price_from:
+          type: string
+          nullable: true
+        market_cap:
+          type: number
+          format: double
+        total_volume_last_24_hours:
+          type: number
+          format: double
+        total_volume_last_7_days:
+          type: number
+          format: double
+        total_volume_last_1_month:
+          type: number
+          format: double
+        total_volume:
+          type: number
+          format: double
+        highest_offer:
+          type: number
+          format: double
+        highest_offer_from:
+          type: string
+          nullable: true
+        hodl_rate:
+          type: number
+          format: double
+        boosted_tdh:
+          type: integer
+          format: int64
+        tdh:
+          type: integer
+          format: int64
+        tdh__raw:
+          type: integer
+          format: int64
+        tdh_rank:
+          type: integer
+          format: int64
+        season:
+          type: integer
+          format: int64
+          nullable: true
+          description: Season ID as returned by /new_memes_seasons.
+        meme:
+          type: integer
+          format: int64
+          nullable: true
+        meme_name:
+          type: string
+          nullable: true
+        collection_size:
+          type: integer
+          format: int64
+          nullable: true
+        edition_size:
+          type: integer
+          format: int64
+          nullable: true
+        edition_size_rank:
+          type: integer
+          format: int64
+          nullable: true
+        museum_holdings:
+          type: integer
+          format: int64
+          nullable: true
+        museum_holdings_rank:
+          type: integer
+          format: int64
+          nullable: true
+        research_holdings:
+          type: integer
+          format: int64
+          nullable: true
+        research_holdings_rank:
+          type: integer
+          format: int64
+          nullable: true
+        edition_size_cleaned:
+          type: integer
+          format: int64
+          nullable: true
+        edition_size_cleaned_rank:
+          type: integer
+          format: int64
+          nullable: true
+        edition_size_ex_research:
+          type: integer
+          format: int64
+          nullable: true
+        edition_size_ex_research_rank:
+          type: integer
+          format: int64
+          nullable: true
+        edition_size_ex_museum_and_research:
+          type: integer
+          format: int64
+          nullable: true
+        edition_size_ex_museum_and_research_rank:
+          type: integer
+          format: int64
+          nullable: true
+        hodlers:
+          type: integer
+          format: int64
+          nullable: true
+        hodlers_rank:
+          type: integer
+          format: int64
+          nullable: true
+        percent_unique:
+          type: number
+          format: double
+          nullable: true
+        percent_unique_rank:
+          type: integer
+          format: int64
+          nullable: true
+        percent_unique_cleaned:
+          type: number
+          format: double
+          nullable: true
+        percent_unique_cleaned_rank:
+          type: integer
+          format: int64
+          nullable: true
+        burnt:
+          type: integer
+          format: int64
+          nullable: true
+        edition_size_not_burnt:
+          type: integer
+          format: int64
+          nullable: true
+        edition_size_not_burnt_rank:
+          type: integer
+          format: int64
+          nullable: true
+        percent_unique_not_burnt:
+          type: number
+          format: double
+          nullable: true
+        percent_unique_not_burnt_rank:
+          type: integer
+          format: int64
+          nullable: true
+        recorded_in_tdh:
+          type: boolean
+          nullable: true
+          description: >-
+            Whether the card has a TDH record, when that information is
+            available.
+        ranked_collection_size:
+          type: integer
+          format: int64
+          nullable: true
+          description: Rank denominator for TDH-recorded cards, when available.
+    ApiMemesLite:
+      type: object
+      required:
+        - id
+        - name
+        - contract
+        - icon
+        - thumbnail
+        - scaled
+        - image
+        - animation
+      properties:
+        id:
+          type: integer
+          format: int64
+        name:
+          type: string
+          nullable: true
+        contract:
+          type: string
+        icon:
+          type: string
+          nullable: true
+        thumbnail:
+          type: string
+          nullable: true
+        scaled:
+          type: string
+          nullable: true
+        image:
+          type: string
+          nullable: true
+        animation:
+          type: string
+          nullable: true
+    ApiMemesLitePage:
+      type: object
+      example:
+        count: 1
+        page: 1
+        next: null
+        data:
+          - id: 1
+            name: Example Meme Card
+            contract: "0x33FD426905F149f8376e227d0C9D3340AaD17aF1"
+            icon: https://example.com/meme-icon.webp
+            thumbnail: https://example.com/meme-thumbnail.webp
+            scaled: https://example.com/meme-scaled.webp
+            image: https://example.com/meme.webp
+            animation: null
+      required:
+        - data
+      allOf:
+        - $ref: "#/components/schemas/ApiPageWithNextUriBase"
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/ApiMemesLite"
     ApiMemesMintStat:
       type: object
       required:
@@ -41218,6 +41683,48 @@ components:
         artist_split_usd:
           type: number
           format: double
+    ApiMemesSeason:
+      type: object
+      required:
+        - id
+        - created_at
+        - start_index
+        - end_index
+        - count
+        - name
+        - display
+        - boost
+      properties:
+        id:
+          type: integer
+          format: int64
+          description: Season number.
+        created_at:
+          type: string
+          format: date-time
+          description: Timestamp when the stored season row was generated.
+        start_index:
+          type: integer
+          format: int64
+          description: Lowest indexed token ID in the season.
+        end_index:
+          type: integer
+          format: int64
+          description: Highest indexed token ID in the season.
+        count:
+          type: integer
+          format: int64
+          description: Number of indexed Meme Cards in the season.
+        name:
+          type: string
+          description: Full season name, such as Season 1.
+        display:
+          type: string
+          description: Short season label, such as SZN1.
+        boost:
+          type: number
+          format: float
+          description: TDH boost for collecting a complete set of the season.
     ApiMentionAlias:
       type: object
       required:
