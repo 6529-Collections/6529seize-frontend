@@ -46,7 +46,7 @@ import {
   readWalletMessageFormat,
   type WalletMessageFormat,
 } from "@/lib/desktop/walletMessageFormats";
-import { expectedNetworkId } from "@/lib/chain-identity/operation";
+import { configuredNetworkId } from "@/lib/desktop/wallet-network/networkId";
 import {
   checkNetworkMessage,
   type NetworkSignature,
@@ -225,10 +225,21 @@ function hasSchema(
 }
 
 /** Every signed value as text, nested fields as dotted paths. */
+/**
+ * Every signed value as text, nested fields as dotted paths; a list of
+ * structs as one path per element (`body.budgets.0.limit`).
+ */
 function flatten(value: Json, prefix = ""): WalletRequestDetail[] {
   return Object.entries(value).flatMap(([key, item]) => {
     const label = prefix ? `${prefix}.${key}` : key;
     if (isRecord(item)) return flatten(item, label);
+    if (Array.isArray(item) && item.some(isRecord)) {
+      return item.flatMap((entry, index) =>
+        isRecord(entry)
+          ? flatten(entry, `${label}.${index}`)
+          : [{ label: `${label}.${index}`, value: String(entry) }]
+      );
+    }
     const text = Array.isArray(item)
       ? item.map(String).join(", ")
       : String(item);
@@ -345,7 +356,7 @@ function describeNetwork(
   address: Address,
   nowMs: number
 ): DescribedWalletRequest {
-  const networkId = expectedNetworkId();
+  const networkId = configuredNetworkId();
   const types = networkOperationTypes(typedData.primaryType);
   if (
     networkId === null ||
@@ -491,6 +502,48 @@ const REFUSAL_ON_ERROR: Readonly<
   eth_sendTransaction: "unknown-transaction",
 };
 
+/** A `personal_sign` message on the allow-list, with any content it commits to. */
+function describeMessage(
+  request: Extract<WalletRequest, { method: "personal_sign" }>,
+  pageOrigin: string
+): DescribedWalletRequest {
+  const text = readWalletMessageText(request.message);
+  if (text === null) return refuse("unreadable-message");
+  if (isSignInMessage(text)) return refuse("sign-in-message");
+  const format = readWalletMessageFormat(text, request.address, pageOrigin);
+  if (format === null) return refuse("unknown-message");
+  if (format === "networkDrip") {
+    // Nothing stands behind the drip message: it carries no content.
+    if (request.context !== undefined) return refuse("context-mismatch");
+    return {
+      ok: true,
+      value: {
+        kind: "message",
+        text,
+        format,
+        payloadHash: null,
+        content: null,
+      },
+    };
+  }
+  const payloadHash = readWalletPayloadHash(text, format);
+  if (payloadHash === null) return refuse("unknown-message");
+  if (request.context === undefined) {
+    return {
+      ok: true,
+      value: { kind: "message", text, format, payloadHash, content: null },
+    };
+  }
+  // Content that does not hash to what the message commits to is never
+  // shown, and the request is not offered for signing.
+  const content = verifyWalletRequestContext(text, format, request.context);
+  if (content === null) return refuse("context-mismatch");
+  return {
+    ok: true,
+    value: { kind: "message", text, format, payloadHash, content },
+  };
+}
+
 /** The description itself; may throw on odd input (see below). */
 function describeUnchecked(
   request: WalletRequest,
@@ -498,38 +551,7 @@ function describeUnchecked(
   nowMs: number
 ): DescribedWalletRequest {
   if (request.method === "personal_sign") {
-    const text = readWalletMessageText(request.message);
-    if (text === null) return refuse("unreadable-message");
-    if (isSignInMessage(text)) return refuse("sign-in-message");
-    const format = readWalletMessageFormat(text, request.address, pageOrigin);
-    if (format === null) return refuse("unknown-message");
-    if (format === "networkDrip") {
-      // Nothing stands behind the drip message: it carries no content.
-      if (request.context !== undefined) return refuse("context-mismatch");
-      return {
-        ok: true,
-        value: {
-          kind: "message",
-          text,
-          format,
-          payloadHash: null,
-          content: null,
-        },
-      };
-    }
-    const payloadHash = readWalletPayloadHash(text, format);
-    if (payloadHash === null) return refuse("unknown-message");
-    let content: WalletRequestContent | null = null;
-    if (request.context !== undefined) {
-      // Content that does not hash to what the message commits to is never
-      // shown, and the request is not offered for signing.
-      content = verifyWalletRequestContext(text, format, request.context);
-      if (content === null) return refuse("context-mismatch");
-    }
-    return {
-      ok: true,
-      value: { kind: "message", text, format, payloadHash, content },
-    };
+    return describeMessage(request, pageOrigin);
   }
   if (request.method === "eth_sendTransaction") {
     return describeTransaction(request);

@@ -1,5 +1,4 @@
 import { hashTypedData, type Hex } from "viem";
-import { publicEnv } from "@/config/env";
 import {
   chainGateway,
   ChainGatewayError,
@@ -10,6 +9,7 @@ import {
   type ChainTypedData,
 } from "./gateway";
 import { pinnedTypes, type PinnedTypes } from "./typedDataTypes";
+import { configuredNetworkId } from "@/lib/desktop/wallet-network/networkId";
 
 /**
  * One operation on the 6529 Network: the gateway drafts it, this file checks
@@ -146,7 +146,12 @@ const typesFor = (primaryType: string): PinnedTypes => {
 export function typedDataForSigning(typedData: ChainTypedData) {
   const types = typesFor(typedData.primaryType);
   return {
-    domain: typedData.domain,
+    // The salt as lower-case hex: the same bytes (and digest) whatever case
+    // the gateway wrote, and the exact text 6529 Desktop's allow-list pins.
+    domain: {
+      ...typedData.domain,
+      salt: typedData.domain.salt.toLowerCase() as Hex,
+    },
     types,
     primaryType: typedData.primaryType,
     message: messageForHashing(
@@ -171,10 +176,7 @@ const digestMatches = (draft: ChainDraft): boolean => {
 };
 
 /** The network the build expects drafts for, when it names one. */
-export const expectedNetworkId = (): string | null => {
-  const value = publicEnv.NEXT_PUBLIC_CHAIN_NETWORK_ID?.trim().toLowerCase();
-  return value === undefined || value === "" ? null : value;
-};
+export const expectedNetworkId = (): string | null => configuredNetworkId();
 
 /**
  * Throws unless the draft is the operation that was asked for: its body,

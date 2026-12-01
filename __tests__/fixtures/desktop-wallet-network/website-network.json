@@ -1,5 +1,5 @@
 {
-  "sha256": "8d5f66b7aeccc2e1908b69c3d3ef5ac6c04e338bee0d20d4e31bc6b59d216b35",
+  "sha256": "c7d7485d1df01400bb08b8090fc14cc2735f1ff1992179b90658b3c7ccfbd3d6",
   "canonical": {
     "domain": {
       "name": "6529 Network",
@@ -14,7 +14,7 @@
       1793
     ],
     "limits": {
-      "grantFeeBudget": "4000000000000000000000",
+      "grantFeeBudget": "100000000000000000000",
       "grantLifetimeMs": "2678400000",
       "grantRatingBudget": "576460752303423488",
       "maxFee": "10000000000000000000",

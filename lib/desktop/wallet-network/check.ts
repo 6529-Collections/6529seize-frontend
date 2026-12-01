@@ -150,7 +150,7 @@ const WALLET_KEY_TYPE = 1n;
 /** How far ahead of the page's clock a header may start (clock skew). */
 const MAX_START_AHEAD_MS = 10n * 60_000n;
 
-export interface NetworkHeader {
+interface NetworkHeader {
   readonly principal: Hex | null;
   readonly maxFee: bigint;
   readonly notBefore: bigint;
@@ -499,7 +499,7 @@ export interface NetworkSignature {
   readonly grant: NetworkGrant | null;
 }
 
-export type NetworkCheck =
+type NetworkCheck =
   | { readonly ok: true; readonly value: NetworkSignature }
   | { readonly ok: false; readonly problem: "wrong-wallet" | "network-rule" };
 

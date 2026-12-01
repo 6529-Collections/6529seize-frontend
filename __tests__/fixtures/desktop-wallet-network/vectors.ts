@@ -598,7 +598,7 @@ export function buildNetworkVectors(): readonly NetworkVector[] {
     ),
     typedVector(
       "grant-fee-budget-above-cap",
-      signed(grant({ feeBudget: 4_000n * 10n ** 18n + 1n })),
+      signed(grant({ feeBudget: 100n * 10n ** 18n + 1n })),
       refused("network-rule")
     ),
     typedVector(

@@ -16,6 +16,7 @@ import { getTransactionLink } from "@/helpers/Helpers";
 import { loadDesktopUrlInPlace } from "@/helpers/desktop-navigation";
 import { isUserRejectedSigningError } from "@/helpers/wallet-error.helpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/browser-wallet-network";
 import { t } from "@/i18n/messages";
 import {
   buildWalletResultDeepLink,

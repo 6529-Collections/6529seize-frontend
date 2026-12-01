@@ -1,8 +1,6 @@
 /** Wallet forwarding: the desktop shell's answers to the app page. */
 
 import type { Hex } from "viem";
-import { expectedNetworkId } from "@/lib/chain-identity/operation";
-import { walletNetworkHash } from "@/lib/desktop/wallet-network/table";
 import { walletSafeTxHash } from "@/lib/desktop/wallet-safe-tx/hash";
 import { walletTransactionRulesHash } from "@/lib/desktop/wallet-transactions/hash";
 import { isWalletResultValue, WALLET_RESULT_FAILURES } from "./results";
@@ -180,25 +178,6 @@ export function walletBridgeSignsSafeTx(value: unknown): boolean {
     Array.isArray(value["methods"]) &&
     (value["methods"] as readonly unknown[]).includes("eth_signTypedData_v4") &&
     value["safeTx"] === walletSafeTxHash()
-  );
-}
-
-/**
- * Whether the shell asks the browser wallet to sign 6529 Network changes
- * with exactly this website's table and network: `capabilities()` lists
- * `eth_signTypedData_v4` and reports `networkSignatures` equal to the
- * SHA-256 of this website's canonical table for this build's network.
- * Otherwise no 6529 Network signature is sent.
- */
-export function walletBridgeSignsNetwork(value: unknown): boolean {
-  const networkId = expectedNetworkId();
-  return (
-    networkId !== null &&
-    isRecord(value) &&
-    value["version"] === WALLET_FORWARDING_VERSION &&
-    Array.isArray(value["methods"]) &&
-    (value["methods"] as readonly unknown[]).includes("eth_signTypedData_v4") &&
-    value["networkSignatures"] === walletNetworkHash(networkId as Hex)
   );
 }
 

@@ -9,7 +9,6 @@ import {
   parseWalletBridgeStatus,
   walletBridgeAcceptsContext,
   walletBridgeSendsTransactions,
-  walletBridgeSignsNetwork,
   walletBridgeSignsSafeTx,
   type WalletBridgeResponse,
   type WalletForwardingMethod,
@@ -291,6 +290,13 @@ export async function forgetAllBrowserWalletProfiles(): Promise<void> {
   }
 }
 
+/** The 6529 Network table check, loaded only inside 6529 Desktop. */
+async function signsNetworkWith(capabilities: unknown): Promise<boolean> {
+  const { walletBridgeSignsNetwork } =
+    await import("@/lib/desktop/wallet-network/capability");
+  return walletBridgeSignsNetwork(capabilities);
+}
+
 /**
  * The methods the shell forwards: none unless it advertises forwarding
  * (`getInfo().supportsWalletForwarding === true`) and defines the bridge.
@@ -313,7 +319,7 @@ export async function getDesktopWalletMethods(): Promise<
     acceptsContext = walletBridgeAcceptsContext(capabilities);
     sendsTransactions = walletBridgeSendsTransactions(capabilities);
     signsSafeTx = walletBridgeSignsSafeTx(capabilities);
-    signsNetwork = walletBridgeSignsNetwork(capabilities);
+    signsNetwork = await signsNetworkWith(capabilities);
     return parseWalletBridgeCapabilities(capabilities);
   } catch {
     acceptsContext = false;

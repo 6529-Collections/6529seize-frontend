@@ -41,7 +41,7 @@ export type NetworkOperation = (typeof NETWORK_OPERATIONS)[number];
 
 /** A later profile document's signature (no header), as `profileDoc.ts`. */
 export const PROFILE_DOCUMENT = "ProfileDocument";
-export const PROFILE_DOCUMENT_FIELDS = [
+const PROFILE_DOCUMENT_FIELDS = [
   { name: "principal", type: "bytes32" },
   { name: "version", type: "uint32" },
   { name: "docHash", type: "bytes32" },
@@ -63,8 +63,11 @@ export const NETWORK_LIMITS = {
   maxNonceLane: 15n,
   /** A session key's grant ends at most this long after its transaction. */
   grantLifetimeMs: 31n * 86_400_000n,
-  /** A session key's fee budget: at most 4,000 $fake6529. */
-  grantFeeBudget: 4_000n * UNIT,
+  /**
+   * A session key's fee budget: at most 100 $fake6529. The website asks for
+   * 400 times the grant's own fee, about 5 $fake6529 at the floor fees.
+   */
+  grantFeeBudget: 100n * UNIT,
   /** RATING_SET's own bound on REP and NIC budgets (2^59). */
   grantRatingBudget: 1n << 59n,
 } as const;

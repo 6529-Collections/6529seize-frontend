@@ -3,6 +3,7 @@
 import { formatFake6529 } from "@/components/chain-identity/chainAmount";
 import type { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatDate, formatDecimalString, formatList } from "@/i18n/format";
+import "@/i18n/namespaces/browser-wallet-network";
 import { t } from "@/i18n/messages";
 import type { NetworkSignature } from "@/lib/desktop/wallet-network/check";
 
@@ -119,6 +120,7 @@ export default function BrowserWalletNetworkView({
       {grant !== null && (
         <p className="tw-m-0 tw-rounded-lg tw-border tw-border-solid tw-border-amber-500 tw-p-3 tw-text-amber-100">
           {t(locale, "browserConnector.network.grant", {
+            key: network.summary["key"] ?? "",
             ops: grantOpNames(locale, grant.ops),
             date: formatDate(locale, Number(grant.expiresAtMs), DATE_TIME),
             budget: formatFake6529(locale, grant.feeBudget, true),

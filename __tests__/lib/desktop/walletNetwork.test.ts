@@ -10,10 +10,8 @@ import {
 } from "@/__tests__/fixtures/desktop-wallet-network/vectors";
 import { sessionOpsFor } from "@/lib/chain-identity/session";
 import { pinnedTypes } from "@/lib/chain-identity/typedDataTypes";
-import {
-  parseWalletRequest,
-  walletBridgeSignsNetwork,
-} from "@/lib/desktop/wallet-forwarding";
+import { parseWalletRequest } from "@/lib/desktop/wallet-forwarding";
+import { walletBridgeSignsNetwork } from "@/lib/desktop/wallet-network/capability";
 import {
   canonicalNetworkJson,
   NETWORK_GRANT_OPS,
@@ -172,6 +170,27 @@ describe("6529 Network signatures", () => {
         "header.tipPerRU",
         "header.maxFee",
         "body.amount",
+      ])
+    );
+  });
+
+  it("lists every signed field of a grant's budgets", () => {
+    const described = describeVector(vector("capability-grant"));
+    if (!described.ok || described.value.kind !== "network") {
+      throw new Error("not a network signature");
+    }
+    const { details } = described.value;
+    expect(details.some((detail) => detail.value.includes("[object"))).toBe(
+      false
+    );
+    expect(details).toEqual(
+      expect.arrayContaining([
+        { label: "body.budgets.0.limit", value: "576460752303423488" },
+        {
+          label: "body.budgets.2.assetId",
+          value:
+            "0x805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
+        },
       ])
     );
   });

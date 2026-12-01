@@ -1,5 +1,6 @@
 import { EN_US_ROOT_MESSAGES } from "@/i18n/messages/en-US";
 import { AI_DOWNLOAD_MESSAGES } from "@/i18n/namespaces/ai-download";
+import { BROWSER_WALLET_NETWORK_MESSAGES } from "@/i18n/namespaces/browser-wallet-network";
 import { ARTWORK_DOCUMENTATION_MESSAGES } from "@/i18n/namespaces/artwork-documentation";
 import { CHAIN_IDENTITY_MESSAGES } from "@/i18n/namespaces/chain-identity";
 import { DESKTOP_DOWNLOAD_MESSAGES } from "@/i18n/namespaces/desktop-download";
@@ -31,6 +32,7 @@ export const EN_US_MESSAGES = {
   ...EN_US_ROOT_MESSAGES,
   ...AI_DOWNLOAD_MESSAGES,
   ...ARTWORK_DOCUMENTATION_MESSAGES,
+  ...BROWSER_WALLET_NETWORK_MESSAGES,
   ...CHAIN_IDENTITY_MESSAGES,
   ...DESKTOP_DOWNLOAD_MESSAGES,
   ...DROP_FORGE_MESSAGES,
