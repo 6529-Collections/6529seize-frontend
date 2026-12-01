@@ -209,18 +209,22 @@ export function NextGenTokenImage(
 
     let saleDisplay;
     if (props.show_max_sale || props.show_last_sale) {
-      const display = props.show_max_sale ? "Max sale" : "Last sale";
-      const value = props.show_max_sale
-        ? props.token.max_sale_value
-        : props.token.last_sale_value;
-      const date = props.show_max_sale
-        ? props.token.max_sale_date
-        : props.token.last_sale_date;
+      const { label, value, date } = props.show_max_sale
+        ? {
+            label: "Max sale",
+            value: props.token.max_sale_value,
+            date: props.token.max_sale_date,
+          }
+        : {
+            label: "Last sale",
+            value: props.token.last_sale_value,
+            date: props.token.last_sale_date,
+          };
 
       if (value && date) {
         saleDisplay = (
           <span className="tw-flex tw-items-center">
-            <span className="tw-text-sm tw-text-[#9a9a9a]">{display}</span>
+            <span className="tw-text-sm tw-text-[#9a9a9a]">{label}</span>
             &nbsp;
             <span className="tw-flex tw-gap-2">
               <span>
