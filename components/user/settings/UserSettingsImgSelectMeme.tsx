@@ -9,7 +9,7 @@ export interface NFTLite {
   animation: string | null;
   contract: string;
   icon: string | null;
-  id: 1;
+  id: number;
   image: string | null;
   name: string | null;
   scaled: string | null;

@@ -3,6 +3,7 @@ import { sha256 } from "js-sha256";
 import { getWalletAddress, getWalletRole } from "@/services/auth/auth.utils";
 import { useMutation } from "@tanstack/react-query";
 import type { ApiCreateGroup } from "@/generated/models/ApiCreateGroup";
+import type { ApiGroupDetails } from "@/generated/models/ApiGroupDetails";
 import type { ApiGroupFull } from "@/generated/models/ApiGroupFull";
 import {
   createGroup,
@@ -15,7 +16,7 @@ import type { ValidationResult as GroupValidationResult } from "@/services/group
 
 interface SubmitArgs {
   readonly payload: ApiCreateGroup;
-  readonly previousGroup?: ApiGroupFull | null | undefined;
+  readonly previousGroup?: ApiGroupDetails | null | undefined;
   readonly currentHandle?: string | null | undefined;
   readonly publish?: boolean | undefined;
 }
@@ -79,7 +80,7 @@ const resolveOldVersionId = ({
   previousGroup,
   currentHandle,
 }: {
-  readonly previousGroup?: ApiGroupFull | null | undefined;
+  readonly previousGroup?: ApiGroupDetails | null | undefined;
   readonly currentHandle?: string | null | undefined;
 }): string | null => {
   if (!previousGroup?.id) {

@@ -1,4 +1,4 @@
-// Copied from 6529-Collections/6529-provenance-app src/cid.ts at commit ea1c2e4e332f146d0b4ba0e0cd1ff407f93cdf7c.
+// Copied from 6529-Collections/6529-provenance-app src/cid.ts at commit 87df70feabb864a94a1e2e9d312ef9d3c256e8f9.
 // Do not edit here: change the package and run ops/scripts/sync-provenance-core.mjs.
 // Replaced by @6529-collections/provenance-core from npm once that is published.
 // SPDX-License-Identifier: Apache-2.0
@@ -206,15 +206,34 @@ export function cidToString(input: Uint8Array | Hex): string {
   return `b${base32Encode(bytes)}`;
 }
 
-/** Parses a CID in text form (base32 "b…", or CIDv0 "Qm…") or hex to its binary form. */
+/**
+ * Parses a CID in text form (base32 "b…", or CIDv0 "Qm…") or hex to its binary form. The text's
+ * form and the CID's version agree: base32 text is a CIDv1, whose first byte is 0x01, and `Qm` text
+ * is a CIDv0, the 34-byte SHA-256 multihash. Hex is the binary form of either version. Throws when
+ * they disagree, as for base32 text that wraps a bare CIDv0 multihash.
+ */
 export function parseCid(text: string): Uint8Array {
   const t = text.trim();
   if (/^0x[0-9a-fA-F]*$/.test(t)) {
     if (t.length % 2 !== 0) throw new Error(`CID: hex ${t} has an odd number of digits`);
     return hexToBytes(t as Hex);
   }
-  if (t.startsWith("Qm")) return base58Decode(t);
-  if (t.startsWith("b") || t.startsWith("B")) return base32Decode(t.slice(1));
+  if (t.startsWith("Qm")) {
+    const bytes = base58Decode(t);
+    if (!(bytes.length === 34 && bytes[0] === 0x12 && bytes[1] === 0x20))
+      throw new Error("CID: Qm text is a CIDv0, but it does not decode to a 34-byte SHA-256 multihash");
+    return bytes;
+  }
+  if (t.startsWith("b") || t.startsWith("B")) {
+    const bytes = base32Decode(t.slice(1));
+    // CID version 1 is the varint 0x01. A bare multihash in base32, such as a CIDv0's 0x12 0x20, is
+    // no CID text form, though decodeCidBytes would read its bytes as a CIDv0.
+    if (bytes[0] !== 0x01)
+      throw new Error(
+        `CID: base32 text is a CIDv1, but it decodes to bytes starting 0x${(bytes[0] ?? 0).toString(16).padStart(2, "0")}, not version 1`,
+      );
+    return bytes;
+  }
   throw new Error("CID: only base32 CIDv1 (b...), base58 CIDv0 (Qm...) or hex are read");
 }
 
@@ -224,11 +243,12 @@ export const MAX_CID_TEXT = 2 + 2 * MAX_CID_BYTES;
 /**
  * Reads a CID given as text, as a release manifest or a records file gives it, and returns the
  * binary CIDv1 the registry would hold for it. The text is base32 CIDv1 (`b…`), base58btc CIDv0
- * (`Qm…`) or `0x` hex, with no surrounding spaces. It must decode to a complete CID: version 1 with
- * a codec and a multihash whose length is its digest's (a fixed-length hash at its length), or a
- * CIDv0, which becomes the dag-pb CIDv1 with the same multihash, so the two forms of one CID compare
- * equal. The result must pass the registry's rule CID-1 (`cidProblem`). The length is checked before
- * anything is decoded. Throws with the reason otherwise; empty text is not a CID.
+ * (`Qm…`) or `0x` hex, with no surrounding spaces. Base32 text must be a CIDv1 and `Qm` text a CIDv0
+ * (`parseCid`). It must decode to a complete CID: version 1 with a codec and a multihash whose
+ * length is its digest's (a fixed-length hash at its length), or a CIDv0, which becomes the dag-pb
+ * CIDv1 with the same multihash, so the two forms of one CID compare equal. The result must pass the
+ * registry's rule CID-1 (`cidProblem`). The length is checked before anything is decoded. Throws
+ * with the reason otherwise; empty text is not a CID.
  */
 export function parseCidV1(text: string): Uint8Array {
   if (text.length === 0) throw new Error("CID: the text is empty");

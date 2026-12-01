@@ -64,7 +64,7 @@ const INTEGRITY_PATTERNS = Object.freeze([
 // Workflows that schedule or run Museum browser lanes. Other workflow edits do
 // not change Museum pages and do not start the Museum lane.
 const MUSEUM_LANE_WORKFLOW_PATTERN =
-  /^\.github\/workflows\/(?:app-pr-ci|staging-e2e|staging-e2e-dispatch|production-e2e|production-e2e-dispatch|museum-publication-compatibility)\.ya?ml$/u;
+  /^\.github\/workflows\/(?:app-pr-ci|staging-e2e|staging-e2e-dispatch|production-e2e|production-e2e-dispatch)\.ya?ml$/u;
 const P1_PATTERNS = Object.freeze([
   /^i18n\/messages\/museum\.en-US\.json$/u,
   /^styles\/museum\.css$/u,

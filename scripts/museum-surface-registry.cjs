@@ -11,6 +11,7 @@ const CONTRACT = "museum-surface-registry-v1";
 const VERSION = 1;
 const SHA_PATTERN = /^[a-f0-9]{40}$/u;
 const SOURCE_EXTENSION_PATTERN = /\.(?:cjs|js|jsx|mjs|ts|tsx)$/u;
+const STYLESHEET_PATTERN = /\.(?:css|scss|sass)$/u;
 const REGISTRY_PATH = "ops/testing-strategy/museum-surface-registry.v1.json";
 const SCHEMA_PATH =
   "ops/testing-strategy/museum-surface-registry.v1.schema.json";
@@ -424,6 +425,11 @@ function resolveImport(root, importer, specifier, compilerOptions) {
     !specifier.startsWith("@/") &&
     !specifier.startsWith("~/")
   ) {
+    return null;
+  }
+  // Stylesheets (CSS modules included) are not part of the source graph, and
+  // TypeScript cannot resolve them without a declaration file.
+  if (STYLESHEET_PATTERN.test(specifier)) {
     return null;
   }
   const importerPath = path.join(root, ...normalizePath(importer).split("/"));

@@ -25,18 +25,20 @@ jest.mock(
     }
 );
 
+const wave = createMockApiWave({ id: 'w1' });
+
 test('opens and closes modal', async () => {
   const user = userEvent.setup();
-  render(<WaveHeaderNameEdit wave={createMockApiWave({ id: 'w1' })} />);
+  render(<WaveHeaderNameEdit wave={wave} nameClassName="" />);
   expect(screen.queryByTestId('modal')).toBeNull();
-  await user.click(screen.getByRole('button'));
+  await user.click(screen.getByRole('button', { name: 'Edit wave name' }));
   expect(screen.getByTestId('modal')).toBeInTheDocument();
   await user.click(screen.getByText('close'));
   expect(screen.queryByTestId('modal')).toBeNull();
 });
 
 test('exposes an accessible name and a non-hover reveal path', () => {
-  render(<WaveHeaderNameEdit wave={createMockApiWave({ id: 'w1' })} />);
+  render(<WaveHeaderNameEdit wave={wave} nameClassName="" />);
 
   const trigger = screen.getByRole('button', { name: 'Edit wave name' });
   // Keep the pencil reachable through focus and touch as well as hover.

@@ -5,6 +5,7 @@ import ProfileProxyCreditEdit from "@/components/user/proxy/proxy/action/utils/c
 import { AuthContext } from "@/components/auth/Auth";
 import { ReactQueryWrapperContext } from "@/components/react-query-wrapper/ReactQueryWrapper";
 import { useMutation } from "@tanstack/react-query";
+import { ApiProfileProxyActionType } from "@/generated/models/ApiProfileProxyActionType";
 
 jest.mock("@tanstack/react-query", () => ({
   useMutation: jest.fn(),
@@ -25,7 +26,11 @@ test("submits updated credit", async () => {
       <ReactQueryWrapperContext.Provider value={ctx}>
         <ProfileProxyCreditEdit
           profileProxy={{ id: "1", granted_to: { handle: "g" }, created_by: { handle: "c" } } as any}
-          profileProxyAction={{ id: "2", credit_amount: 1 } as any}
+          profileProxyAction={{
+            id: "2",
+            action_type: ApiProfileProxyActionType.AllocateRep,
+            credit_amount: 1,
+          } as any}
           setViewMode={jest.fn()}
         />
       </ReactQueryWrapperContext.Provider>

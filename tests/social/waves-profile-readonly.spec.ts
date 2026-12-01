@@ -2254,6 +2254,7 @@ test.describe("Waves and profile read-only coverage @surface @medium @large @rea
     }
 
     if (await pausedAction.isVisible()) {
+      await expect(submissionAction).toHaveCount(0);
       await pausedAction.click();
       const pauseDetails = page.getByRole("dialog", {
         name: pausedLabel,

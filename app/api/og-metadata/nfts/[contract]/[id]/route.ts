@@ -8,11 +8,14 @@ import {
   OG_FALLBACK_CACHE_CONTROL,
 } from "@/app/api/og-metadata/_lib/routeUtils";
 import { getUsableText } from "@/app/api/og-metadata/_lib/imageUtils";
+import { isStagingOgApi } from "@/app/api/og-metadata/_lib/apiMetadata";
 import { loadMontserratFonts } from "@/app/api/og-metadata/profiles/[identity]/font";
 import {
   NFT_SOCIAL_CARD_SIZES,
   type NftSocialCardFormat,
 } from "@/components/providers/metadata";
+import { API_AUTH_COOKIE } from "@/constants/constants";
+import { cookies } from "next/headers";
 import { ImageResponse } from "next/og";
 import { NextResponse } from "next/server";
 import { prepareNftArtworkImage } from "./artwork";
@@ -100,13 +103,19 @@ export async function GET(
   const cardFormat = format as NftSocialCardFormat;
 
   try {
+    const stagingAccess = isStagingOgApi()
+      ? (getUsableText((await cookies()).get(API_AUTH_COOKIE)?.value) ??
+        undefined)
+      : undefined;
     const metadata = await fetchNftCardMetadata(
       normalizedContract,
       normalizedId,
       request.signal,
-      requestedFormat === null
-        ? undefined
-        : { timeoutMs: EXPORT_LOOKUP_TIMEOUT_MS }
+      {
+        timeoutMs:
+          requestedFormat === null ? undefined : EXPORT_LOOKUP_TIMEOUT_MS,
+        stagingAccess,
+      }
     );
     const model = getNftCardModel({
       contract: normalizedContract,
@@ -124,14 +133,17 @@ export async function GET(
         ? undefined
         : await prepareNftArtworkImage(model, request.signal);
     const montserratFonts = await loadMontserratFonts();
+    const publicCacheControl =
+      metadata === null ? OG_FALLBACK_CACHE_CONTROL : OG_CACHE_CONTROL;
     return new ImageResponse(
       renderBrandedNftOgImage({ ...model, imageDataUrl }),
       {
         ...NFT_SOCIAL_CARD_SIZES[cardFormat],
         fonts: montserratFonts,
         headers: {
-          "Cache-Control":
-            metadata === null ? OG_FALLBACK_CACHE_CONTROL : OG_CACHE_CONTROL,
+          "Cache-Control": stagingAccess
+            ? "private, no-store"
+            : publicCacheControl,
         },
       }
     );

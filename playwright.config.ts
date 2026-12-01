@@ -25,7 +25,16 @@ const isRemoteReadonlyBaseURL = (() => {
 const skipWebServer =
   process.env["PLAYWRIGHT_SKIP_WEB_SERVER"] === "1" ||
   process.env["PLAYWRIGHT_SKIP_WEB_SERVER"] === "true";
-const webServerUrl = process.env["PLAYWRIGHT_WEB_SERVER_URL"] || baseURL;
+const configuredWebServerUrl =
+  process.env["PLAYWRIGHT_WEB_SERVER_URL"] || baseURL;
+// Composer sandbox readiness only needs the version endpoint to respond.
+const webServerUrl =
+  process.env["PLAYWRIGHT_COMPOSER_SANDBOX"] === "1" &&
+  /^http:\/\/(?:localhost|127\.0\.0\.1)(?::\d+)?\/?$/u.test(
+    configuredWebServerUrl
+  )
+    ? new URL("/api/version", configuredWebServerUrl).href
+    : configuredWebServerUrl;
 const webServerTimeout = Number(
   process.env["PLAYWRIGHT_WEB_SERVER_TIMEOUT_MS"] || 120000
 );

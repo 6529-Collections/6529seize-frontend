@@ -12,6 +12,10 @@ import { AuthContext } from "@/components/auth/Auth";
 import { ReactQueryWrapperContext } from "@/components/react-query-wrapper/ReactQueryWrapper";
 import ProxyCreateAction from "../proxy/create-action/ProxyCreateAction";
 import { getToastErrorDetails } from "@/helpers/toast.helpers";
+import IconButton from "@/components/utils/button/IconButton";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/profile-proxy";
 
 export default function ProxyCreate({
   profileProxies,
@@ -24,6 +28,7 @@ export default function ProxyCreate({
   const { setProfileProxy, onProfileProxyModify } = useContext(
     ReactQueryWrapperContext
   );
+  const locale = useBrowserLocale();
   const [submitting, setSubmitting] = useState(false);
   const [newProfileProxy, setNewProfileProxy] =
     useState<ApiProfileProxy | null>(null);
@@ -93,16 +98,19 @@ export default function ProxyCreate({
   };
 
   return (
-    <div>
-      <div className="tw-mb-4">
-        <button
+    <div className="tailwind-scope tw-mt-1 lg:tw-max-w-[560px]">
+      <div className="tw-mb-6 tw-flex tw-items-center tw-gap-1.5">
+        <IconButton
           onClick={() => onModeChange(ProxyMode.LIST)}
           disabled={submitting}
-          type="button"
-          className="-tw-ml-2 tw-flex tw-cursor-pointer tw-items-center tw-justify-center tw-gap-x-2 tw-rounded-lg tw-border-0 tw-bg-transparent tw-px-2 tw-py-2 tw-text-sm tw-font-semibold tw-text-iron-400 tw-transition tw-duration-300 tw-ease-out hover:tw-text-iron-50"
+          size={36}
+          variant="ghost"
+          shape="rounded"
+          aria-label={t(locale, "common.back")}
+          className="-tw-ml-2"
         >
           <svg
-            className="tw-h-5 tw-w-5 tw-flex-shrink-0"
+            className="tw-size-5"
             viewBox="0 0 24 24"
             fill="none"
             aria-hidden="true"
@@ -116,15 +124,17 @@ export default function ProxyCreate({
               strokeLinejoin="round"
             ></path>
           </svg>
-          <span>Back</span>
-        </button>
+        </IconButton>
+        <h2 className="tw-m-0 tw-text-xl tw-font-semibold tw-text-iron-100">
+          {t(locale, "user.proxy.assign")}
+        </h2>
       </div>
       <ProxyCreateTargetSearch
         profileProxy={newProfileProxy}
         loading={submitting}
         onTargetSelect={onTargetSelect}
       />
-      <div className="tw-mt-6">
+      <div className="tw-mt-7">
         {newProfileProxy && (
           <ProxyCreateAction
             profileProxy={newProfileProxy}

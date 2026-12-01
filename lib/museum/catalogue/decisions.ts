@@ -1,0 +1,428 @@
+import {
+  asRecord,
+  bodyOf,
+  cleanLabel,
+  familyOf,
+} from "@/lib/museum/onchain/fields";
+import { pathOf } from "./classify";
+import type { CatalogueContext, DecisionDraft, GroupContext } from "./context";
+import {
+  acquisitionTitleOf,
+  groupIndexOf,
+  groupOfAbout,
+  groupOfProgram,
+  groupOfWork,
+  memberWorks,
+  programTitlesFor,
+} from "./groups";
+import {
+  isMuseumAct,
+  isMuseumOpen,
+  isMuseumRefusal,
+} from "./museumOutcomes";
+import { observationOf, sourceIds, type Observation } from "./observations";
+import {
+  aboutRefsWithRole,
+  catalogueSlug,
+  entityKind,
+  evidenceOf,
+  isListed,
+  isoDate,
+  localIdOf,
+  proofOf,
+  stringOf,
+  type Rec,
+} from "./recordFields";
+import { titleOf, workOf } from "./recordViews";
+import { museumRoutes } from "./routes";
+import type {
+  CatalogueDecision,
+  CatalogueLink,
+  DecisionOutcome,
+} from "./types";
+
+/* ------------------------------------------------------------ decisions */
+
+const DECISION_TYPES: Record<string, CatalogueDecision["type"]> = {
+  gift_acceptance: "giftAcceptance",
+  accession: "accession",
+  policy_adoption: "policyAdoption",
+  selection: "selection",
+  approval: "approval",
+  grant_award: "grantAward",
+  governance: "governance",
+  purchase: "purchase",
+};
+
+/** A Wave decision's local ID: `6529NM-GOV-<serial>`. */
+const WAVE_DECISION = /^6529NM-GOV-(\d+)$/u;
+
+/** The outcome words a Wave decision states; Museum outcomes have no word. */
+const WAVE_OUTCOMES = new Map<string, DecisionOutcome>([
+  ["adopted", "adopted"],
+  ["not_adopted", "notAdopted"],
+  ["open", "open"],
+]);
+
+/**
+ * The Network decides in a Wave (a `GOV-<serial>` record, TDH-weighted
+ * voting, or a Wave observation standing for the vote); the Museum decides
+ * everything else (formal acceptance, acquisition approval, accession).
+ */
+function decidedByOf(record: Rec): DecisionDraft["decidedBy"] {
+  if (familyOf(record) === "PRV_OBSERVATION") return "network";
+  if (WAVE_DECISION.test(localIdOf(record) ?? "")) return "network";
+  const decidedBy = bodyOf(record)["decided_by"];
+  const first = asRecord(Array.isArray(decidedBy) ? decidedBy[0] : null);
+  if (stringOf(first?.["role"]) === "tdh_vote") return "network";
+  return stringOf(first?.["agent"])?.startsWith("https://6529.io/waves/") ===
+    true
+    ? "network"
+    : "museum";
+}
+
+/** The vote a Network decision cites: its `wave_status` evidence, `<id>.API-01`, or a source list. */
+function citedObservation(
+  context: GroupContext,
+  record: Rec,
+  observations: readonly Observation[]
+): Observation | null {
+  const evidence = evidenceOf(record, "wave_status")
+    .map((item) => context.view.recordForRef(item["ref"]))
+    .filter((item): item is Rec => item !== null);
+  const local = localIdOf(record);
+  return (
+    observations.find((item) =>
+      evidence.some((cited) => cited.subjectId === item.record.subjectId)
+    ) ??
+    observations.find(
+      (item) => local !== null && localIdOf(item.record) === `${local}.API-01`
+    ) ??
+    observations.find(
+      (item) => local !== null && sourceIds(item.record).has(local)
+    ) ??
+    null
+  );
+}
+
+/** Acquisitions a decision names: through `about`, its program or work, or (Museum decisions) source lists. */
+function decisionGroupIndexes(
+  context: GroupContext,
+  record: Rec,
+  network: boolean
+): number[] {
+  const indexes = new Set<number>();
+  for (const item of context.view.aboutOf(record)) {
+    const kind = entityKind(item);
+    let index = groupIndexOf(context.groups, item);
+    if (index === -1 && kind === "program")
+      index = groupOfProgram(context, item);
+    if (index === -1 && kind === "work") index = groupOfWork(context, item);
+    if (index !== -1) indexes.add(index);
+  }
+  const local = localIdOf(record);
+  if (!network) {
+    context.groups.forEach((group, index) => {
+      if (
+        local !== null &&
+        group.some((member) => sourceIds(member).has(local))
+      )
+        indexes.add(index);
+    });
+  }
+  return [...indexes];
+}
+
+/** The works a decision names: a work, the object it is, or a set holding it. */
+function namedWorks(context: GroupContext, record: Rec): Set<string> {
+  const { view, workRecords } = context;
+  const ids = new Set<string>();
+  for (const item of view.aboutOf(record).map(context.currentOf)) {
+    const kind = entityKind(item);
+    if (kind === "set") {
+      for (const work of memberWorks(context, item)) ids.add(work.subjectId);
+    } else {
+      const work =
+        kind === "work" || kind === "object"
+          ? workOf(view, item, workRecords)
+          : null;
+      if (work !== null) ids.add(work.subjectId);
+    }
+  }
+  return ids;
+}
+
+type Unnamed = Omit<DecisionDraft, "id">;
+
+/**
+ * A Wave vote no decision record cites takes its type from the acquisition's
+ * path: a gift is a gift acceptance, any purchase an approval.
+ */
+function observationType(
+  context: GroupContext,
+  groups: readonly number[]
+): CatalogueDecision["type"] {
+  for (const index of groups) {
+    const group = context.groups[index] ?? [];
+    const path = pathOf(group, programTitlesFor(context, group));
+    if (path === "gift") return "giftAcceptance";
+    if (path !== null) return "approval";
+  }
+  return "governance";
+}
+
+/**
+ * A Museum decision's status word: "Not adopted" only for a stated refusal,
+ * "Open" for an open or pending one, else none (its lead names the act, or
+ * names no act when the outcome is one the site doesn't know).
+ */
+function museumOutcome(stated: string | null): DecisionOutcome | null {
+  if (stated === null) return null;
+  if (isMuseumOpen(stated)) return "open";
+  return isMuseumRefusal(stated) ? "notAdopted" : null;
+}
+
+function draftOf(
+  context: GroupContext,
+  record: Rec,
+  observation: Observation | null,
+  groups: number[]
+): Unnamed {
+  const decidedBy = decidedByOf(record);
+  const stated = stringOf(bodyOf(record)["outcome"]);
+  const outcome =
+    stated === null
+      ? (observation?.outcome ?? null)
+      : (WAVE_OUTCOMES.get(stated) ?? null);
+  return {
+    record,
+    observation,
+    groups,
+    type:
+      familyOf(record) === "PRV_OBSERVATION"
+        ? observationType(context, groups)
+        : (DECISION_TYPES[record.profile?.kind ?? ""] ?? "governance"),
+    decidedBy,
+    outcome: decidedBy === "network" ? outcome : museumOutcome(stated),
+    works: namedWorks(context, record),
+    recordOutcome: stated,
+  };
+}
+
+/**
+ * Decisions: PRV_DECISION records and, for a Network vote no decision record
+ * cites, the Wave observation itself. A Museum decision never takes a Wave
+ * observation: the Network's vote and the Museum's acceptance are two
+ * decisions.
+ */
+export function decisionDraftsOf(context: GroupContext): DecisionDraft[] {
+  const observations = context.records
+    .map((record) => observationOf(record))
+    .filter((item): item is Observation => item !== null);
+  const decisionRecords = context.records.filter(
+    (record) => familyOf(record) === "PRV_DECISION" && isListed(record)
+  );
+  const drafts: Unnamed[] = decisionRecords.map((record) => {
+    const network = decidedByOf(record) === "network";
+    const observation = network
+      ? citedObservation(context, record, observations)
+      : null;
+    return draftOf(
+      context,
+      record,
+      observation,
+      decisionGroupIndexes(context, record, network)
+    );
+  });
+  const cited = new Set(
+    drafts.map((draft) => draft.observation?.record.subjectId).filter(Boolean)
+  );
+  const ids = new Set(drafts.map(baseDecisionId));
+  for (const observation of observations) {
+    if (cited.has(observation.record.subjectId)) continue;
+    if (observation.serial !== null && ids.has(observation.serial)) continue;
+    const local = localIdOf(observation.record);
+    const named = sourceIds(observation.record);
+    const groups = context.groups
+      .map((group, index) => {
+        const viaMembers = group.some(
+          (member) => local !== null && sourceIds(member).has(local)
+        );
+        const viaMuseum = drafts.some(
+          (draft) =>
+            draft.groups.includes(index) &&
+            named.has(localIdOf(draft.record) ?? "")
+        );
+        return viaMembers || viaMuseum ? index : -1;
+      })
+      .filter((index) => index !== -1);
+    drafts.push(draftOf(context, observation.record, observation, groups));
+  }
+  return withUniqueIds(drafts);
+}
+
+/** Every decision gets its own address: a repeated id takes a numeric suffix. */
+function withUniqueIds(drafts: readonly Unnamed[]): DecisionDraft[] {
+  const used = new Set<string>();
+  return drafts.map((draft) => {
+    const base = baseDecisionId(draft);
+    let id = base;
+    for (let count = 2; used.has(id); count += 1) id = `${base}-${count}`;
+    used.add(id);
+    return { ...draft, id };
+  });
+}
+
+/** Address segment: the Wave serial for a Network decision, else the record's local ID. */
+function baseDecisionId(draft: Unnamed): string {
+  const serial = WAVE_DECISION.exec(localIdOf(draft.record) ?? "")?.[1];
+  if (serial !== undefined) return serial;
+  const local = localIdOf(draft.record) ?? draft.record.subjectId;
+  return (
+    draft.observation?.serial ?? catalogueSlug(local, draft.record.subjectId)
+  );
+}
+
+/** The decision's unique address segment. */
+export function decisionId(draft: DecisionDraft): string {
+  return draft.id;
+}
+
+/**
+ * When it was decided: a Network vote's decision time (the observation's,
+ * else a Wave decision record's own effective time), never the time the
+ * result was read; a Museum decision's effective time.
+ */
+export function decisionDate(draft: Unnamed): string | null {
+  const own =
+    familyOf(draft.record) === "PRV_DECISION"
+      ? isoDate(draft.record.profile?.effectiveAt ?? null)
+      : null;
+  if (draft.decidedBy === "museum") return own;
+  return draft.observation?.date ?? own;
+}
+
+/** The Wave drop a Network decision was voted in. */
+function waveUrlOf(draft: DecisionDraft): string | null {
+  if (draft.decidedBy !== "network") return null;
+  const observed = draft.observation?.waveUrl ?? null;
+  if (observed !== null) return observed;
+  const primary = aboutRefsWithRole(draft.record, "primary").find(
+    (ref): ref is string =>
+      typeof ref === "string" && ref.startsWith("https://6529.io/waves/")
+  );
+  return primary ?? null;
+}
+
+/** Policy texts a policy-adoption decision adopts (`about` role `adopts`). */
+function adoptedPolicies(context: GroupContext, draft: DecisionDraft): Rec[] {
+  return aboutRefsWithRole(draft.record, "adopts")
+    .map((ref) => context.view.recordForRef(ref))
+    .filter(
+      (item): item is Rec =>
+        item !== null && item.profile?.kind === "policy_text"
+    );
+}
+
+/** Each adopted policy text's subject, with a link to the decision that adopts it. */
+export function policyAdoptions(
+  context: CatalogueContext
+): Map<string, CatalogueLink> {
+  const adoptions = new Map<string, CatalogueLink>();
+  for (const draft of context.decisionDrafts) {
+    for (const policy of adoptedPolicies(context, draft)) {
+      const id = decisionId(draft);
+      if (!adoptions.has(policy.subjectId))
+        adoptions.set(policy.subjectId, {
+          label: id,
+          href: museumRoutes.decision(id),
+        });
+    }
+  }
+  return adoptions;
+}
+
+function decisionOf(
+  context: CatalogueContext,
+  draft: DecisionDraft,
+  policyHrefs: ReadonlyMap<string, string>
+): CatalogueDecision {
+  const { view, subjectHref } = context;
+  const id = decisionId(draft);
+  const href = museumRoutes.decision(id);
+  subjectHref.set(draft.record.subjectId, href);
+  if (draft.observation !== null)
+    subjectHref.set(draft.observation.record.subjectId, href);
+  const groupTitle =
+    draft.groups.length > 0
+      ? acquisitionTitleOf(view, context.groups[draft.groups[0]!] ?? [])
+      : null;
+  const adopted = adoptedPolicies(context, draft).map((record) => ({
+    label: cleanLabel(view.labelOf(record)),
+    href: policyHrefs.get(record.subjectId) ?? null,
+  }));
+  // Linked at the address the policy page was built at; a policy text with
+  // no page (no readable text) is named in the title but not linked.
+  const policies = adopted.flatMap(({ label, href: policyHref }) =>
+    policyHref === null ? [] : [{ label, href: policyHref }]
+  );
+  const ownLabel = titleOf(view, draft.record);
+  const text =
+    context.textsFor(
+      (home, record) =>
+        home.kind === "acquisition" &&
+        record.profile?.kind === "program_text" &&
+        draft.groups.includes(groupOfAbout(context, home.about))
+    )[0] ?? null;
+  const wave = waveUrlOf(draft);
+  return {
+    id,
+    href,
+    title:
+      groupTitle ??
+      adopted[0]?.label ??
+      (/^6529NM/u.test(ownLabel) ? id : ownLabel),
+    type: draft.type,
+    decidedBy: draft.decidedBy,
+    outcome: draft.outcome,
+    museumActed:
+      draft.decidedBy === "network" || isMuseumAct(draft.recordOutcome),
+    date: decisionDate(draft),
+    voters:
+      draft.decidedBy === "network"
+        ? (draft.observation?.voters ?? null)
+        : null,
+    wave: wave === null ? null : { label: id, href: wave },
+    text,
+    acquisitions: draft.groups
+      .map((index) => context.acquisitionLinks[index])
+      .filter((item): item is CatalogueLink => item !== undefined),
+    policies,
+    proof: proofOf(draft.record),
+  };
+}
+
+/** Newest first; undated decisions after the dated ones, by id. */
+function compareDecisions(
+  left: { readonly date: string | null; readonly id: string },
+  right: { readonly date: string | null; readonly id: string }
+): number {
+  if (left.date === null || right.date === null) {
+    if (left.date !== right.date) return left.date === null ? 1 : -1;
+    return left.id.localeCompare(right.id, "en-US");
+  }
+  return right.date.localeCompare(left.date);
+}
+
+/**
+ * Every decision, newest first. `policyHrefs` holds each built policy page's
+ * address by its text's subject, so a decision links the page as built.
+ */
+export function buildDecisions(
+  context: CatalogueContext,
+  policyHrefs: ReadonlyMap<string, string>
+): CatalogueDecision[] {
+  return context.decisionDrafts
+    .map((draft) => decisionOf(context, draft, policyHrefs))
+    .sort(compareDecisions);
+}

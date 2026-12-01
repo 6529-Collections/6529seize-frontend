@@ -2,7 +2,7 @@ import WalletCheckerResults, {
   type ConsolidationDisplay,
 } from "@/components/delegation/walletChecker/WalletCheckerResults";
 import { MEMES_CONTRACT, NEVER_DATE } from "@/constants/constants";
-import type { Delegation } from "@/entities/IDelegation";
+import type { ApiWalletDelegation } from "@/generated/models/ApiWalletDelegation";
 import { render, screen } from "@testing-library/react";
 
 jest.mock(
@@ -24,8 +24,11 @@ jest.mock("@/components/delegation/delegation-expiry", () => ({
 const CHECKED_ADDRESS = "0x1111111111111111111111111111111111111111";
 const RELATED_ADDRESS = "0x2222222222222222222222222222222222222222";
 
-function createDelegation(overrides: Partial<Delegation> = {}): Delegation {
+function createDelegation(
+  overrides: Partial<ApiWalletDelegation> = {}
+): ApiWalletDelegation {
   return {
+    created_at: "2026-01-01T00:00:00.000Z",
     block: 1,
     from_address: CHECKED_ADDRESS,
     from_display: "checked.eth",

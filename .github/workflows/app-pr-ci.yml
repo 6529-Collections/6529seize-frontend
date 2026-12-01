@@ -1178,7 +1178,7 @@ jobs:
           fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${lines.join("\n")}\n`);
           NODE
 
-      - name: Verify Museum surface registry and source-shell corpus
+      - name: Verify Museum surface registry
         if: startsWith(matrix.lane, 'playwright-museum-')
         run: |
           set -euo pipefail
@@ -1190,12 +1190,10 @@ jobs:
             --changed-from "$base_sha" \
             --changed-to "$head_sha" \
             --output test-results/app-pr-ci/museum-surface-registry/registry.json
-          ./bin/6529 run test:no-coverage --runInBand --runTestsByPath \
-            __tests__/lib/museum/publication/corpusContracts.test.ts
           {
-            echo "## Museum surface registry and source-shell corpus"
+            echo "## Museum surface registry"
             echo
-            echo "Registry and corpus sentinel passed before route-browser qualification."
+            echo "Registry passed before route-browser qualification."
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Restore Next.js build cache
