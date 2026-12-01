@@ -48,7 +48,12 @@ export type MarketplacePreviewState =
       readonly resolvedTitle?: string | undefined;
       readonly resolvedDataHealth: MarketplaceDataHealth;
     }
-  | { readonly type: "error"; readonly href: string; readonly error: Error };
+  | {
+      readonly type: "error";
+      readonly href: string;
+      readonly error: Error;
+      readonly resolvedTitle?: string | undefined;
+    };
 
 type PickedMedia = {
   readonly url: string;

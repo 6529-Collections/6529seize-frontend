@@ -4,6 +4,7 @@
 // Which files of the provenance-core package the sync script copies, and how it rewrites their
 // imports, on a small fake source tree.
 import {
+  exportKey,
   planCopy,
   srcOf,
   stripJsSuffix,
@@ -27,16 +28,19 @@ const SOURCES: Record<string, string> = {
 const EXPORTS = {
   ".": { import: "./dist/index.js", types: "./dist/index.d.ts" },
   "./iiif": { import: "./dist/iiif.js" },
+  "./vectors/*": "./vectors/*",
 };
 
 function plan(
   sources: Record<string, string>,
-  exportsMap: Record<string, unknown> = EXPORTS
+  exportsMap: Record<string, unknown> = EXPORTS,
+  include?: readonly string[]
 ) {
   return planCopy({
     tree: Object.keys(sources),
     exportsMap,
     read: (file: string) => sources[file] ?? "",
+    ...(include === undefined ? {} : { include }),
   });
 }
 
@@ -55,6 +59,31 @@ describe("planCopy", () => {
       "vectors/cases.json",
     ]);
     expect(missing).toEqual([]);
+  });
+
+  it("copies the optional entry points --exports names, with their imports", () => {
+    const { files, skipped, missing, included, unresolved } = plan(
+      SOURCES,
+      EXPORTS,
+      ["iiif"]
+    );
+    expect(included).toEqual(["./iiif"]);
+    expect(unresolved).toEqual([]);
+    expect(skipped).toEqual([]);
+    expect(files).toEqual(Object.keys(SOURCES));
+    expect(missing).toEqual([]);
+  });
+
+  it("names requested entry points the package does not build from src/", () => {
+    const { included, unresolved, skipped } = plan(SOURCES, EXPORTS, [
+      "./iiif",
+      "lido",
+      "vectors/*",
+      ".",
+    ]);
+    expect(included).toEqual(["./iiif"]);
+    expect(unresolved).toEqual(["./lido", "./vectors/*", "."]);
+    expect(skipped).toEqual([]);
   });
 
   it("reports a copied file that imports a skipped one", () => {
@@ -79,6 +108,13 @@ describe("planCopy", () => {
       plan(SOURCES, { ".": "./dist/missing.js" }).mainEntry
     ).toBeUndefined();
     expect(plan(SOURCES, { ".": "./lib/index.js" }).mainEntry).toBeUndefined();
+  });
+});
+
+describe("exportKey", () => {
+  it("writes a name as the exports key package.json uses", () => {
+    expect(exportKey("linked-art")).toBe("./linked-art");
+    expect(exportKey(" ./premis ")).toBe("./premis");
   });
 });
 

@@ -76,7 +76,9 @@ export default function WaveMySubmissions({
   readonly wave: ApiWave;
   readonly receiptDrop: ApiDrop | null;
   readonly onDismissReceipt: () => void;
-  readonly renderHeader?: ((trigger: ReactNode) => ReactNode) | undefined;
+  readonly renderHeader?:
+    | ((trigger: ReactNode, receipt: ReactNode) => ReactNode)
+    | undefined;
 }) {
   const { connectedProfile, activeProfileProxy } = useAuth();
   const locale = useBrowserLocale();
@@ -86,7 +88,8 @@ export default function WaveMySubmissions({
   const [isOpen, setIsOpen] = useState(false);
   const [kind, setKind] = useState<WaveCompetitionPreviewTab>("active");
   const authorId = connectedProfile?.id;
-  if (!authorId || activeProfileProxy) return renderHeader?.(null) ?? null;
+  if (!authorId || activeProfileProxy)
+    return renderHeader?.(null, null) ?? null;
   const onViewEntry = (drop: ApiDrop) => {
     const params = new URLSearchParams(search.toString());
     params.set("drop", drop.id);
@@ -103,17 +106,24 @@ export default function WaveMySubmissions({
       {t(locale, "waves.submissions.mine")}
     </MySubmissionsButton>
   );
+  const receipt = showReceipt ? (
+    <WaveSubmissionReceipt
+      key={receiptDrop.id}
+      drop={receiptDrop}
+      wave={wave}
+      onDismiss={onDismissReceipt}
+      onViewEntry={onViewEntry}
+    />
+  ) : null;
   return (
     <>
-      {renderHeader ? renderHeader(trigger) : trigger}
-      {showReceipt && (
-        <WaveSubmissionReceipt
-          key={receiptDrop.id}
-          drop={receiptDrop}
-          wave={wave}
-          onDismiss={onDismissReceipt}
-          onViewEntry={onViewEntry}
-        />
+      {renderHeader ? (
+        renderHeader(trigger, receipt)
+      ) : (
+        <>
+          {trigger}
+          {receipt}
+        </>
       )}
       <MySubmissionsDialog
         isOpen={isOpen}

@@ -1,6 +1,5 @@
 import TheMemesMint from "@/components/the-memes/TheMemesMint";
 import { MEMES_CONTRACT } from "@/constants/constants";
-import type { ApiMemesExtendedData } from "@/generated/models/ApiMemesExtendedData";
 import { commonApiFetch } from "@/services/api/common-api";
 import { act, render, screen, waitFor } from "@testing-library/react";
 
@@ -71,9 +70,10 @@ const fetchRoots = jest.mocked(commonApiFetch);
 const nft = {
   id: 574,
   name: "BORN TO BE FREE",
+  animation: null,
   metadata: {},
   mint_date: null,
-} as unknown as ApiMemesExtendedData;
+};
 
 beforeEach(() => {
   mockShowCountdown = false;

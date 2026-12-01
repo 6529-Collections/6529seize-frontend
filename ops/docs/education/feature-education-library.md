@@ -19,8 +19,7 @@ the current 6529 Network Museum, and the education collaboration contact.
 
 - Open `/education` and choose **Tweetstorms** or **Podcasts**.
 - Follow the contextual links from the landing page to the Open Metaverse
-  overview, the Museum's institutional overview, its permanent collection, or
-  its research hub.
+  overview, the Museum's About page, its Collection, or its Essays.
 - Select **send a collaboration inquiry** to open the collaboration page.
 
 ## User Journey
@@ -40,8 +39,8 @@ the current 6529 Network Museum, and the education collaboration contact.
 - Use Podcasts to find dated appearances and their original listening pages.
 - Use the Open Metaverse link to read the original thesis in its historical
   context.
-- Use the Museum links to move from the thesis into current public collection
-  records and research.
+- Use the Museum links to move from the thesis into the Museum's Collection
+  and essays.
 - Use the collaboration contact for relevant education, research, advocacy, or
   policy inquiries.
 
@@ -81,4 +80,3 @@ the current 6529 Network Museum, and the education collaboration contact.
 
 - [Education index](README.md)
 - [Network Museum](../museum/README.md)
-- [Public Museum Proposition](../museum/feature-public-museum-proposition.md)

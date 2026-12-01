@@ -369,7 +369,7 @@ const PACKS = [
   museumPack({
     ...localReadonlyPack(
       "test:e2e:museum-data-architecture",
-      "Network Museum data-architecture reading room and machine profile sweep.",
+      "Network Museum data-architecture essays.",
       READONLY_SPECS.museumDataArchitecture,
       { timeoutMinutes: 30 }
     ),
@@ -378,7 +378,7 @@ const PACKS = [
   museumPack({
     ...localReadonlyPack(
       "test:e2e:museum-institutional-practice",
-      "Network Museum institutional-practice study route sweep.",
+      "Network Museum institutional-practice essays and profiles.",
       READONLY_SPECS.museumInstitutionalPractice,
       { timeoutMinutes: 30 }
     ),
@@ -387,7 +387,7 @@ const PACKS = [
   museumPack({
     ...localReadonlyPack(
       "test:e2e:museum-network-ia",
-      "Network Museum information-architecture gate across hubs, works, and acquisitions.",
+      "Network Museum catalogue gate: section navigation, two-click reach, work page, and templates.",
       READONLY_SPECS.museumNetworkIa
     ),
     // PR CI runs this spec directly as the always-on Museum lane gate.
@@ -396,14 +396,14 @@ const PACKS = [
   museumPack(
     localReadonlyPack(
       "test:e2e:museum-about",
-      "Network Museum About proposition route readability and source contract.",
+      "Network Museum About page readability, policy links, and browser diagnostics.",
       READONLY_SPECS.museumAbout
     )
   ),
   museumPack({
     ...localReadonlyPack(
       "test:e2e:museum-rights",
-      "Network Museum rights education and object-license route sweep.",
+      "Network Museum rights essays and a work's licence.",
       READONLY_SPECS.museumRights
     ),
     triggers: ["pr-ci", "manual"],
@@ -424,7 +424,7 @@ const PACKS = [
   {
     ...localReadonlyPack(
       "test:e2e:museum-onchain-preview",
-      "Unlinked on-chain Museum preview: Sepolia registry reads and hash-verified records.",
+      "On-chain Museum: home registry count, in-browser Verify, and a work's Record proof.",
       READONLY_SPECS.museumOnchainPreview,
       { timeoutMinutes: 20 }
     ),
@@ -433,7 +433,7 @@ const PACKS = [
   museumPack({
     ...localReadonlyPack(
       "test:e2e:museum-inside-system",
-      "Network Museum Inside the System project and comparison sweep.",
+      "Network Museum series pages reached from the retired Inside the System explorers.",
       READONLY_SPECS.museumInsideSystem,
       { timeoutMinutes: 30 }
     ),
@@ -487,7 +487,8 @@ const PACKS = [
     "test:e2e:reaction-sandbox",
     "Drop reaction sandbox against the local mock API.",
     ["tests/social/wave-reaction-sandbox.spec.ts"],
-    AUTH_SANDBOX_ENV
+    AUTH_SANDBOX_ENV,
+    [DESKTOP, MOBILE, "capacitor-ios-sim"]
   ),
   sandboxPack(
     "test:e2e:edit-drop-sandbox",
@@ -593,8 +594,11 @@ const PACKS = [
   {
     ...sandboxPack(
       "test:e2e:wave-link-preview-sandbox",
-      "Embedded wave preview readability in the sidebar and responsive chat.",
-      ["tests/social/wave-link-preview-sandbox.spec.ts"],
+      "Embedded wave previews and profile-wave badge sheets and hover cards.",
+      [
+        "tests/social/wave-link-preview-sandbox.spec.ts",
+        "tests/social/curation-wave-preview-sandbox.spec.ts",
+      ],
       {
         ...AUTH_SANDBOX_ENV,
         NEXT_DEV_DIST_DIR: ".next-playwright-wave-link-preview",
@@ -628,6 +632,7 @@ const PACKS = [
         "tests/social/profile-rep-edit-sandbox.spec.ts",
         "tests/social/profile-about-sandbox.spec.ts",
         "tests/social/profile-xtdh-sandbox.spec.ts",
+        "tests/social/profile-proxy-sandbox.spec.ts",
       ],
       {
         ...AUTH_SANDBOX_ENV,
@@ -649,7 +654,7 @@ const PACKS = [
         PLAYWRIGHT_SUBSCRIPTIONS_SANDBOX: "1",
         NEXTGEN_CHAIN_ID: "1",
         PLAYWRIGHT_BASE_URL: "http://localhost:3327",
-        PLAYWRIGHT_WEB_SERVER_URL: "http://localhost:3327",
+        PLAYWRIGHT_WEB_SERVER_URL: "http://localhost:3327/api/version",
         PLAYWRIGHT_COMPOSER_SANDBOX_API_PORT: "4327",
         NEXT_DEV_DIST_DIR: ".next-playwright-subscription-status",
       },
@@ -683,7 +688,7 @@ const PACKS = [
       {
         ...AUTH_SANDBOX_ENV,
         PLAYWRIGHT_BASE_URL: "http://localhost:3298",
-        PLAYWRIGHT_WEB_SERVER_URL: "http://localhost:3298",
+        PLAYWRIGHT_WEB_SERVER_URL: "http://localhost:3298/api/version",
         PLAYWRIGHT_COMPOSER_SANDBOX_API_PORT: "4298",
         NEXT_DEV_DIST_DIR: ".next-playwright-wave-creation",
       },
@@ -857,7 +862,7 @@ const PACKS = [
     stagingPack(
       "museum-data-architecture",
       "museum-data-architecture",
-      "Staging Network Museum data-architecture reading room and machine profile sweep.",
+      "Staging Network Museum data-architecture essays.",
       READONLY_SPECS.museumDataArchitecture,
       { timeoutMinutes: 30 }
     )
@@ -875,7 +880,7 @@ const PACKS = [
     stagingPack(
       "museum-network-ia",
       "museum-network-ia",
-      "Staging Network Museum information-architecture gate across hubs, works, and acquisitions.",
+      "Staging Network Museum catalogue gate: section navigation, two-click reach, work page, and templates.",
       READONLY_SPECS.museumNetworkIa
     )
   ),
@@ -883,7 +888,7 @@ const PACKS = [
     stagingPack(
       "museum-about",
       "museum-about",
-      "Staging Network Museum About proposition route smoke.",
+      "Staging Network Museum About page smoke.",
       READONLY_SPECS.museumAbout
     )
   ),
@@ -891,7 +896,7 @@ const PACKS = [
     stagingPack(
       "museum-inside-system",
       "museum-inside-system",
-      "Staging Network Museum Inside the System project and comparison sweep.",
+      "Staging Network Museum series pages reached from the retired Inside the System explorers.",
       READONLY_SPECS.museumInsideSystem,
       { timeoutMinutes: 30 }
     )
@@ -900,7 +905,7 @@ const PACKS = [
     stagingPack(
       "museum-rights",
       "museum-rights",
-      "Staging Network Museum rights education and object-license route sweep.",
+      "Staging Network Museum rights essays and a work's licence.",
       READONLY_SPECS.museumRights
     )
   ),
@@ -986,7 +991,7 @@ const PACKS = [
   museumPack(
     productionPack(
       "museum-data-architecture",
-      "Production Network Museum data-architecture reading room and machine profile sweep.",
+      "Production Network Museum data-architecture essays.",
       READONLY_SPECS.museumDataArchitecture,
       ["post-deploy", "manual"],
       30,
@@ -1007,7 +1012,7 @@ const PACKS = [
   museumPack(
     productionPack(
       "museum-network-ia",
-      "Production Network Museum information-architecture gate across hubs, works, and acquisitions.",
+      "Production Network Museum catalogue gate: navigation, two-click reach, work page, and templates.",
       READONLY_SPECS.museumNetworkIa,
       ["cron", "post-deploy", "manual"],
       15,
@@ -1017,7 +1022,7 @@ const PACKS = [
   museumPack(
     productionPack(
       "museum-about",
-      "Production Network Museum About proposition route smoke.",
+      "Production Network Museum About page smoke.",
       READONLY_SPECS.museumAbout,
       ["post-deploy", "manual"],
       15,
@@ -1027,7 +1032,7 @@ const PACKS = [
   museumPack(
     productionPack(
       "museum-inside-system",
-      "Production Network Museum Inside the System project and comparison sweep.",
+      "Production Network Museum series pages reached from the retired Inside the System explorers.",
       READONLY_SPECS.museumInsideSystem,
       ["post-deploy", "manual"],
       30,
@@ -1037,7 +1042,7 @@ const PACKS = [
   museumPack(
     productionPack(
       "museum-rights",
-      "Production Network Museum rights education and object-license route sweep.",
+      "Production Network Museum rights essays and a work's licence.",
       READONLY_SPECS.museumRights,
       ["post-deploy", "manual"],
       15,

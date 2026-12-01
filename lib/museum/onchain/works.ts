@@ -93,7 +93,7 @@ function objectsOfWork(
 }
 
 /** The work an object or a work entity stands for. */
-export function workForEntity(
+function workForEntity(
   view: OnchainMuseumView,
   record: OnchainMuseumRecord
 ): OnchainMuseumRecord | null {
@@ -175,7 +175,7 @@ export function objectRecordsOf(
   return unique([...objects, ...about]);
 }
 
-export interface OnchainRightsView {
+interface OnchainRightsView {
   readonly record: OnchainMuseumRecord;
   readonly status: string | null;
   readonly licence: string | null;
@@ -205,7 +205,7 @@ export function rightsOf(
     });
 }
 
-export interface OnchainWorkImageView {
+interface OnchainWorkImageView {
   readonly image: OnchainWorkImage;
   /**
    * The credit as the Museum records it: the object's credit line, else the

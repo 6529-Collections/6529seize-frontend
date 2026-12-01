@@ -5,7 +5,11 @@ import CollectionGridSkeleton from "@/components/collection-page/CollectionGridS
 import { NftBalancesProvider } from "@/components/nft-image/NftBalancesContext";
 import NothingHereYetSummer from "@/components/nothingHereYet/NothingHereYetSummer";
 import Button from "@/components/utils/button/Button";
-import { apiUrl } from "@/services/api/api-endpoints";
+import {
+  toMemeLabExtendedData,
+  toMemeLabNft,
+} from "@/services/api/meme-lab-card";
+import { fetchAllMemeLabs } from "@/services/api/meme-labs";
 import { MEMELAB_CONTRACT } from "@/constants/constants";
 import type { LabExtendedData, LabNFT } from "@/entities/INFT";
 import { VolumeType } from "@/entities/INFT";
@@ -13,7 +17,6 @@ import type { SortDirection } from "@/entities/ISort";
 import { addProtocol } from "@/helpers/Helpers";
 import { DEFAULT_LOCALE, type SupportedLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
-import { fetchAllPages } from "@/services/6529api";
 import { MemeLabSort } from "@/types/enums";
 import { useRouter } from "next/navigation";
 import { useContext, useEffect, useMemo, useRef, useState } from "react";
@@ -90,32 +93,24 @@ export default function LabCollection({
       return;
     }
     let cancelled = false;
-    const nftsUrl = apiUrl(
-      `/api/lab_extended_data?collection=${encodeURIComponent(collectionName)}`
-    );
-
     async function loadCollection() {
       setLoadFailed(false);
       try {
-        const responseNftMetas = await fetchAllPages<LabExtendedData>(nftsUrl);
-        const responseNfts =
-          responseNftMetas.length > 0
-            ? await fetchAllPages<LabNFT>(
-                apiUrl(
-                  `/api/nfts_memelab?id=${responseNftMetas
-                    .map((n: LabExtendedData) => n.id)
-                    .join(",")}`
-                )
-              )
-            : [];
+        const cards = await fetchAllMemeLabs({
+          collection: collectionName,
+          include_stats: true,
+          include_metadata: true,
+          include_market_data: true,
+        });
         if (cancelled) {
           return;
         }
+        const responseNftMetas = cards
+          .map(toMemeLabExtendedData)
+          .filter((stats) => stats !== undefined);
         setNftMetas(responseNftMetas);
-        setNfts(responseNfts);
-        if (responseNftMetas.length > 0) {
-          setWebsite(getCollectionWebsites(responseNftMetas));
-        }
+        setNfts(cards.map(toMemeLabNft));
+        setWebsite(getCollectionWebsites(responseNftMetas));
         setNftsLoaded(true);
       } catch (error) {
         if (cancelled) {

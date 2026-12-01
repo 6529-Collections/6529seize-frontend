@@ -31,7 +31,7 @@ const WaveDropActionsAddReaction: React.FC<{
   size = "default",
   updateCurationCache = false,
 }) => {
-  const { react, canReact } = useDropReaction(drop, {
+  const { react, canReact, hasReactionSession } = useDropReaction(drop, {
     source: "picker",
     onSuccess: onAddReaction,
     updateCurationCache,
@@ -78,6 +78,10 @@ const WaveDropActionsAddReaction: React.FC<{
       document.removeEventListener("keydown", handleEscape, true);
     };
   }, [showPicker]);
+
+  if (!hasReactionSession) {
+    return null;
+  }
 
   const onReact = () => {
     if (!canReact) return;
@@ -181,10 +185,12 @@ const WaveDropActionsAddReaction: React.FC<{
           isOpen={showPicker}
           onClose={() => setShowPicker(false)}
           zIndexClassName={dialogZIndexClassName}
+          className="[--mobile-wrapper-dialog-viewport-reserve:max(4rem,env(safe-area-inset-top,0px))]"
+          scrollableContent={false}
           headerCloseButtonClassName="!tw-size-11"
         >
           <div
-            className="tw-flex tw-size-full tw-items-center tw-justify-center"
+            className="tw-flex tw-min-h-0 tw-flex-1 tw-flex-col tw-items-center tw-overflow-y-auto"
             onTouchMove={(e) => e.stopPropagation()}
           >
             <LazyEmojiPicker onEmojiSelect={handleEmojiSelect} autoFocus />

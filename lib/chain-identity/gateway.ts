@@ -47,6 +47,25 @@ export interface ChainIdentity {
     readonly tdh?: string;
     readonly tdhDay?: number;
   } | null;
+  /** Whether it may claim a handle now; from gateway 0.30. */
+  readonly handleClaim?: ChainHandleClaim | null;
+}
+
+/**
+ * Whether an identity may claim a handle now. `reason` says why not:
+ * "short" (3 and 4 character handles open later), "wait" (one claim per
+ * 30 days, until `nextClaimAt`), "tdh" (`seasonedTdh` under `minTdh`);
+ * or "tdh_unchecked" while still eligible: the gateway couldn't read the
+ * TDH, so the chain checks it when the claim runs. Before the chain limits
+ * claims, every claim is open and `minTdh` is null.
+ */
+export interface ChainHandleClaim {
+  readonly eligible: boolean;
+  readonly seasonedTdh: string | null;
+  readonly minTdh: string | null;
+  readonly nextClaimAt: number | null;
+  readonly shortNamesOpen: boolean;
+  readonly reason: "short" | "wait" | "tdh" | "tdh_unchecked" | null;
 }
 
 interface ChainHandle {
@@ -55,6 +74,9 @@ interface ChainHandle {
   readonly available: boolean;
   readonly status: "free" | "claimed" | "reserved" | "invalid";
   readonly principalId: Hex | null;
+  /** With `claimFor`, from gateway 0.30: free and that identity may claim it. */
+  readonly claimable?: boolean;
+  readonly handleClaim?: ChainHandleClaim;
 }
 
 export interface ChainTypedData {
@@ -92,6 +114,15 @@ export interface ChainDraft {
     readonly maxFee: string;
     readonly sizeBytes: number;
   };
+  /**
+   * Who pays the fee as the head stands: the identity, while what is left on
+   * it covers the whole fee, or the signing wallet. Null when no balance
+   * pays; absent from gateways that don't say.
+   */
+  readonly feePayer?: {
+    readonly kind: string;
+    readonly account: Hex;
+  } | null;
 }
 
 export interface ChainDraftRequest {
@@ -308,12 +339,16 @@ async function request<T>(
 const lower = (value: string): string => value.toLowerCase();
 
 export const chainGateway = {
-  /** The node's status; each read stamp names the network. */
+  /**
+   * The node's status; each read stamp names the network, and ruleVersion
+   * is the rule version at the head's next slot.
+   */
   getStatus: (signal?: AbortSignal) =>
     request<
       | {
           readonly finalized?: { readonly network?: Hex };
           readonly head?: { readonly network?: Hex };
+          readonly ruleVersion?: number | null;
         }
       | undefined
     >("GET", "/v1/status", { signal }),
@@ -372,11 +407,18 @@ export const chainGateway = {
       { signal, query: { at: "head" } }
     ),
 
-  getHandle: (handle: string, signal?: AbortSignal) =>
+  /** A handle's status; with `claimFor`, whether that identity may claim it. */
+  getHandle: (handle: string, signal?: AbortSignal, claimFor?: Hex) =>
     request<ChainHandle>(
       "GET",
       `/v1/handles/${encodeURIComponent(lower(handle))}`,
-      { signal, query: { at: "head" } }
+      {
+        signal,
+        query:
+          claimFor === undefined
+            ? { at: "head" }
+            : { at: "head", for: lower(claimFor) },
+      }
     ),
 
   getDelegationsOfWallet: (wallet: Hex, signal?: AbortSignal) =>

@@ -543,6 +543,11 @@ test.describe("Profile NIC activity @local-only", () => {
       await expect(
         mobileLog.getByRole("button", { name: "Previous", exact: true })
       ).toBeVisible();
+      // Page state changes before the response replaces the previous rows.
+      // Wait for the fixture's last page before saving its resize snapshot.
+      await expect(
+        mobileLog.getByRole("button", { name: "Next", exact: true })
+      ).toHaveCount(0);
       const mobilePage = await mobileLog.innerText();
 
       await page.setViewportSize({ width: 1024, height: 1000 });
@@ -577,6 +582,7 @@ test.describe("Profile NIC activity @local-only", () => {
       await expect(
         desktopLog.getByRole("button", { name: "Previous", exact: true })
       ).toBeVisible();
+      await expect(entries.first()).toHaveText("nic-entry-31");
       const desktopEntries = await entries.allTextContents();
       const desktopFilterLabel = await page
         .getByRole("button", { name: /Filter activity types:/ })

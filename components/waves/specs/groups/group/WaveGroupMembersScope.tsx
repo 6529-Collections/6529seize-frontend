@@ -1,6 +1,6 @@
 import WaveRulesGroupMembersLink from "@/components/waves/specs/WaveRulesGroupMembersLink";
 import type { ApiGroup } from "@/generated/models/ApiGroup";
-import type { ApiGroupFull } from "@/generated/models/ApiGroupFull";
+import type { ApiGroupDetails } from "@/generated/models/ApiGroupDetails";
 import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 
@@ -9,7 +9,7 @@ export default function WaveGroupMembersScope({
   groupDetails,
 }: {
   readonly group: ApiGroup;
-  readonly groupDetails?: ApiGroupFull | undefined;
+  readonly groupDetails?: ApiGroupDetails | undefined;
 }) {
   const groupId = group.id?.trim();
 

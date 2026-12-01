@@ -46,7 +46,7 @@ describe("Meme Lab collection route", () => {
     render(await renderPage("6529-Internal"));
 
     expect(mockFetchUrl).toHaveBeenCalledWith(
-      "https://api.test.6529.io/api/lab_extended_data?collection=6529%20Internal&page_size=1",
+      "https://api.test.6529.io/api/meme-labs?collection=6529+Internal&page_size=1",
       { cache: "no-store" }
     );
     expect(screen.getByTestId("meme-lab-collection")).toHaveTextContent(

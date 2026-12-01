@@ -44,7 +44,7 @@ it('calls onModeChange when back clicked', async () => {
       </ReactQueryWrapperContext.Provider>
     </AuthContext.Provider>
   );
-  await user.click(screen.getByText('Back'));
+  await user.click(screen.getByRole('button', { name: 'Back' }));
   expect(onModeChange).toHaveBeenCalledWith(ProxyMode.LIST);
 });
 

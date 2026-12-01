@@ -1,4 +1,4 @@
-import type { NFTLite } from "@/components/user/settings/UserSettingsImgSelectMeme";
+import type { NFTLite } from "@/entities/INFT";
 import type { NextGenCollection } from "@/entities/INextgen";
 import type { Transaction } from "@/entities/ITransaction";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";

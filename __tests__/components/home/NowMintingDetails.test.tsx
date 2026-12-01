@@ -1,5 +1,5 @@
 import NowMintingDetails from "@/components/home/now-minting/NowMintingDetails";
-import type { ApiMemesExtendedData } from "@/generated/models/ApiMemesExtendedData";
+import type { LatestMeme } from "@/services/api/memes-latest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
@@ -72,11 +72,12 @@ const baseNft = {
   name: "All the roads lead to OM",
   artist: "Lapis Light",
   artist_seize_handle: "lapislight",
-  mint_date: new Date("2026-03-01"),
+  mint_date: "2026-03-01T00:00:00.000Z",
   floor_price: 1.23456,
   collection: "The Memes",
   season: 1,
-};
+  metadata: {},
+} as LatestMeme;
 
 describe("NowMintingDetails", () => {
   beforeEach(() => {
@@ -86,7 +87,7 @@ describe("NowMintingDetails", () => {
 
   it("uses a native disclosure and exposes focusable edition links when opened", async () => {
     const user = userEvent.setup();
-    render(<NowMintingDetails nft={baseNft as ApiMemesExtendedData} />);
+    render(<NowMintingDetails nft={baseNft} />);
 
     const toggle = screen.getByText("Edition Details").closest("summary");
     const disclosure = toggle?.closest("details");
@@ -105,6 +106,13 @@ describe("NowMintingDetails", () => {
     expect(distributionLink).toHaveFocus();
     await user.click(toggle!);
     expect(disclosure).not.toHaveAttribute("open");
+  });
+
+  it("omits the season when it is unavailable in the latest card response", () => {
+    render(<NowMintingDetails nft={{ ...baseNft, season: null }} />);
+
+    expect(screen.getByText("Collection")).toBeInTheDocument();
+    expect(screen.queryByText("Season")).not.toBeInTheDocument();
   });
 
   it("omits file metadata rows when media metadata is missing", () => {

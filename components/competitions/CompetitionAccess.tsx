@@ -17,7 +17,7 @@ import type { ApiCompetitionDraftInput } from "@/generated/models/ApiCompetition
 import type { ApiUpdateCompetitionRequest } from "@/generated/models/ApiUpdateCompetitionRequest";
 import type { ApiCreateGroup } from "@/generated/models/ApiCreateGroup";
 import type { ApiGroup } from "@/generated/models/ApiGroup";
-import type { ApiGroupFull } from "@/generated/models/ApiGroupFull";
+import type { ApiGroupDetails } from "@/generated/models/ApiGroupDetails";
 import { ApiWaveType } from "@/generated/models/ApiWaveType";
 import { newCompetitionRequestKey } from "@/helpers/competition.helpers";
 import { useGroupMutations } from "@/hooks/groups/useGroupMutations";
@@ -33,6 +33,7 @@ import {
   invalidateCompetition,
   updateCompetition,
 } from "@/services/api/competitions-api";
+import { fetchGroupById } from "@/services/api/groups-api";
 
 export default function CompetitionAccess({
   type,
@@ -55,11 +56,7 @@ export default function CompetitionAccess({
   const groupId = competition[type].group_id;
   const groupQuery = useQuery({
     queryKey: [QueryKey.GROUP, groupId],
-    queryFn: ({ signal }) =>
-      commonApiFetch<ApiGroupFull>({
-        endpoint: `groups/${encodeURIComponent(groupId ?? "")}`,
-        signal,
-      }),
+    queryFn: ({ signal }) => fetchGroupById(groupId ?? "", { signal }),
     enabled: groupId !== null,
     staleTime: 60_000,
   });
@@ -94,7 +91,7 @@ export default function CompetitionAccess({
           : "competitions.failure"
       ),
     });
-  const changeGroup = async (next: ApiGroupFull | null): Promise<boolean> => {
+  const changeGroup = async (next: ApiGroupDetails | null): Promise<boolean> => {
     if (!editable || inFlight.current) return false;
     inFlight.current = true;
     setBusy(true);

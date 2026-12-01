@@ -55,7 +55,7 @@ const SELECTION_CONTROL_PATTERNS = Object.freeze([
 ]);
 // Lane wiring and dependency changes are checked by the Network IA gate alone.
 const GATE_PATTERNS = Object.freeze([
-  /^\.github\/workflows\/(?:app-pr-ci|staging-e2e|staging-e2e-dispatch|production-e2e|production-e2e-dispatch|museum-publication-compatibility)\.ya?ml$/u,
+  /^\.github\/workflows\/(?:app-pr-ci|staging-e2e|staging-e2e-dispatch|production-e2e|production-e2e-dispatch)\.ya?ml$/u,
   /^ops\/scripts\/(?:artifact-portability|testing-strategy|verify-production-artifact)/u,
   /^(?:package\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml)$/u,
 ]);

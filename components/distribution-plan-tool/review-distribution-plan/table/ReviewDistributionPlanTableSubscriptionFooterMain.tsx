@@ -10,13 +10,9 @@ import type { DistributionPhoto } from "@/generated/models/DistributionPhoto";
 import type { PhaseAirdrop } from "@/generated/models/PhaseAirdrop";
 import { formatAddress } from "@/helpers/Helpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
-import { formatInteger, selectPluralCategory } from "@/i18n/format";
-import type { SupportedLocale } from "@/i18n/locales";
 import { t, type MessageKey } from "@/i18n/messages";
 import "@/i18n/namespaces/drop-forge";
 import "@/i18n/namespaces/emma";
-import { faDownload, faUpload } from "@fortawesome/free-solid-svg-icons";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
   CheckCircleIcon,
   InformationCircleIcon,
@@ -29,13 +25,11 @@ import {
   DialogTitle,
 } from "@headlessui/react";
 import Image from "next/image";
-import {
-  type ComponentProps,
-  type ReactElement,
-  type ReactNode,
-  useId,
-  useState,
-} from "react";
+import Link from "next/link";
+import { FinalizedDistributionCounts } from "./FinalizedDistributionCounts";
+import clsx from "clsx";
+import styles from "./ReviewDistributionPlanTable.module.css";
+import { type ReactElement, type ReactNode, useId, useState } from "react";
 import {
   type DistributionAirdropsPhase,
   DistributionPhaseAirdropsModal,
@@ -44,10 +38,14 @@ import { ConfirmTokenIdModal } from "./ReviewDistributionPlanTableSubscriptionFo
 import { DistributionPhaseAirdropsViewerModal } from "./ReviewDistributionPlanTableSubscriptionFooterPhaseAirdropsViewer";
 import {
   GithubUploadModal,
+  getDistributionGithubUrl,
   type GithubUploadResult,
 } from "./ReviewDistributionPlanTableSubscriptionFooterGithubUploadModal";
 import { DistributionPhotosViewerModal } from "./ReviewDistributionPlanTableSubscriptionFooterPhotosViewer";
-import { UploadDistributionPhotosModal } from "./ReviewDistributionPlanTableSubscriptionFooterUploadPhotos";
+import {
+  AirdropAssetRow,
+  PhotosAssetRow,
+} from "./ReviewDistributionPlanTableSubscriptionAssetRows";
 
 function getPublishBlockReason(
   overview: DistributionOverview | null
@@ -61,7 +59,7 @@ function getPublishBlockReason(
 }
 
 const footerSectionClass =
-  "tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-white/10 tw-py-4";
+  "tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-white/10 tw-py-5";
 const footerHeadingClass =
   "tw-m-0 tw-text-sm tw-font-semibold tw-text-iron-100";
 const footerActionRowClass =
@@ -148,169 +146,18 @@ function ManualFinalizeButton({
   );
 }
 
-function AssetRow({
-  label,
-  count,
-  loadingCount,
-  viewing,
-  uploading,
-  uploadDisabled = false,
-  onView,
-  onUpload,
-  download,
-}: Readonly<{
-  label: string;
-  count: string;
-  loadingCount: boolean;
-  viewing: boolean;
-  uploading: boolean;
-  uploadDisabled?: boolean;
-  onView: () => void;
-  onUpload: () => void;
-  download?: ReactNode;
-}>) {
-  const locale = useBrowserLocale();
-  return (
-    <div className="tw-grid tw-grid-cols-[minmax(0,1fr)_auto] tw-items-center tw-gap-x-4 tw-gap-y-2 tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-white/10 tw-py-2.5 first:tw-border-t-0 @[36rem]:tw-grid-cols-[minmax(0,1fr)_minmax(9rem,24%)_auto]">
-      <span className="tw-text-sm tw-font-medium tw-text-iron-100">
-        {label}
-      </span>
-      <span className="tw-justify-self-end tw-text-right tw-text-sm tw-tabular-nums tw-text-iron-400 @[36rem]:tw-justify-self-start @[36rem]:tw-text-left">
-        {loadingCount ? "…" : count}
-      </span>
-      <div className="tw-col-span-2 tw-grid tw-grid-cols-[3.5rem_5.5rem_2.25rem] tw-gap-2 @[36rem]:tw-col-span-1">
-        <Button
-          variant="ghost"
-          size="sm"
-          className="tw-text-iron-200"
-          loading={viewing}
-          hideChildrenWhenLoading
-          aria-label={t(locale, "emma.review.viewAsset", { asset: label })}
-          aria-haspopup="dialog"
-          onClick={onView}
-        >
-          {t(locale, "emma.review.view")}
-        </Button>
-        <Button
-          variant="secondary"
-          size="sm"
-          disabled={uploadDisabled}
-          loading={uploading}
-          hideChildrenWhenLoading
-          aria-label={t(locale, "emma.review.uploadAsset", { asset: label })}
-          aria-haspopup="dialog"
-          onClick={onUpload}
-        >
-          <FontAwesomeIcon icon={faUpload} className="tw-size-3.5" />
-          {t(locale, "emma.review.upload")}
-        </Button>
-        {download}
-      </div>
-    </div>
-  );
-}
-
-function formatAssetCount(
-  locale: SupportedLocale,
-  one: MessageKey,
-  other: MessageKey,
-  count: number
-): string {
-  return t(
-    locale,
-    selectPluralCategory(locale, count) === "one" ? one : other,
-    {
-      count: formatInteger(locale, count),
-    }
-  );
-}
-
-function AirdropAssetRow({
-  phase,
-  overview,
-  loadingCount,
-  downloading,
-  onDownload,
-  ...assetActions
-}: Readonly<{
-  phase: DistributionAirdropsPhase;
-  overview: DistributionOverview | null;
-  downloading: boolean;
-  onDownload: () => void;
-}> &
-  Pick<
-    ComponentProps<typeof AssetRow>,
-    | "loadingCount"
-    | "viewing"
-    | "uploading"
-    | "uploadDisabled"
-    | "onView"
-    | "onUpload"
-  >) {
-  const locale = useBrowserLocale();
-  const isArtist = phase === "artist";
-  const label = t(
-    locale,
-    isArtist ? "emma.review.assetArtist" : "emma.review.assetTeam"
-  );
-  const addresses =
-    (isArtist
-      ? overview?.artist_airdrops_addresses
-      : overview?.team_airdrops_addresses) ?? 0;
-  const count =
-    (isArtist
-      ? overview?.artist_airdrops_count
-      : overview?.team_airdrops_count) ?? 0;
-  const downloadLabel = t(locale, "emma.review.downloadAsset", {
-    asset: label,
-  });
-
-  return (
-    <AssetRow
-      {...assetActions}
-      label={label}
-      count={t(locale, "emma.review.assetCount", {
-        wallets: formatAssetCount(
-          locale,
-          "emma.review.walletsOne",
-          "emma.review.walletsOther",
-          addresses
-        ),
-        tokens: formatAssetCount(
-          locale,
-          "emma.review.tokensOne",
-          "emma.review.tokensOther",
-          count
-        ),
-      })}
-      loadingCount={loadingCount}
-      download={
-        <Button
-          variant="secondary"
-          size="sm"
-          className="tw-w-9"
-          onClick={onDownload}
-          disabled={loadingCount || count === 0}
-          loading={downloading}
-          hideChildrenWhenLoading
-          aria-label={downloadLabel}
-          title={downloadLabel}
-        >
-          <FontAwesomeIcon icon={faDownload} className="tw-size-3.5" />
-        </Button>
-      }
-    />
-  );
-}
-
 function PreparationSection({
   choice,
   processingControl,
+  finalizeControl,
   status,
+  children,
 }: Readonly<{
   choice: ReactElement | undefined;
   processingControl: ReactElement | undefined;
+  finalizeControl: ReactElement | undefined;
   status: string | undefined;
+  children?: ReactNode;
 }>) {
   const locale = useBrowserLocale();
   const [showPreparationHelp, setShowPreparationHelp] = useState(false);
@@ -319,7 +166,7 @@ function PreparationSection({
     <>
       <section
         aria-label={t(locale, "emma.review.prepare")}
-        className={footerSectionClass}
+        className={clsx(footerSectionClass, styles["preparationSection"])}
       >
         <div className={footerActionRowClass}>
           <div className="tw-flex tw-min-h-10 tw-items-center tw-gap-2">
@@ -341,10 +188,13 @@ function PreparationSection({
               />
             </Button>
           </div>
-          {(choice !== undefined || processingControl !== undefined) && (
+          {(choice !== undefined ||
+            processingControl !== undefined ||
+            finalizeControl !== undefined) && (
             <div className={footerActionsClass}>
               {choice}
               {processingControl}
+              {finalizeControl}
             </div>
           )}
         </div>
@@ -353,6 +203,7 @@ function PreparationSection({
             {status}
           </output>
         )}
+        {children}
       </section>
       <Dialog
         open={showPreparationHelp}
@@ -412,6 +263,7 @@ export function SubscriptionFooterMain({
   distributionPlan,
   overview,
   isLoadingOverview,
+  onRetryOverview,
   isResetting,
   isUploading,
   uploadingAirdropsPhase,
@@ -422,8 +274,7 @@ export function SubscriptionFooterMain({
   githubUploadResult,
   githubUploadError,
   showConfirmTokenId,
-  showUploadPhotos,
-  showViewPhotos,
+  showPhotos,
   showUploadAirdropsPhase,
   showViewAirdropsPhase,
   viewedPhotos,
@@ -433,12 +284,12 @@ export function SubscriptionFooterMain({
   viewingPhotos,
   viewingAirdropsPhase,
   onConfirmTokenId,
+  onCloseConfirmTokenId,
   onChangeTokenId,
   onResetSubscriptions,
   onShowUploadAirdrops,
   onShowViewAirdrops,
-  onShowUploadPhotos,
-  onShowViewPhotos,
+  onShowPhotos,
   onDownloadAirdrops,
   preparationChoice,
   processingControl,
@@ -447,10 +298,9 @@ export function SubscriptionFooterMain({
   onFinalize,
   onUploadToGithub,
   onCloseGithubModal,
-  onUploadPhotos,
+  onSavePhotos,
   onUploadAirdrops,
-  onCloseUploadPhotos,
-  onCloseViewPhotos,
+  onClosePhotos,
   onCloseUploadAirdrops,
   onCloseViewAirdrops,
 }: Readonly<{
@@ -459,6 +309,7 @@ export function SubscriptionFooterMain({
   distributionPlan: AllowlistDescription | null;
   overview: DistributionOverview | null;
   isLoadingOverview: boolean;
+  onRetryOverview?: (() => void) | undefined;
   isResetting: boolean;
   isUploading: boolean;
   uploadingAirdropsPhase: DistributionAirdropsPhase | null;
@@ -469,8 +320,7 @@ export function SubscriptionFooterMain({
   githubUploadResult: GithubUploadResult | null;
   githubUploadError: string | null;
   showConfirmTokenId: boolean;
-  showUploadPhotos: boolean;
-  showViewPhotos: boolean;
+  showPhotos: "upload" | "view" | null;
   showUploadAirdropsPhase: DistributionAirdropsPhase | null;
   showViewAirdropsPhase: DistributionAirdropsPhase | null;
   viewedPhotos: DistributionPhoto[];
@@ -480,12 +330,12 @@ export function SubscriptionFooterMain({
   viewingPhotos: boolean;
   viewingAirdropsPhase: DistributionAirdropsPhase | null;
   onConfirmTokenId: (tokenId: string) => void;
+  onCloseConfirmTokenId: () => void;
   onChangeTokenId: () => void;
   onResetSubscriptions: () => void;
   onShowUploadAirdrops: (phase: DistributionAirdropsPhase) => void;
   onShowViewAirdrops: (phase: DistributionAirdropsPhase) => void;
-  onShowUploadPhotos: () => void;
-  onShowViewPhotos: () => void;
+  onShowPhotos: (mode: "upload" | "view") => void;
   onDownloadAirdrops: (phase: DistributionAirdropsPhase) => void;
   preparationChoice?: ReactElement | undefined;
   processingControl?: ReactElement | undefined;
@@ -494,33 +344,29 @@ export function SubscriptionFooterMain({
   onFinalize: () => void;
   onUploadToGithub: () => void;
   onCloseGithubModal: () => void;
-  onUploadPhotos: (
-    contract: string,
-    tokenId: string,
-    files: File[]
-  ) => Promise<void>;
+  onSavePhotos: (photos: readonly (string | File)[]) => Promise<string | null>;
   onUploadAirdrops: (
     contract: string,
     tokenId: string,
     phase: DistributionAirdropsPhase,
     csvContent: string
   ) => Promise<boolean>;
-  onCloseUploadPhotos: () => void;
-  onCloseViewPhotos: () => void;
+  onClosePhotos: () => void;
   onCloseUploadAirdrops: () => void;
   onCloseViewAirdrops: () => void;
 }>) {
   const locale = useBrowserLocale();
   const publishStatusId = useId();
-  const photoCount = overview?.photos_count ?? 0;
   const publishBlockReason = getPublishBlockReason(overview);
   const publishStatusKey = isLoadingOverview
     ? "emma.review.checkingDistribution"
     : publishBlockReason;
+  const published = overview?.github_publication;
+  const claim = Number(confirmedTokenId);
 
   return (
-    <div className="tw-min-w-0 tw-py-3 tw-@container">
-      <div className="tw-flex tw-flex-wrap tw-items-center tw-justify-between tw-gap-3 tw-pb-4">
+    <div className="tw-min-w-0 tw-pb-3 tw-@container">
+      <div className="tw-flex tw-flex-wrap tw-items-center tw-justify-between tw-gap-3 tw-py-4">
         <span className="tw-text-sm tw-text-iron-400">
           {t(locale, "emma.review.contractAndToken", {
             contract: formatAddress(contract),
@@ -547,66 +393,56 @@ export function SubscriptionFooterMain({
           </Button>
         </div>
       </div>
-      <section
-        aria-label={t(locale, "emma.review.assets")}
-        className={footerSectionClass}
-      >
-        <h3 className={footerHeadingClass}>
-          {t(locale, "emma.review.assets")}
-        </h3>
-        <div className="tw-mt-2">
-          {(["artist", "team"] as const).map((phase) => (
-            <AirdropAssetRow
-              key={phase}
-              phase={phase}
-              overview={overview}
-              loadingCount={isLoadingOverview}
-              viewing={viewingAirdropsPhase === phase}
-              uploading={uploadingAirdropsPhase === phase}
-              uploadDisabled={uploadingAirdropsPhase !== null}
-              downloading={downloadingAirdropsPhases[phase]}
-              onView={() => onShowViewAirdrops(phase)}
-              onUpload={() => onShowUploadAirdrops(phase)}
-              onDownload={() => onDownloadAirdrops(phase)}
-            />
-          ))}
-          <AssetRow
-            label={t(locale, "emma.review.assetPhotos")}
-            count={formatAssetCount(
-              locale,
-              "emma.review.photosOne",
-              "emma.review.photosOther",
-              photoCount
-            )}
-            loadingCount={isLoadingOverview}
-            viewing={viewingPhotos}
-            uploading={isUploading}
-            onView={onShowViewPhotos}
-            onUpload={onShowUploadPhotos}
-          />
-        </div>
-      </section>
+      {(["artist", "team"] as const).map((phase) => (
+        <AirdropAssetRow
+          key={phase}
+          phase={phase}
+          overview={overview}
+          loadingCount={isLoadingOverview}
+          viewing={viewingAirdropsPhase === phase}
+          uploading={uploadingAirdropsPhase === phase}
+          uploadDisabled={uploadingAirdropsPhase !== null}
+          downloading={downloadingAirdropsPhases[phase]}
+          onView={() => onShowViewAirdrops(phase)}
+          onUpload={() => onShowUploadAirdrops(phase)}
+          onDownload={() => onDownloadAirdrops(phase)}
+        />
+      ))}
       <PreparationSection
         choice={preparationChoice}
         processingControl={processingControl}
+        finalizeControl={
+          showManualFinalize ? (
+            <ManualFinalizeButton
+              normalized={overview?.is_normalized}
+              loadingOverview={isLoadingOverview}
+              finalizing={isFinalizing}
+              resetting={isResetting}
+              onFinalize={onFinalize}
+            />
+          ) : undefined
+        }
         status={preparationStatus}
+      >
+        {overview?.is_normalized &&
+          Number.isSafeInteger(claim) &&
+          claim > 0 && <FinalizedDistributionCounts claim={claim} />}
+      </PreparationSection>
+      <PhotosAssetRow
+        photoCount={overview?.photos_count}
+        loading={isLoadingOverview}
+        saving={isUploading}
+        onRetry={onRetryOverview}
+        onShowPhotos={onShowPhotos}
       />
       <section
-        aria-label={t(
-          locale,
-          showManualFinalize ? "emma.review.finish" : "emma.review.publish"
-        )}
+        aria-label={t(locale, "emma.review.publish")}
         className={footerSectionClass}
       >
         <div className={footerActionRowClass}>
           <div className="tw-flex tw-min-h-11 tw-flex-col tw-justify-center tw-gap-1">
             <h3 className={footerHeadingClass}>
-              {t(
-                locale,
-                showManualFinalize
-                  ? "emma.review.finish"
-                  : "emma.review.publish"
-              )}
+              {t(locale, "emma.review.publish")}
             </h3>
             {publishStatusKey && (
               <p
@@ -616,17 +452,37 @@ export function SubscriptionFooterMain({
                 {t(locale, publishStatusKey)}
               </p>
             )}
+            {published && (
+              <div className="tw-flex tw-flex-wrap tw-items-center tw-gap-x-2 tw-gap-y-1 tw-text-sm">
+                <span
+                  className={
+                    published.photos_changed
+                      ? "tw-text-iron-200"
+                      : "tw-text-emerald-400"
+                  }
+                >
+                  {t(
+                    locale,
+                    published.photos_changed
+                      ? "emma.review.photosChanged"
+                      : "emma.review.published"
+                  )}
+                </span>
+                <span aria-hidden="true" className="tw-text-iron-400">
+                  ·
+                </span>
+                <Link
+                  href={getDistributionGithubUrl(published.folder)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="tw-text-primary-300"
+                >
+                  {t(locale, "emma.review.viewOnGitHub")}
+                </Link>
+              </div>
+            )}
           </div>
           <div className={footerActionsClass}>
-            {showManualFinalize && (
-              <ManualFinalizeButton
-                normalized={overview?.is_normalized}
-                loadingOverview={isLoadingOverview}
-                finalizing={isFinalizing}
-                resetting={isResetting}
-                onFinalize={onFinalize}
-              />
-            )}
             <Button
               variant="secondary"
               onClick={onUploadToGithub}
@@ -651,7 +507,12 @@ export function SubscriptionFooterMain({
                   unoptimized
                   className="tw-shrink-0 tw-invert"
                 />
-                {t(locale, "emma.review.publishToGithub")}
+                {t(
+                  locale,
+                  published
+                    ? "emma.review.republish"
+                    : "emma.review.publishToGithub"
+                )}
               </StableLabel>
             </Button>
           </div>
@@ -670,25 +531,22 @@ export function SubscriptionFooterMain({
           {showConfirmTokenId && (
             <ConfirmTokenIdModal
               plan={distributionPlan}
+              initialTokenId={confirmedTokenId}
               onConfirm={onConfirmTokenId}
+              onClose={onCloseConfirmTokenId}
             />
           )}
-          {showUploadPhotos && (
-            <UploadDistributionPhotosModal
-              plan={distributionPlan}
-              handleClose={onCloseUploadPhotos}
-              existingPhotosCount={overview?.photos_count ?? 0}
-              confirmedTokenId={confirmedTokenId}
-              onUpload={onUploadPhotos}
-            />
-          )}
-          {showViewPhotos && (
+          {showPhotos && (
             <DistributionPhotosViewerModal
+              key={confirmedTokenId}
+              initialUpload={showPhotos === "upload"}
               confirmedTokenId={confirmedTokenId}
               photos={viewedPhotos}
               isLoading={viewingPhotos}
               error={viewedPhotosError}
-              handleClose={onCloseViewPhotos}
+              isSaving={isUploading}
+              onSave={onSavePhotos}
+              handleClose={onClosePhotos}
             />
           )}
           {showUploadAirdropsPhase !== null && (

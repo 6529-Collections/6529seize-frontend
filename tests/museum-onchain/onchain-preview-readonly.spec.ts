@@ -5,139 +5,108 @@ import {
   waitForRouteReady,
 } from "../testHelpers";
 import { gotoDocumentWithTransientRetry } from "../support/routeReadiness";
+import {
+  expectMuseumColophon,
+  expectMuseumHeading,
+  expectMuseumRecordAtFoot,
+  MUSEUM_COLD_LOAD_TIMEOUT_MS,
+  MUSEUM_NAME,
+  MUSEUM_SUBJECTS,
+  museumRecordBlock,
+} from "../support/museumReleaseAcceptance";
 
-// The unlinked on-chain Museum preview reads the Sepolia ProvenanceRegistry
-// and 6529 IPFS on the server. A cold load reads the whole registry, so the
-// first navigation gets a long timeout. A server started with
-// MUSEUM_ONCHAIN_FIXTURE_ROOT reads a local copy of the release instead.
-const INDEX_PATH = "/museum/network-onchain";
-const TEXTS_PATH = "/museum/network-onchain/texts";
-const COLD_LOAD_TIMEOUT_MS = 120_000;
+// The 6529 Network Museum at /museum/network is computed from the 6529
+// Provenance registry on Sepolia and 6529 IPFS, read on the server. The
+// on-chain story is a main section of the home page, where a visitor can
+// re-verify every record in the browser. A cold load reads the whole
+// registry, so navigations get a long timeout. A server started with
+// MUSEUM_ONCHAIN_FIXTURE_ROOT (and PLAYWRIGHT_READONLY=1) reads a local copy
+// of the release instead; the in-browser check always reads the chain.
+const HOME_PATH = "/museum/network";
 const MOBILE_PROJECT = "web-mobile-chromium";
-const RECORD_URL_PATTERN =
-  /\/museum\/network-onchain\/records\/0x[0-9a-f]{64}$/u;
+const BROWSER_VERIFY_TIMEOUT_MS = 180_000;
+const COUNT = /[\d,]+/gu;
 
-test.describe("on-chain Museum preview", () => {
-  test.describe.configure({ timeout: 240_000 });
+function counts(text: string | null): number[] {
+  return (
+    (text ?? "")
+      .match(COUNT)
+      ?.map((value) => Number(value.replaceAll(",", ""))) ?? []
+  );
+}
 
-  test("verifies every profile record against the chain and opens a verified work", async ({
+test.describe("on-chain Museum", () => {
+  test.describe.configure({ timeout: 360_000 });
+
+  test("computes the home page from the registry and re-verifies it in the browser", async ({
     page,
   }, testInfo) => {
-    page.setDefaultNavigationTimeout(COLD_LOAD_TIMEOUT_MS);
-    await gotoDocumentWithTransientRetry(page, INDEX_PATH);
-    await waitForRouteReady(page, { timeout: COLD_LOAD_TIMEOUT_MS });
+    page.setDefaultNavigationTimeout(MUSEUM_COLD_LOAD_TIMEOUT_MS);
+    await gotoDocumentWithTransientRetry(page, HOME_PATH);
+    await waitForRouteReady(page, { timeout: MUSEUM_COLD_LOAD_TIMEOUT_MS });
+    await expectMuseumHeading(page, MUSEUM_NAME);
+    await expectMuseumColophon(page);
 
-    await expect(
-      page.getByRole("heading", {
-        level: 1,
-        // On fixtures the heading says the page is a test preview.
-        name: /^(?:The Museum, read from the chain|The Museum's records, from a test preview)$/u,
-      })
-    ).toBeVisible();
-    await expect(page.locator('meta[name="robots"]')).toHaveAttribute(
-      "content",
-      /noindex/u
+    // The 6529 Provenance section states how many records the page was
+    // computed from and offers the in-browser check.
+    const section = page.getByRole("region", {
+      name: "6529 Provenance",
+      exact: true,
+    });
+    await expect(section).toBeVisible();
+    const computedFrom = section.getByText(
+      /^Drawn from [\d,]+ records on chain(?:, as of .+)?\.$/u
     );
+    await expect(computedFrom).toBeVisible();
+    const [records = 0] = counts(await computedFrom.textContent());
+    expect(records).toBeGreaterThan(0);
+    const verify = section.getByRole("button", { name: "Verify", exact: true });
+    await expect(verify).toBeVisible();
 
-    const summary = page.getByText(/^[\d,]+ of [\d,]+ records verified$/u);
-    await expect(summary).toBeVisible();
-    const [verified, total] = ((await summary.textContent()) ?? "")
-      .match(/[\d,]+/gu)!
-      .map((value) => Number(value.replaceAll(",", "")));
+    if (testInfo.project.name === MOBILE_PROJECT) {
+      await expectNoHorizontalOverflow(page);
+    }
+
+    // Every payload is fetched by its CID and checked against the digest
+    // the chain records, with the same code the server runs.
+    await verify.click();
+    const result = section
+      .getByText(/^Verified [\d,]+ of [\d,]+ records in [\d,]+ seconds?\.$/u)
+      .filter({ visible: true })
+      // The polite live region repeats the sentence for screen readers.
+      .first();
+    await expect(result).toBeVisible({ timeout: BROWSER_VERIFY_TIMEOUT_MS });
+    const [verified = 0, total = -1] = counts(await result.textContent());
     expect(total).toBeGreaterThan(0);
     expect(verified).toBe(total);
-
-    const verification = page.getByRole("region", {
-      name: "How this is checked",
-    });
-    // Six checks pass; on fixtures the three contract checks are not run.
-    await expect(
-      verification.getByText(/: (?:Passed|Not checked: read from fixtures)$/u)
-    ).toHaveCount(6);
-    await expect(verification.getByText(/: Passed$/u)).not.toHaveCount(0);
-    await expect(verification.getByText(/: Failed$/u)).toHaveCount(0);
-    await expect(
-      verification.getByRole("heading", { name: "Registry declaration" })
-    ).toBeVisible();
-    await expect(
-      verification.getByText("6529networkmuseum", { exact: true })
-    ).toBeVisible();
-
-    if (testInfo.project.name === MOBILE_PROJECT) {
-      await expectNoHorizontalOverflow(page);
-    }
-
-    const works = page
-      // Works in the collection are grouped by the accession that brought
-      // them in.
-      .getByRole("list", { name: /accession 6529NM\.2026\.003/u })
-      .first();
-    // Work cards load their images as they near the viewport, and show them
-    // only after the browser checks their SHA-256.
-    const molnar = works.getByRole("link", {
-      name: "Vera Molnár and Martin Grasser, Themes and Variations #210",
-    });
-    await molnar.scrollIntoViewIfNeeded();
-    await expect(
-      works.getByRole("img", { name: /cobalt blue and warm white/u })
-    ).toBeVisible({ timeout: 60_000 });
-    await molnar.click();
-    // A development server compiles the record route on first use.
-    await page.waitForURL(RECORD_URL_PATTERN, {
-      timeout: COLD_LOAD_TIMEOUT_MS,
-    });
-    await waitForRouteReady(page);
-    await expect(
-      page.getByText("Verified", { exact: true }).first()
-    ).toBeVisible();
-    await expect(
-      page.getByRole("heading", { level: 2, name: "On-chain facts" })
-    ).toBeVisible();
-    await expect(
-      page.getByText("PRV_ENTITY", { exact: true }).first()
-    ).toBeVisible();
-    const figure = page.getByRole("figure");
-    await expect(
-      figure.getByRole("img", { name: /cobalt blue and warm white/u })
-    ).toBeVisible({ timeout: 60_000 });
-    // The credit names the license; the rights line names the refused uses
-    // and links to the PRV_RIGHTS record.
-    await expect(
-      figure.getByText(/Licensed under CC BY-NC 4\.0\.$/u)
-    ).toBeVisible();
-    await expect(figure.getByText(/^Refused uses: [^.]+\./u)).toBeVisible();
-    await expect(
-      figure.getByRole("link", { name: "Full rights statement" })
-    ).toBeVisible();
-    if (testInfo.project.name === MOBILE_PROJECT) {
-      await expectNoHorizontalOverflow(page);
-    }
   });
 
-  test("renders a verified text that a PRV_DOCUMENT record names", async ({
+  test("proves a work's record at the foot of its page", async ({
     page,
   }, testInfo) => {
-    page.setDefaultNavigationTimeout(COLD_LOAD_TIMEOUT_MS);
-    await gotoDocumentWithTransientRetry(page, TEXTS_PATH);
-    await waitForRouteReady(page, { timeout: COLD_LOAD_TIMEOUT_MS });
+    const work = MUSEUM_SUBJECTS.century;
+    page.setDefaultNavigationTimeout(MUSEUM_COLD_LOAD_TIMEOUT_MS);
+    await gotoDocumentWithTransientRetry(page, work.path);
+    await waitForRouteReady(page, { timeout: MUSEUM_COLD_LOAD_TIMEOUT_MS });
+    await expectMuseumHeading(page, work.title);
+    await expectMuseumRecordAtFoot(page);
 
-    await page
-      .getByRole("list", { name: /^Policies/u })
-      .getByRole("link")
-      .first()
-      .click();
-    await page.waitForURL(RECORD_URL_PATTERN, {
-      timeout: COLD_LOAD_TIMEOUT_MS,
-    });
-    await waitForRouteReady(page);
+    const record = museumRecordBlock(page);
+    // The work's own entity record: type, digest and content ID, each in
+    // full for assistive technology and linked where an explorer shows it.
+    // Labels as the Museum's judged copy words them.
     await expect(
-      page.getByText("Verified", { exact: true }).first()
+      record.getByText("Work record", { exact: true }).first()
     ).toBeVisible();
     await expect(
-      page.getByText("PRV_DOCUMENT", { exact: true }).first()
+      record.getByText(/^Content digest: 0x[0-9a-f]{64}$/iu).first()
+    ).toBeAttached();
+    await expect(
+      record.getByRole("link", { name: /^IPFS address \(CID\): \S+$/u }).first()
     ).toBeVisible();
-    await expect(page.getByText("Text content ID").first()).toBeVisible();
-    await expect(page.getByRole("region", { name: "Text" })).toBeVisible();
+    await expect(
+      record.getByRole("link", { name: /^Registry: 0x[0-9a-f]{40}$/iu }).first()
+    ).toHaveAttribute("href", /^https:\/\/sepolia\.etherscan\.io\/address\//u);
     if (testInfo.project.name === MOBILE_PROJECT) {
       await expectNoHorizontalOverflow(page);
     }

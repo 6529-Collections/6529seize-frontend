@@ -57,7 +57,10 @@ for (const surface of [
       await installSurfaceSimulation(page.context(), surface, baseURL);
     }
     await hideNextDevOverlay(page.context());
-    await installWaveListScrollFixture(page, baseURL);
+    const { reorderRequests } = await installWaveListScrollFixture(
+      page,
+      baseURL
+    );
     await page.goto("/waves", { waitUntil: "domcontentloaded" });
     await page
       .getByRole("group", { name: "Wave list filter" })
@@ -76,6 +79,11 @@ for (const surface of [
       name: "Scroll wave 1",
       exact: true,
     });
+    const heldSurface = (name: string) =>
+      list
+        .getByRole("link", { name, exact: true })
+        .locator("xpath=ancestor::*[@data-pin-holding][1]")
+        .locator(":scope > div");
     await expect(
       list.getByRole("button", { name: /^(Drag|Reorder) / })
     ).toHaveCount(0);
@@ -84,18 +92,33 @@ for (const surface of [
     await expect(firstTwo).toHaveText(["Scroll wave 0", "Scroll wave 1"]);
     await expect(first).toHaveAttribute("draggable", "false");
     await expect(first).toHaveCSS("-webkit-user-drag", "none");
+    if (isMobile) {
+      const stationary = await startWaveRowTouch(page, first);
+      const held = heldSurface("Scroll wave 0");
+      await expect(held).toHaveCount(1);
+      await stationary.release();
+      await expect(held).toHaveCount(0);
+      await expect(first).toBeInViewport();
+      await expect(page).toHaveURL(/\/waves$/);
+      await expect(firstTwo).toHaveText(["Scroll wave 0", "Scroll wave 1"]);
+      expect(reorderRequests).toHaveLength(0);
+    }
     const saved = page.waitForResponse(
       (response) =>
         response.url().endsWith("/api/v2/waves/pinned") &&
         response.request().method() === "PUT"
     );
     if (isMobile) {
-      const gesture = await startWaveRowTouch(page, first);
       const box = await first.boundingBox();
+      const gesture = await startWaveRowTouch(page, first);
       const target = await second.boundingBox();
       if (!box || !target) throw new Error("Missing pinned wave rows");
       const distance = target.y + target.height / 2 - (box.y + box.height / 2);
       await page.waitForTimeout(LONG_WAVE_ROW_HOLD_MS);
+      await expect(heldSurface("Scroll wave 0")).toHaveCSS(
+        "transform",
+        "matrix(1.02, 0, 0, 1.02, 0, 0)"
+      );
       await expect(
         page.getByRole("dialog", { name: /^(Pin|Unpin) wave$/ })
       ).toHaveCount(0);
@@ -113,6 +136,7 @@ for (const surface of [
       await first.dragTo(second, { steps: 8 });
     }
     expect((await saved).ok()).toBe(true);
+    expect(reorderRequests).toHaveLength(1);
     await expect(firstTwo).toHaveText(["Scroll wave 1", "Scroll wave 0"]);
 
     await page.reload({ waitUntil: "domcontentloaded" });
@@ -132,6 +156,30 @@ for (const surface of [
         .poll(async () => (await sidebarScrollMetrics(list)).top)
         .toBeGreaterThan(scroll.top);
       await expect(firstTwo).toHaveText(["Scroll wave 1", "Scroll wave 0"]);
+
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      const stationary = await startWaveRowTouch(page, second);
+      const lifted = heldSurface("Scroll wave 1");
+      const liftedSwipeSurface = lifted
+        .getByTestId("wave-list-touch-row")
+        .locator(":scope > div");
+      await expect(lifted).toHaveCSS("transform", "none");
+      await expect(lifted).toHaveCSS("background-color", "rgb(19, 19, 22)");
+      await expect(liftedSwipeSurface).toHaveCSS(
+        "background-color",
+        "rgb(19, 19, 22)"
+      );
+      await expect(lifted).toHaveCSS("border-radius", "8px");
+      await expect(liftedSwipeSurface).toHaveCSS("border-radius", "8px");
+      await expect(lifted).toHaveCSS(
+        "box-shadow",
+        /rgba\(0, 0, 0, 0.5\) 0px 8px 24px/u
+      );
+      await stationary.move(-20);
+      await expect(lifted).toHaveCount(0);
+      await stationary.release();
+      await expect(firstTwo).toHaveText(["Scroll wave 1", "Scroll wave 0"]);
+
       await first.tap();
     } else {
       await first.click();

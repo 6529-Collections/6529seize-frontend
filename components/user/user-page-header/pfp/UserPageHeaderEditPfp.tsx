@@ -7,7 +7,8 @@ import {
   ReactQueryWrapperContext,
 } from "@/components/react-query-wrapper/ReactQueryWrapper";
 import UserSettingsImgSelectFile from "@/components/user/settings/UserSettingsImgSelectFile";
-import type { NFTLite } from "@/components/user/settings/UserSettingsImgSelectMeme";
+import type { ApiMemesLite } from "@/generated/models/ApiMemesLite";
+import type { ApiMemesLitePage } from "@/generated/models/ApiMemesLitePage";
 import UserSettingsImgSelectMeme from "@/components/user/settings/UserSettingsImgSelectMeme";
 import Button from "@/components/utils/button/Button";
 import type { ApiCreateOrUpdateProfileRequest } from "@/entities/IProfile";
@@ -46,12 +47,7 @@ export default function UserPageHeaderEditPfp({
   const { data: memes } = useQuery({
     queryKey: [QueryKey.MEMES_LITE],
     queryFn: async () => {
-      const memesResponse = await commonApiFetch<{
-        count: number;
-        data: NFTLite[];
-        next: string | null;
-        page: number;
-      }>({
+      const memesResponse = await commonApiFetch<ApiMemesLitePage>({
         endpoint: "memes_lite",
       });
       return memesResponse.data;
@@ -62,7 +58,7 @@ export default function UserPageHeaderEditPfp({
     ? getScaledImageUri(profile.pfp, ImageScale.W_200_H_200)
     : null;
 
-  const [selectedMeme, setSelectedMeme] = useState<NFTLite | null>(null);
+  const [selectedMeme, setSelectedMeme] = useState<ApiMemesLite | null>(null);
   const [file, setFile] = useState<File | null>();
   const [error, setError] = useState<string | null>(null);
 
@@ -76,7 +72,7 @@ export default function UserPageHeaderEditPfp({
     imageToShow = selectedMeme.scaled ?? selectedMeme.image;
   }
 
-  const setSelectedMemeAndRemoveFile = (meme: NFTLite) => {
+  const setSelectedMemeAndRemoveFile = (meme: ApiMemesLite) => {
     setSelectedMeme(meme);
     setFile(null);
     setError(null);

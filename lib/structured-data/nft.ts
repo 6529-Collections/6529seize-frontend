@@ -17,23 +17,17 @@ import {
   toAbsoluteHttpUrl,
 } from "./utils";
 
-type NftStructuredDataApiPath = "nfts" | "nfts_memelab";
-
 type NftLookupResult =
   | { readonly status: "found"; readonly nft: BaseNFT }
   | { readonly status: "missing" }
   | { readonly status: "unavailable" };
 
 const lookupNftCached = cache(
-  async (
-    contract: string,
-    id: string,
-    apiPath: NftStructuredDataApiPath
-  ): Promise<NftLookupResult> => {
+  async (contract: string, id: string): Promise<NftLookupResult> => {
     try {
       const params = new URLSearchParams({ contract, id });
       const response = await fetchUrl<DBResponse<BaseNFT>>(
-        apiUrl(`/api/${apiPath}?${params.toString()}`)
+        apiUrl(`/api/nfts?${params.toString()}`)
       );
       const nft = response.data[0];
       return nft === undefined
@@ -57,13 +51,11 @@ const lookupNftCached = cache(
 export function lookupNft({
   contract,
   id,
-  apiPath = "nfts",
 }: {
   readonly contract: string;
   readonly id: string;
-  readonly apiPath?: NftStructuredDataApiPath | undefined;
 }): Promise<NftLookupResult> {
-  return lookupNftCached(contract, id, apiPath);
+  return lookupNftCached(contract, id);
 }
 
 export function buildNftPageJsonLd({

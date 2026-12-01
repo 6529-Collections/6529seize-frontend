@@ -5,9 +5,8 @@ import UserSettingsBackground from "@/components/user/settings/UserSettingsBackg
 import UserSettingsBannerImageInput from "@/components/user/settings/UserSettingsBannerImageInput";
 import UserSettingsClassification from "@/components/user/settings/UserSettingsClassification";
 import UserSettingsImgSelectFile from "@/components/user/settings/UserSettingsImgSelectFile";
-import UserSettingsImgSelectMeme, {
-  type NFTLite,
-} from "@/components/user/settings/UserSettingsImgSelectMeme";
+import UserSettingsImgSelectMeme from "@/components/user/settings/UserSettingsImgSelectMeme";
+import type { ApiMemesLitePage } from "@/generated/models/ApiMemesLitePage";
 import UserSettingsUsername from "@/components/user/settings/UserSettingsUsername";
 import Button from "@/components/utils/button/Button";
 import CommonTabs from "@/components/utils/select/tabs/CommonTabs";
@@ -61,8 +60,7 @@ export default function UserPageHeaderProfileEditor({
   } = useQuery({
     queryKey: [QueryKey.MEMES_LITE],
     queryFn: async () =>
-      (await commonApiFetch<{ data: NFTLite[] }>({ endpoint: "memes_lite" }))
-        .data,
+      (await commonApiFetch<ApiMemesLitePage>({ endpoint: "memes_lite" })).data,
   });
 
   useEffect(() => {
