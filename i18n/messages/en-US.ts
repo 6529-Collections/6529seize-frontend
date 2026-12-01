@@ -587,6 +587,14 @@ const MEMES_QUICK_VOTE_MESSAGES = objectMessages("memes.quickVote", {
 } as const);
 
 const MEMES_SUBMISSION_MESSAGES = objectMessages("memes.submission", {
+  "draft.discardMessage":
+    "Your unfinished Meme Card submission will be deleted from this device.",
+  "draft.storageFailed":
+    "This device couldn’t save your draft. Keep this window open to continue editing.",
+  "draft.removeFailed":
+    "This device couldn’t remove the saved draft. Reopening the form will retry the cleanup.",
+  "draft.readFailed":
+    "This device couldn’t load your saved draft. Try again to continue without replacing it.",
   "agreement.changed":
     "The submission destination or terms changed. Review and agree again to continue. Your artwork draft has been kept.",
   "agreement.reviewRequired":
@@ -610,6 +618,16 @@ const MEMES_SUBMISSION_MESSAGES = objectMessages("memes.submission", {
   "traits.invalidChoice": "Select one of the available choices.",
   "traits.invalidPoints": "Enter a nonzero number from {min} to {max}.",
   "traits.invalidBoolean": "Choose Yes or No.",
+  "media.add": "Add",
+  "media.addLimit": "Add (Max {max})",
+  "media.addSection": "Add {section}",
+  "media.previewTitle": "Preview *",
+  "media.promoVideoTitle": "Promo Video",
+  "media.supportingTitle": "Supporting Media",
+  "media.preview": "Media preview",
+  "media.remove": "Remove media",
+  "media.previewItem": "{section} item {number} preview",
+  "media.removeItem": "Remove {section} item {number}",
   "media.missingUpload": "Select artwork or choose Interactive HTML.",
   "media.missingInteractive": "Enter a valid hash or choose Upload File.",
   "media.uploadFailed": "Upload failed",

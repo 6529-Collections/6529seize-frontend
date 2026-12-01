@@ -18,17 +18,21 @@ interface Props {
 
 export default function NextGenCollectionArtist(props: Readonly<Props>) {
   const [bio, setBio] = useState("");
+  const artistAddress = props.collection.artist_address;
   const { profile } = useIdentity({
-    handleOrWallet: props.collection.artist_address,
+    handleOrWallet: artistAddress,
     initialProfile: null,
   });
 
   useEffect(() => {
-    let cancelled = false;
     setBio("");
+    if (!artistAddress) {
+      return;
+    }
+    let cancelled = false;
 
     void commonApiFetch<CicStatement[]>({
-      endpoint: `profiles/${props.collection.artist_address}/cic/statements`,
+      endpoint: `profiles/${artistAddress}/cic/statements`,
     })
       .then((statements) => {
         if (cancelled) {
@@ -49,9 +53,9 @@ export default function NextGenCollectionArtist(props: Readonly<Props>) {
     return () => {
       cancelled = true;
     };
-  }, [props.collection.artist_address]);
+  }, [artistAddress]);
 
-  const profileHref = `/${profile?.handle ?? props.collection.artist_address}`;
+  const profileIdentifier = profile?.handle ?? artistAddress;
   const Heading = props.headingLevel === 3 ? "h3" : "h2";
 
   return (
@@ -61,9 +65,9 @@ export default function NextGenCollectionArtist(props: Readonly<Props>) {
           profile?.pfp ? "md:tw-grid-cols-[180px_minmax(0,1fr)]" : ""
         }`}
       >
-        {profile?.pfp && (
+        {profile?.pfp && profileIdentifier && (
           <Link
-            href={profileHref}
+            href={`/${profileIdentifier}`}
             className="tw-block tw-overflow-hidden tw-rounded-lg focus:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400"
           >
             <Image

@@ -131,6 +131,26 @@ beforeEach(() => {
 });
 
 describe("NextGenMintWidget allowlist proofs", () => {
+  it("converts cumulative proof spots into individual phase spots", async () => {
+    mockFetchUrl.mockResolvedValueOnce([
+      { ...proof("phase-a"), spots: 2 },
+      { ...proof("phase-b"), spots: 5 },
+      { ...proof("phase-c"), spots: 9 },
+    ]);
+
+    render(<NextGenMintWidget {...baseProps} />);
+
+    await waitFor(() =>
+      expect(appliedProofs()).toEqual([
+        [
+          { ...proof("phase-a"), spots: 2 },
+          { ...proof("phase-b"), spots: 3 },
+          { ...proof("phase-c"), spots: 4 },
+        ],
+      ])
+    );
+  });
+
   it("never applies a late proof response for a previous address", async () => {
     const first = deferred<unknown[]>();
     const second = deferred<unknown[]>();

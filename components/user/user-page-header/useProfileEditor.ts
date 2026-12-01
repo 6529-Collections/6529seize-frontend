@@ -2,7 +2,7 @@
 
 import { AuthContext } from "@/components/auth/Auth";
 import { ReactQueryWrapperContext } from "@/components/react-query-wrapper/ReactQueryWrapper";
-import type { NFTLite } from "@/components/user/settings/UserSettingsImgSelectMeme";
+import type { ApiMemesLite } from "@/generated/models/ApiMemesLite";
 import { multiPartUpload } from "@/components/waves/create-wave/services/multiPartUpload";
 import type {
   ApiCreateOrUpdateProfileCicStatement,
@@ -45,7 +45,7 @@ interface ProfileDraft {
   color2: string;
   coverFile: File | null;
   pictureFile: File | null;
-  meme: NFTLite | null;
+  meme: ApiMemesLite | null;
 }
 
 function initialDraft({
@@ -136,7 +136,10 @@ async function saveAbout(
   }
 }
 
-async function savePictureMeme(target: string, meme: NFTLite): Promise<string> {
+async function savePictureMeme(
+  target: string,
+  meme: ApiMemesLite
+): Promise<string> {
   const body = new FormData();
   body.append("meme", meme.id.toString());
   const result = await commonApiPostForm<{ pfp_url: string }>({

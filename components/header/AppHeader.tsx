@@ -588,6 +588,9 @@ export default function AppHeader() {
     rightActions = activeWave && (
       <div className="tw-ml-2 tw-flex tw-shrink-0 tw-items-center tw-gap-1">
         <WaveJoinCta wave={activeWave} variant="app-header" />
+        {isMemesWave && headerDropAction?.canOpen && (
+          <HeaderDropActionButton action={headerDropAction} compactSubmit />
+        )}
       </div>
     );
   } else if (isMessageCompose) {
@@ -608,7 +611,10 @@ export default function AppHeader() {
         {activeWave && isInsideWave && (
           <WaveJoinCta wave={activeWave} variant="app-header" />
         )}
-        <HeaderDropActionButton action={headerDropAction} />
+        <HeaderDropActionButton
+          action={headerDropAction}
+          compactSubmit={isMemesWave}
+        />
         {isHomeRoute && (
           <NetworkHealthCTA
             className={isCapacitor ? undefined : "md:tw-hidden"}
@@ -651,7 +657,7 @@ export default function AppHeader() {
   }
 
   return (
-    <div className="tw-w-full tw-bg-black tw-pt-[env(safe-area-inset-top,0px)] tw-text-iron-50">
+    <div className="tw-w-full tw-bg-black tw-pt-[env(safe-area-inset-top,0px)] tw-text-iron-50 tw-@container/phone-wave-actions">
       <div
         className={clsx(
           "tw-items-center",

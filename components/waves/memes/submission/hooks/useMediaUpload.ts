@@ -7,7 +7,7 @@ import { getUploadFailureMessage } from "@/services/uploads/MediaUploadRefusedEr
 
 export interface MediaUploadItem {
   id: string;
-  file: File;
+  file: File | null;
   previewUrl: string;
   serverUrl: string | null;
   status: "uploading" | "done" | "error";
@@ -19,6 +19,11 @@ export interface MediaUploadItem {
 export const GENERIC_UPLOAD_FAILURE = "Upload failed";
 
 interface UseMediaUploadOptions {
+  /**
+   * Server URLs of uploads that already finished (for example from a saved
+   * draft). They start as completed items.
+   */
+  readonly savedUrls?: readonly string[] | undefined;
   /**
    * Called from upload and remove handlers whenever the presence of items
    * with status "uploading" changes. Derived from the item list itself, so
@@ -40,19 +45,29 @@ interface UseMediaUploadReturn {
  * Items a hook starts with. Saved uploads (for example from a restored draft)
  * belong here so React state and the item mirror start from the same list.
  */
-const createInitialItems = (): MediaUploadItem[] => [];
+const createInitialItems = (savedUrls: readonly string[]): MediaUploadItem[] =>
+  savedUrls.map((url, index) => ({
+    id: `saved-${index}`,
+    file: null,
+    previewUrl: url,
+    serverUrl: url,
+    status: "done",
+    progress: 100,
+  }));
 
 /**
  * Hook for managing multiple media file uploads
  */
 export function useMediaUpload(
   maxFiles: number = 4,
-  { onUploadingChange }: UseMediaUploadOptions = {}
+  { savedUrls = [], onUploadingChange }: UseMediaUploadOptions = {}
 ): UseMediaUploadReturn {
-  const [items, setItems] = useState<MediaUploadItem[]>(createInitialItems);
+  const [items, setItems] = useState<MediaUploadItem[]>(() =>
+    createInitialItems(savedUrls)
+  );
   // Mirrors `items` so handlers can derive the uploading flag from the list
   // they just produced, without an effect. Seeded from the initial state so
-  // the two never diverge.
+  // restored uploads are kept by the first add or remove.
   const itemsRef = useRef<MediaUploadItem[]>(items);
   const isUploadingRef = useRef(false);
   // The callback that last heard "uploading", so unmounting can release it.
@@ -106,7 +121,7 @@ export function useMediaUpload(
       if (filesToAdd.length === 0) return;
 
       // Create initial items with uploading status
-      const newItems: MediaUploadItem[] = filesToAdd.map((file) => {
+      const newItems = filesToAdd.map((file) => {
         const previewUrl = URL.createObjectURL(file);
         previewUrlsRef.current.add(previewUrl);
         return {

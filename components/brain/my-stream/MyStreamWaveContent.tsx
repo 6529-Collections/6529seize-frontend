@@ -533,6 +533,7 @@ const MyStreamWaveContent: React.FC<MyStreamWaveProps> = ({
         canOpen: memesHeaderDropActionState.canOpen,
         label: memesHeaderDropActionState.label,
         compactLabel: memesHeaderDropActionState.compactLabel,
+        submissionEndTime: participationEndTime,
         restrictionMessage: memesHeaderDropActionState.restrictionMessage,
         restrictionKind: memesHeaderDropActionState.restrictionKind,
         onOpen: openAppMemesSubmit,
@@ -558,6 +559,7 @@ const MyStreamWaveContent: React.FC<MyStreamWaveProps> = ({
     isMemesLegacySubmission,
     loadedWaveId,
     memesHeaderDropActionState,
+    participationEndTime,
     openAppMemesSubmit,
   ]);
 

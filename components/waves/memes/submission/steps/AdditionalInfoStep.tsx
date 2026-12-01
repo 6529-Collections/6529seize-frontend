@@ -40,6 +40,7 @@ interface AdditionalInfoStepProps {
   readonly paymentInfo: PaymentInfo;
   readonly onPaymentInfoChange: (paymentInfo: PaymentInfo) => void;
   readonly allowlistBatches: AllowlistBatchRaw[];
+  readonly restoreUploads?: boolean | undefined;
   readonly supportingMedia: string[];
   readonly artworkCommentary: string;
   readonly aboutArtist: string;
@@ -74,6 +75,7 @@ const AdditionalInfoStep: FC<AdditionalInfoStepProps> = ({
   paymentInfo,
   onPaymentInfoChange,
   allowlistBatches,
+  restoreUploads,
   supportingMedia,
   artworkCommentary,
   aboutArtist,
@@ -279,6 +281,7 @@ const AdditionalInfoStep: FC<AdditionalInfoStepProps> = ({
           />
 
           <AdditionalMediaUpload
+            restoreUploads={restoreUploads}
             supportingMedia={supportingMedia}
             artworkCommentary={artworkCommentary}
             aboutArtist={aboutArtist}
