@@ -4856,7 +4856,9 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
             "background-color",
             "rgb(236, 236, 238)"
           );
-          const icon = submit.locator("svg");
+          const icon = page
+            .getByRole("button", { name: "Submit", exact: true })
+            .locator("svg");
           await expect(icon).toHaveCSS("color", state.color ?? "rgb(19, 19, 22)");
           await page.emulateMedia({ reducedMotion: "no-preference" });
           await expect(icon).toHaveCSS(
