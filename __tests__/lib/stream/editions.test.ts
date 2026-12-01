@@ -1,7 +1,7 @@
 import {
   bidStanding,
   clearingCandidates,
-  nearestStep,
+  stepAtOrBelow,
   raiseTargetStep,
   unitsByStepFrom,
 } from "@/lib/stream/editions";
@@ -64,11 +64,15 @@ describe("bidStanding", () => {
   });
 });
 
-describe("nearestStep", () => {
-  it("finds the nearest ladder price, the lower on a tie", () => {
-    expect(nearestStep(PRICES, 120_000_000_000_000n)).toBe(4);
-    expect(nearestStep(PRICES, 102_500_000_000_000n)).toBe(0);
-    expect(nearestStep(PRICES, 1n)).toBe(0);
+describe("stepAtOrBelow", () => {
+  it("takes the highest ladder price at or below the typed price, never a higher one", () => {
+    expect(stepAtOrBelow(PRICES, 120_000_000_000_000n)).toBe(3);
+    expect(stepAtOrBelow(PRICES, 121_000_000_000_000n)).toBe(4);
+    expect(stepAtOrBelow(PRICES, 104_999_999_999_999n)).toBe(0);
+    expect(stepAtOrBelow(PRICES, 999_000_000_000_000n)).toBe(9);
+  });
+  it("gives the lowest step (the minimum bid) below it", () => {
+    expect(stepAtOrBelow(PRICES, 1n)).toBe(0);
   });
 });
 

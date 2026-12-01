@@ -21,7 +21,8 @@ import { StreamIdentity } from "./StreamIdentity";
 import { StreamLoading } from "./StreamLoading";
 
 const LINK = "tw-text-primary-300 tw-underline tw-underline-offset-4 hover:tw-text-primary-400";
-const TABLE = "tw-w-full tw-border-collapse tw-text-left tw-text-sm";
+// A minimum width: on a phone the table scrolls sideways in its card instead of crushing its columns.
+const TABLE = "tw-w-full tw-min-w-[36rem] tw-border-collapse tw-text-left tw-text-sm";
 const TH = "tw-border-0 tw-border-b tw-border-solid tw-border-white/[0.07] tw-px-2 tw-py-2 tw-text-xs tw-font-semibold tw-text-iron-400";
 const TD = "tw-border-0 tw-border-b tw-border-solid tw-border-white/[0.05] tw-px-2 tw-py-2 tw-align-top tw-text-iron-100";
 const MONO = "tw-break-all tw-font-mono tw-text-xs tw-text-iron-200";
@@ -78,14 +79,15 @@ function Section({ id, title, lead, children }: { readonly id: string; readonly 
 }
 
 function Facts({ children }: { readonly children: ReactNode }) {
-  return <dl className="tw-m-0 tw-grid tw-grid-cols-[auto_minmax(0,1fr)] tw-gap-x-4 tw-gap-y-2 tw-text-sm">{children}</dl>;
+  // Term above value on a phone; side by side from sm.
+  return <dl className="tw-m-0 tw-grid tw-grid-cols-1 tw-gap-x-4 tw-gap-y-1 tw-text-sm sm:tw-grid-cols-[minmax(0,14rem)_minmax(0,1fr)] sm:tw-gap-y-2">{children}</dl>;
 }
 
 function Row({ term, children }: { readonly term: string; readonly children: ReactNode }) {
   return (
     <div className="tw-contents">
       <dt className="tw-text-iron-500">{term}</dt>
-      <dd className="tw-m-0 tw-min-w-0 tw-text-iron-100">{children}</dd>
+      <dd className="tw-m-0 tw-mb-2 tw-min-w-0 tw-break-words tw-text-iron-100 sm:tw-mb-0">{children}</dd>
     </div>
   );
 }

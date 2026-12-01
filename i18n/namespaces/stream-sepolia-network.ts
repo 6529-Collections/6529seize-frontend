@@ -65,7 +65,7 @@ export const STREAM_SEPOLIA_NETWORK_MESSAGES = registerSourceMessages({
   "streamSepolia.network.sales.editionMints": "Edition auction may mint on StreamEditions6529",
   "streamSepolia.network.economics.title": "Fees and royalties",
   "streamSepolia.network.economics.lead":
-    "The network's share of each sale and the royalty rate for new works of each product.",
+    "The network's share of each sale and the royalty rate, by product. These apply to works made from now on; a work made earlier keeps the terms it was made with.",
   "streamSepolia.network.product.stream": "6529 Stream (1 of 1)",
   "streamSepolia.network.product.editions": "6529 Stream Editions",
   "streamSepolia.network.product.independent": "Independent Stream",
@@ -77,7 +77,7 @@ export const STREAM_SEPOLIA_NETWORK_MESSAGES = registerSourceMessages({
   "streamSepolia.network.settings.lead": "Each setting now, next to its value at launch.",
   "streamSepolia.network.roles.title": "Roles",
   "streamSepolia.network.roles.lead":
-    "Each role of the access manager, its wait between scheduling and running a call, and who holds it. The access manager cannot list members, so the page checks the network, the keys named at launch, the open gate and every account a role was granted to on chain.",
+    "Each role of the access manager, its wait between scheduling and running a call, and who holds it. The access manager cannot list members, so the page checks the network, the keys named at launch, the open gate and every account a role was granted to on chain. Where no holder is found, nobody can call that role's functions now; a holder would first have to be granted the role, which shows here.",
   "streamSepolia.network.roles.id": "role {id}",
   "streamSepolia.network.roles.noHolders": "No holder found",
   "streamSepolia.network.roles.theNetwork": "The network",

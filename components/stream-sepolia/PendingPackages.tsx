@@ -221,7 +221,8 @@ function ConsentCard({ start }: { readonly start: ConsentRequest }) {
         <dd className="tw-m-0 tw-font-semibold tw-text-iron-100">{formatShare(start.royaltyRate / 1_000, locale)}</dd>
         <dt className="tw-text-iron-400">{t(locale, "streamSepolia.pending.contract")}</dt>
         <dd className="tw-m-0 tw-min-w-0 tw-text-iron-200">
-          {start.contractName ? <span className="tw-block tw-font-semibold">{start.contractName}</span> : null}
+          {/* The contract names itself (its own name()); not verified, so not shown as a title. */}
+          {start.contractName ? <span className="tw-block tw-text-iron-300">{t(locale, "streamSepolia.pending.contractCalls", { name: start.contractName })}</span> : null}
           <span className="tw-block tw-break-all tw-font-mono tw-text-xs">{start.token}</span>
         </dd>
       </dl>
