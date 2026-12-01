@@ -83,12 +83,11 @@ export default function ProvenanceTermsMarkdown({
     a: ({ href, children }) => {
       const link = resolveTermLink(href, page);
       if (link.kind === "text") return <>{children}</>;
-      const external = link.kind === "external";
+      // External links open in the same tab, so nothing has to announce a new window.
       return (
         <a
           href={link.href}
-          target={external ? "_blank" : undefined}
-          rel={external ? "nofollow noopener noreferrer" : undefined}
+          rel={link.kind === "external" ? "nofollow noreferrer" : undefined}
           className={LINK}
         >
           {children}

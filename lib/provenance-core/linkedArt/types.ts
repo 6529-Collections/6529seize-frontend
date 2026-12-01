@@ -1,4 +1,4 @@
-// Copied from 6529-Collections/6529-provenance-app src/linkedArt/types.ts at commit 2f7faf34fe3f5f915ec69ee93cb159127802606e.
+// Copied from 6529-Collections/6529-provenance-app src/linkedArt/types.ts at commit daa6df1bf80006638b022cdfe632ce7f4b62680f.
 // Do not edit here: change the package and run ops/scripts/sync-provenance-core.mjs.
 // Replaced by @6529-collections/provenance-core from npm once that is published.
 // SPDX-License-Identifier: Apache-2.0

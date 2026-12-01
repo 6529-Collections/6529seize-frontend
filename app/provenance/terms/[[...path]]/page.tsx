@@ -58,19 +58,24 @@ export default async function ProvenanceTermsPage({
       {loaded.status === "ready" ? (
         <ProvenanceTermsMarkdown markdown={loaded.markdown} page={page} />
       ) : (
-        <p className="tw-leading-7 tw-text-iron-300">
-          {t(
-            DEFAULT_LOCALE,
-            loaded.status === "mismatch"
-              ? "provenance.terms.mismatch"
-              : "provenance.terms.unavailable"
-          )}
-        </p>
+        <>
+          <h1 className="tw-mb-0 tw-mt-2 tw-text-3xl tw-font-semibold tw-leading-tight tw-text-iron-50">
+            {pageName(page)}
+          </h1>
+          <p className="tw-leading-7 tw-text-iron-300">
+            {t(
+              DEFAULT_LOCALE,
+              loaded.status === "mismatch"
+                ? "provenance.terms.mismatch"
+                : "provenance.terms.unavailable"
+            )}
+          </p>
+        </>
       )}
       <p className="tw-border-t tw-border-iron-800 tw-pt-4 tw-text-xs tw-leading-5 tw-text-iron-500">
         {t(DEFAULT_LOCALE, "provenance.terms.source", {
           cid: PROVENANCE_TERMS_SOURCE.cid,
-          version: `v${PROVENANCE_TERMS_SOURCE.toolkitVersion}`,
+          version: PROVENANCE_TERMS_SOURCE.toolkitVersion,
         })}
       </p>
     </article>

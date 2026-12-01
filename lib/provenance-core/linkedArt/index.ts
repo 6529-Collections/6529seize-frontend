@@ -1,4 +1,4 @@
-// Copied from 6529-Collections/6529-provenance-app src/linkedArt/index.ts at commit 2f7faf34fe3f5f915ec69ee93cb159127802606e.
+// Copied from 6529-Collections/6529-provenance-app src/linkedArt/index.ts at commit daa6df1bf80006638b022cdfe632ce7f4b62680f.
 // Do not edit here: change the package and run ops/scripts/sync-provenance-core.mjs.
 // Replaced by @6529-collections/provenance-core from npm once that is published.
 // SPDX-License-Identifier: Apache-2.0
@@ -275,8 +275,10 @@ class Exporter {
     return this.term(`families/${family}.md#role-${role}`, words(role));
   }
 
-  private label(map: LangMap | undefined, lang: string, fallback: string): string {
-    return lookupText(map, lang) ?? fallback;
+  private label(map: LangMap | undefined, lang: unknown, fallback: string): string {
+    // `lang` is required, but a payload that never passed the schema may lack it; read it as `en`,
+    // as LIDO and PREMIS do, so one such payload does not stop the whole document.
+    return lookupText(map, typeof lang === "string" ? lang : "en") ?? fallback;
   }
 
   private names(map: LangMap | undefined): LinkedArtNode[] {

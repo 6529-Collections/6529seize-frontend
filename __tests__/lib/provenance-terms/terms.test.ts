@@ -37,7 +37,10 @@ describe("provenance term pages", () => {
     for (const page of pages)
       if (!page.includes("${"))
         expect(PROVENANCE_TERM_PAGES).toHaveProperty([page]);
-    expect(pages.size).toBeGreaterThan(0);
+    // The scan still finds the pages written out in full and the family template, so a change in
+    // how the exporter writes term IDs cannot empty it unnoticed.
+    expect(pages).toContain("core.md");
+    expect([...pages].some((page) => page.includes("${"))).toBe(true);
   });
 
   it("maps a path to a page in the folder, and nothing else", () => {
@@ -103,5 +106,9 @@ describe("provenance term pages", () => {
     expect(slug("Vocabulary terms")).toBe("vocabulary-terms");
     expect(slug("Body")).toBe("body");
     expect(slug("Body")).toBe("body-1");
+    // As GitHub does: punctuation goes, and each space becomes a hyphen, runs included.
+    expect(slug("What `when` means: (EDTF)")).toBe("what-when-means-edtf");
+    expect(slug("V1.2  spec")).toBe("v12--spec");
+    expect(slug("kind_work and role-artist")).toBe("kind_work-and-role-artist");
   });
 });

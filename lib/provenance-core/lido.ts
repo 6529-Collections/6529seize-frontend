@@ -1,4 +1,4 @@
-// Copied from 6529-Collections/6529-provenance-app src/lido.ts at commit 2f7faf34fe3f5f915ec69ee93cb159127802606e.
+// Copied from 6529-Collections/6529-provenance-app src/lido.ts at commit daa6df1bf80006638b022cdfe632ce7f4b62680f.
 // Do not edit here: change the package and run ops/scripts/sync-provenance-core.mjs.
 // Replaced by @6529-collections/provenance-core from npm once that is published.
 // SPDX-License-Identifier: Apache-2.0
@@ -406,7 +406,13 @@ function rightsWorkWrap(things: CatalogRecord[], ctx: Ctx): XmlElement | undefin
     undefined,
     rights.map((r) => {
       const b = bodyOf(r);
-      const licence = b["licence"] as { name: string; uri?: string } | undefined;
+      // A licence the record cites: an object with a string name. Anything else, such as null in a
+      // payload that never passed the schema, is no licence, so the set still says kind and status.
+      const cited = b["licence"] as { name?: unknown; uri?: unknown } | null | undefined;
+      const licence =
+        typeof cited === "object" && cited !== null && typeof cited.name === "string"
+          ? { name: cited.name, uri: typeof cited.uri === "string" ? cited.uri : undefined }
+          : undefined;
       const valid = b["valid"] as string | undefined;
       const range = valid === undefined ? undefined : edtfRange(valid);
       const words = (s: string): string => s.replace(/_/g, " ");
