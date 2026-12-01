@@ -335,20 +335,20 @@ function BotGrantCard({
   const typedData = botGrantTypedData(grant.handle, grants);
   // One card per bot wallet (keyed where it is rendered), so a late result
   // from one bot's request never reaches another bot's card.
-  const [signing, show] = useState<Signing>(IDLE);
+  const [signing, setSigning] = useState<Signing>(IDLE);
 
   const sign = useCallback(async () => {
     if (!typedData) {
       return;
     }
-    show({ status: "wallet" });
+    setSigning({ status: "wallet" });
     const result = await signAppGrant(typedData);
     if ("userRejected" in result) {
-      show({ status: "rejected" });
+      setSigning({ status: "rejected" });
       return;
     }
     if ("error" in result) {
-      show({ status: "failed" });
+      setSigning({ status: "failed" });
       return;
     }
     // Shown only once it is the bot wallet's own signature over this grant.
@@ -356,7 +356,7 @@ function BotGrantCard({
       typedData.message,
       result.signature
     );
-    show(
+    setSigning(
       signer === grant.wallet.toLowerCase()
         ? { status: "signed", signature: result.signature }
         : { status: "mismatch" }
