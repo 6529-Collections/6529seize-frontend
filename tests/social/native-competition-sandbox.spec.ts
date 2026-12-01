@@ -7181,36 +7181,41 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
       name: "Edit Chat access",
       exact: true,
     });
-    const parentPage = page
-      .locator("[data-mobile-navigation-view]")
-      .filter({ has: page.getByText("Edit Chat access", { exact: true }) });
+    const retainedAccess = page.getByRole("dialog", {
+      name: "Edit Chat access",
+      exact: true,
+      includeHidden: true,
+    });
+    const parentHeader = retainedAccess.getByTestId("mobile-dialog-header");
+    const retainedCriteria = retainedAccess.getByRole("button", {
+      name: /^Identities/,
+      includeHidden: true,
+    });
 
     for (const name of ["Identities", "Level"]) {
       const criterion = access.getByRole("button", {
         name: new RegExp(`^${name}`),
       });
       const editor = page.getByRole("dialog", { name, exact: true });
-      const editorPage = editor.locator("[data-mobile-navigation-view]");
-      const opening = await parentPage.evaluateHandle((parent, title) => {
+      const editorHeader = editor.getByTestId("mobile-dialog-header");
+      await expect
+        .poll(async () => Math.abs((await parentHeader.boundingBox())!.x))
+        .toBeLessThan(1);
+      const opening = await parentHeader.evaluateHandle((parent) => {
         const frames: number[] = [];
         let frame = 0;
         const sample = () => {
-          const heading = [...document.querySelectorAll("header h2")].find(
-            (element) => element.textContent === title
-          );
-          const child = heading?.closest("[data-mobile-navigation-view]");
-          if (child && child.getBoundingClientRect().left > 10)
-            frames.push(parent.getBoundingClientRect().left);
+          frames.push(parent.getBoundingClientRect().left);
           frame = requestAnimationFrame(sample);
         };
         frame = requestAnimationFrame(sample);
         return { frames, stop: () => cancelAnimationFrame(frame) };
-      }, name);
+      });
       try {
         await criterion.tap();
         await expect(editor).toBeVisible();
         await expect
-          .poll(async () => Math.abs((await editorPage.boundingBox())!.x))
+          .poll(async () => Math.abs((await editorHeader.boundingBox())!.x))
           .toBeLessThan(1);
         const frames = await opening.evaluate((observer) => observer.frames);
         expect(frames.length).toBeGreaterThan(0);
@@ -7236,12 +7241,10 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
         await expect(editor).toBeVisible();
       }
       await swipeInformationBack(page, editor, 150, async () => {
-        const box = await editorPage.boundingBox();
+        const box = await editorHeader.boundingBox();
         expect(box!.x).toBeCloseTo(150, 0);
-        expect(Math.abs((await parentPage.boundingBox())!.x)).toBeLessThan(1);
-        await expect(
-          parentPage.locator('[data-criterion="identities"]')
-        ).toBeVisible();
+        expect(Math.abs((await parentHeader.boundingBox())!.x)).toBeLessThan(1);
+        await expect(retainedCriteria).toBeVisible();
       });
       await expect(editor).toHaveCount(0);
       await expect(access).toBeVisible();
