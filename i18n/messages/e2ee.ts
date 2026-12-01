@@ -689,16 +689,11 @@ export const E2EE_MESSAGES = {
   "e2ee.backup.action.retry": "Try again",
   "e2ee.backup.more": "More backup options",
   "e2ee.backup.upToDate": "Backup is up to date.",
-  "e2ee.backup.status.keepOpen": "Keep 6529 open in this tab until it finishes.",
   "e2ee.deviceStatus.backupLine": "Encrypted backup: {status}",
   "e2ee.deviceStatus.backupElsewhere": "not restored here",
   "e2ee.signOut.backupOff":
     "Encrypted backup is off, so chats removed from this browser can’t be restored.",
   "e2ee.signOut.setUpBackup": "Set up backup first",
-  "e2ee.backup.counts.chats.one": "{count} chat",
-  "e2ee.backup.counts.chats.other": "{count} chats",
-  "e2ee.backup.counts.messages.one": "{count} message",
-  "e2ee.backup.counts.messages.other": "{count} messages",
   "e2ee.backup.startOver.title": "Start a new backup without restoring?",
   "e2ee.backup.startOver.body":
     "Without the code, your current backup can’t be opened. Starting over deletes it, including messages that aren’t on this browser. You can’t undo this.",

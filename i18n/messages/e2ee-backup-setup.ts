@@ -1,10 +1,16 @@
 /**
  * en-US copy for encrypted-chat backup setup: the four setup steps, the
- * inbox backup reminder and the last step of encrypted-DM setup. Only the
- * pages that show them need it, so it stays out of the root dictionary; see
+ * inbox backup reminder, the last step of encrypted-DM setup, and the backup
+ * card's counts and progress note. Only the pages that show them need it, so
+ * it stays out of the root dictionary; see
  * `@/i18n/namespaces/e2ee-backup-setup`.
  */
 export const E2EE_BACKUP_SETUP_MESSAGES = {
+  "e2ee.backup.status.keepOpen": "Keep 6529 open in this tab until it finishes.",
+  "e2ee.backup.counts.chats.one": "{count} chat",
+  "e2ee.backup.counts.chats.other": "{count} chats",
+  "e2ee.backup.counts.messages.one": "{count} message",
+  "e2ee.backup.counts.messages.other": "{count} messages",
   "e2ee.backupNudge.title": "Back up your encrypted messages",
   "e2ee.backupNudge.body":
     "These chats are saved only on your devices. If this browser clears its data, they’re gone. Setup takes about a minute.",

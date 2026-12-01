@@ -13,6 +13,7 @@ import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useDisplayTimeZone } from "@/hooks/useDisplayTimeZone";
 import { formatNumber } from "@/i18n/format";
 import { t, type MessageKey } from "@/i18n/messages";
+import "@/i18n/namespaces/e2ee-backup-setup";
 import type {
   E2eeBackupManager,
   E2eeBackupSnapshot,
