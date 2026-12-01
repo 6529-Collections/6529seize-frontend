@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import Button from "@/components/utils/button/Button";
 import GroupCriteriaRulePanel from "@/components/groups/assignment/GroupCriteriaRulePanel";
 import { useMobilePageDraft } from "@/components/mobile-navigation/MobilePageContext";
+import MobileNavigationView from "@/components/mobile-navigation/MobileNavigationView";
 import { useState } from "react";
 import { XMarkIcon } from "@heroicons/react/24/outline";
 import { ActionButton } from "@/components/waves/create-wave/groups/CreateWaveInlineGroupButtons";
@@ -18,7 +19,9 @@ import CreateWaveInlineGroupHeader from "@/components/waves/create-wave/groups/C
 import CreateWaveInlineGroupIdentities from "@/components/waves/create-wave/groups/CreateWaveInlineGroupIdentities";
 import CreateWaveInlineGroupPrivacy from "@/components/waves/create-wave/groups/CreateWaveInlineGroupPrivacy";
 import CreateWaveInlineGroupRuleEditor from "@/components/waves/create-wave/groups/CreateWaveInlineGroupRuleEditor";
-import GroupCriteriaEditor from "./GroupCriteriaEditor";
+import GroupCriteriaEditor, {
+  type GroupCriteriaPageRenderer,
+} from "./GroupCriteriaEditor";
 import CreateWaveInlineGroupSearch from "@/components/waves/create-wave/groups/CreateWaveInlineGroupSearch";
 import CreateWaveInlineGroupActions from "@/components/waves/create-wave/groups/CreateWaveInlineGroupActions";
 import {
@@ -33,6 +36,8 @@ import type { CreateWaveInlineGroupBuilderState } from "@/components/waves/creat
 const GROUP_ASSIGNMENT_PANEL_CLASS_NAME =
   "tw-relative tw-flex tw-flex-col tw-gap-4 tw-rounded-xl tw-border tw-border-solid tw-border-white/10 tw-bg-black/30 tw-p-4 tw-shadow-none sm:tw-p-5";
 const WAVE_ACCESS_VARIANT = "wave-access";
+export const WAVE_ACCESS_PHONE_FOOTER_CLASS_NAME =
+  "tw-shrink-0 tw-bg-gradient-to-t tw-from-iron-950 tw-via-iron-950 tw-to-transparent tw-px-4 tw-pb-3 tw-pt-6 empty:tw-hidden";
 
 type GroupAssignmentPanelStartMode = "actions" | "existing" | "criteria";
 
@@ -49,6 +54,7 @@ type GroupAssignmentPanelProps = GroupInlinePanelOptions & {
   readonly showPrivacyControl?: boolean;
   readonly isWaveAccessEditor?: boolean;
   readonly mobileCriteriaNavigation?: boolean;
+  readonly layeredAccessIntro?: ReactNode;
   readonly simplifyCriteriaCopy?: boolean;
   readonly showMakeWavePublic?: boolean;
   readonly onMakeWavePublic?: (() => void) | undefined;
@@ -130,6 +136,7 @@ function GroupAssignmentCriteriaPanel({
   simplifyCriteriaCopy,
   panelState,
   variant = "default",
+  renderMobilePage,
 }: {
   readonly alwaysExpanded?: boolean;
   readonly disabled: boolean;
@@ -138,6 +145,7 @@ function GroupAssignmentCriteriaPanel({
   readonly simplifyCriteriaCopy: boolean;
   readonly panelState: GroupAssignmentPanelState;
   readonly variant?: "default" | "wave-access";
+  readonly renderMobilePage?: GroupCriteriaPageRenderer | undefined;
 }) {
   const locale = useBrowserLocale();
   // This view belongs to the current edit session, not the criteria draft.
@@ -170,6 +178,7 @@ function GroupAssignmentCriteriaPanel({
       draft={displayedBuilder.draft}
       view={view}
       mobileNavigation={mobileNavigation}
+      renderMobilePage={renderMobilePage}
       mobileActions={
         mobileNavigation && isWaveAccessEditor ? (
           <ActionButton
@@ -293,6 +302,7 @@ function GroupAssignmentActivePanel({
   quiet,
   selectedGroup,
   variant,
+  renderMobilePage,
 }: {
   readonly allowGroupClear: boolean;
   readonly defaultLabel: string;
@@ -304,6 +314,7 @@ function GroupAssignmentActivePanel({
   readonly quiet: boolean;
   readonly selectedGroup: ApiGroupDetails | null;
   readonly variant: "default" | "wave-access";
+  readonly renderMobilePage?: GroupCriteriaPageRenderer | undefined;
 }) {
   const {
     displayedBuilder,
@@ -322,6 +333,7 @@ function GroupAssignmentActivePanel({
         mobileNavigation={mobileNavigation}
         simplifyCriteriaCopy={simplifyCriteriaCopy}
         panelState={panelState}
+        renderMobilePage={renderMobilePage}
       />
     );
   }
@@ -348,6 +360,18 @@ function GroupAssignmentActivePanel({
   return null;
 }
 
+type GroupAssignmentDraftFooterProps = {
+  readonly disabled: boolean;
+  readonly draftMembersPreview: ReactNode;
+  readonly isWaveAccessEditor: boolean;
+  readonly mobileNavigation: boolean;
+  readonly panelState: GroupAssignmentPanelState;
+  readonly quiet: boolean;
+  readonly showPrivacyControl: boolean;
+  readonly simplifyCriteriaCopy: boolean;
+  readonly actionsContainer?: HTMLElement | null | undefined;
+};
+
 function GroupAssignmentDraftFooter({
   disabled,
   draftMembersPreview,
@@ -358,17 +382,7 @@ function GroupAssignmentDraftFooter({
   showPrivacyControl,
   simplifyCriteriaCopy,
   actionsContainer,
-}: {
-  readonly disabled: boolean;
-  readonly draftMembersPreview: ReactNode;
-  readonly isWaveAccessEditor: boolean;
-  readonly mobileNavigation: boolean;
-  readonly panelState: GroupAssignmentPanelState;
-  readonly quiet: boolean;
-  readonly showPrivacyControl: boolean;
-  readonly simplifyCriteriaCopy: boolean;
-  readonly actionsContainer?: HTMLElement | null | undefined;
-}) {
+}: GroupAssignmentDraftFooterProps) {
   const {
     canCreateDraft,
     displayedBuilder,
@@ -419,6 +433,56 @@ function GroupAssignmentDraftFooter({
   );
 }
 
+function WaveAccessCriterionPage({
+  title,
+  onBack,
+  intro,
+  header,
+  panelClassName,
+  footerProps,
+  children,
+}: {
+  readonly title: string;
+  readonly onBack: () => void;
+  readonly intro: ReactNode;
+  readonly header: ReactNode;
+  readonly panelClassName: string;
+  readonly footerProps: GroupAssignmentDraftFooterProps;
+  readonly children: ReactNode;
+}) {
+  const [footer, setFooter] = useState<HTMLDivElement | null>(null);
+  return (
+    <MobileNavigationView
+      title={title}
+      onBack={onBack}
+      springMotion
+      guardDrafts={false}
+      manageHistory={false}
+    >
+      <div className="tw-flex tw-min-h-0 tw-flex-1 tw-flex-col">
+        <div className="tw-flex tw-min-h-0 tw-flex-1 tw-flex-col tw-gap-4 tw-overflow-y-auto tw-px-4 tw-pb-6">
+          {intro && <div className="tw-flex tw-flex-col tw-gap-4">{intro}</div>}
+          <div className={panelClassName}>
+            <div className="tw-relative tw-flex tw-flex-col tw-gap-4">
+              {header}
+              {children}
+              <GroupAssignmentDraftFooter
+                {...footerProps}
+                actionsContainer={footer}
+              />
+            </div>
+          </div>
+        </div>
+        <div
+          ref={setFooter}
+          data-wave-access-footer
+          className={WAVE_ACCESS_PHONE_FOOTER_CLASS_NAME}
+        />
+      </div>
+    </MobileNavigationView>
+  );
+}
+
 function SharedGroupAssignmentPanel({
   draftMembersPreview,
   membersDialog,
@@ -435,6 +499,7 @@ function SharedGroupAssignmentPanel({
     showPrivacyControl = true,
     isWaveAccessEditor = false,
     mobileCriteriaNavigation = false,
+    layeredAccessIntro,
     simplifyCriteriaCopy = false,
     showMakeWavePublic = false,
     onMakeWavePublic,
@@ -488,6 +553,79 @@ function SharedGroupAssignmentPanel({
       " tw-group/wave-access has-[[data-wave-access-identities]]:tw-border-0 has-[[data-wave-access-identities]]:tw-bg-transparent has-[[data-wave-access-identities]]:tw-p-0";
   }
 
+  const header = showHeader ? (
+    <div
+      className={`tw-flex tw-min-w-0 tw-flex-col tw-gap-3 ${variant === WAVE_ACCESS_VARIANT && mobileNavigation ? "group-has-[[data-wave-access-identities]]/wave-access:tw-hidden" : ""} ${isEditingWaveAccess ? "tw-border-x-0 tw-border-b tw-border-t-0 tw-border-solid tw-border-white/5 tw-pb-4" : "lg:tw-flex-row lg:tw-items-start lg:tw-justify-between"}`}
+    >
+      <CreateWaveInlineGroupHeader
+        currentGroupLabel={currentGroupLabel}
+        currentGroupNamePending={currentGroupNamePending}
+        showCurrentGroupTitle={
+          isCriteriaReplacementActive && !simplifyCriteriaCopy
+        }
+        showSummary={showSummary}
+        quiet={quiet}
+        flat={isWaveAccessEditor}
+        onCancel={
+          isEditingWaveAccess && !mobileNavigation ? onClearAll : undefined
+        }
+        disabled={disabled || !canReplaceCriteria}
+        unsavedGroupDescription={
+          showChooseGroup ? unsavedGroupDescription : null
+        }
+        unsavedGroupSummary={showChooseGroup ? unsavedGroupSummary : null}
+        membersPreview={savedMembersPreview}
+      />
+      <CreateWaveInlineGroupActions
+        disabled={disabled}
+        quiet={quiet}
+        criteriaDisabled={!canReplaceCriteria}
+        criteriaActive={isCriteriaReplacementActive}
+        searchActive={isSearchPanel}
+        showChooseGroup={showChooseGroup}
+        isWaveAccessEditor={isWaveAccessEditor}
+        showMakeWavePublic={showMakeWavePublic}
+        onMakeWavePublic={onMakeWavePublic}
+        showMatchWaveAccess={showMatchWaveAccess}
+        onMatchWaveAccess={onMatchWaveAccess}
+        onReplaceCriteria={
+          isCriteriaReplacementActive && isWaveAccessEditor
+            ? onClearAll
+            : onReplaceCriteria
+        }
+        onUseExistingGroup={() => togglePanel("search", isSearchPanel)}
+      />
+    </div>
+  ) : null;
+
+  const footerProps = {
+    mobileNavigation,
+    disabled,
+    draftMembersPreview,
+    isWaveAccessEditor,
+    panelState,
+    quiet,
+    showPrivacyControl,
+    simplifyCriteriaCopy,
+  };
+
+  const renderMobilePage: GroupCriteriaPageRenderer | undefined =
+    mobileNavigation && layeredAccessIntro !== undefined
+      ? ({ title, view, onBack, content }) => (
+          <WaveAccessCriterionPage
+            key={view}
+            title={title}
+            onBack={onBack}
+            intro={view !== "identities" && layeredAccessIntro}
+            header={view !== "identities" && header}
+            panelClassName={panelClassName}
+            footerProps={footerProps}
+          >
+            {content}
+          </WaveAccessCriterionPage>
+        )
+      : undefined;
+
   return (
     <>
       <div
@@ -498,57 +636,11 @@ function SharedGroupAssignmentPanel({
         className={panelClassName}
       >
         <div className="tw-relative tw-flex tw-flex-col tw-gap-4">
-          {showHeader && (
-            <div
-              className={`tw-flex tw-min-w-0 tw-flex-col tw-gap-3 ${variant === WAVE_ACCESS_VARIANT && mobileNavigation ? "group-has-[[data-wave-access-identities]]/wave-access:tw-hidden" : ""} ${isEditingWaveAccess ? "tw-border-x-0 tw-border-b tw-border-t-0 tw-border-solid tw-border-white/5 tw-pb-4" : "lg:tw-flex-row lg:tw-items-start lg:tw-justify-between"}`}
-            >
-              <CreateWaveInlineGroupHeader
-                currentGroupLabel={currentGroupLabel}
-                currentGroupNamePending={currentGroupNamePending}
-                showCurrentGroupTitle={
-                  isCriteriaReplacementActive && !simplifyCriteriaCopy
-                }
-                showSummary={showSummary}
-                quiet={quiet}
-                flat={isWaveAccessEditor}
-                onCancel={
-                  isEditingWaveAccess && !mobileNavigation
-                    ? onClearAll
-                    : undefined
-                }
-                disabled={disabled || !canReplaceCriteria}
-                unsavedGroupDescription={
-                  showChooseGroup ? unsavedGroupDescription : null
-                }
-                unsavedGroupSummary={
-                  showChooseGroup ? unsavedGroupSummary : null
-                }
-                membersPreview={savedMembersPreview}
-              />
-              <CreateWaveInlineGroupActions
-                disabled={disabled}
-                quiet={quiet}
-                criteriaDisabled={!canReplaceCriteria}
-                criteriaActive={isCriteriaReplacementActive}
-                searchActive={isSearchPanel}
-                showChooseGroup={showChooseGroup}
-                isWaveAccessEditor={isWaveAccessEditor}
-                showMakeWavePublic={showMakeWavePublic}
-                onMakeWavePublic={onMakeWavePublic}
-                showMatchWaveAccess={showMatchWaveAccess}
-                onMatchWaveAccess={onMatchWaveAccess}
-                onReplaceCriteria={
-                  isCriteriaReplacementActive && isWaveAccessEditor
-                    ? onClearAll
-                    : onReplaceCriteria
-                }
-                onUseExistingGroup={() => togglePanel("search", isSearchPanel)}
-              />
-            </div>
-          )}
+          {header}
 
           <GroupAssignmentActivePanel
             variant={variant}
+            renderMobilePage={renderMobilePage}
             mobileNavigation={mobileNavigation}
             simplifyCriteriaCopy={simplifyCriteriaCopy}
             allowGroupClear={allowGroupClear}
@@ -560,15 +652,8 @@ function SharedGroupAssignmentPanel({
             selectedGroup={selectedGroup}
           />
           <GroupAssignmentDraftFooter
+            {...footerProps}
             actionsContainer={actionsContainer}
-            mobileNavigation={mobileNavigation}
-            disabled={disabled}
-            draftMembersPreview={draftMembersPreview}
-            isWaveAccessEditor={isWaveAccessEditor}
-            panelState={panelState}
-            quiet={quiet}
-            showPrivacyControl={showPrivacyControl}
-            simplifyCriteriaCopy={simplifyCriteriaCopy}
           />
         </div>
       </div>

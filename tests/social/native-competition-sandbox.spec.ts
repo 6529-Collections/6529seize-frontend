@@ -617,7 +617,12 @@ async function expectFullScreenInformationView(
   }
 }
 
-async function swipeInformationBack(page: Page, view: Locator, distance = 180) {
+async function swipeInformationBack(
+  page: Page,
+  view: Locator,
+  distance = 180,
+  onHold?: () => Promise<void>
+) {
   const header = view.getByTestId("mobile-dialog-header");
   await header.click({ trial: true });
   const box = await header.boundingBox();
@@ -637,6 +642,7 @@ async function swipeInformationBack(page: Page, view: Locator, distance = 180) {
       });
       await page.waitForTimeout(30);
     }
+    await onHold?.();
     await touch.send("Input.dispatchTouchEvent", {
       type: "touchEnd",
       touchPoints: [],
@@ -7147,6 +7153,112 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
       });
     });
   }
+  test("keeps Edit Chat access behind a moving criterion editor", async ({
+    page,
+    baseURL,
+  }, testInfo) => {
+    test.skip(
+      testInfo.project.name !== "web-mobile-chromium",
+      "Finger-driven phone navigation coverage."
+    );
+    await installSurfaceSimulation(
+      page.context(),
+      "capacitor-ios-sim",
+      baseURL
+    );
+    const sandbox = await installCompetitionApi(page, true);
+    await page.goto(`/waves/${WAVE}?tab=chat`, {
+      waitUntil: "domcontentloaded",
+    });
+    const information = await openWaveInformation(page);
+    await information
+      .getByRole("tab", { name: "Configuration", exact: true })
+      .click();
+    await information
+      .getByRole("button", { name: "Edit Chat access", exact: true })
+      .click();
+    const access = page.getByRole("dialog", {
+      name: "Edit Chat access",
+      exact: true,
+    });
+    const parentPage = page
+      .locator("[data-mobile-navigation-view]")
+      .filter({ has: page.getByText("Edit Chat access", { exact: true }) });
+
+    for (const name of ["Identities", "Level"]) {
+      const criterion = access.getByRole("button", {
+        name: new RegExp(`^${name}`),
+      });
+      const editor = page.getByRole("dialog", { name, exact: true });
+      const editorPage = editor.locator("[data-mobile-navigation-view]");
+      const opening = await parentPage.evaluateHandle((parent, title) => {
+        const frames: number[] = [];
+        let frame = 0;
+        const sample = () => {
+          const heading = [...document.querySelectorAll("header h2")].find(
+            (element) => element.textContent === title
+          );
+          const child = heading?.closest("[data-mobile-navigation-view]");
+          if (child && child.getBoundingClientRect().left > 10)
+            frames.push(parent.getBoundingClientRect().left);
+          frame = requestAnimationFrame(sample);
+        };
+        frame = requestAnimationFrame(sample);
+        return { frames, stop: () => cancelAnimationFrame(frame) };
+      }, name);
+      try {
+        await criterion.tap();
+        await expect(editor).toBeVisible();
+        await expect
+          .poll(async () => Math.abs((await editorPage.boundingBox())!.x))
+          .toBeLessThan(1);
+        const frames = await opening.evaluate((observer) => observer.frames);
+        expect(frames.length).toBeGreaterThan(0);
+        expect(Math.max(...frames.map(Math.abs))).toBeLessThan(1);
+      } finally {
+        await opening.evaluate((observer) => observer.stop());
+        await opening.dispose();
+      }
+
+      await expect(access).toHaveCount(0);
+      await expect(
+        editor.getByRole("button", { name: "Save changes", exact: true })
+      ).toBeInViewport({ ratio: 1 });
+      if (name === "Level") {
+        await editor
+          .getByRole("button", { name: "View members", exact: true })
+          .first()
+          .tap();
+        const members = page.getByRole("dialog", { name: "Who can chat" });
+        await expect(members).toBeVisible();
+        await members.getByRole("button", { name: "Back", exact: true }).tap();
+        await expect(members).toHaveCount(0);
+        await expect(editor).toBeVisible();
+      }
+      await swipeInformationBack(page, editor, 150, async () => {
+        const box = await editorPage.boundingBox();
+        expect(box!.x).toBeCloseTo(150, 0);
+        expect(Math.abs((await parentPage.boundingBox())!.x)).toBeLessThan(1);
+        await expect(
+          parentPage.locator('[data-criterion="identities"]')
+        ).toBeVisible();
+      });
+      await expect(editor).toHaveCount(0);
+      await expect(access).toBeVisible();
+      await expect(criterion).toBeFocused();
+    }
+
+    await access.getByRole("button", { name: /^Identities/ }).tap();
+    const identities = page.getByRole("dialog", { name: "Identities" });
+    await swipeInformationBack(page, identities, 45, async () => {
+      await page.waitForTimeout(180);
+    });
+    await expect(identities).toBeVisible();
+    await identities.getByRole("button", { name: "Back", exact: true }).tap();
+    await expect(access).toBeVisible();
+    expect(sandbox.requests).toEqual([]);
+  });
+
   for (const surface of ["web", "ios", "android"] as const) {
     test(`keeps the parent information view stationary when returning from editors on ${surface}`, async ({
       page,
