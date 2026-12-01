@@ -45,6 +45,7 @@ const TEST_ACCOUNT = privateKeyToAccount(
 );
 const TEST_WALLET = TEST_ACCOUNT.address.toLowerCase();
 const DEPLOYER_WALLET = "0x4b76837f8d8ad0a28590d06e53dcd44b6b7d4554";
+const DEPLOYER_CHECKSUMMED = "0x4B76837F8D8Ad0A28590d06E53dCD44b6B7D4554";
 const SUBS_WALLET = "0x6496c16a6d7266602eed35dc1a5969c17aa5d043";
 const OTHER_WALLET = "0x1111111111111111111111111111111111111111";
 
@@ -137,10 +138,12 @@ describe("the bot grant page", () => {
       screen.getByRole("heading", { name: "This wallet isn't a bot wallet" })
     ).toBeInTheDocument();
     expect(
-      screen.getByText(`There is nothing to sign with ${OTHER_WALLET}.`, {
-        exact: false,
-      })
-    ).toBeInTheDocument();
+      screen
+        .getByRole("heading", { name: "This wallet isn't a bot wallet" })
+        .closest("section")
+    ).toHaveTextContent(
+      `There is nothing to sign with ${OTHER_WALLET}. Connect the wallet of help6529, 6529Deployer, and subs6529.`
+    );
     expect(screen.queryByRole("button", { name: /^Sign/ })).toBeNull();
     expect(screen.queryByText(/sign its own posts/)).toBeNull();
     fireEvent.click(
@@ -161,20 +164,34 @@ describe("the bot grant page", () => {
     ).toBeInTheDocument();
     expect(screen.queryByText(/help6529 sign/)).toBeNull();
     expect(screen.queryByText(/subs6529 sign/)).toBeNull();
-    expect(screen.getByText(DEPLOYER_WALLET)).toBeInTheDocument();
+    // Checksummed, as wallets show it: in the wallet row and the signing line.
+    expect(screen.getAllByText(DEPLOYER_CHECKSUMMED)).toHaveLength(2);
+    expect(screen.queryByText(DEPLOYER_WALLET)).toBeNull();
     expect(
       screen.getByText("Post and react in waves as 6529Deployer.")
     ).toBeInTheDocument();
     expect(
       screen.getByText(
-        "Move funds, change the handle, add devices, act as an admin or read encrypted messages."
+        "Move funds, rename 6529Deployer, add devices, act as an admin or read encrypted messages."
       )
     ).toBeInTheDocument();
     expect(
-      screen.getByText("In 6529's locked-down AWS account.")
+      screen.getByText("In 6529's locked-down cloud account.")
     ).toBeInTheDocument();
+    // The key and times exactly as signed, the key shortened as the wallet's
+    // message shows it ("(Device key d75a9801...f707511a)").
+    expect(screen.getByText("d75a9801...f707511a")).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "0xd75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a"
+      )
+    ).toBeInTheDocument();
+    expect(screen.getByText("Show the full key")).toBeInTheDocument();
+    expect(screen.getByText("December 2, 2026")).toBeInTheDocument();
     // The UTC day the signed statement names ("until 31 May 2027").
-    expect(screen.getByText("May 31, 2027")).toBeInTheDocument();
+    expect(screen.getAllByText("May 31, 2027", { exact: false })).toHaveLength(
+      2
+    );
     expect(screen.getByText("No transaction, no gas.")).toBeInTheDocument();
     expect(screen.getAllByRole("button", { name: /^Sign/ })).toHaveLength(1);
 
@@ -358,7 +375,7 @@ describe("the bot grant page", () => {
     await clickSign();
 
     expect(screen.getByRole("alert")).toHaveTextContent(
-      `The signature didn't come from ${DEPLOYER_WALLET}, so there is nothing to send.`
+      `The signature didn't come from ${DEPLOYER_CHECKSUMMED}, so there is nothing to send.`
     );
     expect(signature).toMatch(/^0x[0-9a-f]{130}$/);
     expect(screen.queryByText(signature)).toBeNull();
@@ -385,7 +402,7 @@ describe("the bot grant page", () => {
       screen.getByRole("heading", { name: "Let subs6529 sign its own posts" })
     ).toBeInTheDocument();
     expect(screen.getByRole("alert")).toHaveTextContent(
-      "This bot's grant can't be signed on this page"
+      "This bot's posting key can't be approved on this page"
     );
     expect(screen.queryByRole("button", { name: /^Sign/ })).toBeNull();
     expect(screen.queryByText("No transaction, no gas.")).toBeNull();
@@ -404,12 +421,49 @@ describe("the bot grant page", () => {
         })
       ).toBeInTheDocument();
       expect(screen.queryByRole("alert")).toBeNull();
-      // The UTC day the signed statement names ("until 30 May 2027").
+      // The UTC days the signed data names: issuedAt 2026-12-01T21:57Z and
+      // the statement's "until 30 May 2027".
+      expect(screen.getByText("December 1, 2026")).toBeInTheDocument();
       expect(screen.getByText("May 30, 2027")).toBeInTheDocument();
+      expect(
+        screen.getByText(
+          `${grant.deviceKeyHex.slice(2, 10)}...${grant.deviceKeyHex.slice(-8)}`
+        )
+      ).toBeInTheDocument();
       await clickSign();
       expect(signAppGrant).toHaveBeenCalledWith(botGrantTypedData(handle));
     }
   );
+
+  it("says before Sign how the approval can be undone", () => {
+    connect(PINNED_BOT_GRANTS[0]!.wallet);
+    open(PINNED_BOT_GRANTS);
+    const undo = screen.getByText("If you change your mind").closest("div");
+    expect(undo).toHaveTextContent(
+      "Signed in as help6529 on 6529.io, you can revoke it any time under Preferences, Devices & security, once the bot starts posting with it. It also ends by itself on May 30, 2027, and 6529 can stop using the key at any time."
+    );
+    expect(
+      screen.getByRole("link", { name: "Devices & security" })
+    ).toHaveAttribute("href", "/preferences?tab=security");
+    // It comes before the Sign button.
+    const signButton = screen.getByRole("button", { name: "Sign" });
+    expect(
+      undo!.compareDocumentPosition(signButton) &
+        Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+  });
+
+  it("names the wallet that signs and offers another", () => {
+    connect(DEPLOYER_WALLET);
+    open();
+    expect(
+      screen.getByText("Signing with this wallet:", { exact: false })
+    ).toHaveTextContent(`Signing with this wallet: ${DEPLOYER_CHECKSUMMED}`);
+    fireEvent.click(
+      screen.getByRole("button", { name: "Connect another wallet" })
+    );
+    expect(seizeConnectFresh).toHaveBeenCalledTimes(1);
+  });
 
   it("sends 6529 Desktop's forwarded wallet to the website", () => {
     wallet = {

@@ -20,7 +20,7 @@ jest.mock("@/components/tools/bot-grant/BotGrantSigner", () => ({
 
 describe("bot grant page", () => {
   it("is kept out of search", () => {
-    expect(metadata.title).toBe("Bot device grant | Tools");
+    expect(metadata.title).toBe("Bot posting key | Tools");
     expect(metadata.robots).toEqual({ index: false, follow: false });
   });
 
@@ -29,7 +29,7 @@ describe("bot grant page", () => {
     expect(
       screen.getByRole("heading", {
         level: 1,
-        name: "Sign a bot's device grant",
+        name: "Approve a bot's posting key",
       })
     ).toBeInTheDocument();
     expect(signerProps).toHaveBeenCalledWith({ grants: PINNED_BOT_GRANTS });

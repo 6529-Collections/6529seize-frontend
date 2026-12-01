@@ -5,6 +5,7 @@ import {
   CheckIcon,
   ClipboardDocumentIcon,
 } from "@heroicons/react/24/outline";
+import Link from "next/link";
 import {
   useCallback,
   useEffect,
@@ -12,6 +13,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { getAddress, isAddress } from "viem";
 import { useAccount } from "wagmi";
 
 import { ABOUT_CARD_CLASS_NAME } from "@/components/about/AboutLayout";
@@ -19,17 +21,19 @@ import { useSeizeConnectContext } from "@/components/auth/SeizeConnectContext";
 import { useAppGrantSigner } from "@/components/auth/useAppGrantSigner";
 import ContinueInBrowserNotice from "@/components/desktop/ContinueInBrowserNotice";
 import Button from "@/components/utils/button/Button";
+import { getPreferencesHref } from "@/helpers/preferences-navigation";
 import { useIsDesktopBrowserWallet } from "@/hooks/desktop/useIsDesktopBrowserWallet";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatList, formatUtcDate } from "@/i18n/format";
 import type { SupportedLocale } from "@/i18n/locales";
-import { t } from "@/i18n/messages";
+import { t, tRich } from "@/i18n/messages";
 import "@/i18n/namespaces/bot-grant";
 import {
   botGrantTypedData,
   type PinnedBotGrant,
 } from "@/lib/bot-grants/pinned-grants";
 import { recoverAppGrantSigner } from "@/lib/device-signing/app-grant";
+import { getDeviceKeyFingerprint } from "@/lib/device-signing/grant-message";
 
 const CARD = `${ABOUT_CARD_CLASS_NAME} tw-flex tw-flex-col tw-gap-5 tw-p-5 sm:tw-p-6`;
 const HEADING =
@@ -38,7 +42,10 @@ const TEXT = "tw-m-0 tw-text-base tw-leading-7 tw-text-iron-300";
 const SMALL = "tw-m-0 tw-text-sm tw-leading-6 tw-text-iron-400";
 const MONO = "tw-break-all tw-font-mono tw-text-sm tw-leading-6";
 const ACTION = "tw-w-full sm:tw-w-auto sm:tw-self-start";
-const EXPIRY_DATE_FORMAT: Intl.DateTimeFormatOptions = {
+const LINK =
+  "tw-font-medium tw-text-primary-300 tw-underline tw-decoration-primary-300/40 tw-underline-offset-4 hover:tw-decoration-primary-300 focus:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400";
+const DEVICES_HREF = getPreferencesHref({ tab: "security" });
+const DATE_FORMAT: Intl.DateTimeFormatOptions = {
   day: "numeric",
   month: "long",
   year: "numeric",
@@ -57,6 +64,23 @@ function ErrorNotice({ children }: { readonly children: ReactNode }) {
     <p role="alert" className="tw-m-0 tw-text-base tw-leading-7 tw-text-error">
       {children}
     </p>
+  );
+}
+
+/** An address in its checksummed form, as wallets show it. */
+function checksummed(address: string): string {
+  return isAddress(address, { strict: false }) ? getAddress(address) : address;
+}
+
+/**
+ * An address in running text: monospace, kept whole on its own line where it
+ * fits, and broken anywhere where it doesn't (a phone).
+ */
+function Address({ address }: { readonly address: string }) {
+  return (
+    <span className="tw-inline-block tw-max-w-full tw-break-all tw-font-mono tw-text-[0.9em]">
+      {checksummed(address)}
+    </span>
   );
 }
 
@@ -133,9 +157,9 @@ function NotABotWallet({
       <h2 id="bot-grant-not-bot" className={HEADING}>
         {t(locale, "tools.botGrant.notBot.heading")}
       </h2>
-      <p className={`${TEXT} tw-break-words`}>
-        {t(locale, "tools.botGrant.notBot.body", {
-          wallet: account,
+      <p className={TEXT}>
+        {tRich(locale, "tools.botGrant.notBot.body", {
+          wallet: <Address key="wallet" address={account} />,
           bots: botList(locale, grants),
         })}
       </p>
@@ -310,7 +334,9 @@ function SigningError({
     case "mismatch":
       return (
         <ErrorNotice>
-          {t(locale, "tools.botGrant.sign.mismatch", { wallet: grant.wallet })}
+          {tRich(locale, "tools.botGrant.sign.mismatch", {
+            wallet: <Address key="wallet" address={grant.wallet} />,
+          })}
         </ErrorNotice>
       );
     case "idle":
@@ -321,15 +347,47 @@ function SigningError({
   }
 }
 
+/** The posting key, shortened as the wallet's message shows it; full on demand. */
+function PostingKey({
+  locale,
+  deviceKey,
+}: {
+  readonly locale: SupportedLocale;
+  readonly deviceKey: string;
+}) {
+  return (
+    <div className="tw-flex tw-flex-col tw-gap-1">
+      <span className="tw-font-mono tw-text-sm tw-leading-6">
+        {getDeviceKeyFingerprint(deviceKey)}
+      </span>
+      <span className={SMALL}>{t(locale, "tools.botGrant.row.keyNote")}</span>
+      <details className="tw-group">
+        <summary
+          className={`${LINK} tw-inline-flex tw-min-h-11 tw-cursor-pointer tw-items-center tw-rounded-sm tw-text-sm sm:tw-min-h-9`}
+        >
+          {t(locale, "tools.botGrant.row.keyFull")}
+        </summary>
+        <p
+          className={`${MONO} tw-m-0 tw-select-all tw-rounded-lg tw-border tw-border-solid tw-border-iron-700 tw-bg-iron-950 tw-p-3 tw-text-iron-100`}
+        >
+          {deviceKey}
+        </p>
+      </details>
+    </div>
+  );
+}
+
 /** The connected bot's grant: what it allows, the Sign button, the result. */
 function BotGrantCard({
   locale,
   grant,
   grants,
+  onConnectAnother,
 }: {
   readonly locale: SupportedLocale;
   readonly grant: PinnedBotGrant;
   readonly grants: readonly PinnedBotGrant[];
+  readonly onConnectAnother: () => void;
 }) {
   const signAppGrant = useAppGrantSigner();
   const typedData = botGrantTypedData(grant.handle, grants);
@@ -376,7 +434,9 @@ function BotGrantCard({
       <dl className="tw-m-0 tw-flex tw-flex-col tw-gap-3">
         <Row label={t(locale, "tools.botGrant.row.bot")}>{grant.handle}</Row>
         <Row label={t(locale, "tools.botGrant.row.wallet")}>
-          <span className={`${MONO} tw-block`}>{grant.wallet}</span>
+          <span className={`${MONO} tw-block`}>
+            {checksummed(grant.wallet)}
+          </span>
         </Row>
         {typedData && (
           <>
@@ -384,17 +444,47 @@ function BotGrantCard({
               {t(locale, "tools.botGrant.row.canValue", { bot: grant.handle })}
             </Row>
             <Row label={t(locale, "tools.botGrant.row.cannot")}>
-              {t(locale, "tools.botGrant.row.cannotValue")}
+              {t(locale, "tools.botGrant.row.cannotValue", {
+                bot: grant.handle,
+              })}
             </Row>
             <Row label={t(locale, "tools.botGrant.row.held")}>
               {t(locale, "tools.botGrant.row.heldValue")}
+            </Row>
+            <Row label={t(locale, "tools.botGrant.row.key")}>
+              <PostingKey
+                locale={locale}
+                deviceKey={typedData.message.deviceKey}
+              />
+            </Row>
+            <Row label={t(locale, "tools.botGrant.row.issued")}>
+              {formatUtcDate(
+                locale,
+                Number(typedData.message.issuedAt) * 1000,
+                DATE_FORMAT
+              )}
             </Row>
             <Row label={t(locale, "tools.botGrant.row.expires")}>
               {formatUtcDate(
                 locale,
                 Number(typedData.message.expiresAt) * 1000,
-                EXPIRY_DATE_FORMAT
+                DATE_FORMAT
               )}
+            </Row>
+            <Row label={t(locale, "tools.botGrant.row.undo")}>
+              {tRich(locale, "tools.botGrant.row.undoValue", {
+                bot: grant.handle,
+                devices: (
+                  <Link key="devices" href={DEVICES_HREF} className={LINK}>
+                    {t(locale, "tools.botGrant.row.undoLink")}
+                  </Link>
+                ),
+                date: formatUtcDate(
+                  locale,
+                  Number(typedData.message.expiresAt) * 1000,
+                  DATE_FORMAT
+                ),
+              })}
             </Row>
           </>
         )}
@@ -402,6 +492,20 @@ function BotGrantCard({
       {typedData ? (
         <>
           <p className={TEXT}>{t(locale, "tools.botGrant.cost")}</p>
+          <div className="tw-flex tw-flex-col tw-gap-1">
+            <p className={TEXT}>
+              {tRich(locale, "tools.botGrant.signingWith", {
+                wallet: <Address key="wallet" address={grant.wallet} />,
+              })}
+            </p>
+            <button
+              type="button"
+              onClick={onConnectAnother}
+              className={`${LINK} tw-inline-flex tw-min-h-11 tw-items-center tw-self-start tw-rounded-sm tw-border-0 tw-bg-transparent tw-p-0 tw-text-sm sm:tw-min-h-9`}
+            >
+              {t(locale, "tools.botGrant.connect.another")}
+            </button>
+          </div>
           {signing.status === "signed" ? (
             <SignedResult
               locale={locale}
@@ -480,6 +584,7 @@ export default function BotGrantSigner({
       locale={locale}
       grant={grant}
       grants={grants}
+      onConnectAnother={() => void seizeConnectFresh()}
     />
   );
 }
