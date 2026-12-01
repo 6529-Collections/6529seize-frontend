@@ -122,6 +122,22 @@ describe("the 6529 Network's refusals in plain words", () => {
     );
   });
 
+  it("words the handle claim limits", () => {
+    const ran = (name: string) =>
+      chainFailureText(L, new ChainOperationError("failed", "refused", name));
+    const charged =
+      "The change didn't go through, and its fee was still charged.";
+    expect(ran("HANDLE_TDH_LOW")).toBe(
+      `${charged} Your identity doesn't have enough TDH for a handle yet. Handles need TDH from wallets that have been in your identity for 30 days.`
+    );
+    expect(ran("HANDLE_CLAIM_WAIT")).toBe(
+      `${charged} Your identity changed its handle less than 30 days ago. One handle change per 30 days.`
+    );
+    expect(ran("HANDLE_TOO_SHORT")).toBe(
+      `${charged} Short handles open later. Use 5 to 15 characters for now.`
+    );
+  });
+
   it("points a profile page's rater to fees when the identity can't pay", () => {
     const short = new ChainGatewayError(
       422,

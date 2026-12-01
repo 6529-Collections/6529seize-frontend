@@ -21,6 +21,7 @@ import { draftOperation } from "@/lib/chain-identity/operation";
 import { walletSigner } from "@/lib/chain-identity/signers";
 import ChainActionStatus from "./ChainActionStatus";
 import { chainErrorMessage } from "./chainErrorMessage";
+import { useChainRuleVersion } from "./chainRuleVersion";
 import {
   CHAIN_HINT_CLASS,
   CHAIN_INPUT_CLASS,
@@ -34,6 +35,12 @@ const DATE_TIME: Intl.DateTimeFormatOptions = {
   dateStyle: "medium",
   timeStyle: "short",
 };
+
+/**
+ * From this rule version the chain refuses a handle at create: the identity
+ * is created without one and claims one after, under the claim limits.
+ */
+const CREATE_THEN_CLAIM_FROM_RULE_VERSION = 8;
 
 /** What the chain says about the handle typed into Create, in words. */
 function createHandleHint(
@@ -78,7 +85,11 @@ function createHandleHint(
   );
 }
 
-/** IDENTITY_CREATE for a wallet with no identity; its own account pays. */
+/**
+ * IDENTITY_CREATE for a wallet with no identity; its own account pays. A
+ * handle is offered with it only while the chain's rule version is known to
+ * take one; otherwise the identity claims its handle after.
+ */
 export default function ChainIdentityCreate({
   wallet,
   config,
@@ -105,7 +116,12 @@ export default function ChainIdentityCreate({
   const waiting = readiness?.kind === "waiting" ? readiness : null;
   const [handle, setHandle] = useState("");
   const action = useChainAction(onChanged);
-  const normalized = handle.trim() === "" ? "" : normalizeHandle(handle);
+  const ruleVersion = useChainRuleVersion();
+  const handleAtCreate =
+    ruleVersion !== null && ruleVersion < CREATE_THEN_CLAIM_FROM_RULE_VERSION;
+  const wantedHandle = handleAtCreate ? handle : "";
+  const normalized =
+    wantedHandle.trim() === "" ? "" : normalizeHandle(wantedHandle);
   // A taken or reserved handle fails inside the transaction, fee paid, so
   // it is checked first.
   const availability = useQuery({
@@ -142,31 +158,39 @@ export default function ChainIdentityCreate({
       heading={t(locale, "chainIdentity.create.heading")}
       body={t(locale, "chainIdentity.create.body")}
     >
-      <label
-        htmlFor="chain-identity-create-handle"
-        className={CHAIN_LABEL_CLASS}
-      >
-        {t(locale, "chainIdentity.create.handle")}
-      </label>
-      <input
-        id="chain-identity-create-handle"
-        className={`${CHAIN_INPUT_CLASS} sm:tw-max-w-xs`}
-        value={handle}
-        autoComplete="off"
-        spellCheck={false}
-        maxLength={15}
-        disabled={action.busy}
-        aria-describedby="chain-identity-create-handle-hint"
-        aria-invalid={normalized === null}
-        onChange={(event) => setHandle(event.target.value)}
-      />
-      <p
-        id="chain-identity-create-handle-hint"
-        aria-live="polite"
-        className={CHAIN_HINT_CLASS}
-      >
-        {handleHint}
-      </p>
+      {handleAtCreate ? (
+        <>
+          <label
+            htmlFor="chain-identity-create-handle"
+            className={CHAIN_LABEL_CLASS}
+          >
+            {t(locale, "chainIdentity.create.handle")}
+          </label>
+          <input
+            id="chain-identity-create-handle"
+            className={`${CHAIN_INPUT_CLASS} sm:tw-max-w-xs`}
+            value={handle}
+            autoComplete="off"
+            spellCheck={false}
+            maxLength={15}
+            disabled={action.busy}
+            aria-describedby="chain-identity-create-handle-hint"
+            aria-invalid={normalized === null}
+            onChange={(event) => setHandle(event.target.value)}
+          />
+          <p
+            id="chain-identity-create-handle-hint"
+            aria-live="polite"
+            className={CHAIN_HINT_CLASS}
+          >
+            {handleHint}
+          </p>
+        </>
+      ) : (
+        <p className="tw-mb-0 tw-mt-0 tw-text-sm tw-text-iron-200">
+          {t(locale, "chainIdentity.create.handleLater")}
+        </p>
+      )}
       {waiting && (
         <p className="tw-mb-0 tw-mt-3 tw-text-sm tw-text-iron-200">
           {t(locale, "chainIdentity.create.waiting", {
