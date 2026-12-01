@@ -10,6 +10,7 @@ jest.mock("undici", () => ({
 import fs from "node:fs";
 import path from "node:path";
 import ts from "typescript";
+import { buildSync } from "esbuild";
 import { lookup } from "node:dns/promises";
 import type { LookupAddress, LookupAllOptions } from "node:dns";
 import type { CcipRequestParameters, Hex } from "viem";
@@ -340,28 +341,20 @@ describe("server-side viem clients", () => {
     }
   );
 
-  it("keeps Node-only transport code out of the Museum verification import graph", () => {
-    const pending = ["app/museum/network/_home/verifyInBrowser.ts"];
-    const visited = new Set<string>();
-    while (pending.length > 0) {
-      const file = pending.pop()!;
-      if (visited.has(file)) continue;
-      visited.add(file);
-      expect(file).not.toBe(FACTORY_FILE);
-      expect(file).not.toMatch(/\.server\.tsx?$/u);
-      const source = fs.readFileSync(path.join(projectRoot, file), "utf8");
-      for (const { fileName } of ts.preProcessFile(source, true, true)
-        .importedFiles) {
-        expect(fileName).not.toMatch(/^node:/u);
-        if (fileName.startsWith("@/") || fileName.startsWith(".")) {
-          const target = resolveLocalImport(file, fileName);
-          if (fs.existsSync(path.join(projectRoot, target)))
-            pending.push(target);
-        }
-      }
-    }
-    expect(visited).toContain(MUSEUM_BROWSER_CLIENT);
-    expect(visited).toContain("lib/museum/onchain/registry.ts");
+  it("bundles Museum verification for the browser without the server transport", () => {
+    const bundle = buildSync({
+      absWorkingDir: projectRoot,
+      entryPoints: ["app/museum/network/_home/verifyInBrowser.ts"],
+      bundle: true,
+      platform: "browser",
+      write: false,
+      metafile: true,
+      logLevel: "silent",
+    });
+    const inputs = Object.keys(bundle.metafile.inputs);
+    expect(inputs).not.toContain(FACTORY_FILE);
+    expect(inputs).toContain(MUSEUM_BROWSER_CLIENT);
+    expect(inputs).toContain("lib/museum/onchain/registry.ts");
   });
 
   function resolveLocalImport(file: string, specifier: string): string {
