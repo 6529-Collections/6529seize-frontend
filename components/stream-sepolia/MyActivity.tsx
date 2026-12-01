@@ -55,10 +55,13 @@ function bidState(bid: MyOneOfOneBid, now: number, locale: SupportedLocale): { t
   return { text: t(locale, "streamSepolia.me.lost"), tone: "tw-text-iron-500" };
 }
 
-function workStatus(sale: SaleSummary, locale: SupportedLocale): string {
+function workStatus(sale: SaleSummary, locale: SupportedLocale, now: number): string {
   // Sold means a buyer: an unsold sale can keep a withdrawn bid as its reserve.
   let base: string;
-  if (sale.state !== AUCTION_STATE.SETTLED) base = t(locale, "streamSepolia.me.onSale");
+  if (sale.state !== AUCTION_STATE.SETTLED) {
+    // An ended sale waits for anyone to finish it; it is no longer on sale.
+    base = t(locale, BigInt(now) >= sale.endTime ? "streamSepolia.card.ended" : "streamSepolia.me.onSale");
+  }
   else if (isZeroAddress(sale.bidder)) base = t(locale, "streamSepolia.card.unsold");
   else base = t(locale, "streamSepolia.card.sold", { amount: formatEth(sale.bid, locale) });
   if (!sale.edition) return base;
@@ -318,7 +321,7 @@ function ActivityBody({ viewer }: { readonly viewer: Address }) {
               <Link href={workHref(sale)} className={LINK}>
                 <WorkTitle token={sale.token} tokenId={sale.tokenId} />
               </Link>
-              <span className="tw-tabular-nums tw-text-iron-300">{workStatus(sale, locale)}</span>
+              <span className="tw-tabular-nums tw-text-iron-300">{workStatus(sale, locale, now)}</span>
             </li>
           ))}
         </Section>
