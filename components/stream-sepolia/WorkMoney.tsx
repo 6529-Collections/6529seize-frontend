@@ -33,7 +33,7 @@ function Row({ term, children }: { readonly term: string; readonly children: Rea
   return (
     <div className="tw-contents">
       <dt className="tw-text-iron-500">{term}</dt>
-      <dd className="tw-m-0 tw-min-w-0 tw-text-iron-100">{children}</dd>
+      <dd className="tw-m-0 tw-mb-2 tw-min-w-0 tw-break-words tw-text-iron-100 sm:tw-mb-0">{children}</dd>
     </div>
   );
 }

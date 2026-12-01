@@ -34,7 +34,7 @@ function Row({ term, children }: { readonly term: string; readonly children: Rea
   return (
     <div className="tw-contents">
       <dt className="tw-text-iron-500">{term}</dt>
-      <dd className="tw-m-0 tw-min-w-0 tw-text-iron-100">{children}</dd>
+      <dd className="tw-m-0 tw-mb-2 tw-min-w-0 tw-break-words tw-text-iron-100 sm:tw-mb-0">{children}</dd>
     </div>
   );
 }
@@ -97,7 +97,8 @@ function FactCard({
   return (
     <section className={CARD} aria-label={title}>
       <h3 className={`${LABEL} tw-mb-3`}>{title}</h3>
-      <dl className="tw-m-0 tw-grid tw-grid-cols-[auto_minmax(0,1fr)] tw-gap-x-4 tw-gap-y-2 tw-text-sm">{children}</dl>
+      {/* Term above value on a phone; side by side from sm, with long terms wrapping in their own column. */}
+      <dl className="tw-m-0 tw-grid tw-grid-cols-1 tw-gap-x-4 tw-gap-y-1 tw-text-sm sm:tw-grid-cols-[minmax(0,12rem)_minmax(0,1fr)] sm:tw-gap-y-2">{children}</dl>
       <p className="tw-m-0 tw-mt-3 tw-flex tw-flex-col tw-gap-1 tw-border-0 tw-border-t tw-border-solid tw-border-white/[0.07] tw-pt-3 tw-text-xs tw-text-iron-500">
         {sources.map((source) => (
           <SourceLine key={source.kind === "contract" ? `${source.address}:${source.reads}` : source.transactionHash} source={source} />
