@@ -64,15 +64,19 @@ function PendingActions({
   readonly due: boolean;
 }) {
   const locale = useBrowserLocale();
+  const now = useNow();
   const replacement = pending.kind === "replacement";
   const contested = replacement && pending.contestedAt !== 0;
+  // cancelChange refuses while the account is frozen, and a contest after the notice has ended.
+  const frozen = account.frozenUntil > now;
+  const canCancel = account.viewerCanCancel && !contested && !frozen && !(replacement && due);
   const applyLabel = due
     ? t(locale, "streamSepolia.account.apply")
     : t(locale, "streamSepolia.account.applyFrom", { time: formatClock(pending.executableAt, locale) });
   return (
     <>
       <div className="tw-mt-3 tw-flex tw-flex-wrap tw-gap-3">
-        {account.viewerCanCancel && !contested ? (
+        {canCancel ? (
           <TxAction
             label={t(locale, replacement ? "streamSepolia.account.contest" : "streamSepolia.account.cancel")}
             variant="secondary"
@@ -118,6 +122,9 @@ function PendingChange({ account }: { readonly account: ArtistAccount }) {
         </Row>
         <Row term={t(locale, "streamSepolia.account.profileId")}>
           <span className="tw-break-all tw-font-mono tw-text-xs">{pending.next.profileId}</span>
+        </Row>
+        <Row term={t(locale, "streamSepolia.account.profileDocHash")}>
+          <span className="tw-break-all tw-font-mono tw-text-xs">{pending.next.profileDocHash}</span>
         </Row>
         <Row term={t(locale, "streamSepolia.account.takesEffect")}>{formatClock(pending.executableAt, locale)}</Row>
         {contested ? <Row term={t(locale, "streamSepolia.account.contestedAt")}>{formatClock(pending.contestedAt, locale)}</Row> : null}
@@ -224,13 +231,26 @@ function CheckWallet({ artistId }: { readonly artistId: bigint }) {
  * to take effect, a new payout address, and a check for any other wallet.
  */
 export function AccountPanel({ viewer }: { readonly viewer: Address }) {
+  const locale = useBrowserLocale();
   const own = useQuery({
     queryKey: [...KEY, viewer.toLowerCase()],
     queryFn: () => readArtistAccount(viewer),
     refetchInterval: 60_000,
   });
   if (own.isLoading) return null;
-  if (own.data) return <AccountCard account={own.data} />;
+  if (own.data) {
+    return (
+      <>
+        <AccountCard account={own.data} />
+        <details className="tw-text-sm">
+          <summary className="tw-cursor-pointer tw-text-iron-300">{t(locale, "streamSepolia.account.otherTitle")}</summary>
+          <div className="tw-mt-2">
+            <OtherAccount viewer={viewer} />
+          </div>
+        </details>
+      </>
+    );
+  }
   return <OtherAccount viewer={viewer} />;
 }
 

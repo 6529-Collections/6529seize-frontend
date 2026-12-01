@@ -10,7 +10,7 @@ import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/stream-sepolia";
 import "@/i18n/namespaces/stream-sepolia-money";
 import { editionAuctionAbi } from "@/lib/stream/abis";
-import { stepAtOrBelow } from "@/lib/stream/editions";
+import { parseTypedEth, stepAtOrBelow } from "@/lib/stream/editions";
 import { quoteEditionBid, type EditionDetail } from "@/lib/stream/reads";
 import { streamTx } from "@/lib/stream/streamTx";
 
@@ -62,15 +62,28 @@ export function BidComposer({ detail }: { readonly detail: EditionDetail }) {
   // always show what Bid sends. Leaving the field replaces the text with the step's price.
   // The note stays after the field is left (until the price changes again), so the Bid button does
   // not move under a click that leaves the field.
-  const [typedDiffers, setTypedDiffers] = useState(false);
+  // "step": the typed price is between steps (the step below is used); "minimum": below the lowest
+  // step; "invalid": not a plain decimal. Bid is not offered for the last two.
+  const [priceNote, setPriceNote] = useState<"step" | "minimum" | "invalid" | null>(null);
   const applyTyped = (text: string) => {
-    const value = Number(text.replace(",", "."));
-    if (!Number.isFinite(value) || value <= 0) return;
-    const wei = BigInt(Math.round(value * 1e9)) * 1_000_000_000n;
+    const wei = parseTypedEth(text);
+    if (wei === null || wei === 0n) {
+      setPriceNote(text.trim() === "" ? null : "invalid");
+      return;
+    }
     const next = stepAtOrBelow(prices, wei);
+    if (next === null) {
+      setPriceNote("minimum");
+      return;
+    }
     setStep(next);
-    setTypedDiffers(prices[next] !== wei);
+    setPriceNote(prices[next] === wei ? null : "step");
   };
+  const blocked = priceNote === "minimum" || priceNote === "invalid";
+  let noteText: string | null = null;
+  if (priceNote === "step") noteText = t(locale, "streamSepolia.ed.stepPrice", { price: formatEth(prices[step] ?? 0n, locale) });
+  else if (priceNote === "minimum") noteText = t(locale, "streamSepolia.ed.belowMinimum", { price: formatEth(prices[0] ?? 0n, locale) });
+  else if (priceNote === "invalid") noteText = t(locale, "streamSepolia.ed.notAPrice");
   const commitPrice = () => setTypedPrice(null);
   return (
     <section aria-labelledby="stream-ed-bid" className={CARD}>
@@ -84,7 +97,7 @@ export function BidComposer({ detail }: { readonly detail: EditionDetail }) {
             <div className={STEPPER}>
               <button type="button" className={STEPPER_BUTTON} disabled={step <= 0} aria-label={t(locale, "streamSepolia.ed.stepDown")} onClick={() => {
                 setTypedPrice(null);
-                setTypedDiffers(false);
+                setPriceNote(null);
                 setStep((s) => Math.max(0, s - 1));
               }}><span aria-hidden="true">−</span></button>
               <input
@@ -104,7 +117,7 @@ export function BidComposer({ detail }: { readonly detail: EditionDetail }) {
               />
               <button type="button" className={STEPPER_BUTTON} disabled={step >= prices.length - 1} aria-label={t(locale, "streamSepolia.ed.stepUp")} onClick={() => {
                 setTypedPrice(null);
-                setTypedDiffers(false);
+                setPriceNote(null);
                 setStep((s) => Math.min(prices.length - 1, s + 1));
               }}><span aria-hidden="true">+</span></button>
             </div>
@@ -130,14 +143,12 @@ export function BidComposer({ detail }: { readonly detail: EditionDetail }) {
             </div>
           </div>
           <div aria-live="polite" className="tw-rounded-lg tw-bg-white/[0.04] tw-p-3 tw-text-sm tw-text-iron-300">
-            {typedDiffers ? (
-              <p className="tw-m-0 tw-mb-1 tw-text-amber-200">
-                {t(locale, "streamSepolia.ed.stepPrice", { price: formatEth(prices[step] ?? 0n, locale) })}
+            {noteText ? <p className="tw-m-0 tw-mb-1 tw-text-amber-200">{noteText}</p> : null}
+            {blocked ? null : (
+              <p className="tw-m-0 tw-font-semibold tw-tabular-nums tw-text-iron-50">
+                {t(locale, "streamSepolia.ed.youPay", { amount: formatEth(cost, locale) })}
               </p>
-            ) : null}
-            <p className="tw-m-0 tw-font-semibold tw-tabular-nums tw-text-iron-50">
-              {t(locale, "streamSepolia.ed.youPay", { amount: formatEth(cost, locale) })}
-            </p>
+            )}
             {won !== null ? (
               <p className="tw-m-0 tw-mt-1">
                 {quoteLine(won, quantity, locale)}
@@ -146,6 +157,7 @@ export function BidComposer({ detail }: { readonly detail: EditionDetail }) {
           </div>
           <TxAction
             fullWidth
+            disabled={blocked}
             label={t(locale, "streamSepolia.ed.bid")}
             doneText={t(locale, "streamSepolia.ed.bidDone", {
               count: formatCount(quantity, locale),

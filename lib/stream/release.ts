@@ -246,7 +246,7 @@ async function releaseProblem(release: SignedRelease, now: bigint): Promise<stri
     client.readContract({ ...ledger(), functionName: "releasable", args: [payees, ZERO_HASH, CURRENCY_ETH, authorization.payee] }),
   ]);
   if (used) return "used";
-  if (releasable === 0n) return "nothing to release";
+  if (releasable === 0n || authorization.amount === 0n) return "nothing to release";
   // The ledger pays the signed amount unless it is "all"; one above what is releasable reverts.
   if (authorization.amount !== ALL_RELEASABLE && authorization.amount > releasable) return "more than releasable";
   return null;
@@ -254,29 +254,50 @@ async function releaseProblem(release: SignedRelease, now: bigint): Promise<stri
 
 const MANIFEST_REGISTERED = getAbiItem({ abi: contentStoreAbi, name: "ManifestRegistered" });
 
+/** Releases found, and whether older release files were left unread (the read budget ran out). */
+interface ReleaseList {
+  readonly releases: PendingRelease[];
+  readonly cut: boolean;
+}
+
 interface PendingRelease extends SignedRelease {
   /** What sending it would pay now: the signed amount, or everything releasable for "all". */
   readonly releasable: bigint;
 }
 
-/** Release files read per lookup, newest first: anyone can store files of this type. */
-const MAX_RELEASE_FILES = 200;
+/** Matching release files kept per lookup, and release files read at most to find them. */
+const MAX_MATCHING_RELEASES = 200;
+const MAX_RELEASE_READS = 1_000;
 
-/** Every release file on the instance, decoded, newest last; at most the latest MAX_RELEASE_FILES. */
-async function readReleaseFiles(): Promise<SignedRelease[]> {
+/**
+ * Release files that match (a vault, or a signer), newest first, decoded.
+ * The event cannot be filtered by vault or signer, so files are read newest
+ * first in batches until enough match or the read budget is spent; `cut` says
+ * whether older files were left unread, so the page can say so. Junk files can
+ * use up the budget but never hide a newer genuine release.
+ */
+async function readReleaseFiles(match: (entry: SignedRelease) => boolean): Promise<{ entries: SignedRelease[]; cut: boolean }> {
   const instance = getStreamInstance();
   const client = getStreamClient();
   const manifests = await scanLogs({ address: instance.addresses.contentStore, event: MANIFEST_REGISTERED });
-  const files = manifests.filter((log) => log.args.mimeType === RELEASE_FILE_MIME && log.args.length <= 2_048n).slice(-MAX_RELEASE_FILES);
-  const decoded = await Promise.all(
-    files.map(async (log) => {
-      const data = await client
-        .readContract({ address: instance.addresses.contentStore, abi: contentStoreAbi, functionName: "read", args: [log.args.fileId, 0n, log.args.length] })
-        .catch(() => null);
-      return data ? decodeReleaseFile(data) : null;
-    })
-  );
-  return decoded.filter((entry): entry is SignedRelease => entry !== null);
+  const files = manifests.filter((log) => log.args.mimeType === RELEASE_FILE_MIME && log.args.length <= 2_048n).reverse();
+  const entries: SignedRelease[] = [];
+  let read = 0;
+  while (read < files.length && read < MAX_RELEASE_READS && entries.length < MAX_MATCHING_RELEASES) {
+    const batch = files.slice(read, Math.min(read + 50, MAX_RELEASE_READS));
+    read += batch.length;
+    const decoded = await Promise.all(
+      batch.map(async (log) => {
+        const data = await client
+          .readContract({ address: instance.addresses.contentStore, abi: contentStoreAbi, functionName: "read", args: [log.args.fileId, 0n, log.args.length] })
+          .catch(() => null);
+        return data ? decodeReleaseFile(data) : null;
+      })
+    );
+    for (const entry of decoded) if (entry && match(entry) && entries.length < MAX_MATCHING_RELEASES) entries.push(entry);
+  }
+  // Oldest first again, so the first valid file per signer and nonce wins as before.
+  return { entries: entries.reverse(), cut: read < files.length };
 }
 
 /** Checked entries, one per signer and nonce, in log order. */
@@ -310,11 +331,11 @@ async function withAmounts(entries: readonly SignedRelease[]): Promise<PendingRe
  * Stored releases anyone can send now, for one vault (its payee list): every
  * file is checked; then one per signer and nonce, in log order.
  */
-export async function findSignedReleases(payees: readonly Payee[]): Promise<PendingRelease[]> {
-  if (!getStreamInstance().naming.releaseDomain) return [];
+export async function findSignedReleases(payees: readonly Payee[]): Promise<ReleaseList> {
+  if (!getStreamInstance().naming.releaseDomain) return { releases: [], cut: false };
   const wallet = vaultAddress(payees);
-  const forVault = (await readReleaseFiles()).filter((entry) => isAddressEqual(entry.authorization.wallet, wallet));
-  return withAmounts(await checkedReleases(forVault));
+  const { entries, cut } = await readReleaseFiles((entry) => isAddressEqual(entry.authorization.wallet, wallet));
+  return { releases: await withAmounts(await checkedReleases(entries)), cut };
 }
 
 /**
@@ -322,10 +343,10 @@ export async function findSignedReleases(payees: readonly Payee[]): Promise<Pend
  * any other (a file merely naming this wallet is not shown), with the time
  * each stops being usable. The wallet can withdraw one by spending its nonce.
  */
-export async function findMyReleases(viewer: Address): Promise<PendingRelease[]> {
-  if (!getStreamInstance().naming.releaseDomain) return [];
-  const mine = (await readReleaseFiles()).filter((entry) => isAddressEqual(entry.authorization.account, viewer));
-  return withAmounts(await checkedReleases(mine));
+export async function findMyReleases(viewer: Address): Promise<ReleaseList> {
+  if (!getStreamInstance().naming.releaseDomain) return { releases: [], cut: false };
+  const { entries, cut } = await readReleaseFiles((entry) => isAddressEqual(entry.authorization.account, viewer));
+  return { releases: await withAmounts(await checkedReleases(entries)), cut };
 }
 
 /** Withdraws a published release: spends its nonce, so nobody can send it (SplitLedger.revokeNonce). */

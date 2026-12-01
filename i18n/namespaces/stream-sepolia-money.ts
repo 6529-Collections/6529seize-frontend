@@ -70,4 +70,7 @@ export const STREAM_SEPOLIA_MONEY_MESSAGES = registerSourceMessages({
   "streamSepolia.money.royaltySplitOther": "{other} to the address below, {seller} to the sale proceeds vault",
   "streamSepolia.facts.paidThroughAccount": "the artist, paid through their account",
   "streamSepolia.ed.stepPrice": "Bids are placed at price steps. This bid is at {price} ETH each, the step at or below what you typed.",
+  "streamSepolia.money.releasesCut": "Older release files were not read (there are too many to check here), so an older signed release may not be listed.",
+  "streamSepolia.ed.belowMinimum": "That is below the lowest price step. The lowest price is {price} ETH each.",
+  "streamSepolia.ed.notAPrice": "Type a price in ETH, such as 0.0015.",
 });

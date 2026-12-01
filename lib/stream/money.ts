@@ -1,4 +1,4 @@
-import { getAbiItem, isAddressEqual, zeroAddress, type Address } from "viem";
+import { BaseError, ContractFunctionRevertedError, getAbiItem, isAddressEqual, zeroAddress, type Address } from "viem";
 
 import { accountsAbi, revenueEscrowAbi, splitLedgerAbi, streamAbi, streamEditionsAbi } from "./abis";
 import { getStreamClient } from "./client";
@@ -122,12 +122,22 @@ export async function readSplit(payees: readonly Payee[]): Promise<Split> {
   return { wallet, payees: rows };
 }
 
+function isRevertError(error: unknown): boolean {
+  return error instanceof BaseError && !!error.walk((cause) => cause instanceof ContractFunctionRevertedError);
+}
+
 /** Why an existing account's payout address answers zero now: a change moving it, or a freeze. */
 async function payoutPause(artistId: bigint): Promise<{ paused: SplitPayee["paused"]; heldFor: Address | null }> {
   const client = getStreamClient();
   const accounts = { address: getStreamInstance().addresses.accounts, abi: accountsAbi } as const;
-  const [[identity, frozenUntil], pending, block] = await Promise.all([
-    client.readContract({ ...accounts, functionName: "artist", args: [artistId] }),
+  // artist() reverts (UnknownArtist) for an ID with no account yet: that payee is simply not paid
+  // yet. A read that fails for another reason throws, so the page retries instead of guessing.
+  const artist = await client
+    .readContract({ ...accounts, functionName: "artist", args: [artistId] })
+    .catch((error: unknown) => (isRevertError(error) ? null : Promise.reject(error)));
+  if (!artist) return { paused: null, heldFor: null };
+  const [identity, frozenUntil] = artist;
+  const [pending, block] = await Promise.all([
     client.readContract({ ...accounts, functionName: "pendingChange", args: [artistId] }),
     client.getBlock({ blockTag: "latest" }),
   ]);
@@ -291,7 +301,8 @@ export async function readMyVaultShares(viewer: Address): Promise<MyVaultShare[]
     group.works.push({ token: entry.sale.token, tokenId: entry.sale.tokenId });
     byVault.set(key, group);
   }
-  const shares = await Promise.all(
+  // Settled per vault: one vault that cannot be read does not hide the others.
+  const settled = await Promise.allSettled(
     [...byVault.values()].map(async (group) => {
       const split = await readSplit(group.payees);
       return split.payees
@@ -312,5 +323,9 @@ export async function readMyVaultShares(viewer: Address): Promise<MyVaultShare[]
         }));
     })
   );
+  const shares = settled.flatMap((result) => (result.status === "fulfilled" ? [result.value] : []));
+  if (shares.length === 0 && settled.some((result) => result.status === "rejected")) {
+    throw (settled.find((result) => result.status === "rejected") as PromiseRejectedResult).reason;
+  }
   return shares.flat();
 }

@@ -258,10 +258,13 @@ function MyReleases({ viewer }: { readonly viewer: Address }) {
     queryFn: () => findMyReleases(viewer),
     refetchInterval: 60_000,
   });
-  if (!releases.data || releases.data.length === 0) return null;
+  if (!releases.data || (releases.data.releases.length === 0 && !releases.data.cut)) return null;
   return (
     <Section title={t(locale, "streamSepolia.money.myReleases")}>
-      {releases.data.map((release) => (
+      {releases.data.cut ? (
+        <li className="tw-py-3 tw-text-xs tw-text-iron-400">{t(locale, "streamSepolia.money.releasesCut")}</li>
+      ) : null}
+      {releases.data.releases.map((release) => (
         <li key={release.authorization.nonce.toString()} className="tw-flex tw-flex-col tw-gap-2 tw-py-3">
           <span className="tw-text-sm tw-text-iron-200">
             {t(locale, "streamSepolia.money.myReleaseRow", {
