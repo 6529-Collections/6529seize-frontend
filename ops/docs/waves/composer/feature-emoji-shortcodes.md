@@ -15,7 +15,8 @@ emoji while you type. The same conversion also runs in inline drop edit mode.
 ## Entry Points
 
 - Type shortcode text in the composer (`:emoji_id:`).
-- Open the composer emoji picker and choose an emoji.
+- Open the composer emoji picker and choose an emoji. On mobile, **Close**
+  stays above the emoji list while the search keyboard is open.
 - Open edit mode on a drop that already has shortcode text.
 
 ## User Journey
