@@ -8,7 +8,7 @@ import type { ChainDraft } from "@/lib/chain-identity/gateway";
  * covers the whole fee, otherwise by the signing wallet (for this browser's
  * key, the identity's anchor wallet: its first wallet).
  */
-export const WALLETS_PAY_FROM_RULE_VERSION = 7;
+const WALLETS_PAY_FROM_RULE_VERSION = 7;
 
 /** The payer a draft names. */
 export interface ChainDraftPayer {
@@ -22,7 +22,7 @@ export interface ChainDraftPayer {
  * Who a fee line names: the identity, the signing wallet, another wallet
  * (for this browser's key, the identity's first wallet), or no payer.
  */
-export type ChainFeeLine = "identity" | "wallet" | "otherWallet" | "unnamed";
+type ChainFeeLine = "identity" | "wallet" | "otherWallet" | "unnamed";
 
 /**
  * Whether the chain still keeps money on identities: true or false when its
