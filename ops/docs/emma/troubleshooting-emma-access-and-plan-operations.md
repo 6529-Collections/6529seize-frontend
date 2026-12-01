@@ -63,8 +63,9 @@ actions are blocked.
 
 - Review footer actions are missing:
   your wallet is not in the subscriptions-admin list.
-- `Confirm Token ID` keeps reopening in `Review`:
-  subscriptions-admin actions stay blocked until you confirm a valid positive token ID.
+- `Confirm Token ID` opens in `Review` when this browser has no saved choice
+  for your profile and plan. Confirm a valid positive token ID to unlock
+  subscriptions-admin actions.
 - `Publish to GitHub` is disabled in review:
   `Finalize Distribution` first, then upload at least one photo and at least
   one artist or team airdrop entry.
