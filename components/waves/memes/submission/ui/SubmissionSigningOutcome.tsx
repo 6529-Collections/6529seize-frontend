@@ -2,7 +2,7 @@
 
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
-import type { SubmissionSigningOutcome as Outcome } from "../hooks/useArtworkSubmissionMutation";
+import type { SubmissionSigningOutcome as Outcome } from "../utils/submissionSigningOutcome";
 
 /**
  * Says in the form, not in a toast, that a submission stopped at the wallet

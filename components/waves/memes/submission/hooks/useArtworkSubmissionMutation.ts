@@ -16,8 +16,12 @@ import { t } from "@/i18n/messages";
 import {
   isUserRejectedSigningError,
   isWalletSigningError,
-  WalletSigningError,
 } from "@/helpers/wallet-error.helpers";
+import {
+  getSubmissionSigningOutcome,
+  type SubmissionSigningOutcome,
+  toChainWalletSigningError,
+} from "../utils/submissionSigningOutcome";
 import { getAuthStateFingerprint } from "@/services/auth/auth-token-fingerprint";
 import { getAuthJwt, getWalletAddress } from "@/services/auth/auth.utils";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -275,15 +279,11 @@ function useArtworkSubmissionPost(
             },
           });
         } catch (error) {
-          // A wallet failure while signing, other than the artist declining:
-          // nothing was sent.
-          if (
-            walletStage.waiting &&
-            !isUserRejectedSigningError(error) &&
-            chainEntryFailure(locale, error) === null
-          ) {
-            throw new WalletSigningError(error);
-          }
+          const signingFailure = toChainWalletSigningError(error, {
+            waitingForWallet: walletStage.waiting,
+            isKnownChainFailure: chainEntryFailure(locale, error) !== null,
+          });
+          if (signingFailure) throw signingFailure;
           // Sent but not final yet: it may still land, so it counts as
           // sent and the form offers no retry.
           if (!(error instanceof ChainEntryPendingError) || !error.receipt) {
@@ -503,9 +503,6 @@ async function prepareArtworkRequest({
 /**
  * Hook for submitting artwork with enhanced UX
  */
-/** Declined in the wallet, or the wallet failed to sign; null otherwise. */
-export type SubmissionSigningOutcome = "cancelled" | "failed" | null;
-
 export function useArtworkSubmissionMutation(
   explicitCompetition?: ApiCompetition | null
 ) {
@@ -625,13 +622,11 @@ export function useArtworkSubmissionMutation(
 
       return result;
     } catch (error) {
-      if (isUserRejectedSigningError(error)) {
-        setSigningOutcome("cancelled");
+      const outcome = getSubmissionSigningOutcome(error);
+      setSigningOutcome(outcome);
+      if (outcome === "cancelled") {
         updatePhase("idle", { onPhaseChange: options.onPhaseChange });
         return null;
-      }
-      if (isWalletSigningError(error)) {
-        setSigningOutcome("failed");
       }
       const errorMessage =
         chainEntryFailure(locale, error) ??

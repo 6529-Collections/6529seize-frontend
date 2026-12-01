@@ -12,7 +12,7 @@ import { SubmissionActionButton } from "../ui/SubmissionActionButton";
 import { SubmissionIdentityPanel } from "../ui/SubmissionIdentityPanel";
 import { SubmissionSigningNote } from "../ui/SubmissionSigningNote";
 import { SubmissionSigningOutcome } from "../ui/SubmissionSigningOutcome";
-import type { SubmissionSigningOutcome as SigningOutcome } from "../hooks/useArtworkSubmissionMutation";
+import type { SubmissionSigningOutcome as SigningOutcome } from "../utils/submissionSigningOutcome";
 import type { SubmissionPhase } from "../ui/SubmissionProgress";
 import { PreviewLeaderboardGalleryCase } from "./components/PreviewLeaderboardGalleryCase";
 import { PreviewLeaderboardListCase } from "./components/PreviewLeaderboardListCase";

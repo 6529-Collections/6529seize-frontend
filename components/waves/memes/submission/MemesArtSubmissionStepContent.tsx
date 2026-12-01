@@ -12,7 +12,7 @@ import type { SubmissionPhase } from "./ui/SubmissionProgress";
 import { getResubmissionMediaTypeInfo } from "./utils/resubmissionMediaType";
 import type { ArtworkSubmissionForm } from "./hooks/useArtworkSubmissionForm";
 import type { MemesSubmissionIdentity } from "./hooks/useMemesSubmissionIdentity";
-import type { SubmissionSigningOutcome } from "./hooks/useArtworkSubmissionMutation";
+import type { SubmissionSigningOutcome } from "./utils/submissionSigningOutcome";
 
 interface MemesArtSubmissionStepContentProps {
   readonly restoreUploads?: boolean | undefined;

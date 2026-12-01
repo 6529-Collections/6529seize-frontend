@@ -1,0 +1,65 @@
+import {
+  isWalletSigningError,
+  WalletSigningError,
+} from "@/helpers/wallet-error.helpers";
+import {
+  getSubmissionSigningOutcome,
+  toChainWalletSigningError,
+} from "@/components/waves/memes/submission/utils/submissionSigningOutcome";
+
+const declined = Object.assign(new Error("User rejected the request."), {
+  code: 4001,
+});
+const walletFailure = Object.assign(new Error("Internal JSON-RPC error."), {
+  code: -32603,
+});
+
+describe("getSubmissionSigningOutcome", () => {
+  it("maps a declined signature to cancelled", () => {
+    expect(getSubmissionSigningOutcome(declined)).toBe("cancelled");
+  });
+
+  it("maps a wallet signing failure to failed", () => {
+    expect(
+      getSubmissionSigningOutcome(new WalletSigningError(walletFailure))
+    ).toBe("failed");
+  });
+
+  it("leaves every other error alone", () => {
+    expect(getSubmissionSigningOutcome(walletFailure)).toBeNull();
+    expect(getSubmissionSigningOutcome(new Error("API down"))).toBeNull();
+    expect(getSubmissionSigningOutcome("text")).toBeNull();
+  });
+});
+
+describe("toChainWalletSigningError", () => {
+  it("wraps a wallet failure raised while waiting for the wallet", () => {
+    const wrapped = toChainWalletSigningError(walletFailure, {
+      waitingForWallet: true,
+      isKnownChainFailure: false,
+    });
+    expect(isWalletSigningError(wrapped)).toBe(true);
+    expect(wrapped?.cause).toBe(walletFailure);
+  });
+
+  it("keeps a declined signature, a known chain refusal, and later-stage errors as they are", () => {
+    expect(
+      toChainWalletSigningError(declined, {
+        waitingForWallet: true,
+        isKnownChainFailure: false,
+      })
+    ).toBeNull();
+    expect(
+      toChainWalletSigningError(walletFailure, {
+        waitingForWallet: true,
+        isKnownChainFailure: true,
+      })
+    ).toBeNull();
+    expect(
+      toChainWalletSigningError(walletFailure, {
+        waitingForWallet: false,
+        isKnownChainFailure: false,
+      })
+    ).toBeNull();
+  });
+});
