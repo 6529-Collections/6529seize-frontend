@@ -379,6 +379,31 @@ test("loads distribution photos into a viewer modal from the photos endpoint", a
   });
 });
 
+test("can retry a failed photo overview before choosing View or Upload", async () => {
+  const user = userEvent.setup();
+  (isSubscriptionsAdmin as jest.Mock).mockReturnValue(true);
+  const fetchOverview = jest
+    .spyOn(require("@/services/api/common-api"), "commonApiFetch")
+    .mockRejectedValueOnce(new Error("Overview unavailable"))
+    .mockResolvedValue(createOverview({ photos_count: 2 }));
+
+  render(<TestWrapper initialTokenId="123" />);
+
+  const retry = await screen.findByRole("button", {
+    name: "Retry loading distribution photos",
+  });
+  expect(
+    screen.queryByRole("button", { name: "Upload Distribution Photos" })
+  ).not.toBeInTheDocument();
+  await user.click(retry);
+
+  expect(
+    await screen.findByRole("button", { name: "View Distribution Photos" })
+  ).toBeInTheDocument();
+  expect(fetchOverview).toHaveBeenCalledTimes(2);
+  expect(retry).not.toBeInTheDocument();
+});
+
 test("loads artist airdrops into a viewer modal from the get endpoint", async () => {
   const user = userEvent.setup();
   (isSubscriptionsAdmin as jest.Mock).mockReturnValue(true);

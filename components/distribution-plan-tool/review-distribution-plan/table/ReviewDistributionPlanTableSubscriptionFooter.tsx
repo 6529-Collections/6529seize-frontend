@@ -178,6 +178,7 @@ export function ReviewDistributionPlanTableSubscriptionFooter({
     data,
     isError,
     isFetching: isLoadingOverview,
+    refetch: refetchOverview,
   } = useQuery({
     queryKey: [
       "emma-distribution-overview",
@@ -596,6 +597,9 @@ export function ReviewDistributionPlanTableSubscriptionFooter({
       distributionPlan={distributionPlan}
       overview={overview}
       isLoadingOverview={isLoadingOverview}
+      onRetryOverview={
+        isError ? () => void refetchOverview() : undefined
+      }
       isResetting={isResetting}
       isUploading={isUploading}
       uploadingAirdropsPhase={uploadingAirdropsPhase}

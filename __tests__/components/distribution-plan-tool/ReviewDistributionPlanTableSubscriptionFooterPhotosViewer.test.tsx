@@ -92,3 +92,33 @@ it("allows a single replacement and only blocks saving an empty draft", async ()
   expect(screen.queryByText(minimum)).not.toBeInTheDocument();
   expect(save).toBeEnabled();
 });
+
+it("shows a pending file's size and the icon-only source link in the preview footer", async () => {
+  const { user } = renderGallery();
+  const file = new File([new Uint8Array(4_456_448)], "new.png", {
+    type: "image/png",
+  });
+
+  await user.click(screen.getByRole("button", { name: "Add photos" }));
+  await user.upload(screen.getByLabelText("Select photos"), file);
+  await user.click(screen.getByRole("button", { name: "Preview new.png" }));
+
+  const back = screen.getByRole("button", { name: "Back to photos" });
+  const open = screen.getByRole("link", {
+    name: "Open distribution photo new.png in new tab",
+  });
+  expect(open).toHaveTextContent(/^$/);
+  expect(open).toHaveAttribute("href", "blob:pending-photo");
+  expect(open).toHaveAttribute("target", "_blank");
+  expect(open.nextElementSibling).toBe(back);
+  expect(screen.getByText("4.25 MB").nextElementSibling).toBe(back.parentElement);
+
+  await user.click(back);
+  await user.click(screen.getByRole("button", { name: `Preview ${savedName}` }));
+  expect(screen.queryByText("4.25 MB")).not.toBeInTheDocument();
+  expect(
+    screen.getByRole("link", {
+      name: `Open distribution photo ${savedName} in new tab`,
+    })
+  ).toHaveAttribute("href", savedLink);
+});
