@@ -6,7 +6,7 @@ import ProposalCardContextLabel from "@/components/waves/drops/proposal/Proposal
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import { ChevronRightIcon } from "@heroicons/react/20/solid";
-import { useId, useState } from "react";
+import { useId, useState, type KeyboardEvent } from "react";
 import type {
   ParsedQuorumProposalMarkdown,
   ParsedQuorumProposalSection,
@@ -34,6 +34,7 @@ type CompactMarkdownProps = Pick<
 
 interface QuorumProposalCompactContentProps extends CompactMarkdownProps {
   readonly proposal: ParsedQuorumProposalMarkdown;
+  readonly allowEscapePropagation?: boolean | undefined;
   readonly areDetailsVisible?: boolean | undefined;
   readonly onDetailsVisibleChange?:
     | ((areDetailsVisible: boolean) => void)
@@ -46,6 +47,10 @@ interface QuorumProposalCompactContentProps extends CompactMarkdownProps {
 
 function stopPropagation(event: { stopPropagation: () => void }): void {
   event.stopPropagation();
+}
+
+function stopPropagationExceptEscape(event: KeyboardEvent): void {
+  if (event.key !== "Escape") event.stopPropagation();
 }
 
 export const QUORUM_PROPOSAL_COMPACT_SUMMARY_KEY = "summary";
@@ -92,12 +97,14 @@ function ProposalMarkdownBlock({
 
 function ProposalSectionCard({
   isOpen,
+  onKeyDown,
   onOpenChange,
   section,
   sectionKey,
   markdownProps,
 }: Readonly<{
   isOpen: boolean;
+  onKeyDown: (event: KeyboardEvent) => void;
   onOpenChange: (sectionKey: string, isOpen: boolean) => void;
   section: ParsedQuorumProposalSection;
   sectionKey: string;
@@ -111,7 +118,7 @@ function ProposalSectionCard({
     >
       <summary
         onClick={stopPropagation}
-        onKeyDown={stopPropagation}
+        onKeyDown={onKeyDown}
         className="tw-group tw-flex tw-cursor-pointer tw-list-none tw-items-center tw-justify-between tw-gap-3 tw-px-4 tw-py-3 tw-transition-colors tw-duration-200 focus-visible:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-inset focus-visible:tw-ring-primary-400 desktop-hover:hover:tw-bg-primary-500/5 motion-reduce:tw-transition-none [&::-webkit-details-marker]:tw-hidden"
       >
         <span className="tw-text-sm tw-font-semibold tw-text-iron-100 tw-transition-colors tw-duration-200 group-focus-visible:tw-text-iron-50 desktop-hover:group-hover:tw-text-iron-50 motion-reduce:tw-transition-none">
@@ -127,7 +134,7 @@ function ProposalSectionCard({
         <div
           role="presentation"
           onClick={stopPropagation}
-          onKeyDown={stopPropagation}
+          onKeyDown={onKeyDown}
           className="tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-primary-400/15 tw-px-4 tw-pb-4 tw-pt-3"
         >
           <ProposalMarkdownBlock
@@ -142,6 +149,7 @@ function ProposalSectionCard({
 }
 
 export default function QuorumProposalCompactContent({
+  allowEscapePropagation = false,
   areDetailsVisible,
   onDetailsVisibleChange,
   onSectionOpenChange,
@@ -150,6 +158,9 @@ export default function QuorumProposalCompactContent({
   ...markdownProps
 }: QuorumProposalCompactContentProps) {
   const locale = useBrowserLocale();
+  const onControlKeyDown = allowEscapePropagation
+    ? stopPropagationExceptEscape
+    : stopPropagation;
   const [internalAreDetailsVisible, setInternalAreDetailsVisible] =
     useState(false);
   const [internalOpenSectionKeys, setInternalOpenSectionKeys] = useState<
@@ -225,7 +236,7 @@ export default function QuorumProposalCompactContent({
                 stopPropagation(event);
                 setDetailsVisible(!resolvedAreDetailsVisible);
               }}
-              onKeyDown={stopPropagation}
+              onKeyDown={onControlKeyDown}
               className="tw-inline-flex tw-min-h-9 tw-items-center tw-gap-1.5 tw-rounded-full tw-border tw-border-solid tw-border-primary-400/20 tw-bg-transparent tw-px-4 tw-py-1.5 tw-text-xs tw-font-medium tw-leading-5 tw-text-primary-300/80 tw-transition-colors tw-duration-200 hover:tw-border-primary-400/50 hover:tw-text-iron-50 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-400 motion-reduce:tw-transition-none"
             >
               <span>{detailsToggleLabel}</span>
@@ -251,6 +262,7 @@ export default function QuorumProposalCompactContent({
               <ProposalSectionCard
                 key={sectionKey}
                 isOpen={resolvedOpenSectionKeys.includes(sectionKey)}
+                onKeyDown={onControlKeyDown}
                 onOpenChange={setSectionOpen}
                 section={section}
                 sectionKey={sectionKey}

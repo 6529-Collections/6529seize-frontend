@@ -4531,14 +4531,17 @@
         "Use the selected decision’s main Leaderboard tab to inspect its entries and ranking.",
         "Decision leaderboard cards appear with each page. Background score refreshes keep loaded artwork visible; opening a card loads its full drop.",
         "Non-Memes Grid view and Content only cards show previews for supported NFT marketplace links when no media is uploaded. Content only hides the text summary for those previews. Unsupported links stay readable as text, and unavailable NFT previews show a compact card with the known title or URL-derived marketplace and token identity, the readable original URL, Open link and Copy link. Preview unavailable appears as secondary text. Cached artwork remains visible in its normal card. Shared marketplace previews open and copy the original link. The iOS app hides the price button.",
-        "Full wave leaderboard list, grid, and Memes gallery views update scores and ranks live while preserving the visible artwork's position. During touch or momentum scrolling, scores keep updating and card reordering waits until scrolling settles."
+        "Full wave leaderboard list, grid, and Memes gallery views update scores and ranks live while preserving the visible artwork's position. During touch or momentum scrolling, scores keep updating and card reordering waits until scrolling settles.",
+        "On phones below 768px, approval waves including QUORUM show Approval rules beside the first status row. The footer shows the create action and My submissions independently when available and is hidden when neither is available. Rank and Curation waves group available submission actions above the view and sort controls. Curation keeps Filters at the right of the action row and opens the price fields below the view and sort controls. Tablet, desktop and Main Stage retain their existing action placement.",
+        "QUORUM’s Create Proposal opens a tall sheet on phones and a dialog on larger screens. The current step and navigation remain visible as you scroll. The final step previews the proposal card with expandable details. Closing an edited form offers Keep editing or Discard changes."
       ],
       "canonical_path": "/waves",
       "related_paths": ["/waves"],
       "tags": ["waves", "leaderboard"],
       "source_refs": [
         "ops/docs/waves/leaderboard/README.md",
-        "ops/docs/waves/leaderboard/feature-drop-states.md"
+        "ops/docs/waves/leaderboard/feature-drop-states.md",
+        "ops/docs/waves/leaderboard/feature-drop-entry-and-eligibility.md"
       ]
     },
     {

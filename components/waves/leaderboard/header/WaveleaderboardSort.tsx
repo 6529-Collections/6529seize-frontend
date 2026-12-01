@@ -222,7 +222,10 @@ export const WaveleaderboardSort: React.FC<WaveleaderboardSortProps> = ({
   }
 
   return (
-    <div ref={featureUsageRef} className="tw-min-w-0 tw-flex-shrink-0">
+    <div
+      ref={featureUsageRef}
+      className={`tw-min-w-0 tw-flex-shrink-0 ${isMainStage ? "" : "md:[&_button[aria-haspopup]]:tw-h-8"}`}
+    >
       <CommonDropdown<WaveDropsLeaderboardSort>
         items={items}
         activeItem={sort}
@@ -241,7 +244,11 @@ export const WaveleaderboardSort: React.FC<WaveleaderboardSortProps> = ({
           );
         }}
         variant="compact"
-        metrics={{ ...getDropdownMenuMetrics("compact"), text: "meta" }}
+        metrics={{
+          ...getDropdownMenuMetrics("compact"),
+          ...(isMainStage ? {} : { height: 36 }),
+          text: "meta",
+        }}
         presentation="toolbar"
         showFilterLabel={false}
         buttonDataAttributes={waveFeatureAttributes("leaderboard_sort", "menu")}
