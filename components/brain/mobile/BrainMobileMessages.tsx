@@ -22,7 +22,7 @@ const BrainMobileMessages: React.FC = () => {
       style={mobileWavesViewStyle}
     >
       {/* Encrypted chats (D109); renders nothing when the flag is off. */}
-      <E2eeRenewalBanner className={phone ? "tw-mx-4" : undefined} />
+      <E2eeRenewalBanner className={phone ? "tw-mx-4" : ""} />
       <E2eeMessagesSection variant="app" />
       <DirectMessagesList
         scrollContainerRef={scrollContainerRef}
