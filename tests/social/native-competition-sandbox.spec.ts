@@ -1905,7 +1905,7 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
     );
   }
 
-  async function openQuorumProposal(page: Page) {
+  async function openQuorumProposal(page: Page, native = false) {
     const sandbox = await installCompetitionApi(page);
     const defaults = competition("alpha", "Proposal layout");
     const terms = "Keep test proposals original.";
@@ -1924,19 +1924,26 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
     await page.goto(`${ROOT}/alpha?tab=leaderboard`, {
       waitUntil: "domcontentloaded",
     });
-    const create = page.getByRole("button", {
+    // The fallback app shell renders the same content before the live header mounts.
+    const surface = native ? page.getByTestId("wave-navigation-content") : page;
+    const create = surface.getByRole("button", {
       name: "Create Proposal",
       exact: true,
     });
     await expect(create).toBeVisible({ timeout: 30000 });
     await dismissNextDevTools(page);
-    const approvalStatus = page.getByRole("group", {
+    const approvalStatus = surface.getByRole("group", {
       name: "Approval status",
       exact: true,
       includeHidden: true,
     });
+    await create.click({ trial: true });
     const approvalPosition = await approvalStatus.boundingBox();
-    await create.click();
+    if (native) {
+      await create.tap();
+    } else {
+      await create.click();
+    }
     return {
       approvalPosition,
       approvalStatus,
@@ -2016,7 +2023,7 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
     const native = surface.startsWith("capacitor-");
     await hideNextDevOverlay(context);
     const { approvalPosition, approvalStatus, dialog, create, sandbox, terms } =
-      await openQuorumProposal(page);
+      await openQuorumProposal(page, native);
     const close = dialog.getByRole("button", {
       name: "Close modal",
       exact: true,

@@ -188,6 +188,36 @@ export const getHeaderRowFlexClass = ({
   return wrapActions ? "tw-flex-wrap" : "tw-flex-nowrap";
 };
 
+export function getHeaderRowLayout({
+  showPriceActions,
+  isPriceFiltersOpen,
+  wrapActions,
+  showAdditionalActions,
+  useStackedPhoneLayout,
+}: {
+  readonly showPriceActions: boolean;
+  readonly isPriceFiltersOpen: boolean;
+  readonly wrapActions: boolean;
+  readonly showAdditionalActions: boolean;
+  readonly useStackedPhoneLayout: boolean;
+}) {
+  const shouldRenderActionsInPriceRow =
+    showPriceActions && isPriceFiltersOpen && wrapActions;
+  const flexClass = showAdditionalActions
+    ? "tw-flex-wrap"
+    : getHeaderRowFlexClass({
+        showPriceActions,
+        shouldRenderActionsInPriceRow,
+        wrapActions,
+      });
+  return {
+    shouldRenderActionsInPriceRow,
+    controlsRowBasisClass:
+      wrapActions && !shouldRenderActionsInPriceRow ? "tw-basis-full" : "",
+    headerClassName: `tw-flex tw-gap-2 ${flexClass} ${useStackedPhoneLayout ? "tw-items-center max-md:tw-grid max-md:tw-grid-cols-1" : "tw-items-start"}`,
+  };
+}
+
 const DropModeGlyphIcon: React.FC<{
   readonly className?: string | undefined;
 }> = ({ className = "tw-size-4 tw-flex-shrink-0" }) => (

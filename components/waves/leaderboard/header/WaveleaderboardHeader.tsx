@@ -26,7 +26,7 @@ import { getWaveDropEligibility } from "../dropEligibility";
 import type { LeaderboardViewMode } from "../types";
 import {
   getActionsRemeasureVariant,
-  getHeaderRowFlexClass,
+  getHeaderRowLayout,
   getHeaderControlsRowClass,
   getHeaderSortMode,
   getLeaderboardViewModes,
@@ -342,20 +342,19 @@ export const WaveLeaderboardHeader: React.FC<WaveLeaderboardHeaderProps> = ({
   const { connectedProfile, activeProfileProxy } = useContext(AuthContext);
   const { isMemesWave, isCurationWave, isQuorumWave, participation } =
     useWave(wave);
+  const { participation: waveParticipation }: Partial<
+    Pick<ApiWave, "participation">
+  > = wave;
+  const submissionStrategy = waveParticipation?.submission_strategy ?? null;
   const submissionExperience = useMemo(
     () =>
       resolveWaveSubmissionExperience({
         isMemesWave: Boolean(isMemesWave),
         isCurationWave: Boolean(isCurationWave),
         isQuorumWave: Boolean(isQuorumWave),
-        submissionStrategy: wave.participation?.submission_strategy ?? null,
+        submissionStrategy,
       }),
-    [
-      isCurationWave,
-      isMemesWave,
-      isQuorumWave,
-      wave.participation?.submission_strategy,
-    ]
+    [isCurationWave, isMemesWave, isQuorumWave, submissionStrategy]
   );
   const isLoggedIn = Boolean(connectedProfile?.handle);
   const showAdditionalActions =
@@ -443,15 +442,15 @@ export const WaveLeaderboardHeader: React.FC<WaveLeaderboardHeaderProps> = ({
   });
 
   const isCompactActions = layout.actionMode === "icon";
-  const shouldRenderActionsInPriceRow =
-    showPriceActions && isPriceFiltersOpen && layout.wrapActions;
-  const headerRowFlexClass = getHeaderRowFlexClass({
-    showPriceActions,
-    shouldRenderActionsInPriceRow,
-    wrapActions: layout.wrapActions,
-  });
-  const controlsRowBasisClass =
-    layout.wrapActions && !shouldRenderActionsInPriceRow ? "tw-basis-full" : "";
+  const useStackedPhoneLayout = !showAdditionalActionFilter;
+  const { headerClassName, shouldRenderActionsInPriceRow, controlsRowBasisClass } =
+    getHeaderRowLayout({
+      showPriceActions,
+      isPriceFiltersOpen,
+      wrapActions: layout.wrapActions,
+      showAdditionalActions,
+      useStackedPhoneLayout,
+    });
   const {
     balanceSubmissionRows,
     compactSubmissionControls,
@@ -463,7 +462,6 @@ export const WaveLeaderboardHeader: React.FC<WaveLeaderboardHeaderProps> = ({
     hasFullControlsBasis: controlsRowBasisClass !== "",
   });
   const showHeaderActions = showPriceActions && !shouldRenderActionsInPriceRow;
-  const useStackedPhoneLayout = !showAdditionalActionFilter;
   const showMobileCreateAction = showPriceActions
     ? showCreateAction
     : showDefaultCreateRow && canCreateDrop;
@@ -492,9 +490,7 @@ export const WaveLeaderboardHeader: React.FC<WaveLeaderboardHeaderProps> = ({
         ref={headerRowRef}
         data-testid="leaderboard-header-row"
         data-submission-layout={balanceSubmissionRows ? "two-rows" : "inline"}
-        className={`tw-flex tw-gap-2 ${
-          showAdditionalActions ? "tw-flex-wrap" : headerRowFlexClass
-        } ${useStackedPhoneLayout ? "tw-items-center max-md:tw-grid max-md:tw-grid-cols-1" : "tw-items-start"}`}
+        className={headerClassName}
       >
         {useStackedPhoneLayout && (
           <div
