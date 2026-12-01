@@ -8,6 +8,7 @@ import { QueryKey } from "@/components/react-query-wrapper/query-keys";
 import { darkInputClassName } from "@/components/utils/input/dark-input-styles";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
+import type { MessageKey } from "@/i18n/messages/en-US.complete";
 import "@/i18n/namespaces/stream-sepolia";
 import "@/i18n/namespaces/stream-sepolia-money";
 import {
@@ -40,6 +41,59 @@ function Row({ term, children }: { readonly term: string; readonly children: Rea
   );
 }
 
+/** Which line explains a pending change: contested, a replacement, or an own change due or not. */
+function pendingHint(pending: NonNullable<ArtistAccount["pending"]>, due: boolean): MessageKey {
+  if (pending.kind === "replacement") {
+    return pending.contestedAt === 0 ? "streamSepolia.account.replacementHint" : "streamSepolia.account.contestedHint";
+  }
+  return due ? "streamSepolia.account.applyNow" : "streamSepolia.account.applyLater";
+}
+
+/**
+ * Cancel (or contest) and apply. The root or a consolidated wallet may cancel,
+ * checked directly: isWallet is false for everyone during a replacement. A
+ * contested replacement cannot be applied, so Apply is not offered then.
+ */
+function PendingActions({
+  account,
+  pending,
+  due,
+}: {
+  readonly account: ArtistAccount;
+  readonly pending: NonNullable<ArtistAccount["pending"]>;
+  readonly due: boolean;
+}) {
+  const locale = useBrowserLocale();
+  const replacement = pending.kind === "replacement";
+  const contested = replacement && pending.contestedAt !== 0;
+  const applyLabel = due
+    ? t(locale, "streamSepolia.account.apply")
+    : t(locale, "streamSepolia.account.applyFrom", { time: formatClock(pending.executableAt, locale) });
+  return (
+    <>
+      <div className="tw-mt-3 tw-flex tw-flex-wrap tw-gap-3">
+        {account.viewerCanCancel && !contested ? (
+          <TxAction
+            label={t(locale, replacement ? "streamSepolia.account.contest" : "streamSepolia.account.cancel")}
+            variant="secondary"
+            doneText={t(locale, replacement ? "streamSepolia.account.contested" : "streamSepolia.account.cancelled")}
+            request={() => cancelChangeRequest(account.artistId)}
+          />
+        ) : null}
+        {contested ? null : (
+          <TxAction
+            label={applyLabel}
+            disabled={!due}
+            doneText={t(locale, "streamSepolia.account.applied")}
+            request={() => executeChangeRequest(account.artistId)}
+          />
+        )}
+      </div>
+      <p className={HINT}>{t(locale, pendingHint(pending, due))}</p>
+    </>
+  );
+}
+
 /** A change waiting on the account: what it sets, when it takes effect, and cancel or apply. */
 function PendingChange({ account }: { readonly account: ArtistAccount }) {
   const locale = useBrowserLocale();
@@ -47,6 +101,9 @@ function PendingChange({ account }: { readonly account: ArtistAccount }) {
   const pending = account.pending;
   if (!pending) return null;
   const due = now >= pending.executableAt;
+  const replacement = pending.kind === "replacement";
+  const contested = replacement && pending.contestedAt !== 0;
+  const movesPayout = pending.next.payout.toLowerCase() !== account.identity.payout.toLowerCase();
   return (
     <div className="tw-mt-4 tw-rounded-lg tw-bg-amber-400/10 tw-p-3 tw-text-sm">
       <p className="tw-m-0 tw-font-semibold tw-text-amber-200">
@@ -59,25 +116,16 @@ function PendingChange({ account }: { readonly account: ArtistAccount }) {
         <Row term={t(locale, "streamSepolia.account.root")}>
           <StreamIdentity address={pending.next.root} />
         </Row>
+        <Row term={t(locale, "streamSepolia.account.profileId")}>
+          <span className="tw-break-all tw-font-mono tw-text-xs">{pending.next.profileId}</span>
+        </Row>
         <Row term={t(locale, "streamSepolia.account.takesEffect")}>{formatClock(pending.executableAt, locale)}</Row>
+        {contested ? <Row term={t(locale, "streamSepolia.account.contestedAt")}>{formatClock(pending.contestedAt, locale)}</Row> : null}
       </dl>
-      <div className="tw-mt-3 tw-flex tw-flex-wrap tw-gap-3">
-        {account.viewerIsWallet ? (
-          <TxAction
-            label={t(locale, "streamSepolia.account.cancel")}
-            variant="secondary"
-            doneText={t(locale, "streamSepolia.account.cancelled")}
-            request={() => cancelChangeRequest(account.artistId)}
-          />
-        ) : null}
-        <TxAction
-          label={t(locale, "streamSepolia.account.apply")}
-          disabled={!due}
-          doneText={t(locale, "streamSepolia.account.applied")}
-          request={() => executeChangeRequest(account.artistId)}
-        />
-      </div>
-      <p className={HINT}>{t(locale, due ? "streamSepolia.account.applyNow" : "streamSepolia.account.applyLater")}</p>
+      {movesPayout ? (
+        <p className="tw-m-0 tw-mt-2 tw-font-semibold tw-text-amber-200">{t(locale, "streamSepolia.account.payoutsPaused")}</p>
+      ) : null}
+      <PendingActions account={account} pending={pending} due={due} />
     </div>
   );
 }
@@ -204,7 +252,7 @@ function OtherAccount({ viewer }: { readonly viewer: Address }) {
   });
   let notice: string | null = null;
   if (root && account.data === null) notice = t(locale, "streamSepolia.account.noAccountAtRoot");
-  else if (account.data && !account.data.viewerIsWallet) notice = t(locale, "streamSepolia.account.notYourAccount");
+  else if (account.data && !account.data.viewerIsWallet && !account.data.viewerCanCancel) notice = t(locale, "streamSepolia.account.notYourAccount");
   return (
     <section aria-labelledby="stream-other-account" className={CARD}>
       <h2 id="stream-other-account" className={LABEL}>
@@ -231,7 +279,7 @@ function OtherAccount({ viewer }: { readonly viewer: Address }) {
           {notice}
         </p>
       ) : null}
-      {account.data?.viewerIsWallet ? (
+      {account.data && (account.data.viewerIsWallet || account.data.viewerCanCancel) ? (
         <div className="tw-mt-4">
           <AccountCard account={account.data} />
         </div>
@@ -257,6 +305,15 @@ function AccountCard({ account: data }: { readonly account: ArtistAccount }) {
         </Row>
         <Row term={t(locale, "streamSepolia.account.payout")}>
           <StreamIdentity address={data.identity.payout} />
+          {data.pending && data.pending.next.payout.toLowerCase() !== data.identity.payout.toLowerCase() ? (
+            <span className="tw-block tw-text-xs tw-font-semibold tw-text-amber-300">{t(locale, "streamSepolia.account.payoutPausedShort")}</span>
+          ) : null}
+        </Row>
+        <Row term={t(locale, "streamSepolia.account.profileId")}>
+          <span className="tw-break-all tw-font-mono tw-text-xs">{data.identity.profileId}</span>
+        </Row>
+        <Row term={t(locale, "streamSepolia.account.profileDocHash")}>
+          <span className="tw-break-all tw-font-mono tw-text-xs">{data.identity.profileDocHash}</span>
         </Row>
         <Row term={t(locale, "streamSepolia.account.thisWallet")}>
           {t(locale, data.viewerIsWallet ? "streamSepolia.account.isWallet" : "streamSepolia.account.notWallet")}

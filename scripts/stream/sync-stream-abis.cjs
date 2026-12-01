@@ -125,7 +125,7 @@ const ABI_ALLOW = {
     events: [],
   },
   SplitLedger: {
-    functions: ["isWallet", "network", "releasable", "release", "released", "walletFor", "releaseWithAuthorization", "nonceUsed", "releaseDigest", "releaseTo"],
+    functions: ["isWallet", "network", "releasable", "release", "released", "walletFor", "releaseWithAuthorization", "nonceUsed", "releaseDigest", "releaseTo", "revokeNonce"],
     events: ["WalletCreated", "Released"],
   },
   StreamAccessManager: {

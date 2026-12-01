@@ -19,9 +19,11 @@ import { CURRENCY_ETH, decodeStreamMint, ZERO_HASH } from "@/lib/stream/item";
 import { readMyActivity, type MyEditionBid, type MyOneOfOneBid } from "@/lib/stream/activity";
 import type { SaleSummary } from "@/lib/stream/reads";
 import { AUCTION_STATE, isZeroAddress, sameAddress } from "@/lib/stream/state";
+import { findMyReleases, revokeReleaseRequest } from "@/lib/stream/release";
+import { readStartPreview } from "@/lib/stream/startFile";
 import { streamTx } from "@/lib/stream/streamTx";
 
-import { formatCount, formatEth, formatShare } from "./format";
+import { formatClock, formatCount, formatEth, formatShare, shortAddress } from "./format";
 import { CARD, LABEL } from "./OneOfOnePanel";
 import { workHref } from "./StreamNav";
 import { SignRelease } from "./WorkMoney";
@@ -202,10 +204,15 @@ function VaultShares({ viewer }: { readonly viewer: Address }) {
             <span className="tw-text-lg tw-font-semibold tw-tabular-nums tw-text-iron-50">{formatEth(share.releasable, locale)} ETH</span>
           </div>
           <p className="tw-m-0 tw-text-xs tw-text-iron-400">{t(locale, "streamSepolia.me.takenOut", { amount: formatEth(share.released, locale) })}</p>
+          {share.paused ? (
+            <p className="tw-m-0 tw-text-xs tw-font-semibold tw-text-amber-300">
+              {t(locale, share.paused === "changing" ? "streamSepolia.money.pausedChanging" : "streamSepolia.money.pausedFrozen")}
+            </p>
+          ) : null}
           <TxAction
             label={t(locale, "streamSepolia.me.release")}
             doneText={t(locale, "streamSepolia.refund.done", { amount: formatEth(share.releasable, locale) })}
-            disabled={share.releasable === 0n}
+            disabled={share.releasable === 0n || share.paused !== null}
             request={() =>
               streamTx({
                 address: getStreamInstance().addresses.splitLedger,
@@ -215,7 +222,7 @@ function VaultShares({ viewer }: { readonly viewer: Address }) {
               })
             }
           />
-          {share.releasable > 0n && getStreamInstance().naming.releaseDomain ? (
+          {share.releasable > 0n && !share.paused && getStreamInstance().naming.releaseDomain ? (
             <details className="tw-text-sm">
               <summary className="tw-cursor-pointer tw-text-iron-300">{t(locale, "streamSepolia.money.letAnotherSend")}</summary>
               <div className="tw-mt-2">
@@ -223,6 +230,52 @@ function VaultShares({ viewer }: { readonly viewer: Address }) {
               </div>
             </details>
           ) : null}
+        </li>
+      ))}
+    </Section>
+  );
+}
+
+/** A waiting work's title, read from its stored record (checked against its hash). */
+function StartTitle({ start }: { readonly start: Parameters<typeof readStartPreview>[0] & { readonly itemHash: string } }) {
+  const locale = useBrowserLocale();
+  const preview = useQuery({
+    queryKey: [QueryKey.STREAM_SEPOLIA, getStreamInstance().name, "packagePreview", start.itemHash],
+    queryFn: () => readStartPreview(start),
+    staleTime: Infinity,
+  });
+  return <>{preview.data?.title ?? t(locale, "streamSepolia.start.untitled")}</>;
+}
+
+/**
+ * Releases this wallet signed that anyone can still send: what each pays, to
+ * whom, until when, and a way to withdraw one (spends its nonce).
+ */
+function MyReleases({ viewer }: { readonly viewer: Address }) {
+  const locale = useBrowserLocale();
+  const releases = useQuery({
+    queryKey: [QueryKey.STREAM_SEPOLIA, getStreamInstance().name, "myReleases", viewer.toLowerCase()],
+    queryFn: () => findMyReleases(viewer),
+    refetchInterval: 60_000,
+  });
+  if (!releases.data || releases.data.length === 0) return null;
+  return (
+    <Section title={t(locale, "streamSepolia.money.myReleases")}>
+      {releases.data.map((release) => (
+        <li key={release.authorization.nonce.toString()} className="tw-flex tw-flex-col tw-gap-2 tw-py-3">
+          <span className="tw-text-sm tw-text-iron-200">
+            {t(locale, "streamSepolia.money.myReleaseRow", {
+              amount: formatEth(release.releasable, locale),
+              recipient: shortAddress(release.authorization.recipient),
+              time: formatClock(release.authorization.deadline, locale),
+            })}
+          </span>
+          <TxAction
+            variant="secondary"
+            label={t(locale, "streamSepolia.money.withdrawRelease")}
+            doneText={t(locale, "streamSepolia.money.withdrawReleaseDone")}
+            request={() => streamTx(revokeReleaseRequest(release.authorization.nonce))}
+          />
         </li>
       ))}
     </Section>
@@ -246,8 +299,9 @@ function MyWaitingStarts({ viewer }: { readonly viewer: Address }) {
       {mine.map((start) => (
         <li key={start.itemHash} className="tw-flex tw-flex-col tw-gap-2 tw-py-3">
           <Link href="/stream/sepolia" className={LINK}>
-            {t(locale, "streamSepolia.me.waitingStart")}
+            <StartTitle start={start} />
           </Link>
+          <span className="tw-text-xs tw-text-iron-400">{t(locale, "streamSepolia.me.waitingStart")}</span>
           <TxAction
             variant="secondary"
             label={t(locale, "streamSepolia.me.withdrawStart")}
@@ -292,6 +346,7 @@ function ActivityBody({ viewer }: { readonly viewer: Address }) {
       <PendingPackages viewer={viewer} />
       <ConsentRequests viewer={viewer} />
       <AccountPanel viewer={viewer} />
+      <MyReleases viewer={viewer} />
       <MyWaitingStarts viewer={viewer} />
       <EscrowLine viewer={viewer} />
       {oneOfOneBids.length > 0 ? (
