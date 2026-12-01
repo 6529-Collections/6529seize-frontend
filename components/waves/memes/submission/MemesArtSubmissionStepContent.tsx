@@ -114,7 +114,7 @@ export function MemesArtSubmissionStepContent({
           proposalFrame={form.proposalFrame}
           onProposalFrameChange={form.setProposalFrame}
           collaborators={form.collaborators}
-          onCollaboratorsChange={editing ? undefined : form.setCollaborators}
+          {...(editing ? {} : { onCollaboratorsChange: form.setCollaborators })}
           traits={form.traits}
           artworkUploaded={form.artworkUploaded}
           artworkUrl={form.artworkUrl}
