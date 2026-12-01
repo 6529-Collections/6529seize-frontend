@@ -1,7 +1,13 @@
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
 import type { ApiProfileProxy } from "@/generated/models/ApiProfileProxy";
-import { Time } from "@/helpers/time";
+import type { ApiProfileProxyAction } from "@/generated/models/ApiProfileProxyAction";
 import ProxyActionRow from "./ProxyActionRow";
+
+function getActionDisplayOrder(action: ApiProfileProxyAction): number {
+  if (Boolean(action.revoked_at) || Boolean(action.rejected_at)) return 2;
+  const isAccepted = Boolean(action.accepted_at);
+  return isAccepted ? 1 : 0;
+}
 
 export default function ProxyActions({
   profileProxy,
@@ -12,23 +18,12 @@ export default function ProxyActions({
   readonly profile: ApiIdentity;
   readonly isSelf: boolean;
 }) {
-  const actions = profileProxy.actions.toSorted((a, d) => {
-    const aExpired = a.end_time && a.end_time < Time.currentMillis();
-    const dExpired = d.end_time && d.end_time < Time.currentMillis();
-    if (aExpired && !dExpired) {
-      return 1;
-    }
-    if (!aExpired && dExpired) {
-      return -1;
-    }
-    if (aExpired && dExpired) {
-      return d.end_time! - a.end_time!;
-    }
-    return d.start_time - a.start_time;
-  });
+  const orderedActions = profileProxy.actions.toSorted(
+    (a, b) => getActionDisplayOrder(a) - getActionDisplayOrder(b)
+  );
   return (
-    <div className="tw-mt-2.5 tw-flex tw-flex-col tw-gap-2">
-      {actions.map((action) => (
+    <div className="tw-flex tw-flex-col tw-gap-2">
+      {orderedActions.map((action) => (
         <ProxyActionRow
           key={action.id}
           action={action}

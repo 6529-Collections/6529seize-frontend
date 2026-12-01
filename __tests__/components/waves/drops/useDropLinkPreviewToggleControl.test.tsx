@@ -164,6 +164,9 @@ describe("useDropLinkPreviewToggleControl", () => {
     jest.clearAllMocks();
     mockedUseAuth.mockReturnValue({
       activeProfileProxy: null,
+      isAuthenticated: true,
+      isDirectProfileSession: true,
+      fetchingProfile: false,
       connectedProfile: { handle: "alice" },
       setToast,
     });

@@ -61,11 +61,8 @@ const CONTRACTS = [
     ],
   },
   {
-    test: "__tests__/scripts/museum-publication-compatibility.test.ts",
-    inputs: [
-      /^\.github\/workflows\/(?:staging-e2e|production-e2e|museum-publication-compatibility)\.yml$/u,
-      /^scripts\/museum-publication-compatibility\.ts$/u,
-    ],
+    test: "__tests__/scripts/deployment-e2e-workflows.test.ts",
+    inputs: [/^\.github\/workflows\/(?:staging-e2e|production-e2e)\.yml$/u],
   },
   {
     test: "__tests__/scripts/coverage-floor.test.ts",

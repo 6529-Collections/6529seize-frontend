@@ -55,7 +55,10 @@ export default function ReleaseSectionDoc({
           </ol>
         </nav>
       )}
-      <article className="tw-max-w-3xl">
+      {/* tw-text-base: globals.css shrinks body text to 14px and 12px on
+          narrow screens, and Markdown lists inherit it; this keeps them at
+          the paragraphs' 16px at every width. */}
+      <article className="tw-max-w-3xl tw-text-base">
         {parts.map((part) => (
           <div
             key={part.markdown.slice(0, 80)}

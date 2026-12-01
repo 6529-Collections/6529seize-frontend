@@ -11,7 +11,7 @@ import {
 } from "@/components/nextGen/nextgen_helpers";
 import { QueryKey } from "@/components/react-query-wrapper/query-keys";
 import Button from "@/components/utils/button/Button";
-import type { NFT } from "@/entities/INFT";
+import type { NFTLite } from "@/entities/INFT";
 import type { NextGenCollection } from "@/entities/INextgen";
 import type { ApiNftActivityEvent } from "@/generated/models/ApiNftActivityEvent";
 import { ApiNftActivityEventKindEnum } from "@/generated/models/ApiNftActivityEvent";
@@ -211,7 +211,7 @@ function getTokenHref(event: ApiNftActivityEvent): string | undefined {
   return undefined;
 }
 
-function findNft(event: ApiNftActivityEvent, nfts: readonly NFT[]) {
+function findNft(event: ApiNftActivityEvent, nfts: readonly NFTLite[]) {
   if (event.token_id === null || isNextgenContract(event.contract)) {
     return undefined;
   }
@@ -267,7 +267,7 @@ function EventItem({
   locale,
 }: {
   readonly event: ApiNftActivityEvent;
-  readonly nfts: readonly NFT[];
+  readonly nfts: readonly NFTLite[];
   readonly nextgenCollections: readonly NextGenCollection[];
   readonly locale: ReturnType<typeof useBrowserLocale>;
 }) {
@@ -358,7 +358,7 @@ function EventRow({
   locale,
 }: {
   readonly event: ApiNftActivityEvent;
-  readonly nfts: readonly NFT[];
+  readonly nfts: readonly NFTLite[];
   readonly nextgenCollections: readonly NextGenCollection[];
   readonly locale: ReturnType<typeof useBrowserLocale>;
 }) {

@@ -107,7 +107,8 @@ describe("getSharedAppServerSideProps", () => {
     const url = new URL(image.url);
 
     expect(fetchUrl).toHaveBeenCalledWith(
-      `https://api.test.6529.io/api/nfts_memelab?contract=${MEMELAB_CONTRACT}&id=2`
+      "https://api.test.6529.io/api/meme-labs?id=2",
+      undefined
     );
     expect(metadata.title).toBe("Meme Lab #2 | Distribution");
     expect(url.pathname).toBe(`/api/og-metadata/nfts/${MEMELAB_CONTRACT}/2`);

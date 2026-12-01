@@ -1,9 +1,9 @@
 import type { QueryClient } from "@tanstack/react-query";
 import { QueryKey } from "@/components/react-query-wrapper/query-keys";
-import type { ApiGroupFull } from "@/generated/models/ApiGroupFull";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
 import { getIdentityQueryOptions } from "@/services/api/identity-query";
 import { commonApiFetch } from "@/services/api/common-api";
+import { fetchGroupById } from "@/services/api/groups-api";
 import type { E2eePrefillPerson } from "../e2eeComposePrefill";
 
 const GROUP_STALE_TIME_MS = 60_000;
@@ -43,11 +43,7 @@ async function fetchDmGroupWallets(
 ): Promise<string[]> {
   const group = await queryClient.fetchQuery({
     queryKey: [QueryKey.GROUP, groupId],
-    queryFn: ({ signal }) =>
-      commonApiFetch<ApiGroupFull>({
-        endpoint: `groups/${encodeURIComponent(groupId)}`,
-        signal,
-      }),
+    queryFn: ({ signal }) => fetchGroupById(groupId, { signal }),
     staleTime: GROUP_STALE_TIME_MS,
   });
   const identityGroupId = group.group.identity_group_id;

@@ -7,12 +7,14 @@ import { RememeSort } from "@/components/rememes/rememesTypes";
 import { apiUrl } from "@/services/api/api-endpoints";
 import { OPENSEA_STORE_FRONT_CONTRACT } from "@/constants/constants";
 import type { DBResponse } from "@/entities/IDBResponse";
-import type { NFT, Rememe } from "@/entities/INFT";
+import type { BaseNFT, NFT, Rememe } from "@/entities/INFT";
 import { areEqualAddresses, formatAddress } from "@/helpers/Helpers";
 import { formatInteger } from "@/i18n/format";
 import { DEFAULT_LOCALE, type SupportedLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import { fetchUrl } from "@/services/6529api";
+import { toMemeLabNft } from "@/services/api/meme-lab-card";
+import { fetchAllMemeLabs } from "@/services/api/meme-labs";
 import { faRefresh } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import Image from "next/image";
@@ -28,11 +30,11 @@ const REMEME_SORTING = [RememeSort.RANDOM, RememeSort.CREATED_ASC] as const;
 
 type MemeLabReferencesState = {
   readonly loaded: boolean;
-  readonly nfts: NFT[];
+  readonly nfts: BaseNFT[];
 };
 
 type MemeLabReferencesAction =
-  | { readonly type: "loadSuccess"; readonly nfts: NFT[] }
+  | { readonly type: "loadSuccess"; readonly nfts: BaseNFT[] }
   | { readonly type: "loadError" };
 
 type RememesReferencesState = {
@@ -196,13 +198,15 @@ export function MemePageReferencesSubMenu(props: {
 
   useEffect(() => {
     if (props.show && props.nft) {
-      void fetchUrl(
-        apiUrl(`/api/nfts_memelab?sort_direction=asc&meme_id=${props.nft.id}`)
-      )
-        .then((response: DBResponse) => {
+      void fetchAllMemeLabs({
+        sort_direction: "asc",
+        meme_id: props.nft.id,
+        include_metadata: true,
+      })
+        .then((cards) => {
           setMemeLabNfts({
             type: "loadSuccess",
-            nfts: response.data,
+            nfts: cards.map(toMemeLabNft),
           });
         })
         .catch(() => {

@@ -5,16 +5,16 @@ import { useState } from "react";
 import GroupMembersPreviewDialog from "@/components/groups/members/GroupMembersPreviewDialog";
 import GroupMembersPreviewTrigger from "@/components/groups/members/GroupMembersPreviewTrigger";
 import { QueryKey } from "@/components/react-query-wrapper/ReactQueryWrapper";
-import type { ApiGroupFull } from "@/generated/models/ApiGroupFull";
+import type { ApiGroupDetails } from "@/generated/models/ApiGroupDetails";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
-import { commonApiFetch } from "@/services/api/common-api";
 import type { GroupMembersPreviewTarget } from "@/services/api/group-members-api";
+import { fetchGroupById } from "@/services/api/groups-api";
 
 type CreateWaveRulesGroupMembersProps =
   | {
       readonly groupId: string;
-      readonly cachedGroup: ApiGroupFull | undefined;
+      readonly cachedGroup: ApiGroupDetails | undefined;
       readonly roleLabel: string;
     }
   | {
@@ -30,12 +30,9 @@ export default function CreateWaveRulesGroupMembers(
   const groupId = "groupId" in props ? props.groupId : null;
   const savedGroupId = groupId ?? "";
   const cachedGroup = "groupId" in props ? props.cachedGroup : undefined;
-  const { data: restoredGroup, isError } = useQuery<ApiGroupFull>({
+  const { data: restoredGroup, isError } = useQuery({
     queryKey: [QueryKey.GROUPS, "create-wave-selected-group", savedGroupId],
-    queryFn: async () =>
-      await commonApiFetch<ApiGroupFull>({
-        endpoint: `groups/${encodeURIComponent(savedGroupId)}`,
-      }),
+    queryFn: () => fetchGroupById(savedGroupId),
     enabled: groupId !== null && cachedGroup === undefined,
     staleTime: 60_000,
   });

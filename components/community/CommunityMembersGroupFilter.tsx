@@ -9,7 +9,7 @@ import { AuthContext } from "@/components/auth/Auth";
 import { ReactQueryWrapperContext } from "@/components/react-query-wrapper/ReactQueryWrapper";
 import Button from "@/components/utils/button/Button";
 import type { ApiCreateGroup } from "@/generated/models/ApiCreateGroup";
-import type { ApiGroupFull } from "@/generated/models/ApiGroupFull";
+import type { ApiGroupDetails } from "@/generated/models/ApiGroupDetails";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useGroupCriteria } from "@/hooks/groups/useGroupCriteria";
 import { useGroupMutations } from "@/hooks/groups/useGroupMutations";
@@ -21,7 +21,7 @@ export default function CommunityMembersGroupFilter({
   ...navigation
 }: CommunityMembersFilterNavigation & {
   readonly activeGroupId: string | null;
-  readonly onGroupChange: (group: ApiGroupFull | null) => void;
+  readonly onGroupChange: (group: ApiGroupDetails | null) => void;
 }) {
   const locale = useBrowserLocale();
   const { connectedProfile, requestAuth, setToast } = useContext(AuthContext);
@@ -31,7 +31,7 @@ export default function CommunityMembersGroupFilter({
 
   const createAndFilter = async (
     payload: ApiCreateGroup
-  ): Promise<ApiGroupFull | null> => {
+  ): Promise<ApiGroupDetails | null> => {
     const result = await submit({
       payload,
       currentHandle: connectedProfile?.handle ?? null,

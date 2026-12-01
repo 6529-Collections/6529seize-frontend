@@ -4,6 +4,14 @@ import { useDropEditWindow } from "@/hooks/useDropEditWindow";
 import { ApiDropType } from "@/generated/models/ApiDropType";
 import { useWavesWritesPaused } from "@/hooks/useWavesMovePhase";
 
+const mockSession = {
+  isAuthenticated: true,
+  isDirectProfileSession: true,
+  fetchingProfile: false,
+  connectedProfile: { handle: "me" },
+  activeProfileProxy: null,
+};
+jest.mock("@/components/auth/Auth", () => ({ useAuth: () => mockSession }));
 jest.mock("@/hooks/useWavesMovePhase", () => ({
   useWavesWritesPaused: jest.fn(() => false),
 }));
@@ -21,6 +29,9 @@ const drop = (overrides: Partial<ApiDrop> = {}): ApiDrop =>
   }) as ApiDrop;
 
 beforeEach(() => {
+  mockSession.isAuthenticated = true;
+  mockSession.isDirectProfileSession = true;
+  mockSession.fetchingProfile = false;
   jest.useFakeTimers();
   jest.setSystemTime(NOW);
 });
@@ -30,6 +41,26 @@ it("expires the edit action while the message stays mounted", () => {
   const { result } = renderHook(() => useDropEditWindow(drop(), true));
   expect(result.current).toBe(true);
   act(() => jest.advanceTimersByTime(WINDOW_MS + 1));
+  expect(result.current).toBe(false);
+});
+
+it.each(["isAuthenticated", "isDirectProfileSession"] as const)(
+  "hides edit when %s becomes false",
+  (flag) => {
+    const { result, rerender } = renderHook(() =>
+      useDropEditWindow(drop(), true)
+    );
+    expect(result.current).toBe(true);
+    mockSession[flag] = false;
+    rerender();
+    expect(result.current).toBe(false);
+  }
+);
+
+it("does not edit a temporary drop even for its authenticated author", () => {
+  const { result } = renderHook(() =>
+    useDropEditWindow(drop({ id: "temp-1" }), true)
+  );
   expect(result.current).toBe(false);
 });
 

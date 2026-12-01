@@ -4,6 +4,7 @@ import ProfileProxyEndTimeEdit from '@/components/user/proxy/proxy/action/utils/
 import { AuthContext } from '@/components/auth/Auth';
 import { ReactQueryWrapperContext } from '@/components/react-query-wrapper/ReactQueryWrapper';
 import { useMutation } from '@tanstack/react-query';
+import { ApiProfileProxyActionType } from '@/generated/models/ApiProfileProxyActionType';
 
 jest.mock('@tanstack/react-query');
 
@@ -28,7 +29,15 @@ describe('ProfileProxyEndTimeEdit', () => {
     render(
       <AuthContext.Provider value={auth as any}>
         <ReactQueryWrapperContext.Provider value={qctx as any}>
-          <ProfileProxyEndTimeEdit profileProxy={{ id: '1', granted_to: { handle: 'g' }, created_by: { handle: 'c' } } as any} profileProxyAction={{ id: 'a', end_time: Date.now() + 2000 } as any} setViewMode={jest.fn()} />
+          <ProfileProxyEndTimeEdit
+            profileProxy={{ id: '1', granted_to: { handle: 'g' }, created_by: { handle: 'c' } } as any}
+            profileProxyAction={{
+              id: 'a',
+              action_type: ApiProfileProxyActionType.AllocateRep,
+              end_time: Date.now() + 2000,
+            } as any}
+            setViewMode={jest.fn()}
+          />
         </ReactQueryWrapperContext.Provider>
       </AuthContext.Provider>
     );

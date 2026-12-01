@@ -9,10 +9,12 @@ export default function CreateWaveInlineGroupPrivacy({
   disabled,
   isPrivate,
   onChange,
+  inline = false,
 }: {
   readonly disabled: boolean;
   readonly isPrivate: boolean;
   readonly onChange: (isPrivate: boolean) => void;
+  readonly inline?: boolean;
 }) {
   const locale = useBrowserLocale();
   const label = t(locale, "waves.create.groups.hideCriteriaAndMembers");
@@ -24,7 +26,7 @@ export default function CreateWaveInlineGroupPrivacy({
 
   return (
     <div
-      className={`tw-flex tw-min-h-11 tw-w-full tw-items-center tw-justify-between tw-gap-4 tw-rounded-lg tw-border tw-border-solid tw-border-white/5 tw-bg-iron-950/60 tw-px-3 tw-py-2.5 sm:tw-w-auto sm:tw-min-w-48 ${
+      className={`tw-flex tw-min-h-11 tw-w-full tw-items-center tw-justify-between tw-gap-4 sm:tw-w-auto ${inline ? "" : "tw-rounded-lg tw-border tw-border-solid tw-border-white/5 tw-bg-iron-950/60 tw-px-3 tw-py-2.5 sm:tw-min-w-48"} ${
         disabled ? "tw-cursor-not-allowed tw-opacity-60" : "tw-cursor-pointer"
       }`}
     >

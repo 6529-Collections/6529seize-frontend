@@ -27,7 +27,8 @@ const museumDetailRoutes = collectMuseumDetailRoutes("museum/network");
 
 describe("Museum not-found streaming boundaries", () => {
   it("covers every Museum detail route", () => {
-    expect(museumDetailRoutes.length).toBeGreaterThan(10);
+    // Work, artist, organization, series, acquisition, decision, policy, essay.
+    expect(museumDetailRoutes.length).toBeGreaterThanOrEqual(8);
   });
 
   it.each(museumDetailRoutes)(

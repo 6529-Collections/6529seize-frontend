@@ -180,9 +180,10 @@ and mobile web use the same device-local preference and mark the selected mode.
 7. Select `Joined` count to toggle between about content and followers.
 8. Use `Back` in followers to return to `About`.
 9. Use pin to keep the wave in pinned lists (up to 20 total).
-10. In the mobile information sheet or tablet overlay, edit-eligible users can
-    select the wave name to open `Rename wave` inside the same panel. Other name
-    links open `/waves/{waveId}`.
+10. In the desktop right sidebar, edit-eligible users can select the wave name
+    or the hover pencil in `About` to open `Rename wave`. Other viewers see a
+    plain heading. In the mobile information sheet or tablet overlay, the
+    rename editor opens inside the same panel.
 11. Renaming the wave leaves decision titles and rules unchanged.
     If edit-eligible on a non-DM wave, select the name or its pencil in About to
     rename; use the picture pencil to update the image. `Rename wave` keeps its
