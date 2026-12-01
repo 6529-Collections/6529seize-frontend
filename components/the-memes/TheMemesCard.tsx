@@ -3,7 +3,7 @@
 import CollectionCardMetadataRow from "@/components/collection-page/CollectionCardMetadataRow";
 import CollectionCardMetricLine from "@/components/collection-page/CollectionCardMetricLine";
 import NFTImage from "@/components/nft-image/NFTImage";
-import { toBaseNftFromApiMemesExtendedData } from "@/components/the-memes/apiMemesExtendedDataAdapter";
+import { toMemeArtwork } from "@/components/the-memes/memeArtwork";
 import { getTheMemesDetailHref } from "@/components/the-memes/theMemesRouteParams";
 import { getVolumeTypeLabel } from "@/components/the-memes/theMemesI18n";
 import { VolumeType } from "@/entities/INFT";
@@ -134,7 +134,7 @@ export default function TheMemesCard({
   readonly locale?: SupportedLocale;
 }) {
   const resolvedLocale = locale ?? DEFAULT_LOCALE;
-  const mediaNft = toBaseNftFromApiMemesExtendedData(nft);
+  const mediaNft = toMemeArtwork(nft);
   const mediaMimeType = getNftMimeType(mediaNft);
   const metricText = getNftMetricText(nft, sort, volumeType, resolvedLocale);
   const tokenId = formatInteger(resolvedLocale, nft.id);

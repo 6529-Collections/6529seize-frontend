@@ -21,7 +21,7 @@ export default function MintingTodaySubscriptionRow(
     nft?.id === props.subscription.token_id &&
     nft.contract.toLowerCase() === props.subscription.contract.toLowerCase();
   const mintedSource = matchesToken
-    ? nft.thumbnail || nft.scaled || nft.icon
+    ? ([nft.thumbnail, nft.scaled, nft.icon].find(Boolean) ?? undefined)
     : undefined;
   const winnerMemeId = nextMint?.submission_context?.meme_card_id;
   const matchesWinner =

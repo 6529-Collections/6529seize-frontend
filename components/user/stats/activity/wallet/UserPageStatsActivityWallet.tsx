@@ -1,7 +1,7 @@
 "use client";
 
 import { QueryKey } from "@/components/react-query-wrapper/ReactQueryWrapper";
-import type { NFTLite } from "@/components/user/settings/UserSettingsImgSelectMeme";
+import type { ApiMemesLitePage } from "@/generated/models/ApiMemesLitePage";
 import type { NextGenCollection } from "@/entities/INextgen";
 import type { Transaction } from "@/entities/ITransaction";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
@@ -172,12 +172,7 @@ export default function UserPageStatsActivityWallet({
   const { isFetching: isFirstLoadingMemes, data: memes } = useQuery({
     queryKey: [QueryKey.MEMES_LITE],
     queryFn: async () => {
-      const memesResponse = await commonApiFetch<{
-        count: number;
-        data: NFTLite[];
-        next: string | null;
-        page: number;
-      }>({
+      const memesResponse = await commonApiFetch<ApiMemesLitePage>({
         endpoint: "memes_lite",
       });
       return memesResponse.data;

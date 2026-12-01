@@ -1,6 +1,6 @@
 import CircleLoader from "@/components/distribution-plan-tool/common/CircleLoader";
 import { UserPageStatsTableScroll } from "@/components/user/stats/UserPageStatsTableShared";
-import type { NFTLite } from "@/components/user/settings/UserSettingsImgSelectMeme";
+import type { NFTLite } from "@/entities/INFT";
 import CommonCardSkeleton from "@/components/utils/animation/CommonCardSkeleton";
 import CommonTablePagination from "@/components/utils/table/paginator/CommonTablePagination";
 import type { NextGenCollection } from "@/entities/INextgen";

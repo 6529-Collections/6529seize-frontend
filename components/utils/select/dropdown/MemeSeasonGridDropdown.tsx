@@ -1,6 +1,6 @@
 "use client";
 
-import type { MemeSeason } from "@/entities/ISeason";
+import type { MemeSeason, MemeSeasonResponse } from "@/entities/ISeason";
 import { DEFAULT_LOCALE, type SupportedLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import { commonApiFetch } from "@/services/api/common-api";
@@ -38,7 +38,7 @@ export default function MemeSeasonGridDropdown({
     }
 
     const abortController = new AbortController();
-    commonApiFetch<MemeSeason[]>({
+    commonApiFetch<MemeSeasonResponse[]>({
       endpoint: "new_memes_seasons",
       signal: abortController.signal,
     })
