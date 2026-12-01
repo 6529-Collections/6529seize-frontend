@@ -5,6 +5,7 @@ import Button from "@/components/utils/button/Button";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatInteger } from "@/i18n/format";
 import { t, type MessageKey } from "@/i18n/messages";
+import "@/i18n/namespaces/e2ee-backup-setup";
 import { normalizeRecoveryCode } from "@/lib/e2ee/backup/recovery-code";
 
 export interface CodeGroup {

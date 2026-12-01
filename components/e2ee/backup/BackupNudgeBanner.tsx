@@ -7,6 +7,7 @@ import { useE2ee } from "@/hooks/e2ee/useE2ee";
 import { useE2eeBackup } from "@/hooks/e2ee/useE2eeBackup";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/e2ee-backup-setup";
 import { useE2eeNow } from "../useE2eeNow";
 import { BackupSetupLink } from "./BackupSetupLink";
 import { snoozeBackupNudge, useBackupNudgeState } from "./backupNudgeStorage";
