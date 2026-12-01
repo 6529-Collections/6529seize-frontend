@@ -39,6 +39,11 @@ Entry behavior differs by wave type:
   - All four status rows remain visible. Time-weighted scoring guidance and
     approval loading errors with their retry action remain above the footer.
   - Tablet and desktop layouts keep the actions in the toolbar.
+  - In QUORUM, `Create Proposal` opens a tall sheet on phones and a dialog
+    on larger screens. The current step and navigation stay visible as you
+    scroll. The final step previews the proposal card and lets you expand
+    its details. Close an edited form to choose `Keep editing` or
+    `Discard changes`.
 - Curation waves:
   - Eligible users can use header `Drop Art`.
   - On phones, the actions and `Filters` stay above the view and sort controls.

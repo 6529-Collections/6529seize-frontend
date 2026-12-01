@@ -6,6 +6,7 @@ import competitionRuleDefaults from "../support/competitionRuleDefaults.json";
 import { writeFile } from "node:fs/promises";
 import composerSandboxConstants from "../support/composerSandboxConstants.json";
 import { installSurfaceSimulation } from "../support/surfaceSimulation";
+import { devices } from "@playwright/test";
 import type {
   Frame,
   Locator,
@@ -36,6 +37,7 @@ import {
   dismissNextDevTools,
   expectNoUnsafeSandboxMutations,
   getSandboxApiOrigin,
+  hideNextDevOverlay,
   LOCAL_SANDBOX_NAVIGATION_TIMEOUT_MS,
   useLocalSandboxMutationGuard,
 } from "../support/localSandbox";
@@ -978,6 +980,7 @@ const competition = (id: string, title: string) => ({
     ...structuredClone(competitionRuleDefaults.participation),
     max_entries_per_participant: null as number | null,
     ends_at: null as number | null,
+    terms: null as string | null,
   },
   decisions: {
     strategy: null,
@@ -1893,6 +1896,309 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
           : route.fallback()
     );
   }
+
+  async function openQuorumProposal(page: Page) {
+    const sandbox = await installCompetitionApi(page);
+    const defaults = competition("alpha", "Proposal layout");
+    const terms = "Keep test proposals original.";
+    sandbox.onlyCompetition("alpha");
+    sandbox.setCompetition("alpha", {
+      type: "APPROVE",
+      capabilities: ["QUORUM"],
+      participation: { ...defaults.participation, terms },
+      presentation: [
+        {
+          data_key: "wave_display.submission.button_label",
+          data_value: "Create Proposal",
+        },
+      ],
+    });
+    await page.goto(`${ROOT}/alpha?tab=leaderboard`, {
+      waitUntil: "domcontentloaded",
+    });
+    const create = page.getByRole("button", {
+      name: "Create Proposal",
+      exact: true,
+    });
+    await expect(create).toBeVisible({ timeout: 30000 });
+    await dismissNextDevTools(page);
+    await create.click();
+    return {
+      create,
+      dialog: page.getByRole("dialog", {
+        name: "Create Proposal",
+        exact: true,
+      }),
+      sandbox,
+      terms,
+    };
+  }
+
+  async function checkProposalKeyboard(
+    page: Page,
+    dialog: Locator,
+    native: boolean
+  ) {
+    const summary = dialog.getByRole("textbox", {
+      name: "Summary",
+      exact: true,
+    });
+    const next = dialog.getByRole("button", { name: "Next", exact: true });
+    await expect(summary).toHaveCSS("font-size", "16px");
+    await expect(summary).toHaveCSS("resize", "none");
+    await summary.focus();
+    const keyboardHeight = 270;
+    await page.evaluate((height) => {
+      const viewport = globalThis.visualViewport!;
+      Object.defineProperty(viewport, "height", {
+        configurable: true,
+        value: innerHeight - height,
+      });
+      viewport.dispatchEvent(new Event("resize"));
+    }, keyboardHeight);
+    if (native) {
+      await emitNativeKeyboard(page, "keyboardWillShow", keyboardHeight);
+      await emitNativeKeyboard(page, "keyboardDidShow", keyboardHeight);
+    }
+    await expect(summary).toBeFocused();
+    await expect
+      .poll(async () => {
+        const [field, footer, viewportBottom] = await Promise.all([
+          summary.boundingBox(),
+          next.boundingBox(),
+          page.evaluate(
+            () => visualViewport!.offsetTop + visualViewport!.height
+          ),
+        ]);
+        return (
+          !!field &&
+          !!footer &&
+          field.y >= 0 &&
+          field.y + field.height <= footer.y &&
+          footer.y + footer.height <= viewportBottom + 1
+        );
+      })
+      .toBe(true);
+    expect(await page.evaluate(() => visualViewport!.scale)).toBeCloseTo(1);
+    if (native) {
+      await emitNativeKeyboard(page, "keyboardWillHide");
+      await emitNativeKeyboard(page, "keyboardDidHide");
+    }
+    await page.evaluate(() => {
+      const viewport = globalThis.visualViewport!;
+      Reflect.deleteProperty(viewport, "height");
+      viewport.dispatchEvent(new Event("resize"));
+    });
+  }
+
+  test("keeps the QUORUM proposal wizard usable without posting", async ({
+    page,
+    context,
+    isMobile,
+  }, testInfo) => {
+    const surface = testInfo.project.name;
+    const native = surface.startsWith("capacitor-");
+    await hideNextDevOverlay(context);
+    const { dialog, create, sandbox, terms } = await openQuorumProposal(page);
+    const close = dialog.getByRole("button", {
+      name: "Close modal",
+      exact: true,
+    });
+    const next = dialog.getByRole("button", { name: "Next", exact: true });
+    const back = dialog.getByRole("button", { name: "Back", exact: true });
+    const progress = dialog.getByRole("progressbar");
+    const title = dialog.getByRole("textbox", { name: "Title", exact: true });
+    const summary = dialog.getByRole("textbox", {
+      name: "Summary",
+      exact: true,
+    });
+    const discard = page.getByRole("dialog", {
+      name: "Discard your changes?",
+      exact: true,
+    });
+    const keepEditing = discard.getByRole("button", {
+      name: "Keep editing",
+      exact: true,
+    });
+    const intro = dialog.getByText(/^QUORUM validates proposals/);
+
+    await expect(close).toHaveCSS("border-top-width", "0px");
+    await expect(
+      page.getByText("Create a New Drop", { exact: true })
+    ).toHaveCount(0);
+    await expect(back).toHaveCount(0);
+    await expect(progress).toHaveAttribute("aria-valuetext", "Step 1 of 5");
+    await expect(intro).toBeVisible();
+    await expect(next).toBeInViewport({ ratio: 1 });
+    if (!isMobile) {
+      const bounds = await dialog
+        .getByTestId("mobile-dialog-header")
+        .boundingBox();
+      expect(bounds?.width).toBeCloseTo(672, 0);
+    }
+    await expect
+      .poll(() =>
+        close.evaluate((button) => {
+          for (
+            let element = button.parentElement;
+            element;
+            element = element.parentElement
+          ) {
+            if (getComputedStyle(element).opacity !== "1") return false;
+          }
+          return true;
+        })
+      )
+      .toBe(true);
+    await page.screenshot({
+      path: testInfo.outputPath("quorum-proposal-first-step.png"),
+    });
+    await close.click();
+    await expect(dialog).toBeHidden();
+    await expect(discard).toBeHidden();
+    await create.click();
+
+    if (isMobile) await checkProposalKeyboard(page, dialog, native);
+    await title.fill("Proposal layout QA");
+    await summary.fill("Keep the proposal in the current draft.");
+
+    const keepDraft = async () => {
+      await expect(
+        discard.getByText("Unsaved changes will be lost.", { exact: true })
+      ).toBeVisible();
+      await keepEditing.click();
+      await expect(discard).toBeHidden();
+      await expect(summary).toHaveValue(
+        "Keep the proposal in the current draft."
+      );
+      await expect(next).toBeInViewport();
+    };
+
+    await close.click();
+    await keepDraft();
+    await page.keyboard.press("Escape");
+    await keepDraft();
+    if (isMobile)
+      await page.touchscreen.tap(page.viewportSize()!.width / 2, 24);
+    else await page.mouse.click(10, 10);
+    await keepDraft();
+
+    if (isMobile) {
+      await dialog.getByTestId("mobile-dialog-header").evaluate((header) => {
+        for (const [type, y] of [
+          ["touchstart", 12],
+          ["touchmove", 104],
+          ["touchend", 104],
+        ] as const) {
+          const event = new Event(type, { bubbles: true, cancelable: true });
+          Object.defineProperty(event, "touches", {
+            value: type === "touchend" ? [] : [{ clientX: 20, clientY: y }],
+          });
+          Object.defineProperty(event, "changedTouches", {
+            value: [{ clientX: 20, clientY: y }],
+          });
+          header.dispatchEvent(event);
+        }
+      });
+      await keepDraft();
+    }
+    if (surface === "capacitor-android-sim") {
+      const delivered = await page.evaluate(
+        () =>
+          !globalThis.dispatchEvent(
+            new CustomEvent("playwright:backButton", {
+              detail: { canGoBack: true },
+              cancelable: true,
+            })
+          )
+      );
+      expect(delivered).toBe(true);
+      await keepDraft();
+    }
+
+    for (const [index, title, field] of [
+      [2, "Problem & Solution", "Problem Statement"],
+      [3, "Working Spec", "Core features"],
+      [4, "Path & Priority", "Implementation Path"],
+      [5, "Success & Risks", "Observable outcome"],
+    ] as const) {
+      await next.click();
+      await expect(
+        dialog.getByRole("heading", { name: title, exact: true })
+      ).toBeVisible();
+      await expect(progress).toHaveAttribute(
+        "aria-valuetext",
+        `Step ${index} of 5`
+      );
+      await expect(
+        dialog.getByRole("textbox", { name: field, exact: true })
+      ).toBeVisible();
+      await expect(intro).toHaveCount(0);
+    }
+    await expect(back).toBeInViewport();
+    await expect(
+      dialog.getByRole("heading", { name: "Preview", exact: true })
+    ).toBeAttached();
+    await expect(
+      dialog.getByRole("heading", { name: "Proposal layout QA", exact: true })
+    ).toBeAttached();
+    const details = dialog.getByRole("button", { name: /^Show details/ });
+    await expect(details).toHaveAttribute("aria-expanded", "false");
+    await details.scrollIntoViewIfNeeded();
+    await expect(progress).toBeInViewport({ ratio: 1 });
+    await page.screenshot({
+      path: testInfo.outputPath("quorum-proposal-preview.png"),
+    });
+    await details.click();
+    await expect(
+      dialog.getByRole("button", { name: "Hide details", exact: true })
+    ).toHaveAttribute("aria-expanded", "true");
+    const submit = dialog.getByRole("button", {
+      name: "Submit Proposal",
+      exact: true,
+    });
+    const accept = dialog.getByRole("checkbox", {
+      name: "I agree to this decision’s terms.",
+      exact: true,
+    });
+    await expect(dialog.getByText(terms, { exact: true })).toBeAttached();
+    await expect(submit).toBeDisabled();
+    await accept.check();
+    await expect(submit).toBeEnabled();
+    await expect(submit).toBeInViewport();
+    await close.click();
+    await discard
+      .getByRole("button", { name: "Discard changes", exact: true })
+      .click();
+    await expect(dialog).toBeHidden();
+    await expect(create).toBeFocused();
+    await create.click();
+    await expect(progress).toHaveAttribute("aria-valuetext", "Step 1 of 5");
+    await expect(summary).toHaveValue("");
+    expect(sandbox.requests).toEqual([]);
+  });
+
+  test("keeps QUORUM fields above the iPhone browser keyboard", async ({
+    browser,
+    baseURL,
+  }, testInfo) => {
+    test.skip(
+      testInfo.project.name !== "capacitor-ios-sim",
+      "Uses the iPhone WebKit project without the native bridge."
+    );
+    const webContext = await browser.newContext({
+      ...devices["iPhone 14"],
+      ...(baseURL ? { baseURL } : {}),
+    });
+    try {
+      const page = await webContext.newPage();
+      const { dialog, sandbox } = await openQuorumProposal(page);
+      await checkProposalKeyboard(page, dialog, false);
+      expect(sandbox.requests).toEqual([]);
+    } finally {
+      await webContext.close();
+    }
+  });
 
   for (const { canSubmit, hasMine, version } of permissionLayouts) {
     test(`keeps approval header actions available at responsive widths (${version})`, async ({

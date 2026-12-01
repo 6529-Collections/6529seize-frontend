@@ -34,6 +34,7 @@ type MobileWrapperDialogProps = {
   readonly id?: string | undefined;
   readonly className?: string | undefined;
   readonly title?: string | undefined;
+  readonly eyebrow?: string | undefined;
   readonly subtitle?: string | undefined;
   readonly ariaLabel?: string | undefined;
   readonly isOpen: boolean;
@@ -73,6 +74,8 @@ type MobileWrapperDialogProps = {
   readonly mobileCloseButtonClassName?: string | undefined;
   readonly showDragHandle?: boolean | undefined;
   readonly enableDragToClose?: boolean | undefined;
+  /** Return false to restore the sheet after a swipe that needs confirmation. */
+  readonly onBeforeDragClose?: (() => boolean) | undefined;
   /**
    * Defaults to the shared in-sheet header close button. Disable only for an
    * intentional full-bleed surface that requires the shared floating control.
@@ -87,6 +90,8 @@ type MobileWrapperDialogProps = {
   readonly initialFocusRef?: RefObject<HTMLElement | null> | undefined;
   readonly backLabel?: string | undefined;
   readonly closeLabel?: string | undefined;
+  /** Allow the dialog's backdrop to receive clicks outside its panel. */
+  readonly closeOnBackdropClick?: boolean | undefined;
   readonly dismissible?: boolean | undefined;
   /** Keep header geometry while disabling dismissal during an async action. */
   readonly busy?: boolean | undefined;
@@ -387,6 +392,7 @@ export default function MobileWrapperDialog({
   id,
   className,
   title,
+  eyebrow,
   subtitle,
   ariaLabel,
   isOpen,
@@ -418,6 +424,7 @@ export default function MobileWrapperDialog({
   mobileCloseButtonClassName,
   showDragHandle,
   enableDragToClose,
+  onBeforeDragClose,
   showHeaderCloseButton = true,
   showCloseButton = true,
   showHeaderDivider,
@@ -429,6 +436,7 @@ export default function MobileWrapperDialog({
   initialFocusRef,
   backLabel,
   closeLabel,
+  closeOnBackdropClick = false,
   dismissible = true,
   busy = false,
   preserveFocusOnEscape = false,
@@ -477,6 +485,7 @@ export default function MobileWrapperDialog({
     enableDragToClose,
     tabletModal,
     onClose,
+    onBeforeDragClose,
     onExpand: canResize && !isExpanded ? expand : undefined,
     onAfterLeave,
   });
@@ -682,8 +691,13 @@ export default function MobileWrapperDialog({
           }}
         >
           <div
-            className="tw-absolute tw-inset-0 tw-overflow-hidden"
-            onClick={(e) => e.stopPropagation()}
+            className={clsx(
+              "tw-absolute tw-inset-0 tw-overflow-hidden",
+              closeOnBackdropClick && "tw-pointer-events-none"
+            )}
+            onClick={
+              closeOnBackdropClick ? undefined : (e) => e.stopPropagation()
+            }
           >
             <div
               ref={fitVisualViewport ? fitBrowserViewport : undefined}
@@ -750,6 +764,7 @@ export default function MobileWrapperDialog({
                           />
                           <MobileWrapperDialogHeader
                             title={title}
+                            eyebrow={eyebrow}
                             subtitle={subtitle}
                             showDesktopCloseButton={
                               showDesktopHeaderCloseButton

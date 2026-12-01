@@ -18,6 +18,7 @@ type MobileDialogDragOptions = {
   readonly enableDragToClose?: boolean | undefined;
   readonly tabletModal?: boolean | undefined;
   readonly onClose: () => void;
+  readonly onBeforeDragClose?: (() => boolean) | undefined;
   readonly onExpand?: (() => void) | undefined;
   readonly onAfterLeave?: (() => void) | undefined;
 };
@@ -119,6 +120,7 @@ export function useMobileDialogDrag({
   enableDragToClose,
   tabletModal,
   onClose,
+  onBeforeDragClose,
   onExpand,
   onAfterLeave,
 }: MobileDialogDragOptions) {
@@ -259,6 +261,10 @@ export function useMobileDialogDrag({
     }
 
     if (shouldCommitDrag(releasedOffset, startedAt)) {
+      if (onBeforeDragClose?.() === false) {
+        resetDrag();
+        return;
+      }
       setImmediateDragOffset(getDismissDragOffset());
       setIsDragging(false);
       dismissTimerRef.current = globalThis.setTimeout(() => {
@@ -275,6 +281,7 @@ export function useMobileDialogDrag({
     cancelScheduledDragFrame,
     getCurrentDragOffset,
     handleClose,
+    onBeforeDragClose,
     onExpand,
     resetDrag,
     setImmediateDragOffset,

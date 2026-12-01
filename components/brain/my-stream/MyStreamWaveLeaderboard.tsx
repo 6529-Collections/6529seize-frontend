@@ -662,6 +662,7 @@ const MyStreamWaveLeaderboard: React.FC<MyStreamWaveLeaderboardProps> = ({
               onCancel={closeCreateDrop}
               onSuccess={closeCreateDrop}
               onServerDropCreated={setReceiptDrop}
+              isModalContent
             />
           )}
 

@@ -11,6 +11,8 @@ The `waves.leaderboard` record covers phone action placement. Approval rules sit
 beside the first status row, and the footer holds the available create and My
 submissions actions. Rank and Curation group these actions above the view and
 sort controls, with Filters at the right on Curation waves.
+It also describes the QUORUM proposal sheet, pinned steps and navigation,
+proposal card preview, and discard confirmation.
 
 The Waves record covers touch pinning with the visible row button or a right
 swipe. Move below the threshold before release to cancel the swipe. The record
