@@ -2,15 +2,21 @@ import { apiUrl } from "@/services/api/api-endpoints";
 import type { DBResponse } from "@/entities/IDBResponse";
 import type { NFTLite } from "@/entities/INFT";
 import type { NextGenCollection } from "@/entities/INextgen";
+import type { ApiGradient } from "@/generated/models/ApiGradient";
 import { fetchAllPages, fetchUrl } from "@/services/6529api";
 import { commonApiFetch } from "@/services/api/common-api";
 import { toMemeLabNftLite } from "@/services/api/meme-lab-card";
 import { fetchAllMemeLabs } from "@/services/api/meme-labs";
 import { useEffect, useState } from "react";
 
+export type CollectionNft = Pick<
+  NFTLite | ApiGradient,
+  "id" | "contract" | "name" | "thumbnail"
+>;
+
 interface UseNFTCollectionsReturn {
   // Data
-  nfts: NFTLite[]; // Memes + MemeLab + Gradients
+  nfts: CollectionNft[]; // Memes + MemeLab + Gradients
   nextgenCollections: NextGenCollection[];
 
   // Loading state
@@ -23,7 +29,7 @@ export function useNFTCollections(initialCollections?: {
 }): UseNFTCollectionsReturn {
   const initialNfts = initialCollections?.nfts;
   const initialNextgenCollections = initialCollections?.nextgenCollections;
-  const [nfts, setNfts] = useState<NFTLite[]>(initialNfts ?? []);
+  const [nfts, setNfts] = useState<CollectionNft[]>(initialNfts ?? []);
   const [nextgenCollections, setNextgenCollections] = useState<
     NextGenCollection[]
   >(initialNextgenCollections || []);
@@ -41,8 +47,8 @@ export function useNFTCollections(initialCollections?: {
 
     const fetchCollection = async (
       collectionName: string,
-      request: () => Promise<NFTLite[]>
-    ): Promise<NFTLite[]> => {
+      request: () => Promise<CollectionNft[]>
+    ): Promise<CollectionNft[]> => {
       try {
         return await request();
       } catch (error) {
@@ -65,7 +71,9 @@ export function useNFTCollections(initialCollections?: {
           )
         ),
         fetchCollection("6529 Gradient", () =>
-          fetchAllPages<NFTLite>(apiUrl("/api/nfts/gradients?&page_size=101"))
+          fetchAllPages<ApiGradient>(
+            apiUrl("/api/nfts/gradients?&page_size=101")
+          )
         ),
       ]);
 

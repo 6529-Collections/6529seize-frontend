@@ -551,6 +551,8 @@ export * from '../models/ApiGlobalRepCategoryWaveContributorsPage';
 export * from '../models/ApiGlobalRepCategoryWaveOverview';
 export * from '../models/ApiGlobalRepCategoryWaveRef';
 export * from '../models/ApiGlobalRepCategoryWavesPage';
+export * from '../models/ApiGradient';
+export * from '../models/ApiGradientsPage';
 export * from '../models/ApiGroup';
 export * from '../models/ApiGroupBeneficiaryGrantMatchMode';
 export * from '../models/ApiGroupCicFilter';
@@ -1615,6 +1617,8 @@ import { ApiGlobalRepCategoryWaveContributorsPage } from '../models/ApiGlobalRep
 import { ApiGlobalRepCategoryWaveOverview } from '../models/ApiGlobalRepCategoryWaveOverview';
 import { ApiGlobalRepCategoryWaveRef } from '../models/ApiGlobalRepCategoryWaveRef';
 import { ApiGlobalRepCategoryWavesPage } from '../models/ApiGlobalRepCategoryWavesPage';
+import { ApiGradient      , ApiGradientTokenTypeEnum                                 } from '../models/ApiGradient';
+import { ApiGradientsPage } from '../models/ApiGradientsPage';
 import { ApiGroup } from '../models/ApiGroup';
 import { ApiGroupBeneficiaryGrantMatchMode } from '../models/ApiGroupBeneficiaryGrantMatchMode';
 import { ApiGroupCicFilter     } from '../models/ApiGroupCicFilter';
@@ -2281,6 +2285,7 @@ let enumsMap: Set<string> = new Set<string>([
     "ApiE2eeSubmitEntryRequestKindEnum",
     "ApiEulaVersion",
     "ApiFeedItemType",
+    "ApiGradientTokenTypeEnum",
     "ApiGroupBeneficiaryGrantMatchMode",
     "ApiGroupFilterDirection",
     "ApiGroupNftOwnershipMatchMode",
@@ -2962,6 +2967,8 @@ let typeMap: {[index: string]: any} = {
     "ApiGlobalRepCategoryWaveOverview": ApiGlobalRepCategoryWaveOverview,
     "ApiGlobalRepCategoryWaveRef": ApiGlobalRepCategoryWaveRef,
     "ApiGlobalRepCategoryWavesPage": ApiGlobalRepCategoryWavesPage,
+    "ApiGradient": ApiGradient,
+    "ApiGradientsPage": ApiGradientsPage,
     "ApiGroup": ApiGroup,
     "ApiGroupCicFilter": ApiGroupCicFilter,
     "ApiGroupDescription": ApiGroupDescription,

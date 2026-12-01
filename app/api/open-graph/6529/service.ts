@@ -11,6 +11,7 @@ import type {
   NextGenToken,
   NextGenTrait,
 } from "@/entities/INextgen";
+import type { ApiGradient } from "@/generated/models/ApiGradient";
 import type { ApiMemesExtendedData } from "@/generated/models/ApiMemesExtendedData";
 import type { ApiMemeLab } from "@/generated/models/ApiMemeLab";
 import { matchesDomainOrSubdomain } from "@/lib/url/domains";
@@ -361,7 +362,7 @@ async function fetchGradientPreview(
   requestUrl: URL,
   context?: ApiContext
 ): Promise<SeizeCollectionLinkPreview> {
-  const nft = await fetchFirstPageItem<NftRecord>(
+  const nft = await fetchFirstPageItem<ApiGradient>(
     "nfts/gradients",
     { id, page_size: 1 },
     context
