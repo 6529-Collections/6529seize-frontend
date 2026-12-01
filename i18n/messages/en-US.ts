@@ -610,6 +610,8 @@ const MEMES_SUBMISSION_MESSAGES = objectMessages("memes.submission", {
     "This device couldn’t save your draft. Keep this window open to continue editing.",
   "draft.removeFailed":
     "This device couldn’t remove the saved draft. Reopening the form will retry the cleanup.",
+  "draft.readFailed":
+    "This device couldn’t load your saved draft. Try again to continue without replacing it.",
   "agreement.changed":
     "The submission destination or terms changed. Review and agree again to continue. Your artwork draft has been kept.",
   "agreement.reviewRequired":

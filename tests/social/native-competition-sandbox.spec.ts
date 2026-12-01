@@ -4010,11 +4010,46 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
     await expect(keep).toBeHidden();
     await expect(title).toHaveValue("raft title");
 
+    await page.addInitScript(() => {
+      const runtime = globalThis as typeof globalThis & {
+        __playwrightBlockMemeDraftRead?: boolean;
+      };
+      runtime.__playwrightBlockMemeDraftRead = true;
+      const read = IDBObjectStore.prototype.get;
+      IDBObjectStore.prototype.get = function (
+        this: IDBObjectStore,
+        query: IDBValidKey | IDBKeyRange
+      ) {
+        if (
+          runtime.__playwrightBlockMemeDraftRead &&
+          typeof query === "string" &&
+          query.startsWith('["memes-submission-draft-v1"')
+        ) {
+          throw new DOMException("Draft read unavailable", "UnknownError");
+        }
+        return read.call(this, query);
+      };
+    });
     await page.reload({ waitUntil: "domcontentloaded" });
     await page.addStyleTag({
       content: "nextjs-portal { display: none !important; }",
     });
     await openSubmissionAction(page);
+    await expect(
+      modal.getByRole("alert").getByText(
+        "This device couldn’t load your saved draft. Try again to continue without replacing it.",
+        { exact: true }
+      )
+    ).toBeVisible();
+    await expect(title).toHaveCount(0);
+    await expect(agree).toHaveCount(0);
+    await page.evaluate(() => {
+      const runtime = globalThis as typeof globalThis & {
+        __playwrightBlockMemeDraftRead?: boolean;
+      };
+      runtime.__playwrightBlockMemeDraftRead = false;
+    });
+    await modal.getByRole("button", { name: "Try again", exact: true }).click();
     await expect(title).toHaveValue("raft title");
     const artwork = modal.getByRole("img", { name: "Artwork preview" });
     await expect(artwork).toBeVisible();

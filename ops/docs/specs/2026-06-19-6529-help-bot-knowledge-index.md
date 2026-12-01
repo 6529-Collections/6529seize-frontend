@@ -202,7 +202,8 @@ The `notifications.artist-artwork-alerts` record describes Artwork alerts in the
 
 The `waves.memes.submission-identity` record covers recovery of an unfinished
 new Meme Card draft on the same device, the discard confirmation, and clearing
-the draft after successful submission.
+the draft after successful submission. Artwork entry requires a connected profile;
+an unreadable saved draft offers retry without replacing the saved work.
 
 The `waves.artist-submissions-popup` record explains the artist activity icon,
 Active Submissions promise badges, and the distinction between reading a badge,

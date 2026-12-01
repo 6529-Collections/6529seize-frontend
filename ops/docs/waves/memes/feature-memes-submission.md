@@ -173,10 +173,15 @@ reached), select the header restriction control to see the reason, then use
 
 ## Saving and discarding a draft
 
+- Connect your wallet before entering artwork. Saved drafts stay separate for
+  each profile and decision.
 - Accepting the terms starts a draft. The browser or app saves it for the
   current profile and decision. Reopen the submission form on the same device to pick
   up your artwork and form fields after leaving the page or reloading. If the
   form says it couldn’t save your draft, keep the page open to continue editing.
+- If a saved draft cannot be loaded, select `Try again`. The form keeps the
+  saved work untouched and does not open an empty editor over it. You can also
+  close the window and reopen it to retry.
 - Closing an unfinished form asks `Discard your changes?`. Select
   `Keep editing` to return to the form or `Discard changes` to remove the
   draft. An untouched form closes immediately. A successful submission clears
