@@ -53,6 +53,8 @@ export interface CreateIo {
 export interface WorkExtras {
   readonly license?: { readonly spdxId: string; readonly text: StoredFile } | null | undefined;
   readonly preview?: StoredFile | null | undefined;
+  /** A preview was asked for but the browser could not make one from the art. */
+  readonly previewSkipped?: boolean | undefined;
 }
 
 /** The licence and preview parts of an item draft, from a run's extra files. */

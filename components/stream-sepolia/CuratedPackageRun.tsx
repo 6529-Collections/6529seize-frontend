@@ -185,7 +185,9 @@ function MintedSoFar({ context }: { readonly context: PackageRunContext }) {
   const locale = useBrowserLocale();
   const token = getStreamInstance().addresses.stream;
   const minted = context.runs.flatMap((run, index) => (run.tokenId === undefined ? [] : [{ index, tokenId: run.tokenId }]));
-  if (minted.length === 0 || minted.length === context.runs.length) return null;
+  // Shown until the run finishes (the done card then lists every work), also when every work
+  // is minted but a later step of one failed.
+  if (minted.length === 0) return null;
   return (
     <ul className="tw-m-0 tw-mt-3 tw-flex tw-list-none tw-flex-wrap tw-gap-x-4 tw-gap-y-1 tw-p-0 tw-text-sm">
       {minted.map((entry) => (

@@ -13,6 +13,7 @@ import "@/i18n/namespaces/stream-sepolia";
 
 import { sepoliaTxUrl } from "./format";
 import { markRunActive } from "./runInProgress";
+import { runStepList } from "./runStepList";
 import { TxStatus } from "./TxStatus";
 import { errorNameOf, sendStreamTx, StreamTxError, type TxRequest, type TxState } from "./sendStreamTx";
 import { useStreamWallet, WalletGate } from "./WalletGate";
@@ -83,61 +84,54 @@ export function StepRunner<Context>({
 
   const runAll = async (account: Address) => {
     setRunning(true);
-    // The groups that failed in this pass, and the first such failure to show at the end.
-    const broken = new Set<string>();
-    let firstFailure: { id: string; tx: TxState } | null = null;
-    try {
-      for (const step of steps) {
-        const status = statuses[step.id];
-        if (status === "done" || status === "skipped") continue;
-        if (step.group !== undefined && broken.has(step.group)) continue;
-        setStatuses((all) => ({ ...all, [step.id]: "running" }));
-        setCurrent({ id: step.id, tx: { phase: "idle" } });
-        const io: StepIo = {
+    const ioFor = (step: Step<Context>): StepIo => ({
+      account,
+      send: (request) =>
+        sendStreamTx({
           account,
-          send: (request) =>
-            sendStreamTx({
-              account,
-              request,
-              writeContractAsync: writeContractAsync as never,
-              onState: (tx) => {
-                if (tx.hash) {
-                  const hash = tx.hash;
-                  setHashes((all) =>
-                    (all[step.id] ?? []).includes(hash) ? all : { ...all, [step.id]: [...(all[step.id] ?? []), hash] }
-                  );
-                }
-                setCurrent({ id: step.id, tx });
-              },
-            }),
-          signTypedData: async (data) => {
-            setCurrent({ id: step.id, tx: { phase: "wallet" } });
-            // Signed by the run's account, never whichever account the wallet has selected now.
-            return signTypedDataAsync({ ...(data as object), account } as never);
+          request,
+          writeContractAsync: writeContractAsync as never,
+          onState: (tx) => {
+            if (tx.hash) {
+              const hash = tx.hash;
+              setHashes((all) => ((all[step.id] ?? []).includes(hash) ? all : { ...all, [step.id]: [...(all[step.id] ?? []), hash] }));
+            }
+            setCurrent({ id: step.id, tx });
           },
-        };
-        try {
-          const sent = await step.run(context, io);
-          setStatuses((all) => ({ ...all, [step.id]: sent === false ? "skipped" : "done" }));
-        } catch (error) {
+        }),
+      signTypedData: async (data) => {
+        setCurrent({ id: step.id, tx: { phase: "wallet" } });
+        // Signed by the run's account, never whichever account the wallet has selected now.
+        return signTypedDataAsync({ ...(data as object), account } as never);
+      },
+    });
+    const failureOf = (step: Step<Context>, error: unknown, previousHash?: Hex) => ({
+      id: step.id,
+      tx: {
+        phase: "error" as const,
+        hash: error instanceof StreamTxError ? error.hash : previousHash,
+        error: errorNameOf(error),
+      },
+    });
+    try {
+      const result = await runStepList(steps, {
+        isDone: (step) => statuses[step.id] === "done" || statuses[step.id] === "skipped",
+        onStart: (step) => {
+          setStatuses((all) => ({ ...all, [step.id]: "running" }));
+          setCurrent({ id: step.id, tx: { phase: "idle" } });
+        },
+        run: (step) => step.run(context, ioFor(step)),
+        onDone: (step, sent) => setStatuses((all) => ({ ...all, [step.id]: sent ? "done" : "skipped" })),
+        onFail: (step, error) => {
           setStatuses((all) => ({ ...all, [step.id]: "failed" }));
-          const failure = {
-            id: step.id,
-            tx: {
-              phase: "error" as const,
-              hash: error instanceof StreamTxError ? error.hash : undefined,
-              error: errorNameOf(error),
-            },
-          };
-          setCurrent((previous) => ({ ...failure, tx: { ...failure.tx, hash: failure.tx.hash ?? previous?.tx.hash } }));
-          // A wallet rejection stops everything: the person chose to stop.
-          if (step.group === undefined || failure.tx.error === "rejected") return;
-          broken.add(step.group);
-          firstFailure ??= failure;
-        }
-      }
-      if (firstFailure) {
-        setCurrent(firstFailure);
+          setCurrent((previous) => failureOf(step, error, previous?.tx.hash));
+        },
+      });
+      if (result.status !== "finished") {
+        // The failure that stopped the run, or the first group that failed. Steps that went
+        // through changed the chain: refresh so they show without a reload.
+        setCurrent((previous) => (result.status === "partial" ? failureOf(result.step, result.error) : previous));
+        await queryClient.invalidateQueries({ queryKey: [QueryKey.STREAM_SEPOLIA] });
         return;
       }
       setCurrent(null);

@@ -158,16 +158,16 @@ function CloseLine({ detail, view }: { readonly detail: EditionDetail; readonly 
       </>
     );
   }
-  return <p className="tw-m-0 tw-text-sm tw-text-iron-300">{t(locale, statusKey(view))}</p>;
+  return <p className="tw-m-0 tw-text-sm tw-text-iron-300">{t(locale, statusKey(view, detail.sale.bidCount === 0))}</p>;
 }
 
-function statusKey(view: EditionView): MessageKey {
+function statusKey(view: EditionView, noBids: boolean): MessageKey {
   if (view.screen === "closed") {
     return view.canSettle ? "streamSepolia.ed.status.closed" : "streamSepolia.ed.status.closedWaiting";
   }
   if (view.screen === "settling") return "streamSepolia.ed.status.settling";
   if (view.screen === "void") return "streamSepolia.ed.status.void";
-  return "streamSepolia.ed.status.settled";
+  return noBids ? "streamSepolia.ed.status.settledNoBids" : "streamSepolia.ed.status.settled";
 }
 
 
@@ -616,7 +616,7 @@ function SettleAction({ detail, view }: { readonly detail: EditionDetail; readon
             <TxAction
               fullWidth
               label={view.screen === "settling" ? t(locale, "streamSepolia.ed.continueSettle") : t(locale, "streamSepolia.ed.settle")}
-              description={t(locale, "streamSepolia.ed.settleHelp")}
+              description={t(locale, detail.sale.bidCount === 0 ? "streamSepolia.ed.settleHelpNoBids" : "streamSepolia.ed.settleHelp")}
               doneText={t(locale, "streamSepolia.ed.settleDone")}
               request={async () => {
                 if (!wallet.address) return null;

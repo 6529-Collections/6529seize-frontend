@@ -13,6 +13,7 @@ import type { SupportedLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import type { MessageKey } from "@/i18n/messages/en-US.complete";
 import "@/i18n/namespaces/stream-sepolia";
+import "@/i18n/namespaces/stream-sepolia-money";
 import { getStreamInstance } from "@/lib/stream/instances";
 import { CURRENCY_ETH, decodeStreamMint, ZERO_HASH } from "@/lib/stream/item";
 import { readMyActivity, type MyEditionBid, type MyOneOfOneBid } from "@/lib/stream/activity";
@@ -23,6 +24,8 @@ import { streamTx } from "@/lib/stream/streamTx";
 import { formatCount, formatEth, formatShare } from "./format";
 import { CARD, LABEL } from "./OneOfOnePanel";
 import { workHref } from "./StreamNav";
+import { SignRelease } from "./WorkMoney";
+import { AccountPanel } from "./AccountPanel";
 import { TxAction } from "./TxAction";
 import { useNow, usePendingStarts } from "./useStreamData";
 import { WorkTitle } from "./WorkTitle";
@@ -53,10 +56,13 @@ function bidState(bid: MyOneOfOneBid, now: number, locale: SupportedLocale): { t
   return { text: t(locale, "streamSepolia.me.lost"), tone: "tw-text-iron-500" };
 }
 
-function workStatus(sale: SaleSummary, locale: SupportedLocale): string {
+function workStatus(sale: SaleSummary, locale: SupportedLocale, now: number): string {
   // Sold means a buyer: an unsold sale can keep a withdrawn bid as its reserve.
   let base: string;
-  if (sale.state !== AUCTION_STATE.SETTLED) base = t(locale, "streamSepolia.me.onSale");
+  if (sale.state !== AUCTION_STATE.SETTLED) {
+    // An ended sale waits for anyone to finish it; it is no longer on sale.
+    base = t(locale, BigInt(now) >= sale.endTime ? "streamSepolia.card.ended" : "streamSepolia.me.onSale");
+  }
   else if (isZeroAddress(sale.bidder)) base = t(locale, "streamSepolia.card.unsold");
   else base = t(locale, "streamSepolia.card.sold", { amount: formatEth(sale.bid, locale) });
   if (!sale.edition) return base;
@@ -209,6 +215,14 @@ function VaultShares({ viewer }: { readonly viewer: Address }) {
               })
             }
           />
+          {share.releasable > 0n && getStreamInstance().naming.releaseDomain ? (
+            <details className="tw-text-sm">
+              <summary className="tw-cursor-pointer tw-text-iron-300">{t(locale, "streamSepolia.money.letAnotherSend")}</summary>
+              <div className="tw-mt-2">
+                <SignRelease payees={share.payees} index={share.index} recipient={viewer} />
+              </div>
+            </details>
+          ) : null}
         </li>
       ))}
     </Section>
@@ -277,6 +291,7 @@ function ActivityBody({ viewer }: { readonly viewer: Address }) {
       {empty ? <p className="tw-m-0 tw-text-sm tw-text-iron-400">{t(locale, "streamSepolia.me.empty")}</p> : null}
       <PendingPackages viewer={viewer} />
       <ConsentRequests viewer={viewer} />
+      <AccountPanel viewer={viewer} />
       <MyWaitingStarts viewer={viewer} />
       <EscrowLine viewer={viewer} />
       {oneOfOneBids.length > 0 ? (
@@ -307,7 +322,7 @@ function ActivityBody({ viewer }: { readonly viewer: Address }) {
               <Link href={workHref(sale)} className={LINK}>
                 <WorkTitle token={sale.token} tokenId={sale.tokenId} />
               </Link>
-              <span className="tw-tabular-nums tw-text-iron-300">{workStatus(sale, locale)}</span>
+              <span className="tw-tabular-nums tw-text-iron-300">{workStatus(sale, locale, now)}</span>
             </li>
           ))}
         </Section>

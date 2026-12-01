@@ -4,7 +4,7 @@
 import { encodeAbiParameters, getAddress, hexToBytes, toHex, type Address, type Hex } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 
-import { isContractSignature } from "@/lib/stream/createErrors";
+import { assertSignedBy, isContractSignature } from "@/lib/stream/createErrors";
 import { consentTypedData } from "@/lib/stream/independent";
 import { signIndependentConsent } from "@/lib/stream/independentConsent";
 import {
@@ -176,6 +176,10 @@ describe("findConsentRequests", () => {
           return Promise.resolve({ status: 1, artistId: listings[(args[0] as string).toLowerCase()] ?? 0n });
         case "artistIdOf":
           return Promise.resolve(0n);
+        case "activeAuthorityOf":
+          return Promise.resolve(lead.address);
+        case "name":
+          return Promise.resolve("Studio Hours");
         default:
           return Promise.reject(new Error(`unexpected read ${functionName}`));
       }
@@ -185,9 +189,9 @@ describe("findConsentRequests", () => {
   it("carries each contract's approved rate, one request per contract", async () => {
     chain({ [TOKEN.toLowerCase()]: LEAD_ID, [OTHER_TOKEN.toLowerCase()]: LEAD_ID });
     const requests = await findConsentRequests(first.address);
-    expect(requests.map((request) => [request.token, request.royaltyRate])).toEqual([
-      [TOKEN, RATE],
-      [OTHER_TOKEN, 7_500],
+    expect(requests.map((request) => [request.token, request.royaltyRate, request.contractName])).toEqual([
+      [TOKEN, RATE, "Studio Hours"],
+      [OTHER_TOKEN, 7_500, "Studio Hours"],
     ]);
   });
 
@@ -207,5 +211,15 @@ describe("findConsentRequests", () => {
       call.functionName === "read" && call.args[0] === `0x${"c1".repeat(32)}` ? Promise.resolve(toHex(consent)) : read(call)
     );
     await expect(findConsentRequests(first.address)).resolves.toEqual([]);
+  });
+});
+
+describe("assertSignedBy", () => {
+  it("refuses a signature in a form the contracts refuse, before anything is sent", async () => {
+    const typedData = consentTypedData(independentConsentWhat(itemHash, RATE), TOKEN);
+    const good = await signConsent(first);
+    await expect(assertSignedBy({ ...typedData, signature: good } as never, first.address)).resolves.toBeUndefined();
+    await expect(assertSignedBy({ ...typedData, signature: withLowV(good) } as never, first.address)).rejects.toMatchObject({ errorName: "badSignature" });
+    await expect(assertSignedBy({ ...typedData, signature: good } as never, second.address)).rejects.toMatchObject({ errorName: "wrongSigner" });
   });
 });

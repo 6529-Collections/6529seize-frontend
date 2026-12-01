@@ -52,6 +52,8 @@ interface WorkRecord {
   readonly name: string;
   readonly description: string;
   readonly artist: string;
+  /** Credited collaborators' addresses, after the lead. */
+  readonly collaborators?: readonly string[] | undefined;
   readonly year: number;
 }
 
@@ -61,7 +63,8 @@ export function recordBytes(record: WorkRecord): Uint8Array {
     JSON.stringify({
       name: record.name,
       description: record.description,
-      artists: [record.artist],
+      // The lead first, then each credited collaborator by address.
+      artists: [record.artist, ...(record.collaborators ?? [])],
       year: record.year,
     })
   );

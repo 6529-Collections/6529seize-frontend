@@ -220,7 +220,10 @@ function ConsentCard({ start }: { readonly start: ConsentRequest }) {
         <dt className="tw-text-iron-400">{t(locale, "streamSepolia.pending.royalty")}</dt>
         <dd className="tw-m-0 tw-font-semibold tw-text-iron-100">{formatShare(start.royaltyRate / 1_000, locale)}</dd>
         <dt className="tw-text-iron-400">{t(locale, "streamSepolia.pending.contract")}</dt>
-        <dd className="tw-m-0 tw-break-all tw-font-mono tw-text-xs tw-text-iron-200">{start.token}</dd>
+        <dd className="tw-m-0 tw-min-w-0 tw-text-iron-200">
+          {start.contractName ? <span className="tw-block tw-font-semibold">{start.contractName}</span> : null}
+          <span className="tw-block tw-break-all tw-font-mono tw-text-xs">{start.token}</span>
+        </dd>
       </dl>
       <div className="tw-mt-4">
         <StepRunner steps={steps} context={context} startLabel={t(locale, "streamSepolia.pending.consent")} />
@@ -237,6 +240,13 @@ export function ConsentRequests({ viewer }: { readonly viewer: Address }) {
     queryFn: () => findConsentRequests(viewer),
     refetchInterval: 30_000,
   });
+  if (requests.isError && !requests.data) {
+    return (
+      <p role="alert" className="tw-m-0 tw-text-sm tw-text-red">
+        {t(locale, "streamSepolia.pending.consentLoadError")}
+      </p>
+    );
+  }
   if (!requests.data || requests.data.length === 0) return null;
   return (
     <section aria-labelledby="stream-consent-requests" className="tw-flex tw-flex-col tw-gap-3">
