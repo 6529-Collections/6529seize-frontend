@@ -66,6 +66,7 @@ export default function MobileNavigationView({
   pageKey,
   guardDrafts = true,
   springMotion = false,
+  manageHistory = true,
   isOpen = true,
   onAfterLeave,
   formSize = "compact",
@@ -74,6 +75,8 @@ export default function MobileNavigationView({
   readonly onAfterLeave?: (() => void) | undefined;
   readonly formSize?: "compact" | "tall";
   readonly guardDrafts?: boolean;
+  /** Omit a separate browser history entry when the parent owns dismissal. */
+  readonly manageHistory?: boolean;
   readonly springMotion?: boolean;
   readonly title: string;
   readonly onBack: () => void;
@@ -90,7 +93,7 @@ export default function MobileNavigationView({
     guard,
     pendingLeave,
     setPendingLeave,
-  } = useMobilePageState(guardDrafts);
+  } = useMobilePageState(guardDrafts, springMotion);
   const registerBackGuard = useWaveInformation()?.registerBackGuard;
   useEffect(
     () =>
@@ -108,7 +111,7 @@ export default function MobileNavigationView({
     return true;
   };
   useMobileFormHistory(
-    isOpen && (presentation === "form" || parentPage !== null),
+    manageHistory && isOpen && (presentation === "form" || parentPage !== null),
     requestBack
   );
   const isPresent = useIsPresent();
