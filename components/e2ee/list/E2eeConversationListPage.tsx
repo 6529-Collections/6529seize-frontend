@@ -244,7 +244,7 @@ export function E2eeConversationListPage() {
         ) : null
       }
     >
-      <E2eeRouteGate>
+      <E2eeRouteGate phoneSetup={phone}>
         {(e2ee) => (
           <div
             className={`tw-flex tw-w-full tw-flex-col tw-gap-3 tw-py-4 ${phone ? "" : "tw-px-2 sm:tw-px-4"}`}

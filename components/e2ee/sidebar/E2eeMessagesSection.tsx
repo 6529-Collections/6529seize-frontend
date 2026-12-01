@@ -38,6 +38,7 @@ interface SectionData {
   /** On Messages itself: chats opened here return here. */
   readonly onMessages: boolean;
   readonly hasList: boolean;
+  readonly needsSetup: boolean;
 }
 
 function CollapsedSection({ data }: { readonly data: SectionData }) {
@@ -82,6 +83,10 @@ function EntryLink({
   const stateClass = data.onEncryptedList
     ? "tw-bg-iron-900 tw-text-iron-50"
     : "tw-text-iron-300 desktop-hover:hover:tw-bg-iron-900/60";
+  const entryHint =
+    phone && data.onMessages && data.needsSetup
+      ? "e2ee.deviceStatus.enableEncryption"
+      : "e2ee.list.entryHint";
   return (
     <Link
       href={getEncryptedMessagesRoute()}
@@ -94,7 +99,7 @@ function EntryLink({
         </span>
         {data.hasList ? null : (
           <span className="tw-text-xs tw-text-iron-500">
-            {t(locale, "e2ee.list.entryHint")}
+            {t(locale, entryHint)}
           </span>
         )}
       </span>
@@ -192,6 +197,11 @@ export function E2eeMessagesSection({
     onEncryptedList: pathname === getEncryptedMessagesRoute(),
     onMessages: pathname === getMessagesBaseRoute(false),
     hasList: status === "ready" && conversations.length > 0,
+    needsSetup:
+      status === "idle" ||
+      status === "needs-enrollment" ||
+      status === "enrolling" ||
+      status === "device-limit",
   };
 
   return collapsed ? (

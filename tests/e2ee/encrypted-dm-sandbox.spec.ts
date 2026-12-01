@@ -26,6 +26,7 @@ import {
   conversationListRow,
   enroll,
   enrollButton,
+  enrollmentHeading,
   ENCRYPTED_ROUTE,
   expectEnrollmentCard,
   expectMessage,
@@ -38,6 +39,11 @@ import {
   sendMessage,
   startChat,
 } from "../support/e2ee/e2eeUi";
+import {
+  e2eeExactMessages,
+  e2eeMessage,
+  NO_BACKUP_WARNING_APP,
+} from "../support/e2ee/e2eeCopy";
 
 import {
   installSurfaceSimulation,
@@ -445,7 +451,61 @@ test.describe("Encrypted DMs @medium @local-only @e2ee", () => {
     await context.route("https://rpc.walletconnect.org/**", (route) =>
       route.fulfill({ status: 400, json: { error: "Fixture RPC unavailable" } })
     );
-    await expectEnrollmentCard(page, { app: true });
+    await gotoPath(page, "/messages");
+    const setupEntry = page.getByRole("link", {
+      name: /^Encrypted messages\b/u,
+    });
+    await expect(setupEntry).toContainText(
+      e2eeMessage("e2ee.deviceStatus.enableEncryption"),
+      { timeout: E2EE_UI_TIMEOUT_MS }
+    );
+    await setupEntry.tap();
+    const setup = page.getByRole("region", {
+      name: e2eeExactMessages(
+        "e2ee.deviceStatus.enableBoth",
+        "e2ee.deviceStatus.enableEncryption"
+      ),
+    });
+    await expect(
+      setup.getByText(NO_BACKUP_WARNING_APP, { exact: true })
+    ).toBeVisible({ timeout: E2EE_UI_TIMEOUT_MS });
+    const title = enrollmentHeading(page);
+    await expect(title).toHaveCSS("font-size", "22px");
+    await expect(title).toHaveCSS("line-height", "28px");
+
+    await page.setViewportSize({ width: 320, height: 560 });
+    const body = title.locator("..");
+    const sign = enrollButton(page);
+    await expect(sign).toBeEnabled({ timeout: E2EE_UI_TIMEOUT_MS });
+    await expect
+      .poll(() =>
+        body.evaluate((node) => node.scrollHeight > node.clientHeight)
+      )
+      .toBe(true);
+    const dock = page.getByRole("navigation", { name: "Primary navigation" });
+    await expect(dock).toBeVisible();
+    await expect
+      .poll(async () => {
+        const [action, navigation] = await Promise.all([
+          sign.boundingBox(),
+          dock.boundingBox(),
+        ]);
+        return action && navigation && action.y + action.height <= navigation.y;
+      })
+      .toBe(true);
+    const beforeScroll = await sign.boundingBox();
+    expect(beforeScroll?.x).toBe(16);
+    expect(beforeScroll?.width).toBe(288);
+    await body.evaluate((node) => {
+      node.scrollTop = node.scrollHeight;
+    });
+    await expect
+      .poll(() => body.evaluate((node) => node.scrollTop))
+      .toBeGreaterThan(0);
+    await expect
+      .poll(async () => (await sign.boundingBox())?.y)
+      .toBe(beforeScroll?.y);
+    await page.setViewportSize({ width: 412, height: 840 });
 
     const keyPackages = Promise.withResolvers<void>();
     const firstInbox = Promise.withResolvers<void>();
