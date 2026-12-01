@@ -4,9 +4,7 @@ const SIZE_CLASSES = {
   xs: "tw-size-6 tw-text-[10px]",
   duo: "tw-size-7 tw-text-[11px]",
   sm: "tw-size-8 tw-text-xs",
-  header: "tw-size-9 tw-text-sm",
   md: "tw-size-10 tw-text-sm",
-  phoneRow: "tw-size-12 tw-text-sm",
   lg: "tw-size-14 tw-text-lg",
 } as const;
 

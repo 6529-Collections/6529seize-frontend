@@ -92,7 +92,7 @@ const getRowPresentationClasses = (
   }
 
   return {
-    avatarSizeClasses: phoneMessageRow ? "tw-size-12" : "tw-size-8",
+    avatarSizeClasses: "tw-size-8",
     activeRingClasses:
       "tw-ring-1 tw-ring-offset-2 tw-ring-offset-iron-900 tw-ring-primary-400",
     dropBadgeClasses:

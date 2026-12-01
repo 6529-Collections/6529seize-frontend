@@ -77,10 +77,10 @@ export function E2eeConversationHeader({
     <E2eeAvatar
       pfp={peer?.pfp ?? null}
       name={peer?.handle ?? title}
-      size={phone ? "header" : "md"}
+      size="md"
     />
   ) : (
-    <E2eeAvatarStack people={others} max={3} size={phone ? "xs" : "sm"} />
+    <E2eeAvatarStack people={others} max={3} size="sm" />
   );
   const members =
     conversation.kind === "group" || unpaired ? (

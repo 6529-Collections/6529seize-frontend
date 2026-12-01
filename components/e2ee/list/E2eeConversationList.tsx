@@ -55,12 +55,10 @@ function ConversationAvatar({
   conversation,
   selfProfileId,
   title,
-  phone = false,
 }: {
   readonly conversation: E2eeConversation;
   readonly selfProfileId: string | null;
   readonly title: string;
-  readonly phone?: boolean;
 }) {
   const peer = getDmPeer(conversation, selfProfileId);
   if (
@@ -71,7 +69,7 @@ function ConversationAvatar({
       <E2eeAvatar
         pfp={peer?.pfp ?? null}
         name={peer?.handle ?? title}
-        size={phone ? "phoneRow" : "md"}
+        size="md"
       />
     );
   }
@@ -82,12 +80,12 @@ function ConversationAvatar({
       pfp: member.pfp,
       name: member.handle ?? title,
     }));
-  // Two overlapping faces use the same slot as a DM avatar.
+  // Two overlapping faces in the same 40 px slot as a DM avatar, so titles align.
   const [first, second] = people;
   return (
     <span
       aria-hidden="true"
-      className={`tw-relative tw-inline-flex tw-flex-shrink-0 ${phone ? "tw-size-12" : "tw-size-10"}`}
+      className="tw-relative tw-inline-flex tw-size-10 tw-flex-shrink-0"
     >
       {first ? (
         <span className="tw-absolute tw-left-0 tw-top-0 tw-flex">
@@ -411,7 +409,7 @@ function E2eeConversationRow({
         }
         className={clsx(
           "tw-flex tw-min-w-0 tw-flex-1 tw-items-center tw-gap-3 tw-text-inherit tw-no-underline before:tw-absolute before:tw-inset-0 before:tw-z-[5] before:tw-content-[''] focus-visible:tw-outline-none focus-visible:before:tw-ring-2 focus-visible:before:tw-ring-inset focus-visible:before:tw-ring-primary-400",
-          phone ? "tw-py-2.5" : "tw-py-2 before:tw-rounded-lg",
+          phone ? "tw-min-h-[68px] tw-py-2.5" : "tw-py-2 before:tw-rounded-lg",
           (isApp || phone) && "active:before:tw-bg-white/[0.08]"
         )}
       >
@@ -419,7 +417,6 @@ function E2eeConversationRow({
           conversation={conversation}
           selfProfileId={selfProfileId}
           title={title}
-          phone={phone}
         />
         <span className="tw-flex tw-min-w-0 tw-flex-1 tw-flex-col">
           <span

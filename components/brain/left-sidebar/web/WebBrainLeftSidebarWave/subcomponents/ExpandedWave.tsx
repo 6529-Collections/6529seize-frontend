@@ -103,8 +103,6 @@ export const ExpandedWave = ({
       ? latestDropTimestamp
       : null;
   const isChildRow = depth === 1;
-  let avatarSize: "default" | "sm" | "phoneRow" = isChildRow ? "sm" : "default";
-  if (phoneMessageRow) avatarSize = "phoneRow";
   const shouldShowPinButton = showPin && depth === 0;
   const hasSummaryScore = hasWaveTrustSummaryScore(wave.waveScore);
   const shouldShowDropTime = presentLatestDropTimestamp !== null;
@@ -227,7 +225,7 @@ export const ExpandedWave = ({
               isDropWave={isDropWave}
               showNewDropsBadge={!isActive && haveNewDrops}
               wave={wave}
-              size={avatarSize}
+              size={isChildRow ? "sm" : "default"}
             />
             {hasUnreadSubwaves && !canExpand && (
               <span

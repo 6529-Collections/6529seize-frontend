@@ -11,7 +11,7 @@ interface WaveAvatarProps {
   readonly showNewDropsBadge: boolean;
   readonly showUnreadDropsBadge?: boolean | undefined;
   readonly wave: MinimalWave;
-  readonly size?: "default" | "sm" | "lg" | "phoneRow" | undefined;
+  readonly size?: "default" | "sm" | "lg" | undefined;
 }
 
 const DropIcon = ({ className }: { readonly className: string }) => (
@@ -91,10 +91,7 @@ export const WaveAvatar = ({
     rawCount > MAX_DISPLAY_COUNT ? `${MAX_DISPLAY_COUNT}+` : rawCount;
   const isSmall = size === "sm";
   const isLarge = size === "lg";
-  const avatarSizeClasses =
-    size === "phoneRow"
-      ? "tw-size-12"
-      : getAvatarSizeClasses({ isLarge, isSmall });
+  const avatarSizeClasses = getAvatarSizeClasses({ isLarge, isSmall });
   const activeRingClasses = isSmall
     ? "tw-opacity-100 tw-ring-1 tw-ring-white/30 tw-ring-offset-1 tw-ring-offset-iron-950"
     : "tw-opacity-100 tw-ring-1 tw-ring-white/30 tw-ring-offset-2 tw-ring-offset-iron-950";
