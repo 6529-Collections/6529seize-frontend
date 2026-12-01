@@ -1,10 +1,10 @@
 import { shouldShowNextMintInLatestDrop } from "@/helpers/mint-visibility.helpers";
-import type { ApiMemesExtendedData } from "@/generated/models/ApiMemesExtendedData";
 import type { NowMintingStatus } from "@/hooks/useNowMintingStatus";
 import type { ApiDropV2View } from "@/services/api/drop-v2-view.types";
+import type { LatestMeme } from "@/services/api/memes-latest";
 
 export type HomeDropSelection =
-  | { readonly kind: "latest"; readonly nft: ApiMemesExtendedData }
+  | { readonly kind: "latest"; readonly nft: LatestMeme }
   | {
       readonly kind: "next";
       readonly mintNumber: number;
@@ -68,7 +68,7 @@ export function resolveHomeDrop({
   isMintCompleteAndGraceElapsed,
   hasRefreshedWinner,
 }: {
-  readonly nft: ApiMemesExtendedData;
+  readonly nft: LatestMeme;
   readonly nextMint: ApiDropV2View | null;
   readonly resolvedDrop: HomeDropSelection | null;
   readonly hasServerSelection: boolean;
