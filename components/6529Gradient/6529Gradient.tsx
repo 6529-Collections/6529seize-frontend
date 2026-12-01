@@ -14,11 +14,14 @@ import { apiUrl } from "@/services/api/api-endpoints";
 import { GRADIENT_CONTRACT } from "@/constants/constants";
 import { useSetTitle } from "@/contexts/TitleContext";
 import { SortDirection } from "@/entities/ISort";
-import type { ApiGradient } from "@/generated/models/ApiGradient";
 import { areEqualAddresses, numberWithCommas } from "@/helpers/Helpers";
 import { t } from "@/i18n/messages";
 import { fetchAllPages } from "@/services/6529api";
-import { type GradientNft, toGradientNft } from "@/services/api/gradients";
+import {
+  type GradientJson,
+  type GradientNft,
+  toGradientNft,
+} from "@/services/api/gradients";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -72,7 +75,7 @@ export default function GradientsComponent() {
     let isMounted = true;
 
     const url = apiUrl("/api/nfts/gradients?page_size=101");
-    fetchAllPages<ApiGradient>(url)
+    fetchAllPages<GradientJson>(url)
       .then((raw) => {
         if (!isMounted) {
           return;

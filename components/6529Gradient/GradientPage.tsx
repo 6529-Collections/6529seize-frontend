@@ -29,7 +29,6 @@ import { apiUrl } from "@/services/api/api-endpoints";
 import { GRADIENT_CONTRACT } from "@/constants/constants";
 import { useSetTitle } from "@/contexts/TitleContext";
 import { CollectedCollectionType } from "@/entities/IProfile";
-import type { ApiGradientsPage } from "@/generated/models/ApiGradientsPage";
 import {
   areEqualAddresses,
   numberWithCommas,
@@ -46,7 +45,11 @@ import useDeviceInfo from "@/hooks/useDeviceInfo";
 import { useIdentity } from "@/hooks/useIdentity";
 import { t } from "@/i18n/messages";
 import { fetchUrl } from "@/services/6529api";
-import { type GradientNft, toGradientNft } from "@/services/api/gradients";
+import {
+  type GradientNft,
+  type GradientsPageJson,
+  toGradientNft,
+} from "@/services/api/gradients";
 import { ContractType } from "@/types/enums";
 import { ArrowLeftIcon } from "@heroicons/react/20/solid";
 import { ArrowTopRightOnSquareIcon } from "@heroicons/react/24/outline";
@@ -462,7 +465,7 @@ export default function GradientPageComponent({
         return;
       }
       try {
-        const response = await fetchUrl<ApiGradientsPage>(url, {
+        const response = await fetchUrl<GradientsPageJson>(url, {
           ...(signal !== undefined ? { signal: signal } : {}),
         });
         const combined = [...mynfts, ...response.data.map(toGradientNft)];

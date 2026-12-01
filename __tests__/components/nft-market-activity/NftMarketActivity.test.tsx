@@ -1,6 +1,10 @@
 import NftMarketActivity from "@/components/nft-market-activity/NftMarketActivity";
 import { getNextGenImageUrl } from "@/components/nextGen/collections/nextgenToken/NextGenTokenImage";
-import { MEMES_CONTRACT, NEXTGEN_CONTRACT } from "@/constants/constants";
+import {
+  GRADIENT_CONTRACT,
+  MEMES_CONTRACT,
+  NEXTGEN_CONTRACT,
+} from "@/constants/constants";
 import { useNFTCollections } from "@/hooks/useNFTCollections";
 import { commonApiFetch } from "@/services/api/common-api";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -162,6 +166,34 @@ describe("NftMarketActivity", () => {
       "href",
       `https://etherscan.io/tx/0x${"a".repeat(64)}`
     );
+  });
+
+  it("uses the collection label and omits the thumbnail for null Gradient metadata", async () => {
+    mockCollections.mockReturnValue({
+      nfts: [
+        { id: 7, contract: GRADIENT_CONTRACT, name: null, thumbnail: null },
+      ],
+      nextgenCollections: [],
+      loading: false,
+    });
+    mockFetch.mockResolvedValueOnce({
+      data: [
+        marketEvent({
+          contract: GRADIENT_CONTRACT,
+          collection_slug: "6529-gradient",
+        }),
+      ],
+      next: null,
+      market_history_started_at: null,
+      notes: [],
+    });
+
+    renderFeed({ contract: GRADIENT_CONTRACT });
+
+    expect(
+      await screen.findByRole("link", { name: "6529 Gradient", exact: true })
+    ).toHaveAttribute("href", "/6529-gradient/7");
+    expect(screen.queryByAltText(/^$/)).not.toBeInTheDocument();
   });
 
   it("localizes unknown actions and keeps exact prices and invalid dates safe", async () => {

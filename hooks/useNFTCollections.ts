@@ -71,7 +71,7 @@ export function useNFTCollections(initialCollections?: {
           )
         ),
         fetchCollection("6529 Gradient", () =>
-          fetchAllPages<ApiGradient>(
+          fetchAllPages<CollectionNft>(
             apiUrl("/api/nfts/gradients?&page_size=101")
           )
         ),
