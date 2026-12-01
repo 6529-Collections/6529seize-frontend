@@ -14,13 +14,17 @@ import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useChainIdentityActive } from "@/hooks/useIdentityMovePhase";
 import { formatDate, formatInteger } from "@/i18n/format";
 import type { SupportedLocale } from "@/i18n/locales";
-import { t } from "@/i18n/messages";
+import { t, type MessageKey } from "@/i18n/messages";
 import "@/i18n/namespaces/chain-identity";
 import type { ChainIdentity } from "@/lib/chain-identity/gateway";
 import {
   getIdentityFreezeAtMs,
   getIdentitySwitchOnMs,
 } from "@/lib/identity-move/schedule";
+import {
+  moneyRulesOf,
+  type ChainMoneyRules,
+} from "@/lib/chain-identity/feePayer";
 import { formatFake6529 } from "./chainAmount";
 import { ChainSection, shortHex } from "./chainIdentityUi";
 import ChainIdentityCreate from "./ChainIdentityCreate";
@@ -30,7 +34,30 @@ import ChainIdentityProfile from "./ChainIdentityProfile";
 import ChainIdentitySession from "./ChainIdentitySession";
 import ChainIdentityWallets from "./ChainIdentityWallets";
 import ChainJoinRequests from "./ChainJoinRequests";
+import { ChainRuleVersionContext } from "./chainRuleVersion";
 import { useChainIdentityData } from "./useChainIdentityData";
+
+/**
+ * What the two balances are for, by the chain's fee rules. While identities
+ * hold money each pays its own changes. After that, what is left on the
+ * identity pays only when it covers the whole fee, otherwise the signing
+ * wallet does; a wallet with no identity pays for creating one and for its
+ * own delegations either way. Nothing is said while the rules are unknown.
+ */
+const BALANCE_HINTS: Record<
+  ChainMoneyRules,
+  { readonly identity: MessageKey | null; readonly wallet: MessageKey | null }
+> = {
+  identity: {
+    identity: "chainIdentity.summary.identityBalanceHint",
+    wallet: "chainIdentity.summary.walletBalanceHint",
+  },
+  wallets: {
+    identity: "chainIdentity.summary.identityLeftoverHint",
+    wallet: "chainIdentity.summary.walletPaysHint",
+  },
+  unknown: { identity: null, wallet: null },
+};
 
 function SummaryRow({
   label,
@@ -39,7 +66,7 @@ function SummaryRow({
 }: {
   readonly label: string;
   readonly value: string;
-  readonly hint?: string;
+  readonly hint?: string | undefined;
 }) {
   return (
     <div className="tw-min-w-0">
@@ -119,8 +146,12 @@ export default function ChainIdentityPage() {
   const { seizeConnect } = useSeizeConnectContext();
   const wallet = address;
   const active = useChainIdentityActive();
-  const { identity, ops, balances, given, session, refresh } =
+  const { identity, ops, ruleVersion, balances, given, session, refresh } =
     useChainIdentityData(active ? wallet : undefined);
+  const rules = moneyRulesOf(ruleVersion);
+  const hints = BALANCE_HINTS[rules];
+  const hint = (key: MessageKey | null) =>
+    key === null ? undefined : t(locale, key);
 
   // Stable, so effects that refresh after a change run once per change.
   const changed = useCallback(() => {
@@ -209,7 +240,7 @@ export default function ChainIdentityPage() {
           amount: formatFake6529(locale, value),
         });
 
-  return (
+  const page = (
     <main className={NETWORK_REFERENCE_PAGE_CLASSES}>
       {header}
       <div className="tw-max-w-4xl tw-space-y-4">
@@ -242,14 +273,19 @@ export default function ChainIdentityPage() {
                 <SummaryRow
                   label={t(locale, "chainIdentity.summary.identityBalance")}
                   value={amount(balances.data?.identity)}
-                  hint={t(locale, "chainIdentity.summary.identityBalanceHint")}
+                  hint={hint(hints.identity)}
                 />
               </>
             )}
             <SummaryRow
               label={t(locale, "chainIdentity.summary.walletBalance")}
               value={amount(balances.data?.wallet)}
-              hint={t(locale, "chainIdentity.summary.walletBalanceHint")}
+              hint={hint(
+                // A wallet with no identity has no leftover to mention.
+                !current && rules !== "identity"
+                  ? "chainIdentity.summary.walletNoIdentityHint"
+                  : hints.wallet
+              )}
             />
           </dl>
         </ChainSection>
@@ -269,6 +305,7 @@ export default function ChainIdentityPage() {
           currencyAsset={ops.data.currencyAsset}
           walletBalance={balances.data?.wallet ?? null}
           identityBalance={balances.data?.identity ?? null}
+          ruleVersion={ruleVersion}
           onChanged={changed}
         />
 
@@ -327,5 +364,11 @@ export default function ChainIdentityPage() {
         )}
       </div>
     </main>
+  );
+  // Fee lines in every section below follow the chain's rule version.
+  return (
+    <ChainRuleVersionContext value={ruleVersion}>
+      {page}
+    </ChainRuleVersionContext>
   );
 }

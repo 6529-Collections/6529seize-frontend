@@ -5,9 +5,19 @@ import Button from "@/components/utils/button/Button";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/chain-identity";
+import { confirmFeeLine } from "@/lib/chain-identity/feePayer";
 import { formatFake6529 } from "./chainAmount";
 import { chainFailureText, isFeeShortfall } from "./chainErrorMessage";
+import { shortHex } from "./chainIdentityUi";
+import { useChainRuleVersion } from "./chainRuleVersion";
 import type { ChainActionState } from "./useChainAction";
+
+const CONFIRM_FEE_COPY = {
+  identity: "chainIdentity.action.confirmIdentity",
+  wallet: "chainIdentity.action.confirmWallet",
+  otherWallet: "chainIdentity.action.confirmOtherWallet",
+  unnamed: "chainIdentity.action.confirmFee",
+} as const;
 
 /**
  * Where a change stands: the fee to confirm, the wallet prompt, the wait for
@@ -25,7 +35,10 @@ export default function ChainActionStatus({
   readonly onCancel: () => void;
   /** What the change does that the person should know before signing. */
   readonly note?: string | undefined;
-  /** The fee line, when the payer isn't this wallet or its identity. */
+  /**
+   * The fee line when an identity other than this wallet's pays it; used
+   * only while that identity is the payer.
+   */
   readonly feeText?: ((amount: string) => string) | undefined;
 }) {
   // One live region, present from the first render, so each step is read out.
@@ -56,6 +69,7 @@ function ChainActionStatusContent({
   readonly feeText?: ((amount: string) => string) | undefined;
 }) {
   const locale = useBrowserLocale();
+  const ruleVersion = useChainRuleVersion();
 
   if (state.kind === "idle") {
     return null;
@@ -63,15 +77,18 @@ function ChainActionStatusContent({
 
   if (state.kind === "confirm") {
     const amount = formatFake6529(locale, state.maxFee, true);
+    const line = confirmFeeLine({
+      payer: state.payer,
+      draftPayer: state.draftPayer,
+      keyType: state.keyType,
+      ruleVersion,
+    });
     const fee =
-      feeText?.(amount) ??
-      t(
-        locale,
-        state.payer === "identity"
-          ? "chainIdentity.action.confirmIdentity"
-          : "chainIdentity.action.confirmWallet",
-        { amount }
-      );
+      (line === "identity" ? feeText?.(amount) : undefined) ??
+      t(locale, CONFIRM_FEE_COPY[line], {
+        amount,
+        wallet: shortHex(state.draftPayer?.account ?? ""),
+      });
     return (
       <div className="tw-mt-3 tw-flex tw-flex-col tw-gap-3 tw-rounded-lg tw-border tw-border-solid tw-border-white/10 tw-bg-iron-900 tw-p-3 sm:tw-flex-row sm:tw-items-center sm:tw-justify-between">
         <div className="tw-min-w-0 tw-space-y-1">
