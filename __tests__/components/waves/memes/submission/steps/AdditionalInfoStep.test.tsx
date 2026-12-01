@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import AdditionalInfoStep from "@/components/waves/memes/submission/steps/AdditionalInfoStep";
 import type { TraitsData } from "@/components/waves/memes/submission/types/TraitsData";
 import { multiPartUpload } from "@/components/waves/create-wave/services/multiPartUpload";
+import { MediaUploadRefusedError } from "@/services/uploads/MediaUploadRefusedError";
 
 jest.mock("@/components/waves/create-wave/services/multiPartUpload", () => ({
   multiPartUpload: jest.fn(),
@@ -338,13 +339,45 @@ describe("AdditionalInfoStep", () => {
       expect(submit).toBeDisabled();
 
       await act(async () => {
-        pending[0]!.reject(new Error("network down"));
+        pending[0]!.reject(
+          Object.assign(new Error("<html>502</html>"), { status: 502 })
+        );
       });
       expect(submit).toBeEnabled();
       expect(screen.getByRole("button", { name: "Preview" })).toBeEnabled();
       expect(
         screen.getByRole("button", { name: "Remove media" })
       ).toBeVisible();
+
+      // The failed tile shows the failure and the file name, not a broken
+      // image, and the message says what to do next.
+      expect(screen.queryByAltText("Media preview")).not.toBeInTheDocument();
+      expect(screen.getByText("Upload failed")).toBeVisible();
+      expect(screen.getByTitle("one.png")).toHaveTextContent("one.png");
+      expect(screen.getByRole("alert")).toHaveTextContent(
+        "one.png didn’t upload. Remove it and try again."
+      );
+      expect(screen.queryByText(/502/)).not.toBeInTheDocument();
+    });
+
+    it("names the reason when the upload was refused for a known cause", async () => {
+      const user = userEvent.setup();
+      const pending = deferUploads();
+      const { container } = render(<AdditionalInfoStep {...baseProps} />);
+
+      await user.upload(
+        fileInputs(container)[0]!,
+        new File(["a"], "big.png", { type: "image/png" })
+      );
+      await act(async () => {
+        pending[0]!.reject(
+          new MediaUploadRefusedError("Media files must be 50 MB or smaller.")
+        );
+      });
+
+      expect(screen.getByRole("alert")).toHaveTextContent(
+        "big.png didn’t upload. Media files must be 50 MB or smaller."
+      );
     });
 
     it("also waits for the preview image upload", async () => {

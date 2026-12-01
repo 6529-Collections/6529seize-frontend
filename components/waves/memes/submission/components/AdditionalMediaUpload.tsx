@@ -1,12 +1,18 @@
 "use client";
 
-import { PlusIcon } from "@heroicons/react/24/outline";
+import { ExclamationTriangleIcon, PlusIcon } from "@heroicons/react/24/outline";
 import Image from "next/image";
-import type { ChangeEvent, FC, RefObject } from "react";
+import type { ChangeEvent, FC, ReactNode, RefObject } from "react";
 import { memo, useCallback, useEffect, useMemo, useRef } from "react";
 import SeizeVideoPlayer from "@/components/drops/view/item/content/media/SeizeVideoPlayer";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 import { TraitWrapper } from "../../traits/TraitWrapper";
-import { MediaUploadItem, useMediaUpload } from "../hooks/useMediaUpload";
+import {
+  GENERIC_UPLOAD_FAILURE,
+  type MediaUploadItem,
+  useMediaUpload,
+} from "../hooks/useMediaUpload";
 import FormSection from "../ui/FormSection";
 import MetadataLengthHint from "../ui/MetadataLengthHint";
 import ValidationError from "../ui/ValidationError";
@@ -63,6 +69,7 @@ const AdditionalMediaUpload: FC<AdditionalMediaUploadProps> = ({
   additionalMediaLengthStatus,
   errors,
 }) => {
+  const locale = useBrowserLocale();
   const mediaInputRef = useRef<HTMLInputElement>(null);
   const previewInputRef = useRef<HTMLInputElement>(null);
   const promoVideoInputRef = useRef<HTMLInputElement>(null);
@@ -169,6 +176,16 @@ const AdditionalMediaUpload: FC<AdditionalMediaUploadProps> = ({
     []
   );
 
+  const getUploadFailureText = (item: MediaUploadItem) =>
+    item.error && item.error !== GENERIC_UPLOAD_FAILURE
+      ? t(locale, "memes.submission.media.uploadFailedWithReason", {
+          name: item.file.name,
+          reason: item.error,
+        })
+      : t(locale, "memes.submission.media.uploadFailedRetry", {
+          name: item.file.name,
+        });
+
   const renderMediaItem = (
     item: MediaUploadItem,
     onRemove: (id: string) => void
@@ -178,31 +195,60 @@ const AdditionalMediaUpload: FC<AdditionalMediaUploadProps> = ({
       item.status === "uploading" ? "tw-opacity-50" : ""
     }`;
 
+    let preview: ReactNode;
+    if (item.status === "error") {
+      // The preview URL is released on failure, so show the failure itself
+      // rather than a broken image.
+      preview = (
+        <div
+          className="tw-absolute tw-inset-0 tw-flex tw-flex-col tw-items-center tw-justify-center tw-gap-1 tw-bg-red/10 tw-px-2 tw-text-center"
+          title={item.file.name}
+        >
+          <ExclamationTriangleIcon
+            className="tw-size-5 tw-flex-shrink-0 tw-text-red"
+            aria-hidden="true"
+          />
+          <span className="tw-text-[11px] tw-font-medium tw-leading-tight tw-text-red">
+            {t(locale, "memes.submission.media.uploadFailed")}
+          </span>
+          <span className="tw-w-full tw-truncate tw-text-[11px] tw-leading-tight tw-text-iron-400">
+            {item.file.name}
+          </span>
+        </div>
+      );
+    } else if (isVideo) {
+      preview = (
+        <SeizeVideoPlayer
+          src={item.previewUrl}
+          template="poster-gated"
+          className={previewClassName}
+          muted
+          preload="metadata"
+          layout="fill"
+          showActions={false}
+        />
+      );
+    } else {
+      preview = (
+        <Image
+          src={item.previewUrl}
+          alt="Media preview"
+          fill
+          unoptimized
+          sizes="100vw"
+          className={previewClassName}
+        />
+      );
+    }
+
     return (
       <div
         key={item.id}
-        className="tw-relative tw-aspect-square tw-overflow-hidden tw-rounded-lg tw-border tw-border-iron-800 tw-bg-iron-900"
+        className={`tw-relative tw-aspect-square tw-overflow-hidden tw-rounded-lg tw-border tw-bg-iron-900 ${
+          item.status === "error" ? "tw-border-red/60" : "tw-border-iron-800"
+        }`}
       >
-        {isVideo ? (
-          <SeizeVideoPlayer
-            src={item.previewUrl}
-            template="poster-gated"
-            className={previewClassName}
-            muted
-            preload="metadata"
-            layout="fill"
-            showActions={false}
-          />
-        ) : (
-          <Image
-            src={item.previewUrl}
-            alt="Media preview"
-            fill
-            unoptimized
-            sizes="100vw"
-            className={previewClassName}
-          />
-        )}
+        {preview}
 
         {item.status === "uploading" && (
           <div className="tw-absolute tw-inset-0 tw-flex tw-items-center tw-justify-center tw-bg-iron-900/60">
@@ -212,14 +258,6 @@ const AdditionalMediaUpload: FC<AdditionalMediaUploadProps> = ({
                 {item.progress}%
               </span>
             </div>
-          </div>
-        )}
-
-        {item.status === "error" && (
-          <div className="tw-absolute tw-inset-0 tw-flex tw-items-center tw-justify-center tw-bg-red/20">
-            <span className="tw-px-2 tw-text-center tw-text-xs tw-text-red">
-              {item.error || "Upload failed"}
-            </span>
           </div>
         )}
 
@@ -308,6 +346,20 @@ const AdditionalMediaUpload: FC<AdditionalMediaUploadProps> = ({
       {upload.items.length > 0 && (
         <div className="tw-grid tw-grid-cols-4 tw-gap-4">
           {upload.items.map((item) => renderMediaItem(item, upload.removeItem))}
+        </div>
+      )}
+
+      {upload.items.some((item) => item.status === "error") && (
+        <div role="alert">
+          <ul className="tw-m-0 tw-list-none tw-p-0">
+            {upload.items
+              .filter((item) => item.status === "error")
+              .map((item) => (
+                <li key={item.id} className="tw-text-xs tw-text-red">
+                  {getUploadFailureText(item)}
+                </li>
+              ))}
+          </ul>
         </div>
       )}
 

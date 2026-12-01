@@ -124,6 +124,9 @@ these can differ between wallets.
   preview image, or promo video file is still uploading, with a note asking the
   user to wait when `Submit Artwork` is available. Files in each section upload
   one at a time, and only finished uploads are included in the submission.
+- A failed upload does not block. Its tile shows `Upload failed` with the file
+  name, and a message under the section names the file and says to remove it
+  and try again (or gives the specific reason, such as a size limit).
 - `Back to Edit` returns to the same draft values.
 - Selected image uploads appear in the preview cards before upload or signing.
 - Preview uses temporary drop values (ID/score/rater data) for layout checks.

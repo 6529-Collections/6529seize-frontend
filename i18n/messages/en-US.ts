@@ -612,6 +612,9 @@ const MEMES_SUBMISSION_MESSAGES = objectMessages("memes.submission", {
   "traits.invalidBoolean": "Choose Yes or No.",
   "media.missingUpload": "Select artwork or choose Interactive HTML.",
   "media.missingInteractive": "Enter a valid hash or choose Upload File.",
+  "media.uploadFailed": "Upload failed",
+  "media.uploadFailedRetry": "{name} didn’t upload. Remove it and try again.",
+  "media.uploadFailedWithReason": "{name} didn’t upload. {reason}",
   "media.gifPreview.guide":
     "GIFs get an animated preview in Waves and the leaderboard when each frame has at most {pixels} pixels (for example {exampleWidth} × {exampleHeight}), at most {frames} frames, and at most {totalPixels} pixels across all frames.",
   "media.gifPreview.framePixels":

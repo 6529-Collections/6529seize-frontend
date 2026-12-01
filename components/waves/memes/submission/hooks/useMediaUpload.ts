@@ -15,6 +15,9 @@ export interface MediaUploadItem {
   error?: string;
 }
 
+/** Stored as `error` when an upload fails without a reason worth showing. */
+export const GENERIC_UPLOAD_FAILURE = "Upload failed";
+
 interface UseMediaUploadOptions {
   /**
    * Called from upload and remove handlers whenever the presence of items
@@ -147,7 +150,10 @@ export function useMediaUpload(
             )
           );
         } catch (error) {
-          const errorMsg = getUploadFailureMessage(error, "Upload failed");
+          const errorMsg = getUploadFailureMessage(
+            error,
+            GENERIC_UPLOAD_FAILURE
+          );
           if (item.previewUrl) {
             URL.revokeObjectURL(item.previewUrl);
             previewUrlsRef.current.delete(item.previewUrl);
