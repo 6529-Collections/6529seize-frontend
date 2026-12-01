@@ -5,7 +5,7 @@ import {
   ActiveDropAction,
   type ActiveDropState,
 } from "@/types/dropInteractionTypes";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 jest.mock("next/dynamic", () => ({
@@ -162,6 +162,33 @@ describe("QuorumProposalDropModal", () => {
       "# Untitled QUORUM Proposal"
     );
     expect(submitBody.drop.parts[0].content).toContain("Coordinate proposals.");
+  });
+
+  it("keeps a pending proposal open and preserves its fields after a failed submit", async () => {
+    const user = userEvent.setup();
+    const submitDrop = jest.fn();
+    const onClose = jest.fn();
+    renderModal(submitDrop, wave, onClose);
+
+    await user.type(screen.getByLabelText("Summary"), "Keep this if it fails.");
+    for (let i = 0; i < 4; i += 1) {
+      await user.click(screen.getByRole("button", { name: "Next" }));
+    }
+    await user.click(screen.getByRole("button", { name: "Submit Proposal" }));
+    await waitFor(() => expect(submitDrop).toHaveBeenCalledTimes(1));
+
+    expect(screen.getByRole("button", { name: "Close modal" })).toBeDisabled();
+    await user.keyboard("{Escape}");
+    expect(
+      screen.queryByRole("dialog", { name: "Discard your changes?" })
+    ).toBeNull();
+    expect(onClose).not.toHaveBeenCalled();
+
+    act(() => submitDrop.mock.calls[0][0].onError());
+    expect(
+      screen.getByRole("button", { name: "Submit Proposal" })
+    ).toBeEnabled();
+    expect(screen.getByText("Keep this if it fails.")).toBeVisible();
   });
 
   it("signs the client_drop_id it submits", async () => {

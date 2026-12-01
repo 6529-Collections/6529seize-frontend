@@ -7,7 +7,6 @@ import { t } from "@/i18n/messages";
 
 import { AuthContext } from "@/components/auth/Auth";
 import { useSeizeConnectContext } from "@/components/auth/SeizeConnectContext";
-import DropPartMarkdownWithPropLogger from "@/components/drops/view/part/DropPartMarkdownWithPropLogger";
 import { ReactQueryWrapperContext } from "@/components/react-query-wrapper/ReactQueryWrapper";
 import MobileWrapperConfirmationDialog from "@/components/mobile-wrapper-dialog/MobileWrapperConfirmationDialog";
 import MobileWrapperDialog from "@/components/mobile-wrapper-dialog/MobileWrapperDialog";
@@ -38,10 +37,10 @@ import React, {
 import { getOptimisticDrop } from "../utils/getOptimisticDrop";
 import { withClientDropId } from "@/services/api/client-drop-ids";
 import {
+  buildQuorumProposalContent,
   buildQuorumProposalMarkdown,
   EMPTY_QUORUM_PROPOSAL_FORM_VALUES,
   hasQuorumProposalContent,
-  parseQuorumProposalMarkdown,
   type QuorumProposalFormValues,
   type QuorumProposalUrgency,
 } from "./quorumProposalMarkdown";
@@ -263,8 +262,8 @@ export default function QuorumProposalDropModal({
   const currentStep = QUORUM_PROPOSAL_STEPS[currentStepIndex];
   const isLastStep = currentStepIndex === QUORUM_PROPOSAL_STEPS.length - 1;
   const preview = useMemo(
-    () => (isLastStep ? parseQuorumProposalMarkdown(proposalMarkdown) : null),
-    [isLastStep, proposalMarkdown]
+    () => (isLastStep ? buildQuorumProposalContent(values) : null),
+    [isLastStep, values]
   );
 
   const updateField = useCallback(
@@ -499,6 +498,7 @@ export default function QuorumProposalDropModal({
   }, [submitQuorumProposalDrop]);
 
   const canClose = () => {
+    if (submitting) return false;
     if (!Object.values(values).some(Boolean)) return true;
     setShowDiscardConfirmation(true);
     return false;
@@ -509,6 +509,7 @@ export default function QuorumProposalDropModal({
   };
 
   const discardChanges = () => {
+    if (submitting) return;
     setShowDiscardConfirmation(false);
     setValues(EMPTY_QUORUM_PROPOSAL_FORM_VALUES);
     setCurrentStepIndex(0);
@@ -581,6 +582,7 @@ export default function QuorumProposalDropModal({
         eyebrow="QUORUM"
         onClose={requestClose}
         onBeforeDragClose={canClose}
+        busy={submitting}
         closeLabel="Close modal"
         closeOnBackdropClick
         preserveFocusOnEscape
@@ -680,22 +682,16 @@ export default function QuorumProposalDropModal({
             {currentStep.fields.map(renderField)}
           </div>
 
-          {isLastStep && (
+          {preview && (
             <div className="tw-mt-5">
               <h3 className="tw-m-0 tw-text-base tw-font-semibold tw-text-iron-50">
                 {t(locale, "waves.quorumProposal.preview")}
               </h3>
-              {preview ? (
-                <QuorumProposalCompactContent
-                  {...PREVIEW_MARKDOWN_PROPS}
-                  proposal={preview}
-                />
-              ) : (
-                <DropPartMarkdownWithPropLogger
-                  {...PREVIEW_MARKDOWN_PROPS}
-                  partContent={proposalMarkdown}
-                />
-              )}
+              <QuorumProposalCompactContent
+                {...PREVIEW_MARKDOWN_PROPS}
+                proposal={preview}
+                allowEscapePropagation
+              />
             </div>
           )}
 

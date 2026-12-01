@@ -2072,6 +2072,14 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
         .getByTestId("mobile-dialog-header")
         .boundingBox();
       expect(bounds?.width).toBeCloseTo(672, 0);
+      await summary.click({ trial: true });
+      const field = (await summary.boundingBox())!;
+      await page.mouse.move(field.x + 12, field.y + 12);
+      await page.mouse.down();
+      await page.mouse.move(10, 10, { steps: 4 });
+      await page.mouse.up();
+      await expect(close).toBeVisible();
+      await expect(keepEditing).toBeHidden();
     }
     await expect
       .poll(() =>
@@ -2188,9 +2196,17 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
       path: testInfo.outputPath("quorum-proposal-preview.png"),
     });
     await details.click();
-    await expect(
-      dialog.getByRole("button", { name: "Hide details", exact: true })
-    ).toHaveAttribute("aria-expanded", "true");
+    const hideDetails = dialog.getByRole("button", {
+      name: "Hide details",
+      exact: true,
+    });
+    await expect(hideDetails).toHaveAttribute("aria-expanded", "true");
+    await hideDetails.focus();
+    await page.keyboard.press("Escape");
+    await expect(keepEditing).toBeVisible();
+    await keepEditing.click();
+    await expect(keepEditing).toBeHidden();
+    await expect(progress).toHaveAttribute("aria-valuetext", "Step 5 of 5");
     const submit = dialog.getByRole("button", {
       name: "Submit Proposal",
       exact: true,

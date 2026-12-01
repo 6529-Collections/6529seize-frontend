@@ -149,6 +149,14 @@ export function NativeCompetitionContent({
           onClose={() => setEntering(false)}
         />
       )}
+      {entering && isQuorum && (
+        <WaveDropCreate
+          wave={competitionPresentationWave(wave, competition)}
+          onCancel={() => setEntering(false)}
+          onSuccess={() => setEntering(false)}
+          isModalContent
+        />
+      )}
       {entering && !isMainStage && !isCuration && !isQuorum && (
         <CompetitionEntryForm
           key={competition.id}
@@ -226,7 +234,6 @@ export function NativeCompetitionContent({
         aria-label={tabLabel(tab)}
         className={clsx("tw-space-y-5", {
           "first:-tw-mt-4": embedded && isVotesView,
-          "tw-relative": isQuorum,
         })}
       >
         <WaveDisplayMetadataContext.Provider value={displayMetadata}>
@@ -246,17 +253,6 @@ export function NativeCompetitionContent({
             {isVotesView && contentHeader}
           </CompetitionResources>
         </WaveDisplayMetadataContext.Provider>
-        {entering && isQuorum && (
-          // Keep the dialog mount out of the leaderboard's vertical spacing.
-          <div className="tw-absolute tw-inset-x-0 tw-top-0 tw-z-10 !tw-mt-0">
-            <WaveDropCreate
-              wave={competitionPresentationWave(wave, competition)}
-              onCancel={() => setEntering(false)}
-              onSuccess={() => setEntering(false)}
-              isModalContent
-            />
-          </div>
-        )}
         {tab === "rules" && (
           <CompetitionAdmin
             paused={paused}

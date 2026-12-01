@@ -628,10 +628,14 @@ export default function MobileWrapperDialog({
 
         <div
           className="tw-fixed tw-inset-0"
-          onClick={(e) => {
-            e.stopPropagation();
-            handleClose();
-          }}
+          onClick={
+            closeOnBackdropClick
+              ? undefined
+              : (event) => {
+                  event.stopPropagation();
+                  handleClose();
+                }
+          }
         >
           <div
             className={clsx(
