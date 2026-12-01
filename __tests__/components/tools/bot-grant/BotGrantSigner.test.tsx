@@ -4,7 +4,6 @@ import { privateKeyToAccount, type PrivateKeyAccount } from "viem/accounts";
 import BotGrantSigner from "@/components/tools/bot-grant/BotGrantSigner";
 import {
   botGrantTypedData,
-  isBotGrantReady,
   PINNED_BOT_GRANTS,
   type PinnedBotGrant,
 } from "@/lib/bot-grants/pinned-grants";
@@ -49,7 +48,8 @@ const DEPLOYER_WALLET = "0x4b76837f8d8ad0a28590d06e53dcd44b6b7d4554";
 const SUBS_WALLET = "0x6496c16a6d7266602eed35dc1a5969c17aa5d043";
 const OTHER_WALLET = "0x1111111111111111111111111111111111111111";
 
-// Test grants: one the test account can sign, one it can't, one not ready.
+// Test grants: one the test account can sign, one it can't, one invalid
+// (its expiry is a minute off the 180 days the backend rebuilds).
 const GRANTS: readonly PinnedBotGrant[] = [
   {
     handle: "help6529",
@@ -73,9 +73,10 @@ const GRANTS: readonly PinnedBotGrant[] = [
     handle: "subs6529",
     profileId: "027af379-1f37-4429-a42e-fdf22dafbba4",
     wallet: SUBS_WALLET,
-    deviceKeyHex: null,
-    issuedAtSeconds: null,
-    expiresAtSeconds: null,
+    deviceKeyHex:
+      "0xbfd8fec329fbfaeb9391bf35b6b45d96f02af3b8fc573137942b4acecabfadc4",
+    issuedAtSeconds: 1796162220,
+    expiresAtSeconds: 1811714280,
   },
 ];
 
@@ -273,36 +274,36 @@ describe("the bot grant page", () => {
     );
   });
 
-  it("shows a bot whose key is a placeholder as not ready, with nothing to sign", () => {
+  it("offers nothing to sign for an invalid grant", () => {
     connect(SUBS_WALLET);
     open();
     expect(
       screen.getByRole("heading", { name: "Let subs6529 sign its own posts" })
     ).toBeInTheDocument();
-    expect(screen.getByText(/^Not ready yet\./)).toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "This bot's grant can't be signed on this page"
+    );
     expect(screen.queryByRole("button", { name: /^Sign/ })).toBeNull();
     expect(screen.queryByText("No transaction, no gas.")).toBeNull();
   });
 
-  // The real pinned values: while a bot's KMS key is still a placeholder the
-  // page must say "not ready" for it; once filled in, it must offer signing.
+  // The real pinned grants: each bot wallet is offered its own grant.
   it.each(PINNED_BOT_GRANTS.map((grant) => [grant.handle, grant] as const))(
-    "shows the pinned %s grant as not ready unless its key is filled in",
-    (handle, grant) => {
+    "offers the pinned %s grant to its wallet",
+    async (handle, grant) => {
       connect(grant.wallet);
+      signAppGrant.mockResolvedValue({ userRejected: true });
       open(PINNED_BOT_GRANTS);
       expect(
         screen.getByRole("heading", {
           name: `Let ${handle} sign its own posts`,
         })
       ).toBeInTheDocument();
-      if (isBotGrantReady(grant)) {
-        expect(screen.queryByText(/^Not ready yet\./)).toBeNull();
-        expect(screen.getByRole("button", { name: "Sign" })).toBeEnabled();
-      } else {
-        expect(screen.getByText(/^Not ready yet\./)).toBeInTheDocument();
-        expect(screen.queryByRole("button", { name: /^Sign/ })).toBeNull();
-      }
+      expect(screen.queryByRole("alert")).toBeNull();
+      // The UTC day the signed statement names ("until 30 May 2027").
+      expect(screen.getByText("May 30, 2027")).toBeInTheDocument();
+      await clickSign();
+      expect(signAppGrant).toHaveBeenCalledWith(botGrantTypedData(handle));
     }
   );
 

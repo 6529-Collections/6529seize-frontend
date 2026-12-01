@@ -418,7 +418,7 @@ function BotGrantCard({
           )}
         </>
       ) : (
-        <Notice>{t(locale, "tools.botGrant.notReady")}</Notice>
+        <Notice tone="error">{t(locale, "tools.botGrant.invalid")}</Notice>
       )}
     </section>
   );

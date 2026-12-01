@@ -23,7 +23,7 @@
   "tools.botGrant.row.expires": "Valid until",
   "tools.botGrant.cost": "No transaction, no gas.",
   "tools.botGrant.walletShows": "Your wallet will show a signature request named \"6529 Device Grant\".",
-  "tools.botGrant.notReady": "Not ready yet. This bot's key hasn't been added to this page, so there is nothing to sign. The 6529 team will say when it's ready.",
+  "tools.botGrant.invalid": "This bot's grant can't be signed on this page, so there is nothing to sign. Tell the 6529 team.",
   "tools.botGrant.sign.first": "Sign",
   "tools.botGrant.sign.again": "Sign again",
   "tools.botGrant.sign.waiting": "Waiting for your wallet…",
