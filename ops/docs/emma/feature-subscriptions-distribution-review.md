@@ -102,10 +102,11 @@ The Memes token distribution outputs.
   - the gallery provides **Add photos** and **Replace all**. Use **Replace** or
     **Remove** on an individual photo. **Save changes** applies the edited list
     together. **Cancel** discards the edits.
-  - the gallery requires at least one photo when saving. Replace the last photo
-    or add another before removing it.
-  - selecting a thumbnail opens a larger preview. The external-link button
-    opens a saved image in a new tab.
+  - newly added and replacement photos show a **New** label until saved.
+  - if you remove every photo from the draft, the footer shows **Keep at least
+    one photo** and disables **Save changes** until you add a photo.
+  - selecting a thumbnail opens a larger preview with the full filename. The
+    external-link button opens a saved image in a new tab.
 - `Process and Finalize`:
   - requires a distribution plan, a confirmed token ID, and one phase each
     for 0, 1, and 2. Names like `Phase 1`, `Phase1`, `P 1`, `P1`, and `1`
