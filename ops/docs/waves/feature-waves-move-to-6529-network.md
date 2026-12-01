@@ -5,11 +5,12 @@
 Votes, entries, polls, wave REP, and wave and decision settings move
 from 6529.io's database to the 6529 Network. 6529.io stops taking changes to
 them at the freeze, and the 6529 Network takes them at the switch-on. Chat
-keeps working throughout: posts, replies, edits and deletions of chat posts
-without a poll, reactions and direct messages are not paused. From the
-switch-on, 6529.io's API refuses those writes in a wave that moved when they
-carry no device signature: proxy sessions, browsers without signed posts and
-scripts that post through the API are refused with HTTP 403
+keeps working throughout, but from the switch-on, unsigned chat writes in a
+wave that moved are refused. Posts, replies, edits and deletions of chat posts
+without a poll, reactions and direct messages are not paused. In a wave that
+moved, 6529.io's API refuses those writes when they carry no device signature:
+proxy sessions, browsers without signed posts and scripts that post through
+the API get HTTP 403
 `DEVICE_SIGNATURE_REQUIRED` (see
 [Signed Posts](drop-actions/feature-signed-messages.md#waves-on-the-6529-network)).
 
