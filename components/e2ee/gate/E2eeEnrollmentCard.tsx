@@ -464,6 +464,12 @@ export function E2eeEnrollmentCard({
   const canSign = includesEncryption
     ? engine?.getStatus() === "needs-enrollment"
     : requestSignedMessagesGrant !== undefined;
+  const cardSectionClassName = onClose
+    ? "tw-flex tw-min-h-0 tw-flex-1 tw-flex-col"
+    : "tw-mx-auto tw-flex tw-w-full tw-max-w-xl tw-flex-col tw-gap-4 tw-px-4 tw-py-8";
+  const dialogScrollClassName = onClose
+    ? "tw-min-h-0 tw-overflow-y-auto tw-overscroll-contain tw-scrollbar-thin tw-scrollbar-track-iron-800 tw-scrollbar-thumb-iron-500"
+    : undefined;
 
   return (
     <section
@@ -471,9 +477,7 @@ export function E2eeEnrollmentCard({
       className={
         phoneSetup
           ? "tw-flex tw-h-full tw-min-h-0 tw-flex-col"
-          : onClose
-            ? "tw-flex tw-min-h-0 tw-flex-1 tw-flex-col"
-            : "tw-mx-auto tw-flex tw-w-full tw-max-w-xl tw-flex-col tw-gap-4 tw-px-4 tw-py-8"
+          : cardSectionClassName
       }
     >
       <div
@@ -487,9 +491,7 @@ export function E2eeEnrollmentCard({
           className={
             phoneSetup
               ? "tw-min-h-0 tw-flex-1 tw-overflow-y-auto tw-overscroll-contain tw-px-4 tw-pb-4 tw-pt-5"
-              : onClose
-                ? "tw-min-h-0 tw-overflow-y-auto tw-overscroll-contain tw-scrollbar-thin tw-scrollbar-track-iron-800 tw-scrollbar-thumb-iron-500"
-                : undefined
+              : dialogScrollClassName
           }
         >
           {phoneSetup && (
