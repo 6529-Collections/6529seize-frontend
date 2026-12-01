@@ -1,7 +1,9 @@
 /**
  * @jest-environment node
  */
-import { getAddress, zeroAddress } from "viem";
+import { BaseError, ContractFunctionRevertedError, getAddress, zeroAddress } from "viem";
+
+import { accountsAbi } from "@/lib/stream/abis";
 
 import { readSplit } from "@/lib/stream/money";
 
@@ -21,7 +23,7 @@ const payees = [
   { artistId: ARTIST_ID, account: zeroAddress, share: 70_000 },
 ];
 
-function chain(state: { payout: string; pendingPayout?: string; frozenUntil?: number }) {
+function chain(state: { payout: string; pendingPayout?: string; frozenUntil?: number; noAccount?: boolean; rpcDown?: boolean }) {
   mockClient.getBlock.mockResolvedValue({ timestamp: 1_800_000_000n });
   mockClient.readContract.mockImplementation(({ functionName }: { functionName: string }) => {
     switch (functionName) {
@@ -34,6 +36,8 @@ function chain(state: { payout: string; pendingPayout?: string; frozenUntil?: nu
       case "payoutAddress":
         return Promise.resolve(state.payout);
       case "artist":
+        if (state.rpcDown) return Promise.reject(new Error("fetch failed"));
+        if (state.noAccount) return Promise.reject(unknownArtist());
         return Promise.resolve([{ root: ROOT, payout: ROOT, profileId: `0x${"11".repeat(32)}`, profileDocHash: `0x${"22".repeat(32)}` }, state.frozenUntil ?? 0]);
       case "pendingChange":
         return Promise.resolve(
@@ -45,6 +49,11 @@ function chain(state: { payout: string; pendingPayout?: string; frozenUntil?: nu
         return Promise.reject(new Error(`unexpected read ${functionName}`));
     }
   });
+}
+
+/** What Accounts.artist() does for an ID with no account (checked on r10: it reverts). */
+function unknownArtist(): BaseError {
+  return new BaseError("reverted", { cause: new ContractFunctionRevertedError({ abi: accountsAbi, functionName: "artist" }) });
 }
 
 beforeEach(() => {
@@ -71,5 +80,19 @@ describe("readSplit: an artist payee whose payouts are paused", () => {
     chain({ payout: zeroAddress, frozenUntil: 1_900_000_000 });
     const split = await readSplit(payees);
     expect(split.payees[1]).toMatchObject({ paused: "frozen", heldFor: ROOT });
+  });
+});
+
+describe("readSplit: an artist payee whose account does not exist yet", () => {
+  it("is not paid yet, not paused, and the rest of the vault still reads", async () => {
+    chain({ payout: zeroAddress, noAccount: true });
+    const split = await readSplit(payees);
+    expect(split.payees[1]).toMatchObject({ paidTo: null, paused: null, heldFor: null });
+    expect(split.payees[0]).toMatchObject({ paidTo: COLLAB });
+  });
+
+  it("a read that fails for another reason is an error (the page retries), not 'no account'", async () => {
+    chain({ payout: zeroAddress, rpcDown: true });
+    await expect(readSplit(payees)).rejects.toThrow("fetch failed");
   });
 });

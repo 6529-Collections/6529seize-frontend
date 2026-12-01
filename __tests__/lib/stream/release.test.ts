@@ -105,6 +105,10 @@ function chain(files: Hex[], options: { payout?: Address; used?: bigint[]; relea
   });
 }
 
+/** The releases found, without the cut flag. */
+const signedReleases = async (list: Parameters<typeof findSignedReleases>[0]) => (await findSignedReleases(list)).releases;
+const myReleases = async (viewer: Address) => (await findMyReleases(viewer)).releases;
+
 beforeEach(() => {
   mockClient.readContract.mockReset();
   mockClient.getBlock.mockReset();
@@ -115,7 +119,7 @@ describe("findSignedReleases", () => {
   it("offers a release signed by the wallet the payee is paid to, with what it would pay now", async () => {
     const release = await signed();
     chain([file(release)]);
-    const found = await findSignedReleases(payees);
+    const found = await signedReleases(payees);
     expect(found).toHaveLength(1);
     expect(found[0]!.authorization.account).toBe(artist.address);
     expect(found[0]!.releasable).toBe(44_100n);
@@ -124,13 +128,13 @@ describe("findSignedReleases", () => {
   it("a fixed-address payee signs its own release", async () => {
     const release = await signed({ payee: 0n, account: collaborator.address, recipient: collaborator.address }, collaborator);
     chain([file(release)]);
-    await expect(findSignedReleases(payees)).resolves.toHaveLength(1);
+    await expect(signedReleases(payees)).resolves.toHaveLength(1);
   });
 
   it("a rewritten copy stored first does not hide the real release, and duplicates are dropped", async () => {
     const release = await signed();
     chain([file(release, lowV(release.signature)), file(release), file(release)]);
-    const found = await findSignedReleases(payees);
+    const found = await signedReleases(payees);
     expect(found).toHaveLength(1);
     expect(found[0]!.signature).toBe(release.signature);
   });
@@ -143,7 +147,7 @@ describe("findSignedReleases", () => {
     ["for a token other than ETH", () => signed({ asset: getAddress("0x1111111111111111111111111111111111111111") })],
   ])("drops a release %s", async (_label, make) => {
     chain([file(await make())]);
-    await expect(findSignedReleases(payees)).resolves.toEqual([]);
+    await expect(signedReleases(payees)).resolves.toEqual([]);
   });
 
   it("drops a release whose vault does not follow from the payees it lists", async () => {
@@ -151,21 +155,21 @@ describe("findSignedReleases", () => {
     const otherPayees = [{ artistId: ARTIST_ID, account: zeroAddress, share: 100_000 }] as const;
     // The signature is for this vault, but the file names other payees: their vault is another.
     chain([encodeAbiParameters([PAYEES_PARAM, AUTHORIZATION_PARAM, { type: "bytes" }], [otherPayees, release.authorization as never, release.signature])]);
-    await expect(findSignedReleases(otherPayees)).resolves.toEqual([]);
+    await expect(signedReleases(otherPayees)).resolves.toEqual([]);
   });
 
   it("drops a release once its nonce is used, or when nothing is left to release", async () => {
     const release = await signed();
     chain([file(release)], { used: [7n] });
-    await expect(findSignedReleases(payees)).resolves.toEqual([]);
+    await expect(signedReleases(payees)).resolves.toEqual([]);
     chain([file(release)], { releasable: 0n });
-    await expect(findSignedReleases(payees)).resolves.toEqual([]);
+    await expect(signedReleases(payees)).resolves.toEqual([]);
   });
 
   it("drops a release after the account's payout address moved to another wallet", async () => {
     const release = await signed();
     chain([file(release)], { payout: collaborator.address });
-    await expect(findSignedReleases(payees)).resolves.toEqual([]);
+    await expect(signedReleases(payees)).resolves.toEqual([]);
   });
 });
 
@@ -173,7 +177,7 @@ describe("findSignedReleases: a release for an exact amount", () => {
   it("shows what the ledger will pay: the signed amount, not the whole share", async () => {
     const release = await signed({ amount: 10_000n });
     chain([file(release)], { releasable: 44_100n });
-    const found = await findSignedReleases(payees);
+    const found = await signedReleases(payees);
     expect(found).toHaveLength(1);
     expect(found[0]!.releasable).toBe(10_000n);
   });
@@ -181,7 +185,7 @@ describe("findSignedReleases: a release for an exact amount", () => {
   it("drops one for more than is releasable (the ledger would refuse it)", async () => {
     const release = await signed({ amount: 50_000n });
     chain([file(release)], { releasable: 44_100n });
-    await expect(findSignedReleases(payees)).resolves.toEqual([]);
+    await expect(signedReleases(payees)).resolves.toEqual([]);
   });
 });
 
@@ -190,7 +194,7 @@ describe("findMyReleases", () => {
     const mine = await signed();
     const forged = await signed({ nonce: 8n }, stranger);
     chain([file(mine), file(forged)]);
-    const found = await findMyReleases(artist.address);
+    const found = await myReleases(artist.address);
     expect(found.map((entry) => entry.authorization.nonce)).toEqual([7n]);
   });
 });
@@ -240,5 +244,27 @@ describe("signReleaseAuthorization", () => {
     expect(wallet.signTypedData).toHaveBeenCalledTimes(1);
     await signReleaseAuthorization({ payees, index: 1, recipient: collaborator.address, io: wallet, keep });
     expect(wallet.signTypedData).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("findSignedReleases: many files", () => {
+  it("junk files stored after a genuine release do not hide it, and the list says when older files were left unread", async () => {
+    const release = await signed();
+    const junk = await signed({ wallet: getAddress("0x2222222222222222222222222222222222222222") });
+    // 1,100 junk files after the genuine one: the read budget runs out before it.
+    chain([file(release), ...Array.from({ length: 1_100 }, () => file(junk))]);
+    const result = await findSignedReleases(payees);
+    expect(result.cut).toBe(true);
+    // A genuine release newer than the junk is found.
+    chain([...Array.from({ length: 1_100 }, () => file(junk)), file(release)]);
+    const newer = await findSignedReleases(payees);
+    expect(newer.releases).toHaveLength(1);
+    expect(newer.cut).toBe(true);
+  });
+
+  it("drops a release signed for an amount of zero (the ledger refuses it)", async () => {
+    const release = await signed({ amount: 0n });
+    chain([file(release)]);
+    await expect(signedReleases(payees)).resolves.toEqual([]);
   });
 });

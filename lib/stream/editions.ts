@@ -1,3 +1,5 @@
+import { parseUnits } from "viem";
+
 /**
  * How an edition sale's count and price come out, for display. The contract's
  * `clearing(saleId)` is the source of truth for the result; this rebuilds the
@@ -82,14 +84,26 @@ export function bidStanding(args: {
 
 /**
  * The highest ladder step whose price is at or below `wei`: a typed price is
- * never rounded up. Below the lowest step, the lowest step (the minimum bid).
+ * never rounded up. Null below the lowest step (the minimum bid).
  */
-export function stepAtOrBelow(prices: readonly bigint[], wei: bigint): number {
-  let best = 0;
+export function stepAtOrBelow(prices: readonly bigint[], wei: bigint): number | null {
+  let best: number | null = null;
   prices.forEach((price, step) => {
     if (price <= wei) best = step;
   });
   return best;
+}
+
+/** A typed ETH amount as wei: a plain decimal ("0.0015", "0,0015") only; null for anything else. */
+export function parseTypedEth(text: string): bigint | null {
+  const plain = text.trim().replace(",", ".");
+  const [whole = "", fraction, extra] = plain.split(".");
+  const digits = (part: string) => part.length > 0 && [...part].every((char) => char >= "0" && char <= "9");
+  if (extra !== undefined || (whole === "" && fraction === undefined)) return null;
+  if (whole !== "" && !digits(whole)) return null;
+  if (fraction !== undefined && (!digits(fraction) || fraction.length > 18)) return null;
+  const decimals = fraction === undefined ? "" : "." + fraction;
+  return parseUnits((whole || "0") + decimals, 18);
 }
 
 /**

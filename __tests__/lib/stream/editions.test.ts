@@ -1,6 +1,7 @@
 import {
   bidStanding,
   clearingCandidates,
+  parseTypedEth,
   stepAtOrBelow,
   raiseTargetStep,
   unitsByStepFrom,
@@ -71,8 +72,22 @@ describe("stepAtOrBelow", () => {
     expect(stepAtOrBelow(PRICES, 104_999_999_999_999n)).toBe(0);
     expect(stepAtOrBelow(PRICES, 999_000_000_000_000n)).toBe(9);
   });
-  it("gives the lowest step (the minimum bid) below it", () => {
-    expect(stepAtOrBelow(PRICES, 1n)).toBe(0);
+  it("gives no step below the lowest (the page says the minimum instead of rounding up)", () => {
+    expect(stepAtOrBelow(PRICES, 1n)).toBeNull();
+    expect(stepAtOrBelow(PRICES, 99_999_999_999_999n)).toBeNull();
+    expect(stepAtOrBelow(PRICES, 100_000_000_000_000n)).toBe(0);
+  });
+});
+
+describe("parseTypedEth", () => {
+  it("reads plain decimals exactly, with a comma or a dot", () => {
+    expect(parseTypedEth("0.0015")).toBe(1_500_000_000_000_000n);
+    expect(parseTypedEth("0,0015")).toBe(1_500_000_000_000_000n);
+    expect(parseTypedEth(".5")).toBe(500_000_000_000_000_000n);
+    expect(parseTypedEth("0.000000000000000001")).toBe(1n);
+  });
+  it("refuses anything that is not a plain decimal", () => {
+    for (const text of ["0x10", "1e-3", "-1", "abc", "", "0.0000000000000000001", "1.2.3"]) expect(parseTypedEth(text)).toBeNull();
   });
 });
 
