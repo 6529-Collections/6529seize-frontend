@@ -9,6 +9,7 @@ import { darkInputClassName } from "@/components/utils/input/dark-input-styles";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/stream-sepolia";
+import "@/i18n/namespaces/stream-sepolia-money";
 import {
   cancelChangeRequest,
   executeChangeRequest,

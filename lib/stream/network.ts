@@ -151,7 +151,7 @@ export interface NetworkState {
 // --- the sepolia-r10 governance table (the SDK's generated `governance` and `protocol.slots`)
 
 /** Product identifiers (`EconomicsTypes.sol`), as the SDK's `PRODUCT`. */
-export const PRODUCT = {
+const PRODUCT = {
   STREAM: keccak256(toBytes("PRODUCT_STREAM")),
   EDITIONS: keccak256(toBytes("PRODUCT_EDITIONS")),
   INDEPENDENT: keccak256(toBytes("PRODUCT_INDEPENDENT")),
@@ -382,7 +382,7 @@ const R10_SETTINGS: readonly { readonly contract: string; readonly getter: strin
 ];
 
 /** A governed function as the SDK's `instance.governance.functions` states it. */
-export interface GovernanceFunctionEntry {
+interface GovernanceFunctionEntry {
   readonly contract: string;
   readonly address: Address;
   readonly signature: string;

@@ -8,6 +8,7 @@ import { QueryKey } from "@/components/react-query-wrapper/query-keys";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/stream-sepolia";
+import "@/i18n/namespaces/stream-sepolia-money";
 import { getStreamInstance } from "@/lib/stream/instances";
 import { splitLedgerAbi } from "@/lib/stream/abis";
 import { CURRENCY_ETH, ZERO_HASH, type PackageItem } from "@/lib/stream/item";
@@ -140,6 +141,33 @@ export function SignedReleaseRows({ payees }: { readonly payees: readonly Payee[
         </Row>
       ))}
     </>
+  );
+}
+
+/**
+ * A payee paid at a fixed address (a collaborator) can be paid out by anyone:
+ * the money goes to that address, the caller pays only the fee.
+ */
+export function ReleaseToPayee({ payees, index, amount }: { readonly payees: readonly Payee[]; readonly index: number; readonly amount: bigint }) {
+  const locale = useBrowserLocale();
+  return (
+    <span className="tw-mt-2 tw-block">
+      <WalletGate reason={t(locale, "streamSepolia.one.connectToAct")}>
+        <TxAction
+          label={t(locale, "streamSepolia.money.releaseToPayee")}
+          description={t(locale, "streamSepolia.money.releaseToPayeeHelp")}
+          doneText={t(locale, "streamSepolia.money.releaseToPayeeDone", { amount: formatEth(amount, locale) })}
+          request={() =>
+            streamTx({
+              address: getStreamInstance().addresses.splitLedger,
+              abi: splitLedgerAbi,
+              functionName: "release",
+              args: [[...payees], ZERO_HASH, CURRENCY_ETH, BigInt(index)],
+            })
+          }
+        />
+      </WalletGate>
+    </span>
   );
 }
 

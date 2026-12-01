@@ -64,12 +64,12 @@ export interface SignedRelease {
   readonly payees: readonly Payee[];
 }
 
-export const ALL_RELEASABLE = 2n ** 256n - 1n;
+const ALL_RELEASABLE = 2n ** 256n - 1n;
 
 /** A signed release lives this long; the payee can sign a new one after. */
 const RELEASE_LIFETIME_S = 7 * 86_400;
 
-export const RELEASE_FILE_MIME = "application/vnd.6529.stream-release";
+const RELEASE_FILE_MIME = "application/vnd.6529.stream-release";
 
 const PAYEES_PARAM = {
   type: "tuple[]",
@@ -120,7 +120,7 @@ function releaseNaming(): { domain: string; initCodeHash: Hex } {
 }
 
 /** The vault of a payee list on this instance. */
-export function vaultAddress(payees: readonly Payee[]): Address {
+function vaultAddress(payees: readonly Payee[]): Address {
   return vaultAddressOf(getStreamInstance().addresses.splitLedger, releaseNaming().initCodeHash, payees);
 }
 
@@ -153,7 +153,7 @@ export function releaseAuthorizationTypedData(authorization: ReleaseAuthorizatio
 const ledger = () => ({ address: getStreamInstance().addresses.splitLedger, abi: splitLedgerAbi }) as const;
 
 /** A release file's bytes: the payees, the authorization and the signature. */
-export function encodeReleaseFile(release: SignedRelease): Uint8Array {
+function encodeReleaseFile(release: SignedRelease): Uint8Array {
   return hexToBytes(encodeAbiParameters(RELEASE_FILE_PARAMS, [release.payees, release.authorization, release.signature]));
 }
 
@@ -243,7 +243,7 @@ async function releaseProblem(release: SignedRelease, now: bigint): Promise<stri
 
 const MANIFEST_REGISTERED = getAbiItem({ abi: contentStoreAbi, name: "ManifestRegistered" });
 
-export interface PendingRelease extends SignedRelease {
+interface PendingRelease extends SignedRelease {
   /** What the vault would pay now. */
   readonly releasable: bigint;
 }

@@ -13,6 +13,7 @@ import type { SupportedLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import type { MessageKey } from "@/i18n/messages/en-US.complete";
 import "@/i18n/namespaces/stream-sepolia";
+import "@/i18n/namespaces/stream-sepolia-money";
 import { getStreamInstance } from "@/lib/stream/instances";
 import { CURRENCY_ETH, decodeStreamMint, ZERO_HASH } from "@/lib/stream/item";
 import { readMyActivity, type MyEditionBid, type MyOneOfOneBid } from "@/lib/stream/activity";
