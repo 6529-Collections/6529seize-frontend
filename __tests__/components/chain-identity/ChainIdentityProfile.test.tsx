@@ -10,6 +10,11 @@ import {
   readCurrentProfile,
 } from "@/lib/chain-identity/profileSave";
 
+// Rule version 6: an identity pays for the changes signed for it.
+jest.mock("@/components/chain-identity/chainRuleVersion", () => ({
+  ...jest.requireActual("@/components/chain-identity/chainRuleVersion"),
+  useChainRuleVersion: () => 6,
+}));
 jest.mock("@/lib/chain-identity/profileSave", () => ({
   ...jest.requireActual("@/lib/chain-identity/profileSave"),
   readCurrentProfile: jest.fn(),
