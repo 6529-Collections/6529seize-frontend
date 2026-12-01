@@ -99,7 +99,6 @@ export async function saveDistributionPhotos({
   photos,
   expectedLinks,
 }: DistributionPhotoSaveParams): Promise<string[]> {
-  if (!photos.length) throw new Error("Cannot save an empty photo list");
   // Keep uploads sequential and stop before starting the next file after a failure.
   const mediaUrls = await photos.reduce<Promise<string[]>>(
     async (pending, photo) => {

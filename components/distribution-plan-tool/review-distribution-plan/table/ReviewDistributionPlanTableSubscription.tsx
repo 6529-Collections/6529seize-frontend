@@ -4,7 +4,7 @@ import { useContext, useState } from "react";
 import type { AllowlistDescription } from "@/components/allowlist-tool/allowlist-tool.types";
 import { AuthContext } from "@/components/auth/Auth";
 import Button from "@/components/utils/button/Button";
-import CustomTooltip from "@/components/utils/tooltip/CustomTooltip";
+import DropActionTooltip from "@/components/waves/drops/DropActionTooltip";
 import { DistributionPlanToolContext } from "@/components/distribution-plan-tool/DistributionPlanToolContext";
 import { MEMES_CONTRACT } from "@/constants/constants";
 import { useSeizeSettings } from "@/contexts/SeizeSettingsContext";
@@ -47,7 +47,7 @@ function SubscriptionDownloadButton({
   const tooltip = t(locale, "dropForge.download");
 
   return (
-    <CustomTooltip content={tooltip} disabled={downloading}>
+    <DropActionTooltip content={tooltip} disabled={downloading}>
       <Button
         variant="action"
         size="xs"
@@ -59,7 +59,7 @@ function SubscriptionDownloadButton({
       >
         <ArrowDownTrayIcon className="tw-size-4" aria-hidden="true" />
       </Button>
-    </CustomTooltip>
+    </DropActionTooltip>
   );
 }
 

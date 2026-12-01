@@ -5,6 +5,7 @@ import CircleLoader, {
   CircleLoaderSize,
 } from "@/components/distribution-plan-tool/common/CircleLoader";
 import Button from "@/components/utils/button/Button";
+import DropActionTooltip from "@/components/waves/drops/DropActionTooltip";
 import type { DistributionOverview } from "@/generated/models/DistributionOverview";
 import type { DistributionPhoto } from "@/generated/models/DistributionPhoto";
 import type { PhaseAirdrop } from "@/generated/models/PhaseAirdrop";
@@ -75,6 +76,7 @@ const footerActionRowClass =
   "tw-flex tw-flex-col tw-gap-x-4 tw-gap-y-2 @[36rem]:tw-flex-row @[36rem]:tw-flex-wrap @[36rem]:tw-items-center";
 const footerActionsClass =
   "tw-flex tw-min-w-0 tw-flex-col tw-gap-2 @[36rem]:tw-ml-auto @[36rem]:tw-flex-row @[36rem]:tw-flex-wrap @[36rem]:tw-items-start @[36rem]:tw-justify-end";
+const assetIconClass = "tw-size-9 [@media(pointer:coarse)]:tw-size-11";
 
 function StableLabel({
   busy,
@@ -175,31 +177,45 @@ function AssetActions({
   const locale = useBrowserLocale();
   return (
     <>
-      <Button
-        variant="ghost"
-        size="sm"
-        className="tw-text-iron-200"
-        loading={viewing}
-        hideChildrenWhenLoading
-        aria-label={t(locale, "emma.review.viewAsset", { asset: label })}
-        aria-haspopup="dialog"
-        onClick={onView}
+      <DropActionTooltip
+        content={t(locale, "emma.review.view")}
+        disabled={viewing}
       >
-        {t(locale, "emma.review.view")}
-      </Button>
-      <Button
-        variant="secondary"
-        size="sm"
-        disabled={uploadDisabled}
-        loading={uploading}
-        hideChildrenWhenLoading
-        aria-label={t(locale, "emma.review.uploadAsset", { asset: label })}
-        aria-haspopup="dialog"
-        onClick={onUpload}
+        <Button
+          variant="secondary"
+          size={null}
+          className={assetIconClass}
+          loading={viewing}
+          hideChildrenWhenLoading
+          aria-label={t(locale, "emma.review.viewAsset", { asset: label })}
+          aria-haspopup="dialog"
+          onClick={onView}
+        >
+          <EyeIcon className="tw-size-4" aria-hidden="true" />
+        </Button>
+      </DropActionTooltip>
+      <DropActionTooltip
+        content={t(locale, "emma.review.upload")}
+        disabled={uploadDisabled || uploading}
       >
-        <FontAwesomeIcon icon={faUpload} className="tw-size-3.5" />
-        {t(locale, "emma.review.upload")}
-      </Button>
+        <Button
+          variant="secondary"
+          size={null}
+          className={assetIconClass}
+          disabled={uploadDisabled}
+          loading={uploading}
+          hideChildrenWhenLoading
+          aria-label={t(locale, "emma.review.uploadAsset", { asset: label })}
+          aria-haspopup="dialog"
+          onClick={onUpload}
+        >
+          <FontAwesomeIcon
+            icon={faUpload}
+            className="tw-size-3.5"
+            aria-hidden="true"
+          />
+        </Button>
+      </DropActionTooltip>
     </>
   );
 }
@@ -225,7 +241,7 @@ function AssetRow({
       <span className="tw-justify-self-end tw-text-right tw-text-sm tw-tabular-nums tw-text-iron-400 @[36rem]:tw-justify-self-start @[36rem]:tw-text-left">
         {loadingCount ? "…" : count}
       </span>
-      <div className="tw-col-span-2 tw-grid tw-grid-cols-[3.5rem_5.5rem_2.25rem] tw-gap-2 @[36rem]:tw-col-span-1">
+      <div className="tw-col-span-2 tw-flex tw-justify-end tw-gap-2 @[36rem]:tw-col-span-1">
         <AssetActions label={label} {...actions} />
         {download}
       </div>
@@ -280,21 +296,117 @@ function AirdropAssetRow({
       count={formatAirdropCounts(locale, addresses, count)}
       loadingCount={loadingCount}
       download={
-        <Button
-          variant="secondary"
-          size="sm"
-          className="tw-w-9"
-          onClick={onDownload}
+        <DropActionTooltip
+          content={t(locale, "emma.review.downloadCsv")}
           disabled={loadingCount || count === 0}
-          loading={downloading}
-          hideChildrenWhenLoading
-          aria-label={downloadLabel}
-          title={downloadLabel}
         >
-          <FontAwesomeIcon icon={faDownload} className="tw-size-3.5" />
-        </Button>
+          <Button
+            variant="secondary"
+            size={null}
+            className={assetIconClass}
+            onClick={onDownload}
+            disabled={loadingCount || count === 0}
+            loading={downloading}
+            hideChildrenWhenLoading
+            aria-label={downloadLabel}
+          >
+            <FontAwesomeIcon
+              icon={faDownload}
+              className="tw-size-3.5"
+              aria-hidden="true"
+            />
+          </Button>
+        </DropActionTooltip>
       }
     />
+  );
+}
+
+function PhotosAssetRow({
+  photoCount,
+  loading,
+  saving,
+  onRetry,
+  onShowPhotos,
+}: Readonly<{
+  photoCount: number | undefined;
+  loading: boolean;
+  saving: boolean;
+  onRetry: (() => void) | undefined;
+  onShowPhotos: (mode: "upload" | "view") => void;
+}>) {
+  const locale = useBrowserLocale();
+  const photosLabel = t(locale, "emma.review.assetPhotos");
+  const photoAction = (photoCount ?? 0) > 0 ? "view" : "upload";
+  return (
+    <section aria-label={photosLabel} className={styles["photosSection"]}>
+      <div className="tw-grid tw-grid-cols-[minmax(0,1fr)_auto_auto] tw-items-center tw-gap-x-4 tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-white/10 tw-py-3 @[36rem]:tw-grid-cols-[minmax(0,1fr)_minmax(9rem,24%)_7.75rem] [@media(pointer:coarse)]:@[36rem]:tw-grid-cols-[minmax(0,1fr)_minmax(9rem,24%)_9.25rem]">
+        <span className="tw-text-sm tw-font-medium tw-text-iron-100">
+          {photosLabel}
+        </span>
+        <span className="tw-text-sm tw-tabular-nums tw-text-iron-400">
+          {photoCount === undefined
+            ? "—"
+            : formatAssetCount(
+                locale,
+                "emma.review.photosOne",
+                "emma.review.photosOther",
+                photoCount
+              )}
+        </span>
+        {onRetry && (
+          <Button
+            variant="secondary"
+            size="sm"
+            className="tw-min-w-24 tw-justify-self-end"
+            disabled={loading}
+            aria-label={t(locale, "emma.review.retryPhotosOverview")}
+            onClick={onRetry}
+          >
+            {t(locale, "emma.review.retryDialog")}
+          </Button>
+        )}
+        {photoCount !== undefined && (
+          <div className="tw-justify-self-end">
+            <DropActionTooltip
+              content={t(
+                locale,
+                photoAction === "view"
+                  ? "emma.review.view"
+                  : "emma.review.upload"
+              )}
+              disabled={loading || saving}
+            >
+              <Button
+                variant="secondary"
+                size={null}
+                className={assetIconClass}
+                disabled={loading || saving}
+                aria-haspopup="dialog"
+                aria-label={t(
+                  locale,
+                  photoAction === "view"
+                    ? "emma.review.viewAsset"
+                    : "emma.review.uploadAsset",
+                  { asset: photosLabel }
+                )}
+                onClick={() => onShowPhotos(photoAction)}
+              >
+                {photoAction === "view" ? (
+                  <EyeIcon className="tw-size-4" aria-hidden="true" />
+                ) : (
+                  <FontAwesomeIcon
+                    icon={faUpload}
+                    className="tw-size-3.5"
+                    aria-hidden="true"
+                  />
+                )}
+              </Button>
+            </DropActionTooltip>
+          </div>
+        )}
+      </div>
+    </section>
   );
 }
 
@@ -509,9 +621,6 @@ export function SubscriptionFooterMain({
 }>) {
   const locale = useBrowserLocale();
   const publishStatusId = useId();
-  const photosLabel = t(locale, "emma.review.assetPhotos");
-  const photoCount = overview?.photos_count;
-  const photoAction = (photoCount ?? 0) > 0 ? "view" : "upload";
   const publishBlockReason = getPublishBlockReason(overview);
   const publishStatusKey = isLoadingOverview
     ? "emma.review.checkingDistribution"
@@ -583,68 +692,13 @@ export function SubscriptionFooterMain({
           Number.isSafeInteger(claim) &&
           claim > 0 && <FinalizedDistributionCounts claim={claim} />}
       </PreparationSection>
-      <section aria-label={photosLabel} className={styles["photosSection"]}>
-        <div className="tw-grid tw-grid-cols-[minmax(0,1fr)_auto_auto] tw-items-center tw-gap-x-3 tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-white/10 tw-py-3 @[36rem]:tw-grid-cols-[minmax(0,1fr)_minmax(9rem,24%)_10.25rem]">
-          <span className="tw-text-sm tw-font-medium tw-text-iron-100">
-            {photosLabel}
-          </span>
-          <span className="tw-text-sm tw-tabular-nums tw-text-iron-400">
-            {photoCount === undefined
-              ? "—"
-              : formatAssetCount(
-                  locale,
-                  "emma.review.photosOne",
-                  "emma.review.photosOther",
-                  photoCount
-                )}
-          </span>
-          {onRetryOverview && (
-            <Button
-              variant="secondary"
-              size="sm"
-              className="tw-min-w-24 tw-justify-self-end"
-              disabled={isLoadingOverview}
-              aria-label={t(locale, "emma.review.retryPhotosOverview")}
-              onClick={onRetryOverview}
-            >
-              {t(locale, "emma.review.retryDialog")}
-            </Button>
-          )}
-          {photoCount !== undefined && (
-            <Button
-              variant="secondary"
-              size="sm"
-              className="tw-min-w-24 tw-justify-self-end"
-              disabled={isLoadingOverview || isUploading}
-              aria-haspopup="dialog"
-              aria-label={t(
-                locale,
-                photoAction === "view"
-                  ? "emma.review.viewAsset"
-                  : "emma.review.uploadAsset",
-                { asset: photosLabel }
-              )}
-              onClick={() => onShowPhotos(photoAction)}
-            >
-              {photoAction === "view" ? (
-                <EyeIcon className="tw-size-4" aria-hidden="true" />
-              ) : (
-                <FontAwesomeIcon
-                  icon={faUpload}
-                  className="tw-size-3.5"
-                  aria-hidden="true"
-                />
-              )}
-              {t(
-                locale,
-                photoAction === "view"
-                  ? "emma.review.view"
-                  : "emma.review.upload"
-              )}
-            </Button>
-          )}
-        </div>
-      </section>
+      <PhotosAssetRow
+        photoCount={overview?.photos_count}
+        loading={isLoadingOverview}
+        saving={isUploading}
+        onRetry={onRetryOverview}
+        onShowPhotos={onShowPhotos}
+      />
       <section
         aria-label={t(locale, "emma.review.publish")}
         className={footerSectionClass}
