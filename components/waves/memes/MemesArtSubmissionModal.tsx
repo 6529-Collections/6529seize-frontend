@@ -10,7 +10,7 @@ import {
   Transition,
   TransitionChild,
 } from "@headlessui/react";
-import React, { Fragment, useEffect, useMemo, useRef } from "react";
+import React, { Fragment, useMemo, useRef, type KeyboardEvent } from "react";
 import { createPortal } from "react-dom";
 import type { ApiWave } from "@/generated/models/ApiWave";
 import type { ExtendedDrop } from "@/helpers/waves/drop.helpers";
@@ -54,25 +54,21 @@ const MemesArtSubmissionModal: React.FC<MemesArtSubmissionModalProps> = ({
     else onClose();
   };
   useAndroidBackLayer(isOpen, dialogRef, requestClose);
-  useEffect(() => {
-    if (!isOpen || sourceDrop) return;
-    const preventDeleteNavigation = (event: KeyboardEvent) => {
-      if (event.key !== "Backspace" && event.key !== "Delete") return;
-      if (
-        event
-          .composedPath()
-          .some(
-            (element) =>
-              element instanceof Element && isKeyboardTextEntryElement(element)
-          )
+  const preventDeleteNavigation = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (sourceDrop || event.defaultPrevented || event.nativeEvent.isComposing)
+      return;
+    if (event.key !== "Backspace" && event.key !== "Delete") return;
+    const path = event.nativeEvent.composedPath();
+    if (!path.includes(event.currentTarget)) return;
+    if (
+      path.some(
+        (element) =>
+          element instanceof Element && isKeyboardTextEntryElement(element)
       )
-        return;
-      event.preventDefault();
-    };
-    globalThis.addEventListener("keydown", preventDeleteNavigation, true);
-    return () =>
-      globalThis.removeEventListener("keydown", preventDeleteNavigation, true);
-  }, [isOpen, sourceDrop]);
+    )
+      return;
+    event.preventDefault();
+  };
   const locale = useBrowserLocale();
   const { metadata, metadataState } = useDropDetailMetadata(sourceDrop, isOpen);
   const hydratedSourceDrop = useMemo(
@@ -136,6 +132,7 @@ const MemesArtSubmissionModal: React.FC<MemesArtSubmissionModalProps> = ({
         ref={dialogRef}
         className="tailwind-scope tw-fixed tw-inset-0 tw-z-[1020] tw-overflow-hidden"
         onClose={requestClose}
+        onKeyDown={preventDeleteNavigation}
       >
         <TransitionChild
           as={Fragment}

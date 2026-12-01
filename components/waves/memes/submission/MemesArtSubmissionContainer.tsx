@@ -145,7 +145,7 @@ const MemesArtSubmissionContainer: FC<MemesArtSubmissionContainerProps> = ({
   const { clearDraft, storageFailed } = useMemesSubmissionDraft(
     draftScope,
     form.draft,
-    Boolean(restoredDraft),
+    restoredDraft,
     submissionPhase === "success"
   );
   const [confirmDiscard, setConfirmDiscard] = useState(false);

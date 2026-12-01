@@ -461,9 +461,10 @@ describe("MemesArtSubmissionContainer", () => {
         draftScope={scope}
       />
     );
-    await expect(readMemesSubmissionDraft(scope)).resolves.toEqual(
-      formState.draft
-    );
+    await expect(readMemesSubmissionDraft(scope)).resolves.toEqual({
+      draft: formState.draft,
+      savedOnDevice: false,
+    });
     await user.click(screen.getByTestId("additional-submit"));
     expect(submitArtwork).toHaveBeenCalledTimes(1);
     await expect(readMemesSubmissionDraft(scope)).resolves.toBeNull();
@@ -481,6 +482,38 @@ describe("MemesArtSubmissionContainer", () => {
     await user.click(screen.getByRole("button", { name: "Close modal" }));
     expect(onClose).toHaveBeenCalledTimes(1);
     expect(screen.queryByText("Discard your changes?")).not.toBeInTheDocument();
+  });
+
+  it("keeps a saved draft recoverable after a failed submit without warning on reload", async () => {
+    const user = userEvent.setup();
+    const scope = { key: "failed-submission", persistent: true };
+    const submitArtwork = jest.fn(async () => null);
+    mockMutation.mockReturnValue({ ...mockMutation(), submitArtwork });
+    formState.currentStep = SubmissionStep.ADDITIONAL_INFO;
+    formState.selectedFile = new File(["artwork"], "artwork.png", {
+      type: "image/png",
+    });
+    const draft = getArtworkDraft({
+      ...createInitialState({}),
+      selectedFile: formState.selectedFile,
+      acceptedAgreement: formState.acceptedAgreement,
+    });
+    if (!draft) throw new Error("Expected a saved draft for the test");
+    formState.draft = { ...draft };
+    render(
+      <MemesArtSubmissionContainer
+        onClose={onClose}
+        wave={wave}
+        draftScope={scope}
+        restoredDraft={{ draft, savedOnDevice: true, filePreview: null }}
+      />
+    );
+    await user.click(screen.getByTestId("additional-submit"));
+    expect(submitArtwork).toHaveBeenCalledTimes(1);
+    expect(onClose).not.toHaveBeenCalled();
+    const reload = new Event("beforeunload", { cancelable: true });
+    globalThis.dispatchEvent(reload);
+    expect(reload.defaultPrevented).toBe(false);
   });
 
   it("auto closes on success", () => {

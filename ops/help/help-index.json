@@ -616,7 +616,7 @@
         "green"
       ],
       "facts": [
-        "Unfinished new Meme Card submissions are saved on this browser or app for the same profile and decision. Reopen the form on the same device to recover artwork and form fields after leaving or reloading. Wait for supporting media uploads to finish before leaving.",
+        "Accepting the terms starts a new Meme Card draft. The browser or app saves it for the same profile and decision. Reopen the form on the same device to recover artwork and form fields after leaving or reloading. Wait for supporting media uploads to finish before leaving.",
         "Closing an unfinished Meme Card form asks Discard your changes? Select Keep editing to return or Discard changes to remove it. An untouched form closes immediately and a successful submission clears its draft.",
         "Additional Information and Submission Preview show the authenticated submitting profile's avatar and handle beside grouped action buttons on desktop, even when its wallet is disconnected. On smaller screens, the buttons sit below the identity and can wrap. Normal eligibility is not labeled; eligibility checks, errors, and blocking explanations remain visible.",
         "The connection dot on the avatar is amber when the active profile's wallet is not connected and green when it is connected. Hover, keyboard focus, or tap the avatar reveals Connect a wallet to submit or Wallet connected. The footer does not show a Submitting as label, wallet address, or wallet-provider name. Back actions use a quiet text style while Preview stays outlined and the primary action stays filled.",

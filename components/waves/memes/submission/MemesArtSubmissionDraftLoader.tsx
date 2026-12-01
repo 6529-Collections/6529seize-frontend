@@ -33,12 +33,13 @@ function DraftForm({
     let active = true;
     let filePreview: string | null = null;
     void readMemesSubmissionDraft(scope).then(
-      (draft) => {
+      (stored) => {
         if (!active) return;
+        const draft = stored?.draft;
         filePreview = draft?.selectedFile
           ? URL.createObjectURL(draft.selectedFile)
           : null;
-        setRestoredDraft(draft ? { draft, filePreview } : null);
+        setRestoredDraft(stored ? { ...stored, filePreview } : null);
       },
       () => {
         if (active) setRestoredDraft(null);

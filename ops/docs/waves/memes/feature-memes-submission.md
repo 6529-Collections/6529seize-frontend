@@ -171,8 +171,8 @@ reached), select the header restriction control to see the reason, then use
 
 ## Saving and discarding a draft
 
-- An unfinished new submission is saved in this browser or app for the current
-  profile and decision. Reopen the submission form on the same device to pick
+- Accepting the terms starts a draft. The browser or app saves it for the
+  current profile and decision. Reopen the submission form on the same device to pick
   up your artwork and form fields after leaving the page or reloading.
 - Closing an unfinished form asks `Discard your changes?`. Select
   `Keep editing` to return to the form or `Discard changes` to remove the

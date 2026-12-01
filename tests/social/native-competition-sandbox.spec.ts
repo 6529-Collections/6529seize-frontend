@@ -3213,8 +3213,13 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
     const sandbox = await installCompetitionApi(page, false, true, MEMES_WAVE);
     sandbox.onlyCompetition("alpha");
     await sandbox.legacyPrimary("alpha");
-    const path = `/waves/${MEMES_WAVE}/decisions/alpha?tab=leaderboard`;
-    await page.goto(path, { waitUntil: "domcontentloaded" });
+    await page.goto(`/waves/${MEMES_WAVE}?tab=leaderboard`, {
+      waitUntil: "domcontentloaded",
+    });
+    await expect(page).toHaveURL(
+      new RegExp(`/waves/${MEMES_WAVE}/decisions/alpha\\?tab=leaderboard`),
+      { timeout: 30000 }
+    );
     await page.addStyleTag({
       content: "nextjs-portal { display: none !important; }",
     });
@@ -3307,7 +3312,11 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
     const sandbox = await installCompetitionApi(page, false, true, MEMES_WAVE);
     sandbox.onlyCompetition("alpha");
     await sandbox.legacyPrimary("alpha");
-    await page.goto(`/waves/${MEMES_WAVE}/decisions/alpha?tab=leaderboard`);
+    await page.goto(`/waves/${MEMES_WAVE}?tab=leaderboard`);
+    await expect(page).toHaveURL(
+      new RegExp(`/waves/${MEMES_WAVE}/decisions/alpha\\?tab=leaderboard`),
+      { timeout: 30000 }
+    );
     await dismissNextDevTools(page);
     await openSubmissionAction(page);
     const modal = page.getByRole("dialog", {

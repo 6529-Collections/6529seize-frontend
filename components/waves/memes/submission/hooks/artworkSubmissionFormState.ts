@@ -133,6 +133,7 @@ export type ArtworkDraft = Pick<
 
 export interface RestoredArtworkDraft {
   readonly draft: ArtworkDraft;
+  readonly savedOnDevice: boolean;
   readonly filePreview: string | null;
 }
 

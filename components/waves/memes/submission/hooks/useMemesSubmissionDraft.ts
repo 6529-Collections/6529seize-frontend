@@ -2,7 +2,11 @@
 
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { del, get, set } from "@/lib/storage/idb-keyval";
-import type { ArtworkDraft } from "./artworkSubmissionFormState";
+import isEqual from "lodash/isEqual";
+import type {
+  ArtworkDraft,
+  RestoredArtworkDraft,
+} from "./artworkSubmissionFormState";
 
 export interface MemesSubmissionDraftScope {
   readonly key: string;
@@ -12,14 +16,27 @@ export interface MemesSubmissionDraftScope {
 // Keep the latest edit available for a same-page return even while IndexedDB
 // is committing it or when browser storage is unavailable.
 const localDrafts = new Map<string, ArtworkDraft | null>();
+const MAX_MEMORY_DRAFTS = 2;
+
+function rememberDraft(key: string, draft: ArtworkDraft | null) {
+  localDrafts.delete(key);
+  localDrafts.set(key, draft);
+  if (localDrafts.size <= MAX_MEMORY_DRAFTS) return;
+  const oldest = localDrafts.keys().next().value;
+  if (oldest !== undefined) localDrafts.delete(oldest);
+}
 
 export async function readMemesSubmissionDraft({
   key,
   persistent,
 }: MemesSubmissionDraftScope) {
-  if (localDrafts.has(key)) return localDrafts.get(key) ?? null;
+  if (localDrafts.has(key)) {
+    const draft = localDrafts.get(key);
+    return draft ? { draft, savedOnDevice: false } : null;
+  }
   if (!persistent) return null;
-  return (await get<ArtworkDraft>(key)) ?? null;
+  const draft = await get<ArtworkDraft>(key);
+  return draft ? { draft, savedOnDevice: true } : null;
 }
 
 const pendingWrites = new Map<string, ReturnType<typeof setTimeout>>();
@@ -37,7 +54,7 @@ function saveDraft(
   onSaved: () => void,
   onFailure: () => void
 ) {
-  localDrafts.set(key, draft);
+  rememberDraft(key, draft);
   if (!persistent) return;
   cancelScheduledWrite(key);
   // Coalesce typing before writing a snapshot that can contain a large file.
@@ -59,7 +76,7 @@ function removeDraft({ key, persistent }: MemesSubmissionDraftScope) {
   localDrafts.delete(key);
   if (!persistent) return;
   // A read during deletion must not reopen the outgoing saved draft.
-  localDrafts.set(key, null);
+  rememberDraft(key, null);
   void del(key).then(
     () => {
       if (localDrafts.get(key) === null) localDrafts.delete(key);
@@ -71,40 +88,25 @@ function removeDraft({ key, persistent }: MemesSubmissionDraftScope) {
 export function useMemesSubmissionDraft(
   scope: MemesSubmissionDraftScope | undefined,
   draft: ArtworkDraft | null,
-  restored: boolean,
+  restored: RestoredArtworkDraft | undefined,
   submitted: boolean
 ) {
-  const hasSavedDraft = useRef(restored);
-  const lastDraft = useRef<ArtworkDraft | null>(null);
-  const persistedDraft = useRef<ArtworkDraft | null>(null);
+  const savedOnOpen = restored?.savedOnDevice ? restored.draft : null;
+  const lastDraft = useRef<ArtworkDraft | null>(savedOnOpen);
+  const persistedDraft = useRef<ArtworkDraft | null>(savedOnOpen);
+  const active = useRef(false);
   const [storageFailed, setStorageFailed] = useState(false);
+
   const clearDraft = useCallback(() => {
-    if (!scope || !hasSavedDraft.current) return;
-    hasSavedDraft.current = false;
+    if (!scope || !lastDraft.current) return;
     lastDraft.current = null;
+    persistedDraft.current = null;
     removeDraft(scope);
   }, [scope]);
 
   useLayoutEffect(() => {
     if (!scope || submitted) return;
-    if (!draft) {
-      clearDraft();
-      return;
-    }
-    let mounted = true;
-    hasSavedDraft.current = true;
-    lastDraft.current = draft;
-    saveDraft(
-      scope,
-      draft,
-      () => {
-        persistedDraft.current = draft;
-        if (mounted) setStorageFailed(false);
-      },
-      () => {
-        if (mounted) setStorageFailed(true);
-      }
-    );
+    active.current = true;
     const beforeUnload = (event: BeforeUnloadEvent) => {
       if (lastDraft.current && lastDraft.current !== persistedDraft.current) {
         event.preventDefault();
@@ -114,9 +116,29 @@ export function useMemesSubmissionDraft(
     };
     globalThis.addEventListener("beforeunload", beforeUnload);
     return () => {
-      mounted = false;
+      active.current = false;
       globalThis.removeEventListener("beforeunload", beforeUnload);
     };
+  }, [scope, submitted]);
+
+  useLayoutEffect(() => {
+    if (!scope || submitted || isEqual(lastDraft.current, draft)) return;
+    if (!draft) {
+      clearDraft();
+      return;
+    }
+    const handleResult = (saved: boolean) => {
+      if (saved && lastDraft.current) persistedDraft.current = draft;
+      if (active.current && lastDraft.current === draft)
+        setStorageFailed(!saved);
+    };
+    lastDraft.current = draft;
+    saveDraft(
+      scope,
+      draft,
+      () => handleResult(true),
+      () => handleResult(false)
+    );
   }, [clearDraft, draft, scope, submitted]);
   return { clearDraft, storageFailed };
 }
