@@ -7,7 +7,7 @@ import {
   getContentTypeFromExtension,
 } from "@/services/uploads/mediaUploadMimeType";
 import type { ChangeEvent, FC, ReactNode, RefObject } from "react";
-import { memo, useCallback, useEffect, useMemo, useRef } from "react";
+import { memo, useCallback, useRef } from "react";
 import SeizeVideoPlayer from "@/components/drops/view/item/content/media/SeizeVideoPlayer";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
@@ -120,61 +120,36 @@ const AdditionalMediaUpload: FC<AdditionalMediaUploadProps> = ({
     [handleSectionUploadingChange]
   );
 
+  // Finished URLs reach the form from the same update that clears the
+  // uploading flag, so Preview and Submit never open before the form has them.
+  const handleMediaServerUrlsChange = useCallback(
+    (urls: string[]) => onSupportingMediaChange(urls),
+    [onSupportingMediaChange]
+  );
+  const handlePreviewServerUrlsChange = useCallback(
+    (urls: string[]) => onPreviewImageChange(urls[0] ?? ""),
+    [onPreviewImageChange]
+  );
+  const handlePromoVideoServerUrlsChange = useCallback(
+    (urls: string[]) => onPromoVideoChange(urls[0] ?? ""),
+    [onPromoVideoChange]
+  );
+
   const mediaUpload = useMediaUpload(MAX_FILES, {
     savedUrls: restoreUploads ? supportingMedia : [],
     onUploadingChange: handleMediaUploadingChange,
+    onServerUrlsChange: handleMediaServerUrlsChange,
   });
   const previewUpload = useMediaUpload(1, {
     savedUrls: restoreUploads && previewImage ? [previewImage] : [],
     onUploadingChange: handlePreviewUploadingChange,
+    onServerUrlsChange: handlePreviewServerUrlsChange,
   });
   const promoVideoUpload = useMediaUpload(1, {
     savedUrls: restoreUploads && promoVideo ? [promoVideo] : [],
     onUploadingChange: handlePromoVideoUploadingChange,
+    onServerUrlsChange: handlePromoVideoServerUrlsChange,
   });
-
-  const prevMediaUrlsRef = useRef(
-    restoreUploads ? supportingMedia.join(",") : ""
-  );
-  const prevPreviewUrlRef = useRef(restoreUploads ? previewImage : "");
-  const prevPromoVideoUrlRef = useRef(restoreUploads ? promoVideo : "");
-
-  const mediaServerUrls = useMemo(
-    () => mediaUpload.getServerUrls(),
-    [mediaUpload.items]
-  );
-
-  const previewServerUrl = useMemo(() => {
-    const urls = previewUpload.getServerUrls();
-    return urls[0] || "";
-  }, [previewUpload.items]);
-
-  const promoVideoServerUrl = useMemo(() => {
-    const urls = promoVideoUpload.getServerUrls();
-    return urls[0] || "";
-  }, [promoVideoUpload.items]);
-
-  useEffect(() => {
-    const urlsKey = mediaServerUrls.join(",");
-    if (urlsKey !== prevMediaUrlsRef.current) {
-      prevMediaUrlsRef.current = urlsKey;
-      onSupportingMediaChange(mediaServerUrls);
-    }
-  }, [mediaServerUrls, onSupportingMediaChange]);
-
-  useEffect(() => {
-    if (previewServerUrl !== prevPreviewUrlRef.current) {
-      prevPreviewUrlRef.current = previewServerUrl;
-      onPreviewImageChange(previewServerUrl);
-    }
-  }, [previewServerUrl, onPreviewImageChange]);
-
-  useEffect(() => {
-    if (promoVideoServerUrl !== prevPromoVideoUrlRef.current) {
-      prevPromoVideoUrlRef.current = promoVideoServerUrl;
-      onPromoVideoChange(promoVideoServerUrl);
-    }
-  }, [promoVideoServerUrl, onPromoVideoChange]);
 
   const handleFileChange = useCallback(
     (upload: ReturnType<typeof useMediaUpload>) =>
@@ -217,21 +192,24 @@ const AdditionalMediaUpload: FC<AdditionalMediaUploadProps> = ({
     if (item.status === "error") {
       // The preview URL is released on failure, so show the failure itself
       // rather than a broken image.
+      // The icon sits in the top-left corner and the text at the bottom, so
+      // the remove button in the top-right corner never covers them, even on
+      // the smallest tiles. Phone-width tiles fit only the label; the message
+      // under the section always names the file.
       preview = (
-        <div
-          className="tw-absolute tw-inset-0 tw-flex tw-flex-col tw-items-center tw-justify-center tw-gap-1 tw-bg-red/10 tw-px-2 tw-text-center"
-          title={fileName}
-        >
+        <div className="tw-absolute tw-inset-0 tw-bg-red/10" title={fileName}>
           <ExclamationTriangleIcon
-            className="tw-size-5 tw-flex-shrink-0 tw-text-red"
+            className="tw-absolute tw-left-1.5 tw-top-1.5 tw-size-5 tw-text-red"
             aria-hidden="true"
           />
-          <span className="tw-text-[11px] tw-font-medium tw-leading-tight tw-text-red">
-            {t(locale, "memes.submission.media.uploadFailed")}
-          </span>
-          <span className="tw-w-full tw-truncate tw-text-[11px] tw-leading-tight tw-text-iron-400">
-            {fileName}
-          </span>
+          <div className="tw-absolute tw-inset-x-1.5 tw-bottom-1.5 tw-flex tw-flex-col tw-gap-0.5">
+            <span className="tw-line-clamp-2 tw-text-[11px] tw-font-medium tw-leading-tight tw-text-red">
+              {t(locale, "memes.submission.media.uploadFailed")}
+            </span>
+            <span className="tw-hidden tw-truncate tw-text-[11px] tw-leading-tight tw-text-iron-400 sm:tw-block">
+              {fileName}
+            </span>
+          </div>
         </div>
       );
     } else if (isVideo) {

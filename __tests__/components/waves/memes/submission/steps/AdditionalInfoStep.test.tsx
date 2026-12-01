@@ -1,4 +1,5 @@
 import { act, render, screen } from "@testing-library/react";
+import { Profiler, useRef, useState } from "react";
 import userEvent from "@testing-library/user-event";
 import AdditionalInfoStep from "@/components/waves/memes/submission/steps/AdditionalInfoStep";
 import type { TraitsData } from "@/components/waves/memes/submission/types/TraitsData";
@@ -486,6 +487,65 @@ describe("AdditionalInfoStep", () => {
       );
       expect(screen.getByRole("button", { name: "Preview" })).toBeDisabled();
       expect(screen.queryByText(UPLOADS_IN_PROGRESS)).not.toBeInTheDocument();
+    });
+
+    it("never enables Submit before the form holds the finished URL", async () => {
+      const user = userEvent.setup();
+      const pending = deferUploads();
+      const submittedMedia: string[][] = [];
+      const enabledWithoutUrl: string[][] = [];
+      const URL_TWO = "https://cdn.example/two.png";
+
+      // Holds the form value like the real container. A Profiler callback
+      // runs in every commit of the step, before passive effects, and clicks
+      // Submit the first time it is enabled after an upload.
+      function Host() {
+        const [media, setMedia] = useState<string[]>([]);
+        const renderedMediaRef = useRef<string[]>(media);
+        renderedMediaRef.current = media;
+        const clickedRef = useRef(false);
+        const onCommit = () => {
+          const submit = screen.queryByRole<HTMLButtonElement>("button", {
+            name: "Submit Artwork",
+          });
+          if (!submit || submit.disabled) return;
+          const current = renderedMediaRef.current;
+          if (current.length === 0) return;
+          if (!current.includes(URL_TWO)) enabledWithoutUrl.push(current);
+          if (!clickedRef.current) {
+            clickedRef.current = true;
+            submit.click();
+          }
+        };
+        return (
+          <Profiler id="step" onRender={onCommit}>
+            <AdditionalInfoStep
+              {...baseProps}
+              supportingMedia={media}
+              onSupportingMediaChange={setMedia}
+              onSubmit={() => submittedMedia.push(renderedMediaRef.current)}
+            />
+          </Profiler>
+        );
+      }
+
+      const { container } = render(<Host />);
+      await user.upload(fileInputs(container)[0]!, [
+        new File(["a"], "one.png", { type: "image/png" }),
+        new File(["b"], "two.png", { type: "image/png" }),
+      ]);
+
+      await act(async () => {
+        pending[0]!.resolve("https://cdn.example/one.png");
+      });
+      await act(async () => {
+        pending[1]!.resolve(URL_TWO);
+      });
+
+      expect(enabledWithoutUrl).toEqual([]);
+      expect(submittedMedia).toEqual([
+        ["https://cdn.example/one.png", URL_TWO],
+      ]);
     });
   });
 });

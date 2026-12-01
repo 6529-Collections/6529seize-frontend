@@ -30,6 +30,12 @@ interface UseMediaUploadOptions {
    * removals and failed uploads clear it as soon as nothing is uploading.
    */
   readonly onUploadingChange?: ((isUploading: boolean) => void) | undefined;
+  /**
+   * Called with the finished server URLs whenever that list changes, in the
+   * same update that changes the uploading flag. Callers that gate on the
+   * flag therefore never see it clear before they have the URLs.
+   */
+  readonly onServerUrlsChange?: ((urls: string[]) => void) | undefined;
 }
 
 interface UseMediaUploadReturn {
@@ -45,6 +51,11 @@ interface UseMediaUploadReturn {
  * Items a hook starts with. Saved uploads (for example from a restored draft)
  * belong here so React state and the item mirror start from the same list.
  */
+const getDoneServerUrls = (items: readonly MediaUploadItem[]): string[] =>
+  items
+    .filter((i) => i.status === "done" && !!i.serverUrl)
+    .map((i) => i.serverUrl as string);
+
 const createInitialItems = (savedUrls: readonly string[]): MediaUploadItem[] =>
   savedUrls.map((url, index) => ({
     id: `saved-${index}`,
@@ -60,7 +71,11 @@ const createInitialItems = (savedUrls: readonly string[]): MediaUploadItem[] =>
  */
 export function useMediaUpload(
   maxFiles: number = 4,
-  { savedUrls = [], onUploadingChange }: UseMediaUploadOptions = {}
+  {
+    savedUrls = [],
+    onUploadingChange,
+    onServerUrlsChange,
+  }: UseMediaUploadOptions = {}
 ): UseMediaUploadReturn {
   const [items, setItems] = useState<MediaUploadItem[]>(() =>
     createInitialItems(savedUrls)
@@ -70,6 +85,7 @@ export function useMediaUpload(
   // restored uploads are kept by the first add or remove.
   const itemsRef = useRef<MediaUploadItem[]>(items);
   const isUploadingRef = useRef(false);
+  const serverUrlsKeyRef = useRef(getDoneServerUrls(items).join("\n"));
   // The callback that last heard "uploading", so unmounting can release it.
   const reportedUploadingToRef = useRef<
     ((isUploading: boolean) => void) | null
@@ -83,6 +99,14 @@ export function useMediaUpload(
       const next = update(itemsRef.current);
       itemsRef.current = next;
       setItems(next);
+      // Publish finished URLs before releasing the uploading flag; both land
+      // in the same React batch.
+      const nextServerUrls = getDoneServerUrls(next);
+      const nextServerUrlsKey = nextServerUrls.join("\n");
+      if (nextServerUrlsKey !== serverUrlsKeyRef.current) {
+        serverUrlsKeyRef.current = nextServerUrlsKey;
+        onServerUrlsChange?.(nextServerUrls);
+      }
       const nextIsUploading = next.some((i) => i.status === "uploading");
       if (nextIsUploading !== isUploadingRef.current) {
         isUploadingRef.current = nextIsUploading;
@@ -90,7 +114,7 @@ export function useMediaUpload(
         onUploadingChange?.(nextIsUploading);
       }
     },
-    [onUploadingChange]
+    [onServerUrlsChange, onUploadingChange]
   );
 
   // Cleanup all preview URLs on unmount
