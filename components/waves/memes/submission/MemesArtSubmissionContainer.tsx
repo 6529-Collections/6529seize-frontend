@@ -626,7 +626,6 @@ const MemesArtSubmissionContainer: FC<MemesArtSubmissionContainerProps> = ({
           messageClassName="tw-text-pretty tw-text-sm tw-leading-6 tw-text-iron-400"
           confirmText={t(locale, "waves.create.dialog.discardConfirm")}
           confirmVariant="destructive"
-          confirmButtonClassName="!tw-border-rose-700 !tw-bg-rose-700 desktop-hover:hover:!tw-border-rose-800 desktop-hover:hover:!tw-bg-rose-800 active:!tw-border-rose-900 active:!tw-bg-rose-900"
           cancelText={t(locale, "waves.create.dialog.keepEditing")}
           onClose={keepEditing}
           onConfirm={() => {
