@@ -25,6 +25,8 @@ const imageTypes = new Set([
   "image/webp",
 ]);
 const maxPhotoBytes = 500 * 1024 * 1024;
+const photoTileActionClasses =
+  "tw-min-h-7 tw-min-w-0 tw-px-1.5 tw-py-1 tw-text-xs !tw-font-medium tw-shadow-none [@media(pointer:coarse)]:tw-min-h-9";
 
 type GalleryPhoto = {
   key: string;
@@ -399,7 +401,7 @@ function PhotoTile({
         {isNew ? (
           <span
             id={newLabelId}
-            className="tw-pointer-events-none tw-absolute tw-start-2 tw-top-2 tw-rounded-full tw-border tw-border-solid tw-border-white/15 tw-bg-iron-950 tw-px-2 tw-py-0.5 tw-text-xs tw-font-medium tw-text-iron-100"
+            className="tw-pointer-events-none tw-absolute tw-start-2 tw-top-2 tw-rounded-full tw-bg-primary-600 tw-px-2 tw-py-0.5 tw-text-[11px] tw-font-semibold tw-leading-4 tw-text-white"
           >
             {t(locale, "emma.review.newPhoto")}
           </span>
@@ -422,10 +424,11 @@ function PhotoTile({
           {filenameCharacters.slice(-12).join("")}
         </span>
       </p>
-      <div className="tw-flex tw-flex-wrap tw-gap-1.5">
+      <div className="tw-grid tw-grid-cols-2 tw-gap-1.5">
         <Button
-          size="sm"
-          variant="secondary"
+          size={null}
+          variant="tertiaryOutline"
+          className={photoTileActionClasses}
           disabled={isSaving}
           aria-label={t(locale, "emma.review.replaceNamedPhoto", { name })}
           onClick={onReplace}
@@ -433,8 +436,9 @@ function PhotoTile({
           {t(locale, "emma.review.replacePhoto")}
         </Button>
         <Button
-          size="sm"
-          variant="ghost"
+          size={null}
+          variant="tertiaryOutline"
+          className={photoTileActionClasses}
           disabled={isSaving}
           aria-label={t(locale, "emma.review.removeNamedPhoto", { name })}
           onClick={onRemove}
