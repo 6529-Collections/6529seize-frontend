@@ -99,9 +99,9 @@ export function useEntryEditSave({
         return;
       }
       await submitEdit(target);
-    } catch (caught) {
+    } catch (error_) {
       refuse(
-        getEntryEditErrorMessageKey(caught) ??
+        getEntryEditErrorMessageKey(error_) ??
           "memes.entryEdit.error.unavailable"
       );
     } finally {
@@ -112,7 +112,7 @@ export function useEntryEditSave({
   const confirm = useCallback(() => {
     const pending = confirmation;
     setConfirmation(null);
-    if (pending) void submitEdit(pending.target);
+    if (pending) submitEdit(pending.target).catch(() => undefined);
   }, [confirmation, submitEdit]);
 
   const cancel = useCallback(() => {

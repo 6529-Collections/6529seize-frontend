@@ -547,7 +547,8 @@ const MemesArtSubmissionContainer: FC<MemesArtSubmissionContainerProps> = ({
   });
   const saveEdit = entryEdit.save;
   const handleSubmitClick = useCallback(() => {
-    void (isEdit ? saveEdit() : handleSubmit());
+    if (isEdit) saveEdit().catch(() => undefined);
+    else handleSubmit().catch(() => undefined);
   }, [handleSubmit, isEdit, saveEdit]);
 
   const handleAcceptResubmissionAcknowledgement = useCallback(() => {
