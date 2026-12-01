@@ -4070,7 +4070,7 @@ export const EN_US_ROOT_MESSAGES = {
   "desktopWalletRequest.title": "Signature request",
   "desktopWalletRequest.transactionTitle": "Transaction",
   "desktopWalletRequest.waiting":
-    "Your browser opened a page to sign with your wallet. Finish there; this waits for two minutes.",
+    "Your browser opened a page to sign with your wallet. Finish there; this waits for five minutes.",
   "desktopWalletRequest.code":
     "Request code {code}. The browser page shows the same code.",
   "desktopWalletRequest.fingerprint":
@@ -4081,7 +4081,8 @@ export const EN_US_ROOT_MESSAGES = {
   "desktopWalletRequest.openFailed":
     "Your browser did not open. Open {site} in your browser yourself.",
   "desktopWalletRequest.cancelled": "The signature request was cancelled.",
-  "desktopWalletRequest.expired": "The signature request timed out. Try again.",
+  "desktopWalletRequest.expired":
+    "The signature request timed out after five minutes, so nothing was used. Try again.",
   "desktopWalletRequest.refused":
     "The browser page would not sign this request. Continue on {site} in your browser instead.",
   "desktopWalletRequest.failed":
@@ -4402,6 +4403,58 @@ export const EN_US_ROOT_MESSAGES = {
     "This page will not ask your wallet to sign this request: it names a different app than 6529 Desktop.",
   "browserConnector.wallet.refusal.statement-mismatch":
     "This page will not ask your wallet to sign this request: its description does not match what it would sign.",
+  "browserConnector.wallet.refusal.network-rule":
+    "This page will not ask your wallet to sign this request: it is not a 6529 Network change that 6529 Desktop sends from here. Nothing was signed. Continue on {site} in your browser instead.",
+  "browserConnector.wallet.format.networkDrip":
+    "Ask 6529 to send a small amount of $fake6529 to this wallet for 6529 Network fees.",
+  "browserConnector.network.intro":
+    "6529 Desktop asks {address} to sign this change on the 6529 Network:",
+  "browserConnector.network.title.IdentityCreate":
+    "Create your 6529 identity with the handle {handle}.",
+  "browserConnector.network.title.IdentityCreate.noHandle":
+    "Create your 6529 identity without a handle.",
+  "browserConnector.network.title.HandleClaim":
+    "Change your handle from {current} to {handle}.",
+  "browserConnector.network.title.HandleClaim.first":
+    "Claim the handle {handle} for your identity.",
+  "browserConnector.network.title.ProfileReplace":
+    "Save version {version} of your profile.",
+  "browserConnector.network.title.ProfileDocument":
+    "Sign version {version} of your profile.",
+  "browserConnector.network.title.RatingSet.rep":
+    "Set your REP for identity {target} in “{category}” to {value}.",
+  "browserConnector.network.title.RatingSet.nic":
+    "Set your NIC for identity {target} to {value}.",
+  "browserConnector.network.title.RatingSet.waveRep":
+    "Set your REP for wave {target} in “{category}” to {value}.",
+  "browserConnector.network.title.RatingSet.waveRepNoCategory":
+    "Set your REP for wave {target} to {value}.",
+  "browserConnector.network.title.CapabilityGrant":
+    "Let 6529 Desktop on this computer act for your identity without asking your wallet each time.",
+  "browserConnector.network.title.CapabilityRevoke":
+    "Turn off the access granted as {grant}.",
+  "browserConnector.network.title.VoteSet":
+    "Vote {amount} on entry {entry} in decision {decision}.",
+  "browserConnector.network.title.PollBallotSet":
+    "Answer poll {poll} with option {options}, counted through wallet {wallet}.",
+  "browserConnector.network.title.SubmissionCreate":
+    "Submit an entry to decision {decision}.",
+  "browserConnector.network.title.SubmissionWithdraw":
+    "Withdraw your entry {entry}.",
+  "browserConnector.network.identity": "Your identity",
+  "browserConnector.network.newIdentity": "A new identity for this wallet",
+  "browserConnector.network.fee": "Network fee",
+  "browserConnector.network.feeValue":
+    "At most {fee} $fake6529. You pay only what the change uses, with no tip.",
+  "browserConnector.network.validUntil": "Valid until",
+  "browserConnector.network.grant":
+    "A key that 6529 Desktop keeps on this computer will be able to sign {ops} for your identity until {date}, and spend up to {budget} $fake6529 on their fees. You can turn it off at any time.",
+  "browserConnector.network.grantOp.profile": "profile changes",
+  "browserConnector.network.grantOp.vote": "votes",
+  "browserConnector.network.grantOp.poll": "poll answers",
+  "browserConnector.network.grantOp.rating": "REP and NIC ratings",
+  "browserConnector.network.safety":
+    "This signature sends this one change to the 6529 Network and can cost at most the network fee shown. It cannot move ETH or NFTs. 6529 never asks for your recovery phrase or password.",
   "browserConnector.wallet.refusal.context-mismatch":
     "This page will not ask your wallet to sign this request: the content 6529 Desktop sent does not match what the message commits to. Nothing was signed.",
   "browserConnector.wallet.fingerprint": "Content fingerprint: {fingerprint}",

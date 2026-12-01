@@ -9,6 +9,7 @@ import {
   parseWalletBridgeStatus,
   walletBridgeAcceptsContext,
   walletBridgeSendsTransactions,
+  walletBridgeSignsNetwork,
   walletBridgeSignsSafeTx,
   type WalletBridgeResponse,
   type WalletForwardingMethod,
@@ -110,6 +111,8 @@ let acceptsContext = false;
 let sendsTransactions = false;
 /** Whether the shell signs Safe transactions with this website's table. */
 let signsSafeTx = false;
+/** Whether the shell signs 6529 Network changes with this website's table. */
+let signsNetwork = false;
 let stopLateTransactions: (() => void) | null = null;
 /** The chain of the open transaction request, for its explorer link. */
 let ownerChainId = 1;
@@ -299,6 +302,7 @@ export async function getDesktopWalletMethods(): Promise<
   acceptsContext = false;
   sendsTransactions = false;
   signsSafeTx = false;
+  signsNetwork = false;
   const api = getDesktopShellApi();
   const bridge = getDesktopWallet();
   if (!api || !bridge) return [];
@@ -309,11 +313,13 @@ export async function getDesktopWalletMethods(): Promise<
     acceptsContext = walletBridgeAcceptsContext(capabilities);
     sendsTransactions = walletBridgeSendsTransactions(capabilities);
     signsSafeTx = walletBridgeSignsSafeTx(capabilities);
+    signsNetwork = walletBridgeSignsNetwork(capabilities);
     return parseWalletBridgeCapabilities(capabilities);
   } catch {
     acceptsContext = false;
     sendsTransactions = false;
     signsSafeTx = false;
+    signsNetwork = false;
     return [];
   }
 }
@@ -332,6 +338,12 @@ export const desktopWalletAcceptsContext = (): boolean => acceptsContext;
  * transactions (it reported this website's SafeTx table).
  */
 export const desktopWalletSignsSafeTx = (): boolean => signsSafeTx;
+
+/**
+ * Whether this 6529 Desktop asks the browser wallet to sign 6529 Network
+ * changes (it reported this website's network table).
+ */
+export const desktopWalletSignsNetwork = (): boolean => signsNetwork;
 
 const applyShellStatus = (value: unknown) => {
   const shellStatus = parseWalletBridgeStatus(value);
@@ -517,6 +529,7 @@ export function __resetDesktopBrowserWalletForTests(): void {
   acceptsContext = false;
   sendsTransactions = false;
   signsSafeTx = false;
+  signsNetwork = false;
   ownerChainId = 1;
   stopLateTransactions?.();
   stopLateTransactions = null;

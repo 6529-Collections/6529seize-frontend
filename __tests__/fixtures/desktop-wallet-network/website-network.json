@@ -1,0 +1,1045 @@
+{
+  "sha256": "8d5f66b7aeccc2e1908b69c3d3ef5ac6c04e338bee0d20d4e31bc6b59d216b35",
+  "canonical": {
+    "domain": {
+      "name": "6529 Network",
+      "salt": "0xf2da16732d8b1807cf341522824d9942be9c3d21def66ac1ee79610191c7dedf",
+      "version": "1"
+    },
+    "drip": "Send $fake6529 for fees to this wallet on the 6529 chain.\n\nWallet: ",
+    "grantOps": [
+      258,
+      1542,
+      1544,
+      1793
+    ],
+    "limits": {
+      "grantFeeBudget": "4000000000000000000000",
+      "grantLifetimeMs": "2678400000",
+      "grantRatingBudget": "576460752303423488",
+      "maxFee": "10000000000000000000",
+      "maxNonceLane": "15",
+      "maxValidityMs": "86400000",
+      "maxWork": "6000000"
+    },
+    "operations": {
+      "CapabilityGrant": {
+        "BudgetLimit": [
+          {
+            "name": "kind",
+            "type": "uint8"
+          },
+          {
+            "name": "assetId",
+            "type": "bytes32"
+          },
+          {
+            "name": "limit",
+            "type": "uint128"
+          }
+        ],
+        "CapabilityGrant": [
+          {
+            "name": "header",
+            "type": "TxHeader"
+          },
+          {
+            "name": "body",
+            "type": "CapabilityGrantBody"
+          }
+        ],
+        "CapabilityGrantBody": [
+          {
+            "name": "granteeKind",
+            "type": "uint8"
+          },
+          {
+            "name": "grantee",
+            "type": "bytes32"
+          },
+          {
+            "name": "granteeKeyType",
+            "type": "uint8"
+          },
+          {
+            "name": "granteePublicKey",
+            "type": "bytes"
+          },
+          {
+            "name": "ops",
+            "type": "uint16[]"
+          },
+          {
+            "name": "flags",
+            "type": "uint16"
+          },
+          {
+            "name": "scopes",
+            "type": "Scope[]"
+          },
+          {
+            "name": "budgets",
+            "type": "BudgetLimit[]"
+          },
+          {
+            "name": "notBefore",
+            "type": "uint64"
+          },
+          {
+            "name": "expiresAt",
+            "type": "uint64"
+          },
+          {
+            "name": "acceptMode",
+            "type": "uint8"
+          }
+        ],
+        "Scope": [
+          {
+            "name": "objectKind",
+            "type": "uint16"
+          },
+          {
+            "name": "objectId",
+            "type": "bytes32"
+          }
+        ],
+        "TxHeader": [
+          {
+            "name": "ruleVersion",
+            "type": "uint32"
+          },
+          {
+            "name": "principal",
+            "type": "bytes32"
+          },
+          {
+            "name": "keyType",
+            "type": "uint8"
+          },
+          {
+            "name": "keyId",
+            "type": "bytes32"
+          },
+          {
+            "name": "authRef",
+            "type": "bytes32"
+          },
+          {
+            "name": "nonceLane",
+            "type": "uint32"
+          },
+          {
+            "name": "nonce",
+            "type": "uint64"
+          },
+          {
+            "name": "notBefore",
+            "type": "uint64"
+          },
+          {
+            "name": "expiresAt",
+            "type": "uint64"
+          },
+          {
+            "name": "ethRefNumber",
+            "type": "uint64"
+          },
+          {
+            "name": "ethRefHash",
+            "type": "bytes32"
+          },
+          {
+            "name": "feeMode",
+            "type": "uint8"
+          },
+          {
+            "name": "sponsorRef",
+            "type": "bytes32"
+          },
+          {
+            "name": "maxFee",
+            "type": "uint128"
+          },
+          {
+            "name": "maxWork",
+            "type": "uint64"
+          },
+          {
+            "name": "tipPerRU",
+            "type": "uint128"
+          }
+        ]
+      },
+      "CapabilityRevoke": {
+        "CapabilityRevoke": [
+          {
+            "name": "header",
+            "type": "TxHeader"
+          },
+          {
+            "name": "body",
+            "type": "CapabilityRevokeBody"
+          }
+        ],
+        "CapabilityRevokeBody": [
+          {
+            "name": "grantId",
+            "type": "bytes32"
+          },
+          {
+            "name": "expectedVersion",
+            "type": "uint32"
+          },
+          {
+            "name": "p2pSeqCutoff",
+            "type": "uint64"
+          }
+        ],
+        "TxHeader": [
+          {
+            "name": "ruleVersion",
+            "type": "uint32"
+          },
+          {
+            "name": "principal",
+            "type": "bytes32"
+          },
+          {
+            "name": "keyType",
+            "type": "uint8"
+          },
+          {
+            "name": "keyId",
+            "type": "bytes32"
+          },
+          {
+            "name": "authRef",
+            "type": "bytes32"
+          },
+          {
+            "name": "nonceLane",
+            "type": "uint32"
+          },
+          {
+            "name": "nonce",
+            "type": "uint64"
+          },
+          {
+            "name": "notBefore",
+            "type": "uint64"
+          },
+          {
+            "name": "expiresAt",
+            "type": "uint64"
+          },
+          {
+            "name": "ethRefNumber",
+            "type": "uint64"
+          },
+          {
+            "name": "ethRefHash",
+            "type": "bytes32"
+          },
+          {
+            "name": "feeMode",
+            "type": "uint8"
+          },
+          {
+            "name": "sponsorRef",
+            "type": "bytes32"
+          },
+          {
+            "name": "maxFee",
+            "type": "uint128"
+          },
+          {
+            "name": "maxWork",
+            "type": "uint64"
+          },
+          {
+            "name": "tipPerRU",
+            "type": "uint128"
+          }
+        ]
+      },
+      "HandleClaim": {
+        "HandleClaim": [
+          {
+            "name": "header",
+            "type": "TxHeader"
+          },
+          {
+            "name": "body",
+            "type": "HandleClaimBody"
+          }
+        ],
+        "HandleClaimBody": [
+          {
+            "name": "handle",
+            "type": "string"
+          },
+          {
+            "name": "expectedCurrent",
+            "type": "string"
+          }
+        ],
+        "TxHeader": [
+          {
+            "name": "ruleVersion",
+            "type": "uint32"
+          },
+          {
+            "name": "principal",
+            "type": "bytes32"
+          },
+          {
+            "name": "keyType",
+            "type": "uint8"
+          },
+          {
+            "name": "keyId",
+            "type": "bytes32"
+          },
+          {
+            "name": "authRef",
+            "type": "bytes32"
+          },
+          {
+            "name": "nonceLane",
+            "type": "uint32"
+          },
+          {
+            "name": "nonce",
+            "type": "uint64"
+          },
+          {
+            "name": "notBefore",
+            "type": "uint64"
+          },
+          {
+            "name": "expiresAt",
+            "type": "uint64"
+          },
+          {
+            "name": "ethRefNumber",
+            "type": "uint64"
+          },
+          {
+            "name": "ethRefHash",
+            "type": "bytes32"
+          },
+          {
+            "name": "feeMode",
+            "type": "uint8"
+          },
+          {
+            "name": "sponsorRef",
+            "type": "bytes32"
+          },
+          {
+            "name": "maxFee",
+            "type": "uint128"
+          },
+          {
+            "name": "maxWork",
+            "type": "uint64"
+          },
+          {
+            "name": "tipPerRU",
+            "type": "uint128"
+          }
+        ]
+      },
+      "IdentityCreate": {
+        "IdentityCreate": [
+          {
+            "name": "header",
+            "type": "TxHeader"
+          },
+          {
+            "name": "body",
+            "type": "IdentityCreateBody"
+          }
+        ],
+        "IdentityCreateBody": [
+          {
+            "name": "legacyId",
+            "type": "bytes16"
+          },
+          {
+            "name": "handle",
+            "type": "string"
+          },
+          {
+            "name": "profileDocCid",
+            "type": "bytes"
+          }
+        ],
+        "TxHeader": [
+          {
+            "name": "ruleVersion",
+            "type": "uint32"
+          },
+          {
+            "name": "principal",
+            "type": "bytes32"
+          },
+          {
+            "name": "keyType",
+            "type": "uint8"
+          },
+          {
+            "name": "keyId",
+            "type": "bytes32"
+          },
+          {
+            "name": "authRef",
+            "type": "bytes32"
+          },
+          {
+            "name": "nonceLane",
+            "type": "uint32"
+          },
+          {
+            "name": "nonce",
+            "type": "uint64"
+          },
+          {
+            "name": "notBefore",
+            "type": "uint64"
+          },
+          {
+            "name": "expiresAt",
+            "type": "uint64"
+          },
+          {
+            "name": "ethRefNumber",
+            "type": "uint64"
+          },
+          {
+            "name": "ethRefHash",
+            "type": "bytes32"
+          },
+          {
+            "name": "feeMode",
+            "type": "uint8"
+          },
+          {
+            "name": "sponsorRef",
+            "type": "bytes32"
+          },
+          {
+            "name": "maxFee",
+            "type": "uint128"
+          },
+          {
+            "name": "maxWork",
+            "type": "uint64"
+          },
+          {
+            "name": "tipPerRU",
+            "type": "uint128"
+          }
+        ]
+      },
+      "PollBallotSet": {
+        "PollBallotSet": [
+          {
+            "name": "header",
+            "type": "TxHeader"
+          },
+          {
+            "name": "body",
+            "type": "PollBallotSetBody"
+          }
+        ],
+        "PollBallotSetBody": [
+          {
+            "name": "pollId",
+            "type": "bytes32"
+          },
+          {
+            "name": "selection",
+            "type": "uint32"
+          },
+          {
+            "name": "priorVersion",
+            "type": "uint32"
+          },
+          {
+            "name": "wallet",
+            "type": "address"
+          }
+        ],
+        "TxHeader": [
+          {
+            "name": "ruleVersion",
+            "type": "uint32"
+          },
+          {
+            "name": "principal",
+            "type": "bytes32"
+          },
+          {
+            "name": "keyType",
+            "type": "uint8"
+          },
+          {
+            "name": "keyId",
+            "type": "bytes32"
+          },
+          {
+            "name": "authRef",
+            "type": "bytes32"
+          },
+          {
+            "name": "nonceLane",
+            "type": "uint32"
+          },
+          {
+            "name": "nonce",
+            "type": "uint64"
+          },
+          {
+            "name": "notBefore",
+            "type": "uint64"
+          },
+          {
+            "name": "expiresAt",
+            "type": "uint64"
+          },
+          {
+            "name": "ethRefNumber",
+            "type": "uint64"
+          },
+          {
+            "name": "ethRefHash",
+            "type": "bytes32"
+          },
+          {
+            "name": "feeMode",
+            "type": "uint8"
+          },
+          {
+            "name": "sponsorRef",
+            "type": "bytes32"
+          },
+          {
+            "name": "maxFee",
+            "type": "uint128"
+          },
+          {
+            "name": "maxWork",
+            "type": "uint64"
+          },
+          {
+            "name": "tipPerRU",
+            "type": "uint128"
+          }
+        ]
+      },
+      "ProfileDocument": {
+        "ProfileDocument": [
+          {
+            "name": "principal",
+            "type": "bytes32"
+          },
+          {
+            "name": "version",
+            "type": "uint32"
+          },
+          {
+            "name": "docHash",
+            "type": "bytes32"
+          }
+        ]
+      },
+      "ProfileReplace": {
+        "ProfileReplace": [
+          {
+            "name": "header",
+            "type": "TxHeader"
+          },
+          {
+            "name": "body",
+            "type": "ProfileReplaceBody"
+          }
+        ],
+        "ProfileReplaceBody": [
+          {
+            "name": "expectedVersion",
+            "type": "uint32"
+          },
+          {
+            "name": "docCid",
+            "type": "bytes"
+          }
+        ],
+        "TxHeader": [
+          {
+            "name": "ruleVersion",
+            "type": "uint32"
+          },
+          {
+            "name": "principal",
+            "type": "bytes32"
+          },
+          {
+            "name": "keyType",
+            "type": "uint8"
+          },
+          {
+            "name": "keyId",
+            "type": "bytes32"
+          },
+          {
+            "name": "authRef",
+            "type": "bytes32"
+          },
+          {
+            "name": "nonceLane",
+            "type": "uint32"
+          },
+          {
+            "name": "nonce",
+            "type": "uint64"
+          },
+          {
+            "name": "notBefore",
+            "type": "uint64"
+          },
+          {
+            "name": "expiresAt",
+            "type": "uint64"
+          },
+          {
+            "name": "ethRefNumber",
+            "type": "uint64"
+          },
+          {
+            "name": "ethRefHash",
+            "type": "bytes32"
+          },
+          {
+            "name": "feeMode",
+            "type": "uint8"
+          },
+          {
+            "name": "sponsorRef",
+            "type": "bytes32"
+          },
+          {
+            "name": "maxFee",
+            "type": "uint128"
+          },
+          {
+            "name": "maxWork",
+            "type": "uint64"
+          },
+          {
+            "name": "tipPerRU",
+            "type": "uint128"
+          }
+        ]
+      },
+      "RatingSet": {
+        "RatingSet": [
+          {
+            "name": "header",
+            "type": "TxHeader"
+          },
+          {
+            "name": "body",
+            "type": "RatingSetBody"
+          }
+        ],
+        "RatingSetBody": [
+          {
+            "name": "matter",
+            "type": "uint8"
+          },
+          {
+            "name": "targetKind",
+            "type": "uint8"
+          },
+          {
+            "name": "target",
+            "type": "bytes32"
+          },
+          {
+            "name": "category",
+            "type": "bytes32"
+          },
+          {
+            "name": "categoryName",
+            "type": "string"
+          },
+          {
+            "name": "value",
+            "type": "int64"
+          },
+          {
+            "name": "priorVersion",
+            "type": "uint64"
+          }
+        ],
+        "TxHeader": [
+          {
+            "name": "ruleVersion",
+            "type": "uint32"
+          },
+          {
+            "name": "principal",
+            "type": "bytes32"
+          },
+          {
+            "name": "keyType",
+            "type": "uint8"
+          },
+          {
+            "name": "keyId",
+            "type": "bytes32"
+          },
+          {
+            "name": "authRef",
+            "type": "bytes32"
+          },
+          {
+            "name": "nonceLane",
+            "type": "uint32"
+          },
+          {
+            "name": "nonce",
+            "type": "uint64"
+          },
+          {
+            "name": "notBefore",
+            "type": "uint64"
+          },
+          {
+            "name": "expiresAt",
+            "type": "uint64"
+          },
+          {
+            "name": "ethRefNumber",
+            "type": "uint64"
+          },
+          {
+            "name": "ethRefHash",
+            "type": "bytes32"
+          },
+          {
+            "name": "feeMode",
+            "type": "uint8"
+          },
+          {
+            "name": "sponsorRef",
+            "type": "bytes32"
+          },
+          {
+            "name": "maxFee",
+            "type": "uint128"
+          },
+          {
+            "name": "maxWork",
+            "type": "uint64"
+          },
+          {
+            "name": "tipPerRU",
+            "type": "uint128"
+          }
+        ]
+      },
+      "SubmissionCreate": {
+        "SubmissionCreate": [
+          {
+            "name": "header",
+            "type": "TxHeader"
+          },
+          {
+            "name": "body",
+            "type": "SubmissionCreateBody"
+          }
+        ],
+        "SubmissionCreateBody": [
+          {
+            "name": "decisionId",
+            "type": "bytes32"
+          },
+          {
+            "name": "expectedConfigVersion",
+            "type": "uint32"
+          },
+          {
+            "name": "manifestHash",
+            "type": "bytes32"
+          },
+          {
+            "name": "contentCid",
+            "type": "bytes"
+          }
+        ],
+        "TxHeader": [
+          {
+            "name": "ruleVersion",
+            "type": "uint32"
+          },
+          {
+            "name": "principal",
+            "type": "bytes32"
+          },
+          {
+            "name": "keyType",
+            "type": "uint8"
+          },
+          {
+            "name": "keyId",
+            "type": "bytes32"
+          },
+          {
+            "name": "authRef",
+            "type": "bytes32"
+          },
+          {
+            "name": "nonceLane",
+            "type": "uint32"
+          },
+          {
+            "name": "nonce",
+            "type": "uint64"
+          },
+          {
+            "name": "notBefore",
+            "type": "uint64"
+          },
+          {
+            "name": "expiresAt",
+            "type": "uint64"
+          },
+          {
+            "name": "ethRefNumber",
+            "type": "uint64"
+          },
+          {
+            "name": "ethRefHash",
+            "type": "bytes32"
+          },
+          {
+            "name": "feeMode",
+            "type": "uint8"
+          },
+          {
+            "name": "sponsorRef",
+            "type": "bytes32"
+          },
+          {
+            "name": "maxFee",
+            "type": "uint128"
+          },
+          {
+            "name": "maxWork",
+            "type": "uint64"
+          },
+          {
+            "name": "tipPerRU",
+            "type": "uint128"
+          }
+        ]
+      },
+      "SubmissionWithdraw": {
+        "SubmissionWithdraw": [
+          {
+            "name": "header",
+            "type": "TxHeader"
+          },
+          {
+            "name": "body",
+            "type": "SubmissionWithdrawBody"
+          }
+        ],
+        "SubmissionWithdrawBody": [
+          {
+            "name": "entryId",
+            "type": "bytes32"
+          },
+          {
+            "name": "expectedVersion",
+            "type": "uint32"
+          }
+        ],
+        "TxHeader": [
+          {
+            "name": "ruleVersion",
+            "type": "uint32"
+          },
+          {
+            "name": "principal",
+            "type": "bytes32"
+          },
+          {
+            "name": "keyType",
+            "type": "uint8"
+          },
+          {
+            "name": "keyId",
+            "type": "bytes32"
+          },
+          {
+            "name": "authRef",
+            "type": "bytes32"
+          },
+          {
+            "name": "nonceLane",
+            "type": "uint32"
+          },
+          {
+            "name": "nonce",
+            "type": "uint64"
+          },
+          {
+            "name": "notBefore",
+            "type": "uint64"
+          },
+          {
+            "name": "expiresAt",
+            "type": "uint64"
+          },
+          {
+            "name": "ethRefNumber",
+            "type": "uint64"
+          },
+          {
+            "name": "ethRefHash",
+            "type": "bytes32"
+          },
+          {
+            "name": "feeMode",
+            "type": "uint8"
+          },
+          {
+            "name": "sponsorRef",
+            "type": "bytes32"
+          },
+          {
+            "name": "maxFee",
+            "type": "uint128"
+          },
+          {
+            "name": "maxWork",
+            "type": "uint64"
+          },
+          {
+            "name": "tipPerRU",
+            "type": "uint128"
+          }
+        ]
+      },
+      "VoteSet": {
+        "TxHeader": [
+          {
+            "name": "ruleVersion",
+            "type": "uint32"
+          },
+          {
+            "name": "principal",
+            "type": "bytes32"
+          },
+          {
+            "name": "keyType",
+            "type": "uint8"
+          },
+          {
+            "name": "keyId",
+            "type": "bytes32"
+          },
+          {
+            "name": "authRef",
+            "type": "bytes32"
+          },
+          {
+            "name": "nonceLane",
+            "type": "uint32"
+          },
+          {
+            "name": "nonce",
+            "type": "uint64"
+          },
+          {
+            "name": "notBefore",
+            "type": "uint64"
+          },
+          {
+            "name": "expiresAt",
+            "type": "uint64"
+          },
+          {
+            "name": "ethRefNumber",
+            "type": "uint64"
+          },
+          {
+            "name": "ethRefHash",
+            "type": "bytes32"
+          },
+          {
+            "name": "feeMode",
+            "type": "uint8"
+          },
+          {
+            "name": "sponsorRef",
+            "type": "bytes32"
+          },
+          {
+            "name": "maxFee",
+            "type": "uint128"
+          },
+          {
+            "name": "maxWork",
+            "type": "uint64"
+          },
+          {
+            "name": "tipPerRU",
+            "type": "uint128"
+          }
+        ],
+        "VoteSet": [
+          {
+            "name": "header",
+            "type": "TxHeader"
+          },
+          {
+            "name": "body",
+            "type": "VoteSetBody"
+          }
+        ],
+        "VoteSetBody": [
+          {
+            "name": "decisionId",
+            "type": "bytes32"
+          },
+          {
+            "name": "expectedConfigVersion",
+            "type": "uint32"
+          },
+          {
+            "name": "entryId",
+            "type": "bytes32"
+          },
+          {
+            "name": "amount",
+            "type": "int64"
+          },
+          {
+            "name": "priorVoteVersion",
+            "type": "uint64"
+          },
+          {
+            "name": "budgetScope",
+            "type": "uint8"
+          }
+        ]
+      }
+    },
+    "v": 1
+  }
+}

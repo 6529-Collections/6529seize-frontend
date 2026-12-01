@@ -11958,6 +11958,42 @@
       "source_refs": ["ops/docs/desktop/feature-browser-wallet-signing.md"]
     },
     {
+      "id": "desktop.browser-wallet-network-signatures",
+      "kind": "ui_affordance",
+      "title": "6529 Network changes with a browser wallet in 6529 Desktop",
+      "aliases": [
+        "create identity in 6529 Desktop",
+        "change handle in 6529 Desktop",
+        "vote on the 6529 Network in 6529 Desktop",
+        "continue in your browser 6529 Network",
+        "fee drip in 6529 Desktop"
+      ],
+      "keywords": [
+        "desktop",
+        "browser wallet",
+        "6529 network",
+        "identity",
+        "handle",
+        "profile",
+        "rating",
+        "vote",
+        "poll",
+        "entry",
+        "fake6529",
+        "session key"
+      ],
+      "facts": [
+        "In 6529 Desktop builds that support it, a profile signed in with Use a browser wallet sends these 6529 Network signatures to the browser page: creating an identity, claiming or changing a handle, saving the profile, REP, NIC and wave REP ratings, turning on chain actions for this computer (and turning them off), votes, poll answers, and submitting or withdrawing entries on waves that moved to the 6529 Network, plus the $fake6529 fee drip.",
+        "The browser page says what the change does, the identity it is for, the most network fee it allows in $fake6529 (no tip) and how long the signed change is valid, and lists every signed field. Turning on chain actions also says which actions the key on this computer can sign, until when, and its fee budget.",
+        "Transfers of $fake6529, adding a wallet to an identity, delegations on the 6529 Network and wave, group or decision settings are not sent: they show Continue in your browser.",
+        "A signature request waits five minutes."
+      ],
+      "canonical_path": "/about/6529-apps",
+      "related_paths": ["/about/6529-apps", "/network/identity"],
+      "tags": ["desktop", "wallets", "6529-network"],
+      "source_refs": ["ops/docs/desktop/feature-browser-wallet-signing.md"]
+    },
+    {
       "id": "waves.private-bookmarks",
       "kind": "workflow",
       "title": "Privately bookmark a message",

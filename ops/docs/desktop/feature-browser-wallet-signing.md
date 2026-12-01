@@ -23,6 +23,32 @@ with **Scan with a phone wallet** instead.
 - Letting this computer send and read encrypted messages.
 - Submitting to The Memes and publishing a profile site.
 
+## 6529 Network Changes Signed in the Browser
+
+In 6529 Desktop builds that support it, these 6529 Network signatures go to
+your browser wallet too:
+
+- Creating your identity, claiming or changing its handle, and saving your
+  profile.
+- REP and NIC ratings of identities, and REP on waves.
+- Turning chain actions on for this computer (a key kept by 6529 Desktop then
+  signs profile changes, ratings, votes and poll answers without asking your
+  wallet each time), and turning them off.
+- Votes, poll answers, and submitting or withdrawing entries on waves that
+  moved to the 6529 Network.
+- The request for $fake6529 to pay network fees (the fee drip).
+
+For a 6529 Network change the browser page shows what it does, the identity it
+is for (or that it creates a new one), the most network fee it allows in
+$fake6529 (you pay only what the change uses, with no tip), how long the signed
+change is valid, and every signed field. Turning chain actions on also shows
+which actions the key can sign, until when, and the fee budget it can spend.
+
+Transfers of $fake6529, adding a wallet to an identity, delegations on the 6529
+Network, and wave, group or decision settings are not sent this way: they show
+**Continue in your browser**. A 6529 Desktop build that does not support 6529
+Network signatures shows **Continue in your browser** for all of them.
+
 ## Transactions Sent from the Browser
 
 In 6529 Desktop builds that send transactions, these are sent to your browser
@@ -126,7 +152,7 @@ executes it. A 6529 Desktop build that does not sign Safe transactions shows
 4. The browser opens 6529 Desktop again with the answer, and the action
    continues in the app. You can close the browser tab.
 
-A signature request waits for two minutes, a transaction five minutes. Use
+A signature request and a transaction each wait for five minutes. Use
 **Open the page again** in the dialog if
 you closed the browser tab (up to three times), or **Cancel** to stop.
 
@@ -141,7 +167,9 @@ you closed the browser tab (up to three times), or **Cancel** to stop.
   the page refuses the request.
 - The **Signature request** dialog stays on top of any other window in the app
   (such as the Terms of Service), so you can always compare the code or cancel.
-- 6529 never asks for your recovery phrase or password. Signing costs nothing.
+- 6529 never asks for your recovery phrase or password. Signing costs nothing,
+  except a 6529 Network change, which can cost at most the network fee the page
+  shows.
 - Switching to another profile or signing out cancels an open request.
   Signing out also stops offering browser signing to that profile until it
   signs in with a browser wallet again.
@@ -175,7 +203,7 @@ you closed the browser tab (up to three times), or **Cancel** to stop.
 | Field                     | Current exception                                                                                                                                                         |
 | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Route or component        | `/browser-connector` wallet requests (`BrowserWalletRequestPanel`), the in-app `DesktopWalletRequestDialog`, `ContinueInBrowserNotice` and `DesktopWalletTransactionGate` |
-| Untranslated surface      | All `browserConnector.wallet.*` (including `.schema.*`, `.format.*`, `.refusal.*`) and `desktopWalletRequest.*` copy                                                      |
+| Untranslated surface      | All `browserConnector.wallet.*` (including `.schema.*`, `.format.*`, `.refusal.*`), `browserConnector.network.*` and `desktopWalletRequest.*` copy                        |
 | Current fallback behavior | The copy exists only in the `en-US` source dictionary; other locales fall back to `en-US`                                                                                 |
 | User impact               | 6529 Desktop users with another locale see this signing flow in English; the signed messages themselves are not translated by design (they are signed byte for byte)      |
 | Owner or follow-up        | Frontend localization maintainers; add `en-GB`, `fr-FR`, `es-ES` and `de-DE` entries in the progressive i18n workstream when the new 6529 Desktop is released             |

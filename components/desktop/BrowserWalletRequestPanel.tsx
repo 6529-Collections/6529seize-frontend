@@ -30,6 +30,7 @@ import {
   type WalletRequestDescription,
   type WalletRequestRefusal,
 } from "@/lib/desktop/walletRequestDescribe";
+import BrowserWalletNetworkView from "./BrowserWalletNetworkView";
 import BrowserWalletRequestContent from "./BrowserWalletRequestContent";
 import BrowserWalletSafeTxView from "./BrowserWalletSafeTxView";
 import BrowserWalletTransactionView from "./BrowserWalletTransactionView";
@@ -164,22 +165,30 @@ function Details({
 }: {
   readonly description: Exclude<
     WalletRequestDescription,
-    { readonly kind: "transaction" | "safeTx" }
+    { readonly kind: "transaction" | "safeTx" | "network" }
   >;
   readonly locale: Locale;
 }) {
   if (description.kind === "message") {
+    const { payloadHash } = description;
     return (
       <>
         <p className="tw-m-0 tw-text-lg tw-font-semibold">
           {t(locale, `browserConnector.wallet.format.${description.format}`)}
         </p>
-        <BrowserWalletRequestContent
-          text={description.text}
-          fingerprint={shortWalletPayloadHash(description.payloadHash)}
-          content={description.content}
-          locale={locale}
-        />
+        {payloadHash === null ? (
+          // A message with nothing behind it (the fee drip): its text is all.
+          <pre className="tw-m-0 tw-whitespace-pre-wrap tw-break-words tw-rounded-lg tw-bg-iron-900 tw-p-3 tw-font-mono tw-text-sm tw-text-iron-100">
+            {description.text}
+          </pre>
+        ) : (
+          <BrowserWalletRequestContent
+            text={description.text}
+            fingerprint={shortWalletPayloadHash(payloadHash)}
+            content={description.content}
+            locale={locale}
+          />
+        )}
       </>
     );
   }
@@ -320,6 +329,14 @@ const needsNetwork = (request: Request, chainId: number | undefined) => {
     request.typedData.domain["chainId"] !== undefined &&
     chainId !== request.chainId
   );
+};
+
+/** The sentence that introduces what a signature request asks for. */
+const signatureIntroKey = (kind: "message" | "typedData" | "network") => {
+  if (kind === "message") return "browserConnector.wallet.messageIntro";
+  return kind === "network"
+    ? "browserConnector.network.intro"
+    : "browserConnector.wallet.typedIntro";
 };
 
 interface WalletActions {
@@ -649,21 +666,28 @@ export default function BrowserWalletRequestPanel({
     verified.description.kind !== "safeTx"
   ) {
     const { request } = verified.fragment;
+    const { description } = verified;
     content = (
       <>
         <p className="tw-m-0 tw-break-all">
-          {t(
-            locale,
-            verified.description.kind === "message"
-              ? "browserConnector.wallet.messageIntro"
-              : "browserConnector.wallet.typedIntro",
-            { address: request.address }
-          )}
+          {t(locale, signatureIntroKey(description.kind), {
+            address: request.address,
+          })}
         </p>
-        <Details description={verified.description} locale={locale} />
-        <p className="tw-m-0 tw-text-sm tw-text-iron-300">
-          {t(locale, "browserConnector.wallet.safety")}
-        </p>
+        {description.kind === "network" ? (
+          <BrowserWalletNetworkView
+            locale={locale}
+            network={description.network}
+            details={description.details}
+          />
+        ) : (
+          <>
+            <Details description={description} locale={locale} />
+            <p className="tw-m-0 tw-text-sm tw-text-iron-300">
+              {t(locale, "browserConnector.wallet.safety")}
+            </p>
+          </>
+        )}
         <div className="tw-flex tw-flex-wrap tw-gap-3">
           <WalletGate
             locale={locale}

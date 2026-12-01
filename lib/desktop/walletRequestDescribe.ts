@@ -6,7 +6,8 @@
  * description supplied by the requester. A request the page cannot describe
  * honestly is refused: messages that are not readable text or not one of
  * the exact formats 6529 Desktop signs (an allow-list; sign-in challenges
- * never match), and typed data other than the exact schemas it signs.
+ * never match), and typed data other than the exact schemas it signs
+ * (including the 6529 Network operations on `@/lib/desktop/wallet-network`).
  */
 
 import { type Address, getTypesForEIP712Domain } from "viem";
@@ -45,6 +46,16 @@ import {
   readWalletMessageFormat,
   type WalletMessageFormat,
 } from "@/lib/desktop/walletMessageFormats";
+import { expectedNetworkId } from "@/lib/chain-identity/operation";
+import {
+  checkNetworkMessage,
+  type NetworkSignature,
+} from "@/lib/desktop/wallet-network/check";
+import {
+  NETWORK_DOMAIN_NAME,
+  NETWORK_DOMAIN_VERSION,
+  networkOperationTypes,
+} from "@/lib/desktop/wallet-network/table";
 import { checkWalletTransaction } from "@/lib/desktop/wallet-transactions";
 import { checkSafeTx } from "@/lib/desktop/wallet-safe-tx/check";
 import {
@@ -83,8 +94,11 @@ export type WalletRequestDescription =
       readonly kind: "message";
       readonly text: string;
       readonly format: WalletMessageFormat;
-      /** The hash the message commits its content to. */
-      readonly payloadHash: string;
+      /**
+       * The hash the message commits its content to; null for a message
+       * with no content behind it (the fee drip).
+       */
+      readonly payloadHash: string | null;
       /**
        * The content behind that hash, recomputed and matched; null when the
        * app sent none (the content is then known only by its hash).
@@ -98,6 +112,13 @@ export type WalletRequestDescription =
       readonly statement: string | null;
       /** Values for the schema's summary sentence. */
       readonly summary: Readonly<Record<string, string>>;
+      /** Every signed field, so nothing is hidden. */
+      readonly details: readonly WalletRequestDetail[];
+    }
+  | {
+      /** One change on the 6529 Network (or a profile document) the wallet signs. */
+      readonly kind: "network";
+      readonly network: NetworkSignature;
       /** Every signed field, so nothing is hidden. */
       readonly details: readonly WalletRequestDetail[];
     }
@@ -119,6 +140,7 @@ export type WalletRequestRefusal =
   | "unknown-transaction"
   | "transaction-rule"
   | "safe-tx-rule"
+  | "network-rule"
   | "wrong-wallet"
   | "wrong-origin"
   | "statement-mismatch"
@@ -312,13 +334,65 @@ function describeProfileSitePublish(
   });
 }
 
+/**
+ * A 6529 Network signature: the exact domain of this build's network, the
+ * exact types of an operation on the list, and its message rules
+ * (`@/lib/desktop/wallet-network/check`). Anything else in that domain is
+ * refused.
+ */
+function describeNetwork(
+  typedData: TypedData,
+  address: Address,
+  nowMs: number
+): DescribedWalletRequest {
+  const networkId = expectedNetworkId();
+  const types = networkOperationTypes(typedData.primaryType);
+  if (
+    networkId === null ||
+    types === null ||
+    !hasSchema(
+      typedData,
+      {
+        name: NETWORK_DOMAIN_NAME,
+        version: NETWORK_DOMAIN_VERSION,
+        salt: networkId,
+      },
+      types
+    )
+  ) {
+    return refuse("unknown-typed-data");
+  }
+  const bodyFields =
+    types[`${typedData.primaryType}Body`]?.map((field) => field.name) ?? null;
+  const checked = checkNetworkMessage(
+    typedData.primaryType,
+    typedData.message,
+    bodyFields,
+    address,
+    nowMs
+  );
+  if (!checked.ok) return refuse(checked.problem);
+  return {
+    ok: true,
+    value: {
+      kind: "network",
+      network: checked.value,
+      details: flatten(typedData.message),
+    },
+  };
+}
+
 function describeTypedData(
   typedData: TypedData,
   request: WalletRequest,
-  pageOrigin: string
+  pageOrigin: string,
+  nowMs: number
 ): DescribedWalletRequest {
   const { primaryType, domain } = typedData;
   const { address } = request;
+  if (domain["name"] === NETWORK_DOMAIN_NAME) {
+    return describeNetwork(typedData, address, nowMs);
+  }
   if (
     primaryType === GRANT_PRIMARY_TYPE &&
     (hasSchema(typedData, GRANT_DOMAIN, GRANT_TYPES) ||
@@ -420,7 +494,8 @@ const REFUSAL_ON_ERROR: Readonly<
 /** The description itself; may throw on odd input (see below). */
 function describeUnchecked(
   request: WalletRequest,
-  pageOrigin: string
+  pageOrigin: string,
+  nowMs: number
 ): DescribedWalletRequest {
   if (request.method === "personal_sign") {
     const text = readWalletMessageText(request.message);
@@ -428,6 +503,20 @@ function describeUnchecked(
     if (isSignInMessage(text)) return refuse("sign-in-message");
     const format = readWalletMessageFormat(text, request.address, pageOrigin);
     if (format === null) return refuse("unknown-message");
+    if (format === "networkDrip") {
+      // Nothing stands behind the drip message: it carries no content.
+      if (request.context !== undefined) return refuse("context-mismatch");
+      return {
+        ok: true,
+        value: {
+          kind: "message",
+          text,
+          format,
+          payloadHash: null,
+          content: null,
+        },
+      };
+    }
     const payloadHash = readWalletPayloadHash(text, format);
     if (payloadHash === null) return refuse("unknown-message");
     let content: WalletRequestContent | null = null;
@@ -445,21 +534,23 @@ function describeUnchecked(
   if (request.method === "eth_sendTransaction") {
     return describeTransaction(request);
   }
-  return describeTypedData(request.typedData, request, pageOrigin);
+  return describeTypedData(request.typedData, request, pageOrigin, nowMs);
 }
 
 /**
  * Describe a validated request for the browser page, or say why it must be
  * refused. `pageOrigin` is the browser page's own origin, which is also the
- * app's origin. Never throws: anything unexpected in the untrusted request
+ * app's origin. `nowMs`: the clock 6529 Network headers are checked
+ * against. Never throws: anything unexpected in the untrusted request
  * (dates, nesting, values) is a refusal.
  */
 export function describeWalletRequest(
   request: WalletRequest,
-  pageOrigin: string
+  pageOrigin: string,
+  nowMs: number = Date.now()
 ): DescribedWalletRequest {
   try {
-    return describeUnchecked(request, pageOrigin);
+    return describeUnchecked(request, pageOrigin, nowMs);
   } catch {
     return refuse(REFUSAL_ON_ERROR[request.method]);
   }
