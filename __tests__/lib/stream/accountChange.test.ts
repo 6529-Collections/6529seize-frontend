@@ -68,6 +68,8 @@ function wallet(signer: typeof root) {
 
 beforeEach(() => {
   mockClient.readContract.mockReset();
+  mockClient.getBlock.mockReset();
+  mockClient.getBlock.mockResolvedValue({ timestamp: 1_800_000_000n });
 });
 
 describe("readArtistAccount", () => {
