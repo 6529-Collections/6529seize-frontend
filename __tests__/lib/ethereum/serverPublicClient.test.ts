@@ -323,14 +323,15 @@ describe("server-side viem clients", () => {
   });
 
   function resolveLocalImport(file: string, specifier: string): string {
-    const target = specifier.startsWith("@/")
-      ? specifier.slice(2)
-      : path.posix.normalize(
-          path.posix.join(path.posix.dirname(file), specifier)
-        );
-    return target.endsWith(".ts") || target === "lib/provenance-core"
-      ? target
-      : `${target}.ts`;
+    let target = specifier;
+    if (specifier.startsWith("@/")) {
+      target = specifier.slice(2);
+    } else if (specifier.startsWith(".")) {
+      target = path.posix.join(path.posix.dirname(file), specifier);
+    }
+    target = path.posix.normalize(target);
+    if (target === "lib/provenance-core") return target;
+    return `${target.replace(/\.[cm]?[jt]sx?$/u, "")}.ts`;
   }
 
   it("covers the Etherscan preview and ENS clients", () => {
