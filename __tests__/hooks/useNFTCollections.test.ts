@@ -70,15 +70,13 @@ const mockGradients: NFT[] = [
 
 const mockNextgenCollections: NextGenCollection[] = [
   {
-    id: "1",
+    id: 1,
     name: "Test NextGen Collection",
-    contract: "0x456",
     description: "Test description",
   } as NextGenCollection,
   {
-    id: "2",
+    id: 2,
     name: "Another NextGen Collection",
-    contract: "0x789",
     description: "Another test description",
   } as NextGenCollection,
 ];
