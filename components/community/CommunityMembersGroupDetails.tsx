@@ -6,19 +6,15 @@ import { QueryKey } from "@/components/react-query-wrapper/ReactQueryWrapper";
 import GroupCardConfigs from "@/components/groups/page/list/card/GroupCardConfigs";
 import GroupCardVoteAll from "@/components/groups/page/list/card/vote-all/GroupCardVoteAll";
 import Button from "@/components/utils/button/Button";
-import type { ApiGroup } from "@/generated/models/ApiGroup";
-import type { ApiGroupFull } from "@/generated/models/ApiGroupFull";
 import { ApiRateMatter } from "@/generated/models/ApiRateMatter";
 import { getGroupCriteriaSummary } from "@/helpers/groups/group-criteria-summary";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useIdentityEditingPaused } from "@/hooks/useIdentityMovePhase";
 import { t } from "@/i18n/messages";
-import { commonApiFetch } from "@/services/api/common-api";
+import { fetchGroupById } from "@/services/api/groups-api";
 import { XMarkIcon } from "@heroicons/react/24/outline";
 import { useQuery } from "@tanstack/react-query";
 import { useRef, useState } from "react";
-
-type InspectableGroup = ApiGroupFull & Pick<Partial<ApiGroup>, "is_hidden">;
 
 const INSPECTION_SURFACE_CLASSES =
   "tw-mt-3 tw-rounded-xl tw-border tw-border-solid tw-border-white/5 tw-bg-iron-950 tw-p-4 sm:tw-p-5 lg:tw-p-6";
@@ -68,12 +64,9 @@ export default function CommunityMembersGroupDetails({
     data: group,
     isLoading,
     isError,
-  } = useQuery<InspectableGroup>({
+  } = useQuery({
     queryKey: [QueryKey.GROUP, groupId, { viewerIdentityKey }],
-    queryFn: async () =>
-      await commonApiFetch<InspectableGroup>({
-        endpoint: `groups/${encodeURIComponent(groupId)}`,
-      }),
+    queryFn: () => fetchGroupById(groupId),
   });
   const closeButton = (
     <Button
@@ -113,7 +106,7 @@ export default function CommunityMembersGroupDetails({
     group.name.trim().length === 0 ||
     typeof group.id !== "string" ||
     group.id.trim().length === 0 ||
-    group.is_hidden === true ||
+    ("is_hidden" in group && group.is_hidden === true) ||
     group.is_direct_message === true ||
     group.visible === false
   ) {

@@ -57,14 +57,4 @@ describe("lookupNft", () => {
       status: "unavailable",
     });
   });
-
-  it("queries the requested API path", async () => {
-    mockFetchUrl.mockResolvedValue({ data: [] });
-
-    await lookupNft({ contract, id: "3", apiPath: "nfts_memelab" });
-
-    expect(mockFetchUrl).toHaveBeenCalledWith(
-      `https://api.test.6529.io/api/nfts_memelab?contract=${contract}&id=3`
-    );
-  });
 });

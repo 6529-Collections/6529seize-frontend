@@ -2,6 +2,8 @@
 
 import { useCallback, useSyncExternalStore } from "react";
 import type { ApiDrop } from "@/generated/models/ApiDrop";
+import { useAuth } from "@/components/auth/Auth";
+import { canReplyFromSession } from "@/helpers/waves/drop-reply-eligibility";
 import { ApiDropType } from "@/generated/models/ApiDropType";
 import { useWavesWritesPaused } from "@/hooks/useWavesMovePhase";
 
@@ -10,6 +12,7 @@ const getServerSnapshot = () => false;
 
 /** Match the server's last-touched deadline; wave descriptions are exempt. */
 export function useDropEditWindow(drop: ApiDrop, isAuthor: boolean): boolean {
+  const hasProfileSession = canReplyFromSession(useAuth());
   const exempt = drop.wave.description_drop_id === drop.id;
   const deadline = (drop.updated_at ?? drop.created_at) + EDIT_WINDOW_MS;
   const getSnapshot = useCallback(
@@ -46,5 +49,7 @@ export function useDropEditWindow(drop: ApiDrop, isAuthor: boolean): boolean {
   const editPaused =
     useWavesWritesPaused() &&
     (!!drop.poll || drop.drop_type !== ApiDropType.Chat);
-  return inWindow && !editPaused;
+  return (
+    hasProfileSession && !drop.id.startsWith("temp-") && inWindow && !editPaused
+  );
 }

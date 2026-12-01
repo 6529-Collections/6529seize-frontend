@@ -103,6 +103,40 @@ describe("PhoneWaveTabs", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("waits for a measurable label before positioning the underline", () => {
+    const measure = jest
+      .spyOn(HTMLElement.prototype, "getBoundingClientRect")
+      .mockReturnValue(new DOMRect());
+    const tabs = EXAMPLE_TABS.slice(0, 1);
+
+    try {
+      const { rerender } = render(
+        <PhoneWaveTabs
+          tabs={tabs}
+          primaryKeys={PRIMARY_KEYS}
+          activeKey="chat"
+        />
+      );
+      const indicator = screen.getByTestId("wave-tab-indicator");
+      expect(indicator.style.opacity).toBe("0");
+      expect(indicator.style.transform).toBe("");
+
+      measure.mockReturnValue(new DOMRect(0, 0, 44, 20));
+      rerender(
+        <PhoneWaveTabs
+          tabs={tabs.map((tab) => ({ ...tab, label: "Wave chat" }))}
+          primaryKeys={PRIMARY_KEYS}
+          activeKey="chat"
+        />
+      );
+      expect(indicator.style.opacity).toBe("1");
+      expect(indicator.style.transform).toBe("translateX(0px) scaleX(44)");
+      expect(indicator.style.transitionProperty).toBe("none");
+    } finally {
+      measure.mockRestore();
+    }
+  });
+
   it("keeps four primary sections and offers every other section in the sheet", async () => {
     render(
       <PhoneWaveTabs

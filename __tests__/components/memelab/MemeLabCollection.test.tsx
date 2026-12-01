@@ -1,3 +1,8 @@
+import {
+  memeLabCard,
+  memeLabMarketData,
+  memeLabStats,
+} from "@/__tests__/fixtures/memeLabFixtures";
 import { AuthContext } from "@/components/auth/Auth";
 import MemeLabComponent from "@/components/memelab/MemeLab";
 import LabCollection from "@/components/memelab/MemeLabCollection";
@@ -141,19 +146,12 @@ function getRenderedNftIds() {
 
 describe("MemeLabCollection", () => {
   it("renders grouped collection cards as a labelled list with locale-preserving collection links", async () => {
-    (fetchAllPages as jest.Mock)
-      .mockResolvedValueOnce([
-        {
-          id: 1,
-          contract: "0x",
-          name: "NFT",
-          artist: "artist",
-          mint_date: "2024-01-01",
-        },
-      ])
-      .mockResolvedValueOnce([
-        { id: 1, metadata_collection: "Cool Collection" },
-      ]);
+    (fetchAllPages as jest.Mock).mockResolvedValueOnce([
+      memeLabCard({
+        name: "NFT",
+        stats: memeLabStats({ metadata_collection: "Cool Collection" }),
+      }),
+    ]);
 
     renderMemeLab({
       initialSort: "collections",
@@ -161,7 +159,7 @@ describe("MemeLabCollection", () => {
       locale: "de-DE",
     });
 
-    await waitFor(() => expect(fetchAllPages).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(fetchAllPages).toHaveBeenCalledTimes(1));
     const resultsList = await screen.findByRole("list", {
       name: "Meme Lab cards in Cool Collection",
     });
@@ -175,13 +173,14 @@ describe("MemeLabCollection", () => {
   });
 
   it("renders nft data and website links", async () => {
-    (fetchAllPages as jest.Mock)
-      .mockResolvedValueOnce([{ id: 1, website: "example.com", name: "meta" }])
-      .mockResolvedValueOnce([
-        { id: 1, contract: "0x", name: "NFT", artist: "artist" },
-      ]);
+    (fetchAllPages as jest.Mock).mockResolvedValueOnce([
+      memeLabCard({
+        name: "NFT",
+        stats: memeLabStats({ website: "example.com" }),
+      }),
+    ]);
     renderComponent();
-    await waitFor(() => expect(fetchAllPages).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(fetchAllPages).toHaveBeenCalledTimes(1));
     expect(screen.getByText(collectionName)).toBeInTheDocument();
     expect(screen.getByTestId("nft-1")).toHaveTextContent("NFT");
     const resultsList = screen.getByRole("list", {
@@ -200,17 +199,18 @@ describe("MemeLabCollection", () => {
   });
 
   it("links each distinct website from the collection's cards once", async () => {
-    (fetchAllPages as jest.Mock)
-      .mockResolvedValueOnce([
-        { id: 1, website: "first.example second.example", name: "meta 1" },
-        { id: 2, website: "second.example", name: "meta 2" },
-        { id: 3, website: "third.example", name: "meta 3" },
-      ])
-      .mockResolvedValueOnce([
-        { id: 1, contract: "0x", name: "NFT", artist: "artist" },
-      ]);
+    (fetchAllPages as jest.Mock).mockResolvedValueOnce([
+      memeLabCard({
+        stats: memeLabStats({ website: "first.example second.example" }),
+      }),
+      memeLabCard({
+        id: 2,
+        stats: memeLabStats({ website: "second.example" }),
+      }),
+      memeLabCard({ id: 3, stats: memeLabStats({ website: "third.example" }) }),
+    ]);
     renderComponent();
-    await waitFor(() => expect(fetchAllPages).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(fetchAllPages).toHaveBeenCalledTimes(1));
     for (const site of ["first.example", "second.example", "third.example"]) {
       expect(screen.getByRole("link", { name: site })).toHaveAttribute(
         "href",
@@ -221,13 +221,11 @@ describe("MemeLabCollection", () => {
   });
 
   it("preserves locale on card links and falls back to source list labels", async () => {
-    (fetchAllPages as jest.Mock)
-      .mockResolvedValueOnce([{ id: 1, website: "", name: "meta" }])
-      .mockResolvedValueOnce([
-        { id: 1, contract: "0x", name: "NFT", artist: "artist" },
-      ]);
+    (fetchAllPages as jest.Mock).mockResolvedValueOnce([
+      memeLabCard({ name: "NFT", stats: memeLabStats() }),
+    ]);
     renderComponent({ locale: "de-DE" });
-    await waitFor(() => expect(fetchAllPages).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(fetchAllPages).toHaveBeenCalledTimes(1));
     expect(
       screen.getByRole("list", { name: "Meme Lab cards in Cool Collection" })
     ).toBeInTheDocument();
@@ -237,27 +235,26 @@ describe("MemeLabCollection", () => {
   });
 
   it("re-sorts by volume when the volume window changes", async () => {
-    (fetchAllPages as jest.Mock)
-      .mockResolvedValueOnce([
-        { id: 1, website: "", name: "meta 1" },
-        { id: 2, website: "", name: "meta 2" },
-      ])
-      .mockResolvedValueOnce([
-        {
-          id: 2,
-          contract: "0x",
-          name: "NFT Two",
+    (fetchAllPages as jest.Mock).mockResolvedValueOnce([
+      memeLabCard({
+        id: 2,
+        name: "NFT Two",
+        market_data: memeLabMarketData({
           total_volume_last_24_hours: 5,
           total_volume_last_7_days: 20,
-        },
-        {
-          id: 1,
-          contract: "0x",
-          name: "NFT One",
+        }),
+        stats: memeLabStats(),
+      }),
+      memeLabCard({
+        id: 1,
+        name: "NFT One",
+        market_data: memeLabMarketData({
           total_volume_last_24_hours: 10,
           total_volume_last_7_days: 1,
-        },
-      ]);
+        }),
+        stats: memeLabStats(),
+      }),
+    ]);
 
     renderComponent({
       initialSort: "volume",
@@ -294,21 +291,17 @@ describe("MemeLabCollection", () => {
         count: 71,
         page: 1,
         next: "page-2",
-        data: Array.from({ length: 40 }, (_, index) => ({
-          id: 71 - index,
-          contract: "0x",
-          name: `NFT ${71 - index}`,
-        })),
+        data: Array.from({ length: 40 }, (_, index) =>
+          memeLabCard({ id: 71 - index, name: `NFT ${71 - index}` })
+        ),
       })
       .mockResolvedValueOnce({
         count: 71,
         page: 2,
         next: null,
-        data: Array.from({ length: 31 }, (_, index) => ({
-          id: 31 - index,
-          contract: "0x",
-          name: `NFT ${31 - index}`,
-        })),
+        data: Array.from({ length: 31 }, (_, index) =>
+          memeLabCard({ id: 31 - index, name: `NFT ${31 - index}` })
+        ),
       });
 
     renderMemeLab();
@@ -339,7 +332,7 @@ describe("MemeLabCollection", () => {
         count: 1,
         page: 1,
         next: null,
-        data: [{ id: 1, contract: "0x", name: "Recovered NFT" }],
+        data: [memeLabCard({ id: 1, name: "Recovered NFT" })],
       });
 
     renderMemeLab();
@@ -366,7 +359,7 @@ describe("MemeLabCollection", () => {
         count: 71,
         page: 1,
         next: "page-2",
-        data: [{ id: 71, contract: "0x", name: "NFT 71" }],
+        data: [memeLabCard({ id: 71, name: "NFT 71" })],
       })
       .mockReturnValueOnce(pendingPage);
     renderMemeLab();
@@ -387,7 +380,7 @@ describe("MemeLabCollection", () => {
         count: 71,
         page: 2,
         next: null,
-        data: [{ id: 31, contract: "0x", name: "NFT 31" }],
+        data: [memeLabCard({ id: 31, name: "NFT 31" })],
       });
     });
 
@@ -403,14 +396,14 @@ describe("MemeLabCollection", () => {
         count: 71,
         page: 1,
         next: "page-2",
-        data: [{ id: 71, contract: "0x", name: "NFT 71" }],
+        data: [memeLabCard({ id: 71, name: "NFT 71" })],
       })
       .mockRejectedValueOnce(new Error("offline"))
       .mockResolvedValueOnce({
         count: 71,
         page: 2,
         next: null,
-        data: [{ id: 31, contract: "0x", name: "NFT 31" }],
+        data: [memeLabCard({ id: 31, name: "NFT 31" })],
       });
 
     renderMemeLab();
@@ -436,13 +429,13 @@ describe("MemeLabCollection", () => {
         count: 71,
         page: 1,
         next: "page-2",
-        data: [{ id: 71, contract: "0x", name: "NFT 71" }],
+        data: [memeLabCard({ id: 71, name: "NFT 71" })],
       })
       .mockResolvedValueOnce({
         count: 71,
         page: 2,
         next: null,
-        data: [{ id: 31, contract: "0x", name: "NFT 31" }],
+        data: [memeLabCard({ id: 31, name: "NFT 31" })],
       });
     renderMemeLab();
 
@@ -456,12 +449,15 @@ describe("MemeLabCollection", () => {
   });
 
   it("shows the last valid page when a complete catalog shrinks", async () => {
-    const nfts = Array.from({ length: 81 }, (_, index) => ({
-      id: index + 1,
-      contract: "0x",
-      name: `NFT ${index + 1}`,
-      total_volume_last_24_hours: index + 1,
-    }));
+    const nfts = Array.from({ length: 81 }, (_, index) =>
+      memeLabCard({
+        id: index + 1,
+        name: `NFT ${index + 1}`,
+        market_data: memeLabMarketData({
+          total_volume_last_24_hours: index + 1,
+        }),
+      })
+    );
     (fetchAllPages as jest.Mock).mockResolvedValueOnce(nfts);
     const queryClient = createQueryClient();
 
@@ -478,7 +474,14 @@ describe("MemeLabCollection", () => {
 
     act(() => {
       queryClient.setQueryData(
-        [QueryKey.NFTS, { scope: "meme-lab-catalog-complete" }],
+        [
+          QueryKey.NFTS,
+          {
+            scope: "meme-lab-catalog-complete",
+            needsStats: false,
+            needsMarket: true,
+          },
+        ],
         nfts.slice(0, 20)
       );
     });
@@ -495,9 +498,8 @@ describe("MemeLabCollection", () => {
       .mockImplementation(() => undefined);
     (fetchAllPages as jest.Mock)
       .mockRejectedValueOnce(new Error("offline"))
-      .mockResolvedValueOnce([{ id: 1, website: "", name: "meta" }])
       .mockResolvedValueOnce([
-        { id: 1, contract: "0x", name: "Recovered NFT", artist: "artist" },
+        memeLabCard({ name: "Recovered NFT", stats: memeLabStats() }),
       ]);
 
     renderComponent();
@@ -514,17 +516,15 @@ describe("MemeLabCollection", () => {
       "Recovered NFT"
     );
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
-    expect(fetchAllPages).toHaveBeenCalledTimes(3);
+    expect(fetchAllPages).toHaveBeenCalledTimes(2);
     consoleError.mockRestore();
   });
 
-  it("shows the error when the cards request fails after the metadata loads", async () => {
+  it("reports a collection load failure as an error", async () => {
     const consoleError = jest
       .spyOn(console, "error")
       .mockImplementation(() => undefined);
-    (fetchAllPages as jest.Mock)
-      .mockResolvedValueOnce([{ id: 1, website: "example.com", name: "meta" }])
-      .mockRejectedValueOnce(new Error("offline"));
+    (fetchAllPages as jest.Mock).mockRejectedValueOnce(new Error("offline"));
 
     renderComponent();
 
@@ -538,5 +538,4 @@ describe("MemeLabCollection", () => {
     );
     consoleError.mockRestore();
   });
-
 });

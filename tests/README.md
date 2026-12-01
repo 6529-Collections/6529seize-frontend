@@ -132,6 +132,14 @@ iOS owners retain the existing purchasing restriction. These owner-only cases
 replace the old anonymous action-navigation assumptions in the public read-only
 profile and native-shell packs.
 
+The same profile pack includes the Proxy list's mocked relationship groups,
+individual action blocks, statuses, compact filters and responsive credit and
+end-time editors. It checks responsive widths on desktop, mobile web and native browser
+simulations. The Assign Proxy flow uses a clock before the identity freeze and a
+mock save response to check the desktop form, mobile sheet and dismissal gestures
+without creating or changing real proxies. Proxy component changes
+select this pack through the effective PR CI planner.
+
 ## Pack registry
 
 The native competition pack's wave-loading sandbox covers touch row pin/unpin
@@ -149,6 +157,14 @@ and dialog overflow, recoverable detail-read failures, and mobile long press.
 It uses synthetic local data and checks that hidden lists do not refetch.
 App PR CI selects it when reaction components, hooks, API helpers, or its browser
 contract change.
+
+The native competition sandbox pack also checks Configuration access identity
+editing at phone, tablet, and desktop widths, including simulated iOS. It verifies
+the pinned Save action, scoped identity rows, Included/Excluded, CSV removal,
+privacy, and unsaved Back navigation.
+Desktop resize coverage opens Configuration before narrowing the viewport,
+checks both sides of the 768 px breakpoint, and retains the access editor's
+selected identity tab and CSV draft while switching to the full-width phone view.
 
 The native competition sandbox pack exercises Additional Action through the real
 Main Stage submission modal on desktop and phone. It checks the optional plan,

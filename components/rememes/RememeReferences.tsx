@@ -3,12 +3,12 @@ import NFTImage from "@/components/nft-image/NFTImage";
 import NothingHereYetSummer from "@/components/nothingHereYet/NothingHereYetSummer";
 import { getRouteHrefWithLocale } from "@/components/rememes/rememesRouteParams";
 import ArtistProfileHandle from "@/components/the-memes/ArtistProfileHandle";
-import type { NFT } from "@/entities/INFT";
+import type { BaseNFT, NFT } from "@/entities/INFT";
 import { DEFAULT_LOCALE, type SupportedLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 
 export function printMemeReferences(
-  memes: NFT[],
+  memes: BaseNFT[],
   routerPath: string,
   memesLoaded: boolean = true,
   hideTitle: boolean = false,

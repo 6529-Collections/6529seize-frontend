@@ -1,0 +1,62 @@
+.frame {
+  container: emma-review-table / inline-size;
+}
+
+.fixedLayout {
+  width: 100%;
+  table-layout: fixed;
+}
+
+/* Global pseudo-elements create anonymous cells in fixed-layout tables. */
+.fixedLayout::before,
+.fixedLayout::after,
+.fixedLayout :is(thead, tbody, tr)::before,
+.fixedLayout :is(thead, tbody, tr)::after {
+  content: none;
+}
+
+.table th:nth-child(2),
+.table th:nth-child(3) {
+  width: 4.5rem;
+}
+
+.table th:last-child:not(:first-child) {
+  width: 11rem;
+}
+
+.table .compactExports {
+  display: none;
+}
+
+@container emma-review-table (max-width: 48rem) {
+  .table th:last-child:not(:first-child) {
+    width: 6rem;
+  }
+
+  .table .formatButtons {
+    display: none;
+  }
+
+  .table .compactExports {
+    display: inline-flex;
+  }
+}
+
+@container emma-review-table (max-width: 34rem) {
+  .table th:nth-child(2) {
+    width: 3.75rem;
+  }
+
+  .table th:nth-child(3) {
+    width: 3.5rem;
+  }
+}
+
+/* The finalized table's bottom rule doubles as the Photos section divider. */
+.preparationSection:has(.finalizedCounts) {
+  padding-bottom: 0;
+}
+
+.preparationSection:has(.finalizedCounts) ~ .photosSection > div {
+  border-top-width: 0;
+}

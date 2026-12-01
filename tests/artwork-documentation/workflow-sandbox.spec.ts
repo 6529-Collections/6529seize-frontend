@@ -45,9 +45,13 @@ for (const version of [2, 3] as const) {
     page,
     baseURL,
   }) => {
+    // The smoke runner disables the Next.js dev cache, so the first editor
+    // navigation also compiles the route. Allow for that before testing saves.
+    test.setTimeout(180000);
     const sandbox = await installDocumentationSandbox(page, baseURL, version);
     await page.goto(sandbox.path, {
-      timeout: LOCAL_SANDBOX_NAVIGATION_TIMEOUT_MS,
+      waitUntil: "domcontentloaded",
+      timeout: 120000,
     });
     const title = page
       .getByRole("region", { name: "Artwork documentation", exact: true })

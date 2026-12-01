@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import type { ApiGroupFull } from "@/generated/models/ApiGroupFull";
-import { commonApiFetch } from "@/services/api/common-api";
+import type { ApiGroupDetails } from "@/generated/models/ApiGroupDetails";
+import { fetchGroupById } from "@/services/api/groups-api";
 import type { CreateWaveConfig } from "@/types/waves.types";
 import { useWaveConfig } from "./useWaveConfig";
 
@@ -17,7 +17,7 @@ export function useSubwaveWaveConfig({
     initialViewGroupId: parentViewGroupId,
     chatOnly: true,
   });
-  const [parentAdminGroup, setParentAdminGroup] = useState<ApiGroupFull | null>(
+  const [parentAdminGroup, setParentAdminGroup] = useState<ApiGroupDetails | null>(
     null
   );
 
@@ -27,8 +27,7 @@ export function useSubwaveWaveConfig({
     }
 
     const abortController = new AbortController();
-    void commonApiFetch<ApiGroupFull>({
-      endpoint: `groups/${parentAdminGroupId}`,
+    void fetchGroupById(parentAdminGroupId, {
       signal: abortController.signal,
     })
       .then(setParentAdminGroup)

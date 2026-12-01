@@ -1,6 +1,6 @@
 "use client";
 
-import type { ApiGroupFull } from "@/generated/models/ApiGroupFull";
+import type { ApiGroupDetails } from "@/generated/models/ApiGroupDetails";
 import { ApiWaveType } from "@/generated/models/ApiWaveType";
 import type { ApiCreateGroup } from "@/generated/models/ApiCreateGroup";
 import {
@@ -61,7 +61,7 @@ export default function CreateWaveGroups({
   readonly waveType: ApiWaveType;
   readonly groups: WaveGroupsConfig;
   readonly onGroupSelect: (param: {
-    group: ApiGroupFull | null;
+    group: ApiGroupDetails | null;
     groupType: CreateWaveGroupConfigType;
     syncPrivilegeGroups?: boolean;
     syncMatchingViewGroups?: boolean;
@@ -77,10 +77,10 @@ export default function CreateWaveGroups({
   ) => void;
   readonly onInlineGroupCreate: (
     payload: ApiCreateGroup
-  ) => Promise<ApiGroupFull | null>;
+  ) => Promise<ApiGroupDetails | null>;
   readonly chatEnabled: boolean;
   readonly adminCanDeleteDrops: boolean;
-  readonly groupsCache: Record<string, ApiGroupFull>;
+  readonly groupsCache: Record<string, ApiGroupDetails>;
   readonly invalidRoles: readonly ApiWaveGroupRoleType[];
   readonly isValidating: boolean;
   readonly validationUnavailable: boolean;

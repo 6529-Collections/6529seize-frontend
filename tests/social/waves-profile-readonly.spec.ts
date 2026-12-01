@@ -2178,11 +2178,16 @@ test.describe("Waves and profile read-only coverage @surface @medium @large @rea
       page.getByRole("tab", { name: "My Votes", exact: true })
     ).toHaveCount(0);
     const submissionAction = page.getByRole("button", {
-      name: /^(How to Submit|Submit Work|Submit Work to The Memes|Submissions Paused)$/,
+      name: /^(How to Submit|Submit Work|Submit Work to The Memes)$/,
     });
+    const pausedSubmissionAction = page.getByRole("button", {
+      name: "Submissions Paused",
+      exact: true,
+    });
+    const visibleSubmissionAction = submissionAction.or(pausedSubmissionAction);
     if (
       testInfo.project.name === "web-mobile-chromium" &&
-      !(await submissionAction.isVisible())
+      !(await visibleSubmissionAction.isVisible())
     ) {
       // Narrow headers keep ineligible submission help in More. Preserve the
       // same availability check without changing eligible submission behavior.
@@ -2199,17 +2204,14 @@ test.describe("Waves and profile read-only coverage @surface @medium @large @rea
       await page.keyboard.press("Escape");
       await expect(more).toHaveCount(0);
     } else {
-      await expect(submissionAction).toBeVisible();
+      await expect(visibleSubmissionAction).toBeVisible();
     }
 
     // Deployed builds can pause entries for the network move. Verify that
     // restriction's explanation instead of requiring an active submission.
-    const pausedSubmission = page.getByRole("button", {
-      name: "Submissions Paused",
-      exact: true,
-    });
-    if (await pausedSubmission.isVisible()) {
-      await pausedSubmission.click();
+    if (await pausedSubmissionAction.isVisible()) {
+      await expect(submissionAction).toHaveCount(0);
+      await pausedSubmissionAction.click();
       const pauseDetails = page.getByRole("dialog", {
         name: "Submissions Paused",
         exact: true,

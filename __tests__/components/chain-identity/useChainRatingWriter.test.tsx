@@ -8,6 +8,10 @@ import { writeChainRating } from "@/lib/chain-identity/ratings";
 
 const mockSetToast = jest.fn();
 
+jest.mock("@/components/chain-identity/chainRuleVersion", () => ({
+  ...jest.requireActual("@/components/chain-identity/chainRuleVersion"),
+  fetchChainRuleVersion: jest.fn(async () => 7),
+}));
 jest.mock("@/components/auth/Auth", () => ({
   useAuth: () => ({ setToast: mockSetToast }),
 }));
@@ -26,7 +30,9 @@ jest.mock("@/lib/chain-identity/ratings", () => ({
 
 const wrapper = ({ children }: { readonly children: ReactNode }) => (
   <QueryClientProvider client={new QueryClient()}>
-    <WagmiContext.Provider value={{} as never}>{children}</WagmiContext.Provider>
+    <WagmiContext.Provider value={{} as never}>
+      {children}
+    </WagmiContext.Provider>
   </QueryClientProvider>
 );
 
@@ -70,7 +76,12 @@ it("says nothing extra when the key or the wallet signs as usual", async () => {
   expect(writeChainRating).toHaveBeenCalledWith(
     {},
     "0x00000000000000000000000000000000000000aa",
-    expect.objectContaining({ matter: "NIC", value: -2n, category: null })
+    expect.objectContaining({
+      matter: "NIC",
+      value: -2n,
+      category: null,
+      ruleVersion: 7,
+    })
   );
   expect(mockSetToast).not.toHaveBeenCalled();
 });

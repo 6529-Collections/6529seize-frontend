@@ -12,8 +12,12 @@ import {
   readRaterSpent,
   readWalletBalance,
 } from "@/lib/chain-identity/state";
+import { useChainRuleVersionQuery } from "./chainRuleVersion";
 
-/** The connected wallet's identity, balances and session key, read at the head. */
+/**
+ * The connected wallet's identity, balances and session key, read at the
+ * head, and the chain's rule version (null while unknown).
+ */
 export function useChainIdentityData(wallet: Hex | undefined) {
   const queryClient = useQueryClient();
   const walletKey = wallet?.toLowerCase();
@@ -32,6 +36,8 @@ export function useChainIdentityData(wallet: Hex | undefined) {
     enabled: !!wallet,
     staleTime: 60_000,
   });
+
+  const ruleVersion = useChainRuleVersionQuery(!!wallet);
 
   const principalId = identity.data?.principalId ?? null;
   const asset = ops.data?.currencyAsset ?? null;
@@ -76,5 +82,13 @@ export function useChainIdentityData(wallet: Hex | undefined) {
     [queryClient]
   );
 
-  return { identity, ops, balances, given, session, refresh } as const;
+  return {
+    identity,
+    ops,
+    ruleVersion,
+    balances,
+    given,
+    session,
+    refresh,
+  } as const;
 }
