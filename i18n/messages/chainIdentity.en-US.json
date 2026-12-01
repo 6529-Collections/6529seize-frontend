@@ -197,6 +197,7 @@
   "chainIdentity.error.GRANT_LIMIT": "Your identity has as many browser keys as the 6529 Network allows. Turn off the key on another browser, or wait until one ends.",
   "chainIdentity.error.GRANT_INACTIVE": "This browser's key has ended. Give the browser a new key on your identity page.",
   "chainIdentity.error.GRANT_NOT_LIVE": "This browser's key has ended. Give the browser a new key on your identity page.",
+  "chainIdentity.error.CREATE_THEN_CLAIM": "Create the identity first, then claim a handle.",
   "chainIdentity.error.HANDLE_RESERVED": "That handle is reserved.",
   "chainIdentity.error.HANDLE_TOO_SHORT": "Short handles open later. Use 5 to 15 characters for now.",
   "chainIdentity.error.HANDLE_CLAIM_WAIT": "Your identity changed its handle less than 30 days ago. One handle change per 30 days.",
