@@ -410,10 +410,15 @@ it("explains missing and duplicate phases without submitting a job", async () =>
       plan="plan"
       phaseIds={phases.phaseIds}
       phaseIssues={phases}
+      manualAction={<button type="button">Prepare manually</button>}
     />
   );
 
   const button = screen.getByRole("button", { name: "Process and Finalize" });
+  const manual = screen.getByRole("button", { name: "Prepare manually" });
+  const reason = screen.getByText(/^Missing from this plan: Phase 2/);
+  expect(button.parentElement).toContainElement(manual);
+  expect(button.parentElement).not.toContainElement(reason);
   expect(button).toBeDisabled();
   expect(button).toHaveAccessibleDescription(
     "Missing from this plan: Phase 2. Multiple phases match Phase 1. Rename the duplicates in EMMA."

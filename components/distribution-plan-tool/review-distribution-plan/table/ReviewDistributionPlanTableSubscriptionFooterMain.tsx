@@ -147,13 +147,11 @@ function ManualFinalizeButton({
 }
 
 function PreparationSection({
-  choice,
   processingControl,
   finalizeControl,
   status,
   children,
 }: Readonly<{
-  choice: ReactElement | undefined;
   processingControl: ReactElement | undefined;
   finalizeControl: ReactElement | undefined;
   status: string | undefined;
@@ -188,11 +186,9 @@ function PreparationSection({
               />
             </Button>
           </div>
-          {(choice !== undefined ||
-            processingControl !== undefined ||
+          {(processingControl !== undefined ||
             finalizeControl !== undefined) && (
             <div className={footerActionsClass}>
-              {choice}
               {processingControl}
               {finalizeControl}
             </div>
@@ -291,7 +287,6 @@ export function SubscriptionFooterMain({
   onShowViewAirdrops,
   onShowPhotos,
   onDownloadAirdrops,
-  preparationChoice,
   processingControl,
   preparationStatus,
   showManualFinalize,
@@ -337,7 +332,6 @@ export function SubscriptionFooterMain({
   onShowViewAirdrops: (phase: DistributionAirdropsPhase) => void;
   onShowPhotos: (mode: "upload" | "view") => void;
   onDownloadAirdrops: (phase: DistributionAirdropsPhase) => void;
-  preparationChoice?: ReactElement | undefined;
   processingControl?: ReactElement | undefined;
   preparationStatus?: string | undefined;
   showManualFinalize: boolean;
@@ -409,7 +403,6 @@ export function SubscriptionFooterMain({
         />
       ))}
       <PreparationSection
-        choice={preparationChoice}
         processingControl={processingControl}
         finalizeControl={
           showManualFinalize ? (
