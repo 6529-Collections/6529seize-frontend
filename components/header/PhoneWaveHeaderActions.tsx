@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import {
   ClockIcon,
   InformationCircleIcon,
@@ -48,6 +48,7 @@ function CompactHeaderSubmitButton({
 }: {
   readonly action: HeaderWaveDropAction;
 }) {
+  const deadlineDescriptionId = useId();
   const endTime = action.submissionEndTime ?? null;
   useCountdown(endTime);
   const zone = useDisplayTimeZone();
@@ -62,7 +63,7 @@ function CompactHeaderSubmitButton({
       variant="primary"
       size={null}
       title={deadlineMessage ?? action.label}
-      aria-description={deadlineMessage}
+      aria-describedby={deadlineMessage ? deadlineDescriptionId : undefined}
       aria-label={action.compactLabel}
       className={PHONE_HEADER_BUTTON_CLASS}
     >
@@ -75,6 +76,11 @@ function CompactHeaderSubmitButton({
         <PlusIcon aria-hidden="true" className={PHONE_HEADER_ICON_CLASS} />
       )}
       <span className="tw-truncate">{action.compactLabel}</span>
+      {deadlineMessage && (
+        <span id={deadlineDescriptionId} className="tw-sr-only">
+          {deadlineMessage}
+        </span>
+      )}
     </Button>
   );
 }

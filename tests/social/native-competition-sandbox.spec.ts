@@ -4839,6 +4839,7 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
           ends: 12,
           visible: true,
           color: "rgb(180, 83, 9)",
+          description: /^Submissions closing soon! Ends on /,
         },
         {
           name: "under 6 hours",
@@ -4846,6 +4847,7 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
           visible: true,
           color: "rgb(180, 83, 9)",
           pulse: true,
+          description: /^Submissions closing in a few hours! Ends at /,
         },
         {
           name: "under 1 hour",
@@ -4853,6 +4855,8 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
           visible: true,
           color: "rgb(190, 18, 60)",
           pulse: true,
+          description:
+            /^URGENT: Submissions closing in less than an hour! Ends at /,
         },
         { name: "not eligible", ends: 36, eligible: false },
         { name: "closed", ends: -1 },
@@ -4897,6 +4901,8 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
           }
           const join = page.getByRole("button", { name: /^Join / });
           await expect(submit).toBeInViewport({ ratio: 1 });
+          if (state.description)
+            await expect(submit).toHaveAccessibleDescription(state.description);
           if (joined) await expect(join).toHaveCount(0);
           else await expect(join).toBeInViewport({ ratio: 1 });
           await expect(submit).toHaveCSS("height", "32px");
