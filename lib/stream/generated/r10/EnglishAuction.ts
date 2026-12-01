@@ -3,6 +3,7 @@ export const englishAuctionAbi = [
   {"inputs":[],"name":"RESTART_DELAY","outputs":[{"name":"","type":"uint256"}],"stateMutability":"view","type":"function"},
   {"inputs":[{"name":"saleId","type":"uint256"}],"name":"auction","outputs":[{"components":[{"name":"token","type":"address"},{"name":"tokenId","type":"uint256"},{"name":"seller","type":"address"},{"name":"feeShare","type":"uint256"},{"name":"bidder","type":"address"},{"name":"recipient","type":"address"},{"name":"bid","type":"uint256"},{"name":"endTime","type":"uint64"},{"name":"pausedAt","type":"uint64"},{"name":"state","type":"uint8"}],"name":"a","type":"tuple"}],"stateMutability":"view","type":"function"},
   {"inputs":[{"name":"saleId","type":"uint256"}],"name":"auctionClock","outputs":[{"name":"state","type":"uint8"},{"name":"endTime","type":"uint64"},{"name":"pausedAt","type":"uint64"},{"name":"restartedAt","type":"uint64"}],"stateMutability":"view","type":"function"},
+  {"inputs":[],"name":"authority","outputs":[{"name":"","type":"address"}],"stateMutability":"view","type":"function"},
   {"inputs":[{"name":"saleId","type":"uint256"},{"name":"recipient","type":"address"}],"name":"bid","outputs":[],"stateMutability":"payable","type":"function"},
   {"inputs":[{"name":"to","type":"address"}],"name":"claim","outputs":[{"name":"amount","type":"uint256"}],"stateMutability":"nonpayable","type":"function"},
   {"inputs":[{"name":"saleId","type":"uint256"},{"name":"to","type":"address"}],"name":"claimDelivery","outputs":[],"stateMutability":"nonpayable","type":"function"},

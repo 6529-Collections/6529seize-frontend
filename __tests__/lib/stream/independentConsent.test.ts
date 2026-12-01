@@ -176,6 +176,8 @@ describe("findConsentRequests", () => {
           return Promise.resolve({ status: 1, artistId: listings[(args[0] as string).toLowerCase()] ?? 0n });
         case "artistIdOf":
           return Promise.resolve(0n);
+        case "name":
+          return Promise.resolve("Studio Hours");
         default:
           return Promise.reject(new Error(`unexpected read ${functionName}`));
       }
@@ -185,9 +187,9 @@ describe("findConsentRequests", () => {
   it("carries each contract's approved rate, one request per contract", async () => {
     chain({ [TOKEN.toLowerCase()]: LEAD_ID, [OTHER_TOKEN.toLowerCase()]: LEAD_ID });
     const requests = await findConsentRequests(first.address);
-    expect(requests.map((request) => [request.token, request.royaltyRate])).toEqual([
-      [TOKEN, RATE],
-      [OTHER_TOKEN, 7_500],
+    expect(requests.map((request) => [request.token, request.royaltyRate, request.contractName])).toEqual([
+      [TOKEN, RATE, "Studio Hours"],
+      [OTHER_TOKEN, 7_500, "Studio Hours"],
     ]);
   });
 

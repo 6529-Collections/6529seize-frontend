@@ -12,7 +12,7 @@ import "@/i18n/namespaces/stream-sepolia";
 import { getStreamClient } from "@/lib/stream/client";
 import { estimateCreateGas, makePreview, recordBytes, toStoredFile, type StoredFile } from "@/lib/stream/content";
 import { storeFile, type WorkExtras } from "@/lib/stream/create";
-import { parseSpdxId, type Draft } from "@/lib/stream/createDraft";
+import { collaboratorsOf, parseSpdxId, type Draft } from "@/lib/stream/createDraft";
 
 import { formatEth, shortAddress } from "./format";
 import type { Step } from "./StepRunner";
@@ -34,7 +34,7 @@ async function extraFiles(draft: Draft, media: DraftWork["media"]): Promise<Work
     : null;
   const small = draft.preview ? await makePreview(media) : null;
   const preview = small ? await toStoredFile(small.bytes, small.mimeType) : null;
-  return { license, preview };
+  return { license, preview, previewSkipped: draft.preview && !small };
 }
 
 /** A work's art, JSON record and extra files; the licence and preview choice are the draft's. */
@@ -46,6 +46,7 @@ async function workFiles(draft: Draft, work: DraftWork, viewer: Address): Promis
         name: work.title.trim(),
         description: work.description.trim(),
         artist: draft.artistName.trim() || shortAddress(viewer),
+        collaborators: collaboratorsOf(draft).map((entry) => entry.account),
         year: new Date().getUTCFullYear(),
       }),
       "application/json"
@@ -182,10 +183,17 @@ export function RunHeader({
         : t(locale, "streamSepolia.create.feeEstimate", { amount: formatEth(estimatedFee, locale) });
   }
   return (
-    <p className="tw-m-0 tw-mb-3 tw-text-sm tw-text-iron-300">
-      {t(locale, "streamSepolia.create.confirmations", { count: confirmations })}
-      {fee ? ` ${fee}` : null}
-    </p>
+    <>
+      <p className="tw-m-0 tw-mb-3 tw-text-sm tw-text-iron-300">
+        {t(locale, "streamSepolia.create.confirmations", { count: confirmations })}
+        {fee ? ` ${fee}` : null}
+      </p>
+      {works.some((work) => work.extras.previewSkipped) ? (
+        <p role="status" className="tw-m-0 tw-mb-3 tw-text-sm tw-text-amber-300">
+          {t(locale, "streamSepolia.create.previewSkipped")}
+        </p>
+      ) : null}
+    </>
   );
 }
 

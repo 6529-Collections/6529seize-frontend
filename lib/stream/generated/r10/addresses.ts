@@ -24,5 +24,9 @@ export const addresses = {
   revenueEscrow: "0x1b2Ae0fB171dc7AA64dC8143aceF98E65c825A67",
   feeVault: "0xDC1A9286010A76e08C6A3Cb1c55aE7b149c8cb1d",
   workRules: "0xabF1dFF0D795F2687847b68911b7ddB06509cF88",
+  accessManager: "0xc29A7DE2599c645eb8788531CCd4AfaED9fd0912",
+  consolidationAdapter: "0x25C1AfcC8FFFAb34811Be382E5EeFD793ea32f34",
+  claimRouter: "0xE08895501678cd3285c0c854d0AC76c0D1f01d0a",
+  governanceConfigurator: "0x281021151Ce1f180078407E1AB46073f6354Db6B",
   openGate: "0xD40A02677136bd5F147775FC2C143d90c42A424F",
 } as const;

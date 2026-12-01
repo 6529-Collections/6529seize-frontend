@@ -1,4 +1,4 @@
-import { contentStoreAbi, englishAuctionAbi, independentRegistryAbi, saleStarterAbi } from "./abis";
+import { contentStoreAbi, englishAuctionAbi, independentRegistryAbi, saleStarterAbi, streamAbi } from "./abis";
 import {
   decodeAbiParameters,
   encodeAbiParameters,
@@ -222,6 +222,8 @@ export async function readStartPreview(start: Pick<PendingStart, "item" | "media
 export interface ConsentRequest extends PendingStart {
   /** The approved royalty rate on resales (out of 100,000), read when the request was found. */
   readonly royaltyRate: number;
+  /** The contract's own name (ERC-721 `name`), shown beside its address; empty if it has none. */
+  readonly contractName: string;
 }
 
 /**
@@ -271,7 +273,9 @@ export async function findConsentRequests(viewer: Address): Promise<ConsentReque
       if (!approval?.approved || approval.used) return null;
       if (!(await leadOwnsContract(entry.token, entry.item.parties[0]!.account).catch(() => false))) return null;
       const { missing } = await gatherConsents(entry.token, entry.item, approval.royaltyRate, consentFiles);
-      return missing.some((account) => isAddressEqual(account, viewer)) ? { ...entry, royaltyRate: approval.royaltyRate } : null;
+      if (!missing.some((account) => isAddressEqual(account, viewer))) return null;
+      const contractName = await client.readContract({ address: entry.token, abi: streamAbi, functionName: "name" }).catch(() => "");
+      return { ...entry, royaltyRate: approval.royaltyRate, contractName };
     })
   );
   // The same item may be approved in more than one contract: one request per contract.

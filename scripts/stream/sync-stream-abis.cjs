@@ -61,6 +61,10 @@ const CONTRACTS = [
   ["AssetAllowlist", "abi/AssetAllowlist.json", "assetAllowlistAbi"],
   ["RevenueEscrow", "abi/RevenueEscrow.json", "revenueEscrowAbi"],
   ["WorkRules", "abi/WorkRules.json", "workRulesAbi"],
+  ["StreamAccessManager", "abi/StreamAccessManager.json", "accessManagerAbi"],
+  ["ConsolidationAdapter", "abi/ConsolidationAdapter.json", "consolidationAdapterAbi"],
+  ["GovernedVault", "abi/GovernedVault.json", "governedVaultAbi"],
+  ["StreamDirectory6529", "abi/StreamDirectory6529.json", "streamDirectoryAbi"],
 ];
 
 /**
@@ -70,7 +74,7 @@ const CONTRACTS = [
  */
 const ABI_ALLOW = {
   Accounts: {
-    functions: ["artist", "artistIdOf", "editions", "isWallet", "payoutAddress", "register", "stream"],
+    functions: ["artist", "artistIdOf", "editions", "isWallet", "payoutAddress", "register", "stream", "stageChange", "executeChange", "cancelChange", "pendingChange", "changeNonce", "changeDigest", "activeAuthorityOf", "isPayoutAllowed", "consolidationSource", "frozenUntil", "OWN_CHANGE_DELAY", "REPLACEMENT_NOTICE"],
     events: [],
   },
   AssetAllowlist: {
@@ -82,15 +86,11 @@ const ABI_ALLOW = {
     events: ["ManifestRegistered"],
   },
   EconomicsResolver: {
-    functions: ["assetAllowlist", "cc0TextFileId", "economics", "museum"],
+    functions: ["assetAllowlist", "cc0TextFileId", "economics", "museum", "networkFeeRecipient", "authority"],
     events: [],
   },
   EnglishAuction: {
-    functions: [
-      "RESTART_DELAY", "auction", "auctionClock", "bid", "claim", "claimDelivery", "claimable",
-      "config", "economics", "minimumBid", "paused", "pendingDelivery", "refusableAt", "restart",
-      "sendRescuedToMuseum", "settle", "settleOrRefund", "start", "startWithBid", "stream", "withdrawBid",
-    ],
+    functions: ["RESTART_DELAY", "auction", "auctionClock", "bid", "claim", "claimDelivery", "claimable", "config", "economics", "minimumBid", "paused", "pendingDelivery", "refusableAt", "restart", "sendRescuedToMuseum", "settle", "settleOrRefund", "start", "startWithBid", "stream", "withdrawBid", "authority"],
     events: ["BidPlaced", "RescuedSaleClosed", "SaleSettled", "SaleStarted", "SettlementRefused"],
   },
   IndependentStreamDeployer: {
@@ -125,18 +125,31 @@ const ABI_ALLOW = {
     events: [],
   },
   SplitLedger: {
-    functions: ["isWallet", "network", "releasable", "release", "released", "walletFor"],
-    events: ["WalletCreated"],
+    functions: ["isWallet", "network", "releasable", "release", "released", "walletFor", "releaseWithAuthorization", "nonceUsed", "releaseDigest", "releaseTo"],
+    events: ["WalletCreated", "Released"],
+  },
+  StreamAccessManager: {
+    functions: ["ADMIN_ROLE", "PUBLIC_ROLE", "getRoleAdmin", "getRoleGuardian", "getRoleGrantDelay", "getSchedule", "getTargetAdminDelay", "getTargetFunctionRole", "hasRole", "isTargetClosed", "network", "pendingNetwork", "minSetback", "brake"],
+    events: ["OperationScheduled", "OperationExecuted", "OperationCanceled", "RoleGranted", "RoleRevoked", "RoleLabel"],
+  },
+  ConsolidationAdapter: {
+    functions: ["delegation", "isConsolidated", "USE_CASE_CONSOLIDATION", "ALL_COLLECTIONS"],
+    events: [],
+  },
+  GovernedVault: {
+    functions: ["destination", "forward", "releaseToDestination", "authority"],
+    events: ["Forwarded", "DestinationSet"],
+  },
+  StreamDirectory6529: {
+    functions: ["authority", "moduleDelay", "moduleOf", "pendingModule", "unclaimedPeriod"],
+    events: [],
   },
   Stream6529: {
-    functions: [
-      "approve", "collectionCount", "collectionOf", "createCollection", "facts", "itemHashOf", "name",
-      "ownerOf", "royaltyInfo", "tokenOfContent", "tokenURI", "workOf",
-    ],
+    functions: ["approve", "collectionCount", "collectionOf", "createCollection", "facts", "itemHashOf", "name", "ownerOf", "royaltyInfo", "tokenOfContent", "tokenURI", "workOf", "authority", "isMinter", "moduleDelay", "moduleOf", "pendingModule"],
     events: ["CollectionCreated", "WorkMinted"],
   },
   StreamEditions6529: {
-    functions: ["name", "stream"],
+    functions: ["name", "stream", "authority", "isMinter", "moduleDelay", "moduleOf", "pendingModule"],
     events: ["EditionSupplySealed", "TransferBatch", "TransferSingle"],
   },
   StreamWorkFacts6529: {
@@ -184,6 +197,10 @@ const OPTIONAL_RECORD_ADDRESSES = [
   ["RevenueEscrow", "revenueEscrow"],
   ["FeeRecipientVault", "feeVault"],
   ["WorkRules", "workRules"],
+  ["StreamAccessManager", "accessManager"],
+  ["ConsolidationAdapter", "consolidationAdapter"],
+  ["ClaimRouter", "claimRouter"],
+  ["GovernanceConfigurator", "governanceConfigurator"],
 ];
 
 const ADDRESS = /^0x[0-9a-fA-F]{40}$/;
@@ -214,7 +231,8 @@ function writeAddresses({ source, record, gate, outDir, commit }) {
     lines.push(`  ${key}: "${value}",`);
   }
   for (const [recordName, key] of OPTIONAL_RECORD_ADDRESSES) {
-    const value = data[recordName];
+    // Some records list a contract only under contracts.<name>.address.
+    const value = data[recordName] ?? data.contracts?.[recordName]?.address;
     if (value === undefined) continue;
     if (typeof value !== "string" || !ADDRESS.test(value)) {
       throw new Error(`${record} has an invalid address for ${recordName}`);

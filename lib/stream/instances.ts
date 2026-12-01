@@ -70,6 +70,12 @@ interface StreamInstance {
     readonly workRules?: Address | undefined;
     /** The network's fee vault (FeeRecipientVault; synced from r9 on). */
     readonly feeVault?: Address | undefined;
+    /** The network's access manager: roles, governed functions and delayed operations (synced for r10). */
+    readonly accessManager?: Address | undefined;
+    /** Reads wallet consolidations from the 6529 delegation contract for Accounts (synced for r10). */
+    readonly consolidationAdapter?: Address | undefined;
+    readonly claimRouter?: Address | undefined;
+    readonly governanceConfigurator?: Address | undefined;
     /** The test-only open gate, where the instance has one. */
     readonly openGate?: Address | undefined;
   };
