@@ -13,6 +13,7 @@ import { useE2eeBackup } from "@/hooks/e2ee/useE2eeBackup";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useDisplayTimeZone } from "@/hooks/useDisplayTimeZone";
 import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/e2ee-backup-setup";
 import { getDeviceSetupTitleKey, type DeviceSetupScope } from "./deviceSetup";
 
 /**
