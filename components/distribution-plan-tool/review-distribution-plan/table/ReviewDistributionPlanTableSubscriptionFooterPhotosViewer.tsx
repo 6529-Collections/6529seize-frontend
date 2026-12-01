@@ -13,7 +13,6 @@ import Image from "next/image";
 import { type ChangeEvent, useEffect, useId, useRef, useState } from "react";
 import { formatAssetCount } from "./ReviewDistributionPlanTableSubscription.utils";
 import {
-  ReviewDistributionPlanTableSubscriptionFooterAlertRow,
   ReviewDistributionPlanTableSubscriptionFooterLoadingRow,
   ReviewDistributionPlanTableSubscriptionFooterModal,
 } from "./ReviewDistributionPlanTableSubscriptionFooterModal";
@@ -34,7 +33,8 @@ type GalleryPhoto = {
   source: string | File;
 };
 type PhotoSelection =
-  | { kind: "add" | "replaceAll" }
+  | { kind: "add" }
+  | { kind: "replaceAll" }
   | { kind: "replace"; key: string };
 
 function getPhotoFileName(link: string): string {

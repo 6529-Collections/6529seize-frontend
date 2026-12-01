@@ -39,6 +39,7 @@ import { ApiDropForgePreparationModeEnum as PreparationMode } from "@/generated/
 import ProcessAndFinalize from "../ProcessAndFinalize";
 import Button from "@/components/utils/button/Button";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import type { SupportedLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/drop-forge";
 import "@/i18n/namespaces/emma";
@@ -52,6 +53,20 @@ function getErrorMessage(error: unknown): string {
     return error.message;
   }
   return "Couldn't complete this request. Please try again.";
+}
+
+function getPreparationStatus(
+  mode: PreparationMode | undefined,
+  showManual: boolean,
+  locale: SupportedLocale
+): string | undefined {
+  if (mode === PreparationMode.Manual) {
+    return t(locale, "emma.review.manualLocked");
+  }
+  if (mode === PreparationMode.Unstarted && showManual) {
+    return t(locale, "emma.review.manualOpen");
+  }
+  return undefined;
 }
 
 export function ReviewDistributionPlanTableSubscriptionFooter({
@@ -574,13 +589,6 @@ export function ReviewDistributionPlanTableSubscriptionFooter({
     );
   }
 
-  let preparationStatus: string | undefined;
-  if (preparation.mode === PreparationMode.Manual) {
-    preparationStatus = t(locale, "emma.review.manualLocked");
-  } else if (canChooseMode && showManual) {
-    preparationStatus = t(locale, "emma.review.manualOpen");
-  }
-
   return (
     <SubscriptionFooterMain
       contract={contract}
@@ -635,7 +643,11 @@ export function ReviewDistributionPlanTableSubscriptionFooter({
         ) : undefined
       }
       processingControl={processingControl}
-      preparationStatus={preparationStatus}
+      preparationStatus={getPreparationStatus(
+        preparation.mode,
+        showManual,
+        locale
+      )}
       showManualFinalize={
         preparation.mode === PreparationMode.Manual ||
         (canChooseMode && showManual)

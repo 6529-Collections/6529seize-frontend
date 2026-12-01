@@ -64,9 +64,8 @@ export function DistributionPhaseAirdropsViewerModal(
         <p className="tw-mb-3 tw-text-sm tw-text-iron-400">
           {formatAirdropCounts(locale, wallets, total)}
         </p>
-        <div
+        <section
           tabIndex={props.rows.length > 8 ? 0 : undefined}
-          role="region"
           aria-label={title}
           className="tw-max-h-[min(45dvh,22rem)] tw-overflow-y-auto tw-rounded-lg tw-border tw-border-solid tw-border-white/10 focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400"
         >
@@ -97,7 +96,7 @@ export function DistributionPhaseAirdropsViewerModal(
               ))}
             </tbody>
           </table>
-        </div>
+        </section>
       </>
     );
   }

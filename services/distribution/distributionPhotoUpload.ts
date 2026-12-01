@@ -100,18 +100,23 @@ export async function saveDistributionPhotos({
   expectedLinks,
 }: DistributionPhotoSaveParams): Promise<string[]> {
   if (!photos.length) throw new Error("Cannot save an empty photo list");
-  const mediaUrls: string[] = [];
-  for (const photo of photos) {
-    if (typeof photo === "string") {
-      mediaUrls.push(photo);
-    } else {
-      const upload =
-        photo.size >= SIMPLE_UPLOAD_THRESHOLD
-          ? uploadLargeFile
-          : uploadSingleFile;
-      mediaUrls.push(await upload({ contract, tokenId, file: photo }));
-    }
-  }
+  // Keep uploads sequential and stop before starting the next file after a failure.
+  const mediaUrls = await photos.reduce<Promise<string[]>>(
+    async (pending, photo) => {
+      const urls = await pending;
+      if (typeof photo === "string") {
+        urls.push(photo);
+      } else {
+        const upload =
+          photo.size >= SIMPLE_UPLOAD_THRESHOLD
+            ? uploadLargeFile
+            : uploadSingleFile;
+        urls.push(await upload({ contract, tokenId, file: photo }));
+      }
+      return urls;
+    },
+    Promise.resolve([])
+  );
 
   const currentPhotos = await getDistributionPhotos(contract, tokenId);
   if (

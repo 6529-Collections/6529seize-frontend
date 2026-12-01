@@ -65,6 +65,27 @@ function parseCsv(csvContent: string, locale: SupportedLocale): CsvRow[] {
   });
 }
 
+function validateCsv(
+  content: string,
+  fileError: string | null,
+  locale: SupportedLocale
+): { parsedRows: CsvRow[]; errorMessage: string | null } {
+  if (fileError || !content.trim()) {
+    return { parsedRows: [], errorMessage: fileError };
+  }
+  try {
+    return { parsedRows: parseCsv(content, locale), errorMessage: null };
+  } catch (error) {
+    return {
+      parsedRows: [],
+      errorMessage:
+        error instanceof Error
+          ? error.message
+          : t(locale, "emma.review.csvReadError"),
+    };
+  }
+}
+
 export function DistributionPhaseAirdropsModal(
   props: Readonly<{
     plan: AllowlistDescription;
@@ -101,22 +122,13 @@ export function DistributionPhaseAirdropsModal(
     locale,
     isArtist ? "emma.review.uploadArtist" : "emma.review.uploadTeam"
   );
-  const csvContent = method === "file" ? csvFile.content : pasteCsv;
-  let parsedRows: CsvRow[] = [];
-  let errorMessage = method === "file" ? csvFile.error : null;
-
-  if (csvContent.trim() && !errorMessage) {
-    try {
-      parsedRows = parseCsv(csvContent, locale);
-    } catch (error) {
-      errorMessage =
-        error instanceof Error
-          ? error.message
-          : t(locale, "emma.review.csvReadError");
-    }
-  }
-
-  const reading = method === "file" && csvFile.reading;
+  const isFileMethod = method === "file";
+  const { parsedRows, errorMessage } = validateCsv(
+    isFileMethod ? csvFile.content : pasteCsv,
+    isFileMethod ? csvFile.error : null,
+    locale
+  );
+  const reading = isFileMethod && csvFile.reading;
   const valid = isValidPositiveInteger(displayTokenId) && parsedRows.length > 0;
   const describedBy = errorMessage ? csvHelpId + " " + csvErrorId : csvHelpId;
 
@@ -229,11 +241,10 @@ export function DistributionPhaseAirdropsModal(
             )}
           </span>
         </p>
-        <div
-          className="tw-flex tw-w-fit tw-flex-wrap tw-gap-1 tw-rounded-lg tw-border tw-border-solid tw-border-white/10 tw-bg-iron-900 tw-p-1"
-          role="group"
-          aria-label={t(locale, "emma.review.csvInputMethod")}
-        >
+        <fieldset className="tw-m-0 tw-flex tw-w-fit tw-min-w-0 tw-flex-wrap tw-gap-1 tw-rounded-lg tw-border tw-border-solid tw-border-white/10 tw-bg-iron-900 tw-p-1">
+          <legend className="tw-sr-only">
+            {t(locale, "emma.review.csvInputMethod")}
+          </legend>
           {(["file", "paste"] as const).map((value) => (
             <Button
               key={value}
@@ -251,7 +262,7 @@ export function DistributionPhaseAirdropsModal(
               )}
             </Button>
           ))}
-        </div>
+        </fieldset>
         <input
           hidden={method !== "file"}
           type="file"

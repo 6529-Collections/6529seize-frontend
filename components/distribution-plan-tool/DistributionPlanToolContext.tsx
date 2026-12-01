@@ -181,6 +181,7 @@ export default function DistributionPlanToolContextWrapper({
     key: string;
     tokenId: string;
   } | null>(null);
+  // Use the in-page confirmation for this profile and plan, falling back to storage on reopen.
   const confirmedTokenId =
     tokenConfirmation?.key === tokenStorageKey
       ? tokenConfirmation.tokenId

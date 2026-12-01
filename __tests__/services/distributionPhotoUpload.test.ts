@@ -18,12 +18,14 @@ const first = "https://example.test/first.png";
 const second = "https://example.test/second.png";
 const replacement = "https://example.test/replacement.png";
 const scope = { contract: "contract", tokenId: "581" };
+const savedPhotos = [
+  { id: 1, contract: scope.contract, card_id: 581, link: first },
+  { id: 2, contract: scope.contract, card_id: 581, link: second },
+];
 
 beforeEach(() => {
   jest.clearAllMocks();
-  jest
-    .mocked(fetchAllPages)
-    .mockResolvedValue([{ link: first }, { link: second }]);
+  jest.mocked(fetchAllPages).mockResolvedValue(savedPhotos);
 });
 
 it("uploads only the new file and commits the ordered list", async () => {
@@ -65,9 +67,7 @@ it("removes a photo by saving the remaining URLs without uploading", async () =>
 });
 
 it("leaves a changed gallery intact and rejects clearing a gallery", async () => {
-  jest
-    .mocked(fetchAllPages)
-    .mockResolvedValueOnce([{ link: second }, { link: first }]);
+  jest.mocked(fetchAllPages).mockResolvedValueOnce(savedPhotos.toReversed());
   await expect(
     saveDistributionPhotos({
       ...scope,
@@ -83,4 +83,25 @@ it("leaves a changed gallery intact and rejects clearing a gallery", async () =>
     })
   ).rejects.toThrow("Cannot save an empty photo list");
   expect(commonApiPost).not.toHaveBeenCalled();
+});
+
+it("stops uploading before the next photo if an upload fails", async () => {
+  const firstFile = new File(["one"], "first.png", { type: "image/png" });
+  const nextFile = new File(["two"], "second.png", { type: "image/png" });
+  jest.mocked(commonApiPost).mockResolvedValueOnce({
+    upload_url: "https://example.test/upload",
+    media_url: replacement,
+  });
+  jest.mocked(axios.put).mockRejectedValueOnce(new Error("Upload failed"));
+
+  await expect(
+    saveDistributionPhotos({
+      ...scope,
+      photos: [firstFile, nextFile],
+      expectedLinks: [first, second],
+    })
+  ).rejects.toThrow("Upload failed");
+  expect(commonApiPost).toHaveBeenCalledTimes(1);
+  expect(axios.put).toHaveBeenCalledTimes(1);
+  expect(fetchAllPages).not.toHaveBeenCalled();
 });

@@ -14,7 +14,7 @@ import { useKeyPressEvent } from "react-use";
 interface ReviewDistributionPlanTableSubscriptionFooterModalProps {
   readonly show?: boolean;
   readonly title: string;
-  readonly description?: string;
+  readonly description?: string | undefined;
   readonly onClose: () => void;
   readonly children: ReactNode;
   readonly footer?: ReactNode;
