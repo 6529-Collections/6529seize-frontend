@@ -82,7 +82,7 @@
    Arweave or IPFS address, the details section shows a `Source address`
    section. A short line explains that this is where the artwork file is
    stored, to copy into an Arweave or IPFS tool. Below it is the address
-   exactly as submitted, for example `ar://<transaction-id>`,
+   as stored (`ar://`, `ipfs://` or https gateway form), for example `ar://<transaction-id>`,
    `ipfs://<cid>/index.html`, or `https://arweave.net/<transaction-id>`. The
    address is plain, selectable text that wraps on narrow screens, not a
    link: selecting or copying it doesn’t open it. The `Copy` button (at least 44 px tall on touch screens) copies the

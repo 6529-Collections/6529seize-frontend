@@ -241,7 +241,7 @@ describe("the /desktop pages", () => {
     const missing = await fetchDownload(SETUP);
     expect(missing.status).toBe(404);
     expect(await missing.text()).toBe(
-      "No release in the list has a file by that name." + String.fromCharCode(10)
+      "There is no file to download at this address." + String.fromCharCode(10)
     );
     expect(mockPresign).not.toHaveBeenCalled();
   });
@@ -494,6 +494,7 @@ describe("the /desktop pages", () => {
       "Decisions and The Memes: voting and adding entries in decisions, and submitting artwork to The Memes, on waves that have not moved to the 6529 Network.",
       "Messages: turning on signed messages, and letting this computer send and read encrypted messages.",
       "Your profile site: publishing it.",
+      "6529 Provenance, on the Sepolia test network: publishing a release (opening it, adding records and sealing it), and approving changes to its registries as a signer of their Safe.",
     ]);
     expect(actions).toContain(
       "Market trades still continue in your browser, and so do the changes in entry 4."
