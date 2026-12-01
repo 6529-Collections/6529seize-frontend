@@ -170,7 +170,7 @@ export const getActionsRemeasureVariant = ({
   return showPriceActions ? "filter-only" : "none";
 };
 
-export const getHeaderRowFlexClass = ({
+const getHeaderRowFlexClass = ({
   showPriceActions,
   shouldRenderActionsInPriceRow,
   wrapActions,
