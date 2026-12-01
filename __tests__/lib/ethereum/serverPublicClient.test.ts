@@ -267,6 +267,7 @@ describe("server-side viem clients", () => {
     "wagmiConfig",
   ];
   const BROWSER_CLIENT = "lib/provenance-governance/browserClient.ts";
+  const MUSEUM_BROWSER_CLIENT = "lib/museum/onchain/browserClient.ts";
   const VENDORED_CLIENT = "lib/provenance-core/client.ts";
   const VENDORED_BARREL = "lib/provenance-core/index.ts";
   const FACTORY_FILE = "lib/ethereum/serverPublicClient.ts";
@@ -288,6 +289,7 @@ describe("server-side viem clients", () => {
       (file) =>
         file !== FACTORY_FILE &&
         file !== VENDORED_CLIENT &&
+        file !== MUSEUM_BROWSER_CLIENT &&
         /\bcreatePublicClient\s*\(|\.getEnsAvatar\s*\(/.test(
           fs.readFileSync(path.join(projectRoot, file), "utf8")
         )
@@ -302,6 +304,9 @@ describe("server-side viem clients", () => {
       "utf8"
     );
     expect(browserSource).toMatch(/^import ["']client-only["'];/u);
+    expect(
+      fs.readFileSync(path.join(projectRoot, MUSEUM_BROWSER_CLIENT), "utf8")
+    ).toMatch(/^import ["']client-only["'];/u);
     const offenders: string[] = [];
     for (const file of SERVER_SOURCE_ROOTS.flatMap(listSourceFiles)) {
       const source = fs.readFileSync(path.join(projectRoot, file), "utf8");
@@ -322,6 +327,43 @@ describe("server-side viem clients", () => {
     expect(offenders).toEqual([]);
   });
 
+  it.each([
+    "@/lib/provenance-core/",
+    "../provenance-core/",
+    "lib/provenance-core//",
+  ])(
+    "recognizes the forbidden package root with a trailing separator: %s",
+    (specifier) => {
+      expect(resolveLocalImport(BROWSER_CLIENT, specifier)).toBe(
+        "lib/provenance-core"
+      );
+    }
+  );
+
+  it("keeps Node-only transport code out of the Museum verification import graph", () => {
+    const pending = ["app/museum/network/_home/verifyInBrowser.ts"];
+    const visited = new Set<string>();
+    while (pending.length > 0) {
+      const file = pending.pop()!;
+      if (visited.has(file)) continue;
+      visited.add(file);
+      expect(file).not.toBe(FACTORY_FILE);
+      expect(file).not.toMatch(/\.server\.tsx?$/u);
+      const source = fs.readFileSync(path.join(projectRoot, file), "utf8");
+      for (const { fileName } of ts.preProcessFile(source, true, true)
+        .importedFiles) {
+        expect(fileName).not.toMatch(/^node:/u);
+        if (fileName.startsWith("@/") || fileName.startsWith(".")) {
+          const target = resolveLocalImport(file, fileName);
+          if (fs.existsSync(path.join(projectRoot, target)))
+            pending.push(target);
+        }
+      }
+    }
+    expect(visited).toContain(MUSEUM_BROWSER_CLIENT);
+    expect(visited).toContain("lib/museum/onchain/registry.ts");
+  });
+
   function resolveLocalImport(file: string, specifier: string): string {
     let target = specifier;
     if (specifier.startsWith("@/")) {
@@ -329,7 +371,7 @@ describe("server-side viem clients", () => {
     } else if (specifier.startsWith(".")) {
       target = path.posix.join(path.posix.dirname(file), specifier);
     }
-    target = path.posix.normalize(target);
+    target = path.posix.normalize(target).replace(/\/+$/u, "");
     if (target === "lib/provenance-core") return target;
     return `${target.replace(/\.[cm]?[jt]sx?$/u, "")}.ts`;
   }

@@ -1,5 +1,10 @@
-import { createServerPublicClient } from "@/lib/ethereum/serverPublicClient";
-import { keccak256, type Address, type Hex, type PublicClient } from "viem";
+import {
+  keccak256,
+  type Address,
+  type Hex,
+  type PublicClient,
+  type HttpTransportConfig,
+} from "viem";
 import { sepolia } from "viem/chains";
 import { PROVENANCE_REGISTRY_READ_ABI as abi } from "./abi";
 import {
@@ -153,11 +158,21 @@ function countRequest(counter: Counter, body: unknown): void {
   }
 }
 
+type RegistryClientFactory = (options: {
+  readonly chain: typeof sepolia;
+  readonly rpcUrl: string;
+  readonly retryCount: number;
+  readonly retryDelay: number;
+  readonly timeoutMs: number;
+  readonly onFetchRequest: NonNullable<HttpTransportConfig["onFetchRequest"]>;
+}) => PublicClient;
+
 function createOnchainMuseumClient(
+  createClient: RegistryClientFactory,
   counter: Counter,
   rpcUrl: string = ONCHAIN_MUSEUM_SOURCE.rpcUrl
 ): PublicClient {
-  return createServerPublicClient({
+  return createClient({
     chain: sepolia,
     rpcUrl,
     retryCount: RPC_RETRIES,
@@ -166,7 +181,7 @@ function createOnchainMuseumClient(
     onFetchRequest: (request, init) => {
       countRequest(counter, init.body ?? request.body);
     },
-  }) as PublicClient;
+  });
 }
 
 type Call = {
@@ -490,7 +505,7 @@ async function readDetails(
  * subject with its current version.
  */
 export async function readRegistrySnapshot(
-  client?: PublicClient
+  client: PublicClient | RegistryClientFactory
 ): Promise<RegistrySnapshot> {
   const {
     registry,
@@ -499,7 +514,10 @@ export async function readRegistrySnapshot(
     build,
   } = ONCHAIN_MUSEUM_SOURCE;
   const counter: Counter = { httpRequests: 0, ethCalls: 0 };
-  const rpc = client ?? createOnchainMuseumClient(counter);
+  const rpc =
+    typeof client === "function"
+      ? createOnchainMuseumClient(client, counter)
+      : client;
 
   const block = await rpc.getBlock({ blockTag: "finalized" });
   const blockNumber = block.number;
