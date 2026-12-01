@@ -1,4 +1,4 @@
-// Copied from 6529-Collections/6529-provenance-app src/senders.ts at commit daa6df1bf80006638b022cdfe632ce7f4b62680f.
+// Copied from 6529-Collections/6529-provenance-app src/senders.ts at commit 882ffcf48c29b939504b98b539a93047174541db.
 // Do not edit here: change the package and run ops/scripts/sync-provenance-core.mjs.
 // Replaced by @6529-collections/provenance-core from npm once that is published.
 // SPDX-License-Identifier: Apache-2.0
