@@ -57,6 +57,15 @@ function markDiscarded(key: string) {
   }
 }
 
+async function removeStoredDraft(key: string) {
+  try {
+    await del(key);
+  } catch {
+    // Replace the record in its own store if deletion is unavailable.
+    await set(key, null);
+  }
+}
+
 export async function readMemesSubmissionDraft({
   key,
   persistent,
@@ -66,7 +75,7 @@ export async function readMemesSubmissionDraft({
   if (!persistent) return null;
   const discardMarker = readDiscardMarker(key);
   if (discardMarker) {
-    void del(key).then(
+    void removeStoredDraft(key).then(
       () => finishDiscard(key, discardMarker),
       () => undefined
     );
@@ -126,7 +135,7 @@ function removeDraft(
   // A read during deletion must not reopen the outgoing saved draft.
   rememberDraft(key, null);
   const marker = markDiscarded(key);
-  void del(key).then(() => {
+  void removeStoredDraft(key).then(() => {
     clearDiscardMarker(key, marker);
     if (localDrafts.get(key) === null) localDrafts.delete(key);
   }, onFailure);

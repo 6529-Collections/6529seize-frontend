@@ -15,6 +15,7 @@ import { useSeizeConnectContext } from "@/components/auth/SeizeConnectContext";
 import { useAuth } from "@/components/auth/Auth";
 import { commonApiDelete } from "@/services/api/common-api";
 import type { InteractiveMediaMimeType } from "@/components/waves/memes/submission/constants/media";
+import type { ApiDrop } from "@/generated/models/ApiDrop";
 import { createProposalCardThumbnail } from "@/lib/proposal-card/thumbnail";
 import { createInitialState } from "@/components/waves/memes/submission/hooks/artworkSubmissionFormState";
 import { getArtworkDraft } from "@/components/waves/memes/submission/hooks/artworkSubmissionDraft";
@@ -437,12 +438,12 @@ describe("MemesArtSubmissionContainer", () => {
   it("clears the retained draft when submission succeeds and closes without a prompt", async () => {
     const user = userEvent.setup();
     const scope = { key: "successful-submission", persistent: false };
-    const artwork = { id: "submitted-drop" };
+    const artwork = { id: "submitted-drop" } as ApiDrop;
     const submitArtwork = jest.fn(async () => artwork);
     mockMutation.mockReturnValue({
       ...mockMutation(),
       submitArtwork,
-    } as ReturnType<typeof useArtworkSubmissionMutation>);
+    });
     formState.currentStep = SubmissionStep.ADDITIONAL_INFO;
     formState.selectedFile = new File(["artwork"], "artwork.png", {
       type: "image/png",
