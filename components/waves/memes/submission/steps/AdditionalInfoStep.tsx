@@ -320,16 +320,13 @@ const AdditionalInfoStep: FC<AdditionalInfoStepProps> = ({
             <SubmissionSigningNote />
           </div>
         )}
-        <div
-          role="status"
-          className="tw-mx-auto tw-w-full tw-max-w-4xl tw-px-4 md:tw-px-8"
-        >
+        <output className="tw-mx-auto tw-block tw-w-full tw-max-w-4xl tw-px-4 md:tw-px-8">
           {mediaUploadsInProgress && (
-            <p className="tw-mb-2 tw-text-sm tw-text-iron-300">
+            <span className="tw-mb-2 tw-block tw-text-sm tw-text-iron-300">
               {t(locale, "memes.submission.additionalInfo.uploadsInProgress")}
-            </p>
+            </span>
           )}
-        </div>
+        </output>
         <div className="tw-mx-auto tw-flex tw-w-full tw-max-w-4xl tw-flex-col tw-gap-2 tw-px-4 md:tw-flex-row md:tw-items-center md:tw-justify-between md:tw-gap-3 md:tw-px-8">
           <SubmissionIdentityPanel identity={identity} />
           <div className="tw-flex tw-flex-wrap tw-items-center tw-gap-2 md:tw-shrink-0">

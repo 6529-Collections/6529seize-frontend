@@ -241,9 +241,10 @@ describe("AdditionalInfoStep", () => {
       const submit = screen.getByRole("button", { name: "Submit Artwork" });
       expect(preview).toBeDisabled();
       expect(submit).toBeDisabled();
-      expect(
-        screen.getByText(UPLOADS_IN_PROGRESS).closest('[role="status"]')
-      ).not.toBeNull();
+      // Announced through a polite live region (<output> has role="status").
+      const note = screen.getByText(UPLOADS_IN_PROGRESS).closest("output");
+      expect(note).not.toBeNull();
+      expect(screen.getAllByRole("status")).toContain(note);
 
       // Files upload one at a time: the first finishing must not unblock.
       await act(async () => {
