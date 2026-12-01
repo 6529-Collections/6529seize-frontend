@@ -19,6 +19,12 @@ import { getToastErrorDetails } from "@/helpers/toast.helpers";
 import HeaderProxyNewModal from "@/components/header/proxy/HeaderProxyNewModal";
 import CommonAnimationWrapper from "@/components/utils/animation/CommonAnimationWrapper";
 import CommonAnimationOpacity from "@/components/utils/animation/CommonAnimationOpacity";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/profile-proxy";
+
+const SOFT_ROSE_ACTION_CLASSES =
+  "[&]:tw-border-transparent [&]:tw-bg-red/[0.14] desktop-hover:hover:[&]:tw-border-transparent desktop-hover:hover:[&]:tw-bg-red/20 active:[&]:tw-border-transparent active:[&]:tw-bg-red/20";
 
 export default function ProxyActionAcceptanceButton({
   action,
@@ -30,6 +36,7 @@ export default function ProxyActionAcceptanceButton({
   readonly profileProxy: ApiProfileProxy;
 }) {
   const { setToast, connectedProfile, requestAuth } = useContext(AuthContext);
+  const locale = useBrowserLocale();
   const { onProfileProxyModify } = useContext(ReactQueryWrapperContext);
   const getPossibleActions = (): AcceptActionRequestActionEnum[] => {
     if (!connectedProfile?.id) {
@@ -134,55 +141,49 @@ export default function ProxyActionAcceptanceButton({
 
   return (
     <>
-      <div className="tw-flex md:tw-justify-end">
-        <div className="tw-grid tw-grid-cols-2 tw-gap-x-2 tw-gap-y-2 md:tw-grid-cols-1 lg:tw-grid-cols-2">
-          <div className="tw-col-span-1">
-            {possibleActions.includes(AcceptActionRequestActionEnum.Accept) && (
-              <Button
-                variant="success"
-                size="sm"
-                onClick={() => onSubmit(AcceptActionRequestActionEnum.Accept)}
-                loading={submitting}
-              >
-                Accept
-              </Button>
-            )}
-          </div>
-          <div className="tw-col-span-1">
-            {possibleActions.includes(AcceptActionRequestActionEnum.Reject) && (
-              <Button
-                variant="destructive"
-                size="sm"
-                onClick={() => onSubmit(AcceptActionRequestActionEnum.Reject)}
-                loading={submitting}
-              >
-                Reject
-              </Button>
-            )}
-            {possibleActions.includes(AcceptActionRequestActionEnum.Revoke) && (
-              <Button
-                variant="destructive"
-                size="sm"
-                onClick={() => onSubmit(AcceptActionRequestActionEnum.Revoke)}
-                loading={submitting}
-              >
-                Revoke
-              </Button>
-            )}
-            {possibleActions.includes(
-              AcceptActionRequestActionEnum.Restore
-            ) && (
-              <Button
-                variant="secondary"
-                size="sm"
-                onClick={() => onSubmit(AcceptActionRequestActionEnum.Restore)}
-                loading={submitting}
-              >
-                Restore
-              </Button>
-            )}
-          </div>
-        </div>
+      <div className="tw-flex tw-items-center tw-justify-end tw-gap-2">
+        {possibleActions.includes(AcceptActionRequestActionEnum.Reject) && (
+          <Button
+            variant="destructiveOutline"
+            size="sm"
+            className={SOFT_ROSE_ACTION_CLASSES}
+            onClick={() => onSubmit(AcceptActionRequestActionEnum.Reject)}
+            loading={submitting}
+          >
+            {t(locale, "user.proxy.reject")}
+          </Button>
+        )}
+        {possibleActions.includes(AcceptActionRequestActionEnum.Revoke) && (
+          <Button
+            variant="destructiveOutline"
+            size="sm"
+            className={SOFT_ROSE_ACTION_CLASSES}
+            onClick={() => onSubmit(AcceptActionRequestActionEnum.Revoke)}
+            loading={submitting}
+          >
+            {t(locale, "user.proxy.revoke")}
+          </Button>
+        )}
+        {possibleActions.includes(AcceptActionRequestActionEnum.Restore) && (
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() => onSubmit(AcceptActionRequestActionEnum.Restore)}
+            loading={submitting}
+          >
+            {t(locale, "user.proxy.restore")}
+          </Button>
+        )}
+        {possibleActions.includes(AcceptActionRequestActionEnum.Accept) && (
+          <Button
+            variant="success"
+            size="sm"
+            onClick={() => onSubmit(AcceptActionRequestActionEnum.Accept)}
+            loading={submitting}
+          >
+            {t(locale, "user.proxy.accept")}
+          </Button>
+        )}
       </div>
       <CommonAnimationWrapper mode="sync" initial={true}>
         {showAcceptanceModal && !!connectedProfile && (

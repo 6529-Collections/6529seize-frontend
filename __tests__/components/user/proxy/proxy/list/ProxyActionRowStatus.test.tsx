@@ -17,7 +17,7 @@ describe('ProxyActionRowStatus', () => {
   it('renders label and image', () => {
     render(<ProxyActionRowStatus status={ProfileProxyActionStatus.ACTIVE} statusOwnerProfile={profile} side={ProfileProxySide.GRANTED} />);
     expect(screen.getByText('Granted')).toBeInTheDocument();
-    const img = screen.getByRole('img') as HTMLImageElement;
+    const img = screen.getByRole('img', { name: 'bob' }) as HTMLImageElement;
     expect(img.src).toContain('img');
   });
 
@@ -37,6 +37,7 @@ describe('ProxyActionRowStatus', () => {
   it('renders placeholder when no pfp', () => {
     const { container } = render(<ProxyActionRowStatus status={ProfileProxyActionStatus.REJECTED} statusOwnerProfile={{ ...profile, pfp: undefined }} side={ProfileProxySide.RECEIVED} />);
     expect(screen.getByText('Rejected')).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: 'bob' })).toBeInTheDocument();
     expect(container.querySelector('img')).toBeNull();
   });
 });

@@ -110,6 +110,7 @@ function applyEffectiveAppPrCiPlan(plan) {
         "components/brain/my-stream/tabs/MainStageNominationPopover.tsx" ||
       file === "i18n/messages/identityGettingStarted.en-US.json" ||
       file.startsWith("components/user/rep/") ||
+      file.startsWith("components/user/proxy/") ||
       file.startsWith("components/user/xtdh/") ||
       file.startsWith("components/xtdh/") ||
       file.startsWith("components/user/user-page-header/about/") ||
@@ -130,7 +131,8 @@ function applyEffectiveAppPrCiPlan(plan) {
       file === "hooks/useRepAllocation.ts" ||
       file === "tests/social/profile-rep-edit-sandbox.spec.ts" ||
       file === "tests/social/profile-about-sandbox.spec.ts" ||
-      file === "tests/social/profile-xtdh-sandbox.spec.ts"
+      file === "tests/social/profile-xtdh-sandbox.spec.ts" ||
+      file === "tests/social/profile-proxy-sandbox.spec.ts"
   );
 
   const playwrightDropReactions = files.some(
@@ -194,6 +196,7 @@ function applyEffectiveAppPrCiPlan(plan) {
         "components/react-query-wrapper/utils/updateAttachmentInCachedDrops.ts",
         "tests/media/waveImagePreviewCases.ts",
         "components/waves/drop/MemesDropArtworkHero.tsx",
+        "components/waves/drop/SingleWaveDropWrapper.tsx",
         "components/drops/view/item/content/media/DropImagePreview.tsx",
         "components/drops/view/item/content/media/GifPreviewLoadingIndicator.tsx",
         "components/drops/view/item/content/media/DropListItemContentMedia.tsx",

@@ -119,12 +119,12 @@ export function useSortableChatPin(thread: string, enabled: boolean) {
     disabled: { draggable: !enabled, droppable: !enabled },
   });
 
-  if (!enabled)
-    return { rowProps: undefined, linkProps: undefined, isDragging: false };
+  if (!enabled) return { rowProps: undefined, linkProps: undefined };
 
   return {
     rowProps: {
       ref: setNodeRef,
+      "data-pin-dragging": isDragging || undefined,
       style: { transform: CSS.Translate.toString(transform), transition },
       onMouseDown: (event: MouseEvent<HTMLLIElement>) => {
         if (event.button === 0 && canDragPinnedRowFrom(event.target)) {
@@ -145,6 +145,5 @@ export function useSortableChatPin(thread: string, enabled: boolean) {
       "aria-describedby": attributes["aria-describedby"],
       "aria-keyshortcuts": "Space",
     },
-    isDragging,
   };
 }

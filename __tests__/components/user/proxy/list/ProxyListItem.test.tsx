@@ -46,7 +46,7 @@ describe('ProxyListItem', () => {
       granted_to: { ...proxy.granted_to, pfp: CDN_AVATAR_URL },
     });
     const sources = screen
-      .getAllByAltText('Profile picture')
+      .getAllByAltText('')
       .map(getRequestedImageSrc);
     expect(sources).toEqual([
       expect.stringContaining(scaledAvatarPath(ImageScale.W_AUTO_H_50)),

@@ -1,5 +1,9 @@
 import type { CommonSelectItem } from "@/components/utils/select/CommonSelect";
 import CommonTabs from "@/components/utils/select/tabs/CommonTabs";
+import { useMediaQuery } from "@/hooks/useMediaQuery";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/profile-proxy";
 import { ProfileProxyListType } from "../ProxyList";
 
 export default function ProxyListFilters({
@@ -9,6 +13,8 @@ export default function ProxyListFilters({
   readonly selected: ProfileProxyListType;
   readonly setSelected: (selected: ProfileProxyListType) => void;
 }) {
+  const isPhone = useMediaQuery("(max-width: 767px)");
+  const locale = useBrowserLocale();
   const PROFILE_PROXY_TYPE_OPTIONS: Record<
     ProfileProxyListType,
     {
@@ -17,15 +23,15 @@ export default function ProxyListFilters({
     }
   > = {
     [ProfileProxyListType.ALL]: {
-      label: "All",
+      label: t(locale, "user.proxy.filterAll"),
       value: ProfileProxyListType.ALL,
     },
     [ProfileProxyListType.RECEIVED]: {
-      label: "Received",
+      label: t(locale, "user.proxy.filterReceived"),
       value: ProfileProxyListType.RECEIVED,
     },
     [ProfileProxyListType.GRANTED]: {
-      label: "Granted",
+      label: t(locale, "user.proxy.filterGranted"),
       value: ProfileProxyListType.GRANTED,
     },
   };
@@ -39,12 +45,13 @@ export default function ProxyListFilters({
   }));
 
   return (
-    <div className="tw-min-w-0 tw-flex-1 tw-basis-52">
+    <div className="tw-min-w-0 tw-flex-initial md:[&_[role=tab]]:tw-min-h-[34px]">
       <CommonTabs
         variant="connected"
+        connectedSize={isPhone ? "sm" : "md"}
         items={items}
         activeItem={selected}
-        filterLabel="Proxy Type"
+        filterLabel={t(locale, "user.proxy.filters")}
         setSelected={setSelected}
         fill={false}
       />

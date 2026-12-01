@@ -1,4 +1,4 @@
-import type { ApiGroupFull } from "@/generated/models/ApiGroupFull";
+import type { ApiGroupDetails } from "@/generated/models/ApiGroupDetails";
 import { useId } from "react";
 import GroupCardContent from "./GroupCardContent";
 import GroupCardCreator from "./GroupCardCreator";
@@ -8,7 +8,7 @@ export default function GroupCardView({
   group,
   userPlaceholder,
 }: {
-  readonly group?: ApiGroupFull | undefined;
+  readonly group?: ApiGroupDetails | undefined;
   readonly userPlaceholder?: string | undefined;
 }) {
   const detailsId = useId();

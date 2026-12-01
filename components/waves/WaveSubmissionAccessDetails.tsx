@@ -5,7 +5,6 @@ import { useQuery } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import type { ApiWave } from "@/generated/models/ApiWave";
 import type { ApiGroup } from "@/generated/models/ApiGroup";
-import type { ApiGroupFull } from "@/generated/models/ApiGroupFull";
 import {
   getActiveWaveIdFromUrl,
   getWavePathRoute,
@@ -16,7 +15,7 @@ import {
   useCompetitionDetail,
   useDefaultCompetition,
 } from "@/hooks/competitions/useCompetitionQueries";
-import { commonApiFetch } from "@/services/api/common-api";
+import { fetchGroupById } from "@/services/api/groups-api";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import WaveRulesGroupMembersLink from "./specs/WaveRulesGroupMembersLink";
@@ -39,13 +38,9 @@ function SubmissionScope({
   const isHidden =
     group?.is_hidden === true || group?.is_direct_message === true;
   const fetchGroupDetails = groupId.length > 0 && !isHidden;
-  const groupDetails = useQuery<ApiGroupFull>({
+  const groupDetails = useQuery({
     queryKey: [QueryKey.GROUP, groupId],
-    queryFn: ({ signal }) =>
-      commonApiFetch<ApiGroupFull>({
-        endpoint: `groups/${encodeURIComponent(groupId)}`,
-        signal,
-      }),
+    queryFn: ({ signal }) => fetchGroupById(groupId, { signal }),
     enabled: fetchGroupDetails,
     retry: false,
     staleTime: 60_000,

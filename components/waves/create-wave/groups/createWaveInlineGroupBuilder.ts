@@ -6,7 +6,7 @@ import { ApiGroupBeneficiaryGrantMatchMode } from "@/generated/models/ApiGroupBe
 import { ApiGroupFilterDirection } from "@/generated/models/ApiGroupFilterDirection";
 import { ApiGroupTdhInclusionStrategy } from "@/generated/models/ApiGroupTdhInclusionStrategy";
 import type { ApiCreateGroup } from "@/generated/models/ApiCreateGroup";
-import type { ApiGroupFull } from "@/generated/models/ApiGroupFull";
+import type { ApiGroupDetails } from "@/generated/models/ApiGroupDetails";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
 import { getGroupCriteriaSummary } from "@/helpers/groups/group-criteria-summary";
 import type {
@@ -212,7 +212,7 @@ export const createInlineGroupBuilderStateFromSavedGroup = ({
   includedWallets,
   excludedWallets,
 }: {
-  readonly group: ApiGroupFull;
+  readonly group: ApiGroupDetails;
   readonly includedWallets: readonly string[];
   readonly excludedWallets: readonly string[];
 }): CreateWaveInlineGroupBuilderState =>

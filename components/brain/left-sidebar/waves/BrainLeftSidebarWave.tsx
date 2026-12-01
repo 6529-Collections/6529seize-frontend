@@ -369,7 +369,7 @@ const BrainLeftSidebarWave: React.FC<BrainLeftSidebarWaveProps> = ({
                     href={href}
                     prefetch={false}
                     onClick={handleWaveClick}
-                    className={`tw-static tw-block tw-min-w-0 tw-flex-shrink tw-no-underline before:tw-absolute before:tw-inset-0 before:tw-z-[5] before:tw-content-[''] focus-visible:tw-outline-none focus-visible:before:tw-ring-2 focus-visible:before:tw-ring-inset focus-visible:before:tw-ring-primary-400 ${nameClasses}`}
+                    className={`tw-static tw-block tw-min-w-0 tw-flex-shrink tw-no-underline before:tw-absolute before:tw-inset-0 before:tw-z-[5] before:tw-content-[''] focus-visible:tw-outline-none focus-visible:before:tw-ring-2 focus-visible:before:tw-ring-inset focus-visible:before:tw-ring-primary-400 ${isApp ? "active:before:tw-bg-white/[0.08]" : ""} ${nameClasses}`}
                   >
                     <span
                       className={`tw-relative tw-z-[6] tw-block tw-truncate ${titleTextClasses} ${weightClass} tw-leading-tight`}

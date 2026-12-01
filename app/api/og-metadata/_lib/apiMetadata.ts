@@ -18,7 +18,7 @@ const TRANSIENT_STATUSES = new Set([429, 502, 503, 504]);
 // Path segments and query values must match these allowlists before they are
 // placed in a request URL. Neither pattern admits "/", ".", ":", "@", "?",
 // "#", "%", "&", "=" or whitespace.
-const API_SEGMENT_PATTERN = /^\w{1,80}$/;
+const API_SEGMENT_PATTERN = /^[\w-]{1,80}$/;
 const API_QUERY_KEY_PATTERN = /^[a-z_]{1,24}$/;
 const API_QUERY_VALUE_PATTERN = /^[A-Za-z0-9]{1,80}$/;
 
@@ -28,6 +28,14 @@ export type FetchOgApiJson = (
   segments: readonly string[],
   query?: OgApiQuery
 ) => Promise<unknown>;
+
+export type OgApiJsonOptions = {
+  readonly timeoutMs?: number | undefined;
+  readonly stagingAccess?: string | undefined;
+};
+
+export const isStagingOgApi = (): boolean =>
+  new URL(getApiBase()).origin === STAGING_API_ORIGIN;
 
 export const asRecord = (value: unknown): JsonRecord | null =>
   typeof value === "object" && value !== null && !Array.isArray(value)
@@ -93,7 +101,7 @@ const buildApiUrl = (
 export async function withOgApiJson<T>(
   signal: AbortSignal | undefined,
   run: (fetchJson: FetchOgApiJson) => Promise<T>,
-  options: { readonly timeoutMs?: number } = {}
+  options: OgApiJsonOptions = {}
 ): Promise<T> {
   const controller = new AbortController();
   const abort = () => controller.abort();
@@ -103,8 +111,9 @@ export async function withOgApiJson<T>(
     abort,
     options.timeoutMs ?? DEFAULT_METADATA_TIMEOUT_MS
   );
-  const apiAuth = getStagingApiKey() ?? null;
-  const mayUsePublicApi = new URL(getApiBase()).origin === STAGING_API_ORIGIN;
+  const mayUsePublicApi = isStagingOgApi();
+  const viewerAccess = mayUsePublicApi ? options.stagingAccess : undefined;
+  const apiAuth = viewerAccess ?? getStagingApiKey();
   let usePublicApi = false;
   const requestOnce = (url: string): Promise<Response> =>
     fetch(url, {
@@ -112,9 +121,13 @@ export async function withOgApiJson<T>(
       redirect: "error",
       headers: {
         Accept: "application/json",
-        ...(apiAuth === null || usePublicApi ? {} : { "x-6529-auth": apiAuth }),
+        ...(apiAuth === undefined || usePublicApi
+          ? {}
+          : { "x-6529-auth": apiAuth }),
       },
-      next: { revalidate: 3600 },
+      ...(viewerAccess
+        ? { cache: "no-store" }
+        : { next: { revalidate: 3600 } }),
     });
   const requestMetadata = async (
     segments: readonly string[],

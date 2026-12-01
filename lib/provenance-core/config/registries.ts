@@ -1,4 +1,4 @@
-// Copied from 6529-Collections/6529-provenance-app src/config/registries.ts at commit ea1c2e4e332f146d0b4ba0e0cd1ff407f93cdf7c.
+// Copied from 6529-Collections/6529-provenance-app src/config/registries.ts at commit 87df70feabb864a94a1e2e9d312ef9d3c256e8f9.
 // Do not edit here: change the package and run ops/scripts/sync-provenance-core.mjs.
 // Replaced by @6529-collections/provenance-core from npm once that is published.
 // SPDX-License-Identifier: Apache-2.0
@@ -23,7 +23,8 @@ export const SEPOLIA_TEST_SAFE: Address = "0x87BD1Be4FbDEf9251C318b4870542217AA2
 
 /**
  * The registries governance SafeTxs are built for. The Sepolia Museum registry runs build
- * v1.0.0-beta.1 and holds the 6529 Network Museum catalog as 589 profile V1.1 records in release 1.
+ * v1.0.0-beta.1 and holds the 6529 Network Museum catalog: 589 profile V1.1 records in release 1,
+ * and version 2 of each, under profile V1.2, in release 2.
  */
 export const registryPins: readonly RegistryPin[] = [
   {

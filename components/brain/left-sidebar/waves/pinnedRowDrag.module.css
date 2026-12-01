@@ -1,0 +1,35 @@
+/* Keep the lift inside the node that dnd-kit measures and moves. */
+.surface {
+  @apply tw-transition-[transform,background-color,box-shadow,border-radius,color] tw-duration-150 tw-ease-out motion-reduce:tw-transition-none;
+}
+
+.row:is([data-pin-holding], [data-pin-dragging]) {
+  @apply tw-relative tw-z-20;
+}
+
+.row:is([data-pin-holding], [data-pin-dragging]) > .surface {
+  --pinned-row-lift-fill: theme(colors.iron.950);
+  --pinned-row-lift-radius: theme(borderRadius.lg);
+  background-color: var(--pinned-row-lift-fill);
+  border-radius: var(--pinned-row-lift-radius);
+  @apply tw-shadow-[0_8px_24px_rgba(0,0,0,0.5)] motion-safe:tw-scale-[1.02];
+}
+
+/* Keep the lift fill visible through the chat link and its press feedback. */
+.row:is([data-pin-holding], [data-pin-dragging]) > .surface > .collapsedLink,
+.row:is([data-pin-holding], [data-pin-dragging]) > .surface > a::before {
+  background-color: transparent;
+}
+
+/* The opaque swipe layer covers the lift surface on touch screens. */
+.waveSwipeSurface {
+  background-color: var(
+    --pinned-row-lift-fill,
+    var(--wave-sidebar-background, #000)
+  );
+  border-radius: var(--pinned-row-lift-radius, 0);
+}
+
+.surface .waveSwipeSurface {
+  @apply tw-transition-[background-color,border-radius] tw-duration-150 tw-ease-out motion-reduce:tw-transition-none;
+}

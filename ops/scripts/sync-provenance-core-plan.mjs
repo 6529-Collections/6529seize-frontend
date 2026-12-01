@@ -15,16 +15,23 @@ export function srcOf(entry) {
     : undefined;
 }
 
+/** An "exports" key as package.json writes it: `iiif` and `./iiif` both name `./iiif`. */
+export function exportKey(name) {
+  const trimmed = String(name).trim();
+  return trimmed === "." || trimmed.startsWith("./") ? trimmed : `./${trimmed}`;
+}
+
 /**
  * Plans a copy of the package's `src/` and `vectors/` files. Files that only the optional entry
- * points reach (package.json "exports" other than ".") are skipped; files neither the main nor
- * an optional entry point reaches are still copied. `missing` lists copied files' imports of
- * files that are not copied, as "from -> to".
+ * points reach (package.json "exports" other than ".") are skipped, except those the entry points
+ * named in `include` reach; files neither the main nor an optional entry point reaches are still
+ * copied. `missing` lists copied files' imports of files that are not copied, as "from -> to", and
+ * `unresolved` the `include` keys that name no optional entry point built from a file in src/.
  *
- * @param {{ tree: readonly string[], exportsMap: Record<string, unknown>, read: (file: string) => string }} input
- * @returns {{ mainEntry: string | undefined, files: string[], skipped: string[], missing: string[] }}
+ * @param {{ tree: readonly string[], exportsMap: Record<string, unknown>, read: (file: string) => string, include?: readonly string[] }} input
+ * @returns {{ mainEntry: string | undefined, files: string[], skipped: string[], missing: string[], included: string[], unresolved: string[] }}
  */
-export function planCopy({ tree, exportsMap, read }) {
+export function planCopy({ tree, exportsMap, read, include = [] }) {
   const importsOf = (file) =>
     [...read(file).matchAll(RELATIVE_IMPORT)].map((m) =>
       posix.normalize(posix.join(posix.dirname(file), m[2].replace(/\.js$/, ".ts"))),
@@ -42,20 +49,24 @@ export function planCopy({ tree, exportsMap, read }) {
   };
   const mainEntry = srcOf(exportsMap["."]);
   if (!mainEntry || !tree.includes(mainEntry)) {
-    return { mainEntry: undefined, files: [], skipped: [], missing: [] };
+    return { mainEntry: undefined, files: [], skipped: [], missing: [], included: [], unresolved: [] };
   }
-  const mainGraph = reach([mainEntry]);
+  const wanted = [...new Set(include.map(exportKey))];
+  const resolves = (key) => key !== "." && tree.includes(srcOf(exportsMap[key]) ?? "");
+  const included = wanted.filter(resolves).sort(byCodepoint);
+  const unresolved = wanted.filter((key) => !resolves(key));
+  const copiedGraph = reach([mainEntry, ...included.map((key) => srcOf(exportsMap[key]))]);
   const optionalGraph = reach(
     Object.entries(exportsMap)
-      .filter(([key]) => key !== ".")
+      .filter(([key]) => key !== "." && !included.includes(key))
       .map(([, entry]) => srcOf(entry)),
   );
-  const skipped = [...optionalGraph].filter((f) => !mainGraph.has(f)).sort(byCodepoint);
+  const skipped = [...optionalGraph].filter((f) => !copiedGraph.has(f)).sort(byCodepoint);
   const files = tree.filter((f) => !skipped.includes(f));
   const missing = files
     .filter((f) => f.endsWith(".ts"))
     .flatMap((f) => importsOf(f).filter((dep) => !files.includes(dep)).map((dep) => `${f} -> ${dep}`));
-  return { mainEntry, files, skipped, missing };
+  return { mainEntry, files, skipped, missing, included, unresolved };
 }
 
 /** Drops the ".js" suffix of relative imports: the same imports `planCopy` follows. */

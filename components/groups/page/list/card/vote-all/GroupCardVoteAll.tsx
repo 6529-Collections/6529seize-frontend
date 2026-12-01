@@ -2,7 +2,7 @@
 
 import { useContext, useEffect, useRef, useState } from "react";
 import type { ApiCommunityMemberOverview } from "@/generated/models/ApiCommunityMemberOverview";
-import type { ApiGroupFull } from "@/generated/models/ApiGroupFull";
+import type { ApiGroupDetails } from "@/generated/models/ApiGroupDetails";
 import { AuthContext } from "@/components/auth/Auth";
 import {
   QueryKey,
@@ -35,7 +35,7 @@ export default function GroupCardVoteAll({
   compact = false,
 }: {
   readonly matter: GroupCardRateMatter;
-  readonly group?: ApiGroupFull | undefined;
+  readonly group?: ApiGroupDetails | undefined;
   readonly onCancel: () => void;
   readonly viewerIdentityKey: string | null;
   readonly compact?: boolean | undefined;

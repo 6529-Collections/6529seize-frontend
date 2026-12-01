@@ -1,0 +1,70 @@
+import type { MetadataRoute } from "next";
+import { museumRoutes } from "./routes";
+import type { Catalogue } from "./types";
+
+/** The Museum's pages that exist whatever the registry holds. */
+const MUSEUM_SITEMAP_INDEX_PATHS = [
+  museumRoutes.home,
+  museumRoutes.collection,
+  museumRoutes.artists,
+  museumRoutes.acquisitions,
+  museumRoutes.decisions,
+  museumRoutes.essays,
+  museumRoutes.about,
+] as const;
+
+type SitemapCatalogue = Pick<
+  Catalogue,
+  | "works"
+  | "artists"
+  | "acquisitions"
+  | "series"
+  | "decisions"
+  | "policies"
+  | "essays"
+  | "aboutTexts"
+>;
+
+/**
+ * The Museum's sitemap: its fixed pages, then one entry per work, artist,
+ * organization, acquisition, series, decision, policy, essay and About text
+ * the catalogue computes from the registry. Without a catalogue it lists the
+ * fixed pages.
+ */
+export function museumSitemapEntries(
+  siteUrl: string,
+  catalogue: SitemapCatalogue | null
+): MetadataRoute.Sitemap {
+  const origin = siteUrl.replace(/\/+$/u, "");
+  const itemPaths =
+    catalogue === null
+      ? []
+      : [
+          ...catalogue.works,
+          ...catalogue.artists,
+          ...catalogue.acquisitions,
+          ...catalogue.series,
+          ...catalogue.decisions,
+          ...catalogue.policies,
+          ...catalogue.essays,
+          ...catalogue.aboutTexts,
+        ].map((item) => item.href);
+  const seen = new Set<string>();
+  const entries: MetadataRoute.Sitemap = [];
+  for (const path of [...MUSEUM_SITEMAP_INDEX_PATHS, ...itemPaths]) {
+    if (
+      !path.startsWith(`${museumRoutes.home}/`) &&
+      path !== museumRoutes.home
+    ) {
+      continue;
+    }
+    if (seen.has(path)) continue;
+    seen.add(path);
+    entries.push({
+      url: `${origin}${path}`,
+      changeFrequency: path === museumRoutes.home ? "weekly" : "monthly",
+      priority: path === museumRoutes.home ? 0.75 : 0.6,
+    });
+  }
+  return entries;
+}
