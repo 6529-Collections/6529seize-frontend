@@ -221,7 +221,7 @@ export default function LatestActivityRow(props: Readonly<Props>) {
             height={0}
             style={{ height: "100%", width: "100%", objectFit: "contain" }}
             src={getNextGenIconUrl(props.tr.token_id)}
-            alt={props.nft.name ?? getNftLabel()}
+            alt={getNftLabel()}
             className={nftImageClassName}
             onError={({ currentTarget }) => {
               if (currentTarget.src === getNextGenIconUrl(props.tr.token_id)) {
@@ -245,7 +245,7 @@ export default function LatestActivityRow(props: Readonly<Props>) {
             height={0}
             style={{ height: "100%", width: "100%", objectFit: "contain" }}
             src={getNftImageSrc(props.nft)}
-            alt={getNftLabel()}
+            alt={props.nft.name ?? getNftLabel()}
             onError={({ currentTarget }) => {
               currentTarget.src = getNftImageSrc(props.nft, currentTarget.src);
             }}
