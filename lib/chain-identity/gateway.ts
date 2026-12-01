@@ -47,6 +47,25 @@ export interface ChainIdentity {
     readonly tdh?: string;
     readonly tdhDay?: number;
   } | null;
+  /** Whether it may claim a handle now; from gateway 0.30. */
+  readonly handleClaim?: ChainHandleClaim | null;
+}
+
+/**
+ * Whether an identity may claim a handle now. `reason` says why not:
+ * "short" (3 and 4 character handles open later), "wait" (one claim per
+ * 30 days, until `nextClaimAt`), "tdh" (`seasonedTdh` under `minTdh`);
+ * or "tdh_unchecked" while still eligible: the gateway couldn't read the
+ * TDH, so the chain checks it when the claim runs. Before the chain limits
+ * claims, every claim is open and `minTdh` is null.
+ */
+export interface ChainHandleClaim {
+  readonly eligible: boolean;
+  readonly seasonedTdh: string | null;
+  readonly minTdh: string | null;
+  readonly nextClaimAt: number | null;
+  readonly shortNamesOpen: boolean;
+  readonly reason: "short" | "wait" | "tdh" | "tdh_unchecked" | null;
 }
 
 interface ChainHandle {
@@ -55,6 +74,9 @@ interface ChainHandle {
   readonly available: boolean;
   readonly status: "free" | "claimed" | "reserved" | "invalid";
   readonly principalId: Hex | null;
+  /** With `claimFor`, from gateway 0.30: free and that identity may claim it. */
+  readonly claimable?: boolean;
+  readonly handleClaim?: ChainHandleClaim;
 }
 
 export interface ChainTypedData {
@@ -385,11 +407,18 @@ export const chainGateway = {
       { signal, query: { at: "head" } }
     ),
 
-  getHandle: (handle: string, signal?: AbortSignal) =>
+  /** A handle's status; with `claimFor`, whether that identity may claim it. */
+  getHandle: (handle: string, signal?: AbortSignal, claimFor?: Hex) =>
     request<ChainHandle>(
       "GET",
       `/v1/handles/${encodeURIComponent(lower(handle))}`,
-      { signal, query: { at: "head" } }
+      {
+        signal,
+        query:
+          claimFor === undefined
+            ? { at: "head" }
+            : { at: "head", for: lower(claimFor) },
+      }
     ),
 
   getDelegationsOfWallet: (wallet: Hex, signal?: AbortSignal) =>
