@@ -1,0 +1,160 @@
+/**
+ * @jest-environment node
+ */
+import { encodeAbiParameters, getAddress, toHex, zeroAddress, type Address, type Hex } from "viem";
+import { privateKeyToAccount } from "viem/accounts";
+
+import { getStreamInstance } from "@/lib/stream/instances";
+import { findSignedReleases, releaseAuthorizationTypedData, vaultAddressOf, type ReleaseAuthorization } from "@/lib/stream/release";
+
+const mockClient = { readContract: jest.fn(), simulateContract: jest.fn(), getBlock: jest.fn() };
+jest.mock("@/lib/stream/client", () => ({
+  getStreamClient: () => mockClient,
+  getStreamLogClient: () => mockClient,
+  STREAM_CHAIN: { id: 11_155_111 },
+}));
+const mockLogs = jest.fn();
+jest.mock("@/lib/stream/reads", () => ({ scanLogs: () => mockLogs() }));
+
+// Throwaway test keys (not funded anywhere): the artist (paid by account) and a collaborator (paid at its address).
+const artist = privateKeyToAccount(`0x${"0a".repeat(32)}`);
+const collaborator = privateKeyToAccount(`0x${"0b".repeat(32)}`);
+const stranger = privateKeyToAccount(`0x${"0c".repeat(32)}`);
+const ARTIST_ID = BigInt(artist.address);
+const NOW = 1_800_000_000n;
+const RELEASE_MIME = "application/vnd.6529.stream-release";
+
+const payees = [
+  { artistId: 0n, account: collaborator.address, share: 30_000 },
+  { artistId: ARTIST_ID, account: zeroAddress, share: 70_000 },
+] as const;
+
+const PAYEES_PARAM = {
+  type: "tuple[]",
+  components: [
+    { name: "artistId", type: "uint256" },
+    { name: "account", type: "address" },
+    { name: "share", type: "uint32" },
+  ],
+} as const;
+const AUTHORIZATION_PARAM = {
+  type: "tuple",
+  components: ["wallet", "asset", "payee", "account", "recipient", "amount", "nonce", "deadline"].map((name) => ({
+    name,
+    type: ["wallet", "asset", "account", "recipient"].includes(name) ? "address" : "uint256",
+  })),
+} as const;
+
+function vault(list: readonly (typeof payees)[number][] = payees): Address {
+  const instance = getStreamInstance();
+  return vaultAddressOf(instance.addresses.splitLedger, instance.naming.vaultInitCodeHash!, list);
+}
+
+async function signed(overrides: Partial<ReleaseAuthorization> = {}, signer = artist, list: readonly (typeof payees)[number][] = payees) {
+  const authorization: ReleaseAuthorization = {
+    wallet: vault(list),
+    asset: zeroAddress,
+    payee: 1n,
+    account: artist.address,
+    recipient: artist.address,
+    amount: 2n ** 256n - 1n,
+    nonce: 7n,
+    deadline: NOW + 3_600n,
+    ...overrides,
+  };
+  const signature = await signer.signTypedData(releaseAuthorizationTypedData(authorization) as never);
+  return { authorization, signature, list };
+}
+
+function file(release: Awaited<ReturnType<typeof signed>>, signature: Hex = release.signature): Hex {
+  return encodeAbiParameters([PAYEES_PARAM, AUTHORIZATION_PARAM, { type: "bytes" }], [release.list, release.authorization as never, signature]);
+}
+
+/** v rewritten to 0/1: viem recovers it, the contracts refuse it. */
+function lowV(signature: Hex): Hex {
+  return `${signature.slice(0, 130)}${(Number.parseInt(signature.slice(130), 16) - 27).toString(16).padStart(2, "0")}` as Hex;
+}
+
+function chain(files: Hex[], options: { payout?: Address; used?: bigint[]; releasable?: bigint } = {}) {
+  const ids = files.map((_data, index) => toHex(index + 1, { size: 32 }));
+  mockLogs.mockResolvedValue(ids.map((fileId, index) => ({ args: { mimeType: RELEASE_MIME, length: BigInt((files[index]!.length - 2) / 2), fileId } })));
+  mockClient.getBlock.mockResolvedValue({ timestamp: NOW });
+  mockClient.readContract.mockImplementation(({ functionName, args }: { functionName: string; args: readonly unknown[] }) => {
+    switch (functionName) {
+      case "read":
+        return Promise.resolve(files[ids.indexOf(args[0] as Hex)]);
+      case "payoutAddress":
+        return Promise.resolve(options.payout ?? artist.address);
+      case "nonceUsed":
+        return Promise.resolve((options.used ?? []).includes(args[1] as bigint));
+      case "releasable":
+        return Promise.resolve(options.releasable ?? 44_100n);
+      default:
+        return Promise.reject(new Error(`unexpected read ${functionName}`));
+    }
+  });
+}
+
+beforeEach(() => {
+  mockClient.readContract.mockReset();
+  mockClient.getBlock.mockReset();
+  mockLogs.mockReset();
+});
+
+describe("findSignedReleases", () => {
+  it("offers a release signed by the wallet the payee is paid to, with what it would pay now", async () => {
+    const release = await signed();
+    chain([file(release)]);
+    const found = await findSignedReleases(payees);
+    expect(found).toHaveLength(1);
+    expect(found[0]!.authorization.account).toBe(artist.address);
+    expect(found[0]!.releasable).toBe(44_100n);
+  });
+
+  it("a fixed-address payee signs its own release", async () => {
+    const release = await signed({ payee: 0n, account: collaborator.address, recipient: collaborator.address }, collaborator);
+    chain([file(release)]);
+    await expect(findSignedReleases(payees)).resolves.toHaveLength(1);
+  });
+
+  it("a rewritten copy stored first does not hide the real release, and duplicates are dropped", async () => {
+    const release = await signed();
+    chain([file(release, lowV(release.signature)), file(release), file(release)]);
+    const found = await findSignedReleases(payees);
+    expect(found).toHaveLength(1);
+    expect(found[0]!.signature).toBe(release.signature);
+  });
+
+  it.each([
+    ["signed by a wallet the share is not paid to", () => signed({ account: stranger.address }, stranger)],
+    ["whose signature does not recover to the account it names", () => signed({}, stranger)],
+    ["that expired", () => signed({ deadline: NOW })],
+    ["for a payee the vault does not have", () => signed({ payee: 5n })],
+    ["for a token other than ETH", () => signed({ asset: getAddress("0x1111111111111111111111111111111111111111") })],
+  ])("drops a release %s", async (_label, make) => {
+    chain([file(await make())]);
+    await expect(findSignedReleases(payees)).resolves.toEqual([]);
+  });
+
+  it("drops a release whose vault does not follow from the payees it lists", async () => {
+    const release = await signed();
+    const otherPayees = [{ artistId: ARTIST_ID, account: zeroAddress, share: 100_000 }] as const;
+    // The signature is for this vault, but the file names other payees: their vault is another.
+    chain([encodeAbiParameters([PAYEES_PARAM, AUTHORIZATION_PARAM, { type: "bytes" }], [otherPayees, release.authorization as never, release.signature])]);
+    await expect(findSignedReleases(otherPayees)).resolves.toEqual([]);
+  });
+
+  it("drops a release once its nonce is used, or when nothing is left to release", async () => {
+    const release = await signed();
+    chain([file(release)], { used: [7n] });
+    await expect(findSignedReleases(payees)).resolves.toEqual([]);
+    chain([file(release)], { releasable: 0n });
+    await expect(findSignedReleases(payees)).resolves.toEqual([]);
+  });
+
+  it("drops a release after the account's payout address moved to another wallet", async () => {
+    const release = await signed();
+    chain([file(release)], { payout: collaborator.address });
+    await expect(findSignedReleases(payees)).resolves.toEqual([]);
+  });
+});
