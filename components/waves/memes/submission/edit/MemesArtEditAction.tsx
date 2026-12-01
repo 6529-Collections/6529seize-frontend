@@ -1,5 +1,6 @@
 "use client";
 
+import "@/i18n/namespaces/entry-edit";
 import MemesArtSubmissionModal from "@/components/waves/memes/LazyMemesArtSubmissionModal";
 import Button from "@/components/utils/button/Button";
 import type { ApiWave } from "@/generated/models/ApiWave";
@@ -10,31 +11,36 @@ import { t } from "@/i18n/messages";
 import { PencilSquareIcon } from "@heroicons/react/24/outline";
 import { useCallback, useState, type MouseEvent } from "react";
 import { Tooltip } from "react-tooltip";
-import { formatEntryEditTimeLeft } from "./entryEditWindow";
-import { useEntryEditWindow } from "./useEntryEditWindow";
+import { formatEntryEditTimeLeft } from "./entryEditMessages";
 
 type EditActionVariant = "icon" | "menu" | "button";
 
-interface MemesArtEditActionProps {
+export interface MemesArtEditActionProps {
   readonly drop: ExtendedDrop;
   readonly wave?: ApiWave | null | undefined;
   readonly variant?: EditActionVariant | undefined;
   /** The parent opens the edit form itself (a touch menu closing first). */
   readonly onOpenModal?: (() => void) | undefined;
+  /** Whole minutes of the edit window left (from MemesArtEditActionSlot). */
+  readonly minutesLeft: number;
+  /** Keeps this mounted while its form is open, past the window's end. */
+  readonly onFormOpenChange?: ((open: boolean) => void) | undefined;
 }
 
 /**
  * "Edit" on the artist's own Meme card entry during its first 15 minutes,
- * with the time left. Renders nothing once the window has closed.
+ * with the time left. Loaded on demand by MemesArtEditActionSlot, so it and
+ * its copy stay out of first-load JavaScript.
  */
-export function MemesArtEditAction({
+export default function MemesArtEditAction({
   drop,
   wave,
   variant = "icon",
   onOpenModal,
+  minutesLeft,
+  onFormOpenChange,
 }: MemesArtEditActionProps) {
   const locale = useBrowserLocale();
-  const minutesLeft = useEntryEditWindow(drop);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const openModal = useCallback(
     (event: MouseEvent<HTMLButtonElement>) => {
@@ -44,10 +50,14 @@ export function MemesArtEditAction({
         return;
       }
       setIsModalOpen(true);
+      onFormOpenChange?.(true);
     },
-    [onOpenModal]
+    [onFormOpenChange, onOpenModal]
   );
-  const closeModal = useCallback(() => setIsModalOpen(false), []);
+  const closeModal = useCallback(() => {
+    setIsModalOpen(false);
+    onFormOpenChange?.(false);
+  }, [onFormOpenChange]);
 
   // Keep an open form mounted when the window closes: it says so itself.
   if (!wave || (minutesLeft === 0 && !isModalOpen)) return null;

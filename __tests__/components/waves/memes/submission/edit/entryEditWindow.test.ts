@@ -1,8 +1,10 @@
 import {
-  ENTRY_EDIT_WINDOW_MS,
   formatEntryEditTimeLeft,
-  getEntryEditDeadline,
   getEntryEditErrorMessageKey,
+} from "@/components/waves/memes/submission/edit/entryEditMessages";
+import {
+  ENTRY_EDIT_WINDOW_MS,
+  getEntryEditDeadline,
   getEntryEditMinutesLeft,
   getSubmissionMode,
 } from "@/components/waves/memes/submission/edit/entryEditWindow";

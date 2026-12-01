@@ -1,7 +1,8 @@
 "use client";
 
 import { useRef } from "react";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQueryClient, type QueryClient } from "@tanstack/react-query";
+import { QueryKey } from "@/components/react-query-wrapper/query-keys";
 import type { ApiCompetition } from "@/generated/models/ApiCompetition";
 import type { ApiCreateDropRequest } from "@/generated/models/ApiCreateDropRequest";
 import type { ApiCreateCompetitionEntryRequest } from "@/generated/models/ApiCreateCompetitionEntryRequest";
@@ -18,6 +19,27 @@ import {
   isRejectedCompetitionCommand,
   newCompetitionRequestKey,
 } from "@/helpers/competition.helpers";
+
+/**
+ * After an edit: the saved metadata (traits, additional info) is dropped, so
+ * the next Edit or Resubmit reads the edited version instead of the copy
+ * cached when the form first opened; the drop's views refetch.
+ */
+async function refreshEditedDrop(
+  client: QueryClient,
+  waveId: string,
+  target: CompetitionEntryEditTarget
+) {
+  client.removeQueries({
+    queryKey: [QueryKey.DROP, { drop_id: target.dropId, view: "metadata" }],
+  });
+  await Promise.all([
+    client.invalidateQueries({
+      queryKey: [QueryKey.DROP, { drop_id: target.dropId }],
+    }),
+    invalidateCompetitionAuthors(client, waveId),
+  ]);
+}
 
 /** The entry an edit replaces: its id and its drop. */
 export interface CompetitionEntryEditTarget {
@@ -95,7 +117,7 @@ export function useCompetitionEntrySubmit(competition: ApiCompetition | null) {
       pending.current = null;
       await invalidateCompetition(client, identity);
       // An edit changes a drop that lists and single-drop views already hold.
-      if (target) await invalidateCompetitionAuthors(client, identity.waveId);
+      if (target) await refreshEditedDrop(client, identity.waveId, target);
       return saved;
     } catch (error) {
       if (!accepted && isRejectedCompetitionCommand(error))

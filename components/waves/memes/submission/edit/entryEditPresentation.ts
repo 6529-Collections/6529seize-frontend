@@ -1,7 +1,8 @@
+import "@/i18n/namespaces/entry-edit";
 import { formatInteger, selectPluralCategory } from "@/i18n/format";
 import type { SupportedLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
-import { formatEntryEditTimeLeft } from "./entryEditWindow";
+import { formatEntryEditTimeLeft } from "./entryEditMessages";
 
 /** Title, submit label and edit-window copy of the Memes submission form. */
 export function getSubmissionFormCopy({

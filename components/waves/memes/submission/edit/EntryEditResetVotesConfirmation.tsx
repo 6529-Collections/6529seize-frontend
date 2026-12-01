@@ -1,5 +1,6 @@
 "use client";
 
+import "@/i18n/namespaces/entry-edit";
 import { useEffect, useRef } from "react";
 import PrimaryButton from "@/components/utils/button/PrimaryButton";
 import SecondaryButton from "@/components/utils/button/SecondaryButton";
@@ -31,6 +32,14 @@ export function EntryEditResetVotesConfirmation({
           message when focus moves in. */}
       <section
         role="alertdialog"
+        onKeyDown={(event) => {
+          // Escape answers this dialog (Keep Editing); it must not reach the
+          // edit modal, which would close the whole form.
+          if (event.key !== "Escape") return;
+          event.preventDefault();
+          event.stopPropagation();
+          onCancel();
+        }}
         aria-labelledby="entry-edit-reset-votes-title"
         aria-describedby="entry-edit-reset-votes-description"
         className="tw-mx-auto tw-w-full tw-max-w-2xl"

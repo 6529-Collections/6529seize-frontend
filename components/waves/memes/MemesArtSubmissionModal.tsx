@@ -1,5 +1,6 @@
 "use client";
 
+import "@/i18n/namespaces/entry-edit";
 import { useCompetitionSubmissionWave } from "@/hooks/competitions/useCompetitionSubmissionWave";
 import {
   Dialog,

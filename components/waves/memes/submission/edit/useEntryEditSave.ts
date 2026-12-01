@@ -1,5 +1,6 @@
 "use client";
 
+import "@/i18n/namespaces/entry-edit";
 import { useCallback, useRef, useState, type RefObject } from "react";
 import { useAuth } from "@/components/auth/Auth";
 import { ApiCompetitionEntryStatus } from "@/generated/models/ApiCompetitionEntryStatus";
@@ -8,10 +9,8 @@ import type { CompetitionEntryEditTarget } from "@/hooks/competitions/useCompeti
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t, type MessageKey } from "@/i18n/messages";
 import { fetchDropCompetitionContextNow } from "@/services/api/competitions-api";
-import {
-  getEntryEditDeadline,
-  getEntryEditErrorMessageKey,
-} from "./entryEditWindow";
+import { getEntryEditErrorMessageKey } from "./entryEditMessages";
+import { getEntryEditDeadline } from "./entryEditWindow";
 
 export interface ResetVotesConfirmation {
   readonly target: CompetitionEntryEditTarget;

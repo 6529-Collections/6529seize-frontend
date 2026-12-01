@@ -14,6 +14,7 @@ import { fetchDropV2ById } from "@/services/api/wave-drops-v2-api";
 import { transformToApiRequest } from "@/components/waves/memes/submission/utils/artworkSubmissionRequest";
 import { getInitialTraitsValues } from "@/components/waves/memes/traits/schema";
 import { ApiDropType } from "@/generated/models/ApiDropType";
+import { QueryKey } from "@/components/react-query-wrapper/query-keys";
 
 let mockViewer = "viewer:self";
 const mockSign = jest.fn();
@@ -44,8 +45,9 @@ const content = Object.assign(new ApiCreateDropRequest(), {
   signature_message: "old-message",
   parts: [],
 });
+let client: QueryClient;
 function setup(selected: ApiCompetition | null = competition) {
-  const client = new QueryClient();
+  client = new QueryClient();
   return renderHook(() => useCompetitionEntrySubmit(selected), {
     wrapper: ({ children }: { children: ReactNode }) => (
       <QueryClientProvider client={client}>{children}</QueryClientProvider>
@@ -288,6 +290,33 @@ describe("editing an entry", () => {
       expect.anything(),
       "wave"
     );
+  });
+
+  it("drops the cached metadata after each edit, so a second edit starts from the first", async () => {
+    const metadataKey = [
+      QueryKey.DROP,
+      { drop_id: "drop-1", view: "metadata" },
+    ];
+    const { result } = setup();
+    client.setQueryData(metadataKey, [
+      { data_key: "title", data_value: "Before" },
+    ]);
+    await act(async () => {
+      await result.current(content, target);
+    });
+    expect(client.getQueryData(metadataKey)).toBeUndefined();
+    client.setQueryData(metadataKey, [
+      { data_key: "title", data_value: "After the first edit" },
+    ]);
+    await act(async () => {
+      await result.current(
+        { ...content, parts: [{ content: "second", media: [] }] } as never,
+        target
+      );
+    });
+    expect(client.getQueryData(metadataKey)).toBeUndefined();
+    expect(updateCompetitionEntryContent).toHaveBeenCalledTimes(2);
+    expect(mockSign).toHaveBeenCalledTimes(2);
   });
 
   it("never reuses a new entry's signed command for an edit", async () => {

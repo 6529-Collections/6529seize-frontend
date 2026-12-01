@@ -209,9 +209,9 @@ jest.mock("@/components/waves/memes/submission/MemesArtResubmitAction", () => ({
 }));
 
 jest.mock(
-  "@/components/waves/memes/submission/edit/MemesArtEditAction",
+  "@/components/waves/memes/submission/edit/MemesArtEditActionSlot",
   () => ({
-    MemesArtEditAction: (p: any) =>
+    MemesArtEditActionSlot: (p: any) =>
       p.variant === "menu" ? (
         <button data-testid="edit-action" onClick={p.onOpenModal}>
           edit

@@ -1,7 +1,7 @@
 import Download from "@/components/download/Download";
 import WaveDropDeleteButton from "@/components/utils/button/WaveDropDeleteButton";
 import { MemesArtResubmitAction } from "@/components/waves/memes/submission/MemesArtResubmitAction";
-import { MemesArtEditAction } from "@/components/waves/memes/submission/edit/MemesArtEditAction";
+import { MemesArtEditActionSlot } from "@/components/waves/memes/submission/edit/MemesArtEditActionSlot";
 import { ApiDropType } from "@/generated/models/ApiDropType";
 import type { ApiWave } from "@/generated/models/ApiWave";
 import type { ExtendedDrop } from "@/helpers/waves/drop.helpers";
@@ -123,7 +123,7 @@ export function MemesDropDetailsSection({
 
         <div className="tw-flex tw-flex-col tw-gap-3 sm:tw-flex-row">
           {wave && (
-            <MemesArtEditAction drop={drop} wave={wave} variant="button" />
+            <MemesArtEditActionSlot drop={drop} wave={wave} variant="button" />
           )}
           {wave && (
             <MemesArtResubmitAction

@@ -24,6 +24,8 @@ interface MemesArtSubmissionStepContentProps {
   readonly uploadProgress: number;
   readonly submissionError?: string | undefined;
   readonly submitLabel: string;
+  /** Editing an entry: collaborators can't change, so no picker. */
+  readonly editing?: boolean | undefined;
   readonly identity: MemesSubmissionIdentity;
   readonly onClose: () => void;
   readonly onContinueFromTerms: () => void;
@@ -48,6 +50,7 @@ export function MemesArtSubmissionStepContent({
   uploadProgress,
   submissionError,
   submitLabel,
+  editing = false,
   identity,
   onClose,
   onContinueFromTerms,
@@ -111,7 +114,7 @@ export function MemesArtSubmissionStepContent({
           proposalFrame={form.proposalFrame}
           onProposalFrameChange={form.setProposalFrame}
           collaborators={form.collaborators}
-          onCollaboratorsChange={form.setCollaborators}
+          onCollaboratorsChange={editing ? undefined : form.setCollaborators}
           traits={form.traits}
           artworkUploaded={form.artworkUploaded}
           artworkUrl={form.artworkUrl}

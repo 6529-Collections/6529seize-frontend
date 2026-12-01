@@ -1160,6 +1160,47 @@ describe("MemesArtSubmissionContainer", () => {
       ).toBeGreaterThan(0);
     });
 
+    it("offers no collaborator picker in an edit: collaborators can't change", () => {
+      formState.currentStep = SubmissionStep.ARTWORK;
+      render(
+        <MemesArtSubmissionContainer
+          onClose={onClose}
+          wave={wave}
+          sourceDrop={sourceDrop()}
+          editing
+        />
+      );
+      expect(artworkProps.onCollaboratorsChange).toBeUndefined();
+    });
+
+    it("answers Escape in the vote reset dialog as Keep Editing, not by closing the form", async () => {
+      mockFetchDropCompetitionContext.mockResolvedValue(context(2));
+      const submitArtwork = setupEdit();
+      await act(async () => {
+        await additionalInfoProps.onSubmit();
+      });
+      const dialog = await screen.findByRole("alertdialog", {
+        name: "Save your changes?",
+      });
+      const outer = jest.fn();
+      document.addEventListener("keydown", outer);
+      const escape = new KeyboardEvent("keydown", {
+        key: "Escape",
+        bubbles: true,
+        cancelable: true,
+      });
+      act(() => {
+        dialog.dispatchEvent(escape);
+      });
+      document.removeEventListener("keydown", outer);
+      expect(escape.defaultPrevented).toBe(true);
+      expect(outer).not.toHaveBeenCalled();
+      expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+      expect(screen.getByTestId("additional-submit")).toBeVisible();
+      expect(onClose).not.toHaveBeenCalled();
+      expect(submitArtwork).not.toHaveBeenCalled();
+    });
+
     it("refuses to sign once the 15-minute window has closed", async () => {
       const setToast = jest.fn();
       mockAuth.mockReturnValue({

@@ -610,6 +610,7 @@ const MemesArtSubmissionContainer: FC<MemesArtSubmissionContainerProps> = ({
         uploadProgress={uploadProgress}
         submissionError={submissionError}
         submitLabel={copy.submitLabel}
+        editing={isEdit}
         identity={identity}
         onClose={requestClose}
         onContinueFromTerms={handleContinueFromTerms}

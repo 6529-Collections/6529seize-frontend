@@ -17,7 +17,7 @@ import WaveDropMobileMenuCopyLink from "@/components/waves/drops/WaveDropMobileM
 import WaveDropMobileMenuOpen from "@/components/waves/drops/WaveDropMobileMenuOpen";
 import MemesArtSubmissionModal from "@/components/waves/memes/LazyMemesArtSubmissionModal";
 import { MemesArtResubmitAction } from "@/components/waves/memes/submission/MemesArtResubmitAction";
-import { MemesArtEditAction } from "@/components/waves/memes/submission/edit/MemesArtEditAction";
+import { MemesArtEditActionSlot } from "@/components/waves/memes/submission/edit/MemesArtEditActionSlot";
 import type { ApiWave } from "@/generated/models/ApiWave";
 import { ImageScale } from "@/helpers/image.helpers";
 import type { ExtendedDrop } from "@/helpers/waves/drop.helpers";
@@ -254,7 +254,7 @@ export const MemesLeaderboardDrop: React.FC<MemesLeaderboardDropProps> = ({
                       {!hasTouchScreen && (
                         <>
                           <WaveDropActionsOpen drop={drop} />
-                          <MemesArtEditAction drop={drop} wave={wave} />
+                          <MemesArtEditActionSlot drop={drop} wave={wave} />
                           <MemesArtResubmitAction
                             drop={drop}
                             wave={wave}
@@ -400,7 +400,7 @@ export const MemesLeaderboardDrop: React.FC<MemesLeaderboardDropProps> = ({
                   }}
                 />
 
-                <MemesArtEditAction
+                <MemesArtEditActionSlot
                   drop={drop}
                   wave={wave}
                   variant="menu"

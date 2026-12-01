@@ -1,5 +1,6 @@
 "use client";
 
+import "@/i18n/namespaces/entry-edit";
 import type { ApiCompetition } from "@/generated/models/ApiCompetition";
 import type { ApiMemeCollaboratorProfile } from "@/generated/models/ApiMemeCollaboratorProfile";
 import { useOptionalCompetition } from "@/contexts/CompetitionContext";
@@ -26,7 +27,7 @@ import type { TraitsData } from "../types/TraitsData";
 import type { SubmissionPhase } from "../ui/SubmissionProgress";
 import { getSubmissionMetadataLengthValidation } from "../utils/submissionMetadata";
 import { transformToApiRequest } from "../utils/artworkSubmissionRequest";
-import { getEntryEditErrorMessageKey } from "../edit/entryEditWindow";
+import { getEntryEditErrorMessageKey } from "../edit/entryEditMessages";
 import type { ProposalCardLayout } from "@/lib/proposal-card/document";
 import { prepareProposalCard } from "../utils/prepareProposalCard";
 import {

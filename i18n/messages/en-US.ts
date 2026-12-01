@@ -3,7 +3,6 @@ import { NOTIFICATIONS_INBOX_MESSAGES } from "@/i18n/messages/notifications-inbo
 import { VOTING_CREDIT_RETURN_MESSAGES } from "@/i18n/messages/voting-credit-returns";
 import { MEME_COLLABORATION_MESSAGES } from "@/i18n/messages/meme-collaborations";
 import additionalActionMessages from "@/i18n/messages/additionalAction.en-US.json";
-import entryEditMessages from "@/i18n/messages/entryEdit.en-US.json";
 import { EN_SUBMISSION_DISCOVERY_MESSAGES } from "@/i18n/messages/submission-discovery";
 import waveCreationMessages from "@/i18n/messages/wave-creation.en-US.json";
 import { COMPETITION_MESSAGES } from "@/i18n/messages/competitions";
@@ -3438,7 +3437,6 @@ export const EN_US_ROOT_MESSAGES = {
   "waves.information.open": "About {name}",
   ...EN_SUBMISSION_DISCOVERY_MESSAGES,
   ...additionalActionMessages,
-  ...entryEditMessages,
   ...waveCreationMessages,
   ...COMPETITION_MESSAGES,
   ...EN_DROP_REQUIREMENT_MESSAGES,
