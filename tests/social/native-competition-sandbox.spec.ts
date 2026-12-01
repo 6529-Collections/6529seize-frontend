@@ -2207,6 +2207,7 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
     browser,
     baseURL,
   }, testInfo) => {
+    // The iOS project supplies WebKit. A separate context tests the browser without the app bridge.
     test.skip(
       testInfo.project.name !== "capacitor-ios-sim",
       "Uses the iPhone WebKit project without the native bridge."

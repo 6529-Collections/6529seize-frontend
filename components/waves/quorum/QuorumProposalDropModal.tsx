@@ -645,22 +645,13 @@ export default function QuorumProposalDropModal({
               {stepPositionText}
             </span>
           </div>
-          <div
-            role="progressbar"
+          <progress
             aria-label={t(locale, "waves.quorumProposal.progress")}
-            aria-valuemin={1}
-            aria-valuemax={stepCount}
-            aria-valuenow={currentStepIndex + 1}
             aria-valuetext={stepPositionText}
-            className="tw-mt-2 tw-h-1 tw-overflow-hidden tw-rounded-full tw-bg-iron-800"
-          >
-            <div
-              className="tw-h-full tw-rounded-full tw-bg-primary-500 tw-transition-[width] motion-reduce:tw-transition-none"
-              style={{
-                width: `${((currentStepIndex + 1) / stepCount) * 100}%`,
-              }}
-            />
-          </div>
+            max={stepCount}
+            value={currentStepIndex + 1}
+            className="tw-mt-2 tw-block tw-h-1 tw-w-full tw-appearance-none tw-overflow-hidden tw-rounded-full tw-border-0 tw-bg-iron-800 [&::-moz-progress-bar]:tw-rounded-full [&::-moz-progress-bar]:tw-bg-primary-500 [&::-webkit-progress-bar]:tw-bg-iron-800 [&::-webkit-progress-value]:tw-rounded-full [&::-webkit-progress-value]:tw-bg-primary-500"
+          />
         </div>
 
         <div

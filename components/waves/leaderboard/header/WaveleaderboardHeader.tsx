@@ -292,6 +292,38 @@ const WaveLeaderboardPriceFilters: React.FC<
   );
 };
 
+function useLeaderboardPriceFilterVisibility(
+  minPrice: number | undefined,
+  maxPrice: number | undefined
+) {
+  const hasActivePriceFilters =
+    typeof minPrice === "number" || typeof maxPrice === "number";
+  const [isManualFiltersOpen, setIsManualFiltersOpen] = useState(false);
+  const [isActiveFiltersCollapsed, setIsActiveFiltersCollapsed] = useState(false);
+  const isPriceFiltersOpen = hasActivePriceFilters
+    ? !isActiveFiltersCollapsed
+    : isManualFiltersOpen;
+
+  const onTogglePriceFilters = () => {
+    if (hasActivePriceFilters) {
+      setIsActiveFiltersCollapsed((current) => !current);
+      return;
+    }
+    setIsManualFiltersOpen((current) => !current);
+  };
+
+  return {
+    hasActivePriceFilters,
+    isPriceFiltersOpen,
+    onTogglePriceFilters,
+    onFiltersActivated: () => setIsActiveFiltersCollapsed(false),
+    onFiltersCleared: () => {
+      setIsManualFiltersOpen(false);
+      setIsActiveFiltersCollapsed(false);
+    },
+  };
+}
+
 export const WaveLeaderboardHeader: React.FC<WaveLeaderboardHeaderProps> = ({
   wave,
   onCreateDrop,
@@ -346,14 +378,13 @@ export const WaveLeaderboardHeader: React.FC<WaveLeaderboardHeaderProps> = ({
     });
   }, [isApproveWave, isCurationWave, wave.wave.time_lock_ms]);
   const viewModes = getLeaderboardViewModes(isMemesWave);
-  const hasActivePriceFilters =
-    typeof minPrice === "number" || typeof maxPrice === "number";
-  const [isManualFiltersOpen, setIsManualFiltersOpen] = useState(false);
-  const [isActiveFiltersCollapsed, setIsActiveFiltersCollapsed] =
-    useState(false);
-  const isPriceFiltersOpen = hasActivePriceFilters
-    ? !isActiveFiltersCollapsed
-    : isManualFiltersOpen;
+  const {
+    hasActivePriceFilters,
+    isPriceFiltersOpen,
+    onTogglePriceFilters,
+    onFiltersActivated,
+    onFiltersCleared,
+  } = useLeaderboardPriceFilterVisibility(minPrice, maxPrice);
 
   const sortLabelByValue = useMemo(
     () => new Map(sortItems.map((item) => [item.value, item.label])),
@@ -410,14 +441,6 @@ export const WaveLeaderboardHeader: React.FC<WaveLeaderboardHeaderProps> = ({
   const sortMode = getHeaderSortMode({
     isLargeScreen,
   });
-
-  const onTogglePriceFilters = () => {
-    if (hasActivePriceFilters) {
-      setIsActiveFiltersCollapsed((current) => !current);
-      return;
-    }
-    setIsManualFiltersOpen((current) => !current);
-  };
 
   const isCompactActions = layout.actionMode === "icon";
   const shouldRenderActionsInPriceRow =
@@ -577,11 +600,8 @@ export const WaveLeaderboardHeader: React.FC<WaveLeaderboardHeaderProps> = ({
                 minPrice={minPrice}
                 maxPrice={maxPrice}
                 onPriceRangeChange={onPriceRangeChange}
-                onFiltersActivated={() => setIsActiveFiltersCollapsed(false)}
-                onFiltersCleared={() => {
-                  setIsManualFiltersOpen(false);
-                  setIsActiveFiltersCollapsed(false);
-                }}
+                onFiltersActivated={onFiltersActivated}
+                onFiltersCleared={onFiltersCleared}
                 trailingActions={
                   <PriceActionsRow
                     desktopOnly={useStackedPhoneLayout}
