@@ -235,6 +235,53 @@ describe("the bot grant page", () => {
     );
   });
 
+  it("keeps a late result from one bot off another bot's card", async () => {
+    connect(DEPLOYER_WALLET);
+    let answerDeployer: (value: { userRejected: true }) => void = () =>
+      undefined;
+    signAppGrant.mockReturnValueOnce(
+      new Promise((resolve) => {
+        answerDeployer = resolve;
+      })
+    );
+    const view = open();
+    await clickSign();
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Waiting for your wallet…"
+    );
+
+    // The wallet switches to another bot while the first request is open.
+    connect(TEST_WALLET);
+    view.rerender(<BotGrantSigner grants={GRANTS} />);
+    expect(
+      screen.getByRole("heading", { name: "Let help6529 sign its own posts" })
+    ).toBeInTheDocument();
+    expect(screen.getByRole("status")).toBeEmptyDOMElement();
+
+    signAppGrant.mockImplementationOnce(async (typedData: unknown) => ({
+      signature: await signAs(TEST_ACCOUNT, typedData),
+    }));
+    await clickSign();
+    expect(
+      screen.getByRole("heading", {
+        name: "Signed. Copy this and send it to the 6529 team",
+      })
+    ).toBeInTheDocument();
+
+    // The first bot's request ends late; the second bot's result stays.
+    await act(async () => {
+      answerDeployer({ userRejected: true });
+    });
+    expect(
+      screen.getByRole("heading", {
+        name: "Signed. Copy this and send it to the 6529 team",
+      })
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText("You declined in your wallet. Nothing was signed.")
+    ).toBeNull();
+  });
+
   it("shows the signature once it recovers to the bot wallet, focused, with Copy", async () => {
     connect(TEST_WALLET);
     const writeText = jest.fn(() => Promise.resolve());

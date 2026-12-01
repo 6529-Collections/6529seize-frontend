@@ -333,20 +333,14 @@ function BotGrantCard({
 }) {
   const signAppGrant = useAppGrantSigner();
   const typedData = botGrantTypedData(grant.handle, grants);
-  // Kept with the wallet it is for, so another wallet starts over.
-  const [signingState, setSigningState] = useState<{
-    readonly wallet: string;
-    readonly signing: Signing;
-  }>({ wallet: grant.wallet, signing: IDLE });
-  const signing =
-    signingState.wallet === grant.wallet ? signingState.signing : IDLE;
+  // One card per bot wallet (keyed where it is rendered), so a late result
+  // from one bot's request never reaches another bot's card.
+  const [signing, show] = useState<Signing>(IDLE);
 
   const sign = useCallback(async () => {
     if (!typedData) {
       return;
     }
-    const show = (next: Signing) =>
-      setSigningState({ wallet: grant.wallet, signing: next });
     show({ status: "wallet" });
     const result = await signAppGrant(typedData);
     if ("userRejected" in result) {
@@ -480,5 +474,12 @@ export default function BotGrantSigner({
       />
     );
   }
-  return <BotGrantCard locale={locale} grant={grant} grants={grants} />;
+  return (
+    <BotGrantCard
+      key={grant.wallet}
+      locale={locale}
+      grant={grant}
+      grants={grants}
+    />
+  );
 }
