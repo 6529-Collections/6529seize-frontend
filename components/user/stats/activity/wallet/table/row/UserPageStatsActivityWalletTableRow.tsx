@@ -2,7 +2,7 @@
 
 import { getNextGenIconUrl } from "@/components/nextGen/collections/nextgenToken/NextGenTokenImage";
 import { normalizeNextgenTokenID } from "@/components/nextGen/nextgen_helpers";
-import type { NFTLite } from "@/components/user/settings/UserSettingsImgSelectMeme";
+import type { NFTLite } from "@/entities/INFT";
 import EtherscanIcon from "@/components/user/utils/icons/EtherscanIcon";
 import CommonTimeAgo from "@/components/utils/CommonTimeAgo";
 import {
