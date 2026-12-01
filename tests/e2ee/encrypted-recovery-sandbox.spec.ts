@@ -54,6 +54,7 @@ test.describe("Encrypted inbox recovery @medium @local-only @e2ee", () => {
           json: { error: "Fixture RPC unavailable" },
         })
       );
+      await bob.page.clock.install();
       await enroll(alice);
       await enroll(bob, { app: true });
       await startChat(alice, ["bob"], { kind: "dm" });
@@ -64,10 +65,13 @@ test.describe("Encrypted inbox recovery @medium @local-only @e2ee", () => {
       });
       await expect(bob.page).toHaveURL(new RegExp(`${ENCRYPTED_ROUTE}$`, "u"));
 
-      // Hold the 30-second fallback poll. Only advance a second on return,
-      // so this fails if lifecycle recovery is missing.
-      await bob.page.clock.install();
+      // Hold the 30-second fallback poll during backgrounding. Resume real
+      // timers afterward: recovery must finish within ten seconds, before
+      // that poll can fire. Install the clock before any engine timers exist.
       await bob.page.clock.pauseAt(new Date(Date.now() + 1_000));
+      expect(await bob.page.evaluate(() => document.visibilityState)).toBe(
+        "visible"
+      );
       const dispatchActivity = async (isActive: boolean) => {
         const delivered = await bob.page.evaluate((active) => {
           const event = new CustomEvent("playwright:appStateChange", {
@@ -87,8 +91,17 @@ test.describe("Encrypted inbox recovery @medium @local-only @e2ee", () => {
       await expect(row).not.toContainText(
         "Arrived while the phone was inactive"
       );
+      const catchUp = bob.page.waitForRequest(
+        (request) =>
+          request.method() === "GET" &&
+          /\/e2ee\/devices\/[^/]+\/groups$/u.test(
+            new URL(request.url()).pathname
+          ),
+        { timeout: 10_000 }
+      );
       await dispatchActivity(true);
-      await bob.page.clock.runFor(1_000);
+      await bob.page.clock.resume();
+      await catchUp;
       await expect(row).toContainText("Arrived while the phone was inactive", {
         timeout: 10_000,
       });
