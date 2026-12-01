@@ -41,21 +41,22 @@ describe("Marketplace placeholder cards", () => {
     ).toBeNull();
   });
 
-  it("renders stable unavailable card with compact mode support", () => {
+  it("renders a compact useful fallback without a reserved media frame", () => {
     render(
       <MarketplaceUnavailableCard
-        href="https://manifold.xyz/@andrew-hooker/id/4098474224"
-        compact={true}
+        href="https://manifold.xyz/@creator/id/123"
+        compact
       />
     );
-
-    const media = screen.getByTestId("marketplace-preview-unavailable-media");
-    expect(media).toHaveClass("tw-h-64");
-    expect(media).toHaveClass("md:tw-h-72");
     expect(screen.getByText("Preview unavailable")).toBeInTheDocument();
     expect(
-      screen.queryByTestId("marketplace-preview-unavailable-footer")
+      screen.queryByTestId("marketplace-preview-unavailable-media")
     ).toBeNull();
+    expect(screen.getByRole("link", { name: /Open Manifold/ })).toHaveAttribute(
+      "href",
+      "https://manifold.xyz/@creator/id/123"
+    );
+    expect(screen.getByRole("button", { name: "Copy link" })).toBeVisible();
   });
 
   it("links the unavailable card to an on-site path in the current tab", () => {
@@ -81,7 +82,7 @@ describe("Marketplace placeholder cards", () => {
     expect(link).toHaveAttribute("rel", "noopener noreferrer");
   });
 
-  it("renders unavailable footer row in non-compact mode", () => {
+  it("renders fallback actions in non-compact mode", () => {
     render(
       <LinkPreviewProvider variant="home">
         <MarketplaceUnavailableCard
@@ -92,7 +93,7 @@ describe("Marketplace placeholder cards", () => {
     );
 
     expect(
-      screen.getByTestId("marketplace-preview-unavailable-footer")
+      screen.getByTestId("marketplace-preview-unavailable-actions")
     ).toBeInTheDocument();
   });
 });
@@ -103,9 +104,7 @@ it("preserves the original link when a marketplace preview fails on iOS", () => 
     render(
       <MarketplaceUnavailableCard href="https://manifold.xyz/@creator/id/123" />
     );
-    expect(
-      screen.getByTestId("marketplace-preview-unavailable-media")
-    ).toBeVisible();
+    expect(screen.getByTestId("marketplace-preview-unavailable")).toBeVisible();
     expect(screen.getByRole("link")).toHaveAttribute(
       "href",
       "https://manifold.xyz/@creator/id/123"
