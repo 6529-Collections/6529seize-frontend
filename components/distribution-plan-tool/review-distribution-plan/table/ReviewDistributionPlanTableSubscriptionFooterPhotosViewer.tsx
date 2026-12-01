@@ -1,6 +1,7 @@
 "use client";
 
 import Button from "@/components/utils/button/Button";
+import { getButtonClasses } from "@/components/utils/button/buttonStyles";
 import { MEMES_CONTRACT } from "@/constants/constants";
 import type { DistributionPhoto } from "@/generated/models/DistributionPhoto";
 import { formatAddress } from "@/helpers/Helpers";
@@ -380,6 +381,12 @@ function PhotoPreviewFooter({
         <PhotoSourceLink
           link={photo.link}
           label={t(locale, "emma.review.openPhoto", { name: photo.name })}
+          className={getButtonClasses({
+            variant: "secondary",
+            size: null,
+            className:
+              "tw-size-9 tw-no-underline hover:tw-no-underline focus:tw-no-underline",
+          })}
         />
         <Button size="sm" variant="secondary" onClick={onBack}>
           {t(locale, "emma.review.returnToPhotos")}
@@ -442,7 +449,7 @@ function PhotoTile({
           <PhotoSourceLink
             link={photo.link}
             label={t(locale, "emma.review.openPhoto", { name })}
-            className="tw-absolute tw-right-2 tw-top-2"
+            className="tw-absolute tw-right-2 tw-top-2 tw-inline-flex tw-size-8 tw-items-center tw-justify-center tw-rounded-md tw-bg-iron-900/90 tw-text-iron-100 tw-no-underline hover:tw-bg-iron-800 focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400"
           />
         )}
       </div>
@@ -486,11 +493,11 @@ function PhotoTile({
 function PhotoSourceLink({
   link,
   label,
-  className = "",
+  className,
 }: Readonly<{
   link: string;
   label: string;
-  className?: string;
+  className: string;
 }>) {
   return (
     <a
@@ -498,10 +505,7 @@ function PhotoSourceLink({
       target="_blank"
       rel="noopener noreferrer"
       aria-label={label}
-      className={
-        "tw-inline-flex tw-size-8 tw-items-center tw-justify-center tw-rounded-md tw-bg-iron-900/90 tw-text-iron-100 tw-no-underline hover:tw-bg-iron-800 focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400 " +
-        className
-      }
+      className={className}
     >
       <ArrowTopRightOnSquareIcon className="tw-size-4" aria-hidden="true" />
     </a>
