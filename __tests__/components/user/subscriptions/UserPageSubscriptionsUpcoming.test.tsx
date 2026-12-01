@@ -5,7 +5,7 @@ import {
   getUpcomingMintsAcrossSeasons,
   isMintingToday,
 } from "@/components/meme-calendar/meme-calendar.helpers";
-import type { ApiMemesExtendedData } from "@/generated/models/ApiMemesExtendedData";
+import type { LatestMeme } from "@/services/api/memes-latest";
 import type { NFTSubscription } from "@/generated/models/NFTSubscription";
 import type { SubscriptionDetails } from "@/generated/models/SubscriptionDetails";
 import * as localeFormat from "@/i18n/format";
@@ -431,7 +431,7 @@ describe("UserPageSubscriptionsUpcoming", () => {
           id: 574,
           contract: MEMES_CONTRACT,
           thumbnail: "https://example.com/previous.jpg",
-        } as ApiMemesExtendedData,
+        } as LatestMeme,
       });
       jest.mocked(useNextMintDrop).mockReturnValue({
         ...nextMintResult,
@@ -487,7 +487,7 @@ describe("UserPageSubscriptionsUpcoming", () => {
         thumbnail: "",
         scaled: "",
         icon: "",
-      } as ApiMemesExtendedData,
+      } as LatestMeme,
     });
     jest.mocked(useNextMintDrop).mockReturnValue({
       ...nextMintResult,
@@ -589,7 +589,7 @@ describe("UserPageSubscriptionsUpcoming", () => {
         id: 1,
         contract: MEMES_CONTRACT.toLowerCase(),
         thumbnail: "https://example.com/meme-1.jpg",
-      } as ApiMemesExtendedData,
+      } as LatestMeme,
     });
     jest.mocked(useNextMintDrop).mockReturnValue({
       ...nextMintResult,
@@ -630,7 +630,7 @@ describe("UserPageSubscriptionsUpcoming", () => {
         nft: {
           ...nft,
           thumbnail: "https://example.com/other.jpg",
-        } as ApiMemesExtendedData,
+        } as LatestMeme,
       });
       const { container } = renderComponent({ readonly: true });
       expect(container.querySelector("img")).not.toBeInTheDocument();

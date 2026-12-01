@@ -1,19 +1,18 @@
 "use client";
 
-import type { ApiMemesExtendedData } from "@/generated/models/ApiMemesExtendedData";
 import { getMediaType } from "@/components/nft-image/utils/media-type";
-import { toBaseNftFromApiMemesExtendedData } from "@/components/the-memes/apiMemesExtendedDataAdapter";
+import { toMemeArtwork } from "@/components/the-memes/memeArtwork";
+import type { LatestMeme } from "@/services/api/memes-latest";
 import clsx from "clsx";
 import HomeNftArtwork from "./HomeNftArtwork";
 import NowMintingDetails from "./NowMintingDetails";
 
 interface NowMintingSectionProps {
-  readonly nft: ApiMemesExtendedData;
+  readonly nft: LatestMeme;
 }
 
 export default function NowMintingSection({ nft }: NowMintingSectionProps) {
-  const isImage =
-    getMediaType(toBaseNftFromApiMemesExtendedData(nft), true) === "image";
+  const isImage = getMediaType(toMemeArtwork(nft), true) === "image";
 
   return (
     <section

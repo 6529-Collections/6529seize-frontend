@@ -8,7 +8,6 @@ import {
   MEMES_CONTRACT,
   NULL_MERKLE,
 } from "@/constants/constants";
-import type { ApiMemesExtendedData } from "@/generated/models/ApiMemesExtendedData";
 import type { ApiSeizeSettings } from "@/generated/models/ApiSeizeSettings";
 import type { ApiWave } from "@/generated/models/ApiWave";
 import type { ApiWaveDecisionsPageV2 } from "@/generated/models/ApiWaveDecisionsPageV2";
@@ -31,6 +30,10 @@ import {
 import { publicSsrFetch } from "@/lib/fetch/ssrFetch";
 import { apiUrl } from "@/services/api/api-endpoints";
 import type { ApiDropV2View } from "@/services/api/drop-v2-view.types";
+import {
+  hasLatestMemeId,
+  type MemesLatestResponse,
+} from "@/services/api/memes-latest";
 import { mapWaveDecisionsV2 } from "@/services/api/wave-decisions-v2-api";
 
 const FIRST_PAINT_BUDGET_MS = 1200;
@@ -74,11 +77,11 @@ async function readPublicJson<T>(path: `/${string}`): Promise<T> {
 }
 
 const getLatestArtwork = cacheHomeRead(async () => {
-  const nft = await readPublicJson<ApiMemesExtendedData | null>(
+  const nft = await readPublicJson<MemesLatestResponse | null>(
     "/api/memes_latest"
   );
   if (
-    nft === null ||
+    !hasLatestMemeId(nft) ||
     typeof nft.name !== "string" ||
     typeof nft.floor_price !== "number"
   ) {
