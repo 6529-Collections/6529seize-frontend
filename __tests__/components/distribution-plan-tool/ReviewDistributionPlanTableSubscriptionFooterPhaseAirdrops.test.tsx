@@ -6,7 +6,8 @@ import { MEMES_CONTRACT } from "@/constants/constants";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
-const walletRow = `0x${"a".repeat(40)},2`;
+const wallet = `0x${"a".repeat(40)}`;
+const walletRow = `${wallet},2`;
 
 function renderModal(phase: DistributionAirdropsPhase) {
   const onUpload = jest.fn(async () => true);
@@ -29,14 +30,19 @@ function renderModal(phase: DistributionAirdropsPhase) {
 async function chooseCsv(contents: string) {
   const file = new File([contents], "airdrops.csv", { type: "text/csv" });
   Object.defineProperty(file, "text", { value: async () => contents });
-  await userEvent.upload(screen.getByLabelText("Or upload a CSV file"), file);
+  await userEvent.upload(screen.getByLabelText("Choose CSV file"), file);
 }
 
 it.each(["artist", "team"] as const)(
-  "re-uploads the downloaded %s CSV without its header in the API payload",
+  "uploads edited rows from a downloaded %s CSV",
   async (phase) => {
     const { onUpload, submit } = renderModal(phase);
     await chooseCsv(`\uFEFFaddress,count\r\n${walletRow}\r\n`);
+
+    const csvRows = screen.getByRole("textbox", { name: "CSV rows" });
+    expect(csvRows).toHaveValue(`${walletRow}\n`);
+    const editedRow = `${wallet},5`;
+    fireEvent.change(csvRows, { target: { value: editedRow } });
 
     await waitFor(() => expect(submit).toBeEnabled());
     await userEvent.click(submit);
@@ -45,7 +51,7 @@ it.each(["artist", "team"] as const)(
       MEMES_CONTRACT,
       "576",
       phase,
-      walletRow
+      editedRow
     );
   }
 );
@@ -78,7 +84,7 @@ it("rejects file headers other than address,count", async () => {
 
 it("still requires headerless rows when pasting", async () => {
   const { onUpload, submit } = renderModal("artist");
-  const paste = screen.getByLabelText("Paste CSV");
+  const paste = screen.getByRole("textbox", { name: "CSV rows" });
   fireEvent.change(paste, { target: { value: `address,count\n${walletRow}` } });
 
   expect(screen.getByRole("alert")).toHaveTextContent(
