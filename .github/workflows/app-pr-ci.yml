@@ -637,8 +637,7 @@ jobs:
           DEV_MODE_WALLET_ADDRESS: "0x0000000000000000000000000000000000000529"
           PLAYWRIGHT_DEV_AUTH_PROFILE_HANDLE: "playwright"
           PLAYWRIGHT_BASE_URL: "http://localhost:3297"
-          # Compile the target fixture profile before timing client navigation.
-          PLAYWRIGHT_WEB_SERVER_URL: "http://localhost:3297/collector-63"
+          PLAYWRIGHT_WEB_SERVER_URL: "http://localhost:3297/api/version"
           PLAYWRIGHT_WEB_SERVER_COMMAND: "node tests/support/composerSandboxServer.cjs"
           PLAYWRIGHT_COMPOSER_SANDBOX_API_PORT: "4297"
           NEXT_DEV_DIST_DIR: ".next-playwright-network-back"

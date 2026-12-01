@@ -1,4 +1,4 @@
-import { expect, test } from "../testHelpers";
+import { expect, test as baseTest } from "../testHelpers";
 import {
   installSurfaceSimulation,
   isCapacitorSimulationProject,
@@ -10,6 +10,24 @@ import {
   gotoReady,
   PROFILE_HANDLE,
 } from "../social/profileReadonlyHelpers";
+
+const test = baseTest.extend<{ sandboxProfilePath: string | null }>({
+  sandboxProfilePath: [
+    async ({ request }, use) => {
+      if (process.env["PLAYWRIGHT_COMPOSER_SANDBOX"] !== "1") {
+        await use(null);
+        return;
+      }
+
+      // Compile the sandbox profile before starting the timed navigation test.
+      const path = "/collector-63";
+      const response = await request.get(path, { timeout: 110_000 });
+      expect(response.ok()).toBe(true);
+      await use(path);
+    },
+    { timeout: 120_000 },
+  ],
+});
 
 test("keeps the profile shell and scroll while the last tab click wins", async ({
   page,
@@ -199,6 +217,7 @@ test("Network profile Back restores page, sorting and reading position without h
   context,
   baseURL,
   isMobile,
+  sandboxProfilePath,
 }, testInfo) => {
   test.skip(
     !isMobile,
@@ -219,6 +238,9 @@ test("Network profile Back restores page, sorting and reading position without h
     .filter({ hasText: /^\s*#/ });
   const member = members.nth(12);
   await expect(member).toBeVisible({ timeout: RESPONSE_TIMEOUT_MS });
+  if (sandboxProfilePath) {
+    await expect(member).toHaveAttribute("href", sandboxProfilePath);
+  }
   await member.scrollIntoViewIfNeeded();
   const profileEntry = member.getByText(/^#\d+$/, { exact: true });
   await profileEntry.scrollIntoViewIfNeeded();
