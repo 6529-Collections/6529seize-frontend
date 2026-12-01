@@ -19,6 +19,7 @@ import type { ApiDropRater } from "@/generated/models/ApiDropRater";
 import type { ApiDropV2 } from "@/generated/models/ApiDropV2";
 import type { ApiDropV2PageWithoutCount } from "@/generated/models/ApiDropV2PageWithoutCount";
 import type { ApiWaveOverview } from "@/generated/models/ApiWaveOverview";
+import type { ArtworkDraft } from "@/components/waves/memes/submission/hooks/artworkSubmissionDraft";
 import { ApiDropMainType } from "@/generated/models/ApiDropMainType";
 import { observeCachedChatResponse } from "../support/cachedChatResponse";
 import { expectCompetitionScroll } from "../support/competitionScroll";
@@ -4010,6 +4011,35 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
     await expect(keep).toBeHidden();
     await expect(title).toHaveValue("raft title");
 
+    await expect
+      .poll(() =>
+        page.evaluate(
+          async (key) => {
+            const opening = indexedDB.open("keyval-store");
+            const db = await new Promise<IDBDatabase>((resolve, reject) => {
+              opening.onsuccess = () => resolve(opening.result);
+              opening.onerror = () => reject(opening.error);
+            });
+            try {
+              const read = db
+                .transaction("keyval", "readonly")
+                .objectStore("keyval")
+                .get(key);
+              return await new Promise<string | undefined>((resolve, reject) => {
+                read.onsuccess = () =>
+                  resolve((read.result as ArtworkDraft | undefined)?.traits.title);
+                read.onerror = () => reject(read.error);
+              });
+            } finally {
+              db.close();
+            }
+          },
+          JSON.stringify([
+            "memes-submission-draft-v1", MEMES_WAVE, "alpha", PROFILE, null,
+          ])
+        )
+      )
+      .toBe("raft title");
     await page.addInitScript(() => {
       const runtime = globalThis as typeof globalThis & {
         __playwrightBlockMemeDraftRead?: boolean;
