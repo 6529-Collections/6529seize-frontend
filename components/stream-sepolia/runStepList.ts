@@ -6,7 +6,7 @@ interface ListedStep {
   readonly group?: string | undefined;
 }
 
-export type StepListResult<S extends ListedStep> =
+type StepListResult<S extends ListedStep> =
   | { readonly status: "finished" }
   /** A failure every step would share, or one outside any group: the run stopped there. */
   | { readonly status: "stopped"; readonly step: S; readonly error: unknown }
