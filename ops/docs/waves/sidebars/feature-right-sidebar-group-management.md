@@ -65,8 +65,9 @@ Users can:
    list. Select `Identities` for its Included/Excluded tabs, identity search,
    Include me, EMMA and CSV sources, and unique identity count. The helper,
    Visibility shortcut, and `Before editing` summary stay on the criteria-list
-   screen, reached with Back. `After editing` and the privacy toggle follow the
-   identity content; `Save changes` remains at the bottom of the view. Wave
+   screen, reached with Back. The criteria list remains behind an open
+   criterion and is revealed as you swipe back. `After editing` and the privacy
+   toggle follow the identity content; `Save changes` remains at the bottom of the view. Wave
    access editors do not offer `Choose group`. The
    selected row's rules, included and excluded identities, NFT requirements,
    grant requirement, and criteria/member privacy setting are prefilled.
