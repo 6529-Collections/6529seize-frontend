@@ -1,0 +1,298 @@
+import {
+  decodeAbiParameters,
+  encodeAbiParameters,
+  getAbiItem,
+  getContractAddress,
+  hashTypedData,
+  hexToBytes,
+  isAddressEqual,
+  keccak256,
+  recoverTypedDataAddress,
+  toHex,
+  type Address,
+  type Hex,
+} from "viem";
+
+import { contentStoreAbi, splitLedgerAbi } from "./abis";
+import { chainDeadline } from "./chainTime";
+import { getStreamClient, STREAM_CHAIN } from "./client";
+import { toStoredFile } from "./content";
+import { storeFile, type SigningIo } from "./create";
+import { assertSignedBy, CreateRunError, isContractSignature } from "./createErrors";
+import { getStreamInstance } from "./instances";
+import { CURRENCY_ETH, ZERO_HASH, type PackageItem } from "./item";
+import { payoutOf } from "./money";
+import { scanLogs } from "./reads";
+
+/**
+ * A payee's signed release (6529 Stream): the payee signs that anyone may send
+ * its share of a vault to a recipient it names, and anyone sends it with
+ * `SplitLedger.releaseWithAuthorization`. Same names and shapes as the SDK
+ * (`ReleaseAuthorization`, `releaseAuthorizationTypedData`,
+ * `signReleaseAuthorization`, `releaseSigned`, `vaultAddress`).
+ *
+ * The signature is passed on as a small public release file (TEST-PAGE
+ * CONVENTION, NOT PROTOCOL). Every file is untrusted: a release is offered
+ * only if its vault follows from its payees here, it recovers to the payee in
+ * the contracts' signature form, its signer is who the payee is paid to now,
+ * its nonce is unused, it has not expired, and the ledger would accept it.
+ */
+type Payee = PackageItem["payees"][number];
+
+export interface ReleaseAuthorization {
+  /** The vault (split wallet), derived here from its payees. */
+  readonly wallet: Address;
+  /** The asset; the zero address for ETH. */
+  readonly asset: Address;
+  /** The payee's index in the vault's payee list. */
+  readonly payee: bigint;
+  /** The signer: who the payee is paid to (the account's payout address, or the fixed address). */
+  readonly account: Address;
+  readonly recipient: Address;
+  /** The exact amount; `2n ** 256n - 1n` for everything releasable when it is sent. */
+  readonly amount: bigint;
+  /** Any unused number; used once per signer. */
+  readonly nonce: bigint;
+  /** Unix seconds, on the chain's clock. */
+  readonly deadline: bigint;
+}
+
+export interface SignedRelease {
+  readonly authorization: ReleaseAuthorization;
+  /** The payee's signature (65 bytes; not a wallet proof). */
+  readonly signature: Hex;
+  readonly payees: readonly Payee[];
+}
+
+export const ALL_RELEASABLE = 2n ** 256n - 1n;
+
+/** A signed release lives this long; the payee can sign a new one after. */
+const RELEASE_LIFETIME_S = 7 * 86_400;
+
+export const RELEASE_FILE_MIME = "application/vnd.6529.stream-release";
+
+const PAYEES_PARAM = {
+  type: "tuple[]",
+  components: [
+    { name: "artistId", type: "uint256" },
+    { name: "account", type: "address" },
+    { name: "share", type: "uint32" },
+  ],
+} as const;
+
+const AUTHORIZATION_PARAM = {
+  type: "tuple",
+  components: [
+    { name: "wallet", type: "address" },
+    { name: "asset", type: "address" },
+    { name: "payee", type: "uint256" },
+    { name: "account", type: "address" },
+    { name: "recipient", type: "address" },
+    { name: "amount", type: "uint256" },
+    { name: "nonce", type: "uint256" },
+    { name: "deadline", type: "uint256" },
+  ],
+} as const;
+
+const RELEASE_FILE_PARAMS = [PAYEES_PARAM, AUTHORIZATION_PARAM, { type: "bytes" }] as const;
+
+/**
+ * The address of the vault of a payee list, computed here (CREATE2 from the
+ * ledger, the vault init code hash and the payees). Used, not an RPC's
+ * answer, for any vault address that goes into a signature.
+ */
+export function vaultAddressOf(ledger: Address, initCodeHash: Hex, payees: readonly Payee[], salt: Hex = ZERO_HASH): Address {
+  const configHash = keccak256(encodeAbiParameters([PAYEES_PARAM], [payees]));
+  return getContractAddress({
+    opcode: "CREATE2",
+    from: ledger,
+    salt: keccak256(encodeAbiParameters([{ type: "bytes32" }, { type: "bytes32" }], [configHash, salt])),
+    bytecodeHash: initCodeHash,
+  });
+}
+
+function releaseNaming(): { domain: string; initCodeHash: Hex } {
+  const naming = getStreamInstance().naming;
+  if (!naming.releaseDomain || !naming.vaultInitCodeHash) {
+    throw new CreateRunError("failed", "this instance does not offer signed releases on these pages");
+  }
+  return { domain: naming.releaseDomain, initCodeHash: naming.vaultInitCodeHash };
+}
+
+/** The vault of a payee list on this instance. */
+export function vaultAddress(payees: readonly Payee[]): Address {
+  return vaultAddressOf(getStreamInstance().addresses.splitLedger, releaseNaming().initCodeHash, payees);
+}
+
+/** `ReleaseAuthorization` in the SplitLedger's domain ("6529 Stream Release Verifier"). */
+export function releaseAuthorizationTypedData(authorization: ReleaseAuthorization) {
+  return {
+    domain: {
+      name: releaseNaming().domain,
+      version: "1",
+      chainId: STREAM_CHAIN.id,
+      verifyingContract: getStreamInstance().addresses.splitLedger,
+    },
+    types: {
+      ReleaseAuthorization: [
+        { name: "wallet", type: "address" },
+        { name: "asset", type: "address" },
+        { name: "payee", type: "uint256" },
+        { name: "account", type: "address" },
+        { name: "recipient", type: "address" },
+        { name: "amount", type: "uint256" },
+        { name: "nonce", type: "uint256" },
+        { name: "deadline", type: "uint256" },
+      ],
+    },
+    primaryType: "ReleaseAuthorization",
+    message: { ...authorization },
+  } as const;
+}
+
+const ledger = () => ({ address: getStreamInstance().addresses.splitLedger, abi: splitLedgerAbi }) as const;
+
+/** A release file's bytes: the payees, the authorization and the signature. */
+export function encodeReleaseFile(release: SignedRelease): Uint8Array {
+  return hexToBytes(encodeAbiParameters(RELEASE_FILE_PARAMS, [release.payees, release.authorization, release.signature]));
+}
+
+function decodeReleaseFile(data: Hex): SignedRelease | null {
+  try {
+    const [payees, authorization, signature] = decodeAbiParameters(RELEASE_FILE_PARAMS, data);
+    return { payees, authorization, signature };
+  } catch {
+    return null;
+  }
+}
+
+/** A signed release kept after a failed store, so "Continue" does not ask the wallet again. */
+export interface ReleaseHolder {
+  heldRelease?: SignedRelease;
+}
+
+/**
+ * The payee signs that anyone may send its whole share of the vault to
+ * `recipient`, and the signature is stored as a public release file. The
+ * connected wallet must be who the payee is paid to now. The vault address is
+ * derived here; the digest is checked against the ledger's own before the
+ * wallet is asked.
+ */
+export async function signReleaseAuthorization(args: {
+  readonly payees: readonly Payee[];
+  readonly index: number;
+  readonly recipient: Address;
+  readonly io: SigningIo;
+  readonly keep?: ReleaseHolder | undefined;
+}): Promise<boolean> {
+  const { payees, index, recipient, io, keep } = args;
+  const payee = payees[index];
+  if (!payee) throw new CreateRunError("failed", `the vault has no payee ${index}`);
+  const paidTo = await payoutOf(payee);
+  if (!paidTo || !isAddressEqual(paidTo, io.account)) {
+    throw new CreateRunError("wrongAccount", "only the wallet this share is paid to can sign its release");
+  }
+  let release = keep?.heldRelease;
+  if (!release || !isAddressEqual(release.authorization.account, io.account) || release.authorization.payee !== BigInt(index)) {
+    const authorization: ReleaseAuthorization = {
+      wallet: vaultAddress(payees),
+      asset: CURRENCY_ETH,
+      payee: BigInt(index),
+      account: io.account,
+      recipient,
+      amount: ALL_RELEASABLE,
+      // A random 64-bit nonce: a used one only makes the release fail, it cannot change what is signed.
+      nonce: BigInt(toHex(crypto.getRandomValues(new Uint8Array(8)))),
+      deadline: await chainDeadline(RELEASE_LIFETIME_S),
+    };
+    const typedData = releaseAuthorizationTypedData(authorization);
+    const onChain = await getStreamClient().readContract({ ...ledger(), functionName: "releaseDigest", args: [authorization] });
+    if (onChain !== hashTypedData(typedData)) throw new CreateRunError("digestMismatch", "the ledger computes another digest for this release");
+    const signature = await io.signTypedData(typedData);
+    await assertSignedBy({ ...typedData, signature } as never, io.account);
+    release = { authorization, signature, payees };
+    if (keep) keep.heldRelease = release;
+  }
+  await storeFile(await toStoredFile(encodeReleaseFile(release), RELEASE_FILE_MIME), io);
+  if (keep) delete keep.heldRelease;
+  return true;
+}
+
+/** Why a stored release is not offered, or null when anyone can send it now. */
+async function releaseProblem(release: SignedRelease, now: bigint): Promise<string | null> {
+  const { authorization, payees, signature } = release;
+  const payee = payees[Number(authorization.payee)];
+  if (!payee) return "no such payee";
+  if (!isAddressEqual(vaultAddress(payees), authorization.wallet)) return "vault does not follow from the payees";
+  if (!isAddressEqual(authorization.asset, CURRENCY_ETH)) return "not ETH";
+  if (!isContractSignature(signature)) return "signature form";
+  if (authorization.deadline <= now) return "expired";
+  const signer = await recoverTypedDataAddress({ ...releaseAuthorizationTypedData(authorization), signature } as never).catch(() => null);
+  if (!signer || !isAddressEqual(signer, authorization.account)) return "signature";
+  const paidTo = await payoutOf(payee);
+  if (!paidTo || !isAddressEqual(paidTo, authorization.account)) return "signer is not who the payee is paid to";
+  const client = getStreamClient();
+  const [used, releasable] = await Promise.all([
+    client.readContract({ ...ledger(), functionName: "nonceUsed", args: [authorization.account, authorization.nonce] }),
+    client.readContract({ ...ledger(), functionName: "releasable", args: [payees, ZERO_HASH, CURRENCY_ETH, authorization.payee] }),
+  ]);
+  if (used) return "used";
+  if (releasable === 0n) return "nothing to release";
+  return null;
+}
+
+const MANIFEST_REGISTERED = getAbiItem({ abi: contentStoreAbi, name: "ManifestRegistered" });
+
+export interface PendingRelease extends SignedRelease {
+  /** What the vault would pay now. */
+  readonly releasable: bigint;
+}
+
+/**
+ * Stored releases anyone can send now, for one vault (its payee list): every
+ * file is checked; then one per signer and nonce, in log order.
+ */
+export async function findSignedReleases(payees: readonly Payee[]): Promise<PendingRelease[]> {
+  const instance = getStreamInstance();
+  if (!instance.naming.releaseDomain) return [];
+  const client = getStreamClient();
+  const wallet = vaultAddress(payees);
+  const manifests = await scanLogs({ address: instance.addresses.contentStore, event: MANIFEST_REGISTERED });
+  const files = manifests.filter((log) => log.args.mimeType === RELEASE_FILE_MIME && log.args.length <= 2_048n);
+  const decoded = await Promise.all(
+    files.map(async (log) => {
+      const data = await client
+        .readContract({ address: instance.addresses.contentStore, abi: contentStoreAbi, functionName: "read", args: [log.args.fileId, 0n, log.args.length] })
+        .catch(() => null);
+      return data ? decodeReleaseFile(data) : null;
+    })
+  );
+  const forVault = decoded.filter((entry): entry is SignedRelease => !!entry && isAddressEqual(entry.authorization.wallet, wallet));
+  if (forVault.length === 0) return [];
+  const block = await client.getBlock({ blockTag: "latest" });
+  const checked = await Promise.all(forVault.map(async (entry) => ((await releaseProblem(entry, block.timestamp)) === null ? entry : null)));
+  const seen = new Set<string>();
+  const offered: SignedRelease[] = [];
+  for (const entry of checked) {
+    if (!entry) continue;
+    const key = `${entry.authorization.account.toLowerCase()}:${entry.authorization.nonce}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    offered.push(entry);
+  }
+  return Promise.all(
+    offered.map(async (entry) => ({
+      ...entry,
+      releasable: await client.readContract({ ...ledger(), functionName: "releasable", args: [entry.payees, ZERO_HASH, CURRENCY_ETH, entry.authorization.payee] }),
+    }))
+  );
+}
+
+/** Sends a payee's signed release; anyone may. The money goes to the recipient the payee named. */
+export function releaseSignedRequest(release: SignedRelease) {
+  return {
+    ...ledger(),
+    functionName: "releaseWithAuthorization",
+    args: [release.payees, ZERO_HASH, release.authorization, release.signature],
+  } as const;
+}

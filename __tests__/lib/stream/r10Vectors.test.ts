@@ -6,6 +6,7 @@ import { consentTypedData } from "@/lib/stream/independent";
 import { independentConsentWhat } from "@/lib/stream/independentConsentRead";
 import { getStreamInstance } from "@/lib/stream/instances";
 import { isPackageItem, packageTree } from "@/lib/stream/packageTree";
+import { releaseAuthorizationTypedData, vaultAddressOf, type ReleaseAuthorization } from "@/lib/stream/release";
 import { itemHashOf, mediaHashOf, oneItemPackageRoot, type MediaFile, type PackageItem } from "@/lib/stream/item";
 
 // The default instance (r10, "6529 Stream" names) must hash exactly as the r10 contracts do:
@@ -48,6 +49,39 @@ describe("r10 names and hashes", () => {
     expect(hashTypedData(local)).toBe(consent.digest);
     const signer = await recoverTypedDataAddress({ ...local, signature: consent.signature as Hex });
     expect(signer.toLowerCase()).toBe(vectors.accounts.signer);
+  });
+
+  it.each(vectors.vaults.cases.map((entry, index) => [index, entry] as const))("derives vault %i's address as the ledger does", (_index, entry) => {
+    const [payees] = decodeAbiParameters(
+      [{ type: "tuple[]", components: [{ name: "artistId", type: "uint256" }, { name: "account", type: "address" }, { name: "share", type: "uint32" }] }],
+      entry.payees as Hex
+    );
+    expect(vaultAddressOf(vectors.vaults.ledger as Address, vectors.vaults.initCodeHash as Hex, payees)).toBe(entry.wallet);
+  });
+
+  it("uses r10's vault init code hash", () => {
+    expect(getStreamInstance().naming.vaultInitCodeHash).toBe(vectors.vaults.initCodeHash);
+  });
+
+  it("builds a payee's signed release as the ledger does", async () => {
+    const [authorization] = decodeAbiParameters(
+      [
+        {
+          type: "tuple",
+          components: ["wallet", "asset", "payee", "account", "recipient", "amount", "nonce", "deadline"].map((name) => ({
+            name,
+            type: ["wallet", "asset", "account", "recipient"].includes(name) ? "address" : "uint256",
+          })),
+        },
+      ],
+      vectors.release.authorization as Hex
+    ) as unknown as [ReleaseAuthorization];
+    const typedData = releaseAuthorizationTypedData(authorization);
+    const local = { ...typedData, domain: { ...typedData.domain, chainId: vectors.accounts.chainId, verifyingContract: vectors.release.verifyingContract as Address } };
+    expect(hashTypedData(local)).toBe(vectors.release.digest);
+    const signer = await recoverTypedDataAddress({ ...local, signature: vectors.release.signature as Hex });
+    expect(signer.toLowerCase()).toBe(vectors.accounts.signer);
+    expect(signer.toLowerCase()).toBe(authorization.account.toLowerCase());
   });
 
   it.each(vectors.packages.map((entry) => [entry.itemHashes.length, entry] as const))(

@@ -18,7 +18,7 @@ import { formatCount, formatEth, formatShare, sepoliaAddressUrl, sepoliaTxUrl, s
 import { CARD, LABEL } from "./OneOfOnePanel";
 import { StreamIdentity } from "./StreamIdentity";
 import { useStreamWallet } from "./WalletGate";
-import { EditionHolders, RoyaltyRows } from "./WorkMoney";
+import { EditionHolders, RoyaltyRows, SignedReleaseRows } from "./WorkMoney";
 
 const LINK = "tw-text-primary-300 tw-underline tw-underline-offset-4 hover:tw-text-primary-400";
 
@@ -270,6 +270,7 @@ export function WorkFacts({
                   ) : null}
                 </Row>
               ))}
+              <SignedReleaseRows payees={data.split.payees.map((payee) => payee.listed)} />
             </>
           ) : (
             <Row term={t(locale, "streamSepolia.facts.vault")}>{t(locale, "streamSepolia.facts.splitUnknown")}</Row>

@@ -23,6 +23,7 @@ import { streamTx } from "@/lib/stream/streamTx";
 import { formatCount, formatEth, formatShare } from "./format";
 import { CARD, LABEL } from "./OneOfOnePanel";
 import { workHref } from "./StreamNav";
+import { SignRelease } from "./WorkMoney";
 import { TxAction } from "./TxAction";
 import { useNow, usePendingStarts } from "./useStreamData";
 import { WorkTitle } from "./WorkTitle";
@@ -209,6 +210,14 @@ function VaultShares({ viewer }: { readonly viewer: Address }) {
               })
             }
           />
+          {share.releasable > 0n && getStreamInstance().naming.releaseDomain ? (
+            <details className="tw-text-sm">
+              <summary className="tw-cursor-pointer tw-text-iron-300">{t(locale, "streamSepolia.money.letAnotherSend")}</summary>
+              <div className="tw-mt-2">
+                <SignRelease payees={share.payees} index={share.index} recipient={viewer} />
+              </div>
+            </details>
+          ) : null}
         </li>
       ))}
     </Section>
