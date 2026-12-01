@@ -66,14 +66,16 @@ function EditForm({
   readonly onClose: () => void;
 }) {
   const locale = useBrowserLocale();
-  const [name, setName] = useState(state.parsed?.name ?? "");
-  const [description, setDescription] = useState(state.parsed?.description ?? "");
+  // The record as it was when the form opened: the edit replaces exactly that state, even if a refetch moves it.
+  const [opened] = useState(state);
+  const [name, setName] = useState(opened.parsed?.name ?? "");
+  const [description, setDescription] = useState(opened.parsed?.description ?? "");
   const [run, setRun] = useState<EditRun | null>(null);
   const [tooLarge, setTooLarge] = useState(false);
   if (run) return <EditSteps run={run} onDone={onClose} />;
   // Only a record that was read and checked can be edited: its other fields are kept as they are.
-  const parsed = state.parsed;
-  const expectedStateHash = state.stateHash;
+  const parsed = opened.parsed;
+  const expectedStateHash = opened.stateHash;
   if (!parsed || !expectedStateHash) {
     return (
       <p role="alert" className="tw-m-0 tw-mt-4 tw-text-sm tw-text-iron-300">

@@ -4,11 +4,15 @@ import {
   encodeAbiParameters,
   getAbiItem,
   hexToBytes,
+  isAddressEqual,
   type Address,
   type Hex,
 } from "viem";
 
 import { getStreamClient } from "./client";
+import { artistIdFor } from "./accounts";
+import { LISTING_ACTIVE } from "./independent";
+import { gatherConsents, readConsentFiles } from "./independentConsentRead";
 import { getStreamInstance } from "./instances";
 import { decodeIndependentMint, decodeStreamMint, encodeIndependentMint, itemHashOf, mediaMatchesItem, type MediaFile, type PackageItem } from "./item";
 import { mediaDataUrl } from "./content";
@@ -154,11 +158,26 @@ export async function findStartableItems(): Promise<PendingStart[]> {
             .catch(() => null)
     )
   );
-  const approved = candidates.filter((entry, index) => {
+  const usable = candidates.filter((entry, index) => {
     if (entry.kind === "curated") return true;
     const approval = approvals[index];
     return !!approval && approval.approved && !approval.used;
   });
+  // An Independent work with collaborators starts only with every consent, in party order.
+  const needsConsents = usable.some((entry) => entry.kind === "independent" && entry.item.parties.length > 1);
+  const consentFiles = needsConsents ? await readConsentFiles().catch(() => []) : [];
+  const withConsents = await Promise.all(
+    usable.map(async (entry) => {
+      if (entry.kind === "curated" || entry.item.parties.length < 2) return entry;
+      const approval = approvals[candidates.indexOf(entry)]!;
+      const { consents, missing } = await gatherConsents(entry.token, entry.item, approval.royaltyRate, consentFiles).catch(() => ({
+        consents: [],
+        missing: [entry.token],
+      }));
+      return missing.length > 0 ? null : { ...entry, request: encodeIndependentMint(entry.item, entry.media, consents) };
+    })
+  );
+  const approved = withConsents.filter((entry): entry is PendingStart => entry !== null);
   // Offer only starts the contracts would accept right now (a curated one checks the signed move too).
   const simulated = await Promise.all(
     approved.map((entry) =>
@@ -197,4 +216,71 @@ export async function readStartPreview(start: Pick<PendingStart, "item" | "media
   }
   const image = primary?.mimeType.startsWith("image/") ? mediaDataUrl(primary.bytes, primary.mimeType) : null;
   return { title, image };
+}
+
+/** An Independent work waiting for a collaborator's consent, with the rate and contract the consent is for. */
+export interface ConsentRequest extends PendingStart {
+  /** The approved royalty rate on resales (out of 100,000), read when the request was found. */
+  readonly royaltyRate: number;
+}
+
+/**
+ * Whether an Independent contract is listed and its artist is the item's lead.
+ * Anyone with a listed contract can approve any item hash in it; the registry
+ * mints only for the contract's own artist, so a request from another
+ * contract is not shown.
+ */
+async function leadOwnsContract(token: Address, lead: Address): Promise<boolean> {
+  const listing = await getStreamClient().readContract({
+    address: getStreamInstance().addresses.independentRegistry,
+    abi: independentRegistryAbi,
+    functionName: "listingOf",
+    args: [token],
+  });
+  return listing.status === LISTING_ACTIVE && listing.artistId === (await artistIdFor(lead));
+}
+
+/**
+ * Independent works waiting for this wallet's consent: approved, not minted,
+ * in a listed contract of the lead's own, naming the wallet as a
+ * collaborator, with no consent of its stored yet for the approved rate.
+ */
+export async function findConsentRequests(viewer: Address): Promise<ConsentRequest[]> {
+  const instance = getStreamInstance();
+  const client = getStreamClient();
+  const manifests = await scanLogs({ address: instance.addresses.contentStore, event: MANIFEST_REGISTERED });
+  const files = manifests.filter((log) => log.args.mimeType === START_FILE_MIME && log.args.length <= 8_192n);
+  const decoded = await Promise.all(
+    files.map(async (log) => {
+      const data = await client
+        .readContract({ address: instance.addresses.contentStore, abi: contentStoreAbi, functionName: "read", args: [log.args.fileId, 0n, log.args.length] })
+        .catch(() => null);
+      return data ? decodeStartFile(data) : null;
+    })
+  );
+  const mine = decoded.filter(
+    (entry): entry is PendingStart =>
+      !!entry && entry.item.parties.slice(1).some((party) => isAddressEqual(party.account, viewer))
+  );
+  const consentFiles = mine.length > 0 ? await readConsentFiles() : [];
+  const open = await Promise.all(
+    mine.map(async (entry): Promise<ConsentRequest | null> => {
+      const approval = await client
+        .readContract({ address: instance.addresses.independentRegistry, abi: independentRegistryAbi, functionName: "itemOf", args: [entry.token, entry.itemHash] })
+        .catch(() => null);
+      if (!approval?.approved || approval.used) return null;
+      if (!(await leadOwnsContract(entry.token, entry.item.parties[0]!.account).catch(() => false))) return null;
+      const { missing } = await gatherConsents(entry.token, entry.item, approval.royaltyRate, consentFiles);
+      return missing.some((account) => isAddressEqual(account, viewer)) ? { ...entry, royaltyRate: approval.royaltyRate } : null;
+    })
+  );
+  // The same item may be approved in more than one contract: one request per contract.
+  const seen = new Set<string>();
+  return open.filter((entry): entry is ConsentRequest => {
+    if (!entry) return false;
+    const key = `${entry.token.toLowerCase()}:${entry.itemHash}`;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
 }

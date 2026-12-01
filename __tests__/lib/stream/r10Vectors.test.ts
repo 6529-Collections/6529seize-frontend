@@ -1,8 +1,11 @@
-import { decodeAbiParameters, getAbiItem, keccak256, toBytes, type Hex } from "viem";
+import { decodeAbiParameters, getAbiItem, hashTypedData, keccak256, recoverTypedDataAddress, toBytes, type Address, type Hex } from "viem";
 
 import vectors from "@/__tests__/fixtures/stream/sepolia-r10-vectors.json";
 import { workFactsAbi } from "@/lib/stream/abis";
+import { consentTypedData } from "@/lib/stream/independent";
+import { independentConsentWhat } from "@/lib/stream/independentConsentRead";
 import { getStreamInstance } from "@/lib/stream/instances";
+import { isPackageItem, packageTree } from "@/lib/stream/packageTree";
 import { itemHashOf, mediaHashOf, oneItemPackageRoot, type MediaFile, type PackageItem } from "@/lib/stream/item";
 
 // The default instance (r10, "6529 Stream" names) must hash exactly as the r10 contracts do:
@@ -31,4 +34,31 @@ describe("r10 names and hashes", () => {
     const [media] = decodeAbiParameters([MEDIA], entry.encoded as Hex) as unknown as [MediaFile[]];
     expect(mediaHashOf(media)).toBe(entry.mediaHash);
   });
+
+  it("computes an Independent collaborator's consent as the contract does", () => {
+    expect(independentConsentWhat(vectors.ids.independentConsentItem as Hex, vectors.ids.independentConsentRate)).toBe(vectors.ids.independentConsent);
+  });
+
+  it("builds the consent's EIP-712 message as the Accounts contract does", async () => {
+    // The vector was signed on a local chain at another Accounts address; name, version, type and message are what is pinned.
+    const consent = vectors.accounts.consent;
+    const typedData = consentTypedData(consent.what as Hex, consent.subject as Address);
+    const domain = { ...typedData.domain, chainId: vectors.accounts.chainId, verifyingContract: vectors.accounts.verifyingContract as Address };
+    const local = { ...typedData, domain };
+    expect(hashTypedData(local)).toBe(consent.digest);
+    const signer = await recoverTypedDataAddress({ ...local, signature: consent.signature as Hex });
+    expect(signer.toLowerCase()).toBe(vectors.accounts.signer);
+  });
+
+  it.each(vectors.packages.map((entry) => [entry.itemHashes.length, entry] as const))(
+    "builds the package of %i items, with proofs, as the contract does",
+    (_count, entry) => {
+      const tree = packageTree(entry.itemHashes as Hex[]);
+      expect(tree.root).toBe(entry.root);
+      entry.itemHashes.forEach((hash, index) => {
+        expect(tree.proofOf(hash as Hex)).toEqual(entry.proofs[index]);
+        expect(isPackageItem(entry.proofs[index] as Hex[], entry.root as Hex, hash as Hex)).toBe(true);
+      });
+    }
+  );
 });

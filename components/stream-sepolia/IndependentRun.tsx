@@ -18,7 +18,9 @@ import {
   type IndependentWorkContext,
   type WorkExtras,
 } from "@/lib/stream/create";
-import { parseCap, parseRoyalty, type Draft } from "@/lib/stream/createDraft";
+import { collaboratorsOf, parseCap, parseRoyalty, type Draft } from "@/lib/stream/createDraft";
+import { CreateRunError } from "@/lib/stream/createErrors";
+import { gatherConsents } from "@/lib/stream/independentConsentRead";
 
 import { extraConfirmations, extraFileSteps, FilesFailed, RunHeader, useStoredFiles } from "./createShared";
 import type { CreatedWork } from "./CuratedRun";
@@ -71,6 +73,7 @@ function IndependentSteps({
     royaltyRate: parseRoyalty(draft.royalty) ?? 6529,
     editionCap: draft.editions ? (parseCap(draft.cap) ?? 0) : null,
     extras: files.extras,
+    collaborators: collaboratorsOf(draft),
   }));
   const chunks = context.media.chunks.length;
   const [shelved, setShelved] = useState(false);
@@ -110,6 +113,20 @@ function IndependentSteps({
       help: t(locale, "streamSepolia.create.step.startFileHelp"),
       run: (ctx, io) => storeStartFile(ctx, io),
     },
+    ...((context.collaborators ?? []).length > 0
+      ? [
+          {
+            id: "waitConsents",
+            label: t(locale, "streamSepolia.create.step.waitConsents"),
+            help: t(locale, "streamSepolia.create.step.waitConsentsHelp"),
+            run: async (ctx: IndependentWorkContext) => {
+              const { missing } = await gatherConsents(ctx.token, ctx.item!, ctx.royaltyRate);
+              if (missing.length > 0) throw new CreateRunError("waitingForParties", `${missing.length} collaborators have not consented yet`);
+              return false;
+            },
+          },
+        ]
+      : []),
     {
       id: "start",
       label: t(locale, "streamSepolia.create.step.start"),
@@ -117,8 +134,14 @@ function IndependentSteps({
       run: (ctx, io) => startIndependentSale(ctx, io),
     },
   ];
-  // "Let anyone start the sale later": the start file stored above lets anyone start it from the home page.
-  if (draft.shelve) steps.pop();
+  // "Let anyone start the sale later": the start file stored above lets anyone start it from the home page,
+  // once every collaborator has consented, so the run ends with that file.
+  if (draft.shelve) {
+    for (const id of ["start", "waitConsents"]) {
+      const at = steps.findIndex((step) => step.id === id);
+      if (at >= 0) steps.splice(at, 1);
+    }
+  }
   if (!draft.shelve && draft.editions && editionsToken) {
     steps.push({
       id: "edition",

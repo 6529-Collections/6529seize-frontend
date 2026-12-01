@@ -1,5 +1,6 @@
 import { getAddress, isAddress, isAddressEqual, zeroAddress, type Address } from "viem";
 
+import { CreateRunError } from "./createErrors";
 import type { PackageItem } from "./item";
 
 /**
@@ -10,7 +11,7 @@ import type { PackageItem } from "./item";
  */
 
 /** Shares are out of 100,000. */
-export const SHARE_DENOMINATOR = 100_000;
+const SHARE_DENOMINATOR = 100_000;
 /** The most parties one item names (Limits.MAX_PARTIES). */
 const MAX_PARTIES = 16;
 const PARTY_ROLE = { ARTIST: 0, COLLABORATOR: 1 } as const;
@@ -112,3 +113,28 @@ export function itemProblems(item: Pick<PackageItem, "parties" | "payees">): Ite
   if (payees.reduce((sum, payee) => sum + payee.share, 0) !== SHARE_DENOMINATOR) problems.push({ rule: "SHARES_TOTAL" });
   return problems;
 }
+
+/** A credited collaborator and its share of the artist portion (out of 100,000), paid at its address. */
+export interface Collaborator {
+  readonly account: Address;
+  readonly share: number;
+}
+
+/**
+ * The parties and payees for a work with collaborators: each collaborator is a
+ * party paid at its address, the lead keeps the rest through its account.
+ * Nothing extra for a work by one artist (the item builder's default).
+ */
+export function splitDraft(leadArtistId: bigint, collaborators: readonly Collaborator[] | undefined) {
+  if (!collaborators || collaborators.length === 0) return {};
+  const taken = collaborators.reduce((sum, entry) => sum + entry.share, 0);
+  if (taken >= SHARE_DENOMINATOR) throw new CreateRunError("invalidSplit", "the collaborators' shares leave the artist nothing");
+  return {
+    collaborators: collaborators.map((entry) => entry.account),
+    payees: [
+      ...collaborators.map((entry) => ({ artistId: 0n, account: entry.account, share: entry.share })),
+      { artistId: leadArtistId, account: zeroAddress, share: SHARE_DENOMINATOR - taken },
+    ],
+  };
+}
+

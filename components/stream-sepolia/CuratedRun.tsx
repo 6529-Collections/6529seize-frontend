@@ -2,7 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { getAddress, isAddress, type Address } from "viem";
+import type { Address } from "viem";
 
 import { QueryKey } from "@/components/react-query-wrapper/query-keys";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
@@ -10,9 +10,8 @@ import { t } from "@/i18n/messages";
 import type { MessageKey } from "@/i18n/messages/en-US.complete";
 import "@/i18n/namespaces/stream-sepolia";
 import type { StoredFile } from "@/lib/stream/content";
-import { parseShare } from "@/lib/stream/collaborators";
 import { storeFile, type WorkExtras } from "@/lib/stream/create";
-import { parseCap, type Draft } from "@/lib/stream/createDraft";
+import { collaboratorsOf, parseCap, type Draft } from "@/lib/stream/createDraft";
 import { CreateRunError } from "@/lib/stream/createErrors";
 import {
   acceptCuratedPackage,
@@ -22,13 +21,13 @@ import {
   openCuratedEdition,
   registerCuratedPackage,
   startCuratedSale,
-  type Collaborator,
   type CuratedWorkContext,
 } from "@/lib/stream/curatedCreate";
 import { publishPackageFile, waitForCollaborators } from "@/lib/stream/curatedPackage";
 import { shelveCuratedStart } from "@/lib/stream/curatedShelf";
 import { getStreamInstance } from "@/lib/stream/instances";
 
+import { CuratedPackageRun } from "./CuratedPackageRun";
 import { extraConfirmations, extraFileSteps, FilesFailed, RunHeader, useStoredFiles } from "./createShared";
 import { errorNameOf } from "./sendStreamTx";
 import { StepRunner, type Step, type StepIo } from "./StepRunner";
@@ -40,6 +39,8 @@ export interface CreatedWork {
   readonly token: Address;
   readonly tokenId: bigint;
   readonly editions: boolean;
+  /** The other works of a package of several, in package order. */
+  readonly more?: readonly { readonly token: Address; readonly tokenId: bigint }[] | undefined;
 }
 
 /** Plain sentences for what stops a curated run before any step is paid for. */
@@ -51,17 +52,21 @@ const PREFLIGHT_MESSAGES: Record<string, MessageKey> = {
 
 type Files = { readonly media: StoredFile; readonly record: StoredFile; readonly extras: WorkExtras };
 
-/** The draft's collaborators as the run takes them (the form only allows valid ones through). */
-function collaboratorsOf(draft: Draft): Collaborator[] {
-  return draft.collaborators.flatMap((entry) => {
-    const share = parseShare(entry.percent);
-    const address = entry.address.trim();
-    return share !== null && isAddress(address) ? [{ account: getAddress(address), share }] : [];
-  });
-}
-
 /** "Create an NFT on 6529 Stream": files, package, acceptance, start, edition sale, record. */
 export function CuratedRun({
+  draft,
+  viewer,
+  onDone,
+}: {
+  readonly draft: Draft;
+  readonly viewer: Address;
+  readonly onDone: (work: CreatedWork) => void;
+}) {
+  if (draft.moreWorks.length > 0) return <CuratedPackageRun draft={draft} viewer={viewer} onDone={onDone} />;
+  return <CuratedSingleRun draft={draft} viewer={viewer} onDone={onDone} />;
+}
+
+function CuratedSingleRun({
   draft,
   viewer,
   onDone,

@@ -69,6 +69,10 @@ export const KNOWN_ERRORS: Record<string, MessageKey> = {
   waitingForParties: "streamSepolia.tx.error.waitingForParties",
   invalidSplit: "streamSepolia.tx.error.invalidSplit",
   clockMismatch: "streamSepolia.tx.error.clockMismatch",
+  rateChanged: "streamSepolia.tx.error.rateChanged",
+  badSignature: "streamSepolia.tx.error.badSignature",
+  duplicateArt: "streamSepolia.tx.error.duplicateArt",
+  InvalidSeedPolicy: "streamSepolia.tx.error.invalidItem",
 };
 
 const LINK_CLASS =

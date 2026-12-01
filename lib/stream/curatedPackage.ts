@@ -3,11 +3,14 @@ import { getStreamClient } from "./client";
 import { toStoredFile, type StoredFile } from "./content";
 import { storeFile, type CreateIo } from "./create";
 import { CreateRunError } from "./createErrors";
-import { ensurePrepared, type CuratedWorkContext } from "./curatedCreate";
+import { artistIdFor } from "./accounts";
+import { itemProblems } from "./collaborators";
+import { curatedDraftOf, ensurePrepared, type CuratedWorkContext } from "./curatedCreate";
 import { getStreamInstance } from "./instances";
-import type { Hex } from "viem";
-import type { MediaFile, PackageItem } from "./item";
+import type { Address, Hex } from "viem";
+import { buildItem, encodeStreamMint, itemHashOf, mediaListOf, type MediaFile, type PackageItem } from "./item";
 import { encodePackageFile, PACKAGE_FILE_MIME } from "./packageFile";
+import { packageTree } from "./packageTree";
 
 /**
  * A curated work with collaborators: the public package file each
@@ -71,4 +74,63 @@ export function contextFromPackage(pkg: {
     itemHash: pkg.itemHash,
     packageRoot: pkg.packageRoot,
   };
+}
+
+/**
+ * A package of several works by one artist: builds each work's item from what
+ * the page shows, the package tree over them, and each item's proof, and
+ * fills every run with the shared root and its own proof. One approval and one
+ * acceptance then cover all of them; each starts with its own move and proof.
+ * On r10 the registry checks every item (with its proof) before anything is
+ * approved or signed.
+ */
+export async function prepareCuratedPackage(runs: readonly CuratedWorkContext[], account: Address): Promise<boolean> {
+  if (runs.every((run) => run.item && run.packageRoot && run.proof)) return false;
+  const instance = getStreamInstance();
+  const artistId = await artistIdFor(account);
+  const built = await Promise.all(
+    runs.map(async (run) => {
+      if (run.collectionId === null) throw new CreateRunError("failed", "no collection yet");
+      const draft = await curatedDraftOf({
+        artist: run.artist,
+        artistId,
+        collectionId: run.collectionId,
+        media: run.media,
+        record: run.record,
+        editionCap: run.editionCap,
+        extras: run.extras,
+      });
+      const item = buildItem(draft);
+      if (itemProblems(item).length > 0) throw new CreateRunError("invalidSplit", itemProblems(item).map((problem) => problem.rule).join(", "));
+      return { item, mediaList: mediaListOf(draft), itemHash: itemHashOf(item) };
+    })
+  );
+  const tree = packageTree(built.map((entry) => entry.itemHash));
+  if (instance.itemPreview) {
+    // Every item, with its proof, before the runs are filled: a run counts as prepared
+    // (and "Continue" skips this) only once the registry has checked all of them.
+    await Promise.all(
+      built.map((entry) =>
+        getStreamClient().readContract({
+          address: instance.addresses.packageRegistry,
+          abi: packageRegistryAbi,
+          functionName: "preview",
+          args: [
+            instance.addresses.stream,
+            encodeStreamMint({ packageRoot: tree.root, item: entry.item, proof: tree.proofOf(entry.itemHash), nonce: 0n, deadline: 0n, signature: "0x" }),
+          ],
+        })
+      )
+    );
+  }
+  for (const [index, run] of runs.entries()) {
+    const entry = built[index]!;
+    run.artistId = artistId;
+    run.item = entry.item;
+    run.mediaList = entry.mediaList;
+    run.itemHash = entry.itemHash;
+    run.packageRoot = tree.root;
+    run.proof = tree.proofOf(entry.itemHash);
+  }
+  return false;
 }

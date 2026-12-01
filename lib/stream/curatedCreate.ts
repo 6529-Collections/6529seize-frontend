@@ -1,7 +1,6 @@
 import {
   BaseError,
   ContractFunctionRevertedError,
-  zeroAddress,
   hashTypedData,
   keccak256,
   parseEventLogs,
@@ -27,7 +26,7 @@ import { getStreamClient } from "./client";
 import type { StoredFile } from "./content";
 import { cc0TextFileId, extrasDraft, fileIdOf, tokenIdFromStart, type CreateIo, type SigningIo, type WorkExtras } from "./create";
 import { assertRunWallet, assertSignedBy, CreateRunError, sendWithKeptSignature } from "./createErrors";
-import { SHARE_DENOMINATOR, itemProblems } from "./collaborators";
+import { itemProblems, splitDraft, type Collaborator } from "./collaborators";
 import { acceptanceTypedData, moveTypedData, type PackageAcceptance } from "./curatedSigning";
 import { profileDocHashOf, profileIdOf, walletProof } from "./independent";
 import { getStreamInstance } from "./instances";
@@ -73,6 +72,8 @@ export interface CuratedWorkContext {
   mediaList?: MediaFile[];
   itemHash?: Hex;
   packageRoot?: Hex;
+  /** The item's Merkle proof in a package of several works; empty for a package of one. */
+  proof?: readonly Hex[];
   tokenId?: bigint;
   /** Signatures kept after a failed send, so "Continue" does not ask the wallet again. */
   heldAcceptance?: { readonly packageRoot: Hex; readonly acceptance: PackageAcceptance; readonly signature: Hex };
@@ -277,32 +278,8 @@ async function checkCollaborators(args: {
   if (itemProblems(item).length > 0) throw new CreateRunError("invalidSplit", itemProblems(item).map((problem) => problem.rule).join(", "));
 }
 
-/** A credited collaborator and its share of the artist portion (out of 100,000), paid at its address. */
-export interface Collaborator {
-  readonly account: Address;
-  readonly share: number;
-}
-
-/**
- * The parties and payees for a work with collaborators: each collaborator is a
- * party paid at its address, the lead keeps the rest through its account.
- * Nothing extra for a work by one artist (the item builder's default).
- */
-function splitDraft(leadArtistId: bigint, collaborators: readonly Collaborator[] | undefined) {
-  if (!collaborators || collaborators.length === 0) return {};
-  const taken = collaborators.reduce((sum, entry) => sum + entry.share, 0);
-  if (taken >= SHARE_DENOMINATOR) throw new CreateRunError("invalidSplit", "the collaborators' shares leave the artist nothing");
-  return {
-    collaborators: collaborators.map((entry) => entry.account),
-    payees: [
-      ...collaborators.map((entry) => ({ artistId: 0n, account: entry.account, share: entry.share })),
-      { artistId: leadArtistId, account: zeroAddress, share: SHARE_DENOMINATOR - taken },
-    ],
-  };
-}
-
 /** The draft of a run's item, from what the page shows (pure, except the CC0 text file ID read). */
-async function curatedDraftOf(args: {
+export async function curatedDraftOf(args: {
   readonly artist: Address;
   readonly artistId: bigint;
   readonly collectionId: bigint;
@@ -592,7 +569,7 @@ export async function startCuratedSale(context: CuratedWorkContext, io: SigningI
   const request = encodeStreamMint({
     packageRoot,
     item,
-    proof: [],
+    proof: context.proof ?? [],
     nonce: move.nonce,
     deadline: move.deadline,
     signature: walletProof(io.account, signature),
@@ -673,7 +650,7 @@ export async function openCuratedEdition(context: CuratedWorkContext, io: Create
       args: [
         instance.addresses.streamEditions,
         tokenId,
-        encodeEditionOpenData({ item, media: mediaList, packageRoot, proof: [] }, true),
+        encodeEditionOpenData({ item, media: mediaList, packageRoot, proof: context.proof ?? [] }, true),
       ],
     })
   );

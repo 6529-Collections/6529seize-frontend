@@ -32,11 +32,18 @@ import { WorkPreview } from "./WorkPreview";
 type Door = "stream" | "independent";
 
 function reviewLine(draft: Draft, locale: SupportedLocale): string {
-  if (!draft.editions) return t(locale, "streamSepolia.create.reviewOne");
   const cap = parseCap(draft.cap) ?? 0;
-  return t(locale, "streamSepolia.create.reviewEditions", {
-    cap: cap > 0 ? formatCount(cap, locale) : t(locale, "streamSepolia.create.noCap"),
-  });
+  const kind = draft.editions
+    ? t(locale, "streamSepolia.create.reviewEditions", {
+        cap: cap > 0 ? formatCount(cap, locale) : t(locale, "streamSepolia.create.noCap"),
+      })
+    : t(locale, "streamSepolia.create.reviewOne");
+  if (draft.moreWorks.length === 0) return kind;
+  // A package of several works: name the others; each is sold the same way.
+  const others = new Intl.ListFormat(locale, { style: "long", type: "conjunction" }).format(
+    draft.moreWorks.map((work) => work.title.trim())
+  );
+  return `${kind} ${t(locale, "streamSepolia.create.reviewPackage", { count: formatCount(draft.moreWorks.length + 1, locale), others })}`;
 }
 
 /** The two things this page does, 6529 Stream first. */
@@ -98,9 +105,21 @@ function DoneCard({ work }: { readonly work: CreatedWork }) {
   return (
     <section className={CARD} role="status">
       <p className="tw-m-0 tw-text-lg tw-font-semibold tw-text-emerald-400">{t(locale, "streamSepolia.create.done")}</p>
-      <Link href={workHref(work)} className={`${LINK} tw-mt-2 tw-inline-block tw-text-sm tw-font-semibold`}>
-        {t(locale, "streamSepolia.create.viewWork")}
-      </Link>
+      {work.more && work.more.length > 0 ? (
+        <ul className="tw-m-0 tw-mt-2 tw-flex tw-list-none tw-flex-wrap tw-gap-x-4 tw-gap-y-1 tw-p-0">
+          {[work, ...work.more].map((entry, index) => (
+            <li key={entry.tokenId.toString()}>
+              <Link href={workHref(entry)} className={`${LINK} tw-text-sm tw-font-semibold`}>
+                {t(locale, "streamSepolia.create.viewWorkN", { n: String(index + 1) })}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <Link href={workHref(work)} className={`${LINK} tw-mt-2 tw-inline-block tw-text-sm tw-font-semibold`}>
+          {t(locale, "streamSepolia.create.viewWork")}
+        </Link>
+      )}
     </section>
   );
 }

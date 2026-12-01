@@ -9,6 +9,7 @@ import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/stream-sepolia";
 import { MAX_MEDIA_BYTES, MAX_PREVIEW_BYTES, prepareMedia } from "@/lib/stream/content";
 import { parseShare, type CollaboratorDraft } from "@/lib/stream/collaborators";
+import { getStreamInstance } from "@/lib/stream/instances";
 import { collaboratorsReady, MAX_LICENSE_TEXT_BYTES, parseCap, parseRoyalty, parseSpdxId, type Draft } from "@/lib/stream/createDraft";
 
 import { FIELD_LABEL, HINT } from "./createShared";
@@ -28,6 +29,7 @@ export const EMPTY_DRAFT: Draft = {
   preview: false,
   collaborators: [],
   shelve: false,
+  moreWorks: [],
 };
 
 function mediaHint(busy: boolean, media: Draft["media"], locale: SupportedLocale): string {
@@ -41,24 +43,28 @@ function mediaHint(busy: boolean, media: Draft["media"], locale: SupportedLocale
 function MediaPicker({
   media,
   onChange,
+  idPrefix = "stream-create",
+  label,
 }: {
   readonly media: Draft["media"];
   readonly onChange: (media: Draft["media"]) => void;
+  readonly idPrefix?: string;
+  readonly label?: string;
 }) {
   const locale = useBrowserLocale();
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   return (
     <div>
-      <label htmlFor="stream-create-media" className={FIELD_LABEL}>
-        {t(locale, "streamSepolia.create.art")}
+      <label htmlFor={`${idPrefix}-media`} className={FIELD_LABEL}>
+        {label ?? t(locale, "streamSepolia.create.art")}
       </label>
       <input
-        id="stream-create-media"
+        id={`${idPrefix}-media`}
         type="file"
         accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml"
         className="tw-block tw-w-full tw-text-sm tw-text-iron-300 file:tw-mr-3 file:tw-h-10 file:tw-cursor-pointer file:tw-rounded-lg file:tw-border-0 file:tw-bg-white/[0.07] file:tw-px-4 file:tw-text-sm file:tw-font-semibold file:tw-text-iron-100"
-        aria-describedby="stream-create-media-hint"
+        aria-describedby={`${idPrefix}-media-hint`}
         onChange={async (event) => {
           const file = event.target.files?.[0];
           if (!file) return;
@@ -77,7 +83,7 @@ function MediaPicker({
           }
         }}
       />
-      <p id="stream-create-media-hint" className={HINT}>
+      <p id={`${idPrefix}-media-hint`} className={HINT}>
         {mediaHint(busy, media, locale)}
       </p>
       {error ? (
@@ -214,7 +220,15 @@ const SMALL_BUTTON =
  * artist portion, paid at their own address. Each accepts the work from their
  * Activity page before the sale can start.
  */
-function CollaboratorsField({ draft, onChange }: { readonly draft: Draft; readonly onChange: (patch: Partial<Draft>) => void }) {
+function CollaboratorsField({
+  draft,
+  onChange,
+  independent,
+}: {
+  readonly draft: Draft;
+  readonly onChange: (patch: Partial<Draft>) => void;
+  readonly independent: boolean;
+}) {
   const locale = useBrowserLocale();
   const rows = draft.collaborators;
   const update = (index: number, patch: Partial<CollaboratorDraft>) =>
@@ -224,7 +238,9 @@ function CollaboratorsField({ draft, onChange }: { readonly draft: Draft; readon
   return (
     <fieldset className="tw-m-0 tw-flex tw-flex-col tw-gap-3 tw-rounded-lg tw-border tw-border-solid tw-border-white/[0.08] tw-p-3">
       <legend className="tw-px-1 tw-text-sm tw-font-semibold tw-text-iron-200">{t(locale, "streamSepolia.create.collaborators")}</legend>
-      <p className="tw-m-0 tw-text-xs tw-text-iron-400">{t(locale, "streamSepolia.create.collaboratorsHelp")}</p>
+      <p className="tw-m-0 tw-text-xs tw-text-iron-400">
+        {t(locale, independent ? "streamSepolia.create.collaboratorsHelpIndependent" : "streamSepolia.create.collaboratorsHelp")}
+      </p>
       {rows.map((row, index) => (
         <div key={index} className="tw-grid tw-gap-2 sm:tw-grid-cols-[minmax(0,1fr)_7rem_auto] sm:tw-items-end">
           <div>
@@ -272,6 +288,75 @@ function CollaboratorsField({ draft, onChange }: { readonly draft: Draft; readon
         <div>
           <button type="button" className={SMALL_BUTTON} onClick={() => onChange({ collaborators: [...rows, { address: "", percent: "" }] })}>
             {t(locale, "streamSepolia.create.collaboratorAdd")}
+          </button>
+        </div>
+      ) : null}
+    </fieldset>
+  );
+}
+
+/**
+ * More works in the same package (6529 Stream): each with its own art, title
+ * and description. One approval and one acceptance cover the package; each
+ * work then starts its own sale. A package of several works is by the artist
+ * alone (no collaborators) and starts now (not left for anyone to start).
+ */
+function MoreWorksField({ draft, onChange }: { readonly draft: Draft; readonly onChange: (patch: Partial<Draft>) => void }) {
+  const locale = useBrowserLocale();
+  const works = draft.moreWorks;
+  const update = (index: number, patch: Partial<Draft["moreWorks"][number]>) =>
+    onChange({ moreWorks: works.map((work, at) => (at === index ? { ...work, ...patch } : work)) });
+  return (
+    <fieldset className="tw-m-0 tw-flex tw-flex-col tw-gap-4 tw-rounded-lg tw-border tw-border-solid tw-border-white/[0.08] tw-p-3">
+      <legend className="tw-px-1 tw-text-sm tw-font-semibold tw-text-iron-200">{t(locale, "streamSepolia.create.moreWorks")}</legend>
+      <p className="tw-m-0 tw-text-xs tw-text-iron-400">{t(locale, "streamSepolia.create.moreWorksHelp")}</p>
+      {works.map((work, index) => (
+        <div key={index} className="tw-flex tw-flex-col tw-gap-3 tw-border-0 tw-border-t tw-border-solid tw-border-white/[0.07] tw-pt-3">
+          <MediaPicker
+            idPrefix={`stream-more-${index}`}
+            label={t(locale, "streamSepolia.create.moreWorkArt", { n: String(index + 2) })}
+            media={work.media}
+            onChange={(media) => update(index, { media })}
+          />
+          <div>
+            <label htmlFor={`stream-more-${index}-title`} className={FIELD_LABEL}>
+              {t(locale, "streamSepolia.create.moreWorkTitle", { n: String(index + 2) })}
+            </label>
+            <input
+              id={`stream-more-${index}-title`}
+              className={darkInputClassName}
+              maxLength={80}
+              value={work.title}
+              onChange={(event) => update(index, { title: event.target.value })}
+            />
+          </div>
+          <div>
+            <label htmlFor={`stream-more-${index}-description`} className={FIELD_LABEL}>
+              {t(locale, "streamSepolia.create.description")}
+            </label>
+            <textarea
+              id={`stream-more-${index}-description`}
+              className={`${darkInputClassName} tw-h-20 tw-py-2.5`}
+              maxLength={600}
+              value={work.description}
+              onChange={(event) => update(index, { description: event.target.value })}
+            />
+          </div>
+          <div>
+            <button type="button" className={SMALL_BUTTON} onClick={() => onChange({ moreWorks: works.filter((_work, at) => at !== index) })}>
+              {t(locale, "streamSepolia.create.collaboratorRemove")}
+            </button>
+          </div>
+        </div>
+      ))}
+      {works.length < 9 ? (
+        <div>
+          <button
+            type="button"
+            className={SMALL_BUTTON}
+            onClick={() => onChange({ moreWorks: [...works, { media: null, title: "", description: "" }], collaborators: [], shelve: false })}
+          >
+            {t(locale, "streamSepolia.create.moreWorksAdd")}
           </button>
         </div>
       ) : null}
@@ -404,14 +489,19 @@ export function WorkForm({
         ) : null}
       </div>
       <EditionsField draft={draft} available={editionsAvailable} onChange={onChange} />
-      {/* Collaborators are offered on 6529 Stream; on Independent Stream each needs a consent signature (not on these pages yet). */}
-      {withRoyalty ? null : <CollaboratorsField draft={draft} onChange={onChange} />}
+      {withRoyalty ? null : <MoreWorksField draft={draft} onChange={onChange} />}
+      {/* On Independent Stream each collaborator signs a consent; offered where the instance takes them. */}
+      {draft.moreWorks.length === 0 && (!withRoyalty || getStreamInstance().naming.independentConsentLabel) ? (
+        <CollaboratorsField draft={draft} onChange={onChange} independent={withRoyalty} />
+      ) : null}
+      {draft.moreWorks.length > 0 ? null : (
       <CheckField
         checked={draft.shelve}
         title={t(locale, "streamSepolia.create.shelve")}
         help={t(locale, withRoyalty ? "streamSepolia.create.shelveHelpIndependent" : "streamSepolia.create.shelveHelp")}
         onChange={(shelve) => onChange({ shelve })}
       />
+      )}
       <LicenseField draft={draft} onChange={onChange} />
       <PreviewField draft={draft} onChange={onChange} />
     </div>

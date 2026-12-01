@@ -1,6 +1,6 @@
 import { zeroAddress, type Address } from "viem";
 
-import { itemProblems, parseShare, splitOf } from "@/lib/stream/collaborators";
+import { itemProblems, parseShare, splitDraft, splitOf } from "@/lib/stream/collaborators";
 import { buildItem } from "@/lib/stream/item";
 
 const LEAD = "0x1e6078F7d688591823f77B0c1104D66aE1A442B5" as Address;
@@ -66,5 +66,32 @@ describe("itemProblems", () => {
     const item = buildItem(draft);
     const outsider = { ...item, payees: [...item.payees, { artistId: 0n, account: ALICE, share: 1 }] };
     expect(itemProblems(outsider).map((problem) => problem.rule)).toEqual(expect.arrayContaining(["PAYEE_NOT_A_PARTY", "SHARES_TOTAL", "PAYEE_COUNT"]));
+  });
+});
+
+describe("splitDraft", () => {
+  it("is empty for a work by one artist", () => {
+    expect(splitDraft(LEAD_ID, undefined)).toEqual({});
+    expect(splitDraft(LEAD_ID, [])).toEqual({});
+  });
+
+  it("pays each collaborator at its address and the lead the rest through its account, collaborators first", () => {
+    expect(
+      splitDraft(LEAD_ID, [
+        { account: ALICE, share: 30_000 },
+        { account: BOB, share: 10_000 },
+      ])
+    ).toEqual({
+      collaborators: [ALICE, BOB],
+      payees: [
+        { artistId: 0n, account: ALICE, share: 30_000 },
+        { artistId: 0n, account: BOB, share: 10_000 },
+        { artistId: LEAD_ID, account: zeroAddress, share: 60_000 },
+      ],
+    });
+  });
+
+  it("refuses shares that leave the lead nothing", () => {
+    expect(() => splitDraft(LEAD_ID, [{ account: ALICE, share: 100_000 }])).toThrow(expect.objectContaining({ errorName: "invalidSplit" }));
   });
 });

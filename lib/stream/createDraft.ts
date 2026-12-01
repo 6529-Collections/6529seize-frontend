@@ -1,6 +1,6 @@
-import { isAddress } from "viem";
+import { getAddress, isAddress } from "viem";
 
-import { parseShare, type CollaboratorDraft } from "./collaborators";
+import { parseShare, type Collaborator, type CollaboratorDraft } from "./collaborators";
 
 /**
  * The create form's draft and its checks, kept free of React so they can be
@@ -25,6 +25,8 @@ export interface Draft {
   readonly collaborators: readonly CollaboratorDraft[];
   /** 6529 Stream: sign the start now and let anyone start the sale later. */
   readonly shelve: boolean;
+  /** 6529 Stream: more works in the same package, each with its own art, title and description. */
+  readonly moreWorks: readonly { readonly media: Draft["media"]; readonly title: string; readonly description: string }[];
 }
 
 /**
@@ -104,6 +106,20 @@ export function parseRoyalty(value: string): number | null {
 export function draftReady(draft: Draft, curated: boolean): boolean {
   const capValid = !draft.editions || parseCap(draft.cap) !== null;
   const base =
-    !!draft.media && draft.title.trim().length > 0 && capValid && licenseReady(draft) && collaboratorsReady(draft.collaborators);
+    !!draft.media &&
+    draft.title.trim().length > 0 &&
+    capValid &&
+    licenseReady(draft) &&
+    collaboratorsReady(draft.collaborators) &&
+    draft.moreWorks.every((work) => !!work.media && work.title.trim().length > 0);
   return curated ? base : base && parseRoyalty(draft.royalty) !== null;
+}
+
+/** The draft's collaborators as a run takes them (the form only lets valid ones through). */
+export function collaboratorsOf(draft: Pick<Draft, "collaborators">): Collaborator[] {
+  return draft.collaborators.flatMap((entry) => {
+    const share = parseShare(entry.percent);
+    const address = entry.address.trim();
+    return share !== null && isAddress(address) ? [{ account: getAddress(address), share }] : [];
+  });
 }
