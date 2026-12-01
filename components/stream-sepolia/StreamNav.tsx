@@ -21,6 +21,7 @@ const LINKS: readonly { href: string; key: MessageKey }[] = [
   { href: `${STREAM_BASE}/how-it-works`, key: "streamSepolia.nav.howItWorks" },
   { href: `${STREAM_BASE}/contract`, key: "streamSepolia.nav.contract" },
   { href: `${STREAM_BASE}/me`, key: "streamSepolia.nav.me" },
+  { href: `${STREAM_BASE}/network`, key: "streamSepolia.nav.network" },
 ];
 
 export function StreamNav() {

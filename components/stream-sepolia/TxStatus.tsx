@@ -72,6 +72,9 @@ export const KNOWN_ERRORS: Record<string, MessageKey> = {
   rateChanged: "streamSepolia.tx.error.rateChanged",
   badSignature: "streamSepolia.tx.error.badSignature",
   duplicateArt: "streamSepolia.tx.error.duplicateArt",
+  invalidPayout: "streamSepolia.tx.error.invalidPayout",
+  changePending: "streamSepolia.tx.error.changePending",
+  accountChanged: "streamSepolia.tx.error.accountChanged",
   InvalidSeedPolicy: "streamSepolia.tx.error.invalidItem",
 };
 

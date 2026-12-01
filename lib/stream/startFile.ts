@@ -1,16 +1,16 @@
-import { contentStoreAbi, englishAuctionAbi, independentRegistryAbi, saleStarterAbi } from "./abis";
+import { accountsAbi, contentStoreAbi, englishAuctionAbi, independentRegistryAbi, saleStarterAbi, streamAbi } from "./abis";
 import {
   decodeAbiParameters,
   encodeAbiParameters,
   getAbiItem,
   hexToBytes,
   isAddressEqual,
+  zeroAddress,
   type Address,
   type Hex,
 } from "viem";
 
 import { getStreamClient } from "./client";
-import { artistIdFor } from "./accounts";
 import { LISTING_ACTIVE } from "./independent";
 import { gatherConsents, readConsentFiles } from "./independentConsentRead";
 import { getStreamInstance } from "./instances";
@@ -222,22 +222,35 @@ export async function readStartPreview(start: Pick<PendingStart, "item" | "media
 export interface ConsentRequest extends PendingStart {
   /** The approved royalty rate on resales (out of 100,000), read when the request was found. */
   readonly royaltyRate: number;
+  /** The contract's own name (ERC-721 `name`), shown beside its address; empty if it has none. */
+  readonly contractName: string;
 }
 
 /**
- * Whether an Independent contract is listed and its artist is the item's lead.
- * Anyone with a listed contract can approve any item hash in it; the registry
- * mints only for the contract's own artist, so a request from another
- * contract is not shown.
+ * Whether the registry would mint this item in this contract for its lead:
+ * the contract is listed, the lead's address as a number is the listing's
+ * artist ID (`_checkParties`: `uint160(parties[0].account) == artistId`), and
+ * that account can act now (not frozen, no replacement pending). Anyone with a
+ * listed contract can approve any item hash in it, so a request from another
+ * contract is not shown. A failed read throws: the page shows an error rather
+ * than silently dropping a request.
  */
 async function leadOwnsContract(token: Address, lead: Address): Promise<boolean> {
-  const listing = await getStreamClient().readContract({
+  const client = getStreamClient();
+  const listing = await client.readContract({
     address: getStreamInstance().addresses.independentRegistry,
     abi: independentRegistryAbi,
     functionName: "listingOf",
     args: [token],
   });
-  return listing.status === LISTING_ACTIVE && listing.artistId === (await artistIdFor(lead));
+  if (listing.status !== LISTING_ACTIVE || listing.artistId !== BigInt(lead)) return false;
+  const authority = await client.readContract({
+    address: getStreamInstance().addresses.accounts,
+    abi: accountsAbi,
+    functionName: "activeAuthorityOf",
+    args: [listing.artistId],
+  });
+  return !isAddressEqual(authority, zeroAddress);
 }
 
 /**
@@ -265,13 +278,19 @@ export async function findConsentRequests(viewer: Address): Promise<ConsentReque
   const consentFiles = mine.length > 0 ? await readConsentFiles() : [];
   const open = await Promise.all(
     mine.map(async (entry): Promise<ConsentRequest | null> => {
-      const approval = await client
-        .readContract({ address: instance.addresses.independentRegistry, abi: independentRegistryAbi, functionName: "itemOf", args: [entry.token, entry.itemHash] })
-        .catch(() => null);
-      if (!approval?.approved || approval.used) return null;
-      if (!(await leadOwnsContract(entry.token, entry.item.parties[0]!.account).catch(() => false))) return null;
+      // Registry reads answer for any token address, so a failure here is the RPC: it throws.
+      const approval = await client.readContract({
+        address: instance.addresses.independentRegistry,
+        abi: independentRegistryAbi,
+        functionName: "itemOf",
+        args: [entry.token, entry.itemHash],
+      });
+      if (!approval.approved || approval.used) return null;
+      if (!(await leadOwnsContract(entry.token, entry.item.parties[0]!.account))) return null;
       const { missing } = await gatherConsents(entry.token, entry.item, approval.royaltyRate, consentFiles);
-      return missing.some((account) => isAddressEqual(account, viewer)) ? { ...entry, royaltyRate: approval.royaltyRate } : null;
+      if (!missing.some((account) => isAddressEqual(account, viewer))) return null;
+      const contractName = await client.readContract({ address: entry.token, abi: streamAbi, functionName: "name" }).catch(() => "");
+      return { ...entry, royaltyRate: approval.royaltyRate, contractName };
     })
   );
   // The same item may be approved in more than one contract: one request per contract.

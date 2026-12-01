@@ -18,7 +18,7 @@ import { formatCount, formatEth, formatShare, sepoliaAddressUrl, sepoliaTxUrl, s
 import { CARD, LABEL } from "./OneOfOnePanel";
 import { StreamIdentity } from "./StreamIdentity";
 import { useStreamWallet } from "./WalletGate";
-import { EditionHolders, RoyaltyRows } from "./WorkMoney";
+import { EditionHolders, ReleaseToPayee, RoyaltyRows, SignedReleaseRows } from "./WorkMoney";
 
 const LINK = "tw-text-primary-300 tw-underline tw-underline-offset-4 hover:tw-text-primary-400";
 
@@ -262,6 +262,9 @@ export function WorkFacts({
                   {payee.releasable > 0n && !!viewer && payee.paidTo !== null && sameAddress(payee.paidTo, viewer) && canRelease(payee, viewer) ? (
                     <span className="tw-block tw-text-xs tw-text-emerald-400">{t(locale, "streamSepolia.money.youCanRelease")}</span>
                   ) : null}
+                  {payee.kind === "address" && payee.releasable > 0n && !(viewer && payee.paidTo && sameAddress(payee.paidTo, viewer)) ? (
+                    <ReleaseToPayee payees={data.split!.payees.map((entry) => entry.listed)} index={payee.index} amount={payee.releasable} />
+                  ) : null}
                   {payee.kind === "artist" ? (
                     <span className="tw-block tw-text-xs tw-text-iron-500">
                       {t(locale, "streamSepolia.facts.artistId")}{" "}
@@ -270,6 +273,7 @@ export function WorkFacts({
                   ) : null}
                 </Row>
               ))}
+              <SignedReleaseRows payees={data.split.payees.map((payee) => payee.listed)} />
             </>
           ) : (
             <Row term={t(locale, "streamSepolia.facts.vault")}>{t(locale, "streamSepolia.facts.splitUnknown")}</Row>

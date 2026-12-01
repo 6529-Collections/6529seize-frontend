@@ -150,7 +150,8 @@ export async function readRoyaltyVault(token: Address, tokenId: bigint): Promise
   const work = await client.readContract({ address: token, abi: streamAbi, functionName: "workOf", args: [tokenId] });
   const receiver = work.royaltyReceiver;
   if (isAddressEqual(receiver, zeroAddress)) return { receiver, split: null, sellerShare: null };
-  const split = await readVault(receiver).catch(() => null);
+  // A failed read is an error (the query retries), not "no vault": only a vault never created is null.
+  const split = await readVault(receiver);
   let sellerShare: SplitPayee | null = null;
   if (split?.payees.length === 2 && split.payees.every((payee) => payee.artistId === 0n)) {
     for (const payee of split.payees) {

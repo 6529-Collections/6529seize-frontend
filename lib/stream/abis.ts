@@ -25,3 +25,7 @@ export { openGateAbi } from "./generated/r10/SepoliaOpenGate";
 export { assetAllowlistAbi } from "./generated/r10/AssetAllowlist";
 export { revenueEscrowAbi } from "./generated/r10/RevenueEscrow";
 export { workRulesAbi } from "./generated/r10/WorkRules";
+export { accessManagerAbi } from "./generated/r10/StreamAccessManager";
+export { consolidationAdapterAbi } from "./generated/r10/ConsolidationAdapter";
+export { governedVaultAbi } from "./generated/r10/GovernedVault";
+export { streamDirectoryAbi } from "./generated/r10/StreamDirectory6529";

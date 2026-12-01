@@ -1,4 +1,4 @@
-import type { Address } from "viem";
+import type { Address, Hex } from "viem";
 
 import * as r10 from "./generated/r10/addresses";
 import * as r9 from "./generated/r9/addresses";
@@ -70,6 +70,20 @@ interface StreamInstance {
     readonly workRules?: Address | undefined;
     /** The network's fee vault (FeeRecipientVault; synced from r9 on). */
     readonly feeVault?: Address | undefined;
+    /** The network's access manager: roles, governed functions and delayed operations (synced for r10). */
+    readonly accessManager?: Address | undefined;
+    /** Reads wallet consolidations from the 6529 delegation contract for Accounts (synced for r10). */
+    readonly consolidationAdapter?: Address | undefined;
+    readonly claimRouter?: Address | undefined;
+    readonly governanceConfigurator?: Address | undefined;
+    /** Governed contracts the network view lists (synced for r10). */
+    readonly workDelivery?: Address | undefined;
+    readonly streamTerms?: Address | undefined;
+    readonly curationVerifier?: Address | undefined;
+    readonly statementLog?: Address | undefined;
+    readonly assetAllowlist?: Address | undefined;
+    readonly dependencyRegistry?: Address | undefined;
+    readonly entropyModule?: Address | undefined;
     /** The test-only open gate, where the instance has one. */
     readonly openGate?: Address | undefined;
   };
@@ -92,6 +106,13 @@ interface StreamNaming {
    * offer Independent collaborators (r9 encoded the label as a string).
    */
   readonly independentConsentLabel: string | null;
+  /**
+   * EIP-712 domain name of SplitLedger (a payee's signed release), and the init
+   * code hash every vault is created with, so a vault's address follows from its
+   * payees alone. Null where the pages do not offer signed releases.
+   */
+  readonly releaseDomain: string | null;
+  readonly vaultInitCodeHash: Hex | null;
 }
 
 /** The names r8 and r9 were deployed with (6529-stream before the rename). */
@@ -102,6 +123,8 @@ const WORKS_NAMING: StreamNaming = {
   mediaPrefix: "6529WORKS_MEDIA_V1",
   independentListingLabel: "6529WORKS_INDEPENDENT_LISTING_V1",
   independentConsentLabel: null,
+  releaseDomain: null,
+  vaultInitCodeHash: null,
 };
 
 /** r10 on: the contracts are named "6529 Stream" (wallets show it when signing). */
@@ -112,6 +135,8 @@ const STREAM_NAMING: StreamNaming = {
   mediaPrefix: "6529STREAM_MEDIA_V1",
   independentListingLabel: "6529STREAM_INDEPENDENT_LISTING_V1",
   independentConsentLabel: "6529STREAM_INDEPENDENT_CONSENT_V1",
+  releaseDomain: "6529 Stream Release Verifier",
+  vaultInitCodeHash: "0xb9eef1357f6b37574caf5dac663c3a2daa34e486366257eacc5c9cdba5eb5518",
 };
 
 type StreamInstanceName = "r10" | "r9";
