@@ -1001,6 +1001,7 @@ const competition = (id: string, title: string) => ({
   participation: {
     ...structuredClone(competitionRuleDefaults.participation),
     max_entries_per_participant: null as number | null,
+    starts_at: null as number | null,
     ends_at: null as number | null,
   },
   decisions: {
@@ -4832,7 +4833,10 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
           });
           await page.goto(url, { waitUntil: "domcontentloaded" });
           await dismissNextDevTools(page);
-          await expect(waveHeaderMore(page)).toBeInViewport({ ratio: 1 });
+          await expect(waveHeaderMore(page)).toBeInViewport({
+            ratio: 1,
+            timeout: LOCAL_SANDBOX_NAVIGATION_TIMEOUT_MS,
+          });
           if (!state.visible) {
             const menu = await openPhoneWaveActions(page);
             await expect(

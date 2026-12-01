@@ -371,6 +371,10 @@ export default function MyStreamWaveTabsHeader({
   const isDirectMessage = getWaveIsDirectMessage(wave);
   const isCompactWave = isCompact && !isDirectMessage;
   const isPhoneWave = !isApp && isCompactWave;
+  const phoneActionGap =
+    isPhoneWave && Boolean(phoneActionBesideJoin)
+      ? "!tw-gap-x-1 @[24rem]/phone-wave-actions:!tw-gap-x-3"
+      : "";
   const displayTimeZoneMenuItem = useDisplayTimeZoneMenuItem({
     checkable: isPhoneWave,
   });
@@ -596,7 +600,7 @@ export default function MyStreamWaveTabsHeader({
     <>
       <header
         ref={headerRef}
-        className={`${isPhoneWave ? "tw-flex tw-min-h-14 tw-items-center tw-justify-between tw-gap-3 tw-px-2 tw-pb-1 tw-pt-[max(0.25rem,env(safe-area-inset-top))]" : headerClassName} ${isPhoneWave && phoneActionBesideJoin ? "!tw-gap-x-1 @[24rem]/phone-wave-actions:!tw-gap-x-3" : ""} tw-flex-nowrap tw-border-x-0 tw-border-b tw-border-t-0 tw-border-solid tw-border-iron-800 tw-@container/wave-header ${showDescriptionPreview ? headerMinHeight : ""}`}
+        className={`${isPhoneWave ? "tw-flex tw-min-h-14 tw-items-center tw-justify-between tw-gap-3 tw-px-2 tw-pb-1 tw-pt-[max(0.25rem,env(safe-area-inset-top))]" : headerClassName} ${phoneActionGap} tw-flex-nowrap tw-border-x-0 tw-border-b tw-border-t-0 tw-border-solid tw-border-iron-800 tw-@container/wave-header ${showDescriptionPreview ? headerMinHeight : ""}`}
       >
         <div
           className={`tw-flex tw-min-w-0 tw-flex-1 tw-items-center tw-gap-x-2 ${isCondensed || isCompactWave ? "tw-self-center" : "tw-self-start tw-pt-0.5"}`}
