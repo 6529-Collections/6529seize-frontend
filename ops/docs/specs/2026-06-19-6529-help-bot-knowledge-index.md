@@ -1170,6 +1170,8 @@ spent, and available credits retain their own meaning. The record keeps
 decision-card Slider defaults, other mini-card Numeric defaults without a reply,
 generated placeholder versus prefill behavior, and each flow's existing close
 timing distinct; My Votes retains its separate compact row controls.
+The record also explains how to close the mobile reaction or composer emoji
+picker while the search keyboard is open.
 Numeric fields share the app font, neutral styling and visible keyboard focus
 across full and compact panels. Full-size and compact submission-card numeric
 controls in waves and decisions share the bordered field and step buttons.
