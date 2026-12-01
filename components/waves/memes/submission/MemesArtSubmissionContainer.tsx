@@ -32,7 +32,7 @@ import MemesSubmissionDocumentation, {
 } from "./MemesSubmissionDocumentation";
 import { SubmissionStep } from "./types/Steps";
 import { useArtworkSubmissionForm } from "./hooks/useArtworkSubmissionForm";
-import type { RestoredArtworkDraft } from "./hooks/artworkSubmissionFormState";
+import type { RestoredArtworkDraft } from "./hooks/artworkSubmissionDraft";
 import {
   useMemesSubmissionDraft,
   type MemesSubmissionDraftScope,
@@ -142,11 +142,18 @@ const MemesArtSubmissionContainer: FC<MemesArtSubmissionContainerProps> = ({
     submissionError,
     isSubmitting,
   } = useArtworkSubmissionMutation(presentationCompetition(wave));
+  const handleDraftRemovalFailure = useCallback(() => {
+    setToast({
+      type: "error",
+      message: t(locale, "memes.submission.draft.removeFailed"),
+    });
+  }, [locale, setToast]);
   const { clearDraft, storageFailed } = useMemesSubmissionDraft(
     draftScope,
     form.draft,
     restoredDraft,
-    submissionPhase === "success"
+    submissionPhase === "success",
+    handleDraftRemovalFailure
   );
   const [confirmDiscard, setConfirmDiscard] = useState(false);
   const lastFocusedInForm = useRef<HTMLElement | null>(null);

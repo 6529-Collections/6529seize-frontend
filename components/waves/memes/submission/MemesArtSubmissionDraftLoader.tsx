@@ -5,7 +5,7 @@ import { useAuth } from "@/components/auth/Auth";
 import { CompetitionState } from "@/components/competitions/CompetitionState";
 import { presentationCompetition } from "@/helpers/competition-presentation.helpers";
 import MemesArtSubmissionContainer from "./MemesArtSubmissionContainer";
-import type { RestoredArtworkDraft } from "./hooks/artworkSubmissionFormState";
+import type { RestoredArtworkDraft } from "./hooks/artworkSubmissionDraft";
 import {
   readMemesSubmissionDraft,
   type MemesSubmissionDraftScope,
@@ -34,6 +34,7 @@ function DraftForm({
     let filePreview: string | null = null;
     void readMemesSubmissionDraft(scope).then(
       (stored) => {
+        // A canceled read, including Strict Mode's first effect pass, never allocates a URL.
         if (!active) return;
         const draft = stored?.draft;
         filePreview = draft?.selectedFile

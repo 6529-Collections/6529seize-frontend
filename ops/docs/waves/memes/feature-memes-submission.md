@@ -173,7 +173,8 @@ reached), select the header restriction control to see the reason, then use
 
 - Accepting the terms starts a draft. The browser or app saves it for the
   current profile and decision. Reopen the submission form on the same device to pick
-  up your artwork and form fields after leaving the page or reloading.
+  up your artwork and form fields after leaving the page or reloading. If the
+  form says it couldn’t save your draft, keep the page open to continue editing.
 - Closing an unfinished form asks `Discard your changes?`. Select
   `Keep editing` to return to the form or `Discard changes` to remove the
   draft. An untouched form closes immediately. A successful submission clears

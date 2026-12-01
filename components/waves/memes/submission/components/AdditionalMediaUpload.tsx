@@ -260,10 +260,14 @@ const AdditionalMediaUpload: FC<AdditionalMediaUploadProps> = ({
           disabled={upload.items.length >= maxItems || upload.isUploading}
           onClick={() => inputRef.current?.click()}
           className="tw-flex tw-w-max tw-cursor-pointer tw-items-center tw-gap-x-1 tw-border-0 tw-bg-transparent tw-text-[13px] tw-font-semibold tw-text-primary-400 tw-transition tw-duration-300 tw-ease-out disabled:tw-cursor-not-allowed disabled:tw-opacity-50 desktop-hover:hover:tw-text-primary-400"
-          aria-label={`Add ${title}`}
+          aria-label={t(locale, "memes.submission.media.addSection", {
+            section: title,
+          })}
         >
           <PlusIcon className="tw-h-4 tw-w-4 tw-flex-shrink-0" />
-          {maxItems === 1 ? "Add" : `Add (Max ${maxItems})`}
+          {maxItems === 1
+            ? t(locale, "memes.submission.media.add")
+            : t(locale, "memes.submission.media.addLimit", { max: maxItems })}
         </button>
         <input
           type="file"

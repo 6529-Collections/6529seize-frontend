@@ -16,10 +16,8 @@ import { useAuth } from "@/components/auth/Auth";
 import { commonApiDelete } from "@/services/api/common-api";
 import type { InteractiveMediaMimeType } from "@/components/waves/memes/submission/constants/media";
 import { createProposalCardThumbnail } from "@/lib/proposal-card/thumbnail";
-import {
-  createInitialState,
-  getArtworkDraft,
-} from "@/components/waves/memes/submission/hooks/artworkSubmissionFormState";
+import { createInitialState } from "@/components/waves/memes/submission/hooks/artworkSubmissionFormState";
+import { getArtworkDraft } from "@/components/waves/memes/submission/hooks/artworkSubmissionDraft";
 import { readMemesSubmissionDraft } from "@/components/waves/memes/submission/hooks/useMemesSubmissionDraft";
 
 jest.mock("@/lib/proposal-card/thumbnail", () => ({
@@ -467,6 +465,15 @@ describe("MemesArtSubmissionContainer", () => {
     });
     await user.click(screen.getByTestId("additional-submit"));
     expect(submitArtwork).toHaveBeenCalledTimes(1);
+    await expect(readMemesSubmissionDraft(scope)).resolves.toBeNull();
+    formState.draft = { ...formState.draft };
+    rerender(
+      <MemesArtSubmissionContainer
+        onClose={onClose}
+        wave={wave}
+        draftScope={scope}
+      />
+    );
     await expect(readMemesSubmissionDraft(scope)).resolves.toBeNull();
     mockMutation.mockReturnValue({
       ...mockMutation(),

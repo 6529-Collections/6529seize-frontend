@@ -14,12 +14,14 @@ import type { ProposalCardLayout } from "@/lib/proposal-card/document";
 import {
   createInitialState,
   formReducer,
-  getArtworkDraft,
-  type RestoredArtworkDraft,
   type CreateInitialStateInput,
   type ProfileDefaults,
   type SubmissionAgreement,
 } from "./artworkSubmissionFormState";
+import {
+  getArtworkDraft,
+  type RestoredArtworkDraft,
+} from "./artworkSubmissionDraft";
 import { useArtworkSubmissionFormActions } from "./useArtworkSubmissionFormActions";
 import { useArtworkSubmissionMediaControls } from "./useArtworkSubmissionMediaControls";
 

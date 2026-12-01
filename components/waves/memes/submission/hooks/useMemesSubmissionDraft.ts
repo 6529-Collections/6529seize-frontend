@@ -6,7 +6,7 @@ import isEqual from "lodash/isEqual";
 import type {
   ArtworkDraft,
   RestoredArtworkDraft,
-} from "./artworkSubmissionFormState";
+} from "./artworkSubmissionDraft";
 
 export interface MemesSubmissionDraftScope {
   readonly key: string;
@@ -26,15 +26,53 @@ function rememberDraft(key: string, draft: ArtworkDraft | null) {
   if (oldest !== undefined) localDrafts.delete(oldest);
 }
 
+function discardMarkerKey(key: string) {
+  return `discarded-memes-draft:${key}`;
+}
+
+function readDiscardMarker(key: string) {
+  try {
+    return globalThis.localStorage.getItem(discardMarkerKey(key));
+  } catch {
+    return null;
+  }
+}
+
+function clearDiscardMarker(key: string, marker: string | null) {
+  if (!marker || readDiscardMarker(key) !== marker) return;
+  try {
+    globalThis.localStorage.removeItem(discardMarkerKey(key));
+  } catch {
+    // A prior marker can still be retried if local storage is unavailable.
+  }
+}
+
+function markDiscarded(key: string) {
+  try {
+    const marker = globalThis.crypto.randomUUID();
+    globalThis.localStorage.setItem(discardMarkerKey(key), marker);
+    return marker;
+  } catch {
+    return null;
+  }
+}
+
 export async function readMemesSubmissionDraft({
   key,
   persistent,
 }: MemesSubmissionDraftScope) {
-  if (localDrafts.has(key)) {
-    const draft = localDrafts.get(key);
-    return draft ? { draft, savedOnDevice: false } : null;
-  }
+  const localDraft = localDrafts.get(key);
+  if (localDraft) return { draft: localDraft, savedOnDevice: false };
   if (!persistent) return null;
+  const discardMarker = readDiscardMarker(key);
+  if (discardMarker) {
+    void del(key).then(
+      () => finishDiscard(key, discardMarker),
+      () => undefined
+    );
+    return null;
+  }
+  if (localDraft === null) return null;
   const draft = await get<ArtworkDraft>(key);
   return draft ? { draft, savedOnDevice: true } : null;
 }
@@ -63,7 +101,9 @@ function saveDraft(
     key,
     setTimeout(() => {
       pendingWrites.delete(key);
+      const discardMarker = readDiscardMarker(key);
       void set(key, draft).then(() => {
+        clearDiscardMarker(key, discardMarker);
         if (localDrafts.get(key) === draft) localDrafts.delete(key);
         onSaved();
       }, onFailure);
@@ -71,39 +111,53 @@ function saveDraft(
   );
 }
 
-function removeDraft({ key, persistent }: MemesSubmissionDraftScope) {
+function finishDiscard(key: string, marker: string | null) {
+  clearDiscardMarker(key, marker);
+  if (localDrafts.get(key) === null) localDrafts.delete(key);
+}
+
+function removeDraft(
+  { key, persistent }: MemesSubmissionDraftScope,
+  onFailure: () => void
+) {
   cancelScheduledWrite(key);
   localDrafts.delete(key);
   if (!persistent) return;
   // A read during deletion must not reopen the outgoing saved draft.
   rememberDraft(key, null);
-  void del(key).then(
-    () => {
-      if (localDrafts.get(key) === null) localDrafts.delete(key);
-    },
-    () => undefined
-  );
+  const marker = markDiscarded(key);
+  void del(key).then(() => {
+    clearDiscardMarker(key, marker);
+    if (localDrafts.get(key) === null) localDrafts.delete(key);
+  }, onFailure);
 }
 
 export function useMemesSubmissionDraft(
   scope: MemesSubmissionDraftScope | undefined,
   draft: ArtworkDraft | null,
   restored: RestoredArtworkDraft | undefined,
-  submitted: boolean
+  submitted: boolean,
+  onRemoveFailed: () => void
 ) {
   const savedOnOpen = restored?.savedOnDevice ? restored.draft : null;
   const lastDraft = useRef<ArtworkDraft | null>(savedOnOpen);
   const persistedDraft = useRef<ArtworkDraft | null>(savedOnOpen);
   const active = useRef(false);
+  const retired = useRef(false);
   const [storageFailed, setStorageFailed] = useState(false);
 
-  const clearDraft = useCallback(() => {
+  const forgetDraft = useCallback(() => {
     if (!scope || !lastDraft.current) return;
     lastDraft.current = null;
     persistedDraft.current = null;
-    removeDraft(scope);
-  }, [scope]);
+    removeDraft(scope, onRemoveFailed);
+  }, [onRemoveFailed, scope]);
+  const clearDraft = useCallback(() => {
+    retired.current = true;
+    forgetDraft();
+  }, [forgetDraft]);
 
+  // Register before the save effect so its async results can check this lifetime.
   useLayoutEffect(() => {
     if (!scope || submitted) return;
     active.current = true;
@@ -122,9 +176,15 @@ export function useMemesSubmissionDraft(
   }, [scope, submitted]);
 
   useLayoutEffect(() => {
-    if (!scope || submitted || isEqual(lastDraft.current, draft)) return;
+    if (
+      !scope ||
+      submitted ||
+      retired.current ||
+      isEqual(lastDraft.current, draft)
+    )
+      return;
     if (!draft) {
-      clearDraft();
+      forgetDraft();
       return;
     }
     const handleResult = (saved: boolean) => {
@@ -139,6 +199,6 @@ export function useMemesSubmissionDraft(
       () => handleResult(true),
       () => handleResult(false)
     );
-  }, [clearDraft, draft, scope, submitted]);
+  }, [draft, forgetDraft, scope, submitted]);
   return { clearDraft, storageFailed };
 }
