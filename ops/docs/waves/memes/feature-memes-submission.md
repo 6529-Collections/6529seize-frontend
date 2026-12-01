@@ -112,6 +112,34 @@ reached), select the header restriction control to see the reason, then use
   If loading fails, select `Retry loading submission` or `Close` and try later.
 - Closing the modal discards an unsaved plan with the rest of the draft.
 
+## Edit a Submission in Its First 15 Minutes
+
+- For 15 minutes after you submit, your own Main Stage submission shows `Edit`
+  with the time left, for example `12 minutes left`. The leaderboard card,
+  the touch menu, and the single-drop details all offer it. It disappears when
+  the window closes.
+- `Edit` opens the submission form filled with your saved artwork, supporting
+  media, title, description, traits, and additional information. Accept the
+  terms again, change what you need, and select `Save Changes`. Your wallet
+  signs the edit, just as it signed the original submission.
+- The edit replaces the submission in place. It stays in the same wave and
+  decision, and keeps its place in the submission order. In the wave's drop
+  list its text shows `(edited)`, like an edited chat message.
+  Collaborator invitations can't be changed by an edit. Artwork that
+  collaborators have already accepted stays locked, so resubmit to replace it.
+- **Editing resets the votes the entry has received.** If the entry has votes,
+  you are asked before signing: `Editing resets the votes this entry has
+  received.`, with the number of voters. Their votes are removed as if never
+  cast, so their voting power is free again and they can vote on the edited
+  version. `Keep Editing` returns to the form without saving.
+- After 15 minutes the edit is refused and the submission is not changed. Use
+  `Resubmit` to post a new version instead.
+- The 15 minutes count from the original submission and are measured by the
+  6529.io servers, so several edits inside the window all count from the same
+  start.
+- Entries in a wave that moved to the 6529 Network can't be edited on 6529.io.
+  The Memes Main Stage stays on 6529.io.
+
 ## Common Scenarios
 
 - `I Agree & Continue` stays disabled until the agreement checkbox is checked.

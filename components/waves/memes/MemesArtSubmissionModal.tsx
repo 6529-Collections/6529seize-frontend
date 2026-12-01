@@ -32,6 +32,8 @@ interface MemesArtSubmissionModalProps {
   readonly onClose: () => void;
   readonly sourceDrop?: ExtendedDrop | undefined;
   readonly onSourceDropDeleted?: (() => void) | undefined;
+  /** Edit the entry of `sourceDrop` in place (its first 15 minutes). */
+  readonly editing?: boolean | undefined;
 }
 
 /** Wait for complete saved metadata before initializing a resubmission, with retry and close available. */
@@ -41,6 +43,7 @@ const MemesArtSubmissionModal: React.FC<MemesArtSubmissionModalProps> = ({
   onClose,
   sourceDrop,
   onSourceDropDeleted,
+  editing = false,
 }) => {
   const dialogRef = useRef<HTMLDivElement>(null);
   const keyboardViewportRef = useDialogKeyboard(isOpen);
@@ -52,9 +55,11 @@ const MemesArtSubmissionModal: React.FC<MemesArtSubmissionModalProps> = ({
     [sourceDrop, metadata]
   );
   const target = useCompetitionSubmissionWave(wave, isOpen);
-  const dialogTitle = sourceDrop
+  let dialogTitle = sourceDrop
     ? "Resubmit Work to The Memes"
     : "Submit Work to The Memes";
+  if (sourceDrop && editing)
+    dialogTitle = t(locale, "memes.entryEdit.dialogTitle");
   let metadataMessageKey: MessageKey = "memes.submission.resubmit.loaded";
   if (metadataState.status === "loading") {
     metadataMessageKey = "memes.submission.resubmit.loading";
@@ -70,6 +75,7 @@ const MemesArtSubmissionModal: React.FC<MemesArtSubmissionModalProps> = ({
       wave={target.wave}
       sourceDrop={hydratedSourceDrop}
       onSourceDropDeleted={onSourceDropDeleted}
+      editing={editing}
     />
   ) : (
     <CompetitionState error={!target.pending} retry={target.retry} />

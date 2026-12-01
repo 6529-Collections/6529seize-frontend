@@ -23,6 +23,7 @@ import type { ApiCreateCompetitionRequest } from "@/generated/models/ApiCreateCo
 import type { ApiUpdateCompetitionRequest } from "@/generated/models/ApiUpdateCompetitionRequest";
 import type { ApiCompetitionActionRequest } from "@/generated/models/ApiCompetitionActionRequest";
 import type { ApiCreateCompetitionEntryRequest } from "@/generated/models/ApiCreateCompetitionEntryRequest";
+import type { ApiUpdateCompetitionEntryContentRequest } from "@/generated/models/ApiUpdateCompetitionEntryContentRequest";
 import type { ApiSetCompetitionVoteRequest } from "@/generated/models/ApiSetCompetitionVoteRequest";
 import {
   commonApiFetch,
@@ -313,6 +314,17 @@ export const createCompetitionEntry = (
 ) =>
   commonApiPost<ApiCreateCompetitionEntryRequest, ApiCompetitionEntry>({
     endpoint: `${competitionEndpoint(identity)}/entries`,
+    body,
+    errorMode: "structured",
+  });
+/** The author's edit of an entry's content inside its 15-minute edit window. */
+export const updateCompetitionEntryContent = (
+  identity: CompetitionIdentity,
+  entryId: string,
+  body: ApiUpdateCompetitionEntryContentRequest
+) =>
+  commonApiPut<ApiUpdateCompetitionEntryContentRequest, ApiCompetitionEntry>({
+    endpoint: `${competitionEndpoint(identity)}/entries/${encodeURIComponent(entryId)}/content`,
     body,
     errorMode: "structured",
   });

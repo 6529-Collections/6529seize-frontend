@@ -1,0 +1,60 @@
+import {
+  ENTRY_EDIT_WINDOW_MS,
+  formatEntryEditTimeLeft,
+  getEntryEditDeadline,
+  getEntryEditErrorMessageKey,
+  getEntryEditMinutesLeft,
+} from "@/components/waves/memes/submission/edit/entryEditWindow";
+
+const submittedAt = Date.UTC(2026, 11, 1, 12, 0, 0);
+const structuredError = (code: string) => ({
+  response: { body: JSON.stringify({ error: "Refused", code }) },
+});
+
+describe("entry edit window", () => {
+  it("closes 15 minutes after submitting", () => {
+    expect(ENTRY_EDIT_WINDOW_MS).toBe(900_000);
+    expect(getEntryEditDeadline(submittedAt)).toBe(submittedAt + 900_000);
+    expect(getEntryEditDeadline(Number.NaN)).toBeNull();
+  });
+
+  it("rounds the time left up to whole minutes and is closed at 15:00", () => {
+    const deadline = getEntryEditDeadline(submittedAt);
+    expect(getEntryEditMinutesLeft(deadline, submittedAt)).toBe(15);
+    expect(getEntryEditMinutesLeft(deadline, submittedAt + 60_001)).toBe(14);
+    expect(getEntryEditMinutesLeft(deadline, submittedAt + 899_999)).toBe(1);
+    expect(getEntryEditMinutesLeft(deadline, submittedAt + 900_000)).toBe(0);
+    expect(getEntryEditMinutesLeft(deadline, submittedAt + 3_600_000)).toBe(0);
+    expect(getEntryEditMinutesLeft(null, submittedAt)).toBe(0);
+  });
+
+  it("formats the time left with plural forms", () => {
+    expect(formatEntryEditTimeLeft("en-US", 1)).toBe("1 minute left");
+    expect(formatEntryEditTimeLeft("en-US", 12)).toBe("12 minutes left");
+  });
+
+  it("maps the backend's refusals to messages and leaves other errors alone", () => {
+    expect(
+      getEntryEditErrorMessageKey(
+        structuredError("COMPETITION_ENTRY_EDIT_WINDOW_CLOSED")
+      )
+    ).toBe("memes.entryEdit.error.windowClosed");
+    expect(
+      getEntryEditErrorMessageKey(
+        structuredError("COMPETITION_ENTRY_EDIT_NOT_AUTHOR")
+      )
+    ).toBe("memes.entryEdit.error.notAuthor");
+    expect(
+      getEntryEditErrorMessageKey(
+        structuredError("COMPETITION_ENTRY_EDIT_NOT_ACTIVE")
+      )
+    ).toBe("memes.entryEdit.error.notActive");
+    expect(
+      getEntryEditErrorMessageKey(
+        structuredError("COMPETITION_ENTRY_EDIT_WAVE_MOVED")
+      )
+    ).toBe("memes.entryEdit.error.waveMoved");
+    expect(getEntryEditErrorMessageKey(structuredError("OTHER"))).toBeNull();
+    expect(getEntryEditErrorMessageKey(new Error("network"))).toBeNull();
+  });
+});

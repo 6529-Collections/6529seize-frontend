@@ -7,6 +7,8 @@ import { useCompetitionEntrySubmit } from "@/hooks/competitions/useCompetitionEn
 import {
   createCompetitionEntry,
   invalidateCompetition,
+  invalidateCompetitionAuthors,
+  updateCompetitionEntryContent,
 } from "@/services/api/competitions-api";
 import { fetchDropV2ById } from "@/services/api/wave-drops-v2-api";
 import { transformToApiRequest } from "@/components/waves/memes/submission/utils/artworkSubmissionRequest";
@@ -24,6 +26,8 @@ jest.mock("@/hooks/competitions/useCompetitionQueries", () => ({
 jest.mock("@/services/api/competitions-api", () => ({
   createCompetitionEntry: jest.fn(),
   invalidateCompetition: jest.fn(),
+  invalidateCompetitionAuthors: jest.fn(),
+  updateCompetitionEntryContent: jest.fn(),
 }));
 jest.mock("@/services/api/wave-drops-v2-api", () => ({
   fetchDropV2ById: jest.fn(),
@@ -244,4 +248,65 @@ it.each([
   });
   expect(mockSign).not.toHaveBeenCalled();
   expect(createCompetitionEntry).not.toHaveBeenCalled();
+});
+
+describe("editing an entry", () => {
+  const target = { entryId: "entry-1", dropId: "drop-1" };
+  beforeEach(() => {
+    jest
+      .mocked(updateCompetitionEntryContent)
+      .mockResolvedValue({ id: "entry-1", drop_id: "drop-1" } as never);
+    jest.mocked(fetchDropV2ById).mockResolvedValue({ id: "drop-1" } as never);
+    jest.mocked(invalidateCompetitionAuthors).mockResolvedValue(undefined);
+  });
+
+  it("signs the ENTRY_CREATE envelope bound to the entry and its drop and replaces the content", async () => {
+    const { result } = setup();
+    let saved: unknown;
+    await act(async () => {
+      saved = await result.current(content, target);
+    });
+    expect(createCompetitionEntry).not.toHaveBeenCalled();
+    const [identity, entryId, request] = jest.mocked(
+      updateCompetitionEntryContent
+    ).mock.calls[0]!;
+    expect(identity).toEqual({ waveId: "wave", competitionId: "selected" });
+    expect(entryId).toBe("entry-1");
+    expect(request).toMatchObject({
+      config_version: 3,
+      drop: { wave_id: "wave", signature: null },
+      signature: { message: "competition-message" },
+    });
+    expect(mockSign).toHaveBeenCalledWith(
+      "ENTRY_CREATE",
+      { drop: request.drop, drop_id: "drop-1" },
+      "entry-1",
+      "drop-1"
+    );
+    expect(saved).toEqual({ id: "drop-1" });
+    expect(invalidateCompetitionAuthors).toHaveBeenCalledWith(
+      expect.anything(),
+      "wave"
+    );
+  });
+
+  it("never reuses a new entry's signed command for an edit", async () => {
+    jest
+      .mocked(createCompetitionEntry)
+      .mockRejectedValueOnce(new Error("network"));
+    const { result } = setup();
+    await act(async () => {
+      await expect(result.current(content)).rejects.toThrow("network");
+    });
+    await act(async () => {
+      await result.current(content, target);
+    });
+    expect(mockSign).toHaveBeenCalledTimes(2);
+    expect(mockSign).toHaveBeenLastCalledWith(
+      "ENTRY_CREATE",
+      expect.objectContaining({ drop_id: "drop-1" }),
+      "entry-1",
+      "drop-1"
+    );
+  });
 });

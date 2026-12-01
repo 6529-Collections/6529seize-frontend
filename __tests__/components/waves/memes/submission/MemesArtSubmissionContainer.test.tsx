@@ -52,6 +52,12 @@ jest.mock("@/components/auth/SeizeConnectContext");
 jest.mock("@/services/api/common-api", () => ({
   commonApiDelete: jest.fn(),
 }));
+const mockFetchDropCompetitionContext = jest.fn();
+jest.mock("@/services/api/competitions-api", () => ({
+  ...jest.requireActual("@/services/api/competitions-api"),
+  fetchDropCompetitionContext: (...args: unknown[]) =>
+    mockFetchDropCompetitionContext(...args),
+}));
 jest.mock("@/services/auth/auth.utils", () => ({
   getAuthJwt: jest.fn(() => "jwt"),
   getWalletAddress: jest.fn(() => "0x123"),
@@ -886,6 +892,160 @@ describe("MemesArtSubmissionContainer", () => {
         type: "info",
         autoClose: 10_000,
       });
+    });
+  });
+  describe("editing an entry in its first 15 minutes", () => {
+    const sourceDrop = () =>
+      ({
+        id: "source-1",
+        title: "Source",
+        metadata: [],
+        parts: [{ content: "", media: [] }],
+        created_at: Date.now() - 3 * 60_000,
+      }) as any;
+    const context = (
+      voters: number,
+      submittedAt = Date.now() - 3 * 60_000
+    ) => ({
+      competition: { id: "competition-1" },
+      entry: {
+        id: "entry-1",
+        drop_id: "source-1",
+        status: "ACTIVE",
+        submitted_at: submittedAt,
+      },
+      vote_summary: { raters_count: voters },
+    });
+    const setupEdit = () => {
+      const submitArtwork = jest.fn(async () => "result");
+      mockMutation.mockReturnValue({
+        submitArtwork,
+        uploadProgress: 0,
+        submissionPhase: "idle",
+        submissionError: undefined,
+        isSubmitting: false,
+      } as any);
+      formState.currentStep = SubmissionStep.ADDITIONAL_INFO;
+      formState.existingMedia = {
+        url: "https://example.com/art.png",
+        mimeType: "image/png",
+      };
+      render(
+        <MemesArtSubmissionContainer
+          onClose={onClose}
+          wave={wave}
+          sourceDrop={sourceDrop()}
+          editing
+        />
+      );
+      return submitArtwork;
+    };
+
+    it("opens the prefilled form directly, with the time left and Save Changes", () => {
+      setupEdit();
+      expect(
+        screen.queryByRole("heading", {
+          name: /this creates a new submission/i,
+        })
+      ).not.toBeInTheDocument();
+      expect(screen.getByText("Edit Submission")).toBeInTheDocument();
+      expect(screen.getByText(/12 minutes left/)).toBeInTheDocument();
+      expect(additionalInfoProps.submitLabel).toBe("Save Changes");
+      expect(mockIdentity).toHaveBeenCalledWith(wave, { editing: true });
+    });
+
+    it("saves straight away when the entry has no votes", async () => {
+      mockFetchDropCompetitionContext.mockResolvedValue(context(0));
+      const submitArtwork = setupEdit();
+      await act(async () => {
+        await additionalInfoProps.onSubmit();
+      });
+      await waitFor(() => expect(submitArtwork).toHaveBeenCalledTimes(1));
+      expect(mockFetchDropCompetitionContext).toHaveBeenCalledWith(
+        "w1",
+        "source-1"
+      );
+      expect(submitArtwork).toHaveBeenCalledWith(
+        expect.objectContaining({
+          editTarget: { entryId: "entry-1", dropId: "source-1" },
+        }),
+        "0x123",
+        false,
+        expect.anything()
+      );
+    });
+
+    it("says the edit resets the votes, with the count, before signing", async () => {
+      const user = userEvent.setup();
+      mockFetchDropCompetitionContext.mockResolvedValue(context(3));
+      const submitArtwork = setupEdit();
+      await act(async () => {
+        await additionalInfoProps.onSubmit();
+      });
+      expect(
+        await screen.findByRole("heading", { name: "Save your changes?" })
+      ).toBeInTheDocument();
+      expect(
+        screen.getByText("Editing resets the votes this entry has received.")
+      ).toBeInTheDocument();
+      expect(
+        screen.getByText(
+          "Votes from 3 voters will be removed. They can vote again on the edited version."
+        )
+      ).toBeInTheDocument();
+      expect(submitArtwork).not.toHaveBeenCalled();
+      await user.click(
+        screen.getByRole("button", { name: "Save and Reset Votes" })
+      );
+      await waitFor(() =>
+        expect(submitArtwork).toHaveBeenCalledWith(
+          expect.objectContaining({
+            editTarget: { entryId: "entry-1", dropId: "source-1" },
+          }),
+          "0x123",
+          false,
+          expect.anything()
+        )
+      );
+    });
+
+    it("returns to the form when the artist keeps editing", async () => {
+      const user = userEvent.setup();
+      mockFetchDropCompetitionContext.mockResolvedValue(context(1));
+      const submitArtwork = setupEdit();
+      await act(async () => {
+        await additionalInfoProps.onSubmit();
+      });
+      expect(
+        await screen.findByText(
+          "The vote from 1 voter will be removed. They can vote again on the edited version."
+        )
+      ).toBeInTheDocument();
+      await user.click(screen.getByRole("button", { name: "Keep Editing" }));
+      expect(screen.getByTestId("additional-submit")).toBeInTheDocument();
+      expect(submitArtwork).not.toHaveBeenCalled();
+    });
+
+    it("refuses to sign once the 15-minute window has closed", async () => {
+      const setToast = jest.fn();
+      mockAuth.mockReturnValue({
+        connectedProfile: null,
+        requestAuth: jest.fn(async () => ({ success: true })),
+        setToast,
+      } as any);
+      mockFetchDropCompetitionContext.mockResolvedValue(
+        context(0, Date.now() - 15 * 60_000)
+      );
+      const submitArtwork = setupEdit();
+      await act(async () => {
+        await additionalInfoProps.onSubmit();
+      });
+      expect(setToast).toHaveBeenCalledWith({
+        type: "error",
+        message:
+          "Submissions can be edited only in the first 15 minutes after submitting. Your submission was not changed.",
+      });
+      expect(submitArtwork).not.toHaveBeenCalled();
     });
   });
 });

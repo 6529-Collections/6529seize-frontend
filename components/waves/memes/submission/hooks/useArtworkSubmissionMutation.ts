@@ -3,7 +3,10 @@
 import type { ApiCompetition } from "@/generated/models/ApiCompetition";
 import type { ApiMemeCollaboratorProfile } from "@/generated/models/ApiMemeCollaboratorProfile";
 import { useOptionalCompetition } from "@/contexts/CompetitionContext";
-import { useCompetitionEntrySubmit } from "@/hooks/competitions/useCompetitionEntrySubmit";
+import {
+  useCompetitionEntrySubmit,
+  type CompetitionEntryEditTarget,
+} from "@/hooks/competitions/useCompetitionEntrySubmit";
 import { useAuth } from "@/components/auth/Auth";
 import { multiPartUpload } from "@/components/waves/create-wave/services/multiPartUpload";
 import type { ApiCreateDropRequest } from "@/generated/models/ApiCreateDropRequest";
@@ -23,6 +26,7 @@ import type { TraitsData } from "../types/TraitsData";
 import type { SubmissionPhase } from "../ui/SubmissionProgress";
 import { getSubmissionMetadataLengthValidation } from "../utils/submissionMetadata";
 import { transformToApiRequest } from "../utils/artworkSubmissionRequest";
+import { getEntryEditErrorMessageKey } from "../edit/entryEditWindow";
 import type { ProposalCardLayout } from "@/lib/proposal-card/document";
 import { prepareProposalCard } from "../utils/prepareProposalCard";
 import {
@@ -98,6 +102,8 @@ interface ArtworkSubmissionData {
   waveId: string;
   waveName: string;
   termsOfService: string | null;
+  /** Replace this entry's content instead of submitting a new entry. */
+  editTarget?: CompetitionEntryEditTarget | undefined;
 }
 
 /**
@@ -234,6 +240,7 @@ function useArtworkSubmissionPost(
       expectedAuthStateFingerprint: string;
       signerAddress: string;
       identityChangedMessage: string;
+      editTarget?: CompetitionEntryEditTarget | undefined;
     }
   >({
     mutationFn: async ({
@@ -241,9 +248,16 @@ function useArtworkSubmissionPost(
       callbacks,
       expectedAuthStateFingerprint,
       signerAddress,
+      editTarget,
     }) => {
       // Update phase to processing
       updatePhase("processing", callbacks);
+
+      // An entry on the 6529 Network keeps its votes on chain: 6529.io takes
+      // no edit of it.
+      if (editTarget && submitChainEntry) {
+        throw new Error(t(locale, "memes.entryEdit.error.waveMoved"));
+      }
 
       if (submitChainEntry) {
         // On the 6529 Network the consent and the entry carry the artist's
@@ -299,10 +313,20 @@ function useArtworkSubmissionPost(
         throw new Error(ACTIVE_WALLET_CHANGED_ERROR);
       }
 
-      return submitCompetitionEntry(data);
+      return editTarget
+        ? submitCompetitionEntry(data, editTarget)
+        : submitCompetitionEntry(data);
     },
     onSuccess: (artwork, variables) => {
       updatePhase("success", variables.callbacks);
+
+      if (variables.editTarget) {
+        setToast({
+          message: t(locale, "memes.entryEdit.saved"),
+          type: "success",
+        });
+        return;
+      }
 
       // Show success toast
       if (isChainSubmittedArtwork(artwork) && artwork.pending) {
@@ -325,6 +349,20 @@ function useArtworkSubmissionPost(
       if (error.message === ACTIVE_WALLET_CHANGED_ERROR) {
         updatePhase("error", variables.callbacks, error.message);
         setToast({ message: variables.identityChangedMessage, type: "error" });
+        return;
+      }
+      if (variables.editTarget) {
+        const editErrorKey = getEntryEditErrorMessageKey(error);
+        const editErrorMsg = editErrorKey
+          ? t(locale, editErrorKey)
+          : (getToastErrorDetails(error) ??
+            t(locale, "memes.entryEdit.error.unavailable"));
+        updatePhase("error", variables.callbacks, editErrorMsg);
+        setToast({
+          type: "error",
+          title: t(locale, "memes.entryEdit.saveFailedTitle"),
+          description: editErrorMsg,
+        });
         return;
       }
       const chainReason = chainEntryFailure(locale, error);
@@ -464,6 +502,10 @@ async function prepareArtworkRequest({
     isSafeSignature,
   });
 
+  // An edit keeps the entry's collaborators: invitations are set only when
+  // submitting a new artwork.
+  if (data.editTarget) delete transformedRequest.collaborator_ids;
+
   if (proposalFrameMetadata) {
     transformedRequest.metadata.push({
       data_key: PROPOSAL_FRAME_METADATA_KEY,
@@ -585,6 +627,7 @@ export function useArtworkSubmissionMutation(
         expectedAuthStateFingerprint: signingAuthStateFingerprint,
         signerAddress,
         identityChangedMessage: options.identityChangedMessage,
+        editTarget: data.editTarget,
       });
 
       // Call success callback if provided

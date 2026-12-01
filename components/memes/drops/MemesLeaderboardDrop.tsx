@@ -17,6 +17,7 @@ import WaveDropMobileMenuCopyLink from "@/components/waves/drops/WaveDropMobileM
 import WaveDropMobileMenuOpen from "@/components/waves/drops/WaveDropMobileMenuOpen";
 import MemesArtSubmissionModal from "@/components/waves/memes/LazyMemesArtSubmissionModal";
 import { MemesArtResubmitAction } from "@/components/waves/memes/submission/MemesArtResubmitAction";
+import { MemesArtEditAction } from "@/components/waves/memes/submission/edit/MemesArtEditAction";
 import type { ApiWave } from "@/generated/models/ApiWave";
 import { ImageScale } from "@/helpers/image.helpers";
 import type { ExtendedDrop } from "@/helpers/waves/drop.helpers";
@@ -73,8 +74,10 @@ export const MemesLeaderboardDrop: React.FC<MemesLeaderboardDropProps> = ({
   const [isVotingModalOpen, setIsVotingModalOpen] = useState<boolean>(false);
   const [isResubmitModalOpen, setIsResubmitModalOpen] =
     useState<boolean>(false);
+  const [isEditModalOpen, setIsEditModalOpen] = useState<boolean>(false);
   const [isReportOpen, setIsReportOpen] = useState(false);
   const openResubmitAfterMenuCloseRef = useRef<boolean>(false);
+  const openEditAfterMenuCloseRef = useRef<boolean>(false);
   const locale = useBrowserLocale();
   const {
     cardRef,
@@ -104,6 +107,7 @@ export const MemesLeaderboardDrop: React.FC<MemesLeaderboardDropProps> = ({
 
   const clearDeferredResubmitOpen = useCallback(() => {
     openResubmitAfterMenuCloseRef.current = false;
+    openEditAfterMenuCloseRef.current = false;
   }, []);
 
   const handleInteractionStart = useCallback(() => {
@@ -145,12 +149,22 @@ export const MemesLeaderboardDrop: React.FC<MemesLeaderboardDropProps> = ({
     handleMobileMenuClose();
   }, [handleMobileMenuClose]);
 
+  const openEditAfterMobileMenuCloses = useCallback(() => {
+    openEditAfterMenuCloseRef.current = true;
+    handleMobileMenuClose();
+  }, [handleMobileMenuClose]);
+
   const handleMobileMenuAfterLeave = useCallback(() => {
-    if (!openResubmitAfterMenuCloseRef.current) {
+    const opensEdit = openEditAfterMenuCloseRef.current;
+    if (!openResubmitAfterMenuCloseRef.current && !opensEdit) {
       return;
     }
 
     clearDeferredResubmitOpen();
+    if (opensEdit) {
+      setIsEditModalOpen(true);
+      return;
+    }
     setIsResubmitModalOpen(true);
   }, [clearDeferredResubmitOpen]);
 
@@ -238,6 +252,7 @@ export const MemesLeaderboardDrop: React.FC<MemesLeaderboardDropProps> = ({
                       {!hasTouchScreen && (
                         <>
                           <WaveDropActionsOpen drop={drop} />
+                          <MemesArtEditAction drop={drop} wave={wave} />
                           <MemesArtResubmitAction
                             drop={drop}
                             wave={wave}
@@ -383,6 +398,13 @@ export const MemesLeaderboardDrop: React.FC<MemesLeaderboardDropProps> = ({
                   }}
                 />
 
+                <MemesArtEditAction
+                  drop={drop}
+                  wave={wave}
+                  variant="menu"
+                  onOpenModal={openEditAfterMobileMenuCloses}
+                />
+
                 <MemesArtResubmitAction
                   drop={drop}
                   wave={wave}
@@ -409,6 +431,15 @@ export const MemesLeaderboardDrop: React.FC<MemesLeaderboardDropProps> = ({
             sourceDrop={drop}
             onClose={() => setIsResubmitModalOpen(false)}
             onSourceDropDeleted={onSourceDropDeleted}
+          />
+        )}
+        {wave && isEditModalOpen && (
+          <MemesArtSubmissionModal
+            isOpen={isEditModalOpen}
+            wave={wave}
+            sourceDrop={drop}
+            editing
+            onClose={() => setIsEditModalOpen(false)}
           />
         )}
         <ReportDropModal

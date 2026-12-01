@@ -42,6 +42,8 @@ jest.mock("@/lib/chain-identity/active", () => ({
 }));
 jest.mock("@/services/api/common-api", () => ({
   commonApiPost: jest.fn(),
+  getStructuredApiErrorCode: jest.requireActual("@/services/api/common-api")
+    .getStructuredApiErrorCode,
 }));
 const mockChainEntrySubmit = jest.fn();
 let mockChainEntriesActive = false;
@@ -532,5 +534,85 @@ describe("useArtworkSubmissionMutation on the 6529 Network", () => {
       jest.mocked(isChainIdentityActive).mockReturnValue(false);
       lookup.mockRestore();
     }
+  });
+});
+
+describe("editing an entry", () => {
+  const editTarget = { entryId: "entry-1", dropId: "drop-1" };
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockChainEntriesActive = false;
+    mockNativeEntry.mockReset().mockResolvedValue({ id: "drop-1" });
+  });
+
+  it("replaces the entry's content without collaborator invitations and says it saved", async () => {
+    const { result, setToast } = setupHook();
+    await act(async () => {
+      await result.current.submitArtwork(
+        {
+          ...submissionData,
+          collaborators: [
+            { id: "B", handle: "artistB", display: "artistB", pfp: null },
+          ],
+          editTarget,
+        },
+        "0xabc",
+        false,
+        submitOptions
+      );
+    });
+    expect(mockNativeEntry).toHaveBeenCalledWith(
+      expect.not.objectContaining({ collaborator_ids: expect.anything() }),
+      editTarget
+    );
+    expect(setToast).toHaveBeenCalledWith({
+      message: "Changes saved.",
+      type: "success",
+    });
+  });
+
+  it("explains the backend's refusal after the window closed", async () => {
+    mockNativeEntry.mockRejectedValue({
+      response: {
+        body: JSON.stringify({
+          error: "Refused",
+          code: "COMPETITION_ENTRY_EDIT_WINDOW_CLOSED",
+        }),
+      },
+    });
+    const { result, setToast } = setupHook();
+    await act(async () => {
+      await result.current.submitArtwork(
+        { ...submissionData, editTarget },
+        "0xabc",
+        false,
+        submitOptions
+      );
+    });
+    expect(setToast).toHaveBeenCalledWith({
+      type: "error",
+      title: "Couldn't save your changes.",
+      description:
+        "Submissions can be edited only in the first 15 minutes after submitting. Your submission was not changed.",
+    });
+  });
+
+  it("sends no edit of an entry in a wave that moved to the 6529 Network", async () => {
+    mockChainEntriesActive = true;
+    const { result, setToast } = setupHook();
+    await act(async () => {
+      await result.current.submitArtwork(
+        { ...submissionData, editTarget },
+        "0xabc",
+        false,
+        submitOptions
+      );
+    });
+    expect(mockChainEntrySubmit).not.toHaveBeenCalled();
+    expect(mockNativeEntry).not.toHaveBeenCalled();
+    expect(setToast).toHaveBeenCalledWith(
+      expect.objectContaining({ title: "Couldn't save your changes." })
+    );
+    mockChainEntriesActive = false;
   });
 });

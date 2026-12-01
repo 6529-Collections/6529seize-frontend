@@ -4611,7 +4611,10 @@
         "can't submit to memes main stage",
         "quick vote memes",
         "uncast power",
-        "change quick vote amount"
+        "change quick vote amount",
+        "edit meme submission",
+        "edit my submission",
+        "change my submission after submitting"
       ],
       "keywords": [
         "memes",
@@ -4637,7 +4640,10 @@
         "collaborator",
         "collab",
         "invitation",
-        "acceptance"
+        "acceptance",
+        "edit",
+        "15 minutes",
+        "reset votes"
       ],
       "facts": [
         "Memes wave docs cover submission, preview/submit states, additional info fields, and quick voting.",
@@ -4649,6 +4655,8 @@
         "Submitted Memes drops show a marked action and its plan in a separate Additional Action section. Resubmitting restores the saved plan and checkbox; artist bio and commentary remain separate. The marker is an artist commitment and does not confirm approval or delivery.",
         "A saved Additional Action plan shows a loading message while metadata loads. If loading fails, use Retry loading plan; a failed request does not mean no plan exists.",
         "Resubmission waits for the saved submission to load before opening its fields, so saved plans and other metadata are preserved. If loading fails, select Retry loading submission or Close and try later.",
+        "For 15 minutes after submitting, the artist's own Main Stage submission shows Edit with the time left. Edit opens the submission form prefilled; Save Changes re-signs with the artist's wallet and replaces the submission in place, in the same wave and decision. After 15 minutes the edit is refused and Resubmit creates a new version instead.",
+        "Editing a Memes submission resets the votes it has received: they count as never cast, so voters' voting power is free again and they can vote on the edited version. When the entry has votes, the artist sees how many voters are affected and confirms before signing. Collaborator invitations can't be changed by an edit, and entries in a wave that moved to the 6529 Network can't be edited on 6529.io.",
         "In the Artwork step, Add a proposal card frame (optional) is off by default. Select it and choose Vertical or Horizontal to add a thin animated border with four black-and-white 6529 logos around an image, video, or interactive HTML. It is unavailable for GLB models.",
         "The proposal frame says this is a proposal to do something and the artwork may change. Submitting publishes HTML that embeds the original media and creates a framed still for gallery views. Video and HTML submissions still require a preview image in Additional Information. Select the top-right logo to pause the animation; reduced-motion preferences stop it automatically.",
         "Resubmitting a framed submission restores the original artwork and orientation. Uncheck the proposal frame option to remove it or change orientation without nesting another frame. A preview or frame-publishing failure stops submission and can be retried.",
