@@ -56,7 +56,8 @@ describe("r10 names and hashes", () => {
       [{ type: "tuple[]", components: [{ name: "artistId", type: "uint256" }, { name: "account", type: "address" }, { name: "share", type: "uint32" }] }],
       entry.payees as Hex
     );
-    expect(vaultAddressOf(vectors.vaults.ledger as Address, vectors.vaults.initCodeHash as Hex, payees)).toBe(entry.wallet);
+    const salt = ("salt" in entry ? entry.salt : undefined) as Hex | undefined;
+    expect(vaultAddressOf(vectors.vaults.ledger as Address, vectors.vaults.initCodeHash as Hex, payees, salt)).toBe(entry.wallet);
   });
 
   it("uses r10's vault init code hash", () => {
