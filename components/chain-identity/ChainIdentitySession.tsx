@@ -14,6 +14,7 @@ import { formatDate } from "@/i18n/format";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/chain-identity";
 import { draftOperation } from "@/lib/chain-identity/operation";
+import { moneyRulesOf } from "@/lib/chain-identity/feePayer";
 import {
   forgetSessionKey,
   keepSessionKey,
@@ -32,7 +33,15 @@ import { walletSigner } from "@/lib/chain-identity/signers";
 import { formatFake6529 } from "./chainAmount";
 import ChainActionStatus from "./ChainActionStatus";
 import { ChainSection } from "./chainIdentityUi";
+import { useChainRuleVersion } from "./chainRuleVersion";
 import { useChainAction } from "./useChainAction";
+
+/** Who pays the key's fees, by the chain's fee rules. */
+const BUDGET_COPY = {
+  identity: "chainIdentity.session.budget",
+  wallets: "chainIdentity.session.budgetWallets",
+  unknown: "chainIdentity.session.budgetUnknown",
+} as const;
 
 /**
  * "Enable chain actions on this browser": one wallet signature grants a key
@@ -53,6 +62,7 @@ export default function ChainIdentitySession({
   readonly onChanged: () => void;
 }) {
   const locale = useBrowserLocale();
+  const budgetKey = BUDGET_COPY[moneyRulesOf(useChainRuleVersion())];
   const supported = useQuery({
     queryKey: [QueryKey.CHAIN_IDENTITY, "key-support"],
     queryFn: canHoldSessionKey,
@@ -182,7 +192,7 @@ export default function ChainIdentitySession({
     >
       {plan && (
         <p className="tw-mb-3 tw-mt-0 tw-text-sm tw-text-iron-300">
-          {t(locale, "chainIdentity.session.budget", {
+          {t(locale, budgetKey, {
             amount: formatFake6529(locale, plan.feeBudget, true),
           })}
         </p>
