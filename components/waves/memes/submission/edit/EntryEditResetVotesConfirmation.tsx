@@ -23,8 +23,27 @@ export function EntryEditResetVotesConfirmation({
 }: EntryEditResetVotesConfirmationProps) {
   const locale = useBrowserLocale();
   const headingRef = useRef<HTMLHeadingElement>(null);
+  const dialogRef = useRef<HTMLElement>(null);
+  const cancelRef = useRef(onCancel);
+  useEffect(() => {
+    cancelRef.current = onCancel;
+  }, [onCancel]);
   useEffect(() => {
     headingRef.current?.focus();
+  }, []);
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    // Escape answers this dialog (Keep Editing); it must not reach the edit
+    // modal, which would close the whole form.
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      event.preventDefault();
+      event.stopPropagation();
+      cancelRef.current();
+    };
+    dialog.addEventListener("keydown", onKeyDown);
+    return () => dialog.removeEventListener("keydown", onKeyDown);
   }, []);
   return (
     <div className="tw-h-full tw-overflow-y-auto tw-px-4 tw-pb-8 tw-pt-6 md:tw-px-8 md:tw-pt-8">
@@ -32,14 +51,7 @@ export function EntryEditResetVotesConfirmation({
           message when focus moves in. */}
       <section
         role="alertdialog"
-        onKeyDown={(event) => {
-          // Escape answers this dialog (Keep Editing); it must not reach the
-          // edit modal, which would close the whole form.
-          if (event.key !== "Escape") return;
-          event.preventDefault();
-          event.stopPropagation();
-          onCancel();
-        }}
+        ref={dialogRef}
         aria-labelledby="entry-edit-reset-votes-title"
         aria-describedby="entry-edit-reset-votes-description"
         className="tw-mx-auto tw-w-full tw-max-w-2xl"
