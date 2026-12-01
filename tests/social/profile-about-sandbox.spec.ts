@@ -2843,7 +2843,7 @@ async function installCollectedArtwork(page: Page) {
     tdh: 1,
     rank: index + 1,
     seized_count: 1,
-    szn: 1,
+    szn: "1",
   }));
   await page.route(/\/api\/+profiles\/[^/]+\/collected(?:\?|$)/, (route) =>
     route.fulfill({
