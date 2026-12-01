@@ -9,6 +9,7 @@ import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import type { MessageKey } from "@/i18n/messages/en-US.complete";
 import "@/i18n/namespaces/stream-sepolia";
+import "@/i18n/namespaces/stream-sepolia-money";
 import { getStreamInstance } from "@/lib/stream/instances";
 import { readWorkPageFacts, type FactSource, type WorkPageFacts } from "@/lib/stream/workPage";
 
