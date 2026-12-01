@@ -832,7 +832,7 @@ test.describe("Encrypted DMs @medium @local-only @e2ee", () => {
       const row = conversationListRow(page, title);
       await expect(row).toBeVisible();
       expect((await row.boundingBox())?.height).toBe(68);
-      await row.getByRole("link").tap();
+      await row.tap();
       const topBar = await expectPhoneChatHeader(page, title);
       await expect(
         topBar.getByText("2 members", { exact: true })
