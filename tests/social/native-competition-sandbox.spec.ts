@@ -1922,8 +1922,16 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
     });
     await expect(create).toBeVisible({ timeout: 30000 });
     await dismissNextDevTools(page);
+    const approvalStatus = page.getByRole("group", {
+      name: "Approval status",
+      exact: true,
+      includeHidden: true,
+    });
+    const approvalPosition = await approvalStatus.boundingBox();
     await create.click();
     return {
+      approvalPosition,
+      approvalStatus,
       create,
       dialog: page.getByRole("dialog", {
         name: "Create Proposal",
@@ -1999,7 +2007,8 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
     const surface = testInfo.project.name;
     const native = surface.startsWith("capacitor-");
     await hideNextDevOverlay(context);
-    const { dialog, create, sandbox, terms } = await openQuorumProposal(page);
+    const { approvalPosition, approvalStatus, dialog, create, sandbox, terms } =
+      await openQuorumProposal(page);
     const close = dialog.getByRole("button", {
       name: "Close modal",
       exact: true,
@@ -2023,6 +2032,13 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
     const intro = dialog.getByText(/^QUORUM validates proposals/);
 
     await expect(close).toHaveCSS("border-top-width", "0px");
+    const approvalShift = async () => {
+      const current = await approvalStatus.boundingBox();
+      return current && approvalPosition
+        ? Math.abs(current.y - approvalPosition.y)
+        : Infinity;
+    };
+    await expect.poll(approvalShift).toBeLessThanOrEqual(1);
     await expect(
       page.getByText("Create a New Drop", { exact: true })
     ).toHaveCount(0);
@@ -2056,6 +2072,7 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
     await close.click();
     await expect(dialog).toBeHidden();
     await expect(discard).toBeHidden();
+    await expect.poll(approvalShift).toBeLessThanOrEqual(1);
     await create.click();
 
     if (isMobile) await checkProposalKeyboard(page, dialog, native);
