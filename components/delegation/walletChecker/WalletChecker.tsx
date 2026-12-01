@@ -6,8 +6,8 @@ import Button from "@/components/utils/button/Button";
 import SecondaryButton from "@/components/utils/button/SecondaryButton";
 import { apiUrl } from "@/services/api/api-endpoints";
 import { DELEGATION_ALL_ADDRESS, MEMES_CONTRACT } from "@/constants/constants";
-import type { DBResponse } from "@/entities/IDBResponse";
-import type { WalletConsolidation } from "@/entities/IDelegation";
+import type { ApiConsolidationRegistration } from "@/generated/models/ApiConsolidationRegistration";
+import type { ApiConsolidationWalletsPage } from "@/generated/models/ApiConsolidationWalletsPage";
 import type { ApiWalletDelegation } from "@/generated/models/ApiWalletDelegation";
 import type { ApiWalletDelegationPage } from "@/generated/models/ApiWalletDelegationPage";
 import { areEqualAddresses, isValidEthAddress } from "@/helpers/Helpers";
@@ -356,15 +356,15 @@ export default function WalletCheckerComponent(
   }, [delegationsStatus, delegationsResponse]);
 
   const setAllConsolidations = useCallback(
-    (nextConsolidations: WalletConsolidation[]) => {
+    (nextConsolidations: ApiConsolidationRegistration[]) => {
       const normalized: ConsolidationDisplay[] = [];
 
       for (const consolidation of nextConsolidations) {
         const primary: ConsolidationDisplay = {
           from: consolidation.wallet1,
-          from_display: consolidation.wallet1_display,
+          from_display: consolidation.wallet1_display ?? undefined,
           to: consolidation.wallet2,
-          to_display: consolidation.wallet2_display,
+          to_display: consolidation.wallet2_display ?? undefined,
         };
 
         if (
@@ -380,9 +380,9 @@ export default function WalletCheckerComponent(
         if (consolidation.confirmed) {
           const reciprocal: ConsolidationDisplay = {
             from: consolidation.wallet2,
-            from_display: consolidation.wallet2_display,
+            from_display: consolidation.wallet2_display ?? undefined,
             to: consolidation.wallet1,
-            to_display: consolidation.wallet1_display,
+            to_display: consolidation.wallet1_display ?? undefined,
           };
 
           if (
@@ -407,7 +407,7 @@ export default function WalletCheckerComponent(
     data: consolidationsResponse,
     status: consolidationsStatus,
     refetch: refetchConsolidations,
-  } = useQuery<WalletConsolidation[]>({
+  } = useQuery<ApiConsolidationRegistration[]>({
     queryKey: ["consolidations", submittedAddress],
     queryFn: async () => {
       try {
@@ -445,7 +445,7 @@ export default function WalletCheckerComponent(
     queryFn: async () => {
       try {
         const url = apiUrl(`/api/consolidations/${fetchedAddress}`);
-        const response: DBResponse<string> = await fetchUrl(url);
+        const response = await fetchUrl<ApiConsolidationWalletsPage>(url);
         const wallets = response.data;
 
         const mappedWallets: ConsolidatedWallet[] = [];

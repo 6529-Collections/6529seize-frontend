@@ -1,6 +1,8 @@
 "use client";
 
 import { QueryKey } from "@/components/react-query-wrapper/ReactQueryWrapper";
+import type { ApiConsolidationRegistrationsPage } from "@/generated/models/ApiConsolidationRegistrationsPage";
+import type { ApiConsolidationWalletsPage } from "@/generated/models/ApiConsolidationWalletsPage";
 import { apiUrl } from "@/services/api/api-endpoints";
 import { fetchUrl } from "@/services/6529api";
 import { useQueries, type UseQueryResult } from "@tanstack/react-query";
@@ -48,7 +50,9 @@ export function useConsolidationGroups(wallets: readonly string[]) {
       queryKey: [QueryKey.CONSOLIDATION_GROUP, wallet],
       queryFn: async () =>
         parseConsolidationGroup(
-          await fetchUrl(apiUrl(`/api/consolidations/${wallet}`))
+          await fetchUrl<ApiConsolidationWalletsPage>(
+            apiUrl(`/api/consolidations/${wallet}`)
+          )
         ),
       staleTime: GROUP_STALE_TIME_MS,
       refetchOnWindowFocus: false,
@@ -167,7 +171,7 @@ export function useConsolidationFreshLinks(
       queryKey: [QueryKey.CONSOLIDATION_REGISTRATIONS, wallet],
       queryFn: async () =>
         parseConsolidationRows(
-          await fetchUrl(
+          await fetchUrl<ApiConsolidationRegistrationsPage>(
             apiUrl(`/api/consolidations/${wallet}?show_incomplete=true`)
           )
         ),
