@@ -80,8 +80,7 @@ The Memes token distribution outputs.
   restores both preparation choices. Artist and team uploads are kept. If a
   background step is still running, retry the reset once the step finishes.
 - `Artist Airdrops` and `Team Airdrops`:
-  - each footer group provides upload, view, and CSV download controls for one
-    airdrop phase.
+  - each row has icons for **View** (eye), **Upload**, and **Download CSV**.
   - the row shows wallet and token counts from the current distribution overview.
   - choose a CSV file to fill **CSV rows**, or paste rows directly. Edit the
     rows before uploading. The file picker accepts `.csv`, `text/csv`, and
@@ -100,12 +99,12 @@ The Memes token distribution outputs.
 - `Distribution Photos`:
   - accepts `jpeg`, `jpg`, `png`, `gif`, `webp`.
   - max `500MB` per file.
-  - the gallery provides **Add photos** and **Replace all**. Use **Replace** or
-    **Remove** on an individual photo. **Save changes** applies the edited list
-    together. **Cancel** discards the edits.
+  - the row uses an **Upload** icon when empty and a **View** (eye) icon when
+    photos exist. In the gallery, use **Add photos**, **Replace all**, or
+    **Clear all**. The stacked icons on each thumbnail replace or remove that
+    photo. **Save changes** applies the edited list, including an empty list.
+    **Cancel** discards the edits.
   - newly added and replacement photos show a **New** label until saved.
-  - if you remove every photo from the draft, the footer shows **Keep at least
-    one photo** and disables **Save changes** until you add a photo.
   - selecting a thumbnail opens a larger preview with the full filename. The
     footer shows the file size for newly selected files and an external-link
     icon next to **Back to photos**.

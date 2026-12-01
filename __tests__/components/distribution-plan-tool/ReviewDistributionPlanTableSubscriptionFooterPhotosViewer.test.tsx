@@ -60,37 +60,44 @@ it("labels only the pending addition and saves it after the existing photo", asy
   expect(handleClose).toHaveBeenCalled();
 });
 
-it("allows a single replacement and only blocks saving an empty draft", async () => {
+it("allows a single replacement and saves an empty draft after removing it", async () => {
   const { onSave, user } = renderGallery();
   const file = new File(["replacement"], "replacement.png", {
     type: "image/png",
   });
-  const minimum = "Keep at least one photo.";
   const save = screen.getByRole("button", { name: "Save changes" });
 
-  expect(screen.queryByText(minimum)).not.toBeInTheDocument();
   await user.click(screen.getByRole("button", { name: "Replace all" }));
   await user.upload(screen.getByLabelText("Select photos"), file);
 
   expect(
     screen.getByRole("button", { name: "Preview replacement.png" })
   ).toHaveAccessibleDescription("New");
-  expect(screen.queryByText(minimum)).not.toBeInTheDocument();
   expect(save).toBeEnabled();
 
   await user.click(
     screen.getByRole("button", { name: "Remove replacement.png" })
   );
-  expect(screen.getByText(minimum)).toBeVisible();
+  expect(screen.getByText("0 photos")).toBeVisible();
   expect(screen.getByRole("button", { name: "Add photos" })).toHaveFocus();
-  expect(save).toBeDisabled();
+  expect(save).toBeEnabled();
   await user.click(save);
+  expect(onSave).toHaveBeenCalledWith([]);
+});
+
+it("stages clearing the gallery and leaves saved photos alone on cancel", async () => {
+  const { onSave, handleClose, user } = renderGallery();
+  await user.click(screen.getByRole("button", { name: "Clear all" }));
+  expect(screen.getByText("0 photos")).toBeVisible();
+  expect(
+    screen.queryByRole("button", { name: `Preview ${savedName}` })
+  ).not.toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Save changes" })).toBeEnabled();
   expect(onSave).not.toHaveBeenCalled();
 
-  await user.click(screen.getByRole("button", { name: "Add photos" }));
-  await user.upload(screen.getByLabelText("Select photos"), file);
-  expect(screen.queryByText(minimum)).not.toBeInTheDocument();
-  expect(save).toBeEnabled();
+  await user.click(screen.getByRole("button", { name: "Cancel" }));
+  expect(handleClose).toHaveBeenCalled();
+  expect(onSave).not.toHaveBeenCalled();
 });
 
 it("shows a pending file's size and the icon-only source link in the preview footer", async () => {
@@ -99,6 +106,9 @@ it("shows a pending file's size and the icon-only source link in the preview foo
     type: "image/png",
   });
 
+  expect(
+    screen.queryByRole("link", { name: /in new tab/ })
+  ).not.toBeInTheDocument();
   await user.click(screen.getByRole("button", { name: "Add photos" }));
   await user.upload(screen.getByLabelText("Select photos"), file);
   await user.click(screen.getByRole("button", { name: "Preview new.png" }));
@@ -110,11 +120,18 @@ it("shows a pending file's size and the icon-only source link in the preview foo
   expect(open).toHaveTextContent(/^$/);
   expect(open).toHaveAttribute("href", "blob:pending-photo");
   expect(open).toHaveAttribute("target", "_blank");
-  expect(open.nextElementSibling).toBe(back);
-  expect(screen.getByText("4.25 MB").nextElementSibling).toBe(back.parentElement);
+  expect(back.parentElement).toContainElement(open);
+  expect(screen.getByText("4.25 MB").nextElementSibling).toBe(
+    back.parentElement
+  );
 
   await user.click(back);
-  await user.click(screen.getByRole("button", { name: `Preview ${savedName}` }));
+  expect(
+    screen.queryByRole("link", { name: /in new tab/ })
+  ).not.toBeInTheDocument();
+  await user.click(
+    screen.getByRole("button", { name: `Preview ${savedName}` })
+  );
   expect(screen.queryByText("4.25 MB")).not.toBeInTheDocument();
   expect(
     screen.getByRole("link", {

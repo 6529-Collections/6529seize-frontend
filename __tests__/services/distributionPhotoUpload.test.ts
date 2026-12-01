@@ -66,22 +66,31 @@ it("removes a photo by saving the remaining URLs without uploading", async () =>
   });
 });
 
-it("leaves a changed gallery intact and rejects clearing a gallery", async () => {
-  jest.mocked(fetchAllPages).mockResolvedValueOnce(savedPhotos.toReversed());
-  await expect(
-    saveDistributionPhotos({
-      ...scope,
-      photos: [second],
-      expectedLinks: [first, second],
-    })
-  ).rejects.toBeInstanceOf(DistributionPhotosChangedError);
+it("saves an explicitly empty gallery without uploading", async () => {
+  jest.mocked(commonApiPost).mockResolvedValueOnce({ success: true });
   await expect(
     saveDistributionPhotos({
       ...scope,
       photos: [],
       expectedLinks: [first, second],
     })
-  ).rejects.toThrow("Cannot save an empty photo list");
+  ).resolves.toEqual([]);
+  expect(axios.put).not.toHaveBeenCalled();
+  expect(commonApiPost).toHaveBeenCalledWith({
+    endpoint: "distribution_photos/contract/581/complete",
+    body: { photos: [] },
+  });
+});
+
+it("leaves a changed gallery intact when clearing", async () => {
+  jest.mocked(fetchAllPages).mockResolvedValueOnce(savedPhotos.toReversed());
+  await expect(
+    saveDistributionPhotos({
+      ...scope,
+      photos: [],
+      expectedLinks: [first, second],
+    })
+  ).rejects.toBeInstanceOf(DistributionPhotosChangedError);
   expect(commonApiPost).not.toHaveBeenCalled();
 });
 

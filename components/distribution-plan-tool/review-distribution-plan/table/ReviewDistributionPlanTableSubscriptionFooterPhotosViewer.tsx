@@ -1,6 +1,8 @@
 "use client";
 
 import Button from "@/components/utils/button/Button";
+import { getButtonClasses } from "@/components/utils/button/buttonStyles";
+import DropActionTooltip from "@/components/waves/drops/DropActionTooltip";
 import { MEMES_CONTRACT } from "@/constants/constants";
 import type { DistributionPhoto } from "@/generated/models/DistributionPhoto";
 import { formatAddress } from "@/helpers/Helpers";
@@ -9,7 +11,11 @@ import { formatNumber } from "@/i18n/format";
 import type { SupportedLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/emma";
-import { ArrowTopRightOnSquareIcon } from "@heroicons/react/24/outline";
+import {
+  ArrowPathIcon,
+  ArrowTopRightOnSquareIcon,
+  TrashIcon,
+} from "@heroicons/react/24/outline";
 import Image from "next/image";
 import { type ChangeEvent, useEffect, useId, useRef, useState } from "react";
 import { formatAssetCount } from "./ReviewDistributionPlanTableSubscription.utils";
@@ -27,8 +33,7 @@ const imageTypes = new Set([
 ]);
 const bytesPerMegabyte = 1024 * 1024;
 const maxPhotoBytes = 500 * bytesPerMegabyte;
-const photoTileActionClasses =
-  "tw-min-h-7 tw-min-w-0 tw-px-1.5 tw-py-1 tw-text-xs !tw-font-medium tw-shadow-none [@media(pointer:coarse)]:tw-min-h-9";
+const photoTileActionClasses = "tw-size-8 [@media(pointer:coarse)]:tw-size-11";
 
 type GalleryPhoto = {
   key: string;
@@ -55,7 +60,6 @@ function canSaveGallery(
   gallery: readonly GalleryPhoto[],
   photos: readonly DistributionPhoto[]
 ): boolean {
-  if (gallery.length === 0) return false;
   return (
     gallery.length !== photos.length ||
     gallery.some(({ source }, index) => source !== photos[index]?.link)
@@ -100,7 +104,6 @@ export function DistributionPhotosViewerModal({
       source: link,
     }));
   const canSave = canSaveGallery(gallery, photos);
-  const isEmptyDraft = edits?.length === 0;
   const addingFirstPhotos = initialUpload && photos.length === 0;
   const title = t(
     locale,
@@ -180,6 +183,14 @@ export function DistributionPhotosViewerModal({
     if (gallery.length === 1) addPhotosRef.current?.focus();
   };
 
+  const clearPhotos = () => {
+    if (isSaving) return;
+    gallery.forEach(releasePreview);
+    setFileError(null);
+    setEdits([]);
+    addPhotosRef.current?.focus();
+  };
+
   const closePreview = () => {
     const target = expanded ? pickerId + expanded.key : null;
     setExpanded(null);
@@ -228,32 +239,24 @@ export function DistributionPhotosViewerModal({
           />
         ) : (
           ready && (
-            <>
-              <output className="tw-m-0 tw-me-auto tw-text-sm tw-text-iron-400">
-                {isEmptyDraft && t(locale, "emma.review.keepOnePhoto")}
-              </output>
-              <div className="tw-ms-auto tw-flex tw-flex-wrap tw-justify-end tw-gap-2">
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  disabled={isSaving}
-                  onClick={handleClose}
-                >
-                  {t(locale, "emma.review.cancel")}
-                </Button>
-                <Button
-                  size="sm"
-                  loading={isSaving}
-                  disabled={!canSave}
-                  onClick={save}
-                >
-                  {t(
-                    locale,
-                    isSaving ? "emma.review.savingPhotos" : saveAction
-                  )}
-                </Button>
-              </div>
-            </>
+            <div className="tw-ms-auto tw-flex tw-flex-wrap tw-justify-end tw-gap-2">
+              <Button
+                size="sm"
+                variant="ghost"
+                disabled={isSaving}
+                onClick={handleClose}
+              >
+                {t(locale, "emma.review.cancel")}
+              </Button>
+              <Button
+                size="sm"
+                loading={isSaving}
+                disabled={!canSave}
+                onClick={save}
+              >
+                {t(locale, isSaving ? "emma.review.savingPhotos" : saveAction)}
+              </Button>
+            </div>
           )
         )
       }
@@ -299,14 +302,24 @@ export function DistributionPhotosViewerModal({
                     {t(locale, "emma.review.addPhotos")}
                   </Button>
                   {gallery.length > 0 && (
-                    <Button
-                      size="sm"
-                      variant="secondary"
-                      disabled={isSaving}
-                      onClick={() => openPicker({ kind: "replaceAll" })}
-                    >
-                      {t(locale, "emma.review.replaceAllPhotos")}
-                    </Button>
+                    <>
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        disabled={isSaving}
+                        onClick={() => openPicker({ kind: "replaceAll" })}
+                      >
+                        {t(locale, "emma.review.replaceAllPhotos")}
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="destructiveOutline"
+                        disabled={isSaving}
+                        onClick={clearPhotos}
+                      >
+                        {t(locale, "emma.review.clearAllPhotos")}
+                      </Button>
+                    </>
                   )}
                 </div>
               </div>
@@ -319,11 +332,9 @@ export function DistributionPhotosViewerModal({
                 onChange={handleFiles}
               />
               {gallery.length === 0 ? (
-                !isEmptyDraft && (
-                  <p className="tw-m-0 tw-text-sm tw-text-iron-400">
-                    {t(locale, "emma.review.emptyPhotos")}
-                  </p>
-                )
+                <p className="tw-m-0 tw-text-sm tw-text-iron-400">
+                  {t(locale, "emma.review.emptyPhotos")}
+                </p>
               ) : (
                 <div className="tw-grid tw-grid-cols-1 tw-gap-3 min-[400px]:tw-grid-cols-2 sm:tw-grid-cols-3">
                   {gallery.map((photo) => (
@@ -377,10 +388,27 @@ function PhotoPreviewFooter({
         </span>
       )}
       <div className="tw-ms-auto tw-flex tw-items-center tw-gap-2">
-        <PhotoSourceLink
-          link={photo.link}
-          label={t(locale, "emma.review.openPhoto", { name: photo.name })}
-        />
+        <DropActionTooltip content={t(locale, "emma.review.openInNewTab")}>
+          <a
+            href={photo.link}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={t(locale, "emma.review.openPhoto", {
+              name: photo.name,
+            })}
+            className={getButtonClasses({
+              variant: "secondary",
+              size: null,
+              className:
+                "tw-size-9 tw-no-underline hover:tw-no-underline focus:tw-no-underline",
+            })}
+          >
+            <ArrowTopRightOnSquareIcon
+              className="tw-size-4"
+              aria-hidden="true"
+            />
+          </a>
+        </DropActionTooltip>
         <Button size="sm" variant="secondary" onClick={onBack}>
           {t(locale, "emma.review.returnToPhotos")}
         </Button>
@@ -420,7 +448,7 @@ function PhotoTile({
           onClick={onPreview}
           aria-label={t(locale, "emma.review.previewPhoto", { name })}
           aria-describedby={isNew ? newLabelId : undefined}
-          className="tw-relative tw-block tw-aspect-[4/3] tw-w-full tw-cursor-zoom-in tw-overflow-hidden tw-rounded-lg tw-border tw-border-solid tw-border-white/10 tw-bg-iron-900 tw-p-0 focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400"
+          className="tw-relative tw-block tw-aspect-[4/3] tw-w-full tw-cursor-zoom-in tw-overflow-hidden tw-rounded-lg tw-border tw-border-solid tw-border-white/10 tw-bg-iron-900 tw-p-0 focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400 [@media(pointer:coarse)]:tw-min-h-36"
         >
           <Image
             src={photo.link}
@@ -431,20 +459,46 @@ function PhotoTile({
             className="tw-object-contain"
           />
         </button>
-        {isNew ? (
+        {isNew && (
           <span
             id={newLabelId}
             className="tw-pointer-events-none tw-absolute tw-start-2 tw-top-2 tw-rounded-full tw-bg-primary-600 tw-px-2 tw-py-0.5 tw-text-[11px] tw-font-semibold tw-leading-4 tw-text-white"
           >
             {t(locale, "emma.review.newPhoto")}
           </span>
-        ) : (
-          <PhotoSourceLink
-            link={photo.link}
-            label={t(locale, "emma.review.openPhoto", { name })}
-            className="tw-absolute tw-right-2 tw-top-2"
-          />
         )}
+        <div className="tw-absolute tw-bottom-2 tw-start-2 tw-grid tw-gap-1">
+          <DropActionTooltip
+            content={t(locale, "emma.review.replacePhoto")}
+            disabled={isSaving}
+          >
+            <Button
+              size={null}
+              variant="tertiaryStrong"
+              className={photoTileActionClasses}
+              disabled={isSaving}
+              aria-label={t(locale, "emma.review.replaceNamedPhoto", { name })}
+              onClick={onReplace}
+            >
+              <ArrowPathIcon className="tw-size-4" aria-hidden="true" />
+            </Button>
+          </DropActionTooltip>
+          <DropActionTooltip
+            content={t(locale, "emma.review.removePhoto")}
+            disabled={isSaving}
+          >
+            <Button
+              size={null}
+              variant="tertiaryStrong"
+              className={photoTileActionClasses}
+              disabled={isSaving}
+              aria-label={t(locale, "emma.review.removeNamedPhoto", { name })}
+              onClick={onRemove}
+            >
+              <TrashIcon className="tw-size-4" aria-hidden="true" />
+            </Button>
+          </DropActionTooltip>
+        </div>
       </div>
       <p
         aria-hidden="true"
@@ -457,53 +511,6 @@ function PhotoTile({
           {filenameCharacters.slice(-12).join("")}
         </span>
       </p>
-      <div className="tw-grid tw-grid-cols-2 tw-gap-1.5">
-        <Button
-          size={null}
-          variant="tertiaryOutline"
-          className={photoTileActionClasses}
-          disabled={isSaving}
-          aria-label={t(locale, "emma.review.replaceNamedPhoto", { name })}
-          onClick={onReplace}
-        >
-          {t(locale, "emma.review.replacePhoto")}
-        </Button>
-        <Button
-          size={null}
-          variant="tertiaryOutline"
-          className={photoTileActionClasses}
-          disabled={isSaving}
-          aria-label={t(locale, "emma.review.removeNamedPhoto", { name })}
-          onClick={onRemove}
-        >
-          {t(locale, "emma.review.removePhoto")}
-        </Button>
-      </div>
     </div>
-  );
-}
-
-function PhotoSourceLink({
-  link,
-  label,
-  className = "",
-}: Readonly<{
-  link: string;
-  label: string;
-  className?: string;
-}>) {
-  return (
-    <a
-      href={link}
-      target="_blank"
-      rel="noopener noreferrer"
-      aria-label={label}
-      className={
-        "tw-inline-flex tw-size-8 tw-items-center tw-justify-center tw-rounded-md tw-bg-iron-900/90 tw-text-iron-100 tw-no-underline hover:tw-bg-iron-800 focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400 " +
-        className
-      }
-    >
-      <ArrowTopRightOnSquareIcon className="tw-size-4" aria-hidden="true" />
-    </a>
   );
 }
