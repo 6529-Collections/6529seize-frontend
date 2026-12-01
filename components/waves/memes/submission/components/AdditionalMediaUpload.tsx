@@ -2,9 +2,12 @@
 
 import { PlusIcon } from "@heroicons/react/24/outline";
 import Image from "next/image";
-import { isVideoUrl } from "@/helpers/video.helpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
+import {
+  getContentType,
+  getContentTypeFromExtension,
+} from "@/services/uploads/mediaUploadMimeType";
 import type { ChangeEvent, FC, RefObject } from "react";
 import { memo, useCallback, useEffect, useMemo, useRef } from "react";
 import SeizeVideoPlayer from "@/components/drops/view/item/content/media/SeizeVideoPlayer";
@@ -143,12 +146,10 @@ const AdditionalMediaUpload: FC<AdditionalMediaUploadProps> = ({
     videoOnly: boolean,
     labels: { readonly preview: string; readonly remove: string }
   ) => {
-    const mediaType = item.file?.type;
-    const isVideo =
-      videoOnly ||
-      (mediaType
-        ? mediaType.startsWith("video/")
-        : isVideoUrl(item.file?.name ?? item.previewUrl));
+    const mediaType = item.file
+      ? getContentType(item.file)
+      : getContentTypeFromExtension(item.previewUrl.split(/[?#]/, 1)[0] ?? "");
+    const isVideo = videoOnly || mediaType.startsWith("video/");
     const previewClassName = `tw-w-full tw-h-full tw-object-cover ${
       item.status === "uploading" ? "tw-opacity-50" : ""
     }`;
