@@ -269,6 +269,7 @@ describe("AdditionalInfoStep", () => {
       expect(submit).toBeEnabled();
       expect(screen.queryByText(UPLOADS_IN_PROGRESS)).not.toBeInTheDocument();
     });
+
     const deferUploads = () => {
       const pending: Array<{
         resolve: (url: string) => void;
@@ -370,6 +371,88 @@ describe("AdditionalInfoStep", () => {
         pending[0]!.resolve("https://cdn.example/preview.png");
       });
       expect(submit).toBeEnabled();
+    });
+    it("writes nothing after the step unmounts mid-upload", async () => {
+      const user = userEvent.setup();
+      const pending = deferUploads();
+      const onSupportingMediaChange = jest.fn();
+      const consoleError = jest
+        .spyOn(console, "error")
+        .mockImplementation(() => {});
+      const { container, unmount } = render(
+        <AdditionalInfoStep
+          {...baseProps}
+          onSupportingMediaChange={onSupportingMediaChange}
+        />
+      );
+
+      await user.upload(
+        fileInputs(container)[0]!,
+        new File(["a"], "one.png", { type: "image/png" })
+      );
+      expect(
+        screen.getByRole("button", { name: "Submit Artwork" })
+      ).toBeDisabled();
+      unmount();
+
+      await act(async () => {
+        pending[0]!.resolve("https://cdn.example/one.png");
+      });
+      expect(onSupportingMediaChange).not.toHaveBeenCalledWith([
+        "https://cdn.example/one.png",
+      ]);
+      expect(consoleError).not.toHaveBeenCalled();
+      consoleError.mockRestore();
+    });
+
+    it("also waits for the promo video upload", async () => {
+      const user = userEvent.setup();
+      const pending = deferUploads();
+      const { container } = render(
+        <AdditionalInfoStep
+          {...baseProps}
+          requiresPreviewImage
+          requiresPromoVideoOption
+          previewRequiredMediaType="HTML"
+          previewImage="https://cdn.example/existing-preview.png"
+        />
+      );
+      // Sections render in order: preview, promo video, supporting media.
+      const promoInput = fileInputs(container)[1]!;
+      expect(promoInput).toHaveAttribute("accept", "video/*");
+
+      await user.upload(
+        promoInput,
+        new File(["v"], "promo.mp4", { type: "video/mp4" })
+      );
+      const preview = screen.getByRole("button", { name: "Preview" });
+      const submit = screen.getByRole("button", { name: "Submit Artwork" });
+      expect(preview).toBeDisabled();
+      expect(submit).toBeDisabled();
+
+      await act(async () => {
+        pending[0]!.resolve("https://cdn.example/promo.mp4");
+      });
+      expect(preview).toBeEnabled();
+      expect(submit).toBeEnabled();
+    });
+
+    it("shows the wait note only when the primary action is Submit", async () => {
+      const user = userEvent.setup();
+      deferUploads();
+      const { container } = render(
+        <AdditionalInfoStep
+          {...baseProps}
+          identity={{ ...baseProps.identity, status: "needs-auth" }}
+        />
+      );
+
+      await user.upload(
+        fileInputs(container)[0]!,
+        new File(["a"], "one.png", { type: "image/png" })
+      );
+      expect(screen.getByRole("button", { name: "Preview" })).toBeDisabled();
+      expect(screen.queryByText(UPLOADS_IN_PROGRESS)).not.toBeInTheDocument();
     });
   });
 });

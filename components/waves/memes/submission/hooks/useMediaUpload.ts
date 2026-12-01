@@ -34,17 +34,28 @@ interface UseMediaUploadReturn {
 }
 
 /**
+ * Items a hook starts with. Saved uploads (for example from a restored draft)
+ * belong here so React state and the item mirror start from the same list.
+ */
+const createInitialItems = (): MediaUploadItem[] => [];
+
+/**
  * Hook for managing multiple media file uploads
  */
 export function useMediaUpload(
   maxFiles: number = 4,
   { onUploadingChange }: UseMediaUploadOptions = {}
 ): UseMediaUploadReturn {
-  const [items, setItems] = useState<MediaUploadItem[]>([]);
+  const [items, setItems] = useState<MediaUploadItem[]>(createInitialItems);
   // Mirrors `items` so handlers can derive the uploading flag from the list
-  // they just produced, without an effect.
-  const itemsRef = useRef<MediaUploadItem[]>([]);
+  // they just produced, without an effect. Seeded from the initial state so
+  // the two never diverge.
+  const itemsRef = useRef<MediaUploadItem[]>(items);
   const isUploadingRef = useRef(false);
+  // The callback that last heard "uploading", so unmounting can release it.
+  const reportedUploadingToRef = useRef<
+    ((isUploading: boolean) => void) | null
+  >(null);
   const disposedRef = useRef(false);
   const previewUrlsRef = useRef<Set<string>>(new Set());
 
@@ -57,6 +68,7 @@ export function useMediaUpload(
       const nextIsUploading = next.some((i) => i.status === "uploading");
       if (nextIsUploading !== isUploadingRef.current) {
         isUploadingRef.current = nextIsUploading;
+        reportedUploadingToRef.current = onUploadingChange ?? null;
         onUploadingChange?.(nextIsUploading);
       }
     },
@@ -69,6 +81,12 @@ export function useMediaUpload(
     disposedRef.current = false;
     return () => {
       disposedRef.current = true;
+      // Uploads still running can no longer reach the caller, so never leave
+      // it blocked on them.
+      if (isUploadingRef.current) {
+        isUploadingRef.current = false;
+        reportedUploadingToRef.current?.(false);
+      }
       previewUrls.forEach((url) => {
         URL.revokeObjectURL(url);
       });

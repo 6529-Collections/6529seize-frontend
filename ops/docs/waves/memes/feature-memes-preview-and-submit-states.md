@@ -122,8 +122,8 @@ these can differ between wallets.
   metadata value exceeds `5000` characters.
 - `Preview` and `Submit Artwork` also stay disabled while any supporting media,
   preview image, or promo video file is still uploading, with a note asking the
-  user to wait. Files upload one at a time, and only finished uploads are
-  included in the submission.
+  user to wait when `Submit Artwork` is available. Files in each section upload
+  one at a time, and only finished uploads are included in the submission.
 - `Back to Edit` returns to the same draft values.
 - Selected image uploads appear in the preview cards before upload or signing.
 - Preview uses temporary drop values (ID/score/rater data) for layout checks.

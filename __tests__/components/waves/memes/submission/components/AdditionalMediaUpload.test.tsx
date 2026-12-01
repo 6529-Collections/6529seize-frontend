@@ -1,7 +1,13 @@
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
+import { useState } from "react";
 import userEvent from "@testing-library/user-event";
 import AdditionalMediaUpload from "@/components/waves/memes/submission/components/AdditionalMediaUpload";
 import type { MetadataValueLengthStatus } from "@/components/waves/memes/submission/utils/submissionMetadata";
+import { multiPartUpload } from "@/components/waves/create-wave/services/multiPartUpload";
+
+jest.mock("@/components/waves/create-wave/services/multiPartUpload", () => ({
+  multiPartUpload: jest.fn(),
+}));
 
 describe("AdditionalMediaUpload", () => {
   const defaultProps = {
@@ -115,5 +121,66 @@ describe("AdditionalMediaUpload", () => {
     );
 
     expect(screen.getByText("4700/5000 characters.")).toBeInTheDocument();
+  });
+
+  it("clears the parent's uploading flag when the section unmounts mid-upload", async () => {
+    const originalCreateObjectURL = URL.createObjectURL;
+    const originalRevokeObjectURL = URL.revokeObjectURL;
+    URL.createObjectURL = jest.fn(() => "blob:preview");
+    URL.revokeObjectURL = jest.fn();
+    let resolveUpload: (url: string) => void = () => {};
+    jest.mocked(multiPartUpload).mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          resolveUpload = (url) => resolve({ url, mime_type: "image/png" });
+        })
+    );
+    const onSupportingMediaChange = jest.fn();
+
+    function Host() {
+      const [showUploader, setShowUploader] = useState(true);
+      const [uploading, setUploading] = useState(false);
+      return (
+        <>
+          <span data-testid="uploading">{String(uploading)}</span>
+          <button type="button" onClick={() => setShowUploader(false)}>
+            Hide uploader
+          </button>
+          {showUploader && (
+            <AdditionalMediaUpload
+              {...defaultProps}
+              onSupportingMediaChange={onSupportingMediaChange}
+              onUploadsInProgressChange={setUploading}
+            />
+          )}
+        </>
+      );
+    }
+
+    try {
+      const user = userEvent.setup();
+      const { container } = render(<Host />);
+      const input =
+        container.querySelector<HTMLInputElement>('input[type="file"]');
+      await user.upload(
+        input!,
+        new File(["a"], "one.png", { type: "image/png" })
+      );
+      expect(screen.getByTestId("uploading")).toHaveTextContent("true");
+
+      await user.click(screen.getByRole("button", { name: "Hide uploader" }));
+      expect(screen.getByTestId("uploading")).toHaveTextContent("false");
+
+      await act(async () => {
+        resolveUpload("https://cdn.example/one.png");
+      });
+      expect(screen.getByTestId("uploading")).toHaveTextContent("false");
+      expect(onSupportingMediaChange).not.toHaveBeenCalledWith([
+        "https://cdn.example/one.png",
+      ]);
+    } finally {
+      URL.createObjectURL = originalCreateObjectURL;
+      URL.revokeObjectURL = originalRevokeObjectURL;
+    }
   });
 });

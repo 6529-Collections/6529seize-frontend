@@ -67,9 +67,10 @@ const AdditionalMediaUpload: FC<AdditionalMediaUploadProps> = ({
   const previewInputRef = useRef<HTMLInputElement>(null);
   const promoVideoInputRef = useRef<HTMLInputElement>(null);
 
-  // Files upload one at a time and only finished uploads reach the form, so
-  // the parent blocks preview and submit while any section has an item with
-  // status "uploading". Each hook reports changes from its own item list.
+  // Files in each section upload one at a time and only finished uploads
+  // reach the form, so the parent blocks preview and submit while any section
+  // has an item with status "uploading". Each hook reports changes from its
+  // own item list, and releases the flag if it unmounts mid-upload.
   const sectionsUploadingRef = useRef({
     media: false,
     preview: false,
