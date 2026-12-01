@@ -1,11 +1,5 @@
-import {
-  createPublicClient,
-  http,
-  keccak256,
-  type Address,
-  type Hex,
-  type PublicClient,
-} from "viem";
+import { createServerPublicClient } from "@/lib/ethereum/serverPublicClient";
+import { keccak256, type Address, type Hex, type PublicClient } from "viem";
 import { sepolia } from "viem/chains";
 import { PROVENANCE_REGISTRY_READ_ABI as abi } from "./abi";
 import {
@@ -163,16 +157,15 @@ function createOnchainMuseumClient(
   counter: Counter,
   rpcUrl: string = ONCHAIN_MUSEUM_SOURCE.rpcUrl
 ): PublicClient {
-  return createPublicClient({
+  return createServerPublicClient({
     chain: sepolia,
-    transport: http(rpcUrl, {
-      retryCount: RPC_RETRIES,
-      retryDelay: 250,
-      timeout: RPC_TIMEOUT_MS,
-      onFetchRequest: (request, init) => {
-        countRequest(counter, init.body ?? request.body);
-      },
-    }),
+    rpcUrl,
+    retryCount: RPC_RETRIES,
+    retryDelay: 250,
+    timeoutMs: RPC_TIMEOUT_MS,
+    onFetchRequest: (request, init) => {
+      countRequest(counter, init.body ?? request.body);
+    },
   }) as PublicClient;
 }
 

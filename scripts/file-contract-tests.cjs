@@ -9,6 +9,40 @@ const fs = require("node:fs");
 // deployment/agent-file contract lanes continue to own their selected suites.
 const CONTRACTS = [
   {
+    test: "__tests__/ops/cloudfrontPageCacheContract.test.ts",
+    inputs: [
+      /^(?:app|components|config|contexts|helpers|hooks|lib|services|utils)\/.*\.tsx?$/u,
+      /^(?:proxy|instrumentation)\.ts$/u,
+      /^ops\/cloudfront\/frontend-html\/.*\.json$/u,
+      /^ops\/docs\/developer\/cloudfront-page-cache\.md$/u,
+    ],
+  },
+  {
+    test: "__tests__/i18n/messageNamespaces.test.ts",
+    inputs: [
+      /^(?:abis|app|components|config|constants|contexts|entities|errors|helpers|hooks|i18n|lib|services|shared|types|utils|wagmiConfig)\/.*\.tsx?$/u,
+      /^i18n\/.*\.json$/u,
+    ],
+  },
+  {
+    test: "__tests__/lib/proxy/publicPaths.test.ts",
+    inputs: [
+      /^(?:public|app)\//u,
+      /^lib\/proxy\/publicPaths\.ts$/u,
+      /^components\/version-update\/versionReloadImage\.ts$/u,
+    ],
+  },
+  {
+    test: "__tests__/scripts/collect-browser-ci.test.ts",
+    inputs: [/^\.github\/workflows\/app-pr-ci\.yml$/u],
+  },
+  {
+    test: "__tests__/lib/ethereum/serverPublicClient.test.ts",
+    inputs: [
+      /^(?:app|components|config|contexts|helpers|hooks|lib|services|utils|store|wagmiConfig)\/.*\.tsx?$/u,
+    ],
+  },
+  {
     test: "__tests__/scripts/device-farm-workflow.test.ts",
     inputs: [/^\.github\/workflows\/device-farm-qa\.yml$/u],
   },

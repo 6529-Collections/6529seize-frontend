@@ -9,6 +9,7 @@ jest.mock("undici", () => ({
 
 import fs from "node:fs";
 import path from "node:path";
+import ts from "typescript";
 import { lookup } from "node:dns/promises";
 import type { LookupAddress, LookupAllOptions } from "node:dns";
 import type { CcipRequestParameters, Hex } from "viem";
@@ -72,6 +73,37 @@ describe("createServerPublicClient", () => {
       expect.objectContaining({ retryCount: 0, timeout: 2_500 })
     );
     expect(getCcipRequest(client)).toBe(request);
+  });
+
+  it("preserves RPC retries and request accounting without changing the guarded gateway", async () => {
+    const onFetchRequest = jest.fn();
+    const fetch = jest
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValue(
+        jsonResponse({ jsonrpc: "2.0", id: 1, result: "0xaa36a7" })
+      );
+    try {
+      const client = createServerPublicClient({
+        chain: sepolia,
+        rpcUrl: "https://rpc.example.test",
+        timeoutMs: 15_000,
+        retryCount: 4,
+        retryDelay: 250,
+        onFetchRequest,
+      });
+      expect(client.transport).toEqual(
+        expect.objectContaining({
+          retryCount: 4,
+          retryDelay: 250,
+          timeout: 15_000,
+        })
+      );
+      expect(getCcipRequest(client)).toBe(request);
+      await expect(client.getChainId()).resolves.toBe(sepolia.id);
+      expect(onFetchRequest).toHaveBeenCalledTimes(1);
+    } finally {
+      fetch.mockRestore();
+    }
   });
 
   it("POSTs to gateways without a {data} template and reads JSON data", async () => {
@@ -222,7 +254,21 @@ describe("createServerPublicClient", () => {
 
 describe("server-side viem clients", () => {
   const projectRoot = path.resolve(__dirname, "../../..");
-  const SERVER_SOURCE_ROOTS = ["app", "lib", "services", "helpers", "utils"];
+  const SERVER_SOURCE_ROOTS = [
+    "app",
+    "components",
+    "config",
+    "contexts",
+    "helpers",
+    "hooks",
+    "lib",
+    "services",
+    "utils",
+    "wagmiConfig",
+  ];
+  const BROWSER_CLIENT = "lib/provenance-governance/browserClient.ts";
+  const VENDORED_CLIENT = "lib/provenance-core/client.ts";
+  const VENDORED_BARREL = "lib/provenance-core/index.ts";
   const FACTORY_FILE = "lib/ethereum/serverPublicClient.ts";
 
   function listSourceFiles(directory: string): string[] {
@@ -241,6 +287,7 @@ describe("server-side viem clients", () => {
     const offenders = SERVER_SOURCE_ROOTS.flatMap(listSourceFiles).filter(
       (file) =>
         file !== FACTORY_FILE &&
+        file !== VENDORED_CLIENT &&
         /\bcreatePublicClient\s*\(|\.getEnsAvatar\s*\(/.test(
           fs.readFileSync(path.join(projectRoot, file), "utf8")
         )
@@ -248,6 +295,43 @@ describe("server-side viem clients", () => {
 
     expect(offenders).toEqual([]);
   });
+
+  it("confines the unchanged provenance client to an enforced browser boundary", () => {
+    const browserSource = fs.readFileSync(
+      path.join(projectRoot, BROWSER_CLIENT),
+      "utf8"
+    );
+    expect(browserSource).toMatch(/^import ["']client-only["'];/u);
+    const offenders: string[] = [];
+    for (const file of SERVER_SOURCE_ROOTS.flatMap(listSourceFiles)) {
+      const source = fs.readFileSync(path.join(projectRoot, file), "utf8");
+      const imports = ts.preProcessFile(source, true, true).importedFiles;
+      for (const { fileName } of imports) {
+        const target = resolveLocalImport(file, fileName);
+        if (
+          target === "lib/provenance-core" ||
+          target === VENDORED_BARREL ||
+          (target === VENDORED_CLIENT &&
+            file !== BROWSER_CLIENT &&
+            file !== VENDORED_BARREL)
+        ) {
+          offenders.push(file);
+        }
+      }
+    }
+    expect(offenders).toEqual([]);
+  });
+
+  function resolveLocalImport(file: string, specifier: string): string {
+    const target = specifier.startsWith("@/")
+      ? specifier.slice(2)
+      : path.posix.normalize(
+          path.posix.join(path.posix.dirname(file), specifier)
+        );
+    return target.endsWith(".ts") || target === "lib/provenance-core"
+      ? target
+      : `${target}.ts`;
+  }
 
   it("covers the Etherscan preview and ENS clients", () => {
     process.env["ETHEREUM_RPC_URL"] = "https://eth-mainnet.example.test/v2/k";
