@@ -3,6 +3,7 @@ import { areEqualAddresses } from "@/helpers/Helpers";
 import { formatInteger, selectPluralCategory } from "@/i18n/format";
 import type { SupportedLocale } from "@/i18n/locales";
 import { t, type MessageKey } from "@/i18n/messages";
+import "@/i18n/namespaces/emma";
 
 export const isSubscriptionsAdmin = (
   connectedProfile: ApiIdentity | null,
