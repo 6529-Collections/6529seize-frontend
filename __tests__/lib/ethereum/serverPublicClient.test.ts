@@ -225,14 +225,14 @@ describe("server-side viem clients", () => {
   const SERVER_SOURCE_ROOTS = ["app", "lib", "services", "helpers", "utils"];
   const FACTORY_FILE = "lib/ethereum/serverPublicClient.ts";
   /**
-   * The only files that may create a viem client outside the factory: shared
-   * code that also runs in the visitor's browser, where the factory's
-   * server-only gateway guard can't go. Each must turn CCIP-Read off in every
-   * client it creates, so it never fetches a gateway at all. Any other file
-   * goes through the factory and its DNS and IP checks, CCIP-Read off or not.
+   * The only files that may create a viem client outside the factory: code
+   * that runs in the visitor's browser, where the factory's server-only
+   * gateway guard can't go. Each must turn CCIP-Read off in every client it
+   * creates, so it never fetches a gateway at all. Any other file goes through
+   * the factory and its DNS and IP checks, CCIP-Read off or not.
    */
   const BROWSER_SAFE_CLIENT_FILES: ReadonlySet<string> = new Set([
-    // Also verifies the Museum in the visitor's browser.
+    // Runs on the server and verifies the Museum in the visitor's browser.
     "lib/museum/onchain/registry.ts",
     // Used only by the governance console, in the browser.
     "lib/provenance-core/client.ts",
@@ -241,27 +241,30 @@ describe("server-side viem clients", () => {
   const CCIP_READ_ON = "creates a client with CCIP-Read on";
   const RESOLVES_AVATARS = "resolves avatars with viem";
 
-  /** The argument text of every `createPublicClient(...)` call in a source. */
+  /** The source with comments and string contents blanked, offsets kept. */
+  const codeOnly = (source: string): string =>
+    source.replace(
+      /\/\*[\s\S]*?\*\/|\/\/[^\n]*|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`(?:\\.|[^`\\])*`/g,
+      (match) => match.replace(/[^\n]/g, " ")
+    );
+
+  /**
+   * The argument code of every `createPublicClient(...)` call in a source.
+   * Calls are found in the raw text, so a commented-out call still counts;
+   * their arguments are read without comments or strings, so an option only
+   * counts when it is code.
+   */
   function createPublicClientArguments(source: string): string[] {
+    const code = codeOnly(source);
     return Array.from(source.matchAll(/\bcreatePublicClient\s*\(/g), (call) => {
       const open = call.index + call[0].length;
       let depth = 1;
-      let quote: string | null = null;
       let end = open;
-      for (; end < source.length && depth > 0; end++) {
-        const char = source[end];
-        if (quote !== null) {
-          if (char === "\\") end++;
-          else if (char === quote) quote = null;
-        } else if (char === '"' || char === "'" || char === "`") {
-          quote = char;
-        } else if (char === "(") {
-          depth++;
-        } else if (char === ")") {
-          depth--;
-        }
+      for (; end < code.length && depth > 0; end++) {
+        if (code[end] === "(") depth++;
+        else if (code[end] === ")") depth--;
       }
-      return source.slice(open, end - 1);
+      return code.slice(open, end - 1);
     });
   }
 
@@ -332,6 +335,26 @@ describe("server-side viem clients", () => {
     // Only the call's own arguments count, not a ccipRead elsewhere.
     expect(
       clientOffence(listed, `const options = { ccipRead: false };\n${on}`)
+    ).toBe(CCIP_READ_ON);
+    // Only code counts: not a commented-out option, not text in a string,
+    // and an apostrophe in a comment doesn't reach into a later call.
+    expect(
+      clientOffence(
+        listed,
+        "createPublicClient({\n  chain,\n  // ccipRead: false,\n  transport: http(url),\n})"
+      )
+    ).toBe(CCIP_READ_ON);
+    expect(
+      clientOffence(
+        listed,
+        'createPublicClient({ chain, label: "ccipRead: false" })'
+      )
+    ).toBe(CCIP_READ_ON);
+    expect(
+      clientOffence(
+        listed,
+        `createPublicClient({\n  // the visitor's browser\n  chain,\n})\n${off}`
+      )
     ).toBe(CCIP_READ_ON);
     // The avatar ban holds for listed files too.
     expect(clientOffence(listed, `${off}\nclient.getEnsAvatar({ name })`)).toBe(
