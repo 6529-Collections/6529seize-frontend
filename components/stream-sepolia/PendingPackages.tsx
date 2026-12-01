@@ -240,6 +240,13 @@ export function ConsentRequests({ viewer }: { readonly viewer: Address }) {
     queryFn: () => findConsentRequests(viewer),
     refetchInterval: 30_000,
   });
+  if (requests.isError && !requests.data) {
+    return (
+      <p role="alert" className="tw-m-0 tw-text-sm tw-text-red">
+        {t(locale, "streamSepolia.pending.consentLoadError")}
+      </p>
+    );
+  }
   if (!requests.data || requests.data.length === 0) return null;
   return (
     <section aria-labelledby="stream-consent-requests" className="tw-flex tw-flex-col tw-gap-3">

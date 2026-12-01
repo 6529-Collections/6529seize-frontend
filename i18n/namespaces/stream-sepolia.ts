@@ -722,6 +722,7 @@ export const STREAM_SEPOLIA_MESSAGES = registerSourceMessages({
   "streamSepolia.pending.consentTitle": "Works waiting for your consent",
   "streamSepolia.pending.consentHelp": "An artist credits you on a work in their own contract. Check the work, your share, the royalty on resales and the contract; your wallet then signs that you consent to this work at that royalty rate in that contract. A consent does not expire and cannot be withdrawn from these pages. The sale can start only after every collaborator consents.",
   "streamSepolia.pending.consent": "Review and consent",
+  "streamSepolia.pending.consentLoadError": "Works waiting for your consent could not be checked just now. Reload the page to try again.",
   "streamSepolia.pending.royalty": "Royalty on resales",
   "streamSepolia.pending.contract": "Contract",
   "streamSepolia.pending.step.consent": "Sign your consent and pass it on",
