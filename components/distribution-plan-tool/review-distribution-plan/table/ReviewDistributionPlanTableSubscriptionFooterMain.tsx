@@ -10,8 +10,6 @@ import type { DistributionPhoto } from "@/generated/models/DistributionPhoto";
 import type { PhaseAirdrop } from "@/generated/models/PhaseAirdrop";
 import { formatAddress } from "@/helpers/Helpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
-import { formatInteger, selectPluralCategory } from "@/i18n/format";
-import type { SupportedLocale } from "@/i18n/locales";
 import { t, type MessageKey } from "@/i18n/messages";
 import "@/i18n/namespaces/drop-forge";
 import "@/i18n/namespaces/emma";
@@ -19,6 +17,7 @@ import { faDownload, faUpload } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
   CheckCircleIcon,
+  EyeIcon,
   InformationCircleIcon,
   XCircleIcon,
 } from "@heroicons/react/24/outline";
@@ -52,7 +51,10 @@ import {
   type GithubUploadResult,
 } from "./ReviewDistributionPlanTableSubscriptionFooterGithubUploadModal";
 import { DistributionPhotosViewerModal } from "./ReviewDistributionPlanTableSubscriptionFooterPhotosViewer";
-import { UploadDistributionPhotosModal } from "./ReviewDistributionPlanTableSubscriptionFooterUploadPhotos";
+import {
+  formatAirdropCounts,
+  formatAssetCount,
+} from "./ReviewDistributionPlanTableSubscription.utils";
 
 function getPublishBlockReason(
   overview: DistributionOverview | null
@@ -231,21 +233,6 @@ function AssetRow({
   );
 }
 
-function formatAssetCount(
-  locale: SupportedLocale,
-  one: MessageKey,
-  other: MessageKey,
-  count: number
-): string {
-  return t(
-    locale,
-    selectPluralCategory(locale, count) === "one" ? one : other,
-    {
-      count: formatInteger(locale, count),
-    }
-  );
-}
-
 function AirdropAssetRow({
   phase,
   overview,
@@ -290,20 +277,7 @@ function AirdropAssetRow({
     <AssetRow
       {...assetActions}
       label={label}
-      count={t(locale, "emma.review.assetCount", {
-        wallets: formatAssetCount(
-          locale,
-          "emma.review.walletsOne",
-          "emma.review.walletsOther",
-          addresses
-        ),
-        tokens: formatAssetCount(
-          locale,
-          "emma.review.tokensOne",
-          "emma.review.tokensOther",
-          count
-        ),
-      })}
+      count={formatAirdropCounts(locale, addresses, count)}
       loadingCount={loadingCount}
       download={
         <Button
@@ -451,8 +425,7 @@ export function SubscriptionFooterMain({
   githubUploadResult,
   githubUploadError,
   showConfirmTokenId,
-  showUploadPhotos,
-  showViewPhotos,
+  showPhotos,
   showUploadAirdropsPhase,
   showViewAirdropsPhase,
   viewedPhotos,
@@ -467,8 +440,7 @@ export function SubscriptionFooterMain({
   onResetSubscriptions,
   onShowUploadAirdrops,
   onShowViewAirdrops,
-  onShowUploadPhotos,
-  onShowViewPhotos,
+  onShowPhotos,
   onDownloadAirdrops,
   preparationChoice,
   processingControl,
@@ -477,10 +449,9 @@ export function SubscriptionFooterMain({
   onFinalize,
   onUploadToGithub,
   onCloseGithubModal,
-  onUploadPhotos,
+  onSavePhotos,
   onUploadAirdrops,
-  onCloseUploadPhotos,
-  onCloseViewPhotos,
+  onClosePhotos,
   onCloseUploadAirdrops,
   onCloseViewAirdrops,
 }: Readonly<{
@@ -499,8 +470,7 @@ export function SubscriptionFooterMain({
   githubUploadResult: GithubUploadResult | null;
   githubUploadError: string | null;
   showConfirmTokenId: boolean;
-  showUploadPhotos: boolean;
-  showViewPhotos: boolean;
+  showPhotos: "upload" | "view" | null;
   showUploadAirdropsPhase: DistributionAirdropsPhase | null;
   showViewAirdropsPhase: DistributionAirdropsPhase | null;
   viewedPhotos: DistributionPhoto[];
@@ -515,8 +485,7 @@ export function SubscriptionFooterMain({
   onResetSubscriptions: () => void;
   onShowUploadAirdrops: (phase: DistributionAirdropsPhase) => void;
   onShowViewAirdrops: (phase: DistributionAirdropsPhase) => void;
-  onShowUploadPhotos: () => void;
-  onShowViewPhotos: () => void;
+  onShowPhotos: (mode: "upload" | "view") => void;
   onDownloadAirdrops: (phase: DistributionAirdropsPhase) => void;
   preparationChoice?: ReactElement | undefined;
   processingControl?: ReactElement | undefined;
@@ -525,26 +494,22 @@ export function SubscriptionFooterMain({
   onFinalize: () => void;
   onUploadToGithub: () => void;
   onCloseGithubModal: () => void;
-  onUploadPhotos: (
-    contract: string,
-    tokenId: string,
-    files: File[]
-  ) => Promise<void>;
+  onSavePhotos: (photos: readonly (string | File)[]) => Promise<string | null>;
   onUploadAirdrops: (
     contract: string,
     tokenId: string,
     phase: DistributionAirdropsPhase,
     csvContent: string
   ) => Promise<boolean>;
-  onCloseUploadPhotos: () => void;
-  onCloseViewPhotos: () => void;
+  onClosePhotos: () => void;
   onCloseUploadAirdrops: () => void;
   onCloseViewAirdrops: () => void;
 }>) {
   const locale = useBrowserLocale();
   const publishStatusId = useId();
   const photosLabel = t(locale, "emma.review.assetPhotos");
-  const photoCount = overview?.photos_count ?? 0;
+  const photoCount = overview?.photos_count;
+  const photoAction = (photoCount ?? 0) > 0 ? "view" : "upload";
   const publishBlockReason = getPublishBlockReason(overview);
   const publishStatusKey = isLoadingOverview
     ? "emma.review.checkingDistribution"
@@ -617,20 +582,54 @@ export function SubscriptionFooterMain({
           claim > 0 && <FinalizedDistributionCounts claim={claim} />}
       </PreparationSection>
       <section aria-label={photosLabel} className={styles["photosSection"]}>
-        <AssetRow
-          label={photosLabel}
-          count={formatAssetCount(
-            locale,
-            "emma.review.photosOne",
-            "emma.review.photosOther",
-            photoCount
+        <div className="tw-grid tw-grid-cols-[minmax(0,1fr)_auto_auto] tw-items-center tw-gap-x-3 tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-white/10 tw-py-3 @[36rem]:tw-grid-cols-[minmax(0,1fr)_minmax(9rem,24%)_10.25rem]">
+          <span className="tw-text-sm tw-font-medium tw-text-iron-100">
+            {photosLabel}
+          </span>
+          <span className="tw-text-sm tw-tabular-nums tw-text-iron-400">
+            {photoCount === undefined
+              ? "—"
+              : formatAssetCount(
+                  locale,
+                  "emma.review.photosOne",
+                  "emma.review.photosOther",
+                  photoCount
+                )}
+          </span>
+          {photoCount !== undefined && (
+            <Button
+              variant="secondary"
+              size="sm"
+              className="tw-min-w-24 tw-justify-self-end"
+              disabled={isLoadingOverview || isUploading}
+              aria-haspopup="dialog"
+              aria-label={t(
+                locale,
+                photoAction === "view"
+                  ? "emma.review.viewAsset"
+                  : "emma.review.uploadAsset",
+                { asset: photosLabel }
+              )}
+              onClick={() => onShowPhotos(photoAction)}
+            >
+              {photoAction === "view" ? (
+                <EyeIcon className="tw-size-4" aria-hidden="true" />
+              ) : (
+                <FontAwesomeIcon
+                  icon={faUpload}
+                  className="tw-size-3.5"
+                  aria-hidden="true"
+                />
+              )}
+              {t(
+                locale,
+                photoAction === "view"
+                  ? "emma.review.view"
+                  : "emma.review.upload"
+              )}
+            </Button>
           )}
-          loadingCount={isLoadingOverview}
-          viewing={viewingPhotos}
-          uploading={isUploading}
-          onView={onShowViewPhotos}
-          onUpload={onShowUploadPhotos}
-        />
+        </div>
       </section>
       <section
         aria-label={t(locale, "emma.review.publish")}
@@ -733,22 +732,17 @@ export function SubscriptionFooterMain({
               onClose={onCloseConfirmTokenId}
             />
           )}
-          {showUploadPhotos && (
-            <UploadDistributionPhotosModal
-              plan={distributionPlan}
-              handleClose={onCloseUploadPhotos}
-              existingPhotosCount={overview?.photos_count ?? 0}
-              confirmedTokenId={confirmedTokenId}
-              onUpload={onUploadPhotos}
-            />
-          )}
-          {showViewPhotos && (
+          {showPhotos && (
             <DistributionPhotosViewerModal
+              key={confirmedTokenId}
+              initialUpload={showPhotos === "upload"}
               confirmedTokenId={confirmedTokenId}
               photos={viewedPhotos}
               isLoading={viewingPhotos}
               error={viewedPhotosError}
-              handleClose={onCloseViewPhotos}
+              isSaving={isUploading}
+              onSave={onSavePhotos}
+              handleClose={onClosePhotos}
             />
           )}
           {showUploadAirdropsPhase !== null && (

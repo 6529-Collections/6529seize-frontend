@@ -64,7 +64,8 @@ The Memes token distribution outputs.
      methods and the effects of resetting.
 6. Once finalization completes, **Prepare distribution** shows subscription
    cards and wallets, and allowlist spots and wallets for each phase. The
-   **Distribution Photos** row below it shows the photo count, **View**, and **Upload**.
+   **Distribution Photos** row below it shows the photo count. Choose **Upload**
+   to add the first photos or **View** to open an existing gallery.
 7. In **Publish distribution**, click `Publish to GitHub` when it becomes
    enabled and follow its dialog.
 
@@ -82,7 +83,7 @@ The Memes token distribution outputs.
   - each footer group provides upload, view, and CSV download controls for one
     airdrop phase.
   - the row shows wallet and token counts from the current distribution overview.
-  - uploads accept pasted CSV text or `.csv`, `text/csv`, `text/plain` files up
+  - select **Upload CSV** or **Paste CSV** in the upload dialog. It accepts pasted CSV text or `.csv`, `text/csv`, `text/plain` files up
     to `10MB`.
   - downloaded CSVs include an `address,count` header. File uploads accept
     that header or a headerless CSV. Paste only wallet-and-count data rows.
@@ -90,15 +91,21 @@ The Memes token distribution outputs.
     integer count.
   - uploads replace the current artist/team airdrop list for the confirmed
     token.
-  - the viewer modal shows `Addresses: N | Count: M` plus wallet/amount rows.
+  - open **CSV format** for an example. The upload dialog shows wallet and token
+    totals after validation.
+  - **View** shows the wallet and token totals and a table with full wallet
+    addresses. Longer lists scroll beneath a fixed table header.
   - CSV download is disabled when the current phase count is zero.
 - `Distribution Photos`:
   - accepts `jpeg`, `jpg`, `png`, `gif`, `webp`.
   - max `500MB` per file.
-  - warns before replacing existing photos.
-  - `Distribution Photos` viewer opens a thumbnail grid for the confirmed token.
-  - clicking a thumbnail opens a full-size lightbox; a separate icon opens the
-    source image in a new tab.
+  - the gallery provides **Add photos** and **Replace all**. Use **Replace** or
+    **Remove** on an individual photo. **Save changes** applies the edited list
+    together. **Cancel** discards the edits.
+  - the gallery requires at least one photo when saving. Replace the last photo
+    or add another before removing it.
+  - selecting a thumbnail opens a larger preview. The external-link button
+    opens a saved image in a new tab.
 - `Process and Finalize`:
   - requires a distribution plan, a confirmed token ID, and one phase each
     for 0, 1, and 2. Names like `Phase 1`, `Phase1`, `P 1`, `P1`, and `1`

@@ -29,7 +29,7 @@ function renderModal(phase: DistributionAirdropsPhase) {
 async function chooseCsv(contents: string) {
   const file = new File([contents], "airdrops.csv", { type: "text/csv" });
   Object.defineProperty(file, "text", { value: async () => contents });
-  await userEvent.upload(screen.getByLabelText("Or upload a CSV file"), file);
+  await userEvent.upload(screen.getByLabelText("Choose CSV file"), file);
 }
 
 it.each(["artist", "team"] as const)(
@@ -78,7 +78,8 @@ it("rejects file headers other than address,count", async () => {
 
 it("still requires headerless rows when pasting", async () => {
   const { onUpload, submit } = renderModal("artist");
-  const paste = screen.getByLabelText("Paste CSV");
+  await userEvent.click(screen.getByRole("button", { name: "Paste CSV" }));
+  const paste = screen.getByRole("textbox", { name: "Paste CSV" });
   fireEvent.change(paste, { target: { value: `address,count\n${walletRow}` } });
 
   expect(screen.getByRole("alert")).toHaveTextContent(
