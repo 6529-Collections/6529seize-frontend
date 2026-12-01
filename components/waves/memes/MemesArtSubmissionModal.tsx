@@ -82,6 +82,14 @@ const MemesArtSubmissionModal: React.FC<MemesArtSubmissionModalProps> = ({
       ? "memes.submission.shell.resubmitTitle"
       : "memes.submission.shell.submitTitle"
   );
+  const openingTransition = sourceDrop
+    ? {
+        enter:
+          "tw-transition-opacity tw-duration-200 tw-ease-out motion-reduce:tw-transition-none",
+        enterFrom: "tw-opacity-0",
+        enterTo: "tw-opacity-100",
+      }
+    : {};
   let metadataMessageKey: MessageKey = "memes.submission.resubmit.loaded";
   if (metadataState.status === "loading") {
     metadataMessageKey = "memes.submission.resubmit.loading";
@@ -144,9 +152,7 @@ const MemesArtSubmissionModal: React.FC<MemesArtSubmissionModalProps> = ({
       >
         <TransitionChild
           as={Fragment}
-          enter="tw-transition-opacity tw-duration-200 tw-ease-out motion-reduce:tw-transition-none"
-          enterFrom="tw-opacity-0"
-          enterTo="tw-opacity-100"
+          {...openingTransition}
           leave="tw-transition-opacity tw-duration-150 tw-ease-in motion-reduce:tw-transition-none"
           leaveFrom="tw-opacity-100"
           leaveTo="tw-opacity-0"
@@ -164,9 +170,7 @@ const MemesArtSubmissionModal: React.FC<MemesArtSubmissionModalProps> = ({
         >
           <TransitionChild
             as={Fragment}
-            enter="tw-transition-opacity tw-duration-200 tw-ease-out motion-reduce:tw-transition-none"
-            enterFrom="tw-opacity-0"
-            enterTo="tw-opacity-100"
+            {...openingTransition}
             leave="tw-transition-opacity tw-duration-150 tw-ease-in motion-reduce:tw-transition-none"
             leaveFrom="tw-opacity-100"
             leaveTo="tw-opacity-0"

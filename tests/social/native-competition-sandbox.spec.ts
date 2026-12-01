@@ -3233,8 +3233,45 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
       exact: true,
     });
 
+    const opening = await page.evaluateHandle(() => {
+      const frames: { opacity: string; backdropOpacity: string }[] = [];
+      let animationFrame = 0;
+      const record = () => {
+        const panel = document.querySelector(
+          '[data-testid="memes-art-submission-modal-panel"]'
+        );
+        const backdrop = document.querySelector(
+          '[data-testid="memes-art-submission-modal-backdrop"]'
+        );
+        if (panel && backdrop) {
+          frames.push({
+            opacity: getComputedStyle(panel).opacity,
+            backdropOpacity: getComputedStyle(backdrop).opacity,
+          });
+        }
+        animationFrame = requestAnimationFrame(record);
+      };
+      animationFrame = requestAnimationFrame(record);
+      return {
+        finish() {
+          cancelAnimationFrame(animationFrame);
+          return frames;
+        },
+      };
+    });
     await openSubmissionAction(page);
     await agree.waitFor();
+    const openingFrames = await opening.evaluate((observer) =>
+      observer.finish()
+    );
+    await opening.dispose();
+    expect(openingFrames.length).toBeGreaterThan(0);
+    expect(
+      openingFrames.every(
+        ({ opacity, backdropOpacity }) =>
+          opacity === "1" && backdropOpacity === "1"
+      )
+    ).toBe(true);
     await close.click();
     await expect(modal).toBeHidden();
     await expect(keep).toBeHidden();
