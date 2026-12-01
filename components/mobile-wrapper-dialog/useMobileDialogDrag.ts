@@ -1,4 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import type { HTMLAttributes, TouchEvent } from "react";
 
 const COMMIT_DRAG_DISTANCE_PX = 44;
@@ -18,6 +24,7 @@ type MobileDialogDragOptions = {
   readonly enableDragToClose?: boolean | undefined;
   readonly tabletModal?: boolean | undefined;
   readonly onClose: () => void;
+  readonly onBeforeDragClose?: (() => boolean) | undefined;
   readonly onExpand?: (() => void) | undefined;
   readonly onAfterLeave?: (() => void) | undefined;
 };
@@ -119,6 +126,7 @@ export function useMobileDialogDrag({
   enableDragToClose,
   tabletModal,
   onClose,
+  onBeforeDragClose,
   onExpand,
   onAfterLeave,
 }: MobileDialogDragOptions) {
@@ -127,6 +135,7 @@ export function useMobileDialogDrag({
   const dragStartYRef = useRef<number | null>(null);
   const dragStartedAtRef = useRef(0);
   const dismissTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const settleDismissRef = useRef<(() => void) | null>(null);
   const {
     cancelScheduledDragFrame,
     dragOffset,
@@ -165,6 +174,16 @@ export function useMobileDialogDrag({
     cancelScheduledDragFrame,
     setImmediateDragOffset,
   ]);
+
+  useLayoutEffect(() => {
+    settleDismissRef.current = () => {
+      if (onBeforeDragClose?.() === false) {
+        resetDrag();
+        return;
+      }
+      handleClose();
+    };
+  }, [handleClose, onBeforeDragClose, resetDrag]);
 
   useEffect(() => {
     if (dismissible || dismissTimerRef.current === null) return;
@@ -259,11 +278,15 @@ export function useMobileDialogDrag({
     }
 
     if (shouldCommitDrag(releasedOffset, startedAt)) {
+      if (onBeforeDragClose?.() === false) {
+        resetDrag();
+        return;
+      }
       setImmediateDragOffset(getDismissDragOffset());
       setIsDragging(false);
       dismissTimerRef.current = globalThis.setTimeout(() => {
         dismissTimerRef.current = null;
-        handleClose();
+        settleDismissRef.current?.();
       }, DISMISS_DRAG_SETTLE_MS);
       return;
     }
@@ -274,7 +297,7 @@ export function useMobileDialogDrag({
     canDragToClose,
     cancelScheduledDragFrame,
     getCurrentDragOffset,
-    handleClose,
+    onBeforeDragClose,
     onExpand,
     resetDrag,
     setImmediateDragOffset,
