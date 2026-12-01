@@ -11,6 +11,11 @@ hashes, and builds the owner Safe's governance SafeTxs.
 node ops/scripts/sync-provenance-core.mjs --repo ../6529-provenance-app --commit <sha>   --exports iiif,lido,linked-art,premis
 ```
 
+One local change waits for the package: `client.ts` passes `ccipRead: false` to
+`createPublicClient`, because the governance console runs it in the browser, outside the guarded
+server factory (`lib/ethereum/serverPublicClient.ts`). `__tests__/lib/ethereum/serverPublicClient.test.ts`
+fails if a copy drops it, so make the same change in the package before the next copy.
+
 The copy is temporary. This repository's package policy refuses `link:` and `file:` dependencies,
 and the package is not on npm yet. Once it is published, delete this directory, depend on
 `@6529-collections/provenance-core`, and point the imports at the package. The on-chain Museum

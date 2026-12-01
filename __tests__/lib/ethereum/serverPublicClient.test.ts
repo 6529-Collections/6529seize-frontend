@@ -224,6 +224,64 @@ describe("server-side viem clients", () => {
   const projectRoot = path.resolve(__dirname, "../../..");
   const SERVER_SOURCE_ROOTS = ["app", "lib", "services", "helpers", "utils"];
   const FACTORY_FILE = "lib/ethereum/serverPublicClient.ts";
+  /**
+   * The only files that may create a viem client outside the factory: code
+   * that runs in the visitor's browser, where the factory's server-only
+   * gateway guard can't go. Each must turn CCIP-Read off in every client it
+   * creates, so it never fetches a gateway at all. Any other file goes through
+   * the factory and its DNS and IP checks, CCIP-Read off or not.
+   */
+  const BROWSER_SAFE_CLIENT_FILES: ReadonlySet<string> = new Set([
+    // Runs on the server and verifies the Museum in the visitor's browser.
+    "lib/museum/onchain/registry.ts",
+    // Used only by the governance console, in the browser.
+    "lib/provenance-core/client.ts",
+  ]);
+  const OUTSIDE_FACTORY = "creates a client outside the factory";
+  const CCIP_READ_ON = "creates a client with CCIP-Read on";
+  const RESOLVES_AVATARS = "resolves avatars with viem";
+
+  /** The source with comments and string contents blanked, offsets kept. */
+  const codeOnly = (source: string): string =>
+    source.replace(
+      /\/\*[\s\S]*?\*\/|\/\/[^\n]*|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`(?:\\.|[^`\\])*`/g,
+      (match) => match.replace(/[^\n]/g, " ")
+    );
+
+  /**
+   * The argument code of every `createPublicClient(...)` call in a source.
+   * Calls are found in the raw text, so a commented-out call still counts;
+   * their arguments are read without comments or strings, so an option only
+   * counts when it is code.
+   */
+  function createPublicClientArguments(source: string): string[] {
+    const code = codeOnly(source);
+    return Array.from(source.matchAll(/\bcreatePublicClient\s*\(/g), (call) => {
+      const open = call.index + call[0].length;
+      let depth = 1;
+      let end = open;
+      for (; end < code.length && depth > 0; end++) {
+        if (code[end] === "(") depth++;
+        else if (code[end] === ")") depth--;
+      }
+      return code.slice(open, end - 1);
+    });
+  }
+
+  /** Why a source breaks the rule, or null when it keeps it. */
+  function clientOffence(file: string, source: string): string | null {
+    if (file === FACTORY_FILE) return null;
+    if (/\.getEnsAvatar\s*\(/.test(source)) return RESOLVES_AVATARS;
+    const calls = createPublicClientArguments(source);
+    if (calls.length === 0) return null;
+    if (!BROWSER_SAFE_CLIENT_FILES.has(file)) return OUTSIDE_FACTORY;
+    return calls.every((args) => /\bccipRead\s*:\s*false\b/.test(args))
+      ? null
+      : CCIP_READ_ON;
+  }
+
+  const readSource = (file: string): string =>
+    fs.readFileSync(path.join(projectRoot, file), "utf8");
 
   function listSourceFiles(directory: string): string[] {
     return fs
@@ -238,15 +296,72 @@ describe("server-side viem clients", () => {
   }
 
   it("are created only through the guarded factory and never resolve avatars with viem", () => {
-    const offenders = SERVER_SOURCE_ROOTS.flatMap(listSourceFiles).filter(
-      (file) =>
-        file !== FACTORY_FILE &&
-        /\bcreatePublicClient\s*\(|\.getEnsAvatar\s*\(/.test(
-          fs.readFileSync(path.join(projectRoot, file), "utf8")
-        )
+    const offenders = SERVER_SOURCE_ROOTS.flatMap(listSourceFiles).flatMap(
+      (file) => {
+        const offence = clientOffence(file, readSource(file));
+        return offence === null ? [] : [`${file}: ${offence}`];
+      }
     );
 
     expect(offenders).toEqual([]);
+  });
+
+  it("lets only the listed browser-safe files skip the factory, each with CCIP-Read off", () => {
+    for (const file of BROWSER_SAFE_CLIENT_FILES) {
+      // A listed file that no longer creates a client leaves the list.
+      expect(
+        createPublicClientArguments(readSource(file)).length
+      ).toBeGreaterThan(0);
+      expect(clientOffence(file, readSource(file))).toBeNull();
+    }
+
+    const off =
+      "createPublicClient({ chain, ccipRead: false, transport: http(url) })";
+    const on = "createPublicClient({ chain, transport: http(url) })";
+    const listed = "lib/museum/onchain/registry.ts";
+    // CCIP-Read off doesn't let an unlisted file skip the factory.
+    expect(clientOffence("lib/museum/onchain/other.ts", off)).toBe(
+      OUTSIDE_FACTORY
+    );
+    expect(clientOffence("app/api/example/route.ts", off)).toBe(
+      OUTSIDE_FACTORY
+    );
+    // A listed file must turn CCIP-Read off in every client it creates.
+    expect(clientOffence(listed, on)).toBe(CCIP_READ_ON);
+    expect(clientOffence(listed, `${off}\n${on}`)).toBe(CCIP_READ_ON);
+    expect(
+      clientOffence(listed, "createPublicClient({ ccipRead: true })")
+    ).toBe(CCIP_READ_ON);
+    // Only the call's own arguments count, not a ccipRead elsewhere.
+    expect(
+      clientOffence(listed, `const options = { ccipRead: false };\n${on}`)
+    ).toBe(CCIP_READ_ON);
+    // Only code counts: not a commented-out option, not text in a string,
+    // and an apostrophe in a comment doesn't reach into a later call.
+    expect(
+      clientOffence(
+        listed,
+        "createPublicClient({\n  chain,\n  // ccipRead: false,\n  transport: http(url),\n})"
+      )
+    ).toBe(CCIP_READ_ON);
+    expect(
+      clientOffence(
+        listed,
+        'createPublicClient({ chain, label: "ccipRead: false" })'
+      )
+    ).toBe(CCIP_READ_ON);
+    expect(
+      clientOffence(
+        listed,
+        `createPublicClient({\n  // the visitor's browser\n  chain,\n})\n${off}`
+      )
+    ).toBe(CCIP_READ_ON);
+    // The avatar ban holds for listed files too.
+    expect(clientOffence(listed, `${off}\nclient.getEnsAvatar({ name })`)).toBe(
+      RESOLVES_AVATARS
+    );
+    expect(clientOffence(listed, off)).toBeNull();
+    expect(clientOffence("lib/provenance-core/client.ts", off)).toBeNull();
   });
 
   it("covers the Etherscan preview and ENS clients", () => {
