@@ -115,7 +115,7 @@ function payloadStringList(value: unknown): string[] {
 }
 
 /** A title compared without case or punctuation. */
-export function normalizeTitle(value: string): string {
+function normalizeTitle(value: string): string {
   return cleanLabel(value)
     .toLocaleLowerCase("en-US")
     .replaceAll(/[^\p{L}\p{N}]+/gu, " ")
@@ -164,7 +164,7 @@ function contextEntity(
 }
 
 /** A text's working-document role, shown in plain words on the texts page. */
-export type OnchainWorkingDocument = "folderGuide" | "processNote";
+type OnchainWorkingDocument = "folderGuide" | "processNote";
 
 /** A work-package code that opens a title, such as "WP-3 source register". */
 const WORK_PACKAGE_TITLE = /^WP-\d+\b/u;
@@ -275,22 +275,6 @@ export function buildTextGroups(
         TEXT_GROUP_ORDER.indexOf(left.kind) -
           TEXT_GROUP_ORDER.indexOf(right.kind) || compare(left.key, right.key)
     );
-}
-
-export interface OnchainTextLine {
-  readonly record: OnchainMuseumRecord;
-  readonly working: OnchainWorkingDocument | null;
-}
-
-/** Lines for a group's texts: each text with its working-document role. */
-export function textLines(
-  view: OnchainMuseumView,
-  records: readonly OnchainMuseumRecord[]
-): OnchainTextLine[] {
-  return records.map((record) => ({
-    record,
-    working: workingDocumentOf(record, view.labelOf(record)),
-  }));
 }
 
 /** Texts whose title names the given title, for a work or an artist. */

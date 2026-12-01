@@ -40,7 +40,7 @@ export class DistributionOverview {
     */
     'team_airdrops_count': number;
     /**
-    * Last tracked GitHub publication, or null if there is no receipt
+    * Last recorded GitHub publication, or null if there is no receipt. If GitHub accepted a publish but the receipt could not be saved, this value can lag GitHub until a retry succeeds.
     */
     'github_publication'?: ApiDistributionGitHubPublication | null;
 

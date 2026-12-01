@@ -148,6 +148,13 @@ jest.mock("@/components/brain/BrainDesktopDrop", () => ({
   ),
 }));
 
+const mockPreloadDropView = jest.fn();
+jest.mock("@/components/waves/drop/singleWaveDropLoader", () => ({
+  singleWaveDropLoader: {
+    preload: () => mockPreloadDropView(),
+  },
+}));
+
 let latestTabsProps: any = null;
 jest.mock("@/components/brain/mobile/BrainMobileTabs", () => ({
   __esModule: true,
@@ -451,7 +458,7 @@ describe("BrainMobile", () => {
     expect(screen.getByTestId("drop")).toBeInTheDocument();
   });
 
-  it("closes an unavailable drop immediately and preserves native route state", () => {
+  it("restores native route state and chat interaction as the unavailable drop closes", async () => {
     mockPathname = "/waves/wave-1";
     mockSearchParams.set("drop", "d1");
     mockDropError = new Error("Unavailable");
@@ -469,7 +476,17 @@ describe("BrainMobile", () => {
     ).toBe("/waves/wave-1?tab=chat#message");
     expect(window.history.state).toEqual({ savedTab: "chat" });
     expect(mockReplace).not.toHaveBeenCalled();
-    expect(screen.queryByTestId("single-drop-loading")).not.toBeInTheDocument();
+    expect(screen.getByTestId("wave-swipe-surface")).not.toHaveAttribute(
+      "inert"
+    );
+    expect(
+      screen.queryByRole("button", { name: "Close panel" })
+    ).not.toBeInTheDocument();
+    await waitFor(() =>
+      expect(
+        screen.queryByTestId("single-drop-loading")
+      ).not.toBeInTheDocument()
+    );
   });
 
   it("shows pending feedback during a retry that retains the previous error", () => {
@@ -495,6 +512,19 @@ describe("BrainMobile", () => {
     dropData = { id: "d1" };
     render(<BrainMobile>child</BrainMobile>);
     expect(screen.getByTestId("drop")).toBeInTheDocument();
+  });
+
+  it("starts loading a linked Drop view before its data arrives", () => {
+    mockSearchParams.set("drop", "d1");
+    const { rerender } = render(<BrainMobile>child</BrainMobile>);
+    const overlay = screen.getByTestId("wave-drop-overlay");
+    expect(mockPreloadDropView).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole("status", { name: "Loading…" })).toBeVisible();
+
+    dropData = { id: "d1" };
+    rerender(<BrainMobile>child</BrainMobile>);
+    expect(screen.getByTestId("wave-drop-overlay")).toBe(overlay);
+    expect(screen.getByTestId("drop")).toBeVisible();
   });
 
   it("opens rules through the app view and focuses its persistent tab", async () => {

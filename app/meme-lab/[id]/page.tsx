@@ -1,6 +1,7 @@
 import styles from "@/styles/Home.module.css";
 
 import MemeLabPageComponent from "@/components/memelab/MemeLabPage";
+import { toMemeLabNft } from "@/services/api/meme-lab-card";
 import {
   getMemeLabRouteLocale,
   getSearchParamValue,
@@ -38,7 +39,7 @@ export default async function MemeLabPage({
       {resolution.kind === "published" ? (
         <JsonLdScript
           data={buildNftPageJsonLd({
-            nft: resolution.nft,
+            nft: toMemeLabNft(resolution.nft),
             path: `/meme-lab/${id}`,
             fallbackName: `Meme Lab #${id}`,
             collectionName: "Meme Lab",

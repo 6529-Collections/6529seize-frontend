@@ -1,0 +1,1101 @@
+/**
+ * @jest-environment node
+ */
+// Museum release 3 (profile V1.2), read from the field map's example
+// payloads (`__tests__/fixtures/museum-release3`) plus the few records that
+// connect them: the works, objects and lots the examples name, and two
+// curated acquisitions the examples imply (marked SCAFFOLD below).
+import examples from "@/__tests__/fixtures/museum-release3/field-map-examples.json";
+import deed from "@/__tests__/fixtures/museum-signed-statements/deed-of-gift.json";
+import {
+  fixtureStore,
+  profileFixture,
+  storeFetcher,
+} from "@/__tests__/fixtures/museum-onchain-profile";
+import { buildCatalogue } from "@/lib/museum/catalogue/build";
+import {
+  exportStandard,
+  STANDARD_KINDS,
+} from "@/lib/museum/catalogue/standardsExport";
+import type { Catalogue } from "@/lib/museum/catalogue/types";
+import { fixtureRegistrySnapshot } from "@/lib/museum/onchain/fixture";
+import {
+  buildOnchainMuseum,
+  type OnchainMuseumRecord,
+} from "@/lib/museum/onchain/museum";
+import {
+  buildOnchainMuseumView,
+  type OnchainLabeler,
+} from "@/lib/museum/onchain/presentation";
+import {
+  profileSubjectId,
+  readProfileCore,
+} from "@/lib/museum/onchain/profile";
+
+const NS = "6529networkmuseum";
+const AAT_LOTS = "http://vocab.getty.edu/aat/300411308";
+const AAT_GIFT = "http://vocab.getty.edu/aat/300417637";
+const AAT_PURCHASE = "http://vocab.getty.edu/aat/300417642";
+const DONOR = "0x6daa633c23615a29471deafae351727867e7dad1";
+const CUSTODY = "eip155:1:0xd8da6bf26964af9d7eed9e03e53415d37aa96045";
+const AAT = "http://vocab.getty.edu/aat/";
+/** The image of a file that documents W-0024 (SCAFFOLD), with its derivative's size. */
+const IMAGE = {
+  cid: "bafkreigsr2e3pssymr6obn5as6okqe4niij4hqfubagxnn7rks2seyjlaq",
+  sha256: "d28e89b7ca58647ce0b7a0979ca8138d4213c3c0b4080d76b7f154b522612b04",
+  bytes: 510_514,
+};
+const HOLDING = {
+  evidence_class: "D",
+  label: "Example Museum of Photography, Paris: Children of Europe",
+  notes: "Public collection holding, from the museum's online catalogue.",
+  uri: "https://example.org/collection/seymour-children-of-europe",
+};
+
+const labeler: OnchainLabeler = {
+  entityGroup: (key) => `group:${key}`,
+  entitySingular: (key) => `entity:${key}`,
+  family: (recordType) => `family:${recordType}`,
+  recordKind: (family, kind) => `${family}/${kind}`,
+  recordKindPlural: (family, kind) => `${family}/${kind}s`,
+  documentKind: (kind) => `document:${kind}`,
+  relation: (kind, source, target) => `${source} [${kind}] ${target}`,
+  dated: (kind, isoDate) => `${kind} ${isoDate.slice(0, 10)}`,
+  textGroup: (kind) => `texts:${kind}`,
+  unverifiedGroup: () => "unverified",
+};
+
+type Payload = Record<string, unknown>;
+
+function ref(localId: string, recordType = "PRV_ENTITY") {
+  return { local_id: localId, record_type: recordType };
+}
+
+function payload(
+  recordType: string,
+  kind: string,
+  localId: string,
+  body: Payload,
+  extra: Payload = {}
+): Payload {
+  return {
+    profile: "PRV_PROFILE_V1.2",
+    record_type: recordType,
+    kind,
+    subject: { ns: NS, local_id: localId },
+    effective_at: "2026-11-29T14:00:00Z",
+    status: "active",
+    visibility: "public",
+    lang: "en",
+    revision: { reason: "initial" },
+    body,
+    ...extra,
+  };
+}
+
+function entity(
+  kind: string,
+  localId: string,
+  body: Payload,
+  extra: Payload = {}
+): Payload {
+  return payload("PRV_ENTITY", kind, localId, body, extra);
+}
+
+function lot(accession: string, objects: readonly string[]): Payload {
+  return entity("set", accession, {
+    label: { en: accession },
+    identifiers: [{ scheme: "accession_number", value: accession }],
+    members: objects.map((item) => ref(item)),
+  });
+}
+
+function workPayload(
+  localId: string,
+  title: string,
+  objectNumber: string | null,
+  extra: Payload = {}
+): Payload {
+  return entity("work", localId, {
+    label: { en: title },
+    identifiers:
+      objectNumber === null
+        ? []
+        : [{ scheme: "accession_number", value: objectNumber }],
+    ...extra,
+  });
+}
+
+function object(objectNumber: string): Payload {
+  return entity("object", objectNumber, {
+    label: { en: objectNumber },
+    identifiers: [{ scheme: "accession_number", value: objectNumber }],
+  });
+}
+
+/** A Wave decision about an acquisition (SCAFFOLD). */
+function vote(
+  localId: string,
+  kind: string,
+  outcome: string,
+  acquisitionId: string
+): Payload {
+  return payload(
+    "PRV_DECISION",
+    kind,
+    localId,
+    {
+      decided_by: [
+        {
+          agent: "https://6529.io/waves/5f207393-5418-4a75-8738-e40edb44a94d",
+          role: "tdh_vote",
+        },
+      ],
+      outcome,
+    },
+    { about: [{ ref: ref(acquisitionId), role: "acquisition" }] }
+  );
+}
+
+/** A text filed under About; null `documentClass` names none (SCAFFOLD). */
+function aboutText(
+  localId: string,
+  title: string,
+  path: string,
+  documentClass: string | null
+): Payload {
+  return payload(
+    "PRV_DOCUMENT",
+    "report",
+    localId,
+    { title: { en: title } },
+    {
+      about: [{ ref: ref("6529NM-I-0001"), role: "about_museum" }],
+      ext: {
+        [NS]:
+          documentClass === null
+            ? { path }
+            : { path, document_class: documentClass },
+      },
+    }
+  );
+}
+
+function edited(
+  localId: string,
+  change: (source: Payload) => Payload
+): Payload {
+  const found = (examples as Payload[]).find(
+    (item) => (item["subject"] as Payload)["local_id"] === localId
+  );
+  if (found === undefined) throw new Error(localId);
+  return change(structuredClone(found));
+}
+
+/** The records that connect the examples to one another (SCAFFOLD). */
+function scaffold(): Payload[] {
+  return [
+    // Two different names that fold to one address segment ("s-ren").
+    entity("agent", "6529NM-ART-0901", { label: { en: "Søren" } }),
+    entity("agent", "6529NM-ART-0902", { label: { en: "S. Ren" } }),
+    // Works, objects and lots the examples name.
+    workPayload("6529NM-W-0036", "MAX PAIN", "6529NM.2026.004.01"),
+    workPayload(
+      "6529NM-W-0037",
+      "Chromie Squiggle #6529",
+      "6529NM.2026.006.01"
+    ),
+    workPayload("6529NM-W-0001", "CENTURY #31", "6529NM.2026.001.01"),
+    workPayload("6529NM-W-0030", "Amazônia, Yanomami", null),
+    workPayload("6529NM-W-0024", "Picasso and Guernica", null, {
+      created_by: [
+        {
+          agent: ref("6529NM-AGT-0018"),
+          role: "artist",
+          role_classified_as: [`${AAT}300025687`],
+        },
+      ],
+      // V1.2 terms and an EDTF date; 300010900 has no label the site holds.
+      classified_as: [`${AAT}300046300`],
+      materials: [`${AAT}300010900`],
+      date: "1937~",
+    }),
+    entity("digital_object", "6529NM-MED-0903", {
+      label: { en: "Picasso and Guernica presentation image" },
+      media: [
+        {
+          role: "derivative",
+          content: {
+            cid: IMAGE.cid,
+            sha256: `0x${IMAGE.sha256}`,
+            bytes: IMAGE.bytes,
+            media_type: "image/webp",
+            canonicalization: "RAW_BYTES",
+          },
+        },
+      ],
+    }),
+    payload("PRV_RELATION", "documents", "6529NM-REL-0903", {
+      source: ref("6529NM-MED-0903"),
+      target: ref("6529NM-W-0024"),
+      qualifier: { media_context: "documentation" },
+    }),
+    workPayload("6529NM-W-0050", "A proposed work", null),
+    object("6529NM.2026.006.01"),
+    object("6529NM.2026.001.01"),
+    lot("6529NM.2026.006", ["6529NM.2026.006.01"]),
+    lot("6529NM.2026.001", ["6529NM.2026.001.01"]),
+    // Curated acquisitions for lots .001 and .006 (the field map has the CA
+    // shape in CA-2026-006; .006's CA is not in the preview yet).
+    entity("set", "6529NM-CA-2026-001", {
+      label: { en: "The System in Seven States" },
+      classified_as: [AAT_LOTS, AAT_GIFT],
+      identifiers: [{ scheme: "accession_number", value: "6529NM.2026.001" }],
+      members: [ref("6529NM-W-0001")],
+    }),
+    entity(
+      "set",
+      "6529NM-CA-2026-099",
+      {
+        label: { en: "Chromie Squiggle #6529" },
+        classified_as: [AAT_LOTS, AAT_PURCHASE],
+        identifiers: [{ scheme: "accession_number", value: "6529NM.2026.006" }],
+        members: [ref("6529NM-W-0037")],
+      },
+      { ext: { [NS]: { acquisition_path: "meme_card_funding" } } }
+    ),
+    // A proposal still open in the Wave.
+    entity("set", "6529NM-CA-2026-098", {
+      label: { en: "A proposed acquisition" },
+      classified_as: [AAT_LOTS, AAT_GIFT],
+      members: [ref("6529NM-W-0050")],
+    }),
+    vote("6529NM-GOV-1400001", "gift_acceptance", "open", "6529NM-CA-2026-098"),
+    // A proposal the Wave did not adopt.
+    workPayload("6529NM-W-0051", "A declined work", null),
+    entity("set", "6529NM-CA-2026-097", {
+      label: { en: "A declined acquisition" },
+      classified_as: [AAT_LOTS, AAT_GIFT],
+      members: [ref("6529NM-W-0051")],
+    }),
+    vote(
+      "6529NM-GOV-1400002",
+      "gift_acceptance",
+      "not_adopted",
+      "6529NM-CA-2026-097"
+    ),
+    // A work whose own record (release 2's shape) states it was selected
+    // through a program, mint pending.
+    {
+      ...workPayload("6529NM-W-0062", "A selected, unminted work", null),
+      ext: {
+        [NS]: {
+          profile: {
+            work_lifecycle_status: "selected_through_acquisition_program",
+            mint_fact: { status: "pending" },
+          },
+        },
+      },
+    },
+    // A gift the Museum did not accept, worded as the field map's negatives are.
+    workPayload("6529NM-W-0052", "An unaccepted work", null),
+    entity("set", "6529NM-CA-2026-095", {
+      label: { en: "An unaccepted acquisition" },
+      classified_as: [AAT_LOTS, AAT_GIFT],
+      members: [ref("6529NM-W-0052")],
+    }),
+    payload(
+      "PRV_DECISION",
+      "gift_acceptance",
+      "6529NM-2026-095-GAA-01",
+      {
+        decided_by: [
+          { agent: ref("6529NM-I-0001"), role: "acquiring_institution" },
+        ],
+        outcome: "not_accepted",
+      },
+      { about: [{ ref: ref("6529NM-CA-2026-095"), role: "acquisition" }] }
+    ),
+    // The Museum's own decision declining it.
+    payload(
+      "PRV_DECISION",
+      "gift_acceptance",
+      "6529NM-2026-097-GAA-01",
+      {
+        decided_by: [
+          { agent: ref("6529NM-I-0001"), role: "acquiring_institution" },
+        ],
+        outcome: "declined",
+      },
+      { about: [{ ref: ref("6529NM-CA-2026-097"), role: "acquisition" }] }
+    ),
+    // An open call: the vote funding it names the acquisition, one work has its own selection.
+    {
+      ...workPayload("6529NM-W-0060", "A selected work", null),
+      ext: { [NS]: { chain_identity: { custody_account: CUSTODY } } },
+    },
+    {
+      ...workPayload("6529NM-W-0061", "A submitted work", null),
+      ext: { [NS]: { chain_identity: { custody_account: CUSTODY } } },
+    },
+    entity(
+      "set",
+      "6529NM-CA-2026-096",
+      {
+        label: { en: "An open call" },
+        classified_as: [AAT_LOTS, AAT_PURCHASE],
+        members: [ref("6529NM-W-0060"), ref("6529NM-W-0061")],
+      },
+      { ext: { [NS]: { acquisition_path: "open_call" } } }
+    ),
+    vote("6529NM-GOV-1400003", "approval", "adopted", "6529NM-CA-2026-096"),
+    payload(
+      "PRV_DECISION",
+      "selection",
+      "6529NM-AP-09-OUT-001",
+      {
+        decided_by: [
+          { agent: "https://6529.io/waves/main-stage", role: "tdh_vote" },
+        ],
+        outcome: "selected",
+      },
+      { about: [{ ref: ref("6529NM-W-0060"), role: "primary" }] }
+    ),
+    // The accession of lot .001, shaped like the example's accession of .006.
+    edited("6529NM-ACC-2026-006", (source) => ({
+      ...source,
+      subject: { ns: NS, local_id: "6529NM-ACC-2026-001" },
+      effective_at: "2026-08-02T06:30:00Z",
+      about: [
+        { ref: ref("6529NM.2026.001"), role: "primary" },
+        { ref: ref("6529NM.2026.001.01"), role: "object" },
+      ],
+    })),
+    // The receipt the deed's binding BIND.001 names, shaped like .007's.
+    edited("6529NM.2026.007.RECEIPT.01", (source) => ({
+      ...source,
+      subject: { ns: NS, local_id: "6529NM.2026.001.RECEIPT.01" },
+      effective_at: "2026-08-01T22:50:00Z",
+      about: [{ ref: ref("6529NM.2026.001.01"), role: "primary" }],
+      body: { ...(source["body"] as Payload), when: "2026-08-01T22:50:00Z" },
+    })),
+    // The policy text the policy adoption adopts.
+    payload(
+      "PRV_DOCUMENT",
+      "policy_text",
+      "6529NM-DOC-0187",
+      {
+        title: {
+          en: "Museum Gifts, Acquisition Programs, and Funding Assets Policy",
+        },
+      },
+      {
+        ext: {
+          [NS]: {
+            path: "policies/gifts-acquisition-programs-and-funding-assets.md",
+          },
+        },
+      }
+    ),
+  ];
+}
+
+/**
+ * Texts filed under About (SCAFFOLD): the founding note, which supersedes
+ * release 2's policy text, a statement, and a standard that names no class.
+ */
+function aboutScaffold(): Payload[] {
+  return [
+    aboutText(
+      "6529NM-DOC-0303",
+      "Founding and Operating Principles",
+      "policies/founding-and-operating-principles.md",
+      "founding_note"
+    ),
+    payload(
+      "PRV_DOCUMENT",
+      "policy_text",
+      "6529NM-DOC-0029",
+      { title: { en: "Founding and Operating Principles" } },
+      {
+        status: "superseded",
+        superseded_by: ref("6529NM-DOC-0303", "PRV_DOCUMENT"),
+        ext: {
+          [NS]: { path: "policies/founding-and-operating-principles.md" },
+        },
+      }
+    ),
+    aboutText(
+      "6529NM-DOC-0296",
+      "The Open Museum",
+      "docs/open-museum.md",
+      "institutional_statement"
+    ),
+    aboutText(
+      "6529NM-DOC-0284",
+      "BagIt",
+      "docs/data-architecture/bagit.md",
+      null
+    ),
+  ];
+}
+
+/** The examples, with the fields the field map abridges filled in for the artist and the About text. */
+function examplePayloads(): Payload[] {
+  return (examples as Payload[]).map((source) => {
+    const localId = (source["subject"] as Payload)["local_id"];
+    if (localId === "6529NM-DOC-0282") {
+      const ext = {
+        path: "docs/curatorial-publication-standard.md",
+        document_class: "museum_standard",
+      };
+      return { ...source, ext: { [NS]: ext } };
+    }
+    if (localId !== "6529NM-ART-0017") return source;
+    return {
+      ...source,
+      ext: {
+        [NS]: {
+          merged_agent_records: ["6529NM-AGT-0018"],
+          profile: {
+            practice: {
+              evidence_refs: [
+                HOLDING,
+                {
+                  evidence_class: "B",
+                  label: "Research profile",
+                  uri: "https://example.org/profile",
+                },
+                { ...HOLDING, uri: "http://example.org/insecure" },
+              ],
+            },
+          },
+        },
+      },
+    };
+  });
+}
+
+const TEXTS: Record<string, string> = {
+  "6529NM-DEED-2026-11-29-01": deed.message_utf8,
+  "6529NM-DOC-0187":
+    "# Museum Gifts, Acquisition Programs, and Funding Assets Policy\n\nPolicy text.",
+  "6529NM-DOC-0282": "# Writing the 6529 Network Museum\n\nStandard text.",
+  "6529NM-DOC-0004": "# Writing the 6529 Network Museum\n\nStandard text.",
+  "6529NM-DOC-0002":
+    "# Contributing to the 6529 Network Museum\n\nWithdrawn text.",
+  "6529NM-DOC-0303": "# Founding and Operating Principles\n\nPrinciples.",
+  "6529NM-DOC-0029": "# Founding and Operating Principles\n\nPrinciples.",
+  "6529NM-DOC-0296": "# The Open Museum\n\nStatement text.",
+  "6529NM-DOC-0284": "# BagIt\n\nStandard text.",
+};
+
+let catalogue: Catalogue;
+
+beforeAll(async () => {
+  const base = await buildOnchainMuseum(
+    fixtureRegistrySnapshot(profileFixture),
+    storeFetcher(fixtureStore()),
+    0,
+    "fixture"
+  );
+  const template = base.records[0];
+  if (template === undefined) throw new Error("empty fixture");
+  const records = [...examplePayloads(), ...scaffold(), ...aboutScaffold()].map(
+    (item): OnchainMuseumRecord => {
+      const profile = readProfileCore(item);
+      if (profile === null) throw new Error(JSON.stringify(item["subject"]));
+      const text = TEXTS[profile.localId];
+      return {
+        ...template,
+        subjectId: profileSubjectId(NS, profile.recordType, profile.localId),
+        recordType: profile.recordType,
+        state: "verified",
+        content: { kind: "json", payload: item },
+        profile,
+        text:
+          text === undefined
+            ? null
+            : {
+                state: "verified",
+                cidText: null,
+                sha256: null,
+                byteSize: null,
+                mediaType: "text/plain",
+                servedBy: null,
+                text,
+              },
+        label: profile.localId,
+      };
+    }
+  );
+  catalogue = buildCatalogue(
+    buildOnchainMuseumView(
+      {
+        ...base,
+        records,
+        media: {
+          ...base.media,
+          images: {
+            ...base.media.images,
+            "6529NM-W-0024": {
+              key: "6529NM-W-0024",
+              mediaEntityId: "6529NM-MED-0903",
+              altText: "Black-and-white photograph.",
+              derivatives: [
+                {
+                  width: 1280,
+                  height: 1920,
+                  cid: IMAGE.cid,
+                  sha256: IMAGE.sha256,
+                  byteSize: IMAGE.bytes,
+                },
+              ],
+              rightsStatus: null,
+              rightsTerms: [],
+              displayStatus: "approved_for_contextual_museum_display",
+              manifestPath:
+                "records/accessions/6529NM.2026.003/public/presentation-manifest.json",
+            },
+          },
+        },
+      },
+      { labeler, compare: (left, right) => left.localeCompare(right, "en-US") }
+    )
+  );
+});
+
+function subjectOf(localId: string, recordType = "PRV_ENTITY") {
+  return profileSubjectId(NS, recordType, localId);
+}
+
+function acquisition(localId: string) {
+  const found = catalogue.acquisitions.find(
+    (item) => item.proof.subjectId === subjectOf(localId)
+  );
+  if (found === undefined) throw new Error(localId);
+  return found;
+}
+
+function work(localId: string) {
+  const found = catalogue.works.find(
+    (item) => item.proof.subjectId === subjectOf(localId)
+  );
+  if (found === undefined) throw new Error(localId);
+  return found;
+}
+
+function decision(id: string) {
+  const found = catalogue.decisionById(id);
+  if (found === null) throw new Error(id);
+  return found;
+}
+
+describe("release 3", () => {
+  it("never lists a superseded or withdrawn subject, and sends its address to its successor", () => {
+    const listed = new Set([
+      ...catalogue.artists.map((item) => item.proof.subjectId),
+      ...catalogue.acquisitions.map((item) => item.proof.subjectId),
+      ...catalogue.essays.map((item) => item.proof.subjectId),
+      ...catalogue.policies.map((item) => item.proof.subjectId),
+      ...catalogue.aboutTexts.map((item) => item.proof.subjectId),
+    ]);
+    for (const [localId, recordType] of [
+      ["6529NM-AGT-0018", "PRV_ENTITY"],
+      ["6529NM-ACC-ENT-0001", "PRV_ENTITY"],
+      ["6529NM-DOC-0004", "PRV_DOCUMENT"],
+      ["6529NM-DOC-0002", "PRV_DOCUMENT"],
+      ["6529NM-DOC-0029", "PRV_DOCUMENT"],
+    ] as const) {
+      expect(listed.has(subjectOf(localId, recordType))).toBe(false);
+    }
+    const seymour = catalogue.artists.find(
+      (item) => item.name === "David Seymour"
+    );
+    expect(seymour?.proof.subjectId).toBe(subjectOf("6529NM-ART-0017"));
+    expect(work("6529NM-W-0024").artists).toEqual([
+      { label: "David Seymour", href: seymour?.href },
+    ]);
+    expect(catalogue.hrefForSubject(subjectOf("6529NM-AGT-0018"))).toBe(
+      seymour?.href
+    );
+    expect(catalogue.hrefForSubject(subjectOf("6529NM-ACC-ENT-0001"))).toBe(
+      acquisition("6529NM-CA-2026-001").href
+    );
+    const standard = catalogue.aboutTexts.find(
+      (item) =>
+        item.proof.subjectId === subjectOf("6529NM-DOC-0282", "PRV_DOCUMENT")
+    );
+    expect(standard).toBeDefined();
+    expect(
+      catalogue.hrefForSubject(subjectOf("6529NM-DOC-0004", "PRV_DOCUMENT"))
+    ).toBe(standard?.href);
+    expect(
+      catalogue.hrefForSubject(subjectOf("6529NM-DOC-0029", "PRV_DOCUMENT"))
+    ).toBe("/museum/network/about/founding-and-operating-principles");
+  });
+
+  it("files the texts on how the Museum works under About, not under Essays", () => {
+    expect(
+      catalogue.aboutTexts
+        .map((item) => `${item.href} ${item.documentClass}`)
+        .sort()
+    ).toEqual([
+      "/museum/network/about/bagit museumStandard",
+      "/museum/network/about/curatorial-publication-standard museumStandard",
+      "/museum/network/about/founding-and-operating-principles foundingNote",
+      "/museum/network/about/open-museum institutionalStatement",
+    ]);
+    const essays = new Set(
+      catalogue.essays.map((item) => item.proof.subjectId)
+    );
+    for (const item of catalogue.aboutTexts) {
+      expect(essays.has(item.proof.subjectId)).toBe(false);
+      expect(catalogue.aboutTextBySlug(item.slug)).toBe(item);
+      expect(catalogue.hrefForSubject(item.proof.subjectId)).toBe(item.href);
+      expect(catalogue.hrefForPath(item.text.path ?? "")).toBe(item.href);
+    }
+    expect(
+      catalogue.hrefForPath("policies/founding-and-operating-principles.md")
+    ).toBe("/museum/network/about/founding-and-operating-principles");
+    expect(catalogue.hrefForPath("docs/data-architecture/bagit.md")).toBe(
+      "/museum/network/about/bagit"
+    );
+  });
+
+  it("makes each curated acquisition the acquisition, with its accession number; the lot joins it", () => {
+    expect(catalogue.acquisitions).toHaveLength(7);
+    expect(acquisition("6529NM-CA-2026-006").accessionNumber).toBe(
+      "6529NM.2026.004"
+    );
+    expect(acquisition("6529NM-CA-2026-099").accessionNumber).toBe(
+      "6529NM.2026.006"
+    );
+    const lotSubjects = [
+      subjectOf("6529NM.2026.001"),
+      subjectOf("6529NM.2026.006"),
+    ];
+    for (const item of catalogue.acquisitions)
+      expect(lotSubjects).not.toContain(item.proof.subjectId);
+  });
+
+  it("recognizes a series by its term, whatever the kind", () => {
+    expect(catalogue.series.map((item) => item.title).sort()).toEqual([
+      "Amazônia",
+      "Magnum Photos 75",
+    ]);
+    expect(
+      catalogue.seriesBySlug("amazonia")?.works.map((item) => item.title)
+    ).toEqual(["Amazônia, Yanomami"]);
+  });
+
+  it("reads the path from ext, else from the gift or purchase term", () => {
+    expect(acquisition("6529NM-CA-2026-006").path).toBe("communityPurchase");
+    expect(acquisition("6529NM-CA-2026-099").path).toBe("memeCardFunding");
+    expect(acquisition("6529NM-CA-2026-001").path).toBe("gift");
+  });
+
+  it("keeps the Network's vote and the Museum's decisions apart", () => {
+    const vote = decision("1336667");
+    expect(vote).toMatchObject({
+      type: "approval",
+      decidedBy: "network",
+      outcome: "adopted",
+      voters: 25,
+      date: "2026-08-27T18:30:18.491Z",
+      wave: {
+        label: "1336667",
+        href: "https://6529.io/waves/5f207393-5418-4a75-8738-e40edb44a94d?drop=87e1fc3a-deef-4d1d-bf36-b2a44507f17b",
+      },
+    });
+    expect(vote.acquisitions.map((item) => item.href)).toEqual([
+      acquisition("6529NM-CA-2026-006").href,
+    ]);
+    expect(decision("6529nm-2026-006-aqa-01")).toMatchObject({
+      type: "approval",
+      decidedBy: "museum",
+      outcome: null,
+      voters: null,
+    });
+    expect(decision("6529nm-acc-2026-006")).toMatchObject({
+      type: "accession",
+      decidedBy: "museum",
+      outcome: null,
+    });
+    // A Museum decision that declined takes a word and names no act; one
+    // that acted takes no word.
+    expect(decision("6529nm-2026-097-gaa-01")).toMatchObject({
+      type: "giftAcceptance",
+      decidedBy: "museum",
+      outcome: "notAdopted",
+      museumActed: false,
+    });
+    expect(decision("6529nm-2026-006-aqa-01").museumActed).toBe(true);
+    // "not_accepted" is a refusal everywhere: no acceptance step, no status.
+    expect(decision("6529nm-2026-095-gaa-01")).toMatchObject({
+      outcome: "notAdopted",
+      museumActed: false,
+    });
+    const unaccepted = acquisition("6529NM-CA-2026-095");
+    expect(unaccepted.status).toBeNull();
+    expect(unaccepted.steps.map((step) => step.step)).not.toContain("accepted");
+    expect(work("6529NM-W-0052").status).toBeNull();
+    expect(decision("6529nm-ap-01-out-001")).toMatchObject({
+      type: "selection",
+      decidedBy: "network",
+      outcome: null,
+    });
+    expect(decision("1276093")).toMatchObject({
+      type: "giftAcceptance",
+      decidedBy: "network",
+      outcome: "adopted",
+      date: "2026-08-08T10:15:02Z",
+    });
+    const hrefs = catalogue.decisions.map((item) => item.href);
+    expect(new Set(hrefs).size).toBe(hrefs.length);
+  });
+
+  it("lists only adopted policies, each linked to the decision that adopts it", () => {
+    expect(catalogue.policies.map((item) => item.title)).toEqual([
+      "Museum Gifts, Acquisition Programs, and Funding Assets Policy",
+    ]);
+    expect(catalogue.policies[0]?.adoptedBy?.href).toBe(
+      "/museum/network/decisions/1282091"
+    );
+    expect(decision("1282091").policies.map((item) => item.href)).toEqual([
+      catalogue.policies[0]?.href,
+    ]);
+    expect(decision("1282091").type).toBe("policyAdoption");
+  });
+
+  it("computes In the Collection, Coming and Proposed from the decisions", () => {
+    expect(work("6529NM-W-0037").status).toBe("inCollection");
+    expect(acquisition("6529NM-CA-2026-099").status).toBe("inCollection");
+    expect(work("6529NM-W-0001").status).toBe("inCollection");
+    expect(work("6529NM-W-0036").status).toBe("coming");
+    expect(acquisition("6529NM-CA-2026-006").status).toBe("coming");
+    expect(work("6529NM-W-0050").status).toBe("proposed");
+    expect(acquisition("6529NM-CA-2026-098").status).toBe("proposed");
+    // An open or declined vote is no step; a declined one gives no status.
+    expect(acquisition("6529NM-CA-2026-098").steps).toEqual([]);
+    expect(work("6529NM-W-0051").status).toBeNull();
+    expect(acquisition("6529NM-CA-2026-097").status).toBeNull();
+    expect(acquisition("6529NM-CA-2026-097").steps).toEqual([]);
+    expect(decision("1400002").outcome).toBe("notAdopted");
+  });
+
+  it("makes an open-call work Coming only through its own selection", () => {
+    expect(work("6529NM-W-0060").status).toBe("coming");
+    expect(work("6529NM-W-0061").status).toBeNull();
+    expect(acquisition("6529NM-CA-2026-096").status).toBe("coming");
+    expect(
+      acquisition("6529NM-CA-2026-096")
+        .steps.map((step) => step.step)
+        .sort()
+    ).toEqual(["authorized", "voted"]);
+  });
+
+  it("links a work to the Network's vote with its voters", () => {
+    expect(work("6529NM-W-0036").decision?.href).toBe(
+      "/museum/network/decisions/1336667"
+    );
+    expect(work("6529NM-W-0036").pathFact).toEqual({
+      path: "communityPurchase",
+      voters: 25,
+      contributors: null,
+    });
+  });
+
+  it("dates and sources the steps the records establish", () => {
+    const squiggle = acquisition("6529NM-CA-2026-099").steps;
+    expect(squiggle.map((step) => step.step)).toEqual([
+      "minted",
+      "paid",
+      "accepted",
+      "accessioned",
+    ]);
+    expect(squiggle.find((step) => step.step === "paid")).toMatchObject({
+      date: "2026-10-19T15:03:59Z",
+      transactionHash:
+        "0x8895c9e85bd2e38f1527d95ddd384a5734ac925631a0a66750909c0159ebb59e",
+    });
+    expect(
+      squiggle.find((step) => step.step === "accepted")?.evidence?.href
+    ).toBe("/museum/network/decisions/6529nm-2026-006-aqa-01");
+    const reas = acquisition("6529NM-CA-2026-001").steps;
+    expect(reas.map((step) => step.step)).toEqual([
+      "received",
+      "accessioned",
+      "title",
+    ]);
+    expect(reas.find((step) => step.step === "title")?.date).toBe(
+      "2026-11-29T14:01:59Z"
+    );
+    expect(
+      acquisition("6529NM-CA-2026-006").steps.map((step) => step.step)
+    ).toEqual(["voted"]);
+  });
+
+  it("totals the card proceeds and the price exactly, in wei", () => {
+    expect(acquisition("6529NM-CA-2026-099").funding).toEqual({
+      contributors: null,
+      totalWei: "2513665000000000000",
+      priceWei: "3010000000000000000",
+      funders: [],
+      memeCard: null,
+    });
+    expect(acquisition("6529NM-CA-2026-001").funding).toBeNull();
+  });
+
+  it("reads the deed of gift as a signed statement on its acquisitions", () => {
+    const statements = acquisition("6529NM-CA-2026-001").statements;
+    expect(statements).toHaveLength(1);
+    expect(statements[0]).toMatchObject({
+      title:
+        "Deed of Gift, punk6529 for himself and 6529 Holdings LLC and its subsidiaries, 29 November 2026",
+      signer: DONOR,
+      signerNames: [],
+      scheme: "eip191",
+      message: deed.message_utf8,
+      lots: [
+        "6529NM.2026.001",
+        "6529NM.2026.002",
+        "6529NM.2026.003",
+        "6529NM.2026.005",
+        "6529NM.2026.007",
+      ],
+      publishedAt: [
+        {
+          label: expect.any(String),
+          href: "https://etherscan.io/verifySig/343925",
+        },
+      ],
+    });
+    expect(catalogue.statements).toHaveLength(1);
+  });
+
+  it("reads public collection holdings from the artist record", () => {
+    const seymour = catalogue.artists.find(
+      (item) => item.name === "David Seymour"
+    );
+    expect(seymour?.publicCollections).toEqual([
+      {
+        institution: "Example Museum of Photography, Paris",
+        work: "Children of Europe",
+        href: HOLDING.uri,
+      },
+    ]);
+  });
+
+  it("gives every page a unique, non-empty address, and every link a page", () => {
+    const kinds = [
+      catalogue.works,
+      catalogue.artists,
+      catalogue.acquisitions,
+      catalogue.series,
+      catalogue.decisions,
+      catalogue.policies,
+      catalogue.essays,
+      catalogue.aboutTexts,
+    ];
+    const pages = new Set<string>([
+      "/museum/network/collection",
+      "/museum/network/acquisitions",
+    ]);
+    for (const items of kinds) {
+      const hrefs = items.map((item) => item.href);
+      expect(new Set(hrefs).size).toBe(hrefs.length);
+      for (const href of hrefs) {
+        expect(href).toMatch(/^\/museum\/network\/[a-z-]+\/[^/]+$/u);
+        pages.add(href);
+      }
+    }
+    const internal: string[] = [];
+    const collect = (value: unknown, key = ""): void => {
+      if (typeof value === "string") {
+        if (key === "href" && value.startsWith("/museum/network"))
+          internal.push(value);
+      } else if (Array.isArray(value))
+        value.forEach((item) => collect(item, key));
+      else if (value !== null && typeof value === "object") {
+        for (const [name, item] of Object.entries(value))
+          if (name !== "subject" && name !== "proof") collect(item, name);
+      }
+    };
+    collect({
+      works: catalogue.works,
+      artists: catalogue.artists,
+      acquisitions: catalogue.acquisitions,
+      decisions: catalogue.decisions,
+      policies: catalogue.policies,
+      essays: catalogue.essays,
+      aboutTexts: catalogue.aboutTexts,
+      series: catalogue.series,
+    });
+    for (const href of internal) expect(pages.has(href)).toBe(true);
+    // Slugs are unique per kind too, and names that fold to one slug get
+    // one address each: the later one takes its local id.
+    for (const items of [
+      catalogue.artists.filter((item) => !item.isOrganization),
+      catalogue.artists.filter((item) => item.isOrganization),
+      catalogue.acquisitions,
+      catalogue.series,
+    ]) {
+      const slugs = items.map((item) => item.slug);
+      expect(new Set(slugs).size).toBe(slugs.length);
+    }
+    expect(catalogue.hrefForSubject(subjectOf("6529NM-ART-0901"))).toBe(
+      "/museum/network/artists/s-ren"
+    );
+    expect(catalogue.hrefForSubject(subjectOf("6529NM-ART-0902"))).toBe(
+      "/museum/network/artists/s-ren-6529nm-art-0902"
+    );
+  });
+
+  it("calls a work selected and unminted only when its record says so", () => {
+    expect(work("6529NM-W-0062").selectedUnminted).toBe(true);
+    // A submission with no selection, and a work with no such record, are not.
+    expect(work("6529NM-W-0061").selectedUnminted).toBe(false);
+    expect(work("6529NM-W-0051").selectedUnminted).toBe(false);
+  });
+
+  it("names the custody account the records agree on, checksummed", () => {
+    expect(catalogue.source.custodyAccount).toBe(
+      "0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045"
+    );
+  });
+
+  it("maps a text's repository path to its page", () => {
+    const policy = catalogue.policies[0];
+    expect(policy?.text.path).toBe(
+      "policies/gifts-acquisition-programs-and-funding-assets.md"
+    );
+    expect(
+      catalogue.hrefForPath(
+        "policies/gifts-acquisition-programs-and-funding-assets.md"
+      )
+    ).toBe(policy?.href);
+    expect(
+      catalogue.hrefForPath(
+        "/policies/gifts-acquisition-programs-and-funding-assets.md#section"
+      )
+    ).toBe(policy?.href);
+    expect(catalogue.hrefForPath("records/missing.md")).toBeNull();
+  });
+});
+
+describe("release 3 in museum standards", () => {
+  const ORIGIN = "https://6529.io";
+
+  function standards(subjectId: `0x${string}`, href: string) {
+    const found = catalogue.standardsFor(subjectId, href);
+    if (found === null) throw new Error(href);
+    return found;
+  }
+
+  function seymour() {
+    const found = catalogue.artists.find(
+      (item) => item.name === "David Seymour"
+    );
+    if (found === undefined) throw new Error("David Seymour");
+    return found;
+  }
+
+  it("lists the authorities, Getty AAT terms and EDTF date the records give", () => {
+    const artist = seymour();
+    const artistRows = standards(artist.proof.subjectId, artist.href).rows;
+    expect(artistRows.map((row) => row.key)).toEqual([
+      "ulan",
+      "wikidata",
+      "role",
+    ]);
+    expect(artistRows[0]?.terms).toEqual([
+      {
+        uri: "http://vocab.getty.edu/ulan/500069009",
+        id: "500069009",
+        label: null,
+        href: "https://vocab.getty.edu/page/ulan/500069009",
+      },
+    ]);
+    expect(artistRows[2]?.terms.map((term) => term.label)).toEqual([
+      "photographers",
+    ]);
+
+    const picasso = work("6529NM-W-0024");
+    const workStandards = standards(picasso.proof.subjectId, picasso.href);
+    expect(workStandards.date).toBe("1937~");
+    expect(
+      workStandards.rows.map((row) => [
+        row.key,
+        row.terms.map((term) => term.label ?? term.id),
+      ])
+    ).toEqual([
+      ["objectType", ["photographs"]],
+      ["medium", ["300010900"]],
+    ]);
+
+    const lot = acquisition("6529NM-CA-2026-001");
+    expect(
+      standards(lot.proof.subjectId, lot.href).rows.map((row) => [
+        row.key,
+        row.terms.map((term) => term.label),
+      ])
+    ).toEqual([
+      [
+        "classification",
+        ["lots (object groupings)", "gift (method of acquisition)"],
+      ],
+    ]);
+    const decisionRows = catalogue.decisions.flatMap(
+      (item) => standards(item.proof.subjectId, item.href).rows
+    );
+    expect(decisionRows).toEqual([]);
+  });
+
+  it("gives the exporters the work, the files that document it and their image sizes", () => {
+    const picasso = work("6529NM-W-0024");
+    const { input } = standards(picasso.proof.subjectId, picasso.href);
+    const media = subjectOf("6529NM-MED-0903");
+    expect(input.subjectKind).toBe("work");
+    expect(input.localId).toBe("6529NM-W-0024");
+    expect(input.iiifSubjects).toEqual([picasso.proof.subjectId, media]);
+    expect(input.imageSizes).toEqual([
+      { cid: IMAGE.cid, width: 1280, height: 1920 },
+    ]);
+    expect(input.records.map((record) => record.subjectId)).toEqual(
+      expect.arrayContaining([media])
+    );
+    for (const record of input.records)
+      expect(record.payload["ext"]).toBeUndefined();
+  });
+
+  it("writes a work in all four standards and other subjects in Linked Art", async () => {
+    const picasso = work("6529NM-W-0024");
+    const { input } = standards(picasso.proof.subjectId, picasso.href);
+    const written = await Promise.all(
+      STANDARD_KINDS.map((kind) => exportStandard(kind, input, ORIGIN))
+    );
+    expect(written.map((doc) => doc?.kind)).toEqual([
+      "linkedArt",
+      "iiif",
+      "lido",
+      "premis",
+    ]);
+    const manifest = JSON.parse(written[1]?.text ?? "{}");
+    expect(manifest.id).toBe(`${ORIGIN}${picasso.href}/manifest.json`);
+    expect(manifest.items).toHaveLength(1);
+    expect(JSON.parse(written[0]?.text ?? "{}").type).toBe("VisualItem");
+
+    const artist = seymour();
+    const other = standards(artist.proof.subjectId, artist.href).input;
+    const kinds = await Promise.all(
+      STANDARD_KINDS.map((kind) => exportStandard(kind, other, ORIGIN))
+    );
+    expect(kinds.map((doc) => doc?.kind ?? null)).toEqual([
+      "linkedArt",
+      null,
+      null,
+      null,
+    ]);
+  });
+});

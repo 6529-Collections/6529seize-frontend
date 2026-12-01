@@ -16,7 +16,7 @@ import {
  * entered the collection. Read from relations, `body.members`,
  * `body.identifiers` and `about`; nothing here is copy.
  */
-export interface OnchainCollectionGroup {
+interface OnchainCollectionGroup {
   /** A stable key: the accession's subject ID, or "" for works with none. */
   readonly key: string;
   /** The accession the works are part of. */

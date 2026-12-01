@@ -1,14 +1,16 @@
 import { apiUrl } from "@/services/api/api-endpoints";
 import type { DBResponse } from "@/entities/IDBResponse";
-import type { NFT } from "@/entities/INFT";
+import type { NFTLite } from "@/entities/INFT";
 import type { NextGenCollection } from "@/entities/INextgen";
 import { fetchAllPages, fetchUrl } from "@/services/6529api";
 import { commonApiFetch } from "@/services/api/common-api";
+import { toMemeLabNftLite } from "@/services/api/meme-lab-card";
+import { fetchAllMemeLabs } from "@/services/api/meme-labs";
 import { useEffect, useState } from "react";
 
 interface UseNFTCollectionsReturn {
   // Data
-  nfts: NFT[]; // Memes + MemeLab + Gradients
+  nfts: NFTLite[]; // Memes + MemeLab + Gradients
   nextgenCollections: NextGenCollection[];
 
   // Loading state
@@ -16,12 +18,12 @@ interface UseNFTCollectionsReturn {
 }
 
 export function useNFTCollections(initialCollections?: {
-  nfts: NFT[];
+  nfts: NFTLite[];
   nextgenCollections: NextGenCollection[];
 }): UseNFTCollectionsReturn {
   const initialNfts = initialCollections?.nfts;
   const initialNextgenCollections = initialCollections?.nextgenCollections;
-  const [nfts, setNfts] = useState<NFT[]>(initialNfts || []);
+  const [nfts, setNfts] = useState<NFTLite[]>(initialNfts ?? []);
   const [nextgenCollections, setNextgenCollections] = useState<
     NextGenCollection[]
   >(initialNextgenCollections || []);
@@ -39,8 +41,8 @@ export function useNFTCollections(initialCollections?: {
 
     const fetchCollection = async (
       collectionName: string,
-      request: () => Promise<NFT[]>
-    ): Promise<NFT[]> => {
+      request: () => Promise<NFTLite[]>
+    ): Promise<NFTLite[]> => {
       try {
         return await request();
       } catch (error) {
@@ -52,19 +54,18 @@ export function useNFTCollections(initialCollections?: {
     const fetchCollections = async () => {
       const [memes, memeLab, gradients] = await Promise.all([
         fetchCollection("The Memes", async () => {
-          const response = await fetchUrl<DBResponse<NFT>>(
+          const response = await fetchUrl<DBResponse<NFTLite>>(
             apiUrl("/api/memes_lite")
           );
           return response.data;
         }),
-        fetchCollection("MemeLab", async () => {
-          const response = await fetchUrl<DBResponse<NFT>>(
-            apiUrl("/api/memelab_lite")
-          );
-          return response.data;
-        }),
+        fetchCollection("MemeLab", async () =>
+          (await fetchAllMemeLabs({ sort_direction: "asc" })).map(
+            toMemeLabNftLite
+          )
+        ),
         fetchCollection("6529 Gradient", () =>
-          fetchAllPages<NFT>(apiUrl("/api/nfts/gradients?&page_size=101"))
+          fetchAllPages<NFTLite>(apiUrl("/api/nfts/gradients?&page_size=101"))
         ),
       ]);
 

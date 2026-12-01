@@ -3,10 +3,14 @@
 import type { ApiProfileProxy } from "@/generated/models/ApiProfileProxy";
 import type { ApiProfileProxyAction } from "@/generated/models/ApiProfileProxyAction";
 import { useAuth } from "@/components/auth/Auth";
+import IconButton from "@/components/utils/button/IconButton";
 import PencilIcon, {
   PencilIconSize,
 } from "@/components/utils/icons/PencilIcon";
 import { formatNumberWithCommas } from "@/helpers/Helpers";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/profile-proxy";
 
 export default function ProfileProxyCredit({
   profileProxy,
@@ -18,25 +22,27 @@ export default function ProfileProxyCredit({
   readonly onCreditEdit: () => void;
 }) {
   const { connectedProfile } = useAuth();
+  const locale = useBrowserLocale();
   const isOwner = connectedProfile?.id === profileProxy.created_by.id;
 
   return (
-    <div className="tw-flex tw-min-w-0 tw-items-center tw-justify-start">
-      <p className="tw-m-0 tw-flex tw-min-w-0 tw-flex-wrap tw-items-center tw-gap-x-1.5 tw-text-meta tw-leading-5 tw-font-normal tw-text-iron-500">
-        <span className="tw-font-normal tw-text-iron-500">Credit:</span>
-        <span className="tw-break-all tw-font-medium tw-tabular-nums tw-text-iron-200">
-          {formatNumberWithCommas(profileProxyAction.credit_amount ?? 0)}
-        </span>
-      </p>
+    <div className="tw-flex tw-min-w-0 tw-items-center tw-gap-1 tw-text-[13px] tw-leading-[18px]">
+      <span className="tw-text-iron-500">{t(locale, "user.proxy.credit")}</span>
+      <span className="tw-break-all tw-font-medium tw-tabular-nums tw-text-iron-200">
+        {formatNumberWithCommas(profileProxyAction.credit_amount ?? 0)}
+      </span>
       {isOwner && (
-        <button
+        <IconButton
           type="button"
-          aria-label="Edit credit"
-          className="tw-group tw-flex tw-h-7 tw-w-7 tw-items-center tw-justify-center tw-rounded-full tw-border-0 tw-bg-transparent tw-text-iron-300 tw-transition tw-duration-300 tw-ease-out hover:tw-text-iron-400"
+          aria-label={t(locale, "user.proxy.editCredit")}
+          size={28}
+          variant="ghost"
+          shape="circle"
+          className="-tw-my-1.5"
           onClick={onCreditEdit}
         >
           <PencilIcon size={PencilIconSize.SMALL} />
-        </button>
+        </IconButton>
       )}
     </div>
   );

@@ -15,11 +15,11 @@ import { HttpFile } from '../http/http';
 
 export class ApiDistributionGitHubPublication {
     /**
-    * GitHub folder written by the last successful publication
+    * GitHub folder from the last recorded publication
     */
     'folder': string;
     /**
-    * Whether the current ordered photo list differs from the one published
+    * Whether the current ordered photo list differs from the last recorded publication
     */
     'photos_changed': boolean;
 
