@@ -10,6 +10,7 @@ import { useAuth } from "@/components/auth/Auth";
 import Button from "@/components/utils/button/Button";
 import { getEncryptedMessagesRoute } from "@/helpers/navigation.helpers";
 import { useE2eeConversation, type UseE2eeResult } from "@/hooks/e2ee/useE2ee";
+import { usePhoneMessagesLayout } from "@/hooks/usePhoneMessagesLayout";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t, type MessageKey } from "@/i18n/messages";
 import { isUsableDm } from "@/lib/e2ee/dm-conversations";
@@ -42,6 +43,7 @@ import { E2eeUntrustedDeviceBanners } from "./E2eeUntrustedDeviceBanners";
 import { E2eeConversationHeader } from "./E2eeConversationHeader";
 import {
   E2EE_CHAT_FROM_PARAM,
+  getE2eeChatBackLabel,
   getE2eeChatReturnRoute,
 } from "./e2eeChatOrigin";
 import type { E2eeMessageActions } from "./E2eeMessageItem";
@@ -150,6 +152,7 @@ function ConversationScreen({ g, e2ee }: ConversationScreenProps) {
   const composerInputId = useId();
   const { engine, profileId } = e2ee;
   const { conversation, messages } = useE2eeConversation(g);
+  const phone = usePhoneMessagesLayout();
   const searchParams = useSearchParams();
   const returnRoute = getE2eeChatReturnRoute(
     searchParams.get(E2EE_CHAT_FROM_PARAM)
@@ -276,11 +279,13 @@ function ConversationScreen({ g, e2ee }: ConversationScreenProps) {
   }, [announce, composerInputId, engine, g, locale, muted, profileId]);
 
   if (!conversation) {
+    const backHref = phone ? returnRoute : getEncryptedMessagesRoute();
     return (
       <E2eePageShell
         title={t(locale, "e2ee.title")}
-        backHref={getEncryptedMessagesRoute()}
-        backLabel={t(locale, "e2ee.conversation.back")}
+        phoneHeader={phone}
+        backHref={backHref}
+        backLabel={t(locale, getE2eeChatBackLabel(backHref))}
       >
         {synced ? (
           <E2eeCenteredMessage
@@ -320,6 +325,7 @@ function ConversationScreen({ g, e2ee }: ConversationScreenProps) {
       {fileDrop.active && <ChatFileDropOverlay />}
       <E2eeConversationHeader
         conversation={conversation}
+        phone={phone}
         selfProfileId={profileId}
         searchOpen={searchOpen}
         searchPanelId={searchPanelId}
@@ -568,13 +574,20 @@ function ConversationScreen({ g, e2ee }: ConversationScreenProps) {
 /** `/messages/encrypted/[group]`: one encrypted chat. */
 export function E2eeConversationView({ g }: { readonly g: string }) {
   const locale = useBrowserLocale();
+  const phone = usePhoneMessagesLayout();
+  const searchParams = useSearchParams();
+  const returnRoute = getE2eeChatReturnRoute(
+    searchParams.get(E2EE_CHAT_FROM_PARAM)
+  );
+  const backHref = phone ? returnRoute : getEncryptedMessagesRoute();
   return (
     <E2eeRouteGate
       shell={(content) => (
         <E2eePageShell
           title={t(locale, "e2ee.title")}
-          backHref={getEncryptedMessagesRoute()}
-          backLabel={t(locale, "e2ee.conversation.back")}
+          phoneHeader={phone}
+          backHref={backHref}
+          backLabel={t(locale, getE2eeChatBackLabel(backHref))}
         >
           {content}
         </E2eePageShell>

@@ -37,6 +37,7 @@ interface ExpandedWaveProps extends SidebarSubwaveRowProps {
   readonly isActive: boolean;
   readonly isAnnouncement?: boolean | undefined;
   readonly isDirectMessage?: boolean | undefined;
+  readonly phoneMessageRow?: boolean | undefined;
   readonly isDropWave: boolean;
   readonly isPinned: boolean;
   readonly latestDropTimestamp?: number | null | undefined;
@@ -61,6 +62,7 @@ export const ExpandedWave = ({
   isActive,
   isAnnouncement = false,
   isDirectMessage = false,
+  phoneMessageRow = false,
   isDropWave,
   isPinned,
   latestDropTimestamp,
@@ -101,6 +103,8 @@ export const ExpandedWave = ({
       ? latestDropTimestamp
       : null;
   const isChildRow = depth === 1;
+  let avatarSize: "default" | "sm" | "phoneRow" = isChildRow ? "sm" : "default";
+  if (phoneMessageRow) avatarSize = "phoneRow";
   const shouldShowPinButton = showPin && depth === 0;
   const hasSummaryScore = hasWaveTrustSummaryScore(wave.waveScore);
   const shouldShowDropTime = presentLatestDropTimestamp !== null;
@@ -119,6 +123,7 @@ export const ExpandedWave = ({
     isChildRow,
     isAnnouncement,
     isDirectMessage: isDirectMessage && !canExpand,
+    phoneMessageRow,
     variant: "web",
   });
   const subwavePrefetchTimerRef = useRef<ReturnType<
@@ -182,7 +187,7 @@ export const ExpandedWave = ({
         onMouseEnter={handleRowMouseEnter}
         onMouseLeave={handleRowMouseLeave}
         role="group"
-        className={`tw-group tw-relative tw-flex tw-items-center ${rowHeightClasses} ${rowGapClasses} ${rowPaddingClasses} ${rowVerticalPaddingClasses} tw-transition-colors tw-duration-200 tw-ease-out ${
+        className={`tw-group tw-relative tw-flex tw-items-center ${rowHeightClasses} ${rowGapClasses} ${rowPaddingClasses} ${phoneMessageRow ? "tw-py-2.5" : rowVerticalPaddingClasses} tw-transition-colors tw-duration-200 tw-ease-out ${
           isActive
             ? "tw-bg-iron-700/60 desktop-hover:hover:tw-bg-iron-700/70"
             : "desktop-hover:hover:tw-bg-iron-900/80"
@@ -222,7 +227,7 @@ export const ExpandedWave = ({
               isDropWave={isDropWave}
               showNewDropsBadge={!isActive && haveNewDrops}
               wave={wave}
-              size={isChildRow ? "sm" : "default"}
+              size={avatarSize}
             />
             {hasUnreadSubwaves && !canExpand && (
               <span
@@ -246,7 +251,7 @@ export const ExpandedWave = ({
                   >
                     <div
                       ref={nameRef}
-                      className={`tw-relative tw-z-[6] tw-truncate ${titleTextClasses} tw-leading-tight`}
+                      className={`tw-relative tw-z-[6] tw-truncate ${phoneMessageRow ? "tw-text-[15px] tw-font-semibold" : titleTextClasses} tw-leading-tight`}
                       {...tooltipAttributes}
                     >
                       {formattedWaveName}

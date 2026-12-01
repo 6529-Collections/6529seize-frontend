@@ -23,6 +23,7 @@ interface WebBrainLeftSidebarWaveProps extends SidebarSubwaveRowProps {
   readonly showPin?: boolean | undefined;
   readonly basePath?: string | undefined;
   readonly collapsed?: boolean | undefined;
+  readonly phoneMessageRow?: boolean | undefined;
   readonly onExpandSubwaves?: ((waveId: string) => void) | undefined;
 }
 
@@ -36,6 +37,7 @@ const WebBrainLeftSidebarWave = ({
   showPin = true,
   basePath = "/waves",
   collapsed = false,
+  phoneMessageRow = false,
   depth = 0,
   canExpand = false,
   hasUnreadSubwaves = false,
@@ -120,6 +122,7 @@ const WebBrainLeftSidebarWave = ({
       isActive={isActive}
       isAnnouncement={isAnnouncement}
       isDirectMessage={basePath === "/messages"}
+      phoneMessageRow={phoneMessageRow}
       isDropWave={isDropWave}
       latestDropTimestamp={wave.newDropsCount.latestDropTimestamp}
       nameRef={nameRef}

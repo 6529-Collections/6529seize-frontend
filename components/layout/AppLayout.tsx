@@ -227,8 +227,11 @@ function AppLayoutContent({ children }: Props) {
           ref={pullContentRef}
           {...{ [PULL_TO_REFRESH_TRANSFORM_ROOT_ATTRIBUTE]: "true" }}
         >
-          <div data-wave-swipe-page>
-            <div ref={headerWrapperRef}>
+          <div data-wave-swipe-page className="tw-group/encrypted-page">
+            <div
+              ref={headerWrapperRef}
+              className="group-has-[[data-encrypted-phone-header]]/encrypted-page:tw-hidden"
+            >
               <TouchDeviceHeader />
             </div>
             <div

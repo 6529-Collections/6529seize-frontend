@@ -107,6 +107,11 @@ links and images do not open or load separately. Long previews end with an
 ellipsis. Custom emojis render inline at a compact size, while code keeps emoji
 shortcodes literal.
 
+On a phone, open **All encrypted chats** in **Messages** to see the encrypted
+inbox. The inbox header has **Devices & security**. In a chat, tap the
+name or avatar to open **Chat info**, or use the search button to search that
+chat on your device. The back arrow returns to the list you opened the chat from.
+
 Use the pin icon on a chat row in the encrypted inbox or sidebar to keep the
 chat above unpinned chats. When a row shows a timestamp, the pin sits just to
 its left. On desktop, hover the row or tab to the icon. On a touchscreen,

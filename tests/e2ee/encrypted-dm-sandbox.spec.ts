@@ -169,6 +169,20 @@ async function tapEncryptedBackAndExpectSlide(page: Page) {
   );
 }
 
+async function expectPhoneChatHeader(page: Page, title: string) {
+  const topBar = page
+    .getByRole("heading", { level: 1, name: title, exact: true })
+    .locator("xpath=ancestor::header");
+  await expect(topBar).toBeVisible();
+  await expect(
+    topBar.getByRole("button", { name: "Search this chat" })
+  ).toBeVisible();
+  await expect(
+    page.getByText("Messages", { exact: true }).filter({ visible: true })
+  ).toHaveCount(0);
+  return topBar;
+}
+
 /**
  * Encrypted 1:1 chat in two real browsers (D109 stories 1, 4, 8, 9, 10, 11).
  * Engine rules are covered in Jest (__tests__/lib/e2ee); this proves the
@@ -623,6 +637,14 @@ test.describe("Encrypted DMs @medium @local-only @e2ee", () => {
     await enroll(alice, { app: true });
     await enroll(bob);
     await startChat(alice, ["bob"]);
+    const topBar = await expectPhoneChatHeader(alice.page, "bob");
+    await topBar.getByRole("button", { name: "bob", exact: true }).tap();
+    await expect(
+      alice.page
+        .getByRole("dialog", { name: "Chat info" })
+        .getByRole("heading", { name: "Chat info" })
+    ).toBeVisible();
+    await closeChatInfo(alice.page);
     const outgoing = "An encrypted greeting before the gesture";
     const incoming = "An encrypted message for a touch reply";
     await sendMessage(alice.page, outgoing);
@@ -731,6 +753,7 @@ test.describe("Encrypted DMs @medium @local-only @e2ee", () => {
         }),
       });
     await expect(nativeRow).toBeVisible();
+    expect((await nativeRow.boundingBox())?.height).toBe(68);
     const timeBox = await expectPinBeforeTimestamp(nativeRow);
     await nativeRow.screenshot({
       path: testInfo.outputPath("encrypted-row-pin-and-time.png"),
@@ -751,6 +774,95 @@ test.describe("Encrypted DMs @medium @local-only @e2ee", () => {
     ]);
     expect(scan.found).toEqual([]);
   });
+
+  for (const surface of ["touch web", "Android app"] as const) {
+    test(`phone-sized group chat and Devices & security on ${surface}`, async ({
+      baseURL,
+      browser,
+    }, testInfo) => {
+      test.skip(
+        !isMobileWebProject(testInfo.project.name),
+        "Phone layout needs touch input."
+      );
+      const users = await resetE2eeSandbox(baseURL);
+      const alice = await openE2eeUser(browser, testInfo, baseURL, users.alice);
+      const bob = await openE2eeUser(browser, testInfo, baseURL, users.bob);
+      sessions.push(alice, bob);
+      const { page } = alice;
+      if (surface === "Android app") {
+        await installSurfaceSimulation(
+          alice.context,
+          "capacitor-android-sim",
+          baseURL
+        );
+      }
+      await page.setViewportSize({ width: 390, height: 840 });
+      await enroll(alice, { app: surface === "Android app" });
+      await enroll(bob);
+      const title = "An unusually long encrypted group conversation name";
+      await startChat(alice, ["bob"], { kind: "group", name: title });
+      await gotoPath(page, "/messages");
+      await page.getByRole("link", { name: "All encrypted chats" }).tap();
+      const inboxTitle = page.getByRole("heading", {
+        level: 1,
+        name: "Encrypted messages",
+        exact: true,
+      });
+      await expect(inboxTitle).toBeVisible();
+      const devices = page.getByRole("link", {
+        name: "Devices & security",
+        exact: true,
+      });
+      await devices.tap();
+      const devicesTitle = page.getByRole("heading", {
+        level: 1,
+        name: "Devices & security",
+        exact: true,
+      });
+      await expect(devicesTitle).toBeVisible();
+      await expect(
+        page.getByRole("region", { name: /^Encrypted backup/u })
+      ).toBeVisible();
+      const backToInbox = page.getByRole("link", {
+        name: "Back to encrypted messages",
+        exact: true,
+      });
+      await backToInbox.tap();
+      await expect(inboxTitle).toBeVisible();
+      const row = conversationListRow(page, title);
+      await expect(row).toBeVisible();
+      expect((await row.boundingBox())?.height).toBe(68);
+      await row.getByRole("link").tap();
+      const topBar = await expectPhoneChatHeader(page, title);
+      await expect(
+        topBar.getByText("2 members", { exact: true })
+      ).toBeVisible();
+      for (const width of [320, 375, 390, 430]) {
+        await page.setViewportSize({ width, height: 840 });
+        expect(
+          await page.evaluate(
+            () => document.documentElement.scrollWidth <= innerWidth
+          )
+        ).toBe(true);
+        await expect(
+          topBar.getByRole("button", { name: "Chat info", exact: true })
+        ).toBeInViewport();
+      }
+      await topBar.getByRole("button", { name: title, exact: true }).tap();
+      await expect(
+        page
+          .getByRole("dialog", { name: "Chat info" })
+          .getByRole("heading", { name: "Chat info" })
+      ).toBeVisible();
+      await closeChatInfo(page);
+      await backToInbox.tap();
+      await expect(inboxTitle).toBeVisible();
+      await page
+        .getByRole("link", { name: "Direct messages", exact: true })
+        .tap();
+      await expect(page).toHaveURL(/\/messages$/u);
+    });
+  }
 
   test("encrypted notifications align sender details and keep the account tooltip beside the avatar", async ({
     baseURL,
@@ -1017,7 +1129,18 @@ test.describe("Encrypted DMs @medium @local-only @e2ee", () => {
     const headerName = alice.page
       .getByRole("heading", { level: 1, name: "bob" })
       .getByRole("link", { name: "bob", exact: true });
-    await expect(headerName).toHaveAttribute("href", "/bob");
+    if (isMobileWebProject(testInfo.project.name)) {
+      const topBar = await expectPhoneChatHeader(alice.page, "bob");
+      await topBar.getByRole("button", { name: "bob", exact: true }).tap();
+      await expect(
+        alice.page
+          .getByRole("dialog", { name: "Chat info" })
+          .getByRole("heading", { name: "Chat info" })
+      ).toBeVisible();
+      await closeChatInfo(alice.page);
+    } else {
+      await expect(headerName).toHaveAttribute("href", "/bob");
+    }
     const introName = alice.page
       .getByRole("heading", { level: 2, name: "bob" })
       .getByRole("link", { name: "bob", exact: true });
@@ -1090,10 +1213,12 @@ test.describe("Encrypted DMs @medium @local-only @e2ee", () => {
       await expect(following).toBeFocused();
       await alice.page.keyboard.press("Escape");
     }
-    await headerName.click();
-    await expect(alice.page).toHaveURL(/\/bob$/u, { timeout: 60_000 });
-    await gotoPath(alice.page, new URL(chatUrl).pathname);
-    await expectMessage(alice.page, reply);
+    if (!isMobileWebProject(testInfo.project.name)) {
+      await headerName.click();
+      await expect(alice.page).toHaveURL(/\/bob$/u, { timeout: 60_000 });
+      await gotoPath(alice.page, new URL(chatUrl).pathname);
+      await expectMessage(alice.page, reply);
+    }
     await received.getByRole("link", { name: "bob", exact: true }).click();
     await expect(alice.page).toHaveURL(/\/bob$/u, { timeout: 30_000 });
 

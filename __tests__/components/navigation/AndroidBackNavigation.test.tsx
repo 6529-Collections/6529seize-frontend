@@ -218,6 +218,17 @@ it("returns an encrypted deep link to the encrypted chat list", () => {
   expect(mockExitWave).not.toHaveBeenCalled();
 });
 
+it.each([
+  ["/messages/encrypted/group-a?from=messages", "/messages"],
+  ["/preferences?tab=security&from=encrypted-messages", "/messages/encrypted"],
+])("returns %s to the phone screen that opened it", (path, parent) => {
+  globalThis.history.replaceState(null, "", path);
+  render(<AndroidBackNavigation />);
+  back();
+  expect(mockReplace).toHaveBeenCalledWith(parent);
+  expect(mockGoBack).not.toHaveBeenCalled();
+});
+
 it("returns the encrypted chat list to Messages", () => {
   globalThis.history.replaceState(null, "", "/messages/encrypted");
   render(<AndroidBackNavigation />);

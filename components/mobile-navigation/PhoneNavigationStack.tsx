@@ -18,6 +18,7 @@ import PullToRefresh from "@/components/providers/PullToRefresh";
 import { PhoneNavigationScreenContext } from "@/contexts/PhoneNavigationScreenContext";
 import { getEncryptedMessagesRoute } from "@/helpers/navigation.helpers";
 import {
+  isPhoneDetailScreen,
   phoneScreenDepth,
   type PhoneListScreen as ListScreen,
   type PhoneScreen as Screen,
@@ -99,9 +100,13 @@ function ListPage({
       {active && <PullToRefresh contentRef={content} triggerZoneRef={header} />}
       <div
         ref={content}
+        className="tw-group/encrypted-page"
         {...{ [PULL_TO_REFRESH_TRANSFORM_ROOT_ATTRIBUTE]: "true" }}
       >
-        <div ref={registerHeader}>
+        <div
+          ref={registerHeader}
+          className="group-has-[[data-encrypted-phone-header]]/encrypted-page:tw-hidden"
+        >
           <AppHeader />
         </div>
         <main>
@@ -136,8 +141,9 @@ export default function PhoneNavigationStack({
   const [retained, setRetained] = useState<readonly ListScreen[]>([
     route.family,
   ]);
-  const required =
-    route.screen === "conversation" ? route.destination : route.screen;
+  const isDetail = isPhoneDetailScreen(route.screen);
+  const detailScreen = isDetail ? route.screen : null;
+  const required = isDetail ? route.destination : route.screen;
   const screens =
     required && !retained.includes(required)
       ? [...retained, required]
@@ -200,13 +206,14 @@ export default function PhoneNavigationStack({
           </div>
         );
       })}
-      {route.screen === "conversation" && (
+      {detailScreen && (
         <div
+          key={detailScreen}
           ref={(element) => {
-            if (element) elements.current.set("conversation", element);
-            else elements.current.delete("conversation");
+            if (element) elements.current.set(detailScreen, element);
+            else elements.current.delete(detailScreen);
           }}
-          data-phone-navigation-screen="conversation"
+          data-phone-navigation-screen={detailScreen}
           className="tw-relative tw-bg-[#0d0d0e]"
         >
           {children}
