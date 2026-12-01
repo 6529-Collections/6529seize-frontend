@@ -191,7 +191,7 @@ describe("NftMarketActivity", () => {
     renderFeed({ contract: GRADIENT_CONTRACT });
 
     expect(
-      await screen.findByRole("link", { name: "6529 Gradient", exact: true })
+      await screen.findByRole("link", { name: "6529 Gradient" })
     ).toHaveAttribute("href", "/6529-gradient/7");
     expect(screen.queryByAltText(/^$/)).not.toBeInTheDocument();
   });
