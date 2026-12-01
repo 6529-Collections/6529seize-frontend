@@ -16,6 +16,11 @@ import { useAuth } from "@/components/auth/Auth";
 import { commonApiDelete } from "@/services/api/common-api";
 import type { InteractiveMediaMimeType } from "@/components/waves/memes/submission/constants/media";
 import { createProposalCardThumbnail } from "@/lib/proposal-card/thumbnail";
+import {
+  createInitialState,
+  getArtworkDraft,
+} from "@/components/waves/memes/submission/hooks/artworkSubmissionFormState";
+import { readMemesSubmissionDraft } from "@/components/waves/memes/submission/hooks/useMemesSubmissionDraft";
 
 jest.mock("@/lib/proposal-card/thumbnail", () => ({
   createProposalCardThumbnail: jest.fn(),
@@ -429,6 +434,53 @@ describe("MemesArtSubmissionContainer", () => {
       false,
       expect.any(Object)
     );
+  });
+
+  it("clears the retained draft when submission succeeds and closes without a prompt", async () => {
+    const user = userEvent.setup();
+    const scope = { key: "successful-submission", persistent: false };
+    const artwork = { id: "submitted-drop" };
+    const submitArtwork = jest.fn(async () => artwork);
+    mockMutation.mockReturnValue({
+      ...mockMutation(),
+      submitArtwork,
+    } as ReturnType<typeof useArtworkSubmissionMutation>);
+    formState.currentStep = SubmissionStep.ADDITIONAL_INFO;
+    formState.selectedFile = new File(["artwork"], "artwork.png", {
+      type: "image/png",
+    });
+    formState.draft = getArtworkDraft({
+      ...createInitialState({}),
+      selectedFile: formState.selectedFile,
+      acceptedAgreement: formState.acceptedAgreement,
+    });
+    const { rerender } = render(
+      <MemesArtSubmissionContainer
+        onClose={onClose}
+        wave={wave}
+        draftScope={scope}
+      />
+    );
+    await expect(readMemesSubmissionDraft(scope)).resolves.toEqual(
+      formState.draft
+    );
+    await user.click(screen.getByTestId("additional-submit"));
+    expect(submitArtwork).toHaveBeenCalledTimes(1);
+    await expect(readMemesSubmissionDraft(scope)).resolves.toBeNull();
+    mockMutation.mockReturnValue({
+      ...mockMutation(),
+      submissionPhase: "success",
+    });
+    rerender(
+      <MemesArtSubmissionContainer
+        onClose={onClose}
+        wave={wave}
+        draftScope={scope}
+      />
+    );
+    await user.click(screen.getByRole("button", { name: "Close modal" }));
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText("Discard your changes?")).not.toBeInTheDocument();
   });
 
   it("auto closes on success", () => {

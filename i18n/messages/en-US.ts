@@ -587,6 +587,10 @@ const MEMES_QUICK_VOTE_MESSAGES = objectMessages("memes.quickVote", {
 } as const);
 
 const MEMES_SUBMISSION_MESSAGES = objectMessages("memes.submission", {
+  "draft.discardMessage":
+    "Your unfinished Meme Card submission will be deleted from this device.",
+  "draft.storageFailed":
+    "This device couldn’t save your draft. Keep this window open to continue editing.",
   "agreement.changed":
     "The submission destination or terms changed. Review and agree again to continue. Your artwork draft has been kept.",
   "agreement.reviewRequired":

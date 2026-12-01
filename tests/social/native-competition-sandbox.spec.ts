@@ -3206,6 +3206,146 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
     expect(sandbox.requests).toEqual([]);
   });
 
+  test("keeps an unfinished Main Stage draft through close attempts and navigation", async ({
+    page,
+  }) => {
+    test.setTimeout(120000);
+    const sandbox = await installCompetitionApi(page, false, true, MEMES_WAVE);
+    sandbox.onlyCompetition("alpha");
+    await sandbox.legacyPrimary("alpha");
+    const path = `/waves/${MEMES_WAVE}/decisions/alpha?tab=leaderboard`;
+    await page.goto(path, { waitUntil: "domcontentloaded" });
+    await page.addStyleTag({
+      content: "nextjs-portal { display: none !important; }",
+    });
+
+    const modal = page.getByRole("dialog", {
+      name: "Submit Work to The Memes",
+    });
+    const close = modal.getByRole("button", { name: "Close modal" });
+    const discard = page.getByRole("dialog", { name: "Discard your changes?" });
+    const keep = discard.getByRole("button", { name: "Keep editing" });
+    const agree = modal.getByRole("button", { name: "Check terms agreement" });
+    const title = modal.getByRole("textbox", {
+      name: "Artwork Title",
+      exact: true,
+    });
+
+    await openSubmissionAction(page);
+    await agree.waitFor();
+    await close.click();
+    await expect(modal).toBeHidden();
+    await expect(keep).toBeHidden();
+
+    await openSubmissionAction(page);
+    await agree.click();
+    await modal.getByRole("button", { name: "I Agree & Continue" }).click();
+    await modal
+      .getByTestId("artwork-file-input")
+      .setInputFiles("public/artwork-documentation/examples/an-alteration.png");
+    await title.fill("Draft title!");
+    await title.evaluate((input: HTMLInputElement) =>
+      input.setSelectionRange(input.value.length, input.value.length)
+    );
+    await title.press("Backspace");
+    await title.evaluate((input: HTMLInputElement) =>
+      input.setSelectionRange(0, 0)
+    );
+    await title.press("Delete");
+    await expect(title).toHaveValue("raft title");
+    await close.focus();
+    await page.keyboard.press("Delete");
+    await page.keyboard.press("Backspace");
+    await expect(close).toBeFocused();
+    await expect(title).toHaveValue("raft title");
+
+    if ((page.viewportSize()?.width ?? 1280) >= 768) {
+      await page.mouse.click(1, 1);
+    } else {
+      await page.keyboard.press("Escape");
+    }
+    await expect(keep).toBeVisible();
+    await keep.click();
+    await expect(title).toHaveValue("raft title");
+    await expect(close).toBeFocused();
+
+    await close.click();
+    await expect(keep).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(keep).toBeHidden();
+    await expect(title).toHaveValue("raft title");
+
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await page.addStyleTag({
+      content: "nextjs-portal { display: none !important; }",
+    });
+    await openSubmissionAction(page);
+    await expect(title).toHaveValue("raft title");
+    await expect(
+      modal.getByRole("img", { name: "Artwork preview" })
+    ).toBeVisible();
+
+    await close.click();
+    await discard.getByRole("button", { name: "Discard changes" }).click();
+    await expect(modal).toBeHidden();
+    await openSubmissionAction(page);
+    await expect(agree).toBeVisible();
+    expect(sandbox.requests).toEqual([]);
+  });
+
+  test("Android Back confirms a Main Stage draft and dismisses its confirmation first", async ({
+    page,
+    baseURL,
+    isMobile,
+  }) => {
+    test.skip(!isMobile, "Android simulation requires the phone layout.");
+    await installSurfaceSimulation(
+      page.context(),
+      "capacitor-android-sim",
+      baseURL
+    );
+    const sandbox = await installCompetitionApi(page, false, true, MEMES_WAVE);
+    sandbox.onlyCompetition("alpha");
+    await sandbox.legacyPrimary("alpha");
+    await page.goto(`/waves/${MEMES_WAVE}/decisions/alpha?tab=leaderboard`);
+    await dismissNextDevTools(page);
+    await openSubmissionAction(page);
+    const modal = page.getByRole("dialog", {
+      name: "Submit Work to The Memes",
+    });
+    const agree = modal.getByRole("button", { name: "Check terms agreement" });
+    await agree.tap();
+    const back = async () => {
+      await page.waitForFunction(() => {
+        const runtime = globalThis as typeof globalThis & {
+          __playwrightAppListeners?: string[];
+          __playwrightLastBackAt?: number;
+        };
+        return (
+          runtime.__playwrightAppListeners?.includes("backButton") &&
+          Date.now() - (runtime.__playwrightLastBackAt ?? 0) >= 260
+        );
+      });
+      await page.evaluate(() =>
+        globalThis.dispatchEvent(
+          new CustomEvent("playwright:backButton", {
+            detail: { canGoBack: true },
+            cancelable: true,
+          })
+        )
+      );
+    };
+    await back();
+    const keep = page.getByRole("button", { name: "Keep editing" });
+    await expect(keep).toBeVisible();
+    await back();
+    await expect(keep).toBeHidden();
+    await expect(
+      modal.getByRole("button", { name: "Uncheck terms agreement" })
+    ).toBeVisible();
+    expect(sandbox.requests).toEqual([]);
+  });
+
   test("preserves Additional Action through the actual submission flow", async ({
     page,
   }, testInfo) => {

@@ -2,6 +2,7 @@
 
 import { PlusIcon } from "@heroicons/react/24/outline";
 import Image from "next/image";
+import { isVideoUrl } from "@/helpers/video.helpers";
 import type { ChangeEvent, FC, RefObject } from "react";
 import { memo, useCallback, useEffect, useMemo, useRef } from "react";
 import SeizeVideoPlayer from "@/components/drops/view/item/content/media/SeizeVideoPlayer";
@@ -13,6 +14,7 @@ import ValidationError from "../ui/ValidationError";
 import type { MetadataValueLengthStatus } from "../utils/submissionMetadata";
 
 interface AdditionalMediaUploadProps {
+  readonly restoreUploads?: boolean | undefined;
   readonly supportingMedia: string[];
   readonly artworkCommentary: string;
   readonly aboutArtist: string;
@@ -42,10 +44,12 @@ interface AdditionalMediaUploadProps {
 const MAX_FILES = 4;
 
 const AdditionalMediaUpload: FC<AdditionalMediaUploadProps> = ({
+  restoreUploads,
+  supportingMedia,
   artworkCommentary,
   aboutArtist,
-  previewImage: _previewImage,
-  promoVideo: _promoVideo,
+  previewImage,
+  promoVideo,
   requiresPreviewImage,
   requiresPromoVideoOption,
   previewRequiredMediaType,
@@ -63,12 +67,24 @@ const AdditionalMediaUpload: FC<AdditionalMediaUploadProps> = ({
   const previewInputRef = useRef<HTMLInputElement>(null);
   const promoVideoInputRef = useRef<HTMLInputElement>(null);
 
-  const mediaUpload = useMediaUpload(MAX_FILES);
-  const previewUpload = useMediaUpload(1);
-  const promoVideoUpload = useMediaUpload(1);
+  const mediaUpload = useMediaUpload(
+    MAX_FILES,
+    restoreUploads ? supportingMedia : []
+  );
+  const previewUpload = useMediaUpload(
+    1,
+    restoreUploads && previewImage ? [previewImage] : []
+  );
+  const promoVideoUpload = useMediaUpload(
+    1,
+    restoreUploads && promoVideo ? [promoVideo] : []
+  );
 
-  const prevMediaUrlsRef = useRef<string>("");
-  const prevPreviewUrlRef = useRef<string>("");
+  const prevMediaUrlsRef = useRef(
+    restoreUploads ? supportingMedia.join(",") : ""
+  );
+  const prevPreviewUrlRef = useRef(restoreUploads ? previewImage : "");
+  const prevPromoVideoUrlRef = useRef(restoreUploads ? promoVideo : "");
 
   const mediaServerUrls = useMemo(
     () => mediaUpload.getServerUrls(),
@@ -100,8 +116,6 @@ const AdditionalMediaUpload: FC<AdditionalMediaUploadProps> = ({
     }
   }, [previewServerUrl, onPreviewImageChange]);
 
-  const prevPromoVideoUrlRef = useRef<string>("");
-
   useEffect(() => {
     if (promoVideoServerUrl !== prevPromoVideoUrlRef.current) {
       prevPromoVideoUrlRef.current = promoVideoServerUrl;
@@ -122,9 +136,12 @@ const AdditionalMediaUpload: FC<AdditionalMediaUploadProps> = ({
 
   const renderMediaItem = (
     item: MediaUploadItem,
-    onRemove: (id: string) => void
+    onRemove: (id: string) => void,
+    videoOnly: boolean
   ) => {
-    const isVideo = item.file.type.startsWith("video/");
+    const isVideo =
+      videoOnly ||
+      (item.file?.type.startsWith("video/") ?? isVideoUrl(item.previewUrl));
     const previewClassName = `tw-w-full tw-h-full tw-object-cover ${
       item.status === "uploading" ? "tw-opacity-50" : ""
     }`;
@@ -258,7 +275,9 @@ const AdditionalMediaUpload: FC<AdditionalMediaUploadProps> = ({
 
       {upload.items.length > 0 && (
         <div className="tw-grid tw-grid-cols-4 tw-gap-4">
-          {upload.items.map((item) => renderMediaItem(item, upload.removeItem))}
+          {upload.items.map((item) =>
+            renderMediaItem(item, upload.removeItem, acceptTypes === "video/*")
+          )}
         </div>
       )}
 

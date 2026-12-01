@@ -94,6 +94,7 @@ export type FormAction =
   | { type: "SET_ABOUT_ARTIST"; payload: string };
 
 export interface FormState {
+  hasStartedArtwork: boolean;
   collaborators?: ApiMemeCollaboratorProfile[];
   proposalFrame: ProposalCardLayout | null;
   currentStep: SubmissionStep;
@@ -109,6 +110,49 @@ export interface FormState {
   externalMedia: ExternalMediaState;
   operationalData: OperationalData;
   isAdditionalActionPromised: boolean;
+}
+
+export type ArtworkDraft = Pick<
+  FormState,
+  | "hasStartedArtwork"
+  | "collaborators"
+  | "proposalFrame"
+  | "currentStep"
+  | "acceptedAgreement"
+  | "traits"
+  | "mediaSource"
+  | "selectedFile"
+  | "operationalData"
+  | "isAdditionalActionPromised"
+> & {
+  readonly externalMedia: Pick<
+    ExternalMediaState,
+    "input" | "provider" | "mimeType"
+  >;
+};
+
+export interface RestoredArtworkDraft {
+  readonly draft: ArtworkDraft;
+  readonly filePreview: string | null;
+}
+
+/** Retain user inputs and the original file. Rebuild previews and validation on reopen. */
+export function getArtworkDraft(state: FormState): ArtworkDraft | null {
+  if (!state.acceptedAgreement && !state.hasStartedArtwork) return null;
+  const { input, provider, mimeType } = state.externalMedia;
+  return {
+    hasStartedArtwork: state.hasStartedArtwork,
+    collaborators: state.collaborators ?? [],
+    proposalFrame: state.proposalFrame,
+    currentStep: state.currentStep,
+    acceptedAgreement: state.acceptedAgreement,
+    traits: state.traits,
+    mediaSource: state.mediaSource,
+    selectedFile: state.selectedFile,
+    operationalData: state.operationalData,
+    isAdditionalActionPromised: state.isAdditionalActionPromised,
+    externalMedia: { input, provider, mimeType },
+  };
 }
 
 const sanitizeInteractiveHash = (
@@ -370,15 +414,18 @@ const getDefaultOperationalData = (): OperationalData => ({
 export interface CreateInitialStateInput {
   readonly initialDraft?: MemesSubmissionInitialDraft | undefined;
   readonly profileDefaults?: ProfileDefaults | undefined;
+  readonly restoredDraft?: RestoredArtworkDraft | undefined;
 }
 
 export const createInitialState = ({
   initialDraft,
   profileDefaults,
+  restoredDraft,
 }: CreateInitialStateInput): FormState => {
   const existingMedia = initialDraft?.existingMedia ?? null;
 
   const state: FormState = {
+    hasStartedArtwork: false,
     collaborators: [],
     proposalFrame: initialDraft?.proposalFrame ?? null,
     currentStep: SubmissionStep.AGREEMENT,
@@ -398,6 +445,20 @@ export const createInitialState = ({
       initialDraft?.isAdditionalActionPromised ?? false,
   };
 
+  if (restoredDraft) {
+    const { draft, filePreview } = restoredDraft;
+    const { input, provider, mimeType } = draft.externalMedia;
+    const uploadArtworkUrl = filePreview ?? "";
+    const artworkUrl = draft.mediaSource === "upload" ? uploadArtworkUrl : "";
+    return {
+      ...state,
+      ...draft,
+      artworkUploaded: Boolean(artworkUrl),
+      artworkUrl,
+      uploadArtworkUrl,
+      externalMedia: buildExternalMediaState(input, provider, mimeType),
+    };
+  }
   if (initialDraft) {
     return state;
   }
@@ -413,7 +474,11 @@ export function formReducer(state: FormState, action: FormAction): FormState {
     case "SET_PROPOSAL_FRAME":
       return { ...state, proposalFrame: action.payload };
     case "SET_STEP":
-      return { ...state, currentStep: action.payload };
+      return {
+        ...state,
+        currentStep: action.payload,
+        hasStartedArtwork: true,
+      };
 
     case "SET_AGREEMENTS":
       return {

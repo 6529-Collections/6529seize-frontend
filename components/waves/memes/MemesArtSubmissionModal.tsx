@@ -10,11 +10,15 @@ import {
   Transition,
   TransitionChild,
 } from "@headlessui/react";
-import React, { Fragment, useMemo, useRef } from "react";
+import React, { Fragment, useEffect, useMemo, useRef } from "react";
 import { createPortal } from "react-dom";
 import type { ApiWave } from "@/generated/models/ApiWave";
 import type { ExtendedDrop } from "@/helpers/waves/drop.helpers";
-import MemesArtSubmissionContainer from "./submission/MemesArtSubmissionContainer";
+import MemesArtSubmissionContainer, {
+  type MemesArtSubmissionHandle,
+} from "./submission/MemesArtSubmissionContainer";
+import MemesArtSubmissionDraftLoader from "./submission/MemesArtSubmissionDraftLoader";
+import { isKeyboardTextEntryElement } from "@/hooks/nativeKeyboardFocus";
 import { useDropDetailMetadata } from "@/components/waves/drop/useDropDetailMetadata";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useAndroidBackLayer } from "@/hooks/useAndroidBackLayer";
@@ -44,7 +48,31 @@ const MemesArtSubmissionModal: React.FC<MemesArtSubmissionModalProps> = ({
 }) => {
   const dialogRef = useRef<HTMLDivElement>(null);
   const keyboardViewportRef = useDialogKeyboard(isOpen);
-  useAndroidBackLayer(isOpen, dialogRef, onClose);
+  const submissionRef = useRef<MemesArtSubmissionHandle>(null);
+  const requestClose = () => {
+    if (submissionRef.current) submissionRef.current.requestClose();
+    else onClose();
+  };
+  useAndroidBackLayer(isOpen, dialogRef, requestClose);
+  useEffect(() => {
+    if (!isOpen || sourceDrop) return;
+    const preventDeleteNavigation = (event: KeyboardEvent) => {
+      if (event.key !== "Backspace" && event.key !== "Delete") return;
+      if (
+        event
+          .composedPath()
+          .some(
+            (element) =>
+              element instanceof Element && isKeyboardTextEntryElement(element)
+          )
+      )
+        return;
+      event.preventDefault();
+    };
+    globalThis.addEventListener("keydown", preventDeleteNavigation, true);
+    return () =>
+      globalThis.removeEventListener("keydown", preventDeleteNavigation, true);
+  }, [isOpen, sourceDrop]);
   const locale = useBrowserLocale();
   const { metadata, metadataState } = useDropDetailMetadata(sourceDrop, isOpen);
   const hydratedSourceDrop = useMemo(
@@ -64,8 +92,12 @@ const MemesArtSubmissionModal: React.FC<MemesArtSubmissionModalProps> = ({
 
   if (typeof document === "undefined") return null;
 
+  const SubmissionForm = sourceDrop
+    ? MemesArtSubmissionContainer
+    : MemesArtSubmissionDraftLoader;
   let submissionContent = target.wave ? (
-    <MemesArtSubmissionContainer
+    <SubmissionForm
+      ref={sourceDrop ? undefined : submissionRef}
       onClose={onClose}
       wave={target.wave}
       sourceDrop={hydratedSourceDrop}
@@ -103,7 +135,7 @@ const MemesArtSubmissionModal: React.FC<MemesArtSubmissionModalProps> = ({
       <Dialog
         ref={dialogRef}
         className="tailwind-scope tw-fixed tw-inset-0 tw-z-[1020] tw-overflow-hidden"
-        onClose={onClose}
+        onClose={requestClose}
       >
         <TransitionChild
           as={Fragment}

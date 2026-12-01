@@ -169,6 +169,18 @@ reached), select the header restriction control to see the reason, then use
 - Switching between `Upload File` and `Interactive HTML` keeps each source
   draft for the current modal session.
 
+## Saving and discarding a draft
+
+- An unfinished new submission is saved in this browser or app for the current
+  profile and decision. Reopen the submission form on the same device to pick
+  up your artwork and form fields after leaving the page or reloading.
+- Closing an unfinished form asks `Discard your changes?`. Select
+  `Keep editing` to return to the form or `Discard changes` to remove the
+  draft. An untouched form closes immediately. A successful submission clears
+  its saved draft.
+- Wait for supporting media uploads to finish before leaving. The draft keeps
+  supporting media uploads that have finished.
+
 ## Edge Cases
 
 - Pasting `ipfs://...`, `https://ipfs.io/ipfs/...`, or
@@ -208,7 +220,6 @@ reached), select the header restriction control to see the reason, then use
   missing item in form order: media first, then title, description, and traits.
 - `Close` icon, backdrop click, `Cancel`, or `Escape` closes the modal from any
   step.
-- Closing the modal discards the draft. Reopening starts a new draft.
 
 ## Limitations / Notes
 

@@ -13,6 +13,10 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ExtendedDrop } from "@/helpers/waves/drop.helpers";
 import { fetchDropMetadataByIdV2 } from "@/services/api/wave-drops-v2-api";
 
+jest.mock("@/components/auth/Auth", () => ({
+  useAuth: () => ({ connectedProfile: null, fetchingProfile: false }),
+}));
+
 jest.mock("@/services/api/wave-drops-v2-api", () => ({
   fetchDropMetadataByIdV2: jest.fn(),
 }));
@@ -173,7 +177,7 @@ describe("MemesArtSubmissionModal", () => {
     );
   });
 
-  it("passes the resolved competition target to the submission container", () => {
+  it("passes the resolved competition target to the submission container", async () => {
     const scopedWave = {
       ...wave,
       competition: { id: "selected", wave_id: wave.id },
@@ -185,6 +189,7 @@ describe("MemesArtSubmissionModal", () => {
     });
     render(<MemesArtSubmissionModal isOpen wave={wave} onClose={jest.fn()} />);
     expect(mockSubmissionTarget).toHaveBeenCalledWith(wave, true);
+    await screen.findByTestId("container");
     expect(mockContainer).toHaveBeenCalledWith(
       expect.objectContaining({ wave: scopedWave })
     );
