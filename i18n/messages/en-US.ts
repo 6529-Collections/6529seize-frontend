@@ -4081,8 +4081,7 @@ export const EN_US_ROOT_MESSAGES = {
   "desktopWalletRequest.openFailed":
     "Your browser did not open. Open {site} in your browser yourself.",
   "desktopWalletRequest.cancelled": "The signature request was cancelled.",
-  "desktopWalletRequest.expired":
-    "The signature request timed out after five minutes, so nothing was used. Try again.",
+  "desktopWalletRequest.expired": "The signature request timed out. Try again.",
   "desktopWalletRequest.refused":
     "The browser page would not sign this request. Continue on {site} in your browser instead.",
   "desktopWalletRequest.failed":
