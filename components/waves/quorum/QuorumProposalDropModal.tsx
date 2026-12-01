@@ -591,7 +591,7 @@ export default function QuorumProposalDropModal({
         noPadding
         scrollableContent={false}
         headerVariant="minimal"
-        headerClassName="tw-pt-2 sm:tw-pt-4"
+        headerClassName="tw-pt-4"
         headerCloseButtonClassName="!tw-mr-0"
         titleClassName="!tw-text-base !tw-font-semibold !tw-tracking-normal"
         footer={
