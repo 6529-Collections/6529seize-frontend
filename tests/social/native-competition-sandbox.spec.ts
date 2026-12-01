@@ -4946,6 +4946,7 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
   test("locks the Main Stage submit action at the active entry limit", async ({
     page,
   }) => {
+    const phone = (page.viewportSize()?.width ?? 1280) < 768;
     const sandbox = await installCompetitionApi(page, false, true, MEMES_WAVE);
     sandbox.onlyCompetition("alpha");
     await sandbox.legacyPrimary("alpha");
@@ -4978,18 +4979,29 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
         });
       }
     );
-    await page.goto(`/waves/${MEMES_WAVE}?tab=chat`);
+    await page.goto(`/waves/${MEMES_WAVE}?tab=chat`, {
+      waitUntil: "domcontentloaded",
+    });
     await dismissNextDevTools(page);
 
     const submit = page.getByRole("button", { name: /^Submit (Work|Meme)/ });
-    const limit = page.getByRole("button", {
-      name: "Submission Limit Reached",
-    });
-    await expect(limit).toBeVisible();
+    const { action: limit, details } = await openSubmissionExplanation(
+      page,
+      "Submission Limit Reached"
+    );
+    await expect(
+      details.getByText(
+        "You have already submitted the maximum allowed (3 submissions)",
+        { exact: true }
+      )
+    ).toBeVisible();
     await expect(submit).toHaveCount(0);
+    await page.keyboard.press("Escape");
+    await expect(details).toBeHidden();
 
     activeEntries = 2;
-    await page.reload();
+    await page.reload({ waitUntil: "domcontentloaded" });
+    if (phone) await openPhoneWaveActions(page);
     await expect(submit).toBeVisible();
     await expect(limit).toHaveCount(0);
   });
