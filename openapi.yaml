@@ -16288,6 +16288,78 @@ paths:
                 type: array
                 items:
                   $ref: "#/components/schemas/ApiNftsPage"
+  /nfts/gradients:
+    get:
+      tags:
+        - NFTs
+      summary: Get 6529 Gradients
+      description: >-
+        Returns a page of 6529 Gradient NFTs with ownership and TDH data.
+        Production requests can be made without a bearer token. Staging uses the
+        shared environment access gate.
+      operationId: getGradients
+      security: []
+      parameters:
+        - name: id
+          in: query
+          description: A token ID or a comma-separated list of token IDs.
+          schema:
+            type: string
+          example: 0,1
+        - name: page_size
+          in: query
+          description: >-
+            Number of items per page. Missing or non-integer values use 101.
+            Integers are clamped to the range 1 to 101.
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 101
+            default: 101
+        - name: page
+          in: query
+          description: One-based page number. Values above 1000000 are capped.
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 1000000
+            default: 1
+        - name: sort
+          in: query
+          description: Sort by token ID or TDH. Unrecognized values use id.
+          schema:
+            type: string
+            enum:
+              - id
+              - tdh
+            default: id
+        - name: sort_direction
+          in: query
+          description: >-
+            ASC or DESC. Existing clients can use any letter case, including
+            mixed case. Unrecognized values use ASC.
+          schema:
+            type: string
+            default: ASC
+          example: dEsC
+      responses:
+        "200":
+          description: A page of Gradients. No matching tokens yields an empty data array.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiGradientsPage"
+              example:
+                count: 0
+                page: 1
+                next: null
+                data: []
+        "400":
+          description: Invalid query parameters, such as a repeated or nested id.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /nfts/{contract}/media:
     get:
       tags:
@@ -38402,6 +38474,175 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/ApiGlobalRepCategoryWave"
+    ApiGradient:
+      type: object
+      required:
+        - id
+        - contract
+        - mint_price
+        - supply
+        - name
+        - collection
+        - token_type
+        - hodl_rate
+        - description
+        - artist
+        - uri
+        - thumbnail
+        - image
+        - animation
+        - metadata
+        - tdh
+        - tdh__raw
+        - tdh_rank
+        - market_cap
+        - floor_price
+        - floor_price_from
+        - scaled
+        - compressed_animation
+        - icon
+        - total_volume_last_24_hours
+        - total_volume_last_7_days
+        - total_volume_last_1_month
+        - total_volume
+        - created_at
+        - mint_date
+        - boosted_tdh
+        - artist_seize_handle
+        - highest_offer
+        - highest_offer_from
+        - edition_size_floor
+        - owner
+        - owner_display
+      properties:
+        id:
+          type: integer
+          format: int64
+        contract:
+          type: string
+        mint_price:
+          type: number
+          format: double
+        supply:
+          type: integer
+          format: int64
+        name:
+          type: string
+          nullable: true
+        collection:
+          type: string
+        token_type:
+          type: string
+          enum:
+            - ERC721
+        hodl_rate:
+          type: number
+          format: double
+        description:
+          type: string
+        artist:
+          type: string
+        uri:
+          type: string
+          nullable: true
+        thumbnail:
+          type: string
+          nullable: true
+        image:
+          type: string
+          nullable: true
+        animation:
+          type: string
+          nullable: true
+        metadata:
+          type: object
+          nullable: true
+          additionalProperties: true
+          description: Parsed NFT metadata.
+        tdh:
+          type: integer
+          format: int64
+        tdh__raw:
+          type: integer
+          format: int64
+          description: Raw TDH. The response key uses two underscores.
+        tdh_rank:
+          type: integer
+          format: int64
+          description: >-
+            Rank by boosted TDH among matching Gradients, with token ID breaking
+            ties.
+        market_cap:
+          type: number
+          format: double
+        floor_price:
+          type: number
+          format: double
+        floor_price_from:
+          type: string
+          nullable: true
+        scaled:
+          type: string
+          nullable: true
+        compressed_animation:
+          type: string
+          nullable: true
+        icon:
+          type: string
+          nullable: true
+        total_volume_last_24_hours:
+          type: number
+          format: double
+        total_volume_last_7_days:
+          type: number
+          format: double
+        total_volume_last_1_month:
+          type: number
+          format: double
+        total_volume:
+          type: number
+          format: double
+        created_at:
+          type: string
+          format: date-time
+        mint_date:
+          type: string
+          format: date-time
+          nullable: true
+        boosted_tdh:
+          type: integer
+          format: int64
+        artist_seize_handle:
+          type: string
+        highest_offer:
+          type: number
+          format: double
+        highest_offer_from:
+          type: string
+          nullable: true
+        edition_size_floor:
+          type: integer
+          format: int64
+          description: Minimum edition size used in TDH calculations.
+        owner:
+          type: string
+          description: Owner wallet address.
+        owner_display:
+          type: string
+          nullable: true
+          description: Owner display name, if available.
+    ApiGradientsPage:
+      type: object
+      description: A page of 6529 Gradients. The next URL is null on the last page.
+      required:
+        - data
+      allOf:
+        - $ref: "#/components/schemas/ApiPageWithNextUriBase"
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/ApiGradient"
     ApiGroup:
       type: object
       required:
