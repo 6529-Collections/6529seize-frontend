@@ -288,11 +288,12 @@ export const EmojiPickerControl: FC<EmojiPickerControlProps> = ({
           ariaLabel={pickerLabel}
           onClose={() => setShowPicker(false)}
           zIndexClassName={mobileZIndexClassName}
-          showHeaderCloseButton={false}
+          className="[--mobile-wrapper-dialog-viewport-reserve:max(4rem,env(safe-area-inset-top,0px))]"
+          scrollableContent={false}
           enableDragToClose
         >
           <div
-            className="tw-flex tw-h-full tw-w-full tw-flex-col tw-items-center tw-justify-center"
+            className="tw-flex tw-min-h-0 tw-flex-1 tw-flex-col tw-items-center tw-overflow-y-auto"
             onTouchMove={(e) => e.stopPropagation()}
           >
             {pickerNotice}

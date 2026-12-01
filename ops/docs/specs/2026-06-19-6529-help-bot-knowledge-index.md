@@ -7,6 +7,13 @@ created: 2026-06-19
 
 # 6529 Help Bot Knowledge Index
 
+The `waves.leaderboard` record covers phone action placement. Approval rules sits
+beside the first status row, and the footer holds the available create and My
+submissions actions. Rank and Curation group these actions above the view and
+sort controls, with Filters at the right on Curation waves.
+It also describes the QUORUM proposal sheet, pinned steps and navigation,
+proposal card preview, and discard confirmation.
+
 The Waves record covers touch pinning with the visible row button or a right
 swipe. Move below the threshold before release to cancel the swipe. The record
 includes pin button states, the pin limit, eligibility for top-level wave pins,
@@ -1170,6 +1177,8 @@ spent, and available credits retain their own meaning. The record keeps
 decision-card Slider defaults, other mini-card Numeric defaults without a reply,
 generated placeholder versus prefill behavior, and each flow's existing close
 timing distinct; My Votes retains its separate compact row controls.
+The record also explains how to close the mobile reaction or composer emoji
+picker while the search keyboard is open.
 Numeric fields share the app font, neutral styling and visible keyboard focus
 across full and compact panels. Full-size and compact submission-card numeric
 controls in waves and decisions share the bordered field and step buttons.

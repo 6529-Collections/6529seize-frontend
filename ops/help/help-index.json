@@ -4203,6 +4203,7 @@
         "On desktop, open the three-dot menu on a post. Select the down arrow in the lower-right corner for more actions or the up arrow in the upper-right corner for earlier actions. Each arrow appears when there are actions in that direction.",
         "Submission and winner cards both support reactions and replies: hover the card on desktop or long-press its content on touch. On desktop, hover or keyboard-focus a drop action to read its label beside the control. Moving the pointer away, scrolling, resizing, pressing Escape, clicking elsewhere, or activating the control with a pointer or keyboard dismisses action tooltips. Touch uses the drop action menu.",
         "Posted full drops can support emoji reactions and clap rating with optimistic UI and rollback on failure.",
+        "On mobile web and in the app, tap Close in the reaction or composer emoji picker to dismiss it while the search keyboard is open. The emoji list scrolls beneath Close.",
         "Desktop and touch quick reactions show up to three available emojis ranked by local usage. Each button names its emoji in its accessible label and desktop tooltip, such as React with Thumbs up. If none can be displayed, one thumbs-up fallback appears and sends a thumbs-up reaction.",
         "Quick reactions and the emoji picker Frequently used section share local emoji history, including composer emoji selections. History stays in the current browser or app installation and does not sync between devices.",
         "Reaction counts and names refresh while a tooltip or Reactions dialog is open. On desktop, hover a chip and use and N others to see the full list; on touch, long-press the chip. Reopening details checks the current names without reloading. If names cannot load, close and reopen details to retry.",
@@ -4578,14 +4579,17 @@
         "Use the selected decision’s main Leaderboard tab to inspect its entries and ranking.",
         "Decision leaderboard cards appear with each page. Background score refreshes keep loaded artwork visible; opening a card loads its full drop.",
         "Non-Memes Grid view and Content only cards show previews for supported NFT marketplace links when no media is uploaded. Content only hides the text summary for those previews. Unsupported links stay readable as text, and unavailable NFT previews show a compact card with the known title or URL-derived marketplace and token identity, the readable original URL, Open link and Copy link. Preview unavailable appears as secondary text. Cached artwork remains visible in its normal card. Shared marketplace previews open and copy the original link. The iOS app hides the price button.",
-        "Full wave leaderboard list, grid, and Memes gallery views update scores and ranks live while preserving the visible artwork's position. During touch or momentum scrolling, scores keep updating and card reordering waits until scrolling settles."
+        "Full wave leaderboard list, grid, and Memes gallery views update scores and ranks live while preserving the visible artwork's position. During touch or momentum scrolling, scores keep updating and card reordering waits until scrolling settles.",
+        "On phones below 768px, approval waves including QUORUM show Approval rules beside the first status row. The footer shows the create action and My submissions independently when available and is hidden when neither is available. Rank and Curation waves group available submission actions above the view and sort controls. Curation keeps Filters at the right of the action row and opens the price fields below the view and sort controls. Tablet, desktop and Main Stage retain their existing action placement.",
+        "QUORUM’s Create Proposal opens a tall sheet on phones and a dialog on larger screens. The current step and navigation remain visible as you scroll. The final step previews the proposal card with expandable details. Closing an edited form offers Keep editing or Discard changes."
       ],
       "canonical_path": "/waves",
       "related_paths": ["/waves"],
       "tags": ["waves", "leaderboard"],
       "source_refs": [
         "ops/docs/waves/leaderboard/README.md",
-        "ops/docs/waves/leaderboard/feature-drop-states.md"
+        "ops/docs/waves/leaderboard/feature-drop-states.md",
+        "ops/docs/waves/leaderboard/feature-drop-entry-and-eligibility.md"
       ]
     },
     {

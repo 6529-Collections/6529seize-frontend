@@ -129,10 +129,6 @@ const parseCanonicalTopLevelHeading = (
   return heading as QuorumProposalTopLevelHeading;
 };
 
-const formatTopLevelHeading = (
-  heading: QuorumProposalTopLevelHeading
-): string => `## ${heading}`;
-
 const normalizeMarkdownBlock = (lines: readonly string[]): string =>
   normalizeMarkdownValue(lines.join("\n"));
 
@@ -655,74 +651,56 @@ export const parseQuorumProposalMarkdown = (
   };
 };
 
-export const buildQuorumProposalMarkdown = (
-  values: QuorumProposalFormValues
-): string => {
-  const urgency = values.urgency || EMPTY_MARKDOWN_VALUE;
+function formatSubsections(...fields: readonly (readonly [string, string])[]) {
+  return fields
+    .map(
+      ([heading, value]) => `### ${heading}\n\n${normalizeMarkdownValue(value)}`
+    )
+    .join("\n\n");
+}
 
+export function buildQuorumProposalContent(
+  values: QuorumProposalFormValues
+): ParsedQuorumProposalMarkdown {
+  const [, ...sectionHeadings] = QUORUM_PROPOSAL_TOP_LEVEL_HEADINGS;
+  const markdownByHeading: Record<(typeof sectionHeadings)[number], string> = {
+    "Problem Statement": normalizeMarkdownValue(values.problemStatement),
+    "Proposed Solution": normalizeMarkdownValue(values.proposedSolution),
+    "Working Spec (Required)": formatSubsections(
+      ["Core features", values.coreFeatures],
+      ["User flow", values.userFlow],
+      ["Edge cases (what if...)", values.edgeCases],
+      ["What is NOT included (scope boundaries)", values.scopeBoundaries]
+    ),
+    "Implementation Path": normalizeMarkdownValue(values.implementationPath),
+    "Impact & Priority": formatSubsections(
+      ["Who benefits", values.whoBenefits],
+      ["What improves", values.whatImproves],
+      ["Urgency level", values.urgency]
+    ),
+    "Success Criteria": formatSubsections(
+      ["Observable outcome", values.observableOutcome],
+      ["Measurable signal", values.measurableSignal]
+    ),
+    "Risks & Trade-offs": normalizeMarkdownValue(values.risksTradeoffs),
+  };
+
+  return {
+    title: normalizeTitle(values.title),
+    summaryMarkdown: normalizeMarkdownValue(values.summary),
+    sections: sectionHeadings.map((heading) => ({
+      heading,
+      markdown: markdownByHeading[heading],
+    })),
+  };
+}
+
+export function buildQuorumProposalMarkdown(values: QuorumProposalFormValues) {
+  const { title, summaryMarkdown, sections } =
+    buildQuorumProposalContent(values);
   return [
-    `# ${normalizeTitle(values.title)}`,
-    "",
-    formatTopLevelHeading(QUORUM_PROPOSAL_TOP_LEVEL_HEADINGS[0]),
-    "",
-    normalizeMarkdownValue(values.summary),
-    "",
-    formatTopLevelHeading(QUORUM_PROPOSAL_TOP_LEVEL_HEADINGS[1]),
-    "",
-    normalizeMarkdownValue(values.problemStatement),
-    "",
-    formatTopLevelHeading(QUORUM_PROPOSAL_TOP_LEVEL_HEADINGS[2]),
-    "",
-    normalizeMarkdownValue(values.proposedSolution),
-    "",
-    formatTopLevelHeading(QUORUM_PROPOSAL_TOP_LEVEL_HEADINGS[3]),
-    "",
-    "### Core features",
-    "",
-    normalizeMarkdownValue(values.coreFeatures),
-    "",
-    "### User flow",
-    "",
-    normalizeMarkdownValue(values.userFlow),
-    "",
-    "### Edge cases (what if...)",
-    "",
-    normalizeMarkdownValue(values.edgeCases),
-    "",
-    "### What is NOT included (scope boundaries)",
-    "",
-    normalizeMarkdownValue(values.scopeBoundaries),
-    "",
-    formatTopLevelHeading(QUORUM_PROPOSAL_TOP_LEVEL_HEADINGS[4]),
-    "",
-    normalizeMarkdownValue(values.implementationPath),
-    "",
-    formatTopLevelHeading(QUORUM_PROPOSAL_TOP_LEVEL_HEADINGS[5]),
-    "",
-    "### Who benefits",
-    "",
-    normalizeMarkdownValue(values.whoBenefits),
-    "",
-    "### What improves",
-    "",
-    normalizeMarkdownValue(values.whatImproves),
-    "",
-    "### Urgency level",
-    "",
-    urgency,
-    "",
-    formatTopLevelHeading(QUORUM_PROPOSAL_TOP_LEVEL_HEADINGS[6]),
-    "",
-    "### Observable outcome",
-    "",
-    normalizeMarkdownValue(values.observableOutcome),
-    "",
-    "### Measurable signal",
-    "",
-    normalizeMarkdownValue(values.measurableSignal),
-    "",
-    formatTopLevelHeading(QUORUM_PROPOSAL_TOP_LEVEL_HEADINGS[7]),
-    "",
-    normalizeMarkdownValue(values.risksTradeoffs),
-  ].join("\n");
-};
+    `# ${title}`,
+    `## ${QUORUM_PROPOSAL_TOP_LEVEL_HEADINGS[0]}\n\n${summaryMarkdown}`,
+    ...sections.map(({ heading, markdown }) => `## ${heading}\n\n${markdown}`),
+  ].join("\n\n");
+}
