@@ -1,7 +1,6 @@
 "use client";
 
 import { useCompetitionSubmissionWave } from "@/hooks/competitions/useCompetitionSubmissionWave";
-import { CompetitionState } from "@/components/competitions/CompetitionState";
 import {
   Dialog,
   DialogBackdrop,
@@ -18,6 +17,7 @@ import MemesArtSubmissionContainer, {
   type MemesArtSubmissionHandle,
 } from "./submission/MemesArtSubmissionContainer";
 import MemesArtSubmissionDraftLoader from "./submission/MemesArtSubmissionDraftLoader";
+import MemesArtSubmissionLoading from "./submission/MemesArtSubmissionLoading";
 import { isKeyboardTextEntryElement } from "@/hooks/nativeKeyboardFocus";
 import { useDropDetailMetadata } from "@/components/waves/drop/useDropDetailMetadata";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
@@ -103,7 +103,12 @@ const MemesArtSubmissionModal: React.FC<MemesArtSubmissionModalProps> = ({
       onSourceDropDeleted={onSourceDropDeleted}
     />
   ) : (
-    <CompetitionState error={!target.pending} retry={target.retry} />
+    <MemesArtSubmissionLoading
+      title={dialogTitle}
+      onClose={onClose}
+      error={!target.pending}
+      retry={target.retry}
+    />
   );
   if (sourceDrop && metadataState.status !== "ready") {
     submissionContent = (

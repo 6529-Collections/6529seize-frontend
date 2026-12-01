@@ -13,6 +13,7 @@ import {
   useCallback,
   useEffect,
   useImperativeHandle,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -88,6 +89,14 @@ const MemesArtSubmissionContainer: FC<MemesArtSubmissionContainerProps> = ({
 }) => {
   const keyboardFocusContainerRef = useRef<HTMLDivElement>(null);
   useKeyboardFocusScroll(keyboardFocusContainerRef);
+  useLayoutEffect(() => {
+    // The completed draft read replaces the loading shell's focused close button.
+    if (draftScope && document.activeElement === document.body) {
+      keyboardFocusContainerRef.current
+        ?.querySelector<HTMLElement>("[data-autofocus]")
+        ?.focus({ preventScroll: true });
+    }
+  }, [draftScope]);
 
   const initialDraft = useMemo(
     () =>

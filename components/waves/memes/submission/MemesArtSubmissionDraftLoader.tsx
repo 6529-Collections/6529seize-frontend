@@ -2,9 +2,9 @@
 
 import { useEffect, useState, type ComponentProps } from "react";
 import { useAuth } from "@/components/auth/Auth";
-import { CompetitionState } from "@/components/competitions/CompetitionState";
 import { presentationCompetition } from "@/helpers/competition-presentation.helpers";
 import MemesArtSubmissionContainer from "./MemesArtSubmissionContainer";
+import MemesArtSubmissionLoading from "./MemesArtSubmissionLoading";
 import type { RestoredArtworkDraft } from "./hooks/artworkSubmissionDraft";
 import {
   readMemesSubmissionDraft,
@@ -52,7 +52,8 @@ function DraftForm({
     };
   }, [scope]);
 
-  if (restoredDraft === undefined) return <CompetitionState />;
+  if (restoredDraft === undefined)
+    return <MemesArtSubmissionLoading onClose={props.onClose} />;
   return (
     <MemesArtSubmissionContainer
       {...props}
@@ -73,7 +74,8 @@ export default function MemesArtSubmissionDraftLoader(props: ContainerProps) {
     connectedProfile?.id,
     activeProfileProxy?.id,
   ]);
-  if (fetchingProfile && !connectedProfile) return <CompetitionState />;
+  if (fetchingProfile && !connectedProfile)
+    return <MemesArtSubmissionLoading onClose={props.onClose} />;
   return (
     <DraftForm
       key={key}

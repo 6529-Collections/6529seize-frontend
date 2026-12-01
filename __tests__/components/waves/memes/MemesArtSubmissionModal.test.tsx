@@ -1,5 +1,6 @@
 import {
   fireEvent,
+  act,
   render as renderComponent,
   screen,
   waitFor,
@@ -12,6 +13,7 @@ import type { ApiWave } from "@/generated/models/ApiWave";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ExtendedDrop } from "@/helpers/waves/drop.helpers";
 import { fetchDropMetadataByIdV2 } from "@/services/api/wave-drops-v2-api";
+import * as draftStorage from "@/components/waves/memes/submission/hooks/useMemesSubmissionDraft";
 
 jest.mock("@/components/auth/Auth", () => ({
   useAuth: () => ({ connectedProfile: null, fetchingProfile: false }),
@@ -57,6 +59,7 @@ describe("MemesArtSubmissionModal", () => {
   const wave = { id: "w", participation: { terms: "" } } as any;
 
   beforeEach(() => {
+    jest.restoreAllMocks();
     jest.clearAllMocks();
     mockSubmissionTarget.mockReturnValue({
       wave,
@@ -65,6 +68,31 @@ describe("MemesArtSubmissionModal", () => {
     });
     mockContainer.mockClear();
     jest.mocked(fetchDropMetadataByIdV2).mockReset();
+  });
+
+  it("shows the modal frame and close button while checking the saved draft", async () => {
+    let finishRead: (value: null) => void = () => undefined;
+    const pendingDraft = new Promise<null>((resolve) => {
+      finishRead = resolve;
+    });
+    jest
+      .spyOn(draftStorage, "readMemesSubmissionDraft")
+      .mockReturnValue(pendingDraft);
+    const onClose = jest.fn();
+    render(<MemesArtSubmissionModal isOpen wave={wave} onClose={onClose} />);
+
+    expect(screen.queryByTestId("container")).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", {
+        level: 3,
+        name: "Submit Work to The Memes",
+      })
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Close modal" }));
+    expect(onClose).toHaveBeenCalledTimes(1);
+
+    await act(async () => finishRead(null));
+    expect(screen.getByTestId("container")).toBeInTheDocument();
   });
 
   it("waits for complete metadata before initializing a resubmission and retries failures", async () => {
@@ -158,8 +186,9 @@ describe("MemesArtSubmissionModal", () => {
       screen.getByRole("dialog", { name: "Submit Work to The Memes" })
     ).toHaveClass("tw-z-[1020]");
     expect(
-      within(screen.getByTestId("memes-art-submission-modal-panel")).getByText(
-        "Submit Work to The Memes"
+      within(screen.getByTestId("memes-art-submission-modal-panel")).getByRole(
+        "heading",
+        { level: 2, name: "Submit Work to The Memes" }
       )
     ).toBeInTheDocument();
   });
@@ -196,13 +225,22 @@ describe("MemesArtSubmissionModal", () => {
   });
 
   it("keeps the loading state while the native target is unresolved", () => {
+    const onClose = jest.fn();
     mockSubmissionTarget.mockReturnValue({
       wave: null,
       pending: true,
       retry: jest.fn(),
     });
-    render(<MemesArtSubmissionModal isOpen wave={wave} onClose={jest.fn()} />);
+    render(<MemesArtSubmissionModal isOpen wave={wave} onClose={onClose} />);
     expect(mockContainer).not.toHaveBeenCalled();
     expect(screen.getByRole("status")).toHaveTextContent("Loading");
+    expect(
+      screen.getByRole("heading", {
+        level: 3,
+        name: "Submit Work to The Memes",
+      })
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Close modal" }));
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 });
