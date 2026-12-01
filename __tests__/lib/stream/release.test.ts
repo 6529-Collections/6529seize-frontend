@@ -1,11 +1,18 @@
 /**
  * @jest-environment node
  */
-import { encodeAbiParameters, getAddress, toHex, zeroAddress, type Address, type Hex } from "viem";
+import { decodeAbiParameters, encodeAbiParameters, getAddress, hashTypedData, toHex, zeroAddress, type Address, type Hex } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 
 import { getStreamInstance } from "@/lib/stream/instances";
-import { findSignedReleases, releaseAuthorizationTypedData, vaultAddressOf, type ReleaseAuthorization } from "@/lib/stream/release";
+import {
+  findMyReleases,
+  findSignedReleases,
+  releaseAuthorizationTypedData,
+  signReleaseAuthorization,
+  vaultAddressOf,
+  type ReleaseAuthorization,
+} from "@/lib/stream/release";
 
 const mockClient = { readContract: jest.fn(), simulateContract: jest.fn(), getBlock: jest.fn() };
 jest.mock("@/lib/stream/client", () => ({
@@ -15,6 +22,9 @@ jest.mock("@/lib/stream/client", () => ({
 }));
 const mockLogs = jest.fn();
 jest.mock("@/lib/stream/reads", () => ({ scanLogs: () => mockLogs() }));
+const mockStoreFile = jest.fn();
+jest.mock("@/lib/stream/chainTime", () => ({ chainDeadline: () => Promise.resolve(1_800_604_800n) }));
+jest.mock("@/lib/stream/create", () => ({ storeFile: (...args: unknown[]) => mockStoreFile(...args) }));
 
 // Throwaway test keys (not funded anywhere): the artist (paid by account) and a collaborator (paid at its address).
 const artist = privateKeyToAccount(`0x${"0a".repeat(32)}`);
@@ -156,5 +166,79 @@ describe("findSignedReleases", () => {
     const release = await signed();
     chain([file(release)], { payout: collaborator.address });
     await expect(findSignedReleases(payees)).resolves.toEqual([]);
+  });
+});
+
+describe("findSignedReleases: a release for an exact amount", () => {
+  it("shows what the ledger will pay: the signed amount, not the whole share", async () => {
+    const release = await signed({ amount: 10_000n });
+    chain([file(release)], { releasable: 44_100n });
+    const found = await findSignedReleases(payees);
+    expect(found).toHaveLength(1);
+    expect(found[0]!.releasable).toBe(10_000n);
+  });
+
+  it("drops one for more than is releasable (the ledger would refuse it)", async () => {
+    const release = await signed({ amount: 50_000n });
+    chain([file(release)], { releasable: 44_100n });
+    await expect(findSignedReleases(payees)).resolves.toEqual([]);
+  });
+});
+
+describe("findMyReleases", () => {
+  it("lists only checked releases this wallet signed, not files that merely name it", async () => {
+    const mine = await signed();
+    const forged = await signed({ nonce: 8n }, stranger);
+    chain([file(mine), file(forged)]);
+    const found = await findMyReleases(artist.address);
+    expect(found.map((entry) => entry.authorization.nonce)).toEqual([7n]);
+  });
+});
+
+describe("signReleaseAuthorization", () => {
+  function io(signer = artist) {
+    return { account: signer.address, send: jest.fn(), signTypedData: jest.fn((data: unknown) => signer.signTypedData(data as never)) };
+  }
+
+  beforeEach(() => {
+    mockStoreFile.mockReset();
+    chain([]);
+    const answer = mockClient.readContract.getMockImplementation()!;
+    mockClient.readContract.mockImplementation((call: { functionName: string; args: readonly unknown[] }) =>
+      call.functionName === "releaseDigest"
+        ? Promise.resolve(hashTypedData(releaseAuthorizationTypedData(call.args[0] as ReleaseAuthorization)))
+        : answer(call)
+    );
+  });
+
+  it("signs everything of the share to the recipient, checked against the ledger's digest, and stores it", async () => {
+    mockStoreFile.mockResolvedValue({ sent: true });
+    await expect(signReleaseAuthorization({ payees, index: 1, recipient: artist.address, io: io() })).resolves.toBe(true);
+    const stored = mockStoreFile.mock.calls[0]![0] as { bytes: Uint8Array };
+    const [, authorization] = decodeAbiParameters([PAYEES_PARAM, AUTHORIZATION_PARAM, { type: "bytes" }], toHex(stored.bytes)) as unknown as [
+      unknown,
+      ReleaseAuthorization,
+    ];
+    expect(authorization.wallet).toBe(vault());
+    expect(authorization.recipient).toBe(artist.address);
+    expect(authorization.amount).toBe(2n ** 256n - 1n);
+    expect(authorization.payee).toBe(1n);
+  });
+
+  it("refuses a wallet the share is not paid to, before signing", async () => {
+    const wallet = io(stranger);
+    await expect(signReleaseAuthorization({ payees, index: 1, recipient: stranger.address, io: wallet })).rejects.toMatchObject({ errorName: "wrongAccount" });
+    expect(wallet.signTypedData).not.toHaveBeenCalled();
+  });
+
+  it("keeps the signature after a failed store, and signs again for another recipient", async () => {
+    mockStoreFile.mockRejectedValueOnce(new Error("rejected")).mockResolvedValue({ sent: true });
+    const wallet = io();
+    const keep = {};
+    await expect(signReleaseAuthorization({ payees, index: 1, recipient: artist.address, io: wallet, keep })).rejects.toThrow("rejected");
+    await signReleaseAuthorization({ payees, index: 1, recipient: artist.address, io: wallet, keep });
+    expect(wallet.signTypedData).toHaveBeenCalledTimes(1);
+    await signReleaseAuthorization({ payees, index: 1, recipient: collaborator.address, io: wallet, keep });
+    expect(wallet.signTypedData).toHaveBeenCalledTimes(2);
   });
 });

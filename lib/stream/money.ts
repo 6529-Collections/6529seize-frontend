@@ -36,6 +36,15 @@ export interface SplitPayee {
   readonly percent: number;
   /** Where the money goes now: the payout address (null if the account does not exist yet) or the fixed address. */
   readonly paidTo: Address | null;
+  /**
+   * Why an "artist" payee is paid to nobody right now, or null: "changing" while the
+   * account has a change waiting that moves its payout address (Accounts.payoutAddress
+   * answers zero until it is applied or cancelled), "frozen" while the account is frozen.
+   * Its share waits in the vault; nothing is lost.
+   */
+  readonly paused: "changing" | "frozen" | null;
+  /** For a paused payee, the payout address on record (paid again once the pause ends). */
+  readonly heldFor: Address | null;
   /** Who can send the plain release: only the payout address, or anyone (an "address" payee). */
   readonly releasableBy: "payoutAddress" | "anyone";
   /** ETH this payee can release now. */
@@ -92,7 +101,10 @@ export async function readSplit(payees: readonly Payee[]): Promise<Split> {
         payoutOf(payee),
       ]);
       const artist = payee.artistId !== 0n;
+      const { paused, heldFor } = artist && !paidTo ? await payoutPause(payee.artistId) : { paused: null, heldFor: null };
       return {
+        paused,
+        heldFor,
         index,
         kind: artist ? "artist" : "address",
         artistId: payee.artistId,
@@ -108,6 +120,21 @@ export async function readSplit(payees: readonly Payee[]): Promise<Split> {
     })
   );
   return { wallet, payees: rows };
+}
+
+/** Why an existing account's payout address answers zero now: a change moving it, or a freeze. */
+async function payoutPause(artistId: bigint): Promise<{ paused: SplitPayee["paused"]; heldFor: Address | null }> {
+  const client = getStreamClient();
+  const accounts = { address: getStreamInstance().addresses.accounts, abi: accountsAbi } as const;
+  const [[identity, frozenUntil], pending, block] = await Promise.all([
+    client.readContract({ ...accounts, functionName: "artist", args: [artistId] }),
+    client.readContract({ ...accounts, functionName: "pendingChange", args: [artistId] }),
+    client.getBlock({ blockTag: "latest" }),
+  ]);
+  if (isAddressEqual(identity.root, zeroAddress)) return { paused: null, heldFor: null };
+  if (BigInt(frozenUntil) > block.timestamp) return { paused: "frozen", heldFor: identity.payout };
+  if (pending.kind !== 0 && !isAddressEqual(pending.next.payout, identity.payout)) return { paused: "changing", heldFor: identity.payout };
+  return { paused: null, heldFor: null };
 }
 
 /** The ERC-2981 royalty for a sale of `salePrice` (`royaltyInfo`). */
@@ -232,6 +259,8 @@ interface MyVaultShare {
   readonly percent: number;
   readonly releasable: bigint;
   readonly released: bigint;
+  /** Set while the account's payouts are paused (a change waits, or a freeze): nothing can be taken out now. */
+  readonly paused: SplitPayee["paused"];
   readonly works: readonly { readonly token: Address; readonly tokenId: bigint }[];
 }
 
@@ -266,8 +295,13 @@ export async function readMyVaultShares(viewer: Address): Promise<MyVaultShare[]
     [...byVault.values()].map(async (group) => {
       const split = await readSplit(group.payees);
       return split.payees
-        .filter((payee) => payee.paidTo !== null && isAddressEqual(payee.paidTo, viewer))
+        // The wallet paid now, or the one on record while payouts are paused (so the row stays, with why).
+        .filter((payee) => {
+          const owner = payee.paidTo ?? payee.heldFor;
+          return owner !== null && isAddressEqual(owner, viewer);
+        })
         .map((payee) => ({
+          paused: payee.paused,
           vault: split.wallet,
           payees: group.payees,
           index: payee.index,

@@ -227,6 +227,12 @@ interface WorkMeta {
   readonly name: string | null;
   readonly description: string | null;
   readonly image: string | null;
+  /**
+   * The artist's name as the record gives it (its "Artist" attribute), when the
+   * artist typed one; null when the record names only a shortened address. Text
+   * the artist chose, not verified: shown beside the account's address.
+   */
+  readonly artistName: string | null;
   readonly artistId: bigint;
   /** The artist account's root wallet (see readArtistWallet). */
   readonly artistWallet: Address;
@@ -251,6 +257,18 @@ function stringField(value: unknown): string | null {
   return typeof value === "string" && value.length > 0 ? value : null;
 }
 
+function recordArtistName(json: Record<string, unknown>): string | null {
+  const attributes = Array.isArray(json["attributes"]) ? (json["attributes"] as unknown[]) : [];
+  const entry = attributes.find(
+    (item): item is { trait_type: string; value: unknown } =>
+      typeof item === "object" && item !== null && (item as { trait_type?: unknown }).trait_type === "Artist"
+  );
+  const name = stringField(entry?.value)?.trim() ?? null;
+  // The pages write a shortened address when the artist gives no name.
+  if (!name || /^0x[0-9a-f]{4}(…|\.\.\.)[0-9a-f]{4}$/i.test(name)) return null;
+  return name.slice(0, 80);
+}
+
 /** A work's facts, metadata and owner. Missing metadata comes back as nulls. */
 export async function readWorkMeta(token: Address, tokenId: bigint): Promise<WorkMeta> {
   const client = getStreamClient();
@@ -272,6 +290,7 @@ export async function readWorkMeta(token: Address, tokenId: bigint): Promise<Wor
     description: hasRecord ? stringField(json["description"]) : null,
     // On-chain art only: an outside image URL would let a work track its viewers.
     image: image?.startsWith("data:image/") ? image : null,
+    artistName: hasRecord ? recordArtistName(json) : null,
     artistId: BigInt(work.artistId),
     artistWallet: await readArtistWallet(BigInt(work.artistId)),
     kind: work.kind,

@@ -120,6 +120,12 @@ function WorkBody({ token, tokenId }: { readonly token: Address; readonly tokenI
             </h1>
             <p className="tw-m-0 tw-mt-2 tw-text-sm tw-text-iron-400">
               {t(locale, "streamSepolia.work.by")}{" "}
+              {meta.data.artistName ? (
+                <>
+                  <span className="tw-font-semibold tw-text-iron-100">{meta.data.artistName}</span>
+                  <span className="tw-text-xs tw-text-iron-500"> {t(locale, "streamSepolia.work.nameInRecord")} · </span>
+                </>
+              ) : null}
               <StreamIdentity address={artist} />
             </p>
             {meta.data.description ? (

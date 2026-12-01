@@ -12,16 +12,16 @@ import "@/i18n/namespaces/stream-sepolia-money";
 import { getStreamInstance } from "@/lib/stream/instances";
 import { splitLedgerAbi } from "@/lib/stream/abis";
 import { CURRENCY_ETH, ZERO_HASH, type PackageItem } from "@/lib/stream/item";
-import { readEditionHolders, readRoyalty, readRoyaltyVault } from "@/lib/stream/money";
+import { canRelease, readEditionHolders, readRoyalty, readRoyaltyVault, type Split } from "@/lib/stream/money";
 import { findSignedReleases, releaseSignedRequest, signReleaseAuthorization, type ReleaseHolder } from "@/lib/stream/release";
 import { streamTx } from "@/lib/stream/streamTx";
 
-import { formatCount, formatEth, formatShare } from "./format";
+import { formatCount, formatEth, formatShare, shortAddress } from "./format";
 import { CARD, LABEL } from "./OneOfOnePanel";
 import { StepRunner, type Step } from "./StepRunner";
 import { StreamIdentity } from "./StreamIdentity";
 import { TxAction } from "./TxAction";
-import { WalletGate } from "./WalletGate";
+import { useStreamWallet, WalletGate } from "./WalletGate";
 
 type Payee = PackageItem["payees"][number];
 
@@ -45,11 +45,42 @@ function pct(value: number, locale: ReturnType<typeof useBrowserLocale>): string
 /**
  * Where royalties go, as rows for the Money card: the ERC-2981 quote on a
  * 1 ETH resale and the royalty vault's split between the network and the
- * seller vault, with what waits to move on to the seller vault.
+ * seller vault. What waits to move on is in the Money owed block.
  */
 export function RoyaltyRows({ token, tokenId }: { readonly token: Address; readonly tokenId: bigint }) {
   const locale = useBrowserLocale();
-  const royalty = useQuery({
+  const royalty = useRoyalty(token, tokenId);
+  if (!royalty.data) return null;
+  const { quote, vault } = royalty.data;
+  const seller = vault.sellerShare;
+  // By index: react-query's structural sharing can give the same payee two different objects.
+  const other = seller ? (vault.split?.payees.find((payee) => payee.index !== seller.index) ?? null) : null;
+  const feeVault = getStreamInstance().addresses.feeVault;
+  // Called the network only when it is the network's fee vault; otherwise its address is shown.
+  const isNetwork = !!other?.account && !!feeVault && other.account.toLowerCase() === feeVault.toLowerCase();
+  return (
+    <>
+      <Row term={t(locale, "streamSepolia.money.quote")}>
+        {t(locale, "streamSepolia.money.quoteValue", { amount: formatEth(quote.amount, locale) })}
+      </Row>
+      {seller && other ? (
+        <Row term={t(locale, "streamSepolia.money.royaltySplit")}>
+          {isNetwork ? (
+            t(locale, "streamSepolia.money.royaltySplitValue", { network: pct(other.percent, locale), seller: pct(seller.percent, locale) })
+          ) : (
+            <>
+              {t(locale, "streamSepolia.money.royaltySplitOther", { other: pct(other.percent, locale), seller: pct(seller.percent, locale) })}{" "}
+              {other.account ? <StreamIdentity address={other.account} /> : null}
+            </>
+          )}
+        </Row>
+      ) : null}
+    </>
+  );
+}
+
+function useRoyalty(token: Address, tokenId: bigint) {
+  return useQuery({
     queryKey: [...KEY, "royalty", token.toLowerCase(), tokenId.toString()],
     queryFn: async () => {
       const [quote, vault] = await Promise.all([readRoyalty(token, tokenId, QUOTE_PRICE), readRoyaltyVault(token, tokenId)]);
@@ -57,50 +88,89 @@ export function RoyaltyRows({ token, tokenId }: { readonly token: Address; reado
     },
     staleTime: 60_000,
   });
-  if (!royalty.data) return null;
-  const { quote, vault } = royalty.data;
-  const seller = vault.sellerShare;
-  // By index: react-query's structural sharing can give the same payee two different objects.
-  const network = seller ? (vault.split?.payees.find((payee) => payee.index !== seller.index) ?? null) : null;
+}
+
+/** Royalties waiting in the royalty vault, and the action that moves them on (anyone may). */
+function RoyaltiesWaiting({ token, tokenId }: { readonly token: Address; readonly tokenId: bigint }) {
+  const locale = useBrowserLocale();
+  const royalty = useRoyalty(token, tokenId);
+  const vault = royalty.data?.vault;
+  const seller = vault?.sellerShare;
+  if (!vault?.split || !seller) return null;
+  const split = vault.split;
   return (
-    <>
-      <Row term={t(locale, "streamSepolia.money.quote")}>
-        {t(locale, "streamSepolia.money.quoteValue", { amount: formatEth(quote.amount, locale) })}
-      </Row>
-      {seller && network ? (
-        <>
-          <Row term={t(locale, "streamSepolia.money.royaltySplit")}>
-            {t(locale, "streamSepolia.money.royaltySplitValue", {
-              network: pct(network.percent, locale),
-              seller: pct(seller.percent, locale),
-            })}
-          </Row>
-          <Row term={t(locale, "streamSepolia.money.royaltyWaiting")}>
-            {t(locale, "streamSepolia.money.eth", { amount: formatEth(seller.releasable, locale) })}
-            {seller.releasable > 0n && vault.split ? (
-              <span className="tw-mt-2 tw-block">
-                <WalletGate reason={t(locale, "streamSepolia.one.connectToAct")}>
-                  <TxAction
-                    label={t(locale, "streamSepolia.money.collectRoyalties")}
-                    description={t(locale, "streamSepolia.money.collectRoyaltiesHelp")}
-                    doneText={t(locale, "streamSepolia.money.collectRoyaltiesDone", { amount: formatEth(seller.releasable, locale) })}
-                    request={() =>
-                      // The royalty vault's release of the seller vault's part; anyone may send it.
-                      streamTx({
-                        address: getStreamInstance().addresses.splitLedger,
-                        abi: splitLedgerAbi,
-                        functionName: "release",
-                        args: [vault.split!.payees.map((payee) => payee.listed), ZERO_HASH, CURRENCY_ETH, BigInt(seller.index)],
-                      })
-                    }
-                  />
-                </WalletGate>
-              </span>
-            ) : null}
-          </Row>
-        </>
+    <Row term={t(locale, "streamSepolia.money.royaltyWaiting")}>
+      {t(locale, "streamSepolia.money.eth", { amount: formatEth(seller.releasable, locale) })}
+      {seller.releasable > 0n ? (
+        <span className="tw-mt-2 tw-block">
+          <WalletGate reason={t(locale, "streamSepolia.one.connectToAct")}>
+            <TxAction
+              label={t(locale, "streamSepolia.money.collectRoyalties")}
+              description={t(locale, "streamSepolia.money.collectRoyaltiesHelp")}
+              doneText={t(locale, "streamSepolia.money.collectRoyaltiesDone", { amount: formatEth(seller.releasable, locale) })}
+              request={() =>
+                // The royalty vault's release of the seller vault's part; anyone may send it.
+                streamTx({
+                  address: getStreamInstance().addresses.splitLedger,
+                  abi: splitLedgerAbi,
+                  functionName: "release",
+                  args: [split.payees.map((payee) => payee.listed), ZERO_HASH, CURRENCY_ETH, BigInt(seller.index)],
+                })
+              }
+            />
+          </WalletGate>
+        </span>
       ) : null}
-    </>
+    </Row>
+  );
+}
+
+/**
+ * Money owed, below the permanent facts: what the vaults hold for this work's
+ * payees now (the sale proceeds vault is shared by every work with the same
+ * payees), why a share is paused, and what anyone can do about it.
+ */
+export function MoneyOwed({ token, tokenId, split }: { readonly token: Address; readonly tokenId: bigint; readonly split: Split | null }) {
+  const locale = useBrowserLocale();
+  const viewer = useStreamWallet().address;
+  return (
+    <section aria-labelledby="stream-money-owed" className={`${CARD} tw-mt-4`}>
+      <h3 id="stream-money-owed" className={LABEL}>
+        {t(locale, "streamSepolia.money.owedTitle")}
+      </h3>
+      <p className="tw-m-0 tw-mt-1 tw-text-sm tw-text-iron-400">{t(locale, "streamSepolia.money.owedIntro")}</p>
+      <dl className="tw-m-0 tw-mt-3 tw-grid tw-grid-cols-1 tw-gap-x-4 tw-gap-y-1 tw-text-sm sm:tw-grid-cols-[minmax(0,12rem)_minmax(0,1fr)] sm:tw-gap-y-2">
+        <RoyaltiesWaiting token={token} tokenId={tokenId} />
+        {split?.payees.map((payee) => {
+          const owner = payee.paidTo ?? payee.heldFor;
+          const yours = !!viewer && !!payee.paidTo && payee.paidTo.toLowerCase() === viewer.toLowerCase();
+          return (
+            <Row key={payee.index} term={t(locale, "streamSepolia.facts.payeeValue", { percent: pct(payee.percent, locale) })}>
+              <span className="tw-block">
+                {owner ? <StreamIdentity address={owner} /> : t(locale, "streamSepolia.facts.noAccountYet")}
+              </span>
+              <span className="tw-block tw-text-xs tw-text-iron-400">
+                {t(locale, "streamSepolia.money.payeeFlow", { released: formatEth(payee.released, locale), releasable: formatEth(payee.releasable, locale) })}
+              </span>
+              {payee.paused ? (
+                <span className="tw-block tw-text-xs tw-font-semibold tw-text-amber-300">
+                  {t(locale, payee.paused === "changing" ? "streamSepolia.money.pausedChanging" : "streamSepolia.money.pausedFrozen")}
+                </span>
+              ) : null}
+              {/* Only the wallet this share is paid to is told it can take it out. */}
+              {payee.releasable > 0n && yours && canRelease(payee, viewer) ? (
+                <span className="tw-block tw-text-xs tw-text-emerald-400">{t(locale, "streamSepolia.money.youCanRelease")}</span>
+              ) : null}
+              {payee.kind === "address" && payee.releasable > 0n && !yours ? (
+                <ReleaseToPayee payees={split.payees.map((entry) => entry.listed)} index={payee.index} amount={payee.releasable} />
+              ) : null}
+            </Row>
+          );
+        })}
+        {split ? <SignedReleaseRows payees={split.payees.map((payee) => payee.listed)} /> : null}
+      </dl>
+      {split ? <p className="tw-m-0 tw-mt-3 tw-text-xs tw-text-iron-500">{t(locale, "streamSepolia.money.sharedVault")}</p> : null}
+    </section>
   );
 }
 
@@ -109,7 +179,7 @@ export function RoyaltyRows({ token, tokenId }: { readonly token: Address; reado
  * as rows for the Money card: who is paid, where the money goes, and how much.
  * Each was checked: vault, signature, signer, nonce and deadline.
  */
-export function SignedReleaseRows({ payees }: { readonly payees: readonly Payee[] }) {
+function SignedReleaseRows({ payees }: { readonly payees: readonly Payee[] }) {
   const locale = useBrowserLocale();
   const releases = useQuery({
     queryKey: [...KEY, "signedReleases", payees.map((payee) => `${payee.artistId}:${payee.account}:${payee.share}`).join("|")],
@@ -148,7 +218,7 @@ export function SignedReleaseRows({ payees }: { readonly payees: readonly Payee[
  * A payee paid at a fixed address (a collaborator) can be paid out by anyone:
  * the money goes to that address, the caller pays only the fee.
  */
-export function ReleaseToPayee({ payees, index, amount }: { readonly payees: readonly Payee[]; readonly index: number; readonly amount: bigint }) {
+function ReleaseToPayee({ payees, index, amount }: { readonly payees: readonly Payee[]; readonly index: number; readonly amount: bigint }) {
   const locale = useBrowserLocale();
   return (
     <span className="tw-mt-2 tw-block">
@@ -187,7 +257,14 @@ export function SignRelease({ payees, index, recipient }: { readonly payees: rea
       run: (ctx, io) => signReleaseAuthorization({ payees, index, recipient, io, keep: ctx }),
     },
   ];
-  return <StepRunner steps={steps} context={context} startLabel={t(locale, "streamSepolia.money.signReleaseButton")} />;
+  return (
+    <>
+      <p className="tw-m-0 tw-mb-2 tw-text-sm tw-text-iron-300">
+        {t(locale, "streamSepolia.money.signReleaseTo", { recipient: shortAddress(recipient) })}
+      </p>
+      <StepRunner steps={steps} context={context} startLabel={t(locale, "streamSepolia.money.signReleaseButton")} />
+    </>
+  );
 }
 
 /** For a work with editions: how many are in circulation and who holds them. */

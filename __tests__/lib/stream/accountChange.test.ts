@@ -28,7 +28,9 @@ const shown: ArtistIdentity = {
   profileDocHash: `0x${"22".repeat(32)}`,
 };
 
-function chain(options: { identity?: ArtistIdentity; wallets?: string[]; allowed?: boolean; pendingKind?: number; digestOff?: boolean } = {}) {
+function chain(
+  options: { identity?: ArtistIdentity; wallets?: string[]; allowed?: boolean; pendingKind?: number; contestedAt?: number; digestOff?: boolean; consolidated?: string[] } = {}
+) {
   mockClient.readContract.mockImplementation(({ functionName, args }: { functionName: string; args: readonly unknown[] }) => {
     switch (functionName) {
       case "artistIdOf":
@@ -40,7 +42,9 @@ function chain(options: { identity?: ArtistIdentity; wallets?: string[]; allowed
       case "isPayoutAllowed":
         return Promise.resolve(options.allowed ?? true);
       case "pendingChange":
-        return Promise.resolve({ kind: options.pendingKind ?? 0, executableAt: 0, contestedAt: 0, next: shown });
+        return Promise.resolve({ kind: options.pendingKind ?? 0, executableAt: 0, contestedAt: options.contestedAt ?? 0, next: shown });
+      case "isConsolidated":
+        return Promise.resolve((options.consolidated ?? [consolidated.address]).includes(args[1] as string));
       case "changeNonce":
         return Promise.resolve(3n);
       case "changeDigest": {
@@ -117,5 +121,26 @@ describe("stagePayoutChange", () => {
     const io = wallet(root);
     await expect(stagePayoutChange({ artistId: ARTIST_ID, shown, payout: root.address, io })).resolves.toBe(false);
     expect(io.signTypedData).not.toHaveBeenCalled();
+  });
+});
+
+describe("readArtistAccount during a network replacement", () => {
+  // While a replacement is pending, isWallet answers false for every wallet, the root included.
+  const replacing = { wallets: [] as string[], pendingKind: 2 };
+
+  it("lets the root and a consolidated wallet contest it, checked as cancelChange does", async () => {
+    chain(replacing);
+    await expect(readArtistAccount(root.address)).resolves.toMatchObject({ viewerIsWallet: false, viewerCanCancel: true, pending: { kind: "replacement" } });
+    await expect(readArtistAccount(consolidated.address, root.address)).resolves.toMatchObject({ viewerIsWallet: false, viewerCanCancel: true });
+  });
+
+  it("does not let any other wallet contest it", async () => {
+    chain(replacing);
+    await expect(readArtistAccount(stranger.address, root.address)).resolves.toMatchObject({ viewerCanCancel: false });
+  });
+
+  it("reports when it was contested", async () => {
+    chain({ ...replacing, contestedAt: 1_800_000_000 });
+    await expect(readArtistAccount(root.address)).resolves.toMatchObject({ pending: { kind: "replacement", contestedAt: 1_800_000_000 } });
   });
 });

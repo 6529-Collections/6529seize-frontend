@@ -80,16 +80,14 @@ export function bidStanding(args: {
   return args.rationed ? "part" : "in";
 }
 
-/** The ladder step whose price is nearest `wei` (the lower on a tie). */
-export function nearestStep(prices: readonly bigint[], wei: bigint): number {
+/**
+ * The highest ladder step whose price is at or below `wei`: a typed price is
+ * never rounded up. Below the lowest step, the lowest step (the minimum bid).
+ */
+export function stepAtOrBelow(prices: readonly bigint[], wei: bigint): number {
   let best = 0;
-  let bestDistance: bigint | null = null;
   prices.forEach((price, step) => {
-    const distance = price > wei ? price - wei : wei - price;
-    if (bestDistance === null || distance < bestDistance) {
-      bestDistance = distance;
-      best = step;
-    }
+    if (price <= wei) best = step;
   });
   return best;
 }

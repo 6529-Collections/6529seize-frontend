@@ -10,15 +10,12 @@ import { t } from "@/i18n/messages";
 import type { MessageKey } from "@/i18n/messages/en-US.complete";
 import "@/i18n/namespaces/stream-sepolia";
 import { getStreamInstance } from "@/lib/stream/instances";
-import { canRelease } from "@/lib/stream/money";
-import { sameAddress } from "@/lib/stream/state";
 import { readWorkPageFacts, type FactSource, type WorkPageFacts } from "@/lib/stream/workPage";
 
-import { formatCount, formatEth, formatShare, sepoliaAddressUrl, sepoliaTxUrl, shortAddress } from "./format";
+import { formatCount, formatShare, sepoliaAddressUrl, sepoliaTxUrl, shortAddress } from "./format";
 import { CARD, LABEL } from "./OneOfOnePanel";
 import { StreamIdentity } from "./StreamIdentity";
-import { useStreamWallet } from "./WalletGate";
-import { EditionHolders, ReleaseToPayee, RoyaltyRows, SignedReleaseRows } from "./WorkMoney";
+import { EditionHolders, MoneyOwed, RoyaltyRows } from "./WorkMoney";
 
 const LINK = "tw-text-primary-300 tw-underline tw-underline-offset-4 hover:tw-text-primary-400";
 
@@ -179,7 +176,6 @@ export function WorkFacts({
   readonly editionsToken?: Address | null | undefined;
 }) {
   const locale = useBrowserLocale();
-  const viewer = useStreamWallet().address;
   const facts = useQuery({
     queryKey: [QueryKey.STREAM_SEPOLIA, getStreamInstance().name, "workFacts", token.toLowerCase(), tokenId.toString()],
     queryFn: () => readWorkPageFacts({ token, tokenId, firstStartTx, curated }),
@@ -199,7 +195,7 @@ export function WorkFacts({
         {t(locale, "streamSepolia.facts.title")}
       </h2>
       <p className="tw-m-0 tw-mt-1 tw-text-sm tw-text-iron-400">{t(locale, "streamSepolia.facts.intro")}</p>
-      <div className="tw-mt-4 tw-grid tw-gap-4 md:tw-grid-cols-2">
+      <div className="tw-mt-4 tw-grid tw-items-start tw-gap-4 md:tw-grid-cols-2">
         <FactCard title={t(locale, "streamSepolia.facts.work")} sources={data.sources.work}>
           <Row term={t(locale, "streamSepolia.facts.itemHash")}>
             <Hash value={data.itemHash} />
@@ -209,7 +205,9 @@ export function WorkFacts({
               {collectionName}
             </span>
           </Row>
-          <Row term={t(locale, "streamSepolia.facts.serial")}>{formatCount(data.serial, locale)}</Row>
+          <Row term={t(locale, "streamSepolia.facts.serial")}>
+            {t(locale, "streamSepolia.facts.serialValue", { n: formatCount(data.serial, locale), token: tokenId.toString() })}
+          </Row>
           <Row term={t(locale, "streamSepolia.facts.kind")}>
             {data.editionMaster ? t(locale, "streamSepolia.facts.kindMaster") : t(locale, "streamSepolia.facts.kindOriginal")}
           </Row>
@@ -251,21 +249,12 @@ export function WorkFacts({
                 <Row key={payee.index} term={t(locale, "streamSepolia.facts.payee")}>
                   <span className="tw-block">
                     {t(locale, "streamSepolia.facts.payeeValue", { percent: percent(payee.percent, locale) })}{" "}
-                    {payee.paidTo ? <StreamIdentity address={payee.paidTo} /> : t(locale, "streamSepolia.facts.noAccountYet")}
+                    {payee.kind === "address" && payee.account ? (
+                      <StreamIdentity address={payee.account} />
+                    ) : (
+                      t(locale, "streamSepolia.facts.paidThroughAccount")
+                    )}
                   </span>
-                  <span className="tw-block tw-text-xs tw-text-iron-400">
-                    {t(locale, "streamSepolia.money.payeeFlow", {
-                      released: formatEth(payee.released, locale),
-                      releasable: formatEth(payee.releasable, locale),
-                    })}
-                  </span>
-                  {/* Only the wallet this share is paid to is told it can take it out. */}
-                  {payee.releasable > 0n && !!viewer && payee.paidTo !== null && sameAddress(payee.paidTo, viewer) && canRelease(payee, viewer) ? (
-                    <span className="tw-block tw-text-xs tw-text-emerald-400">{t(locale, "streamSepolia.money.youCanRelease")}</span>
-                  ) : null}
-                  {payee.kind === "address" && payee.releasable > 0n && !(viewer && payee.paidTo && sameAddress(payee.paidTo, viewer)) ? (
-                    <ReleaseToPayee payees={data.split!.payees.map((entry) => entry.listed)} index={payee.index} amount={payee.releasable} />
-                  ) : null}
                   {payee.kind === "artist" ? (
                     <span className="tw-block tw-text-xs tw-text-iron-500">
                       {t(locale, "streamSepolia.facts.artistId")}{" "}
@@ -274,7 +263,6 @@ export function WorkFacts({
                   ) : null}
                 </Row>
               ))}
-              <SignedReleaseRows payees={data.split.payees.map((payee) => payee.listed)} />
             </>
           ) : (
             <Row term={t(locale, "streamSepolia.facts.vault")}>{t(locale, "streamSepolia.facts.splitUnknown")}</Row>
@@ -282,6 +270,7 @@ export function WorkFacts({
         </FactCard>
         {data.editionMaster && editionsToken ? <EditionHolders editionsToken={editionsToken} tokenId={tokenId} /> : null}
       </div>
+      <MoneyOwed token={token} tokenId={tokenId} split={data.split} />
     </section>
   );
 }

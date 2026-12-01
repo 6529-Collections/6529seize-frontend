@@ -1,6 +1,6 @@
 import { hashTypedData, isAddress, isAddressEqual, zeroAddress, type Address, type Hex } from "viem";
 
-import { accountsAbi } from "./abis";
+import { accountsAbi, consolidationAdapterAbi } from "./abis";
 import { chainDeadline } from "./chainTime";
 import { getStreamClient } from "./client";
 import type { SigningIo } from "./create";
@@ -44,6 +44,13 @@ export interface ArtistAccount {
   readonly frozenUntil: number;
   /** Whether the connected wallet is the root or a wallet consolidated with it (6529 delegation). */
   readonly viewerIsWallet: boolean;
+  /**
+   * Whether the connected wallet may cancel a pending change, or contest a
+   * network replacement: the root, or a wallet consolidated with it, checked
+   * directly as `cancelChange` does. While a replacement is pending,
+   * `isWallet` answers false for everyone, so it cannot decide this.
+   */
+  readonly viewerCanCancel: boolean;
   readonly pending: PendingIdentityChange | null;
 }
 
@@ -63,7 +70,13 @@ export async function readArtistAccount(viewer: Address, root?: Address): Promis
     client.readContract({ ...accounts(), functionName: "isWallet", args: [artistId, viewer] }),
     client.readContract({ ...accounts(), functionName: "pendingChange", args: [artistId] }),
   ]);
+  const adapter = getStreamInstance().addresses.consolidationAdapter;
+  const viewerCanCancel =
+    isAddressEqual(identity.root, viewer) ||
+    (!!adapter &&
+      (await client.readContract({ address: adapter, abi: consolidationAdapterAbi, functionName: "isConsolidated", args: [identity.root, viewer] })));
   return {
+    viewerCanCancel,
     artistId,
     identity: { root: identity.root, payout: identity.payout, profileId: identity.profileId, profileDocHash: identity.profileDocHash },
     frozenUntil,

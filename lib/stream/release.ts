@@ -193,7 +193,16 @@ export async function signReleaseAuthorization(args: {
     throw new CreateRunError("wrongAccount", "only the wallet this share is paid to can sign its release");
   }
   let release = keep?.heldRelease;
-  if (!release || !isAddressEqual(release.authorization.account, io.account) || release.authorization.payee !== BigInt(index)) {
+  // A kept signature is reused only for exactly this vault, payee, signer and recipient, while it lives.
+  const block = await getStreamClient().getBlock({ blockTag: "latest" });
+  const reusable =
+    !!release &&
+    isAddressEqual(release.authorization.wallet, vaultAddress(payees)) &&
+    isAddressEqual(release.authorization.account, io.account) &&
+    isAddressEqual(release.authorization.recipient, recipient) &&
+    release.authorization.payee === BigInt(index) &&
+    release.authorization.deadline > block.timestamp + 600n;
+  if (!release || !reusable) {
     const authorization: ReleaseAuthorization = {
       wallet: vaultAddress(payees),
       asset: CURRENCY_ETH,
@@ -238,27 +247,27 @@ async function releaseProblem(release: SignedRelease, now: bigint): Promise<stri
   ]);
   if (used) return "used";
   if (releasable === 0n) return "nothing to release";
+  // The ledger pays the signed amount unless it is "all"; one above what is releasable reverts.
+  if (authorization.amount !== ALL_RELEASABLE && authorization.amount > releasable) return "more than releasable";
   return null;
 }
 
 const MANIFEST_REGISTERED = getAbiItem({ abi: contentStoreAbi, name: "ManifestRegistered" });
 
 interface PendingRelease extends SignedRelease {
-  /** What the vault would pay now. */
+  /** What sending it would pay now: the signed amount, or everything releasable for "all". */
   readonly releasable: bigint;
 }
 
-/**
- * Stored releases anyone can send now, for one vault (its payee list): every
- * file is checked; then one per signer and nonce, in log order.
- */
-export async function findSignedReleases(payees: readonly Payee[]): Promise<PendingRelease[]> {
+/** Release files read per lookup, newest first: anyone can store files of this type. */
+const MAX_RELEASE_FILES = 200;
+
+/** Every release file on the instance, decoded, newest last; at most the latest MAX_RELEASE_FILES. */
+async function readReleaseFiles(): Promise<SignedRelease[]> {
   const instance = getStreamInstance();
-  if (!instance.naming.releaseDomain) return [];
   const client = getStreamClient();
-  const wallet = vaultAddress(payees);
   const manifests = await scanLogs({ address: instance.addresses.contentStore, event: MANIFEST_REGISTERED });
-  const files = manifests.filter((log) => log.args.mimeType === RELEASE_FILE_MIME && log.args.length <= 2_048n);
+  const files = manifests.filter((log) => log.args.mimeType === RELEASE_FILE_MIME && log.args.length <= 2_048n).slice(-MAX_RELEASE_FILES);
   const decoded = await Promise.all(
     files.map(async (log) => {
       const data = await client
@@ -267,10 +276,14 @@ export async function findSignedReleases(payees: readonly Payee[]): Promise<Pend
       return data ? decodeReleaseFile(data) : null;
     })
   );
-  const forVault = decoded.filter((entry): entry is SignedRelease => !!entry && isAddressEqual(entry.authorization.wallet, wallet));
-  if (forVault.length === 0) return [];
-  const block = await client.getBlock({ blockTag: "latest" });
-  const checked = await Promise.all(forVault.map(async (entry) => ((await releaseProblem(entry, block.timestamp)) === null ? entry : null)));
+  return decoded.filter((entry): entry is SignedRelease => entry !== null);
+}
+
+/** Checked entries, one per signer and nonce, in log order. */
+async function checkedReleases(entries: readonly SignedRelease[]): Promise<SignedRelease[]> {
+  if (entries.length === 0) return [];
+  const block = await getStreamClient().getBlock({ blockTag: "latest" });
+  const checked = await Promise.all(entries.map(async (entry) => ((await releaseProblem(entry, block.timestamp)) === null ? entry : null)));
   const seen = new Set<string>();
   const offered: SignedRelease[] = [];
   for (const entry of checked) {
@@ -280,12 +293,44 @@ export async function findSignedReleases(payees: readonly Payee[]): Promise<Pend
     seen.add(key);
     offered.push(entry);
   }
+  return offered;
+}
+
+async function withAmounts(entries: readonly SignedRelease[]): Promise<PendingRelease[]> {
+  const client = getStreamClient();
   return Promise.all(
-    offered.map(async (entry) => ({
-      ...entry,
-      releasable: await client.readContract({ ...ledger(), functionName: "releasable", args: [entry.payees, ZERO_HASH, CURRENCY_ETH, entry.authorization.payee] }),
-    }))
+    entries.map(async (entry) => {
+      const releasable = await client.readContract({ ...ledger(), functionName: "releasable", args: [entry.payees, ZERO_HASH, CURRENCY_ETH, entry.authorization.payee] });
+      return { ...entry, releasable: entry.authorization.amount === ALL_RELEASABLE ? releasable : entry.authorization.amount };
+    })
   );
+}
+
+/**
+ * Stored releases anyone can send now, for one vault (its payee list): every
+ * file is checked; then one per signer and nonce, in log order.
+ */
+export async function findSignedReleases(payees: readonly Payee[]): Promise<PendingRelease[]> {
+  if (!getStreamInstance().naming.releaseDomain) return [];
+  const wallet = vaultAddress(payees);
+  const forVault = (await readReleaseFiles()).filter((entry) => isAddressEqual(entry.authorization.wallet, wallet));
+  return withAmounts(await checkedReleases(forVault));
+}
+
+/**
+ * The releases this wallet published that anyone can still send: checked as
+ * any other (a file merely naming this wallet is not shown), with the time
+ * each stops being usable. The wallet can withdraw one by spending its nonce.
+ */
+export async function findMyReleases(viewer: Address): Promise<PendingRelease[]> {
+  if (!getStreamInstance().naming.releaseDomain) return [];
+  const mine = (await readReleaseFiles()).filter((entry) => isAddressEqual(entry.authorization.account, viewer));
+  return withAmounts(await checkedReleases(mine));
+}
+
+/** Withdraws a published release: spends its nonce, so nobody can send it (SplitLedger.revokeNonce). */
+export function revokeReleaseRequest(nonce: bigint) {
+  return { ...ledger(), functionName: "revokeNonce", args: [nonce] } as const;
 }
 
 /** Sends a payee's signed release; anyone may. The money goes to the recipient the payee named. */
