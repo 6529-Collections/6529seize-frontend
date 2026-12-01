@@ -1,4 +1,4 @@
-// Copied from 6529-Collections/6529-provenance-app src/linkedArt/index.ts at commit 87df70feabb864a94a1e2e9d312ef9d3c256e8f9.
+// Copied from 6529-Collections/6529-provenance-app src/linkedArt/index.ts at commit 09b2e54d6ac0e7c6aa9b5e7ada6d270d4af43a52.
 // Do not edit here: change the package and run ops/scripts/sync-provenance-core.mjs.
 // Replaced by @6529-collections/provenance-core from npm once that is published.
 // SPDX-License-Identifier: Apache-2.0
@@ -15,7 +15,10 @@
  * (docs/standards/linked-art.md#validation). The mapper reads no network and checks no digest; the
  * caller verifies each payload first.
  */
-import { keccak256, toBytes, type Hex } from "viem";
+import { lookupText } from "../lang";
+import { profileSubjectId } from "../subjectId";
+import { pinMatchesDigest } from "../pin";
+import { edgeHoldsAt } from "../recordCatalog";
 import { edtfToTimeSpan, instantTimeSpan } from "./edtf";
 import type {
   AgentRole,
@@ -65,10 +68,7 @@ const SEGMENT: Readonly<Record<LinkedArtClass, string>> = {
   Activity: "event",
 };
 
-/** The subject ID of a profile subject: keccak256 of `<ns>.subject.<record type>.v1:<local ID>`. */
-export function profileSubjectId(ns: string, recordType: string, localId: string): Hex {
-  return keccak256(toBytes(`${ns}.subject.${recordType.toLowerCase()}.v1:${localId}`));
-}
+export { profileSubjectId } from "../subjectId";
 
 /**
  * The Linked Art class a `PRV_ENTITY` kind maps to. A `work` is the artwork as visual content, a
@@ -177,6 +177,7 @@ class Exporter {
   private readonly base: string;
   private readonly termBase: string;
   private readonly url: (cid: string) => string;
+  private readonly asOf: Date;
   private readonly entries = new Map<string, Entry>();
   /** DigitalObject documents for the files that carry a text or show a work, by id. */
   private readonly files = new Map<string, LinkedArtNode>();
@@ -187,6 +188,8 @@ class Exporter {
     this.base = options.baseUri;
     this.termBase = options.termBase ?? DEFAULT_TERM_BASE;
     this.url = options.contentUrl ?? ((cid) => `ipfs://${cid}`);
+    this.asOf = options.asOf ?? new Date();
+    if (Number.isNaN(this.asOf.getTime())) throw new Error("asOf must be a valid Date");
   }
 
   run(input: readonly ProfileVersion[]): LinkedArtExport {
@@ -273,8 +276,7 @@ class Exporter {
   }
 
   private label(map: LangMap | undefined, lang: string, fallback: string): string {
-    if (!map) return fallback;
-    return map[lang] ?? Object.values(map)[0] ?? fallback;
+    return lookupText(map, lang) ?? fallback;
   }
 
   private names(map: LangMap | undefined): LinkedArtNode[] {
@@ -327,8 +329,8 @@ class Exporter {
       return { why: `pins version ${ref.version}, which the export does not map` };
     if (entry.v.digest === undefined)
       return { why: "pins a digest the export was not given, so it is not checked" };
-    if (entry.v.digest.toLowerCase() !== ref.digest.toLowerCase())
-      return { why: "pins a digest that differs from the version's" };
+    if (!pinMatchesDigest(ref.digest, entry.v.digest, entry.v.digestAlgorithm))
+      return { why: "pins a digest or hash algorithm that differs from the version's" };
     return { entry };
   }
 
@@ -774,6 +776,13 @@ class Exporter {
       source.cited.push(v);
       return;
     }
+    // Linked Art states membership and custody as they are now; an interval that has closed, or not
+    // yet opened, describes another time.
+    if ((p.kind === "member_of" || p.kind === "held_by") && !edgeHoldsAt(b["when"], this.asOf))
+      return this.skip(
+        v,
+        `its when, ${String(b["when"])}, does not hold at ${this.asOf.toISOString()}, and ${p.kind} maps to a current state`,
+      );
     const target = this.entryFor(targetRef, v);
     if (!target) return this.skip(v, `its target, ${describe(targetRef)}, is not in the export`);
     const tref = this.refTo(target);

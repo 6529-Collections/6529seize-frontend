@@ -1,4 +1,4 @@
-// Copied from 6529-Collections/6529-provenance-app src/recordCatalog.ts at commit 87df70feabb864a94a1e2e9d312ef9d3c256e8f9.
+// Copied from 6529-Collections/6529-provenance-app src/recordCatalog.ts at commit 09b2e54d6ac0e7c6aa9b5e7ada6d270d4af43a52.
 // Do not edit here: change the package and run ops/scripts/sync-provenance-core.mjs.
 // Replaced by @6529-collections/provenance-core from npm once that is published.
 // SPDX-License-Identifier: Apache-2.0
@@ -7,6 +7,9 @@
 // of the version it came from, and an index that resolves the references between them. The package
 // never imports the profile, so the payload types here hold only the fields the exports use.
 import type { Address, Hex } from "viem";
+import { lookupText } from "./lang";
+import { subjectDerives } from "./subjectId";
+import { pinMatchesDigest } from "./pin";
 
 /** A language map: an IETF language tag to text. */
 export type LangMap = Readonly<Record<string, string>>;
@@ -106,6 +109,18 @@ export function bodyOf(record: CatalogRecord): Readonly<Record<string, unknown>>
   return b !== null && typeof b === "object" && !Array.isArray(b) ? b : {};
 }
 
+const derivation = new WeakMap<CatalogRecord, boolean>();
+/** Whether a record's payload derives to the subject ID it was published under; cached per record. */
+function subjectMatches(record: CatalogRecord): boolean {
+  let ok = derivation.get(record);
+  if (ok === undefined) {
+    const p = record.payload;
+    ok = subjectDerives(p.subject, p.record_type, record.subjectId);
+    derivation.set(record, ok);
+  }
+  return ok;
+}
+
 /**
  * Why a version's statement cannot feed a descriptive or rights mapping, or `undefined` when it can:
  * it is deleted, sealed (no public body), withdrawn or superseded, or a claim the institution
@@ -113,6 +128,8 @@ export function bodyOf(record: CatalogRecord): Readonly<Record<string, unknown>>
  */
 export function unusableReason(record: CatalogRecord): string | undefined {
   const p = record.payload;
+  if (!subjectMatches(record))
+    return "the payload's subject does not derive to the version's subject ID, so the payload does not conform";
   if (record.deleted) return "the version is deleted";
   const b = p.body;
   if (p.visibility !== undefined && p.visibility !== "public")
@@ -175,7 +192,9 @@ export class RecordCatalog {
       const any = this.#anyBySubject.get(key);
       if (any === undefined || r.version > any.version) this.#anyBySubject.set(key, r);
     }
+    // A payload published under another subject never answers for the subject it claims.
     for (const r of this.#anyBySubject.values()) {
+      if (!subjectMatches(r)) continue;
       const p = r.payload;
       this.#anyByLocal.set(localKey(p.subject.ns, p.record_type, p.subject.local_id), r);
     }
@@ -186,6 +205,7 @@ export class RecordCatalog {
       if (seen === undefined || r.version > seen.version) this.#bySubject.set(key, r);
     }
     for (const r of this.#bySubject.values()) {
+      if (!subjectMatches(r)) continue;
       const p = r.payload;
       this.#byLocal.set(localKey(p.subject.ns, p.record_type, p.subject.local_id), r);
     }
@@ -237,8 +257,8 @@ export class RecordCatalog {
     if (hit === undefined) return fail("the export does not hold that version");
     if (hit.contentHash === undefined)
       return fail("the version's digest is not known, so the pin cannot be checked");
-    if (hit.contentHash.digest.toLowerCase() !== ref.digest.toLowerCase())
-      return fail("the version's digest differs from the pinned digest");
+    if (!pinMatchesDigest(ref.digest, hit.contentHash.digest, hit.contentHash.algorithm))
+      return fail("the version's digest or hash algorithm differs from the pin's");
     return hit;
   }
 
@@ -349,13 +369,12 @@ export function identifiers(record: CatalogRecord): { scheme: string; value: str
   return Array.isArray(list) ? (list as { scheme: string; value: string }[]) : [];
 }
 
-/** The text of a language map in a language, else in the first language in tag order. */
+/**
+ * The text of a language map for a language tag, by RFC 4647 lookup: `pt-BR` falls back to `pt`,
+ * then to the first language in tag order ([lang.ts](./lang.ts)).
+ */
 export function pickText(map: unknown, lang: string): string | undefined {
-  if (map === null || typeof map !== "object") return undefined;
-  const m = map as Record<string, string>;
-  if (typeof m[lang] === "string") return m[lang];
-  const first = Object.keys(m).sort()[0];
-  return first === undefined ? undefined : m[first];
+  return lookupText(map, lang);
 }
 
 /** A language map's entries, in tag order. */
@@ -444,4 +463,29 @@ export function edtfRange(edtf: string): { earliest?: string; latest?: string } 
   const earliest = a === ".." || a === "" ? undefined : edtfBound(a, "low");
   const latest = b === ".." || b === "" ? undefined : edtfBound(b, "high");
   return { ...(earliest === undefined ? {} : { earliest }), ...(latest === undefined ? {} : { latest }) };
+}
+
+/**
+ * Whether an edge holds at `at`, by its `when`: the EDTF time the edge held in the world. A relation
+ * with no `when`, or with a single date, says nothing of an end, so it holds. An interval holds
+ * unless it closed before `at`'s date or opens after it; an open (`..`) or unknown end bounds
+ * nothing on its side.
+ */
+export function edgeHoldsAt(when: unknown, at: Date): boolean {
+  if (typeof when !== "string" || !when.includes("/")) return true;
+  const { earliest, latest } = edtfRange(when);
+  // Each bound is a year, a month or a day; `at` is compared at the same precision, as numbers, so
+  // years before year 0 order correctly too.
+  const atParts = [at.getUTCFullYear(), at.getUTCMonth() + 1, at.getUTCDate()];
+  const compare = (bound: string): number | undefined => {
+    const m = /^(-?\d+)(?:-(\d{2}))?(?:-(\d{2}))?$/.exec(bound);
+    if (m === null) return undefined;
+    const parts = [m[1], m[2], m[3]].filter((p) => p !== undefined).map(Number);
+    for (let i = 0; i < parts.length; i++)
+      if (parts[i] !== atParts[i]) return parts[i]! < atParts[i]! ? -1 : 1;
+    return 0;
+  };
+  if (latest !== undefined && compare(latest) === -1) return false;
+  if (earliest !== undefined && compare(earliest) === 1) return false;
+  return true;
 }

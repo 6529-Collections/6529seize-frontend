@@ -1,4 +1,4 @@
-// Copied from 6529-Collections/6529-provenance-app src/linkedArt/vocab.ts at commit 87df70feabb864a94a1e2e9d312ef9d3c256e8f9.
+// Copied from 6529-Collections/6529-provenance-app src/linkedArt/vocab.ts at commit 09b2e54d6ac0e7c6aa9b5e7ada6d270d4af43a52.
 // Do not edit here: change the package and run ops/scripts/sync-provenance-core.mjs.
 // Replaced by @6529-collections/provenance-core from npm once that is published.
 // SPDX-License-Identifier: Apache-2.0
@@ -79,6 +79,10 @@ export function language(tag: string): LinkedArtLanguage {
   };
 }
 
-/** Where the profile's own terms (kinds, roles, outcomes, schemes) are defined. */
-export const DEFAULT_TERM_BASE =
-  "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/";
+/**
+ * Where the profile's own terms (kinds, roles, outcomes, schemes) are defined: a 6529 namespace that
+ * serves each term's page from IPFS. Up to v0.4.2 the base was
+ * `https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/`, and an ID under
+ * it names the same term as the one with this base and the same path.
+ */
+export const DEFAULT_TERM_BASE = "https://6529.io/provenance/terms/";

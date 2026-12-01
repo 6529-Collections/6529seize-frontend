@@ -1,4 +1,4 @@
-// Copied from 6529-Collections/6529-provenance-app src/lido.ts at commit 87df70feabb864a94a1e2e9d312ef9d3c256e8f9.
+// Copied from 6529-Collections/6529-provenance-app src/lido.ts at commit 09b2e54d6ac0e7c6aa9b5e7ada6d270d4af43a52.
 // Do not edit here: change the package and run ops/scripts/sync-provenance-core.mjs.
 // Replaced by @6529-collections/provenance-core from npm once that is published.
 // SPDX-License-Identifier: Apache-2.0
@@ -15,6 +15,7 @@ import {
   RecordCatalog,
   bodyOf,
   isChainRef,
+  edgeHoldsAt,
   edtfRange,
   identifierUri,
   identifiers,
@@ -66,6 +67,11 @@ export interface LidoOptions {
   lang?: string;
   /** The prefix for links to files, such as `https://ipfs.io/ipfs/`; `ipfs://` URIs by default. */
   gateway?: string;
+  /**
+   * The time the export describes; now by default. A custody whose `when` interval closed before
+   * it is past, so it names no current repository.
+   */
+  asOf?: Date;
 }
 
 export interface LidoExport {
@@ -156,6 +162,7 @@ interface Ctx {
   catalog: RecordCatalog;
   registry: string;
   gateway: string | undefined;
+  asOf: Date;
 }
 
 interface Actor {
@@ -335,12 +342,14 @@ function eventWrap(
 
 /**
  * The holder that the newest current `held_by` relation from any of the things names: the record's
- * dated custody statement. An accession decision says who decided, at the time it took effect, and
- * so names no current holder.
+ * dated custody statement. A custody whose `when` closed before the export's `asOf` is past, so it
+ * names no repository, however late it was published. An accession decision says who decided, at
+ * the time it took effect, and so names no current holder.
  */
 function custodian(things: CatalogRecord[], ctx: Ctx): Actor | undefined {
   const rels = things
     .flatMap((t) => ctx.catalog.relations("held_by", "source", t))
+    .filter((rel) => edgeHoldsAt(bodyOf(rel)["when"], ctx.asOf))
     .sort((a, b) =>
       a.payload.effective_at > b.payload.effective_at
         ? -1
@@ -400,6 +409,15 @@ function rightsWorkWrap(things: CatalogRecord[], ctx: Ctx): XmlElement | undefin
       const licence = b["licence"] as { name: string; uri?: string } | undefined;
       const valid = b["valid"] as string | undefined;
       const range = valid === undefined ? undefined : edtfRange(valid);
+      const words = (s: string): string => s.replace(/_/g, " ");
+      const kind = String(r.payload.kind);
+      const status = String(b["status"]);
+      // A licence record is named by the licence it cites, with the licence URI, and says its status
+      // unless the licence is granted in full. Any other statement, such as a restriction or a
+      // takedown that cites a licence, names its kind and status first and takes no licence URI,
+      // so it never reads as the licence.
+      const isLicence = kind === "licence" && licence !== undefined;
+      const granted = status === "licensed" || status === "public_domain";
       return el(
         lido("rightsWorkSet"),
         undefined,
@@ -407,10 +425,12 @@ function rightsWorkWrap(things: CatalogRecord[], ctx: Ctx): XmlElement | undefin
         // use the statement covers, so it does not read as a grant over every use of the work.
         concept(
           "rightsType",
-          licence?.uri,
+          isLicence ? licence.uri : undefined,
           [
-            licence?.name ?? String(b["status"]),
-            typeof b["scope"] === "string" ? `scope: ${b["scope"].replace(/_/g, " ")}` : undefined,
+            isLicence ? licence.name : `${words(kind)}: ${words(status)}`,
+            isLicence && !granted ? `status: ${words(status)}` : undefined,
+            !isLicence && licence !== undefined ? `licence: ${licence.name}` : undefined,
+            typeof b["scope"] === "string" ? `scope: ${words(b["scope"])}` : undefined,
           ]
             .filter((t) => t !== undefined)
             .join("; "),
@@ -581,7 +601,9 @@ function lidoRecord(work: CatalogRecord, ctx: Ctx, defaultLang: string): XmlElem
  */
 export function toLido(records: readonly CatalogRecord[], options: LidoOptions): LidoExport {
   const catalog = new RecordCatalog(records, options.registry);
-  const ctx: Ctx = { catalog, registry: catalog.registry, gateway: options.gateway };
+  const asOf = options.asOf ?? new Date();
+  if (Number.isNaN(asOf.getTime())) throw new Error("asOf must be a valid Date");
+  const ctx: Ctx = { catalog, registry: catalog.registry, gateway: options.gateway, asOf };
   const works = catalog.ofType("PRV_ENTITY", options.kinds ?? ["work"]);
   const root = el(
     lido("lidoWrap"),

@@ -1,4 +1,4 @@
-// Copied from 6529-Collections/6529-provenance-app src/linkedArt/types.ts at commit 87df70feabb864a94a1e2e9d312ef9d3c256e8f9.
+// Copied from 6529-Collections/6529-provenance-app src/linkedArt/types.ts at commit 09b2e54d6ac0e7c6aa9b5e7ada6d270d4af43a52.
 // Do not edit here: change the package and run ops/scripts/sync-provenance-core.mjs.
 // Replaced by @6529-collections/provenance-core from npm once that is published.
 // SPDX-License-Identifier: Apache-2.0
@@ -75,6 +75,11 @@ export interface ProfileVersion {
    * version, digest}`, resolves to this version only when its digest equals this one.
    */
   digest?: Hex | undefined;
+  /**
+   * The registry's hash algorithm for `digest`: 1 = Keccak-256, 2 = SHA-256. When given, a pin's
+   * `keccak256:` or `sha256:` prefix must name it.
+   */
+  digestAlgorithm?: number | undefined;
   payload: ProfilePayload;
 }
 
@@ -89,6 +94,11 @@ export interface LinkedArtOptions {
   contentUrl?: (cid: string) => string;
   /** Where the profile's own terms are defined. Kinds, roles and outcomes become Types under it. */
   termBase?: string;
+  /**
+   * The time the export describes; now by default. A `member_of` or `held_by` whose `when` interval
+   * closed before it, or opens after it, is not mapped, since Linked Art states both as current.
+   */
+  asOf?: Date;
 }
 
 /** A Linked Art JSON-LD document or node. */
