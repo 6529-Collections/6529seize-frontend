@@ -5,6 +5,7 @@ import type { NextGenCollection } from "@/entities/INextgen";
 import type { ApiGradient } from "@/generated/models/ApiGradient";
 import { fetchAllPages, fetchUrl } from "@/services/6529api";
 import { commonApiFetch } from "@/services/api/common-api";
+import type { GradientJson } from "@/services/api/gradients";
 import { toMemeLabNftLite } from "@/services/api/meme-lab-card";
 import { fetchAllMemeLabs } from "@/services/api/meme-labs";
 import { useEffect, useState } from "react";
@@ -71,7 +72,7 @@ export function useNFTCollections(initialCollections?: {
           )
         ),
         fetchCollection("6529 Gradient", () =>
-          fetchAllPages<CollectionNft>(
+          fetchAllPages<GradientJson>(
             apiUrl("/api/nfts/gradients?&page_size=101")
           )
         ),

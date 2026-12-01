@@ -19,6 +19,7 @@ export function toGradientNft(gradient: GradientJson): GradientNft {
   return {
     ...gradient,
     created_at: new Date(gradient.created_at),
+    // The shared NFT model uses an optional mint date.
     mint_date: gradient.mint_date ? new Date(gradient.mint_date) : undefined,
     name: gradient.name ?? "",
     uri: gradient.uri ?? "",
