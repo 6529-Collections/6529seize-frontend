@@ -14,7 +14,7 @@
 import { HttpFile } from '../http/http';
 
 /**
-* Ed25519 signature by a granted device key over the EIP-712 event id of the write. A rejected signature returns 400 with a message starting with \"Invalid device signature:\"; the write is then not performed. In a wave that moved to the 6529 Network (stays_on_site false), drop posts, edits, deletes and reactions must carry one: without it they are refused with 403 and code DEVICE_SIGNATURE_REQUIRED. Direct messages and waves that stay on 6529.io accept writes without one. The device key needs a device grant for the profile; see POST /device-grants. Not available to proxies: in such a wave a proxy\'s write is refused with the same code.
+* Ed25519 signature by a granted device key over the EIP-712 event id of the write. A rejected signature returns 400 with a message starting with \"Invalid device signature:\"; the write is then not performed. In a wave that moved to the 6529 Network (stays_on_site false), drop posts, edits, deletes and reactions must carry one: without it they are refused with 403 and code DEVICE_SIGNATURE_REQUIRED. Direct messages and waves that stay on 6529.io accept writes without one. The device key needs a device grant for the profile; see POST /device-grants. Not available to proxies: in such a wave a proxy\'s unsigned write is refused with the same code, and a signed one is rejected with 400 and code INVALID_DEVICE_SIGNATURE.
 */
 export class ApiDeviceSignature {
     'grant_id': string;

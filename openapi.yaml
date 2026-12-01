@@ -10227,7 +10227,9 @@ paths:
             alone. With code DEVICE_SIGNATURE_REQUIRED: a rating of a chat drop
             (a +1 or -1 reaction) in a wave that moved to the 6529 Network is
             refused, and this route takes no device_signature, so it cannot be
-            sent here. Votes on entries are not affected.
+            sent here. Send it as a :+1: or :-1: reaction through POST
+            /drops/{dropId}/reaction with a device_signature. Votes on entries
+            never get this code.
           content:
             application/json:
               schema:
@@ -35630,7 +35632,9 @@ components:
         403 and code DEVICE_SIGNATURE_REQUIRED. Direct messages and waves that
         stay on 6529.io accept writes without one. The device key needs a device
         grant for the profile; see POST /device-grants. Not available to
-        proxies: in such a wave a proxy's write is refused with the same code.
+        proxies: in such a wave a proxy's unsigned write is refused with the
+        same code, and a signed one is rejected with 400 and code
+        INVALID_DEVICE_SIGNATURE.
       required:
         - grant_id
         - seq
