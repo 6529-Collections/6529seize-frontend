@@ -16,6 +16,7 @@ import type { ApiMemesExtendedData } from "@/generated/models/ApiMemesExtendedDa
 import type { ApiMemeLab } from "@/generated/models/ApiMemeLab";
 import { matchesDomainOrSubdomain } from "@/lib/url/domains";
 import { getEthereumMainnetClient } from "@/lib/ethereum/mainnetClient";
+import type { GradientJson } from "@/services/api/gradients";
 import type { SeizeCollectionLinkPreview } from "@/services/api/link-preview-api";
 import { MEME_LABS_ENDPOINT } from "@/services/api/meme-labs";
 import {
@@ -361,7 +362,7 @@ async function fetchGradientPreview(
   requestUrl: URL,
   context?: ApiContext
 ): Promise<SeizeCollectionLinkPreview> {
-  const nft = await fetchFirstPageItem<NftRecord>(
+  const nft = await fetchFirstPageItem<GradientJson>(
     "nfts/gradients",
     { id, page_size: 1 },
     context
