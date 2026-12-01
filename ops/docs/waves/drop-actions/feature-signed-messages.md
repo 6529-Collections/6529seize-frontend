@@ -422,17 +422,22 @@ connection/signing flow. Progress appears below the relevant action.
 ## Waves on the 6529 Network
 
 From the waves switch-on, drops in a wave that moved to the 6529 Network
-travel between the 6529 relays as device-signed events. 6529.io's API then
-refuses a post, edit, delete or reaction in such a wave (and a +1 or -1 rating
-of a chat post there) that carries no device signature. The refusal is HTTP
+travel between the 6529 relays as device-signed events. When its
+device-signature requirement is on (it is on since the switch-on), 6529.io's
+API refuses a post, edit, delete or reaction in such a wave (and a +1 or -1
+rating of a chat post there) that carries no device signature. The
+requirement is the backend setting `FEATURE_WAVES_DEVICE_SIGNATURE_REQUIRED`;
+it refuses nothing before the switch-on, even when set. The refusal is HTTP
 403 with the code `DEVICE_SIGNATURE_REQUIRED` and the message "Posts in waves
 are now signed by your device. Sign in again on this device to set it up, then
 post again."
 
-- **Not affected:** direct messages and waves that stay on 6529.io (a wave or
-  drop the API marks `stays_on_site: true`; see
+- **Not affected:** direct messages and waves that stay on 6529.io (see
   [Waves Move to the 6529 Network](../feature-waves-move-to-6529-network.md#waves-that-stay)).
-  Unsigned writes there work as before.
+  Unsigned writes there work as before. The API's `stays_on_site` field is a
+  display value read separately from the refusal's own check (from a replica,
+  cached briefly), so treat it as a guide, not a guarantee, for a given
+  write.
 - **Proxy sessions:** a proxy cannot sign for the profile it acts for, so its
   writes in a moved wave are refused with "Posts in waves are now signed by
   the author's own device, so a proxy can't post, edit or react for them."
@@ -443,7 +448,10 @@ post again."
   signing in again does not help. Its `POST /api/drops` in a moved wave is
   refused as above. There is no published guide yet for an external client to
   hold a device grant and sign its drops.
-- Bots that write from inside 6529.io's backend are not refused.
+- **6529.io's own bots:** bots that write inside 6529.io's backend process
+  are not refused. The GitHub bot posts through the API like any client: when
+  it cannot sign, its post is refused and the GitHub webhook answers HTTP 503,
+  so the delivery has to be sent again once the bot can sign.
 
 ## Limitations / Notes
 
