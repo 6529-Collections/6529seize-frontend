@@ -244,7 +244,10 @@ test.describe("Mobile emoji picker dismissal @auth @medium @local-only", () => {
       isCapacitorSimulationProject(testInfo.project.name)
     );
 
-    const drop = page.locator('[data-serial-no="1"]').first();
+    const drop = page
+      .getByRole("tabpanel", { includeHidden: true })
+      .locator('[data-serial-no="1"]')
+      .first();
     const actions = page.getByRole("dialog", {
       name: "Drop actions",
       exact: true,
@@ -290,17 +293,17 @@ async function closePickerWhileTyping(page: Page, dialog: Locator) {
   const close = dialog.getByRole("button", { name: "Close", exact: true });
   const initialTop = (await close.boundingBox())?.y;
   expect(initialTop).toBeGreaterThanOrEqual(64);
-  const scrollOffset = await dialog
-    .locator("em-emoji-picker")
-    .evaluate((picker) => {
-      let scrollport = picker.parentElement;
-      while (scrollport && getComputedStyle(scrollport).overflowY !== "auto") {
-        scrollport = scrollport.parentElement;
-      }
-      if (!scrollport) return 0;
-      scrollport.scrollTop = 100;
-      return scrollport.scrollTop;
-    });
+  const scrollOffset = await search.evaluate((input) => {
+    const root = input.getRootNode();
+    if (!(root instanceof ShadowRoot)) return 0;
+    let scrollport = root.host.parentElement;
+    while (scrollport && getComputedStyle(scrollport).overflowY !== "auto") {
+      scrollport = scrollport.parentElement;
+    }
+    if (!scrollport) return 0;
+    scrollport.scrollTop = 100;
+    return scrollport.scrollTop;
+  });
   expect(scrollOffset).toBeGreaterThan(0);
   await expect
     .poll(async () => (await close.boundingBox())?.y)
