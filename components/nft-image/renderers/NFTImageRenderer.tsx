@@ -99,7 +99,7 @@ export default function NFTImageRenderer(props: Readonly<BaseRendererProps>) {
         }}
         id={props.id ?? `image-${props.nft.id}`}
         src={src}
-        alt={props.nft.name ?? ""}
+        alt={props.nft.name ?? `#${props.nft.id}`}
         onError={withArweaveFallback(({ currentTarget }) => {
           if (currentTarget.src === props.nft.thumbnail) {
             currentTarget.src = props.nft.scaled
