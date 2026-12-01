@@ -49,10 +49,14 @@ export interface ArtistAccount {
 
 const accounts = () => ({ address: getStreamInstance().addresses.accounts, abi: accountsAbi }) as const;
 
-/** The account a wallet belongs to, or null when it has none. */
-export async function readArtistAccount(viewer: Address): Promise<ArtistAccount | null> {
+/**
+ * The account a wallet belongs to, or null when it has none. With `root`, the
+ * account rooted at that wallet instead: a wallet consolidated with the root
+ * (which `artistIdOf` does not resolve) acts for it from there.
+ */
+export async function readArtistAccount(viewer: Address, root?: Address): Promise<ArtistAccount | null> {
   const client = getStreamClient();
-  const artistId = await client.readContract({ ...accounts(), functionName: "artistIdOf", args: [viewer] });
+  const artistId = await client.readContract({ ...accounts(), functionName: "artistIdOf", args: [root ?? viewer] });
   if (artistId === 0n) return null;
   const [[identity, frozenUntil], viewerIsWallet, pending] = await Promise.all([
     client.readContract({ ...accounts(), functionName: "artist", args: [artistId] }),

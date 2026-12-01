@@ -175,14 +175,72 @@ function CheckWallet({ artistId }: { readonly artistId: bigint }) {
  * to take effect, a new payout address, and a check for any other wallet.
  */
 export function AccountPanel({ viewer }: { readonly viewer: Address }) {
-  const locale = useBrowserLocale();
-  const account = useQuery({
+  const own = useQuery({
     queryKey: [...KEY, viewer.toLowerCase()],
     queryFn: () => readArtistAccount(viewer),
     refetchInterval: 60_000,
   });
-  if (!account.data) return null;
-  const data = account.data;
+  if (own.isLoading) return null;
+  if (own.data) return <AccountCard account={own.data} />;
+  return <OtherAccount viewer={viewer} />;
+}
+
+/**
+ * A wallet with no account of its own opens the account it is consolidated
+ * with, by that account's root wallet. It is shown only when this wallet
+ * counts as one of its wallets; otherwise the page says so.
+ */
+function OtherAccount({ viewer }: { readonly viewer: Address }) {
+  const locale = useBrowserLocale();
+  const [typed, setTyped] = useState("");
+  const trimmed = typed.trim();
+  const root = isAddress(trimmed) ? getAddress(trimmed) : null;
+  const account = useQuery({
+    queryKey: [...KEY, viewer.toLowerCase(), "root", root],
+    queryFn: () => readArtistAccount(viewer, root!),
+    enabled: root !== null,
+    refetchInterval: 60_000,
+  });
+  let notice: string | null = null;
+  if (root && account.data === null) notice = t(locale, "streamSepolia.account.noAccountAtRoot");
+  else if (account.data && !account.data.viewerIsWallet) notice = t(locale, "streamSepolia.account.notYourAccount");
+  return (
+    <section aria-labelledby="stream-other-account" className={CARD}>
+      <h2 id="stream-other-account" className={LABEL}>
+        {t(locale, "streamSepolia.account.otherTitle")}
+      </h2>
+      <label htmlFor="stream-account-root" className={`${FIELD_LABEL} tw-mt-3`}>
+        {t(locale, "streamSepolia.account.otherRoot")}
+      </label>
+      <input
+        id="stream-account-root"
+        className={darkInputClassName}
+        autoComplete="off"
+        spellCheck={false}
+        placeholder="0x…"
+        value={typed}
+        aria-describedby="stream-account-root-hint"
+        onChange={(event) => setTyped(event.target.value)}
+      />
+      <p id="stream-account-root-hint" className={HINT}>
+        {t(locale, "streamSepolia.account.otherRootHelp")}
+      </p>
+      {notice ? (
+        <p role="status" className="tw-m-0 tw-mt-2 tw-text-sm tw-text-iron-300">
+          {notice}
+        </p>
+      ) : null}
+      {account.data?.viewerIsWallet ? (
+        <div className="tw-mt-4">
+          <AccountCard account={account.data} />
+        </div>
+      ) : null}
+    </section>
+  );
+}
+
+function AccountCard({ account: data }: { readonly account: ArtistAccount }) {
+  const locale = useBrowserLocale();
   return (
     <section aria-labelledby="stream-account" className={CARD}>
       <h2 id="stream-account" className={LABEL}>
