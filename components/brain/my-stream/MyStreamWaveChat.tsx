@@ -105,6 +105,9 @@ interface PrivilegedDropCreatorProps {
   readonly activeDrop: ActiveDropState | null;
   readonly onCancelReplyQuote: () => void;
   readonly onReplyTargetUnavailable?: (() => void) | undefined;
+  readonly onRestoreReplyTarget?:
+    | ((activeDrop: ActiveDropState) => void)
+    | undefined;
   readonly onDropAddedToQueue: () => void;
   readonly wave: ApiWave;
   readonly dropId: string | null;
@@ -616,6 +619,7 @@ const MyStreamWaveChat: React.FC<MyStreamWaveChatProps> = ({
                   activeDrop={activeDrop}
                   onCancelReplyQuote={onCancelReplyQuote}
                   onReplyTargetUnavailable={onCancelReplyQuote}
+                  onRestoreReplyTarget={setActiveDropForWave}
                   onDropAddedToQueue={onDropAddedToQueue}
                   wave={wave}
                   dropId={null}

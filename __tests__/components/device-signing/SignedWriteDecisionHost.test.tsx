@@ -11,6 +11,18 @@ jest.mock("@/hooks/device-signing/useDeviceSigningPrewarm", () => ({
   useDeviceSigningPrewarm: () => mockPrewarm(),
 }));
 
+// The "sign in again" prompt has its own tests (SigningSetupPrompt.test.tsx).
+jest.mock("@/components/device-signing/SigningSetupPrompt", () => ({
+  __esModule: true,
+  isSetupReason: (reason: string) =>
+    reason === "setup-required" || reason === "browser-unsupported",
+  default: ({ request }: { request: { action: string } }) => (
+    <div role="alertdialog" aria-label="setup prompt">
+      {request.action}
+    </div>
+  ),
+}));
+
 const mockRequestGrant = jest.fn();
 let mockCanEnable = true;
 jest.mock("@/components/auth/Auth", () => ({
@@ -226,6 +238,65 @@ describe("SignedWriteDecisionHost", () => {
     );
     act(() => {
       screen.getByRole("button", { name: "Send unsigned" }).click();
+    });
+  });
+
+  describe("in a wave that takes no unsigned write", () => {
+    it("offers Cancel and Try again, and its text never offers an unsigned send", async () => {
+      const user = userEvent.setup();
+      render(<SignedWriteDecisionHost />);
+      const decision = ask({
+        action: "post",
+        reason: "timeout",
+        signatureRequired: true,
+      });
+
+      const prompt = await screen.findByRole("alertdialog", {
+        name: "Couldn't sign this post",
+      });
+      expect(prompt).toHaveTextContent(
+        "Nothing has been sent yet. This browser couldn't finish signing it. Try again, or cancel."
+      );
+      expect(
+        screen.queryByRole("button", { name: "Send unsigned" })
+      ).not.toBeInTheDocument();
+      await user.click(screen.getByRole("button", { name: "Cancel" }));
+
+      await expect(decision).resolves.toBe("cancel");
+    });
+
+    it("says a rejected signature the same way, and Escape cancels", async () => {
+      const user = userEvent.setup();
+      render(<SignedWriteDecisionHost />);
+      const decision = ask({
+        action: "edit",
+        reason: "rejected",
+        signatureRequired: true,
+      });
+
+      expect(
+        await screen.findByRole("alertdialog", {
+          name: "Couldn't sign this edit",
+        })
+      ).toHaveTextContent(
+        "Nothing has been sent yet. 6529.io didn't accept this browser's signature. Try again, or cancel."
+      );
+      await user.keyboard("{Escape}");
+
+      await expect(decision).resolves.toBe("cancel");
+    });
+
+    it("hands a sign-in request to the sign-in prompt", async () => {
+      render(<SignedWriteDecisionHost />);
+      void ask({
+        action: "react",
+        reason: "setup-required",
+        signatureRequired: true,
+      });
+
+      expect(
+        await screen.findByRole("alertdialog", { name: "setup prompt" })
+      ).toHaveTextContent("react");
     });
   });
 });

@@ -193,4 +193,27 @@ export const SIGNED_MESSAGES_MESSAGES = {
   "signedMessages.prompt.enableFailed":
     "Couldn't turn on signed posts. Try again, or continue unsigned.",
   "signedMessages.prompt.cancel": "Cancel",
+  "signedMessages.prompt.failedRequired":
+    "Nothing has been sent yet. This browser couldn't finish signing it. Try again, or cancel.",
+  "signedMessages.prompt.rejectedRequired":
+    "Nothing has been sent yet. 6529.io didn't accept this browser's signature. Try again, or cancel.",
+  "signedMessages.setup.title": "Sign in again on this device",
+  "signedMessages.setup.body":
+    "Posts in this wave are signed by your device. Sign in again once with your wallet to set it up. Nothing has been sent yet.",
+  "signedMessages.setup.bodyShort":
+    "Sign in again once on this device to do this here. Nothing has been sent yet.",
+  "signedMessages.setup.action": "Sign in again",
+  "signedMessages.setup.notNow": "Not now",
+  "signedMessages.setup.declined.post":
+    "To post in this wave, sign in again once on this device.",
+  "signedMessages.setup.declined.other":
+    "To edit, delete or react in this wave, sign in again once on this device.",
+  "signedMessages.setup.notice":
+    "Sign in again once on this device to post here",
+  "signedMessages.browserUnsupported.title":
+    "Your browser can't sign posts yet",
+  "signedMessages.browserUnsupported.body": "Update it to post in this wave.",
+  "signedMessages.browserUnsupported.notice":
+    "Your browser can't sign posts yet. Update it to post in this wave.",
+  "signedMessages.browserUnsupported.close": "OK",
 } as const;

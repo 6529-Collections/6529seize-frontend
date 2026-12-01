@@ -27,13 +27,25 @@ export type SigningFailureReason =
    */
   | "unsupported"
   /** The grant can no longer sign (revoked, expired, unknown or gone). */
-  | "grant-unusable";
+  | "grant-unusable"
+  /**
+   * The wave needs this device's signature and the browser has no usable
+   * grant: signing in again sets one up, then the write is signed.
+   */
+  | "setup-required"
+  /** The wave needs this device's signature; this browser has no Ed25519. */
+  | "browser-unsupported";
 
 export type SigningDecision = "retry" | "unsigned" | "cancel";
 
 interface SigningDecisionRequest {
   readonly action: SignedWriteAction;
   readonly reason: SigningFailureReason;
+  /**
+   * 6529.io refuses this write unless this device signs it (a wave that
+   * moved), so the prompt offers no unsigned send.
+   */
+  readonly signatureRequired?: boolean | undefined;
 }
 
 export interface PendingSigningDecision extends SigningDecisionRequest {
@@ -79,7 +91,12 @@ const emit = () => {
   const head = queue[0];
   if (head?.id !== current?.id) {
     current = head
-      ? { id: head.id, action: head.action, reason: head.reason }
+      ? {
+          id: head.id,
+          action: head.action,
+          reason: head.reason,
+          signatureRequired: head.signatureRequired,
+        }
       : null;
   }
   for (const listener of listeners) {
@@ -127,6 +144,22 @@ export function resolveSigningDecision(
   decision: SigningDecision
 ): void {
   settle(id, decision);
+}
+
+/**
+ * Answers every waiting "sign in again" prompt at once: one sign-in sets up
+ * the grant that all of their writes then sign with.
+ */
+export function resolveSetupRequests(decision: SigningDecision): void {
+  const setups = queue.filter((entry) => entry.reason === "setup-required");
+  if (setups.length === 0) {
+    return;
+  }
+  queue = queue.filter((entry) => entry.reason !== "setup-required");
+  emit();
+  for (const entry of setups) {
+    entry.resolve(decision);
+  }
 }
 
 /** The prompt to show now, or null. */

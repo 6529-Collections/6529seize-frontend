@@ -6,7 +6,9 @@ export type SignedMessagesEnableSource =
   | "renew"
   | "devices"
   | "encrypted-messages"
-  | "connection-share";
+  | "connection-share"
+  /** "Sign in again" in a wave whose posts this device must sign. */
+  | "signing-setup";
 
 /** How the live wallet answers: a WalletConnect app or this browser. */
 export type SignedMessagesEnableWallet = "remote" | "browser";

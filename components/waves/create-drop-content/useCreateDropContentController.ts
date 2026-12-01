@@ -60,6 +60,7 @@ import { useCreateDropFileHandlers } from "./useCreateDropFileHandlers";
 import { useCreateDropFocusBehavior } from "./useCreateDropFocusBehavior";
 import { useCreateDropIdentityState } from "./useCreateDropIdentityState";
 import { useCreateDropSubmission } from "./useCreateDropSubmission";
+import { useReplyTargetRecovery } from "./useReplyTargetRecovery";
 import { useCreateDropTyping } from "./useCreateDropTyping";
 import { exportComposerMarkdown } from "./exportComposerMarkdown";
 import { useCreateDropContainerWidth } from "./useCreateDropContainerWidth";
@@ -76,6 +77,7 @@ export function useCreateDropContentController({
   activeDrop,
   onCancelReplyQuote,
   onReplyTargetUnavailable,
+  onRestoreReplyTarget,
   wave,
   drop,
   isStormMode,
@@ -551,24 +553,15 @@ export function useCreateDropContentController({
     [canExitDropMode, handleDropModeChange]
   );
 
-  const replyTargetRecovery = useMemo(
-    () => ({
-      locale,
-      pollDraft,
-      setMetadata,
-      setPollDraftState,
-      onReplyTargetUnavailable,
-      restoreMentionedEntities,
-    }),
-    [
-      locale,
-      onReplyTargetUnavailable,
-      pollDraft,
-      restoreMentionedEntities,
-      setMetadata,
-      setPollDraftState,
-    ]
-  );
+  const replyTargetRecovery = useReplyTargetRecovery({
+    locale,
+    pollDraft,
+    setMetadata,
+    setPollDraftState,
+    onReplyTargetUnavailable,
+    onRestoreReplyTarget,
+    restoreMentionedEntities,
+  });
 
   const { missingRequirements, onDrop, onGifDrop } = useCreateDropSubmission({
     activeDrop,

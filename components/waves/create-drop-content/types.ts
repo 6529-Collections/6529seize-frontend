@@ -55,6 +55,10 @@ export interface CreateDropContentProps {
   readonly activeDrop: ActiveDropState | null;
   readonly onCancelReplyQuote: () => void;
   readonly onReplyTargetUnavailable?: (() => void) | undefined;
+  /** Puts back the reply or quote of a post that was not sent. */
+  readonly onRestoreReplyTarget?:
+    | ((activeDrop: ActiveDropState) => void)
+    | undefined;
   readonly wave: ApiWave;
   readonly drop: CreateDropConfig | null;
   readonly isStormMode: boolean;

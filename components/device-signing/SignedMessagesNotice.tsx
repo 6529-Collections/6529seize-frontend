@@ -14,7 +14,10 @@ import {
   ExclamationTriangleIcon,
   XMarkIcon,
 } from "@heroicons/react/24/outline";
-import { useId } from "react";
+import { useEffect, useId, useState } from "react";
+import { useAuth } from "@/components/auth/Auth";
+import { useSeizeConnectContext } from "@/components/auth/SeizeConnectContext";
+import { isEd25519Supported } from "@/lib/device-signing/ed25519";
 import {
   deviceSecurityNoticeKey,
   useDeviceSecurityNotices,
@@ -34,6 +37,12 @@ interface NoticeCopy {
   readonly body: string | null;
   readonly action: string;
 }
+
+/** Notices that mean this browser has no grant that can sign a post now. */
+const isSetupNotice = (model: SignedMessagesNoticeModel): boolean =>
+  model.kind === "enable" ||
+  model.kind === "expired" ||
+  model.kind === "restore";
 
 /**
  * `withEncryption`: the action opens setup for signed posts and encrypted DMs
@@ -101,11 +110,17 @@ interface SignedMessagesNoticeProps {
   /** Enable and renewal prompts only show while the composer is empty. */
   readonly composerEmpty: boolean;
   readonly hideRenewal?: boolean;
+  /**
+   * The wave needs this device's signature (it moved): with no grant that
+   * can sign, one line asks to sign in again, always and with no dismiss.
+   */
+  readonly signingRequired?: boolean | undefined;
 }
 
 function SignedMessagesNoticeContent({
   composerEmpty,
   hideRenewal,
+  signingRequired = false,
 }: SignedMessagesNoticeProps) {
   const locale = useBrowserLocale();
   const titleId = useId();
@@ -131,6 +146,7 @@ function SignedMessagesNoticeContent({
     address,
     composerEmpty,
     legacyNewDeviceAlerts: notices === null,
+    signingRequired,
   });
 
   const pending = canShowDeviceAlerts
@@ -161,7 +177,15 @@ function SignedMessagesNoticeContent({
   if (!isAlert && !canEnable) {
     return null;
   }
-  const copy = getNoticeCopy(locale, model, canEnableEncryption);
+  // Here the wave takes no unsigned post: one plain line, no dismiss.
+  const required = signingRequired && isSetupNotice(model);
+  const copy = required
+    ? {
+        title: t(locale, "signedMessages.setup.notice"),
+        body: null,
+        action: t(locale, "signedMessages.setup.action"),
+      }
+    : getNoticeCopy(locale, model, canEnableEncryption);
   const iconClass = "tw-col-start-1 tw-row-start-1 tw-size-5 tw-shrink-0";
   const onAction = () => {
     if (model.kind === "new-device") {
@@ -250,7 +274,7 @@ function SignedMessagesNoticeContent({
         >
           {copy.action}
         </Button>
-        {!isAlert && (
+        {!isAlert && !required && (
           <IconButton
             type="button"
             onClick={dismiss}
@@ -268,6 +292,58 @@ function SignedMessagesNoticeContent({
 }
 
 /**
+ * Whether this browser can't sign posts at all (no WebCrypto Ed25519), for
+ * the wallet's own signed-in session. False until known.
+ */
+function useBrowserCannotSign(): boolean {
+  const { isAuthenticated, activeProfileProxy } = useAuth();
+  const { address } = useSeizeConnectContext();
+  const [supported, setSupported] = useState<boolean | null>(null);
+  useEffect(() => {
+    let active = true;
+    isEd25519Supported()
+      .then((result) => {
+        if (active) setSupported(result);
+      })
+      .catch(() => {
+        if (active) setSupported(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+  return (
+    supported === false &&
+    isAuthenticated === true &&
+    !activeProfileProxy &&
+    !!address
+  );
+}
+
+/** In a wave that needs this device's signature, on a browser that can't sign. */
+function BrowserCannotSignNotice() {
+  const locale = useBrowserLocale();
+  if (!useBrowserCannotSign()) {
+    return null;
+  }
+  return (
+    <p
+      role="status"
+      data-testid="signed-messages-browser-unsupported"
+      className="tw-mb-2 tw-flex tw-items-center tw-gap-2 tw-rounded-lg tw-border tw-border-solid tw-border-white/10 tw-bg-iron-950 tw-px-2 tw-py-2 tw-text-sm tw-font-semibold tw-text-iron-100 sm:tw-px-2.5"
+    >
+      <ExclamationTriangleIcon
+        aria-hidden="true"
+        className="tw-size-5 tw-shrink-0 tw-text-iron-400"
+      />
+      <span className="tw-min-w-0">
+        {t(locale, "signedMessages.browserUnsupported.notice")}
+      </span>
+    </p>
+  );
+}
+
+/**
  * One non-modal signed-messages notice near the wave composer. Nothing (not
  * even its hooks) runs while the feature flag is off.
  */
@@ -275,5 +351,10 @@ export default function SignedMessagesNotice(props: SignedMessagesNoticeProps) {
   if (!isSignedMessagesEnabled()) {
     return null;
   }
-  return <SignedMessagesNoticeContent {...props} />;
+  return (
+    <>
+      {props.signingRequired && <BrowserCannotSignNotice />}
+      <SignedMessagesNoticeContent {...props} />
+    </>
+  );
 }

@@ -10,6 +10,7 @@ import { ProcessIncomingDropType } from "@/contexts/wave/hooks/useWaveRealtimeUp
 import { commonApiPost } from "@/services/api/common-api";
 import { useMyStreamActions } from "@/contexts/wave/MyStreamContext";
 import { getDropCurationsQueryKey } from "@/hooks/drops/useDropCurations";
+import { SignedWriteCancelledError } from "@/lib/device-signing/signing-decision";
 
 // Mock the API module
 jest.mock("@/services/api/common-api", () => ({
@@ -297,6 +298,17 @@ describe("useDropUpdateMutation", () => {
 
     it("should handle non-Error objects", async () => {
       await testErrorScenario("String error message");
+    });
+
+    it("says nothing more when the edit was cancelled at a signing prompt", async () => {
+      const { result, mockSetToast } = setupTestHook();
+      mockedCommonApiPost.mockRejectedValue(new SignedWriteCancelledError());
+      await executeMutation(result);
+
+      await waitFor(() => {
+        expect(result.current.isError).toBe(true);
+      });
+      expect(mockSetToast).not.toHaveBeenCalled();
     });
 
     it("should log errors to console", async () => {

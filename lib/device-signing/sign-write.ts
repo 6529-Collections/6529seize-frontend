@@ -1,6 +1,11 @@
 import type { ApiDeviceSignature } from "@/generated/models/ApiDeviceSignature";
 import type { IndexedDbOperation } from "@/lib/storage/idb-keyval";
 import {
+  getWavesMovePhase,
+  getWavesMoveSchedule,
+} from "@/lib/waves-move/schedule";
+import { isKnownMovingWave } from "@/lib/waves-move/scope";
+import {
   getStructuredApiErrorCode,
   getStructuredApiErrorStatus,
 } from "@/services/api/common-api";
@@ -22,6 +27,10 @@ import { isSignedMessagesEnabled } from "./feature";
 import { readDeviceGrantHint } from "./grant-hint";
 import { isOwnProfileSession } from "./own-profile-session";
 import {
+  isDeviceSignatureRequiredNow,
+  noteDeviceSignatureRequired,
+} from "./signature-requirement";
+import {
   computeInterimEventId,
   DEVICE_EVENT_KIND_SCOPE,
   DeviceEventKind,
@@ -29,6 +38,7 @@ import {
   INTERIM_EVENT_KIND_VERSION,
 } from "./interim-event";
 import {
+  isSignedWriteCancelled,
   requestSigningDecision,
   SignedWriteCancelledError,
   type SignedWriteAction,
@@ -68,6 +78,17 @@ const PREWARM_INTERVAL_MS = 30_000;
 /** Grants this close to expiry are not used (matches the key store). */
 const HINT_EXPIRY_MARGIN_MS = 60 * 1000;
 const INVALID_DEVICE_SIGNATURE_PREFIX = "Invalid device signature:";
+const DEVICE_SIGNATURE_REQUIRED_CODE = "DEVICE_SIGNATURE_REQUIRED";
+/**
+ * 6529.io's words when it refuses an unsigned write in a wave that moved.
+ * Writes sent in the legacy error mode carry only the words. A proxy
+ * session is refused with the same code and other words; signing in again
+ * can't help it, so its refusal is shown as it is.
+ */
+const DEVICE_SIGNATURE_REQUIRED_PREFIX =
+  "Posts in waves are now signed by your device.";
+const DEVICE_SIGNATURE_REQUIRED_PROXY_PREFIX =
+  "Posts in waves are now signed by the author's own device";
 const INVALID_DEVICE_SIGNATURE_CODE = "INVALID_DEVICE_SIGNATURE";
 /**
  * A server without signed writes (for example after a backend rollback)
@@ -126,11 +147,16 @@ interface SigningFailure {
 
 type SigningAttempt =
   | { readonly status: "signed"; readonly envelope: SignedEnvelope }
-  /** Nothing to sign with: no wallet, no usable grant, a proxy or a missing scope. */
-  | { readonly status: "unsigned" }
+  /**
+   * Nothing to sign with: no wallet, no usable grant, a proxy or a missing
+   * scope. `canSetUp`: the wallet's own session with no grant for this
+   * write, which signing in again sets up.
+   */
+  | { readonly status: "unsigned"; readonly canSetUp: boolean }
   | SigningFailure;
 
-const UNSIGNED: SigningAttempt = { status: "unsigned" };
+const UNSIGNED: SigningAttempt = { status: "unsigned", canSetUp: false };
+const UNSIGNED_SET_UP: SigningAttempt = { status: "unsigned", canSetUp: true };
 
 const FAILURE_BY_PHASE: Readonly<
   Record<SigningProgress["phase"], LocalFailureReason>
@@ -156,7 +182,7 @@ async function signWrite(
   });
   progress.grantFound = allocation !== null;
   if (!allocation) {
-    return UNSIGNED;
+    return isOwnProfileSession(address, null) ? UNSIGNED_SET_UP : UNSIGNED;
   }
   const { grant, record, seq } = allocation;
   // Proxy sessions act for another profile and never sign as the wallet.
@@ -165,7 +191,7 @@ async function signWrite(
     return UNSIGNED;
   }
   if (!grant.scopes.includes(DEVICE_EVENT_KIND_SCOPE[write.kind])) {
-    return UNSIGNED;
+    return UNSIGNED_SET_UP;
   }
   progress.phase = "sign";
   const { bodyHash, bodySize } = canonicalizeBody(write.body);
@@ -337,6 +363,42 @@ export function getInvalidDeviceSignatureReason(error: unknown): string | null {
     : null;
 }
 
+/**
+ * Whether 6529.io refused an unsigned write because its wave needs this
+ * device's signature, and signing in again on this device would set that
+ * up. A proxy's refusal is not one: it is shown as it is.
+ */
+export function isDeviceSetupRefusal(error: unknown): boolean {
+  const message = getErrorMessage(error) ?? "";
+  if (message.startsWith(DEVICE_SIGNATURE_REQUIRED_PROXY_PREFIX)) {
+    return false;
+  }
+  if (message.startsWith(DEVICE_SIGNATURE_REQUIRED_PREFIX)) {
+    return true;
+  }
+  return (
+    getStructuredApiErrorStatus(error) === 403 &&
+    getStructuredApiErrorCode(error) === DEVICE_SIGNATURE_REQUIRED_CODE
+  );
+}
+
+/**
+ * Whether this write's wave needs this device's signature: a wave the page
+ * read as moving, from the switch-on, while 6529.io has lately refused an
+ * unsigned write for that reason (signature-requirement.ts). Otherwise the
+ * write goes out as before, and 6529.io's refusal asks then.
+ */
+const isSignatureRequiredWave = (waveId: string): boolean =>
+  isDeviceSignatureRequiredNow() &&
+  isKnownMovingWave(waveId) &&
+  getWavesMovePhase(Date.now(), getWavesMoveSchedule()) === "moved";
+
+/** What one write has learned on its way. */
+interface WriteState {
+  /** 6529.io refuses this write unless this device signs it. */
+  signatureRequired: boolean;
+}
+
 const isGrantUnusable = (reason: string): boolean =>
   GRANT_UNUSABLE_REASONS.some((prefix) => reason.startsWith(prefix));
 
@@ -358,17 +420,57 @@ function getSignatureRejection(error: unknown): SignatureRejection | null {
 const abortError = (): SignedWriteCancelledError =>
   new SignedWriteCancelledError();
 
+const isEd25519SupportedQuietly = async (): Promise<boolean> => {
+  try {
+    return await isEd25519Supported();
+  } catch {
+    return false;
+  }
+};
+
+/**
+ * For a write its wave needs signed, with no grant that can sign it: asks
+ * the user to sign in again on this device. Resolves once a grant is set up,
+ * so the write is signed next; throws when the user chooses not now, or this
+ * browser can't sign at all. Nothing is sent meanwhile.
+ */
+async function askToSetUp(write: DeviceSignedWrite): Promise<void> {
+  const action = ACTION_BY_KIND[write.kind];
+  const reason: SigningFailureReason = (await isEd25519SupportedQuietly())
+    ? "setup-required"
+    : "browser-unsupported";
+  const decision = await requestSigningDecision(
+    { action, reason, signatureRequired: true },
+    write.signal
+  );
+  recordDeviceSigningEvent("Signing setup answered", {
+    signing_action: action,
+    signing_fallback_reason: reason,
+    decision,
+  });
+  if (decision !== "retry") {
+    throw abortError();
+  }
+}
+
 /**
  * Asks the user how to continue after a signing failure. Resolves true to
- * try signing again and false to send unsigned; throws when cancelled.
+ * try signing again and false to send unsigned; throws when cancelled. A
+ * write its wave needs signed is never offered unsigned, and a grant that
+ * can no longer sign it asks to sign in again.
  */
 async function askToContinue(
   write: DeviceSignedWrite,
-  reason: SigningFailureReason
+  reason: SigningFailureReason,
+  state: WriteState
 ): Promise<boolean> {
+  if (state.signatureRequired && reason === "grant-unusable") {
+    await askToSetUp(write);
+    return true;
+  }
   const action = ACTION_BY_KIND[write.kind];
   const decision = await requestSigningDecision(
-    { action, reason },
+    { action, reason, signatureRequired: state.signatureRequired },
     write.signal
   );
   recordDeviceSigningEvent("Signing prompt answered", {
@@ -408,15 +510,39 @@ const finish = async <T>(value: Promise<T>): Promise<SendStep<T>> => ({
   value: await value,
 });
 
+/**
+ * Sends the write unsigned. When 6529.io answers that its wave needs this
+ * device's signature, the user is asked to sign in again on this device and
+ * the write is signed next.
+ */
+async function sendUnsigned<T>(
+  write: DeviceSignedWrite,
+  send: SendWrite<T>,
+  state: WriteState
+): Promise<SendStep<T>> {
+  try {
+    return await finish(send(null));
+  } catch (error) {
+    if (!isDeviceSetupRefusal(error)) {
+      throw error;
+    }
+    noteDeviceSignatureRequired();
+    state.signatureRequired = true;
+    await askToSetUp(write);
+    return SIGN_AGAIN;
+  }
+}
+
 /** After a failure: sign again, or send unsigned, as the user chooses. */
 async function continueAfterFailure<T>(
   write: DeviceSignedWrite,
   send: SendWrite<T>,
-  reason: SigningFailureReason
+  reason: SigningFailureReason,
+  state: WriteState
 ): Promise<SendStep<T>> {
-  return (await askToContinue(write, reason))
+  return (await askToContinue(write, reason, state))
     ? SIGN_AGAIN
-    : await finish(send(null));
+    : await sendUnsigned(write, send, state);
 }
 
 async function forgetGrantQuietly(envelope: SignedEnvelope): Promise<void> {
@@ -431,7 +557,8 @@ async function forgetGrantQuietly(envelope: SignedEnvelope): Promise<void> {
 async function sendSigned<T>(
   write: DeviceSignedWrite,
   send: SendWrite<T>,
-  envelope: SignedEnvelope
+  envelope: SignedEnvelope,
+  state: WriteState
 ): Promise<SendStep<T>> {
   try {
     return await finish(send(envelope.signature));
@@ -442,14 +569,17 @@ async function sendSigned<T>(
     }
     if (rejection.kind === "unsupported") {
       reportFallback(write, "unsupported");
-      return await continueAfterFailure(write, send, "unsupported");
+      // A 6529.io that takes no device signatures can't require them: the
+      // user may send it unsigned (a backend rollback).
+      state.signatureRequired = false;
+      return await continueAfterFailure(write, send, "unsupported", state);
     }
     if (rejection.grantUnusable) {
       await forgetGrantQuietly(envelope);
     }
     const reason = rejection.grantUnusable ? "grant-unusable" : "rejected";
     reportFallback(write, reason);
-    return await continueAfterFailure(write, send, reason);
+    return await continueAfterFailure(write, send, reason, state);
   }
 }
 
@@ -457,12 +587,13 @@ async function sendSigned<T>(
 async function continueWithoutSignature<T>(
   write: DeviceSignedWrite,
   send: SendWrite<T>,
-  attempt: Exclude<SigningAttempt, { status: "signed" }>
+  attempt: Exclude<SigningAttempt, { status: "signed" }>,
+  state: WriteState
 ): Promise<SendStep<T>> {
   const failure = attempt.status === "failed" ? attempt : undefined;
   const reason = failure?.reason ?? "grant-unusable";
   reportFallback(write, reason, failure);
-  return await continueAfterFailure(write, send, reason);
+  return await continueAfterFailure(write, send, reason, state);
 }
 
 async function sendWithSignature<T>(
@@ -473,22 +604,33 @@ async function sendWithSignature<T>(
   // disappears while the user decides is a reason to ask again, never to
   // send unsigned silently.
   let signatureExpected = false;
+  const state: WriteState = {
+    signatureRequired: isSignatureRequiredWave(write.wave),
+  };
   for (;;) {
     if (write.signal?.aborted) {
       throw abortError();
     }
     const attempt = await attemptSignature(write);
+    let step: SendStep<T>;
     if (attempt.status === "unsigned" && !signatureExpected) {
-      return await send(null);
+      // A wave that needs this device's signature, and nothing to sign
+      // with: nothing is sent until the user signs in again here.
+      if (state.signatureRequired && attempt.canSetUp) {
+        await askToSetUp(write);
+        step = SIGN_AGAIN;
+      } else {
+        step = await sendUnsigned(write, send, state);
+      }
+    } else if (attempt.status === "signed") {
+      step = await sendSigned(write, send, attempt.envelope, state);
+    } else {
+      step = await continueWithoutSignature(write, send, attempt, state);
     }
-    signatureExpected = true;
-    const step =
-      attempt.status === "signed"
-        ? await sendSigned(write, send, attempt.envelope)
-        : await continueWithoutSignature(write, send, attempt);
     if (step.done) {
       return step.value;
     }
+    signatureExpected = true;
   }
 }
 
@@ -496,11 +638,15 @@ async function sendWithSignature<T>(
  * Sends a drop write, attaching a device signature when this browser holds
  * an active grant for the active wallet. Without a grant (and in proxy
  * sessions, the apps and browsers without Ed25519) the write is sent
- * unsigned exactly as before. With a grant the write waits for its
- * signature; if signing fails or 6529.io rejects the signature, even by not
- * accepting device signatures at all, the write stays pending until the user
- * chooses to try again or send it unsigned. Every attempt signs with a newly
- * allocated sequence number.
+ * unsigned exactly as before, except in a wave that needs this device's
+ * signature (one that moved, from the switch-on): there nothing is sent
+ * until the user signs in again on this device, and 6529.io refusing an
+ * unsigned write for that reason asks the same. With a grant the write waits
+ * for its signature; if signing fails or 6529.io rejects the signature, even
+ * by not accepting device signatures at all, the write stays pending until
+ * the user chooses to try again or send it unsigned (never offered where the
+ * wave needs the signature). Every attempt signs with a newly allocated
+ * sequence number.
  */
 export function sendDeviceSignedWrite<T>(
   write: DeviceSignedWrite,
@@ -510,4 +656,54 @@ export function sendDeviceSignedWrite<T>(
     return send(null);
   }
   return sendWithSignature(write, send);
+}
+
+/** Whether this browser has nothing to sign this kind of write with. */
+async function hasNoGrantFor(
+  address: string,
+  kind: DeviceEventKind
+): Promise<boolean> {
+  const usable = await readUsableDeviceGrant(address, Date.now());
+  if (usable === null) {
+    return isOwnProfileSession(address, null);
+  }
+  return (
+    isOwnProfileSession(address, usable.record.ownProfileId) &&
+    !usable.grant.scopes.includes(DEVICE_EVENT_KIND_SCOPE[kind])
+  );
+}
+
+/**
+ * For a composer, before it clears a post: where the wave needs this
+ * device's signature and this browser has nothing to sign it with, asks the
+ * user to sign in again here. Resolves false when the user chooses not now
+ * (the composer keeps the draft and its reply), true otherwise. Anything
+ * else goes on to the send, which asks for itself.
+ */
+export async function prepareDeviceSignedWrite(write: {
+  readonly kind: DeviceEventKind;
+  readonly wave: string;
+}): Promise<boolean> {
+  const address = getWalletAddress();
+  if (
+    !isSignedMessagesEnabled() ||
+    !address ||
+    !isSignatureRequiredWave(write.wave)
+  ) {
+    return true;
+  }
+  try {
+    if (
+      !(await withinTimeBudget(
+        hasNoGrantFor(address, write.kind),
+        SIGNING_BUDGET_MS
+      ))
+    ) {
+      return true;
+    }
+    await askToSetUp({ ...write, refs: [], body: null });
+    return true;
+  } catch (error) {
+    return !isSignedWriteCancelled(error);
+  }
 }

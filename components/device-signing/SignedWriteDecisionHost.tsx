@@ -33,6 +33,7 @@ import {
   useSyncExternalStore,
 } from "react";
 import { useAndroidBackLayer } from "@/hooks/useAndroidBackLayer";
+import SigningSetupPrompt, { isSetupReason } from "./SigningSetupPrompt";
 
 const TITLE_KEYS = {
   post: "signedMessages.prompt.title.post",
@@ -56,6 +57,13 @@ const BODY_KEYS = {
   grantUnusable: "signedMessages.prompt.grantUnusable",
 } as const satisfies Record<ReasonGroup, string>;
 
+/** The same, where the wave takes no unsigned write. */
+const REQUIRED_BODY_KEYS = {
+  failed: "signedMessages.prompt.failedRequired",
+  rejected: "signedMessages.prompt.rejectedRequired",
+  grantUnusable: "signedMessages.prompt.grantUnusable",
+} as const satisfies Record<ReasonGroup, string>;
+
 const SHORT_BODY_KEYS = {
   failed: "signedMessages.prompt.failedShort",
   rejected: "signedMessages.prompt.rejectedShort",
@@ -69,6 +77,20 @@ const getReasonGroup = (reason: SigningFailureReason): ReasonGroup => {
   return reason === "rejected" || reason === "unsupported"
     ? "rejected"
     : "failed";
+};
+
+/** The prompt's text: short for compact prompts, never offering unsigned where it can't be sent. */
+const getBodyKey = (
+  request: PendingSigningDecision,
+  reasonGroup: ReasonGroup,
+  compact: boolean
+) => {
+  if (compact) {
+    return SHORT_BODY_KEYS[reasonGroup];
+  }
+  return request.signatureRequired === true
+    ? REQUIRED_BODY_KEYS[reasonGroup]
+    : BODY_KEYS[reasonGroup];
 };
 
 /** Posts and edits get a dialog; deletes and reactions a compact prompt. */
@@ -126,9 +148,11 @@ function PromptActions({
   // Without "Turn on signed messages", sending unsigned is the only way on.
   const unsignedIsDefault = grantUnusable && !enableThenRetry.canEnable;
   const size = compact ? "sm" : "md";
+  // Where the wave takes no unsigned write: Cancel, and no unsigned send.
+  const required = request.signatureRequired === true;
   return (
     <div className="tw-flex tw-flex-wrap tw-items-center tw-justify-end tw-gap-2">
-      {compact && (
+      {(compact || required) && (
         <Button
           size={size}
           variant="tertiary"
@@ -137,14 +161,16 @@ function PromptActions({
           {t(locale, "signedMessages.prompt.cancel")}
         </Button>
       )}
-      <Button
-        size={size}
-        variant="secondary"
-        data-autofocus={unsignedIsDefault ? true : undefined}
-        onClick={() => resolveSigningDecision(request.id, "unsigned")}
-      >
-        {t(locale, UNSIGNED_KEYS[request.action])}
-      </Button>
+      {!required && (
+        <Button
+          size={size}
+          variant="secondary"
+          data-autofocus={unsignedIsDefault ? true : undefined}
+          onClick={() => resolveSigningDecision(request.id, "unsigned")}
+        >
+          {t(locale, UNSIGNED_KEYS[request.action])}
+        </Button>
+      )}
       {grantUnusable ? (
         enableThenRetry.canEnable && (
           <Button
@@ -193,6 +219,8 @@ function EnableFailedMessage({
  * Posts and edits get a full dialog with no dismiss action on purpose: the
  * pending write continues only by trying again or by sending it unsigned.
  * Deletes and reactions get a small prompt that Cancel or Escape dismisses.
+ * Where the wave takes no unsigned write, every prompt can be dismissed,
+ * which leaves the write unsent.
  */
 function SigningDecisionPrompt({ locale, request }: PromptProps) {
   const enableThenRetry = useEnableThenRetry(request.id);
@@ -201,7 +229,9 @@ function SigningDecisionPrompt({ locale, request }: PromptProps) {
   const dialogRef = useRef<HTMLDivElement>(null);
   const open = enableThenRetry.state !== "enabling";
   const dismissPrompt = () => {
-    if (compact) resolveSigningDecision(request.id, "cancel");
+    if (compact || request.signatureRequired === true) {
+      resolveSigningDecision(request.id, "cancel");
+    }
   };
   useAndroidBackLayer(open, dialogRef, dismissPrompt);
   return (
@@ -241,10 +271,7 @@ function SigningDecisionPrompt({ locale, request }: PromptProps) {
             <Description
               className={`tw-mb-0 tw-text-sm tw-text-iron-300 ${compact ? "tw-mt-1" : "tw-mt-2"}`}
             >
-              {t(
-                locale,
-                compact ? SHORT_BODY_KEYS[reasonGroup] : BODY_KEYS[reasonGroup]
-              )}
+              {t(locale, getBodyKey(request, reasonGroup, compact))}
             </Description>
             <div
               className={`tw-flex tw-flex-col ${compact ? "tw-mt-3 tw-gap-2" : "tw-mt-5 tw-gap-3"}`}
@@ -268,9 +295,10 @@ function SigningDecisionPrompt({ locale, request }: PromptProps) {
 }
 
 /**
- * Shows the "Couldn't sign this …" prompts for writes waiting on a signing
- * decision, one at a time, and warms the device key while the app is open.
- * Mounted once, inside Auth, while signed messages are on.
+ * Shows the "Couldn't sign this …" and "Sign in again on this device"
+ * prompts for writes waiting on a signing decision, one at a time, and warms
+ * the device key while the app is open. Mounted once, inside Auth, while
+ * signed messages are on.
  */
 export default function SignedWriteDecisionHost() {
   const locale = useBrowserLocale();
@@ -290,6 +318,11 @@ export default function SignedWriteDecisionHost() {
   // Only the first mounted host shows prompts.
   if (activeHostId !== hostId || !request) {
     return null;
+  }
+  if (isSetupReason(request.reason)) {
+    return (
+      <SigningSetupPrompt key={request.id} locale={locale} request={request} />
+    );
   }
   return (
     <SigningDecisionPrompt key={request.id} locale={locale} request={request} />

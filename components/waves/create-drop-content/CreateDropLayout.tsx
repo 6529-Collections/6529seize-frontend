@@ -14,6 +14,8 @@ import type { ApiWaveParticipationIdentitySubmissionWhoCanBeSubmitted } from "@/
 import { ApiWaveType } from "@/generated/models/ApiWaveType";
 import { useDeviceSigningPrewarm } from "@/hooks/device-signing/useDeviceSigningPrewarm";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { useWaveMovedToChain } from "@/hooks/useWavesMovePhase";
+import { useDeviceSignatureRequired } from "@/hooks/device-signing/useDeviceSignatureRequired";
 import { t } from "@/i18n/messages";
 import type { ActiveDropState } from "@/types/dropInteractionTypes";
 import type { EditorState } from "lexical";
@@ -204,6 +206,10 @@ export default function CreateDropLayout(props: CreateDropLayoutProps) {
       restoreFocusAfterSubmit
     );
   };
+  // A wave that moved takes posts signed by this device only, while 6529.io
+  // says so by refusing unsigned ones.
+  const waveMoved = useWaveMovedToChain(wave);
+  const signingRequired = useDeviceSignatureRequired() && waveMoved;
   const isChatClosed =
     wave.wave.type === ApiWaveType.Chat && !wave.chat.enabled;
 
@@ -224,7 +230,11 @@ export default function CreateDropLayout(props: CreateDropLayoutProps) {
       onFocusCapture={prewarmSigning}
     >
       {showComposer && (
-        <SignedMessagesNotice composerEmpty={isComposerEmpty} hideRenewal />
+        <SignedMessagesNotice
+          composerEmpty={isComposerEmpty}
+          hideRenewal
+          signingRequired={signingRequired}
+        />
       )}
       {showComposer && isComposerEmpty && (
         <E2eeRenewalBanner className="tw-mb-2" />
