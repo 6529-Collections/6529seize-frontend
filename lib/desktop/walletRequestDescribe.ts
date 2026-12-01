@@ -224,7 +224,6 @@ function hasSchema(
   );
 }
 
-/** Every signed value as text, nested fields as dotted paths. */
 /**
  * Every signed value as text, nested fields as dotted paths; a list of
  * structs as one path per element (`body.budgets.0.limit`).

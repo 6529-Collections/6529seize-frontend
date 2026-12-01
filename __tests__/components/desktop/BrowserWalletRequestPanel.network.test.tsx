@@ -157,6 +157,13 @@ describe("BrowserWalletRequestPanel: 6529 Network", () => {
       )
     ).toBeInTheDocument();
     expect(screen.getByText(/spend up to 0.9 \$fake6529/)).toBeInTheDocument();
+    // The cost line names the fee budget too, not only the network fee.
+    expect(
+      screen.getByText(/the key can spend up to the fee budget above/)
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText(/can cost at most the network fee shown/)
+    ).not.toBeInTheDocument();
   });
 
   it("refuses a transfer and offers only to tell the app", async () => {

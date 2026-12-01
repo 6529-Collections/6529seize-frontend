@@ -319,7 +319,9 @@ export async function getDesktopWalletMethods(): Promise<
     acceptsContext = walletBridgeAcceptsContext(capabilities);
     sendsTransactions = walletBridgeSendsTransactions(capabilities);
     signsSafeTx = walletBridgeSignsSafeTx(capabilities);
-    signsNetwork = await signsNetworkWith(capabilities);
+    // The network table loads on demand; if it cannot, only 6529 Network
+    // signatures continue in the browser.
+    signsNetwork = await signsNetworkWith(capabilities).catch(() => false);
     return parseWalletBridgeCapabilities(capabilities);
   } catch {
     acceptsContext = false;

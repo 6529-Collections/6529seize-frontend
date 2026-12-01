@@ -1,7 +1,7 @@
 {
   "browserConnector.wallet.refusal.network-rule": "This page will not ask your wallet to sign this request: it is not a 6529 Network change that 6529 Desktop sends from here. Nothing was signed. Continue on {site} in your browser instead.",
   "browserConnector.wallet.format.networkDrip": "Ask 6529 to send a small amount of $fake6529 to this wallet for 6529 Network fees.",
-  "browserConnector.network.intro": "6529 Desktop asks {address} to sign this change on the 6529 Network:",
+  "browserConnector.network.intro": "6529 Desktop asks {address} to sign for the 6529 Network:",
   "browserConnector.network.title.IdentityCreate": "Create your 6529 identity with the handle {handle}.",
   "browserConnector.network.title.IdentityCreate.noHandle": "Create your 6529 identity without a handle.",
   "browserConnector.network.title.HandleClaim": "Change your handle from {current} to {handle}.",
@@ -15,7 +15,7 @@
   "browserConnector.network.title.CapabilityGrant": "Let a session key act for your identity without asking your wallet each time.",
   "browserConnector.network.title.CapabilityRevoke": "Turn off the access granted as {grant}.",
   "browserConnector.network.title.VoteSet": "Vote {amount} on entry {entry} in decision {decision}.",
-  "browserConnector.network.title.PollBallotSet": "Answer poll {poll} with option {options}, counted through wallet {wallet}.",
+  "browserConnector.network.title.PollBallotSet": "Answer poll {poll}, counted through wallet {wallet}. Your choice: {options}.",
   "browserConnector.network.title.SubmissionCreate": "Submit an entry to decision {decision}.",
   "browserConnector.network.title.SubmissionWithdraw": "Withdraw your entry {entry}.",
   "browserConnector.network.identity": "Your identity",
@@ -28,5 +28,6 @@
   "browserConnector.network.grantOp.vote": "votes",
   "browserConnector.network.grantOp.poll": "poll answers",
   "browserConnector.network.grantOp.rating": "REP and NIC ratings",
-  "browserConnector.network.safety": "This signature sends this one change to the 6529 Network and can cost at most the network fee shown. It cannot move ETH or NFTs. 6529 never asks for your recovery phrase or password."
+  "browserConnector.network.safety": "This signature sends this one change to the 6529 Network and can cost at most the network fee shown. It cannot move ETH or NFTs. 6529 never asks for your recovery phrase or password.",
+  "browserConnector.network.safetyGrant": "This signature costs at most the network fee shown now. After that, the key can spend up to the fee budget above, until it ends or you turn it off. It cannot move ETH or NFTs. 6529 never asks for your recovery phrase or password."
 }

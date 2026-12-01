@@ -176,7 +176,11 @@ function signed(
   },
   options: HeaderOptions & {
     readonly networkId?: Hex;
+    /** Applied to the message as signed (after the pinned types read it). */
     readonly body?: (body: Body) => Body;
+    readonly header?: (header: Body) => Body;
+    readonly domain?: (domain: Body) => Body;
+    readonly domainType?: readonly { name: string; type: string }[];
   } = {}
 ): Built {
   const { primaryType } = operation;
@@ -196,25 +200,34 @@ function signed(
   });
   // Overrides apply to the message as signed (after the pinned types read it).
   const body = typed.message["body"] as Body;
-  return serialize({
-    ...typed,
-    message: {
-      ...typed.message,
-      body: options.body ? options.body(body) : body,
+  const signedHeader = typed.message["header"] as Body;
+  return serialize(
+    {
+      ...typed,
+      domain: options.domain ? options.domain(typed.domain) : typed.domain,
+      message: {
+        header: options.header ? options.header(signedHeader) : signedHeader,
+        body: options.body ? options.body(body) : body,
+      },
     },
-  });
+    options.domainType
+  );
 }
 
-function serialize(typed: {
-  readonly domain: Record<string, unknown>;
-  readonly types: Record<string, readonly { name: string; type: string }[]>;
-  readonly primaryType: string;
-  readonly message: Record<string, unknown>;
-}): Built {
+function serialize(
+  typed: {
+    readonly domain: Record<string, unknown>;
+    readonly types: Record<string, readonly { name: string; type: string }[]>;
+    readonly primaryType: string;
+    readonly message: Record<string, unknown>;
+  },
+  domainType?: readonly { name: string; type: string }[]
+): Built {
   const full = {
     domain: typed.domain,
     types: {
-      EIP712Domain: getTypesForEIP712Domain({ domain: typed.domain }),
+      EIP712Domain:
+        domainType ?? getTypesForEIP712Domain({ domain: typed.domain }),
       ...typed.types,
     },
     primaryType: typed.primaryType,
@@ -266,6 +279,260 @@ const grant = (
     expiresAtMs: overrides.expiresAtMs ?? Number(NOT_BEFORE) + 30 * DAY_MS,
     ops: overrides.ops ?? [0x0102, 0x0606, 0x0608, 0x0701],
   });
+
+const replaceBudget = (
+  budgets: unknown,
+  index: number,
+  change: Body
+): unknown[] =>
+  (budgets as Body[]).map((budget, at) =>
+    at === index ? { ...budget, ...change } : budget
+  );
+
+/** Session-key grants each rule refuses. */
+function grantRefusals(): NetworkVector[] {
+  const refusedGrant = (name: string, body: (body: Body) => Body) =>
+    typedVector(name, signed(grant(), { body }), refused("network-rule"));
+  const budgetsOf = (body: Body) => body["budgets"] as Body[];
+  const aboveRatingCap = ((1n << 59n) + 1n).toString();
+  return [
+    refusedGrant("grant-rep-budget-above-cap", (body) => ({
+      ...body,
+      budgets: replaceBudget(body["budgets"], 0, { limit: aboveRatingCap }),
+    })),
+    refusedGrant("grant-nic-budget-above-cap", (body) => ({
+      ...body,
+      budgets: replaceBudget(body["budgets"], 1, { limit: aboveRatingCap }),
+    })),
+    refusedGrant("grant-budgets-out-of-order", (body) => {
+      const [rep, nic, fee] = budgetsOf(body);
+      return { ...body, budgets: [nic, rep, fee] };
+    }),
+    refusedGrant("grant-budget-missing", (body) => ({
+      ...body,
+      budgets: budgetsOf(body).slice(0, 2),
+    })),
+    refusedGrant("grant-budget-extra", (body) => ({
+      ...body,
+      budgets: [
+        ...budgetsOf(body),
+        { kind: "3", assetId: CURRENCY, limit: "1" },
+      ],
+    })),
+    refusedGrant("grant-fee-budget-zero-asset", (body) => ({
+      ...body,
+      budgets: replaceBudget(body["budgets"], 2, { assetId: ZERO_WORD }),
+    })),
+    refusedGrant("grant-scopes", (body) => ({
+      ...body,
+      scopes: [{ objectKind: "1", objectId: TARGET }],
+    })),
+    refusedGrant("grant-flags", (body) => ({ ...body, flags: "1" })),
+    refusedGrant("grant-accept-mode", (body) => ({ ...body, acceptMode: "2" })),
+    refusedGrant("grant-not-before", (body) => ({ ...body, notBefore: "1" })),
+    refusedGrant("grant-wallet-key-type", (body) => ({
+      ...body,
+      granteeKeyType: "1",
+    })),
+    refusedGrant("grant-ops-not-ascending", (body) => ({
+      ...body,
+      ops: ["1793", "258"],
+    })),
+    refusedGrant("grant-ops-duplicated", (body) => ({
+      ...body,
+      ops: ["258", "258"],
+    })),
+    refusedGrant("grant-key-not-32-bytes", (body) => {
+      const key: Hex = `0x${"aa".repeat(33)}`;
+      return { ...body, granteePublicKey: key, grantee: publicKeyId(2, key) };
+    }),
+  ];
+}
+
+/** Headers each rule refuses (one page-only rule the host has no clock for). */
+function headerRefusals(): NetworkVector[] {
+  const claim = () => handleClaim(PRINCIPAL, wallet, "newhandle", "");
+  const refusedHeader = (name: string, change: Body) =>
+    typedVector(
+      name,
+      signed(claim(), { header: (header) => ({ ...header, ...change }) }),
+      refused("network-rule")
+    );
+  return [
+    refusedHeader("header-max-work-above-cap", { maxWork: "6000001" }),
+    refusedHeader("header-nonce-lane-above-15", { nonceLane: "16" }),
+    refusedHeader("header-auth-ref", { authRef: TARGET }),
+    refusedHeader("header-eth-ref-number", { ethRefNumber: "1" }),
+    refusedHeader("header-eth-ref-hash", { ethRefHash: TARGET }),
+    refusedHeader("header-fee-mode-sponsor-zero", { feeMode: "1" }),
+    refusedHeader("header-fee-mode-unknown", { feeMode: "4" }),
+    refusedHeader("header-empty-window", { notBefore: EXPIRES_AT.toString() }),
+    typedVector(
+      "header-extra-field",
+      signed(claim(), { header: (header) => ({ ...header, note: "hidden" }) }),
+      refused("network-rule"),
+      refused("unhashable-typed-data")
+    ),
+    typedVector(
+      "header-starts-far-ahead",
+      signed(claim(), {
+        notBefore: BigInt(NETWORK_VECTOR_NOW) + 20n * 60_000n,
+        expiresAt: BigInt(NETWORK_VECTOR_NOW) + 80n * 60_000n,
+      }),
+      refused("network-rule"),
+      ok("HandleClaim.first")
+    ),
+  ];
+}
+
+/** Bodies each rule refuses. */
+function bodyRefusals(): NetworkVector[] {
+  const actor = { kind: "wallet", address: wallet } as const;
+  const vote = () =>
+    voteSet(PRINCIPAL, actor, {
+      decisionId: DECISION,
+      expectedConfigVersion: 36,
+      entryId: ENTRY,
+      amount: 1n,
+      priorVoteVersion: 0,
+      budgetScope: 1,
+    });
+  const entry = () =>
+    submissionCreate(PRINCIPAL, actor, {
+      decisionId: DECISION,
+      expectedConfigVersion: 36,
+      manifestHash: MANIFEST,
+      contentCid: CID,
+    });
+  const nic = () =>
+    ratingSet(PRINCIPAL, actor, {
+      matter: "NIC",
+      target: TARGET,
+      category: null,
+      value: 5n,
+      priorVersion: 0,
+    });
+  const created = { principal: ZERO_WORD, feeMode: 0 };
+  const badCid: Hex = `0x00551220${"ab".repeat(32)}`;
+  const rule = refused("network-rule");
+  const change = (patch: Body) => (body: Body) => ({ ...body, ...patch });
+  return [
+    typedVector(
+      "profile-document-zero-principal",
+      serialize(
+        profileDocumentTypedData(NETWORK_VECTOR_ID, ZERO_WORD, 4, DOC_HASH)
+      ),
+      rule
+    ),
+    typedVector(
+      "profile-document-version-0",
+      serialize(
+        profileDocumentTypedData(NETWORK_VECTOR_ID, PRINCIPAL, 0, DOC_HASH)
+      ),
+      rule
+    ),
+    typedVector(
+      "identity-create-legacy-id",
+      signed(identityCreate(wallet, "punk6529", null), {
+        ...created,
+        body: change({ legacyId: `0x01${"00".repeat(15)}` }),
+      }),
+      rule
+    ),
+    typedVector(
+      "identity-create-bad-cid",
+      signed(identityCreate(wallet, "punk6529", null), {
+        ...created,
+        body: change({ profileDocCid: badCid }),
+      }),
+      rule
+    ),
+    typedVector(
+      "profile-replace-bad-cid",
+      signed(profileReplace(PRINCIPAL, actor, 3, CID), {
+        body: change({ docCid: badCid }),
+      }),
+      rule
+    ),
+    typedVector(
+      "submission-create-zero-manifest",
+      signed(entry(), { body: change({ manifestHash: ZERO_WORD }) }),
+      rule
+    ),
+    typedVector(
+      "submission-create-bad-cid",
+      signed(entry(), { body: change({ contentCid: badCid }) }),
+      rule
+    ),
+    typedVector(
+      "submission-create-config-version-0",
+      signed(entry(), { body: change({ expectedConfigVersion: "0" }) }),
+      rule
+    ),
+    typedVector(
+      "submission-withdraw-version-0",
+      signed(
+        submissionWithdraw(PRINCIPAL, actor, {
+          entryId: ENTRY,
+          expectedVersion: 1,
+        }),
+        { body: change({ expectedVersion: "0" }) }
+      ),
+      rule
+    ),
+    typedVector(
+      "vote-budget-scope-0",
+      signed(vote(), { body: change({ budgetScope: "0" }) }),
+      rule
+    ),
+    typedVector(
+      "vote-budget-scope-3",
+      signed(vote(), { body: change({ budgetScope: "3" }) }),
+      rule
+    ),
+    typedVector(
+      "vote-config-version-0",
+      signed(vote(), { body: change({ expectedConfigVersion: "0" }) }),
+      rule
+    ),
+    typedVector(
+      "rating-nic-on-wave",
+      signed(nic(), { body: change({ targetKind: "2" }) }),
+      rule
+    ),
+    typedVector(
+      "rating-unknown-matter",
+      signed(nic(), { body: change({ matter: "3" }) }),
+      rule
+    ),
+    typedVector(
+      "rating-rep-named-zero-category",
+      signed(
+        ratingSet(PRINCIPAL, actor, {
+          matter: "REP",
+          target: TARGET,
+          category: "Art",
+          value: 5n,
+          priorVersion: 0,
+        }),
+        { body: change({ category: ZERO_WORD }) }
+      ),
+      rule
+    ),
+    typedVector(
+      "capability-revoke-cutoff",
+      signed(capabilityRevoke(PRINCIPAL, wallet, GRANT, 1), {
+        body: change({ p2pSeqCutoff: "1" }),
+      }),
+      rule
+    ),
+    typedVector(
+      "handle-claim-bad-current",
+      signed(handleClaim(PRINCIPAL, wallet, "newhandle", "Old Handle")),
+      rule
+    ),
+  ];
+}
 
 /** Every shared vector, accepted ones first. */
 export function buildNetworkVectors(): readonly NetworkVector[] {
@@ -650,6 +917,48 @@ export function buildNetworkVectors(): readonly NetworkVector[] {
       ),
       refused("network-rule")
     ),
+    // Grant rules.
+    ...grantRefusals(),
+    // Header rules.
+    ...headerRefusals(),
+    // Domain rules.
+    typedVector(
+      "domain-with-chain-id",
+      signed(handleClaim(PRINCIPAL, wallet, "newhandle", ""), {
+        domain: (domain) => ({ ...domain, chainId: 1 }),
+      }),
+      refused("unknown-typed-data")
+    ),
+    typedVector(
+      "domain-with-verifying-contract",
+      signed(handleClaim(PRINCIPAL, wallet, "newhandle", ""), {
+        domain: (domain) => ({ ...domain, verifyingContract: OTHER_WALLET }),
+      }),
+      refused("unknown-typed-data")
+    ),
+    typedVector(
+      "domain-upper-case-salt",
+      signed(handleClaim(PRINCIPAL, wallet, "newhandle", ""), {
+        domain: (domain) => ({
+          ...domain,
+          salt: `0x${NETWORK_VECTOR_ID.slice(2).toUpperCase()}`,
+        }),
+      }),
+      refused("unknown-typed-data")
+    ),
+    typedVector(
+      "domain-type-mismatch",
+      signed(handleClaim(PRINCIPAL, wallet, "newhandle", ""), {
+        domainType: [
+          { name: "name", type: "string" },
+          { name: "salt", type: "bytes32" },
+        ],
+      }),
+      refused("unknown-typed-data"),
+      refused("unhashable-typed-data")
+    ),
+    // Body rules.
+    ...bodyRefusals(),
     {
       name: "fee-drip-other-wallet",
       method: "personal_sign",

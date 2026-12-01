@@ -25,6 +25,17 @@ const shortId = (value: string): string =>
     ? `${value.slice(0, 6)}…${value.slice(-4)}`
     : value;
 
+/**
+ * What the signature can cost: nothing for a profile document; the fee for a
+ * change; and for a session-key grant, the fee plus the key's fee budget.
+ */
+function safetyKey(network: NetworkSignature) {
+  if (network.maxFee === null) return "browserConnector.wallet.safety";
+  return network.grant === null
+    ? "browserConnector.network.safety"
+    : "browserConnector.network.safetyGrant";
+}
+
 /** Operation codes a session key's grant may list, and their names. */
 const GRANT_OP_KEYS = {
   258: "browserConnector.network.grantOp.profile",
@@ -53,6 +64,8 @@ function sentenceValues(
   for (const [key, value] of Object.entries(summary)) {
     if (key === "value" || key === "amount" || key === "version") {
       values[key] = formatDecimalString(locale, value);
+    } else if (key === "options") {
+      values[key] = formatList(locale, value.split(", "));
     } else {
       values[key] = shortId(value);
     }
@@ -143,12 +156,7 @@ export default function BrowserWalletNetworkView({
         </dl>
       </details>
       <p className="tw-m-0 tw-text-sm tw-text-iron-300">
-        {t(
-          locale,
-          network.maxFee === null
-            ? "browserConnector.wallet.safety"
-            : "browserConnector.network.safety"
-        )}
+        {t(locale, safetyKey(network))}
       </p>
     </>
   );

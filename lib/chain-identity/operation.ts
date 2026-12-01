@@ -146,7 +146,12 @@ const typesFor = (primaryType: string): PinnedTypes => {
 export function typedDataForSigning(typedData: ChainTypedData) {
   const types = typesFor(typedData.primaryType);
   return {
-    domain: typedData.domain,
+    // The salt as lower-case hex: the same bytes and digest whatever case the
+    // gateway wrote, and the exact text 6529 Desktop's allow-list pins.
+    domain: {
+      ...typedData.domain,
+      salt: typedData.domain.salt.toLowerCase() as Hex,
+    },
     types,
     primaryType: typedData.primaryType,
     message: messageForHashing(

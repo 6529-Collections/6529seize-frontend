@@ -31,9 +31,10 @@ your browser wallet too:
 - Creating your identity, claiming or changing its handle, and saving your
   profile.
 - REP and NIC ratings of identities, and REP on waves.
-- Turning chain actions on for this computer (a key kept by 6529 Desktop then
-  signs profile changes, ratings, votes and poll answers without asking your
-  wallet each time), and turning them off.
+- Turning chain actions on for this computer (a session key then signs profile
+  changes, ratings, votes and poll answers without asking your wallet each
+  time), and turning them off. The page names the key; approve it only right
+  after you turned on chain actions in 6529 Desktop.
 - Votes, poll answers, and submitting or withdrawing entries on waves that
   moved to the 6529 Network.
 - The request for $fake6529 to pay network fees (the fee drip).
@@ -169,7 +170,8 @@ you closed the browser tab (up to three times), or **Cancel** to stop.
   (such as the Terms of Service), so you can always compare the code or cancel.
 - 6529 never asks for your recovery phrase or password. Signing costs nothing,
   except a 6529 Network change, which can cost at most the network fee the page
-  shows.
+  shows. Turning on chain actions also lets the session key spend up to its fee
+  budget (at most 100 $fake6529) until it ends or you turn it off.
 - Switching to another profile or signing out cancels an open request.
   Signing out also stops offering browser signing to that profile until it
   signs in with a browser wallet again.

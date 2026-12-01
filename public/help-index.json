@@ -11989,7 +11989,7 @@
       ],
       "facts": [
         "In 6529 Desktop builds that support it, a profile signed in with Use a browser wallet sends these 6529 Network signatures to the browser page: creating an identity, claiming or changing a handle, saving the profile, REP, NIC and wave REP ratings, turning on chain actions for this computer (and turning them off), votes, poll answers, and submitting or withdrawing entries on waves that moved to the 6529 Network, plus the $fake6529 fee drip.",
-        "The browser page says what the change does, the identity it is for, the most network fee it allows in $fake6529 (no tip) and how long the signed change is valid, and lists every signed field. Turning on chain actions also says which actions the key on this computer can sign, until when, and its fee budget.",
+        "The browser page says what the change does, the identity it is for, the most network fee it allows in $fake6529 (no tip) and how long the signed change is valid, and lists every signed field. Turning on chain actions also names the session key, which actions it can sign, until when, and the fee budget (at most 100 $fake6529) it can spend; approve it only right after turning on chain actions in 6529 Desktop.",
         "Transfers of $fake6529, adding a wallet to an identity, delegations on the 6529 Network and wave, group or decision settings are not sent: they show Continue in your browser.",
         "A signature request waits five minutes."
       ],
