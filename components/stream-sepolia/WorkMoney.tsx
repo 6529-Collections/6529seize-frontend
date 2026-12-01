@@ -59,7 +59,8 @@ export function RoyaltyRows({ token, tokenId }: { readonly token: Address; reado
   if (!royalty.data) return null;
   const { quote, vault } = royalty.data;
   const seller = vault.sellerShare;
-  const network = vault.split?.payees.find((payee) => payee !== seller) ?? null;
+  // By index: react-query's structural sharing can give the same payee two different objects.
+  const network = seller ? (vault.split?.payees.find((payee) => payee.index !== seller.index) ?? null) : null;
   return (
     <>
       <Row term={t(locale, "streamSepolia.money.quote")}>

@@ -28,5 +28,12 @@ export const addresses = {
   consolidationAdapter: "0x25C1AfcC8FFFAb34811Be382E5EeFD793ea32f34",
   claimRouter: "0xE08895501678cd3285c0c854d0AC76c0D1f01d0a",
   governanceConfigurator: "0x281021151Ce1f180078407E1AB46073f6354Db6B",
+  workDelivery: "0xfD9Cb7CeC5d3F8a0362cDf77Efa9fC31426D3596",
+  streamTerms: "0xB6433E4FA447bf36e344B42d4d7b515A51E57230",
+  curationVerifier: "0x218E1DfDB673fDEbD8C60AbF8E82c9a8162Ed271",
+  statementLog: "0xD8a6D2147Ce97DC06275B026fB1043E76C5A2A9b",
+  assetAllowlist: "0x16206a6eb98108e8E8Fc5e9baA8571c3Eae7FcDb",
+  dependencyRegistry: "0x6C7b4dc44712002b1c1A5723f055e6925233757B",
+  entropyModule: "0x6F8aBc8F2Db4abe5629CAe84edCF922B3B10C513",
   openGate: "0xD40A02677136bd5F147775FC2C143d90c42A424F",
 } as const;

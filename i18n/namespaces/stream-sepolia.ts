@@ -391,6 +391,7 @@ export const STREAM_SEPOLIA_MESSAGES = registerSourceMessages({
   "streamSepolia.meta.howItWorks": "How it works · 6529 Stream on Sepolia",
   "streamSepolia.nav.howItWorks": "How it works",
   "streamSepolia.nav.contract": "Your contract",
+  "streamSepolia.nav.network": "Network",
   "streamSepolia.hero.title": "6529 Stream",
   "streamSepolia.hero.line": "Art on Ethereum, with three promises written into the contracts. These test pages run on Sepolia with test ETH.",
   "streamSepolia.door.legend": "What do you want to make?",

@@ -200,9 +200,8 @@ const R10_HOLDERS_AT_GENESIS: readonly { readonly role: string; readonly account
 ];
 
 /**
- * The governed contracts by their name in the governance table. Most addresses
- * come from the synced instance addresses; the ones the pages do not otherwise
- * use are taken from the SDK's generated sepolia-r10 record.
+ * The governed contracts by their name in the governance table, at the
+ * instance's synced addresses (from the deployment record).
  */
 function r10Contracts(a: ReturnType<typeof getStreamInstance>["addresses"]): Readonly<Record<string, Address | undefined>> {
   return {
@@ -210,21 +209,21 @@ function r10Contracts(a: ReturnType<typeof getStreamInstance>["addresses"]): Rea
     StreamEditions6529: a.streamEditions,
     StreamDirectory6529: a.streamDirectory,
     WorkRules: a.workRules,
-    WorkDelivery: "0xfD9Cb7CeC5d3F8a0362cDf77Efa9fC31426D3596",
-    StreamTerms: "0xB6433E4FA447bf36e344B42d4d7b515A51E57230",
+    WorkDelivery: a.workDelivery,
+    StreamTerms: a.streamTerms,
     PackageRegistry: a.packageRegistry,
-    CurationVerifier: "0x218E1DfDB673fDEbD8C60AbF8E82c9a8162Ed271",
+    CurationVerifier: a.curationVerifier,
     Accounts: a.accounts,
-    StatementLog: "0xD8a6D2147Ce97DC06275B026fB1043E76C5A2A9b",
+    StatementLog: a.statementLog,
     EnglishAuction: a.englishAuction,
     UniformEditionAuction: a.editionAuction,
     EconomicsResolver: a.economics,
-    AssetAllowlist: "0x16206a6eb98108e8E8Fc5e9baA8571c3Eae7FcDb",
+    AssetAllowlist: a.assetAllowlist,
     RevenueEscrow: a.revenueEscrow,
     FeeRecipientVault: a.feeVault,
     MuseumVault: a.museumVault,
-    DependencyRegistry: "0x6C7b4dc44712002b1c1A5723f055e6925233757B",
-    EntropyModule: "0x6F8aBc8F2Db4abe5629CAe84edCF922B3B10C513",
+    DependencyRegistry: a.dependencyRegistry,
+    EntropyModule: a.entropyModule,
     IndependentStreamRegistry: a.independentRegistry,
     IndependentEditionAuction: a.independentEditionAuction,
     StreamAccessManager: a.accessManager,

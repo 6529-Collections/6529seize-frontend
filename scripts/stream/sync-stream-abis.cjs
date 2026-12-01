@@ -201,6 +201,13 @@ const OPTIONAL_RECORD_ADDRESSES = [
   ["ConsolidationAdapter", "consolidationAdapter"],
   ["ClaimRouter", "claimRouter"],
   ["GovernanceConfigurator", "governanceConfigurator"],
+  ["WorkDelivery", "workDelivery"],
+  ["StreamTerms", "streamTerms"],
+  ["CurationVerifier", "curationVerifier"],
+  ["StatementLog", "statementLog"],
+  ["AssetAllowlist", "assetAllowlist"],
+  ["DependencyRegistry", "dependencyRegistry"],
+  ["EntropyModule", "entropyModule"],
 ];
 
 const ADDRESS = /^0x[0-9a-fA-F]{40}$/;

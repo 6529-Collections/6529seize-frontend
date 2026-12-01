@@ -76,6 +76,14 @@ interface StreamInstance {
     readonly consolidationAdapter?: Address | undefined;
     readonly claimRouter?: Address | undefined;
     readonly governanceConfigurator?: Address | undefined;
+    /** Governed contracts the network view lists (synced for r10). */
+    readonly workDelivery?: Address | undefined;
+    readonly streamTerms?: Address | undefined;
+    readonly curationVerifier?: Address | undefined;
+    readonly statementLog?: Address | undefined;
+    readonly assetAllowlist?: Address | undefined;
+    readonly dependencyRegistry?: Address | undefined;
+    readonly entropyModule?: Address | undefined;
     /** The test-only open gate, where the instance has one. */
     readonly openGate?: Address | undefined;
   };
