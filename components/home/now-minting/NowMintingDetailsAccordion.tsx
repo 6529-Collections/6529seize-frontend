@@ -52,10 +52,14 @@ export default function NowMintingDetailsAccordion({
       label: t(locale, "home.nowMinting.editionDetails.collection"),
       value: collection,
     },
-    {
-      label: t(locale, "home.nowMinting.editionDetails.season"),
-      value: `SZN${season}`,
-    },
+    ...(typeof season === "number"
+      ? [
+          {
+            label: t(locale, "home.nowMinting.editionDetails.season"),
+            value: `SZN${season}`,
+          },
+        ]
+      : []),
   ];
 
   return (

@@ -1,9 +1,8 @@
-import type { NFTTokenMetadata } from "@/entities/INFT";
 import type { ApiMemesExtendedData } from "@/generated/models/ApiMemesExtendedData";
 import type { LatestMeme } from "@/services/api/memes-latest";
 
 export function toMemeArtwork(nft: ApiMemesExtendedData | LatestMeme) {
-  const metadata = nft.metadata as NFTTokenMetadata | null | undefined;
+  const metadata: unknown = nft.metadata;
   return {
     ...nft,
     uri: nft.uri ?? "",

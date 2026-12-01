@@ -22,9 +22,10 @@ const ManifoldMinting = dynamic(
 );
 
 interface TheMemesMintProps {
-  readonly nft: Pick<LatestMeme, "id" | "name" | "metadata" | "animation"> & {
-    readonly mint_date: LatestMeme["mint_date"] | Date;
-  };
+  readonly nft: Pick<
+    LatestMeme,
+    "id" | "name" | "metadata" | "animation" | "mint_date"
+  >;
   readonly standalone?: boolean;
 }
 
@@ -68,7 +69,7 @@ function TheMemesMintContent({ nft, standalone = false }: TheMemesMintProps) {
       contract={contract}
       chain={chain}
       abi={MEMES_MANIFOLD_PROXY_ABI}
-      mint_date={Time.fromString(nft.mint_date?.toString() ?? "")}
+      mint_date={Time.fromString(nft.mint_date ?? "")}
       mintMetadata={mintMetadata}
       animationSrc={nft.animation}
       standalone={standalone}
