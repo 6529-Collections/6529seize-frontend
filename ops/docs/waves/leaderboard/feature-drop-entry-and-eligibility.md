@@ -29,9 +29,25 @@ Entry behavior differs by wave type:
   repeated at the top of Leaderboard.
 - Standard waves:
   - Header `Drop` is shown only when logged in and eligible.
+  - On phones, Rank waves group the available `Drop` and `My submissions`
+    actions above the view and sort controls.
   - Empty list shows `Drop` in the `No drops to show` card.
+- Approval waves, including QUORUM:
+  - On phones, `Approval rules` sits on the right beside the first status row.
+    The footer shows the create action and `My submissions` independently
+    when available. If neither is available, the footer is hidden.
+  - All four status rows remain visible. Time-weighted scoring guidance and
+    approval loading errors with their retry action remain above the footer.
+  - Tablet and desktop layouts keep the actions in the toolbar.
+  - In QUORUM, `Create Proposal` opens a tall sheet on phones and a dialog
+    on larger screens. The current step and navigation stay visible as you
+    scroll. The final step previews the proposal card and lets you expand
+    its details. Close an edited form to choose `Keep editing` or
+    `Discard changes`.
 - Curation waves:
   - Eligible users can use header `Drop Art`.
+  - On phones, the actions and `Filters` stay above the view and sort controls.
+    The price fields open below those controls.
   - Empty curation lists can show `Drop`.
   - Both entry points open the curation `Drop Artwork` modal.
 - Memes waves:

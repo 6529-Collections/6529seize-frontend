@@ -48,22 +48,13 @@ export const WaveDropCreate: React.FC<WaveDropCreateProps> = ({
   const curationComposerVariant: CurationComposerVariant = isCurationLeaderboard
     ? "leaderboard"
     : "default";
-  const showHeader = !isCurationLeaderboard && !isModalContent;
-  const containerClassName = (() => {
-    if (isModalContent) {
-      return "tw-mb-0";
-    }
+  const containerClassName = isCurationLeaderboard
+    ? "tw-mb-4"
+    : "tw-mb-4 tw-rounded-xl tw-bg-iron-950 tw-p-4 tw-ring-1 tw-ring-inset tw-ring-iron-800";
 
-    if (isCurationLeaderboard) {
-      return "tw-mb-4";
-    }
-
-    return "tw-mb-4 tw-rounded-xl tw-bg-iron-950 tw-p-4 tw-ring-1 tw-ring-inset tw-ring-iron-800";
-  })();
-
-  return (
+  const renderInlineComposer = (content: React.ReactNode) => (
     <div className={containerClassName}>
-      {showHeader && (
+      {!isCurationLeaderboard && (
         <div className="tw-mb-3 tw-flex tw-items-center tw-justify-between">
           <span className="tw-text-base tw-font-semibold tw-text-iron-200">
             {title}
@@ -91,24 +82,30 @@ export const WaveDropCreate: React.FC<WaveDropCreateProps> = ({
           )}
         </div>
       )}
-      <PrivilegedDropCreator
-        autoFocus={autoFocus}
-        onAutoFocusRoot={onAutoFocusRoot}
-        wave={wave}
-        onCancelReplyQuote={() => {}}
-        onDropAddedToQueue={() => {}}
-        onAllDropsAdded={onSuccess}
-        onServerDropCreated={onServerDropCreated}
-        onExitFixedDropMode={onExitFixedDropMode}
-        dropId={null}
-        activeDrop={null}
-        fixedDropMode={fixedDropMode}
-        curationComposerVariant={curationComposerVariant}
-        initialCurationUrl={initialCurationUrl}
-        termsSignatureFlowEnabled={termsSignatureFlowEnabled}
-        identityPickerPlacement={identityPickerPlacement}
-        forceStandardDropComposer={forceStandardDropComposer}
-      />
+      {content}
     </div>
   );
+
+  const creator = (
+    <PrivilegedDropCreator
+      autoFocus={autoFocus}
+      onAutoFocusRoot={onAutoFocusRoot}
+      wave={wave}
+      onCancelReplyQuote={() => {}}
+      onDropAddedToQueue={() => {}}
+      onAllDropsAdded={onSuccess}
+      onServerDropCreated={onServerDropCreated}
+      onExitFixedDropMode={onExitFixedDropMode}
+      dropId={null}
+      activeDrop={null}
+      fixedDropMode={fixedDropMode}
+      curationComposerVariant={curationComposerVariant}
+      initialCurationUrl={initialCurationUrl}
+      termsSignatureFlowEnabled={termsSignatureFlowEnabled}
+      identityPickerPlacement={identityPickerPlacement}
+      forceStandardDropComposer={forceStandardDropComposer}
+      renderRestriction={isModalContent ? renderInlineComposer : undefined}
+    />
+  );
+  return isModalContent ? creator : renderInlineComposer(creator);
 };
