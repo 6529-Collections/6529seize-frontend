@@ -17,6 +17,7 @@ const KNOWN_NAMES = new Set([
   "BAD_WALLET_SIGNATURE",
   "CATEGORY_NOT_FOUND",
   "CLUSTER_BOUND",
+  "CREATE_THEN_CLAIM",
   "DELEGATION_ABSENT",
   "EXPIRED",
   "EXPIRED_AT_EXECUTION",
@@ -165,6 +166,17 @@ const refusalKey = (error: unknown, name: string): string => {
   }
   return name;
 };
+
+/** FIELD_RULE on field 2: the handle in IDENTITY_CREATE's body. */
+const CREATE_HANDLE_DETAIL = 2 * 0x10000;
+
+/**
+ * Whether an IDENTITY_CREATE draft was refused for carrying a handle, which
+ * the chain refuses from its eighth rule version: create first, claim after.
+ */
+export const isCreateHandleRefusal = (error: unknown): boolean =>
+  chainRefusalName(error) === "FIELD_RULE" &&
+  refusalDetail(error) === CREATE_HANDLE_DETAIL;
 
 /** Whether the refusal means the payer had too little $fake6529 for the fee. */
 export const isFeeShortfall = (error: unknown): boolean => {
