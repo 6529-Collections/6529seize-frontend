@@ -102,9 +102,7 @@ const getRowPresentationClasses = (
     titleTextClasses: phoneMessageRow
       ? "tw-text-[15px] tw-font-semibold"
       : "tw-text-sm [@media(any-hover:none)]:tw-text-[13px]",
-    timestampTextClasses: phoneMessageRow
-      ? "tw-text-xs"
-      : "tw-text-xs [@media(any-hover:none)]:tw-text-[11px]",
+    timestampTextClasses: "tw-text-xs [@media(any-hover:none)]:tw-text-[11px]",
   };
 };
 
