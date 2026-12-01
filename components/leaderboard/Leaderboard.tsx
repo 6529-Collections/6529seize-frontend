@@ -3,7 +3,7 @@
 import { apiUrl } from "@/services/api/api-endpoints";
 import { NETWORK_PAGE_TITLE_CLASSES } from "@/components/network/networkPageLayoutClasses";
 import type { DBResponse } from "@/entities/IDBResponse";
-import type { MemeSeason } from "@/entities/ISeason";
+import type { MemeSeason, MemeSeasonResponse } from "@/entities/ISeason";
 import type { GlobalTDHHistory, TDHCalc } from "@/entities/ITDH";
 import type { ApiBlocksPage } from "@/generated/models/ApiBlocksPage";
 import { ApiConsolidatedTdhView } from "@/generated/models/ApiConsolidatedTdhView";
@@ -166,7 +166,7 @@ export default function Leaderboard(
         setLastTDH(undefined);
       });
 
-    commonApiFetch<MemeSeason[]>({
+    commonApiFetch<MemeSeasonResponse[]>({
       endpoint: "new_memes_seasons",
     })
       .then((response) => {

@@ -54,7 +54,7 @@ export function NextMintLeadingSection() {
     retainOnUnmount: true,
   });
 
-  const currentTitle = nowMinting?.name.trim().toLowerCase();
+  const currentTitle = nowMinting?.name?.trim().toLowerCase();
   const nextTitle = nextMintTitle?.trim().toLowerCase();
 
   const canShowNextMint = shouldShowNextWinnerInComingUp({

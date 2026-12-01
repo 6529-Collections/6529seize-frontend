@@ -1,3 +1,5 @@
+import type { ApiMemesLite } from "@/generated/models/ApiMemesLite";
+
 interface NFTMetadataMediaDetails {
   readonly format?: string | null | undefined;
   readonly width?: number | null | undefined;
@@ -49,16 +51,7 @@ export interface BaseNFT {
   highest_offer: number;
 }
 
-export interface NFTLite {
-  id: number;
-  contract: string;
-  name: string;
-  icon: string;
-  thumbnail: string;
-  scaled: string;
-  image: string;
-  animation: string;
-}
+export type NFTLite = ApiMemesLite;
 
 export interface LabNFT extends BaseNFT {
   meme_references: number[];

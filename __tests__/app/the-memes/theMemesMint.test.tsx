@@ -118,4 +118,15 @@ describe("TheMemesMintPage", () => {
       "Mint | The Memes"
     );
   });
+
+  it("uses the existing error path when the latest card has no joined ID", async () => {
+    (commonApiFetch as jest.Mock).mockResolvedValue({ ...nft, id: null });
+
+    await expect(TheMemesMintPage()).rejects.toThrow(
+      "Latest Meme card is unavailable"
+    );
+    await expect(generateMetadata()).resolves.toMatchObject({
+      title: "Mint | The Memes",
+    });
+  });
 });

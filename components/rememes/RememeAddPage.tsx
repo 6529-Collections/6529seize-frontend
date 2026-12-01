@@ -7,8 +7,8 @@ import { apiUrl } from "@/services/api/api-endpoints";
 import Button from "@/components/utils/button/Button";
 import { useSeizeSettings } from "@/contexts/SeizeSettingsContext";
 import { useSetTitle } from "@/contexts/TitleContext";
-import type { DBResponse } from "@/entities/IDBResponse";
-import type { NFT } from "@/entities/INFT";
+import type { ApiMemesLite } from "@/generated/models/ApiMemesLite";
+import type { ApiMemesLitePage } from "@/generated/models/ApiMemesLitePage";
 import type { ConsolidatedTDH } from "@/entities/ITDH";
 import { getRandomObjectId } from "@/helpers/AllowlistToolHelpers";
 import { areEqualAddresses, numberWithCommas } from "@/helpers/Helpers";
@@ -92,7 +92,7 @@ export default function RememeAddPage() {
   );
   const signerAddressRef = useRef<string | null>(null);
   const submissionInFlightRef = useRef(false);
-  const [memes, setMemes] = useState<NFT[]>([]);
+  const [memes, setMemes] = useState<ApiMemesLite[]>([]);
   const [userTDH, setUserTDH] = useState<ConsolidatedTDH>();
 
   const [addRememe, setAddRememe] = useState<ProcessedRememe>();
@@ -165,9 +165,11 @@ export default function RememeAddPage() {
   }, [signMessage.isError]);
 
   useEffect(() => {
-    void fetchUrl(apiUrl("/api/memes_lite")).then((response: DBResponse) => {
-      setMemes(response.data);
-    });
+    void fetchUrl<ApiMemesLitePage>(apiUrl("/api/memes_lite")).then(
+      (response) => {
+        setMemes(response.data);
+      }
+    );
   }, []);
 
   useEffect(() => {

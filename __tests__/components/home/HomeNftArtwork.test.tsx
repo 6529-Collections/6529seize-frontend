@@ -2,7 +2,7 @@ import { render, screen } from "@testing-library/react";
 import NowMintingSection from "@/components/home/now-minting/NowMintingSection";
 import HomeNftArtwork from "@/components/home/now-minting/HomeNftArtwork";
 import NFTImage from "@/components/nft-image/NFTImage";
-import type { ApiMemesExtendedData } from "@/generated/models/ApiMemesExtendedData";
+import type { LatestMeme } from "@/services/api/memes-latest";
 
 jest.mock("@/components/home/now-minting/NowMintingDetails", () => ({
   __esModule: true,
@@ -23,13 +23,19 @@ jest.mock("@/components/nft-image/NFTImage", () => ({
   ),
 }));
 
+function artworkNft(
+  fields: Pick<LatestMeme, "id" | "image" | "animation" | "metadata">
+): LatestMeme {
+  return fields as LatestMeme;
+}
+
 it.each(["MP4", "MOV"])("fits %s artwork into the homepage frame", (format) => {
-  const nft = {
+  const nft = artworkNft({
     id: 1,
     image: "poster.png",
     animation: "video.mp4",
     metadata: { animation_details: { format } },
-  } as ApiMemesExtendedData;
+  });
   render(<HomeNftArtwork nft={nft} />);
   expect(screen.getByTestId("artwork")).toHaveAttribute("data-fill", "true");
   const frame = screen.getByTestId("artwork").parentElement!;
@@ -44,12 +50,12 @@ it.each(["MP4", "MOV"])("fits %s artwork into the homepage frame", (format) => {
 });
 
 it("centers Latest Drop artwork in its column without stretching the frame", () => {
-  const nft = {
+  const nft = artworkNft({
     id: 1,
     image: "poster.png",
     animation: "video.mp4",
     metadata: { animation_details: { format: "MP4" } },
-  } as ApiMemesExtendedData;
+  });
   render(<NowMintingSection nft={nft} />);
   const artwork = screen.getByTestId("artwork");
   expect(artwork.closest("[data-home-artwork-column]")).toHaveClass(
@@ -65,16 +71,14 @@ it("centers Latest Drop artwork in its column without stretching the frame", () 
 it("lets the details determine the homepage still-image height", () => {
   render(
     <HomeNftArtwork
-      nft={
-        {
-          id: 551,
-          image: "portrait.png",
-          animation: "",
-          metadata: {
-            image_details: { format: "PNG", width: 1000, height: 1400 },
-          },
-        } as ApiMemesExtendedData
-      }
+      nft={artworkNft({
+        id: 551,
+        image: "portrait.png",
+        animation: "",
+        metadata: {
+          image_details: { format: "PNG", width: 1000, height: 1400 },
+        },
+      })}
     />
   );
   expect(
@@ -91,12 +95,12 @@ it.each([
 ])(
   "identifies %s homepage media even without a rendered image",
   (format, animation, isImage) => {
-    const nft = {
+    const nft = artworkNft({
       id: 551,
       image: "poster.png",
       animation,
       metadata: { animation_details: { format } },
-    } as ApiMemesExtendedData;
+    });
     const { container } = render(<NowMintingSection nft={nft} />);
     // The mocked renderer contains no img, so eligibility must come from the NFT.
     expect(container.querySelector("img")).toBeNull();
@@ -113,14 +117,12 @@ it.each([
 it.each(["GIF", "SVG"])("fits %s animation artwork as an image", (format) => {
   render(
     <HomeNftArtwork
-      nft={
-        {
-          id: 551,
-          image: "poster.png",
-          animation: `artwork.${format.toLowerCase()}`,
-          metadata: { animation_details: { format } },
-        } as ApiMemesExtendedData
-      }
+      nft={artworkNft({
+        id: 551,
+        image: "poster.png",
+        animation: `artwork.${format.toLowerCase()}`,
+        metadata: { animation_details: { format } },
+      })}
     />
   );
   expect(

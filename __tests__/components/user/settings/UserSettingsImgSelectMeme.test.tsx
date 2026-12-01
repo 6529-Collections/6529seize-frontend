@@ -1,10 +1,10 @@
-import type { NFTLite } from "@/components/user/settings/UserSettingsImgSelectMeme";
 import UserSettingsImgSelectMeme from "@/components/user/settings/UserSettingsImgSelectMeme";
+import type { ApiMemesLite } from "@/generated/models/ApiMemesLite";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 describe("UserSettingsImgSelectMeme", () => {
-  const memes: NFTLite[] = [
+  const memes: ApiMemesLite[] = [
     {
       id: 1,
       name: "First",
@@ -14,8 +14,7 @@ describe("UserSettingsImgSelectMeme", () => {
       image: null,
       scaled: null,
       thumbnail: null,
-      artist: null,
-    } as unknown as NFTLite,
+    },
     {
       id: 2,
       name: "Second",
@@ -25,8 +24,7 @@ describe("UserSettingsImgSelectMeme", () => {
       image: null,
       scaled: null,
       thumbnail: null,
-      artist: null,
-    } as unknown as NFTLite,
+    },
   ];
 
   it("filters memes and selects one", async () => {
