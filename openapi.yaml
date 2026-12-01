@@ -8427,7 +8427,8 @@ paths:
       summary: Save uploaded distribution photos to database
       description: >-
         Requires the user to be authenticated as a Subscription Admin. Replaces
-        all existing photos for the card.
+        all existing photos for the card. Send an empty photos array to clear
+        them.
       operationId: completeDistributionPhotosUpload
       parameters:
         - name: contract
@@ -8450,7 +8451,7 @@ paths:
             schema:
               $ref: "#/components/schemas/DistributionPhotoCompleteRequest"
       responses:
-        "201":
+        "200":
           description: successful operation
           content:
             application/json:
@@ -45601,7 +45602,7 @@ components:
             type: string
             minLength: 1
             maxLength: 100
-            pattern: '^(\d{1,78}|0x[0-9a-fA-F]{1,64})$'
+            pattern: ^(\d{1,78}|0x[0-9a-fA-F]{1,64})$
         references:
           type: array
           description: Referenced Meme IDs. The array may be empty.
@@ -50494,7 +50495,6 @@ components:
       properties:
         photos:
           type: array
-          minItems: 1
           items:
             $ref: "#/components/schemas/DistributionPhotoCompleteRequestPhoto"
     DistributionPhotoCompleteRequestPhoto:
