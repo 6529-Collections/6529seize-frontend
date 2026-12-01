@@ -2,11 +2,17 @@
 
 import { useState } from "react";
 import {
+  ClockIcon,
   InformationCircleIcon,
   LockClosedIcon,
   MagnifyingGlassIcon,
   PlusIcon,
 } from "@heroicons/react/24/outline";
+import {
+  getMemesSubmissionDeadlineMessage,
+  getMemesSubmissionUrgency,
+  MEMES_SUBMISSION_CLOCK_CLASSES,
+} from "@/components/brain/my-stream/waveDropAction.helpers";
 import CompactWaveActions, {
   COMPACT_WAVE_ACTION_CLASSES,
 } from "@/components/brain/my-stream/tabs/CompactWaveActions";
@@ -24,6 +30,8 @@ import type { HeaderWaveDropAction } from "@/contexts/HeaderContext";
 import { useWaveInformation } from "@/contexts/WaveInformationContext";
 import type { ApiWave } from "@/generated/models/ApiWave";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { useCountdown } from "@/hooks/useCountdown";
+import { useDisplayTimeZone } from "@/hooks/useDisplayTimeZone";
 import { t } from "@/i18n/messages";
 import { waveRightPanelText } from "@/helpers/waves/wave-right-panel.helpers";
 import HeaderSearchButton from "./header-search/HeaderSearchButton";
@@ -31,19 +39,62 @@ import { getBoostedDropsDisplayPreferenceMenuItems } from "@/components/waves/bo
 import { useBoostedDropsDisplayPreference } from "@/hooks/useBoostedDropsDisplayPreference";
 
 const HEADER_RESTRICTION_BUTTON_CLASS = `${COMPACT_ACTION_TOUCH_TARGET_CLASS} ${WAVE_HEADER_RESTRICTION_SURFACE_CLASS} tw-size-9 tw-min-w-9`;
+const PHONE_HEADER_BUTTON_CLASS = `${COMPACT_ACTION_TOUCH_TARGET_CLASS} tw-h-8 tw-max-w-[10rem] tw-px-1.5 tw-text-xs !tw-gap-x-1 @[24rem]/phone-wave-actions:tw-pl-3 @[24rem]/phone-wave-actions:tw-pr-3.5`;
+const PHONE_HEADER_ICON_CLASS =
+  "tw-hidden tw-size-4 tw-flex-shrink-0 @[24rem]/phone-wave-actions:tw-block";
+
+function CompactHeaderSubmitButton({
+  action,
+}: {
+  readonly action: HeaderWaveDropAction;
+}) {
+  const endTime = action.submissionEndTime ?? null;
+  useCountdown(endTime);
+  const zone = useDisplayTimeZone();
+  const urgency = getMemesSubmissionUrgency(endTime);
+  const deadlineMessage =
+    urgency && endTime !== null
+      ? getMemesSubmissionDeadlineMessage(urgency, endTime, zone)
+      : undefined;
+  return (
+    <Button
+      onClick={action.onOpen}
+      variant="primary"
+      size={null}
+      title={deadlineMessage ?? action.label}
+      aria-description={deadlineMessage}
+      aria-label={action.compactLabel}
+      className={PHONE_HEADER_BUTTON_CLASS}
+    >
+      {urgency ? (
+        <ClockIcon
+          aria-hidden="true"
+          className={`${PHONE_HEADER_ICON_CLASS} ${MEMES_SUBMISSION_CLOCK_CLASSES[urgency]}`}
+        />
+      ) : (
+        <PlusIcon aria-hidden="true" className={PHONE_HEADER_ICON_CLASS} />
+      )}
+      <span className="tw-truncate">{action.compactLabel}</span>
+    </Button>
+  );
+}
 
 /** Keep an unavailable drop action interactive so its restriction is readable. */
 export const HeaderDropActionButton = ({
   action,
   inMenu = false,
-  visibleLabel,
+  compactSubmit = false,
 }: {
   readonly action: HeaderWaveDropAction | null;
   readonly inMenu?: boolean | undefined;
-  readonly visibleLabel?: string | undefined;
+  readonly compactSubmit?: boolean | undefined;
 }) => {
   if (!action) {
     return null;
+  }
+
+  if (compactSubmit && action.canOpen) {
+    return <CompactHeaderSubmitButton action={action} />;
   }
 
   if (action.canOpen) {
@@ -52,20 +103,11 @@ export const HeaderDropActionButton = ({
         onClick={action.onOpen}
         size={null}
         title={action.restrictionMessage ?? action.label}
-        aria-label={visibleLabel ?? action.label}
-        className={
-          visibleLabel
-            ? `${COMPACT_ACTION_TOUCH_TARGET_CLASS} tw-h-9 tw-max-w-[10rem] tw-px-2.5 tw-text-xs`
-            : "tw-size-9 tw-min-w-9 tw-p-0"
-        }
+        aria-label={action.label}
+        className="tw-size-9 tw-min-w-9 tw-p-0"
       >
-        <PlusIcon
-          aria-hidden="true"
-          className={`tw-flex-shrink-0 ${visibleLabel ? "tw-size-4" : "tw-size-5"}`}
-        />
-        <span className={visibleLabel ? "tw-truncate" : "tw-sr-only"}>
-          {visibleLabel ?? action.compactLabel}
-        </span>
+        <PlusIcon className="tw-size-5 tw-flex-shrink-0" />
+        <span className="tw-sr-only">{action.compactLabel}</span>
       </Button>
     );
   }
@@ -113,14 +155,12 @@ export default function PhoneWaveHeaderActions({
   dropAction,
   items,
   showBoostedDropsOptions,
-  submitInHeader = false,
   showActions = true,
 }: {
   readonly wave: ApiWave;
   readonly dropAction: HeaderWaveDropAction | null;
   readonly items: readonly CompactMenuItem[];
   readonly showBoostedDropsOptions: boolean;
-  readonly submitInHeader?: boolean;
   readonly showActions?: boolean;
 }) {
   const information = useWaveInformation();
@@ -147,7 +187,7 @@ export default function PhoneWaveHeaderActions({
     onSelect: () => information?.open(wave.id),
     deferUntilClosed: true,
   };
-  const submitActions: CompactMenuItem[] = dropAction && !submitInHeader
+  const submitActions: CompactMenuItem[] = dropAction
     ? [
         {
           id: dropAction.canOpen ? "submit-work" : "submission-help",

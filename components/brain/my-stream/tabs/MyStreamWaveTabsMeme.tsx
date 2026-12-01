@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import type { CompactMenuItem } from "@/components/compact-menu";
 import { LockClosedIcon } from "@heroicons/react/24/outline";
+import { HeaderDropActionButton } from "@/components/header/PhoneWaveHeaderActions";
 import WaveSubmissionHelpDialog from "@/components/waves/header/WaveSubmissionHelpDialog";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useDisplayTimeZone } from "@/hooks/useDisplayTimeZone";
@@ -21,6 +22,7 @@ import MyStreamWaveTabsHeader, {
   type MyStreamWaveTabsHeaderActionContext,
 } from "./MyStreamWaveTabsHeader";
 import MyStreamWaveTabsMemeSubmit from "./MyStreamWaveTabsMemeSubmit";
+import { getMemesHeaderDropActionState } from "../waveDropAction.helpers";
 
 const useBreakpoint = createBreakpoint({ LG: 1024, MD: 768, S: 0 });
 
@@ -65,10 +67,23 @@ const MyStreamWaveTabsMeme: React.FC<MyStreamWaveTabsMemeProps> = ({
     setIsMemesModalOpen(true);
   };
 
-  const renderSubmissionAction = ({
+  const phoneSubmitAction =
+    participation.canSubmitNow
+      ? {
+          ...getMemesHeaderDropActionState({
+            participationState: participation,
+            isApprovalVotingControlsLocked: false,
+            zone,
+          }),
+          waveId: wave.id,
+          submissionEndTime: participation.endTime,
+          onOpen: handleMemesSubmit,
+        }
+      : null;
+
+  const renderHeaderTrailingActions = ({
     isCondensed,
     isNarrow,
-    isPhoneWave,
     selectPhoneAction,
   }: MyStreamWaveTabsHeaderActionContext) =>
     isNarrow && hasSubmissionHelp ? null : (
@@ -79,7 +94,7 @@ const MyStreamWaveTabsMeme: React.FC<MyStreamWaveTabsMemeProps> = ({
             : handleMemesSubmit
         }
         wave={wave}
-        compact={isCondensed || isPhoneWave}
+        iconOnly={isCondensed}
         phoneMenu={selectPhoneAction !== undefined}
         onShowSubmissionHelp={
           selectPhoneAction
@@ -109,7 +124,7 @@ const MyStreamWaveTabsMeme: React.FC<MyStreamWaveTabsMemeProps> = ({
 
   return (
     <>
-      <div className="tw-flex tw-w-full tw-flex-col tw-bg-iron-950">
+      <div className="tw-flex tw-w-full tw-flex-col tw-bg-iron-950 tw-@container/phone-wave-actions">
         <MyStreamWaveTabsHeader
           wave={wave}
           activeContentTab={activeContentTab}
@@ -118,12 +133,15 @@ const MyStreamWaveTabsMeme: React.FC<MyStreamWaveTabsMemeProps> = ({
           headerActionsTooltipId={headerActionsTooltipId}
           headerClassName="tw-flex tw-items-center tw-justify-between tw-gap-x-2 tw-overflow-x-hidden tw-px-2 tw-py-3 md:tw-py-2.5 sm:tw-gap-x-4 sm:tw-px-4"
           actionsClassName="tw-flex tw-flex-shrink-0 tw-self-start tw-items-center tw-gap-x-2 tw-pt-0.5 md:tw-shrink-0"
-          renderActionBesideJoin={
-            participation.canSubmitNow ? renderSubmissionAction : undefined
+          phoneActionBesideJoin={
+            phoneSubmitAction && (
+              <HeaderDropActionButton
+                compactSubmit
+                action={phoneSubmitAction}
+              />
+            )
           }
-          renderTrailingActions={
-            participation.canSubmitNow ? undefined : renderSubmissionAction
-          }
+          renderTrailingActions={renderHeaderTrailingActions}
           renderOverflowMenuItems={renderHeaderOverflowMenuItems}
         />
         <div className="tw-flex tw-items-center tw-justify-between tw-gap-4 tw-border-x-0 tw-border-b tw-border-t-0 tw-border-solid tw-border-white/[0.06]">

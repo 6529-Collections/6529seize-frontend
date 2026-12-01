@@ -78,9 +78,7 @@ interface MyStreamWaveTabsHeaderProps {
   readonly headerActionsTooltipId: string;
   readonly headerClassName: string;
   readonly actionsClassName: string;
-  readonly renderActionBesideJoin?:
-    | ((context: MyStreamWaveTabsHeaderActionContext) => React.ReactNode)
-    | undefined;
+  readonly phoneActionBesideJoin?: React.ReactNode | undefined;
   readonly renderLeadingActions?:
     | ((context: MyStreamWaveTabsHeaderActionContext) => React.ReactNode)
     | undefined;
@@ -343,7 +341,7 @@ export default function MyStreamWaveTabsHeader({
   headerActionsTooltipId,
   headerClassName,
   actionsClassName,
-  renderActionBesideJoin,
+  phoneActionBesideJoin,
   renderLeadingActions,
   renderTrailingActions,
   renderOverflowMenuItems,
@@ -373,8 +371,6 @@ export default function MyStreamWaveTabsHeader({
   const isDirectMessage = getWaveIsDirectMessage(wave);
   const isCompactWave = isCompact && !isDirectMessage;
   const isPhoneWave = !isApp && isCompactWave;
-  const hasInlinePhoneAction =
-    isPhoneWave && renderActionBesideJoin !== undefined;
   const displayTimeZoneMenuItem = useDisplayTimeZoneMenuItem({
     checkable: isPhoneWave,
   });
@@ -545,12 +541,11 @@ export default function MyStreamWaveTabsHeader({
       />
     ) : null;
   const directTimeZoneVariant = isCompact ? "compact" : "header";
-  const compactActionGap = hasInlinePhoneAction ? "tw-gap-x-1" : "tw-gap-x-0.5";
   const centeredActionsClassName = `tw-flex tw-shrink-0 tw-self-center tw-items-center ${
     isCompactWave
-      ? `${compactActionGap} @[21rem]/wave-header:tw-gap-x-2`
+      ? "tw-gap-x-0.5 @[21rem]/wave-header:tw-gap-x-2"
       : "tw-gap-x-2"
-  } ${hasInlinePhoneAction ? "tw-ml-auto" : ""}`;
+  }`;
 
   useLayoutEffect(() => {
     if (!showDescriptionPreview) {
@@ -601,10 +596,10 @@ export default function MyStreamWaveTabsHeader({
     <>
       <header
         ref={headerRef}
-        className={`${isPhoneWave ? "tw-flex tw-min-h-14 tw-items-center tw-justify-between tw-gap-x-3 tw-gap-y-0.5 tw-px-2 tw-pb-1 tw-pt-[max(0.25rem,env(safe-area-inset-top))]" : headerClassName} ${hasInlinePhoneAction ? "tw-flex-wrap" : "tw-flex-nowrap"} tw-border-x-0 tw-border-b tw-border-t-0 tw-border-solid tw-border-iron-800 tw-@container/wave-header ${showDescriptionPreview ? headerMinHeight : ""}`}
+        className={`${isPhoneWave ? "tw-flex tw-min-h-14 tw-items-center tw-justify-between tw-gap-3 tw-px-2 tw-pb-1 tw-pt-[max(0.25rem,env(safe-area-inset-top))]" : headerClassName} ${isPhoneWave && phoneActionBesideJoin ? "!tw-gap-x-1 @[24rem]/phone-wave-actions:!tw-gap-x-3" : ""} tw-flex-nowrap tw-border-x-0 tw-border-b tw-border-t-0 tw-border-solid tw-border-iron-800 tw-@container/wave-header ${showDescriptionPreview ? headerMinHeight : ""}`}
       >
         <div
-          className={`tw-flex tw-flex-1 tw-items-center tw-gap-x-2 ${hasInlinePhoneAction ? "tw-min-w-[min(100%,10rem)]" : "tw-min-w-0"} ${isCondensed || isCompactWave ? "tw-self-center" : "tw-self-start tw-pt-0.5"}`}
+          className={`tw-flex tw-min-w-0 tw-flex-1 tw-items-center tw-gap-x-2 ${isCondensed || isCompactWave ? "tw-self-center" : "tw-self-start tw-pt-0.5"}`}
         >
           {showBackButton && (
             <IconButton
@@ -651,9 +646,11 @@ export default function MyStreamWaveTabsHeader({
             tooltipId={headerActionsTooltipId}
             compact={isCompactWave}
           />
-          {renderActionBesideJoin?.(actionContext)}
           {isPhoneWave ? (
-            compactActions
+            <>
+              {phoneActionBesideJoin}
+              {compactActions}
+            </>
           ) : (
             <>
               {showWaveRepAction && (

@@ -309,7 +309,7 @@ describe("MyStreamWaveTabsMeme", () => {
     ).toBeInTheDocument();
   });
 
-  it("opens the submission directly from the phone header", () => {
+  it("keeps submit action available in compact mode", () => {
     mockUseBreakpoint.mockReturnValue("S");
     const setActiveContentTab = jest.fn();
     useContentTab.mockReturnValue({
@@ -324,8 +324,8 @@ describe("MyStreamWaveTabsMeme", () => {
       </SidebarProvider>
     );
 
-    fireEvent.click(screen.getByRole("button", { name: "submit" }));
-    expect(screen.getByTestId("modal")).toHaveTextContent("open");
+    fireEvent.click(screen.getByRole("button", { name: "More wave actions" }));
+    expect(screen.getByRole("button", { name: "submit" })).toBeInTheDocument();
   });
 
   it("keeps copy available from the compact overflow menu", () => {
@@ -412,9 +412,6 @@ describe("MyStreamWaveTabsMeme", () => {
     );
 
     expect(screen.getByRole("button", { name: "Go back" })).toBeInTheDocument();
-    expect(
-      within(screen.getByRole("banner")).getByRole("button", { name: "submit" })
-    ).toBeInTheDocument();
     const moreActionsButton = screen.getByRole("button", {
       name: "More wave actions",
     });
@@ -431,8 +428,8 @@ describe("MyStreamWaveTabsMeme", () => {
       })
     ).toBeInTheDocument();
     expect(
-      within(moreActionsDialog).queryByRole("button", { name: "submit" })
-    ).not.toBeInTheDocument();
+      within(moreActionsDialog).getByRole("button", { name: "submit" })
+    ).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: "Share wave" })
     ).toBeInTheDocument();
