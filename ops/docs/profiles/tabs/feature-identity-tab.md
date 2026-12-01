@@ -524,7 +524,13 @@ safe area and software keyboard.
 
 ## Failure and Recovery
 
-- Rep submit failures show an error toast and keep dialog values.
+- Rep submit failures show an error toast and keep dialog values. In Grant
+  Rep, the message below the form is headed by what happened: `REP sent, not
+  final yet` when the 6529 Network had the rating but hadn't made it final
+  while the page waited (check again in a few minutes before sending it
+  again), or `Couldn't update this REP rating.` with the reason. The
+  `That category name won't work` heading appears only for a category name
+  that fails its check.
 - NIC submit failures show an error toast and keep entered value.
 - If loading a later categories page fails, already visible categories stay on
   screen; use `Load more` again or refresh the route to retry.
