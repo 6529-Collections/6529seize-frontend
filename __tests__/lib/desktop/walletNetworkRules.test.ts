@@ -1,0 +1,80 @@
+import type { Hex } from "viem";
+import { publicKeyId, repCategoryId } from "@/lib/chain/codec/ids";
+import {
+  isHandle,
+  isPhase1Cid,
+  isRepCategoryName,
+} from "@/lib/chain/codec/rules";
+import {
+  isNetworkCategoryName,
+  isNetworkCid,
+  isNetworkHandle,
+  networkCategoryId,
+  networkKeyId,
+} from "@/lib/desktop/wallet-network/rules";
+
+describe("6529 Network value rules for the browser wallet page", () => {
+  it("read handles as the chain codec does", () => {
+    for (const value of [
+      "punk6529",
+      "abc",
+      "a_b_c",
+      "ab",
+      "Punk",
+      "a".repeat(16),
+      "a b",
+      "é12",
+      "",
+    ]) {
+      expect(isNetworkHandle(value)).toBe(isHandle(value));
+    }
+  });
+
+  it("read category names as the chain codec does", () => {
+    for (const value of [
+      "Art",
+      "Art & Design",
+      "Rock'n'Roll",
+      "a.b-c_d",
+      " Art",
+      "Art ",
+      "Art  x",
+      "",
+      "_x",
+      "x".repeat(100),
+      "x".repeat(101),
+      "Ärt",
+      "Art!",
+    ]) {
+      expect(isNetworkCategoryName(value)).toBe(isRepCategoryName(value));
+    }
+  });
+
+  it("read CIDs as the chain codec does", () => {
+    const digest = "ab".repeat(32);
+    for (const value of [
+      `0x01551220${digest}`,
+      `0x01701220${digest}`,
+      `0x01a00e1220${digest}`,
+      `0x00551220${digest}`,
+      `0x01551320${digest}`,
+      `0x0155122000`,
+      "0x",
+    ] as Hex[]) {
+      expect(isNetworkCid(value)).toBe(isPhase1Cid(value));
+    }
+  });
+
+  it("derive category and key ids as the chain codec does", () => {
+    for (const name of ["Art", "art", "Memes", "Art & Design"]) {
+      expect(networkCategoryId(name)).toBe(repCategoryId(name));
+    }
+    for (const key of [
+      `0x${"aa".repeat(32)}`,
+      `0x${"01".repeat(32)}`,
+    ] as Hex[]) {
+      expect(networkKeyId(2, key)).toBe(publicKeyId(2, key));
+      expect(networkKeyId(1, key)).toBe(publicKeyId(1, key));
+    }
+  });
+});

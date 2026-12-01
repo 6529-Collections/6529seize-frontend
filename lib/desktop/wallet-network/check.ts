@@ -10,11 +10,12 @@
 
 import type { Address, Hex } from "viem";
 import {
-  isHandle,
-  isPhase1Cid,
-  isRepCategoryName,
-} from "@/lib/chain/codec/rules";
-import { publicKeyId, repCategoryId } from "@/lib/chain/codec/ids";
+  isNetworkCategoryName as isRepCategoryName,
+  isNetworkCid as isPhase1Cid,
+  isNetworkHandle as isHandle,
+  networkCategoryId as repCategoryId,
+  networkKeyId as publicKeyId,
+} from "./rules";
 import {
   NETWORK_GRANT_OPS,
   NETWORK_LIMITS,
