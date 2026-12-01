@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import type { ReactElement, ReactNode } from "react";
 import Button from "@/components/utils/button/Button";
 import GroupCriteriaRulePanel from "@/components/groups/assignment/GroupCriteriaRulePanel";
 import { useMobilePageDraft } from "@/components/mobile-navigation/MobilePageContext";
@@ -54,7 +54,7 @@ type GroupAssignmentPanelProps = GroupInlinePanelOptions & {
   readonly showPrivacyControl?: boolean;
   readonly isWaveAccessEditor?: boolean;
   readonly mobileCriteriaNavigation?: boolean;
-  readonly layeredAccessIntro?: ReactNode;
+  readonly layeredAccessIntro?: ReactElement | undefined;
   readonly simplifyCriteriaCopy?: boolean;
   readonly showMakeWavePublic?: boolean;
   readonly onMakeWavePublic?: (() => void) | undefined;
@@ -444,7 +444,7 @@ function WaveAccessCriterionPage({
 }: {
   readonly title: string;
   readonly onBack: () => void;
-  readonly intro: ReactNode;
+  readonly intro: ReactElement | null;
   readonly header: ReactNode;
   readonly panelClassName: string;
   readonly footerProps: GroupAssignmentDraftFooterProps;
@@ -461,7 +461,9 @@ function WaveAccessCriterionPage({
     >
       <div className="tw-flex tw-min-h-0 tw-flex-1 tw-flex-col">
         <div className="tw-flex tw-min-h-0 tw-flex-1 tw-flex-col tw-gap-4 tw-overflow-y-auto tw-px-4 tw-pb-6">
-          {intro && <div className="tw-flex tw-flex-col tw-gap-4">{intro}</div>}
+          {intro !== null && (
+            <div className="tw-flex tw-flex-col tw-gap-4">{intro}</div>
+          )}
           <div className={panelClassName}>
             <div className="tw-relative tw-flex tw-flex-col tw-gap-4">
               {header}
@@ -616,7 +618,7 @@ function SharedGroupAssignmentPanel({
             key={view}
             title={title}
             onBack={onBack}
-            intro={view !== "identities" && layeredAccessIntro}
+            intro={view === "identities" ? null : layeredAccessIntro}
             header={view !== "identities" && header}
             panelClassName={panelClassName}
             footerProps={footerProps}
