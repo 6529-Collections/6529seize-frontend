@@ -101,7 +101,7 @@ export function randomSalt(): Hex {
   return bytesToHex(bytes);
 }
 
-function accountsDomain() {
+export function accountsDomain() {
   return {
     name: getStreamInstance().naming.artistRegistryDomain,
     version: "1",

@@ -2,6 +2,7 @@ import { decodeAbiParameters, getAbiItem, hashTypedData, keccak256, recoverTyped
 
 import vectors from "@/__tests__/fixtures/stream/sepolia-r10-vectors.json";
 import { workFactsAbi } from "@/lib/stream/abis";
+import { identityChangeTypedData } from "@/lib/stream/accountChange";
 import { consentTypedData } from "@/lib/stream/independent";
 import { independentConsentWhat } from "@/lib/stream/independentConsentRead";
 import { getStreamInstance } from "@/lib/stream/instances";
@@ -83,6 +84,20 @@ describe("r10 names and hashes", () => {
     const signer = await recoverTypedDataAddress({ ...local, signature: vectors.release.signature as Hex });
     expect(signer.toLowerCase()).toBe(vectors.accounts.signer);
     expect(signer.toLowerCase()).toBe(authorization.account.toLowerCase());
+  });
+
+  it("builds an account's own identity change as Accounts does", async () => {
+    const change = vectors.identityChange;
+    const typedData = identityChangeTypedData({
+      artistId: BigInt(change.artistId),
+      next: change.next as never,
+      nonce: BigInt(change.nonce),
+      deadline: BigInt(change.deadline),
+    });
+    const local = { ...typedData, domain: { ...typedData.domain, chainId: vectors.accounts.chainId, verifyingContract: vectors.accounts.verifyingContract as Address } };
+    expect(hashTypedData(local)).toBe(change.digest);
+    const signer = await recoverTypedDataAddress({ ...local, signature: change.signature as Hex });
+    expect(signer.toLowerCase()).toBe(vectors.accounts.signer);
   });
 
   it.each(vectors.packages.map((entry) => [entry.itemHashes.length, entry] as const))(

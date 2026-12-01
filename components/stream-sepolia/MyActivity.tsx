@@ -24,6 +24,7 @@ import { formatCount, formatEth, formatShare } from "./format";
 import { CARD, LABEL } from "./OneOfOnePanel";
 import { workHref } from "./StreamNav";
 import { SignRelease } from "./WorkMoney";
+import { AccountPanel } from "./AccountPanel";
 import { TxAction } from "./TxAction";
 import { useNow, usePendingStarts } from "./useStreamData";
 import { WorkTitle } from "./WorkTitle";
@@ -286,6 +287,7 @@ function ActivityBody({ viewer }: { readonly viewer: Address }) {
       {empty ? <p className="tw-m-0 tw-text-sm tw-text-iron-400">{t(locale, "streamSepolia.me.empty")}</p> : null}
       <PendingPackages viewer={viewer} />
       <ConsentRequests viewer={viewer} />
+      <AccountPanel viewer={viewer} />
       <MyWaitingStarts viewer={viewer} />
       <EscrowLine viewer={viewer} />
       {oneOfOneBids.length > 0 ? (
