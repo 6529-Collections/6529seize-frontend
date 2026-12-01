@@ -392,11 +392,9 @@ jobs:
       needs.plan.outputs.core_playwright_required == 'true' &&
       github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ${{ matrix.runner }}
-    # Smoke can run composer, Collect and artwork docs sequentially. The native
-    # competition and profile shards need extra time for retries and cleanup.
-    timeout-minutes: >-
-      ${{ (matrix.lane == 'playwright-native-competition' || matrix.lane == 'playwright-critical-shell-profile') && 45 ||
-      (matrix.lane == 'playwright-smoke' || startsWith(matrix.lane, 'playwright-critical-shell')) && 30 || 20 }}
+    # Smoke can run composer, Collect and artwork docs sequentially. Profile and
+    # native editor shards need extra time for all cases and container cleanup.
+    timeout-minutes: ${{ matrix.lane == 'playwright-native-competition' && 45 || matrix.lane == 'playwright-critical-shell-profile' && 40 || (matrix.lane == 'playwright-smoke' || startsWith(matrix.lane, 'playwright-critical-shell')) && 30 || 20 }}
     permissions:
       contents: read
       issues: read
