@@ -2238,17 +2238,9 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
       page,
       isMobile,
       context,
-      baseURL,
     }, testInfo) => {
-      if (testInfo.project.name.startsWith("capacitor-")) {
-        await installSurfaceSimulation(
-          context,
-          testInfo.project.name === "capacitor-ios-sim"
-            ? "capacitor-ios-sim"
-            : "capacitor-android-sim",
-          baseURL
-        );
-      }
+      const native = testInfo.project.name.startsWith("capacitor-");
+      await hideNextDevOverlay(context);
       const sandbox = await installCompetitionApi(page, false, canSubmit);
       const defaults = competition("alpha", "Approval header");
       sandbox.onlyCompetition("alpha");
@@ -2266,7 +2258,8 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
       });
       if (!hasMine) await hidePersonalEntries(page);
       await page.goto(`${ROOT}/alpha?tab=leaderboard`);
-      const card = page.getByRole("group", { name: "Approval status" });
+      const surface = native ? page.getByTestId("wave-navigation-content") : page;
+      const card = surface.getByRole("group", { name: "Approval status" });
       const footer = card.getByTestId("approval-status-actions");
       await expect(card).toBeVisible({ timeout: 30000 });
       for (const label of [
@@ -2281,12 +2274,12 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
       await page.screenshot({
         path: testInfo.outputPath("approval-header-initial.png"),
       });
-      const toolbar = page.getByTestId("leaderboard-header-row");
-      const mine = page.getByRole("button", {
+      const toolbar = surface.getByTestId("leaderboard-header-row");
+      const mine = surface.getByRole("button", {
         name: "My submissions",
         exact: true,
       });
-      const create = page.getByRole("button", {
+      const create = surface.getByRole("button", {
         name: "Create Proposal",
         exact: true,
       });
@@ -2447,7 +2440,11 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
         await expect(rulesSheet).toHaveCount(0);
       }
       if (canSubmit) {
-        await create.click();
+        if (native) {
+          await create.tap();
+        } else {
+          await create.click();
+        }
         await expect(
           page.getByRole("button", { name: "Close modal", exact: true })
         ).toBeVisible();

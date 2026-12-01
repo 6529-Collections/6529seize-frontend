@@ -324,6 +324,12 @@ function useLeaderboardPriceFilterVisibility(
   };
 }
 
+function getSubmissionStrategy(
+  participation: ApiWave["participation"] | undefined
+) {
+  return participation?.submission_strategy ?? null;
+}
+
 export const WaveLeaderboardHeader: React.FC<WaveLeaderboardHeaderProps> = ({
   wave,
   onCreateDrop,
@@ -342,10 +348,7 @@ export const WaveLeaderboardHeader: React.FC<WaveLeaderboardHeaderProps> = ({
   const { connectedProfile, activeProfileProxy } = useContext(AuthContext);
   const { isMemesWave, isCurationWave, isQuorumWave, participation } =
     useWave(wave);
-  const { participation: waveParticipation }: Partial<
-    Pick<ApiWave, "participation">
-  > = wave;
-  const submissionStrategy = waveParticipation?.submission_strategy ?? null;
+  const submissionStrategy = getSubmissionStrategy(wave.participation);
   const submissionExperience = useMemo(
     () =>
       resolveWaveSubmissionExperience({
