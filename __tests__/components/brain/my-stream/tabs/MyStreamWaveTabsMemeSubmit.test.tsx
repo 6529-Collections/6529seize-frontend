@@ -38,7 +38,7 @@ const baseInfo = {
 
 const wave = { id: "w1" } as any;
 
-function renderComponent(info: any, iconOnly = false) {
+function renderComponent(info: any, compact = false) {
   useWave.mockReturnValue(info);
   const onSubmit = jest.fn();
   return {
@@ -46,7 +46,7 @@ function renderComponent(info: any, iconOnly = false) {
       <MyStreamWaveTabsMemeSubmit
         wave={wave}
         handleMemesSubmit={onSubmit}
-        iconOnly={iconOnly}
+        compact={compact}
       />
     ),
     onSubmit,
@@ -117,8 +117,8 @@ describe("MyStreamWaveTabsMemeSubmit", () => {
   });
 
   it.each([false, true])(
-    "renders not eligible state with iconOnly=%s",
-    (iconOnly) => {
+    "renders not eligible state with compact=%s",
+    (compact) => {
       renderComponent(
         {
           ...baseInfo,
@@ -129,7 +129,7 @@ describe("MyStreamWaveTabsMemeSubmit", () => {
             endTime: 0,
           },
         },
-        iconOnly
+        compact
       );
       const button = screen.getByRole("button", { name: "How to Submit" });
       expect(button).toHaveAttribute("aria-haspopup", "dialog");
@@ -233,8 +233,8 @@ describe("MyStreamWaveTabsMemeSubmit", () => {
   });
 
   it.each([false, true])(
-    "renders active state with urgency and remaining badge with iconOnly=%s",
-    (iconOnly) => {
+    "renders a labeled active action with compact=%s",
+    (compact) => {
       const now = Date.now();
       useCountdown.mockReturnValue("3h");
       const { onSubmit } = renderComponent(
@@ -252,18 +252,23 @@ describe("MyStreamWaveTabsMemeSubmit", () => {
             endTime: now + 3 * 60 * 60 * 1000,
           },
         },
-        iconOnly
+        compact
       );
       const button = screen.getByRole("button", { name: /Submit Meme/ });
       expect(button).toHaveAttribute(
         "title",
         expect.stringContaining("You have")
       );
-      expect(button).toHaveClass(iconOnly ? "tw-size-8" : "tw-h-8");
+      expect(button).toHaveClass("tw-h-8");
       expect(button).not.toBeDisabled();
       expect(screen.getByText("Submit Meme")).toBeInTheDocument();
-      expect(screen.getByText("Closing 3h")).toHaveClass("tw-hidden");
-      expect(screen.getByText("2 Left")).toHaveClass("tw-hidden");
+      if (compact) {
+        expect(screen.queryByText("Closing 3h")).not.toBeInTheDocument();
+        expect(screen.queryByText("2 Left")).not.toBeInTheDocument();
+      } else {
+        expect(screen.getByText("Closing 3h")).toHaveClass("tw-hidden");
+        expect(screen.getByText("2 Left")).toHaveClass("tw-hidden");
+      }
       fireEvent.click(button);
       expect(onSubmit).toHaveBeenCalledTimes(1);
     }

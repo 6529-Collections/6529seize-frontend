@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo } from "react";
+import React from "react";
 import {
   ClockIcon,
   LockClosedIcon,
@@ -24,14 +24,13 @@ import { useDisplayTimeZone } from "@/hooks/useDisplayTimeZone";
 import { formatSubmissionWindowTime } from "../waveDropAction.helpers";
 import type { WaveSubmissionHelpAction } from "@/components/waves/header/WaveSubmissionHelpDialog";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
-import { t, type MessageKey } from "@/i18n/messages";
-import { formatInteger } from "@/i18n/format";
+import { t } from "@/i18n/messages";
 import { getMemesSubmissionHelp } from "./memesSubmissionHelp";
 
 interface MyStreamWaveTabsMemeSubmitProps {
   readonly wave: ApiWave;
   readonly handleMemesSubmit: () => void;
-  readonly iconOnly?: boolean;
+  readonly compact?: boolean | undefined;
   readonly phoneMenu?: boolean | undefined;
   readonly onShowSubmissionHelp?:
     | ((action: WaveSubmissionHelpAction) => void)
@@ -46,55 +45,10 @@ const NOT_ELIGIBLE_BUTTON_CLASS =
 const ACTIVE_LABEL_SUBMIT_MEME = "waves.dropEligibility.submitMeme";
 const HOW_TO_SUBMIT_LABEL_KEY = "waves.dropEligibility.howToSubmit";
 
-const getActiveLabelKeys = ({
-  canSubmit,
-  isEndingVerySoon,
-  isEndingHighlyUrgent,
-  isEndingSoon,
-}: {
-  canSubmit: boolean;
-  isEndingVerySoon: boolean;
-  isEndingHighlyUrgent: boolean;
-  isEndingSoon: boolean;
-}): { activeLabelFull: MessageKey; activeLabelCompact: MessageKey } => {
-  if (!canSubmit) {
-    return {
-      activeLabelFull: "waves.dropEligibility.submitWorkToMemes",
-      activeLabelCompact: "waves.dropEligibility.submitWork",
-    };
-  }
-
-  if (isEndingVerySoon) {
-    return {
-      activeLabelFull: ACTIVE_LABEL_SUBMIT_MEME,
-      activeLabelCompact: ACTIVE_LABEL_SUBMIT_MEME,
-    };
-  }
-
-  if (isEndingHighlyUrgent) {
-    return {
-      activeLabelFull: ACTIVE_LABEL_SUBMIT_MEME,
-      activeLabelCompact: ACTIVE_LABEL_SUBMIT_MEME,
-    };
-  }
-
-  if (isEndingSoon) {
-    return {
-      activeLabelFull: "waves.dropEligibility.submitMemeClosingSoon",
-      activeLabelCompact: ACTIVE_LABEL_SUBMIT_MEME,
-    };
-  }
-
-  return {
-    activeLabelFull: "waves.dropEligibility.submitWorkToMemes",
-    activeLabelCompact: "waves.dropEligibility.submitWork",
-  };
-};
-
 /**
  * Button component for The Memes submissions with multiple states:
  * - Coming soon (restriction details with opening time)
- * - Active (green primary button)
+ * - Active (primary button)
  *   - With submission count indicator when limited submissions remaining
  *   - With urgency indicator when submission period is ending soon
  * - Maximum submissions reached (restriction details)
@@ -107,7 +61,7 @@ const getActiveLabelKeys = ({
 const MyStreamWaveTabsMemeSubmit: React.FC<MyStreamWaveTabsMemeSubmitProps> = ({
   wave,
   handleMemesSubmit,
-  iconOnly = false,
+  compact = false,
   phoneMenu = false,
   onShowSubmissionHelp,
 }) => {
@@ -119,11 +73,6 @@ const MyStreamWaveTabsMemeSubmit: React.FC<MyStreamWaveTabsMemeSubmitProps> = ({
   // Get end time for ending soon countdown - must be called before any returns
   const endTimeForCountdown = waveInfo?.participation.endTime ?? null;
   const endingCountdown = useCountdown(endTimeForCountdown);
-
-  const canSubmit = useMemo(
-    () => waveInfo?.participation.canSubmitNow ?? false,
-    [waveInfo?.participation.canSubmitNow]
-  );
 
   // If wave info is still loading, don't render anything yet
   if (!waveInfo) {
@@ -185,7 +134,7 @@ const MyStreamWaveTabsMemeSubmit: React.FC<MyStreamWaveTabsMemeSubmitProps> = ({
             type="button"
             aria-haspopup="dialog"
             className={`${NOT_ELIGIBLE_BUTTON_CLASS} ${
-              iconOnly
+              compact
                 ? `${COMPACT_ACTION_TOUCH_TARGET_CLASS} tw-size-8 tw-min-w-8`
                 : `tw-w-auto sm:tw-px-2.5 ${HEADER_ACTION_BUTTON_CLASS}`
             }`}
@@ -196,7 +145,7 @@ const MyStreamWaveTabsMemeSubmit: React.FC<MyStreamWaveTabsMemeSubmitProps> = ({
             />
             <span
               className={
-                iconOnly
+                compact
                   ? "tw-sr-only"
                   : `${HEADER_ACTION_BUTTON_TEXT_CLASS} tw-border-x-0 tw-border-b tw-border-t-0 tw-border-dashed tw-border-iron-600/70 tw-pb-px tw-transition-colors group-hover:tw-border-iron-400/80`
               }
@@ -251,9 +200,7 @@ const MyStreamWaveTabsMemeSubmit: React.FC<MyStreamWaveTabsMemeSubmitProps> = ({
     timeRemaining > 0;
 
   let tooltipText = "Submit your art for The Memes";
-  if (!canSubmit) {
-    tooltipText = t(locale, "waves.dropEligibility.unavailableReason");
-  } else if (hasLimitedRemaining) {
+  if (hasLimitedRemaining) {
     tooltipText = `You have ${remainingSubmissionCount} submission${
       remainingSubmissionCount === 1 ? "" : "s"
     } remaining`;
@@ -264,15 +211,15 @@ const MyStreamWaveTabsMemeSubmit: React.FC<MyStreamWaveTabsMemeSubmitProps> = ({
   } else if (isEndingSoon) {
     tooltipText = `Submissions closing soon! Ends on ${formatSubmissionWindowTime(endTime, zone)}`;
   }
-  const activeLabelKeys = getActiveLabelKeys({
-    canSubmit,
-    isEndingVerySoon,
-    isEndingHighlyUrgent,
-    isEndingSoon,
-  });
-  const activeLabelFull = t(locale, activeLabelKeys.activeLabelFull);
-  const activeLabelCompact = t(locale, activeLabelKeys.activeLabelCompact);
-  const showSplitActiveLabels = activeLabelCompact !== activeLabelFull;
+  const activeLabelCompact = t(locale, ACTIVE_LABEL_SUBMIT_MEME);
+  let activeLabelFull = activeLabelCompact;
+  if (!isEndingSoon) {
+    activeLabelFull = t(locale, "waves.dropEligibility.submitWorkToMemes");
+  } else if (!isEndingHighlyUrgent) {
+    activeLabelFull = t(locale, "waves.dropEligibility.submitMemeClosingSoon");
+  }
+  const showSplitActiveLabels =
+    !compact && activeLabelCompact !== activeLabelFull;
 
   let activeIcon = (
     <PlusIcon className="tw-size-4 tw-flex-shrink-0" strokeWidth={2} />
@@ -291,25 +238,6 @@ const MyStreamWaveTabsMemeSubmit: React.FC<MyStreamWaveTabsMemeSubmitProps> = ({
     );
   }
 
-  if (phoneMenu) {
-    return (
-      <button
-        type="button"
-        onClick={handleMemesSubmit}
-        title={tooltipText}
-        className={`${COMPACT_WAVE_ACTION_CLASSES} tw-text-iron-300`}
-      >
-        {activeIcon}
-        <span>{activeLabelFull}</span>
-        {hasLimitedRemaining && (
-          <span className="tw-text-iron-400">
-            {formatInteger(locale, remainingSubmissionCount)}
-          </span>
-        )}
-      </button>
-    );
-  }
-
   // Active state - submissions are open
   return (
     <Button
@@ -317,51 +245,45 @@ const MyStreamWaveTabsMemeSubmit: React.FC<MyStreamWaveTabsMemeSubmitProps> = ({
       variant="primary"
       size={null}
       title={tooltipText}
-      className={
-        iconOnly
-          ? `${COMPACT_ACTION_TOUCH_TARGET_CLASS} tw-size-8 tw-p-0`
-          : `${HEADER_ACTION_BUTTON_CLASS} tw-px-0 sm:tw-px-2.5`
-      }
+      className={`${COMPACT_ACTION_TOUCH_TARGET_CLASS} tw-h-8 tw-max-w-[10rem] tw-px-2 tw-text-xs @[17rem]/wave-header:tw-px-2.5 xl:tw-max-w-none`}
     >
-      {activeIcon}
-      <div
-        className={
-          iconOnly
-            ? "tw-sr-only"
-            : "tw-sr-only tw-min-w-0 tw-items-center tw-gap-2 tw-whitespace-nowrap sm:tw-not-sr-only sm:tw-flex"
-        }
-      >
+      <span className="tw-hidden @[17rem]/wave-header:tw-inline-flex">
+        {activeIcon}
+      </span>
+      <span className="tw-flex tw-min-w-0 tw-items-center tw-gap-2">
         {showSplitActiveLabels ? (
           <>
             <span className="xl:tw-hidden">{activeLabelCompact}</span>
             <span className="tw-hidden xl:tw-inline">{activeLabelFull}</span>
           </>
         ) : (
-          <span>{activeLabelFull}</span>
+          <span className="tw-truncate">
+            {compact ? activeLabelCompact : activeLabelFull}
+          </span>
         )}
 
         {/* Show appropriate badges based on state */}
-        {isEndingVerySoon && (
+        {!compact && isEndingVerySoon && (
           <span className="tw-bg-red-600 tw-hidden tw-animate-pulse tw-items-center tw-rounded-full tw-border tw-border-white/30 tw-px-1.5 tw-py-0.5 tw-text-xs tw-font-medium tw-text-white xl:tw-inline-flex">
             Closing {endingCountdown}!
           </span>
         )}
 
-        {isEndingHighlyUrgent && !isEndingVerySoon && (
+        {!compact && isEndingHighlyUrgent && !isEndingVerySoon && (
           <span className="tw-hidden tw-items-center tw-rounded-full tw-border tw-border-white/30 tw-bg-amber-600 tw-px-1.5 tw-py-0.5 tw-text-xs tw-font-medium tw-text-white xl:tw-inline-flex">
             Closing {endingCountdown}
           </span>
         )}
 
         {/* Show remaining submissions badge - only show if not very urgent */}
-        {hasLimitedRemaining && !isEndingVerySoon && (
+        {!compact && hasLimitedRemaining && !isEndingVerySoon && (
           <span className="tw-hidden tw-items-center tw-rounded-full tw-border tw-border-white/30 tw-bg-primary-600 tw-px-1.5 tw-py-0.5 tw-text-xs tw-font-medium tw-text-white xl:tw-inline-flex">
             {remainingSubmissionCount === 1
               ? "Last One!"
               : `${remainingSubmissionCount} Left`}
           </span>
         )}
-      </div>
+      </span>
     </Button>
   );
 };

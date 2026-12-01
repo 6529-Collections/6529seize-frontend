@@ -35,14 +35,12 @@ Entry behavior differs by wave type:
   - Empty curation lists can show `Drop`.
   - Both entry points open the curation `Drop Artwork` modal.
 - Memes waves:
-  - Chat and Leaderboard use the same Main Stage submission control in the top
-    wave header, above the tabs. On web, use `Submit Work to The Memes` (or the
-    compact `Submit Work` label) to open the artwork submission form.
-  - If participation eligibility is missing, use `How to Submit` in that same
-    header to open nomination guidance. Submission timing and limit restrictions
-    also stay in the header.
-  - The native app uses the icon-only equivalent in its top wave header in
-    both views; select a lock to see the restriction reason or nomination help.
+  - Chat and Leaderboard show the Main Stage submission button beside `Join`
+    in the wave header on web and in the native app. Wider web headers can use
+    `Submit Work to The Memes`. Compact headers show `Submit Meme`.
+  - On phones, open `More wave actions` and select `How to Submit` for
+    nomination guidance or to see a timing or submission-limit restriction.
+    Wider headers show the restriction control directly.
   - `My submissions` appears in the leaderboard toolbar when you have entries.
     Main Stage has no
     separate `Drop` button beside the leaderboard sort controls.

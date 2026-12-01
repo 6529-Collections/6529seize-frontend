@@ -14,30 +14,21 @@ submit states are documented separately.
 
 - Memes wave thread route: `/waves/{waveId}`
 - Submit controls that open this modal:
-  - Desktop memes tabs header (non-compact header mode only):
-    `Submit Work to The Memes`
-    - urgent windows can relabel this to `Submit Meme` or
-      `Submit Meme (Closes Soon!)`
-    - narrower desktop widths can show compact labels (for example
-      `Submit Work`)
-  - Native app wave header: icon-only submit action
-    - when submission is blocked, the action becomes a lock; select it to see
-      the exact restriction
-  - Mobile leaderboard header: `Drop`
-  - Mobile chat thread: floating `+` button (top-right)
+  - The Main Stage header shows `Submit Meme` beside `Join` when you can
+    submit, in Chat and Leaderboard on web and in the native app. The buttons
+    move together to a second line when the header needs more room.
+  - Wide web headers can show `Submit Work to The Memes` or a closing-soon
+    label.
 
 If submission is unavailable (not started, closed, not eligible, or limit
-reached), select the header restriction control to see the reason, then use
+reached), use `How to Submit` in the phone's `More wave actions` menu or
+select the restriction control in a wider header to see the reason. See
 [Wave Leaderboard Drop Entry and Eligibility](../leaderboard/feature-drop-entry-and-eligibility.md).
 
 ## Entry Points
 
 - Open a memes wave at `/waves/{waveId}`.
-- Start from any available submit control:
-  - desktop memes header action (`Submit Work to The Memes`; urgent windows can
-    relabel this to `Submit Meme` or `Submit Meme (Closes Soon!)`)
-  - mobile leaderboard header action (`Drop`)
-  - mobile chat floating submit button (`+`, top-right)
+- Select the submission button in the wave header.
 - If submission controls are hidden or show a restriction icon/label, select
   the restriction control for the full reason and use
   [Wave Leaderboard Drop Entry and Eligibility](../leaderboard/feature-drop-entry-and-eligibility.md)

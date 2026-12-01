@@ -429,6 +429,11 @@ export default function AppHeader() {
   const isPhoneWidth = useMediaQuery(PHONE_WAVES_LAYOUT_QUERY);
   const isPhoneWave =
     isCapacitor && isPhoneWidth && isInsideWave && isWavesRoute && !isDm;
+  const mainStageSubmitLabel =
+    isMemesWave && headerDropAction?.canOpen
+      ? t(locale, "waves.dropEligibility.submitMeme")
+      : undefined;
+  const showInlinePhoneSubmit = isPhoneWave && Boolean(mainStageSubmitLabel);
   const waveScoreQuery = isPhoneWave
     ? new URLSearchParams({
         returnTo: searchParams.size ? `${pathname}?${searchParams}` : pathname,
@@ -586,8 +591,20 @@ export default function AppHeader() {
   let rightActions: ReactNode;
   if (isPhoneWave) {
     rightActions = activeWave && (
-      <div className="tw-ml-2 tw-flex tw-shrink-0 tw-items-center tw-gap-1">
+      <div
+        className={clsx(
+          "tw-ml-2 tw-flex tw-shrink-0 tw-items-center tw-gap-1",
+          showInlinePhoneSubmit &&
+            "max-[400px]:tw-col-span-3 max-[400px]:tw-justify-self-end"
+        )}
+      >
         <WaveJoinCta wave={activeWave} variant="app-header" />
+        {showInlinePhoneSubmit && (
+          <HeaderDropActionButton
+            action={headerDropAction}
+            visibleLabel={mainStageSubmitLabel}
+          />
+        )}
       </div>
     );
   } else if (isMessageCompose) {
@@ -608,7 +625,10 @@ export default function AppHeader() {
         {activeWave && isInsideWave && (
           <WaveJoinCta wave={activeWave} variant="app-header" />
         )}
-        <HeaderDropActionButton action={headerDropAction} />
+        <HeaderDropActionButton
+          action={headerDropAction}
+          visibleLabel={mainStageSubmitLabel}
+        />
         {isHomeRoute && (
           <NetworkHealthCTA
             className={isCapacitor ? undefined : "md:tw-hidden"}
@@ -660,7 +680,9 @@ export default function AppHeader() {
             : "tw-h-16 tw-gap-x-2 tw-px-4",
           isWavesDirectory
             ? "tw-flex min-[360px]:tw-grid min-[360px]:tw-grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]"
-            : "tw-flex tw-justify-between"
+            : "tw-flex tw-justify-between",
+          showInlinePhoneSubmit &&
+            "max-[400px]:tw-grid max-[400px]:tw-grid-cols-[auto_minmax(0,1fr)_auto_auto]"
         )}
       >
         <div
@@ -700,7 +722,8 @@ export default function AppHeader() {
         <div
           className={clsx(
             "tw-flex tw-min-w-0 tw-flex-1 tw-items-center tw-gap-2",
-            isInsideWave ? "tw-justify-start" : "tw-justify-center"
+            isInsideWave ? "tw-justify-start" : "tw-justify-center",
+            showInlinePhoneSubmit && "max-[400px]:tw-col-span-3"
           )}
         >
           {isMessageCompose ? (
@@ -741,6 +764,7 @@ export default function AppHeader() {
               dropAction={headerDropAction}
               items={appHeaderMoreMenuItems}
               showBoostedDropsOptions={!isMemesWave}
+              submitInHeader={showInlinePhoneSubmit}
               showActions={isPhoneWave}
             />
           </div>

@@ -36,9 +36,11 @@ const HEADER_RESTRICTION_BUTTON_CLASS = `${COMPACT_ACTION_TOUCH_TARGET_CLASS} ${
 export const HeaderDropActionButton = ({
   action,
   inMenu = false,
+  visibleLabel,
 }: {
   readonly action: HeaderWaveDropAction | null;
   readonly inMenu?: boolean | undefined;
+  readonly visibleLabel?: string | undefined;
 }) => {
   if (!action) {
     return null;
@@ -50,11 +52,20 @@ export const HeaderDropActionButton = ({
         onClick={action.onOpen}
         size={null}
         title={action.restrictionMessage ?? action.label}
-        aria-label={action.label}
-        className="tw-size-9 tw-min-w-9 tw-p-0"
+        aria-label={visibleLabel ?? action.label}
+        className={
+          visibleLabel
+            ? `${COMPACT_ACTION_TOUCH_TARGET_CLASS} tw-h-9 tw-max-w-[10rem] tw-px-2.5 tw-text-xs`
+            : "tw-size-9 tw-min-w-9 tw-p-0"
+        }
       >
-        <PlusIcon className="tw-size-5 tw-flex-shrink-0" />
-        <span className="tw-sr-only">{action.compactLabel}</span>
+        <PlusIcon
+          aria-hidden="true"
+          className={`tw-flex-shrink-0 ${visibleLabel ? "tw-size-4" : "tw-size-5"}`}
+        />
+        <span className={visibleLabel ? "tw-truncate" : "tw-sr-only"}>
+          {visibleLabel ?? action.compactLabel}
+        </span>
       </Button>
     );
   }
@@ -102,12 +113,14 @@ export default function PhoneWaveHeaderActions({
   dropAction,
   items,
   showBoostedDropsOptions,
+  submitInHeader = false,
   showActions = true,
 }: {
   readonly wave: ApiWave;
   readonly dropAction: HeaderWaveDropAction | null;
   readonly items: readonly CompactMenuItem[];
   readonly showBoostedDropsOptions: boolean;
+  readonly submitInHeader?: boolean;
   readonly showActions?: boolean;
 }) {
   const information = useWaveInformation();
@@ -134,7 +147,7 @@ export default function PhoneWaveHeaderActions({
     onSelect: () => information?.open(wave.id),
     deferUntilClosed: true,
   };
-  const submitActions: CompactMenuItem[] = dropAction
+  const submitActions: CompactMenuItem[] = dropAction && !submitInHeader
     ? [
         {
           id: dropAction.canOpen ? "submit-work" : "submission-help",

@@ -678,10 +678,7 @@ async function openNewCompetition(page: Page) {
     .click();
 }
 async function openSubmissionAction(page: Page) {
-  const action = page.getByRole("button", { name: /^Submit (Work|Meme)/ });
-  if ((page.viewportSize()?.width ?? 1280) < 768)
-    await openPhoneWaveActions(page);
-  await action.click();
+  await page.getByRole("button", { name: /^Submit (Work|Meme)/ }).click();
 }
 async function selectCompetitionFilter(page: Page, name: string) {
   const more = page.getByRole("button", { name: "More tabs", exact: true });
@@ -4447,7 +4444,11 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
           exact: true,
         })
       ).toHaveCount(0);
-      const submit = actionScope.getByRole("button", {
+      if (phone) {
+        await page.keyboard.press("Escape");
+        await expect(actionScope.getByRole("heading")).toBeHidden();
+      }
+      const submit = page.getByRole("button", {
         name: /^Submit (Work|Meme)/,
       });
       await expect(submit).toBeVisible();
@@ -4485,6 +4486,7 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
         );
         sandbox.onlyCompetition("alpha");
         const wave = await sandbox.legacyPrimary("alpha");
+        wave.subscribed_actions = [];
         if (surface === "web") {
           wave.wave_score = {
             visibility_score: 96,
@@ -4492,7 +4494,6 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
             hotness_score: 98,
             rep_sort_score: 85,
           };
-          wave.subscribed_actions = [];
         }
         if (!eligible)
           sandbox.setCompetition("alpha", {
@@ -4509,6 +4510,7 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
         await dismissNextDevTools(page);
         const actions = page.getByTestId("leaderboard-submission-actions");
         const phone = testInfo.project.name === "web-mobile-chromium";
+        const submissionInMenu = phone && !eligible;
         const submitName = eligible ? /^Submit (Work|Meme)/ : "How to Submit";
         const moreActions = waveHeaderMore(page);
         const findSubmission = (scope: Page | Locator) =>
@@ -4518,10 +4520,15 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
           ? "How to Submit"
           : "Main Stage submission eligibility";
         const expectSubmissionAvailable = async () => {
+          if (submissionInMenu) await expect(submit).toHaveCount(0);
+          else await expect(submit).toBeInViewport({ ratio: 1 });
           if (phone) {
-            await expect(submit).toHaveCount(0);
             const menu = await openPhoneWaveActions(page);
-            await expect(findSubmission(menu)).toBeInViewport({ ratio: 1 });
+            if (submissionInMenu) {
+              await expect(findSubmission(menu)).toBeInViewport({ ratio: 1 });
+            } else {
+              await expect(findSubmission(menu)).toHaveCount(0);
+            }
             await expect(
               menu.getByRole("button", { name: "Wave details", exact: true })
             ).toBeVisible();
@@ -4531,8 +4538,6 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
             await page.keyboard.press("Escape");
             await expect(menu.getByRole("heading")).toBeHidden();
             await expect(moreActions).toBeFocused();
-          } else {
-            await expect(submit).toBeInViewport({ ratio: 1 });
           }
         };
         await expectSubmissionAvailable();
@@ -4562,7 +4567,30 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
         await expect(
           actions.getByRole("button", { name: "My submissions" })
         ).toBeVisible();
+        const expectSubmitBesideJoin = async () => {
+          const join = page.getByRole("button", { name: /^Join / });
+          await expect(join).toBeInViewport({ ratio: 1 });
+          await expect(submit).toBeInViewport({ ratio: 1 });
+          if (phone)
+            await expect(
+              submit.getByText("Submit Meme", { exact: true })
+            ).toBeVisible();
+          const joinBox = await join.boundingBox();
+          const submitBox = await submit.boundingBox();
+          expect(joinBox).not.toBeNull();
+          expect(submitBox).not.toBeNull();
+          const gap = submitBox!.x - joinBox!.x - joinBox!.width;
+          expect(gap).toBeGreaterThanOrEqual(0);
+          expect(gap).toBeLessThanOrEqual(8);
+          expect(
+            Math.abs(
+              joinBox!.y + joinBox!.height / 2 -
+                (submitBox!.y + submitBox!.height / 2)
+            )
+          ).toBeLessThanOrEqual(1);
+        };
         const expectHeaderPosition = async () => {
+          if (eligible) await expectSubmitBesideJoin();
           if (phone) {
             await expect(moreActions).toBeInViewport({ ratio: 1 });
             const box = await moreActions.boundingBox();
@@ -4649,7 +4677,15 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
               header.getByRole("button", { name: /^Join / })
             ).toBeInViewport({ ratio: 1 });
             await expect(moreActions).toBeInViewport({ ratio: 1 });
-            await expect(submit).toHaveCount(0);
+            if (eligible) await expectSubmitBesideJoin();
+            else await expect(submit).toHaveCount(0);
+            await expectNoHorizontalOverflow(page);
+          }
+        }
+        if (surface === "app" && eligible) {
+          for (const width of [320, 375, 430]) {
+            await page.setViewportSize({ width, height: 900 });
+            await expectSubmitBesideJoin();
             await expectNoHorizontalOverflow(page);
           }
         }
@@ -4659,7 +4695,9 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
             `main-stage-leaderboard-${surface}-${eligible}.png`
           ),
         });
-        const actionScope = phone ? await openPhoneWaveActions(page) : page;
+        const actionScope = submissionInMenu
+          ? await openPhoneWaveActions(page)
+          : page;
         await findSubmission(actionScope).click();
         if (eligible) {
           await expect(

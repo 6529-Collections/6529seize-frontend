@@ -23,11 +23,8 @@ If the connected profile has a primary wallet, the form pre-fills:
 
 ## Entry Points
 
-- Start from memes submit controls:
-  - desktop memes header action (`Submit Work to The Memes`; urgent states can
-    show `Submit Meme`)
-  - mobile leaderboard header action (`Drop`)
-  - mobile chat floating submit button (`+`, top-right)
+- Start from the Main Stage submission button next to `Join` in the wave
+  header.
 - Complete `Agreement` and `Artwork`, then open `Additional Information`.
 - Open a submitted memes single-drop view to review rendered metadata sections.
 

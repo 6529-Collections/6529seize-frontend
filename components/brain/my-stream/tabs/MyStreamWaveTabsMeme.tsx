@@ -65,9 +65,10 @@ const MyStreamWaveTabsMeme: React.FC<MyStreamWaveTabsMemeProps> = ({
     setIsMemesModalOpen(true);
   };
 
-  const renderHeaderTrailingActions = ({
+  const renderSubmissionAction = ({
     isCondensed,
     isNarrow,
+    isPhoneWave,
     selectPhoneAction,
   }: MyStreamWaveTabsHeaderActionContext) =>
     isNarrow && hasSubmissionHelp ? null : (
@@ -78,7 +79,7 @@ const MyStreamWaveTabsMeme: React.FC<MyStreamWaveTabsMemeProps> = ({
             : handleMemesSubmit
         }
         wave={wave}
-        iconOnly={isCondensed}
+        compact={isCondensed || isPhoneWave}
         phoneMenu={selectPhoneAction !== undefined}
         onShowSubmissionHelp={
           selectPhoneAction
@@ -117,7 +118,12 @@ const MyStreamWaveTabsMeme: React.FC<MyStreamWaveTabsMemeProps> = ({
           headerActionsTooltipId={headerActionsTooltipId}
           headerClassName="tw-flex tw-items-center tw-justify-between tw-gap-x-2 tw-overflow-x-hidden tw-px-2 tw-py-3 md:tw-py-2.5 sm:tw-gap-x-4 sm:tw-px-4"
           actionsClassName="tw-flex tw-flex-shrink-0 tw-self-start tw-items-center tw-gap-x-2 tw-pt-0.5 md:tw-shrink-0"
-          renderTrailingActions={renderHeaderTrailingActions}
+          renderActionBesideJoin={
+            participation.canSubmitNow ? renderSubmissionAction : undefined
+          }
+          renderTrailingActions={
+            participation.canSubmitNow ? undefined : renderSubmissionAction
+          }
           renderOverflowMenuItems={renderHeaderOverflowMenuItems}
         />
         <div className="tw-flex tw-items-center tw-justify-between tw-gap-4 tw-border-x-0 tw-border-b tw-border-t-0 tw-border-solid tw-border-white/[0.06]">

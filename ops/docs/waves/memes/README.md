@@ -12,11 +12,8 @@ metadata shown on memes single-drop views after submit.
   expanded `Uncast Power` card or collapsed bolt-count pill
 - App/mobile `Waves` view footer quick-vote entry
 - Quick-vote dialog overlay
-- Desktop memes header action (non-compact header mode):
-  `Submit Work to The Memes` (label can vary with deadline state; compact
-  desktop widths can use shorter labels such as `Submit Work`)
-- Mobile leaderboard header action: `Drop`
-- Mobile chat view: floating submit button (`+`, top-right)
+- Main Stage submission button next to `Join` in Chat and Leaderboard, with
+  the compact `Submit Meme` label
 - Memes single-drop route: `/waves/{waveId}?drop={dropId}` with post-submit
   metadata sections
 - Memes wave `FAQ` tab and `/about/apply` checkpoint schedule
