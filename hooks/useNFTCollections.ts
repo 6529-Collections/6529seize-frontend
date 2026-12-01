@@ -2,6 +2,7 @@ import { apiUrl } from "@/services/api/api-endpoints";
 import type { DBResponse } from "@/entities/IDBResponse";
 import type { NFTLite } from "@/entities/INFT";
 import type { NextGenCollection } from "@/entities/INextgen";
+import type { ApiNextgenCollectionsPage } from "@/generated/models/ApiNextgenCollectionsPage";
 import { fetchAllPages, fetchUrl } from "@/services/6529api";
 import { commonApiFetch } from "@/services/api/common-api";
 import { toMemeLabNftLite } from "@/services/api/meme-lab-card";
@@ -89,12 +90,7 @@ export function useNFTCollections(initialCollections?: {
       return;
     }
 
-    commonApiFetch<{
-      count: number;
-      page: number;
-      next: unknown;
-      data: NextGenCollection[];
-    }>({
+    commonApiFetch<ApiNextgenCollectionsPage>({
       endpoint: `nextgen/collections`,
     })
       .then((response) => {

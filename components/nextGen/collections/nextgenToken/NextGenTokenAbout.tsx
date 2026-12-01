@@ -13,7 +13,7 @@ import EthereumIcon from "@/components/user/utils/icons/EthereumIcon";
 import UserCICAndLevel from "@/components/user/utils/UserCICAndLevel";
 import YouOwnNftBadge from "@/components/you-own-nft-badge/YouOwnNftBadge";
 import { ETHEREUM_ICON_TEXT } from "@/constants/constants";
-import type { DBResponse } from "@/entities/IDBResponse";
+import type { ApiNextgenTdhPage } from "@/generated/models/ApiNextgenTdhPage";
 import type { NextGenCollection, NextGenToken } from "@/entities/INextgen";
 import {
   areEqualAddresses,
@@ -74,11 +74,12 @@ export default function NextgenTokenAbout(props: Readonly<Props>) {
   });
 
   useEffect(() => {
-    commonApiFetch<DBResponse>({
+    commonApiFetch<ApiNextgenTdhPage>({
       endpoint: `nextgen/tdh?token_id=${props.token.id}`,
     }).then((result) => {
-      if (result.data.length === 1) {
-        setTdh(result.data[0].boosted_tdh);
+      const record = result.data.length === 1 ? result.data[0] : undefined;
+      if (record) {
+        setTdh(record.boosted_tdh);
       }
     });
   }, [props.token.owner, props.token.id]);
@@ -88,6 +89,17 @@ export default function NextgenTokenAbout(props: Readonly<Props>) {
       areEqualAddresses(w.wallet, props.token.owner)
     );
   }, [props.token.owner, connectedProfile?.wallets]);
+
+  const {
+    opensea_price: openSeaPrice,
+    opensea_royalty: openSeaRoyalty,
+    blur_price: blurPrice,
+    me_price: magicEdenPrice,
+    me_royalty: magicEdenRoyalty,
+  } = props.token;
+  const listedOnOpenSea = (openSeaPrice ?? 0) > 0;
+  const listedOnBlur = (blurPrice ?? 0) > 0;
+  const listedOnMagicEden = (magicEdenPrice ?? 0) > 0;
 
   const marketplaceLinkClassName =
     "tw-flex tw-min-w-0 tw-items-center tw-gap-2 tw-rounded-lg tw-border tw-border-solid tw-border-white/5 tw-bg-black/20 tw-px-3 tw-py-2.5 tw-text-white tw-no-underline tw-transition hover:tw-bg-white/5 hover:tw-text-white focus:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400";
@@ -103,7 +115,7 @@ export default function NextgenTokenAbout(props: Readonly<Props>) {
         </DetailRow>
         <DetailRow label="Contract Token ID">{props.token.id}</DetailRow>
         <DetailRow label="Minted">
-          {printMintDate(props.token.mint_date)}
+          {printMintDate(new Date(props.token.mint_date))}
         </DetailRow>
         <DetailRow label="Mint Price">
           {props.token.mint_price ? (
@@ -180,23 +192,21 @@ export default function NextgenTokenAbout(props: Readonly<Props>) {
                   width={24}
                   height={24}
                 />
-                {props.token.opensea_price > 0 ? (
+                {listedOnOpenSea ? (
                   <span className="tw-flex tw-items-center tw-gap-2">
                     <span className="tw-flex tw-items-center">
-                      {props.token.opensea_price}
+                      {openSeaPrice}
                       <span className="tw-flex tw-h-5 tw-w-5 tw-flex-none tw-items-center tw-justify-center tw-text-iron-50">
                         <EthereumIcon />
                       </span>
                     </span>
-                    {props.token.opensea_royalty > 0 && (
+                    {openSeaRoyalty !== null && openSeaRoyalty > 0 && (
                       <Image
                         unoptimized
                         width={30}
                         height={25}
-                        src={`/${getRoyaltyImage(
-                          props.token.opensea_royalty / 100
-                        )}`}
-                        alt={`${props.token.opensea_royalty}% royalty`}
+                        src={`/${getRoyaltyImage(openSeaRoyalty / 100)}`}
+                        alt={`${openSeaRoyalty}% royalty`}
                         className="tw-h-6 tw-w-auto"
                       />
                     )}
@@ -211,11 +221,11 @@ export default function NextgenTokenAbout(props: Readonly<Props>) {
                 className="!tw-bg-iron-900 !tw-px-2 !tw-py-1 !tw-text-white"
               >
                 OpenSea:{" "}
-                {props.token.opensea_price > 0
-                  ? `${props.token.opensea_price} ${ETHEREUM_ICON_TEXT}`
+                {listedOnOpenSea
+                  ? `${openSeaPrice} ${ETHEREUM_ICON_TEXT}`
                   : "Not Listed"}
-                {props.token.opensea_price > 0 && (
-                  <div>Royalties: {props.token.opensea_royalty}%</div>
+                {listedOnOpenSea && openSeaRoyalty !== null && (
+                  <div>Royalties: {openSeaRoyalty}%</div>
                 )}
               </Tooltip>
 
@@ -234,9 +244,9 @@ export default function NextgenTokenAbout(props: Readonly<Props>) {
                   width={24}
                   height={24}
                 />
-                {props.token.blur_price > 0 ? (
+                {listedOnBlur ? (
                   <span className="tw-flex tw-items-center">
-                    {props.token.blur_price}
+                    {blurPrice}
                     <span className="tw-flex tw-h-5 tw-w-5 tw-flex-none tw-items-center tw-justify-center tw-text-iron-50">
                       <EthereumIcon />
                     </span>
@@ -251,8 +261,8 @@ export default function NextgenTokenAbout(props: Readonly<Props>) {
                 className="!tw-bg-iron-900 !tw-px-2 !tw-py-1 !tw-text-white"
               >
                 Blur:{" "}
-                {props.token.blur_price > 0
-                  ? `${props.token.blur_price} ${ETHEREUM_ICON_TEXT}`
+                {listedOnBlur
+                  ? `${blurPrice} ${ETHEREUM_ICON_TEXT}`
                   : "Not Listed"}
               </Tooltip>
 
@@ -271,21 +281,21 @@ export default function NextgenTokenAbout(props: Readonly<Props>) {
                   width={24}
                   height={24}
                 />
-                {props.token.me_price > 0 ? (
+                {listedOnMagicEden ? (
                   <span className="tw-flex tw-items-center tw-gap-2">
                     <span className="tw-flex tw-items-center">
-                      {props.token.me_price}
+                      {magicEdenPrice}
                       <span className="tw-flex tw-h-5 tw-w-5 tw-flex-none tw-items-center tw-justify-center tw-text-iron-50">
                         <EthereumIcon />
                       </span>
                     </span>
-                    {props.token.me_royalty > 0 && (
+                    {magicEdenRoyalty !== null && magicEdenRoyalty > 0 && (
                       <Image
                         unoptimized
                         width={30}
                         height={25}
-                        src={`/${getRoyaltyImage(props.token.me_royalty / 100)}`}
-                        alt={`${props.token.me_royalty}% royalty`}
+                        src={`/${getRoyaltyImage(magicEdenRoyalty / 100)}`}
+                        alt={`${magicEdenRoyalty}% royalty`}
                         className="tw-h-6 tw-w-auto"
                       />
                     )}
@@ -300,11 +310,11 @@ export default function NextgenTokenAbout(props: Readonly<Props>) {
                 className="!tw-bg-iron-900 !tw-px-2 !tw-py-1 !tw-text-white"
               >
                 Magic Eden:{" "}
-                {props.token.me_price > 0
-                  ? `${props.token.me_price} ${ETHEREUM_ICON_TEXT}`
+                {listedOnMagicEden
+                  ? `${magicEdenPrice} ${ETHEREUM_ICON_TEXT}`
                   : "Not Listed"}
-                {props.token.me_price > 0 && (
-                  <div>Royalties: {props.token.me_royalty}%</div>
+                {listedOnMagicEden && magicEdenRoyalty !== null && (
+                  <div>Royalties: {magicEdenRoyalty}%</div>
                 )}
               </Tooltip>
             </div>
@@ -321,9 +331,13 @@ export default function NextgenTokenAbout(props: Readonly<Props>) {
           </Link>
         </DetailRow>
         <DetailRow label="Artist">
-          <Link href={`/${props.collection.artist_address}`}>
-            {props.collection.artist}
-          </Link>
+          {props.collection.artist_address ? (
+            <Link href={`/${props.collection.artist_address}`}>
+              {props.collection.artist}
+            </Link>
+          ) : (
+            props.collection.artist
+          )}
         </DetailRow>
         <DetailRow label="TDH">
           <span className="tw-flex tw-flex-wrap tw-gap-x-5 tw-gap-y-1">

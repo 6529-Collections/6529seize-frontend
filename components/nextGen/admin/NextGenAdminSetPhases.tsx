@@ -2,8 +2,8 @@
 
 import { useSeizeConnectContext } from "@/components/auth/SeizeConnectContext";
 import { NULL_MERKLE } from "@/constants/constants";
-import type { NextgenAllowlistCollection } from "@/entities/INextgen";
-import { NextgenAllowlistCollectionType } from "@/entities/INextgen";
+import type { ApiNextgenAllowlistPhase } from "@/generated/models/ApiNextgenAllowlistPhase";
+import { ApiNextgenAllowlistPhaseAlTypeEnum } from "@/generated/models/ApiNextgenAllowlistPhase";
 import { commonApiFetch } from "@/services/api/common-api";
 import { useEffect, useState } from "react";
 import { FunctionSelectors } from "../nextgen_contracts";
@@ -62,18 +62,18 @@ export default function NextGenAdminSetPhases(props: Readonly<Props>) {
   const [publicEndTime, setPublicEndTime] = useState("");
   const [onChainMerkleRoot, setOnChainMerkleRoot] = useState("");
   const [selectedAllowlist, setSelectedAllowlist] =
-    useState<NextgenAllowlistCollection>();
+    useState<ApiNextgenAllowlistPhase>();
 
   const [errors, setErrors] = useState<string[]>([]);
   const [loading, setLoading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
   const [availableAllowlistCollections, setAvailableAllowlistCollections] =
-    useState<NextgenAllowlistCollection[]>([]);
+    useState<ApiNextgenAllowlistPhase[]>([]);
 
   useEffect(() => {
     if (collectionID) {
-      commonApiFetch<NextgenAllowlistCollection[]>({
+      commonApiFetch<ApiNextgenAllowlistPhase[]>({
         endpoint: `nextgen/allowlist_phases/${collectionID}`,
       }).then((collections) => {
         setAvailableAllowlistCollections(collections);
@@ -208,7 +208,7 @@ export default function NextGenAdminSetPhases(props: Readonly<Props>) {
                     disabled
                     checked={
                       selectedAllowlist?.al_type ===
-                      NextgenAllowlistCollectionType.ALLOWLIST
+                      ApiNextgenAllowlistPhaseAlTypeEnum.Allowlist
                     }
                     type="radio"
                     label="Allowlist"
@@ -218,7 +218,7 @@ export default function NextGenAdminSetPhases(props: Readonly<Props>) {
                     disabled
                     checked={
                       selectedAllowlist?.al_type ===
-                      NextgenAllowlistCollectionType.EXTERNAL_BURN
+                      ApiNextgenAllowlistPhaseAlTypeEnum.ExternalBurn
                     }
                     type="radio"
                     label="Burn Allowlist"

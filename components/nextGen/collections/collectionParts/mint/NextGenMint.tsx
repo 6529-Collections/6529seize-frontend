@@ -13,7 +13,8 @@ import {
   NEXTGEN_CORE,
 } from "@/components/nextGen/nextgen_contracts";
 import type { CollectionWithMerkle } from "@/components/nextGen/nextgen_entities";
-import { AllowlistType, Status } from "@/components/nextGen/nextgen_entities";
+import { Status } from "@/components/nextGen/nextgen_entities";
+import { ApiNextgenMerkleRootAlTypeEnum } from "@/generated/models/ApiNextgenMerkleRoot";
 import {
   getStatusFromDates,
   useCollectionMintCount,
@@ -98,9 +99,11 @@ export default function NextGenMint(props: Readonly<Props>) {
 
   function getDelegationAddress() {
     if (collection && mintingDetails) {
-      if (collection.al_type === AllowlistType.ALLOWLIST) {
+      if (collection.al_type === ApiNextgenMerkleRootAlTypeEnum.Allowlist) {
         return mintingDetails.del_address;
-      } else if (collection.al_type === AllowlistType.EXTERNAL_BURN) {
+      } else if (
+        collection.al_type === ApiNextgenMerkleRootAlTypeEnum.ExternalBurn
+      ) {
         return collection.burn_collection;
       }
     }
@@ -315,8 +318,8 @@ export default function NextGenMint(props: Readonly<Props>) {
     void addressMintCountMintedPublicRead.refetch();
   }
 
-  function printMintWidget(type: AllowlistType) {
-    if (type === AllowlistType.ALLOWLIST) {
+  function printMintWidget(type: ApiNextgenMerkleRootAlTypeEnum) {
+    if (type === ApiNextgenMerkleRootAlTypeEnum.Allowlist) {
       return (
         <NextGenMintWidget
           collection={props.collection}
@@ -329,7 +332,10 @@ export default function NextGenMint(props: Readonly<Props>) {
           refreshMintCounts={refreshMintCounts}
         />
       );
-    } else if (collection && type == AllowlistType.EXTERNAL_BURN) {
+    } else if (
+      collection &&
+      type == ApiNextgenMerkleRootAlTypeEnum.ExternalBurn
+    ) {
       return (
         <NextGenMintBurnWidget
           collection={props.collection}
@@ -349,7 +355,7 @@ export default function NextGenMint(props: Readonly<Props>) {
 
   function printMintWidgetContent() {
     if (publicStatus === Status.LIVE) {
-      return printMintWidget(AllowlistType.ALLOWLIST);
+      return printMintWidget(ApiNextgenMerkleRootAlTypeEnum.Allowlist);
     }
     if (collectionLoaded) {
       if (collection) {

@@ -682,6 +682,40 @@ export * from '../models/ApiModerationCurrentState';
 export * from '../models/ApiModerationEvaluation';
 export * from '../models/ApiModerationReviewCase';
 export * from '../models/ApiModerationReviewCasePage';
+export * from '../models/ApiNextgenAllowlistEntry';
+export * from '../models/ApiNextgenAllowlistPage';
+export * from '../models/ApiNextgenAllowlistPhase';
+export * from '../models/ApiNextgenBurnProof';
+export * from '../models/ApiNextgenBurnProofMissing';
+export * from '../models/ApiNextgenBurnProofResponse';
+export * from '../models/ApiNextgenCollection';
+export * from '../models/ApiNextgenCollectionLog';
+export * from '../models/ApiNextgenCollectionLogsPage';
+export * from '../models/ApiNextgenCollectionOnlyLog';
+export * from '../models/ApiNextgenCollectionOnlyLogsPage';
+export * from '../models/ApiNextgenCollectionToken';
+export * from '../models/ApiNextgenCollectionTokensPage';
+export * from '../models/ApiNextgenCollectionTrait';
+export * from '../models/ApiNextgenCollectionsPage';
+export * from '../models/ApiNextgenFeaturedCollectionResponse';
+export * from '../models/ApiNextgenLog';
+export * from '../models/ApiNextgenMerkleNode';
+export * from '../models/ApiNextgenMerkleRoot';
+export * from '../models/ApiNextgenMerkleTree';
+export * from '../models/ApiNextgenNoFeaturedCollection';
+export * from '../models/ApiNextgenPageWithNextFlag';
+export * from '../models/ApiNextgenTdh';
+export * from '../models/ApiNextgenTdhPage';
+export * from '../models/ApiNextgenToken';
+export * from '../models/ApiNextgenTokenData';
+export * from '../models/ApiNextgenTokenGenerator';
+export * from '../models/ApiNextgenTokenTrait';
+export * from '../models/ApiNextgenTraitSet';
+export * from '../models/ApiNextgenTraitSetOwner';
+export * from '../models/ApiNextgenTraitSetValue';
+export * from '../models/ApiNextgenTraitSetsPage';
+export * from '../models/ApiNextgenTraitValueCount';
+export * from '../models/ApiNextgenWalletProof';
 export * from '../models/ApiNft';
 export * from '../models/ApiNftActivityEvent';
 export * from '../models/ApiNftActivityPage';
@@ -1746,6 +1780,40 @@ import { ApiModerationCurrentState, ApiModerationCurrentStateProfileStatusEnum  
 import { ApiModerationEvaluation    , ApiModerationEvaluationOutcomeEnum           } from '../models/ApiModerationEvaluation';
 import { ApiModerationReviewCase, ApiModerationReviewCaseCheckOutcomeEnum    , ApiModerationReviewCaseSubjectTypeEnum            } from '../models/ApiModerationReviewCase';
 import { ApiModerationReviewCasePage } from '../models/ApiModerationReviewCasePage';
+import { ApiNextgenAllowlistEntry } from '../models/ApiNextgenAllowlistEntry';
+import { ApiNextgenAllowlistPage   , ApiNextgenAllowlistPageNextEnum   } from '../models/ApiNextgenAllowlistPage';
+import { ApiNextgenAllowlistPhase    , ApiNextgenAllowlistPhaseAlTypeEnum      } from '../models/ApiNextgenAllowlistPhase';
+import { ApiNextgenBurnProof } from '../models/ApiNextgenBurnProof';
+import { ApiNextgenBurnProofMissing, ApiNextgenBurnProofMissingKeccakEnum  , ApiNextgenBurnProofMissingDataEnum    } from '../models/ApiNextgenBurnProofMissing';
+import { ApiNextgenBurnProofResponseClass } from '../models/ApiNextgenBurnProofResponse';
+import { ApiNextgenCollection } from '../models/ApiNextgenCollection';
+import { ApiNextgenCollectionLog } from '../models/ApiNextgenCollectionLog';
+import { ApiNextgenCollectionLogsPage   , ApiNextgenCollectionLogsPageNextEnum   } from '../models/ApiNextgenCollectionLogsPage';
+import { ApiNextgenCollectionOnlyLog, ApiNextgenCollectionOnlyLogTokenIdEnum            } from '../models/ApiNextgenCollectionOnlyLog';
+import { ApiNextgenCollectionOnlyLogsPage   , ApiNextgenCollectionOnlyLogsPageNextEnum   } from '../models/ApiNextgenCollectionOnlyLogsPage';
+import { ApiNextgenCollectionToken } from '../models/ApiNextgenCollectionToken';
+import { ApiNextgenCollectionTokensPage } from '../models/ApiNextgenCollectionTokensPage';
+import { ApiNextgenCollectionTrait } from '../models/ApiNextgenCollectionTrait';
+import { ApiNextgenCollectionsPage } from '../models/ApiNextgenCollectionsPage';
+import { ApiNextgenFeaturedCollectionResponseClass } from '../models/ApiNextgenFeaturedCollectionResponse';
+import { ApiNextgenLog } from '../models/ApiNextgenLog';
+import { ApiNextgenMerkleNode, ApiNextgenMerkleNodeTypeEnum    } from '../models/ApiNextgenMerkleNode';
+import { ApiNextgenMerkleRoot    , ApiNextgenMerkleRootAlTypeEnum              } from '../models/ApiNextgenMerkleRoot';
+import { ApiNextgenMerkleTree         , ApiNextgenMerkleTreeFillDefaultHashEnum   } from '../models/ApiNextgenMerkleTree';
+import { ApiNextgenNoFeaturedCollection, ApiNextgenNoFeaturedCollectionCountEnum  , ApiNextgenNoFeaturedCollectionPageEnum  , ApiNextgenNoFeaturedCollectionNextEnum    } from '../models/ApiNextgenNoFeaturedCollection';
+import { ApiNextgenPageWithNextFlag  , ApiNextgenPageWithNextFlagNextEnum   } from '../models/ApiNextgenPageWithNextFlag';
+import { ApiNextgenTdh } from '../models/ApiNextgenTdh';
+import { ApiNextgenTdhPage   , ApiNextgenTdhPageNextEnum   } from '../models/ApiNextgenTdhPage';
+import { ApiNextgenToken } from '../models/ApiNextgenToken';
+import { ApiNextgenTokenData } from '../models/ApiNextgenTokenData';
+import { ApiNextgenTokenGenerator } from '../models/ApiNextgenTokenGenerator';
+import { ApiNextgenTokenTrait } from '../models/ApiNextgenTokenTrait';
+import { ApiNextgenTraitSet } from '../models/ApiNextgenTraitSet';
+import { ApiNextgenTraitSetOwner } from '../models/ApiNextgenTraitSetOwner';
+import { ApiNextgenTraitSetValue } from '../models/ApiNextgenTraitSetValue';
+import { ApiNextgenTraitSetsPage } from '../models/ApiNextgenTraitSetsPage';
+import { ApiNextgenTraitValueCount } from '../models/ApiNextgenTraitValueCount';
+import { ApiNextgenWalletProof } from '../models/ApiNextgenWalletProof';
 import { ApiNft      , ApiNftTokenTypeEnum                               } from '../models/ApiNft';
 import { ApiNftActivityEvent , ApiNftActivityEventKindEnum                   } from '../models/ApiNftActivityEvent';
 import { ApiNftActivityPage } from '../models/ApiNftActivityPage';
@@ -2349,6 +2417,26 @@ let enumsMap: Set<string> = new Set<string>([
     "ApiModerationEvaluationOutcomeEnum",
     "ApiModerationReviewCaseCheckOutcomeEnum",
     "ApiModerationReviewCaseSubjectTypeEnum",
+    "ApiNextgenAllowlistPageNextEnum",
+    "ApiNextgenAllowlistPhaseAlTypeEnum",
+    "ApiNextgenBurnProofMissingKeccakEnum",
+    "ApiNextgenBurnProofMissingDataEnum",
+    "ApiNextgenBurnProofResponseKeccakEnum",
+    "ApiNextgenBurnProofResponseDataEnum",
+    "ApiNextgenCollectionLogsPageNextEnum",
+    "ApiNextgenCollectionOnlyLogTokenIdEnum",
+    "ApiNextgenCollectionOnlyLogsPageNextEnum",
+    "ApiNextgenFeaturedCollectionResponseCountEnum",
+    "ApiNextgenFeaturedCollectionResponsePageEnum",
+    "ApiNextgenFeaturedCollectionResponseNextEnum",
+    "ApiNextgenMerkleNodeTypeEnum",
+    "ApiNextgenMerkleRootAlTypeEnum",
+    "ApiNextgenMerkleTreeFillDefaultHashEnum",
+    "ApiNextgenNoFeaturedCollectionCountEnum",
+    "ApiNextgenNoFeaturedCollectionPageEnum",
+    "ApiNextgenNoFeaturedCollectionNextEnum",
+    "ApiNextgenPageWithNextFlagNextEnum",
+    "ApiNextgenTdhPageNextEnum",
     "ApiNftTokenTypeEnum",
     "ApiNftActivityEventKindEnum",
     "ApiNftLinkMediaPreviewStatusEnum",
@@ -3082,6 +3170,40 @@ let typeMap: {[index: string]: any} = {
     "ApiModerationEvaluation": ApiModerationEvaluation,
     "ApiModerationReviewCase": ApiModerationReviewCase,
     "ApiModerationReviewCasePage": ApiModerationReviewCasePage,
+    "ApiNextgenAllowlistEntry": ApiNextgenAllowlistEntry,
+    "ApiNextgenAllowlistPage": ApiNextgenAllowlistPage,
+    "ApiNextgenAllowlistPhase": ApiNextgenAllowlistPhase,
+    "ApiNextgenBurnProof": ApiNextgenBurnProof,
+    "ApiNextgenBurnProofMissing": ApiNextgenBurnProofMissing,
+    "ApiNextgenBurnProofResponse": ApiNextgenBurnProofResponseClass,
+    "ApiNextgenCollection": ApiNextgenCollection,
+    "ApiNextgenCollectionLog": ApiNextgenCollectionLog,
+    "ApiNextgenCollectionLogsPage": ApiNextgenCollectionLogsPage,
+    "ApiNextgenCollectionOnlyLog": ApiNextgenCollectionOnlyLog,
+    "ApiNextgenCollectionOnlyLogsPage": ApiNextgenCollectionOnlyLogsPage,
+    "ApiNextgenCollectionToken": ApiNextgenCollectionToken,
+    "ApiNextgenCollectionTokensPage": ApiNextgenCollectionTokensPage,
+    "ApiNextgenCollectionTrait": ApiNextgenCollectionTrait,
+    "ApiNextgenCollectionsPage": ApiNextgenCollectionsPage,
+    "ApiNextgenFeaturedCollectionResponse": ApiNextgenFeaturedCollectionResponseClass,
+    "ApiNextgenLog": ApiNextgenLog,
+    "ApiNextgenMerkleNode": ApiNextgenMerkleNode,
+    "ApiNextgenMerkleRoot": ApiNextgenMerkleRoot,
+    "ApiNextgenMerkleTree": ApiNextgenMerkleTree,
+    "ApiNextgenNoFeaturedCollection": ApiNextgenNoFeaturedCollection,
+    "ApiNextgenPageWithNextFlag": ApiNextgenPageWithNextFlag,
+    "ApiNextgenTdh": ApiNextgenTdh,
+    "ApiNextgenTdhPage": ApiNextgenTdhPage,
+    "ApiNextgenToken": ApiNextgenToken,
+    "ApiNextgenTokenData": ApiNextgenTokenData,
+    "ApiNextgenTokenGenerator": ApiNextgenTokenGenerator,
+    "ApiNextgenTokenTrait": ApiNextgenTokenTrait,
+    "ApiNextgenTraitSet": ApiNextgenTraitSet,
+    "ApiNextgenTraitSetOwner": ApiNextgenTraitSetOwner,
+    "ApiNextgenTraitSetValue": ApiNextgenTraitSetValue,
+    "ApiNextgenTraitSetsPage": ApiNextgenTraitSetsPage,
+    "ApiNextgenTraitValueCount": ApiNextgenTraitValueCount,
+    "ApiNextgenWalletProof": ApiNextgenWalletProof,
     "ApiNft": ApiNft,
     "ApiNftActivityEvent": ApiNftActivityEvent,
     "ApiNftActivityPage": ApiNftActivityPage,

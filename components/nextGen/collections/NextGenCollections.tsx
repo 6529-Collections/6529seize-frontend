@@ -3,7 +3,7 @@
 import Pagination from "@/components/pagination/Pagination";
 import CommonDropdown from "@/components/utils/select/dropdown/CommonDropdown";
 import { apiUrl } from "@/services/api/api-endpoints";
-import type { DBResponse } from "@/entities/IDBResponse";
+import type { ApiNextgenCollectionsPage } from "@/generated/models/ApiNextgenCollectionsPage";
 import type { NextGenCollection } from "@/entities/INextgen";
 import { fetchUrl } from "@/services/6529api";
 import { useEffect, useState } from "react";
@@ -54,7 +54,7 @@ export default function NextGenCollections() {
       `/api/nextgen/collections?page_size=${PAGE_SIZE}&page=${page}${statusFilter}`
     );
 
-    void fetchUrl<DBResponse<NextGenCollection>>(url)
+    void fetchUrl<ApiNextgenCollectionsPage>(url)
       .then((response) => {
         if (cancelled) {
           return;

@@ -5,11 +5,10 @@ import DropdownToolbar from "@/components/utils/select/dropdown/DropdownToolbar"
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import type {
-  NextGenCollection,
-  NextgenAllowlist,
-  NextgenAllowlistCollection,
-} from "@/entities/INextgen";
+import type { NextGenCollection } from "@/entities/INextgen";
+import type { ApiNextgenAllowlistEntry } from "@/generated/models/ApiNextgenAllowlistEntry";
+import type { ApiNextgenAllowlistPage } from "@/generated/models/ApiNextgenAllowlistPage";
+import type { ApiNextgenAllowlistPhase } from "@/generated/models/ApiNextgenAllowlistPhase";
 import { areEqualAddresses } from "@/helpers/Helpers";
 import { Time } from "@/helpers/time";
 import { commonApiFetch } from "@/services/api/common-api";
@@ -35,13 +34,13 @@ const PAGE_SIZE = 100;
 
 export default function NextgenCollectionMintingPlan(props: Readonly<Props>) {
   const [phasesSet, setPhasesSet] = useState(false);
-  const [phases, setPhases] = useState<NextgenAllowlistCollection[]>([]);
+  const [phases, setPhases] = useState<ApiNextgenAllowlistPhase[]>([]);
 
   const [selectedPhase, setSelectedPhase] =
-    useState<NextgenAllowlistCollection>();
+    useState<ApiNextgenAllowlistPhase>();
 
   const allowlistScrollTarget = useRef<HTMLElement>(null);
-  const [allowlist, setAllowlist] = useState<NextgenAllowlist[]>([]);
+  const [allowlist, setAllowlist] = useState<ApiNextgenAllowlistEntry[]>([]);
   const [page, setPage] = useState(1);
   const [totalResults, setTotalResults] = useState(0);
   const [allowlistLoaded, setAllowlistLoaded] = useState(false);
@@ -49,21 +48,19 @@ export default function NextgenCollectionMintingPlan(props: Readonly<Props>) {
   const [showSearchModal, setShowSearchModal] = useState(false);
   const [searchWallets, setSearchWallets] = useState<string[]>([]);
 
-  function adjustSpots(address: string, keccak: string) {
+  function adjustSpots(address: string | null, keccak: string | null) {
     const addressEntries = allowlist.filter((al) =>
       areEqualAddresses(al.address, address)
     );
     const index = addressEntries.findIndex((al) => al.keccak === keccak);
-    let returnSpots = addressEntries[index]?.spots;
-    if (index > 0) {
-      returnSpots =
-        addressEntries[index]?.spots! - addressEntries[index - 1]?.spots!;
-    }
-    return returnSpots;
+    const spots = addressEntries[index]?.spots;
+    return index > 0 && spots != null
+      ? spots - (addressEntries[index - 1]?.spots ?? 0)
+      : spots;
   }
 
   useEffect(() => {
-    commonApiFetch<NextgenAllowlistCollection[]>({
+    commonApiFetch<ApiNextgenAllowlistPhase[]>({
       endpoint: `nextgen/allowlist_phases/${props.collection.id}?page_size=250`,
     }).then((collections) => {
       setPhases(collections.toSorted((a, b) => a.start_time - b.start_time));
@@ -77,12 +74,7 @@ export default function NextgenCollectionMintingPlan(props: Readonly<Props>) {
     if (searchWallets.length > 0) {
       filters.push(`&address=${searchWallets.join(",")}`);
     }
-    commonApiFetch<{
-      count: number;
-      page: number;
-      next: unknown;
-      data: NextgenAllowlist[];
-    }>({
+    commonApiFetch<ApiNextgenAllowlistPage>({
       endpoint: `nextgen/${props.collection.id}/allowlist_merkle/${
         selectedPhase?.merkle_root ?? ""
       }?page_size=${PAGE_SIZE}&page=${mypage}${filters}`,
@@ -278,15 +270,17 @@ export default function NextgenCollectionMintingPlan(props: Readonly<Props>) {
                     className="tw-border-0 tw-border-b tw-border-solid tw-border-white/5 last:tw-border-b-0 hover:tw-bg-white/[0.03]"
                   >
                     <td className="tw-px-4 tw-py-3">
-                      <Link
-                        href={`/${al.address}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="tw-no-underline hover:tw-underline"
-                      >
-                        {al.wallet_display && `${al.wallet_display} - `}
-                        {al.address}
-                      </Link>
+                      {al.address && (
+                        <Link
+                          href={`/${al.address}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="tw-no-underline hover:tw-underline"
+                        >
+                          {al.wallet_display && `${al.wallet_display} - `}
+                          {al.address}
+                        </Link>
+                      )}
                     </td>
                     <td className="tw-px-4 tw-py-3 tw-text-center">
                       {al.phase}
@@ -296,7 +290,9 @@ export default function NextgenCollectionMintingPlan(props: Readonly<Props>) {
                     </td>
                     <td className="tw-px-4 tw-py-3">
                       <div className="tw-flex tw-justify-center">
-                        {getJsonData(al.keccak, al.info)}
+                        {al.keccak !== null &&
+                          al.info !== null &&
+                          getJsonData(al.keccak, al.info)}
                       </div>
                     </td>
                   </tr>
