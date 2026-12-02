@@ -27,5 +27,10 @@
   "memes.entryEdit.error.notAccepting": "This decision isn't taking entries right now, so this submission can't be edited.",
   "memes.entryEdit.error.decisionPending": "This decision's results are being finalized. Try again in a moment.",
   "memes.entryEdit.error.rulesChanged": "This decision's rules changed. Reload the page and try again.",
-  "memes.entryEdit.error.artworkLocked": "A collaborator has accepted this artwork, so it can't be changed. Resubmit to replace it."
+  "memes.entryEdit.error.artworkLocked": "A collaborator has accepted this artwork, so it can't be changed. Resubmit to replace it.",
+  "memes.entryEdit.error.signatureRequired": "An edit must be signed with your wallet. Save again and approve the signature.",
+  "memes.entryEdit.error.signatureWalletRequired": "Sign in with your wallet to sign this edit.",
+  "memes.entryEdit.error.signatureInvalid": "The signature didn't match this edit. Save again to sign it.",
+  "memes.entryEdit.error.signatureExpired": "The signature expired, or your device clock is off. Check your clock, then save again.",
+  "memes.entryEdit.error.signatureReused": "That signature was already used. Save again to sign a new one."
 }

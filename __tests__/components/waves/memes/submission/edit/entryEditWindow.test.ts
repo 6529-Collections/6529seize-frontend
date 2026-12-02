@@ -72,6 +72,26 @@ describe("entry edit window", () => {
         "MEME_COLLABORATION_ARTWORK_LOCKED",
         "memes.entryEdit.error.artworkLocked",
       ],
+      [
+        "COMPETITION_SIGNATURE_REQUIRED",
+        "memes.entryEdit.error.signatureRequired",
+      ],
+      [
+        "COMPETITION_SIGNATURE_WALLET_REQUIRED",
+        "memes.entryEdit.error.signatureWalletRequired",
+      ],
+      [
+        "COMPETITION_SIGNATURE_INVALID",
+        "memes.entryEdit.error.signatureInvalid",
+      ],
+      [
+        "COMPETITION_SIGNATURE_EXPIRED",
+        "memes.entryEdit.error.signatureExpired",
+      ],
+      [
+        "COMPETITION_SIGNATURE_NONCE_USED",
+        "memes.entryEdit.error.signatureReused",
+      ],
     ])
       expect(getEntryEditErrorMessageKey(structuredError(code!))).toBe(key);
   });
