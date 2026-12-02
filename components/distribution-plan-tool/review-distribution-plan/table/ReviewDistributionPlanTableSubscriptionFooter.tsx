@@ -567,6 +567,17 @@ export function ReviewDistributionPlanTableSubscriptionFooter({
         plan={planId}
         phaseIds={phaseInputs.phaseIds}
         phaseIssues={phaseInputs}
+        manualAction={
+          canChooseMode && !showManual ? (
+            <Button
+              variant="secondary"
+              disabled={isResetting}
+              onClick={onChooseManual}
+            >
+              {t(locale, "dropForge.prepareManually")}
+            </Button>
+          ) : undefined
+        }
         onStarted={preparation.refresh}
         disabled={isResetting || isFinalizing}
         onCompleted={() => {
@@ -634,17 +645,6 @@ export function ReviewDistributionPlanTableSubscriptionFooter({
       }
       onDownloadAirdrops={(phase) =>
         handleDownloadAirdrops(contract, confirmedTokenId, phase)
-      }
-      preparationChoice={
-        canChooseMode && !showManual ? (
-          <Button
-            variant="secondary"
-            disabled={isResetting}
-            onClick={onChooseManual}
-          >
-            {t(locale, "dropForge.prepareManually")}
-          </Button>
-        ) : undefined
       }
       processingControl={processingControl}
       preparationStatus={getPreparationStatus(

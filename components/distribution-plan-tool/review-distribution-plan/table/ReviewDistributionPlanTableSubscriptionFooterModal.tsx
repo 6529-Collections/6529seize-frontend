@@ -207,7 +207,7 @@ export function ReviewDistributionPlanTableSubscriptionFooterModal({
           />
         )}
         <div className="tw-pointer-events-none tw-fixed tw-inset-0 tw-z-10 tw-overflow-y-auto">
-          <div className="tw-flex tw-min-h-full tw-items-start tw-justify-center tw-px-3 tw-py-7 sm:tw-p-6">
+          <div className="tw-flex tw-min-h-full tw-items-center tw-justify-center tw-px-3 tw-py-7 sm:tw-p-6">
             <dialog
               ref={modalRef}
               open

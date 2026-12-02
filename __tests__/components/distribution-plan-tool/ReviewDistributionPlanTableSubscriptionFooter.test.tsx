@@ -3,7 +3,7 @@ import { DistributionPlanToolContext } from "@/components/distribution-plan-tool
 import { ReviewDistributionPlanTableSubscriptionFooter } from "@/components/distribution-plan-tool/review-distribution-plan/table/ReviewDistributionPlanTableSubscriptionFooter";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { useMemo, useState } from "react";
+import { type ReactElement, useMemo, useState } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   getMemesMintingAirdrops,
@@ -36,7 +36,12 @@ jest.mock(
   "@/components/distribution-plan-tool/review-distribution-plan/ProcessAndFinalize",
   () => ({
     __esModule: true,
-    default: () => <button>Process and Finalize</button>,
+    default: ({ manualAction }: { manualAction?: ReactElement }) => (
+      <>
+        {manualAction}
+        <button>Process and Finalize</button>
+      </>
+    ),
   })
 );
 
