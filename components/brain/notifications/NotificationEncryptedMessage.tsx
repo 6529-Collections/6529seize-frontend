@@ -39,7 +39,7 @@ export default function NotificationEncryptedMessage({
   const avatar = (
     <ProfileAvatar
       pfpUrl={sender?.pfp}
-      size={ProfileBadgeSize.COMPACT}
+      size={ProfileBadgeSize.MEDIUM}
       alt=""
       fallbackContent={
         <LockClosedIcon
@@ -52,11 +52,11 @@ export default function NotificationEncryptedMessage({
 
   return (
     <article
-      className={
+      className={`tw-relative tw-min-h-16 tw-py-3 tw-pl-[4.25rem] tw-pr-4 ${
         onOpen
-          ? "tw-relative tw-rounded-lg tw-px-4 tw-py-3 desktop-hover:hover:tw-bg-iron-800"
-          : "tw-relative tw-rounded-xl tw-border tw-border-solid tw-border-iron-800 tw-bg-iron-950 tw-px-4 tw-py-3 desktop-hover:hover:tw-bg-iron-900"
-      }
+          ? "tw-rounded-lg desktop-hover:hover:tw-bg-iron-800"
+          : "tw-rounded-xl tw-border tw-border-solid tw-border-iron-800 tw-bg-iron-950 desktop-hover:hover:tw-bg-iron-900"
+      }`}
     >
       <div className="tw-flex tw-min-w-0 tw-items-center tw-gap-2 tw-text-sm tw-leading-5">
         {sender?.handle ? (
@@ -64,9 +64,12 @@ export default function NotificationEncryptedMessage({
             <Link
               href={`/${encodeURIComponent(sender.handle)}`}
               prefetch={false}
-              className="tw-relative tw-z-10 tw-inline-flex tw-min-w-0 tw-items-center tw-gap-2 tw-rounded-sm tw-font-semibold tw-text-iron-50 tw-no-underline tw-underline-offset-4 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400 desktop-hover:hover:tw-underline"
+              className="tw-relative tw-z-10 tw-inline-flex tw-min-w-0 tw-items-center tw-rounded-sm tw-font-semibold tw-text-iron-50 tw-no-underline tw-underline-offset-4 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400 desktop-hover:hover:tw-underline"
             >
-              {avatar}
+              {/* The avatar stays part of the sender link in the left column. */}
+              <div className="tw-absolute tw-right-full tw-top-0 tw-pr-3">
+                {avatar}
+              </div>
               <ProfileNameWithAiMarker
                 classification={sender.classification}
                 className="tw-min-w-0 tw-truncate"
@@ -97,7 +100,7 @@ export default function NotificationEncryptedMessage({
           </>
         ) : (
           <>
-            {avatar}
+            <div className="tw-absolute tw-left-4 tw-top-3">{avatar}</div>
             <span className="tw-min-w-0 tw-break-words tw-font-semibold tw-text-iron-50">
               {newMessageLabel}
             </span>
@@ -114,12 +117,12 @@ export default function NotificationEncryptedMessage({
         href={getInboxDestination(notification, "")}
         prefetch={false}
         {...(onOpen && { onClick: onOpen })}
-        className={`tw-ml-10 tw-flex tw-items-start tw-gap-1.5 tw-break-words tw-text-sm tw-leading-5 tw-no-underline after:tw-absolute after:tw-inset-0 after:tw-rounded-xl focus-visible:tw-outline-none focus-visible:after:tw-ring-2 focus-visible:after:tw-ring-inset focus-visible:after:tw-ring-primary-400 desktop-hover:hover:tw-underline ${preview ? "tw-text-iron-200" : "tw-text-primary-300"}`}
+        className={`tw-flex tw-items-start tw-gap-1.5 tw-break-words tw-text-sm tw-leading-5 tw-no-underline after:tw-absolute after:tw-inset-0 after:tw-rounded-xl focus-visible:tw-outline-none focus-visible:after:tw-ring-2 focus-visible:after:tw-ring-inset focus-visible:after:tw-ring-primary-400 desktop-hover:hover:tw-underline ${preview ? "tw-text-iron-200" : "tw-text-primary-300"}`}
       >
         {sender && (
           <LockClosedIcon
             aria-hidden="true"
-            className="tw-mt-0.5 tw-size-4 tw-shrink-0 tw-text-iron-400"
+            className="tw-mt-0.5 tw-size-4 tw-shrink-0 -tw-translate-x-[2.5px] tw-text-iron-400"
           />
         )}
         <div className="tw-line-clamp-2 tw-max-h-10 tw-min-w-0 tw-overflow-hidden">
