@@ -65,28 +65,3 @@ export interface TDHCalc {
   date: Date;
   block: number;
 }
-
-export interface GlobalTDHHistory extends TDHCalc {
-  created_tdh: number;
-  destroyed_tdh: number;
-  net_tdh: number;
-  created_boosted_tdh: number;
-  destroyed_boosted_tdh: number;
-  net_boosted_tdh: number;
-  created_tdh__raw: number;
-  destroyed_tdh__raw: number;
-  net_tdh__raw: number;
-  memes_balance: number;
-  gradients_balance: number;
-  total_boosted_tdh: number;
-  total_tdh: number;
-  total_tdh__raw: number;
-  gradients_boosted_tdh: number;
-  gradients_tdh: number;
-  gradients_tdh__raw: number;
-  memes_boosted_tdh: number;
-  memes_tdh: number;
-  memes_tdh__raw: number;
-  total_consolidated_wallets: number;
-  total_wallets: number;
-}

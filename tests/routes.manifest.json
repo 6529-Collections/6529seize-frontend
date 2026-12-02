@@ -1927,6 +1927,14 @@
       "classification": "exempt",
       "exemptReason": "Unlinked noindex tool for signers of the Sepolia test provenance registries' owner Safe; covered by the manual provenance-governance pack and Jest, not route sampling."
     },
+    "/provenance/terms/[[...path]]": {
+      "classification": "fixture",
+      "family": "museum-publication",
+      "fixture": {
+        "staging": "/provenance/terms/core.md",
+        "production": "/provenance/terms/core.md"
+      }
+    },
     "/rememes": {
       "classification": "crawlable",
       "family": "collections"

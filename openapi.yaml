@@ -22376,6 +22376,42 @@ paths:
                 format: binary
         "400":
           description: Unsupported sort field or TDH view
+  /tdh_global_history:
+    get:
+      tags:
+        - TDH
+      summary: Get network-wide TDH history
+      description: Returns daily network TDH snapshots ordered by date, newest first.
+      operationId: getGlobalTdhHistory
+      security: []
+      parameters:
+        - name: page_size
+          in: query
+          description: >-
+            Rows per page. Defaults to 250 when omitted or invalid. Integer
+            values outside the supported range are clamped to 1 through 250.
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 250
+            default: 250
+        - name: page
+          in: query
+          description: >-
+            One-based page number. Omitted, invalid, or non-positive values use
+            the first page. Integer values above 1000000 are clamped to 1000000.
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 1000000
+            default: 1
+      responses:
+        "200":
+          description: A page of daily TDH snapshots
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiGlobalTdhHistoryPage"
   /tdh/rules:
     get:
       tags:
@@ -39780,6 +39816,127 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/ApiGlobalRepCategoryWave"
+    ApiGlobalTdhHistory:
+      type: object
+      required:
+        - date
+        - block
+        - created_tdh
+        - destroyed_tdh
+        - net_tdh
+        - created_boosted_tdh
+        - destroyed_boosted_tdh
+        - net_boosted_tdh
+        - created_tdh__raw
+        - destroyed_tdh__raw
+        - net_tdh__raw
+        - created_balance
+        - destroyed_balance
+        - net_balance
+        - memes_balance
+        - gradients_balance
+        - nextgen_balance
+        - total_boosted_tdh
+        - total_tdh
+        - total_tdh__raw
+        - gradients_boosted_tdh
+        - gradients_tdh
+        - gradients_tdh__raw
+        - memes_boosted_tdh
+        - memes_tdh
+        - memes_tdh__raw
+        - total_consolidated_wallets
+        - total_wallets
+      properties:
+        date:
+          type: string
+          format: date
+          description: UTC snapshot date in YYYY-MM-DD format.
+          example: "2026-01-01"
+        block:
+          type: integer
+          description: Ethereum block number used for the snapshot.
+        created_tdh:
+          type: integer
+          format: int64
+        destroyed_tdh:
+          type: integer
+          format: int64
+        net_tdh:
+          type: integer
+          format: int64
+        created_boosted_tdh:
+          type: integer
+          format: int64
+        destroyed_boosted_tdh:
+          type: integer
+          format: int64
+        net_boosted_tdh:
+          type: integer
+          format: int64
+        created_tdh__raw:
+          type: integer
+          format: int64
+        destroyed_tdh__raw:
+          type: integer
+          format: int64
+        net_tdh__raw:
+          type: integer
+          format: int64
+        created_balance:
+          type: integer
+        destroyed_balance:
+          type: integer
+        net_balance:
+          type: integer
+        memes_balance:
+          type: integer
+        gradients_balance:
+          type: integer
+        nextgen_balance:
+          type: integer
+        total_boosted_tdh:
+          type: integer
+          format: int64
+        total_tdh:
+          type: integer
+          format: int64
+        total_tdh__raw:
+          type: integer
+          format: int64
+        gradients_boosted_tdh:
+          type: integer
+          format: int64
+        gradients_tdh:
+          type: integer
+          format: int64
+        gradients_tdh__raw:
+          type: integer
+          format: int64
+        memes_boosted_tdh:
+          type: integer
+          format: int64
+        memes_tdh:
+          type: integer
+          format: int64
+        memes_tdh__raw:
+          type: integer
+          format: int64
+        total_consolidated_wallets:
+          type: integer
+        total_wallets:
+          type: integer
+    ApiGlobalTdhHistoryPage:
+      type: object
+      required:
+        - data
+      allOf:
+        - $ref: "#/components/schemas/ApiPageWithNextUriBase"
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/ApiGlobalTdhHistory"
     ApiGradient:
       type: object
       required:
