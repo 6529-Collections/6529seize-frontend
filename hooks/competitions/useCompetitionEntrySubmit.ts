@@ -12,6 +12,7 @@ import {
   createCompetitionEntry,
   invalidateCompetition,
   updateCompetitionEntryContent,
+  type CompetitionIdentity,
 } from "@/services/api/competitions-api";
 import { fetchDropV2ById } from "@/services/api/wave-drops-v2-api";
 import {
@@ -23,6 +24,21 @@ import {
 export interface CompetitionEntryEditTarget {
   readonly entryId: string;
   readonly dropId: string;
+}
+
+/** Creates the entry, or with a target sends the edit, which is always signed. */
+function sendCompetitionEntry(
+  identity: CompetitionIdentity,
+  request: ApiCreateCompetitionEntryRequest,
+  target: CompetitionEntryEditTarget | undefined
+) {
+  if (!target) return createCompetitionEntry(identity, request);
+  const { signature } = request;
+  if (!signature) throw new Error("An edit must be signed");
+  return updateCompetitionEntryContent(identity, target.entryId, {
+    ...request,
+    signature,
+  });
 }
 
 /**
@@ -83,13 +99,11 @@ export function useCompetitionEntrySubmit(competition: ApiCompetition | null) {
     };
     let accepted = false;
     try {
-      const entry = target
-        ? await updateCompetitionEntryContent(
-            identity,
-            target.entryId,
-            pending.current.request
-          )
-        : await createCompetitionEntry(identity, pending.current.request);
+      const entry = await sendCompetitionEntry(
+        identity,
+        pending.current.request,
+        target
+      );
       accepted = true;
       const saved = await fetchDropV2ById(entry.drop_id, undefined, {
         includeFullMetadata: true,

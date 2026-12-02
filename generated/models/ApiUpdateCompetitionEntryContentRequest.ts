@@ -22,7 +22,7 @@ export class ApiUpdateCompetitionEntryContentRequest {
     'idempotency_key': string;
     'config_version': number;
     'drop': ApiCreateDropRequest;
-    'signature'?: ApiCompetitionSignature;
+    'signature': ApiCompetitionSignature;
 
     static readonly discriminator: string | undefined = undefined;
 
