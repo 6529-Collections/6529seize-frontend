@@ -5,7 +5,8 @@ import {
   MEMES_CONTRACT,
 } from "@/constants/constants";
 import { publicEnv } from "@/config/env";
-import type { BaseNFT, NFT, Rememe } from "@/entities/INFT";
+import type { BaseNFT, NFT } from "@/entities/INFT";
+import type { Rememe } from "@/services/api/rememes";
 import type {
   NextGenCollection,
   NextGenToken,

@@ -14,8 +14,7 @@ import {
   OPENSEA_STORE_FRONT_CONTRACT,
 } from "@/constants/constants";
 import { useTitle } from "@/contexts/TitleContext";
-import type { DBResponse } from "@/entities/IDBResponse";
-import type { IAttribute, NFT, Rememe } from "@/entities/INFT";
+import type { IAttribute, NFT } from "@/entities/INFT";
 import {
   areEqualAddresses,
   isIPFS,
@@ -27,6 +26,7 @@ import { formatInteger } from "@/i18n/format";
 import { DEFAULT_LOCALE, type SupportedLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import { fetchAllPages, fetchUrl } from "@/services/6529api";
+import type { Rememe, RememesPage } from "@/services/api/rememes";
 import { ArrowLeftIcon } from "@heroicons/react/20/solid";
 import {
   CodeBracketSquareIcon,
@@ -97,7 +97,7 @@ export default function RememePage(props: Readonly<Props>) {
           contract: props.contract,
           id: props.id,
         });
-        const response = await fetchUrl<DBResponse<Rememe>>(
+        const response = await fetchUrl<RememesPage>(
           apiUrl(`/api/rememes?${query}`),
           { signal: abortController.signal }
         );
@@ -297,7 +297,7 @@ export default function RememePage(props: Readonly<Props>) {
                     <span>{getRememeCollectionName(rememe)}</span>
                   </RememeExternalLink>
                 </div>
-                {rememe.contract_opensea_data.externalUrl && (
+                {rememe.contract_opensea_data?.externalUrl && (
                   <div className="-tw-ml-0.5 tw-flex tw-min-w-0">
                     <RememeExternalLink
                       href={rememe.contract_opensea_data.externalUrl}
@@ -314,7 +314,7 @@ export default function RememePage(props: Readonly<Props>) {
                     </RememeExternalLink>
                   </div>
                 )}
-                {rememe.contract_opensea_data.twitterUsername && (
+                {rememe.contract_opensea_data?.twitterUsername && (
                   <div className="tw-flex tw-min-w-0">
                     <RememeExternalLink
                       href={`https://x.com/${rememe.contract_opensea_data.twitterUsername}`}
@@ -401,7 +401,7 @@ export default function RememePage(props: Readonly<Props>) {
         </div>
         <div className="tw-mt-5 tw-flex tw-flex-wrap tw-items-center tw-gap-3">
           {rememe.replicas
-            .filter((rep) => Number(rep) !== Number.parseInt(rememe.id, 10))
+            .filter((rep) => rep !== rememe.id)
             .map((rep) => (
               <Link
                 href={getRememeDetailHref({

@@ -20986,6 +20986,149 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiAvailableRatingCredit"
+  /rememes:
+    get:
+      tags:
+        - ReMemes
+      summary: List ReMemes
+      description: >-
+        Returns a paginated list of registered ReMemes. Browse results show one
+        representative per group sharing the same contract, image, Meme
+        references, and token type. Pass both contract and id to look up a
+        specific token, including a replica. The response is still a page and
+        has an empty data array if the token is unknown.
+      operationId: getRememes
+      security: []
+      parameters:
+        - name: meme_id
+          in: query
+          description: >-
+            Comma-separated list of up to 50 non-negative decimal Meme IDs. Each
+            ID can have up to 15 significant digits. Leading zeros are accepted.
+            A result must reference all requested Memes. An empty value leaves
+            the results unfiltered by Meme.
+          schema:
+            type: string
+            pattern: ^(?:(?:0*[1-9]\d{0,14}|0+)(?:,(?:0*[1-9]\d{0,14}|0+)){0,49})?$
+          example: 1,42
+        - name: contract
+          in: query
+          description: The NFT contract address. Used together with id.
+          schema:
+            type: string
+            maxLength: 50
+            pattern: ^[A-Za-z0-9]*$
+        - name: id
+          in: query
+          description: The NFT token ID as a string. Used together with contract.
+          schema:
+            type: string
+            maxLength: 100
+            pattern: ^[A-Za-z0-9]*$
+        - name: token_type
+          in: query
+          description: Filter by token type, for example ERC721 or ERC1155.
+          schema:
+            type: string
+            maxLength: 50
+            pattern: ^[A-Za-z0-9]*$
+          example: ERC1155
+        - name: sort
+          in: query
+          description: Sort by creation time. Omit for random order.
+          schema:
+            type: string
+            enum:
+              - created_at
+        - name: sort_direction
+          in: query
+          description: Use asc or desc (case-insensitive) with sort.
+          schema:
+            type: string
+            default: desc
+        - name: page
+          in: query
+          description: One-based page number.
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 1000000
+            default: 1
+        - name: page_size
+          in: query
+          description: Number of results per page. Values are clamped to 1–250.
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 250
+            default: 250
+      responses:
+        "200":
+          description: A page of registered ReMemes
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiRememesPage"
+        "400":
+          description: Invalid filter value
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+  /rememes/validate:
+    post:
+      tags:
+        - ReMemes
+      summary: Validate ReMemes before submission
+      description: >-
+        Looks up an Ethereum mainnet contract and its tokens and checks whether
+        the tokens are already registered. Validation is read-only and available
+        without a wallet signature. The signed /rememes/add request checks
+        submission eligibility separately.
+      operationId: validateRememe
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApiRememePayload"
+            example:
+              contract: "0x1000000000000000000000000000000000000000"
+              token_ids:
+                - "123"
+              references:
+                - 1
+      responses:
+        "200":
+          description: The contract and all requested tokens passed validation
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiValidateRememeResponse"
+        "400":
+          description: >-
+            An invalid request or unavailable contract yields a top-level error.
+            If token validation fails after contract lookup, the response
+            includes contract and per-token results in request order.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiAddRememeBadRequest"
+              examples:
+                invalidContract:
+                  value:
+                    valid: false
+                    error: Invalid Contract
+                alreadyRegistered:
+                  value:
+                    valid: false
+                    contract:
+                      address: "0x1000000000000000000000000000000000000000"
+                    nfts:
+                      - tokenId: "123"
+                        raw:
+                          error: Rememe already exists
   /rememes/add:
     post:
       tags:
@@ -21039,6 +21182,38 @@ paths:
                       - metadataError: >-
                           Error fetching metadata for token_id 124: metadata
                           unavailable
+  /rememes_uploads:
+    get:
+      tags:
+        - ReMemes
+      summary: List ReMemes export links
+      description: Returns a page of published ReMemes dataset exports, newest first.
+      operationId: getRememesUploads
+      security: []
+      parameters:
+        - name: page
+          in: query
+          description: One-based page number.
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 1000000
+            default: 1
+        - name: page_size
+          in: query
+          description: Number of results per page. Values are clamped to 1–250.
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 250
+            default: 250
+      responses:
+        "200":
+          description: A page of ReMemes export links
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiRememesUploadsPage"
   /royalties/collection/{collection_type}:
     get:
       tags:
@@ -48280,6 +48455,118 @@ components:
         platform:
           type: string
           description: Optional platform (ios, android, web)
+    ApiRememe:
+      type: object
+      required:
+        - contract
+        - id
+        - created_at
+        - updated_at
+        - deployer
+        - token_uri
+        - token_type
+        - image
+        - animation
+        - meme_references
+        - metadata
+        - contract_opensea_data
+        - media
+        - s3_image_original
+        - s3_image_scaled
+        - s3_image_thumbnail
+        - s3_image_icon
+        - s3_image_processing_status
+        - s3_image_last_attempt_at
+        - s3_image_processing_attempts
+        - replicas
+        - source
+        - added_by
+      properties:
+        contract:
+          type: string
+        id:
+          type: string
+          description: Token ID as a string to preserve its full precision.
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+        deployer:
+          type: string
+          description: Contract deployer address. Can be empty when unknown.
+        token_uri:
+          type: string
+        token_type:
+          type: string
+        image:
+          type: string
+        animation:
+          type: string
+        meme_references:
+          type: array
+          items:
+            type: number
+        metadata:
+          $ref: "#/components/schemas/ApiRememeMetadata"
+        contract_opensea_data:
+          $ref: "#/components/schemas/ApiRememeOpenSeaMetadata"
+        media:
+          description: >-
+            Alchemy image metadata. Legacy data may contain an array of media
+            records instead.
+          oneOf:
+            - $ref: "#/components/schemas/ApiRememeImageMetadata"
+            - type: array
+              items:
+                type: object
+                additionalProperties: true
+        s3_image_original:
+          type: string
+          nullable: true
+        s3_image_scaled:
+          type: string
+          nullable: true
+        s3_image_thumbnail:
+          type: string
+          nullable: true
+        s3_image_icon:
+          type: string
+          nullable: true
+        s3_image_processing_status:
+          type: string
+          nullable: true
+          enum:
+            - complete
+            - partial
+            - unsupported
+            - transient_error
+            - permanent_error
+            - null
+        s3_image_last_attempt_at:
+          type: string
+          format: date-time
+          nullable: true
+        s3_image_processing_attempts:
+          type: integer
+          nullable: true
+        replicas:
+          type: array
+          description: >-
+            Token IDs with the same contract, image, and Meme references,
+            including the returned token's own ID.
+          items:
+            type: string
+        source:
+          type: string
+          enum:
+            - file
+            - seize
+        added_by:
+          type: string
+          nullable: true
+          description: Submitting wallet address, when recorded.
     ApiRememeContractMetadata:
       type: object
       description: Contract metadata from Alchemy. Additional fields may vary.
@@ -48289,8 +48576,61 @@ components:
       properties:
         address:
           type: string
+        name:
+          type: string
+          nullable: true
         contractDeployer:
           type: string
+          nullable: true
+        openSeaMetadata:
+          $ref: "#/components/schemas/ApiRememeOpenSeaMetadata"
+    ApiRememeImageMetadata:
+      type: object
+      nullable: true
+      additionalProperties: true
+      description: Alchemy image metadata. Additional fields may vary.
+      properties:
+        cachedUrl:
+          type: string
+          nullable: true
+        thumbnailUrl:
+          type: string
+          nullable: true
+        pngUrl:
+          type: string
+          nullable: true
+        originalUrl:
+          type: string
+          nullable: true
+        contentType:
+          type: string
+          nullable: true
+        size:
+          type: integer
+          nullable: true
+    ApiRememeMetadata:
+      type: object
+      nullable: true
+      additionalProperties: true
+      description: Parsed token metadata. Fields vary by NFT.
+      properties:
+        name:
+          type: string
+          nullable: true
+        image:
+          type: string
+          nullable: true
+        animation:
+          type: string
+          nullable: true
+        animation_details:
+          type: object
+          nullable: true
+          additionalProperties: true
+          properties:
+            format:
+              type: string
+              nullable: true
     ApiRememeNftLookupError:
       type: object
       additionalProperties: false
@@ -48309,15 +48649,58 @@ components:
       properties:
         tokenId:
           type: string
+        name:
+          type: string
+          nullable: true
         raw:
           type: object
           additionalProperties: true
           properties:
             error:
               type: string
+              nullable: true
               description: >-
                 A provider metadata error or Rememe already exists for a
                 previously registered token.
+    ApiRememeOpenSeaMetadata:
+      type: object
+      nullable: true
+      additionalProperties: true
+      description: OpenSea collection metadata from Alchemy. Fields may vary.
+      properties:
+        collectionName:
+          type: string
+          nullable: true
+        collectionSlug:
+          type: string
+          nullable: true
+        imageUrl:
+          type: string
+          nullable: true
+        bannerImageUrl:
+          type: string
+          nullable: true
+        externalUrl:
+          type: string
+          nullable: true
+        twitterUsername:
+          type: string
+          nullable: true
+        discordUrl:
+          type: string
+          nullable: true
+        description:
+          type: string
+          nullable: true
+        floorPrice:
+          type: number
+          nullable: true
+        safelistRequestStatus:
+          type: string
+          nullable: true
+        lastIngestedAt:
+          type: string
+          nullable: true
     ApiRememePayload:
       type: object
       additionalProperties: false
@@ -48347,6 +48730,41 @@ components:
           maxItems: 1000
           items:
             type: number
+    ApiRememesPage:
+      type: object
+      required:
+        - data
+      allOf:
+        - $ref: "#/components/schemas/ApiPageWithNextUriBase"
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/ApiRememe"
+    ApiRememesUploadsPage:
+      type: object
+      required:
+        - data
+      allOf:
+        - $ref: "#/components/schemas/ApiPageWithNextUriBase"
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/ApiRememeUploadItem"
+    ApiRememeUploadItem:
+      type: object
+      required:
+        - date
+        - url
+      properties:
+        date:
+          type: string
+          format: date-time
+          description: When the export was published.
+        url:
+          type: string
+          description: Download URL for the published export.
     ApiRenameDeviceRequest:
       type: object
       required:
@@ -50327,6 +50745,24 @@ components:
           type: boolean
         enforce_hashes:
           type: boolean
+    ApiValidateRememeResponse:
+      type: object
+      required:
+        - valid
+        - contract
+        - nfts
+      properties:
+        valid:
+          type: boolean
+          enum:
+            - true
+        contract:
+          $ref: "#/components/schemas/ApiRememeContractMetadata"
+        nfts:
+          type: array
+          description: Alchemy NFT metadata in request order.
+          items:
+            $ref: "#/components/schemas/ApiRememeNftMetadata"
     ApiVotingCreditReleaseReason:
       type: string
       description: Why an active WAVE-scoped voting allocation was released.

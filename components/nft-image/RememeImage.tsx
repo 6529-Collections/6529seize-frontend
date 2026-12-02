@@ -1,5 +1,5 @@
 import styles from "@/components/nft-image/NFTImage.module.css";
-import type { Rememe } from "@/entities/INFT";
+import type { Rememe } from "@/services/api/rememes";
 import Image from "next/image";
 import { parseIpfsUrl, parseIpfsUrlToGateway } from "@/helpers/Helpers";
 import SeizeVideoPlayer from "@/components/drops/view/item/content/media/SeizeVideoPlayer";

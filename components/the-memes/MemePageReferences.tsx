@@ -6,8 +6,8 @@ import { printMemeReferences } from "@/components/rememes/RememePage";
 import { RememeSort } from "@/components/rememes/rememesTypes";
 import { apiUrl } from "@/services/api/api-endpoints";
 import { OPENSEA_STORE_FRONT_CONTRACT } from "@/constants/constants";
-import type { DBResponse } from "@/entities/IDBResponse";
-import type { BaseNFT, NFT, Rememe } from "@/entities/INFT";
+import type { BaseNFT, NFT } from "@/entities/INFT";
+import type { Rememe, RememesPage } from "@/services/api/rememes";
 import { areEqualAddresses, formatAddress } from "@/helpers/Helpers";
 import { formatInteger } from "@/i18n/format";
 import { DEFAULT_LOCALE, type SupportedLocale } from "@/i18n/locales";
@@ -181,10 +181,10 @@ export function MemePageReferencesSubMenu(props: {
   const [sortDropdownOpen, setSortDropdownOpen] = useState(false);
 
   function refreshRememes(memeId: number) {
-    void fetchUrl(
+    void fetchUrl<RememesPage>(
       buildRememesUrl(memeId, rememesState.page, rememesState.selectedSorting)
     )
-      .then((response: DBResponse) => {
+      .then((response) => {
         dispatchRememesState({
           type: "loadSuccess",
           totalResults: response.count,
@@ -217,14 +217,14 @@ export function MemePageReferencesSubMenu(props: {
 
   useEffect(() => {
     if (props.show && props.nft) {
-      void fetchUrl(
+      void fetchUrl<RememesPage>(
         buildRememesUrl(
           props.nft.id,
           rememesState.page,
           rememesState.selectedSorting
         )
       )
-        .then((response: DBResponse) => {
+        .then((response) => {
           dispatchRememesState({
             type: "loadSuccess",
             totalResults: response.count,
@@ -425,14 +425,13 @@ export function MemePageReferencesSubMenu(props: {
                                 OPENSEA_STORE_FRONT_CONTRACT
                               ) ? (
                                 <>
-                                  {rememe.contract_opensea_data.collectionName}
+                                  {rememe.contract_opensea_data?.collectionName}
                                 </>
                               ) : (
                                 <>
-                                  {rememe.contract_opensea_data.collectionName
-                                    ? rememe.contract_opensea_data
-                                        .collectionName
-                                    : formatAddress(rememe.contract)}{" "}
+                                  {rememe.contract_opensea_data
+                                    ?.collectionName ||
+                                    formatAddress(rememe.contract)}{" "}
                                   #{rememe.id}
                                 </>
                               )}

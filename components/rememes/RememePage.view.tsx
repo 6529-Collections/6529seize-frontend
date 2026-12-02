@@ -5,7 +5,7 @@ import ProfileAvatar, {
 } from "@/components/common/profile/ProfileAvatar";
 import { getSafeExternalUrl } from "@/components/the-memes/MemePageAdditionalDetails";
 import { OPENSEA_STORE_FRONT_CONTRACT } from "@/constants/constants";
-import type { Rememe } from "@/entities/INFT";
+import type { Rememe } from "@/services/api/rememes";
 import { areEqualAddresses, formatAddress } from "@/helpers/Helpers";
 import { useIdentity } from "@/hooks/useIdentity";
 import { ArrowTopRightOnSquareIcon } from "@heroicons/react/24/outline";
@@ -28,7 +28,7 @@ export function getRememeTitle(rememe: Rememe) {
 }
 
 export function getRememeCollectionName(rememe: Rememe) {
-  const collectionName = rememe.contract_opensea_data.collectionName;
+  const collectionName = rememe.contract_opensea_data?.collectionName;
   return typeof collectionName === "string" && collectionName.length > 0
     ? collectionName
     : formatAddress(rememe.contract);
@@ -51,7 +51,7 @@ export function getRememeMetadataRecord(
 
 export function getRememeTokenLabel(rememe: Rememe) {
   if (areEqualAddresses(rememe.contract, OPENSEA_STORE_FRONT_CONTRACT)) {
-    return rememe.contract_opensea_data.collectionName;
+    return rememe.contract_opensea_data?.collectionName;
   }
 
   return `${getRememeCollectionName(rememe)} #${rememe.id}`;

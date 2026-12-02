@@ -14,8 +14,7 @@ import { getAppCommonHeaders } from "@/helpers/server.app.helpers";
 import { t } from "@/i18n/messages";
 import { commonApiFetch } from "@/services/api/common-api";
 import styles from "@/styles/Home.module.css";
-import type { DBResponse } from "@/entities/IDBResponse";
-import type { Rememe } from "@/entities/INFT";
+import type { Rememe, RememesPage } from "@/services/api/rememes";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { cache } from "react";
@@ -39,14 +38,14 @@ const lookupRememe = cache(
     try {
       const headers = await getAppCommonHeaders();
       const response = await commonApiFetch<
-        DBResponse<Rememe>,
+        RememesPage,
         { contract: string; id: string }
       >({
         endpoint: "rememes",
         headers,
         params: { contract, id },
       });
-      const data = (response as DBResponse<Rememe> | null)?.data;
+      const data = response?.data;
       if (!Array.isArray(data)) {
         return { status: "unavailable" };
       }
