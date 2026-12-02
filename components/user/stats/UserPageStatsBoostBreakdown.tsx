@@ -1,5 +1,5 @@
 import IconButton from "@/components/utils/button/IconButton";
-import type { ConsolidatedTDH, TDH, TDHBoostBreakdown } from "@/entities/ITDH";
+import type { ConsolidatedTDH, TDHBoostBreakdown } from "@/entities/ITDH";
 import { buildTooltipId } from "@/helpers/tooltip.helpers";
 import { formatNumber, roundTo } from "@/i18n/format";
 import { DEFAULT_LOCALE, type SupportedLocale } from "@/i18n/locales";
@@ -61,7 +61,7 @@ export default function UserPageStatsBoostBreakdown({
   tdh,
   locale = DEFAULT_LOCALE,
 }: {
-  readonly tdh: ConsolidatedTDH | TDH | undefined;
+  readonly tdh: ConsolidatedTDH | undefined;
   readonly locale?: SupportedLocale | undefined;
 }) {
   if (!tdh?.boost_breakdown || tdh.boost == null) {

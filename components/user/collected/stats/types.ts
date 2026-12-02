@@ -2,7 +2,7 @@ import type { UserPageStatsInitialData } from "@/components/user/stats/userPageS
 import type { OwnerBalance, OwnerBalanceMemes } from "@/entities/IBalances";
 import type { CollectedCollectionType } from "@/entities/IProfile";
 import type { MemeSeason } from "@/entities/ISeason";
-import type { ConsolidatedTDH, TDH } from "@/entities/ITDH";
+import type { ConsolidatedTDH } from "@/entities/ITDH";
 import type { ApiCollectedStats } from "@/generated/models/ApiCollectedStats";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
 
@@ -47,7 +47,7 @@ export interface UseCollectedStatsDataResult {
   readonly statsPath: string | null;
   readonly collectedStats: ApiCollectedStats | undefined;
   readonly seasons: MemeSeason[];
-  readonly tdh: ConsolidatedTDH | TDH | undefined;
+  readonly tdh: ConsolidatedTDH | undefined;
   readonly ownerBalance: OwnerBalance | undefined;
   readonly balanceMemes: OwnerBalanceMemes[];
 }
