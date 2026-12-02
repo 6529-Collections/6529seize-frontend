@@ -720,7 +720,7 @@ const CREDIT_RELEASE_REASONS = new Set<string>(
 
 const isCreditReleaseReason = (
   value: unknown
-): value is "WIN" | "AUTHOR_DELETED" | "AUTHOR_EDITED" =>
+): value is `${ApiVotingCreditReleaseReason}` =>
   typeof value === "string" && CREDIT_RELEASE_REASONS.has(value);
 
 export const fetchNotificationsV2 = async ({
