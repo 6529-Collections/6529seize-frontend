@@ -7,7 +7,10 @@
   "identityMove.paused": "Paused for the move to the 6529 Network.",
   "identityMove.nftDelegation.label": "NFTDelegation and the 6529 Network",
   "identityMove.nftDelegation.notice": "From {freezeDay} {freezeTime} UTC, new delegations and consolidations on NFTDelegation don't count for 6529. Your delegations and consolidations as of that time moved to the 6529 Network. Make changes there, on this site.",
+  "identityMove.nftDelegation.noticeChain": "From {freezeDay} {freezeTime} UTC, new delegations and consolidations on NFTDelegation don't count for 6529. Your delegations and consolidations as of that time moved to the 6529 Network. The NFTDelegation forms still save to NFTDelegation on Ethereum, and NextGen mints still read it. To delegate for 6529, use Delegations on the 6529 Network, just below. To consolidate, add your other wallets to your identity: on your identity page, go to Wallets, then Add a wallet.",
+  "identityMove.nftDelegation.noticeChainElsewhere": "From {freezeDay} {freezeTime} UTC, new delegations and consolidations on NFTDelegation don't count for 6529. Your delegations and consolidations as of that time moved to the 6529 Network. The NFTDelegation forms still save to NFTDelegation on Ethereum, and NextGen mints still read it. To delegate for 6529, use Delegations on the 6529 Network at the top of the Safe Collecting page. To consolidate, add your other wallets to your identity: on your identity page, go to Wallets, then Add a wallet.",
   "identityMove.nextGenMint": "NextGen mints still read delegations from NFTDelegation, not from the 6529 Network.",
   "identityMove.movedChain": "Profiles, handles, ratings, consolidations and delegations are on the 6529 Network. Change yours there, through this site.",
-  "identityMove.movedChainLink": "Your identity on the 6529 Network"
+  "identityMove.movedChainLink": "Your identity on the 6529 Network",
+  "identityMove.nftDelegation.chainDelegationsLink": "Delegations on the 6529 Network"
 }

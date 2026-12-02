@@ -362,7 +362,10 @@ export default function DelegationCenterMenu(props: Readonly<Props>) {
 
   return (
     <div className={DELEGATION_PAGE_CONTAINER_CLASS_NAME}>
-      <NftDelegationMoveNotice className="tw-mb-6" />
+      <NftDelegationMoveNotice
+        className="tw-mb-6"
+        aboveChainDelegations={props.section === DelegationCenterSection.CENTER}
+      />
       {chainIdentityActive &&
         props.section === DelegationCenterSection.CENTER && (
           <div className="tw-mb-6">

@@ -1,6 +1,10 @@
 import NftDelegationMoveNotice from "@/components/identity-move/NftDelegationMoveNotice";
 import { NextGenMintingFor } from "@/components/nextGen/collections/collectionParts/mint/NextGenMintShared";
-import { setIdentityFreezeAt } from "@/__tests__/helpers/identityFreeze";
+import {
+  setIdentityFreezeAt,
+  setIdentitySwitchOnAt,
+} from "@/__tests__/helpers/identityFreeze";
+import { isChainIdentityEnabled } from "@/lib/chain-identity/config";
 import { DelegationCenterSection } from "@/types/enums";
 import { render, screen } from "@testing-library/react";
 import type { ComponentProps } from "react";
@@ -15,10 +19,21 @@ jest.mock("@/config/env", () => {
         NEXT_PUBLIC_IDENTITY_FREEZE_AT: (
           globalThis as { __identityFreezeAt?: string }
         ).__identityFreezeAt,
+        NEXT_PUBLIC_IDENTITY_SWITCH_ON_AT: (
+          globalThis as { __identitySwitchOnAt?: string }
+        ).__identitySwitchOnAt,
       };
     },
   };
 });
+jest.mock("@/components/chain-identity/ChainDelegations", () => ({
+  __esModule: true,
+  default: () => <div data-testid="chain-delegations" />,
+}));
+jest.mock("@/lib/chain-identity/config", () => ({
+  ...jest.requireActual("@/lib/chain-identity/config"),
+  isChainIdentityEnabled: jest.fn(() => false),
+}));
 jest.mock("next/image", () => ({
   __esModule: true,
   default: (props: ComponentProps<"img">) => <img {...props} alt="" />,
@@ -58,6 +73,23 @@ const DAY = 24 * 60 * 60 * 1000;
 // The owner's wording, word for word.
 const NOTICE =
   "From Tuesday 24 November 00:00 UTC, new delegations and consolidations on NFTDelegation don't count for 6529. Your delegations and consolidations as of that time moved to the 6529 Network. Make changes there, on this site.";
+// Once changes go through the 6529 Network: what the forms still do, and
+// where to go instead, on the Safe Collecting page itself and elsewhere.
+const CHAIN_HEAD =
+  "From Tuesday 24 November 00:00 UTC, new delegations and consolidations on NFTDelegation don't count for 6529. Your delegations and consolidations as of that time moved to the 6529 Network. The NFTDelegation forms still save to NFTDelegation on Ethereum, and NextGen mints still read it.";
+const CONSOLIDATE =
+  "To consolidate, add your other wallets to your identity: on your identity page, go to Wallets, then Add a wallet.";
+const NOTICE_CHAIN_HERE = `${CHAIN_HEAD} To delegate for 6529, use Delegations on the 6529 Network, just below. ${CONSOLIDATE}`;
+const NOTICE_CHAIN_ELSEWHERE = `${CHAIN_HEAD} To delegate for 6529, use Delegations on the 6529 Network at the top of the Safe Collecting page. ${CONSOLIDATE}`;
+const IDENTITY_LINK = "Your identity on the 6529 Network";
+const CHAIN_DELEGATIONS_LINK = "Delegations on the 6529 Network";
+
+/** The 6529 Network takes changes: flows on and the switch-on passed. */
+function chainActive() {
+  setIdentitySwitchOnAt("2026-11-25T00:00:00Z");
+  jest.mocked(isChainIdentityEnabled).mockReturnValue(true);
+  jest.setSystemTime(FREEZE + DAY * 3);
+}
 const NEXTGEN =
   "NextGen mints still read delegations from NFTDelegation, not from the 6529 Network.";
 
@@ -90,6 +122,8 @@ beforeEach(() => {
 afterEach(() => {
   jest.useRealTimers();
   setIdentityFreezeAt(undefined);
+  setIdentitySwitchOnAt(undefined);
+  jest.mocked(isChainIdentityEnabled).mockReturnValue(false);
 });
 
 describe("the NFTDelegation notice", () => {
@@ -112,6 +146,87 @@ describe("the NFTDelegation notice", () => {
       ).toHaveTextContent(NOTICE);
     }
   );
+
+  it("says what still works and where to go once the 6529 Network takes changes", () => {
+    chainActive();
+    render(<NftDelegationMoveNotice />);
+    const notice = screen.getByRole("region", {
+      name: "NFTDelegation and the 6529 Network",
+    });
+    expect(notice).toHaveTextContent(NOTICE_CHAIN_ELSEWHERE);
+    expect(notice).not.toHaveTextContent("Make changes there, on this site.");
+    expect(
+      screen.getAllByRole("link").map((a) => a.getAttribute("href"))
+    ).toEqual(["/safe-collecting#chain-delegations", "/network/identity"]);
+    expect(
+      screen.getByRole("link", { name: CHAIN_DELEGATIONS_LINK })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: IDENTITY_LINK })
+    ).toBeInTheDocument();
+  });
+
+  it("keeps the earlier wording while the flows are on but before the switch-on", () => {
+    setIdentitySwitchOnAt("2026-11-25T00:00:00Z");
+    jest.mocked(isChainIdentityEnabled).mockReturnValue(true);
+    jest.setSystemTime(FREEZE + 1);
+    render(<NftDelegationMoveNotice />);
+    expect(
+      screen.getByRole("region", {
+        name: "NFTDelegation and the 6529 Network",
+      })
+    ).toHaveTextContent(NOTICE);
+    expect(screen.queryByRole("link")).toBeNull();
+  });
+
+  it("points just below on the Safe Collecting page, where the 6529 Network's delegations show", async () => {
+    chainActive();
+    const { default: Menu } =
+      await import("@/components/delegation/DelegationCenterMenu");
+    render(<Menu {...menuProps} section={DelegationCenterSection.CENTER} />);
+    const notice = screen.getByTestId("nft-delegation-move-notice");
+    expect(notice).toHaveTextContent(NOTICE_CHAIN_HERE);
+    expect(await screen.findByTestId("chain-delegations")).toBeInTheDocument();
+    // The panel is just below: the notice links only the identity page.
+    expect(
+      Array.from(notice.querySelectorAll("a")).map((a) =>
+        a.getAttribute("href")
+      )
+    ).toEqual(["/network/identity"]);
+  });
+
+  it.each([
+    DelegationCenterSection.BUILD_CONSOLIDATION,
+    DelegationCenterSection.FAQ,
+  ])("names the Safe Collecting page on %s", async (section) => {
+    chainActive();
+    const { default: Menu } =
+      await import("@/components/delegation/DelegationCenterMenu");
+    render(<Menu {...menuProps} section={section} />);
+    expect(screen.getByTestId("nft-delegation-move-notice")).toHaveTextContent(
+      NOTICE_CHAIN_ELSEWHERE
+    );
+    expect(screen.queryByTestId("chain-delegations")).toBeNull();
+    expect(
+      screen.getByRole("link", { name: CHAIN_DELEGATIONS_LINK })
+    ).toHaveAttribute("href", "/safe-collecting#chain-delegations");
+    expect(screen.getByRole("link", { name: IDENTITY_LINK })).toHaveAttribute(
+      "href",
+      "/network/identity"
+    );
+  });
+
+  it("keeps the earlier wording, with no link, while the flows are off", () => {
+    setIdentitySwitchOnAt("2026-11-25T00:00:00Z");
+    jest.setSystemTime(FREEZE + DAY * 3);
+    render(<NftDelegationMoveNotice />);
+    expect(
+      screen.getByRole("region", {
+        name: "NFTDelegation and the 6529 Network",
+      })
+    ).toHaveTextContent(NOTICE);
+    expect(screen.queryByRole("link")).toBeNull();
+  });
 
   it.each([
     DelegationCenterSection.CENTER,
