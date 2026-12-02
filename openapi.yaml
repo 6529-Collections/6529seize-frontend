@@ -48506,8 +48506,10 @@ components:
           type: string
         meme_references:
           type: array
+          description: Referenced Meme card IDs. Older records can contain null entries.
           items:
             type: number
+            nullable: true
         metadata:
           $ref: "#/components/schemas/ApiRememeMetadata"
         contract_opensea_data:

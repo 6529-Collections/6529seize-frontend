@@ -630,7 +630,7 @@ async function fetchReMemesPreview(
   const artist = readRememeArtist(rememe);
   const artistHref = await resolveProfileHref(artist, context);
   const references = Array.isArray(rememe.meme_references)
-    ? rememe.meme_references
+    ? rememe.meme_references.filter((reference) => reference !== null)
     : [];
   const replicasCount = Array.isArray(rememe.replicas)
     ? rememe.replicas.length

@@ -139,7 +139,10 @@ export default function RememePage(props: Readonly<Props>) {
       return;
     }
 
-    if (rememe.meme_references.length === 0) {
+    const referenceIds = rememe.meme_references.filter(
+      (reference) => reference !== null
+    );
+    if (referenceIds.length === 0) {
       setMemes([]);
       setReferencesLoaded(true);
       return;
@@ -150,9 +153,7 @@ export default function RememePage(props: Readonly<Props>) {
 
     fetchAllPages<NFT>(
       apiUrl(
-        `/api/nfts?contract=${MEMES_CONTRACT}&id=${rememe.meme_references.join(
-          ","
-        )}`
+        `/api/nfts?contract=${MEMES_CONTRACT}&id=${referenceIds.join(",")}`
       ),
       { signal: abortController.signal }
     )
