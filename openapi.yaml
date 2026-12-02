@@ -19656,6 +19656,84 @@ paths:
                 $ref: "#/components/schemas/ApiRepContributorsPage"
         "404":
           description: Profile not found
+  /rep/categories:
+    get:
+      tags:
+        - ProfileREP
+      summary: Search REP categories
+      operationId: searchRepCategories
+      security: []
+      parameters:
+        - name: param
+          in: query
+          required: false
+          description: >-
+            Case-insensitive search text. The response is an empty array when
+            this parameter is omitted or is outside 3 to 100 characters after
+            trimming.
+          schema:
+            type: string
+          example: art
+      responses:
+        "200":
+          description: Up to 10 matching allowed category names, shortest first.
+          content:
+            application/json:
+              schema:
+                type: array
+                maxItems: 10
+                items:
+                  type: string
+  /rep/categories/availability:
+    get:
+      tags:
+        - ProfileREP
+      summary: Check REP category availability
+      description: Check whether an exact category name is allowed for REP.
+      operationId: checkRepCategoryAvailability
+      security: []
+      parameters:
+        - name: param
+          in: query
+          required: true
+          description: Category name, 3 to 100 characters after trimming.
+          schema:
+            type: string
+          example: Art
+      responses:
+        "200":
+          description: The category is allowed. The response body is true.
+          content:
+            application/json:
+              schema:
+                type: boolean
+                example: true
+        "400":
+          description: The category name is missing, invalid, or disallowed.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+  /rep/categories/top:
+    get:
+      tags:
+        - ProfileREP
+      summary: Get top REP categories
+      description: >-
+        Lists up to 12 categories ranked by the absolute value of their net REP.
+        Totals combine profile REP and publicly visible Wave REP.
+      operationId: getTopRepCategories
+      security: []
+      responses:
+        "200":
+          description: Ranked REP categories with rating totals and counts.
+          content:
+            application/json:
+              schema:
+                type: array
+                maxItems: 12
+                items:
+                  $ref: "#/components/schemas/ApiGlobalRepCategorySuggestedCategory"
   /rep/categories/{category}/overview:
     get:
       tags:
