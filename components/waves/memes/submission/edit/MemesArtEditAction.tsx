@@ -139,6 +139,7 @@ function EditTrigger({
         type="button"
         onClick={onOpen}
         aria-label={label}
+        data-entry-edit-trigger={drop.id}
         className="tw-flex tw-w-full tw-items-center tw-gap-x-4 tw-rounded-xl tw-border-0 tw-bg-iron-950 tw-px-4 tw-py-3 tw-text-iron-200 tw-transition-colors tw-duration-200 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400 active:tw-bg-iron-800"
       >
         <PencilSquareIcon
@@ -164,6 +165,7 @@ function EditTrigger({
         type="button"
         onClick={onOpen}
         aria-label={label}
+        data-entry-edit-trigger={drop.id}
         variant="action"
         size="md"
       >
@@ -178,28 +180,36 @@ function EditTrigger({
 
   if (variant === "compact") {
     const shortTimeLeft = formatEntryEditShortTimeLeft(locale, minutesLeft);
+    // A full row of the card's footer; on a narrow card the time left is
+    // only in the name, so the label never runs past the card's edge.
     return (
-      <button
-        type="button"
-        onClick={onOpen}
-        // The name holds the visible text (WCAG 2.5.3).
-        aria-label={t(locale, "memes.entryEdit.actionLabel", {
-          timeLeft: shortTimeLeft,
-        })}
-        className="tw-inline-flex tw-min-h-11 tw-items-center tw-gap-x-1.5 tw-rounded-lg tw-border tw-border-solid tw-border-iron-700 tw-bg-iron-900 tw-px-3 tw-text-xs tw-font-semibold tw-text-iron-200 tw-transition-colors focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400 desktop-hover:hover:tw-border-iron-600 desktop-hover:hover:tw-text-iron-50 md:tw-min-h-8"
-      >
-        <PencilSquareIcon
-          className="tw-size-4 tw-flex-shrink-0"
-          aria-hidden="true"
-        />
-        <span>{t(locale, "memes.entryEdit.action")}</span>
-        <span aria-hidden="true" className="tw-text-iron-500">
-          ·
-        </span>
-        <span className="tw-whitespace-nowrap tw-font-medium tw-text-iron-400">
-          {shortTimeLeft}
-        </span>
-      </button>
+      <div className="tw-w-full tw-min-w-0 tw-basis-full tw-@container">
+        <button
+          type="button"
+          onClick={onOpen}
+          data-entry-edit-trigger={drop.id}
+          // The name holds the visible text (WCAG 2.5.3).
+          aria-label={t(locale, "memes.entryEdit.actionLabel", {
+            timeLeft: shortTimeLeft,
+          })}
+          className="tw-flex tw-min-h-11 tw-w-full tw-min-w-0 tw-items-center tw-justify-center tw-gap-x-1.5 tw-rounded-lg tw-border tw-border-solid tw-border-iron-700 tw-bg-iron-900 tw-px-3 tw-text-xs tw-font-semibold tw-text-iron-200 tw-transition-colors focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400 desktop-hover:hover:tw-border-iron-600 desktop-hover:hover:tw-text-iron-50 md:tw-min-h-8"
+        >
+          <PencilSquareIcon
+            className="tw-size-4 tw-flex-shrink-0"
+            aria-hidden="true"
+          />
+          <span>{t(locale, "memes.entryEdit.action")}</span>
+          <span
+            aria-hidden="true"
+            className="tw-hidden tw-text-iron-500 @[11rem]:tw-inline"
+          >
+            ·
+          </span>
+          <span className="tw-hidden tw-whitespace-nowrap tw-font-medium tw-text-iron-400 @[11rem]:tw-inline">
+            {shortTimeLeft}
+          </span>
+        </button>
+      </div>
     );
   }
 
@@ -211,6 +221,7 @@ function EditTrigger({
         onClick={onOpen}
         aria-label={label}
         data-tooltip-id={tooltipId}
+        data-entry-edit-trigger={drop.id}
         className="tw-flex tw-cursor-pointer tw-items-center tw-gap-x-1 tw-rounded-md tw-border-0 tw-bg-transparent tw-px-2 tw-text-iron-400 tw-transition-colors focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400 desktop-hover:hover:tw-text-primary-300"
       >
         <PencilSquareIcon

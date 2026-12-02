@@ -661,7 +661,7 @@ const MEMES_SUBMISSION_MESSAGES = objectMessages("memes.submission", {
   "identity.notStarted": "Submissions are not open yet.",
   "identity.ended": "Submissions are closed.",
   "identity.changedBeforeSubmit":
-    "The active wallet changed. Confirm the submitting profile and try again.",
+    "The active wallet changed. Check that you're using the right identity, then try again.",
   "identity.connectErrorTitle": "Couldn't open wallet connection.",
   "identity.connectErrorDescription": "Please try again.",
   "action.connectWallet": "Connect Wallet",

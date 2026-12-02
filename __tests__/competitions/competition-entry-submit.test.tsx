@@ -387,7 +387,11 @@ describe("editing an entry", () => {
     const unreadable = new Error("Read failed");
     jest.mocked(fetchDropV2ById).mockRejectedValueOnce(unreadable);
     await act(async () => {
-      await expect(result.current(content, target)).rejects.toBe(unreadable);
+      // Tagged as accepted, so the form never says nothing was saved.
+      await expect(result.current(content, target)).rejects.toMatchObject({
+        name: "CompetitionEntryReadBackError",
+        readError: unreadable,
+      });
     });
     expect(updateCompetitionEntryContent).toHaveBeenCalledTimes(1);
     expect(invalidateCompetition).toHaveBeenCalled();

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { EntryEditFormOwner } from "@/components/waves/memes/submission/edit/EntryEditFormOwner";
 import { MemesArtEditActionSlot } from "@/components/waves/memes/submission/edit/MemesArtEditActionSlot";
 import { ApiDropType } from "@/generated/models/ApiDropType";
@@ -85,6 +85,7 @@ describe("EntryEditFormOwner", () => {
     const [first] = await screen.findAllByRole("button", {
       name: "Edit submission (12 minutes left)",
     });
+    first!.focus();
     fireEvent.click(first!);
     expect(screen.getByTestId("edit-modal")).toHaveAttribute(
       "data-drop",
@@ -100,5 +101,16 @@ describe("EntryEditFormOwner", () => {
     expect(mockModalMounts).toBe(1);
     fireEvent.click(screen.getByRole("button", { name: "close" }));
     expect(screen.queryByTestId("edit-modal")).not.toBeInTheDocument();
+    // Focus returns to the edited entry's Edit, now in the other row.
+    act(() => {
+      jest.advanceTimersByTime(50);
+    });
+    expect(document.activeElement).toHaveAttribute(
+      "data-entry-edit-trigger",
+      "drop-a"
+    );
+    expect(screen.getByTestId("row-1")).toContainElement(
+      document.activeElement as HTMLElement
+    );
   });
 });

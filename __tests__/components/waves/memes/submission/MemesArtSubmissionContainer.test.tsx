@@ -1093,6 +1093,43 @@ describe("MemesArtSubmissionContainer", () => {
       expect(mockIdentity).toHaveBeenCalledWith(wave, { editing: true });
     });
 
+    it("says a withdrawn submission was withdrawn", async () => {
+      const withdrawn = context(0);
+      mockFetchDropCompetitionContext.mockResolvedValue({
+        ...withdrawn,
+        entry: { ...withdrawn.entry, status: "WITHDRAWN" },
+      });
+      const submitArtwork = setupEdit();
+      await act(async () => {
+        await additionalInfoProps.onSubmit();
+      });
+      expect(submitArtwork).not.toHaveBeenCalled();
+      expect(screen.getByRole("alert")).toHaveTextContent(
+        "This submission was withdrawn, so it can't be edited."
+      );
+    });
+
+    it("says the wallet changed in identity words and saves nothing", async () => {
+      mockFetchDropCompetitionContext.mockResolvedValue(context(0));
+      const submitArtwork = setupEdit();
+      const wallet = jest.requireMock("@/services/auth/auth.utils")
+        .getWalletAddress as jest.Mock;
+      wallet.mockReturnValue("0x999");
+      try {
+        await act(async () => {
+          await additionalInfoProps.onSubmit();
+        });
+      } finally {
+        wallet.mockReturnValue("0x123");
+      }
+      expect(submitArtwork).not.toHaveBeenCalled();
+      expect(mockAuth().setToast).toHaveBeenCalledWith({
+        message:
+          "The active wallet changed. Check that you're using the right identity, then try again.",
+        type: "error",
+      });
+    });
+
     it("saves straight away when the entry has no votes", async () => {
       mockFetchDropCompetitionContext.mockResolvedValue(context(0));
       const submitArtwork = setupEdit();
