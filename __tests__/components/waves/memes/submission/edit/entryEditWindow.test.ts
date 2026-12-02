@@ -7,6 +7,7 @@ import {
   getEntryEditDeadline,
   getEntryEditMinutesLeft,
   getSubmissionMode,
+  isMissingEditTarget,
 } from "@/components/waves/memes/submission/edit/entryEditWindow";
 
 const submittedAt = Date.UTC(2026, 11, 1, 12, 0, 0);
@@ -48,6 +49,31 @@ describe("entry edit window", () => {
       isResubmission: false,
       editDeadline: submittedAt + 900_000,
     });
+  });
+
+  it("stops an edit submit that lost its entry, never a new submission", () => {
+    expect(isMissingEditTarget(true, undefined)).toBe(true);
+    expect(
+      isMissingEditTarget(true, { entryId: "entry", dropId: "drop" })
+    ).toBe(false);
+    expect(isMissingEditTarget(false, undefined)).toBe(false);
+  });
+
+  it("localizes the shared refusals an edit can meet inside its window", () => {
+    for (const [code, key] of [
+      [
+        "COMPETITION_PARTICIPATION_CLOSED",
+        "memes.entryEdit.error.participationClosed",
+      ],
+      ["COMPETITION_NOT_ACCEPTING", "memes.entryEdit.error.notAccepting"],
+      ["COMPETITION_DECISION_PENDING", "memes.entryEdit.error.decisionPending"],
+      ["COMPETITION_CONFIG_CHANGED", "memes.entryEdit.error.rulesChanged"],
+      [
+        "MEME_COLLABORATION_ARTWORK_LOCKED",
+        "memes.entryEdit.error.artworkLocked",
+      ],
+    ])
+      expect(getEntryEditErrorMessageKey(structuredError(code!))).toBe(key);
   });
 
   it("formats the time left with plural forms", () => {

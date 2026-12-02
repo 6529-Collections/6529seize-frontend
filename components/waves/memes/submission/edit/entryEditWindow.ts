@@ -35,6 +35,12 @@ export const getSubmissionMode = (
   };
 };
 
+/** An edit submit that lost its entry target; it must submit nothing. */
+export const isMissingEditTarget = (
+  isEdit: boolean,
+  editTarget: unknown
+): boolean => isEdit && editTarget === undefined;
+
 /** Whole minutes left, rounded up; 0 once the window has closed. */
 export const getEntryEditMinutesLeft = (
   deadline: number | null,

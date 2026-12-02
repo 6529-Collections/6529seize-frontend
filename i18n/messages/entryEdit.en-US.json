@@ -22,5 +22,10 @@
   "memes.entryEdit.error.notAuthor": "Only the artist who submitted this work can edit it.",
   "memes.entryEdit.error.notActive": "This submission can no longer be edited.",
   "memes.entryEdit.error.waveMoved": "This wave moved to the 6529 Network, so its submissions can't be edited here.",
-  "memes.entryEdit.error.unavailable": "This submission couldn't be checked for editing. Try again."
+  "memes.entryEdit.error.unavailable": "This submission couldn't be checked for editing. Try again.",
+  "memes.entryEdit.error.participationClosed": "Submissions to this decision have closed, so this submission can't be edited.",
+  "memes.entryEdit.error.notAccepting": "This decision isn't taking entries right now, so this submission can't be edited.",
+  "memes.entryEdit.error.decisionPending": "This decision's results are being finalized. Try again in a moment.",
+  "memes.entryEdit.error.rulesChanged": "This decision's rules changed. Reload the page and try again.",
+  "memes.entryEdit.error.artworkLocked": "A collaborator has accepted this artwork, so it can't be changed. Resubmit to replace it."
 }

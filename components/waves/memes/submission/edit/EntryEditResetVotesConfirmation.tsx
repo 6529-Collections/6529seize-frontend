@@ -4,6 +4,7 @@ import "@/i18n/namespaces/entry-edit";
 import { useEffect, useRef } from "react";
 import PrimaryButton from "@/components/utils/button/PrimaryButton";
 import SecondaryButton from "@/components/utils/button/SecondaryButton";
+import { useAndroidBackLayer } from "@/hooks/useAndroidBackLayer";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import { formatResetVotersMessage } from "./entryEditPresentation";
@@ -31,6 +32,9 @@ export function EntryEditResetVotesConfirmation({
   useEffect(() => {
     headingRef.current?.focus();
   }, []);
+  // Android Back answers this dialog too (Keep Editing), as the topmost
+  // layer inside the edit modal; it must not close the whole form.
+  useAndroidBackLayer(true, dialogRef, onCancel);
   useEffect(() => {
     const dialog = dialogRef.current;
     if (!dialog) return;
