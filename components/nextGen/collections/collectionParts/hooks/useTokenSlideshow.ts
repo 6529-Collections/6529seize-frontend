@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
-import type { NextGenToken } from "@/entities/INextgen";
+import type { NextGenArtworkToken } from "@/entities/INextgen";
+import type { ApiNextgenCollectionTokensPage } from "@/generated/models/ApiNextgenCollectionTokensPage";
 import { commonApiFetch } from "@/services/api/common-api";
 
 const FETCH_SIZE = 50;
@@ -7,7 +8,7 @@ const DISPLAY_BUFFER = 20;
 const FETCH_TRIGGER = 10;
 
 interface UseTokenSlideshowReturn {
-  displayTokens: NextGenToken[];
+  displayTokens: NextGenArtworkToken[];
   isLoading: boolean;
   hasMore: boolean;
   onSlideChange: (slideIndex: number) => void;
@@ -15,28 +16,28 @@ interface UseTokenSlideshowReturn {
 
 export function useTokenSlideshow(
   collectionId: number,
-  initialTokens: NextGenToken[] = []
+  initialTokens: NextGenArtworkToken[] = []
 ): UseTokenSlideshowReturn {
-  const [allTokens, setAllTokens] = useState<NextGenToken[]>(initialTokens);
-  const [displayTokens, setDisplayTokens] = useState<NextGenToken[]>([]);
+  const [allTokens, setAllTokens] =
+    useState<NextGenArtworkToken[]>(initialTokens);
+  const [displayTokens, setDisplayTokens] = useState<NextGenArtworkToken[]>([]);
   const [currentSlide, setCurrentSlide] = useState<number>(2);
   const [currentPage, setCurrentPage] = useState(1);
   const [hasMoreOnServer, setHasMoreOnServer] = useState(false);
   const [isLoading, setIsLoading] = useState(initialTokens.length === 0);
 
-  const fetchMoreTokens = useCallback(async () => {
-    commonApiFetch<{
-      count: number;
-      page: number;
-      next: unknown;
-      data: NextGenToken[];
-    }>({
+  const fetchMoreTokens = useCallback(() => {
+    void commonApiFetch<ApiNextgenCollectionTokensPage>({
       endpoint: `nextgen/collections/${collectionId}/tokens?page_size=${FETCH_SIZE}&page=${currentPage}&sort=random`,
-    }).then((response) => {
-      setAllTokens((prev) => [...prev, ...response.data]);
-      setHasMoreOnServer(Boolean(response.next));
-      setIsLoading(false);
-    });
+    })
+      .then((response) => {
+        setAllTokens((prev) => [...prev, ...response.data]);
+        setHasMoreOnServer(Boolean(response.next));
+      })
+      .catch((cause: unknown) => {
+        console.error("Unable to load NextGen slideshow tokens", cause);
+      })
+      .finally(() => setIsLoading(false));
   }, [collectionId, currentPage]);
 
   // Initial fetch (skip if we have initial tokens)

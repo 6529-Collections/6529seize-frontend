@@ -508,15 +508,17 @@ test.describe("Profile editing @auth @medium @local-only", () => {
         ...(author ? ["Edit post"] : []),
         "Remove from Curation",
       ];
-      expect(
-        (
-          await actions
-            .getByRole(mobile ? "button" : "menuitem")
-            .allTextContents()
+      await expect
+        .poll(async () =>
+          (
+            await actions
+              .getByRole(mobile ? "button" : "menuitem")
+              .allTextContents()
+          )
+            .map((text) => text.trim())
+            .filter((text) => text && text !== "Close")
         )
-          .map((text) => text.trim())
-          .filter((text) => text && text !== "Close")
-      ).toEqual(expected);
+        .toEqual(expected);
       await expect(actions.getByRole("separator")).toHaveCount(1);
       for (const name of expected) {
         const action = actions.getByRole(mobile ? "button" : "menuitem", {
@@ -2841,7 +2843,7 @@ async function installCollectedArtwork(page: Page) {
     tdh: 1,
     rank: index + 1,
     seized_count: 1,
-    szn: 1,
+    szn: "1",
   }));
   await page.route(/\/api\/+profiles\/[^/]+\/collected(?:\?|$)/, (route) =>
     route.fulfill({
