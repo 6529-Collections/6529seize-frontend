@@ -1,11 +1,9 @@
 "use client";
 
 import { NextGenTokenImage } from "./nextgenToken/NextGenTokenImage";
-import type {
-  NextGenCollection,
-  NextGenToken,
-  TraitValuePair,
-} from "@/entities/INextgen";
+import type { NextGenCollection, TraitValuePair } from "@/entities/INextgen";
+import type { ApiNextgenCollectionToken } from "@/generated/models/ApiNextgenCollectionToken";
+import type { ApiNextgenCollectionTokensPage } from "@/generated/models/ApiNextgenCollectionTokensPage";
 import { useEffect, useRef, useState } from "react";
 import Pagination from "@/components/pagination/Pagination";
 import { commonApiFetch } from "@/services/api/common-api";
@@ -36,7 +34,7 @@ interface Props {
 export default function NextGenTokenList(props: Readonly<Props>) {
   const pageSize = props.limit ?? 48;
 
-  const [tokens, setTokens] = useState<NextGenToken[]>([]);
+  const [tokens, setTokens] = useState<ApiNextgenCollectionToken[]>([]);
   const [tokensLoaded, setTokensLoaded] = useState(false);
   const [loadFailed, setLoadFailed] = useState(false);
   const controllerRef = useRef<AbortController | null>(null);
@@ -79,12 +77,7 @@ export default function NextGenTokenList(props: Readonly<Props>) {
     if (props.sort_direction) {
       endpoint += `&sort_direction=${props.sort_direction.toLowerCase()}`;
     }
-    commonApiFetch<{
-      count: number;
-      page: number;
-      next: unknown;
-      data: NextGenToken[];
-    }>({
+    commonApiFetch<ApiNextgenCollectionTokensPage>({
       endpoint: endpoint,
       signal: controller.signal,
     })
@@ -191,7 +184,7 @@ export default function NextGenTokenList(props: Readonly<Props>) {
           if (tokensLoaded) {
             if (tokens.length > 0) {
               return tokens.map((t) => (
-                <div key={t.id} className="tw-min-w-0">
+                <div key={t.id ?? t.normalised_id} className="tw-min-w-0">
                   <NextGenTokenImage
                     token={t}
                     rarity_type={rarityType}

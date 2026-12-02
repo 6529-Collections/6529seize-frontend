@@ -17,10 +17,13 @@ import {
   normalizeHandle,
 } from "@/lib/chain-identity/identityOps";
 import { joinReadiness } from "@/lib/chain-identity/joins";
-import { draftOperation } from "@/lib/chain-identity/operation";
+import {
+  ChainOperationError,
+  draftOperation,
+} from "@/lib/chain-identity/operation";
 import { walletSigner } from "@/lib/chain-identity/signers";
 import ChainActionStatus from "./ChainActionStatus";
-import { chainErrorMessage } from "./chainErrorMessage";
+import { chainErrorMessage, isCreateHandleRefusal } from "./chainErrorMessage";
 import { useChainRuleVersion } from "./chainRuleVersion";
 import {
   CHAIN_HINT_CLASS,
@@ -144,11 +147,24 @@ export default function ChainIdentityCreate({
     }
     void action.prepare(async () => {
       const operation = identityCreate(wallet, normalized, null);
-      return {
-        draft: await draftOperation(operation.request, operation.primaryType),
-        signer: walletSigner(config, wallet),
-        payer: "wallet",
-      };
+      try {
+        return {
+          draft: await draftOperation(operation.request, operation.primaryType),
+          signer: walletSigner(config, wallet),
+          payer: "wallet",
+        };
+      } catch (error) {
+        // Right at the switch the page may still offer a handle the chain
+        // now refuses at create; say what to do instead of the bare code.
+        if (isCreateHandleRefusal(error)) {
+          throw new ChainOperationError(
+            "rejected",
+            error instanceof Error ? error.message : "",
+            "CREATE_THEN_CLAIM"
+          );
+        }
+        throw error;
+      }
     });
   };
 

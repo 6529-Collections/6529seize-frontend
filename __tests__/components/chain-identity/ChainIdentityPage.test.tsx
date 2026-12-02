@@ -7,7 +7,7 @@ import {
   waitFor,
 } from "@testing-library/react";
 import ChainIdentityPage from "@/components/chain-identity/ChainIdentityPage";
-import { chainGateway } from "@/lib/chain-identity/gateway";
+import { ChainGatewayError, chainGateway } from "@/lib/chain-identity/gateway";
 import { draftOperation, submitAndAwait } from "@/lib/chain-identity/operation";
 
 const WALLET = "0x00000000000000000000000000000000000000aa";
@@ -477,6 +477,29 @@ describe("create, then claim a handle, from rule version 8", () => {
     expect(
       screen.queryByLabelText("Handle (optional)")
     ).not.toBeInTheDocument();
+  });
+
+  it("says to claim after when the chain refuses a handle at create", async () => {
+    gateway["getStatus"]!.mockResolvedValue({ ruleVersion: 7 });
+    gateway["getIdentityByWallet"]!.mockResolvedValue(null);
+    (draftOperation as jest.Mock).mockRejectedValueOnce(
+      new ChainGatewayError(
+        422,
+        "inadmissible",
+        "0x010D FIELD_RULE, detail 131072: Create the identity first, then claim a handle."
+      )
+    );
+    render(<ChainIdentityPage />);
+    fireEvent.change(await screen.findByLabelText("Handle (optional)"), {
+      target: { value: "tester_two" },
+    });
+    expect(await screen.findByText("Available.")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Create identity" }));
+    expect(
+      await screen.findByText(
+        "Nothing changed. Create the identity first, then claim a handle."
+      )
+    ).toBeInTheDocument();
   });
 
   it("still takes a handle at create before rule version 8", async () => {

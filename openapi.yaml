@@ -16288,6 +16288,78 @@ paths:
                 type: array
                 items:
                   $ref: "#/components/schemas/ApiNftsPage"
+  /nfts/gradients:
+    get:
+      tags:
+        - NFTs
+      summary: Get 6529 Gradients
+      description: >-
+        Returns a page of 6529 Gradient NFTs with ownership and TDH data.
+        Production requests can be made without a bearer token. Staging uses the
+        shared environment access gate.
+      operationId: getGradients
+      security: []
+      parameters:
+        - name: id
+          in: query
+          description: A token ID or a comma-separated list of token IDs.
+          schema:
+            type: string
+          example: 0,1
+        - name: page_size
+          in: query
+          description: >-
+            Number of items per page. Missing or non-integer values use 101.
+            Integers are clamped to the range 1 to 101.
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 101
+            default: 101
+        - name: page
+          in: query
+          description: One-based page number. Values above 1000000 are capped.
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 1000000
+            default: 1
+        - name: sort
+          in: query
+          description: Sort by token ID or TDH. Unrecognized values use id.
+          schema:
+            type: string
+            enum:
+              - id
+              - tdh
+            default: id
+        - name: sort_direction
+          in: query
+          description: >-
+            ASC or DESC. Existing clients can use any letter case, including
+            mixed case. Unrecognized values use ASC.
+          schema:
+            type: string
+            default: ASC
+          example: dEsC
+      responses:
+        "200":
+          description: A page of Gradients. No matching tokens yields an empty data array.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiGradientsPage"
+              example:
+                count: 0
+                page: 1
+                next: null
+                data: []
+        "400":
+          description: Invalid query parameters, such as a repeated or nested id.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /nfts/{contract}/media:
     get:
       tags:
@@ -16567,6 +16639,829 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiNotificationsUnreadCountV2"
+  /nextgen/{collection_id}/allowlist_merkle:
+    get:
+      tags:
+        - NextGen
+      summary: List collection allowlist entries
+      description: >-
+        Returns wallet allowlist entries across collection phases, ordered by
+        phase, address and spots. The trailing-slash form is also accepted.
+      operationId: getNextgenAllowlist
+      security: []
+      parameters:
+        - name: collection_id
+          in: path
+          required: true
+          description: Numeric NextGen collection ID.
+          schema:
+            type: integer
+            format: int64
+        - name: address
+          in: query
+          required: false
+          description: Comma-separated wallet addresses or ENS display names.
+          schema:
+            type: string
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 1
+            minimum: 1
+            maximum: 1000000
+        - name: page_size
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 250
+            minimum: 1
+            maximum: 250
+      responses:
+        "200":
+          description: A page of allowlist entries.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiNextgenAllowlistPage"
+        "404":
+          description: The collection ID could not be parsed as an integer.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+  /nextgen/{collection_id}/allowlist_merkle/{merkle_root}:
+    get:
+      tags:
+        - NextGen
+      summary: List allowlist entries by Merkle root
+      description: >-
+        Returns the wallet allowlist entries for a single Merkle root in the
+        collection. An unmatched root returns an empty page.
+      operationId: getNextgenAllowlistByMerkleRoot
+      security: []
+      parameters:
+        - name: collection_id
+          in: path
+          required: true
+          description: Numeric NextGen collection ID.
+          schema:
+            type: integer
+            format: int64
+        - name: merkle_root
+          in: path
+          required: true
+          description: Stored Merkle root.
+          schema:
+            type: string
+        - name: address
+          in: query
+          required: false
+          description: Comma-separated wallet addresses or ENS display names.
+          schema:
+            type: string
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 1
+            minimum: 1
+            maximum: 1000000
+        - name: page_size
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 250
+            minimum: 1
+            maximum: 250
+      responses:
+        "200":
+          description: A page of allowlist entries.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiNextgenAllowlistPage"
+        "404":
+          description: The collection ID could not be parsed as an integer.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+  /nextgen/allowlist_phases/{collection_id}:
+    get:
+      tags:
+        - NextGen
+      summary: List collection allowlist phases
+      description: >-
+        Returns the stored phases as an array, which is empty if the collection
+        has no phases.
+      operationId: getNextgenAllowlistPhases
+      security: []
+      parameters:
+        - name: collection_id
+          in: path
+          required: true
+          description: Numeric NextGen collection ID.
+          schema:
+            type: integer
+            format: int64
+      responses:
+        "200":
+          description: Collection allowlist phases.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ApiNextgenAllowlistPhase"
+        "404":
+          description: The collection ID could not be parsed as an integer.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+  /nextgen/burn_proofs/{merkle_root}/{tokenId}:
+    get:
+      tags:
+        - NextGen
+      summary: Get a burn allowlist proof
+      description: >-
+        Returns the stored leaf, info text and proof for an eligible token. An
+        unmatched root or token returns null keccak and data fields and an empty
+        proof array.
+      operationId: getNextgenBurnProof
+      security: []
+      parameters:
+        - name: merkle_root
+          in: path
+          required: true
+          description: Stored Merkle root.
+          schema:
+            type: string
+        - &ref_0
+          name: tokenId
+          in: path
+          required: true
+          description: On-chain NextGen token ID.
+          schema:
+            type: integer
+            format: int64
+      responses:
+        "200":
+          description: Burn proof or an empty proof record.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiNextgenBurnProofResponse"
+              examples:
+                no_match:
+                  summary: No matching root or token
+                  value:
+                    keccak: null
+                    data: null
+                    proof: []
+        "400":
+          description: The token ID could not be parsed as an integer.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+  /nextgen/collections:
+    get:
+      tags:
+        - NextGen
+      summary: List NextGen collections
+      description: >-
+        Returns collections ordered by descending ID. Filtering by a recognized
+        mint status orders by allowlist start, public start and descending ID.
+      operationId: getNextgenCollections
+      security: []
+      parameters:
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 1
+            minimum: 1
+            maximum: 1000000
+        - name: page_size
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 50
+            minimum: 1
+            maximum: 50
+        - name: status
+          in: query
+          required: false
+          description: Mint status. Matched case-insensitively. Omit for all collections.
+          schema:
+            type: string
+            enum:
+              - live
+              - upcoming
+              - completed
+      responses:
+        "200":
+          description: A page of NextGen collections.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiNextgenCollectionsPage"
+  /nextgen/collections/{id}:
+    get:
+      tags:
+        - NextGen
+      summary: Get a NextGen collection
+      description: Looks up a collection by numeric ID or by name.
+      operationId: getNextgenCollection
+      security: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: >-
+            Numeric collection ID or a collection name. Names are
+            case-insensitive, and hyphens are read as spaces.
+          schema:
+            type: string
+            example: pebbles
+      responses:
+        "200":
+          description: NextGen collection.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiNextgenCollection"
+        "404":
+          description: The collection was not found.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+  /nextgen/collections/{id}/logs:
+    get:
+      tags:
+        - NextGen
+      summary: List collection provenance logs
+      description: >-
+        Returns collection and contract-wide logs from newest block to oldest.
+        Joined transaction and display fields are null when there is no matching
+        record.
+      operationId: getNextgenCollectionLogs
+      security: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Numeric NextGen collection ID.
+          schema:
+            type: integer
+            format: int64
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 1
+            minimum: 1
+            maximum: 1000000
+        - name: page_size
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 50
+            minimum: 1
+            maximum: 50
+      responses:
+        "200":
+          description: A page of provenance logs.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiNextgenCollectionLogsPage"
+        "400":
+          description: The collection ID could not be parsed as an integer.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+  /nextgen/collections/{id}/logs/{tokenId}:
+    get:
+      tags:
+        - NextGen
+      summary: List collection-level provenance logs
+      description: >-
+        Returns collection and contract-wide logs with a null token_id. The path
+        requires a numeric tokenId for compatibility. The collection ID determines
+        the logs returned.
+      operationId: getNextgenCollectionOnlyLogs
+      security: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Numeric NextGen collection ID.
+          schema:
+            type: integer
+            format: int64
+        - *ref_0
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 1
+            minimum: 1
+            maximum: 1000000
+        - name: page_size
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 50
+            minimum: 1
+            maximum: 50
+      responses:
+        "200":
+          description: A page of collection-level provenance logs.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiNextgenCollectionOnlyLogsPage"
+        "400":
+          description: The collection ID or token ID could not be parsed as an integer.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+  /nextgen/collections/{id}/tokens:
+    get:
+      tags:
+        - NextGen
+      summary: List collection tokens
+      description: >-
+        Returns tokens with their listing, rarity and owner fields. The next field
+        contains a URL when another page is available. The last_sale sort adds
+        last_sale_value and last_sale_date, and highest_sale adds max_sale_value
+        and max_sale_date. Other sorts omit all four sale fields.
+      operationId: getNextgenCollectionTokens
+      security: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Numeric NextGen collection ID.
+          schema:
+            type: integer
+            format: int64
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 1
+            minimum: 1
+            maximum: 1000000
+        - name: page_size
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 50
+            minimum: 1
+            maximum: 50
+        - name: traits
+          in: query
+          required: false
+          description: >-
+            Comma-separated trait:value pairs. Values for a trait are ORed, and
+            different traits are ANDed.
+          schema:
+            type: string
+        - name: sort
+          in: query
+          required: false
+          description: Sort field, matched case-insensitively.
+          schema:
+            type: string
+            enum:
+              - id
+              - rarity_score
+              - statistical_score
+              - single_trait_rarity
+              - random
+              - listed_price
+              - last_sale
+              - highest_sale
+            default: id
+        - name: sort_direction
+          in: query
+          required: false
+          description: Sort direction, matched case-insensitively. Random sorting ignores it.
+          schema:
+            type: string
+            enum:
+              - ASC
+              - DESC
+            default: ASC
+        - name: show_normalised
+          in: query
+          required: false
+          description: Use normalised ranks when sorting by rarity.
+          schema:
+            type: boolean
+            default: false
+        - name: show_trait_count
+          in: query
+          required: false
+          description: Use trait-count ranks when sorting by rarity.
+          schema:
+            type: boolean
+            default: false
+        - name: listed
+          in: query
+          required: false
+          description: >-
+            Pass true for listed tokens or false for unlisted tokens. Omit for all
+            tokens.
+          schema:
+            type: boolean
+      responses:
+        "200":
+          description: A page of collection tokens.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiNextgenCollectionTokensPage"
+        "400":
+          description: The collection ID could not be parsed as an integer.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+  /nextgen/collections/{id}/trait_sets/{trait}:
+    get:
+      tags:
+        - NextGen
+      summary: List collection trait sets
+      description: >-
+        Returns account-level holdings for a trait, ranked by distinct values
+        held, with token IDs and their custody wallets.
+      operationId: getNextgenCollectionTraitSets
+      security: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Numeric NextGen collection ID.
+          schema:
+            type: integer
+            format: int64
+        - name: trait
+          in: path
+          required: true
+          description: Trait name.
+          schema:
+            type: string
+            maxLength: 100
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 1
+            minimum: 1
+            maximum: 1000000
+        - name: page_size
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 50
+            minimum: 1
+            maximum: 50
+        - name: search
+          in: query
+          required: false
+          description: >-
+            Comma-separated wallet addresses, ENS names or profile handle
+            fragments.
+          schema:
+            type: string
+            maxLength: 500
+      responses:
+        "200":
+          description: A page of trait sets.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiNextgenTraitSetsPage"
+        "400":
+          description: Invalid collection ID, trait name or search.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+  /nextgen/collections/{id}/traits:
+    get:
+      tags:
+        - NextGen
+      summary: List collection traits and value counts
+      description: >-
+        Returns traits and their values as an array, ordered by descending number
+        of values. A collection with no stored traits returns an empty array.
+      operationId: getNextgenCollectionTraits
+      security: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Numeric NextGen collection ID.
+          schema:
+            type: integer
+            format: int64
+      responses:
+        "200":
+          description: Traits and value counts.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ApiNextgenCollectionTrait"
+        "400":
+          description: The collection ID could not be parsed as an integer.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+  /nextgen/collections/{id}/ultimate_trait_set:
+    get:
+      tags:
+        - NextGen
+      summary: List complete collection trait sets
+      description: >-
+        Returns accounts that own every known value for every requested trait.
+        Each row has an empty token_values array and can include legacy top-level
+        trait counts alongside the trait_sets map.
+      operationId: getNextgenCollectionUltimateTraitSet
+      security: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Numeric NextGen collection ID.
+          schema:
+            type: integer
+            format: int64
+        - name: trait
+          in: query
+          required: true
+          description: >-
+            Comma-separated trait names. Up to 20 distinct, nonempty names are
+            accepted after trimming and case normalization.
+          schema:
+            type: string
+            minLength: 1
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 1
+            minimum: 1
+            maximum: 1000000
+        - name: page_size
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 50
+            minimum: 1
+            maximum: 50
+      responses:
+        "200":
+          description: A page of complete trait sets.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiNextgenTraitSetsPage"
+        "400":
+          description: >-
+            Invalid collection ID, missing trait query or too many or overlength
+            trait names.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+  /nextgen/featured:
+    get:
+      tags:
+        - NextGen
+      summary: Get the featured NextGen collection
+      description: >-
+        Prefers a current mint window, then the earliest upcoming mint, with
+        random selection among ties. If there are no collections, returns an empty
+        page with page zero.
+      operationId: getNextgenFeaturedCollection
+      security: []
+      responses:
+        "200":
+          description: Featured collection or an empty page.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiNextgenFeaturedCollectionResponse"
+              examples:
+                no_collection:
+                  summary: No collections
+                  value:
+                    count: 0
+                    page: 0
+                    next: null
+                    data: []
+  /nextgen/merkle_roots/{merkle_root}:
+    get:
+      tags:
+        - NextGen
+      summary: Get allowlist Merkle tree
+      description: >-
+        Returns the stored phase with its parsed tree and nullable burn collection
+        fields. An unknown root returns JSON null.
+      operationId: getNextgenMerkleRoot
+      security: []
+      parameters:
+        - name: merkle_root
+          in: path
+          required: true
+          description: Stored Merkle root.
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Merkle root record, or null if it is unknown.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiNextgenMerkleRoot"
+  /nextgen/proofs/{merkle_root}/{address}:
+    get:
+      tags:
+        - NextGen
+      summary: Get wallet allowlist proofs
+      description: >-
+        Returns proof records for the wallet at the specified Merkle root in
+        ascending order of spots. An unmatched root or wallet returns an empty
+        array.
+      operationId: getNextgenWalletProofs
+      security: []
+      parameters:
+        - name: merkle_root
+          in: path
+          required: true
+          description: Stored Merkle root.
+          schema:
+            type: string
+        - name: address
+          in: path
+          required: true
+          description: Wallet address to look up.
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Wallet proof records.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ApiNextgenWalletProof"
+              examples:
+                no_match:
+                  summary: No matching root or wallet
+                  value: []
+  /nextgen/tdh:
+    get:
+      tags:
+        - NextGen
+      summary: List NextGen token TDH
+      description: >-
+        Returns token TDH records ordered by token ID. Results can be filtered by
+        consolidation keys, token IDs, or both.
+      operationId: getNextgenTokenTdh
+      security: []
+      parameters:
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 1
+            minimum: 1
+            maximum: 1000000
+        - name: page_size
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 50
+            minimum: 1
+            maximum: 50
+        - name: consolidation_key
+          in: query
+          required: false
+          description: Comma-separated consolidation keys.
+          schema:
+            type: string
+        - name: token_id
+          in: query
+          required: false
+          description: Comma-separated on-chain NextGen token IDs.
+          schema:
+            type: string
+      responses:
+        "200":
+          description: A page of token TDH records.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiNextgenTdhPage"
+  /nextgen/tokens/{id}:
+    get:
+      tags:
+        - NextGen
+      summary: Get a NextGen token
+      description: >-
+        Returns the stored token, its parsed JSON metadata fields, and the joined
+        rarity and listing fields.
+      operationId: getNextgenToken
+      security: []
+      parameters:
+        - &ref_1
+          name: id
+          in: path
+          required: true
+          description: On-chain NextGen token ID.
+          schema:
+            type: integer
+            format: int64
+      responses:
+        "200":
+          description: NextGen token.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiNextgenToken"
+        "400": &ref_2
+          description: The token ID could not be parsed as an integer.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+        "404":
+          description: The token was not found.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+  /nextgen/tokens/{id}/traits:
+    get:
+      tags:
+        - NextGen
+      summary: List NextGen token traits
+      description: >-
+        Returns stored traits and their scores as an array, ordered by trait name
+        with mint-type traits first. A token without traits returns an empty
+        array.
+      operationId: getNextgenTokenTraits
+      security: []
+      parameters:
+        - *ref_1
+      responses:
+        "200":
+          description: Traits and scores.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ApiNextgenTokenTrait"
+        "400": *ref_2
   /og-metadata/profiles/{identity}:
     get:
       tags:
@@ -18202,6 +19097,32 @@ paths:
           description: successful operation
         "400":
           description: Invalid request
+  /profiles/{identity}/cic/rating/{raterIdentity}:
+    get:
+      tags:
+        - ProfileCIC
+      summary: Get a rater's profile NIC rating and remaining allowance
+      operationId: getProfileCicRatingByRater
+      parameters:
+        - name: identity
+          in: path
+          required: true
+          description: Target profile identity
+          schema:
+            type: string
+        - name: raterIdentity
+          in: path
+          required: true
+          description: Rater profile identity
+          schema:
+            type: string
+      responses:
+        "200":
+          description: The rater's rating of the target and total remaining NIC allowance
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiProfileRaterCicState"
   /profiles/{identity}/cic/statements:
     get:
       tags:
@@ -18563,6 +19484,46 @@ paths:
                 $ref: "#/components/schemas/ApiRatingWithProfileInfoAndLevelPage"
         "404":
           description: Profile not found
+  /profiles/{identity}/rep/ratings/received:
+    get:
+      tags:
+        - ProfileREP
+      summary: Get the REP a profile received, grouped by category
+      operationId: getProfileRepRatingsReceived
+      parameters:
+        - name: identity
+          in: path
+          required: true
+          description: Recipient profile identity
+          schema:
+            type: string
+        - name: rater
+          in: query
+          required: false
+          description: >-
+            One rater identity. If absent, empty, or unknown, the rater's
+            contribution and allowance fields are null.
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Received REP totals and category breakdown
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiProfileReceivedRepRatesState"
+        "400":
+          description: The rater parameter must be a single value
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+        "404":
+          description: Recipient profile not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /profiles/{identity}/rep/overview:
     get:
       tags:
@@ -19263,6 +20224,106 @@ paths:
                 $ref: "#/components/schemas/ApiIdentity"
         "400":
           description: Invalid request
+  /profiles/{identity}/collected:
+    get:
+      tags:
+        - Profiles
+      summary: List a profile's collected cards and collection metrics
+      description: >-
+        For legacy callers, a nonempty `identity` query value takes precedence
+        over the path identity.
+      operationId: getProfileCollected
+      parameters:
+        - name: identity
+          in: path
+          required: true
+          description: Profile identity or wallet
+          schema:
+            type: string
+        - name: collection
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - MEMES
+              - GRADIENTS
+              - MEMELAB
+              - NEXTGEN
+        - name: account_for_consolidations
+          in: query
+          required: false
+          description: >-
+            Include the identity's consolidated wallets. When false, use the
+            requested wallet or ENS address, or the primary wallet for a profile
+            identity.
+          schema:
+            type: boolean
+            default: true
+        - name: seized
+          in: query
+          required: false
+          description: Filter by whether the wallet or consolidation holds the card
+          schema:
+            type: string
+            enum:
+              - SEIZED
+              - NOT_SEIZED
+              - ALL
+            default: ALL
+        - name: szn
+          in: query
+          required: false
+          description: Match the Memes season or the NextGen collection name
+          schema:
+            type: string
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: page_size
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 2000
+            default: 50
+        - name: sort_direction
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - ASC
+              - DESC
+            default: ASC
+        - name: sort
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - token_id
+              - tdh
+              - rank
+            default: token_id
+      responses:
+        "200":
+          description: A page of cards, or an empty first page if no wallets resolve
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiCollectedCardsPage"
+        "400":
+          description: Invalid query parameter
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /profiles/{identity}/wave:
     get:
       tags:
@@ -28953,6 +30014,63 @@ components:
           enum:
             - BEST_FOUND
           description: Best evaluated portfolio; not a globally optimal guarantee.
+    ApiCollectedCard:
+      type: object
+      additionalProperties: false
+      required:
+        - collection
+        - token_id
+        - token_name
+        - img
+        - tdh
+        - rank
+        - seized_count
+        - szn
+      properties:
+        collection:
+          type: string
+          description: MEMES, GRADIENTS, MEMELAB, or NEXTGEN
+        token_id:
+          type: integer
+        token_name:
+          type: string
+        img:
+          type: string
+          description: Card thumbnail URL
+        tdh:
+          type: number
+          nullable: true
+        rank:
+          type: integer
+          nullable: true
+        seized_count:
+          type: integer
+          nullable: true
+        szn:
+          type: string
+          nullable: true
+          description: Memes season or NextGen collection name when present
+    ApiCollectedCardsPage:
+      type: object
+      additionalProperties: false
+      required:
+        - count
+        - page
+        - next
+        - data
+      properties:
+        count:
+          type: integer
+          minimum: 0
+        page:
+          type: integer
+          minimum: 1
+        next:
+          type: boolean
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/ApiCollectedCard"
     ApiCollectedStats:
       type: object
       required:
@@ -38179,6 +39297,175 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/ApiGlobalRepCategoryWave"
+    ApiGradient:
+      type: object
+      required:
+        - id
+        - contract
+        - mint_price
+        - supply
+        - name
+        - collection
+        - token_type
+        - hodl_rate
+        - description
+        - artist
+        - uri
+        - thumbnail
+        - image
+        - animation
+        - metadata
+        - tdh
+        - tdh__raw
+        - tdh_rank
+        - market_cap
+        - floor_price
+        - floor_price_from
+        - scaled
+        - compressed_animation
+        - icon
+        - total_volume_last_24_hours
+        - total_volume_last_7_days
+        - total_volume_last_1_month
+        - total_volume
+        - created_at
+        - mint_date
+        - boosted_tdh
+        - artist_seize_handle
+        - highest_offer
+        - highest_offer_from
+        - edition_size_floor
+        - owner
+        - owner_display
+      properties:
+        id:
+          type: integer
+          format: int64
+        contract:
+          type: string
+        mint_price:
+          type: number
+          format: double
+        supply:
+          type: integer
+          format: int64
+        name:
+          type: string
+          nullable: true
+        collection:
+          type: string
+        token_type:
+          type: string
+          enum:
+            - ERC721
+        hodl_rate:
+          type: number
+          format: double
+        description:
+          type: string
+        artist:
+          type: string
+        uri:
+          type: string
+          nullable: true
+        thumbnail:
+          type: string
+          nullable: true
+        image:
+          type: string
+          nullable: true
+        animation:
+          type: string
+          nullable: true
+        metadata:
+          type: object
+          nullable: true
+          additionalProperties: true
+          description: Parsed NFT metadata.
+        tdh:
+          type: integer
+          format: int64
+        tdh__raw:
+          type: integer
+          format: int64
+          description: Raw TDH. The response key uses two underscores.
+        tdh_rank:
+          type: integer
+          format: int64
+          description: >-
+            Rank by boosted TDH among matching Gradients, with token ID breaking
+            ties.
+        market_cap:
+          type: number
+          format: double
+        floor_price:
+          type: number
+          format: double
+        floor_price_from:
+          type: string
+          nullable: true
+        scaled:
+          type: string
+          nullable: true
+        compressed_animation:
+          type: string
+          nullable: true
+        icon:
+          type: string
+          nullable: true
+        total_volume_last_24_hours:
+          type: number
+          format: double
+        total_volume_last_7_days:
+          type: number
+          format: double
+        total_volume_last_1_month:
+          type: number
+          format: double
+        total_volume:
+          type: number
+          format: double
+        created_at:
+          type: string
+          format: date-time
+        mint_date:
+          type: string
+          format: date-time
+          nullable: true
+        boosted_tdh:
+          type: integer
+          format: int64
+        artist_seize_handle:
+          type: string
+        highest_offer:
+          type: number
+          format: double
+        highest_offer_from:
+          type: string
+          nullable: true
+        edition_size_floor:
+          type: integer
+          format: int64
+          description: Minimum edition size used in TDH calculations.
+        owner:
+          type: string
+          description: Owner wallet address.
+        owner_display:
+          type: string
+          nullable: true
+          description: Owner display name, if available.
+    ApiGradientsPage:
+      type: object
+      description: A page of 6529 Gradients. The next URL is null on the last page.
+      required:
+        - data
+      allOf:
+        - $ref: "#/components/schemas/ApiPageWithNextUriBase"
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/ApiGradient"
     ApiGroup:
       type: object
       required:
@@ -42386,6 +43673,1180 @@ components:
         next_cursor:
           type: string
           nullable: true
+    ApiNextgenAllowlistEntry:
+      type: object
+      description: >-
+        If a collection phase has no wallet entries, the unfiltered listing can
+        include a row with just the phase and null wallet entry fields.
+      additionalProperties: false
+      required:
+        - created_at
+        - collection_id
+        - merkle_root
+        - address
+        - spots
+        - info
+        - keccak
+        - phase
+        - wallet_display
+      properties:
+        created_at:
+          type: string
+          description: ISO 8601 timestamp.
+          nullable: true
+        collection_id:
+          type: integer
+          format: int64
+          nullable: true
+        merkle_root:
+          type: string
+          nullable: true
+        address:
+          type: string
+          nullable: true
+        spots:
+          type: integer
+          nullable: true
+        info:
+          type: string
+          description: Stored text, which may contain a JSON-encoded value.
+          nullable: true
+        keccak:
+          type: string
+          nullable: true
+        phase:
+          type: string
+        wallet_display:
+          type: string
+          description: ENS display name when available.
+          nullable: true
+    ApiNextgenAllowlistPage:
+      type: object
+      required:
+        - data
+      allOf:
+        - $ref: "#/components/schemas/ApiNextgenPageWithNextFlag"
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/ApiNextgenAllowlistEntry"
+    ApiNextgenAllowlistPhase:
+      type: object
+      additionalProperties: false
+      required:
+        - created_at
+        - merkle_root
+        - collection_id
+        - added_by
+        - al_type
+        - phase
+        - start_time
+        - end_time
+      properties:
+        created_at:
+          type: string
+          description: ISO 8601 timestamp when the phase was created.
+        merkle_root:
+          type: string
+        collection_id:
+          type: integer
+          format: int64
+        added_by:
+          type: string
+        al_type:
+          type: string
+          enum:
+            - allowlist
+            - external_burn
+        phase:
+          type: string
+        start_time:
+          type: integer
+          description: Phase start as a Unix timestamp in seconds.
+          format: int64
+        end_time:
+          type: integer
+          description: Phase end as a Unix timestamp in seconds.
+          format: int64
+    ApiNextgenBurnProof:
+      type: object
+      additionalProperties: false
+      required:
+        - keccak
+        - info
+        - proof
+      properties:
+        keccak:
+          type: string
+          description: Stored leaf hash.
+        info:
+          type: string
+          description: Stored text, which may contain a JSON-encoded value.
+        proof:
+          type: array
+          description: Hex-encoded Merkle siblings. The array can be empty.
+          items:
+            type: string
+    ApiNextgenBurnProofMissing:
+      type: object
+      additionalProperties: false
+      required:
+        - keccak
+        - data
+        - proof
+      properties:
+        keccak:
+          type: string
+          nullable: true
+          enum:
+            - null
+        data:
+          type: object
+          nullable: true
+          enum:
+            - null
+        proof:
+          type: array
+          maxItems: 0
+          items:
+            type: string
+    ApiNextgenBurnProofResponse:
+      oneOf:
+        - $ref: "#/components/schemas/ApiNextgenBurnProof"
+        - $ref: "#/components/schemas/ApiNextgenBurnProofMissing"
+    ApiNextgenCollection:
+      type: object
+      additionalProperties: false
+      required:
+        - created_at
+        - updated_at
+        - id
+        - name
+        - artist
+        - description
+        - website
+        - licence
+        - base_uri
+        - library
+        - dependency_script
+        - image
+        - banner
+        - distribution_plan
+        - artist_address
+        - artist_signature
+        - max_purchases
+        - total_supply
+        - final_supply_after_mint
+        - mint_count
+        - on_chain
+        - allowlist_start
+        - allowlist_end
+        - public_start
+        - public_end
+        - merkle_root
+        - opensea_link
+      properties:
+        created_at:
+          type: string
+          description: ISO 8601 timestamp.
+        updated_at:
+          type: string
+          description: ISO 8601 timestamp.
+        id:
+          type: integer
+        name:
+          type: string
+        artist:
+          type: string
+        description:
+          type: string
+        website:
+          type: string
+        licence:
+          type: string
+        base_uri:
+          type: string
+        library:
+          type: string
+        dependency_script:
+          type: string
+          description: Stored script text.
+        image:
+          type: string
+        banner:
+          type: string
+        distribution_plan:
+          type: string
+          description: Stored distribution plan text.
+        artist_address:
+          type: string
+          nullable: true
+        artist_signature:
+          type: string
+          nullable: true
+        max_purchases:
+          type: integer
+        total_supply:
+          type: integer
+        final_supply_after_mint:
+          type: integer
+        mint_count:
+          type: integer
+        on_chain:
+          type: boolean
+        allowlist_start:
+          type: integer
+          description: Allowlist start as a Unix timestamp in seconds.
+          format: int64
+        allowlist_end:
+          type: integer
+          description: Allowlist end as a Unix timestamp in seconds.
+          format: int64
+        public_start:
+          type: integer
+          description: Public mint start as a Unix timestamp in seconds.
+          format: int64
+        public_end:
+          type: integer
+          description: Public mint end as a Unix timestamp in seconds.
+          format: int64
+        merkle_root:
+          type: string
+          nullable: true
+        opensea_link:
+          type: string
+          nullable: true
+    ApiNextgenCollectionLog:
+      type: object
+      required:
+        - token_id
+        - from_address
+        - to_address
+        - from_display
+        - to_display
+        - value
+        - royalties
+        - gas_gwei
+        - gas_price
+        - gas
+        - gas_price_gwei
+      allOf:
+        - $ref: "#/components/schemas/ApiNextgenLog"
+      properties:
+        token_id:
+          type: integer
+          format: int64
+          nullable: true
+        from_address:
+          type: string
+          nullable: true
+        to_address:
+          type: string
+          nullable: true
+        from_display:
+          type: string
+          nullable: true
+        to_display:
+          type: string
+          nullable: true
+        value:
+          type: number
+          nullable: true
+        royalties:
+          type: number
+          nullable: true
+        gas_gwei:
+          type: number
+          nullable: true
+        gas_price:
+          type: number
+          nullable: true
+        gas:
+          type: number
+          nullable: true
+        gas_price_gwei:
+          type: number
+          nullable: true
+    ApiNextgenCollectionLogsPage:
+      type: object
+      required:
+        - data
+      allOf:
+        - $ref: "#/components/schemas/ApiNextgenPageWithNextFlag"
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/ApiNextgenCollectionLog"
+    ApiNextgenCollectionOnlyLog:
+      type: object
+      required:
+        - token_id
+      allOf:
+        - $ref: "#/components/schemas/ApiNextgenLog"
+      properties:
+        token_id:
+          type: integer
+          nullable: true
+          enum:
+            - null
+    ApiNextgenCollectionOnlyLogsPage:
+      type: object
+      required:
+        - data
+      allOf:
+        - $ref: "#/components/schemas/ApiNextgenPageWithNextFlag"
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/ApiNextgenCollectionOnlyLog"
+    ApiNextgenCollectionsPage:
+      type: object
+      required:
+        - data
+      allOf:
+        - $ref: "#/components/schemas/ApiPageWithNextUriBase"
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/ApiNextgenCollection"
+    ApiNextgenCollectionToken:
+      type: object
+      description: >-
+        A collection-list token with owner fields and any sale fields selected by
+        the sort.
+      required:
+        - id
+        - normalised_handle
+        - handle
+        - level
+        - tdh
+        - xtdh
+        - rep_score
+      allOf:
+        - $ref: "#/components/schemas/ApiNextgenTokenData"
+      properties:
+        id:
+          type: integer
+          description: >-
+            Token ID from the selected rows. The listing join can leave this field
+            null.
+          format: int64
+          nullable: true
+        normalised_handle:
+          type: string
+          nullable: true
+        handle:
+          type: string
+          nullable: true
+        level:
+          type: integer
+        tdh:
+          type: number
+          nullable: true
+        xtdh:
+          type: number
+          nullable: true
+        rep_score:
+          type: integer
+          nullable: true
+        last_sale_value:
+          type: number
+          description: Present for last_sale sort. Null when there is no corresponding sale.
+          nullable: true
+        last_sale_date:
+          type: string
+          description: >-
+            ISO 8601 sale timestamp. Present for last_sale sort and null when there
+            is no corresponding sale.
+          nullable: true
+        max_sale_value:
+          type: number
+          description: Present for highest_sale sort. Null when there is no corresponding sale.
+          nullable: true
+        max_sale_date:
+          type: string
+          description: >-
+            ISO 8601 sale timestamp. Present for highest_sale sort and null when
+            there is no corresponding sale.
+          nullable: true
+    ApiNextgenCollectionTokensPage:
+      type: object
+      required:
+        - data
+      allOf:
+        - $ref: "#/components/schemas/ApiPageWithNextUriBase"
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/ApiNextgenCollectionToken"
+    ApiNextgenCollectionTrait:
+      type: object
+      additionalProperties: false
+      required:
+        - trait
+        - values
+        - value_counts
+      properties:
+        trait:
+          type: string
+        values:
+          type: array
+          items:
+            type: string
+        value_counts:
+          type: array
+          items:
+            $ref: "#/components/schemas/ApiNextgenTraitValueCount"
+    ApiNextgenFeaturedCollectionResponse:
+      oneOf:
+        - $ref: "#/components/schemas/ApiNextgenCollection"
+        - $ref: "#/components/schemas/ApiNextgenNoFeaturedCollection"
+    ApiNextgenLog:
+      type: object
+      required:
+        - created_at
+        - id
+        - transaction
+        - block
+        - block_timestamp
+        - heading
+        - log
+        - collection_id
+        - source
+      properties:
+        created_at:
+          type: string
+          description: ISO 8601 timestamp.
+        id:
+          type: string
+        transaction:
+          type: string
+        block:
+          type: integer
+        block_timestamp:
+          type: integer
+          description: Block time as a Unix timestamp in seconds.
+          format: int64
+        heading:
+          type: string
+        log:
+          type: string
+          description: Stored event description. JSON-encoded content is returned as text.
+        collection_id:
+          type: integer
+        source:
+          type: string
+    ApiNextgenMerkleNode:
+      type: object
+      additionalProperties: false
+      required:
+        - type
+        - data
+      properties:
+        type:
+          type: string
+          enum:
+            - Buffer
+        data:
+          type: array
+          items:
+            type: integer
+            minimum: 0
+            maximum: 255
+    ApiNextgenMerkleRoot:
+      type: object
+      description: >-
+        Stored phase and parsed Merkle tree, or null when the root is unknown. The
+        burn collection fields can be null.
+      nullable: true
+      additionalProperties: false
+      required:
+        - created_at
+        - merkle_root
+        - collection_id
+        - added_by
+        - al_type
+        - phase
+        - start_time
+        - end_time
+        - mint_price
+        - merkle_tree
+        - burn_collection
+        - burn_collection_id
+        - min_token_index
+        - max_token_index
+        - burn_address
+        - status
+      properties:
+        created_at:
+          type: string
+          description: ISO 8601 timestamp of the joined burn collection, if one exists.
+          nullable: true
+        merkle_root:
+          type: string
+        collection_id:
+          type: integer
+          description: ID from the joined burn collection, if one exists.
+          format: int64
+          nullable: true
+        added_by:
+          type: string
+        al_type:
+          type: string
+          enum:
+            - allowlist
+            - external_burn
+        phase:
+          type: string
+        start_time:
+          type: integer
+          description: Phase start as a Unix timestamp in seconds.
+          format: int64
+        end_time:
+          type: integer
+          description: Phase end as a Unix timestamp in seconds.
+          format: int64
+        mint_price:
+          type: number
+        merkle_tree:
+          $ref: "#/components/schemas/ApiNextgenMerkleTree"
+        burn_collection:
+          type: string
+          nullable: true
+        burn_collection_id:
+          type: integer
+          nullable: true
+        min_token_index:
+          type: integer
+          format: int64
+          nullable: true
+        max_token_index:
+          type: integer
+          format: int64
+          nullable: true
+        burn_address:
+          type: string
+          nullable: true
+        status:
+          type: boolean
+          nullable: true
+    ApiNextgenMerkleTree:
+      type: object
+      additionalProperties: false
+      required:
+        - sort
+        - layers
+        - leaves
+        - complete
+        - sortPairs
+        - hashLeaves
+        - sortLeaves
+        - duplicateOdd
+        - isBitcoinTree
+        - fillDefaultHash
+      properties:
+        sort:
+          type: boolean
+        layers:
+          type: array
+          items:
+            type: array
+            items:
+              $ref: "#/components/schemas/ApiNextgenMerkleNode"
+        leaves:
+          type: array
+          items:
+            $ref: "#/components/schemas/ApiNextgenMerkleNode"
+        complete:
+          type: boolean
+        sortPairs:
+          type: boolean
+        hashLeaves:
+          type: boolean
+        sortLeaves:
+          type: boolean
+        duplicateOdd:
+          type: boolean
+        isBitcoinTree:
+          type: boolean
+        fillDefaultHash:
+          type: string
+          description: Null in the stored Merkle tree.
+          enum:
+            - null
+          nullable: true
+    ApiNextgenNoFeaturedCollection:
+      type: object
+      additionalProperties: false
+      required:
+        - count
+        - page
+        - next
+        - data
+      properties:
+        count:
+          type: integer
+          enum:
+            - 0
+        page:
+          type: integer
+          enum:
+            - 0
+        next:
+          type: string
+          nullable: true
+          enum:
+            - null
+        data:
+          type: array
+          maxItems: 0
+          items:
+            $ref: "#/components/schemas/ApiNextgenCollection"
+    ApiNextgenPageWithNextFlag:
+      type: object
+      required:
+        - count
+        - page
+        - next
+      properties:
+        count:
+          type: integer
+          format: int64
+        page:
+          type: integer
+          format: int64
+        next:
+          type: string
+          description: >-
+            The literal string "true" when more rows exist, or null on the last
+            page.
+          enum:
+            - "true"
+            - null
+          nullable: true
+    ApiNextgenTdh:
+      type: object
+      additionalProperties: false
+      required:
+        - created_at
+        - updated_at
+        - id
+        - normalised_id
+        - consolidation_key
+        - collection_id
+        - block
+        - tdh
+        - boosted_tdh
+        - tdh__raw
+        - tdh_rank
+      properties:
+        created_at:
+          type: string
+          description: ISO 8601 timestamp.
+        updated_at:
+          type: string
+          description: ISO 8601 timestamp.
+        id:
+          type: integer
+          format: int64
+        normalised_id:
+          type: integer
+        consolidation_key:
+          type: string
+        collection_id:
+          type: integer
+        block:
+          type: integer
+        tdh:
+          type: integer
+        boosted_tdh:
+          type: integer
+        tdh__raw:
+          type: integer
+        tdh_rank:
+          type: integer
+    ApiNextgenTdhPage:
+      type: object
+      required:
+        - data
+      allOf:
+        - $ref: "#/components/schemas/ApiNextgenPageWithNextFlag"
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/ApiNextgenTdh"
+    ApiNextgenToken:
+      type: object
+      required:
+        - id
+      allOf:
+        - $ref: "#/components/schemas/ApiNextgenTokenData"
+      properties:
+        id:
+          type: integer
+          format: int64
+    ApiNextgenTokenData:
+      type: object
+      description: >-
+        Stored token data joined to rarity scores and listings. Fields from a left
+        join can be null.
+      required:
+        - created_at
+        - updated_at
+        - normalised_id
+        - name
+        - collection_id
+        - collection_name
+        - mint_date
+        - mint_price
+        - metadata_url
+        - image_url
+        - icon_url
+        - thumbnail_url
+        - animation_url
+        - generator
+        - owner
+        - pending
+        - burnt
+        - burnt_date
+        - hodl_rate
+        - mint_data
+        - rarity_score
+        - rarity_score_rank
+        - rarity_score_normalised
+        - rarity_score_normalised_rank
+        - rarity_score_trait_count
+        - rarity_score_trait_count_rank
+        - rarity_score_trait_count_normalised
+        - rarity_score_trait_count_normalised_rank
+        - statistical_score
+        - statistical_score_rank
+        - statistical_score_normalised
+        - statistical_score_normalised_rank
+        - statistical_score_trait_count
+        - statistical_score_trait_count_rank
+        - statistical_score_trait_count_normalised
+        - statistical_score_trait_count_normalised_rank
+        - single_trait_rarity_score
+        - single_trait_rarity_score_rank
+        - single_trait_rarity_score_normalised
+        - single_trait_rarity_score_normalised_rank
+        - single_trait_rarity_score_trait_count
+        - single_trait_rarity_score_trait_count_rank
+        - single_trait_rarity_score_trait_count_normalised
+        - single_trait_rarity_score_trait_count_normalised_rank
+        - price
+        - opensea_price
+        - opensea_royalty
+        - opensea_listing_time
+        - opensea_expiration_time
+        - blur_price
+        - blur_listing_time
+        - me_price
+        - me_royalty
+        - me_listing_time
+        - me_expiration_time
+      properties:
+        created_at:
+          type: string
+          description: ISO 8601 timestamp.
+          nullable: true
+        updated_at:
+          type: string
+          description: ISO 8601 timestamp.
+          nullable: true
+        normalised_id:
+          type: integer
+        name:
+          type: string
+        collection_id:
+          type: integer
+          format: int64
+          nullable: true
+        collection_name:
+          type: string
+        mint_date:
+          type: string
+          description: ISO 8601 timestamp when the token was minted.
+        mint_price:
+          type: number
+        metadata_url:
+          type: string
+        image_url:
+          type: string
+        icon_url:
+          type: string
+          nullable: true
+        thumbnail_url:
+          type: string
+          nullable: true
+        animation_url:
+          type: string
+          nullable: true
+        generator:
+          $ref: "#/components/schemas/ApiNextgenTokenGenerator"
+        owner:
+          type: string
+        pending:
+          type: boolean
+        burnt:
+          type: boolean
+        burnt_date:
+          type: string
+          description: ISO 8601 burn timestamp when the token has been burned.
+          nullable: true
+        hodl_rate:
+          type: number
+        mint_data:
+          type: object
+          nullable: true
+          description: Parsed JSON mint data with collection-specific keys.
+          additionalProperties: true
+        rarity_score:
+          type: number
+          nullable: true
+        rarity_score_rank:
+          type: integer
+          nullable: true
+        rarity_score_normalised:
+          type: number
+          nullable: true
+        rarity_score_normalised_rank:
+          type: integer
+          nullable: true
+        rarity_score_trait_count:
+          type: number
+          nullable: true
+        rarity_score_trait_count_rank:
+          type: integer
+          nullable: true
+        rarity_score_trait_count_normalised:
+          type: number
+          nullable: true
+        rarity_score_trait_count_normalised_rank:
+          type: integer
+          nullable: true
+        statistical_score:
+          type: number
+          nullable: true
+        statistical_score_rank:
+          type: integer
+          nullable: true
+        statistical_score_normalised:
+          type: number
+          nullable: true
+        statistical_score_normalised_rank:
+          type: integer
+          nullable: true
+        statistical_score_trait_count:
+          type: number
+          nullable: true
+        statistical_score_trait_count_rank:
+          type: integer
+          nullable: true
+        statistical_score_trait_count_normalised:
+          type: number
+          nullable: true
+        statistical_score_trait_count_normalised_rank:
+          type: integer
+          nullable: true
+        single_trait_rarity_score:
+          type: number
+          nullable: true
+        single_trait_rarity_score_rank:
+          type: integer
+          nullable: true
+        single_trait_rarity_score_normalised:
+          type: number
+          nullable: true
+        single_trait_rarity_score_normalised_rank:
+          type: integer
+          nullable: true
+        single_trait_rarity_score_trait_count:
+          type: number
+          nullable: true
+        single_trait_rarity_score_trait_count_rank:
+          type: integer
+          nullable: true
+        single_trait_rarity_score_trait_count_normalised:
+          type: number
+          nullable: true
+        single_trait_rarity_score_trait_count_normalised_rank:
+          type: integer
+          nullable: true
+        price:
+          type: number
+          nullable: true
+        opensea_price:
+          type: number
+          nullable: true
+        opensea_royalty:
+          type: number
+          nullable: true
+        opensea_listing_time:
+          type: integer
+          nullable: true
+        opensea_expiration_time:
+          type: integer
+          nullable: true
+        blur_price:
+          type: number
+          nullable: true
+        blur_listing_time:
+          type: integer
+          nullable: true
+        me_price:
+          type: number
+          nullable: true
+        me_royalty:
+          type: number
+          nullable: true
+        me_listing_time:
+          type: integer
+          nullable: true
+        me_expiration_time:
+          type: integer
+          nullable: true
+    ApiNextgenTokenGenerator:
+      type: object
+      description: Parsed generator metadata. Asset URLs depend on the collection metadata.
+      nullable: true
+      additionalProperties: true
+      required: []
+      properties:
+        html:
+          type: string
+        image:
+          type: string
+        metadata:
+          type: string
+    ApiNextgenTokenTrait:
+      type: object
+      additionalProperties: false
+      required:
+        - created_at
+        - updated_at
+        - token_id
+        - collection_id
+        - trait
+        - value
+        - rarity_score
+        - rarity_score_rank
+        - rarity_score_normalised
+        - rarity_score_normalised_rank
+        - rarity_score_trait_count_normalised
+        - rarity_score_trait_count_normalised_rank
+        - statistical_rarity
+        - statistical_rarity_rank
+        - statistical_rarity_normalised
+        - statistical_rarity_normalised_rank
+        - single_trait_rarity_score_normalised
+        - single_trait_rarity_score_normalised_rank
+        - token_count
+        - trait_count
+        - value_count
+      properties:
+        created_at:
+          type: string
+          description: ISO 8601 timestamp.
+        updated_at:
+          type: string
+          description: ISO 8601 timestamp.
+        token_id:
+          type: integer
+          format: int64
+        collection_id:
+          type: integer
+        trait:
+          type: string
+        value:
+          type: string
+        rarity_score:
+          type: number
+        rarity_score_rank:
+          type: integer
+        rarity_score_normalised:
+          type: number
+        rarity_score_normalised_rank:
+          type: integer
+        rarity_score_trait_count_normalised:
+          type: number
+        rarity_score_trait_count_normalised_rank:
+          type: integer
+        statistical_rarity:
+          type: number
+        statistical_rarity_rank:
+          type: integer
+        statistical_rarity_normalised:
+          type: number
+        statistical_rarity_normalised_rank:
+          type: integer
+        single_trait_rarity_score_normalised:
+          type: number
+        single_trait_rarity_score_normalised_rank:
+          type: integer
+        token_count:
+          type: integer
+        trait_count:
+          type: integer
+        value_count:
+          type: integer
+    ApiNextgenTraitSet:
+      type: object
+      description: >-
+        An Ultimate result can also include legacy integer counts as top-level
+        fields such as edge_sets.
+      additionalProperties:
+        type: integer
+      required:
+        - account_key
+        - profile_id
+        - consolidation_key
+        - owner
+        - custody_wallets
+        - normalised_handle
+        - handle
+        - consolidation_display
+        - tdh
+        - xtdh
+        - rep_score
+        - level
+        - distinct_values_count
+        - token_values
+        - trait_sets
+      properties:
+        account_key:
+          type: string
+        profile_id:
+          type: string
+          nullable: true
+        consolidation_key:
+          type: string
+        owner:
+          type: string
+          description: >-
+            Representative account wallet. Individual token custody is listed in
+            token_owners.
+        custody_wallets:
+          type: array
+          items:
+            type: string
+        normalised_handle:
+          type: string
+          nullable: true
+        handle:
+          type: string
+          nullable: true
+        consolidation_display:
+          type: string
+          nullable: true
+        tdh:
+          type: number
+        xtdh:
+          type: number
+        rep_score:
+          type: integer
+        level:
+          type: integer
+        distinct_values_count:
+          type: integer
+        token_values:
+          type: array
+          description: Held tokens grouped by value. Empty for Ultimate results.
+          items:
+            $ref: "#/components/schemas/ApiNextgenTraitSetValue"
+        trait_sets:
+          type: object
+          description: Counts keyed by the lowercased trait name.
+          additionalProperties:
+            type: integer
+    ApiNextgenTraitSetOwner:
+      type: object
+      additionalProperties: false
+      required:
+        - token_id
+        - wallet
+      properties:
+        token_id:
+          type: integer
+          format: int64
+        wallet:
+          type: string
+    ApiNextgenTraitSetsPage:
+      type: object
+      required:
+        - data
+      allOf:
+        - $ref: "#/components/schemas/ApiPageBase"
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/ApiNextgenTraitSet"
+    ApiNextgenTraitSetValue:
+      type: object
+      additionalProperties: false
+      required:
+        - value
+        - tokens
+        - token_owners
+      properties:
+        value:
+          type: string
+        tokens:
+          type: array
+          items:
+            type: integer
+            format: int64
+        token_owners:
+          type: array
+          items:
+            $ref: "#/components/schemas/ApiNextgenTraitSetOwner"
+    ApiNextgenTraitValueCount:
+      type: object
+      additionalProperties: false
+      required:
+        - key
+        - count
+      properties:
+        key:
+          type: string
+        count:
+          type: integer
+          format: int64
+    ApiNextgenWalletProof:
+      type: object
+      additionalProperties: false
+      required:
+        - merkle_root
+        - keccak
+        - spots
+        - info
+        - proof
+        - address
+      properties:
+        merkle_root:
+          type: string
+        keccak:
+          type: string
+        spots:
+          type: integer
+        info:
+          type: string
+          description: Stored text, which may contain a JSON-encoded value.
+        proof:
+          type: array
+          description: Hex-encoded Merkle siblings. The array can be empty.
+          items:
+            type: string
+        address:
+          type: string
     ApiNft:
       type: object
       required:
@@ -45043,6 +47504,47 @@ components:
         - CREATE_DROP_TO_WAVE
         - RATE_WAVE_DROP
         - PUBLISH_CMS
+    ApiProfileRaterCicState:
+      type: object
+      additionalProperties: false
+      required:
+        - cic_rating_by_rater
+        - cic_ratings_left_to_give_by_rater
+      properties:
+        cic_rating_by_rater:
+          type: integer
+          nullable: true
+          description: >-
+            NIC rating of the target. Returns zero if either identity cannot be
+            resolved and null if both resolve with no rating.
+        cic_ratings_left_to_give_by_rater:
+          type: integer
+          description: Remaining NIC allowance, or zero when the rater cannot be resolved
+    ApiProfileReceivedRepRatesState:
+      type: object
+      additionalProperties: false
+      required:
+        - total_rep_rating
+        - total_rep_rating_by_rater
+        - number_of_raters
+        - rep_rates_left_for_rater
+        - rating_stats
+      properties:
+        total_rep_rating:
+          type: integer
+        total_rep_rating_by_rater:
+          type: integer
+          nullable: true
+        number_of_raters:
+          type: integer
+          minimum: 0
+        rep_rates_left_for_rater:
+          type: integer
+          nullable: true
+        rating_stats:
+          type: array
+          items:
+            $ref: "#/components/schemas/ApiProfileRepRatingStats"
     ApiProfileRepCategorySummary:
       type: object
       required:
@@ -45054,6 +47556,25 @@ components:
         rep:
           type: number
           format: int64
+    ApiProfileRepRatingStats:
+      type: object
+      additionalProperties: false
+      required:
+        - category
+        - rating
+        - contributor_count
+        - rater_contribution
+      properties:
+        category:
+          type: string
+        rating:
+          type: integer
+        contributor_count:
+          type: integer
+          minimum: 0
+        rater_contribution:
+          type: integer
+          nullable: true
     ApiProfileWave:
       type: object
       required:

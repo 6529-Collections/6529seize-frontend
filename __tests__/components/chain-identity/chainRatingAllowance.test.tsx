@@ -86,14 +86,15 @@ it("gives the NIC form the chain's figures, and 6529.io's only while the chain c
 
   jest.mocked(readRatingAllowance).mockResolvedValue(allowance(null, -20n));
   jest.mocked(commonApiFetch).mockResolvedValue({
-    cic_rating_by_rater: -20,
+    cic_rating_by_rater: null,
     cic_ratings_left_to_give_by_rater: 42,
   });
   const second = renderHook(() => useNicRatingState("rated_two"), { wrapper });
   await waitFor(() =>
-    expect(second.result.current.data?.cic_ratings_left_to_give_by_rater).toBe(
-      42
-    )
+    expect(second.result.current.data).toEqual({
+      cic_rating_by_rater: -20,
+      cic_ratings_left_to_give_by_rater: 42,
+    })
   );
   expect(commonApiFetch).toHaveBeenCalledWith({
     endpoint: `profiles/rated_two/cic/rating/${WALLET}`,
