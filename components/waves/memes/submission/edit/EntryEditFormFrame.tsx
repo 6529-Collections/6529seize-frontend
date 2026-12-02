@@ -44,12 +44,9 @@ export function EntryEditFormFrame({
         </p>
       )}
       {notice && !error && !confirmation && (
-        <p
-          role="status"
-          className="tw-m-0 tw-shrink-0 tw-px-4 tw-pt-4 tw-text-sm tw-font-medium tw-text-iron-200 md:tw-px-8"
-        >
+        <output className="tw-m-0 tw-block tw-shrink-0 tw-px-4 tw-pt-4 tw-text-sm tw-font-medium tw-text-iron-200 md:tw-px-8">
           {notice}
-        </p>
+        </output>
       )}
       {confirmation && (
         <EntryEditResetVotesConfirmation

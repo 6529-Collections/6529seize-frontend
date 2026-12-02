@@ -155,6 +155,49 @@ function getEditFailure(
   };
 }
 
+/**
+ * How a failed submit ends: an edit keeps the outcome its save reported (a
+ * changed wallet keeps its own message), a declined signature returns to
+ * idle, anything else is an error with its reason.
+ */
+function getSubmitFailure(
+  locale: ReturnType<typeof useBrowserLocale>,
+  error: unknown,
+  isEdit: boolean
+): {
+  readonly phase: SubmissionPhase;
+  readonly message: string | undefined;
+  readonly code: string | null;
+} {
+  const walletChanged =
+    error instanceof Error && error.message === ACTIVE_WALLET_CHANGED_ERROR;
+  if (isEdit && !walletChanged) return getEditFailure(locale, error);
+  if (isUserRejectedSigningError(error))
+    return { phase: "idle", message: undefined, code: null };
+  const message =
+    chainEntryFailure(locale, error) ??
+    (error instanceof Error
+      ? error.message
+      : "Submission failed. Please try again.");
+  return { phase: "error", message, code: null };
+}
+
+/** Why a submit can't start (invalid artwork, a changed wallet), or null. */
+function getSubmitRefusal(
+  data: ArtworkSubmissionData,
+  signerAddress: string,
+  options: SubmissionOptions
+): string | null {
+  const validationError = getArtworkValidationError(data);
+  if (validationError) return validationError;
+  return isSubmissionWalletCurrent({
+    signerAddress,
+    expectedAuthStateFingerprint: options.expectedAuthStateFingerprint,
+  })
+    ? null
+    : options.identityChangedMessage;
+}
+
 const ACTIVE_WALLET_CHANGED_ERROR =
   "The active wallet changed during submission";
 
@@ -638,22 +681,9 @@ export function useArtworkSubmissionMutation(
       setSubmissionError(undefined);
       setSubmissionErrorCode(null);
 
-      const validationError = getArtworkValidationError(data);
-      if (validationError) {
-        setToast({ message: validationError, type: "error" });
-        return null;
-      }
-
-      if (
-        !isSubmissionWalletCurrent({
-          signerAddress,
-          expectedAuthStateFingerprint: options.expectedAuthStateFingerprint,
-        })
-      ) {
-        setToast({
-          message: options.identityChangedMessage,
-          type: "error",
-        });
+      const refusal = getSubmitRefusal(data, signerAddress, options);
+      if (refusal) {
+        setToast({ message: refusal, type: "error" });
         return null;
       }
 
@@ -694,44 +724,16 @@ export function useArtworkSubmissionMutation(
 
       return result;
     } catch (error) {
-      // An edit keeps the outcome its save reported (plain words, no
-      // server text); a changed wallet keeps its own message.
-      if (
-        data.editTarget &&
-        !(
-          error instanceof Error &&
-          error.message === ACTIVE_WALLET_CHANGED_ERROR
-        )
-      ) {
-        const failure = getEditFailure(locale, error);
-        updatePhase(
-          failure.phase,
-          { onPhaseChange: options.onPhaseChange },
-          failure.message,
-          failure.code
-        );
-        if (failure.phase === "error" && error instanceof Error)
-          options.onError?.(error);
-        return null;
-      }
-      if (isUserRejectedSigningError(error)) {
-        updatePhase("idle", { onPhaseChange: options.onPhaseChange });
-        return null;
-      }
-      const errorMessage =
-        chainEntryFailure(locale, error) ??
-        (error instanceof Error
-          ? error.message
-          : "Submission failed. Please try again.");
+      const failure = getSubmitFailure(locale, error, Boolean(data.editTarget));
       updatePhase(
-        "error",
+        failure.phase,
         { onPhaseChange: options.onPhaseChange },
-        errorMessage
+        failure.message,
+        failure.code
       );
-
       // Call error callback if provided
-      if (error instanceof Error) options.onError?.(error);
-
+      if (failure.phase === "error" && error instanceof Error)
+        options.onError?.(error);
       return null;
     } finally {
       submissionInFlightRef.current = false;
