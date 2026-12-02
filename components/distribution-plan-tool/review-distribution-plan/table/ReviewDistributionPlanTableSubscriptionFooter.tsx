@@ -1,5 +1,6 @@
 "use client";
 
+import type { AllowlistDescription } from "@/components/allowlist-tool/allowlist-tool.types";
 import { AuthContext } from "@/components/auth/Auth";
 import { DistributionPlanToolContext } from "@/components/distribution-plan-tool/DistributionPlanToolContext";
 import { MEMES_CONTRACT } from "@/constants/constants";
@@ -87,6 +88,38 @@ function useReviewDialogSelection<T>() {
   return { dialog, open, close, finishClose };
 }
 
+type TokenEditState = "open" | "closing" | null;
+
+function renderTokenDialog({
+  plan,
+  confirmedTokenId,
+  editState,
+  onConfirm,
+  onClose,
+  onAfterLeave,
+}: Readonly<{
+  plan: AllowlistDescription | null;
+  confirmedTokenId: string | null;
+  editState: TokenEditState;
+  onConfirm: (tokenId: string) => void;
+  onClose: () => void;
+  onAfterLeave: () => void;
+}>) {
+  if (!plan) return null;
+
+  return (
+    <ConfirmTokenIdModal
+      key={plan.id}
+      plan={plan}
+      initialTokenId={confirmedTokenId ?? undefined}
+      show={!confirmedTokenId || editState === "open"}
+      onConfirm={onConfirm}
+      onClose={editState === null ? undefined : onClose}
+      onAfterLeave={onAfterLeave}
+    />
+  );
+}
+
 export function ReviewDistributionPlanTableSubscriptionFooter({
   showManual = false,
   onChooseManual,
@@ -143,9 +176,7 @@ export function ReviewDistributionPlanTableSubscriptionFooter({
     close: closeAirdropViewer,
     finishClose: finishAirdropViewer,
   } = useReviewDialogSelection<DistributionAirdropsPhase>();
-  const [tokenEditState, setTokenEditState] = useState<
-    "open" | "closing" | null
-  >(null);
+  const [tokenEditState, setTokenEditState] = useState<TokenEditState>(null);
   const [isResetting, setIsResetting] = useState(false);
   const [resetCount, setResetCount] = useState(0);
   const [isUploading, setIsUploading] = useState(false);
@@ -259,12 +290,16 @@ export function ReviewDistributionPlanTableSubscriptionFooter({
     });
   }, [airdropsDownloadError, setToast]);
 
+  const closeTokenEditor = () => {
+    setTokenEditState((current) => (current === "open" ? "closing" : current));
+  };
+
   const handleConfirmTokenId = (tokenId: string) => {
     if (tokenId.trim() !== confirmedTokenId) {
       onClearManualChoice?.();
       setConfirmedTokenId(tokenId);
     }
-    setTokenEditState((current) => (current === "open" ? "closing" : current));
+    closeTokenEditor();
   };
 
   const resetSubscriptions = async (
@@ -574,23 +609,16 @@ export function ReviewDistributionPlanTableSubscriptionFooter({
     return <></>;
   }
 
-  const tokenDialog = distributionPlan && (
-    <ConfirmTokenIdModal
-      key={distributionPlan.id}
-      plan={distributionPlan}
-      initialTokenId={confirmedTokenId ?? undefined}
-      show={!confirmedTokenId || tokenEditState === "open"}
-      onConfirm={handleConfirmTokenId}
-      onClose={
-        tokenEditState === null ? undefined : () => setTokenEditState("closing")
-      }
-      onAfterLeave={() => {
-        setTokenEditState((current) =>
-          current === "closing" ? null : current
-        );
-      }}
-    />
-  );
+  const tokenDialog = renderTokenDialog({
+    plan: distributionPlan,
+    confirmedTokenId,
+    editState: tokenEditState,
+    onConfirm: handleConfirmTokenId,
+    onClose: closeTokenEditor,
+    onAfterLeave: () => {
+      setTokenEditState((current) => (current === "closing" ? null : current));
+    },
+  });
   if (!confirmedTokenId) {
     return <>{tokenDialog}</>;
   }

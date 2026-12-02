@@ -83,6 +83,7 @@ export function ReviewDistributionPlanTableSubscriptionFooterModal({
       title={title}
       subtitle={description}
       dismissible={isDismissable}
+      preserveFocusOnEscape={!isDismissable}
       closeOnBackdropClick={isDismissable}
       showCloseButton={closeButton}
       closeLabel={t(locale, "emma.review.closeModal")}

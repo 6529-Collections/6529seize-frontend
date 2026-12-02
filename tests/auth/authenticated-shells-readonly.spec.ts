@@ -2151,14 +2151,16 @@ test.describe("Authenticated read-only route shells @auth @medium @readonly", ()
         })
         .toBeLessThanOrEqual(2);
     }
+    const token = dialog.getByRole("spinbutton", { name: "Token ID" });
+    await token.focus();
     await page.keyboard.press("Escape");
+    await expect(token).toBeFocused();
     await page.mouse.click(1, 1);
     await expect(dialog).toBeVisible();
     await expect(
       dialog.getByRole("button", { name: "Close modal", exact: true })
     ).toHaveCount(0);
 
-    const token = dialog.getByRole("spinbutton", { name: "Token ID" });
     await token.fill("123");
     await dialog.getByRole("button", { name: "Confirm", exact: true }).click();
     await expect(dialog).toHaveCount(0);
