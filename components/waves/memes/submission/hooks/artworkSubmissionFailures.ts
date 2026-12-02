@@ -1,3 +1,4 @@
+import "@/i18n/namespaces/entry-edit";
 import { chainWriteFailure } from "@/components/chain-waves/chainWavesErrorMessage";
 import { isRejectedCompetitionCommand } from "@/helpers/competition.helpers";
 import {
