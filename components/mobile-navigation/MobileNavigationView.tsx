@@ -40,17 +40,22 @@ import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { useHorizontalSwipe } from "@/hooks/useHorizontalSwipe";
 import { t } from "@/i18n/messages";
 
-function getPanelMotion(reducedMotion: boolean, springMotion: boolean) {
+function getPanelMotion(
+  reducedMotion: boolean,
+  springMotion: boolean,
+  enterFromBottom: boolean
+) {
   const transition = reducedMotion
     ? BRAIN_RIGHT_SIDEBAR_REDUCED_TRANSITION
     : BRAIN_RIGHT_SIDEBAR_ENTER_TRANSITION;
   const exitTransition = reducedMotion
     ? BRAIN_RIGHT_SIDEBAR_REDUCED_TRANSITION
     : BRAIN_RIGHT_SIDEBAR_EXIT_TRANSITION;
+  const enterOffset = enterFromBottom ? { y: "100%" } : { x: "100%" };
   return {
     transition,
     exitTransition,
-    initial: springMotion || reducedMotion ? false : { x: "100%" },
+    initial: springMotion || reducedMotion ? false : enterOffset,
     exit: springMotion
       ? {}
       : { x: reducedMotion ? 0 : "100%", transition: exitTransition },
@@ -66,6 +71,7 @@ export default function MobileNavigationView({
   pageKey,
   guardDrafts = true,
   springMotion = false,
+  enterFromBottom = false,
   manageHistory = true,
   isOpen = true,
   onAfterLeave,
@@ -78,6 +84,7 @@ export default function MobileNavigationView({
   /** Omit a separate browser history entry when the parent owns dismissal. */
   readonly manageHistory?: boolean;
   readonly springMotion?: boolean;
+  readonly enterFromBottom?: boolean;
   readonly title: string;
   readonly onBack: () => void;
   readonly children: ReactNode;
@@ -142,7 +149,11 @@ export default function MobileNavigationView({
   );
   const [mount, setMount] = useState<HTMLSpanElement | null>(null);
   const viewportRef = useDialogKeyboard(presentation === "page");
-  const panelMotion = getPanelMotion(reducedMotion, springMotion);
+  const panelMotion = getPanelMotion(
+    reducedMotion,
+    springMotion,
+    enterFromBottom
+  );
   const { transition, exitTransition } = panelMotion;
   const onTouchStart = useHorizontalSwipe(
     {
