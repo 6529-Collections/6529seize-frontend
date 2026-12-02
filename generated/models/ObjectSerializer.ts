@@ -227,6 +227,7 @@ export * from '../models/ApiCollectedCardsPage';
 export * from '../models/ApiCollectedStats';
 export * from '../models/ApiCollectedStatsSeason';
 export * from '../models/ApiCollectionGasRow';
+export * from '../models/ApiCollectionRoyaltyRow';
 export * from '../models/ApiCommunityMemberMinimal';
 export * from '../models/ApiCommunityMemberOverview';
 export * from '../models/ApiCommunityMembersPage';
@@ -859,6 +860,8 @@ export * from '../models/ApiReviewProfileCmsAgentProposalRequest';
 export * from '../models/ApiRevokePushInstallationRequest';
 export * from '../models/ApiRevokePushInstallationResponse';
 export * from '../models/ApiRollbackProfileCmsPackageRequest';
+export * from '../models/ApiRoyaltiesUploadItem';
+export * from '../models/ApiRoyaltiesUploadsPage';
 export * from '../models/ApiSaveEulaConsentRequest';
 export * from '../models/ApiSaveEulaConsentResponse';
 export * from '../models/ApiSaveProfileCmsPackageDraftRequest';
@@ -1338,6 +1341,7 @@ import { ApiCollectedCardsPage } from '../models/ApiCollectedCardsPage';
 import { ApiCollectedStats } from '../models/ApiCollectedStats';
 import { ApiCollectedStatsSeason } from '../models/ApiCollectedStatsSeason';
 import { ApiCollectionGasRow } from '../models/ApiCollectionGasRow';
+import { ApiCollectionRoyaltyRow } from '../models/ApiCollectionRoyaltyRow';
 import { ApiCommunityMemberMinimal } from '../models/ApiCommunityMemberMinimal';
 import { ApiCommunityMemberOverview } from '../models/ApiCommunityMemberOverview';
 import { ApiCommunityMembersPage } from '../models/ApiCommunityMembersPage';
@@ -1970,6 +1974,8 @@ import { ApiReviewProfileCmsAgentProposalRequest, ApiReviewProfileCmsAgentPropos
 import { ApiRevokePushInstallationRequest } from '../models/ApiRevokePushInstallationRequest';
 import { ApiRevokePushInstallationResponse } from '../models/ApiRevokePushInstallationResponse';
 import { ApiRollbackProfileCmsPackageRequest } from '../models/ApiRollbackProfileCmsPackageRequest';
+import { ApiRoyaltiesUploadItem } from '../models/ApiRoyaltiesUploadItem';
+import { ApiRoyaltiesUploadsPage } from '../models/ApiRoyaltiesUploadsPage';
 import { ApiSaveEulaConsentRequest    } from '../models/ApiSaveEulaConsentRequest';
 import { ApiSaveEulaConsentResponse   } from '../models/ApiSaveEulaConsentResponse';
 import { ApiSaveProfileCmsPackageDraftRequest } from '../models/ApiSaveProfileCmsPackageDraftRequest';
@@ -2782,6 +2788,7 @@ let typeMap: {[index: string]: any} = {
     "ApiCollectedStats": ApiCollectedStats,
     "ApiCollectedStatsSeason": ApiCollectedStatsSeason,
     "ApiCollectionGasRow": ApiCollectionGasRow,
+    "ApiCollectionRoyaltyRow": ApiCollectionRoyaltyRow,
     "ApiCommunityMemberMinimal": ApiCommunityMemberMinimal,
     "ApiCommunityMemberOverview": ApiCommunityMemberOverview,
     "ApiCommunityMembersPage": ApiCommunityMembersPage,
@@ -3365,6 +3372,8 @@ let typeMap: {[index: string]: any} = {
     "ApiRevokePushInstallationRequest": ApiRevokePushInstallationRequest,
     "ApiRevokePushInstallationResponse": ApiRevokePushInstallationResponse,
     "ApiRollbackProfileCmsPackageRequest": ApiRollbackProfileCmsPackageRequest,
+    "ApiRoyaltiesUploadItem": ApiRoyaltiesUploadItem,
+    "ApiRoyaltiesUploadsPage": ApiRoyaltiesUploadsPage,
     "ApiSaveEulaConsentRequest": ApiSaveEulaConsentRequest,
     "ApiSaveEulaConsentResponse": ApiSaveEulaConsentResponse,
     "ApiSaveProfileCmsPackageDraftRequest": ApiSaveProfileCmsPackageDraftRequest,

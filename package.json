@@ -240,6 +240,7 @@
     "capacitor-secure-storage-plugin": "0.13.0",
     "chart.js": "4.5.1",
     "cheerio": "1.2.0",
+    "client-only": "0.0.1",
     "clsx": "2.1.1",
     "cross-env": "7.0.3",
     "csv-parser": "3.2.0",

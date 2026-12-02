@@ -19,11 +19,23 @@ import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { t } from "@/i18n/messages";
 import { DialogTitle } from "@headlessui/react";
 import { XMarkIcon } from "@heroicons/react/24/outline";
+import dynamic from "next/dynamic";
 import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback } from "react";
 import type { WaveCompetitionPreviewTab } from "./WaveCompetitionBadges";
-import { WaveCompetitionEntries } from "./WaveCompetitionEntries";
+import { WaveCompetitionEntriesLoading } from "./WaveCompetitionEntriesLoading";
+
+// The entries carry drop media, voting and competition code. Pages that only
+// show the competition badge (profile headers, author rows) load them when
+// the modal first opens instead of on first load.
+const WaveCompetitionEntries = dynamic(
+  () =>
+    import("./WaveCompetitionEntries").then(
+      (mod) => mod.WaveCompetitionEntries
+    ),
+  { ssr: false, loading: () => <WaveCompetitionEntriesLoading /> }
+);
 
 interface WaveCompetitionPreviewModalContentProps {
   readonly user: ApiProfileMin;

@@ -20,6 +20,10 @@ import {
   isRejectedCompetitionCommand,
   newCompetitionRequestKey,
 } from "@/helpers/competition.helpers";
+import {
+  isUserRejectedSigningError,
+  WalletSigningError,
+} from "@/helpers/wallet-error.helpers";
 
 /** The entry an edit replaces: its id and its drop. */
 export interface CompetitionEntryEditTarget {
@@ -31,6 +35,33 @@ export interface CompetitionEntryEditTarget {
 interface CompetitionEntrySigningHooks {
   readonly onSigning?: (() => void) | undefined;
   readonly onSigned?: (() => void) | undefined;
+}
+
+/**
+ * Signs the ENTRY_CREATE command, bound to the edited entry and its drop
+ * when there is a target. A declined request stays recognizable as such; any
+ * other wallet failure means nothing was sent.
+ */
+async function signEntryCommand(
+  sign: ReturnType<typeof useCompetitionSignatureFor>,
+  drop: ApiCreateCompetitionEntryRequest["drop"],
+  target: CompetitionEntryEditTarget | undefined,
+  signing: CompetitionEntrySigningHooks | undefined
+) {
+  signing?.onSigning?.();
+  try {
+    const signature = await sign(
+      "ENTRY_CREATE",
+      { drop, drop_id: target?.dropId ?? null },
+      target?.entryId ?? null,
+      target?.dropId ?? null
+    );
+    signing?.onSigned?.();
+    return signature;
+  } catch (error) {
+    if (isUserRejectedSigningError(error)) throw error;
+    throw new WalletSigningError(error);
+  }
 }
 
 /** The saved drop, read back in full; `onUnreadable` runs before a failure rethrows. */
@@ -109,16 +140,8 @@ export function useCompetitionEntrySubmit(competition: ApiCompetition | null) {
       };
       // Every edit is signed (D250): it resets other people's votes, so it
       // must be a verifiable event even where new entries need no signature.
-      if (target || competition.participation.signature_required) {
-        signing?.onSigning?.();
-        request.signature = await sign(
-          "ENTRY_CREATE",
-          { drop, drop_id: target?.dropId ?? null },
-          target?.entryId ?? null,
-          target?.dropId ?? null
-        );
-        signing?.onSigned?.();
-      }
+      if (target || competition.participation.signature_required)
+        request.signature = await signEntryCommand(sign, drop, target, signing);
       pending.current = { fingerprint, request };
     }
     const identity = {
