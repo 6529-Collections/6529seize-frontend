@@ -21,23 +21,14 @@ describe("UserStatsRow", () => {
     );
 
     for (const value of ["1,234", "56", "7", "8", "9"]) {
-      expect(screen.getByText(value)).toHaveClass(
-        "tw-font-bold",
-        "tw-text-iron-50"
-      );
+      expect(screen.getByText(value)).toHaveClass("value");
     }
 
     for (const label of ["TDH", "xTDH", "NIC", "Rep", "Followers"]) {
-      expect(screen.getByText(label)).toHaveClass(
-        "tw-font-normal",
-        "tw-text-iron-500"
-      );
+      expect(screen.getByText(label)).toHaveClass("label");
     }
 
-    expect(screen.getByText("+794")).toHaveClass(
-      "tw-font-medium",
-      "tw-text-emerald-500"
-    );
+    expect(screen.getByText("+794")).toHaveClass("rate");
 
     expect(
       screen.getByRole("link", {
@@ -85,7 +76,7 @@ describe("UserStatsRow", () => {
     expect(
       screen.getByRole("link", { name: "View bob's xTDH: 56, +2" })
     ).toBeInTheDocument();
-    expect(screen.getByText("Follower")).toHaveClass("tw-font-medium");
+    expect(screen.getByText("Follower")).toHaveClass("label");
     expect(
       screen.getByRole("button", {
         name: "Open bob's followers: 1 Follower",

@@ -118,7 +118,7 @@ export default function UserProfileTooltip({
   const badgesTooltipIdPrefix = `user-profile-tooltip-author-badges-${tooltipInstanceId.replaceAll(":", "")}`;
 
   return (
-    <div className={`tailwind-scope ${styles["content"]}`}>
+    <div className={`tailwind-scope ${styles["content"] ?? ""}`}>
       <div className="tw-flex tw-items-start tw-justify-between tw-gap-x-3">
         <div className="tw-flex-shrink-0">
           <DropPfp pfpUrl={profile?.pfp} profileSize="extra-large" />
