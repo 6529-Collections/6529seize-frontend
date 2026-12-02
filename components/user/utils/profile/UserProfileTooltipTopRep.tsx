@@ -4,18 +4,6 @@ import type { ApiProfileRepRatesState } from "@/entities/IProfile";
 import { formatNumberWithCommas } from "@/helpers/Helpers";
 import { useMemo } from "react";
 
-const getRatingColorClass = (rating: number): string => {
-  if (rating > 0) {
-    return "tw-text-green";
-  }
-
-  if (rating < 0) {
-    return "tw-text-red";
-  }
-
-  return "tw-text-iron-400";
-};
-
 export default function UserProfileTooltipTopRep({
   repRates,
 }: {
@@ -43,23 +31,25 @@ export default function UserProfileTooltipTopRep({
   }
 
   return (
-    <div className="tw-mt-4">
-      <div className="tw-mb-2 tw-text-[0.6875rem] tw-font-semibold tw-uppercase tw-leading-4 tw-tracking-wider tw-text-iron-500">
+    <div className="tw-mt-3.5">
+      <div className="tw-mb-2 tw-text-[0.6875rem] tw-font-medium tw-uppercase tw-leading-4 tw-tracking-[0.08em] tw-text-iron-500">
         Top Rep
       </div>
-      <div className="tw-flex tw-flex-wrap tw-gap-2">
+      <div className="tw-flex tw-flex-wrap tw-gap-1.5">
         {topRepCategories.map((rep) => (
           <div
             key={rep.category}
-            className="tw-group tw-inline-flex tw-min-w-0 tw-items-center tw-gap-x-2 tw-rounded-lg tw-border tw-border-solid tw-border-white/10 tw-bg-[#18191B] tw-px-2 tw-py-1.5 tw-transition-all tw-duration-300 tw-ease-out desktop-hover:hover:tw-border-white/20 desktop-hover:hover:tw-bg-white/10"
+            className="tw-group/rep-category tw-inline-flex tw-h-7 tw-min-w-0 tw-max-w-full tw-items-center tw-gap-x-1.5 tw-rounded-lg tw-border tw-border-solid tw-border-white/[0.06] tw-bg-white/5 tw-px-[9px] tw-transition-colors tw-duration-200 tw-ease-out desktop-hover:hover:tw-border-white/10 desktop-hover:hover:tw-bg-white/[0.085] motion-reduce:tw-transition-none"
           >
-            <span className="tw-max-w-[132px] tw-truncate tw-text-xs tw-font-medium tw-text-white">
+            <span className="tw-min-w-0 tw-max-w-[132px] tw-truncate tw-text-xs tw-font-medium tw-text-iron-100">
               {rep.category}
             </span>
             <span
-              className={`tw-whitespace-nowrap tw-text-xs tw-font-medium tw-transition-colors ${getRatingColorClass(
-                rep.rating
-              )}`}
+              className={`tw-shrink-0 tw-whitespace-nowrap tw-text-xs tw-font-medium tw-transition-colors tw-duration-200 motion-reduce:tw-transition-none ${
+                rep.rating < 0
+                  ? "tw-text-rose-400"
+                  : "tw-text-iron-400 desktop-hover:group-hover/rep-category:tw-text-iron-300"
+              }`}
             >
               {formatNumberWithCommas(rep.rating)}
             </span>

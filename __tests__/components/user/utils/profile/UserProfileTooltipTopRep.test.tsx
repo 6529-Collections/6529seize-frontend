@@ -37,22 +37,22 @@ const repRates = {
 } satisfies ApiProfileRepRatesState;
 
 describe("UserProfileTooltipTopRep", () => {
-  it("renders anonymous top REP categories with compact brain-style tags", () => {
+  it("renders anonymous top REP categories with compact REP tags", () => {
     render(<UserProfileTooltipTopRep repRates={repRates} />);
 
     expect(screen.getByText("Top Rep")).toHaveClass(
-      "tw-font-semibold",
+      "tw-font-medium",
       "tw-uppercase",
       "tw-text-iron-500"
     );
 
     expect(screen.getByText("Builder")).toHaveClass(
       "tw-font-medium",
-      "tw-text-white"
+      "tw-text-iron-100"
     );
     expect(screen.getByText("12")).toHaveClass(
       "tw-font-medium",
-      "tw-text-green"
+      "tw-text-iron-400"
     );
 
     expect(screen.getByText("Curator")).toBeInTheDocument();
@@ -61,8 +61,8 @@ describe("UserProfileTooltipTopRep", () => {
 
     expect(screen.getByText("Builder").closest("div")).toHaveClass(
       "tw-rounded-lg",
-      "tw-border-white/10",
-      "tw-bg-[#18191B]"
+      "tw-border-white/[0.06]",
+      "tw-bg-white/5"
     );
   });
 
@@ -126,7 +126,7 @@ describe("UserProfileTooltipTopRep", () => {
     }
   );
 
-  it("preserves negative and zero score formatting and colors", () => {
+  it("shows signed REP with rose for negative and gray for zero", () => {
     render(
       <UserProfileTooltipTopRep
         repRates={{
@@ -149,7 +149,7 @@ describe("UserProfileTooltipTopRep", () => {
       />
     );
 
-    expect(screen.getByText("-50,000")).toHaveClass("tw-text-red");
+    expect(screen.getByText("-50,000")).toHaveClass("tw-text-rose-400");
     expect(screen.getByText("0")).toHaveClass("tw-text-iron-400");
   });
 

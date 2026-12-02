@@ -67,6 +67,7 @@ export default function UserProfileTooltipWrapper({
   return (
     <>
       <HoverCard
+        variant="profile"
         content={
           <UserProfileTooltip
             user={trimmedUser}

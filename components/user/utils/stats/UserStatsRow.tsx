@@ -14,14 +14,24 @@ export enum UserStatsRowSize {
   MEDIUM = "MEDIUM",
 }
 
-const SIZE_CLASSES: Record<UserStatsRowSize, { text: string; rate: string }> = {
+const SIZE_CLASSES = {
   [UserStatsRowSize.SMALL]: {
-    text: "tw-text-sm",
-    rate: "tw-text-xs",
+    row: "tw-text-[13px]/[18px]",
+    action: "tw-group/profile-stat tw-max-w-full",
+    value: "tw-font-bold tw-text-iron-50",
+    label:
+      "tw-font-normal tw-text-iron-500 tw-underline-offset-2 desktop-hover:group-hover/profile-stat:tw-underline",
+    rateSize: "",
+    rateWeight: "tw-font-medium",
   },
   [UserStatsRowSize.MEDIUM]: {
-    text: "tw-text-md",
-    rate: "tw-text-xs",
+    row: "sm:tw-gap-y-0.5 lg:tw-gap-x-6",
+    action:
+      "tw-transition tw-duration-300 tw-ease-out desktop-hover:hover:tw-underline",
+    value: "tw-text-md tw-font-semibold tw-text-iron-200",
+    label: "tw-text-md tw-font-medium tw-text-iron-500",
+    rateSize: "tw-text-xs",
+    rateWeight: "tw-font-semibold",
   },
 };
 
@@ -68,7 +78,8 @@ export default function UserStatsRow({
     locale
   );
   const classes = SIZE_CLASSES[size];
-  const rateClasses = rateClassName ?? classes.rate;
+  const rateClasses = `${rateClassName ?? classes.rateSize} ${classes.rateWeight} tw-text-emerald-500`;
+  const actionClasses = `tw-no-underline ${classes.action}`;
   const tdhValue = formatUserStatsRowStatFloor(tdh, locale);
   const tdhRateValue = formatUserStatsRowStatFloor(tdh_rate, locale);
   const xtdhValue = formatUserStatsRowStatFloor(xtdh, locale);
@@ -98,26 +109,22 @@ export default function UserStatsRow({
 
   return (
     <div className={`@container ${className}`}>
-      <div className="tw-flex tw-flex-wrap tw-items-center tw-gap-x-4 tw-gap-y-1 sm:tw-gap-y-0.5 lg:tw-gap-x-6">
+      <div
+        className={`tw-flex tw-flex-wrap tw-items-center tw-gap-x-4 tw-gap-y-1 ${classes.row}`}
+      >
         <Link
           href={`/${routeHandle}/collected`}
           aria-label={tdhLinkLabel}
-          className="tw-no-underline tw-transition tw-duration-300 tw-ease-out desktop-hover:hover:tw-underline"
+          className={actionClasses}
         >
-          <span className={`${classes.text} tw-font-semibold tw-text-iron-200`}>
-            {tdhValue}
-          </span>{" "}
-          <span className={`${classes.text} tw-font-medium tw-text-iron-500`}>
+          <span className={classes.value}>{tdhValue}</span>{" "}
+          <span className={classes.label}>
             {getUserStatsRowMessage("user.statsRow.labels.tdh", {}, locale)}
           </span>
           {tdh_rate > 0 && (
             <>
               {" "}
-              <span
-                className={`${rateClasses} tw-font-semibold tw-text-emerald-500`}
-              >
-                +{tdhRateValue}
-              </span>
+              <span className={rateClasses}>+{tdhRateValue}</span>
             </>
           )}
         </Link>
@@ -125,22 +132,16 @@ export default function UserStatsRow({
         <Link
           href={`/${routeHandle}/xtdh`}
           aria-label={xtdhLinkLabel}
-          className="tw-no-underline tw-transition tw-duration-300 tw-ease-out desktop-hover:hover:tw-underline"
+          className={actionClasses}
         >
-          <span className={`${classes.text} tw-font-semibold tw-text-iron-200`}>
-            {xtdhValue}
-          </span>{" "}
-          <span className={`${classes.text} tw-font-medium tw-text-iron-500`}>
+          <span className={classes.value}>{xtdhValue}</span>{" "}
+          <span className={classes.label}>
             {getUserStatsRowMessage("user.statsRow.labels.xtdh", {}, locale)}
           </span>
           {xtdh_rate > 0 && (
             <>
               {" "}
-              <span
-                className={`${rateClasses} tw-font-semibold tw-text-emerald-500`}
-              >
-                +{xtdhRateValue}
-              </span>
+              <span className={rateClasses}>+{xtdhRateValue}</span>
             </>
           )}
         </Link>
@@ -152,12 +153,10 @@ export default function UserStatsRow({
             { handle, value: nicValue },
             locale
           )}
-          className="tw-no-underline tw-transition tw-duration-300 tw-ease-out desktop-hover:hover:tw-underline"
+          className={actionClasses}
         >
-          <span className={`${classes.text} tw-font-semibold tw-text-iron-200`}>
-            {nicValue}
-          </span>{" "}
-          <span className={`${classes.text} tw-font-medium tw-text-iron-500`}>
+          <span className={classes.value}>{nicValue}</span>{" "}
+          <span className={classes.label}>
             {getUserStatsRowMessage("user.statsRow.labels.nic", {}, locale)}
           </span>
         </Link>
@@ -169,12 +168,10 @@ export default function UserStatsRow({
             { handle, value: repValue },
             locale
           )}
-          className="tw-no-underline tw-transition tw-duration-300 tw-ease-out desktop-hover:hover:tw-underline"
+          className={actionClasses}
         >
-          <span className={`${classes.text} tw-font-semibold tw-text-iron-200`}>
-            {repValue}
-          </span>{" "}
-          <span className={`${classes.text} tw-font-medium tw-text-iron-500`}>
+          <span className={classes.value}>{repValue}</span>{" "}
+          <span className={classes.label}>
             {getUserStatsRowMessage("user.statsRow.labels.rep", {}, locale)}
           </span>
         </Link>
@@ -188,16 +185,10 @@ export default function UserStatsRow({
               followersActionLabel,
               locale
             )}
-            className="tw-cursor-pointer tw-border-none tw-bg-transparent tw-p-0 tw-no-underline tw-transition tw-duration-300 tw-ease-out desktop-hover:hover:tw-underline"
+            className={`tw-cursor-pointer tw-border-none tw-bg-transparent tw-p-0 ${actionClasses}`}
           >
-            <span
-              className={`${classes.text} tw-font-semibold tw-text-iron-200`}
-            >
-              {followersValue}
-            </span>{" "}
-            <span className={`${classes.text} tw-font-medium tw-text-iron-500`}>
-              {followerLabel}
-            </span>
+            <span className={classes.value}>{followersValue}</span>{" "}
+            <span className={classes.label}>{followerLabel}</span>
           </button>
         ) : (
           <Link
@@ -207,16 +198,10 @@ export default function UserStatsRow({
               followersActionLabel,
               locale
             )}
-            className="tw-no-underline tw-transition tw-duration-300 tw-ease-out desktop-hover:hover:tw-underline"
+            className={actionClasses}
           >
-            <span
-              className={`${classes.text} tw-font-semibold tw-text-iron-200`}
-            >
-              {followersValue}
-            </span>{" "}
-            <span className={`${classes.text} tw-font-medium tw-text-iron-500`}>
-              {followerLabel}
-            </span>
+            <span className={classes.value}>{followersValue}</span>{" "}
+            <span className={classes.label}>{followerLabel}</span>
           </Link>
         )}
         {followingStat}

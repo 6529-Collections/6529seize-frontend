@@ -10,7 +10,7 @@ describe("UserStatsRow", () => {
       <UserStatsRow
         handle="bob"
         tdh={1234}
-        tdh_rate={0}
+        tdh_rate={794}
         xtdh={56}
         xtdh_rate={0}
         cic={7}
@@ -22,21 +22,26 @@ describe("UserStatsRow", () => {
 
     for (const value of ["1,234", "56", "7", "8", "9"]) {
       expect(screen.getByText(value)).toHaveClass(
-        "tw-font-semibold",
-        "tw-text-iron-200"
+        "tw-font-bold",
+        "tw-text-iron-50"
       );
     }
 
     for (const label of ["TDH", "xTDH", "NIC", "Rep", "Followers"]) {
       expect(screen.getByText(label)).toHaveClass(
-        "tw-font-medium",
+        "tw-font-normal",
         "tw-text-iron-500"
       );
     }
 
+    expect(screen.getByText("+794")).toHaveClass(
+      "tw-font-medium",
+      "tw-text-emerald-500"
+    );
+
     expect(
       screen.getByRole("link", {
-        name: "View bob's collected TDH: 1,234",
+        name: "View bob's collected TDH: 1,234, +794",
       })
     ).toHaveAttribute("href", "/bob/collected");
     expect(

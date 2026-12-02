@@ -25,6 +25,10 @@ import {
 import { useTooltipReposition } from "./useTooltipReposition";
 import { getHoverCardTabExitTarget } from "./hoverCardFocus";
 
+// Match the positioning helper's 8px viewport inset on each side.
+const PROFILE_CONTENT_CLASSES =
+  "tw-relative tw-box-border tw-max-w-[calc(100vw-16px)] tw-select-none tw-overflow-hidden tw-rounded-xl tw-bg-iron-950 tw-p-4 tw-text-sm tw-font-normal tw-leading-normal tw-text-white tw-shadow-2xl tw-shadow-black/70 tw-antialiased tw-[text-rendering:optimizeLegibility] [@media(max-width:768px)]:tw-px-3.5 [@media(max-width:768px)]:tw-py-2.5 [@media(max-width:768px)]:tw-text-[13px] contrast-more:tw-border-2 contrast-more:tw-border-solid contrast-more:tw-border-white contrast-more:tw-bg-black";
+
 interface HoverCardProps {
   readonly children: React.ReactElement;
   readonly content: React.ReactNode;
@@ -42,6 +46,7 @@ interface HoverCardProps {
   readonly stopClickPropagation?: boolean | undefined;
   readonly triggerDisplay?: CSSProperties["display"] | undefined;
   readonly contentStyle?: CSSProperties | undefined;
+  readonly variant?: "profile" | undefined;
 }
 /**
  * Show nonmodal details on hover or explicit activation. Disclosure triggers
@@ -65,6 +70,7 @@ export default function HoverCard({
   stopClickPropagation = false,
   triggerDisplay = "contents",
   contentStyle,
+  variant,
 }: HoverCardProps) {
   const [isVisible, setIsVisible] = useState(false);
   const [position, setPosition] = useState<TooltipCoordinates>({ x: 0, y: 0 });
@@ -557,10 +563,14 @@ export default function HoverCard({
               onBlur={handleCardBlur}
             >
               <div
-                className={joinTooltipClassNames(
-                  styles["tooltipContent"],
-                  "tw-overflow-hidden tw-rounded-xl"
-                )}
+                className={
+                  variant === "profile"
+                    ? PROFILE_CONTENT_CLASSES
+                    : joinTooltipClassNames(
+                        styles["tooltipContent"],
+                        "tw-overflow-hidden tw-rounded-xl"
+                      )
+                }
                 style={contentStyle}
               >
                 {content}
