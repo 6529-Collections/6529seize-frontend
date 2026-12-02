@@ -96,8 +96,12 @@ export default function RememeImage(props: Readonly<Props>) {
   }
 
   function isMp4() {
+    const details = props.nft.metadata?.animation_details ?? null;
     return (
-      props.nft.metadata?.animation_details?.format?.toLowerCase() === "mp4"
+      typeof details === "object" &&
+      details !== null &&
+      typeof details.format === "string" &&
+      details.format.toLowerCase() === "mp4"
     );
   }
 

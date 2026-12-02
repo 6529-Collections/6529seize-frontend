@@ -230,10 +230,11 @@ export default function RememePage(props: Readonly<Props>) {
       rememe.contract,
       OPENSEA_STORE_FRONT_CONTRACT
     );
+    const addedBy = rememe.added_by;
     const addedByVisible =
-      typeof rememe.added_by === "string" &&
-      rememe.added_by.length > 0 &&
-      !areEqualAddresses(rememe.deployer, rememe.added_by);
+      typeof addedBy === "string" &&
+      addedBy.length > 0 &&
+      !areEqualAddresses(rememe.deployer, addedBy);
 
     return (
       <div className="tw-mb-6 tw-grid tw-grid-cols-1 tw-gap-x-10 lg:tw-grid-cols-[minmax(0,11fr)_minmax(0,9fr)] xl:tw-gap-x-16">
@@ -268,7 +269,7 @@ export default function RememePage(props: Readonly<Props>) {
                   valueClassName="!tw-flex-nowrap [&_a]:tw-text-white [&_a:hover]:tw-text-iron-300"
                 >
                   <RememeAddressValue
-                    wallet={rememe.added_by}
+                    wallet={addedBy}
                     display={ensResolutionAddedBy.data ?? undefined}
                   />
                 </RememeInfoMetric>

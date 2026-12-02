@@ -11,27 +11,27 @@
  * Do not edit the class manually.
  */
 
+import { ApiRememeMetadataAnimationDetailsOneOf } from '../models/ApiRememeMetadataAnimationDetailsOneOf';
 import { HttpFile } from '../http/http';
 
-export class ApiRememeMetadataAnimationDetails {
-    'format'?: string | null;
+/**
+* Animation metadata, stored as text in some legacy records.
+*/
+/**
+ * @type ApiRememeMetadataAnimationDetails
+ * Type
+ * @export
+ */
+export type ApiRememeMetadataAnimationDetails = ApiRememeMetadataAnimationDetailsOneOf | string;
 
+/**
+* @type ApiRememeMetadataAnimationDetailsClass
+    * Animation metadata, stored as text in some legacy records.
+* @export
+*/
+export class ApiRememeMetadataAnimationDetailsClass {
     static readonly discriminator: string | undefined = undefined;
 
     static readonly mapping: {[index: string]: string} | undefined = undefined;
-
-    static readonly attributeTypeMap: Array<{name: string, baseName: string, type: string, format: string}> = [
-        {
-            "name": "format",
-            "baseName": "format",
-            "type": "string",
-            "format": ""
-        }    ];
-
-    static getAttributeTypeMap() {
-        return ApiRememeMetadataAnimationDetails.attributeTypeMap;
-    }
-
-    public constructor() {
-    }
 }
+

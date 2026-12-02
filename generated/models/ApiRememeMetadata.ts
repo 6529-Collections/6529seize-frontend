@@ -21,7 +21,7 @@ export class ApiRememeMetadata {
     'name'?: string | null;
     'image'?: string | null;
     'animation'?: string | null;
-    'animation_details'?: ApiRememeMetadataAnimationDetails | null;
+    'animation_details'?: ApiRememeMetadataAnimationDetails;
 
     static readonly discriminator: string | undefined = undefined;
 

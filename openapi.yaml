@@ -48624,13 +48624,16 @@ components:
           type: string
           nullable: true
         animation_details:
-          type: object
-          nullable: true
-          additionalProperties: true
-          properties:
-            format:
-              type: string
+          description: Animation metadata, stored as text in some legacy records.
+          oneOf:
+            - type: string
+            - type: object
               nullable: true
+              additionalProperties: true
+              properties:
+                format:
+                  type: string
+                  nullable: true
     ApiRememeNftLookupError:
       type: object
       additionalProperties: false
