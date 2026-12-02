@@ -1,9 +1,10 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import PhoneNavigationStack from "@/components/mobile-navigation/PhoneNavigationStack";
 import { getPhoneNavigationRoute } from "@/helpers/waves/phone-navigation-route";
 import type { CSSProperties, ReactNode } from "react";
-import { lazy, Suspense, useCallback, useMemo, useRef } from "react";
+import { Suspense, useCallback, useMemo, useRef } from "react";
 import { useParams, usePathname, useSearchParams } from "next/navigation";
 import { isUserProfilePage } from "../user/layout/userTabs.config";
 import BottomNavigation from "../navigation/BottomNavigation";
@@ -31,10 +32,6 @@ import {
   LazyMemesQuickVoteRuntime,
   useMemesQuickVoteRuntimeLauncher,
 } from "../brain/left-sidebar/waves/memes-quick-vote/MemesQuickVoteRuntimeLoader";
-
-const PhoneNavigationStack = lazy(
-  () => import("@/components/mobile-navigation/PhoneNavigationStack")
-);
 
 const TouchDeviceHeader = dynamic(() => import("../header/AppHeader"), {
   ssr: false,

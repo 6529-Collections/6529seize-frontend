@@ -1,9 +1,11 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
 import type { RepDirection } from "./UserPageRep.helpers";
-import NicRatingsDialog from "./NicRatingsDialog";
-import RepRatingsDialog from "./RepRatingsDialog";
+
+const NicRatingsDialog = dynamic(() => import("./NicRatingsDialog"));
+const RepRatingsDialog = dynamic(() => import("./RepRatingsDialog"));
 
 type Props = {
   readonly profile: ApiIdentity;
