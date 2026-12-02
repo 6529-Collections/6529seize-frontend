@@ -130,9 +130,11 @@ function ListPage({
 export default function PhoneNavigationStack({
   route,
   children,
+  waitForChatHeader = false,
 }: {
   readonly route: PhoneNavigationRoute;
   readonly children: ReactNode;
+  readonly waitForChatHeader?: boolean;
 }) {
   const elements = useRef(new Map<Screen, HTMLDivElement>());
   const current = useRef(route);
@@ -170,11 +172,12 @@ export default function PhoneNavigationStack({
     if (previous.current !== route.screen) {
       motion.current?.commit(
         previous.current !== null &&
-          phoneScreenDepth(route.screen) > phoneScreenDepth(previous.current)
+          phoneScreenDepth(route.screen) > phoneScreenDepth(previous.current),
+        waitForChatHeader ? "[data-encrypted-phone-header]" : undefined
       );
       previous.current = route.screen;
     }
-  }, [route]);
+  }, [route, waitForChatHeader]);
 
   return (
     <div

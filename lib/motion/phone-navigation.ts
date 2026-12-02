@@ -2,6 +2,8 @@ import type { PhoneNavigationMotion } from "./phone-navigation-registry";
 import { animate } from "framer-motion";
 import { MOTION_SPRINGS } from "./springs";
 
+const PHONE_ENTRY_READY_TIMEOUT_MS = 1000;
+
 interface PhoneNavigationLayers {
   readonly page: HTMLElement;
   readonly destination: HTMLElement;
@@ -59,6 +61,7 @@ export function createPhoneNavigationMotion(
   let width = 0;
   let generation = 0;
   let entering = false;
+  let cancelEntryWait: (() => void) | null = null;
   const entryFocus = new WeakMap<HTMLElement, HTMLElement>();
 
   const motionPreference = globalThis.matchMedia(
@@ -68,6 +71,8 @@ export function createPhoneNavigationMotion(
 
   const stop = () => {
     generation += 1;
+    cancelEntryWait?.();
+    cancelEntryWait = null;
     animation?.stop();
     animation = null;
   };
@@ -190,7 +195,7 @@ export function createPhoneNavigationMotion(
         },
       };
     },
-    commit(isEntering) {
+    commit(isEntering, entryReadySelector) {
       stop();
       const animateEntry = entering || isEntering;
       const restoreFocus =
@@ -203,7 +208,34 @@ export function createPhoneNavigationMotion(
         restoreFocus.focus({ preventScroll: true });
       if (!animateEntry || !prepare()) return;
       paint(width);
-      settle(0, 0, clear);
+      const page = layers?.page;
+      if (
+        !entryReadySelector ||
+        !page ||
+        page.querySelector(entryReadySelector)
+      ) {
+        settle(0, 0, clear);
+        return;
+      }
+
+      // Keep the retained list still until the incoming screen has its top bar.
+      page.style.visibility = "hidden";
+      const observer = new MutationObserver(() => {
+        if (!page.querySelector(entryReadySelector) || !prepare()) return;
+        page.style.removeProperty("visibility");
+        paint(width);
+        settle(0, 0, clear);
+      });
+      observer.observe(page, { childList: true, subtree: true });
+      const timeout = globalThis.setTimeout(() => {
+        // A slow or failed route can still show its own loading or error UI.
+        stop();
+        clear();
+      }, PHONE_ENTRY_READY_TIMEOUT_MS);
+      cancelEntryWait = () => {
+        observer.disconnect();
+        globalThis.clearTimeout(timeout);
+      };
     },
     dispose() {
       motionPreference.removeEventListener("change", onMotionPreferenceChange);

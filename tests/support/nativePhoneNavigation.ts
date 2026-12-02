@@ -95,9 +95,6 @@ export function expectNativeNavigation(
     expect(frame.destinationVisible).toBe(true);
     expect(frame.dimOpacity).toBeCloseTo((1 - frame.x / 412) * 0.12, 2);
     expect(frame.underlayX).toBeCloseTo((frame.x - 412) / 3, 0);
-    // Encrypted entry can resolve its existing loading frame during the spring.
-    // Once present, its header must move with the same complete page.
-    if (!encryptedEntry || frame.headerOffset !== null)
-      expect(frame.headerOffset).toBeCloseTo(headerOffset!, 0);
+    expect(frame.headerOffset).toBeCloseTo(headerOffset!, 0);
   }
 }

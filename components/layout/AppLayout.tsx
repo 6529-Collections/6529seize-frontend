@@ -274,7 +274,11 @@ function AppLayoutContent({ children }: Props) {
     </>
   );
   return phoneRoute ? (
-    <PhoneNavigationStack key={phoneRoute.family} route={phoneRoute}>
+    <PhoneNavigationStack
+      key={phoneRoute.family}
+      route={phoneRoute}
+      waitForChatHeader={chatOwnsPhoneHeader}
+    >
       {page}
     </PhoneNavigationStack>
   ) : (
