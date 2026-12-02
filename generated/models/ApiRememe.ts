@@ -38,7 +38,7 @@ export class ApiRememe {
     'meme_references': Array<number | null>;
     'metadata': ApiRememeMetadata | null;
     'contract_opensea_data': ApiRememeOpenSeaMetadata | null;
-    'media': ApiRememeMedia;
+    'media': ApiRememeMedia | null;
     's3_image_original': string | null;
     's3_image_scaled': string | null;
     's3_image_thumbnail': string | null;

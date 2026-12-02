@@ -20995,8 +20995,9 @@ paths:
         Returns a paginated list of registered ReMemes. Browse results show one
         representative per group sharing the same contract, image, Meme
         references, and token type. Pass both contract and id to look up a
-        specific token, including a replica. The response is still a page and
-        has an empty data array if the token is unknown.
+        specific token, including a replica. If either value is missing or
+        empty, the endpoint returns browse results. An unknown token lookup
+        returns a page with an empty data array.
       operationId: getRememes
       security: []
       parameters:
@@ -48518,6 +48519,7 @@ components:
           description: >-
             Alchemy image metadata. Legacy data may contain an array of media
             records instead.
+          x-nullable: true
           oneOf:
             - $ref: "#/components/schemas/ApiRememeImageMetadata"
             - type: array
@@ -48627,6 +48629,7 @@ components:
           nullable: true
         animation_details:
           description: Animation metadata, stored as text in some legacy records.
+          x-nullable: true
           oneOf:
             - type: string
             - type: object
@@ -50759,6 +50762,7 @@ components:
       properties:
         valid:
           type: boolean
+          description: Always true for a successful validation.
           enum:
             - true
         contract:
