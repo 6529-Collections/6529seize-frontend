@@ -35,15 +35,17 @@ export type LoadE2eeEngineModules = () => Promise<E2eeEngineModules>;
  * can start without another chunk request.
  */
 export const loadE2eeEngineModules: LoadE2eeEngineModules = async () => {
-  const [engineModule, apiModule, backupModule, effectsModule] =
+  const [engineModule, apiModule, backupModule, EngineEffects] =
     await Promise.all([
       import("@/lib/e2ee/engine"),
       import("@/lib/e2ee/api"),
       import("@/lib/e2ee/backup"),
-      import("./E2eeEngineEffects"),
+      import("./E2eeEngineEffects").then(
+        ({ E2eeEngineEffects }) => E2eeEngineEffects
+      ),
     ]);
   return {
-    EngineEffects: effectsModule.E2eeEngineEffects,
+    EngineEffects,
     createE2eeEngine: engineModule.createE2eeEngine,
     createE2eeApiClient: apiModule.createE2eeApiClient,
     startE2eeBackup: backupModule.startE2eeBackup,
