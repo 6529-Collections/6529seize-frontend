@@ -39,6 +39,12 @@ jest.mock("@/components/e2ee/useE2eeEngineDeps", () => {
   });
   return { useE2eeEngineDeps: () => buildDeps };
 });
+jest.mock("@/services/websocket/useWebSocket", () => {
+  const subscribe = jest.fn(() => jest.fn());
+  return {
+    useWebSocket: () => ({ status: "disconnected", subscribe }),
+  };
+});
 jest.mock("@/components/device-signing/DeviceSecurityStatus", () => ({
   useDeviceSecurityState: () => ({ proof: "on", canEnableEncryption: true }),
 }));
