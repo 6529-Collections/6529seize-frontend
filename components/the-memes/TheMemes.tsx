@@ -37,7 +37,7 @@ import { MEMES_CONTRACT } from "@/constants/constants";
 import { useSetTitle } from "@/contexts/TitleContext";
 import type { DBResponse } from "@/entities/IDBResponse";
 import { VolumeType } from "@/entities/INFT";
-import type { MemeSeason } from "@/entities/ISeason";
+import type { MemeSeason, MemeSeasonResponse } from "@/entities/ISeason";
 import { SortDirection } from "@/entities/ISort";
 import type { ApiMemesExtendedData } from "@/generated/models/ApiMemesExtendedData";
 import { formatInteger } from "@/i18n/format";
@@ -250,7 +250,7 @@ export default function TheMemesComponent({
   useEffect(() => {
     const abortController = new AbortController();
 
-    commonApiFetch<MemeSeason[]>({
+    commonApiFetch<MemeSeasonResponse[]>({
       endpoint: "new_memes_seasons",
       signal: abortController.signal,
     })

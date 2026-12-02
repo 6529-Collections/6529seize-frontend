@@ -2,7 +2,7 @@ import type { LabExtendedData, LabNFT, NFTLite } from "@/entities/INFT";
 import type { ApiMemeLab } from "@/generated/models/ApiMemeLab";
 
 // The shared NFT renderers use a flat media model across collections.
-export function toMemeLabNftLite(card: ApiMemeLab): NFTLite {
+export function toMemeLabNftLite(card: ApiMemeLab) {
   return {
     id: card.id,
     contract: card.contract,
@@ -12,7 +12,7 @@ export function toMemeLabNftLite(card: ApiMemeLab): NFTLite {
     scaled: card.media.scaled ?? "",
     image: card.media.image ?? "",
     animation: card.media.animation ?? "",
-  };
+  } satisfies NFTLite;
 }
 
 function readMintDate(value: number | null): Date | undefined {

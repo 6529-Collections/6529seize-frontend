@@ -13,11 +13,15 @@ import NFTImage from "@/components/nft-image/NFTImage";
 import { apiUrl } from "@/services/api/api-endpoints";
 import { GRADIENT_CONTRACT } from "@/constants/constants";
 import { useSetTitle } from "@/contexts/TitleContext";
-import type { NFT } from "@/entities/INFT";
 import { SortDirection } from "@/entities/ISort";
 import { areEqualAddresses, numberWithCommas } from "@/helpers/Helpers";
 import { t } from "@/i18n/messages";
 import { fetchAllPages } from "@/services/6529api";
+import {
+  type GradientJson,
+  type GradientNft,
+  toGradientNft,
+} from "@/services/api/gradients";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -36,12 +40,6 @@ const GRADIENT_SORT_LABELS: Record<Sort, string> = {
   [Sort.TDH]: "TDH",
 };
 
-interface GradientNFT extends NFT {
-  owner: `0x${string}`;
-  owner_display: string;
-  tdh_rank: number;
-}
-
 export default function GradientsComponent() {
   const locale = useBrowserLocale();
   useSetTitle("6529 Gradient | Collections");
@@ -51,8 +49,8 @@ export default function GradientsComponent() {
   const { connectedProfile } = useAuth();
   const wallets = connectedProfile?.wallets?.map((w) => w.wallet) ?? [];
 
-  const [nftsRaw, setNftsRaw] = useState<GradientNFT[]>([]);
-  const [nfts, setNfts] = useState<GradientNFT[]>([]);
+  const [nftsRaw, setNftsRaw] = useState<GradientNft[]>([]);
+  const [nfts, setNfts] = useState<GradientNft[]>([]);
   const [nftsLoaded, setNftsLoaded] = useState(false);
   const [sortDir, setSortDir] = useState<SortDirection>(SortDirection.ASC);
   const [sort, setSort] = useState<Sort>(Sort.ID);
@@ -77,12 +75,12 @@ export default function GradientsComponent() {
     let isMounted = true;
 
     const url = apiUrl("/api/nfts/gradients?page_size=101");
-    fetchAllPages<GradientNFT>(url)
+    fetchAllPages<GradientJson>(url)
       .then((raw) => {
         if (!isMounted) {
           return;
         }
-        setNftsRaw(raw);
+        setNftsRaw(raw.map(toGradientNft));
       })
       .catch(() => {
         if (!isMounted) {
@@ -131,7 +129,7 @@ export default function GradientsComponent() {
     setNfts(sorted);
   }, [nftsLoaded, nftsRaw, sort, sortDir]);
 
-  function printNft(nft: GradientNFT) {
+  function printNft(nft: GradientNft) {
     const owner = nft.owner;
     const ownsNft =
       owner !== undefined &&
@@ -160,8 +158,8 @@ export default function GradientsComponent() {
           <div className="tw-mt-2 tw-flex tw-w-full tw-min-w-0 tw-items-center tw-justify-center tw-gap-2 tw-text-center tw-text-xs tw-leading-5 tw-text-iron-500">
             {owner !== undefined && owner !== null && owner.length > 0 && (
               <Address
-                wallets={[owner]}
-                display={nft.owner_display}
+                wallets={[owner as `0x${string}`]}
+                display={nft.owner_display ?? undefined}
                 hideCopy={true}
                 disableLink={true}
               />

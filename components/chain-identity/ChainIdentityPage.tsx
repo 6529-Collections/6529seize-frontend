@@ -325,6 +325,7 @@ export default function ChainIdentityPage() {
               config={config}
               principalId={current.principalId}
               currentHandle={current.handle}
+              claim={current.handleClaim ?? null}
               onChanged={changed}
             />
             <ChainIdentityProfile

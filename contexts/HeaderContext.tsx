@@ -16,6 +16,7 @@ export interface HeaderWaveDropAction {
   readonly canOpen: boolean;
   readonly label: string;
   readonly compactLabel: string;
+  readonly submissionEndTime?: number | null | undefined;
   readonly restrictionMessage: string | null;
   readonly accessWave?: ApiWave | undefined;
   readonly onViewRules?: (() => void) | undefined;

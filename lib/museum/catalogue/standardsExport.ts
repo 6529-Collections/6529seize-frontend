@@ -100,6 +100,7 @@ async function linkedArtDocument(
       publisher: record.publisher ?? undefined,
       publishedAt: record.publishedAt ?? undefined,
       digest: record.contentHash?.digest,
+      digestAlgorithm: record.contentHash?.algorithm,
       payload: record.payload as never,
     })),
     {
@@ -159,6 +160,7 @@ export async function iiifManifest(
       version: record.version,
       cid: record.cid ?? undefined,
       digest: record.contentHash?.digest,
+      digestAlgorithm: record.contentHash?.algorithm,
     })),
     {
       baseUri: `${origin}${input.href}/iiif/`,

@@ -7,7 +7,7 @@ import { getUploadFailureMessage } from "@/services/uploads/MediaUploadRefusedEr
 
 export interface MediaUploadItem {
   id: string;
-  file: File;
+  file: File | null;
   previewUrl: string;
   serverUrl: string | null;
   status: "uploading" | "done" | "error";
@@ -27,8 +27,20 @@ interface UseMediaUploadReturn {
 /**
  * Hook for managing multiple media file uploads
  */
-export function useMediaUpload(maxFiles: number = 4): UseMediaUploadReturn {
-  const [items, setItems] = useState<MediaUploadItem[]>([]);
+export function useMediaUpload(
+  maxFiles: number = 4,
+  savedUrls: readonly string[] = []
+): UseMediaUploadReturn {
+  const [items, setItems] = useState<MediaUploadItem[]>(() =>
+    savedUrls.map((url, index) => ({
+      id: `saved-${index}`,
+      file: null,
+      previewUrl: url,
+      serverUrl: url,
+      status: "done",
+      progress: 100,
+    }))
+  );
   const previewUrlsRef = useRef<Set<string>>(new Set());
 
   // Cleanup all preview URLs on unmount
@@ -51,7 +63,7 @@ export function useMediaUpload(maxFiles: number = 4): UseMediaUploadReturn {
       if (filesToAdd.length === 0) return;
 
       // Create initial items with uploading status
-      const newItems: MediaUploadItem[] = filesToAdd.map((file) => {
+      const newItems = filesToAdd.map((file) => {
         const previewUrl = URL.createObjectURL(file);
         previewUrlsRef.current.add(previewUrl);
         return {

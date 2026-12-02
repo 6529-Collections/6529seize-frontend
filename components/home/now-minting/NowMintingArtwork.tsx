@@ -4,17 +4,17 @@ import InteractiveMediaLoadGate from "@/components/drops/media/InteractiveMediaL
 import { useEffect, useMemo, useState } from "react";
 import NFTImage from "@/components/nft-image/NFTImage";
 import { getMediaType } from "@/components/nft-image/utils/media-type";
-import { toBaseNftFromApiMemesExtendedData } from "@/components/the-memes/apiMemesExtendedDataAdapter";
-import type { ApiMemesExtendedData } from "@/generated/models/ApiMemesExtendedData";
+import { toMemeArtwork } from "@/components/the-memes/memeArtwork";
 import useDeviceInfo from "@/hooks/useDeviceInfo";
+import type { LatestMeme } from "@/services/api/memes-latest";
 
 interface NowMintingArtworkProps {
-  readonly nft: ApiMemesExtendedData;
+  readonly nft: LatestMeme;
 }
 
 export default function NowMintingArtwork({ nft }: NowMintingArtworkProps) {
   const { hasTouchScreen } = useDeviceInfo();
-  const mediaNft = useMemo(() => toBaseNftFromApiMemesExtendedData(nft), [nft]);
+  const mediaNft = useMemo(() => toMemeArtwork(nft), [nft]);
   const isHtml = useMemo(
     () => getMediaType(mediaNft, true) === "html",
     [mediaNft]
