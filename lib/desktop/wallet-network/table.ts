@@ -3,12 +3,12 @@
  * wallet may sign through forwarding, and the canonical form of that table.
  *
  * Only operations the website signs with the connected wallet are listed
- * (rc.6 adds SettlementRequest, the Settle result button's count of a
- * decision's due result); everything else (transfers, joining wallets,
- * delegations, wave and group settings) continues in the browser. 6529
- * Desktop keeps the same table and reports the SHA-256 of its canonical
- * JSON as `networkSignatures` in its capabilities; the website forwards
- * these requests only when the two are equal.
+ * (rc.6 adds SettlementRequest, which counts a decision's due result);
+ * everything else (transfers, joining wallets, delegations, wave and group
+ * settings) continues in the browser. 6529 Desktop keeps the same table
+ * and reports the SHA-256 of its canonical JSON as `networkSignatures` in
+ * its capabilities; the website forwards these requests only when the two
+ * are equal.
  */
 
 import { sha256, type Hex } from "viem";

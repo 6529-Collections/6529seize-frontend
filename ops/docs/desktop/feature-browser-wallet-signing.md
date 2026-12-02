@@ -38,8 +38,9 @@ your browser wallet too:
   6529 Desktop.
 - Votes, poll answers, and submitting or withdrawing entries on waves that
   moved to the 6529 Network.
-- **Settle result**: counting a decision's due result (from 6529 Desktop
-  0.1.0-rc.6). Your wallet sends it for itself and pays its fee from its own
+- Settling a decision's due result (counting its votes), in 6529 Desktop
+  0.1.0-rc.6 and later, whenever the website asks your wallet to sign one.
+  Your wallet sends a settle for itself and pays its fee from its own
   $fake6529, not for your identity.
 - The request for $fake6529 to pay network fees (the fee drip).
 
@@ -61,8 +62,8 @@ Settling only counts the votes the 6529 Network already holds: you choose no
 score, winner or position. If someone settles the same result first, the
 network refuses your request and still charges its fee. The page signs a settle
 only on that decision's own nonce lane (one of lanes 1, 4, 5, 6 and 7, picked
-from the decision's id, as every settle client does); any other lane is refused
-and nothing is signed.
+from the decision's id); any other lane is refused and nothing is signed. A
+settle signed by a session key instead of the wallet is refused too.
 
 Giving this computer a session key also shows which actions the session key can sign,
 until when, the fee budget it can spend, the whole key with **Copy key**, and

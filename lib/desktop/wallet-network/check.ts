@@ -490,11 +490,14 @@ function settlementRequest(body: Json, header: NetworkHeader): BodyResult {
   ) {
     return fail();
   }
+  // `result` numbers the decision's results from 1 for the sentence; the
+  // signed `occurrence` counts them from 0, and the sentence names both.
   return {
     title: entries === 1n ? "SettlementRequest.one" : "SettlementRequest",
     summary: {
       decision,
       result: (occurrence + 1n).toString(),
+      occurrence: occurrence.toString(),
       entries: entries.toString(),
     },
   };
@@ -554,7 +557,10 @@ export interface NetworkSignature {
 
 type NetworkCheck =
   | { readonly ok: true; readonly value: NetworkSignature }
-  | { readonly ok: false; readonly problem: "wrong-wallet" | "network-rule" };
+  | {
+      readonly ok: false;
+      readonly problem: "wrong-wallet" | "network-rule" | "settle-signer";
+    };
 
 const isOperation = (value: string): value is NetworkOperation =>
   (NETWORK_OPERATIONS as readonly string[]).includes(value);
@@ -597,6 +603,16 @@ export function checkNetworkMessage(
     }
     const outer = struct(message, ["header", "body"]);
     const headerValue = struct(outer["header"], HEADER_FIELDS);
+    // A settle is the wallet's own request: a session key (or any key type
+    // but a wallet's) never signs one.
+    const keyType = integer(headerValue["keyType"], DECIMAL);
+    if (
+      primaryType === "SettlementRequest" &&
+      keyType !== null &&
+      keyType !== WALLET_KEY_TYPE
+    ) {
+      return { ok: false, problem: "settle-signer" };
+    }
     const walletWord = `0x${"00".repeat(12)}${wallet.slice(2).toLowerCase()}`;
     if (
       typeof headerValue["keyId"] === "string" &&

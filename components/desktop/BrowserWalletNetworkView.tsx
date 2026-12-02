@@ -65,6 +65,7 @@ const NUMBER_KEYS = new Set([
   "amount",
   "version",
   "result",
+  "occurrence",
   "entries",
 ]);
 

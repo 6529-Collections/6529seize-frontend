@@ -53,11 +53,11 @@ export const networkCategoryId = (name: string): Hex =>
   ]);
 
 /**
- * The nonce lanes a settle (SETTLEMENT_REQUEST) signs on, indexed by
- * keccak256 of the decision id's 32 bytes mod 5: lane 0 carries money, and
- * from rule version 9 a wallet with a policy keeps lanes 8 to 15 for its
- * recoveries, stops and locks. Every settle client uses this set; it is
- * part of the canonical table (`table.ts`).
+ * The nonce lanes a settle (SETTLEMENT_REQUEST) may sign on, indexed by
+ * keccak256 of the decision id's 32 bytes mod 5. None is lane 0, which
+ * carries money, or one of lanes 8 to 15, which from rule version 9 a wallet
+ * with a policy keeps for its recoveries, stops and locks. Part of the
+ * canonical table (`table.ts`), so the table hash covers it.
  */
 export const NETWORK_SETTLE_LANES = [1, 4, 5, 6, 7] as const;
 

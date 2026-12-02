@@ -6,10 +6,10 @@
  * `typedDataForSigning`, serialized as viem sends `eth_signTypedData_v4`.
  * The website test describes every vector; 6529 Desktop dumps the same list
  * (`buildNetworkVectors()`) and runs each request through its own parsing,
- * so both sides accept and refuse the same requests. SETTLEMENT_REQUEST's
- * builder isn't in this repo yet, so its requests follow the chain spec's
- * body and the Settle result button's header (principal zero, settle lane,
- * 10 minutes); `NETWORK_SETTLE_LANE_VECTORS` pins the settle lane rule.
+ * so both sides accept and refuse the same requests. This repo has no
+ * SETTLEMENT_REQUEST builder yet, so its requests follow the chain spec's
+ * body and a settle header (principal zero, the decision's settle lane, a
+ * 10-minute window); `NETWORK_SETTLE_LANE_VECTORS` pins the settle lane.
  *
  * The wallet is a public development account (Hardhat/Anvil account 1).
  */
@@ -80,11 +80,10 @@ const EXPIRES_AT = 1_800_003_600_000n;
 const DAY_MS = 86_400_000;
 
 /**
- * The settle nonce lane every settle client pins:
- * `[1, 4, 5, 6, 7][keccak256(the decision id's 32 bytes) mod 5]`, the hash
- * read as a big-endian unsigned integer. `hexTextLane` is the lane a client
- * that hashed the `0x…` text instead would pick; each row's `lane` is the
- * right one, and the rows catch that mistake.
+ * Decision ids and their settle nonce lanes:
+ * `[1, 4, 5, 6, 7][keccak256(the id's 32 bytes) mod 5]`, the hash read as a
+ * big-endian unsigned integer. `hexTextLane` is what hashing the `0x…` text
+ * instead gives; it differs from `lane` in seven rows.
  */
 export const NETWORK_SETTLE_LANE_VECTORS: readonly {
   readonly decisionId: Hex;
@@ -112,13 +111,20 @@ export const hexTextSettleLane = (decisionId: Hex): number =>
   SETTLE_LANE_SET[Number(BigInt(keccak256(stringToBytes(decisionId))) % 5n)] ??
   -1;
 
-/** The lane the old settle client picked: keccak256(decisionId) mod 16. */
+/** An earlier lane rule, keccak256(decisionId) mod 16 (now refused). */
 const mod16SettleLane = (decisionId: Hex): number =>
   Number(BigInt(keccak256(decisionId)) % 16n);
 
 const SETTLE_DECISION: Hex = `0x${"db".repeat(32)}`;
 const SETTLE_DECISION_ONE: Hex = `0x${"d3".repeat(32)}`;
-/** A settle's 10-minute window, as the Settle result button signs it. */
+/**
+ * Decisions for the two wrong-lane-rule vectors, picked so each lands on a
+ * lane no other vector tries: 0xff..ff's mod-16 lane is 9 (its own is 1),
+ * and 0xd3..d3's hex-text lane is 4 (its own is 7).
+ */
+const MOD16_DECISION: Hex = `0x${"ff".repeat(32)}`;
+const HEX_TEXT_DECISION: Hex = SETTLE_DECISION_ONE;
+/** A settle's 10-minute window. */
 const SETTLE_EXPIRES_AT = NOT_BEFORE + 600_000n;
 
 export type NetworkVectorExpectation =
@@ -134,6 +140,7 @@ export type NetworkVectorExpectation =
         | "unknown-message"
         | "network-rule"
         | "wrong-wallet"
+        | "settle-signer"
         | "unhashable-typed-data";
     };
 
@@ -597,10 +604,9 @@ function bodyRefusals(): NetworkVector[] {
 }
 
 /**
- * SETTLEMENT_REQUEST (0x0609) as the Settle result button drafts it, from
- * the chain spec (P61 1.16): body (decisionId, occurrence, maxEntries),
- * principal zero, the wallet's own key, the decision's settle lane and a
- * 10-minute window.
+ * SETTLEMENT_REQUEST (0x0609) from the chain spec (P61 1.16): body
+ * (decisionId, occurrence, maxEntries), principal zero, the wallet's own
+ * key, the decision's settle lane and a 10-minute window.
  */
 const settle = (decisionId: Hex, occurrence: number, maxEntries: number) =>
   chainOperation(
@@ -643,14 +649,21 @@ function settleAccepted(): NetworkVector[] {
 function settleRefusals(): NetworkVector[] {
   const usual = usualSettle;
   const rule = refused("network-rule");
-  const onLane = (name: string, nonceLane: number) =>
+  const onLane = (
+    name: string,
+    nonceLane: number,
+    decisionId: Hex = SETTLE_DECISION
+  ) =>
     typedVector(
       name,
-      signed(usual(), { ...settleHeader(SETTLE_DECISION), nonceLane }),
+      signed(settle(decisionId, 2, 27), {
+        ...settleHeader(decisionId),
+        nonceLane,
+      }),
       rule
     );
-  const oldLane = mod16SettleLane(SETTLE_DECISION);
-  const textLane = hexTextSettleLane(SETTLE_DECISION);
+  const oldLane = mod16SettleLane(MOD16_DECISION);
+  const textLane = hexTextSettleLane(HEX_TEXT_DECISION);
   const right = settleLaneOf(SETTLE_DECISION);
   // The lanes in the set other than the decision's own.
   const wrongLanes = SETTLE_LANE_SET.filter((lane) => lane !== right);
@@ -661,12 +674,18 @@ function settleRefusals(): NetworkVector[] {
     onLane("settlement-request-money-lane-0", 0),
     onLane("settlement-request-safety-lane-8", 8),
     onLane("settlement-request-safety-lane-15", 15),
-    ...(oldLane === right
+    ...(oldLane === settleLaneOf(MOD16_DECISION)
       ? []
-      : [onLane("settlement-request-lane-by-mod-16", oldLane)]),
-    ...(textLane === right
+      : [onLane("settlement-request-lane-by-mod-16", oldLane, MOD16_DECISION)]),
+    ...(textLane === settleLaneOf(HEX_TEXT_DECISION)
       ? []
-      : [onLane("settlement-request-lane-of-hex-text", textLane)]),
+      : [
+          onLane(
+            "settlement-request-lane-of-hex-text",
+            textLane,
+            HEX_TEXT_DECISION
+          ),
+        ]),
     typedVector(
       "settlement-request-for-identity",
       signed(usual(), {
@@ -692,6 +711,8 @@ function settleRefusals(): NetworkVector[] {
         keyType: 2,
         keyId: SESSION_KEY_ID,
       }),
+      refused("settle-signer"),
+      // 6529 Desktop's reason: the header's key is not the request's wallet.
       refused("wrong-wallet")
     ),
     typedVector(

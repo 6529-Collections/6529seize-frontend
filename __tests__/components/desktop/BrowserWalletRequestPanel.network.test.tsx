@@ -393,7 +393,7 @@ describe("BrowserWalletRequestPanel: 6529 Network", () => {
     );
     expect(
       await screen.findByText(
-        "Settle result 3 of decision 0xdbdb…dbdb, counting up to 27 of its entries."
+        "Settle result 3 of decision 0xdbdb…dbdb (occurrence 2 in the signed data), counting up to 27 of its entries."
       )
     ).toBeInTheDocument();
     expect(
@@ -426,6 +426,37 @@ describe("BrowserWalletRequestPanel: 6529 Network", () => {
     expect(signTypedDataAsync).toHaveBeenCalledWith(
       expect.objectContaining({ primaryType: "SettlementRequest" })
     );
+  });
+
+  it("says when a settle counts a single entry", async () => {
+    render(
+      <BrowserWalletRequestPanel
+        hash={await fragmentFor("settlement-request-one-entry")}
+      />
+    );
+    expect(
+      await screen.findByText(
+        "Settle result 1 of decision 0xd3d3…d3d3 (occurrence 0 in the signed data), counting up to one of its entries."
+      )
+    ).toBeInTheDocument();
+  });
+
+  it("refuses a settle signed by a session key and says nothing was signed", async () => {
+    render(
+      <BrowserWalletRequestPanel
+        hash={await fragmentFor("settlement-request-session-key")}
+      />
+    );
+    expect(
+      await screen.findByText(
+        "This page will not ask your wallet to sign this settle: a settle must be signed by the wallet itself, not a session key. Nothing was signed."
+      )
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/different wallet/)).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Sign in wallet" })
+    ).not.toBeInTheDocument();
+    expect(signTypedDataAsync).not.toHaveBeenCalled();
   });
 
   it("refuses a settle on another nonce lane and says nothing was signed", async () => {
