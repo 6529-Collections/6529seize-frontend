@@ -1,5 +1,6 @@
 import Leaderboard from "@/components/leaderboard/Leaderboard";
 import { ApiConsolidatedTdhView } from "@/generated/models/ApiConsolidatedTdhView";
+import type { ApiGlobalTdhHistoryPage } from "@/generated/models/ApiGlobalTdhHistoryPage";
 import { LeaderboardFocus } from "@/types/enums";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -114,10 +115,13 @@ test("shows zero daily change without a loader when selected network TDH is zero
   fetchUrl.mockImplementation((url: string) => {
     if (url.includes("tdh_global_history")) {
       return Promise.resolve({
+        count: 1,
+        page: 1,
+        next: null,
         data: [
           {
             block: 1,
-            date: new Date(0),
+            date: "1970-01-01",
             created_tdh: 0,
             destroyed_tdh: 0,
             net_tdh: 0,
@@ -127,8 +131,12 @@ test("shows zero daily change without a loader when selected network TDH is zero
             created_tdh__raw: 0,
             destroyed_tdh__raw: 0,
             net_tdh__raw: 0,
+            created_balance: 0,
+            destroyed_balance: 0,
+            net_balance: 0,
             memes_balance: 0,
             gradients_balance: 0,
+            nextgen_balance: 0,
             total_boosted_tdh: 0,
             total_tdh: 0,
             total_tdh__raw: 0,
@@ -142,7 +150,7 @@ test("shows zero daily change without a loader when selected network TDH is zero
             total_wallets: 0,
           },
         ],
-      });
+      } satisfies ApiGlobalTdhHistoryPage);
     }
 
     return Promise.resolve({ data: [{ block_number: 1, timestamp: 0 }] });
@@ -158,6 +166,9 @@ test("shows zero daily change without a loader when selected network TDH is zero
   );
 
   expect(await screen.findByText("(n/a)")).toBeInTheDocument();
+  expect(fetchUrl).toHaveBeenCalledWith(
+    "https://api.test.6529.io/api/tdh_global_history?page_size=1"
+  );
   await waitFor(() => expect(screen.queryByTestId("loader")).toBeNull());
 });
 
