@@ -5,7 +5,7 @@ import { TransferSingleActions } from "@/components/nft-transfer/TransferSingle"
 import { MEMELAB_CONTRACT } from "@/constants/constants";
 import type { LabNFT } from "@/entities/INFT";
 import { CollectedCollectionType } from "@/entities/IProfile";
-import type { Transaction } from "@/entities/ITransaction";
+import type { ApiTransaction } from "@/generated/models/ApiTransaction";
 import useDeviceInfo from "@/hooks/useDeviceInfo";
 import { ContractType } from "@/types/enums";
 
@@ -60,7 +60,7 @@ function MemeLabYourCardsTransferCard({
 export function MemeLabYourTransactionsTable({
   transactions,
 }: {
-  readonly transactions: readonly Transaction[];
+  readonly transactions: readonly ApiTransaction[];
 }) {
   if (transactions.length === 0) {
     return null;
@@ -73,7 +73,13 @@ export function MemeLabYourTransactionsTable({
           <tbody>
             {transactions.map((transaction) => (
               <LatestActivityRow
-                tr={transaction}
+                tr={{
+                  ...transaction,
+                  from_address: transaction.from_address as `0x${string}`,
+                  from_display: transaction.from_display ?? undefined,
+                  to_address: transaction.to_address as `0x${string}`,
+                  to_display: transaction.to_display ?? undefined,
+                }}
                 key={`${transaction.from_address}-${transaction.to_address}-${transaction.transaction}-${transaction.token_id}`}
               />
             ))}
