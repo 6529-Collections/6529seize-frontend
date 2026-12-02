@@ -187,6 +187,13 @@ describe("the bot grant page", () => {
       )
     ).toBeInTheDocument();
     expect(screen.getByText("Show the full key")).toBeInTheDocument();
+    // The statement (not the whole signed message) ends with the key.
+    expect(
+      screen.getByText("The statement your wallet shows ends with this key.")
+    ).toBeInTheDocument();
+    expect(
+      botGrantTypedData("6529Deployer", GRANTS)?.message.statement
+    ).toMatch(/\(Device key d75a9801\.\.\.f707511a\)$/);
     expect(screen.getByText("December 2, 2026")).toBeInTheDocument();
     // The UTC day the signed statement names ("until 31 May 2027").
     expect(screen.getAllByText("May 31, 2027", { exact: false })).toHaveLength(

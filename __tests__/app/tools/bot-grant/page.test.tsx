@@ -32,6 +32,12 @@ describe("bot grant page", () => {
         name: "Approve a bot's posting key",
       })
     ).toBeInTheDocument();
+    // It promises a review, not every signed field.
+    expect(
+      screen.getByText(
+        "For the holders of 6529.io's bot wallets. Connect a bot's wallet, then review what you're asked to sign before you approve it."
+      )
+    ).toBeInTheDocument();
     expect(signerProps).toHaveBeenCalledWith({ grants: PINNED_BOT_GRANTS });
   });
 
