@@ -65,7 +65,7 @@ export const NETWORK_SETTLE_LANES = [1, 4, 5, 6, 7] as const;
  * The nonce lane a settle of `decisionId` signs on:
  * `NETWORK_SETTLE_LANES[keccak256(decisionId's 32 bytes) mod 5]`, the hash
  * read as a big-endian unsigned integer. `decisionId` is 32 bytes of hex
- * (any case: the same bytes give the same lane).
+ * (upper or lower case: the lane depends only on the 32 bytes).
  */
 export function networkSettleLane(decisionId: Hex): number {
   const index = Number(

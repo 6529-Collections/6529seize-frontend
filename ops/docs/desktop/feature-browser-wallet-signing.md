@@ -63,7 +63,7 @@ score, winner or position. If someone settles the same result first, the
 network refuses your request and still charges its fee. The page signs a settle
 only on that decision's own nonce lane (one of lanes 1, 4, 5, 6 and 7, picked
 from the decision's id); any other lane is refused and nothing is signed. A
-settle signed by a session key instead of the wallet is refused too.
+settle signed by a session key, or any key other than the wallet's, is refused too.
 
 Giving this computer a session key also shows which actions the session key can sign,
 until when, the fee budget it can spend, the whole key with **Copy key**, and

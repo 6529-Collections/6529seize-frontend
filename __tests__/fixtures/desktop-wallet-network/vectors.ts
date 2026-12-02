@@ -118,9 +118,10 @@ const mod16SettleLane = (decisionId: Hex): number =>
 const SETTLE_DECISION: Hex = `0x${"db".repeat(32)}`;
 const SETTLE_DECISION_ONE: Hex = `0x${"d3".repeat(32)}`;
 /**
- * Decisions for the two wrong-lane-rule vectors, picked so each lands on a
- * lane no other vector tries: 0xff..ff's mod-16 lane is 9 (its own is 1),
- * and 0xd3..d3's hex-text lane is 4 (its own is 7).
+ * Decisions for the two wrong-lane-rule vectors, picked so neither repeats
+ * another vector's request: 0xff..ff on its mod-16 lane 9 (its own is 1),
+ * and 0xd3..d3 on its hex-text lane 4 (its own is 7; lane 4 is accepted
+ * only for 0xdb..db).
  */
 const MOD16_DECISION: Hex = `0x${"ff".repeat(32)}`;
 const HEX_TEXT_DECISION: Hex = SETTLE_DECISION_ONE;

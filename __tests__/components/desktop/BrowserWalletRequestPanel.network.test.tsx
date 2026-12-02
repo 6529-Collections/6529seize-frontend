@@ -449,7 +449,7 @@ describe("BrowserWalletRequestPanel: 6529 Network", () => {
     );
     expect(
       await screen.findByText(
-        "This page will not ask your wallet to sign this settle: a settle must be signed by the wallet itself, not a session key. Nothing was signed."
+        "This page will not ask your wallet to sign this settle: a settle must be signed by the wallet itself, not by a session key or any other key. Nothing was signed."
       )
     ).toBeInTheDocument();
     expect(screen.queryByText(/different wallet/)).not.toBeInTheDocument();
