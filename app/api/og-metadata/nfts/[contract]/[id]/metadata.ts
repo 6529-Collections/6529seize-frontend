@@ -16,6 +16,7 @@ import {
 import { shortenAddress } from "@/app/api/og-metadata/_lib/imageUtils";
 import type { ApiMemeLabPage } from "@/generated/models/ApiMemeLabPage";
 import { MEME_LABS_ENDPOINT } from "@/services/api/meme-labs";
+import type { Rememe, RememesPage } from "@/services/api/rememes";
 
 const COLLECTIONS = [
   { contract: MEMES_CONTRACT, name: "The Memes", endpoint: "nfts" },
@@ -103,7 +104,7 @@ const getRememeMediaImage = (media: unknown): string | null => {
 };
 
 const getRememeImage = (
-  rememe: JsonRecord,
+  rememe: Rememe,
   openSeaData: JsonRecord | null
 ): string | null =>
   text(rememe["s3_image_scaled"], MAX_IMAGE_URL_LENGTH) ??
@@ -117,16 +118,18 @@ async function fetchRememeMetadata(
   id: string,
   fetchMetadata: FetchOgApiJson
 ): Promise<NftCardMetadata | null> {
-  const response = asRecord(await fetchMetadata(["rememes"], { contract, id }));
-  const data = response?.["data"];
+  const response = (await fetchMetadata(["rememes"], {
+    contract,
+    id,
+  })) as RememesPage | null;
+  const data = response?.data;
   const rememe = Array.isArray(data)
-    ? data
-        .map(asRecord)
-        .find(
-          (item) =>
-            text(item?.["contract"])?.toLowerCase() === contract &&
-            String(item?.["id"]) === id
-        )
+    ? data.find(
+        (item) =>
+          asRecord(item) !== null &&
+          text(item.contract)?.toLowerCase() === contract &&
+          String(item.id) === id
+      )
     : null;
   if (rememe === null || rememe === undefined) return null;
   const openSeaData = asRecord(rememe["contract_opensea_data"]);
