@@ -174,6 +174,7 @@ const MemesArtSubmissionContainer: FC<MemesArtSubmissionContainerProps> = ({
     submissionPhase,
     submissionError,
     submissionErrorCode,
+    signingOutcome,
     isSubmitting,
   } = useArtworkSubmissionMutation(presentationCompetition(wave));
   const handleDraftRemovalFailure = useCallback(() => {
@@ -630,6 +631,8 @@ const MemesArtSubmissionContainer: FC<MemesArtSubmissionContainerProps> = ({
         submissionPhase={submissionPhase}
         uploadProgress={uploadProgress}
         submissionError={submissionError}
+        // An edit says how its signature ended in its own form message.
+        signingOutcome={isEdit ? null : signingOutcome}
         submitLabel={copy.submitLabel}
         editing={isEdit}
         editCopy={copy.editCopy}

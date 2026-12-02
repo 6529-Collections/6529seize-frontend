@@ -4,7 +4,7 @@ import "@/i18n/namespaces/provenance-governance";
 import { useMemo, useState } from "react";
 import type { Action } from "@/lib/provenance-core/actions";
 import { describeAction } from "@/lib/provenance-core/actions";
-import { makeClient } from "@/lib/provenance-core/client";
+import { makeClient } from "@/lib/provenance-governance/browserClient";
 import { publicRpc } from "@/lib/provenance-core/config/chains";
 import {
   registryPins,

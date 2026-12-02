@@ -107,7 +107,13 @@ describe("exportStandard", () => {
     const doc = await exportStandard("linkedArt", workInput(), ORIGIN);
     const text = doc?.text ?? "";
     expect(JSON.parse(text).id).toBe(page);
-    const local = idsIn(text).filter((id) => id.startsWith(`${ORIGIN}/`));
+    const terms = `${ORIGIN}/provenance/terms/`;
+    const ids = idsIn(text);
+    // The profile's vocabulary terms have their own pages on 6529.io.
+    expect(ids.some((id) => id.startsWith(terms))).toBe(true);
+    const local = ids.filter(
+      (id) => id.startsWith(`${ORIGIN}/`) && !id.startsWith(terms)
+    );
     // The work's maker is a node on the page, not an address of its own.
     expect(local).toContain(`${page}#person/${artist.subjectId.toLowerCase()}`);
     for (const id of local)

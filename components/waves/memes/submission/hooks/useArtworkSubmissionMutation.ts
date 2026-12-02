@@ -20,7 +20,15 @@ import { isRejectedCompetitionCommand } from "@/helpers/competition.helpers";
 import { CompetitionEntryReadBackError } from "@/hooks/competitions/competitionEntryReadBackError";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
-import { isUserRejectedSigningError } from "@/helpers/wallet-error.helpers";
+import {
+  isUserRejectedSigningError,
+  isWalletSigningError,
+} from "@/helpers/wallet-error.helpers";
+import {
+  getSubmissionSigningOutcome,
+  type SubmissionSigningOutcome,
+  toChainWalletSigningError,
+} from "../utils/submissionSigningOutcome";
 import { getAuthStateFingerprint } from "@/services/auth/auth-token-fingerprint";
 import { getAuthJwt, getWalletAddress } from "@/services/auth/auth.utils";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -146,6 +154,13 @@ function getEditFailure(
       phase: "idle",
       message: t(locale, "memes.entryEdit.signatureDeclined"),
       code: SIGNATURE_DECLINED,
+    };
+  // The wallet failed to sign: nothing was sent.
+  if (isWalletSigningError(error))
+    return {
+      phase: "error",
+      message: t(locale, "memes.submission.signing.failed"),
+      code: null,
     };
   // A refusal (4xx) saved nothing; anything else might have, and an edit
   // the server accepted but couldn't be read back did.
@@ -361,17 +376,26 @@ function useArtworkSubmissionPost(
         }
         let chainEntry: ChainEntryReceipt;
         let pending = false;
+        // Updated from onStage, so kept in an object TypeScript won't narrow.
+        const walletStage = { waiting: false };
         try {
           chainEntry = await submitChainEntry({
             request: data,
             terms: null,
-            onStage: (stage) =>
+            onStage: (stage) => {
+              walletStage.waiting = stage === "wallet";
               updatePhase(
                 stage === "wallet" ? "signing" : "processing",
                 callbacks
-              ),
+              );
+            },
           });
         } catch (error) {
+          const signingFailure = toChainWalletSigningError(error, {
+            waitingForWallet: walletStage.waiting,
+            isKnownChainFailure: chainEntryFailure(locale, error) !== null,
+          });
+          if (signingFailure) throw signingFailure;
           // Sent but not final yet: it may still land, so it counts as
           // sent and the form offers no retry.
           if (!(error instanceof ChainEntryPendingError) || !error.receipt) {
@@ -457,6 +481,15 @@ function useArtworkSubmissionPost(
           variables.identityChangedMessage
         );
         setToast({ message: variables.identityChangedMessage, type: "error" });
+        return;
+      }
+      if (isWalletSigningError(error)) {
+        // Shown in the form, not as a toast; the wallet's own text is logged.
+        updatePhase(
+          "error",
+          variables.callbacks,
+          t(locale, "memes.submission.signing.failed")
+        );
         return;
       }
       if (variables.editTarget) {
@@ -648,6 +681,9 @@ export function useArtworkSubmissionMutation(
   const [submissionErrorCode, setSubmissionErrorCode] = useState<string | null>(
     null
   );
+  // How the last attempt's wallet signature ended, when it stopped there.
+  const [signingOutcome, setSigningOutcome] =
+    useState<SubmissionSigningOutcome>(null);
   const submissionInFlightRef = useRef(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -694,6 +730,7 @@ export function useArtworkSubmissionMutation(
       setUploadProgress(0);
       setSubmissionError(undefined);
       setSubmissionErrorCode(null);
+      setSigningOutcome(null);
 
       const refusal = getSubmitRefusal(data, signerAddress, options);
       if (refusal) {
@@ -738,6 +775,8 @@ export function useArtworkSubmissionMutation(
 
       return result;
     } catch (error) {
+      // How the wallet signature ended, for the form's inline message.
+      setSigningOutcome(getSubmissionSigningOutcome(error));
       const failure = getSubmitFailure(
         locale,
         error,
@@ -771,6 +810,7 @@ export function useArtworkSubmissionMutation(
     submissionError,
     /** The structured code of the last failure (or a declined edit signature). */
     submissionErrorCode,
+    signingOutcome,
     isSuccess: submissionMutation.isSuccess,
     isError: uploadMutation.isError || submissionMutation.isError,
     error: uploadMutation.error ?? submissionMutation.error,
@@ -781,6 +821,7 @@ export function useArtworkSubmissionMutation(
       setSubmissionPhase("idle");
       setSubmissionError(undefined);
       setSubmissionErrorCode(null);
+      setSigningOutcome(null);
     },
   };
 }

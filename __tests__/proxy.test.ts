@@ -224,6 +224,7 @@ describe("proxy", () => {
     "/transient.avif",
     "/video-preview-placeholder.svg",
     "/emojis/sgt_sob.webp",
+    "/desktop-app-icons/next.png",
     "/museum/research/editorial/example.png",
     "/profile-cms/templates/afterimage.png",
     "/api",

@@ -120,6 +120,13 @@ these can differ between wallets.
   is valid.
 - `Preview` and `Submit Artwork` also stay disabled if any `Additional Information`
   metadata value exceeds `5000` characters.
+- `Preview` and `Submit Artwork` also stay disabled while any supporting media,
+  preview image, or promo video file is still uploading, with a note asking the
+  user to wait when `Submit Artwork` is available. Files in each section upload
+  one at a time, and only finished uploads are included in the submission.
+- A failed upload does not block. Its tile shows `Upload failed` with the file
+  name, and a message under the section names the file and says to remove it
+  and try again (or gives the specific reason, such as a size limit).
 - `Back to Edit` returns to the same draft values.
 - Selected image uploads appear in the preview cards before upload or signing.
 - Preview uses temporary drop values (ID/score/rater data) for layout checks.
@@ -156,7 +163,11 @@ these can differ between wallets.
   returns to `Agreement` and asks you to review and agree again. Your artwork
   and additional information stay in the draft.
 - Canceling the signature in your wallet stops the submission and shows
-  `Signature request was canceled in your wallet.` You can retry from the draft.
+  `Signing was cancelled. Nothing was submitted.` above the actions. You can
+  retry from the draft.
+- If the wallet fails to sign for another reason, the form shows `We couldn’t
+  sign your submission. Nothing was submitted and no fee was charged. Try
+  again.` above the actions, without the wallet's technical error text.
   See [Saving and discarding a draft](feature-memes-submission.md#saving-and-discarding-a-draft).
 - If the authorization expires before submission completes, retry from the
   same draft and review a new signature request.
@@ -165,8 +176,8 @@ these can differ between wallets.
 - If submission is attempted with an over-limit metadata payload, the app stops
   before upload/signing and can show a toast naming the offending metadata
   sections.
-- Errors are surfaced via toast. The primary action returns to an enabled retry
-  state after upload, authentication, signing, or API failures.
+- Other errors are surfaced via toast. The primary action returns to an
+  enabled retry state after upload, authentication, signing, or API failures.
 - If no valid media exists, submission is blocked before API post.
 
 ## Limitations / Notes

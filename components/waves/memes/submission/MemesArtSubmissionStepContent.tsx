@@ -13,6 +13,7 @@ import { getResubmissionMediaTypeInfo } from "./utils/resubmissionMediaType";
 import type { ArtworkSubmissionForm } from "./hooks/useArtworkSubmissionForm";
 import type { MemesSubmissionIdentity } from "./hooks/useMemesSubmissionIdentity";
 import type { SubmissionEditCopy } from "./ui/SubmissionActionButton";
+import type { SubmissionSigningOutcome } from "./utils/submissionSigningOutcome";
 
 interface MemesArtSubmissionStepContentProps {
   readonly restoreUploads?: boolean | undefined;
@@ -24,6 +25,7 @@ interface MemesArtSubmissionStepContentProps {
   readonly submissionPhase: SubmissionPhase;
   readonly uploadProgress: number;
   readonly submissionError?: string | undefined;
+  readonly signingOutcome?: SubmissionSigningOutcome | undefined;
   readonly submitLabel: string;
   /** Editing an entry: collaborators can't change, so no picker. */
   readonly editing?: boolean | undefined;
@@ -52,6 +54,7 @@ export function MemesArtSubmissionStepContent({
   submissionPhase,
   uploadProgress,
   submissionError,
+  signingOutcome = null,
   submitLabel,
   editing = false,
   editCopy,
@@ -185,6 +188,7 @@ export function MemesArtSubmissionStepContent({
             onSubmit={onSubmitClick}
             identity={identity}
             isSubmitting={isSubmitting}
+            signingOutcome={signingOutcome}
             submissionPhase={submissionPhase}
             uploadProgress={uploadProgress}
             submitLabel={submitLabel}
@@ -227,6 +231,7 @@ export function MemesArtSubmissionStepContent({
           onSubmit={onSubmitClick}
           identity={identity}
           isSubmitting={isSubmitting}
+          signingOutcome={signingOutcome}
           submissionPhase={submissionPhase}
           uploadProgress={uploadProgress}
           submitLabel={submitLabel}

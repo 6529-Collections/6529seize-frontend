@@ -29,6 +29,7 @@ import { createInitialState } from "@/components/waves/memes/submission/hooks/ar
 import { ApiProposalFrameResponseMimeTypeEnum } from "@/generated/models/ApiProposalFrameResponse";
 import { ApiMediaUploadPurpose } from "@/generated/models/ApiMediaUploadPurpose";
 import { multiPartUpload } from "@/components/waves/create-wave/services/multiPartUpload";
+import { WalletSigningError } from "@/helpers/wallet-error.helpers";
 
 jest.mock(
   "@/components/waves/memes/submission/utils/prepareProposalCard",
@@ -222,6 +223,65 @@ describe("useArtworkSubmissionMutation", () => {
     });
     expect(mockNativeEntry).toHaveBeenCalledTimes(2);
     expect(mockCommonApiPost).not.toHaveBeenCalled();
+  });
+
+  it("says signing was cancelled, without a toast", async () => {
+    mockNativeEntry.mockRejectedValue(
+      Object.assign(new Error("Canceled"), { code: 4001 })
+    );
+    const { result, setToast } = setupHook();
+
+    await act(async () => {
+      await result.current.submitArtwork(
+        submissionData,
+        "0xabc",
+        false,
+        submitOptions
+      );
+    });
+
+    expect(result.current.signingOutcome).toBe("cancelled");
+    expect(result.current.submissionPhase).toBe("idle");
+    expect(setToast).not.toHaveBeenCalled();
+  });
+
+  it("reports a failed signature in the form, with no toast and no wallet text", async () => {
+    mockNativeEntry.mockRejectedValue(
+      new WalletSigningError(
+        Object.assign(
+          new Error("Internal JSON-RPC error. Version: viem@2.52.2"),
+          { code: -32603 }
+        )
+      )
+    );
+    const { result, setToast } = setupHook();
+
+    await act(async () => {
+      await result.current.submitArtwork(
+        submissionData,
+        "0xabc",
+        false,
+        submitOptions
+      );
+    });
+
+    expect(result.current.signingOutcome).toBe("failed");
+    expect(result.current.submissionPhase).toBe("error");
+    expect(result.current.isSubmitting).toBe(false);
+    expect(setToast).not.toHaveBeenCalled();
+    expect(result.current.submissionError).not.toMatch(/JSON-RPC|viem/);
+
+    // A new attempt clears the previous outcome.
+    mockNativeEntry.mockResolvedValue({ id: "native-artwork" });
+    await act(async () => {
+      await result.current.submitArtwork(
+        submissionData,
+        "0xabc",
+        false,
+        submitOptions
+      );
+    });
+    expect(result.current.signingOutcome).toBeNull();
   });
 
   it("signs and submits the published HTML, framed still, and original editing metadata", async () => {
@@ -436,6 +496,28 @@ describe("useArtworkSubmissionMutation on the 6529 Network", () => {
     expect(setToast).not.toHaveBeenCalledWith(
       expect.objectContaining({ type: "error" })
     );
+  });
+
+  it("treats a wallet failure at the signing stage as a failed signature", async () => {
+    mockChainEntrySubmit.mockImplementation(
+      async ({ onStage }: { onStage: (stage: string) => void }) => {
+        onStage("wallet");
+        throw Object.assign(new Error("Internal JSON-RPC error."), {
+          code: -32603,
+        });
+      }
+    );
+    const { result, setToast } = setupHook();
+    await act(async () => {
+      await result.current.submitArtwork(
+        submissionData,
+        "0xabc",
+        false,
+        submitOptions
+      );
+    });
+    expect(result.current.signingOutcome).toBe("failed");
+    expect(setToast).not.toHaveBeenCalled();
   });
 
   it("returns to idle when the wallet declines", async () => {
