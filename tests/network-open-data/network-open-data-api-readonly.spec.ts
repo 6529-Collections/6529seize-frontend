@@ -169,6 +169,9 @@ test.describe("Network, Open Data, and public API read-only coverage @surface @m
     const signedChatDrop = page.getByRole("region", {
       name: "Post a signed chat drop",
     });
+    await expect(signedChatDrop).toContainText(
+      "Sign every drop you send to 6529.io."
+    );
     await expect(
       signedChatDrop.getByRole("button", { name: "Copy code" })
     ).toBeVisible();

@@ -4542,7 +4542,7 @@ export const EN_US_ROOT_MESSAGES = {
     "Receive a JWT bearer token, which you can include in headers of subsequent requests.",
   "tools.api.signedChatDrop.title": "Post a signed chat drop",
   "tools.api.signedChatDrop.summary":
-    "This Node.js example signs in as your bot, registers a device key for posts, sends one chat drop, and verifies the stored signature.",
+    "Sign every drop you send to 6529.io. This Node.js example signs in as your bot, registers a device key, posts a signed chat drop, and verifies its stored signature.",
   "tools.api.signedChatDrop.setup":
     "Use Node.js 22 or later. Run {install} and save the example as {filename}.",
   "tools.api.signedChatDrop.run":

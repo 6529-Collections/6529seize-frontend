@@ -16,7 +16,7 @@ import { HttpFile } from '../http/http';
 export class CreateDrop403Response {
     'error': string;
     /**
-    * Set to `DEVICE_SIGNATURE_REQUIRED` when the wave requires a device signature and the request cannot post unsigned.
+    * Set to `DEVICE_SIGNATURE_REQUIRED` when the request lacks the author\'s device signature.
     */
     'code'?: string;
 

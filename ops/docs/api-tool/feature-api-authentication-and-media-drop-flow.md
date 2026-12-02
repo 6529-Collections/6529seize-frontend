@@ -68,7 +68,8 @@ The fuller guide lives at `/tools/api/authentication`.
 
 ## Signed Chat Drop Quickstart
 
-The example at `/tools/api#signed-chat-drop` comes from `POST /drops` in the
+Sign every drop you send to 6529.io. The example at
+`/tools/api#signed-chat-drop` comes from `POST /drops` in the
 synced OpenAPI spec. It signs in with the bot's wallet, registers a signing-only
 Ed25519 device grant with `POST /api/device-grants`, and sends one `CHAT` drop
 with `device_signature`. It then reads `GET /api/drops/{dropId}/signed-events`

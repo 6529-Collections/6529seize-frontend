@@ -9719,9 +9719,8 @@ paths:
         - Drops
       summary: Create a drop
       description: |
-        Authenticate as the posting wallet with a bearer token. When device
-        signatures are required for the wave, include `device_signature` on a
-        chat drop. A missing signature returns `403 DEVICE_SIGNATURE_REQUIRED`.
+        Sign every drop you send to 6529.io. Authenticate as the posting wallet
+        with a bearer token and include `device_signature` for chat drops.
 
         ### Post a signed chat drop with Node.js
 
@@ -9926,7 +9925,7 @@ paths:
                     type: string
                   code:
                     type: string
-                    description: Set to `DEVICE_SIGNATURE_REQUIRED` when the wave requires a device signature and the request cannot post unsigned.
+                    description: Set to `DEVICE_SIGNATURE_REQUIRED` when the request lacks the author's device signature.
         "409":
           description: >-
             client_drop_id was already used by this author for a different wave
