@@ -1,20 +1,25 @@
 import CommunityStats from "@/components/communityStats/CommunityStats";
 import { TitleProvider } from "@/contexts/TitleContext";
+import type { ApiGlobalTdhHistoryPage } from "@/generated/models/ApiGlobalTdhHistoryPage";
 import { render, screen, waitFor } from "@testing-library/react";
 
 const fetchUrlMock = jest.fn();
+const mockBarData = jest.fn();
 
 jest.mock("@/services/6529api", () => ({
   fetchUrl: (...args: any[]) => fetchUrlMock(...args),
 }));
 
 jest.mock("react-chartjs-2", () => ({
-  Bar: () => <div data-testid="chart" />,
+  Bar: ({ data }: { data: unknown }) => {
+    mockBarData(data);
+    return <div data-testid="chart" />;
+  },
 }));
 
 function setup() {
   const latest = {
-    date: new Date("2024-01-02"),
+    date: "2024-01-02",
     block: 0,
     created_tdh: 0,
     destroyed_tdh: 0,
@@ -25,8 +30,12 @@ function setup() {
     created_tdh__raw: 0,
     destroyed_tdh__raw: 0,
     net_tdh__raw: 0,
+    created_balance: 0,
+    destroyed_balance: 0,
+    net_balance: 0,
     memes_balance: 0,
     gradients_balance: 0,
+    nextgen_balance: 0,
     total_boosted_tdh: 600000000,
     total_tdh: 0,
     total_tdh__raw: 0,
@@ -38,23 +47,27 @@ function setup() {
     memes_tdh__raw: 0,
     total_consolidated_wallets: 0,
     total_wallets: 0,
-  } as any;
+  };
   const earlier = {
     ...latest,
-    date: new Date("2024-01-01"),
+    date: "2024-01-01",
     total_boosted_tdh: 550000000,
   };
-  fetchUrlMock.mockResolvedValue({ count: 2, data: [latest, earlier] });
-  return { latest, earlier };
+  fetchUrlMock.mockResolvedValue({
+    count: 2,
+    page: 1,
+    next: null,
+    data: [latest, earlier],
+  } satisfies ApiGlobalTdhHistoryPage);
 }
 
 describe("CommunityStats", () => {
   beforeEach(() => {
-    fetchUrlMock.mockClear();
+    jest.clearAllMocks();
     setup();
   });
 
-  it("fetches history and displays estimated checkpoints", async () => {
+  it("shows estimates from the latest snapshot and charts from oldest to newest", async () => {
     render(
       <TitleProvider>
         <CommunityStats />
@@ -76,5 +89,14 @@ describe("CommunityStats", () => {
     expect(screen.getByText("600,000,000")).toBeInTheDocument();
     expect(screen.getByText("Estimated days until 750M")).toBeInTheDocument();
     expect(screen.getByText("3")).toBeInTheDocument();
+    expect(screen.getAllByTestId("chart")).toHaveLength(4);
+    expect(mockBarData).toHaveBeenCalledWith(
+      expect.objectContaining({
+        labels: ["2024-01-01", "2024-01-02"],
+        datasets: expect.arrayContaining([
+          expect.objectContaining({ data: [550000000, 600000000] }),
+        ]),
+      })
+    );
   });
 });
