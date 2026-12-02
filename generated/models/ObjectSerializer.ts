@@ -554,6 +554,8 @@ export * from '../models/ApiGlobalRepCategoryWaveContributorsPage';
 export * from '../models/ApiGlobalRepCategoryWaveOverview';
 export * from '../models/ApiGlobalRepCategoryWaveRef';
 export * from '../models/ApiGlobalRepCategoryWavesPage';
+export * from '../models/ApiGlobalTdhHistory';
+export * from '../models/ApiGlobalTdhHistoryPage';
 export * from '../models/ApiGradient';
 export * from '../models/ApiGradientsPage';
 export * from '../models/ApiGroup';
@@ -1672,6 +1674,8 @@ import { ApiGlobalRepCategoryWaveContributorsPage } from '../models/ApiGlobalRep
 import { ApiGlobalRepCategoryWaveOverview } from '../models/ApiGlobalRepCategoryWaveOverview';
 import { ApiGlobalRepCategoryWaveRef } from '../models/ApiGlobalRepCategoryWaveRef';
 import { ApiGlobalRepCategoryWavesPage } from '../models/ApiGlobalRepCategoryWavesPage';
+import { ApiGlobalTdhHistory } from '../models/ApiGlobalTdhHistory';
+import { ApiGlobalTdhHistoryPage } from '../models/ApiGlobalTdhHistoryPage';
 import { ApiGradient      , ApiGradientTokenTypeEnum                                 } from '../models/ApiGradient';
 import { ApiGradientsPage } from '../models/ApiGradientsPage';
 import { ApiGroup } from '../models/ApiGroup';
@@ -3095,6 +3099,8 @@ let typeMap: {[index: string]: any} = {
     "ApiGlobalRepCategoryWaveOverview": ApiGlobalRepCategoryWaveOverview,
     "ApiGlobalRepCategoryWaveRef": ApiGlobalRepCategoryWaveRef,
     "ApiGlobalRepCategoryWavesPage": ApiGlobalRepCategoryWavesPage,
+    "ApiGlobalTdhHistory": ApiGlobalTdhHistory,
+    "ApiGlobalTdhHistoryPage": ApiGlobalTdhHistoryPage,
     "ApiGradient": ApiGradient,
     "ApiGradientsPage": ApiGradientsPage,
     "ApiGroup": ApiGroup,
