@@ -1,10 +1,9 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import type { Hex } from "viem";
 import {
   useAccount,
-  useConfig,
   useSendTransaction,
   useSignMessage,
   useSignTypedData,
@@ -21,13 +20,11 @@ import { t } from "@/i18n/messages";
 import {
   buildWalletResultDeepLink,
   type ParsedWalletRequestFragment,
-  verifyWalletRequestFragment,
   walletRequestCode,
   type WalletResult,
 } from "@/lib/desktop/wallet-forwarding";
 import { shortWalletPayloadHash } from "@/lib/desktop/walletRequestContext";
 import {
-  describeWalletRequest,
   type WalletRequestDescription,
   type WalletRequestRefusal,
 } from "@/lib/desktop/walletRequestDescribe";
@@ -36,6 +33,11 @@ import BrowserWalletNetworkView, {
 } from "./BrowserWalletNetworkView";
 import BrowserWalletRequestContent from "./BrowserWalletRequestContent";
 import { useNetworkFeeCurrency } from "./useNetworkNames";
+import {
+  useExpired,
+  useVerifiedRequest,
+  type Verified,
+} from "./useVerifiedWalletRequest";
 import BrowserWalletSafeTxView from "./BrowserWalletSafeTxView";
 import BrowserWalletTransactionView from "./BrowserWalletTransactionView";
 
@@ -62,27 +64,10 @@ function getWebsiteHost(): string {
   }
 }
 
-/** Where the local 6529 Desktop server reports this run's request signer. */
-const WALLET_REQUEST_SIGNER_PATH = "/browser-connector/signer";
-
 const BUTTON_CLASS =
   "tw-min-h-11 tw-rounded-lg tw-border-0 tw-bg-white tw-px-5 tw-py-2.5 tw-font-semibold tw-text-black focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-400 disabled:tw-opacity-50";
 const SECONDARY_BUTTON_CLASS =
   "tw-min-h-11 tw-rounded-lg tw-border tw-border-solid tw-border-iron-600 tw-bg-transparent tw-px-5 tw-py-2.5 tw-font-semibold tw-text-white focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-400";
-
-type Verified =
-  | { readonly kind: "checking" }
-  | { readonly kind: "invalid"; readonly expired: boolean }
-  | {
-      readonly kind: "refused";
-      readonly fragment: ParsedWalletRequestFragment;
-      readonly refusal: WalletRequestRefusal;
-    }
-  | {
-      readonly kind: "ready";
-      readonly fragment: ParsedWalletRequestFragment;
-      readonly description: WalletRequestDescription;
-    };
 
 type Step =
   | { readonly kind: "idle" }
@@ -95,84 +80,6 @@ type Step =
       /** The sent transaction, with its chain, for a transaction request. */
       readonly transaction?: { readonly hash: Hex; readonly chainId: number };
     };
-
-async function fetchRequestSigner(): Promise<string | null> {
-  try {
-    const response = await fetch(WALLET_REQUEST_SIGNER_PATH, {
-      cache: "no-store",
-      credentials: "omit",
-    });
-    if (!response.ok) return null;
-    const body: unknown = await response.json();
-    const signer =
-      typeof body === "object" && body !== null
-        ? (body as { signer?: unknown }).signer
-        : undefined;
-    return typeof signer === "string" ? signer : null;
-  } catch {
-    return null;
-  }
-}
-
-/**
- * Verify the request in this page's fragment: shape, the 6529 Desktop
- * signature, then origin, lifetime, and whether it can be described. A
- * request 6529 Desktop did not sign is invalid whatever its times say.
- * Nothing is shown to sign unless every check passes.
- */
-async function verifyFragment(
-  hash: string,
-  origin: string,
-  allowedChainIds: readonly number[]
-): Promise<Verified> {
-  const signer = await fetchRequestSigner();
-  const parsed = await verifyWalletRequestFragment(hash, {
-    origin,
-    now: Date.now(),
-    allowedChainIds,
-    signer,
-  });
-  if (!parsed.ok) {
-    return { kind: "invalid", expired: parsed.problem === "expired" };
-  }
-  const described = describeWalletRequest(parsed.value.request, origin);
-  return described.ok
-    ? { kind: "ready", fragment: parsed.value, description: described.value }
-    : { kind: "refused", fragment: parsed.value, refusal: described.refusal };
-}
-
-function useVerifiedRequest(hash: string): Verified {
-  const { chains } = useConfig();
-  const chainIds = useMemo(() => chains.map((chain) => chain.id), [chains]);
-  const [verified, setVerified] = useState<Verified>({ kind: "checking" });
-  useEffect(() => {
-    let active = true;
-    verifyFragment(hash, globalThis.location.origin, chainIds)
-      .then((result) => {
-        if (active) setVerified(result);
-      })
-      .catch(() => {
-        if (active) setVerified({ kind: "invalid", expired: false });
-      });
-    return () => {
-      active = false;
-    };
-  }, [hash, chainIds]);
-  return verified;
-}
-
-/** Turns the request to an expired one when its time runs out. */
-function useExpired(expiresAt: number | null): boolean {
-  const [expired, setExpired] = useState(false);
-  useEffect(() => {
-    if (expiresAt === null) return undefined;
-    // An expired request never parses, so this only waits out the rest.
-    const remaining = Math.max(0, expiresAt - Date.now());
-    const timer = setTimeout(() => setExpired(true), remaining);
-    return () => clearTimeout(timer);
-  }, [expiresAt]);
-  return expired;
-}
 
 type Locale = ReturnType<typeof useBrowserLocale>;
 type Request = ParsedWalletRequestFragment["request"];
