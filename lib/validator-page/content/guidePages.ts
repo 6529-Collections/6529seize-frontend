@@ -28,7 +28,10 @@ export const VALIDATOR_GUIDE_PATHS: readonly ValidatorGuidePath[] = [
     summary: "Your PC or Mac, left on",
     facts: [
       { label: "To buy", value: "Nothing" },
-      { label: "A month", value: "The power to leave it on" },
+      {
+        label: "A month",
+        value: "The power to leave it on, and about 190 GB of data",
+      },
       {
         label: "Setup",
         value: "A few minutes, then your wallet signs",
@@ -45,7 +48,10 @@ export const VALIDATOR_GUIDE_PATHS: readonly ValidatorGuidePath[] = [
         label: "To buy",
         value: "A small computer, if you don't have a spare one",
       },
-      { label: "A month", value: "About $1.10-3.30 of power (estimate)" },
+      {
+        label: "A month",
+        value: "About $1.10-3.30 of power (estimate), and about 190 GB of data",
+      },
       { label: "Setup", value: "Path A's steps, after the box's own setup" },
       {
         label: "You do",
@@ -57,10 +63,13 @@ export const VALIDATOR_GUIDE_PATHS: readonly ValidatorGuidePath[] = [
     title: "A cloud server",
     href: "/validator/guide/cloud",
     summary:
-      "A server you rent at Amazon Web Services (AWS), if you can't run one at home",
+      "A server you rent at Amazon Web Services (AWS), if you can't run a validator at home",
     facts: [
       { label: "To buy", value: "Nothing: you rent the server" },
-      { label: "A month", value: "About $31 at AWS (November 2026)" },
+      {
+        label: "A month",
+        value: "About $31 at AWS (November 2026), and about 33 GB of data",
+      },
       {
         label: "Setup",
         value:
