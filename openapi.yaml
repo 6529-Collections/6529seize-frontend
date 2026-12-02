@@ -16382,6 +16382,58 @@ paths:
                 type: array
                 items:
                   $ref: "#/components/schemas/ApiNftMedia"
+  /nfts_search:
+    get:
+      tags:
+        - NFTs
+      summary: Search NFTs by name or token ID
+      description: >-
+        Returns ranked matches from The Memes, Gradients, Meme Lab, and NextGen.
+        Exact ID and name matches rank first, followed by normalized exact
+        names, normalized phrase matches, and other matches. Text searches break
+        ties by shorter normalized names. Remaining ties are broken by contract
+        address and token ID in ascending order.
+      operationId: searchNfts
+      security: []
+      parameters:
+        - name: search
+          in: query
+          description: >-
+            NFT name or token ID as a single string. NextGen also accepts a
+            shortened token ID. Text searches tolerate punctuation and word
+            order. Missing or blank searches and nonnumeric searches with fewer
+            than three normalized characters return an empty array.
+          required: false
+          schema:
+            type: string
+          example: Seize
+        - name: page_size
+          in: query
+          description: >-
+            Maximum number of ranked matches to return. The server clamps
+            integers to 1–50 and defaults to 50 if absent or invalid.
+          required: false
+          schema:
+            type: integer
+            default: 50
+      responses:
+        "200":
+          description: Ranked NFT matches
+          content:
+            application/json:
+              schema:
+                type: array
+                maxItems: 50
+                items:
+                  $ref: "#/components/schemas/ApiNftSearchResult"
+        "304":
+          description: The response is unchanged for the supplied If-None-Match header.
+        "400":
+          description: The search parameter must be a single value
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /notifications:
     get:
       tags:
@@ -45477,6 +45529,38 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/ApiNftOwner"
+    ApiNftSearchResult:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - name
+        - contract
+        - icon_url
+        - thumbnail_url
+        - image_url
+      properties:
+        id:
+          type: integer
+          format: int64
+          description: >-
+            The full token ID, including for NextGen matches found by shortened
+            ID.
+        name:
+          type: string
+          nullable: true
+        contract:
+          type: string
+          description: Lowercase contract address.
+        icon_url:
+          type: string
+          nullable: true
+        thumbnail_url:
+          type: string
+          nullable: true
+        image_url:
+          type: string
+          nullable: true
     ApiNftsPage:
       type: object
       required:
