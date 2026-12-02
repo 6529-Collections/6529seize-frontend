@@ -22160,6 +22160,63 @@ paths:
                 format: binary
         "400":
           description: Unsupported sort field or TDH view
+  /tdh/rules:
+    get:
+      tags:
+        - TDH
+      summary: >-
+        Get current TDH boost definitions evaluated for the latest completed
+        snapshot
+      description: >-
+        Returns the current TDH boost definitions evaluated against the latest
+        completed snapshot's eligible Meme card range, including the snapshot
+        block, season set bonuses, full-collection bonuses, Season 1 partial
+        bonuses, Gradient bonus, and the complete configured season bonus
+        schedule. Rule definitions are current server configuration, not
+        historical or versioned inputs persisted with that snapshot.
+      operationId: getTdhRules
+      security: []
+      x-6529-router:
+        enabled: true
+        auth: none
+        cache: true
+        handler:
+          import: "@/api/tdh/get-tdh-rules.handler"
+          name: handleGetTdhRules
+      responses:
+        "200":
+          description: Current TDH rules evaluated for the latest completed snapshot
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiTdhRules"
+        "404":
+          description: No completed TDH snapshot found
+  /tdh/consolidation/{identity}:
+    get:
+      tags:
+        - TDH
+      summary: Get consolidated TDH for an identity
+      description: >-
+        Returns the consolidated TDH data for a given identity. The identity can
+        be a profile handle, wallet address, ENS name, or consolidation key.
+      operationId: getConsolidatedTdh
+      parameters:
+        - name: identity
+          in: path
+          required: true
+          schema:
+            type: string
+          description: Profile handle, wallet address, ENS name, or consolidation key
+      responses:
+        "200":
+          description: successful operation
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiConsolidatedTdh"
+        "404":
+          description: Consolidated TDH not found
   /tdh/nft/{contract}/{nft_id}:
     get:
       tags:
@@ -22241,63 +22298,6 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiErrorResponse"
-  /tdh/rules:
-    get:
-      tags:
-        - TDH
-      summary: >-
-        Get current TDH boost definitions evaluated for the latest completed
-        snapshot
-      description: >-
-        Returns the current TDH boost definitions evaluated against the latest
-        completed snapshot's eligible Meme card range, including the snapshot
-        block, season set bonuses, full-collection bonuses, Season 1 partial
-        bonuses, Gradient bonus, and the complete configured season bonus
-        schedule. Rule definitions are current server configuration, not
-        historical or versioned inputs persisted with that snapshot.
-      operationId: getTdhRules
-      security: []
-      x-6529-router:
-        enabled: true
-        auth: none
-        cache: true
-        handler:
-          import: "@/api/tdh/get-tdh-rules.handler"
-          name: handleGetTdhRules
-      responses:
-        "200":
-          description: Current TDH rules evaluated for the latest completed snapshot
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ApiTdhRules"
-        "404":
-          description: No completed TDH snapshot found
-  /tdh/consolidation/{identity}:
-    get:
-      tags:
-        - TDH
-      summary: Get consolidated TDH for an identity
-      description: >-
-        Returns the consolidated TDH data for a given identity. The identity can
-        be a profile handle, wallet address, ENS name, or consolidation key.
-      operationId: getConsolidatedTdh
-      parameters:
-        - name: identity
-          in: path
-          required: true
-          schema:
-            type: string
-          description: Profile handle, wallet address, ENS name, or consolidation key
-      responses:
-        "200":
-          description: successful operation
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ApiConsolidatedTdh"
-        "404":
-          description: Consolidated TDH not found
   /tdh-editions/wallet/{wallet}:
     get:
       tags:
