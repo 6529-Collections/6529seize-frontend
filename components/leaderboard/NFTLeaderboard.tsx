@@ -21,8 +21,8 @@ import BodyPortalTooltip from "@/components/utils/tooltip/BodyPortalTooltip";
 import { TOOLTIP_STYLES } from "@/helpers/tooltip.helpers";
 import Pagination from "../pagination/Pagination";
 import { SortDirection } from "@/entities/ISort";
-import type { CICType } from "@/entities/IProfile";
-import type { DBResponse } from "@/entities/IDBResponse";
+import type { ApiNftTdhCollector } from "@/generated/models/ApiNftTdhCollector";
+import type { ApiNftTdhPage } from "@/generated/models/ApiNftTdhPage";
 import { LeaderboardCollector } from "./LeaderboardCollector";
 import { LEADERBOARD_ROW_CLASS_NAME } from "./leaderboardTableStyles";
 import { CardCollectorsSortHeader } from "./CardCollectorsSortHeader";
@@ -117,14 +117,17 @@ export async function fetchNftTdhResults({
     sort,
     sortDirection,
   });
-  const results = await commonApiFetch<DBResponse<NftTDH>>({
+  const results = await commonApiFetch<ApiNftTdhPage>({
     endpoint,
     ...(signal ? { signal } : {}),
   });
-  results.data.forEach((lead: NftTDH) => {
-    lead.cic_type = cicToType(lead.cic_score);
-  });
-  return results;
+  return {
+    ...results,
+    data: results.data.map((lead) => ({
+      ...lead,
+      cic_type: cicToType(Number(lead.cic_score)),
+    })),
+  };
 }
 
 export async function fetchAllNftTdhResults({
@@ -186,32 +189,8 @@ export enum Sort {
 
 type CsvDownloadStatus = "idle" | "downloading" | "success" | "error";
 
-export interface NftTDH {
-  id: number;
-  contract: string;
-  handle: string;
-  pfp_url: string;
-  consolidation_key: string;
-  consolidation_display: string;
-  balance: number;
-  tdh: number;
-  boost: number;
-  boosted_tdh: number;
-  tdh__raw: number;
-  tdh_rank: number;
-  total_balance: number;
-  total_tdh: number;
-  total_tdh__raw: number;
-  total_boosted_tdh: number;
-  rep_score: number;
-  cic_score: number;
-  primary_wallet: string;
-  level: number;
-  cic_type?: CICType | undefined;
-}
-
-export interface NftTDHRanked extends NftTDH {
-  rank: number;
+export interface NftTDHRanked extends ApiNftTdhCollector {
+  rank: number | null;
 }
 
 export function NftLeaderboardCollectorRow({
@@ -228,7 +207,7 @@ export function NftLeaderboardCollectorRow({
       className={`${LEADERBOARD_ROW_CLASS_NAME} md:tw-border-0 md:tw-border-b md:tw-border-solid md:tw-border-iron-800 md:last:tw-border-b-0 md:even:tw-bg-transparent md:focus-within:tw-bg-iron-950 md:hover:tw-bg-iron-950`}
     >
       <td className="tw-whitespace-nowrap tw-border-0 tw-border-b tw-border-solid tw-border-iron-800 tw-px-2 tw-py-2 tw-text-center tw-text-xs tw-font-semibold tw-leading-5 tw-text-iron-100 md:tw-w-14 md:tw-border-b-0 md:tw-py-3.5 md:tw-pl-0 md:tw-pr-3 md:tw-text-left md:tw-text-sm md:tw-font-normal md:tw-tabular-nums md:tw-text-iron-500">
-        {numberWithCommas(lead.rank)}
+        {numberWithCommas(lead.rank ?? undefined)}
       </td>
       <td className="tw-border-0 tw-border-b tw-border-solid tw-border-iron-800 tw-px-2 tw-py-2 md:tw-border-b-0 md:tw-px-3 md:tw-py-3.5 md:[&_a:focus-visible]:tw-outline md:[&_a:focus-visible]:tw-outline-2 md:[&_a:focus-visible]:tw-outline-primary-400 md:[&_a>div:first-child]:tw-size-8 md:[&_a>div:first-child]:tw-border-white/5 md:[&_a]:tw-text-sm md:[&_a]:tw-font-normal md:[&_a]:tw-text-iron-300 md:group-focus-within:[&_a]:tw-text-iron-100 md:group-hover:[&_a]:tw-text-iron-100">
         <LeaderboardCollector
@@ -677,33 +656,33 @@ export default function NFTLeaderboard(props: Readonly<Props>) {
                       sort.sort === Sort.boosted_tdh
                     )}
                   >
-                    {numberWithCommas(Math.round(lead.boosted_tdh))}
+                    {numberWithCommas(Math.round(lead.boosted_tdh ?? 0))}
                   </td>
                   <td
                     className={getMetricCellClassName(
                       sort.sort === Sort.tdh__raw
                     )}
                   >
-                    {numberWithCommas(Math.round(lead.tdh__raw))}
+                    {numberWithCommas(Math.round(lead.tdh__raw ?? 0))}
                   </td>
                   <td
                     className={`${getMetricCellClassName(sort.sort === Sort.total_balance)} md:tw-pl-10`}
                   >
-                    {numberWithCommas(lead.total_balance)}
+                    {numberWithCommas(lead.total_balance ?? undefined)}
                   </td>
                   <td
                     className={getMetricCellClassName(
                       sort.sort === Sort.total_boosted_tdh
                     )}
                   >
-                    {numberWithCommas(Math.round(lead.total_boosted_tdh))}
+                    {numberWithCommas(Math.round(lead.total_boosted_tdh ?? 0))}
                   </td>
                   <td
                     className={getMetricCellClassName(
                       sort.sort === Sort.total_tdh__raw
                     )}
                   >
-                    {numberWithCommas(Math.round(lead.total_tdh__raw))}
+                    {numberWithCommas(Math.round(lead.total_tdh__raw ?? 0))}
                   </td>
                 </NftLeaderboardCollectorRow>
               );

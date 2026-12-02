@@ -19,7 +19,7 @@ beforeEach(() => {
 });
 
 const baseCollector = {
-  id: 1,
+  token_id: 1,
   contract: "0xabc",
   handle: "alice",
   pfp_url: "",
@@ -38,6 +38,7 @@ const baseCollector = {
   rep_score: 0,
   cic_score: 1,
   primary_wallet: "0xprimary",
+  xtdh: 0,
   level: 1,
 };
 
@@ -215,8 +216,8 @@ describe("buildNftCollectorsCsv", () => {
       [
         {
           ...baseCollector,
-          handle: null as unknown as string,
-          consolidation_display: undefined as unknown as string,
+          handle: null,
+          consolidation_display: null,
           consolidation_key: "=SUM(1,1)",
           primary_wallet: "+0xwallet",
         },
