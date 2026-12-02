@@ -17,7 +17,7 @@ export class ApiRememeNftMetadataRaw {
     /**
     * A provider metadata error or Rememe already exists for a previously registered token.
     */
-    'error'?: string;
+    'error'?: string | null;
 
     static readonly discriminator: string | undefined = undefined;
 
