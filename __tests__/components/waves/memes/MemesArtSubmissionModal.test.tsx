@@ -15,7 +15,7 @@ import {
   QueryClientProvider,
   useQueryClient,
 } from "@tanstack/react-query";
-import { refreshEditedDrop } from "@/hooks/competitions/useCompetitionEntrySubmit";
+import { refreshEditedDrop } from "@/hooks/competitions/refreshEditedDrop";
 import type { ExtendedDrop } from "@/helpers/waves/drop.helpers";
 import { fetchDropMetadataByIdV2 } from "@/services/api/wave-drops-v2-api";
 import * as draftStorage from "@/components/waves/memes/submission/hooks/useMemesSubmissionDraft";

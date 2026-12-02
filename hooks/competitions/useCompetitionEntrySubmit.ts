@@ -1,18 +1,16 @@
 "use client";
 
 import { useRef } from "react";
-import { useQueryClient, type QueryClient } from "@tanstack/react-query";
-import { QueryKey } from "@/components/react-query-wrapper/query-keys";
+import { useQueryClient } from "@tanstack/react-query";
 import type { ApiCompetition } from "@/generated/models/ApiCompetition";
-import type { ApiDrop } from "@/generated/models/ApiDrop";
 import type { ApiCreateDropRequest } from "@/generated/models/ApiCreateDropRequest";
 import type { ApiCreateCompetitionEntryRequest } from "@/generated/models/ApiCreateCompetitionEntryRequest";
 import { useCompetitionSignatureFor } from "./useCompetitionSignature";
 import { useCompetitionViewer } from "./useCompetitionQueries";
+import { refreshEditedDrop } from "./refreshEditedDrop";
 import {
   createCompetitionEntry,
   invalidateCompetition,
-  invalidateCompetitionAuthors,
   updateCompetitionEntryContent,
 } from "@/services/api/competitions-api";
 import { fetchDropV2ById } from "@/services/api/wave-drops-v2-api";
@@ -20,31 +18,6 @@ import {
   isRejectedCompetitionCommand,
   newCompetitionRequestKey,
 } from "@/helpers/competition.helpers";
-
-/**
- * After an edit: the cached metadata (traits, additional info) becomes the
- * saved drop's, so the next Edit or Resubmit starts from the edited version.
- * It is written, never removed: the open edit form observes it, and an
- * empty cache would swap the form for its loading state and drop the success
- * screen. The drop's other views refetch.
- */
-export async function refreshEditedDrop(
-  client: QueryClient,
-  waveId: string,
-  target: CompetitionEntryEditTarget,
-  saved: Pick<ApiDrop, "metadata">
-) {
-  client.setQueryData(
-    [QueryKey.DROP, { drop_id: target.dropId, view: "metadata" }],
-    saved.metadata
-  );
-  await Promise.all([
-    client.invalidateQueries({
-      queryKey: [QueryKey.DROP, { drop_id: target.dropId }],
-    }),
-    invalidateCompetitionAuthors(client, waveId),
-  ]);
-}
 
 /** The entry an edit replaces: its id and its drop. */
 export interface CompetitionEntryEditTarget {
