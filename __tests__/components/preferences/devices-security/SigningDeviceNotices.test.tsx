@@ -90,6 +90,26 @@ describe("SigningDeviceNotices", () => {
     expect(container).toBeEmptyDOMElement();
   });
 
+  it("skips this browser's own old grant after it lost the key, and still alerts a new device", () => {
+    mockNotices = [
+      notice({ signing_grant_id: "own-grant", signing_device_key: "0xlost" }),
+      notice({
+        device_label: "New phone",
+        signing_grant_id: "grant-2",
+        signing_device_key: "0xphone",
+      }),
+    ];
+    mockLocalKeys = [];
+    mockLocalGrantIds = ["own-grant"];
+    render(<SigningDeviceNotices />);
+    expect(
+      screen.queryByText("Work laptop was authorized to sign posts as you.")
+    ).toBeNull();
+    expect(
+      screen.getByText("New phone was authorized to sign posts as you.")
+    ).toBeInTheDocument();
+  });
+
   it("leaves a device that can also read encrypted DMs to the encrypted alert while it shows", () => {
     mockNotices = [notice({ encrypted_dm_device_key: "0xdm" })];
     mockE2ee = { status: "ready", localDeviceKey: "0xmine" };

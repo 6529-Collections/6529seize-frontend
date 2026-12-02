@@ -24,6 +24,19 @@ jest.mock("@/components/e2ee/devices/useE2eeNewDevices", () => ({
     return { newDevices: mockNewDevices, acknowledge: jest.fn() };
   },
 }));
+// This browser's signing key store and the grants it remembers as its own.
+let mockLocalKeys: { loaded: boolean; failed: boolean; publicKeys: string[] } =
+  { loaded: true, failed: false, publicKeys: [] };
+let mockLocalGrantIds: string[] | undefined;
+jest.mock("@/hooks/device-signing/useSignedMessagesAccount", () => ({
+  useSignedMessagesAccount: () => "0xwallet",
+}));
+jest.mock("@/hooks/device-signing/useLocalDeviceKeys", () => ({
+  useLocalDeviceKeys: () => ({ ...mockLocalKeys, grant: null }),
+}));
+jest.mock("@/components/device-signing/signedMessagesNoticeStorage", () => ({
+  useSignedMessagesNoticeState: () => ({ localGrantIds: mockLocalGrantIds }),
+}));
 jest.mock("@/hooks/e2ee/useE2ee", () => ({
   useE2ee: () => ({
     devices: [],
@@ -57,6 +70,45 @@ describe("useAnnouncedDevices", () => {
   beforeEach(() => {
     mockNotices = [];
     mockNewDevices = [];
+    mockLocalKeys = { loaded: true, failed: false, publicKeys: [] };
+    mockLocalGrantIds = undefined;
+  });
+
+  it("never marks this browser's own old grant, even after it lost the key, but marks a new device", () => {
+    mockNotices = [
+      notice({ signing_grant_id: "grant-own", signing_device_key: "0xlost" }),
+      notice({ signing_grant_id: "grant-laptop", signing_device_key: "0xlaptop" }),
+    ];
+    // The key is gone, but this browser remembers the grant as its own.
+    mockLocalKeys = { loaded: true, failed: false, publicKeys: [] };
+    mockLocalGrantIds = ["grant-own"];
+    const { result } = renderHook(() => useAnnouncedDevices());
+    expect(result.current(device(null, "grant-own"))).toBe(false);
+    expect(result.current(device(null, "grant-laptop"))).toBe(true);
+  });
+
+  it("never marks the grant of this browser's own signing key", () => {
+    mockNotices = [
+      notice({ signing_grant_id: "grant-key", signing_device_key: "0xOWNKEY" }),
+    ];
+    mockLocalKeys = { loaded: true, failed: false, publicKeys: ["0xownkey"] };
+    const { result } = renderHook(() => useAnnouncedDevices());
+    expect(result.current(device(null, "grant-key"))).toBe(false);
+  });
+
+  it("marks no grant until this browser's key store is read, nor when it can't be", () => {
+    mockNotices = [
+      notice({ signing_grant_id: "grant-laptop", signing_device_key: "0xlaptop" }),
+      notice({ encrypted_dm_device_key: PHONE_KEY }),
+    ];
+    mockLocalKeys = { loaded: false, failed: false, publicKeys: [] };
+    const { result, rerender } = renderHook(() => useAnnouncedDevices());
+    expect(result.current(device(null, "grant-laptop"))).toBe(false);
+    // Encrypted devices don't depend on the signing key store.
+    expect(result.current(device(PHONE_KEY))).toBe(true);
+    mockLocalKeys = { loaded: true, failed: true, publicKeys: [] };
+    rerender();
+    expect(result.current(device(null, "grant-laptop"))).toBe(false);
   });
 
   it("marks the devices the server's pending notices name", () => {

@@ -5,6 +5,7 @@ import { useE2eeNewDevices } from "@/components/e2ee/devices/useE2eeNewDevices";
 import { useDeviceSecurityNotices } from "@/hooks/device-signing/useDeviceSecurityNotices";
 import { useE2ee } from "@/hooks/e2ee/useE2ee";
 import type { SecurityDevice } from "./classifyDevices";
+import { useOwnSigningNotice } from "./ownSigningNotices";
 
 const NONE: ReadonlySet<string> = new Set();
 
@@ -13,6 +14,8 @@ const NONE: ReadonlySet<string> = new Set();
  * mark the same devices "New" until the alert is answered: the server's
  * pending device security notices, or, where the server has none, this
  * browser's own list of devices set up since it (the alert's fallback).
+ * Like the alerts, it never marks this browser's own signing key or a grant
+ * it remembers as its own, and marks no grant until it can tell.
  */
 export function useAnnouncedDevices(): (device: SecurityDevice) => boolean {
   const { devices, profileId, status, localDeviceKey } = useE2ee();
@@ -23,6 +26,7 @@ export function useAnnouncedDevices(): (device: SecurityDevice) => boolean {
     (status === "ready" || status === "device-limit") && notices === null
   );
   const own = localDeviceKey?.toLowerCase() ?? null;
+  const isOwnSigning = useOwnSigningNotice();
   const { deviceKeys, grantIds } = useMemo(() => {
     if (!notices) {
       return {
@@ -37,12 +41,16 @@ export function useAnnouncedDevices(): (device: SecurityDevice) => boolean {
       if (key !== null && key !== own) {
         keys.add(key);
       }
-      if (notice.signing_grant_id !== null) {
+      if (
+        notice.signing_grant_id !== null &&
+        isOwnSigning !== null &&
+        !isOwnSigning(notice)
+      ) {
         grants.add(notice.signing_grant_id);
       }
     }
     return { deviceKeys: keys, grantIds: grants };
-  }, [newDevices, notices, own]);
+  }, [isOwnSigning, newDevices, notices, own]);
   return (device) =>
     (device.encryptedDevice !== null &&
       deviceKeys.has(device.encryptedDevice.deviceKey.toLowerCase())) ||

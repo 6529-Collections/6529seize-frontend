@@ -1,16 +1,15 @@
 "use client";
 
 import { DeviceSecurityNotice } from "@/components/device-signing/DeviceSecurityNotice";
-import { useSignedMessagesNoticeState } from "@/components/device-signing/signedMessagesNoticeStorage";
 import { canShowEncryptedDeviceNotices } from "@/components/e2ee/devices/encryptedDeviceNotices";
 import type { ApiDeviceSecurityNotice } from "@/generated/models/ApiDeviceSecurityNotice";
 import {
   deviceSecurityNoticeKey,
   useDeviceSecurityNotices,
 } from "@/hooks/device-signing/useDeviceSecurityNotices";
-import { useLocalDeviceKeys } from "@/hooks/device-signing/useLocalDeviceKeys";
 import { useSignedMessagesAccount } from "@/hooks/device-signing/useSignedMessagesAccount";
 import { useE2ee } from "@/hooks/e2ee/useE2ee";
+import { useOwnSigningNotice } from "./ownSigningNotices";
 
 /**
  * Devices & security's alerts for new signed-posts devices. The page marks
@@ -23,10 +22,9 @@ import { useE2ee } from "@/hooks/e2ee/useE2ee";
 export function SigningDeviceNotices() {
   const address = useSignedMessagesAccount();
   const { notices, removeNotice } = useDeviceSecurityNotices(address !== null);
-  const local = useLocalDeviceKeys(address);
-  const { localGrantIds } = useSignedMessagesNoticeState(address);
+  const isOwn = useOwnSigningNotice();
   const { status, localDeviceKey } = useE2ee();
-  if (!notices || !local.loaded || local.failed) {
+  if (!notices || !isOwn) {
     return null;
   }
   const encryptedShown = canShowEncryptedDeviceNotices(status, localDeviceKey);
@@ -34,8 +32,7 @@ export function SigningDeviceNotices() {
     notice.signing_grant_id !== null &&
     notice.signing_device_key !== null &&
     (notice.encrypted_dm_device_key === null || !encryptedShown) &&
-    !local.publicKeys.includes(notice.signing_device_key.toLowerCase()) &&
-    localGrantIds?.includes(notice.signing_grant_id) !== true;
+    !isOwn(notice);
   const pending = notices.filter(announced);
   if (!pending.length) {
     return null;
