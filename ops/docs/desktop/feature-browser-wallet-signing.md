@@ -29,21 +29,33 @@ In 6529 Desktop builds that support it, these 6529 Network signatures go to
 your browser wallet too:
 
 - Creating your identity, claiming or changing its handle, and saving your
-  profile.
+  identity details.
 - REP and NIC ratings of identities, and REP on waves.
-- Turning chain actions on for this computer (a session key then signs profile
-  changes, ratings, votes and poll answers without asking your wallet each
-  time), and turning them off. The page names the key; approve it only right
-  after you turned on chain actions in 6529 Desktop.
+- Turning chain actions on for this computer (a session key then signs
+  changes to your identity details, ratings, votes and poll answers without
+  asking your wallet each time), and turning them off. The page shows the key;
+  approve it only right after you turned on chain actions in 6529 Desktop.
 - Votes, poll answers, and submitting or withdrawing entries on waves that
   moved to the 6529 Network.
 - The request for $fake6529 to pay network fees (the fee drip).
 
 For a 6529 Network change the browser page shows what it does, the identity it
 is for (or that it creates a new one), the most network fee it allows in
-$fake6529 (you pay only what the change uses, with no tip), how long the signed
-change is valid, and every signed field. Turning chain actions on also shows
-which actions the key can sign, until when, and the fee budget it can spend.
+$fake6529 (the token that pays 6529 Network fees, which 6529 hands out for free;
+you pay only what the change uses, with no tip), until when the signature can be
+used, and every signed field. Where 6529 Network data has them, it also shows
+names for the ids in the request (your identity and the identity you rate, the
+wave, the entry number and its author), marked as not part of what you sign. For
+votes, ratings, poll answers and handle changes it says whether you can change
+them later: votes, ratings and poll answers can be changed again; after a handle
+change your old handle is held for 30 days and then anyone can claim it.
+
+Turning chain actions on also shows which actions the session key can sign,
+until when, the fee budget it can spend, the whole key with **Copy key**, and
+where to turn it off sooner (your 6529 Network identity in 6529 Desktop, **Turn
+off** under **Sign on this browser**). After you sign, the page says what you
+signed and that 6529 Desktop now sends it to the 6529 Network. A request the page
+refuses says that nothing was signed and offers **Continue on 6529.io**.
 
 Transfers of $fake6529, adding a wallet to an identity, delegations on the 6529
 Network, and wave, group or decision settings are not sent this way: they show

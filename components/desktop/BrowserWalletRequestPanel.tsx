@@ -31,7 +31,9 @@ import {
   type WalletRequestDescription,
   type WalletRequestRefusal,
 } from "@/lib/desktop/walletRequestDescribe";
-import BrowserWalletNetworkView from "./BrowserWalletNetworkView";
+import BrowserWalletNetworkView, {
+  networkTitle,
+} from "./BrowserWalletNetworkView";
 import BrowserWalletRequestContent from "./BrowserWalletRequestContent";
 import BrowserWalletSafeTxView from "./BrowserWalletSafeTxView";
 import BrowserWalletTransactionView from "./BrowserWalletTransactionView";
@@ -256,7 +258,7 @@ function WalletGate({
   if (connected === null) {
     return (
       <>
-        <p className="tw-m-0 tw-w-full tw-break-all">
+        <p className="tw-m-0 tw-w-full [overflow-wrap:anywhere]">
           {t(locale, "browserConnector.wallet.connectIntro", { address })}
         </p>
         <button type="button" className={BUTTON_CLASS} onClick={seizeConnect}>
@@ -267,7 +269,7 @@ function WalletGate({
   }
   if (connected !== address.toLowerCase()) {
     return (
-      <p className="tw-m-0 tw-w-full tw-break-all">
+      <p className="tw-m-0 tw-w-full [overflow-wrap:anywhere]">
         {t(locale, "browserConnector.wallet.switchAccount", {
           connected,
           address,
@@ -387,6 +389,28 @@ interface PanelMessages {
   readonly status: string | null;
 }
 
+/**
+ * After a 6529 Network signature or the fee drip was signed: what was
+ * signed and what happens next; null for any other answer.
+ */
+function returnedSignature(
+  locale: Locale,
+  verified: Verified,
+  step: Extract<Step, { readonly kind: "returned" }>
+): string | null {
+  if (step.declined || verified.kind !== "ready") return null;
+  const { description } = verified;
+  if (description.kind === "network") {
+    return t(locale, "browserConnector.network.returned", {
+      title: networkTitle(locale, description.network),
+    });
+  }
+  if (description.kind === "message" && description.format === "networkDrip") {
+    return t(locale, "browserConnector.network.returnedDrip");
+  }
+  return null;
+}
+
 function getMessages(
   locale: Locale,
   verified: Verified,
@@ -400,6 +424,8 @@ function getMessages(
     };
   }
   if (step.kind === "returned") {
+    const signed = returnedSignature(locale, verified, step);
+    if (signed !== null) return { alert: null, status: signed };
     let key:
       | "browserConnector.wallet.declined"
       | "browserConnector.wallet.returned"
@@ -579,13 +605,25 @@ export default function BrowserWalletRequestPanel({
     );
   } else if (!expired && verified.kind === "refused") {
     content = (
-      <button
-        type="button"
-        className={SECONDARY_BUTTON_CLASS}
-        onClick={() => decline("refused")}
-      >
-        {t(locale, "browserConnector.wallet.tellApp")}
-      </button>
+      <div className="tw-flex tw-flex-wrap tw-gap-3">
+        <a
+          href={publicEnv.BASE_ENDPOINT}
+          target="_blank"
+          rel="noopener noreferrer"
+          className={`${BUTTON_CLASS} tw-inline-flex tw-items-center tw-justify-center tw-no-underline`}
+        >
+          {t(locale, "browserConnector.wallet.continueOn", {
+            site: getWebsiteHost(),
+          })}
+        </a>
+        <button
+          type="button"
+          className={SECONDARY_BUTTON_CLASS}
+          onClick={() => decline("refused")}
+        >
+          {t(locale, "browserConnector.wallet.tellApp")}
+        </button>
+      </div>
     );
   } else if (
     !expired &&
@@ -670,7 +708,7 @@ export default function BrowserWalletRequestPanel({
     const { description } = verified;
     content = (
       <>
-        <p className="tw-m-0 tw-break-all">
+        <p className="tw-m-0 [overflow-wrap:anywhere]">
           {t(locale, signatureIntroKey(description.kind), {
             address: request.address,
           })}

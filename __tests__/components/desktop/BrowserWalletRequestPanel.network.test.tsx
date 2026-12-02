@@ -130,6 +130,13 @@ describe("BrowserWalletRequestPanel: 6529 Network", () => {
     expect(
       screen.queryByText(/Signing costs nothing and sends no transaction/)
     ).not.toBeInTheDocument();
+    // Whether it can be changed afterwards, and what $fake6529 is.
+    expect(
+      screen.getByText(/Your old handle is then held for 30 days/)
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/\$fake6529 is the token that pays 6529 Network fees/)
+    ).toBeInTheDocument();
 
     await userEvent.click(
       screen.getByRole("button", { name: "Sign in wallet" })
@@ -145,6 +152,12 @@ describe("BrowserWalletRequestPanel: 6529 Network", () => {
     expect(assign.mock.calls[0]?.[0]).toMatch(
       /^localcore6529:\/\/wallet\?data=/
     );
+    // What was signed, and what happens next.
+    expect(
+      await screen.findByText(
+        /^Signed: Change your handle from oldhandle to newhandle\. 6529 Desktop now sends it to the 6529 Network/
+      )
+    ).toBeInTheDocument();
   });
 
   it("names what a session-key grant allows", async () => {
@@ -153,7 +166,7 @@ describe("BrowserWalletRequestPanel: 6529 Network", () => {
     );
     expect(
       await screen.findByText(
-        /will be able to sign profile changes, votes, poll answers, and REP and NIC ratings for your identity/
+        /will be able to sign changes to your identity details, votes, poll answers, and REP and NIC ratings for your identity/
       )
     ).toBeInTheDocument();
     expect(screen.getByText(/spend up to 0.9 \$fake6529/)).toBeInTheDocument();
@@ -164,6 +177,62 @@ describe("BrowserWalletRequestPanel: 6529 Network", () => {
     expect(
       screen.queryByText(/can cost at most the network fee shown/)
     ).not.toBeInTheDocument();
+    // The whole key, wrapped on its own line, with a copy control, and where
+    // to turn it off.
+    // Under the key notice, and again under every signed field.
+    const keyText =
+      "0xf611cbbd98ddf335a99e62e7da1918ec1459662cf5bae25653ee39c24200abcc";
+    expect(
+      screen.getAllByText(keyText).find((node) => node.tagName === "CODE")
+    ).toHaveClass("tw-break-all");
+    expect(
+      screen.getByRole("button", { name: "Copy key" })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/choose Turn off under Sign on this browser/)
+    ).toBeInTheDocument();
+  });
+
+  it("names the entry, its wave and the identities from 6529 Network data", async () => {
+    setTestPublicEnv({
+      NEXT_PUBLIC_CHAIN_NETWORK_ID: NETWORK_VECTOR_ID,
+      NEXT_PUBLIC_CHAIN_GATEWAY_URL: "https://gateway.example",
+    });
+    const answers: Record<string, unknown> = {
+      [`/v1/identities/0x${"11".repeat(32)}`]: { data: { handle: "voter" } },
+      [`/v1/identities/0x${"aa".repeat(32)}`]: { data: { handle: "artist" } },
+      [`/v1/entries/0x${"e1".repeat(32)}`]: {
+        data: { number: 925, author: `0x${"aa".repeat(32)}` },
+      },
+      [`/v1/decisions/0x${"d1".repeat(32)}`]: {
+        data: { waveId: `0x${"05".repeat(32)}` },
+      },
+      [`/v1/waves/0x${"05".repeat(32)}`]: {
+        data: { legacyId: "1671d298-91fa-4b9f-9600-900dfbb057cf" },
+      },
+      "/waves/1671d298-91fa-4b9f-9600-900dfbb057cf": { name: "Main Stage" },
+      "/browser-connector/signer": { signer: shell.address },
+    };
+    globalThis.fetch = jest.fn(async (input: RequestInfo | URL) => {
+      const path = new URL(String(input), "http://localhost").pathname;
+      const key = Object.keys(answers).find((k) => path.endsWith(k));
+      return {
+        ok: key !== undefined,
+        json: async () => (key === undefined ? {} : answers[key]),
+      };
+    }) as unknown as typeof fetch;
+    render(<BrowserWalletRequestPanel hash={await fragmentFor("vote-set")} />);
+    expect(await screen.findByText("Entry #925 by artist")).toBeInTheDocument();
+    expect(
+      await screen.findByText("Decision in the wave Main Stage")
+    ).toBeInTheDocument();
+    expect(await screen.findByText("Your identity: voter")).toBeInTheDocument();
+    expect(
+      screen.getByText("From 6529 Network data, not part of what you sign:")
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/You can change or remove this vote later/)
+    ).toBeInTheDocument();
   });
 
   it("refuses a transfer and offers only to tell the app", async () => {
@@ -178,6 +247,12 @@ describe("BrowserWalletRequestPanel: 6529 Network", () => {
     expect(
       screen.queryByRole("button", { name: "Sign in wallet" })
     ).not.toBeInTheDocument();
+    // Nothing was signed, and a way to continue.
+    expect(screen.getByText(/Nothing was signed\./)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /^Continue on / })).toHaveAttribute(
+      "target",
+      "_blank"
+    );
   });
 
   it("shows the fee drip message without a fingerprint", async () => {
@@ -192,5 +267,10 @@ describe("BrowserWalletRequestPanel: 6529 Network", () => {
       screen.getByRole("button", { name: "Sign in wallet" })
     );
     await waitFor(() => expect(signMessageAsync).toHaveBeenCalledTimes(1));
+    expect(
+      await screen.findByText(
+        /^Signed\. 6529 Desktop now asks 6529 to send \$fake6529/
+      )
+    ).toBeInTheDocument();
   });
 });

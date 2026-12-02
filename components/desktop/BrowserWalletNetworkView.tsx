@@ -1,11 +1,13 @@
 "use client";
 
+import { useState } from "react";
 import { formatFake6529 } from "@/components/chain-identity/chainAmount";
 import type { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatDate, formatDecimalString, formatList } from "@/i18n/format";
 import "@/i18n/namespaces/browser-wallet-network";
 import { t } from "@/i18n/messages";
 import type { NetworkSignature } from "@/lib/desktop/wallet-network/check";
+import { useNetworkNames, type NetworkNames } from "./useNetworkNames";
 
 type Locale = ReturnType<typeof useBrowserLocale>;
 
@@ -26,8 +28,8 @@ const shortId = (value: string): string =>
     : value;
 
 /**
- * What the signature can cost: nothing for a profile document; the fee for a
- * change; and for a session-key grant, the fee plus the key's fee budget.
+ * What the signature can cost: nothing for an identity document; the fee
+ * for a change; and for a session-key grant, the fee plus the key's budget.
  */
 function safetyKey(network: NetworkSignature) {
   if (network.maxFee === null) return "browserConnector.wallet.safety";
@@ -36,9 +38,22 @@ function safetyKey(network: NetworkSignature) {
     : "browserConnector.network.safetyGrant";
 }
 
+/** Whether (and how) each change can be changed afterwards (chain rules). */
+const AFTER_KEYS = {
+  VoteSet: "browserConnector.network.after.VoteSet",
+  RatingSet: "browserConnector.network.after.RatingSet",
+  PollBallotSet: "browserConnector.network.after.PollBallotSet",
+  HandleClaim: "browserConnector.network.after.HandleClaim",
+} as const;
+
+const afterKey = (network: NetworkSignature) =>
+  network.operation in AFTER_KEYS
+    ? AFTER_KEYS[network.operation as keyof typeof AFTER_KEYS]
+    : null;
+
 /** Operation codes a session key's grant may list, and their names. */
 const GRANT_OP_KEYS = {
-  258: "browserConnector.network.grantOp.profile",
+  258: "browserConnector.network.grantOp.identity",
   1542: "browserConnector.network.grantOp.vote",
   1544: "browserConnector.network.grantOp.poll",
   1793: "browserConnector.network.grantOp.rating",
@@ -73,10 +88,114 @@ function sentenceValues(
   return values;
 }
 
+/** The sentence that says what the signature does. */
+export const networkTitle = (
+  locale: Locale,
+  network: NetworkSignature
+): string =>
+  t(
+    locale,
+    `browserConnector.network.title.${network.title}`,
+    sentenceValues(locale, network.summary)
+  );
+
+/** Names from 6529 Network data, each saying what it names. */
+function nameLines(
+  locale: Locale,
+  network: NetworkSignature,
+  names: NetworkNames
+): string[] {
+  const lines: string[] = [];
+  if (names.identity !== null) {
+    lines.push(
+      t(locale, "browserConnector.network.names.identity", {
+        name: names.identity,
+      })
+    );
+  }
+  if (names.target !== null) {
+    const wave = network.title.startsWith("RatingSet.wave");
+    lines.push(
+      t(
+        locale,
+        wave
+          ? "browserConnector.network.names.wave"
+          : "browserConnector.network.names.target",
+        { name: names.target }
+      )
+    );
+  }
+  if (names.entry !== null) {
+    lines.push(
+      names.entry.author === null
+        ? t(locale, "browserConnector.network.names.entry", {
+            number: names.entry.number,
+          })
+        : t(locale, "browserConnector.network.names.entryBy", {
+            number: names.entry.number,
+            author: names.entry.author,
+          })
+    );
+  }
+  if (names.decisionWave !== null) {
+    lines.push(
+      t(locale, "browserConnector.network.names.decision", {
+        name: names.decisionWave,
+      })
+    );
+  }
+  return lines;
+}
+
+/** The full session key, wrapped, with a control to copy it. */
+function GrantKey({
+  locale,
+  value,
+}: {
+  readonly locale: Locale;
+  readonly value: string;
+}) {
+  const [copied, setCopied] = useState(false);
+  const copy = () => {
+    try {
+      navigator.clipboard
+        .writeText(value)
+        .then(() => setCopied(true))
+        .catch(() => setCopied(false));
+    } catch {
+      // No clipboard here (an older browser): the key stays selectable.
+      setCopied(false);
+    }
+  };
+  return (
+    <div className="tw-flex tw-min-w-0 tw-flex-col tw-gap-2">
+      <span className="tw-text-sm tw-text-amber-200">
+        {t(locale, "browserConnector.network.grantKey")}
+      </span>
+      <code className="tw-block tw-break-all tw-font-mono tw-text-sm tw-text-amber-50">
+        {value}
+      </code>
+      <div className="tw-flex tw-flex-wrap tw-items-center tw-gap-3">
+        <button
+          type="button"
+          onClick={copy}
+          className="tw-min-h-11 tw-rounded-lg tw-border tw-border-solid tw-border-amber-400 tw-bg-transparent tw-px-4 tw-py-2 tw-text-sm tw-font-semibold tw-text-amber-100 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-400"
+        >
+          {t(locale, "browserConnector.network.copyKey")}
+        </button>
+        <output aria-live="polite" className="tw-text-sm tw-text-amber-100">
+          {copied ? t(locale, "browserConnector.network.copied") : ""}
+        </output>
+      </div>
+    </div>
+  );
+}
+
 /**
  * A 6529 Network change for the browser page: what it does in one sentence,
- * the identity, the most fee it allows and how long it is valid, a notice
- * for a session-key grant, and every signed field.
+ * names for its ids from 6529 Network data, whether it can be changed later,
+ * the identity, the most fee it allows and how long the signature can be
+ * used, a notice for a session-key grant, and every signed field.
  */
 export default function BrowserWalletNetworkView({
   locale,
@@ -88,15 +207,28 @@ export default function BrowserWalletNetworkView({
   readonly details: readonly Detail[];
 }) {
   const { grant } = network;
+  const names = nameLines(locale, network, useNetworkNames(network));
+  const after = afterKey(network);
   return (
     <>
-      <p className="tw-m-0 tw-text-lg tw-font-semibold">
-        {t(
-          locale,
-          `browserConnector.network.title.${network.title}`,
-          sentenceValues(locale, network.summary)
-        )}
+      <p className="tw-m-0 tw-text-lg tw-font-semibold [overflow-wrap:anywhere]">
+        {networkTitle(locale, network)}
       </p>
+      {names.length > 0 && (
+        <div className="tw-rounded-lg tw-bg-iron-900 tw-p-3 tw-text-sm">
+          <p className="tw-m-0 tw-text-iron-400">
+            {t(locale, "browserConnector.network.names.heading")}
+          </p>
+          <ul className="tw-m-0 tw-mt-2 tw-flex tw-list-none tw-flex-col tw-gap-1 tw-p-0 tw-text-iron-100 [overflow-wrap:anywhere]">
+            {names.map((line) => (
+              <li key={line}>{line}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {after !== null && (
+        <p className="tw-m-0 tw-text-iron-200">{t(locale, after)}</p>
+      )}
       <dl className="tw-m-0 tw-flex tw-flex-col tw-gap-2 tw-text-sm">
         <div>
           <dt className="tw-text-iron-400">
@@ -117,6 +249,9 @@ export default function BrowserWalletNetworkView({
                 fee: formatFake6529(locale, network.maxFee, true),
               })}
             </dd>
+            <dd className="tw-m-0 tw-mt-1 tw-text-iron-300">
+              {t(locale, "browserConnector.network.feeToken")}
+            </dd>
           </div>
         )}
         {network.expiresAtMs !== null && (
@@ -131,14 +266,19 @@ export default function BrowserWalletNetworkView({
         )}
       </dl>
       {grant !== null && (
-        <p className="tw-m-0 tw-rounded-lg tw-border tw-border-solid tw-border-amber-500 tw-p-3 tw-text-amber-100">
-          {t(locale, "browserConnector.network.grant", {
-            key: network.summary["key"] ?? "",
-            ops: grantOpNames(locale, grant.ops),
-            date: formatDate(locale, Number(grant.expiresAtMs), DATE_TIME),
-            budget: formatFake6529(locale, grant.feeBudget, true),
-          })}
-        </p>
+        <div className="tw-flex tw-min-w-0 tw-flex-col tw-gap-3 tw-rounded-lg tw-border tw-border-solid tw-border-amber-500 tw-p-3 tw-text-amber-100">
+          <p className="tw-m-0">
+            {t(locale, "browserConnector.network.grant", {
+              ops: grantOpNames(locale, grant.ops),
+              date: formatDate(locale, Number(grant.expiresAtMs), DATE_TIME),
+              budget: formatFake6529(locale, grant.feeBudget, true),
+            })}
+          </p>
+          <p className="tw-m-0">
+            {t(locale, "browserConnector.network.grantOff")}
+          </p>
+          <GrantKey locale={locale} value={network.summary["key"] ?? ""} />
+        </div>
       )}
       <details className="tw-rounded-lg tw-bg-iron-900 tw-p-3">
         <summary className="tw-cursor-pointer tw-font-semibold focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400">
@@ -147,7 +287,9 @@ export default function BrowserWalletNetworkView({
         <dl className="tw-m-0 tw-mt-3 tw-flex tw-flex-col tw-gap-2 tw-text-sm">
           {details.map((detail) => (
             <div key={detail.label}>
-              <dt className="tw-font-mono tw-text-iron-400">{detail.label}</dt>
+              <dt className="tw-break-all tw-font-mono tw-text-iron-400">
+                {detail.label}
+              </dt>
               <dd className="tw-m-0 tw-break-all tw-font-mono tw-text-iron-100">
                 {detail.value}
               </dd>

@@ -4190,7 +4190,7 @@ export const EN_US_ROOT_MESSAGES = {
   "browserConnector.wallet.format.decisionEntry":
     "Submit an entry to a 6529 decision.",
   "browserConnector.wallet.refusal.unknown-typed-data":
-    "This page will not ask your wallet to sign this request: it is a kind of request 6529 Desktop does not send from here. Continue on {site} in your browser instead.",
+    "This page will not ask your wallet to sign this request: it is a kind of request 6529 Desktop does not send from here. Nothing was signed. Continue on {site} in your browser instead.",
   "browserConnector.tx.intro":
     "6529 Desktop asks {address} to send this transaction:",
   "browserConnector.tx.title.delegation.register": "Register a delegation",
