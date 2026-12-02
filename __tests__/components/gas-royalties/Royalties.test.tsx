@@ -1,6 +1,6 @@
-import { act, render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import Royalties from "@/components/gas-royalties/Royalties";
-import type { Royalty } from "@/entities/IRoyalty";
+import type { ApiCollectionRoyaltyRow } from "@/generated/models/ApiCollectionRoyaltyRow";
 import {
   createDeferredPromise,
   type DeferredPromise,
@@ -74,7 +74,9 @@ const royaltiesTree = () => (
 
 const renderRoyalties = () => render(royaltiesTree());
 
-const royaltyRow = (overrides: Partial<Royalty>): Royalty => ({
+const royaltyRow = (
+  overrides: Partial<ApiCollectionRoyaltyRow>
+): ApiCollectionRoyaltyRow => ({
   token_id: 1,
   contract: "0x0",
   name: "Meme1",
@@ -88,9 +90,9 @@ const royaltyRow = (overrides: Partial<Royalty>): Royalty => ({
 });
 
 const mockPendingRequests = () => {
-  const requests: DeferredPromise<Royalty[]>[] = [];
+  const requests: DeferredPromise<ApiCollectionRoyaltyRow[]>[] = [];
   (fetchUrl as jest.Mock).mockImplementation(() => {
-    const request = createDeferredPromise<Royalty[]>();
+    const request = createDeferredPromise<ApiCollectionRoyaltyRow[]>();
     requests.push(request);
     return request.promise;
   });
@@ -185,6 +187,24 @@ it("guards the total artist percentage when proceeds are zero", async () => {
   await waitFor(() => screen.getByTestId("token-image"));
 
   expect(document.body).not.toHaveTextContent(/Infinity|NaN/);
+});
+
+it("keeps rows with missing artwork details or an unavailable artist split", async () => {
+  mockState.collectionFocus = "meme-lab";
+  (fetchUrl as jest.Mock).mockResolvedValue([
+    royaltyRow({
+      name: null,
+      thumbnail: null,
+      artist_split: null,
+      artist_take: null,
+    }),
+  ]);
+
+  renderRoyalties();
+
+  expect(await screen.findByTestId("token-image")).toHaveAttribute("alt", "");
+  const row = screen.getByRole("row", { name: /Alice/ });
+  expect(within(row).getAllByRole("cell").at(-1)).toHaveTextContent(/^-$/u);
 });
 
 describe("stale responses", () => {

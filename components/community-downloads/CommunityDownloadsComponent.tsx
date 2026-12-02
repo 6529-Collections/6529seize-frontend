@@ -22,19 +22,26 @@ const PAGE_SIZE = 25;
 interface Props {
   readonly title: string;
   readonly url: string;
+  readonly fetchPage?: (url: string) => Promise<DownloadsPage>;
 }
 
-export default function CommunityDownloadsComponent(props: Readonly<Props>) {
+type DownloadsPage = Pick<ApiUploadsPage, "count"> & {
+  data: (Pick<ApiUploadItem, "url"> & { date: Date | string })[];
+};
+
+export default function CommunityDownloadsComponent({
+  title,
+  url,
+  fetchPage = fetchUrl<ApiUploadsPage>,
+}: Readonly<Props>) {
   const locale = useBrowserLocale();
   const [page, setPage] = useState(1);
 
-  const { data, isError, isLoading } = useQuery<ApiUploadsPage>({
-    queryKey: ["community-downloads", props.url, page],
+  const { data, isError, isLoading } = useQuery({
+    queryKey: ["community-downloads", url, page],
     queryFn: async () => {
       try {
-        return await fetchUrl(
-          `${props.url}?page_size=${PAGE_SIZE}&page=${page}`
-        );
+        return await fetchPage(`${url}?page_size=${PAGE_SIZE}&page=${page}`);
       } catch (error) {
         console.error(
           `Failed to fetch community downloads for page ${page}`,
@@ -55,7 +62,7 @@ export default function CommunityDownloadsComponent(props: Readonly<Props>) {
   }, []);
 
   return (
-    <DownloadsLayout title={props.title}>
+    <DownloadsLayout title={title}>
       {isLoading && !data && (
         <output className="tw-block tw-pb-3 tw-text-center">
           {t(locale, "openData.downloads.loading")}
@@ -74,7 +81,7 @@ export default function CommunityDownloadsComponent(props: Readonly<Props>) {
           t(locale, "openData.downloads.columns.date"),
           t(locale, "openData.downloads.columns.link"),
         ]}
-        renderRow={(download: ApiUploadItem) => (
+        renderRow={(download) => (
           <tr
             className={DOWNLOADS_TABLE_ROW_CLASS_NAME}
             key={download.date.toString()}

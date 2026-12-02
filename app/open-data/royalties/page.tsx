@@ -23,7 +23,7 @@ export default function RoyaltiesDownloads() {
 
 export async function generateMetadata(): Promise<Metadata> {
   return getAppMetadata({
-    title: "Royalties | Open Data",
+    title: t(DEFAULT_LOCALE, "pageMetadata.openDataRoyalties.title"),
     description: t(
       DEFAULT_LOCALE,
       "pageMetadata.openDataRoyalties.description"

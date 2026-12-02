@@ -21039,6 +21039,176 @@ paths:
                       - metadataError: >-
                           Error fetching metadata for token_id 124: metadata
                           unavailable
+  /royalties/collection/{collection_type}:
+    get:
+      tags:
+        - Royalties
+      summary: Get royalties by token for a collection
+      description: >-
+        Returns historical Ethereum sales and royalties for each NFT in The
+        Memes or Meme Lab, ordered by token ID. Date and block bounds apply
+        together to the transactions used in the totals. NFTs without matching
+        transactions have zero volume and proceeds.
+      operationId: getCollectionRoyalties
+      security: []
+      parameters:
+        - name: collection_type
+          in: path
+          required: true
+          description: Use memes for The Memes or memelab for Meme Lab.
+          schema:
+            type: string
+            enum:
+              - memes
+              - memelab
+        - name: primary
+          in: query
+          description: >-
+            Set to true for primary sales, including transfers from the zero
+            address or Manifold and transfers of Meme Lab token 12 from the ACK
+            deployer. The default reports secondary sales.
+          schema:
+            type: boolean
+            default: false
+        - name: artist
+          in: query
+          description: Filter NFTs by a credited artist name.
+          schema:
+            type: string
+            maxLength: 200
+        - name: from_date
+          in: query
+          description: >-
+            Inclusive start of the transaction date range. Accepts YYYY-MM-DD or
+            an ISO-style date and time.
+          schema:
+            type: string
+            example: "2026-01-01"
+        - name: to_date
+          in: query
+          description: >-
+            Inclusive last transaction day. Accepts YYYY-MM-DD or an ISO-style
+            date and time, which is interpreted as a UTC calendar date.
+          schema:
+            type: string
+            example: "2026-01-31"
+        - name: from_block
+          in: query
+          description: Inclusive start block. Zero and non-integer values are ignored.
+          schema:
+            type: integer
+        - name: to_block
+          in: query
+          description: Inclusive end block. Zero and non-integer values are ignored.
+          schema:
+            type: integer
+        - name: download
+          in: query
+          description: Set to true to download CSV. The default returns JSON.
+          schema:
+            type: boolean
+            default: false
+      responses:
+        "200":
+          description: Collection royalties report
+          headers:
+            Content-Disposition:
+              description: >-
+                CSV attachment named royalties_memes.csv or
+                royalties_memelab.csv when download is true.
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ApiCollectionRoyaltyRow"
+            text/csv:
+              schema:
+                type: string
+                format: binary
+                description: >-
+                  CSV with token_id, contract, name, artist, volume, proceeds,
+                  artist_split, and artist_take columns when rows match. An
+                  empty report contains a single newline.
+        "400":
+          description: Invalid date or artist filter
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+        "401":
+          description: >-
+            When the deployment enables the API password gate, send a valid
+            password in the `x-6529-auth` header.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+        "404":
+          description: Unknown collection
+          content:
+            text/html:
+              schema:
+                type: string
+                example: Not found
+        "500":
+          description: The server could not generate the report
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+  /royalties/uploads:
+    get:
+      tags:
+        - Royalties
+      summary: List royalties export links
+      description: Returns a page of royalty export links, newest export date first.
+      operationId: getRoyaltiesUploads
+      security: []
+      parameters:
+        - name: page
+          in: query
+          description: >-
+            Page number starting at 1. Invalid or smaller values select the
+            first page. Larger values are capped at 1000000.
+          schema:
+            type: integer
+            default: 1
+            minimum: 1
+            maximum: 1000000
+        - name: page_size
+          in: query
+          description: >-
+            Number of links per page. Invalid or omitted values use 50. Integer
+            values are clamped to 1 through 50.
+          schema:
+            type: integer
+            default: 50
+            minimum: 1
+            maximum: 50
+      responses:
+        "200":
+          description: A page of royalty export links
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiRoyaltiesUploadsPage"
+        "401":
+          description: >-
+            When the deployment enables the API password gate, send a valid
+            password in the `x-6529-auth` header.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+        "500":
+          description: The server could not list royalty exports
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /subscriptions/consolidation/coverage/{consolidation_key}:
     get:
       tags:
@@ -30195,6 +30365,53 @@ components:
           type: number
           format: double
           description: Total attributed gas fees in ETH.
+    ApiCollectionRoyaltyRow:
+      type: object
+      additionalProperties: false
+      required:
+        - token_id
+        - contract
+        - name
+        - artist
+        - thumbnail
+        - volume
+        - proceeds
+        - artist_split
+        - artist_take
+      properties:
+        token_id:
+          type: integer
+          format: int32
+        contract:
+          type: string
+        name:
+          type: string
+          nullable: true
+        artist:
+          type: string
+        thumbnail:
+          type: string
+          nullable: true
+        volume:
+          type: number
+          format: double
+          description: Total sale volume in ETH.
+        proceeds:
+          type: number
+          format: double
+          description: Primary sale proceeds or secondary royalties in ETH.
+        artist_split:
+          type: number
+          format: double
+          nullable: true
+          description: >-
+            Artist share of proceeds as a fraction. Null when the split is
+            unavailable.
+        artist_take:
+          type: number
+          format: double
+          nullable: true
+          description: Artist share in ETH. Null when the split is unavailable.
     ApiCollectKind:
       type: string
       enum:
@@ -48399,6 +48616,36 @@ components:
           nullable: true
         expected_current_package_hash:
           type: string
+    ApiRoyaltiesUploadItem:
+      type: object
+      additionalProperties: false
+      required:
+        - created_at
+        - date
+        - url
+      properties:
+        created_at:
+          type: string
+          format: date-time
+          description: When the export record was created.
+        date:
+          type: string
+          format: date-time
+          description: Export report date serialized as midnight UTC.
+        url:
+          type: string
+          description: URL of the published royalty export file.
+    ApiRoyaltiesUploadsPage:
+      type: object
+      required:
+        - data
+      allOf:
+        - $ref: "#/components/schemas/ApiPageWithNextUriBase"
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/ApiRoyaltiesUploadItem"
     ApiSaveEulaConsentRequest:
       type: object
       additionalProperties: false
