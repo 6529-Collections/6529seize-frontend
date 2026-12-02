@@ -1,5 +1,12 @@
 import type { Hex } from "viem";
-import { publicKeyId, repCategoryId } from "@/lib/chain/codec/ids";
+import {
+  derivedId,
+  ObjectKind,
+  publicKeyId,
+  repCategoryId,
+} from "@/lib/chain/codec/ids";
+import { ASSET_6529_ID } from "@/lib/chain/codec/rules";
+import { NETWORK_FEE_ASSET } from "@/lib/desktop/wallet-network/table";
 import {
   isHandle,
   isPhase1Cid,
@@ -14,6 +21,13 @@ import {
 } from "@/lib/desktop/wallet-network/rules";
 
 describe("6529 Network value rules for the browser wallet page", () => {
+  it("pins $fake6529 as the fee token: DerivedId(0, 1, ASSET), not $6529", () => {
+    expect(NETWORK_FEE_ASSET).toBe(
+      derivedId(`0x${"00".repeat(32)}`, 1n, ObjectKind.ASSET)
+    );
+    expect(NETWORK_FEE_ASSET).not.toBe(ASSET_6529_ID);
+  });
+
   it("read handles as the chain codec does", () => {
     for (const value of [
       "punk6529",

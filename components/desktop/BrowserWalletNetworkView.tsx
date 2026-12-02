@@ -1,13 +1,18 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { formatFake6529 } from "@/components/chain-identity/chainAmount";
 import type { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatDate, formatDecimalString, formatList } from "@/i18n/format";
 import "@/i18n/namespaces/browser-wallet-network";
 import { t } from "@/i18n/messages";
 import type { NetworkSignature } from "@/lib/desktop/wallet-network/check";
-import { useNetworkNames, type NetworkNames } from "./useNetworkNames";
+import {
+  hasNameableIds,
+  isWaveTarget,
+  useNetworkNames,
+  type NetworkNames,
+} from "./useNetworkNames";
 
 type Locale = ReturnType<typeof useBrowserLocale>;
 
@@ -39,16 +44,21 @@ function safetyKey(network: NetworkSignature) {
 }
 
 /** Whether (and how) each change can be changed afterwards (chain rules). */
+const RATING_AFTER = "browserConnector.network.after.RatingSet";
 const AFTER_KEYS = {
   VoteSet: "browserConnector.network.after.VoteSet",
-  RatingSet: "browserConnector.network.after.RatingSet",
+  "RatingSet.rep": RATING_AFTER,
+  "RatingSet.nic": RATING_AFTER,
+  "RatingSet.waveRep": RATING_AFTER,
+  "RatingSet.waveRepNoCategory": RATING_AFTER,
   PollBallotSet: "browserConnector.network.after.PollBallotSet",
   HandleClaim: "browserConnector.network.after.HandleClaim",
+  "HandleClaim.first": "browserConnector.network.after.HandleClaimFirst",
 } as const;
 
 const afterKey = (network: NetworkSignature) =>
-  network.operation in AFTER_KEYS
-    ? AFTER_KEYS[network.operation as keyof typeof AFTER_KEYS]
+  Object.hasOwn(AFTER_KEYS, network.title)
+    ? AFTER_KEYS[network.title as keyof typeof AFTER_KEYS]
     : null;
 
 /** Operation codes a session key's grant may list, and their names. */
@@ -114,11 +124,10 @@ function nameLines(
     );
   }
   if (names.target !== null) {
-    const wave = network.title.startsWith("RatingSet.wave");
     lines.push(
       t(
         locale,
-        wave
+        isWaveTarget(network)
           ? "browserConnector.network.names.wave"
           : "browserConnector.network.names.target",
         { name: names.target }
@@ -129,10 +138,10 @@ function nameLines(
     lines.push(
       names.entry.author === null
         ? t(locale, "browserConnector.network.names.entry", {
-            number: names.entry.number,
+            number: formatDecimalString(locale, names.entry.number),
           })
         : t(locale, "browserConnector.network.names.entryBy", {
-            number: names.entry.number,
+            number: formatDecimalString(locale, names.entry.number),
             author: names.entry.author,
           })
     );
@@ -147,6 +156,9 @@ function nameLines(
   return lines;
 }
 
+/** How long "Copied" or the copy failure stays on screen. */
+const COPY_STATUS_MS = 4_000;
+
 /** The full session key, wrapped, with a control to copy it. */
 function GrantKey({
   locale,
@@ -155,18 +167,32 @@ function GrantKey({
   readonly locale: Locale;
   readonly value: string;
 }) {
-  const [copied, setCopied] = useState(false);
+  const [status, setStatus] = useState<"idle" | "copied" | "failed">("idle");
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(
+    () => () => {
+      if (timer.current !== null) clearTimeout(timer.current);
+    },
+    []
+  );
+  const show = (next: "copied" | "failed") => {
+    setStatus(next);
+    if (timer.current !== null) clearTimeout(timer.current);
+    // Back to quiet after a while, so the next copy is announced again.
+    timer.current = setTimeout(() => setStatus("idle"), COPY_STATUS_MS);
+  };
   const copy = () => {
+    setStatus("idle");
     if (!("clipboard" in navigator)) {
       // No clipboard here (an older browser or an insecure page): the key
       // stays selectable.
-      setCopied(false);
+      show("failed");
       return;
     }
     navigator.clipboard
       .writeText(value)
-      .then(() => setCopied(true))
-      .catch(() => setCopied(false));
+      .then(() => show("copied"))
+      .catch(() => show("failed"));
   };
   return (
     <div className="tw-flex tw-min-w-0 tw-flex-col tw-gap-2">
@@ -185,7 +211,9 @@ function GrantKey({
           {t(locale, "browserConnector.network.copyKey")}
         </button>
         <output aria-live="polite" className="tw-text-sm tw-text-amber-100">
-          {copied ? t(locale, "browserConnector.network.copied") : ""}
+          {status === "copied" && t(locale, "browserConnector.network.copied")}
+          {status === "failed" &&
+            t(locale, "browserConnector.network.copyFailed")}
         </output>
       </div>
     </div>
@@ -202,24 +230,42 @@ export default function BrowserWalletNetworkView({
   locale,
   network,
   details,
+  feeCurrencyOther = false,
 }: {
   readonly locale: Locale;
   readonly network: NetworkSignature;
   readonly details: readonly Detail[];
+  /** The network charges fees in another token than $fake6529. */
+  readonly feeCurrencyOther?: boolean;
 }) {
   const { grant } = network;
-  const names = nameLines(locale, network, useNetworkNames(network));
+  const lookup = useNetworkNames(network);
+  const names = nameLines(locale, network, lookup.names);
+  const showNames = hasNameableIds(network);
   const after = afterKey(network);
   return (
     <>
       <p className="tw-m-0 tw-text-lg tw-font-semibold [overflow-wrap:anywhere]">
         {networkTitle(locale, network)}
       </p>
-      {names.length > 0 && (
-        <div className="tw-rounded-lg tw-bg-iron-900 tw-p-3 tw-text-sm">
+      {showNames && (
+        <div
+          className="tw-min-h-24 tw-rounded-lg tw-bg-iron-900 tw-p-3 tw-text-sm"
+          aria-busy={!lookup.settled}
+        >
           <p className="tw-m-0 tw-text-iron-400">
             {t(locale, "browserConnector.network.names.heading")}
           </p>
+          {names.length === 0 && (
+            <p className="tw-m-0 tw-mt-2 tw-text-iron-300">
+              {t(
+                locale,
+                lookup.settled
+                  ? "browserConnector.network.names.none"
+                  : "browserConnector.network.names.loading"
+              )}
+            </p>
+          )}
           <ul className="tw-m-0 tw-mt-2 tw-flex tw-list-none tw-flex-col tw-gap-1 tw-p-0 tw-text-iron-100 [overflow-wrap:anywhere]">
             {names.map((line) => (
               <li key={line}>{line}</li>
@@ -280,6 +326,14 @@ export default function BrowserWalletNetworkView({
           </p>
           <GrantKey locale={locale} value={network.summary["key"] ?? ""} />
         </div>
+      )}
+      {feeCurrencyOther && (
+        <p
+          role="alert"
+          className="tw-border-red-500 tw-text-red-100 tw-m-0 tw-rounded-lg tw-border tw-border-solid tw-p-3"
+        >
+          {t(locale, "browserConnector.network.feeCurrencyOther")}
+        </p>
       )}
       <details className="tw-rounded-lg tw-bg-iron-900 tw-p-3">
         <summary className="tw-cursor-pointer tw-font-semibold focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400">

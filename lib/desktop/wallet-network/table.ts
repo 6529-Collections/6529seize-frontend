@@ -50,6 +50,15 @@ const PROFILE_DOCUMENT_FIELDS = [
 /** Operation codes a session-key grant may list (PROFILE_REPLACE, VOTE_SET, POLL_BALLOT_SET, RATING_SET). */
 export const NETWORK_GRANT_OPS = [0x0102, 0x0606, 0x0608, 0x0701] as const;
 
+/**
+ * $fake6529, the token 6529 Network fees are paid in: `DerivedId(0, 1,
+ * ASSET)` (chain spec P61 1.6, `ASSET_FAKE6529`), the network's
+ * `currencyAsset` today. A session key's fee budget must name it, so the
+ * amount the page shows as $fake6529 is $fake6529.
+ */
+export const NETWORK_FEE_ASSET: Hex =
+  "0x805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e";
+
 const UNIT = 10n ** 18n;
 
 /** Bounds every forwarded operation must keep. */
@@ -114,6 +123,7 @@ function networkTable(networkId: Hex) {
       ])
     ),
     drip: NETWORK_DRIP_PREFIX,
+    feeAsset: NETWORK_FEE_ASSET,
   };
 }
 

@@ -319,6 +319,14 @@ function grantRefusals(): NetworkVector[] {
         { kind: "3", assetId: CURRENCY, limit: "1" },
       ],
     })),
+    // A fee budget in another asset than $fake6529 (here $6529, ASSET_6529).
+    refusedGrant("grant-fee-budget-foreign-asset", (body) => ({
+      ...body,
+      budgets: replaceBudget(body["budgets"], 2, {
+        assetId:
+          "0x34c978fe5753ff0a2194f725a939ac51d19e0f2af73cdb90364101112175396d",
+      }),
+    })),
     refusedGrant("grant-fee-budget-zero-asset", (body) => ({
       ...body,
       budgets: replaceBudget(body["budgets"], 2, { assetId: ZERO_WORD }),

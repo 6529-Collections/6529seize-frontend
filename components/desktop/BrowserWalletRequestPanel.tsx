@@ -35,8 +35,23 @@ import BrowserWalletNetworkView, {
   networkTitle,
 } from "./BrowserWalletNetworkView";
 import BrowserWalletRequestContent from "./BrowserWalletRequestContent";
+import { useNetworkFeeCurrency } from "./useNetworkNames";
 import BrowserWalletSafeTxView from "./BrowserWalletSafeTxView";
 import BrowserWalletTransactionView from "./BrowserWalletTransactionView";
+
+/**
+ * Refusals whose copy says to continue on the website: they get a link
+ * there. Others (a sign-in message, a request naming another wallet or app,
+ * content that does not match) give different advice and get none.
+ */
+const CONTINUE_ON_SITE: ReadonlySet<WalletRequestRefusal> = new Set([
+  "unknown-message",
+  "unknown-typed-data",
+  "network-rule",
+  "unknown-transaction",
+  "transaction-rule",
+  "safe-tx-rule",
+]);
 
 /** The website's host for this build, for "Continue on {site}" copy. */
 function getWebsiteHost(): string {
@@ -401,6 +416,11 @@ function returnedSignature(
   if (step.declined || verified.kind !== "ready") return null;
   const { description } = verified;
   if (description.kind === "network") {
+    if (description.network.operation === "ProfileDocument") {
+      return t(locale, "browserConnector.network.returnedDocument", {
+        version: description.network.summary["version"] ?? "",
+      });
+    }
     return t(locale, "browserConnector.network.returned", {
       title: networkTitle(locale, description.network),
     });
@@ -490,6 +510,9 @@ export default function BrowserWalletRequestPanel({
   const { signTypedDataAsync } = useSignTypedData();
   const { sendTransactionAsync } = useSendTransaction();
   const [step, setStep] = useState<Step>({ kind: "idle" });
+  const feeCurrency = useNetworkFeeCurrency(
+    verified.kind === "ready" && verified.description.kind === "network"
+  );
 
   const fragment =
     verified.kind === "refused" || verified.kind === "ready"
@@ -606,16 +629,19 @@ export default function BrowserWalletRequestPanel({
   } else if (!expired && verified.kind === "refused") {
     content = (
       <div className="tw-flex tw-flex-wrap tw-gap-3">
-        <a
-          href={publicEnv.BASE_ENDPOINT}
-          target="_blank"
-          rel="noopener noreferrer"
-          className={`${BUTTON_CLASS} tw-inline-flex tw-items-center tw-justify-center tw-no-underline`}
-        >
-          {t(locale, "browserConnector.wallet.continueOn", {
-            site: getWebsiteHost(),
-          })}
-        </a>
+        {CONTINUE_ON_SITE.has(verified.refusal) && (
+          <a
+            href={publicEnv.BASE_ENDPOINT}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={() => decline("refused")}
+            className={`${BUTTON_CLASS} tw-inline-flex tw-items-center tw-justify-center tw-no-underline`}
+          >
+            {t(locale, "browserConnector.wallet.continueOn", {
+              site: getWebsiteHost(),
+            })}
+          </a>
+        )}
         <button
           type="button"
           className={SECONDARY_BUTTON_CLASS}
@@ -718,6 +744,7 @@ export default function BrowserWalletRequestPanel({
             locale={locale}
             network={description.network}
             details={description.details}
+            feeCurrencyOther={feeCurrency === "other"}
           />
         ) : (
           <>
@@ -732,6 +759,7 @@ export default function BrowserWalletRequestPanel({
             locale={locale}
             request={request}
             signing={step.kind === "signing"}
+            disabled={description.kind === "network" && feeCurrency === "other"}
             onSign={() => {
               sign().catch(() => setStep({ kind: "failed" }));
             }}

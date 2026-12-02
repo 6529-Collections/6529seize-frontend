@@ -2,9 +2,11 @@
 
 import { useEffect, useState } from "react";
 import type { NetworkSignature } from "@/lib/desktop/wallet-network/check";
+import { NETWORK_FEE_ASSET } from "@/lib/desktop/wallet-network/table";
 import {
   readDecisionWaveName,
   readEntryName,
+  readFeeCurrency,
   readIdentityName,
   readWaveName,
   type NetworkEntryName,
@@ -26,9 +28,15 @@ const NONE: NetworkNames = {
   entry: null,
 };
 
-const isWaveTarget = (network: NetworkSignature): boolean =>
+/** Whether the rating's target is a wave (wave REP) rather than an identity. */
+export const isWaveTarget = (network: NetworkSignature): boolean =>
   network.title === "RatingSet.waveRep" ||
   network.title === "RatingSet.waveRepNoCategory";
+
+/** Whether the signature names any id the page can look a name up for. */
+export const hasNameableIds = (network: NetworkSignature): boolean =>
+  network.principal !== null ||
+  ["target", "decision", "entry"].some((key) => key in network.summary);
 
 async function readNames(
   network: NetworkSignature,
@@ -54,19 +62,18 @@ async function readNames(
       : readDecisionWaveName(decision, signal),
     entry === undefined ? Promise.resolve(null) : readEntryName(entry, signal),
   ]);
-  return {
-    identity,
-    target: targetName,
-    decisionWave,
-    entry: entryName,
-  };
+  return { identity, target: targetName, decisionWave, entry: entryName };
 }
 
 /**
- * Looks up the names once per signature; nothing until they arrive, and
- * nothing at all when a lookup fails.
+ * Looks up the names once per signature. `settled` is false while the
+ * lookups run (the page keeps the box's place meanwhile); a failed lookup
+ * is no name.
  */
-export function useNetworkNames(network: NetworkSignature): NetworkNames {
+export function useNetworkNames(network: NetworkSignature): {
+  readonly names: NetworkNames;
+  readonly settled: boolean;
+} {
   const [found, setFound] = useState<{
     readonly network: NetworkSignature;
     readonly names: NetworkNames;
@@ -77,9 +84,37 @@ export function useNetworkNames(network: NetworkSignature): NetworkNames {
       .then((names) => {
         if (!controller.signal.aborted) setFound({ network, names });
       })
-      .catch(() => undefined);
+      .catch(() => {
+        if (!controller.signal.aborted) setFound({ network, names: NONE });
+      });
     return () => controller.abort();
   }, [network]);
   // Names found for another signature are never shown for this one.
-  return found !== null && found.network === network ? found.names : NONE;
+  return found !== null && found.network === network
+    ? { names: found.names, settled: true }
+    : { names: NONE, settled: false };
+}
+
+/**
+ * Whether the 6529 Network still charges fees in $fake6529, the token the
+ * page names: "same", "other" (a different currency: the fees shown would be
+ * mislabelled, so nothing is offered to sign), or "unknown" while the lookup
+ * runs or when it fails (the chain refuses a change it cannot pay for).
+ */
+export function useNetworkFeeCurrency(
+  enabled: boolean
+): "same" | "other" | "unknown" {
+  const [currency, setCurrency] = useState<string | null>(null);
+  useEffect(() => {
+    if (!enabled) return undefined;
+    const controller = new AbortController();
+    readFeeCurrency(controller.signal)
+      .then((asset) => {
+        if (!controller.signal.aborted) setCurrency(asset);
+      })
+      .catch(() => undefined);
+    return () => controller.abort();
+  }, [enabled]);
+  if (!enabled || currency === null) return "unknown";
+  return currency === NETWORK_FEE_ASSET ? "same" : "other";
 }

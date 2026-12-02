@@ -45,7 +45,7 @@ $fake6529 (the token that pays 6529 Network fees, which 6529 hands out for free;
 you pay only what the change uses, with no tip), until when the signature can be
 used, and every signed field. Where 6529 Network data has them, it also shows
 names for the ids in the request (your identity and the identity you rate, the
-wave, the entry number and its author), marked as not part of what you sign. For
+wave, the entry's 6529 Network number and its author), marked as not part of what you sign. For
 votes, ratings, poll answers and handle changes it says whether you can change
 them later: votes, ratings and poll answers can be changed again; after a handle
 change your old handle is held for 30 days and then anyone can claim it.
@@ -55,7 +55,11 @@ until when, the fee budget it can spend, the whole key with **Copy key**, and
 where to turn it off sooner (your 6529 Network identity in 6529 Desktop, **Turn
 off** under **Sign on this browser**). After you sign, the page says what you
 signed and that 6529 Desktop now sends it to the 6529 Network. A request the page
-refuses says that nothing was signed and offers **Continue on 6529.io**.
+refuses says that nothing was signed; when the refusal says to continue on the
+website, the page offers **Continue on 6529.io**, which also tells 6529 Desktop
+the request is over. A session key's fee budget must be in $fake6529, and if the
+6529 Network starts charging fees in another token the page offers nothing to
+sign.
 
 Transfers of $fake6529, adding a wallet to an identity, delegations on the 6529
 Network, and wave, group or decision settings are not sent this way: they show

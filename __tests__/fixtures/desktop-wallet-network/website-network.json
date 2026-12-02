@@ -1,5 +1,5 @@
 {
-  "sha256": "c7d7485d1df01400bb08b8090fc14cc2735f1ff1992179b90658b3c7ccfbd3d6",
+  "sha256": "f4722da2e2f67c6ab9e6a4bee3f28e0e52d2a6cbdbd28027d1c92f7c4b1834a5",
   "canonical": {
     "domain": {
       "name": "6529 Network",
@@ -7,6 +7,7 @@
       "version": "1"
     },
     "drip": "Send $fake6529 for fees to this wallet on the 6529 chain.\n\nWallet: ",
+    "feeAsset": "0x805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
     "grantOps": [
       258,
       1542,

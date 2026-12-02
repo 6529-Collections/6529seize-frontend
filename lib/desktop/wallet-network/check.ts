@@ -17,6 +17,7 @@ import {
   networkKeyId as publicKeyId,
 } from "./rules";
 import {
+  NETWORK_FEE_ASSET,
   NETWORK_GRANT_OPS,
   NETWORK_LIMITS,
   NETWORK_OPERATIONS,
@@ -361,7 +362,7 @@ function capabilityGrant(body: Json, header: NetworkHeader): BodyResult {
         budget.kind === BUDGET_KINDS[index] &&
         budget.limit > 0n &&
         (budget.kind === BUDGET_FEE
-          ? !isZeroWord(budget.assetId) &&
+          ? budget.assetId === NETWORK_FEE_ASSET &&
             budget.limit <= NETWORK_LIMITS.grantFeeBudget
           : isZeroWord(budget.assetId) &&
             budget.limit <= NETWORK_LIMITS.grantRatingBudget)

@@ -308,13 +308,19 @@ export async function getDesktopWalletMethods(): Promise<
   acceptsContext = false;
   sendsTransactions = false;
   signsSafeTx = false;
-  signsNetwork = false;
+  // signsNetwork keeps its last confirmed value until this lookup ends.
   const api = getDesktopShellApi();
   const bridge = getDesktopWallet();
-  if (!api || !bridge) return [];
+  if (!api || !bridge) {
+    signsNetwork = false;
+    return [];
+  }
   try {
     const info = await api.getInfo();
-    if (info.supportsWalletForwarding !== true) return [];
+    if (info.supportsWalletForwarding !== true) {
+      signsNetwork = false;
+      return [];
+    }
     const capabilities = await bridge.capabilities();
     acceptsContext = walletBridgeAcceptsContext(capabilities);
     sendsTransactions = walletBridgeSendsTransactions(capabilities);
