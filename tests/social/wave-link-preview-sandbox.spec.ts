@@ -360,6 +360,9 @@ test.describe("Embedded wave preview sandbox @auth @local-only", () => {
     page,
     baseURL,
   }, testInfo) => {
+    await page.route("**/api/open-graph**", (route) =>
+      route.fulfill({ json: {} })
+    );
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto(`/waves/${WAVE_ID}`, { waitUntil: "domcontentloaded" });
     await waitForRouteReady(page);
