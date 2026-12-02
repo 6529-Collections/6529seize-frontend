@@ -7,10 +7,15 @@
  */
 
 import { canonicalCompetitionJson } from "@/services/wallet-signatures/competition-signature";
+import { NETWORK_DRIP_PREFIX } from "@/lib/desktop/wallet-network/table";
 import { WALLET_MESSAGE_TTL_MS } from "@/lib/desktop/walletMessageTtl";
 
 /** What a recognised message does, for the page's summary sentence. */
-export type WalletMessageFormat = "drop" | "decisionVote" | "decisionEntry";
+export type WalletMessageFormat =
+  | "drop"
+  | "decisionVote"
+  | "decisionEntry"
+  | "networkDrip";
 
 const HOST_NAME = /^[a-z0-9.-]+$/;
 const PORT = /^\d{1,5}$/;
@@ -184,6 +189,10 @@ export function readWalletMessageFormat(
 ): WalletMessageFormat | null {
   try {
     if (isDropSignature(text, address, pageOrigin)) return "drop";
+    // The 6529 Network fee drip: this exact text for this wallet.
+    if (text === `${NETWORK_DRIP_PREFIX}${address.toLowerCase()}`) {
+      return "networkDrip";
+    }
     return readDecisionSignature(text, address);
   } catch {
     // Untrusted text never throws out of here: it is simply not allowed.

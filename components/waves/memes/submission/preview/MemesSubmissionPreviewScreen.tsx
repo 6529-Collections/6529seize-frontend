@@ -11,6 +11,8 @@ import type { MemesSubmissionIdentity } from "../hooks/useMemesSubmissionIdentit
 import { SubmissionActionButton } from "../ui/SubmissionActionButton";
 import { SubmissionIdentityPanel } from "../ui/SubmissionIdentityPanel";
 import { SubmissionSigningNote } from "../ui/SubmissionSigningNote";
+import { SubmissionSigningOutcome } from "../ui/SubmissionSigningOutcome";
+import type { SubmissionSigningOutcome as SigningOutcome } from "../utils/submissionSigningOutcome";
 import type { SubmissionPhase } from "../ui/SubmissionProgress";
 import { PreviewLeaderboardGalleryCase } from "./components/PreviewLeaderboardGalleryCase";
 import { PreviewLeaderboardListCase } from "./components/PreviewLeaderboardListCase";
@@ -30,6 +32,7 @@ interface MemesSubmissionPreviewScreenProps {
   readonly identity: MemesSubmissionIdentity;
   readonly isSubmitting: boolean;
   readonly submissionPhase: SubmissionPhase;
+  readonly signingOutcome?: SigningOutcome | undefined;
   readonly uploadProgress: number;
   readonly submitLabel?: string | undefined;
 }
@@ -44,6 +47,7 @@ export function MemesSubmissionPreviewScreen({
   identity,
   isSubmitting,
   submissionPhase,
+  signingOutcome = null,
   uploadProgress,
   submitLabel,
 }: MemesSubmissionPreviewScreenProps) {
@@ -130,6 +134,7 @@ export function MemesSubmissionPreviewScreen({
         {identity.canSubmit && submissionPhase !== "success" && (
           <SubmissionSigningNote />
         )}
+        <SubmissionSigningOutcome outcome={signingOutcome} />
         <div className="tw-flex tw-flex-col tw-gap-2 md:tw-flex-row md:tw-items-center md:tw-justify-between md:tw-gap-3">
           <SubmissionIdentityPanel identity={identity} />
           <div className="tw-flex tw-flex-wrap tw-items-center tw-gap-2 md:tw-shrink-0">

@@ -16,6 +16,10 @@ import {
   isRejectedCompetitionCommand,
   newCompetitionRequestKey,
 } from "@/helpers/competition.helpers";
+import {
+  isUserRejectedSigningError,
+  WalletSigningError,
+} from "@/helpers/wallet-error.helpers";
 
 /** Reuse a signed command after an uncertain response, including a failed hydration. */
 export function useCompetitionEntrySubmit(competition: ApiCompetition | null) {
@@ -49,13 +53,21 @@ export function useCompetitionEntrySubmit(competition: ApiCompetition | null) {
         config_version: competition.config_version,
         drop,
       };
-      if (competition.participation.signature_required)
-        request.signature = await sign(
-          "ENTRY_CREATE",
-          { drop, drop_id: null },
-          null,
-          null
-        );
+      if (competition.participation.signature_required) {
+        try {
+          request.signature = await sign(
+            "ENTRY_CREATE",
+            { drop, drop_id: null },
+            null,
+            null
+          );
+        } catch (error) {
+          // A declined request stays recognizable as such; any other wallet
+          // failure means nothing was sent.
+          if (isUserRejectedSigningError(error)) throw error;
+          throw new WalletSigningError(error);
+        }
+      }
       pending.current = { fingerprint, request };
     }
     const identity = {

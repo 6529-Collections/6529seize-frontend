@@ -65,23 +65,3 @@ export interface TDHCalc {
   date: Date;
   block: number;
 }
-
-export interface TDHHistory extends TDHCalc {
-  consolidation_display: string;
-  wallets: `0x${string}`[];
-  boosted_tdh: number;
-  tdh: number;
-  tdh__raw: number;
-  created_tdh: number;
-  destroyed_tdh: number;
-  net_tdh: number;
-  created_boosted_tdh: number;
-  destroyed_boosted_tdh: number;
-  net_boosted_tdh: number;
-  created_tdh__raw: number;
-  destroyed_tdh__raw: number;
-  net_tdh__raw: number;
-  created_balance: number;
-  destroyed_balance: number;
-  net_balance: number;
-}
