@@ -5113,7 +5113,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ApiErrorResponse"
+                $ref: "#/components/schemas/ApiCompetitionEntryEditError"
         "401":
           description: Authentication required.
           content:
@@ -5125,7 +5125,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ApiErrorResponse"
+                $ref: "#/components/schemas/ApiCompetitionEntryEditError"
         "404":
           description: Resource missing or parent not visible.
           content:
@@ -5139,7 +5139,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ApiErrorResponse"
+                $ref: "#/components/schemas/ApiCompetitionEntryEditError"
   /v3/waves/{wave_id}/competitions/{competition_id}/configuration:
     get:
       tags:
@@ -32732,6 +32732,20 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/ApiCompetitionEntryContext"
+    ApiCompetitionEntryEditError:
+      type: object
+      additionalProperties: false
+      required:
+        - error
+      properties:
+        error:
+          type: string
+        code:
+          type: string
+          description: >-
+            Why the edit was refused, for example
+            COMPETITION_ENTRY_EDIT_WINDOW_CLOSED. The codes are listed on
+            updateCompetitionEntryContentV3.
     ApiCompetitionEntryPage:
       type: object
       additionalProperties: false

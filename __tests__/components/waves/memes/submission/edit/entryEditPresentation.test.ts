@@ -167,3 +167,28 @@ describe("edit outcome", () => {
     ).toEqual({ minutesLeft: 12, closed: false, error: null, notice: null });
   });
 });
+
+describe("window copy after a save or another closure", () => {
+  it("announces nothing about the window once the edit saved", () => {
+    expect(
+      getSubmissionFormCopy({ ...base, succeeded: true, minutesLeft: 0 })
+    ).toMatchObject({ editDescription: undefined, editStatus: "" });
+    expect(
+      getSubmissionFormCopy({ ...base, succeeded: true, minutesLeft: 1 })
+        .editStatus
+    ).toBe("");
+  });
+
+  it("shows no time left when the entry closed for another reason", () => {
+    expect(
+      getSubmissionFormCopy({ ...base, minutesLeft: 2, closed: true })
+    ).toMatchObject({ editDescription: undefined, editStatus: "" });
+    // The window itself closing still says so.
+    expect(
+      getSubmissionFormCopy({ ...base, minutesLeft: 0, closed: true })
+        .editDescription
+    ).toBe(
+      "The 15-minute edit window has closed. Your submission was not changed."
+    );
+  });
+});

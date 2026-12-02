@@ -22,6 +22,8 @@ export type EntryEditClosedReason = "window" | "entry";
 export interface ResetVotesConfirmation {
   readonly target: CompetitionEntryEditTarget;
   readonly voterCount: number;
+  /** The window's end, checked again when the artist confirms. */
+  readonly deadline: number;
 }
 
 /**
@@ -80,6 +82,41 @@ export function useEntryEditSave({
     [editTargetRef, submit]
   );
 
+  /**
+   * The pre-sign check: the entry to save now, or null when it was refused
+   * or the vote reset must be confirmed first.
+   */
+  const check = useCallback(
+    async (
+      drop: ExtendedDrop,
+      focused: HTMLElement | null
+    ): Promise<CompetitionEntryEditTarget | null> => {
+      const context = await fetchDropCompetitionContextNow(waveId, drop.id);
+      const entry = context.entry;
+      if (
+        entry?.drop_id !== drop.id ||
+        entry.status !== ApiCompetitionEntryStatus.Active
+      ) {
+        refuse("memes.entryEdit.error.notActive", "entry");
+        return null;
+      }
+      const deadline = getEntryEditDeadline(entry.submitted_at);
+      if (deadline === null || Date.now() >= deadline) {
+        refuse("memes.entryEdit.error.windowClosed", "window");
+        return null;
+      }
+      const target = { entryId: entry.id, dropId: entry.drop_id };
+      const voterCount = context.vote_summary?.raters_count ?? 0;
+      if (voterCount > 0) {
+        returnFocusRef.current = focused;
+        setConfirmation({ target, voterCount, deadline });
+        return null;
+      }
+      return target;
+    },
+    [refuse, waveId]
+  );
+
   const save = useCallback(async () => {
     if (!sourceDrop) return;
     // Read before the check disables Save: Keep Editing returns focus here.
@@ -89,49 +126,33 @@ export function useEntryEditSave({
         : null;
     setError(null);
     setIsChecking(true);
+    let ready: CompetitionEntryEditTarget | null = null;
     try {
-      const context = await fetchDropCompetitionContextNow(
-        waveId,
-        sourceDrop.id
-      );
-      const entry = context.entry;
-      if (
-        entry?.drop_id !== sourceDrop.id ||
-        entry.status !== ApiCompetitionEntryStatus.Active
-      ) {
-        refuse("memes.entryEdit.error.notActive", "entry");
-        return;
-      }
-      const deadline = getEntryEditDeadline(entry.submitted_at);
-      if (deadline === null || Date.now() >= deadline) {
-        refuse("memes.entryEdit.error.windowClosed", "window");
-        return;
-      }
-      const target = { entryId: entry.id, dropId: entry.drop_id };
-      const voterCount = context.vote_summary?.raters_count ?? 0;
-      if (voterCount > 0) {
-        returnFocusRef.current = focused;
-        setConfirmation({ target, voterCount });
-        return;
-      }
-      await submitEdit(target);
+      ready = await check(sourceDrop, focused);
     } catch (error_) {
-      const code = getStructuredApiErrorCode(error_);
       refuse(
         getEntryEditErrorMessageKey(error_) ??
           "memes.entryEdit.error.unavailable",
-        getEntryEditClosedReason(code)
+        getEntryEditClosedReason(getStructuredApiErrorCode(error_))
       );
     } finally {
       setIsChecking(false);
     }
-  }, [refuse, sourceDrop, submitEdit, waveId]);
+    // The save itself reports its own outcome; the check is over.
+    if (ready) await submitEdit(ready);
+  }, [check, refuse, sourceDrop, submitEdit]);
 
   const confirm = useCallback(() => {
     const pending = confirmation;
     setConfirmation(null);
-    if (pending) submitEdit(pending.target).catch(() => undefined);
-  }, [confirmation, submitEdit]);
+    if (!pending) return;
+    // Left open past the window: no upload or signature for a refused save.
+    if (Date.now() >= pending.deadline) {
+      refuse("memes.entryEdit.error.windowClosed", "window");
+      return;
+    }
+    submitEdit(pending.target).catch(() => undefined);
+  }, [confirmation, refuse, submitEdit]);
 
   const cancel = useCallback(() => {
     setConfirmation(null);

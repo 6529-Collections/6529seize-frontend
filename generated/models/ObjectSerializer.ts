@@ -256,6 +256,7 @@ export * from '../models/ApiCompetitionDropVoteSummary';
 export * from '../models/ApiCompetitionEntry';
 export * from '../models/ApiCompetitionEntryContext';
 export * from '../models/ApiCompetitionEntryContextPage';
+export * from '../models/ApiCompetitionEntryEditError';
 export * from '../models/ApiCompetitionEntryPage';
 export * from '../models/ApiCompetitionEntryStatus';
 export * from '../models/ApiCompetitionEntryVote';
@@ -1366,6 +1367,7 @@ import { ApiCompetitionDropVoteSummary } from '../models/ApiCompetitionDropVoteS
 import { ApiCompetitionEntry             } from '../models/ApiCompetitionEntry';
 import { ApiCompetitionEntryContext } from '../models/ApiCompetitionEntryContext';
 import { ApiCompetitionEntryContextPage } from '../models/ApiCompetitionEntryContextPage';
+import { ApiCompetitionEntryEditError } from '../models/ApiCompetitionEntryEditError';
 import { ApiCompetitionEntryPage } from '../models/ApiCompetitionEntryPage';
 import { ApiCompetitionEntryStatus } from '../models/ApiCompetitionEntryStatus';
 import { ApiCompetitionEntryVote } from '../models/ApiCompetitionEntryVote';
@@ -2805,6 +2807,7 @@ let typeMap: {[index: string]: any} = {
     "ApiCompetitionEntry": ApiCompetitionEntry,
     "ApiCompetitionEntryContext": ApiCompetitionEntryContext,
     "ApiCompetitionEntryContextPage": ApiCompetitionEntryContextPage,
+    "ApiCompetitionEntryEditError": ApiCompetitionEntryEditError,
     "ApiCompetitionEntryPage": ApiCompetitionEntryPage,
     "ApiCompetitionEntryVote": ApiCompetitionEntryVote,
     "ApiCompetitionEntryVotePage": ApiCompetitionEntryVotePage,

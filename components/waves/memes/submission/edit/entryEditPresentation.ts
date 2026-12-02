@@ -57,6 +57,20 @@ export function getEntryEditOutcome({
   };
 }
 
+/** The window's polite announcement: closed, or the last minutes left. */
+function getWindowStatus(
+  locale: SupportedLocale,
+  minutesLeft: number,
+  closed: boolean,
+  closedText: string
+): string {
+  if (minutesLeft === 0) return closedText;
+  // Announced as the window nears its end, not every minute.
+  return !closed && minutesLeft <= 2
+    ? formatEntryEditTimeLeft(locale, minutesLeft)
+    : "";
+}
+
 /** Title, submit label and edit-window copy of the Memes submission form. */
 export function getSubmissionFormCopy({
   locale,
@@ -105,23 +119,22 @@ export function getSubmissionFormCopy({
     };
   }
   const closedText = t(locale, "memes.entryEdit.shellDescriptionClosed");
+  // Closed for another reason (the entry, the decision): the form's alert
+  // gives it, so no time left and no window-closed line.
   let editDescription: string | undefined;
   if (!succeeded) {
-    editDescription =
-      minutesLeft > 0
-        ? t(locale, "memes.entryEdit.shellDescription", {
-            timeLeft: formatEntryEditTimeLeft(locale, minutesLeft),
-          })
-        : closedText;
+    if (minutesLeft === 0) editDescription = closedText;
+    else if (!closed)
+      editDescription = t(locale, "memes.entryEdit.shellDescription", {
+        timeLeft: formatEntryEditTimeLeft(locale, minutesLeft),
+      });
   }
   let editStatus = "";
   if (isCheckingEdit) {
     editStatus = t(locale, "memes.entryEdit.checking");
-  } else if (minutesLeft === 0) {
-    editStatus = closedText;
-  } else if (minutesLeft <= 2) {
-    // Announced as the window nears its end, not every minute.
-    editStatus = formatEntryEditTimeLeft(locale, minutesLeft);
+  } else if (!succeeded) {
+    // A saved edit announces nothing more about the window.
+    editStatus = getWindowStatus(locale, minutesLeft, closed, closedText);
   }
   return {
     title: t(locale, "memes.entryEdit.shellTitle"),

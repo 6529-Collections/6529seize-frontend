@@ -359,6 +359,32 @@ describe("editing an entry", () => {
     expect(client.getQueryState(metadataKey)?.isInvalidated).toBe(true);
   });
 
+  it("refreshes what the accepted edit changed even when it can't be read back", async () => {
+    const { result } = setup();
+    const invalidate = jest.spyOn(client, "invalidateQueries");
+    const unreadable = new Error("Read failed");
+    jest.mocked(fetchDropV2ById).mockRejectedValueOnce(unreadable);
+    await act(async () => {
+      await expect(result.current(content, target)).rejects.toBe(unreadable);
+    });
+    expect(updateCompetitionEntryContent).toHaveBeenCalledTimes(1);
+    expect(invalidateCompetition).toHaveBeenCalled();
+    expect(invalidateCompetitionAuthors).toHaveBeenCalledWith(
+      expect.anything(),
+      "wave"
+    );
+    expect(invalidate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        queryKey: [QueryKey.DROPS_LEADERBOARD, { waveId: "wave" }],
+      })
+    );
+    expect(invalidate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        queryKey: [QueryKey.DROP, { drop_id: "drop-1" }],
+      })
+    );
+  });
+
   it("signs every edit, even where new entries need no signature", async () => {
     const { result } = setup(
       Object.assign(new ApiCompetition(), {

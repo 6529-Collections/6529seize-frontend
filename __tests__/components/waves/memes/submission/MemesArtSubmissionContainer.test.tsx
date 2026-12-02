@@ -1202,6 +1202,31 @@ describe("MemesArtSubmissionContainer", () => {
       expect(submitArtwork).not.toHaveBeenCalled();
     });
 
+    it("refuses at confirm once the window has passed, before any upload or signature", async () => {
+      const user = userEvent.setup();
+      mockFetchDropCompetitionContext.mockResolvedValue(
+        context(3, Date.now() - 15 * 60_000 + 2_000)
+      );
+      const submitArtwork = setupEdit();
+      await act(async () => {
+        await additionalInfoProps.onSubmit();
+      });
+      await screen.findByRole("heading", { name: "Save your changes?" });
+      const later = Date.now() + 5_000;
+      const clock = jest.spyOn(Date, "now").mockReturnValue(later);
+      try {
+        await user.click(
+          screen.getByRole("button", { name: "Save and Reset Votes" })
+        );
+      } finally {
+        clock.mockRestore();
+      }
+      expect(submitArtwork).not.toHaveBeenCalled();
+      expect(screen.getByRole("alert")).toHaveTextContent(
+        "Submissions can be edited only in the first 15 minutes after submitting."
+      );
+    });
+
     it("keeps a failed save's reason in the form and offers no Save a new try can't fix", () => {
       setupEdit({
         submissionPhase: "error",

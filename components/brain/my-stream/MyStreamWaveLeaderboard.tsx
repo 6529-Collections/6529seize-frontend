@@ -23,6 +23,7 @@ import { WaveLeaderboardCurationDropModal } from "@/components/waves/leaderboard
 import { WaveLeaderboardDrops } from "@/components/waves/leaderboard/drops/WaveLeaderboardDrops";
 import { WaveLeaderboardGallery } from "@/components/waves/leaderboard/gallery/WaveLeaderboardGallery";
 import { WaveLeaderboardGrid } from "@/components/waves/leaderboard/grid/WaveLeaderboardGrid";
+import { EntryEditFormOwner } from "@/components/waves/memes/submission/edit/EntryEditFormOwner";
 import {
   isLeaderboardViewMode,
   type LeaderboardViewMode,
@@ -666,21 +667,23 @@ const MyStreamWaveLeaderboard: React.FC<MyStreamWaveLeaderboardProps> = ({
             />
           )}
 
-          <LeaderboardContent
-            additionalActionOnly={additionalActionOnly}
-            wave={wave}
-            viewMode={effectiveViewMode}
-            sort={effectiveSort}
-            isMemesWave={isMemesWave}
-            isVotingClosed={isApprovalVotingClosed}
-            isVotingControlsLocked={isApprovalVotingControlsLocked}
-            onDropClick={onDropClick}
-            minPrice={minPrice}
-            maxPrice={maxPrice}
-            priceCurrency={priceCurrency}
-            onCreateDrop={createDropAction}
-            scrollContainerRef={leaderboardContainerRef}
-          />
+          <EntryEditFormOwner>
+            <LeaderboardContent
+              additionalActionOnly={additionalActionOnly}
+              wave={wave}
+              viewMode={effectiveViewMode}
+              sort={effectiveSort}
+              isMemesWave={isMemesWave}
+              isVotingClosed={isApprovalVotingClosed}
+              isVotingControlsLocked={isApprovalVotingControlsLocked}
+              onDropClick={onDropClick}
+              minPrice={minPrice}
+              maxPrice={maxPrice}
+              priceCurrency={priceCurrency}
+              onCreateDrop={createDropAction}
+              scrollContainerRef={leaderboardContainerRef}
+            />
+          </EntryEditFormOwner>
         </div>
       </div>
     </div>
