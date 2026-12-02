@@ -27,7 +27,7 @@ import { getHoverCardTabExitTarget } from "./hoverCardFocus";
 
 // Match the positioning helper's 8px viewport inset on each side.
 const PROFILE_CONTENT_CLASSES =
-  "tw-relative tw-box-border tw-max-w-[calc(100vw-16px)] tw-select-none tw-overflow-hidden tw-rounded-xl tw-bg-iron-950 tw-p-4 tw-text-sm tw-font-normal tw-leading-normal tw-text-white tw-shadow-[0_0_18px_rgba(255,255,255,0.07),0_18px_42px_rgba(0,0,0,0.68)] tw-antialiased tw-[text-rendering:optimizeLegibility] [@media(max-width:768px)]:tw-px-3.5 [@media(max-width:768px)]:tw-py-2.5 [@media(max-width:768px)]:tw-text-[13px] contrast-more:tw-border-2 contrast-more:tw-border-solid contrast-more:tw-border-white contrast-more:tw-bg-black";
+  "tw-relative tw-box-border tw-max-w-[calc(100vw-16px)] tw-select-none tw-overflow-hidden tw-rounded-xl tw-bg-iron-950 tw-p-4 tw-text-sm tw-font-normal tw-leading-normal tw-text-white tw-shadow-[0_0_18px_rgba(255,255,255,0.07),0_18px_42px_rgba(0,0,0,0.68)] tw-ring-1 tw-ring-inset tw-ring-white/[0.06] tw-antialiased tw-[text-rendering:optimizeLegibility] [@media(max-width:768px)]:tw-px-3.5 [@media(max-width:768px)]:tw-py-2.5 [@media(max-width:768px)]:tw-text-[13px] contrast-more:tw-border-2 contrast-more:tw-border-solid contrast-more:tw-border-white contrast-more:tw-bg-black";
 
 interface HoverCardProps {
   readonly children: React.ReactElement;
