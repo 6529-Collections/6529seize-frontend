@@ -14,7 +14,6 @@ import { WaveContent } from "../right-sidebar/WaveContent";
 import { useWaveInformation } from "@/contexts/WaveInformationContext";
 import {
   WaveInformationPanelContext,
-  WAVE_CHAT_ACCESS_VIEW,
   WAVE_NAME_EDIT_VIEW,
   WAVE_PICTURE_EDIT_VIEW,
   WAVE_OPTIONS_VIEW,
@@ -41,11 +40,9 @@ export default function WaveInformationSheet({
     },
     [initialScrollTop]
   );
-  const view = information?.request?.view ?? "about";
-  const usePhoneNavigation =
-    isPhone && wave.chat.scope.group?.is_direct_message !== true;
-  const subviewOpen =
-    view !== "about" && !(usePhoneNavigation && view === WAVE_CHAT_ACCESS_VIEW);
+  const subviewOpen = Boolean(
+    information?.request && information.request.view !== "about"
+  );
   const isCompactSubview =
     information?.request?.view === WAVE_NAME_EDIT_VIEW ||
     information?.request?.view === WAVE_PICTURE_EDIT_VIEW ||
@@ -57,7 +54,7 @@ export default function WaveInformationSheet({
       information
         ? {
             isPhone,
-            view,
+            view: information.request?.view ?? "about",
             contentId,
             container,
             open: information.openSubview,
@@ -70,7 +67,7 @@ export default function WaveInformationSheet({
               ),
           }
         : null,
-    [information, view, contentId, container, tab, isPhone]
+    [information, contentId, container, tab, isPhone]
   );
   const title =
     subviewOpen && information?.request?.viewTitle
@@ -99,12 +96,12 @@ export default function WaveInformationSheet({
       />
     </WaveInformationPanelContext.Provider>
   );
-  if (usePhoneNavigation) {
+  if (isPhone && wave.chat.scope.group?.is_direct_message !== true) {
     return (
       <MobileNavigationView
         springMotion
         title={title}
-        pageKey={subviewOpen ? view : "about"}
+        pageKey={information?.request?.view}
         onBack={subviewOpen && information ? information.back : onClose}
       >
         {content}

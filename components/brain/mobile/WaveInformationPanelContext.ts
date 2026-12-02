@@ -13,7 +13,6 @@ import {
 export const WAVE_NAME_EDIT_VIEW = "wave-name-edit";
 export const WAVE_PICTURE_EDIT_VIEW = "wave-picture-edit";
 export const WAVE_OPTIONS_VIEW = "wave-options";
-export const WAVE_CHAT_ACCESS_VIEW = "wave-chat-access";
 
 /** Editors share the information sheet's surface, focus trap and Back history. */
 export const WaveInformationPanelContext = createContext<{

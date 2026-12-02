@@ -8446,6 +8446,38 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
     await page.goBack();
     await expect(access).toHaveCount(0);
     await expect(trigger).toBeFocused();
+
+    await trigger.tap();
+    await access.getByRole("button", { name: /^Identities/ }).tap();
+    await identities.getByRole("tab", { name: "Excluded", exact: true }).tap();
+    await identities
+      .getByLabel("Choose a CSV file of identities to exclude", { exact: true })
+      .setInputFiles({
+        name: "unsaved-identities.csv",
+        mimeType: "text/csv",
+        buffer: Buffer.from("0x0000000000000000000000000000000000000532"),
+      });
+    await identities.getByRole("button", { name: "Back", exact: true }).tap();
+    await expect(access).toBeVisible();
+    await page.goBack();
+    const discard = page.getByRole("dialog", {
+      name: "Discard changes?",
+      exact: true,
+    });
+    await expect(discard.getByRole("heading")).toBeVisible();
+    await discard.getByRole("button", { name: "Cancel", exact: true }).tap();
+    await expect(
+      access.getByText(
+        "1 explicitly included user and 1 explicitly excluded user",
+        { exact: true }
+      )
+    ).toBeVisible();
+    await page.goBack();
+    await discard
+      .getByRole("button", { name: "Discard changes", exact: true })
+      .tap();
+    await expect(access).toHaveCount(0);
+    await expect(trigger).toBeFocused();
     expect(sandbox.requests).toEqual([]);
   });
 

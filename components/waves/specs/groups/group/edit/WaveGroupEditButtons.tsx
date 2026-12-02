@@ -3,10 +3,7 @@
 import { useCallback, useContext, useMemo, useRef } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence } from "framer-motion";
-import {
-  useWaveInformationPanel,
-  WAVE_CHAT_ACCESS_VIEW,
-} from "@/components/brain/mobile/WaveInformationPanelContext";
+import { useWaveInformationPanel } from "@/components/brain/mobile/WaveInformationPanelContext";
 import { MobilePageContext } from "@/components/mobile-navigation/MobilePageContext";
 import MobileNavigationView from "@/components/mobile-navigation/MobileNavigationView";
 import { AuthContext } from "@/components/auth/Auth";
@@ -64,13 +61,13 @@ export default function WaveGroupEditButtons({
     groupLabel,
   });
   const mobilePage = useContext(MobilePageContext);
+  const layerOverConfiguration =
+    type === WaveGroupType.CHAT && mobilePage?.springMotion === true;
   const panel = useWaveInformationPanel(
     title,
-    type === WaveGroupType.CHAT ? WAVE_CHAT_ACCESS_VIEW : undefined,
-    "phone-page"
+    undefined,
+    layerOverConfiguration ? "modal" : "phone-page"
   );
-  const layerOverConfiguration =
-    type === WaveGroupType.CHAT && panel.isInSheet && mobilePage?.springMotion;
   const { close: closePanel } = panel;
   const { submit: submitInlineGroup } = useGroupMutations({
     requestAuth,
@@ -182,7 +179,7 @@ export default function WaveGroupEditButtons({
       defaultIncludedIdentity={defaultIncludedIdentity}
       accessLabel={groupLabel}
       disabled={mutating}
-      embedded={panel.isInSheet}
+      embedded={panel.isInSheet || layerOverConfiguration}
       onClose={handleChangeGroupClose}
       onGroupChange={handleGroupChange}
       onCreateGroup={handleInlineGroupCreate}
@@ -198,7 +195,6 @@ export default function WaveGroupEditButtons({
             title={title}
             onBack={handleChangeGroupClose}
             springMotion
-            manageHistory={false}
           >
             {editor}
           </MobileNavigationView>
@@ -224,11 +220,7 @@ export default function WaveGroupEditButtons({
           panel.open(trigger);
         }}
         expanded={panel.isOpen}
-        controls={
-          panel.isInSheet && !layerOverConfiguration
-            ? panel.contentId
-            : undefined
-        }
+        controls={panel.isInSheet ? panel.contentId : undefined}
       />
       {editorSurface}
       <SubwaveAccessWarningDialog
