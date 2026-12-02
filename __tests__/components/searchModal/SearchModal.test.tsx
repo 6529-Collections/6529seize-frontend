@@ -8,7 +8,6 @@ jest.mock("@/helpers/Helpers", () => ({
 
 jest.mock("@fortawesome/free-solid-svg-icons", () => ({
   faSearch: "fa-search",
-  faSquareXmark: "fa-square-xmark",
   faTimesCircle: "fa-times-circle",
 }));
 

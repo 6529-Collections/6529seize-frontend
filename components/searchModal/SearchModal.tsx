@@ -1,17 +1,16 @@
 "use client";
 
-import {
-  faSearch,
-  faSquareXmark,
-  faTimesCircle,
-} from "@fortawesome/free-solid-svg-icons";
+import { faSearch, faTimesCircle } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { Description } from "@headlessui/react";
+import { XMarkIcon } from "@heroicons/react/24/outline";
 import { useId, useRef, useState } from "react";
 import { Tooltip } from "react-tooltip";
 import MobileWrapperDialog from "@/components/mobile-wrapper-dialog/MobileWrapperDialog";
 import Button from "@/components/utils/button/Button";
+import IconButton from "@/components/utils/button/IconButton";
 import CommonInput from "@/components/utils/input/CommonInput";
+import DropActionTooltip from "@/components/waves/drops/DropActionTooltip";
 import { formatAddress } from "@/helpers/Helpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatInteger } from "@/i18n/format";
@@ -84,64 +83,66 @@ function SearchModal(props: Readonly<Props>) {
       enableDragToClose={false}
       zIndexClassName="tw-z-[1055]"
     >
-      <div className="tw-px-4 sm:tw-px-6">
-        <Description className="tw-mb-4 tw-mt-1 tw-text-sm tw-leading-5 tw-text-iron-400">
+      <div className="tw-flex tw-flex-col tw-gap-[21px] tw-px-4 tw-pt-2 sm:tw-px-6">
+        <Description className="tw-m-0 tw-text-sm tw-leading-5 tw-text-iron-400">
           {t(locale, "identityFilter.description")}
         </Description>
-        <form
-          className={`tw-mb-3 tw-flex tw-flex-wrap tw-items-center tw-justify-end tw-gap-2 ${
-            invalidWalletAdded
-              ? "motion-safe:tw-animate-[shake_200ms_ease-in-out]"
-              : ""
-          }`}
-          onSubmit={(event) => {
-            event.preventDefault();
-            addSearchWallet();
-          }}
-        >
-          <div className="tw-min-w-0 tw-grow tw-basis-64">
-            <label className="tw-sr-only" htmlFor={inputId}>
-              {t(locale, "identityFilter.inputLabel")}
-            </label>
-            <CommonInput
-              id={inputId}
-              ref={inputRef}
-              size="sm"
-              value={searchValue}
-              onChange={(value) => {
-                setSearchValue(value ?? "");
-                setAnnounceDuplicate(false);
-              }}
-              placeholder={t(locale, "identityFilter.placeholder")}
-              aria-invalid={invalidWalletAdded || undefined}
-              aria-describedby={announceDuplicate ? errorId : undefined}
-            />
-          </div>
-          <Button
-            variant={invalidWalletAdded ? "destructiveOutline" : "secondary"}
-            type="submit"
-            aria-label={t(locale, "identityFilter.addAriaLabel")}
-            disabled={!searchValue.trim()}
-          >
-            {t(locale, "identityFilter.add")}
-          </Button>
-        </form>
-        {announceDuplicate && (
-          <p
-            id={errorId}
-            role="alert"
-            className={
+        <div className="tw-flex tw-flex-col tw-gap-2">
+          <form
+            className={`tw-flex tw-flex-wrap tw-items-center tw-justify-end tw-gap-2 ${
               invalidWalletAdded
-                ? "-tw-mt-1 tw-mb-3 tw-text-sm tw-text-error"
-                : "tw-sr-only"
-            }
+                ? "motion-safe:tw-animate-[shake_200ms_ease-in-out]"
+                : ""
+            }`}
+            onSubmit={(event) => {
+              event.preventDefault();
+              addSearchWallet();
+            }}
           >
-            {t(locale, "identityFilter.duplicate")}
-          </p>
-        )}
+            <div className="tw-min-w-0 tw-grow tw-basis-64">
+              <label className="tw-sr-only" htmlFor={inputId}>
+                {t(locale, "identityFilter.inputLabel")}
+              </label>
+              <CommonInput
+                id={inputId}
+                ref={inputRef}
+                size="sm"
+                value={searchValue}
+                onChange={(value) => {
+                  setSearchValue(value ?? "");
+                  setAnnounceDuplicate(false);
+                }}
+                placeholder={t(locale, "identityFilter.placeholder")}
+                aria-invalid={invalidWalletAdded || undefined}
+                aria-describedby={announceDuplicate ? errorId : undefined}
+              />
+            </div>
+            <Button
+              variant={invalidWalletAdded ? "destructiveOutline" : "secondary"}
+              type="submit"
+              aria-label={t(locale, "identityFilter.addAriaLabel")}
+              disabled={!searchValue.trim()}
+            >
+              {t(locale, "identityFilter.add")}
+            </Button>
+          </form>
+          {announceDuplicate && (
+            <p
+              id={errorId}
+              role="alert"
+              className={
+                invalidWalletAdded
+                  ? "tw-m-0 tw-text-sm tw-text-error"
+                  : "tw-sr-only"
+              }
+            >
+              {t(locale, "identityFilter.duplicate")}
+            </p>
+          )}
+        </div>
         {props.searchWallets.length > 0 ? (
-          <>
-            <p className="tw-mb-2 tw-mt-0 tw-text-xs tw-font-medium tw-uppercase tw-tracking-wide tw-text-iron-400">
+          <div className="tw-flex tw-flex-col tw-gap-[13px]">
+            <p className="tw-m-0 tw-text-xs tw-font-medium tw-uppercase tw-tracking-wide tw-text-iron-400">
               {t(
                 locale,
                 props.searchWallets.length === 1
@@ -150,47 +151,36 @@ function SearchModal(props: Readonly<Props>) {
                 { count: formatInteger(locale, props.searchWallets.length) }
               )}
             </p>
-            <ul role="list" className="tw-m-0 tw-list-none tw-space-y-1 tw-p-0">
+            <ul role="list" className="tw-m-0 tw-list-none tw-space-y-2 tw-p-0">
               {props.searchWallets.map((w) => (
                 <li
                   key={w}
-                  className="tw-flex tw-items-center tw-gap-1 tw-rounded-lg tw-bg-iron-900 tw-px-2 tw-py-1 tw-text-sm tw-text-iron-100"
+                  className="tw-flex tw-items-center tw-gap-2 tw-rounded-lg tw-bg-iron-900 tw-py-1 tw-pl-3 tw-pr-1 tw-text-sm tw-text-iron-100"
                 >
-                  <Button
-                    variant="ghost"
-                    size={null}
-                    className="tw-size-8 tw-shrink-0 tw-p-0"
-                    aria-label={t(locale, "identityFilter.remove", {
-                      identity: w,
-                    })}
-                    onClick={() => props.removeSearchWallet(w)}
-                    data-tooltip-id={`remove-wallet-${w}`}
+                  <span className="tw-min-w-0 tw-flex-1 tw-break-all">{w}</span>
+                  <DropActionTooltip
+                    content={t(locale, "identityFilter.removeTooltip")}
                   >
-                    <FontAwesomeIcon icon={faSquareXmark} />
-                  </Button>
-                  <Tooltip
-                    id={`remove-wallet-${w}`}
-                    place="top"
-                    delayShow={250}
-                    style={{
-                      backgroundColor: "#1F2937",
-                      color: "white",
-                      padding: "4px 8px",
-                    }}
-                  >
-                    {t(locale, "identityFilter.removeTooltip")}
-                  </Tooltip>
-                  <span className="tw-min-w-0 tw-break-all">{w}</span>
+                    <IconButton
+                      size={32}
+                      aria-label={t(locale, "identityFilter.remove", {
+                        identity: w,
+                      })}
+                      onClick={() => props.removeSearchWallet(w)}
+                    >
+                      <XMarkIcon className="tw-size-4" aria-hidden="true" />
+                    </IconButton>
+                  </DropActionTooltip>
                 </li>
               ))}
             </ul>
-          </>
+          </div>
         ) : (
           <div className="tw-text-sm tw-text-iron-400">
             {t(locale, "identityFilter.empty")}
           </div>
         )}
-        <div className="tw-mt-4 tw-flex tw-flex-wrap tw-items-center tw-justify-between tw-gap-3">
+        <div className="tw-flex tw-flex-wrap tw-items-center tw-justify-between tw-gap-[13px]">
           <Button
             variant="secondary"
             disabled={props.searchWallets.length === 0}

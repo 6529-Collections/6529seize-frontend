@@ -306,6 +306,24 @@ export function defineCollectorsLeaderboardTests() {
     await trigger.click();
     await expect(input).toBeFocused();
     await expectNoHorizontalOverflow(page);
+
+    await input.fill("collector-fixture");
+    await input.press("Enter");
+    const remove = dialog.getByRole("button", {
+      name: "Remove collector-fixture from filters",
+    });
+    if (hasTouch) {
+      await remove.tap();
+    } else {
+      await input.press("Tab");
+      await expect(remove).toBeFocused();
+      await expect(
+        page.getByRole("tooltip").filter({ hasText: "Clear" })
+      ).toBeVisible();
+      await remove.press("Enter");
+    }
+    await expect(remove).toHaveCount(0);
+
     await input.fill("unfinished.eth");
     await input.press("Escape");
     await expect(dialog).toHaveCount(0);
