@@ -734,6 +734,7 @@ export * from '../models/ApiNftLinkResponse';
 export * from '../models/ApiNftMedia';
 export * from '../models/ApiNftOwner';
 export * from '../models/ApiNftOwnerPage';
+export * from '../models/ApiNftSearchResult';
 export * from '../models/ApiNftTdhCollector';
 export * from '../models/ApiNftTdhPage';
 export * from '../models/ApiNftsPage';
@@ -1848,6 +1849,7 @@ import { ApiNftLinkResponse } from '../models/ApiNftLinkResponse';
 import { ApiNftMedia } from '../models/ApiNftMedia';
 import { ApiNftOwner } from '../models/ApiNftOwner';
 import { ApiNftOwnerPage } from '../models/ApiNftOwnerPage';
+import { ApiNftSearchResult } from '../models/ApiNftSearchResult';
 import { ApiNftTdhCollector } from '../models/ApiNftTdhCollector';
 import { ApiNftTdhPage } from '../models/ApiNftTdhPage';
 import { ApiNftsPage } from '../models/ApiNftsPage';
@@ -3255,6 +3257,7 @@ let typeMap: {[index: string]: any} = {
     "ApiNftMedia": ApiNftMedia,
     "ApiNftOwner": ApiNftOwner,
     "ApiNftOwnerPage": ApiNftOwnerPage,
+    "ApiNftSearchResult": ApiNftSearchResult,
     "ApiNftTdhCollector": ApiNftTdhCollector,
     "ApiNftTdhPage": ApiNftTdhPage,
     "ApiNftsPage": ApiNftsPage,

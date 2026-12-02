@@ -1,10 +1,9 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import type { Hex } from "viem";
 import {
   useAccount,
-  useConfig,
   useSendTransaction,
   useSignMessage,
   useSignTypedData,
@@ -16,23 +15,72 @@ import { getTransactionLink } from "@/helpers/Helpers";
 import { loadDesktopUrlInPlace } from "@/helpers/desktop-navigation";
 import { isUserRejectedSigningError } from "@/helpers/wallet-error.helpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import "@/i18n/namespaces/browser-wallet-network";
+import { formatDecimalString } from "@/i18n/format";
 import { t } from "@/i18n/messages";
 import {
   buildWalletResultDeepLink,
   type ParsedWalletRequestFragment,
-  verifyWalletRequestFragment,
   walletRequestCode,
   type WalletResult,
 } from "@/lib/desktop/wallet-forwarding";
 import { shortWalletPayloadHash } from "@/lib/desktop/walletRequestContext";
 import {
-  describeWalletRequest,
   type WalletRequestDescription,
   type WalletRequestRefusal,
 } from "@/lib/desktop/walletRequestDescribe";
+import BrowserWalletNetworkView, {
+  networkTitle,
+} from "./BrowserWalletNetworkView";
 import BrowserWalletRequestContent from "./BrowserWalletRequestContent";
+import { useNetworkFeeCurrency } from "./useNetworkNames";
+import {
+  useExpired,
+  useVerifiedRequest,
+  type Verified,
+} from "./useVerifiedWalletRequest";
 import BrowserWalletSafeTxView from "./BrowserWalletSafeTxView";
 import BrowserWalletTransactionView from "./BrowserWalletTransactionView";
+
+/**
+ * Refusals whose copy says to continue on the website: they get a link
+ * there. Others (a sign-in message, a request naming another wallet or app,
+ * content that does not match) give different advice and get none.
+ */
+const CONTINUE_ON_SITE: ReadonlySet<WalletRequestRefusal> = new Set([
+  "unknown-message",
+  "unknown-typed-data",
+  "network-rule",
+  "unknown-transaction",
+  "transaction-rule",
+  "safe-tx-rule",
+]);
+
+/**
+ * "Continue on {site}": opens the website in a new tab; `onFollow` tells
+ * 6529 Desktop the request is over.
+ */
+function ContinueOnSite({
+  locale,
+  onFollow,
+}: {
+  readonly locale: Locale;
+  readonly onFollow: () => void;
+}) {
+  return (
+    <a
+      href={publicEnv.BASE_ENDPOINT}
+      target="_blank"
+      rel="noopener noreferrer"
+      onClick={onFollow}
+      className={`${BUTTON_CLASS} tw-inline-flex tw-items-center tw-justify-center tw-no-underline`}
+    >
+      {t(locale, "browserConnector.wallet.continueOn", {
+        site: getWebsiteHost(),
+      })}
+    </a>
+  );
+}
 
 /** The website's host for this build, for "Continue on {site}" copy. */
 function getWebsiteHost(): string {
@@ -43,27 +91,10 @@ function getWebsiteHost(): string {
   }
 }
 
-/** Where the local 6529 Desktop server reports this run's request signer. */
-const WALLET_REQUEST_SIGNER_PATH = "/browser-connector/signer";
-
 const BUTTON_CLASS =
   "tw-min-h-11 tw-rounded-lg tw-border-0 tw-bg-white tw-px-5 tw-py-2.5 tw-font-semibold tw-text-black focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-400 disabled:tw-opacity-50";
 const SECONDARY_BUTTON_CLASS =
   "tw-min-h-11 tw-rounded-lg tw-border tw-border-solid tw-border-iron-600 tw-bg-transparent tw-px-5 tw-py-2.5 tw-font-semibold tw-text-white focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-400";
-
-type Verified =
-  | { readonly kind: "checking" }
-  | { readonly kind: "invalid"; readonly expired: boolean }
-  | {
-      readonly kind: "refused";
-      readonly fragment: ParsedWalletRequestFragment;
-      readonly refusal: WalletRequestRefusal;
-    }
-  | {
-      readonly kind: "ready";
-      readonly fragment: ParsedWalletRequestFragment;
-      readonly description: WalletRequestDescription;
-    };
 
 type Step =
   | { readonly kind: "idle" }
@@ -77,84 +108,6 @@ type Step =
       readonly transaction?: { readonly hash: Hex; readonly chainId: number };
     };
 
-async function fetchRequestSigner(): Promise<string | null> {
-  try {
-    const response = await fetch(WALLET_REQUEST_SIGNER_PATH, {
-      cache: "no-store",
-      credentials: "omit",
-    });
-    if (!response.ok) return null;
-    const body: unknown = await response.json();
-    const signer =
-      typeof body === "object" && body !== null
-        ? (body as { signer?: unknown }).signer
-        : undefined;
-    return typeof signer === "string" ? signer : null;
-  } catch {
-    return null;
-  }
-}
-
-/**
- * Verify the request in this page's fragment: shape, the 6529 Desktop
- * signature, then origin, lifetime, and whether it can be described. A
- * request 6529 Desktop did not sign is invalid whatever its times say.
- * Nothing is shown to sign unless every check passes.
- */
-async function verifyFragment(
-  hash: string,
-  origin: string,
-  allowedChainIds: readonly number[]
-): Promise<Verified> {
-  const signer = await fetchRequestSigner();
-  const parsed = await verifyWalletRequestFragment(hash, {
-    origin,
-    now: Date.now(),
-    allowedChainIds,
-    signer,
-  });
-  if (!parsed.ok) {
-    return { kind: "invalid", expired: parsed.problem === "expired" };
-  }
-  const described = describeWalletRequest(parsed.value.request, origin);
-  return described.ok
-    ? { kind: "ready", fragment: parsed.value, description: described.value }
-    : { kind: "refused", fragment: parsed.value, refusal: described.refusal };
-}
-
-function useVerifiedRequest(hash: string): Verified {
-  const { chains } = useConfig();
-  const chainIds = useMemo(() => chains.map((chain) => chain.id), [chains]);
-  const [verified, setVerified] = useState<Verified>({ kind: "checking" });
-  useEffect(() => {
-    let active = true;
-    verifyFragment(hash, globalThis.location.origin, chainIds)
-      .then((result) => {
-        if (active) setVerified(result);
-      })
-      .catch(() => {
-        if (active) setVerified({ kind: "invalid", expired: false });
-      });
-    return () => {
-      active = false;
-    };
-  }, [hash, chainIds]);
-  return verified;
-}
-
-/** Turns the request to an expired one when its time runs out. */
-function useExpired(expiresAt: number | null): boolean {
-  const [expired, setExpired] = useState(false);
-  useEffect(() => {
-    if (expiresAt === null) return undefined;
-    // An expired request never parses, so this only waits out the rest.
-    const remaining = Math.max(0, expiresAt - Date.now());
-    const timer = setTimeout(() => setExpired(true), remaining);
-    return () => clearTimeout(timer);
-  }, [expiresAt]);
-  return expired;
-}
-
 type Locale = ReturnType<typeof useBrowserLocale>;
 type Request = ParsedWalletRequestFragment["request"];
 
@@ -164,22 +117,30 @@ function Details({
 }: {
   readonly description: Exclude<
     WalletRequestDescription,
-    { readonly kind: "transaction" | "safeTx" }
+    { readonly kind: "transaction" | "safeTx" | "network" }
   >;
   readonly locale: Locale;
 }) {
   if (description.kind === "message") {
+    const { payloadHash } = description;
     return (
       <>
         <p className="tw-m-0 tw-text-lg tw-font-semibold">
           {t(locale, `browserConnector.wallet.format.${description.format}`)}
         </p>
-        <BrowserWalletRequestContent
-          text={description.text}
-          fingerprint={shortWalletPayloadHash(description.payloadHash)}
-          content={description.content}
-          locale={locale}
-        />
+        {payloadHash === null ? (
+          // A message with nothing behind it (the fee drip): its text is all.
+          <pre className="tw-m-0 tw-whitespace-pre-wrap tw-break-words tw-rounded-lg tw-bg-iron-900 tw-p-3 tw-font-mono tw-text-sm tw-text-iron-100">
+            {description.text}
+          </pre>
+        ) : (
+          <BrowserWalletRequestContent
+            text={description.text}
+            fingerprint={shortWalletPayloadHash(payloadHash)}
+            content={description.content}
+            locale={locale}
+          />
+        )}
       </>
     );
   }
@@ -246,7 +207,7 @@ function WalletGate({
   if (connected === null) {
     return (
       <>
-        <p className="tw-m-0 tw-w-full tw-break-all">
+        <p className="tw-m-0 tw-w-full [overflow-wrap:anywhere]">
           {t(locale, "browserConnector.wallet.connectIntro", { address })}
         </p>
         <button type="button" className={BUTTON_CLASS} onClick={seizeConnect}>
@@ -257,7 +218,7 @@ function WalletGate({
   }
   if (connected !== address.toLowerCase()) {
     return (
-      <p className="tw-m-0 tw-w-full tw-break-all">
+      <p className="tw-m-0 tw-w-full [overflow-wrap:anywhere]">
         {t(locale, "browserConnector.wallet.switchAccount", {
           connected,
           address,
@@ -322,6 +283,14 @@ const needsNetwork = (request: Request, chainId: number | undefined) => {
   );
 };
 
+/** The sentence that introduces what a signature request asks for. */
+const signatureIntroKey = (kind: "message" | "typedData" | "network") => {
+  if (kind === "message") return "browserConnector.wallet.messageIntro";
+  return kind === "network"
+    ? "browserConnector.network.intro"
+    : "browserConnector.wallet.typedIntro";
+};
+
 interface WalletActions {
   readonly signMessage: ReturnType<typeof useSignMessage>["signMessageAsync"];
   readonly signTypedData: ReturnType<
@@ -369,6 +338,36 @@ interface PanelMessages {
   readonly status: string | null;
 }
 
+/**
+ * After a 6529 Network signature or the fee drip was signed: what was
+ * signed and what happens next; null for any other answer.
+ */
+function returnedSignature(
+  locale: Locale,
+  verified: Verified,
+  step: Extract<Step, { readonly kind: "returned" }>
+): string | null {
+  if (step.declined || verified.kind !== "ready") return null;
+  const { description } = verified;
+  if (description.kind === "network") {
+    if (description.network.operation === "ProfileDocument") {
+      return t(locale, "browserConnector.network.returnedDocument", {
+        version: formatDecimalString(
+          locale,
+          description.network.summary["version"] ?? ""
+        ),
+      });
+    }
+    return t(locale, "browserConnector.network.returned", {
+      title: networkTitle(locale, description.network),
+    });
+  }
+  if (description.kind === "message" && description.format === "networkDrip") {
+    return t(locale, "browserConnector.network.returnedDrip");
+  }
+  return null;
+}
+
 function getMessages(
   locale: Locale,
   verified: Verified,
@@ -382,6 +381,8 @@ function getMessages(
     };
   }
   if (step.kind === "returned") {
+    const signed = returnedSignature(locale, verified, step);
+    if (signed !== null) return { alert: null, status: signed };
     let key:
       | "browserConnector.wallet.declined"
       | "browserConnector.wallet.returned"
@@ -446,12 +447,30 @@ export default function BrowserWalletRequestPanel({
   const { signTypedDataAsync } = useSignTypedData();
   const { sendTransactionAsync } = useSendTransaction();
   const [step, setStep] = useState<Step>({ kind: "idle" });
+  const feeCurrency = useNetworkFeeCurrency(
+    verified.kind === "ready" && verified.description.kind === "network"
+  );
 
   const fragment =
     verified.kind === "refused" || verified.kind === "ready"
       ? verified.fragment
       : null;
-  const expired = useExpired(fragment?.envelope.expiresAt ?? null);
+  // A 6529 Network change can stop being valid before its envelope does:
+  // the request ends at the earlier of the two.
+  const operationExpiresAt =
+    verified.kind === "ready" &&
+    verified.description.kind === "network" &&
+    verified.description.network.expiresAtMs !== null
+      ? Number(verified.description.network.expiresAtMs)
+      : null;
+  const requestExpiresAt =
+    fragment === null
+      ? null
+      : Math.min(
+          fragment.envelope.expiresAt,
+          operationExpiresAt ?? fragment.envelope.expiresAt
+        );
+  const expired = useExpired(requestExpiresAt);
 
   // The page answers at most once. Each sign attempt has an id; declining
   // (or any answer) ends the request, so a wallet that resolves afterwards
@@ -495,8 +514,10 @@ export default function BrowserWalletRequestPanel({
     ) {
       return;
     }
-    // Never open a wallet prompt for a request that has already run out.
-    if (envelope.expiresAt <= Date.now()) {
+    // Never open a wallet prompt for a request (or 6529 Network change)
+    // that has already run out.
+    const endsAt = requestExpiresAt ?? envelope.expiresAt;
+    if (endsAt <= Date.now()) {
       setStep({ kind: "idle" });
       return;
     }
@@ -517,7 +538,7 @@ export default function BrowserWalletRequestPanel({
       // one answer per id and checks a later one as a late transaction.
       if (!isTransaction && !stillCurrent()) return;
       // A signature that ran out while the wallet waited is refused by the app.
-      if (!isTransaction && envelope.expiresAt <= Date.now()) {
+      if (!isTransaction && endsAt <= Date.now()) {
         setStep({ kind: "idle" });
         return;
       }
@@ -561,13 +582,18 @@ export default function BrowserWalletRequestPanel({
     );
   } else if (!expired && verified.kind === "refused") {
     content = (
-      <button
-        type="button"
-        className={SECONDARY_BUTTON_CLASS}
-        onClick={() => decline("refused")}
-      >
-        {t(locale, "browserConnector.wallet.tellApp")}
-      </button>
+      <div className="tw-flex tw-flex-wrap tw-gap-3">
+        {CONTINUE_ON_SITE.has(verified.refusal) && (
+          <ContinueOnSite locale={locale} onFollow={() => decline("refused")} />
+        )}
+        <button
+          type="button"
+          className={SECONDARY_BUTTON_CLASS}
+          onClick={() => decline("refused")}
+        >
+          {t(locale, "browserConnector.wallet.tellApp")}
+        </button>
+      </div>
     );
   } else if (
     !expired &&
@@ -649,34 +675,63 @@ export default function BrowserWalletRequestPanel({
     verified.description.kind !== "safeTx"
   ) {
     const { request } = verified.fragment;
+    const { description } = verified;
+    // A 6529 Network change is offered only once the fee token is confirmed.
+    const networkBlocked =
+      description.kind === "network" &&
+      description.network.maxFee !== null &&
+      feeCurrency.state !== "same";
     content = (
       <>
-        <p className="tw-m-0 tw-break-all">
-          {t(
-            locale,
-            verified.description.kind === "message"
-              ? "browserConnector.wallet.messageIntro"
-              : "browserConnector.wallet.typedIntro",
-            { address: request.address }
-          )}
+        <p className="tw-m-0 [overflow-wrap:anywhere]">
+          {t(locale, signatureIntroKey(description.kind), {
+            address: request.address,
+          })}
         </p>
-        <Details description={verified.description} locale={locale} />
-        <p className="tw-m-0 tw-text-sm tw-text-iron-300">
-          {t(locale, "browserConnector.wallet.safety")}
-        </p>
+        {description.kind === "network" ? (
+          <BrowserWalletNetworkView
+            locale={locale}
+            network={description.network}
+            details={description.details}
+            feeCurrency={feeCurrency.state}
+            onRetryFeeCurrency={feeCurrency.retry}
+          />
+        ) : (
+          <>
+            <Details description={description} locale={locale} />
+            <p className="tw-m-0 tw-text-sm tw-text-iron-300">
+              {t(locale, "browserConnector.wallet.safety")}
+            </p>
+          </>
+        )}
         <div className="tw-flex tw-flex-wrap tw-gap-3">
           <WalletGate
             locale={locale}
             request={request}
             signing={step.kind === "signing"}
+            disabled={networkBlocked}
             onSign={() => {
               sign().catch(() => setStep({ kind: "failed" }));
             }}
           />
+          {networkBlocked && feeCurrency.state !== "checking" && (
+            <ContinueOnSite
+              locale={locale}
+              onFollow={() => decline("refused")}
+            />
+          )}
           <button
             type="button"
             className={SECONDARY_BUTTON_CLASS}
-            onClick={() => decline("rejected")}
+            onClick={() =>
+              decline(
+                // Refused once the fee token is known to be wrong or cannot
+                // be checked; a plain decline while it is still checking.
+                networkBlocked && feeCurrency.state !== "checking"
+                  ? "refused"
+                  : "rejected"
+              )
+            }
           >
             {t(locale, "browserConnector.wallet.decline")}
           </button>
