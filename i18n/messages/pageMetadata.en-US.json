@@ -16,6 +16,7 @@
   "pageMetadata.openDataMemeSubscriptions.description": "Download dated subscription export files for The Memes cards.",
   "pageMetadata.openDataNetworkMetrics.description": "Download dated exports of consolidated network metrics, including TDH.",
   "pageMetadata.openDataRememes.description": "Download dated exports of the ReMemes dataset.",
+  "pageMetadata.openDataRoyalties.title": "Royalties | Open Data",
   "pageMetadata.openDataRoyalties.description": "Download dated exports of royalties data.",
   "pageMetadata.openDataTeam.description": "Download published team data exports from 6529 Open Data."
 }
