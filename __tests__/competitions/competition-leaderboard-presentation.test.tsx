@@ -158,21 +158,28 @@ jest.mock(
       winningThreshold: number | null;
       winningThresholdMinDurationMs: number;
     }) {
-      // As the card's Edit does: open the form in the surrounding owner.
+      // As the card's Edit does: open the form in the surrounding owner,
+      // or, without one, in the card itself (the original bug).
       const owner = jest
         .requireActual(
           "@/components/waves/memes/submission/edit/entryEditFormOwnerContext"
         )
         .useEntryEditFormOwner();
+      const [ownForm, setOwnForm] = jest.requireActual("react").useState(false);
+      const EditForm = jest.requireMock(
+        "@/components/waves/memes/LazyMemesArtSubmissionModal"
+      ).default;
       return (
         <div>
           Rich card {winningThreshold ?? "rank"} {winningThresholdMinDurationMs}
           <span>Displayed rank {drop.rank}</span>
-          {owner && (
-            <button type="button" onClick={() => owner({ drop, wave })}>
-              Edit entry
-            </button>
-          )}
+          <button
+            type="button"
+            onClick={() => (owner ? owner({ drop, wave }) : setOwnForm(true))}
+          >
+            Edit entry
+          </button>
+          {ownForm && <EditForm />}
         </div>
       );
     },

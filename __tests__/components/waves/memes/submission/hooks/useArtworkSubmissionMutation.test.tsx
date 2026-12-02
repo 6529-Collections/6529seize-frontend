@@ -7,6 +7,8 @@ import type { ApiCompetition } from "@/generated/models/ApiCompetition";
 import type { ApiDrop } from "@/generated/models/ApiDrop";
 import type { TraitsData } from "@/components/waves/memes/submission/types/TraitsData";
 import { commonApiPost } from "@/services/api/common-api";
+import { getWalletAddress } from "@/services/auth/auth.utils";
+import { CompetitionEntryReadBackError } from "@/hooks/competitions/competitionEntryReadBackError";
 import { getAuthStateFingerprint } from "@/services/auth/auth-token-fingerprint";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
@@ -697,6 +699,47 @@ describe("editing an entry", () => {
     expect(result.current.submissionError).toBe(
       "Your changes weren't saved. Check the form and try again."
     );
+  });
+
+  it("never says nothing was saved when the accepted edit couldn't be read back", async () => {
+    mockNativeEntry.mockRejectedValue(
+      new CompetitionEntryReadBackError({ status: 404 })
+    );
+    const { result } = setupHook();
+    await act(async () => {
+      await result.current.submitArtwork(
+        { ...submissionData, editTarget },
+        "0xabc",
+        false,
+        submitOptions
+      );
+    });
+    expect(result.current.submissionError).toBe(
+      "Your changes may not have been saved. Select Save Changes to try again."
+    );
+  });
+
+  it("shows the localized wallet change in the form, not the internal error", async () => {
+    const { result, requestAuth } = setupHook();
+    // The wallet changes while the sign-in check runs.
+    requestAuth.mockImplementationOnce(async () => {
+      jest.mocked(getWalletAddress).mockReturnValue("0xdef");
+      return { success: true };
+    });
+    try {
+      await act(async () => {
+        await result.current.submitArtwork(
+          { ...submissionData, editTarget },
+          "0xabc",
+          false,
+          submitOptions
+        );
+      });
+      expect(mockNativeEntry).not.toHaveBeenCalled();
+      expect(result.current.submissionError).toBe("Wallet changed");
+    } finally {
+      jest.mocked(getWalletAddress).mockReturnValue("0xabc");
+    }
   });
 
   it("shows no server text for an unexpected failure", async () => {

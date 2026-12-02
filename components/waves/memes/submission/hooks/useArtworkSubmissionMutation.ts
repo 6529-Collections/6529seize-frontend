@@ -17,6 +17,7 @@ import { ApiMediaUploadPurpose } from "@/generated/models/ApiMediaUploadPurpose"
 import { getToastErrorDetails } from "@/helpers/toast.helpers";
 import { getStructuredApiErrorCode } from "@/services/api/common-api";
 import { isRejectedCompetitionCommand } from "@/helpers/competition.helpers";
+import { CompetitionEntryReadBackError } from "@/hooks/competitions/competitionEntryReadBackError";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import { isUserRejectedSigningError } from "@/helpers/wallet-error.helpers";
@@ -146,10 +147,13 @@ function getEditFailure(
       message: t(locale, "memes.entryEdit.signatureDeclined"),
       code: SIGNATURE_DECLINED,
     };
-  // A refusal (4xx) saved nothing; anything else might have.
-  const fallback = isRejectedCompetitionCommand(error)
-    ? "memes.entryEdit.error.saveRejected"
-    : "memes.entryEdit.error.saveUnknown";
+  // A refusal (4xx) saved nothing; anything else might have, and an edit
+  // the server accepted but couldn't be read back did.
+  const fallback =
+    !(error instanceof CompetitionEntryReadBackError) &&
+    isRejectedCompetitionCommand(error)
+      ? "memes.entryEdit.error.saveRejected"
+      : "memes.entryEdit.error.saveUnknown";
   return {
     phase: "error",
     message: t(locale, getEntryEditErrorMessageKey(error) ?? fallback),

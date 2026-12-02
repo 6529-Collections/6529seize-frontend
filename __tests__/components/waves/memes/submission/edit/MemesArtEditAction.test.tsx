@@ -157,6 +157,9 @@ describe("MemesArtEditAction", () => {
       name: "Edit submission (12 min left)",
     });
     expect(button).toHaveTextContent("Edit·12 min left");
+    // A full footer row; the time text hides on a narrow card, not the name.
+    expect(button.parentElement).toHaveClass("tw-@container", "tw-basis-full");
+    expect(button).toHaveClass("tw-w-full");
   });
 
   it("says editing closed in the details view once the window has passed", async () => {

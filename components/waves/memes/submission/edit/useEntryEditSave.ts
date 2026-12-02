@@ -97,7 +97,13 @@ export function useEntryEditSave({
         entry?.drop_id !== drop.id ||
         entry.status !== ApiCompetitionEntryStatus.Active
       ) {
-        refuse("memes.entryEdit.error.notActive", "entry");
+        refuse(
+          entry?.drop_id === drop.id &&
+            entry.status === ApiCompetitionEntryStatus.Withdrawn
+            ? "memes.entryEdit.error.withdrawn"
+            : "memes.entryEdit.error.notActive",
+          "entry"
+        );
         return null;
       }
       const deadline = getEntryEditDeadline(entry.submitted_at);

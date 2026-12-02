@@ -70,7 +70,7 @@ describe("edit labels and signing guidance", () => {
     const copy = getSubmissionFormCopy({ ...base, isCheckingEdit: true });
     expect(copy.editCopy?.actionLabels).toEqual({
       checking: "Checking…",
-      signing: "Check Your Wallet…",
+      signing: "Sign in Wallet…",
       processing: "Saving…",
       success: "Saved",
       closed: undefined,

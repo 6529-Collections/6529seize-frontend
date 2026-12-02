@@ -8,6 +8,7 @@ import type { ApiCreateCompetitionEntryRequest } from "@/generated/models/ApiCre
 import { useCompetitionSignatureFor } from "./useCompetitionSignature";
 import { useCompetitionViewer } from "./useCompetitionQueries";
 import { refreshEditedDrop, refreshUnreadableEdit } from "./refreshEditedDrop";
+import { CompetitionEntryReadBackError } from "./competitionEntryReadBackError";
 import {
   createCompetitionEntry,
   invalidateCompetition,
@@ -35,7 +36,8 @@ interface CompetitionEntrySigningHooks {
 /** The saved drop, read back in full; `onUnreadable` runs before a failure rethrows. */
 async function readSavedDrop(
   dropId: string,
-  onUnreadable: () => Promise<void>
+  onUnreadable: () => Promise<void>,
+  isEdit: boolean
 ) {
   try {
     return await fetchDropV2ById(dropId, undefined, {
@@ -43,7 +45,8 @@ async function readSavedDrop(
     });
   } catch (readError) {
     await onUnreadable().catch(() => undefined);
-    throw readError;
+    // An accepted edit is tagged; a new entry keeps its read error as is.
+    throw isEdit ? new CompetitionEntryReadBackError(readError) : readError;
   }
 }
 
@@ -132,13 +135,17 @@ export function useCompetitionEntrySubmit(competition: ApiCompetition | null) {
       accepted = true;
       // An accepted edit that can't be read back still refreshes what it
       // changed; the retry replays the same command.
-      const saved = await readSavedDrop(entry.drop_id, async () => {
-        if (!target) return;
-        await Promise.all([
-          invalidateCompetition(client, identity),
-          refreshUnreadableEdit(client, identity.waveId, target),
-        ]);
-      });
+      const saved = await readSavedDrop(
+        entry.drop_id,
+        async () => {
+          if (!target) return;
+          await Promise.all([
+            invalidateCompetition(client, identity),
+            refreshUnreadableEdit(client, identity.waveId, target),
+          ]);
+        },
+        Boolean(target)
+      );
       pending.current = null;
       await invalidateCompetition(client, identity);
       // An edit changes a drop that lists and single-drop views already hold.

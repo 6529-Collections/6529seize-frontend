@@ -451,13 +451,6 @@ export const WaveLeaderboardGalleryItem = memo<WaveLeaderboardGalleryItemProps>(
                   density="gallery"
                 />
               </div>
-              {wave && (
-                <MemesArtEditActionSlot
-                  drop={drop}
-                  wave={wave}
-                  variant="compact"
-                />
-              )}
               {canShowVotingAction && (
                 <div className="tw-ml-auto tw-flex tw-min-w-0 tw-flex-1 tw-justify-end max-md:tw-basis-full">
                   <VotingModalButton
@@ -468,6 +461,14 @@ export const WaveLeaderboardGalleryItem = memo<WaveLeaderboardGalleryItemProps>(
                     {voteButtonLabel}
                   </VotingModalButton>
                 </div>
+              )}
+              {/* On its own row: it never squeezes or covers Vote. */}
+              {wave && (
+                <MemesArtEditActionSlot
+                  drop={drop}
+                  wave={wave}
+                  variant="compact"
+                />
               )}
             </div>
           </div>
