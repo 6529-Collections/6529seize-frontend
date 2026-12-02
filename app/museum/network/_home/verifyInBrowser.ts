@@ -1,6 +1,6 @@
 import { createCidFetcher, type CidFetcher } from "@/lib/museum/onchain/ipfs";
 import { buildOnchainMuseum } from "@/lib/museum/onchain/museum";
-import { readRegistrySnapshot } from "@/lib/museum/onchain/registry";
+import { readBrowserRegistrySnapshot } from "@/lib/museum/onchain/browserClient";
 
 /**
  * Verification of the whole Museum in the visitor's browser, with the same
@@ -27,7 +27,7 @@ interface VerifyOptions {
   /** The media resolver asked first for each CID. */
   readonly resolverEndpoint?: string;
   /** Injected in tests. */
-  readonly readRegistry?: typeof readRegistrySnapshot;
+  readonly readRegistry?: typeof readBrowserRegistrySnapshot;
   readonly build?: typeof buildOnchainMuseum;
   readonly fetchImpl?: typeof fetch;
   readonly now?: () => number;
@@ -88,7 +88,7 @@ export async function verifyInBrowser(
     signal,
     onProgress,
     resolverEndpoint,
-    readRegistry = readRegistrySnapshot,
+    readRegistry = readBrowserRegistrySnapshot,
     build = buildOnchainMuseum,
     fetchImpl = (input, init) => fetch(input, init),
     now = () => performance.now(),

@@ -1,10 +1,9 @@
 "use client";
 
 import React from "react";
+import dynamic from "next/dynamic";
 import type { ApiProfileMin } from "@/generated/models/ApiProfileMin";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
-import { ArtistActiveSubmissionContent } from "./ArtistActiveSubmissionContent";
-import { ArtistWinningArtworksContent } from "./ArtistWinningArtworksContent";
 import { ArtistPreviewModalHeader } from "./ArtistPreviewModalHeader";
 import { ArtistPreviewModalTabs } from "./ArtistPreviewModalTabs";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
@@ -19,6 +18,25 @@ import {
 import { useIdentity } from "@/hooks/useIdentity";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
+
+// The tab bodies carry drop media, voting and competition code. Pages that
+// only show an artist badge (profile headers, author rows) load them when the
+// modal first opens instead of on first load.
+const ArtistActiveSubmissionContent = dynamic(
+  () =>
+    import("./ArtistActiveSubmissionContent").then(
+      (mod) => mod.ArtistActiveSubmissionContent
+    ),
+  { ssr: false, loading: () => <ArtistActivityLoadingState /> }
+);
+
+const ArtistWinningArtworksContent = dynamic(
+  () =>
+    import("./ArtistWinningArtworksContent").then(
+      (mod) => mod.ArtistWinningArtworksContent
+    ),
+  { ssr: false, loading: () => <ArtistActivityLoadingState /> }
+);
 
 interface ArtistPreviewModalContentProps {
   readonly user: ApiProfileMin;

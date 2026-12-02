@@ -17,33 +17,33 @@
       "id": "home",
       "label": "Home",
       "route": "(home)",
-      "chunks": 66,
-      "gzip_bytes": 1465615,
-      "brotli_bytes": 1251569
+      "chunks": 64,
+      "gzip_bytes": 1331098,
+      "brotli_bytes": 1139200
     },
     {
       "id": "wave",
       "label": "Wave",
       "route": "waves/[wave]",
-      "chunks": 107,
-      "gzip_bytes": 2694858,
-      "brotli_bytes": 2269624
+      "chunks": 111,
+      "gzip_bytes": 2658406,
+      "brotli_bytes": 2243482
     },
     {
       "id": "meme",
       "label": "Meme card",
       "route": "the-memes/[id]",
-      "chunks": 75,
-      "gzip_bytes": 1618921,
-      "brotli_bytes": 1383779
+      "chunks": 74,
+      "gzip_bytes": 1493402,
+      "brotli_bytes": 1278874
     },
     {
       "id": "profile",
       "label": "Profile",
       "route": "[user]/(profile)",
-      "chunks": 74,
-      "gzip_bytes": 1582820,
-      "brotli_bytes": 1349521
+      "chunks": 66,
+      "gzip_bytes": 1485619,
+      "brotli_bytes": 1262899
     },
     {
       "id": "museum",

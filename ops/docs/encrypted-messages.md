@@ -776,6 +776,9 @@ restore it on a new device.
 
 ## Notifications
 
+- Encrypted chats catch up when you return to the mobile app, reconnect, or
+  enter encrypted messages. Returning to a browser tab after a longer absence
+  also checks for missed messages. You do not need to reload or tap a push.
 - Unread and mention counts appear on encrypted chats and count toward the
   Messages badge.
 - **Read sync across your own devices.** Reading an encrypted chat on one of
