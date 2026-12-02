@@ -23,6 +23,7 @@ import {
 import { commonApiPost } from "@/services/api/common-api";
 import {
   classifyDevices,
+  hasSeparateGrant,
   type ClassifiedDevices,
   type DevicePlatform,
   type EncryptedDeviceInput,
@@ -202,12 +203,25 @@ async function revokeSecurityDevice(
 ): Promise<void> {
   const encrypted = device.encryptedDevice;
   const dmsActive = device.encryptedDms?.status === "active";
+  const postsActive = device.signedPosts?.status === "active";
+  // Signed posts granted apart from encrypted DMs: revoking the encrypted
+  // device doesn't end that grant, nor the grant the encrypted device.
+  const separate = hasSeparateGrant(device);
   if (encrypted && dmsActive && ctx.engine && ctx.engineCanAct) {
+    // The grant first: if it fails, nothing is revoked or deleted yet.
+    if (
+      separate &&
+      postsActive &&
+      device.grant &&
+      !(await ctx.revokeGrant(device.grant))
+    ) {
+      throw new Error("Device grant revoke failed");
+    }
     await ctx.engine.revokeDevice(encrypted.deviceKey);
     ctx.afterRevoke(null);
     return;
   }
-  if (!device.grant || device.signedPosts?.status !== "active") {
+  if (!device.grant || !postsActive || (separate && dmsActive)) {
     throw new DeviceActionUnavailableError();
   }
   if (!(await ctx.revokeGrant(device.grant))) {
@@ -430,10 +444,13 @@ export function useSecurityDevices(): SecurityDevicesState {
   // combined one, so nothing is revocable until it is known.
   const encryptedKnown =
     !encryptionEnabled || engineListed || apiDevicesQuery.isSuccess;
+  // Signed posts granted apart from encrypted DMs can't end those DMs: such
+  // a device needs the engine while its encrypted DMs are on.
   const canRevoke = (device: SecurityDevice) =>
     encryptedKnown &&
     ((device.encryptedDms?.status === "active" && engineCanAct) ||
-      device.signedPosts?.status === "active");
+      (device.signedPosts?.status === "active" &&
+        !(hasSeparateGrant(device) && device.encryptedDms?.status === "active")));
   const revokeBlocker = (device: SecurityDevice): RevokeBlocker | null =>
     encryptedKnown &&
     !canRevoke(device) &&
