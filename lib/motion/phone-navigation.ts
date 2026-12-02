@@ -2,7 +2,7 @@ import type { PhoneNavigationMotion } from "./phone-navigation-registry";
 import { animate } from "framer-motion";
 import { MOTION_SPRINGS } from "./springs";
 
-const PHONE_ENTRY_READY_TIMEOUT_MS = 1000;
+const PHONE_ENTRY_READY_TIMEOUT_MS = 3000;
 
 interface PhoneNavigationLayers {
   readonly page: HTMLElement;
