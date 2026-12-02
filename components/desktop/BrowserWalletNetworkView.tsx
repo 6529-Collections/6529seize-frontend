@@ -157,15 +157,16 @@ function GrantKey({
 }) {
   const [copied, setCopied] = useState(false);
   const copy = () => {
-    try {
-      navigator.clipboard
-        .writeText(value)
-        .then(() => setCopied(true))
-        .catch(() => setCopied(false));
-    } catch {
-      // No clipboard here (an older browser): the key stays selectable.
+    if (!("clipboard" in navigator)) {
+      // No clipboard here (an older browser or an insecure page): the key
+      // stays selectable.
       setCopied(false);
+      return;
     }
+    navigator.clipboard
+      .writeText(value)
+      .then(() => setCopied(true))
+      .catch(() => setCopied(false));
   };
   return (
     <div className="tw-flex tw-min-w-0 tw-flex-col tw-gap-2">

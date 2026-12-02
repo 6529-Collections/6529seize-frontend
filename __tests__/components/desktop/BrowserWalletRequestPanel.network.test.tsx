@@ -193,6 +193,72 @@ describe("BrowserWalletRequestPanel: 6529 Network", () => {
     ).toBeInTheDocument();
   });
 
+  describe("copying the session key", () => {
+    const KEY =
+      "0xf611cbbd98ddf335a99e62e7da1918ec1459662cf5bae25653ee39c24200abcc";
+    const original = Object.getOwnPropertyDescriptor(navigator, "clipboard");
+
+    const setClipboard = (value: unknown) => {
+      Object.defineProperty(navigator, "clipboard", {
+        configurable: true,
+        value,
+      });
+    };
+
+    afterEach(() => {
+      if (original === undefined) {
+        Reflect.deleteProperty(navigator, "clipboard");
+      } else {
+        Object.defineProperty(navigator, "clipboard", original);
+      }
+    });
+
+    it("copies the whole key and says so", async () => {
+      const writeText = jest.fn().mockResolvedValue(undefined);
+      render(
+        <BrowserWalletRequestPanel
+          hash={await fragmentFor("capability-grant")}
+        />
+      );
+      // user-event installs its own clipboard stub; replace it after setup.
+      const user = userEvent.setup();
+      setClipboard({ writeText });
+      await user.click(await screen.findByRole("button", { name: "Copy key" }));
+      expect(writeText).toHaveBeenCalledWith(KEY);
+      expect(await screen.findByText("Copied")).toBeInTheDocument();
+    });
+
+    it("says nothing when the browser refuses the copy", async () => {
+      const writeText = jest.fn().mockRejectedValue(new Error("denied"));
+      render(
+        <BrowserWalletRequestPanel
+          hash={await fragmentFor("capability-grant")}
+        />
+      );
+      const user = userEvent.setup();
+      setClipboard({ writeText });
+      await user.click(await screen.findByRole("button", { name: "Copy key" }));
+      await waitFor(() => expect(writeText).toHaveBeenCalled());
+      expect(screen.queryByText("Copied")).not.toBeInTheDocument();
+    });
+
+    it("leaves the key selectable when there is no clipboard", async () => {
+      render(
+        <BrowserWalletRequestPanel
+          hash={await fragmentFor("capability-grant")}
+        />
+      );
+      const user = userEvent.setup();
+      Reflect.deleteProperty(navigator, "clipboard");
+      expect("clipboard" in navigator).toBe(false);
+      await user.click(await screen.findByRole("button", { name: "Copy key" }));
+      expect(screen.queryByText("Copied")).not.toBeInTheDocument();
+      expect(
+        screen.getAllByText(KEY).find((node) => node.tagName === "CODE")
+      ).toBeInTheDocument();
+    });
+  });
+
   it("names the entry, its wave and the identities from 6529 Network data", async () => {
     setTestPublicEnv({
       NEXT_PUBLIC_CHAIN_NETWORK_ID: NETWORK_VECTOR_ID,
