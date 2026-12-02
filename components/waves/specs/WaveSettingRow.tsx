@@ -106,6 +106,7 @@ export default function WaveSettingRow({
   const opensOverInformation = isInPhoneDetails && !panel.isInSheet;
   const isPhoneEditor = panel.isPhone;
   const [retainCompactEditor, setRetainCompactEditor] = useState(false);
+  const isEditorMounted = isEditorOpen || retainCompactEditor;
   const [useBottomSheet, setUseBottomSheet] = useState(() =>
     shouldUseBottomSheet()
   );
@@ -257,19 +258,18 @@ export default function WaveSettingRow({
     };
   }, [isEditorOpen, updatePopoverPosition, useSheetSurface, panel.isInSheet]);
 
-  const editorForm =
-    isEditorOpen || retainCompactEditor ? (
-      <WaveSettingEditorContext.Provider
-        value={panel.isInSheet || useSheetSurface ? "sheet" : "popover"}
+  const editorForm = isEditorMounted ? (
+    <WaveSettingEditorContext.Provider
+      value={panel.isInSheet || useSheetSurface ? "sheet" : "popover"}
+    >
+      <MobilePageDraft
+        dirty={isEditorOpen && dirty}
+        busy={isEditorOpen && busy}
       >
-        <MobilePageDraft
-          dirty={isEditorOpen && dirty}
-          busy={isEditorOpen && busy}
-        >
-          {renderEditor({ closeEditor })}
-        </MobilePageDraft>
-      </WaveSettingEditorContext.Provider>
-    ) : null;
+        {renderEditor({ closeEditor })}
+      </MobilePageDraft>
+    </WaveSettingEditorContext.Provider>
+  ) : null;
   const bottomSheetSurface = (
     <MobileWrapperDialog
       isOpen={isEditorOpen}
@@ -329,7 +329,7 @@ export default function WaveSettingRow({
       </AnimatePresence>
     );
   } else if (opensOverInformation) {
-    editorSurface = retainCompactEditor ? (
+    editorSurface = isEditorMounted ? (
       <MobileNavigationView
         isOpen={isEditorOpen}
         onBack={closeEditor}

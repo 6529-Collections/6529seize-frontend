@@ -8558,10 +8558,15 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
     }
     await expect(configuration).toBeVisible();
     const gap = await editor.evaluate((dialog) => {
-      const header = dialog.querySelector('[data-testid="mobile-dialog-header"]');
-      const label = dialog.querySelector('label[for="wave-custom-rules"]');
-      return label!.getBoundingClientRect().top -
-        header!.getBoundingClientRect().bottom;
+      const header = dialog.querySelector(
+        '[data-testid="mobile-dialog-header"]'
+      );
+      const label = dialog.querySelector("textarea")?.labels?.[0];
+      if (!header || !label) throw new Error("Guidelines header or label missing");
+      return (
+        label.getBoundingClientRect().top -
+        header.getBoundingClientRect().bottom
+      );
     });
     expect(gap).toBeCloseTo(16, 0);
     await input.fill("A draft for this wave");

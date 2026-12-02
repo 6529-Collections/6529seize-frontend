@@ -52,16 +52,16 @@ export default function WaveHeaderOptions({
   // messages stay on this site.
   const isDirectMessage = wave.chat.scope.group?.is_direct_message ?? false;
   const wavesWritesPaused = useWavesWritesPaused() && !isDirectMessage;
+  const keepOptionsOpenOnDelete = panel.isInSheet || panel.isPhone;
 
   if (!showOwnerActions) {
     return null;
   }
 
   const handleDeleteRequest = () => {
-    const keepOptionsOpen = panel.isInSheet || panel.isPhone;
-    if (!keepOptionsOpen) closeOptions();
+    if (!keepOptionsOpenOnDelete) closeOptions();
     requestDelete(wave);
-    if (keepOptionsOpen) completeMobileOptionsLeave();
+    if (keepOptionsOpenOnDelete) completeMobileOptionsLeave();
   };
 
   const setOptionsOpen = (isOpen: boolean) => {
@@ -108,7 +108,9 @@ export default function WaveHeaderOptions({
         label={t(locale, "waves.header.ownerOptionsTitle")}
         hideOnDesktopHover={false}
         zIndexClassName={panel.isPhone ? "tw-z-[1010]" : undefined}
-        onAfterLeave={completeMobileOptionsLeave}
+        onAfterLeave={
+          keepOptionsOpenOnDelete ? undefined : completeMobileOptionsLeave
+        }
       >
         {actions}
       </CommonDropdownItemsMobileWrapper>
