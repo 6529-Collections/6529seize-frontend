@@ -60,6 +60,7 @@ describe("SETTLEMENT_REQUEST in the codec", () => {
   });
 
   it("gives the same txId as the pinned types under viem", () => {
+    // A codec vector; its header values aren't a settle lane.
     const body = { decisionId: DECISION, occurrence: 4, maxEntries: 27 };
     const header = txHeader({
       ruleVersion: 7,
