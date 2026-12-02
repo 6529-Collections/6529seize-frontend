@@ -1,5 +1,7 @@
 "use client";
 
+import CommonInput from "@/components/utils/input/CommonInput";
+import { darkCheckboxClassName } from "@/components/utils/input/dark-input-styles";
 import NativeSelect from "@/components/utils/select/NativeSelect";
 import Button from "@/components/utils/button/Button";
 import useKeyboardFocusScroll from "@/components/waves/create-wave/hooks/useKeyboardFocusScroll";
@@ -18,8 +20,6 @@ import type {
   CollectProfileView,
 } from "./collect.types";
 
-export const COLLECT_INPUT_CLASS =
-  "tw-block tw-min-h-11 tw-w-full tw-rounded-lg tw-border tw-border-solid tw-border-iron-700 tw-bg-iron-950 tw-px-3 tw-py-2 tw-text-sm tw-text-iron-100 placeholder:tw-text-iron-500 touch-only:tw-text-base focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400";
 export const COLLECT_SELECT_METRICS = {
   minHeight: 44,
   x: 12,
@@ -84,8 +84,8 @@ export default function CollectGoalForm(props: CollectGoalFormProps) {
   let gridClass = "sm:tw-grid-cols-2 lg:tw-grid-cols-3";
   if (showQuantity) {
     gridClass = showDefinition
-      ? "tw-grid-cols-[7rem_minmax(0,1fr)] lg:tw-grid-cols-[minmax(0,1fr)_7rem_minmax(0,1fr)]"
-      : "tw-grid-cols-[7rem_minmax(0,1fr)] sm:tw-grid-cols-[7rem_minmax(0,20rem)]";
+      ? "sm:tw-grid-cols-[7rem_minmax(0,1fr)] lg:tw-grid-cols-[minmax(0,1fr)_7rem_minmax(0,1fr)]"
+      : "sm:tw-grid-cols-[7rem_minmax(0,20rem)]";
   }
   const errors = {
     definition: "collect.goal.requiredDefinition",
@@ -127,12 +127,14 @@ export default function CollectGoalForm(props: CollectGoalFormProps) {
           {title}
         </h2>
       )}
-      <div className={`tw-grid tw-items-end tw-gap-4 ${gridClass}`}>
+      <div
+        className={`tw-grid tw-grid-cols-1 tw-items-start tw-gap-4 ${gridClass}`}
+      >
         {showDefinition && (
           <div
             className={
               showQuantity
-                ? "tw-col-span-2 tw-min-w-0 lg:tw-col-span-1"
+                ? "tw-min-w-0 sm:tw-col-span-2 lg:tw-col-span-1"
                 : "tw-min-w-0"
             }
           >
@@ -164,49 +166,80 @@ export default function CollectGoalForm(props: CollectGoalFormProps) {
           </div>
         )}
         {showQuantity && (
-          <label className="tw-max-w-28 tw-space-y-2 tw-text-xs tw-font-semibold tw-text-iron-300">
-            <span>{t(locale, "collect.goal.targetCount")}</span>
-            <input
+          <div className="tw-min-w-0 tw-space-y-2 sm:tw-max-w-28">
+            <label
+              htmlFor={`${id}-copies`}
+              className="tw-block tw-text-xs tw-font-semibold tw-text-iron-300"
+            >
+              {t(locale, "collect.goal.targetCount")}
+            </label>
+            <CommonInput
+              id={`${id}-copies`}
+              inputType="text"
+              theme="dark"
+              size="md"
               disabled={props.loading}
               inputMode="numeric"
               autoComplete="off"
               value={draft.targetCount}
               maxLength={3}
-              onChange={(event) => change({ targetCount: event.target.value })}
+              onChange={(value) => change({ targetCount: value ?? "" })}
               aria-invalid={invalidField === "quantity"}
               aria-describedby={
                 invalidField === "quantity"
                   ? `${id}-copies-hint ${id}-error`
                   : `${id}-copies-hint`
               }
-              className={COLLECT_INPUT_CLASS}
             />
-          </label>
+            <p
+              id={`${id}-copies-hint`}
+              className="tw-m-0 tw-text-xs tw-leading-5 tw-text-iron-400"
+            >
+              {t(locale, "collect.goal.targetCountHint")}
+            </p>
+          </div>
         )}
         {props.showBudget !== false && (
-          <label className="tw-space-y-2 tw-text-xs tw-font-semibold tw-text-iron-300">
-            <span>
+          <div className="tw-min-w-0 tw-space-y-2">
+            <label
+              htmlFor={`${id}-budget`}
+              className="tw-block tw-text-xs tw-font-semibold tw-text-iron-300"
+            >
               {t(
                 locale,
                 props.budgetOptional
                   ? "collect.goal.optionalBudget"
                   : "collect.goal.budget"
               )}
-            </span>
-            <input
+            </label>
+            <CommonInput
+              id={`${id}-budget`}
+              inputType="text"
+              theme="dark"
+              size="md"
               disabled={props.loading}
               inputMode="decimal"
               autoComplete="off"
               maxLength={40}
               value={draft.budgetEth}
-              onChange={(event) => change({ budgetEth: event.target.value })}
+              onChange={(value) => change({ budgetEth: value ?? "" })}
               aria-invalid={invalidField === "budget"}
               aria-describedby={
                 invalidField === "budget" ? `${id}-error` : `${id}-budget-hint`
               }
-              className={COLLECT_INPUT_CLASS}
             />
-          </label>
+            <p
+              id={`${id}-budget-hint`}
+              className="tw-m-0 tw-text-xs tw-leading-5 tw-text-iron-400"
+            >
+              {t(
+                locale,
+                props.budgetOptional
+                  ? "collect.goal.optionalBudgetHint"
+                  : "collect.goal.budgetHint"
+              )}
+            </p>
+          </div>
         )}
         {draft.intent === "tdh" && (
           <label className="tw-space-y-2 tw-text-xs tw-font-semibold tw-text-iron-300">
@@ -227,27 +260,6 @@ export default function CollectGoalForm(props: CollectGoalFormProps) {
           </label>
         )}
       </div>
-      {showQuantity && (
-        <p
-          id={`${id}-copies-hint`}
-          className="tw-m-0 tw-text-xs tw-leading-5 tw-text-iron-400"
-        >
-          {t(locale, "collect.goal.targetCountHint")}
-        </p>
-      )}
-      {props.showBudget !== false && (
-        <p
-          id={`${id}-budget-hint`}
-          className="tw-mb-0 tw-mt-3 tw-text-xs tw-leading-5 tw-text-iron-400"
-        >
-          {t(
-            locale,
-            props.budgetOptional
-              ? "collect.goal.optionalBudgetHint"
-              : "collect.goal.budgetHint"
-          )}
-        </p>
-      )}
       {draft.intent === "artist" && (
         <label className="tw-mt-4 tw-flex tw-min-h-11 tw-cursor-pointer tw-items-center tw-gap-3 tw-text-sm tw-text-iron-200">
           <input
@@ -257,7 +269,7 @@ export default function CollectGoalForm(props: CollectGoalFormProps) {
             onChange={(event) =>
               change({ includeCollaborations: event.target.checked })
             }
-            className="tw-size-4 tw-accent-primary-500"
+            className={darkCheckboxClassName}
           />
           {t(locale, "collect.goal.collaborations")}
         </label>
@@ -328,6 +340,7 @@ export default function CollectGoalForm(props: CollectGoalFormProps) {
         {props.profile ? (
           <Button
             type="submit"
+            className="tw-w-full sm:tw-w-auto"
             variant="action"
             size="lg"
             loading={props.loading}

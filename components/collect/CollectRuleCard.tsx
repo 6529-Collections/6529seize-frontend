@@ -1,5 +1,6 @@
 "use client";
 
+import { darkCheckboxClassName } from "@/components/utils/input/dark-input-styles";
 import { useAuth } from "@/components/auth/Auth";
 import { useSeizeConnectContext } from "@/components/auth/SeizeConnectContext";
 import Button from "@/components/utils/button/Button";
@@ -194,7 +195,7 @@ export default function CollectRuleCard({
               aria-describedby={externalDescriptionId}
               checked={acknowledged}
               onChange={(event) => setAcknowledged(event.target.checked)}
-              className="tw-mt-1 tw-h-5 tw-w-5 tw-shrink-0"
+              className={`tw-mt-1 tw-h-5 tw-w-5 ${darkCheckboxClassName}`}
             />
             {t(locale, "collect.trade.acknowledgeExternal")}
           </label>

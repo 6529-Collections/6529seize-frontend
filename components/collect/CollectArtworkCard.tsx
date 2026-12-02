@@ -64,10 +64,10 @@ export default function CollectArtworkCard({
           )}
         </div>
       </Link>
-      <div className="tw-mt-auto tw-space-y-2 tw-pb-4">
+      <div className="tw-mt-auto tw-pb-4 max-sm:tw-flex max-sm:tw-flex-wrap max-sm:tw-items-center max-sm:tw-gap-2 sm:tw-space-y-2">
         {artwork.valueMetric && (
-          <div className="tw-min-w-0 tw-space-y-1 tw-pb-1 [overflow-wrap:anywhere]">
-            <p className="tw-m-0 tw-text-lg tw-font-semibold tw-tabular-nums tw-leading-6 tw-tracking-tight tw-text-iron-50 sm:tw-text-xl">
+          <div className="tw-min-w-0 tw-basis-full tw-space-y-1 tw-pb-1 [overflow-wrap:anywhere]">
+            <p className="tw-m-0 tw-text-[15px] tw-font-semibold tw-tabular-nums tw-leading-6 tw-tracking-tight tw-text-iron-50 sm:tw-text-xl">
               {artwork.valueMetric.value}
             </p>
             <p className="tw-m-0 tw-text-xs tw-leading-5 tw-text-iron-300">
@@ -76,13 +76,13 @@ export default function CollectArtworkCard({
           </div>
         )}
         {artwork.ownedLabel !== null && (
-          <p className="tw-m-0 tw-text-xs tw-text-iron-300">
+          <p className="tw-m-0 tw-basis-full tw-text-xs tw-text-iron-300">
             {artwork.ownedLabel}
           </p>
         )}
         {artwork.priceLabel && (
-          <div className="tw-flex tw-flex-col tw-flex-wrap tw-items-start tw-gap-2 @[16rem]/artwork:tw-flex-row @[16rem]/artwork:tw-justify-between">
-            <div className="tw-min-w-0 tw-max-w-full [overflow-wrap:anywhere]">
+          <div className="tw-flex tw-flex-col tw-flex-wrap tw-items-start tw-gap-2 @[16rem]/artwork:tw-flex-row @[16rem]/artwork:tw-justify-between max-sm:tw-contents">
+            <div className="tw-min-w-0 tw-max-w-full tw-basis-full [overflow-wrap:anywhere] sm:tw-basis-auto">
               {artwork.priceExactLabel &&
               artwork.priceExactLabel !== artwork.priceLabel ? (
                 <details className="tw-group/price">
@@ -119,7 +119,7 @@ export default function CollectArtworkCard({
             {selection && (
               <Button
                 variant={selection.selected ? "secondary" : "action"}
-                size="sm"
+                size={null}
                 aria-pressed={selection.selected}
                 aria-label={t(locale, selectionAccessibleLabel, {
                   title: artwork.title,
@@ -130,12 +130,18 @@ export default function CollectArtworkCard({
                 }
                 title={selection.disabledReason}
                 onClick={selection.onToggle}
-                className="tw-ml-auto tw-min-h-11 tw-max-w-full tw-shrink-0 tw-font-medium"
+                className="tw-h-10 tw-min-w-0 tw-max-w-full tw-flex-1 tw-px-1.5 tw-text-xs tw-font-medium sm:tw-ml-auto sm:tw-h-11 sm:tw-flex-none sm:tw-px-3"
               >
                 {selection.selected ? (
-                  <CheckIcon aria-hidden="true" className="tw-size-4" />
+                  <CheckIcon
+                    aria-hidden="true"
+                    className="tw-size-4 tw-shrink-0"
+                  />
                 ) : (
-                  <PlusIcon aria-hidden="true" className="tw-size-4" />
+                  <PlusIcon
+                    aria-hidden="true"
+                    className="tw-size-4 tw-shrink-0"
+                  />
                 )}
                 <span>{t(locale, selectionLabel)}</span>
               </Button>
@@ -153,6 +159,7 @@ export default function CollectArtworkCard({
               ? artwork.actions.filter(({ action }) => action !== "buy")
               : artwork.actions
           }
+          compactOnPhone
           title={artwork.title}
           locale={locale}
           onTrade={(action) => onTrade(artwork.id, action)}

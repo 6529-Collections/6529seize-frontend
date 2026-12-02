@@ -1,5 +1,6 @@
 "use client";
 
+import { darkCheckboxClassName } from "@/components/utils/input/dark-input-styles";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
@@ -63,7 +64,7 @@ export default function CollectBatchDestination({
             type="checkbox"
             checked={allocation.acknowledgeExternalRecipient}
             disabled={disabled}
-            className="tw-mt-1 tw-size-4 tw-shrink-0 tw-accent-primary-500"
+            className={`tw-mt-1 ${darkCheckboxClassName}`}
             onChange={(event) =>
               onChange({
                 ...allocation,

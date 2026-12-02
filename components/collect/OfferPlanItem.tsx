@@ -1,3 +1,4 @@
+import { darkCheckboxClassName } from "@/components/utils/input/dark-input-styles";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatDecimalString, formatTime } from "@/i18n/format";
 import { t, type MessageKey } from "@/i18n/messages";
@@ -120,7 +121,7 @@ export default function OfferPlanItem({
               onChange={(event) =>
                 onChange({ ...row, selected: event.target.checked })
               }
-              className="tw-size-4 tw-accent-primary-400 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400"
+              className={`focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400 ${darkCheckboxClassName}`}
             />
           </label>
           {row.asset?.image_url && (

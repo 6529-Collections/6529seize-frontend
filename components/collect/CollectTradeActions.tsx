@@ -40,8 +40,10 @@ export default function CollectTradeActions({
   locale,
   onTrade,
   inline = false,
+  compactOnPhone = false,
 }: {
   readonly inline?: boolean;
+  readonly compactOnPhone?: boolean;
   readonly actions: readonly CollectActionView[];
   readonly title: string;
   readonly locale: SupportedLocale;
@@ -112,7 +114,7 @@ export default function CollectTradeActions({
               <button
                 ref={menuTrigger}
                 type="button"
-                className={`tw-flex tw-size-11 tw-shrink-0 tw-items-center tw-justify-center ${COLLECT_SECONDARY_ACTION_STYLE}`}
+                className={`tw-flex tw-size-11 tw-shrink-0 tw-items-center tw-justify-center ${COLLECT_SECONDARY_ACTION_STYLE} ${compactOnPhone ? "max-sm:tw-h-10 max-sm:tw-w-10" : ""}`}
               >
                 <EllipsisHorizontalIcon
                   aria-hidden="true"

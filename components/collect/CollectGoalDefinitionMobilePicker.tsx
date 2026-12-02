@@ -11,8 +11,7 @@ import {
 import { CheckIcon, ChevronDownIcon } from "@heroicons/react/24/outline";
 import type { SupportedLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
-import { useId, useRef, useState } from "react";
-import type { CollectGoalOption } from "./collect.types";
+import { useId, useRef, useState, type ReactNode } from "react";
 import {
   getDropdownTriggerClasses,
   DROPDOWN_OPTION_ACTIVE_CLASSES,
@@ -20,21 +19,28 @@ import {
   DROPDOWN_CHECKMARK_CLASSES,
 } from "@/components/utils/select/dropdown/dropdownTriggerStyles";
 
-interface Props {
+type PickerOption<Id extends string> = {
+  readonly id: Id;
   readonly label: string;
+};
+
+interface Props<Id extends string> {
+  readonly label: string;
+  readonly labelAction?: ReactNode;
   readonly placeholder: string;
   readonly locale: SupportedLocale;
   readonly value: string;
-  readonly definitions: readonly CollectGoalOption[];
+  readonly definitions: readonly PickerOption<Id>[];
   readonly disabled: boolean;
   readonly invalid: boolean;
   readonly errorId?: string | undefined;
   readonly searchable?: boolean | undefined;
-  readonly onChange: (id: string) => void;
+  readonly onChange: (id: Id) => void;
 }
 
-export default function CollectGoalDefinitionMobilePicker({
+export default function CollectGoalDefinitionMobilePicker<Id extends string>({
   label,
+  labelAction,
   placeholder,
   locale,
   value,
@@ -44,7 +50,7 @@ export default function CollectGoalDefinitionMobilePicker({
   errorId,
   searchable = false,
   onChange,
-}: Props) {
+}: Props<Id>) {
   const id = useId();
   const triggerRef = useRef<HTMLButtonElement>(null);
   const [isOpen, setIsOpen] = useState(false);
@@ -68,7 +74,7 @@ export default function CollectGoalDefinitionMobilePicker({
   );
   const useArtistCombobox = searchable && definitions.length > 0;
 
-  const choose = (definition: CollectGoalOption) => {
+  const choose = (definition: PickerOption<Id>) => {
     onChange(definition.id);
     setQuery("");
     setIsOpen(false);
@@ -77,12 +83,15 @@ export default function CollectGoalDefinitionMobilePicker({
   return (
     <>
       <div className="tw-min-w-0 tw-space-y-2">
-        <span
-          id={`${id}-label`}
-          className="tw-block tw-text-xs tw-font-semibold tw-text-iron-300"
-        >
-          {label}
-        </span>
+        <div className="tw-flex tw-items-center tw-justify-between tw-gap-2">
+          <span
+            id={`${id}-label`}
+            className="tw-block tw-text-xs tw-font-semibold tw-text-iron-300"
+          >
+            {label}
+          </span>
+          {labelAction}
+        </div>
         <button
           ref={triggerRef}
           type="button"
@@ -166,7 +175,7 @@ export default function CollectGoalDefinitionMobilePicker({
                     {({
                       option: definition,
                     }: {
-                      readonly option: CollectGoalOption;
+                      readonly option: PickerOption<Id>;
                     }) => (
                       <ComboboxOption
                         value={definition}

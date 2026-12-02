@@ -164,7 +164,7 @@ export default function CollectOrderExpiryPicker({
             ]
               .filter(Boolean)
               .join(" ")}
-            className="tw-block tw-min-h-11 tw-w-full tw-min-w-0 tw-max-w-full tw-rounded-lg tw-border tw-border-solid tw-border-white/10 tw-bg-iron-950 tw-px-3 tw-py-2 tw-text-sm tw-tabular-nums tw-text-iron-100 [color-scheme:dark] focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400 disabled:tw-opacity-50"
+            className="tw-block tw-min-h-11 tw-w-full tw-min-w-0 tw-max-w-full tw-rounded-lg tw-border tw-border-solid tw-border-white/10 tw-bg-iron-950 tw-px-3 tw-py-2 tw-text-base tw-tabular-nums tw-text-iron-100 [color-scheme:dark] focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400 disabled:tw-opacity-50"
           />
           <p
             id={`${id}-zone`}

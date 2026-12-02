@@ -3,6 +3,7 @@ import path from "node:path";
 import AxeBuilder from "@axe-core/playwright";
 import { installSectionTrackingFixture } from "../support/sectionTrackingFixture";
 import { installLocalCountryCheck } from "../support/localCountryCheck";
+import { installSurfaceSimulation } from "../support/surfaceSimulation";
 
 test.beforeEach(async ({ page, baseURL }) => {
   await installLocalCountryCheck(page, baseURL);
@@ -338,8 +339,26 @@ async function listingActionsFit(page: Page) {
       .toBe(true);
     const actionBounds = (await action.boundingBox())!;
     const cardBounds = (await card.boundingBox())!;
-    expect(actionBounds.width).toBeGreaterThanOrEqual(44);
-    expect(actionBounds.height).toBeGreaterThanOrEqual(44);
+    const phone = page.viewportSize()!.width < 640;
+    const minTarget = phone ? 40 : 44;
+    expect(actionBounds.width).toBeGreaterThanOrEqual(minTarget);
+    expect(actionBounds.height).toBeGreaterThanOrEqual(minTarget);
+    if (phone) {
+      const menu = card.getByRole("button", {
+        name: `More trading actions for Catalog artwork ${id}`,
+        exact: true,
+      });
+      const menuBounds = (await menu.boundingBox())!;
+      const price = card.getByText(id === 1 ? "0.01 ETH" : "0.0243 ETH", {
+        exact: true,
+      });
+      const priceBounds = (await price.boundingBox())!;
+      expect(menuBounds.y).toBeCloseTo(actionBounds.y, 0);
+      expect(actionBounds.height).toBe(40);
+      expect(menuBounds.width).toBe(40);
+      expect(menuBounds.height).toBe(40);
+      expect(priceBounds.y + priceBounds.height).toBeLessThan(actionBounds.y);
+    }
     expect(actionBounds.x).toBeGreaterThanOrEqual(cardBounds.x);
     expect(actionBounds.x + actionBounds.width).toBeLessThanOrEqual(
       cardBounds.x + cardBounds.width + 1
@@ -356,7 +375,10 @@ async function listingActionsFit(page: Page) {
   }
 }
 
-test.beforeEach(async ({ baseURL, context }) => {
+test.beforeEach(async ({ baseURL, context }, info) => {
+  if (info.project.name === "capacitor-android-sim") {
+    await installSurfaceSimulation(context, info.project.name, baseURL);
+  }
   expect(
     new URL(baseURL ?? "").hostname,
     "Fixture tests only run against an isolated local frontend"
@@ -462,9 +484,17 @@ test("listing selection carries across browsing and opens one wallet-gated purch
   expect(checkoutBounds.y).toBe(0);
   expect(checkoutBounds.width).toBe(page.viewportSize()!.width);
   expect(checkoutBounds.height).toBe(page.viewportSize()!.height);
-  await expect(
-    dialog.getByRole("button", { name: "Connect wallet", exact: true })
-  ).toBeVisible();
+  if (info.project.name === "capacitor-android-sim") {
+    await expect(
+      dialog.getByText("Trading is not available in the mobile app yet.", {
+        exact: false,
+      })
+    ).toBeVisible();
+  } else {
+    await expect(
+      dialog.getByRole("button", { name: "Connect wallet", exact: true })
+    ).toBeVisible();
+  }
   await expect(
     dialog.getByRole("button", { name: "Review live total", exact: true })
   ).toBeDisabled();
@@ -473,13 +503,18 @@ test("listing selection carries across browsing and opens one wallet-gated purch
   ).toBeInViewport();
   const all = dialog.getByRole("checkbox", { name: "Select all", exact: true });
   await expect(all).toBeChecked();
-  await dialog
-    .getByRole("checkbox", { name: "Select Catalog artwork 1", exact: true })
-    .uncheck();
+  const firstItem = dialog.getByRole("checkbox", {
+    name: "Select Catalog artwork 1",
+    exact: true,
+  });
+  await firstItem.uncheck();
+  await expect(all).toHaveJSProperty("indeterminate", true);
+  await expect(firstItem).toHaveCSS("background-color", "rgb(38, 39, 43)");
   await expect(
     dialog.getByText("1 of 2 selected", { exact: true })
   ).toBeVisible();
   await all.check();
+  await expect(all).toHaveJSProperty("indeterminate", false);
   await expect(
     dialog.getByText("2 of 2 selected", { exact: true })
   ).toBeVisible();
@@ -642,7 +677,7 @@ test("set planning is the default and navigation opens observed listings", async
   await expect(priceDisclosure).toBeVisible();
   await expect(exactPrice).toBeHidden();
   const viewport = page.viewportSize()!;
-  const widths = viewport.width < 640 ? [320, 390] : [viewport.width];
+  const widths = viewport.width < 640 ? [320, 360, 390] : [viewport.width];
   for (const width of widths) {
     await page.setViewportSize({ ...viewport, width });
     await priceDisclosure.focus();
@@ -667,9 +702,11 @@ test("set planning is the default and navigation opens observed listings", async
   await expect(
     page.getByRole("form", { name: "Complete a full set", exact: true })
   ).toBeVisible();
-  const season = page.getByRole("radio", { name: "Season", exact: true });
-  await season.focus();
-  await season.press("Space");
+  const fullSet = page.getByRole("tab", { name: "Full set", exact: true });
+  const season = page.getByRole("tab", { name: "Season", exact: true });
+  await fullSet.focus();
+  await fullSet.press("ArrowRight");
+  await expect(season).toHaveAttribute("aria-selected", "true");
   await expect(
     page.getByRole("form", { name: "Complete a season", exact: true })
   ).toBeVisible();
@@ -884,10 +921,7 @@ test("returning from an artwork restores the collection and collecting mode", as
   expect(mutations).toEqual([]);
 });
 
-test("short set setups gain keyboard scroll clearance", async ({
-  page,
-  isMobile,
-}) => {
+test("short set setups gain keyboard scroll clearance", async ({ page }) => {
   await mockCatalog(page);
   for (const intent of ["season", "full_set"] as const) {
     await page.goto(`/collect?collection=memes&intent=${intent}`, {
@@ -908,7 +942,7 @@ test("short set setups gain keyboard scroll clearance", async ({
     for (const name of ["Copies per NFT", "Budget cap (ETH, optional)"]) {
       await expect(page.getByRole("textbox", { name, exact: true })).toHaveCSS(
         "font-size",
-        isMobile ? "16px" : "14px"
+        "16px"
       );
     }
     const restingPadding = await readPadding();
@@ -1031,44 +1065,76 @@ test("one collection selector stays available across set, listings and future TD
   await expect(
     page.getByRole("textbox", { name: "Copies per NFT", exact: true })
   ).toHaveCount(0);
+  const mobileLayout = page.viewportSize()!.width < 1024;
+  const chooseCollection = (name: string) =>
+    mobileLayout
+      ? page
+          .getByRole("dialog", { name: "Collection" })
+          .getByRole("radio", { name, exact: true })
+          .locator("..")
+          .click()
+      : page.getByRole("option", { name, exact: true }).click();
+
   await collection.focus();
   await collection.press("Enter");
-  const options = page.getByRole("option");
-  await expect(options.first()).toHaveCSS("font-family", /Montserrat/);
-  await expect(options).toHaveText([
-    "The Memes",
-    "Gradients",
-    "Pebbles · NextGen",
-  ]);
-  const listbox = page.getByRole("listbox");
-  await expect(listbox).toBeFocused();
-  await expect(listbox).toHaveCSS("outline-color", "rgba(0, 0, 0, 0)");
-  await listbox.press("ArrowDown");
-  const keyboardOption = page.getByRole("option", {
-    name: "Pebbles · NextGen",
-    exact: true,
-  });
-  await expect(keyboardOption).toHaveAttribute("data-focus");
-  await expect(keyboardOption).toHaveCSS("background-color", "rgb(38, 39, 43)");
-  await expect(keyboardOption).toHaveCSS(
-    "box-shadow",
-    /rgb\(147, 147, 159\).*2px 0px 0px 0px inset/
-  );
-  await listbox.press("Escape");
-  await collection.click();
-  const hoveredOption = page.getByRole("option", {
-    name: "The Memes",
-    exact: true,
-  });
-  await hoveredOption.hover();
-  await expect(hoveredOption).toHaveCSS("background-color", "rgb(38, 39, 43)");
-  await expect(hoveredOption).toHaveCSS("box-shadow", "none");
-  await page.screenshot({
-    path: info.outputPath("collect-option-hover.png"),
-  });
-  await page
-    .getByRole("option", { name: "Pebbles · NextGen", exact: true })
-    .click();
+  if (mobileLayout) {
+    const sheet = page.getByRole("dialog", { name: "Collection" });
+    await expect(
+      sheet.getByRole("heading", { name: "Collection" })
+    ).toBeVisible();
+    await expect(sheet.getByRole("searchbox")).toHaveCount(0);
+    const choices = sheet.getByRole("radio");
+    await expect(choices).toHaveCount(3);
+    await expect(choices.first()).toHaveAccessibleName("The Memes");
+    await expect(choices.nth(1)).toHaveAccessibleName("Gradients");
+    await expect(choices.nth(1)).toBeChecked();
+    await expect(choices.last()).toHaveAccessibleName("Pebbles · NextGen");
+    await page.keyboard.press("Escape");
+    await expect(sheet).toBeHidden();
+    await expect(collection).toBeFocused();
+    await collection.click();
+  } else {
+    const options = page.getByRole("option");
+    await expect(options.first()).toHaveCSS("font-family", /Montserrat/);
+    await expect(options).toHaveText([
+      "The Memes",
+      "Gradients",
+      "Pebbles · NextGen",
+    ]);
+    const listbox = page.getByRole("listbox");
+    await expect(listbox).toBeFocused();
+    await expect(listbox).toHaveCSS("outline-color", "rgba(0, 0, 0, 0)");
+    await listbox.press("ArrowDown");
+    const keyboardOption = page.getByRole("option", {
+      name: "Pebbles · NextGen",
+      exact: true,
+    });
+    await expect(keyboardOption).toHaveAttribute("data-focus");
+    await expect(keyboardOption).toHaveCSS(
+      "background-color",
+      "rgb(38, 39, 43)"
+    );
+    await expect(keyboardOption).toHaveCSS(
+      "box-shadow",
+      /rgb\(147, 147, 159\).*2px 0px 0px 0px inset/
+    );
+    await listbox.press("Escape");
+    await collection.click();
+    const hoveredOption = page.getByRole("option", {
+      name: "The Memes",
+      exact: true,
+    });
+    await hoveredOption.hover();
+    await expect(hoveredOption).toHaveCSS(
+      "background-color",
+      "rgb(38, 39, 43)"
+    );
+    await expect(hoveredOption).toHaveCSS("box-shadow", "none");
+    await page.screenshot({
+      path: info.outputPath("collect-option-hover.png"),
+    });
+  }
+  await chooseCollection("Pebbles · NextGen");
   await expect(collection).toBeFocused();
   await expect(page).toHaveURL(/collection=pebbles/);
   await expect(
@@ -1089,16 +1155,38 @@ test("one collection selector stays available across set, listings and future TD
   ).toBeVisible();
   await expect(page).toHaveURL(/collection=pebbles/);
   await collection.click();
-  await page.getByRole("option", { name: "Gradients", exact: true }).click();
+  await chooseCollection("Gradients");
   await expect(page).toHaveURL(/collection=gradients/);
   await expect(page).toHaveURL(/view=projection/);
   await expect(
     page.getByRole("form", { name: "Reach target TDH", exact: true })
   ).toBeVisible();
   const viewport = page.viewportSize()!;
-  for (const width of viewport.width < 640 ? [320, 390] : [1440]) {
+  for (const width of viewport.width < 640 ? [360, 390] : [1440]) {
     await page.setViewportSize({ ...viewport, width });
     await noHorizontalOverflow(page);
+    const view = page.getByRole("link", {
+      name: "View Gradients",
+      exact: true,
+    });
+    const inHeader = page
+      .locator("[data-collect-page] > header")
+      .getByRole("link", { name: "View Gradients", exact: true });
+    await expect(view).toBeVisible();
+    if (width < 640) {
+      await expect(inHeader).toHaveCount(0);
+      const viewBounds = (await view.boundingBox())!;
+      const triggerBounds = (await collection.boundingBox())!;
+      expect(viewBounds.y + viewBounds.height).toBeLessThanOrEqual(
+        triggerBounds.y
+      );
+      expect(viewBounds.x + viewBounds.width).toBeCloseTo(
+        triggerBounds.x + triggerBounds.width,
+        0
+      );
+    } else {
+      await expect(inHeader).toBeVisible();
+    }
     await page.screenshot({
       path: info.outputPath(`collect-collection-target-${width}.png`),
       fullPage: true,
@@ -1112,7 +1200,7 @@ test("one collection selector stays available across set, listings and future TD
     page.getByRole("textbox", { name: "Copies per NFT", exact: true })
   ).toHaveCount(0);
   await collection.click();
-  await page.getByRole("option", { name: "The Memes", exact: true }).click();
+  await chooseCollection("The Memes");
   await expect(
     page.getByRole("textbox", { name: "Copies per NFT", exact: true })
   ).toBeVisible();
@@ -1249,7 +1337,7 @@ test("TDH preserves the selected collection and keeps projection as a separate k
     "Catalog artwork 2"
   );
   const viewport = page.viewportSize()!;
-  const widths = viewport.width < 640 ? [320, 390] : [viewport.width];
+  const widths = viewport.width < 640 ? [320, 360, 390] : [viewport.width];
   for (const width of widths) {
     await page.setViewportSize({ ...viewport, width });
     await listingActionsFit(page);

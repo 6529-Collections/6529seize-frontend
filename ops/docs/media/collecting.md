@@ -104,8 +104,7 @@ If ownership is still loading, **List** stays visible but unavailable.
 If that check fails, choose **Try again** beside the action.
 
 The **View The Memes**, **View Gradients** or **View Pebbles** link returns to the
-current collection page. On narrow screens it appears as an arrow with the same
-accessible name. The planner has no separate artwork search or browsing grid. Existing
+current collection page. On phones, find the link beside the **Collection** label. The planner has no separate artwork search or browsing grid. Existing
 links for browsing or a specific artwork open the corresponding collection or
 card page.
 
@@ -115,12 +114,15 @@ card page.
    These tool labels stay on one line. Swipe the tool row horizontally when it
    does not fit on a narrow screen; keyboard focus also brings each tool into view.
    The shared **Collection** selector keeps The Memes, Gradients or Pebbles selected
-   as you move between tools, including daily and future TDH. An incompatible goal
+   as you move between tools, including daily and future TDH. On mobile layouts, tap
+   the selector to open the collection choices in a bottom sheet. An incompatible goal
    switches to that collection's full-set or Pebbles-set options. The Memes offers
    **Full set**, **Season** and **Artist** under **Build toward**. Gradients opens its
    full set directly; Pebbles offers its named sets.
 2. Connect your profile to inspect its holdings. Wallet controls describe where
    NFTs are held, which wallet pays or signs, and where a purchase is delivered.
+   **Deliver to** starts with your connected wallet when it belongs to your profile,
+   then falls back to the profile’s primary wallet.
 3. Choose the season, artist or Pebbles set when applicable. On a narrow screen,
    Season and Artist open scrollable choice sheets. Tap a season directly;
    search for an artist by name inside the Artist sheet. On larger screens,
@@ -132,14 +134,15 @@ card page.
    Options show a loading state while the catalog arrives. If it cannot be
    loaded, choose **Try again**; a failed request does not mean the set is empty.
    Copies per NFT is the total you want to hold of each required NFT, including
-   copies already in your profile. The hint below the inputs explains this total;
+   copies already in your profile. The hint below **Copies per NFT** explains this total;
    it is not the number of additional copies to buy.
    Leave the budget cap blank to estimate the full goal. An entered cap includes
    estimated gas. This is an analysis constraint; collecting still requires a fresh
    price review and wallet approval.
    A usable result collapses setup to leave room for the plan; **Edit goal**
-   restores the saved inputs and **Hide setup** closes them. Loading and failed
-   plans keep setup visible. Missing requirements with available
+   restores the saved inputs and **Hide setup** closes them. On phones,
+   **Collect now** and **Make offers** stay in view at the bottom of the screen
+   while you read the plan. Loading and failed plans keep setup visible. Missing requirements with available
    purchases come first, followed by requirements without priced availability, with
    the quantity priced for your goal, the proposed purchase quantity and its
    price. Artwork thumbnails and names link to their card pages. Compact estimates

@@ -1,11 +1,12 @@
 "use client";
 
+import CommonInput from "@/components/utils/input/CommonInput";
 import Button from "@/components/utils/button/Button";
 import NativeSelect from "@/components/utils/select/NativeSelect";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import { useId, type ReactNode } from "react";
-import { COLLECT_INPUT_CLASS, COLLECT_SELECT_METRICS } from "./CollectGoalForm";
+import { COLLECT_SELECT_METRICS } from "./CollectGoalForm";
 import {
   TDH_TARGET_HORIZONS,
   type CollectTdhTargetDraft,
@@ -54,21 +55,29 @@ export default function CollectTdhTargetForm({
           {t(locale, "collect.tdhTarget.description")}
         </p>
       </div>
-      <div className="tw-grid tw-grid-cols-2 tw-items-end tw-gap-3 sm:tw-max-w-sm">
-        <label className="tw-block tw-min-w-0 tw-space-y-2 tw-text-xs tw-text-iron-300">
-          <span>{t(locale, "collect.tdhTarget.target")}</span>
-          <input
+      <div className="tw-grid tw-grid-cols-1 tw-items-end tw-gap-3 sm:tw-max-w-sm sm:tw-grid-cols-2">
+        <div className="tw-min-w-0 tw-space-y-2">
+          <label
+            htmlFor={`${id}-target`}
+            className="tw-block tw-text-xs tw-text-iron-300"
+          >
+            {t(locale, "collect.tdhTarget.target")}
+          </label>
+          <CommonInput
             id={`${id}-target`}
+            inputType="text"
+            theme="dark"
+            size="md"
             inputMode="numeric"
             autoComplete="off"
             maxLength={16}
             value={draft.targetTdh}
-            onChange={(event) => change({ targetTdh: event.target.value })}
+            onChange={(value) => change({ targetTdh: value ?? "" })}
             aria-invalid={invalid === "target"}
             aria-describedby={invalid === "target" ? `${id}-error` : undefined}
-            className={`${COLLECT_INPUT_CLASS} tw-tabular-nums`}
+            className="tw-tabular-nums"
           />
-        </label>
+        </div>
         <label className="tw-block tw-min-w-0 tw-space-y-2 tw-text-xs tw-text-iron-300">
           <span>{t(locale, "collect.tdhTarget.timeframe")}</span>
           <NativeSelect
@@ -127,21 +136,30 @@ export default function CollectTdhTargetForm({
           <p className="tw-m-0 tw-text-xs tw-leading-5 tw-text-iron-400">
             {t(locale, "collect.tdhTarget.additionalHint")}
           </p>
-          <label className="tw-block tw-w-52 tw-space-y-2 tw-text-xs tw-text-iron-300">
-            <span>{t(locale, "collect.tdhTarget.budget")}</span>
-            <input
+          <div className="tw-min-w-0 tw-space-y-2 sm:tw-w-52">
+            <label
+              htmlFor={`${id}-budget`}
+              className="tw-block tw-text-xs tw-text-iron-300"
+            >
+              {t(locale, "collect.tdhTarget.budget")}
+            </label>
+            <CommonInput
+              id={`${id}-budget`}
+              inputType="text"
+              theme="dark"
+              size="md"
               inputMode="decimal"
               autoComplete="off"
               value={draft.budgetEth}
               placeholder={t(locale, "collect.tdhTarget.optionalBudget")}
-              onChange={(event) => change({ budgetEth: event.target.value })}
+              onChange={(value) => change({ budgetEth: value ?? "" })}
               aria-invalid={invalid === "budget"}
               aria-describedby={
                 invalid === "budget" ? `${id}-error` : `${id}-budget-hint`
               }
-              className={`${COLLECT_INPUT_CLASS} tw-tabular-nums`}
+              className="tw-tabular-nums"
             />
-          </label>
+          </div>
           <p
             id={`${id}-budget-hint`}
             className="tw-m-0 tw-text-xs tw-leading-5 tw-text-iron-400"

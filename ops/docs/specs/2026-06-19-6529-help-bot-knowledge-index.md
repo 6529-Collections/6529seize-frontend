@@ -692,6 +692,8 @@ price/TDH coverage, and saved rules that prepare purchases for wallet approval.
 Its facts must distinguish profile collecting from wallet authority and quote
 freshness from signed-order expiry. It must never imply an unattended spending
 mandate or exhaustive marketplace coverage.
+Its phone guidance covers the **Collection** sheet and the collection link beside
+the selector label, alongside the default **Deliver to** wallet for collecting tools.
 For an uncertain wallet broadcast, the record also explains **Checking the
 outcome**, **Transaction hash from your wallet**, and **Check this transaction**.
 Recovery checks the original action and does not send a replacement transaction.

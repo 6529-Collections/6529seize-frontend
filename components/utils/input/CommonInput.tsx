@@ -1,4 +1,17 @@
-type InputProps = {
+import type { ComponentPropsWithoutRef } from "react";
+
+type NativeInputProps = Pick<
+  ComponentPropsWithoutRef<"input">,
+  | "id"
+  | "inputMode"
+  | "autoComplete"
+  | "aria-invalid"
+  | "aria-describedby"
+  | "spellCheck"
+  | "className"
+>;
+
+type InputProps = NativeInputProps & {
   readonly value: string;
   readonly placeholder?: string | undefined;
   readonly showSearchIcon?: boolean | undefined;
@@ -22,6 +35,13 @@ type TextInputProps = InputProps & {
 
 export default function CommonInput(props: NumberInputProps | TextInputProps) {
   const {
+    id,
+    inputMode,
+    autoComplete,
+    "aria-invalid": ariaInvalid,
+    "aria-describedby": ariaDescribedBy,
+    spellCheck,
+    className,
     value,
     placeholder,
     showSearchIcon,
@@ -88,7 +108,13 @@ export default function CommonInput(props: NumberInputProps | TextInputProps) {
         </svg>
       )}
       <input
+        id={id}
         type={inputType}
+        inputMode={inputMode}
+        autoComplete={autoComplete}
+        spellCheck={spellCheck}
+        aria-invalid={ariaInvalid}
+        aria-describedby={ariaDescribedBy}
         placeholder={placeholder}
         value={value}
         min={min}
@@ -102,7 +128,7 @@ export default function CommonInput(props: NumberInputProps | TextInputProps) {
           disabled ? "tw-opacity-40" : ""
         } ${theme === "dark" ? "tw-bg-iron-900" : "tw-bg-iron-800"} ${
           size === "md" ? "tw-py-2.5" : "tw-py-2"
-        } tw-form-input tw-appearance-none tw-block tw-w-full tw-rounded-lg tw-border-0 tw-pr-3 tw-text-iron-50 tw-font-normal tw-caret-primary-400 tw-shadow-sm tw-ring-1 tw-ring-inset tw-ring-iron-700 hover:tw-ring-iron-600 placeholder:tw-text-iron-400 focus:tw-outline-none focus:tw-bg-transparent focus:tw-ring-1 focus:tw-ring-inset focus:tw-ring-primary-400 tw-text-base sm:tw-leading-6 tw-transition tw-duration-300 tw-ease-out`}
+        } tw-form-input tw-block tw-w-full tw-appearance-none tw-rounded-lg tw-border-0 tw-pr-3 tw-text-base tw-font-normal tw-text-iron-50 tw-caret-primary-400 tw-shadow-sm tw-ring-1 tw-ring-inset tw-ring-iron-700 tw-transition tw-duration-300 tw-ease-out placeholder:tw-text-iron-400 hover:tw-ring-iron-600 focus:tw-bg-transparent focus:tw-outline-none focus:tw-ring-1 focus:tw-ring-inset focus:tw-ring-primary-400 sm:tw-leading-6 ${className ?? ""}`}
       />
     </div>
   );

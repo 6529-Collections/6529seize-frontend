@@ -53,6 +53,7 @@ jest.mock("@/components/collect/CollectRecipientPicker", () => ({
   ),
 }));
 const address = "0x1111111111111111111111111111111111111111";
+const connectedWallet = "0x2222222222222222222222222222222222222222";
 const scanning = {
   id: "plan",
   state: "SCANNING",
@@ -82,7 +83,7 @@ const catalog: ApiCollectCatalog = {
   pebbles_traits: [],
   tdh_snapshot: null,
 };
-function mount(onPlan: jest.Mock, budgetEth = "1.25") {
+function mount(onPlan: jest.Mock, budgetEth = "1.25", payingWallet?: string) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
@@ -98,7 +99,18 @@ function mount(onPlan: jest.Mock, budgetEth = "1.25") {
           includeCollaborations: true,
         }}
         catalog={catalog}
-        profile={{ id: "profile", primary_wallet: address } as ApiIdentity}
+        profile={
+          {
+            id: "profile",
+            primary_wallet: address,
+            wallets: [address, connectedWallet].map((wallet) => ({
+              wallet,
+              display: wallet,
+              tdh: 0,
+            })),
+          } as ApiIdentity
+        }
+        payingWallet={payingWallet}
         onChange={jest.fn()}
         onPlan={onPlan}
         onConnect={jest.fn()}
@@ -135,7 +147,7 @@ it("omits a blank analysis cap instead of converting it to a spending limit", as
 });
 it("sends a profile goal and separate recipient, then advances the catalog scan to a ready plan", async () => {
   const onPlan = jest.fn();
-  mount(onPlan);
+  mount(onPlan, "1.25", connectedWallet);
   fireEvent.click(screen.getByRole("button", { name: "Preview plan" }));
   await waitFor(() =>
     expect(mockCreate).toHaveBeenCalledWith({
@@ -146,7 +158,10 @@ it("sends a profile goal and separate recipient, then advances the catalog scan 
         target_copies: "2",
         season_id: 1,
       },
-      options: { budget_wei: "1250000000000000000", recipient: address },
+      options: {
+        budget_wei: "1250000000000000000",
+        recipient: connectedWallet,
+      },
     })
   );
   await waitFor(() => expect(onPlan).toHaveBeenLastCalledWith(ready));
