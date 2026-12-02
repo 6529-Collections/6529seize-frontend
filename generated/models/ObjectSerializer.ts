@@ -554,6 +554,8 @@ export * from '../models/ApiGlobalRepCategoryWaveContributorsPage';
 export * from '../models/ApiGlobalRepCategoryWaveOverview';
 export * from '../models/ApiGlobalRepCategoryWaveRef';
 export * from '../models/ApiGlobalRepCategoryWavesPage';
+export * from '../models/ApiGlobalTdhHistory';
+export * from '../models/ApiGlobalTdhHistoryPage';
 export * from '../models/ApiGradient';
 export * from '../models/ApiGradientsPage';
 export * from '../models/ApiGroup';
@@ -734,6 +736,7 @@ export * from '../models/ApiNftLinkResponse';
 export * from '../models/ApiNftMedia';
 export * from '../models/ApiNftOwner';
 export * from '../models/ApiNftOwnerPage';
+export * from '../models/ApiNftSearchResult';
 export * from '../models/ApiNftsPage';
 export * from '../models/ApiNonceResponse';
 export * from '../models/ApiNotification';
@@ -830,6 +833,7 @@ export * from '../models/ApiQuotedDropResponse';
 export * from '../models/ApiRateMatter';
 export * from '../models/ApiRatingWithProfileInfoAndLevel';
 export * from '../models/ApiRatingWithProfileInfoAndLevelPage';
+export * from '../models/ApiRecentTdhHistoryItem';
 export * from '../models/ApiRedeemConnectionShareRequest';
 export * from '../models/ApiRedeemConnectionShareResponse';
 export * from '../models/ApiRedeemRefreshTokenRequest';
@@ -1666,6 +1670,8 @@ import { ApiGlobalRepCategoryWaveContributorsPage } from '../models/ApiGlobalRep
 import { ApiGlobalRepCategoryWaveOverview } from '../models/ApiGlobalRepCategoryWaveOverview';
 import { ApiGlobalRepCategoryWaveRef } from '../models/ApiGlobalRepCategoryWaveRef';
 import { ApiGlobalRepCategoryWavesPage } from '../models/ApiGlobalRepCategoryWavesPage';
+import { ApiGlobalTdhHistory } from '../models/ApiGlobalTdhHistory';
+import { ApiGlobalTdhHistoryPage } from '../models/ApiGlobalTdhHistoryPage';
 import { ApiGradient      , ApiGradientTokenTypeEnum                                 } from '../models/ApiGradient';
 import { ApiGradientsPage } from '../models/ApiGradientsPage';
 import { ApiGroup } from '../models/ApiGroup';
@@ -1846,6 +1852,7 @@ import { ApiNftLinkResponse } from '../models/ApiNftLinkResponse';
 import { ApiNftMedia } from '../models/ApiNftMedia';
 import { ApiNftOwner } from '../models/ApiNftOwner';
 import { ApiNftOwnerPage } from '../models/ApiNftOwnerPage';
+import { ApiNftSearchResult } from '../models/ApiNftSearchResult';
 import { ApiNftsPage } from '../models/ApiNftsPage';
 import { ApiNonceResponse } from '../models/ApiNonceResponse';
 import { ApiNotification        } from '../models/ApiNotification';
@@ -1942,6 +1949,7 @@ import { ApiQuotedDropResponse } from '../models/ApiQuotedDropResponse';
 import { ApiRateMatter } from '../models/ApiRateMatter';
 import { ApiRatingWithProfileInfoAndLevel } from '../models/ApiRatingWithProfileInfoAndLevel';
 import { ApiRatingWithProfileInfoAndLevelPage } from '../models/ApiRatingWithProfileInfoAndLevelPage';
+import { ApiRecentTdhHistoryItem } from '../models/ApiRecentTdhHistoryItem';
 import { ApiRedeemConnectionShareRequest , ApiRedeemConnectionShareRequestTargetClientTypeEnum   } from '../models/ApiRedeemConnectionShareRequest';
 import { ApiRedeemConnectionShareResponse     , ApiRedeemConnectionShareResponseClientTypeEnum     } from '../models/ApiRedeemConnectionShareResponse';
 import { ApiRedeemRefreshTokenRequest } from '../models/ApiRedeemRefreshTokenRequest';
@@ -3082,6 +3090,8 @@ let typeMap: {[index: string]: any} = {
     "ApiGlobalRepCategoryWaveOverview": ApiGlobalRepCategoryWaveOverview,
     "ApiGlobalRepCategoryWaveRef": ApiGlobalRepCategoryWaveRef,
     "ApiGlobalRepCategoryWavesPage": ApiGlobalRepCategoryWavesPage,
+    "ApiGlobalTdhHistory": ApiGlobalTdhHistory,
+    "ApiGlobalTdhHistoryPage": ApiGlobalTdhHistoryPage,
     "ApiGradient": ApiGradient,
     "ApiGradientsPage": ApiGradientsPage,
     "ApiGroup": ApiGroup,
@@ -3251,6 +3261,7 @@ let typeMap: {[index: string]: any} = {
     "ApiNftMedia": ApiNftMedia,
     "ApiNftOwner": ApiNftOwner,
     "ApiNftOwnerPage": ApiNftOwnerPage,
+    "ApiNftSearchResult": ApiNftSearchResult,
     "ApiNftsPage": ApiNftsPage,
     "ApiNonceResponse": ApiNonceResponse,
     "ApiNotification": ApiNotification,
@@ -3339,6 +3350,7 @@ let typeMap: {[index: string]: any} = {
     "ApiQuotedDropResponse": ApiQuotedDropResponse,
     "ApiRatingWithProfileInfoAndLevel": ApiRatingWithProfileInfoAndLevel,
     "ApiRatingWithProfileInfoAndLevelPage": ApiRatingWithProfileInfoAndLevelPage,
+    "ApiRecentTdhHistoryItem": ApiRecentTdhHistoryItem,
     "ApiRedeemConnectionShareRequest": ApiRedeemConnectionShareRequest,
     "ApiRedeemConnectionShareResponse": ApiRedeemConnectionShareResponse,
     "ApiRedeemRefreshTokenRequest": ApiRedeemRefreshTokenRequest,
