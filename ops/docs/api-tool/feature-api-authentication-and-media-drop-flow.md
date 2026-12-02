@@ -106,6 +106,14 @@ The fuller guide lives at `/tools/api/authentication`.
   the completed S3 object is no larger than `250 MB` when the drop is created.
   This applies to API clients as well as the site UI.
 - The snippet expects `token` and `wallet.address` to already exist.
+- The snippet sends no `device_signature`. Since the waves switch-on, that
+  works only in direct messages and waves that stay on 6529.io (the API's
+  `stays_on_site` field is a display guide, not a guarantee). In a wave that moved to the 6529 Network,
+  `POST /api/drops` without a device signature returns HTTP 403 with
+  `code: "DEVICE_SIGNATURE_REQUIRED"`, and the native session login above
+  cannot grant a device key, so signing in again does not help. See
+  [Signed Posts](../waves/drop-actions/feature-signed-messages.md#waves-on-the-6529-network).
+  The `/tools/api` page does not mention this yet.
 
 ## Key Terms in the Page
 
@@ -168,6 +176,9 @@ The fuller guide lives at `/tools/api/authentication`.
 - If a multipart part fails, retry failed part uploads, then retry completion.
 - If completion succeeds but `/api/drops` fails, retry `/api/drops` with the
   same `media_url`.
+- A 403 `DEVICE_SIGNATURE_REQUIRED` from `/api/drops` is not fixed by a retry
+  or a new login: the target wave moved to the 6529 Network and needs a
+  device-signed post (see the payload notes above).
 
 ## Limitations / Notes
 
