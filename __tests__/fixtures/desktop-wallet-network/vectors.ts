@@ -1,0 +1,988 @@
+/**
+ * Shared test vectors for 6529 Desktop 6529 Network signatures. Each
+ * typed-data request is built the way the website signs it: the draft
+ * request from the real builders (identity, waves and entry operations),
+ * the gateway's zero values for empty fields, this site's pinned types and
+ * `typedDataForSigning`, serialized as viem sends `eth_signTypedData_v4`.
+ * The website test describes every vector; 6529 Desktop dumps the same list
+ * (`buildNetworkVectors()`) and runs each request through its own parsing,
+ * so both sides accept and refuse the same requests.
+ *
+ * The wallet is a public development account (Hardhat/Anvil account 1).
+ */
+
+import {
+  getTypesForEIP712Domain,
+  hashTypedData,
+  serializeTypedData,
+  stringToHex,
+  type Hex,
+} from "viem";
+import { publicKeyId, repCategoryId } from "@/lib/chain/codec/ids";
+import { dripMessage } from "@/lib/chain-identity/drip";
+import {
+  capabilityRevoke,
+  delegationSet,
+  fundIdentity,
+  handleClaim,
+  identityCreate,
+  identityJoin,
+  profileReplace,
+  ratingSet,
+  sessionKeyGrant,
+} from "@/lib/chain-identity/identityOps";
+import { typedDataForSigning } from "@/lib/chain-identity/operation";
+import { profileDocumentTypedData } from "@/lib/chain-identity/profileDoc";
+import { pinnedTypes } from "@/lib/chain-identity/typedDataTypes";
+import {
+  submissionCreate,
+  submissionWithdraw,
+} from "@/lib/chain-waves/entryOps";
+import { pollBallotSet, voteSet, waveRatingSet } from "@/lib/chain-waves/ops";
+
+/** Public development account (Hardhat/Anvil account 1), the signer. */
+export const NETWORK_VECTOR_WALLET =
+  "0x70997970C51812dc3A010C7d01b50e0d17dc79C8";
+/** The production 6529 Network id (production-build-artifact.yml). */
+export const NETWORK_VECTOR_ID: Hex =
+  "0xf2da16732d8b1807cf341522824d9942be9c3d21def66ac1ee79610191c7dedf";
+/** A clock inside every vector's header window. */
+export const NETWORK_VECTOR_NOW = 1_800_000_100_000;
+
+const OTHER_NETWORK_ID: Hex = `0x${"ab".repeat(32)}`;
+const OTHER_WALLET: Hex = "0x4444444444444444444444444444444444444444";
+const PRINCIPAL: Hex = `0x${"11".repeat(32)}`;
+const TARGET: Hex = `0x${"22".repeat(32)}`;
+const DECISION: Hex = `0x${"d1".repeat(32)}`;
+const ENTRY: Hex = `0x${"e1".repeat(32)}`;
+const POLL: Hex = `0x${"0b".repeat(32)}`;
+const WAVE: Hex = `0x${"05".repeat(32)}`;
+const GRANT: Hex = `0x${"9a".repeat(32)}`;
+const CURRENCY: Hex =
+  "0x805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e";
+const SESSION_PUBLIC_KEY: Hex = `0x${"aa".repeat(32)}`;
+const SESSION_KEY_ID = publicKeyId(2, SESSION_PUBLIC_KEY);
+const CID: Hex = `0x01551220${"ab".repeat(32)}`;
+const MANIFEST: Hex = `0x${"5e".repeat(32)}`;
+const DOC_HASH: Hex = `0x${"dc".repeat(32)}`;
+const NOT_BEFORE = 1_800_000_000_000n;
+const EXPIRES_AT = 1_800_003_600_000n;
+const DAY_MS = 86_400_000;
+
+export type NetworkVectorExpectation =
+  | {
+      readonly ok: true;
+      /** The page's sentence variant. */
+      readonly title: string;
+    }
+  | {
+      readonly ok: false;
+      readonly problem:
+        | "unknown-typed-data"
+        | "unknown-message"
+        | "network-rule"
+        | "wrong-wallet"
+        | "unhashable-typed-data";
+    };
+
+export interface NetworkVector {
+  readonly name: string;
+  readonly method: "eth_signTypedData_v4" | "personal_sign";
+  /** The request's params exactly as the app sends them. */
+  readonly params: readonly [string, string];
+  /** What the website's browser page decides, at `NETWORK_VECTOR_NOW`. */
+  readonly expect: NetworkVectorExpectation;
+  /** What 6529 Desktop decides, when it differs (it has no clock, and refuses unhashable data first). */
+  readonly host?: NetworkVectorExpectation;
+  /** The EIP-712 digest, for typed data that both sides accept. */
+  readonly digest?: Hex;
+}
+
+type Body = Readonly<Record<string, unknown>>;
+
+/** The gateway's zero value for a field the request left empty. */
+function zeroOf(type: string): unknown {
+  if (type === "string") return "";
+  if (type === "bytes") return "0x";
+  if (type.endsWith("[]")) return [];
+  const fixed = /^bytes(\d+)$/.exec(type);
+  if (fixed) return `0x${"00".repeat(Number(fixed[1]))}`;
+  if (type === "address") return `0x${"00".repeat(20)}`;
+  return "0";
+}
+
+/** The body as the gateway drafts it: every field, empty ones as zero. */
+function drafted(primaryType: string, body: Body): Body {
+  const types = pinnedTypes(primaryType);
+  const fields = types?.[`${primaryType}Body`] ?? [];
+  return Object.fromEntries(
+    fields.map(({ name, type }) => [
+      name,
+      body[name] === null || body[name] === undefined
+        ? zeroOf(type)
+        : body[name],
+    ])
+  );
+}
+
+interface HeaderOptions {
+  readonly principal?: Hex;
+  readonly keyType?: number;
+  readonly keyId?: Hex;
+  readonly maxFee?: bigint;
+  readonly tipPerRU?: bigint;
+  readonly feeMode?: number;
+  readonly sponsorRef?: Hex;
+  readonly notBefore?: bigint;
+  readonly expiresAt?: bigint;
+}
+
+const walletWord = (wallet: string): Hex =>
+  `0x${"00".repeat(12)}${wallet.slice(2).toLowerCase()}`;
+
+const ZERO_WORD: Hex = `0x${"00".repeat(32)}`;
+
+function header(options: HeaderOptions) {
+  return {
+    ruleVersion: 7,
+    principal: options.principal ?? PRINCIPAL,
+    keyType: options.keyType ?? 1,
+    keyId: options.keyId ?? walletWord(NETWORK_VECTOR_WALLET),
+    authRef: ZERO_WORD,
+    nonceLane: 0,
+    nonce: "3",
+    notBefore: (options.notBefore ?? NOT_BEFORE).toString(),
+    expiresAt: (options.expiresAt ?? EXPIRES_AT).toString(),
+    ethRefNumber: "0",
+    ethRefHash: ZERO_WORD,
+    feeMode: options.feeMode ?? 3,
+    sponsorRef: options.sponsorRef ?? ZERO_WORD,
+    maxFee: (options.maxFee ?? 2_250_000_000_000_000n).toString(),
+    maxWork: "124200",
+    tipPerRU: (options.tipPerRU ?? 0n).toString(),
+  };
+}
+
+interface Built {
+  readonly payload: string;
+  readonly digest: Hex;
+}
+
+/** The `eth_signTypedData_v4` JSON viem sends for a draft of `operation`. */
+function signed(
+  operation: {
+    readonly primaryType: string;
+    readonly request: { readonly body: Body };
+  },
+  options: HeaderOptions & {
+    readonly networkId?: Hex;
+    /** Applied to the message as signed (after the pinned types read it). */
+    readonly body?: (body: Body) => Body;
+    readonly header?: (header: Body) => Body;
+    readonly domain?: (domain: Body) => Body;
+    readonly domainType?: readonly { name: string; type: string }[];
+  } = {}
+): Built {
+  const { primaryType } = operation;
+  const domain = {
+    name: "6529 Network",
+    version: "1",
+    salt: options.networkId ?? NETWORK_VECTOR_ID,
+  };
+  const typed = typedDataForSigning({
+    domain,
+    primaryType,
+    types: pinnedTypes(primaryType) ?? {},
+    message: {
+      header: header(options),
+      body: drafted(primaryType, operation.request.body),
+    },
+  });
+  // Overrides apply to the message as signed (after the pinned types read it).
+  const body = typed.message["body"] as Body;
+  const signedHeader = typed.message["header"] as Body;
+  return serialize(
+    {
+      ...typed,
+      domain: options.domain ? options.domain(typed.domain) : typed.domain,
+      message: {
+        header: options.header ? options.header(signedHeader) : signedHeader,
+        body: options.body ? options.body(body) : body,
+      },
+    },
+    options.domainType
+  );
+}
+
+function serialize(
+  typed: {
+    readonly domain: Record<string, unknown>;
+    readonly types: Record<string, readonly { name: string; type: string }[]>;
+    readonly primaryType: string;
+    readonly message: Record<string, unknown>;
+  },
+  domainType?: readonly { name: string; type: string }[]
+): Built {
+  const full = {
+    domain: typed.domain,
+    types: {
+      EIP712Domain:
+        domainType ?? getTypesForEIP712Domain({ domain: typed.domain }),
+      ...typed.types,
+    },
+    primaryType: typed.primaryType,
+    message: typed.message,
+  } as Parameters<typeof serializeTypedData>[0];
+  return {
+    payload: serializeTypedData(full),
+    digest: hashTypedData(full as Parameters<typeof hashTypedData>[0]),
+  };
+}
+
+const wallet = NETWORK_VECTOR_WALLET as Hex;
+
+function typedVector(
+  name: string,
+  built: Built,
+  expect: NetworkVectorExpectation,
+  host?: NetworkVectorExpectation
+): NetworkVector {
+  return {
+    name,
+    method: "eth_signTypedData_v4",
+    params: [NETWORK_VECTOR_WALLET, built.payload],
+    expect,
+    ...(host ? { host } : {}),
+    ...(expect.ok && (host === undefined || host.ok)
+      ? { digest: built.digest }
+      : {}),
+  };
+}
+
+const ok = (title: string): NetworkVectorExpectation => ({ ok: true, title });
+const refused = (
+  problem: Extract<NetworkVectorExpectation, { ok: false }>["problem"]
+): NetworkVectorExpectation => ({ ok: false, problem });
+
+const grant = (
+  overrides: {
+    ops?: readonly number[];
+    feeBudget?: bigint;
+    expiresAtMs?: number;
+  } = {}
+) =>
+  sessionKeyGrant(PRINCIPAL, wallet, {
+    keyId: SESSION_KEY_ID,
+    publicKeyHex: SESSION_PUBLIC_KEY,
+    currencyAsset: CURRENCY,
+    feeBudget: overrides.feeBudget ?? 900_000_000_000_000_000n,
+    expiresAtMs: overrides.expiresAtMs ?? Number(NOT_BEFORE) + 30 * DAY_MS,
+    ops: overrides.ops ?? [0x0102, 0x0606, 0x0608, 0x0701],
+  });
+
+const replaceBudget = (
+  budgets: unknown,
+  index: number,
+  change: Body
+): unknown[] =>
+  (budgets as Body[]).map((budget, at) =>
+    at === index ? { ...budget, ...change } : budget
+  );
+
+/** Session-key grants each rule refuses. */
+function grantRefusals(): NetworkVector[] {
+  const refusedGrant = (name: string, body: (body: Body) => Body) =>
+    typedVector(name, signed(grant(), { body }), refused("network-rule"));
+  const budgetsOf = (body: Body) => body["budgets"] as Body[];
+  const aboveRatingCap = ((1n << 59n) + 1n).toString();
+  return [
+    refusedGrant("grant-rep-budget-above-cap", (body) => ({
+      ...body,
+      budgets: replaceBudget(body["budgets"], 0, { limit: aboveRatingCap }),
+    })),
+    refusedGrant("grant-nic-budget-above-cap", (body) => ({
+      ...body,
+      budgets: replaceBudget(body["budgets"], 1, { limit: aboveRatingCap }),
+    })),
+    refusedGrant("grant-budgets-out-of-order", (body) => {
+      const [rep, nic, fee] = budgetsOf(body);
+      return { ...body, budgets: [nic, rep, fee] };
+    }),
+    refusedGrant("grant-budget-missing", (body) => ({
+      ...body,
+      budgets: budgetsOf(body).slice(0, 2),
+    })),
+    refusedGrant("grant-budget-extra", (body) => ({
+      ...body,
+      budgets: [
+        ...budgetsOf(body),
+        { kind: "3", assetId: CURRENCY, limit: "1" },
+      ],
+    })),
+    // A fee budget in another asset than $fake6529 (here $6529, ASSET_6529).
+    refusedGrant("grant-fee-budget-foreign-asset", (body) => ({
+      ...body,
+      budgets: replaceBudget(body["budgets"], 2, {
+        assetId:
+          "0x34c978fe5753ff0a2194f725a939ac51d19e0f2af73cdb90364101112175396d",
+      }),
+    })),
+    refusedGrant("grant-fee-budget-zero-asset", (body) => ({
+      ...body,
+      budgets: replaceBudget(body["budgets"], 2, { assetId: ZERO_WORD }),
+    })),
+    refusedGrant("grant-scopes", (body) => ({
+      ...body,
+      scopes: [{ objectKind: "1", objectId: TARGET }],
+    })),
+    refusedGrant("grant-flags", (body) => ({ ...body, flags: "1" })),
+    refusedGrant("grant-accept-mode", (body) => ({ ...body, acceptMode: "2" })),
+    refusedGrant("grant-not-before", (body) => ({ ...body, notBefore: "1" })),
+    refusedGrant("grant-wallet-key-type", (body) => ({
+      ...body,
+      granteeKeyType: "1",
+    })),
+    refusedGrant("grant-ops-not-ascending", (body) => ({
+      ...body,
+      ops: ["1793", "258"],
+    })),
+    refusedGrant("grant-ops-duplicated", (body) => ({
+      ...body,
+      ops: ["258", "258"],
+    })),
+    refusedGrant("grant-key-not-32-bytes", (body) => {
+      const key: Hex = `0x${"aa".repeat(33)}`;
+      return { ...body, granteePublicKey: key, grantee: publicKeyId(2, key) };
+    }),
+  ];
+}
+
+/** Headers each rule refuses (one page-only rule the host has no clock for). */
+function headerRefusals(): NetworkVector[] {
+  const claim = () => handleClaim(PRINCIPAL, wallet, "newhandle", "");
+  const refusedHeader = (name: string, change: Body) =>
+    typedVector(
+      name,
+      signed(claim(), { header: (header) => ({ ...header, ...change }) }),
+      refused("network-rule")
+    );
+  return [
+    refusedHeader("header-max-work-above-cap", { maxWork: "6000001" }),
+    refusedHeader("header-nonce-lane-above-15", { nonceLane: "16" }),
+    refusedHeader("header-auth-ref", { authRef: TARGET }),
+    refusedHeader("header-eth-ref-number", { ethRefNumber: "1" }),
+    refusedHeader("header-eth-ref-hash", { ethRefHash: TARGET }),
+    refusedHeader("header-fee-mode-sponsor-zero", { feeMode: "1" }),
+    refusedHeader("header-fee-mode-unknown", { feeMode: "4" }),
+    refusedHeader("header-empty-window", { notBefore: EXPIRES_AT.toString() }),
+    typedVector(
+      "header-extra-field",
+      signed(claim(), { header: (header) => ({ ...header, note: "hidden" }) }),
+      refused("network-rule"),
+      refused("unhashable-typed-data")
+    ),
+    typedVector(
+      "header-starts-far-ahead",
+      signed(claim(), {
+        notBefore: BigInt(NETWORK_VECTOR_NOW) + 20n * 60_000n,
+        expiresAt: BigInt(NETWORK_VECTOR_NOW) + 80n * 60_000n,
+      }),
+      refused("network-rule"),
+      ok("HandleClaim.first")
+    ),
+  ];
+}
+
+/** Bodies each rule refuses. */
+function bodyRefusals(): NetworkVector[] {
+  const actor = { kind: "wallet", address: wallet } as const;
+  const vote = () =>
+    voteSet(PRINCIPAL, actor, {
+      decisionId: DECISION,
+      expectedConfigVersion: 36,
+      entryId: ENTRY,
+      amount: 1n,
+      priorVoteVersion: 0,
+      budgetScope: 1,
+    });
+  const entry = () =>
+    submissionCreate(PRINCIPAL, actor, {
+      decisionId: DECISION,
+      expectedConfigVersion: 36,
+      manifestHash: MANIFEST,
+      contentCid: CID,
+    });
+  const nic = () =>
+    ratingSet(PRINCIPAL, actor, {
+      matter: "NIC",
+      target: TARGET,
+      category: null,
+      value: 5n,
+      priorVersion: 0,
+    });
+  const created = { principal: ZERO_WORD, feeMode: 0 };
+  const badCid: Hex = `0x00551220${"ab".repeat(32)}`;
+  const rule = refused("network-rule");
+  const change = (patch: Body) => (body: Body) => ({ ...body, ...patch });
+  return [
+    typedVector(
+      "profile-document-zero-principal",
+      serialize(
+        profileDocumentTypedData(NETWORK_VECTOR_ID, ZERO_WORD, 4, DOC_HASH)
+      ),
+      rule
+    ),
+    typedVector(
+      "profile-document-version-0",
+      serialize(
+        profileDocumentTypedData(NETWORK_VECTOR_ID, PRINCIPAL, 0, DOC_HASH)
+      ),
+      rule
+    ),
+    typedVector(
+      "identity-create-legacy-id",
+      signed(identityCreate(wallet, "punk6529", null), {
+        ...created,
+        body: change({ legacyId: `0x01${"00".repeat(15)}` }),
+      }),
+      rule
+    ),
+    typedVector(
+      "identity-create-bad-cid",
+      signed(identityCreate(wallet, "punk6529", null), {
+        ...created,
+        body: change({ profileDocCid: badCid }),
+      }),
+      rule
+    ),
+    typedVector(
+      "profile-replace-bad-cid",
+      signed(profileReplace(PRINCIPAL, actor, 3, CID), {
+        body: change({ docCid: badCid }),
+      }),
+      rule
+    ),
+    typedVector(
+      "submission-create-zero-manifest",
+      signed(entry(), { body: change({ manifestHash: ZERO_WORD }) }),
+      rule
+    ),
+    typedVector(
+      "submission-create-bad-cid",
+      signed(entry(), { body: change({ contentCid: badCid }) }),
+      rule
+    ),
+    typedVector(
+      "submission-create-config-version-0",
+      signed(entry(), { body: change({ expectedConfigVersion: "0" }) }),
+      rule
+    ),
+    typedVector(
+      "submission-withdraw-version-0",
+      signed(
+        submissionWithdraw(PRINCIPAL, actor, {
+          entryId: ENTRY,
+          expectedVersion: 1,
+        }),
+        { body: change({ expectedVersion: "0" }) }
+      ),
+      rule
+    ),
+    typedVector(
+      "vote-budget-scope-0",
+      signed(vote(), { body: change({ budgetScope: "0" }) }),
+      rule
+    ),
+    typedVector(
+      "vote-budget-scope-3",
+      signed(vote(), { body: change({ budgetScope: "3" }) }),
+      rule
+    ),
+    typedVector(
+      "vote-config-version-0",
+      signed(vote(), { body: change({ expectedConfigVersion: "0" }) }),
+      rule
+    ),
+    typedVector(
+      "rating-nic-on-wave",
+      signed(nic(), { body: change({ targetKind: "2" }) }),
+      rule
+    ),
+    typedVector(
+      "rating-unknown-matter",
+      signed(nic(), { body: change({ matter: "3" }) }),
+      rule
+    ),
+    typedVector(
+      "rating-rep-named-zero-category",
+      signed(
+        ratingSet(PRINCIPAL, actor, {
+          matter: "REP",
+          target: TARGET,
+          category: "Art",
+          value: 5n,
+          priorVersion: 0,
+        }),
+        { body: change({ category: ZERO_WORD }) }
+      ),
+      rule
+    ),
+    typedVector(
+      "capability-revoke-cutoff",
+      signed(capabilityRevoke(PRINCIPAL, wallet, GRANT, 1), {
+        body: change({ p2pSeqCutoff: "1" }),
+      }),
+      rule
+    ),
+    typedVector(
+      "handle-claim-bad-current",
+      signed(handleClaim(PRINCIPAL, wallet, "newhandle", "Old Handle")),
+      rule
+    ),
+  ];
+}
+
+/** Every shared vector, accepted ones first. */
+export function buildNetworkVectors(): readonly NetworkVector[] {
+  const created = { principal: ZERO_WORD, feeMode: 0 };
+  const document = profileDocumentTypedData(
+    NETWORK_VECTOR_ID,
+    PRINCIPAL,
+    4,
+    DOC_HASH
+  );
+  const drip = dripMessage(wallet);
+  return [
+    typedVector(
+      "identity-create",
+      signed(identityCreate(wallet, "punk6529", null), created),
+      ok("IdentityCreate")
+    ),
+    typedVector(
+      "identity-create-no-handle",
+      signed(identityCreate(wallet, "", null), created),
+      ok("IdentityCreate.noHandle")
+    ),
+    typedVector(
+      "handle-claim",
+      signed(handleClaim(PRINCIPAL, wallet, "newhandle", "oldhandle")),
+      ok("HandleClaim")
+    ),
+    typedVector(
+      "handle-claim-first",
+      signed(handleClaim(PRINCIPAL, wallet, "newhandle", "")),
+      ok("HandleClaim.first")
+    ),
+    typedVector(
+      "profile-replace",
+      signed(
+        profileReplace(PRINCIPAL, { kind: "wallet", address: wallet }, 3, CID)
+      ),
+      ok("ProfileReplace")
+    ),
+    typedVector("profile-document", serialize(document), ok("ProfileDocument")),
+    typedVector(
+      "rating-rep",
+      signed(
+        ratingSet(
+          PRINCIPAL,
+          { kind: "wallet", address: wallet },
+          {
+            matter: "REP",
+            target: TARGET,
+            category: "Art",
+            value: 500n,
+            priorVersion: 2,
+          }
+        )
+      ),
+      ok("RatingSet.rep")
+    ),
+    typedVector(
+      "rating-nic-negative",
+      signed(
+        ratingSet(
+          PRINCIPAL,
+          { kind: "wallet", address: wallet },
+          {
+            matter: "NIC",
+            target: TARGET,
+            category: null,
+            value: -250n,
+            priorVersion: 0,
+          }
+        )
+      ),
+      ok("RatingSet.nic")
+    ),
+    typedVector(
+      "rating-wave-rep",
+      signed(
+        waveRatingSet(
+          PRINCIPAL,
+          { kind: "wallet", address: wallet },
+          {
+            waveId: WAVE,
+            category: "Memes",
+            value: 10n,
+            priorVersion: 0,
+          }
+        )
+      ),
+      ok("RatingSet.waveRep")
+    ),
+    typedVector(
+      "rating-wave-rep-uncategorised",
+      signed(
+        waveRatingSet(
+          PRINCIPAL,
+          { kind: "wallet", address: wallet },
+          {
+            waveId: WAVE,
+            category: "",
+            value: 10n,
+            priorVersion: 1,
+          }
+        )
+      ),
+      ok("RatingSet.waveRepNoCategory")
+    ),
+    typedVector("capability-grant", signed(grant()), ok("CapabilityGrant")),
+    typedVector(
+      "capability-grant-identity-ops",
+      signed(grant({ ops: [0x0102, 0x0701] })),
+      ok("CapabilityGrant")
+    ),
+    typedVector(
+      "capability-revoke",
+      signed(capabilityRevoke(PRINCIPAL, wallet, GRANT, 1)),
+      ok("CapabilityRevoke")
+    ),
+    typedVector(
+      "vote-set",
+      signed(
+        voteSet(
+          PRINCIPAL,
+          { kind: "wallet", address: wallet },
+          {
+            decisionId: DECISION,
+            expectedConfigVersion: 36,
+            entryId: ENTRY,
+            amount: 1_000n,
+            priorVoteVersion: 0,
+            budgetScope: 1,
+          }
+        )
+      ),
+      ok("VoteSet")
+    ),
+    typedVector(
+      "poll-ballot-set",
+      signed(
+        pollBallotSet(
+          PRINCIPAL,
+          { kind: "wallet", address: wallet },
+          {
+            pollId: POLL,
+            selection: 0b101,
+            priorVersion: 0,
+            wallet: OTHER_WALLET,
+          }
+        )
+      ),
+      ok("PollBallotSet")
+    ),
+    typedVector(
+      "submission-create",
+      signed(
+        submissionCreate(
+          PRINCIPAL,
+          { kind: "wallet", address: wallet },
+          {
+            decisionId: DECISION,
+            expectedConfigVersion: 36,
+            manifestHash: MANIFEST,
+            contentCid: CID,
+          }
+        )
+      ),
+      ok("SubmissionCreate")
+    ),
+    typedVector(
+      "submission-withdraw",
+      signed(
+        submissionWithdraw(
+          PRINCIPAL,
+          { kind: "wallet", address: wallet },
+          {
+            entryId: ENTRY,
+            expectedVersion: 1,
+          }
+        )
+      ),
+      ok("SubmissionWithdraw")
+    ),
+    {
+      name: "fee-drip",
+      method: "personal_sign",
+      params: [stringToHex(drip), NETWORK_VECTOR_WALLET],
+      expect: ok("networkDrip"),
+    },
+    // Refused on both sides.
+    typedVector(
+      "balance-transfer",
+      signed(fundIdentity(wallet, PRINCIPAL, CURRENCY, 1_000n), created),
+      refused("unknown-typed-data")
+    ),
+    typedVector(
+      "identity-join",
+      signed(identityJoin(PRINCIPAL, wallet, OTHER_WALLET)),
+      refused("unknown-typed-data")
+    ),
+    typedVector(
+      "delegation-set",
+      signed(
+        delegationSet(
+          PRINCIPAL,
+          wallet,
+          {
+            collection: OTHER_WALLET,
+            delegate: OTHER_WALLET,
+            useCase: 1,
+            tokenId: null,
+          },
+          0n
+        )
+      ),
+      refused("unknown-typed-data")
+    ),
+    typedVector(
+      "other-network",
+      signed(handleClaim(PRINCIPAL, wallet, "newhandle", ""), {
+        networkId: OTHER_NETWORK_ID,
+      }),
+      refused("unknown-typed-data")
+    ),
+    typedVector(
+      "session-key-header",
+      signed(handleClaim(PRINCIPAL, wallet, "newhandle", ""), {
+        keyType: 2,
+        keyId: SESSION_KEY_ID,
+      }),
+      refused("wrong-wallet")
+    ),
+    typedVector(
+      "other-wallet-key",
+      signed(handleClaim(PRINCIPAL, wallet, "newhandle", ""), {
+        keyId: walletWord(OTHER_WALLET),
+      }),
+      refused("wrong-wallet")
+    ),
+    typedVector(
+      "tip",
+      signed(handleClaim(PRINCIPAL, wallet, "newhandle", ""), { tipPerRU: 1n }),
+      refused("network-rule")
+    ),
+    typedVector(
+      "fee-above-cap",
+      signed(handleClaim(PRINCIPAL, wallet, "newhandle", ""), {
+        maxFee: 10n * 10n ** 18n + 1n,
+      }),
+      refused("network-rule")
+    ),
+    typedVector(
+      "fee-at-cap",
+      signed(handleClaim(PRINCIPAL, wallet, "newhandle", ""), {
+        maxFee: 10n * 10n ** 18n,
+      }),
+      ok("HandleClaim.first")
+    ),
+    typedVector(
+      "sponsored-fee",
+      signed(handleClaim(PRINCIPAL, wallet, "newhandle", ""), {
+        feeMode: 2,
+        sponsorRef: TARGET,
+      }),
+      refused("network-rule")
+    ),
+    typedVector(
+      "window-too-long",
+      signed(handleClaim(PRINCIPAL, wallet, "newhandle", ""), {
+        expiresAt: NOT_BEFORE + 86_400_001n,
+      }),
+      refused("network-rule")
+    ),
+    typedVector(
+      "expired-header",
+      signed(handleClaim(PRINCIPAL, wallet, "newhandle", ""), {
+        notBefore: NOT_BEFORE - 3_600_000n,
+        expiresAt: NOT_BEFORE,
+      }),
+      refused("network-rule"),
+      ok("HandleClaim.first")
+    ),
+    typedVector(
+      "create-with-principal",
+      signed(identityCreate(wallet, "punk6529", null)),
+      refused("network-rule")
+    ),
+    typedVector(
+      "bad-handle",
+      signed(handleClaim(PRINCIPAL, wallet, "Not A Handle", "")),
+      refused("network-rule")
+    ),
+    typedVector(
+      "category-id-mismatch",
+      signed(
+        ratingSet(
+          PRINCIPAL,
+          { kind: "wallet", address: wallet },
+          {
+            matter: "REP",
+            target: TARGET,
+            category: "Art",
+            value: 5n,
+            priorVersion: 0,
+          }
+        ),
+        { body: (body) => ({ ...body, category: repCategoryId("Music") }) }
+      ),
+      refused("network-rule")
+    ),
+    typedVector(
+      "rate-self",
+      signed(
+        ratingSet(
+          PRINCIPAL,
+          { kind: "wallet", address: wallet },
+          {
+            matter: "NIC",
+            target: PRINCIPAL,
+            category: null,
+            value: 5n,
+            priorVersion: 0,
+          }
+        )
+      ),
+      refused("network-rule")
+    ),
+    typedVector(
+      "grant-transfer-op",
+      signed(grant({ ops: [0x0102, 0x0901] })),
+      refused("network-rule")
+    ),
+    typedVector(
+      "grant-fee-budget-above-cap",
+      signed(grant({ feeBudget: 100n * 10n ** 18n + 1n })),
+      refused("network-rule")
+    ),
+    typedVector(
+      "grant-too-long",
+      signed(grant({ expiresAtMs: Number(EXPIRES_AT) + 31 * DAY_MS + 1 })),
+      refused("network-rule")
+    ),
+    typedVector(
+      "grant-other-key",
+      signed(grant(), {
+        body: (body) => ({ ...body, grantee: `0x${"77".repeat(32)}` }),
+      }),
+      refused("network-rule")
+    ),
+    typedVector(
+      "vote-extra-field",
+      signed(
+        voteSet(
+          PRINCIPAL,
+          { kind: "wallet", address: wallet },
+          {
+            decisionId: DECISION,
+            expectedConfigVersion: 36,
+            entryId: ENTRY,
+            amount: 1n,
+            priorVoteVersion: 0,
+            budgetScope: 1,
+          }
+        ),
+        { body: (body) => ({ ...body, note: "hidden" }) }
+      ),
+      refused("network-rule"),
+      refused("unhashable-typed-data")
+    ),
+    typedVector(
+      "poll-no-option",
+      signed(
+        pollBallotSet(
+          PRINCIPAL,
+          { kind: "wallet", address: wallet },
+          {
+            pollId: POLL,
+            selection: 1,
+            priorVersion: 0,
+            wallet: OTHER_WALLET,
+          }
+        ),
+        { body: (body) => ({ ...body, selection: "0" }) }
+      ),
+      refused("network-rule")
+    ),
+    // Grant rules.
+    ...grantRefusals(),
+    // Header rules.
+    ...headerRefusals(),
+    // Domain rules.
+    typedVector(
+      "domain-with-chain-id",
+      signed(handleClaim(PRINCIPAL, wallet, "newhandle", ""), {
+        domain: (domain) => ({ ...domain, chainId: 1 }),
+      }),
+      refused("unknown-typed-data")
+    ),
+    typedVector(
+      "domain-with-verifying-contract",
+      signed(handleClaim(PRINCIPAL, wallet, "newhandle", ""), {
+        domain: (domain) => ({ ...domain, verifyingContract: OTHER_WALLET }),
+      }),
+      refused("unknown-typed-data")
+    ),
+    typedVector(
+      "domain-upper-case-salt",
+      signed(handleClaim(PRINCIPAL, wallet, "newhandle", ""), {
+        domain: (domain) => ({
+          ...domain,
+          salt: `0x${NETWORK_VECTOR_ID.slice(2).toUpperCase()}`,
+        }),
+      }),
+      refused("unknown-typed-data")
+    ),
+    typedVector(
+      "domain-type-mismatch",
+      signed(handleClaim(PRINCIPAL, wallet, "newhandle", ""), {
+        domainType: [
+          { name: "name", type: "string" },
+          { name: "salt", type: "bytes32" },
+        ],
+      }),
+      refused("unknown-typed-data"),
+      refused("unhashable-typed-data")
+    ),
+    // Body rules.
+    ...bodyRefusals(),
+    {
+      name: "fee-drip-other-wallet",
+      method: "personal_sign",
+      params: [stringToHex(dripMessage(OTHER_WALLET)), NETWORK_VECTOR_WALLET],
+      expect: refused("unknown-message"),
+    },
+    {
+      name: "fee-drip-checksummed",
+      method: "personal_sign",
+      params: [
+        stringToHex(
+          `${drip.slice(0, drip.lastIndexOf(" ") + 1)}${NETWORK_VECTOR_WALLET}`
+        ),
+        NETWORK_VECTOR_WALLET,
+      ],
+      expect: refused("unknown-message"),
+    },
+  ];
+}

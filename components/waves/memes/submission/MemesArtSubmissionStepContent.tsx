@@ -12,6 +12,7 @@ import type { SubmissionPhase } from "./ui/SubmissionProgress";
 import { getResubmissionMediaTypeInfo } from "./utils/resubmissionMediaType";
 import type { ArtworkSubmissionForm } from "./hooks/useArtworkSubmissionForm";
 import type { MemesSubmissionIdentity } from "./hooks/useMemesSubmissionIdentity";
+import type { SubmissionSigningOutcome } from "./utils/submissionSigningOutcome";
 
 interface MemesArtSubmissionStepContentProps {
   readonly restoreUploads?: boolean | undefined;
@@ -23,6 +24,7 @@ interface MemesArtSubmissionStepContentProps {
   readonly submissionPhase: SubmissionPhase;
   readonly uploadProgress: number;
   readonly submissionError?: string | undefined;
+  readonly signingOutcome?: SubmissionSigningOutcome | undefined;
   readonly submitLabel: string;
   readonly identity: MemesSubmissionIdentity;
   readonly onClose: () => void;
@@ -47,6 +49,7 @@ export function MemesArtSubmissionStepContent({
   submissionPhase,
   uploadProgress,
   submissionError,
+  signingOutcome = null,
   submitLabel,
   identity,
   onClose,
@@ -178,6 +181,7 @@ export function MemesArtSubmissionStepContent({
             onSubmit={onSubmitClick}
             identity={identity}
             isSubmitting={isSubmitting}
+            signingOutcome={signingOutcome}
             submissionPhase={submissionPhase}
             uploadProgress={uploadProgress}
             submitLabel={submitLabel}
@@ -219,6 +223,7 @@ export function MemesArtSubmissionStepContent({
           onSubmit={onSubmitClick}
           identity={identity}
           isSubmitting={isSubmitting}
+          signingOutcome={signingOutcome}
           submissionPhase={submissionPhase}
           uploadProgress={uploadProgress}
           submitLabel={submitLabel}
