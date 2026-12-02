@@ -296,6 +296,59 @@ describe("group member preview", () => {
     });
   });
 
+  it.each([
+    [ApiGroupTdhInclusionStrategy.Both, "TDH + xTDH", "125"],
+    [ApiGroupTdhInclusionStrategy.Tdh, "TDH", "100"],
+    [ApiGroupTdhInclusionStrategy.Xtdh, "xTDH", "25"],
+  ])(
+    "shows each member's TDH figure the group filters on (%s)",
+    async (strategy, label, value) => {
+      renderWithQueryClient(
+        <GroupMembersPreviewDialog
+          target={{
+            kind: "saved",
+            group: {
+              ...group,
+              group: {
+                ...group.group,
+                tdh: { ...group.group.tdh, inclusion_strategy: strategy },
+              },
+            },
+          }}
+          roleLabel="Who can vote"
+          onClose={jest.fn()}
+        />
+      );
+      const dialog = screen.getByRole("dialog", { name: "Who can vote" });
+      expect(await within(dialog).findByText("alpha")).toBeInTheDocument();
+      const list = within(dialog).getByRole("list", {
+        name: "Current group members",
+      });
+      // The label is written as it is (no forced capitals: "xTDH").
+      const metric = within(list).getByText(label, { exact: true });
+      expect(metric.previousSibling).toHaveTextContent(value);
+    }
+  );
+
+  it("falls back to TDH + xTDH when a saved group's criteria can't be read", async () => {
+    renderWithQueryClient(
+      <GroupMembersPreviewDialog
+        target={{
+          kind: "saved",
+          group: { ...group, group: undefined } as unknown as ApiGroupFull,
+        }}
+        roleLabel="Who can vote"
+        onClose={jest.fn()}
+      />
+    );
+    const list = await screen.findByRole("list", {
+      name: "Current group members",
+    });
+    expect(
+      within(list).getByText("TDH + xTDH", { exact: true })
+    ).toBeInTheDocument();
+  });
+
   it("previews a draft through the read-only draft endpoint", async () => {
     renderWithQueryClient(
       <GroupMembersPreviewDialog
