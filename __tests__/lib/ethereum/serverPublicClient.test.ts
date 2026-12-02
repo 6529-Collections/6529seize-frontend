@@ -269,6 +269,8 @@ describe("server-side viem clients", () => {
   ];
   const BROWSER_CLIENT = "lib/provenance-governance/browserClient.ts";
   const MUSEUM_BROWSER_CLIENT = "lib/museum/onchain/browserClient.ts";
+  // The 6529 Stream Sepolia test pages read Sepolia from the visitor's browser.
+  const STREAM_BROWSER_CLIENT = "lib/stream/client.ts";
   const VENDORED_CLIENT = "lib/provenance-core/client.ts";
   const VENDORED_BARREL = "lib/provenance-core/index.ts";
   const FACTORY_FILE = "lib/ethereum/serverPublicClient.ts";
@@ -291,6 +293,7 @@ describe("server-side viem clients", () => {
         file !== FACTORY_FILE &&
         file !== VENDORED_CLIENT &&
         file !== MUSEUM_BROWSER_CLIENT &&
+        file !== STREAM_BROWSER_CLIENT &&
         /\bcreatePublicClient\s*\(|\.getEnsAvatar\s*\(/.test(
           fs.readFileSync(path.join(projectRoot, file), "utf8")
         )
@@ -307,6 +310,9 @@ describe("server-side viem clients", () => {
     expect(browserSource).toMatch(/^import ["']client-only["'];/u);
     expect(
       fs.readFileSync(path.join(projectRoot, MUSEUM_BROWSER_CLIENT), "utf8")
+    ).toMatch(/^import ["']client-only["'];/u);
+    expect(
+      fs.readFileSync(path.join(projectRoot, STREAM_BROWSER_CLIENT), "utf8")
     ).toMatch(/^import ["']client-only["'];/u);
     const offenders: string[] = [];
     for (const file of SERVER_SOURCE_ROOTS.flatMap(listSourceFiles)) {

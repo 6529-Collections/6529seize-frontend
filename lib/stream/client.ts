@@ -1,3 +1,4 @@
+import "client-only";
 import { createPublicClient, fallback, http, type PublicClient } from "viem";
 import { sepolia } from "viem/chains";
 
