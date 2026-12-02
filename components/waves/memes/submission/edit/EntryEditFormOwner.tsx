@@ -28,6 +28,7 @@ export function EntryEditFormOwner({
       {children}
       {target && (
         <MemesArtSubmissionModal
+          key={target.drop.id}
           isOpen
           wave={
             competition

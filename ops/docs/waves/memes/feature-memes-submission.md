@@ -130,13 +130,16 @@ reached), select the header restriction control to see the reason, then use
   signature. `What to expect` describes that request: a 6529 message with the
   action `ENTRY_CREATE`, this entry's ID and your wallet address. It moves no
   funds and costs no gas.
-- The button says what is happening: `Checking…`, `Waiting for Your
-  Wallet…`, `Saving…`, then `Saved`. If you decline the signature, the form
+- The button says what is happening: `Checking…`, `Check Your Wallet…`,
+  `Saving…`, then `Saved`. If you decline the signature, the form
   says `Signature declined. Nothing was saved.`
 - If a save doesn't go through, the reason stays in the form until you try
   again. When a new try can't help (the window closed, the entry is no longer
-  active, the decision closed or the artwork is locked), `Save Changes`
-  becomes a disabled `Editing Closed`. An unexpected failure says
+  active, or the decision closed or isn't taking entries), `Save Changes`
+  becomes a disabled `Editing Closed`. If collaborators have accepted the
+  artwork, its title, description, artwork and artist can't change: undo those
+  changes and save again, or resubmit. A refusal says `Your changes weren't
+  saved. Check the form and try again.`, and an unexpected failure says
   `Your changes may not have been saved. Select Save Changes to try again.`
 - The edit replaces the submission in place. It stays in the same wave and
   decision, and keeps its place in the submission order. In the wave's drop
@@ -150,8 +153,8 @@ reached), select the header restriction control to see the reason, then use
   version. The dialog also says your wallet asks you to sign next, at no gas
   cost. `Keep Editing` returns to the form without saving.
 - An edit also clears the submission's reactions, curations and bookmarks, and
-  removes other people's subscriptions to it. You stay subscribed to your own
-  submission. Mentions and collaborator invitations stay, and only people
+  removes other people's subscriptions to it. You are subscribed to your own
+  submission again, even if you had unsubscribed. Mentions and collaborator invitations stay, and only people
   newly mentioned by the edit are notified.
 - After 15 minutes the edit is refused and the submission is not changed. Use
   `Resubmit` to post a new version instead. If the window closes while the

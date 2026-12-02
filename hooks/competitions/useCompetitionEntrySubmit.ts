@@ -7,7 +7,7 @@ import type { ApiCreateDropRequest } from "@/generated/models/ApiCreateDropReque
 import type { ApiCreateCompetitionEntryRequest } from "@/generated/models/ApiCreateCompetitionEntryRequest";
 import { useCompetitionSignatureFor } from "./useCompetitionSignature";
 import { useCompetitionViewer } from "./useCompetitionQueries";
-import { invalidateEditedDrop, refreshEditedDrop } from "./refreshEditedDrop";
+import { refreshEditedDrop, refreshUnreadableEdit } from "./refreshEditedDrop";
 import {
   createCompetitionEntry,
   invalidateCompetition,
@@ -136,7 +136,7 @@ export function useCompetitionEntrySubmit(competition: ApiCompetition | null) {
         if (!target) return;
         await Promise.all([
           invalidateCompetition(client, identity),
-          invalidateEditedDrop(client, identity.waveId, target),
+          refreshUnreadableEdit(client, identity.waveId, target),
         ]);
       });
       pending.current = null;

@@ -44,6 +44,8 @@ jest.mock("@/services/api/common-api", () => ({
   commonApiPost: jest.fn(),
   getStructuredApiErrorCode: jest.requireActual("@/services/api/common-api")
     .getStructuredApiErrorCode,
+  getStructuredApiErrorStatus: jest.requireActual("@/services/api/common-api")
+    .getStructuredApiErrorStatus,
 }));
 const mockChainEntrySubmit = jest.fn();
 let mockChainEntriesActive = false;
@@ -676,6 +678,25 @@ describe("editing an entry", () => {
     );
     expect(result.current.submissionErrorCode).toBe("SIGNATURE_DECLINED");
     expect(setToast).not.toHaveBeenCalled();
+  });
+
+  it("says nothing was saved for a refusal without a known code", async () => {
+    mockNativeEntry.mockRejectedValue({
+      status: 400,
+      response: { body: JSON.stringify({ error: "Bad media" }) },
+    });
+    const { result } = setupHook();
+    await act(async () => {
+      await result.current.submitArtwork(
+        { ...submissionData, editTarget },
+        "0xabc",
+        false,
+        submitOptions
+      );
+    });
+    expect(result.current.submissionError).toBe(
+      "Your changes weren't saved. Check the form and try again."
+    );
   });
 
   it("shows no server text for an unexpected failure", async () => {

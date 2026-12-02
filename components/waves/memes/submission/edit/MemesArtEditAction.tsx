@@ -177,11 +177,15 @@ function EditTrigger({
   }
 
   if (variant === "compact") {
+    const shortTimeLeft = formatEntryEditShortTimeLeft(locale, minutesLeft);
     return (
       <button
         type="button"
         onClick={onOpen}
-        aria-label={label}
+        // The name holds the visible text (WCAG 2.5.3).
+        aria-label={t(locale, "memes.entryEdit.actionLabel", {
+          timeLeft: shortTimeLeft,
+        })}
         className="tw-inline-flex tw-min-h-11 tw-items-center tw-gap-x-1.5 tw-rounded-lg tw-border tw-border-solid tw-border-iron-700 tw-bg-iron-900 tw-px-3 tw-text-xs tw-font-semibold tw-text-iron-200 tw-transition-colors focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400 desktop-hover:hover:tw-border-iron-600 desktop-hover:hover:tw-text-iron-50 md:tw-min-h-8"
       >
         <PencilSquareIcon
@@ -193,7 +197,7 @@ function EditTrigger({
           ·
         </span>
         <span className="tw-whitespace-nowrap tw-font-medium tw-text-iron-400">
-          {formatEntryEditShortTimeLeft(locale, minutesLeft)}
+          {shortTimeLeft}
         </span>
       </button>
     );

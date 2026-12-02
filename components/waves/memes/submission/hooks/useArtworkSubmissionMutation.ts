@@ -16,6 +16,7 @@ import type { ApiDropMedia } from "@/generated/models/ApiDropMedia";
 import { ApiMediaUploadPurpose } from "@/generated/models/ApiMediaUploadPurpose";
 import { getToastErrorDetails } from "@/helpers/toast.helpers";
 import { getStructuredApiErrorCode } from "@/services/api/common-api";
+import { isRejectedCompetitionCommand } from "@/helpers/competition.helpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import { isUserRejectedSigningError } from "@/helpers/wallet-error.helpers";
@@ -145,12 +146,13 @@ function getEditFailure(
       message: t(locale, "memes.entryEdit.signatureDeclined"),
       code: SIGNATURE_DECLINED,
     };
+  // A refusal (4xx) saved nothing; anything else might have.
+  const fallback = isRejectedCompetitionCommand(error)
+    ? "memes.entryEdit.error.saveRejected"
+    : "memes.entryEdit.error.saveUnknown";
   return {
     phase: "error",
-    message: t(
-      locale,
-      getEntryEditErrorMessageKey(error) ?? "memes.entryEdit.error.saveUnknown"
-    ),
+    message: t(locale, getEntryEditErrorMessageKey(error) ?? fallback),
     code: getStructuredApiErrorCode(error) ?? null,
   };
 }
@@ -163,7 +165,8 @@ function getEditFailure(
 function getSubmitFailure(
   locale: ReturnType<typeof useBrowserLocale>,
   error: unknown,
-  isEdit: boolean
+  isEdit: boolean,
+  identityChangedMessage: string
 ): {
   readonly phase: SubmissionPhase;
   readonly message: string | undefined;
@@ -171,7 +174,10 @@ function getSubmitFailure(
 } {
   const walletChanged =
     error instanceof Error && error.message === ACTIVE_WALLET_CHANGED_ERROR;
-  if (isEdit && !walletChanged) return getEditFailure(locale, error);
+  // The form shows the localized wallet change, not the internal error.
+  if (walletChanged)
+    return { phase: "error", message: identityChangedMessage, code: null };
+  if (isEdit) return getEditFailure(locale, error);
   if (isUserRejectedSigningError(error))
     return { phase: "idle", message: undefined, code: null };
   const message =
@@ -441,7 +447,11 @@ function useArtworkSubmissionPost(
       }
       console.error("Submission error:", error);
       if (error.message === ACTIVE_WALLET_CHANGED_ERROR) {
-        updatePhase("error", variables.callbacks, error.message);
+        updatePhase(
+          "error",
+          variables.callbacks,
+          variables.identityChangedMessage
+        );
         setToast({ message: variables.identityChangedMessage, type: "error" });
         return;
       }
@@ -724,7 +734,12 @@ export function useArtworkSubmissionMutation(
 
       return result;
     } catch (error) {
-      const failure = getSubmitFailure(locale, error, Boolean(data.editTarget));
+      const failure = getSubmitFailure(
+        locale,
+        error,
+        Boolean(data.editTarget),
+        options.identityChangedMessage
+      );
       updatePhase(
         failure.phase,
         { onPhaseChange: options.onPhaseChange },

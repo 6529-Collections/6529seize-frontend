@@ -147,20 +147,35 @@ jest.mock("@/components/waves/approval/WaveApprovalStatusBar", () => ({
 jest.mock(
   "@/components/waves/leaderboard/drops/DefaultWaveLeaderboardDrop",
   () => ({
-    DefaultWaveLeaderboardDrop: ({
+    DefaultWaveLeaderboardDrop: function MockCard({
       drop,
+      wave,
       winningThreshold,
       winningThresholdMinDurationMs,
     }: {
       drop: { rank: number };
+      wave: unknown;
       winningThreshold: number | null;
       winningThresholdMinDurationMs: number;
-    }) => (
-      <div>
-        Rich card {winningThreshold ?? "rank"} {winningThresholdMinDurationMs}
-        <span>Displayed rank {drop.rank}</span>
-      </div>
-    ),
+    }) {
+      // As the card's Edit does: open the form in the surrounding owner.
+      const owner = jest
+        .requireActual(
+          "@/components/waves/memes/submission/edit/entryEditFormOwnerContext"
+        )
+        .useEntryEditFormOwner();
+      return (
+        <div>
+          Rich card {winningThreshold ?? "rank"} {winningThresholdMinDurationMs}
+          <span>Displayed rank {drop.rank}</span>
+          {owner && (
+            <button type="button" onClick={() => owner({ drop, wave })}>
+              Edit entry
+            </button>
+          )}
+        </div>
+      );
+    },
   })
 );
 jest.mock(
@@ -250,8 +265,17 @@ jest.mock("@/components/waves/leaderboard/leaderboardRendererRegistry", () => ({
 jest.mock(
   "@/components/waves/leaderboard/gallery/WaveLeaderboardGalleryItem",
   () => ({
-    WaveLeaderboardGalleryItem: ({ drop }: { drop: { rank: number } }) => (
-      <div>Displayed rank {drop.rank}</div>
+    WaveLeaderboardGalleryItem: ({
+      drop,
+      wave,
+    }: {
+      drop: { rank: number };
+      wave?: unknown;
+    }) => (
+      <div>
+        Displayed rank {drop.rank}
+        {wave ? <span>Grid card can edit</span> : null}
+      </div>
     ),
   })
 );
@@ -346,4 +370,51 @@ it("preserves a recorded winner rank in projected view", () => {
   render(<CompetitionLeaderboard />);
   fireEvent.click(screen.getByRole("button", { name: "Projected Vote" }));
   expect(screen.getByText("Displayed rank 30")).toBeVisible();
+});
+
+let mockEditFormMounts = 0;
+jest.mock("@/components/waves/memes/LazyMemesArtSubmissionModal", () => {
+  const { useEffect, useState } = jest.requireActual("react");
+  function MockEditForm() {
+    const [saved, setSaved] = useState(false);
+    useEffect(() => {
+      mockEditFormMounts += 1;
+    }, []);
+    return (
+      <div role="dialog" aria-label="Edit form">
+        {saved ? "Saved" : "Editing"}
+        <button type="button" onClick={() => setSaved(true)}>
+          Save edit
+        </button>
+      </div>
+    );
+  }
+  return { __esModule: true, default: MockEditForm };
+});
+
+it("keeps an open edit form when the save moves its entry out of its row", () => {
+  mockEditFormMounts = 0;
+  mockPages = [
+    [
+      { entry_id: "edited", drop_id: "drop" },
+      { entry_id: "other", drop_id: "drop" },
+    ],
+  ];
+  const { rerender } = render(<CompetitionLeaderboard />);
+  fireEvent.click(screen.getAllByRole("button", { name: "Edit entry" })[0]!);
+  fireEvent.click(screen.getByRole("button", { name: "Save edit" }));
+  // The save reset the votes: the edited entry drops out of the loaded rows.
+  mockPages = [[{ entry_id: "other", drop_id: "drop" }]];
+  rerender(<CompetitionLeaderboard />);
+  expect(screen.getByRole("dialog", { name: "Edit form" })).toHaveTextContent(
+    "Saved"
+  );
+  expect(mockEditFormMounts).toBe(1);
+});
+
+it("gives Main Stage grid cards the wave their Edit needs", () => {
+  mockCapabilities = ["MAIN_STAGE"];
+  localStorage.setItem("competitionViewMode_wave_comp", JSON.stringify("grid"));
+  render(<CompetitionLeaderboard />);
+  expect(screen.getByText("Grid card can edit")).toBeInTheDocument();
 });
