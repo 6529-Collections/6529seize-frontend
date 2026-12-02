@@ -75,9 +75,10 @@ export function MemeLabYourTransactionsTable({
               <LatestActivityRow
                 tr={{
                   ...transaction,
+                  // The transaction endpoint returns on-chain wallet addresses.
                   from_address: transaction.from_address as `0x${string}`,
-                  from_display: transaction.from_display ?? undefined,
                   to_address: transaction.to_address as `0x${string}`,
+                  from_display: transaction.from_display ?? undefined,
                   to_display: transaction.to_display ?? undefined,
                 }}
                 key={`${transaction.from_address}-${transaction.to_address}-${transaction.transaction}-${transaction.token_id}`}

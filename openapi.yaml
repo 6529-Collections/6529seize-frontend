@@ -22516,7 +22516,9 @@ paths:
               schema:
                 $ref: "#/components/schemas/ApiTransactionPage"
         "400":
-          description: The wallet or id parameter was repeated or structured.
+          description: >-
+            Each wallet or id parameter must be a single query value. Use
+            commas to pass multiple wallets or card IDs.
           content:
             application/json:
               schema:
