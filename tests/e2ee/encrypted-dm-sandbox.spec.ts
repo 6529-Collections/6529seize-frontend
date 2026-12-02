@@ -699,28 +699,32 @@ test.describe("Encrypted DMs @medium @local-only @e2ee", () => {
     await startChat(alice, ["bob"]);
     const topBar = await expectPhoneChatHeader(alice.page, "bob");
     await topBar.getByRole("button", { name: "bob", exact: true }).tap();
-    const info = alice.page.getByRole("dialog", { name: "Chat info" });
-    const sheet = info.locator("[data-e2ee-phone-sheet]");
+    const sheet = alice.page
+      .getByRole("dialog", { name: "Chat info" })
+      .locator("[data-e2ee-phone-sheet]");
     await expect(
-      info.getByRole("heading", { name: "Chat info" })
+      sheet.getByRole("heading", { name: "Chat info" })
     ).toBeVisible();
     await expect
       .poll(() =>
         sheet.evaluate((panel) => {
           const { top, bottom, width } = panel.getBoundingClientRect();
-          return (
-            top >= 7 &&
-            top < window.innerHeight * 0.12 &&
-            Math.abs(bottom - window.innerHeight) < 1 &&
-            Math.abs(width - window.innerWidth) < 1
-          );
+          const body = panel.querySelector("[data-keyboard-scroll-container]");
+          return {
+            belowToolbar: top >= 7 && top < window.innerHeight * 0.12,
+            fullWidth: Math.abs(width - window.innerWidth) < 1,
+            reachesBottom: Math.abs(bottom - window.innerHeight) < 1,
+            scrollsInternally:
+              body !== null && getComputedStyle(body).overflowY === "auto",
+          };
         })
       )
-      .toBe(true);
-    await expect(sheet.locator("[data-keyboard-scroll-container]")).toHaveCSS(
-      "overflow-y",
-      "auto"
-    );
+      .toEqual({
+        belowToolbar: true,
+        fullWidth: true,
+        reachesBottom: true,
+        scrollsInternally: true,
+      });
     await closeChatInfo(alice.page);
     const outgoing = "An encrypted greeting before the gesture";
     const incoming = "An encrypted message for a touch reply";
