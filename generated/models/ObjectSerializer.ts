@@ -730,6 +730,10 @@ export * from '../models/ApiNextgenWalletProof';
 export * from '../models/ApiNft';
 export * from '../models/ApiNftActivityEvent';
 export * from '../models/ApiNftActivityPage';
+export * from '../models/ApiNftHistoryChange';
+export * from '../models/ApiNftHistoryDescription';
+export * from '../models/ApiNftHistoryEntry';
+export * from '../models/ApiNftHistoryPage';
 export * from '../models/ApiNftLinkData';
 export * from '../models/ApiNftLinkMediaPreview';
 export * from '../models/ApiNftLinkResponse';
@@ -1848,6 +1852,10 @@ import { ApiNextgenWalletProof } from '../models/ApiNextgenWalletProof';
 import { ApiNft      , ApiNftTokenTypeEnum                               } from '../models/ApiNft';
 import { ApiNftActivityEvent , ApiNftActivityEventKindEnum                   } from '../models/ApiNftActivityEvent';
 import { ApiNftActivityPage } from '../models/ApiNftActivityPage';
+import { ApiNftHistoryChange } from '../models/ApiNftHistoryChange';
+import { ApiNftHistoryDescription, ApiNftHistoryDescriptionEventEnum    } from '../models/ApiNftHistoryDescription';
+import { ApiNftHistoryEntry } from '../models/ApiNftHistoryEntry';
+import { ApiNftHistoryPage } from '../models/ApiNftHistoryPage';
 import { ApiNftLinkData } from '../models/ApiNftLinkData';
 import { ApiNftLinkMediaPreview, ApiNftLinkMediaPreviewStatusEnum          } from '../models/ApiNftLinkMediaPreview';
 import { ApiNftLinkResponse } from '../models/ApiNftLinkResponse';
@@ -2480,6 +2488,7 @@ let enumsMap: Set<string> = new Set<string>([
     "ApiNextgenTdhPageNextEnum",
     "ApiNftTokenTypeEnum",
     "ApiNftActivityEventKindEnum",
+    "ApiNftHistoryDescriptionEventEnum",
     "ApiNftLinkMediaPreviewStatusEnum",
     "ApiNotificationCause",
     "ApiOgMetadataEntityType",
@@ -3259,6 +3268,10 @@ let typeMap: {[index: string]: any} = {
     "ApiNft": ApiNft,
     "ApiNftActivityEvent": ApiNftActivityEvent,
     "ApiNftActivityPage": ApiNftActivityPage,
+    "ApiNftHistoryChange": ApiNftHistoryChange,
+    "ApiNftHistoryDescription": ApiNftHistoryDescription,
+    "ApiNftHistoryEntry": ApiNftHistoryEntry,
+    "ApiNftHistoryPage": ApiNftHistoryPage,
     "ApiNftLinkData": ApiNftLinkData,
     "ApiNftLinkMediaPreview": ApiNftLinkMediaPreview,
     "ApiNftLinkResponse": ApiNftLinkResponse,
