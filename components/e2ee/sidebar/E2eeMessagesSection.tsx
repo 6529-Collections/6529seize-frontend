@@ -11,6 +11,7 @@ import {
   getMessagesBaseRoute,
 } from "@/helpers/navigation.helpers";
 import { useE2ee } from "@/hooks/e2ee/useE2ee";
+import { usePhoneMessagesLayout } from "@/hooks/usePhoneMessagesLayout";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import type { E2eeConversation } from "@/lib/e2ee/types";
@@ -37,6 +38,7 @@ interface SectionData {
   /** On Messages itself: chats opened here return here. */
   readonly onMessages: boolean;
   readonly hasList: boolean;
+  readonly needsSetup: boolean;
 }
 
 function CollapsedSection({ data }: { readonly data: SectionData }) {
@@ -70,16 +72,26 @@ function CollapsedSection({ data }: { readonly data: SectionData }) {
   );
 }
 
-function EntryLink({ data }: { readonly data: SectionData }) {
+function EntryLink({
+  data,
+  phone,
+}: {
+  readonly data: SectionData;
+  readonly phone: boolean;
+}) {
   const locale = useBrowserLocale();
   const stateClass = data.onEncryptedList
     ? "tw-bg-iron-900 tw-text-iron-50"
     : "tw-text-iron-300 desktop-hover:hover:tw-bg-iron-900/60";
+  const entryHint =
+    phone && data.onMessages && data.needsSetup
+      ? "e2ee.deviceStatus.enableEncryption"
+      : "e2ee.list.entryHint";
   return (
     <Link
       href={getEncryptedMessagesRoute()}
       aria-current={data.onEncryptedList ? "page" : undefined}
-      className={`tw-flex tw-items-center tw-gap-3 tw-rounded-lg tw-px-3 tw-py-2 tw-text-sm tw-no-underline tw-transition-colors focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400 ${stateClass}`}
+      className={`tw-flex tw-items-center tw-gap-3 ${phone ? "tw-min-h-[68px] tw-px-4 tw-py-2.5 tw-text-[15px]" : "tw-rounded-lg tw-px-3 tw-py-2 tw-text-sm"} tw-no-underline tw-transition-colors focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400 ${stateClass}`}
     >
       <span className="tw-flex tw-min-w-0 tw-flex-1 tw-flex-col">
         <span className="tw-font-semibold">
@@ -87,7 +99,7 @@ function EntryLink({ data }: { readonly data: SectionData }) {
         </span>
         {data.hasList ? null : (
           <span className="tw-text-xs tw-text-iron-500">
-            {t(locale, "e2ee.list.entryHint")}
+            {t(locale, entryHint)}
           </span>
         )}
       </span>
@@ -102,14 +114,16 @@ function EntryLink({ data }: { readonly data: SectionData }) {
 function ExpandedSection({
   data,
   variant,
+  phone,
 }: {
   readonly data: SectionData;
   readonly variant: "web" | "app";
+  readonly phone: boolean;
 }) {
   const locale = useBrowserLocale();
   const headingId = useId();
-  const padding = variant === "app" ? "tw-px-2" : "tw-px-4";
-  const inset = variant === "app" ? "" : "tw-px-1";
+  const padding = variant === "app" && !phone ? "tw-px-2" : "tw-px-4";
+  const inset = variant === "web" && !phone ? "tw-px-1" : "";
   return (
     <>
       <section aria-labelledby={headingId} className="tw-mb-3">
@@ -134,13 +148,14 @@ function ExpandedSection({
               selfProfileId={data.profileId}
               activeGroup={data.activeGroup}
               limit={SIDEBAR_LIMIT}
+              phone={phone}
               label={t(locale, "e2ee.list.label")}
               fromMessages={data.onMessages}
             />
           </div>
         ) : null}
         <div className={inset}>
-          <EntryLink data={data} />
+          <EntryLink data={data} phone={phone} />
         </div>
       </section>
       {/* Labels the existing plaintext DM list that follows this section. */}
@@ -168,6 +183,7 @@ export function E2eeMessagesSection({
   variant = "web",
 }: E2eeMessagesSectionProps) {
   const pathname = usePathname();
+  const phone = usePhoneMessagesLayout();
   const { status, conversations, profileId } = useE2ee();
 
   if (status === "disabled" || status === "proxy" || status === "unavailable") {
@@ -181,11 +197,20 @@ export function E2eeMessagesSection({
     onEncryptedList: pathname === getEncryptedMessagesRoute(),
     onMessages: pathname === getMessagesBaseRoute(false),
     hasList: status === "ready" && conversations.length > 0,
+    needsSetup:
+      status === "idle" ||
+      status === "needs-enrollment" ||
+      status === "enrolling" ||
+      status === "device-limit",
   };
 
   return collapsed ? (
     <CollapsedSection data={data} />
   ) : (
-    <ExpandedSection data={data} variant={variant} />
+    <ExpandedSection
+      data={data}
+      variant={variant}
+      phone={phone && (variant === "app" || data.onMessages)}
+    />
   );
 }

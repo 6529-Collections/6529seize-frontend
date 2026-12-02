@@ -21,3 +21,8 @@ export const getE2eeChatReturnRoute = (from: string | null): string =>
   from === FROM_MESSAGES
     ? getMessagesBaseRoute(false)
     : getEncryptedMessagesRoute();
+
+export const getE2eeChatBackLabel = (backHref: string) =>
+  backHref === getEncryptedMessagesRoute()
+    ? "e2ee.conversation.back"
+    : "e2ee.conversation.backToMessages";
