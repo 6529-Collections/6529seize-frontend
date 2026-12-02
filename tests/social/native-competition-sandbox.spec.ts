@@ -8550,7 +8550,7 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
     expect(sandbox.requests).toEqual([]);
   });
 
-  test("slides the full-height Guidelines editor up above Configuration", async ({
+  test("slides the full-height Guidelines editor up and down over Configuration", async ({
     page,
     baseURL,
   }, testInfo) => {
@@ -8626,15 +8626,20 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
       await opening.dispose();
     }
     await expect(configuration).toBeVisible();
-    const header = await editor
-      .getByTestId("mobile-dialog-header")
-      .boundingBox();
-    const label = await editor
-      .getByText("Chat guidelines", { exact: true })
-      .boundingBox();
-    expect(label!.y - header!.y - header!.height).toBeCloseTo(16, 0);
+    const gap = await editor.evaluate((dialog) => {
+      const header = dialog.querySelector(
+        '[data-testid="mobile-dialog-header"]'
+      );
+      const label = dialog.querySelector("textarea")?.labels?.[0];
+      if (!header || !label) throw new Error("Guidelines header or label missing");
+      return (
+        label.getBoundingClientRect().top -
+        header.getBoundingClientRect().bottom
+      );
+    });
+    expect(gap).toBeCloseTo(16, 0);
     await input.fill("A draft for this wave");
-    await editor.getByRole("button", { name: "Back", exact: true }).tap();
+    await editor.getByRole("button", { name: "Close", exact: true }).tap();
     const discard = page.getByRole("dialog", { name: "Discard changes?" });
     await expect(
       discard.getByRole("heading", { name: "Discard changes?" })
@@ -8644,11 +8649,98 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
     await expect(input).toHaveValue("A draft for this wave");
     await page.goBack();
     await expect(discard.getByRole("heading")).toBeVisible();
-    await discard
-      .getByRole("button", { name: "Discard changes", exact: true })
-      .tap();
-    await expect(editor).toHaveCount(0);
+    const retainedEditor = page.getByRole("dialog", {
+      name: "Edit guidelines",
+      exact: true,
+      includeHidden: true,
+    });
+    const leaving = await retainedEditor.getByTestId("mobile-dialog-header").evaluateHandle(
+      (header) => {
+        const positions: { x: number; y: number }[] = [];
+        let frame = 0;
+        const sample = () => {
+          if (header.isConnected) {
+            const { x, y } = header.getBoundingClientRect();
+            positions.push({ x, y });
+          }
+          frame = requestAnimationFrame(sample);
+        };
+        frame = requestAnimationFrame(sample);
+        return { positions, stop: () => cancelAnimationFrame(frame) };
+      }
+    );
+    try {
+      await discard
+        .getByRole("button", { name: "Discard changes", exact: true })
+        .tap();
+      await expect(retainedEditor).toHaveCount(0);
+      const positions = await leaving.evaluate((observer) => observer.positions);
+      expect(positions.length).toBeGreaterThan(1);
+      expect(Math.max(...positions.map(({ y }) => y))).toBeGreaterThan(30);
+      expect(Math.max(...positions.map(({ x }) => Math.abs(x)))).toBeLessThan(1);
+      await expect(configuration).toBeVisible();
+    } finally {
+      await leaving.evaluate((observer) => observer.stop());
+      await leaving.dispose();
+    }
     await expect(trigger).toBeFocused();
+  });
+
+  test("reopens the compact Slow Mode editor after discarding a draft", async ({
+    page,
+    baseURL,
+  }, testInfo) => {
+    test.skip(
+      testInfo.project.name !== "web-mobile-chromium",
+      "Phone sheet coverage."
+    );
+    await installSurfaceSimulation(page.context(), "capacitor-ios-sim", baseURL);
+    const sandbox = await installCompetitionApi(page, true);
+    await page.goto(`/waves/${WAVE}?tab=chat`);
+    const information = await openWaveInformation(page);
+    const configuration = information.getByRole("tab", {
+      name: "Configuration",
+      exact: true,
+    });
+    await configuration.tap();
+    const trigger = information.getByRole("button", {
+      name: "Edit slow mode",
+      exact: true,
+    });
+    const editor = page.getByRole("dialog", {
+      name: "Edit slow mode",
+      exact: true,
+    });
+    const value = editor.getByRole("spinbutton", { name: "Slow mode value" });
+    const close = editor.getByRole("button", { name: "Close", exact: true });
+
+    await trigger.tap();
+    await close.tap({ trial: true });
+    const header = await editor.getByTestId("mobile-dialog-header").boundingBox();
+    expect(header!.y).toBeGreaterThan(160);
+    const savedValue = await value.inputValue();
+    const draftValue = String(Number(savedValue) + 1);
+    await value.fill(draftValue);
+    await close.tap();
+    const discard = page.getByRole("dialog", { name: "Discard changes?" });
+    await discard.getByRole("button", { name: "Cancel", exact: true }).tap();
+    await expect(value).toHaveValue(draftValue);
+
+    await page.goBack();
+    await discard.getByRole("button", { name: "Discard changes" }).tap();
+    await expect(
+      page.getByRole("dialog", {
+        name: "Edit slow mode",
+        exact: true,
+        includeHidden: true,
+      })
+    ).toHaveCount(0);
+    await expect(trigger).toBeFocused();
+    await trigger.tap();
+    await expect(value).toHaveValue(savedValue);
+    await close.tap();
+    await expect(configuration).toHaveAttribute("aria-selected", "true");
+    expect(sandbox.requests).toEqual([]);
   });
 
   for (const surface of ["web", "ios", "android"] as const) {
@@ -8669,28 +8761,26 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
       const sandbox = await installCompetitionApi(page, true);
       await page.goto(`/waves/${WAVE}?tab=chat`);
       await openWaveInformation(page);
-      const sheet = page.getByRole("dialog");
       const parentTitle = "About Local Composer Sandbox Wave";
-      for (const editor of ["Edit wave name", "Edit Chat access"]) {
-        if (editor === "Edit Chat access")
-          await sheet
-            .getByRole("tab", { name: "Configuration", exact: true })
-            .click();
+      const sheet = page.getByRole("dialog", { name: parentTitle, exact: true });
+      const retainedParent = page.getByRole("dialog", {
+        name: parentTitle,
+        exact: true,
+        includeHidden: true,
+      });
+      const access = page.getByRole("dialog", {
+        name: "Edit Chat access",
+        exact: true,
+      });
+      const rename = page.getByRole("dialog", { name: "Rename wave", exact: true });
+      for (const { trigger, dialog, tab } of [
+        { trigger: "Edit wave name", dialog: rename, tab: "About" },
+        { trigger: "Edit Chat access", dialog: access, tab: "Configuration" },
+      ]) {
+        await sheet.getByRole("tab", { name: tab, exact: true }).click();
         for (const method of ["swipe", "button"] as const) {
-          await sheet
-            .getByRole("button", { name: editor, exact: true })
-            .click();
-          await expect(sheet).toHaveAccessibleName(
-            editor === "Edit wave name" ? "Rename wave" : editor
-          );
-          const retainedParent =
-            editor === "Edit Chat access"
-              ? page.getByRole("dialog", {
-                  name: parentTitle,
-                  exact: true,
-                  includeHidden: true,
-                })
-              : sheet;
+          await sheet.getByRole("button", { name: trigger, exact: true }).click();
+          await expect(dialog.getByTestId("mobile-dialog-header")).toBeVisible();
           const observer = await retainedParent.evaluateHandle(
             (dialog, title) => {
               const positions: number[] = [];
@@ -8719,24 +8809,23 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
             parentTitle
           );
           try {
-            if (method === "swipe") await swipeInformationBack(page, sheet);
+            if (method === "swipe" && dialog === rename)
+              await swipeVertically(page, dialog.getByTestId("mobile-dialog-header"), 150);
+            else if (method === "swipe")
+              await swipeInformationBack(page, dialog);
             else
-              await sheet
-                .getByRole("button", { name: "Back", exact: true })
+              await dialog
+                .getByRole("button", { name: dialog === rename ? "Close" : "Back", exact: true })
                 .click();
-            await expect(sheet).toHaveAccessibleName(parentTitle);
+            await expect(dialog).toHaveCount(0);
             const positions = await observer.evaluate((state) => state.read());
             expect(positions.length).toBeGreaterThan(5);
             expect(
               Math.max(...positions.map(Math.abs)),
-              `${editor} via ${method}: parent motion`
+              `${trigger} via ${method}: parent motion`
             ).toBeLessThanOrEqual(1);
-            await expect(
-              sheet.getByRole("tab", {
-                name: editor === "Edit wave name" ? "About" : "Configuration",
-                exact: true,
-              })
-            ).toHaveAttribute("aria-selected", "true");
+            await expect(sheet.getByRole("tab", { name: tab, exact: true }))
+              .toHaveAttribute("aria-selected", "true");
           } finally {
             await observer.evaluate((state) => state.stop());
             await observer.dispose();
@@ -8749,7 +8838,7 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
           exact: true,
         });
         await trigger.tap();
-        await expect(sheet).toHaveAccessibleName("Edit Chat access");
+        await expect(access).toBeVisible();
         await page.waitForFunction(() => {
           const runtime = globalThis as typeof globalThis & {
             __playwrightAppListeners?: string[];
@@ -8764,7 +8853,7 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
             })
           )
         );
-        await expect(sheet).toHaveAccessibleName(parentTitle);
+        await expect(access).toHaveCount(0);
         await expect(trigger).toBeFocused();
       }
       expect(sandbox.requests).toEqual([]);
@@ -18422,7 +18511,15 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
       await installCompetitionApi(page, true);
       await page.goto(`/waves/${WAVE}?tab=chat`);
       await openWaveInformation(page);
-      const sheet = page.getByRole("dialog");
+      const sheet = page.getByRole("dialog", {
+        name: "About Local Composer Sandbox Wave",
+        exact: true,
+      });
+      const editor = page.getByRole("dialog", {
+        name: "Rename wave",
+        exact: true,
+      });
+      const close = editor.getByRole("button", { name: "Close", exact: true });
       const trigger = sheet.getByRole("button", {
         name: "Edit wave name",
         exact: true,
@@ -18433,30 +18530,23 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
         .boundingBox();
       expect(aboutHeader).not.toBeNull();
       await trigger.click();
-      await expect(page.getByRole("dialog")).toHaveCount(1);
-      await expect(sheet).toHaveAccessibleName("Rename wave");
+      await expect(editor.getByTestId("mobile-dialog-header")).toBeVisible();
+      await expect(close).toBeVisible();
       await expect(
-        sheet.getByRole("textbox", { name: "Wave name", exact: true })
+        editor.getByRole("textbox", { name: "Wave name", exact: true })
       ).toBeFocused();
-      const controlledTrigger = sheet.getByRole("button", {
+      const controlledTrigger = page.getByRole("button", {
         name: "Edit wave name",
         exact: true,
         includeHidden: true,
       });
       await expect(controlledTrigger).toHaveAttribute("aria-expanded", "true");
-      expect(
-        await controlledTrigger.evaluate((element) => {
-          const region = document.getElementById(
-            element.getAttribute("aria-controls")!
-          );
-          return region !== null && !region.hidden;
-        })
-      ).toBe(true);
-      await expectFullScreenInformationView(page, sheet, "Save");
-      await expect(
-        sheet.getByRole("button", { name: "Close", exact: true })
-      ).toHaveCount(0);
-      const name = sheet.getByRole("textbox", {
+      await expect(controlledTrigger).toHaveAttribute("aria-haspopup", "dialog");
+      await expect.poll(async () => {
+        const header = await editor.getByTestId("mobile-dialog-header").boundingBox();
+        return header?.y ?? 0;
+      }).toBeGreaterThan(160);
+      const name = editor.getByRole("textbox", {
         name: "Wave name",
         exact: true,
       });
@@ -18515,7 +18605,7 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
             new CustomEvent("playwright:keyboardDidHide")
           );
       }, surface !== "web");
-      await sheet.getByRole("button", { name: "Back", exact: true }).click();
+      await close.click();
       const discard = page.getByRole("dialog", {
         name: "Discard changes?",
         exact: true,
@@ -18540,7 +18630,7 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
       await expectSheetTop(sheet, aboutHeader!.y);
       await trigger.click();
       await expect(name).toHaveValue("Local Composer Sandbox Wave");
-      await sheet.getByRole("button", { name: "Back", exact: true }).click();
+      await close.click();
       await expect(
         sheet.getByRole("tab", { name: "About", exact: true })
       ).toBeVisible();
@@ -18555,15 +18645,15 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
       const currentUrl = page.url();
       await titleTrigger.click();
       await expect(page).toHaveURL(currentUrl);
-      await expect(page.getByRole("dialog")).toHaveCount(1);
+      await expect(editor.getByTestId("mobile-dialog-header")).toBeVisible();
       await expect(name).toHaveValue("Local Composer Sandbox Wave");
-      await sheet.getByRole("button", { name: "Back", exact: true }).click();
+      await close.click();
       await expect(titleTrigger).toBeFocused();
       await trigger.click();
-      await sheet.getByRole("button", { name: "Back", exact: true }).click();
+      await close.click();
       await expect(trigger).toBeFocused();
       await titleTrigger.click();
-      await swipeInformationBack(page, sheet);
+      await swipeVertically(page, editor.getByTestId("mobile-dialog-header"), 150);
       await expect(
         sheet.getByRole("tab", { name: "About", exact: true })
       ).toBeVisible();
@@ -18597,7 +18687,14 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
       await installCompetitionApi(page, true);
       await page.goto(`/waves/${WAVE}?tab=chat`);
       await openWaveInformation(page);
-      const sheet = page.getByRole("dialog");
+      const sheet = page.getByRole("dialog", {
+        name: "About Local Composer Sandbox Wave",
+        exact: true,
+      });
+      const editor = page.getByRole("dialog", {
+        name: "Update wave picture",
+        exact: true,
+      });
       const edit = sheet.getByRole("button", {
         name: "Edit wave picture",
         exact: true,
@@ -18616,14 +18713,23 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
           "base64"
         ),
       });
-      await expect(sheet).toHaveAccessibleName("Update wave picture");
+      await expect(editor.getByTestId("mobile-dialog-header")).toBeVisible();
       await expect(
-        sheet.getByRole("img", { name: "Wave picture preview" })
+        editor.getByRole("img", { name: "Wave picture preview" })
       ).toBeVisible();
-      await expect(sheet.getByText(/drag and drop/)).toHaveCount(0);
-      const save = sheet.getByRole("button", { name: "Save", exact: true });
+      await expect(editor.getByText(/drag and drop/)).toHaveCount(0);
+      const save = editor.getByRole("button", { name: "Save", exact: true });
       await expect(save).toBeEnabled();
-      await sheet.getByRole("button", { name: "Back", exact: true }).click();
+      if (surface === "ios") {
+        const portrait = page.viewportSize()!;
+        await page.setViewportSize({ ...portrait, width: 900 });
+        await expect(
+          editor.getByRole("img", { name: "Wave picture preview" })
+        ).toBeVisible();
+        await expect(save).toBeEnabled();
+        await page.setViewportSize(portrait);
+      }
+      await editor.getByRole("button", { name: "Close", exact: true }).click();
       const discard = page.getByRole("dialog", {
         name: "Discard changes?",
         exact: true,
@@ -19005,18 +19111,20 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
           name: "Wave options",
           exact: true,
         });
-        await expect(page.getByRole("dialog")).toHaveCount(1);
-        await expectFullScreenInformationView(page, sheet, "Delete");
-        const optionsHeader = await sheet
-          .getByTestId("mobile-dialog-header")
-          .boundingBox();
+        await expect(sheet.getByTestId("mobile-dialog-header")).toBeVisible();
+        const header = sheet.getByTestId("mobile-dialog-header");
+        const deleteAction = sheet.getByRole("button", {
+          name: "Delete",
+          exact: true,
+        });
+        await deleteAction.click({ trial: true });
+        const optionsHeader = await header.boundingBox();
         expect(optionsHeader).not.toBeNull();
+        expect(optionsHeader!.y).toBeGreaterThan(160);
         await expect(
           sheet.getByRole("heading", { name: "Wave options", exact: true })
         ).toBeVisible();
-        await sheet
-          .getByRole("button", { name: "Delete", exact: true })
-          .click();
+        await deleteAction.click();
         const confirmation = page.getByRole("dialog", {
           name: "Delete wave",
           exact: true,
@@ -19040,12 +19148,12 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
           .click({ trial: true });
         if (backAction === "button")
           await sheet
-            .getByRole("button", { name: "Back", exact: true })
+            .getByRole("button", { name: "Close panel", exact: true })
             .click();
         else if (backAction === "escape") await page.keyboard.press("Escape");
         else await page.goBack();
         await expect(options).toBeFocused();
-        await expectSheetTop(page.getByRole("dialog"), initialHeader!.y);
+        await expectSheetTop(initialSheet, initialHeader!.y);
         await expect(
           page.getByRole("tab", { name: "About", exact: true })
         ).toBeVisible();
@@ -19054,7 +19162,7 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
       await page.screenshot({
         path: testInfo.outputPath(`owner-options-${surface}.png`),
       });
-      await page.getByRole("button", { name: "Back", exact: true }).click();
+      await page.getByRole("button", { name: "Close panel", exact: true }).click();
       await expect(
         page.getByRole("tab", { name: "About", exact: true })
       ).toBeVisible();

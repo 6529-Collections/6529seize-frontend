@@ -38,7 +38,7 @@ interface WaveSettingRowProps {
   readonly editIcon?: "gear" | "pencil" | undefined;
   readonly editLabel: string;
   readonly label: string;
-  readonly slideEditorFromBottomOnPhone?: boolean;
+  readonly fullHeightSheetOnPhone?: boolean;
   readonly phoneLabelClassName?: string | undefined;
   readonly onOpen: () => void;
   readonly renderEditor: (controls: {
@@ -84,7 +84,7 @@ export default function WaveSettingRow({
   editIcon = "pencil",
   editLabel,
   label,
-  slideEditorFromBottomOnPhone = false,
+  fullHeightSheetOnPhone = false,
   phoneLabelClassName,
   onOpen,
   renderEditor,
@@ -95,18 +95,18 @@ export default function WaveSettingRow({
   const editorId = useId();
   const informationPanel = useContext(WaveInformationPanelContext);
   const mobilePage = useContext(MobilePageContext);
-  const useBottomEntrance =
-    slideEditorFromBottomOnPhone &&
-    informationPanel !== null &&
-    mobilePage?.springMotion === true;
+  const isInPhoneDetails =
+    informationPanel?.isPhone === true && mobilePage?.springMotion === true;
   const panel = useWaveInformationPanel(
     editLabel,
     undefined,
-    useBottomEntrance ? "modal" : "page"
+    isInPhoneDetails ? "modal" : "page"
   );
   const { isOpen: isEditorOpen, close: closeEditor, open: openPanel } = panel;
-  const opensOverInformation = useBottomEntrance && !panel.isInSheet;
-  const isPhoneEditor = panel.isPhone || opensOverInformation;
+  const opensOverInformation = isInPhoneDetails && !panel.isInSheet;
+  const isPhoneEditor = panel.isPhone;
+  const [retainCompactEditor, setRetainCompactEditor] = useState(false);
+  const isEditorMounted = isEditorOpen || retainCompactEditor;
   const [useBottomSheet, setUseBottomSheet] = useState(() =>
     shouldUseBottomSheet()
   );
@@ -157,8 +157,11 @@ export default function WaveSettingRow({
   const openEditor = useCallback(() => {
     onOpen();
     setPopoverPosition(null);
+    if (opensOverInformation && !fullHeightSheetOnPhone) {
+      setRetainCompactEditor(true);
+    }
     openPanel(editButtonRef.current);
-  }, [onOpen, openPanel]);
+  }, [fullHeightSheetOnPhone, onOpen, openPanel, opensOverInformation]);
 
   const toggleEditor = () => {
     if (isEditorOpen) {
@@ -255,11 +258,14 @@ export default function WaveSettingRow({
     };
   }, [isEditorOpen, updatePopoverPosition, useSheetSurface, panel.isInSheet]);
 
-  const editorForm = isEditorOpen ? (
+  const editorForm = isEditorMounted ? (
     <WaveSettingEditorContext.Provider
       value={panel.isInSheet || useSheetSurface ? "sheet" : "popover"}
     >
-      <MobilePageDraft dirty={dirty} busy={busy}>
+      <MobilePageDraft
+        dirty={isEditorOpen && dirty}
+        busy={isEditorOpen && busy}
+      >
         {renderEditor({ closeEditor })}
       </MobilePageDraft>
     </WaveSettingEditorContext.Provider>
@@ -306,14 +312,14 @@ export default function WaveSettingRow({
         <div className="tw-px-4">{editorForm}</div>,
         panel.container
       );
-  } else if (opensOverInformation) {
+  } else if (opensOverInformation && fullHeightSheetOnPhone) {
     editorSurface = (
       <AnimatePresence>
         {isEditorOpen && (
           <MobileNavigationView
             onBack={closeEditor}
             title={editLabel}
-            enterFromBottom
+            slideFromBottom
           >
             <div id={editorId} className="tw-px-4 tw-py-4">
               {editorForm}
@@ -322,6 +328,23 @@ export default function WaveSettingRow({
         )}
       </AnimatePresence>
     );
+  } else if (opensOverInformation) {
+    editorSurface = isEditorMounted ? (
+      <MobileNavigationView
+        isOpen={isEditorOpen}
+        onBack={closeEditor}
+        title={editLabel}
+        presentation="form"
+        formDragToClose
+        onAfterLeave={() => {
+          if (!isEditorOpen) setRetainCompactEditor(false);
+        }}
+      >
+        <div id={editorId} className="tw-px-4 tw-pb-4">
+          {editorForm}
+        </div>
+      </MobileNavigationView>
+    ) : null;
   } else if (useBottomSheet) {
     editorSurface = bottomSheetSurface;
   } else if (isEditorOpen) {
