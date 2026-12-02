@@ -1,0 +1,87 @@
+import { render, screen } from "@testing-library/react";
+import {
+  DeviceSecurityDetails,
+  getBackupLineState,
+  getShieldTone,
+} from "@/components/device-signing/DeviceSecurityStatus";
+
+const details = {
+  proof: "on" as const,
+  encrypted: "on" as const,
+  proofRenewal: null,
+  encryptionRenewal: null,
+};
+
+describe("security status backup line", () => {
+  it("says when encrypted backup is off", () => {
+    render(<DeviceSecurityDetails {...details} backup="off" />);
+    expect(screen.getByText(/^Encrypted backup:/)).toHaveTextContent(
+      "Encrypted backup: off"
+    );
+  });
+
+  it("says when it is on", () => {
+    render(<DeviceSecurityDetails {...details} backup="on" />);
+    expect(screen.getByText(/^Encrypted backup:/)).toHaveTextContent(
+      "Encrypted backup: on"
+    );
+  });
+
+  it("says when a backup exists but this browser isn't in it", () => {
+    render(<DeviceSecurityDetails {...details} backup="elsewhere" />);
+    expect(screen.getByText(/^Encrypted backup:/)).toHaveTextContent(
+      "Encrypted backup: not restored here"
+    );
+  });
+
+  it("leaves it out while unknown or without encrypted DMs", () => {
+    const { rerender } = render(
+      <DeviceSecurityDetails {...details} backup={null} />
+    );
+    expect(screen.queryByText(/Encrypted backup/)).toBeNull();
+    rerender(<DeviceSecurityDetails {...details} backup="unknown" />);
+    expect(screen.queryByText(/Encrypted backup/)).toBeNull();
+  });
+});
+
+describe("getBackupLineState", () => {
+  it.each([
+    ["on", "on", "on"],
+    ["on", "off", "off"],
+    ["on", "available", "elsewhere"],
+    ["on", "loading", "unknown"],
+    ["on", "error", "unknown"],
+    ["on", undefined, "unknown"],
+    ["off", "off", null],
+    ["expired", "on", null],
+  ] as const)(
+    "encrypted DMs %s, backup %s → %s",
+    (encrypted, phase, expected) => {
+      expect(getBackupLineState(encrypted, phase)).toBe(expected);
+    }
+  );
+});
+
+describe("getShieldTone", () => {
+  it.each([
+    ["on", "healthy"],
+    ["off", "attention"],
+    ["elsewhere", "attention"],
+    // Loading or unreadable: neither green nor amber.
+    ["unknown", "neutral"],
+    // Another profile's backup isn't known here and doesn't hold green back.
+    [null, "healthy"],
+  ] as const)("both permissions on, backup %s → %s", (backup, expected) => {
+    expect(getShieldTone({ ...details, backup })).toBe(expected);
+  });
+
+  it("asks for attention when a renewal is due, whatever the backup", () => {
+    expect(
+      getShieldTone({ ...details, backup: "unknown", proofRenewal: now() })
+    ).toBe("attention");
+  });
+});
+
+function now() {
+  return Date.now() + 86_400_000;
+}

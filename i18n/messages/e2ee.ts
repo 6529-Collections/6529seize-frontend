@@ -50,6 +50,7 @@ export const E2EE_MESSAGES = {
   "e2ee.section.plaintext": "Direct messages",
   "e2ee.action.newChat": "New encrypted chat",
   "e2ee.action.devices": "Devices & security",
+  "e2ee.action.devicesShort": "Security",
   "e2ee.action.retry": "Try again",
   "e2ee.gate.session.title": "Sign in again to continue",
   "e2ee.gate.session.body":
@@ -112,7 +113,7 @@ export const E2EE_MESSAGES = {
   "e2ee.enroll.identityUnknown":
     "You’ll sign with the wallet connected to this profile.",
   "e2ee.enroll.manage":
-    "You can revoke these permissions in Preferences → Devices & security.",
+    "You can revoke these permissions in Preferences → {tab}.",
   "e2ee.gate.noWallet":
     "Connect the wallet for this profile to use encrypted messages.",
 
@@ -689,6 +690,13 @@ export const E2EE_MESSAGES = {
   "e2ee.backup.action.retry": "Try again",
   "e2ee.backup.more": "More backup options",
   "e2ee.backup.upToDate": "Backup is up to date.",
+  "e2ee.deviceStatus.backupLine": "Encrypted backup: {status}",
+  "e2ee.deviceStatus.backupElsewhere": "not restored here",
+  "e2ee.signOut.backupOff":
+    "Encrypted backup is off, so chats removed from this browser can’t be restored.",
+  "e2ee.signOut.setUpBackup": "Set up backup first",
+  "e2ee.signOut.backupElsewhere":
+    "Your encrypted backup is from another device and doesn’t include this browser. Messages that are only on this device may be lost if you remove them.",
   "e2ee.backup.startOver.title": "Start a new backup without restoring?",
   "e2ee.backup.startOver.body":
     "Without the code, your current backup can’t be opened. Starting over deletes it, including messages that aren’t on this browser. You can’t undo this.",
@@ -702,10 +710,6 @@ export const E2EE_MESSAGES = {
     "You revoked {count} devices after this backup was set up. If any of them ever restored the backup, it may still hold its key. A new code makes that key useless.",
   "e2ee.backup.code.title": "Save your recovery code",
   "e2ee.backup.code.newTitle": "Save your new recovery code",
-  "e2ee.backup.code.description":
-    "This code is the only way to restore your messages on a new device. Store it somewhere safe, like a password manager. It’s shown only once, and 6529 can’t recover it for you.",
-  "e2ee.backup.code.replaceNote":
-    "When the new backup finishes uploading, your old code stops working. Messages that are in your backup but not on this browser won’t be in the new backup.",
   "e2ee.backup.code.label": "Recovery code",
   "e2ee.backup.code.copy": "Copy code",
   "e2ee.backup.code.copied": "Recovery code copied.",
@@ -716,7 +720,6 @@ export const E2EE_MESSAGES = {
   "e2ee.backup.code.fileHeading": "6529 encrypted messages: recovery code",
   "e2ee.backup.code.fileNote":
     "Keep this private. With this code, anyone who can sign in to your 6529 profile can read your backed-up messages.",
-  "e2ee.backup.code.saved": "I saved my recovery code somewhere safe",
   "e2ee.backup.code.confirm": "Turn on backup",
   "e2ee.backup.code.confirmNew": "Use the new code",
   "e2ee.backup.restore.title": "Restore messages",

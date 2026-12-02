@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useState } from "react";
 import Button from "@/components/utils/button/Button";
+import { useE2eeBackup } from "@/hooks/e2ee/useE2eeBackup";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t, type MessageKey } from "@/i18n/messages";
 import type { E2eeBackupManager, E2eeBackupSnapshot } from "@/lib/e2ee/backup";
@@ -15,8 +16,22 @@ import {
   hasAnyE2eeEnrollmentMarker,
   hasE2eeEnrollmentMarker,
 } from "../e2eeLocalState";
+import { BackupSetupLink } from "../backup/BackupSetupLink";
 import { E2eeDialog } from "../ui/E2eeDialog";
 import { type E2eeSignOutScope, registerE2eeSignOutHost } from "./e2eeSignOut";
+
+/**
+ * What the prompt says about backup before removing chats: it is off, or a
+ * backup from another device exists that this browser isn't in.
+ */
+function getSignOutBackupState(
+  phase: E2eeBackupSnapshot["phase"] | undefined
+): "off" | "elsewhere" | null {
+  if (phase === "off") {
+    return "off";
+  }
+  return phase === "available" ? "elsewhere" : null;
+}
 
 interface PendingSignOut {
   readonly scope: E2eeSignOutScope;
@@ -137,6 +152,11 @@ export function E2eeSignOutPromptHost({
   const context = useE2eeContext();
   const backup: E2eeBackupManager | null =
     context.profileId === profileId ? context.backup : null;
+  const { snapshot } = useE2eeBackup();
+  // Removing chats here with no backup of this browser loses them: offer
+  // backup first, or, while a backup from another device exists, restore.
+  const backupState =
+    backup === null ? null : getSignOutBackupState(snapshot?.phase);
 
   useEffect(
     () =>
@@ -261,6 +281,28 @@ export function E2eeSignOutPromptHost({
             </p>
           </div>
         </div>
+        {/* Hidden while signing out: the link's cancel can't stop it then. */}
+        {backupState === null || pending ? null : (
+          <div className="tw-flex tw-flex-col tw-gap-2 tw-rounded-lg tw-border tw-border-solid tw-border-iron-800 tw-bg-iron-900 tw-p-3 sm:tw-flex-row sm:tw-items-center">
+            <p className="tw-m-0 tw-flex-1 tw-text-xs tw-leading-5 tw-text-iron-300">
+              {t(
+                locale,
+                backupState === "off"
+                  ? "e2ee.signOut.backupOff"
+                  : "e2ee.signOut.backupElsewhere"
+              )}
+            </p>
+            {/* Opens setup, or restore while a backup from another device exists. */}
+            <BackupSetupLink variant="secondary" onNavigate={cancel}>
+              {t(
+                locale,
+                backupState === "off"
+                  ? "e2ee.signOut.setUpBackup"
+                  : "e2ee.backup.action.restore"
+              )}
+            </BackupSetupLink>
+          </div>
+        )}
         {backupFailed ? (
           <p role="alert" className="tw-m-0 tw-text-sm tw-text-amber-300">
             {t(locale, "e2ee.signOut.backupFailed")}
