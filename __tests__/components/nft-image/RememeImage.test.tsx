@@ -161,6 +161,19 @@ describe("RememeImage", () => {
     expect(img).toHaveAttribute("src", "thumb.jpg");
   });
 
+  it("uses the still image for legacy text animation details", () => {
+    const nft = {
+      ...nftBase,
+      image: "poster.jpg",
+      animation: "file.mp4",
+      metadata: { ...nftBase.metadata, animation_details: "mp4" },
+    };
+
+    render(<RememeImage nft={nft} animation height={300} />);
+
+    expect(screen.getByRole("img")).toHaveAttribute("src", "thumb.jpg");
+  });
+
   it("uses data image URLs when no hosted fallback exists", () => {
     const nft = {
       ...nftBase,

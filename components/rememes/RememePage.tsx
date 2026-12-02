@@ -14,8 +14,7 @@ import {
   OPENSEA_STORE_FRONT_CONTRACT,
 } from "@/constants/constants";
 import { useTitle } from "@/contexts/TitleContext";
-import type { DBResponse } from "@/entities/IDBResponse";
-import type { IAttribute, NFT, Rememe } from "@/entities/INFT";
+import type { IAttribute, NFT } from "@/entities/INFT";
 import {
   areEqualAddresses,
   isIPFS,
@@ -27,6 +26,7 @@ import { formatInteger } from "@/i18n/format";
 import { DEFAULT_LOCALE, type SupportedLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import { fetchAllPages, fetchUrl } from "@/services/6529api";
+import type { Rememe, RememesPage } from "@/services/api/rememes";
 import { ArrowLeftIcon } from "@heroicons/react/20/solid";
 import {
   CodeBracketSquareIcon,
@@ -97,7 +97,7 @@ export default function RememePage(props: Readonly<Props>) {
           contract: props.contract,
           id: props.id,
         });
-        const response = await fetchUrl<DBResponse<Rememe>>(
+        const response = await fetchUrl<RememesPage>(
           apiUrl(`/api/rememes?${query}`),
           { signal: abortController.signal }
         );
@@ -139,7 +139,10 @@ export default function RememePage(props: Readonly<Props>) {
       return;
     }
 
-    if (rememe.meme_references.length === 0) {
+    const referenceIds = rememe.meme_references.filter(
+      (reference) => reference !== null
+    );
+    if (referenceIds.length === 0) {
       setMemes([]);
       setReferencesLoaded(true);
       return;
@@ -150,9 +153,7 @@ export default function RememePage(props: Readonly<Props>) {
 
     fetchAllPages<NFT>(
       apiUrl(
-        `/api/nfts?contract=${MEMES_CONTRACT}&id=${rememe.meme_references.join(
-          ","
-        )}`
+        `/api/nfts?contract=${MEMES_CONTRACT}&id=${referenceIds.join(",")}`
       ),
       { signal: abortController.signal }
     )
@@ -230,10 +231,11 @@ export default function RememePage(props: Readonly<Props>) {
       rememe.contract,
       OPENSEA_STORE_FRONT_CONTRACT
     );
+    const addedBy = rememe.added_by;
     const addedByVisible =
-      typeof rememe.added_by === "string" &&
-      rememe.added_by.length > 0 &&
-      !areEqualAddresses(rememe.deployer, rememe.added_by);
+      typeof addedBy === "string" &&
+      addedBy.length > 0 &&
+      !areEqualAddresses(rememe.deployer, addedBy);
 
     return (
       <div className="tw-mb-6 tw-grid tw-grid-cols-1 tw-gap-x-10 lg:tw-grid-cols-[minmax(0,11fr)_minmax(0,9fr)] xl:tw-gap-x-16">
@@ -268,7 +270,7 @@ export default function RememePage(props: Readonly<Props>) {
                   valueClassName="!tw-flex-nowrap [&_a]:tw-text-white [&_a:hover]:tw-text-iron-300"
                 >
                   <RememeAddressValue
-                    wallet={rememe.added_by}
+                    wallet={addedBy}
                     display={ensResolutionAddedBy.data ?? undefined}
                   />
                 </RememeInfoMetric>
@@ -297,7 +299,7 @@ export default function RememePage(props: Readonly<Props>) {
                     <span>{getRememeCollectionName(rememe)}</span>
                   </RememeExternalLink>
                 </div>
-                {rememe.contract_opensea_data.externalUrl && (
+                {rememe.contract_opensea_data?.externalUrl && (
                   <div className="-tw-ml-0.5 tw-flex tw-min-w-0">
                     <RememeExternalLink
                       href={rememe.contract_opensea_data.externalUrl}
@@ -314,7 +316,7 @@ export default function RememePage(props: Readonly<Props>) {
                     </RememeExternalLink>
                   </div>
                 )}
-                {rememe.contract_opensea_data.twitterUsername && (
+                {rememe.contract_opensea_data?.twitterUsername && (
                   <div className="tw-flex tw-min-w-0">
                     <RememeExternalLink
                       href={`https://x.com/${rememe.contract_opensea_data.twitterUsername}`}
@@ -401,7 +403,7 @@ export default function RememePage(props: Readonly<Props>) {
         </div>
         <div className="tw-mt-5 tw-flex tw-flex-wrap tw-items-center tw-gap-3">
           {rememe.replicas
-            .filter((rep) => Number(rep) !== Number.parseInt(rememe.id, 10))
+            .filter((rep) => rep !== rememe.id)
             .map((rep) => (
               <Link
                 href={getRememeDetailHref({
