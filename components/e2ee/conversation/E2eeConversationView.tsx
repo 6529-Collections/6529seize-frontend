@@ -487,6 +487,7 @@ function ConversationScreen({ g, e2ee }: ConversationScreenProps) {
 
       <E2eeConversationInfo
         open={infoOpen}
+        phone={phone}
         onClose={() => setInfoOpen(false)}
         conversation={conversation}
         engine={engine}
