@@ -121,7 +121,7 @@ function MobileMetric({
   active: boolean;
   className: string;
 }>) {
-  const rounded = Math.round(Number(value));
+  const rounded = Math.round(value ?? 0);
   const exact = formatInteger(locale, rounded);
 
   return (
@@ -167,7 +167,7 @@ export function NFTLeaderboardMobileRows({
             <span className="tw-sr-only">
               {t(locale, "theMemes.detail.collectors.rank")}{" "}
             </span>
-            {formatInteger(locale, lead.rank)}
+            {formatInteger(locale, lead.rank ?? undefined)}
           </span>
           <div className="tw-mb-2 tw-min-w-0 tw-self-center">
             <LeaderboardCollector

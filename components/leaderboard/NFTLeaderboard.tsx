@@ -207,7 +207,7 @@ export function NftLeaderboardCollectorRow({
       className={`${LEADERBOARD_ROW_CLASS_NAME} md:tw-border-0 md:tw-border-b md:tw-border-solid md:tw-border-iron-800 md:last:tw-border-b-0 md:even:tw-bg-transparent md:focus-within:tw-bg-iron-950 md:hover:tw-bg-iron-950`}
     >
       <td className="tw-whitespace-nowrap tw-border-0 tw-border-b tw-border-solid tw-border-iron-800 tw-px-2 tw-py-2 tw-text-center tw-text-xs tw-font-semibold tw-leading-5 tw-text-iron-100 md:tw-w-14 md:tw-border-b-0 md:tw-py-3.5 md:tw-pl-0 md:tw-pr-3 md:tw-text-left md:tw-text-sm md:tw-font-normal md:tw-tabular-nums md:tw-text-iron-500">
-        {numberWithCommas(lead.rank ?? undefined)}
+        {numberWithCommas(lead.rank ?? 0)}
       </td>
       <td className="tw-border-0 tw-border-b tw-border-solid tw-border-iron-800 tw-px-2 tw-py-2 md:tw-border-b-0 md:tw-px-3 md:tw-py-3.5 md:[&_a:focus-visible]:tw-outline md:[&_a:focus-visible]:tw-outline-2 md:[&_a:focus-visible]:tw-outline-primary-400 md:[&_a>div:first-child]:tw-size-8 md:[&_a>div:first-child]:tw-border-white/5 md:[&_a]:tw-text-sm md:[&_a]:tw-font-normal md:[&_a]:tw-text-iron-300 md:group-focus-within:[&_a]:tw-text-iron-100 md:group-hover:[&_a]:tw-text-iron-100">
         <LeaderboardCollector
@@ -668,7 +668,7 @@ export default function NFTLeaderboard(props: Readonly<Props>) {
                   <td
                     className={`${getMetricCellClassName(sort.sort === Sort.total_balance)} md:tw-pl-10`}
                   >
-                    {numberWithCommas(lead.total_balance ?? undefined)}
+                    {numberWithCommas(lead.total_balance ?? 0)}
                   </td>
                   <td
                     className={getMetricCellClassName(
