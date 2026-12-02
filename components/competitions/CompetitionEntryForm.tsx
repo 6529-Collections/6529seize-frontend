@@ -39,7 +39,11 @@ import { ApiDropType } from "@/generated/models/ApiDropType";
 import { ApiMediaUploadPurpose } from "@/generated/models/ApiMediaUploadPurpose";
 import type { ApiCreateCompetitionEntryRequest } from "@/generated/models/ApiCreateCompetitionEntryRequest";
 import type { ApiCreateDropRequest } from "@/generated/models/ApiCreateDropRequest";
-import { chainWriteFailure } from "@/components/chain-waves/chainWavesErrorMessage";
+import {
+  chainWriteFailure,
+  isResultDue,
+} from "@/components/chain-waves/chainWavesErrorMessage";
+import { LazySettleResult } from "@/components/chain-waves/settle/LazySettleResult";
 import { chainIdentityPointer } from "@/components/chain-waves/chainIdentityPointer";
 import {
   ChainEntryPendingError,
@@ -146,6 +150,8 @@ export default function CompetitionEntryForm({
   const [failed, setFailed] = useState<MessageKey | null>(null);
   // What the 6529 Network said when it didn't take the entry.
   const [chainFailure, setChainFailure] = useState<ReactNode>(null);
+  // Refused because the decision's result is due: Settle result follows.
+  const [resultDue, setResultDue] = useState(false);
   // An entry sent to the 6529 Network that wasn't final when the wait
   // ended: it may still land, so the form offers no second send.
   const [chainPending, setChainPending] = useState<string | null>(null);
@@ -205,6 +211,7 @@ export default function CompetitionEntryForm({
     setBusy(true);
     setFailed(null);
     setChainFailure(null);
+    setResultDue(false);
     const identity = { waveId: wave.id, competitionId: competition.id };
     const buildDrop = async (): Promise<ApiCreateDropRequest> => {
       const content = await getCreateWaveDropRequest(
@@ -330,6 +337,7 @@ export default function CompetitionEntryForm({
           chainIdentityPointer(locale, error) ??
           chainWriteFailure(locale, error, "", "entry");
         setChainFailure(reason === "" ? null : reason);
+        setResultDue(isResultDue(error));
       }
       setFailed(getEntryFailureKey(error));
       await invalidateCompetition(client, identity);
@@ -490,6 +498,9 @@ export default function CompetitionEntryForm({
           {t(locale, failed)}
           {chainFailure !== null && <> {chainFailure}</>}
         </p>
+      )}
+      {failed && resultDue && (
+        <LazySettleResult wave={wave} competition={competition} compact />
       )}
       {chainStage !== null && (
         <p role="status" className="tw-m-0 tw-text-sm tw-text-iron-400">

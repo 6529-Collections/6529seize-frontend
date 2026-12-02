@@ -21,6 +21,15 @@ jest.mock("@/hooks/waves/useWaveMetadata", () => ({
 jest.mock("@/components/brain/my-stream/layout/LayoutContext", () => ({
   useLayout: () => ({ winnersViewStyle: {} }),
 }));
+let mockChainWavesActive = false;
+jest.mock("@/hooks/useWavesMovePhase", () => ({
+  useChainWavesActive: () => mockChainWavesActive,
+}));
+jest.mock("@/components/chain-waves/settle/LazySettleResult", () => ({
+  LazySettleResult: ({ wave: shown }: { readonly wave: { readonly id: string } }) => (
+    <div data-testid="settle">{shown.id}</div>
+  ),
+}));
 
 const Timeline = jest.fn(() => <div data-testid="timeline" />);
 const Podium = jest.fn(() => <div data-testid="podium" />);
@@ -43,6 +52,7 @@ let mockProposalCardPresentation = "default";
 describe("WaveWinners", () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    mockChainWavesActive = false;
     mockOutcomesVisible = true;
     mockProposalCardPresentation = "default";
   });
@@ -343,5 +353,39 @@ describe("WaveWinners", () => {
 
     expect(refetch).toHaveBeenCalledTimes(1);
     expect(fetchNextPage).not.toHaveBeenCalled();
+  });
+
+  describe("settling a due result on the 6529 Network", () => {
+    beforeEach(() => {
+      (useWave as jest.Mock).mockReturnValue({
+        decisions: { multiDecision: false },
+      });
+      (useWaveDecisions as jest.Mock).mockReturnValue({
+        decisionPoints: [{ winners: [] }],
+        isFetching: false,
+        isLoadingAllPages: false,
+      });
+    });
+
+    it("checks for a due result once the wave's results are on the 6529 Network", () => {
+      mockChainWavesActive = true;
+      render(<WaveWinners wave={wave} onDropClick={jest.fn()} />);
+      expect(screen.getByTestId("settle")).toHaveTextContent("w1");
+    });
+
+    it("doesn't check before then, or for an approval wave", () => {
+      const { rerender } = render(
+        <WaveWinners wave={wave} onDropClick={jest.fn()} />
+      );
+      expect(screen.queryByTestId("settle")).not.toBeInTheDocument();
+      mockChainWavesActive = true;
+      rerender(
+        <WaveWinners
+          wave={{ ...wave, wave: { type: ApiWaveType.Approve } }}
+          onDropClick={jest.fn()}
+        />
+      );
+      expect(screen.queryByTestId("settle")).not.toBeInTheDocument();
+    });
   });
 });

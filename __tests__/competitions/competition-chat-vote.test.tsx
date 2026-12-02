@@ -22,6 +22,7 @@ import { useChainWavesWriters } from "@/components/chain-waves/useChainWavesWrit
 import { isChainIdentityActive } from "@/lib/chain-identity/active";
 import { chainGateway } from "@/lib/chain-identity/gateway";
 import { identityOfWallet } from "@/lib/chain-waves/signing";
+import { resultDueRefusal } from "@/lib/chain-waves/resultDue";
 import {
   fetchDropCompetitionContext,
   fetchCompetitionCredits,
@@ -36,6 +37,20 @@ jest.mock("@/hooks/useWavesMovePhase", () => ({
 }));
 jest.mock("@/components/chain-waves/useChainWavesWriters", () => ({
   useChainWavesWriters: jest.fn(() => null),
+}));
+jest.mock("@/components/chain-waves/settle/LazySettleResult", () => ({
+  LazySettleResult: ({
+    competition,
+    compact,
+  }: {
+    readonly competition: { readonly id: string };
+    readonly compact?: boolean;
+  }) => (
+    <p>
+      Settle {competition.id}
+      {compact ? " under the refusal" : ""}
+    </p>
+  ),
 }));
 jest.mock("@/lib/chain-identity/active", () => ({
   ...jest.requireActual("@/lib/chain-identity/active"),
@@ -1304,5 +1319,41 @@ describe("a chain vote from a wallet with no identity on the 6529 Network", () =
     expect(
       screen.queryByRole("link", { name: "your identity page" })
     ).not.toBeInTheDocument();
+  });
+});
+
+describe("a chain vote refused because the decision's result is due", () => {
+  afterEach(() => {
+    jest.mocked(useChainWavesWriters).mockReturnValue(null);
+  });
+
+  const voteWith = async (failure: unknown) => {
+    jest.mocked(useChainWavesWriters).mockReturnValue({
+      vote: jest.fn(async () => {
+        throw failure;
+      }),
+      pollBallot: jest.fn(),
+      waveRating: jest.fn(),
+    });
+    mount();
+    const input = await screen.findByRole("spinbutton", { name: "Your vote" });
+    fireEvent.change(input, { target: { value: "25" } });
+    fireEvent.click(screen.getByRole("button", { name: voteButtonName }));
+    return screen.findByRole("alert");
+  };
+
+  it("says so and offers Settle result right under it", async () => {
+    const alert = await voteWith(resultDueRefusal());
+    expect(alert).toHaveTextContent(
+      "This decision's result is due and not counted yet. Anyone in the wave can count it with Settle result. Votes and entries open again once it's counted."
+    );
+    const settle = screen.getByText("Settle competition under the refusal");
+    expect(alert.nextElementSibling).toBe(settle);
+    expect(setCompetitionVote).not.toHaveBeenCalled();
+  });
+
+  it("offers nothing more for another refusal", async () => {
+    await voteWith(new Error("0x2604 VOTING_CLOSED"));
+    expect(screen.queryByText(/^Settle competition/)).not.toBeInTheDocument();
   });
 });

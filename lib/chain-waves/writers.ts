@@ -15,6 +15,7 @@ import {
   type ChainPoll,
 } from "./gateway";
 import { resolveEntry, resolvePoll, resolveWave } from "./ids";
+import { resultDueRefusal } from "./resultDue";
 import {
   pollBallotSet,
   pollSelection,
@@ -105,7 +106,7 @@ function assertVoteTakeable(
     refuse("This decision isn't open.");
   }
   if (decision.due) {
-    refuse("This decision is counting its result. Try again in a few minutes.");
+    throw resultDueRefusal();
   }
   const start = asNumber(decision.config["votingStart"]) ?? 0;
   const end = asNumber(decision.config["votingEnd"]) ?? 0;

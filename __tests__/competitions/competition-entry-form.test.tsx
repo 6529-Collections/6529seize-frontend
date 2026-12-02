@@ -89,6 +89,20 @@ jest.mock("@/components/chain-waves/useChainEntryWriters", () => ({
     mockChainEntriesActive ? mockChainEntrySubmit : null,
   invalidateChainEntryQueries: jest.fn().mockResolvedValue(undefined),
 }));
+jest.mock("@/components/chain-waves/settle/LazySettleResult", () => ({
+  LazySettleResult: ({
+    competition,
+    compact,
+  }: {
+    readonly competition: { readonly id: string };
+    readonly compact?: boolean;
+  }) => (
+    <p>
+      Settle {competition.id}
+      {compact ? " under the refusal" : ""}
+    </p>
+  ),
+}));
 jest.mock("@/lib/chain-identity/active", () => ({
   ...jest.requireActual("@/lib/chain-identity/active"),
   isChainIdentityActive: jest.fn(() => false),
@@ -448,6 +462,22 @@ describe("on the 6529 Network", () => {
       "This decision isn't taking entries right now."
     );
     expect(createCompetitionEntry).not.toHaveBeenCalled();
+  });
+
+  it("offers Settle result right under a refusal for a due result", async () => {
+    const { resultDueRefusal } = jest.requireActual(
+      "@/lib/chain-waves/resultDue"
+    );
+    mockChainEntrySubmit.mockRejectedValue(resultDueRefusal());
+    render(<CompetitionEntryForm onClose={jest.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: "Submit an entry" }));
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent(
+      "This decision's result is due and not counted yet. Anyone in the wave can count it with Settle result. Votes and entries open again once it's counted."
+    );
+    expect(alert.nextElementSibling?.textContent).toMatch(
+      /^Settle .+ under the refusal$/
+    );
   });
 
   it("says a refusal from a block still paid its fee, in plain words", async () => {

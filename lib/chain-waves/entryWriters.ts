@@ -26,6 +26,7 @@ import {
 } from "./entryOps";
 import { resolveEntry } from "./ids";
 import type { ChainOperationRequest } from "./ops";
+import { resultDueRefusal } from "./resultDue";
 import {
   identityOfWallet,
   runChainWrite,
@@ -278,13 +279,10 @@ export async function writeChainWithdrawal(
       "This entry is no longer in the running, so it can't be withdrawn."
     );
   }
-  // The chain takes a withdrawal in any decision but one counting its
-  // result (P61 1.16 4.7 check 5).
+  // The chain takes a withdrawal in any decision but one whose result is
+  // due and not counted yet (P61 1.16 4.7 check 5).
   if ((await getCheckedDecision(entry.decisionId, signal)).due) {
-    throw new ChainOperationError(
-      "rejected",
-      "This decision is counting its result. Try again in a few minutes."
-    );
+    throw resultDueRefusal();
   }
   await sendWalletWrite(
     (actor) =>

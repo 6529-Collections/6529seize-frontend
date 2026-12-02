@@ -2,8 +2,10 @@ import {
   chainWavesErrorMessage,
   chainWriteDetails,
   chainWriteFailure,
+  isResultDue,
 } from "@/components/chain-waves/chainWavesErrorMessage";
 import { ChainOperationError } from "@/lib/chain-identity/operation";
+import { resultDueRefusal } from "@/lib/chain-waves/resultDue";
 
 const CHARGED = "The change didn't go through, and its fee was still charged.";
 
@@ -70,7 +72,7 @@ describe("chainWavesErrorMessage", () => {
     ["WAVE_CLOSED", "This wave is closed."],
     [
       "RESULT_PENDING",
-      "This decision is counting its result. Try again in a few minutes.",
+      "This decision's result is due and not counted yet. Anyone in the wave can count it with Settle result. Votes and entries open again once it's counted.",
     ],
   ])("words %s for an entry", (name, sentence) => {
     expect(chainWavesErrorMessage("en-US", refused(name), "entry")).toBe(
@@ -152,5 +154,24 @@ describe("chainWriteFailure and chainWriteDetails", () => {
       "Please try again."
     );
     expect(chainWriteDetails(error)).not.toBeUndefined();
+  });
+});
+
+describe("isResultDue", () => {
+  it("knows the chain's RESULT_PENDING and this site's own check of it", () => {
+    expect(isResultDue(refused("RESULT_PENDING"))).toBe(true);
+    expect(isResultDue(resultDueRefusal())).toBe(true);
+    expect(
+      isResultDue(new Error("0x2601 RESULT_PENDING, detail 0"))
+    ).toBe(true);
+    expect(chainWavesErrorMessage("en-US", resultDueRefusal())).toBe(
+      "This decision's result is due and not counted yet. Anyone in the wave can count it with Settle result. Votes and entries open again once it's counted."
+    );
+  });
+
+  it("is false for other refusals", () => {
+    expect(isResultDue(refused("DECISION_NOT_OPEN"))).toBe(false);
+    expect(isResultDue(refused("RESULT_NOT_DUE"))).toBe(false);
+    expect(isResultDue(new Error("network"))).toBe(false);
   });
 });
