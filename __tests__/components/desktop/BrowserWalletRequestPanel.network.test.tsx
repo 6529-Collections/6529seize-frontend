@@ -366,6 +366,81 @@ describe("BrowserWalletRequestPanel: 6529 Network", () => {
     );
   });
 
+  it("shows a settle: the decision, its result, the entries, the fee and who pays", async () => {
+    const answers: Record<string, unknown> = {
+      [`/v1/decisions/0x${"db".repeat(32)}`]: {
+        data: { waveId: `0x${"05".repeat(32)}` },
+      },
+      [`/v1/waves/0x${"05".repeat(32)}`]: {
+        data: { legacyId: "1671d298-91fa-4b9f-9600-900dfbb057cf" },
+      },
+      "/api/waves/1671d298-91fa-4b9f-9600-900dfbb057cf": { name: "Main Stage" },
+      "/v1/ops": FEE_TOKEN_ANSWER,
+      "/browser-connector/signer": { signer: shell.address },
+    };
+    globalThis.fetch = jest.fn(async (input: RequestInfo | URL) => {
+      const path = new URL(String(input), "http://localhost").pathname;
+      const key = Object.keys(answers).find((k) => path === k);
+      return {
+        ok: key !== undefined,
+        json: async () => (key === undefined ? {} : answers[key]),
+      };
+    }) as unknown as typeof fetch;
+    render(
+      <BrowserWalletRequestPanel
+        hash={await fragmentFor("settlement-request")}
+      />
+    );
+    expect(
+      await screen.findByText(
+        "Settle result 3 of decision 0xdbdb…dbdb, counting up to 27 of its entries."
+      )
+    ).toBeInTheDocument();
+    expect(
+      (await screen.findByText("Main Stage")).parentElement
+    ).toHaveTextContent("Decision in the wave “Main Stage”");
+    // The wallet pays for itself; no identity line.
+    expect(screen.getByText("Paid by")).toBeInTheDocument();
+    expect(
+      screen.getByText(/^This wallet, from its own \$fake6529\./)
+    ).toBeInTheDocument();
+    expect(screen.queryByText("Your identity")).not.toBeInTheDocument();
+    expect(
+      screen.queryByText("A new identity for this wallet")
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "At most 0.00225 $fake6529. You pay only what the change uses, with no tip."
+      )
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/you choose no score, winner or position/)
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/If someone settles this result first/)
+    ).toBeInTheDocument();
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Sign in wallet" })
+    );
+    await waitFor(() => expect(signTypedDataAsync).toHaveBeenCalledTimes(1));
+    expect(signTypedDataAsync).toHaveBeenCalledWith(
+      expect.objectContaining({ primaryType: "SettlementRequest" })
+    );
+  });
+
+  it("refuses a settle on another nonce lane and says nothing was signed", async () => {
+    render(
+      <BrowserWalletRequestPanel
+        hash={await fragmentFor("settlement-request-lane-5")}
+      />
+    );
+    expect(await screen.findByText(/Nothing was signed\./)).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Sign in wallet" })
+    ).not.toBeInTheDocument();
+    expect(signTypedDataAsync).not.toHaveBeenCalled();
+  });
+
   it("keeps the names box's place and shows no names when lookups fail", async () => {
     setTestPublicEnv({
       NEXT_PUBLIC_CHAIN_NETWORK_ID: NETWORK_VECTOR_ID,

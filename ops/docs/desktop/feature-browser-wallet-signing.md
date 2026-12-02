@@ -38,10 +38,14 @@ your browser wallet too:
   6529 Desktop.
 - Votes, poll answers, and submitting or withdrawing entries on waves that
   moved to the 6529 Network.
+- **Settle result**: counting a decision's due result (from 6529 Desktop
+  0.1.0-rc.6). Your wallet sends it for itself and pays its fee from its own
+  $fake6529, not for your identity.
 - The request for $fake6529 to pay network fees (the fee drip).
 
 For a 6529 Network change the browser page shows what it does, the identity it
-is for (or that it creates a new one), the most network fee it allows in
+is for (or that it creates a new one; for a settle, that this wallet pays for
+it), the most network fee it allows in
 $fake6529 (the token that pays 6529 Network fees, which 6529 hands out for free;
 you pay only what the change uses, with no tip), until when the signature can be
 used, and every signed field. Where 6529 Network data has them, it also shows
@@ -50,6 +54,15 @@ wave, the entry's 6529 Network number and its author), marked as not part of wha
 votes, ratings, poll answers and handle changes it says whether you can change
 them later: votes, ratings and poll answers can be changed again; after a handle
 change your old handle is held for 30 days and then anyone can claim it.
+
+A settle names the decision, which of its results it counts and the most
+entries this one request counts; a large result takes more than one request.
+Settling only counts the votes the 6529 Network already holds: you choose no
+score, winner or position. If someone settles the same result first, the
+network refuses your request and still charges its fee. The page signs a settle
+only on that decision's own nonce lane (one of lanes 1, 4, 5, 6 and 7, picked
+from the decision's id, as every settle client does); any other lane is refused
+and nothing is signed.
 
 Giving this computer a session key also shows which actions the session key can sign,
 until when, the fee budget it can spend, the whole key with **Copy key**, and

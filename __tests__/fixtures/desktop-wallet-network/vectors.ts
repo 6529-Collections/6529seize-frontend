@@ -6,7 +6,10 @@
  * `typedDataForSigning`, serialized as viem sends `eth_signTypedData_v4`.
  * The website test describes every vector; 6529 Desktop dumps the same list
  * (`buildNetworkVectors()`) and runs each request through its own parsing,
- * so both sides accept and refuse the same requests.
+ * so both sides accept and refuse the same requests. SETTLEMENT_REQUEST's
+ * builder isn't in this repo yet, so its requests follow the chain spec's
+ * body and the Settle result button's header (principal zero, settle lane,
+ * 10 minutes); `NETWORK_SETTLE_LANE_VECTORS` pins the settle lane rule.
  *
  * The wallet is a public development account (Hardhat/Anvil account 1).
  */
@@ -14,7 +17,9 @@
 import {
   getTypesForEIP712Domain,
   hashTypedData,
+  keccak256,
   serializeTypedData,
+  stringToBytes,
   stringToHex,
   type Hex,
 } from "viem";
@@ -38,7 +43,12 @@ import {
   submissionCreate,
   submissionWithdraw,
 } from "@/lib/chain-waves/entryOps";
-import { pollBallotSet, voteSet, waveRatingSet } from "@/lib/chain-waves/ops";
+import {
+  chainOperation,
+  pollBallotSet,
+  voteSet,
+  waveRatingSet,
+} from "@/lib/chain-waves/ops";
 
 /** Public development account (Hardhat/Anvil account 1), the signer. */
 export const NETWORK_VECTOR_WALLET =
@@ -68,6 +78,48 @@ const DOC_HASH: Hex = `0x${"dc".repeat(32)}`;
 const NOT_BEFORE = 1_800_000_000_000n;
 const EXPIRES_AT = 1_800_003_600_000n;
 const DAY_MS = 86_400_000;
+
+/**
+ * The settle nonce lane every settle client pins:
+ * `[1, 4, 5, 6, 7][keccak256(the decision id's 32 bytes) mod 5]`, the hash
+ * read as a big-endian unsigned integer. `hexTextLane` is the lane a client
+ * that hashed the `0x…` text instead would pick; each row's `lane` is the
+ * right one, and the rows catch that mistake.
+ */
+export const NETWORK_SETTLE_LANE_VECTORS: readonly {
+  readonly decisionId: Hex;
+  readonly lane: number;
+  readonly hexTextLane: number;
+}[] = [
+  { decisionId: `0x${"00".repeat(32)}`, lane: 5, hexTextLane: 4 },
+  { decisionId: `0x${"00".repeat(31)}01`, lane: 6, hexTextLane: 1 },
+  { decisionId: `0x${"ff".repeat(32)}`, lane: 1, hexTextLane: 4 },
+  { decisionId: `0x${"00".repeat(31)}07`, lane: 4, hexTextLane: 7 },
+  { decisionId: `0x${"00".repeat(31)}13`, lane: 7, hexTextLane: 6 },
+  { decisionId: `0x${"db".repeat(32)}`, lane: 4, hexTextLane: 1 },
+  { decisionId: `0x${"d7".repeat(32)}`, lane: 6, hexTextLane: 6 },
+  { decisionId: `0x${"d3".repeat(32)}`, lane: 7, hexTextLane: 4 },
+];
+
+const SETTLE_LANE_SET = [1, 4, 5, 6, 7] as const;
+
+/** The settle lane by the rule above, written apart from the page's own. */
+const settleLaneOf = (decisionId: Hex): number =>
+  SETTLE_LANE_SET[Number(BigInt(keccak256(decisionId)) % 5n)] ?? -1;
+
+/** The lane a client hashing the hex text would pick (wrong). */
+export const hexTextSettleLane = (decisionId: Hex): number =>
+  SETTLE_LANE_SET[Number(BigInt(keccak256(stringToBytes(decisionId))) % 5n)] ??
+  -1;
+
+/** The lane the old settle client picked: keccak256(decisionId) mod 16. */
+const mod16SettleLane = (decisionId: Hex): number =>
+  Number(BigInt(keccak256(decisionId)) % 16n);
+
+const SETTLE_DECISION: Hex = `0x${"db".repeat(32)}`;
+const SETTLE_DECISION_ONE: Hex = `0x${"d3".repeat(32)}`;
+/** A settle's 10-minute window, as the Settle result button signs it. */
+const SETTLE_EXPIRES_AT = NOT_BEFORE + 600_000n;
 
 export type NetworkVectorExpectation =
   | {
@@ -135,6 +187,8 @@ interface HeaderOptions {
   readonly sponsorRef?: Hex;
   readonly notBefore?: bigint;
   readonly expiresAt?: bigint;
+  readonly nonceLane?: number;
+  readonly maxWork?: bigint;
 }
 
 const walletWord = (wallet: string): Hex =>
@@ -149,7 +203,7 @@ function header(options: HeaderOptions) {
     keyType: options.keyType ?? 1,
     keyId: options.keyId ?? walletWord(NETWORK_VECTOR_WALLET),
     authRef: ZERO_WORD,
-    nonceLane: 0,
+    nonceLane: options.nonceLane ?? 0,
     nonce: "3",
     notBefore: (options.notBefore ?? NOT_BEFORE).toString(),
     expiresAt: (options.expiresAt ?? EXPIRES_AT).toString(),
@@ -158,7 +212,7 @@ function header(options: HeaderOptions) {
     feeMode: options.feeMode ?? 3,
     sponsorRef: options.sponsorRef ?? ZERO_WORD,
     maxFee: (options.maxFee ?? 2_250_000_000_000_000n).toString(),
-    maxWork: "124200",
+    maxWork: (options.maxWork ?? 124_200n).toString(),
     tipPerRU: (options.tipPerRU ?? 0n).toString(),
   };
 }
@@ -542,6 +596,132 @@ function bodyRefusals(): NetworkVector[] {
   ];
 }
 
+/**
+ * SETTLEMENT_REQUEST (0x0609) as the Settle result button drafts it, from
+ * the chain spec (P61 1.16): body (decisionId, occurrence, maxEntries),
+ * principal zero, the wallet's own key, the decision's settle lane and a
+ * 10-minute window.
+ */
+const settle = (decisionId: Hex, occurrence: number, maxEntries: number) =>
+  chainOperation(
+    "SETTLEMENT_REQUEST",
+    "SettlementRequest",
+    ZERO_WORD,
+    { kind: "wallet", address: wallet },
+    { decisionId, occurrence, maxEntries }
+  );
+
+const settleHeader = (decisionId: Hex): HeaderOptions => ({
+  principal: ZERO_WORD,
+  nonceLane: settleLaneOf(decisionId),
+  expiresAt: SETTLE_EXPIRES_AT,
+  maxWork: 5_800_000n,
+});
+
+const usualSettle = () => settle(SETTLE_DECISION, 2, 27);
+
+/** Settles both sides accept. */
+function settleAccepted(): NetworkVector[] {
+  return [
+    typedVector(
+      "settlement-request",
+      signed(usualSettle(), settleHeader(SETTLE_DECISION)),
+      ok("SettlementRequest")
+    ),
+    typedVector(
+      "settlement-request-one-entry",
+      signed(
+        settle(SETTLE_DECISION_ONE, 0, 1),
+        settleHeader(SETTLE_DECISION_ONE)
+      ),
+      ok("SettlementRequest.one")
+    ),
+  ];
+}
+
+/** Settles each rule refuses. */
+function settleRefusals(): NetworkVector[] {
+  const usual = usualSettle;
+  const rule = refused("network-rule");
+  const onLane = (name: string, nonceLane: number) =>
+    typedVector(
+      name,
+      signed(usual(), { ...settleHeader(SETTLE_DECISION), nonceLane }),
+      rule
+    );
+  const oldLane = mod16SettleLane(SETTLE_DECISION);
+  const textLane = hexTextSettleLane(SETTLE_DECISION);
+  const right = settleLaneOf(SETTLE_DECISION);
+  // The lanes in the set other than the decision's own.
+  const wrongLanes = SETTLE_LANE_SET.filter((lane) => lane !== right);
+  return [
+    ...wrongLanes.map((lane) =>
+      onLane(`settlement-request-lane-${lane}`, lane)
+    ),
+    onLane("settlement-request-money-lane-0", 0),
+    onLane("settlement-request-safety-lane-8", 8),
+    onLane("settlement-request-safety-lane-15", 15),
+    ...(oldLane === right
+      ? []
+      : [onLane("settlement-request-lane-by-mod-16", oldLane)]),
+    ...(textLane === right
+      ? []
+      : [onLane("settlement-request-lane-of-hex-text", textLane)]),
+    typedVector(
+      "settlement-request-for-identity",
+      signed(usual(), {
+        ...settleHeader(SETTLE_DECISION),
+        principal: PRINCIPAL,
+      }),
+      rule
+    ),
+    typedVector(
+      "settlement-request-zero-decision",
+      signed(settle(ZERO_WORD, 0, 1), settleHeader(ZERO_WORD)),
+      rule
+    ),
+    typedVector(
+      "settlement-request-no-entries",
+      signed(settle(SETTLE_DECISION, 2, 0), settleHeader(SETTLE_DECISION)),
+      rule
+    ),
+    typedVector(
+      "settlement-request-session-key",
+      signed(usual(), {
+        ...settleHeader(SETTLE_DECISION),
+        keyType: 2,
+        keyId: SESSION_KEY_ID,
+      }),
+      refused("wrong-wallet")
+    ),
+    typedVector(
+      "settlement-request-fee-above-cap",
+      signed(usual(), {
+        ...settleHeader(SETTLE_DECISION),
+        maxFee: 10n * 10n ** 18n + 1n,
+      }),
+      rule
+    ),
+    typedVector(
+      "settlement-request-work-above-cap",
+      signed(usual(), {
+        ...settleHeader(SETTLE_DECISION),
+        maxWork: 6_000_001n,
+      }),
+      rule
+    ),
+    typedVector(
+      "settlement-request-extra-field",
+      signed(usual(), {
+        ...settleHeader(SETTLE_DECISION),
+        body: (body) => ({ ...body, winner: ENTRY }),
+      }),
+      rule,
+      refused("unhashable-typed-data")
+    ),
+  ];
+}
+
 /** Every shared vector, accepted ones first. */
 export function buildNetworkVectors(): readonly NetworkVector[] {
   const created = { principal: ZERO_WORD, feeMode: 0 };
@@ -722,6 +902,7 @@ export function buildNetworkVectors(): readonly NetworkVector[] {
       ),
       ok("SubmissionWithdraw")
     ),
+    ...settleAccepted(),
     {
       name: "fee-drip",
       method: "personal_sign",
@@ -967,6 +1148,8 @@ export function buildNetworkVectors(): readonly NetworkVector[] {
     ),
     // Body rules.
     ...bodyRefusals(),
+    // Settle rules (nonce lane, principal, decision, entries).
+    ...settleRefusals(),
     {
       name: "fee-drip-other-wallet",
       method: "personal_sign",

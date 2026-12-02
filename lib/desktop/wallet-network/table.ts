@@ -2,9 +2,10 @@
  * 6529 Network signatures for 6529 Desktop: the operations a browser
  * wallet may sign through forwarding, and the canonical form of that table.
  *
- * Only operations the website signs with the connected wallet are listed;
- * everything else (transfers, joining wallets, delegations, wave and group
- * settings) continues in the browser. 6529 Desktop keeps the same table and
+ * Only operations the website signs with the connected wallet are listed
+ * (rc.6 adds SettlementRequest, the Settle result button's count of a
+ * decision's due result); everything else (transfers, joining wallets,
+ * delegations, wave and group settings) continues in the browser. 6529 Desktop keeps the same table and
  * reports the SHA-256 of its canonical JSON as `networkSignatures` in its
  * capabilities; the website forwards these requests only when the two are
  * equal.
@@ -35,6 +36,7 @@ export const NETWORK_OPERATIONS = [
   "PollBallotSet",
   "SubmissionCreate",
   "SubmissionWithdraw",
+  "SettlementRequest",
 ] as const;
 
 export type NetworkOperation = (typeof NETWORK_OPERATIONS)[number];
@@ -81,6 +83,14 @@ export const NETWORK_LIMITS = {
   grantRatingBudget: 1n << 59n,
 } as const;
 
+/**
+ * The nonce lanes a settle (SETTLEMENT_REQUEST) signs on, indexed by
+ * keccak256 of the decision id's 32 bytes mod 5: lane 0 carries money, and
+ * from rule version 9 a wallet with a policy keeps lanes 8 to 15 for its
+ * recoveries, stops and locks. Every settle client uses this set.
+ */
+export const NETWORK_SETTLE_LANES = [1, 4, 5, 6, 7] as const;
+
 /** The fee drip message, followed by the wallet's lower-case address. */
 export const NETWORK_DRIP_PREFIX =
   "Send $fake6529 for fees to this wallet on the 6529 chain.\n\nWallet: ";
@@ -124,6 +134,7 @@ function networkTable(networkId: Hex) {
     ),
     drip: NETWORK_DRIP_PREFIX,
     feeAsset: NETWORK_FEE_ASSET,
+    settleLanes: [...NETWORK_SETTLE_LANES],
   };
 }
 

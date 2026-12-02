@@ -225,6 +225,32 @@
       "digest": "0x8eddefab9c8a40a9acb188077a1871f8d3f4fd28f99524e762e3710df6901268"
     },
     {
+      "name": "settlement-request",
+      "method": "eth_signTypedData_v4",
+      "params": [
+        "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
+        "{\"domain\":{\"name\":\"6529 Network\",\"version\":\"1\",\"salt\":\"0xf2da16732d8b1807cf341522824d9942be9c3d21def66ac1ee79610191c7dedf\"},\"message\":{\"header\":{\"ruleVersion\":\"7\",\"principal\":\"0x0000000000000000000000000000000000000000000000000000000000000000\",\"keyType\":\"1\",\"keyId\":\"0x00000000000000000000000070997970c51812dc3a010c7d01b50e0d17dc79c8\",\"authRef\":\"0x0000000000000000000000000000000000000000000000000000000000000000\",\"nonceLane\":\"4\",\"nonce\":\"3\",\"notBefore\":\"1800000000000\",\"expiresAt\":\"1800000600000\",\"ethRefNumber\":\"0\",\"ethRefHash\":\"0x0000000000000000000000000000000000000000000000000000000000000000\",\"feeMode\":\"3\",\"sponsorRef\":\"0x0000000000000000000000000000000000000000000000000000000000000000\",\"maxFee\":\"2250000000000000\",\"maxWork\":\"5800000\",\"tipPerRU\":\"0\"},\"body\":{\"decisionId\":\"0xdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdb\",\"occurrence\":\"2\",\"maxEntries\":\"27\"}},\"primaryType\":\"SettlementRequest\",\"types\":{\"EIP712Domain\":[{\"name\":\"name\",\"type\":\"string\"},{\"name\":\"version\",\"type\":\"string\"},{\"name\":\"salt\",\"type\":\"bytes32\"}],\"SettlementRequest\":[{\"name\":\"header\",\"type\":\"TxHeader\"},{\"name\":\"body\",\"type\":\"SettlementRequestBody\"}],\"TxHeader\":[{\"name\":\"ruleVersion\",\"type\":\"uint32\"},{\"name\":\"principal\",\"type\":\"bytes32\"},{\"name\":\"keyType\",\"type\":\"uint8\"},{\"name\":\"keyId\",\"type\":\"bytes32\"},{\"name\":\"authRef\",\"type\":\"bytes32\"},{\"name\":\"nonceLane\",\"type\":\"uint32\"},{\"name\":\"nonce\",\"type\":\"uint64\"},{\"name\":\"notBefore\",\"type\":\"uint64\"},{\"name\":\"expiresAt\",\"type\":\"uint64\"},{\"name\":\"ethRefNumber\",\"type\":\"uint64\"},{\"name\":\"ethRefHash\",\"type\":\"bytes32\"},{\"name\":\"feeMode\",\"type\":\"uint8\"},{\"name\":\"sponsorRef\",\"type\":\"bytes32\"},{\"name\":\"maxFee\",\"type\":\"uint128\"},{\"name\":\"maxWork\",\"type\":\"uint64\"},{\"name\":\"tipPerRU\",\"type\":\"uint128\"}],\"SettlementRequestBody\":[{\"name\":\"decisionId\",\"type\":\"bytes32\"},{\"name\":\"occurrence\",\"type\":\"uint32\"},{\"name\":\"maxEntries\",\"type\":\"uint16\"}]}}"
+      ],
+      "expect": {
+        "ok": true,
+        "title": "SettlementRequest"
+      },
+      "digest": "0x43adbdd5b845e0d1167091bdf9e39a3cee2547476c6f233fd6815a5e876f2ce6"
+    },
+    {
+      "name": "settlement-request-one-entry",
+      "method": "eth_signTypedData_v4",
+      "params": [
+        "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
+        "{\"domain\":{\"name\":\"6529 Network\",\"version\":\"1\",\"salt\":\"0xf2da16732d8b1807cf341522824d9942be9c3d21def66ac1ee79610191c7dedf\"},\"message\":{\"header\":{\"ruleVersion\":\"7\",\"principal\":\"0x0000000000000000000000000000000000000000000000000000000000000000\",\"keyType\":\"1\",\"keyId\":\"0x00000000000000000000000070997970c51812dc3a010c7d01b50e0d17dc79c8\",\"authRef\":\"0x0000000000000000000000000000000000000000000000000000000000000000\",\"nonceLane\":\"7\",\"nonce\":\"3\",\"notBefore\":\"1800000000000\",\"expiresAt\":\"1800000600000\",\"ethRefNumber\":\"0\",\"ethRefHash\":\"0x0000000000000000000000000000000000000000000000000000000000000000\",\"feeMode\":\"3\",\"sponsorRef\":\"0x0000000000000000000000000000000000000000000000000000000000000000\",\"maxFee\":\"2250000000000000\",\"maxWork\":\"5800000\",\"tipPerRU\":\"0\"},\"body\":{\"decisionId\":\"0xd3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3\",\"occurrence\":\"0\",\"maxEntries\":\"1\"}},\"primaryType\":\"SettlementRequest\",\"types\":{\"EIP712Domain\":[{\"name\":\"name\",\"type\":\"string\"},{\"name\":\"version\",\"type\":\"string\"},{\"name\":\"salt\",\"type\":\"bytes32\"}],\"SettlementRequest\":[{\"name\":\"header\",\"type\":\"TxHeader\"},{\"name\":\"body\",\"type\":\"SettlementRequestBody\"}],\"TxHeader\":[{\"name\":\"ruleVersion\",\"type\":\"uint32\"},{\"name\":\"principal\",\"type\":\"bytes32\"},{\"name\":\"keyType\",\"type\":\"uint8\"},{\"name\":\"keyId\",\"type\":\"bytes32\"},{\"name\":\"authRef\",\"type\":\"bytes32\"},{\"name\":\"nonceLane\",\"type\":\"uint32\"},{\"name\":\"nonce\",\"type\":\"uint64\"},{\"name\":\"notBefore\",\"type\":\"uint64\"},{\"name\":\"expiresAt\",\"type\":\"uint64\"},{\"name\":\"ethRefNumber\",\"type\":\"uint64\"},{\"name\":\"ethRefHash\",\"type\":\"bytes32\"},{\"name\":\"feeMode\",\"type\":\"uint8\"},{\"name\":\"sponsorRef\",\"type\":\"bytes32\"},{\"name\":\"maxFee\",\"type\":\"uint128\"},{\"name\":\"maxWork\",\"type\":\"uint64\"},{\"name\":\"tipPerRU\",\"type\":\"uint128\"}],\"SettlementRequestBody\":[{\"name\":\"decisionId\",\"type\":\"bytes32\"},{\"name\":\"occurrence\",\"type\":\"uint32\"},{\"name\":\"maxEntries\",\"type\":\"uint16\"}]}}"
+      ],
+      "expect": {
+        "ok": true,
+        "title": "SettlementRequest.one"
+      },
+      "digest": "0xfe4127aa29ea8e191e4c29ec8593b204833865f3dd8a8fb233258ceb1d723479"
+    },
+    {
       "name": "fee-drip",
       "method": "personal_sign",
       "params": [
@@ -1074,6 +1100,202 @@
       }
     },
     {
+      "name": "settlement-request-lane-1",
+      "method": "eth_signTypedData_v4",
+      "params": [
+        "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
+        "{\"domain\":{\"name\":\"6529 Network\",\"version\":\"1\",\"salt\":\"0xf2da16732d8b1807cf341522824d9942be9c3d21def66ac1ee79610191c7dedf\"},\"message\":{\"header\":{\"ruleVersion\":\"7\",\"principal\":\"0x0000000000000000000000000000000000000000000000000000000000000000\",\"keyType\":\"1\",\"keyId\":\"0x00000000000000000000000070997970c51812dc3a010c7d01b50e0d17dc79c8\",\"authRef\":\"0x0000000000000000000000000000000000000000000000000000000000000000\",\"nonceLane\":\"1\",\"nonce\":\"3\",\"notBefore\":\"1800000000000\",\"expiresAt\":\"1800000600000\",\"ethRefNumber\":\"0\",\"ethRefHash\":\"0x0000000000000000000000000000000000000000000000000000000000000000\",\"feeMode\":\"3\",\"sponsorRef\":\"0x0000000000000000000000000000000000000000000000000000000000000000\",\"maxFee\":\"2250000000000000\",\"maxWork\":\"5800000\",\"tipPerRU\":\"0\"},\"body\":{\"decisionId\":\"0xdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdb\",\"occurrence\":\"2\",\"maxEntries\":\"27\"}},\"primaryType\":\"SettlementRequest\",\"types\":{\"EIP712Domain\":[{\"name\":\"name\",\"type\":\"string\"},{\"name\":\"version\",\"type\":\"string\"},{\"name\":\"salt\",\"type\":\"bytes32\"}],\"SettlementRequest\":[{\"name\":\"header\",\"type\":\"TxHeader\"},{\"name\":\"body\",\"type\":\"SettlementRequestBody\"}],\"TxHeader\":[{\"name\":\"ruleVersion\",\"type\":\"uint32\"},{\"name\":\"principal\",\"type\":\"bytes32\"},{\"name\":\"keyType\",\"type\":\"uint8\"},{\"name\":\"keyId\",\"type\":\"bytes32\"},{\"name\":\"authRef\",\"type\":\"bytes32\"},{\"name\":\"nonceLane\",\"type\":\"uint32\"},{\"name\":\"nonce\",\"type\":\"uint64\"},{\"name\":\"notBefore\",\"type\":\"uint64\"},{\"name\":\"expiresAt\",\"type\":\"uint64\"},{\"name\":\"ethRefNumber\",\"type\":\"uint64\"},{\"name\":\"ethRefHash\",\"type\":\"bytes32\"},{\"name\":\"feeMode\",\"type\":\"uint8\"},{\"name\":\"sponsorRef\",\"type\":\"bytes32\"},{\"name\":\"maxFee\",\"type\":\"uint128\"},{\"name\":\"maxWork\",\"type\":\"uint64\"},{\"name\":\"tipPerRU\",\"type\":\"uint128\"}],\"SettlementRequestBody\":[{\"name\":\"decisionId\",\"type\":\"bytes32\"},{\"name\":\"occurrence\",\"type\":\"uint32\"},{\"name\":\"maxEntries\",\"type\":\"uint16\"}]}}"
+      ],
+      "expect": {
+        "ok": false,
+        "problem": "network-rule"
+      }
+    },
+    {
+      "name": "settlement-request-lane-5",
+      "method": "eth_signTypedData_v4",
+      "params": [
+        "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
+        "{\"domain\":{\"name\":\"6529 Network\",\"version\":\"1\",\"salt\":\"0xf2da16732d8b1807cf341522824d9942be9c3d21def66ac1ee79610191c7dedf\"},\"message\":{\"header\":{\"ruleVersion\":\"7\",\"principal\":\"0x0000000000000000000000000000000000000000000000000000000000000000\",\"keyType\":\"1\",\"keyId\":\"0x00000000000000000000000070997970c51812dc3a010c7d01b50e0d17dc79c8\",\"authRef\":\"0x0000000000000000000000000000000000000000000000000000000000000000\",\"nonceLane\":\"5\",\"nonce\":\"3\",\"notBefore\":\"1800000000000\",\"expiresAt\":\"1800000600000\",\"ethRefNumber\":\"0\",\"ethRefHash\":\"0x0000000000000000000000000000000000000000000000000000000000000000\",\"feeMode\":\"3\",\"sponsorRef\":\"0x0000000000000000000000000000000000000000000000000000000000000000\",\"maxFee\":\"2250000000000000\",\"maxWork\":\"5800000\",\"tipPerRU\":\"0\"},\"body\":{\"decisionId\":\"0xdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdb\",\"occurrence\":\"2\",\"maxEntries\":\"27\"}},\"primaryType\":\"SettlementRequest\",\"types\":{\"EIP712Domain\":[{\"name\":\"name\",\"type\":\"string\"},{\"name\":\"version\",\"type\":\"string\"},{\"name\":\"salt\",\"type\":\"bytes32\"}],\"SettlementRequest\":[{\"name\":\"header\",\"type\":\"TxHeader\"},{\"name\":\"body\",\"type\":\"SettlementRequestBody\"}],\"TxHeader\":[{\"name\":\"ruleVersion\",\"type\":\"uint32\"},{\"name\":\"principal\",\"type\":\"bytes32\"},{\"name\":\"keyType\",\"type\":\"uint8\"},{\"name\":\"keyId\",\"type\":\"bytes32\"},{\"name\":\"authRef\",\"type\":\"bytes32\"},{\"name\":\"nonceLane\",\"type\":\"uint32\"},{\"name\":\"nonce\",\"type\":\"uint64\"},{\"name\":\"notBefore\",\"type\":\"uint64\"},{\"name\":\"expiresAt\",\"type\":\"uint64\"},{\"name\":\"ethRefNumber\",\"type\":\"uint64\"},{\"name\":\"ethRefHash\",\"type\":\"bytes32\"},{\"name\":\"feeMode\",\"type\":\"uint8\"},{\"name\":\"sponsorRef\",\"type\":\"bytes32\"},{\"name\":\"maxFee\",\"type\":\"uint128\"},{\"name\":\"maxWork\",\"type\":\"uint64\"},{\"name\":\"tipPerRU\",\"type\":\"uint128\"}],\"SettlementRequestBody\":[{\"name\":\"decisionId\",\"type\":\"bytes32\"},{\"name\":\"occurrence\",\"type\":\"uint32\"},{\"name\":\"maxEntries\",\"type\":\"uint16\"}]}}"
+      ],
+      "expect": {
+        "ok": false,
+        "problem": "network-rule"
+      }
+    },
+    {
+      "name": "settlement-request-lane-6",
+      "method": "eth_signTypedData_v4",
+      "params": [
+        "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
+        "{\"domain\":{\"name\":\"6529 Network\",\"version\":\"1\",\"salt\":\"0xf2da16732d8b1807cf341522824d9942be9c3d21def66ac1ee79610191c7dedf\"},\"message\":{\"header\":{\"ruleVersion\":\"7\",\"principal\":\"0x0000000000000000000000000000000000000000000000000000000000000000\",\"keyType\":\"1\",\"keyId\":\"0x00000000000000000000000070997970c51812dc3a010c7d01b50e0d17dc79c8\",\"authRef\":\"0x0000000000000000000000000000000000000000000000000000000000000000\",\"nonceLane\":\"6\",\"nonce\":\"3\",\"notBefore\":\"1800000000000\",\"expiresAt\":\"1800000600000\",\"ethRefNumber\":\"0\",\"ethRefHash\":\"0x0000000000000000000000000000000000000000000000000000000000000000\",\"feeMode\":\"3\",\"sponsorRef\":\"0x0000000000000000000000000000000000000000000000000000000000000000\",\"maxFee\":\"2250000000000000\",\"maxWork\":\"5800000\",\"tipPerRU\":\"0\"},\"body\":{\"decisionId\":\"0xdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdb\",\"occurrence\":\"2\",\"maxEntries\":\"27\"}},\"primaryType\":\"SettlementRequest\",\"types\":{\"EIP712Domain\":[{\"name\":\"name\",\"type\":\"string\"},{\"name\":\"version\",\"type\":\"string\"},{\"name\":\"salt\",\"type\":\"bytes32\"}],\"SettlementRequest\":[{\"name\":\"header\",\"type\":\"TxHeader\"},{\"name\":\"body\",\"type\":\"SettlementRequestBody\"}],\"TxHeader\":[{\"name\":\"ruleVersion\",\"type\":\"uint32\"},{\"name\":\"principal\",\"type\":\"bytes32\"},{\"name\":\"keyType\",\"type\":\"uint8\"},{\"name\":\"keyId\",\"type\":\"bytes32\"},{\"name\":\"authRef\",\"type\":\"bytes32\"},{\"name\":\"nonceLane\",\"type\":\"uint32\"},{\"name\":\"nonce\",\"type\":\"uint64\"},{\"name\":\"notBefore\",\"type\":\"uint64\"},{\"name\":\"expiresAt\",\"type\":\"uint64\"},{\"name\":\"ethRefNumber\",\"type\":\"uint64\"},{\"name\":\"ethRefHash\",\"type\":\"bytes32\"},{\"name\":\"feeMode\",\"type\":\"uint8\"},{\"name\":\"sponsorRef\",\"type\":\"bytes32\"},{\"name\":\"maxFee\",\"type\":\"uint128\"},{\"name\":\"maxWork\",\"type\":\"uint64\"},{\"name\":\"tipPerRU\",\"type\":\"uint128\"}],\"SettlementRequestBody\":[{\"name\":\"decisionId\",\"type\":\"bytes32\"},{\"name\":\"occurrence\",\"type\":\"uint32\"},{\"name\":\"maxEntries\",\"type\":\"uint16\"}]}}"
+      ],
+      "expect": {
+        "ok": false,
+        "problem": "network-rule"
+      }
+    },
+    {
+      "name": "settlement-request-lane-7",
+      "method": "eth_signTypedData_v4",
+      "params": [
+        "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
+        "{\"domain\":{\"name\":\"6529 Network\",\"version\":\"1\",\"salt\":\"0xf2da16732d8b1807cf341522824d9942be9c3d21def66ac1ee79610191c7dedf\"},\"message\":{\"header\":{\"ruleVersion\":\"7\",\"principal\":\"0x0000000000000000000000000000000000000000000000000000000000000000\",\"keyType\":\"1\",\"keyId\":\"0x00000000000000000000000070997970c51812dc3a010c7d01b50e0d17dc79c8\",\"authRef\":\"0x0000000000000000000000000000000000000000000000000000000000000000\",\"nonceLane\":\"7\",\"nonce\":\"3\",\"notBefore\":\"1800000000000\",\"expiresAt\":\"1800000600000\",\"ethRefNumber\":\"0\",\"ethRefHash\":\"0x0000000000000000000000000000000000000000000000000000000000000000\",\"feeMode\":\"3\",\"sponsorRef\":\"0x0000000000000000000000000000000000000000000000000000000000000000\",\"maxFee\":\"2250000000000000\",\"maxWork\":\"5800000\",\"tipPerRU\":\"0\"},\"body\":{\"decisionId\":\"0xdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdb\",\"occurrence\":\"2\",\"maxEntries\":\"27\"}},\"primaryType\":\"SettlementRequest\",\"types\":{\"EIP712Domain\":[{\"name\":\"name\",\"type\":\"string\"},{\"name\":\"version\",\"type\":\"string\"},{\"name\":\"salt\",\"type\":\"bytes32\"}],\"SettlementRequest\":[{\"name\":\"header\",\"type\":\"TxHeader\"},{\"name\":\"body\",\"type\":\"SettlementRequestBody\"}],\"TxHeader\":[{\"name\":\"ruleVersion\",\"type\":\"uint32\"},{\"name\":\"principal\",\"type\":\"bytes32\"},{\"name\":\"keyType\",\"type\":\"uint8\"},{\"name\":\"keyId\",\"type\":\"bytes32\"},{\"name\":\"authRef\",\"type\":\"bytes32\"},{\"name\":\"nonceLane\",\"type\":\"uint32\"},{\"name\":\"nonce\",\"type\":\"uint64\"},{\"name\":\"notBefore\",\"type\":\"uint64\"},{\"name\":\"expiresAt\",\"type\":\"uint64\"},{\"name\":\"ethRefNumber\",\"type\":\"uint64\"},{\"name\":\"ethRefHash\",\"type\":\"bytes32\"},{\"name\":\"feeMode\",\"type\":\"uint8\"},{\"name\":\"sponsorRef\",\"type\":\"bytes32\"},{\"name\":\"maxFee\",\"type\":\"uint128\"},{\"name\":\"maxWork\",\"type\":\"uint64\"},{\"name\":\"tipPerRU\",\"type\":\"uint128\"}],\"SettlementRequestBody\":[{\"name\":\"decisionId\",\"type\":\"bytes32\"},{\"name\":\"occurrence\",\"type\":\"uint32\"},{\"name\":\"maxEntries\",\"type\":\"uint16\"}]}}"
+      ],
+      "expect": {
+        "ok": false,
+        "problem": "network-rule"
+      }
+    },
+    {
+      "name": "settlement-request-money-lane-0",
+      "method": "eth_signTypedData_v4",
+      "params": [
+        "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
+        "{\"domain\":{\"name\":\"6529 Network\",\"version\":\"1\",\"salt\":\"0xf2da16732d8b1807cf341522824d9942be9c3d21def66ac1ee79610191c7dedf\"},\"message\":{\"header\":{\"ruleVersion\":\"7\",\"principal\":\"0x0000000000000000000000000000000000000000000000000000000000000000\",\"keyType\":\"1\",\"keyId\":\"0x00000000000000000000000070997970c51812dc3a010c7d01b50e0d17dc79c8\",\"authRef\":\"0x0000000000000000000000000000000000000000000000000000000000000000\",\"nonceLane\":\"0\",\"nonce\":\"3\",\"notBefore\":\"1800000000000\",\"expiresAt\":\"1800000600000\",\"ethRefNumber\":\"0\",\"ethRefHash\":\"0x0000000000000000000000000000000000000000000000000000000000000000\",\"feeMode\":\"3\",\"sponsorRef\":\"0x0000000000000000000000000000000000000000000000000000000000000000\",\"maxFee\":\"2250000000000000\",\"maxWork\":\"5800000\",\"tipPerRU\":\"0\"},\"body\":{\"decisionId\":\"0xdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdb\",\"occurrence\":\"2\",\"maxEntries\":\"27\"}},\"primaryType\":\"SettlementRequest\",\"types\":{\"EIP712Domain\":[{\"name\":\"name\",\"type\":\"string\"},{\"name\":\"version\",\"type\":\"string\"},{\"name\":\"salt\",\"type\":\"bytes32\"}],\"SettlementRequest\":[{\"name\":\"header\",\"type\":\"TxHeader\"},{\"name\":\"body\",\"type\":\"SettlementRequestBody\"}],\"TxHeader\":[{\"name\":\"ruleVersion\",\"type\":\"uint32\"},{\"name\":\"principal\",\"type\":\"bytes32\"},{\"name\":\"keyType\",\"type\":\"uint8\"},{\"name\":\"keyId\",\"type\":\"bytes32\"},{\"name\":\"authRef\",\"type\":\"bytes32\"},{\"name\":\"nonceLane\",\"type\":\"uint32\"},{\"name\":\"nonce\",\"type\":\"uint64\"},{\"name\":\"notBefore\",\"type\":\"uint64\"},{\"name\":\"expiresAt\",\"type\":\"uint64\"},{\"name\":\"ethRefNumber\",\"type\":\"uint64\"},{\"name\":\"ethRefHash\",\"type\":\"bytes32\"},{\"name\":\"feeMode\",\"type\":\"uint8\"},{\"name\":\"sponsorRef\",\"type\":\"bytes32\"},{\"name\":\"maxFee\",\"type\":\"uint128\"},{\"name\":\"maxWork\",\"type\":\"uint64\"},{\"name\":\"tipPerRU\",\"type\":\"uint128\"}],\"SettlementRequestBody\":[{\"name\":\"decisionId\",\"type\":\"bytes32\"},{\"name\":\"occurrence\",\"type\":\"uint32\"},{\"name\":\"maxEntries\",\"type\":\"uint16\"}]}}"
+      ],
+      "expect": {
+        "ok": false,
+        "problem": "network-rule"
+      }
+    },
+    {
+      "name": "settlement-request-safety-lane-8",
+      "method": "eth_signTypedData_v4",
+      "params": [
+        "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
+        "{\"domain\":{\"name\":\"6529 Network\",\"version\":\"1\",\"salt\":\"0xf2da16732d8b1807cf341522824d9942be9c3d21def66ac1ee79610191c7dedf\"},\"message\":{\"header\":{\"ruleVersion\":\"7\",\"principal\":\"0x0000000000000000000000000000000000000000000000000000000000000000\",\"keyType\":\"1\",\"keyId\":\"0x00000000000000000000000070997970c51812dc3a010c7d01b50e0d17dc79c8\",\"authRef\":\"0x0000000000000000000000000000000000000000000000000000000000000000\",\"nonceLane\":\"8\",\"nonce\":\"3\",\"notBefore\":\"1800000000000\",\"expiresAt\":\"1800000600000\",\"ethRefNumber\":\"0\",\"ethRefHash\":\"0x0000000000000000000000000000000000000000000000000000000000000000\",\"feeMode\":\"3\",\"sponsorRef\":\"0x0000000000000000000000000000000000000000000000000000000000000000\",\"maxFee\":\"2250000000000000\",\"maxWork\":\"5800000\",\"tipPerRU\":\"0\"},\"body\":{\"decisionId\":\"0xdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdb\",\"occurrence\":\"2\",\"maxEntries\":\"27\"}},\"primaryType\":\"SettlementRequest\",\"types\":{\"EIP712Domain\":[{\"name\":\"name\",\"type\":\"string\"},{\"name\":\"version\",\"type\":\"string\"},{\"name\":\"salt\",\"type\":\"bytes32\"}],\"SettlementRequest\":[{\"name\":\"header\",\"type\":\"TxHeader\"},{\"name\":\"body\",\"type\":\"SettlementRequestBody\"}],\"TxHeader\":[{\"name\":\"ruleVersion\",\"type\":\"uint32\"},{\"name\":\"principal\",\"type\":\"bytes32\"},{\"name\":\"keyType\",\"type\":\"uint8\"},{\"name\":\"keyId\",\"type\":\"bytes32\"},{\"name\":\"authRef\",\"type\":\"bytes32\"},{\"name\":\"nonceLane\",\"type\":\"uint32\"},{\"name\":\"nonce\",\"type\":\"uint64\"},{\"name\":\"notBefore\",\"type\":\"uint64\"},{\"name\":\"expiresAt\",\"type\":\"uint64\"},{\"name\":\"ethRefNumber\",\"type\":\"uint64\"},{\"name\":\"ethRefHash\",\"type\":\"bytes32\"},{\"name\":\"feeMode\",\"type\":\"uint8\"},{\"name\":\"sponsorRef\",\"type\":\"bytes32\"},{\"name\":\"maxFee\",\"type\":\"uint128\"},{\"name\":\"maxWork\",\"type\":\"uint64\"},{\"name\":\"tipPerRU\",\"type\":\"uint128\"}],\"SettlementRequestBody\":[{\"name\":\"decisionId\",\"type\":\"bytes32\"},{\"name\":\"occurrence\",\"type\":\"uint32\"},{\"name\":\"maxEntries\",\"type\":\"uint16\"}]}}"
+      ],
+      "expect": {
+        "ok": false,
+        "problem": "network-rule"
+      }
+    },
+    {
+      "name": "settlement-request-safety-lane-15",
+      "method": "eth_signTypedData_v4",
+      "params": [
+        "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
+        "{\"domain\":{\"name\":\"6529 Network\",\"version\":\"1\",\"salt\":\"0xf2da16732d8b1807cf341522824d9942be9c3d21def66ac1ee79610191c7dedf\"},\"message\":{\"header\":{\"ruleVersion\":\"7\",\"principal\":\"0x0000000000000000000000000000000000000000000000000000000000000000\",\"keyType\":\"1\",\"keyId\":\"0x00000000000000000000000070997970c51812dc3a010c7d01b50e0d17dc79c8\",\"authRef\":\"0x0000000000000000000000000000000000000000000000000000000000000000\",\"nonceLane\":\"15\",\"nonce\":\"3\",\"notBefore\":\"1800000000000\",\"expiresAt\":\"1800000600000\",\"ethRefNumber\":\"0\",\"ethRefHash\":\"0x0000000000000000000000000000000000000000000000000000000000000000\",\"feeMode\":\"3\",\"sponsorRef\":\"0x0000000000000000000000000000000000000000000000000000000000000000\",\"maxFee\":\"2250000000000000\",\"maxWork\":\"5800000\",\"tipPerRU\":\"0\"},\"body\":{\"decisionId\":\"0xdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdb\",\"occurrence\":\"2\",\"maxEntries\":\"27\"}},\"primaryType\":\"SettlementRequest\",\"types\":{\"EIP712Domain\":[{\"name\":\"name\",\"type\":\"string\"},{\"name\":\"version\",\"type\":\"string\"},{\"name\":\"salt\",\"type\":\"bytes32\"}],\"SettlementRequest\":[{\"name\":\"header\",\"type\":\"TxHeader\"},{\"name\":\"body\",\"type\":\"SettlementRequestBody\"}],\"TxHeader\":[{\"name\":\"ruleVersion\",\"type\":\"uint32\"},{\"name\":\"principal\",\"type\":\"bytes32\"},{\"name\":\"keyType\",\"type\":\"uint8\"},{\"name\":\"keyId\",\"type\":\"bytes32\"},{\"name\":\"authRef\",\"type\":\"bytes32\"},{\"name\":\"nonceLane\",\"type\":\"uint32\"},{\"name\":\"nonce\",\"type\":\"uint64\"},{\"name\":\"notBefore\",\"type\":\"uint64\"},{\"name\":\"expiresAt\",\"type\":\"uint64\"},{\"name\":\"ethRefNumber\",\"type\":\"uint64\"},{\"name\":\"ethRefHash\",\"type\":\"bytes32\"},{\"name\":\"feeMode\",\"type\":\"uint8\"},{\"name\":\"sponsorRef\",\"type\":\"bytes32\"},{\"name\":\"maxFee\",\"type\":\"uint128\"},{\"name\":\"maxWork\",\"type\":\"uint64\"},{\"name\":\"tipPerRU\",\"type\":\"uint128\"}],\"SettlementRequestBody\":[{\"name\":\"decisionId\",\"type\":\"bytes32\"},{\"name\":\"occurrence\",\"type\":\"uint32\"},{\"name\":\"maxEntries\",\"type\":\"uint16\"}]}}"
+      ],
+      "expect": {
+        "ok": false,
+        "problem": "network-rule"
+      }
+    },
+    {
+      "name": "settlement-request-lane-by-mod-16",
+      "method": "eth_signTypedData_v4",
+      "params": [
+        "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
+        "{\"domain\":{\"name\":\"6529 Network\",\"version\":\"1\",\"salt\":\"0xf2da16732d8b1807cf341522824d9942be9c3d21def66ac1ee79610191c7dedf\"},\"message\":{\"header\":{\"ruleVersion\":\"7\",\"principal\":\"0x0000000000000000000000000000000000000000000000000000000000000000\",\"keyType\":\"1\",\"keyId\":\"0x00000000000000000000000070997970c51812dc3a010c7d01b50e0d17dc79c8\",\"authRef\":\"0x0000000000000000000000000000000000000000000000000000000000000000\",\"nonceLane\":\"6\",\"nonce\":\"3\",\"notBefore\":\"1800000000000\",\"expiresAt\":\"1800000600000\",\"ethRefNumber\":\"0\",\"ethRefHash\":\"0x0000000000000000000000000000000000000000000000000000000000000000\",\"feeMode\":\"3\",\"sponsorRef\":\"0x0000000000000000000000000000000000000000000000000000000000000000\",\"maxFee\":\"2250000000000000\",\"maxWork\":\"5800000\",\"tipPerRU\":\"0\"},\"body\":{\"decisionId\":\"0xdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdb\",\"occurrence\":\"2\",\"maxEntries\":\"27\"}},\"primaryType\":\"SettlementRequest\",\"types\":{\"EIP712Domain\":[{\"name\":\"name\",\"type\":\"string\"},{\"name\":\"version\",\"type\":\"string\"},{\"name\":\"salt\",\"type\":\"bytes32\"}],\"SettlementRequest\":[{\"name\":\"header\",\"type\":\"TxHeader\"},{\"name\":\"body\",\"type\":\"SettlementRequestBody\"}],\"TxHeader\":[{\"name\":\"ruleVersion\",\"type\":\"uint32\"},{\"name\":\"principal\",\"type\":\"bytes32\"},{\"name\":\"keyType\",\"type\":\"uint8\"},{\"name\":\"keyId\",\"type\":\"bytes32\"},{\"name\":\"authRef\",\"type\":\"bytes32\"},{\"name\":\"nonceLane\",\"type\":\"uint32\"},{\"name\":\"nonce\",\"type\":\"uint64\"},{\"name\":\"notBefore\",\"type\":\"uint64\"},{\"name\":\"expiresAt\",\"type\":\"uint64\"},{\"name\":\"ethRefNumber\",\"type\":\"uint64\"},{\"name\":\"ethRefHash\",\"type\":\"bytes32\"},{\"name\":\"feeMode\",\"type\":\"uint8\"},{\"name\":\"sponsorRef\",\"type\":\"bytes32\"},{\"name\":\"maxFee\",\"type\":\"uint128\"},{\"name\":\"maxWork\",\"type\":\"uint64\"},{\"name\":\"tipPerRU\",\"type\":\"uint128\"}],\"SettlementRequestBody\":[{\"name\":\"decisionId\",\"type\":\"bytes32\"},{\"name\":\"occurrence\",\"type\":\"uint32\"},{\"name\":\"maxEntries\",\"type\":\"uint16\"}]}}"
+      ],
+      "expect": {
+        "ok": false,
+        "problem": "network-rule"
+      }
+    },
+    {
+      "name": "settlement-request-lane-of-hex-text",
+      "method": "eth_signTypedData_v4",
+      "params": [
+        "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
+        "{\"domain\":{\"name\":\"6529 Network\",\"version\":\"1\",\"salt\":\"0xf2da16732d8b1807cf341522824d9942be9c3d21def66ac1ee79610191c7dedf\"},\"message\":{\"header\":{\"ruleVersion\":\"7\",\"principal\":\"0x0000000000000000000000000000000000000000000000000000000000000000\",\"keyType\":\"1\",\"keyId\":\"0x00000000000000000000000070997970c51812dc3a010c7d01b50e0d17dc79c8\",\"authRef\":\"0x0000000000000000000000000000000000000000000000000000000000000000\",\"nonceLane\":\"1\",\"nonce\":\"3\",\"notBefore\":\"1800000000000\",\"expiresAt\":\"1800000600000\",\"ethRefNumber\":\"0\",\"ethRefHash\":\"0x0000000000000000000000000000000000000000000000000000000000000000\",\"feeMode\":\"3\",\"sponsorRef\":\"0x0000000000000000000000000000000000000000000000000000000000000000\",\"maxFee\":\"2250000000000000\",\"maxWork\":\"5800000\",\"tipPerRU\":\"0\"},\"body\":{\"decisionId\":\"0xdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdb\",\"occurrence\":\"2\",\"maxEntries\":\"27\"}},\"primaryType\":\"SettlementRequest\",\"types\":{\"EIP712Domain\":[{\"name\":\"name\",\"type\":\"string\"},{\"name\":\"version\",\"type\":\"string\"},{\"name\":\"salt\",\"type\":\"bytes32\"}],\"SettlementRequest\":[{\"name\":\"header\",\"type\":\"TxHeader\"},{\"name\":\"body\",\"type\":\"SettlementRequestBody\"}],\"TxHeader\":[{\"name\":\"ruleVersion\",\"type\":\"uint32\"},{\"name\":\"principal\",\"type\":\"bytes32\"},{\"name\":\"keyType\",\"type\":\"uint8\"},{\"name\":\"keyId\",\"type\":\"bytes32\"},{\"name\":\"authRef\",\"type\":\"bytes32\"},{\"name\":\"nonceLane\",\"type\":\"uint32\"},{\"name\":\"nonce\",\"type\":\"uint64\"},{\"name\":\"notBefore\",\"type\":\"uint64\"},{\"name\":\"expiresAt\",\"type\":\"uint64\"},{\"name\":\"ethRefNumber\",\"type\":\"uint64\"},{\"name\":\"ethRefHash\",\"type\":\"bytes32\"},{\"name\":\"feeMode\",\"type\":\"uint8\"},{\"name\":\"sponsorRef\",\"type\":\"bytes32\"},{\"name\":\"maxFee\",\"type\":\"uint128\"},{\"name\":\"maxWork\",\"type\":\"uint64\"},{\"name\":\"tipPerRU\",\"type\":\"uint128\"}],\"SettlementRequestBody\":[{\"name\":\"decisionId\",\"type\":\"bytes32\"},{\"name\":\"occurrence\",\"type\":\"uint32\"},{\"name\":\"maxEntries\",\"type\":\"uint16\"}]}}"
+      ],
+      "expect": {
+        "ok": false,
+        "problem": "network-rule"
+      }
+    },
+    {
+      "name": "settlement-request-for-identity",
+      "method": "eth_signTypedData_v4",
+      "params": [
+        "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
+        "{\"domain\":{\"name\":\"6529 Network\",\"version\":\"1\",\"salt\":\"0xf2da16732d8b1807cf341522824d9942be9c3d21def66ac1ee79610191c7dedf\"},\"message\":{\"header\":{\"ruleVersion\":\"7\",\"principal\":\"0x1111111111111111111111111111111111111111111111111111111111111111\",\"keyType\":\"1\",\"keyId\":\"0x00000000000000000000000070997970c51812dc3a010c7d01b50e0d17dc79c8\",\"authRef\":\"0x0000000000000000000000000000000000000000000000000000000000000000\",\"nonceLane\":\"4\",\"nonce\":\"3\",\"notBefore\":\"1800000000000\",\"expiresAt\":\"1800000600000\",\"ethRefNumber\":\"0\",\"ethRefHash\":\"0x0000000000000000000000000000000000000000000000000000000000000000\",\"feeMode\":\"3\",\"sponsorRef\":\"0x0000000000000000000000000000000000000000000000000000000000000000\",\"maxFee\":\"2250000000000000\",\"maxWork\":\"5800000\",\"tipPerRU\":\"0\"},\"body\":{\"decisionId\":\"0xdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdb\",\"occurrence\":\"2\",\"maxEntries\":\"27\"}},\"primaryType\":\"SettlementRequest\",\"types\":{\"EIP712Domain\":[{\"name\":\"name\",\"type\":\"string\"},{\"name\":\"version\",\"type\":\"string\"},{\"name\":\"salt\",\"type\":\"bytes32\"}],\"SettlementRequest\":[{\"name\":\"header\",\"type\":\"TxHeader\"},{\"name\":\"body\",\"type\":\"SettlementRequestBody\"}],\"TxHeader\":[{\"name\":\"ruleVersion\",\"type\":\"uint32\"},{\"name\":\"principal\",\"type\":\"bytes32\"},{\"name\":\"keyType\",\"type\":\"uint8\"},{\"name\":\"keyId\",\"type\":\"bytes32\"},{\"name\":\"authRef\",\"type\":\"bytes32\"},{\"name\":\"nonceLane\",\"type\":\"uint32\"},{\"name\":\"nonce\",\"type\":\"uint64\"},{\"name\":\"notBefore\",\"type\":\"uint64\"},{\"name\":\"expiresAt\",\"type\":\"uint64\"},{\"name\":\"ethRefNumber\",\"type\":\"uint64\"},{\"name\":\"ethRefHash\",\"type\":\"bytes32\"},{\"name\":\"feeMode\",\"type\":\"uint8\"},{\"name\":\"sponsorRef\",\"type\":\"bytes32\"},{\"name\":\"maxFee\",\"type\":\"uint128\"},{\"name\":\"maxWork\",\"type\":\"uint64\"},{\"name\":\"tipPerRU\",\"type\":\"uint128\"}],\"SettlementRequestBody\":[{\"name\":\"decisionId\",\"type\":\"bytes32\"},{\"name\":\"occurrence\",\"type\":\"uint32\"},{\"name\":\"maxEntries\",\"type\":\"uint16\"}]}}"
+      ],
+      "expect": {
+        "ok": false,
+        "problem": "network-rule"
+      }
+    },
+    {
+      "name": "settlement-request-zero-decision",
+      "method": "eth_signTypedData_v4",
+      "params": [
+        "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
+        "{\"domain\":{\"name\":\"6529 Network\",\"version\":\"1\",\"salt\":\"0xf2da16732d8b1807cf341522824d9942be9c3d21def66ac1ee79610191c7dedf\"},\"message\":{\"header\":{\"ruleVersion\":\"7\",\"principal\":\"0x0000000000000000000000000000000000000000000000000000000000000000\",\"keyType\":\"1\",\"keyId\":\"0x00000000000000000000000070997970c51812dc3a010c7d01b50e0d17dc79c8\",\"authRef\":\"0x0000000000000000000000000000000000000000000000000000000000000000\",\"nonceLane\":\"5\",\"nonce\":\"3\",\"notBefore\":\"1800000000000\",\"expiresAt\":\"1800000600000\",\"ethRefNumber\":\"0\",\"ethRefHash\":\"0x0000000000000000000000000000000000000000000000000000000000000000\",\"feeMode\":\"3\",\"sponsorRef\":\"0x0000000000000000000000000000000000000000000000000000000000000000\",\"maxFee\":\"2250000000000000\",\"maxWork\":\"5800000\",\"tipPerRU\":\"0\"},\"body\":{\"decisionId\":\"0x0000000000000000000000000000000000000000000000000000000000000000\",\"occurrence\":\"0\",\"maxEntries\":\"1\"}},\"primaryType\":\"SettlementRequest\",\"types\":{\"EIP712Domain\":[{\"name\":\"name\",\"type\":\"string\"},{\"name\":\"version\",\"type\":\"string\"},{\"name\":\"salt\",\"type\":\"bytes32\"}],\"SettlementRequest\":[{\"name\":\"header\",\"type\":\"TxHeader\"},{\"name\":\"body\",\"type\":\"SettlementRequestBody\"}],\"TxHeader\":[{\"name\":\"ruleVersion\",\"type\":\"uint32\"},{\"name\":\"principal\",\"type\":\"bytes32\"},{\"name\":\"keyType\",\"type\":\"uint8\"},{\"name\":\"keyId\",\"type\":\"bytes32\"},{\"name\":\"authRef\",\"type\":\"bytes32\"},{\"name\":\"nonceLane\",\"type\":\"uint32\"},{\"name\":\"nonce\",\"type\":\"uint64\"},{\"name\":\"notBefore\",\"type\":\"uint64\"},{\"name\":\"expiresAt\",\"type\":\"uint64\"},{\"name\":\"ethRefNumber\",\"type\":\"uint64\"},{\"name\":\"ethRefHash\",\"type\":\"bytes32\"},{\"name\":\"feeMode\",\"type\":\"uint8\"},{\"name\":\"sponsorRef\",\"type\":\"bytes32\"},{\"name\":\"maxFee\",\"type\":\"uint128\"},{\"name\":\"maxWork\",\"type\":\"uint64\"},{\"name\":\"tipPerRU\",\"type\":\"uint128\"}],\"SettlementRequestBody\":[{\"name\":\"decisionId\",\"type\":\"bytes32\"},{\"name\":\"occurrence\",\"type\":\"uint32\"},{\"name\":\"maxEntries\",\"type\":\"uint16\"}]}}"
+      ],
+      "expect": {
+        "ok": false,
+        "problem": "network-rule"
+      }
+    },
+    {
+      "name": "settlement-request-no-entries",
+      "method": "eth_signTypedData_v4",
+      "params": [
+        "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
+        "{\"domain\":{\"name\":\"6529 Network\",\"version\":\"1\",\"salt\":\"0xf2da16732d8b1807cf341522824d9942be9c3d21def66ac1ee79610191c7dedf\"},\"message\":{\"header\":{\"ruleVersion\":\"7\",\"principal\":\"0x0000000000000000000000000000000000000000000000000000000000000000\",\"keyType\":\"1\",\"keyId\":\"0x00000000000000000000000070997970c51812dc3a010c7d01b50e0d17dc79c8\",\"authRef\":\"0x0000000000000000000000000000000000000000000000000000000000000000\",\"nonceLane\":\"4\",\"nonce\":\"3\",\"notBefore\":\"1800000000000\",\"expiresAt\":\"1800000600000\",\"ethRefNumber\":\"0\",\"ethRefHash\":\"0x0000000000000000000000000000000000000000000000000000000000000000\",\"feeMode\":\"3\",\"sponsorRef\":\"0x0000000000000000000000000000000000000000000000000000000000000000\",\"maxFee\":\"2250000000000000\",\"maxWork\":\"5800000\",\"tipPerRU\":\"0\"},\"body\":{\"decisionId\":\"0xdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdb\",\"occurrence\":\"2\",\"maxEntries\":\"0\"}},\"primaryType\":\"SettlementRequest\",\"types\":{\"EIP712Domain\":[{\"name\":\"name\",\"type\":\"string\"},{\"name\":\"version\",\"type\":\"string\"},{\"name\":\"salt\",\"type\":\"bytes32\"}],\"SettlementRequest\":[{\"name\":\"header\",\"type\":\"TxHeader\"},{\"name\":\"body\",\"type\":\"SettlementRequestBody\"}],\"TxHeader\":[{\"name\":\"ruleVersion\",\"type\":\"uint32\"},{\"name\":\"principal\",\"type\":\"bytes32\"},{\"name\":\"keyType\",\"type\":\"uint8\"},{\"name\":\"keyId\",\"type\":\"bytes32\"},{\"name\":\"authRef\",\"type\":\"bytes32\"},{\"name\":\"nonceLane\",\"type\":\"uint32\"},{\"name\":\"nonce\",\"type\":\"uint64\"},{\"name\":\"notBefore\",\"type\":\"uint64\"},{\"name\":\"expiresAt\",\"type\":\"uint64\"},{\"name\":\"ethRefNumber\",\"type\":\"uint64\"},{\"name\":\"ethRefHash\",\"type\":\"bytes32\"},{\"name\":\"feeMode\",\"type\":\"uint8\"},{\"name\":\"sponsorRef\",\"type\":\"bytes32\"},{\"name\":\"maxFee\",\"type\":\"uint128\"},{\"name\":\"maxWork\",\"type\":\"uint64\"},{\"name\":\"tipPerRU\",\"type\":\"uint128\"}],\"SettlementRequestBody\":[{\"name\":\"decisionId\",\"type\":\"bytes32\"},{\"name\":\"occurrence\",\"type\":\"uint32\"},{\"name\":\"maxEntries\",\"type\":\"uint16\"}]}}"
+      ],
+      "expect": {
+        "ok": false,
+        "problem": "network-rule"
+      }
+    },
+    {
+      "name": "settlement-request-session-key",
+      "method": "eth_signTypedData_v4",
+      "params": [
+        "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
+        "{\"domain\":{\"name\":\"6529 Network\",\"version\":\"1\",\"salt\":\"0xf2da16732d8b1807cf341522824d9942be9c3d21def66ac1ee79610191c7dedf\"},\"message\":{\"header\":{\"ruleVersion\":\"7\",\"principal\":\"0x0000000000000000000000000000000000000000000000000000000000000000\",\"keyType\":\"2\",\"keyId\":\"0xf611cbbd98ddf335a99e62e7da1918ec1459662cf5bae25653ee39c24200abcc\",\"authRef\":\"0x0000000000000000000000000000000000000000000000000000000000000000\",\"nonceLane\":\"4\",\"nonce\":\"3\",\"notBefore\":\"1800000000000\",\"expiresAt\":\"1800000600000\",\"ethRefNumber\":\"0\",\"ethRefHash\":\"0x0000000000000000000000000000000000000000000000000000000000000000\",\"feeMode\":\"3\",\"sponsorRef\":\"0x0000000000000000000000000000000000000000000000000000000000000000\",\"maxFee\":\"2250000000000000\",\"maxWork\":\"5800000\",\"tipPerRU\":\"0\"},\"body\":{\"decisionId\":\"0xdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdb\",\"occurrence\":\"2\",\"maxEntries\":\"27\"}},\"primaryType\":\"SettlementRequest\",\"types\":{\"EIP712Domain\":[{\"name\":\"name\",\"type\":\"string\"},{\"name\":\"version\",\"type\":\"string\"},{\"name\":\"salt\",\"type\":\"bytes32\"}],\"SettlementRequest\":[{\"name\":\"header\",\"type\":\"TxHeader\"},{\"name\":\"body\",\"type\":\"SettlementRequestBody\"}],\"TxHeader\":[{\"name\":\"ruleVersion\",\"type\":\"uint32\"},{\"name\":\"principal\",\"type\":\"bytes32\"},{\"name\":\"keyType\",\"type\":\"uint8\"},{\"name\":\"keyId\",\"type\":\"bytes32\"},{\"name\":\"authRef\",\"type\":\"bytes32\"},{\"name\":\"nonceLane\",\"type\":\"uint32\"},{\"name\":\"nonce\",\"type\":\"uint64\"},{\"name\":\"notBefore\",\"type\":\"uint64\"},{\"name\":\"expiresAt\",\"type\":\"uint64\"},{\"name\":\"ethRefNumber\",\"type\":\"uint64\"},{\"name\":\"ethRefHash\",\"type\":\"bytes32\"},{\"name\":\"feeMode\",\"type\":\"uint8\"},{\"name\":\"sponsorRef\",\"type\":\"bytes32\"},{\"name\":\"maxFee\",\"type\":\"uint128\"},{\"name\":\"maxWork\",\"type\":\"uint64\"},{\"name\":\"tipPerRU\",\"type\":\"uint128\"}],\"SettlementRequestBody\":[{\"name\":\"decisionId\",\"type\":\"bytes32\"},{\"name\":\"occurrence\",\"type\":\"uint32\"},{\"name\":\"maxEntries\",\"type\":\"uint16\"}]}}"
+      ],
+      "expect": {
+        "ok": false,
+        "problem": "wrong-wallet"
+      }
+    },
+    {
+      "name": "settlement-request-fee-above-cap",
+      "method": "eth_signTypedData_v4",
+      "params": [
+        "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
+        "{\"domain\":{\"name\":\"6529 Network\",\"version\":\"1\",\"salt\":\"0xf2da16732d8b1807cf341522824d9942be9c3d21def66ac1ee79610191c7dedf\"},\"message\":{\"header\":{\"ruleVersion\":\"7\",\"principal\":\"0x0000000000000000000000000000000000000000000000000000000000000000\",\"keyType\":\"1\",\"keyId\":\"0x00000000000000000000000070997970c51812dc3a010c7d01b50e0d17dc79c8\",\"authRef\":\"0x0000000000000000000000000000000000000000000000000000000000000000\",\"nonceLane\":\"4\",\"nonce\":\"3\",\"notBefore\":\"1800000000000\",\"expiresAt\":\"1800000600000\",\"ethRefNumber\":\"0\",\"ethRefHash\":\"0x0000000000000000000000000000000000000000000000000000000000000000\",\"feeMode\":\"3\",\"sponsorRef\":\"0x0000000000000000000000000000000000000000000000000000000000000000\",\"maxFee\":\"10000000000000000001\",\"maxWork\":\"5800000\",\"tipPerRU\":\"0\"},\"body\":{\"decisionId\":\"0xdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdb\",\"occurrence\":\"2\",\"maxEntries\":\"27\"}},\"primaryType\":\"SettlementRequest\",\"types\":{\"EIP712Domain\":[{\"name\":\"name\",\"type\":\"string\"},{\"name\":\"version\",\"type\":\"string\"},{\"name\":\"salt\",\"type\":\"bytes32\"}],\"SettlementRequest\":[{\"name\":\"header\",\"type\":\"TxHeader\"},{\"name\":\"body\",\"type\":\"SettlementRequestBody\"}],\"TxHeader\":[{\"name\":\"ruleVersion\",\"type\":\"uint32\"},{\"name\":\"principal\",\"type\":\"bytes32\"},{\"name\":\"keyType\",\"type\":\"uint8\"},{\"name\":\"keyId\",\"type\":\"bytes32\"},{\"name\":\"authRef\",\"type\":\"bytes32\"},{\"name\":\"nonceLane\",\"type\":\"uint32\"},{\"name\":\"nonce\",\"type\":\"uint64\"},{\"name\":\"notBefore\",\"type\":\"uint64\"},{\"name\":\"expiresAt\",\"type\":\"uint64\"},{\"name\":\"ethRefNumber\",\"type\":\"uint64\"},{\"name\":\"ethRefHash\",\"type\":\"bytes32\"},{\"name\":\"feeMode\",\"type\":\"uint8\"},{\"name\":\"sponsorRef\",\"type\":\"bytes32\"},{\"name\":\"maxFee\",\"type\":\"uint128\"},{\"name\":\"maxWork\",\"type\":\"uint64\"},{\"name\":\"tipPerRU\",\"type\":\"uint128\"}],\"SettlementRequestBody\":[{\"name\":\"decisionId\",\"type\":\"bytes32\"},{\"name\":\"occurrence\",\"type\":\"uint32\"},{\"name\":\"maxEntries\",\"type\":\"uint16\"}]}}"
+      ],
+      "expect": {
+        "ok": false,
+        "problem": "network-rule"
+      }
+    },
+    {
+      "name": "settlement-request-work-above-cap",
+      "method": "eth_signTypedData_v4",
+      "params": [
+        "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
+        "{\"domain\":{\"name\":\"6529 Network\",\"version\":\"1\",\"salt\":\"0xf2da16732d8b1807cf341522824d9942be9c3d21def66ac1ee79610191c7dedf\"},\"message\":{\"header\":{\"ruleVersion\":\"7\",\"principal\":\"0x0000000000000000000000000000000000000000000000000000000000000000\",\"keyType\":\"1\",\"keyId\":\"0x00000000000000000000000070997970c51812dc3a010c7d01b50e0d17dc79c8\",\"authRef\":\"0x0000000000000000000000000000000000000000000000000000000000000000\",\"nonceLane\":\"4\",\"nonce\":\"3\",\"notBefore\":\"1800000000000\",\"expiresAt\":\"1800000600000\",\"ethRefNumber\":\"0\",\"ethRefHash\":\"0x0000000000000000000000000000000000000000000000000000000000000000\",\"feeMode\":\"3\",\"sponsorRef\":\"0x0000000000000000000000000000000000000000000000000000000000000000\",\"maxFee\":\"2250000000000000\",\"maxWork\":\"6000001\",\"tipPerRU\":\"0\"},\"body\":{\"decisionId\":\"0xdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdb\",\"occurrence\":\"2\",\"maxEntries\":\"27\"}},\"primaryType\":\"SettlementRequest\",\"types\":{\"EIP712Domain\":[{\"name\":\"name\",\"type\":\"string\"},{\"name\":\"version\",\"type\":\"string\"},{\"name\":\"salt\",\"type\":\"bytes32\"}],\"SettlementRequest\":[{\"name\":\"header\",\"type\":\"TxHeader\"},{\"name\":\"body\",\"type\":\"SettlementRequestBody\"}],\"TxHeader\":[{\"name\":\"ruleVersion\",\"type\":\"uint32\"},{\"name\":\"principal\",\"type\":\"bytes32\"},{\"name\":\"keyType\",\"type\":\"uint8\"},{\"name\":\"keyId\",\"type\":\"bytes32\"},{\"name\":\"authRef\",\"type\":\"bytes32\"},{\"name\":\"nonceLane\",\"type\":\"uint32\"},{\"name\":\"nonce\",\"type\":\"uint64\"},{\"name\":\"notBefore\",\"type\":\"uint64\"},{\"name\":\"expiresAt\",\"type\":\"uint64\"},{\"name\":\"ethRefNumber\",\"type\":\"uint64\"},{\"name\":\"ethRefHash\",\"type\":\"bytes32\"},{\"name\":\"feeMode\",\"type\":\"uint8\"},{\"name\":\"sponsorRef\",\"type\":\"bytes32\"},{\"name\":\"maxFee\",\"type\":\"uint128\"},{\"name\":\"maxWork\",\"type\":\"uint64\"},{\"name\":\"tipPerRU\",\"type\":\"uint128\"}],\"SettlementRequestBody\":[{\"name\":\"decisionId\",\"type\":\"bytes32\"},{\"name\":\"occurrence\",\"type\":\"uint32\"},{\"name\":\"maxEntries\",\"type\":\"uint16\"}]}}"
+      ],
+      "expect": {
+        "ok": false,
+        "problem": "network-rule"
+      }
+    },
+    {
+      "name": "settlement-request-extra-field",
+      "method": "eth_signTypedData_v4",
+      "params": [
+        "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
+        "{\"domain\":{\"name\":\"6529 Network\",\"version\":\"1\",\"salt\":\"0xf2da16732d8b1807cf341522824d9942be9c3d21def66ac1ee79610191c7dedf\"},\"message\":{\"header\":{\"ruleVersion\":\"7\",\"principal\":\"0x0000000000000000000000000000000000000000000000000000000000000000\",\"keyType\":\"1\",\"keyId\":\"0x00000000000000000000000070997970c51812dc3a010c7d01b50e0d17dc79c8\",\"authRef\":\"0x0000000000000000000000000000000000000000000000000000000000000000\",\"nonceLane\":\"4\",\"nonce\":\"3\",\"notBefore\":\"1800000000000\",\"expiresAt\":\"1800000600000\",\"ethRefNumber\":\"0\",\"ethRefHash\":\"0x0000000000000000000000000000000000000000000000000000000000000000\",\"feeMode\":\"3\",\"sponsorRef\":\"0x0000000000000000000000000000000000000000000000000000000000000000\",\"maxFee\":\"2250000000000000\",\"maxWork\":\"5800000\",\"tipPerRU\":\"0\"},\"body\":{\"decisionId\":\"0xdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdb\",\"occurrence\":\"2\",\"maxEntries\":\"27\",\"winner\":\"0xe1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1\"}},\"primaryType\":\"SettlementRequest\",\"types\":{\"EIP712Domain\":[{\"name\":\"name\",\"type\":\"string\"},{\"name\":\"version\",\"type\":\"string\"},{\"name\":\"salt\",\"type\":\"bytes32\"}],\"SettlementRequest\":[{\"name\":\"header\",\"type\":\"TxHeader\"},{\"name\":\"body\",\"type\":\"SettlementRequestBody\"}],\"TxHeader\":[{\"name\":\"ruleVersion\",\"type\":\"uint32\"},{\"name\":\"principal\",\"type\":\"bytes32\"},{\"name\":\"keyType\",\"type\":\"uint8\"},{\"name\":\"keyId\",\"type\":\"bytes32\"},{\"name\":\"authRef\",\"type\":\"bytes32\"},{\"name\":\"nonceLane\",\"type\":\"uint32\"},{\"name\":\"nonce\",\"type\":\"uint64\"},{\"name\":\"notBefore\",\"type\":\"uint64\"},{\"name\":\"expiresAt\",\"type\":\"uint64\"},{\"name\":\"ethRefNumber\",\"type\":\"uint64\"},{\"name\":\"ethRefHash\",\"type\":\"bytes32\"},{\"name\":\"feeMode\",\"type\":\"uint8\"},{\"name\":\"sponsorRef\",\"type\":\"bytes32\"},{\"name\":\"maxFee\",\"type\":\"uint128\"},{\"name\":\"maxWork\",\"type\":\"uint64\"},{\"name\":\"tipPerRU\",\"type\":\"uint128\"}],\"SettlementRequestBody\":[{\"name\":\"decisionId\",\"type\":\"bytes32\"},{\"name\":\"occurrence\",\"type\":\"uint32\"},{\"name\":\"maxEntries\",\"type\":\"uint16\"}]}}"
+      ],
+      "expect": {
+        "ok": false,
+        "problem": "network-rule"
+      },
+      "host": {
+        "ok": false,
+        "problem": "unhashable-typed-data"
+      }
+    },
+    {
       "name": "fee-drip-other-wallet",
       "method": "personal_sign",
       "params": [
@@ -1096,6 +1318,48 @@
         "ok": false,
         "problem": "unknown-message"
       }
+    }
+  ],
+  "settleLanes": [
+    {
+      "decisionId": "0x0000000000000000000000000000000000000000000000000000000000000000",
+      "lane": 5,
+      "hexTextLane": 4
+    },
+    {
+      "decisionId": "0x0000000000000000000000000000000000000000000000000000000000000001",
+      "lane": 6,
+      "hexTextLane": 1
+    },
+    {
+      "decisionId": "0xffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+      "lane": 1,
+      "hexTextLane": 4
+    },
+    {
+      "decisionId": "0x0000000000000000000000000000000000000000000000000000000000000007",
+      "lane": 4,
+      "hexTextLane": 7
+    },
+    {
+      "decisionId": "0x0000000000000000000000000000000000000000000000000000000000000013",
+      "lane": 7,
+      "hexTextLane": 6
+    },
+    {
+      "decisionId": "0xdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdb",
+      "lane": 4,
+      "hexTextLane": 1
+    },
+    {
+      "decisionId": "0xd7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7",
+      "lane": 6,
+      "hexTextLane": 6
+    },
+    {
+      "decisionId": "0xd3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3",
+      "lane": 7,
+      "hexTextLane": 4
     }
   ]
 }

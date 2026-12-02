@@ -55,7 +55,18 @@ const AFTER_KEYS = {
   PollBallotSet: "browserConnector.network.after.PollBallotSet",
   HandleClaim: "browserConnector.network.after.HandleClaim",
   "HandleClaim.first": "browserConnector.network.after.HandleClaimFirst",
+  SettlementRequest: "browserConnector.network.after.SettlementRequest",
+  "SettlementRequest.one": "browserConnector.network.after.SettlementRequest",
 } as const;
+
+/** Numbers in a sentence, written in the reader's locale. */
+const NUMBER_KEYS = new Set([
+  "value",
+  "amount",
+  "version",
+  "result",
+  "entries",
+]);
 
 const afterKey = (network: NetworkSignature) =>
   Object.hasOwn(AFTER_KEYS, network.title)
@@ -88,7 +99,7 @@ function sentenceValues(
 ): Record<string, string> {
   const values: Record<string, string> = {};
   for (const [key, value] of Object.entries(summary)) {
-    if (key === "value" || key === "amount" || key === "version") {
+    if (NUMBER_KEYS.has(key)) {
       values[key] = formatDecimalString(locale, value);
     } else if (key === "options") {
       values[key] = formatList(locale, value.split(", "));
@@ -274,8 +285,9 @@ function GrantKey({
 /**
  * A 6529 Network change for the browser page: what it does in one sentence,
  * names for its ids from 6529 Network data, whether it can be changed later,
- * the identity, the most fee it allows and how long the signature can be
- * used, a notice for a session-key grant, and every signed field.
+ * the identity (for a settle, that the wallet itself pays), the most fee it
+ * allows and how long the signature can be used, a notice for a session-key
+ * grant, and every signed field.
  */
 export default function BrowserWalletNetworkView({
   locale,
@@ -330,15 +342,26 @@ export default function BrowserWalletNetworkView({
         <p className="tw-m-0 tw-text-iron-200">{t(locale, after)}</p>
       )}
       <dl className="tw-m-0 tw-flex tw-flex-col tw-gap-2 tw-text-sm">
-        <div>
-          <dt className="tw-text-iron-400">
-            {t(locale, "browserConnector.network.identity")}
-          </dt>
-          <dd className="tw-m-0 tw-break-all tw-font-mono tw-text-iron-100">
-            {network.principal ??
-              t(locale, "browserConnector.network.newIdentity")}
-          </dd>
-        </div>
+        {network.operation === "SettlementRequest" ? (
+          <div>
+            <dt className="tw-text-iron-400">
+              {t(locale, "browserConnector.network.payer")}
+            </dt>
+            <dd className="tw-m-0 tw-text-iron-100">
+              {t(locale, "browserConnector.network.payerWallet")}
+            </dd>
+          </div>
+        ) : (
+          <div>
+            <dt className="tw-text-iron-400">
+              {t(locale, "browserConnector.network.identity")}
+            </dt>
+            <dd className="tw-m-0 tw-break-all tw-font-mono tw-text-iron-100">
+              {network.principal ??
+                t(locale, "browserConnector.network.newIdentity")}
+            </dd>
+          </div>
+        )}
         {network.maxFee !== null && (
           <div>
             <dt className="tw-text-iron-400">

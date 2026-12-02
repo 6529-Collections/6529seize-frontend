@@ -15,6 +15,7 @@ import {
   isNetworkHandle as isHandle,
   networkCategoryId as repCategoryId,
   networkKeyId as publicKeyId,
+  networkSettleLane as settleLane,
 } from "./rules";
 import {
   NETWORK_FEE_ASSET,
@@ -153,11 +154,23 @@ const WALLET_KEY_TYPE = 1n;
 const MAX_START_AHEAD_MS = 10n * 60_000n;
 
 interface NetworkHeader {
+  /** The identity the change is for; null for principal zero. */
   readonly principal: Hex | null;
+  readonly nonceLane: bigint;
   readonly maxFee: bigint;
   readonly notBefore: bigint;
   readonly expiresAt: bigint;
 }
+
+/**
+ * The operations signed with principal zero: creating an identity, and a
+ * settle, which the wallet sends for itself and pays from its own balance.
+ * Every other operation names the identity it changes.
+ */
+const PRINCIPAL_ZERO_OPERATIONS: ReadonlySet<string> = new Set([
+  "IdentityCreate",
+  "SettlementRequest",
+]);
 
 /**
  * The header a wallet signs for itself: keyType 1 with its own address
@@ -168,7 +181,7 @@ interface NetworkHeader {
 function readHeader(
   value: unknown,
   wallet: Address,
-  createsIdentity: boolean,
+  principalZero: boolean,
   nowMs: number | null
 ): NetworkHeader {
   const header = struct(value, HEADER_FIELDS);
@@ -180,13 +193,14 @@ function readHeader(
   const expiresAt = uint(header["expiresAt"], 64);
   const maxFee = uint(header["maxFee"], 128);
   const maxWork = uint(header["maxWork"], 64);
+  const nonceLane = uint(header["nonceLane"], 32);
   uint(header["nonce"], 64);
   const ok =
-    isZeroWord(principal) === createsIdentity &&
+    isZeroWord(principal) === principalZero &&
     uint(header["keyType"], 8) === WALLET_KEY_TYPE &&
     keyId === walletWord &&
     isZeroWord(word(header["authRef"])) &&
-    uint(header["nonceLane"], 32) <= NETWORK_LIMITS.maxNonceLane &&
+    nonceLane <= NETWORK_LIMITS.maxNonceLane &&
     notBefore < expiresAt &&
     expiresAt - notBefore <= NETWORK_LIMITS.maxValidityMs &&
     uint(header["ethRefNumber"], 64) === 0n &&
@@ -201,7 +215,8 @@ function readHeader(
         notBefore <= BigInt(nowMs) + MAX_START_AHEAD_MS));
   if (!ok) return fail();
   return {
-    principal: createsIdentity ? null : principal,
+    principal: principalZero ? null : principal,
+    nonceLane,
     maxFee,
     notBefore,
     expiresAt,
@@ -235,7 +250,9 @@ export type NetworkTitle =
   | "VoteSet"
   | "PollBallotSet"
   | "SubmissionCreate"
-  | "SubmissionWithdraw";
+  | "SubmissionWithdraw"
+  | "SettlementRequest"
+  | "SettlementRequest.one";
 
 interface BodyResult {
   /** The sentence variant, e.g. `RatingSet.rep` or `HandleClaim.first`. */
@@ -454,6 +471,35 @@ function submissionWithdraw(body: Json): BodyResult {
   return { title: "SubmissionWithdraw", summary: { entry } };
 }
 
+/**
+ * SETTLEMENT_REQUEST (0x0609): counts at most `maxEntries` entries of a
+ * decision's due result `occurrence` (counted from 0). The decision is not
+ * zero and at least one entry is counted (the chain's step 6), and the
+ * request signs on the decision's settle lane, so two settles of one
+ * decision never take each other's nonce and none takes the money lane or
+ * a safety lane.
+ */
+function settlementRequest(body: Json, header: NetworkHeader): BodyResult {
+  const decision = word(body["decisionId"]);
+  const occurrence = uint(body["occurrence"], 32);
+  const entries = uint(body["maxEntries"], 16);
+  if (
+    isZeroWord(decision) ||
+    entries < 1n ||
+    header.nonceLane !== BigInt(settleLane(decision))
+  ) {
+    return fail();
+  }
+  return {
+    title: entries === 1n ? "SettlementRequest.one" : "SettlementRequest",
+    summary: {
+      decision,
+      result: (occurrence + 1n).toString(),
+      entries: entries.toString(),
+    },
+  };
+}
+
 /** The body's field names, in order, from its pinned type. */
 type BodyFields = readonly string[];
 
@@ -483,6 +529,8 @@ function readBody(
       return submissionCreate(body);
     case "SubmissionWithdraw":
       return submissionWithdraw(body);
+    case "SettlementRequest":
+      return settlementRequest(body, header);
   }
 }
 
@@ -492,7 +540,10 @@ export interface NetworkSignature {
   /** The sentence variant (an i18n key suffix). */
   readonly title: NetworkTitle;
   readonly summary: Summary;
-  /** The identity the change is for; null when it creates one. */
+  /**
+   * The identity the change is for; null when it creates one, and for a
+   * settle, which the wallet sends for itself.
+   */
   readonly principal: Hex | null;
   /** The most fee it allows, in base units; null for a profile document. */
   readonly maxFee: bigint | null;
@@ -556,7 +607,7 @@ export function checkNetworkMessage(
     const header = readHeader(
       headerValue,
       wallet,
-      primaryType === "IdentityCreate",
+      PRINCIPAL_ZERO_OPERATIONS.has(primaryType),
       nowMs
     );
     const body = struct(outer["body"], bodyFields);

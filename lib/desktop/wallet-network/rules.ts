@@ -14,6 +14,7 @@ import {
   stringToBytes,
   type Hex,
 } from "viem";
+import { NETWORK_SETTLE_LANES } from "./table";
 
 /** A handle: 3-15 of `a-z`, `0-9` and `_`. */
 export const isNetworkHandle = (value: string): boolean =>
@@ -51,6 +52,20 @@ export const networkCategoryId = (name: string): Hex =>
   taggedHash("6529.RepCategory.v1", [
     keccak256(stringToBytes(name.toLowerCase())),
   ]);
+
+/**
+ * The nonce lane a settle of `decisionId` signs on:
+ * `NETWORK_SETTLE_LANES[keccak256(decisionId's 32 bytes) mod 5]`, the hash
+ * read as a big-endian unsigned integer. `decisionId` is 32 bytes of hex
+ * (any case: the same bytes give the same lane).
+ */
+export const networkSettleLane = (decisionId: Hex): number =>
+  NETWORK_SETTLE_LANES[
+    Number(
+      BigInt(keccak256(hexToBytes(decisionId))) %
+        BigInt(NETWORK_SETTLE_LANES.length)
+    )
+  ] ?? NETWORK_SETTLE_LANES[0];
 
 /** A key's id: `H("6529.KeyId.v1", uint8 keyType, keccak256(publicKey))`. */
 export const networkKeyId = (keyType: number, publicKey: Hex): Hex =>
