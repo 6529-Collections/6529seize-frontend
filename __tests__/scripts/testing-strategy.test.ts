@@ -459,6 +459,15 @@ describe("testing strategy CI plan", () => {
     }
   });
 
+  it.each([
+    "components/providers/Providers.tsx",
+    "components/e2ee/E2eeProvider.tsx",
+    "components/e2ee/e2eeEngineLoader.ts",
+    "components/e2ee/e2eeEngineRun.ts",
+  ])("checks first-load budgets for changes to %s", (file) => {
+    expect(createCiPlan([file]).checks["build"]?.required).toBe(true);
+  });
+
   it("filters non-file related Jest discovery output before resolving paths", () => {
     const workflow = fs.readFileSync(
       path.join(process.cwd(), ".github/workflows/app-pr-ci.yml"),

@@ -23,10 +23,16 @@ import { getE2eeErrorCode } from "./e2eeErrors";
 /** How long a stopping engine may finish in-flight writes before the lock goes. */
 const SETTLE_MS = 2_000;
 
-interface E2eeLoadedEngine {
+export interface E2eeLoadedEngine {
   readonly engine: E2eeEngine;
+  readonly EngineEffects: E2eeEngineModules["EngineEffects"];
   readonly store: E2eeEngineStore;
   readonly backup: E2eeBackupManager | null;
+}
+
+interface E2eeCreatedEngine {
+  readonly engine: E2eeEngine;
+  readonly modules: E2eeEngineModules;
 }
 
 interface E2eeEngineRunInput {
@@ -91,7 +97,7 @@ async function settle(engine: E2eeEngine): Promise<void> {
 export function startE2eeEngineRun(input: E2eeEngineRunInput): E2eeEngineRun {
   const controller = new AbortController();
   let lease: E2eeEngineLease | null = null;
-  let creating: Promise<E2eeEngine | null> | null = null;
+  let creating: Promise<E2eeCreatedEngine | null> | null = null;
   let loaded: E2eeLoadedEngine | null = null;
   let stopping: Promise<void> | null = null;
 
@@ -103,7 +109,7 @@ export function startE2eeEngineRun(input: E2eeEngineRunInput): E2eeEngineRun {
       loaded?.backup?.dispose();
       loaded?.store.dispose();
       const engine =
-        loaded?.engine ?? (await creating?.catch(() => null)) ?? null;
+        loaded?.engine ?? (await creating?.catch(() => null))?.engine;
       if (engine) {
         engine.dispose();
         await settle(engine);
@@ -120,17 +126,15 @@ export function startE2eeEngineRun(input: E2eeEngineRunInput): E2eeEngineRun {
     return stop();
   };
 
-  let startBackup: E2eeEngineModules["startE2eeBackup"];
   // Every request of this run uses only this account's own session.
   const account = { profileId: input.profileId, wallet: input.wallet };
 
-  const create = async (): Promise<E2eeEngine | null> => {
+  const create = async (): Promise<E2eeCreatedEngine | null> => {
     const modules = await input.loadModules();
     if (!live()) {
       return null;
     }
-    startBackup = modules.startE2eeBackup;
-    return modules.createE2eeEngine({
+    const engine = await modules.createE2eeEngine({
       ...input.buildDeps({
         profileId: input.profileId,
         wallet: input.wallet,
@@ -142,6 +146,7 @@ export function startE2eeEngineRun(input: E2eeEngineRunInput): E2eeEngineRun {
       },
       readSync: isE2eeReadSyncEnabled(),
     });
+    return { engine, modules };
   };
 
   const run = async () => {
@@ -171,14 +176,15 @@ export function startE2eeEngineRun(input: E2eeEngineRunInput): E2eeEngineRun {
         input.onAcquired();
       }
       creating = create();
-      const engine = await creating;
-      if (!engine || !live()) {
+      const created = await creating;
+      if (!created || !live()) {
         return;
       }
+      const { engine, modules } = created;
       const store = createE2eeEngineStore(engine, input.onSnapshot);
       input.onSnapshot(store.getSnapshot());
-      const backup = startBackup?.(engine, account) ?? null;
-      loaded = { engine, store, backup };
+      const backup = modules.startE2eeBackup?.(engine, account) ?? null;
+      loaded = { engine, EngineEffects: modules.EngineEffects, store, backup };
       input.onLoaded(loaded);
     } catch (error) {
       if (live() && !isAbort(error)) {

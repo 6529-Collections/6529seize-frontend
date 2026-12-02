@@ -21,8 +21,6 @@ import {
   getEncryptedMessagesRoute,
   isEncryptedMessagesPathname,
 } from "@/helpers/navigation.helpers";
-import type { E2eeBackupManager } from "@/lib/e2ee/backup";
-import type { E2eeEngine } from "@/lib/e2ee/types";
 import { requestPersistentStorage } from "@/lib/storage/persistent-storage";
 import {
   E2eeContext,
@@ -33,20 +31,21 @@ import {
   type LoadE2eeEngineModules,
   loadE2eeEngineModules,
 } from "./e2eeEngineLoader";
-import type { E2eeEngineSnapshot, E2eeEngineStore } from "./e2eeEngineStore";
+import type { E2eeEngineSnapshot } from "./e2eeEngineStore";
 import { E2EE_REVOCATION_UNVERIFIED } from "./e2eeErrors";
-import { type E2eeEngineRun, startE2eeEngineRun } from "./e2eeEngineRun";
+import {
+  type E2eeEngineRun,
+  type E2eeLoadedEngine,
+  startE2eeEngineRun,
+} from "./e2eeEngineRun";
 import {
   hasE2eeEnrollmentMarker,
   setE2eeEnrollmentMarker,
 } from "./e2eeLocalState";
-import E2eeDesktopNotices from "./E2eeDesktopNotices";
 import { useE2eeEngineRequested } from "./e2eeEngineRequest";
 import { E2eeSignOutPromptHost } from "./signout/E2eeSignOutPromptHost";
 import { useE2eeEngineDeps } from "./useE2eeEngineDeps";
 import { useLoginE2eePrefetch } from "./useLoginE2eePrefetch";
-import { useE2eeReadSyncFlush } from "./useE2eeReadSyncFlush";
-import { useE2eeRecoverySync } from "./useE2eeRecoverySync";
 
 interface E2eeProviderProps {
   readonly children: ReactNode;
@@ -55,13 +54,7 @@ interface E2eeProviderProps {
 }
 
 type LoadState =
-  | {
-      readonly key: string;
-      readonly phase: "loaded";
-      readonly engine: E2eeEngine;
-      readonly store: E2eeEngineStore;
-      readonly backup: E2eeBackupManager | null;
-    }
+  | (E2eeLoadedEngine & { readonly key: string; readonly phase: "loaded" })
   | { readonly key: string; readonly phase: "failed"; readonly error: string }
   | { readonly key: string; readonly phase: "elsewhere" };
 
@@ -251,8 +244,8 @@ function E2eeProviderEnabled({
       onSnapshot: (snapshot) => updateEnrollmentMarker(profileId, snapshot),
       onElsewhere: () => update({ key: activeKey, phase: "elsewhere" }),
       onAcquired: () => update(null),
-      onLoaded: ({ engine, store, backup }) =>
-        update({ key: activeKey, phase: "loaded", engine, store, backup }),
+      onLoaded: (loaded) =>
+        update({ ...loaded, key: activeKey, phase: "loaded" }),
       onFailed: (error) => update({ key: activeKey, phase: "failed", error }),
     });
     const tracked = runs.current;
@@ -321,18 +314,18 @@ function E2eeProviderEnabled({
     []
   );
 
-  const value = useMemo<E2eeContextValue>(() => {
-    const availability = getAvailability({
-      sessionKey,
-      isProxy,
-      activeKey,
-      loadState,
-    });
-    const loaded =
-      availability === "loaded" && loadState?.phase === "loaded"
-        ? loadState
-        : null;
-    return {
+  const availability = getAvailability({
+    sessionKey,
+    isProxy,
+    activeKey,
+    loadState,
+  });
+  const loaded =
+    availability === "loaded" && loadState?.phase === "loaded"
+      ? loadState
+      : null;
+  const value = useMemo<E2eeContextValue>(
+    () => ({
       availability,
       profileId: isProxy ? null : profileId,
       engine: loaded?.engine ?? null,
@@ -345,20 +338,18 @@ function E2eeProviderEnabled({
       restart,
       takeOverHere,
       requestEngine,
-    };
-  }, [
-    activeKey,
-    isProxy,
-    loadState,
-    profileId,
-    requestEngine,
-    restart,
-    sessionKey,
-    takeOverHere,
-  ]);
-
-  useE2eeReadSyncFlush(value.engine);
-  useE2eeRecoverySync(value.engine, pathname === getEncryptedMessagesRoute());
+    }),
+    [
+      availability,
+      isProxy,
+      loadState,
+      loaded,
+      profileId,
+      requestEngine,
+      restart,
+      takeOverHere,
+    ]
+  );
 
   return (
     <E2eeContext.Provider value={value}>
@@ -367,12 +358,15 @@ function E2eeProviderEnabled({
         profileId={isProxy ? null : profileId}
         releaseEngines={releaseEngines}
       />
-      <E2eeDesktopNotices
-        engine={value.engine}
-        profileId={value.profileId}
-        wallet={wallet}
-        handle={connectedProfile?.handle ?? null}
-      />
+      {loaded && (
+        <loaded.EngineEffects
+          engine={loaded.engine}
+          onEncryptedInbox={pathname === getEncryptedMessagesRoute()}
+          profileId={value.profileId}
+          wallet={wallet}
+          handle={connectedProfile?.handle ?? null}
+        />
+      )}
     </E2eeContext.Provider>
   );
 }

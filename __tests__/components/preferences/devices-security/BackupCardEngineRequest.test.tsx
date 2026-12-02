@@ -1,4 +1,5 @@
 import { render, screen, waitFor } from "@testing-library/react";
+import { E2eeEngineEffects } from "@/components/e2ee/E2eeEngineEffects";
 import E2eeProvider from "@/components/e2ee/E2eeProvider";
 import type { E2eeEngineModules } from "@/components/e2ee/e2eeEngineLoader";
 import { BackupCard } from "@/components/preferences/devices-security/BackupCard";
@@ -58,6 +59,7 @@ describe("BackupCard engine request", () => {
   it("starts the engine from a cold Preferences load and leaves loading", async () => {
     const loadModules = jest.fn(
       async (): Promise<E2eeEngineModules> => ({
+        EngineEffects: E2eeEngineEffects,
         createE2eeEngine: async () =>
           createFakeE2eeEngine({ status: "needs-enrollment" }),
         createE2eeApiClient: () => ({}) as never,
@@ -83,6 +85,7 @@ describe("BackupCard engine request", () => {
   it("asks for nothing once the card is gone", async () => {
     const loadModules = jest.fn(
       async (): Promise<E2eeEngineModules> => ({
+        EngineEffects: E2eeEngineEffects,
         createE2eeEngine: async () =>
           createFakeE2eeEngine({ status: "needs-enrollment" }),
         createE2eeApiClient: () => ({}) as never,

@@ -4,6 +4,7 @@ import {
   openDeviceSetup,
 } from "@/components/device-signing/deviceSetup";
 import { useE2eeContext } from "@/components/e2ee/E2eeContext";
+import { E2eeEngineEffects } from "@/components/e2ee/E2eeEngineEffects";
 import E2eeProvider from "@/components/e2ee/E2eeProvider";
 import { useE2eeRecoverySync } from "@/components/e2ee/useE2eeRecoverySync";
 import type { E2eeEngineModules } from "@/components/e2ee/e2eeEngineLoader";
@@ -75,6 +76,7 @@ const createLoader = () => {
   const accounts: E2eeApiAccount[] = [];
   const loadModules = jest.fn(
     async (): Promise<E2eeEngineModules> => ({
+      EngineEffects: E2eeEngineEffects,
       createE2eeEngine: async (input) => {
         deps.push(input);
         const engine = createFakeE2eeEngine({ status: "needs-enrollment" });
@@ -152,6 +154,7 @@ describe("E2eeProvider", () => {
     );
     expect(screen.getByTestId("availability")).toHaveTextContent("idle");
     expect(loadModules).not.toHaveBeenCalled();
+    expect(useE2eeRecoverySync).not.toHaveBeenCalled();
   });
 
   it("starts encryption for setup opens but ignores a setup close", async () => {

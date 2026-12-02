@@ -1,5 +1,6 @@
 import { act, render, screen, waitFor } from "@testing-library/react";
 import { useE2eeContext } from "@/components/e2ee/E2eeContext";
+import { E2eeEngineEffects } from "@/components/e2ee/E2eeEngineEffects";
 import E2eeProvider from "@/components/e2ee/E2eeProvider";
 import type { E2eeEngineModules } from "@/components/e2ee/e2eeEngineLoader";
 import type { E2eeEngineHostDeps } from "@/components/e2ee/e2eeEngineLoader";
@@ -69,6 +70,7 @@ const createLoader = () => {
   const deps: E2eeEngineHostDeps[] = [];
   const loadModules = jest.fn(
     async (): Promise<E2eeEngineModules> => ({
+      EngineEffects: E2eeEngineEffects,
       createE2eeEngine: async (input) => {
         deps.push(input);
         const engine = createFakeE2eeEngine({ status: "ready" });

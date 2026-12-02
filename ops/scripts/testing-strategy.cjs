@@ -683,6 +683,10 @@ function isBuildSensitiveFile(filePath) {
     normalized === "openapi.yaml" ||
     normalized.startsWith(".github/workflows/") ||
     normalized.startsWith("generated/") ||
+    normalized.startsWith("components/providers/") ||
+    normalized === "components/e2ee/e2eeprovider.tsx" ||
+    normalized === "components/e2ee/e2eeengineloader.ts" ||
+    normalized === "components/e2ee/e2eeenginerun.ts" ||
     normalized.startsWith("scripts/build") ||
     // The first-load budget only runs after the production build.
     normalized.startsWith("scripts/perf-budget") ||
