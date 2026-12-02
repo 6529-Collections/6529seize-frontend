@@ -196,6 +196,8 @@ export const GUIDE_PAGES_PART_2: readonly ValidatorGuidePageSource[] = [
       "- A Ledger or Trezor signs through MetaMask or Rabby.",
       "- A 6529 wallet, made on the validator's **Wallet** page, signs with a passkey. It can't sign the authorization, which needs an ordinary Ethereum wallet's signature. Sign with an ordinary wallet in the same identity.",
       "",
+      "2 December 2026: until your app shows version 0.31.1 or later in Settings › About, don't use your 6529 wallet's recovery code for payments or changes to your wallet's rules. Payments your passkey makes alone, up to the wallet's daily amount (100 $fake6529 a day unless you changed it), are fine.",
+      "",
       "## Add a wallet",
       "",
       "On the Identity page, press **Add a wallet**. Two wallets sign the same change: one already in your identity, and the new one, in either order. The wallet counts from the next day's TDH, after 00:00 UTC. An identity holds up to 16 wallets.",
