@@ -470,10 +470,6 @@ export default function AboutApi() {
                 </li>
               </ol>
 
-              <p className="tw-mt-5">
-                Here&apos;s the multipart upload in Node.js.
-              </p>
-
               <CodeExample code={nodeJsMediaUploadExample} />
             </section>
           </Col>
