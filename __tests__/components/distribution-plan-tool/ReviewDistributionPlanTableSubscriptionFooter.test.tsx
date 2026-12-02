@@ -129,25 +129,29 @@ jest.mock(
 jest.mock(
   "@/components/distribution-plan-tool/review-distribution-plan/table/ReviewDistributionPlanTableSubscriptionFooterConfirmTokenId",
   () => ({
-    ConfirmTokenIdModal: (props: any) =>
-      props.show === false ? null : (
-        <div data-testid="Confirm Token ID">
-          {props.initialTokenId && (
-            <span>Current choice {props.initialTokenId}</span>
-          )}
-          {props.onClose && (
-            <button onClick={props.onClose}>Cancel change</button>
-          )}
-          <button
-            data-testid="confirm-token-id-button"
-            onClick={() =>
-              props.onConfirm(props.initialTokenId ? "456" : "123")
-            }
-          >
-            Confirm
-          </button>
-        </div>
-      ),
+    ConfirmTokenIdModal: (props: any) => (
+      <>
+        <span data-testid="token-confirmation-instance" hidden />
+        {props.show !== false && (
+          <div data-testid="Confirm Token ID">
+            {props.initialTokenId && (
+              <span>Current choice {props.initialTokenId}</span>
+            )}
+            {props.onClose && (
+              <button onClick={props.onClose}>Cancel change</button>
+            )}
+            <button
+              data-testid="confirm-token-id-button"
+              onClick={() =>
+                props.onConfirm(props.initialTokenId ? "456" : "123")
+              }
+            >
+              Confirm
+            </button>
+          </div>
+        )}
+      </>
+    ),
   })
 );
 
@@ -458,9 +462,14 @@ test("keeps the current token until a change is confirmed", async () => {
   (isSubscriptionsAdmin as jest.Mock).mockReturnValue(true);
   render(<TestWrapper initialTokenId="123" />);
 
+  const dialogInstance = screen.getByTestId("token-confirmation-instance");
   const changeToken = screen.getByRole("button", { name: "Change Token ID" });
   await user.click(changeToken);
 
+  expect(screen.getByTestId("token-confirmation-instance")).toBe(
+    dialogInstance
+  );
+  expect(screen.getAllByTestId("Confirm Token ID")).toHaveLength(1);
   expect(screen.getByText("Current choice 123")).toBeVisible();
   await user.click(screen.getByRole("button", { name: "Cancel change" }));
   expect(screen.queryByTestId("Confirm Token ID")).not.toBeInTheDocument();

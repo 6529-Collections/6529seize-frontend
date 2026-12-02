@@ -143,7 +143,9 @@ export function ReviewDistributionPlanTableSubscriptionFooter({
     close: closeAirdropViewer,
     finishClose: finishAirdropViewer,
   } = useReviewDialogSelection<DistributionAirdropsPhase>();
-  const [showConfirmTokenId, setShowConfirmTokenId] = useState(false);
+  const [tokenEditState, setTokenEditState] = useState<
+    "open" | "closing" | null
+  >(null);
   const [isResetting, setIsResetting] = useState(false);
   const [resetCount, setResetCount] = useState(0);
   const [isUploading, setIsUploading] = useState(false);
@@ -262,7 +264,7 @@ export function ReviewDistributionPlanTableSubscriptionFooter({
       onClearManualChoice?.();
       setConfirmedTokenId(tokenId);
     }
-    setShowConfirmTokenId(false);
+    setTokenEditState((current) => (current === "open" ? "closing" : current));
   };
 
   const resetSubscriptions = async (
@@ -572,16 +574,25 @@ export function ReviewDistributionPlanTableSubscriptionFooter({
     return <></>;
   }
 
-  const firstTokenDialog = distributionPlan && (
+  const tokenDialog = distributionPlan && (
     <ConfirmTokenIdModal
       key={distributionPlan.id}
       plan={distributionPlan}
-      show={!confirmedTokenId}
+      initialTokenId={confirmedTokenId ?? undefined}
+      show={!confirmedTokenId || tokenEditState === "open"}
       onConfirm={handleConfirmTokenId}
+      onClose={
+        tokenEditState === null ? undefined : () => setTokenEditState("closing")
+      }
+      onAfterLeave={() => {
+        setTokenEditState((current) =>
+          current === "closing" ? null : current
+        );
+      }}
     />
   );
   if (!confirmedTokenId) {
-    return <>{firstTokenDialog}</>;
+    return <>{tokenDialog}</>;
   }
 
   const contract = MEMES_CONTRACT;
@@ -655,7 +666,6 @@ export function ReviewDistributionPlanTableSubscriptionFooter({
       showGithubModal={showGithubModal}
       githubUploadResult={githubUploadResult}
       githubUploadError={githubUploadError}
-      showConfirmTokenId={showConfirmTokenId}
       photosDialog={
         photosDialog?.value.tokenId === confirmedTokenId ? photosDialog : null
       }
@@ -667,9 +677,7 @@ export function ReviewDistributionPlanTableSubscriptionFooter({
       viewedAirdropsError={viewedAirdropsError}
       viewingPhotos={viewingPhotos}
       viewingAirdropsPhase={viewingAirdropsPhase}
-      onConfirmTokenId={handleConfirmTokenId}
-      onCloseConfirmTokenId={() => setShowConfirmTokenId(false)}
-      onChangeTokenId={() => setShowConfirmTokenId(true)}
+      onChangeTokenId={() => setTokenEditState("open")}
       onResetSubscriptions={handleResetSubscriptions}
       onShowUploadAirdrops={openAirdropUpload}
       onShowViewAirdrops={(phase) =>
@@ -708,7 +716,7 @@ export function ReviewDistributionPlanTableSubscriptionFooter({
   );
   return (
     <>
-      {firstTokenDialog}
+      {tokenDialog}
       {confirmedFooter}
     </>
   );

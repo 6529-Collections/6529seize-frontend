@@ -2164,11 +2164,16 @@ test.describe("Authenticated read-only route shells @auth @medium @readonly", ()
     await expect(dialog).toHaveCount(0);
 
     const changeToken = page.getByRole("button", { name: "Change Token ID" });
-    await changeToken.click();
-    await token.fill("456");
-    await page.keyboard.press("Escape");
-    await expect(dialog).toHaveCount(0);
-    await expect(changeToken).toBeFocused();
+    for (const reducedMotion of ["no-preference", "reduce"] as const) {
+      await page.emulateMedia({ reducedMotion });
+      await changeToken.click();
+      await expect(dialog).toHaveCount(1);
+      await expect(token).toHaveValue("123");
+      await token.fill("456");
+      await page.keyboard.press("Escape");
+      await expect(dialog).toHaveCount(0);
+      await expect(changeToken).toBeFocused();
+    }
     await changeToken.click();
     await expect(token).toHaveValue("123");
     await page.keyboard.press("Escape");

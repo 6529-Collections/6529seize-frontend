@@ -28,7 +28,6 @@ import {
   type DistributionAirdropsPhase,
   DistributionPhaseAirdropsModal,
 } from "./ReviewDistributionPlanTableSubscriptionFooterPhaseAirdrops";
-import { ConfirmTokenIdModal } from "./ReviewDistributionPlanTableSubscriptionFooterConfirmTokenId";
 import {
   ReviewDistributionPlanTableSubscriptionFooterModal,
   type ReviewDialogSelection,
@@ -259,7 +258,6 @@ export function SubscriptionFooterMain({
   showGithubModal,
   githubUploadResult,
   githubUploadError,
-  showConfirmTokenId,
   photosDialog,
   airdropUploadDialog,
   airdropViewerDialog,
@@ -269,8 +267,6 @@ export function SubscriptionFooterMain({
   viewedAirdropsError,
   viewingPhotos,
   viewingAirdropsPhase,
-  onConfirmTokenId,
-  onCloseConfirmTokenId,
   onChangeTokenId,
   onResetSubscriptions,
   onShowUploadAirdrops,
@@ -307,7 +303,6 @@ export function SubscriptionFooterMain({
   showGithubModal: boolean;
   githubUploadResult: GithubUploadResult | null;
   githubUploadError: string | null;
-  showConfirmTokenId: boolean;
   photosDialog: ReviewDialogSelection<{ mode: "upload" | "view" }> | null;
   airdropUploadDialog: ReviewDialogSelection<DistributionAirdropsPhase> | null;
   airdropViewerDialog: ReviewDialogSelection<DistributionAirdropsPhase> | null;
@@ -317,8 +312,6 @@ export function SubscriptionFooterMain({
   viewedAirdropsError: string | null;
   viewingPhotos: boolean;
   viewingAirdropsPhase: DistributionAirdropsPhase | null;
-  onConfirmTokenId: (tokenId: string) => void;
-  onCloseConfirmTokenId: () => void;
   onChangeTokenId: () => void;
   onResetSubscriptions: () => void;
   onShowUploadAirdrops: (phase: DistributionAirdropsPhase) => void;
@@ -517,14 +510,6 @@ export function SubscriptionFooterMain({
       />
       {distributionPlan && (
         <>
-          <ConfirmTokenIdModal
-            key={distributionPlan.id}
-            show={showConfirmTokenId}
-            plan={distributionPlan}
-            initialTokenId={confirmedTokenId}
-            onConfirm={onConfirmTokenId}
-            onClose={onCloseConfirmTokenId}
-          />
           {photosDialog && (
             <DistributionPhotosViewerModal
               key={confirmedTokenId}
