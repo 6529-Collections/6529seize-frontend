@@ -5,10 +5,10 @@
  * Only operations the website signs with the connected wallet are listed
  * (rc.6 adds SettlementRequest, the Settle result button's count of a
  * decision's due result); everything else (transfers, joining wallets,
- * delegations, wave and group settings) continues in the browser. 6529 Desktop keeps the same table and
- * reports the SHA-256 of its canonical JSON as `networkSignatures` in its
- * capabilities; the website forwards these requests only when the two are
- * equal.
+ * delegations, wave and group settings) continues in the browser. 6529
+ * Desktop keeps the same table and reports the SHA-256 of its canonical
+ * JSON as `networkSignatures` in its capabilities; the website forwards
+ * these requests only when the two are equal.
  */
 
 import { sha256, type Hex } from "viem";
@@ -17,6 +17,7 @@ import {
   type PinnedTypes,
 } from "@/lib/chain-identity/typedDataTypes";
 import { canonicalJson } from "@/lib/desktop/wallet-transactions/hash";
+import { NETWORK_SETTLE_LANES } from "./rules";
 
 /** Format version of the canonical table. */
 const NETWORK_TABLE_VERSION = 1;
@@ -82,14 +83,6 @@ export const NETWORK_LIMITS = {
   /** RATING_SET's own bound on REP and NIC budgets (2^59). */
   grantRatingBudget: 1n << 59n,
 } as const;
-
-/**
- * The nonce lanes a settle (SETTLEMENT_REQUEST) signs on, indexed by
- * keccak256 of the decision id's 32 bytes mod 5: lane 0 carries money, and
- * from rule version 9 a wallet with a policy keeps lanes 8 to 15 for its
- * recoveries, stops and locks. Every settle client uses this set.
- */
-export const NETWORK_SETTLE_LANES = [1, 4, 5, 6, 7] as const;
 
 /** The fee drip message, followed by the wallet's lower-case address. */
 export const NETWORK_DRIP_PREFIX =

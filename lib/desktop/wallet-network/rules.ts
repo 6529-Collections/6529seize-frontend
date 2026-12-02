@@ -14,7 +14,6 @@ import {
   stringToBytes,
   type Hex,
 } from "viem";
-import { NETWORK_SETTLE_LANES } from "./table";
 
 /** A handle: 3-15 of `a-z`, `0-9` and `_`. */
 export const isNetworkHandle = (value: string): boolean =>
@@ -52,6 +51,15 @@ export const networkCategoryId = (name: string): Hex =>
   taggedHash("6529.RepCategory.v1", [
     keccak256(stringToBytes(name.toLowerCase())),
   ]);
+
+/**
+ * The nonce lanes a settle (SETTLEMENT_REQUEST) signs on, indexed by
+ * keccak256 of the decision id's 32 bytes mod 5: lane 0 carries money, and
+ * from rule version 9 a wallet with a policy keeps lanes 8 to 15 for its
+ * recoveries, stops and locks. Every settle client uses this set; it is
+ * part of the canonical table (`table.ts`).
+ */
+export const NETWORK_SETTLE_LANES = [1, 4, 5, 6, 7] as const;
 
 /**
  * The nonce lane a settle of `decisionId` signs on:

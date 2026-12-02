@@ -14,12 +14,14 @@ import { sessionOpsFor } from "@/lib/chain-identity/session";
 import { pinnedTypes } from "@/lib/chain-identity/typedDataTypes";
 import { parseWalletRequest } from "@/lib/desktop/wallet-forwarding";
 import { walletBridgeSignsNetwork } from "@/lib/desktop/wallet-network/capability";
-import { networkSettleLane } from "@/lib/desktop/wallet-network/rules";
+import {
+  NETWORK_SETTLE_LANES,
+  networkSettleLane,
+} from "@/lib/desktop/wallet-network/rules";
 import {
   canonicalNetworkJson,
   NETWORK_GRANT_OPS,
   NETWORK_OPERATIONS,
-  NETWORK_SETTLE_LANES,
   networkOperationTypes,
   walletNetworkHash,
 } from "@/lib/desktop/wallet-network/table";
