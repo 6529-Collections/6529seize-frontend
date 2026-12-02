@@ -6,15 +6,16 @@ import {
   faTimesCircle,
 } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { useEffect, useId, useRef, useState } from "react";
-import { createPortal } from "react-dom";
+import { Description } from "@headlessui/react";
+import { useId, useRef, useState } from "react";
 import { Tooltip } from "react-tooltip";
-import { useClickAway, useKeyPressEvent } from "react-use";
+import MobileWrapperDialog from "@/components/mobile-wrapper-dialog/MobileWrapperDialog";
+import Button from "@/components/utils/button/Button";
+import CommonInput from "@/components/utils/input/CommonInput";
 import { formatAddress } from "@/helpers/Helpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatInteger } from "@/i18n/format";
 import { t } from "@/i18n/messages";
-import styles from "./SearchModal.module.css";
 
 interface Props {
   show: boolean;
@@ -23,23 +24,7 @@ interface Props {
   addSearchWallet(wallet: string): void;
   removeSearchWallet(wallet: string): void;
   clearSearchWallets(): void;
-  variant?: "default" | "dark";
 }
-
-const searchModalPanelClass =
-  "tw-relative tw-m-0 tw-flex tw-w-full tw-max-w-lg tw-flex-col tw-rounded-xl tw-border tw-border-solid tw-border-iron-200 tw-bg-white tw-text-iron-950 tw-shadow-2xl";
-
-const searchModalInputClass =
-  "tw-form-input tw-block tw-min-w-0 tw-flex-1 tw-rounded-l-lg tw-rounded-r-none tw-border-0 tw-bg-white tw-px-3 tw-py-2 tw-text-base tw-text-iron-950 tw-shadow-sm tw-ring-1 tw-ring-inset tw-ring-iron-300 tw-transition placeholder:tw-text-iron-500 focus:tw-bg-white focus:tw-outline-none focus:tw-ring-1 focus:tw-ring-inset focus:tw-ring-iron-950";
-
-const searchModalAddButtonClass =
-  "tw-inline-flex tw-min-w-20 tw-items-center tw-justify-center tw-rounded-l-none tw-rounded-r-lg tw-border-0 tw-bg-iron-900 tw-px-4 tw-py-2 tw-text-sm tw-font-semibold tw-leading-none tw-text-white tw-transition hover:tw-bg-black focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-400 active:tw-bg-black disabled:tw-cursor-not-allowed disabled:tw-bg-iron-300 disabled:tw-text-iron-500";
-
-const searchModalSecondaryButtonClass =
-  "tw-inline-flex tw-items-center tw-justify-center tw-rounded-lg tw-border tw-border-solid tw-border-iron-300 tw-bg-transparent tw-px-4 tw-py-2 tw-text-sm tw-font-semibold tw-text-iron-600 tw-transition hover:tw-border-iron-950 hover:tw-bg-white hover:tw-text-iron-950 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-400 disabled:tw-cursor-not-allowed disabled:tw-border-iron-200 disabled:tw-bg-iron-100 disabled:tw-text-iron-500 disabled:tw-opacity-100";
-
-const searchModalPrimaryButtonClass =
-  "tw-inline-flex tw-items-center tw-justify-center tw-rounded-lg tw-border tw-border-solid tw-border-iron-900 tw-bg-iron-900 tw-px-4 tw-py-2 tw-text-sm tw-font-semibold tw-text-white tw-transition hover:tw-border-black hover:tw-bg-black focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-400 active:tw-border-black active:tw-bg-black";
 
 function getEmptySearchButtonClass(isDark: boolean): string {
   if (isDark) {
@@ -52,42 +37,14 @@ function getEmptySearchButtonClass(isDark: boolean): string {
 function SearchModal(props: Readonly<Props>) {
   const [invalidWalletAdded, setInvalidWalletAdded] = useState(false);
   const [searchValue, setSearchValue] = useState("");
-  const modalRef = useRef<HTMLDialogElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
-  const titleId = useId();
   const inputId = useId();
-  const isDark = props.variant === "dark";
+  const errorId = `${inputId}-error`;
   const locale = useBrowserLocale();
 
   const closeModal = () => {
     props.setShow(false);
   };
-
-  useClickAway(modalRef, () => {
-    if (props.show) {
-      closeModal();
-    }
-  });
-  useKeyPressEvent("Escape", () => {
-    if (props.show) {
-      closeModal();
-    }
-  });
-
-  useEffect(() => {
-    if (!props.show || typeof document === "undefined") {
-      return undefined;
-    }
-
-    const originalOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    const timer = globalThis.setTimeout(() => inputRef.current?.focus(), 0);
-
-    return () => {
-      document.body.style.overflow = originalOverflow;
-      globalThis.clearTimeout(timer);
-    };
-  }, [props.show]);
 
   function addSearchWallet(): void {
     const normalizedSearchValue = searchValue.trim();
@@ -109,158 +66,130 @@ function SearchModal(props: Readonly<Props>) {
     }
   }
 
-  if (!props.show || typeof document === "undefined") {
-    return null;
-  }
-
-  return createPortal(
-    <div className="tailwind-scope tw-fixed tw-inset-0 tw-z-[1055] tw-cursor-default">
-      <div className="tw-absolute tw-inset-0 tw-bg-black/50" />
-      <div className="tw-relative tw-flex tw-min-h-full tw-items-center tw-justify-center tw-overflow-y-auto tw-p-4">
-        <dialog
-          ref={modalRef}
-          open
-          aria-modal="true"
-          aria-labelledby={titleId}
-          className={searchModalPanelClass}
+  return (
+    <MobileWrapperDialog
+      isOpen={props.show}
+      onClose={closeModal}
+      title={t(locale, "identityFilter.title")}
+      headerVariant="minimal"
+      initialFocusRef={inputRef}
+      tabletModal
+      fitVisualViewport
+      closeOnBackdropClick
+      showCloseButton={false}
+      enableDragToClose={false}
+      zIndexClassName="tw-z-[1055]"
+    >
+      <div className="tw-px-4 sm:tw-px-6">
+        <Description className="tw-mb-4 tw-mt-1 tw-text-sm tw-leading-6 tw-text-iron-400">
+          {t(locale, "identityFilter.description")}
+        </Description>
+        <form
+          className={`tw-mb-3 tw-flex tw-flex-wrap tw-items-center tw-justify-end tw-gap-2 ${
+            invalidWalletAdded
+              ? "motion-safe:tw-animate-[shake_200ms_ease-in-out]"
+              : ""
+          }`}
+          onSubmit={(event) => {
+            event.preventDefault();
+            addSearchWallet();
+          }}
         >
-          <div className="tw-px-6 tw-pb-3 tw-pt-6">
-            <h2
-              id={titleId}
-              className={`tw-m-0 tw-font-semibold tw-leading-tight tw-text-iron-950 ${
-                isDark ? "tw-text-3xl" : "tw-text-2xl"
-              }`}
-            >
-              {t(locale, "identityFilter.title")}
-            </h2>
-            <p className="tw-mb-0 tw-mt-2 tw-text-sm tw-leading-6 tw-text-iron-500">
-              {t(locale, "identityFilter.description")}
-            </p>
+          <div className="tw-min-w-0 tw-grow tw-basis-64">
+            <label className="tw-sr-only" htmlFor={inputId}>
+              {t(locale, "identityFilter.inputLabel")}
+            </label>
+            <CommonInput
+              id={inputId}
+              ref={inputRef}
+              size="sm"
+              value={searchValue}
+              onChange={(value) => setSearchValue(value ?? "")}
+              placeholder={t(locale, "identityFilter.placeholder")}
+              aria-invalid={invalidWalletAdded || undefined}
+              aria-describedby={invalidWalletAdded ? errorId : undefined}
+            />
           </div>
-          <div className="tw-px-6 tw-pb-6 tw-pt-4">
-            <form
-              className={`tw-mb-3 tw-flex tw-w-full tw-items-stretch ${
-                invalidWalletAdded ? (styles["shakeWalletInput"] ?? "") : ""
-              }`}
-              onSubmit={(event) => {
-                event.preventDefault();
-                addSearchWallet();
-              }}
+          <Button
+            variant={invalidWalletAdded ? "destructiveOutline" : "secondary"}
+            type="submit"
+            aria-label={t(locale, "identityFilter.addAriaLabel")}
+            disabled={!searchValue.trim()}
+          >
+            {t(locale, "identityFilter.add")}
+          </Button>
+        </form>
+        {invalidWalletAdded && (
+          <p
+            id={errorId}
+            role="alert"
+            className="-tw-mt-1 tw-mb-3 tw-text-sm tw-text-error"
+          >
+            {t(locale, "identityFilter.duplicate")}
+          </p>
+        )}
+        {props.searchWallets.length > 0 && (
+          <p className="tw-mb-2 tw-mt-0 tw-text-xs tw-font-medium tw-uppercase tw-tracking-wide tw-text-iron-400">
+            {t(
+              locale,
+              props.searchWallets.length === 1
+                ? "identityFilter.selected.one"
+                : "identityFilter.selected.other",
+              { count: formatInteger(locale, props.searchWallets.length) }
+            )}
+          </p>
+        )}
+        <div className="tw-space-y-1">
+          {props.searchWallets.map((w) => (
+            <div
+              key={w}
+              className="tw-flex tw-items-center tw-gap-1 tw-rounded-lg tw-bg-iron-900 tw-px-2 tw-py-1 tw-text-sm tw-text-iron-100"
             >
-              <label className="tw-sr-only" htmlFor={inputId}>
-                {t(locale, "identityFilter.inputLabel")}
-              </label>
-              <input
-                id={inputId}
-                ref={inputRef}
-                value={searchValue}
-                onChange={(e) => setSearchValue(e.target.value)}
-                autoFocus
-                data-autofocus
-                className={`${searchModalInputClass} ${
-                  invalidWalletAdded ? "tw-ring-error" : ""
-                }`}
-                placeholder={t(locale, "identityFilter.placeholder")}
-                type="text"
-              />
-              <button
-                className={`${searchModalAddButtonClass} ${
-                  invalidWalletAdded ? "tw-bg-error hover:tw-bg-error" : ""
-                }`}
-                type="submit"
-                aria-label={t(locale, "identityFilter.addAriaLabel")}
-                disabled={!searchValue.trim()}
+              <Button
+                variant="ghost"
+                size={null}
+                className="tw-size-8 tw-shrink-0 tw-p-0"
+                aria-label={t(locale, "identityFilter.remove", { identity: w })}
+                onClick={() => props.removeSearchWallet(w)}
+                data-tooltip-id={`remove-wallet-${w}`}
               >
-                {t(locale, "identityFilter.add")}
-              </button>
-            </form>
-            {invalidWalletAdded && (
-              <p
-                role="alert"
-                className="-tw-mt-1 tw-mb-3 tw-text-sm tw-text-error"
-              >
-                {t(locale, "identityFilter.duplicate")}
-              </p>
-            )}
-            {props.searchWallets.length > 0 && (
-              <p className="tw-mb-2 tw-mt-0 tw-text-xs tw-font-medium tw-uppercase tw-tracking-wide tw-text-iron-500">
-                {t(
-                  locale,
-                  props.searchWallets.length === 1
-                    ? "identityFilter.selected.one"
-                    : "identityFilter.selected.other",
-                  {
-                    count: formatInteger(locale, props.searchWallets.length),
-                  }
-                )}
-              </p>
-            )}
-            <div className="tw-space-y-1">
-              {props.searchWallets.map((w) => (
-                <div
-                  key={w}
-                  className="tw-flex tw-items-center tw-gap-2 tw-rounded-lg tw-border tw-border-solid tw-border-iron-200 tw-bg-iron-50 tw-px-3 tw-py-2 tw-text-sm tw-text-iron-950"
-                >
-                  <>
-                    <button
-                      aria-label={t(locale, "identityFilter.remove", {
-                        identity: w,
-                      })}
-                      onClick={() => {
-                        props.removeSearchWallet(w);
-                      }}
-                      className="tw-inline-flex tw-size-4 tw-flex-shrink-0 tw-items-center tw-justify-center tw-border-0 tw-bg-transparent tw-p-0 tw-text-iron-900 tw-transition hover:tw-text-black focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-400"
-                      data-tooltip-id={`remove-wallet-${w}`}
-                      type="button"
-                    >
-                      <FontAwesomeIcon icon={faSquareXmark} />
-                    </button>
-                    <Tooltip
-                      id={`remove-wallet-${w}`}
-                      place="top"
-                      delayShow={250}
-                      style={{
-                        backgroundColor: "#1F2937",
-                        color: "white",
-                        padding: "4px 8px",
-                      }}
-                    >
-                      Clear
-                    </Tooltip>
-                  </>
-                  <span className="tw-min-w-0 tw-break-all">{w}</span>
-                </div>
-              ))}
-            </div>
-            {props.searchWallets.length === 0 && (
-              <div className="tw-text-sm tw-text-iron-500">
-                {t(locale, "identityFilter.empty")}
-              </div>
-            )}
-            <div className="tw-mb-2 tw-mt-3 tw-flex tw-flex-wrap tw-items-center tw-justify-between tw-gap-3">
-              <button
-                disabled={props.searchWallets.length === 0}
-                className={searchModalSecondaryButtonClass}
-                onClick={() => {
-                  props.clearSearchWallets();
+                <FontAwesomeIcon icon={faSquareXmark} />
+              </Button>
+              <Tooltip
+                id={`remove-wallet-${w}`}
+                place="top"
+                delayShow={250}
+                style={{
+                  backgroundColor: "#1F2937",
+                  color: "white",
+                  padding: "4px 8px",
                 }}
-                type="button"
               >
-                {t(locale, "identityFilter.clearAll")}
-              </button>
-              <button
-                className={searchModalPrimaryButtonClass}
-                onClick={closeModal}
-                type="button"
-              >
-                {t(locale, "identityFilter.apply")}
-              </button>
+                Clear
+              </Tooltip>
+              <span className="tw-min-w-0 tw-break-all">{w}</span>
             </div>
+          ))}
+        </div>
+        {props.searchWallets.length === 0 && (
+          <div className="tw-text-sm tw-text-iron-400">
+            {t(locale, "identityFilter.empty")}
           </div>
-        </dialog>
+        )}
+        <div className="tw-mt-4 tw-flex tw-flex-wrap tw-items-center tw-justify-between tw-gap-3">
+          <Button
+            variant="secondary"
+            disabled={props.searchWallets.length === 0}
+            onClick={props.clearSearchWallets}
+          >
+            {t(locale, "identityFilter.clearAll")}
+          </Button>
+          <Button onClick={closeModal}>
+            {t(locale, "identityFilter.apply")}
+          </Button>
+        </div>
       </div>
-    </div>,
-    document.body
+    </MobileWrapperDialog>
   );
 }
 
@@ -386,11 +315,9 @@ export function SearchModalDisplay(
     setShow(show: boolean): void;
     searchWallets: string[];
     setSearchWallets(wallets: string[]): void;
-    variant?: "default" | "dark";
   }>
 ) {
-  const { show, setShow, searchWallets, setSearchWallets, variant } = props;
-  const variantProps = variant ? { variant } : {};
+  const { show, setShow, searchWallets, setSearchWallets } = props;
 
   return (
     <SearchModal
@@ -406,7 +333,6 @@ export function SearchModalDisplay(
       clearSearchWallets={function () {
         setSearchWallets([]);
       }}
-      {...variantProps}
     />
   );
 }

@@ -468,7 +468,6 @@ export default function Leaderboard(
         setShow={setShowSearchModal}
         searchWallets={searchWallets}
         setSearchWallets={setSearchWallets}
-        variant="dark"
       />
     </div>
   );

@@ -279,6 +279,48 @@ async function expectDesktopCollectorLayout(page: Page, section: Locator) {
 }
 
 export function defineCollectorsLeaderboardTests() {
+  test("Collectors identity filter keeps focus and dismisses from the keyboard or backdrop", async ({
+    page,
+    hasTouch,
+  }) => {
+    await installCollectorsFixture(page);
+    await page.goto("/the-memes/1?focus=collectors");
+    await waitForRouteReady(page);
+
+    // The filter trigger can be server-rendered before its click handler is ready.
+    await expect(
+      page.getByRole("link", { name: /collector-with-/ }).first()
+    ).toBeVisible();
+    const trigger = page.getByRole("button", {
+      name: "Filter by identity",
+      exact: true,
+    });
+    const dialog = page.getByRole("dialog", {
+      name: "Filter by identity",
+      exact: true,
+    });
+    const input = dialog.getByRole("textbox", {
+      name: "Handle, ENS name, or wallet address",
+    });
+
+    await trigger.click();
+    await expect(input).toBeFocused();
+    await expectNoHorizontalOverflow(page);
+    await input.fill("unfinished.eth");
+    await input.press("Escape");
+    await expect(dialog).toHaveCount(0);
+
+    await trigger.click();
+    await expect(input).toBeFocused();
+    await expect(input).toHaveValue("unfinished.eth");
+    if (hasTouch) {
+      await page.touchscreen.tap(4, 4);
+    } else {
+      await page.mouse.click(4, 4);
+    }
+    await expect(dialog).toHaveCount(0);
+  });
+
   test("Meme Lab collectors retain mobile controls and toggle the desktop header", async ({
     page,
   }) => {
