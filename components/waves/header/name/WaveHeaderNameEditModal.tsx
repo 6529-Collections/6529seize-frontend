@@ -7,12 +7,13 @@ import type { ApiWave } from "@/generated/models/ApiWave";
 import { getToastErrorDetails } from "@/helpers/toast.helpers";
 import { updateWaveHub } from "@/services/api/wave-hub-api";
 import { useMutation } from "@tanstack/react-query";
-import { useContext, useState } from "react";
+import { useContext, useRef, useState } from "react";
 import MobileWrapperDialog from "@/components/mobile-wrapper-dialog/MobileWrapperDialog";
+import MobileNavigationView from "@/components/mobile-navigation/MobileNavigationView";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import WaveHeaderNameEditInput from "./WaveHeaderNameEditInput";
-import { useMobilePageDraft } from "@/components/mobile-navigation/MobilePageContext";
+import { MobilePageDraft } from "@/components/mobile-navigation/MobilePageContext";
 import Button from "@/components/utils/button/Button";
 
 export default function WaveHeaderNameEditModal({
@@ -20,16 +21,19 @@ export default function WaveHeaderNameEditModal({
   wave,
   onClose,
   embedded = false,
+  phoneSheet = false,
 }: {
   readonly isOpen: boolean;
   readonly wave: ApiWave;
   readonly onClose: () => void;
   readonly embedded?: boolean;
+  readonly phoneSheet?: boolean;
 }) {
   const locale = useBrowserLocale();
   const { setToast, requestAuth } = useContext(AuthContext);
   const { onWaveCreated } = useContext(ReactQueryWrapperContext);
   const [mutating, setMutating] = useState(false);
+  const nameInputRef = useRef<HTMLInputElement>(null);
 
   // The dialog stays mounted while closed, so the edit is held as a draft that
   // is null until the user types: the displayed name then derives from the wave
@@ -38,7 +42,6 @@ export default function WaveHeaderNameEditModal({
   // values are computed during render rather than mirrored in an effect.
   const [draft, setDraft] = useState<string | null>(null);
   const name = draft ?? wave.name;
-  useMobilePageDraft(isOpen && name !== wave.name, isOpen && mutating);
   const isDisabled = mutating || name === wave.name;
 
   const handleClose = () => {
@@ -88,7 +91,12 @@ export default function WaveHeaderNameEditModal({
       onSubmit={onSubmit}
       className="tw-flex tw-flex-col tw-px-4 sm:tw-px-6"
     >
-      <WaveHeaderNameEditInput name={name} setName={setDraft} autoFocus />
+      <WaveHeaderNameEditInput
+        name={name}
+        setName={setDraft}
+        autoFocus
+        inputRef={nameInputRef}
+      />
 
       <div className="tw-mt-4 tw-flex tw-justify-end">
         <Button
@@ -127,11 +135,36 @@ export default function WaveHeaderNameEditModal({
     </form>
   );
 
-  if (embedded) return isOpen ? form : null;
+  const guardedForm = (
+    <MobilePageDraft
+      dirty={isOpen && name !== wave.name}
+      busy={isOpen && mutating}
+    >
+      {form}
+    </MobilePageDraft>
+  );
+  const title = t(locale, "waves.header.nameEditTitle");
+
+  if (embedded) return isOpen ? guardedForm : null;
+
+  if (phoneSheet) {
+    return (
+      <MobileNavigationView
+        isOpen={isOpen}
+        title={title}
+        presentation="form"
+        formDragToClose
+        initialFocusRef={nameInputRef}
+        onBack={handleClose}
+      >
+        <div className="tw-pb-4">{guardedForm}</div>
+      </MobileNavigationView>
+    );
+  }
 
   return (
     <MobileWrapperDialog
-      title={t(locale, "waves.header.nameEditTitle")}
+      title={title}
       isOpen={isOpen}
       onClose={handleClose}
       tabletModal
@@ -140,7 +173,7 @@ export default function WaveHeaderNameEditModal({
       zIndexClassName="tw-z-[9999]"
       headerClassName="-tw-mt-2 tw-pb-4 md:tw-mt-0"
     >
-      {form}
+      {guardedForm}
     </MobileWrapperDialog>
   );
 }

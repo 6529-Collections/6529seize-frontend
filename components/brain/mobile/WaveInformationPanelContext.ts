@@ -92,7 +92,7 @@ export function useWaveInformationPanel(
     open,
     close,
     isInSheet: sheet !== null,
-    isPhone: sheet?.isPhone === true,
+    isPhone: context?.isPhone === true,
     container: sheet?.container,
     contentId: sheet?.contentId ?? id,
   };

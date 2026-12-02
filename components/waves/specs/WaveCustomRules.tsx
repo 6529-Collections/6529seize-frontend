@@ -242,7 +242,7 @@ export default function WaveCustomRules({
           : t(locale, "waves.create.rules.guidelinesSettingsLabel")
       }
       onOpen={resetEditor}
-      slideEditorFromBottomOnPhone
+      fullHeightSheetOnPhone
       renderEditor={({ closeEditor }) => (
         <WaveCustomRulesEditor
           closeEditor={closeEditor}

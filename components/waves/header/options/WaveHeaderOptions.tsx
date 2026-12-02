@@ -8,6 +8,7 @@ import {
   useWaveInformationPanel,
   WAVE_OPTIONS_VIEW,
 } from "@/components/brain/mobile/WaveInformationPanelContext";
+import { useMobileFormHistory } from "@/components/mobile-navigation/useMobileFormHistory";
 import type { ApiWave } from "@/generated/models/ApiWave";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import useIsMobileLayoutViewport from "@/hooks/useIsMobileLayoutViewport";
@@ -31,7 +32,8 @@ export default function WaveHeaderOptions({
   const locale = useBrowserLocale();
   const panel = useWaveInformationPanel(
     t(locale, "waves.header.ownerOptionsTitle"),
-    WAVE_OPTIONS_VIEW
+    WAVE_OPTIONS_VIEW,
+    "modal"
   );
   const {
     isOpen: isOptionsOpen,
@@ -41,6 +43,10 @@ export default function WaveHeaderOptions({
   const isMobileLayoutViewport = useIsMobileLayoutViewport();
   const useSheetActions = panel.isInSheet || isMobileLayoutViewport;
   const popupRole = isMobileLayoutViewport ? "dialog" : "menu";
+  useMobileFormHistory(
+    showOwnerActions && isOptionsOpen && panel.isPhone && !panel.isInSheet,
+    closeOptions
+  );
   const { requestDelete, completeMobileOptionsLeave } = useWaveDeleteFlow();
   // Closing a wave moves to the 6529 Network with its other settings. Direct
   // messages stay on this site.
@@ -52,10 +58,10 @@ export default function WaveHeaderOptions({
   }
 
   const handleDeleteRequest = () => {
-    if (!panel.isInSheet) closeOptions();
+    const keepOptionsOpen = panel.isInSheet || panel.isPhone;
+    if (!keepOptionsOpen) closeOptions();
     requestDelete(wave);
-    // Embedded options have no separate sheet exit transition to wait for.
-    if (panel.isInSheet) completeMobileOptionsLeave();
+    if (keepOptionsOpen) completeMobileOptionsLeave();
   };
 
   const setOptionsOpen = (isOpen: boolean) => {
@@ -101,6 +107,7 @@ export default function WaveHeaderOptions({
         setOpen={setOptionsOpen}
         label={t(locale, "waves.header.ownerOptionsTitle")}
         hideOnDesktopHover={false}
+        zIndexClassName={panel.isPhone ? "tw-z-[1010]" : undefined}
         onAfterLeave={completeMobileOptionsLeave}
       >
         {actions}
