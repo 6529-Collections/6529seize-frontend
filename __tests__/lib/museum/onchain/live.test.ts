@@ -17,6 +17,7 @@ import {
   buildOnchainMuseum,
   type OnchainMuseumSnapshot,
 } from "@/lib/museum/onchain/museum";
+import { createServerPublicClient } from "@/lib/ethereum/serverPublicClient";
 import { readRegistrySnapshot } from "@/lib/museum/onchain/registry";
 import { recordsInRelease } from "@/lib/museum/onchain/releases";
 
@@ -105,7 +106,7 @@ describe("on-chain Museum, whole release", () => {
     "verifies every live record and text by its on-chain digest",
     async () => {
       const startedAt = Date.now();
-      const registry = await readRegistrySnapshot();
+      const registry = await readRegistrySnapshot(createServerPublicClient);
       expect(registry.checks).toMatchObject({
         codeHashMatches: true,
         supportsRegistryInterface: true,

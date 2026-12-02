@@ -10,6 +10,7 @@ import {
   type Chain,
   type Hex,
   type HttpTransport,
+  type HttpTransportConfig,
   type PublicClient,
 } from "viem";
 
@@ -22,6 +23,9 @@ type ServerPublicClientOptions<chain extends Chain> = {
   readonly timeoutMs: number;
   /** Omit to use the chain's default public RPC URL. */
   readonly rpcUrl?: string | undefined;
+  readonly retryCount?: number;
+  readonly retryDelay?: number;
+  readonly onFetchRequest?: HttpTransportConfig["onFetchRequest"];
 };
 
 function toGatewayError(url: string, error: unknown): HttpRequestError {
@@ -127,10 +131,18 @@ export function createServerPublicClient<const chain extends Chain>({
   chain,
   timeoutMs,
   rpcUrl,
+  retryCount = 0,
+  retryDelay,
+  onFetchRequest,
 }: ServerPublicClientOptions<chain>): PublicClient<HttpTransport, chain> {
   return createPublicClient({
     chain,
     ccipRead: { request: requestCcipGateway },
-    transport: http(rpcUrl, { retryCount: 0, timeout: timeoutMs }),
+    transport: http(rpcUrl, {
+      retryCount,
+      ...(retryDelay === undefined ? {} : { retryDelay }),
+      ...(onFetchRequest === undefined ? {} : { onFetchRequest }),
+      timeout: timeoutMs,
+    }),
   });
 }
