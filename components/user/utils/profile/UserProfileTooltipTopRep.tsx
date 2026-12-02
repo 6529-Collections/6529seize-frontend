@@ -3,6 +3,7 @@
 import type { ApiProfileRepRatesState } from "@/entities/IProfile";
 import { formatNumberWithCommas } from "@/helpers/Helpers";
 import { useMemo } from "react";
+import styles from "./UserProfileTooltip.module.css";
 
 export default function UserProfileTooltipTopRep({
   repRates,
@@ -32,24 +33,15 @@ export default function UserProfileTooltipTopRep({
 
   return (
     <div className="tw-mt-3.5">
-      <div className="tw-mb-2 tw-text-[0.6875rem] tw-font-medium tw-uppercase tw-leading-4 tw-tracking-[0.08em] tw-text-iron-500">
-        Top Rep
-      </div>
+      <div className={styles["repHeading"]}>Top Rep</div>
       <div className="tw-flex tw-flex-wrap tw-gap-1.5">
         {topRepCategories.map((rep) => (
-          <div
-            key={rep.category}
-            className="tw-group/rep-category tw-inline-flex tw-h-7 tw-min-w-0 tw-max-w-full tw-items-center tw-gap-x-1.5 tw-rounded-lg tw-border tw-border-solid tw-border-white/[0.06] tw-bg-white/5 tw-px-[9px] tw-transition-colors tw-duration-200 tw-ease-out desktop-hover:hover:tw-border-white/10 desktop-hover:hover:tw-bg-white/[0.085] motion-reduce:tw-transition-none"
-          >
-            <span className="tw-min-w-0 tw-max-w-[132px] tw-truncate tw-text-xs tw-font-medium tw-text-iron-100">
-              {rep.category}
-            </span>
+          <div key={rep.category} className={styles["repTag"]}>
+            <span className={styles["repCategory"]}>{rep.category}</span>
             <span
-              className={`tw-shrink-0 tw-whitespace-nowrap tw-text-xs tw-font-medium tw-transition-colors tw-duration-200 motion-reduce:tw-transition-none ${
-                rep.rating < 0
-                  ? "tw-text-rose-400"
-                  : "tw-text-iron-400 desktop-hover:group-hover/rep-category:tw-text-iron-300"
-              }`}
+              className={
+                rep.rating < 0 ? styles["negativeRep"] : styles["neutralRep"]
+              }
             >
               {formatNumberWithCommas(rep.rating)}
             </span>

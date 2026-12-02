@@ -24,6 +24,7 @@ import { useQuery } from "@tanstack/react-query";
 import UserCICAndLevel, { UserCICAndLevelSize } from "../UserCICAndLevel";
 import UserStatsRow, { UserStatsRowSize } from "../stats/UserStatsRow";
 import UserProfileTooltipTopRep from "./UserProfileTooltipTopRep";
+import styles from "./UserProfileTooltip.module.css";
 
 interface UserProfileTooltipProps {
   readonly user: string;
@@ -117,7 +118,7 @@ export default function UserProfileTooltip({
   const badgesTooltipIdPrefix = `user-profile-tooltip-author-badges-${tooltipInstanceId.replaceAll(":", "")}`;
 
   return (
-    <div className="tailwind-scope tw-w-[304px] tw-max-w-full">
+    <div className={`tailwind-scope ${styles["content"]}`}>
       <div className="tw-flex tw-items-start tw-justify-between tw-gap-x-3">
         <div className="tw-flex-shrink-0">
           <DropPfp pfpUrl={profile?.pfp} profileSize="extra-large" />
@@ -135,7 +136,7 @@ export default function UserProfileTooltip({
       </div>
       <div className="tw-mt-2.5 tw-flex tw-min-w-0 tw-flex-col">
         <div className="tw-flex tw-min-w-0 tw-items-center tw-gap-x-2">
-          <span className="tw-min-w-0 tw-truncate tw-text-[17px]/[22px] tw-font-bold tw-tracking-[-0.01em] tw-text-iron-50">
+          <span className={styles["profileName"]}>
             {profile?.handle ?? profile?.display}
           </span>
           {profile && (
@@ -157,15 +158,11 @@ export default function UserProfileTooltip({
           )}
         </div>
         {description && (
-          <p className="tw-mb-0 tw-mt-px tw-text-[13px]/[18px] tw-text-iron-500">
-            {description}
-          </p>
+          <p className={styles["classification"]}>{description}</p>
         )}
       </div>
       {aboutStatement && (
-        <p className="tw-mb-0 tw-mt-3 tw-line-clamp-2 tw-text-sm/5 tw-text-iron-100">
-          {aboutStatement.statement_value}
-        </p>
+        <p className={styles["bio"]}>{aboutStatement.statement_value}</p>
       )}
       <div className="tw-mt-3">
         <UserStatsRow

@@ -40,30 +40,15 @@ describe("UserProfileTooltipTopRep", () => {
   it("renders anonymous top REP categories with compact REP tags", () => {
     render(<UserProfileTooltipTopRep repRates={repRates} />);
 
-    expect(screen.getByText("Top Rep")).toHaveClass(
-      "tw-font-medium",
-      "tw-uppercase",
-      "tw-text-iron-500"
-    );
-
-    expect(screen.getByText("Builder")).toHaveClass(
-      "tw-font-medium",
-      "tw-text-iron-100"
-    );
-    expect(screen.getByText("12")).toHaveClass(
-      "tw-font-medium",
-      "tw-text-iron-400"
-    );
+    expect(screen.getByText("Top Rep")).toHaveClass("repHeading");
+    expect(screen.getByText("Builder")).toHaveClass("repCategory");
+    expect(screen.getByText("12")).toHaveClass("neutralRep");
 
     expect(screen.getByText("Curator")).toBeInTheDocument();
     expect(screen.getByText("Collector")).toBeInTheDocument();
     expect(screen.queryByText("Muted")).not.toBeInTheDocument();
 
-    expect(screen.getByText("Builder").closest("div")).toHaveClass(
-      "tw-rounded-lg",
-      "tw-border-white/[0.06]",
-      "tw-bg-white/5"
-    );
+    expect(screen.getByText("Builder").closest("div")).toHaveClass("repTag");
   });
 
   it.each([
@@ -118,7 +103,7 @@ describe("UserProfileTooltipTopRep", () => {
 
       expect(
         Array.from(
-          container.querySelectorAll("span.tw-truncate"),
+          container.querySelectorAll("span.repCategory"),
           (tag) => tag.textContent
         )
       ).toEqual(expected);
@@ -149,8 +134,8 @@ describe("UserProfileTooltipTopRep", () => {
       />
     );
 
-    expect(screen.getByText("-50,000")).toHaveClass("tw-text-rose-400");
-    expect(screen.getByText("0")).toHaveClass("tw-text-iron-400");
+    expect(screen.getByText("-50,000")).toHaveClass("negativeRep");
+    expect(screen.getByText("0")).toHaveClass("neutralRep");
   });
 
   it("renders nothing when there are no rep categories", () => {

@@ -25,10 +25,6 @@ import {
 import { useTooltipReposition } from "./useTooltipReposition";
 import { getHoverCardTabExitTarget } from "./hoverCardFocus";
 
-// Match the positioning helper's 8px viewport inset on each side.
-const PROFILE_CONTENT_CLASSES =
-  "tw-relative tw-box-border tw-max-w-[calc(100vw-16px)] tw-select-none tw-overflow-hidden tw-rounded-xl tw-bg-iron-950 tw-p-4 tw-text-sm tw-font-normal tw-leading-normal tw-text-white tw-shadow-[0_0_18px_rgba(255,255,255,0.09),0_18px_42px_rgba(0,0,0,0.68)] tw-ring-1 tw-ring-inset tw-ring-white/[0.06] tw-antialiased tw-[text-rendering:optimizeLegibility] [@media(max-width:768px)]:tw-px-3.5 [@media(max-width:768px)]:tw-py-2.5 [@media(max-width:768px)]:tw-text-[13px] contrast-more:tw-border-2 contrast-more:tw-border-solid contrast-more:tw-border-white contrast-more:tw-bg-black";
-
 interface HoverCardProps {
   readonly children: React.ReactElement;
   readonly content: React.ReactNode;
@@ -46,7 +42,7 @@ interface HoverCardProps {
   readonly stopClickPropagation?: boolean | undefined;
   readonly triggerDisplay?: CSSProperties["display"] | undefined;
   readonly contentStyle?: CSSProperties | undefined;
-  readonly variant?: "profile" | undefined;
+  readonly contentClassName?: string | undefined;
 }
 /**
  * Show nonmodal details on hover or explicit activation. Disclosure triggers
@@ -70,7 +66,7 @@ export default function HoverCard({
   stopClickPropagation = false,
   triggerDisplay = "contents",
   contentStyle,
-  variant,
+  contentClassName,
 }: HoverCardProps) {
   const [isVisible, setIsVisible] = useState(false);
   const [position, setPosition] = useState<TooltipCoordinates>({ x: 0, y: 0 });
@@ -564,12 +560,11 @@ export default function HoverCard({
             >
               <div
                 className={
-                  variant === "profile"
-                    ? PROFILE_CONTENT_CLASSES
-                    : joinTooltipClassNames(
-                        styles["tooltipContent"],
-                        "tw-overflow-hidden tw-rounded-xl"
-                      )
+                  contentClassName ??
+                  joinTooltipClassNames(
+                    styles["tooltipContent"],
+                    "tw-overflow-hidden tw-rounded-xl"
+                  )
                 }
                 style={contentStyle}
               >
