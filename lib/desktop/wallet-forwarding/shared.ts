@@ -4,13 +4,17 @@ import { type Address, type Hex, isAddress } from "viem";
 
 export const WALLET_FORWARDING_VERSION = 1;
 
-/** How long the user has to answer a signature request in the browser. */
-export const WALLET_REQUEST_TTL_MS = 120_000;
+/**
+ * How long the user has to answer a signature request in the browser:
+ * opening the browser, connecting the wallet, a network switch and a
+ * hardware wallet's confirmation all fit. 6529 Desktop uses the same value.
+ */
+export const WALLET_REQUEST_TTL_MS = 300_000;
 
 /**
  * How long the user has to answer a transaction in the browser: opening
  * the browser, connecting, reviewing, the call check and the wallet's own
- * confirmation take longer than a signature.
+ * confirmation.
  */
 export const WALLET_TRANSACTION_TTL_MS = 300_000;
 

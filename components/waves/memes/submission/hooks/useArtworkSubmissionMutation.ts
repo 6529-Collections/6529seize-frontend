@@ -13,7 +13,15 @@ import { ApiMediaUploadPurpose } from "@/generated/models/ApiMediaUploadPurpose"
 import { getToastErrorDetails } from "@/helpers/toast.helpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
-import { isUserRejectedSigningError } from "@/helpers/wallet-error.helpers";
+import {
+  isUserRejectedSigningError,
+  isWalletSigningError,
+} from "@/helpers/wallet-error.helpers";
+import {
+  getSubmissionSigningOutcome,
+  type SubmissionSigningOutcome,
+  toChainWalletSigningError,
+} from "../utils/submissionSigningOutcome";
 import { getAuthStateFingerprint } from "@/services/auth/auth-token-fingerprint";
 import { getAuthJwt, getWalletAddress } from "@/services/auth/auth.utils";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -256,17 +264,26 @@ function useArtworkSubmissionPost(
         }
         let chainEntry: ChainEntryReceipt;
         let pending = false;
+        // Updated from onStage, so kept in an object TypeScript won't narrow.
+        const walletStage = { waiting: false };
         try {
           chainEntry = await submitChainEntry({
             request: data,
             terms: null,
-            onStage: (stage) =>
+            onStage: (stage) => {
+              walletStage.waiting = stage === "wallet";
               updatePhase(
                 stage === "wallet" ? "signing" : "processing",
                 callbacks
-              ),
+              );
+            },
           });
         } catch (error) {
+          const signingFailure = toChainWalletSigningError(error, {
+            waitingForWallet: walletStage.waiting,
+            isKnownChainFailure: chainEntryFailure(locale, error) !== null,
+          });
+          if (signingFailure) throw signingFailure;
           // Sent but not final yet: it may still land, so it counts as
           // sent and the form offers no retry.
           if (!(error instanceof ChainEntryPendingError) || !error.receipt) {
@@ -325,6 +342,15 @@ function useArtworkSubmissionPost(
       if (error.message === ACTIVE_WALLET_CHANGED_ERROR) {
         updatePhase("error", variables.callbacks, error.message);
         setToast({ message: variables.identityChangedMessage, type: "error" });
+        return;
+      }
+      if (isWalletSigningError(error)) {
+        // Shown in the form, not as a toast; the wallet's own text is logged.
+        updatePhase(
+          "error",
+          variables.callbacks,
+          t(locale, "memes.submission.signing.failed")
+        );
         return;
       }
       const chainReason = chainEntryFailure(locale, error);
@@ -493,6 +519,9 @@ export function useArtworkSubmissionMutation(
   const [submissionError, setSubmissionError] = useState<string | undefined>(
     undefined
   );
+  // How the last attempt's wallet signature ended, when it stopped there.
+  const [signingOutcome, setSigningOutcome] =
+    useState<SubmissionSigningOutcome>(null);
   const submissionInFlightRef = useRef(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -536,6 +565,7 @@ export function useArtworkSubmissionMutation(
       // Reset state for a new submission
       setUploadProgress(0);
       setSubmissionError(undefined);
+      setSigningOutcome(null);
 
       const validationError = getArtworkValidationError(data);
       if (validationError) {
@@ -592,7 +622,9 @@ export function useArtworkSubmissionMutation(
 
       return result;
     } catch (error) {
-      if (isUserRejectedSigningError(error)) {
+      const outcome = getSubmissionSigningOutcome(error);
+      setSigningOutcome(outcome);
+      if (outcome === "cancelled") {
         updatePhase("idle", { onPhaseChange: options.onPhaseChange });
         return null;
       }
@@ -626,6 +658,7 @@ export function useArtworkSubmissionMutation(
     uploadProgress,
     submissionPhase,
     submissionError,
+    signingOutcome,
     isSuccess: submissionMutation.isSuccess,
     isError: uploadMutation.isError || submissionMutation.isError,
     error: uploadMutation.error ?? submissionMutation.error,
@@ -635,6 +668,7 @@ export function useArtworkSubmissionMutation(
       setUploadProgress(0);
       setSubmissionPhase("idle");
       setSubmissionError(undefined);
+      setSigningOutcome(null);
     },
   };
 }
