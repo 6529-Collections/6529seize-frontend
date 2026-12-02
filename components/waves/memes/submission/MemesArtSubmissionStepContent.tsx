@@ -14,6 +14,7 @@ import type { ArtworkSubmissionForm } from "./hooks/useArtworkSubmissionForm";
 import type { MemesSubmissionIdentity } from "./hooks/useMemesSubmissionIdentity";
 
 interface MemesArtSubmissionStepContentProps {
+  readonly restoreUploads?: boolean | undefined;
   readonly form: ArtworkSubmissionForm;
   readonly wave: ApiWave;
   readonly isPreviewMode: boolean;
@@ -37,6 +38,7 @@ interface MemesArtSubmissionStepContentProps {
 
 /** Wire the active submission step to its draft, including the optional public plan. */
 export function MemesArtSubmissionStepContent({
+  restoreUploads,
   form,
   wave,
   isPreviewMode,
@@ -185,6 +187,7 @@ export function MemesArtSubmissionStepContent({
 
       return (
         <AdditionalInfoStep
+          restoreUploads={restoreUploads}
           traits={form.traits}
           isAdditionalActionPromised={form.isAdditionalActionPromised}
           additionalActionPlan={

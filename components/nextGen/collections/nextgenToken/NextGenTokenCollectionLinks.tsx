@@ -27,8 +27,12 @@ export default function NextGenTokenCollectionLinks({
   const locale = useBrowserLocale();
   const { isCapacitor } = useCapacitor();
   const returnContext = getProfileCollectedReturnContext(returnTo);
-  const normalisedHandle = getTrimmedIdentity(token.normalised_handle);
-  const handle = getTrimmedIdentity(token.handle);
+  const normalisedHandle = getTrimmedIdentity(
+    "normalised_handle" in token ? token.normalised_handle : undefined
+  );
+  const handle = getTrimmedIdentity(
+    "handle" in token ? token.handle : undefined
+  );
   const owner = getTrimmedIdentity(token.owner);
   const ownerRouteSegment =
     [normalisedHandle, handle, owner].find((value) => value.length > 0) ?? "";

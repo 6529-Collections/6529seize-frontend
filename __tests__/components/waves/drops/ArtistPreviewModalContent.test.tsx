@@ -138,7 +138,7 @@ describe("ArtistPreviewModalContent", () => {
     useIdentityMock.mockReturnValue({ profile: null, isLoading: false });
   });
 
-  it("hydrates artist activity ids when V2 badges have counts but no ids", () => {
+  it("hydrates artist activity ids when V2 badges have counts but no ids", async () => {
     const user = createProfile({
       badges: { artist_of_main_stage_submissions: 1 },
     });
@@ -168,13 +168,14 @@ describe("ArtistPreviewModalContent", () => {
       "data-submission-count",
       "1"
     );
-    expect(screen.getByTestId("active-content")).toHaveAttribute(
+    // The tab body loads on demand, after the header.
+    expect(await screen.findByTestId("active-content")).toHaveAttribute(
       "data-active-ids",
       "drop-1"
     );
   });
 
-  it("does not request identity hydration when activity ids are already present", () => {
+  it("does not request identity hydration when activity ids are already present", async () => {
     const user = createProfile({
       active_main_stage_submission_ids: ["drop-1"],
       badges: { artist_of_main_stage_submissions: 1 },
@@ -195,7 +196,7 @@ describe("ArtistPreviewModalContent", () => {
       handleOrWallet: undefined,
       initialProfile: null,
     });
-    expect(screen.getByTestId("active-content")).toHaveAttribute(
+    expect(await screen.findByTestId("active-content")).toHaveAttribute(
       "data-active-ids",
       "drop-1"
     );

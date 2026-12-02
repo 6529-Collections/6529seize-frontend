@@ -12,7 +12,14 @@ type Step = {
 const workflow = parse(
   readFileSync(".github/workflows/app-pr-ci.yml", "utf8")
 ) as {
-  jobs: Record<string, { steps: Step[]; permissions?: Record<string, string> }>;
+  jobs: Record<
+    string,
+    {
+      steps: Step[];
+      permissions?: Record<string, string>;
+      env?: Record<string, string>;
+    }
+  >;
 };
 const outputStep = workflow.jobs["plan"]!.steps.find(
   (step) => step.id === "plan_outputs"
@@ -110,6 +117,15 @@ it.each([
   const outputs = select([file]);
   expect(JSON.parse(outputs["core_playwright_matrix"]!)).toEqual({
     include: [
+      ...(file === "i18n/messages/en-US.ts"
+        ? [
+            {
+              lane: "playwright-subscription-status",
+              label: "Subscription status and funding",
+              runner: "ubuntu-latest",
+            },
+          ]
+        : []),
       {
         lane: "playwright-wave-creation",
         label: "Wave creation desktop and mobile",
@@ -143,6 +159,11 @@ it("selects every core browser lane when their shared workflow changes", () => {
       {
         lane: "playwright-bookmarks",
         label: "Private bookmarks desktop and mobile",
+        runner: "ubuntu-latest",
+      },
+      {
+        lane: "playwright-subscription-status",
+        label: "Subscription status and funding",
         runner: "ubuntu-latest",
       },
       {
@@ -192,7 +213,24 @@ it("partitions the full native competition pack across four uniquely identified 
     (item) => item.name === "Run native competition browser regression pack"
   )!;
   expect(step.run).toBe(
-    './bin/6529 run test:e2e:native-competition-sandbox --shard="$NATIVE_COMPETITION_SHARD"'
+    './bin/6529 run test:e2e:native-competition-sandbox --shard="$NATIVE_COMPETITION_SHARD" --grep-invert="$NATIVE_SHARED_POST_CASE"'
+  );
+  const sharedPost = job.steps.find(
+    (item) =>
+      item.name === "Run shared-post history with a fresh fixture server"
+  )!;
+  expect(job.env?.["NATIVE_SHARED_POST_CASE"]).toBe(
+    "shared post loads only its surroundings and fills the rest as the reader scrolls down"
+  );
+  expect(sharedPost.if).toBe(
+    "matrix.lane == 'playwright-native-competition' && matrix.shard == '4' && (success() || steps.native_competition.outcome == 'failure')"
+  );
+  expect(step.id).toBe("native_competition");
+  expect(sharedPost.run).toBe(
+    './bin/6529 run test:e2e:native-competition-sandbox --grep="$NATIVE_SHARED_POST_CASE"'
+  );
+  expect(job.steps.indexOf(sharedPost)).toBeGreaterThan(
+    job.steps.indexOf(step)
   );
   // The shard total must match the number of matrix jobs, or tests are lost.
   expect(step.env?.["NATIVE_COMPETITION_SHARD"]).toBe(

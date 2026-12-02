@@ -103,10 +103,12 @@ export async function GET(
   const cardFormat = format as NftSocialCardFormat;
 
   try {
-    const stagingAccess = isStagingOgApi()
-      ? (getUsableText((await cookies()).get(API_AUTH_COOKIE)?.value) ??
-        undefined)
-      : undefined;
+    let stagingAccess: string | undefined;
+    if (isStagingOgApi()) {
+      const cookieStore = await cookies();
+      stagingAccess =
+        getUsableText(cookieStore.get(API_AUTH_COOKIE)?.value) ?? undefined;
+    }
     const metadata = await fetchNftCardMetadata(
       normalizedContract,
       normalizedId,

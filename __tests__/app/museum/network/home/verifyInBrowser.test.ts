@@ -9,13 +9,10 @@ import {
 } from "@/app/museum/network/_home/verifyInBrowser";
 import type { CidFetcher } from "@/lib/museum/onchain/ipfs";
 import type { buildOnchainMuseum } from "@/lib/museum/onchain/museum";
-import type {
-  readRegistrySnapshot,
-  RegistrySnapshot,
-} from "@/lib/museum/onchain/registry";
+import type { RegistrySnapshot } from "@/lib/museum/onchain/registry";
 
 type Build = typeof buildOnchainMuseum;
-type Read = typeof readRegistrySnapshot;
+type Read = () => Promise<RegistrySnapshot>;
 
 function cid(index: number): Hex {
   return `0x01551220${index.toString(16).padStart(64, "0")}` as Hex;
