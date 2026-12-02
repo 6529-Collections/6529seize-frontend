@@ -627,6 +627,9 @@ const MEMES_SUBMISSION_MESSAGES = objectMessages("memes.submission", {
   "signing.rabbyDescription":
     "May show the message as raw data with “Unknown Signature Type”. Review the message details before signing.",
   "signing.mismatch": "Cancel if the details do not match your submission.",
+  "signing.cancelled": "Signing was cancelled. Nothing was submitted.",
+  "signing.failed":
+    "We couldn’t sign your submission. Nothing was submitted and no fee was charged. Try again.",
   "traits.useNo": "Leave blank to use No",
   "traits.checking": "Checking traits…",
   "traits.checkFailed": "Couldn’t check artwork traits. Try again.",
@@ -647,6 +650,9 @@ const MEMES_SUBMISSION_MESSAGES = objectMessages("memes.submission", {
   "media.removeItem": "Remove {section} item {number}",
   "media.missingUpload": "Select artwork or choose Interactive HTML.",
   "media.missingInteractive": "Enter a valid hash or choose Upload File.",
+  "media.uploadFailed": "Upload failed",
+  "media.uploadFailedRetry": "{name} didn’t upload. Remove it and try again.",
+  "media.uploadFailedWithReason": "{name} didn’t upload. {reason}",
   "media.gifPreview.guide":
     "GIFs get an animated preview in Waves and the leaderboard when each frame has at most {pixels} pixels (for example {exampleWidth} × {exampleHeight}), at most {frames} frames, and at most {totalPixels} pixels across all frames.",
   "media.gifPreview.framePixels":
@@ -709,6 +715,8 @@ const MEMES_SUBMISSION_MESSAGES = objectMessages("memes.submission", {
     "Read-only preview of how your submission may appear in different views.",
   "additionalInfo.description":
     "Complete the following details for distribution and storytelling purposes.",
+  "additionalInfo.uploadsInProgress":
+    "Wait for media uploads to finish before you preview or submit.",
   "documentation.notLinked":
     "Your notes aren't linked to this entry. Find them under My artwork documentation.",
 } as const);
@@ -4107,7 +4115,7 @@ export const EN_US_ROOT_MESSAGES = {
   "desktopWalletRequest.title": "Signature request",
   "desktopWalletRequest.transactionTitle": "Transaction",
   "desktopWalletRequest.waiting":
-    "Your browser opened a page to sign with your wallet. Finish there; this waits for two minutes.",
+    "Your browser opened a page to sign with your wallet. Finish there; this waits for five minutes.",
   "desktopWalletRequest.code":
     "Request code {code}. The browser page shows the same code.",
   "desktopWalletRequest.fingerprint":
@@ -4209,7 +4217,7 @@ export const EN_US_ROOT_MESSAGES = {
   "browserConnector.wallet.format.decisionEntry":
     "Submit an entry to a 6529 decision.",
   "browserConnector.wallet.refusal.unknown-typed-data":
-    "This page will not ask your wallet to sign this request: it is a kind of request 6529 Desktop does not send from here. Continue on {site} in your browser instead.",
+    "This page will not ask your wallet to sign this request: it is a kind of request 6529 Desktop does not send from here. Nothing was signed. Continue on {site} in your browser instead.",
   "browserConnector.tx.intro":
     "6529 Desktop asks {address} to send this transaction:",
   "browserConnector.tx.title.delegation.register": "Register a delegation",

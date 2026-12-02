@@ -109,6 +109,10 @@ permission in the target wave.
   the completed S3 object is no larger than `250 MB` when the drop is created.
   This applies to API clients as well as the site UI.
 - The upload snippet expects `token` from the external authentication flow.
+- For waves that moved to the 6529 Network, `POST /api/drops` requires
+  `device_signature`. The signed chat drop example registers a device grant
+  and signs the post after you attach the uploaded media. See
+  [Signed Posts](../waves/drop-actions/feature-signed-messages.md#waves-on-the-6529-network).
 
 ## Key Terms in the Page
 
@@ -169,8 +173,10 @@ permission in the target wave.
   `multipart-upload`, `multipart-upload/part`, S3 `PUT`,
   and `multipart-upload/completion`.
 - If a multipart part fails, retry failed part uploads, then retry completion.
-- If a post requires a device signature and the request omits it, the API
-  returns `403 DEVICE_SIGNATURE_REQUIRED`.
+- If the upload completes and the drop fails with a retryable error, reuse
+  the same `media_url` in the drop payload.
+- If `/api/drops` returns `403 DEVICE_SIGNATURE_REQUIRED`, sign the post with
+  a registered device grant before retrying.
 
 ## Limitations / Notes
 

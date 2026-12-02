@@ -12,6 +12,7 @@ import { fetchDropV2ById } from "@/services/api/wave-drops-v2-api";
 import { transformToApiRequest } from "@/components/waves/memes/submission/utils/artworkSubmissionRequest";
 import { getInitialTraitsValues } from "@/components/waves/memes/traits/schema";
 import { ApiDropType } from "@/generated/models/ApiDropType";
+import { isWalletSigningError } from "@/helpers/wallet-error.helpers";
 import { AuthContext } from "@/components/auth/Auth";
 import { useArtworkSubmissionMutation } from "@/components/waves/memes/submission/hooks/useArtworkSubmissionMutation";
 import { getAuthStateFingerprint } from "@/services/auth/auth-token-fingerprint";
@@ -87,6 +88,20 @@ it("does not create an entry after a canceled signature and can sign a retry", a
   });
   expect(mockSign).toHaveBeenCalledTimes(2);
   expect(createCompetitionEntry).toHaveBeenCalledTimes(1);
+});
+it("reports a wallet failure while signing as a signing error and creates nothing", async () => {
+  const walletFailure = Object.assign(new Error("Internal JSON-RPC error."), {
+    code: -32603,
+  });
+  mockSign.mockRejectedValueOnce(walletFailure);
+  const { result } = setup();
+  let thrown: unknown;
+  await act(async () => {
+    thrown = await result.current(content).catch((error: unknown) => error);
+  });
+  expect(isWalletSigningError(thrown)).toBe(true);
+  expect((thrown as Error).cause).toBe(walletFailure);
+  expect(createCompetitionEntry).not.toHaveBeenCalled();
 });
 it("signs and creates in the explicit competition scope without a legacy drop signature", async () => {
   const { result } = setup();
