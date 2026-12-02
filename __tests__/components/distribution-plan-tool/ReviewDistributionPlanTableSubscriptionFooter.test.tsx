@@ -129,22 +129,25 @@ jest.mock(
 jest.mock(
   "@/components/distribution-plan-tool/review-distribution-plan/table/ReviewDistributionPlanTableSubscriptionFooterConfirmTokenId",
   () => ({
-    ConfirmTokenIdModal: (props: any) => (
-      <div data-testid="Confirm Token ID">
-        {props.initialTokenId && (
-          <span>Current choice {props.initialTokenId}</span>
-        )}
-        {props.onClose && (
-          <button onClick={props.onClose}>Cancel change</button>
-        )}
-        <button
-          data-testid="confirm-token-id-button"
-          onClick={() => props.onConfirm(props.initialTokenId ? "456" : "123")}
-        >
-          Confirm
-        </button>
-      </div>
-    ),
+    ConfirmTokenIdModal: (props: any) =>
+      props.show === false ? null : (
+        <div data-testid="Confirm Token ID">
+          {props.initialTokenId && (
+            <span>Current choice {props.initialTokenId}</span>
+          )}
+          {props.onClose && (
+            <button onClick={props.onClose}>Cancel change</button>
+          )}
+          <button
+            data-testid="confirm-token-id-button"
+            onClick={() =>
+              props.onConfirm(props.initialTokenId ? "456" : "123")
+            }
+          >
+            Confirm
+          </button>
+        </div>
+      ),
   })
 );
 

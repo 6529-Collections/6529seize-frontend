@@ -18,6 +18,7 @@ export function ConfirmTokenIdModal(
   props: Readonly<{
     plan: AllowlistDescription;
     initialTokenId?: string;
+    show?: boolean;
     onConfirm(tokenId: string): void;
     onClose?: () => void;
   }>
@@ -41,6 +42,12 @@ export function ConfirmTokenIdModal(
 
   return (
     <ReviewDistributionPlanTableSubscriptionFooterModal
+      show={props.show ?? true}
+      onAfterLeave={() => {
+        setTokenId(
+          isValidPositiveInteger(initialTokenId) ? initialTokenId : ""
+        );
+      }}
       title={t(locale, "emma.review.confirmToken")}
       description={t(locale, "emma.review.modalContract", {
         contract: formatAddress(contract),

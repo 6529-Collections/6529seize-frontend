@@ -18,12 +18,6 @@ import {
   InformationCircleIcon,
   XCircleIcon,
 } from "@heroicons/react/24/outline";
-import {
-  Dialog,
-  DialogBackdrop,
-  DialogPanel,
-  DialogTitle,
-} from "@headlessui/react";
 import Image from "next/image";
 import Link from "next/link";
 import { FinalizedDistributionCounts } from "./FinalizedDistributionCounts";
@@ -35,6 +29,10 @@ import {
   DistributionPhaseAirdropsModal,
 } from "./ReviewDistributionPlanTableSubscriptionFooterPhaseAirdrops";
 import { ConfirmTokenIdModal } from "./ReviewDistributionPlanTableSubscriptionFooterConfirmTokenId";
+import {
+  ReviewDistributionPlanTableSubscriptionFooterModal,
+  type ReviewDialogSelection,
+} from "./ReviewDistributionPlanTableSubscriptionFooterModal";
 import { DistributionPhaseAirdropsViewerModal } from "./ReviewDistributionPlanTableSubscriptionFooterPhaseAirdropsViewer";
 import {
   GithubUploadModal,
@@ -201,54 +199,46 @@ function PreparationSection({
         )}
         {children}
       </section>
-      <Dialog
-        open={showPreparationHelp}
-        onClose={setShowPreparationHelp}
-        className="tailwind-scope tw-relative tw-z-[1100]"
+      <ReviewDistributionPlanTableSubscriptionFooterModal
+        show={showPreparationHelp}
+        onClose={() => setShowPreparationHelp(false)}
+        title={t(locale, "emma.review.prepare")}
+        size="lg"
+        closeButton={false}
+        footer={
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() => setShowPreparationHelp(false)}
+            data-autofocus
+          >
+            {t(locale, "common.close")}
+          </Button>
+        }
       >
-        <DialogBackdrop className="tw-fixed tw-inset-0 tw-bg-black/70" />
-        <div className="tw-fixed tw-inset-0 tw-flex tw-items-center tw-justify-center tw-p-4">
-          <DialogPanel className="tw-max-h-full tw-w-full tw-max-w-lg tw-overflow-y-auto tw-rounded-xl tw-border tw-border-solid tw-border-iron-700 tw-bg-iron-950 tw-p-5 tw-shadow-2xl">
-            <div className="tw-mb-4 tw-flex tw-items-center tw-justify-between tw-gap-4">
-              <DialogTitle className="tw-m-0 tw-text-lg tw-font-semibold tw-text-iron-100">
-                {t(locale, "emma.review.prepare")}
-              </DialogTitle>
-              <Button
-                variant="secondary"
-                size="sm"
-                onClick={() => setShowPreparationHelp(false)}
-                data-autofocus
-              >
-                {t(locale, "common.close")}
-              </Button>
-            </div>
-            <dl className="tw-m-0 tw-flex tw-flex-col tw-gap-3 tw-text-sm tw-leading-6 tw-text-iron-300">
-              <div>
-                <dt className="tw-font-semibold">
-                  {t(locale, "dropForge.prepareManually")}
-                </dt>
-                <dd className="tw-m-0">
-                  {t(locale, "emma.review.manualHelp")}
-                </dd>
-              </div>
-              <div>
-                <dt className="tw-font-semibold">
-                  {t(locale, "dropForge.process")}
-                </dt>
-                <dd className="tw-m-0">
-                  {t(locale, "emma.review.backgroundHelp")}
-                </dd>
-              </div>
-              <div>
-                <dt className="tw-font-semibold">
-                  {t(locale, "emma.review.reset")}
-                </dt>
-                <dd className="tw-m-0">{t(locale, "emma.review.resetHelp")}</dd>
-              </div>
-            </dl>
-          </DialogPanel>
-        </div>
-      </Dialog>
+        <dl className="tw-m-0 tw-flex tw-flex-col tw-gap-3 tw-text-sm tw-leading-6 tw-text-iron-300">
+          <div>
+            <dt className="tw-font-semibold">
+              {t(locale, "dropForge.prepareManually")}
+            </dt>
+            <dd className="tw-m-0">{t(locale, "emma.review.manualHelp")}</dd>
+          </div>
+          <div>
+            <dt className="tw-font-semibold">
+              {t(locale, "dropForge.process")}
+            </dt>
+            <dd className="tw-m-0">
+              {t(locale, "emma.review.backgroundHelp")}
+            </dd>
+          </div>
+          <div>
+            <dt className="tw-font-semibold">
+              {t(locale, "emma.review.reset")}
+            </dt>
+            <dd className="tw-m-0">{t(locale, "emma.review.resetHelp")}</dd>
+          </div>
+        </dl>
+      </ReviewDistributionPlanTableSubscriptionFooterModal>
     </>
   );
 }
@@ -270,9 +260,9 @@ export function SubscriptionFooterMain({
   githubUploadResult,
   githubUploadError,
   showConfirmTokenId,
-  showPhotos,
-  showUploadAirdropsPhase,
-  showViewAirdropsPhase,
+  photosDialog,
+  airdropUploadDialog,
+  airdropViewerDialog,
   viewedPhotos,
   viewedPhotosError,
   viewedAirdrops,
@@ -298,6 +288,9 @@ export function SubscriptionFooterMain({
   onClosePhotos,
   onCloseUploadAirdrops,
   onCloseViewAirdrops,
+  onPhotosAfterLeave,
+  onAirdropUploadAfterLeave,
+  onAirdropViewerAfterLeave,
 }: Readonly<{
   contract: string;
   confirmedTokenId: string;
@@ -315,9 +308,9 @@ export function SubscriptionFooterMain({
   githubUploadResult: GithubUploadResult | null;
   githubUploadError: string | null;
   showConfirmTokenId: boolean;
-  showPhotos: "upload" | "view" | null;
-  showUploadAirdropsPhase: DistributionAirdropsPhase | null;
-  showViewAirdropsPhase: DistributionAirdropsPhase | null;
+  photosDialog: ReviewDialogSelection<{ mode: "upload" | "view" }> | null;
+  airdropUploadDialog: ReviewDialogSelection<DistributionAirdropsPhase> | null;
+  airdropViewerDialog: ReviewDialogSelection<DistributionAirdropsPhase> | null;
   viewedPhotos: DistributionPhoto[];
   viewedPhotosError: string | null;
   viewedAirdrops: PhaseAirdrop[];
@@ -348,6 +341,9 @@ export function SubscriptionFooterMain({
   onClosePhotos: () => void;
   onCloseUploadAirdrops: () => void;
   onCloseViewAirdrops: () => void;
+  onPhotosAfterLeave: () => void;
+  onAirdropUploadAfterLeave: () => void;
+  onAirdropViewerAfterLeave: () => void;
 }>) {
   const locale = useBrowserLocale();
   const publishStatusId = useId();
@@ -521,18 +517,20 @@ export function SubscriptionFooterMain({
       />
       {distributionPlan && (
         <>
-          {showConfirmTokenId && (
-            <ConfirmTokenIdModal
-              plan={distributionPlan}
-              initialTokenId={confirmedTokenId}
-              onConfirm={onConfirmTokenId}
-              onClose={onCloseConfirmTokenId}
-            />
-          )}
-          {showPhotos && (
+          <ConfirmTokenIdModal
+            key={distributionPlan.id}
+            show={showConfirmTokenId}
+            plan={distributionPlan}
+            initialTokenId={confirmedTokenId}
+            onConfirm={onConfirmTokenId}
+            onClose={onCloseConfirmTokenId}
+          />
+          {photosDialog && (
             <DistributionPhotosViewerModal
               key={confirmedTokenId}
-              initialUpload={showPhotos === "upload"}
+              show={photosDialog.isOpen}
+              onAfterLeave={onPhotosAfterLeave}
+              initialUpload={photosDialog.value.mode === "upload"}
               confirmedTokenId={confirmedTokenId}
               photos={viewedPhotos}
               isLoading={viewingPhotos}
@@ -542,22 +540,26 @@ export function SubscriptionFooterMain({
               handleClose={onClosePhotos}
             />
           )}
-          {showUploadAirdropsPhase !== null && (
+          {airdropUploadDialog && (
             <DistributionPhaseAirdropsModal
+              show={airdropUploadDialog.isOpen}
+              onAfterLeave={onAirdropUploadAfterLeave}
               plan={distributionPlan}
-              phase={showUploadAirdropsPhase}
-              isUploading={uploadingAirdropsPhase === showUploadAirdropsPhase}
+              phase={airdropUploadDialog.value}
+              isUploading={uploadingAirdropsPhase === airdropUploadDialog.value}
               handleClose={onCloseUploadAirdrops}
               confirmedTokenId={confirmedTokenId}
               onUpload={onUploadAirdrops}
             />
           )}
-          {showViewAirdropsPhase !== null && (
+          {airdropViewerDialog && (
             <DistributionPhaseAirdropsViewerModal
-              phase={showViewAirdropsPhase}
+              show={airdropViewerDialog.isOpen}
+              onAfterLeave={onAirdropViewerAfterLeave}
+              phase={airdropViewerDialog.value}
               confirmedTokenId={confirmedTokenId}
               rows={viewedAirdrops}
-              isLoading={viewingAirdropsPhase === showViewAirdropsPhase}
+              isLoading={viewingAirdropsPhase === airdropViewerDialog.value}
               error={viewedAirdropsError}
               handleClose={onCloseViewAirdrops}
             />

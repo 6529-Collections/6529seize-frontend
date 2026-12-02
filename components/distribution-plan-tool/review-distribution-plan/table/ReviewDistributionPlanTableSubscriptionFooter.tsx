@@ -31,6 +31,7 @@ import useDownloader from "@/hooks/useDownloader";
 import { skipToken, useQuery, useQueryClient } from "@tanstack/react-query";
 import { DistributionAirdropsPhase } from "./ReviewDistributionPlanTableSubscriptionFooterPhaseAirdrops";
 import { ConfirmTokenIdModal } from "./ReviewDistributionPlanTableSubscriptionFooterConfirmTokenId";
+import type { ReviewDialogSelection } from "./ReviewDistributionPlanTableSubscriptionFooterModal";
 import type { GithubUploadResult } from "./ReviewDistributionPlanTableSubscriptionFooterGithubUploadModal";
 import { SubscriptionFooterMain } from "./ReviewDistributionPlanTableSubscriptionFooterMain";
 import { resolveForgePhaseInputs } from "@/services/api/drop-forge-process-inputs";
@@ -67,6 +68,23 @@ function getPreparationStatus(
     return t(locale, "emma.review.manualOpen");
   }
   return undefined;
+}
+
+function useReviewDialogSelection<T>() {
+  const [dialog, setDialog] = useState<ReviewDialogSelection<T> | null>(null);
+  const open = useCallback(
+    (value: T) => setDialog({ value, isOpen: true }),
+    []
+  );
+  const close = useCallback(
+    () => setDialog((current) => current && { ...current, isOpen: false }),
+    []
+  );
+  const finishClose = useCallback(
+    () => setDialog((current) => (current?.isOpen ? current : null)),
+    []
+  );
+  return { dialog, open, close, finishClose };
 }
 
 export function ReviewDistributionPlanTableSubscriptionFooter({
@@ -107,14 +125,24 @@ export function ReviewDistributionPlanTableSubscriptionFooter({
     canPrepare
   );
 
-  const [photosDialog, setPhotosDialog] = useState<{
-    mode: "upload" | "view";
-    tokenId: string;
-  } | null>(null);
-  const [showUploadAirdropsPhase, setShowUploadAirdropsPhase] =
-    useState<DistributionAirdropsPhase | null>(null);
-  const [showViewAirdropsPhase, setShowViewAirdropsPhase] =
-    useState<DistributionAirdropsPhase | null>(null);
+  const {
+    dialog: photosDialog,
+    open: openPhotosDialog,
+    close: closePhotosDialog,
+    finishClose: finishPhotosDialog,
+  } = useReviewDialogSelection<{ mode: "upload" | "view"; tokenId: string }>();
+  const {
+    dialog: airdropUploadDialog,
+    open: openAirdropUpload,
+    close: closeAirdropUpload,
+    finishClose: finishAirdropUpload,
+  } = useReviewDialogSelection<DistributionAirdropsPhase>();
+  const {
+    dialog: airdropViewerDialog,
+    open: openAirdropViewer,
+    close: closeAirdropViewer,
+    finishClose: finishAirdropViewer,
+  } = useReviewDialogSelection<DistributionAirdropsPhase>();
   const [showConfirmTokenId, setShowConfirmTokenId] = useState(false);
   const [isResetting, setIsResetting] = useState(false);
   const [resetCount, setResetCount] = useState(0);
@@ -374,7 +402,7 @@ export function ReviewDistributionPlanTableSubscriptionFooter({
     async (contract: string, tokenId: string, mode: "upload" | "view") => {
       const requestId = photosViewerRequestIdRef.current + 1;
       photosViewerRequestIdRef.current = requestId;
-      setPhotosDialog({ mode, tokenId });
+      openPhotosDialog({ mode, tokenId });
       setViewingPhotos(true);
       setViewedPhotos([]);
       setViewedPhotosError(null);
@@ -396,16 +424,21 @@ export function ReviewDistributionPlanTableSubscriptionFooter({
         }
       }
     },
-    []
+    [openPhotosDialog]
   );
 
-  const handleCloseViewPhotos = useCallback(() => {
+  const handleCloseViewPhotos = () => {
     photosViewerRequestIdRef.current += 1;
-    setPhotosDialog(null);
+    closePhotosDialog();
+  };
+
+  const handlePhotosAfterLeave = () => {
+    if (photosDialog?.isOpen !== false) return;
+    finishPhotosDialog();
     setViewingPhotos(false);
     setViewedPhotos([]);
     setViewedPhotosError(null);
-  }, []);
+  };
 
   const handleUploadAirdrops = useCallback(
     async (
@@ -495,7 +528,7 @@ export function ReviewDistributionPlanTableSubscriptionFooter({
     ) => {
       const requestId = airdropsViewerRequestIdRef.current + 1;
       airdropsViewerRequestIdRef.current = requestId;
-      setShowViewAirdropsPhase(phase);
+      openAirdropViewer(phase);
       setViewingAirdropsPhase(phase);
       setViewedAirdrops([]);
       setViewedAirdropsError(null);
@@ -519,32 +552,36 @@ export function ReviewDistributionPlanTableSubscriptionFooter({
         }
       }
     },
-    []
+    [openAirdropViewer]
   );
 
-  const handleCloseViewAirdrops = useCallback(() => {
+  const handleCloseViewAirdrops = () => {
     airdropsViewerRequestIdRef.current += 1;
-    setShowViewAirdropsPhase(null);
+    closeAirdropViewer();
+  };
+
+  const handleAirdropViewerAfterLeave = () => {
+    if (airdropViewerDialog?.isOpen !== false) return;
+    finishAirdropViewer();
     setViewingAirdropsPhase(null);
     setViewedAirdrops([]);
     setViewedAirdropsError(null);
-  }, []);
+  };
 
   if (!canPrepare || !isTokenIdReady) {
     return <></>;
   }
 
+  const firstTokenDialog = distributionPlan && (
+    <ConfirmTokenIdModal
+      key={distributionPlan.id}
+      plan={distributionPlan}
+      show={!confirmedTokenId}
+      onConfirm={handleConfirmTokenId}
+    />
+  );
   if (!confirmedTokenId) {
-    return (
-      <>
-        {distributionPlan && (
-          <ConfirmTokenIdModal
-            plan={distributionPlan}
-            onConfirm={handleConfirmTokenId}
-          />
-        )}
-      </>
-    );
+    return <>{firstTokenDialog}</>;
   }
 
   const contract = MEMES_CONTRACT;
@@ -601,16 +638,14 @@ export function ReviewDistributionPlanTableSubscriptionFooter({
     );
   }
 
-  return (
+  const confirmedFooter = (
     <SubscriptionFooterMain
       contract={contract}
       confirmedTokenId={confirmedTokenId}
       distributionPlan={distributionPlan}
       overview={overview}
       isLoadingOverview={isLoadingOverview}
-      onRetryOverview={
-        isError ? () => void refetchOverview() : undefined
-      }
+      onRetryOverview={isError ? () => void refetchOverview() : undefined}
       isResetting={isResetting}
       isUploading={isUploading}
       uploadingAirdropsPhase={uploadingAirdropsPhase}
@@ -621,11 +656,11 @@ export function ReviewDistributionPlanTableSubscriptionFooter({
       githubUploadResult={githubUploadResult}
       githubUploadError={githubUploadError}
       showConfirmTokenId={showConfirmTokenId}
-      showPhotos={
-        photosDialog?.tokenId === confirmedTokenId ? photosDialog.mode : null
+      photosDialog={
+        photosDialog?.value.tokenId === confirmedTokenId ? photosDialog : null
       }
-      showUploadAirdropsPhase={showUploadAirdropsPhase}
-      showViewAirdropsPhase={showViewAirdropsPhase}
+      airdropUploadDialog={airdropUploadDialog}
+      airdropViewerDialog={airdropViewerDialog}
       viewedPhotos={viewedPhotos}
       viewedPhotosError={viewedPhotosError}
       viewedAirdrops={viewedAirdrops}
@@ -636,7 +671,7 @@ export function ReviewDistributionPlanTableSubscriptionFooter({
       onCloseConfirmTokenId={() => setShowConfirmTokenId(false)}
       onChangeTokenId={() => setShowConfirmTokenId(true)}
       onResetSubscriptions={handleResetSubscriptions}
-      onShowUploadAirdrops={setShowUploadAirdropsPhase}
+      onShowUploadAirdrops={openAirdropUpload}
       onShowViewAirdrops={(phase) =>
         handleShowViewAirdrops(contract, confirmedTokenId, phase)
       }
@@ -664,8 +699,17 @@ export function ReviewDistributionPlanTableSubscriptionFooter({
       }
       onUploadAirdrops={handleUploadAirdrops}
       onClosePhotos={handleCloseViewPhotos}
-      onCloseUploadAirdrops={() => setShowUploadAirdropsPhase(null)}
+      onCloseUploadAirdrops={closeAirdropUpload}
       onCloseViewAirdrops={handleCloseViewAirdrops}
+      onPhotosAfterLeave={handlePhotosAfterLeave}
+      onAirdropUploadAfterLeave={finishAirdropUpload}
+      onAirdropViewerAfterLeave={handleAirdropViewerAfterLeave}
     />
+  );
+  return (
+    <>
+      {firstTokenDialog}
+      {confirmedFooter}
+    </>
   );
 }
