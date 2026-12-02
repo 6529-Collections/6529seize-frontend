@@ -14,6 +14,11 @@ import { getRandomObjectId } from "@/helpers/AllowlistToolHelpers";
 import { areEqualAddresses, numberWithCommas } from "@/helpers/Helpers";
 import { fetchUrl } from "@/services/6529api";
 import { commonApiFetch } from "@/services/api/common-api";
+import {
+  getRememeTokenError,
+  type RememeSubmissionResponse,
+  type ValidatedRememe,
+} from "@/services/api/rememes";
 import { getStagingAuth } from "@/services/auth/auth.utils";
 import {
   faCheckCircle,
@@ -30,7 +35,6 @@ import {
 } from "@/services/wallet-signatures/structured-wallet-signatures";
 import { useAuth } from "../auth/Auth";
 import { useSeizeConnectContext } from "../auth/SeizeConnectContext";
-import type { ProcessedRememe } from "./RememeAddComponent";
 import RememeAddComponent from "./RememeAddComponent";
 import styles from "./Rememes.module.css";
 
@@ -68,12 +72,13 @@ async function postRememeSubmission(body: {
     headers,
   });
   const json = await response.json().catch(() => ({
+    valid: false,
     error: `HTTP error! status: ${response.status}`,
   }));
 
   return {
     status: response.status,
-    response: json as ProcessedRememe,
+    response: json as RememeSubmissionResponse,
   };
 }
 
@@ -95,7 +100,7 @@ export default function RememeAddPage() {
   const [memes, setMemes] = useState<ApiMemesLite[]>([]);
   const [userTDH, setUserTDH] = useState<ConsolidatedTDH>();
 
-  const [addRememe, setAddRememe] = useState<ProcessedRememe>();
+  const [addRememe, setAddRememe] = useState<ValidatedRememe>();
   const [references, setReferences] = useState<number[]>();
   const [checkList, setCheckList] = useState<CheckList[]>([]);
   const [signErrors, setSignErrors] = useState<string[]>([]);
@@ -210,24 +215,35 @@ export default function RememeAddPage() {
       })
         .then((response) => {
           const success = response.status === 201;
-          const processedRememe: ProcessedRememe = response.response;
-          const contract = processedRememe.contract?.address;
-          const tokens = processedRememe.nfts?.map((n) => {
-            return {
-              id: n.tokenId,
-              name: n.name ? n.name : `#${n.tokenId}`,
-            };
-          });
+          const processedRememe = response.response;
+          const contractDetails =
+            "contract" in processedRememe
+              ? processedRememe.contract
+              : undefined;
+          const contract = contractDetails?.address;
+          const nfts =
+            "nfts" in processedRememe ? processedRememe.nfts : undefined;
+          const tokens = nfts
+            ?.filter((nft) => "tokenId" in nft)
+            .map((nft) => {
+              const name = nft.name ?? "";
+              return {
+                id: nft.tokenId,
+                name: name.length > 0 ? name : `#${nft.tokenId}`,
+              };
+            });
 
-          const nftError: string[] = processedRememe.nfts
-            ? processedRememe.nfts
-                .filter((n) => n.raw.error)
-                .map((n) => `#${n.tokenId} - ${n.raw.error}`)
-            : [];
+          const nftErrors =
+            nfts?.flatMap((nft) => {
+              const error = getRememeTokenError(nft);
+              if (!error) return [];
+              return ["tokenId" in nft ? `#${nft.tokenId} - ${error}` : error];
+            }) ?? [];
 
-          const message = processedRememe.error
-            ? [`Error: ${processedRememe.error}`]
-            : nftError;
+          const message =
+            "error" in processedRememe && processedRememe.error
+              ? [`Error: ${processedRememe.error}`]
+              : nftErrors;
           const errors =
             !success && message.length === 0
               ? ["Error: Failed to add Rememe"]
