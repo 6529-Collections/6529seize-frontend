@@ -695,6 +695,8 @@ export const E2EE_MESSAGES = {
   "e2ee.signOut.backupOff":
     "Encrypted backup is off, so chats removed from this browser can’t be restored.",
   "e2ee.signOut.setUpBackup": "Set up backup first",
+  "e2ee.signOut.backupElsewhere":
+    "Your encrypted backup is from another device and doesn’t include this browser. Messages that are only on this device may be lost if you remove them.",
   "e2ee.backup.startOver.title": "Start a new backup without restoring?",
   "e2ee.backup.startOver.body":
     "Without the code, your current backup can’t be opened. Starting over deletes it, including messages that aren’t on this browser. You can’t undo this.",

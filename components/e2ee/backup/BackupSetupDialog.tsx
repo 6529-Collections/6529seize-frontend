@@ -501,8 +501,16 @@ export function BackupSetupDialog({
       // Done only once everything is uploaded, not while a run is queued.
       setUpload((await manager.backupNow()) ? "done" : "queued");
     } catch (error) {
-      setUpload("failed");
-      setErrorKey(getBackupErrorKey(error));
+      const key = getBackupErrorKey(error);
+      if (key === "e2ee.backup.error.replaced") {
+        // Replaced elsewhere: nothing left to retry here.
+        setUpload("failed");
+        setErrorKey(key);
+      } else {
+        // The manager recorded the failure and retries it: follow its state,
+        // so a later automatic retry that succeeds shows as done.
+        setUpload("queued");
+      }
     } finally {
       setPending(false);
     }

@@ -689,8 +689,10 @@ the list until it's answered.
 ## Encrypted backup
 
 The **Encrypted backup** card comes first on **Devices & security**. Its pill
-reads **On**, **Off**, **Backing up**, **Not on this device** (a backup from
-another device exists), **Unknown** or **Not available**, and the tab shows an
+reads **On**, **Off**, **Backing up**, **Didn't finish** (an upload stopped;
+**Try again** carries on with the same backup and code), **Not on this
+device** (a backup from another device exists), **Unknown** or **Not
+available**, and the tab shows an
 amber dot while backup is off. With backup off the card explains the risk and
 the three steps, with **Set up backup**. Until encrypted messages run in this
 browser it says why instead: loading, open in another tab (**Use here**),
@@ -718,7 +720,8 @@ a new device.
      succeeds. If the upload stops, **Backup didn't finish**
      offers **Try again**; the same code keeps working and the upload carries
      on from where it stopped with the same backup (it also retries by
-     itself). If the backup was replaced or turned off on another device
+     itself, and the dialog and card follow that retry). If the backup was
+     replaced or turned off on another device
      meanwhile, it offers **Restore messages** or **Turn on backup** instead.
 
   Closing the dialog before step 3 turns nothing on and discards the code.
@@ -756,7 +759,9 @@ a new device.
     shield turns amber;
   - the **Devices & security** tab shows an amber dot;
   - signing out with encrypted messages in this browser says chats removed
-    here can't be restored, with **Set up backup first**.
+    here can't be restored, with **Set up backup first**; while a backup
+    from another device exists, it says that backup doesn't include this
+    browser, so messages only here may be lost, with **Restore messages**.
 
   **Set up backup** in any of them opens Devices & security and starts the
   steps (or **Restore messages** when a backup exists).

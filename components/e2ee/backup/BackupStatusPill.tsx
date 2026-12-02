@@ -1,4 +1,5 @@
 import { t, type MessageKey } from "@/i18n/messages";
+import "@/i18n/namespaces/e2ee-backup-setup";
 import type { SupportedLocale } from "@/i18n/locales";
 
 export type BackupPillState =
@@ -6,6 +7,7 @@ export type BackupPillState =
   | "off"
   | "available"
   | "uploading"
+  | "unfinished"
   | "unknown"
   | "unavailable";
 
@@ -28,6 +30,10 @@ const PILLS: Record<
   uploading: {
     key: "devicesSecurity.backup.pill.uploading",
     className: "tw-bg-primary-500/15 tw-text-primary-300",
+  },
+  unfinished: {
+    key: "e2ee.backup.pill.unfinished",
+    className: "tw-bg-amber-500/10 tw-text-amber-200",
   },
   unknown: {
     key: "devicesSecurity.backup.pill.unknown",
