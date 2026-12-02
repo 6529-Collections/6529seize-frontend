@@ -5,6 +5,7 @@ import {
 } from "@/components/device-signing/deviceSetup";
 import { useE2eeContext } from "@/components/e2ee/E2eeContext";
 import E2eeProvider from "@/components/e2ee/E2eeProvider";
+import { useE2eeRecoverySync } from "@/components/e2ee/useE2eeRecoverySync";
 import type { E2eeEngineModules } from "@/components/e2ee/e2eeEngineLoader";
 import { setE2eeEnrollmentMarker } from "@/components/e2ee/e2eeLocalState";
 import { isE2eeEnabled } from "@/config/e2eeEnv";
@@ -21,6 +22,9 @@ let mockAddress: string | undefined =
   "0xAbCdEf0000000000000000000000000000000001";
 
 jest.mock("@/config/e2eeEnv", () => ({ isE2eeEnabled: jest.fn() }));
+jest.mock("@/components/e2ee/useE2eeRecoverySync", () => ({
+  useE2eeRecoverySync: jest.fn(),
+}));
 jest.mock("next/navigation", () => ({
   usePathname: () => mockPathname(),
 }));
@@ -198,6 +202,28 @@ describe("E2eeProvider", () => {
     await waitFor(() =>
       expect(screen.getByTestId("engine")).toHaveTextContent("engine")
     );
+  });
+
+  it("signals inbox entry when returning from another encrypted route", async () => {
+    mockPathname.mockReturnValue("/messages/encrypted/devices");
+    const { loadModules, engines } = createLoader();
+    const view = render(
+      <E2eeProvider loadModules={loadModules}>
+        <ContextProbe />
+      </E2eeProvider>
+    );
+    await waitFor(() => expect(engines).toHaveLength(1));
+    await waitFor(() =>
+      expect(useE2eeRecoverySync).toHaveBeenLastCalledWith(engines[0], false)
+    );
+    mockPathname.mockReturnValue("/messages/encrypted");
+    view.rerender(
+      <E2eeProvider loadModules={loadModules}>
+        <ContextProbe />
+      </E2eeProvider>
+    );
+    expect(useE2eeRecoverySync).toHaveBeenLastCalledWith(engines[0], true);
+    expect(loadModules).toHaveBeenCalledTimes(1);
   });
 
   it("disposes the old engine on profile switch and logout", async () => {

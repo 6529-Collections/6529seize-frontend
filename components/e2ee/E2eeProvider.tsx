@@ -17,7 +17,10 @@ import {
   type DeviceSetupScope,
 } from "@/components/device-signing/deviceSetup";
 import { isE2eeEnabled } from "@/config/e2eeEnv";
-import { isEncryptedMessagesPathname } from "@/helpers/navigation.helpers";
+import {
+  getEncryptedMessagesRoute,
+  isEncryptedMessagesPathname,
+} from "@/helpers/navigation.helpers";
 import type { E2eeBackupManager } from "@/lib/e2ee/backup";
 import type { E2eeEngine } from "@/lib/e2ee/types";
 import { requestPersistentStorage } from "@/lib/storage/persistent-storage";
@@ -43,6 +46,7 @@ import { E2eeSignOutPromptHost } from "./signout/E2eeSignOutPromptHost";
 import { useE2eeEngineDeps } from "./useE2eeEngineDeps";
 import { useLoginE2eePrefetch } from "./useLoginE2eePrefetch";
 import { useE2eeReadSyncFlush } from "./useE2eeReadSyncFlush";
+import { useE2eeRecoverySync } from "./useE2eeRecoverySync";
 
 interface E2eeProviderProps {
   readonly children: ReactNode;
@@ -354,6 +358,7 @@ function E2eeProviderEnabled({
   ]);
 
   useE2eeReadSyncFlush(value.engine);
+  useE2eeRecoverySync(value.engine, pathname === getEncryptedMessagesRoute());
 
   return (
     <E2eeContext.Provider value={value}>
