@@ -43,9 +43,7 @@ export function useWaveInformationPanel(
   // Keep an open editor on its original surface so resizing preserves its draft.
   let sheet = context;
   if (
-    (presentation === "modal" &&
-      context?.view !== id &&
-      (context?.isPhone || standaloneOpen)) ||
+    (presentation === "modal" && context?.isPhone) ||
     (presentation === "phone-page" &&
       context?.view !== id &&
       (!context?.isPhone || standaloneOpen))
@@ -95,7 +93,7 @@ export function useWaveInformationPanel(
     open,
     close,
     isInSheet: sheet !== null,
-    isPhone: context?.isPhone === true,
+    isPhone: sheet?.isPhone === true,
     container: sheet?.container,
     contentId: sheet?.contentId ?? id,
   };

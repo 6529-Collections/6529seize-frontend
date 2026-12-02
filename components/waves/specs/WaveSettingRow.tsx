@@ -106,6 +106,7 @@ export default function WaveSettingRow({
   );
   const { isOpen: isEditorOpen, close: closeEditor, open: openPanel } = panel;
   const opensOverInformation = useBottomEntrance && !panel.isInSheet;
+  const isPhoneEditor = panel.isPhone || opensOverInformation;
   const [useBottomSheet, setUseBottomSheet] = useState(() =>
     shouldUseBottomSheet()
   );
@@ -355,7 +356,7 @@ export default function WaveSettingRow({
       type="button"
       layout="edit-setting"
       className={
-        panel.isPhone && variant === "content"
+        isPhoneEditor && variant === "content"
           ? "after:tw-absolute after:tw-inset-0 after:tw-content-['']"
           : undefined
       }
@@ -370,7 +371,7 @@ export default function WaveSettingRow({
     </IconButton>
   ) : null;
 
-  if (panel.isPhone && canEdit && variant === "row")
+  if (isPhoneEditor && canEdit && variant === "row")
     return (
       <>
         <button
