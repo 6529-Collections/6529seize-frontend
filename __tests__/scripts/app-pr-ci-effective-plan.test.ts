@@ -316,6 +316,8 @@ describe("effective App PR CI plan", () => {
     "components/waves/drops/AdditionalActionPromiseBadge.tsx",
     "components/waves/drops/ArtistActiveSubmissionContent.tsx",
     "__tests__/components/waves/drops/ArtistActiveSubmissionContent.test.tsx",
+    "components/waves/drops/ArtistPreviewModalContent.tsx",
+    "__tests__/components/waves/drops/ArtistPreviewModalContent.test.tsx",
     "components/utils/tooltip/BodyPortalTooltip.tsx",
     "components/waves/header/WaveJoinCta.tsx",
     "components/waves/header/WaveHeaderTrustStats.tsx",
