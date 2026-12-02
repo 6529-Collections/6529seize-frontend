@@ -7,7 +7,9 @@ export interface TDHBoostBreakdown {
   acquired_info: string[];
 }
 
-interface BaseTDH {
+export interface ConsolidatedTDH {
+  wallets: `0x${string}`[];
+  consolidation_display: string;
   block: number;
   tdh: number;
   boost: number;
@@ -49,16 +51,6 @@ interface BaseTDH {
   memes_cards_sets_szn6: number;
   day_change: number;
   nextgen_balance: number;
-}
-
-export interface TDH extends BaseTDH {
-  wallet: `0x${string}`;
-  wallet_display: string | undefined;
-}
-
-export interface ConsolidatedTDH extends BaseTDH {
-  wallets: `0x${string}`[];
-  consolidation_display: string;
 }
 
 export interface TDHCalc {

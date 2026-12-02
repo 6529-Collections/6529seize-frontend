@@ -995,6 +995,33 @@ describe("UserPageCollectedStats", () => {
     );
   });
 
+  it("keeps single-wallet balance details when the consolidation key is missing", async () => {
+    const user = userEvent.setup();
+    apiMock.mockResolvedValueOnce([{ id: 1 }]);
+    apiMock.mockResolvedValueOnce({ total_balance: 1 });
+    apiMock.mockResolvedValueOnce([{ season: 1 }]);
+
+    renderWithQueryClient(
+      <UserPageCollectedStats
+        profile={{ ...profile, consolidation_key: "" }}
+        activeAddress={null}
+        initialStatsData={buildInitialStatsData()}
+      />
+    );
+
+    await user.click(screen.getByRole("button", { name: "Details" }));
+
+    const details = await screen.findByTestId("details");
+    expect(details).toHaveAttribute("data-has-tdh", "false");
+    expect(details).toHaveAttribute("data-has-owner-balance", "true");
+    expect(details).toHaveAttribute("data-balance-memes", "1");
+    expect(apiMock.mock.calls.map(([request]) => request.endpoint)).toEqual([
+      "new_memes_seasons",
+      "owners-balances/wallet/0x1",
+      "owners-balances/wallet/0x1/memes",
+    ]);
+  });
+
   it("uses source-locale copy when stats details are unavailable", async () => {
     const user = userEvent.setup();
 
