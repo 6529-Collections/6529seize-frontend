@@ -635,6 +635,12 @@ describe("backup writers keep one chain", () => {
     const backupId = server.generations(PROFILE)[0]!.backup_id;
     expect(await allSeqs(api, backupId)).toEqual([1, 2, 3]);
     expect((await writer.state.get(PROFILE))?.chain.restart).toBe(true);
+    // The new chain starts its prints afresh; the counts still say what the
+    // backup holds, not zero.
+    expect(writer.manager.getSnapshot().counts).toEqual({
+      chats: 1,
+      messages: 2,
+    });
 
     // The snapshot is uploaded as chain epoch 1; compaction fails once, so
     // both chains are on the server and the restore still verifies.

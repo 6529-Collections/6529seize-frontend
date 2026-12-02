@@ -361,6 +361,19 @@ describe("E2eeBackupPanel", () => {
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
+  it("shows a later backup's progress while it runs", () => {
+    const manager = fakeManager(
+      snapshot({
+        phase: "on",
+        lastBackupAt: 3000,
+        busy: true,
+        progress: { done: 1, total: 4 },
+      })
+    );
+    renderPanel(manager);
+    expect(screen.getByRole("progressbar")).toBeInTheDocument();
+  });
+
   it("shows a retry that is running as backing up again", () => {
     const manager = fakeManager(
       snapshot({

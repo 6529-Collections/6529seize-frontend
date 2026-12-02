@@ -2,6 +2,7 @@ import { render, screen } from "@testing-library/react";
 import {
   DeviceSecurityDetails,
   getBackupLineState,
+  getShieldTone,
 } from "@/components/device-signing/DeviceSecurityStatus";
 
 const details = {
@@ -34,7 +35,11 @@ describe("security status backup line", () => {
   });
 
   it("leaves it out while unknown or without encrypted DMs", () => {
-    render(<DeviceSecurityDetails {...details} backup={null} />);
+    const { rerender } = render(
+      <DeviceSecurityDetails {...details} backup={null} />
+    );
+    expect(screen.queryByText(/Encrypted backup/)).toBeNull();
+    rerender(<DeviceSecurityDetails {...details} backup="unknown" />);
     expect(screen.queryByText(/Encrypted backup/)).toBeNull();
   });
 });
@@ -44,9 +49,9 @@ describe("getBackupLineState", () => {
     ["on", "on", "on"],
     ["on", "off", "off"],
     ["on", "available", "elsewhere"],
-    ["on", "loading", null],
-    ["on", "error", null],
-    ["on", undefined, null],
+    ["on", "loading", "unknown"],
+    ["on", "error", "unknown"],
+    ["on", undefined, "unknown"],
     ["off", "off", null],
     ["expired", "on", null],
   ] as const)(
@@ -56,3 +61,27 @@ describe("getBackupLineState", () => {
     }
   );
 });
+
+describe("getShieldTone", () => {
+  it.each([
+    ["on", "healthy"],
+    ["off", "attention"],
+    ["elsewhere", "attention"],
+    // Loading or unreadable: neither green nor amber.
+    ["unknown", "neutral"],
+    // Another profile's backup isn't known here and doesn't hold green back.
+    [null, "healthy"],
+  ] as const)("both permissions on, backup %s → %s", (backup, expected) => {
+    expect(getShieldTone({ ...details, backup })).toBe(expected);
+  });
+
+  it("asks for attention when a renewal is due, whatever the backup", () => {
+    expect(
+      getShieldTone({ ...details, backup: "unknown", proofRenewal: now() })
+    ).toBe("attention");
+  });
+});
+
+function now() {
+  return Date.now() + 86_400_000;
+}

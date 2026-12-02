@@ -20,12 +20,14 @@ const NONE: BackupNudgeState = { snoozedUntil: 0, snoozes: 0 };
 // Read instead of storage only while it can't be used (private modes,
 // quota), so a cleared storage still brings the reminder back.
 const memory = new Map<string, string>();
-let lastWriteFailed = false;
+// Per profile: one profile's failed write mustn't change where another's
+// state is read from.
+const failedWrites = new Set<string>();
 
 const keyFor = (profileId: string) => `${KEY_PREFIX}${profileId}`;
 
 function readRaw(profileId: string): string {
-  if (lastWriteFailed) {
+  if (failedWrites.has(profileId)) {
     return memory.get(profileId) ?? "";
   }
   try {
@@ -71,10 +73,10 @@ export function snoozeBackupNudge(profileId: string, now: number): void {
   memory.set(profileId, next);
   try {
     globalThis.localStorage.setItem(keyFor(profileId), next);
-    lastWriteFailed = false;
+    failedWrites.delete(profileId);
   } catch {
     // The in-memory copy keeps it hidden for this tab.
-    lastWriteFailed = true;
+    failedWrites.add(profileId);
   }
   globalThis.dispatchEvent(new Event(CHANGE_EVENT));
 }

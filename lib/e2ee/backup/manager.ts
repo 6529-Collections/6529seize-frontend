@@ -84,7 +84,9 @@ const DEFAULT_DEBOUNCE_MS = 30_000;
 const RETRY_MS = 5 * 60_000;
 
 /** Chats and messages this device has put in (or restored from) the backup. */
-const countsOf = (local: BackupLocalState | null): BackupCounts | null =>
+const countsOf = (
+  local: Pick<BackupLocalState, "groupPrints" | "messagePrints"> | null
+): BackupCounts | null =>
   local
     ? {
         chats: Object.keys(local.groupPrints).length,
@@ -544,7 +546,8 @@ export class E2eeBackupManager {
         quotaBytes: status.quota_bytes,
         backupCreatedAt: active.created_at,
         backupUpdatedAt: active.updated_at,
-        counts: countsOf(local),
+        // From what this run uploaded: a compaction above starts new prints.
+        counts: countsOf(uploaded),
       });
       return changed ? "changed" : "complete";
     } finally {
