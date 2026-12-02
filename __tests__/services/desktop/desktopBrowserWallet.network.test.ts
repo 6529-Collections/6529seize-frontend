@@ -8,6 +8,7 @@ import {
 import { walletNetworkHash } from "@/lib/desktop/wallet-network/table";
 import {
   __resetDesktopBrowserWalletForTests,
+  desktopWalletAcceptsContext,
   desktopWalletSignsNetwork,
   getDesktopWalletMethods,
 } from "@/services/desktop/desktopBrowserWallet";
@@ -43,6 +44,7 @@ const bridge = {
 const capabilities = (networkSignatures: string) => ({
   version: 1,
   methods: ["personal_sign", "eth_signTypedData_v4"],
+  context: true,
   networkSignatures,
 });
 
@@ -62,7 +64,7 @@ describe("desktopBrowserWallet: 6529 Network capability", () => {
 
   afterAll(() => setTestPublicEnv({}));
 
-  it("keeps the last confirmed value while a new lookup runs", async () => {
+  it("keeps the last confirmed values while a new lookup runs", async () => {
     await getDesktopWalletMethods();
     expect(desktopWalletSignsNetwork()).toBe(true);
 
@@ -74,11 +76,13 @@ describe("desktopBrowserWallet: 6529 Network capability", () => {
     );
     const refresh = getDesktopWalletMethods();
     await Promise.resolve();
-    // Mid-refresh: a network request now is not sent to the browser instead.
+    // Mid-refresh: a request made now is handled as before.
     expect(desktopWalletSignsNetwork()).toBe(true);
-    answer(capabilities("00".repeat(32)));
+    expect(desktopWalletAcceptsContext()).toBe(true);
+    answer({ ...capabilities("00".repeat(32)), context: false });
     await refresh;
     expect(desktopWalletSignsNetwork()).toBe(false);
+    expect(desktopWalletAcceptsContext()).toBe(false);
   });
 
   it("clears it where forwarding is not available", async () => {

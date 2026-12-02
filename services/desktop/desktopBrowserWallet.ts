@@ -305,37 +305,36 @@ async function signsNetworkWith(capabilities: unknown): Promise<boolean> {
 export async function getDesktopWalletMethods(): Promise<
   readonly WalletForwardingMethod[]
 > {
-  acceptsContext = false;
-  sendsTransactions = false;
-  signsSafeTx = false;
-  // signsNetwork keeps its last confirmed value until this lookup ends.
+  // Every flag keeps its last confirmed value until this lookup ends, so a
+  // request made mid-refresh is handled as before; they are cleared where
+  // forwarding turns out to be unavailable.
   const api = getDesktopShellApi();
   const bridge = getDesktopWallet();
-  if (!api || !bridge) {
-    signsNetwork = false;
-    return [];
-  }
+  if (!api || !bridge) return clearCapabilities();
   try {
     const info = await api.getInfo();
-    if (info.supportsWalletForwarding !== true) {
-      signsNetwork = false;
-      return [];
-    }
+    if (info.supportsWalletForwarding !== true) return clearCapabilities();
     const capabilities = await bridge.capabilities();
+    // The network table loads on demand; if it cannot, only 6529 Network
+    // signatures continue in the browser.
+    const network = await signsNetworkWith(capabilities).catch(() => false);
     acceptsContext = walletBridgeAcceptsContext(capabilities);
     sendsTransactions = walletBridgeSendsTransactions(capabilities);
     signsSafeTx = walletBridgeSignsSafeTx(capabilities);
-    // The network table loads on demand; if it cannot, only 6529 Network
-    // signatures continue in the browser.
-    signsNetwork = await signsNetworkWith(capabilities).catch(() => false);
+    signsNetwork = network;
     return parseWalletBridgeCapabilities(capabilities);
   } catch {
-    acceptsContext = false;
-    sendsTransactions = false;
-    signsSafeTx = false;
-    signsNetwork = false;
-    return [];
+    return clearCapabilities();
   }
+}
+
+/** Forwarding is not available: nothing is sent to the shell. */
+function clearCapabilities(): readonly WalletForwardingMethod[] {
+  acceptsContext = false;
+  sendsTransactions = false;
+  signsSafeTx = false;
+  signsNetwork = false;
+  return [];
 }
 
 /**

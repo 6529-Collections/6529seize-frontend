@@ -31,10 +31,11 @@ your browser wallet too:
 - Creating your identity, claiming or changing its handle, and saving your
   identity details.
 - REP and NIC ratings of identities, and REP on waves.
-- Turning chain actions on for this computer (a session key then signs
-  changes to your identity details, ratings, votes and poll answers without
-  asking your wallet each time), and turning them off. The page shows the key;
-  approve it only right after you turned on chain actions in 6529 Desktop.
+- Giving this computer a session key (it then signs changes to your identity
+  details, ratings, votes and poll answers without asking your wallet each
+  time), and turning it off. The page shows the key; approve it only right after
+  you chose **Give this browser a key** (or **Add votes to this browser**) in
+  6529 Desktop.
 - Votes, poll answers, and submitting or withdrawing entries on waves that
   moved to the 6529 Network.
 - The request for $fake6529 to pay network fees (the fee drip).
@@ -50,16 +51,18 @@ votes, ratings, poll answers and handle changes it says whether you can change
 them later: votes, ratings and poll answers can be changed again; after a handle
 change your old handle is held for 30 days and then anyone can claim it.
 
-Turning chain actions on also shows which actions the session key can sign,
+Giving this computer a session key also shows which actions the session key can sign,
 until when, the fee budget it can spend, the whole key with **Copy key**, and
 where to turn it off sooner (your 6529 Network identity in 6529 Desktop, **Turn
 off** under **Sign on this browser**). After you sign, the page says what you
 signed and that 6529 Desktop now sends it to the 6529 Network. A request the page
 refuses says that nothing was signed; when the refusal says to continue on the
 website, the page offers **Continue on 6529.io**, which also tells 6529 Desktop
-the request is over. A session key's fee budget must be in $fake6529, and if the
-6529 Network starts charging fees in another token the page offers nothing to
-sign.
+the request is over. A session key's fee budget must be in $fake6529. Before it offers a 6529
+Network change for signing, the page checks that the network still charges fees
+in $fake6529; while it checks, Sign is not offered, and if the network charges
+another token or the check fails, the page says so and offers nothing to sign
+(with **Check again** after a failed check, and **Continue on 6529.io**).
 
 Transfers of $fake6529, adding a wallet to an identity, delegations on the 6529
 Network, and wave, group or decision settings are not sent this way: they show
@@ -186,7 +189,7 @@ you closed the browser tab (up to three times), or **Cancel** to stop.
   (such as the Terms of Service), so you can always compare the code or cancel.
 - 6529 never asks for your recovery phrase or password. Signing costs nothing,
   except a 6529 Network change, which can cost at most the network fee the page
-  shows. Turning on chain actions also lets the session key spend up to its fee
+  shows. Giving this computer a session key also lets the session key spend up to its fee
   budget (at most 100 $fake6529) until it ends or you turn it off.
 - Switching to another profile or signing out cancels an open request.
   Signing out also stops offering browser signing to that profile until it

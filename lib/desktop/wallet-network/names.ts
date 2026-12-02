@@ -12,6 +12,7 @@
 import type { Hex } from "viem";
 import { getChainGatewayUrl } from "@/lib/chain-identity/config";
 import { apiUrl } from "@/services/api/api-endpoints";
+import { isNetworkHandle } from "./rules";
 
 type Json = Readonly<Record<string, unknown>>;
 
@@ -20,13 +21,13 @@ const isRecord = (value: unknown): value is Json =>
 
 const ID = /^0x[0-9a-f]{64}$/;
 const UUID = /^[0-9a-f-]{36}$/;
-const HANDLE = /^[a-z0-9_]{3,15}$/;
 /** How long one lookup may take, as the gateway client allows. */
 const TIMEOUT_MS = 15_000;
 /** The longest wave name shown; longer ones end in an ellipsis. */
 const MAX_WAVE_NAME = 80;
 
 async function getJson(url: string, signal: AbortSignal): Promise<Json | null> {
+  if (signal.aborted) return null;
   const controller = new AbortController();
   const stop = () => controller.abort();
   const timer = setTimeout(stop, TIMEOUT_MS);
@@ -66,12 +67,20 @@ const text = (value: unknown): string | null =>
 /** A handle, only when it has the handle format. */
 const handle = (value: unknown): string | null => {
   const found = text(value);
-  return found !== null && HANDLE.test(found) ? found : null;
+  return found !== null && isNetworkHandle(found) ? found : null;
 };
 
-/** A wave name, cut to `MAX_WAVE_NAME` characters. */
+/**
+ * Control, format (bidi, zero-width) and line-separator characters: a name
+ * with them could reorder or hide text next to it, so they are removed.
+ */
+const HIDDEN = /[\p{Cc}\p{Cf}\u2028\u2029]/gu;
+
+/** A wave name without hidden characters, cut to `MAX_WAVE_NAME` characters. */
 const waveName = (value: unknown): string | null => {
-  const found = text(value);
+  const found = text(
+    typeof value === "string" ? value.replace(HIDDEN, "") : null
+  );
   if (found === null) return null;
   const chars = [...found];
   return chars.length > MAX_WAVE_NAME

@@ -96,25 +96,39 @@ export function useNetworkNames(network: NetworkSignature): {
 }
 
 /**
- * Whether the 6529 Network still charges fees in $fake6529, the token the
- * page names: "same", "other" (a different currency: the fees shown would be
- * mislabelled, so nothing is offered to sign), or "unknown" while the lookup
- * runs or when it fails (the chain refuses a change it cannot pay for).
+ * Whether the 6529 Network charges fees in $fake6529, the token the page
+ * names: "checking" while the lookup runs, "same", "other" (another token:
+ * the fees shown would be mislabelled) or "unavailable" (no answer). The page
+ * offers to sign only on "same"; `retry` asks again.
  */
-export function useNetworkFeeCurrency(
-  enabled: boolean
-): "same" | "other" | "unknown" {
-  const [currency, setCurrency] = useState<string | null>(null);
+export type FeeCurrencyState = "checking" | "same" | "other" | "unavailable";
+
+export function useNetworkFeeCurrency(enabled: boolean): {
+  readonly state: FeeCurrencyState;
+  readonly retry: () => void;
+} {
+  const [attempt, setAttempt] = useState(0);
+  const [result, setResult] = useState<{
+    readonly attempt: number;
+    readonly currency: string | null;
+  } | null>(null);
   useEffect(() => {
     if (!enabled) return undefined;
     const controller = new AbortController();
     readFeeCurrency(controller.signal)
-      .then((asset) => {
-        if (!controller.signal.aborted) setCurrency(asset);
+      .then((currency) => {
+        if (!controller.signal.aborted) setResult({ attempt, currency });
       })
-      .catch(() => undefined);
+      .catch(() => {
+        if (!controller.signal.aborted) setResult({ attempt, currency: null });
+      });
     return () => controller.abort();
-  }, [enabled]);
-  if (!enabled || currency === null) return "unknown";
-  return currency === NETWORK_FEE_ASSET ? "same" : "other";
+  }, [enabled, attempt]);
+  const retry = () => setAttempt((value) => value + 1);
+  if (result?.attempt !== attempt) return { state: "checking", retry };
+  if (result.currency === null) return { state: "unavailable", retry };
+  return {
+    state: result.currency === NETWORK_FEE_ASSET ? "same" : "other",
+    retry,
+  };
 }

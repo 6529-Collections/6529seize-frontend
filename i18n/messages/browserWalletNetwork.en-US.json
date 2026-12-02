@@ -23,7 +23,7 @@
   "browserConnector.network.fee": "Network fee",
   "browserConnector.network.feeValue": "At most {fee} $fake6529. You pay only what the change uses, with no tip.",
   "browserConnector.network.validUntil": "This signature can be used until",
-  "browserConnector.network.grant": "A session key will be able to sign {ops} for your identity until {date}, and spend up to {budget} $fake6529 on their fees. Approve this only if you just chose Give this browser a key, or Add votes to this browser, in 6529 Desktop.",
+  "browserConnector.network.grant": "A session key will be able to sign {ops} for your identity until {date}, and spend up to {budget} $fake6529 on their fees. Approve this only if you just chose “Give this browser a key” or “Add votes to this browser” in 6529 Desktop.",
   "browserConnector.network.grantOp.vote": "votes",
   "browserConnector.network.grantOp.poll": "poll answers",
   "browserConnector.network.grantOp.rating": "REP and NIC ratings",
@@ -49,10 +49,13 @@
   "browserConnector.network.returned": "Signed: {title} 6529 Desktop now sends it to the 6529 Network and shows the result there. You can close this tab.",
   "browserConnector.network.returnedDrip": "Signed. 6529 Desktop now asks 6529 to send $fake6529 to this wallet for network fees. You can close this tab.",
   "browserConnector.wallet.continueOn": "Continue on {site}",
-  "browserConnector.network.feeCurrencyOther": "The 6529 Network now charges fees in a token other than $fake6529, so this page cannot show this fee correctly. Nothing was signed. Continue in your browser instead.",
+  "browserConnector.network.feeCurrencyOther": "The 6529 Network now charges fees in a token other than $fake6529, so this page can't show this fee correctly and offers nothing to sign. Nothing was signed.",
   "browserConnector.network.names.loading": "Looking up names…",
   "browserConnector.network.names.none": "6529 Network data has no names for these.",
   "browserConnector.network.after.HandleClaimFirst": "You may have to wait up to 30 days before you can change your handle again.",
   "browserConnector.network.copyFailed": "Couldn't copy. Select the key to copy it.",
-  "browserConnector.network.returnedDocument": "Signed version {version} of your identity details. 6529 Desktop now saves it to the 6529 Network. You can close this tab."
+  "browserConnector.network.returnedDocument": "Signed version {version} of your identity details. 6529 Desktop now saves it to the 6529 Network. You can close this tab.",
+  "browserConnector.network.feeCurrencyChecking": "Checking which token the 6529 Network charges fees in…",
+  "browserConnector.network.feeCurrencyUnavailable": "This page couldn't check which token the 6529 Network charges fees in, so it offers nothing to sign yet. Nothing was signed.",
+  "browserConnector.network.feeCurrencyRetry": "Check again"
 }

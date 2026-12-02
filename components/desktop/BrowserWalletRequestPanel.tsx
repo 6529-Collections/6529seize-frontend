@@ -16,6 +16,7 @@ import { loadDesktopUrlInPlace } from "@/helpers/desktop-navigation";
 import { isUserRejectedSigningError } from "@/helpers/wallet-error.helpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import "@/i18n/namespaces/browser-wallet-network";
+import { formatDecimalString } from "@/i18n/format";
 import { t } from "@/i18n/messages";
 import {
   buildWalletResultDeepLink,
@@ -54,6 +55,32 @@ const CONTINUE_ON_SITE: ReadonlySet<WalletRequestRefusal> = new Set([
   "transaction-rule",
   "safe-tx-rule",
 ]);
+
+/**
+ * "Continue on {site}": opens the website in a new tab; `onFollow` tells
+ * 6529 Desktop the request is over.
+ */
+function ContinueOnSite({
+  locale,
+  onFollow,
+}: {
+  readonly locale: Locale;
+  readonly onFollow: () => void;
+}) {
+  return (
+    <a
+      href={publicEnv.BASE_ENDPOINT}
+      target="_blank"
+      rel="noopener noreferrer"
+      onClick={onFollow}
+      className={`${BUTTON_CLASS} tw-inline-flex tw-items-center tw-justify-center tw-no-underline`}
+    >
+      {t(locale, "browserConnector.wallet.continueOn", {
+        site: getWebsiteHost(),
+      })}
+    </a>
+  );
+}
 
 /** The website's host for this build, for "Continue on {site}" copy. */
 function getWebsiteHost(): string {
@@ -325,7 +352,10 @@ function returnedSignature(
   if (description.kind === "network") {
     if (description.network.operation === "ProfileDocument") {
       return t(locale, "browserConnector.network.returnedDocument", {
-        version: description.network.summary["version"] ?? "",
+        version: formatDecimalString(
+          locale,
+          description.network.summary["version"] ?? ""
+        ),
       });
     }
     return t(locale, "browserConnector.network.returned", {
@@ -537,17 +567,7 @@ export default function BrowserWalletRequestPanel({
     content = (
       <div className="tw-flex tw-flex-wrap tw-gap-3">
         {CONTINUE_ON_SITE.has(verified.refusal) && (
-          <a
-            href={publicEnv.BASE_ENDPOINT}
-            target="_blank"
-            rel="noopener noreferrer"
-            onClick={() => decline("refused")}
-            className={`${BUTTON_CLASS} tw-inline-flex tw-items-center tw-justify-center tw-no-underline`}
-          >
-            {t(locale, "browserConnector.wallet.continueOn", {
-              site: getWebsiteHost(),
-            })}
-          </a>
+          <ContinueOnSite locale={locale} onFollow={() => decline("refused")} />
         )}
         <button
           type="button"
@@ -639,6 +659,11 @@ export default function BrowserWalletRequestPanel({
   ) {
     const { request } = verified.fragment;
     const { description } = verified;
+    // A 6529 Network change is offered only once the fee token is confirmed.
+    const networkBlocked =
+      description.kind === "network" &&
+      description.network.maxFee !== null &&
+      feeCurrency.state !== "same";
     content = (
       <>
         <p className="tw-m-0 [overflow-wrap:anywhere]">
@@ -651,7 +676,8 @@ export default function BrowserWalletRequestPanel({
             locale={locale}
             network={description.network}
             details={description.details}
-            feeCurrencyOther={feeCurrency === "other"}
+            feeCurrency={feeCurrency.state}
+            onRetryFeeCurrency={feeCurrency.retry}
           />
         ) : (
           <>
@@ -666,15 +692,21 @@ export default function BrowserWalletRequestPanel({
             locale={locale}
             request={request}
             signing={step.kind === "signing"}
-            disabled={description.kind === "network" && feeCurrency === "other"}
+            disabled={networkBlocked}
             onSign={() => {
               sign().catch(() => setStep({ kind: "failed" }));
             }}
           />
+          {networkBlocked && feeCurrency.state !== "checking" && (
+            <ContinueOnSite
+              locale={locale}
+              onFollow={() => decline("refused")}
+            />
+          )}
           <button
             type="button"
             className={SECONDARY_BUTTON_CLASS}
-            onClick={() => decline("rejected")}
+            onClick={() => decline(networkBlocked ? "refused" : "rejected")}
           >
             {t(locale, "browserConnector.wallet.decline")}
           </button>

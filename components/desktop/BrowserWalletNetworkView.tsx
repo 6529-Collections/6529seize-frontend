@@ -1,16 +1,17 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { formatFake6529 } from "@/components/chain-identity/chainAmount";
 import type { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatDate, formatDecimalString, formatList } from "@/i18n/format";
 import "@/i18n/namespaces/browser-wallet-network";
-import { t } from "@/i18n/messages";
+import { t, tRich } from "@/i18n/messages";
 import type { NetworkSignature } from "@/lib/desktop/wallet-network/check";
 import {
   hasNameableIds,
   isWaveTarget,
   useNetworkNames,
+  type FeeCurrencyState,
   type NetworkNames,
 } from "./useNetworkNames";
 
@@ -109,55 +110,99 @@ export const networkTitle = (
     sentenceValues(locale, network.summary)
   );
 
+/** A name from 6529 Network data, isolated from the text around it. */
+const nameNode = (name: string) => <bdi key="name">{name}</bdi>;
+
+type NameKey =
+  | "browserConnector.network.names.identity"
+  | "browserConnector.network.names.target"
+  | "browserConnector.network.names.wave"
+  | "browserConnector.network.names.decision";
+
 /** Names from 6529 Network data, each saying what it names. */
 function nameLines(
   locale: Locale,
   network: NetworkSignature,
   names: NetworkNames
-): string[] {
-  const lines: string[] = [];
-  if (names.identity !== null) {
-    lines.push(
-      t(locale, "browserConnector.network.names.identity", {
-        name: names.identity,
-      })
-    );
-  }
-  if (names.target !== null) {
-    lines.push(
-      t(
-        locale,
-        isWaveTarget(network)
-          ? "browserConnector.network.names.wave"
-          : "browserConnector.network.names.target",
-        { name: names.target }
-      )
-    );
-  }
+): { readonly key: string; readonly node: ReactNode }[] {
+  const lines: { readonly key: string; readonly node: ReactNode }[] = [];
+  const add = (key: NameKey, name: string | null) => {
+    if (name !== null) {
+      lines.push({ key, node: tRich(locale, key, { name: nameNode(name) }) });
+    }
+  };
+  add("browserConnector.network.names.identity", names.identity);
+  add(
+    isWaveTarget(network)
+      ? "browserConnector.network.names.wave"
+      : "browserConnector.network.names.target",
+    names.target
+  );
   if (names.entry !== null) {
-    lines.push(
-      names.entry.author === null
-        ? t(locale, "browserConnector.network.names.entry", {
-            number: formatDecimalString(locale, names.entry.number),
-          })
-        : t(locale, "browserConnector.network.names.entryBy", {
-            number: formatDecimalString(locale, names.entry.number),
-            author: names.entry.author,
-          })
-    );
+    const number = formatDecimalString(locale, names.entry.number);
+    lines.push({
+      key: "entry",
+      node:
+        names.entry.author === null
+          ? t(locale, "browserConnector.network.names.entry", { number })
+          : tRich(locale, "browserConnector.network.names.entryBy", {
+              number,
+              author: nameNode(names.entry.author),
+            }),
+    });
   }
-  if (names.decisionWave !== null) {
-    lines.push(
-      t(locale, "browserConnector.network.names.decision", {
-        name: names.decisionWave,
-      })
-    );
-  }
+  add("browserConnector.network.names.decision", names.decisionWave);
   return lines;
+}
+
+/** What the page says about the fee token, by state ("same" says nothing). */
+function FeeCurrencyNotice({
+  locale,
+  state,
+  onRetry,
+}: {
+  readonly locale: Locale;
+  readonly state: FeeCurrencyState;
+  readonly onRetry: () => void;
+}) {
+  if (state === "checking") {
+    return (
+      <p role="status" className="tw-m-0 tw-text-sm tw-text-iron-300">
+        {t(locale, "browserConnector.network.feeCurrencyChecking")}
+      </p>
+    );
+  }
+  if (state === "same") return null;
+  return (
+    <div
+      role="alert"
+      className="tw-border-red-500 tw-text-red-100 tw-flex tw-flex-col tw-gap-3 tw-rounded-lg tw-border tw-border-solid tw-p-3"
+    >
+      <p className="tw-m-0">
+        {t(
+          locale,
+          state === "other"
+            ? "browserConnector.network.feeCurrencyOther"
+            : "browserConnector.network.feeCurrencyUnavailable"
+        )}
+      </p>
+      {state === "unavailable" && (
+        <button
+          type="button"
+          onClick={onRetry}
+          className="tw-border-red-400 tw-text-red-100 tw-min-h-11 tw-self-start tw-rounded-lg tw-border tw-border-solid tw-bg-transparent tw-px-4 tw-py-2 tw-text-sm tw-font-semibold focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-400"
+        >
+          {t(locale, "browserConnector.network.feeCurrencyRetry")}
+        </button>
+      )}
+    </div>
+  );
 }
 
 /** How long "Copied" or the copy failure stays on screen. */
 const COPY_STATUS_MS = 4_000;
+/** The pause between clearing the copy status and the new one. */
+const ANNOUNCE_DELAY_MS = 100;
 
 /** The full session key, wrapped, with a control to copy it. */
 function GrantKey({
@@ -181,18 +226,24 @@ function GrantKey({
     // Back to quiet after a while, so the next copy is announced again.
     timer.current = setTimeout(() => setStatus("idle"), COPY_STATUS_MS);
   };
+  // Cleared first and set a moment later, so the live region changes (and
+  // is announced) even when the same result comes twice.
+  const later = (next: "copied" | "failed") => {
+    if (timer.current !== null) clearTimeout(timer.current);
+    timer.current = setTimeout(() => show(next), ANNOUNCE_DELAY_MS);
+  };
   const copy = () => {
     setStatus("idle");
     if (!("clipboard" in navigator)) {
       // No clipboard here (an older browser or an insecure page): the key
       // stays selectable.
-      show("failed");
+      later("failed");
       return;
     }
     navigator.clipboard
       .writeText(value)
-      .then(() => show("copied"))
-      .catch(() => show("failed"));
+      .then(() => later("copied"))
+      .catch(() => later("failed"));
   };
   return (
     <div className="tw-flex tw-min-w-0 tw-flex-col tw-gap-2">
@@ -230,13 +281,15 @@ export default function BrowserWalletNetworkView({
   locale,
   network,
   details,
-  feeCurrencyOther = false,
+  feeCurrency,
+  onRetryFeeCurrency,
 }: {
   readonly locale: Locale;
   readonly network: NetworkSignature;
   readonly details: readonly Detail[];
-  /** The network charges fees in another token than $fake6529. */
-  readonly feeCurrencyOther?: boolean;
+  /** Whether the network's fee token is confirmed as $fake6529. */
+  readonly feeCurrency: FeeCurrencyState;
+  readonly onRetryFeeCurrency: () => void;
 }) {
   const { grant } = network;
   const lookup = useNetworkNames(network);
@@ -250,7 +303,7 @@ export default function BrowserWalletNetworkView({
       </p>
       {showNames && (
         <div
-          className="tw-min-h-24 tw-rounded-lg tw-bg-iron-900 tw-p-3 tw-text-sm"
+          className="tw-min-h-32 tw-rounded-lg tw-bg-iron-900 tw-p-3 tw-text-sm"
           aria-busy={!lookup.settled}
         >
           <p className="tw-m-0 tw-text-iron-400">
@@ -268,7 +321,7 @@ export default function BrowserWalletNetworkView({
           )}
           <ul className="tw-m-0 tw-mt-2 tw-flex tw-list-none tw-flex-col tw-gap-1 tw-p-0 tw-text-iron-100 [overflow-wrap:anywhere]">
             {names.map((line) => (
-              <li key={line}>{line}</li>
+              <li key={line.key}>{line.node}</li>
             ))}
           </ul>
         </div>
@@ -327,14 +380,11 @@ export default function BrowserWalletNetworkView({
           <GrantKey locale={locale} value={network.summary["key"] ?? ""} />
         </div>
       )}
-      {feeCurrencyOther && (
-        <p
-          role="alert"
-          className="tw-border-red-500 tw-text-red-100 tw-m-0 tw-rounded-lg tw-border tw-border-solid tw-p-3"
-        >
-          {t(locale, "browserConnector.network.feeCurrencyOther")}
-        </p>
-      )}
+      <FeeCurrencyNotice
+        locale={locale}
+        state={network.maxFee === null ? "same" : feeCurrency}
+        onRetry={onRetryFeeCurrency}
+      />
       <details className="tw-rounded-lg tw-bg-iron-900 tw-p-3">
         <summary className="tw-cursor-pointer tw-font-semibold focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400">
           {t(locale, "browserConnector.wallet.details")}
