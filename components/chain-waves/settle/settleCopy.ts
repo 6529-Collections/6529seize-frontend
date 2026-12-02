@@ -38,6 +38,10 @@ export const ALREADY_SETTLED = "Already settled";
 export const alreadyPaidLine = (fee: string): string =>
   `Already settled; this request still paid its fee of ${fee} $fake6529.`;
 
+/** The same, when the node didn't say what it charged. */
+export const ALREADY_CHARGED =
+  "Already settled; this request still paid its fee.";
+
 export const SETTLED = "Settled.";
 
 export const lowBalanceLine = (fee: string): string =>
@@ -53,7 +57,10 @@ export const NOT_LOADED = "This part of the page didn't load. Try again.";
 export const PANEL_NOT_LOADED =
   "This part of the page didn't load. Reload the page to try again.";
 
-/** A due result's heading where a wave shows several: its decision. */
+/**
+ * A due result's heading on a wave's results, when 6529.io has no name for
+ * its competition: the decision's number on the 6529 Network.
+ */
 export const decisionLabel = (
   decisionNumber: number | null,
   decisionId: string

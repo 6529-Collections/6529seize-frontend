@@ -6,11 +6,15 @@ import type { Hex } from "viem";
 import { WagmiContext } from "wagmi";
 import { getAccount } from "wagmi/actions";
 import { useSeizeConnectContext } from "@/components/auth/SeizeConnectContext";
-import { formatFake6529 } from "@/components/chain-identity/chainAmount";
+import {
+  fake6529Input,
+  formatFake6529,
+} from "@/components/chain-identity/chainAmount";
 import { chainRefusalName } from "@/components/chain-identity/chainErrorMessage";
 import { chainWavesErrorMessage } from "@/components/chain-waves/chainWavesErrorMessage";
 import { QueryKey } from "@/components/react-query-wrapper/query-keys";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { formatDecimalString } from "@/i18n/format";
 import type { SupportedLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/chain-identity";
@@ -25,6 +29,7 @@ import {
 import { invalidateCompetitionWave } from "@/services/api/competitions-api";
 import { loadSettleFlow } from "./loadSettleFlow";
 import {
+  ALREADY_CHARGED,
   ALREADY_SETTLED,
   alreadyPaidLine,
   CONNECT_WALLET,
@@ -70,7 +75,9 @@ type Stage = "idle" | "loading" | SettleStage;
 interface Outcome {
   readonly kind: "already" | "sent";
   readonly occurrence: number;
-  /** What a request a block took after the count closed was charged. */
+  /** Whether a block took the request after the count closed, and charged it. */
+  readonly charged?: boolean | undefined;
+  /** What it was charged, when the node said. */
   readonly feePaid?: string | undefined;
 }
 
@@ -120,10 +127,23 @@ function waitReason(
     : FEE_UNKNOWN;
 }
 
+/** "Already settled", saying a charge whenever a block charged the request. */
+function alreadyLine(locale: SupportedLocale, outcome: Outcome): string {
+  if (outcome.charged !== true) {
+    return ALREADY_SETTLED;
+  }
+  // What was paid, exactly: never rounded up past the charge.
+  return outcome.feePaid === undefined
+    ? ALREADY_CHARGED
+    : alreadyPaidLine(
+        formatDecimalString(locale, fake6529Input(BigInt(outcome.feePaid)))
+      );
+}
+
 /**
  * What the last settle ended with, while it still says something: "Already
- * settled" stays (with the fee a block still charged), and a request that
- * went in says so once the result it counted is no longer the one due.
+ * settled" stays (with what a block still charged), and a request that went
+ * in says so once the result it counted is no longer the one due.
  */
 function outcomeLine(
   locale: SupportedLocale,
@@ -132,9 +152,7 @@ function outcomeLine(
   occurrence: number
 ): string | null {
   if (outcome?.kind === "already") {
-    return outcome.feePaid === undefined
-      ? ALREADY_SETTLED
-      : alreadyPaidLine(formatFake6529(locale, BigInt(outcome.feePaid), true));
+    return alreadyLine(locale, outcome);
   }
   return outcome !== null && (!due || occurrence !== outcome.occurrence)
     ? SETTLED
@@ -304,6 +322,9 @@ export default function SettleResultPanel({
         setOutcome({
           kind: "already",
           occurrence: row.occurrence,
+          // A block's refusal: it ran the request and charged it.
+          charged:
+            error instanceof ChainOperationError && error.reason === "failed",
           feePaid: amountOn(error, "feePaid"),
         });
         refreshResults();

@@ -386,9 +386,9 @@ describe("settleResult", () => {
   });
 
   it.each(["RESULT_NOT_DUE", "DECISION_NOT_OPEN"])(
-    "passes on %s from a block with the fee the request paid",
+    "passes on %s from a block with the fee the request paid, read once",
     async (name) => {
-      getTxMock.mockResolvedValue({
+      getTxMock.mockResolvedValueOnce({
         status: "failed",
         result: { code: "0x261b", name, detail: 0, feePaid: "1500000000000000" },
       });
@@ -400,13 +400,29 @@ describe("settleResult", () => {
         resultName: name,
         values: { feePaid: "1500000000000000" },
       });
+      // The fee came with the block's answer: no second read for it.
+      expect(getTxMock).toHaveBeenCalledTimes(1);
       // The nonce lane is free again: the request was in a block.
-      getTxMock.mockResolvedValue({ status: "final" });
       await expect(
         settleResult(config, wallet, { decisionId: LANE_6, occurrence: 3 })
       ).resolves.toBeUndefined();
     }
   );
+
+  it("passes on a block's refusal as charged when the node doesn't say the fee", async () => {
+    getTxMock.mockResolvedValueOnce({
+      status: "failed",
+      result: { code: "0x261b", name: "RESULT_NOT_DUE", detail: 0 },
+    });
+    await expect(
+      settleResult(config, nextWallet(), { decisionId: LANE_6, occurrence: 3 })
+    ).rejects.toMatchObject({
+      reason: "failed",
+      resultName: "RESULT_NOT_DUE",
+      values: {},
+    });
+    expect(getTxMock).toHaveBeenCalledTimes(1);
+  });
 
   it("keeps one settle in flight per wallet and nonce lane", async () => {
     const wallet = nextWallet();

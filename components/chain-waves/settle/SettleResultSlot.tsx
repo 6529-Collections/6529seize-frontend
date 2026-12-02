@@ -2,6 +2,8 @@
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { lazy, Suspense } from "react";
+import type { ApiCompetitionPage } from "@/generated/models/ApiCompetitionPage";
+import { useCompetitionList } from "@/hooks/competitions/useCompetitionQueries";
 import { apiChainId } from "@/lib/chain-waves/entryGateway";
 import { chainIdOf, LegacyObjectKind } from "@/lib/chain-waves/ids";
 import {
@@ -75,6 +77,31 @@ function scopeOf({ wave, competition }: SettleResultSlotProps): SettleScope | nu
 const keyOf = (item: DueSettlement): string =>
   item.row.decisionId.toLowerCase();
 
+/**
+ * The names 6529.io gives the wave's competitions, by their decisions' chain
+ * ids, from the competition lists the wave page already loaded. Nothing is
+ * fetched for them here.
+ */
+function useCompetitionNames(waveId: string): ReadonlyMap<string, string> {
+  const active = useCompetitionList(waveId, "active", false);
+  const all = useCompetitionList(waveId, "all", false);
+  const names = new Map<string, string>();
+  const pages: readonly ApiCompetitionPage[] = [
+    ...(active.data?.pages ?? []),
+    ...(all.data?.pages ?? []),
+  ];
+  for (const competition of pages.flatMap((page) => page.data)) {
+    const decisionId =
+      apiChainId(competition) ??
+      chainIdOf(competition.id, LegacyObjectKind.DECISION);
+    const title = competition.title.trim();
+    if (decisionId !== null && title !== "") {
+      names.set(decisionId.toLowerCase(), title);
+    }
+  }
+  return names;
+}
+
 /** The results due now, and every one found due while this check ran. */
 interface DueRows {
   readonly due: readonly DueSettlement[];
@@ -96,6 +123,7 @@ function DueResults({
   readonly compact: boolean;
 }) {
   const client = useQueryClient();
+  const names = useCompetitionNames(waveId);
   const queryKey = ["chain-settle", "due", scope];
   const query = useQuery({
     queryKey,
@@ -135,7 +163,8 @@ function DueResults({
             compact={compact}
             label={
               scope.decisionId === null
-                ? decisionLabel(item.decisionNumber, item.row.decisionId)
+                ? (names.get(keyOf(item)) ??
+                  decisionLabel(item.decisionNumber, item.row.decisionId))
                 : null
             }
             onRefresh={() => void refetch()}

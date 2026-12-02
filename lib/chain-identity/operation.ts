@@ -317,10 +317,14 @@ export async function awaitFinal(
     }
     if (status?.status === "failed") {
       const name = status.result?.name ?? "an unknown reason";
+      // A block ran the change and charged it: what it paid, when the
+      // node says.
+      const feePaid = status.result?.feePaid;
       throw new ChainOperationError(
         "failed",
         `The 6529 Network refused this change: ${name}.`,
-        status.result?.name ?? null
+        status.result?.name ?? null,
+        feePaid === undefined ? {} : { feePaid }
       );
     }
     if (

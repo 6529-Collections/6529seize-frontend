@@ -19,6 +19,14 @@ import {
 jest.mock("@/components/chain-waves/settle/loadSettlePanel", () => ({
   loadSettlePanel: jest.fn(),
 }));
+let mockCompetitionPages: readonly { readonly data: readonly unknown[] }[] = [];
+const mockListFilters: string[] = [];
+jest.mock("@/hooks/competitions/useCompetitionQueries", () => ({
+  useCompetitionList: (_waveId: string, filter: string, enabled: boolean) => {
+    mockListFilters.push(`${filter}:${String(enabled)}`);
+    return { data: { pages: filter === "active" ? mockCompetitionPages : [] } };
+  },
+}));
 jest.mock("@/lib/chain-waves/settlement", () => ({
   ...jest.requireActual("@/lib/chain-waves/settlement"),
   dueSettlements: jest.fn(),
@@ -80,6 +88,8 @@ const renderSlot = (ui: ReactNode) => {
 
 beforeEach(() => {
   jest.clearAllMocks();
+  mockCompetitionPages = [];
+  mockListFilters.length = 0;
   loadPanel.mockResolvedValue({ default: FakePanel });
 });
 
@@ -189,4 +199,30 @@ it("reads at most once a minute, and focus doesn't read sooner", async () => {
   });
   expect(due).toHaveBeenCalledTimes(1);
   focusManager.setFocused(undefined);
+});
+
+it("names a due result by its competition where 6529.io has it, from the lists the page loaded", async () => {
+  const imported = legacyObjectId(COMPETITION_UUID, 0x0601);
+  mockCompetitionPages = [
+    {
+      data: [
+        { id: COMPETITION_UUID, title: "  Main Stage  ", chain_id: null },
+        { id: "native", title: "Open Call", chain_id: OTHER_DECISION },
+      ],
+    },
+  ];
+  due.mockResolvedValue([
+    item(imported),
+    item(OTHER_DECISION, null),
+    item(DECISION, 7),
+  ]);
+  renderSlot(<SettleResultSlot wave={{ id: WAVE_UUID }} />);
+  expect(
+    await screen.findByText(`Main Stage: ${imported} due`)
+  ).toBeInTheDocument();
+  expect(screen.getByText(`Open Call: ${OTHER_DECISION} due`)).toBeInTheDocument();
+  // No name on 6529.io: the decision's number.
+  expect(screen.getByText(`Decision 7: ${DECISION} due`)).toBeInTheDocument();
+  // The lists are read as the page has them; nothing is fetched for names.
+  expect(new Set(mockListFilters)).toEqual(new Set(["active:false", "all:false"]));
 });

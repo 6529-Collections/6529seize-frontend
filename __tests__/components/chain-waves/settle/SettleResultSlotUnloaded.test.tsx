@@ -8,6 +8,9 @@ import { dueSettlements } from "@/lib/chain-waves/settlement";
 jest.mock("@/components/chain-waves/settle/loadSettlePanel", () => ({
   loadSettlePanel: jest.fn(),
 }));
+jest.mock("@/hooks/competitions/useCompetitionQueries", () => ({
+  useCompetitionList: () => ({ data: undefined }),
+}));
 jest.mock("@/lib/chain-waves/settlement", () => ({
   ...jest.requireActual("@/lib/chain-waves/settlement"),
   dueSettlements: jest.fn(),

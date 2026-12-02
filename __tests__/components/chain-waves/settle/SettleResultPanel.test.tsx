@@ -5,6 +5,7 @@ import type { Hex } from "viem";
 import { WagmiContext } from "wagmi";
 import { loadSettleFlow } from "@/components/chain-waves/settle/loadSettleFlow";
 import SettleResultPanel from "@/components/chain-waves/settle/SettleResultPanel";
+import { ChainGatewayError } from "@/lib/chain-identity/gateway";
 import { ChainOperationError } from "@/lib/chain-identity/operation";
 import type { SettleStage } from "@/lib/chain-waves/settle";
 import {
@@ -250,9 +251,12 @@ it.each(["RESULT_NOT_DUE", "DECISION_NOT_OPEN"])(
   "says already settled, and the fee a block still charged, for %s",
   async (name) => {
     settleResult.mockRejectedValue(
-      new ChainOperationError("failed", "Already settled", name, {
-        feePaid: "1500000000000000",
-      })
+      new ChainOperationError(
+        "failed",
+        `The 6529 Network refused this change: ${name}.`,
+        name,
+        { feePaid: "1500000000000000" }
+      )
     );
     const view = renderPanel();
     await ready();
@@ -270,10 +274,54 @@ it.each(["RESULT_NOT_DUE", "DECISION_NOT_OPEN"])(
   }
 );
 
-it("says plainly already settled when nothing was charged", async () => {
+it("says the fee a block charged exactly, never rounded up", async () => {
   settleResult.mockRejectedValue(
-    new ChainOperationError("rejected", "Already settled", "RESULT_NOT_DUE")
+    new ChainOperationError(
+      "failed",
+      "The 6529 Network refused this change: RESULT_NOT_DUE.",
+      "RESULT_NOT_DUE",
+      { feePaid: "1500000000000001" }
+    )
   );
+  renderPanel();
+  await ready();
+  fireEvent.click(settleButton());
+  expect(
+    await screen.findByText(
+      "Already settled; this request still paid its fee of 0.001500000000000001 $fake6529."
+    )
+  ).toBeInTheDocument();
+  expect(screen.queryByText(/0\.001501/)).not.toBeInTheDocument();
+});
+
+it("still says a block charged the request when the node didn't say how much", async () => {
+  settleResult.mockRejectedValue(
+    new ChainOperationError(
+      "failed",
+      "The 6529 Network refused this change: DECISION_NOT_OPEN.",
+      "DECISION_NOT_OPEN"
+    )
+  );
+  renderPanel();
+  await ready();
+  fireEvent.click(settleButton());
+  expect(
+    await screen.findByText("Already settled; this request still paid its fee.")
+  ).toBeInTheDocument();
+  expect(screen.queryByText("Already settled")).not.toBeInTheDocument();
+});
+
+it.each([
+  [
+    "found before drafting",
+    new ChainOperationError("rejected", "Already settled", "RESULT_NOT_DUE"),
+  ],
+  [
+    "refused at admission",
+    new ChainGatewayError(422, "inadmissible", "0x261B RESULT_NOT_DUE, detail 2"),
+  ],
+])("says plainly already settled when nothing was charged: %s", async (_case, failure) => {
+  settleResult.mockRejectedValue(failure);
   renderPanel();
   await ready();
   fireEvent.click(settleButton());

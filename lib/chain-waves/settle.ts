@@ -210,12 +210,12 @@ export async function estimateSettleFee(
   return { fee: feeOf(draft), plan };
 }
 
-/** The result is no longer due: someone settled it first. */
+/**
+ * The result is no longer due, found before anything was drafted: someone
+ * settled it first, and nothing was charged.
+ */
 const alreadySettled = () =>
   new ChainOperationError("rejected", "Already settled", "RESULT_NOT_DUE");
-
-/** The chain's names for a request that came after the count closed. */
-const NOT_DUE_NAMES = new Set(["RESULT_NOT_DUE", "DECISION_NOT_OPEN"]);
 
 /**
  * Throws, before anything is signed, when the wallet holds less than the
@@ -326,33 +326,6 @@ const outOfFlight = (error: unknown): boolean =>
     error.status !== 408 &&
     error.status !== 429);
 
-/**
- * A block's refusal because the count had closed, with the fee the request
- * paid when the chain says it (`feePaid`); other errors as they are.
- */
-async function withFeePaid(
-  failure: unknown,
-  txId: Hex,
-  signal?: AbortSignal
-): Promise<unknown> {
-  if (
-    !(failure instanceof ChainOperationError) ||
-    failure.reason !== "failed" ||
-    failure.resultName === null ||
-    !NOT_DUE_NAMES.has(failure.resultName)
-  ) {
-    return failure;
-  }
-  const status = await chainGateway.getTx(txId, signal).catch(() => null);
-  const feePaid = status?.result?.feePaid;
-  return new ChainOperationError(
-    "failed",
-    "Already settled",
-    failure.resultName,
-    feePaid !== undefined && DECIMAL.test(feePaid) ? { feePaid } : {}
-  );
-}
-
 /** Where a settle is: the wallet's prompt is open, or it was sent. */
 export type SettleStage = "wallet" | "sending";
 
@@ -387,10 +360,12 @@ async function signedSettle(
 
 /**
  * Settles the decision's due result at `occurrence`, or the next part of
- * it, and waits until the request is final. Throws "Already settled" when
- * the result is no longer due (with `feePaid` when a block took the
- * request and charged it), and refuses a second settle from the wallet on
- * a nonce lane whose request may still be in flight.
+ * it, and waits until the request is final. When the result is no longer
+ * due it throws "Already settled" before drafting, with nothing charged;
+ * a block's own refusal (RESULT_NOT_DUE, DECISION_NOT_OPEN) comes as the
+ * chain gave it, charged, with the fee it paid (`feePaid`) when the node
+ * says. Refuses a second settle from the wallet on a nonce lane whose
+ * request may still be in flight.
  */
 export async function settleResult(
   config: Config,
@@ -424,7 +399,7 @@ export async function settleResult(
     if (outOfFlight(error)) {
       release(key, hold);
     }
-    throw await withFeePaid(error, signed.draft.txId, signal);
+    throw error;
   }
   release(key, hold);
 }
