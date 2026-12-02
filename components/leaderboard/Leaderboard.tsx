@@ -2,11 +2,12 @@
 
 import { apiUrl } from "@/services/api/api-endpoints";
 import { NETWORK_PAGE_TITLE_CLASSES } from "@/components/network/networkPageLayoutClasses";
-import type { DBResponse } from "@/entities/IDBResponse";
 import type { MemeSeason, MemeSeasonResponse } from "@/entities/ISeason";
-import type { GlobalTDHHistory, TDHCalc } from "@/entities/ITDH";
+import type { TDHCalc } from "@/entities/ITDH";
 import type { ApiBlocksPage } from "@/generated/models/ApiBlocksPage";
 import { ApiConsolidatedTdhView } from "@/generated/models/ApiConsolidatedTdhView";
+import type { ApiGlobalTdhHistory } from "@/generated/models/ApiGlobalTdhHistory";
+import type { ApiGlobalTdhHistoryPage } from "@/generated/models/ApiGlobalTdhHistoryPage";
 import { numberWithCommas } from "@/helpers/Helpers";
 import { fetchUrl } from "@/services/6529api";
 import { commonApiFetch } from "@/services/api/common-api";
@@ -63,7 +64,7 @@ const NETWORK_META_LABEL_CLASS_NAME =
   "tw-text-[11px] tw-font-semibold tw-uppercase tw-tracking-wider tw-text-iron-500";
 
 function getSelectedNetworkTdh(
-  globalTdhHistory: GlobalTDHHistory | undefined,
+  globalTdhHistory: ApiGlobalTdhHistory | undefined,
   isUnboostedTdhView: boolean
 ) {
   if (!globalTdhHistory) {
@@ -78,7 +79,7 @@ function getSelectedNetworkTdh(
 }
 
 function getSelectedNetworkTdhChange(
-  globalTdhHistory: GlobalTDHHistory | undefined,
+  globalTdhHistory: ApiGlobalTdhHistory | undefined,
   isUnboostedTdhView: boolean
 ) {
   if (!globalTdhHistory) {
@@ -114,7 +115,7 @@ export default function Leaderboard(
   const [showSearchModal, setShowSearchModal] = useState(false);
   const [searchWallets, setSearchWallets] = useState<string[]>([]);
 
-  const [globalTdhHistory, setGlobalTdhHistory] = useState<GlobalTDHHistory>();
+  const [globalTdhHistory, setGlobalTdhHistory] = useState<ApiGlobalTdhHistory>();
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const isUnboostedTdhView = props.tdhView === ApiConsolidatedTdhView.Unboosted;
   const selectedNetworkTdh = getSelectedNetworkTdh(
@@ -179,11 +180,10 @@ export default function Leaderboard(
   }, []);
 
   useEffect(() => {
-    const url = apiUrl(`/api/tdh_global_history?page_size=${1}`);
-    fetchUrl(url)
-      .then((response: DBResponse) => {
-        const tdhH = response.data[0];
-        setGlobalTdhHistory(tdhH);
+    const url = apiUrl("/api/tdh_global_history?page_size=1");
+    fetchUrl<ApiGlobalTdhHistoryPage>(url)
+      .then((response) => {
+        setGlobalTdhHistory(response.data[0]);
       })
       .catch((error) => {
         console.error("Failed to fetch global TDH history", error);
