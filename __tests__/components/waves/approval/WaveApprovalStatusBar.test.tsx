@@ -33,6 +33,12 @@ jest.mock("@/components/mobile-wrapper-dialog/MobileWrapperDialog", () => ({
     ) : null,
 }));
 
+const getApprovalRulesButton = () =>
+  within(screen.getByRole("group", { name: "Approval status" })).getByRole(
+    "button",
+    { name: "Approval rules" }
+  );
+
 const useDeviceInfoMock = useDeviceInfo as jest.MockedFunction<
   typeof useDeviceInfo
 >;
@@ -282,11 +288,9 @@ describe("WaveApprovalStatusBar", () => {
     expect(screen.getByText("10 TDH + XTDH")).toBeInTheDocument();
     expect(screen.getByText("10 TDH + XTDH")).not.toHaveClass("tw-text-sm");
     expect(
-      within(statusGroup).queryByRole("button", { name: "Approval rules" })
-    ).not.toBeInTheDocument();
-    const approvalRulesButton = screen.getByRole("button", {
-      name: "Approval rules",
-    });
+      within(statusGroup).getByRole("button", { name: "Approval rules" })
+    ).toBeInTheDocument();
+    const approvalRulesButton = getApprovalRulesButton();
     expect(approvalRulesButton).toBeInTheDocument();
     expect(approvalRulesButton).not.toHaveAttribute("aria-haspopup");
     expect(approvalRulesButton).not.toHaveAttribute("aria-expanded");
@@ -312,7 +316,7 @@ describe("WaveApprovalStatusBar", () => {
       />
     );
 
-    fireEvent.click(screen.getByRole("button", { name: "Approval rules" }));
+    fireEvent.click(getApprovalRulesButton());
 
     const dialog = screen.getByRole("dialog", { name: "Approval rules" });
     expect(dialog).toBeInTheDocument();
@@ -349,9 +353,7 @@ describe("WaveApprovalStatusBar", () => {
       />
     );
 
-    const approvalRulesButton = screen.getByRole("button", {
-      name: "Approval rules",
-    });
+    const approvalRulesButton = getApprovalRulesButton();
     expect(approvalRulesButton).not.toHaveAttribute("aria-haspopup");
     expect(approvalRulesButton).not.toHaveAttribute("aria-expanded");
     expect(approvalRulesButton).not.toHaveAttribute("aria-controls");
@@ -377,7 +379,7 @@ describe("WaveApprovalStatusBar", () => {
       />
     );
 
-    fireEvent.click(screen.getByRole("button", { name: "Approval rules" }));
+    fireEvent.click(getApprovalRulesButton());
 
     const dialog = screen.getByRole("dialog", { name: "Approval rules" });
     expect(
@@ -410,7 +412,7 @@ describe("WaveApprovalStatusBar", () => {
       />
     );
 
-    fireEvent.click(screen.getByRole("button", { name: "Approval rules" }));
+    fireEvent.click(getApprovalRulesButton());
 
     expect(
       screen.getByText(
@@ -439,7 +441,7 @@ describe("WaveApprovalStatusBar", () => {
       />
     );
 
-    fireEvent.click(screen.getByRole("button", { name: "Approval rules" }));
+    fireEvent.click(getApprovalRulesButton());
 
     const dialog = screen.getByRole("dialog", { name: "Approval rules" });
     expect(
@@ -466,9 +468,7 @@ describe("WaveApprovalStatusBar", () => {
       />
     );
 
-    const approvalRulesButton = screen.getByRole("button", {
-      name: "Approval rules",
-    });
+    const approvalRulesButton = getApprovalRulesButton();
     expect(approvalRulesButton).toHaveAttribute("aria-haspopup", "dialog");
     expect(approvalRulesButton).toHaveAttribute("aria-expanded", "false");
     expect(approvalRulesButton).not.toHaveAttribute("aria-controls");

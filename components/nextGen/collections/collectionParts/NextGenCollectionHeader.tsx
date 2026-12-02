@@ -5,7 +5,8 @@ import DotLoader from "@/components/dotLoader/DotLoader";
 import ButtonLink from "@/components/utils/button/ButtonLink";
 import { NEXTGEN_CHAIN_ID } from "@/components/nextGen/nextgen_contracts";
 import type { CollectionWithMerkle } from "@/components/nextGen/nextgen_entities";
-import { AllowlistType, Status } from "@/components/nextGen/nextgen_entities";
+import { Status } from "@/components/nextGen/nextgen_entities";
+import { ApiNextgenMerkleRootAlTypeEnum } from "@/generated/models/ApiNextgenMerkleRoot";
 import {
   formatNameForUrl,
   getBlurCollectionLink,
@@ -129,7 +130,7 @@ export function NextGenCountdown(props: Readonly<CountdownProps>) {
 
   function getButtonLabel() {
     if (collectionLoaded) {
-      if (collection && collection.al_type === AllowlistType.EXTERNAL_BURN) {
+      if (collection?.al_type === ApiNextgenMerkleRootAlTypeEnum.ExternalBurn) {
         return "BURN TO MINT";
       }
       return "MINT";

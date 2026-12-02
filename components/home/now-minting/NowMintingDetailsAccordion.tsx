@@ -1,7 +1,7 @@
 "use client";
 
 import { ChevronRightIcon } from "@heroicons/react/24/outline";
-import { printMintDate } from "@/helpers/Helpers";
+import { formatMintDate } from "@/helpers/mint-date.helpers";
 import MemePageMainStageSubmissionLink from "@/components/the-memes/MemePageMainStageSubmissionLink";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
@@ -11,11 +11,11 @@ import styles from "./NowMintingDetailsAccordion.module.css";
 
 interface NowMintingDetailsAccordionProps {
   readonly nftId: number;
-  readonly mintDate: Date | undefined;
+  readonly mintDate: string | undefined;
   readonly fileType?: string | null | undefined;
   readonly dimensions?: string | null | undefined;
   readonly collection: string;
-  readonly season: number;
+  readonly season: number | null;
 }
 
 export default function NowMintingDetailsAccordion({
@@ -30,7 +30,7 @@ export default function NowMintingDetailsAccordion({
   const details = [
     {
       label: t(locale, "home.nowMinting.editionDetails.mintDate"),
-      value: printMintDate(mintDate, locale),
+      value: formatMintDate(locale, mintDate),
     },
     ...(fileType
       ? [
@@ -52,10 +52,14 @@ export default function NowMintingDetailsAccordion({
       label: t(locale, "home.nowMinting.editionDetails.collection"),
       value: collection,
     },
-    {
-      label: t(locale, "home.nowMinting.editionDetails.season"),
-      value: `SZN${season}`,
-    },
+    ...(typeof season === "number"
+      ? [
+          {
+            label: t(locale, "home.nowMinting.editionDetails.season"),
+            value: `SZN${season}`,
+          },
+        ]
+      : []),
   ];
 
   return (

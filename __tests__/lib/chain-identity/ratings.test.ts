@@ -88,8 +88,9 @@ beforeEach(() => {
   });
 });
 
-const rate = (value = 120n) =>
+const rate = (value = 120n, ruleVersion: number | null = 6) =>
   writeChainRating(config, WALLET, {
+    ruleVersion,
     matter: "REP",
     target: { handle: "rated_one", wallets: [] },
     category: "Art",
@@ -176,6 +177,7 @@ it("asks the wallet, saying the fee first, when it is above the key's cap", asyn
   (walletSigner as jest.Mock).mockReturnValue({ keyType: 1, sign: walletSign });
   const onWalletFee = jest.fn();
   await writeChainRating(config, WALLET, {
+    ruleVersion: 6,
     matter: "REP",
     target: { handle: "rated_one", wallets: [] },
     category: "Art",
@@ -194,7 +196,9 @@ it("asks the wallet, saying the fee first, when it is above the key's cap", asyn
     walletSign.mock.invocationCallOrder[0]!
   );
   expect(submitAndAwait).toHaveBeenCalledWith(
-    expect.objectContaining({ fee: expect.objectContaining({ maxFee: "100" }) }),
+    expect.objectContaining({
+      fee: expect.objectContaining({ maxFee: "100" }),
+    }),
     [{ role: 0, keyType: 1, sig: "0x5167" }],
     undefined
   );
@@ -234,6 +238,7 @@ it("finds the target by its wallets when it has no handle on the chain", async (
       : { principalId: TARGET }
   );
   await writeChainRating(config, WALLET, {
+    ruleVersion: 6,
     matter: "NIC",
     target: {
       handle: "gone",
@@ -285,6 +290,7 @@ it("doesn't rate the holder of a handle that left the profile's wallets", async 
         : null
   );
   await writeChainRating(config, WALLET, {
+    ruleVersion: 6,
     matter: "NIC",
     target: { handle: "moved_on", wallets: [PROFILE_WALLET] },
     category: null,
@@ -315,8 +321,57 @@ it("signs and sends once the identity covers the fee", async () => {
   await rate();
   expect(sign).toHaveBeenCalled();
   expect(submitAndAwait).toHaveBeenCalledWith(
-    expect.objectContaining({ fee: expect.objectContaining({ maxFee: "100" }) }),
+    expect.objectContaining({
+      fee: expect.objectContaining({ maxFee: "100" }),
+    }),
     [{ role: 0, keyType: 1, sig: "0x5151" }],
     undefined
   );
+});
+
+describe("once identities hold no money", () => {
+  const walletPays = {
+    kind: "wallet",
+    account: "0x00000000000000000000000000000000000000aa",
+  };
+
+  it("signs and sends when the identity is empty and the draft says the wallet pays", async () => {
+    const sign = jest.fn(async () => "0x5151");
+    (usableSessionKey as jest.Mock).mockResolvedValue(null);
+    (walletSigner as jest.Mock).mockReturnValue({ keyType: 1, sign });
+    (readIdentityBalance as jest.Mock).mockResolvedValue(0n);
+    (draftOperation as jest.Mock).mockImplementation(async () => ({
+      ...mockRatingDraft("100"),
+      feePayer: walletPays,
+    }));
+    await rate(120n, 7);
+    expect(sign).toHaveBeenCalled();
+    expect(submitAndAwait).toHaveBeenCalled();
+    expect(readIdentityBalance).not.toHaveBeenCalled();
+  });
+
+  it("refuses before signing when the draft says nothing can pay", async () => {
+    const sign = jest.fn();
+    (usableSessionKey as jest.Mock).mockResolvedValue(null);
+    (walletSigner as jest.Mock).mockReturnValue({ keyType: 1, sign });
+    (draftOperation as jest.Mock).mockImplementation(async () => ({
+      ...mockRatingDraft("100"),
+      feePayer: null,
+    }));
+    await expect(rate(120n, 7)).rejects.toMatchObject({
+      resultName: "FEE_UNCOVERED",
+      message: "Not enough $fake6529 to pay the fee.",
+    });
+    expect(sign).not.toHaveBeenCalled();
+  });
+
+  it("leaves the fee to the chain while the rule version is unknown", async () => {
+    const sign = jest.fn(async () => "0x5151");
+    (usableSessionKey as jest.Mock).mockResolvedValue(null);
+    (walletSigner as jest.Mock).mockReturnValue({ keyType: 1, sign });
+    (readIdentityBalance as jest.Mock).mockResolvedValue(0n);
+    await rate(120n, null);
+    expect(sign).toHaveBeenCalled();
+    expect(readIdentityBalance).not.toHaveBeenCalled();
+  });
 });

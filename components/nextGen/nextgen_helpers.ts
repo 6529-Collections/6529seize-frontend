@@ -24,10 +24,10 @@ import type {
   MintingDetails,
   PhaseTimes,
   ProofResponse,
-  ProofResponseBurn,
   TokensPerAddress,
 } from "./nextgen_entities";
 import { Status } from "./nextgen_entities";
+import type { ApiNextgenBurnProofResponse } from "@/generated/models/ApiNextgenBurnProofResponse";
 
 interface Crumb {
   display: string;
@@ -504,7 +504,7 @@ export function useMintSharedState() {
   const [fetchingMintCounts, setFetchingMintCounts] = useState(false);
   const [proofResponse, setProofResponse] = useState<ProofResponse[]>([]);
   const [burnProofResponse, setBurnProofResponse] =
-    useState<ProofResponseBurn>();
+    useState<ApiNextgenBurnProofResponse>();
   const [mintForAddress, setMintForAddress] = useState<string>(
     account.isConnected ? (account.address as string) : ""
   );

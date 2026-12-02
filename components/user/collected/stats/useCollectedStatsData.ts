@@ -1,5 +1,5 @@
 import type { OwnerBalance, OwnerBalanceMemes } from "@/entities/IBalances";
-import type { MemeSeason } from "@/entities/ISeason";
+import type { MemeSeason, MemeSeasonResponse } from "@/entities/ISeason";
 import type { ConsolidatedTDH, TDH } from "@/entities/ITDH";
 import type { ApiCollectedStats } from "@/generated/models/ApiCollectedStats";
 import { commonApiFetch } from "@/services/api/common-api";
@@ -176,7 +176,7 @@ export function useCollectedStatsData({
     retry: false,
     staleTime: Infinity,
     queryFn: ({ signal }) =>
-      fetchStatsQuery<MemeSeason[]>({
+      fetchStatsQuery<MemeSeasonResponse[]>({
         endpoint: "new_memes_seasons",
         fallback: [],
         signal,

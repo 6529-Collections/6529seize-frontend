@@ -6,9 +6,12 @@ import {
 } from "@/constants/constants";
 import type { AcceptActionRequestActionEnum } from "@/generated/models/AcceptActionRequest";
 import type { ApiCicStatement } from "@/generated/models/ApiCicStatement";
+import type { ApiCollectedCard } from "@/generated/models/ApiCollectedCard";
 import type { ApiCreateProfileCicStatement } from "@/generated/models/ApiCreateProfileCicStatement";
 import { ApiProfileClassification } from "@/generated/models/ApiProfileClassification";
 import type { ApiProfileProxyActionType } from "@/generated/models/ApiProfileProxyActionType";
+import type { ApiProfileReceivedRepRatesState } from "@/generated/models/ApiProfileReceivedRepRatesState";
+import type { ApiProfileRepRatingStats } from "@/generated/models/ApiProfileRepRatingStats";
 import type { STATEMENT_GROUP } from "@/helpers/Types";
 import type { RateMatter } from "@/types/enums";
 import { ContractType, ProfileActivityLogType } from "@/types/enums";
@@ -52,10 +55,7 @@ export const CIC_TO_TEXT: Record<CICType, string> = {
   [CICType.HIGHLY_ACCURATE]: "Highly Accurate",
 };
 
-export interface ApiProfileRaterCicState {
-  readonly cic_rating_by_rater: number | null;
-  readonly cic_ratings_left_to_give_by_rater: number | null;
-}
+export type { ApiProfileRaterCicState } from "@/generated/models/ApiProfileRaterCicState";
 
 export interface CicStatement extends Omit<
   ApiCicStatement,
@@ -311,20 +311,9 @@ export interface CommunityMemberMinimal {
   readonly pfp: string | null;
 }
 
-export interface RatingStats {
-  readonly category: string;
-  readonly rating: number;
-  readonly contributor_count: number;
-  readonly rater_contribution: number;
-}
+export type RatingStats = Readonly<ApiProfileRepRatingStats>;
 
-export interface ApiProfileRepRatesState {
-  readonly total_rep_rating: number;
-  readonly total_rep_rating_by_rater: number | null;
-  readonly rep_rates_left_for_rater: number | null;
-  readonly number_of_raters: number;
-  readonly rating_stats: RatingStats[];
-}
+export type ApiProfileRepRatesState = Readonly<ApiProfileReceivedRepRatesState>;
 
 interface RatingWithProfileInfo {
   handle: string;
@@ -396,16 +385,9 @@ export enum CollectionSort {
   XTDH_DAY = "XTDH_DAY",
 }
 
-export interface CollectedCard {
+export type CollectedCard = Readonly<Omit<ApiCollectedCard, "collection">> & {
   readonly collection: CollectedCollectionType;
-  readonly token_id: number;
-  readonly token_name: string;
-  readonly img: string;
-  readonly tdh: number | null;
-  readonly rank: number | null;
-  readonly seized_count: number | null;
-  readonly szn: number | null;
-}
+};
 
 export enum ProfileConnectedStatus {
   NOT_CONNECTED = "NOT_CONNECTED",

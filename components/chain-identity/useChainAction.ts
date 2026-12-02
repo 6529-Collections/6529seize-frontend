@@ -2,6 +2,10 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Hex } from "viem";
+import {
+  draftFeePayer,
+  type ChainDraftPayer,
+} from "@/lib/chain-identity/feePayer";
 import type { ChainDraft } from "@/lib/chain-identity/gateway";
 import {
   submitAndAwait,
@@ -18,6 +22,8 @@ export type ChainActionState =
       readonly kind: "confirm";
       readonly maxFee: bigint;
       readonly payer: ChainFeePayer;
+      /** Who the draft says pays, when the gateway says. */
+      readonly draftPayer: ChainDraftPayer | null;
       readonly keyType: 1 | 2;
     }
   | { readonly kind: "signingDocument" }
@@ -96,6 +102,7 @@ export function useChainAction(onDone?: () => void) {
           kind: "confirm",
           maxFee: BigInt(action.draft.fee.maxFee),
           payer: action.payer,
+          draftPayer: draftFeePayer(action.draft),
           keyType: action.signer.keyType,
         });
       } catch (error) {
