@@ -6,6 +6,7 @@
  * `@/i18n/namespaces/e2ee-backup-setup`.
  */
 export const E2EE_BACKUP_SETUP_MESSAGES = {
+  "e2ee.backup.pill.unfinished": "Didn’t finish",
   "e2ee.backup.status.keepOpen": "Keep 6529 open in this tab until it finishes.",
   "e2ee.backup.counts.chats.one": "{count} chat",
   "e2ee.backup.counts.chats.other": "{count} chats",

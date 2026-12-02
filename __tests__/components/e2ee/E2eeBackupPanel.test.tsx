@@ -325,6 +325,57 @@ describe("E2eeBackupPanel", () => {
     expect(manager.backupNow).not.toHaveBeenCalled();
   });
 
+  it("shows a stopped first upload as unfinished, with Try again on the same backup", async () => {
+    const manager = fakeManager(
+      snapshot({
+        phase: "on",
+        uploading: true,
+        lastBackupAt: null,
+        lastError: "E2EE_RATE_LIMITED",
+        counts: { chats: 3, messages: 40 },
+      })
+    );
+    manager.backupNow.mockImplementationOnce(async () => {
+      manager.set(snapshot({ phase: "on", lastBackupAt: 3000 }));
+      return true;
+    });
+    renderPanel(manager);
+
+    // Not "Backing up": no progress bar and no keep-open note next to the
+    // error, and the pill says it didn't finish.
+    expect(screen.getByText("Didn’t finish")).toBeInTheDocument();
+    expect(screen.getByText("Backup didn’t finish")).toBeInTheDocument();
+    expect(screen.queryByText("Backing up your history…")).toBeNull();
+    expect(screen.queryByRole("progressbar")).toBeNull();
+    expect(
+      screen.queryByText("Keep 6529 open in this tab until it finishes.")
+    ).toBeNull();
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Too many backup requests"
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    await waitFor(() => expect(manager.backupNow).toHaveBeenCalledTimes(1));
+    expect(manager.confirmBackup).not.toHaveBeenCalled();
+    expect(await screen.findByText("On")).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("shows a retry that is running as backing up again", () => {
+    const manager = fakeManager(
+      snapshot({
+        phase: "on",
+        uploading: true,
+        busy: true,
+        lastBackupAt: null,
+        lastError: "E2EE_RATE_LIMITED",
+      })
+    );
+    renderPanel(manager);
+    expect(screen.getByText("Backing up")).toBeInTheDocument();
+    expect(screen.queryByText("Backup didn’t finish")).toBeNull();
+  });
+
   it("shows what the backup holds and the upload's progress", () => {
     const manager = fakeManager(
       snapshot({

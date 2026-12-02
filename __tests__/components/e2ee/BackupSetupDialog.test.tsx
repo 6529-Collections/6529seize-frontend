@@ -282,6 +282,48 @@ describe("BackupSetupDialog", () => {
     ).toHaveTextContent("38 chats, 1,240 messages");
   });
 
+  it("follows an automatic retry that succeeds after Try again failed", async () => {
+    const { manager } = renderDialog();
+    await toCheckStep();
+    fireEvent.change(screen.getByLabelText("Group 4"), {
+      target: { value: "PQRS" },
+    });
+    fireEvent.change(screen.getByLabelText("Group 11"), {
+      target: { value: "JKMN" },
+    });
+    fireEvent.click(button("Turn on backup"));
+    await screen.findByRole("dialog", { name: "Backing up your messages" });
+    manager.fail(new BackupError("E2EE_RATE_LIMITED"));
+    await screen.findByRole("dialog", { name: "Backup didn’t finish" });
+
+    // Try again fails too: the manager records it and retries later.
+    manager.backupNow.mockImplementationOnce(async () => {
+      manager.set({ lastError: "E2EE_RATE_LIMITED" });
+      throw new BackupError("E2EE_RATE_LIMITED");
+    });
+    fireEvent.click(button("Try again"));
+    await waitFor(() => expect(manager.backupNow).toHaveBeenCalledTimes(1));
+    expect(
+      await screen.findByRole("dialog", { name: "Backup didn’t finish" })
+    ).toBeInTheDocument();
+
+    // The automatic retry runs, then succeeds: the dialog follows it.
+    act(() => manager.set({ busy: true }));
+    await screen.findByRole("dialog", { name: "Backing up your messages" });
+    act(() =>
+      manager.set({
+        busy: false,
+        uploading: false,
+        lastError: null,
+        lastBackupAt: Date.now(),
+        counts: { chats: 38, messages: 1240 },
+      })
+    );
+    expect(
+      await screen.findByRole("dialog", { name: "Backup is on" })
+    ).toHaveTextContent("38 chats, 1,240 messages");
+  });
+
   it("shows a queued repair run's failure with Try again", async () => {
     const { manager } = renderDialog();
     await toCheckStep();

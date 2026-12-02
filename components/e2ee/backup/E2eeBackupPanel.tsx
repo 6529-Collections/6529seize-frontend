@@ -106,9 +106,27 @@ interface BackupResult {
   readonly id: number;
 }
 
+/**
+ * An upload that failed and isn't running now (the manager retries it
+ * later): the card says so and offers Try again, which carries on with the
+ * same backup and recovery code. A backup replaced elsewhere isn't retried.
+ */
+function isUnfinished(snapshot: E2eeBackupSnapshot): boolean {
+  return (
+    snapshot.phase === "on" &&
+    snapshot.uploading &&
+    !snapshot.busy &&
+    snapshot.lastError !== null &&
+    snapshot.lastError !== "E2EE_BACKUP_REPLACED"
+  );
+}
+
 function getPillState(snapshot: E2eeBackupSnapshot): BackupPillState | null {
   switch (snapshot.phase) {
     case "on":
+      if (isUnfinished(snapshot)) {
+        return "unfinished";
+      }
       return snapshot.uploading ? "uploading" : "on";
     case "off":
       return "off";
@@ -184,24 +202,29 @@ function StatusDetails({
   if (snapshot.phase !== "on") {
     return null;
   }
-  // Null while the first upload (or a replacement) is still running.
+  // Null while the first upload (or a replacement) is still running, or
+  // stopped and waits for a retry.
   const lastBackupAt = snapshot.uploading ? null : snapshot.lastBackupAt;
-  const running = lastBackupAt === null;
+  const unfinished = isUnfinished(snapshot);
+  const running = lastBackupAt === null && !unfinished;
   const counts = formatBackupCounts(locale, snapshot);
   const uploadingLabel = t(locale, "e2ee.backup.status.uploading");
+  let statusText = uploadingLabel;
+  let statusClass = "tw-text-iron-300";
+  if (unfinished) {
+    statusText = t(locale, "e2ee.backup.setup.failed.title");
+    statusClass = "tw-font-medium tw-text-amber-200";
+  } else if (lastBackupAt !== null) {
+    statusText = t(locale, "e2ee.backup.status.lastBackup", {
+      time: formatE2eeDateTime(locale, lastBackupAt, zone),
+    });
+    statusClass = "tw-text-iron-400";
+  }
   return (
     <div className="tw-flex tw-flex-col tw-gap-2">
       {/* Announced: a queued run's progress, then its new backup time. */}
-      <output
-        className={`tw-block tw-text-xs ${
-          running ? "tw-text-iron-300" : "tw-text-iron-400"
-        }`}
-      >
-        {running
-          ? uploadingLabel
-          : t(locale, "e2ee.backup.status.lastBackup", {
-              time: formatE2eeDateTime(locale, lastBackupAt, zone),
-            })}
+      <output className={`tw-block tw-text-xs ${statusClass}`}>
+        {statusText}
       </output>
       {running ? (
         <BackupProgressBar
@@ -373,7 +396,12 @@ function Actions({
             onClick={onBackupNow}
             loading={busy}
           >
-            {t(locale, "e2ee.backup.action.backupNow")}
+            {t(
+              locale,
+              isUnfinished(snapshot)
+                ? "e2ee.backup.action.retry"
+                : "e2ee.backup.action.backupNow"
+            )}
           </Button>
           {showReplace ? (
             <Button

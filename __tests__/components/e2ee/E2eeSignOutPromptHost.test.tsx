@@ -129,6 +129,33 @@ describe("E2eeSignOutPromptHost", () => {
     expect(takeE2eeBackupSetupRequest()).toBe(true);
   });
 
+  it("offers to restore while a backup from another device exists", async () => {
+    takeE2eeBackupSetupRequest();
+    setE2eeEnrollmentMarker(SELF_ID, true);
+    renderHost(undefined, "available");
+    const signOut = jest.fn(async () => undefined);
+    let done: Promise<void> = Promise.resolve();
+    act(() => {
+      done = signOutWithE2eeChoice("profile", signOut);
+    });
+    expect(
+      await screen.findByText(
+        "Your encrypted backup is from another device and doesn’t include this browser. Messages that are only on this device may be lost if you remove them."
+      )
+    ).toBeVisible();
+    expect(screen.queryByText(/Encrypted backup is off/)).toBeNull();
+    expect(
+      screen.queryByRole("link", { name: "Set up backup first" })
+    ).toBeNull();
+    const restore = screen.getByRole("link", { name: "Restore messages" });
+    expect(restore).toHaveAttribute("href", "/preferences?tab=security");
+    await userEvent.click(restore);
+    await act(() => done);
+    // Signing out was cancelled; the backup card opens restore for it.
+    expect(signOut).not.toHaveBeenCalled();
+    expect(takeE2eeBackupSetupRequest()).toBe(true);
+  });
+
   it("says nothing about backup while it is on", async () => {
     setE2eeEnrollmentMarker(SELF_ID, true);
     renderHost(undefined, "on");
