@@ -153,6 +153,8 @@ export interface ChainTxStatus {
     readonly code: number | string;
     readonly name: string;
     readonly detail: number;
+    /** What the transaction was charged, in base units, as a decimal. */
+    readonly feePaid?: string;
   };
 }
 
@@ -347,7 +349,8 @@ export const chainGateway = {
     request<
       | {
           readonly finalized?: { readonly network?: Hex };
-          readonly head?: { readonly network?: Hex };
+          /** `time`: the head block's time, in ms. */
+          readonly head?: { readonly network?: Hex; readonly time?: number };
           readonly ruleVersion?: number | null;
         }
       | undefined

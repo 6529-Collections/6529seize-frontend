@@ -1,7 +1,7 @@
 import type { Hex } from "viem";
 import { chainGatewayGet } from "@/lib/chain-identity/gateway";
 import { entryGateway } from "./entryGateway";
-import { wavesGateway } from "./gateway";
+import { wavesGateway, type ChainDecision } from "./gateway";
 
 /**
  * A decision's due result as the gateway's settlement route gives it
@@ -21,12 +21,18 @@ export interface ChainSettlement {
     readonly stage: string;
     readonly next: number;
   } | null;
-  /** Null while the node can't size a request yet. */
+  /**
+   * The most entries one request counts, sized for a wallet with no rules
+   * (chain-api `settle_fit`); null while the node can't size a request.
+   */
   readonly maxEntriesPerRequest: number | null;
-  /** The gateway's own request, while due. */
-  readonly draft: {
-    readonly body: { readonly maxEntries?: number };
-  } | null;
+}
+
+/** A due result as a page shows it: its row and its decision's number. */
+export interface DueSettlement {
+  readonly row: ChainSettlement;
+  /** The decision's number on the 6529 Network, when the gateway gives it. */
+  readonly decisionNumber: number | null;
 }
 
 const HEAD = { at: "head" } as const;
@@ -59,38 +65,47 @@ export const isDueSettlement = (
   isCount(row.activeEntries);
 
 /** How a due result is settled, request by request. */
-interface SettlePlan {
+export interface SettlePlan {
+  /** The most entries one request counts as the node sizes it. */
+  readonly offered: number;
+  /** That, or fewer for a wallet whose request can hold fewer. */
+  readonly fit: number;
   /** Entries counted so far by a count under way. */
   readonly counted: number;
   /** The request about to be sent, from 1, and how many it takes in all. */
   readonly n: number;
   readonly m: number;
-  /** The next request's `maxEntries`: what is left, from 1 to one request's most. */
+  /** The next request's `maxEntries`: what is left, from 1 to `fit`. */
   readonly maxEntries: number;
 }
 
 /**
- * The plan for a due row. One request counts at most `maxEntriesPerRequest`
- * entries; the request that counts the last one closes the count, and a
- * count of no entries closes at once (chain-exec `decisions/count.rs`). So
- * a count of `activeEntries` takes ceil(activeEntries / fit) requests, at
- * least one, and a count under way has ceil(next / fit) behind it.
+ * The plan for a due row, or null while the node can't size a request.
+ * One request counts at most `fit` entries; the request that counts the
+ * last one closes the count, and a count of no entries closes at once
+ * (chain-exec `decisions/count.rs`). So a count of `activeEntries` takes
+ * ceil(activeEntries / fit) requests, at least one, and a count under way
+ * has ceil(next / fit) behind it. `cap`: the most this wallet's request
+ * can hold, when that is known to be less than the node's size.
  */
-export function settlePlan(row: ChainSettlement): SettlePlan {
+export function settlePlan(
+  row: ChainSettlement,
+  cap: number | null = null
+): SettlePlan | null {
+  const offered = row.maxEntriesPerRequest;
+  if (!isCount(offered) || offered < 1) {
+    return null;
+  }
+  const fit = cap === null ? offered : Math.max(1, Math.min(offered, cap));
   const total = row.activeEntries;
   const next = row.count?.stage === "scoring" ? row.count.next : 0;
   const counted = isCount(next) ? Math.min(next, total) : 0;
-  const gatewayFit = row.draft?.body.maxEntries;
-  let fit = 1;
-  if (isCount(row.maxEntriesPerRequest) && row.maxEntriesPerRequest >= 1) {
-    fit = row.maxEntriesPerRequest;
-  } else if (isCount(gatewayFit) && gatewayFit >= 1) {
-    fit = gatewayFit;
-  }
   const left = total - counted;
   const done = Math.ceil(counted / fit);
   const rest = Math.max(1, Math.ceil(left / fit));
   return {
+    offered,
+    fit,
     counted,
     n: done + 1,
     m: done + rest,
@@ -103,23 +118,27 @@ export type SettleScope =
   | { readonly decisionId: Hex; readonly waveId: Hex | null }
   | { readonly decisionId: null; readonly waveId: Hex };
 
+/** The decision's number, which the gateway gives beside its other fields. */
+const numberOf = (decision: ChainDecision): number | null => {
+  const value = (decision as unknown as { readonly number?: unknown }).number;
+  return isCount(value) ? value : null;
+};
+
 /**
- * The due results in scope, each as its settlement row. The decision reads
- * say whether anything is due; a row is read only for a due one.
+ * The due results in scope. The decision reads say whether anything is
+ * due; a row is read only for a due one.
  */
 export async function dueSettlements(
   scope: SettleScope,
   signal?: AbortSignal
-): Promise<readonly ChainSettlement[]> {
-  let due: readonly Hex[];
+): Promise<readonly DueSettlement[]> {
+  let due: readonly ChainDecision[];
   if (scope.decisionId === null) {
     const decisions = await entryGateway.getWaveDecisions(scope.waveId, signal);
-    due = decisions
-      .filter(
-        (decision) =>
-          decision.due && lower(decision.waveId) === lower(scope.waveId)
-      )
-      .map((decision) => decision.decisionId);
+    due = decisions.filter(
+      (decision) =>
+        decision.due && lower(decision.waveId) === lower(scope.waveId)
+    );
   } else {
     const decision = await wavesGateway.getDecision(scope.decisionId, signal);
     const inScope =
@@ -127,13 +146,15 @@ export async function dueSettlements(
       lower(decision.decisionId) === lower(scope.decisionId) &&
       (scope.waveId === null ||
         lower(decision.waveId) === lower(scope.waveId));
-    due = inScope && decision.due ? [scope.decisionId] : [];
+    due = inScope && decision.due ? [decision] : [];
   }
-  const rows = await Promise.all(
-    due.map(async (id) => {
-      const row = await readSettlement(id, signal);
-      return isDueSettlement(row, id) ? row : null;
+  const found = await Promise.all(
+    due.map(async (decision) => {
+      const row = await readSettlement(decision.decisionId, signal);
+      return isDueSettlement(row, decision.decisionId)
+        ? { row, decisionNumber: numberOf(decision) }
+        : null;
     })
   );
-  return rows.filter((row): row is ChainSettlement => row !== null);
+  return found.filter((item): item is DueSettlement => item !== null);
 }

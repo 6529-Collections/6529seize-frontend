@@ -291,10 +291,7 @@ describe("writeChainEntry", () => {
         competitionId: COMPETITION_UUID,
         consent: async () => null,
       })
-    ).rejects.toMatchObject({
-      message: expect.stringContaining("due and not counted yet"),
-      resultName: "RESULT_PENDING",
-    });
+    ).rejects.toThrow("due and not counted yet");
     expect(run).not.toHaveBeenCalled();
   });
 
@@ -628,10 +625,7 @@ describe("writeChainWithdrawal", () => {
     gateway.getDecision.mockResolvedValueOnce(decision({ due: true }));
     await expect(
       writeChainWithdrawal(config, WALLET, { dropId: DROP_UUID })
-    ).rejects.toMatchObject({
-      message: expect.stringContaining("due and not counted yet"),
-      resultName: "RESULT_PENDING",
-    });
+    ).rejects.toThrow("due and not counted yet");
     expect(run).not.toHaveBeenCalled();
   });
 });

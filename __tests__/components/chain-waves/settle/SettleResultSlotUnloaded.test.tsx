@@ -19,14 +19,16 @@ const DECISION: Hex = `0x${"d1".repeat(32)}`;
 it("says the result is ready and that the panel didn't load", async () => {
   (dueSettlements as jest.Mock).mockResolvedValue([
     {
-      decisionId: DECISION,
-      due: true,
-      occurrence: 2,
-      resultTime: 1_764_000_000_000,
-      activeEntries: 3,
-      count: null,
-      maxEntriesPerRequest: 10,
-      draft: null,
+      row: {
+        decisionId: DECISION,
+        due: true,
+        occurrence: 2,
+        resultTime: 9_000,
+        activeEntries: 3,
+        count: null,
+        maxEntriesPerRequest: 10,
+      },
+      decisionNumber: 7,
     },
   ]);
   (loadSettlePanel as jest.Mock).mockRejectedValue(

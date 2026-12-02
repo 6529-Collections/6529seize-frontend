@@ -6,10 +6,10 @@ import { apiChainId } from "@/lib/chain-waves/entryGateway";
 import { chainIdOf, LegacyObjectKind } from "@/lib/chain-waves/ids";
 import {
   dueSettlements,
-  type ChainSettlement,
+  type DueSettlement,
   type SettleScope,
 } from "@/lib/chain-waves/settlement";
-import { DUE_LINE_NO_FEE, PANEL_NOT_LOADED } from "./settleCopy";
+import { decisionLabel, DUE_LINE_NO_FEE, PANEL_NOT_LOADED } from "./settleCopy";
 import { loadSettlePanel } from "./loadSettlePanel";
 
 interface ApiRecord {
@@ -26,9 +26,11 @@ export interface SettleResultSlotProps {
   readonly compact?: boolean | undefined;
 }
 
-/** At most one read a minute while the panel is on screen, and on focus. */
+/**
+ * At most one read a minute while the panel is on screen. Focus reads
+ * again only once the last read is that old.
+ */
 const REFRESH_MS = 60_000;
-const FOCUS_STALE_MS = 15_000;
 
 function SettlePanelUnavailable({
   compact = false,
@@ -70,12 +72,13 @@ function scopeOf({ wave, competition }: SettleResultSlotProps): SettleScope | nu
   return waveId === null ? null : { decisionId: null, waveId };
 }
 
-const keyOf = (row: ChainSettlement): string => row.decisionId.toLowerCase();
+const keyOf = (item: DueSettlement): string =>
+  item.row.decisionId.toLowerCase();
 
 /** The results due now, and every one found due while this check ran. */
 interface DueRows {
-  readonly due: readonly ChainSettlement[];
-  readonly seen: readonly ChainSettlement[];
+  readonly due: readonly DueSettlement[];
+  readonly seen: readonly DueSettlement[];
 }
 
 /**
@@ -99,19 +102,19 @@ function DueResults({
     queryFn: async ({ signal }): Promise<DueRows> => {
       const due = await dueSettlements(scope, signal);
       const seen = new Map(
-        (client.getQueryData<DueRows>(queryKey)?.seen ?? []).map((row) => [
-          keyOf(row),
-          row,
+        (client.getQueryData<DueRows>(queryKey)?.seen ?? []).map((item) => [
+          keyOf(item),
+          item,
         ])
       );
-      for (const row of due) {
-        seen.set(keyOf(row), row);
+      for (const item of due) {
+        seen.set(keyOf(item), item);
       }
       return { due, seen: [...seen.values()] };
     },
     refetchInterval: REFRESH_MS,
     refetchOnWindowFocus: true,
-    staleTime: FOCUS_STALE_MS,
+    staleTime: REFRESH_MS,
     retry: 1,
   });
   const seen = query.data?.seen ?? [];
@@ -123,13 +126,18 @@ function DueResults({
   return (
     <Suspense fallback={null}>
       <div className="tw-mt-2 tw-space-y-3">
-        {seen.map((row) => (
+        {seen.map((item) => (
           <SettleResultPanel
-            key={keyOf(row)}
-            row={row}
-            due={due.has(keyOf(row))}
+            key={keyOf(item)}
+            row={item.row}
+            due={due.has(keyOf(item))}
             waveId={waveId}
             compact={compact}
+            label={
+              scope.decisionId === null
+                ? decisionLabel(item.decisionNumber, item.row.decisionId)
+                : null
+            }
             onRefresh={() => void refetch()}
           />
         ))}
