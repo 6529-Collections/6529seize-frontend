@@ -48,7 +48,7 @@ export default function UserStatsRow({
   onFollowersClick,
   locale = DEFAULT_LOCALE,
 }: UserStatsRowProps) {
-  const routeHandle = encodeURIComponent(handle.toLowerCase());
+  const profileHref = `/${encodeURIComponent(handle.toLowerCase())}`;
   const count = followersCount ?? 0;
   const followerLabel = getUserStatsRowMessage(
     count === 1
@@ -60,94 +60,63 @@ export default function UserStatsRow({
   const compact = size === UserStatsRowSize.SMALL;
   const rateSize = rateClassName ?? (compact ? "" : "tw-text-xs");
   const rateClasses = `${styles["rate"] ?? ""} ${rateSize}`;
-  const tdhValue = formatUserStatsRowStatFloor(tdh, locale);
-  const tdhRateValue = formatUserStatsRowStatFloor(tdh_rate, locale);
-  const xtdhValue = formatUserStatsRowStatFloor(xtdh, locale);
-  const xtdhRateValue = formatUserStatsRowStatFloor(xtdh_rate, locale);
-  const nicValue = formatUserStatsRowStatFloor(cic, locale);
-  const repValue = formatUserStatsRowStatFloor(rep, locale);
   const followersValue = formatUserStatsRowInteger(count, locale);
-  const tdhLinkLabel = getUserStatsRowMessage(
-    tdh_rate > 0
-      ? "user.statsRow.links.tdhWithRate"
-      : "user.statsRow.links.tdh",
-    { handle, value: tdhValue, rate: tdhRateValue },
-    locale
-  );
-  const xtdhLinkLabel = getUserStatsRowMessage(
-    xtdh_rate > 0
-      ? "user.statsRow.links.xtdhWithRate"
-      : "user.statsRow.links.xtdh",
-    { handle, value: xtdhValue, rate: xtdhRateValue },
-    locale
-  );
   const followersActionLabel = {
     handle,
     value: followersValue,
     followersLabel: followerLabel,
   };
+  const followersContent = (
+    <>
+      <span className={styles["value"]}>{followersValue}</span>{" "}
+      <span className={styles["label"]}>{followerLabel}</span>
+    </>
+  );
 
   const stats = [
-    {
-      id: "tdh",
-      href: `/${routeHandle}/collected`,
-      ariaLabel: tdhLinkLabel,
-      value: tdhValue,
-      rate: tdh_rate > 0 ? tdhRateValue : null,
-    },
-    {
-      id: "xtdh",
-      href: `/${routeHandle}/xtdh`,
-      ariaLabel: xtdhLinkLabel,
-      value: xtdhValue,
-      rate: xtdh_rate > 0 ? xtdhRateValue : null,
-    },
-    {
-      id: "nic",
-      href: `/${routeHandle}`,
-      ariaLabel: getUserStatsRowMessage(
-        "user.statsRow.links.nic",
-        { handle, value: nicValue },
-        locale
-      ),
-      value: nicValue,
-      rate: null,
-    },
-    {
-      id: "rep",
-      href: `/${routeHandle}`,
-      ariaLabel: getUserStatsRowMessage(
-        "user.statsRow.links.rep",
-        { handle, value: repValue },
-        locale
-      ),
-      value: repValue,
-      rate: null,
-    },
+    { id: "tdh", path: "/collected", amount: tdh, rate: tdh_rate },
+    { id: "xtdh", path: "/xtdh", amount: xtdh, rate: xtdh_rate },
+    { id: "nic", path: "", amount: cic, rate: 0 },
+    { id: "rep", path: "", amount: rep, rate: 0 },
   ] as const;
 
   return (
     <div className={`@container ${className}`}>
       <div className={compact ? styles["compact"] : styles["regular"]}>
-        {stats.map(({ id, href, ariaLabel, value, rate }) => (
-          <Link
-            key={id}
-            href={href}
-            aria-label={ariaLabel}
-            className={styles["action"]}
-          >
-            <span className={styles["value"]}>{value}</span>{" "}
-            <span className={styles["label"]}>
-              {getUserStatsRowMessage(`user.statsRow.labels.${id}`, {}, locale)}
-            </span>
-            {rate !== null && (
-              <>
-                {" "}
-                <span className={rateClasses}>+{rate}</span>
-              </>
-            )}
-          </Link>
-        ))}
+        {stats.map(({ id, path, amount, rate }) => {
+          const value = formatUserStatsRowStatFloor(amount, locale);
+          const showRate = (id === "tdh" || id === "xtdh") && rate > 0;
+          const rateValue = showRate
+            ? formatUserStatsRowStatFloor(rate, locale)
+            : "";
+          const linkLabel = getUserStatsRowMessage(
+            showRate
+              ? `user.statsRow.links.${id}WithRate`
+              : `user.statsRow.links.${id}`,
+            { handle, value, rate: rateValue },
+            locale
+          );
+
+          return (
+            <Link
+              key={id}
+              href={`${profileHref}${path}`}
+              aria-label={linkLabel}
+              className={styles["action"]}
+            >
+              <span className={styles["value"]}>{value}</span>{" "}
+              <span className={styles["label"]}>
+                {getUserStatsRowMessage(`user.statsRow.labels.${id}`, {}, locale)}
+              </span>
+              {showRate && (
+                <>
+                  {" "}
+                  <span className={rateClasses}>+{rateValue}</span>
+                </>
+              )}
+            </Link>
+          );
+        })}
 
         {onFollowersClick ? (
           <button
@@ -160,12 +129,11 @@ export default function UserStatsRow({
             )}
             className={`tw-cursor-pointer tw-border-none tw-bg-transparent tw-p-0 ${styles["action"] ?? ""}`}
           >
-            <span className={styles["value"]}>{followersValue}</span>{" "}
-            <span className={styles["label"]}>{followerLabel}</span>
+            {followersContent}
           </button>
         ) : (
           <Link
-            href={`/${routeHandle}`}
+            href={profileHref}
             aria-label={getUserStatsRowMessage(
               "user.statsRow.links.followers",
               followersActionLabel,
@@ -173,8 +141,7 @@ export default function UserStatsRow({
             )}
             className={styles["action"]}
           >
-            <span className={styles["value"]}>{followersValue}</span>{" "}
-            <span className={styles["label"]}>{followerLabel}</span>
+            {followersContent}
           </Link>
         )}
         {followingStat}

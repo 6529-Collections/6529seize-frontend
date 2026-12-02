@@ -16,6 +16,7 @@ import { formatInteger } from "@/i18n/format";
 import { t } from "@/i18n/messages";
 import type { INotificationEncryptedMessage } from "@/types/feed.types";
 import NotificationTimestamp from "./subcomponents/NotificationTimestamp";
+import styles from "./NotificationEncryptedMessage.module.css";
 
 export default function NotificationEncryptedMessage({
   notification,
@@ -51,23 +52,17 @@ export default function NotificationEncryptedMessage({
   );
 
   return (
-    <article
-      className={`tw-relative tw-min-h-16 tw-py-3 tw-pl-[4.25rem] tw-pr-4 ${
-        onOpen
-          ? "tw-rounded-lg desktop-hover:hover:tw-bg-iron-800"
-          : "tw-rounded-xl tw-border tw-border-solid tw-border-iron-800 tw-bg-iron-950 desktop-hover:hover:tw-bg-iron-900"
-      }`}
-    >
+    <article className={onOpen ? styles["inboxRow"] : styles["previewRow"]}>
       <div className="tw-flex tw-min-w-0 tw-items-center tw-gap-2 tw-text-sm tw-leading-5">
         {sender?.handle ? (
           <>
             <Link
               href={`/${encodeURIComponent(sender.handle)}`}
               prefetch={false}
-              className="tw-relative tw-z-10 tw-inline-flex tw-min-w-0 tw-items-center tw-rounded-sm tw-font-semibold tw-text-iron-50 tw-no-underline tw-underline-offset-4 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400 desktop-hover:hover:tw-underline"
+              className={styles["sender"]}
             >
               {/* The avatar stays part of the sender link in the left column. */}
-              <div className="tw-absolute tw-right-full tw-top-0 tw-pr-3">
+              <div className={styles["senderAvatar"]}>
                 {avatar}
               </div>
               <ProfileNameWithAiMarker
@@ -117,12 +112,12 @@ export default function NotificationEncryptedMessage({
         href={getInboxDestination(notification, "")}
         prefetch={false}
         {...(onOpen && { onClick: onOpen })}
-        className={`tw-flex tw-items-start tw-gap-1.5 tw-break-words tw-text-sm tw-leading-5 tw-no-underline after:tw-absolute after:tw-inset-0 after:tw-rounded-xl focus-visible:tw-outline-none focus-visible:after:tw-ring-2 focus-visible:after:tw-ring-inset focus-visible:after:tw-ring-primary-400 desktop-hover:hover:tw-underline ${preview ? "tw-text-iron-200" : "tw-text-primary-300"}`}
+        className={`${styles[preview ? "decryptedAction" : "action"] ?? ""} after:tw-absolute after:tw-inset-0 after:tw-rounded-xl focus-visible:tw-outline-none focus-visible:after:tw-ring-2 focus-visible:after:tw-ring-inset focus-visible:after:tw-ring-primary-400`}
       >
         {sender && (
           <LockClosedIcon
             aria-hidden="true"
-            className="tw-mt-0.5 tw-size-4 tw-shrink-0 -tw-translate-x-[2.5px] tw-text-iron-400"
+            className={styles["lock"]}
           />
         )}
         <div className="tw-line-clamp-2 tw-max-h-10 tw-min-w-0 tw-overflow-hidden">
