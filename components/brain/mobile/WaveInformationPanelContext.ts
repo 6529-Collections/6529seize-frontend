@@ -6,6 +6,7 @@ import {
   useContext,
   useEffect,
   useId,
+  useLayoutEffect,
   useRef,
   useState,
 } from "react";
@@ -27,6 +28,7 @@ export const WaveInformationPanelContext = createContext<{
     retainDraftOnResize?: boolean
   ) => void;
   readonly back: () => void;
+  readonly retainLayout?: (() => () => void) | undefined;
   readonly prepareNavigation?: (destination: string) => void;
 } | null>(null);
 
@@ -50,6 +52,10 @@ export function useWaveInformationPanel(
     sheet = null;
   }
   const isOpen = sheet ? sheet.view === id : standaloneOpen;
+  const retainLayout = context?.retainLayout;
+  useLayoutEffect(() => {
+    return presentation === "modal" && isOpen ? retainLayout?.() : undefined;
+  }, [isOpen, presentation, retainLayout]);
   const opener = useRef<HTMLElement | null>(null);
   const wasOpen = useRef(false);
 

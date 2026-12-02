@@ -18651,6 +18651,15 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
       await expect(editor.getByText(/drag and drop/)).toHaveCount(0);
       const save = editor.getByRole("button", { name: "Save", exact: true });
       await expect(save).toBeEnabled();
+      if (surface === "ios") {
+        const portrait = page.viewportSize()!;
+        await page.setViewportSize({ ...portrait, width: 900 });
+        await expect(
+          editor.getByRole("img", { name: "Wave picture preview" })
+        ).toBeVisible();
+        await expect(save).toBeEnabled();
+        await page.setViewportSize(portrait);
+      }
       await editor.getByRole("button", { name: "Close", exact: true }).click();
       const discard = page.getByRole("dialog", {
         name: "Discard changes?",

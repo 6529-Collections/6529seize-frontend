@@ -41,8 +41,9 @@ export default function WaveHeaderOptions({
     close: closeOptions,
   } = panel;
   const isMobileLayoutViewport = useIsMobileLayoutViewport();
-  const useSheetActions = panel.isInSheet || isMobileLayoutViewport;
-  const popupRole = isMobileLayoutViewport ? "dialog" : "menu";
+  const useMobileOptions = panel.isPhone || isMobileLayoutViewport;
+  const useSheetActions = panel.isInSheet || useMobileOptions;
+  const popupRole = useMobileOptions ? "dialog" : "menu";
   useMobileFormHistory(
     showOwnerActions && isOptionsOpen && panel.isPhone && !panel.isInSheet,
     closeOptions
@@ -100,7 +101,7 @@ export default function WaveHeaderOptions({
         <ul className="tw-m-0 tw-list-none tw-px-4">{actions}</ul>,
         panel.container
       );
-  } else if (isMobileLayoutViewport) {
+  } else if (useMobileOptions) {
     optionsSurface = (
       <CommonDropdownItemsMobileWrapper
         isOpen={isOptionsOpen}
