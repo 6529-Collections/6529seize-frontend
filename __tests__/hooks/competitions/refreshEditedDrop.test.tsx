@@ -13,13 +13,21 @@ jest.mock("@/services/api/competitions-api", () => ({
   invalidateCompetitionAuthors: jest.fn(),
 }));
 
+const oldMedia = {
+  data_key: "additional_media",
+  data_value: '{"preview_image":"old.png"}',
+};
+const newMedia = {
+  data_key: "additional_media",
+  data_value: '{"preview_image":"new.png"}',
+};
 const before = [
-  { data_key: "additional_media", data_value: '{"preview_image":"old.png"}' },
+  oldMedia,
   { data_key: "title", data_value: "Old title" },
   { data_key: "trait_palette", data_value: "Old" },
 ];
 const after = [
-  { data_key: "additional_media", data_value: '{"preview_image":"new.png"}' },
+  newMedia,
   { data_key: "title", data_value: "New title" },
   { data_key: "trait_palette", data_value: "New" },
 ];
@@ -29,13 +37,15 @@ beforeEach(() => {
   server = before;
   jest
     .mocked(commonApiFetch)
-    .mockImplementation(async () => server.map((item) => ({ ...item })) as never);
+    .mockImplementation(
+      async () => server.map((item) => ({ ...item })) as never
+    );
 });
 
 // The real metadata hook and fetcher (its priority merge) on a real client:
 // the host drop still holds its pre-edit priority fields after the edit.
 it.each([
-  ["a list drop with priority fields only", [before[0]]],
+  ["a list drop with priority fields only", [oldMedia]],
   ["a details drop with hydrated metadata", before],
 ])(
   "keeps the saved metadata for %s after the refresh settles",
@@ -59,7 +69,7 @@ it.each([
         client,
         "wave",
         { entryId: "entry-1", dropId: "drop-1" },
-        { metadata: [after[0]!] }
+        { metadata: [newMedia] }
       );
     });
     await act(async () => {

@@ -49829,6 +49829,7 @@ components:
         - idempotency_key
         - config_version
         - drop
+        - signature
       properties:
         idempotency_key: *ref_15
         config_version: *ref_16
