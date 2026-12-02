@@ -4550,7 +4550,7 @@ export const EN_US_ROOT_MESSAGES = {
   "tools.api.signedChatDrop.reuse":
     "For a long-running bot, keep the device key and grant securely and use a distinct sequence number for each write with that key.",
   "tools.api.media.signedDrop":
-    "Add the returned media URL and MIME type to {media} before signing with the {example}.",
+    "Add {entry} to {media} before signing with the {example}.",
   "tools.api.media.signedDropLink": "signed chat drop example",
   "home.boostedDrop.anonymousAuthor": "Anonymous",
   "home.boostedDrop.badge": "Boosted drop",

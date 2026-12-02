@@ -164,7 +164,7 @@ async function SignedChatDropQuickstart() {
     paths?: { "/drops"?: { post?: { description?: string } } };
   };
   const example = spec.paths?.["/drops"]?.post?.description?.match(
-    /^```javascript\n(.+?)\n```$/msu
+    /^[ \t]*```javascript[ \t]*\r?\n(.+?)\r?\n[ \t]*```[ \t]*\r?$/msu
   )?.[1];
   if (!example) {
     throw new Error("Missing the POST /drops Node.js example in openapi.yaml");
@@ -451,6 +451,11 @@ export default function AboutApi() {
                 </li>
                 <li>
                   {tRich(API_PAGE_LOCALE, "tools.api.media.signedDrop", {
+                    entry: (
+                      <code key="entry">
+                        {"{ url: mediaUrl, mime_type: contentType }"}
+                      </code>
+                    ),
                     media: <code key="media">dropBody.parts[0].media</code>,
                     example: (
                       <Link
@@ -465,7 +470,9 @@ export default function AboutApi() {
                 </li>
               </ol>
 
-              <p className="tw-mt-5">Here&apos;s a full example in Node.js:</p>
+              <p className="tw-mt-5">
+                Here&apos;s the multipart upload in Node.js.
+              </p>
 
               <CodeExample code={nodeJsMediaUploadExample} />
             </section>

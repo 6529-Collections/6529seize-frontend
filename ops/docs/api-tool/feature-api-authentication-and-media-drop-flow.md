@@ -96,7 +96,7 @@ permission in the target wave.
 8. Complete multipart upload:
    - `POST https://api.6529.io/api/drop-media/multipart-upload/completion`
    - Body: `upload_id`, `key`, `parts: [{ part_no, etag }]`
-9. Add the returned `media_url` and its `mime_type` to
+9. Add `{ url: media_url, mime_type }` to
    `dropBody.parts[0].media` in the signed chat drop example before signing.
 
 ### Media-Drop Payload Notes

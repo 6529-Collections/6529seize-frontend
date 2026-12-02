@@ -9876,8 +9876,8 @@ paths:
         // Verify the stored signature for the exact event and body just sent.
         const proof = await api(`/drops/${drop.id}/signed-events`);
         const event = proof.events.find(({ id }) => id === eventId);
-        if (proof.current_event_id !== eventId || event?.auth_ref !== grant.id ||
-            event.body !== canonicalBody ||
+        if (!event || proof.current_event_id !== eventId ||
+            event.auth_ref !== grant.id || event.body !== canonicalBody ||
             !verify(null, getBytes(eventId), publicKey, getBytes(event.signature))) {
           throw new Error(`Could not verify the stored signature for drop ${drop.id}.`);
         }
@@ -34806,7 +34806,6 @@ components:
       type: object
       required:
         - wave_id
-        - type
       allOf:
         - $ref: "#/components/schemas/ApiCreateWaveDropRequest"
       properties:
@@ -35492,7 +35491,6 @@ components:
         - mentioned_users
         - metadata
         - parts
-        - signature
       properties:
         title:
           type: string
@@ -35533,7 +35531,7 @@ components:
             $ref: "#/components/schemas/ApiDropMetadata"
         signature:
           description: >-
-            Wallet signature, required when the wave requires signed drops. Use
+            Wallet signature for submissions that require wallet signing. Use
             personal_sign for a version-2 structured text signature_message, or
             eth_signTypedData_v4 for the MemeCardSubmission EIP-712 envelope
             supported only when creating a participatory drop in the configured
