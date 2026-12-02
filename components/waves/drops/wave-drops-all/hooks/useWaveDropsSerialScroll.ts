@@ -120,6 +120,8 @@ interface UseWaveDropsSerialScrollResult {
   readonly queueSerialTarget: (serialNo: number) => void;
   readonly targetDropRef: RefObject<HTMLDivElement | null>;
   readonly isScrolling: boolean;
+  /** A jump's target is held in view until the reader scrolls, taps or types. */
+  readonly isHoldingTarget: boolean;
 }
 
 export const useWaveDropsSerialScroll = ({
@@ -148,6 +150,7 @@ export const useWaveDropsSerialScroll = ({
   const targetDropRef = useRef<HTMLDivElement | null>(null);
   const scrollAnchorRef = useRef<SerialScrollAnchor | null>(null);
   const revealedLinkedReplyRef = useRef<DropReplyThreadTarget | null>(null);
+  const [isHoldingTarget, setIsHoldingTarget] = useState(false);
 
   const holdScrollTarget = useCallback(
     (container: HTMLDivElement, target: HTMLDivElement) => {
@@ -173,10 +176,12 @@ export const useWaveDropsSerialScroll = ({
         onRelease: () => {
           if (scrollAnchorRef.current === anchor) {
             scrollAnchorRef.current = null;
+            setIsHoldingTarget(false);
           }
         },
       });
       scrollAnchorRef.current = anchor;
+      setIsHoldingTarget(true);
       return anchor;
     },
     []
@@ -454,5 +459,6 @@ export const useWaveDropsSerialScroll = ({
     queueSerialTarget,
     targetDropRef,
     isScrolling,
+    isHoldingTarget,
   };
 };

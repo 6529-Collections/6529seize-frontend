@@ -249,6 +249,7 @@ const WaveDropsAllInner: React.FC<WaveDropsAllInnerProps> = ({
     queueSerialTarget,
     targetDropRef,
     isScrolling,
+    isHoldingTarget,
     cancelSerialScroll,
   } = useWaveDropsSerialScroll({
     waveId,
@@ -427,6 +428,10 @@ const WaveDropsAllInner: React.FC<WaveDropsAllInnerProps> = ({
           onScrollToUnread={queueVisibleSerialTarget}
           unreadCount={unreadCount}
           suspendLightDropHydration={isScrolling || serialTarget !== null}
+          // A held jump target waits for the reader before history gaps fill.
+          suspendHistoryAutoLoad={
+            isScrolling || serialTarget !== null || isHoldingTarget
+          }
           virtualScrollRootMargin={virtualScrollRootMargin}
           winningThreshold={winningThreshold}
           winningThresholdMinDurationMs={winningThresholdMinDurationMs}
