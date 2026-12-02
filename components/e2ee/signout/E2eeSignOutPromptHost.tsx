@@ -281,7 +281,8 @@ export function E2eeSignOutPromptHost({
             </p>
           </div>
         </div>
-        {backupState === null ? null : (
+        {/* Hidden while signing out: the link's cancel can't stop it then. */}
+        {backupState === null || pending ? null : (
           <div className="tw-flex tw-flex-col tw-gap-2 tw-rounded-lg tw-border tw-border-solid tw-border-iron-800 tw-bg-iron-900 tw-p-3 sm:tw-flex-row sm:tw-items-center">
             <p className="tw-m-0 tw-flex-1 tw-text-xs tw-leading-5 tw-text-iron-300">
               {t(

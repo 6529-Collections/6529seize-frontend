@@ -243,6 +243,8 @@ interface E2eeEnrollmentCardProps {
   readonly scope?: DeviceSetupScope;
   readonly onScopeChange?: (scope: DeviceSetupScope) => void;
   readonly onClose?: () => void;
+  /** Cancel, when it shouldn't share onClose with a finished setup. */
+  readonly onCancel?: (() => void) | undefined;
   readonly engine: E2eeEngine | null;
   readonly enrolling: boolean;
   readonly encryptionLoading?: boolean;
@@ -258,6 +260,7 @@ interface E2eeEnrollmentCardProps {
 export function E2eeEnrollmentCard({
   scope = "dms",
   onClose,
+  onCancel,
   onScopeChange,
   engine,
   enrolling,
@@ -502,7 +505,7 @@ export function E2eeEnrollmentCard({
                 variant="secondary"
                 size="lg"
                 disabled={waiting}
-                onClick={onClose}
+                onClick={onCancel ?? onClose}
               >
                 {t(locale, "e2ee.action.cancel")}
               </Button>

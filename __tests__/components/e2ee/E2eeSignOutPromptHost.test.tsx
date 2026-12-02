@@ -129,6 +129,29 @@ describe("E2eeSignOutPromptHost", () => {
     expect(takeE2eeBackupSetupRequest()).toBe(true);
   });
 
+  it("hides the backup link while removing and signing out", async () => {
+    setE2eeEnrollmentMarker(SELF_ID, true);
+    // Releasing the engines never finishes: the sign-out stays pending.
+    renderHost(jest.fn(() => new Promise<void>(() => undefined)), "off");
+    act(() => {
+      void signOutWithE2eeChoice("profile", jest.fn(async () => undefined));
+    });
+    expect(
+      await screen.findByRole("link", { name: "Set up backup first" })
+    ).toBeVisible();
+    await userEvent.click(
+      screen.getByRole("checkbox", {
+        name: "Remove encrypted messages from this browser",
+      })
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Sign out" }));
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("link", { name: "Set up backup first" })
+      ).toBeNull()
+    );
+  });
+
   it("offers to restore while a backup from another device exists", async () => {
     takeE2eeBackupSetupRequest();
     setE2eeEnrollmentMarker(SELF_ID, true);

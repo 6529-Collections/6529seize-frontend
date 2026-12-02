@@ -206,7 +206,10 @@ function StatusDetails({
   // stopped and waits for a retry.
   const lastBackupAt = snapshot.uploading ? null : snapshot.lastBackupAt;
   const unfinished = isUnfinished(snapshot);
-  const running = lastBackupAt === null && !unfinished;
+  // A first upload, or any run with progress (later backups too).
+  const running =
+    (lastBackupAt === null && !unfinished) ||
+    (snapshot.busy && snapshot.progress !== null);
   const counts = formatBackupCounts(locale, snapshot);
   const uploadingLabel = t(locale, "e2ee.backup.status.uploading");
   let statusText = uploadingLabel;

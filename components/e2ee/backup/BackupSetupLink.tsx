@@ -10,7 +10,9 @@ import { requestE2eeBackupSetup } from "./backupSetupRequest";
 /**
  * Opens Devices & security and asks its backup card to start setup (or
  * restore). The request is made before navigating, so the card takes it
- * when it mounts, or at once if it is already on the page.
+ * when it mounts, or at once if it is already on the page. A click that
+ * opens another tab or window (modifier keys, middle button) makes no
+ * request: it would stay behind in this tab.
  */
 export function BackupSetupLink({
   variant = "action",
@@ -25,7 +27,16 @@ export function BackupSetupLink({
   return (
     <Link
       href={getEncryptedDevicesRoute()}
-      onClick={() => {
+      onClick={(event) => {
+        if (
+          event.metaKey ||
+          event.ctrlKey ||
+          event.shiftKey ||
+          event.altKey ||
+          event.button !== 0
+        ) {
+          return;
+        }
         requestE2eeBackupSetup();
         onNavigate?.();
       }}

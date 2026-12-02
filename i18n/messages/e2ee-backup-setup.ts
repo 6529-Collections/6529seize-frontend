@@ -14,7 +14,7 @@ export const E2EE_BACKUP_SETUP_MESSAGES = {
   "e2ee.backup.counts.messages.other": "{count} messages",
   "e2ee.backupNudge.title": "Back up your encrypted messages",
   "e2ee.backupNudge.body":
-    "These chats are saved only on your devices. If this browser clears its data, they’re gone. Setup takes about a minute.",
+    "These chats are saved only on your devices. If this browser clears its data and no other device has them, they’re gone. Setup takes about a minute.",
   "e2ee.backupNudge.restoreTitle":
     "Restore your encrypted messages on this browser",
   "e2ee.backupNudge.restoreBody":

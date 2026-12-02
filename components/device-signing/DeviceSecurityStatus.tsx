@@ -78,11 +78,12 @@ function getProofStatus(
   return status === "expired" ? "expired" : "on";
 }
 
-type BackupLineState = "on" | "off" | "elsewhere";
+type BackupLineState = "on" | "off" | "elsewhere" | "unknown";
 
 /**
  * The status line's backup state. It only matters where encrypted DMs are
- * on, and is unknown (null) until backup has loaded. "elsewhere": a backup
+ * on (null otherwise). "unknown" until backup has loaded, or when it can't
+ * be read: no line, and the shield isn't green. "elsewhere": a backup
  * exists, but this browser isn't in it yet.
  *
  * @api Exported for its table of focused tests.
@@ -104,7 +105,7 @@ export function getBackupLineState(
     case "loading":
     case "error":
     case undefined:
-      return null;
+      return "unknown";
   }
 }
 
@@ -218,7 +219,7 @@ export function DeviceSecurityDetails({
         })}
         {formatExpiry(encryptionRenewal)}
       </span>
-      {backup === null ? null : (
+      {backup === null || backup === "unknown" ? null : (
         <span>
           {tRich(locale, "e2ee.deviceStatus.backupLine", {
             status:
@@ -291,13 +292,14 @@ function ConnectionStatusLine({
   );
 }
 
-function ShieldIcon({
-  details,
-  size = "badge",
-}: {
-  readonly details: SecurityDetails;
-  readonly size?: "inline" | "badge" | "compact";
-}) {
+/**
+ * The shield's tone: healthy (green), attention (amber) or neutral.
+ *
+ * @api Exported for its table of focused tests.
+ */
+export function getShieldTone(
+  details: SecurityDetails
+): "healthy" | "attention" | "neutral" {
   const { proof, encrypted, backup, proofRenewal, encryptionRenewal } =
     details;
   const complete = proof === "on" && encrypted === "on";
@@ -306,11 +308,27 @@ function ShieldIcon({
   // Encrypted DMs without a backup are one browser wipe from being lost.
   // Either way this browser's chats aren't backed up.
   const backupOff = backup === "off" || backup === "elsewhere";
-  const healthy = complete && !renewalDue && !backupOff;
-  const attention = renewalDue || (partial && !complete) || backupOff;
+  if (renewalDue || (partial && !complete) || backupOff) {
+    return "attention";
+  }
+  // Green needs a known backup: still loading or unreadable stays neutral.
+  // Null (another profile, whose backup this browser can't know) doesn't
+  // hold green back.
+  return complete && backup !== "unknown" ? "healthy" : "neutral";
+}
+
+function ShieldIcon({
+  details,
+  size = "badge",
+}: {
+  readonly details: SecurityDetails;
+  readonly size?: "inline" | "badge" | "compact";
+}) {
+  const tone = getShieldTone(details);
+  const healthy = tone === "healthy";
   let statusColor = "tw-text-iron-400";
   if (healthy) statusColor = "tw-text-green";
-  if (attention) statusColor = "tw-text-amber-300";
+  if (tone === "attention") statusColor = "tw-text-amber-300";
   const Icon = healthy ? ShieldCheckIcon : ShieldExclamationIcon;
   const sizeClass = {
     inline: "tw-size-5",
@@ -463,7 +481,8 @@ function InactiveProfileBadge({
       details={{
         proof,
         encrypted,
-        // Another profile's backup isn't known in this browser.
+        // Another profile's backup isn't known in this browser, by design:
+        // no backup line, and it doesn't hold back the green shield.
         backup: null,
         proofRenewal:
           grant && grantStatus === "renewal" ? grant.expires_at - now : null,
