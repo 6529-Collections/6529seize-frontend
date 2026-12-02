@@ -9779,7 +9779,7 @@ paths:
         // Authorize a fresh device key for posts for about one hour.
         const { publicKey, privateKey } = generateKeyPairSync("ed25519");
         const deviceKey = hexlify(Buffer.from(publicKey.export({ format: "jwk" }).x, "base64url"));
-        const issuedAt = Math.floor(Date.now() / 1000);
+        const issuedAt = Math.floor(Date.now() / 1000); // Grant times are Unix seconds.
         const expiresAt = Math.floor(issuedAt / 60) * 60 + 3600;
         const expiry = new Date(expiresAt * 1000);
         const month = new Intl.DateTimeFormat("en-US", { month: "short", timeZone: "UTC" }).format(expiry);
@@ -9789,6 +9789,7 @@ paths:
           "This device will sign your posts so anyone can verify they came from your wallet. " +
           "It can't move funds, change your handle, add devices or act as an admin. " +
           `No transaction, no gas, no token approvals. (Device key ${fingerprint})`;
+        // Both signatures use the current interim network's domain salt.
         const salt = keccak256(toUtf8Bytes("6529 Network pre-genesis interim 1"));
         const origin = "6529.io";
         const grantDomain = { name: "6529 Device Grant", version: "2", salt };
@@ -9828,7 +9829,7 @@ paths:
           return JSON.stringify(value);
         }
 
-        // Sign the event ID, which commits to the request body before the envelope.
+        // The API removes device_signature and stores the canonical JSON of the drop body.
         const dropBody = {
           wave_id: WAVE_ID,
           drop_type: "CHAT",
@@ -9840,7 +9841,7 @@ paths:
         const canonicalBody = canonicalJson(dropBody);
         const bodyBytes = toUtf8Bytes(canonicalBody);
         const seq = 1; // One write with this fresh key.
-        const claimedTime = Date.now();
+        const claimedTime = Date.now(); // Event times are Unix milliseconds.
         const eventDomain = { name: "6529 Network P2P", version: "1", salt };
         const eventTypes = { InterimEvent: [
           { name: "kind", type: "uint16" },
@@ -9899,11 +9900,33 @@ paths:
               schema:
                 $ref: "#/components/schemas/ApiDrop"
         "400":
-          description: Invalid request or rejected device signature (`INVALID_DEVICE_SIGNATURE`).
+          description: Invalid request or rejected device signature.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - error
+                properties:
+                  error:
+                    type: string
+                  code:
+                    type: string
+                    description: Set to `INVALID_DEVICE_SIGNATURE` for a rejected device signature.
         "403":
-          description: >-
-            Posting forbidden, including a missing device signature
-            (`DEVICE_SIGNATURE_REQUIRED`) when the wave requires one.
+          description: Posting forbidden.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - error
+                properties:
+                  error:
+                    type: string
+                  code:
+                    type: string
+                    description: Set to `DEVICE_SIGNATURE_REQUIRED` when the wave requires a device signature and the request cannot post unsigned.
         "409":
           description: >-
             client_drop_id was already used by this author for a different wave
