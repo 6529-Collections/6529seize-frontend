@@ -50,6 +50,10 @@ export const NOTIFICATIONS_INBOX_MESSAGES = {
     "{actor} cancelled the invitation for {artwork}",
   "notifications.inbox.credits":
     "{amount} voting credits returned in {competition}",
+  "notifications.inbox.creditsEdited.one":
+    "{submission} was edited, so your vote was reset: {amount} voting credit returned",
+  "notifications.inbox.creditsEdited.other":
+    "{submission} was edited, so your vote was reset: {amount} voting credits returned",
   "notifications.inbox.results": "Results are in for {competition}",
   "notifications.inbox.generic": "New notification",
 } as const;

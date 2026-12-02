@@ -8,7 +8,7 @@ import {
   getEncryptedMessagesRoute,
   getWaveRoute,
 } from "@/helpers/navigation.helpers";
-import { formatNumber } from "@/i18n/format";
+import { formatNumber, selectPluralCategory } from "@/i18n/format";
 import type { SupportedLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import {
@@ -51,6 +51,27 @@ export function getInboxPreview(notification: TypedNotification): string {
   // Keep closing delimiters and reference definitions intact. The memoized
   // renderer shortens the parsed tree; raw slicing can expose Markdown syntax.
   return content.replaceAll(/([@#])\[([^[\]\r\n]+)\]/g, "$1$2").trim();
+}
+
+/** An author's edit says the submission was edited, so the voter knows why. */
+function getCreditReturnSummary(
+  notification: INotificationVotingCreditsReturned,
+  locale: SupportedLocale
+): string {
+  const context = notification.additional_context;
+  const amount = formatNumber(locale, context.amount);
+  if (context.reason !== "AUTHOR_EDITED")
+    return t(locale, "notifications.inbox.credits", {
+      amount,
+      competition: context.competition_title,
+    });
+  return t(
+    locale,
+    selectPluralCategory(locale, context.amount) === "one"
+      ? "notifications.inbox.creditsEdited.one"
+      : "notifications.inbox.creditsEdited.other",
+    { amount, submission: context.submission_title }
+  );
 }
 
 function getInboxCompetitionDestination(
@@ -232,10 +253,7 @@ export function getInboxSummary(
       return t(locale, "notifications.inbox.collaboration", { artwork });
     }
     case ApiNotificationCause.VotingCreditsReturned:
-      return t(locale, "notifications.inbox.credits", {
-        amount: formatNumber(locale, notification.additional_context.amount),
-        competition: notification.additional_context.competition_title,
-      });
+      return getCreditReturnSummary(notification, locale);
     case ApiNotificationCause.CompetitionLifecycle:
       return t(locale, "notifications.inbox.results", {
         competition: notification.additional_context.competition_title,
