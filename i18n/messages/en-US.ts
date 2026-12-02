@@ -610,6 +610,9 @@ const MEMES_SUBMISSION_MESSAGES = objectMessages("memes.submission", {
   "signing.rabbyDescription":
     "May show the message as raw data with “Unknown Signature Type”. Review the message details before signing.",
   "signing.mismatch": "Cancel if the details do not match your submission.",
+  "signing.cancelled": "Signing was cancelled. Nothing was submitted.",
+  "signing.failed":
+    "We couldn’t sign your submission. Nothing was submitted and no fee was charged. Try again.",
   "traits.useNo": "Leave blank to use No",
   "traits.checking": "Checking traits…",
   "traits.checkFailed": "Couldn’t check artwork traits. Try again.",
@@ -630,6 +633,9 @@ const MEMES_SUBMISSION_MESSAGES = objectMessages("memes.submission", {
   "media.removeItem": "Remove {section} item {number}",
   "media.missingUpload": "Select artwork or choose Interactive HTML.",
   "media.missingInteractive": "Enter a valid hash or choose Upload File.",
+  "media.uploadFailed": "Upload failed",
+  "media.uploadFailedRetry": "{name} didn’t upload. Remove it and try again.",
+  "media.uploadFailedWithReason": "{name} didn’t upload. {reason}",
   "media.gifPreview.guide":
     "GIFs get an animated preview in Waves and the leaderboard when each frame has at most {pixels} pixels (for example {exampleWidth} × {exampleHeight}), at most {frames} frames, and at most {totalPixels} pixels across all frames.",
   "media.gifPreview.framePixels":
@@ -692,6 +698,8 @@ const MEMES_SUBMISSION_MESSAGES = objectMessages("memes.submission", {
     "Read-only preview of how your submission may appear in different views.",
   "additionalInfo.description":
     "Complete the following details for distribution and storytelling purposes.",
+  "additionalInfo.uploadsInProgress":
+    "Wait for media uploads to finish before you preview or submit.",
   "documentation.notLinked":
     "Your notes aren't linked to this entry. Find them under My artwork documentation.",
 } as const);
