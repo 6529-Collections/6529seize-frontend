@@ -431,6 +431,42 @@ describe("editing an entry", () => {
     unsubscribe();
   });
 
+  it("reports an edit's wallet failure as a signing error and sends nothing", async () => {
+    const cause = new Error("hardware wallet disconnected");
+    mockSign.mockRejectedValueOnce(cause);
+    const onSigning = jest.fn();
+    const onSigned = jest.fn();
+    const { result } = setup();
+    let thrown: unknown;
+    await act(async () => {
+      thrown = await result
+        .current(content, target, { onSigning, onSigned })
+        .catch((error: unknown) => error);
+    });
+    expect(isWalletSigningError(thrown)).toBe(true);
+    expect((thrown as Error).cause).toBe(cause);
+    expect(onSigning).toHaveBeenCalledTimes(1);
+    expect(onSigned).not.toHaveBeenCalled();
+    expect(updateCompetitionEntryContent).not.toHaveBeenCalled();
+    // Still bound to the edited entry and its drop.
+    expect(mockSign).toHaveBeenCalledWith(
+      "ENTRY_CREATE",
+      expect.objectContaining({ drop_id: "drop-1" }),
+      "entry-1",
+      "drop-1"
+    );
+  });
+
+  it("rethrows an edit's declined signature as is and sends nothing", async () => {
+    const declined = Object.assign(new Error("User rejected"), { code: 4001 });
+    mockSign.mockRejectedValueOnce(declined);
+    const { result } = setup();
+    await act(async () => {
+      await expect(result.current(content, target)).rejects.toBe(declined);
+    });
+    expect(updateCompetitionEntryContent).not.toHaveBeenCalled();
+  });
+
   it("signs every edit, even where new entries need no signature", async () => {
     const { result } = setup(
       Object.assign(new ApiCompetition(), {

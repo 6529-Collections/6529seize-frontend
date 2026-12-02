@@ -339,7 +339,8 @@ const AdditionalInfoStep: FC<AdditionalInfoStepProps> = ({
         >
           {mediaUploadsInProgress && identity.status === "eligible" && (
             <span className="tw-mb-2 tw-block tw-text-sm tw-text-iron-300">
-              {t(locale, "memes.submission.additionalInfo.uploadsInProgress")}
+              {editCopy?.uploadsInProgress ??
+                t(locale, "memes.submission.additionalInfo.uploadsInProgress")}
             </span>
           )}
         </output>

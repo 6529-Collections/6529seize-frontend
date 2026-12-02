@@ -24,6 +24,8 @@ export interface SubmissionActionLabels {
 export interface SubmissionEditCopy {
   readonly actionLabels: SubmissionActionLabels;
   readonly signingNote: SigningNoteCopy;
+  /** The wait-for-uploads note, in the edit's words. */
+  readonly uploadsInProgress: string;
 }
 
 function getBusyLabel(

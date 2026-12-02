@@ -747,13 +747,14 @@ describe("editing an entry", () => {
     mockNativeEntry.mockRejectedValue(
       Object.assign(new Error("User rejected"), { code: 4001 })
     );
+    const onError = jest.fn();
     const { result, setToast } = setupHook();
     await act(async () => {
       await result.current.submitArtwork(
         { ...submissionData, editTarget },
         "0xabc",
         false,
-        submitOptions
+        { ...submitOptions, onError }
       );
     });
     expect(result.current.submissionPhase).toBe("idle");
@@ -761,7 +762,34 @@ describe("editing an entry", () => {
       "Signature declined. Nothing was saved."
     );
     expect(result.current.submissionErrorCode).toBe("SIGNATURE_DECLINED");
+    expect(result.current.signingOutcome).toBe("cancelled");
+    expect(onError).not.toHaveBeenCalled();
     expect(setToast).not.toHaveBeenCalled();
+  });
+
+  it("says in the edit's words that the wallet couldn't sign, without a toast", async () => {
+    mockNativeEntry.mockRejectedValue(
+      new WalletSigningError(new Error("device locked"))
+    );
+    const onError = jest.fn();
+    const { result, setToast } = setupHook();
+    await act(async () => {
+      await result.current.submitArtwork(
+        { ...submissionData, editTarget },
+        "0xabc",
+        false,
+        { ...submitOptions, onError }
+      );
+    });
+    expect(result.current.submissionPhase).toBe("error");
+    // Not overwritten by the "may not have been saved" fallback.
+    expect(result.current.submissionError).toBe(
+      "Your wallet couldn't sign the edit. Nothing was saved."
+    );
+    expect(result.current.submissionErrorCode).toBeNull();
+    expect(result.current.signingOutcome).toBe("failed");
+    expect(setToast).not.toHaveBeenCalled();
+    expect(onError).toHaveBeenCalledTimes(1);
   });
 
   it("says nothing was saved for a refusal without a known code", async () => {
