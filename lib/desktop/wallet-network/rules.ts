@@ -67,13 +67,15 @@ export const NETWORK_SETTLE_LANES = [1, 4, 5, 6, 7] as const;
  * read as a big-endian unsigned integer. `decisionId` is 32 bytes of hex
  * (any case: the same bytes give the same lane).
  */
-export const networkSettleLane = (decisionId: Hex): number =>
-  NETWORK_SETTLE_LANES[
-    Number(
-      BigInt(keccak256(hexToBytes(decisionId))) %
-        BigInt(NETWORK_SETTLE_LANES.length)
-    )
-  ] ?? NETWORK_SETTLE_LANES[0];
+export function networkSettleLane(decisionId: Hex): number {
+  const index = Number(
+    BigInt(keccak256(hexToBytes(decisionId))) %
+      BigInt(NETWORK_SETTLE_LANES.length)
+  );
+  // The remainder is always an index of the set; the fallback only gives
+  // the type checker a number for an index it can't prove is in range.
+  return NETWORK_SETTLE_LANES[index] ?? NETWORK_SETTLE_LANES[0];
+}
 
 /** A key's id: `H("6529.KeyId.v1", uint8 keyType, keccak256(publicKey))`. */
 export const networkKeyId = (keyType: number, publicKey: Hex): Hex =>
