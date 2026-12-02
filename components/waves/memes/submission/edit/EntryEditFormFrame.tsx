@@ -8,8 +8,10 @@ interface EntryEditFormFrameProps {
   /** Editing an entry; any other form renders its children unchanged. */
   readonly active: boolean;
   readonly confirmation: ResetVotesConfirmation | null;
-  /** A refusal found before signing, kept in the form until the next try. */
+  /** Why the last save didn't go through, kept in the form until the next try. */
   readonly error: string | null;
+  /** A calm outcome that isn't an error (a declined signature). */
+  readonly notice?: string | null | undefined;
   readonly onConfirm: () => void;
   readonly onCancel: () => void;
   readonly children: ReactNode;
@@ -23,19 +25,30 @@ export function EntryEditFormFrame({
   active,
   confirmation,
   error,
+  notice = null,
   onConfirm,
   onCancel,
   children,
 }: EntryEditFormFrameProps) {
   if (!active) return <>{children}</>;
+  // A column: the message takes room from the scrolling form, so the footer
+  // with Save stays on screen.
   return (
-    <>
+    <div className="tw-flex tw-h-full tw-min-h-0 tw-flex-col">
       {error && !confirmation && (
         <p
           role="alert"
-          className="tw-text-red-300 tw-m-0 tw-px-4 tw-pt-4 tw-text-sm tw-font-medium md:tw-px-8"
+          className="tw-m-0 tw-shrink-0 tw-px-4 tw-pt-4 tw-text-sm tw-font-medium tw-text-error md:tw-px-8"
         >
           {error}
+        </p>
+      )}
+      {notice && !error && !confirmation && (
+        <p
+          role="status"
+          className="tw-m-0 tw-shrink-0 tw-px-4 tw-pt-4 tw-text-sm tw-font-medium tw-text-iron-200 md:tw-px-8"
+        >
+          {notice}
         </p>
       )}
       {confirmation && (
@@ -45,10 +58,10 @@ export function EntryEditFormFrame({
           onCancel={onCancel}
         />
       )}
-      <div hidden={Boolean(confirmation)} className="tw-h-full">
+      <div hidden={Boolean(confirmation)} className="tw-min-h-0 tw-flex-1">
         {children}
       </div>
-    </>
+    </div>
   );
 }
 

@@ -2,6 +2,7 @@ import Download from "@/components/download/Download";
 import WaveDropDeleteButton from "@/components/utils/button/WaveDropDeleteButton";
 import { MemesArtResubmitAction } from "@/components/waves/memes/submission/MemesArtResubmitAction";
 import { MemesArtEditActionSlot } from "@/components/waves/memes/submission/edit/MemesArtEditActionSlot";
+import { useEntryEditWindowState } from "@/components/waves/memes/submission/edit/useEntryEditWindow";
 import { ApiDropType } from "@/generated/models/ApiDropType";
 import type { ApiWave } from "@/generated/models/ApiWave";
 import type { ExtendedDrop } from "@/helpers/waves/drop.helpers";
@@ -45,6 +46,8 @@ export function MemesDropDetailsSection({
   canDelete,
   onClose,
 }: MemesDropDetailsSectionProps) {
+  // While Edit is offered it is the main action; Resubmit steps back.
+  const editOpen = useEntryEditWindowState(drop).minutesLeft > 0;
   const hasArtworkDownload = artworkMedia !== null && fileInfo !== null;
   const hasDownloads =
     hasArtworkDownload || previewImageData !== null || promoVideoData !== null;
@@ -131,6 +134,7 @@ export function MemesDropDetailsSection({
               wave={wave}
               variant="button"
               onSourceDropDeleted={onClose}
+              emphasis={editOpen ? "secondary" : "primary"}
             />
           )}
           {canDelete && drop.drop_type !== ApiDropType.Winner && (

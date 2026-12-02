@@ -184,6 +184,7 @@ export const WaveLeaderboardGallery: React.FC<WaveLeaderboardGalleryProps> = ({
               isVotingControlsLocked={isVotingControlsLocked}
               winningThreshold={winningThreshold}
               winningThresholdMinDurationMs={winningThresholdMinDurationMs}
+              wave={wave}
             />
           </ContentModerationDropGate>
         )}

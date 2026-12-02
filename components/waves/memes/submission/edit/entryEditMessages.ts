@@ -17,6 +17,20 @@ export function formatEntryEditTimeLeft(
   );
 }
 
+/** The time left in a tight space, for example "12 min left". */
+export function formatEntryEditShortTimeLeft(
+  locale: SupportedLocale,
+  minutes: number
+): string {
+  return t(
+    locale,
+    selectPluralCategory(locale, minutes) === "one"
+      ? "memes.entryEdit.minutesLeftShort.one"
+      : "memes.entryEdit.minutesLeftShort.other",
+    { count: formatInteger(locale, minutes) }
+  );
+}
+
 const EDIT_ERROR_MESSAGE_KEYS: Readonly<Record<string, MessageKey>> = {
   COMPETITION_ENTRY_EDIT_WINDOW_CLOSED: "memes.entryEdit.error.windowClosed",
   COMPETITION_ENTRY_EDIT_NOT_AUTHOR: "memes.entryEdit.error.notAuthor",
@@ -35,6 +49,29 @@ const EDIT_ERROR_MESSAGE_KEYS: Readonly<Record<string, MessageKey>> = {
   COMPETITION_SIGNATURE_INVALID: "memes.entryEdit.error.signatureInvalid",
   COMPETITION_SIGNATURE_EXPIRED: "memes.entryEdit.error.signatureExpired",
   COMPETITION_SIGNATURE_NONCE_USED: "memes.entryEdit.error.signatureReused",
+};
+
+/** The code an edit reports when its signature was declined. */
+export const SIGNATURE_DECLINED = "SIGNATURE_DECLINED";
+
+// Refusals a new try can't change: the form stops offering Save.
+const WINDOW_CLOSED_CODES = new Set(["COMPETITION_ENTRY_EDIT_WINDOW_CLOSED"]);
+const ENTRY_CLOSED_CODES = new Set([
+  "COMPETITION_ENTRY_EDIT_NOT_AUTHOR",
+  "COMPETITION_ENTRY_EDIT_NOT_ACTIVE",
+  "COMPETITION_ENTRY_EDIT_WAVE_MOVED",
+  "COMPETITION_PARTICIPATION_CLOSED",
+  "COMPETITION_NOT_ACCEPTING",
+  "MEME_COLLABORATION_ARTWORK_LOCKED",
+]);
+
+/** Whether a refusal code closes the form for saving, and why. */
+export const getEntryEditClosedReason = (
+  code: string | null | undefined
+): "window" | "entry" | null => {
+  if (!code) return null;
+  if (WINDOW_CLOSED_CODES.has(code)) return "window";
+  return ENTRY_CLOSED_CODES.has(code) ? "entry" : null;
 };
 
 /** The message for the backend's refusal of an edit, or null for any other error. */

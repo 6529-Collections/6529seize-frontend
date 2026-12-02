@@ -26,6 +26,12 @@ export interface CompetitionEntryEditTarget {
   readonly dropId: string;
 }
 
+/** Told when the wallet is asked to sign and when it has signed. */
+interface CompetitionEntrySigningHooks {
+  readonly onSigning?: (() => void) | undefined;
+  readonly onSigned?: (() => void) | undefined;
+}
+
 /** Creates the entry, or with a target sends the edit, which is always signed. */
 function sendCompetitionEntry(
   identity: CompetitionIdentity,
@@ -57,7 +63,8 @@ export function useCompetitionEntrySubmit(competition: ApiCompetition | null) {
   } | null>(null);
   return async (
     content: ApiCreateDropRequest,
-    target?: CompetitionEntryEditTarget
+    target?: CompetitionEntryEditTarget,
+    signing?: CompetitionEntrySigningHooks
   ) => {
     if (content.wave_id !== competition?.wave_id)
       throw new Error("Competition entry scope is required");
@@ -84,13 +91,16 @@ export function useCompetitionEntrySubmit(competition: ApiCompetition | null) {
       };
       // Every edit is signed (D250): it resets other people's votes, so it
       // must be a verifiable event even where new entries need no signature.
-      if (target || competition.participation.signature_required)
+      if (target || competition.participation.signature_required) {
+        signing?.onSigning?.();
         request.signature = await sign(
           "ENTRY_CREATE",
           { drop, drop_id: target?.dropId ?? null },
           target?.entryId ?? null,
           target?.dropId ?? null
         );
+        signing?.onSigned?.();
+      }
       pending.current = { fingerprint, request };
     }
     const identity = {

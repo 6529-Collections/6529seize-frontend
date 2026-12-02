@@ -3,6 +3,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { QueryKey } from "@/components/react-query-wrapper/query-keys";
 import { useDropDetailMetadata } from "@/components/waves/drop/useDropDetailMetadata";
+import type { ApiDrop } from "@/generated/models/ApiDrop";
 import { refreshEditedDrop } from "@/hooks/competitions/refreshEditedDrop";
 import { commonApiFetch } from "@/services/api/common-api";
 
@@ -69,7 +70,7 @@ it.each([
         client,
         "wave",
         { entryId: "entry-1", dropId: "drop-1" },
-        { metadata: [newMedia] }
+        { id: "drop-1", metadata: [newMedia] } as unknown as ApiDrop
       );
     });
     await act(async () => {
@@ -84,3 +85,43 @@ it.each([
     ).toEqual(after);
   }
 );
+
+it("writes the saved drop into the cached leaderboard at once", async () => {
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  const leaderboardKey = [QueryKey.DROPS_LEADERBOARD, { waveId: "wave" }];
+  const cached = {
+    id: "drop-1",
+    title: "Harbor at Dusk",
+    parts: [{ part_id: 1, content: "Boats coming home.", media: [] }],
+    raters_count: 3,
+    rank: 2,
+    metadata: [],
+  };
+  client.setQueryData(leaderboardKey, {
+    pages: [{ drops: [cached] }],
+    pageParams: [null],
+  });
+  server = after;
+  await refreshEditedDrop(
+    client,
+    "wave",
+    { entryId: "entry-1", dropId: "drop-1" },
+    {
+      id: "drop-1",
+      title: "Harbor at Dusk",
+      parts: [{ part_id: 1, content: "Harbor lights on.", media: [] }],
+      raters_count: 0,
+      metadata: [newMedia],
+    } as unknown as ApiDrop
+  );
+  const page = client.getQueryData<{
+    pages: { drops: (typeof cached)[] }[];
+  }>(leaderboardKey);
+  const drop = page?.pages[0]?.drops[0];
+  expect(drop?.parts[0]?.content).toBe("Harbor lights on.");
+  expect(drop?.raters_count).toBe(0);
+  // Leaderboard-only fields the saved read lacks are kept.
+  expect(drop?.rank).toBe(2);
+});

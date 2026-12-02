@@ -55,11 +55,14 @@ export function useEntryEditMinutesLeft(deadline: number | null): number {
 }
 
 /**
- * The artist's own active Meme card entry in a wave that stays on 6529.io,
- * inside the first 15 minutes after it was submitted: how many whole minutes
- * of editing are left, or 0 when the entry can't be edited.
+ * The artist's own active Meme card entry in a wave that stays on 6529.io:
+ * `editable` when it could be edited by time alone, and the whole minutes of
+ * its first 15 minutes left (0 once they have passed or when not editable).
  */
-export function useEntryEditWindow(drop: ExtendedDrop): number {
+export function useEntryEditWindowState(drop: ExtendedDrop): {
+  readonly editable: boolean;
+  readonly minutesLeft: number;
+} {
   const hasProfileSession = canReplyFromSession(useAuth());
   const { isAuthor, isWinner } = useDropInteractionRules(drop);
   const writesPaused = useWavesWritesPaused();
@@ -75,16 +78,14 @@ export function useEntryEditWindow(drop: ExtendedDrop): number {
   const minutesLeft = useEntryEditMinutesLeft(
     editable ? getEntryEditDeadline(drop.created_at) : null
   );
-  return editable ? minutesLeft : 0;
+  return { editable, minutesLeft: editable ? minutesLeft : 0 };
 }
 
-/** Once the edit window closes, the form offers no Save. */
+/** Once an edit can no longer be saved, the form offers no Save. */
 export function useEditableSubmissionIdentity(
   identity: MemesSubmissionIdentity,
-  isEdit: boolean,
-  minutesLeft: number
+  closed: boolean
 ): MemesSubmissionIdentity {
-  const closed = isEdit && minutesLeft === 0;
   return useMemo(
     () => (closed ? { ...identity, canSubmit: false } : identity),
     [closed, identity]

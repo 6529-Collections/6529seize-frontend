@@ -2,7 +2,60 @@ import "@/i18n/namespaces/entry-edit";
 import { formatInteger, selectPluralCategory } from "@/i18n/format";
 import type { SupportedLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
-import { formatEntryEditTimeLeft } from "./entryEditMessages";
+import type { SubmissionPhase } from "../ui/SubmissionProgress";
+import type { SubmissionEditCopy } from "../ui/SubmissionActionButton";
+import {
+  formatEntryEditTimeLeft,
+  getEntryEditClosedReason,
+  SIGNATURE_DECLINED,
+} from "./entryEditMessages";
+import type { EntryEditClosedReason } from "./useEntryEditSave";
+
+/**
+ * Where an edit stands after its last save: the time left (0 once the server
+ * said the window closed), whether Save is still offered, and the message the
+ * form keeps showing until the next try.
+ */
+export function getEntryEditOutcome({
+  isEdit,
+  minutesLeft,
+  isChecking,
+  checkError,
+  checkClosedReason,
+  submissionPhase,
+  submissionError,
+  submissionErrorCode,
+}: {
+  readonly isEdit: boolean;
+  readonly minutesLeft: number;
+  readonly isChecking: boolean;
+  /** A refusal found before signing. */
+  readonly checkError: string | null;
+  readonly checkClosedReason: EntryEditClosedReason | null;
+  readonly submissionPhase: SubmissionPhase;
+  readonly submissionError: string | undefined;
+  readonly submissionErrorCode: string | null;
+}): {
+  readonly minutesLeft: number;
+  readonly closed: boolean;
+  readonly error: string | null;
+  readonly notice: string | null;
+} {
+  if (!isEdit) return { minutesLeft, closed: false, error: null, notice: null };
+  const failed = submissionPhase === "error";
+  const closedReason =
+    checkClosedReason ??
+    (failed ? getEntryEditClosedReason(submissionErrorCode) : null);
+  const left = closedReason === "window" ? 0 : minutesLeft;
+  // A new check replaces the last save's outcome.
+  const lastSave = isChecking ? null : (submissionError ?? null);
+  return {
+    minutesLeft: left,
+    closed: left === 0 || closedReason !== null,
+    error: checkError ?? (failed ? lastSave : null),
+    notice: submissionErrorCode === SIGNATURE_DECLINED ? lastSave : null,
+  };
+}
 
 /** Title, submit label and edit-window copy of the Memes submission form. */
 export function getSubmissionFormCopy({
@@ -12,6 +65,7 @@ export function getSubmissionFormCopy({
   minutesLeft,
   succeeded,
   isCheckingEdit,
+  closed = false,
 }: {
   readonly locale: SupportedLocale;
   readonly isEdit: boolean;
@@ -19,6 +73,8 @@ export function getSubmissionFormCopy({
   readonly minutesLeft: number;
   readonly succeeded: boolean;
   readonly isCheckingEdit: boolean;
+  /** The edit can no longer be saved. */
+  readonly closed?: boolean | undefined;
 }): {
   readonly title: string;
   readonly submitLabel: string;
@@ -26,6 +82,8 @@ export function getSubmissionFormCopy({
   readonly editDescription: string | undefined;
   /** Polite live announcement while editing. */
   readonly editStatus: string;
+  /** An edit's button labels and signing guidance; undefined otherwise. */
+  readonly editCopy: SubmissionEditCopy | undefined;
 } {
   if (!isEdit) {
     return {
@@ -43,9 +101,10 @@ export function getSubmissionFormCopy({
       ),
       editDescription: undefined,
       editStatus: "",
+      editCopy: undefined,
     };
   }
-  const closed = t(locale, "memes.entryEdit.shellDescriptionClosed");
+  const closedText = t(locale, "memes.entryEdit.shellDescriptionClosed");
   let editDescription: string | undefined;
   if (!succeeded) {
     editDescription =
@@ -53,13 +112,13 @@ export function getSubmissionFormCopy({
         ? t(locale, "memes.entryEdit.shellDescription", {
             timeLeft: formatEntryEditTimeLeft(locale, minutesLeft),
           })
-        : closed;
+        : closedText;
   }
   let editStatus = "";
   if (isCheckingEdit) {
     editStatus = t(locale, "memes.entryEdit.checking");
   } else if (minutesLeft === 0) {
-    editStatus = closed;
+    editStatus = closedText;
   } else if (minutesLeft <= 2) {
     // Announced as the window nears its end, not every minute.
     editStatus = formatEntryEditTimeLeft(locale, minutesLeft);
@@ -69,6 +128,22 @@ export function getSubmissionFormCopy({
     submitLabel: t(locale, "memes.entryEdit.save"),
     editDescription,
     editStatus,
+    editCopy: {
+      actionLabels: {
+        checking: isCheckingEdit
+          ? t(locale, "memes.entryEdit.checkingAction")
+          : undefined,
+        signing: t(locale, "memes.entryEdit.signingAction"),
+        processing: t(locale, "memes.entryEdit.savingAction"),
+        success: t(locale, "memes.entryEdit.savedAction"),
+        closed: closed ? t(locale, "memes.entryEdit.closedAction") : undefined,
+      },
+      signingNote: {
+        review: t(locale, "memes.entryEdit.signing.review"),
+        wallets: t(locale, "memes.entryEdit.signing.wallets"),
+        mismatch: t(locale, "memes.entryEdit.signing.mismatch"),
+      },
+    },
   };
 }
 

@@ -117,14 +117,27 @@ reached), select the header restriction control to see the reason, then use
 ## Edit a Submission in Its First 15 Minutes
 
 - For 15 minutes after you submit, your own Main Stage submission shows `Edit`
-  with the time left, for example `12 minutes left`. The leaderboard card,
-  the touch menu, and the single-drop details all offer it. It disappears when
-  the window closes.
+  with the time left, for example `12 minutes left`. The grid card shows a
+  compact `Edit · 12 min left`; the list card, its touch menu, and the
+  single-drop details (`Edit · 12 minutes left`, with `Resubmit Drop` as the
+  secondary action) offer it too. It disappears when the window closes, and
+  the single-drop details then say `Editing closed 15 minutes after you
+  submitted. To change this work, resubmit it.`
 - `Edit` opens the submission form filled with your saved artwork, supporting
   media, title, description, traits, and additional information. Accept the
   terms again, change what you need, and select `Save Changes`. Your wallet
   signs every edit, even in a decision where new submissions need no
-  signature.
+  signature. `What to expect` describes that request: a 6529 message with the
+  action `ENTRY_CREATE`, this entry's ID and your wallet address. It moves no
+  funds and costs no gas.
+- The button says what is happening: `Checking…`, `Waiting for Your
+  Wallet…`, `Saving…`, then `Saved`. If you decline the signature, the form
+  says `Signature declined. Nothing was saved.`
+- If a save doesn't go through, the reason stays in the form until you try
+  again. When a new try can't help (the window closed, the entry is no longer
+  active, the decision closed or the artwork is locked), `Save Changes`
+  becomes a disabled `Editing Closed`. An unexpected failure says
+  `Your changes may not have been saved. Select Save Changes to try again.`
 - The edit replaces the submission in place. It stays in the same wave and
   decision, and keeps its place in the submission order. In the wave's drop
   list its text shows `(edited)`, like an edited chat message.
@@ -134,7 +147,8 @@ reached), select the header restriction control to see the reason, then use
   you are asked before signing: `Editing resets the votes this entry has
   received.`, with the number of voters. Their votes are removed as if never
   cast, so their voting power is free again and they can vote on the edited
-  version. `Keep Editing` returns to the form without saving.
+  version. The dialog also says your wallet asks you to sign next, at no gas
+  cost. `Keep Editing` returns to the form without saving.
 - Each voter whose vote an edit resets gets a notification (and push, if
   their vote notifications are on): the submission was edited by its author,
   their vote was reset, and the voting credits were returned to them. It
@@ -145,7 +159,11 @@ reached), select the header restriction control to see the reason, then use
   submission. Mentions and collaborator invitations stay, and only people
   newly mentioned by the edit are notified.
 - After 15 minutes the edit is refused and the submission is not changed. Use
-  `Resubmit` to post a new version instead.
+  `Resubmit` to post a new version instead. If the window closes while the
+  form is open, the form stays where you were, with what you typed, and
+  `Save Changes` becomes `Editing Closed`.
+- After a save, the leaderboard card shows the edited version and the reset
+  votes right away.
 - The 15 minutes count from the original submission and are measured by the
   6529.io servers, so several edits inside the window all count from the same
   start.

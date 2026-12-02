@@ -74,21 +74,18 @@ jest.mock("@/hooks/useAndroidBackLayer", () => ({
 const mockEditSubmit: { current: (() => Promise<unknown>) | null } = {
   current: null,
 };
-jest.mock(
-  "@/components/waves/memes/submission/edit/useEntryEditSave",
-  () => {
-    const actual = jest.requireActual(
-      "@/components/waves/memes/submission/edit/useEntryEditSave"
-    );
-    return {
-      ...actual,
-      useEntryEditSave: (args: { readonly submit: () => Promise<unknown> }) => {
-        mockEditSubmit.current = args.submit;
-        return actual.useEntryEditSave(args);
-      },
-    };
-  }
-);
+jest.mock("@/components/waves/memes/submission/edit/useEntryEditSave", () => {
+  const actual = jest.requireActual(
+    "@/components/waves/memes/submission/edit/useEntryEditSave"
+  );
+  return {
+    ...actual,
+    useEntryEditSave: (args: { readonly submit: () => Promise<unknown> }) => {
+      mockEditSubmit.current = args.submit;
+      return actual.useEntryEditSave(args);
+    },
+  };
+});
 const mockFetchDropCompetitionContext = jest.fn();
 jest.mock("@/services/api/competitions-api", () => ({
   ...jest.requireActual("@/services/api/competitions-api"),
@@ -1056,14 +1053,16 @@ describe("MemesArtSubmissionContainer", () => {
       },
       vote_summary: { raters_count: voters },
     });
-    const setupEdit = () => {
+    const setupEdit = (outcome: Record<string, unknown> = {}) => {
       const submitArtwork = jest.fn(async () => "result");
       mockMutation.mockReturnValue({
         submitArtwork,
         uploadProgress: 0,
         submissionPhase: "idle",
         submissionError: undefined,
+        submissionErrorCode: null,
         isSubmitting: false,
+        ...outcome,
       } as any);
       formState.currentStep = SubmissionStep.ADDITIONAL_INFO;
       formState.existingMedia = {
@@ -1203,6 +1202,49 @@ describe("MemesArtSubmissionContainer", () => {
       expect(submitArtwork).not.toHaveBeenCalled();
     });
 
+    it("keeps a failed save's reason in the form and offers no Save a new try can't fix", () => {
+      setupEdit({
+        submissionPhase: "error",
+        submissionError:
+          "This decision isn't taking entries right now, so this submission can't be edited.",
+        submissionErrorCode: "COMPETITION_NOT_ACCEPTING",
+      });
+      expect(screen.getByRole("alert")).toHaveTextContent(
+        "This decision isn't taking entries right now, so this submission can't be edited."
+      );
+      expect(additionalInfoProps.editCopy.actionLabels.closed).toBe(
+        "Editing Closed"
+      );
+      // No signing note either: the form can't save.
+      expect(additionalInfoProps.identity.canSubmit).toBe(false);
+    });
+
+    it("says the window closed when the server's clock says so", () => {
+      setupEdit({
+        submissionPhase: "error",
+        submissionError: "Closed",
+        submissionErrorCode: "COMPETITION_ENTRY_EDIT_WINDOW_CLOSED",
+      });
+      expect(
+        screen.getAllByText(
+          "The 15-minute edit window has closed. Your submission was not changed."
+        ).length
+      ).toBeGreaterThan(0);
+    });
+
+    it("says a declined signature saved nothing, and Save stays offered", () => {
+      setupEdit({
+        submissionPhase: "idle",
+        submissionError: "Signature declined. Nothing was saved.",
+        submissionErrorCode: "SIGNATURE_DECLINED",
+      });
+      expect(
+        screen.getByText("Signature declined. Nothing was saved.")
+      ).toBeInTheDocument();
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+      expect(additionalInfoProps.editCopy.actionLabels.closed).toBeUndefined();
+    });
+
     it("offers no collaborator picker in an edit: collaborators can't change", () => {
       formState.currentStep = SubmissionStep.ARTWORK;
       render(
@@ -1280,7 +1322,8 @@ describe("MemesArtSubmissionContainer", () => {
       });
       expect(setToast).toHaveBeenCalledWith({
         type: "error",
-        message:
+        title: "Couldn't save your changes.",
+        description:
           "Submissions can be edited only in the first 15 minutes after submitting. Your submission was not changed.",
       });
       expect(submitArtwork).not.toHaveBeenCalled();

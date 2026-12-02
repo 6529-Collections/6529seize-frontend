@@ -9,8 +9,15 @@ import type { CompetitionEntryEditTarget } from "@/hooks/competitions/useCompeti
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t, type MessageKey } from "@/i18n/messages";
 import { fetchDropCompetitionContextNow } from "@/services/api/competitions-api";
-import { getEntryEditErrorMessageKey } from "./entryEditMessages";
+import { getStructuredApiErrorCode } from "@/services/api/common-api";
+import {
+  getEntryEditClosedReason,
+  getEntryEditErrorMessageKey,
+} from "./entryEditMessages";
 import { getEntryEditDeadline } from "./entryEditWindow";
+
+/** Why the form can no longer save: the window ended, or the entry changed. */
+export type EntryEditClosedReason = "window" | "entry";
 
 export interface ResetVotesConfirmation {
   readonly target: CompetitionEntryEditTarget;
@@ -21,7 +28,8 @@ export interface ResetVotesConfirmation {
  * Saving an edit: before signing, the entry must still be the artist's
  * active entry inside its window (the server decides again), and an entry
  * with votes asks first, because the edit resets them. A refusal found here
- * stays in the form (`error`) as well as in a toast.
+ * stays in the form (`error`) as well as in a toast; a permanent one also
+ * closes the form for saving (`closedReason`).
  */
 export function useEntryEditSave({
   sourceDrop,
@@ -41,14 +49,21 @@ export function useEntryEditSave({
   const [confirmation, setConfirmation] =
     useState<ResetVotesConfirmation | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [closedReason, setClosedReason] =
+    useState<EntryEditClosedReason | null>(null);
   // Where focus was when the confirmation opened.
   const returnFocusRef = useRef<HTMLElement | null>(null);
 
   const refuse = useCallback(
-    (key: MessageKey) => {
+    (key: MessageKey, closed: EntryEditClosedReason | null = null) => {
       const message = t(locale, key);
       setError(message);
-      setToast({ type: "error", message });
+      if (closed) setClosedReason(closed);
+      setToast({
+        type: "error",
+        title: t(locale, "memes.entryEdit.saveFailedTitle"),
+        description: message,
+      });
     },
     [locale, setToast]
   );
@@ -67,6 +82,11 @@ export function useEntryEditSave({
 
   const save = useCallback(async () => {
     if (!sourceDrop) return;
+    // Read before the check disables Save: Keep Editing returns focus here.
+    const focused =
+      document.activeElement instanceof HTMLElement
+        ? document.activeElement
+        : null;
     setError(null);
     setIsChecking(true);
     try {
@@ -79,29 +99,28 @@ export function useEntryEditSave({
         entry?.drop_id !== sourceDrop.id ||
         entry.status !== ApiCompetitionEntryStatus.Active
       ) {
-        refuse("memes.entryEdit.error.notActive");
+        refuse("memes.entryEdit.error.notActive", "entry");
         return;
       }
       const deadline = getEntryEditDeadline(entry.submitted_at);
       if (deadline === null || Date.now() >= deadline) {
-        refuse("memes.entryEdit.error.windowClosed");
+        refuse("memes.entryEdit.error.windowClosed", "window");
         return;
       }
       const target = { entryId: entry.id, dropId: entry.drop_id };
       const voterCount = context.vote_summary?.raters_count ?? 0;
       if (voterCount > 0) {
-        returnFocusRef.current =
-          document.activeElement instanceof HTMLElement
-            ? document.activeElement
-            : null;
+        returnFocusRef.current = focused;
         setConfirmation({ target, voterCount });
         return;
       }
       await submitEdit(target);
     } catch (error_) {
+      const code = getStructuredApiErrorCode(error_);
       refuse(
         getEntryEditErrorMessageKey(error_) ??
-          "memes.entryEdit.error.unavailable"
+          "memes.entryEdit.error.unavailable",
+        getEntryEditClosedReason(code)
       );
     } finally {
       setIsChecking(false);
@@ -122,5 +141,13 @@ export function useEntryEditSave({
     requestAnimationFrame(() => returnFocus?.focus());
   }, []);
 
-  return { isChecking, confirmation, error, save, confirm, cancel };
+  return {
+    isChecking,
+    confirmation,
+    error,
+    closedReason,
+    save,
+    confirm,
+    cancel,
+  };
 }

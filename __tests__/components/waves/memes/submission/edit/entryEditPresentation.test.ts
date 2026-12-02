@@ -1,5 +1,6 @@
 import {
   formatResetVotersMessage,
+  getEntryEditOutcome,
   getSubmissionFormCopy,
 } from "@/components/waves/memes/submission/edit/entryEditPresentation";
 
@@ -58,5 +59,111 @@ describe("submission form copy", () => {
     expect(formatResetVotersMessage("en-US", 4)).toMatch(
       /^Votes from 4 voters/
     );
+  });
+});
+
+describe("edit labels and signing guidance", () => {
+  it("names each step of a save, and offers no Save once closed", () => {
+    expect(getSubmissionFormCopy({ ...base, isEdit: false }).editCopy).toBe(
+      undefined
+    );
+    const copy = getSubmissionFormCopy({ ...base, isCheckingEdit: true });
+    expect(copy.editCopy?.actionLabels).toEqual({
+      checking: "Checking…",
+      signing: "Waiting for Your Wallet…",
+      processing: "Saving…",
+      success: "Saved",
+      closed: undefined,
+    });
+    expect(
+      getSubmissionFormCopy({ ...base, closed: true }).editCopy?.actionLabels
+        .closed
+    ).toBe("Editing Closed");
+  });
+
+  it("describes the message the wallet really shows", () => {
+    const note = getSubmissionFormCopy(base).editCopy?.signingNote;
+    expect(note?.review).toContain("ENTRY_CREATE");
+    expect(note?.review).toContain("costs no gas");
+    expect(JSON.stringify(note)).not.toMatch(/Submit a Meme Card|terms/);
+  });
+});
+
+describe("edit outcome", () => {
+  const idle = {
+    isEdit: true,
+    minutesLeft: 12,
+    isChecking: false,
+    checkError: null,
+    checkClosedReason: null,
+    submissionPhase: "idle" as const,
+    submissionError: undefined,
+    submissionErrorCode: null,
+  };
+
+  it("keeps the last save's failure in the form until the next check", () => {
+    const failed = {
+      ...idle,
+      submissionPhase: "error" as const,
+      submissionError: "This decision's rules changed.",
+      submissionErrorCode: "COMPETITION_CONFIG_CHANGED",
+    };
+    expect(getEntryEditOutcome(failed)).toEqual({
+      minutesLeft: 12,
+      closed: false,
+      error: "This decision's rules changed.",
+      notice: null,
+    });
+    expect(getEntryEditOutcome({ ...failed, isChecking: true }).error).toBe(
+      null
+    );
+  });
+
+  it("closes the form on a refusal a new try can't change", () => {
+    const refused = (code: string) =>
+      getEntryEditOutcome({
+        ...idle,
+        submissionPhase: "error",
+        submissionError: "Refused",
+        submissionErrorCode: code,
+      });
+    expect(refused("COMPETITION_NOT_ACCEPTING")).toMatchObject({
+      minutesLeft: 12,
+      closed: true,
+    });
+    // The server's clock wins: the form says the window closed.
+    expect(refused("COMPETITION_ENTRY_EDIT_WINDOW_CLOSED")).toMatchObject({
+      minutesLeft: 0,
+      closed: true,
+    });
+    expect(
+      getEntryEditOutcome({ ...idle, checkClosedReason: "entry" }).closed
+    ).toBe(true);
+    expect(getEntryEditOutcome({ ...idle, minutesLeft: 0 }).closed).toBe(true);
+  });
+
+  it("says a declined signature calmly, as a notice", () => {
+    expect(
+      getEntryEditOutcome({
+        ...idle,
+        submissionError: "Signature declined. Nothing was saved.",
+        submissionErrorCode: "SIGNATURE_DECLINED",
+      })
+    ).toMatchObject({
+      error: null,
+      notice: "Signature declined. Nothing was saved.",
+      closed: false,
+    });
+  });
+
+  it("does nothing outside an edit", () => {
+    expect(
+      getEntryEditOutcome({
+        ...idle,
+        isEdit: false,
+        submissionPhase: "error",
+        submissionError: "x",
+      })
+    ).toEqual({ minutesLeft: 12, closed: false, error: null, notice: null });
   });
 });

@@ -563,7 +563,11 @@ describe("editing an entry", () => {
     });
     expect(mockNativeEntry).toHaveBeenCalledWith(
       expect.not.objectContaining({ collaborator_ids: expect.anything() }),
-      editTarget
+      editTarget,
+      {
+        onSigning: expect.any(Function),
+        onSigned: expect.any(Function),
+      }
     );
     expect(setToast).toHaveBeenCalledWith({
       message: "Changes saved.",
@@ -616,6 +620,84 @@ describe("editing an entry", () => {
     expect(setToast).toHaveBeenCalledWith(
       expect.objectContaining({ title: "Couldn't save your changes." })
     );
+    expect(result.current.submissionError).toBe(
+      "This wave moved to the 6529 Network, so its submissions can't be edited here."
+    );
+    expect(result.current.submissionErrorCode).toBe(
+      "COMPETITION_ENTRY_EDIT_WAVE_MOVED"
+    );
     mockChainEntriesActive = false;
+  });
+
+  it("says waiting for the wallet while it signs, then saving", async () => {
+    const phases: string[] = [];
+    mockNativeEntry.mockImplementation(
+      async (
+        _data: unknown,
+        _target: unknown,
+        signing: { onSigning: () => void; onSigned: () => void }
+      ) => {
+        signing.onSigning();
+        signing.onSigned();
+        return { id: "drop-1" };
+      }
+    );
+    const { result } = setupHook();
+    await act(async () => {
+      await result.current.submitArtwork(
+        { ...submissionData, editTarget },
+        "0xabc",
+        false,
+        {
+          ...submitOptions,
+          onPhaseChange: (phase: string) => phases.push(phase),
+        }
+      );
+    });
+    expect(phases).toEqual(["processing", "signing", "processing", "success"]);
+  });
+
+  it("says a declined signature saved nothing, without a toast", async () => {
+    mockNativeEntry.mockRejectedValue(
+      Object.assign(new Error("User rejected"), { code: 4001 })
+    );
+    const { result, setToast } = setupHook();
+    await act(async () => {
+      await result.current.submitArtwork(
+        { ...submissionData, editTarget },
+        "0xabc",
+        false,
+        submitOptions
+      );
+    });
+    expect(result.current.submissionPhase).toBe("idle");
+    expect(result.current.submissionError).toBe(
+      "Signature declined. Nothing was saved."
+    );
+    expect(result.current.submissionErrorCode).toBe("SIGNATURE_DECLINED");
+    expect(setToast).not.toHaveBeenCalled();
+  });
+
+  it("shows no server text for an unexpected failure", async () => {
+    mockNativeEntry.mockRejectedValue({
+      response: { body: JSON.stringify({ error: "Internal server error" }) },
+    });
+    const { result, setToast } = setupHook();
+    await act(async () => {
+      await result.current.submitArtwork(
+        { ...submissionData, editTarget },
+        "0xabc",
+        false,
+        submitOptions
+      );
+    });
+    const message =
+      "Your changes may not have been saved. Select Save Changes to try again.";
+    expect(result.current.submissionError).toBe(message);
+    expect(setToast).toHaveBeenCalledWith({
+      type: "error",
+      title: "Couldn't save your changes.",
+      description: message,
+    });
   });
 });

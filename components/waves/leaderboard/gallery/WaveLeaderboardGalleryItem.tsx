@@ -36,6 +36,8 @@ import { isOfficiallyApprovedDrop } from "@/helpers/waves/approve-wave.helpers";
 import { AdditionalActionPromiseBadge } from "@/components/waves/drops/AdditionalActionPromiseBadge";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
+import type { ApiWave } from "@/generated/models/ApiWave";
+import { MemesArtEditActionSlot } from "@/components/waves/memes/submission/edit/MemesArtEditActionSlot";
 
 interface WaveLeaderboardGalleryItemProps {
   readonly drop: ExtendedDrop;
@@ -48,6 +50,8 @@ interface WaveLeaderboardGalleryItemProps {
   readonly isVotingControlsLocked?: boolean | undefined;
   readonly winningThreshold?: number | null | undefined;
   readonly winningThresholdMinDurationMs?: number | null | undefined;
+  /** The Memes wave: the artist's own new entry offers Edit on its card. */
+  readonly wave?: ApiWave | undefined;
 }
 
 interface LeaderboardResultBadgeProps {
@@ -183,6 +187,7 @@ export const WaveLeaderboardGalleryItem = memo<WaveLeaderboardGalleryItemProps>(
     isVotingControlsLocked = false,
     winningThreshold,
     winningThresholdMinDurationMs,
+    wave,
   }) => {
     const isVotingActionLocked = isVotingClosed || isVotingControlsLocked;
     const {
@@ -446,6 +451,13 @@ export const WaveLeaderboardGalleryItem = memo<WaveLeaderboardGalleryItemProps>(
                   density="gallery"
                 />
               </div>
+              {wave && (
+                <MemesArtEditActionSlot
+                  drop={drop}
+                  wave={wave}
+                  variant="compact"
+                />
+              )}
               {canShowVotingAction && (
                 <div className="tw-ml-auto tw-flex tw-min-w-0 tw-flex-1 tw-justify-end max-md:tw-basis-full">
                   <VotingModalButton

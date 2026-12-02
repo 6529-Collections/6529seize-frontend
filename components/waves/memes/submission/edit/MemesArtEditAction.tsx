@@ -9,11 +9,14 @@ import type { ExtendedDrop } from "@/helpers/waves/drop.helpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import { PencilSquareIcon } from "@heroicons/react/24/outline";
-import { useCallback, useState, type MouseEvent } from "react";
+import { useCallback, useState, type MouseEvent, type ReactNode } from "react";
 import { Tooltip } from "react-tooltip";
-import { formatEntryEditTimeLeft } from "./entryEditMessages";
+import {
+  formatEntryEditShortTimeLeft,
+  formatEntryEditTimeLeft,
+} from "./entryEditMessages";
 
-type EditActionVariant = "icon" | "menu" | "button";
+type EditActionVariant = "icon" | "menu" | "button" | "compact";
 
 export interface MemesArtEditActionProps {
   readonly drop: ExtendedDrop;
@@ -25,6 +28,8 @@ export interface MemesArtEditActionProps {
   readonly minutesLeft: number;
   /** Keeps this mounted while its form is open, past the window's end. */
   readonly onFormOpenChange?: ((open: boolean) => void) | undefined;
+  /** After the window: say editing closed and how to change the work. */
+  readonly showClosedNote?: boolean | undefined;
 }
 
 /**
@@ -39,6 +44,7 @@ export default function MemesArtEditAction({
   onOpenModal,
   minutesLeft,
   onFormOpenChange,
+  showClosedNote = false,
 }: MemesArtEditActionProps) {
   const locale = useBrowserLocale();
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -59,11 +65,10 @@ export default function MemesArtEditAction({
     onFormOpenChange?.(false);
   }, [onFormOpenChange]);
 
-  // Keep an open form mounted when the window closes: it says so itself.
-  if (!wave || (minutesLeft === 0 && !isModalOpen)) return null;
-
-  const timeLeft = formatEntryEditTimeLeft(locale, minutesLeft);
-  const label = t(locale, "memes.entryEdit.actionLabel", { timeLeft });
+  if (!wave) return null;
+  const open = minutesLeft > 0;
+  // One tree whatever the time: an open form stays mounted, in place, when
+  // the window closes, so nothing typed is lost; only the trigger goes.
   const modal = isModalOpen ? (
     <MemesArtSubmissionModal
       isOpen={isModalOpen}
@@ -80,59 +85,110 @@ export default function MemesArtEditAction({
       onClose={closeModal}
     />
   ) : null;
+  let trigger: ReactNode = null;
+  if (open) {
+    trigger = (
+      <EditTrigger
+        drop={drop}
+        variant={variant}
+        minutesLeft={minutesLeft}
+        onOpen={openModal}
+      />
+    );
+  } else if (showClosedNote) {
+    trigger = (
+      <p className="tw-mb-0 tw-max-w-xs tw-self-center tw-text-xs tw-leading-5 tw-text-iron-400">
+        {t(locale, "memes.entryEdit.closedNote")}
+      </p>
+    );
+  }
+  if (!trigger && !modal) return null;
+  return (
+    <>
+      {trigger}
+      {modal}
+    </>
+  );
+}
 
-  if (minutesLeft === 0) return modal;
+function EditTrigger({
+  drop,
+  variant,
+  minutesLeft,
+  onOpen,
+}: {
+  readonly drop: ExtendedDrop;
+  readonly variant: EditActionVariant;
+  readonly minutesLeft: number;
+  readonly onOpen: (event: MouseEvent<HTMLButtonElement>) => void;
+}) {
+  const locale = useBrowserLocale();
+  const timeLeft = formatEntryEditTimeLeft(locale, minutesLeft);
+  const label = t(locale, "memes.entryEdit.actionLabel", { timeLeft });
 
   if (variant === "menu") {
     return (
-      <>
-        <button
-          type="button"
-          onClick={openModal}
-          aria-label={label}
-          className="tw-flex tw-w-full tw-items-center tw-gap-x-4 tw-rounded-xl tw-border-0 tw-bg-iron-950 tw-px-4 tw-py-3 tw-text-iron-200 tw-transition-colors tw-duration-200 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400 active:tw-bg-iron-800"
-        >
-          <PencilSquareIcon
-            className="tw-size-5 tw-flex-shrink-0"
-            aria-hidden="true"
-          />
-          <span className="tw-flex tw-flex-col tw-items-start tw-text-left">
-            <span className="tw-text-base tw-font-semibold">
-              {t(locale, "memes.entryEdit.action")}
-            </span>
-            <span className="tw-text-xs tw-leading-5 tw-text-iron-400">
-              {timeLeft}
-            </span>
+      <button
+        type="button"
+        onClick={onOpen}
+        aria-label={label}
+        className="tw-flex tw-w-full tw-items-center tw-gap-x-4 tw-rounded-xl tw-border-0 tw-bg-iron-950 tw-px-4 tw-py-3 tw-text-iron-200 tw-transition-colors tw-duration-200 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400 active:tw-bg-iron-800"
+      >
+        <PencilSquareIcon
+          className="tw-size-5 tw-flex-shrink-0"
+          aria-hidden="true"
+        />
+        <span className="tw-flex tw-flex-col tw-items-start tw-text-left">
+          <span className="tw-text-base tw-font-semibold">
+            {t(locale, "memes.entryEdit.action")}
           </span>
-        </button>
-        {modal}
-      </>
+          <span className="tw-text-xs tw-leading-5 tw-text-iron-400">
+            {timeLeft}
+          </span>
+        </span>
+      </button>
     );
   }
 
   if (variant === "button") {
+    // The time left belongs to Edit: one label, "Edit · 12 minutes left".
     return (
-      <>
-        <div className="tw-flex tw-flex-col tw-gap-y-2">
-          <Button
-            type="button"
-            onClick={openModal}
-            aria-label={label}
-            variant="action"
-            size="md"
-          >
-            <PencilSquareIcon
-              className="tw-size-4 tw-flex-shrink-0"
-              aria-hidden="true"
-            />
-            <span>{t(locale, "memes.entryEdit.action")}</span>
-          </Button>
-          <p className="tw-mb-0 tw-text-xs tw-leading-5 tw-text-iron-400">
-            {timeLeft}
-          </p>
-        </div>
-        {modal}
-      </>
+      <Button
+        type="button"
+        onClick={onOpen}
+        aria-label={label}
+        variant="action"
+        size="md"
+      >
+        <PencilSquareIcon
+          className="tw-size-4 tw-flex-shrink-0"
+          aria-hidden="true"
+        />
+        <span>{t(locale, "memes.entryEdit.actionWithTime", { timeLeft })}</span>
+      </Button>
+    );
+  }
+
+  if (variant === "compact") {
+    return (
+      <button
+        type="button"
+        onClick={onOpen}
+        aria-label={label}
+        className="tw-inline-flex tw-min-h-11 tw-items-center tw-gap-x-1.5 tw-rounded-lg tw-border tw-border-solid tw-border-iron-700 tw-bg-iron-900 tw-px-3 tw-text-xs tw-font-semibold tw-text-iron-200 tw-transition-colors focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400 desktop-hover:hover:tw-border-iron-600 desktop-hover:hover:tw-text-iron-50 md:tw-min-h-8"
+      >
+        <PencilSquareIcon
+          className="tw-size-4 tw-flex-shrink-0"
+          aria-hidden="true"
+        />
+        <span>{t(locale, "memes.entryEdit.action")}</span>
+        <span aria-hidden="true" className="tw-text-iron-500">
+          ·
+        </span>
+        <span className="tw-whitespace-nowrap tw-font-medium tw-text-iron-400">
+          {formatEntryEditShortTimeLeft(locale, minutesLeft)}
+        </span>
+      </button>
     );
   }
 
@@ -141,7 +197,7 @@ export default function MemesArtEditAction({
     <>
       <button
         type="button"
-        onClick={openModal}
+        onClick={onOpen}
         aria-label={label}
         data-tooltip-id={tooltipId}
         className="tw-flex tw-cursor-pointer tw-items-center tw-gap-x-1 tw-rounded-md tw-border-0 tw-bg-transparent tw-px-2 tw-text-iron-400 tw-transition-colors focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400 desktop-hover:hover:tw-text-primary-300"
@@ -153,7 +209,10 @@ export default function MemesArtEditAction({
         <span className="tw-text-xs tw-font-semibold">
           {t(locale, "memes.entryEdit.action")}
         </span>
-        <span className="tw-whitespace-nowrap tw-text-xs tw-font-medium">
+        <span aria-hidden="true" className="tw-text-xs tw-text-iron-600">
+          ·
+        </span>
+        <span className="tw-whitespace-nowrap tw-text-xs tw-font-medium tw-text-iron-500">
           {timeLeft}
         </span>
       </button>
@@ -176,7 +235,6 @@ export default function MemesArtEditAction({
       >
         <span className="tw-text-xs">{label}</span>
       </Tooltip>
-      {modal}
     </>
   );
 }
