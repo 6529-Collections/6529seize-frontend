@@ -36,6 +36,7 @@ function getEmptySearchButtonClass(isDark: boolean): string {
 
 function SearchModal(props: Readonly<Props>) {
   const [invalidWalletAdded, setInvalidWalletAdded] = useState(false);
+  const [announceDuplicate, setAnnounceDuplicate] = useState(false);
   const [searchValue, setSearchValue] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
   const inputId = useId();
@@ -58,7 +59,9 @@ function SearchModal(props: Readonly<Props>) {
     ) {
       props.addSearchWallet(normalizedSearchValue);
       setSearchValue("");
+      setAnnounceDuplicate(false);
     } else {
+      setAnnounceDuplicate(true);
       setInvalidWalletAdded(true);
       setTimeout(() => {
         setInvalidWalletAdded(false);
@@ -72,6 +75,7 @@ function SearchModal(props: Readonly<Props>) {
       onClose={closeModal}
       title={t(locale, "identityFilter.title")}
       headerVariant="minimal"
+      titleClassName="tw-leading-6"
       initialFocusRef={inputRef}
       tabletModal
       fitVisualViewport
@@ -81,7 +85,7 @@ function SearchModal(props: Readonly<Props>) {
       zIndexClassName="tw-z-[1055]"
     >
       <div className="tw-px-4 sm:tw-px-6">
-        <Description className="tw-mb-4 tw-mt-1 tw-text-sm tw-leading-6 tw-text-iron-400">
+        <Description className="tw-mb-4 tw-mt-1 tw-text-sm tw-leading-5 tw-text-iron-400">
           {t(locale, "identityFilter.description")}
         </Description>
         <form
@@ -104,10 +108,13 @@ function SearchModal(props: Readonly<Props>) {
               ref={inputRef}
               size="sm"
               value={searchValue}
-              onChange={(value) => setSearchValue(value ?? "")}
+              onChange={(value) => {
+                setSearchValue(value ?? "");
+                setAnnounceDuplicate(false);
+              }}
               placeholder={t(locale, "identityFilter.placeholder")}
               aria-invalid={invalidWalletAdded || undefined}
-              aria-describedby={invalidWalletAdded ? errorId : undefined}
+              aria-describedby={announceDuplicate ? errorId : undefined}
             />
           </div>
           <Button
@@ -119,59 +126,66 @@ function SearchModal(props: Readonly<Props>) {
             {t(locale, "identityFilter.add")}
           </Button>
         </form>
-        {invalidWalletAdded && (
+        {announceDuplicate && (
           <p
             id={errorId}
             role="alert"
-            className="-tw-mt-1 tw-mb-3 tw-text-sm tw-text-error"
+            className={
+              invalidWalletAdded
+                ? "-tw-mt-1 tw-mb-3 tw-text-sm tw-text-error"
+                : "tw-sr-only"
+            }
           >
             {t(locale, "identityFilter.duplicate")}
           </p>
         )}
-        {props.searchWallets.length > 0 && (
-          <p className="tw-mb-2 tw-mt-0 tw-text-xs tw-font-medium tw-uppercase tw-tracking-wide tw-text-iron-400">
-            {t(
-              locale,
-              props.searchWallets.length === 1
-                ? "identityFilter.selected.one"
-                : "identityFilter.selected.other",
-              { count: formatInteger(locale, props.searchWallets.length) }
-            )}
-          </p>
-        )}
-        <div className="tw-space-y-1">
-          {props.searchWallets.map((w) => (
-            <div
-              key={w}
-              className="tw-flex tw-items-center tw-gap-1 tw-rounded-lg tw-bg-iron-900 tw-px-2 tw-py-1 tw-text-sm tw-text-iron-100"
-            >
-              <Button
-                variant="ghost"
-                size={null}
-                className="tw-size-8 tw-shrink-0 tw-p-0"
-                aria-label={t(locale, "identityFilter.remove", { identity: w })}
-                onClick={() => props.removeSearchWallet(w)}
-                data-tooltip-id={`remove-wallet-${w}`}
-              >
-                <FontAwesomeIcon icon={faSquareXmark} />
-              </Button>
-              <Tooltip
-                id={`remove-wallet-${w}`}
-                place="top"
-                delayShow={250}
-                style={{
-                  backgroundColor: "#1F2937",
-                  color: "white",
-                  padding: "4px 8px",
-                }}
-              >
-                Clear
-              </Tooltip>
-              <span className="tw-min-w-0 tw-break-all">{w}</span>
-            </div>
-          ))}
-        </div>
-        {props.searchWallets.length === 0 && (
+        {props.searchWallets.length > 0 ? (
+          <>
+            <p className="tw-mb-2 tw-mt-0 tw-text-xs tw-font-medium tw-uppercase tw-tracking-wide tw-text-iron-400">
+              {t(
+                locale,
+                props.searchWallets.length === 1
+                  ? "identityFilter.selected.one"
+                  : "identityFilter.selected.other",
+                { count: formatInteger(locale, props.searchWallets.length) }
+              )}
+            </p>
+            <ul role="list" className="tw-m-0 tw-list-none tw-space-y-1 tw-p-0">
+              {props.searchWallets.map((w) => (
+                <li
+                  key={w}
+                  className="tw-flex tw-items-center tw-gap-1 tw-rounded-lg tw-bg-iron-900 tw-px-2 tw-py-1 tw-text-sm tw-text-iron-100"
+                >
+                  <Button
+                    variant="ghost"
+                    size={null}
+                    className="tw-size-8 tw-shrink-0 tw-p-0"
+                    aria-label={t(locale, "identityFilter.remove", {
+                      identity: w,
+                    })}
+                    onClick={() => props.removeSearchWallet(w)}
+                    data-tooltip-id={`remove-wallet-${w}`}
+                  >
+                    <FontAwesomeIcon icon={faSquareXmark} />
+                  </Button>
+                  <Tooltip
+                    id={`remove-wallet-${w}`}
+                    place="top"
+                    delayShow={250}
+                    style={{
+                      backgroundColor: "#1F2937",
+                      color: "white",
+                      padding: "4px 8px",
+                    }}
+                  >
+                    {t(locale, "identityFilter.removeTooltip")}
+                  </Tooltip>
+                  <span className="tw-min-w-0 tw-break-all">{w}</span>
+                </li>
+              ))}
+            </ul>
+          </>
+        ) : (
           <div className="tw-text-sm tw-text-iron-400">
             {t(locale, "identityFilter.empty")}
           </div>

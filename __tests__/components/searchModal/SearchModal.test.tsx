@@ -1,5 +1,5 @@
 import React from "react";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 
 jest.mock("@/helpers/Helpers", () => ({
   formatAddress: (address: string) =>
@@ -61,7 +61,7 @@ describe("SearchModalDisplay", () => {
     expect(screen.getByText("0xabc")).toBeInTheDocument();
   });
 
-  it("prevents duplicate wallets and marks the input invalid", () => {
+  it("prevents duplicate wallets and keeps the error announced after the shake", async () => {
     render(<Wrapper initial={["dup"]} />);
     const input = screen.getByPlaceholderText("Handle, ENS, or wallet address");
     fireEvent.change(input, { target: { value: "dup" } });
@@ -74,6 +74,13 @@ describe("SearchModalDisplay", () => {
     expect(screen.getByRole("alert")).toHaveTextContent(
       "That identity is already included."
     );
+    await waitFor(() => expect(input).not.toHaveAttribute("aria-invalid"));
+    expect(input).toHaveAccessibleDescription(
+      "That identity is already included."
+    );
+
+    fireEvent.change(input, { target: { value: "new.eth" } });
+    expect(input).not.toHaveAccessibleDescription();
   });
 
   it("prevents duplicates that differ only by casing", () => {
