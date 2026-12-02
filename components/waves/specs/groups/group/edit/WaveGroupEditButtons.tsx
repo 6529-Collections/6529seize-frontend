@@ -2,11 +2,17 @@
 
 import { useCallback, useContext, useMemo, useRef } from "react";
 import { createPortal } from "react-dom";
-import { useWaveInformationPanel } from "@/components/brain/mobile/WaveInformationPanelContext";
+import { AnimatePresence } from "framer-motion";
+import {
+  useWaveInformationPanel,
+  WAVE_CHAT_ACCESS_VIEW,
+} from "@/components/brain/mobile/WaveInformationPanelContext";
+import { MobilePageContext } from "@/components/mobile-navigation/MobilePageContext";
+import MobileNavigationView from "@/components/mobile-navigation/MobileNavigationView";
 import { AuthContext } from "@/components/auth/Auth";
 import { ReactQueryWrapperContext } from "@/components/react-query-wrapper/ReactQueryWrapper";
 import type { ApiWave } from "@/generated/models/ApiWave";
-import type { WaveGroupType } from "../WaveGroup.types";
+import { WaveGroupType } from "../WaveGroup.types";
 import { useWaveGroupEditButtonsController } from "./buttons/hooks/useWaveGroupEditButtonsController";
 import WaveGroupEditButton from "./buttons/subcomponents/WaveGroupEditButton";
 import WaveGroupChangeDialog from "./WaveGroupChangeDialog";
@@ -54,11 +60,17 @@ export default function WaveGroupEditButtons({
     [connectedProfile]
   );
   const groupLabel = t(locale, GROUP_LABEL_KEYS[type]);
+  const title = t(locale, "waves.create.groups.editAccess.title", {
+    groupLabel,
+  });
+  const mobilePage = useContext(MobilePageContext);
   const panel = useWaveInformationPanel(
-    t(locale, "waves.create.groups.editAccess.title", { groupLabel }),
-    undefined,
+    title,
+    type === WaveGroupType.CHAT ? WAVE_CHAT_ACCESS_VIEW : undefined,
     "phone-page"
   );
+  const layerOverConfiguration =
+    type === WaveGroupType.CHAT && panel.isInSheet && mobilePage?.springMotion;
   const { close: closePanel } = panel;
   const { submit: submitInlineGroup } = useGroupMutations({
     requestAuth,
@@ -177,6 +189,28 @@ export default function WaveGroupEditButtons({
     />
   ) : null;
 
+  let editorSurface = editor;
+  if (layerOverConfiguration) {
+    editorSurface = (
+      <AnimatePresence>
+        {editor && (
+          <MobileNavigationView
+            title={title}
+            onBack={handleChangeGroupClose}
+            springMotion
+            manageHistory={false}
+          >
+            {editor}
+          </MobileNavigationView>
+        )}
+      </AnimatePresence>
+    );
+  } else if (panel.isInSheet) {
+    editorSurface = panel.container
+      ? createPortal(editor, panel.container)
+      : null;
+  }
+
   return (
     <>
       <WaveGroupEditButton
@@ -190,11 +224,13 @@ export default function WaveGroupEditButtons({
           panel.open(trigger);
         }}
         expanded={panel.isOpen}
-        controls={panel.isInSheet ? panel.contentId : undefined}
+        controls={
+          panel.isInSheet && !layerOverConfiguration
+            ? panel.contentId
+            : undefined
+        }
       />
-      {panel.isInSheet
-        ? panel.container && createPortal(editor, panel.container)
-        : editor}
+      {editorSurface}
       <SubwaveAccessWarningDialog
         isOpen={subwaveAccessConfirmation.isOpen}
         onDecision={subwaveAccessConfirmation.onDecision}

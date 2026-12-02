@@ -8308,13 +8308,50 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
     await information
       .getByRole("tab", { name: "Configuration", exact: true })
       .click();
-    await information
-      .getByRole("button", { name: "Edit Chat access", exact: true })
-      .click();
+    const trigger = information.getByRole("button", {
+      name: "Edit Chat access",
+      exact: true,
+    });
+    const configuration = information.getByRole("tab", {
+      name: "Configuration",
+      exact: true,
+    });
+    const openingAccess = await configuration.evaluateHandle((tab) => {
+      const positions: number[] = [];
+      let frame = 0;
+      const sample = () => {
+        const bounds = tab.getBoundingClientRect();
+        positions.push(bounds.width > 0 ? bounds.x : Number.NaN);
+        frame = requestAnimationFrame(sample);
+      };
+      frame = requestAnimationFrame(sample);
+      return { positions, stop: () => cancelAnimationFrame(frame) };
+    });
     const access = page.getByRole("dialog", {
       name: "Edit Chat access",
       exact: true,
     });
+    try {
+      await trigger.tap();
+      await expect(access).toBeVisible();
+      await expect
+        .poll(async () =>
+          Math.abs(
+            (await access.getByTestId("mobile-dialog-header").boundingBox())!.x
+          )
+        )
+        .toBeLessThan(1);
+      const positions = await openingAccess.evaluate(
+        (observer) => observer.positions
+      );
+      expect(positions.length).toBeGreaterThan(5);
+      expect(positions.every((x) => Math.abs(x - positions[0]!) < 1)).toBe(
+        true
+      );
+    } finally {
+      await openingAccess.evaluate((observer) => observer.stop());
+      await openingAccess.dispose();
+    }
     const retainedAccess = page.getByRole("dialog", {
       name: "Edit Chat access",
       exact: true,
@@ -8393,7 +8430,119 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
     await expect(identities).toBeVisible();
     await identities.getByRole("button", { name: "Back", exact: true }).tap();
     await expect(access).toBeVisible();
+    const retainedConfiguration = page.getByRole("tab", {
+      name: "Configuration",
+      exact: true,
+      includeHidden: true,
+    });
+    await swipeInformationBack(page, access, 150, async () => {
+      expect((await parentHeader.boundingBox())!.x).toBeCloseTo(150, 0);
+      await expect(retainedConfiguration).toBeVisible();
+    });
+    await expect(access).toHaveCount(0);
+    await expect(trigger).toBeFocused();
     expect(sandbox.requests).toEqual([]);
+  });
+
+  test("slides the full-height Guidelines editor up above Configuration", async ({
+    page,
+    baseURL,
+  }, testInfo) => {
+    test.skip(
+      testInfo.project.name !== "web-mobile-chromium",
+      "Phone sheet motion coverage."
+    );
+    await installSurfaceSimulation(
+      page.context(),
+      "capacitor-ios-sim",
+      baseURL
+    );
+    await installCompetitionApi(page, true);
+    await page.goto(`/waves/${WAVE}?tab=chat`);
+    const information = await openWaveInformation(page);
+    await information.getByRole("tab", { name: "Configuration" }).tap();
+    const trigger = information.getByRole("button", {
+      name: "Edit guidelines",
+    });
+    const configuration = page.getByRole("tab", {
+      name: "Configuration",
+      exact: true,
+      includeHidden: true,
+    });
+    const opening = await configuration.evaluateHandle((tab) => {
+      const positions: { x: number; y: number }[] = [];
+      let frame = 0;
+      const sample = () => {
+        const editor = Array.from(
+          document.querySelectorAll('[role="dialog"]')
+        ).find(
+          (dialog) =>
+            dialog.querySelector("h2")?.textContent === "Edit guidelines"
+        );
+        const title = editor?.querySelector("h2")?.getBoundingClientRect();
+        if (title && tab.getBoundingClientRect().width > 0) {
+          positions.push({ x: title.x, y: title.y });
+        }
+        frame = requestAnimationFrame(sample);
+      };
+      frame = requestAnimationFrame(sample);
+      return { positions, stop: () => cancelAnimationFrame(frame) };
+    });
+    const editor = page.getByRole("dialog", {
+      name: "Edit guidelines",
+      exact: true,
+    });
+    const input = editor.getByRole("textbox");
+    try {
+      await trigger.tap();
+      await expect(input).toBeInViewport({ ratio: 1 });
+      await expect
+        .poll(async () =>
+          Math.abs(
+            (await editor.getByTestId("mobile-dialog-header").boundingBox())!.y
+          )
+        )
+        .toBeLessThan(1);
+      const positions = await opening.evaluate(
+        (observer) => observer.positions
+      );
+      expect(positions.length).toBeGreaterThan(1);
+      expect(
+        Math.max(...positions.map(({ y }) => y)) -
+          Math.min(...positions.map(({ y }) => y))
+      ).toBeGreaterThan(30);
+      expect(
+        Math.max(...positions.map(({ x }) => x)) -
+          Math.min(...positions.map(({ x }) => x))
+      ).toBeLessThan(1);
+    } finally {
+      await opening.evaluate((observer) => observer.stop());
+      await opening.dispose();
+    }
+    await expect(configuration).toBeVisible();
+    const header = await editor
+      .getByTestId("mobile-dialog-header")
+      .boundingBox();
+    const label = await editor
+      .getByText("Chat guidelines", { exact: true })
+      .boundingBox();
+    expect(label!.y - header!.y - header!.height).toBeCloseTo(16, 0);
+    await input.fill("A draft for this wave");
+    await editor.getByRole("button", { name: "Back", exact: true }).tap();
+    const discard = page.getByRole("dialog", { name: "Discard changes?" });
+    await expect(
+      discard.getByRole("heading", { name: "Discard changes?" })
+    ).toBeVisible();
+    await discard.getByRole("button", { name: "Cancel", exact: true }).tap();
+    await expect(discard).toHaveCount(0);
+    await expect(input).toHaveValue("A draft for this wave");
+    await page.goBack();
+    await expect(discard.getByRole("heading")).toBeVisible();
+    await discard
+      .getByRole("button", { name: "Discard changes", exact: true })
+      .tap();
+    await expect(editor).toHaveCount(0);
+    await expect(trigger).toBeFocused();
   });
 
   for (const surface of ["web", "ios", "android"] as const) {
@@ -8428,30 +8577,41 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
           await expect(sheet).toHaveAccessibleName(
             editor === "Edit wave name" ? "Rename wave" : editor
           );
-          const observer = await sheet.evaluateHandle((dialog, title) => {
-            const positions: number[] = [];
-            let frame = 0;
-            const sample = () => {
-              const headerTitle = dialog.querySelector("header h2");
-              const surface = dialog.querySelector(
-                "[data-mobile-navigation-view]"
-              );
-              if (headerTitle?.textContent === title && surface)
-                positions.push(surface.getBoundingClientRect().x);
+          const retainedParent =
+            editor === "Edit Chat access"
+              ? page.getByRole("dialog", {
+                  name: parentTitle,
+                  exact: true,
+                  includeHidden: true,
+                })
+              : sheet;
+          const observer = await retainedParent.evaluateHandle(
+            (dialog, title) => {
+              const positions: number[] = [];
+              let frame = 0;
+              const sample = () => {
+                const headerTitle = dialog.querySelector("header h2");
+                const surface = dialog.querySelector(
+                  "[data-mobile-navigation-view]"
+                );
+                if (headerTitle?.textContent === title && surface)
+                  positions.push(surface.getBoundingClientRect().x);
+                frame = requestAnimationFrame(sample);
+              };
               frame = requestAnimationFrame(sample);
-            };
-            frame = requestAnimationFrame(sample);
-            return {
-              stop: () => cancelAnimationFrame(frame),
-              read: async () => {
-                for (let i = 0; i < 20; i++)
-                  await new Promise<void>((resolve) =>
-                    requestAnimationFrame(() => resolve())
-                  );
-                return positions;
-              },
-            };
-          }, parentTitle);
+              return {
+                stop: () => cancelAnimationFrame(frame),
+                read: async () => {
+                  for (let i = 0; i < 20; i++)
+                    await new Promise<void>((resolve) =>
+                      requestAnimationFrame(() => resolve())
+                    );
+                  return positions;
+                },
+              };
+            },
+            parentTitle
+          );
           try {
             if (method === "swipe") await swipeInformationBack(page, sheet);
             else
