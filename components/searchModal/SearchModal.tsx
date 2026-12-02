@@ -41,21 +41,21 @@ function SearchModal(props: Readonly<Props>) {
   const inputId = useId();
   const errorId = `${inputId}-error`;
   const locale = useBrowserLocale();
+  const normalizedSearchValue = searchValue.trim();
+  const searchIdentity = normalizedSearchValue.toLocaleLowerCase(locale);
+  const isAlreadySelected = props.searchWallets.some(
+    (wallet) => wallet.toLocaleLowerCase(locale) === searchIdentity
+  );
+  const showDuplicateFeedback = announceDuplicate && isAlreadySelected;
+  const showDuplicateCue = invalidWalletAdded && showDuplicateFeedback;
 
   const closeModal = () => {
     props.setShow(false);
   };
 
   function addSearchWallet(): void {
-    const normalizedSearchValue = searchValue.trim();
     if (!normalizedSearchValue) return;
-    if (
-      !props.searchWallets.some(
-        (wallet) =>
-          wallet.toLocaleLowerCase(locale) ===
-          normalizedSearchValue.toLocaleLowerCase(locale)
-      )
-    ) {
+    if (!isAlreadySelected) {
       props.addSearchWallet(normalizedSearchValue);
       setSearchValue("");
       setAnnounceDuplicate(false);
@@ -90,7 +90,7 @@ function SearchModal(props: Readonly<Props>) {
         <div className="tw-flex tw-flex-col tw-gap-2">
           <form
             className={`tw-flex tw-flex-wrap tw-items-center tw-justify-end tw-gap-2 ${
-              invalidWalletAdded
+              showDuplicateCue
                 ? "motion-safe:tw-animate-[shake_200ms_ease-in-out]"
                 : ""
             }`}
@@ -113,25 +113,25 @@ function SearchModal(props: Readonly<Props>) {
                   setAnnounceDuplicate(false);
                 }}
                 placeholder={t(locale, "identityFilter.placeholder")}
-                aria-invalid={invalidWalletAdded || undefined}
-                aria-describedby={announceDuplicate ? errorId : undefined}
+                aria-invalid={showDuplicateCue || undefined}
+                aria-describedby={showDuplicateFeedback ? errorId : undefined}
               />
             </div>
             <Button
-              variant={invalidWalletAdded ? "destructiveOutline" : "secondary"}
+              variant={showDuplicateCue ? "destructiveOutline" : "secondary"}
               type="submit"
               aria-label={t(locale, "identityFilter.addAriaLabel")}
-              disabled={!searchValue.trim()}
+              disabled={!normalizedSearchValue}
             >
               {t(locale, "identityFilter.add")}
             </Button>
           </form>
-          {announceDuplicate && (
+          {showDuplicateFeedback && (
             <p
               id={errorId}
               role="alert"
               className={
-                invalidWalletAdded
+                showDuplicateCue
                   ? "tw-m-0 tw-text-sm tw-text-error"
                   : "tw-sr-only"
               }

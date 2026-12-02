@@ -95,10 +95,36 @@ describe("SearchModalDisplay", () => {
     );
   });
 
-  it("clears all wallets", () => {
+  it("keeps duplicate feedback until the matching identity is removed", () => {
+    render(<Wrapper initial={["Alice", "other"]} />);
+    const input = screen.getByPlaceholderText("Handle, ENS, or wallet address");
+    fireEvent.change(input, { target: { value: " ALICE " } });
+    fireEvent.click(screen.getByLabelText("Add identity filter"));
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Remove other from filters" })
+    );
+    expect(input).toHaveAccessibleDescription(
+      "That identity is already included."
+    );
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Remove Alice from filters" })
+    );
+    expect(input).not.toHaveAccessibleDescription();
+    expect(input).not.toHaveAttribute("aria-invalid");
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("clears all wallets and their duplicate feedback", () => {
     render(<Wrapper initial={["a", "b"]} />);
+    const input = screen.getByPlaceholderText("Handle, ENS, or wallet address");
+    fireEvent.change(input, { target: { value: "a" } });
+    fireEvent.click(screen.getByLabelText("Add identity filter"));
     fireEvent.click(screen.getByText("Clear all"));
     expect(screen.queryByText("a")).not.toBeInTheDocument();
+    expect(input).not.toHaveAccessibleDescription();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     expect(
       screen.getByText("No identity filters added. Showing everyone.")
     ).toBeInTheDocument();
