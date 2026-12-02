@@ -11,6 +11,8 @@ import {
   isBotGrantValid,
   PINNED_BOT_GRANTS,
   type PinnedBotGrant,
+  hasBotGrantEnded,
+  isAcceptedWalletSignature,
 } from "@/lib/bot-grants/pinned-grants";
 
 // The three real grants as the backend's grant CLI built them from each KMS
@@ -80,7 +82,6 @@ const grantWith = (
   overrides: Partial<PinnedBotGrant> = {}
 ): PinnedBotGrant => ({
   handle: "6529Deployer",
-  profileId: "e071a3d6-3eb4-11ef-9d82-029a0e4b6159",
   wallet: BACKEND_VECTORS[0].wallet,
   deviceKeyHex: BACKEND_VECTORS[0].deviceKey,
   issuedAtSeconds: BACKEND_VECTORS[0].issuedAt,
@@ -120,7 +121,6 @@ describe("pinned bot grants", () => {
       expect(PINNED_BOT_GRANTS).toEqual([
         {
           handle: "help6529",
-          profileId: "3c0cc4f2-0900-47ad-baf8-3eca09998276",
           wallet: "0xea41f6d333a113596d86a74364b710bf797cdb4c",
           deviceKeyHex:
             "0xf6c5948e2b8a5a5d1ab65f714ca3cfb76fedaecc55f349649794afdd1496e956",
@@ -129,7 +129,6 @@ describe("pinned bot grants", () => {
         },
         {
           handle: "6529Deployer",
-          profileId: "e071a3d6-3eb4-11ef-9d82-029a0e4b6159",
           wallet: "0x4b76837f8d8ad0a28590d06e53dcd44b6b7d4554",
           deviceKeyHex:
             "0xda7773ec9cf99604bc224dfa2f125a93aee3671cd3e0cf0527e506ce6e67f06f",
@@ -138,7 +137,6 @@ describe("pinned bot grants", () => {
         },
         {
           handle: "subs6529",
-          profileId: "027af379-1f37-4429-a42e-fdf22dafbba4",
           wallet: "0x6496c16a6d7266602eed35dc1a5969c17aa5d043",
           deviceKeyHex:
             "0xbfd8fec329fbfaeb9391bf35b6b45d96f02af3b8fc573137942b4acecabfadc4",
@@ -242,5 +240,66 @@ describe("pinned bot grants", () => {
         ])
       ).toBeNull();
     });
+  });
+
+  describe("the wallet signature form", () => {
+    const r = "11".repeat(32);
+    const lowS = `7${"f".repeat(63)}`.slice(0, 64);
+    const halfN =
+      "7fffffffffffffffffffffffffffffff5d576e7357a4501ddfe92f46681b20a0";
+    const halfNPlusOne =
+      "7fffffffffffffffffffffffffffffff5d576e7357a4501ddfe92f46681b20a1";
+
+    it("takes a 65-byte signature with a low s, in any letter case", () => {
+      expect(isAcceptedWalletSignature(`0x${r}${"22".repeat(32)}1b`)).toBe(
+        true
+      );
+      expect(isAcceptedWalletSignature(`0x${r}${halfN}1c`)).toBe(true);
+      expect(
+        isAcceptedWalletSignature(
+          `0x${r}${"22".repeat(32)}1B`.toUpperCase().replace("0X", "0x")
+        )
+      ).toBe(true);
+    });
+
+    it("refuses the 64-byte compact form, a high s, a zero s and junk", () => {
+      expect(isAcceptedWalletSignature(`0x${r}${"22".repeat(32)}`)).toBe(false);
+      expect(isAcceptedWalletSignature(`0x${r}${halfNPlusOne}1b`)).toBe(false);
+      expect(isAcceptedWalletSignature(`0x${r}${"ff".repeat(32)}1b`)).toBe(
+        false
+      );
+      expect(isAcceptedWalletSignature(`0x${r}${"00".repeat(32)}1b`)).toBe(
+        false
+      );
+      expect(isAcceptedWalletSignature(`0x${r}${lowS}1b00`)).toBe(false);
+      expect(isAcceptedWalletSignature("not a signature")).toBe(false);
+    });
+  });
+
+  describe("the expiry gate", () => {
+    const grant = {
+      handle: "help6529" as const,
+      wallet: "0xea41f6d333a113596d86a74364b710bf797cdb4c",
+      deviceKeyHex: `0x${"ab".repeat(32)}`,
+      issuedAtSeconds: 1796162220,
+      expiresAtSeconds: 1811714220,
+    };
+
+    it("ends exactly at expiresAt", () => {
+      expect(hasBotGrantEnded(grant, 1811714220 * 1000 - 1)).toBe(false);
+      expect(hasBotGrantEnded(grant, 1811714220 * 1000)).toBe(true);
+    });
+  });
+
+  it("refuses a grant whose wallet is not a lowercase address", () => {
+    const grant = PINNED_BOT_GRANTS[0]!;
+    expect(
+      isBotGrantValid({
+        ...grant,
+        wallet: grant.wallet.toUpperCase().replace("0X", "0x"),
+      })
+    ).toBe(false);
+    expect(isBotGrantValid({ ...grant, wallet: "0x1234" })).toBe(false);
+    expect(isBotGrantValid(grant)).toBe(true);
   });
 });

@@ -13,6 +13,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { flushSync } from "react-dom";
 import { getAddress, isAddress } from "viem";
 import { useAccount } from "wagmi";
 
@@ -30,6 +31,8 @@ import { t, tRich } from "@/i18n/messages";
 import "@/i18n/namespaces/bot-grant";
 import {
   botGrantTypedData,
+  hasBotGrantEnded,
+  isAcceptedWalletSignature,
   type PinnedBotGrant,
 } from "@/lib/bot-grants/pinned-grants";
 import { recoverAppGrantSigner } from "@/lib/device-signing/app-grant";
@@ -50,10 +53,23 @@ const DATE_FORMAT: Intl.DateTimeFormatOptions = {
   month: "long",
   year: "numeric",
 };
+const TIME_FORMAT: Intl.DateTimeFormatOptions = {
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23",
+};
 const COPY_RESET_MS = 2000;
 
 type Signing =
-  | { readonly status: "idle" | "wallet" | "rejected" | "failed" | "mismatch" }
+  | {
+      readonly status:
+        | "idle"
+        | "wallet"
+        | "rejected"
+        | "failed"
+        | "mismatch"
+        | "unaccepted";
+    }
   | { readonly status: "signed"; readonly signature: string };
 
 const IDLE: Signing = { status: "idle" };
@@ -109,7 +125,8 @@ function botList(
 ): string {
   return formatList(
     locale,
-    grants.map((grant) => grant.handle)
+    grants.map((grant) => grant.handle),
+    { type: "disjunction" }
   );
 }
 
@@ -188,12 +205,13 @@ const COPY_STATUS: Readonly<
 };
 
 /**
- * A status that is always in the page, so screen readers say each new text
- * once; hidden while it says nothing.
+ * A status that is always in the page and in the accessibility tree, so
+ * screen readers say each new text once; visually hidden (not display:none)
+ * while it says nothing.
  */
 function LiveStatus({ children }: { readonly children: ReactNode }) {
   return (
-    <output className="tw-m-0 tw-block tw-text-base tw-leading-7 tw-text-iron-100 empty:tw-hidden">
+    <output className="tw-m-0 tw-block tw-text-base tw-leading-7 tw-text-iron-100 empty:tw-sr-only">
       {children}
     </output>
   );
@@ -293,6 +311,9 @@ function SignedResult({
         {copy === "idle" ? null : t(locale, COPY_STATUS[copy])}
       </LiveStatus>
       <p className={SMALL}>{t(locale, "tools.botGrant.signed.note")}</p>
+      <p className={SMALL}>
+        {t(locale, "tools.botGrant.signed.signOut", { bot: grant.handle })}
+      </p>
     </section>
   );
 }
@@ -339,12 +360,55 @@ function SigningError({
           })}
         </ErrorNotice>
       );
+    case "unaccepted":
+      return (
+        <ErrorNotice>
+          {tRich(locale, "tools.botGrant.sign.unaccepted", {
+            wallet: <Address key="wallet" address={grant.wallet} />,
+          })}
+        </ErrorNotice>
+      );
     case "idle":
     case "wallet":
     case "rejected":
     case "signed":
       return null;
   }
+}
+
+/** A grant time as the wallet's statement dates it: the UTC day, with the time and "UTC". */
+function utcDateTime(
+  locale: SupportedLocale,
+  seconds: number | bigint | string
+): string {
+  const ms = Number(seconds) * 1000;
+  return t(locale, "tools.botGrant.row.utcTime", {
+    date: formatUtcDate(locale, ms, DATE_FORMAT),
+    time: formatUtcDate(locale, ms, TIME_FORMAT),
+  });
+}
+
+/** The approval has ended: nothing to sign (the backend refuses an expired grant). */
+function GrantEnded({
+  locale,
+  grant,
+}: {
+  readonly locale: SupportedLocale;
+  readonly grant: PinnedBotGrant;
+}) {
+  return (
+    <section className={CARD} aria-labelledby="bot-grant-ended">
+      <h2 id="bot-grant-ended" className={HEADING}>
+        {t(locale, "tools.botGrant.ended.heading")}
+      </h2>
+      <p className={TEXT}>
+        {t(locale, "tools.botGrant.ended.body", {
+          bot: grant.handle,
+          date: utcDateTime(locale, grant.expiresAtSeconds),
+        })}
+      </p>
+    </section>
+  );
 }
 
 /** The posting key, shortened as the wallet's message shows it; full on demand. */
@@ -394,6 +458,20 @@ function BotGrantCard({
   // One card per bot wallet (keyed where it is rendered), so a late result
   // from one bot's request never reaches another bot's card.
   const [signing, setSigning] = useState<Signing>(IDLE);
+  // The card renders only once a wallet is connected, in the browser, so the
+  // clock is read once there (the card is keyed by wallet).
+  const [ended] = useState(() => hasBotGrantEnded(grant, Date.now()));
+  const signButton = useRef<HTMLButtonElement>(null);
+
+  // The Sign button is disabled while the wallet is open, which can drop
+  // keyboard focus: after an outcome other than a signature, show it and put
+  // focus back on the button.
+  const settle = useCallback((next: Signing) => {
+    flushSync(() => setSigning(next));
+    if (next.status !== "signed") {
+      signButton.current?.focus();
+    }
+  }, []);
 
   const sign = useCallback(async () => {
     if (!typedData) {
@@ -402,24 +480,33 @@ function BotGrantCard({
     setSigning({ status: "wallet" });
     const result = await signAppGrant(typedData);
     if ("userRejected" in result) {
-      setSigning({ status: "rejected" });
+      settle({ status: "rejected" });
       return;
     }
     if ("error" in result) {
-      setSigning({ status: "failed" });
+      settle({ status: "failed" });
       return;
     }
-    // Shown only once it is the bot wallet's own signature over this grant.
+    // Shown only once it is the bot wallet's own signature over this grant,
+    // in the form the backend's grant tool takes (65 bytes, low s).
+    if (!isAcceptedWalletSignature(result.signature)) {
+      settle({ status: "unaccepted" });
+      return;
+    }
     const signer = await recoverAppGrantSigner(
       typedData.message,
       result.signature
     );
-    setSigning(
+    settle(
       signer === grant.wallet.toLowerCase()
         ? { status: "signed", signature: result.signature }
         : { status: "mismatch" }
     );
-  }, [grant.wallet, signAppGrant, typedData]);
+  }, [grant.wallet, settle, signAppGrant, typedData]);
+
+  if (typedData && ended && signing.status !== "signed") {
+    return <GrantEnded locale={locale} grant={grant} />;
+  }
 
   return (
     <section className={CARD} aria-labelledby="bot-grant-card">
@@ -458,18 +545,10 @@ function BotGrantCard({
               />
             </Row>
             <Row label={t(locale, "tools.botGrant.row.issued")}>
-              {formatUtcDate(
-                locale,
-                Number(typedData.message.issuedAt) * 1000,
-                DATE_FORMAT
-              )}
+              {utcDateTime(locale, typedData.message.issuedAt)}
             </Row>
             <Row label={t(locale, "tools.botGrant.row.expires")}>
-              {formatUtcDate(
-                locale,
-                Number(typedData.message.expiresAt) * 1000,
-                DATE_FORMAT
-              )}
+              {utcDateTime(locale, typedData.message.expiresAt)}
             </Row>
             <Row label={t(locale, "tools.botGrant.row.undo")}>
               {tRich(locale, "tools.botGrant.row.undoValue", {
@@ -479,11 +558,7 @@ function BotGrantCard({
                     {t(locale, "tools.botGrant.row.undoLink")}
                   </Link>
                 ),
-                date: formatUtcDate(
-                  locale,
-                  Number(typedData.message.expiresAt) * 1000,
-                  DATE_FORMAT
-                ),
+                date: utcDateTime(locale, typedData.message.expiresAt),
               })}
             </Row>
           </>
@@ -518,6 +593,7 @@ function BotGrantCard({
               <SigningError locale={locale} grant={grant} signing={signing} />
               {/* Disabled while the wallet is open: one request at a time. */}
               <Button
+                ref={signButton}
                 size="lg"
                 className={ACTION}
                 loading={signing.status === "wallet"}
@@ -526,6 +602,11 @@ function BotGrantCard({
                 {t(locale, signLabel(signing))}
               </Button>
               <p className={SMALL}>{t(locale, "tools.botGrant.walletShows")}</p>
+              <p className={SMALL}>
+                {t(locale, "tools.botGrant.walletDevice", {
+                  bot: grant.handle,
+                })}
+              </p>
             </>
           )}
         </>

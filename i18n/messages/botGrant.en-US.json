@@ -5,7 +5,7 @@
   "tools.botGrant.title": "Approve a bot's posting key",
   "tools.botGrant.lead": "For the holders of 6529.io's bot wallets. Connect a bot's wallet, then review what you're asked to sign before you approve it.",
   "tools.botGrant.connect.heading": "Connect the bot's wallet",
-  "tools.botGrant.connect.body": "This page works with the wallets of {bots}. After you connect, 6529.io may first ask you to sign in as the bot, as it always does. Then this page shows what to sign.",
+  "tools.botGrant.connect.body": "This page works with the wallet of {bots}. After you connect, 6529.io may first ask you to sign in as the bot, as it always does. Then this page shows what to sign.",
   "tools.botGrant.connect.button": "Connect wallet",
   "tools.botGrant.connect.another": "Connect another wallet",
   "tools.botGrant.notBot.heading": "This wallet isn't a bot wallet",
@@ -26,7 +26,7 @@
   "tools.botGrant.row.issued": "Valid from",
   "tools.botGrant.row.expires": "Valid until",
   "tools.botGrant.row.undo": "If you change your mind",
-  "tools.botGrant.row.undoValue": "Signed in as {bot} on 6529.io, you can revoke it any time under Preferences, {devices}, once the bot starts posting with it. It also ends by itself on {date}, and 6529 can stop using the key at any time.",
+  "tools.botGrant.row.undoValue": "Signed in as {bot} on 6529.io, you can revoke it any time under Preferences, {devices}, where it is listed as \"6529.io bot\", once the bot starts posting with it. It also ends by itself on {date}, and 6529 can stop using the key at any time.",
   "tools.botGrant.row.undoLink": "Devices & security",
   "tools.botGrant.cost": "No transaction, no gas.",
   "tools.botGrant.signingWith": "Signing with this wallet: {wallet}",
@@ -43,5 +43,11 @@
   "tools.botGrant.signed.note": "Reply with it where you were asked to sign. It isn't secret and nothing more is needed from you. This page hasn't sent it anywhere.",
   "tools.botGrant.copy.button": "Copy signature",
   "tools.botGrant.copy.copied": "Copied the signature.",
-  "tools.botGrant.copy.failed": "Couldn't copy. Select the signature and copy it."
+  "tools.botGrant.copy.failed": "Couldn't copy. Select the signature and copy it.",
+  "tools.botGrant.row.utcTime": "{date}, {time} UTC",
+  "tools.botGrant.walletDevice": "Your wallet's text says \"this device\" and \"your posts\". Here that means the bot's posting key, which 6529 holds, and {bot}'s posts. It doesn't mean your computer or your own posts.",
+  "tools.botGrant.ended.heading": "This approval has ended",
+  "tools.botGrant.ended.body": "{bot}'s posting key approval ended on {date}, so there is nothing to sign here. Ask the 6529 team for a new one.",
+  "tools.botGrant.signed.signOut": "When you're done, you can sign out of 6529.io: signing in as {bot} was only needed to connect here.",
+  "tools.botGrant.sign.unaccepted": "Your wallet returned a signature in a form 6529 can't use, so there is nothing to send. Try again, or use another wallet app for {wallet}."
 }
