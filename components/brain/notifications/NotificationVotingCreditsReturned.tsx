@@ -2,7 +2,7 @@ import Link from "next/link";
 import { ArrowUturnLeftIcon } from "@heroicons/react/24/outline";
 import { getCompetitionRoute } from "@/helpers/competition.helpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
-import { formatNumber } from "@/i18n/format";
+import { formatNumber, selectPluralCategory } from "@/i18n/format";
 import { tRich } from "@/i18n/messages";
 import type { INotificationVotingCreditsReturned } from "@/types/feed.types";
 import NotificationTimestamp from "./subcomponents/NotificationTimestamp";
@@ -29,7 +29,7 @@ export default function NotificationVotingCreditsReturned({
   const route = getCompetitionRoute(context.wave_id, context.competition_id);
   const kind = CREDIT_RETURN_KINDS[context.reason];
   const key =
-    `notifications.creditReturn.${kind}.${context.amount === 1 ? "one" : "many"}` as const;
+    `notifications.creditReturn.${kind}.${selectPluralCategory(locale, context.amount) === "one" ? "one" : "many"}` as const;
   // A deleted submission has no entry to open; a win or an edit keeps it.
   const submission =
     kind === "deleted" ? (

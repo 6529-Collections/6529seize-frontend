@@ -60,14 +60,16 @@ function getCreditReturnSummary(
 ): string {
   const context = notification.additional_context;
   const amount = formatNumber(locale, context.amount);
+  const one = selectPluralCategory(locale, context.amount) === "one";
   if (context.reason !== "AUTHOR_EDITED")
-    return t(locale, "notifications.inbox.credits", {
-      amount,
-      competition: context.competition_title,
-    });
+    return t(
+      locale,
+      one ? "notifications.inbox.creditsOne" : "notifications.inbox.credits",
+      { amount, competition: context.competition_title }
+    );
   return t(
     locale,
-    selectPluralCategory(locale, context.amount) === "one"
+    one
       ? "notifications.inbox.creditsEdited.one"
       : "notifications.inbox.creditsEdited.other",
     { amount, submission: context.submission_title }

@@ -158,7 +158,8 @@ Browser realtime notification delivery remains connected while the tab is hidden
 - Returned voting credit notifications name the submission and decision and
   show the amount released when a submission wins, its author permanently
   deletes it, or its author edits it in the first 15 minutes after
-  submitting (an edit resets the entry's votes). They apply to decisions with a shared (`WAVE`) credit budget.
+  submitting (an edit resets the entry's votes). They apply to decisions with a
+  shared (`WAVE`) credit budget.
   Credits are reusable immediately in the same decision; notifications can
   arrive shortly afterward. The amount is the current allocation when released,
   including the absolute value of negative votes, rather than a time-weighted

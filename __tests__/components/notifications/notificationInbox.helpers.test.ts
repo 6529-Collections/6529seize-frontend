@@ -254,6 +254,15 @@ it("links deleted entries to their surviving competition and formats returned cr
   expect(getInboxSummary(credits, "en-US")).toBe(
     "1,500 voting credits returned in Art competition"
   );
+  expect(
+    getInboxSummary(
+      {
+        ...credits,
+        additional_context: { ...credits.additional_context, amount: 1 },
+      },
+      "en-US"
+    )
+  ).toBe("1 voting credit returned in Art competition");
 });
 
 it("says an edited submission reset the vote, and links to the entry", () => {
