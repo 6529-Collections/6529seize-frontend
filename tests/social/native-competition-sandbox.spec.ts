@@ -8617,6 +8617,63 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
     await expect(trigger).toBeFocused();
   });
 
+  test("reopens the compact Slow Mode editor after discarding a draft", async ({
+    page,
+    baseURL,
+  }, testInfo) => {
+    test.skip(
+      testInfo.project.name !== "web-mobile-chromium",
+      "Phone sheet coverage."
+    );
+    await installSurfaceSimulation(page.context(), "capacitor-ios-sim", baseURL);
+    const sandbox = await installCompetitionApi(page, true);
+    await page.goto(`/waves/${WAVE}?tab=chat`);
+    const information = await openWaveInformation(page);
+    const configuration = information.getByRole("tab", {
+      name: "Configuration",
+      exact: true,
+    });
+    await configuration.tap();
+    const trigger = information.getByRole("button", {
+      name: "Edit slow mode",
+      exact: true,
+    });
+    const editor = page.getByRole("dialog", {
+      name: "Edit slow mode",
+      exact: true,
+    });
+    const value = editor.getByRole("spinbutton", { name: "Slow mode value" });
+    const close = editor.getByRole("button", { name: "Close", exact: true });
+
+    await trigger.tap();
+    await close.tap({ trial: true });
+    const header = await editor.getByTestId("mobile-dialog-header").boundingBox();
+    expect(header!.y).toBeGreaterThan(160);
+    const savedValue = await value.inputValue();
+    const draftValue = String(Number(savedValue) + 1);
+    await value.fill(draftValue);
+    await close.tap();
+    const discard = page.getByRole("dialog", { name: "Discard changes?" });
+    await discard.getByRole("button", { name: "Cancel", exact: true }).tap();
+    await expect(value).toHaveValue(draftValue);
+
+    await page.goBack();
+    await discard.getByRole("button", { name: "Discard changes" }).tap();
+    await expect(
+      page.getByRole("dialog", {
+        name: "Edit slow mode",
+        exact: true,
+        includeHidden: true,
+      })
+    ).toHaveCount(0);
+    await expect(trigger).toBeFocused();
+    await trigger.tap();
+    await expect(value).toHaveValue(savedValue);
+    await close.tap();
+    await expect(configuration).toHaveAttribute("aria-selected", "true");
+    expect(sandbox.requests).toEqual([]);
+  });
+
   for (const surface of ["web", "ios", "android"] as const) {
     test(`keeps the parent information view stationary when returning from editors on ${surface}`, async ({
       page,
