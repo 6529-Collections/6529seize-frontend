@@ -64,7 +64,9 @@ function getCreditReturnSummary(
   if (context.reason !== "AUTHOR_EDITED")
     return t(
       locale,
-      one ? "notifications.inbox.creditsOne" : "notifications.inbox.credits",
+      one
+        ? "notifications.inbox.credits.one"
+        : "notifications.inbox.credits.other",
       { amount, competition: context.competition_title }
     );
   return t(
