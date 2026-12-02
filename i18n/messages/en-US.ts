@@ -3303,6 +3303,7 @@ const HEADER_SEARCH_MESSAGES = objectMessages("headerSearch", {
 
 const OPEN_DATA_DOWNLOAD_MESSAGES = objectMessages("openData.downloads", {
   pageTitle: "{title} Downloads",
+  "royalties.title": "Royalties",
   loading: "Loading downloads...",
   loadError: "Failed to load community downloads. Please try again.",
   "columns.date": "Date",

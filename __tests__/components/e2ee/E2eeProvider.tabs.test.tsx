@@ -11,6 +11,9 @@ import {
 import { createFakeE2eeEngine, SELF_ID } from "./fakeE2eeEngine";
 
 jest.mock("@/config/e2eeEnv", () => ({ isE2eeEnabled: jest.fn() }));
+jest.mock("@/components/e2ee/useE2eeRecoverySync", () => ({
+  useE2eeRecoverySync: jest.fn(),
+}));
 jest.mock("next/navigation", () => ({
   usePathname: () => "/messages/encrypted",
 }));

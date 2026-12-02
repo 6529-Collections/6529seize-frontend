@@ -1,4 +1,5 @@
 import "server-only";
+import { createServerPublicClient } from "@/lib/ethereum/serverPublicClient";
 import { cache } from "react";
 import { publicEnv } from "@/config/env";
 import { getMuseumOnchainFixtureRoot } from "@/config/museumPublicationEnv.server";
@@ -34,7 +35,7 @@ async function loadFresh(): Promise<OnchainMuseumLoadState> {
     const snapshot =
       fixtureRoot === null
         ? await buildOnchainMuseum(
-            await readRegistrySnapshot(),
+            await readRegistrySnapshot(createServerPublicClient),
             networkFetcher,
             startedAt
           )
