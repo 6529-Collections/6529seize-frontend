@@ -13,13 +13,12 @@ import type { NftTDHRanked, Sort } from "./NFTLeaderboard";
 import { LeaderboardCollector } from "./LeaderboardCollector";
 
 function formatMobileValue(locale: SupportedLocale, value: number) {
-  const rounded = Math.round(value);
-  return rounded >= 100_000
-    ? formatNumber(locale, rounded, {
+  return value >= 100_000
+    ? formatNumber(locale, value, {
         notation: "compact",
         maximumFractionDigits: 1,
       })
-    : formatInteger(locale, rounded);
+    : formatInteger(locale, value);
 }
 
 export function NFTLeaderboardMobileSort({
@@ -117,12 +116,13 @@ function MobileMetric({
   className,
 }: Readonly<{
   locale: SupportedLocale;
-  value: number;
+  value: number | null;
   accessibleLabel: string;
   active: boolean;
   className: string;
 }>) {
-  const exact = formatInteger(locale, Math.round(value));
+  const rounded = Math.round(value ?? 0);
+  const exact = formatInteger(locale, rounded);
 
   return (
     <span className={`${className} tw-min-w-0 tw-whitespace-nowrap`}>
@@ -137,7 +137,7 @@ function MobileMetric({
         title={exact}
         className={`tw-font-medium ${active ? "tw-text-iron-50" : "tw-text-inherit"}`}
       >
-        {formatMobileValue(locale, value)}
+        {formatMobileValue(locale, rounded)}
       </span>
     </span>
   );
@@ -167,7 +167,7 @@ export function NFTLeaderboardMobileRows({
             <span className="tw-sr-only">
               {t(locale, "theMemes.detail.collectors.rank")}{" "}
             </span>
-            {formatInteger(locale, lead.rank)}
+            {formatInteger(locale, lead.rank ?? undefined)}
           </span>
           <div className="tw-mb-2 tw-min-w-0 tw-self-center">
             <LeaderboardCollector
