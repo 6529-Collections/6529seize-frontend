@@ -15,6 +15,28 @@ export function isUserRejectedSigningError(error: unknown): boolean {
   );
 }
 
+/**
+ * The wallet failed to produce a requested signature for a reason other than
+ * the user declining it. Nothing that depends on the signature was sent. The
+ * original wallet error is kept as `cause` for logging only; its text is not
+ * meant for people.
+ */
+export class WalletSigningError extends Error {
+  constructor(cause: unknown) {
+    super("The wallet could not sign the request.", { cause });
+    this.name = "WalletSigningError";
+  }
+}
+
+export function isWalletSigningError(error: unknown): boolean {
+  if (error instanceof WalletSigningError) return true;
+  return (
+    error !== null &&
+    typeof error === "object" &&
+    (error as Record<string, unknown>)["name"] === "WalletSigningError"
+  );
+}
+
 // WalletConnect SDK and relay failures: an expired or missing session or
 // pairing, an expired request, or a relay that cannot deliver it.
 const WALLET_CONNECT_SESSION_ERROR_PATTERNS: readonly RegExp[] = [
