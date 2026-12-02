@@ -8441,6 +8441,11 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
     });
     await expect(access).toHaveCount(0);
     await expect(trigger).toBeFocused();
+    await trigger.tap();
+    await expect(access).toBeVisible();
+    await page.goBack();
+    await expect(access).toHaveCount(0);
+    await expect(trigger).toBeFocused();
     expect(sandbox.requests).toEqual([]);
   });
 
@@ -8636,6 +8641,30 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
             await observer.dispose();
           }
         }
+      }
+      if (surface === "android") {
+        const trigger = sheet.getByRole("button", {
+          name: "Edit Chat access",
+          exact: true,
+        });
+        await trigger.tap();
+        await expect(sheet).toHaveAccessibleName("Edit Chat access");
+        await page.waitForFunction(() => {
+          const runtime = globalThis as typeof globalThis & {
+            __playwrightAppListeners?: string[];
+          };
+          return runtime.__playwrightAppListeners?.includes("backButton");
+        });
+        await page.evaluate(() =>
+          globalThis.dispatchEvent(
+            new CustomEvent("playwright:backButton", {
+              detail: { canGoBack: true },
+              cancelable: true,
+            })
+          )
+        );
+        await expect(sheet).toHaveAccessibleName(parentTitle);
+        await expect(trigger).toBeFocused();
       }
       expect(sandbox.requests).toEqual([]);
     });

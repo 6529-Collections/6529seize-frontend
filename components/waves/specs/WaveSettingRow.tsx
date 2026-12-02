@@ -255,16 +255,15 @@ export default function WaveSettingRow({
     };
   }, [isEditorOpen, updatePopoverPosition, useSheetSurface, panel.isInSheet]);
 
-  const editorContent = isEditorOpen ? renderEditor({ closeEditor }) : null;
-  const editorForm = (
+  const editorForm = isEditorOpen ? (
     <WaveSettingEditorContext.Provider
       value={panel.isInSheet || useSheetSurface ? "sheet" : "popover"}
     >
       <MobilePageDraft dirty={dirty} busy={busy}>
-        {editorContent}
+        {renderEditor({ closeEditor })}
       </MobilePageDraft>
     </WaveSettingEditorContext.Provider>
-  );
+  ) : null;
   const bottomSheetSurface = (
     <MobileWrapperDialog
       isOpen={isEditorOpen}
