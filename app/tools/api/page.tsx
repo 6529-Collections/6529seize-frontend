@@ -1,12 +1,15 @@
 import CodeExample from "@/components/code-example/CodeExample";
 import { getAppMetadata } from "@/components/providers/metadata";
 import { DEFAULT_LOCALE } from "@/i18n/locales";
-import { t } from "@/i18n/messages";
+import { t, tRich } from "@/i18n/messages";
 import styles from "@/styles/Home.module.css";
 import { InformationCircleIcon } from "@heroicons/react/24/outline";
 import clsx from "clsx";
+import { load } from "js-yaml";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
 import {
   AboutCol as Col,
   AboutContainer as Container,
@@ -25,7 +28,7 @@ const API_SECTION_CLASS_NAME =
   "tw-w-full tw-text-base tw-leading-7 tw-text-iron-300 [&_b]:tw-font-semibold [&_b]:tw-text-iron-100 [&_li]:tw-mb-3 [&_li::marker]:tw-text-iron-600 [&_ol]:tw-mb-0 [&_ol]:tw-mt-5 [&_ol]:tw-pl-6 [&>p]:tw-mb-5 [&_ul]:tw-mb-0 [&_ul]:tw-mt-5 [&_ul]:tw-pl-6";
 const API_SECTION_HEADING_CLASS_NAME = `${ABOUT_SECTION_HEADING_CLASS_NAME} tw-mb-3`;
 
-const nodeJsMediaDropExample = `import fetch from "node-fetch";
+const nodeJsMediaUploadExample = `import fetch from "node-fetch";
 import {readFile} from "fs/promises";
 import {extname} from "path";
 import mime from "mime-types";
@@ -66,15 +69,6 @@ async function run() {
         parts: [{part_no, etag}],
     });
     console.log("Multipart complete. media_url:", mediaUrl);
-
-    // 6) create drop
-    const drop = await createDrop({
-        token,
-        mediaUrl,
-        mimeType: contentType,
-        signerAddress: wallet.address,
-    });
-    console.log("Drop created:", drop);
 }
 
 async function startMultipartUpload({token, fileName, contentType}) {
@@ -159,45 +153,54 @@ async function completeMultipartUpload({token, upload_id, key, parts}) {
     return json.media_url;
 }
 
-async function createDrop({token, mediaUrl, mimeType, signerAddress}) {
-    const body = {
-        title: null,
-        drop_type: "CHAT",
-        parts: [
-            {
-                content: null,
-                quoted_drop: null,
-                media: [{url: mediaUrl, mime_type: mimeType}],
-            },
-        ],
-        mentioned_users: [],
-        referenced_nfts: [],
-        metadata: [],
-        signature: null,
-        is_safe_signature: false,
-        signer_address: signerAddress,
-        wave_id: 'TARGET_WAVE_ID_GOES_HERE'
-    };
-
-    const resp = await fetch("https://api.6529.io/api/drops", {
-        method: "POST",
-        headers: {
-            accept: "application/json",
-            authorization: \`Bearer \${token}\`,
-            "content-type": "application/json",
-        },
-        body: JSON.stringify(body),
-    });
-    if (!resp.ok) {
-        throw new Error(\`Create drop failed: \${resp.status} \${resp.statusText} - \${await resp.text()}\`);
-    }
-    return await resp.json();
-}
-
 run().catch((err) => {
     console.error("Error:", err);
     process.exit(1);
 });`;
+
+async function SignedChatDropQuickstart() {
+  const yaml = await readFile(join(process.cwd(), "openapi.yaml"), "utf8");
+  const spec = load(yaml) as {
+    paths?: { "/drops"?: { post?: { description?: string } } };
+  };
+  const example = spec.paths?.["/drops"]?.post?.description?.match(
+    /^```javascript\n(.+?)\n```$/msu
+  )?.[1];
+  if (!example) {
+    throw new Error("Missing the POST /drops Node.js example in openapi.yaml");
+  }
+  return (
+    <Row className="tw-pt-8">
+      <Col>
+        <section
+          aria-labelledby="signed-chat-drop"
+          className={API_SECTION_CLASS_NAME}
+        >
+          <h2 id="signed-chat-drop" className={API_SECTION_HEADING_CLASS_NAME}>
+            {t(API_PAGE_LOCALE, "tools.api.signedChatDrop.title")}
+          </h2>
+          <p>{t(API_PAGE_LOCALE, "tools.api.signedChatDrop.summary")}</p>
+          <p>
+            {tRich(API_PAGE_LOCALE, "tools.api.signedChatDrop.setup", {
+              install: <code key="install">npm install ethers@6</code>,
+              filename: <code key="filename">signed-chat-drop.mjs</code>,
+            })}
+          </p>
+          <p>
+            {tRich(API_PAGE_LOCALE, "tools.api.signedChatDrop.run", {
+              key: <code key="wallet-key">BOT_WALLET_PRIVATE_KEY</code>,
+              wave: <code key="wave">WAVE_ID</code>,
+              message: <code key="message">DROP_TEXT</code>,
+              run: <code key="run">node signed-chat-drop.mjs</code>,
+            })}
+          </p>
+          <CodeExample code={example} />
+          <p>{t(API_PAGE_LOCALE, "tools.api.signedChatDrop.reuse")}</p>
+        </section>
+      </Col>
+    </Row>
+  );
+}
 
 export default function AboutApi() {
   return (
@@ -361,6 +364,7 @@ export default function AboutApi() {
             </section>
           </Col>
         </Row>
+        <SignedChatDropQuickstart />
         <Row className="tw-pt-8">
           <Col>
             <section
@@ -446,14 +450,24 @@ export default function AboutApi() {
                   supplying the ETags to our API
                 </li>
                 <li>
-                  Use the media URL from completion API response to create a
-                  drop
+                  {tRich(API_PAGE_LOCALE, "tools.api.media.signedDrop", {
+                    media: <code key="media">dropBody.parts[0].media</code>,
+                    example: (
+                      <Link
+                        key="example"
+                        href="#signed-chat-drop"
+                        className={API_LINK_CLASS_NAME}
+                      >
+                        {t(API_PAGE_LOCALE, "tools.api.media.signedDropLink")}
+                      </Link>
+                    ),
+                  })}
                 </li>
               </ol>
 
               <p className="tw-mt-5">Here&apos;s a full example in Node.js:</p>
 
-              <CodeExample code={nodeJsMediaDropExample} />
+              <CodeExample code={nodeJsMediaUploadExample} />
             </section>
           </Col>
         </Row>

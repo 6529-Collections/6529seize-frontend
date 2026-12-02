@@ -159,12 +159,22 @@ test.describe("Network, Open Data, and public API read-only coverage @surface @m
       "Introduction",
       "Key terminology",
       "Authentication quickstart",
+      "Post a signed chat drop",
       "Creating drops with embedded media",
     ]) {
       await expect(
         page.getByRole("heading", { level: 2, name: section })
       ).toBeVisible();
     }
+    const signedChatDrop = page.getByRole("region", {
+      name: "Post a signed chat drop",
+    });
+    await expect(
+      signedChatDrop.getByRole("button", { name: "Copy code" })
+    ).toBeVisible();
+    await expect(
+      page.getByRole("link", { name: "signed chat drop example" })
+    ).toHaveAttribute("href", "#signed-chat-drop");
     await expect(
       page.getByRole("link", { name: "https://api.6529.io/docs" })
     ).toHaveAttribute("href", "https://api.6529.io/docs/");

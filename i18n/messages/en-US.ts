@@ -4540,6 +4540,18 @@ export const EN_US_ROOT_MESSAGES = {
     "Send the signature back to the server.",
   "tools.api.authentication.receiveToken":
     "Receive a JWT bearer token, which you can include in headers of subsequent requests.",
+  "tools.api.signedChatDrop.title": "Post a signed chat drop",
+  "tools.api.signedChatDrop.summary":
+    "This Node.js example signs in as your bot, registers a device key for posts, sends one chat drop, and verifies the stored signature.",
+  "tools.api.signedChatDrop.setup":
+    "Use Node.js 22 or later. Run {install} and save the example as {filename}.",
+  "tools.api.signedChatDrop.run":
+    "Set {key} from your secret store, {wave} to a wave the wallet’s profile can post in, and {message} to the message to send. Run {run}.",
+  "tools.api.signedChatDrop.reuse":
+    "For a long-running bot, keep the device key and grant securely and use a distinct sequence number for each write with that key.",
+  "tools.api.media.signedDrop":
+    "Add the returned media URL and MIME type to {media} before signing with the {example}.",
+  "tools.api.media.signedDropLink": "signed chat drop example",
   "home.boostedDrop.anonymousAuthor": "Anonymous",
   "home.boostedDrop.badge": "Boosted drop",
   "home.boostedDrop.boost": "Boost",
