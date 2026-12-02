@@ -9675,7 +9675,9 @@
         "api auth",
         "media drop api",
         "api tool",
-        "multipart media drop"
+        "multipart media drop",
+        "sign a drop with the api",
+        "post a signed chat drop as a bot"
       ],
       "keywords": [
         "api",
@@ -9688,7 +9690,8 @@
       "facts": [
         "The API tool page lives at /tools/api.",
         "The full external-client API authentication guide lives at /tools/api/authentication.",
-        "The API tool page includes a native/script authentication quickstart and media-drop example flow.",
+        "Sign every drop you send to 6529.io. The Node.js quickstart at /tools/api#signed-chat-drop shows how to sign in, register a device key for posts, submit a signed chat drop, and verify its stored signature.",
+        "The API tool page includes a multipart upload example. Add the uploaded media to the drop body before signing.",
         "This is separate from regular wave composer posting."
       ],
       "canonical_path": "/tools/api",
