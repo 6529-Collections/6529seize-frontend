@@ -182,8 +182,20 @@ function MemberRow({
               label={getTdhMetric(tdhStrategy, locale)}
               value={tdhValueOf(member, tdhStrategy)}
             />
-            <MemberMetric label="REP" value={member.rep} />
-            <MemberMetric label="NIC" value={member.cic} />
+            <MemberMetric
+              label={t(
+                locale,
+                "waves.create.groups.members.criteria.metric.rep"
+              )}
+              value={member.rep}
+            />
+            <MemberMetric
+              label={t(
+                locale,
+                "waves.create.groups.members.criteria.metric.nic"
+              )}
+              value={member.cic}
+            />
           </div>
         </div>
       </div>

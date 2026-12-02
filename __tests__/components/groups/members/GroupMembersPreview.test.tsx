@@ -349,6 +349,41 @@ describe("group member preview", () => {
     ).toBeInTheDocument();
   });
 
+  it.each([
+    [ApiGroupTdhInclusionStrategy.Tdh, "TDH", "100"],
+    [ApiGroupTdhInclusionStrategy.Xtdh, "xTDH", "25"],
+  ])(
+    "shows a draft group's TDH figure from its own filter (%s)",
+    async (strategy, label, value) => {
+      renderWithQueryClient(
+        <GroupMembersPreviewDialog
+          target={{
+            kind: "draft",
+            group: {
+              ...draftGroup,
+              tdh: { ...draftGroup.tdh, inclusion_strategy: strategy },
+            },
+            summary: "1 rule",
+          }}
+          roleLabel="Who can vote"
+          onClose={jest.fn()}
+        />
+      );
+      const list = await screen.findByRole("list", {
+        name: "Current group members",
+      });
+      const metric = within(list).getByText(label, { exact: true });
+      expect(metric.previousSibling).toHaveTextContent(value);
+      // REP and NIC come from the same translated words.
+      expect(
+        within(list).getByText("REP", { exact: true })
+      ).toBeInTheDocument();
+      expect(
+        within(list).getByText("NIC", { exact: true })
+      ).toBeInTheDocument();
+    }
+  );
+
   it("previews a draft through the read-only draft endpoint", async () => {
     renderWithQueryClient(
       <GroupMembersPreviewDialog
