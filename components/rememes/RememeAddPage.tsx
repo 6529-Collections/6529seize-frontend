@@ -216,18 +216,22 @@ export default function RememeAddPage() {
         .then((response) => {
           const success = response.status === 201;
           const processedRememe = response.response;
-          const contract =
+          const contractDetails =
             "contract" in processedRememe
-              ? processedRememe.contract?.address
+              ? processedRememe.contract
               : undefined;
+          const contract = contractDetails?.address;
           const nfts =
             "nfts" in processedRememe ? processedRememe.nfts : undefined;
           const tokens = nfts
             ?.filter((nft) => "tokenId" in nft)
-            .map((nft) => ({
-              id: nft.tokenId,
-              name: nft.name || `#${nft.tokenId}`,
-            }));
+            .map((nft) => {
+              const name = nft.name ?? "";
+              return {
+                id: nft.tokenId,
+                name: name.length > 0 ? name : `#${nft.tokenId}`,
+              };
+            });
 
           const nftErrors =
             nfts?.flatMap((nft) => {

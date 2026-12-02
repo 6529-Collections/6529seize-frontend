@@ -38,7 +38,7 @@ const lookupRememe = cache(
     try {
       const headers = await getAppCommonHeaders();
       const response = await commonApiFetch<
-        RememesPage,
+        RememesPage | null,
         { contract: string; id: string }
       >({
         endpoint: "rememes",

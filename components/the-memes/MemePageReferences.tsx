@@ -391,6 +391,8 @@ export function MemePageReferencesSubMenu(props: {
         <>
           <div className="tw-grid tw-grid-cols-2 tw-py-2 sm:tw-grid-cols-3 md:tw-grid-cols-4 lg:tw-grid-cols-4">
             {rememesState.items.map((rememe) => {
+              const collectionName =
+                rememe.contract_opensea_data?.collectionName ?? "";
               return (
                 <div
                   key={`${rememe.contract}-${rememe.id}`}
@@ -424,14 +426,12 @@ export function MemePageReferencesSubMenu(props: {
                                 rememe.contract,
                                 OPENSEA_STORE_FRONT_CONTRACT
                               ) ? (
-                                <>
-                                  {rememe.contract_opensea_data?.collectionName}
-                                </>
+                                <>{collectionName}</>
                               ) : (
                                 <>
-                                  {rememe.contract_opensea_data
-                                    ?.collectionName ||
-                                    formatAddress(rememe.contract)}{" "}
+                                  {collectionName.length > 0
+                                    ? collectionName
+                                    : formatAddress(rememe.contract)}{" "}
                                   #{rememe.id}
                                 </>
                               )}
