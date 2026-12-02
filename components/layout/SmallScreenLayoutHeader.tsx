@@ -50,7 +50,7 @@ export default function SmallScreenLayoutHeader({
       ref={headerWrapperRef}
       hidden={!active}
       data-web-small-header="true"
-      className="group-has-[[data-encrypted-phone-header]]/encrypted-page:tw-hidden"
+      className="group-has-[[data-encrypted-phone-header]]/encrypted-page:[&>header]:tw-hidden"
     >
       {active && <MobileAppBanner />}
       {active && useMessagesHeader ? (

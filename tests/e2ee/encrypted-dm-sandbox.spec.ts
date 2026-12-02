@@ -869,6 +869,17 @@ test.describe("Encrypted DMs @medium @local-only @e2ee", () => {
         exact: true,
       });
       await expect(inboxTitle).toBeVisible();
+      const appBanner = page.getByRole("complementary", {
+        name: "Open in 6529 Mobile",
+      });
+      if (surface === "touch web") {
+        await expect(appBanner).toBeVisible();
+        await expect(
+          page
+            .getByRole("complementary", { name: "Open in 6529 Mobile" })
+            .locator("xpath=../header")
+        ).toBeHidden();
+      }
       const devices = page.getByRole("link", {
         name: "Devices & security",
         exact: true,
@@ -880,6 +891,7 @@ test.describe("Encrypted DMs @medium @local-only @e2ee", () => {
         exact: true,
       });
       await expect(devicesTitle).toBeVisible();
+      if (surface === "touch web") await expect(appBanner).toBeVisible();
       await expect(
         page.getByRole("region", { name: /^Encrypted backup/u })
       ).toBeVisible();
