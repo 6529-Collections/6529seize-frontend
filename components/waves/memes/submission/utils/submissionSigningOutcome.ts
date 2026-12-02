@@ -1,6 +1,6 @@
 import { isUserRejectedSigningError } from "@/helpers/wallet-error.helpers";
 import {
-  getCompetitionSignatureFailureKey,
+  getCompetitionSignatureFailureReason,
   toCompetitionSignatureError,
 } from "@/hooks/competitions/useCompetitionSignature";
 import type { MessageKey } from "@/i18n/messages";
@@ -15,13 +15,14 @@ export type SubmissionSigningOutcome =
   | "failed"
   | null;
 
-const OUTCOME_BY_SIGNATURE_FAILURE_KEY: Partial<
-  Record<MessageKey, Exclude<SubmissionSigningOutcome, null>>
-> = {
-  "competitions.signatureCancelled": "cancelled",
-  "competitions.signatureWalletRequired": "walletRequired",
-  "competitions.signatureFailed": "failed",
-};
+const OUTCOME_BY_SIGNATURE_FAILURE_REASON = {
+  rejected: "cancelled",
+  walletNotConnected: "walletRequired",
+  failed: "failed",
+} as const satisfies Record<
+  NonNullable<ReturnType<typeof getCompetitionSignatureFailureReason>>,
+  Exclude<SubmissionSigningOutcome, null>
+>;
 
 /** The form's message for an outcome that stops the attempt with an error. */
 export const SIGNING_OUTCOME_ERROR_KEYS = {
@@ -34,8 +35,8 @@ export function getSubmissionSigningOutcome(
   error: unknown
 ): SubmissionSigningOutcome {
   if (isUserRejectedSigningError(error)) return "cancelled";
-  const key = getCompetitionSignatureFailureKey(error);
-  return key === null ? null : (OUTCOME_BY_SIGNATURE_FAILURE_KEY[key] ?? null);
+  const reason = getCompetitionSignatureFailureReason(error);
+  return reason === null ? null : OUTCOME_BY_SIGNATURE_FAILURE_REASON[reason];
 }
 
 /**

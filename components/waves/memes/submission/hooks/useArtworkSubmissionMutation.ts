@@ -495,9 +495,6 @@ async function prepareArtworkRequest({
   return { transformedRequest, signingAuthStateFingerprint };
 }
 
-/**
- * Hook for submitting artwork with enhanced UX
- */
 /** The form's message when an attempt stopped at the signature with an error. */
 function getSigningOutcomeMessage(
   locale: ReturnType<typeof useBrowserLocale>,
@@ -509,6 +506,9 @@ function getSigningOutcomeMessage(
     : null;
 }
 
+/**
+ * Hook for submitting artwork with enhanced UX
+ */
 export function useArtworkSubmissionMutation(
   explicitCompetition?: ApiCompetition | null
 ) {

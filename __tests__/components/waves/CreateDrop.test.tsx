@@ -1,4 +1,5 @@
 import React from "react";
+import { toCompetitionSignatureError } from "@/hooks/competitions/useCompetitionSignature";
 import {
   act,
   fireEvent,
@@ -1677,6 +1678,33 @@ describe("CreateDrop", () => {
         )
       );
       expect(commonApiPostMock).not.toHaveBeenCalled();
+    });
+
+    it("explains a failed consent signature with the decision's message, not a sanitized one", async () => {
+      const setToast = jest.fn();
+      mockChainEntrySubmit.mockRejectedValue(
+        toCompetitionSignatureError(
+          Object.assign(new Error("Internal JSON-RPC error."), {
+            code: -32603,
+          })
+        )
+      );
+      renderComposer(DropMode.PARTICIPATION, setToast);
+
+      fireEvent.click(screen.getByText("submit optimistic drop"));
+
+      await waitFor(() =>
+        expect(setToast).toHaveBeenCalledWith({
+          type: "error",
+          title: "Couldn't send this entry to the 6529 Network.",
+          description:
+            "Your wallet didn’t complete the signature. Your input has been preserved. Open your wallet, finish or reject any waiting request (including one from another 6529 tab or app), then try again.",
+        })
+      );
+      const toast = shownToast(setToast.mock.calls[0][0]);
+      expect(toast).not.toHaveTextContent(SANITIZED);
+      expect(toast).not.toHaveTextContent("JSON-RPC");
+      expect(toast).not.toHaveTextContent("Authentication error");
     });
 
     it("keeps chat on 6529.io", async () => {

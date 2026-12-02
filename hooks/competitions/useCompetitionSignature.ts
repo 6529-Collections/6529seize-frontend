@@ -39,10 +39,20 @@ const SIGNATURE_FAILURE_KEYS = {
   failed: "competitions.signatureFailed",
 } as const satisfies Record<CompetitionSignatureError["reason"], MessageKey>;
 
+/** The error `sign` throws when no wallet is connected in this window. */
+export function walletNotConnectedSignatureError(): Error {
+  return new CompetitionSignatureError("walletNotConnected");
+}
+
 /**
- * Marks an error thrown while signing as a signature-step failure. Forms that
- * show their own message wrap only their `sign` call; other callers keep the
- * wallet's original error.
+ * Marks an error thrown while signing as a signature-step failure, keeping
+ * the wallet's error as `cause` for logs. Callers wrap only their `sign`
+ * call: decision forms, 6529.io entry submission (`useCompetitionEntrySubmit`)
+ * and the 6529 Network consent signature (`useChainEntrySubmit`); the last
+ * two re-throw a declined request unwrapped. Whoever shows the failure uses
+ * `getCompetitionSignatureFailureKey` for the message: this error's own text
+ * names the signature and is not meant for people (the error sanitizer would
+ * hide it behind a generic authentication message).
  */
 export function toCompetitionSignatureError(
   error: unknown
@@ -54,13 +64,19 @@ export function toCompetitionSignatureError(
   );
 }
 
+/** Why a signature step failed, or null for any other failure. */
+export function getCompetitionSignatureFailureReason(
+  error: unknown
+): CompetitionSignatureError["reason"] | null {
+  return error instanceof CompetitionSignatureError ? error.reason : null;
+}
+
 /** The message for a failed signature step, or null for any other failure. */
 export function getCompetitionSignatureFailureKey(
   error: unknown
 ): MessageKey | null {
-  return error instanceof CompetitionSignatureError
-    ? SIGNATURE_FAILURE_KEYS[error.reason]
-    : null;
+  const reason = getCompetitionSignatureFailureReason(error);
+  return reason === null ? null : SIGNATURE_FAILURE_KEYS[reason];
 }
 
 export function useCompetitionSignature() {
@@ -81,7 +97,7 @@ export function useCompetitionSignatureFor(competition: ApiCompetition | null) {
     if (!competition)
       throw new Error("Competition signature scope is required");
     if (!connectedProfile?.id || !address)
-      throw new CompetitionSignatureError("walletNotConnected");
+      throw walletNotConnectedSignatureError();
     const message = buildCompetitionSignatureMessage({
       action,
       actorProfileId: activeProfileProxy?.created_by.id ?? connectedProfile.id,

@@ -1,6 +1,7 @@
 import {
   getCompetitionSignatureFailureKey,
   toCompetitionSignatureError,
+  walletNotConnectedSignatureError,
 } from "@/hooks/competitions/useCompetitionSignature";
 import {
   getSubmissionSigningOutcome,
@@ -13,11 +14,7 @@ const declined = Object.assign(new Error("User rejected the request."), {
 const walletFailure = Object.assign(new Error("Internal JSON-RPC error."), {
   code: -32603,
 });
-const walletRequired = (() => {
-  const ErrorClass = toCompetitionSignatureError(new Error("x"))
-    .constructor as new (reason: "walletNotConnected") => Error;
-  return new ErrorClass("walletNotConnected");
-})();
+const walletRequired = walletNotConnectedSignatureError();
 
 describe("getSubmissionSigningOutcome", () => {
   it("maps a declined signature to cancelled", () => {

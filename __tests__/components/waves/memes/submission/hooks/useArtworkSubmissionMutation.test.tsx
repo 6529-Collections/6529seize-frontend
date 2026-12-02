@@ -27,7 +27,10 @@ import { createInitialState } from "@/components/waves/memes/submission/hooks/ar
 import { ApiProposalFrameResponseMimeTypeEnum } from "@/generated/models/ApiProposalFrameResponse";
 import { ApiMediaUploadPurpose } from "@/generated/models/ApiMediaUploadPurpose";
 import { multiPartUpload } from "@/components/waves/create-wave/services/multiPartUpload";
-import { toCompetitionSignatureError } from "@/hooks/competitions/useCompetitionSignature";
+import {
+  toCompetitionSignatureError,
+  walletNotConnectedSignatureError,
+} from "@/hooks/competitions/useCompetitionSignature";
 
 jest.mock(
   "@/components/waves/memes/submission/utils/prepareProposalCard",
@@ -88,18 +91,6 @@ const createDeferred = <T,>() => {
     resolve = promiseResolve;
   });
   return { promise, resolve };
-};
-
-/** The error the signature hook throws when no wallet is connected. */
-const makeWalletRequiredError = () => {
-  // The class is module-private; take it from a real instance.
-  const sample = toCompetitionSignatureError(new Error("x"));
-  const ErrorClass = sample.constructor as new (
-    reason: "walletNotConnected"
-  ) => Error;
-  return {
-    CompetitionSignatureErrorForTest: new ErrorClass("walletNotConnected"),
-  };
 };
 
 const defaultCompetition = {
@@ -294,8 +285,7 @@ describe("useArtworkSubmissionMutation", () => {
   });
 
   it("asks for a wallet when none is connected to sign", async () => {
-    const { CompetitionSignatureErrorForTest } = makeWalletRequiredError();
-    mockNativeEntry.mockRejectedValue(CompetitionSignatureErrorForTest);
+    mockNativeEntry.mockRejectedValue(walletNotConnectedSignatureError());
     const { result, setToast } = setupHook();
 
     await act(async () => {
@@ -547,6 +537,36 @@ describe("useArtworkSubmissionMutation on the 6529 Network", () => {
       );
     });
     expect(result.current.signingOutcome).toBe("failed");
+    expect(setToast).not.toHaveBeenCalled();
+  });
+
+  it("shows a failed consent signature in the form after the stage moved on", async () => {
+    // The consent prompt reports "preparing" again before its error arrives;
+    // the error itself marks the signature step.
+    mockChainEntrySubmit.mockImplementation(
+      async ({ onStage }: { onStage: (stage: string) => void }) => {
+        onStage("wallet");
+        onStage("preparing");
+        throw toCompetitionSignatureError(
+          Object.assign(new Error("Internal JSON-RPC error."), {
+            code: -32603,
+          })
+        );
+      }
+    );
+    const { result, setToast } = setupHook();
+    await act(async () => {
+      await result.current.submitArtwork(
+        submissionData,
+        "0xabc",
+        false,
+        submitOptions
+      );
+    });
+    expect(result.current.signingOutcome).toBe("failed");
+    expect(result.current.submissionError).toBe(
+      "We couldn’t sign your submission. Nothing was submitted and no fee was charged. Try again."
+    );
     expect(setToast).not.toHaveBeenCalled();
   });
 
