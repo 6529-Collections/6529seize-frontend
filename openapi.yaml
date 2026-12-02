@@ -16234,6 +16234,57 @@ paths:
               schema:
                 items:
                   $ref: "#/components/schemas/ApiNftOwnerPage"
+  /nft_history/{contract}/{nft_id}:
+    get:
+      tags:
+        - NFTs
+      summary: Get NFT metadata history
+      description: >-
+        Returns indexed metadata history for a token, newest block first. New
+        indexing and history repairs can change page boundaries between
+        requests.
+      operationId: getNftHistory
+      security: []
+      parameters:
+        - name: contract
+          in: path
+          description: Ethereum collection contract address
+          required: true
+          schema:
+            type: string
+        - name: nft_id
+          in: path
+          description: Token ID within the collection
+          required: true
+          schema:
+            type: integer
+        - name: page
+          in: query
+          description: One-based page number. Values above the maximum are capped.
+          required: false
+          schema:
+            type: integer
+            default: 1
+            minimum: 1
+            maximum: 1000000
+        - name: page_size
+          in: query
+          description: Number of entries per page. Values above the maximum are capped.
+          required: false
+          schema:
+            type: integer
+            default: 50
+            minimum: 1
+            maximum: 50
+      responses:
+        "200":
+          description: >-
+            A page of metadata history. A token with no indexed history returns
+            an empty page.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiNftHistoryPage"
   /nfts:
     get:
       tags:
@@ -45302,6 +45353,82 @@ components:
           type: array
           items:
             type: string
+    ApiNftHistoryChange:
+      type: object
+      required:
+        - key
+      properties:
+        key:
+          type: string
+          description: Metadata field or trait that changed.
+        from:
+          description: Previous metadata value as JSON. Older entries may omit this field.
+        to:
+          description: New metadata value as JSON. Older entries may omit this field.
+    ApiNftHistoryDescription:
+      type: object
+      required:
+        - event
+        - changes
+      properties:
+        event:
+          type: string
+          enum:
+            - Initialized
+            - Mint
+            - Edit
+        changes:
+          type: array
+          description: Metadata differences. Empty for mint and initialization entries.
+          items:
+            $ref: "#/components/schemas/ApiNftHistoryChange"
+    ApiNftHistoryEntry:
+      type: object
+      required:
+        - nft_id
+        - contract
+        - uri
+        - created_at
+        - transaction_date
+        - transaction_hash
+        - block
+        - description
+      properties:
+        nft_id:
+          type: integer
+        contract:
+          type: string
+        uri:
+          type: string
+          description: Token metadata URI recorded by the event.
+        created_at:
+          type: string
+          format: date-time
+          description: History row creation timestamp.
+        transaction_date:
+          type: string
+          format: date-time
+          description: On-chain transaction timestamp.
+        transaction_hash:
+          type: string
+        block:
+          type: integer
+        description:
+          $ref: "#/components/schemas/ApiNftHistoryDescription"
+    ApiNftHistoryPage:
+      type: object
+      allOf:
+        - $ref: "#/components/schemas/ApiPageWithNextUriBase"
+      required:
+        - data
+      description: >-
+        The count is the total number of matching history entries. The next
+        field is a URL when another page is available and null otherwise.
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/ApiNftHistoryEntry"
     ApiNftLinkData:
       type: object
       required:
