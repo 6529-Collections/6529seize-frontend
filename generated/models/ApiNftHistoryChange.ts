@@ -19,11 +19,11 @@ export class ApiNftHistoryChange {
     */
     'key': string;
     /**
-    * Previous metadata value as JSON. Older entries may omit this field.
+    * Previous metadata value. May be any JSON value, including null. Legacy entries may omit this field.
     */
     '_from'?: any | null;
     /**
-    * New metadata value as JSON. Older entries may omit this field.
+    * New metadata value. May be any JSON value, including null. Legacy entries may omit this field.
     */
     'to'?: any | null;
 

@@ -16240,8 +16240,8 @@ paths:
         - NFTs
       summary: Get NFT metadata history
       description: >-
-        Returns indexed metadata history for a token, newest block first. New
-        indexing and history repairs can change page boundaries between
+        Public read of a token's indexed metadata history, newest block first.
+        New indexing and history repairs can change page boundaries between
         requests.
       operationId: getNftHistory
       security: []
@@ -16258,33 +16258,47 @@ paths:
           required: true
           schema:
             type: integer
+            format: int64
         - name: page
           in: query
-          description: One-based page number. Values above the maximum are capped.
+          description: >-
+            One-based page number. Missing or invalid values select the first
+            page. Values above the maximum are capped.
           required: false
           schema:
             type: integer
+            format: int64
             default: 1
             minimum: 1
             maximum: 1000000
         - name: page_size
           in: query
-          description: Number of entries per page. Values above the maximum are capped.
+          description: >-
+            Number of entries per page. Missing or invalid values select 50.
+            Integer values are clamped to the supported range.
           required: false
           schema:
             type: integer
+            format: int64
             default: 50
             minimum: 1
             maximum: 50
       responses:
         "200":
           description: >-
-            A page of metadata history. A token with no indexed history returns
-            an empty page.
+            A page of metadata history. A collection or token with no indexed
+            history returns an empty page with a zero count.
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiNftHistoryPage"
+        "429":
+          description: Global API request rate limit exceeded before route execution.
+          headers:
+            Retry-After:
+              description: Seconds to wait before retrying.
+              schema:
+                type: integer
   /nfts:
     get:
       tags:
@@ -45362,9 +45376,13 @@ components:
           type: string
           description: Metadata field or trait that changed.
         from:
-          description: Previous metadata value as JSON. Older entries may omit this field.
+          description: >-
+            Previous metadata value. May be any JSON value, including null.
+            Legacy entries may omit this field.
         to:
-          description: New metadata value as JSON. Older entries may omit this field.
+          description: >-
+            New metadata value. May be any JSON value, including null.
+            Legacy entries may omit this field.
     ApiNftHistoryDescription:
       type: object
       required:
@@ -45422,8 +45440,9 @@ components:
       required:
         - data
       description: >-
-        The count is the total number of matching history entries. The next
-        field is a URL when another page is available and null otherwise.
+        Each page includes the total count of matching entries, the one-based
+        page number, and the next-page URL or null when no further page is
+        available.
       properties:
         data:
           type: array

@@ -15,7 +15,7 @@ import { ApiNftHistoryEntry } from '../models/ApiNftHistoryEntry';
 import { HttpFile } from '../http/http';
 
 /**
-* The count is the total number of matching history entries. The next field is a URL when another page is available and null otherwise.
+* Each page includes the total count of matching entries, the one-based page number, and the next-page URL or null when no further page is available.
 */
 export class ApiNftHistoryPage {
     'data': Array<ApiNftHistoryEntry>;
