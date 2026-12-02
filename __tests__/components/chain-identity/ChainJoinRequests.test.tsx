@@ -20,6 +20,11 @@ import {
 import { ChainRelayError } from "@/lib/chain-identity/relay";
 
 const mockRequestAuth = jest.fn(async () => ({ success: true }));
+// Rule version 6: an identity pays for the changes signed for it.
+jest.mock("@/components/chain-identity/chainRuleVersion", () => ({
+  ...jest.requireActual("@/components/chain-identity/chainRuleVersion"),
+  useChainRuleVersion: () => 6,
+}));
 jest.mock("@/components/auth/authContext", () => ({
   useAuth: () => ({ requestAuth: mockRequestAuth }),
 }));

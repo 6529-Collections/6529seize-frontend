@@ -13,6 +13,7 @@ import "@/i18n/namespaces/chain-identity";
 import { ChainOperationError } from "@/lib/chain-identity/operation";
 import { writeChainRating } from "@/lib/chain-identity/ratings";
 import { formatFake6529 } from "./chainAmount";
+import { fetchChainRuleVersion } from "./chainRuleVersion";
 import {
   CHAIN_RATING_ALLOWANCE_KEY,
   chainRatingTargetOf,
@@ -55,7 +56,9 @@ export function useChainRatingWriter(): ChainRatingWriter | null {
         );
       }
       try {
+        const ruleVersion = await fetchChainRuleVersion(queryClient);
         await writeChainRating(config, wallet, {
+          ruleVersion,
           matter,
           target: chainRatingTargetOf(profile),
           category: matter === "REP" ? category : null,

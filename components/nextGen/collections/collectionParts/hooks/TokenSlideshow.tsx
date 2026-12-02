@@ -3,7 +3,7 @@
 import { memo, useRef } from "react";
 import { A11y, Autoplay, Navigation } from "swiper/modules";
 import { Swiper, SwiperSlide } from "swiper/react";
-import type { NextGenToken } from "@/entities/INextgen";
+import type { NextGenArtworkToken } from "@/entities/INextgen";
 import { NextGenTokenImage } from "@/components/nextGen/collections/nextgenToken/NextGenTokenImage";
 import SwiperAutoplayButton from "./SwiperAutoplayButton";
 import { useTokenSlideshow } from "./useTokenSlideshow";
@@ -12,11 +12,11 @@ import { useSlideshowAutoplay } from "./useSlideshowAutoplay";
 
 // Memoized image component to prevent re-downloads on parent re-renders
 const MemoizedTokenImage = memo(NextGenTokenImage);
-const EMPTY_TOKENS: NextGenToken[] = [];
+const EMPTY_TOKENS: NextGenArtworkToken[] = [];
 
 interface TokenSlideshowProps {
   readonly collectionId: number;
-  readonly initialTokens?: NextGenToken[] | undefined;
+  readonly initialTokens?: NextGenArtworkToken[] | undefined;
 }
 
 export default function TokenSlideshow({

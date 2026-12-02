@@ -185,10 +185,12 @@ const WaveDropActionsAddReaction: React.FC<{
           isOpen={showPicker}
           onClose={() => setShowPicker(false)}
           zIndexClassName={dialogZIndexClassName}
+          className="[--mobile-wrapper-dialog-viewport-reserve:max(4rem,env(safe-area-inset-top,0px))]"
+          scrollableContent={false}
           headerCloseButtonClassName="!tw-size-11"
         >
           <div
-            className="tw-flex tw-size-full tw-items-center tw-justify-center"
+            className="tw-flex tw-min-h-0 tw-flex-1 tw-flex-col tw-items-center tw-overflow-y-auto"
             onTouchMove={(e) => e.stopPropagation()}
           >
             <LazyEmojiPicker onEmojiSelect={handleEmojiSelect} autoFocus />

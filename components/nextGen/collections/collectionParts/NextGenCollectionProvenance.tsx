@@ -11,6 +11,8 @@ import {
 import Pagination from "@/components/pagination/Pagination";
 import { NULL_ADDRESS } from "@/constants/constants";
 import type { NextGenCollection, NextGenLog } from "@/entities/INextgen";
+import type { ApiNextgenCollectionOnlyLog } from "@/generated/models/ApiNextgenCollectionOnlyLog";
+import type { ApiNextgenCollectionLogsPage } from "@/generated/models/ApiNextgenCollectionLogsPage";
 import type { Transaction } from "@/entities/ITransaction";
 import {
   areEqualAddresses,
@@ -43,11 +45,13 @@ const SCRIPT_UPDATE_PATTERN = /^Script at index\s+(\d+)\s+updated/i;
 const CELL_CLASSES =
   "tw-border-0 tw-border-b tw-border-solid tw-border-iron-800 tw-px-4 tw-py-3 tw-align-middle tw-text-sm tw-font-medium tw-leading-5";
 
+type CollectionProvenanceLog = NextGenLog | ApiNextgenCollectionOnlyLog;
+
 function normalizeLogText(value: unknown): string {
   return typeof value === "string" ? value.trim() : "";
 }
 
-function getCollectionLogSummary(log: NextGenLog): string {
+function getCollectionLogSummary(log: CollectionProvenanceLog): string {
   const heading = normalizeLogText(log.heading);
   if (heading) {
     return heading;
@@ -67,7 +71,7 @@ function getCollectionLogSummary(log: NextGenLog): string {
 }
 
 function getCollectionLogDetails(
-  log: NextGenLog,
+  log: CollectionProvenanceLog,
   summary: string
 ): string | undefined {
   const logText = normalizeLogText(log.log);
@@ -78,7 +82,11 @@ function getCollectionLogDetails(
 }
 
 function getActivityTransaction(log: NextGenLog): Transaction | undefined {
-  if (typeof log.token_id !== "number") {
+  if (
+    typeof log.token_id !== "number" ||
+    !log.from_address ||
+    !log.to_address
+  ) {
     return undefined;
   }
 
@@ -94,12 +102,12 @@ function getActivityTransaction(log: NextGenLog): Transaction | undefined {
     contract: NEXTGEN_CORE[NEXTGEN_CHAIN_ID],
     token_id: log.token_id,
     token_count: 1,
-    value: log.value,
-    royalties: log.royalties,
-    gas_gwei: log.gas_gwei,
-    gas_price: log.gas_price,
-    gas_price_gwei: log.gas_price_gwei,
-    gas: log.gas,
+    value: log.value ?? 0,
+    royalties: log.royalties ?? 0,
+    gas_gwei: log.gas_gwei ?? 0,
+    gas_price: log.gas_price ?? 0,
+    gas_price_gwei: log.gas_price_gwei ?? 0,
+    gas: log.gas ?? 0,
   };
 }
 
@@ -118,12 +126,7 @@ export default function NextGenCollectionProvenance(props: Readonly<Props>) {
     setLogsError(false);
     setLogs([]);
 
-    void commonApiFetch<{
-      count: number;
-      page: number;
-      next: unknown;
-      data: NextGenLog[];
-    }>({
+    void commonApiFetch<ApiNextgenCollectionLogsPage>({
       endpoint: `nextgen/collections/${props.collection.id}/logs?page_size=${PAGE_SIZE}&page=${page}`,
     })
       .then((response) => {
@@ -231,12 +234,13 @@ export default function NextGenCollectionProvenance(props: Readonly<Props>) {
 export function NextGenCollectionProvenanceRow(
   props: Readonly<{
     collection: NextGenCollection;
-    log: NextGenLog;
+    log: CollectionProvenanceLog;
     disable_link?: boolean | undefined;
     odd?: boolean | undefined;
   }>
 ) {
   const log = props.log;
+  const transactionFields = "from_address" in log ? log : undefined;
   const escapedCollectionName = props.collection.name.replace(
     /[-\/\\^$*+?.()|[\]{}]/g,
     "\\$&"
@@ -250,7 +254,7 @@ export function NextGenCollectionProvenanceRow(
     typeof transactionMatch.index === "number"
   );
 
-  const printAddress = (address: string, display?: string) => (
+  const printAddress = (address: string, display: string | null) => (
     <Link
       href={`/${address}`}
       className="tw-font-semibold tw-text-white tw-underline tw-underline-offset-2 hover:tw-text-white hover:tw-opacity-80"
@@ -304,15 +308,27 @@ export function NextGenCollectionProvenanceRow(
           </Link>
         )}
         {afterMatch && <span>{afterMatch}</span>}
-        <span>
-          {areEqualAddresses(log.from_address, NULL_ADDRESS)
-            ? "Minted "
-            : "from "}
-        </span>
-        {!areEqualAddresses(log.from_address, NULL_ADDRESS) &&
-          printAddress(log.from_address, log.from_display)}
-        <span>to </span>
-        {printAddress(log.to_address, log.to_display)}
+        {transactionFields?.from_address &&
+          (areEqualAddresses(transactionFields.from_address, NULL_ADDRESS) ? (
+            <span>Minted </span>
+          ) : (
+            <>
+              <span>from </span>
+              {printAddress(
+                transactionFields.from_address,
+                transactionFields.from_display
+              )}
+            </>
+          ))}
+        {transactionFields?.to_address && (
+          <>
+            <span>to </span>
+            {printAddress(
+              transactionFields.to_address,
+              transactionFields.to_display
+            )}
+          </>
+        )}
       </span>
     );
   };
@@ -320,12 +336,19 @@ export function NextGenCollectionProvenanceRow(
   const transactionTools = (
     <span className="tw-flex tw-flex-shrink-0 tw-items-center tw-gap-3 tw-pl-4">
       {isTransaction &&
-        printRoyalties(log.value, log.royalties, log.from_address, "22px")}
+        transactionFields?.from_address &&
+        printRoyalties(
+          transactionFields.value ?? 0,
+          transactionFields.royalties ?? 0,
+          transactionFields.from_address,
+          "22px"
+        )}
       {isTransaction &&
+        transactionFields &&
         printGas(
-          log.gas,
-          log.gas_gwei,
-          log.gas_price_gwei,
+          transactionFields.gas ?? 0,
+          transactionFields.gas_gwei ?? 0,
+          transactionFields.gas_price_gwei ?? 0,
           "tw-h-4 tw-w-4 tw-cursor-pointer tw-text-iron-400 tw-transition-colors hover:tw-text-white"
         )}
       <Link

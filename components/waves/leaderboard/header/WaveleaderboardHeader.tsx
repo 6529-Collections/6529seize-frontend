@@ -26,14 +26,16 @@ import { getWaveDropEligibility } from "../dropEligibility";
 import type { LeaderboardViewMode } from "../types";
 import {
   getActionsRemeasureVariant,
-  getHeaderRowFlexClass,
+  getHeaderRowLayout,
   getHeaderControlsRowClass,
   getHeaderSortMode,
   getLeaderboardViewModes,
   HeaderViewModeTabs,
   MeasurementProbes,
+  MobileLeaderboardCreateButton,
   PriceActions,
   PriceActionsRow,
+  PriceFilterToggle,
   SubmissionActionsRow,
 } from "./WaveLeaderboardHeaderAuxiliary";
 import { useLeaderboardHeaderControlMeasurements } from "./useLeaderboardHeaderControlMeasurements";
@@ -290,6 +292,44 @@ const WaveLeaderboardPriceFilters: React.FC<
   );
 };
 
+function useLeaderboardPriceFilterVisibility(
+  minPrice: number | undefined,
+  maxPrice: number | undefined
+) {
+  const hasActivePriceFilters =
+    typeof minPrice === "number" || typeof maxPrice === "number";
+  const [isManualFiltersOpen, setIsManualFiltersOpen] = useState(false);
+  const [isActiveFiltersCollapsed, setIsActiveFiltersCollapsed] = useState(false);
+  const isPriceFiltersOpen = hasActivePriceFilters
+    ? !isActiveFiltersCollapsed
+    : isManualFiltersOpen;
+
+  const onTogglePriceFilters = () => {
+    if (hasActivePriceFilters) {
+      setIsActiveFiltersCollapsed((current) => !current);
+      return;
+    }
+    setIsManualFiltersOpen((current) => !current);
+  };
+
+  return {
+    hasActivePriceFilters,
+    isPriceFiltersOpen,
+    onTogglePriceFilters,
+    onFiltersActivated: () => setIsActiveFiltersCollapsed(false),
+    onFiltersCleared: () => {
+      setIsManualFiltersOpen(false);
+      setIsActiveFiltersCollapsed(false);
+    },
+  };
+}
+
+function getSubmissionStrategy(
+  participation: ApiWave["participation"] | undefined
+) {
+  return participation?.submission_strategy ?? null;
+}
+
 export const WaveLeaderboardHeader: React.FC<WaveLeaderboardHeaderProps> = ({
   wave,
   onCreateDrop,
@@ -308,20 +348,16 @@ export const WaveLeaderboardHeader: React.FC<WaveLeaderboardHeaderProps> = ({
   const { connectedProfile, activeProfileProxy } = useContext(AuthContext);
   const { isMemesWave, isCurationWave, isQuorumWave, participation } =
     useWave(wave);
+  const submissionStrategy = getSubmissionStrategy(wave.participation);
   const submissionExperience = useMemo(
     () =>
       resolveWaveSubmissionExperience({
         isMemesWave: Boolean(isMemesWave),
         isCurationWave: Boolean(isCurationWave),
         isQuorumWave: Boolean(isQuorumWave),
-        submissionStrategy: wave.participation?.submission_strategy ?? null,
+        submissionStrategy,
       }),
-    [
-      isCurationWave,
-      isMemesWave,
-      isQuorumWave,
-      wave.participation?.submission_strategy,
-    ]
+    [isCurationWave, isMemesWave, isQuorumWave, submissionStrategy]
   );
   const isLoggedIn = Boolean(connectedProfile?.handle);
   const showAdditionalActions =
@@ -344,14 +380,13 @@ export const WaveLeaderboardHeader: React.FC<WaveLeaderboardHeaderProps> = ({
     });
   }, [isApproveWave, isCurationWave, wave.wave.time_lock_ms]);
   const viewModes = getLeaderboardViewModes(isMemesWave);
-  const hasActivePriceFilters =
-    typeof minPrice === "number" || typeof maxPrice === "number";
-  const [isManualFiltersOpen, setIsManualFiltersOpen] = useState(false);
-  const [isActiveFiltersCollapsed, setIsActiveFiltersCollapsed] =
-    useState(false);
-  const isPriceFiltersOpen = hasActivePriceFilters
-    ? !isActiveFiltersCollapsed
-    : isManualFiltersOpen;
+  const {
+    hasActivePriceFilters,
+    isPriceFiltersOpen,
+    onTogglePriceFilters,
+    onFiltersActivated,
+    onFiltersCleared,
+  } = useLeaderboardPriceFilterVisibility(minPrice, maxPrice);
 
   const sortLabelByValue = useMemo(
     () => new Map(sortItems.map((item) => [item.value, item.label])),
@@ -409,24 +444,16 @@ export const WaveLeaderboardHeader: React.FC<WaveLeaderboardHeaderProps> = ({
     isLargeScreen,
   });
 
-  const onTogglePriceFilters = () => {
-    if (hasActivePriceFilters) {
-      setIsActiveFiltersCollapsed((current) => !current);
-      return;
-    }
-    setIsManualFiltersOpen((current) => !current);
-  };
-
   const isCompactActions = layout.actionMode === "icon";
-  const shouldRenderActionsInPriceRow =
-    showPriceActions && isPriceFiltersOpen && layout.wrapActions;
-  const headerRowFlexClass = getHeaderRowFlexClass({
-    showPriceActions,
-    shouldRenderActionsInPriceRow,
-    wrapActions: layout.wrapActions,
-  });
-  const controlsRowBasisClass =
-    layout.wrapActions && !shouldRenderActionsInPriceRow ? "tw-basis-full" : "";
+  const useStackedPhoneLayout = !showAdditionalActionFilter;
+  const { headerClassName, shouldRenderActionsInPriceRow, controlsRowBasisClass } =
+    getHeaderRowLayout({
+      showPriceActions,
+      isPriceFiltersOpen,
+      wrapActions: layout.wrapActions,
+      showAdditionalActions,
+      useStackedPhoneLayout,
+    });
   const {
     balanceSubmissionRows,
     compactSubmissionControls,
@@ -438,18 +465,24 @@ export const WaveLeaderboardHeader: React.FC<WaveLeaderboardHeaderProps> = ({
     hasFullControlsBasis: controlsRowBasisClass !== "",
   });
   const showHeaderActions = showPriceActions && !shouldRenderActionsInPriceRow;
+  const showMobileCreateAction = showPriceActions
+    ? showCreateAction
+    : showDefaultCreateRow && canCreateDrop;
+  const priceFilterProps = {
+    isPriceFiltersOpen,
+    hasActivePriceFilters,
+    waveId: wave.id,
+    onTogglePriceFilters,
+  };
   const priceActionControls = (
     <>
       {showAdditionalActions && additionalActions}
       <PriceActions
+        {...priceFilterProps}
         createLabel={createLabel}
         isCompactActions={isCompactActions}
-        isPriceFiltersOpen={isPriceFiltersOpen}
-        hasActivePriceFilters={hasActivePriceFilters}
         showCreateAction={showCreateAction}
-        waveId={wave.id}
         onCreateDrop={onCreateDrop}
-        onTogglePriceFilters={onTogglePriceFilters}
       />
     </>
   );
@@ -460,10 +493,34 @@ export const WaveLeaderboardHeader: React.FC<WaveLeaderboardHeaderProps> = ({
         ref={headerRowRef}
         data-testid="leaderboard-header-row"
         data-submission-layout={balanceSubmissionRows ? "two-rows" : "inline"}
-        className={`tw-flex tw-items-start tw-gap-2 ${
-          showAdditionalActions ? "tw-flex-wrap" : headerRowFlexClass
-        }`}
+        className={headerClassName}
       >
+        {useStackedPhoneLayout && (
+          <div
+            data-testid="leaderboard-phone-actions"
+            className="tw-flex tw-min-w-0 tw-flex-wrap tw-items-center tw-gap-x-4 tw-gap-y-2 empty:tw-hidden md:tw-hidden"
+          >
+            {!isApproveWave && (
+              <>
+                {showMobileCreateAction && onCreateDrop && (
+                  <MobileLeaderboardCreateButton
+                    label={createLabel}
+                    onClick={onCreateDrop}
+                  />
+                )}
+                {showAdditionalActions && additionalActions}
+              </>
+            )}
+            {showPriceActions && (
+              <PriceFilterToggle
+                {...priceFilterProps}
+                className="tw-ml-auto"
+                isCompactActions={false}
+                testId="leaderboard-phone-price-toggle"
+              />
+            )}
+          </div>
+        )}
         <div
           ref={controlsRowRef}
           data-testid="leaderboard-header-controls-row"
@@ -502,6 +559,7 @@ export const WaveLeaderboardHeader: React.FC<WaveLeaderboardHeaderProps> = ({
           )}
         </div>
         <PriceActionsRow
+          desktopOnly={useStackedPhoneLayout}
           isVisible={showHeaderActions}
           testId="leaderboard-header-actions-row"
           actionMode={layout.actionMode}
@@ -511,6 +569,7 @@ export const WaveLeaderboardHeader: React.FC<WaveLeaderboardHeaderProps> = ({
           {priceActionControls}
         </PriceActionsRow>
         <SubmissionActionsRow
+          desktopOnly={useStackedPhoneLayout}
           isVisible={
             showDefaultCreateRow || (!showPriceActions && showAdditionalActions)
           }
@@ -540,13 +599,11 @@ export const WaveLeaderboardHeader: React.FC<WaveLeaderboardHeaderProps> = ({
                 minPrice={minPrice}
                 maxPrice={maxPrice}
                 onPriceRangeChange={onPriceRangeChange}
-                onFiltersActivated={() => setIsActiveFiltersCollapsed(false)}
-                onFiltersCleared={() => {
-                  setIsManualFiltersOpen(false);
-                  setIsActiveFiltersCollapsed(false);
-                }}
+                onFiltersActivated={onFiltersActivated}
+                onFiltersCleared={onFiltersCleared}
                 trailingActions={
                   <PriceActionsRow
+                    desktopOnly={useStackedPhoneLayout}
                     isVisible={shouldRenderActionsInPriceRow}
                     testId="leaderboard-price-actions-row"
                     showAdditionalActions={showAdditionalActions}

@@ -28,8 +28,6 @@ import YouOwnNftBadge from "@/components/you-own-nft-badge/YouOwnNftBadge";
 import { apiUrl } from "@/services/api/api-endpoints";
 import { GRADIENT_CONTRACT } from "@/constants/constants";
 import { useSetTitle } from "@/contexts/TitleContext";
-import type { DBResponse } from "@/entities/IDBResponse";
-import type { NFT } from "@/entities/INFT";
 import { CollectedCollectionType } from "@/entities/IProfile";
 import {
   areEqualAddresses,
@@ -47,6 +45,11 @@ import useDeviceInfo from "@/hooks/useDeviceInfo";
 import { useIdentity } from "@/hooks/useIdentity";
 import { t } from "@/i18n/messages";
 import { fetchUrl } from "@/services/6529api";
+import {
+  type GradientNft,
+  type GradientsPageJson,
+  toGradientNft,
+} from "@/services/api/gradients";
 import { ContractType } from "@/types/enums";
 import { ArrowLeftIcon } from "@heroicons/react/20/solid";
 import { ArrowTopRightOnSquareIcon } from "@heroicons/react/24/outline";
@@ -61,15 +64,6 @@ import {
   useRef,
   useState,
 } from "react";
-
-interface NftWithOwner extends NFT {
-  owner: string;
-  owner_display: string;
-}
-
-type GradientNftsResponse = Omit<DBResponse<NftWithOwner>, "next"> & {
-  readonly next: string | null | undefined;
-};
 
 const GRADIENT_COLLECTION_START_INDEX = 0;
 const GRADIENT_COLLECTION_END_INDEX = 100;
@@ -135,7 +129,7 @@ function GradientMarketMetric({
   );
 }
 
-function GradientMarketplaceLinks({ nft }: { readonly nft: NftWithOwner }) {
+function GradientMarketplaceLinks({ nft }: { readonly nft: GradientNft }) {
   return (
     <div className="tw-flex tw-min-w-0 tw-flex-wrap tw-items-end tw-gap-3">
       <NFTMarketplaceLinks contract={nft.contract} id={nft.id} />
@@ -171,7 +165,7 @@ function GradientOwnerMetric({
   isOwner,
 }: {
   readonly owner: string;
-  readonly ownerDisplay: string | undefined;
+  readonly ownerDisplay: string | null;
   readonly isOwner: boolean;
 }) {
   const identity = getIdentityLookup(ownerDisplay, owner);
@@ -193,14 +187,17 @@ function GradientOwnerMetric({
         fallbackContent={<IdentityAvatarFallback value={avatarLabel} />}
       />
       <span className="tw-min-w-0 tw-whitespace-nowrap [&_*]:tw-whitespace-nowrap">
-        <Address wallets={[owner as `0x${string}`]} display={ownerDisplay} />
+        <Address
+          wallets={[owner as `0x${string}`]}
+          display={ownerDisplay ?? undefined}
+        />
       </span>
       {isOwner && <YouOwnNftBadge />}
     </GradientInfoMetric>
   );
 }
 
-function GradientArtistMetric({ nft }: { readonly nft: NftWithOwner }) {
+function GradientArtistMetric({ nft }: { readonly nft: GradientNft }) {
   const artistIdentity = getFirstArtistIdentity(nft);
   const { profile } = useIdentity({
     handleOrWallet: artistIdentity,
@@ -231,10 +228,7 @@ function IdentityAvatarFallback({ value }: { readonly value: string }) {
   );
 }
 
-function getIdentityLookup(
-  display: string | undefined,
-  wallet: string
-): string {
+function getIdentityLookup(display: string | null, wallet: string): string {
   if (display && !display.includes(" ")) {
     return display;
   }
@@ -242,7 +236,7 @@ function getIdentityLookup(
   return wallet;
 }
 
-function getFirstArtistIdentity(nft: NftWithOwner): string | null {
+function getFirstArtistIdentity(nft: GradientNft): string | null {
   return (
     nft.artist_seize_handle
       .split(",")
@@ -272,7 +266,7 @@ function GradientDetailsPanel({
   collectionCount,
   showMarketplaceLinks,
 }: {
-  readonly nft: NftWithOwner;
+  readonly nft: GradientNft;
   readonly isOwner: boolean;
   readonly collectionRank: number;
   readonly collectionCount: number;
@@ -328,7 +322,7 @@ function GradientDetailsPanel({
   );
 }
 
-function GradientTransferWidget({ nft }: { readonly nft: NftWithOwner }) {
+function GradientTransferWidget({ nft }: { readonly nft: GradientNft }) {
   const { isMobileDevice } = useDeviceInfo();
 
   if (isMobileDevice) {
@@ -350,7 +344,7 @@ function GradientTransferWidget({ nft }: { readonly nft: NftWithOwner }) {
   );
 }
 
-function GradientActivitySection({ nft }: { readonly nft: NftWithOwner }) {
+function GradientActivitySection({ nft }: { readonly nft: GradientNft }) {
   const locale = useBrowserLocale();
   return (
     <section
@@ -419,7 +413,7 @@ export default function GradientPageComponent({
 
   useSetTitle(`6529 Gradient #${id}`);
 
-  const [allNfts, setAllNfts] = useState<NftWithOwner[]>([]);
+  const [allNfts, setAllNfts] = useState<GradientNft[]>([]);
   const activitySectionRef = useRef<HTMLDivElement | null>(null);
   const [activityNearViewport, setActivityNearViewport] = useState(false);
   const [marketRefreshVersion, setMarketRefreshVersion] = useState(0);
@@ -464,24 +458,24 @@ export default function GradientPageComponent({
   const fetchNfts = useCallback(
     async function fetchNftsInner(
       url: string,
-      mynfts: NftWithOwner[],
+      mynfts: GradientNft[],
       signal?: AbortSignal
     ): Promise<void> {
       if (signal?.aborted) {
         return;
       }
       try {
-        const response = await fetchUrl<GradientNftsResponse>(url, {
+        const response = await fetchUrl<GradientsPageJson>(url, {
           ...(signal !== undefined ? { signal: signal } : {}),
         });
-        const combined = [...mynfts, ...response.data];
+        const combined = [...mynfts, ...response.data.map(toGradientNft)];
         if (response.next) {
           await fetchNftsInner(response.next, combined, signal);
         } else {
           if (signal?.aborted) {
             return;
           }
-          const uniqueById = new Map<number, NftWithOwner>();
+          const uniqueById = new Map<number, GradientNft>();
           combined.forEach((nftItem) => uniqueById.set(nftItem.id, nftItem));
           setAllNfts(Array.from(uniqueById.values()));
         }

@@ -1,7 +1,7 @@
 "use client";
 
 import { apiUrl } from "@/services/api/api-endpoints";
-import type { Consolidation } from "@/entities/IDelegation";
+import type { ApiConsolidation } from "@/generated/models/ApiConsolidation";
 import { areEqualAddresses } from "@/helpers/Helpers";
 import { fetchAllPages } from "@/services/6529api";
 import { useEffect, useState } from "react";
@@ -37,7 +37,7 @@ function parseConsolidationRow(row: Record<string, string>): ConsolidationData {
 export default function ConsolidationMappingTool() {
   const [file, setFile] = useState<File | undefined>();
   const [processing, setProcessing] = useState(false);
-  const [consolidations, setConsolidations] = useState<Consolidation[]>([]);
+  const [consolidations, setConsolidations] = useState<ApiConsolidation[]>([]);
 
   const [csvData, setCsvData] = useState<ConsolidationData[]>([]);
   const [error, setError] = useState<MappingToolErrorKind | null>(null);
@@ -50,7 +50,7 @@ export default function ConsolidationMappingTool() {
     setError(null);
     setProcessing(true);
 
-    fetchAllPages<Consolidation>(apiUrl("/api/consolidations"))
+    fetchAllPages<ApiConsolidation>(apiUrl("/api/consolidations"))
       .then((loadedConsolidations) => {
         setConsolidations(loadedConsolidations);
         if (file) {
@@ -126,7 +126,7 @@ export default function ConsolidationMappingTool() {
           ) {
             out.push({
               ...consolidationData,
-              address: addressConsolidations.primary,
+              address: addressConsolidations.primary ?? "",
               balance: sum,
             });
           }

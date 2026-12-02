@@ -9,7 +9,7 @@ import NftPurchasingGate from "@/components/common/NftPurchasingGate";
 import Button from "@/components/utils/button/Button";
 import { apiUrl } from "@/services/api/api-endpoints";
 import { OPENSEA_STORE_FRONT_CONTRACT } from "@/constants/constants";
-import type { NFT } from "@/entities/INFT";
+import type { ApiMemesLite } from "@/generated/models/ApiMemesLite";
 import {
   areEqualAddresses,
   formatAddress,
@@ -54,7 +54,7 @@ interface RememeValidationResponse {
 }
 
 interface Props {
-  readonly memes: readonly NFT[];
+  readonly memes: readonly ApiMemesLite[];
   readonly verifiedRememe: (
     rememe: ProcessedRememe | undefined,
     references: number[]
@@ -130,7 +130,7 @@ export default function RememeAddComponent({
   const [verifying, setVerifying] = useState(false);
   const [contractResponse, setContractResponse] = useState<NftContract>();
   const [nftResponses, setNftResponses] = useState<Nft[]>([]);
-  const [references, setReferences] = useState<NFT[]>([]);
+  const [references, setReferences] = useState<ApiMemesLite[]>([]);
   const [referenceSearch, setReferenceSearch] = useState("");
   const referenceSearchRef = useRef<HTMLInputElement>(null);
   const [verificationErrors, setVerificationErrors] = useState<string[]>([]);
@@ -151,7 +151,7 @@ export default function RememeAddComponent({
         if (isNumberQuery) {
           return meme.id.toString() === normalizedNumberQuery;
         }
-        return meme.name.toLowerCase().includes(query);
+        return meme.name?.toLowerCase().includes(query) ?? false;
       });
   }, [referenceSearch, references, sortedMemes]);
   const displayedReferences = availableReferences.slice(
@@ -222,7 +222,7 @@ export default function RememeAddComponent({
     setVerifying(false);
   }
 
-  function addReference(meme: NFT) {
+  function addReference(meme: ApiMemesLite) {
     setReferences((current) => [...current, meme].sort((a, b) => a.id - b.id));
     setReferenceSearch("");
     requestAnimationFrame(() => referenceSearchRef.current?.focus());
@@ -282,7 +282,7 @@ export default function RememeAddComponent({
         >
           Meme References{references.length > 0 && ` (${references.length})`}
         </label>
-        <Combobox<NFT | null>
+        <Combobox<ApiMemesLite | null>
           value={null}
           onChange={(meme) => meme && addReference(meme)}
           immediate

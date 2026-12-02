@@ -18,6 +18,10 @@ import {
   type ProfileDefaults,
   type SubmissionAgreement,
 } from "./artworkSubmissionFormState";
+import {
+  getArtworkDraft,
+  type RestoredArtworkDraft,
+} from "./artworkSubmissionDraft";
 import { useArtworkSubmissionFormActions } from "./useArtworkSubmissionFormActions";
 import { useArtworkSubmissionMediaControls } from "./useArtworkSubmissionMediaControls";
 
@@ -31,7 +35,8 @@ const getProfileBio = (statements: CicStatement[] | null | undefined): string =>
 /** Own the artwork draft and expose field actions while retaining edits across submission steps. */
 export function useArtworkSubmissionForm(
   agreement: SubmissionAgreement,
-  initialDraft?: MemesSubmissionInitialDraft
+  initialDraft?: MemesSubmissionInitialDraft,
+  restoredDraft?: RestoredArtworkDraft
 ) {
   const { connectedProfile } = useAuth();
   const isDraftInitialized = Boolean(initialDraft);
@@ -68,9 +73,10 @@ export function useArtworkSubmissionForm(
   const initialStateInput = useMemo<CreateInitialStateInput>(
     () => ({
       initialDraft,
+      restoredDraft,
       profileDefaults: profileIdentityDefaults,
     }),
-    [initialDraft, profileIdentityDefaults]
+    [initialDraft, profileIdentityDefaults, restoredDraft]
   );
 
   const [state, dispatch] = useReducer(
@@ -112,7 +118,9 @@ export function useArtworkSubmissionForm(
       dispatch({ type: "SET_COLLABORATORS", payload: profiles }),
     []
   );
+  const draft = useMemo(() => getArtworkDraft(state), [state]);
   return {
+    draft,
     collaborators: state.collaborators ?? [],
     setCollaborators,
     proposalFrame: state.proposalFrame,

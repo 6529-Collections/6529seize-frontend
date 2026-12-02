@@ -259,11 +259,18 @@ describe("MyStreamWaveTabsMemeSubmit", () => {
         "title",
         expect.stringContaining("You have")
       );
-      expect(button).toHaveClass(iconOnly ? "tw-size-8" : "tw-h-8");
+      expect(button).toHaveClass("tw-h-8");
       expect(button).not.toBeDisabled();
-      expect(screen.getByText("Submit Meme")).toBeInTheDocument();
-      expect(screen.getByText("Closing 3h")).toHaveClass("tw-hidden");
-      expect(screen.getByText("2 Left")).toHaveClass("tw-hidden");
+      if (iconOnly) {
+        expect(screen.getByText("Submit")).toBeInTheDocument();
+      } else {
+        expect(screen.getByText("Submit Meme")).toBeInTheDocument();
+        expect(screen.getByText("Closing 3h")).toHaveClass(
+          "tw-hidden",
+          "tw-bg-amber-700"
+        );
+        expect(screen.getByText("2 Left")).toHaveClass("tw-hidden");
+      }
       fireEvent.click(button);
       expect(onSubmit).toHaveBeenCalledTimes(1);
     }

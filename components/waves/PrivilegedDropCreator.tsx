@@ -17,7 +17,7 @@ import { ChatRestriction, useDropPrivileges } from "@/hooks/useDropPriviledges";
 import { usePublicProfileModerationStatus } from "@/hooks/content-moderation/usePublicProfileModerationStatus";
 import { useWaveEligibility } from "@/contexts/wave/WaveEligibilityContext";
 import { useQueryClient } from "@tanstack/react-query";
-import { useCallback, useEffect } from "react";
+import { useCallback, useEffect, type ReactNode } from "react";
 import { useAuth } from "../auth/Auth";
 import { useSeizeConnectContext } from "../auth/SeizeConnectContext";
 import { shouldShowUserSetUpProfileCta } from "../user/utils/set-up-profile/UserSetUpProfileCta";
@@ -65,7 +65,12 @@ interface PrivilegedDropCreatorProps {
   readonly focusOnInitialActiveDrop?: boolean | undefined;
   readonly initialMarkdown?: string | null | undefined;
   readonly initialMarkdownKey?: string | null | undefined;
+  readonly renderRestriction?:
+    | ((restriction: ReactNode) => ReactNode)
+    | undefined;
 }
+
+const renderInlineRestriction = (restriction: ReactNode) => restriction;
 
 function getProfileModerationPlaceholder({
   profileId,
@@ -129,6 +134,7 @@ export default function PrivilegedDropCreator({
   onAutoFocusRoot,
   initialMarkdown = null,
   initialMarkdownKey = null,
+  renderRestriction = renderInlineRestriction,
 }: PrivilegedDropCreatorProps) {
   const queryClient = useQueryClient();
   const { connectedProfile, activeProfileProxy, fetchingProfile } = useAuth();
@@ -206,7 +212,7 @@ export default function PrivilegedDropCreator({
   }, [chatRestriction, updateEligibility, wave.id]);
 
   if (isAuthResolving(connectionState) || isProfileLoadingForWallet) {
-    return <DropPlaceholder type="profile-check" />;
+    return renderRestriction(<DropPlaceholder type="profile-check" />);
   }
 
   const profileModerationPlaceholder = getProfileModerationPlaceholder({
@@ -215,11 +221,11 @@ export default function PrivilegedDropCreator({
     isSuspended: profileModerationStatus.isSuspended,
   });
   if (profileModerationPlaceholder !== null) {
-    return profileModerationPlaceholder;
+    return renderRestriction(profileModerationPlaceholder);
   }
 
   if (submissionRestriction !== null && blockingChatRestriction !== null) {
-    return (
+    return renderRestriction(
       <DropPlaceholder
         type="both"
         chatRestriction={blockingChatRestriction}
@@ -231,7 +237,7 @@ export default function PrivilegedDropCreator({
   }
 
   if (fixedDropMode === DropMode.CHAT && blockingChatRestriction !== null) {
-    return (
+    return renderRestriction(
       <DropPlaceholder
         type="chat"
         chatRestriction={blockingChatRestriction}
@@ -245,7 +251,7 @@ export default function PrivilegedDropCreator({
     fixedDropMode === DropMode.PARTICIPATION &&
     submissionRestriction !== null
   ) {
-    return (
+    return renderRestriction(
       <DropPlaceholder
         type="submission"
         submissionRestriction={submissionRestriction}

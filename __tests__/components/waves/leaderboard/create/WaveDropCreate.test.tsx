@@ -5,11 +5,14 @@ import { WaveDropCreate } from "@/components/waves/leaderboard/create/WaveDropCr
 import type { ApiWave } from "@/generated/models/ApiWave";
 
 let creatorProps: any;
+let mockRestricted = false;
 
 jest.mock("@/components/waves/PrivilegedDropCreator", () => ({
   __esModule: true,
   default: (p: any) => {
     creatorProps = p;
+    if (mockRestricted)
+      return p.renderRestriction(<p>Submission unavailable</p>);
     return <div data-testid="creator" onClick={() => p.onAllDropsAdded()} />;
   },
   DropMode: { PARTICIPATION: "PARTICIPATION" },
@@ -20,6 +23,7 @@ const wave = { id: "1" } as ApiWave;
 describe("WaveDropCreate", () => {
   beforeEach(() => {
     creatorProps = undefined;
+    mockRestricted = false;
   });
 
   it("renders creator and handles success", async () => {
@@ -63,6 +67,24 @@ describe("WaveDropCreate", () => {
     expect(creatorProps.curationComposerVariant).toBe("default");
     expect(creatorProps.onExitFixedDropMode).toBeUndefined();
     expect(creatorProps.identityPickerPlacement).toBe("modal");
+  });
+
+  it("keeps inline restrictions dismissible for a modal composer", async () => {
+    mockRestricted = true;
+    const user = userEvent.setup();
+    const onCancel = jest.fn();
+    render(
+      <WaveDropCreate
+        wave={wave}
+        onCancel={onCancel}
+        onSuccess={jest.fn()}
+        isModalContent
+      />
+    );
+
+    expect(screen.getByText("Submission unavailable")).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Close create drop" }));
+    expect(onCancel).toHaveBeenCalledTimes(1);
   });
 
   it("passes explicit identity picker placement to the creator", () => {

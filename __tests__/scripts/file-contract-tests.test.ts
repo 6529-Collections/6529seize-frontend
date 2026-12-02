@@ -17,7 +17,46 @@ const FOCUS = "__tests__/contracts/keyboard-focus-indicators.test.ts";
 const COVERAGE = "__tests__/scripts/coverage-floor.test.ts";
 const API_ENDPOINTS = "__tests__/contracts/api-endpoint-boundary.test.ts";
 
+const PUBLIC_PATHS = "__tests__/lib/proxy/publicPaths.test.ts";
+const SERVER_CLIENTS = "__tests__/lib/ethereum/serverPublicClient.test.ts";
+const NAMESPACES = "__tests__/i18n/messageNamespaces.test.ts";
+const PAGE_CACHE = "__tests__/ops/cloudfrontPageCacheContract.test.ts";
+const BROWSER_CI = "__tests__/scripts/collect-browser-ci.test.ts";
+
 describe("filesystem contract selection", () => {
+  it.each([
+    ["app/api/og-metadata/nfts/[contract]/[id]/route.ts", PAGE_CACHE],
+    ["services/auth/wallet-auth-cookie.ts", PAGE_CACHE],
+    ["proxy.ts", PAGE_CACHE],
+    ["ops/cloudfront/frontend-html/cache-policy-html.json", PAGE_CACHE],
+    ["ops/docs/developer/cloudfront-page-cache.md", PAGE_CACHE],
+    ["components/example/Translated.tsx", NAMESPACES],
+    ["i18n/messages/emma.en-US.json", NAMESPACES],
+    ["i18n/namespaces/emma.ts", NAMESPACES],
+    ["config/nextConfig.ts", NAMESPACES],
+    ["public/desktop-app-icons/next.png", PUBLIC_PATHS],
+    ["public/photo.png", PUBLIC_PATHS],
+    ["app/.well-known/example/route.ts", PUBLIC_PATHS],
+    ["lib/proxy/publicPaths.ts", PUBLIC_PATHS],
+    [".github/workflows/app-pr-ci.yml", BROWSER_CI],
+    ["lib/museum/onchain/registry.ts", SERVER_CLIENTS],
+    ["lib/provenance-core/client.ts", SERVER_CLIENTS],
+    ["components/example/Client.tsx", SERVER_CLIENTS],
+    [
+      "app/provenance/governance/_components/GovernanceConsole.tsx",
+      SERVER_CLIENTS,
+    ],
+  ])("selects filesystem input %s for %s", (file, test) => {
+    expect(selectFileContractTests([file])).toContain(test);
+  });
+
+  it.each([PAGE_CACHE, NAMESPACES, PUBLIC_PATHS, BROWSER_CI, SERVER_CLIENTS])(
+    "selects a repaired contract when its own test changes: %s",
+    (test) => {
+      expect(selectFileContractTests([test])).toEqual([test]);
+    }
+  );
+
   it.each([
     "components/waves/drops/WaveDropActions.tsx",
     "app/example/page.tsx",
@@ -89,10 +128,10 @@ describe("filesystem contract selection", () => {
   it("selects the startup script's hash pin when a script in public/validator changes", () => {
     expect(
       selectFileContractTests(["public/validator/cloud-init-v1.sh"])
-    ).toEqual(["__tests__/lib/validator-page/cloudInit.test.ts"]);
+    ).toEqual([PUBLIC_PATHS, "__tests__/lib/validator-page/cloudInit.test.ts"]);
     expect(
       selectFileContractTests(["public/validator/app-today.webp"])
-    ).toEqual([]);
+    ).toEqual([PUBLIC_PATHS]);
   });
 
   it("selects the first-load budget contract when the budget file changes", () => {
@@ -112,14 +151,12 @@ describe("filesystem contract selection", () => {
     ).toEqual([COVERAGE]);
   });
 
-  it.each([
-    "README.md",
-    "public/photo.png",
-    "app/example/readme.md",
-    "components-old/Button.tsx",
-  ])("does not expand unrelated changes into the full suite: %s", (file) => {
-    expect(selectFileContractTests([file])).toEqual([]);
-  });
+  it.each(["README.md", "components-old/Button.tsx"])(
+    "does not expand unrelated changes into the full suite: %s",
+    (file) => {
+      expect(selectFileContractTests([file])).toEqual([]);
+    }
+  );
 
   it.each([
     "scripts/file-contract-tests.cjs",
@@ -134,6 +171,15 @@ describe("filesystem contract selection", () => {
       expect(selected).toContain(WAVES);
       expect(selected).toContain(FOCUS);
       expect(selected).toContain(COVERAGE);
+      for (const test of [
+        PAGE_CACHE,
+        NAMESPACES,
+        PUBLIC_PATHS,
+        BROWSER_CI,
+        SERVER_CLIENTS,
+      ]) {
+        expect(selected).toContain(test);
+      }
       expect(selected).toContain(
         "__tests__/scripts/file-contract-tests.test.ts"
       );
