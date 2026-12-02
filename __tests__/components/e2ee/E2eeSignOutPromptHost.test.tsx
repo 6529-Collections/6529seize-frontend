@@ -132,7 +132,11 @@ describe("E2eeSignOutPromptHost", () => {
   it("hides the backup link while removing and signing out", async () => {
     setE2eeEnrollmentMarker(SELF_ID, true);
     // Releasing the engines never finishes: the sign-out stays pending.
-    renderHost(jest.fn(() => new Promise<void>(() => undefined)), "off");
+    const neverReleased = jest.fn(async () => {
+      await new Promise<void>(() => undefined);
+      return undefined;
+    });
+    renderHost(neverReleased, "off");
     act(() => {
       void signOutWithE2eeChoice("profile", jest.fn(async () => undefined));
     });
