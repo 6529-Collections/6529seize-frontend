@@ -12,6 +12,23 @@ import {
 } from "@/lib/display-time-zone/displayTimeZone";
 
 const SUBMIT_TO_THE_MEMES = "Submit Work to The Memes";
+export const MEMES_SUBMISSION_COMPACT_LABEL = "Submit";
+const HOUR_MS = 60 * 60 * 1000;
+
+export function getMemesSubmissionUrgency(endTime: number | null) {
+  const remaining = endTime === null ? 0 : endTime - Date.now();
+  if (remaining <= 0) return null;
+  if (remaining < HOUR_MS) return "under-hour";
+  if (remaining < 6 * HOUR_MS) return "under-six-hours";
+  if (remaining < 24 * HOUR_MS) return "under-day";
+  return null;
+}
+
+export const MEMES_SUBMISSION_CLOCK_CLASSES = {
+  "under-hour": "tw-text-rose-700 motion-safe:tw-animate-pulse",
+  "under-six-hours": "tw-text-amber-700 motion-safe:tw-animate-pulse",
+  "under-day": "tw-text-amber-700",
+};
 
 // The fields `Date#toLocaleString()` prints by default, spelled out so the
 // display time zone can be added without changing the device-zone output.
@@ -37,6 +54,19 @@ export const formatSubmissionWindowTime = (
     undefined,
     withDisplayTimeZone(zone, SUBMISSION_WINDOW_TIME_FORMAT)
   );
+
+export function getMemesSubmissionDeadlineMessage(
+  urgency: NonNullable<ReturnType<typeof getMemesSubmissionUrgency>>,
+  endTime: number,
+  zone: DisplayTimeZone
+): string {
+  const end = formatSubmissionWindowTime(endTime, zone);
+  if (urgency === "under-hour")
+    return `URGENT: Submissions closing in less than an hour! Ends at ${end}`;
+  if (urgency === "under-six-hours")
+    return `Submissions closing in a few hours! Ends at ${end}`;
+  return `Submissions closing soon! Ends on ${end}`;
+}
 
 export const getChatSubmitDropRestrictionMessage = ({
   dropEligibility,
@@ -196,7 +226,7 @@ export const getMemesHeaderDropActionState = ({
   return {
     canOpen: true,
     label: SUBMIT_TO_THE_MEMES,
-    compactLabel: "Submit",
+    compactLabel: MEMES_SUBMISSION_COMPACT_LABEL,
     restrictionMessage: null,
   };
 };

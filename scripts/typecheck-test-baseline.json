@@ -3,7 +3,7 @@
   "config": "tsconfig.jest.json",
   "toolchain": {
     "typescript_version": "5.9.3",
-    "pnpm_lock_sha256": "2a92c97d33c9566fb873239ef7e34c20bb23749df2d230838117d8596f4bea34",
+    "pnpm_lock_sha256": "a33248a59472fac7fd8975e431d4f106b3e74705bebc4c018d9d6910017b1816",
     "jest_tsconfig_sha256": "feda509a89cdd90cbcd9da6eecae28759c34c7aaae3725593ec2b1c022017062",
     "base_tsconfig_sha256": "fdbd8e548aed634324fd228e74d541ea702c1311597aa938741651e50de59c5f"
   },
@@ -315,7 +315,7 @@
     "__tests__/components/nextGen/collections/nextgenToken/Lightbulb.test.tsx": 1,
     "__tests__/components/nextGen/collections/nextgenToken/NextGenTokenProperties.test.tsx": 3,
     "__tests__/components/nextGen/nextgen_helpers.utils.test.ts": 1,
-    "__tests__/components/nextGen/NextGenCollectionProvenanceRow.test.tsx": 2,
+    "__tests__/components/nextGen/NextGenCollectionProvenanceRow.test.tsx": 1,
     "__tests__/components/nextGen/NextGenTokenImage.test.tsx": 5,
     "__tests__/components/nextGen/NextGenTokenRarity.test.tsx": 2,
     "__tests__/components/nft-image/NFTImage.test.tsx": 33,
@@ -725,7 +725,7 @@
     "__tests__/hooks/useLongPressInteraction.test.ts": 7,
     "__tests__/hooks/useManifoldClaim.test.tsx": 6,
     "__tests__/hooks/useMemesQuickVoteQueue.test.tsx": 1,
-    "__tests__/hooks/useNFTCollections.test.ts": 6,
+    "__tests__/hooks/useNFTCollections.test.ts": 4,
     "__tests__/hooks/useSecureSign-wagmi.test.ts": 1,
     "__tests__/hooks/useSecureSign.test.ts": 5,
     "__tests__/hooks/useSidebarSections.test.ts": 8,
