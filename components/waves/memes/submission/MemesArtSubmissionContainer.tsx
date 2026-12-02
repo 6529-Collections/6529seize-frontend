@@ -58,7 +58,7 @@ import {
   EntryEditLiveStatus,
 } from "./edit/EntryEditFormFrame";
 import { getSubmissionFormCopy } from "./edit/entryEditPresentation";
-import { getSubmissionMode } from "./edit/entryEditWindow";
+import { getSubmissionMode, isMissingEditTarget } from "./edit/entryEditWindow";
 import { useEntryEditSave } from "./edit/useEntryEditSave";
 import {
   useEditableSubmissionIdentity,
@@ -383,6 +383,8 @@ const MemesArtSubmissionContainer: FC<MemesArtSubmissionContainerProps> = ({
   const handleSubmit = useCallback(async () => {
     // Read before any await: submitEdit clears it once this call settles.
     const editTarget = editTargetRef.current ?? undefined;
+    // An edit without its entry must never fall through to a new entry.
+    if (isMissingEditTarget(isEdit, editTarget)) return null;
     const signerAddress = identity.address;
     const authWalletAddress = getWalletAddress();
     if (
@@ -526,6 +528,7 @@ const MemesArtSubmissionContainer: FC<MemesArtSubmissionContainerProps> = ({
     handlePhaseChange,
     handleResubmissionSubmitted,
     hasDocumentation,
+    isEdit,
     isResubmission,
     identity.address,
     identity.canSubmit,

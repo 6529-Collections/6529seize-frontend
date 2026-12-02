@@ -4,6 +4,7 @@ import { useRef } from "react";
 import { useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { QueryKey } from "@/components/react-query-wrapper/query-keys";
 import type { ApiCompetition } from "@/generated/models/ApiCompetition";
+import type { ApiDrop } from "@/generated/models/ApiDrop";
 import type { ApiCreateDropRequest } from "@/generated/models/ApiCreateDropRequest";
 import type { ApiCreateCompetitionEntryRequest } from "@/generated/models/ApiCreateCompetitionEntryRequest";
 import { useCompetitionSignatureFor } from "./useCompetitionSignature";
@@ -21,18 +22,22 @@ import {
 } from "@/helpers/competition.helpers";
 
 /**
- * After an edit: the saved metadata (traits, additional info) is dropped, so
- * the next Edit or Resubmit reads the edited version instead of the copy
- * cached when the form first opened; the drop's views refetch.
+ * After an edit: the cached metadata (traits, additional info) becomes the
+ * saved drop's, so the next Edit or Resubmit starts from the edited version.
+ * It is written, never removed: the open edit form observes it, and an
+ * empty cache would swap the form for its loading state and drop the success
+ * screen. The drop's other views refetch.
  */
-async function refreshEditedDrop(
+export async function refreshEditedDrop(
   client: QueryClient,
   waveId: string,
-  target: CompetitionEntryEditTarget
+  target: CompetitionEntryEditTarget,
+  saved: Pick<ApiDrop, "metadata">
 ) {
-  client.removeQueries({
-    queryKey: [QueryKey.DROP, { drop_id: target.dropId, view: "metadata" }],
-  });
+  client.setQueryData(
+    [QueryKey.DROP, { drop_id: target.dropId, view: "metadata" }],
+    saved.metadata
+  );
   await Promise.all([
     client.invalidateQueries({
       queryKey: [QueryKey.DROP, { drop_id: target.dropId }],
@@ -50,8 +55,8 @@ export interface CompetitionEntryEditTarget {
 /**
  * Reuse a signed command after an uncertain response, including a failed
  * hydration. With a target, the content replaces that entry's content (the
- * author's edit inside its edit window), signed with the same ENTRY_CREATE
- * envelope bound to the entry and its drop.
+ * author's edit inside its edit window), always signed with the same
+ * ENTRY_CREATE envelope bound to the entry and its drop.
  */
 export function useCompetitionEntrySubmit(competition: ApiCompetition | null) {
   const client = useQueryClient();
@@ -88,7 +93,9 @@ export function useCompetitionEntrySubmit(competition: ApiCompetition | null) {
         config_version: competition.config_version,
         drop,
       };
-      if (competition.participation.signature_required)
+      // Every edit is signed (D250): it resets other people's votes, so it
+      // must be a verifiable event even where new entries need no signature.
+      if (target || competition.participation.signature_required)
         request.signature = await sign(
           "ENTRY_CREATE",
           { drop, drop_id: target?.dropId ?? null },
@@ -117,7 +124,8 @@ export function useCompetitionEntrySubmit(competition: ApiCompetition | null) {
       pending.current = null;
       await invalidateCompetition(client, identity);
       // An edit changes a drop that lists and single-drop views already hold.
-      if (target) await refreshEditedDrop(client, identity.waveId, target);
+      if (target)
+        await refreshEditedDrop(client, identity.waveId, target, saved);
       return saved;
     } catch (error) {
       if (!accepted && isRejectedCompetitionCommand(error))

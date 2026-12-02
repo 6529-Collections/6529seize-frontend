@@ -56,6 +56,19 @@ jest.mock("@/components/auth/SeizeConnectContext");
 jest.mock("@/services/api/common-api", () => ({
   commonApiDelete: jest.fn(),
 }));
+const mockBackLayers: Array<{
+  readonly element: { readonly current: HTMLElement | null };
+  readonly onBack: () => void;
+}> = [];
+jest.mock("@/hooks/useAndroidBackLayer", () => ({
+  useAndroidBackLayer: (
+    _enabled: boolean,
+    element: { readonly current: HTMLElement | null },
+    onBack: () => void
+  ) => {
+    mockBackLayers.push({ element, onBack });
+  },
+}));
 const mockFetchDropCompetitionContext = jest.fn();
 jest.mock("@/services/api/competitions-api", () => ({
   ...jest.requireActual("@/services/api/competitions-api"),
@@ -1195,6 +1208,26 @@ describe("MemesArtSubmissionContainer", () => {
       document.removeEventListener("keydown", outer);
       expect(escape.defaultPrevented).toBe(true);
       expect(outer).not.toHaveBeenCalled();
+      expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+      expect(screen.getByTestId("additional-submit")).toBeVisible();
+      expect(onClose).not.toHaveBeenCalled();
+      expect(submitArtwork).not.toHaveBeenCalled();
+    });
+
+    it("answers Android Back in the vote reset dialog as Keep Editing, not by closing the form", async () => {
+      mockFetchDropCompetitionContext.mockResolvedValue(context(2));
+      const submitArtwork = setupEdit();
+      await act(async () => {
+        await additionalInfoProps.onSubmit();
+      });
+      const dialog = await screen.findByRole("alertdialog", {
+        name: "Save your changes?",
+      });
+      const layer = [...mockBackLayers]
+        .reverse()
+        .find((item) => item.element.current === dialog);
+      expect(layer).toBeDefined();
+      act(() => layer!.onBack());
       expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
       expect(screen.getByTestId("additional-submit")).toBeVisible();
       expect(onClose).not.toHaveBeenCalled();

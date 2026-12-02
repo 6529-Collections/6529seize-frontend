@@ -292,31 +292,60 @@ describe("editing an entry", () => {
     );
   });
 
-  it("drops the cached metadata after each edit, so a second edit starts from the first", async () => {
+  it("writes the saved metadata after each edit, so a second edit starts from the first", async () => {
     const metadataKey = [
       QueryKey.DROP,
       { drop_id: "drop-1", view: "metadata" },
     ];
+    const first = [{ data_key: "title", data_value: "After the first edit" }];
+    const second = [{ data_key: "title", data_value: "After the second edit" }];
     const { result } = setup();
     client.setQueryData(metadataKey, [
       { data_key: "title", data_value: "Before" },
     ]);
+    jest
+      .mocked(fetchDropV2ById)
+      .mockResolvedValueOnce({ id: "drop-1", metadata: first } as never)
+      .mockResolvedValueOnce({ id: "drop-1", metadata: second } as never);
     await act(async () => {
       await result.current(content, target);
     });
-    expect(client.getQueryData(metadataKey)).toBeUndefined();
-    client.setQueryData(metadataKey, [
-      { data_key: "title", data_value: "After the first edit" },
-    ]);
+    // Written, never removed: an open edit form keeps observing data.
+    expect(client.getQueryData(metadataKey)).toEqual(first);
     await act(async () => {
       await result.current(
         { ...content, parts: [{ content: "second", media: [] }] } as never,
         target
       );
     });
-    expect(client.getQueryData(metadataKey)).toBeUndefined();
+    expect(client.getQueryData(metadataKey)).toEqual(second);
     expect(updateCompetitionEntryContent).toHaveBeenCalledTimes(2);
     expect(mockSign).toHaveBeenCalledTimes(2);
+  });
+
+  it("signs every edit, even where new entries need no signature", async () => {
+    const { result } = setup(
+      Object.assign(new ApiCompetition(), {
+        ...competition,
+        participation: { signature_required: false },
+      })
+    );
+    await act(async () => {
+      await result.current(content);
+    });
+    expect(mockSign).not.toHaveBeenCalled();
+    await act(async () => {
+      await result.current(content, target);
+    });
+    expect(mockSign).toHaveBeenCalledWith(
+      "ENTRY_CREATE",
+      expect.objectContaining({ drop_id: "drop-1" }),
+      "entry-1",
+      "drop-1"
+    );
+    expect(
+      jest.mocked(updateCompetitionEntryContent).mock.calls[0]![2]
+    ).toMatchObject({ signature: { message: "competition-message" } });
   });
 
   it("never reuses a new entry's signed command for an edit", async () => {
