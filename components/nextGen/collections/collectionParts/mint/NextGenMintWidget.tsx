@@ -17,6 +17,7 @@ import type {
   TokensPerAddress,
 } from "@/components/nextGen/nextgen_entities";
 import { Status } from "@/components/nextGen/nextgen_entities";
+import type { ApiNextgenWalletProof } from "@/generated/models/ApiNextgenWalletProof";
 import {
   getStatusFromDates,
   useMintSharedState,
@@ -104,7 +105,9 @@ export default function NextGenMintWidget(props: Readonly<Props>) {
       }
     | undefined
   >();
-  const [originalProofs, setOriginalProofs] = useState<ProofResponse[]>([]);
+  const [originalProofs, setOriginalProofs] = useState<ApiNextgenWalletProof[]>(
+    []
+  );
   const [fetchingProofs, setFetchingProofs] = useState<boolean>(false);
   const [proofsFailedFor, setProofsFailedFor] = useState<string>();
 
@@ -180,29 +183,19 @@ export default function NextGenMintWidget(props: Readonly<Props>) {
         const url = apiUrl(
           `/api/nextgen/proofs/${merkleRoot}/${mintForAddress}`
         );
-        fetchUrl<ProofResponse[]>(url, { signal: controller.signal })
-          .then((response: ProofResponse[]) => {
+        fetchUrl<ApiNextgenWalletProof[]>(url, { signal: controller.signal })
+          .then((response) => {
             if (controller.signal.aborted) {
               return;
             }
-            const proofResponses: ProofResponse[] = [];
-            if (response.length > 0) {
-              proofResponses.push({
-                keccak: response[0]?.keccak!,
-                spots: response[0]?.spots!,
-                info: response[0]?.info!,
-                proof: response[0]?.proof!,
-              });
-              for (let i = 1; i < response.length; i++) {
-                const spots = response[i]?.spots! - response[i - 1]?.spots!;
-                proofResponses.push({
-                  keccak: response[i]?.keccak!,
-                  spots: spots,
-                  info: response[i]?.info,
-                  proof: response[i]?.proof!,
-                });
-              }
-            }
+            const proofResponses: ProofResponse[] = response.map(
+              ({ keccak, spots, info, proof }, index) => ({
+                keccak,
+                spots: spots - (response[index - 1]?.spots ?? 0),
+                info,
+                proof,
+              })
+            );
             setProofResponse(proofResponses);
             setCurrentProof(toCurrentProof(findActiveProof(proofResponses)));
             setOriginalProofs(response);

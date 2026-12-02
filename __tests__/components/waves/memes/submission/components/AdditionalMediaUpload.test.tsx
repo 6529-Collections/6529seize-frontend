@@ -28,6 +28,26 @@ describe("AdditionalMediaUpload", () => {
     ).toBeInTheDocument();
   });
 
+  it("renders a restored QuickTime supporting upload as video", () => {
+    render(
+      <AdditionalMediaUpload
+        {...defaultProps}
+        restoreUploads
+        supportingMedia={[
+          "/supporting-clip.qt?version=1",
+          "/supporting-artwork.png",
+        ]}
+      />
+    );
+
+    expect(
+      screen.getByLabelText("Supporting Media item 1 preview")
+    ).toHaveProperty("tagName", "VIDEO");
+    expect(
+      screen.getByRole("img", { name: "Supporting Media item 2 preview" })
+    ).toBeInTheDocument();
+  });
+
   it("shows preview section when video submission", () => {
     render(
       <AdditionalMediaUpload

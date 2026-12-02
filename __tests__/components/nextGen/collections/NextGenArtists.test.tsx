@@ -63,4 +63,22 @@ describe("NextGenArtists", () => {
     );
     expect(screen.queryByText("No artists found")).not.toBeInTheDocument();
   });
+
+  it("renders each artist whose collection has no artist address", async () => {
+    const first = { id: 1, artist_address: null, artist: "A" };
+    const second = { id: 2, artist_address: null, artist: "B" };
+    (fetchUrl as jest.Mock).mockResolvedValue({ data: [first, second] });
+
+    render(<NextGenArtists />);
+
+    expect(await screen.findAllByTestId("artist")).toHaveLength(2);
+    expect(MockArtist).toHaveBeenNthCalledWith(1, {
+      collection: first,
+      link_collections: [first],
+    });
+    expect(MockArtist).toHaveBeenNthCalledWith(2, {
+      collection: second,
+      link_collections: [second],
+    });
+  });
 });
