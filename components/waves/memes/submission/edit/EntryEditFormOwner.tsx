@@ -22,8 +22,7 @@ function returnToEntry(drop: ExtendedDrop, opener: HTMLElement | null) {
     : null;
   // A reused row can show another entry: only this entry's Edit counts.
   const ownOpener =
-    opener?.isConnected &&
-    opener.getAttribute("data-entry-edit-trigger") === drop.id
+    opener?.isConnected && opener.dataset["entryEditTrigger"] === drop.id
       ? opener
       : null;
   const target =
