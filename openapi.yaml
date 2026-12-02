@@ -45670,7 +45670,9 @@ components:
           $ref: "#/components/schemas/ApiVotingCreditReleaseReason"
         submission_title:
           type: string
-          description: Submission title saved before winning or deletion.
+          description: >-
+            Submission title when the credit was released: before a win or
+            deletion, or the edited title after an edit.
         credit_type:
           type: string
           description: Credit type at the time of release.
@@ -50462,6 +50464,7 @@ components:
       enum:
         - WIN
         - AUTHOR_DELETED
+        - AUTHOR_EDITED
     ApiWallet:
       type: object
       required:
