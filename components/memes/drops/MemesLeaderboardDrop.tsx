@@ -18,6 +18,7 @@ import WaveDropMobileMenuOpen from "@/components/waves/drops/WaveDropMobileMenuO
 import MemesArtSubmissionModal from "@/components/waves/memes/LazyMemesArtSubmissionModal";
 import { MemesArtResubmitAction } from "@/components/waves/memes/submission/MemesArtResubmitAction";
 import { MemesArtEditActionSlot } from "@/components/waves/memes/submission/edit/MemesArtEditActionSlot";
+import { useEntryEditFormOwner } from "@/components/waves/memes/submission/edit/entryEditFormOwnerContext";
 import type { ApiWave } from "@/generated/models/ApiWave";
 import { ImageScale } from "@/helpers/image.helpers";
 import type { ExtendedDrop } from "@/helpers/waves/drop.helpers";
@@ -75,6 +76,7 @@ export const MemesLeaderboardDrop: React.FC<MemesLeaderboardDropProps> = ({
   const [isResubmitModalOpen, setIsResubmitModalOpen] =
     useState<boolean>(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState<boolean>(false);
+  const editFormOwner = useEntryEditFormOwner();
   const [isReportOpen, setIsReportOpen] = useState(false);
   const openResubmitAfterMenuCloseRef = useRef<boolean>(false);
   const openEditAfterMenuCloseRef = useRef<boolean>(false);
@@ -164,11 +166,13 @@ export const MemesLeaderboardDrop: React.FC<MemesLeaderboardDropProps> = ({
 
     clearDeferredResubmitOpen();
     if (opensEdit) {
-      setIsEditModalOpen(true);
+      // A leaderboard owns the form, so a save that moves this card keeps it.
+      if (editFormOwner && wave) editFormOwner({ drop, wave });
+      else setIsEditModalOpen(true);
       return;
     }
     setIsResubmitModalOpen(true);
-  }, [clearDeferredResubmitOpen]);
+  }, [clearDeferredResubmitOpen, drop, editFormOwner, wave]);
 
   const firstPart = drop.parts.at(0);
   const title =

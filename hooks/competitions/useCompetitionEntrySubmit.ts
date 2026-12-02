@@ -7,7 +7,7 @@ import type { ApiCreateDropRequest } from "@/generated/models/ApiCreateDropReque
 import type { ApiCreateCompetitionEntryRequest } from "@/generated/models/ApiCreateCompetitionEntryRequest";
 import { useCompetitionSignatureFor } from "./useCompetitionSignature";
 import { useCompetitionViewer } from "./useCompetitionQueries";
-import { refreshEditedDrop } from "./refreshEditedDrop";
+import { invalidateEditedDrop, refreshEditedDrop } from "./refreshEditedDrop";
 import {
   createCompetitionEntry,
   invalidateCompetition,
@@ -30,6 +30,21 @@ export interface CompetitionEntryEditTarget {
 interface CompetitionEntrySigningHooks {
   readonly onSigning?: (() => void) | undefined;
   readonly onSigned?: (() => void) | undefined;
+}
+
+/** The saved drop, read back in full; `onUnreadable` runs before a failure rethrows. */
+async function readSavedDrop(
+  dropId: string,
+  onUnreadable: () => Promise<void>
+) {
+  try {
+    return await fetchDropV2ById(dropId, undefined, {
+      includeFullMetadata: true,
+    });
+  } catch (readError) {
+    await onUnreadable().catch(() => undefined);
+    throw readError;
+  }
 }
 
 /** Creates the entry, or with a target sends the edit, which is always signed. */
@@ -115,8 +130,14 @@ export function useCompetitionEntrySubmit(competition: ApiCompetition | null) {
         target
       );
       accepted = true;
-      const saved = await fetchDropV2ById(entry.drop_id, undefined, {
-        includeFullMetadata: true,
+      // An accepted edit that can't be read back still refreshes what it
+      // changed; the retry replays the same command.
+      const saved = await readSavedDrop(entry.drop_id, async () => {
+        if (!target) return;
+        await Promise.all([
+          invalidateCompetition(client, identity),
+          invalidateEditedDrop(client, identity.waveId, target),
+        ]);
       });
       pending.current = null;
       await invalidateCompetition(client, identity);

@@ -11,6 +11,7 @@ import { t } from "@/i18n/messages";
 import { PencilSquareIcon } from "@heroicons/react/24/outline";
 import { useCallback, useState, type MouseEvent, type ReactNode } from "react";
 import { Tooltip } from "react-tooltip";
+import { useEntryEditFormOwner } from "./entryEditFormOwnerContext";
 import {
   formatEntryEditShortTimeLeft,
   formatEntryEditTimeLeft,
@@ -47,6 +48,7 @@ export default function MemesArtEditAction({
   showClosedNote = false,
 }: MemesArtEditActionProps) {
   const locale = useBrowserLocale();
+  const owner = useEntryEditFormOwner();
   const [isModalOpen, setIsModalOpen] = useState(false);
   const openModal = useCallback(
     (event: MouseEvent<HTMLButtonElement>) => {
@@ -55,10 +57,15 @@ export default function MemesArtEditAction({
         onOpenModal();
         return;
       }
+      // A leaderboard owns the form, above its rows.
+      if (owner && wave) {
+        owner({ drop, wave });
+        return;
+      }
       setIsModalOpen(true);
       onFormOpenChange?.(true);
     },
-    [onFormOpenChange, onOpenModal]
+    [drop, onFormOpenChange, onOpenModal, owner, wave]
   );
   const closeModal = useCallback(() => {
     setIsModalOpen(false);

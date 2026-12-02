@@ -61,10 +61,26 @@ export async function refreshEditedDrop(
       refetchType: "none",
     });
   }
+  await invalidateEditedDrop(client, waveId, target, {
+    keepMetadata: true,
+  });
+}
+
+/**
+ * Refetches what an accepted edit changed: the drop's views, the wave's
+ * leaderboard and its authors. Also used when the saved drop couldn't be
+ * read back, so no view keeps the pre-edit content.
+ */
+export async function invalidateEditedDrop(
+  client: QueryClient,
+  waveId: string,
+  target: CompetitionEntryEditTarget,
+  { keepMetadata = false }: { readonly keepMetadata?: boolean } = {}
+) {
   await Promise.all([
     client.invalidateQueries({
       queryKey: [QueryKey.DROP, { drop_id: target.dropId }],
-      predicate: (query) => !isMetadataView(query.queryKey),
+      predicate: (query) => !keepMetadata || !isMetadataView(query.queryKey),
     }),
     client.invalidateQueries({
       queryKey: [QueryKey.DROPS_LEADERBOARD, { waveId }],
