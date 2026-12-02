@@ -240,11 +240,12 @@ describe("classifyDevices", () => {
       ]);
     });
 
-    it("pins this browser's encrypted device over a newer posts-only key, never as an earlier setup", () => {
+    it("shows both permissions on this browser's card when signed posts were granted apart, never as an earlier setup", () => {
       // This browser holds a newer signed-posts-only key with the same name,
       // and its stored encrypted device has been idle since that key was
-      // set up. The encrypted device is still this browser's: it is the
-      // card, and never pre-selected for clean-up.
+      // set up. Both are this browser's: one card with both permissions
+      // (prxt's staging QA of #4794), nothing to clean up, and the posts
+      // key isn't listed as another device.
       const result = classify({
         grants: [grant("posts", { created_at: NOW - HOUR })],
         encryptedDevices: [
@@ -253,10 +254,24 @@ describe("classifyDevices", () => {
         ownSigningKeys: [`0x${"posts".padStart(64, "0")}`],
         ownEncryptedDeviceKey: "0xe1",
       });
-      expect(result.thisDevice?.id).toBe("0xE1");
+      expect(result.thisDevice?.encryptedDevice?.deviceKey).toBe("0xE1");
+      expect(result.thisDevice?.grant?.id).toBe("posts");
+      expect(result.thisDevice?.signedPosts?.status).toBe("active");
+      expect(result.thisDevice?.encryptedDms?.status).toBe("active");
       expect(result.earlierSetups).toHaveLength(0);
-      // The posts-only key is this browser's too: listed, not cleaned up.
-      expect(result.otherDevices.map(({ id }) => id)).toEqual(["posts"]);
+      expect(result.otherDevices).toHaveLength(0);
+    });
+
+    it("keeps another browser's posts-only key apart from this browser's card", () => {
+      const result = classify({
+        grants: [grant("theirs", { created_at: NOW - HOUR })],
+        encryptedDevices: [encrypted("0xE1", { createdAt: NOW - 8 * DAY })],
+        ownSigningKeys: [],
+        ownEncryptedDeviceKey: "0xe1",
+      });
+      expect(result.thisDevice?.grant).toBeNull();
+      expect(result.thisDevice?.signedPosts).toBeNull();
+      expect(result.otherDevices.map(({ id }) => id)).toEqual(["theirs"]);
     });
 
     it("never offers another key this browser holds as an earlier setup", () => {

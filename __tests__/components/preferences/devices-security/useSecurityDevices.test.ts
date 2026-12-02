@@ -436,6 +436,69 @@ describe("useSecurityDevices", () => {
       await expect(result.current.revoke(device!)).rejects.toThrow();
     });
 
+    it("revokes this browser's separately granted signed posts, then its encrypted device", async () => {
+      // Signed posts set up apart from encrypted DMs: two keys, one card.
+      mockGrants = [grant("posts", { device_key: OWN_KEY })];
+      mockLocalKeys = { failed: false, publicKeys: [OWN_KEY] };
+      mockE2ee = {
+        engine,
+        status: "ready",
+        devices: [engineDevice("e1", { isThisDevice: true })],
+      };
+      const { result } = renderHook(() => useSecurityDevices());
+      const device = result.current.thisDevice;
+      expect(device?.signedPosts?.status).toBe("active");
+      expect(device?.encryptedDms?.status).toBe("active");
+      expect(result.current.otherDevices).toHaveLength(0);
+      const order: string[] = [];
+      mockRevokeGrant.mockImplementationOnce(async () => {
+        order.push("grant");
+        return true;
+      });
+      engine.revokeDevice.mockImplementationOnce(async () => {
+        order.push("engine");
+      });
+      await act(() => result.current.revoke(device!));
+      expect(order).toEqual(["grant", "engine"]);
+      expect(engine.revokeDevice).toHaveBeenCalledWith("e1");
+    });
+
+    it("stops before the encrypted device when the separate grant's revoke fails", async () => {
+      mockGrants = [grant("posts", { device_key: OWN_KEY })];
+      mockLocalKeys = { failed: false, publicKeys: [OWN_KEY] };
+      mockE2ee = {
+        engine,
+        status: "ready",
+        devices: [engineDevice("e1", { isThisDevice: true })],
+      };
+      mockRevokeGrant.mockImplementationOnce(async () => false);
+      const { result } = renderHook(() => useSecurityDevices());
+      await expect(
+        result.current.revoke(result.current.thisDevice!)
+      ).rejects.toThrow();
+      expect(engine.revokeDevice).not.toHaveBeenCalled();
+    });
+
+    it("doesn't offer Revoke for that card without the engine: the grant alone can't end its DMs", async () => {
+      mockGrants = [grant("posts", { device_key: OWN_KEY })];
+      mockLocalKeys = { failed: false, publicKeys: [OWN_KEY] };
+      mockE2ee = { engine: null, status: "locked", devices: [] };
+      mockStoredKey = "0xabc";
+      mockApiQuery = {
+        ...mockApiQuery,
+        isSuccess: true,
+        data: [apiDevice("0xabc")],
+      };
+      const { result } = renderHook(() => useSecurityDevices());
+      const device = result.current.thisDevice;
+      expect(device?.signedPosts?.status).toBe("active");
+      expect(result.current.canRevoke(device!)).toBe(false);
+      await expect(result.current.revoke(device!)).rejects.toBeInstanceOf(
+        DeviceActionUnavailableError
+      );
+      expect(mockRevokeGrant).not.toHaveBeenCalled();
+    });
+
     it("can't revoke an encrypted-only device without the engine", async () => {
       mockApiQuery = {
         ...mockApiQuery,

@@ -616,8 +616,11 @@ browser so backup can show.
 
 - **This device** is pinned first, with its permissions as chips (a missing one
   shows dashed, for example **Encrypted DMs off**, next to a **Turn on…**
-  button), **Active now**, the date it expires and its wallet. **Rename**
-  changes its name on the server for all your devices.
+  button), **Active now**, the date it expires and its wallet. When Signed
+  Posts was set up separately from encrypted DMs in this browser, the card
+  still shows both, and revoking this browser ends both (it needs encrypted
+  messages running here). **Rename** changes its name on the server for all
+  your devices.
 - **Other devices** lists the rest, each with its permissions, when it was set
   up, when it was last active and when it expires, where its signing
   permission was authorized (**Authorized from**, for example 6529.io), and

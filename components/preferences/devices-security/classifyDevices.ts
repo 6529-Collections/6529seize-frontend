@@ -113,6 +113,15 @@ export const revokeScope = (device: SecurityDevice): string =>
     device.encryptedDevice?.isThisDevice === true,
   ].join(":");
 
+/**
+ * This browser's signed posts granted apart from its encrypted DMs: one
+ * device made of two keys, so ending it takes two revokes.
+ */
+export const hasSeparateGrant = (device: SecurityDevice): boolean =>
+  device.grant !== null &&
+  device.encryptedDevice !== null &&
+  device.encryptedDevice.grantId !== device.grant.id;
+
 /** Whether either permission is still in force (not revoked or expired). */
 export const isDeviceActive = (device: SecurityDevice) =>
   device.signedPosts?.status === "active" ||
@@ -216,13 +225,36 @@ export function classifyDevices(input: ClassifyDevicesInput): ClassifiedDevices 
   const active = devices.filter(isDeviceActive);
   // This browser's encrypted device is the card; else the newest key it
   // holds (a newer posts-only key doesn't displace its encrypted device).
+  const mine = active
+    .filter((device) => device.isThisDevice)
+    .toSorted(
+      (a, b) => ownEncrypted(b) - ownEncrypted(a) || b.createdAt - a.createdAt
+    );
+  const pinned = mine[0] ?? null;
+  // Signed posts set up apart from encrypted DMs leave this browser a
+  // second, posts-only key: the card shows both permissions, and that key
+  // isn't listed as another device.
+  const ownPosts =
+    pinned?.grant === null && pinned.encryptedDevice !== null
+      ? (mine.find(
+          (device) =>
+            device !== pinned &&
+            device.encryptedDevice === null &&
+            device.signedPosts?.status === "active"
+        ) ?? null)
+      : null;
   const thisDevice =
-    active
-      .filter((device) => device.isThisDevice)
-      .toSorted(
-        (a, b) => ownEncrypted(b) - ownEncrypted(a) || b.createdAt - a.createdAt
-      )[0] ?? null;
-  const rest = active.filter((device) => device !== thisDevice);
+    pinned && ownPosts
+      ? buildDevice(
+          ownPosts.grant,
+          pinned.encryptedDevice,
+          new Set(input.ownSigningKeys.map((key) => key.toLowerCase())),
+          input.now
+        )
+      : pinned;
+  const rest = active.filter(
+    (device) => device !== pinned && device !== ownPosts
+  );
   // Never a key this browser holds: revoking it could delete its chats.
   const isEarlierSetup = (device: SecurityDevice) =>
     thisDevice !== null &&
