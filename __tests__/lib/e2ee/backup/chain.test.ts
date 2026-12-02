@@ -636,8 +636,18 @@ describe("backup writers keep one chain", () => {
     expect(await allSeqs(api, backupId)).toEqual([1, 2, 3]);
     expect((await writer.state.get(PROFILE))?.chain.restart).toBe(true);
     // The new chain starts its prints afresh; the counts still say what the
-    // backup holds, not zero.
+    // backup holds, not zero, also after a reload.
     expect(writer.manager.getSnapshot().counts).toEqual({
+      chats: 1,
+      messages: 2,
+    });
+    const reloaded = deviceWith(api, {
+      engine: writer.engine,
+      state: writer.state,
+      compactAtChunks: 3,
+    });
+    await reloaded.manager.start();
+    expect(reloaded.manager.getSnapshot().counts).toEqual({
       chats: 1,
       messages: 2,
     });

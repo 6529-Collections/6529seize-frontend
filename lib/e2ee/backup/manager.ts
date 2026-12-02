@@ -83,16 +83,20 @@ export type {
 const DEFAULT_DEBOUNCE_MS = 30_000;
 const RETRY_MS = 5 * 60_000;
 
-/** Chats and messages this device has put in (or restored from) the backup. */
-const countsOf = (
-  local: Pick<BackupLocalState, "groupPrints" | "messagePrints"> | null
-): BackupCounts | null =>
-  local
-    ? {
-        chats: Object.keys(local.groupPrints).length,
-        messages: Object.keys(local.messagePrints).length,
-      }
-    : null;
+/** Chats and messages in the prints this device uploaded (or restored). */
+const printCounts = (
+  local: Pick<BackupLocalState, "groupPrints" | "messagePrints">
+): BackupCounts => ({
+  chats: Object.keys(local.groupPrints).length,
+  messages: Object.keys(local.messagePrints).length,
+});
+
+/**
+ * What the backup holds: the counts saved by the last completed run, which
+ * survive a compaction's reset prints across a reload, else the prints.
+ */
+const countsOf = (local: BackupLocalState | null): BackupCounts | null =>
+  local ? (local.counts ?? printCounts(local)) : null;
 const DEFAULT_COMPACT_AT = 1000;
 /**
  * Read positions ride along with other changes; on their own they go up at
@@ -504,6 +508,8 @@ export class E2eeBackupManager {
         local.compactThroughSeq = null;
       }
       local.lastBackupAt = this.now();
+      // Saved with the state: a compaction below resets the prints.
+      local.counts = printCounts(local);
       await this.deps.state.put(local);
       // What this run uploaded (a compaction below starts new prints).
       const uploaded = {
@@ -546,8 +552,7 @@ export class E2eeBackupManager {
         quotaBytes: status.quota_bytes,
         backupCreatedAt: active.created_at,
         backupUpdatedAt: active.updated_at,
-        // From what this run uploaded: a compaction above starts new prints.
-        counts: countsOf(uploaded),
+        counts: countsOf(local),
       });
       return changed ? "changed" : "complete";
     } finally {
