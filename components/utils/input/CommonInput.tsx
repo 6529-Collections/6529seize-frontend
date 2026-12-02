@@ -1,4 +1,9 @@
-type InputProps = {
+import type { ComponentPropsWithRef } from "react";
+
+type InputProps = Pick<
+  ComponentPropsWithRef<"input">,
+  "id" | "ref" | "aria-describedby" | "aria-invalid"
+> & {
   readonly value: string;
   readonly placeholder?: string | undefined;
   readonly showSearchIcon?: boolean | undefined;
@@ -22,6 +27,10 @@ type TextInputProps = InputProps & {
 
 export default function CommonInput(props: NumberInputProps | TextInputProps) {
   const {
+    id,
+    ref,
+    "aria-describedby": ariaDescribedBy,
+    "aria-invalid": ariaInvalid,
     value,
     placeholder,
     showSearchIcon,
@@ -88,6 +97,10 @@ export default function CommonInput(props: NumberInputProps | TextInputProps) {
         </svg>
       )}
       <input
+        id={id}
+        ref={ref}
+        aria-describedby={ariaDescribedBy}
+        aria-invalid={ariaInvalid}
         type={inputType}
         placeholder={placeholder}
         value={value}
@@ -102,7 +115,7 @@ export default function CommonInput(props: NumberInputProps | TextInputProps) {
           disabled ? "tw-opacity-40" : ""
         } ${theme === "dark" ? "tw-bg-iron-900" : "tw-bg-iron-800"} ${
           size === "md" ? "tw-py-2.5" : "tw-py-2"
-        } tw-form-input tw-appearance-none tw-block tw-w-full tw-rounded-lg tw-border-0 tw-pr-3 tw-text-iron-50 tw-font-normal tw-caret-primary-400 tw-shadow-sm tw-ring-1 tw-ring-inset tw-ring-iron-700 hover:tw-ring-iron-600 placeholder:tw-text-iron-400 focus:tw-outline-none focus:tw-bg-transparent focus:tw-ring-1 focus:tw-ring-inset focus:tw-ring-primary-400 tw-text-base sm:tw-leading-6 tw-transition tw-duration-300 tw-ease-out`}
+        } tw-form-input tw-block tw-w-full tw-appearance-none tw-rounded-lg tw-border-0 tw-pr-3 tw-text-base tw-font-normal tw-text-iron-50 tw-caret-primary-400 tw-shadow-sm tw-ring-1 tw-ring-inset tw-ring-iron-700 tw-transition tw-duration-300 tw-ease-out placeholder:tw-text-iron-400 aria-[invalid=true]:tw-ring-error hover:tw-ring-iron-600 hover:aria-[invalid=true]:tw-ring-error focus:tw-bg-transparent focus:tw-outline-none focus:tw-ring-1 focus:tw-ring-inset focus:tw-ring-primary-400 focus:aria-[invalid=true]:tw-ring-error sm:tw-leading-6`}
       />
     </div>
   );

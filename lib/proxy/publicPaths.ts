@@ -173,6 +173,7 @@ export const PUBLIC_IMAGE_DIRECTORIES: ReadonlySet<string> = new Set([
   "artwork-documentation",
   "delegation-content",
   "desktop",
+  "desktop-app-icons",
   "emojis",
   "home",
   "museum",
