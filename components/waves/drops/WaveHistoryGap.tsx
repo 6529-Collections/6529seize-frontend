@@ -114,14 +114,6 @@ export function WaveHistoryGap({
     waveId,
   ]);
 
-  // Scrolls made while loading is held are the jump's own, not the reader's,
-  // so they must not choose the side the first fill loads from.
-  const autoLoadHeld = useRef(suspendAutoLoad);
-  useEffect(() => {
-    autoLoadHeld.current = suspendAutoLoad;
-    if (suspendAutoLoad) scrollDirection.current = null;
-  }, [suspendAutoLoad]);
-
   useEffect(() => {
     const container = scrollContainerRef.current;
     if (!container) return;
@@ -129,9 +121,7 @@ export function WaveHistoryGap({
     const onScroll = () => {
       const top = container.scrollTop;
       if (top !== previousTop) {
-        if (!autoLoadHeld.current) {
-          scrollDirection.current = top > previousTop ? "newer" : "older";
-        }
+        scrollDirection.current = top > previousTop ? "newer" : "older";
         previousTop = top;
       }
     };

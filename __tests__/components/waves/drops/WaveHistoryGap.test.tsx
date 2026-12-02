@@ -103,21 +103,7 @@ it("fills the gap once the hold ends and the marker comes near", async () => {
   );
 });
 
-it("lets the reader's place, not the jump's own scrolling, pick the first fill", async () => {
-  const gap = renderGap(true);
-
-  // The jump scrolls up to its target while loading is held.
-  gap.scrollTo(200);
-  gap.resume();
-  await intersect();
-
-  // The marker is below the middle, so the reader is above the gap.
-  expect(mockFetchNextPageForWave).toHaveBeenCalledWith(
-    expect.objectContaining({ direction: "newer" })
-  );
-});
-
-it("follows the reader's own scrolling when loading is not held", async () => {
+it("follows the reader's scrolling when it picks the side to fill", async () => {
   const gap = renderGap(false);
 
   gap.scrollTo(200);
