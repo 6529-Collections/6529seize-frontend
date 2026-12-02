@@ -830,6 +830,7 @@ export * from '../models/ApiQuotedDropResponse';
 export * from '../models/ApiRateMatter';
 export * from '../models/ApiRatingWithProfileInfoAndLevel';
 export * from '../models/ApiRatingWithProfileInfoAndLevelPage';
+export * from '../models/ApiRecentTdhHistoryItem';
 export * from '../models/ApiRedeemConnectionShareRequest';
 export * from '../models/ApiRedeemConnectionShareResponse';
 export * from '../models/ApiRedeemRefreshTokenRequest';
@@ -1942,6 +1943,7 @@ import { ApiQuotedDropResponse } from '../models/ApiQuotedDropResponse';
 import { ApiRateMatter } from '../models/ApiRateMatter';
 import { ApiRatingWithProfileInfoAndLevel } from '../models/ApiRatingWithProfileInfoAndLevel';
 import { ApiRatingWithProfileInfoAndLevelPage } from '../models/ApiRatingWithProfileInfoAndLevelPage';
+import { ApiRecentTdhHistoryItem } from '../models/ApiRecentTdhHistoryItem';
 import { ApiRedeemConnectionShareRequest , ApiRedeemConnectionShareRequestTargetClientTypeEnum   } from '../models/ApiRedeemConnectionShareRequest';
 import { ApiRedeemConnectionShareResponse     , ApiRedeemConnectionShareResponseClientTypeEnum     } from '../models/ApiRedeemConnectionShareResponse';
 import { ApiRedeemRefreshTokenRequest } from '../models/ApiRedeemRefreshTokenRequest';
@@ -3339,6 +3341,7 @@ let typeMap: {[index: string]: any} = {
     "ApiQuotedDropResponse": ApiQuotedDropResponse,
     "ApiRatingWithProfileInfoAndLevel": ApiRatingWithProfileInfoAndLevel,
     "ApiRatingWithProfileInfoAndLevelPage": ApiRatingWithProfileInfoAndLevelPage,
+    "ApiRecentTdhHistoryItem": ApiRecentTdhHistoryItem,
     "ApiRedeemConnectionShareRequest": ApiRedeemConnectionShareRequest,
     "ApiRedeemConnectionShareResponse": ApiRedeemConnectionShareResponse,
     "ApiRedeemRefreshTokenRequest": ApiRedeemRefreshTokenRequest,

@@ -22017,6 +22017,32 @@ paths:
                 type: array
                 items:
                   $ref: "#/components/schemas/ApiIncomingIdentitySubscriptionsPage"
+  /recent_tdh_history/{consolidation_key}:
+    get:
+      tags:
+        - TDH
+      summary: Get recent TDH history for a consolidation
+      description: >-
+        Returns the retained snapshots for the supplied consolidation key,
+        ordered by snapshot date descending and then block number descending.
+        The response is unpaginated. Days without a stored snapshot are omitted.
+      operationId: getRecentTdhHistory
+      parameters:
+        - name: consolidation_key
+          in: path
+          description: The consolidation_key returned for an identity.
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Recent snapshots, or an empty array if no history matches the key.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ApiRecentTdhHistoryItem"
   /tdh/consolidated_metrics:
     get:
       tags:
@@ -48127,6 +48153,93 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/ApiRatingWithProfileInfoAndLevel"
+    ApiRecentTdhHistoryItem:
+      type: object
+      additionalProperties: false
+      required:
+        - date
+        - block
+        - consolidation_key
+        - consolidation_display
+        - wallets
+        - boosted_tdh
+        - tdh
+        - tdh__raw
+        - created_tdh
+        - destroyed_tdh
+        - net_tdh
+        - created_boosted_tdh
+        - destroyed_boosted_tdh
+        - net_boosted_tdh
+        - created_tdh__raw
+        - destroyed_tdh__raw
+        - net_tdh__raw
+        - created_balance
+        - destroyed_balance
+        - net_balance
+      properties:
+        date:
+          type: string
+          pattern: ^[0-9]{4}-[0-9]{2}-[0-9]{2}$
+          description: Snapshot calendar date in YYYY-MM-DD form.
+        block:
+          type: integer
+          format: int32
+          description: Ethereum block number used for the snapshot.
+        consolidation_key:
+          type: string
+        consolidation_display:
+          type: string
+        wallets:
+          type: array
+          description: Wallet addresses recorded for the consolidation in this snapshot.
+          items:
+            type: string
+        boosted_tdh:
+          type: integer
+          format: int32
+        tdh:
+          type: integer
+          format: int32
+        tdh__raw:
+          type: integer
+          format: int32
+        created_tdh:
+          type: integer
+          format: int32
+        destroyed_tdh:
+          type: integer
+          format: int32
+        net_tdh:
+          type: integer
+          format: int32
+        created_boosted_tdh:
+          type: integer
+          format: int32
+        destroyed_boosted_tdh:
+          type: integer
+          format: int32
+        net_boosted_tdh:
+          type: integer
+          format: int32
+        created_tdh__raw:
+          type: integer
+          format: int32
+        destroyed_tdh__raw:
+          type: integer
+          format: int32
+        net_tdh__raw:
+          type: integer
+          format: int32
+        created_balance:
+          type: integer
+          format: int32
+        destroyed_balance:
+          type: integer
+          format: int32
+        net_balance:
+          type: integer
+          format: int32
     ApiRedeemConnectionShareRequest:
       type: object
       required:
