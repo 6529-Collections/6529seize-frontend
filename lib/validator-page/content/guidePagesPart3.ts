@@ -7,7 +7,7 @@ import type { ValidatorGuidePageSource } from "./guidePageTypes";
 const TABLE_HEAD_WHAT_YOU_SEE_WHAT_TO_DO = "| What you see | What to do |";
 const TABLE_RULE_2_COLUMNS = "| --- | --- |";
 const LABELS_FROM_CODE =
-  "Not tested. The labels are as release 0.30.0's code has them.";
+  "Not tested. The labels are as release 0.31.0's code has them.";
 // A code block inside a "   - " bullet of a numbered step.
 const CODE_FENCE_BASH_IN_BULLET = "     ```bash";
 
@@ -190,7 +190,7 @@ export const GUIDE_PAGES_PART_3: readonly ValidatorGuidePageSource[] = [
       "- 22 November 2026, on cloud servers: Today waiting while it asked other validators for the agreed day, and `ssh` saying **Connection timed out** after the SSH rule was closed.",
       "- 23 November 2026: the setup again on cloud servers after deleting `/root/.6529-validator-setup-done`. It reinstalled in about a minute.",
       "",
-      "Checked against release 0.30.0's code only:",
+      "Checked against release 0.31.0's code only:",
       "- The Tor steps, the Tor folders and the labels.",
       "",
       "From what testers reported in the Ministry of Validation wave:",
