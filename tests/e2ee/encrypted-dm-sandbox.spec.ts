@@ -815,7 +815,7 @@ test.describe("Encrypted DMs @medium @local-only @e2ee", () => {
       true
     );
     await bobRow.tap();
-    expectNativeNavigation(await entryFrames, { headerMayLoad: true });
+    expectNativeNavigation(await entryFrames, { encryptedEntry: true });
     await expectMessage(alice.page, incoming);
     await conversationListRow(bob.page, "alice").tap();
     await expect(bob.page.locator("html")).toHaveAttribute(
@@ -833,17 +833,23 @@ test.describe("Encrypted DMs @medium @local-only @e2ee", () => {
           exact: true,
         }),
       });
-    await expect(nativeRow).toBeVisible();
+    await expect(nativeRow).toBeVisible({ timeout: E2EE_SYNC_TIMEOUT_MS });
     expect((await nativeRow.boundingBox())?.height).toBe(68);
     const timeBox = await expectPinBeforeTimestamp(nativeRow);
     await nativeRow.screenshot({
       path: testInfo.outputPath("encrypted-row-pin-and-time.png"),
     });
+    const inboxEntryFrames = sampleNativeNavigation(
+      alice.page,
+      "/messages",
+      true
+    );
     await alice.page.touchscreen.tap(
       timeBox.x + timeBox.width / 2,
       timeBox.y + timeBox.height / 2
     );
     await expectMessage(alice.page, incoming);
+    expectNativeNavigation(await inboxEntryFrames, { encryptedEntry: true });
     expect(
       await alice.page.evaluate(
         () => document.documentElement.scrollWidth <= innerWidth
