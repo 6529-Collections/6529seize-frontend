@@ -3028,6 +3028,7 @@ const IDENTITY_FILTER_MESSAGES = objectMessages("identityFilter", {
   open: "Filter by identity",
   placeholder: "Handle, ENS, or wallet address",
   remove: "Remove {identity} from filters",
+  removeTooltip: "Clear",
   "selected.one": "{count} identity selected",
   "selected.other": "{count} identities selected",
   title: "Filter by identity",
