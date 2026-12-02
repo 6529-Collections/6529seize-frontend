@@ -1,4 +1,3 @@
-import "@/i18n/namespaces/emma";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
 import { areEqualAddresses } from "@/helpers/Helpers";
 import { formatInteger, selectPluralCategory } from "@/i18n/format";
