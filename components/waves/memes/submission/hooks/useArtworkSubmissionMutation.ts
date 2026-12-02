@@ -54,6 +54,7 @@ import { chainIdentityPointer } from "@/components/chain-waves/chainIdentityPoin
 import {
   invalidateChainEntryQueries,
   useChainEntrySubmit,
+  type ChainEntrySubmit,
 } from "@/components/chain-waves/useChainEntryWriters";
 import {
   ChainEntryPendingError,
@@ -319,6 +320,71 @@ function getArtworkValidationError(data: ArtworkSubmissionData): string | null {
   return `Metadata exceeds character limits for: ${fields}`;
 }
 
+/**
+ * Sends an entry to the 6529 Network. The consent and the entry carry the
+ * artist's own wallet signatures; no 6529.io sign-in is needed to send them.
+ */
+async function sendChainEntry({
+  submitChainEntry,
+  data,
+  signerAddress,
+  callbacks,
+  locale,
+  updatePhase,
+  queryClient,
+}: {
+  readonly submitChainEntry: ChainEntrySubmit;
+  readonly data: ApiCreateDropRequest;
+  readonly signerAddress: string;
+  readonly callbacks: PhaseChangeCallbacks | undefined;
+  readonly locale: ReturnType<typeof useBrowserLocale>;
+  readonly updatePhase: (
+    phase: SubmissionPhase,
+    callbacks?: PhaseChangeCallbacks
+  ) => void;
+  readonly queryClient: ReturnType<typeof useQueryClient>;
+}): Promise<ChainSubmittedArtwork> {
+  if (getWalletAddress()?.toLowerCase() !== signerAddress.toLowerCase()) {
+    throw new Error(ACTIVE_WALLET_CHANGED_ERROR);
+  }
+  let chainEntry: ChainEntryReceipt;
+  let pending = false;
+  // Updated from onStage, so kept in an object TypeScript won't narrow.
+  const walletStage = { waiting: false };
+  try {
+    chainEntry = await submitChainEntry({
+      request: data,
+      terms: null,
+      onStage: (stage) => {
+        walletStage.waiting = stage === "wallet";
+        updatePhase(stage === "wallet" ? "signing" : "processing", callbacks);
+      },
+    });
+  } catch (error) {
+    const signingFailure = toChainWalletSigningError(error, {
+      waitingForWallet: walletStage.waiting,
+      isKnownChainFailure: chainEntryFailure(locale, error) !== null,
+    });
+    if (signingFailure) throw signingFailure;
+    // Sent but not final yet: it may still land, so it counts as
+    // sent and the form offers no retry.
+    if (!(error instanceof ChainEntryPendingError) || !error.receipt) {
+      throw error;
+    }
+    chainEntry = error.receipt;
+    pending = true;
+  }
+  await invalidateChainEntryQueries(queryClient, data.wave_id).catch(
+    () => undefined
+  );
+  return {
+    chainEntry,
+    title: data.title ?? null,
+    metadata: data.metadata,
+    pending,
+  };
+}
+
 function useArtworkSubmissionPost(
   competition: ApiCompetition | null,
   updatePhase: (
@@ -366,53 +432,18 @@ function useArtworkSubmissionPost(
       }
 
       if (submitChainEntry) {
-        // On the 6529 Network the consent and the entry carry the artist's
-        // own wallet signatures; no 6529.io sign-in is needed to send them.
         if (!competition) {
           throw new Error("Competition entry scope is required");
         }
-        if (getWalletAddress()?.toLowerCase() !== signerAddress.toLowerCase()) {
-          throw new Error(ACTIVE_WALLET_CHANGED_ERROR);
-        }
-        let chainEntry: ChainEntryReceipt;
-        let pending = false;
-        // Updated from onStage, so kept in an object TypeScript won't narrow.
-        const walletStage = { waiting: false };
-        try {
-          chainEntry = await submitChainEntry({
-            request: data,
-            terms: null,
-            onStage: (stage) => {
-              walletStage.waiting = stage === "wallet";
-              updatePhase(
-                stage === "wallet" ? "signing" : "processing",
-                callbacks
-              );
-            },
-          });
-        } catch (error) {
-          const signingFailure = toChainWalletSigningError(error, {
-            waitingForWallet: walletStage.waiting,
-            isKnownChainFailure: chainEntryFailure(locale, error) !== null,
-          });
-          if (signingFailure) throw signingFailure;
-          // Sent but not final yet: it may still land, so it counts as
-          // sent and the form offers no retry.
-          if (!(error instanceof ChainEntryPendingError) || !error.receipt) {
-            throw error;
-          }
-          chainEntry = error.receipt;
-          pending = true;
-        }
-        await invalidateChainEntryQueries(queryClient, data.wave_id).catch(
-          () => undefined
-        );
-        return {
-          chainEntry,
-          title: data.title ?? null,
-          metadata: data.metadata,
-          pending,
-        };
+        return sendChainEntry({
+          submitChainEntry,
+          data,
+          signerAddress,
+          callbacks,
+          locale,
+          updatePhase,
+          queryClient,
+        });
       }
 
       // Ensure user is authenticated
