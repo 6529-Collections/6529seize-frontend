@@ -5056,13 +5056,16 @@ paths:
         minutes of submitting it, measured by the server clock from the entry's
         submitted_at. The decision (wave and competition) cannot change. The
         edit resets the entry's votes: they count as never cast, so voters'
-        credit is free again. Signed like a new entry when the decision requires
-        signatures: the ENTRY_CREATE envelope with competition_entry_id and
+        credit is free again. Every edit is signed, even where new entries need
+        no signature: the ENTRY_CREATE envelope with competition_entry_id and
         drop_id set to this entry and its drop, over the payload {drop,
         drop_id}. Refused for entries of a wave that moved to the 6529 Network.
         Error codes: COMPETITION_ENTRY_EDIT_WINDOW_CLOSED,
         COMPETITION_ENTRY_EDIT_NOT_AUTHOR, COMPETITION_ENTRY_EDIT_NOT_ACTIVE,
-        COMPETITION_ENTRY_EDIT_WAVE_MOVED.
+        COMPETITION_ENTRY_EDIT_WAVE_MOVED; shared in-window refusals carry
+        COMPETITION_PARTICIPATION_CLOSED, COMPETITION_NOT_ACCEPTING,
+        COMPETITION_DECISION_PENDING, COMPETITION_CONFIG_CHANGED and
+        MEME_COLLABORATION_ARTWORK_LOCKED.
       operationId: updateCompetitionEntryContentV3
       parameters:
         - name: wave_id
