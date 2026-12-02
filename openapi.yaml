@@ -22597,6 +22597,87 @@ paths:
                 $ref: "#/components/schemas/ApiConsolidatedTdh"
         "404":
           description: Consolidated TDH not found
+  /tdh/nft/{contract}/{nft_id}:
+    get:
+      tags:
+        - TDH
+      summary: List collectors and TDH for an NFT
+      operationId: getNftTdh
+      security: []
+      description: >-
+        Returns consolidated collectors for the requested token, with per-token
+        TDH, collector totals across TDH-eligible collections, and profile
+        details where available. A token with no matching collectors returns an
+        empty page.
+      parameters:
+        - name: contract
+          in: path
+          required: true
+          description: NFT contract address, matched case-insensitively.
+          schema:
+            type: string
+        - name: nft_id
+          in: path
+          required: true
+          description: Token ID within the contract.
+          schema:
+            type: integer
+            format: int64
+        - name: page
+          in: query
+          description: >-
+            One-based page number. Values below 1 or invalid integers use 1.
+            Values above 1000000 are clamped to 1000000.
+          schema:
+            type: integer
+            default: 1
+        - name: page_size
+          in: query
+          description: >-
+            Number of collectors per page. Integer values are clamped to 1
+            through 2000. Invalid integers use the default of 50.
+          schema:
+            type: integer
+            default: 50
+        - name: sort
+          in: query
+          description: >-
+            Sort field. Supported values are balance, boosted_tdh, tdh__raw,
+            total_balance, total_boosted_tdh, and total_tdh__raw. Names are
+            case-insensitive. Unrecognized values use balance. Ties are sorted
+            by the token's boosted_tdh in the same direction.
+          schema:
+            type: string
+            default: balance
+        - name: sort_direction
+          in: query
+          description: ASC or DESC, case-insensitive. Unrecognized values use DESC.
+          schema:
+            type: string
+            default: DESC
+        - name: search
+          in: query
+          description: >-
+            Up to 50 comma-separated terms. Matches any term as a substring of
+            the profile handle, consolidation display name, or consolidation key
+            from the token's TDH record.
+          schema:
+            type: string
+      responses:
+        "200":
+          description: >-
+            Collector page with a next-page URL, or null in next on the last
+            page.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiNftTdhPage"
+        "400":
+          description: Search contains more than 50 comma-separated terms.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /tdh-editions/wallet/{wallet}:
     get:
       tags:
@@ -46154,6 +46235,110 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/ApiNft"
+    ApiNftTdhCollector:
+      type: object
+      required:
+        - token_id
+        - contract
+        - balance
+        - consolidation_key
+        - tdh
+        - boost
+        - boosted_tdh
+        - tdh__raw
+        - tdh_rank
+        - handle
+        - pfp_url
+        - rep_score
+        - cic_score
+        - primary_wallet
+        - xtdh
+        - consolidation_display
+        - total_balance
+        - total_tdh
+        - total_tdh__raw
+        - total_boosted_tdh
+        - level
+      properties:
+        token_id:
+          type: integer
+          format: int64
+        contract:
+          type: string
+        balance:
+          type: integer
+          description: Editions held for this token.
+        consolidation_key:
+          type: string
+        tdh:
+          type: integer
+          nullable: true
+        boost:
+          type: number
+          format: double
+          nullable: true
+        boosted_tdh:
+          type: integer
+          nullable: true
+        tdh__raw:
+          type: integer
+          nullable: true
+          description: Unweighted TDH for this token.
+        tdh_rank:
+          type: integer
+          nullable: true
+          description: TDH rank for this token from the snapshot.
+        handle:
+          type: string
+          nullable: true
+        pfp_url:
+          type: string
+          nullable: true
+        rep_score:
+          type: integer
+          format: int64
+          nullable: true
+        cic_score:
+          type: integer
+          format: int64
+          nullable: true
+        primary_wallet:
+          type: string
+          nullable: true
+        xtdh:
+          type: number
+          format: double
+          nullable: true
+        consolidation_display:
+          type: string
+          nullable: true
+        total_balance:
+          type: integer
+          nullable: true
+          description: Balance across TDH-eligible collections.
+        total_tdh:
+          type: integer
+          nullable: true
+        total_tdh__raw:
+          type: integer
+          nullable: true
+          description: Unweighted TDH across TDH-eligible collections.
+        total_boosted_tdh:
+          type: integer
+          nullable: true
+        level:
+          type: integer
+    ApiNftTdhPage:
+      type: object
+      required:
+        - data
+      allOf:
+        - $ref: "#/components/schemas/ApiPageWithNextUriBase"
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/ApiNftTdhCollector"
     ApiNonceResponse:
       type: object
       required:
