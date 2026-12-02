@@ -370,25 +370,42 @@ test.describe("Embedded wave preview sandbox @auth @local-only", () => {
       name: "playwright",
       exact: true,
     });
-    const card = page.getByRole("dialog", {
-      name: "User profile for playwright",
-    });
+    const cardName = "User profile for playwright";
+    const card = page.getByRole("dialog", { name: cardName });
 
     if (testInfo.project.name === "web-mobile-chromium") {
       await trigger.press("ArrowDown");
       await expect(card).toHaveCount(0);
     } else {
-      const content = card.locator(":scope > div").first();
-      for (const { width, padding, cardWidth } of [
-        { width: 1440, padding: "16px", cardWidth: "336px" },
-        { width: 768, padding: "10px 14px", cardWidth: "332px" },
-        { width: 320, padding: "10px 14px", cardWidth: "304px" },
+      const content = page
+        .getByRole("dialog", { name: cardName })
+        .locator(":scope > div")
+        .first();
+      for (const { width, padding, cardWidth, bodyWidth } of [
+        { width: 1440, padding: "16px", cardWidth: "336px", bodyWidth: 304 },
+        {
+          width: 768,
+          padding: "10px 14px",
+          cardWidth: "332px",
+          bodyWidth: 304,
+        },
+        {
+          width: 320,
+          padding: "10px 14px",
+          cardWidth: "304px",
+          bodyWidth: 276,
+        },
       ]) {
         await page.setViewportSize({ width, height: 900 });
         await trigger.press("ArrowDown");
         await expect(content).toHaveCSS("padding", padding);
         await expect(content).toHaveCSS("width", cardWidth);
         await expect(content).toBeInViewport({ ratio: 1 });
+        const body = await content.evaluate((element) => {
+          const inner = element.firstElementChild;
+          return { width: inner?.clientWidth, scrollWidth: inner?.scrollWidth };
+        });
+        expect(body).toEqual({ width: bodyWidth, scrollWidth: bodyWidth });
         await page.keyboard.press("Escape");
         await expect(card).toHaveCount(0);
         await expect(trigger).toBeFocused();
