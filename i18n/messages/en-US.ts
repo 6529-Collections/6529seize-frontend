@@ -611,6 +611,8 @@ const MEMES_SUBMISSION_MESSAGES = objectMessages("memes.submission", {
     "May show the message as raw data with “Unknown Signature Type”. Review the message details before signing.",
   "signing.mismatch": "Cancel if the details do not match your submission.",
   "signing.cancelled": "Signing was cancelled. Nothing was submitted.",
+  "signing.walletRequired":
+    "Connect your wallet to sign your submission, then try again. Nothing was submitted.",
   "signing.failed":
     "We couldn’t sign your submission. Nothing was submitted and no fee was charged. Try again.",
   "traits.useNo": "Leave blank to use No",

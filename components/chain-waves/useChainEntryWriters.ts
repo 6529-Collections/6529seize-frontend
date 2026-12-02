@@ -9,7 +9,11 @@ import { useAuth } from "@/components/auth/Auth";
 import { QueryKey } from "@/components/react-query-wrapper/query-keys";
 import type { ApiCompetition } from "@/generated/models/ApiCompetition";
 import type { ApiCreateDropRequest } from "@/generated/models/ApiCreateDropRequest";
-import { useCompetitionSignatureFor } from "@/hooks/competitions/useCompetitionSignature";
+import { isUserRejectedSigningError } from "@/helpers/wallet-error.helpers";
+import {
+  toCompetitionSignatureError,
+  useCompetitionSignatureFor,
+} from "@/hooks/competitions/useCompetitionSignature";
 import { useChainWavesActive } from "@/hooks/useWavesMovePhase";
 import { ChainOperationError } from "@/lib/chain-identity/operation";
 import { apiChainId } from "@/lib/chain-waves/entryGateway";
@@ -129,9 +133,22 @@ export function useChainEntrySubmit(
         if (!competition.participation.signature_required) {
           return null;
         }
-        const signature = await prompt(() =>
-          sign("ENTRY_CREATE", competitionEntryPayload(fields), null, null)
-        );
+        const signature = await prompt(async () => {
+          try {
+            return await sign(
+              "ENTRY_CREATE",
+              competitionEntryPayload(fields),
+              null,
+              null
+            );
+          } catch (error) {
+            // As for 6529.io entries: a declined request stays as it is; any
+            // other failure is marked as the signature step's, because the
+            // prompt resets the stage before the caller sees the error.
+            if (isUserRejectedSigningError(error)) throw error;
+            throw toCompetitionSignatureError(error);
+          }
+        });
         return competitionConsent({
           signature,
           terms: competition.participation.terms ?? null,

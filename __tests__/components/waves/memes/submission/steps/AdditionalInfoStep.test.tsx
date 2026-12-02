@@ -224,6 +224,20 @@ describe("AdditionalInfoStep", () => {
     ).toBeEnabled();
   });
 
+  it("asks for a wallet when none was connected to sign", () => {
+    render(
+      <AdditionalInfoStep
+        {...baseProps}
+        signingOutcome="walletRequired"
+        submissionPhase="error"
+      />
+    );
+
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Connect your wallet to sign your submission, then try again. Nothing was submitted."
+    );
+  });
+
   describe("while supporting media is uploading", () => {
     const UPLOADS_IN_PROGRESS =
       "Wait for media uploads to finish before you preview or submit.";
