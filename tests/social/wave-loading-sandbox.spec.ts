@@ -10,6 +10,7 @@ import {
   test,
 } from "../testHelpers";
 import {
+  assertLocalSandboxBaseURL,
   getSandboxApiOrigin,
   installLocalSandboxBrowserMutationGuard,
   dismissNextDevTools,
@@ -2012,9 +2013,12 @@ const WAVE_PAGE_FIRST_COMPILE_MS = 180_000;
 test.describe(() => {
   test.beforeAll(async ({ browser }, testInfo) => {
     testInfo.setTimeout(WAVE_PAGE_FIRST_COMPILE_MS);
-    const page = await browser.newPage({
-      baseURL: testInfo.project.use.baseURL,
-    });
+    const { baseURL } = testInfo.project.use;
+    if (!baseURL) {
+      throw new Error("Local sandbox tests require a local baseURL.");
+    }
+    assertLocalSandboxBaseURL(baseURL);
+    const page = await browser.newPage({ baseURL });
     try {
       await page.route("**/*", (route) =>
         ["GET", "HEAD"].includes(route.request().method())
