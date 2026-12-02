@@ -5,6 +5,7 @@ import { screen } from "@testing-library/react";
 import RoyaltiesDownloads, {
   generateMetadata,
 } from "@/app/open-data/royalties/page";
+import { fetchUrl } from "@/services/6529api";
 import { renderWithQueryClient } from "../../utils/reactQuery";
 
 // Mock TitleContext
@@ -32,11 +33,33 @@ jest.mock("@/components/providers/metadata", () => ({
 }));
 
 describe("Open Data royalties page", () => {
-  it("renders royalties component and sets title", () => {
+  it("loads and displays exports from the paginated royalties endpoint", async () => {
+    const url = "https://example.com/royalties.csv";
+    jest.mocked(fetchUrl).mockResolvedValueOnce({
+      count: 1,
+      page: 1,
+      next: null,
+      data: [
+        {
+          created_at: "2026-10-10T02:00:00.000Z",
+          date: "2026-10-11T00:00:00.000Z",
+          url,
+        },
+      ],
+    });
+
     renderWithQueryClient(<RoyaltiesDownloads />);
+
     expect(
       screen.getByRole("heading", { name: "Royalties Downloads" })
     ).toBeInTheDocument();
+    expect(await screen.findByRole("link", { name: url })).toHaveAttribute(
+      "href",
+      url
+    );
+    expect(fetchUrl).toHaveBeenCalledWith(
+      "https://api.test.6529.io/api/royalties/uploads?page_size=25&page=1"
+    );
   });
 
   it("exposes metadata", async () => {

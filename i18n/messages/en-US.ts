@@ -3313,6 +3313,7 @@ const HEADER_SEARCH_MESSAGES = objectMessages("headerSearch", {
 
 const OPEN_DATA_DOWNLOAD_MESSAGES = objectMessages("openData.downloads", {
   pageTitle: "{title} Downloads",
+  "royalties.title": "Royalties",
   loading: "Loading downloads...",
   loadError: "Failed to load community downloads. Please try again.",
   "columns.date": "Date",
@@ -4098,7 +4099,7 @@ export const EN_US_ROOT_MESSAGES = {
   "desktopWalletRequest.title": "Signature request",
   "desktopWalletRequest.transactionTitle": "Transaction",
   "desktopWalletRequest.waiting":
-    "Your browser opened a page to sign with your wallet. Finish there; this waits for two minutes.",
+    "Your browser opened a page to sign with your wallet. Finish there; this waits for five minutes.",
   "desktopWalletRequest.code":
     "Request code {code}. The browser page shows the same code.",
   "desktopWalletRequest.fingerprint":
@@ -4200,7 +4201,7 @@ export const EN_US_ROOT_MESSAGES = {
   "browserConnector.wallet.format.decisionEntry":
     "Submit an entry to a 6529 decision.",
   "browserConnector.wallet.refusal.unknown-typed-data":
-    "This page will not ask your wallet to sign this request: it is a kind of request 6529 Desktop does not send from here. Continue on {site} in your browser instead.",
+    "This page will not ask your wallet to sign this request: it is a kind of request 6529 Desktop does not send from here. Nothing was signed. Continue on {site} in your browser instead.",
   "browserConnector.tx.intro":
     "6529 Desktop asks {address} to send this transaction:",
   "browserConnector.tx.title.delegation.register": "Register a delegation",
