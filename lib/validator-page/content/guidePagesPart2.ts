@@ -210,6 +210,8 @@ export const GUIDE_PAGES_PART_2: readonly ValidatorGuidePageSource[] = [
       "",
       "After that, a stricter change to the rules applies at once. A looser one waits 2 days, so the current signers can cancel it. With rules, **Add a wallet** and **Remove a wallet** ask for the signatures the rules need, and a wallet the rules name leaves the identity only with those signatures. Without rules, any one wallet signs each change, and a wallet can remove only itself.",
       "",
+      "Signing rules don't cover your validator. Any wallet in your identity can start a validator and take your validator's place and awards from the next day. If a wallet is stolen, remove it from your identity with **Remove a wallet**. From the next day's TDH, after 00:00 UTC, it no longer adds to your identity's weight. Without signing rules, follow [If someone gets one of your wallets](/validator/guide/keys-and-privacy#if-someone-gets-one-of-your-wallets) instead.",
+      "",
       "## Fees",
       "",
       "Each change on the 6529 chain pays a fee in $fake6529, the 6529 chain's test currency. Before you sign, the page shows the most the change can cost, after **Fee: up to**, and who pays it. If your identity holds $fake6529 of its own from before 1 December 2026, and enough to cover the fee, that pays it. Otherwise the wallet that signs, the first one when several sign, pays the whole fee from its own $fake6529. If that wallet holds too little, send it some from another wallet first.",
