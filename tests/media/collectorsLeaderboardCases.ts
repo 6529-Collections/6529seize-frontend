@@ -312,17 +312,26 @@ export function defineCollectorsLeaderboardTests() {
     const remove = dialog.getByRole("button", {
       name: "Remove collector-fixture from filters",
     });
-    if (hasTouch) {
-      await remove.tap();
-    } else {
+    if (!hasTouch) {
       await input.press("Tab");
       await expect(remove).toBeFocused();
       await expect(
         page.getByRole("tooltip").filter({ hasText: "Clear" })
       ).toBeVisible();
+    }
+
+    await input.fill("COLLECTOR-FIXTURE");
+    await input.press("Enter");
+    await expect(input).toHaveAccessibleDescription(
+      "That identity is already included."
+    );
+    if (hasTouch) {
+      await remove.tap();
+    } else {
       await remove.press("Enter");
     }
     await expect(remove).toHaveCount(0);
+    await expect(input).not.toHaveAttribute("aria-describedby");
 
     await input.fill("unfinished.eth");
     await input.press("Escape");
