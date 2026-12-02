@@ -54,7 +54,7 @@ export function getEditFailure(
   if (isWalletSigningError(error))
     return {
       phase: "error",
-      message: t(locale, "memes.submission.signing.failed"),
+      message: t(locale, "memes.entryEdit.signingFailed"),
       code: null,
     };
   // A refusal (4xx) saved nothing; anything else might have, and an edit

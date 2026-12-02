@@ -151,6 +151,7 @@ export function getSubmissionFormCopy({
         success: t(locale, "memes.entryEdit.savedAction"),
         closed: closed ? t(locale, "memes.entryEdit.closedAction") : undefined,
       },
+      uploadsInProgress: t(locale, "memes.entryEdit.uploadsInProgress"),
       signingNote: {
         review: t(locale, "memes.entryEdit.signing.review"),
         wallets: t(locale, "memes.entryEdit.signing.wallets"),

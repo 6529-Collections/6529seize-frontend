@@ -471,6 +471,16 @@ describe("MemesArtSubmissionContainer", () => {
     );
   });
 
+  it("tells a new submission how its signature ended, in the footer", () => {
+    mockMutation.mockReturnValue({
+      ...mockMutation(),
+      signingOutcome: "failed",
+    });
+    formState.currentStep = SubmissionStep.ADDITIONAL_INFO;
+    render(<MemesArtSubmissionContainer onClose={onClose} wave={wave} />);
+    expect(additionalInfoProps.signingOutcome).toBe("failed");
+  });
+
   it("clears the retained draft when submission succeeds and closes without a prompt", async () => {
     const user = userEvent.setup();
     const scope = { key: "successful-submission", persistent: false };
@@ -1304,6 +1314,22 @@ describe("MemesArtSubmissionContainer", () => {
         screen.getByText("Signature declined. Nothing was saved.")
       ).toBeInTheDocument();
       expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+      expect(additionalInfoProps.editCopy.actionLabels.closed).toBeUndefined();
+    });
+
+    it("shows an edit's wallet failure once, in its own form message", () => {
+      setupEdit({
+        submissionPhase: "error",
+        submissionError:
+          "Your wallet couldn't sign the edit. Nothing was saved.",
+        submissionErrorCode: null,
+        signingOutcome: "failed",
+      });
+      // No second, new-submission footer message in the edit form.
+      expect(additionalInfoProps.signingOutcome).toBeNull();
+      expect(screen.getByRole("alert")).toHaveTextContent(
+        "Your wallet couldn't sign the edit. Nothing was saved."
+      );
       expect(additionalInfoProps.editCopy.actionLabels.closed).toBeUndefined();
     });
 

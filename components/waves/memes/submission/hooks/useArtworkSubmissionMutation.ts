@@ -430,7 +430,12 @@ function useArtworkSubmissionPost(
         updatePhase(
           "error",
           variables.callbacks,
-          t(locale, "memes.submission.signing.failed")
+          t(
+            locale,
+            variables.editTarget
+              ? "memes.entryEdit.signingFailed"
+              : "memes.submission.signing.failed"
+          )
         );
         return;
       }

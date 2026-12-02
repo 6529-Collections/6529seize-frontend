@@ -132,7 +132,9 @@ reached), select the header restriction control to see the reason, then use
   funds and costs no gas.
 - The button says what is happening: `Checking…`, `Sign in Wallet…`,
   `Saving…`, then `Saved`. If you decline the signature, the form
-  says `Signature declined. Nothing was saved.`
+  says `Signature declined. Nothing was saved.`; if your wallet can't sign,
+  it says `Your wallet couldn't sign the edit. Nothing was saved.` While
+  supporting media is still uploading, `Save Changes` waits for it.
 - If a save doesn't go through, the reason stays in the form until you try
   again. When a new try can't help (the window closed, the entry is no longer
   active or was withdrawn, or the decision closed or isn't taking entries),

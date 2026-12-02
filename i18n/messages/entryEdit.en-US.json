@@ -18,6 +18,8 @@
   "memes.entryEdit.savedAction": "Saved",
   "memes.entryEdit.closedAction": "Editing Closed",
   "memes.entryEdit.signatureDeclined": "Signature declined. Nothing was saved.",
+  "memes.entryEdit.signingFailed": "Your wallet couldn't sign the edit. Nothing was saved.",
+  "memes.entryEdit.uploadsInProgress": "Wait for media uploads to finish before you preview or save your changes.",
   "memes.entryEdit.signing.review": "Your wallet shows a 6529 message with the action ENTRY_CREATE, this entry's ID and your wallet address. Signing it saves your edit to this entry. It moves no funds and costs no gas.",
   "memes.entryEdit.signing.wallets": "Wallets show it as a block of text.",
   "memes.entryEdit.signing.mismatch": "Cancel if the wallet address in the message isn't the one you use on 6529.",
