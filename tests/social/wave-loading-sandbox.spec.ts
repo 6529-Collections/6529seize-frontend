@@ -2049,13 +2049,16 @@ test.describe(() => {
       name: "Wave chat file upload area",
       exact: true,
     });
-    // Requests that fill the gap forward start below the latest page (102+).
+    // Requests that fill the gap between the target's posts (2-39) and the
+    // latest page (102+), from either edge.
     let gapFills = 0;
     page.on("request", (request) => {
       const params = new URL(request.url()).searchParams;
+      const strategy = params.get("search_strategy");
+      const serial = Number(params.get("serial_no_limit"));
       if (
-        params.get("search_strategy") === "FIND_NEWER" &&
-        Number(params.get("serial_no_limit")) < 102
+        (strategy === "FIND_NEWER" && serial < 102) ||
+        (strategy === "FIND_OLDER" && serial > 39 && serial <= 102)
       ) {
         gapFills += 1;
       }
@@ -2076,6 +2079,8 @@ test.describe(() => {
     expect(rendered).toBeGreaterThan(0);
     // At most the 38 posts around the target and the 50 latest ones.
     expect(rendered).toBeLessThanOrEqual(88);
+    // Nothing fills the gap before the reader moves.
+    expect(gapFills).toBe(0);
 
     // Scroll down as a reader would; wheel input also ends the hold that keeps
     // the shared post in view.
