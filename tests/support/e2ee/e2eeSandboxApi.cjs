@@ -602,14 +602,14 @@ function createE2eeSandboxApi({ corsHeaders }) {
       result = await signIn.login(parseJson(await readBody(req)));
     } else if (method === "GET" && pathname === "/api/device-grants") {
       result = signIn.listGrants(decodeJwtSubject(req.headers.authorization));
-    } else {
-      result = deviceGrantAction(req, method, pathname);
     } else if (
       method === "GET" &&
       pathname === "/api/device-security-notices"
     ) {
       // This delivery fixture models legacy per-device alerts, not unified notices.
       result = { status: 404, body: { error: "Not found" } };
+    } else {
+      result = deviceGrantAction(req, method, pathname);
     }
     if (result === null) {
       return false;

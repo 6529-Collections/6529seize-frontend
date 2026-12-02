@@ -16,6 +16,7 @@ import { LocalDataAlert } from "./LocalDataAlert";
 import { RenameDeviceDialog } from "./RenameDeviceDialog";
 import { RevokeDeviceDialog } from "./RevokeDeviceDialog";
 import { ThisDeviceCard } from "./ThisDeviceCard";
+import { SigningDeviceNotices } from "./SigningDeviceNotices";
 import { useAnnouncedDevices } from "./useAnnouncedDevices";
 import {
   DeviceChangedError,
@@ -125,6 +126,7 @@ export default function DevicesSecuritySettings() {
   return (
     <div className="tw-flex tw-flex-col tw-gap-5">
       <E2eeNewDeviceNotice />
+      <SigningDeviceNotices />
       <LocalDataAlert
         leftover={security.leftoverLocalData}
         onRemove={security.removeLeftoverLocalData}

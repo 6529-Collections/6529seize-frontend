@@ -43,6 +43,10 @@ jest.mock("@/hooks/e2ee/useE2eeBackup", () => ({
 jest.mock("@/components/e2ee/devices/E2eeNewDeviceNotice", () => ({
   E2eeNewDeviceNotice: () => null,
 }));
+jest.mock(
+  "@/components/preferences/devices-security/SigningDeviceNotices",
+  () => ({ SigningDeviceNotices: () => null })
+);
 // The devices the new-device alert announces, by encrypted-DMs device key.
 jest.mock(
   "@/components/preferences/devices-security/useAnnouncedDevices",
