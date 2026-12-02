@@ -5,7 +5,7 @@ import { keccak256, stringToBytes, type Address } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 import GovernanceConsole from "@/app/provenance/governance/_components/GovernanceConsole";
 import SafeTxCard from "@/app/provenance/governance/_components/SafeTxCard";
-import { makeClient } from "@/lib/provenance-core/client";
+import { makeClient } from "@/lib/provenance-governance/browserClient";
 import { registryPins } from "@/lib/provenance-core/config/registries";
 import { buildGovernanceSafeTxs } from "@/lib/provenance-core/governance";
 
@@ -73,7 +73,7 @@ jest.mock("@/lib/provenance-core/config/builds", () => {
   };
 });
 // The chain, as the test Safe and Museum registry stand: owner is the Safe, nonce 19.
-jest.mock("@/lib/provenance-core/client", () => ({
+jest.mock("@/lib/provenance-governance/browserClient", () => ({
   makeClient: () => ({
     getChainId: async () => 11155111,
     getBlockNumber: async () => 100n,
