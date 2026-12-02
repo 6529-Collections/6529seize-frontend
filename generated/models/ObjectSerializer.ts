@@ -728,12 +728,17 @@ export * from '../models/ApiNextgenWalletProof';
 export * from '../models/ApiNft';
 export * from '../models/ApiNftActivityEvent';
 export * from '../models/ApiNftActivityPage';
+export * from '../models/ApiNftHistoryChange';
+export * from '../models/ApiNftHistoryDescription';
+export * from '../models/ApiNftHistoryEntry';
+export * from '../models/ApiNftHistoryPage';
 export * from '../models/ApiNftLinkData';
 export * from '../models/ApiNftLinkMediaPreview';
 export * from '../models/ApiNftLinkResponse';
 export * from '../models/ApiNftMedia';
 export * from '../models/ApiNftOwner';
 export * from '../models/ApiNftOwnerPage';
+export * from '../models/ApiNftSearchResult';
 export * from '../models/ApiNftsPage';
 export * from '../models/ApiNonceResponse';
 export * from '../models/ApiNotification';
@@ -830,6 +835,7 @@ export * from '../models/ApiQuotedDropResponse';
 export * from '../models/ApiRateMatter';
 export * from '../models/ApiRatingWithProfileInfoAndLevel';
 export * from '../models/ApiRatingWithProfileInfoAndLevelPage';
+export * from '../models/ApiRecentTdhHistoryItem';
 export * from '../models/ApiRedeemConnectionShareRequest';
 export * from '../models/ApiRedeemConnectionShareResponse';
 export * from '../models/ApiRedeemRefreshTokenRequest';
@@ -1840,12 +1846,17 @@ import { ApiNextgenWalletProof } from '../models/ApiNextgenWalletProof';
 import { ApiNft      , ApiNftTokenTypeEnum                               } from '../models/ApiNft';
 import { ApiNftActivityEvent , ApiNftActivityEventKindEnum                   } from '../models/ApiNftActivityEvent';
 import { ApiNftActivityPage } from '../models/ApiNftActivityPage';
+import { ApiNftHistoryChange } from '../models/ApiNftHistoryChange';
+import { ApiNftHistoryDescription, ApiNftHistoryDescriptionEventEnum    } from '../models/ApiNftHistoryDescription';
+import { ApiNftHistoryEntry } from '../models/ApiNftHistoryEntry';
+import { ApiNftHistoryPage } from '../models/ApiNftHistoryPage';
 import { ApiNftLinkData } from '../models/ApiNftLinkData';
 import { ApiNftLinkMediaPreview, ApiNftLinkMediaPreviewStatusEnum          } from '../models/ApiNftLinkMediaPreview';
 import { ApiNftLinkResponse } from '../models/ApiNftLinkResponse';
 import { ApiNftMedia } from '../models/ApiNftMedia';
 import { ApiNftOwner } from '../models/ApiNftOwner';
 import { ApiNftOwnerPage } from '../models/ApiNftOwnerPage';
+import { ApiNftSearchResult } from '../models/ApiNftSearchResult';
 import { ApiNftsPage } from '../models/ApiNftsPage';
 import { ApiNonceResponse } from '../models/ApiNonceResponse';
 import { ApiNotification        } from '../models/ApiNotification';
@@ -1942,6 +1953,7 @@ import { ApiQuotedDropResponse } from '../models/ApiQuotedDropResponse';
 import { ApiRateMatter } from '../models/ApiRateMatter';
 import { ApiRatingWithProfileInfoAndLevel } from '../models/ApiRatingWithProfileInfoAndLevel';
 import { ApiRatingWithProfileInfoAndLevelPage } from '../models/ApiRatingWithProfileInfoAndLevelPage';
+import { ApiRecentTdhHistoryItem } from '../models/ApiRecentTdhHistoryItem';
 import { ApiRedeemConnectionShareRequest , ApiRedeemConnectionShareRequestTargetClientTypeEnum   } from '../models/ApiRedeemConnectionShareRequest';
 import { ApiRedeemConnectionShareResponse     , ApiRedeemConnectionShareResponseClientTypeEnum     } from '../models/ApiRedeemConnectionShareResponse';
 import { ApiRedeemRefreshTokenRequest } from '../models/ApiRedeemRefreshTokenRequest';
@@ -2468,6 +2480,7 @@ let enumsMap: Set<string> = new Set<string>([
     "ApiNextgenTdhPageNextEnum",
     "ApiNftTokenTypeEnum",
     "ApiNftActivityEventKindEnum",
+    "ApiNftHistoryDescriptionEventEnum",
     "ApiNftLinkMediaPreviewStatusEnum",
     "ApiNotificationCause",
     "ApiOgMetadataEntityType",
@@ -3245,12 +3258,17 @@ let typeMap: {[index: string]: any} = {
     "ApiNft": ApiNft,
     "ApiNftActivityEvent": ApiNftActivityEvent,
     "ApiNftActivityPage": ApiNftActivityPage,
+    "ApiNftHistoryChange": ApiNftHistoryChange,
+    "ApiNftHistoryDescription": ApiNftHistoryDescription,
+    "ApiNftHistoryEntry": ApiNftHistoryEntry,
+    "ApiNftHistoryPage": ApiNftHistoryPage,
     "ApiNftLinkData": ApiNftLinkData,
     "ApiNftLinkMediaPreview": ApiNftLinkMediaPreview,
     "ApiNftLinkResponse": ApiNftLinkResponse,
     "ApiNftMedia": ApiNftMedia,
     "ApiNftOwner": ApiNftOwner,
     "ApiNftOwnerPage": ApiNftOwnerPage,
+    "ApiNftSearchResult": ApiNftSearchResult,
     "ApiNftsPage": ApiNftsPage,
     "ApiNonceResponse": ApiNonceResponse,
     "ApiNotification": ApiNotification,
@@ -3339,6 +3357,7 @@ let typeMap: {[index: string]: any} = {
     "ApiQuotedDropResponse": ApiQuotedDropResponse,
     "ApiRatingWithProfileInfoAndLevel": ApiRatingWithProfileInfoAndLevel,
     "ApiRatingWithProfileInfoAndLevelPage": ApiRatingWithProfileInfoAndLevelPage,
+    "ApiRecentTdhHistoryItem": ApiRecentTdhHistoryItem,
     "ApiRedeemConnectionShareRequest": ApiRedeemConnectionShareRequest,
     "ApiRedeemConnectionShareResponse": ApiRedeemConnectionShareResponse,
     "ApiRedeemRefreshTokenRequest": ApiRedeemRefreshTokenRequest,

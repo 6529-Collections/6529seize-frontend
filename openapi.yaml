@@ -16234,6 +16234,71 @@ paths:
               schema:
                 items:
                   $ref: "#/components/schemas/ApiNftOwnerPage"
+  /nft_history/{contract}/{nft_id}:
+    get:
+      tags:
+        - NFTs
+      summary: Get NFT metadata history
+      description: >-
+        Public read of a token's indexed metadata history, newest block first.
+        New indexing and history repairs can change page boundaries between
+        requests.
+      operationId: getNftHistory
+      security: []
+      parameters:
+        - name: contract
+          in: path
+          description: Ethereum collection contract address
+          required: true
+          schema:
+            type: string
+        - name: nft_id
+          in: path
+          description: Token ID within the collection
+          required: true
+          schema:
+            type: integer
+            format: int64
+        - name: page
+          in: query
+          description: >-
+            One-based page number. Missing or invalid values select the first
+            page. Values above the maximum are capped.
+          required: false
+          schema:
+            type: integer
+            format: int64
+            default: 1
+            minimum: 1
+            maximum: 1000000
+        - name: page_size
+          in: query
+          description: >-
+            Number of entries per page. Missing or invalid values select 50.
+            Integer values are clamped to the supported range.
+          required: false
+          schema:
+            type: integer
+            format: int64
+            default: 50
+            minimum: 1
+            maximum: 50
+      responses:
+        "200":
+          description: >-
+            A page of metadata history. A collection or token with no indexed
+            history returns an empty page with a zero count.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiNftHistoryPage"
+        "429":
+          description: Global API request rate limit exceeded before route execution.
+          headers:
+            Retry-After:
+              description: Seconds to wait before retrying.
+              schema:
+                type: integer
   /nfts:
     get:
       tags:
@@ -16382,6 +16447,58 @@ paths:
                 type: array
                 items:
                   $ref: "#/components/schemas/ApiNftMedia"
+  /nfts_search:
+    get:
+      tags:
+        - NFTs
+      summary: Search NFTs by name or token ID
+      description: >-
+        Returns ranked matches from The Memes, Gradients, Meme Lab, and NextGen.
+        Exact ID and name matches rank first, followed by normalized exact
+        names, normalized phrase matches, and other matches. Text searches break
+        ties by shorter normalized names. Remaining ties are broken by contract
+        address and token ID in ascending order.
+      operationId: searchNfts
+      security: []
+      parameters:
+        - name: search
+          in: query
+          description: >-
+            NFT name or token ID as a single string. NextGen also accepts a
+            shortened token ID. Text searches tolerate punctuation and word
+            order. Missing or blank searches and nonnumeric searches with fewer
+            than three normalized characters return an empty array.
+          required: false
+          schema:
+            type: string
+          example: Seize
+        - name: page_size
+          in: query
+          description: >-
+            Maximum number of ranked matches to return. The server clamps
+            integers to 1–50 and defaults to 50 if absent or invalid.
+          required: false
+          schema:
+            type: integer
+            default: 50
+      responses:
+        "200":
+          description: Ranked NFT matches
+          content:
+            application/json:
+              schema:
+                type: array
+                maxItems: 50
+                items:
+                  $ref: "#/components/schemas/ApiNftSearchResult"
+        "304":
+          description: The response is unchanged for the supplied If-None-Match header.
+        "400":
+          description: The search parameter must be a single value
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /notifications:
     get:
       tags:
@@ -19656,6 +19773,84 @@ paths:
                 $ref: "#/components/schemas/ApiRepContributorsPage"
         "404":
           description: Profile not found
+  /rep/categories:
+    get:
+      tags:
+        - ProfileREP
+      summary: Search REP categories
+      operationId: searchRepCategories
+      security: []
+      parameters:
+        - name: param
+          in: query
+          required: false
+          description: >-
+            Case-insensitive search text. The response is an empty array when
+            this parameter is omitted or is outside 3 to 100 characters after
+            trimming.
+          schema:
+            type: string
+          example: art
+      responses:
+        "200":
+          description: Up to 10 matching allowed category names, shortest first.
+          content:
+            application/json:
+              schema:
+                type: array
+                maxItems: 10
+                items:
+                  type: string
+  /rep/categories/availability:
+    get:
+      tags:
+        - ProfileREP
+      summary: Check REP category availability
+      description: Check whether an exact category name is allowed for REP.
+      operationId: checkRepCategoryAvailability
+      security: []
+      parameters:
+        - name: param
+          in: query
+          required: true
+          description: Category name, 3 to 100 characters after trimming.
+          schema:
+            type: string
+          example: Art
+      responses:
+        "200":
+          description: The category is allowed. The response body is true.
+          content:
+            application/json:
+              schema:
+                type: boolean
+                example: true
+        "400":
+          description: The category name is missing, invalid, or disallowed.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+  /rep/categories/top:
+    get:
+      tags:
+        - ProfileREP
+      summary: Get top REP categories
+      description: >-
+        Lists up to 12 categories ranked by the absolute value of their net REP.
+        Totals combine profile REP and publicly visible Wave REP.
+      operationId: getTopRepCategories
+      security: []
+      responses:
+        "200":
+          description: Ranked REP categories with rating totals and counts.
+          content:
+            application/json:
+              schema:
+                type: array
+                maxItems: 12
+                items:
+                  $ref: "#/components/schemas/ApiGlobalRepCategorySuggestedCategory"
   /rep/categories/{category}/overview:
     get:
       tags:
@@ -22017,6 +22212,32 @@ paths:
                 type: array
                 items:
                   $ref: "#/components/schemas/ApiIncomingIdentitySubscriptionsPage"
+  /recent_tdh_history/{consolidation_key}:
+    get:
+      tags:
+        - TDH
+      summary: Get recent TDH history for a consolidation
+      description: >-
+        Returns the retained snapshots for the supplied consolidation key,
+        ordered by snapshot date descending and then block number descending.
+        The response is unpaginated. Days without a stored snapshot are omitted.
+      operationId: getRecentTdhHistory
+      parameters:
+        - name: consolidation_key
+          in: path
+          description: The consolidation_key returned for an identity.
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Recent snapshots, or an empty array if no history matches the key.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ApiRecentTdhHistoryItem"
   /tdh/consolidated_metrics:
     get:
       tags:
@@ -45302,6 +45523,87 @@ components:
           type: array
           items:
             type: string
+    ApiNftHistoryChange:
+      type: object
+      required:
+        - key
+      properties:
+        key:
+          type: string
+          description: Metadata field or trait that changed.
+        from:
+          description: >-
+            Previous metadata value. May be any JSON value, including null.
+            Legacy entries may omit this field.
+        to:
+          description: >-
+            New metadata value. May be any JSON value, including null.
+            Legacy entries may omit this field.
+    ApiNftHistoryDescription:
+      type: object
+      required:
+        - event
+        - changes
+      properties:
+        event:
+          type: string
+          enum:
+            - Initialized
+            - Mint
+            - Edit
+        changes:
+          type: array
+          description: Metadata differences. Empty for mint and initialization entries.
+          items:
+            $ref: "#/components/schemas/ApiNftHistoryChange"
+    ApiNftHistoryEntry:
+      type: object
+      required:
+        - nft_id
+        - contract
+        - uri
+        - created_at
+        - transaction_date
+        - transaction_hash
+        - block
+        - description
+      properties:
+        nft_id:
+          type: integer
+        contract:
+          type: string
+        uri:
+          type: string
+          description: Token metadata URI recorded by the event.
+        created_at:
+          type: string
+          format: date-time
+          description: History row creation timestamp.
+        transaction_date:
+          type: string
+          format: date-time
+          description: On-chain transaction timestamp.
+        transaction_hash:
+          type: string
+        block:
+          type: integer
+        description:
+          $ref: "#/components/schemas/ApiNftHistoryDescription"
+    ApiNftHistoryPage:
+      type: object
+      allOf:
+        - $ref: "#/components/schemas/ApiPageWithNextUriBase"
+      required:
+        - data
+      description: >-
+        Each page includes the total count of matching entries, the one-based
+        page number, and the next-page URL or null when no further page is
+        available.
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/ApiNftHistoryEntry"
     ApiNftLinkData:
       type: object
       required:
@@ -45477,6 +45779,38 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/ApiNftOwner"
+    ApiNftSearchResult:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - name
+        - contract
+        - icon_url
+        - thumbnail_url
+        - image_url
+      properties:
+        id:
+          type: integer
+          format: int64
+          description: >-
+            The full token ID, including for NextGen matches found by shortened
+            ID.
+        name:
+          type: string
+          nullable: true
+        contract:
+          type: string
+          description: Lowercase contract address.
+        icon_url:
+          type: string
+          nullable: true
+        thumbnail_url:
+          type: string
+          nullable: true
+        image_url:
+          type: string
+          nullable: true
     ApiNftsPage:
       type: object
       required:
@@ -48127,6 +48461,93 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/ApiRatingWithProfileInfoAndLevel"
+    ApiRecentTdhHistoryItem:
+      type: object
+      additionalProperties: false
+      required:
+        - date
+        - block
+        - consolidation_key
+        - consolidation_display
+        - wallets
+        - boosted_tdh
+        - tdh
+        - tdh__raw
+        - created_tdh
+        - destroyed_tdh
+        - net_tdh
+        - created_boosted_tdh
+        - destroyed_boosted_tdh
+        - net_boosted_tdh
+        - created_tdh__raw
+        - destroyed_tdh__raw
+        - net_tdh__raw
+        - created_balance
+        - destroyed_balance
+        - net_balance
+      properties:
+        date:
+          type: string
+          pattern: ^[0-9]{4}-[0-9]{2}-[0-9]{2}$
+          description: Snapshot calendar date in YYYY-MM-DD form.
+        block:
+          type: integer
+          format: int32
+          description: Ethereum block number used for the snapshot.
+        consolidation_key:
+          type: string
+        consolidation_display:
+          type: string
+        wallets:
+          type: array
+          description: Wallet addresses recorded for the consolidation in this snapshot.
+          items:
+            type: string
+        boosted_tdh:
+          type: integer
+          format: int32
+        tdh:
+          type: integer
+          format: int32
+        tdh__raw:
+          type: integer
+          format: int32
+        created_tdh:
+          type: integer
+          format: int32
+        destroyed_tdh:
+          type: integer
+          format: int32
+        net_tdh:
+          type: integer
+          format: int32
+        created_boosted_tdh:
+          type: integer
+          format: int32
+        destroyed_boosted_tdh:
+          type: integer
+          format: int32
+        net_boosted_tdh:
+          type: integer
+          format: int32
+        created_tdh__raw:
+          type: integer
+          format: int32
+        destroyed_tdh__raw:
+          type: integer
+          format: int32
+        net_tdh__raw:
+          type: integer
+          format: int32
+        created_balance:
+          type: integer
+          format: int32
+        destroyed_balance:
+          type: integer
+          format: int32
+        net_balance:
+          type: integer
+          format: int32
     ApiRedeemConnectionShareRequest:
       type: object
       required:
