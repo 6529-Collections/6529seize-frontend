@@ -69,6 +69,26 @@ jest.mock("@/hooks/useAndroidBackLayer", () => ({
     mockBackLayers.push({ element, onBack });
   },
 }));
+// The real edit save, with the form's submit kept so a test can call it the
+// way the edit save does, but without an entry.
+const mockEditSubmit: { current: (() => Promise<unknown>) | null } = {
+  current: null,
+};
+jest.mock(
+  "@/components/waves/memes/submission/edit/useEntryEditSave",
+  () => {
+    const actual = jest.requireActual(
+      "@/components/waves/memes/submission/edit/useEntryEditSave"
+    );
+    return {
+      ...actual,
+      useEntryEditSave: (args: { readonly submit: () => Promise<unknown> }) => {
+        mockEditSubmit.current = args.submit;
+        return actual.useEntryEditSave(args);
+      },
+    };
+  }
+);
 const mockFetchDropCompetitionContext = jest.fn();
 jest.mock("@/services/api/competitions-api", () => ({
   ...jest.requireActual("@/services/api/competitions-api"),
@@ -1171,6 +1191,16 @@ describe("MemesArtSubmissionContainer", () => {
           "The 15-minute edit window has closed. Your submission was not changed."
         ).length
       ).toBeGreaterThan(0);
+    });
+
+    it("never sends an edit without its entry as a new submission", async () => {
+      const submitArtwork = setupEdit();
+      let result: unknown = "not run";
+      await act(async () => {
+        result = await mockEditSubmit.current?.();
+      });
+      expect(result).toBeNull();
+      expect(submitArtwork).not.toHaveBeenCalled();
     });
 
     it("offers no collaborator picker in an edit: collaborators can't change", () => {

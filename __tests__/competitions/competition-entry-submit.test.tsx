@@ -10,7 +10,10 @@ import {
   invalidateCompetitionAuthors,
   updateCompetitionEntryContent,
 } from "@/services/api/competitions-api";
-import { fetchDropV2ById } from "@/services/api/wave-drops-v2-api";
+import {
+  fetchDropMetadataByIdV2,
+  fetchDropV2ById,
+} from "@/services/api/wave-drops-v2-api";
 import { transformToApiRequest } from "@/components/waves/memes/submission/utils/artworkSubmissionRequest";
 import { getInitialTraitsValues } from "@/components/waves/memes/traits/schema";
 import { ApiDropType } from "@/generated/models/ApiDropType";
@@ -32,6 +35,7 @@ jest.mock("@/services/api/competitions-api", () => ({
 }));
 jest.mock("@/services/api/wave-drops-v2-api", () => ({
   fetchDropV2ById: jest.fn(),
+  fetchDropMetadataByIdV2: jest.fn(),
 }));
 const competition = Object.assign(new ApiCompetition(), {
   id: "selected",
@@ -65,6 +69,11 @@ beforeEach(() => {
     .mocked(createCompetitionEntry)
     .mockResolvedValue({ id: "entry", drop_id: "saved-drop" } as never);
   jest.mocked(fetchDropV2ById).mockResolvedValue({ id: "saved-drop" } as never);
+  jest
+    .mocked(fetchDropMetadataByIdV2)
+    .mockImplementation(async ({ priorityMetadata }) => [
+      ...(priorityMetadata ?? []),
+    ]);
   jest.mocked(invalidateCompetition).mockResolvedValue(undefined);
 });
 it("does not create an entry after a canceled signature and can sign a retry", async () => {
@@ -321,6 +330,33 @@ describe("editing an entry", () => {
     expect(client.getQueryData(metadataKey)).toEqual(second);
     expect(updateCompetitionEntryContent).toHaveBeenCalledTimes(2);
     expect(mockSign).toHaveBeenCalledTimes(2);
+    expect(fetchDropMetadataByIdV2).toHaveBeenCalledWith(
+      expect.objectContaining({ dropId: "drop-1", throwOnError: true })
+    );
+  });
+
+  it("never caches partial metadata as complete when the full fetch fails", async () => {
+    const metadataKey = [
+      QueryKey.DROP,
+      { drop_id: "drop-1", view: "metadata" },
+    ];
+    const cached = [{ data_key: "title", data_value: "Before" }];
+    const { result } = setup();
+    client.setQueryData(metadataKey, cached);
+    jest.mocked(fetchDropV2ById).mockResolvedValueOnce({
+      id: "drop-1",
+      metadata: [{ data_key: "title", data_value: "Priority only" }],
+    } as never);
+    jest
+      .mocked(fetchDropMetadataByIdV2)
+      .mockRejectedValueOnce(new Error("Unavailable"));
+    await act(async () => {
+      await result.current(content, target);
+    });
+    // Kept (an open form still observes it) but stale, so the next mount
+    // fetches it again.
+    expect(client.getQueryData(metadataKey)).toEqual(cached);
+    expect(client.getQueryState(metadataKey)?.isInvalidated).toBe(true);
   });
 
   it("signs every edit, even where new entries need no signature", async () => {

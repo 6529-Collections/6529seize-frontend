@@ -123,7 +123,8 @@ reached), select the header restriction control to see the reason, then use
 - `Edit` opens the submission form filled with your saved artwork, supporting
   media, title, description, traits, and additional information. Accept the
   terms again, change what you need, and select `Save Changes`. Your wallet
-  signs the edit, just as it signed the original submission.
+  signs every edit, even in a decision where new submissions need no
+  signature.
 - The edit replaces the submission in place. It stays in the same wave and
   decision, and keeps its place in the submission order. In the wave's drop
   list its text shows `(edited)`, like an edited chat message.
@@ -137,14 +138,19 @@ reached), select the header restriction control to see the reason, then use
 - Each voter whose vote an edit resets gets a notification (and push, if
   their vote notifications are on): the submission was edited by its author,
   their vote was reset, and the voting credits were returned to them. It
-  links to the edited submission so they can vote again.
+  links to the edited submission so they can vote again. You get no notice
+  for your own vote.
+- An edit also clears the submission's reactions, curations and bookmarks, and
+  removes other people's subscriptions to it. You stay subscribed to your own
+  submission. Mentions and collaborator invitations stay, and only people
+  newly mentioned by the edit are notified.
 - After 15 minutes the edit is refused and the submission is not changed. Use
   `Resubmit` to post a new version instead.
 - The 15 minutes count from the original submission and are measured by the
   6529.io servers, so several edits inside the window all count from the same
   start.
 - Entries in a wave that moved to the 6529 Network can't be edited on 6529.io.
-  The Memes Main Stage stays on 6529.io.
+  The Memes Main Stage is on 6529.io today.
 
 ## Common Scenarios
 
