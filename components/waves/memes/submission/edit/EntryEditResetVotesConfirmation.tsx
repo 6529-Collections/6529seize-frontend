@@ -60,19 +60,14 @@ export function EntryEditResetVotesConfirmation({
         aria-describedby="entry-edit-reset-votes-description"
         className="tw-mx-auto tw-w-full tw-max-w-2xl"
       >
-        <div className="tw-flex tw-flex-col tw-gap-y-2">
-          <span className="tw-text-xs tw-font-semibold tw-uppercase tw-leading-4 tw-tracking-wide tw-text-primary-300">
-            {t(locale, "memes.entryEdit.confirm.eyebrow")}
-          </span>
-          <h4
-            ref={headingRef}
-            id="entry-edit-reset-votes-title"
-            tabIndex={-1}
-            className="tw-mb-0 tw-mt-0 tw-text-pretty tw-text-2xl tw-font-semibold tw-leading-8 tw-text-iron-100 focus:tw-outline-none"
-          >
-            {t(locale, "memes.entryEdit.confirm.title")}
-          </h4>
-        </div>
+        <h4
+          ref={headingRef}
+          id="entry-edit-reset-votes-title"
+          tabIndex={-1}
+          className="tw-mb-0 tw-mt-0 tw-text-pretty tw-text-2xl tw-font-semibold tw-leading-8 tw-text-iron-100 focus:tw-outline-none"
+        >
+          {t(locale, "memes.entryEdit.confirm.title")}
+        </h4>
         <div
           id="entry-edit-reset-votes-description"
           className="tw-mt-6 tw-rounded-lg tw-border tw-border-solid tw-border-iron-800 tw-bg-iron-900/60 tw-p-4"
@@ -84,6 +79,9 @@ export function EntryEditResetVotesConfirmation({
             {formatResetVotersMessage(locale, voterCount)}
           </p>
         </div>
+        <p className="tw-mb-0 tw-mt-4 tw-text-pretty tw-text-sm tw-leading-6 tw-text-iron-400">
+          {t(locale, "memes.entryEdit.confirm.nextStep")}
+        </p>
         <div className="tw-mt-6 tw-flex tw-flex-col-reverse tw-gap-3 sm:tw-flex-row sm:tw-justify-end">
           <SecondaryButton onClicked={onCancel}>
             {t(locale, "memes.entryEdit.confirm.keepEditing")}

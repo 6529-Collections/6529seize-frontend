@@ -57,7 +57,10 @@ import {
   EntryEditFormFrame,
   EntryEditLiveStatus,
 } from "./edit/EntryEditFormFrame";
-import { getSubmissionFormCopy } from "./edit/entryEditPresentation";
+import {
+  getEntryEditOutcome,
+  getSubmissionFormCopy,
+} from "./edit/entryEditPresentation";
 import { getSubmissionMode, isMissingEditTarget } from "./edit/entryEditWindow";
 import { useEntryEditSave } from "./edit/useEntryEditSave";
 import {
@@ -137,8 +140,7 @@ const MemesArtSubmissionContainer: FC<MemesArtSubmissionContainerProps> = ({
   const editMinutesLeft = useEntryEditMinutesLeft(editDeadline);
   const identity = useEditableSubmissionIdentity(
     useMemesSubmissionIdentity(wave, { editing: isEdit }),
-    isEdit,
-    editMinutesLeft
+    isEdit && editMinutesLeft === 0
   );
   const locale = useBrowserLocale();
   // The entry an edit replaces, set right before the submit it belongs to.
@@ -171,6 +173,7 @@ const MemesArtSubmissionContainer: FC<MemesArtSubmissionContainerProps> = ({
     uploadProgress,
     submissionPhase,
     submissionError,
+    submissionErrorCode,
     isSubmitting,
   } = useArtworkSubmissionMutation(presentationCompetition(wave));
   const handleDraftRemovalFailure = useCallback(() => {
@@ -558,13 +561,28 @@ const MemesArtSubmissionContainer: FC<MemesArtSubmissionContainerProps> = ({
     setHasAcknowledgedResubmission(true);
   }, []);
 
+  const editOutcome = getEntryEditOutcome({
+    isEdit,
+    minutesLeft: editMinutesLeft,
+    isChecking: entryEdit.isChecking,
+    checkError: entryEdit.error,
+    checkClosedReason: entryEdit.closedReason,
+    submissionPhase,
+    submissionError,
+    submissionErrorCode,
+  });
+  const formIdentity = useEditableSubmissionIdentity(
+    identity,
+    editOutcome.closed
+  );
   const copy = getSubmissionFormCopy({
     locale,
     isEdit,
     isResubmission,
-    minutesLeft: editMinutesLeft,
+    minutesLeft: editOutcome.minutesLeft,
     succeeded: submissionPhase === "success",
     isCheckingEdit: entryEdit.isChecking,
+    closed: editOutcome.closed,
   });
   const shellDescription =
     isResubmission && hasAcknowledgedResubmission && !replacementDrop
@@ -614,7 +632,8 @@ const MemesArtSubmissionContainer: FC<MemesArtSubmissionContainerProps> = ({
         submissionError={submissionError}
         submitLabel={copy.submitLabel}
         editing={isEdit}
-        identity={identity}
+        editCopy={copy.editCopy}
+        identity={formIdentity}
         onClose={requestClose}
         onContinueFromTerms={handleContinueFromTerms}
         onBackToEdit={handleBackToEdit}
@@ -631,7 +650,8 @@ const MemesArtSubmissionContainer: FC<MemesArtSubmissionContainerProps> = ({
     <EntryEditFormFrame
       active={isEdit}
       confirmation={entryEdit.confirmation}
-      error={entryEdit.error}
+      error={editOutcome.error}
+      notice={editOutcome.notice}
       onConfirm={entryEdit.confirm}
       onCancel={entryEdit.cancel}
     >

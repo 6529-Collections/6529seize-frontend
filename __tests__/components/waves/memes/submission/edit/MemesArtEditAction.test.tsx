@@ -29,10 +29,17 @@ const mockModal = jest.fn((props: any) =>
     </div>
   ) : null
 );
-jest.mock("@/components/waves/memes/LazyMemesArtSubmissionModal", () => ({
-  __esModule: true,
-  default: (props: any) => mockModal(props),
-}));
+let mockModalMounts = 0;
+jest.mock("@/components/waves/memes/LazyMemesArtSubmissionModal", () => {
+  const { useEffect } = jest.requireActual("react");
+  function MockModal(props: any) {
+    useEffect(() => {
+      mockModalMounts += 1;
+    }, []);
+    return mockModal(props);
+  }
+  return { __esModule: true, default: MockModal };
+});
 
 const submittedAt = Date.UTC(2026, 11, 1, 12, 0, 0);
 const drop = {
@@ -65,7 +72,8 @@ describe("MemesArtEditAction", () => {
     const button = await screen.findByRole("button", {
       name: "Edit submission (12 minutes left)",
     });
-    expect(screen.getByText("12 minutes left")).toBeInTheDocument();
+    // The time left belongs to the Edit label itself.
+    expect(button).toHaveTextContent("Edit · 12 minutes left");
     fireEvent.click(button);
     expect(screen.getByTestId("edit-modal")).toBeInTheDocument();
     expect(mockModal).toHaveBeenLastCalledWith(
@@ -123,8 +131,9 @@ describe("MemesArtEditAction", () => {
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
   });
 
-  it("keeps an open edit form mounted when the window closes", async () => {
-    render(<MemesArtEditAction drop={drop} wave={wave} variant="button" />);
+  it("keeps an open edit form mounted, in place, when the window closes", async () => {
+    mockModalMounts = 0;
+    render(<MemesArtEditAction drop={drop} wave={wave} variant="icon" />);
     fireEvent.click(
       await screen.findByRole("button", { name: /Edit submission/ })
     );
@@ -132,11 +141,44 @@ describe("MemesArtEditAction", () => {
       jest.advanceTimersByTime(13 * 60_000);
     });
     expect(screen.getByTestId("edit-modal")).toBeInTheDocument();
+    // Not remounted: what the artist typed stays in the form.
+    expect(mockModalMounts).toBe(1);
     expect(
       screen.queryByRole("button", { name: /Edit submission/ })
     ).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "close" }));
     expect(screen.queryByTestId("edit-modal")).not.toBeInTheDocument();
+  });
+
+  it("offers a compact Edit with the short time left on a grid card", async () => {
+    render(<MemesArtEditAction drop={drop} wave={wave} variant="compact" />);
+    const button = await screen.findByRole("button", {
+      name: "Edit submission (12 minutes left)",
+    });
+    expect(button).toHaveTextContent("Edit·12 min left");
+  });
+
+  it("says editing closed in the details view once the window has passed", async () => {
+    jest.setSystemTime(submittedAt + 16 * 60_000);
+    const note =
+      "Editing closed 15 minutes after you submitted. To change this work, resubmit it.";
+    const { unmount } = render(
+      <MemesArtEditAction drop={drop} wave={wave} variant="button" />
+    );
+    expect(await screen.findByText(note)).toBeInTheDocument();
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+    unmount();
+    // Not on a card, and not for someone else's entry.
+    render(<MemesArtEditAction drop={drop} wave={wave} variant="icon" />);
+    jest.mocked(useDropInteractionRules).mockReturnValue({
+      isAuthor: false,
+      isWinner: false,
+    } as any);
+    render(<MemesArtEditAction drop={drop} wave={wave} variant="button" />);
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(screen.queryByText(note)).not.toBeInTheDocument();
   });
 
   it("is not offered after the window or in a wave that moved to the 6529 Network", () => {

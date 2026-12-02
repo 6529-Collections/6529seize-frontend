@@ -15,6 +15,7 @@ import type { ApiDrop } from "@/generated/models/ApiDrop";
 import type { ApiDropMedia } from "@/generated/models/ApiDropMedia";
 import { ApiMediaUploadPurpose } from "@/generated/models/ApiMediaUploadPurpose";
 import { getToastErrorDetails } from "@/helpers/toast.helpers";
+import { getStructuredApiErrorCode } from "@/services/api/common-api";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import { isUserRejectedSigningError } from "@/helpers/wallet-error.helpers";
@@ -27,7 +28,10 @@ import type { TraitsData } from "../types/TraitsData";
 import type { SubmissionPhase } from "../ui/SubmissionProgress";
 import { getSubmissionMetadataLengthValidation } from "../utils/submissionMetadata";
 import { transformToApiRequest } from "../utils/artworkSubmissionRequest";
-import { getEntryEditErrorMessageKey } from "../edit/entryEditMessages";
+import {
+  getEntryEditErrorMessageKey,
+  SIGNATURE_DECLINED,
+} from "../edit/entryEditMessages";
 import type { ProposalCardLayout } from "@/lib/proposal-card/document";
 import { prepareProposalCard } from "../utils/prepareProposalCard";
 import {
@@ -121,6 +125,34 @@ interface SubmissionOptions extends PhaseChangeCallbacks {
   readonly onError?: ((error: Error) => void) | undefined;
   readonly expectedAuthStateFingerprint: string;
   readonly identityChangedMessage: string;
+}
+
+/**
+ * How a failed edit reads in the form: a declined signature calmly, a known
+ * refusal in plain words, anything else without the server's own text.
+ */
+function getEditFailure(
+  locale: ReturnType<typeof useBrowserLocale>,
+  error: unknown
+): {
+  readonly phase: SubmissionPhase;
+  readonly message: string;
+  readonly code: string | null;
+} {
+  if (isUserRejectedSigningError(error))
+    return {
+      phase: "idle",
+      message: t(locale, "memes.entryEdit.signatureDeclined"),
+      code: SIGNATURE_DECLINED,
+    };
+  return {
+    phase: "error",
+    message: t(
+      locale,
+      getEntryEditErrorMessageKey(error) ?? "memes.entryEdit.error.saveUnknown"
+    ),
+    code: getStructuredApiErrorCode(error) ?? null,
+  };
 }
 
 const ACTIVE_WALLET_CHANGED_ERROR =
@@ -224,7 +256,8 @@ function useArtworkSubmissionPost(
   updatePhase: (
     phase: SubmissionPhase,
     callbacks?: PhaseChangeCallbacks,
-    error?: string
+    error?: string,
+    errorCode?: string | null
   ) => void
 ) {
   const { setToast, requestAuth } = useAuth();
@@ -257,7 +290,11 @@ function useArtworkSubmissionPost(
       // An entry on the 6529 Network keeps its votes on chain: 6529.io takes
       // no edit of it.
       if (editTarget && submitChainEntry) {
-        throw new Error(t(locale, "memes.entryEdit.error.waveMoved"));
+        // Shaped like the backend's refusal, so the form says it the same way.
+        throw Object.assign(
+          new Error(t(locale, "memes.entryEdit.error.waveMoved")),
+          { response: { body: { code: "COMPETITION_ENTRY_EDIT_WAVE_MOVED" } } }
+        );
       }
 
       if (submitChainEntry) {
@@ -314,8 +351,12 @@ function useArtworkSubmissionPost(
         throw new Error(ACTIVE_WALLET_CHANGED_ERROR);
       }
 
+      // An edit says when the wallet is asked and when it has signed.
       return editTarget
-        ? submitCompetitionEntry(data, editTarget)
+        ? submitCompetitionEntry(data, editTarget, {
+            onSigning: () => updatePhase("signing", callbacks),
+            onSigned: () => updatePhase("processing", callbacks),
+          })
         : submitCompetitionEntry(data);
     },
     onSuccess: (artwork, variables) => {
@@ -343,7 +384,16 @@ function useArtworkSubmissionPost(
     },
     onError: (error, variables) => {
       if (isUserRejectedSigningError(error)) {
-        updatePhase("idle", variables.callbacks);
+        // An edit says so in the form; nothing was sent.
+        if (variables.editTarget) {
+          const declined = getEditFailure(locale, error);
+          updatePhase(
+            declined.phase,
+            variables.callbacks,
+            declined.message,
+            declined.code
+          );
+        } else updatePhase("idle", variables.callbacks);
         return;
       }
       console.error("Submission error:", error);
@@ -353,12 +403,14 @@ function useArtworkSubmissionPost(
         return;
       }
       if (variables.editTarget) {
-        const editErrorKey = getEntryEditErrorMessageKey(error);
-        const editErrorMsg = editErrorKey
-          ? t(locale, editErrorKey)
-          : (getToastErrorDetails(error) ??
-            t(locale, "memes.entryEdit.error.unavailable"));
-        updatePhase("error", variables.callbacks, editErrorMsg);
+        const failure = getEditFailure(locale, error);
+        const editErrorMsg = failure.message;
+        updatePhase(
+          failure.phase,
+          variables.callbacks,
+          editErrorMsg,
+          failure.code
+        );
         setToast({
           type: "error",
           title: t(locale, "memes.entryEdit.saveFailedTitle"),
@@ -536,6 +588,9 @@ export function useArtworkSubmissionMutation(
   const [submissionError, setSubmissionError] = useState<string | undefined>(
     undefined
   );
+  const [submissionErrorCode, setSubmissionErrorCode] = useState<string | null>(
+    null
+  );
   const submissionInFlightRef = useRef(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -544,10 +599,12 @@ export function useArtworkSubmissionMutation(
     (
       phase: SubmissionPhase,
       callbacks?: PhaseChangeCallbacks,
-      error?: string
+      error?: string,
+      errorCode: string | null = null
     ) => {
       setSubmissionPhase(phase);
       setSubmissionError(error);
+      setSubmissionErrorCode(errorCode);
 
       callbacks?.onPhaseChange?.(phase, error);
     },
@@ -579,6 +636,7 @@ export function useArtworkSubmissionMutation(
       // Reset state for a new submission
       setUploadProgress(0);
       setSubmissionError(undefined);
+      setSubmissionErrorCode(null);
 
       const validationError = getArtworkValidationError(data);
       if (validationError) {
@@ -619,8 +677,8 @@ export function useArtworkSubmissionMutation(
           setToast,
         });
 
-      // Step 3: Sign the drop
-      updatePhase("signing", callbacks);
+      // Step 3: Sign the drop (an edit reports its own signing step)
+      if (!data.editTarget) updatePhase("signing", callbacks);
       // Step 4: Submit the signed drop
       const result = await submissionMutation.mutateAsync({
         data: transformedRequest,
@@ -636,19 +694,35 @@ export function useArtworkSubmissionMutation(
 
       return result;
     } catch (error) {
+      // An edit keeps the outcome its save reported (plain words, no
+      // server text); a changed wallet keeps its own message.
+      if (
+        data.editTarget &&
+        !(
+          error instanceof Error &&
+          error.message === ACTIVE_WALLET_CHANGED_ERROR
+        )
+      ) {
+        const failure = getEditFailure(locale, error);
+        updatePhase(
+          failure.phase,
+          { onPhaseChange: options.onPhaseChange },
+          failure.message,
+          failure.code
+        );
+        if (failure.phase === "error" && error instanceof Error)
+          options.onError?.(error);
+        return null;
+      }
       if (isUserRejectedSigningError(error)) {
         updatePhase("idle", { onPhaseChange: options.onPhaseChange });
         return null;
       }
-      const editErrorKey = data.editTarget
-        ? getEntryEditErrorMessageKey(error)
-        : null;
-      let errorMessage =
+      const errorMessage =
         chainEntryFailure(locale, error) ??
         (error instanceof Error
           ? error.message
           : "Submission failed. Please try again.");
-      if (editErrorKey) errorMessage = t(locale, editErrorKey);
       updatePhase(
         "error",
         { onPhaseChange: options.onPhaseChange },
@@ -674,6 +748,8 @@ export function useArtworkSubmissionMutation(
     uploadProgress,
     submissionPhase,
     submissionError,
+    /** The structured code of the last failure (or a declined edit signature). */
+    submissionErrorCode,
     isSuccess: submissionMutation.isSuccess,
     isError: uploadMutation.isError || submissionMutation.isError,
     error: uploadMutation.error ?? submissionMutation.error,
@@ -683,6 +759,7 @@ export function useArtworkSubmissionMutation(
       setUploadProgress(0);
       setSubmissionPhase("idle");
       setSubmissionError(undefined);
+      setSubmissionErrorCode(null);
     },
   };
 }

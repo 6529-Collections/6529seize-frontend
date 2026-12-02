@@ -1,5 +1,6 @@
 import type { QueryClient } from "@tanstack/react-query";
 import { QueryKey } from "@/components/react-query-wrapper/query-keys";
+import { updateDropInCachedDrops } from "@/components/react-query-wrapper/utils/updateAttachmentInCachedDrops";
 import type { ApiDrop } from "@/generated/models/ApiDrop";
 import { invalidateCompetitionAuthors } from "@/services/api/competitions-api";
 import { fetchDropMetadataByIdV2 } from "@/services/api/wave-drops-v2-api";
@@ -16,8 +17,10 @@ const isMetadataView = (queryKey: readonly unknown[]) => {
 };
 
 /**
- * After an edit: the cached metadata (traits, additional info) becomes the
- * saved drop's, so the next Edit or Resubmit starts from the edited version.
+ * After an edit: the saved drop replaces the cached copies in leaderboards,
+ * lists and drop views at once (title, text, media, the reset votes), and the
+ * cached metadata (traits, additional info) becomes the saved drop's, so the
+ * next Edit or Resubmit starts from the edited version.
  *
  * It is written only from a complete fetch (a partial fallback is never
  * cached as complete), and never removed: the open edit form observes it,
@@ -25,14 +28,18 @@ const isMetadataView = (queryKey: readonly unknown[]) => {
  * success screen. The metadata view is left out of the refetch below: its
  * observers merge the host drop's priority fields, which are still the
  * pre-edit ones until the host refetches, and would undo the edit. The
- * drop's other views refetch.
+ * drop's other views and the wave's leaderboard refetch for ranks.
  */
 export async function refreshEditedDrop(
   client: QueryClient,
   waveId: string,
   target: CompetitionEntryEditTarget,
-  saved: Pick<ApiDrop, "metadata">
+  saved: ApiDrop
 ) {
+  updateDropInCachedDrops(client, saved, {
+    mergeWithExisting: true,
+    clearLargestVote: true,
+  });
   const metadataKey = [
     QueryKey.DROP,
     { drop_id: target.dropId, view: "metadata" },
@@ -58,6 +65,9 @@ export async function refreshEditedDrop(
     client.invalidateQueries({
       queryKey: [QueryKey.DROP, { drop_id: target.dropId }],
       predicate: (query) => !isMetadataView(query.queryKey),
+    }),
+    client.invalidateQueries({
+      queryKey: [QueryKey.DROPS_LEADERBOARD, { waveId }],
     }),
     invalidateCompetitionAuthors(client, waveId),
   ]);

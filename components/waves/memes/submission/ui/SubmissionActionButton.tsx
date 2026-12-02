@@ -6,6 +6,51 @@ import { formatInteger } from "@/i18n/format";
 import { t } from "@/i18n/messages";
 import type { MemesSubmissionIdentity } from "../hooks/useMemesSubmissionIdentity";
 import type { SubmissionPhase } from "./SubmissionProgress";
+import type { SigningNoteCopy } from "./SubmissionSigningNote";
+
+/**
+ * Labels that replace the new-submission ones (an edit: Checking, Waiting for
+ * Your Wallet, Saving, Saved), and `closed` when the form can't save.
+ */
+export interface SubmissionActionLabels {
+  readonly checking?: string | undefined;
+  readonly signing?: string | undefined;
+  readonly processing?: string | undefined;
+  readonly success?: string | undefined;
+  readonly closed?: string | undefined;
+}
+
+/** An edit's own button labels and signing guidance. */
+export interface SubmissionEditCopy {
+  readonly actionLabels: SubmissionActionLabels;
+  readonly signingNote: SigningNoteCopy;
+}
+
+function getBusyLabel(
+  locale: ReturnType<typeof useBrowserLocale>,
+  phase: SubmissionPhase,
+  uploadProgress: number,
+  labels: SubmissionActionLabels | undefined
+): string {
+  if (labels?.checking) return labels.checking;
+  switch (phase) {
+    case "uploading":
+      return t(locale, "memes.submission.action.uploading", {
+        progress: formatInteger(locale, Math.round(uploadProgress)),
+      });
+    case "signing":
+      return labels?.signing ?? t(locale, "memes.submission.action.signing");
+    case "success":
+      return labels?.success ?? t(locale, "memes.submission.action.submitted");
+    case "processing":
+    case "error":
+      return (
+        labels?.processing ?? t(locale, "memes.submission.action.submitting")
+      );
+    case "idle":
+      return t(locale, "memes.submission.action.submitting");
+  }
+}
 
 interface SubmissionActionButtonProps {
   readonly identity: MemesSubmissionIdentity;
@@ -16,6 +61,7 @@ interface SubmissionActionButtonProps {
   readonly submitLabel: string;
   readonly onSubmit: () => void;
   readonly className?: string | undefined;
+  readonly labels?: SubmissionActionLabels | undefined;
 }
 
 export function SubmissionActionButton({
@@ -27,6 +73,7 @@ export function SubmissionActionButton({
   submitLabel,
   onSubmit,
   className,
+  labels,
 }: SubmissionActionButtonProps) {
   const locale = useBrowserLocale();
 
@@ -37,26 +84,12 @@ export function SubmissionActionButton({
 
   if (isSubmitting) {
     loading = true;
-    switch (submissionPhase) {
-      case "uploading":
-        label = t(locale, "memes.submission.action.uploading", {
-          progress: formatInteger(locale, Math.round(uploadProgress)),
-        });
-        break;
-      case "signing":
-        label = t(locale, "memes.submission.action.signing");
-        break;
-      case "success":
-        label = t(locale, "memes.submission.action.submitted");
-        break;
-      case "idle":
-      case "processing":
-      case "error":
-        label = t(locale, "memes.submission.action.submitting");
-        break;
-    }
+    label = getBusyLabel(locale, submissionPhase, uploadProgress, labels);
   } else if (submissionPhase === "success") {
-    label = t(locale, "memes.submission.action.submitted");
+    label = labels?.success ?? t(locale, "memes.submission.action.submitted");
+    disabled = true;
+  } else if (labels?.closed) {
+    label = labels.closed;
     disabled = true;
   } else {
     switch (identity.status) {
