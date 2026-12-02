@@ -1231,11 +1231,11 @@ describe("MemesArtSubmissionContainer", () => {
       setupEdit({
         submissionPhase: "error",
         submissionError:
-          "This decision isn't taking entries right now, so this submission can't be edited.",
+          "This decision isn't taking entries, so this submission can't be edited.",
         submissionErrorCode: "COMPETITION_NOT_ACCEPTING",
       });
       expect(screen.getByRole("alert")).toHaveTextContent(
-        "This decision isn't taking entries right now, so this submission can't be edited."
+        "This decision isn't taking entries, so this submission can't be edited."
       );
       expect(additionalInfoProps.editCopy.actionLabels.closed).toBe(
         "Editing Closed"

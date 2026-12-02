@@ -152,8 +152,9 @@ describe("MemesArtEditAction", () => {
 
   it("offers a compact Edit with the short time left on a grid card", async () => {
     render(<MemesArtEditAction drop={drop} wave={wave} variant="compact" />);
+    // Its name holds the visible text.
     const button = await screen.findByRole("button", {
-      name: "Edit submission (12 minutes left)",
+      name: "Edit submission (12 min left)",
     });
     expect(button).toHaveTextContent("Edit·12 min left");
   });

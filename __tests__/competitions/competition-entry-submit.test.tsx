@@ -1,5 +1,9 @@
 import { act, renderHook } from "@testing-library/react";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import {
+  QueryClient,
+  QueryClientProvider,
+  QueryObserver,
+} from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { ApiCompetition } from "@/generated/models/ApiCompetition";
 import { ApiCreateDropRequest } from "@/generated/models/ApiCreateDropRequest";
@@ -361,6 +365,24 @@ describe("editing an entry", () => {
 
   it("refreshes what the accepted edit changed even when it can't be read back", async () => {
     const { result } = setup();
+    const metadataKey = [
+      QueryKey.DROP,
+      { drop_id: "drop-1", view: "metadata" },
+    ];
+    // An open form observes the metadata with pre-edit priority fields.
+    const readMetadata = jest.fn(async () => [
+      { data_key: "title", data_value: "Before" },
+    ]);
+    const observer = new QueryObserver(client, {
+      queryKey: metadataKey,
+      queryFn: readMetadata,
+      staleTime: 60_000,
+    });
+    const unsubscribe = observer.subscribe(() => undefined);
+    await act(async () => {
+      await observer.refetch();
+    });
+    readMetadata.mockClear();
     const invalidate = jest.spyOn(client, "invalidateQueries");
     const unreadable = new Error("Read failed");
     jest.mocked(fetchDropV2ById).mockRejectedValueOnce(unreadable);
@@ -383,6 +405,11 @@ describe("editing an entry", () => {
         queryKey: [QueryKey.DROP, { drop_id: "drop-1" }],
       })
     );
+    // Marked stale, not refetched: a refetch would merge the pre-edit
+    // fields back in.
+    expect(readMetadata).not.toHaveBeenCalled();
+    expect(client.getQueryState(metadataKey)?.isInvalidated).toBe(true);
+    unsubscribe();
   });
 
   it("signs every edit, even where new entries need no signature", async () => {

@@ -62,7 +62,6 @@ const ENTRY_CLOSED_CODES = new Set([
   "COMPETITION_ENTRY_EDIT_WAVE_MOVED",
   "COMPETITION_PARTICIPATION_CLOSED",
   "COMPETITION_NOT_ACCEPTING",
-  "MEME_COLLABORATION_ARTWORK_LOCKED",
 ]);
 
 /** Whether a refusal code closes the form for saving, and why. */

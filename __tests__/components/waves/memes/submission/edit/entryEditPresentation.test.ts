@@ -70,7 +70,7 @@ describe("edit labels and signing guidance", () => {
     const copy = getSubmissionFormCopy({ ...base, isCheckingEdit: true });
     expect(copy.editCopy?.actionLabels).toEqual({
       checking: "Checking…",
-      signing: "Waiting for Your Wallet…",
+      signing: "Check Your Wallet…",
       processing: "Saving…",
       success: "Saved",
       closed: undefined,
@@ -131,6 +131,8 @@ describe("edit outcome", () => {
       minutesLeft: 12,
       closed: true,
     });
+    // Locked artwork still lets traits and other fields change: retryable.
+    expect(refused("MEME_COLLABORATION_ARTWORK_LOCKED").closed).toBe(false);
     // The server's clock wins: the form says the window closed.
     expect(refused("COMPETITION_ENTRY_EDIT_WINDOW_CLOSED")).toMatchObject({
       minutesLeft: 0,

@@ -61,26 +61,42 @@ export async function refreshEditedDrop(
       refetchType: "none",
     });
   }
-  await invalidateEditedDrop(client, waveId, target, {
-    keepMetadata: true,
-  });
+  await invalidateEditedDrop(client, waveId, target);
 }
 
 /**
- * Refetches what an accepted edit changed: the drop's views, the wave's
- * leaderboard and its authors. Also used when the saved drop couldn't be
- * read back, so no view keeps the pre-edit content.
+ * After an accepted edit whose saved drop couldn't be read back: the views
+ * refetch, and the metadata is only marked stale. Refetching it now would
+ * merge an open form's pre-edit priority fields back in; the next mount
+ * reads it again.
  */
-export async function invalidateEditedDrop(
+export async function refreshUnreadableEdit(
   client: QueryClient,
   waveId: string,
-  target: CompetitionEntryEditTarget,
-  { keepMetadata = false }: { readonly keepMetadata?: boolean } = {}
+  target: CompetitionEntryEditTarget
+) {
+  await Promise.all([
+    client.invalidateQueries({
+      queryKey: [QueryKey.DROP, { drop_id: target.dropId, view: "metadata" }],
+      refetchType: "none",
+    }),
+    invalidateEditedDrop(client, waveId, target),
+  ]);
+}
+
+/**
+ * Refetches what an accepted edit changed: the drop's views (not its
+ * metadata view), the wave's leaderboard and its authors.
+ */
+async function invalidateEditedDrop(
+  client: QueryClient,
+  waveId: string,
+  target: CompetitionEntryEditTarget
 ) {
   await Promise.all([
     client.invalidateQueries({
       queryKey: [QueryKey.DROP, { drop_id: target.dropId }],
-      predicate: (query) => !keepMetadata || !isMetadataView(query.queryKey),
+      predicate: (query) => !isMetadataView(query.queryKey),
     }),
     client.invalidateQueries({
       queryKey: [QueryKey.DROPS_LEADERBOARD, { waveId }],
