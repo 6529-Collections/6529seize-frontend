@@ -593,11 +593,14 @@
         "Submit a Meme Card to The Memes",
         "Memes submission signature",
         "What will my wallet show?",
-        "Unknown Signature Type"
+        "Unknown Signature Type",
+        "recover a Meme Card draft",
+        "discard a Meme Card draft"
       ],
       "keywords": [
         "memes",
         "submission",
+        "draft",
         "profile",
         "wallet",
         "signature",
@@ -613,6 +616,8 @@
         "green"
       ],
       "facts": [
+        "Connect your wallet before entering artwork. Accepting the terms starts a new Meme Card draft. The browser or app saves it for the same profile and decision. Reopen the form on the same device to recover artwork and form fields after leaving or reloading once it saves successfully. If the saved draft cannot be loaded, select Try again; the form keeps the saved work untouched instead of opening an empty editor. Keep the window open if the form says your device couldn’t save the draft. Wait for supporting media uploads to finish before leaving.",
+        "Closing an unfinished Meme Card form asks Discard your changes? Select Keep editing to return or Discard changes to remove it. An untouched form closes immediately and a successful submission clears its draft.",
         "Additional Information and Submission Preview show the authenticated submitting profile's avatar and handle beside grouped action buttons on desktop, even when its wallet is disconnected. On smaller screens, the buttons sit below the identity and can wrap. Normal eligibility is not labeled; eligibility checks, errors, and blocking explanations remain visible.",
         "The connection dot on the avatar is amber when the active profile's wallet is not connected and green when it is connected. Hover, keyboard focus, or tap the avatar reveals Connect a wallet to submit or Wallet connected. The footer does not show a Submitting as label, wallet address, or wallet-provider name. Back actions use a quiet text style while Preview stays outlined and the primary action stays filled.",
         "Connect Wallet replaces Submit Artwork when the active profile has no signing connection. Connecting never starts artwork submission automatically; review the profile and click Submit Artwork separately.",
@@ -624,7 +629,7 @@
         "The Memes Main Stage requests an EIP-712 typed-data signature with the action Submit a Meme Card to The Memes. Review the Artwork title, Destination wave and Agreement to The Memes submission terms before signing. The Notice confirms this submission signature does not mint an NFT, approve token spending or transfer wallet assets, and signing requires no gas fee.",
         "ExpiresAt is the deadline for using the signature to submit: five minutes after the signing request is created. Expiry does not expire a completed submission or the agreement to the terms. If authorization expires before submission completes, retry from the draft and review a new signature request.",
         "Verification groups the signing wallet, wave and site identifiers, timestamps and hashes binding the submission and terms. Wallets control their own layout, field expansion and signature classification.",
-        "Canceling in the wallet stops submission and shows Signature request was canceled in your wallet. The draft stays available while the submission modal remains open; closing the modal discards it. Failed or unsupported typed-data signing stops the attempt without automatically switching to a text signature."
+        "Canceling in the wallet stops submission and shows Signing was cancelled. Nothing was submitted. If the wallet fails to sign, the form says nothing was submitted and no fee was charged, and you can try again. The draft stays available while the submission modal remains open; closing the modal discards it. Failed or unsupported typed-data signing stops the attempt without automatically switching to a text signature."
       ],
       "canonical_path": "/waves",
       "related_paths": ["/waves"],
@@ -3956,6 +3961,7 @@
         "On mobile web and in the app, select + beside the encrypted message input to open Attach, Poll when available, and GIF below it. Pick an action, start typing, or tap outside the tray to close it. On desktop those actions sit to the left of the input. The emoji button sits inside the message input. The emoji picker opens beside its button on desktop and in the regular mobile slide panel. Emoji selections preserve the draft and caret and do not update ordinary reaction history. Desktop Enter sends and Shift+Enter adds a line. On mobile web and in the app, Return does not submit; use Send. Arrow Up from an empty composer with no reply, edit or attachment in progress edits your latest eligible message. On mobile web and in the app, an accepted send removes input focus and dismisses the keyboard. A failed send restores the draft without deliberately dismissing the keyboard, and a delayed send leaves a newly started draft alone. Dismissing the native keyboard also removes input focus.",
         "Encrypted messages appear in the bell inbox and All notifications feed even without local keys. Known senders use the normal clickable avatar, handle, level and badges; older entries without sender details use a lock and New encrypted message. The server stores sender identity and opaque chat/message references, never plaintext. A ready device previews only the exact referenced message readable in its local history, with a lock indicator. Missing history or old entries without a sequence stay generic. Without setup the action is Set up Encrypted DMs; otherwise Open encrypted chat. Direct messages and wave activity preferences apply. In-app creation has no 60-second cooldown; pushes are separate. Missing historical notifications are not backfilled.",
         "Reading an encrypted chat on one of your devices marks it read on your other devices too, usually within a minute. Your devices share read positions through a hidden encrypted chat that only your own devices are in; 6529 cannot read it. A device joins once it runs the current version and its wallet is trusted on your other devices; a device added very recently can take a few minutes longer. Encrypted backups include read positions, so a restore brings them back. The bell and app-icon badge work as before.",
+        "Encrypted chats catch up when you return to the mobile app, reconnect, or enter encrypted messages. Returning to a browser tab after a longer absence also checks for missed messages. You do not need to reload or tap a push.",
         "The shared desktop avatar tooltip combines wallet connection status with Signed Posts and Encrypted DMs states and expiry detail when due, with bold on/off and a short hover delay. The mobile sidepanel prints connection status on one row and a shield beside permission states on the next, above TDH. Green means both ready without renewal due; amber means partial setup or renewal due; neutral covers off, unavailable or unresolved states. Connected-profile avatars also show smaller shields. An inactive profile shows Signed Posts as on only when this device's signing permission was recently verified for that profile. If verification is missing or stale, it shows could not verify. Disconnecting a wallet does not revoke local grants.",
         "Where available, encrypted chats appear under Messages as an Encrypted section at /messages/encrypted, with devices and encrypted backup in Preferences > Devices & security, which the inbox's Devices & security button opens. Select the plus beside Messages to open the New message page at /messages/new. Select the open chat again in the messages side pane to return to the encrypted inbox.",
         "Encrypted direct messages show one list and sidebar entry per person. If a chat was left or replaced, Chat history above the timeline opens earlier histories, including messages imported into them. Search and messages belong to the selected history. Open current chat returns to the active chat; Continue encrypted chat starts a replacement if no usable chat remains, subject to current message preferences and device availability. Old links still open their original history. Histories are not deleted or copied together. Group chats remain separate.",
@@ -4661,7 +4667,7 @@
         "The Memes - Main Stage is a Memes wave context, not the /the-memes collection browse or mint route.",
         "Submission availability depends on login, proxy mode, participation eligibility, the submission window, and per-user submission limits.",
         "Submission limits count your active entries in the selected decision. Winning, withdrawn, and deleted entries do not use capacity; entries in other decisions have separate limits. Main Stage allows three active submissions. At the limit, the header submission action is locked and the form cannot submit another entry. Removing an active submission frees a slot.",
-        "On The Memes Main Stage, Chat and Leaderboard keep the same submission control in the top wave header above the tabs. On web it shows Submit Work to The Memes or the compact Submit Work label when available; How to Submit opens nomination guidance when participation eligibility is missing. Timing and submission-limit restrictions stay in that header. The native app uses the equivalent submit or lock icon in its top header in both views. My submissions appears in the leaderboard toolbar for signed-in users on their own profile when they have entries; a failed lookup still allows retry; Main Stage has no separate Drop button beside the leaderboard sort controls.",
+        "On The Memes Main Stage, Chat and Leaderboard offer the active submission button in the wave header. Phones keep the Submit label visible beside Join when eligible. The action is also in More wave actions. How to Submit opens nomination guidance when participation eligibility is missing. The submission control can also explain timing or submission-limit restrictions. My submissions appears in the leaderboard toolbar for signed-in users on their own profile when they have entries; a failed lookup still allows retry; Main Stage has no separate Drop button beside the leaderboard sort controls.",
         "Unavailable conversation-header submission actions show a lock icon on desktop, tablet, and phone. Hover, focus, or select the lock to read the full restriction reason, including opening or closing dates and submission limits. Recover by logging in, disabling proxy mode, waiting for the submission window, or freeing submission capacity. The desktop How to Submit helper keeps its label.",
         "In the Artwork step, Continue remains available before required fields are complete, except while an interactive artwork hash is being verified; selecting Continue turns every missing or invalid field and the missing media control red, shows inline recovery messages, and focuses the first missing item in form order.",
         "Memes submission text metadata, including About the Artist and Artwork Commentary, removes leading and trailing whitespace, including non-breaking spaces, tabs and blank lines, before signing and submitting. Internal spaces and paragraph breaks are preserved. Required fields containing only whitespace still block progress, and text length limits use the trimmed value.",
@@ -12017,6 +12023,42 @@
       "canonical_path": "/about/6529-apps",
       "related_paths": ["/about/6529-apps"],
       "tags": ["desktop", "wallets", "transactions"],
+      "source_refs": ["ops/docs/desktop/feature-browser-wallet-signing.md"]
+    },
+    {
+      "id": "desktop.browser-wallet-network-signatures",
+      "kind": "ui_affordance",
+      "title": "6529 Network changes with a browser wallet in 6529 Desktop",
+      "aliases": [
+        "create identity in 6529 Desktop",
+        "change handle in 6529 Desktop",
+        "vote on the 6529 Network in 6529 Desktop",
+        "continue in your browser 6529 Network",
+        "fee drip in 6529 Desktop"
+      ],
+      "keywords": [
+        "desktop",
+        "browser wallet",
+        "6529 network",
+        "identity",
+        "handle",
+        "profile",
+        "rating",
+        "vote",
+        "poll",
+        "entry",
+        "fake6529",
+        "session key"
+      ],
+      "facts": [
+        "If you signed in to 6529 Desktop with Use a browser wallet, builds that support it send these 6529 Network signatures to the browser page: creating an identity, claiming or changing a handle, saving your identity details, REP, NIC and wave REP ratings, giving this computer a session key (and turning it off), votes, poll answers, and submitting or withdrawing entries on waves that moved to the 6529 Network, plus the $fake6529 fee drip.",
+        "The browser page says what the change does, the identity it is for, the most network fee it allows in $fake6529 (no tip) and how long the signed change is valid, and lists every signed field. Giving this computer a session key also shows the whole session key with Copy key, which actions it can sign, until when, the fee budget (at most 100 $fake6529) it can spend, and where to turn it off (your 6529 Network identity in 6529 Desktop, Turn off under Sign on this browser); approve it only right after choosing Give this browser a key or Add votes to this browser in 6529 Desktop. Names for ids come from 6529 Network data and are not part of what you sign; votes, ratings and poll answers can be changed later, and after a handle change the old handle is held for 30 days.",
+        "Transfers of $fake6529, adding a wallet to an identity, delegations on the 6529 Network and wave, group or decision settings are not sent: they show Continue in your browser.",
+        "A signature request waits five minutes."
+      ],
+      "canonical_path": "/about/6529-apps",
+      "related_paths": ["/about/6529-apps", "/network/identity"],
+      "tags": ["desktop", "wallets", "6529-network"],
       "source_refs": ["ops/docs/desktop/feature-browser-wallet-signing.md"]
     },
     {

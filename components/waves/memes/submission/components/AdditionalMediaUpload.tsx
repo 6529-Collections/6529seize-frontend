@@ -1,18 +1,29 @@
 "use client";
 
-import { PlusIcon } from "@heroicons/react/24/outline";
+import { ExclamationTriangleIcon, PlusIcon } from "@heroicons/react/24/outline";
 import Image from "next/image";
-import type { ChangeEvent, FC, RefObject } from "react";
-import { memo, useCallback, useEffect, useMemo, useRef } from "react";
+import {
+  getContentType,
+  getContentTypeFromExtension,
+} from "@/services/uploads/mediaUploadMimeType";
+import type { ChangeEvent, FC, ReactNode, RefObject } from "react";
+import { memo, useCallback, useRef } from "react";
 import SeizeVideoPlayer from "@/components/drops/view/item/content/media/SeizeVideoPlayer";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
 import { TraitWrapper } from "../../traits/TraitWrapper";
-import { MediaUploadItem, useMediaUpload } from "../hooks/useMediaUpload";
+import {
+  GENERIC_UPLOAD_FAILURE,
+  type MediaUploadItem,
+  useMediaUpload,
+} from "../hooks/useMediaUpload";
 import FormSection from "../ui/FormSection";
 import MetadataLengthHint from "../ui/MetadataLengthHint";
 import ValidationError from "../ui/ValidationError";
 import type { MetadataValueLengthStatus } from "../utils/submissionMetadata";
 
 interface AdditionalMediaUploadProps {
+  readonly restoreUploads?: boolean | undefined;
   readonly supportingMedia: string[];
   readonly artworkCommentary: string;
   readonly aboutArtist: string;
@@ -26,6 +37,9 @@ interface AdditionalMediaUploadProps {
   readonly onPromoVideoChange: (url: string) => void;
   readonly onArtworkCommentaryChange: (commentary: string) => void;
   readonly onAboutArtistChange: (aboutArtist: string) => void;
+  readonly onUploadsInProgressChange?:
+    | ((inProgress: boolean) => void)
+    | undefined;
   readonly artworkCommentaryLengthStatus?:
     | MetadataValueLengthStatus
     | undefined;
@@ -42,10 +56,12 @@ interface AdditionalMediaUploadProps {
 const MAX_FILES = 4;
 
 const AdditionalMediaUpload: FC<AdditionalMediaUploadProps> = ({
+  restoreUploads,
+  supportingMedia,
   artworkCommentary,
   aboutArtist,
-  previewImage: _previewImage,
-  promoVideo: _promoVideo,
+  previewImage,
+  promoVideo,
   requiresPreviewImage,
   requiresPromoVideoOption,
   previewRequiredMediaType,
@@ -54,106 +70,182 @@ const AdditionalMediaUpload: FC<AdditionalMediaUploadProps> = ({
   onPromoVideoChange,
   onArtworkCommentaryChange,
   onAboutArtistChange,
+  onUploadsInProgressChange,
   artworkCommentaryLengthStatus,
   aboutArtistLengthStatus,
   additionalMediaLengthStatus,
   errors,
 }) => {
+  const locale = useBrowserLocale();
   const mediaInputRef = useRef<HTMLInputElement>(null);
   const previewInputRef = useRef<HTMLInputElement>(null);
   const promoVideoInputRef = useRef<HTMLInputElement>(null);
 
-  const mediaUpload = useMediaUpload(MAX_FILES);
-  const previewUpload = useMediaUpload(1);
-  const promoVideoUpload = useMediaUpload(1);
-
-  const prevMediaUrlsRef = useRef<string>("");
-  const prevPreviewUrlRef = useRef<string>("");
-
-  const mediaServerUrls = useMemo(
-    () => mediaUpload.getServerUrls(),
-    [mediaUpload.items]
+  // Files in each section upload one at a time and only finished uploads
+  // reach the form, so the parent blocks preview and submit while any section
+  // has an item with status "uploading". Each hook reports changes from its
+  // own item list, and releases the flag if it unmounts mid-upload.
+  const sectionsUploadingRef = useRef({
+    media: false,
+    preview: false,
+    promoVideo: false,
+  });
+  const anyUploadingRef = useRef(false);
+  const handleSectionUploadingChange = useCallback(
+    (section: "media" | "preview" | "promoVideo", isUploading: boolean) => {
+      const sections = sectionsUploadingRef.current;
+      sections[section] = isUploading;
+      const anyUploading =
+        sections.media || sections.preview || sections.promoVideo;
+      if (anyUploading !== anyUploadingRef.current) {
+        anyUploadingRef.current = anyUploading;
+        onUploadsInProgressChange?.(anyUploading);
+      }
+    },
+    [onUploadsInProgressChange]
+  );
+  const handleMediaUploadingChange = useCallback(
+    (isUploading: boolean) =>
+      handleSectionUploadingChange("media", isUploading),
+    [handleSectionUploadingChange]
+  );
+  const handlePreviewUploadingChange = useCallback(
+    (isUploading: boolean) =>
+      handleSectionUploadingChange("preview", isUploading),
+    [handleSectionUploadingChange]
+  );
+  const handlePromoVideoUploadingChange = useCallback(
+    (isUploading: boolean) =>
+      handleSectionUploadingChange("promoVideo", isUploading),
+    [handleSectionUploadingChange]
   );
 
-  const previewServerUrl = useMemo(() => {
-    const urls = previewUpload.getServerUrls();
-    return urls[0] || "";
-  }, [previewUpload.items]);
+  // Finished URLs reach the form from the same update that clears the
+  // uploading flag, so Preview and Submit never open before the form has them.
+  const handleMediaServerUrlsChange = useCallback(
+    (urls: string[]) => onSupportingMediaChange(urls),
+    [onSupportingMediaChange]
+  );
+  const handlePreviewServerUrlsChange = useCallback(
+    (urls: string[]) => onPreviewImageChange(urls[0] ?? ""),
+    [onPreviewImageChange]
+  );
+  const handlePromoVideoServerUrlsChange = useCallback(
+    (urls: string[]) => onPromoVideoChange(urls[0] ?? ""),
+    [onPromoVideoChange]
+  );
 
-  const promoVideoServerUrl = useMemo(() => {
-    const urls = promoVideoUpload.getServerUrls();
-    return urls[0] || "";
-  }, [promoVideoUpload.items]);
-
-  useEffect(() => {
-    const urlsKey = mediaServerUrls.join(",");
-    if (urlsKey !== prevMediaUrlsRef.current) {
-      prevMediaUrlsRef.current = urlsKey;
-      onSupportingMediaChange(mediaServerUrls);
-    }
-  }, [mediaServerUrls, onSupportingMediaChange]);
-
-  useEffect(() => {
-    if (previewServerUrl !== prevPreviewUrlRef.current) {
-      prevPreviewUrlRef.current = previewServerUrl;
-      onPreviewImageChange(previewServerUrl);
-    }
-  }, [previewServerUrl, onPreviewImageChange]);
-
-  const prevPromoVideoUrlRef = useRef<string>("");
-
-  useEffect(() => {
-    if (promoVideoServerUrl !== prevPromoVideoUrlRef.current) {
-      prevPromoVideoUrlRef.current = promoVideoServerUrl;
-      onPromoVideoChange(promoVideoServerUrl);
-    }
-  }, [promoVideoServerUrl, onPromoVideoChange]);
+  const mediaUpload = useMediaUpload(MAX_FILES, {
+    savedUrls: restoreUploads ? supportingMedia : [],
+    onUploadingChange: handleMediaUploadingChange,
+    onServerUrlsChange: handleMediaServerUrlsChange,
+  });
+  const previewUpload = useMediaUpload(1, {
+    savedUrls: restoreUploads && previewImage ? [previewImage] : [],
+    onUploadingChange: handlePreviewUploadingChange,
+    onServerUrlsChange: handlePreviewServerUrlsChange,
+  });
+  const promoVideoUpload = useMediaUpload(1, {
+    savedUrls: restoreUploads && promoVideo ? [promoVideo] : [],
+    onUploadingChange: handlePromoVideoUploadingChange,
+    onServerUrlsChange: handlePromoVideoServerUrlsChange,
+  });
 
   const handleFileChange = useCallback(
     (upload: ReturnType<typeof useMediaUpload>) =>
       (e: ChangeEvent<HTMLInputElement>) => {
         const files = e.target.files;
         if (!files) return;
-        upload.addFiles(Array.from(files));
+        void upload.addFiles(Array.from(files));
         e.target.value = "";
       },
     []
   );
 
+  const getUploadFailureText = (item: MediaUploadItem, fileName: string) =>
+    item.error && item.error !== GENERIC_UPLOAD_FAILURE
+      ? t(locale, "memes.submission.media.uploadFailedWithReason", {
+          name: fileName,
+          reason: item.error,
+        })
+      : t(locale, "memes.submission.media.uploadFailedRetry", {
+          name: fileName,
+        });
+
   const renderMediaItem = (
     item: MediaUploadItem,
-    onRemove: (id: string) => void
+    onRemove: (id: string) => void,
+    videoOnly: boolean,
+    labels: { readonly preview: string; readonly remove: string }
   ) => {
-    const isVideo = item.file.type.startsWith("video/");
+    const mediaType = item.file
+      ? getContentType(item.file)
+      : getContentTypeFromExtension(item.previewUrl.split(/[?#]/, 1)[0] ?? "");
+    const isVideo = videoOnly || mediaType.startsWith("video/");
     const previewClassName = `tw-w-full tw-h-full tw-object-cover ${
       item.status === "uploading" ? "tw-opacity-50" : ""
     }`;
 
+    // Restored uploads have no local file; they never fail.
+    const fileName = item.file?.name ?? "";
+    let preview: ReactNode;
+    if (item.status === "error") {
+      // The preview URL is released on failure, so show the failure itself
+      // rather than a broken image.
+      // The icon sits in the top-left corner and the text at the bottom, so
+      // the remove button in the top-right corner never covers them, even on
+      // the smallest tiles. Phone-width tiles fit only the label; the message
+      // under the section always names the file.
+      preview = (
+        <div className="tw-absolute tw-inset-0 tw-bg-red/10" title={fileName}>
+          <ExclamationTriangleIcon
+            className="tw-absolute tw-left-1.5 tw-top-1.5 tw-size-5 tw-text-red"
+            aria-hidden="true"
+          />
+          <div className="tw-absolute tw-inset-x-1.5 tw-bottom-1.5 tw-flex tw-flex-col tw-gap-0.5">
+            <span className="tw-line-clamp-2 tw-text-[11px] tw-font-medium tw-leading-tight tw-text-red">
+              {t(locale, "memes.submission.media.uploadFailed")}
+            </span>
+            <span className="tw-hidden tw-truncate tw-text-[11px] tw-leading-tight tw-text-iron-400 sm:tw-block">
+              {fileName}
+            </span>
+          </div>
+        </div>
+      );
+    } else if (isVideo) {
+      preview = (
+        <SeizeVideoPlayer
+          src={item.previewUrl}
+          aria-label={labels.preview}
+          template="poster-gated"
+          className={previewClassName}
+          muted
+          preload="metadata"
+          layout="fill"
+          showActions={false}
+        />
+      );
+    } else {
+      preview = (
+        <Image
+          src={item.previewUrl}
+          alt={labels.preview}
+          fill
+          unoptimized
+          sizes="100vw"
+          className={previewClassName}
+        />
+      );
+    }
+
     return (
       <div
         key={item.id}
-        className="tw-relative tw-aspect-square tw-overflow-hidden tw-rounded-lg tw-border tw-border-iron-800 tw-bg-iron-900"
+        className={`tw-relative tw-aspect-square tw-overflow-hidden tw-rounded-lg tw-border tw-bg-iron-900 ${
+          item.status === "error" ? "tw-border-red/60" : "tw-border-iron-800"
+        }`}
       >
-        {isVideo ? (
-          <SeizeVideoPlayer
-            src={item.previewUrl}
-            template="poster-gated"
-            className={previewClassName}
-            muted
-            preload="metadata"
-            layout="fill"
-            showActions={false}
-          />
-        ) : (
-          <Image
-            src={item.previewUrl}
-            alt="Media preview"
-            fill
-            unoptimized
-            sizes="100vw"
-            className={previewClassName}
-          />
-        )}
+        {preview}
 
         {item.status === "uploading" && (
           <div className="tw-absolute tw-inset-0 tw-flex tw-items-center tw-justify-center tw-bg-iron-900/60">
@@ -166,19 +258,11 @@ const AdditionalMediaUpload: FC<AdditionalMediaUploadProps> = ({
           </div>
         )}
 
-        {item.status === "error" && (
-          <div className="tw-absolute tw-inset-0 tw-flex tw-items-center tw-justify-center tw-bg-red/20">
-            <span className="tw-px-2 tw-text-center tw-text-xs tw-text-red">
-              {item.error || "Upload failed"}
-            </span>
-          </div>
-        )}
-
         <button
           type="button"
           onClick={() => onRemove(item.id)}
           className="tw-absolute tw-right-1.5 tw-top-1.5 tw-z-10 tw-flex tw-size-6 tw-cursor-pointer tw-items-center tw-justify-center tw-rounded-full tw-border-0 tw-bg-iron-800 tw-text-iron-300 tw-transition-all tw-duration-300 desktop-hover:hover:tw-bg-iron-700 desktop-hover:hover:tw-text-red"
-          aria-label="Remove media"
+          aria-label={labels.remove}
         >
           <svg
             className="tw-size-3.5 tw-flex-shrink-0"
@@ -235,10 +319,14 @@ const AdditionalMediaUpload: FC<AdditionalMediaUploadProps> = ({
           disabled={upload.items.length >= maxItems || upload.isUploading}
           onClick={() => inputRef.current?.click()}
           className="tw-flex tw-w-max tw-cursor-pointer tw-items-center tw-gap-x-1 tw-border-0 tw-bg-transparent tw-text-[13px] tw-font-semibold tw-text-primary-400 tw-transition tw-duration-300 tw-ease-out disabled:tw-cursor-not-allowed disabled:tw-opacity-50 desktop-hover:hover:tw-text-primary-400"
-          aria-label={`Add ${title}`}
+          aria-label={t(locale, "memes.submission.media.addSection", {
+            section: title,
+          })}
         >
           <PlusIcon className="tw-h-4 tw-w-4 tw-flex-shrink-0" />
-          {maxItems === 1 ? "Add" : `Add (Max ${maxItems})`}
+          {maxItems === 1
+            ? t(locale, "memes.submission.media.add")
+            : t(locale, "memes.submission.media.addLimit", { max: maxItems })}
         </button>
         <input
           type="file"
@@ -258,7 +346,46 @@ const AdditionalMediaUpload: FC<AdditionalMediaUploadProps> = ({
 
       {upload.items.length > 0 && (
         <div className="tw-grid tw-grid-cols-4 tw-gap-4">
-          {upload.items.map((item) => renderMediaItem(item, upload.removeItem))}
+          {upload.items.map((item, index) => {
+            const itemParams = { section: title, number: index + 1 };
+            const labels = restoreUploads
+              ? {
+                  preview: t(
+                    locale,
+                    "memes.submission.media.previewItem",
+                    itemParams
+                  ),
+                  remove: t(
+                    locale,
+                    "memes.submission.media.removeItem",
+                    itemParams
+                  ),
+                }
+              : {
+                  preview: t(locale, "memes.submission.media.preview"),
+                  remove: t(locale, "memes.submission.media.remove"),
+                };
+            return renderMediaItem(
+              item,
+              upload.removeItem,
+              acceptTypes === "video/*",
+              labels
+            );
+          })}
+        </div>
+      )}
+
+      {upload.items.some((item) => item.status === "error") && (
+        <div role="alert">
+          <ul className="tw-m-0 tw-list-none tw-p-0">
+            {upload.items
+              .filter((item) => item.status === "error")
+              .map((item) => (
+                <li key={item.id} className="tw-text-xs tw-text-red">
+                  {getUploadFailureText(item, item.file?.name ?? "")}
+                </li>
+              ))}
+          </ul>
         </div>
       )}
 
@@ -272,7 +399,7 @@ const AdditionalMediaUpload: FC<AdditionalMediaUploadProps> = ({
         {requiresPreviewImage && (
           <div className="tw-flex tw-flex-col tw-gap-y-2">
             {renderMediaSection(
-              "Preview *",
+              t(locale, "memes.submission.media.previewTitle"),
               previewUpload,
               previewInputRef,
               1,
@@ -285,7 +412,7 @@ const AdditionalMediaUpload: FC<AdditionalMediaUploadProps> = ({
         {requiresPromoVideoOption && (
           <div className="tw-flex tw-flex-col tw-gap-y-2">
             {renderMediaSection(
-              "Promo Video",
+              t(locale, "memes.submission.media.promoVideoTitle"),
               promoVideoUpload,
               promoVideoInputRef,
               1,
@@ -298,7 +425,7 @@ const AdditionalMediaUpload: FC<AdditionalMediaUploadProps> = ({
 
         <div className="tw-flex tw-flex-col tw-gap-y-2">
           {renderMediaSection(
-            "Supporting Media",
+            t(locale, "memes.submission.media.supportingTitle"),
             mediaUpload,
             mediaInputRef,
             MAX_FILES,

@@ -1,27 +1,30 @@
-import React from 'react';
-import { render, screen } from '@testing-library/react';
-import { NextGenCollectionProvenanceRow } from '@/components/nextGen/collections/collectionParts/NextGenCollectionProvenance';
-import type { NextGenCollection, NextGenLog } from '@/entities/INextgen';
+import React from "react";
+import { render, screen } from "@testing-library/react";
+import { NextGenCollectionProvenanceRow } from "@/components/nextGen/collections/collectionParts/NextGenCollectionProvenance";
+import type { NextGenCollection, NextGenLog } from "@/entities/INextgen";
 
-jest.mock('next/image', () => ({__esModule:true, default: (props:any) => <img {...props} />}));
+jest.mock("next/image", () => ({
+  __esModule: true,
+  default: (props: any) => <img {...props} />,
+}));
 
 const collection: NextGenCollection = {
   id: 2,
-  created_at: '',
-  updated_at: '',
-  name: 'Test Collection',
-  artist: '',
-  description: '',
-  website: '',
-  licence: '',
-  base_uri: '',
-  library: '',
-  dependency_script: '',
-  image: '',
-  banner: '',
-  distribution_plan: '',
-  artist_address: '',
-  artist_signature: '',
+  created_at: "",
+  updated_at: "",
+  name: "Test Collection",
+  artist: "",
+  description: "",
+  website: "",
+  licence: "",
+  base_uri: "",
+  library: "",
+  dependency_script: "",
+  image: "",
+  banner: "",
+  distribution_plan: "",
+  artist_address: "",
+  artist_signature: "",
   max_purchases: 0,
   total_supply: 0,
   final_supply_after_mint: 0,
@@ -31,23 +34,25 @@ const collection: NextGenCollection = {
   allowlist_end: 0,
   public_start: 0,
   public_end: 0,
-  tokens: [],
+  merkle_root: null,
+  opensea_link: null,
 };
 
 const baseLog: NextGenLog = {
-  created_at: '',
-  id: 1,
-  transaction: '0xabc',
+  created_at: "",
+  id: "1",
+  token_id: 20000000005,
+  transaction: "0xabc",
   block: 0,
   block_timestamp: 1000,
-  heading: '',
-  log: 'Minted Test Collection #5 to 0x1',
+  heading: "",
+  log: "Minted Test Collection #5 to 0x1",
   collection_id: 2,
-  source: '',
-  from_address: '0x0',
-  to_address: '0x1',
-  from_display: '',
-  to_display: 'Alice',
+  source: "",
+  from_address: "0x0",
+  to_address: "0x1",
+  from_display: "",
+  to_display: "Alice",
   value: 0,
   royalties: 0,
   gas_gwei: 0,
@@ -58,20 +63,28 @@ const baseLog: NextGenLog = {
 
 function renderRow(disable = false) {
   return render(
-    <NextGenCollectionProvenanceRow collection={collection} log={baseLog} disable_link={disable} />
+    <NextGenCollectionProvenanceRow
+      collection={collection}
+      log={baseLog}
+      disable_link={disable}
+    />
   );
 }
 
-describe('NextGenCollectionProvenanceRow', () => {
-  it('renders token link when not disabled', () => {
+describe("NextGenCollectionProvenanceRow", () => {
+  it("renders token link when not disabled", () => {
     renderRow();
     const tokenId = collection.id * 10000000000 + 5;
-    expect(screen.getByRole('link', { name: /Test Collection #5/ })).toHaveAttribute('href', `/nextgen/token/${tokenId}`);
+    expect(
+      screen.getByRole("link", { name: /Test Collection #5/ })
+    ).toHaveAttribute("href", `/nextgen/token/${tokenId}`);
   });
 
-  it('hides link when disable_link', () => {
+  it("hides link when disable_link", () => {
     renderRow(true);
-    expect(screen.queryByRole('link', { name: /Test Collection #5/ })).toBeNull();
+    expect(
+      screen.queryByRole("link", { name: /Test Collection #5/ })
+    ).toBeNull();
     expect(screen.getByText(/Minted/)).toBeInTheDocument();
   });
 });

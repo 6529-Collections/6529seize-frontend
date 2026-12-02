@@ -14,9 +14,9 @@ import {
 } from "@/components/nextGen/nextgen_contracts";
 import type {
   CollectionWithMerkle,
-  ProofResponse,
   TokensPerAddress,
 } from "@/components/nextGen/nextgen_entities";
+import type { ApiNextgenBurnProofResponse } from "@/generated/models/ApiNextgenBurnProofResponse";
 import { Status } from "@/components/nextGen/nextgen_entities";
 import {
   getStatusFromDates,
@@ -90,14 +90,15 @@ export default function NextGenMintBurnWidget(props: Readonly<Props>) {
   const [tokensOwnedForBurnAddress, setTokensOwnedForBurnAddress] = useState<
     OwnerNft[]
   >([]);
+  const { min_token_index: minTokenIndex, max_token_index: maxTokenIndex } =
+    props.collection_merkle;
 
   function filterTokensOwnedForBurnAddress(r: OwnerNft[]) {
-    if (props.collection_merkle.max_token_index > 0) {
+    if (maxTokenIndex !== null && maxTokenIndex > 0) {
       r = r.filter((t) => {
         const tokenIdNum = Number(t.tokenId);
         return (
-          tokenIdNum >= props.collection_merkle.min_token_index &&
-          tokenIdNum <= props.collection_merkle.max_token_index
+          tokenIdNum >= (minTokenIndex ?? 0) && tokenIdNum <= maxTokenIndex
         );
       });
     }
@@ -163,8 +164,8 @@ export default function NextGenMintBurnWidget(props: Readonly<Props>) {
       const url = apiUrl(
         `/api/nextgen/burn_proofs/${props.collection_merkle.merkle_root}/${tokenId}`
       );
-      fetchUrl<ProofResponse>(url, { signal: controller.signal })
-        .then((response: ProofResponse) => {
+      fetchUrl<ApiNextgenBurnProofResponse>(url, { signal: controller.signal })
+        .then((response) => {
           if (controller.signal.aborted) {
             return;
           }
@@ -253,7 +254,9 @@ export default function NextGenMintBurnWidget(props: Readonly<Props>) {
           props.collection_merkle.burn_collection_id,
           tokenId,
           props.collection_merkle.collection_id,
-          burnProofResponse ? burnProofResponse.info : "",
+          burnProofResponse && "info" in burnProofResponse
+            ? burnProofResponse.info
+            : "",
           burnProofResponse && alStatus == Status.LIVE
             ? burnProofResponse.proof
             : [],
@@ -327,12 +330,11 @@ export default function NextGenMintBurnWidget(props: Readonly<Props>) {
                 </dd>
               </div>
             )}
-            {props.collection_merkle.max_token_index > 0 && (
+            {maxTokenIndex !== null && maxTokenIndex > 0 && (
               <div className="tw-grid tw-gap-1 sm:tw-grid-cols-[8rem_minmax(0,1fr)]">
                 <dt className="tw-text-sm tw-text-iron-400">Tokens</dt>
                 <dd className="tw-m-0 tw-text-sm tw-text-white">
-                  #{props.collection_merkle.min_token_index} – #
-                  {props.collection_merkle.max_token_index}
+                  #{minTokenIndex} – #{maxTokenIndex}
                 </dd>
               </div>
             )}

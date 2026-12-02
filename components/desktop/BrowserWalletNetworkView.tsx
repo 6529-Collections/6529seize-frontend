@@ -1,0 +1,410 @@
+"use client";
+
+import { type ReactNode, useEffect, useRef, useState } from "react";
+import { formatFake6529 } from "@/components/chain-identity/chainAmount";
+import type { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { formatDate, formatDecimalString, formatList } from "@/i18n/format";
+import "@/i18n/namespaces/browser-wallet-network";
+import { t, tRich } from "@/i18n/messages";
+import type { NetworkSignature } from "@/lib/desktop/wallet-network/check";
+import {
+  hasNameableIds,
+  isWaveTarget,
+  useNetworkNames,
+  type FeeCurrencyState,
+  type NetworkNames,
+} from "./useNetworkNames";
+
+type Locale = ReturnType<typeof useBrowserLocale>;
+
+interface Detail {
+  readonly label: string;
+  readonly value: string;
+}
+
+const DATE_TIME: Intl.DateTimeFormatOptions = {
+  dateStyle: "medium",
+  timeStyle: "short",
+};
+
+/** A 32-byte id in the short form the sentence uses; details show it whole. */
+const shortId = (value: string): string =>
+  /^0x[0-9a-f]{64}$/.test(value)
+    ? `${value.slice(0, 6)}…${value.slice(-4)}`
+    : value;
+
+/**
+ * What the signature can cost: nothing for an identity document; the fee
+ * for a change; and for a session-key grant, the fee plus the key's budget.
+ */
+function safetyKey(network: NetworkSignature) {
+  if (network.maxFee === null) return "browserConnector.wallet.safety";
+  return network.grant === null
+    ? "browserConnector.network.safety"
+    : "browserConnector.network.safetyGrant";
+}
+
+/** Whether (and how) each change can be changed afterwards (chain rules). */
+const RATING_AFTER = "browserConnector.network.after.RatingSet";
+const AFTER_KEYS = {
+  VoteSet: "browserConnector.network.after.VoteSet",
+  "RatingSet.rep": RATING_AFTER,
+  "RatingSet.nic": RATING_AFTER,
+  "RatingSet.waveRep": RATING_AFTER,
+  "RatingSet.waveRepNoCategory": RATING_AFTER,
+  PollBallotSet: "browserConnector.network.after.PollBallotSet",
+  HandleClaim: "browserConnector.network.after.HandleClaim",
+  "HandleClaim.first": "browserConnector.network.after.HandleClaimFirst",
+} as const;
+
+const afterKey = (network: NetworkSignature) =>
+  Object.hasOwn(AFTER_KEYS, network.title)
+    ? AFTER_KEYS[network.title as keyof typeof AFTER_KEYS]
+    : null;
+
+/** Operation codes a session key's grant may list, and their names. */
+const GRANT_OP_KEYS = {
+  258: "browserConnector.network.grantOp.identity",
+  1542: "browserConnector.network.grantOp.vote",
+  1544: "browserConnector.network.grantOp.poll",
+  1793: "browserConnector.network.grantOp.rating",
+} as const;
+
+function grantOpNames(locale: Locale, ops: readonly number[]): string {
+  return formatList(
+    locale,
+    ops.map((op) =>
+      op in GRANT_OP_KEYS
+        ? t(locale, GRANT_OP_KEYS[op as keyof typeof GRANT_OP_KEYS])
+        : String(op)
+    )
+  );
+}
+
+/** The sentence's values, with ids shortened and numbers localized. */
+function sentenceValues(
+  locale: Locale,
+  summary: Readonly<Record<string, string>>
+): Record<string, string> {
+  const values: Record<string, string> = {};
+  for (const [key, value] of Object.entries(summary)) {
+    if (key === "value" || key === "amount" || key === "version") {
+      values[key] = formatDecimalString(locale, value);
+    } else if (key === "options") {
+      values[key] = formatList(locale, value.split(", "));
+    } else {
+      values[key] = shortId(value);
+    }
+  }
+  return values;
+}
+
+/** The sentence that says what the signature does. */
+export const networkTitle = (
+  locale: Locale,
+  network: NetworkSignature
+): string =>
+  t(
+    locale,
+    `browserConnector.network.title.${network.title}`,
+    sentenceValues(locale, network.summary)
+  );
+
+/** A name from 6529 Network data, isolated from the text around it. */
+const nameNode = (name: string) => <bdi key="name">{name}</bdi>;
+
+type NameKey =
+  | "browserConnector.network.names.identity"
+  | "browserConnector.network.names.target"
+  | "browserConnector.network.names.wave"
+  | "browserConnector.network.names.decision";
+
+/** Names from 6529 Network data, each saying what it names. */
+function nameLines(
+  locale: Locale,
+  network: NetworkSignature,
+  names: NetworkNames
+): { readonly key: string; readonly node: ReactNode }[] {
+  const lines: { readonly key: string; readonly node: ReactNode }[] = [];
+  const add = (key: NameKey, name: string | null) => {
+    if (name !== null) {
+      lines.push({ key, node: tRich(locale, key, { name: nameNode(name) }) });
+    }
+  };
+  add("browserConnector.network.names.identity", names.identity);
+  add(
+    isWaveTarget(network)
+      ? "browserConnector.network.names.wave"
+      : "browserConnector.network.names.target",
+    names.target
+  );
+  if (names.entry !== null) {
+    const number = formatDecimalString(locale, names.entry.number);
+    lines.push({
+      key: "entry",
+      node:
+        names.entry.author === null
+          ? t(locale, "browserConnector.network.names.entry", { number })
+          : tRich(locale, "browserConnector.network.names.entryBy", {
+              number,
+              author: nameNode(names.entry.author),
+            }),
+    });
+  }
+  add("browserConnector.network.names.decision", names.decisionWave);
+  return lines;
+}
+
+/** What the page says about the fee token, by state ("same" says nothing). */
+function FeeCurrencyNotice({
+  locale,
+  state,
+  onRetry,
+}: {
+  readonly locale: Locale;
+  readonly state: FeeCurrencyState;
+  readonly onRetry: () => void;
+}) {
+  if (state === "checking") {
+    return (
+      <p role="status" className="tw-m-0 tw-text-sm tw-text-iron-300">
+        {t(locale, "browserConnector.network.feeCurrencyChecking")}
+      </p>
+    );
+  }
+  if (state === "same") return null;
+  return (
+    <div
+      role="alert"
+      className="tw-border-red-500 tw-text-red-100 tw-flex tw-flex-col tw-gap-3 tw-rounded-lg tw-border tw-border-solid tw-p-3"
+    >
+      <p className="tw-m-0">
+        {t(
+          locale,
+          state === "other"
+            ? "browserConnector.network.feeCurrencyOther"
+            : "browserConnector.network.feeCurrencyUnavailable"
+        )}
+      </p>
+      {state === "unavailable" && (
+        <button
+          type="button"
+          onClick={onRetry}
+          className="tw-border-red-400 tw-text-red-100 tw-min-h-11 tw-self-start tw-rounded-lg tw-border tw-border-solid tw-bg-transparent tw-px-4 tw-py-2 tw-text-sm tw-font-semibold focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-400"
+        >
+          {t(locale, "browserConnector.network.feeCurrencyRetry")}
+        </button>
+      )}
+    </div>
+  );
+}
+
+/** How long "Copied" or the copy failure stays on screen. */
+const COPY_STATUS_MS = 4_000;
+/** The pause between clearing the copy status and the new one. */
+const ANNOUNCE_DELAY_MS = 100;
+
+/** The full session key, wrapped, with a control to copy it. */
+function GrantKey({
+  locale,
+  value,
+}: {
+  readonly locale: Locale;
+  readonly value: string;
+}) {
+  const [status, setStatus] = useState<"idle" | "copied" | "failed">("idle");
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(
+    () => () => {
+      if (timer.current !== null) clearTimeout(timer.current);
+    },
+    []
+  );
+  const show = (next: "copied" | "failed") => {
+    setStatus(next);
+    if (timer.current !== null) clearTimeout(timer.current);
+    // Back to quiet after a while, so the next copy is announced again.
+    timer.current = setTimeout(() => setStatus("idle"), COPY_STATUS_MS);
+  };
+  // Cleared first and set a moment later, so the live region changes (and
+  // is announced) even when the same result comes twice.
+  const later = (next: "copied" | "failed") => {
+    if (timer.current !== null) clearTimeout(timer.current);
+    timer.current = setTimeout(() => show(next), ANNOUNCE_DELAY_MS);
+  };
+  const copy = () => {
+    setStatus("idle");
+    if (!("clipboard" in navigator)) {
+      // No clipboard here (an older browser or an insecure page): the key
+      // stays selectable.
+      later("failed");
+      return;
+    }
+    navigator.clipboard
+      .writeText(value)
+      .then(() => later("copied"))
+      .catch(() => later("failed"));
+  };
+  return (
+    <div className="tw-flex tw-min-w-0 tw-flex-col tw-gap-2">
+      <span className="tw-text-sm tw-text-amber-200">
+        {t(locale, "browserConnector.network.grantKey")}
+      </span>
+      <code className="tw-block tw-break-all tw-font-mono tw-text-sm tw-text-amber-50">
+        {value}
+      </code>
+      <div className="tw-flex tw-flex-wrap tw-items-center tw-gap-3">
+        <button
+          type="button"
+          onClick={copy}
+          className="tw-min-h-11 tw-rounded-lg tw-border tw-border-solid tw-border-amber-400 tw-bg-transparent tw-px-4 tw-py-2 tw-text-sm tw-font-semibold tw-text-amber-100 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-400"
+        >
+          {t(locale, "browserConnector.network.copyKey")}
+        </button>
+        <output aria-live="polite" className="tw-text-sm tw-text-amber-100">
+          {status === "copied" && t(locale, "browserConnector.network.copied")}
+          {status === "failed" &&
+            t(locale, "browserConnector.network.copyFailed")}
+        </output>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * A 6529 Network change for the browser page: what it does in one sentence,
+ * names for its ids from 6529 Network data, whether it can be changed later,
+ * the identity, the most fee it allows and how long the signature can be
+ * used, a notice for a session-key grant, and every signed field.
+ */
+export default function BrowserWalletNetworkView({
+  locale,
+  network,
+  details,
+  feeCurrency,
+  onRetryFeeCurrency,
+}: {
+  readonly locale: Locale;
+  readonly network: NetworkSignature;
+  readonly details: readonly Detail[];
+  /** Whether the network's fee token is confirmed as $fake6529. */
+  readonly feeCurrency: FeeCurrencyState;
+  readonly onRetryFeeCurrency: () => void;
+}) {
+  const { grant } = network;
+  const lookup = useNetworkNames(network);
+  const names = nameLines(locale, network, lookup.names);
+  const showNames = hasNameableIds(network);
+  const after = afterKey(network);
+  return (
+    <>
+      <p className="tw-m-0 tw-text-lg tw-font-semibold [overflow-wrap:anywhere]">
+        {networkTitle(locale, network)}
+      </p>
+      {showNames && (
+        <div
+          className="tw-min-h-32 tw-rounded-lg tw-bg-iron-900 tw-p-3 tw-text-sm"
+          aria-busy={!lookup.settled}
+        >
+          <p className="tw-m-0 tw-text-iron-400">
+            {t(locale, "browserConnector.network.names.heading")}
+          </p>
+          {names.length === 0 && (
+            <p className="tw-m-0 tw-mt-2 tw-text-iron-300">
+              {t(
+                locale,
+                lookup.settled
+                  ? "browserConnector.network.names.none"
+                  : "browserConnector.network.names.loading"
+              )}
+            </p>
+          )}
+          <ul className="tw-m-0 tw-mt-2 tw-flex tw-list-none tw-flex-col tw-gap-1 tw-p-0 tw-text-iron-100 [overflow-wrap:anywhere]">
+            {names.map((line) => (
+              <li key={line.key}>{line.node}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {after !== null && (
+        <p className="tw-m-0 tw-text-iron-200">{t(locale, after)}</p>
+      )}
+      <dl className="tw-m-0 tw-flex tw-flex-col tw-gap-2 tw-text-sm">
+        <div>
+          <dt className="tw-text-iron-400">
+            {t(locale, "browserConnector.network.identity")}
+          </dt>
+          <dd className="tw-m-0 tw-break-all tw-font-mono tw-text-iron-100">
+            {network.principal ??
+              t(locale, "browserConnector.network.newIdentity")}
+          </dd>
+        </div>
+        {network.maxFee !== null && (
+          <div>
+            <dt className="tw-text-iron-400">
+              {t(locale, "browserConnector.network.fee")}
+            </dt>
+            <dd className="tw-m-0 tw-text-iron-100">
+              {t(locale, "browserConnector.network.feeValue", {
+                fee: formatFake6529(locale, network.maxFee, true),
+              })}
+            </dd>
+            <dd className="tw-m-0 tw-mt-1 tw-text-iron-300">
+              {t(locale, "browserConnector.network.feeToken")}
+            </dd>
+          </div>
+        )}
+        {network.expiresAtMs !== null && (
+          <div>
+            <dt className="tw-text-iron-400">
+              {t(locale, "browserConnector.network.validUntil")}
+            </dt>
+            <dd className="tw-m-0 tw-text-iron-100">
+              {formatDate(locale, Number(network.expiresAtMs), DATE_TIME)}
+            </dd>
+          </div>
+        )}
+      </dl>
+      {grant !== null && (
+        <div className="tw-flex tw-min-w-0 tw-flex-col tw-gap-3 tw-rounded-lg tw-border tw-border-solid tw-border-amber-500 tw-p-3 tw-text-amber-100">
+          <p className="tw-m-0">
+            {t(locale, "browserConnector.network.grant", {
+              ops: grantOpNames(locale, grant.ops),
+              date: formatDate(locale, Number(grant.expiresAtMs), DATE_TIME),
+              budget: formatFake6529(locale, grant.feeBudget, true),
+            })}
+          </p>
+          <p className="tw-m-0">
+            {t(locale, "browserConnector.network.grantOff")}
+          </p>
+          <GrantKey locale={locale} value={network.summary["key"] ?? ""} />
+        </div>
+      )}
+      <FeeCurrencyNotice
+        locale={locale}
+        state={network.maxFee === null ? "same" : feeCurrency}
+        onRetry={onRetryFeeCurrency}
+      />
+      <details className="tw-rounded-lg tw-bg-iron-900 tw-p-3">
+        <summary className="tw-cursor-pointer tw-font-semibold focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400">
+          {t(locale, "browserConnector.wallet.details")}
+        </summary>
+        <dl className="tw-m-0 tw-mt-3 tw-flex tw-flex-col tw-gap-2 tw-text-sm">
+          {details.map((detail) => (
+            <div key={detail.label}>
+              <dt className="tw-break-all tw-font-mono tw-text-iron-400">
+                {detail.label}
+              </dt>
+              <dd className="tw-m-0 tw-break-all tw-font-mono tw-text-iron-100">
+                {detail.value}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      </details>
+      <p className="tw-m-0 tw-text-sm tw-text-iron-300">
+        {t(locale, safetyKey(network))}
+      </p>
+    </>
+  );
+}

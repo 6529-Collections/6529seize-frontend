@@ -1,7 +1,7 @@
 "use client";
 
 import { useTitle } from "@/contexts/TitleContext";
-import type { Royalty } from "@/entities/IRoyalty";
+import type { ApiCollectionRoyaltyRow } from "@/generated/models/ApiCollectionRoyaltyRow";
 import { capitalizeEveryWord, displayDecimal } from "@/helpers/Helpers";
 import { TOOLTIP_STYLES } from "@/helpers/tooltip.helpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
@@ -75,6 +75,11 @@ function TableHeaderInfoTooltip({
   );
 }
 
+type DisplayRoyaltyRow = ApiCollectionRoyaltyRow & {
+  artist_split: number;
+  artist_take: number;
+};
+
 export default function RoyaltiesComponent() {
   const locale = useBrowserLocale();
   const router = useRouter();
@@ -98,7 +103,7 @@ export default function RoyaltiesComponent() {
     }
   }, [searchParams]);
 
-  const [royalties, setRoyalties] = useState<Royalty[]>([]);
+  const [royalties, setRoyalties] = useState<DisplayRoyaltyRow[]>([]);
   const [sumVolume, setSumVolume] = useState(0);
   const [sumProceeds, setSumProceeds] = useState(0);
   const [sumArtistTake, setSumArtistTake] = useState(0);
@@ -134,21 +139,29 @@ export default function RoyaltiesComponent() {
     setFetching(true);
     setFetchError(false);
     try {
-      const res = await fetchUrl<Royalty[]>(getUrlWithParams(), { signal });
+      const res = await fetchUrl<ApiCollectionRoyaltyRow[]>(
+        getUrlWithParams(),
+        {
+          signal,
+        }
+      );
       if (signal.aborted) {
         return;
       }
-      res.forEach((r) => {
-        r.volume = Math.round(r.volume * 100000) / 100000;
-        r.proceeds = Math.round(r.proceeds * 100000) / 100000;
-        r.artist_split = Math.round(r.artist_split * 100000) / 100000;
-        r.artist_take = Math.round(r.artist_take * 100000) / 100000;
-      });
-      setRoyalties(res);
-      setSumVolume(res.reduce((prev, current) => prev + current.volume, 0));
-      setSumProceeds(res.reduce((prev, current) => prev + current.proceeds, 0));
+      const rows = res.map((row) => ({
+        ...row,
+        volume: Math.round(row.volume * 100000) / 100000,
+        proceeds: Math.round(row.proceeds * 100000) / 100000,
+        artist_split: Math.round((row.artist_split ?? 0) * 100000) / 100000,
+        artist_take: Math.round((row.artist_take ?? 0) * 100000) / 100000,
+      }));
+      setRoyalties(rows);
+      setSumVolume(rows.reduce((prev, current) => prev + current.volume, 0));
+      setSumProceeds(
+        rows.reduce((prev, current) => prev + current.proceeds, 0)
+      );
       setSumArtistTake(
-        res.reduce((prev, current) => prev + current.artist_take, 0)
+        rows.reduce((prev, current) => prev + current.artist_take, 0)
       );
     } catch (error) {
       if (signal.aborted) {
@@ -350,8 +363,8 @@ export default function RoyaltiesComponent() {
                             : "the-memes"
                         }
                         token_id={r.token_id}
-                        name={r.name}
-                        thumbnail={r.thumbnail}
+                        name={r.name ?? ""}
+                        thumbnail={r.thumbnail ?? ""}
                         note={
                           collectionFocus ===
                             GasRoyaltiesCollectionFocus.MEMES &&
