@@ -85,6 +85,29 @@ describe("desktopBrowserWallet: 6529 Network capability", () => {
     expect(desktopWalletAcceptsContext()).toBe(false);
   });
 
+  it("lets only the latest lookup set the flags", async () => {
+    await getDesktopWalletMethods();
+    expect(desktopWalletSignsNetwork()).toBe(true);
+    // An older lookup waits on the shell...
+    let answer: (value: unknown) => void = () => undefined;
+    bridge.capabilities.mockReturnValueOnce(
+      new Promise((resolve) => {
+        answer = resolve;
+      })
+    );
+    const older = getDesktopWalletMethods();
+    await Promise.resolve();
+    // ...while a newer one finds forwarding unavailable and clears them.
+    api.getInfo.mockResolvedValue({ supportsWalletForwarding: false });
+    await getDesktopWalletMethods();
+    expect(desktopWalletSignsNetwork()).toBe(false);
+    // The older one answers late, with capabilities that would sign: ignored.
+    answer(capabilities(walletNetworkHash(NETWORK_VECTOR_ID)));
+    await older;
+    expect(desktopWalletSignsNetwork()).toBe(false);
+    expect(desktopWalletAcceptsContext()).toBe(false);
+  });
+
   it("clears it where forwarding is not available", async () => {
     await getDesktopWalletMethods();
     expect(desktopWalletSignsNetwork()).toBe(true);

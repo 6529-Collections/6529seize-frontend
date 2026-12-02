@@ -455,7 +455,22 @@ export default function BrowserWalletRequestPanel({
     verified.kind === "refused" || verified.kind === "ready"
       ? verified.fragment
       : null;
-  const expired = useExpired(fragment?.envelope.expiresAt ?? null);
+  // A 6529 Network change can stop being valid before its envelope does:
+  // the request ends at the earlier of the two.
+  const operationExpiresAt =
+    verified.kind === "ready" &&
+    verified.description.kind === "network" &&
+    verified.description.network.expiresAtMs !== null
+      ? Number(verified.description.network.expiresAtMs)
+      : null;
+  const requestExpiresAt =
+    fragment === null
+      ? null
+      : Math.min(
+          fragment.envelope.expiresAt,
+          operationExpiresAt ?? fragment.envelope.expiresAt
+        );
+  const expired = useExpired(requestExpiresAt);
 
   // The page answers at most once. Each sign attempt has an id; declining
   // (or any answer) ends the request, so a wallet that resolves afterwards
@@ -499,8 +514,10 @@ export default function BrowserWalletRequestPanel({
     ) {
       return;
     }
-    // Never open a wallet prompt for a request that has already run out.
-    if (envelope.expiresAt <= Date.now()) {
+    // Never open a wallet prompt for a request (or 6529 Network change)
+    // that has already run out.
+    const endsAt = requestExpiresAt ?? envelope.expiresAt;
+    if (endsAt <= Date.now()) {
       setStep({ kind: "idle" });
       return;
     }
@@ -521,7 +538,7 @@ export default function BrowserWalletRequestPanel({
       // one answer per id and checks a later one as a late transaction.
       if (!isTransaction && !stillCurrent()) return;
       // A signature that ran out while the wallet waited is refused by the app.
-      if (!isTransaction && envelope.expiresAt <= Date.now()) {
+      if (!isTransaction && endsAt <= Date.now()) {
         setStep({ kind: "idle" });
         return;
       }
@@ -706,7 +723,15 @@ export default function BrowserWalletRequestPanel({
           <button
             type="button"
             className={SECONDARY_BUTTON_CLASS}
-            onClick={() => decline(networkBlocked ? "refused" : "rejected")}
+            onClick={() =>
+              decline(
+                // Refused once the fee token is known to be wrong or cannot
+                // be checked; a plain decline while it is still checking.
+                networkBlocked && feeCurrency.state !== "checking"
+                  ? "refused"
+                  : "rejected"
+              )
+            }
           >
             {t(locale, "browserConnector.wallet.decline")}
           </button>

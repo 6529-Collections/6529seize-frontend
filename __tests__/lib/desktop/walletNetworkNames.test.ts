@@ -1,5 +1,6 @@
 import { setTestPublicEnv } from "@/__tests__/helpers/testPublicEnv";
 import {
+  readFeeCurrency,
   readIdentityName,
   readWaveName,
 } from "@/lib/desktop/wallet-network/names";
@@ -67,5 +68,33 @@ describe("6529 Network names for the browser wallet page", () => {
     await expect(
       readWaveName(WAVE, new AbortController().signal)
     ).resolves.toBeNull();
+  });
+
+  it("gives up on the fee token after the timeout", async () => {
+    jest.useFakeTimers();
+    try {
+      globalThis.fetch = jest.fn(
+        (_input: RequestInfo | URL, init?: RequestInit) =>
+          new Promise((_resolve, reject) => {
+            init?.signal?.addEventListener("abort", () =>
+              reject(new DOMException("aborted", "AbortError"))
+            );
+          })
+      ) as unknown as typeof fetch;
+      const pending = readFeeCurrency(new AbortController().signal);
+      await jest.advanceTimersByTimeAsync(15_000);
+      await expect(pending).resolves.toBeNull();
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it("has no fee token to read without a gateway", async () => {
+    setTestPublicEnv({});
+    const fetchMock = answer({});
+    await expect(
+      readFeeCurrency(new AbortController().signal)
+    ).resolves.toBeNull();
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 });

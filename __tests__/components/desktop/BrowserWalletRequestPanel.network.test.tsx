@@ -454,6 +454,96 @@ describe("BrowserWalletRequestPanel: 6529 Network", () => {
     );
   });
 
+  it("declines plainly while the fee token is still being checked", async () => {
+    let answerOps: (value: unknown) => void = () => undefined;
+    let failOps = true;
+    globalThis.fetch = jest.fn(async (input: RequestInfo | URL) => {
+      const path = new URL(String(input), "http://localhost").pathname;
+      if (path === "/v1/ops") {
+        if (failOps) return { ok: false, json: async () => ({}) };
+        return new Promise((resolve) => {
+          answerOps = resolve;
+        });
+      }
+      return { ok: true, json: async () => ({ signer: shell.address }) };
+    }) as unknown as typeof fetch;
+    render(
+      <BrowserWalletRequestPanel hash={await fragmentFor("handle-claim")} />
+    );
+    const retry = await screen.findByRole("button", { name: "Check again" });
+    failOps = false;
+    await userEvent.click(retry);
+    expect(
+      await screen.findByText(
+        "Checking which token the 6529 Network charges fees in…"
+      )
+    ).toBeInTheDocument();
+    // Declining while it checks is a plain decline, not a refusal.
+    await userEvent.click(screen.getByRole("button", { name: "Decline" }));
+    await waitFor(() => expect(assign).toHaveBeenCalledTimes(1));
+    const data = new URL(assign.mock.calls[0]?.[0] as string).searchParams.get(
+      "data"
+    );
+    expect(JSON.parse(data ?? "{}")).toMatchObject({
+      ok: false,
+      code: "rejected",
+    });
+    answerOps({ ok: true, json: async () => FEE_TOKEN_ANSWER });
+  });
+
+  it("offers nothing to sign without a gateway to check the fee token", async () => {
+    setTestPublicEnv({ NEXT_PUBLIC_CHAIN_NETWORK_ID: NETWORK_VECTOR_ID });
+    render(
+      <BrowserWalletRequestPanel hash={await fragmentFor("handle-claim")} />
+    );
+    expect(
+      await screen.findByText(/couldn't check which token the 6529 Network/)
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Sign in wallet" })
+    ).toBeDisabled();
+  });
+
+  it("keeps an identity-details document signable when the check fails", async () => {
+    globalThis.fetch = jest.fn(async (input: RequestInfo | URL) => {
+      const path = new URL(String(input), "http://localhost").pathname;
+      return path === "/browser-connector/signer"
+        ? { ok: true, json: async () => ({ signer: shell.address }) }
+        : { ok: false, json: async () => ({}) };
+    }) as unknown as typeof fetch;
+    render(
+      <BrowserWalletRequestPanel hash={await fragmentFor("profile-document")} />
+    );
+    // A document has no network fee, so the fee token does not matter.
+    expect(
+      await screen.findByText("Sign version 4 of your identity details.")
+    ).toBeInTheDocument();
+    await waitFor(() =>
+      expect(
+        screen.getByRole("button", { name: "Sign in wallet" })
+      ).not.toBeDisabled()
+    );
+    expect(
+      screen.queryByText(/couldn't check which token/)
+    ).not.toBeInTheDocument();
+  });
+
+  it("opens no wallet once the 6529 Network change has run out", async () => {
+    // The change ends a minute from now, well before its 5-minute envelope.
+    const clock = jest
+      .spyOn(Date, "now")
+      .mockReturnValue(1_800_003_600_000 - 60_000);
+    render(
+      <BrowserWalletRequestPanel hash={await fragmentFor("handle-claim")} />
+    );
+    const sign = await screen.findByRole("button", { name: "Sign in wallet" });
+    await waitFor(() => expect(sign).not.toBeDisabled());
+    clock.mockReturnValue(1_800_003_600_000 + 1);
+    await userEvent.click(sign);
+    expect(signTypedDataAsync).not.toHaveBeenCalled();
+    expect(assign).not.toHaveBeenCalled();
+  });
+
   it("says what a first handle claim means later, not an old handle", async () => {
     render(
       <BrowserWalletRequestPanel

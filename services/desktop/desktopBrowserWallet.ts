@@ -112,6 +112,8 @@ let sendsTransactions = false;
 let signsSafeTx = false;
 /** Whether the shell signs 6529 Network changes with this website's table. */
 let signsNetwork = false;
+/** Counts capability lookups, so only the latest one sets the flags. */
+let capabilityLookups = 0;
 let stopLateTransactions: (() => void) | null = null;
 /** The chain of the open transaction request, for its explorer link. */
 let ownerChainId = 1;
@@ -307,24 +309,31 @@ export async function getDesktopWalletMethods(): Promise<
 > {
   // Every flag keeps its last confirmed value until this lookup ends, so a
   // request made mid-refresh is handled as before; they are cleared where
-  // forwarding turns out to be unavailable.
+  // forwarding turns out to be unavailable. Only the latest lookup writes
+  // them: an older one that answers late changes nothing.
+  capabilityLookups += 1;
+  const lookup = capabilityLookups;
+  const latest = () => lookup === capabilityLookups;
+  const clear = () => (latest() ? clearCapabilities() : []);
   const api = getDesktopShellApi();
   const bridge = getDesktopWallet();
-  if (!api || !bridge) return clearCapabilities();
+  if (!api || !bridge) return clear();
   try {
     const info = await api.getInfo();
-    if (info.supportsWalletForwarding !== true) return clearCapabilities();
+    if (info.supportsWalletForwarding !== true) return clear();
     const capabilities = await bridge.capabilities();
     // The network table loads on demand; if it cannot, only 6529 Network
     // signatures continue in the browser.
     const network = await signsNetworkWith(capabilities).catch(() => false);
-    acceptsContext = walletBridgeAcceptsContext(capabilities);
-    sendsTransactions = walletBridgeSendsTransactions(capabilities);
-    signsSafeTx = walletBridgeSignsSafeTx(capabilities);
-    signsNetwork = network;
+    if (latest()) {
+      acceptsContext = walletBridgeAcceptsContext(capabilities);
+      sendsTransactions = walletBridgeSendsTransactions(capabilities);
+      signsSafeTx = walletBridgeSignsSafeTx(capabilities);
+      signsNetwork = network;
+    }
     return parseWalletBridgeCapabilities(capabilities);
   } catch {
-    return clearCapabilities();
+    return clear();
   }
 }
 
