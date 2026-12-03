@@ -3,6 +3,8 @@ import path from "node:path";
 import { setTestPublicEnv } from "@/__tests__/helpers/testPublicEnv";
 import {
   buildNetworkVectors,
+  hexTextSettleLane,
+  NETWORK_SETTLE_LANE_VECTORS,
   NETWORK_VECTOR_ID,
   NETWORK_VECTOR_NOW,
   NETWORK_VECTOR_WALLET,
@@ -12,6 +14,10 @@ import { sessionOpsFor } from "@/lib/chain-identity/session";
 import { pinnedTypes } from "@/lib/chain-identity/typedDataTypes";
 import { parseWalletRequest } from "@/lib/desktop/wallet-forwarding";
 import { walletBridgeSignsNetwork } from "@/lib/desktop/wallet-network/capability";
+import {
+  NETWORK_SETTLE_LANES,
+  networkSettleLane,
+} from "@/lib/desktop/wallet-network/rules";
 import {
   canonicalNetworkJson,
   NETWORK_GRANT_OPS,
@@ -117,6 +123,7 @@ describe("6529 Network vectors", () => {
       networkId: NETWORK_VECTOR_ID,
       now: NETWORK_VECTOR_NOW,
       vectors,
+      settleLanes: NETWORK_SETTLE_LANE_VECTORS,
     };
     expect(readFixture(VECTORS_FIXTURE, shared)).toEqual(
       JSON.parse(JSON.stringify(shared))
@@ -209,6 +216,49 @@ describe("6529 Network signatures", () => {
     });
   });
 
+  it("describes a settle: the decision, its result, the entries and the fee, for no identity", () => {
+    const described = describeVector(vector("settlement-request"));
+    if (!described.ok || described.value.kind !== "network") {
+      throw new Error("not a network signature");
+    }
+    const { network, details } = described.value;
+    expect(network).toEqual({
+      operation: "SettlementRequest",
+      title: "SettlementRequest",
+      summary: {
+        decision: `0x${"db".repeat(32)}`,
+        result: "3",
+        entries: "27",
+      },
+      principal: null,
+      maxFee: 2_250_000_000_000_000n,
+      expiresAtMs: 1_800_000_600_000n,
+      grant: null,
+    });
+    expect(details).toEqual(
+      expect.arrayContaining([
+        { label: "header.nonceLane", value: "4" },
+        { label: "body.occurrence", value: "2" },
+        { label: "body.maxEntries", value: "27" },
+      ])
+    );
+  });
+
+  it("refuses a settle on any lane but its decision's, before the wallet is asked", () => {
+    const settle = vector("settlement-request");
+    const payload = JSON.parse(settle.params[1]) as {
+      message: { header: Record<string, unknown> };
+    };
+    for (let lane = 0; lane <= 15; lane += 1) {
+      payload.message.header["nonceLane"] = lane;
+      const described = describeVector({
+        ...settle,
+        params: [settle.params[0], JSON.stringify(payload)],
+      });
+      expect(described.ok).toBe(lane === 4);
+    }
+  });
+
   it("refuses a drip message with content attached", () => {
     const drip = vector("fee-drip");
     const parsed = parseWalletRequest(
@@ -226,6 +276,34 @@ describe("6529 Network signatures", () => {
       ok: false,
       refusal: "context-mismatch",
     });
+  });
+});
+
+describe("the settle nonce lane", () => {
+  it.each(NETWORK_SETTLE_LANE_VECTORS.map((row) => [row.decisionId, row]))(
+    "%s settles on its pinned lane",
+    (_id, row) => {
+      expect(networkSettleLane(row.decisionId)).toBe(row.lane);
+      // Upper-case hex is the same bytes, so the same lane.
+      expect(
+        networkSettleLane(`0x${row.decisionId.slice(2).toUpperCase()}`)
+      ).toBe(row.lane);
+    }
+  );
+
+  it("hashes the id's bytes: the rows catch a client that hashes its text", () => {
+    const rows = NETWORK_SETTLE_LANE_VECTORS;
+    for (const row of rows) {
+      expect(hexTextSettleLane(row.decisionId)).toBe(row.hexTextLane);
+    }
+    expect(rows.some((row) => row.hexTextLane !== row.lane)).toBe(true);
+  });
+
+  it("uses every lane of the set, and only the set", () => {
+    expect([...NETWORK_SETTLE_LANES]).toEqual([1, 4, 5, 6, 7]);
+    expect(new Set(NETWORK_SETTLE_LANE_VECTORS.map((row) => row.lane))).toEqual(
+      new Set(NETWORK_SETTLE_LANES)
+    );
   });
 });
 
