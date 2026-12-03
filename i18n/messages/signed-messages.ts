@@ -193,10 +193,6 @@ export const SIGNED_MESSAGES_MESSAGES = {
   "signedMessages.prompt.enableFailed":
     "Couldn't turn on signed posts. Try again, or continue unsigned.",
   "signedMessages.prompt.cancel": "Cancel",
-  "signedMessages.prompt.failedRequired":
-    "Nothing has been sent yet. This browser couldn't finish signing it. Try again, or cancel.",
-  "signedMessages.prompt.rejectedRequired":
-    "Nothing has been sent yet. 6529.io didn't accept this browser's signature. Try again, or cancel.",
   "signedMessages.loadFailed":
     "Posting couldn't load. Reload the page to try again.",
 } as const;

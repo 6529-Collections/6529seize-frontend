@@ -1,9 +1,26 @@
-import { getNodeEnv } from "@/config/env";
+import {
+  enqueueSigningDecision,
+  getActiveSigningDecisionHost,
+  resolveSigningDecision,
+  settleSigningDecisions,
+} from "./signing-decision-store";
+
+export {
+  getActiveSigningDecisionHost,
+  getCurrentSigningDecision,
+  registerSigningDecisionHost,
+  reportSigningUnavailable,
+  resolveSigningDecision,
+  subscribeToSigningDecisions,
+  subscribeToSigningUnavailable,
+} from "./signing-decision-store";
 
 /**
  * When a write that this browser is expected to sign cannot be signed, the
  * write waits here for the user's explicit choice. A single host component
- * (SignedWriteDecisionHost) shows the prompts one at a time.
+ * (SignedWriteDecisionHost) shows the prompts one at a time. The queue lives
+ * in ./signing-decision-store, which every page loads; this module loads
+ * with the code that signs a write.
  */
 
 /** What the user did, named in the prompt. */
@@ -56,10 +73,6 @@ export interface PendingSigningDecision extends SigningDecisionRequest {
   readonly id: number;
 }
 
-interface QueuedDecision extends PendingSigningDecision {
-  readonly resolve: (decision: SigningDecision) => void;
-}
-
 /**
  * Thrown when the user cancels a write at a signing prompt, or its request is
  * aborted while it waits. Nothing was sent, so callers roll back quietly
@@ -83,40 +96,7 @@ export class SigningDecisionUnavailableError extends Error {
   }
 }
 
-let queue: readonly QueuedDecision[] = [];
-/** Stable snapshot of the head of the queue, for useSyncExternalStore. */
-let current: PendingSigningDecision | null = null;
 let nextId = 1;
-/** The one host that shows prompts; later hosts stay inert. */
-let activeHostId: string | null = null;
-const listeners = new Set<() => void>();
-
-const emit = () => {
-  const head = queue[0];
-  if (head?.id !== current?.id) {
-    current = head
-      ? {
-          id: head.id,
-          action: head.action,
-          reason: head.reason,
-          signatureRequired: head.signatureRequired,
-        }
-      : null;
-  }
-  for (const listener of listeners) {
-    listener();
-  }
-};
-
-const settle = (id: number, decision: SigningDecision): void => {
-  const entry = queue.find((candidate) => candidate.id === id);
-  if (!entry) {
-    return;
-  }
-  queue = queue.filter((candidate) => candidate.id !== id);
-  emit();
-  entry.resolve(decision);
-};
 
 /**
  * Asks the user how to continue. Resolves "cancel" when the signal aborts.
@@ -126,7 +106,7 @@ export function requestSigningDecision(
   request: SigningDecisionRequest,
   signal?: AbortSignal
 ): Promise<SigningDecision> {
-  if (activeHostId === null) {
+  if (getActiveSigningDecisionHost() === null) {
     return Promise.reject(new SigningDecisionUnavailableError());
   }
   if (signal?.aborted) {
@@ -134,20 +114,13 @@ export function requestSigningDecision(
   }
   return new Promise<SigningDecision>((resolve) => {
     const id = nextId++;
-    queue = [...queue, { ...request, id, resolve }];
-    signal?.addEventListener("abort", () => settle(id, "cancel"), {
-      once: true,
-    });
-    emit();
+    signal?.addEventListener(
+      "abort",
+      () => resolveSigningDecision(id, "cancel"),
+      { once: true }
+    );
+    enqueueSigningDecision({ ...request, id, resolve });
   });
-}
-
-/** Answers a pending prompt. Unknown or settled ids are ignored. */
-export function resolveSigningDecision(
-  id: number,
-  decision: SigningDecision
-): void {
-  settle(id, decision);
 }
 
 /**
@@ -155,76 +128,8 @@ export function resolveSigningDecision(
  * the grant that all of their writes then sign with.
  */
 export function resolveSetupRequests(decision: SigningDecision): void {
-  const setups = queue.filter((entry) => entry.reason === "setup-required");
-  if (setups.length === 0) {
-    return;
-  }
-  queue = queue.filter((entry) => entry.reason !== "setup-required");
-  emit();
-  for (const entry of setups) {
-    entry.resolve(decision);
-  }
-}
-
-const unavailableListeners = new Set<() => void>();
-
-/**
- * Says that this page couldn't load the code a write needs (after a deploy,
- * or a dropped connection: a failed chunk stays failed until reload). The
- * host tells the user to reload; the write itself is cancelled.
- */
-export function reportSigningUnavailable(): void {
-  for (const listener of unavailableListeners) {
-    listener();
-  }
-}
-
-export function subscribeToSigningUnavailable(
-  listener: () => void
-): () => void {
-  unavailableListeners.add(listener);
-  return () => {
-    unavailableListeners.delete(listener);
-  };
-}
-
-/** The prompt to show now, or null. */
-export function getCurrentSigningDecision(): PendingSigningDecision | null {
-  return current;
-}
-
-export function subscribeToSigningDecisions(listener: () => void): () => void {
-  listeners.add(listener);
-  return () => {
-    listeners.delete(listener);
-  };
-}
-
-/** The id of the host that shows prompts, or null when none is mounted. */
-export function getActiveSigningDecisionHost(): string | null {
-  return activeHostId;
-}
-
-/**
- * Makes this host the one that shows prompts until the returned cleanup
- * runs. The first registered host wins: a second host stays inert, so a
- * prompt never renders in two dialogs.
- */
-export function registerSigningDecisionHost(hostId: string): () => void {
-  if (activeHostId !== null && activeHostId !== hostId) {
-    if (getNodeEnv() !== "production") {
-      console.warn(
-        "A signed-write prompt host is already mounted; this one stays inert."
-      );
-    }
-    return () => undefined;
-  }
-  activeHostId = hostId;
-  emit();
-  return () => {
-    if (activeHostId === hostId) {
-      activeHostId = null;
-      emit();
-    }
-  };
+  settleSigningDecisions(
+    (entry) => entry.reason === "setup-required",
+    decision
+  );
 }
