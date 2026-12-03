@@ -377,6 +377,19 @@ describe("device-signed writes in a wave that needs this device's signature", ()
     }
   );
 
+  it("leaves a proxy's legacy-string refusal as it is too", async () => {
+    forgetWaveMoves();
+    mockWalletRole = "proxy-profile";
+    deleteMock.mockRejectedValueOnce(PROXY_WORDS_NOW);
+
+    await expect(
+      sendDropReaction({ dropId: DROP_ID, waveId: WAVE_ID, reaction: null })
+    ).rejects.toBe(PROXY_WORDS_NOW);
+
+    expect(prompts).toEqual([]);
+    expect(deleteMock).toHaveBeenCalledTimes(1);
+  });
+
   it.each([
     ["a wave that stays on 6529.io or a direct message", false, "moved"],
     ["a moving wave before the switch-on", true, "frozen"],

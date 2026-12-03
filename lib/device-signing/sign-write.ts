@@ -438,6 +438,14 @@ const finish = async <T>(value: Promise<T>): Promise<SendStep<T>> => ({
   value: await value,
 });
 
+/** Whether the active wallet's session is known to act as a proxy. */
+const isProxyNow = (): boolean => {
+  const address = getWalletAddress();
+  return address
+    ? isProxySession(address, readDeviceGrantHint(address)?.ownProfileId)
+    : false;
+};
+
 /**
  * Sends the write unsigned. When 6529.io answers that its wave needs this
  * device's signature, the user is asked to sign in again on this device and
@@ -454,9 +462,7 @@ async function sendUnsigned<T>(
     const setup = mayNeedSetUp(error)
       ? await loadSetupPath().catch(() => null)
       : null;
-    const address = getWalletAddress();
-    const proxySession = address ? isProxySession(address) : false;
-    if (!setup?.isDeviceSetupRefusal(error, { proxySession })) {
+    if (!setup?.isDeviceSetupRefusal(error, { proxySession: isProxyNow() })) {
       throw error;
     }
     setup.noteDeviceSignatureRequired();

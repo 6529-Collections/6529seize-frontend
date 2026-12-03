@@ -33,16 +33,20 @@ export function isOwnProfileSession(
 /**
  * Whether the active session is known to act for another profile, as a
  * proxy. Signing in again can't let a proxy write for the author, so its
- * refusals are shown as they are. Unknown roles or profile ids are not
- * taken for a proxy.
+ * refusals are shown as they are. `ownProfileId` stands in while the
+ * account doesn't know its profile yet; unknown roles or profile ids are
+ * not taken for a proxy.
  */
-export function isProxySession(address: string): boolean {
+export function isProxySession(
+  address: string,
+  ownProfileId?: string | null
+): boolean {
   const account = accountOf(address);
   return (
     account !== undefined &&
     isProxyRoleAuthSession({
       authRole: account.role,
-      profileId: account.profileId,
+      profileId: account.profileId ?? ownProfileId,
     })
   );
 }
