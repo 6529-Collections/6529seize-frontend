@@ -199,9 +199,8 @@ On the web and Android, the tab appears after the page loads.
    stacks above the quantity. Show More and Show Less use full-width
    disclosure rows at these widths.
    Each Meme title links to its `/the-memes/{id}` page, including before minting,
-   with keyboard focus and the tab's existing link styling. Scheduled cards in
-   the upcoming subscription season open the existing upcoming-card view;
-   later placeholders stay out of search indexing until publication.
+   with keyboard focus and the tab's existing link styling. Unpublished cards
+   open the upcoming-card view and stay out of search indexing until publication.
    On mint days, the row
    uses the matching minted thumbnail or, before indexing, a Main Stage winner
    explicitly mapped to that Meme number. Winner artwork uses a small resized
