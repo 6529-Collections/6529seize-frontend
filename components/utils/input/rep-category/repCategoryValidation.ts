@@ -9,10 +9,12 @@ import type { MessageKey } from "@/i18n/messages";
  * check (`isRepCategoryName`). Callers pass the name trimmed and handle an
  * empty one.
  *
- * A new name also goes through 6529.io's category filter, which doesn't take
- * & - or _. With `newName` those three are named here too, rather than left
- * to the filter's less specific answer. A category picked from the user's
- * assigned chips is checked against the network's rule alone.
+ * By default a name is checked as a new one: it also goes through 6529.io's
+ * category filter, which doesn't take & - or _, so those three are named
+ * here rather than left to the filter's less specific answer. Pass
+ * `existingCategory` for a category picked from the user's assigned chips:
+ * it came from 6529.io's own ratings, isn't sent to the filter, and is
+ * checked against the network's rule alone.
  */
 
 const MAX_LENGTH = 100;
@@ -65,8 +67,9 @@ const isOtherLetterOrNumber = (char: string): boolean =>
 
 export function getRepCategoryViolation(
   category: string,
-  { newName = false }: { readonly newName?: boolean } = {}
+  existingCategory = false
 ): RepCategoryViolation | null {
+  const newName = !existingCategory;
   // Code points, not UTF-16 units. Once only ASCII is left, each is a byte,
   // as the network counts them.
   const chars = Array.from(category);
