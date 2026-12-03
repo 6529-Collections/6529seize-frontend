@@ -26,7 +26,8 @@ export default function WaveHeaderNameEdit({
   const editLabel = t(locale, "waves.header.nameEditLabel");
   const panel = useWaveInformationPanel(
     t(locale, "waves.header.nameEditTitle"),
-    WAVE_NAME_EDIT_VIEW
+    WAVE_NAME_EDIT_VIEW,
+    "modal"
   );
   const triggerProps = {
     "aria-expanded": panel.isOpen,
@@ -41,6 +42,7 @@ export default function WaveHeaderNameEdit({
       wave={wave}
       onClose={panel.close}
       embedded={panel.isInSheet}
+      phoneSheet={panel.isPhone && !panel.isInSheet}
     />
   );
 
