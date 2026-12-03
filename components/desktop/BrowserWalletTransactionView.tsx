@@ -493,7 +493,7 @@ export default function BrowserWalletTransactionView({
         </div>
       )}
       <details className="tw-rounded-lg tw-bg-iron-900 tw-p-3">
-        <summary className="tw-cursor-pointer tw-font-semibold focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400">
+        <summary className="tw-cursor-pointer tw-text-sm tw-font-semibold focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400">
           {t(locale, "browserConnector.tx.details", {
             function:
               description.functionName ??
@@ -563,7 +563,7 @@ export default function BrowserWalletTransactionView({
         {(call.kind === "reverted" || call.kind === "unavailable") &&
           call.raw !== "" && (
             <details>
-              <summary className="tw-cursor-pointer focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400">
+              <summary className="tw-cursor-pointer tw-text-sm focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400">
                 {t(locale, "browserConnector.tx.check.details")}
               </summary>
               <p className="tw-m-0 tw-mt-2 tw-break-all tw-font-mono tw-text-iron-300">

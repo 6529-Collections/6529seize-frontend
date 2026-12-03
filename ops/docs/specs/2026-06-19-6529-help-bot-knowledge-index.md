@@ -205,6 +205,10 @@ new Meme Card draft on the same device, the discard confirmation, and clearing
 the draft after successful submission. Artwork entry requires a connected profile;
 an unreadable saved draft offers retry without replacing the saved work.
 
+The `waves.memes-submission` record explains the phone submission view order,
+the five-line description with Read more and Show less, and the bottom Vote
+bar that appears after the eligible inline Vote card scrolls above the header.
+
 The `waves.artist-submissions-popup` record explains the artist activity icon,
 Active Submissions promise badges, and the distinction between reading a badge,
 opening artwork, and casting a vote.
