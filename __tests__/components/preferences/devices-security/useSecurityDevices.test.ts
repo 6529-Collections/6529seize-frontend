@@ -499,6 +499,32 @@ describe("useSecurityDevices", () => {
       expect(mockRevokeGrant).not.toHaveBeenCalled();
     });
 
+    it("revokes only this browser's encrypted device when its signed posts belong to another device's grant", async () => {
+      mockGrants = [
+        grant("dms", { revoked_at: NOW - 2 * DAY }),
+        grant("posts", { device_key: OWN_KEY }),
+      ];
+      mockLocalKeys = { failed: false, publicKeys: [OWN_KEY] };
+      mockE2ee = {
+        engine,
+        status: "ready",
+        devices: [
+          engineDevice("e1", { isThisDevice: true, authorProofGrantId: "dms" }),
+          engineDevice("e2", {
+            label: "Chrome on Mac air",
+            authorProofGrantId: "posts",
+          }),
+        ],
+      };
+      const { result } = renderHook(() => useSecurityDevices());
+      const device = result.current.thisDevice;
+      expect(device?.sharedSignedPosts?.sharedWith).toBe("Chrome on Mac air");
+      await act(() => result.current.revoke(device!));
+      expect(engine.revokeDevice).toHaveBeenCalledWith("e1");
+      expect(engine.revokeDevice).toHaveBeenCalledTimes(1);
+      expect(mockRevokeGrant).not.toHaveBeenCalled();
+    });
+
     it("can't revoke an encrypted-only device without the engine", async () => {
       mockApiQuery = {
         ...mockApiQuery,

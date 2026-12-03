@@ -75,7 +75,11 @@ export function PermissionChips({
   readonly locale: SupportedLocale;
   readonly device: SecurityDevice;
 }) {
-  const posts = isOn(device.signedPosts);
+  // This browser's card also counts signed posts it holds through another
+  // device's grant (see SecurityDevice.sharedSignedPosts).
+  const posts =
+    isOn(device.signedPosts) ||
+    isOn(device.sharedSignedPosts?.permission ?? null);
   const dms = isOn(device.encryptedDms);
   return (
     <span className="tw-flex tw-flex-wrap tw-gap-1.5">
