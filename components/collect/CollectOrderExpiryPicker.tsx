@@ -18,10 +18,10 @@ import {
 } from "@headlessui/react";
 import { CheckIcon, ChevronDownIcon } from "@heroicons/react/24/outline";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
-import useIsMobileLayoutViewport from "@/hooks/useIsMobileLayoutViewport";
 import { formatDate, formatInteger } from "@/i18n/format";
 import { t } from "@/i18n/messages";
 import CollectGoalDefinitionMobilePicker from "./CollectGoalDefinitionMobilePicker";
+import useCollectPageMobileLayout from "./useCollectPageMobileLayout";
 import {
   defaultCollectCustomExpiryInput,
   resolveCollectCustomExpiry,
@@ -52,7 +52,7 @@ export default function CollectOrderExpiryPicker({
   onChange,
 }: Props) {
   const locale = useBrowserLocale();
-  const mobile = useIsMobileLayoutViewport();
+  const mobile = useCollectPageMobileLayout();
   const id = useId();
   const fieldLabel = label ?? t(locale, "collect.trade.duration");
   const custom = value.expiryHours === "custom";

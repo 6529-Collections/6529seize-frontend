@@ -4,12 +4,13 @@ import Button from "@/components/utils/button/Button";
 import MobileWrapperDialog from "@/components/mobile-wrapper-dialog/MobileWrapperDialog";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
-import useIsMobileLayoutViewport from "@/hooks/useIsMobileLayoutViewport";
+import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { t } from "@/i18n/messages";
 import { useId, useRef, useState } from "react";
 import { getAddress, isAddress } from "viem";
 import CollectRecipientPicker from "./CollectRecipientPicker";
 import { collectProfileWallets } from "./collect-recipient.helpers";
+import useCollectPageMobileLayout from "./useCollectPageMobileLayout";
 
 export default function CollectDeliveryControl({
   profile,
@@ -31,8 +32,9 @@ export default function CollectDeliveryControl({
   readonly mobileSheet?: boolean;
 }) {
   const locale = useBrowserLocale();
-  const isMobileLayout = useIsMobileLayoutViewport();
-  const useSheet = mobileSheet && isMobileLayout;
+  const isCollectMobile = useCollectPageMobileLayout();
+  const isPhone = useMediaQuery("(max-width: 639px)");
+  const useSheet = mobileSheet && (isCollectMobile || isPhone);
   const id = useId();
   const trigger = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);

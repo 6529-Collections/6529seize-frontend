@@ -2,7 +2,7 @@ import CollectDeliveryControl from "@/components/collect/CollectDeliveryControl"
 import CollectTradeForm from "@/components/collect/CollectTradeForm";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
 import { useIdentity } from "@/hooks/useIdentity";
-import useIsMobileLayoutViewport from "@/hooks/useIsMobileLayoutViewport";
+import useCollectPageMobileLayout from "@/components/collect/useCollectPageMobileLayout";
 import { commonApiFetch } from "@/services/api/common-api";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor, within } from "@testing-library/react";
@@ -14,7 +14,7 @@ jest.mock("@/hooks/useBrowserLocale", () => ({
   useBrowserLocale: () => "en-US",
 }));
 jest.mock("@/hooks/useIdentity", () => ({ useIdentity: jest.fn() }));
-jest.mock("@/hooks/useIsMobileLayoutViewport", () => jest.fn());
+jest.mock("@/components/collect/useCollectPageMobileLayout", () => jest.fn());
 jest.mock("@/services/api/common-api", () => ({ commonApiFetch: jest.fn() }));
 jest.mock("@/helpers/server.helpers", () => ({ getUserProfile: jest.fn() }));
 jest.mock("@/components/nft-transfer/TransferModalPfp", () => () => null);
@@ -54,13 +54,13 @@ function setup(disabled = false, mobileSheet = false) {
 }
 beforeEach(() => {
   jest.clearAllMocks();
-  jest.mocked(useIsMobileLayoutViewport).mockReturnValue(false);
+  jest.mocked(useCollectPageMobileLayout).mockReturnValue(false);
   jest.mocked(useIdentity).mockReturnValue({ profile: null, isLoading: false });
   jest.mocked(commonApiFetch).mockResolvedValue([]);
 });
 
 it("uses a mobile sheet for the same wallet selection and returns focus after Done", async () => {
-  jest.mocked(useIsMobileLayoutViewport).mockReturnValue(true);
+  jest.mocked(useCollectPageMobileLayout).mockReturnValue(true);
   const user = userEvent.setup();
   const props = setup(false, true);
   const change = screen.getByRole("button", { name: "Change" });
@@ -78,7 +78,7 @@ it("uses a mobile sheet for the same wallet selection and returns focus after Do
 });
 
 it("dismisses the mobile picker with Escape without changing the destination", async () => {
-  jest.mocked(useIsMobileLayoutViewport).mockReturnValue(true);
+  jest.mocked(useCollectPageMobileLayout).mockReturnValue(true);
   const user = userEvent.setup();
   const props = setup(false, true);
   const change = screen.getByRole("button", { name: "Change" });

@@ -9,6 +9,7 @@ import { getAddress, isAddress, zeroAddress } from "viem";
 import CollectDeliveryControl from "./CollectDeliveryControl";
 import type { CollectBatchAllocation } from "./collect-batch.types";
 import { isCollectProfileWallet } from "./collect-recipient.helpers";
+import useCollectPageMobileLayout from "./useCollectPageMobileLayout";
 
 export default function CollectBatchDestination({
   allocation,
@@ -24,6 +25,7 @@ export default function CollectBatchDestination({
   readonly onChange: (allocation: CollectBatchAllocation) => void;
 }) {
   const locale = useBrowserLocale();
+  const mobileSheet = useCollectPageMobileLayout();
   const id = useId();
   const recipient = allocation.recipient;
   const external =
@@ -35,7 +37,7 @@ export default function CollectBatchDestination({
   return (
     <div className="tw-space-y-2">
       <CollectDeliveryControl
-        mobileSheet
+        mobileSheet={mobileSheet}
         profile={profile}
         {...(payingWallet ? { payingWallet } : {})}
         value={recipient}

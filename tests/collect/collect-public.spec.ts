@@ -522,6 +522,23 @@ test("listing selection carries across browsing and opens one wallet-gated purch
   await expect(
     dialog.getByRole("button", { name: "Review live total", exact: true })
   ).toBeInViewport();
+  if (page.viewportSize()!.width < 1024) {
+    const changeDestination = dialog.getByRole("button", {
+      name: "Change",
+      exact: true,
+    });
+    await changeDestination.click();
+    const destinationSheet = page.getByRole("dialog", { name: "Deliver to" });
+    await expect(
+      destinationSheet.getByRole("textbox", {
+        name: "Or enter a wallet address directly",
+        exact: true,
+      })
+    ).toBeVisible();
+    await destinationSheet.getByRole("button", { name: "Done" }).click();
+    await expect(destinationSheet).toHaveCount(0);
+    await expect(changeDestination).toBeFocused();
+  }
   const all = dialog.getByRole("checkbox", { name: "Select all", exact: true });
   await expect(all).toBeChecked();
   const firstItem = dialog.getByRole("checkbox", {
