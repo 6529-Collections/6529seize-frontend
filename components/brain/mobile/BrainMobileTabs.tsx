@@ -305,11 +305,12 @@ const BrainMobileTabs: React.FC<BrainMobileTabsProps> = ({
     [pathname, router, searchParams]
   );
 
-  const isChatActive =
-    pendingCompetitionTab === undefined &&
+  const isCommittedChatActive =
     !isCompetitionRoute &&
     activeView === BrainView.DEFAULT &&
     activeCurationId === null;
+  const isChatActive =
+    pendingCompetitionTab === undefined && isCommittedChatActive;
   const backButtonClasses =
     "tw-flex tw-min-h-10 tw-shrink-0 tw-items-center tw-justify-center tw-gap-1.5 tw-rounded-lg tw-border-0 tw-bg-iron-900/80 tw-px-3 tw-py-2 tw-no-underline tw-ring-1 tw-ring-inset tw-ring-white/10 tw-transition-colors tw-duration-150 tw-ease-out motion-reduce:tw-transition-none desktop-hover:hover:tw-bg-iron-800 focus-visible:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-300 focus-visible:tw-ring-offset-2 focus-visible:tw-ring-offset-black";
   const streamBackButton =
@@ -566,7 +567,7 @@ const BrainMobileTabs: React.FC<BrainMobileTabsProps> = ({
     <nav
       ref={setMobileTabsRef}
       data-compact-keyboard-chat-tabs={
-        isIos && waveActive && isChatActive ? "true" : undefined
+        isIos && waveActive && isCommittedChatActive ? "true" : undefined
       }
       aria-label={t(
         locale,
