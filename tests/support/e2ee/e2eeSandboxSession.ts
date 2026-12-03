@@ -289,7 +289,8 @@ export async function openE2eeUser(
     page,
     signatureCount: () => signatures,
     async close() {
-      // One file per session, written before the checks that can fail.
+      // One file per session, written before the checks that can fail. If it
+      // cannot be attached, the checks forgive no page error.
       try {
         await attachPageDiagnosticsArtifact(testInfo, diagnostics, label);
       } catch (error) {

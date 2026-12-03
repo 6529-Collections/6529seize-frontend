@@ -472,6 +472,41 @@ describe("WebKit fetches refused during a pending main-frame navigation", () => 
     expect(log).not.toHaveBeenCalled();
   });
 
+  it("forgives nothing when the diagnostics file cannot be attached", async () => {
+    const page = observePage();
+    const navigation = page.navigate();
+    page.pageError();
+    page.commit(navigation);
+
+    await expect(
+      attachFile(
+        page.diagnostics,
+        jest.fn<Promise<void>, [string, { body: string }]>(async () => {
+          throw new Error("attach failed");
+        })
+      )
+    ).rejects.toThrow("attach failed");
+    expectRefusedFetchToFail(page.diagnostics);
+    expect(log).not.toHaveBeenCalled();
+  });
+
+  it("needs the navigation's own response before its commit", () => {
+    const page = observePage();
+    const navigation = page.navigate();
+    page.events.emit("response", {
+      status: () => 200,
+      request: () => request(`${origin}/api/version`),
+    });
+    frameUrl = navigation.url();
+    page.events.emit("framenavigated", mainFrame);
+    page.pageError();
+
+    expectRefusedFetchToFail(page.diagnostics);
+
+    page.commit(navigation);
+    expect(() => assertNoPageErrors(page.diagnostics)).not.toThrow();
+  });
+
   it("names a labelled diagnostics file after its page", async () => {
     const page = observePage();
     page.consoleError("Uncaught TypeError: boom");

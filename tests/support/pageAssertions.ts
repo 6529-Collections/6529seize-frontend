@@ -90,7 +90,9 @@ export function attachPageDiagnostics(page: Page): PageDiagnostics {
 
   page.on("framenavigated", (frame) => {
     // Same-document navigations fire this too. Only the pending document, at
-    // its URL and after its response, commits the navigation.
+    // its URL and after its response, commits the navigation. A same-document
+    // navigation to that same path after the response still ends the window
+    // early, which can only forgive less.
     if (
       pendingNavigation === null ||
       frame !== page.mainFrame() ||
@@ -154,7 +156,7 @@ export function attachPageDiagnostics(page: Page): PageDiagnostics {
  * Attaches `playwright-page-diagnostics.txt`, or
  * `playwright-page-diagnostics-<label>.txt` for one of several pages. Call it
  * before `assertNoPageErrors`, which then forgives exactly what the file
- * lists.
+ * lists, and nothing if the file could not be attached.
  */
 export async function attachPageDiagnosticsArtifact(
   testInfo: TestInfo,
@@ -171,35 +173,38 @@ export async function attachPageDiagnosticsArtifact(
     return;
   }
 
-  await attachRedactedTextArtifact(
-    testInfo,
+  const fileName =
     label === undefined
       ? "playwright-page-diagnostics.txt"
-      : `playwright-page-diagnostics-${label}.txt`,
-    [
-      `Playwright policy: failOnFlakyTests=${testInfo.config.failOnFlakyTests}; retries=${testInfo.project.retries}`,
-      "",
-      "Page errors:",
-      ...diagnostics.pageErrors,
-      "",
-      "Console errors:",
-      ...diagnostics.consoleErrors,
-      "",
-      "Failed responses:",
-      ...(diagnostics.failedResponses ?? []),
-      "",
-      "Network failures (UTC observation time; URLs omit query and fragment):",
-      ...(diagnostics.networkFailures ?? []),
-      "",
-      "Main-frame navigations (UTC; URLs omit query and fragment):",
-      ...(diagnostics.mainFrameNavigations ?? []).map(
-        formatMainFrameNavigation
-      ),
-      "",
-      "Page errors forgiven as WebKit fetches refused during a navigation:",
-      ...forgiven.map(formatNavigationCancelledFetch),
-    ].join("\n")
-  );
+      : `playwright-page-diagnostics-${label}.txt`;
+  const text = [
+    `Playwright policy: failOnFlakyTests=${testInfo.config.failOnFlakyTests}; retries=${testInfo.project.retries}`,
+    "",
+    "Page errors:",
+    ...diagnostics.pageErrors,
+    "",
+    "Console errors:",
+    ...diagnostics.consoleErrors,
+    "",
+    "Failed responses:",
+    ...(diagnostics.failedResponses ?? []),
+    "",
+    "Network failures (UTC observation time; URLs omit query and fragment):",
+    ...(diagnostics.networkFailures ?? []),
+    "",
+    "Main-frame navigations (UTC; URLs omit query and fragment):",
+    ...(diagnostics.mainFrameNavigations ?? []).map(formatMainFrameNavigation),
+    "",
+    "Page errors forgiven as WebKit fetches refused during a navigation:",
+    ...forgiven.map(formatNavigationCancelledFetch),
+  ].join("\n");
+  try {
+    await attachRedactedTextArtifact(testInfo, fileName, text);
+  } catch (error) {
+    // An error the file does not list is never forgiven.
+    diagnostics.reportedNavigationCancelledFetches = [];
+    throw error;
+  }
 }
 
 export async function waitForRouteReady(

@@ -126,8 +126,10 @@ const WEBKIT_REFUSED_FETCH_ERROR =
 
 // WebKit uses that message for every access-control refusal: CORS, preflight,
 // redirect, Content Security Policy and subresource integrity failures. Each
-// of those also logs its reason as a console error; a fetch refused during a
-// navigation logs nothing else.
+// of those also logs a console error that gives the reason, matched below, or
+// names the refused URL, as some redirect refusals do; those redirect
+// refusals also fail their request. A fetch refused during a navigation logs
+// neither.
 const ACCESS_CONTROL_EVIDENCE =
   /access-control-|content security policy|cross-origin resource sharing|cross origin requests|preflight|integrity metadata/i;
 
