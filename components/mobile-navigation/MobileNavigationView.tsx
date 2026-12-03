@@ -1,7 +1,7 @@
 "use client";
 
 import { Dialog, DialogPanel, DialogTitle } from "@headlessui/react";
-import { ChevronLeftIcon } from "@heroicons/react/24/outline";
+import { ChevronLeftIcon, XMarkIcon } from "@heroicons/react/24/outline";
 import {
   animate,
   domAnimation,
@@ -18,6 +18,7 @@ import {
   useRef,
   useState,
   type ReactNode,
+  type RefObject,
 } from "react";
 import {
   BRAIN_RIGHT_SIDEBAR_ENTER_TRANSITION,
@@ -40,20 +41,25 @@ import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { useHorizontalSwipe } from "@/hooks/useHorizontalSwipe";
 import { t } from "@/i18n/messages";
 
-function getPanelMotion(reducedMotion: boolean, springMotion: boolean) {
+function getPanelMotion(
+  reducedMotion: boolean,
+  springMotion: boolean,
+  slideFromBottom: boolean
+) {
   const transition = reducedMotion
     ? BRAIN_RIGHT_SIDEBAR_REDUCED_TRANSITION
     : BRAIN_RIGHT_SIDEBAR_ENTER_TRANSITION;
   const exitTransition = reducedMotion
     ? BRAIN_RIGHT_SIDEBAR_REDUCED_TRANSITION
     : BRAIN_RIGHT_SIDEBAR_EXIT_TRANSITION;
+  const offset = slideFromBottom ? { y: "100%" } : { x: "100%" };
   return {
     transition,
     exitTransition,
-    initial: springMotion || reducedMotion ? false : { x: "100%" },
+    initial: springMotion || reducedMotion ? false : offset,
     exit: springMotion
       ? {}
-      : { x: reducedMotion ? 0 : "100%", transition: exitTransition },
+      : { ...(reducedMotion ? {} : offset), transition: exitTransition },
   } as const;
 }
 
@@ -66,6 +72,9 @@ export default function MobileNavigationView({
   pageKey,
   guardDrafts = true,
   springMotion = false,
+  slideFromBottom = false,
+  formDragToClose = false,
+  initialFocusRef,
   manageHistory = true,
   isOpen = true,
   onAfterLeave,
@@ -78,6 +87,9 @@ export default function MobileNavigationView({
   /** Omit a separate browser history entry when the parent owns dismissal. */
   readonly manageHistory?: boolean;
   readonly springMotion?: boolean;
+  readonly slideFromBottom?: boolean;
+  readonly formDragToClose?: boolean;
+  readonly initialFocusRef?: RefObject<HTMLElement | null> | undefined;
   readonly title: string;
   readonly onBack: () => void;
   readonly children: ReactNode;
@@ -103,10 +115,11 @@ export default function MobileNavigationView({
     [registerBackGuard, guard, presentation, parentPage]
   );
   const title = navigation?.title ?? baseTitle;
+  const leave = navigation?.back ?? onBack;
+  const protectDrafts = navigation?.protectDrafts ?? true;
+  const canDismiss = () => !protectDrafts || !guard(leave);
   const requestBack = () => {
-    const leave = navigation?.back ?? onBack;
-    const protectDrafts = navigation?.protectDrafts ?? true;
-    if (protectDrafts && guard(leave)) return false;
+    if (!canDismiss()) return false;
     leave();
     return true;
   };
@@ -142,11 +155,19 @@ export default function MobileNavigationView({
   );
   const [mount, setMount] = useState<HTMLSpanElement | null>(null);
   const viewportRef = useDialogKeyboard(presentation === "page");
-  const panelMotion = getPanelMotion(reducedMotion, springMotion);
+  const panelMotion = getPanelMotion(
+    reducedMotion,
+    springMotion,
+    slideFromBottom
+  );
   const { transition, exitTransition } = panelMotion;
   const onTouchStart = useHorizontalSwipe(
     {
-      enabled: isPresent && presentation === "page" && !springMotion,
+      enabled:
+        isPresent &&
+        presentation === "page" &&
+        !springMotion &&
+        !slideFromBottom,
       direction: 1,
       threshold: 100,
       intentRatio: 1.2,
@@ -202,13 +223,15 @@ export default function MobileNavigationView({
         className="tw-shrink-0 tw-border-x-0 tw-border-b tw-border-t-0 tw-border-solid tw-border-white/[0.06] tw-pt-[env(safe-area-inset-top,0px)]"
       >
         <div className="tw-flex tw-min-h-14 tw-items-center tw-gap-2 tw-px-2 tw-py-1">
-          <IconButton
-            size={44}
-            aria-label={t(locale, "common.back")}
-            onClick={requestBack}
-          >
-            <ChevronLeftIcon className="tw-size-5" aria-hidden="true" />
-          </IconButton>
+          {!slideFromBottom && (
+            <IconButton
+              size={44}
+              aria-label={t(locale, "common.back")}
+              onClick={requestBack}
+            >
+              <ChevronLeftIcon className="tw-size-5" aria-hidden="true" />
+            </IconButton>
+          )}
           <DialogTitle
             key={title}
             ref={focusTitle}
@@ -217,6 +240,15 @@ export default function MobileNavigationView({
           >
             {title}
           </DialogTitle>
+          {slideFromBottom && (
+            <IconButton
+              size={44}
+              aria-label={t(locale, "common.close")}
+              onClick={requestBack}
+            >
+              <XMarkIcon className="tw-size-5" aria-hidden="true" />
+            </IconButton>
+          )}
         </div>
       </header>
       <div className="tw-flex tw-min-h-0 tw-flex-1 tw-flex-col tw-overflow-y-auto">
@@ -253,9 +285,11 @@ export default function MobileNavigationView({
             onEscape={requestBack}
             onBack={navigation ? requestBack : undefined}
             onAfterLeave={onAfterLeave}
+            initialFocusRef={initialFocusRef}
             title={title}
             showCloseButton={!navigation}
-            enableDragToClose={false}
+            enableDragToClose={formDragToClose}
+            onBeforeDragClose={formDragToClose ? canDismiss : undefined}
             preserveFocusOnEscape
             tall={isTallForm}
             fixedHeight={isTallForm}
