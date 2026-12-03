@@ -210,10 +210,12 @@ you closed the browser tab (up to three times), or **Cancel** to stop.
   the page refuses the request.
 - The **Signature request** dialog stays on top of any other window in the app
   (such as the Terms of Service), so you can always compare the code or cancel.
-- 6529 never asks for your recovery phrase or password. Signing costs nothing,
-  except a 6529 Network change, which can cost at most the network fee the page
-  shows. Giving this computer a session key also lets the session key spend up to its fee
-  budget (at most 100 $fake6529) until it ends or you turn it off.
+- 6529 never asks for your recovery phrase or password. Signing a message
+  costs nothing; a transaction costs a network fee (gas), which your wallet
+  shows before you confirm. A 6529 Network change can cost at most the network
+  fee the page shows. Giving this computer a session key also lets the session
+  key spend up to its fee budget (at most 100 $fake6529) until it ends or you
+  turn it off.
 - Switching to another profile or signing out cancels an open request.
   Signing out also stops offering browser signing to that profile until it
   signs in with a browser wallet again.

@@ -408,6 +408,47 @@ describe("the /desktop pages", () => {
     expect(html).toContain("download the next version by hand, once.");
   });
 
+  it("scope what the guide says continues in the browser to the version", async () => {
+    storeHasSignedList();
+    const html = renderToStaticMarkup(await DesktopGuideRoute()).replaceAll(
+      "&#x27;",
+      "'"
+    );
+    // Free signatures and paid transactions are told apart.
+    expect(html).toContain(
+      "Signing a message costs nothing and sends no transaction. A transaction is different: it costs a network fee (gas), which your wallet shows before you confirm, and it cannot be undone."
+    );
+    expect(html).toContain(
+      "The app shows its version in its title bar, at the top of the window."
+    );
+    // One list item per version, each naming what continues where.
+    const items = [...html.matchAll(/<li[^>]*>(.*?)<\/li>/g)].map(
+      (match) => match[1]
+    );
+    expect(items).toEqual(
+      expect.arrayContaining([
+        expect.stringMatching(
+          /^<strong[^>]*>Up to 0\.1\.0-rc\.3<\/strong>: the app sends no transactions\. Continue minting, delegations and market trades on 6529\.io in your browser\.$/
+        ),
+        expect.stringMatching(
+          /^<strong[^>]*>From 0\.1\.0-rc\.4<\/strong>: the app sends minting, NFT transfers, Memes subscription top-ups and delegations to your browser wallet\. Market trades still continue in your browser\.$/
+        ),
+      ])
+    );
+    // The Known issues link appears once, without restating the list.
+    expect(html).toMatch(
+      /<a href="\/desktop\/known-issues"[^>]*>Known issues<\/a> has the full list\./
+    );
+    expect(html).not.toContain("lists what the app sends to your browser wallet");
+    expect(html).not.toContain("Signing costs nothing");
+    expect(html).toContain(
+      "The 6529 Network is where votes, entries and wave settings moved from 6529.io. On waves that have moved there, votes, poll answers and entries don't work in the app yet, and neither does editing your identity on the 6529 Network. Finish them on 6529.io in your browser."
+    );
+    expect(html).not.toContain(
+      "Transactions, such as minting, delegation and market trades, are not sent"
+    );
+  });
+
   it.each([
     ["only a Windows installer", [SETUP], true, false],
     ["no installer", [], false, false],
