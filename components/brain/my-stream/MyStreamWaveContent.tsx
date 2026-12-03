@@ -75,9 +75,11 @@ import type {
 } from "./chatSubmitDrop.types";
 import { getChatSubmitDropLabels } from "./chatSubmitDrop.types";
 import { isCompetitionPathname } from "@/helpers/competition.helpers";
+import { useMainStageTabPrefetch } from "@/hooks/competitions/useMainStageTabPrefetch";
 import { useDefaultCompetitionNavigation } from "@/hooks/competitions/useDefaultCompetitionNavigation";
 import { useCompetitionEvents } from "@/hooks/competitions/useCompetitionEvents";
 import { DefaultCompetitionState } from "@/components/competitions/DefaultCompetitionState";
+import { CompetitionLoading } from "@/components/competitions/CompetitionState";
 import { waveCompetitionTabs } from "@/helpers/default-competition.helpers";
 import { useCompetitionNavigation } from "@/contexts/CompetitionNavigationContext";
 import {
@@ -140,6 +142,10 @@ const MyStreamWaveContent: React.FC<MyStreamWaveProps> = ({
     useMyStreamWaveQuery();
   const submissionTarget = useCompetitionSubmissionWave(wave, !competitionOnly);
   const submissionWave = submissionTarget.wave ?? wave;
+  useMainStageTabPrefetch(
+    submissionWave,
+    !competitionOnly && !isCompetitionPathname(pathname)
+  );
   const metadataWaveId = wave?.id;
   useWaveContentTabRegistration(wave, competitionOnly);
   const defaultNavigation = useDefaultCompetitionNavigation(
@@ -182,8 +188,13 @@ const MyStreamWaveContent: React.FC<MyStreamWaveProps> = ({
   const stableWaveKey = `wave-${waveId}`;
 
   // Get the active tab and utilities from global context
-  const { activeContentTab, availableTabs, setActiveContentTab } =
-    useContentTab();
+  const {
+    activeContentTab,
+    pendingCompetitionTab,
+    cancelPendingCompetitionTab,
+    availableTabs,
+    setActiveContentTab,
+  } = useContentTab();
   const activeCurationId = competitionOnly
     ? null
     : searchParams.get("curation");
@@ -572,6 +583,7 @@ const MyStreamWaveContent: React.FC<MyStreamWaveProps> = ({
     const params = new URLSearchParams(searchParams.toString() || "");
 
     if (curationId) {
+      cancelPendingCompetitionTab?.();
       params.set("curation", curationId);
     } else {
       params.delete("curation");
@@ -672,7 +684,9 @@ const MyStreamWaveContent: React.FC<MyStreamWaveProps> = ({
     waveCompetitionTabs[activeContentTab] !== undefined;
   const isFlatCompetitionView = flat && isCompetitionPathname(pathname);
   let activeTabContent = components[activeContentTab];
-  if (activeCurationId) {
+  if (pendingCompetitionTab !== undefined) {
+    activeTabContent = <CompetitionLoading />;
+  } else if (activeCurationId) {
     activeTabContent = (
       <MyStreamWaveCurationContent
         key={activeCurationId}
@@ -749,9 +763,11 @@ const MyStreamWaveContent: React.FC<MyStreamWaveProps> = ({
             tabIndex={-1}
             aria-label={isApp && flat ? wave.name : undefined}
             id={
-              activeCurationId
+              activeCurationId && pendingCompetitionTab === undefined
                 ? `my-stream-wave-tabpanel-curation-${activeCurationId}`
-                : getContentTabPanelId(activeContentTab)
+                : getContentTabPanelId(
+                    pendingCompetitionTab ?? activeContentTab
+                  )
             }
           >
             <WaveChatActivity
