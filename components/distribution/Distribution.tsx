@@ -362,10 +362,7 @@ export default function DistributionPage(props: Readonly<Props>) {
                 <caption className="tw-sr-only">
                   {t(locale, "distribution.table.caption", {
                     collection: props.header,
-                    tokenId: formatInteger(
-                      locale,
-                      Number.parseInt(nftId ?? "0", 10)
-                    ),
+                    tokenId: formatInteger(locale, nftId),
                   })}
                 </caption>
                 <thead>
