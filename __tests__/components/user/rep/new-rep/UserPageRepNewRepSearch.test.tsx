@@ -1323,4 +1323,136 @@ describe("UserPageRepNewRepSearch", () => {
       body: { amount: 25, category: "Help6529 Credits" },
     });
   });
+
+  it.each([
+    ["!Great work", "Start with a letter or a number."],
+    [
+      "Diseño",
+      'These letters can\'t be used: "ñ". Use plain letters A to Z, for example n for ñ.',
+    ],
+    [
+      "Sci-Fi",
+      "These characters can't be used: \"-\". Stick to letters A to Z, numbers, spaces and , . ? ! ' ( )",
+    ],
+  ])(
+    "names what's wrong with a typed %j before any check or save",
+    async (typed, message) => {
+      const user = userEvent.setup();
+      render(
+        <UserPageRepNewRepSearch
+          overview={null}
+          profile={{ query: "recipient" } as ApiIdentity}
+        />
+      );
+      const search = screen.getByRole("combobox", {
+        name: "Category to grant REP for",
+      });
+      await user.type(search, typed);
+      expect(await screen.findByRole("alert")).toHaveTextContent(message);
+      expect(search).toHaveAttribute("aria-invalid", "true");
+      expect(screen.getByRole("button", { name: "Grant Rep" })).toBeDisabled();
+      expect(commonApiFetch).not.toHaveBeenCalledWith(
+        expect.objectContaining({
+          endpoint: expect.stringContaining("rep/categories/availability"),
+        })
+      );
+      expect(
+        screen.queryByRole("button", { name: "Change category" })
+      ).not.toBeInTheDocument();
+      expect(commonApiPost).not.toHaveBeenCalled();
+    }
+  );
+
+  it("names what's wrong with a suggestion the network would refuse", async () => {
+    const user = userEvent.setup();
+    suggestedCategories = ["!Great work"];
+    render(
+      <UserPageRepNewRepSearch
+        overview={null}
+        profile={{ query: "recipient" } as ApiIdentity}
+      />
+    );
+    await user.type(
+      screen.getByRole("combobox", { name: "Category to grant REP for" }),
+      "Great"
+    );
+    await user.click(
+      await screen.findByRole("option", { name: "!Great work" })
+    );
+    expect(await screen.findByTestId("error")).toHaveTextContent(
+      "Start with a letter or a number."
+    );
+    expect(commonApiFetch).not.toHaveBeenCalledWith(
+      expect.objectContaining({
+        endpoint: expect.stringContaining("param=%21Great"),
+      })
+    );
+    expect(
+      screen.queryByRole("button", { name: "Change category" })
+    ).not.toBeInTheDocument();
+  });
+
+  it("takes a typed name with commas, marks and doubled spaces", async () => {
+    const user = userEvent.setup();
+    render(
+      <UserPageRepNewRepSearch
+        overview={null}
+        profile={{ query: "recipient" } as ApiIdentity}
+      />
+    );
+    const search = screen.getByRole("combobox", {
+      name: "Category to grant REP for",
+    });
+    const amount = screen.getByRole("textbox", {
+      name: "Your total REP for this category",
+    });
+    await user.type(search, "Wait,  what?!");
+    await waitFor(() => expect(amount).toHaveValue("0"));
+    expect(commonApiFetch).toHaveBeenCalledWith(
+      expect.objectContaining({
+        endpoint: `rep/categories/availability?${new URLSearchParams({
+          param: "Wait,  what?!",
+        }).toString()}`,
+      })
+    );
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("takes an existing category with & - or _ from the chips", async () => {
+    const user = userEvent.setup();
+    const ratings = [
+      {
+        category: "Sci-Fi & Art_Design",
+        rating: 40,
+        contributor_count: 1,
+        rater_contribution: 40,
+      },
+    ];
+    mockAllocation.mockImplementation(({ category }) => ({
+      ...allocation,
+      ratingStats: ratings,
+      repState: ratings.find((item) => item.category === category) ?? null,
+    }));
+    render(
+      <UserPageRepNewRepSearch
+        overview={null}
+        profile={{ query: "recipient" } as ApiIdentity}
+      />
+    );
+    await user.click(
+      within(screen.getByRole("group", { name: "You assigned" })).getByRole(
+        "button",
+        { name: "Sci-Fi & Art_Design 40" }
+      )
+    );
+    expect(
+      screen.getByRole("textbox", { name: "Your total REP for this category" })
+    ).toHaveValue("40");
+    expect(screen.queryByTestId("error")).not.toBeInTheDocument();
+    expect(commonApiFetch).not.toHaveBeenCalledWith(
+      expect.objectContaining({
+        endpoint: expect.stringContaining("rep/categories/availability"),
+      })
+    );
+  });
 });

@@ -8,6 +8,12 @@ import {
 import { ASSET_6529_ID } from "@/lib/chain/codec/rules";
 import { NETWORK_FEE_ASSET } from "@/lib/desktop/wallet-network/table";
 import {
+  LEADING_MARK_NAMES,
+  MARKED_CATEGORY_SHAPES,
+  NETWORK_ACCEPTS,
+  NETWORK_REFUSES,
+} from "@/__tests__/fixtures/repCategoryNames";
+import {
   isHandle,
   isPhase1Cid,
   isRepCategoryName,
@@ -59,8 +65,18 @@ describe("6529 Network value rules for the browser wallet page", () => {
       "x".repeat(101),
       "Ärt",
       "Art!",
+      ...NETWORK_ACCEPTS,
+      ...NETWORK_REFUSES,
+      ...MARKED_CATEGORY_SHAPES,
+      ...LEADING_MARK_NAMES.flatMap((it) => [
+        it.refused,
+        it.withoutLeadingMarks,
+      ]),
     ]) {
-      expect(isNetworkCategoryName(value)).toBe(isRepCategoryName(value));
+      expect([value, isNetworkCategoryName(value)]).toEqual([
+        value,
+        isRepCategoryName(value),
+      ]);
     }
   });
 

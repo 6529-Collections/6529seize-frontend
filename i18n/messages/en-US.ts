@@ -402,7 +402,11 @@ const REP_CATEGORY_VALIDATION_MESSAGES = objectMessages(
     tooShort: "Use at least {min} characters.",
     tooLong: "It's {length} characters long — the maximum is {max}.",
     disallowedChars:
-      "These characters can't be used: {chars}. Stick to letters, numbers, spaces and , . ? ! ' ( )",
+      "These characters can't be used: {chars}. Stick to letters A to Z, numbers, spaces and {marks}",
+    plainLetters:
+      "These letters can't be used: {chars}. Use plain letters A to Z, for example n for ñ.",
+    startWith: "Start with a letter or a number.",
+    endsWithSpace: "Remove the space at the end.",
     aiFilterDetails:
       "Rep isn't meant for insults or doxxing, so proposed categories run through an AI filter. If you think it got yours wrong, hop into Brain on 6529.io and let us know — or try rephrasing what you want to say.",
     closeErrorLabel: "Dismiss error",

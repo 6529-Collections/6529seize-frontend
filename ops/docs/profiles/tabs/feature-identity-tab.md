@@ -239,6 +239,12 @@ show the profile-creation welcome.
   within the space available above the keyboard. Moving focus to the amount or
   actions closes suggestions. Category names are case-sensitive, so `artist` and
   `Artist` can hold separate ratings.
+- A category name starts with a letter or number and uses letters A to Z,
+  numbers, spaces and `, . ? ! ' ( )`. Spaces may repeat. The 6529 Network also
+  takes `& - _`, so an assigned category with them can still be picked, but a
+  new name can't use them. Grant Rep says what's wrong as you type, for example
+  `Start with a letter or a number.` or `Use plain letters A to Z, for example
+  n for ñ.`, and never checks or saves a name the network would refuse.
 - Existing ratings load in the background without a visible loading row. You can
   search and enter an amount while waiting. Assigned category pills appear when
   ready, and saving remains disabled until your ratings and allowance are known.

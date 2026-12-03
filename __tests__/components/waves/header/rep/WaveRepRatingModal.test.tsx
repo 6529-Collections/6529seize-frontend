@@ -335,11 +335,11 @@ describe("WaveRepRatingModal", () => {
     try {
       renderModal();
       fireEvent.change(screen.getByLabelText("Category"), {
-        target: { value: "Art, design" },
+        target: { value: "!Art, design" },
       });
       expect(
         await screen.findByText(
-          "On the 6529 Network a category uses only letters A-Z, numbers, single spaces and & ' . - _, and starts with a letter or number."
+          "On the 6529 Network a category uses only letters A-Z, numbers, spaces and , . ? ! ' ( ), and starts with a letter or number."
         )
       ).toBeInTheDocument();
       expect(

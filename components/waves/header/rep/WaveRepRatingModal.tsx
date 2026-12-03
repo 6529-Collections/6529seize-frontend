@@ -39,7 +39,7 @@ const CATEGORY_SETTLE_DELAY_MS = 350;
 
 const categoryErrorFor = (category: string): string =>
   WAVE_REP_CATEGORY_PATTERN.test(category)
-    ? "On the 6529 Network a category uses only letters A-Z, numbers, single spaces and & ' . - _, and starts with a letter or number."
+    ? "On the 6529 Network a category uses only letters A-Z, numbers, spaces and , . ? ! ' ( ), and starts with a letter or number."
     : "Use 1-100 letters, numbers, spaces, apostrophes, or basic punctuation.";
 const WAVE_REP_MODAL_LOCALE = DEFAULT_LOCALE;
 
@@ -85,7 +85,7 @@ export default function WaveRepRatingModal({
   }, [debouncedCategory]);
 
   // On the 6529 Network a category name is ASCII letters, digits, spaces
-  // and & ' . - _, starting with a letter or digit.
+  // and & ' . - _ , ! ? ( ), starting with a letter or digit.
   const chainActive = useChainWavesActive();
   const categoryValid =
     WAVE_REP_CATEGORY_PATTERN.test(trimmedCategory) &&

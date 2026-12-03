@@ -190,7 +190,11 @@ function GrantRepForm({
     debouncedSearchLength >= SEARCH_LENGTH.MIN &&
     debouncedSearchLength <= SEARCH_LENGTH.MAX;
 
-  const typedCategoryViolation = getRepCategoryViolation(typedCategory);
+  // Typed text goes to 6529.io's category filter, so it's checked as a new
+  // name.
+  const typedCategoryViolation = getRepCategoryViolation(typedCategory, {
+    newName: true,
+  });
   const isDebouncedCategory =
     !selectedCategory && typedCategory === debouncedCategory;
   const shouldCheckAvailability =
@@ -319,11 +323,16 @@ function GrantRepForm({
     const category = rep.trim();
     if (mutating || selectedCategory === category) return;
     const request = ++selectionRequest.current;
-    // Mirror the server's category rules locally so the user sees the exact
-    // broken rule, localized and instantly, instead of a server error blob.
-    // Runs before the search-length guard below so the over-length and
-    // leading-dash messages actually reach the user.
-    const violation = getRepCategoryViolation(category);
+    // Check the category rule locally so the user sees the exact broken
+    // rule, localized and instantly, and a name the 6529 Network would
+    // refuse never reaches Save. A known category skips 6529.io's category
+    // filter below, so it's checked against the network's rule alone; any
+    // other name goes through the filter, so it's checked as a new name. Runs
+    // before the search-length guard below so the over-length and
+    // first-character messages actually reach the user.
+    const violation = getRepCategoryViolation(category, {
+      newName: !knownCategory,
+    });
     if (violation) {
       setError({
         message: t(locale, violation.key, { ...violation.params }),

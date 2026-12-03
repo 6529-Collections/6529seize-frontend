@@ -1,21 +1,28 @@
 import type { MessageKey } from "@/i18n/messages";
 
 /**
- * Client-side mirror of the backend rep-category rule
- * (6529seize-backend src/entities/IAbusivenessDetectionResult.ts,
- * REP_CATEGORY_PATTERN): 1-100 characters of unicode letters/numbers,
- * spaces and , . ? ! ' ( ). Dashes are NOT allowed — the backend rejects
- * them, so the FE must too or it accepts categories that 400 on submit.
+ * The REP category rule, checked as the user types so the Grant Rep box
+ * names the broken part and a name the 6529 Network would refuse never
+ * reaches Save. The network takes 1-100 ASCII letters, digits, spaces and
+ * & ' . - _ , ! ? ( ), starting with a letter or digit, with no trailing
+ * space; spaces may repeat. Tests hold this to the network codec's own
+ * check (`isRepCategoryName`). Callers pass the name trimmed and handle an
+ * empty one.
  *
- * Mirroring here lets the UI name the exact broken rule in the user's
- * locale instantly, instead of round-tripping for an English server error.
- * The server stays authoritative; drift only ever costs one extra round
- * trip, never acceptance of an invalid category.
+ * A new name also goes through 6529.io's category filter, which doesn't take
+ * & - or _. With `newName` those three are named here too, rather than left
+ * to the filter's less specific answer. An existing category is checked
+ * against the network's rule alone.
  */
 
 const MAX_LENGTH = 100;
 
-const ALLOWED_CHAR = /^[\p{L}\p{N}?!,.'() ]$/u;
+const NETWORK_MARKS = "& ' . - _ , ! ? ( )";
+const NEW_NAME_MARKS = ", . ? ! ' ( )";
+
+const NETWORK_CHAR = /^[A-Za-z0-9 &'.\-_,!?()]$/;
+const NEW_NAME_CHAR = /^[A-Za-z0-9 ,.?!'()]$/;
+const LETTER_OR_DIGIT = /^[A-Za-z0-9]$/;
 
 interface RepCategoryViolation {
   readonly key: MessageKey;
@@ -46,28 +53,54 @@ const describeChar = (char: string): string => {
   return char === '"' ? `'${char}'` : `"${char}"`;
 };
 
+const describeAll = (chars: readonly string[]): string =>
+  Array.from(new Set(chars)).map(describeChar).join(", ");
+
+// A letter or number outside A-Z and 0-9, such as ñ, ö or 木. A combining
+// accent typed after its letter (n + U+0303) is a mark, not a letter, and
+// is named among the disallowed characters by its code point.
+const isOtherLetterOrNumber = (char: string): boolean =>
+  !LETTER_OR_DIGIT.test(char) && /^[\p{L}\p{N}]$/u.test(char);
+
 export function getRepCategoryViolation(
-  category: string
+  category: string,
+  { newName = false }: { readonly newName?: boolean } = {}
 ): RepCategoryViolation | null {
-  // Code points, not UTF-16 units — matching the server pattern's u-flag.
+  // Code points, not UTF-16 units. Once only ASCII is left, each is a byte,
+  // as the network counts them.
   const chars = Array.from(category);
-  // Precedence is intentional and single-message: length → disallowed
-  // characters. The error surface shows one reason at a time, so do not
-  // "fix" this into multi-error output.
+  // One reason at a time, in this order: length, letters outside A-Z,
+  // other characters, the first character, a trailing space.
   if (chars.length > MAX_LENGTH) {
     return {
       key: "rep.categories.validation.tooLong",
       params: { length: chars.length, max: MAX_LENGTH },
     };
   }
-  const disallowed = Array.from(
-    new Set(chars.filter((char) => !ALLOWED_CHAR.test(char)))
-  );
+  const otherLetters = chars.filter(isOtherLetterOrNumber);
+  if (otherLetters.length > 0) {
+    return {
+      key: "rep.categories.validation.plainLetters",
+      params: { chars: describeAll(otherLetters) },
+    };
+  }
+  const allowed = newName ? NEW_NAME_CHAR : NETWORK_CHAR;
+  const disallowed = chars.filter((char) => !allowed.test(char));
   if (disallowed.length > 0) {
     return {
       key: "rep.categories.validation.disallowedChars",
-      params: { chars: disallowed.map(describeChar).join(", ") },
+      params: {
+        chars: describeAll(disallowed),
+        marks: newName ? NEW_NAME_MARKS : NETWORK_MARKS,
+      },
     };
+  }
+  const first = chars[0];
+  if (first !== undefined && !LETTER_OR_DIGIT.test(first)) {
+    return { key: "rep.categories.validation.startWith" };
+  }
+  if (first !== undefined && chars[chars.length - 1] === " ") {
+    return { key: "rep.categories.validation.endsWithSpace" };
   }
   return null;
 }
