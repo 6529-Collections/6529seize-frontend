@@ -115,13 +115,9 @@ local timezone. Viewing the schedule does not require connecting a wallet.
   (for example `Thu, Jan 1, 2026 - Tue, Mar 31, 2026`) in both modes and every
   time zone.
 - Invalid or non-positive top-panel/calendar `Meme #` input is ignored.
-- `/the-memes/{id}` behavior:
-  - Non-integer ids show `MEME` not-found.
-  - Integer ids that do not resolve show the fallback panel.
-  - Positive integer ids that do not resolve also show a header-row
-    `Distribution Plan` link.
-- `/the-memes/{id}/distribution` behavior:
-  - Non-positive or non-integer ids show `DISTRIBUTION` not-found.
+- The compact calendar can show dates for Meme Cards #1 through #100,000.
+  Unpublished card and distribution pages above that range still show the
+  upcoming panel without a projected date.
 - `/about/memes-calendar` is unsupported; use `/meme-calendar`.
 
 ## Failure and Recovery
@@ -129,9 +125,8 @@ local timezone. Viewing the schedule does not require connecting a wallet.
 - If Google Calendar is blocked, allow popups for the site or use ICS download.
 - If screenshot export fails, the UI shows no inline error; retry or use OS
   capture.
-- If a route shows not-found, correct `{id}` format:
-  - `/the-memes/{id}` requires an integer for fallback mode.
-  - `/the-memes/{id}/distribution` requires a positive integer.
+- If a card or distribution page shows not-found, check that the URL contains
+  a positive whole-number card ID.
 - If timing looks wrong, switch `Local`/`UTC` to compare output.
 - `/api/meme-calendar/next` returns the next scheduled Meme Card mint.
 - `/api/meme-calendar/current` returns the live mint when an overall mint window
