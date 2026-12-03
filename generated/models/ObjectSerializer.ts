@@ -132,6 +132,25 @@ export * from '../models/ApiBulkRateResponse';
 export * from '../models/ApiBulkRateSkippedIdentity';
 export * from '../models/ApiBulkRepRequest';
 export * from '../models/ApiBulkRepTarget';
+export * from '../models/ApiChainRelayError';
+export * from '../models/ApiChainRelayJoinSignature';
+export * from '../models/ApiChainRelayJoinSigner';
+export * from '../models/ApiChainRelayJoinTypedData';
+export * from '../models/ApiChainRelayPendingList';
+export * from '../models/ApiChainRelayPendingOperation';
+export * from '../models/ApiChainRelayPendingRequest';
+export * from '../models/ApiChainRelayPendingRequestOpType';
+export * from '../models/ApiChainRelayPendingResult';
+export * from '../models/ApiChainRelayPendingSigner';
+export * from '../models/ApiChainRelaySignedSubmitRequest';
+export * from '../models/ApiChainRelaySubmitRequest';
+export * from '../models/ApiChainRelaySubmitResult';
+export * from '../models/ApiChainRelaySubmitSignature';
+export * from '../models/ApiChainRelayTransactionStatus';
+export * from '../models/ApiChainRelayTxExecutionResult';
+export * from '../models/ApiChainRelayTxExecutionResultCode';
+export * from '../models/ApiChainRelayTypedDataField';
+export * from '../models/ApiChainRelayUnsignedSubmitRequest';
 export * from '../models/ApiChangeGroupVisibility';
 export * from '../models/ApiChangeProfileCicRating';
 export * from '../models/ApiChangeProfileRepRating';
@@ -1265,6 +1284,25 @@ import { ApiBulkRateResponse } from '../models/ApiBulkRateResponse';
 import { ApiBulkRateSkippedIdentity } from '../models/ApiBulkRateSkippedIdentity';
 import { ApiBulkRepRequest } from '../models/ApiBulkRepRequest';
 import { ApiBulkRepTarget } from '../models/ApiBulkRepTarget';
+import { ApiChainRelayError   , ApiChainRelayErrorOutcomeEnum    } from '../models/ApiChainRelayError';
+import { ApiChainRelayJoinSignature, ApiChainRelayJoinSignatureRoleEnum  , ApiChainRelayJoinSignatureKeyTypeEnum    } from '../models/ApiChainRelayJoinSignature';
+import { ApiChainRelayJoinSigner, ApiChainRelayJoinSignerRoleEnum  , ApiChainRelayJoinSignerKeyTypeEnum    } from '../models/ApiChainRelayJoinSigner';
+import { ApiChainRelayJoinTypedData , ApiChainRelayJoinTypedDataPrimaryTypeEnum     } from '../models/ApiChainRelayJoinTypedData';
+import { ApiChainRelayPendingList } from '../models/ApiChainRelayPendingList';
+import { ApiChainRelayPendingOperation , ApiChainRelayPendingOperationOpTypeEnum       , ApiChainRelayPendingOperationStatusEnum         } from '../models/ApiChainRelayPendingOperation';
+import { ApiChainRelayPendingRequest } from '../models/ApiChainRelayPendingRequest';
+import { ApiChainRelayPendingRequestOpTypeClass } from '../models/ApiChainRelayPendingRequestOpType';
+import { ApiChainRelayPendingResult , ApiChainRelayPendingResultOutcomeEnum          } from '../models/ApiChainRelayPendingResult';
+import { ApiChainRelayPendingSigner, ApiChainRelayPendingSignerRoleEnum  , ApiChainRelayPendingSignerKeyTypeEnum      } from '../models/ApiChainRelayPendingSigner';
+import { ApiChainRelaySignedSubmitRequest } from '../models/ApiChainRelaySignedSubmitRequest';
+import { ApiChainRelaySubmitRequestClass } from '../models/ApiChainRelaySubmitRequest';
+import { ApiChainRelaySubmitResult    , ApiChainRelaySubmitResultOutcomeEnum   } from '../models/ApiChainRelaySubmitResult';
+import { ApiChainRelaySubmitSignature , ApiChainRelaySubmitSignatureKeyTypeEnum    } from '../models/ApiChainRelaySubmitSignature';
+import { ApiChainRelayTransactionStatus , ApiChainRelayTransactionStatusStatusEnum        } from '../models/ApiChainRelayTransactionStatus';
+import { ApiChainRelayTxExecutionResult } from '../models/ApiChainRelayTxExecutionResult';
+import { ApiChainRelayTxExecutionResultCodeClass } from '../models/ApiChainRelayTxExecutionResultCode';
+import { ApiChainRelayTypedDataField } from '../models/ApiChainRelayTypedDataField';
+import { ApiChainRelayUnsignedSubmitRequest } from '../models/ApiChainRelayUnsignedSubmitRequest';
 import { ApiChangeGroupVisibility } from '../models/ApiChangeGroupVisibility';
 import { ApiChangeProfileCicRating } from '../models/ApiChangeProfileCicRating';
 import { ApiChangeProfileRepRating } from '../models/ApiChangeProfileRepRating';
@@ -2325,6 +2363,20 @@ let enumsMap: Set<string> = new Set<string>([
     "ApiAttachmentSafetyValidation",
     "ApiAttachmentStatus",
     "ApiAttachmentUploadMimeType",
+    "ApiChainRelayErrorOutcomeEnum",
+    "ApiChainRelayJoinSignatureRoleEnum",
+    "ApiChainRelayJoinSignatureKeyTypeEnum",
+    "ApiChainRelayJoinSignerRoleEnum",
+    "ApiChainRelayJoinSignerKeyTypeEnum",
+    "ApiChainRelayJoinTypedDataPrimaryTypeEnum",
+    "ApiChainRelayPendingOperationOpTypeEnum",
+    "ApiChainRelayPendingOperationStatusEnum",
+    "ApiChainRelayPendingResultOutcomeEnum",
+    "ApiChainRelayPendingSignerRoleEnum",
+    "ApiChainRelayPendingSignerKeyTypeEnum",
+    "ApiChainRelaySubmitResultOutcomeEnum",
+    "ApiChainRelaySubmitSignatureKeyTypeEnum",
+    "ApiChainRelayTransactionStatusStatusEnum",
     "ApiCicStatementGroup",
     "ApiCmsAgentPatchSchemaEnum",
     "ApiCmsAgentPatchOperationOpEnum",
@@ -2738,6 +2790,25 @@ let typeMap: {[index: string]: any} = {
     "ApiBulkRateSkippedIdentity": ApiBulkRateSkippedIdentity,
     "ApiBulkRepRequest": ApiBulkRepRequest,
     "ApiBulkRepTarget": ApiBulkRepTarget,
+    "ApiChainRelayError": ApiChainRelayError,
+    "ApiChainRelayJoinSignature": ApiChainRelayJoinSignature,
+    "ApiChainRelayJoinSigner": ApiChainRelayJoinSigner,
+    "ApiChainRelayJoinTypedData": ApiChainRelayJoinTypedData,
+    "ApiChainRelayPendingList": ApiChainRelayPendingList,
+    "ApiChainRelayPendingOperation": ApiChainRelayPendingOperation,
+    "ApiChainRelayPendingRequest": ApiChainRelayPendingRequest,
+    "ApiChainRelayPendingRequestOpType": ApiChainRelayPendingRequestOpTypeClass,
+    "ApiChainRelayPendingResult": ApiChainRelayPendingResult,
+    "ApiChainRelayPendingSigner": ApiChainRelayPendingSigner,
+    "ApiChainRelaySignedSubmitRequest": ApiChainRelaySignedSubmitRequest,
+    "ApiChainRelaySubmitRequest": ApiChainRelaySubmitRequestClass,
+    "ApiChainRelaySubmitResult": ApiChainRelaySubmitResult,
+    "ApiChainRelaySubmitSignature": ApiChainRelaySubmitSignature,
+    "ApiChainRelayTransactionStatus": ApiChainRelayTransactionStatus,
+    "ApiChainRelayTxExecutionResult": ApiChainRelayTxExecutionResult,
+    "ApiChainRelayTxExecutionResultCode": ApiChainRelayTxExecutionResultCodeClass,
+    "ApiChainRelayTypedDataField": ApiChainRelayTypedDataField,
+    "ApiChainRelayUnsignedSubmitRequest": ApiChainRelayUnsignedSubmitRequest,
     "ApiChangeGroupVisibility": ApiChangeGroupVisibility,
     "ApiChangeProfileCicRating": ApiChangeProfileCicRating,
     "ApiChangeProfileRepRating": ApiChangeProfileRepRating,
