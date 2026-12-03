@@ -1,7 +1,7 @@
 import SignedWriteDecisionHost from "@/components/device-signing/SignedWriteDecisionHost";
 import type { SigningDecision } from "@/lib/device-signing/signing-decision";
 import { enqueueSigningDecision } from "@/lib/device-signing/signing-decision-store";
-import { act, render, waitFor } from "@testing-library/react";
+import { act, cleanup, render, waitFor } from "@testing-library/react";
 
 // Every page loads the host, so it must not load the decision module: that
 // comes with the first write that needs signing. Loading it here fails.
@@ -111,9 +111,11 @@ describe("SignedWriteDecisionHost when the prompts can't load", () => {
       callback({ didTimeout: false, timeRemaining: () => 50 });
       return 1;
     });
+    const cancelIdle = jest.fn();
 
     beforeEach(() => {
       idle.mockClear();
+      cancelIdle.mockClear();
       mockEnabled = true;
       // jsdom has no idle callbacks; this one runs at once.
       Object.defineProperty(globalThis, "requestIdleCallback", {
@@ -122,11 +124,13 @@ describe("SignedWriteDecisionHost when the prompts can't load", () => {
       });
       Object.defineProperty(globalThis, "cancelIdleCallback", {
         configurable: true,
-        value: jest.fn(),
+        value: cancelIdle,
       });
     });
 
     afterEach(() => {
+      // Unmount while the stubs are still in place.
+      cleanup();
       Reflect.deleteProperty(globalThis, "requestIdleCallback");
       Reflect.deleteProperty(globalThis, "cancelIdleCallback");
     });
@@ -135,9 +139,29 @@ describe("SignedWriteDecisionHost when the prompts can't load", () => {
       mockWallet = "0xabc";
       const loads = mockPromptLoads;
 
-      render(<SignedWriteDecisionHost />);
+      const { unmount } = render(<SignedWriteDecisionHost />);
 
       expect(idle).toHaveBeenCalledTimes(1);
+      await waitFor(() => expect(mockPromptLoads).toBe(loads + 1));
+      unmount();
+      expect(cancelIdle).toHaveBeenCalledWith(1);
+    });
+
+    it("waits on a timer where only part of the idle callbacks exist", async () => {
+      Reflect.deleteProperty(globalThis, "cancelIdleCallback");
+      mockWallet = "0xabc";
+      const loads = mockPromptLoads;
+      jest.useFakeTimers();
+      try {
+        render(<SignedWriteDecisionHost />);
+
+        expect(idle).not.toHaveBeenCalled();
+        act(() => {
+          jest.advanceTimersByTime(2_000);
+        });
+      } finally {
+        jest.useRealTimers();
+      }
       await waitFor(() => expect(mockPromptLoads).toBe(loads + 1));
     });
 

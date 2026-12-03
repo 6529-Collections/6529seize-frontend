@@ -35,7 +35,10 @@ const SignedWriteDecisionPrompt = dynamic(
 
 /** How long the prefetch waits for an idle moment at most. */
 const PREFETCH_IDLE_TIMEOUT_MS = 10_000;
-/** Without idle callbacks (Safari), the prefetch waits this long instead. */
+/**
+ * Without idle callbacks (Safari, or only half of them provided), the
+ * prefetch waits this long instead.
+ */
 const PREFETCH_DELAY_MS = 2_000;
 
 /**
@@ -52,11 +55,14 @@ function usePrefetchPrompts(): void {
     const prefetch = () => {
       void import("./SignedWriteDecisionPrompt").catch(() => undefined);
     };
-    if (typeof globalThis.requestIdleCallback === "function") {
-      const id = globalThis.requestIdleCallback(prefetch, {
+    // Both are kept from now, so the cleanup cancels with the same pair.
+    const requestIdle = globalThis.requestIdleCallback;
+    const cancelIdle = globalThis.cancelIdleCallback;
+    if (typeof requestIdle === "function" && typeof cancelIdle === "function") {
+      const id = requestIdle.call(globalThis, prefetch, {
         timeout: PREFETCH_IDLE_TIMEOUT_MS,
       });
-      return () => globalThis.cancelIdleCallback(id);
+      return () => cancelIdle.call(globalThis, id);
     }
     const id = setTimeout(prefetch, PREFETCH_DELAY_MS);
     return () => clearTimeout(id);
