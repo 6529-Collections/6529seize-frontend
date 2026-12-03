@@ -1,3 +1,4 @@
+import type { Page } from "@playwright/test";
 import { privateKeyToAccount } from "viem/accounts";
 import {
   encodeFunctionData,
@@ -8,6 +9,12 @@ import {
 } from "viem";
 
 import { expect, test } from "../testHelpers";
+import {
+  installScriptedWallet,
+  SCRIPTED_WALLET_NAME,
+  SCRIPTED_WALLET_RDNS,
+  ScriptedWalletKey,
+} from "../support/scriptedWallet";
 import {
   buildWalletRequestFragment,
   encodeWalletRequestEnvelope,
@@ -123,6 +130,65 @@ async function signedTransactionFragment(
   );
   if (fragment === null) throw new Error("fragment too large");
   return fragment;
+}
+
+type JsonRpcCall = { readonly id: number; readonly method: string };
+
+/** Read answers: the chain, and a call check that goes through. */
+const RPC_RESULTS: Readonly<Record<string, string>> = {
+  eth_chainId: "0x1",
+  eth_call: "0x",
+};
+
+/**
+ * AppKit's hosted wallet list and config, and the page's read client (the
+ * call check), answered locally.
+ */
+async function routeHostedWalletReads(page: Page) {
+  const isRpcEndpoint = (url: URL) =>
+    url.hostname === "rpc.walletconnect.org" &&
+    (url.pathname === "/v1" || url.pathname === "/v1/");
+  await page.route(isRpcEndpoint, async (route) => {
+    if (route.request().method() !== "POST") {
+      await route.fallback();
+      return;
+    }
+    const payload = route.request().postDataJSON() as
+      | JsonRpcCall
+      | JsonRpcCall[];
+    const respond = ({ id, method }: JsonRpcCall) => {
+      const result = RPC_RESULTS[method];
+      return result === undefined
+        ? {
+            jsonrpc: "2.0",
+            id,
+            error: { code: -32601, message: `${method} is not answered here` },
+          }
+        : { jsonrpc: "2.0", id, result };
+    };
+    await route.fulfill({
+      json: Array.isArray(payload) ? payload.map(respond) : respond(payload),
+    });
+  });
+  await page.route("https://api.web3modal.org/getWallets?*", (route) =>
+    route.fulfill({ json: { data: [], count: 0 } })
+  );
+  await page.route("https://api.web3modal.org/appkit/v1/config?*", (route) =>
+    route.fulfill({ json: { features: [] } })
+  );
+  await page.route(
+    "https://api.web3modal.org/appkit/v1/project-limits?*",
+    (route) =>
+      route.fulfill({
+        json: {
+          planLimits: {
+            tier: "starter",
+            isAboveMauLimit: false,
+            isAboveRpcLimit: false,
+          },
+        },
+      })
+  );
 }
 
 test.describe("Desktop wallet request page", () => {
@@ -246,6 +312,60 @@ test.describe("Desktop wallet request page", () => {
     await expect(
       main.getByRole("button", { name: "Send in wallet" })
     ).toHaveCount(0);
+  });
+
+  test("keeps the transaction on screen when Connect wallet loads the wallet stack", async ({
+    context,
+    page,
+    baseURL,
+  }) => {
+    // The first Connect click fetches (in dev, compiles) the wallet stack.
+    test.setTimeout(180_000);
+    const origin = new URL(baseURL!).origin;
+    await page.route(SIGNER_ROUTE, (route) =>
+      route.fulfill({ json: { signer: shell.address } })
+    );
+    await routeHostedWalletReads(page);
+    // An injected test wallet (EIP-6963) for the modal to list. It is never
+    // picked: nothing is connected or signed.
+    await installScriptedWallet(context, ScriptedWalletKey.random());
+
+    await page.goto(
+      `/browser-connector${await signedTransactionFragment(
+        origin,
+        SUBSCRIPTIONS,
+        65_290_000_000_000_000n
+      )}`
+    );
+
+    const title = page.getByText("Top up your Memes subscription balance");
+    await expect(title).toBeVisible();
+    const connect = page
+      .getByRole("main")
+      .getByRole("button", { name: "Connect wallet" });
+    const walletOption = page
+      .getByTestId(`wallet-selector-${SCRIPTED_WALLET_RDNS}`)
+      .or(page.getByRole("button", { name: SCRIPTED_WALLET_NAME }))
+      .first();
+    // Loading the wallet stack replaces the page's read-only wagmi config
+    // with the wallet adapter's, so the page's read client changes while the
+    // transaction is on screen. Click again only while the modal is absent.
+    await expect(async () => {
+      if (!(await walletOption.isVisible())) {
+        await connect.click({ timeout: 10_000 });
+      }
+      await expect(walletOption).toBeVisible({ timeout: 20_000 });
+    }, "the wallet modal did not list the scripted wallet (EIP-6963)").toPass({
+      timeout: 120_000,
+      intervals: [1_000],
+    });
+    // The transaction view survived the change of read client, and its
+    // call check answered again.
+    await expect(title).toBeVisible();
+    await expect(page.getByText(/^0\.06529 ETH/)).toBeVisible();
+    await expect(
+      page.getByText("Checked: this transaction would go through now.")
+    ).toBeVisible();
   });
 
   // Sepolia-only page variants (provenance publishing, Safe transactions)
