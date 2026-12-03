@@ -792,10 +792,36 @@ test.describe("Profile-wave badge preview @auth @local-only", () => {
     await expectNoHorizontalOverflow(page);
   });
 
+  test("returns focus to the badge when widening closes the preview sheet", async ({
+    page,
+    baseURL,
+  }, testInfo) => {
+    test.skip(
+      testInfo.project.name !== "web-desktop-chromium",
+      "Non-touch keyboard interaction contract"
+    );
+    await page.setViewportSize({ width: 900, height: 900 });
+    const badge = await installPreview(page, baseURL, { tiles: 1 });
+    await expect(badge).toHaveAttribute("aria-haspopup", "dialog");
+    await badge.press("Enter");
+    const sheet = page.getByRole("dialog", {
+      name: `Wave details for ${NAME}`,
+    });
+    const close = sheet.getByRole("button", { name: "Close", exact: true });
+    await expect(close).toBeVisible();
+    await close.focus();
+    await expect(close).toBeFocused();
+
+    await page.setViewportSize({ width: 1200, height: 900 });
+    await expect(badge).not.toHaveAttribute("aria-haspopup", "dialog");
+    await expect(close).toHaveCount(0);
+    await expect(badge).toBeFocused();
+  });
+
   test.describe("iPad touch at a desktop width", () => {
     test.use({
-      userAgent: devices["iPad Pro 11"].userAgent,
-      viewport: devices["iPad Pro 11"].viewport,
+      userAgent: devices["iPad Pro 11 landscape"].userAgent,
+      viewport: devices["iPad Pro 11 landscape"].viewport,
       isMobile: true,
       hasTouch: true,
       deviceScaleFactor: 2,
@@ -810,6 +836,9 @@ test.describe("Profile-wave badge preview @auth @local-only", () => {
         "One tablet representative"
       );
       const badge = await installPreview(page, baseURL, { tiles: 1 });
+      expect(await page.evaluate(() => window.innerWidth)).toBeGreaterThanOrEqual(
+        1024
+      );
       await badge.tap();
       const card = page.getByRole("dialog").filter({
         has: page.getByRole("button", { name: "Close", exact: true }),

@@ -543,11 +543,10 @@ test.describe("Profile NIC activity @local-only", () => {
       await expect(
         mobileLog.getByRole("button", { name: "Previous", exact: true })
       ).toBeVisible();
-      // Page state changes before the response replaces the previous rows.
-      // Wait for the fixture's last page before saving its resize snapshot.
+      // The pager updates before the response replaces the rows.
       await expect(
-        mobileLog.getByRole("button", { name: "Next", exact: true })
-      ).toHaveCount(0);
+        mobileLog.getByText("nic-entry-12", { exact: true })
+      ).toBeVisible();
       const mobilePage = await mobileLog.innerText();
 
       await page.setViewportSize({ width: 1024, height: 1000 });
