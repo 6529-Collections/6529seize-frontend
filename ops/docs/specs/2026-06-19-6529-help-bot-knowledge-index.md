@@ -697,6 +697,8 @@ the selector label, alongside the default **Deliver to** wallet for collecting t
 It also describes the artwork action sheet on listing cards and the handoff to
 the selected action's review. In Review offers, the orders scroll independently
 of the wallet, quantity, and Review exact terms controls.
+The mobile picker guidance covers searchable Pebbles sets, TDH timeframe and
+target definition, pricing method, order expiry, and delivery wallet sheets.
 For an uncertain wallet broadcast, the record also explains **Checking the
 outcome**, **Transaction hash from your wallet**, and **Check this transaction**.
 Recovery checks the original action and does not send a replacement transaction.

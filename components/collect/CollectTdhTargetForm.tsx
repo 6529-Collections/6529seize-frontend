@@ -6,11 +6,10 @@ import {
 } from "./CollectReviewPrimitives";
 import CommonInput from "@/components/utils/input/CommonInput";
 import Button from "@/components/utils/button/Button";
-import NativeSelect from "@/components/utils/select/NativeSelect";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import { useId, type ReactNode } from "react";
-import { COLLECT_SELECT_METRICS } from "./CollectGoalForm";
+import CollectSelect from "./CollectSelect";
 import {
   TDH_TARGET_HORIZONS,
   type CollectTdhTargetDraft,
@@ -82,61 +81,52 @@ export default function CollectTdhTargetForm({
             className="tw-tabular-nums"
           />
         </div>
-        <label className="tw-block tw-min-w-0 tw-space-y-2 tw-text-xs tw-text-iron-300">
-          <span>{t(locale, "collect.tdhTarget.timeframe")}</span>
-          <NativeSelect
-            value={draft.horizonDays}
-            onChange={(event) => {
-              const horizon = TDH_TARGET_HORIZONS.find(
-                (value) => String(value) === event.target.value
-              );
-              if (horizon !== undefined) change({ horizonDays: horizon });
-            }}
-            variant="form"
-            metrics={COLLECT_SELECT_METRICS}
-          >
-            {TDH_TARGET_HORIZONS.map((days) => (
-              <option key={days} value={days}>
-                {t(
-                  locale,
-                  days === 1
-                    ? "collect.tdhTarget.oneDay"
-                    : "collect.goal.horizonDays",
-                  { days }
-                )}
-              </option>
-            ))}
-          </NativeSelect>
-        </label>
+        <CollectSelect
+          label={t(locale, "collect.tdhTarget.timeframe")}
+          value={String(draft.horizonDays)}
+          options={TDH_TARGET_HORIZONS.map((days) => ({
+            id: String(days),
+            label: t(
+              locale,
+              days === 1
+                ? "collect.tdhTarget.oneDay"
+                : "collect.goal.horizonDays",
+              { days }
+            ),
+          }))}
+          locale={locale}
+          onChange={(value) => {
+            const horizon = TDH_TARGET_HORIZONS.find(
+              (days) => String(days) === value
+            );
+            if (horizon !== undefined) change({ horizonDays: horizon });
+          }}
+        />
       </div>
       <details className={`tw-max-w-xl ${collectDisclosureOpenClassName}`}>
         <CollectDisclosureSummary className="tw-cursor-pointer tw-rounded-lg tw-py-3 tw-text-xs tw-text-iron-400 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400">
           {t(locale, "collect.tdhTarget.advanced")}
         </CollectDisclosureSummary>
         <div className="tw-space-y-4 tw-pb-2 tw-pt-1">
-          <label className="tw-block tw-max-w-sm tw-space-y-2 tw-text-xs tw-text-iron-300">
-            <span>{t(locale, "collect.tdhTarget.interpretation")}</span>
-            <NativeSelect
+          <div className="tw-max-w-sm">
+            <CollectSelect
+              label={t(locale, "collect.tdhTarget.interpretation")}
               value={draft.mode}
-              onChange={(event) =>
+              options={[
+                { id: "total", label: t(locale, "collect.tdhTarget.total") },
+                {
+                  id: "additional",
+                  label: t(locale, "collect.tdhTarget.additional"),
+                },
+              ]}
+              locale={locale}
+              onChange={(value) =>
                 change({
-                  mode:
-                    event.target.value === "additional"
-                      ? "additional"
-                      : "total",
+                  mode: value === "additional" ? "additional" : "total",
                 })
               }
-              variant="form"
-              metrics={COLLECT_SELECT_METRICS}
-            >
-              <option value="total">
-                {t(locale, "collect.tdhTarget.total")}
-              </option>
-              <option value="additional">
-                {t(locale, "collect.tdhTarget.additional")}
-              </option>
-            </NativeSelect>
-          </label>
+            />
+          </div>
           <p className="tw-m-0 tw-text-xs tw-leading-5 tw-text-iron-400">
             {t(locale, "collect.tdhTarget.additionalHint")}
           </p>

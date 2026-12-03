@@ -2,7 +2,6 @@
 
 import CommonInput from "@/components/utils/input/CommonInput";
 import { darkCheckboxClassName } from "@/components/utils/input/dark-input-styles";
-import NativeSelect from "@/components/utils/select/NativeSelect";
 import Button from "@/components/utils/button/Button";
 import useKeyboardFocusScroll from "@/components/waves/create-wave/hooks/useKeyboardFocusScroll";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
@@ -10,6 +9,7 @@ import { t, type MessageKey } from "@/i18n/messages";
 import { useId, useRef, useState } from "react";
 import { validateCollectGoal } from "./collect-form.validation";
 import CollectGoalDefinitionPicker from "./CollectGoalDefinitionPicker";
+import CollectSelect from "./CollectSelect";
 import CollectCompletionControls, {
   type CollectCompletionSelection,
 } from "./CollectCompletionControls";
@@ -19,13 +19,6 @@ import type {
   CollectIntent,
   CollectProfileView,
 } from "./collect.types";
-
-export const COLLECT_SELECT_METRICS = {
-  minHeight: 44,
-  x: 12,
-  y: 8,
-  text: "touch",
-} as const;
 
 interface CollectGoalFormProps {
   readonly draft: CollectGoalDraft;
@@ -151,9 +144,17 @@ export default function CollectGoalForm(props: CollectGoalFormProps) {
               value={draft.definitionId}
               definitions={props.definitions}
               mobileSheet={
-                draft.intent === "season" || draft.intent === "artist"
+                draft.intent === "season" ||
+                draft.intent === "artist" ||
+                draft.intent === "pebbles_set"
               }
-              searchableSheet={draft.intent === "artist"}
+              mobileSearchLabel={
+                draft.intent === "artist"
+                  ? t(locale, "collect.goal.searchArtist")
+                  : draft.intent === "pebbles_set"
+                    ? t(locale, "collect.searchSubmit")
+                    : undefined
+              }
               disabled={props.loading || definitionsStatus !== "ready"}
               invalid={invalidField === "definition"}
               {...(invalidField === "definition"
@@ -241,22 +242,18 @@ export default function CollectGoalForm(props: CollectGoalFormProps) {
           </div>
         )}
         {draft.intent === "tdh" && (
-          <label className="tw-space-y-2 tw-text-xs tw-font-semibold tw-text-iron-300">
-            <span>{t(locale, "collect.goal.horizon")}</span>
-            <NativeSelect
-              disabled={props.loading}
-              value={draft.horizonDays}
-              onChange={(event) => change({ horizonDays: event.target.value })}
-              variant="form"
-              metrics={COLLECT_SELECT_METRICS}
-            >
-              {[1, 30, 90, 365].map((days) => (
-                <option key={days} value={days}>
-                  {t(locale, "collect.goal.horizonDays", { days })}
-                </option>
-              ))}
-            </NativeSelect>
-          </label>
+          <CollectSelect
+            label={t(locale, "collect.goal.horizon")}
+            value={draft.horizonDays}
+            options={[1, 30, 90, 365].map((days) => ({
+              id: String(days),
+              label: t(locale, "collect.goal.horizonDays", { days }),
+            }))}
+            locale={locale}
+            disabled={props.loading}
+            onChange={(horizonDays) => change({ horizonDays })}
+            desktopLabelClassName="tw-space-y-2 tw-text-xs tw-font-semibold tw-text-iron-300"
+          />
         )}
       </div>
       {draft.intent === "artist" && (

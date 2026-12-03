@@ -35,6 +35,7 @@ export default function CollectBatchDestination({
   return (
     <div className="tw-space-y-2">
       <CollectDeliveryControl
+        mobileSheet
         profile={profile}
         {...(payingWallet ? { payingWallet } : {})}
         value={recipient}

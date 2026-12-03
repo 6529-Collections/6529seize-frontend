@@ -4,7 +4,7 @@ import Button from "@/components/utils/button/Button";
 import MobileWrapperDialog from "@/components/mobile-wrapper-dialog/MobileWrapperDialog";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
-import { useMediaQuery } from "@/hooks/useMediaQuery";
+import useIsMobileLayoutViewport from "@/hooks/useIsMobileLayoutViewport";
 import { t } from "@/i18n/messages";
 import { useId, useRef, useState } from "react";
 import { getAddress, isAddress } from "viem";
@@ -31,8 +31,8 @@ export default function CollectDeliveryControl({
   readonly mobileSheet?: boolean;
 }) {
   const locale = useBrowserLocale();
-  const isPhone = useMediaQuery("(max-width: 639px)");
-  const useSheet = mobileSheet && isPhone;
+  const isMobileLayout = useIsMobileLayoutViewport();
+  const useSheet = mobileSheet && isMobileLayout;
   const id = useId();
   const trigger = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
@@ -114,6 +114,7 @@ export default function CollectDeliveryControl({
           enableDragToClose={false}
           headerClassName="!tw-px-5 tw-pb-4"
           surfaceClassName="tw-text-pretty tw-bg-iron-950"
+          zIndexClassName="tw-z-[1020]"
           focusTitleOnOpen
           fitVisualViewport
           showScrollbar

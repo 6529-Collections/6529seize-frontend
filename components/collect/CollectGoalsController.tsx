@@ -222,6 +222,7 @@ export default function CollectGoalsController({
       {profile?.id && (
         <div>
           <CollectDeliveryControl
+            mobileSheet
             profile={profile}
             value={recipient}
             disabled={creating}

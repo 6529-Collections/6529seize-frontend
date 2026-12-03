@@ -372,7 +372,10 @@ async function listingActionsFit(page: Page, selectedId?: number) {
     expect(actionBounds.height).toBeGreaterThanOrEqual(minTarget);
     expect(menuBounds.y).toBeCloseTo(actionBounds.y, 0);
     expect(actionBounds.x).toBeCloseTo(cardBounds.x, 0);
-    expect(menuBounds.x - actionBounds.x - actionBounds.width).toBeCloseTo(8, 0);
+    expect(menuBounds.x - actionBounds.x - actionBounds.width).toBeCloseTo(
+      8,
+      0
+    );
     expect(menuBounds.x + menuBounds.width).toBeCloseTo(
       cardBounds.x + cardBounds.width,
       0
@@ -631,9 +634,28 @@ test("listing action choices hand off to one review and return focus to the card
       }
 
       await choice.click();
-      await expect(review.locator("[data-collect-trade-content]")).toBeVisible();
+      await expect(
+        review.locator("[data-collect-trade-content]")
+      ).toBeVisible();
       await expect(chooser).toHaveCount(0);
       await expect(dialogs).toHaveCount(1);
+      if (mobile && name === "Make an offer") {
+        const duration = review.getByRole("button", {
+          name: /^Order duration/,
+        });
+        await expect(duration).toContainText("7 days");
+        await duration.click();
+        const durationSheet = page.getByRole("dialog", {
+          name: "Order duration",
+        });
+        await durationSheet
+          .getByRole("radio", { name: "Custom…" })
+          .locator("..")
+          .click();
+        await expect(durationSheet).toHaveCount(0);
+        await expect(duration).toBeFocused();
+        await expect(review.getByLabel("Expiry date and time")).toBeVisible();
+      }
       if (name === "Review offers") {
         const orderBook = review.locator("[data-collect-order-book]");
         const footer = review.locator("[data-collect-order-footer]");
@@ -1390,6 +1412,20 @@ test("one collection selector stays available across set, listings and future TD
   await expect(
     page.getByRole("form", { name: "Complete a Pebbles set", exact: true })
   ).toBeVisible();
+  if (mobileLayout) {
+    const set = page.getByRole("button", { name: /^Set\b/ });
+    await set.click();
+    const setSheet = page.getByRole("dialog", { name: "Set", exact: true });
+    await setSheet
+      .getByRole("combobox", { name: "Search", exact: true })
+      .fill("Palette");
+    await setSheet
+      .getByRole("option", { name: "Palette", exact: true })
+      .click();
+    await expect(setSheet).toHaveCount(0);
+    await expect(set).toContainText("Palette");
+    await expect(set).toBeFocused();
+  }
   await page
     .getByRole("button", { name: "Lowest listings", exact: true })
     .click();
@@ -1580,9 +1616,27 @@ test("TDH preserves the selected collection and keeps projection as a separate k
   ).toBeVisible();
   await expect(collection).toContainText("Pebbles · NextGen");
   await expect(page).toHaveURL(/collection=pebbles/);
-  await expect(
-    page.getByRole("combobox", { name: "Timeframe", exact: true })
-  ).toHaveValue("30");
+  const mobileLayout = page.viewportSize()!.width < 1024;
+  if (mobileLayout) {
+    const timeframe = page.getByRole("button", { name: /^Timeframe\b/ });
+    await expect(timeframe).toContainText("30 days");
+    await timeframe.click();
+    const timeframeSheet = page.getByRole("dialog", { name: "Timeframe" });
+    await expect(
+      timeframeSheet.getByRole("radio", { name: "30 days" })
+    ).toBeChecked();
+    await timeframeSheet
+      .getByRole("radio", { name: "90 days" })
+      .locator("..")
+      .click();
+    await expect(timeframeSheet).toHaveCount(0);
+    await expect(timeframe).toContainText("90 days");
+    await expect(timeframe).toBeFocused();
+  } else {
+    await expect(
+      page.getByRole("combobox", { name: "Timeframe", exact: true })
+    ).toHaveValue("30");
+  }
   await expect(page.getByLabel("Target TDH", { exact: true })).toHaveValue("");
   const advanced = page.getByText("Advanced options", { exact: true });
   const details = advanced.locator("..");
@@ -1592,6 +1646,25 @@ test("TDH preserves the selected collection and keeps projection as a separate k
   await advanced.press("Enter");
   await expect(details).toHaveJSProperty("open", true);
   await expect(chevron).toHaveCSS("transform", "matrix(-1, 0, 0, -1, 0, 0)");
+  if (mobileLayout) {
+    const targetDefinition = page.getByRole("button", {
+      name: /^Target definition\b/,
+    });
+    await targetDefinition.click();
+    const targetSheet = page.getByRole("dialog", { name: "Target definition" });
+    await expect(
+      targetSheet.getByRole("radio", { name: "Total TDH at the end" })
+    ).toBeChecked();
+    await targetSheet
+      .getByRole("radio", { name: "Additional TDH above my baseline" })
+      .locator("..")
+      .click();
+    await expect(targetSheet).toHaveCount(0);
+    await expect(targetDefinition).toContainText(
+      "Additional TDH above my baseline"
+    );
+    await expect(targetDefinition).toBeFocused();
+  }
   await advanced.press("Enter");
   await expect(details).toHaveJSProperty("open", false);
   await expect(chevron).toHaveCSS("transform", "none");

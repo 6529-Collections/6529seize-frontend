@@ -34,7 +34,7 @@ interface Props<Id extends string> {
   readonly disabled: boolean;
   readonly invalid: boolean;
   readonly errorId?: string | undefined;
-  readonly searchable?: boolean | undefined;
+  readonly searchLabel?: string | undefined;
   readonly onChange: (id: Id) => void;
 }
 
@@ -48,7 +48,7 @@ export default function CollectGoalDefinitionMobilePicker<Id extends string>({
   disabled,
   invalid,
   errorId,
-  searchable = false,
+  searchLabel,
   onChange,
 }: Props<Id>) {
   const id = useId();
@@ -60,19 +60,19 @@ export default function CollectGoalDefinitionMobilePicker<Id extends string>({
   const searchText = (text: string) =>
     text.normalize("NFKD").replace(/\p{M}/gu, "").toLocaleLowerCase(locale);
   const normalizedQuery = searchText(query.trim());
-  const artistOptions = searchable
+  const searchResults = searchLabel
     ? definitions.filter((definition) =>
         searchText(definition.label).includes(normalizedQuery)
       )
     : [];
-  const filtered = searchable ? artistOptions : definitions;
+  const filtered = searchLabel ? searchResults : definitions;
   const emptyMessage = t(
     locale,
     definitions.length === 0
       ? "collect.goal.noDefinitions"
       : "collect.goal.noMatches"
   );
-  const useArtistCombobox = searchable && definitions.length > 0;
+  const showSearch = Boolean(searchLabel) && definitions.length > 0;
 
   const choose = (definition: PickerOption<Id>) => {
     onChange(definition.id);
@@ -132,32 +132,31 @@ export default function CollectGoalDefinitionMobilePicker<Id extends string>({
           triggerRef.current?.focus({ preventScroll: true });
         }}
         tall
-        fixedHeight={searchable}
-        showScrollbar={!searchable}
+        fixedHeight={Boolean(searchLabel)}
+        showScrollbar={!searchLabel}
         focusTitleOnOpen
         headerClassName="tw-pb-4"
         surfaceClassName="tw-text-pretty tw-bg-iron-950"
+        zIndexClassName="tw-z-[1020]"
       >
         <div className="tw-flex tw-min-h-0 tw-flex-1 tw-flex-col tw-px-4 sm:tw-px-6">
-          {useArtistCombobox && (
+          {showSearch && (
             <Combobox
               value={selected ?? null}
               by="id"
               onChange={(definition) => {
                 if (definition) choose(definition);
               }}
-              virtual={{ options: artistOptions }}
+              virtual={{ options: searchResults }}
               immediate
             >
               <div className="tw-flex tw-min-h-0 tw-flex-1 tw-flex-col">
-                <Label className="tw-sr-only">
-                  {t(locale, "collect.goal.searchArtist")}
-                </Label>
+                <Label className="tw-sr-only">{searchLabel}</Label>
                 <ComboboxInput
                   type="search"
                   value={query}
                   onChange={(event) => setQuery(event.target.value)}
-                  placeholder={t(locale, "collect.goal.searchArtist")}
+                  placeholder={searchLabel}
                   autoComplete="off"
                   className={`${getDropdownTriggerClasses({ variant: "form", metrics: { minHeight: 44, x: 12, y: 8, text: "sm" }, textInput: true })} tw-mb-3 tw-block tw-w-full tw-shrink-0 tw-text-iron-100 placeholder:tw-text-iron-500`}
                 />
@@ -202,12 +201,12 @@ export default function CollectGoalDefinitionMobilePicker<Id extends string>({
               </div>
             </Combobox>
           )}
-          {!useArtistCombobox && filtered.length === 0 && (
+          {!showSearch && filtered.length === 0 && (
             <output className="tw-block tw-py-4 tw-text-sm tw-text-iron-400">
               {emptyMessage}
             </output>
           )}
-          {!useArtistCombobox && filtered.length > 0 && (
+          {!showSearch && filtered.length > 0 && (
             <fieldset className="tw-m-0 tw-min-w-0 tw-border-0 tw-p-0">
               <legend className="tw-sr-only">{label}</legend>
               <ul className="tw-m-0 tw-list-none tw-p-0">

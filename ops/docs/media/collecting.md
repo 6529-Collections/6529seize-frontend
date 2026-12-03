@@ -123,12 +123,12 @@ card page.
 2. Connect your profile to inspect its holdings. Wallet controls describe where
    NFTs are held, which wallet pays or signs, and where a purchase is delivered.
    **Deliver to** starts with your connected wallet when it belongs to your profile,
-   then falls back to the profile’s primary wallet.
-3. Choose the season, artist or Pebbles set when applicable. On a narrow screen,
-   Season and Artist open scrollable choice sheets. Tap a season directly;
-   search for an artist by name inside the Artist sheet. On larger screens,
-   type in the Season or Artist selector to filter options. The Pebbles set
-   selector supports typing to find an option by name.
+   then falls back to the profile’s primary wallet. On mobile layouts,
+   **Change** opens the delivery picker in a bottom sheet.
+3. Choose the season, artist or Pebbles set when applicable. On mobile layouts,
+   these selectors open bottom sheets. Tap a season directly, or search for an
+   artist or Pebbles set by name. On larger screens, type in the selector to
+   filter options.
    Set an optional **Budget cap (ETH, optional)**. For The Memes, also set
    **Copies per NFT**.
    Unique Gradients and Pebbles use one copy and have no copies input.
@@ -362,7 +362,8 @@ must sign, and sale proceeds go to that wallet.
 
 ### Choose an offer or listing expiry
 
-Choose 1, 7 or 30 days, or **Custom…**. A custom expiry uses the
+Choose 1, 7 or 30 days, or **Custom…**. On mobile layouts, expiry choices open
+in a bottom sheet. A custom expiry uses the
 displayed local time zone and preserves the exact date and time you choose.
 It must be at least five minutes away and within the supported 30-day window.
 Invalid calendar dates and local times that are missing or repeated during a
@@ -384,7 +385,8 @@ multiplied by the number of copies. A budget constrains an allocation; it does
 not replace the individual NFT prices. Search the plan and select all or only
 the NFTs you want to offer on.
 
-Other **Price method** choices populate proposed prices automatically:
+On mobile layouts, **Price method** opens a bottom sheet. Other price methods
+populate proposed prices automatically:
 
 - **Match observed WETH offer** uses an applicable observed offer for that NFT.
 - **Above observed WETH offer** adds your chosen percentage to that reference.
@@ -510,7 +512,8 @@ From **TDH**, choose **Reach target TDH**. Enter the TDH you want to hold and a
 timeframe of 1, 30, 90 or 365 days. The shared **Collection** selector keeps
 The Memes, Gradients or Pebbles selected from the other tools.
 The default is a total future TDH target and 30 days; an unqualified visit uses
-The Memes.
+The Memes. On mobile layouts, **Timeframe**, **Target definition**, and
+**Deliver to → Change** open bottom sheets.
 **Back to TDH listings** returns to the immediate price comparison.
 
 The projection uses your profile's confirmed consolidated holdings and a verified
