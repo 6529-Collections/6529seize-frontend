@@ -7,16 +7,19 @@ export const dynamic = "force-static";
 export async function GET(): Promise<Response> {
   const yaml = await readFile(join(process.cwd(), "openapi.yaml"), "utf8");
   const spec = load(yaml) as {
-    paths?: { "/drops"?: { post?: { description?: string } } };
+    paths?: {
+      "/drops"?: {
+        post?: { "x-6529-signed-chat-drop-node-example"?: unknown };
+      };
+    };
   };
-  const example = spec.paths?.["/drops"]?.post?.description?.match(
-    /^[ \t]*```javascript[ \t]*\r?\n(.+?)\r?\n[ \t]*```[ \t]*\r?$/msu
-  )?.[1];
-  if (!example) {
+  const example =
+    spec.paths?.["/drops"]?.post?.["x-6529-signed-chat-drop-node-example"];
+  if (typeof example !== "string" || example.trim().length === 0) {
     throw new Error("Missing the POST /drops Node.js example in openapi.yaml");
   }
 
-  return new Response(`${example}\n`, {
+  return new Response(example, {
     headers: {
       "Content-Type": "text/plain; charset=utf-8",
       "Content-Disposition": 'attachment; filename="signed-chat-drop.mjs"',

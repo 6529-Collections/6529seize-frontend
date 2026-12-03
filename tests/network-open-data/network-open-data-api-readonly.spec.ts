@@ -1,4 +1,5 @@
 import type { APIRequestContext } from "@playwright/test";
+import { readFile } from "node:fs/promises";
 
 import { expect, test } from "../testHelpers";
 import {
@@ -175,23 +176,38 @@ test.describe("Network, Open Data, and public API read-only coverage @surface @m
     await expect(signedChatDrop).toContainText(
       "Sign every drop you send to 6529.io."
     );
-    const examplePath = "/tools/api/signed-chat-drop.mjs";
+    await expect(signedChatDrop).toContainText("POST /api/device-grants");
+    await expect(signedChatDrop).toContainText("POST /api/drops");
+    await expect(signedChatDrop).toContainText(
+      "GET /api/drops/{dropId}/signed-events"
+    );
     await expect(
       signedChatDrop.getByRole("link", {
-        name: "Download signed-chat-drop.mjs",
+        name: "Request fields and signing format",
       })
-    ).toHaveAttribute("href", examplePath);
+    ).toHaveAttribute("href", /\/docs\/#\/Drops\/createDrop$/u);
+    const downloadLink = signedChatDrop.getByRole("link", {
+      name: "Download signed-chat-drop.mjs",
+    });
+    await expect(downloadLink).toBeHidden();
+    await signedChatDrop.getByText("Node.js example", { exact: true }).click();
+    await expect(downloadLink).toHaveAttribute(
+      "href",
+      "/tools/api/signed-chat-drop.mjs"
+    );
     await expect(signedChatDrop).toContainText(
       "node --env-file=.env signed-chat-drop.mjs"
     );
-    const example = await page.request.get(examplePath);
-    expect(example.status()).toBe(200);
-    expect(example.headers()["content-disposition"]).toBe(
-      'attachment; filename="signed-chat-drop.mjs"'
+    const [download] = await Promise.all([
+      page.waitForEvent("download"),
+      downloadLink.click(),
+    ]);
+    expect(download.suggestedFilename()).toBe("signed-chat-drop.mjs");
+    expect(await readFile(await download.path(), "utf8")).toContain(
+      "Signed drop verified:"
     );
-    expect(await example.text()).toContain("Signed drop verified:");
     await expect(
-      page.getByRole("link", { name: "signed chat drop example" })
+      page.getByRole("link", { name: "signed chat drop guide" })
     ).toHaveAttribute("href", "#signed-chat-drop");
     await expect(
       page.getByRole("link", { name: "https://api.6529.io/docs" })

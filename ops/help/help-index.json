@@ -9405,7 +9405,7 @@
       "facts": [
         "The API tool page lives at /tools/api.",
         "The full external-client API authentication guide lives at /tools/api/authentication.",
-        "Sign every drop you send to 6529.io. At the top of /tools/api, download the Node.js script, set the wallet key, wave ID, and message, then run it to send a signed chat drop and verify its signature.",
+        "Sign every drop you send to 6529.io. At the top of /tools/api, follow the steps to sign in, register a posting key, send a signed chat drop, and verify its signature. The API reference lists the signing fields, and the optional Node.js example can run the whole flow.",
         "The API tool page includes a multipart upload example. Add the uploaded media to the drop body before signing.",
         "This is separate from regular wave composer posting."
       ],

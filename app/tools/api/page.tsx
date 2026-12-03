@@ -2,6 +2,7 @@ import CodeExample from "@/components/code-example/CodeExample";
 import { getAppMetadata } from "@/components/providers/metadata";
 import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t, tRich } from "@/i18n/messages";
+import { getApiBase } from "@/services/api/api-endpoints";
 import styles from "@/styles/Home.module.css";
 import { InformationCircleIcon } from "@heroicons/react/24/outline";
 import clsx from "clsx";
@@ -159,7 +160,55 @@ const signedChatDropEnv = `BOT_WALLET_PRIVATE_KEY=...
 WAVE_ID=...
 DROP_TEXT="Hello from my bot"`;
 
+function NodeSignedDropExample() {
+  return (
+    // The browser can open the disclosure before React hydrates it.
+    <details className="tw-mt-5" suppressHydrationWarning>
+      <summary
+        className={clsx(API_LINK_CLASS_NAME, "tw-w-fit tw-cursor-pointer")}
+      >
+        {t(API_PAGE_LOCALE, "tools.api.signedChatDrop.nodeExample")}
+      </summary>
+      <ol>
+        <li>
+          {tRich(API_PAGE_LOCALE, "tools.api.signedChatDrop.setup", {
+            download: (
+              <Link
+                key="download"
+                href="/tools/api/signed-chat-drop.mjs"
+                download
+                prefetch={false}
+                className={API_LINK_CLASS_NAME}
+              >
+                {t(API_PAGE_LOCALE, "tools.api.signedChatDrop.download")}
+              </Link>
+            ),
+            install: <code key="install">npm install ethers@6</code>,
+          })}
+        </li>
+        <li>
+          {tRich(API_PAGE_LOCALE, "tools.api.signedChatDrop.settings", {
+            file: <code key="file">.env</code>,
+          })}
+          <pre className="tw-mt-2 tw-overflow-x-auto tw-rounded-lg tw-bg-iron-900 tw-p-4 tw-text-sm tw-leading-6">
+            <code>{signedChatDropEnv}</code>
+          </pre>
+        </li>
+        <li>
+          {tRich(API_PAGE_LOCALE, "tools.api.signedChatDrop.run", {
+            run: (
+              <code key="run">node --env-file=.env signed-chat-drop.mjs</code>
+            ),
+          })}
+        </li>
+      </ol>
+    </details>
+  );
+}
+
 function SignedChatDropQuickstart() {
+  const signingReference = new URL("/docs/#/Drops/createDrop", getApiBase())
+    .href;
   return (
     <Row className="tw-pt-8">
       <Col>
@@ -173,38 +222,46 @@ function SignedChatDropQuickstart() {
           <p>{t(API_PAGE_LOCALE, "tools.api.signedChatDrop.summary")}</p>
           <ol>
             <li>
-              {tRich(API_PAGE_LOCALE, "tools.api.signedChatDrop.setup", {
-                download: (
-                  <a
-                    key="download"
-                    href="/tools/api/signed-chat-drop.mjs"
-                    download
+              {tRich(API_PAGE_LOCALE, "tools.api.signedChatDrop.signIn", {
+                auth: (
+                  <Link
+                    key="auth"
+                    href={API_AUTHENTICATION_PATH}
                     className={API_LINK_CLASS_NAME}
                   >
-                    {t(API_PAGE_LOCALE, "tools.api.signedChatDrop.download")}
-                  </a>
+                    {t(API_PAGE_LOCALE, "tools.api.signedChatDrop.walletAuth")}
+                  </Link>
                 ),
-                install: <code key="install">npm install ethers@6</code>,
               })}
             </li>
             <li>
-              {tRich(API_PAGE_LOCALE, "tools.api.signedChatDrop.settings", {
-                file: <code key="file">.env</code>,
+              {tRich(API_PAGE_LOCALE, "tools.api.signedChatDrop.register", {
+                grant: <code key="grant">POST /api/device-grants</code>,
               })}
-              <pre className="tw-mt-2 tw-overflow-x-auto tw-rounded-lg tw-bg-iron-900 tw-p-4 tw-text-sm tw-leading-6">
-                <code>{signedChatDropEnv}</code>
-              </pre>
             </li>
             <li>
-              {tRich(API_PAGE_LOCALE, "tools.api.signedChatDrop.run", {
-                run: (
-                  <code key="run">
-                    node --env-file=.env signed-chat-drop.mjs
+              {tRich(API_PAGE_LOCALE, "tools.api.signedChatDrop.post", {
+                body: <code key="body">CHAT</code>,
+                signature: <code key="signature">device_signature</code>,
+                drops: <code key="drops">POST /api/drops</code>,
+              })}
+            </li>
+            <li>
+              {tRich(API_PAGE_LOCALE, "tools.api.signedChatDrop.verify", {
+                events: (
+                  <code key="events">
+                    {"GET /api/drops/{dropId}/signed-events"}
                   </code>
                 ),
               })}
             </li>
           </ol>
+          <p className="tw-mt-4">
+            <a href={signingReference} className={API_LINK_CLASS_NAME}>
+              {t(API_PAGE_LOCALE, "tools.api.signedChatDrop.reference")}
+            </a>
+          </p>
+          <NodeSignedDropExample />
         </section>
       </Col>
     </Row>

@@ -29,8 +29,9 @@
 ## User Journey
 
 1. Open `/tools/api`.
-2. Download the script from **Post a signed chat drop** and follow the setup
-   and run steps at the top of the page.
+2. Follow **Post a signed chat drop** at the top of the page. Open the signing
+   format for request details or expand **Node.js example** for a runnable
+   download.
 3. Open the full API authentication guide if you need more than the quickstart.
 4. Use the multipart example if the drop includes an upload.
 5. Follow the external API docs for endpoint-level details beyond the examples
@@ -70,12 +71,15 @@ The fuller guide lives at `/tools/api/authentication`.
 
 ## Signed Chat Drop Quickstart
 
-Sign every drop you send to 6529.io. The download at
-`/tools/api/signed-chat-drop.mjs` comes from `POST /drops` in the synced
-OpenAPI spec. It signs in with the bot's wallet, registers a signing-only
-Ed25519 device grant with `POST /api/device-grants`, and sends one `CHAT` drop
-with `device_signature`. It then reads `GET /api/drops/{dropId}/signed-events`
-and checks that the stored signature verifies against the exact post it sent.
+Sign every drop you send to 6529.io. The guide covers wallet sign-in,
+registration of an Ed25519 posting key, sending a `CHAT` drop with
+`device_signature`, and verification with `GET /api/drops/{dropId}/signed-events`.
+The API reference defines the signed grant and event fields for implementations
+in any language.
+
+The optional download at `/tools/api/signed-chat-drop.mjs` uses the Node.js
+source from `POST /drops` in the synced OpenAPI spec. It runs the whole flow
+and verifies the stored signature.
 
 Use Node.js 22 or later and run `npm install ethers@6` next to the downloaded
 script. Set `BOT_WALLET_PRIVATE_KEY`, `WAVE_ID`, and `DROP_TEXT` in `.env`,
@@ -100,8 +104,8 @@ chat permission in the target wave.
 8. Complete multipart upload:
    - `POST https://api.6529.io/api/drop-media/multipart-upload/completion`
    - Body: `upload_id`, `key`, `parts: [{ part_no, etag }]`
-9. Add `{ url: media_url, mime_type }` to
-   `dropBody.parts[0].media` in the signed chat drop example before signing.
+9. Add `{ url: media_url, mime_type }` to `parts[0].media` before signing the
+   drop.
 
 ### Media-Drop Payload Notes
 
@@ -172,6 +176,8 @@ chat permission in the target wave.
   `multipart-upload`, `multipart-upload/part`, S3 `PUT`,
   and `multipart-upload/completion`.
 - If a multipart part fails, retry failed part uploads, then retry completion.
+- If completion succeeds but the drop fails to post, reuse the returned
+  `media_url` when you retry.
 - If the API returns `403 DEVICE_SIGNATURE_REQUIRED`, use the signed chat drop
   example to sign with the bot's own device grant.
 
