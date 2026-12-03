@@ -21569,6 +21569,229 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
     });
   }
 
+  for (const surface of ["web", "ios", "android"] as const) {
+    test(`keeps Main Stage submission details and voting reachable on ${surface}`, async ({
+      page,
+      browserName,
+    }, testInfo) => {
+      const isPhone = testInfo.project.use.hasTouch === true;
+      test.skip(
+        !isPhone && surface !== "web",
+        "Native simulations use phone widths."
+      );
+      if (isPhone) {
+        await page.setViewportSize({
+          width: surface === "android" ? 360 : 390,
+          height: 780,
+        });
+      }
+      if (surface !== "web") {
+        await installSurfaceSimulation(
+          page.context(),
+          `capacitor-${surface}-sim`,
+          testInfo.project.use.baseURL
+        );
+      }
+      const bottomInset =
+        surface === "ios" && browserName === "chromium" ? 34 : 0;
+      if (bottomInset) {
+        const cdp = await page.context().newCDPSession(page);
+        await cdp.send("Emulation.setSafeAreaInsetsOverride", {
+          insets: { top: 59, bottom: bottomInset },
+        });
+      }
+      const sandbox = await installCompetitionApi(
+        page,
+        false,
+        true,
+        MEMES_WAVE
+      );
+      sandbox.onlyCompetition("alpha");
+      await sandbox.legacyPrimary("alpha");
+      const response = await page.request.get(
+        `${getSandboxApiOrigin(process.env["PLAYWRIGHT_BASE_URL"])}/api/v2/waves/${MEMES_WAVE}/drops`
+      );
+      expect(response.ok()).toBe(true);
+      const fixture = await response.json();
+      const author = {
+        ...fixture.drops[0].author,
+        handle: "submission-artist",
+        pfp: null,
+      };
+      const title = "Main Stage submission layout";
+      const description = "A line of the artwork description.";
+      const metadata = [
+        {
+          data_key: "description",
+          data_value: Array.from({ length: 14 }, () => description).join("\n"),
+        },
+      ];
+      const artwork = {
+        ...fixture.drops[0],
+        author,
+        id: entryDropId("alpha"),
+        drop_type: "SUBMISSION",
+        title,
+        content: "",
+        media: [
+          {
+            url: "https://d3lqz0a4bldqgf.cloudfront.net/drops/submission-layout.png",
+            mime_type: "image/png",
+          },
+        ],
+        priority_metadata: metadata,
+        submission_context: {
+          status: "ACTIVE",
+          has_metadata: true,
+          voting: {
+            is_open: true,
+            total_votes_given: 1234567890,
+            current_calculated_vote: 1234567890,
+            predicted_final_vote: 2345678901,
+            voters_count: 1,
+            place: 1,
+            context_profile_context: {
+              can_vote: true,
+              min: 0,
+              max: 1000,
+              current: 0,
+            },
+          },
+        },
+      };
+      await page.route("**/drops/submission-layout.png", (route) =>
+        route.fulfill({
+          contentType: "image/png",
+          path: "public/test-wave-icon.png",
+        })
+      );
+      await installArtworkCompetitionResources(
+        page,
+        MEMES_WAVE,
+        { ...fixture.wave, id: MEMES_WAVE },
+        () => [artwork]
+      );
+      await page.route(`**/api/v2/drops/${artwork.id}/metadata`, (route) =>
+        route.fulfill({ json: metadata })
+      );
+      await page.goto(
+        `/waves/${MEMES_WAVE}/decisions/alpha?tab=leaderboard&drop=${artwork.id}`,
+        { waitUntil: "domcontentloaded" }
+      );
+      await dismissNextDevTools(page);
+      const overlay = page.locator("[data-video-viewport]");
+      const heading = overlay.getByRole("heading", {
+        name: title,
+        exact: true,
+      });
+      const artist = overlay.locator(`a[href="/${author.handle}"]`).first();
+      const totals = overlay.getByText("TDH Total", { exact: true });
+      const inlineVote = overlay
+        .getByRole("button", { name: "Vote", exact: true })
+        .first();
+      const body = overlay.getByText(description, { exact: false });
+      const sticky = overlay.getByTestId("main-stage-sticky-vote");
+      await expect(heading).toBeVisible();
+      await expect(body).toBeVisible();
+      await expect(inlineVote).toBeVisible();
+      await expect(sticky).toBeHidden();
+
+      const expectedOrder = isPhone
+        ? [heading, artist, totals.first(), body]
+        : [totals.first(), heading, body, artist];
+      const positions = await Promise.all(
+        expectedOrder.map((element) =>
+          element.evaluate((node) => node.getBoundingClientRect().top)
+        )
+      );
+      expect(positions).toEqual([...positions].sort((a, b) => a - b));
+
+      const readMore = overlay.getByRole("button", { name: "Read more" });
+      if (!isPhone) {
+        await expect(readMore).toBeHidden();
+        await expect(totals).toHaveCount(1);
+        return;
+      }
+
+      await expect(readMore).toBeVisible();
+      await expect(readMore).toHaveAttribute("aria-expanded", "false");
+      const descriptionHeight = () =>
+        body.evaluate(
+          (node) => node.parentElement!.getBoundingClientRect().height
+        );
+      const clampedHeight = await descriptionHeight();
+      await readMore.tap();
+      const showLess = overlay.getByRole("button", { name: "Show less" });
+      await expect(showLess).toHaveAttribute("aria-expanded", "true");
+      await expect.poll(descriptionHeight).toBeGreaterThan(clampedHeight);
+      await showLess.tap();
+      await expect(readMore).toHaveAttribute("aria-expanded", "false");
+
+      const stickyVote = sticky.getByRole("button", {
+        name: "Vote",
+        exact: true,
+      });
+      const scroller = overlay.locator("[data-single-drop-scroll]");
+      await expect(stickyVote).toBeHidden();
+      await scroller.evaluate((node) => {
+        node.scrollTop = node.scrollHeight;
+      });
+      await expect(stickyVote).toBeInViewport();
+      await expect(sticky).toContainText("1,234,567,890");
+      await expect(sticky).toContainText("2,345,678,901");
+      await expect(sticky).toContainText("TDH Total");
+      await expect
+        .poll(() =>
+          sticky.evaluate((node) =>
+            Math.abs(
+              node.getBoundingClientRect().bottom -
+                node
+                  .closest("[data-single-drop-scroll]")!
+                  .getBoundingClientRect().bottom
+            )
+          )
+        )
+        .toBeLessThan(1);
+      const fileType = overlay.getByText("Media Type:", { exact: true });
+      const barTop = () =>
+        sticky.evaluate((node) => node.getBoundingClientRect().top);
+      await expect
+        .poll(
+          async () =>
+            (await barTop()) -
+            (await fileType.evaluate(
+              (node) => node.getBoundingClientRect().bottom
+            ))
+        )
+        .toBeGreaterThan(0);
+      if (bottomInset) {
+        const voteBottom = await stickyVote.evaluate(
+          (node) => node.getBoundingClientRect().bottom
+        );
+        const bottom = await sticky.evaluate(
+          (node) => node.getBoundingClientRect().bottom
+        );
+        expect(bottom - voteBottom).toBeGreaterThanOrEqual(bottomInset);
+      }
+      await stickyVote.tap();
+      const voteSheet = page.getByRole("dialog", {
+        name: "Vote for this artwork",
+      });
+      await expect(voteSheet).toBeVisible();
+      await voteSheet
+        .getByRole("button", { name: "Close", exact: true })
+        .click();
+      await expect(voteSheet).toBeHidden();
+
+      await inlineVote.scrollIntoViewIfNeeded();
+      await expect(stickyVote).toBeHidden();
+      await inlineVote.tap();
+      await expect(voteSheet).toBeVisible();
+      expect(sandbox.requests).toEqual([]);
+      await expectNoHorizontalOverflow(page);
+    });
+  }
+
   test("hides empty personal submissions and previews saved Main Stage artwork", async ({
     page,
   }, testInfo) => {

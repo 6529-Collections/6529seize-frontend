@@ -4594,6 +4594,7 @@
       ],
       "facts": [
         "Memes wave docs cover submission, preview/submit states, additional info fields, and quick voting.",
+        "On phones, an open Main Stage submission shows the title, artist and submission details, full vote totals, then the description below the artwork. Read more appears for descriptions longer than five lines. For viewers with an inline Vote button, scrolling the vote card above the header shows the same Vote action and full totals at the bottom. Scrolling back to the inline card hides the bottom bar.",
         "When the Main Stage artwork form shows Leave blank to use No, that trait is optional. Leaving it blank uses No in the preview and saved entry. Artist, Meme Name, Palette, and Card Points still require valid values. The same trait rules apply to direct API submissions.",
         "A Memes submission is a decision entry, so uploaded artwork, supporting media, preview images and promo videos keep the artist's original files, including embedded details such as location, camera details and capture time.",
         "In Artwork Details, checking Additional Action opens Your plan (optional). Describe what you will do if selected, who receives it, timing, and any costs or conditions. The plan is public with the submission and supports up to 5000 characters; a blank plan is allowed.",

@@ -33,6 +33,12 @@ This page covers:
 
 ## Common Scenarios
 
+- On phones, a Main Stage submission shows the title, artist and submission details,
+  vote totals, then the description below the artwork. Use **Read more** to
+  expand descriptions longer than five lines or **Show less** to collapse them.
+- When the inline **Vote** button is available, scrolling its card above the
+  header brings up the same **Vote** action and full totals at the bottom.
+  Scroll back to the inline card to hide the bottom bar.
 - Completed submission cards retain their score and voter summary. Select the
   voter count to inspect voters or the vote log; voting remains closed.
 - Cards appear with each decision leaderboard page. Background score
