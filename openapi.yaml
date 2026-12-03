@@ -22961,6 +22961,81 @@ paths:
                 type: array
                 items:
                   $ref: "#/components/schemas/ApiTransactionPage"
+  /transactions_memelab:
+    get:
+      tags:
+        - Transactions
+      summary: Get Meme Lab transactions
+      description: Returns Meme Lab card transactions in descending transaction date order.
+      operationId: getMemeLabTransactions
+      security: []
+      parameters:
+        - name: wallet
+          in: query
+          description: >-
+            Filter by comma-separated wallet addresses or ENS names in a single
+            query value. Sales and burns match the sender, purchases match the
+            recipient, and other queries match either address.
+          schema:
+            type: string
+        - name: id
+          in: query
+          description: >-
+            Filter by comma-separated Meme Lab token IDs in a single query
+            value.
+          schema:
+            type: string
+        - name: filter
+          in: query
+          description: Filter by transaction type. Unrecognized values are ignored.
+          schema:
+            type: string
+            enum:
+              - sales
+              - purchases
+              - transfers
+              - airdrops
+              - mints
+              - burns
+        - name: page
+          in: query
+          description: >-
+            The page number starts at 1. Invalid or non-positive values use the
+            default, and values above 1000000 are capped at 1000000.
+          schema:
+            type: integer
+            format: int64
+            minimum: 1
+            maximum: 1000000
+            default: 1
+        - name: page_size
+          in: query
+          description: >-
+            Invalid values use the default. Integers outside the range are
+            clamped to 1 through 50.
+          schema:
+            type: integer
+            format: int64
+            minimum: 1
+            maximum: 50
+            default: 50
+      responses:
+        "200":
+          description: >-
+            Page of matching transactions. Count is the total number of matches
+            and next is the next page URL or null on the last page.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiTransactionPage"
+        "400":
+          description: >-
+            Each wallet or id parameter must be a single query value. Use
+            commas to pass multiple wallets or card IDs.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /waves/{id}/rep/rating:
     post:
       tags:
@@ -51080,6 +51155,7 @@ components:
           nullable: true
         to_display:
           type: string
+          nullable: true
     ApiTransactionPage:
       type: object
       required:

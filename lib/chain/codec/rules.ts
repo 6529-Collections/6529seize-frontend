@@ -92,18 +92,19 @@ export function isHandle(value: string): boolean {
 }
 
 function isCategoryChar(char: string): boolean {
-  return /^[A-Za-z0-9&'.\-_]$/.test(char);
+  return /^[A-Za-z0-9&'.\-_,!?()]$/.test(char);
 }
 
 /**
- * P40 §5.3: 1-100 bytes of ASCII letters, digits, space and `& ' . - _`;
- * starts with a letter or digit; no leading, trailing or doubled space.
+ * A REP category name as the 6529 Network takes it: 1-100 bytes of ASCII
+ * letters, digits, space and `& ' . - _ , ! ? ( )`, starting with a letter
+ * or digit, with no trailing space. Spaces may repeat.
  */
 export function isRepCategoryName(value: string): boolean {
   if (value.length < 1 || value.length > 100 || !/^[A-Za-z0-9]/.test(value)) {
     return false;
   }
-  if (value.endsWith(" ") || value.includes("  ")) {
+  if (value.endsWith(" ")) {
     return false;
   }
   return [...value].every((char) => char === " " || isCategoryChar(char));
