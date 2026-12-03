@@ -54,6 +54,7 @@ interface WaveDropsContentProps {
   readonly onScrollToUnread?: ((serialNo: number) => void) | undefined;
   readonly unreadCount?: number | undefined;
   readonly suspendLightDropHydration?: boolean | undefined;
+  readonly suspendHistoryAutoLoad?: boolean | undefined;
   readonly virtualScrollRootMargin?: string | undefined;
   readonly winningThreshold?: number | null | undefined;
   readonly winningThresholdMinDurationMs?: number | null | undefined;
@@ -90,6 +91,7 @@ export const WaveDropsContent: React.FC<WaveDropsContentProps> = ({
   onScrollToUnread,
   unreadCount,
   suspendLightDropHydration = false,
+  suspendHistoryAutoLoad,
   virtualScrollRootMargin,
   winningThreshold,
   winningThresholdMinDurationMs,
@@ -180,6 +182,7 @@ export const WaveDropsContent: React.FC<WaveDropsContentProps> = ({
         onScrollToUnread={onScrollToUnread}
         onDismissUnread={handleDismissUnread}
         suspendLightDropHydration={suspendLightDropHydration}
+        suspendHistoryAutoLoad={suspendHistoryAutoLoad}
         virtualScrollRootMargin={virtualScrollRootMargin}
         winningThreshold={winningThreshold}
         winningThresholdMinDurationMs={winningThresholdMinDurationMs}

@@ -10,6 +10,7 @@ import {
   test,
 } from "../testHelpers";
 import {
+  assertLocalSandboxBaseURL,
   getSandboxApiOrigin,
   installLocalSandboxBrowserMutationGuard,
   dismissNextDevTools,
@@ -2003,87 +2004,124 @@ test("shared post stays in view after URL cleanup and delayed loading", async ({
   await expect(post(20)).not.toBeInViewport();
 });
 
-test("shared post loads only its surroundings and fills the rest as the reader scrolls down", async ({
-  page,
-  baseURL,
-}) => {
-  const { post } = await sharedPostFixture(page, baseURL);
-  // Keep the streamed server seed consistent with the browser's latest page.
-  const seed = await page.request.post(
-    `${getSandboxApiOrigin(baseURL)}/__composer-sandbox/shared-post-feed`
-  );
-  expect(seed.ok()).toBe(true);
-  const chat = page.getByRole("region", {
-    name: "Wave chat file upload area",
-    exact: true,
-  });
-  // Requests that fill the gap forward start below the latest page (102+).
-  let gapFills = 0;
-  page.on("request", (request) => {
-    const params = new URL(request.url()).searchParams;
-    if (
-      params.get("search_strategy") === "FIND_NEWER" &&
-      Number(params.get("serial_no_limit")) < 102
-    ) {
-      gapFills += 1;
+// A fresh dev server compiles the wave page on its first visit, which can
+// use up most of the next test's time limit. Load the page once first so the
+// timed steps measure the page, not the compiler. The visit only loads the
+// page: writes are dropped and sockets closed, so nothing changes state.
+const WAVE_PAGE_FIRST_COMPILE_MS = 180_000;
+
+test.describe(() => {
+  test.beforeAll(async ({ browser }, testInfo) => {
+    testInfo.setTimeout(WAVE_PAGE_FIRST_COMPILE_MS);
+    const { baseURL } = testInfo.project.use;
+    if (!baseURL) {
+      throw new Error("Local sandbox tests require a local baseURL.");
+    }
+    assertLocalSandboxBaseURL(baseURL);
+    const page = await browser.newPage({ baseURL });
+    try {
+      await page.route("**/*", (route) =>
+        ["GET", "HEAD"].includes(route.request().method())
+          ? route.continue()
+          : route.abort()
+      );
+      await page.routeWebSocket(/.*/, (socket) => socket.close());
+      await page.goto(`/waves/${WAVE}`, {
+        waitUntil: "load",
+        timeout: WAVE_PAGE_FIRST_COMPILE_MS,
+      });
+    } finally {
+      await page.close();
     }
   });
-  await page.goto(`/waves/${WAVE}?serialNo=20`, {
-    waitUntil: "domcontentloaded",
+
+  test("shared post loads only its surroundings and fills the rest as the reader scrolls down", async ({
+    page,
+    baseURL,
+  }) => {
+    const { post } = await sharedPostFixture(page, baseURL);
+    // Keep the streamed server seed consistent with the browser's latest page.
+    const seed = await page.request.post(
+      `${getSandboxApiOrigin(baseURL)}/__composer-sandbox/shared-post-feed`
+    );
+    expect(seed.ok()).toBe(true);
+    const chat = page.getByRole("region", {
+      name: "Wave chat file upload area",
+      exact: true,
+    });
+    // Requests that fill the gap between the target's posts (2-39) and the
+    // latest page (102+), from either edge.
+    let gapFills = 0;
+    page.on("request", (request) => {
+      const params = new URL(request.url()).searchParams;
+      const strategy = params.get("search_strategy");
+      const serial = Number(params.get("serial_no_limit"));
+      if (
+        (strategy === "FIND_NEWER" && serial < 102) ||
+        (strategy === "FIND_OLDER" && serial > 39 && serial <= 102)
+      ) {
+        gapFills += 1;
+      }
+    });
+    await page.goto(`/waves/${WAVE}?serialNo=20`, {
+      waitUntil: "domcontentloaded",
+    });
+    await expect(post(20)).toBeInViewport({ timeout: 30000 });
+    // The fixture serves posts 2-39 around the target and 102-151 as the
+    // latest page. The 62 posts between them must not be loaded or rendered.
+    await expect(post(39)).toBeAttached();
+    await expect(post(151)).toBeAttached();
+    await expect(post(40)).toHaveCount(0);
+    await expect(post(101)).toHaveCount(0);
+    const rendered = await chat
+      .getByText(/^Shared link fixture post \d+$/)
+      .count();
+    expect(rendered).toBeGreaterThan(0);
+    // At most the 38 posts around the target and the 50 latest ones.
+    expect(rendered).toBeLessThanOrEqual(88);
+    // Nothing fills the gap before the reader moves.
+    expect(gapFills).toBe(0);
+
+    // Scroll down as a reader would; wheel input also ends the hold that keeps
+    // the shared post in view.
+    await chat.hover();
+    await expect(async () => {
+      await page.mouse.wheel(0, 400);
+      await expect(post(39)).toBeInViewport({ timeout: 500 });
+    }).toPass({ timeout: 20000 });
+
+    // Reaching the end of the loaded posts loads the next ones in reading
+    // order, below the reader, without moving what they are looking at.
+    await expect(post(40)).toBeAttached({ timeout: 10000 });
+    await expect(post(89)).toBeAttached();
+    await expect(post(39)).toBeInViewport();
+    // One page per approach: the fill moved the marker beyond its 200px
+    // auto-load margin, so the rest of the gap waits for more scrolling. Match
+    // the marker in every state; a second fill would relabel it.
+    const marker = chat
+      .getByRole("button", { name: /more messages|Could not load messages/ })
+      .last();
+    const viewportHeight = page.viewportSize()?.height ?? 0;
+    await expect
+      .poll(async () => {
+        const box = await marker.boundingBox();
+        return box ? box.y - viewportHeight : null;
+      })
+      .toBeGreaterThan(200);
+    expect(gapFills).toBe(1);
+    await expect(post(90)).toHaveCount(0);
+    await expect(post(39)).toBeInViewport();
+
+    await expect(async () => {
+      await page.mouse.wheel(0, 600);
+      await expect(post(101)).toBeAttached({ timeout: 500 });
+    }).toPass({ timeout: 30000 });
+    // The gap is closed: every post from the target to the latest is present.
+    for (const serial of [41, 60, 90, 101, 102]) {
+      await expect(post(serial)).toBeAttached();
+    }
+    await expectNoHorizontalOverflow(page);
   });
-  await expect(post(20)).toBeInViewport({ timeout: 30000 });
-  // The fixture serves posts 2-39 around the target and 102-151 as the
-  // latest page. The 62 posts between them must not be loaded or rendered.
-  await expect(post(39)).toBeAttached();
-  await expect(post(151)).toBeAttached();
-  await expect(post(40)).toHaveCount(0);
-  await expect(post(101)).toHaveCount(0);
-  const rendered = await chat
-    .getByText(/^Shared link fixture post \d+$/)
-    .count();
-  expect(rendered).toBeGreaterThan(0);
-  // At most the 38 posts around the target and the 50 latest ones.
-  expect(rendered).toBeLessThanOrEqual(88);
-
-  // Scroll down as a reader would; wheel input also ends the hold that keeps
-  // the shared post in view.
-  await chat.hover();
-  await expect(async () => {
-    await page.mouse.wheel(0, 400);
-    await expect(post(39)).toBeInViewport({ timeout: 500 });
-  }).toPass({ timeout: 20000 });
-
-  // Reaching the end of the loaded posts loads the next ones in reading
-  // order, below the reader, without moving what they are looking at.
-  await expect(post(40)).toBeAttached({ timeout: 10000 });
-  await expect(post(89)).toBeAttached();
-  await expect(post(39)).toBeInViewport();
-  // One page per approach: the fill moved the marker beyond its 200px
-  // auto-load margin, so the rest of the gap waits for more scrolling. Match
-  // the marker in every state; a second fill would relabel it.
-  const marker = chat
-    .getByRole("button", { name: /more messages|Could not load messages/ })
-    .last();
-  const viewportHeight = page.viewportSize()?.height ?? 0;
-  await expect
-    .poll(async () => {
-      const box = await marker.boundingBox();
-      return box ? box.y - viewportHeight : null;
-    })
-    .toBeGreaterThan(200);
-  expect(gapFills).toBe(1);
-  await expect(post(90)).toHaveCount(0);
-  await expect(post(39)).toBeInViewport();
-
-  await expect(async () => {
-    await page.mouse.wheel(0, 600);
-    await expect(post(101)).toBeAttached({ timeout: 500 });
-  }).toPass({ timeout: 30000 });
-  // The gap is closed: every post from the target to the latest is present.
-  for (const serial of [41, 60, 90, 101, 102]) {
-    await expect(post(serial)).toBeAttached();
-  }
-  await expectNoHorizontalOverflow(page);
 });
 
 test("copied shared post links settle in a separate tab and when reopened", async ({
