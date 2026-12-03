@@ -228,7 +228,6 @@ describe("6529 Network signatures", () => {
       summary: {
         decision: `0x${"db".repeat(32)}`,
         result: "3",
-        occurrence: "2",
         entries: "27",
       },
       principal: null,

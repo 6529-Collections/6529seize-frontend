@@ -491,13 +491,12 @@ function settlementRequest(body: Json, header: NetworkHeader): BodyResult {
     return fail();
   }
   // `result` numbers the decision's results from 1 for the sentence; the
-  // signed `occurrence` counts them from 0, and the sentence names both.
+  // signed `occurrence` (from 0) is listed with every signed field.
   return {
     title: entries === 1n ? "SettlementRequest.one" : "SettlementRequest",
     summary: {
       decision,
       result: (occurrence + 1n).toString(),
-      occurrence: occurrence.toString(),
       entries: entries.toString(),
     },
   };

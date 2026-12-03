@@ -65,9 +65,42 @@ const NUMBER_KEYS = new Set([
   "amount",
   "version",
   "result",
-  "occurrence",
   "entries",
 ]);
+
+/**
+ * What the network fee means for an operation, under the fee row: a settle
+ * is charged when the network includes it, even when someone else settled
+ * the result first (chain spec P61 1.5 and SETTLEMENT_REQUEST).
+ */
+const FEE_NOTE_KEY = "browserConnector.network.feeNote.SettlementRequest";
+
+/**
+ * How many name lines a signature can show: its identity, the rated
+ * identity or wave, the entry and the decision.
+ */
+const expectedNameLines = (network: NetworkSignature): number =>
+  (network.principal === null ? 0 : 1) +
+  ["target", "entry", "decision"].filter((key) => key in network.summary)
+    .length;
+
+/**
+ * The names box's height for that many lines, so it keeps its place while
+ * the names load and has no empty space once they arrive: padding (1.5rem),
+ * the heading (1.25rem), the gap below it (0.5rem), and 1.25rem lines
+ * 0.25rem apart.
+ */
+const NAMES_MIN_HEIGHT = [
+  "tw-min-h-[4.5rem]",
+  "tw-min-h-[4.5rem]",
+  "tw-min-h-[6rem]",
+  "tw-min-h-[7.5rem]",
+  "tw-min-h-[9rem]",
+] as const;
+
+const namesMinHeight = (network: NetworkSignature): string =>
+  NAMES_MIN_HEIGHT[Math.min(expectedNameLines(network), 4)] ??
+  NAMES_MIN_HEIGHT[4];
 
 const afterKey = (network: NetworkSignature) =>
   Object.hasOwn(AFTER_KEYS, network.title)
@@ -167,6 +200,10 @@ function nameLines(
   return lines;
 }
 
+/** A red alert box: refusals, failures and a fee token that can't be used. */
+export const ALERT_BOX_CLASS =
+  "tw-flex tw-flex-col tw-gap-3 tw-rounded-lg tw-border tw-border-solid tw-border-red-500 tw-p-3 tw-text-sm tw-text-red-100";
+
 /** What the page says about the fee token, by state ("same" says nothing). */
 function FeeCurrencyNotice({
   locale,
@@ -186,10 +223,7 @@ function FeeCurrencyNotice({
   }
   if (state === "same") return null;
   return (
-    <div
-      role="alert"
-      className="tw-border-red-500 tw-text-red-100 tw-flex tw-flex-col tw-gap-3 tw-rounded-lg tw-border tw-border-solid tw-p-3"
-    >
+    <div role="alert" className={ALERT_BOX_CLASS}>
       <p className="tw-m-0">
         {t(
           locale,
@@ -316,13 +350,13 @@ export default function BrowserWalletNetworkView({
       </p>
       {showNames && (
         <div
-          className="tw-min-h-32 tw-rounded-lg tw-bg-iron-900 tw-p-3 tw-text-sm"
+          className={`${namesMinHeight(network)} tw-rounded-lg tw-bg-iron-900 tw-p-3 tw-text-sm`}
           aria-busy={!lookup.settled}
         >
           <p className="tw-m-0 tw-text-iron-400">
             {t(locale, "browserConnector.network.names.heading")}
           </p>
-          {names.length === 0 && (
+          {names.length === 0 ? (
             <p className="tw-m-0 tw-mt-2 tw-text-iron-300">
               {t(
                 locale,
@@ -331,16 +365,17 @@ export default function BrowserWalletNetworkView({
                   : "browserConnector.network.names.loading"
               )}
             </p>
+          ) : (
+            <ul className="tw-m-0 tw-mt-2 tw-flex tw-list-none tw-flex-col tw-gap-1 tw-p-0 tw-text-iron-100 [overflow-wrap:anywhere]">
+              {names.map((line) => (
+                <li key={line.key}>{line.node}</li>
+              ))}
+            </ul>
           )}
-          <ul className="tw-m-0 tw-mt-2 tw-flex tw-list-none tw-flex-col tw-gap-1 tw-p-0 tw-text-iron-100 [overflow-wrap:anywhere]">
-            {names.map((line) => (
-              <li key={line.key}>{line.node}</li>
-            ))}
-          </ul>
         </div>
       )}
       {after !== null && (
-        <p className="tw-m-0 tw-text-iron-200">{t(locale, after)}</p>
+        <p className="tw-m-0 tw-text-sm tw-text-iron-200">{t(locale, after)}</p>
       )}
       <dl className="tw-m-0 tw-flex tw-flex-col tw-gap-2 tw-text-sm">
         {network.operation === "SettlementRequest" ? (
@@ -373,6 +408,11 @@ export default function BrowserWalletNetworkView({
                 fee: formatFake6529(locale, network.maxFee, true),
               })}
             </dd>
+            {network.operation === "SettlementRequest" && (
+              <dd className="tw-m-0 tw-mt-1 tw-text-iron-200">
+                {t(locale, FEE_NOTE_KEY)}
+              </dd>
+            )}
             <dd className="tw-m-0 tw-mt-1 tw-text-iron-300">
               {t(locale, "browserConnector.network.feeToken")}
             </dd>
@@ -390,7 +430,7 @@ export default function BrowserWalletNetworkView({
         )}
       </dl>
       {grant !== null && (
-        <div className="tw-flex tw-min-w-0 tw-flex-col tw-gap-3 tw-rounded-lg tw-border tw-border-solid tw-border-amber-500 tw-p-3 tw-text-amber-100">
+        <div className="tw-flex tw-min-w-0 tw-flex-col tw-gap-3 tw-rounded-lg tw-border tw-border-solid tw-border-amber-500 tw-p-3 tw-text-sm tw-text-amber-100">
           <p className="tw-m-0">
             {t(locale, "browserConnector.network.grant", {
               ops: grantOpNames(locale, grant.ops),

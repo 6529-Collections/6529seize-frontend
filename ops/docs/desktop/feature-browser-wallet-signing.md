@@ -59,11 +59,15 @@ change your old handle is held for 30 days and then anyone can claim it.
 A settle names the decision, which of its results it counts and the most
 entries this one request counts; a large result takes more than one request.
 Settling only counts the votes the 6529 Network already holds: you choose no
-score, winner or position. If someone settles the same result first, the
-network refuses your request and still charges its fee. The page signs a settle
-only on that decision's own nonce lane (one of lanes 1, 4, 5, 6 and 7, picked
-from the decision's id); any other lane is refused and nothing is signed. A
-settle signed by a session key, or any key other than the wallet's, is refused too.
+score, winner or position. Under the network fee the page says that signing
+costs nothing by itself: the fee is charged when the 6529 Network includes the
+request, and still charged if someone settled the same result first and the
+network refuses it. The page signs a settle only on that decision's own nonce
+lane (one of lanes 1, 4, 5, 6 and 7, picked from the decision's id). A settle
+on another lane, signed for an identity, for no decision, counting no entries
+or above the fee cap is refused as a settle: nothing is signed, and the page
+says to start the settle again in 6529 Desktop. A settle signed by a session
+key, or any key other than the wallet's, is refused too.
 
 Giving this computer a session key also shows which actions the session key can sign,
 until when, the fee budget it can spend, the whole key with **Copy key**, and
@@ -182,7 +186,10 @@ executes it. A 6529 Desktop build that does not sign Safe transactions shows
    does not, the page says the content is identified only by its fingerprint.
 3. Connect the wallet of the account you are signed in with, and switch to the
    requested network if asked. Select **Sign in wallet** and approve in your
-   wallet, or select **Decline**.
+   wallet, or select **Decline**. If you close or refuse the prompt in your
+   wallet, the page says nothing was signed or sent, and you can select **Sign
+   in wallet** again or **Decline**. If your wallet reports an error, a red
+   alert says it did not sign and nothing was sent.
 4. The browser opens 6529 Desktop again with the answer, and the action
    continues in the app. You can close the browser tab.
 
@@ -213,8 +220,9 @@ you closed the browser tab (up to three times), or **Cancel** to stop.
 
 - **The browser page says the request expired:** start the action again in
   6529 Desktop.
-- **"Your wallet is connected as … Switch it to …":** select the signed-in
-  account in your wallet extension.
+- **"This browser wallet is connected as …":** the page shows the connected
+  account and the one 6529 Desktop asked to sign. Select that account in your
+  wallet extension, or select **Disconnect wallet** and connect it.
 - **"The browser page would not sign this request":** use **Continue in your
   browser**.
 - **"6529 Desktop does not send this transaction to your browser wallet":** use

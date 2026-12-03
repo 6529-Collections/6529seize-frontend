@@ -1,16 +1,14 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import type { Hex } from "viem";
 import {
   useAccount,
   useSendTransaction,
   useSignMessage,
   useSignTypedData,
-  useSwitchChain,
 } from "wagmi";
-import { useSeizeConnectContext } from "@/components/auth/SeizeConnectContext";
-import { publicEnv } from "@/config/env";
 import { getTransactionLink } from "@/helpers/Helpers";
 import { loadDesktopUrlInPlace } from "@/helpers/desktop-navigation";
 import { isUserRejectedSigningError } from "@/helpers/wallet-error.helpers";
@@ -29,7 +27,16 @@ import {
   type WalletRequestDescription,
   type WalletRequestRefusal,
 } from "@/lib/desktop/walletRequestDescribe";
+import {
+  BUTTON_CLASS,
+  ContinueOnSite,
+  getWebsiteHost,
+  needsNetwork,
+  SECONDARY_BUTTON_CLASS,
+  WalletGate,
+} from "./BrowserWalletGate";
 import BrowserWalletNetworkView, {
+  ALERT_BOX_CLASS,
   networkTitle,
 } from "./BrowserWalletNetworkView";
 import BrowserWalletRequestContent from "./BrowserWalletRequestContent";
@@ -43,11 +50,18 @@ import BrowserWalletSafeTxView from "./BrowserWalletSafeTxView";
 import BrowserWalletTransactionView from "./BrowserWalletTransactionView";
 
 /**
+ * The refusal the page words: a settle that the 6529 Network rules refuse
+ * is worded as a settle (`settle-rule`), not as some other change.
+ */
+type DisplayedRefusal = WalletRequestRefusal | "settle-rule";
+
+/**
  * Refusals whose copy says to continue on the website: they get a link
  * there. Others (a sign-in message, a request naming another wallet or app,
- * content that does not match) give different advice and get none.
+ * content that does not match, a settle to start again in 6529 Desktop)
+ * give different advice and get none.
  */
-const CONTINUE_ON_SITE: ReadonlySet<WalletRequestRefusal> = new Set([
+const CONTINUE_ON_SITE: ReadonlySet<DisplayedRefusal> = new Set([
   "unknown-message",
   "unknown-typed-data",
   "network-rule",
@@ -56,50 +70,12 @@ const CONTINUE_ON_SITE: ReadonlySet<WalletRequestRefusal> = new Set([
   "safe-tx-rule",
 ]);
 
-/**
- * "Continue on {site}": opens the website in a new tab; `onFollow` tells
- * 6529 Desktop the request is over.
- */
-function ContinueOnSite({
-  locale,
-  onFollow,
-}: {
-  readonly locale: Locale;
-  readonly onFollow: () => void;
-}) {
-  return (
-    <a
-      href={publicEnv.BASE_ENDPOINT}
-      target="_blank"
-      rel="noopener noreferrer"
-      onClick={onFollow}
-      className={`${BUTTON_CLASS} tw-inline-flex tw-items-center tw-justify-center tw-no-underline`}
-    >
-      {t(locale, "browserConnector.wallet.continueOn", {
-        site: getWebsiteHost(),
-      })}
-    </a>
-  );
-}
-
-/** The website's host for this build, for "Continue on {site}" copy. */
-function getWebsiteHost(): string {
-  try {
-    return new URL(publicEnv.BASE_ENDPOINT).host;
-  } catch {
-    return "6529.io";
-  }
-}
-
-const BUTTON_CLASS =
-  "tw-min-h-11 tw-rounded-lg tw-border-0 tw-bg-white tw-px-5 tw-py-2.5 tw-font-semibold tw-text-black focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-400 disabled:tw-opacity-50";
-const SECONDARY_BUTTON_CLASS =
-  "tw-min-h-11 tw-rounded-lg tw-border tw-border-solid tw-border-iron-600 tw-bg-transparent tw-px-5 tw-py-2.5 tw-font-semibold tw-text-white focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-400";
-
 type Step =
   | { readonly kind: "idle" }
   | { readonly kind: "signing" }
   | { readonly kind: "failed" }
+  /** The user closed or refused the wallet prompt; they can sign again. */
+  | { readonly kind: "rejected" }
   | {
       readonly kind: "returned";
       readonly deepLink: string;
@@ -154,7 +130,9 @@ function Details({
         )}
       </p>
       {description.statement && (
-        <p className="tw-m-0 tw-text-iron-200">{description.statement}</p>
+        <p className="tw-m-0 tw-text-sm tw-text-iron-200">
+          {description.statement}
+        </p>
       )}
       <details className="tw-rounded-lg tw-bg-iron-900 tw-p-3">
         <summary className="tw-cursor-pointer tw-font-semibold focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400">
@@ -174,114 +152,6 @@ function Details({
     </>
   );
 }
-
-/**
- * What stands between the user and the wallet prompt: a connected wallet,
- * the requested account, and (for typed data bound to a chain, and for
- * every transaction) the requested network. Only then is there a Sign (or
- * Send) button; `disabled` holds it back while checks are open.
- */
-function WalletGate({
-  locale,
-  request,
-  signing,
-  onSign,
-  disabled = false,
-  describedBy,
-}: {
-  readonly locale: Locale;
-  readonly request: Request;
-  readonly signing: boolean;
-  readonly onSign: () => void;
-  readonly disabled?: boolean;
-  /** The id of what explains whether the button is offered. */
-  readonly describedBy?: string;
-}) {
-  const { seizeConnect } = useSeizeConnectContext();
-  const live = useAccount();
-  const { switchChainAsync } = useSwitchChain();
-  const address = request.address;
-  const connected =
-    live.isConnected && live.address ? live.address.toLowerCase() : null;
-
-  if (connected === null) {
-    return (
-      <>
-        <p className="tw-m-0 tw-w-full [overflow-wrap:anywhere]">
-          {t(locale, "browserConnector.wallet.connectIntro", { address })}
-        </p>
-        <button type="button" className={BUTTON_CLASS} onClick={seizeConnect}>
-          {t(locale, "browserConnector.connect")}
-        </button>
-      </>
-    );
-  }
-  if (connected !== address.toLowerCase()) {
-    return (
-      <p className="tw-m-0 tw-w-full [overflow-wrap:anywhere]">
-        {t(locale, "browserConnector.wallet.switchAccount", {
-          connected,
-          address,
-        })}
-      </p>
-    );
-  }
-  if (needsNetwork(request, live.chainId)) {
-    return (
-      <>
-        <p className="tw-m-0 tw-w-full">
-          {t(locale, "browserConnector.wallet.switchNetwork")}
-        </p>
-        <button
-          type="button"
-          className={BUTTON_CLASS}
-          onClick={() => {
-            switchChainAsync({ chainId: request.chainId }).catch(
-              () => undefined
-            );
-          }}
-        >
-          {t(locale, "browserConnector.wallet.switchNetworkAction")}
-        </button>
-      </>
-    );
-  }
-  const isTransaction = request.method === "eth_sendTransaction";
-  return (
-    <button
-      type="button"
-      className={BUTTON_CLASS}
-      disabled={disabled}
-      aria-disabled={signing}
-      aria-describedby={describedBy}
-      onClick={() => {
-        if (!signing && !disabled) onSign();
-      }}
-    >
-      {t(
-        locale,
-        isTransaction
-          ? "browserConnector.tx.send"
-          : "browserConnector.wallet.sign"
-      )}
-    </button>
-  );
-}
-
-/**
- * A transaction is sent on its chain only; typed data bound to a chain is
- * signed on that chain only.
- */
-const needsNetwork = (request: Request, chainId: number | undefined) => {
-  if (request.method === "eth_sendTransaction") {
-    return chainId !== request.chainId;
-  }
-  return (
-    request.method === "eth_signTypedData_v4" &&
-    request.typedData.domain["chainId"] !== undefined &&
-    chainId !== request.chainId
-  );
-};
 
 /** The sentence that introduces what a signature request asks for. */
 const signatureIntroKey = (kind: "message" | "typedData" | "network") => {
@@ -408,9 +278,11 @@ function getMessages(
   }
   if (verified.kind === "refused") {
     return {
-      alert: t(locale, `browserConnector.wallet.refusal.${verified.refusal}`, {
-        site: getWebsiteHost(),
-      }),
+      alert: t(
+        locale,
+        `browserConnector.wallet.refusal.${displayedRefusal(verified)}`,
+        { site: getWebsiteHost() }
+      ),
       status: null,
     };
   }
@@ -418,13 +290,35 @@ function getMessages(
     verified.fragment.request.method === "eth_sendTransaction"
       ? "browserConnector.tx.failed"
       : "browserConnector.wallet.failed";
+  let status: string | null = null;
+  if (step.kind === "signing") {
+    status = t(locale, "browserConnector.wallet.signing");
+  } else if (step.kind === "rejected") {
+    status = t(locale, "browserConnector.wallet.walletRejected");
+  }
   return {
     alert: step.kind === "failed" ? t(locale, failedKey) : null,
-    status:
-      step.kind === "signing"
-        ? t(locale, "browserConnector.wallet.signing")
-        : null,
+    status,
   };
+}
+
+/** Whether a request is a 6529 Network settle (SETTLEMENT_REQUEST). */
+const isSettle = (request: Request): boolean =>
+  request.method === "eth_signTypedData_v4" &&
+  request.typedData.domain["name"] === "6529 Network" &&
+  request.typedData.primaryType === "SettlementRequest";
+
+/**
+ * The refusal as worded on the page: a settle refused by the 6529 Network
+ * rules (its lane, signer, decision, entries or fee) gets the settle wording.
+ */
+function displayedRefusal(
+  verified: Extract<Verified, { readonly kind: "refused" }>
+): DisplayedRefusal {
+  return verified.refusal === "network-rule" &&
+    isSettle(verified.fragment.request)
+    ? "settle-rule"
+    : verified.refusal;
 }
 
 /**
@@ -504,6 +398,14 @@ export default function BrowserWalletRequestPanel({
     returnToApp({ v: 1, id: fragment.envelope.id, ok: false, code }, true);
   };
 
+  // A failed attempt's alert sits above the request: show it, then bring it
+  // into view (on a phone the Sign button is far below it).
+  const alertRef = useRef<HTMLDivElement>(null);
+  const showFailure = () => {
+    flushSync(() => setStep({ kind: "failed" }));
+    alertRef.current?.scrollIntoView({ block: "center" });
+  };
+
   const sign = async () => {
     if (verified.kind !== "ready" || expired || answered.current) return;
     const { request, envelope } = verified.fragment;
@@ -546,11 +448,13 @@ export default function BrowserWalletRequestPanel({
       returnToApp({ v: 1, id: envelope.id, ok: true, value }, false);
     } catch (error) {
       if (!stillCurrent()) return;
+      // Closing or refusing the wallet prompt is not a decline: nothing was
+      // signed, and the user can sign again or decline here.
       if (isUserRejectedSigningError(error)) {
-        decline("rejected");
+        setStep({ kind: "rejected" });
         return;
       }
-      setStep({ kind: "failed" });
+      showFailure();
     }
   };
 
@@ -583,7 +487,7 @@ export default function BrowserWalletRequestPanel({
   } else if (!expired && verified.kind === "refused") {
     content = (
       <div className="tw-flex tw-flex-wrap tw-gap-3">
-        {CONTINUE_ON_SITE.has(verified.refusal) && (
+        {CONTINUE_ON_SITE.has(displayedRefusal(verified)) && (
           <ContinueOnSite locale={locale} onFollow={() => decline("refused")} />
         )}
         <button
@@ -618,7 +522,7 @@ export default function BrowserWalletRequestPanel({
               disabled={!canSend}
               describedBy={describedBy}
               onSign={() => {
-                sign().catch(() => setStep({ kind: "failed" }));
+                sign().catch(showFailure);
               }}
             />
             <button
@@ -654,7 +558,7 @@ export default function BrowserWalletRequestPanel({
               disabled={!canSign}
               describedBy={describedBy}
               onSign={() => {
-                sign().catch(() => setStep({ kind: "failed" }));
+                sign().catch(showFailure);
               }}
             />
             <button
@@ -681,9 +585,11 @@ export default function BrowserWalletRequestPanel({
       description.kind === "network" &&
       description.network.maxFee !== null &&
       feeCurrency.state !== "same";
+    // Known to be wrong or not checkable: nothing to sign, so no Sign button.
+    const feeRefused = networkBlocked && feeCurrency.state !== "checking";
     content = (
       <>
-        <p className="tw-m-0 [overflow-wrap:anywhere]">
+        <p className="tw-m-0 tw-text-sm [overflow-wrap:anywhere]">
           {t(locale, signatureIntroKey(description.kind), {
             address: request.address,
           })}
@@ -705,19 +611,21 @@ export default function BrowserWalletRequestPanel({
           </>
         )}
         <div className="tw-flex tw-flex-wrap tw-gap-3">
-          <WalletGate
-            locale={locale}
-            request={request}
-            signing={step.kind === "signing"}
-            disabled={networkBlocked}
-            onSign={() => {
-              sign().catch(() => setStep({ kind: "failed" }));
-            }}
-          />
-          {networkBlocked && feeCurrency.state !== "checking" && (
+          {feeRefused ? (
             <ContinueOnSite
               locale={locale}
+              secondary
               onFollow={() => decline("refused")}
+            />
+          ) : (
+            <WalletGate
+              locale={locale}
+              request={request}
+              signing={step.kind === "signing"}
+              disabled={networkBlocked}
+              onSign={() => {
+                sign().catch(showFailure);
+              }}
             />
           )}
           <button
@@ -727,9 +635,7 @@ export default function BrowserWalletRequestPanel({
               decline(
                 // Refused once the fee token is known to be wrong or cannot
                 // be checked; a plain decline while it is still checking.
-                networkBlocked && feeCurrency.state !== "checking"
-                  ? "refused"
-                  : "rejected"
+                feeRefused ? "refused" : "rejected"
               )
             }
           >
@@ -741,7 +647,7 @@ export default function BrowserWalletRequestPanel({
   }
 
   return (
-    <main className="tw-flex tw-min-h-screen tw-items-center tw-justify-center tw-bg-black tw-px-4 tw-py-8 tw-text-white">
+    <main className="tw-flex tw-min-h-screen tw-items-start tw-justify-center tw-bg-black tw-px-4 tw-py-8 tw-text-white">
       <section className="tw-flex tw-w-full tw-max-w-xl tw-flex-col tw-gap-4 tw-rounded-xl tw-border tw-border-solid tw-border-iron-700 tw-bg-iron-950 tw-p-6">
         <h1 className="tw-m-0 tw-text-xl tw-font-semibold">
           {t(locale, "browserConnector.wallet.title")}
@@ -753,13 +659,17 @@ export default function BrowserWalletRequestPanel({
             })}
           </p>
         )}
-        <div role="alert" className="empty:tw-hidden">
+        <div
+          ref={alertRef}
+          role="alert"
+          className={`${ALERT_BOX_CLASS} empty:tw-hidden`}
+        >
           {messages.alert}
         </div>
         <output
           aria-live="polite"
           aria-atomic="true"
-          className="tw-block empty:tw-hidden"
+          className="tw-block tw-text-sm empty:tw-hidden"
         >
           {messages.status}
         </output>
