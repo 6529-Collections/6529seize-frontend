@@ -367,18 +367,18 @@ export function definePhoneSubmissionArtworkFitTests() {
         )
       ).toBeLessThanOrEqual(reservedHeight);
 
-      for (const width of [390, 360, 640]) {
+      async function expectFitAtWidth(width: number) {
         await page.setViewportSize({ width, height: 780 });
         const layout = await image.evaluate((img, width) => {
           const image = img as HTMLImageElement;
           const frame = image.closest("[data-artwork-image-frame]")!;
-          const artwork = frame.closest("[data-image-artwork]")!;
+          const artwork = frame.closest<HTMLElement>("[data-image-artwork]")!;
           const loaded = frame.getBoundingClientRect();
           const stageHeight = artwork.getBoundingClientRect().height;
-          artwork.removeAttribute("data-mobile-fit-artwork");
+          delete artwork.dataset.mobileFitArtwork;
           const reserved = frame.getBoundingClientRect();
           const reservedStageHeight = artwork.getBoundingClientRect().height;
-          artwork.setAttribute("data-mobile-fit-artwork", "true");
+          artwork.dataset.mobileFitArtwork = "true";
           const ratio = image.naturalWidth / image.naturalHeight;
           const padding = getComputedStyle(artwork.firstElementChild!);
           const expectedHeight = Math.min(
@@ -392,8 +392,8 @@ export function definePhoneSubmissionArtworkFitTests() {
             expectedStage:
               width < 640
                 ? expectedHeight +
-                  parseFloat(padding.paddingTop) +
-                  parseFloat(padding.paddingBottom)
+                  Number.parseFloat(padding.paddingTop) +
+                  Number.parseFloat(padding.paddingBottom)
                 : reservedStageHeight,
           };
         }, width);
@@ -402,6 +402,9 @@ export function definePhoneSubmissionArtworkFitTests() {
           Math.abs(layout.stageHeight - layout.expectedStage)
         ).toBeLessThan(2);
       }
+      await expectFitAtWidth(390);
+      await expectFitAtWidth(360);
+      await expectFitAtWidth(640);
     });
   }
 }

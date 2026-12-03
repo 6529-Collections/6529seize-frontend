@@ -201,6 +201,7 @@ async function installArtworkSandbox(
   );
   expect(waveResponse.ok()).toBe(true);
   const wave = (await waveResponse.json()) as ApiWave;
+  const imageMimeType = rasterUrl ? "image/png" : "image/svg+xml";
   const drop: ApiDropV2 = {
     ...source,
     drop_type: ApiDropMainType.Submission,
@@ -210,11 +211,7 @@ async function installArtworkSandbox(
     media: [
       {
         url: rasterUrl ?? videoUrl,
-        mime_type: rasterUrl
-          ? "image/png"
-          : dimensions
-            ? "image/svg+xml"
-            : "video/mp4",
+        mime_type: dimensions ? imageMimeType : "video/mp4",
       },
     ],
   };
