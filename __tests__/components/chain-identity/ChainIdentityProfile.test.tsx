@@ -47,15 +47,15 @@ beforeEach(() => jest.clearAllMocks());
 it.each([
   [
     "import_running",
-    "The 6529 Network is still importing identities. You can change your profile once that is done.",
+    "The 6529 Network is still importing identities. You can change your details once that is done.",
   ],
   [
     "imported_doc_missing",
-    "Your imported profile isn't in 6529's document store yet, so it can't be changed. Try again later.",
+    "Your imported details aren't in 6529's document store yet, so they can't be changed. Try again later.",
   ],
   [
     "http_502",
-    "Your current profile couldn't be read, so it can't be changed yet. Try again in a minute.",
+    "Your saved details couldn't be read, so they can't be changed yet. Try again in a minute.",
   ],
 ])("says why it can't save (%s) and keeps save off", async (code, text) => {
   (readCurrentProfile as jest.Mock).mockRejectedValue(
@@ -65,7 +65,7 @@ it.each([
   expect(
     await screen.findByText(text, {}, { timeout: 5_000 })
   ).toBeInTheDocument();
-  expect(screen.getByRole("button", { name: "Save profile" })).toBeDisabled();
+  expect(screen.getByRole("button", { name: "Save details" })).toBeDisabled();
 });
 
 it("sends only the edited field over the current document", async () => {
@@ -88,7 +88,7 @@ it("sends only the edited field over the current document", async () => {
   const website = await screen.findByLabelText("Website");
   await waitFor(() => expect(website).toHaveValue("https://a.test"));
   fireEvent.change(website, { target: { value: " https://b.test " } });
-  fireEvent.click(screen.getByRole("button", { name: "Save profile" }));
+  fireEvent.click(screen.getByRole("button", { name: "Save details" }));
   await waitFor(() => expect(prepareProfileReplace).toHaveBeenCalled());
   const fields = (prepareProfileReplace as jest.Mock).mock.calls[0][1] as Map<
     string,
@@ -100,7 +100,7 @@ it("sends only the edited field over the current document", async () => {
   });
 });
 
-it("keeps save off until a field differs from the saved profile: it would still cost a fee", async () => {
+it("keeps save off until a field differs from the saved details: it would still cost a fee", async () => {
   (readCurrentProfile as jest.Mock).mockResolvedValue({
     doc: {
       principal: identity.principalId,
@@ -113,7 +113,7 @@ it("keeps save off until a field differs from the saved profile: it would still 
   renderProfile();
   const website = await screen.findByLabelText("Website");
   await waitFor(() => expect(website).toHaveValue("https://a.test"));
-  const save = screen.getByRole("button", { name: "Save profile" });
+  const save = screen.getByRole("button", { name: "Save details" });
   expect(save).toBeDisabled();
   fireEvent.change(website, { target: { value: "https://b.test" } });
   expect(save).toBeEnabled();
@@ -135,7 +135,7 @@ it("keeps save off when only spaces around a saved value changed: it is saved tr
   renderProfile();
   const website = await screen.findByLabelText("Website");
   await waitFor(() => expect(website).toHaveValue("https://a.test"));
-  const save = screen.getByRole("button", { name: "Save profile" });
+  const save = screen.getByRole("button", { name: "Save details" });
   fireEvent.change(website, { target: { value: " https://a.test  " } });
   expect(save).toBeDisabled();
   // Spaces alone in an empty field save nothing either.
@@ -159,7 +159,7 @@ it("says it is reading the current details, with a spinner, until they load", as
   const status = await screen.findByRole("status");
   expect(status).toHaveTextContent("Reading your current details.");
   expect(status.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
-  expect(screen.getByRole("button", { name: "Save profile" })).toBeDisabled();
+  expect(screen.getByRole("button", { name: "Save details" })).toBeDisabled();
   expect(screen.getByLabelText("Website")).toBeDisabled();
   resolve({
     doc: {
@@ -204,7 +204,7 @@ it("says the wallet signs when the fee is above what this browser's key signs on
   const website = await screen.findByLabelText("Website");
   await waitFor(() => expect(website).toHaveValue("https://a.test"));
   fireEvent.change(website, { target: { value: "https://b.test" } });
-  fireEvent.click(screen.getByRole("button", { name: "Save profile" }));
+  fireEvent.click(screen.getByRole("button", { name: "Save details" }));
   expect(
     await screen.findByText(
       "The fee is more than this browser's key signs on its own, so your wallet signs this change."

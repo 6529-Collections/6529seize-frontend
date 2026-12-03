@@ -199,7 +199,7 @@ it("shows an identity's sections and its handle", async () => {
   for (const heading of [
     "REP and NIC",
     "Handle",
-    "Profile",
+    "Details",
     "Wallets",
     "Sign on this browser",
     "Delegations",
@@ -232,7 +232,7 @@ it("shows the REP and NIC left to give: the TDH less what was given", async () =
   render(<ChainIdentityPage />);
   expect(
     await screen.findByText(
-      "Your TDH, 5,000, is the most REP you can give across everyone, and the most NIC. To give REP or NIC, open the person's profile page."
+      "Your TDH, 5,000, is the most REP you can give across everyone, and the most NIC. To give REP or NIC, open the person's page on 6529.io."
     )
   ).toBeInTheDocument();
   expect(await screen.findByText("3,800 of 5,000")).toBeInTheDocument();
@@ -420,7 +420,7 @@ describe("who pays, by the chain's rule version", () => {
 
 describe("create, then claim a handle, from rule version 8", () => {
   const LATER =
-    "You claim a handle once the identity exists, in the Handle section. A handle needs TDH from wallets that have been in your identity for 30 days, so most new identities wait 30 days for one.";
+    "You claim a handle once the identity exists, in the Handle section. A handle needs TDH from wallets that have been in your identity for at least 30 days. Waiting alone isn't enough: those wallets must hold the TDH, and the Handle section shows how much.";
   const SHORT = "Short handles open later. Use 5 to 15 characters for now.";
   const NOT_YET = "Available, but your identity can't claim a handle yet.";
   const OPEN = {
@@ -628,7 +628,7 @@ describe("create, then claim a handle, from rule version 8", () => {
     render(<ChainIdentityPage />);
     expect(
       await screen.findByText(
-        "Handles need 1,000 TDH from wallets that have been in your identity for 30 days. Your identity has 200."
+        "Handles need 1,000 TDH from wallets that have been in your identity for 30 days. Your identity has 200 TDH that counts."
       )
     ).toBeInTheDocument();
     // The reason is read out with the field, before the hint.
@@ -649,7 +649,7 @@ describe("create, then claim a handle, from rule version 8", () => {
     await type("tester_two");
     expect(
       await screen.findByText(
-        "Handles need 1,000 TDH from wallets that have been in your identity for 30 days. Your identity has 200."
+        "Handles need 1,000 TDH from wallets that have been in your identity for 30 days. Your identity has 200 TDH that counts."
       )
     ).toBeInTheDocument();
     expect(claimButton()).toBeDisabled();

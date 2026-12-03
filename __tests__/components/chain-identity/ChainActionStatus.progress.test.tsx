@@ -16,7 +16,7 @@ const spinnerNear = (text: string) =>
 
 it.each([
   ["preparing", "Preparing the transaction."],
-  ["signingDocument", "Check your wallet: sign your profile first."],
+  ["signingDocument", "Check your wallet: sign your details first."],
   ["signing", "Check your wallet."],
   [
     "sending",
