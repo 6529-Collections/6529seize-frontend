@@ -11,6 +11,7 @@ import type {
   Frame,
   Locator,
   Page,
+  Request,
   TestInfo,
   WebSocketRoute,
 } from "@playwright/test";
@@ -742,6 +743,14 @@ async function selectWaveSection(
       .click();
     await expect(phoneWaveSections(page)).toBeHidden();
   }
+}
+
+async function waitForWaveNavigationToSettle(page: Page, request: Request) {
+  const matchesNavigation = (candidate: Request) => candidate === request;
+  await Promise.race([
+    page.waitForEvent("requestfinished", matchesNavigation),
+    page.waitForEvent("requestfailed", matchesNavigation),
+  ]);
 }
 
 const selectedWaveSection = (page: Page, name: string | RegExp, app = false) =>
@@ -17265,6 +17274,193 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
     }
   });
 
+  for (const { surface, supersededBy, from } of [
+    { surface: "web", supersededBy: null, from: "Chat" },
+    { surface: "capacitor-ios-sim", supersededBy: null, from: "Chat" },
+    { surface: "capacitor-android-sim", supersededBy: null, from: "Chat" },
+    { surface: "capacitor-ios-sim", supersededBy: "FAQ", from: "Chat" },
+    { surface: "web", supersededBy: "Review art", from: "Chat" },
+    { surface: "web", supersededBy: null, from: "Polls" },
+    { surface: "capacitor-ios-sim", supersededBy: null, from: "Polls" },
+    { surface: "capacitor-ios-sim", supersededBy: null, from: "FAQ" },
+  ] as const) {
+    const sourceLabel = from === "Chat" ? "" : ` from ${from}`;
+    const name = supersededBy
+      ? `selects ${supersededBy} during the first Main Stage Leaderboard navigation`
+      : `selects Main Stage Leaderboard on the first input${sourceLabel} (${surface})`;
+    test(name, async ({
+      page,
+      baseURL,
+    }, testInfo) => {
+      const phone = testInfo.project.name === "web-mobile-chromium";
+      const wideFaq = supersededBy === "FAQ";
+      const widePolls = from === "Polls" && surface === "capacitor-ios-sim";
+      const app = surface !== "web" && (!wideFaq || phone);
+      // FAQ and Polls exercise wide Capacitor tabs in the touch project.
+      test.skip(app && !phone, "Native input is covered in the mobile project."); // NOSONAR -- the desktop project duplicates this case without touch.
+      test.setTimeout(120_000);
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      if (app) await installSurfaceSimulation(page.context(), surface, baseURL);
+      if (phone || app) {
+        const phoneWidth = surface === "capacitor-ios-sim" ? 360 : 390;
+        await page.setViewportSize({
+          width: phone && !wideFaq && !widePolls ? phoneWidth : 900,
+          height: 844,
+        });
+      }
+      const sandbox = await installCompetitionApi(
+        page,
+        false,
+        false,
+        MEMES_WAVE
+      );
+      sandbox.onlyCompetition("alpha");
+      await sandbox.legacyPrimary("alpha");
+      await page.route("**/api/settings", (route) =>
+        route.fulfill({
+          json: { memes_wave_id: MEMES_WAVE, curation_wave_id: WAVE },
+        })
+      );
+      if (from === "Polls") {
+        await page.route(`**/api/v2/waves/${MEMES_WAVE}/polls?**`, (route) =>
+          route.fulfill({ json: { data: [], count: 1, page: 1, next: false } })
+        );
+      }
+
+      const curationId = "main-stage-review-art";
+      const curationNavigation = Promise.withResolvers<void>();
+      if (supersededBy === "Review art") {
+        // The sandbox serves its base wave for SSR and the Main Stage fixture
+        // for browser reads. Both must expose the same curation after routing.
+        await page.route(/\/api\/waves\/[^/]+\/curations$/, (route) =>
+          route.fulfill({
+            json: [
+              {
+                id: curationId,
+                name: supersededBy,
+                wave_id: new URL(route.request().url()).pathname.split("/")[3],
+                group_id: composerSandboxConstants.previewGroupId,
+                created_at: 1,
+                updated_at: 1,
+                priority_order: 1,
+              },
+            ],
+          })
+        );
+        await page.route(
+          (url) =>
+            url.pathname === `/waves/${MEMES_WAVE}` &&
+            url.searchParams.get("curation") === curationId &&
+            url.searchParams.has("_rsc"),
+          async (route) => {
+            await curationNavigation.promise;
+            await route.continue();
+          }
+        );
+      }
+
+      const sourcePath = `/waves/${MEMES_WAVE}?tab=${from.toLowerCase()}`;
+      const decisionPath = `/waves/${MEMES_WAVE}/decisions/alpha`;
+      const navigation = Promise.withResolvers<void>();
+      const isLeaderboardNavigation = (request: Request) => {
+        const url = new URL(request.url());
+        return (
+          url.pathname === decisionPath &&
+          url.searchParams.get("tab") === "leaderboard" &&
+          url.searchParams.has("_rsc")
+        );
+      };
+      await page.route(`**${decisionPath}?**`, async (route) => {
+        if (isLeaderboardNavigation(route.request())) await navigation.promise;
+        await route.continue();
+      });
+
+      try {
+        const defaultDecision = page.waitForResponse(
+          (response) =>
+            response.url().endsWith(`/waves/${MEMES_WAVE}/default-competition`) &&
+            response.ok()
+        );
+        await page.goto(sourcePath, { waitUntil: "domcontentloaded" });
+        await defaultDecision;
+        await dismissNextDevTools(page);
+        await expect(selectedWaveSection(page, from, app)).toBeVisible();
+        const tab = waveSectionButton(page, "Leaderboard", app);
+        const leaderboardRequest = page.waitForRequest(isLeaderboardNavigation);
+        if (app || phone) await tab.tap();
+        else await tab.click();
+        await expect(
+          selectedWaveSection(page, "Leaderboard", app)
+        ).toBeVisible();
+        await expect(selectedWaveSection(page, from, app)).toBeHidden();
+        await expect(tab).toHaveAttribute("aria-busy", "true");
+        await expect(
+          page.getByText("Loading section…", { exact: true })
+        ).toBeAttached();
+        const waveContent = page.getByTestId("wave-content");
+        const loading = waveContent.getByText("Loading decision…", {
+          exact: true,
+        });
+        await expect(loading).toBeVisible();
+        await expect(page).toHaveURL(sourcePath);
+        await expect(
+          waveContent.getByRole("region", {
+            name: "Wave chat file upload area",
+          })
+        ).toBeHidden();
+
+        if (supersededBy) {
+          const settled = waitForWaveNavigationToSettle(
+            page,
+            await leaderboardRequest
+          );
+          const selected = selectedWaveSection(page, supersededBy, app);
+          await selectWaveSection(page, supersededBy, app);
+          await expect(loading).toBeHidden();
+          curationNavigation.resolve();
+          await expect(selected).toBeVisible();
+          navigation.resolve();
+          await settled;
+          await expect(loading).toBeHidden();
+          await expect(page).toHaveURL(
+            wideFaq
+              ? `/waves/${MEMES_WAVE}?tab=faq`
+              : `${sourcePath}&curation=${curationId}`
+          );
+          if (wideFaq) {
+            await expect(tab).not.toHaveAttribute("aria-busy", "true");
+            await expect(
+              page.getByRole("button", { name: "How Does Voting Work?" })
+            ).toBeVisible();
+          } else {
+            await expect(
+              page.getByText("Curation is empty", { exact: true })
+            ).toBeVisible();
+          }
+          await expect(selected).toBeVisible();
+        } else {
+          await leaderboardRequest;
+          navigation.resolve();
+          await expect(page).toHaveURL(`${decisionPath}?tab=leaderboard`, {
+            timeout: 45_000,
+          });
+          await expect(tab).not.toHaveAttribute("aria-busy", "true");
+          await expect(
+            selectedWaveSection(page, "Leaderboard", app)
+          ).toBeVisible();
+          await selectWaveSection(page, "Winners", app);
+          await expect(page).toHaveURL(`${decisionPath}?tab=decisions`);
+          await selectWaveSection(page, "Votes", app);
+          await expect(page).toHaveURL(`${decisionPath}?tab=votes`);
+        }
+        expect(sandbox.requests).toEqual([]);
+      } finally {
+        navigation.resolve();
+        curationNavigation.resolve();
+      }
+    });
+  }
+
   for (const mode of ["native", "legacy", "app"] as const) {
     test(`acknowledges tab navigation and avoids page requests for same-page tabs (${mode})`, async ({
       page,
@@ -22374,6 +22570,102 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
         }
       }
     }
+    expect(sandbox.requests).toEqual([]);
+  });
+
+  test("aligns Main Stage gallery footers and keeps full titles and totals", async ({
+    page,
+  }, testInfo) => {
+    const sandbox = await installCompetitionApi(page, false, true, MEMES_WAVE);
+    sandbox.onlyCompetition("alpha");
+    await sandbox.legacyPrimary("alpha");
+    const response = await page.request.get(
+      `${getSandboxApiOrigin(process.env["PLAYWRIGHT_BASE_URL"])}/api/v2/waves/${MEMES_WAVE}/drops`
+    );
+    const fixture = await response.json();
+    fixture.wave.id = MEMES_WAVE;
+    const items = [
+      { title: "Short", current: 369, projected: 1690 },
+      {
+        title: "A deliberately long artwork title that remains readable on every line of the grid card",
+        current: 9_876_543_210_987,
+        projected: 8_765_432_109_876,
+      },
+      { title: "Zero votes", current: 0, projected: 0 },
+    ];
+    await installArtworkCompetitionResources(page, MEMES_WAVE, fixture.wave, () =>
+      items.map((item, index) => ({
+        ...fixture.drops[0],
+        id: `00000000-0000-4000-8000-${String(9700 + index).padStart(12, "0")}`,
+        title: item.title,
+        drop_type: "SUBMISSION",
+        submission_context: {
+          status: "ACTIVE",
+          has_metadata: false,
+          voting: {
+            is_open: true,
+            total_votes_given: item.current,
+            current_calculated_vote: item.current,
+            predicted_final_vote: item.projected,
+            voters_count: 1,
+            place: index + 1,
+            context_profile_context: { can_vote: true, min: 0, max: 1000, current: 0 },
+          },
+        },
+      }))
+    );
+    const mobile = testInfo.project.name === "web-mobile-chromium";
+    await page.setViewportSize({ width: mobile ? 360 : 1680, height: 900 });
+    await page.goto(`/waves/${MEMES_WAVE}/decisions/alpha?tab=leaderboard`);
+    await dismissNextDevTools(page);
+    const entries = page
+      .getByRole("list", { name: "Leaderboard drops", exact: true })
+      .locator("[data-competition-entry]");
+    const small = entries.filter({ has: page.getByRole("heading", { name: "Short", exact: true }) });
+    const large = entries.filter({ has: page.getByRole("heading", { name: items[1]!.title, exact: true }) });
+    await expect(small).toBeVisible({ timeout: 30_000 });
+    await expect(large).toBeVisible();
+    const widths = mobile ? [360, 390] : [1680, 1100];
+    for (const width of widths) {
+      await page.setViewportSize({ width, height: 900 });
+      await expect(async () => {
+        const [smallCard, largeCard, smallVote, largeVote] = await Promise.all([
+          small.evaluate((entry) => {
+            const { y, height } = entry.firstElementChild!.getBoundingClientRect();
+            return { y, height };
+          }),
+          large.evaluate((entry) => {
+            const { y, height } = entry.firstElementChild!.getBoundingClientRect();
+            return { y, height };
+          }),
+          small.getByRole("button", { name: "Vote", exact: true }).boundingBox(),
+          large.getByRole("button", { name: "Vote", exact: true }).boundingBox(),
+        ]);
+        expect(smallCard?.y).toBeCloseTo(largeCard!.y, 0);
+        expect(smallCard?.height).toBeCloseTo(largeCard!.height, 0);
+        expect(smallVote?.y).toBeCloseTo(largeVote!.y, 0);
+      }).toPass({ timeout: 10_000 });
+      const current = small.getByText("369", { exact: true });
+      const projected = small.getByText("1,690", { exact: true });
+      const [currentBox, projectedBox] = await Promise.all([
+        current.boundingBox(),
+        projected.boundingBox(),
+      ]);
+      expect(currentBox!.y + currentBox!.height / 2).toBeCloseTo(
+        projectedBox!.y + projectedBox!.height / 2,
+        0
+      );
+      const largeCurrent = large.getByText("9,876,543,210,987", { exact: true });
+      const largeProjected = large.getByText("8,765,432,109,876", { exact: true });
+      await expect(largeCurrent).toHaveCSS("white-space", "nowrap");
+      await expect(largeProjected).toHaveCSS("white-space", "nowrap");
+      if (mobile)
+        expect((await largeProjected.boundingBox())!.y).toBeGreaterThan(
+          (await largeCurrent.boundingBox())!.y
+        );
+      await expectNoHorizontalOverflow(page);
+    }
+    await expect(entries.filter({ hasText: "Zero votes" }).getByText("0", { exact: true })).toBeVisible();
     expect(sandbox.requests).toEqual([]);
   });
 

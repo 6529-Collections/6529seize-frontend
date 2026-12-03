@@ -26,7 +26,9 @@ This page covers:
 ## User Journey
 
 1. Open leaderboard content.
-2. First-page loading state appears while leaderboard data is pending.
+2. On Main Stage, selecting Leaderboard from Chat selects it immediately and
+   shows a loading placeholder while the decision opens. The first-page loading
+   state remains available while leaderboard data is pending.
 3. If drops are returned, entries render and pagination continues. If the first
    load fails after retries, full views show **Couldn’t load submissions** and **Retry**.
 4. If no drops are returned, the view resolves to a wave-specific empty state.
@@ -41,6 +43,9 @@ This page covers:
   Scroll back to the inline card to hide the bottom bar.
 - Completed submission cards retain their score and voter summary. Select the
   voter count to inspect voters or the vote log; voting remains closed.
+- Main Stage gallery cards show the full artwork title and vote totals. The
+  projected total moves to its own line when needed, and card footers align
+  within each row.
 - Cards appear with each decision leaderboard page. Background score
   refreshes keep loaded artwork visible; opening a card loads its full drop.
 - List first load shows `Loading drops...`.
