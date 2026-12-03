@@ -40,6 +40,19 @@ export default function CollectArtworkCard({
     : "collect.selection.addArtwork";
   if (selection?.pending)
     selectionAccessibleLabel = "collect.selection.processingArtwork";
+  const tradingActions = (
+    <CollectTradeActions
+      actions={
+        selection
+          ? artwork.actions.filter(({ action }) => action !== "buy")
+          : artwork.actions
+      }
+      listingCard
+      title={artwork.title}
+      locale={locale}
+      onTrade={(action) => onTrade(artwork.id, action)}
+    />
+  );
   return (
     <article className="tw-flex tw-min-w-0 tw-flex-col tw-@container/artwork">
       <Link
@@ -117,34 +130,39 @@ export default function CollectArtworkCard({
               )}
             </div>
             {selection && (
-              <Button
-                variant={selection.selected ? "secondary" : "action"}
-                size={null}
-                aria-pressed={selection.selected}
-                aria-label={t(locale, selectionAccessibleLabel, {
-                  title: artwork.title,
-                })}
-                disabled={Boolean(selection.disabledReason)}
-                aria-describedby={
-                  selection.disabledReason ? selectionReasonId : undefined
-                }
-                title={selection.disabledReason}
-                onClick={selection.onToggle}
-                className="tw-h-10 tw-min-w-0 tw-max-w-full tw-flex-1 tw-px-1.5 tw-text-xs tw-font-medium sm:tw-ml-auto sm:tw-h-11 sm:tw-flex-none sm:tw-px-3"
-              >
-                {selection.selected ? (
-                  <CheckIcon
-                    aria-hidden="true"
-                    className="tw-size-4 tw-shrink-0"
-                  />
-                ) : (
-                  <PlusIcon
-                    aria-hidden="true"
-                    className="tw-size-4 tw-shrink-0"
-                  />
-                )}
-                <span>{t(locale, selectionLabel)}</span>
-              </Button>
+              <div className="tw-flex tw-min-w-0 tw-max-w-full tw-flex-1 tw-items-center tw-gap-2 sm:tw-ml-auto sm:tw-flex-initial">
+                <Button
+                  variant={selection.selected ? "secondary" : "action"}
+                  size={null}
+                  aria-pressed={selection.selected}
+                  aria-label={t(locale, selectionAccessibleLabel, {
+                    title: artwork.title,
+                  })}
+                  disabled={Boolean(selection.disabledReason)}
+                  aria-describedby={
+                    selection.disabledReason ? selectionReasonId : undefined
+                  }
+                  title={selection.disabledReason}
+                  onClick={selection.onToggle}
+                  className="tw-h-10 tw-min-w-0 tw-flex-1 tw-px-1.5 tw-text-xs tw-font-medium sm:tw-h-11 sm:tw-flex-initial sm:tw-px-3"
+                >
+                  {selection.selected ? (
+                    <CheckIcon
+                      aria-hidden="true"
+                      className="tw-size-4 tw-shrink-0"
+                    />
+                  ) : (
+                    <PlusIcon
+                      aria-hidden="true"
+                      className="tw-size-4 tw-shrink-0"
+                    />
+                  )}
+                  <span className="tw-min-w-0 tw-truncate">
+                    {t(locale, selectionLabel)}
+                  </span>
+                </Button>
+                {tradingActions}
+              </div>
             )}
             {selection?.disabledReason && (
               <span id={selectionReasonId} className="tw-sr-only">
@@ -153,17 +171,7 @@ export default function CollectArtworkCard({
             )}
           </div>
         )}
-        <CollectTradeActions
-          actions={
-            selection
-              ? artwork.actions.filter(({ action }) => action !== "buy")
-              : artwork.actions
-          }
-          listingCard
-          title={artwork.title}
-          locale={locale}
-          onTrade={(action) => onTrade(artwork.id, action)}
-        />
+        {(!artwork.priceLabel || !selection) && tradingActions}
       </div>
     </article>
   );

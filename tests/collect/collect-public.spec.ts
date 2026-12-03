@@ -334,11 +334,14 @@ async function noHorizontalOverflow(page: Page) {
   ).toBeLessThanOrEqual(page.viewportSize()!.width + 1);
 }
 
-async function listingActionsFit(page: Page) {
+async function listingActionsFit(page: Page, selectedId?: number) {
   await noHorizontalOverflow(page);
   for (const id of [1, 2]) {
     const action = page.getByRole("button", {
-      name: `Add Catalog artwork ${id} to selection`,
+      name:
+        id === selectedId
+          ? `Remove Catalog artwork ${id} from selection`
+          : `Add Catalog artwork ${id} to selection`,
       exact: true,
     });
     const card = page.locator("article").filter({ has: action });
@@ -360,19 +363,25 @@ async function listingActionsFit(page: Page) {
     const cardBounds = (await card.boundingBox())!;
     const phone = page.viewportSize()!.width < 640;
     const minTarget = phone ? 40 : 44;
+    const menu = card.getByRole("button", {
+      name: `More trading actions for Catalog artwork ${id}`,
+      exact: true,
+    });
+    const menuBounds = (await menu.boundingBox())!;
     expect(actionBounds.width).toBeGreaterThanOrEqual(minTarget);
     expect(actionBounds.height).toBeGreaterThanOrEqual(minTarget);
+    expect(menuBounds.y).toBeCloseTo(actionBounds.y, 0);
+    expect(menuBounds.x).toBeGreaterThanOrEqual(
+      actionBounds.x + actionBounds.width
+    );
+    expect(menuBounds.x + menuBounds.width).toBeLessThanOrEqual(
+      cardBounds.x + cardBounds.width + 1
+    );
     if (phone) {
-      const menu = card.getByRole("button", {
-        name: `More trading actions for Catalog artwork ${id}`,
-        exact: true,
-      });
-      const menuBounds = (await menu.boundingBox())!;
       const price = card.getByText(id === 1 ? "0.01 ETH" : "0.0243 ETH", {
         exact: true,
       });
       const priceBounds = (await price.boundingBox())!;
-      expect(menuBounds.y).toBeCloseTo(actionBounds.y, 0);
       expect(actionBounds.height).toBe(40);
       expect(menuBounds.width).toBe(40);
       expect(menuBounds.height).toBe(40);
@@ -433,6 +442,7 @@ test("listing selection carries across browsing and opens one wallet-gated purch
   await expect(
     selection.getByText("1 selected", { exact: true })
   ).toBeVisible();
+  await listingActionsFit(page, 1);
   await page
     .getByRole("button", {
       name: "Add Catalog artwork 2 to selection",
@@ -807,7 +817,8 @@ test("set planning is the default and navigation opens observed listings", async
   await expect(priceDisclosure).toBeVisible();
   await expect(exactPrice).toBeHidden();
   const viewport = page.viewportSize()!;
-  const widths = viewport.width < 640 ? [320, 360, 390] : [viewport.width];
+  const widths =
+    viewport.width < 640 ? [320, 360, 390] : [640, 1232, viewport.width];
   for (const width of widths) {
     await page.setViewportSize({ ...viewport, width });
     await priceDisclosure.focus();
