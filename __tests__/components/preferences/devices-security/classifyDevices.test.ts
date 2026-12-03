@@ -286,6 +286,42 @@ describe("classifyDevices", () => {
       expect(revokeScope(result.thisDevice!)).toMatch(/^true:true:/);
     });
 
+    it("shows signed posts held through another DM device's grant, but leaves that grant to its own row", () => {
+      // prxt's second staging recheck: this browser's encrypted device (E1)
+      // is linked to an ended grant; the active grant this browser signs
+      // with belongs to another encrypted-DM record, "Chrome on Mac air".
+      const result = classify({
+        grants: [
+          grant("dms", { revoked_at: NOW - 2 * DAY }),
+          grant("posts", { created_at: NOW - HOUR }),
+        ],
+        encryptedDevices: [
+          encrypted("0xE1", { createdAt: NOW - 8 * DAY, grantId: "dms" }),
+          encrypted("0xE2", {
+            label: "Chrome on Mac air",
+            createdAt: NOW - 30 * DAY,
+            grantId: "posts",
+          }),
+        ],
+        ownSigningKeys: [`0x${"posts".padStart(64, "0")}`],
+        ownEncryptedDeviceKey: "0xe1",
+      });
+      const card = result.thisDevice;
+      expect(card?.encryptedDevice?.deviceKey).toBe("0xE1");
+      // Shown on, like the account status...
+      expect(card?.sharedSignedPosts?.permission.status).toBe("active");
+      expect(card?.sharedSignedPosts?.sharedWith).toBe("Chrome on Mac air");
+      // ...but this browser's own grant and revoke targets are unchanged:
+      // revoking "posts" would also end Chrome on Mac air's DMs.
+      expect(card?.grant?.id).toBe("dms");
+      expect(card?.signedPosts?.status).not.toBe("active");
+      expect(revokeScope(card!)).toMatch(/^false:true:/);
+      // That grant keeps its own row, with its own Revoke.
+      expect(
+        result.otherDevices.map(({ encryptedDevice }) => encryptedDevice?.deviceKey)
+      ).toEqual(["0xE2"]);
+    });
+
     it("keeps the card's own grant when its signed posts are active", () => {
       const result = classify({
         grants: [grant("both"), grant("posts", { created_at: NOW - HOUR })],

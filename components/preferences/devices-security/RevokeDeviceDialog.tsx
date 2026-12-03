@@ -148,6 +148,13 @@ export function RevokeDeviceDialog({
                   )}
                 </p>
               ) : null}
+              {device.sharedSignedPosts?.permission.status === "active" ? (
+                <p className="tw-m-0 tw-text-sm tw-leading-6 tw-text-iron-300">
+                  {t(locale, "devicesSecurity.revoke.sharedPosts", {
+                    label: device.sharedSignedPosts.sharedWith,
+                  })}
+                </p>
+              ) : null}
             </>
           ) : (
             <p className="tw-m-0 tw-text-sm tw-leading-6 tw-text-iron-300">
