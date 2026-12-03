@@ -595,7 +595,7 @@ describe("the /desktop pages", () => {
     );
     expect(crashParagraphs).toEqual([
       "Like entry 3, this applies if you signed in with a browser wallet, and only to 0.1.0-rc.4 and 0.1.0-rc.5.",
-      "Connecting a wallet on the browser signing page can crash that page when it asks you to send a transaction (including from a Safe). Signing a message isn't affected. A fix is coming in the next release.",
+      "Connecting a wallet on the browser signing page can crash that page when it asks you to send a transaction. Signing a message isn't affected. A fix is coming in the next release.",
     ]);
 
     // Actions in plain words, not the request types behind them.
