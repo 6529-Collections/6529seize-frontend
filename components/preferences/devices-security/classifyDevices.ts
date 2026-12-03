@@ -233,9 +233,13 @@ export function classifyDevices(input: ClassifyDevicesInput): ClassifiedDevices 
   const pinned = mine[0] ?? null;
   // Signed posts set up apart from encrypted DMs leave this browser a
   // second, posts-only key: the card shows both permissions, and that key
-  // isn't listed as another device.
+  // isn't listed as another device. That also applies when the encrypted
+  // device's own grant has no signed posts in force (none listed, or
+  // revoked or expired).
   const ownPosts =
-    pinned?.grant === null && pinned.encryptedDevice !== null
+    pinned !== null &&
+    pinned.encryptedDevice !== null &&
+    pinned.signedPosts?.status !== "active"
       ? (mine.find(
           (device) =>
             device !== pinned &&

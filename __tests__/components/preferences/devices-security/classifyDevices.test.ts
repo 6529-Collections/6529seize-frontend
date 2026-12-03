@@ -262,6 +262,40 @@ describe("classifyDevices", () => {
       expect(result.otherDevices).toHaveLength(0);
     });
 
+    it("joins a separate signed-posts key when the encrypted device's own grant has ended", () => {
+      // prxt's staging recheck: the encrypted device is linked to a grant
+      // whose signed posts were revoked, and this browser holds a separate,
+      // active signed-posts grant.
+      const result = classify({
+        grants: [
+          grant("dms", { revoked_at: NOW - 2 * DAY }),
+          grant("posts", { created_at: NOW - HOUR }),
+        ],
+        encryptedDevices: [
+          encrypted("0xE1", { createdAt: NOW - 8 * DAY, grantId: "dms" }),
+        ],
+        ownSigningKeys: [`0x${"posts".padStart(64, "0")}`],
+        ownEncryptedDeviceKey: "0xe1",
+      });
+      expect(result.thisDevice?.grant?.id).toBe("posts");
+      expect(result.thisDevice?.encryptedDevice?.deviceKey).toBe("0xE1");
+      expect(result.thisDevice?.signedPosts?.status).toBe("active");
+      expect(result.thisDevice?.encryptedDms?.status).toBe("active");
+      expect(result.otherDevices).toHaveLength(0);
+      // The revoke covers both permissions.
+      expect(revokeScope(result.thisDevice!)).toMatch(/^true:true:/);
+    });
+
+    it("keeps the card's own grant when its signed posts are active", () => {
+      const result = classify({
+        grants: [grant("both"), grant("posts", { created_at: NOW - HOUR })],
+        encryptedDevices: [encrypted("0xE1", { grantId: "both" })],
+        ownSigningKeys: [`0x${"posts".padStart(64, "0")}`],
+        ownEncryptedDeviceKey: "0xe1",
+      });
+      expect(result.thisDevice?.grant?.id).toBe("both");
+    });
+
     it("keeps another browser's posts-only key apart from this browser's card", () => {
       const result = classify({
         grants: [grant("theirs", { created_at: NOW - HOUR })],
