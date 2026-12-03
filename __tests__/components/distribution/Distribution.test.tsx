@@ -510,6 +510,37 @@ describe("DistributionPage", () => {
   });
 
   describe("Search Functionality", () => {
+    it("keeps loading when returning to an earlier wallet search", async () => {
+      const user = userEvent.setup();
+      const result = { count: 1, data: mockDistributionData.slice(0, 1) };
+      const clearedSearch = Promise.withResolvers<typeof result>();
+      const repeatedSearch = Promise.withResolvers<typeof result>();
+      const noResults = /No results found for the search criteria/;
+
+      mockFetchUrl
+        .mockResolvedValueOnce(result)
+        .mockResolvedValueOnce({ count: 0, data: [] })
+        .mockReturnValueOnce(clearedSearch.promise)
+        .mockReturnValueOnce(repeatedSearch.promise);
+
+      render(<DistributionPage header="Test" contract="0x123" nftId={123} />);
+
+      await user.click(await screen.findByTestId("open-search-modal"));
+      await user.click(screen.getByTestId("add-wallets"));
+      expect(await screen.findByText(noResults)).toBeVisible();
+
+      await user.click(screen.getByTestId("clear-search"));
+      await user.click(screen.getByTestId("add-wallets"));
+
+      expect(mockFetchUrl).toHaveBeenCalledTimes(4);
+      expect(screen.queryByText(noResults)).not.toBeInTheDocument();
+      expect(screen.getByTestId("dot-loader")).toBeVisible();
+
+      clearedSearch.resolve({ count: 0, data: [] });
+      repeatedSearch.resolve(result);
+      expect(await screen.findByText("TestUser1")).toBeVisible();
+    });
+
     it("handles search wallet functionality", async () => {
       const user = userEvent.setup();
       mockFetchAllPages.mockResolvedValue([]);
