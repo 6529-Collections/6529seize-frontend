@@ -130,7 +130,10 @@ describe("legacy DM export", () => {
       drops: [drop(2), drop(1), drop(2)],
     });
     expect(data.format).toBe(LEGACY_DM_EXPORT_FORMAT);
-    expect(data.server_deletion_at).toBe(LEGACY_DM_DELETION_AT);
+    // The day the history was purged, which the file's notice names too;
+    // not the cutoff that closed the chats.
+    expect(data.server_deletion_at).toBe("2026-12-04T00:00:00.000Z");
+    expect(data.server_deletion_at).not.toBe(LEGACY_DM_DELETION_AT);
     expect(data.messages.map((m) => m.serial_no)).toEqual([1, 2]);
     expect(data.conversation.participants.map((p) => p.handle)).toEqual([
       "alice",

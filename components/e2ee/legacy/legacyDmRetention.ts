@@ -12,10 +12,11 @@ export const LEGACY_DM_DELETION_AT = "2026-12-01T00:00:00.000Z";
 const DELETION_MS = Date.parse(LEGACY_DM_DELETION_AT);
 
 /**
- * The UTC day the history was purged from 6529's servers, for copy only.
- * The cutoff above still closes the chats, and the export records it.
+ * The UTC day the history was purged from 6529's servers: what the copy
+ * names and what an export records as its server deletion date. The cutoff
+ * above still closes the chats and hides the composer.
  */
-const LEGACY_DM_PURGE_DAY = "2026-12-04T00:00:00.000Z";
+export const LEGACY_DM_PURGE_DAY = "2026-12-04T00:00:00.000Z";
 
 /** True from the deletion time on. */
 export function isLegacyDmClosed(nowMs: number = Date.now()): boolean {
