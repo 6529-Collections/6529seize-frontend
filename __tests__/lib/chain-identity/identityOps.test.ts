@@ -90,19 +90,35 @@ describe("operation requests", () => {
   });
 
   it("refuses a REP category outside the chain's alphabet", () => {
-    expect(() =>
-      ratingSet(
+    for (const category of ["!Art", "Diseño", "Art "]) {
+      expect(() =>
+        ratingSet(
+          P,
+          { kind: "wallet", address: W },
+          {
+            matter: "REP",
+            target: T,
+            category,
+            value: 1n,
+            priorVersion: 0,
+          }
+        )
+      ).toThrow(RangeError);
+    }
+  });
+
+  it("takes a REP category with , ! ? ( ) or doubled spaces", () => {
+    for (const category of ["Wait,  what?!", "History (annotated)"]) {
+      const { request } = ratingSet(
         P,
         { kind: "wallet", address: W },
-        {
-          matter: "REP",
-          target: T,
-          category: "Art!",
-          value: 1n,
-          priorVersion: 0,
-        }
-      )
-    ).toThrow(RangeError);
+        { matter: "REP", target: T, category, value: 1n, priorVersion: 0 }
+      );
+      expect(request.body).toMatchObject({
+        category: repCategoryId(category),
+        categoryName: category,
+      });
+    }
   });
 
   it("grants this browser's key PROFILE_REPLACE and RATING_SET with budgets", () => {

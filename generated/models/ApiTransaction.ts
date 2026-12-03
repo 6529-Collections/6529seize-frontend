@@ -34,7 +34,7 @@ export class ApiTransaction {
     'value_usd': number;
     'gas_usd': number;
     'from_display': string | null;
-    'to_display': string;
+    'to_display': string | null;
 
     static readonly discriminator: string | undefined = undefined;
 
