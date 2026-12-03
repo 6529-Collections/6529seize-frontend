@@ -755,7 +755,9 @@ describe("create, then claim a handle, from rule version 8", () => {
     withIdentity(OPEN, "tester_one");
     render(<ChainIdentityPage />);
     await screen.findByLabelText("New handle");
-    onlineManager.setOnline(false);
+    act(() => {
+      onlineManager.setOnline(false);
+    });
     try {
       await type("tester_two");
       expect(
@@ -765,7 +767,9 @@ describe("create, then claim a handle, from rule version 8", () => {
       expect(screen.queryByText(/^Enter a handle/)).not.toBeInTheDocument();
       expect(claimButton()).toBeDisabled();
     } finally {
-      onlineManager.setOnline(true);
+      act(() => {
+        onlineManager.setOnline(true);
+      });
     }
   });
 

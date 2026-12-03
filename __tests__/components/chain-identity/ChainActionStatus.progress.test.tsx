@@ -41,6 +41,14 @@ it.each([
   expect(spinnerNear(text)).toBeNull();
 });
 
+it("keeps the line's height: the spinner's box sits at the top of the line", () => {
+  // Aligned on its synthesized baseline (the spinner's bottom edge) the box
+  // would make the line taller while it shows; jsdom has no layout, so the
+  // class that prevents it is what can be checked here.
+  show({ kind: "sending" });
+  expect(spinnerNear(SENDING)?.parentElement).toHaveClass("tw-align-top");
+});
+
 it("stops the spinner for people who ask for reduced motion", () => {
   show({ kind: "sending" });
   const spinner = spinnerNear(SENDING);

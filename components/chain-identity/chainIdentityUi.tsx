@@ -20,11 +20,14 @@ export const shortHex = (value: string): string =>
  * words are what the surrounding status region announces. With reduced
  * motion the spinner stands still. Its moving arc is lighter than the
  * shared loader's, so it stands out from its track and the page's dark
- * sections by lightness, not by hue alone.
+ * sections by lightness, not by hue alone. The box sits at the top of its
+ * line (align-top): aligned on its synthesized baseline, the spinner's
+ * bottom edge, it would make the line a few pixels taller and move what
+ * follows while it shows.
  */
 export function ChainBusyText({ text }: { readonly text: string }) {
   return (
-    <span className="tw-inline-flex tw-items-center tw-gap-2 [&_svg]:tw-text-primary-300 motion-reduce:[&_svg]:tw-animate-none">
+    <span className="tw-inline-flex tw-items-center tw-gap-2 tw-align-top [&_svg]:tw-text-primary-300 motion-reduce:[&_svg]:tw-animate-none">
       <CircleLoader size={CircleLoaderSize.SMALL} />
       <span>{text}</span>
     </span>
