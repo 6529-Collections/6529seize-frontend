@@ -40,7 +40,7 @@ const SYSTEM_IMAGES: Record<string, string> = {
 const LINUX_MARKDOWN = [
   "In the folder with the file, run `sudo apt install ./` and the file's name. The [setup guide](/validator/guide/your-computer) has the steps, and the [Raspberry Pi](/validator/guide/home-box#raspberry-pi-5) ones.",
   "",
-  "The AppImage is for other Linux desktops on x86-64. Make it executable with `chmod +x 6529-Validator-0.1.0-x86_64.AppImage`, then open it. It signs only while it is open.",
+  "The AppImage is for other Linux desktops on x86-64. Make it executable with `chmod +x 6529-Validator-*-x86_64.AppImage`, where `*` is its version, then open it. It signs only while it is open.",
 ].join("\n");
 
 const LIST =
