@@ -670,7 +670,7 @@ describe("create, then claim a handle, from rule version 8", () => {
     // The shortfall, from the same two numbers: 1,000 less 200.
     expect(
       screen.getByText(
-        "You need 800 more TDH from wallets that have been in your identity for 30 days. Meanwhile you can still save your details and add wallets."
+        "You need 800 more TDH from those wallets. Meanwhile you can still save your details and add wallets."
       )
     ).toBeInTheDocument();
     // The reason is read out with the field, before the hint.
@@ -700,7 +700,7 @@ describe("create, then claim a handle, from rule version 8", () => {
     const view = render(<ChainIdentityPage />);
     expect(
       await screen.findByText(
-        "You need 3,800 more TDH from wallets that have been in your identity for 30 days. Meanwhile you can still save your details and add wallets."
+        "You need 3,800 more TDH from those wallets. Meanwhile you can still save your details and add wallets."
       )
     ).toBeInTheDocument();
     view.unmount();

@@ -54,7 +54,7 @@
   "chainIdentity.handle.short": "Handles of 3 or 4 characters aren't open yet. Use 5 to 15 characters.",
   "chainIdentity.handle.wait": "One handle change per 30 days. You can change it again on {date}.",
   "chainIdentity.handle.tdhLow": "Handles need {min} TDH from wallets that have been in your identity for 30 days. Your identity has {have} TDH that counts.",
-  "chainIdentity.handle.shortBy": "You need {short} more TDH from wallets that have been in your identity for 30 days. Meanwhile you can still save your details and add wallets.",
+  "chainIdentity.handle.shortBy": "You need {short} more TDH from those wallets. Meanwhile you can still save your details and add wallets.",
   "chainIdentity.handle.availableTdhLater": "Available. Your TDH can't be checked right now, so it is checked when the claim runs. Handles need {min} TDH from wallets that have been in your identity for 30 days. With less, the claim fails and its fee is still paid.",
   "chainIdentity.handle.availableNotYet": "Available, but your identity can't claim a handle yet.",
   "chainIdentity.handle.action": "Claim handle",

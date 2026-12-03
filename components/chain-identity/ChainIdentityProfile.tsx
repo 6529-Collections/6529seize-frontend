@@ -72,6 +72,33 @@ const draftOf = (doc: ProfileDoc | null): Draft => {
   return draft;
 };
 
+/**
+ * The one element that says why Save details is as it is, if any: the read
+ * under way, the read that failed, nothing to save, or a document saving
+ * replaces.
+ */
+function saveReasonId(
+  current: {
+    readonly isPending: boolean;
+    readonly isError: boolean;
+    readonly data?: { readonly unreadable: boolean } | undefined;
+  },
+  nothingToSave: boolean
+): string | undefined {
+  if (current.isPending) {
+    return "chain-identity-details-status";
+  }
+  if (current.isError) {
+    return "chain-identity-details-error";
+  }
+  if (nothingToSave) {
+    return "chain-identity-save-hint";
+  }
+  return current.data?.unreadable === true
+    ? "chain-identity-details-unreadable"
+    : undefined;
+}
+
 /** Why the current document can't be read, in the person's words. */
 const readErrorKey = (error: unknown) => {
   const code = error instanceof ChainGatewayError ? error.code : null;
@@ -186,12 +213,19 @@ export default function ChainIdentityProfile({
       body={t(locale, "chainIdentity.profile.body")}
     >
       {current.isError && (
-        <p role="alert" className={`${CHAIN_HINT_CLASS} tw-mb-3`}>
+        <p
+          id="chain-identity-details-error"
+          role="alert"
+          className={`${CHAIN_HINT_CLASS} tw-mb-3`}
+        >
           {t(locale, readErrorKey(current.error))}
         </p>
       )}
       {current.data?.unreadable === true && (
-        <p className={`${CHAIN_HINT_CLASS} tw-mb-3`}>
+        <p
+          id="chain-identity-details-unreadable"
+          className={`${CHAIN_HINT_CLASS} tw-mb-3`}
+        >
           {t(locale, "chainIdentity.profile.unreadable")}
         </p>
       )}
@@ -249,9 +283,7 @@ export default function ChainIdentityProfile({
             !edited ||
             action.state.kind === "confirm"
           }
-          aria-describedby={
-            nothingToSave ? "chain-identity-save-hint" : undefined
-          }
+          aria-describedby={saveReasonId(current, nothingToSave)}
           onClick={start}
         >
           {t(locale, "chainIdentity.profile.action")}
@@ -269,6 +301,7 @@ export default function ChainIdentityProfile({
         {/* Present from the first render and beside Save, so the read is
             announced and nothing moves when it ends. */}
         <p
+          id="chain-identity-details-status"
           role="status"
           className="tw-m-0 tw-min-w-0 tw-text-xs tw-text-iron-400"
         >

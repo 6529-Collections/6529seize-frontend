@@ -176,12 +176,13 @@ export default function ChainIdentityFees({
         variant="secondary"
         size="md"
         disabled={dripping}
+        aria-describedby={dripping ? "chain-identity-drip-status" : undefined}
         onClick={() => void drip()}
       >
         {t(locale, "chainIdentity.fees.drip")}
       </Button>
       {/* One live region, present from the first render, for each step. */}
-      <div role="status">
+      <div id="chain-identity-drip-status" role="status">
         {dripping && (
           <p className="tw-mb-0 tw-mt-3 tw-text-sm tw-text-iron-300">
             <ChainBusyText text={t(locale, "chainIdentity.fees.dripping")} />

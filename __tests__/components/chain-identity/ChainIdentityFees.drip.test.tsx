@@ -43,6 +43,10 @@ it("says it is asking for $fake6529, with a spinner, until 6529 answers", async 
 
   fireEvent.click(screen.getByRole("button", { name: "Get $fake6529" }));
   expect(status).toHaveTextContent(ASKING);
+  // The disabled button says why, through the same status line.
+  expect(
+    screen.getByRole("button", { name: "Get $fake6529" })
+  ).toHaveAccessibleDescription(ASKING);
   expect(status.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
   expect(screen.getByRole("button", { name: "Get $fake6529" })).toBeDisabled();
 
@@ -52,4 +56,7 @@ it("says it is asking for $fake6529, with a spinner, until 6529 answers", async 
   );
   expect(status.querySelector("svg")).toBeNull();
   expect(screen.getByRole("button", { name: "Get $fake6529" })).toBeEnabled();
+  expect(
+    screen.getByRole("button", { name: "Get $fake6529" })
+  ).not.toHaveAttribute("aria-describedby");
 });

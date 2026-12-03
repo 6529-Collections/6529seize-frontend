@@ -67,7 +67,10 @@ it.each([
   expect(
     await screen.findByText(text, {}, { timeout: 5_000 })
   ).toBeInTheDocument();
-  expect(screen.getByRole("button", { name: "Save details" })).toBeDisabled();
+  const save = screen.getByRole("button", { name: "Save details" });
+  expect(save).toBeDisabled();
+  // The disabled button names the failed read as its one reason.
+  expect(save).toHaveAccessibleDescription(text);
 });
 
 it("sends only the edited field over the current document", async () => {
@@ -173,6 +176,9 @@ it("says it is reading the current details, with a spinner, until they load", as
     screen.getByRole("button", { name: "Save details" })
   );
   expect(screen.getByRole("button", { name: "Save details" })).toBeDisabled();
+  expect(
+    screen.getByRole("button", { name: "Save details" })
+  ).toHaveAccessibleDescription("Reading your current details.");
   expect(screen.getByLabelText("Website")).toBeDisabled();
   // While reading, the reading status explains; the nothing-to-save hint waits.
   expect(screen.queryByText(NOTHING_TO_SAVE)).not.toBeInTheDocument();
@@ -191,6 +197,26 @@ it("says it is reading the current details, with a spinner, until they load", as
   expect(screen.getByRole("status")).toBe(status);
   expect(status).toBeEmptyDOMElement();
   expect(screen.getByLabelText("Website")).toBeEnabled();
+});
+
+it("names one reason at a time for a document saving replaces", async () => {
+  (readCurrentProfile as jest.Mock).mockResolvedValue({
+    doc: null,
+    unreadable: true,
+  });
+  renderProfile();
+  const unreadable =
+    "Your saved details couldn't be read. Saving replaces them with these fields.";
+  expect(await screen.findByText(unreadable)).toBeInTheDocument();
+  const save = screen.getByRole("button", { name: "Save details" });
+  // Nothing typed yet: Save is off for that reason alone.
+  expect(save).toHaveAccessibleDescription(NOTHING_TO_SAVE);
+  fireEvent.change(screen.getByLabelText("Website"), {
+    target: { value: "https://b.test" },
+  });
+  // Typed: Save is on, and says what saving does.
+  expect(save).toBeEnabled();
+  expect(save).toHaveAccessibleDescription(unreadable);
 });
 
 it("turns save on when a saved field is cleared", async () => {
