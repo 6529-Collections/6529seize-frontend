@@ -402,9 +402,11 @@ const REP_CATEGORY_VALIDATION_MESSAGES = objectMessages(
     tooShort: "Use at least {min} characters.",
     tooLong: "It's {length} characters long — the maximum is {max}.",
     disallowedChars:
-      "These characters can't be used: {chars}. Stick to letters A to Z, numbers, spaces and {marks}",
+      "These characters can't be used: {chars}. Stick to letters A to Z, numbers, spaces and & ' . - _ , ! ? ( )",
+    newNameChars:
+      "These characters can't be used in a new category name: {chars}. Stick to letters A to Z, numbers, spaces and , . ? ! ' ( )",
     plainLetters:
-      "These letters can't be used: {chars}. Use plain letters A to Z, for example n for ñ.",
+      "These letters or numbers can't be used: {chars}. Use plain letters A to Z and numbers 0 to 9, for example n for ñ.",
     startWith: "Start with a letter or a number.",
     endsWithSpace: "Remove the space at the end.",
     aiFilterDetails:

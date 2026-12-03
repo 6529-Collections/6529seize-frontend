@@ -1328,11 +1328,11 @@ describe("UserPageRepNewRepSearch", () => {
     ["!Great work", "Start with a letter or a number."],
     [
       "Diseño",
-      'These letters can\'t be used: "ñ". Use plain letters A to Z, for example n for ñ.',
+      'These letters or numbers can\'t be used: "ñ". Use plain letters A to Z and numbers 0 to 9, for example n for ñ.',
     ],
     [
       "Sci-Fi",
-      "These characters can't be used: \"-\". Stick to letters A to Z, numbers, spaces and , . ? ! ' ( )",
+      "These characters can't be used in a new category name: \"-\". Stick to letters A to Z, numbers, spaces and , . ? ! ' ( )",
     ],
   ])(
     "names what's wrong with a typed %j before any check or save",
@@ -1416,6 +1416,46 @@ describe("UserPageRepNewRepSearch", () => {
       })
     );
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("names what's wrong with an assigned category the network would refuse", async () => {
+    const user = userEvent.setup();
+    const ratings = [
+      {
+        category: "!Art",
+        rating: 40,
+        contributor_count: 1,
+        rater_contribution: 40,
+      },
+    ];
+    mockAllocation.mockImplementation(({ category }) => ({
+      ...allocation,
+      ratingStats: ratings,
+      repState: ratings.find((item) => item.category === category) ?? null,
+    }));
+    render(
+      <UserPageRepNewRepSearch
+        overview={null}
+        profile={{ query: "recipient" } as ApiIdentity}
+      />
+    );
+    await user.click(
+      within(screen.getByRole("group", { name: "You assigned" })).getByRole(
+        "button",
+        { name: "!Art 40" }
+      )
+    );
+    expect(await screen.findByTestId("error")).toHaveTextContent(
+      "Start with a letter or a number."
+    );
+    expect(
+      screen.getByRole("textbox", { name: "Your total REP for this category" })
+    ).toHaveValue("");
+    expect(
+      screen.queryByRole("button", { name: "Change category" })
+    ).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Grant Rep" })).toBeDisabled();
+    expect(commonApiPost).not.toHaveBeenCalled();
   });
 
   it("takes an existing category with & - or _ from the chips", async () => {

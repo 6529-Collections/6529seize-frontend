@@ -5,6 +5,12 @@
  * space. Spaces may repeat.
  */
 
+const char = (codePoint: number): string => String.fromCodePoint(codePoint);
+/** A tilde typed after its letter, so "n" + it reads as the letter with it. */
+export const COMBINING_TILDE = char(0x303);
+const NO_BREAK_SPACE = char(0xa0);
+const ZERO_WIDTH_SPACE = char(0x200b);
+
 /** One name for each kind the network takes. */
 export const NETWORK_ACCEPTS: readonly string[] = [
   "a",
@@ -47,7 +53,7 @@ export const NETWORK_REFUSES: readonly string[] = [
   "(Art",
   ")Art",
   "Diseño",
-  "Diseño",
+  `Disen${COMBINING_TILDE}o`,
   "Ärt",
   "Ωmega",
   "木",
@@ -73,8 +79,11 @@ export const NETWORK_REFUSES: readonly string[] = [
   "a^b",
   "Art\tDesign",
   "Art\nDesign",
-  "Art Design",
-  "Art​Design",
+  "Art\rDesign",
+  `Art${char(0)}`,
+  `Art${char(0x7f)}`,
+  `Art${NO_BREAK_SPACE}Design`,
+  `Art${ZERO_WIDTH_SPACE}Design`,
 ];
 
 /**
@@ -104,8 +113,9 @@ export const MARKED_CATEGORY_SHAPES: readonly string[] = [
 ];
 
 /**
- * Names the network refused that still hold a mark once their first marks
- * are dropped: each as it was, and as it reads without them.
+ * Names the network refused for their first marks, each as it was and as it
+ * reads once those marks are dropped. Two still hold a mark inside; one
+ * reads as nothing and needs a new name.
  */
 export const LEADING_MARK_NAMES: readonly {
   readonly refused: string;

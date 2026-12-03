@@ -39,7 +39,7 @@ const CATEGORY_SETTLE_DELAY_MS = 350;
 
 const categoryErrorFor = (category: string): string =>
   WAVE_REP_CATEGORY_PATTERN.test(category)
-    ? "On the 6529 Network a category uses only letters A-Z, numbers, spaces and , . ? ! ' ( ), and starts with a letter or number."
+    ? "Use only letters A-Z, numbers, spaces and , . ? ! ' ( ), and start with a letter or number."
     : "Use 1-100 letters, numbers, spaces, apostrophes, or basic punctuation.";
 const WAVE_REP_MODAL_LOCALE = DEFAULT_LOCALE;
 

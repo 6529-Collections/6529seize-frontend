@@ -339,7 +339,7 @@ describe("WaveRepRatingModal", () => {
       });
       expect(
         await screen.findByText(
-          "On the 6529 Network a category uses only letters A-Z, numbers, spaces and , . ? ! ' ( ), and starts with a letter or number."
+          "Use only letters A-Z, numbers, spaces and , . ? ! ' ( ), and start with a letter or number."
         )
       ).toBeInTheDocument();
       expect(

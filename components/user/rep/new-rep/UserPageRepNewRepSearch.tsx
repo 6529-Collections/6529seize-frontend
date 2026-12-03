@@ -325,8 +325,9 @@ function GrantRepForm({
     const request = ++selectionRequest.current;
     // Check the category rule locally so the user sees the exact broken
     // rule, localized and instantly, and a name the 6529 Network would
-    // refuse never reaches Save. A known category skips 6529.io's category
-    // filter below, so it's checked against the network's rule alone; any
+    // refuse never reaches Save. A category picked from the assigned chips
+    // isn't sent to 6529.io's category filter below (it came from 6529.io's
+    // own ratings), so it's checked against the network's rule alone; any
     // other name goes through the filter, so it's checked as a new name. Runs
     // before the search-length guard below so the over-length and
     // first-character messages actually reach the user.

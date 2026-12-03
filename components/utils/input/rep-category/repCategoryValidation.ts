@@ -11,14 +11,11 @@ import type { MessageKey } from "@/i18n/messages";
  *
  * A new name also goes through 6529.io's category filter, which doesn't take
  * & - or _. With `newName` those three are named here too, rather than left
- * to the filter's less specific answer. An existing category is checked
- * against the network's rule alone.
+ * to the filter's less specific answer. A category picked from the user's
+ * assigned chips is checked against the network's rule alone.
  */
 
 const MAX_LENGTH = 100;
-
-const NETWORK_MARKS = "& ' . - _ , ! ? ( )";
-const NEW_NAME_MARKS = ", . ? ! ' ( )";
 
 const NETWORK_CHAR = /^[A-Za-z0-9 &'.\-_,!?()]$/;
 const NEW_NAME_CHAR = /^[A-Za-z0-9 ,.?!'()]$/;
@@ -31,17 +28,21 @@ interface RepCategoryViolation {
 
 /**
  * A locale-neutral label for a disallowed character. Printable characters
- * show as themselves in quotes; control/invisible characters (line breaks,
- * tabs, zero-width spaces, direction overrides, …) render as nothing in a
- * message, so name them by Unicode code point (e.g. U+200B) instead — which
- * also avoids embedding English words like "tab" into an interpolated,
- * otherwise-translated sentence.
+ * show as themselves in quotes; characters that render as nothing on their
+ * own (line breaks, tabs, zero-width spaces, direction overrides, an accent
+ * typed after its letter, an emoji's variation selector, …) are named by
+ * Unicode code point (e.g. U+200B) instead — which also avoids embedding
+ * English words like "tab" into an interpolated, otherwise-translated
+ * sentence.
  */
-// A char renders invisibly if it is a control/format char (\p{C}) or a
-// separator other than a plain space (\p{Z} excluding " ") — e.g. tab,
-// newline, NBSP, zero-width space, direction overrides.
+// A char renders invisibly, or only on top of its neighbour, if it is a
+// control/format char (\p{C}), a combining mark (\p{M}) or a separator other
+// than a plain space (\p{Z} excluding " ") — e.g. tab, newline, NBSP,
+// zero-width space, a combining tilde, U+FE0F.
 const rendersInvisible = (char: string): boolean =>
-  /\p{C}/u.test(char) || (char !== " " && /\p{Z}/u.test(char));
+  /\p{C}/u.test(char) ||
+  /\p{M}/u.test(char) ||
+  (char !== " " && /\p{Z}/u.test(char));
 
 const describeChar = (char: string): string => {
   if (rendersInvisible(char)) {
@@ -56,9 +57,9 @@ const describeChar = (char: string): string => {
 const describeAll = (chars: readonly string[]): string =>
   Array.from(new Set(chars)).map(describeChar).join(", ");
 
-// A letter or number outside A-Z and 0-9, such as ñ, ö or 木. A combining
-// accent typed after its letter (n + U+0303) is a mark, not a letter, and
-// is named among the disallowed characters by its code point.
+// A letter or number outside A-Z and 0-9, such as ñ, ö, 木 or ². An accent
+// typed after its letter is a combining mark, not a letter, so it is named
+// among the disallowed characters by its code point.
 const isOtherLetterOrNumber = (char: string): boolean =>
   !LETTER_OR_DIGIT.test(char) && /^[\p{L}\p{N}]$/u.test(char);
 
@@ -69,8 +70,9 @@ export function getRepCategoryViolation(
   // Code points, not UTF-16 units. Once only ASCII is left, each is a byte,
   // as the network counts them.
   const chars = Array.from(category);
-  // One reason at a time, in this order: length, letters outside A-Z,
-  // other characters, the first character, a trailing space.
+  // One reason at a time, in this order: length, letters and numbers
+  // outside A-Z and 0-9, other characters, the first character, a trailing
+  // space.
   if (chars.length > MAX_LENGTH) {
     return {
       key: "rep.categories.validation.tooLong",
@@ -88,11 +90,10 @@ export function getRepCategoryViolation(
   const disallowed = chars.filter((char) => !allowed.test(char));
   if (disallowed.length > 0) {
     return {
-      key: "rep.categories.validation.disallowedChars",
-      params: {
-        chars: describeAll(disallowed),
-        marks: newName ? NEW_NAME_MARKS : NETWORK_MARKS,
-      },
+      key: newName
+        ? "rep.categories.validation.newNameChars"
+        : "rep.categories.validation.disallowedChars",
+      params: { chars: describeAll(disallowed) },
     };
   }
   const first = chars[0];
