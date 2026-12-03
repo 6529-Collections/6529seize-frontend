@@ -69,7 +69,7 @@ export function MemesDropSummarySection({
       />
     </div>
   );
-  const descriptionBlock = description && (
+  const descriptionBlock = description ? (
     <MobileExpandableDescription
       key={`description-${drop.id}`}
       locale={locale}
@@ -80,7 +80,7 @@ export function MemesDropSummarySection({
         {description}
       </p>
     </MobileExpandableDescription>
-  );
+  ) : null;
   const meta = (
     <div key="meta" className="tw-mb-4 sm:tw-mb-0">
       <WaveDropMetaRow

@@ -66,6 +66,7 @@ function MemesDropArtwork({ artworkMedia }: MemesDropArtworkHeroProps) {
       return;
     }
     const preview = image.closest("[data-drop-image-content]");
+    // Use the original when no preview has loaded, then keep the frame stable on HD toggles.
     if (
       preview?.hasAttribute("hidden") ||
       (!preview && measuredImage.current)

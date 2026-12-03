@@ -22,6 +22,7 @@ export function MemesDropStickyVoteBar({
     const inline = inlineVoteRef.current;
     const bar = barRef.current;
     const scroll = inline?.closest("[data-single-drop-scroll]");
+    // The overlay header and scroll area share a column in SingleWaveDropWrapper.
     const header = scroll?.parentElement?.querySelector(
       "[data-single-drop-header]"
     );
