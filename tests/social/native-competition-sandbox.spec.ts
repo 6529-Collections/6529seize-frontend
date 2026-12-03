@@ -21718,28 +21718,32 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
       );
       expect(positions).toEqual([...positions].sort((a, b) => a - b));
 
-      const readMore = overlay.getByRole("button", { name: "Read more" });
+      const descriptionToggle = overlay.getByRole("button", {
+        name: /^(Read more|Show less)$/,
+      });
       if (!isPhone) {
-        await expect(readMore).toBeHidden();
+        await expect(descriptionToggle).toBeHidden();
         await expect(overlay.getByText("TDH Total", { exact: true })).toHaveCount(
           1
         );
         return;
       }
 
-      await expect(readMore).toBeVisible();
-      await expect(readMore).toHaveAttribute("aria-expanded", "false");
+      await expect(descriptionToggle).toBeVisible();
+      await expect(descriptionToggle).toHaveText("Read more");
+      await expect(descriptionToggle).toHaveAttribute("aria-expanded", "false");
       const descriptionHeight = () =>
         body.evaluate(
           (node) => node.parentElement!.getBoundingClientRect().height
         );
       const clampedHeight = await descriptionHeight();
-      await readMore.tap();
-      const showLess = overlay.getByRole("button", { name: "Show less" });
-      await expect(showLess).toHaveAttribute("aria-expanded", "true");
+      await descriptionToggle.tap();
+      await expect(descriptionToggle).toHaveText("Show less");
+      await expect(descriptionToggle).toHaveAttribute("aria-expanded", "true");
       await expect.poll(descriptionHeight).toBeGreaterThan(clampedHeight);
-      await showLess.tap();
-      await expect(readMore).toHaveAttribute("aria-expanded", "false");
+      await descriptionToggle.tap();
+      await expect(descriptionToggle).toHaveText("Read more");
+      await expect(descriptionToggle).toHaveAttribute("aria-expanded", "false");
 
       const stickyVote = sticky.getByRole("button", {
         name: "Vote",
