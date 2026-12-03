@@ -41,6 +41,7 @@ import { useFirstVisibleDropsPainted } from "./hooks/useFirstVisibleDropsPainted
 import { useWaveDropsNotificationRead } from "./hooks/useWaveDropsNotificationRead";
 import { useWaveDropsSerialScroll } from "./hooks/useWaveDropsSerialScroll";
 import { WaveDropsContent } from "./subcomponents/WaveDropsContent";
+import { useLegacyDmClosed } from "@/components/e2ee/legacy/useLegacyDmClosed";
 import {
   ShareDropsSelectionLayer,
   ShareDropsSelectionProvider,
@@ -152,9 +153,12 @@ const WaveDropsAllInner: React.FC<WaveDropsAllInnerProps> = ({
   const [boostedDropsDisplayPreference] = useBoostedDropsDisplayPreference();
   const shouldRenderInsertedBoostedDrops =
     boostedDropsDisplayPreference !== "hidden";
-  const virtualScrollRootMargin = isWaveDirectMessage(waveId, wave)
+  const isDirectMessage = isWaveDirectMessage(waveId, wave);
+  const virtualScrollRootMargin = isDirectMessage
     ? DIRECT_MESSAGE_VIRTUAL_SCROLL_ROOT_MARGIN
     : undefined;
+  // A closed unencrypted DM has no history left to start from.
+  const closedLegacyDm = useLegacyDmClosed(isDirectMessage);
 
   const scrollBehavior = useScrollBehavior();
   const {
@@ -180,7 +184,7 @@ const WaveDropsAllInner: React.FC<WaveDropsAllInnerProps> = ({
   useWaveDropsNotificationRead({
     waveId,
     enabled: Boolean(connectedProfile?.handle) && markReadEnabled,
-    isDirectMessage: isWaveDirectMessage(waveId, wave),
+    isDirectMessage,
     latestSerialNo,
     removeWaveDeliveredNotifications,
   });
@@ -437,6 +441,7 @@ const WaveDropsAllInner: React.FC<WaveDropsAllInnerProps> = ({
           winningThresholdMinDurationMs={winningThresholdMinDurationMs}
           isVotingClosed={isVotingClosed}
           isVotingControlsLocked={isVotingControlsLocked}
+          closedLegacyDm={closedLegacyDm}
         />
         <WaveDropsScrollingOverlay isVisible={isScrolling} />
         <ShareDropsSelectionLayer />

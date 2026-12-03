@@ -16,7 +16,7 @@ import {
   type LegacyImportProgress,
   type LegacyImportResult,
 } from "./legacyDmImport";
-import { formatLegacyDmDeletionDate } from "./legacyDmRetention";
+import { formatLegacyDmPurgeDate } from "./legacyDmRetention";
 
 type Phase =
   | { kind: "idle" }
@@ -82,7 +82,7 @@ export function LegacyDmImportDialog({
     onClose();
   };
   const running = phase.kind === "reading" || phase.kind === "moving";
-  const date = formatLegacyDmDeletionDate(locale);
+  const date = formatLegacyDmPurgeDate(locale);
   const storageFull =
     phase.kind === "finished" &&
     phase.result.outcome === "paused" &&

@@ -2,7 +2,7 @@ import Button from "@/components/utils/button/Button";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useNativeKeyboard } from "@/hooks/useNativeKeyboard";
 import { t, type MessageKey } from "@/i18n/messages";
-import { formatLegacyDmDeletionDate } from "../legacy/legacyDmRetention";
+import { formatLegacyDmPurgeDate } from "../legacy/legacyDmRetention";
 import { E2eeBadge } from "../ui/E2eeBadge";
 import { E2eeBanner } from "../ui/E2eeBanner";
 
@@ -41,7 +41,7 @@ export function NewMessageActions({
     warningText = t(locale, "e2ee.new.legacyClosed");
   } else if (warning === "retention") {
     warningText = t(locale, "e2ee.legacy.create.warning", {
-      date: formatLegacyDmDeletionDate(locale),
+      date: formatLegacyDmPurgeDate(locale),
     });
   }
 

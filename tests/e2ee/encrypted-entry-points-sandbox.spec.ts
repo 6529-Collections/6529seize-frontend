@@ -239,7 +239,7 @@ test.describe("Encrypted chat entry points @medium @local-only @e2ee", () => {
       name: "Unencrypted chat notice",
     });
     await expect(notice).toContainText(
-      "6529 deletes this history from its servers on Dec 1, 2026 unless legally required to keep it."
+      "6529 deletes this history from its servers on Dec 4, 2026 unless legally required to keep it."
     );
     await expect(
       notice.getByRole("button", { name: "Export history" })

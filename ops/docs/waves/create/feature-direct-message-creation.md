@@ -12,7 +12,7 @@ identities.
 - On builds without encrypted chats, the paper-plane action opens a web dialog
   or sheet. The app uses `/messages/create`.
 - 6529 deletes unencrypted direct-message
-  content from its servers on 1 December 2026, except anything 6529 is
+  content from its servers on 4 December 2026, except anything 6529 is
   legally required to keep
   ([Encrypted Messages](../../encrypted-messages.md#unencrypted-direct-messages)).
 

@@ -9,7 +9,7 @@ import {
   toLegacyDmItem,
 } from "@/components/e2ee/legacy/legacyDmExport";
 import {
-  formatLegacyDmDeletionDate,
+  formatLegacyDmPurgeDate,
   isLegacyDmClosed,
   LEGACY_DM_DELETION_AT,
 } from "@/components/e2ee/legacy/legacyDmRetention";
@@ -44,12 +44,15 @@ function drop(serial: number, overrides: Record<string, unknown> = {}) {
 }
 
 describe("legacy DM retention date", () => {
-  it("is 2026-12-01T00:00Z, shown as a UTC day in the viewer's locale", () => {
+  it("closes the chats from 2026-12-01T00:00Z", () => {
     expect(LEGACY_DM_DELETION_AT).toBe("2026-12-01T00:00:00.000Z");
-    expect(formatLegacyDmDeletionDate("en-US")).toBe("Dec 1, 2026");
-    expect(formatLegacyDmDeletionDate("en-GB")).toBe("1 Dec 2026");
     expect(isLegacyDmClosed(Date.parse(LEGACY_DM_DELETION_AT) - 1)).toBe(false);
     expect(isLegacyDmClosed(Date.parse(LEGACY_DM_DELETION_AT))).toBe(true);
+  });
+
+  it("names the purge day in the copy, as a UTC day in the viewer's locale", () => {
+    expect(formatLegacyDmPurgeDate("en-US")).toBe("Dec 4, 2026");
+    expect(formatLegacyDmPurgeDate("en-GB")).toBe("4 Dec 2026");
   });
 });
 

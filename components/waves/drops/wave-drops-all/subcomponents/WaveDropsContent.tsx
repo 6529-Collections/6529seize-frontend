@@ -60,6 +60,8 @@ interface WaveDropsContentProps {
   readonly winningThresholdMinDurationMs?: number | null | undefined;
   readonly isVotingClosed?: boolean | undefined;
   readonly isVotingControlsLocked?: boolean | undefined;
+  /** An unencrypted DM that has closed: its empty state says so. */
+  readonly closedLegacyDm?: boolean | undefined;
 }
 
 export const WaveDropsContent: React.FC<WaveDropsContentProps> = ({
@@ -97,6 +99,7 @@ export const WaveDropsContent: React.FC<WaveDropsContentProps> = ({
   winningThresholdMinDurationMs,
   isVotingClosed = false,
   isVotingControlsLocked = false,
+  closedLegacyDm = false,
 }) => {
   const locale = useBrowserLocale();
   const { unreadDividerSerialNo, setUnreadDividerSerialNo } =
@@ -146,7 +149,11 @@ export const WaveDropsContent: React.FC<WaveDropsContentProps> = ({
   ) : null;
 
   if (dropsCount === 0) {
-    return errorNotice ?? <WaveDropsEmptyPlaceholder dropId={dropId} />;
+    return (
+      errorNotice ?? (
+        <WaveDropsEmptyPlaceholder dropId={dropId} closed={closedLegacyDm} />
+      )
+    );
   }
 
   return (

@@ -26,11 +26,11 @@ message, not its secrecy. Both suites are draft code points; if the one in
 use changes before it is final, each device sets up encrypted messages again
 (one more wallet signature).
 
-Existing direct messages are not end-to-end encrypted, and 6529 deletes
-them from its servers, backups included, on **1 December 2026**, except
-anything 6529 is legally required to keep (see
-[Unencrypted direct messages](#unencrypted-direct-messages)). Until then you
-can export them or move them into an encrypted chat.
+Existing direct messages are not end-to-end encrypted. They close on
+**1 December 2026**, and 6529 deletes them from its servers, backups
+included, on **4 December 2026**, except anything 6529 is legally required
+to keep (see [Unencrypted direct messages](#unencrypted-direct-messages)).
+Until they close you can export them or move them into an encrypted chat.
 
 ## Names that temporarily show as Unknown member
 
@@ -857,7 +857,7 @@ when an encrypted equivalent exists, or when unencrypted DMs close.
 Direct messages started before encrypted chats are stored by 6529 in plain
 text. The full view of each conversation shows a notice above the message box:
 **Not end-to-end encrypted. 6529 deletes this history from its servers on
-Dec 1, 2026 unless legally required to keep it.** (the date follows
+Dec 4, 2026 unless legally required to keep it.** (the date follows
 your language settings). The notice
 offers:
 
@@ -885,9 +885,12 @@ offers:
 
 The conversation becomes read-only once an encrypted chat with the same
 people exists on your device; new messages go to the encrypted chat. From
-1 December 2026 every unencrypted conversation is closed and its history is
-deleted from 6529's servers, except anything 6529 is legally required to
-keep. Copies 6529 cannot recall stay where they are: your
+1 December 2026 every unencrypted conversation is closed, and on 4 December
+2026 its history is deleted from 6529's servers, except anything 6529 is
+legally required to keep. A closed conversation shows **This unencrypted
+chat is closed** with the deletion date in place of the message box, the
+quick-chat popup included, and an emptied one shows **No messages**. Copies
+6529 cannot recall stay where they are: your
 own exports, push notification previews already delivered to phones, and
 attachments that were published to public IPFS.
 
