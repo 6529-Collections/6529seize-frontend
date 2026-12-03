@@ -1,5 +1,6 @@
 "use client";
 
+import { darkCheckboxClassName } from "@/components/utils/input/dark-input-styles";
 import Button from "@/components/utils/button/Button";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
@@ -173,7 +174,7 @@ function BatchReviewDraft({
                   : new Set(items.map((item) => collectListingKey(item.order)))
               )
             }
-            className="tw-size-4 tw-accent-primary-500"
+            className={darkCheckboxClassName}
           />
           {t(locale, "collect.batchReview.selectAll")}
         </label>

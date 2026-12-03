@@ -1,5 +1,6 @@
 "use client";
 
+import { darkCheckboxClassName } from "@/components/utils/input/dark-input-styles";
 import CollectCheckoutScreen from "./CollectCheckoutScreen";
 import Button from "@/components/utils/button/Button";
 import type { ApiCollectPlan } from "@/generated/models/ApiCollectPlan";
@@ -211,7 +212,7 @@ function PlanBasket({
               );
               setReview({ status: "idle" });
             }}
-            className="tw-size-4 tw-accent-primary-400 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400"
+            className={`focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400 ${darkCheckboxClassName}`}
           />
           {t(locale, "collect.batchReview.selectAll")}
         </label>
@@ -234,7 +235,7 @@ function PlanBasket({
                   disabled={loading}
                   aria-labelledby={`${id}-${index}-label`}
                   onChange={() => toggle(leg.candidate_id)}
-                  className="tw-size-4 tw-shrink-0 tw-accent-primary-400 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400"
+                  className={`focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400 ${darkCheckboxClassName}`}
                 />
                 <div className="tw-min-w-0 tw-flex-1 tw-text-sm">
                   <label
