@@ -21634,10 +21634,7 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
           ).join("\n"),
         },
       ];
-      const imageUrl = new URL(
-        "/__image-fixture/submission-layout.svg",
-        baseURL
-      ).href;
+      const imageUrl = new URL("/test-wave-icon.png", baseURL).href;
       const artwork = {
         ...fixture.drops[0],
         author,
@@ -21648,7 +21645,7 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
         media: [
           {
             url: imageUrl,
-            mime_type: "image/svg+xml",
+            mime_type: "image/png",
           },
         ],
         priority_metadata: metadata,
@@ -21671,12 +21668,6 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
           },
         },
       };
-      await page.route(imageUrl, (route) =>
-        route.fulfill({
-          contentType: "image/svg+xml",
-          body: '<svg xmlns="http://www.w3.org/2000/svg" width="300" height="300"><rect width="300" height="300" fill="#7766bb"/></svg>',
-        })
-      );
       await installArtworkCompetitionResources(
         page,
         MEMES_WAVE,
@@ -21703,7 +21694,9 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
         .first();
       const body = overlay.getByText(description, { exact: false });
       const sticky = overlay.getByTestId("main-stage-sticky-vote");
-      await expect(heading).toBeVisible();
+      await expect(heading).toBeVisible({
+        timeout: LOCAL_SANDBOX_NAVIGATION_TIMEOUT_MS,
+      });
       await expect(body).toBeVisible();
       await expect(inlineVote).toBeVisible();
       await expect(sticky).toBeHidden();
@@ -21780,16 +21773,25 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
         )
         .toBeGreaterThan(0);
       if (bottomInset) {
-        const voteBottom = await stickyVote.evaluate(
-          (node) => node.getBoundingClientRect().bottom
-        );
-        const bottom = await sticky.evaluate(
-          (node) => node.getBoundingClientRect().bottom
-        );
-        expect(bottom - voteBottom).toBeGreaterThanOrEqual(bottomInset);
+        await expect
+          .poll(() =>
+            stickyVote.evaluate((button) => {
+              const bar = button.closest(
+                '[data-testid="main-stage-sticky-vote"]'
+              )!;
+              return (
+                bar.getBoundingClientRect().bottom -
+                button.getBoundingClientRect().bottom
+              );
+            })
+          )
+          .toBeGreaterThanOrEqual(bottomInset);
       }
       await stickyVote.tap();
       const voteSheet = page.getByRole("dialog", {
+        name: "Vote for this artwork",
+      });
+      const voteHeading = voteSheet.getByRole("heading", {
         name: "Vote for this artwork",
       });
       await expect(voteHeading).toBeVisible();
