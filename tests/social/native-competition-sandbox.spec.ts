@@ -21625,6 +21625,13 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
           data_key: "description",
           data_value: Array.from({ length: 14 }, () => description).join("\n"),
         },
+        {
+          data_key: "commentary",
+          data_value: Array.from(
+            { length: 35 },
+            (_, index) => `Artwork commentary paragraph ${index + 1}.`
+          ).join("\n"),
+        },
       ];
       const artwork = {
         ...fixture.drops[0],
@@ -21752,6 +21759,9 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
           )
         )
         .toBeLessThan(1);
+      await scroller.evaluate((node) => {
+        node.scrollTop = node.scrollHeight;
+      });
       const fileType = overlay.getByText("Media Type:", { exact: true });
       const barTop = () =>
         sticky.evaluate((node) => node.getBoundingClientRect().top);
@@ -21783,7 +21793,7 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
         .click();
       await expect(voteSheet).toBeHidden();
 
-      await inlineVote.scrollIntoViewIfNeeded();
+      await inlineVote.evaluate((node) => node.scrollIntoView({ block: "center" }));
       await expect(stickyVote).toBeHidden();
       await inlineVote.tap();
       await expect(voteSheet).toBeVisible();
