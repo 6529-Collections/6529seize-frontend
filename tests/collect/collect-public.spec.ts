@@ -765,11 +765,19 @@ test("set planning is the default and navigation opens observed listings", async
       )
     )
   ).toBe(true);
-  await expect(
-    page.getByRole("textbox", { name: "Copies per NFT", exact: true })
-  ).toHaveAccessibleDescription(
-    "Total copies to hold of each NFT, including copies already in your profile."
-  );
+  const copies = page.getByRole("textbox", {
+    name: "Copies per NFT",
+    exact: true,
+  });
+  const copiesHint =
+    "Total copies to hold of each NFT, including copies already in your profile.";
+  await expect(copies).toHaveAccessibleDescription(copiesHint);
+  if (page.viewportSize()!.width >= 1024) {
+    await expect(copies).toHaveCSS("width", "112px");
+    const hintBounds = (await page.getByText(copiesHint).boundingBox())!;
+    expect(hintBounds.width).toBeGreaterThan(112);
+    expect(hintBounds.height).toBeLessThanOrEqual(40);
+  }
   const accessibility = await new AxeBuilder({ page })
     .include("[data-collect-page]")
     .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])

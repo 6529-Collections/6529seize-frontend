@@ -81,12 +81,10 @@ export default function CollectGoalForm(props: CollectGoalFormProps) {
     artist: "collect.goal.selectArtist",
     pebbles_set: "collect.goal.selectSet",
   };
-  let gridClass = "sm:tw-grid-cols-2 lg:tw-grid-cols-3";
-  if (showQuantity) {
-    gridClass = showDefinition
-      ? "sm:tw-grid-cols-[7rem_minmax(0,1fr)] lg:tw-grid-cols-[minmax(0,1fr)_7rem_minmax(0,1fr)]"
-      : "sm:tw-grid-cols-[7rem_minmax(0,20rem)]";
-  }
+  const gridClass =
+    showQuantity && !showDefinition
+      ? "sm:tw-grid-cols-[repeat(2,minmax(0,20rem))]"
+      : "sm:tw-grid-cols-2 lg:tw-grid-cols-3";
   const errors = {
     definition: "collect.goal.requiredDefinition",
     quantity: "collect.goal.invalidCount",
@@ -166,7 +164,7 @@ export default function CollectGoalForm(props: CollectGoalFormProps) {
           </div>
         )}
         {showQuantity && (
-          <div className="tw-min-w-0 tw-space-y-2 sm:tw-max-w-28">
+          <div className="tw-min-w-0 tw-space-y-2">
             <label
               htmlFor={`${id}-copies`}
               className="tw-block tw-text-xs tw-font-semibold tw-text-iron-300"
@@ -183,6 +181,7 @@ export default function CollectGoalForm(props: CollectGoalFormProps) {
               autoComplete="off"
               value={draft.targetCount}
               maxLength={3}
+              className="sm:tw-max-w-28"
               onChange={(value) => change({ targetCount: value ?? "" })}
               aria-invalid={invalidField === "quantity"}
               aria-describedby={
