@@ -68,4 +68,18 @@ describe("backup reminder storage", () => {
     });
     expect(result.current).toEqual({ snoozedUntil: 0, snoozes: 0 });
   });
+
+  it("takes another tab's change made while no reminder was mounted", () => {
+    failNextWrite();
+    snoozeBackupNudge("profile-d", NOW);
+    const first = renderHook(() => useBackupNudgeState("profile-d"));
+    expect(first.result.current.snoozes).toBe(1);
+    first.unmount();
+    // While nothing here listens through a mounted reminder, another tab
+    // clears storage.
+    localStorage.clear();
+    globalThis.dispatchEvent(new StorageEvent("storage", { key: null }));
+    const again = renderHook(() => useBackupNudgeState("profile-d"));
+    expect(again.result.current).toEqual({ snoozedUntil: 0, snoozes: 0 });
+  });
 });

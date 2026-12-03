@@ -77,6 +77,7 @@ export function snoozeBackupNudge(profileId: string, now: number): void {
   } catch {
     // The in-memory copy keeps it hidden for this tab.
     failedWrites.add(profileId);
+    keepInvalidating();
   }
   globalThis.dispatchEvent(new Event(CHANGE_EVENT));
 }
@@ -95,6 +96,17 @@ const takeStorageChange = (event: StorageEvent) => {
     failedWrites.delete(profileId);
     memory.delete(profileId);
   }
+};
+
+// Installed with the first failed write and kept: another tab's change
+// must reach the fallback even while no reminder is mounted here.
+let invalidationListening = false;
+const keepInvalidating = () => {
+  if (invalidationListening) {
+    return;
+  }
+  invalidationListening = true;
+  globalThis.addEventListener("storage", takeStorageChange);
 };
 
 const subscribe = (listener: () => void) => {
