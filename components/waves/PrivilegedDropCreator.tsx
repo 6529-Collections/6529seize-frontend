@@ -31,7 +31,7 @@ import {
 
 export { DropMode } from "./dropComposer.types";
 
-interface PrivilegedDropCreatorProps {
+export interface PrivilegedDropCreatorProps {
   readonly autoFocus?: boolean | undefined;
   readonly onAutoFocusRoot?: ((root: HTMLElement | null) => void) | undefined;
   readonly activeDrop: ActiveDropState | null;
@@ -63,6 +63,7 @@ interface PrivilegedDropCreatorProps {
   readonly identityPickerPlacement?: IdentityPickerPlacement | undefined;
   readonly forceStandardDropComposer?: boolean | undefined;
   readonly focusOnInitialActiveDrop?: boolean | undefined;
+  readonly stableReplyPreviewLayout?: boolean | undefined;
   readonly initialMarkdown?: string | null | undefined;
   readonly initialMarkdownKey?: string | null | undefined;
   readonly renderRestriction?:
@@ -130,6 +131,7 @@ export default function PrivilegedDropCreator({
   identityPickerPlacement = "modal",
   forceStandardDropComposer = false,
   focusOnInitialActiveDrop = false,
+  stableReplyPreviewLayout,
   autoFocus = false,
   onAutoFocusRoot,
   initialMarkdown = null,
@@ -287,6 +289,7 @@ export default function PrivilegedDropCreator({
       identityPickerPlacement={identityPickerPlacement}
       forceStandardDropComposer={forceStandardDropComposer}
       focusOnInitialActiveDrop={focusOnInitialActiveDrop}
+      stableReplyPreviewLayout={stableReplyPreviewLayout}
       autoFocus={autoFocus}
       onAutoFocusRoot={onAutoFocusRoot}
       initialMarkdown={initialMarkdown}
