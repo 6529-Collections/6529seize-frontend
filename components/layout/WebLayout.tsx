@@ -45,6 +45,7 @@ const WebLayoutContent = ({ children, isSmall = false }: WebLayoutProps) => {
   const showSiteHeader =
     isSmall && !(isPhoneWidth && getWaveIdFromPathname(pathname));
   const smallWebOverflow =
+    pathname === "/collect" ||
     pathname === "/the-memes" ||
     /^\/the-memes\/\d+\/?$/.test(pathname) ||
     isUserProfilePage(pathname, params["user"])

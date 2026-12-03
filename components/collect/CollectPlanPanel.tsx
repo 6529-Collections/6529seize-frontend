@@ -1,5 +1,9 @@
 "use client";
 
+import {
+  collectDisclosureOpenClassName,
+  CollectDisclosureSummary,
+} from "./CollectReviewPrimitives";
 import Button from "@/components/utils/button/Button";
 import { MOBILE_BOTTOM_NAV_DOCK_MEASUREMENT_WINDOW_MS } from "@/helpers/navigation.helpers";
 import { useMeasuredMobileBottomNavDockBottom } from "@/hooks/useMeasuredMobileBottomNavDockBottom";
@@ -260,10 +264,12 @@ export default function CollectPlanPanel({
         </p>
       ))}
       {plan.totalExactLabel && (
-        <details className="tw-mb-5 tw-text-xs tw-leading-5 tw-text-iron-400">
-          <summary className="tw-min-h-11 tw-cursor-pointer tw-content-center tw-rounded-md focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400">
+        <details
+          className={`tw-mb-5 tw-text-xs tw-leading-5 tw-text-iron-400 ${collectDisclosureOpenClassName}`}
+        >
+          <CollectDisclosureSummary className="tw-cursor-pointer tw-rounded-md focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400">
             {t(locale, "collect.plan.exactAmounts")}
-          </summary>
+          </CollectDisclosureSummary>
           <dl className="tw-m-0 tw-space-y-2 tw-break-words tw-tabular-nums">
             {[
               [t(locale, "collect.plan.estimate"), plan.totalExactLabel],
@@ -301,19 +307,23 @@ export default function CollectPlanPanel({
         </div>
       )}
       {owned.length > 0 && (
-        <details className="tw-border-0 tw-border-t tw-border-solid tw-border-white/10 tw-py-3">
-          <summary className="tw-cursor-pointer tw-rounded-lg tw-py-2 tw-text-sm tw-text-iron-300 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400">
+        <details
+          className={`tw-border-0 tw-border-t tw-border-solid tw-border-white/10 tw-py-3 ${collectDisclosureOpenClassName}`}
+        >
+          <CollectDisclosureSummary className="tw-cursor-pointer tw-rounded-lg tw-py-2 tw-text-sm tw-text-iron-300 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400">
             {t(locale, "collect.plan.ownedNfts", {
               count: formatNumber(locale, owned.length),
             })}
-          </summary>
+          </CollectDisclosureSummary>
           <RequirementRows requirements={owned} locale={locale} />
         </details>
       )}
-      <details className="tw-border-0 tw-border-t tw-border-solid tw-border-white/10 tw-py-3 tw-text-xs tw-leading-5 tw-text-iron-400">
-        <summary className="tw-cursor-pointer tw-rounded-lg tw-py-2 tw-text-iron-300 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400">
+      <details
+        className={`tw-border-0 tw-border-t tw-border-solid tw-border-white/10 tw-py-3 tw-text-xs tw-leading-5 tw-text-iron-400 ${collectDisclosureOpenClassName}`}
+      >
+        <CollectDisclosureSummary className="tw-cursor-pointer tw-rounded-lg tw-py-2 tw-text-iron-300 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400">
           {t(locale, "collect.plan.assumptions")}
-        </summary>
+        </CollectDisclosureSummary>
         <p>{plan.snapshotLabel}</p>
         <p>{t(locale, "collect.plan.availabilityScope")}</p>
         <ul className="tw-mb-0 tw-mt-2 tw-space-y-1 tw-pl-4">

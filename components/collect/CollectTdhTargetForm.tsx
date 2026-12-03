@@ -1,5 +1,9 @@
 "use client";
 
+import {
+  collectDisclosureOpenClassName,
+  CollectDisclosureSummary,
+} from "./CollectReviewPrimitives";
 import CommonInput from "@/components/utils/input/CommonInput";
 import Button from "@/components/utils/button/Button";
 import NativeSelect from "@/components/utils/select/NativeSelect";
@@ -105,10 +109,10 @@ export default function CollectTdhTargetForm({
           </NativeSelect>
         </label>
       </div>
-      <details className="tw-max-w-xl">
-        <summary className="tw-min-h-11 tw-cursor-pointer tw-rounded-lg tw-py-3 tw-text-xs tw-text-iron-400 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400">
+      <details className={`tw-max-w-xl ${collectDisclosureOpenClassName}`}>
+        <CollectDisclosureSummary className="tw-cursor-pointer tw-rounded-lg tw-py-3 tw-text-xs tw-text-iron-400 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400">
           {t(locale, "collect.tdhTarget.advanced")}
-        </summary>
+        </CollectDisclosureSummary>
         <div className="tw-space-y-4 tw-pb-2 tw-pt-1">
           <label className="tw-block tw-max-w-sm tw-space-y-2 tw-text-xs tw-text-iron-300">
             <span>{t(locale, "collect.tdhTarget.interpretation")}</span>
@@ -179,7 +183,13 @@ export default function CollectTdhTargetForm({
         </p>
       )}
       {connected ? (
-        <Button variant="action" size="lg" type="submit" loading={loading}>
+        <Button
+          variant="action"
+          size="lg"
+          type="submit"
+          loading={loading}
+          className="tw-w-full sm:tw-w-auto"
+        >
           {t(locale, "collect.tdhTarget.find")}
         </Button>
       ) : (

@@ -2,6 +2,7 @@
 
 import Button from "@/components/utils/button/Button";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import useDeviceInfo from "@/hooks/useDeviceInfo";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { t } from "@/i18n/messages";
 import type { SupportedLocale } from "@/i18n/locales";
@@ -158,6 +159,7 @@ function Listings({
 
 export default function CollectPageView(props: CollectPageViewProps) {
   const locale = useBrowserLocale();
+  const { isApp } = useDeviceInfo();
   const phone = useMediaQuery("(width < 640px)");
   const title = useRef<HTMLHeadingElement>(null);
   const setupId = useId();
@@ -235,12 +237,16 @@ export default function CollectPageView(props: CollectPageViewProps) {
           labelAction={phone ? viewCollection : undefined}
         />
       </div>
-      <CollectGoalNavigation
-        intent={props.intent}
-        collection={props.collection}
-        locale={locale}
-        onIntentChange={props.onIntentChange}
-      />
+      <div
+        className={`tw-mb-5 max-lg:tw-sticky max-lg:tw-z-40 max-lg:-tw-mx-4 max-lg:tw-border-x-0 max-lg:tw-border-b max-lg:tw-border-t-0 max-lg:tw-border-solid max-lg:tw-border-white/10 max-lg:tw-bg-black max-lg:tw-px-4 md:max-lg:-tw-mx-6 md:max-lg:tw-px-6 ${isApp ? "max-lg:tw-top-[env(safe-area-inset-top,0px)]" : "max-lg:tw-top-0"}`}
+      >
+        <CollectGoalNavigation
+          intent={props.intent}
+          collection={props.collection}
+          locale={locale}
+          onIntentChange={props.onIntentChange}
+        />
+      </div>
       <div hidden={!props.workspaceActive}>{props.workspaceContent}</div>
       <div hidden={props.workspaceActive}>
         <div className="tw-min-w-0">

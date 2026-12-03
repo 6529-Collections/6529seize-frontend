@@ -111,8 +111,9 @@ card page.
 ## User Journey
 
 1. Start in **Complete a set**, or choose **Lowest listings** or **TDH**.
-   These tool labels stay on one line. Swipe the tool row horizontally when it
-   does not fit on a narrow screen; keyboard focus also brings each tool into view.
+   On smaller screens, the tool row stays in view as you scroll. The labels stay
+   on one line. Swipe the row horizontally when it does not fit, or use keyboard
+   focus to bring each tool into view.
    The shared **Collection** selector keeps The Memes, Gradients or Pebbles selected
    as you move between tools, including daily and future TDH. On mobile layouts, tap
    the selector to open the collection choices in a bottom sheet. An incompatible goal

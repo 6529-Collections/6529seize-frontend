@@ -132,7 +132,7 @@ function AppLayoutContent({ children }: Props) {
   // This content-height wrapper is not a scrollport on collection pages.
   // Clip horizontally without trapping sticky descendants or document scrolling.
   const overflowClassName =
-    pathname === "/the-memes" || hasProfileShell
+    pathname === "/collect" || pathname === "/the-memes" || hasProfileShell
       ? "tw-overflow-x-clip"
       : "tw-overflow-y-auto tw-overflow-x-hidden";
   // react-doctor-disable-next-line react-doctor/nextjs-no-use-search-params-without-suspense

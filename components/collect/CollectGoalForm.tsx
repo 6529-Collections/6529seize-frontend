@@ -113,7 +113,7 @@ export default function CollectGoalForm(props: CollectGoalFormProps) {
         setInvalidField(invalid);
         if (!invalid && props.profile && !props.loading) props.onSubmit(draft);
       }}
-      className="tw-space-y-4 tw-rounded-xl tw-border tw-border-solid tw-border-white/10 tw-bg-white/[0.02] tw-p-4 sm:tw-p-5"
+      className="tw-space-y-4 sm:tw-rounded-xl sm:tw-border sm:tw-border-solid sm:tw-border-white/10 sm:tw-bg-white/[0.02] sm:tw-p-5"
     >
       {props.completion ? (
         <CollectCompletionControls

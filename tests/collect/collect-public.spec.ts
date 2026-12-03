@@ -818,6 +818,108 @@ test("collecting tools stay on one line and scroll into keyboard focus on narrow
   expect(mutations).toEqual([]);
 });
 
+test("collecting tools stay pinned while scrolling each phone view", async ({
+  page,
+}, info) => {
+  const mutations = await mockCatalog(page);
+  await page.setViewportSize({ width: 360, height: 420 });
+  await page.goto("/collect?intent=artist", { waitUntil: "domcontentloaded" });
+  await waitForCollectClientReady(page);
+  const collectPage = page.locator("[data-collect-page]");
+  const navigation = page.getByRole("group", { name: "Collecting tools" });
+  const bar = navigation.locator("..");
+  await expect(bar).toHaveCSS("position", "sticky");
+  await expect(bar).toHaveCSS("border-bottom-width", "1px");
+
+  for (const width of [360, 390]) {
+    await page.setViewportSize({ width, height: 420 });
+    for (const name of ["Complete a set", "Lowest listings", "TDH"]) {
+      const mode = navigation.getByRole("button", { name, exact: true });
+      await mode.click();
+      await expect(mode).toHaveAttribute("aria-pressed", "true");
+      if (name === "Complete a set") {
+        await page.getByRole("tab", { name: "Artist", exact: true }).click();
+        const form = page.getByRole("form", { name: "Collect an artist" });
+        await expect(form).toHaveCSS("padding-top", "0px");
+        await expect(form).toHaveCSS("border-top-width", "0px");
+      } else {
+        await expect(page.getByRole("article").first()).toBeVisible();
+      }
+
+      await collectPage.evaluate((element) => {
+        const bottom = window.scrollY + element.getBoundingClientRect().bottom;
+        window.scrollTo(0, bottom - window.innerHeight / 2);
+      });
+      await expect
+        .poll(() =>
+          bar.evaluate((element) => {
+            const bounds = element.getBoundingClientRect();
+            const pageBounds = element.parentElement?.getBoundingClientRect();
+            return {
+              fullBleed:
+                bounds.left === pageBounds?.left &&
+                bounds.right === pageBounds?.right,
+              pinned:
+                Math.abs(
+                  bounds.top - parseFloat(getComputedStyle(element).top)
+                ) < 1,
+              visibleAtTop: element.contains(
+                document.elementFromPoint(bounds.left + 24, bounds.top + 24)
+              ),
+            };
+          })
+        )
+        .toEqual({ fullBleed: true, pinned: true, visibleAtTop: true });
+      if (info.project.use.isMobile) {
+        expect(await bar.boundingBox()).toMatchObject({ x: 0, width });
+      }
+      await noHorizontalOverflow(page);
+      await page.screenshot({
+        path: info.outputPath(
+          `collect-sticky-${width}-${name.toLowerCase().replaceAll(" ", "-")}.png`
+        ),
+      });
+    }
+  }
+
+  if (info.project.name === "capacitor-android-sim") {
+    await page.evaluate(() => window.scrollTo(0, 0));
+    const nativeHeader = page
+      .locator(
+        "[data-pull-to-refresh-transform-root] [data-wave-swipe-page] > div"
+      )
+      .first();
+    const header = (await nativeHeader.boundingBox())!;
+    const touch = await page.context().newCDPSession(page);
+    const x = header.x + header.width / 2;
+    const y = header.y + header.height / 2;
+    try {
+      await touch.send("Input.dispatchTouchEvent", {
+        type: "touchStart",
+        touchPoints: [{ x, y }],
+      });
+      await touch.send("Input.dispatchTouchEvent", {
+        type: "touchMove",
+        touchPoints: [{ x, y: y + 180 }],
+      });
+      await expect(page.locator("html")).toHaveAttribute(
+        "data-pull-to-refresh-active",
+        "true"
+      );
+      await touch.send("Input.dispatchTouchEvent", {
+        type: "touchEnd",
+        touchPoints: [],
+      });
+      await expect(page.locator("html")).not.toHaveAttribute(
+        "data-pull-to-refresh-active"
+      );
+    } finally {
+      await touch.detach();
+    }
+  }
+  expect(mutations).toEqual([]);
+});
+
 async function expectCenteredCollectPage(heading: Locator) {
   const geometry = await heading.evaluate((element) => {
     const container = element.closest("header")?.parentElement;
@@ -1324,6 +1426,17 @@ test("TDH preserves the selected collection and keeps projection as a separate k
     page.getByRole("combobox", { name: "Timeframe", exact: true })
   ).toHaveValue("30");
   await expect(page.getByLabel("Target TDH", { exact: true })).toHaveValue("");
+  const advanced = page.getByText("Advanced options", { exact: true });
+  const details = advanced.locator("..");
+  const chevron = advanced.locator("svg");
+  await expect(advanced).toHaveCSS("list-style-type", "none");
+  await expect(details).toHaveJSProperty("open", false);
+  await advanced.press("Enter");
+  await expect(details).toHaveJSProperty("open", true);
+  await expect(chevron).toHaveCSS("transform", "matrix(-1, 0, 0, -1, 0, 0)");
+  await advanced.press("Enter");
+  await expect(details).toHaveJSProperty("open", false);
+  await expect(chevron).toHaveCSS("transform", "none");
   await page.screenshot({
     path: info.outputPath("collect-tdh-target.png"),
     fullPage: true,

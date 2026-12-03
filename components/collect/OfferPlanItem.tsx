@@ -1,3 +1,7 @@
+import {
+  collectDisclosureOpenClassName,
+  CollectDisclosureSummary,
+} from "./CollectReviewPrimitives";
 import { darkCheckboxClassName } from "@/components/utils/input/dark-input-styles";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatDecimalString, formatTime } from "@/i18n/format";
@@ -311,13 +315,15 @@ export default function OfferPlanItem({
         </div>
       )}
       {!buying && (
-        <details className="tw-mt-2 tw-text-xs tw-leading-relaxed tw-text-iron-400">
-          <summary
+        <details
+          className={`tw-mt-2 tw-text-xs tw-leading-relaxed tw-text-iron-400 ${collectDisclosureOpenClassName}`}
+        >
+          <CollectDisclosureSummary
             aria-label={t(locale, "collect.offerPlan.detailsFor", { title })}
-            className="tw-min-h-11 tw-cursor-pointer tw-rounded-md tw-py-3 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400"
+            className="tw-cursor-pointer tw-rounded-md tw-py-3 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400"
           >
             {t(locale, "collect.offerPlan.details")}
-          </summary>
+          </CollectDisclosureSummary>
           <div className="tw-space-y-3 tw-py-2">
             <div className="tw-max-w-sm">
               <CollectOrderExpiryPicker
