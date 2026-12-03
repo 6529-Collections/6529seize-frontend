@@ -200,19 +200,47 @@ function nameLines(
   return lines;
 }
 
+/**
+ * For a settle: the sentence numbers the decision's results from 1 (check.ts
+ * shows the signed `occurrence` plus one), while the signed data counts them
+ * from 0, as the chain does. Said next to the signed fields; null otherwise.
+ */
+function settleOccurrenceNote(
+  locale: Locale,
+  network: NetworkSignature,
+  details: readonly Detail[]
+): string | null {
+  if (network.operation !== "SettlementRequest") return null;
+  const result = network.summary["result"];
+  const occurrence = details.find(
+    (detail) => detail.label === "body.occurrence"
+  )?.value;
+  if (result === undefined || occurrence === undefined) return null;
+  return t(locale, "browserConnector.network.settleOccurrenceNote", {
+    result: formatDecimalString(locale, result),
+    occurrence: formatDecimalString(locale, occurrence),
+  });
+}
+
 /** A red alert box: refusals, failures and a fee token that can't be used. */
 export const ALERT_BOX_CLASS =
   "tw-flex tw-flex-col tw-gap-3 tw-rounded-lg tw-border tw-border-solid tw-border-red-500 tw-p-3 tw-text-sm tw-text-red-100";
 
-/** What the page says about the fee token, by state ("same" says nothing). */
+/**
+ * What the page says about the fee token, by state ("same" says nothing). A
+ * settle can't continue on the website, so it says to start again in 6529
+ * Desktop.
+ */
 function FeeCurrencyNotice({
   locale,
   state,
   onRetry,
+  settle,
 }: {
   readonly locale: Locale;
   readonly state: FeeCurrencyState;
   readonly onRetry: () => void;
+  readonly settle: boolean;
 }) {
   if (state === "checking") {
     return (
@@ -232,6 +260,11 @@ function FeeCurrencyNotice({
             : "browserConnector.network.feeCurrencyUnavailable"
         )}
       </p>
+      {settle && (
+        <p className="tw-m-0">
+          {t(locale, "browserConnector.network.feeCurrencySettleAgain")}
+        </p>
+      )}
       {state === "unavailable" && (
         <button
           type="button"
@@ -343,6 +376,7 @@ export default function BrowserWalletNetworkView({
   const names = nameLines(locale, network, lookup.names);
   const showNames = hasNameableIds(network);
   const after = afterKey(network);
+  const occurrenceNote = settleOccurrenceNote(locale, network, details);
   return (
     <>
       <p className="tw-m-0 tw-text-lg tw-font-semibold [overflow-wrap:anywhere]">
@@ -448,6 +482,7 @@ export default function BrowserWalletNetworkView({
         locale={locale}
         state={network.maxFee === null ? "same" : feeCurrency}
         onRetry={onRetryFeeCurrency}
+        settle={network.operation === "SettlementRequest"}
       />
       <details className="tw-rounded-lg tw-bg-iron-900 tw-p-3">
         <summary className="tw-cursor-pointer tw-font-semibold focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400">
@@ -465,6 +500,11 @@ export default function BrowserWalletNetworkView({
             </div>
           ))}
         </dl>
+        {occurrenceNote !== null && (
+          <p className="tw-m-0 tw-mt-3 tw-text-sm tw-text-iron-300">
+            {occurrenceNote}
+          </p>
+        )}
       </details>
       <p className="tw-m-0 tw-text-sm tw-text-iron-300">
         {t(locale, safetyKey(network))}

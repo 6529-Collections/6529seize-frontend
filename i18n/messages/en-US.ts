@@ -4346,6 +4346,8 @@ export const EN_US_ROOT_MESSAGES = {
   "browserConnector.tx.send": "Send in wallet",
   "browserConnector.tx.failed":
     "Your wallet did not send the transaction. Try again, or decline.",
+  "browserConnector.tx.walletRejected":
+    "You closed the request in your wallet. Nothing was sent. Send again, or decline.",
   "browserConnector.tx.sent":
     "Sent. Return to 6529 Desktop. Transaction {hash}",
   "browserConnector.tx.explorer": "View the transaction on Etherscan",

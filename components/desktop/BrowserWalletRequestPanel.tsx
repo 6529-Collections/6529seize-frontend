@@ -238,6 +238,56 @@ function returnedSignature(
   return null;
 }
 
+/** Once the request was answered: what was signed or sent, or the decline. */
+function returnedMessages(
+  locale: Locale,
+  verified: Verified,
+  step: Extract<Step, { readonly kind: "returned" }>
+): PanelMessages {
+  const signed = returnedSignature(locale, verified, step);
+  if (signed !== null) return { alert: null, status: signed };
+  let key:
+    | "browserConnector.wallet.declined"
+    | "browserConnector.wallet.returned"
+    | "browserConnector.tx.sent" = "browserConnector.wallet.returned";
+  if (step.declined) key = "browserConnector.wallet.declined";
+  else if (step.transaction) key = "browserConnector.tx.sent";
+  return {
+    alert: null,
+    status: t(locale, key, { hash: step.transaction?.hash ?? "" }),
+  };
+}
+
+/**
+ * While the request is open: waiting for the wallet, a closed wallet prompt
+ * or a wallet failure, worded for a transaction or a signature.
+ */
+function activeStepMessages(
+  locale: Locale,
+  request: Request,
+  step: Step
+): PanelMessages {
+  const isTransaction = request.method === "eth_sendTransaction";
+  let status: string | null = null;
+  if (step.kind === "signing") {
+    status = t(locale, "browserConnector.wallet.signing");
+  } else if (step.kind === "rejected") {
+    status = t(
+      locale,
+      isTransaction
+        ? "browserConnector.tx.walletRejected"
+        : "browserConnector.wallet.walletRejected"
+    );
+  }
+  const failedKey = isTransaction
+    ? "browserConnector.tx.failed"
+    : "browserConnector.wallet.failed";
+  return {
+    alert: step.kind === "failed" ? t(locale, failedKey) : null,
+    status,
+  };
+}
+
 function getMessages(
   locale: Locale,
   verified: Verified,
@@ -251,18 +301,7 @@ function getMessages(
     };
   }
   if (step.kind === "returned") {
-    const signed = returnedSignature(locale, verified, step);
-    if (signed !== null) return { alert: null, status: signed };
-    let key:
-      | "browserConnector.wallet.declined"
-      | "browserConnector.wallet.returned"
-      | "browserConnector.tx.sent" = "browserConnector.wallet.returned";
-    if (step.declined) key = "browserConnector.wallet.declined";
-    else if (step.transaction) key = "browserConnector.tx.sent";
-    return {
-      alert: null,
-      status: t(locale, key, { hash: step.transaction?.hash ?? "" }),
-    };
+    return returnedMessages(locale, verified, step);
   }
   if (verified.kind === "invalid" || expired) {
     const invalid = verified.kind === "invalid" && !verified.expired;
@@ -286,20 +325,7 @@ function getMessages(
       status: null,
     };
   }
-  const failedKey =
-    verified.fragment.request.method === "eth_sendTransaction"
-      ? "browserConnector.tx.failed"
-      : "browserConnector.wallet.failed";
-  let status: string | null = null;
-  if (step.kind === "signing") {
-    status = t(locale, "browserConnector.wallet.signing");
-  } else if (step.kind === "rejected") {
-    status = t(locale, "browserConnector.wallet.walletRejected");
-  }
-  return {
-    alert: step.kind === "failed" ? t(locale, failedKey) : null,
-    status,
-  };
+  return activeStepMessages(locale, verified.fragment.request, step);
 }
 
 /** Whether a request is a 6529 Network settle (SETTLEMENT_REQUEST). */
@@ -612,11 +638,15 @@ export default function BrowserWalletRequestPanel({
         )}
         <div className="tw-flex tw-flex-wrap tw-gap-3">
           {feeRefused ? (
-            <ContinueOnSite
-              locale={locale}
-              secondary
-              onFollow={() => decline("refused")}
-            />
+            // 6529.io in a browser has no settle flow to continue in: a
+            // settle says to start again in 6529 Desktop instead.
+            !isSettle(request) && (
+              <ContinueOnSite
+                locale={locale}
+                secondary
+                onFollow={() => decline("refused")}
+              />
+            )
           ) : (
             <WalletGate
               locale={locale}
