@@ -619,7 +619,11 @@ browser so backup can show.
   button), **Active now**, the date it expires and its wallet. When Signed
   Posts was set up separately from encrypted DMs in this browser, the card
   still shows both, and revoking this browser ends both (it needs encrypted
-  messages running here). **Rename** changes its name on the server for all
+  messages running here). If this browser signs posts with a permission that
+  belongs to another encrypted-DM device of yours, the card shows Signed posts
+  on, but revoking this browser leaves them on and says which device to
+  revoke to end them, since that revoke also ends that device's encrypted
+  DMs. **Rename** changes its name on the server for all
   your devices.
 - **Other devices** lists the rest, each with its permissions, when it was set
   up, when it was last active and when it expires, where its signing

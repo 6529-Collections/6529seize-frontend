@@ -101,6 +101,8 @@ export const DEVICES_SECURITY_MESSAGES = {
   "devicesSecurity.revoke.bothUnsigned":
     "It will stop posting as you and stop receiving encrypted DMs. The encrypted chats saved on it stay there until they’re removed on that device, because encrypted messages aren’t on in this browser to confirm the revocation.",
   "devicesSecurity.revoke.posts": "It will stop posting as you.",
+  "devicesSecurity.revoke.sharedPosts":
+    "Signed posts stay on. This browser signs with a permission it shares with {label}; revoke {label} to end them.",
   "devicesSecurity.revoke.dms":
     "It will stop receiving encrypted DMs. It deletes the encrypted chats saved on it once it confirms the revocation came from a device of yours.",
   "devicesSecurity.revoke.keepsHere":
