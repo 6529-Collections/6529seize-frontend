@@ -54,7 +54,7 @@ export default function CollectArtworkCard({
     />
   );
   return (
-    <article className="tw-flex tw-min-w-0 tw-flex-col tw-@container/artwork">
+    <article className="tw-flex tw-min-w-0 tw-flex-col">
       <Link
         href={artwork.href}
         aria-label={t(locale, "collect.artworkLink", { title: artwork.title })}
@@ -94,8 +94,8 @@ export default function CollectArtworkCard({
           </p>
         )}
         {artwork.priceLabel && (
-          <div className="tw-flex tw-flex-col tw-flex-wrap tw-items-start tw-gap-2 @[16rem]/artwork:tw-flex-row @[16rem]/artwork:tw-justify-between max-sm:tw-contents">
-            <div className="tw-min-w-0 tw-max-w-full tw-basis-full [overflow-wrap:anywhere] sm:tw-basis-auto">
+          <div className="max-sm:tw-contents sm:tw-space-y-2">
+            <div className="tw-min-w-0 tw-max-w-full tw-basis-full [overflow-wrap:anywhere]">
               {artwork.priceExactLabel &&
               artwork.priceExactLabel !== artwork.priceLabel ? (
                 <details className="tw-group/price">
@@ -130,7 +130,7 @@ export default function CollectArtworkCard({
               )}
             </div>
             {selection && (
-              <div className="tw-flex tw-min-w-0 tw-max-w-full tw-flex-1 tw-items-center tw-gap-2 sm:tw-ml-auto sm:tw-flex-initial">
+              <div className="tw-flex tw-min-w-0 tw-max-w-full tw-flex-1 tw-items-center tw-gap-2">
                 <Button
                   variant={selection.selected ? "secondary" : "action"}
                   size={null}
@@ -144,7 +144,7 @@ export default function CollectArtworkCard({
                   }
                   title={selection.disabledReason}
                   onClick={selection.onToggle}
-                  className="tw-h-10 tw-min-w-0 tw-flex-1 tw-px-1.5 tw-text-xs tw-font-medium sm:tw-h-11 sm:tw-flex-initial sm:tw-px-3"
+                  className="tw-h-10 tw-min-w-0 tw-flex-1 tw-px-1.5 tw-text-xs tw-font-medium sm:tw-h-11 sm:tw-px-3"
                 >
                   {selection.selected ? (
                     <CheckIcon

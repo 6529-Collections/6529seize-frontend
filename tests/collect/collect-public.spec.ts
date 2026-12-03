@@ -371,35 +371,24 @@ async function listingActionsFit(page: Page, selectedId?: number) {
     expect(actionBounds.width).toBeGreaterThanOrEqual(minTarget);
     expect(actionBounds.height).toBeGreaterThanOrEqual(minTarget);
     expect(menuBounds.y).toBeCloseTo(actionBounds.y, 0);
-    expect(menuBounds.x).toBeGreaterThanOrEqual(
-      actionBounds.x + actionBounds.width
+    expect(actionBounds.x).toBeCloseTo(cardBounds.x, 0);
+    expect(menuBounds.x - actionBounds.x - actionBounds.width).toBeCloseTo(8, 0);
+    expect(menuBounds.x + menuBounds.width).toBeCloseTo(
+      cardBounds.x + cardBounds.width,
+      0
     );
-    expect(menuBounds.x + menuBounds.width).toBeLessThanOrEqual(
-      cardBounds.x + cardBounds.width + 1
-    );
+    const price = card.getByText(id === 1 ? "0.01 ETH" : "0.0243 ETH", {
+      exact: true,
+    });
+    await expect(price).toBeVisible();
+    const priceBounds = (await price.boundingBox())!;
+    expect(priceBounds.y + priceBounds.height).toBeLessThan(actionBounds.y);
     if (phone) {
-      const price = card.getByText(id === 1 ? "0.01 ETH" : "0.0243 ETH", {
-        exact: true,
-      });
-      const priceBounds = (await price.boundingBox())!;
       expect(actionBounds.height).toBe(40);
       expect(menuBounds.width).toBe(40);
       expect(menuBounds.height).toBe(40);
-      expect(priceBounds.y + priceBounds.height).toBeLessThan(actionBounds.y);
     }
-    expect(actionBounds.x).toBeGreaterThanOrEqual(cardBounds.x);
-    expect(actionBounds.x + actionBounds.width).toBeLessThanOrEqual(
-      cardBounds.x + cardBounds.width + 1
-    );
-    await expect(
-      card.getByText(id === 1 ? "0.01 ETH" : "0.0243 ETH", { exact: true })
-    ).toBeVisible();
-    if (id === 2) {
-      const compactBounds = await card
-        .getByText("0.0243 ETH", { exact: true })
-        .boundingBox();
-      expect(compactBounds!.height).toBeLessThanOrEqual(24);
-    }
+    if (id === 2) expect(priceBounds.height).toBeLessThanOrEqual(24);
   }
 }
 
