@@ -68,6 +68,13 @@ const hash = (digit: string) => digit.repeat(64);
 const SETUP = "6529-Desktop_0.1.0-rc.2_windows-x64-setup.exe";
 const DMG = "6529-Desktop_0.1.0-rc.2_macos-arm64.dmg";
 const RC1_SETUP = "6529-Desktop_0.1.0-rc.1_windows-x64-setup.exe";
+/**
+ * Any wording about editing an entry ("edit an entry", "editing entries",
+ * "entry edits"). 6529.io takes no edit of an entry once its wave moves, so
+ * the Desktop pages never send people to the browser for one.
+ */
+const ENTRY_EDIT =
+  /\bedit(?:ing|s)?\s+(?:an?\s+|the\s+|your\s+)?entr(?:y|ies)\b|\bentr(?:y|ies)\s+edit/i;
 
 /** A list in the shape 6529 Desktop's release tool writes; values made up. */
 const TEST_LIST = {
@@ -441,9 +448,31 @@ describe("the /desktop pages", () => {
     );
     expect(html).not.toContain("lists what the app sends to your browser wallet");
     expect(html).not.toContain("Signing costs nothing");
+    // The 6529 Network changes are scoped by version too, as in entry 4 of
+    // Known issues.
     expect(html).toContain(
-      "The 6529 Network is where votes, entries and wave settings moved from 6529.io. On waves that have moved there, votes, poll answers and entries don't work in the app yet, and neither does editing your identity on the 6529 Network. Finish them on 6529.io in your browser."
+      "The 6529 Network is where votes, entries and wave settings moved from 6529.io. What the app sends to your browser wallet there also depends on its version:"
     );
+    expect(items).toEqual(
+      expect.arrayContaining([
+        expect.stringMatching(
+          /^<strong[^>]*>Up to 0\.1\.0-rc\.4<\/strong>: changes on the 6529 Network continue in your browser: creating and editing your identity, REP and NIC ratings, giving this browser a key, asking for \$fake6529 to pay fees, and votes, poll answers and entries on waves that have moved there\. Finish them on 6529\.io in your browser\.$/
+        ),
+        expect.stringMatching(
+          /^<strong[^>]*>From 0\.1\.0-rc\.5<\/strong>: the app sends these to your browser wallet: creating your identity, claiming or changing its handle and saving its details, REP and NIC ratings, <strong[^>]*>Give this browser a key<\/strong> and <strong[^>]*>Turn off<\/strong> under Sign on this browser, asking for \$fake6529 to pay fees, and votes, poll answers and adding or withdrawing entries on waves that have moved there\. Other changes on the 6529 Network still continue in your browser, such as moving \$fake6529, adding a wallet to your identity, delegations on the 6529 Network and wave settings\.$/
+        ),
+      ])
+    );
+    // No unscoped "don't work in the app yet", no entry edits, no "profile".
+    expect(html).not.toContain("don't work in the app yet");
+    const networkStart = html.indexOf("The 6529 Network is where");
+    const networkEnd = html.indexOf("<h2", networkStart);
+    const guideNetwork = html.slice(
+      networkStart,
+      networkEnd === -1 ? undefined : networkEnd
+    );
+    expect(guideNetwork).not.toMatch(ENTRY_EDIT);
+    expect(guideNetwork).not.toMatch(/\bprofile\b/i);
     expect(html).not.toContain(
       "Transactions, such as minting, delegation and market trades, are not sent"
     );
@@ -535,11 +564,13 @@ describe("the /desktop pages", () => {
       "Decisions and The Memes: voting and adding entries in decisions, and submitting artwork to The Memes, on waves that have not moved to the 6529 Network.",
       "Messages: turning on signed messages, and letting this computer send and read encrypted messages.",
       "Your website: publishing it.",
-      "6529 Provenance, on the Sepolia test network: publishing a release (opening it, adding records and sealing it). If you are one of the signers of its Safe, a shared wallet that several people approve together, you also approve changes to its record lists this way.",
     ]);
+    // Builds of the app have no Sepolia client, so 6529 Provenance on the
+    // Sepolia test network is refused, not listed as something it sends.
     expect(actions).toContain(
-      "Market trades still continue in your browser, and so do the changes in entry 4."
+      "The app refuses 6529 Provenance approvals on the Sepolia test network, such as approving a change as one of the signers of its Safe, a shared wallet that several people approve together. Market trades still continue in your browser, and so do the changes in entry 4."
     );
+    expect(actions).not.toContain("publishing a release");
 
     const network = entry(4);
     expect(network).toContain(
@@ -581,7 +612,7 @@ describe("the /desktop pages", () => {
     expect(network).not.toContain("A later version adds this to the app.");
     // Editing an entry on a moved wave is closed on the site too, so the
     // page does not send people to the browser for it.
-    expect(network).not.toMatch(/editing an entry/i);
+    expect(network).not.toMatch(ENTRY_EDIT);
 
     // The connect crash: the versions it affects, the plain sentence, and
     // nothing more (no workaround is offered).
