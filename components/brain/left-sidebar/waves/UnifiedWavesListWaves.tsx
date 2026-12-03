@@ -17,6 +17,7 @@ import React, {
   useRef,
 } from "react";
 import BrainLeftSidebarWave from "./BrainLeftSidebarWave";
+import { PHONE_MESSAGE_ROW_HEIGHT } from "./sidebarWaveRowLayout";
 import { SidebarWaveTreeRowTransition } from "./SidebarWaveTreeRowTransition";
 import { usePinnedSidebarList } from "./SidebarPinnedWaves";
 import { SidebarWaveRowsSection } from "./SidebarWaveRowsSection";
@@ -138,6 +139,7 @@ interface UnifiedWavesListWavesProps {
   readonly scrollContainerRef: React.RefObject<HTMLElement | null>;
   /** Whether the waves are direct messages (affects navigation route) */
   readonly isDirectMessage?: boolean | undefined;
+  readonly phoneRows?: boolean | undefined;
 }
 
 /**
@@ -165,6 +167,7 @@ const UnifiedWavesListWaves = forwardRef<
       hidePin,
       hideHeaders,
       isDirectMessage = false,
+      phoneRows = false,
     },
     ref
   ) => {
@@ -369,9 +372,10 @@ const UnifiedWavesListWaves = forwardRef<
           return COLLAPSING_SUBWAVE_ROW_HEIGHT;
         }
 
-        return row.depth === 1 ? SUBWAVE_ROW_HEIGHT : WAVE_ROW_HEIGHT;
+        if (row.depth === 1) return SUBWAVE_ROW_HEIGHT;
+        return phoneRows ? PHONE_MESSAGE_ROW_HEIGHT : WAVE_ROW_HEIGHT;
       },
-      []
+      [phoneRows]
     );
 
     const virtual = useVirtualizedWaves<AnimatedSidebarWaveTreeRow>({
@@ -422,6 +426,7 @@ const UnifiedWavesListWaves = forwardRef<
           onHover={onHover}
           showPin={showPin && row.depth === 0}
           isDirectMessage={isDirectMessage}
+          phoneMessageRow={phoneRows}
           depth={row.depth}
           canExpand={row.canExpand}
           hasUnreadSubwaves={row.hasUnreadSubwaves && !row.isExpanded}
