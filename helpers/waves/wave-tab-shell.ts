@@ -50,3 +50,24 @@ export function canNavigateInWaveTabShell(current: URL, target: URL): boolean {
     fromParams.delete("default");
   return fromParams.toString() === toParams.toString();
 }
+
+/** Replace the URL through Next's History integration and preserve app metadata. */
+export function replaceWaveHistoryEntry(url: URL | string) {
+  // Next synchronizes useSearchParams through its external History API wrapper.
+  // Passing existing router markers would bypass that synchronization. Restore
+  // app metadata afterward, retaining Next's newly computed router state.
+  const previousState: unknown = globalThis.history.state;
+  globalThis.history.replaceState(null, "", url);
+  const currentState: unknown = globalThis.history.state;
+  globalThis.history.replaceState(
+    {
+      ...(typeof previousState === "object" && previousState !== null
+        ? previousState
+        : {}),
+      ...(typeof currentState === "object" && currentState !== null
+        ? currentState
+        : {}),
+    },
+    ""
+  );
+}
