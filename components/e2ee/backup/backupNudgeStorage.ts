@@ -81,12 +81,32 @@ export function snoozeBackupNudge(profileId: string, now: number): void {
   globalThis.dispatchEvent(new Event(CHANGE_EVENT));
 }
 
+/**
+ * Another tab changed storage: it is authoritative again for the profiles
+ * it touched (all of them when it was cleared), so their in-memory
+ * fallback no longer applies.
+ */
+const takeStorageChange = (event: StorageEvent) => {
+  if (event.key === null) {
+    failedWrites.clear();
+    memory.clear();
+  } else if (event.key.startsWith(KEY_PREFIX)) {
+    const profileId = event.key.slice(KEY_PREFIX.length);
+    failedWrites.delete(profileId);
+    memory.delete(profileId);
+  }
+};
+
 const subscribe = (listener: () => void) => {
+  const onStorage = (event: StorageEvent) => {
+    takeStorageChange(event);
+    listener();
+  };
   globalThis.addEventListener(CHANGE_EVENT, listener);
-  globalThis.addEventListener("storage", listener);
+  globalThis.addEventListener("storage", onStorage);
   return () => {
     globalThis.removeEventListener(CHANGE_EVENT, listener);
-    globalThis.removeEventListener("storage", listener);
+    globalThis.removeEventListener("storage", onStorage);
   };
 };
 

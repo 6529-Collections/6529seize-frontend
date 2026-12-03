@@ -45,6 +45,13 @@ describe("security status backup line", () => {
 });
 
 describe("getBackupLineState", () => {
+  it("reads off while a first backup's upload is pending, on for a replacement", () => {
+    // No backup is active on the server until the first upload finishes.
+    expect(getBackupLineState("on", "on", true)).toBe("off");
+    expect(getBackupLineState("on", "on", false)).toBe("on");
+  });
+
+
   it.each([
     ["on", "on", "on"],
     ["on", "off", "off"],

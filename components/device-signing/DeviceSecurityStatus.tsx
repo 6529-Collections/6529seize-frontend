@@ -84,20 +84,23 @@ type BackupLineState = "on" | "off" | "elsewhere" | "unknown";
  * The status line's backup state. It only matters where encrypted DMs are
  * on (null otherwise). "unknown" until backup has loaded, or when it can't
  * be read: no line, and the shield isn't green. "elsewhere": a backup
- * exists, but this browser isn't in it yet.
+ * exists, but this browser isn't in it yet. A first backup whose upload
+ * hasn't finished (or stopped) reads "off": nothing is active on the server
+ * yet.
  *
  * @api Exported for its table of focused tests.
  */
 export function getBackupLineState(
   encrypted: string,
-  backupPhase: E2eeBackupPhase | undefined
+  backupPhase: E2eeBackupPhase | undefined,
+  firstUploadPending = false
 ): BackupLineState | null {
   if (encrypted !== "on") {
     return null;
   }
   switch (backupPhase) {
     case "on":
-      return "on";
+      return firstUploadPending ? "off" : "on";
     case "off":
       return "off";
     case "available":
@@ -152,7 +155,16 @@ export function useDeviceSecurityState() {
       : null;
   const canEnableEncryption =
     encryption.status === "idle" || encryption.status === "needs-enrollment";
-  const backup = getBackupLineState(encrypted, backupSnapshot?.phase);
+  // A generation not yet activated, with no earlier backup active on the
+  // server: the first upload hasn't finished, so nothing is backed up yet.
+  const firstUploadPending =
+    backupSnapshot?.uploading === true &&
+    backupSnapshot.backupCreatedAt === null;
+  const backup = getBackupLineState(
+    encrypted,
+    backupSnapshot?.phase,
+    firstUploadPending
+  );
   return {
     proof,
     encrypted,
