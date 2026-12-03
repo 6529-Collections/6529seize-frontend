@@ -20,15 +20,15 @@ export const isNetworkHandle = (value: string): boolean =>
   /^[a-z0-9_]{3,15}$/.test(value);
 
 /**
- * A REP category name: 1-100 ASCII letters, digits, space and `& ' . - _`,
- * starting with a letter or digit, no trailing or doubled space.
+ * A REP category name: 1-100 ASCII letters, digits, spaces and
+ * `& ' . - _ , ! ? ( )`, starting with a letter or digit, with no trailing
+ * space. Spaces may repeat.
  */
 export const isNetworkCategoryName = (value: string): boolean =>
   value.length >= 1 &&
   value.length <= 100 &&
-  /^[A-Za-z0-9][A-Za-z0-9 &'._-]*$/.test(value) &&
-  !value.endsWith(" ") &&
-  !value.includes("  ");
+  /^[A-Za-z0-9][A-Za-z0-9 &'._,!?()-]*$/.test(value) &&
+  !value.endsWith(" ");
 
 /** A binary CIDv1 with a one- or two-byte codec and a sha2-256 multihash. */
 export function isNetworkCid(value: Hex): boolean {
