@@ -1194,6 +1194,17 @@ test("one collection selector stays available across set, listings and future TD
     await expect(choices.nth(1)).toHaveAccessibleName("Gradients");
     await expect(choices.nth(1)).toBeChecked();
     await expect(choices.last()).toHaveAccessibleName("Pebbles · NextGen");
+    await page.screenshot({
+      path: info.outputPath("collect-collection-sheet.png"),
+      animations: "disabled",
+    });
+    const close = sheet.getByRole("button", { name: "Close", exact: true });
+    const firstOption = choices.first().locator("..");
+    const closeBounds = (await close.boundingBox())!;
+    const optionBounds = (await firstOption.boundingBox())!;
+    expect(
+      optionBounds.y - closeBounds.y - closeBounds.height
+    ).toBeGreaterThanOrEqual(15);
     await page.keyboard.press("Escape");
     await expect(sheet).toBeHidden();
     await expect(collection).toBeFocused();
