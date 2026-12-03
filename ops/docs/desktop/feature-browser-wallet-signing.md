@@ -80,7 +80,9 @@ the request is over. A session key's fee budget must be in $fake6529. Before it 
 Network change for signing, the page checks that the network still charges fees
 in $fake6529; while it checks, Sign is not offered, and if the network charges
 another token or the check fails, the page says so and offers nothing to sign
-(with **Check again** after a failed check, and **Continue on 6529.io**).
+(with **Check again** after a failed check, and **Continue on 6529.io**). A
+settle offers no **Continue on 6529.io** there: the page says to start the
+settle again in 6529 Desktop instead.
 
 Transfers of $fake6529, adding a wallet to an identity, delegations on the 6529
 Network, and wave, group or decision settings are not sent this way: they show

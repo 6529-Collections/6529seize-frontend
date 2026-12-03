@@ -228,8 +228,8 @@ export const ALERT_BOX_CLASS =
 
 /**
  * What the page says about the fee token, by state ("same" says nothing). A
- * settle can't continue on the website, so it says to start again in 6529
- * Desktop.
+ * settle can't continue on the website yet (it has no settle flow), so it
+ * says to start again in 6529 Desktop.
  */
 function FeeCurrencyNotice({
   locale,

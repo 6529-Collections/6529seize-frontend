@@ -638,7 +638,7 @@ export default function BrowserWalletRequestPanel({
         )}
         <div className="tw-flex tw-flex-wrap tw-gap-3">
           {feeRefused ? (
-            // 6529.io in a browser has no settle flow to continue in: a
+            // 6529.io in a browser has no settle flow yet to continue in: a
             // settle says to start again in 6529 Desktop instead.
             !isSettle(request) && (
               <ContinueOnSite
