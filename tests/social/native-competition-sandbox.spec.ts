@@ -21573,6 +21573,7 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
     test(`keeps Main Stage submission details and voting reachable on ${surface}`, async ({
       page,
       browserName,
+      baseURL,
     }, testInfo) => {
       const isPhone = testInfo.project.use.hasTouch === true;
       test.skip(
@@ -21633,6 +21634,10 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
           ).join("\n"),
         },
       ];
+      const imageUrl = new URL(
+        "/__image-fixture/submission-layout.svg",
+        baseURL
+      ).href;
       const artwork = {
         ...fixture.drops[0],
         author,
@@ -21642,8 +21647,8 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
         content: "",
         media: [
           {
-            url: "https://d3lqz0a4bldqgf.cloudfront.net/drops/submission-layout.png",
-            mime_type: "image/png",
+            url: imageUrl,
+            mime_type: "image/svg+xml",
           },
         ],
         priority_metadata: metadata,
@@ -21666,10 +21671,10 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
           },
         },
       };
-      await page.route("**/drops/submission-layout.png", (route) =>
+      await page.route(imageUrl, (route) =>
         route.fulfill({
-          contentType: "image/png",
-          path: "public/test-wave-icon.png",
+          contentType: "image/svg+xml",
+          body: '<svg xmlns="http://www.w3.org/2000/svg" width="300" height="300"><rect width="300" height="300" fill="#7766bb"/></svg>',
         })
       );
       await installArtworkCompetitionResources(
@@ -21787,16 +21792,18 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
       const voteSheet = page.getByRole("dialog", {
         name: "Vote for this artwork",
       });
-      await expect(voteSheet).toBeVisible();
+      await expect(voteHeading).toBeVisible();
       await voteSheet
         .getByRole("button", { name: "Close", exact: true })
         .click();
-      await expect(voteSheet).toBeHidden();
+      await expect(voteHeading).toBeHidden();
 
-      await inlineVote.evaluate((node) => node.scrollIntoView({ block: "center" }));
+      await inlineVote.evaluate((node) =>
+        node.scrollIntoView({ block: "center" })
+      );
       await expect(stickyVote).toBeHidden();
       await inlineVote.tap();
-      await expect(voteSheet).toBeVisible();
+      await expect(voteHeading).toBeVisible();
       expect(sandbox.requests).toEqual([]);
       await expectNoHorizontalOverflow(page);
     });
