@@ -107,6 +107,16 @@ function rowState(
       actions: "dismiss",
     };
   }
+  // Final, though the identity read doesn't list the wallet yet: nothing
+  // is under way any more, so no spinner.
+  if (sent && tx?.status === "final") {
+    return {
+      text: t(locale, "chainIdentity.wallets.startedFinal", {
+        wallet: input.wallet,
+      }),
+      actions: "dismiss",
+    };
+  }
   if (sent) {
     return {
       text: t(locale, "chainIdentity.wallets.startedSent", {

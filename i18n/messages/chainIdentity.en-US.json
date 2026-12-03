@@ -125,6 +125,7 @@
   "chainIdentity.wallets.signInFailed": "Sign in to 6529.io with this wallet to add a wallet.",
   "chainIdentity.wallets.started": "Waiting for {wallet} to sign, until {date}. Sign in to 6529.io with that wallet and open this page.",
   "chainIdentity.wallets.startedSent": "Both wallets signed. Waiting for the 6529 Network to add {wallet}.",
+  "chainIdentity.wallets.startedFinal": "The 6529 Network added {wallet} to your identity. If it isn't in your wallets yet, reload the page.",
   "chainIdentity.wallets.startedFailed": "The join didn't go through. {reason} Take it off this list to start again.",
   "chainIdentity.wallets.startedRefused": "The join didn't go through, and its fee was still charged to your identity. {reason} Take it off this list to start again.",
   "chainIdentity.wallets.reasonUnknown": "The 6529 Network didn't say why.",
