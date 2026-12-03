@@ -10,7 +10,7 @@ export interface PhoneNavigationMotion {
   transition(direction: "forward" | "back", navigate: () => void): boolean;
   canCatch(): boolean;
   begin(): PhoneBackGesture | null;
-  commit(entering: boolean): void;
+  commit(entering: boolean, entryReadySelector?: string): void;
   dispose(): void;
 }
 
