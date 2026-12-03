@@ -1,14 +1,13 @@
 "use client";
 
 import Image from "next/image";
-import { useParams } from "next/navigation";
 import type { TouchEvent } from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { mainnet } from "viem/chains";
 import Address from "@/components/address/Address";
 import DotLoader from "@/components/dotLoader/DotLoader";
+import { MAX_MODELED_MINT_NUMBER } from "@/components/meme-calendar/meme-calendar.helpers";
 import NowMintingCountdown from "@/components/home/now-minting/NowMintingCountdown";
-import NotFound from "@/components/not-found/NotFound";
 import Pagination from "@/components/pagination/Pagination";
 import ScrollToButton from "@/components/scrollTo/ScrollToButton";
 import {
@@ -21,11 +20,7 @@ import { MEMES_CONTRACT } from "@/constants/constants";
 import { useTitle } from "@/contexts/TitleContext";
 import type { DBResponse } from "@/entities/IDBResponse";
 import type { Distribution, DistributionPhoto } from "@/entities/IDistribution";
-import {
-  areEqualAddresses,
-  capitalizeEveryWord,
-  isValidPositiveInteger,
-} from "@/helpers/Helpers";
+import { areEqualAddresses, capitalizeEveryWord } from "@/helpers/Helpers";
 import { compareLocalized, formatInteger } from "@/i18n/format";
 import { DEFAULT_LOCALE, type SupportedLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
@@ -33,23 +28,20 @@ import { fetchAllPages, fetchUrl } from "@/services/6529api";
 import styles from "./Distribution.module.css";
 
 interface Props {
-  header: string;
-  contract: string;
-  link: string;
-  locale?: SupportedLocale;
+  readonly nftId: number;
+  readonly header: string;
+  readonly contract: string;
+  readonly locale?: SupportedLocale;
+  readonly isUpcoming?: boolean;
 }
 
+const PAGE_SIZE = 150;
+
 export default function DistributionPage(props: Readonly<Props>) {
-  const params = useParams();
+  const { nftId, contract, isUpcoming } = props;
   const { setTitle } = useTitle();
   const locale = props.locale ?? DEFAULT_LOCALE;
-  const [pageProps, setPageProps] = useState<{
-    page: number;
-    pageSize: number;
-  }>({ page: 1, pageSize: 150 });
-
-  const [nftId, setNftId] = useState<string>();
-  const [isValidNftId, setIsValidNftId] = useState(false);
+  const [page, setPage] = useState(1);
 
   const [distributions, setDistributions] = useState<Distribution[]>([]);
   const [distributionPhotos, setDistributionPhotos] = useState<
@@ -78,88 +70,77 @@ export default function DistributionPage(props: Readonly<Props>) {
     return phases;
   }, [distributions, locale]);
 
-  async function fetchDistribution() {
-    setFetching(true);
-    const walletFilter =
-      searchWallets.length === 0 ? "" : `&search=${searchWallets.join(",")}`;
-    const distributionUrl = apiUrl(
-      `/api/distributions?card_id=${String(nftId)}&contract=${props.contract}&page=${pageProps.page}${walletFilter}`
+  useEffect(() => {
+    setTitle(
+      t(locale, "distribution.documentTitle", {
+        collection: props.header,
+        tokenId: formatInteger(locale, nftId),
+      })
     );
-    try {
-      const r = await fetchUrl<DBResponse>(distributionUrl);
-      setTotalResults(r.count);
-      const mydistributions: Distribution[] = r.data;
-      setDistributions(mydistributions);
-    } catch (error) {
-      console.error(
-        `Failed to fetch distribution data for NFT ${nftId} on contract ${props.contract}`,
-        error
-      );
-      setTotalResults(0);
-      setDistributions([]);
-    } finally {
-      setFetching(false);
+  }, [locale, nftId, props.header, setTitle]);
+
+  useEffect(() => {
+    const request = new AbortController();
+    const url = apiUrl(`/api/distribution_photos/${contract}/${nftId}`);
+    async function loadPhotos() {
+      try {
+        const photos = await fetchAllPages<DistributionPhoto>(url, {
+          signal: request.signal,
+        });
+        if (request.signal.aborted) return;
+        setDistributionPhotos(photos);
+        setActiveDistributionPhotoIndex(0);
+      } catch (error) {
+        if (request.signal.aborted) return;
+        console.error(
+          `Failed to fetch distribution photos for NFT ${nftId}`,
+          error
+        );
+        setDistributionPhotos([]);
+        setActiveDistributionPhotoIndex(0);
+      }
     }
+    void loadPhotos();
+    return () => request.abort();
+  }, [contract, nftId]);
+
+  const search = searchWallets.join(",");
+  useEffect(() => {
+    const request = new AbortController();
+    const walletFilter = search ? `&search=${search}` : "";
+    const url = apiUrl(
+      `/api/distributions?card_id=${nftId}&contract=${contract}&page=${page}${walletFilter}`
+    );
+    setFetching(true);
+
+    async function loadDistribution() {
+      try {
+        const result = await fetchUrl<DBResponse<Distribution>>(url, {
+          signal: request.signal,
+        });
+        if (request.signal.aborted) return;
+        setTotalResults(result.count);
+        setDistributions(result.data);
+      } catch (error) {
+        if (request.signal.aborted) return;
+        console.error(
+          `Failed to fetch distribution data for NFT ${nftId} on contract ${contract}`,
+          error
+        );
+        setTotalResults(0);
+        setDistributions([]);
+      } finally {
+        if (!request.signal.aborted) setFetching(false);
+      }
+    }
+    void loadDistribution();
+    return () => request.abort();
+  }, [contract, nftId, page, search]);
+
+  function updateSearchWallets(wallets: string[]) {
+    setSearchWallets(wallets);
+    setPage(1);
   }
-
-  useEffect(() => {
-    const isValid = isValidPositiveInteger(params?.["id"] as string);
-    const id = isValid ? (params?.["id"] as string) : "";
-    setIsValidNftId(isValid);
-    setNftId(id);
-  }, [params]);
-
-  useEffect(() => {
-    if (isValidNftId && nftId) {
-      setTitle(
-        t(locale, "distribution.documentTitle", {
-          collection: props.header,
-          tokenId: formatInteger(locale, Number.parseInt(nftId, 10)),
-        })
-      );
-    }
-  }, [isValidNftId, locale, nftId, props.header, setTitle]);
-
-  useEffect(() => {
-    if (nftId) {
-      const distributionPhotosUrl = apiUrl(
-        `/api/distribution_photos/${props.contract}/${nftId}`
-      );
-
-      const loadPhotosAndDistribution = async () => {
-        try {
-          const photos = await fetchAllPages<DistributionPhoto>(
-            distributionPhotosUrl
-          );
-          setDistributionPhotos(photos);
-          setActiveDistributionPhotoIndex(0);
-        } catch (error) {
-          console.error(
-            `Failed to fetch distribution photos for NFT ${nftId}`,
-            error
-          );
-          setDistributionPhotos([]);
-          setActiveDistributionPhotoIndex(0);
-        } finally {
-          fetchDistribution();
-        }
-      };
-
-      loadPhotosAndDistribution();
-    }
-  }, [nftId]);
-
-  useEffect(() => {
-    if (nftId) {
-      setPageProps({ ...pageProps, page: 1 });
-    }
-  }, [searchWallets]);
-
-  useEffect(() => {
-    if (nftId && pageProps) {
-      fetchDistribution();
-    }
-  }, [pageProps]);
 
   function goToPreviousDistributionPhoto() {
     setActiveDistributionPhotoIndex((activeIndex) =>
@@ -208,10 +189,7 @@ export default function DistributionPage(props: Readonly<Props>) {
 
   function printDistributionPhotos() {
     if (distributionPhotos.length > 0) {
-      const formattedTokenId = formatInteger(
-        locale,
-        Number.parseInt(nftId ?? "0", 10)
-      );
+      const formattedTokenId = formatInteger(locale, nftId);
       const formattedPhotoCount = formatInteger(
         locale,
         distributionPhotos.length
@@ -364,7 +342,7 @@ export default function DistributionPage(props: Readonly<Props>) {
             <div className="tw-flex tw-items-center tw-justify-end">
               <SearchWalletsDisplay
                 searchWallets={searchWallets}
-                setSearchWallets={setSearchWallets}
+                setSearchWallets={updateSearchWallets}
                 setShowSearchModal={setShowSearchModal}
               />
             </div>
@@ -471,13 +449,12 @@ export default function DistributionPage(props: Readonly<Props>) {
 
   function printMintingLink() {
     if (
-      areEqualAddresses(props.contract, MEMES_CONTRACT) &&
-      isValidNftId &&
-      nftId
+      areEqualAddresses(contract, MEMES_CONTRACT) &&
+      nftId <= MAX_MODELED_MINT_NUMBER
     ) {
       return (
         <NowMintingCountdown
-          nftId={Number.parseInt(nftId, 10)}
+          nftId={nftId}
           contract={MEMES_CONTRACT}
           chainId={mainnet.id}
           hideNextDrop
@@ -492,10 +469,10 @@ export default function DistributionPage(props: Readonly<Props>) {
   function printEmpty() {
     return (
       <div>
-        {nftId && (
+        {!isUpcoming && (
           <div className="tw-w-full">
             <UpcomingMemePage
-              id={nftId}
+              id={String(nftId)}
               locale={locale}
               showRevealedDrop={false}
             />
@@ -547,10 +524,6 @@ export default function DistributionPage(props: Readonly<Props>) {
     );
   }
 
-  if (!isValidNftId) {
-    return <NotFound label={t(locale, "distribution.notFound.label")} />;
-  }
-
   return (
     <>
       <div
@@ -564,20 +537,23 @@ export default function DistributionPage(props: Readonly<Props>) {
                   <h1 className="tw-mb-0 tw-text-center">
                     {t(locale, "distribution.heading", {
                       collection: props.header,
-                      tokenId: formatInteger(
-                        locale,
-                        Number.parseInt(nftId ?? "0", 10)
-                      ),
+                      tokenId: formatInteger(locale, nftId),
                     })}
                   </h1>
                   {printMintingLink()}
                 </div>
               </div>
+              {isUpcoming && (
+                <UpcomingMemePage
+                  id={String(nftId)}
+                  locale={locale}
+                  showRevealedDrop={false}
+                />
+              )}
               {printDistributionPhotos()}
               <div>
                 <div>
-                  {nftId &&
-                    (distributions.length > 0 || searchWallets.length > 0) &&
+                  {(distributions.length > 0 || searchWallets.length > 0) &&
                     printDistribution()}
                 </div>
               </div>
@@ -593,16 +569,14 @@ export default function DistributionPage(props: Readonly<Props>) {
                   </div>
                 </div>
               )}
-              {totalResults > pageProps.pageSize && (
+              {totalResults > PAGE_SIZE && (
                 <div className="tw-pt-4 tw-text-center">
                   <div>
                     <Pagination
-                      page={pageProps.page}
-                      pageSize={pageProps.pageSize}
+                      page={page}
+                      pageSize={PAGE_SIZE}
                       totalResults={totalResults}
-                      setPage={function (newPage: number) {
-                        setPageProps({ ...pageProps, page: newPage });
-                      }}
+                      setPage={setPage}
                     />
                   </div>
                 </div>
@@ -615,7 +589,7 @@ export default function DistributionPage(props: Readonly<Props>) {
         show={showSearchModal}
         setShow={setShowSearchModal}
         searchWallets={searchWallets}
-        setSearchWallets={setSearchWallets}
+        setSearchWallets={updateSearchWallets}
       />
     </>
   );

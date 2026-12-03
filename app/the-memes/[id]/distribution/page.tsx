@@ -11,28 +11,35 @@ import {
 } from "@/components/the-memes/MemeShared";
 import { MEMES_CONTRACT } from "@/constants/constants";
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 import { resolveMemeRoute } from "../memeRouteResolution";
 
 type MemeDistributionPageProps = {
+  readonly params: Promise<{ id: string }>;
   readonly searchParams: Promise<DistributionSearchParams>;
 };
 
-type MemeDistributionMetadataProps = MemeDistributionPageProps & {
-  readonly params: Promise<{ id: string }>;
-};
-
 export default async function MemeDistributionPage({
+  params,
   searchParams,
 }: MemeDistributionPageProps) {
-  const locale = getDistributionRouteLocale(await searchParams);
+  const [{ id }, resolvedSearchParams] = await Promise.all([
+    params,
+    searchParams,
+  ]);
+  const resolution = await resolveMemeRoute(id);
+  if (resolution.kind === "missing") notFound();
+  const locale = getDistributionRouteLocale(resolvedSearchParams);
 
   return (
     <main className={`${styles["main"] ?? ""} tailwind-scope`} lang={locale}>
       <DistributionComponent
+        key={id}
+        nftId={Number(id)}
         header="The Memes"
         contract={MEMES_CONTRACT}
-        link="/the-memes"
         locale={locale}
+        isUpcoming={resolution.kind === "upcoming"}
       />
     </main>
   );
@@ -41,21 +48,24 @@ export default async function MemeDistributionPage({
 export async function generateMetadata({
   params,
   searchParams,
-}: MemeDistributionMetadataProps): Promise<Metadata> {
+}: MemeDistributionPageProps): Promise<Metadata> {
   const [{ id }, resolvedSearchParams] = await Promise.all([
     params,
     searchParams,
   ]);
   const locale = getDistributionRouteLocale(resolvedSearchParams);
+  const resolution = await resolveMemeRoute(id);
+  if (resolution.kind === "missing") notFound();
 
   const metadata = await getSharedAppServerSideProps(
     MEMES_CONTRACT,
     id,
     MEME_FOCUS.LIVE,
     true,
-    locale
+    locale,
+    resolution.kind === "published" ? resolution.nft : null
   );
-  return (await resolveMemeRoute(id)).kind === "scheduled-upcoming"
+  return resolution.kind === "upcoming" || resolution.kind === "unavailable"
     ? { ...metadata, robots: { index: false, follow: true } }
     : metadata;
 }

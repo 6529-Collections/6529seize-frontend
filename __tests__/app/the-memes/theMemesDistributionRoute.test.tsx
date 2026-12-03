@@ -1,8 +1,10 @@
 import "@testing-library/jest-dom";
 import { render, screen, waitFor } from "@testing-library/react";
+import { renderToStaticMarkup } from "react-dom/server";
 
 import MemeCardLayout from "@/app/the-memes/[id]/layout";
 import MemeDistributionPage from "@/app/the-memes/[id]/distribution/page";
+import { MEMES_CONTRACT } from "@/constants/constants";
 import { fetchAllPages, fetchUrl } from "@/services/6529api";
 
 const UPCOMING_MINT_ID = "123";
@@ -17,15 +19,6 @@ jest.mock("@/config/env", () => ({
     API_ENDPOINT: "https://api.test.6529.io",
     BASE_ENDPOINT: "https://6529.io",
   },
-}));
-
-jest.mock("@/components/meme-calendar/meme-calendar.helpers", () => ({
-  getCanonicalNextMintNumber: () => 123,
-}));
-
-jest.mock("next/navigation", () => ({
-  ...jest.requireActual("next/navigation"),
-  useParams: () => ({ id: "123" }),
 }));
 
 jest.mock("@/contexts/TitleContext", () => ({
@@ -75,15 +68,15 @@ jest.mock("next/image", () => ({
 const mockFetchUrl = fetchUrl as jest.Mock;
 const mockFetchAllPages = fetchAllPages as jest.Mock;
 
-async function renderDistributionRoute() {
+async function getDistributionRoute(id = UPCOMING_MINT_ID) {
   const page = await MemeDistributionPage({
+    params: Promise.resolve({ id }),
     searchParams: Promise.resolve({}),
   });
-  const routed = await MemeCardLayout({
+  return MemeCardLayout({
     children: page,
-    params: Promise.resolve({ id: UPCOMING_MINT_ID }),
+    params: Promise.resolve({ id }),
   });
-  render(routed);
 }
 
 describe("The Memes distribution route for ids that are not published yet", () => {
@@ -95,7 +88,7 @@ describe("The Memes distribution route for ids that are not published yet", () =
   it("shows the upcoming empty state for the confirmed next mint", async () => {
     mockFetchUrl.mockResolvedValue({ count: 0, data: [] });
 
-    await renderDistributionRoute();
+    render(await getDistributionRoute());
 
     expect(
       await screen.findByRole("heading", {
@@ -117,13 +110,58 @@ describe("The Memes distribution route for ids that are not published yet", () =
     );
   });
 
+  it.each(["600", "999999999"])(
+    "includes the distribution heading and upcoming panel in the initial HTML for card %s",
+    async (id) => {
+      mockFetchUrl.mockResolvedValue({ count: 0, data: [] });
+
+      const html = renderToStaticMarkup(await getDistributionRoute(id));
+      expect(html).toMatch(
+        /<h1[^>]*>The Memes Card #[\d,]+ Distribution<\/h1>/
+      );
+      expect(html).toContain(`data-id="${id}"`);
+      expect(html).not.toContain("NOT FOUND");
+    }
+  );
+
+  it("includes the published card's heading before any distribution request finishes", async () => {
+    mockFetchUrl.mockImplementation(async (url: string) => {
+      if (url.includes("/api/nfts?")) {
+        return { data: [{ id: 550, contract: MEMES_CONTRACT }] };
+      }
+      if (url.includes("/api/memes_extended_data?")) {
+        return { data: [{ id: 550 }] };
+      }
+      return { count: 0, data: [] };
+    });
+
+    const route = await getDistributionRoute("550");
+    const html = renderToStaticMarkup(route);
+    expect(html).toContain("The Memes Card #550 Distribution");
+    expect(html).not.toContain("NOT FOUND");
+    expect(html).not.toContain("upcoming-meme-page");
+
+    render(route);
+    expect(await screen.findByTestId("upcoming-meme-page")).toHaveAttribute(
+      "data-id",
+      "550"
+    );
+  });
+
+  it("throws the real not-found error for invalid ids", async () => {
+    await expect(getDistributionRoute("notanumber")).rejects.toMatchObject({
+      digest: "NEXT_HTTP_ERROR_FALLBACK;404",
+    });
+    expect(mockFetchUrl).not.toHaveBeenCalled();
+  });
+
   it("falls back to the empty state when the API is unavailable", async () => {
     mockFetchUrl.mockRejectedValue(new Error("HTTP error! status: 503"));
     mockFetchAllPages.mockRejectedValue(new Error("HTTP error! status: 503"));
     jest.spyOn(console, "warn").mockImplementation(() => undefined);
     jest.spyOn(console, "error").mockImplementation(() => undefined);
 
-    await renderDistributionRoute();
+    render(await getDistributionRoute());
 
     expect(
       await screen.findByRole("heading", {
