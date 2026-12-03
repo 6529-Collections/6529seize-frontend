@@ -1,5 +1,6 @@
 import React from "react";
-import { renderHook, act } from "@testing-library/react";
+import { act, render, renderHook, screen } from "@testing-library/react";
+import { MainStageTabTransitionProvider } from "@/components/brain/MainStageTabTransition";
 import {
   ContentTabProvider,
   useContentTab,
@@ -46,6 +47,60 @@ describe("ContentTabContext", () => {
     mockSearch = new URLSearchParams();
     mockPush.mockClear();
     mockReplace.mockClear();
+  });
+
+  it("keeps the loading tab when the native wave shell mounts", async () => {
+    mockPathname = "/waves/main-stage";
+    mockSearch = new URLSearchParams({ tab: "chat" });
+    const destination = "/waves/main-stage/decisions/alpha?tab=leaderboard";
+    const navigation = Promise.withResolvers<void>();
+
+    function WaveTabs() {
+      const { navigateToCompetitionTab, pendingCompetitionTab } =
+        useContentTab();
+      return (
+        <button
+          aria-busy={pendingCompetitionTab !== undefined}
+          onClick={() =>
+            React.startTransition(async () => {
+              navigateToCompetitionTab?.(
+                destination,
+                MyStreamWaveTab.LEADERBOARD,
+                true
+              );
+              await navigation.promise;
+            })
+          }
+        >
+          Leaderboard
+        </button>
+      );
+    }
+
+    const layout = (shell: string) => (
+      <MainStageTabTransitionProvider>
+        <ContentTabProvider key={shell}>
+          <WaveTabs />
+        </ContentTabProvider>
+      </MainStageTabTransitionProvider>
+    );
+    const view = render(layout("startup"));
+    const tab = () => screen.getByRole("button", { name: "Leaderboard" });
+
+    try {
+      await act(async () => tab().click());
+      expect(mockPush).toHaveBeenCalledWith(destination, { scroll: false });
+      expect(tab()).toHaveAttribute("aria-busy", "true");
+      view.rerender(layout("native"));
+      expect(tab()).toHaveAttribute("aria-busy", "true");
+
+      mockPathname = "/waves/main-stage/decisions/alpha";
+      mockSearch = new URLSearchParams({ tab: "leaderboard" });
+      view.rerender(layout("native"));
+      expect(tab()).toHaveAttribute("aria-busy", "false");
+    } finally {
+      await act(async () => navigation.resolve());
+    }
   });
 
   it.each([

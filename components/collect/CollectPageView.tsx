@@ -2,6 +2,8 @@
 
 import Button from "@/components/utils/button/Button";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import useDeviceInfo from "@/hooks/useDeviceInfo";
+import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { t } from "@/i18n/messages";
 import type { SupportedLocale } from "@/i18n/locales";
 import { ArrowUpRightIcon } from "@heroicons/react/24/outline";
@@ -157,6 +159,8 @@ function Listings({
 
 export default function CollectPageView(props: CollectPageViewProps) {
   const locale = useBrowserLocale();
+  const { isApp } = useDeviceInfo();
+  const phone = useMediaQuery("(width < 640px)");
   const title = useRef<HTMLHeadingElement>(null);
   const setupId = useId();
   const [expandedPlan, setExpandedPlan] = useState<string | null>(null);
@@ -176,36 +180,36 @@ export default function CollectPageView(props: CollectPageViewProps) {
       editSetup.current?.focus({ preventScroll: true });
   }, [setupOpen]);
   const collectionLink = COLLECTIONS.find(({ id }) => id === props.collection);
+  const viewCollection = collectionLink && (
+    <Link
+      href={collectionLink.href}
+      className="tw-inline-flex tw-min-h-11 tw-min-w-11 tw-shrink-0 tw-items-center tw-justify-end tw-gap-2 tw-rounded-lg tw-py-2 tw-text-right tw-text-xs tw-text-iron-300 tw-no-underline hover:tw-text-iron-100 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-400"
+    >
+      <span>
+        {t(locale, "collect.viewCollection", {
+          collection: t(locale, `collect.collection.${collectionLink.id}`),
+        })}
+      </span>
+      <ArrowUpRightIcon className="tw-size-4 tw-shrink-0" aria-hidden="true" />
+    </Link>
+  );
   const showListings =
     props.showListings ?? (props.intent === "lowest" || props.intent === "tdh");
   return (
     <div
       data-collect-page
-      className="tailwind-scope tw-mx-auto tw-w-full tw-max-w-3xl tw-px-4 tw-pb-[calc(7rem+var(--native-keyboard-inset-bottom,0px))] tw-pt-5 tw-text-iron-100 md:tw-px-6 lg:tw-px-8"
+      className="tailwind-scope tw-mx-auto tw-w-full tw-max-w-3xl tw-text-pretty tw-px-4 tw-pb-[calc(7rem+var(--native-keyboard-inset-bottom,0px))] tw-pt-5 tw-text-iron-100 [color-scheme:dark] md:tw-px-6 lg:tw-px-8"
     >
       <header className="tw-mb-5 tw-space-y-2">
         <div className="tw-flex tw-flex-wrap tw-items-center tw-justify-between tw-gap-x-6 tw-gap-y-2">
           <h1
             ref={title}
-            className="tw-m-0 tw-min-w-0 tw-flex-1 tw-text-2xl tw-font-medium tw-tracking-tight"
+            className="tw-m-0 tw-min-w-0 tw-flex-1 tw-text-balance tw-text-[22px] tw-font-semibold tw-leading-7 tw-tracking-tight"
           >
             {t(locale, "collect.title")}
           </h1>
-          {collectionLink && (
-            <Link
-              href={collectionLink.href}
-              className="tw-inline-flex tw-min-h-11 tw-min-w-11 tw-shrink-0 tw-items-center tw-justify-end tw-gap-2 tw-rounded-lg tw-py-2 tw-text-xs tw-text-iron-300 tw-no-underline hover:tw-text-iron-100 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-400"
-            >
-              <span className="tw-sr-only sm:tw-not-sr-only">
-                {t(locale, "collect.viewCollection", {
-                  collection: t(
-                    locale,
-                    `collect.collection.${collectionLink.id}`
-                  ),
-                })}
-              </span>
-              <ArrowUpRightIcon className="tw-size-4" aria-hidden="true" />
-            </Link>
+          {!phone && (
+            <div className="tw-hidden sm:tw-block">{viewCollection}</div>
           )}
         </div>
         <p className="tw-m-0 tw-max-w-2xl tw-text-sm tw-leading-6 tw-text-iron-400">
@@ -213,12 +217,12 @@ export default function CollectPageView(props: CollectPageViewProps) {
         </p>
         {props.profile && (
           <div>
-            <p className="tw-m-0 tw-text-sm tw-font-medium tw-text-primary-300">
+            <p className="tw-m-0 tw-text-sm tw-font-medium tw-text-iron-100">
               {t(locale, "collect.profileScope", {
                 profile: props.profile.displayName,
               })}
             </p>
-            <p className="tw-mb-0 tw-mt-1 tw-text-xs tw-leading-5 tw-text-iron-400">
+            <p className="tw-mb-0 tw-mt-1 tw-text-xs tw-leading-5 tw-text-iron-500">
               {t(locale, "collect.profileScopeDetail")}
             </p>
           </div>
@@ -230,14 +234,19 @@ export default function CollectPageView(props: CollectPageViewProps) {
           collection={props.collection}
           locale={locale}
           onCollectionChange={props.onCollectionChange}
+          labelAction={phone ? viewCollection : undefined}
         />
       </div>
-      <CollectGoalNavigation
-        intent={props.intent}
-        collection={props.collection}
-        locale={locale}
-        onIntentChange={props.onIntentChange}
-      />
+      <div
+        className={`tw-mb-5 max-lg:tw-sticky max-lg:tw-z-40 max-lg:-tw-mx-4 max-lg:tw-border-x-0 max-lg:tw-border-b max-lg:tw-border-t-0 max-lg:tw-border-solid max-lg:tw-border-white/10 max-lg:tw-bg-black max-lg:tw-px-4 md:max-lg:-tw-mx-6 md:max-lg:tw-px-6 ${isApp ? "max-lg:tw-top-[env(safe-area-inset-top,0px)]" : "max-lg:tw-top-0"}`}
+      >
+        <CollectGoalNavigation
+          intent={props.intent}
+          collection={props.collection}
+          locale={locale}
+          onIntentChange={props.onIntentChange}
+        />
+      </div>
       <div hidden={!props.workspaceActive}>{props.workspaceContent}</div>
       <div hidden={props.workspaceActive}>
         <div className="tw-min-w-0">

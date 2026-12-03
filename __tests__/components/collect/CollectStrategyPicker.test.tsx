@@ -7,11 +7,11 @@ test("exposes all five acquisition strategies directly with an explicit selected
     <CollectStrategyPicker value="buy" locale="en-US" onChange={onChange} />
   );
   const options = within(
-    screen.getByRole("group", { name: "How would you like to collect?" })
+    screen.getByRole("tablist", { name: "How would you like to collect?" })
   );
-  expect(options.getAllByRole("button")).toHaveLength(5);
-  expect(options.getByRole("button", { name: "Collect now" })).toHaveAttribute(
-    "aria-pressed",
+  expect(options.getAllByRole("tab")).toHaveLength(5);
+  expect(options.getByRole("tab", { name: "Collect now" })).toHaveAttribute(
+    "aria-selected",
     "true"
   );
   for (const [name, value] of [
@@ -20,7 +20,7 @@ test("exposes all five acquisition strategies directly with an explicit selected
     ["Ask − %", "discount_ask"],
     ["Blended", "blended"],
   ] as const) {
-    fireEvent.click(options.getByRole("button", { name }));
+    fireEvent.click(options.getByRole("tab", { name }));
     expect(onChange).toHaveBeenLastCalledWith(value);
   }
 });

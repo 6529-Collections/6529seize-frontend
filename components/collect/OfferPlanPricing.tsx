@@ -6,6 +6,7 @@ import {
   DROPDOWN_CHECKMARK_CLASSES,
 } from "@/components/utils/select/dropdown/dropdownTriggerStyles";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import useIsMobileLayoutViewport from "@/hooks/useIsMobileLayoutViewport";
 import { t } from "@/i18n/messages";
 import { useId } from "react";
 import {
@@ -22,6 +23,7 @@ import type {
   OfferPricingControls,
 } from "./collect-offer-plan.types";
 import CollectOrderExpiryPicker from "./CollectOrderExpiryPicker";
+import CollectGoalDefinitionMobilePicker from "./CollectGoalDefinitionMobilePicker";
 
 export const OFFER_INPUT_CLASS =
   "tw-min-h-11 tw-min-w-0 tw-w-full tw-rounded-lg tw-border tw-border-solid tw-border-white/10 tw-bg-iron-950 tw-px-3 tw-py-2 tw-text-sm tw-text-iron-100 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400 disabled:tw-opacity-50";
@@ -48,8 +50,14 @@ export default function OfferPlanPricing({
   readonly blended?: boolean;
 }) {
   const locale = useBrowserLocale();
+  const mobile = useIsMobileLayoutViewport();
   const id = useId();
   const pricingLabel = t(locale, "collect.offerPlan.pricing");
+  const changeMethod = (method: OfferPriceMethod) =>
+    onChange({ ...value, method });
+  const pricingOptions = (Object.keys(OFFER_METHODS) as OfferPriceMethod[]).map(
+    (method) => ({ id: method, label: t(locale, OFFER_METHODS[method]) })
+  );
   const percentage =
     !blended &&
     (value.method === "improve_bid" || value.method === "discount_ask");
@@ -60,7 +68,7 @@ export default function OfferPlanPricing({
     >
       <legend className="tw-sr-only">{pricingLabel}</legend>
       <div className="tw-grid tw-grid-cols-1 tw-gap-4 sm:tw-grid-cols-2 lg:tw-grid-cols-3">
-        {blended ? (
+        {blended && (
           <fieldset className="tw-m-0 tw-min-w-0 tw-space-y-2 tw-border-0 tw-p-0">
             <legend className="tw-mb-2 tw-text-xs tw-text-iron-300">
               {t(locale, "collect.blend.approach")}
@@ -97,13 +105,24 @@ export default function OfferPlanPricing({
               ))}
             </div>
           </fieldset>
-        ) : (
+        )}
+        {!blended && mobile && (
+          <CollectGoalDefinitionMobilePicker
+            label={pricingLabel}
+            placeholder={pricingLabel}
+            locale={locale}
+            value={value.method}
+            definitions={pricingOptions}
+            disabled={disabled}
+            invalid={false}
+            onChange={changeMethod}
+          />
+        )}
+        {!blended && !mobile && (
           <Field className="tw-min-w-0 tw-space-y-2">
             <Listbox
               value={value.method}
-              onChange={(method: OfferPriceMethod) =>
-                onChange({ ...value, method })
-              }
+              onChange={changeMethod}
               disabled={disabled}
             >
               <label
@@ -136,7 +155,7 @@ export default function OfferPlanPricing({
                 anchor="bottom start"
                 className={`${DROPDOWN_LISTBOX_FOCUS_CLASSES} tailwind-scope tw-z-50 tw-w-[var(--button-width)] tw-overflow-auto tw-rounded-lg tw-bg-iron-900 tw-p-1 tw-text-sm tw-text-iron-100 tw-shadow-lg tw-ring-1 tw-ring-white/10 [--anchor-gap:0.5rem] focus:tw-outline-none`}
               >
-                {Object.entries(OFFER_METHODS).map(([method, key]) => (
+                {pricingOptions.map(({ id: method, label }) => (
                   <ListboxOption
                     key={method}
                     value={method}
@@ -145,7 +164,7 @@ export default function OfferPlanPricing({
                     {({ selected }) => (
                       <>
                         <span className="tw-min-w-0 tw-whitespace-normal">
-                          {t(locale, key)}
+                          {label}
                         </span>
                         {selected && (
                           <CheckIcon
