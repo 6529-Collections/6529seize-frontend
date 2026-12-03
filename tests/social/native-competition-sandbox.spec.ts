@@ -17321,7 +17321,7 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
             response.ok()
         );
         await page.goto(chatPath, { waitUntil: "domcontentloaded" });
-        await (await defaultDecision).finished();
+        await defaultDecision;
         await dismissNextDevTools(page);
         await expect(selectedWaveSection(page, "Chat", app)).toBeVisible();
         if (superseded)
