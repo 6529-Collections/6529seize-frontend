@@ -213,7 +213,7 @@ describe("BrowserWalletRequestPanel: 6529 Network", () => {
       screen.getByRole("button", { name: "Copy key" })
     ).toBeInTheDocument();
     expect(
-      screen.getByText(/choose Turn off under Sign on this browser/)
+      screen.getByText(/choose Turn off under Browser key/)
     ).toBeInTheDocument();
   });
 

@@ -24,6 +24,7 @@ import {
   CHAIN_HINT_CLASS,
   CHAIN_INPUT_CLASS,
   CHAIN_LABEL_CLASS,
+  ChainBusyText,
   ChainSection,
 } from "./chainIdentityUi";
 import { useChainAction } from "./useChainAction";
@@ -72,6 +73,32 @@ function claimBlockedCopy(
     });
   }
   return null;
+}
+
+const DECIMAL = /^\d+$/;
+
+/**
+ * How much more seasoned TDH a claim needs, from the same two numbers the
+ * TDH line shows; null unless the identity is short of TDH and both read.
+ */
+function tdhShortfallCopy(
+  locale: SupportedLocale,
+  claim: ChainHandleClaim | null | undefined
+): string | null {
+  if (claim?.reason !== "tdh") {
+    return null;
+  }
+  const min = claim.minTdh;
+  const have = claim.seasonedTdh ?? "0";
+  if (min === null || !DECIMAL.test(min) || !DECIMAL.test(have)) {
+    return null;
+  }
+  const short = BigInt(min) - BigInt(have);
+  return short > 0n
+    ? t(locale, "chainIdentity.handle.shortBy", {
+        short: formatDecimalString(locale, short.toString()),
+      })
+    : null;
 }
 
 /**
@@ -165,14 +192,28 @@ export default function ChainIdentityHandle({
     ? "chainIdentity.handle.hintLong"
     : "chainIdentity.handle.hint";
   const blocked = claimBlockedCopy(locale, claim);
+  const shortfall = tdhShortfallCopy(locale, claim);
+  // A typed handle the chain hasn't answered for yet, while it is asked.
+  const checking =
+    typed &&
+    !invalid &&
+    answer === undefined &&
+    (normalizeHandle(input) !== handle || availability.isFetching);
   let hint: string;
   if (invalid) {
     hint = t(locale, "chainIdentity.handle.invalid");
+  } else if (checking) {
+    hint = t(locale, "chainIdentity.handle.checking");
   } else if (answer === undefined) {
     hint = t(locale, defaultHint);
   } else {
     hint = answerCopy(locale, answer, shortHeld, blocked !== null);
   }
+  // What Claim handle's state rests on: the section's reason, then the hint.
+  const describedBy =
+    blocked === null
+      ? "chain-identity-handle-hint"
+      : "chain-identity-handle-reason chain-identity-handle-hint";
 
   const start = () => {
     if (handle === null || !claimable) {
@@ -209,7 +250,13 @@ export default function ChainIdentityHandle({
           id="chain-identity-handle-reason"
           className="tw-mb-3 tw-mt-0 tw-text-sm tw-text-iron-200"
         >
-          {blocked}
+          <span>{blocked}</span>
+          {shortfall !== null && (
+            <>
+              {" "}
+              <span>{shortfall}</span>
+            </>
+          )}
         </p>
       )}
       <label
@@ -228,11 +275,7 @@ export default function ChainIdentityHandle({
           maxLength={15}
           disabled={action.busy}
           aria-invalid={invalid}
-          aria-describedby={
-            blocked === null
-              ? "chain-identity-handle-hint"
-              : "chain-identity-handle-reason chain-identity-handle-hint"
-          }
+          aria-describedby={describedBy}
           onChange={(event) => setInput(event.target.value)}
         />
         <Button
@@ -241,6 +284,7 @@ export default function ChainIdentityHandle({
           disabled={
             !claimable || action.busy || action.state.kind === "confirm"
           }
+          aria-describedby={describedBy}
           onClick={start}
         >
           {t(locale, "chainIdentity.handle.action")}
@@ -251,7 +295,7 @@ export default function ChainIdentityHandle({
         aria-live="polite"
         className={CHAIN_HINT_CLASS}
       >
-        {hint}
+        {checking ? <ChainBusyText text={hint} /> : hint}
       </p>
       <ChainActionStatus
         state={action.state}

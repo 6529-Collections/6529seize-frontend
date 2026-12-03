@@ -77,7 +77,11 @@ function addWalletHint(
   }
 ): string | null {
   const { readiness } = input;
-  if (input.typed !== "" && !input.typedOk) {
+  // Add wallet is off until there is an address: say so.
+  if (input.typed === "") {
+    return t(locale, "chainIdentity.wallets.addEmpty");
+  }
+  if (!input.typedOk) {
     return t(locale, "chainIdentity.wallets.addInvalid");
   }
   if (input.checking) {
@@ -348,6 +352,7 @@ export default function ChainIdentityWallets({
                 disabled={
                   !canJoin || join.busy || join.state.kind === "confirm"
                 }
+                aria-describedby="chain-identity-join-hint"
                 onClick={startJoin}
               >
                 {t(locale, "chainIdentity.wallets.addAction")}

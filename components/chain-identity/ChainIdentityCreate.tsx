@@ -30,6 +30,7 @@ import {
   CHAIN_INPUT_CLASS,
   CHAIN_LABEL_CLASS,
   ChainSection,
+  shortHex,
 } from "./chainIdentityUi";
 import { useChainAction } from "./useChainAction";
 import { useChainClock } from "./useChainClock";
@@ -172,7 +173,9 @@ export default function ChainIdentityCreate({
     <ChainSection
       id="chain-identity-create"
       heading={t(locale, "chainIdentity.create.heading")}
-      body={t(locale, "chainIdentity.create.body")}
+      body={t(locale, "chainIdentity.create.body", {
+        wallet: shortHex(wallet),
+      })}
     >
       {handleAtCreate ? (
         <>

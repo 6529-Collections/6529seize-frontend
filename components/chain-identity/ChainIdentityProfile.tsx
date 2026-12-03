@@ -130,6 +130,13 @@ export default function ChainIdentityProfile({
     return value !== was && value.trim() !== was;
   });
 
+  // Save is off only because nothing differs from what is saved: say so.
+  const nothingToSave =
+    current.data !== undefined &&
+    !edited &&
+    !action.busy &&
+    action.state.kind !== "confirm";
+
   const set = (key: EditedKey, value: string) =>
     setEdits((previous) => ({ ...previous, [key]: value }));
 
@@ -242,10 +249,23 @@ export default function ChainIdentityProfile({
             !edited ||
             action.state.kind === "confirm"
           }
+          aria-describedby={
+            nothingToSave ? "chain-identity-save-hint" : undefined
+          }
           onClick={start}
         >
           {t(locale, "chainIdentity.profile.action")}
         </Button>
+        {/* Why Save is off; read with the button, outside the live region
+            so typing doesn't set off announcements. */}
+        {nothingToSave && (
+          <p
+            id="chain-identity-save-hint"
+            className="tw-m-0 tw-min-w-0 tw-text-xs tw-text-iron-400"
+          >
+            {t(locale, "chainIdentity.profile.nothingToSave")}
+          </p>
+        )}
         {/* Present from the first render and beside Save, so the read is
             announced and nothing moves when it ends. */}
         <p

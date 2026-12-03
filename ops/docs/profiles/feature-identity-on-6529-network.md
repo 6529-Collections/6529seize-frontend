@@ -34,17 +34,19 @@ that the page says when changes open.
 | REP and NIC                 | Shows the REP and the NIC left to give: your TDH less what you have given in each. REP and NIC are given on profile pages                                  | No fee to look                          |
 | Wallets                     | This wallet leaves (unless it is the last), or adds a wallet: it signs first, and 6529.io holds that signature until the new wallet signs in and signs too | The identity                            |
 | Requests to add this wallet | Shown to a wallet with no identity, signed in to 6529.io, that an identity's wallet asked to add: review, sign or decline                                  | The asking identity                     |
-| Sign on this browser        | The wallet signs once to give this browser a key for 30 days that signs REP, NIC and changes to your details without a wallet prompt                       | The identity, within the budget shown   |
+| Browser key                 | The wallet signs once to give this browser a key for 30 days that signs REP, NIC and changes to your details without a wallet prompt                       | The identity, within the budget shown   |
 | Delegations                 | Registers and revokes delegations with the Delegation Center's collections and use cases, for the identity or one wallet                                   | The identity, or the wallet for its own |
 
 Before a transaction is signed, the page shows the most it can cost, and
 then waits for the 6529 Network to make the change final. That takes about
 15 minutes; if the page stops waiting first, it says the change was sent but
 isn't final yet. Each step still under way shows a spinner: reading the 6529
-Network, asking for $fake6529, checking a wallet to add, the wallet prompts,
-6529.io taking a join's first signature, and the wait for the 6529 Network.
-In Details, Save stays off until a field differs from what is saved; spaces
-alone around a value don't count, because values are saved trimmed. Signing
+Network, asking for $fake6529, checking a handle or a wallet to add, the
+wallet prompts, 6529.io taking a join's first signature, and the wait for the
+6529 Network.
+In Details, Save stays off until a field differs from what is saved, and says
+so beside it; spaces alone around a value don't count, because values are
+saved trimmed. Add wallet and Claim handle also say why they are off. Signing
 your details and signing in to 6529.io cost nothing. REP and NIC given on
 profile pages show no fee step: the form says that the fee comes from the
 identity's $fake6529.
@@ -67,7 +69,12 @@ can't read.
 - A handle is 3 to 15 characters: a to z, 0 to 9 and \_.
 - A handle needs TDH from wallets that have been in your identity for at
   least 30 days. Waiting alone isn't enough: those wallets must hold the TDH.
-  The Handle section shows how much, and how much of your TDH counts.
+  The Handle section shows how much, how much of your TDH counts and how much
+  more you need.
+- After a handle change, your old handle is reserved for 30 days, and no one
+  can claim it, you included. Handles of 3 or 4 characters aren't open yet.
+- The create step names the wallet that creates the identity and pays its
+  fee; the fee itself shows before you sign.
 - Your TDH is the most REP you can give across everyone, and the most NIC.
   You can always lower a rating. The REP and NIC forms on profile pages show
   what is left, read from the 6529 Network.

@@ -196,6 +196,16 @@ it("checks the new wallet on the chain before anything is signed", async () => {
   expect(screen.getByRole("button", { name: "Add wallet" })).toBeDisabled();
 });
 
+it("says why Add wallet is off until an address is typed", () => {
+  renderWallets([IDENTITY_WALLET]);
+  const add = screen.getByRole("button", { name: "Add wallet" });
+  expect(add).toBeDisabled();
+  expect(add).toHaveAccessibleDescription("Enter a wallet address.");
+  expect(screen.getByLabelText("Wallet address")).toHaveAccessibleDescription(
+    "Enter a wallet address."
+  );
+});
+
 it('shows a spinner beside "Checking the wallet." while it reads the new wallet', () => {
   gateway["getWalletMembership"]!.mockImplementation(
     () => new Promise(() => undefined)

@@ -153,7 +153,7 @@ describe("the 6529 Network's refusals in plain words", () => {
       `${charged} Your identity changed its handle less than 30 days ago. One handle change per 30 days.`
     );
     expect(ran("HANDLE_TOO_SHORT")).toBe(
-      `${charged} Short handles open later. Use 5 to 15 characters for now.`
+      `${charged} Handles of 3 or 4 characters aren't open yet. Use 5 to 15 characters.`
     );
   });
 

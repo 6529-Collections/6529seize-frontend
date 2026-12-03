@@ -201,7 +201,7 @@ it("shows an identity's sections and its handle", async () => {
     "Handle",
     "Details",
     "Wallets",
-    "Sign on this browser",
+    "Browser key",
     "Delegations",
   ]) {
     expect(screen.getByRole("heading", { name: heading })).toBeInTheDocument();
@@ -421,7 +421,8 @@ describe("who pays, by the chain's rule version", () => {
 describe("create, then claim a handle, from rule version 8", () => {
   const LATER =
     "You claim a handle once the identity exists, in the Handle section. A handle needs TDH from wallets that have been in your identity for at least 30 days. Waiting alone isn't enough: those wallets must hold the TDH, and the Handle section shows how much.";
-  const SHORT = "Short handles open later. Use 5 to 15 characters for now.";
+  const SHORT =
+    "Handles of 3 or 4 characters aren't open yet. Use 5 to 15 characters.";
   const NOT_YET = "Available, but your identity can't claim a handle yet.";
   const OPEN = {
     eligible: true,
@@ -463,6 +464,12 @@ describe("create, then claim a handle, from rule version 8", () => {
     gateway["getIdentityByWallet"]!.mockResolvedValue(null);
     render(<ChainIdentityPage />);
     expect(await screen.findByText(LATER)).toBeInTheDocument();
+    // The wallet that creates the identity and pays, before anything starts.
+    expect(
+      screen.getByText(
+        "This wallet, 0x000000…0000aa, has no identity on the 6529 Network. Create one and this wallet becomes its first wallet. You can add more wallets later. The fee comes from this wallet's balance, and you see it before you sign."
+      )
+    ).toBeInTheDocument();
     expect(
       screen.queryByLabelText("Handle (optional)")
     ).not.toBeInTheDocument();
@@ -560,7 +567,7 @@ describe("create, then claim a handle, from rule version 8", () => {
     render(<ChainIdentityPage />);
     expect(
       await screen.findByText(
-        "5 to 15 characters: a to z, 0 to 9 and _. Shorter handles open later."
+        "Enter a handle of 5 to 15 characters: a to z, 0 to 9 and _. Handles of 3 or 4 characters aren't open yet."
       )
     ).toBeInTheDocument();
     await type("ally");
@@ -631,14 +638,45 @@ describe("create, then claim a handle, from rule version 8", () => {
         "Handles need 1,000 TDH from wallets that have been in your identity for 30 days. Your identity has 200 TDH that counts."
       )
     ).toBeInTheDocument();
+    // The shortfall, from the same two numbers: 1,000 less 200.
+    expect(
+      screen.getByText(
+        "You need 800 more TDH from wallets that have been in your identity for 30 days. Meanwhile you can still save your details and add wallets."
+      )
+    ).toBeInTheDocument();
     // The reason is read out with the field, before the hint.
     expect(screen.getByLabelText("New handle")).toHaveAttribute(
+      "aria-describedby",
+      "chain-identity-handle-reason chain-identity-handle-hint"
+    );
+    // The disabled Claim handle points at the same reason.
+    expect(claimButton()).toHaveAttribute(
       "aria-describedby",
       "chain-identity-handle-reason chain-identity-handle-hint"
     );
     await type("tester_two");
     expect(await screen.findByText(NOT_YET)).toBeInTheDocument();
     expect(claimButton()).toBeDisabled();
+  });
+
+  it("says it is checking a typed handle, with a spinner, until the chain answers", async () => {
+    withIdentity(OPEN, "tester_one");
+    gateway["getHandle"]!.mockImplementation(
+      () => new Promise(() => undefined)
+    );
+    render(<ChainIdentityPage />);
+    await type("tester_two");
+    const checking = await screen.findByText("Checking the handle.");
+    expect(checking.closest("p")).toHaveAttribute("aria-live", "polite");
+    expect(checking.closest("p")?.querySelector("svg")).toHaveAttribute(
+      "aria-hidden",
+      "true"
+    );
+    expect(claimButton()).toBeDisabled();
+    expect(claimButton()).toHaveAttribute(
+      "aria-describedby",
+      "chain-identity-handle-hint"
+    );
   });
 
   it("names the reason in the hint when only the handle read gives it", async () => {
@@ -673,7 +711,9 @@ describe("create, then claim a handle, from rule version 8", () => {
     withIdentity(undefined, "tester_one");
     render(<ChainIdentityPage />);
     expect(
-      await screen.findByText("3 to 15 characters: a to z, 0 to 9 and _.")
+      await screen.findByText(
+        "Enter a handle of 3 to 15 characters: a to z, 0 to 9 and _."
+      )
     ).toBeInTheDocument();
     await type("abc");
     expect(await screen.findByText("Available.")).toBeInTheDocument();

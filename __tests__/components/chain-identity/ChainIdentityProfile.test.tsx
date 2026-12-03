@@ -42,6 +42,8 @@ const renderProfile = () =>
     />
   );
 
+const NOTHING_TO_SAVE = "Change a field to save your details.";
+
 beforeEach(() => jest.clearAllMocks());
 
 it.each([
@@ -115,11 +117,16 @@ it("keeps save off until a field differs from the saved details: it would still 
   await waitFor(() => expect(website).toHaveValue("https://a.test"));
   const save = screen.getByRole("button", { name: "Save details" });
   expect(save).toBeDisabled();
+  // The disabled button says why, beside it and in its description.
+  expect(save).toHaveAccessibleDescription(NOTHING_TO_SAVE);
   fireEvent.change(website, { target: { value: "https://b.test" } });
   expect(save).toBeEnabled();
+  expect(screen.queryByText(NOTHING_TO_SAVE)).not.toBeInTheDocument();
+  expect(save).not.toHaveAttribute("aria-describedby");
   // Typed back to what is saved: nothing to save again.
   fireEvent.change(website, { target: { value: "https://a.test" } });
   expect(save).toBeDisabled();
+  expect(screen.getByText(NOTHING_TO_SAVE)).toBeInTheDocument();
 });
 
 it("keeps save off when only spaces around a saved value changed: it is saved trimmed", async () => {
@@ -143,8 +150,10 @@ it("keeps save off when only spaces around a saved value changed: it is saved tr
     target: { value: "   " },
   });
   expect(save).toBeDisabled();
+  expect(save).toHaveAccessibleDescription(NOTHING_TO_SAVE);
   fireEvent.change(website, { target: { value: " https://b.test " } });
   expect(save).toBeEnabled();
+  expect(screen.queryByText(NOTHING_TO_SAVE)).not.toBeInTheDocument();
 });
 
 it("says it is reading the current details, with a spinner, until they load", async () => {

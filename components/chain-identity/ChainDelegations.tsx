@@ -209,7 +209,7 @@ export default function ChainDelegations() {
       body={t(locale, "chainIdentity.chainDelegations.body")}
     >
       {rows.length === 0 && records.isPending && (
-        <p role="status" className="tw-m-0 tw-text-sm tw-text-iron-400">
+        <p role="status" className="tw-m-0 tw-text-sm tw-text-iron-300">
           <ChainBusyText text={t(locale, "chainIdentity.loading")} />
         </p>
       )}

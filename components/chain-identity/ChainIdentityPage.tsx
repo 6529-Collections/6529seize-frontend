@@ -223,7 +223,7 @@ export default function ChainIdentityPage() {
     return (
       <main className={NETWORK_REFERENCE_PAGE_CLASSES}>
         {header}
-        <p role="status" className="tw-text-sm tw-text-iron-400">
+        <p role="status" className="tw-text-sm tw-text-iron-300">
           <ChainBusyText text={t(locale, "chainIdentity.loading")} />
         </p>
       </main>
