@@ -9,6 +9,7 @@ import {
 } from "viem";
 
 import { expect, test } from "../testHelpers";
+import { routeAppKitHostedReads } from "../support/appKitHostedReads";
 import {
   installScriptedWallet,
   SCRIPTED_WALLET_NAME,
@@ -132,7 +133,11 @@ async function signedTransactionFragment(
   return fragment;
 }
 
-type JsonRpcCall = { readonly id: number; readonly method: string };
+type JsonRpcCall = {
+  readonly id: number;
+  readonly method: string;
+  readonly params?: readonly unknown[];
+};
 
 /** Read answers: the chain, and a call check that goes through. */
 const RPC_RESULTS: Readonly<Record<string, string>> = {
@@ -140,11 +145,23 @@ const RPC_RESULTS: Readonly<Record<string, string>> = {
   eth_call: "0x",
 };
 
+/** Whether `call` is the page's call check of a transaction to `to`. */
+function isCallCheck(call: JsonRpcCall, to: string): boolean {
+  const [transaction] = call.params ?? [];
+  return (
+    call.method === "eth_call" &&
+    typeof transaction === "object" &&
+    transaction !== null &&
+    String((transaction as { to?: unknown }).to).toLowerCase() === to
+  );
+}
+
 /**
- * AppKit's hosted wallet list and config, and the page's read client (the
- * call check), answered locally.
+ * Answers the page's read client (rpc.walletconnect.org) locally and counts
+ * the call checks of a transaction to `to`.
  */
-async function routeHostedWalletReads(page: Page) {
+async function routeReadRpc(page: Page, to: string) {
+  let callChecks = 0;
   const isRpcEndpoint = (url: URL) =>
     url.hostname === "rpc.walletconnect.org" &&
     (url.pathname === "/v1" || url.pathname === "/v1/");
@@ -156,6 +173,8 @@ async function routeHostedWalletReads(page: Page) {
     const payload = route.request().postDataJSON() as
       | JsonRpcCall
       | JsonRpcCall[];
+    const calls = Array.isArray(payload) ? payload : [payload];
+    callChecks += calls.filter((call) => isCallCheck(call, to)).length;
     const respond = ({ id, method }: JsonRpcCall) => {
       const result = RPC_RESULTS[method];
       return result === undefined
@@ -170,25 +189,7 @@ async function routeHostedWalletReads(page: Page) {
       json: Array.isArray(payload) ? payload.map(respond) : respond(payload),
     });
   });
-  await page.route("https://api.web3modal.org/getWallets?*", (route) =>
-    route.fulfill({ json: { data: [], count: 0 } })
-  );
-  await page.route("https://api.web3modal.org/appkit/v1/config?*", (route) =>
-    route.fulfill({ json: { features: [] } })
-  );
-  await page.route(
-    "https://api.web3modal.org/appkit/v1/project-limits?*",
-    (route) =>
-      route.fulfill({
-        json: {
-          planLimits: {
-            tier: "starter",
-            isAboveMauLimit: false,
-            isAboveRpcLimit: false,
-          },
-        },
-      })
-  );
+  return { callChecks: () => callChecks };
 }
 
 test.describe("Desktop wallet request page", () => {
@@ -325,7 +326,8 @@ test.describe("Desktop wallet request page", () => {
     await page.route(SIGNER_ROUTE, (route) =>
       route.fulfill({ json: { signer: shell.address } })
     );
-    await routeHostedWalletReads(page);
+    const rpc = await routeReadRpc(page, SUBSCRIPTIONS);
+    await routeAppKitHostedReads(page);
     // An injected test wallet (EIP-6963) for the modal to list. It is never
     // picked: nothing is connected or signed.
     await installScriptedWallet(context, ScriptedWalletKey.random());
@@ -338,11 +340,18 @@ test.describe("Desktop wallet request page", () => {
       )}`
     );
 
-    const title = page.getByText("Top up your Memes subscription balance");
+    const main = page.getByRole("main");
+    const title = main.getByText("Top up your Memes subscription balance");
+    const checked = main.getByText(
+      "Checked: this transaction would go through now."
+    );
     await expect(title).toBeVisible();
-    const connect = page
-      .getByRole("main")
-      .getByRole("button", { name: "Connect wallet" });
+    // The check with the page's read-only client has answered.
+    await expect(checked).toBeVisible();
+    const checksBeforeConnect = rpc.callChecks();
+    expect(checksBeforeConnect).toBeGreaterThan(0);
+
+    const connect = main.getByRole("button", { name: "Connect wallet" });
     const walletOption = page
       .getByTestId(`wallet-selector-${SCRIPTED_WALLET_RDNS}`)
       .or(page.getByRole("button", { name: SCRIPTED_WALLET_NAME }))
@@ -350,7 +359,14 @@ test.describe("Desktop wallet request page", () => {
     // Loading the wallet stack replaces the page's read-only wagmi config
     // with the wallet adapter's, so the page's read client changes while the
     // transaction is on screen. Click again only while the modal is absent.
+    // A failed assertion here would only be retried, so a transaction view
+    // that left the screen ends the loop and fails right after it.
+    let viewLeft = false;
     await expect(async () => {
+      if (!(await title.isVisible())) {
+        viewLeft = true;
+        return;
+      }
       if (!(await walletOption.isVisible())) {
         await connect.click({ timeout: 10_000 });
       }
@@ -359,13 +375,20 @@ test.describe("Desktop wallet request page", () => {
       timeout: 120_000,
       intervals: [1_000],
     });
-    // The transaction view survived the change of read client, and its
-    // call check answered again.
+    expect(
+      viewLeft,
+      "the transaction view left the screen after Connect wallet"
+    ).toBe(false);
+
+    // The view stayed, and its call check ran again with the new client.
     await expect(title).toBeVisible();
-    await expect(page.getByText(/^0\.06529 ETH/)).toBeVisible();
-    await expect(
-      page.getByText("Checked: this transaction would go through now.")
-    ).toBeVisible();
+    await expect(main.getByText(/^0\.06529 ETH/)).toBeVisible();
+    await expect
+      .poll(rpc.callChecks, {
+        message: "the call check did not run again with the new read client",
+      })
+      .toBeGreaterThan(checksBeforeConnect);
+    await expect(checked).toBeVisible();
   });
 
   // Sepolia-only page variants (provenance publishing, Safe transactions)

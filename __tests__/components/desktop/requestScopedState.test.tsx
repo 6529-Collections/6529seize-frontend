@@ -82,6 +82,28 @@ describe("useCheckResult", () => {
     expect(run).toHaveBeenCalledTimes(2);
   });
 
+  it("starts a new scope when the client goes away and comes back", async () => {
+    const run = jest.fn(async () => "ok");
+    const { result, rerender } = renderHook(
+      ({ owner }: { owner: string | null }) =>
+        // Without a client there is nothing to run, as at the call sites.
+        useCheckResult("a", owner, owner === null ? null : run, 0),
+      { initialProps: { owner: client as string | null } }
+    );
+    await waitFor(() => expect(result.current).toBe("ok"));
+    // The client goes away: no result, no run, and it stays settled.
+    rerender({ owner: null });
+    expect(result.current).toBeNull();
+    rerender({ owner: null });
+    expect(result.current).toBeNull();
+    expect(run).toHaveBeenCalledTimes(1);
+    // The same client comes back: one new run, and the old answer stays gone.
+    rerender({ owner: client });
+    expect(result.current).toBeNull();
+    await waitFor(() => expect(result.current).toBe("ok"));
+    expect(run).toHaveBeenCalledTimes(2);
+  });
+
   it("skips the check without a runner", () => {
     const { result } = renderHook(() => useCheckResult("a", client, null, 0));
     expect(result.current).toBeNull();
