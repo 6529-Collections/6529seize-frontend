@@ -375,10 +375,10 @@ export function definePhoneSubmissionArtworkFitTests() {
           const artwork = frame.closest<HTMLElement>("[data-image-artwork]")!;
           const loaded = frame.getBoundingClientRect();
           const stageHeight = artwork.getBoundingClientRect().height;
-          delete artwork.dataset.mobileFitArtwork;
+          delete artwork.dataset["mobileFitArtwork"];
           const reserved = frame.getBoundingClientRect();
           const reservedStageHeight = artwork.getBoundingClientRect().height;
-          artwork.dataset.mobileFitArtwork = "true";
+          artwork.dataset["mobileFitArtwork"] = "true";
           const ratio = image.naturalWidth / image.naturalHeight;
           const padding = getComputedStyle(artwork.firstElementChild!);
           const expectedHeight = Math.min(
