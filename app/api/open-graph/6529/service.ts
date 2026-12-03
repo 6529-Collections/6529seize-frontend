@@ -5,7 +5,8 @@ import {
   MEMES_CONTRACT,
 } from "@/constants/constants";
 import { publicEnv } from "@/config/env";
-import type { BaseNFT, NFT, Rememe } from "@/entities/INFT";
+import type { BaseNFT, NFT } from "@/entities/INFT";
+import type { Rememe } from "@/services/api/rememes";
 import type {
   NextGenCollection,
   NextGenToken,
@@ -629,7 +630,7 @@ async function fetchReMemesPreview(
   const artist = readRememeArtist(rememe);
   const artistHref = await resolveProfileHref(artist, context);
   const references = Array.isArray(rememe.meme_references)
-    ? rememe.meme_references
+    ? rememe.meme_references.filter((reference) => reference !== null)
     : [];
   const replicasCount = Array.isArray(rememe.replicas)
     ? rememe.replicas.length

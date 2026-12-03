@@ -11,6 +11,7 @@
  * Do not edit the class manually.
  */
 
+import { ApiRememeOpenSeaMetadata } from '../models/ApiRememeOpenSeaMetadata';
 import { HttpFile } from '../http/http';
 
 /**
@@ -18,7 +19,9 @@ import { HttpFile } from '../http/http';
 */
 export class ApiRememeContractMetadata {
     'address': string;
-    'contract_deployer'?: string;
+    'name'?: string | null;
+    'contract_deployer'?: string | null;
+    'open_sea_metadata'?: ApiRememeOpenSeaMetadata | null;
 
     static readonly discriminator: string | undefined = undefined;
 
@@ -32,9 +35,21 @@ export class ApiRememeContractMetadata {
             "format": ""
         },
         {
+            "name": "name",
+            "baseName": "name",
+            "type": "string",
+            "format": ""
+        },
+        {
             "name": "contract_deployer",
             "baseName": "contractDeployer",
             "type": "string",
+            "format": ""
+        },
+        {
+            "name": "open_sea_metadata",
+            "baseName": "openSeaMetadata",
+            "type": "ApiRememeOpenSeaMetadata",
             "format": ""
         }    ];
 

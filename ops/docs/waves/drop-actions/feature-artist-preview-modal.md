@@ -51,6 +51,8 @@ Badge state decides which section opens first.
 
 ## Common Scenarios
 
+- The modal can show `Loading artist activity...` before the selected section
+  appears.
 - `Active Submissions` loading state shows `Loading submissions...`.
 - `Active Submissions` cards show artwork preview, optional title, position,
   current score, submission date, and mini vote control.

@@ -1,7 +1,7 @@
 import UserPageStatsDetailsContent from "@/components/user/stats/UserPageStatsDetailsContent";
 import type { OwnerBalance, OwnerBalanceMemes } from "@/entities/IBalances";
 import type { MemeSeason } from "@/entities/ISeason";
-import type { ConsolidatedTDH, TDH } from "@/entities/ITDH";
+import type { ConsolidatedTDH } from "@/entities/ITDH";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
 import type { SupportedLocale } from "@/i18n/locales";
 import { t as translate } from "@/i18n/messages";
@@ -14,7 +14,7 @@ interface CollectedStatsDetailsPanelProps {
   readonly profile: ApiIdentity;
   readonly activeAddress: string | null;
   readonly seasons: MemeSeason[];
-  readonly tdh: ConsolidatedTDH | TDH | undefined;
+  readonly tdh: ConsolidatedTDH | undefined;
   readonly ownerBalance: OwnerBalance | undefined;
   readonly balanceMemes: OwnerBalanceMemes[];
   readonly locale: SupportedLocale;

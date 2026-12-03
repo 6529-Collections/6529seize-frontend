@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import NFTLeaderboard from "@/components/leaderboard/NFTLeaderboard";
 import { createDeferredPromise } from "@/__tests__/utils/deferredPromise";
+import type { ApiNftTdhCollector } from "@/generated/models/ApiNftTdhCollector";
 
 jest.mock("@/components/leaderboard/LeaderboardCollector", () => ({
   LeaderboardCollector: (p: any) => <div>{p.handle}</div>,
@@ -48,7 +49,8 @@ function renderLeaderboard() {
 
 describe("NFTLeaderboard component", () => {
   const collector = {
-    id: 1,
+    token_id: 1,
+    contract: "0x1",
     cic_score: 0,
     consolidation_key: "1",
     handle: "alice",
@@ -56,14 +58,19 @@ describe("NFTLeaderboard component", () => {
     pfp_url: "",
     level: 1,
     balance: 1,
+    tdh: 2,
+    boost: 1,
     boosted_tdh: 2,
     tdh__raw: 3,
     tdh_rank: 1,
     total_balance: 4,
+    total_tdh: 5,
     total_boosted_tdh: 5,
     total_tdh__raw: 6,
+    rep_score: 0,
     primary_wallet: "0xprimary",
-  };
+    xtdh: 0,
+  } satisfies ApiNftTdhCollector;
 
   type LeaderboardResponse = {
     count: number;
@@ -105,6 +112,25 @@ describe("NFTLeaderboard component", () => {
         })
       )
     );
+  });
+
+  it("keeps the existing mobile display for a missing metric and search rank", async () => {
+    commonApiFetch
+      .mockResolvedValueOnce({ count: 1, page: 1, next: null, data: [collector] })
+      .mockResolvedValueOnce({
+        count: 1,
+        page: 1,
+        next: null,
+        data: [{ ...collector, tdh_rank: null, boosted_tdh: null }],
+      });
+    renderLeaderboard();
+    const list = within(screen.getByRole("list"));
+    await list.findByText("alice");
+
+    await userEvent.click(screen.getByTestId("search"));
+
+    expect(await list.findByText("This card TDH: 0")).toBeInTheDocument();
+    expect(list.getByText("Rank").parentElement).toHaveTextContent(/^Rank -$/);
   });
 
   it("does not show an empty result before the initial request finishes", async () => {
