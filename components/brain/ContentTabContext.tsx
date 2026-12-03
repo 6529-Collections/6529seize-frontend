@@ -7,7 +7,6 @@ import React, {
   useContext,
   useCallback,
   useMemo,
-  useOptimistic,
   startTransition,
   useRef,
   useSyncExternalStore,
@@ -25,6 +24,7 @@ import { usePathname, useSearchParams } from "next/navigation";
 import { usePhoneNavigationScreen } from "@/contexts/PhoneNavigationScreenContext";
 import { useWaveTabNavigation } from "@/hooks/useWaveTabNavigation";
 import { replaceWaveHistoryEntry } from "@/helpers/waves/wave-tab-shell";
+import { useMainStageTabTransition } from "./MainStageTabTransition";
 import {
   getCompetitionRoute,
   getCompetitionsRoute,
@@ -194,12 +194,9 @@ export const ContentTabProvider: React.FC<{
     isCompetitionPathname(pathname);
   const routeKey = `${pathname}:${search.get("wave") ?? ""}:${search.get("tab") ?? ""}:${search.get("serialNo") ?? ""}:${search.get("competition") ?? ""}`;
   const routeToken = useMemo(() => Symbol(routeKey), [routeKey]);
-  const [optimisticTab, setOptimisticTab] = useOptimistic<{
-    routeToken: symbol;
-    tab: MyStreamWaveTab;
-  } | null>(null);
+  const [optimisticTab, setOptimisticTab] = useMainStageTabTransition();
   const pendingCompetitionTab =
-    optimisticTab?.routeToken === routeToken ? optimisticTab.tab : undefined;
+    optimisticTab?.sourceRoute === routeKey ? optimisticTab.tab : undefined;
   const navigateToCompetitionTab = useCallback(
     (href: string, tab: MyStreamWaveTab, showPending: boolean) => {
       if (!showPending) {
@@ -207,11 +204,11 @@ export const ContentTabProvider: React.FC<{
         return;
       }
       startTransition(() => {
-        setOptimisticTab({ routeToken, tab });
+        setOptimisticTab({ sourceRoute: routeKey, tab });
         navigateTab(href);
       });
     },
-    [navigateTab, routeToken, setOptimisticTab]
+    [navigateTab, routeKey, setOptimisticTab]
   );
   const cancelPendingCompetitionTab = useCallback(() => {
     if (pendingCompetitionTab === undefined) return;

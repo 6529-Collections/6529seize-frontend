@@ -639,6 +639,7 @@ const MyStreamWaveDesktopTabs: React.FC<MyStreamWaveDesktopTabsProps> = ({
           }))}
           primaryKeys={PHONE_PRIMARY_TABS}
           activeKey={activeKey}
+          pendingKey={pendingCompetitionTab}
           trailingAction={
             <WaveCurationCreateButton
               wave={wave}

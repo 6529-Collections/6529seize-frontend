@@ -4,7 +4,6 @@ import { useTransition, type ComponentProps } from "react";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 
-// Keep transition state and screen-reader feedback local to the button.
 export default function TabButton({
   onClick,
   children,
@@ -13,19 +12,22 @@ export default function TabButton({
 }: ComponentProps<"button">) {
   const [isPending, startTransition] = useTransition();
   const locale = useBrowserLocale();
+  const busy = isPending || props["aria-busy"];
 
   return (
     <>
       <button
         {...props}
         className={`tw-relative ${className ?? ""}`}
-        aria-busy={isPending || props["aria-busy"]}
+        aria-busy={busy}
         onClick={(event) => startTransition(() => onClick?.(event))}
       >
         {children}
       </button>
       <span role="status" className="tw-sr-only">
-        {isPending ? t(locale, "wave.navigation.loadingSection") : ""}
+        {busy === true || busy === "true"
+          ? t(locale, "wave.navigation.loadingSection")
+          : ""}
       </span>
     </>
   );

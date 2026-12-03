@@ -505,6 +505,7 @@ const BrainMobileTabs: React.FC<BrainMobileTabsProps> = ({
         tabs={tabs}
         primaryKeys={PHONE_PRIMARY_VIEWS}
         activeKey={tabs.find((tab) => tab.active)?.key ?? ""}
+        pendingKey={pendingCompetitionTab}
         settingsRef={showSettingsTab ? setConfigurationButtonRef : undefined}
         settingsKey={BrainView.CONFIGURATION}
         trailingAction={
@@ -523,6 +524,7 @@ const BrainMobileTabs: React.FC<BrainMobileTabsProps> = ({
     <TabButton
       key={tab.key}
       {...getTabStateProps(tab.active)}
+      aria-busy={pendingCompetitionTab === tab.key || undefined}
       ref={ref}
       onClick={tab.onSelect}
       className={getTabButtonClassName(tab.active)}
@@ -680,6 +682,7 @@ const BrainMobileTabs: React.FC<BrainMobileTabsProps> = ({
                   <MyStreamWaveTabsLeaderboard
                     wave={wave}
                     activeView={effectiveActiveView}
+                    pendingKey={pendingCompetitionTab}
                     onViewChange={handleWaveViewChange}
                     renderAfterLeaderboard={salesTabButton}
                   />
