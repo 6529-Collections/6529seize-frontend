@@ -141,6 +141,7 @@ jest.mock("@/components/collect/CollectTdhTargetController", () => ({
 jest.mock("@/components/collect/CollectTdhDailyWorkspace", () => ({
   __esModule: true,
   default: function MockDaily({
+    headingAction,
     onReviewPurchase,
     revision = 0,
   }: ComponentProps<typeof CollectTdhDailyWorkspace>) {
@@ -149,6 +150,7 @@ jest.mock("@/components/collect/CollectTdhDailyWorkspace", () => ({
     );
     return (
       <div>
+        {headingAction}
         <button onClick={() => setCalculatedRevision(revision)}>
           Calculate projection
         </button>
@@ -463,7 +465,7 @@ it.each(["Season", "Artist"])(
       "collection=memes&intent=full_set&definition=memes&token=8&q=old"
     );
     render(<CollectPageClient />);
-    fireEvent.click(screen.getByRole("radio", { name: goal }));
+    fireEvent.click(screen.getByRole("tab", { name: goal }));
     expect(mockReplace).toHaveBeenCalledWith(
       `/collect?collection=memes&intent=${goal.toLowerCase()}`,
       { scroll: false }
@@ -508,7 +510,9 @@ it.each(["gradients", "pebbles"])(
       `collection=${collection}&intent=${collection === "pebbles" ? "pebbles_set" : "full_set"}`
     );
     render(<CollectPageClient />);
-    expect(screen.queryByRole("radio")).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("tablist", { name: "Build toward" })
+    ).not.toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: /^Collection\b/ })
     ).toHaveTextContent(collection === "gradients" ? "Gradients" : "Pebbles");

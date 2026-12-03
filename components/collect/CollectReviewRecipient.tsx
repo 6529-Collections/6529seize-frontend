@@ -1,5 +1,6 @@
 "use client";
 
+import { darkCheckboxClassName } from "@/components/utils/input/dark-input-styles";
 import CopyIcon from "@/components/utils/icons/CopyIcon";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
 import { useDropClipboardCopyFeedback } from "@/hooks/drops/useDropClipboardCopyFeedback";
@@ -258,7 +259,7 @@ export default function CollectReviewRecipient({
                   type="checkbox"
                   checked={acknowledged}
                   onChange={(event) => setAcknowledged(event.target.checked)}
-                  className="tw-mt-1 tw-size-4 tw-shrink-0 tw-accent-primary-500"
+                  className={`tw-mt-1 ${darkCheckboxClassName}`}
                 />
                 <span>{t(locale, "collect.trade.acknowledgeExternal")}</span>
               </label>

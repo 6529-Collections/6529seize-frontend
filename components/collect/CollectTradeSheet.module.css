@@ -1,4 +1,4 @@
-/* Only the card order chooser opts in; later reviews retain their layout. */
+/* Keep order rows scrollable above the controls in fixed-height trade choosers. */
 .orderSheet {
   container: collect-order-sheet / size;
 }

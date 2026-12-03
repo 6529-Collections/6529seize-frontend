@@ -1,5 +1,9 @@
 "use client";
 
+import {
+  collectDisclosureOpenClassName,
+  CollectDisclosureSummary,
+} from "./CollectReviewPrimitives";
 import { isCollectEdition } from "./collect-families";
 
 import Button from "@/components/utils/button/Button";
@@ -159,10 +163,10 @@ function InlineTradeForm({
   };
   const inlineOrderOptions =
     !props.fixedOrder && props.buyOrders.length > 1 ? (
-      <details>
-        <summary className="tw-min-h-11 tw-cursor-pointer tw-py-3 tw-text-xs tw-text-iron-400 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400">
+      <details className={collectDisclosureOpenClassName}>
+        <CollectDisclosureSummary className="tw-cursor-pointer tw-py-3 tw-text-xs tw-text-iron-400 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400">
           {t(props.locale, "collect.buy.otherListings")}
-        </summary>
+        </CollectDisclosureSummary>
         <CollectOrderBook
           loading={props.ordersLoading}
           failed={props.ordersFailed}

@@ -1,5 +1,9 @@
 "use client";
 
+import {
+  collectDisclosureOpenClassName,
+  CollectDisclosureSummary,
+} from "./CollectReviewPrimitives";
 import { useAuth } from "@/components/auth/Auth";
 import { useSeizeConnectContext } from "@/components/auth/SeizeConnectContext";
 import Button from "@/components/utils/button/Button";
@@ -164,11 +168,13 @@ function OfferWorkspace({
         </Button>
       )}
       {pending.length > 0 && (
-        <details className="tw-rounded-xl tw-border tw-border-solid tw-border-white/10 tw-bg-iron-950 tw-px-4">
-          <summary className="tw-min-h-11 tw-cursor-pointer tw-rounded-md tw-py-3 tw-text-sm tw-text-iron-300 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400">
+        <details
+          className={`tw-rounded-xl tw-border tw-border-solid tw-border-white/10 tw-bg-iron-950 tw-px-4 ${collectDisclosureOpenClassName}`}
+        >
+          <CollectDisclosureSummary className="tw-cursor-pointer tw-rounded-md tw-py-3 tw-text-sm tw-text-iron-300 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400">
             {t(locale, "collect.offerPlan.pending")} (
             {formatInteger(locale, pending.length)})
-          </summary>
+          </CollectDisclosureSummary>
           <ul className="tw-m-0 tw-list-none tw-divide-x-0 tw-divide-y tw-divide-solid tw-divide-white/10 tw-p-0">
             {pending
               .slice(

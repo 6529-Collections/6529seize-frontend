@@ -1,5 +1,6 @@
 "use client";
 
+import { darkCheckboxClassName } from "@/components/utils/input/dark-input-styles";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
@@ -8,6 +9,7 @@ import { getAddress, isAddress, zeroAddress } from "viem";
 import CollectDeliveryControl from "./CollectDeliveryControl";
 import type { CollectBatchAllocation } from "./collect-batch.types";
 import { isCollectProfileWallet } from "./collect-recipient.helpers";
+import useCollectPageMobileLayout from "./useCollectPageMobileLayout";
 
 export default function CollectBatchDestination({
   allocation,
@@ -23,6 +25,7 @@ export default function CollectBatchDestination({
   readonly onChange: (allocation: CollectBatchAllocation) => void;
 }) {
   const locale = useBrowserLocale();
+  const mobileSheet = useCollectPageMobileLayout();
   const id = useId();
   const recipient = allocation.recipient;
   const external =
@@ -34,6 +37,7 @@ export default function CollectBatchDestination({
   return (
     <div className="tw-space-y-2">
       <CollectDeliveryControl
+        mobileSheet={mobileSheet}
         profile={profile}
         {...(payingWallet ? { payingWallet } : {})}
         value={recipient}
@@ -63,7 +67,7 @@ export default function CollectBatchDestination({
             type="checkbox"
             checked={allocation.acknowledgeExternalRecipient}
             disabled={disabled}
-            className="tw-mt-1 tw-size-4 tw-shrink-0 tw-accent-primary-500"
+            className={`tw-mt-1 ${darkCheckboxClassName}`}
             onChange={(event) =>
               onChange({
                 ...allocation,

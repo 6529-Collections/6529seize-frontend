@@ -1,5 +1,6 @@
 "use client";
 
+import { darkCheckboxClassName } from "@/components/utils/input/dark-input-styles";
 import Button from "@/components/utils/button/Button";
 import { isCollectEdition } from "./collect-families";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
@@ -104,7 +105,7 @@ export default function CollectBatchReviewItem({
             aria-label={t(locale, "collect.batchReview.selectItem", {
               title: item.asset.name,
             })}
-            className="tw-size-4 tw-accent-primary-500"
+            className={darkCheckboxClassName}
           />
         </label>
         <div className="tw-relative tw-flex tw-size-14 tw-shrink-0 tw-items-center tw-justify-center tw-overflow-hidden tw-rounded-lg tw-bg-iron-900 [&_img]:tw-max-h-full [&_img]:tw-object-contain">

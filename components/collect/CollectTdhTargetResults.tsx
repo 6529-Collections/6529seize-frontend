@@ -1,5 +1,9 @@
 "use client";
 
+import {
+  collectDisclosureOpenClassName,
+  CollectDisclosureSummary,
+} from "./CollectReviewPrimitives";
 import Button from "@/components/utils/button/Button";
 import {
   ApiCollectTdhTargetPlanStatusEnum,
@@ -198,10 +202,10 @@ export default function CollectTdhTargetResults({
           {t(locale, "collect.tdhTarget.searchLimit")}
         </p>
       )}
-      <details>
-        <summary className="tw-min-h-11 tw-cursor-pointer tw-rounded-lg tw-py-3 tw-text-xs tw-text-iron-300 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400">
+      <details className={collectDisclosureOpenClassName}>
+        <CollectDisclosureSummary className="tw-cursor-pointer tw-rounded-lg tw-py-3 tw-text-xs tw-text-iron-300 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400">
           {t(locale, "collect.tdhTarget.assumptions")}
-        </summary>
+        </CollectDisclosureSummary>
         <div className="tw-space-y-2 tw-text-xs tw-leading-5 tw-text-iron-400">
           <p>
             {t(locale, "collect.tdhTarget.coverage", {
