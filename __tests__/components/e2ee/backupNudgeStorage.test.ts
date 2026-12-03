@@ -1,4 +1,4 @@
-import { renderHook } from "@testing-library/react";
+import { act, renderHook } from "@testing-library/react";
 import {
   snoozeBackupNudge,
   useBackupNudgeState,
@@ -43,5 +43,29 @@ describe("backup reminder storage", () => {
     snoozeBackupNudge("profile-b2", NOW);
     expect(stateOf("profile-a2").snoozes).toBe(1);
     expect(stateOf("profile-b2").snoozes).toBe(1);
+  });
+
+  it("follows another tab's change to storage after a failed write", () => {
+    failNextWrite();
+    snoozeBackupNudge("profile-c", NOW);
+    const { result } = renderHook(() => useBackupNudgeState("profile-c"));
+    expect(result.current.snoozes).toBe(1);
+    // Another tab saves a newer snooze for this profile.
+    act(() => {
+      localStorage.setItem(
+        `${KEY_PREFIX}profile-c`,
+        JSON.stringify({ snoozedUntil: NOW + 5000, snoozes: 2 })
+      );
+      globalThis.dispatchEvent(
+        new StorageEvent("storage", { key: `${KEY_PREFIX}profile-c` })
+      );
+    });
+    expect(result.current).toEqual({ snoozedUntil: NOW + 5000, snoozes: 2 });
+    // Another tab clears storage: the reminder comes back.
+    act(() => {
+      localStorage.clear();
+      globalThis.dispatchEvent(new StorageEvent("storage", { key: null }));
+    });
+    expect(result.current).toEqual({ snoozedUntil: 0, snoozes: 0 });
   });
 });
