@@ -366,6 +366,175 @@ describe("BrowserWalletRequestPanel: 6529 Network", () => {
     );
   });
 
+  it("shows a settle: the decision, its result, the entries, the fee and who pays", async () => {
+    const answers: Record<string, unknown> = {
+      [`/v1/decisions/0x${"db".repeat(32)}`]: {
+        data: { waveId: `0x${"05".repeat(32)}` },
+      },
+      [`/v1/waves/0x${"05".repeat(32)}`]: {
+        data: { legacyId: "1671d298-91fa-4b9f-9600-900dfbb057cf" },
+      },
+      "/api/waves/1671d298-91fa-4b9f-9600-900dfbb057cf": { name: "Main Stage" },
+      "/v1/ops": FEE_TOKEN_ANSWER,
+      "/browser-connector/signer": { signer: shell.address },
+    };
+    globalThis.fetch = jest.fn(async (input: RequestInfo | URL) => {
+      const path = new URL(String(input), "http://localhost").pathname;
+      const key = Object.keys(answers).find((k) => path === k);
+      return {
+        ok: key !== undefined,
+        json: async () => (key === undefined ? {} : answers[key]),
+      };
+    }) as unknown as typeof fetch;
+    render(
+      <BrowserWalletRequestPanel
+        hash={await fragmentFor("settlement-request")}
+      />
+    );
+    expect(
+      await screen.findByText(
+        "Settle result 3 of decision 0xdbdb…dbdb, counting up to 27 entries."
+      )
+    ).toBeInTheDocument();
+    const waveName = await screen.findByText("Main Stage");
+    expect(waveName.parentElement).toHaveTextContent(
+      "Decision in the wave “Main Stage”"
+    );
+    // One name line, so the names box reserves one line (no empty space).
+    expect(waveName.closest("[aria-busy]")).toHaveClass("tw-min-h-[4.5rem]");
+    // The wallet pays for itself; no identity line.
+    expect(screen.getByText("Paid by")).toBeInTheDocument();
+    expect(
+      screen.getByText(/^This wallet, from its own \$fake6529\./)
+    ).toBeInTheDocument();
+    expect(screen.queryByText("Your identity")).not.toBeInTheDocument();
+    expect(
+      screen.queryByText("A new identity for this wallet")
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "At most 0.00225 $fake6529. You pay only what the change uses, with no tip."
+      )
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/you choose no score, winner or position/)
+    ).toBeInTheDocument();
+    // What the fee means for a settle sits in the Network fee row.
+    const feeNote = screen.getByText(
+      /^Signing costs nothing by itself: the fee is charged when the 6529 Network includes this request\. If someone settles this result first/
+    );
+    expect(feeNote.tagName).toBe("DD");
+    expect(feeNote.parentElement).toHaveTextContent("Network fee");
+    // The signed occurrence is still listed with every signed field, with
+    // why it is one less than the result in the sentence.
+    expect(screen.getByText("body.occurrence")).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "The sentence above numbers this decision's results from 1; the signed data counts them from 0, so result 3 is occurrence 2 here."
+      )
+    ).toBeInTheDocument();
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Sign in wallet" })
+    );
+    await waitFor(() => expect(signTypedDataAsync).toHaveBeenCalledTimes(1));
+    expect(signTypedDataAsync).toHaveBeenCalledWith(
+      expect.objectContaining({ primaryType: "SettlementRequest" })
+    );
+  });
+
+  it("says when a settle counts a single entry", async () => {
+    render(
+      <BrowserWalletRequestPanel
+        hash={await fragmentFor("settlement-request-one-entry")}
+      />
+    );
+    expect(
+      await screen.findByText(
+        "Settle result 1 of decision 0xd3d3…d3d3, counting up to one entry."
+      )
+    ).toBeInTheDocument();
+  });
+
+  it("refuses a settle signed by a session key and says nothing was signed", async () => {
+    render(
+      <BrowserWalletRequestPanel
+        hash={await fragmentFor("settlement-request-session-key")}
+      />
+    );
+    expect(
+      await screen.findByText(
+        "This page will not ask your wallet to sign this settle: a settle must be signed by the wallet itself, not by a session key or any other key. Nothing was signed."
+      )
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/different wallet/)).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Sign in wallet" })
+    ).not.toBeInTheDocument();
+    expect(signTypedDataAsync).not.toHaveBeenCalled();
+  });
+
+  it("refuses a settle on another nonce lane and says nothing was signed", async () => {
+    render(
+      <BrowserWalletRequestPanel
+        hash={await fragmentFor("settlement-request-lane-5")}
+      />
+    );
+    // Worded as a settle, with a next step; no website link.
+    expect(
+      await screen.findByText(
+        "This page will not ask your wallet to sign this settle: its details (such as the decision, the entries to count, who signs and pays, or the fee) are outside what 6529 Desktop allows for a settle. Nothing was signed. Go back to 6529 Desktop and start the settle again."
+      )
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText(/it is not a 6529 Network change/)
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: /^Continue on / })
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Tell 6529 Desktop and close" })
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Sign in wallet" })
+    ).not.toBeInTheDocument();
+    expect(signTypedDataAsync).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    "settlement-request-for-identity",
+    "settlement-request-zero-decision",
+    "settlement-request-no-entries",
+    "settlement-request-money-lane-0",
+    "settlement-request-fee-above-cap",
+  ])("words the %s refusal as a settle", async (name) => {
+    render(<BrowserWalletRequestPanel hash={await fragmentFor(name)} />);
+    expect(
+      await screen.findByText(
+        /^This page will not ask your wallet to sign this settle: its details/
+      )
+    ).toBeInTheDocument();
+  });
+
+  it("keeps the general wording for another change the rules refuse", async () => {
+    render(<BrowserWalletRequestPanel hash={await fragmentFor("tip")} />);
+    expect(
+      await screen.findByText(
+        /it is not a 6529 Network change that 6529 Desktop sends from here/
+      )
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: /^Continue on / })
+    ).toBeInTheDocument();
+  });
+
+  it("reserves three name lines for a vote", async () => {
+    render(<BrowserWalletRequestPanel hash={await fragmentFor("vote-set")} />);
+    const heading = await screen.findByText(
+      "From 6529 Network data, not part of what you sign:"
+    );
+    expect(heading.parentElement).toHaveClass("tw-min-h-[7.5rem]");
+  });
+
   it("keeps the names box's place and shows no names when lookups fail", async () => {
     setTestPublicEnv({
       NEXT_PUBLIC_CHAIN_NETWORK_ID: NETWORK_VECTOR_ID,
@@ -439,12 +608,19 @@ describe("BrowserWalletRequestPanel: 6529 Network", () => {
     expect(
       await screen.findByText(/couldn't check which token the 6529 Network/)
     ).toBeInTheDocument();
+    // Nothing to sign: no Sign button, and Continue is a secondary action
+    // beside Decline.
     expect(
-      screen.getByRole("button", { name: "Sign in wallet" })
-    ).toBeDisabled();
+      screen.queryByRole("button", { name: "Sign in wallet" })
+    ).not.toBeInTheDocument();
+    const continueLink = screen.getByRole("link", { name: /^Continue on / });
+    expect(continueLink).toHaveClass("tw-bg-transparent");
+    expect(continueLink).not.toHaveClass("tw-bg-white");
+    // Not a settle: no "start the settle again" line.
     expect(
-      screen.getByRole("link", { name: /^Continue on / })
-    ).toBeInTheDocument();
+      screen.queryByText(/start the settle again/)
+    ).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Decline" })).toBeInTheDocument();
     failOps = false;
     await userEvent.click(screen.getByRole("button", { name: "Check again" }));
     await waitFor(() =>
@@ -500,8 +676,8 @@ describe("BrowserWalletRequestPanel: 6529 Network", () => {
       await screen.findByText(/couldn't check which token the 6529 Network/)
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: "Sign in wallet" })
-    ).toBeDisabled();
+      screen.queryByRole("button", { name: "Sign in wallet" })
+    ).not.toBeInTheDocument();
   });
 
   it("keeps an identity-details document signable when the check fails", async () => {
@@ -578,11 +754,100 @@ describe("BrowserWalletRequestPanel: 6529 Network", () => {
       await screen.findByText(/charges fees in a token other than \$fake6529/)
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: "Sign in wallet" })
-    ).toBeDisabled();
+      screen.queryByRole("button", { name: "Sign in wallet" })
+    ).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /^Continue on / })).toHaveClass(
+      "tw-bg-transparent"
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Decline" }));
+    await waitFor(() => expect(assign).toHaveBeenCalledTimes(1));
+    const data = new URL(assign.mock.calls[0]?.[0] as string).searchParams.get(
+      "data"
+    );
+    expect(JSON.parse(data ?? "{}")).toMatchObject({
+      ok: false,
+      code: "refused",
+    });
+  });
+
+  it("offers a settle no website link when the fee token can't be checked", async () => {
+    let failOps = true;
+    globalThis.fetch = jest.fn(async (input: RequestInfo | URL) => {
+      const path = new URL(String(input), "http://localhost").pathname;
+      if (path === "/v1/ops") {
+        return failOps
+          ? { ok: false, json: async () => ({}) }
+          : { ok: true, json: async () => FEE_TOKEN_ANSWER };
+      }
+      return { ok: true, json: async () => ({ signer: shell.address }) };
+    }) as unknown as typeof fetch;
+    render(
+      <BrowserWalletRequestPanel
+        hash={await fragmentFor("settlement-request")}
+      />
+    );
     expect(
-      screen.getByRole("link", { name: /^Continue on / })
+      await screen.findByText(/couldn't check which token the 6529 Network/)
     ).toBeInTheDocument();
+    // The website has no settle flow yet to continue in: check again, start
+    // the settle again in 6529 Desktop, or decline.
+    expect(
+      screen.getByText(
+        "Check again, or go back to 6529 Desktop and start the settle again."
+      )
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText("Go back to 6529 Desktop and start the settle again.")
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: /^Continue on / })
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Sign in wallet" })
+    ).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Decline" })).toBeInTheDocument();
+    failOps = false;
+    await userEvent.click(screen.getByRole("button", { name: "Check again" }));
+    await waitFor(() =>
+      expect(
+        screen.getByRole("button", { name: "Sign in wallet" })
+      ).not.toBeDisabled()
+    );
+  });
+
+  it("offers a settle no website link when the network charges another token", async () => {
+    setTestPublicEnv({
+      NEXT_PUBLIC_CHAIN_NETWORK_ID: NETWORK_VECTOR_ID,
+      NEXT_PUBLIC_CHAIN_GATEWAY_URL: "https://gateway.example",
+    });
+    globalThis.fetch = jest.fn(async (input: RequestInfo | URL) => {
+      const path = new URL(String(input), "http://localhost").pathname;
+      const body =
+        path === "/v1/ops"
+          ? { data: { currencyAsset: `0x${"34".repeat(32)}` } }
+          : { signer: shell.address };
+      return { ok: true, json: async () => body };
+    }) as unknown as typeof fetch;
+    render(
+      <BrowserWalletRequestPanel
+        hash={await fragmentFor("settlement-request")}
+      />
+    );
+    expect(
+      await screen.findByText(/charges fees in a token other than \$fake6529/)
+    ).toBeInTheDocument();
+    // No Check again here, so the line doesn't offer one.
+    expect(
+      screen.getByText("Go back to 6529 Desktop and start the settle again.")
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/^Check again, or/)).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Check again" })
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: /^Continue on / })
+    ).not.toBeInTheDocument();
+    // Declining tells 6529 Desktop the settle was refused.
     await userEvent.click(screen.getByRole("button", { name: "Decline" }));
     await waitFor(() => expect(assign).toHaveBeenCalledTimes(1));
     const data = new URL(assign.mock.calls[0]?.[0] as string).searchParams.get(

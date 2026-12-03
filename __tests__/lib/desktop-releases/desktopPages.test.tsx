@@ -241,7 +241,7 @@ describe("the /desktop pages", () => {
     const missing = await fetchDownload(SETUP);
     expect(missing.status).toBe(404);
     expect(await missing.text()).toBe(
-      "No release in the list has a file by that name." + String.fromCharCode(10)
+      "There is no file to download at this address. Find the current release on the 6529 Desktop download page: https://6529.io/desktop" + String.fromCharCode(10)
     );
     expect(mockPresign).not.toHaveBeenCalled();
   });
@@ -472,7 +472,7 @@ describe("the /desktop pages", () => {
       return html.slice(start, html.indexOf(`>${number + 1}. `, start));
     };
     const scope =
-      "This applies to a profile that signed in with a browser wallet, in every version so far. The app shows its version in its title bar.";
+      "This applies if you signed in with a browser wallet, in every version so far. The app shows its version in its title bar.";
 
     const actions = entry(3);
     expect(actions).toContain(">3. Some actions continue in your browser<");
@@ -493,7 +493,8 @@ describe("the /desktop pages", () => {
       "Waves: posting where a wave asks you to sign, and accepting a wave's terms.",
       "Decisions and The Memes: voting and adding entries in decisions, and submitting artwork to The Memes, on waves that have not moved to the 6529 Network.",
       "Messages: turning on signed messages, and letting this computer send and read encrypted messages.",
-      "Your profile site: publishing it.",
+      "Your website: publishing it.",
+      "6529 Provenance, on the Sepolia test network: publishing a release (opening it, adding records and sealing it). If you are one of the signers of its Safe, a shared wallet that several people approve together, you also approve changes to its record lists this way.",
     ]);
     expect(actions).toContain(
       "Market trades still continue in your browser, and so do the changes in entry 4."
@@ -506,7 +507,7 @@ describe("the /desktop pages", () => {
     // The applicability line is stated once, in entry 3.
     expect(network).not.toContain(scope);
     expect(network).toContain(
-      "Like entry 3, this applies to a profile that signed in with a browser wallet."
+      "Like entry 3, this applies if you signed in with a browser wallet."
     );
     expect(network).toContain(
       "On waves that have moved to the 6529 Network, votes, poll answers and entries don't work in the app yet, and neither does editing your identity on the 6529 Network."
@@ -521,6 +522,8 @@ describe("the /desktop pages", () => {
       expect(text).not.toMatch(
         /signatures|signed drops|set list|typed data|contracts/i
       );
+      // Copy speaks to "you", never to a "profile".
+      expect(text).not.toMatch(/\bprofile\b/i);
     }
     // The lists take the paragraphs' size, not the body's smaller size on
     // narrow screens (globals.css).
