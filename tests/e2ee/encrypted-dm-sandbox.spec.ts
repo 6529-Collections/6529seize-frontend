@@ -855,6 +855,18 @@ test.describe("Encrypted DMs @medium @local-only @e2ee", () => {
         () => document.documentElement.scrollWidth <= innerWidth
       )
     ).toBe(true);
+
+    const inboxExitFrames = sampleNativeNavigation(
+      alice.page,
+      "/messages",
+      false
+    );
+    const releaseInboxBack = await dragEncryptedMessage(alice.page, body, 240);
+    await releaseInboxBack();
+    expectNativeNavigation(await inboxExitFrames);
+    await expect(alice.page).toHaveURL(/\/messages$/u);
+    await expect(nativeRow).toBeVisible();
+
     const scan = await e2eeSandboxControls.plaintextScan(baseURL, [
       outgoing,
       incoming,
