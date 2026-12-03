@@ -543,7 +543,7 @@ describe("the /desktop pages", () => {
 
     const network = entry(4);
     expect(network).toContain(
-      ">4. Changes on the 6529 Network continue in your browser<"
+      ">4. Some changes on the 6529 Network continue in your browser<"
     );
     // The applicability line is stated once, in entry 3.
     expect(network).not.toContain(scope);
@@ -551,12 +551,48 @@ describe("the /desktop pages", () => {
       "Like entry 3, this applies if you signed in with a browser wallet."
     );
     expect(network).toContain(
-      "On waves that have moved to the 6529 Network, votes, poll answers and entries don't work in the app yet, and neither does editing your identity on the 6529 Network."
+      "Up to 0.1.0-rc.4, votes, poll answers and entries on waves that have moved to the 6529 Network don't work in the app, and neither does editing your identity on the 6529 Network."
     );
     expect(network).toMatch(
-      /From 0\.1\.0-rc\.4, the app shows <strong[^>]*>Continue in your browser<\/strong> for them; up to 0\.1\.0-rc\.3, they also continue in your browser\./
+      /0\.1\.0-rc\.4 shows <strong[^>]*>Continue in your browser<\/strong> for them; up to 0\.1\.0-rc\.3, they also continue in your browser\./
     );
-    expect(network).toContain("A later version adds this to the app.");
+    expect(network).toContain(
+      "From 0.1.0-rc.5, you start these in the app and approve them in your browser wallet:"
+    );
+    // The rc.5 changes are a list, one plain group per item.
+    const networkItems = [...network.matchAll(/<li[^>]*>(.*?)<\/li>/g)].map(
+      (match) => match[1]
+    );
+    expect(networkItems).toEqual([
+      "Your identity: creating it, claiming or changing its handle, and saving its details.",
+      "Ratings: giving REP and NIC to an identity, and REP to a wave.",
+      "Waves that have moved to the 6529 Network: voting, answering polls, and adding or withdrawing entries.",
+      "Chain actions on this device: turning them on and off.",
+      "Network fees: asking 6529 for a small amount of $fake6529 to pay them.",
+    ]);
+    expect(network).toContain(
+      "Editing an entry on a wave that has moved still continues in your browser. The next release adds it to the app."
+    );
+    expect(network).toContain(
+      "Other changes on the 6529 Network also continue in your browser, such as moving $fake6529, adding a wallet to your identity, delegations and wave settings."
+    );
+    expect(network).not.toContain("A later version adds this to the app.");
+
+    // The connect crash: the versions it affects, the plain sentence, and
+    // nothing more (no workaround is offered).
+    const crash = entry(5);
+    expect(crash).toContain(
+      ">5. Connecting a wallet can crash the browser signing page<"
+    );
+    expect(crash).not.toContain(scope);
+    const crashParagraphs = [...crash.matchAll(/<p[^>]*>(.*?)<\/p>/g)].map(
+      (match) => match[1]
+    );
+    expect(crashParagraphs).toEqual([
+      "Like entry 3, this applies if you signed in with a browser wallet, and only to 0.1.0-rc.4 and 0.1.0-rc.5.",
+      "Connecting a wallet on a transaction or Safe transaction request on the browser signing page can crash that page. Message and typed-data requests aren't affected. A fix is coming in the next release.",
+    ]);
+    expect(crash).not.toMatch(/\bprofile\b/i);
 
     // Actions in plain words, not the request types behind them.
     for (const text of [actions, network]) {
@@ -573,7 +609,7 @@ describe("the /desktop pages", () => {
     const headings = [...html.matchAll(/<h3[^>]*>(?:<[^>]+>)*\s*(\d+)\./g)].map(
       (match) => Number(match[1])
     );
-    expect(headings).toEqual([1, 2, 3, 4, 5, 6, 7]);
+    expect(headings).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
   });
 
   it("list every release under its own anchor, with downloads for the newest only", async () => {
