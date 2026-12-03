@@ -17264,25 +17264,33 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
     }
   });
 
-  for (const surface of [
-    "web",
-    "capacitor-ios-sim",
-    "capacitor-android-sim",
+  for (const { surface, superseded } of [
+    { surface: "web", superseded: false },
+    { surface: "capacitor-ios-sim", superseded: false },
+    { surface: "capacitor-android-sim", superseded: false },
+    { surface: "capacitor-ios-sim", superseded: true },
   ] as const) {
-    test(`selects Main Stage Leaderboard on the first input while its route loads (${surface})`, async ({
+    const name = superseded
+      ? "selects FAQ during the first Main Stage Leaderboard navigation"
+      : `selects Main Stage Leaderboard on the first input (${surface})`;
+    test(name, async ({
       page,
       baseURL,
     }, testInfo) => {
-      const app = surface !== "web";
       const phone = testInfo.project.name === "web-mobile-chromium";
-      test.skip(app && !phone, "Capacitor simulation uses the mobile project.");
+      const app = surface !== "web" && (!superseded || phone);
+      // FAQ exercises the wide Capacitor tabs at 900px in the touch project.
+      test.skip(app && !phone, "Native input is covered in the mobile project."); // NOSONAR -- the desktop project duplicates this case without touch.
       test.setTimeout(120_000);
+      await page.emulateMedia({ reducedMotion: "reduce" });
       if (app) await installSurfaceSimulation(page.context(), surface, baseURL);
-      if (phone)
+      if (phone || app) {
+        const phoneWidth = surface === "capacitor-ios-sim" ? 360 : 390;
         await page.setViewportSize({
-          width: surface === "capacitor-ios-sim" ? 360 : 390,
+          width: phone && !superseded ? phoneWidth : 900,
           height: 844,
         });
+      }
       const sandbox = await installCompetitionApi(
         page,
         false,
@@ -17307,11 +17315,19 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
       });
 
       try {
-        await page.goto(chatPath);
+        const defaultDecision = page.waitForResponse(
+          (response) =>
+            response.url().endsWith(`/waves/${MEMES_WAVE}/default-competition`) &&
+            response.ok()
+        );
+        await page.goto(chatPath, { waitUntil: "domcontentloaded" });
+        await (await defaultDecision).finished();
         await dismissNextDevTools(page);
         await expect(selectedWaveSection(page, "Chat", app)).toBeVisible();
+        if (superseded)
+          await expect(waveSectionButton(page, "FAQ", app)).toBeVisible();
         const tab = waveSectionButton(page, "Leaderboard", app);
-        if (phone) await tab.tap();
+        if (app || phone) await tab.tap();
         else await tab.click();
         await expect(
           selectedWaveSection(page, "Leaderboard", app)
@@ -17320,24 +17336,40 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
         await expect(
           page.getByText("Loading section…", { exact: true })
         ).toBeAttached();
-        await expect(page.locator("[data-competition-loading]")).toBeVisible();
+        const waveContent = page.getByTestId("wave-content");
+        const loading = waveContent.getByText("Loading decision…", {
+          exact: true,
+        });
+        await expect(loading).toBeVisible();
         await expect(page).toHaveURL(chatPath);
         await expect(
-          page.getByRole("region", { name: "Wave chat file upload area" })
+          waveContent.getByRole("region", {
+            name: "Wave chat file upload area",
+          })
         ).toBeHidden();
 
-        navigation.resolve();
-        await expect(page).toHaveURL(`${decisionPath}?tab=leaderboard`, {
-          timeout: 45_000,
-        });
-        await expect(tab).not.toHaveAttribute("aria-busy", "true");
-        await expect(
-          selectedWaveSection(page, "Leaderboard", app)
-        ).toBeVisible();
-        await selectWaveSection(page, "Winners", app);
-        await expect(page).toHaveURL(`${decisionPath}?tab=decisions`);
-        await selectWaveSection(page, "Votes", app);
-        await expect(page).toHaveURL(`${decisionPath}?tab=votes`);
+        if (superseded) {
+          await selectWaveSection(page, "FAQ", app);
+          await expect(selectedWaveSection(page, "FAQ", app)).toBeVisible();
+          await expect(loading).toBeHidden();
+          navigation.resolve();
+          await expect(page).toHaveURL(
+            app ? chatPath : `/waves/${MEMES_WAVE}?tab=faq`
+          );
+        } else {
+          navigation.resolve();
+          await expect(page).toHaveURL(`${decisionPath}?tab=leaderboard`, {
+            timeout: 45_000,
+          });
+          await expect(tab).not.toHaveAttribute("aria-busy", "true");
+          await expect(
+            selectedWaveSection(page, "Leaderboard", app)
+          ).toBeVisible();
+          await selectWaveSection(page, "Winners", app);
+          await expect(page).toHaveURL(`${decisionPath}?tab=decisions`);
+          await selectWaveSection(page, "Votes", app);
+          await expect(page).toHaveURL(`${decisionPath}?tab=votes`);
+        }
         expect(sandbox.requests).toEqual([]);
       } finally {
         navigation.resolve();
@@ -22260,8 +22292,14 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
       await page.setViewportSize({ width, height: 900 });
       await expect(async () => {
         const [smallCard, largeCard, smallVote, largeVote] = await Promise.all([
-          small.locator(":scope > div").first().boundingBox(),
-          large.locator(":scope > div").first().boundingBox(),
+          small.evaluate((entry) => {
+            const { y, height } = entry.firstElementChild!.getBoundingClientRect();
+            return { y, height };
+          }),
+          large.evaluate((entry) => {
+            const { y, height } = entry.firstElementChild!.getBoundingClientRect();
+            return { y, height };
+          }),
           small.getByRole("button", { name: "Vote", exact: true }).boundingBox(),
           large.getByRole("button", { name: "Vote", exact: true }).boundingBox(),
         ]);

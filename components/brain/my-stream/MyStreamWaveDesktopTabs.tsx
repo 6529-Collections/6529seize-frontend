@@ -549,9 +549,9 @@ const MyStreamWaveDesktopTabs: React.FC<MyStreamWaveDesktopTabsProps> = ({
     [curationOptions, leadingOptions, trailingOptions]
   );
 
-  let activeKey: string = pendingCompetitionTab ?? activeTab;
-  if (activeCurationId && pendingCompetitionTab === undefined)
-    activeKey = getCurationTabKey(activeCurationId);
+  const activeKey =
+    pendingCompetitionTab ??
+    (activeCurationId ? getCurationTabKey(activeCurationId) : activeTab);
   const selectStandardTab = (key: string) => {
     onSelectCuration(null);
 

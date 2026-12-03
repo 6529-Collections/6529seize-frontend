@@ -48,7 +48,7 @@ export function CompetitionState({
 
 export function CompetitionLoading() {
   return (
-    <div data-competition-loading="" className="tw-p-4">
+    <div className="tw-p-4">
       <CompetitionState padded={false} />
       <div
         aria-hidden="true"

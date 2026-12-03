@@ -21,9 +21,10 @@ import {
   rememberHistoryWaveTab,
   useWaveTabPreference,
 } from "@/hooks/useWaveTabPreference";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { usePhoneNavigationScreen } from "@/contexts/PhoneNavigationScreenContext";
 import { useWaveTabNavigation } from "@/hooks/useWaveTabNavigation";
+import { replaceWaveHistoryEntry } from "@/helpers/waves/wave-tab-shell";
 import {
   getCompetitionRoute,
   getCompetitionsRoute,
@@ -84,6 +85,7 @@ interface ContentTabContextType {
     tab: MyStreamWaveTab,
     showPending: boolean
   ) => void;
+  cancelPendingCompetitionTab?: () => void;
   setActiveContentTab: SetActiveContentTab;
   availableTabs: MyStreamWaveTab[];
   updateAvailableTabs: (params: WaveTabParams | null) => void;
@@ -183,7 +185,6 @@ export const ContentTabProvider: React.FC<{
   const retainedScreen = usePhoneNavigationScreen();
   const pathname = retainedScreen?.pathname ?? currentPathname;
   const navigateTab = useWaveTabNavigation();
-  const router = useRouter();
   const currentSearch = useSearchParams();
   const search = retainedScreen?.searchParams ?? currentSearch;
   const { flat, nativeCompetition } = useCompetitionNavigation();
@@ -216,14 +217,11 @@ export const ContentTabProvider: React.FC<{
     if (pendingCompetitionTab === undefined) return;
     startTransition(() => {
       setOptimisticTab(null);
-      // Dispatch a navigation to supersede the pending push even while its
-      // source URL is still current.
-      const location = globalThis.location;
-      router.replace(location.pathname + location.search + location.hash, {
-        scroll: false,
-      });
+      // Restore the current route to supersede the pending push without a
+      // second server navigation or an extra history entry.
+      replaceWaveHistoryEntry(globalThis.location.href);
     });
-  }, [pendingCompetitionTab, router, setOptimisticTab]);
+  }, [pendingCompetitionTab, setOptimisticTab]);
   const {
     tabs: rememberedTabs,
     tabsRef: tabsByWaveIdRef,
@@ -613,8 +611,8 @@ export const ContentTabProvider: React.FC<{
           : null;
         rememberTab(waveId, tab, competitionId);
       }
-      if (tab === MyStreamWaveTab.CHAT) cancelPendingCompetitionTab();
       if (navigateToTab(tab, waveId)) return;
+      cancelPendingCompetitionTab();
       setActiveTabInternal(tab, true);
       if (options?.persist !== false) rememberHistoryWaveTab(waveId, tab);
       if (options?.persist === false) {
@@ -713,6 +711,7 @@ export const ContentTabProvider: React.FC<{
       activeContentTab,
       pendingCompetitionTab,
       navigateToCompetitionTab,
+      cancelPendingCompetitionTab,
       setActiveContentTab,
       availableTabs: visibleTabs,
       updateAvailableTabs,
@@ -721,6 +720,7 @@ export const ContentTabProvider: React.FC<{
       activeContentTab,
       pendingCompetitionTab,
       navigateToCompetitionTab,
+      cancelPendingCompetitionTab,
       setActiveContentTab,
       visibleTabs,
       updateAvailableTabs,

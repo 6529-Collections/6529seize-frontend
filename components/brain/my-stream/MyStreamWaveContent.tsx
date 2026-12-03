@@ -74,16 +74,12 @@ import type {
   ChatSubmitDropState,
 } from "./chatSubmitDrop.types";
 import { getChatSubmitDropLabels } from "./chatSubmitDrop.types";
-import {
-  getCompetitionRoute,
-  isCompetitionPathname,
-} from "@/helpers/competition.helpers";
+import { isCompetitionPathname } from "@/helpers/competition.helpers";
+import { useMainStageTabPrefetch } from "@/hooks/competitions/useMainStageTabPrefetch";
 import { useDefaultCompetitionNavigation } from "@/hooks/competitions/useDefaultCompetitionNavigation";
 import { useCompetitionEvents } from "@/hooks/competitions/useCompetitionEvents";
 import { DefaultCompetitionState } from "@/components/competitions/DefaultCompetitionState";
 import { CompetitionLoading } from "@/components/competitions/CompetitionState";
-import { ApiCompetitionCapability } from "@/generated/models/ApiCompetitionCapability";
-import { presentationCompetition } from "@/helpers/competition-presentation.helpers";
 import { waveCompetitionTabs } from "@/helpers/default-competition.helpers";
 import { useCompetitionNavigation } from "@/contexts/CompetitionNavigationContext";
 import {
@@ -146,20 +142,10 @@ const MyStreamWaveContent: React.FC<MyStreamWaveProps> = ({
     useMyStreamWaveQuery();
   const submissionTarget = useCompetitionSubmissionWave(wave, !competitionOnly);
   const submissionWave = submissionTarget.wave ?? wave;
-  const selectedCompetition = presentationCompetition(submissionWave);
-  const mainStageId = selectedCompetition?.capabilities.includes(
-    ApiCompetitionCapability.MainStage
-  )
-    ? selectedCompetition.id
-    : undefined;
-  const showingCompetition = isCompetitionPathname(pathname);
-  useEffect(() => {
-    if (!mainStageId || showingCompetition || competitionOnly) return;
-    const route = getCompetitionRoute(waveId, mainStageId);
-    for (const tab of ["leaderboard", "decisions", "votes"]) {
-      router.prefetch(`${route}?tab=${tab}`);
-    }
-  }, [competitionOnly, mainStageId, router, showingCompetition, waveId]);
+  useMainStageTabPrefetch(
+    submissionWave,
+    !competitionOnly && !isCompetitionPathname(pathname)
+  );
   const metadataWaveId = wave?.id;
   useWaveContentTabRegistration(wave, competitionOnly);
   const defaultNavigation = useDefaultCompetitionNavigation(
