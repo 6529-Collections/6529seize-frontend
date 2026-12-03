@@ -702,6 +702,9 @@ test("set planning is the default and navigation opens observed listings", async
   await expect(
     page.getByRole("form", { name: "Complete a full set", exact: true })
   ).toBeVisible();
+  await expect(
+    page.getByRole("tablist", { name: "Build toward", exact: true })
+  ).toHaveCSS("height", "32px");
   const fullSet = page.getByRole("tab", { name: "Full set", exact: true });
   const season = page.getByRole("tab", { name: "Season", exact: true });
   await fullSet.focus();

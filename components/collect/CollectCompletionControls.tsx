@@ -28,20 +28,18 @@ export default function CollectCompletionControls({
       <legend className="tw-mb-2 tw-p-0 tw-text-xs tw-font-semibold tw-text-iron-300">
         {t(locale, "collect.goal.buildToward")}
       </legend>
-      <div className="[&_button[role=tab]]:tw-min-h-11">
-        <CommonTabs
-          variant="filter"
-          filterLabel={t(locale, "collect.goal.buildToward")}
-          items={MEMES_GOALS.map((item) => ({
-            key: item,
-            value: item,
-            label: t(locale, `collect.goal.option.${item}`),
-          }))}
-          activeItem={intent}
-          setSelected={onIntentChange}
-          disabled={disabled}
-        />
-      </div>
+      <CommonTabs
+        variant="filter"
+        filterLabel={t(locale, "collect.goal.buildToward")}
+        items={MEMES_GOALS.map((item) => ({
+          key: item,
+          value: item,
+          label: t(locale, `collect.goal.option.${item}`),
+        }))}
+        activeItem={intent}
+        setSelected={onIntentChange}
+        disabled={disabled}
+      />
     </fieldset>
   );
 }
