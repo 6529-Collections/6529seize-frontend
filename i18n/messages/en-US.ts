@@ -4574,16 +4574,28 @@ export const EN_US_ROOT_MESSAGES = {
     "Receive a JWT bearer token, which you can include in headers of subsequent requests.",
   "tools.api.signedChatDrop.title": "Post a signed chat drop",
   "tools.api.signedChatDrop.summary":
-    "Sign every drop you send to 6529.io. This Node.js example signs in as your bot, registers a device key, posts a signed chat drop, and verifies its stored signature.",
+    "Sign every drop you send to 6529.io. Use a bot wallet whose profile can post in the target wave.",
+  "tools.api.signedChatDrop.signIn":
+    "Sign in as the bot wallet to get a bearer token. {auth}",
+  "tools.api.signedChatDrop.walletAuth": "See wallet sign-in steps",
+  "tools.api.signedChatDrop.register":
+    "Generate an Ed25519 key pair. Have the wallet sign a grant authorizing that key to post, then register it with {grant}. Reuse the key and grant ID until the grant expires.",
+  "tools.api.signedChatDrop.post":
+    "Build a {body} drop and sign its event ID with the device key. Send the body and {signature} to {drops}.",
+  "tools.api.signedChatDrop.verify":
+    "Use the returned drop ID to fetch the proof with {events}. Verify the stored signature with the device public key.",
+  "tools.api.signedChatDrop.reference": "Request fields and signing format",
+  "tools.api.signedChatDrop.nodeExample": "Node.js example",
+  "tools.api.signedChatDrop.download": "Download signed-chat-drop.mjs",
   "tools.api.signedChatDrop.setup":
-    "Use Node.js 22 or later. Run {install} and save the example as {filename}.",
+    "{download} and run {install} in the same folder. Use Node.js 22 or later.",
+  "tools.api.signedChatDrop.settings":
+    "Create a {file} file next to the script. Fill in your bot’s wallet key and the ID of a wave its profile can post in.",
   "tools.api.signedChatDrop.run":
-    "Set {key} from your secret store, {wave} to a wave the wallet’s profile can post in, and {message} to the message to send. Run {run}.",
-  "tools.api.signedChatDrop.reuse":
-    "For a long-running bot, keep the device key and grant securely and use a distinct sequence number for each write with that key.",
+    "Run {run}. The script prints the drop ID once it verifies the signature.",
   "tools.api.media.signedDrop":
-    "Add {entry} to {media} before signing with the {example}.",
-  "tools.api.media.signedDropLink": "signed chat drop example",
+    "Add {entry} to {media} before signing the drop. Follow the {example}.",
+  "tools.api.media.signedDropLink": "signed chat drop guide",
   "home.boostedDrop.anonymousAuthor": "Anonymous",
   "home.boostedDrop.badge": "Boosted drop",
   "home.boostedDrop.boost": "Boost",
