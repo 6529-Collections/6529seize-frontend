@@ -1000,6 +1000,7 @@ test("collecting tools stay pinned while scrolling each phone view", async ({
 
   for (const width of [360, 390]) {
     await page.setViewportSize({ width, height: 420 });
+    await page.evaluate(() => window.scrollTo(0, 0));
     for (const name of ["Complete a set", "Lowest listings", "TDH"]) {
       const mode = navigation.getByRole("button", { name, exact: true });
       await mode.click();

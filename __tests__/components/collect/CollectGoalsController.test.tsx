@@ -1,5 +1,6 @@
 import CollectGoalsController from "@/components/collect/CollectGoalsController";
 import type CollectGoalForm from "@/components/collect/CollectGoalForm";
+import type CollectRecipientPicker from "@/components/collect/CollectRecipientPicker";
 import type { ComponentProps } from "react";
 import type { ApiCollectCatalog } from "@/generated/models/ApiCollectCatalog";
 import type { ApiCollectPlan } from "@/generated/models/ApiCollectPlan";
@@ -18,6 +19,7 @@ import {
 const mockCreate = jest.fn();
 const mockAdvance = jest.fn();
 const mockOwnership = jest.fn();
+const mockRecipientPicker = jest.fn();
 jest.mock("@/hooks/useBrowserLocale", () => ({
   useBrowserLocale: () => "en-US",
 }));
@@ -39,18 +41,18 @@ jest.mock("@/components/collect/CollectGoalForm", () => ({
 }));
 jest.mock("@/components/collect/CollectRecipientPicker", () => ({
   __esModule: true,
-  default: ({
-    value,
-    onChange,
-  }: {
-    value: string;
-    onChange: (value: string) => void;
-  }) => (
-    <label>
-      Delivery address
-      <input value={value} onChange={(event) => onChange(event.target.value)} />
-    </label>
-  ),
+  default: (props: ComponentProps<typeof CollectRecipientPicker>) => {
+    mockRecipientPicker(props);
+    return (
+      <label>
+        Delivery address
+        <input
+          value={props.value}
+          onChange={(event) => props.onChange(event.target.value)}
+        />
+      </label>
+    );
+  },
 }));
 const address = "0x1111111111111111111111111111111111111111";
 const connectedWallet = "0x2222222222222222222222222222222222222222";
@@ -145,9 +147,17 @@ it("omits a blank analysis cap instead of converting it to a spending limit", as
   await waitFor(() => expect(mockCreate).toHaveBeenCalled());
   expect(mockCreate.mock.calls[0][0].options).toEqual({ recipient: address });
 });
-it("sends a profile goal and separate recipient, then advances the catalog scan to a ready plan", async () => {
+it("uses the connected wallet as the picker default and plan recipient", async () => {
   const onPlan = jest.fn();
   mount(onPlan, "1.25", connectedWallet);
+  fireEvent.click(screen.getByRole("button", { name: "Change" }));
+  expect(mockRecipientPicker).toHaveBeenLastCalledWith(
+    expect.objectContaining({
+      payingWallet: connectedWallet,
+      value: connectedWallet,
+    })
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Done" }));
   fireEvent.click(screen.getByRole("button", { name: "Preview plan" }));
   await waitFor(() =>
     expect(mockCreate).toHaveBeenCalledWith({

@@ -224,6 +224,7 @@ export default function CollectGoalsController({
           <CollectDeliveryControl
             mobileSheet
             profile={profile}
+            {...(payingWallet ? { payingWallet } : {})}
             value={recipient}
             disabled={creating}
             invalid={recipientError}
