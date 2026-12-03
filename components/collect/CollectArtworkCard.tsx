@@ -159,7 +159,7 @@ export default function CollectArtworkCard({
               ? artwork.actions.filter(({ action }) => action !== "buy")
               : artwork.actions
           }
-          compactOnPhone
+          listingCard
           title={artwork.title}
           locale={locale}
           onTrade={(action) => onTrade(artwork.id, action)}

@@ -559,6 +559,70 @@ test("listing selection carries across browsing and opens one wallet-gated purch
   expect(mutations).toEqual([]);
 });
 
+test("listing action choices hand off to one review and return focus to the card", async ({
+  page,
+}, info) => {
+  const mutations = await mockCatalog(page);
+  await page.goto("/collect?collection=memes&intent=lowest", {
+    waitUntil: "domcontentloaded",
+  });
+  await waitForCollectClientReady(page);
+  const title = "Catalog artwork 1";
+  const trigger = page.getByRole("button", {
+    name: `More trading actions for ${title}`,
+    exact: true,
+  });
+  const viewport = page.viewportSize()!;
+  const mobile = viewport.width < 1024;
+  const role = mobile ? "button" : "menuitem";
+  const choices = ["Make an offer", "List", "Review offers"];
+  const chooser = mobile
+    ? page.getByRole("dialog", { name: title, exact: true }).filter({
+        has: page.getByRole(role, {
+          name: `Review offers: ${title}`,
+          exact: true,
+        }),
+      })
+    : page.getByRole("menu");
+  const dialogs = page.getByRole("dialog");
+  const review = dialogs.filter({
+    has: page.locator("[data-collect-trade-content]"),
+  });
+
+  for (const width of mobile ? [360, 390] : [viewport.width]) {
+    await page.setViewportSize({ ...viewport, width });
+    await trigger.scrollIntoViewIfNeeded();
+    const scrollBefore = await page.evaluate(() => window.scrollY);
+    for (const name of choices) {
+      await trigger.press("Enter");
+      const choice = chooser.getByRole(role, {
+        name: `${name}: ${title}`,
+        exact: true,
+      });
+      await expect(choice).toBeVisible();
+      await expect(dialogs).toHaveCount(mobile ? 1 : 0);
+      if (mobile && name === choices[0]) {
+        await page.screenshot({
+          path: info.outputPath(`collect-artwork-actions-${width}.png`),
+          animations: "disabled",
+        });
+      }
+
+      await choice.click();
+      await expect(review.locator("[data-collect-trade-content]")).toBeVisible();
+      await expect(chooser).toHaveCount(0);
+      await expect(dialogs).toHaveCount(1);
+      await review.getByRole("button", { name: "Close", exact: true }).click();
+      await expect(dialogs).toHaveCount(0);
+      await expect(trigger).toBeFocused();
+      await expect
+        .poll(() => page.evaluate(() => window.scrollY))
+        .toBe(scrollBefore);
+    }
+  }
+  expect(mutations).toEqual([]);
+});
+
 test("group offer prices remain per NFT and survive a return to browsing", async ({
   page,
 }, info) => {

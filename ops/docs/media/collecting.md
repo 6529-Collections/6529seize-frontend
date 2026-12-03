@@ -265,6 +265,9 @@ includes. Cards in Lowest listings and TDH use compact ETH prices with up to fou
 decimal places, rounded upward. Positive amounts below 0.0001 ETH show
 **<0.0001 ETH**. Expand a shortened price to read **Exact amounts**; the listing
 price and purchase quantity remain unchanged.
+On mobile layouts, the three-dot menu on a listing card opens an action sheet
+named for the artwork. Choose **Make an offer**, **List**, or **Review offers**
+to open the corresponding review. Closing the review returns you to the card.
 Open an artwork for its card page, or select **Add** to add it to
 your purchase selection. The control becomes **Selected** with a checkmark;
 select it again to remove that NFT. The selection stays available while switching between Lowest
