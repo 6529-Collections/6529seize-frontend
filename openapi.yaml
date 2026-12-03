@@ -30235,8 +30235,7 @@ components:
           type: string
           nullable: true
           description: Always null. The relay keeps the signature private.
-          enum:
-            - null
+          example: null
     ApiChainRelaySignedSubmitRequest:
       type: object
       additionalProperties: false
@@ -30252,6 +30251,10 @@ components:
           maxLength: 294914
           description: Fully signed envelope (up to 144 KiB before hex encoding)
     ApiChainRelaySubmitRequest:
+      description: >-
+        Supply exactly one envelope format with tx_id. Use signed for a
+        complete envelope, or unsigned and signatures for a detached
+        signature list.
       oneOf:
         - $ref: "#/components/schemas/ApiChainRelaySignedSubmitRequest"
         - $ref: "#/components/schemas/ApiChainRelayUnsignedSubmitRequest"

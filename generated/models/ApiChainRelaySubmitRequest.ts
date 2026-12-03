@@ -16,6 +16,9 @@ import { ApiChainRelayUnsignedSubmitRequest } from '../models/ApiChainRelayUnsig
 import { HttpFile } from '../http/http';
 
 /**
+* Supply exactly one envelope format with tx_id. Use signed for a complete envelope, or unsigned and signatures for a detached signature list.
+*/
+/**
  * @type ApiChainRelaySubmitRequest
  * Type
  * @export
@@ -24,6 +27,7 @@ export type ApiChainRelaySubmitRequest = ApiChainRelaySignedSubmitRequest | ApiC
 
 /**
 * @type ApiChainRelaySubmitRequestClass
+    * Supply exactly one envelope format with tx_id. Use signed for a complete envelope, or unsigned and signatures for a detached signature list.
 * @export
 */
 export class ApiChainRelaySubmitRequestClass {

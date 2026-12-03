@@ -1293,7 +1293,7 @@ import { ApiChainRelayPendingOperation , ApiChainRelayPendingOperationOpTypeEnum
 import { ApiChainRelayPendingRequest } from '../models/ApiChainRelayPendingRequest';
 import { ApiChainRelayPendingRequestOpTypeClass } from '../models/ApiChainRelayPendingRequestOpType';
 import { ApiChainRelayPendingResult , ApiChainRelayPendingResultOutcomeEnum          } from '../models/ApiChainRelayPendingResult';
-import { ApiChainRelayPendingSigner, ApiChainRelayPendingSignerRoleEnum  , ApiChainRelayPendingSignerKeyTypeEnum    , ApiChainRelayPendingSignerSigEnum   } from '../models/ApiChainRelayPendingSigner';
+import { ApiChainRelayPendingSigner, ApiChainRelayPendingSignerRoleEnum  , ApiChainRelayPendingSignerKeyTypeEnum      } from '../models/ApiChainRelayPendingSigner';
 import { ApiChainRelaySignedSubmitRequest } from '../models/ApiChainRelaySignedSubmitRequest';
 import { ApiChainRelaySubmitRequestClass } from '../models/ApiChainRelaySubmitRequest';
 import { ApiChainRelaySubmitResult    , ApiChainRelaySubmitResultOutcomeEnum   } from '../models/ApiChainRelaySubmitResult';
@@ -2374,7 +2374,6 @@ let enumsMap: Set<string> = new Set<string>([
     "ApiChainRelayPendingResultOutcomeEnum",
     "ApiChainRelayPendingSignerRoleEnum",
     "ApiChainRelayPendingSignerKeyTypeEnum",
-    "ApiChainRelayPendingSignerSigEnum",
     "ApiChainRelaySubmitResultOutcomeEnum",
     "ApiChainRelaySubmitSignatureKeyTypeEnum",
     "ApiChainRelayTransactionStatusStatusEnum",
