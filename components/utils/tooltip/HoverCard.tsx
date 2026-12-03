@@ -527,7 +527,7 @@ export default function HoverCard({
         onMouseLeave={handleTriggerMouseLeave}
         onFocus={handleTriggerFocus}
         onBlur={handleTriggerBlur}
-        onKeyDown={handleTriggerKeyDown}
+        onKeyDown={disabled ? undefined : handleTriggerKeyDown}
         onClick={handleTriggerClick}
       >
         {children}
