@@ -46,6 +46,7 @@ interface BrainLeftSidebarWaveProps extends SidebarSubwaveRowProps {
   readonly onHover: (waveId: string) => void;
   readonly showPin?: boolean | undefined;
   readonly isDirectMessage?: boolean | undefined;
+  readonly phoneMessageRow?: boolean | undefined;
   readonly onExpandSubwaves?: ((waveId: string) => void) | undefined;
 }
 
@@ -73,7 +74,8 @@ const isModifiedAnchorClick = (event: React.MouseEvent<HTMLAnchorElement>) =>
 
 const getRowPresentationClasses = (
   isChildRow: boolean,
-  isAnnouncement: boolean
+  isAnnouncement: boolean,
+  phoneMessageRow: boolean
 ) => {
   if (isChildRow) {
     return {
@@ -97,7 +99,9 @@ const getRowPresentationClasses = (
       "tw-absolute tw-bottom-[-2px] tw-right-[-2px] tw-flex tw-size-3.5 tw-items-center tw-justify-center tw-rounded-full tw-bg-iron-950 tw-shadow-lg",
     rowVerticalPaddingClasses: isAnnouncement ? "tw-py-1" : "tw-py-2",
     contentGapClasses: "tw-gap-y-1",
-    titleTextClasses: "tw-text-sm [@media(any-hover:none)]:tw-text-[13px]",
+    titleTextClasses: phoneMessageRow
+      ? "tw-text-[15px] tw-font-semibold"
+      : "tw-text-sm [@media(any-hover:none)]:tw-text-[13px]",
     timestampTextClasses: "tw-text-xs [@media(any-hover:none)]:tw-text-[11px]",
   };
 };
@@ -109,6 +113,7 @@ const BrainLeftSidebarWave: React.FC<BrainLeftSidebarWaveProps> = ({
   onHover,
   showPin = true,
   isDirectMessage = false,
+  phoneMessageRow = false,
   depth = 0,
   canExpand = false,
   hasUnreadSubwaves = false,
@@ -235,6 +240,7 @@ const BrainLeftSidebarWave: React.FC<BrainLeftSidebarWaveProps> = ({
     isChildRow,
     isAnnouncement,
     isDirectMessage: isDirectMessage && !canExpand,
+    phoneMessageRow,
     hasSubwaveToggle: onToggleSubwaves !== undefined,
     variant: isApp ? "native" : "app",
   });
@@ -246,7 +252,7 @@ const BrainLeftSidebarWave: React.FC<BrainLeftSidebarWaveProps> = ({
     contentGapClasses,
     titleTextClasses,
     timestampTextClasses,
-  } = getRowPresentationClasses(isChildRow, isAnnouncement);
+  } = getRowPresentationClasses(isChildRow, isAnnouncement, phoneMessageRow);
 
   const { name: nameClasses, weight: weightClass } =
     getSidebarWaveRowTextClasses({
@@ -265,7 +271,7 @@ const BrainLeftSidebarWave: React.FC<BrainLeftSidebarWaveProps> = ({
           onMouseEnter: handleRowMouseEnter,
           onMouseLeave: cancelHoverIntent,
         })}
-        className={`tw-group tw-relative tw-flex tw-items-center ${rowHeightClasses} ${rowGapClasses} ${rowPaddingClasses} ${rowVerticalPaddingClasses} tw-transition-colors tw-duration-200 tw-ease-out ${
+        className={`tw-group tw-relative tw-flex tw-items-center ${rowHeightClasses} ${rowGapClasses} ${rowPaddingClasses} ${phoneMessageRow ? "tw-py-2.5" : rowVerticalPaddingClasses} tw-transition-colors tw-duration-200 tw-ease-out ${
           isActive
             ? "tw-bg-iron-700/50 desktop-hover:hover:tw-bg-iron-700/70"
             : "desktop-hover:hover:tw-bg-iron-900/80"
@@ -372,7 +378,7 @@ const BrainLeftSidebarWave: React.FC<BrainLeftSidebarWaveProps> = ({
                     className={`tw-static tw-block tw-min-w-0 tw-flex-shrink tw-no-underline before:tw-absolute before:tw-inset-0 before:tw-z-[5] before:tw-content-[''] focus-visible:tw-outline-none focus-visible:before:tw-ring-2 focus-visible:before:tw-ring-inset focus-visible:before:tw-ring-primary-400 ${isApp ? "active:before:tw-bg-white/[0.08]" : ""} ${nameClasses}`}
                   >
                     <span
-                      className={`tw-relative tw-z-[6] tw-block tw-truncate ${titleTextClasses} ${weightClass} tw-leading-tight`}
+                      className={`tw-relative tw-z-[6] tw-block tw-truncate ${titleTextClasses} ${phoneMessageRow ? "" : weightClass} tw-leading-tight`}
                     >
                       {formattedWaveName}
                     </span>

@@ -82,4 +82,47 @@ describe("useMediaUpload", () => {
       uploadError(new MediaUploadRefusedError("Size limit message"))
     ).resolves.toBe("Size limit message");
   });
+
+  it("keeps restored uploads when a new file is added and reports only the new upload", async () => {
+    let resolveUpload: (url: string) => void = () => {};
+    jest.mocked(multiPartUpload).mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          resolveUpload = (url) => resolve({ url, mime_type: "image/png" });
+        })
+    );
+    const onUploadingChange = jest.fn();
+    const { result } = renderHook(() =>
+      useMediaUpload(4, {
+        savedUrls: ["https://cdn.example/a.png", "https://cdn.example/b.png"],
+        onUploadingChange,
+      })
+    );
+    expect(result.current.isUploading).toBe(false);
+    expect(result.current.getServerUrls()).toEqual([
+      "https://cdn.example/a.png",
+      "https://cdn.example/b.png",
+    ]);
+
+    let pending: Promise<void> = Promise.resolve();
+    act(() => {
+      pending = result.current.addFiles([
+        new File(["c"], "c.png", { type: "image/png" }),
+      ]);
+    });
+    expect(onUploadingChange).toHaveBeenLastCalledWith(true);
+    expect(result.current.items).toHaveLength(3);
+    expect(result.current.getServerUrls()).toHaveLength(2);
+
+    await act(async () => {
+      resolveUpload("https://cdn.example/c.png");
+      await pending;
+    });
+    expect(onUploadingChange).toHaveBeenLastCalledWith(false);
+    expect(result.current.getServerUrls()).toEqual([
+      "https://cdn.example/a.png",
+      "https://cdn.example/b.png",
+      "https://cdn.example/c.png",
+    ]);
+  });
 });

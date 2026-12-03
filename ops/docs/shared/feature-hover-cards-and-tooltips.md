@@ -58,8 +58,8 @@ reposition to stay visible in the viewport.
   categories, ordered by the size of their net REP total regardless of sign.
   For example, `-1,000` appears before `+100`. Equal-sized totals use case-sensitive
   category-name order.
-- `Top Rep` keeps the signed rating: green for positive values, red for negative
-  values, and neutral gray for zero.
+- `Top Rep` shows the signed rating in rose for negative values and neutral gray
+  for positive values and zero.
 - Wave mention hover cards show wave name, picture, author handle/address,
   drops count, joined count, and last-drop recency.
 - If wave data is partial, the card falls back to mention name, then

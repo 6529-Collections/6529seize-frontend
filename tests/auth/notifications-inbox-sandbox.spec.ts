@@ -16,6 +16,7 @@ import {
 import { installSurfaceSimulation } from "../support/surfaceSimulation";
 import AxeBuilder from "@axe-core/playwright";
 import { ApiNotificationCause } from "../../generated/models/ApiNotificationCause";
+import { ApiProfileClassification } from "../../generated/models/ApiProfileClassification";
 import type { ApiWaveDropsFeedV2 } from "../../generated/models/ApiWaveDropsFeedV2";
 import type { ApiNotificationsResponseV2 } from "../../generated/models/ApiNotificationsResponseV2";
 import type { Locator, Page } from "@playwright/test";
@@ -1024,6 +1025,146 @@ test.describe("Notifications inbox sandbox @auth @local-only", () => {
       )
       .toBe(true);
     await expect(inbox).not.toBeVisible();
+    await expectNoUnsafeSandboxMutations(baseURL);
+  });
+
+  test("aligns read and unread encrypted notifications in the preview and full page", async ({
+    page,
+    baseURL,
+  }, testInfo) => {
+    const groupId = `0x${"1".repeat(64)}`;
+    const handles = ["unread-sender", "read-sender"];
+    await page.route("**/api/v2/notifications?*", async (route) => {
+      const response = await route.fetch();
+      const data: ApiNotificationsResponseV2 = await response.json();
+      const query = new URL(route.request().url()).searchParams;
+      if (!query.has("id_less_than")) {
+        data.notifications.unshift(
+          ...handles.map((handle, index) => ({
+            id: 1010 - index,
+            cause: ApiNotificationCause.E2EeMessage,
+            created_at: Date.now() - index * 1000,
+            read_at: index === 0 ? null : Date.now(),
+            related_identity: {
+              handle,
+              id: handle,
+              pfp: "/favicon.png",
+              level: 82,
+              classification: ApiProfileClassification.Pseudonym,
+              badges: {
+                artist_of_memes: 0,
+                artist_of_main_stage_submissions: 0,
+              },
+              primary_address: "0x0000000000000000000000000000000000000001",
+            },
+            related_drops: [],
+            additional_context: { encrypted_group: groupId },
+          }))
+        );
+      }
+      await route.fulfill({ response, json: data });
+    });
+
+    const checkRows = async (surface: Page | Locator, compact: boolean) => {
+      for (const [index, handle] of handles.entries()) {
+        const row = surface.getByRole("article").filter({
+          has: page.getByRole("link", { name: handle, exact: true }),
+        });
+        const sender = row.getByRole("link", { name: handle, exact: true });
+        await expect(sender).toHaveAttribute("href", `/${handle}`, {
+          timeout: LOCAL_SANDBOX_NAVIGATION_TIMEOUT_MS,
+        });
+        await expect(row.getByRole("img", { name: "Level 82" })).toBeVisible();
+        const chat = row.getByRole("link", {
+          name: /^(Open encrypted chat|Set up Encrypted DMs)$/,
+        });
+        await expect(chat).toHaveAttribute(
+          "href",
+          `/messages/encrypted/${groupId}`
+        );
+        await expect(row.getByText("Unread", { exact: true })).toHaveCount(
+          compact && index === 0 ? 1 : 0
+        );
+
+        await row.scrollIntoViewIfNeeded();
+        const layout = await row.evaluate((element) => {
+          const senderLink = element.querySelector(
+            "a[href]:not([href^='/messages/'])"
+          )!;
+          const chatLink = element.querySelector("a[href^='/messages/']")!;
+          const avatar = senderLink
+            .querySelector("img")!
+            .getBoundingClientRect();
+          const sender = senderLink.getBoundingClientRect();
+          const chat = chatLink.getBoundingClientRect();
+          const lock = chatLink
+            .querySelector("svg path")!
+            .getBoundingClientRect();
+          return {
+            avatar: [avatar.width, avatar.height],
+            avatarGap: sender.left - avatar.right,
+            avatarTop: sender.top - avatar.top,
+            chatTop: chat.top - sender.bottom,
+            lockLeft: lock.left - sender.left,
+            avatarOpensProfile:
+              document
+                .elementFromPoint(avatar.left + 20, avatar.top + 20)
+                ?.closest("a") === senderLink,
+            actionOpensChat:
+              document
+                .elementFromPoint(
+                  chat.left + chat.width / 2,
+                  chat.top + chat.height / 2
+                )
+                ?.closest("a") === chatLink,
+            fullPageUnread:
+              element
+                .closest('[id^="feed-item-"]')
+                ?.firstElementChild?.textContent?.trim() === "Unread",
+          };
+        });
+
+        expect(layout.avatar).toEqual([40, 40]);
+        expect(layout.avatarGap).toBeCloseTo(12, 0);
+        expect(layout.avatarTop).toBeCloseTo(0, 0);
+        expect(layout.chatTop).toBeCloseTo(0, 0);
+        expect(Math.abs(layout.lockLeft)).toBeLessThanOrEqual(1);
+        expect(layout.avatarOpensProfile).toBe(true);
+        expect(layout.actionOpensChat).toBe(true);
+        expect(layout.fullPageUnread).toBe(!compact && index === 0);
+      }
+    };
+
+    if (testInfo.project.name === "web-desktop-chromium") {
+      await page.goto("/waves", { waitUntil: "domcontentloaded" });
+      await waitForRouteReady(page);
+      await page
+        .getByRole("link", { name: "Notifications", exact: true })
+        .hover({ timeout: LOCAL_SANDBOX_NAVIGATION_TIMEOUT_MS });
+      const preview = page.getByRole("region", {
+        name: "Notifications",
+        exact: true,
+      });
+      await checkRows(preview, true);
+      await expect(preview.getByText(/mentioned you/).first()).toBeVisible();
+      await captureSafeScreenshot(
+        page,
+        testInfo,
+        "encrypted-notifications-preview"
+      );
+    }
+
+    // Preserve the supplied read states while opening the full feed.
+    await page.goto("/notifications?reload=true", {
+      waitUntil: "domcontentloaded",
+    });
+    await waitForRouteReady(page);
+    await checkRows(page, false);
+    await expect(
+      page.getByText("mentioned you", { exact: true }).first()
+    ).toBeVisible();
+    await expectNoHorizontalOverflow(page);
+    await captureSafeScreenshot(page, testInfo, "encrypted-notifications-page");
     await expectNoUnsafeSandboxMutations(baseURL);
   });
 

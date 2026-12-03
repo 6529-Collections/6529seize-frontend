@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
-import type { TDHHistory } from "@/entities/ITDH";
+import type { ApiRecentTdhHistoryItem } from "@/generated/models/ApiRecentTdhHistoryItem";
 import { DEFAULT_LOCALE, type SupportedLocale } from "@/i18n/locales";
 import UserPageStatsActivityTDHHistoryChart from "./UserPageStatsActivityTDHHistoryChart";
 import {
@@ -23,9 +23,19 @@ export interface ChartProps {
   readonly datasets: ChartData[];
 }
 
+type TdhHistoryChartPoint = Pick<
+  ApiRecentTdhHistoryItem,
+  | "date"
+  | "boosted_tdh"
+  | "net_boosted_tdh"
+  | "created_boosted_tdh"
+  | "destroyed_boosted_tdh"
+>;
+type TdhHistoryValueField = Exclude<keyof TdhHistoryChartPoint, "date">;
+
 interface ChartConfigDataset {
   readonly labelKey: Parameters<typeof getTdhHistoryMessage>[0];
-  readonly field: keyof TDHHistory;
+  readonly field: TdhHistoryValueField;
   readonly color: string;
 }
 
@@ -94,9 +104,9 @@ function getData({
   dates,
   field,
 }: {
-  readonly tdh: TDHHistory[];
-  readonly dates: TDHHistory["date"][];
-  readonly field: keyof TDHHistory;
+  readonly tdh: readonly TdhHistoryChartPoint[];
+  readonly dates: readonly TdhHistoryChartPoint["date"][];
+  readonly field: TdhHistoryValueField;
 }): number[] {
   return dates.map((date) => {
     const tdhItem = tdh.find((t) => t.date === date);
@@ -113,8 +123,8 @@ function getDataSets({
   dates,
   locale,
 }: {
-  readonly tdh: TDHHistory[];
-  readonly dates: TDHHistory["date"][];
+  readonly tdh: readonly TdhHistoryChartPoint[];
+  readonly dates: readonly TdhHistoryChartPoint["date"][];
   readonly locale: SupportedLocale;
 }): ChartProps[] {
   const labels = dates.map((date) => formatTdhHistoryDate(date, locale));
@@ -144,7 +154,7 @@ export default function UserPageStatsActivityTDHHistoryCharts({
   tdhHistory,
   locale = DEFAULT_LOCALE,
 }: {
-  readonly tdhHistory: TDHHistory[];
+  readonly tdhHistory: readonly TdhHistoryChartPoint[];
   readonly locale?: SupportedLocale | undefined;
 }) {
   const dataSets = useMemo(() => {

@@ -30,8 +30,10 @@ export default function WaveHeaderPictureEdit({
   const locale = useBrowserLocale();
   const panel = useWaveInformationPanel(
     t(locale, "waves.header.pictureEditTitle"),
-    WAVE_PICTURE_EDIT_VIEW
+    WAVE_PICTURE_EDIT_VIEW,
+    "modal"
   );
+  const phoneSheet = panel.isPhone && !panel.isInSheet;
   const editor = (
     <WaveHeaderPictureEditModal
       key={
@@ -43,10 +45,12 @@ export default function WaveHeaderPictureEdit({
       isOpen={panel.isOpen}
       wave={wave}
       onClose={() => {
-        setSelectedFile(null);
+        if (!phoneSheet) setSelectedFile(null);
         panel.close();
       }}
+      onAfterLeave={phoneSheet ? () => setSelectedFile(null) : undefined}
       embedded={panel.isInSheet}
+      phoneSheet={phoneSheet}
     />
   );
 

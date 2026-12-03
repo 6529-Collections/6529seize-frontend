@@ -38,6 +38,7 @@ import { SidebarWaveRowsSection } from "../waves/SidebarWaveRowsSection";
 import SectionHeader from "../waves/SectionHeader";
 import { SidebarWaveTreeRowTransition } from "../waves/SidebarWaveTreeRowTransition";
 import WebBrainLeftSidebarWave from "./WebBrainLeftSidebarWave";
+import { PHONE_MESSAGE_ROW_HEIGHT } from "../waves/sidebarWaveRowLayout";
 import {
   PROFILE_FEED_TOOLTIP_ID,
   WebProfileFeedShortcut,
@@ -127,6 +128,7 @@ interface WebUnifiedWavesListWavesProps {
   readonly isCollapsed?: boolean | undefined;
   readonly showProfileFeedShortcut?: boolean | undefined;
   readonly isDirectMessage?: boolean | undefined;
+  readonly phoneRows?: boolean | undefined;
   readonly sentinelRef: React.RefObject<HTMLDivElement | null>;
 }
 
@@ -236,6 +238,7 @@ const WebUnifiedWavesListWaves: React.FC<WebUnifiedWavesListWavesProps> = ({
   isCollapsed = false,
   showProfileFeedShortcut = true,
   isDirectMessage = false,
+  phoneRows = false,
   sentinelRef,
 }) => {
   const locale = useBrowserLocale();
@@ -358,7 +361,9 @@ const WebUnifiedWavesListWaves: React.FC<WebUnifiedWavesListWavesProps> = ({
     isDirectMessage,
   });
   const sectionClassName = getSectionClassName(isCollapsed);
-  const rowHeight = getBaseRowHeight(isCollapsed, isDirectMessage);
+  const rowHeight = phoneRows
+    ? PHONE_MESSAGE_ROW_HEIGHT
+    : getBaseRowHeight(isCollapsed, isDirectMessage);
   const isMessageBasePath = basePath === "/messages";
   const getSidebarRowHeight = useCallback(
     (row: AnimatedSidebarWaveTreeRow) => {
@@ -483,6 +488,7 @@ const WebUnifiedWavesListWaves: React.FC<WebUnifiedWavesListWavesProps> = ({
         showPin={showPin && row.depth === 0}
         basePath={basePath}
         collapsed={isCollapsed}
+        phoneMessageRow={phoneRows}
         depth={row.depth}
         canExpand={row.canExpand && !isCollapsed}
         hasUnreadSubwaves={row.hasUnreadSubwaves && !row.isExpanded}
