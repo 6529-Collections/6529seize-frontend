@@ -21,7 +21,7 @@ import { allocateDeviceSeq, forgetDeviceGrant } from "./device-key-store";
 import { signEventId } from "./ed25519";
 import { isSignedMessagesEnabled } from "./feature";
 import { readDeviceGrantHint } from "./grant-hint";
-import { isOwnProfileSession } from "./own-profile-session";
+import { isOwnProfileSession, isProxySession } from "./own-profile-session";
 import {
   computeInterimEventId,
   DEVICE_EVENT_KIND_SCOPE,
@@ -454,7 +454,9 @@ async function sendUnsigned<T>(
     const setup = mayNeedSetUp(error)
       ? await loadSetupPath().catch(() => null)
       : null;
-    if (!setup?.isDeviceSetupRefusal(error)) {
+    const address = getWalletAddress();
+    const proxySession = address ? isProxySession(address) : false;
+    if (!setup?.isDeviceSetupRefusal(error, { proxySession })) {
       throw error;
     }
     setup.noteDeviceSignatureRequired();

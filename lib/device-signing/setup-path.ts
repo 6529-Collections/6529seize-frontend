@@ -23,15 +23,24 @@ export {
 
 const DEVICE_SIGNATURE_REQUIRED_CODE = "DEVICE_SIGNATURE_REQUIRED";
 /**
- * 6529.io's words when it refuses an unsigned write in a wave that moved.
- * Writes sent in the legacy error mode carry only the words. A proxy
- * session is refused with the same code and other words; signing in again
- * can't help it, so its refusal is shown as it is.
+ * 6529.io's opening words when it refuses an unsigned write in a wave that
+ * moved, in each wording it has used. Writes sent in the legacy error mode
+ * carry only the words; the others carry the code too.
  */
-const DEVICE_SIGNATURE_REQUIRED_PREFIX =
-  "Posts in waves are now signed by your device.";
-const DEVICE_SIGNATURE_REQUIRED_PROXY_PREFIX =
-  "Posts in waves are now signed by the author's own device";
+const SETUP_WORDS = [
+  "Posts in waves are now signed by your device.",
+  "Writes in waves that moved to the 6529 Network are signed by your device.",
+] as const;
+/**
+ * Refusals with the same code that signing in again can't help: a proxy
+ * writing for the author, and a chat-post rating, which takes no signature
+ * at all. They are shown as they are.
+ */
+const NOT_SETUP_WORDS = [
+  "Posts in waves are now signed by the author's own device",
+  "In waves that moved to the 6529 Network, posts are signed by the author's own device",
+  "Ratings of chat posts in waves that moved to the 6529 Network",
+] as const;
 
 const messageOf = (error: unknown): string => {
   if (typeof error === "string") {
@@ -43,20 +52,28 @@ const messageOf = (error: unknown): string => {
 /**
  * Whether 6529.io refused an unsigned write because its wave needs this
  * device's signature, and signing in again on this device would set that
- * up. A proxy's refusal is not one: it is shown as it is.
+ * up. Decided by the session and the code; the words only matter for the
+ * legacy error mode and as a second check. A proxy session's refusal is
+ * never one: it is shown as it is.
  */
-export function isDeviceSetupRefusal(error: unknown): boolean {
-  const message = messageOf(error);
-  if (message.startsWith(DEVICE_SIGNATURE_REQUIRED_PROXY_PREFIX)) {
+export function isDeviceSetupRefusal(
+  error: unknown,
+  { proxySession = false }: { readonly proxySession?: boolean } = {}
+): boolean {
+  if (proxySession) {
     return false;
   }
-  if (message.startsWith(DEVICE_SIGNATURE_REQUIRED_PREFIX)) {
-    return true;
+  const message = messageOf(error);
+  if (NOT_SETUP_WORDS.some((words) => message.startsWith(words))) {
+    return false;
   }
-  return (
+  if (
     getStructuredApiErrorStatus(error) === 403 &&
     getStructuredApiErrorCode(error) === DEVICE_SIGNATURE_REQUIRED_CODE
-  );
+  ) {
+    return true;
+  }
+  return SETUP_WORDS.some((words) => message.startsWith(words));
 }
 
 const isEd25519SupportedQuietly = async (): Promise<boolean> => {

@@ -99,6 +99,13 @@ const SETUP_WORDS =
   "Posts in waves are now signed by your device. Sign in again on this device to set it up, then post again.";
 const PROXY_WORDS =
   "Posts in waves are now signed by the author's own device, so a proxy can't post, edit or react for them.";
+// The same refusals as 6529.io words them now.
+const SETUP_WORDS_NOW =
+  "Writes in waves that moved to the 6529 Network are signed by your device. On 6529.io, sign in again on this device to set it up, then try again. Apps and scripts need a device grant for the profile to sign posts, edits, deletes and reactions in these waves.";
+const PROXY_WORDS_NOW =
+  "In waves that moved to the 6529 Network, posts are signed by the author's own device, so a proxy can't post, edit, delete or react for them.";
+const RATING_WORDS =
+  "Ratings of chat posts in waves that moved to the 6529 Network can't be sent here. Send a +1 or -1 reaction, signed by your device, instead.";
 
 const createBody = () =>
   ({ ...VECTORS.body }) as unknown as Parameters<typeof postDrop>[0];
@@ -302,29 +309,33 @@ describe("device-signed writes in a wave that needs this device's signature", ()
     expect(sentSignature(postMock, 1)).toBeDefined();
   });
 
-  it("reads the refusal from a legacy-string error too", async () => {
-    forgetWaveMoves();
-    answers = ["set up"];
-    deleteMock
-      .mockRejectedValueOnce(SETUP_WORDS)
-      .mockResolvedValueOnce(undefined);
+  it.each([
+    ["earlier", SETUP_WORDS],
+    ["current", SETUP_WORDS_NOW],
+  ])(
+    "reads the refusal from a legacy-string error in the %s words too",
+    async (_label, words) => {
+      forgetWaveMoves();
+      answers = ["set up"];
+      deleteMock.mockRejectedValueOnce(words).mockResolvedValueOnce(undefined);
 
-    await sendDropReaction({
-      dropId: DROP_ID,
-      waveId: WAVE_ID,
-      reaction: null,
-    });
+      await sendDropReaction({
+        dropId: DROP_ID,
+        waveId: WAVE_ID,
+        reaction: null,
+      });
 
-    expect(deleteMock).toHaveBeenCalledTimes(2);
-    expect(deleteMock.mock.calls[0]![0]).toEqual({
-      endpoint: `drops/${DROP_ID}/reaction`,
-    });
-    expect(deleteMock.mock.calls[1]![0]).toEqual(
-      expect.objectContaining({
-        body: { device_signature: expect.any(Object) },
-      })
-    );
-  });
+      expect(deleteMock).toHaveBeenCalledTimes(2);
+      expect(deleteMock.mock.calls[0]![0]).toEqual({
+        endpoint: `drops/${DROP_ID}/reaction`,
+      });
+      expect(deleteMock.mock.calls[1]![0]).toEqual(
+        expect.objectContaining({
+          body: { device_signature: expect.any(Object) },
+        })
+      );
+    }
+  );
 
   it("never offers an unsigned send where the wave needs the signature", async () => {
     // The grant 6529.io no longer accepts: signing in again, not unsigned.
@@ -347,16 +358,24 @@ describe("device-signed writes in a wave that needs this device's signature", ()
     expect(postMock).toHaveBeenCalledTimes(1);
   });
 
-  it("leaves a proxy's refusal as 6529.io words it, with no prompt", async () => {
-    mockWalletRole = "proxy-profile";
-    const refusal = signatureRequiredError(PROXY_WORDS);
-    postMock.mockRejectedValueOnce(refusal);
+  it.each([
+    ["earlier proxy words", PROXY_WORDS],
+    ["current proxy words", PROXY_WORDS_NOW],
+    // The session decides, whatever the words say.
+    ["the own-device words", SETUP_WORDS_NOW],
+  ])(
+    "leaves a proxy's refusal as 6529.io words it, with no prompt (%s)",
+    async (_label, words) => {
+      mockWalletRole = "proxy-profile";
+      const refusal = signatureRequiredError(words);
+      postMock.mockRejectedValueOnce(refusal);
 
-    await expect(postDrop(createBody())).rejects.toBe(refusal);
+      await expect(postDrop(createBody())).rejects.toBe(refusal);
 
-    expect(prompts).toEqual([]);
-    expect(sentSignature(postMock, 0)).toBeUndefined();
-  });
+      expect(prompts).toEqual([]);
+      expect(sentSignature(postMock, 0)).toBeUndefined();
+    }
+  );
 
   it.each([
     ["a wave that stays on 6529.io or a direct message", false, "moved"],
@@ -529,6 +548,48 @@ describe("device-signed writes in a wave that needs this device's signature", ()
 
       expect(prompts).toEqual([]);
     });
+  });
+
+  it.each([
+    ["the code with earlier words", signatureRequiredError(SETUP_WORDS), true],
+    [
+      "the code with current words",
+      signatureRequiredError(SETUP_WORDS_NOW),
+      true,
+    ],
+    ["earlier legacy words", SETUP_WORDS, true],
+    ["current legacy words", SETUP_WORDS_NOW, true],
+    [
+      "the code with earlier proxy words",
+      signatureRequiredError(PROXY_WORDS),
+      false,
+    ],
+    [
+      "the code with current proxy words",
+      signatureRequiredError(PROXY_WORDS_NOW),
+      false,
+    ],
+    ["earlier legacy proxy words", PROXY_WORDS, false],
+    ["current legacy proxy words", PROXY_WORDS_NOW, false],
+    [
+      "the code with the chat-rating words",
+      signatureRequiredError(RATING_WORDS),
+      false,
+    ],
+    ["legacy chat-rating words", RATING_WORDS, false],
+  ])("reads %s", (_label, error, isSetup) => {
+    expect(isDeviceSetupRefusal(error)).toBe(isSetup);
+  });
+
+  it("never takes a proxy session's refusal for a setup one", () => {
+    expect(
+      isDeviceSetupRefusal(signatureRequiredError(SETUP_WORDS_NOW), {
+        proxySession: true,
+      })
+    ).toBe(false);
+    expect(isDeviceSetupRefusal(SETUP_WORDS, { proxySession: true })).toBe(
+      false
+    );
   });
 
   it("tells a setup refusal from a proxy's and from other errors", () => {
