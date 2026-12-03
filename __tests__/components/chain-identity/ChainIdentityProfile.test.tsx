@@ -156,9 +156,13 @@ it("says it is reading the current details, with a spinner, until they load", as
       })
   );
   renderProfile();
-  const status = await screen.findByRole("status");
+  // One live region beside Save, there from the first render.
+  const status = screen.getByRole("status");
   expect(status).toHaveTextContent("Reading your current details.");
   expect(status.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
+  expect(status.parentElement).toContainElement(
+    screen.getByRole("button", { name: "Save details" })
+  );
   expect(screen.getByRole("button", { name: "Save details" })).toBeDisabled();
   expect(screen.getByLabelText("Website")).toBeDisabled();
   resolve({
@@ -173,8 +177,26 @@ it("says it is reading the current details, with a spinner, until they load", as
   await waitFor(() =>
     expect(screen.getByLabelText("Website")).toHaveValue("https://a.test")
   );
-  expect(screen.queryByRole("status")).not.toBeInTheDocument();
+  expect(screen.getByRole("status")).toBe(status);
+  expect(status).toBeEmptyDOMElement();
   expect(screen.getByLabelText("Website")).toBeEnabled();
+});
+
+it("turns save on when a saved field is cleared", async () => {
+  (readCurrentProfile as jest.Mock).mockResolvedValue({
+    doc: {
+      principal: identity.principalId,
+      version: 3,
+      prev: "0x",
+      fields: new Map([["website", "https://a.test"]]),
+    },
+    unreadable: false,
+  });
+  renderProfile();
+  const website = await screen.findByLabelText("Website");
+  await waitFor(() => expect(website).toHaveValue("https://a.test"));
+  fireEvent.change(website, { target: { value: "" } });
+  expect(screen.getByRole("button", { name: "Save details" })).toBeEnabled();
 });
 
 it("says the wallet signs when the fee is above what this browser's key signs on its own", async () => {

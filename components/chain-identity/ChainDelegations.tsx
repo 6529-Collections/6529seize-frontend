@@ -36,6 +36,7 @@ import {
   CHAIN_HINT_CLASS,
   CHAIN_INPUT_CLASS,
   CHAIN_LABEL_CLASS,
+  ChainBusyText,
   ChainSection,
   shortHex,
 } from "./chainIdentityUi";
@@ -207,13 +208,17 @@ export default function ChainDelegations() {
       heading={t(locale, "chainIdentity.chainDelegations.heading")}
       body={t(locale, "chainIdentity.chainDelegations.body")}
     >
-      {rows.length === 0 ? (
-        <p className="tw-m-0 tw-text-sm tw-text-iron-400">
-          {records.isPending
-            ? t(locale, "chainIdentity.loading")
-            : t(locale, "chainIdentity.chainDelegations.none")}
+      {rows.length === 0 && records.isPending && (
+        <p role="status" className="tw-m-0 tw-text-sm tw-text-iron-400">
+          <ChainBusyText text={t(locale, "chainIdentity.loading")} />
         </p>
-      ) : (
+      )}
+      {rows.length === 0 && !records.isPending && (
+        <p className="tw-m-0 tw-text-sm tw-text-iron-400">
+          {t(locale, "chainIdentity.chainDelegations.none")}
+        </p>
+      )}
+      {rows.length > 0 && (
         <ul className="tw-m-0 tw-list-none tw-space-y-2 tw-p-0">
           {rows.map((record) => {
             const useCaseLabel =

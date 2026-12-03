@@ -196,6 +196,52 @@ it("checks the new wallet on the chain before anything is signed", async () => {
   expect(screen.getByRole("button", { name: "Add wallet" })).toBeDisabled();
 });
 
+it('shows a spinner beside "Checking the wallet." while it reads the new wallet', () => {
+  gateway["getWalletMembership"]!.mockImplementation(
+    () => new Promise(() => undefined)
+  );
+  renderWallets([IDENTITY_WALLET]);
+  fireEvent.change(screen.getByLabelText("Wallet address"), {
+    target: { value: JOINING_WALLET },
+  });
+  const hint = screen.getByText("Checking the wallet.").closest("p");
+  expect(hint).toHaveAttribute("aria-live", "polite");
+  expect(hint?.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
+});
+
+it("says 6529.io is taking the first signature while it holds a join, not that it waits for the 6529 Network", async () => {
+  const draft = joinDraft();
+  gateway["draft"]!.mockResolvedValue(draft);
+  (draftOperation as jest.Mock).mockImplementation(
+    jest.requireActual("@/lib/chain-identity/operation").draftOperation
+  );
+  (chainRelay.hold as jest.Mock).mockImplementation(
+    () => new Promise(() => undefined)
+  );
+  gateway["getWalletMembership"]!.mockResolvedValue({
+    wallet: JOINING_WALLET,
+    principalId: null,
+    leftAt: null,
+  });
+  renderWallets([IDENTITY_WALLET]);
+  fireEvent.change(screen.getByLabelText("Wallet address"), {
+    target: { value: JOINING_WALLET },
+  });
+  expect(await screen.findByText("That wallet can join.")).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Add wallet" }));
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Sign with wallet" })
+  );
+  const holding = await screen.findByText(
+    "Giving your signature to 6529.io to hold for the new wallet."
+  );
+  expect(holding.closest("p")?.querySelector("svg")).toHaveAttribute(
+    "aria-hidden",
+    "true"
+  );
+  expect(screen.queryByText(/make your change final/)).not.toBeInTheDocument();
+});
+
 it("signs a join first and leaves it with 6529.io's relay for the new wallet", async () => {
   const draft = joinDraft();
   gateway["draft"]!.mockResolvedValue(draft);

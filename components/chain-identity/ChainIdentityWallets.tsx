@@ -40,6 +40,7 @@ import {
   CHAIN_HINT_CLASS,
   CHAIN_INPUT_CLASS,
   CHAIN_LABEL_CLASS,
+  ChainBusyText,
   ChainSection,
   shortHex,
 } from "./chainIdentityUi";
@@ -184,6 +185,8 @@ export default function ChainIdentityWallets({
     identity.wallets.length > 1 &&
     identity.wallets.some((item) => sameWallet(item, wallet));
 
+  // The wallet typed is being read: the hint shows a spinner meanwhile.
+  const checkingWallet = typedOk && membership.isFetching && readiness === null;
   const readinessText = addWalletHint(locale, {
     typed,
     typedOk,
@@ -354,7 +357,11 @@ export default function ChainIdentityWallets({
               aria-live="polite"
               className={CHAIN_HINT_CLASS}
             >
-              {readinessText}
+              {checkingWallet && readinessText !== null ? (
+                <ChainBusyText text={readinessText} />
+              ) : (
+                readinessText
+              )}
             </p>
           </>
         )}

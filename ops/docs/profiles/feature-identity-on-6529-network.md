@@ -38,14 +38,15 @@ that the page says when changes open.
 | Delegations                 | Registers and revokes delegations with the Delegation Center's collections and use cases, for the identity or one wallet                                   | The identity, or the wallet for its own |
 
 Before a transaction is signed, the page shows the most it can cost, and
-then waits until the 6529 Network has made the change final. While a step is
-under way, a spinner shows next to it, and the wait for the 6529 Network says
-it can take a few minutes. The page and the Details section show a spinner
-while they read the 6529 Network. Save stays off until a field differs from
-what is saved; spaces alone around a value don't count, because values are
-saved trimmed. Signing your
-details and signing in to 6529.io cost nothing. REP and NIC given
-on profile pages show no fee step: the form says that the fee comes from the
+then waits for the 6529 Network to make the change final. That takes about
+15 minutes; if the page stops waiting first, it says the change was sent but
+isn't final yet. Each step still under way shows a spinner: reading the 6529
+Network, asking for $fake6529, checking a wallet to add, the wallet prompts,
+6529.io taking a join's first signature, and the wait for the 6529 Network.
+In Details, Save stays off until a field differs from what is saved; spaces
+alone around a value don't count, because values are saved trimmed. Signing
+your details and signing in to 6529.io cost nothing. REP and NIC given on
+profile pages show no fee step: the form says that the fee comes from the
 identity's $fake6529.
 
 The profile site builder saves its site's place in the same profile document
@@ -55,8 +56,8 @@ one, without a wallet prompt, and otherwise asks a wallet of that identity
 to sign twice. When the fee is above what the key signs on its own (see
 Rules to Know), the builder sends no change and says the fee: save with the
 wallet instead. Each save costs a $fake6529 fee from the identity's balance,
-as a profile save on this page does, but the site builder doesn't show the
-fee before the wallet asks. If someone saved the profile in the meantime,
+as saving your details on this page does, but the site builder doesn't show
+the fee before the wallet asks. If someone saved them in the meantime,
 the chain refuses the save and still takes its fee; the builder then tries
 once more on the newer document. It never saves over a profile document it
 can't read.
@@ -102,8 +103,8 @@ can't read.
 - `Your imported details aren't in 6529's document store yet`: they
   can't be changed until the store has the imported document; try again
   later.
-- `Your current profile on the 6529 Network can't be read`: save the profile
-  once on this page, then publish the site again.
+- `Your saved details on the 6529 Network can't be read`: save your details
+  once on this page (Details, then Save details), then publish the site again.
 
 ## Related Pages
 

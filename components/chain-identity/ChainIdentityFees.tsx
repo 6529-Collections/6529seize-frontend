@@ -22,6 +22,7 @@ import {
   CHAIN_HINT_CLASS,
   CHAIN_INPUT_CLASS,
   CHAIN_LABEL_CLASS,
+  ChainBusyText,
   ChainSection,
 } from "./chainIdentityUi";
 import { useChainAction, type ChainActionState } from "./useChainAction";
@@ -179,14 +180,19 @@ export default function ChainIdentityFees({
       >
         {t(locale, "chainIdentity.fees.drip")}
       </Button>
-      {dripMessage && (
-        <p
-          role="status"
-          className="tw-mb-0 tw-mt-3 tw-text-sm tw-text-iron-300"
-        >
-          {dripMessage}
-        </p>
-      )}
+      {/* One live region, present from the first render, for each step. */}
+      <div role="status">
+        {dripping && (
+          <p className="tw-mb-0 tw-mt-3 tw-text-sm tw-text-iron-300">
+            <ChainBusyText text={t(locale, "chainIdentity.fees.dripping")} />
+          </p>
+        )}
+        {!dripping && dripMessage && (
+          <p className="tw-mb-0 tw-mt-3 tw-text-sm tw-text-iron-300">
+            {dripMessage}
+          </p>
+        )}
+      </div>
       {showMove && (
         <div className="tw-mt-5 tw-border-0 tw-border-t tw-border-solid tw-border-white/[0.07] tw-pt-4">
           {moveOffered && (

@@ -178,11 +178,6 @@ export default function ChainIdentityProfile({
       heading={t(locale, "chainIdentity.profile.heading")}
       body={t(locale, "chainIdentity.profile.body")}
     >
-      {current.isPending && (
-        <p role="status" className={`${CHAIN_HINT_CLASS} tw-mb-3`}>
-          <ChainBusyText text={t(locale, "chainIdentity.profile.reading")} />
-        </p>
-      )}
       {current.isError && (
         <p role="alert" className={`${CHAIN_HINT_CLASS} tw-mb-3`}>
           {t(locale, readErrorKey(current.error))}
@@ -236,10 +231,11 @@ export default function ChainIdentityProfile({
         {textField("banner1")}
         {textField("banner2")}
       </div>
-      <div className="tw-mt-4">
+      <div className="tw-mt-4 tw-flex tw-items-center tw-gap-3">
         <Button
           variant="primary"
           size="md"
+          className="tw-shrink-0"
           disabled={
             action.busy ||
             !current.data ||
@@ -250,6 +246,16 @@ export default function ChainIdentityProfile({
         >
           {t(locale, "chainIdentity.profile.action")}
         </Button>
+        {/* Present from the first render and beside Save, so the read is
+            announced and nothing moves when it ends. */}
+        <p
+          role="status"
+          className="tw-m-0 tw-min-w-0 tw-text-xs tw-text-iron-400"
+        >
+          {current.isPending && (
+            <ChainBusyText text={t(locale, "chainIdentity.profile.reading")} />
+          )}
+        </p>
       </div>
       <ChainActionStatus
         state={action.state}

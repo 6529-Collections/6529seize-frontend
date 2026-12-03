@@ -131,7 +131,7 @@ it("refuses a document over 524,288 bytes before anything is signed", () => {
   expect(refusal).toMatchObject({
     reason: "rejected",
     message:
-      "Your profile would be larger than 524,288 bytes. Make it shorter and try again.",
+      "Your details would be larger than 524,288 bytes. Make it shorter and try again.",
   });
   // Exactly at the limit with a wallet's signature: accepted; a byte more
   // is refused before signing.

@@ -10,15 +10,7 @@ import { formatFake6529 } from "./chainAmount";
 import { chainFailureText, isFeeShortfall } from "./chainErrorMessage";
 import { ChainBusyText, shortHex } from "./chainIdentityUi";
 import { useChainRuleVersion } from "./chainRuleVersion";
-import type { ChainActionState } from "./useChainAction";
-
-/** The steps that are still under way: they show a spinner. */
-const UNDER_WAY: ReadonlySet<ChainActionState["kind"]> = new Set([
-  "preparing",
-  "signingDocument",
-  "signing",
-  "sending",
-]);
+import { isChainActionUnderWay, type ChainActionState } from "./useChainAction";
 
 const CONFIRM_FEE_COPY = {
   identity: "chainIdentity.action.confirmIdentity",
@@ -149,13 +141,14 @@ function ChainActionStatusContent({
     signingDocument: "chainIdentity.action.signingDocument",
     signing: "chainIdentity.action.signing",
     sending: "chainIdentity.action.sending",
+    holding: "chainIdentity.action.holding",
     held: "chainIdentity.action.held",
     done: "chainIdentity.action.done",
   } as const;
   const text = t(locale, key[state.kind]);
   return (
     <p className="tw-mb-0 tw-mt-3 tw-text-sm tw-text-iron-300">
-      {UNDER_WAY.has(state.kind) ? <ChainBusyText text={text} /> : text}
+      {isChainActionUnderWay(state.kind) ? <ChainBusyText text={text} /> : text}
     </p>
   );
 }

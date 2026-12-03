@@ -2,6 +2,9 @@ import { render, screen } from "@testing-library/react";
 import ChainActionStatus from "@/components/chain-identity/ChainActionStatus";
 import type { ChainActionState } from "@/components/chain-identity/useChainAction";
 
+const SENDING =
+  "Waiting for the 6529 Network to make your change final. That takes about 15 minutes.";
+
 const show = (state: ChainActionState) =>
   render(
     <ChainActionStatus
@@ -18,10 +21,8 @@ it.each([
   ["preparing", "Preparing the transaction."],
   ["signingDocument", "Check your wallet: sign your details first."],
   ["signing", "Check your wallet."],
-  [
-    "sending",
-    "Waiting for the 6529 Network to make your change final. This can take a few minutes.",
-  ],
+  ["sending", SENDING],
+  ["holding", "Giving your signature to 6529.io to hold for the new wallet."],
 ] as const)(
   "shows a spinner, hidden from screen readers, while %s",
   (kind, text) => {
@@ -40,11 +41,17 @@ it.each([
   expect(spinnerNear(text)).toBeNull();
 });
 
+it("stops the spinner for people who ask for reduced motion", () => {
+  show({ kind: "sending" });
+  const spinner = spinnerNear(SENDING);
+  expect(spinner?.parentElement).toHaveClass(
+    "motion-reduce:[&_svg]:tw-animate-none"
+  );
+});
+
 it("keeps each step in one polite live region", () => {
   const { container } = show({ kind: "sending" });
   const region = container.querySelector('[aria-live="polite"]');
   expect(region).toHaveAttribute("aria-atomic", "true");
-  expect(region).toHaveTextContent(
-    "Waiting for the 6529 Network to make your change final. This can take a few minutes."
-  );
+  expect(region).toHaveTextContent(SENDING);
 });

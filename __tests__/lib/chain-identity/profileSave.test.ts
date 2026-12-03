@@ -361,7 +361,7 @@ describe("saving the profile", () => {
       })
     ).rejects.toMatchObject({
       reason: "rejected",
-      message: "Your profile would be larger than 524,288 bytes. Make it shorter and try again.",
+      message: "Your details would be larger than 524,288 bytes. Make it shorter and try again.",
     });
     expect(onWalletPrompt).not.toHaveBeenCalled();
     expect(signTypedData).not.toHaveBeenCalled();

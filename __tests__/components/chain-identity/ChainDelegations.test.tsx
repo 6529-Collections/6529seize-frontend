@@ -111,6 +111,19 @@ it("registers a delegation for the whole identity by default, never expiring", a
   ).toBeInTheDocument();
 });
 
+it("says it is reading the 6529 Network, with a spinner, until the delegations load", async () => {
+  gateway["getDelegationsOfWallet"]!.mockImplementation(
+    () => new Promise(() => undefined)
+  );
+  render(<ChainDelegations />);
+  const status = await screen.findByRole("status");
+  expect(status).toHaveTextContent("Reading the 6529 Network");
+  expect(status.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
+  expect(
+    screen.queryByText("No delegations on the 6529 Network for this wallet.")
+  ).not.toBeInTheDocument();
+});
+
 it("says a failed read, never 'no delegations', and offers no form until it reads", async () => {
   gateway["getDelegationsOfWallet"]!.mockRejectedValue(
     Object.assign(new Error("no answer"), { status: 0 })

@@ -74,11 +74,14 @@ it("follows a sent join on the chain and refreshes the identity once when it is 
   relay["get"]!.mockResolvedValue({ ...op, status: "SUBMITTED" });
   gateway["getTx"]!.mockResolvedValue({ status: "final", height: 9 });
   const { onChanged, rerender } = renderRow();
-  expect(
-    await screen.findByText(
-      "Both wallets signed. Waiting for the 6529 Network to add 0x000000…0000bb."
-    )
-  ).toBeInTheDocument();
+  const sent = await screen.findByText(
+    "Both wallets signed. Waiting for the 6529 Network to add 0x000000…0000bb."
+  );
+  // Still waiting on the 6529 Network: a spinner, hidden from screen readers.
+  expect(sent.closest("p")?.querySelector("svg")).toHaveAttribute(
+    "aria-hidden",
+    "true"
+  );
   await waitFor(() => expect(onChanged).toHaveBeenCalledTimes(1));
   // A new render with a new callback doesn't refresh again.
   const again = jest.fn();
