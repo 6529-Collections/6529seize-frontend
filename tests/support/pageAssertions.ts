@@ -18,11 +18,17 @@ export {
 import {
   formatMainFrameNavigation,
   formatNavigationCancelledFetch,
-  getNavigationCancelledFetches,
   networkEvidenceUrl,
+  reportNavigationCancelledFetches,
   type MainFrameNavigation,
   type PageDiagnostics,
 } from "./consoleDiagnostics";
+
+type PendingNavigation = {
+  request: Request;
+  navigation: MainFrameNavigation;
+  responded: boolean;
+};
 
 function isMainFrameNavigation(page: Page, request: Request) {
   if (!request.isNavigationRequest()) {
@@ -47,25 +53,50 @@ export function attachPageDiagnostics(page: Page): PageDiagnostics {
   };
   // The main-frame document navigation between its request and its commit or
   // failure; page errors in that window are recorded with it.
-  let pendingNavigation: {
-    request: Request;
-    navigation: MainFrameNavigation;
-  } | null = null;
+  let pendingNavigation: PendingNavigation | null = null;
 
   page.on("request", (request) => {
     if (!isMainFrameNavigation(page, request)) {
       return;
     }
-    const navigation: MainFrameNavigation = {
-      url: networkEvidenceUrl(request.url()),
-      requestedAt: new Date().toISOString(),
-    };
+    const now = new Date().toISOString();
+    const url = networkEvidenceUrl(request.url());
+    if (
+      pendingNavigation !== null &&
+      request.redirectedFrom() === pendingNavigation.request
+    ) {
+      // A redirect hop continues the same navigation.
+      pendingNavigation.request = request;
+      pendingNavigation.navigation.url = url;
+      pendingNavigation.responded = false;
+      return;
+    }
+    if (pendingNavigation !== null) {
+      pendingNavigation.navigation.supersededAt = now;
+    }
+    const navigation: MainFrameNavigation = { url, requestedAt: now };
     diagnostics.mainFrameNavigations?.push(navigation);
-    pendingNavigation = { request, navigation };
+    pendingNavigation = { request, navigation, responded: false };
+  });
+
+  page.on("response", (response) => {
+    if (
+      pendingNavigation !== null &&
+      response.request() === pendingNavigation.request
+    ) {
+      pendingNavigation.responded = true;
+    }
   });
 
   page.on("framenavigated", (frame) => {
-    if (pendingNavigation === null || frame !== page.mainFrame()) {
+    // Same-document navigations fire this too. Only the pending document, at
+    // its URL and after its response, commits the navigation.
+    if (
+      pendingNavigation === null ||
+      frame !== page.mainFrame() ||
+      !pendingNavigation.responded ||
+      networkEvidenceUrl(frame.url()) !== pendingNavigation.navigation.url
+    ) {
       return;
     }
     pendingNavigation.navigation.committedAt = new Date().toISOString();
@@ -119,10 +150,18 @@ export function attachPageDiagnostics(page: Page): PageDiagnostics {
   return diagnostics;
 }
 
+/**
+ * Attaches `playwright-page-diagnostics.txt`, or
+ * `playwright-page-diagnostics-<label>.txt` for one of several pages. Call it
+ * before `assertNoPageErrors`, which then forgives exactly what the file
+ * lists.
+ */
 export async function attachPageDiagnosticsArtifact(
   testInfo: TestInfo,
-  diagnostics: PageDiagnostics
+  diagnostics: PageDiagnostics,
+  label?: string
 ) {
+  const forgiven = reportNavigationCancelledFetches(diagnostics);
   if (
     diagnostics.consoleErrors.length === 0 &&
     (diagnostics.failedResponses?.length ?? 0) === 0 &&
@@ -134,7 +173,9 @@ export async function attachPageDiagnosticsArtifact(
 
   await attachRedactedTextArtifact(
     testInfo,
-    "playwright-page-diagnostics.txt",
+    label === undefined
+      ? "playwright-page-diagnostics.txt"
+      : `playwright-page-diagnostics-${label}.txt`,
     [
       `Playwright policy: failOnFlakyTests=${testInfo.config.failOnFlakyTests}; retries=${testInfo.project.retries}`,
       "",
@@ -156,9 +197,7 @@ export async function attachPageDiagnosticsArtifact(
       ),
       "",
       "Page errors forgiven as WebKit fetches refused during a navigation:",
-      ...getNavigationCancelledFetches(diagnostics).map(
-        formatNavigationCancelledFetch
-      ),
+      ...forgiven.map(formatNavigationCancelledFetch),
     ].join("\n")
   );
 }

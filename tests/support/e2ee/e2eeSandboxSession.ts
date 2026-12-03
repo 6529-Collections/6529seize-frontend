@@ -24,6 +24,7 @@ import {
 import {
   assertNoPageErrors,
   attachPageDiagnostics,
+  attachPageDiagnosticsArtifact,
   type PageDiagnostics,
 } from "../pageAssertions";
 
@@ -288,6 +289,12 @@ export async function openE2eeUser(
     page,
     signatureCount: () => signatures,
     async close() {
+      // One file per session, written before the checks that can fail.
+      try {
+        await attachPageDiagnosticsArtifact(testInfo, diagnostics, label);
+      } catch (error) {
+        console.warn(`Could not attach page diagnostics for ${label}:`, error);
+      }
       guard.assertNoBlockedMutations();
       assertNoPageErrors(diagnostics);
       await context.close();

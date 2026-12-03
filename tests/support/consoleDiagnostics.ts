@@ -1,9 +1,13 @@
-/** A main-frame document navigation, from its request to commit or failure. */
+/**
+ * A main-frame document navigation, from its request to commit or failure.
+ * Redirect hops update `url`; a newer navigation sets `supersededAt`.
+ */
 export type MainFrameNavigation = {
   url: string;
   requestedAt: string;
   committedAt?: string;
   failedAt?: string;
+  supersededAt?: string;
 };
 
 /** A page error that arrived while a main-frame navigation was pending. */
@@ -21,6 +25,12 @@ export type PageDiagnostics = {
   networkFailures?: string[];
   pageErrors: string[];
   pageErrorsDuringNavigation?: PendingNavigationPageError[];
+  /**
+   * The forgiven set as written to `playwright-page-diagnostics.txt`. Set
+   * when that file is attached so the assertion forgives exactly what the
+   * file lists, even if more events arrive in between.
+   */
+  reportedNavigationCancelledFetches?: readonly NavigationCancelledFetch[];
 };
 
 export type NavigationCancelledFetch = PendingNavigationPageError & {
@@ -108,17 +118,44 @@ function hasCorsRejection(diagnostics: PageDiagnostics) {
 
 // The same WebKit message, matched exactly: an absolute http(s) URL, the
 // exact suffix, and nothing after it but Playwright's stack frame lines.
+// Without a WebKit stack trace Playwright reports only the text after the
+// first colon, and an empty one leaves a trailing newline; neither matches,
+// so such errors still fail.
 const WEBKIT_REFUSED_FETCH_ERROR =
   /^Fetch API cannot load (https?:\/\/\S+) due to access control checks\.(?:\n {4}at [^\n]+)*$/;
 
-function refusedFetchUrl(pageError: string) {
-  const url = WEBKIT_REFUSED_FETCH_ERROR.exec(pageError)?.[1];
-  if (url === undefined) {
+// WebKit uses that message for every access-control refusal: CORS, preflight,
+// redirect, Content Security Policy and subresource integrity failures. Each
+// of those also logs its reason as a console error; a fetch refused during a
+// navigation logs nothing else.
+const ACCESS_CONTROL_EVIDENCE =
+  /access-control-|content security policy|cross-origin resource sharing|cross origin requests|preflight|integrity metadata/i;
+
+function parseHttpUrl(value: string): URL | null {
+  try {
+    const url = new URL(value);
+    return url.protocol === "http:" || url.protocol === "https:" ? url : null;
+  } catch {
     return null;
   }
-  const evidence = networkEvidenceUrl(url);
-  // An unparseable URL comes back as a bracketed placeholder.
-  return evidence.startsWith("[") ? null : evidence;
+}
+
+function refusedFetchUrl(pageError: string) {
+  const match = WEBKIT_REFUSED_FETCH_ERROR.exec(pageError)?.[1];
+  const url = match === undefined ? null : parseHttpUrl(match);
+  return url === null ? null : `${url.origin}${url.pathname}`;
+}
+
+function hasAccessControlEvidence(
+  diagnostics: PageDiagnostics,
+  fetchUrl: string
+) {
+  return [
+    ...diagnostics.consoleErrors,
+    ...(diagnostics.networkFailures ?? []),
+  ].some(
+    (line) => ACCESS_CONTROL_EVIDENCE.test(line) || line.includes(fetchUrl)
+  );
 }
 
 /**
@@ -126,16 +163,13 @@ function refusedFetchUrl(pageError: string) {
  * main-frame navigation is pending, with the same message. Such a fetch never
  * reaches the network, so the page may show no cancelled load at all. These
  * page errors are forgiven only when they arrived between the navigation
- * request and its commit or failure, that navigation has since ended, no
- * request to the same URL failed, and the page shows no CORS rejection.
+ * request and its commit or failure, that navigation has since committed or
+ * failed, and no console error or network failure gives an access-control
+ * reason or names the refused URL.
  */
-export function getNavigationCancelledFetches(
+function getNavigationCancelledFetches(
   diagnostics: PageDiagnostics
 ): NavigationCancelledFetch[] {
-  if (hasCorsRejection(diagnostics)) {
-    return [];
-  }
-  const networkFailures = diagnostics.networkFailures ?? [];
   return (diagnostics.pageErrorsDuringNavigation ?? []).flatMap((entry) => {
     const fetchUrl = refusedFetchUrl(entry.pageError);
     const { committedAt, failedAt } = entry.navigation;
@@ -143,7 +177,7 @@ export function getNavigationCancelledFetches(
       fetchUrl === null ||
       diagnostics.pageErrors[entry.index] !== entry.pageError ||
       (committedAt === undefined && failedAt === undefined) ||
-      networkFailures.some((failure) => failure.endsWith(` ${fetchUrl}`))
+      hasAccessControlEvidence(diagnostics, fetchUrl)
     ) {
       return [];
     }
@@ -151,11 +185,27 @@ export function getNavigationCancelledFetches(
   });
 }
 
-function describeNavigationEnd({ committedAt, failedAt }: MainFrameNavigation) {
-  if (committedAt !== undefined) {
-    return `committed ${committedAt}`;
+/**
+ * Fixes the forgiven set that `playwright-page-diagnostics.txt` lists, so
+ * `assertNoPageErrors` forgives exactly that set even if more events arrive
+ * after the file is written.
+ */
+export function reportNavigationCancelledFetches(diagnostics: PageDiagnostics) {
+  const fetches = getNavigationCancelledFetches(diagnostics);
+  diagnostics.reportedNavigationCancelledFetches = fetches;
+  return fetches;
+}
+
+function describeNavigationEnd(navigation: MainFrameNavigation) {
+  if (navigation.committedAt !== undefined) {
+    return `committed ${navigation.committedAt}`;
   }
-  return failedAt === undefined ? "still pending" : `failed ${failedAt}`;
+  if (navigation.failedAt !== undefined) {
+    return `failed ${navigation.failedAt}`;
+  }
+  return navigation.supersededAt === undefined
+    ? "still pending"
+    : `superseded ${navigation.supersededAt}`;
 }
 
 export function formatMainFrameNavigation(navigation: MainFrameNavigation) {
@@ -169,7 +219,9 @@ export function formatNavigationCancelledFetch(
 }
 
 export function assertNoPageErrors(diagnostics: PageDiagnostics) {
-  const navigationCancelled = getNavigationCancelledFetches(diagnostics);
+  const navigationCancelled =
+    diagnostics.reportedNavigationCancelledFetches ??
+    getNavigationCancelledFetches(diagnostics);
   for (const entry of navigationCancelled) {
     // Nothing is forgiven silently: the job log shows it even when tests pass.
     console.log(formatNavigationCancelledFetch(entry));
