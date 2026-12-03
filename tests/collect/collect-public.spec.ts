@@ -829,6 +829,10 @@ test("collecting tools stay pinned while scrolling each phone view", async ({
   await page.goto("/collect?intent=artist", { waitUntil: "domcontentloaded" });
   await waitForCollectClientReady(page);
   const collectPage = page.locator("[data-collect-page]");
+  await expect(collectPage.locator("header > p").first()).toHaveCSS(
+    "text-wrap-style",
+    "pretty"
+  );
   const navigation = page.getByRole("group", { name: "Collecting tools" });
   const bar = navigation.locator("..");
   await expect(bar).toHaveCSS("position", "sticky");

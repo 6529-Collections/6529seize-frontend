@@ -79,9 +79,7 @@ export function CollectTradeDialog({
       onClose={onClose}
       tabletModal
       fixedHeight={fixedHeight}
-      surfaceClassName={
-        fixedHeight ? `tw-bg-iron-950 ${styles["orderSheet"] ?? ""}` : undefined
-      }
+      surfaceClassName={`tw-text-pretty tw-bg-iron-950 ${fixedHeight ? (styles["orderSheet"] ?? "") : ""}`}
       fitVisualViewport
       hideOnDesktopHover={false}
       enableDragToClose={false}

@@ -198,13 +198,13 @@ export default function CollectPageView(props: CollectPageViewProps) {
   return (
     <div
       data-collect-page
-      className="tailwind-scope tw-mx-auto tw-w-full tw-max-w-3xl tw-px-4 tw-pb-[calc(7rem+var(--native-keyboard-inset-bottom,0px))] tw-pt-5 tw-text-iron-100 [color-scheme:dark] md:tw-px-6 lg:tw-px-8"
+      className="tailwind-scope tw-mx-auto tw-w-full tw-max-w-3xl tw-text-pretty tw-px-4 tw-pb-[calc(7rem+var(--native-keyboard-inset-bottom,0px))] tw-pt-5 tw-text-iron-100 [color-scheme:dark] md:tw-px-6 lg:tw-px-8"
     >
       <header className="tw-mb-5 tw-space-y-2">
         <div className="tw-flex tw-flex-wrap tw-items-center tw-justify-between tw-gap-x-6 tw-gap-y-2">
           <h1
             ref={title}
-            className="tw-m-0 tw-min-w-0 tw-flex-1 tw-text-[22px] tw-font-semibold tw-leading-7 tw-tracking-tight"
+            className="tw-m-0 tw-min-w-0 tw-flex-1 tw-text-balance tw-text-[22px] tw-font-semibold tw-leading-7 tw-tracking-tight"
           >
             {t(locale, "collect.title")}
           </h1>

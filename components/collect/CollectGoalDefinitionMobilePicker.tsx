@@ -136,7 +136,7 @@ export default function CollectGoalDefinitionMobilePicker<Id extends string>({
         showScrollbar={!searchable}
         focusTitleOnOpen
         headerClassName="tw-pb-4"
-        surfaceClassName="tw-bg-iron-950"
+        surfaceClassName="tw-text-pretty tw-bg-iron-950"
       >
         <div className="tw-flex tw-min-h-0 tw-flex-1 tw-flex-col tw-px-4 sm:tw-px-6">
           {useArtistCombobox && (

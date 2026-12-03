@@ -113,6 +113,7 @@ export default function CollectDeliveryControl({
           hideOnDesktopHover={false}
           enableDragToClose={false}
           headerClassName="!tw-px-5 tw-pb-4"
+          surfaceClassName="tw-text-pretty tw-bg-iron-950"
           focusTitleOnOpen
           fitVisualViewport
           showScrollbar

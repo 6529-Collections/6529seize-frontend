@@ -49,7 +49,7 @@ export default function CollectTdhDailyControls({
         <div className="tw-flex tw-items-center tw-justify-between tw-gap-3">
           <h2
             id={`${id}-title`}
-            className="tw-m-0 tw-text-base tw-font-medium tw-text-iron-100"
+            className="tw-m-0 tw-text-balance tw-text-base tw-font-medium tw-text-iron-100"
           >
             {t(locale, "collect.tdhDaily.title")}
           </h2>
