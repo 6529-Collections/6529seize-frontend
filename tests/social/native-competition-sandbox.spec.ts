@@ -17353,9 +17353,11 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
           await expect(selectedWaveSection(page, "FAQ", app)).toBeVisible();
           await expect(loading).toBeHidden();
           navigation.resolve();
-          await expect(page).toHaveURL(
-            app ? chatPath : `/waves/${MEMES_WAVE}?tab=faq`
-          );
+          await expect(page).toHaveURL(`/waves/${MEMES_WAVE}?tab=faq`);
+          await expect(
+            page.getByRole("button", { name: "How Does Voting Work?" })
+          ).toBeVisible();
+          await expect(selectedWaveSection(page, "FAQ", app)).toBeVisible();
         } else {
           navigation.resolve();
           await expect(page).toHaveURL(`${decisionPath}?tab=leaderboard`, {
