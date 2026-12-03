@@ -29,7 +29,8 @@
 ## User Journey
 
 1. Open `/tools/api`.
-2. Open **Post a signed chat drop** to copy the Node.js example.
+2. Download the script from **Post a signed chat drop** and follow the setup
+   and run steps at the top of the page.
 3. Open the full API authentication guide if you need more than the quickstart.
 4. Use the multipart example if the drop includes an upload.
 5. Follow the external API docs for endpoint-level details beyond the examples
@@ -40,7 +41,8 @@
 - The page is static content. It does not execute API calls.
 - It has sections for posting a signed chat drop, wallet authentication,
   API terminology, and multipart media upload.
-- The Node.js snippets have `Copy` buttons with temporary `Copied!` feedback.
+- The signed chat drop example has a download link. The multipart upload
+  snippet has a `Copy` button with temporary `Copied!` feedback.
 - The introduction includes an inline note that some routes are still
   undocumented.
 
@@ -68,16 +70,17 @@ The fuller guide lives at `/tools/api/authentication`.
 
 ## Signed Chat Drop Quickstart
 
-Sign every drop you send to 6529.io. The example at
-`/tools/api#signed-chat-drop` comes from `POST /drops` in the
-synced OpenAPI spec. It signs in with the bot's wallet, registers a signing-only
+Sign every drop you send to 6529.io. The download at
+`/tools/api/signed-chat-drop.mjs` comes from `POST /drops` in the synced
+OpenAPI spec. It signs in with the bot's wallet, registers a signing-only
 Ed25519 device grant with `POST /api/device-grants`, and sends one `CHAT` drop
 with `device_signature`. It then reads `GET /api/drops/{dropId}/signed-events`
 and checks that the stored signature verifies against the exact post it sent.
 
-The example uses Node.js 22 or later and ethers 6. Set `BOT_WALLET_PRIVATE_KEY`,
-`WAVE_ID`, and `DROP_TEXT` before running it. The bot's profile needs chat
-permission in the target wave.
+Use Node.js 22 or later and run `npm install ethers@6` next to the downloaded
+script. Set `BOT_WALLET_PRIVATE_KEY`, `WAVE_ID`, and `DROP_TEXT` in `.env`,
+then run `node --env-file=.env signed-chat-drop.mjs`. The bot's profile needs
+chat permission in the target wave.
 
 ## Multipart Media-Drop Example Flow
 
@@ -169,11 +172,14 @@ permission in the target wave.
   `multipart-upload`, `multipart-upload/part`, S3 `PUT`,
   and `multipart-upload/completion`.
 - If a multipart part fails, retry failed part uploads, then retry completion.
-- If a post requires a device signature and the request omits it, the API
-  returns `403 DEVICE_SIGNATURE_REQUIRED`.
+- If the API returns `403 DEVICE_SIGNATURE_REQUIRED`, use the signed chat drop
+  example to sign with the bot's own device grant.
 
 ## Limitations / Notes
 
+- The API tools localization follow-up covers the English literals in the
+  introduction, terminology, and older media instructions. The quickstart
+  renders message-backed `en-US` copy for all visitors.
 - The signed post and multipart upload examples are for Node.js.
 - The auth example is for external native/script clients. First-party browser
   session internals are not covered by the quickstart.

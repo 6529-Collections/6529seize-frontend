@@ -14,6 +14,9 @@ import {
   displayedSeasonNumberFromIndex,
   getRangeDatesByZoom,
 } from "../../shared/memes-calendar/calendar";
+// Matches the upper bound enforced by the shared calendar date calculation.
+export const MAX_MODELED_MINT_NUMBER = 100_000;
+
 export * from "../../shared/memes-calendar/calendar";
 
 // Build a matrix of weeks for a given month (numbers or nulls). Align by UTC weekday.

@@ -19,6 +19,8 @@ import {
 export function DistributionPhaseAirdropsViewerModal(
   props: Readonly<{
     phase: DistributionAirdropsPhase;
+    show?: boolean;
+    onAfterLeave?: () => void;
     confirmedTokenId: string;
     rows: PhaseAirdrop[];
     isLoading: boolean;
@@ -103,6 +105,8 @@ export function DistributionPhaseAirdropsViewerModal(
 
   return (
     <ReviewDistributionPlanTableSubscriptionFooterModal
+      show={props.show ?? true}
+      onAfterLeave={props.onAfterLeave}
       title={title}
       description={t(locale, "emma.review.modalContext", {
         contract: formatAddress(MEMES_CONTRACT),

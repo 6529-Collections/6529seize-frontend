@@ -31,6 +31,7 @@ interface E2eeRouteGateProps {
   readonly children: (e2ee: UseE2eeResult) => ReactNode;
   /** Wraps the non-ready states (for pages whose ready view has its own header). */
   readonly shell?: ((content: ReactNode) => ReactNode) | undefined;
+  readonly phoneSetup?: boolean | undefined;
 }
 
 /**
@@ -39,7 +40,11 @@ interface E2eeRouteGateProps {
  * enrollment, the device limit and load errors. Children render only when
  * the engine is ready.
  */
-export function E2eeRouteGate({ children, shell }: E2eeRouteGateProps) {
+export function E2eeRouteGate({
+  children,
+  shell,
+  phoneSetup,
+}: E2eeRouteGateProps) {
   const e2ee = useE2ee();
   if (e2ee.status === "ready") {
     return children(e2ee);
@@ -47,11 +52,17 @@ export function E2eeRouteGate({ children, shell }: E2eeRouteGateProps) {
   if (e2ee.status === "disabled") {
     return null;
   }
-  const content = <E2eeGateState e2ee={e2ee} />;
+  const content = <E2eeGateState e2ee={e2ee} phoneSetup={phoneSetup} />;
   return shell ? shell(content) : content;
 }
 
-export function E2eeGateState({ e2ee }: { readonly e2ee: UseE2eeResult }) {
+export function E2eeGateState({
+  e2ee,
+  phoneSetup,
+}: {
+  readonly e2ee: UseE2eeResult;
+  readonly phoneSetup?: boolean | undefined;
+}) {
   const locale = useBrowserLocale();
   // Recover settled API failures, including device management. Active work
   // and local restrictions (proxy, unsupported browser, another tab) keep
@@ -125,6 +136,7 @@ export function E2eeGateState({ e2ee }: { readonly e2ee: UseE2eeResult }) {
           engine={e2ee.engine}
           enrolling={e2ee.status === "enrolling"}
           engineError={e2ee.error}
+          phoneSetup={phoneSetup}
         />
       );
     case "device-limit":
@@ -187,7 +199,13 @@ function InlineDeviceSetup(
   const { proof } = useDeviceSecurityState();
   const scope = proof === "off" || proof === "expired" ? "both" : "dms";
   return (
-    <div className="tw-flex tw-min-h-full tw-flex-col tw-justify-center">
+    <div
+      className={
+        props.phoneSetup
+          ? "tw-h-full"
+          : "tw-flex tw-min-h-full tw-flex-col tw-justify-center"
+      }
+    >
       <E2eeEnrollmentCard
         {...props}
         scope={scope}

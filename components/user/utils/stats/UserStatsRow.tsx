@@ -3,6 +3,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { DEFAULT_LOCALE, type SupportedLocale } from "@/i18n/locales";
+import styles from "./UserStatsRow.module.css";
 import {
   formatUserStatsRowInteger,
   formatUserStatsRowStatFloor,
@@ -13,17 +14,6 @@ export enum UserStatsRowSize {
   SMALL = "SMALL",
   MEDIUM = "MEDIUM",
 }
-
-const SIZE_CLASSES: Record<UserStatsRowSize, { text: string; rate: string }> = {
-  [UserStatsRowSize.SMALL]: {
-    text: "tw-text-sm",
-    rate: "tw-text-xs",
-  },
-  [UserStatsRowSize.MEDIUM]: {
-    text: "tw-text-md",
-    rate: "tw-text-xs",
-  },
-};
 
 interface UserStatsRowProps {
   readonly handle: string;
@@ -58,7 +48,7 @@ export default function UserStatsRow({
   onFollowersClick,
   locale = DEFAULT_LOCALE,
 }: UserStatsRowProps) {
-  const routeHandle = encodeURIComponent(handle.toLowerCase());
+  const profileHref = `/${encodeURIComponent(handle.toLowerCase())}`;
   const count = followersCount ?? 0;
   const followerLabel = getUserStatsRowMessage(
     count === 1
@@ -67,117 +57,66 @@ export default function UserStatsRow({
     {},
     locale
   );
-  const classes = SIZE_CLASSES[size];
-  const rateClasses = rateClassName ?? classes.rate;
-  const tdhValue = formatUserStatsRowStatFloor(tdh, locale);
-  const tdhRateValue = formatUserStatsRowStatFloor(tdh_rate, locale);
-  const xtdhValue = formatUserStatsRowStatFloor(xtdh, locale);
-  const xtdhRateValue = formatUserStatsRowStatFloor(xtdh_rate, locale);
-  const nicValue = formatUserStatsRowStatFloor(cic, locale);
-  const repValue = formatUserStatsRowStatFloor(rep, locale);
+  const compact = size === UserStatsRowSize.SMALL;
+  const rateSize = rateClassName ?? (compact ? "" : "tw-text-xs");
+  const rateClasses = `${styles["rate"] ?? ""} ${rateSize}`;
   const followersValue = formatUserStatsRowInteger(count, locale);
-  const tdhLinkLabel = getUserStatsRowMessage(
-    tdh_rate > 0
-      ? "user.statsRow.links.tdhWithRate"
-      : "user.statsRow.links.tdh",
-    { handle, value: tdhValue, rate: tdhRateValue },
-    locale
-  );
-  const xtdhLinkLabel = getUserStatsRowMessage(
-    xtdh_rate > 0
-      ? "user.statsRow.links.xtdhWithRate"
-      : "user.statsRow.links.xtdh",
-    { handle, value: xtdhValue, rate: xtdhRateValue },
-    locale
-  );
   const followersActionLabel = {
     handle,
     value: followersValue,
     followersLabel: followerLabel,
   };
+  const followersContent = (
+    <>
+      <span className={styles["value"]}>{followersValue}</span>{" "}
+      <span className={styles["label"]}>{followerLabel}</span>
+    </>
+  );
+
+  const stats = [
+    { id: "tdh", path: "/collected", amount: tdh, rate: tdh_rate },
+    { id: "xtdh", path: "/xtdh", amount: xtdh, rate: xtdh_rate },
+    { id: "nic", path: "", amount: cic, rate: 0 },
+    { id: "rep", path: "", amount: rep, rate: 0 },
+  ] as const;
 
   return (
     <div className={`@container ${className}`}>
-      <div className="tw-flex tw-flex-wrap tw-items-center tw-gap-x-4 tw-gap-y-1 sm:tw-gap-y-0.5 lg:tw-gap-x-6">
-        <Link
-          href={`/${routeHandle}/collected`}
-          aria-label={tdhLinkLabel}
-          className="tw-no-underline tw-transition tw-duration-300 tw-ease-out desktop-hover:hover:tw-underline"
-        >
-          <span className={`${classes.text} tw-font-semibold tw-text-iron-200`}>
-            {tdhValue}
-          </span>{" "}
-          <span className={`${classes.text} tw-font-medium tw-text-iron-500`}>
-            {getUserStatsRowMessage("user.statsRow.labels.tdh", {}, locale)}
-          </span>
-          {tdh_rate > 0 && (
-            <>
-              {" "}
-              <span
-                className={`${rateClasses} tw-font-semibold tw-text-emerald-500`}
-              >
-                +{tdhRateValue}
-              </span>
-            </>
-          )}
-        </Link>
-
-        <Link
-          href={`/${routeHandle}/xtdh`}
-          aria-label={xtdhLinkLabel}
-          className="tw-no-underline tw-transition tw-duration-300 tw-ease-out desktop-hover:hover:tw-underline"
-        >
-          <span className={`${classes.text} tw-font-semibold tw-text-iron-200`}>
-            {xtdhValue}
-          </span>{" "}
-          <span className={`${classes.text} tw-font-medium tw-text-iron-500`}>
-            {getUserStatsRowMessage("user.statsRow.labels.xtdh", {}, locale)}
-          </span>
-          {xtdh_rate > 0 && (
-            <>
-              {" "}
-              <span
-                className={`${rateClasses} tw-font-semibold tw-text-emerald-500`}
-              >
-                +{xtdhRateValue}
-              </span>
-            </>
-          )}
-        </Link>
-
-        <Link
-          href={`/${routeHandle}`}
-          aria-label={getUserStatsRowMessage(
-            "user.statsRow.links.nic",
-            { handle, value: nicValue },
+      <div className={compact ? styles["compact"] : styles["regular"]}>
+        {stats.map(({ id, path, amount, rate }) => {
+          const value = formatUserStatsRowStatFloor(amount, locale);
+          const showRate = (id === "tdh" || id === "xtdh") && rate > 0;
+          const rateValue = showRate
+            ? formatUserStatsRowStatFloor(rate, locale)
+            : "";
+          const linkLabel = getUserStatsRowMessage(
+            showRate
+              ? `user.statsRow.links.${id}WithRate`
+              : `user.statsRow.links.${id}`,
+            { handle, value, rate: rateValue },
             locale
-          )}
-          className="tw-no-underline tw-transition tw-duration-300 tw-ease-out desktop-hover:hover:tw-underline"
-        >
-          <span className={`${classes.text} tw-font-semibold tw-text-iron-200`}>
-            {nicValue}
-          </span>{" "}
-          <span className={`${classes.text} tw-font-medium tw-text-iron-500`}>
-            {getUserStatsRowMessage("user.statsRow.labels.nic", {}, locale)}
-          </span>
-        </Link>
+          );
 
-        <Link
-          href={`/${routeHandle}`}
-          aria-label={getUserStatsRowMessage(
-            "user.statsRow.links.rep",
-            { handle, value: repValue },
-            locale
-          )}
-          className="tw-no-underline tw-transition tw-duration-300 tw-ease-out desktop-hover:hover:tw-underline"
-        >
-          <span className={`${classes.text} tw-font-semibold tw-text-iron-200`}>
-            {repValue}
-          </span>{" "}
-          <span className={`${classes.text} tw-font-medium tw-text-iron-500`}>
-            {getUserStatsRowMessage("user.statsRow.labels.rep", {}, locale)}
-          </span>
-        </Link>
+          return (
+            <Link
+              key={id}
+              href={`${profileHref}${path}`}
+              aria-label={linkLabel}
+              className={styles["action"]}
+            >
+              <span className={styles["value"]}>{value}</span>{" "}
+              <span className={styles["label"]}>
+                {getUserStatsRowMessage(`user.statsRow.labels.${id}`, {}, locale)}
+              </span>
+              {showRate && (
+                <>
+                  {" "}
+                  <span className={rateClasses}>+{rateValue}</span>
+                </>
+              )}
+            </Link>
+          );
+        })}
 
         {onFollowersClick ? (
           <button
@@ -188,35 +127,21 @@ export default function UserStatsRow({
               followersActionLabel,
               locale
             )}
-            className="tw-cursor-pointer tw-border-none tw-bg-transparent tw-p-0 tw-no-underline tw-transition tw-duration-300 tw-ease-out desktop-hover:hover:tw-underline"
+            className={`tw-cursor-pointer tw-border-none tw-bg-transparent tw-p-0 ${styles["action"] ?? ""}`}
           >
-            <span
-              className={`${classes.text} tw-font-semibold tw-text-iron-200`}
-            >
-              {followersValue}
-            </span>{" "}
-            <span className={`${classes.text} tw-font-medium tw-text-iron-500`}>
-              {followerLabel}
-            </span>
+            {followersContent}
           </button>
         ) : (
           <Link
-            href={`/${routeHandle}`}
+            href={profileHref}
             aria-label={getUserStatsRowMessage(
               "user.statsRow.links.followers",
               followersActionLabel,
               locale
             )}
-            className="tw-no-underline tw-transition tw-duration-300 tw-ease-out desktop-hover:hover:tw-underline"
+            className={styles["action"]}
           >
-            <span
-              className={`${classes.text} tw-font-semibold tw-text-iron-200`}
-            >
-              {followersValue}
-            </span>{" "}
-            <span className={`${classes.text} tw-font-medium tw-text-iron-500`}>
-              {followerLabel}
-            </span>
+            {followersContent}
           </Link>
         )}
         {followingStat}

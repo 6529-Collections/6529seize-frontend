@@ -5,6 +5,7 @@ import {
   setScrollPosition,
   PAGE_SIZE,
 } from "@/components/leaderboard/NFTLeaderboard";
+import type { ApiNftTdhCollector } from "@/generated/models/ApiNftTdhCollector";
 import { cicToType } from "@/helpers/Helpers";
 import { commonApiFetch } from "@/services/api/common-api";
 
@@ -19,7 +20,7 @@ beforeEach(() => {
 });
 
 const baseCollector = {
-  id: 1,
+  token_id: 1,
   contract: "0xabc",
   handle: "alice",
   pfp_url: "",
@@ -28,18 +29,19 @@ const baseCollector = {
   balance: 2,
   tdh: 3,
   boost: 1,
-  boosted_tdh: 4.5,
-  tdh__raw: 5.5,
+  boosted_tdh: 4,
+  tdh__raw: 5,
   tdh_rank: 10,
   total_balance: 20,
   total_tdh: 30,
-  total_tdh__raw: 40.5,
-  total_boosted_tdh: 50.5,
+  total_tdh__raw: 40,
+  total_boosted_tdh: 50,
   rep_score: 0,
   cic_score: 1,
   primary_wallet: "0xprimary",
+  xtdh: 0,
   level: 1,
-};
+} satisfies ApiNftTdhCollector;
 
 describe("fetchNftTdhResults", () => {
   it("fetches data and converts cic type", async () => {
@@ -47,7 +49,7 @@ describe("fetchNftTdhResults", () => {
       count: 1,
       page: 1,
       next: null,
-      data: [{ id: 1, cic_score: 10 }],
+      data: [{ ...baseCollector, cic_score: 10 }],
     });
     const result = await fetchNftTdhResults({
       contract: "0x",
@@ -96,8 +98,8 @@ describe("fetchNftTdhResults multiple entries", () => {
       page: 1,
       next: null,
       data: [
-        { id: 1, cic_score: 1 },
-        { id: 2, cic_score: 2 },
+        baseCollector,
+        { ...baseCollector, handle: "bob", cic_score: 2 },
       ],
     });
     (cicToType as jest.Mock).mockImplementation((score) => `T${score}`);
@@ -155,13 +157,13 @@ describe("fetchAllNftTdhResults", () => {
         count: PAGE_SIZE * 4 + 1,
         page: 1,
         next: null,
-        data: [{ ...baseCollector, id: 1 }],
+        data: [{ ...baseCollector, token_id: 7 }],
       })
       .mockResolvedValueOnce({
         count: PAGE_SIZE * 4 + 1,
         page: 2,
         next: null,
-        data: [{ ...baseCollector, id: 2, handle: "bob" }],
+        data: [{ ...baseCollector, token_id: 7, handle: "bob" }],
       });
 
     const results = await fetchAllNftTdhResults({
@@ -197,7 +199,7 @@ describe("buildNftCollectorsCsv", () => {
 
     expect(csv).toBe(
       "rank,collector,primary_wallet,balance,card_tdh,card_unweighted_tdh,total_balance,total_tdh,total_unweighted_tdh\n" +
-        '1,"alice, ""collector""",0xwallet,2,4.5,5.5,20,50.5,40.5\n'
+        '1,"alice, ""collector""",0xwallet,2,4,5,20,50,40\n'
     );
   });
 
@@ -215,8 +217,8 @@ describe("buildNftCollectorsCsv", () => {
       [
         {
           ...baseCollector,
-          handle: null as unknown as string,
-          consolidation_display: undefined as unknown as string,
+          handle: null,
+          consolidation_display: null,
           consolidation_key: "=SUM(1,1)",
           primary_wallet: "+0xwallet",
         },

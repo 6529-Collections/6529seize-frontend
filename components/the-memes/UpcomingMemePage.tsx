@@ -1,5 +1,8 @@
 import { MemeCalendarOverviewNextMint } from "@/components/meme-calendar/MemeCalendarOverview";
-import { getCanonicalNextMintNumber } from "@/components/meme-calendar/meme-calendar.helpers";
+import {
+  getCanonicalNextMintNumber,
+  MAX_MODELED_MINT_NUMBER,
+} from "@/components/meme-calendar/meme-calendar.helpers";
 import LatestDropNextMintSubscribe from "@/components/home/now-minting/LatestDropNextMintSubscribe";
 import LatestDropNextMintPanel, {
   LatestDropNextMintPanelSkeleton,
@@ -7,7 +10,9 @@ import LatestDropNextMintPanel, {
 import { isValidMemeCardId } from "@/components/memes/drops/MainStageMemeCardLink";
 import { useNextMintDrop } from "@/hooks/useNextMintDrop";
 import NotFound from "@/components/not-found/NotFound";
+import { formatInteger } from "@/i18n/format";
 import { DEFAULT_LOCALE, type SupportedLocale } from "@/i18n/locales";
+import { t } from "@/i18n/messages";
 import { type ReactNode, useSyncExternalStore } from "react";
 
 const subscribeToClientRender = () => () => {};
@@ -109,17 +114,32 @@ export default function UpcomingMemePage({
     getClientRenderSnapshot,
     getServerRenderSnapshot
   );
-  if (Number.isInteger(numId)) {
-    const content =
-      showRevealedDrop &&
-      isClientHydrated &&
-      numId === getCanonicalNextMintNumber() ? (
-        <CanonicalUpcomingMemePage id={numId} locale={locale} />
-      ) : (
-        <GenericUpcomingMemePage id={numId} locale={locale} />
-      );
-
-    return <div className="tw-mt-6">{content}</div>;
+  if (!Number.isSafeInteger(numId) || numId < 1) {
+    return <NotFound label="MEME" />;
   }
-  return <NotFound label="MEME" />;
+  if (numId > MAX_MODELED_MINT_NUMBER) {
+    return (
+      <div className="tw-mt-6 tw-rounded-2xl tw-bg-iron-950 tw-p-5 tw-ring-1 tw-ring-iron-800">
+        <p className="tw-mb-2 tw-text-sm tw-font-semibold tw-text-primary-400">
+          {t(locale, "memeCalendar.overview.nextMint.heading.upcoming")}
+        </p>
+        <h2 className="tw-m-0 tw-text-2xl tw-font-bold">
+          {t(locale, "theMemes.detail.heading.card", {
+            tokenId: formatInteger(locale, numId),
+          })}
+        </h2>
+      </div>
+    );
+  }
+
+  const content =
+    showRevealedDrop &&
+    isClientHydrated &&
+    numId === getCanonicalNextMintNumber() ? (
+      <CanonicalUpcomingMemePage id={numId} locale={locale} />
+    ) : (
+      <GenericUpcomingMemePage id={numId} locale={locale} />
+    );
+
+  return <div className="tw-mt-6">{content}</div>;
 }

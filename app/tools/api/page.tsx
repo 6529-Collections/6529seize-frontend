@@ -5,11 +5,8 @@ import { t, tRich } from "@/i18n/messages";
 import styles from "@/styles/Home.module.css";
 import { InformationCircleIcon } from "@heroicons/react/24/outline";
 import clsx from "clsx";
-import { load } from "js-yaml";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { readFile } from "node:fs/promises";
-import { join } from "node:path";
 import {
   AboutCol as Col,
   AboutContainer as Container,
@@ -158,17 +155,11 @@ run().catch((err) => {
     process.exit(1);
 });`;
 
-async function SignedChatDropQuickstart() {
-  const yaml = await readFile(join(process.cwd(), "openapi.yaml"), "utf8");
-  const spec = load(yaml) as {
-    paths?: { "/drops"?: { post?: { description?: string } } };
-  };
-  const example = spec.paths?.["/drops"]?.post?.description?.match(
-    /^[ \t]*```javascript[ \t]*\r?\n(.+?)\r?\n[ \t]*```[ \t]*\r?$/msu
-  )?.[1];
-  if (!example) {
-    throw new Error("Missing the POST /drops Node.js example in openapi.yaml");
-  }
+const signedChatDropEnv = `BOT_WALLET_PRIVATE_KEY=...
+WAVE_ID=...
+DROP_TEXT="Hello from my bot"`;
+
+function SignedChatDropQuickstart() {
   return (
     <Row className="tw-pt-8">
       <Col>
@@ -180,22 +171,40 @@ async function SignedChatDropQuickstart() {
             {t(API_PAGE_LOCALE, "tools.api.signedChatDrop.title")}
           </h2>
           <p>{t(API_PAGE_LOCALE, "tools.api.signedChatDrop.summary")}</p>
-          <p>
-            {tRich(API_PAGE_LOCALE, "tools.api.signedChatDrop.setup", {
-              install: <code key="install">npm install ethers@6</code>,
-              filename: <code key="filename">signed-chat-drop.mjs</code>,
-            })}
-          </p>
-          <p>
-            {tRich(API_PAGE_LOCALE, "tools.api.signedChatDrop.run", {
-              key: <code key="wallet-key">BOT_WALLET_PRIVATE_KEY</code>,
-              wave: <code key="wave">WAVE_ID</code>,
-              message: <code key="message">DROP_TEXT</code>,
-              run: <code key="run">node signed-chat-drop.mjs</code>,
-            })}
-          </p>
-          <CodeExample code={example} />
-          <p>{t(API_PAGE_LOCALE, "tools.api.signedChatDrop.reuse")}</p>
+          <ol>
+            <li>
+              {tRich(API_PAGE_LOCALE, "tools.api.signedChatDrop.setup", {
+                download: (
+                  <a
+                    key="download"
+                    href="/tools/api/signed-chat-drop.mjs"
+                    download
+                    className={API_LINK_CLASS_NAME}
+                  >
+                    {t(API_PAGE_LOCALE, "tools.api.signedChatDrop.download")}
+                  </a>
+                ),
+                install: <code key="install">npm install ethers@6</code>,
+              })}
+            </li>
+            <li>
+              {tRich(API_PAGE_LOCALE, "tools.api.signedChatDrop.settings", {
+                file: <code key="file">.env</code>,
+              })}
+              <pre className="tw-mt-2 tw-overflow-x-auto tw-rounded-lg tw-bg-iron-900 tw-p-4 tw-text-sm tw-leading-6">
+                <code>{signedChatDropEnv}</code>
+              </pre>
+            </li>
+            <li>
+              {tRich(API_PAGE_LOCALE, "tools.api.signedChatDrop.run", {
+                run: (
+                  <code key="run">
+                    node --env-file=.env signed-chat-drop.mjs
+                  </code>
+                ),
+              })}
+            </li>
+          </ol>
         </section>
       </Col>
     </Row>
@@ -216,6 +225,7 @@ export default function AboutApi() {
             </h1>
           </Col>
         </Row>
+        <SignedChatDropQuickstart />
         <Row className="tw-pt-5">
           <Col>
             <section
@@ -364,7 +374,6 @@ export default function AboutApi() {
             </section>
           </Col>
         </Row>
-        <SignedChatDropQuickstart />
         <Row className="tw-pt-8">
           <Col>
             <section

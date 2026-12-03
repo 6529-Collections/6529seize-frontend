@@ -1,7 +1,7 @@
 "use client";
 import { v4 as uuidv4 } from "uuid";
 import { ApiDropForgeJobStatusEnum as JobStatus } from "@/generated/models/ApiDropForgeJob";
-import { useEffect, useId, useRef, useState } from "react";
+import { type ReactElement, useEffect, useId, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/components/auth/Auth";
 import CircleLoader, {
@@ -30,6 +30,8 @@ import { CheckCircleIcon } from "@heroicons/react/24/outline";
 type PhaseIssues = Pick<ForgePhaseInputs, "missing" | "duplicates">;
 
 const processStepCount = 5;
+const preparationActionsClass =
+  "tw-flex tw-flex-col tw-gap-2 @[36rem]:tw-flex-row @[36rem]:tw-flex-wrap @[36rem]:tw-items-center @[36rem]:tw-justify-end";
 
 function PreparationStatus({
   id,
@@ -133,6 +135,7 @@ export default function ProcessAndFinalize({
   plan,
   phaseIds,
   phaseIssues,
+  manualAction,
   onCompleted,
   onStarted,
   disabled = false,
@@ -142,6 +145,7 @@ export default function ProcessAndFinalize({
   plan: string;
   phaseIds: string[];
   phaseIssues?: PhaseIssues;
+  manualAction?: ReactElement | undefined;
   onCompleted?: () => void;
   onStarted?: () => Promise<void>;
   disabled?: boolean;
@@ -223,43 +227,54 @@ export default function ProcessAndFinalize({
   }
   if (operation.isError) {
     return (
-      <div className="tw-flex tw-flex-wrap tw-items-center tw-gap-2">
-        <p role="alert" className="tw-m-0 tw-text-sm tw-text-error">
-          {t(locale, "emma.review.processStatusError")}
-        </p>
-        <Button
-          variant="secondary"
-          size="sm"
-          loading={operation.isFetching}
-          onClick={() => void operation.refetch()}
-        >
-          {t(locale, "emma.review.retryProcessStatus")}
-        </Button>
+      <div className={preparationActionsClass}>
+        {manualAction}
+        <div className="tw-flex tw-flex-wrap tw-items-center tw-gap-2">
+          <p role="alert" className="tw-m-0 tw-text-sm tw-text-error">
+            {t(locale, "emma.review.processStatusError")}
+          </p>
+          <Button
+            variant="secondary"
+            size="sm"
+            loading={operation.isFetching}
+            onClick={() => void operation.refetch()}
+          >
+            {t(locale, "emma.review.retryProcessStatus")}
+          </Button>
+        </div>
       </div>
     );
   }
   const failure = error ?? job?.error;
+  const showAction =
+    !showProgress && (!operation.isLoading || !hasRequiredInputs);
+  const showLoading = operation.isLoading && hasRequiredInputs;
   return (
     <div className="tw-flex tw-min-w-0 tw-flex-col tw-gap-2 @[36rem]:tw-items-end">
-      {!showProgress && (!operation.isLoading || !hasRequiredInputs) && (
-        <Button
-          variant="action"
-          onClick={() => {
-            void run();
-          }}
-          disabled={disabled || requiresReset || !hasRequiredInputs}
-          aria-describedby={statusMessage ? statusId : undefined}
-        >
-          {t(
-            locale,
-            awaitingAuth ? "dropForge.resumeAuth" : "dropForge.process"
+      {(manualAction !== undefined || showAction || showLoading) && (
+        <div className={preparationActionsClass}>
+          {manualAction}
+          {showAction && (
+            <Button
+              variant="action"
+              onClick={() => {
+                void run();
+              }}
+              disabled={disabled || requiresReset || !hasRequiredInputs}
+              aria-describedby={statusMessage ? statusId : undefined}
+            >
+              {t(
+                locale,
+                awaitingAuth ? "dropForge.resumeAuth" : "dropForge.process"
+              )}
+            </Button>
           )}
-        </Button>
-      )}
-      {operation.isLoading && hasRequiredInputs && (
-        <output className="tw-text-sm tw-text-iron-300">
-          {t(locale, "emma.review.checkingProcessStatus")}
-        </output>
+          {showLoading && (
+            <output className="tw-text-sm tw-text-iron-300">
+              {t(locale, "emma.review.checkingProcessStatus")}
+            </output>
+          )}
+        </div>
       )}
       <PreparationStatus
         id={statusId}

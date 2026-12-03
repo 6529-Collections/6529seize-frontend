@@ -169,12 +169,27 @@ test.describe("Network, Open Data, and public API read-only coverage @surface @m
     const signedChatDrop = page.getByRole("region", {
       name: "Post a signed chat drop",
     });
+    await expect(
+      page.getByRole("main").getByRole("heading", { level: 2 }).first()
+    ).toHaveText("Post a signed chat drop");
     await expect(signedChatDrop).toContainText(
       "Sign every drop you send to 6529.io."
     );
+    const examplePath = "/tools/api/signed-chat-drop.mjs";
     await expect(
-      signedChatDrop.getByRole("button", { name: "Copy code" })
-    ).toBeVisible();
+      signedChatDrop.getByRole("link", {
+        name: "Download signed-chat-drop.mjs",
+      })
+    ).toHaveAttribute("href", examplePath);
+    await expect(signedChatDrop).toContainText(
+      "node --env-file=.env signed-chat-drop.mjs"
+    );
+    const example = await page.request.get(examplePath);
+    expect(example.status()).toBe(200);
+    expect(example.headers()["content-disposition"]).toBe(
+      'attachment; filename="signed-chat-drop.mjs"'
+    );
+    expect(await example.text()).toContain("Signed drop verified:");
     await expect(
       page.getByRole("link", { name: "signed chat drop example" })
     ).toHaveAttribute("href", "#signed-chat-drop");
