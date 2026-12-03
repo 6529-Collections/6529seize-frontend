@@ -428,6 +428,11 @@ describe("the /desktop pages", () => {
     expect(html).toContain(
       "The app shows its version in its title bar, at the top of the window."
     );
+    // How long a signature request waits depends on the version too.
+    expect(html).toMatch(
+      /choose <strong[^>]*>Cancel<\/strong> in the app\. The request also ends by itself: after two minutes up to 0\.1\.0-rc\.4, and after five minutes from 0\.1\.0-rc\.5\./
+    );
+    expect(html).not.toContain("ends by itself after two minutes");
     // One list item per version, each naming what continues where.
     const items = [...html.matchAll(/<li[^>]*>(.*?)<\/li>/g)].map(
       (match) => match[1]
