@@ -39,7 +39,7 @@ const PAGE_SIZE = 150;
 const EMPTY_DISTRIBUTIONS: Distribution[] = [];
 
 interface DistributionResult {
-  readonly url: string;
+  readonly request: { readonly url: string };
   readonly count: number;
   readonly data: Distribution[];
 }
@@ -64,10 +64,16 @@ export default function DistributionPage(props: Readonly<Props>) {
 
   const walletFilter =
     searchWallets.length > 0 ? `&search=${searchWallets.join(",")}` : "";
-  const distributionUrl = apiUrl(
-    `/api/distributions?card_id=${nftId}&contract=${contract}&page=${page}${walletFilter}`
+  // Returning to the same URL starts a new request.
+  const distributionRequest = useMemo(
+    () => ({
+      url: apiUrl(
+        `/api/distributions?card_id=${nftId}&contract=${contract}&page=${page}${walletFilter}`
+      ),
+    }),
+    [contract, nftId, page, walletFilter]
   );
-  const fetching = distributionResult?.url !== distributionUrl;
+  const fetching = distributionResult?.request !== distributionRequest;
   const distributions = distributionResult?.data ?? EMPTY_DISTRIBUTIONS;
   const totalResults = distributionResult?.count ?? 0;
 
@@ -118,31 +124,31 @@ export default function DistributionPage(props: Readonly<Props>) {
   }, [contract, nftId]);
 
   useEffect(() => {
-    const request = new AbortController();
+    const controller = new AbortController();
     async function loadDistribution() {
       try {
         const { count, data } = await fetchUrl<DBResponse<Distribution>>(
-          distributionUrl,
-          { signal: request.signal }
+          distributionRequest.url,
+          { signal: controller.signal }
         );
-        if (request.signal.aborted) return;
-        setDistributionResult({ url: distributionUrl, count, data });
+        if (controller.signal.aborted) return;
+        setDistributionResult({ request: distributionRequest, count, data });
       } catch (error) {
-        if (request.signal.aborted) return;
+        if (controller.signal.aborted) return;
         console.error(
           `Failed to fetch distribution data for NFT ${nftId} on contract ${contract}`,
           error
         );
         setDistributionResult({
-          url: distributionUrl,
+          request: distributionRequest,
           count: 0,
           data: EMPTY_DISTRIBUTIONS,
         });
       }
     }
     void loadDistribution();
-    return () => request.abort();
-  }, [contract, distributionUrl, nftId]);
+    return () => controller.abort();
+  }, [contract, distributionRequest, nftId]);
 
   function updateSearchWallets(wallets: string[]) {
     setSearchWallets(wallets);
