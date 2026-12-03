@@ -136,6 +136,11 @@ const WAVES_BODIES: Readonly<Record<string, readonly Field[]>> = {
     ["priorVersion", "uint32"],
     ["wallet", "address"],
   ],
+  SettlementRequest: [
+    ["decisionId", "bytes32"],
+    ["occurrence", "uint32"],
+    ["maxEntries", "uint16"],
+  ],
   DecisionCreate: [
     ["waveId", "bytes32"],
     ["expectedVersion", "uint32"],
