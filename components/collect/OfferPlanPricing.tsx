@@ -68,7 +68,7 @@ export default function OfferPlanPricing({
     >
       <legend className="tw-sr-only">{pricingLabel}</legend>
       <div className="tw-grid tw-grid-cols-1 tw-gap-4 sm:tw-grid-cols-2 lg:tw-grid-cols-3">
-        {blended ? (
+        {blended && (
           <fieldset className="tw-m-0 tw-min-w-0 tw-space-y-2 tw-border-0 tw-p-0">
             <legend className="tw-mb-2 tw-text-xs tw-text-iron-300">
               {t(locale, "collect.blend.approach")}
@@ -105,7 +105,8 @@ export default function OfferPlanPricing({
               ))}
             </div>
           </fieldset>
-        ) : mobile ? (
+        )}
+        {!blended && mobile && (
           <CollectGoalDefinitionMobilePicker
             label={pricingLabel}
             placeholder={pricingLabel}
@@ -116,7 +117,8 @@ export default function OfferPlanPricing({
             invalid={false}
             onChange={changeMethod}
           />
-        ) : (
+        )}
+        {!blended && !mobile && (
           <Field className="tw-min-w-0 tw-space-y-2">
             <Listbox
               value={value.method}

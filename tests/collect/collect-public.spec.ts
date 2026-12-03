@@ -607,9 +607,9 @@ test("listing action choices hand off to one review and return focus to the card
       })
     : page.getByRole("menu");
   const dialogs = page.getByRole("dialog");
-  const review = dialogs.filter({
-    has: page.locator("[data-collect-trade-content]"),
-  });
+  const reviewContent = page
+    .getByRole("dialog")
+    .locator("[data-collect-trade-content]");
 
   for (const width of mobile ? [360, 390] : [viewport.width]) {
     await page.setViewportSize({
@@ -634,13 +634,11 @@ test("listing action choices hand off to one review and return focus to the card
       }
 
       await choice.click();
-      await expect(
-        review.locator("[data-collect-trade-content]")
-      ).toBeVisible();
+      await expect(reviewContent).toBeVisible();
       await expect(chooser).toHaveCount(0);
       await expect(dialogs).toHaveCount(1);
       if (mobile && name === "Make an offer") {
-        const duration = review.getByRole("button", {
+        const duration = reviewContent.getByRole("button", {
           name: /^Order duration/,
         });
         await expect(duration).toContainText("7 days");
@@ -654,11 +652,17 @@ test("listing action choices hand off to one review and return focus to the card
           .click();
         await expect(durationSheet).toHaveCount(0);
         await expect(duration).toBeFocused();
-        await expect(review.getByLabel("Expiry date and time")).toBeVisible();
+        await expect(
+          reviewContent.getByLabel("Expiry date and time")
+        ).toBeVisible();
       }
       if (name === "Review offers") {
-        const orderBook = review.locator("[data-collect-order-book]");
-        const footer = review.locator("[data-collect-order-footer]");
+        const orderBook = page
+          .getByRole("dialog")
+          .locator("[data-collect-order-book]");
+        const footer = page
+          .getByRole("dialog")
+          .locator("[data-collect-order-footer]");
         const orders = orderBook.getByRole("radio");
         const reviewTerms = footer.getByRole("button", {
           name: "Review exact terms",
@@ -673,7 +677,7 @@ test("listing action choices hand off to one review and return focus to the card
         });
         const beforeSelection = (await footer.boundingBox())!;
 
-        await orders.last().locator("..").click();
+        await orderBook.getByRole("radio").last().locator("..").click();
         await expect(orders.last()).toBeChecked();
         expect(
           await orderBook.evaluate((element) => element.scrollTop)
@@ -688,10 +692,10 @@ test("listing action choices hand off to one review and return focus to the card
           footer.getByRole("textbox", { name: "Quantity", exact: true })
         ).toBeInViewport({ ratio: 1 });
         await expect(
-          review.locator("[data-collect-trade-wallet]")
+          page.getByRole("dialog").locator("[data-collect-trade-wallet]")
         ).toBeInViewport({ ratio: 1 });
       }
-      await review.getByRole("button", { name: "Close", exact: true }).click();
+      await dialogs.getByRole("button", { name: "Close", exact: true }).click();
       await expect(dialogs).toHaveCount(0);
       await expect(trigger).toBeFocused();
       await expect
@@ -980,13 +984,17 @@ test("collecting tools stay pinned while scrolling each phone view", async ({
   await page.setViewportSize({ width: 360, height: 420 });
   await page.goto("/collect?intent=artist", { waitUntil: "domcontentloaded" });
   await waitForCollectClientReady(page);
-  const collectPage = page.locator("[data-collect-page]");
-  await expect(collectPage.locator("header > p").first()).toHaveCSS(
-    "text-wrap-style",
-    "pretty"
-  );
+  const collectPage = page.getByRole("main").locator("[data-collect-page]");
+  await expect(
+    page.getByText(
+      "Complete a set, discover listings or find the most TDH for your ETH.",
+      { exact: true }
+    )
+  ).toHaveCSS("text-wrap-style", "pretty");
   const navigation = page.getByRole("group", { name: "Collecting tools" });
-  const bar = navigation.locator("..");
+  const bar = page
+    .getByRole("group", { name: "Collecting tools" })
+    .locator("..");
   await expect(bar).toHaveCSS("position", "sticky");
   await expect(bar).toHaveCSS("border-bottom-width", "1px");
 
@@ -1044,10 +1052,8 @@ test("collecting tools stay pinned while scrolling each phone view", async ({
   if (info.project.name === "capacitor-android-sim") {
     await page.evaluate(() => window.scrollTo(0, 0));
     const nativeHeader = page
-      .locator(
-        "[data-pull-to-refresh-transform-root] [data-wave-swipe-page] > div"
-      )
-      .first();
+      .getByRole("main")
+      .locator("xpath=ancestor::*[@data-wave-swipe-page]/*[1]");
     const header = (await nativeHeader.boundingBox())!;
     const touch = await page.context().newCDPSession(page);
     const x = header.x + header.width / 2;
@@ -1355,7 +1361,7 @@ test("one collection selector stays available across set, listings and future TD
       animations: "disabled",
     });
     const close = sheet.getByRole("button", { name: "Close", exact: true });
-    const firstOption = choices.first().locator("..");
+    const firstOption = sheet.getByRole("radio").first().locator("..");
     const closeBounds = (await close.boundingBox())!;
     const optionBounds = (await firstOption.boundingBox())!;
     expect(
@@ -1456,7 +1462,8 @@ test("one collection selector stays available across set, listings and future TD
       exact: true,
     });
     const inHeader = page
-      .locator("[data-collect-page] > header")
+      .getByRole("heading", { name: "Build your collection", exact: true })
+      .locator("xpath=ancestor::header[1]")
       .getByRole("link", { name: "View Gradients", exact: true });
     await expect(view).toBeVisible();
     if (width < 640) {
@@ -1639,8 +1646,12 @@ test("TDH preserves the selected collection and keeps projection as a separate k
   }
   await expect(page.getByLabel("Target TDH", { exact: true })).toHaveValue("");
   const advanced = page.getByText("Advanced options", { exact: true });
-  const details = advanced.locator("..");
-  const chevron = advanced.locator("svg");
+  const details = page
+    .getByText("Advanced options", { exact: true })
+    .locator("..");
+  const chevron = page
+    .getByText("Advanced options", { exact: true })
+    .locator("svg");
   await expect(advanced).toHaveCSS("list-style-type", "none");
   await expect(details).toHaveJSProperty("open", false);
   await advanced.press("Enter");

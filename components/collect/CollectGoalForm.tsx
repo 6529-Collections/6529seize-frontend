@@ -74,6 +74,11 @@ export default function CollectGoalForm(props: CollectGoalFormProps) {
     artist: "collect.goal.selectArtist",
     pebbles_set: "collect.goal.selectSet",
   };
+  const definitionSearchLabels: Partial<Record<CollectIntent, MessageKey>> = {
+    artist: "collect.goal.searchArtist",
+    pebbles_set: "collect.searchSubmit",
+  };
+  const definitionSearchLabel = definitionSearchLabels[draft.intent];
   const gridClass =
     showQuantity && !showDefinition
       ? "sm:tw-grid-cols-[repeat(2,minmax(0,20rem))]"
@@ -149,11 +154,9 @@ export default function CollectGoalForm(props: CollectGoalFormProps) {
                 draft.intent === "pebbles_set"
               }
               mobileSearchLabel={
-                draft.intent === "artist"
-                  ? t(locale, "collect.goal.searchArtist")
-                  : draft.intent === "pebbles_set"
-                    ? t(locale, "collect.searchSubmit")
-                    : undefined
+                definitionSearchLabel
+                  ? t(locale, definitionSearchLabel)
+                  : undefined
               }
               disabled={props.loading || definitionsStatus !== "ready"}
               invalid={invalidField === "definition"}
