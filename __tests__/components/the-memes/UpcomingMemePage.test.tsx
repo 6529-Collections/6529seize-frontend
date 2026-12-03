@@ -82,6 +82,15 @@ describe("UpcomingMemePage", () => {
     ).toEqual(["upcoming-subscription-widget", "upcoming-mint-calendar"]);
   });
 
+  it("shows an upcoming card above the date model's limit", () => {
+    render(<UpcomingMemePage id="999999999" />);
+
+    expect(screen.getByRole("heading", { name: /999,999,999/ })).toBeVisible();
+    expect(
+      screen.queryByTestId("upcoming-mint-calendar")
+    ).not.toBeInTheDocument();
+  });
+
   it("shows the mapped canonical next meme independently of the active mint", () => {
     mockGetCanonicalNextMintNumber.mockReturnValue(519);
     mockUseNextMintDrop.mockReturnValue({

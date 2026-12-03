@@ -201,8 +201,8 @@ describe("RememeAddComponent", () => {
       status: 200,
       response: {
         valid: true,
-        contract: { name: "Test Contract" },
-        nfts: [{ tokenId: "1", name: "Test NFT", raw: {} }],
+        contract: { name: "Test Contract", contractDeployer: null },
+        nfts: [{ tokenId: "1", name: "Test NFT", raw: { error: null } }],
       },
     });
 
@@ -240,6 +240,9 @@ describe("RememeAddComponent", () => {
       "href",
       "https://opensea.io/assets/ethereum/0x1234567890123456789012345678901234567890/1"
     );
+    expect(
+      screen.queryByText("Some Token IDs are invalid")
+    ).not.toBeInTheDocument();
   });
 
   it("encodes reserved characters in the OpenSea link path", async () => {
@@ -263,7 +266,9 @@ describe("RememeAddComponent", () => {
     await user.click(screen.getByText("#1 - The Memes #1"));
     await user.click(screen.getByRole("button", { name: "Validate" }));
 
-    expect(await screen.findByRole("link", { name: "opensea" })).toHaveAttribute(
+    expect(
+      await screen.findByRole("link", { name: "opensea" })
+    ).toHaveAttribute(
       "href",
       "https://opensea.io/assets/ethereum/x%2F%3Cy%3E/1%3Ffoo%23bar"
     );

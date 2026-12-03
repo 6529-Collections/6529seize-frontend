@@ -26,6 +26,7 @@ import {
   conversationListRow,
   enroll,
   enrollButton,
+  enrollmentHeading,
   ENCRYPTED_ROUTE,
   expectEnrollmentCard,
   expectMessage,
@@ -38,6 +39,11 @@ import {
   sendMessage,
   startChat,
 } from "../support/e2ee/e2eeUi";
+import {
+  e2eeExactMessages,
+  e2eeMessage,
+  NO_BACKUP_WARNING_APP,
+} from "../support/e2ee/e2eeCopy";
 
 import {
   installSurfaceSimulation,
@@ -167,6 +173,20 @@ async function tapEncryptedBackAndExpectSlide(page: Page) {
     "data-test-encrypted-back-slide",
     "ready"
   );
+}
+
+async function expectPhoneChatHeader(page: Page, title: string) {
+  const topBar = page
+    .getByRole("heading", { level: 1, name: title, exact: true })
+    .locator("xpath=ancestor::header");
+  await expect(topBar).toBeVisible();
+  await expect(
+    topBar.getByRole("button", { name: "Search this chat" })
+  ).toBeVisible();
+  await expect(
+    page.getByText("Messages", { exact: true }).filter({ visible: true })
+  ).toHaveCount(0);
+  return topBar;
 }
 
 /**
@@ -431,7 +451,61 @@ test.describe("Encrypted DMs @medium @local-only @e2ee", () => {
     await context.route("https://rpc.walletconnect.org/**", (route) =>
       route.fulfill({ status: 400, json: { error: "Fixture RPC unavailable" } })
     );
-    await expectEnrollmentCard(page, { app: true });
+    await gotoPath(page, "/messages");
+    const setupEntry = page.getByRole("link", {
+      name: /^Encrypted messages\b/u,
+    });
+    await expect(setupEntry).toContainText(
+      e2eeMessage("e2ee.deviceStatus.enableEncryption"),
+      { timeout: E2EE_UI_TIMEOUT_MS }
+    );
+    await setupEntry.tap();
+    const setup = page.getByRole("region", {
+      name: e2eeExactMessages(
+        "e2ee.deviceStatus.enableBoth",
+        "e2ee.deviceStatus.enableEncryption"
+      ),
+    });
+    await expect(
+      setup.getByText(NO_BACKUP_WARNING_APP, { exact: true })
+    ).toBeVisible({ timeout: E2EE_UI_TIMEOUT_MS });
+    const title = enrollmentHeading(page);
+    await expect(title).toHaveCSS("font-size", "22px");
+    await expect(title).toHaveCSS("line-height", "28px");
+
+    await page.setViewportSize({ width: 320, height: 560 });
+    const body = setup.getByRole("heading", { level: 2 }).locator("..");
+    const sign = enrollButton(page);
+    await expect(sign).toBeEnabled({ timeout: E2EE_UI_TIMEOUT_MS });
+    await expect
+      .poll(() =>
+        body.evaluate((node) => node.scrollHeight > node.clientHeight)
+      )
+      .toBe(true);
+    const dock = page.getByRole("navigation", { name: "Primary navigation" });
+    await expect(dock).toBeVisible();
+    await expect
+      .poll(async () => {
+        const [action, navigation] = await Promise.all([
+          sign.boundingBox(),
+          dock.boundingBox(),
+        ]);
+        return action && navigation && action.y + action.height <= navigation.y;
+      })
+      .toBe(true);
+    const beforeScroll = await sign.boundingBox();
+    expect(beforeScroll?.x).toBe(16);
+    expect(beforeScroll?.width).toBe(288);
+    await body.evaluate((node) => {
+      node.scrollTop = node.scrollHeight;
+    });
+    await expect
+      .poll(() => body.evaluate((node) => node.scrollTop))
+      .toBeGreaterThan(0);
+    await expect
+      .poll(async () => (await sign.boundingBox())?.y)
+      .toBe(beforeScroll?.y);
+    await page.setViewportSize({ width: 412, height: 840 });
 
     const keyPackages = Promise.withResolvers<void>();
     const firstInbox = Promise.withResolvers<void>();
@@ -623,6 +697,35 @@ test.describe("Encrypted DMs @medium @local-only @e2ee", () => {
     await enroll(alice, { app: true });
     await enroll(bob);
     await startChat(alice, ["bob"]);
+    const topBar = await expectPhoneChatHeader(alice.page, "bob");
+    await topBar.getByRole("button", { name: "bob", exact: true }).tap();
+    const sheet = alice.page
+      .getByRole("dialog", { name: "Chat info" })
+      .locator("[data-e2ee-phone-sheet]");
+    await expect(
+      sheet.getByRole("heading", { name: "Chat info" })
+    ).toBeVisible();
+    await expect
+      .poll(() =>
+        sheet.evaluate((panel) => {
+          const { top, bottom, width } = panel.getBoundingClientRect();
+          const body = panel.querySelector("[data-keyboard-scroll-container]");
+          return {
+            belowToolbar: top >= 7 && top < window.innerHeight * 0.12,
+            fullWidth: Math.abs(width - window.innerWidth) < 1,
+            reachesBottom: Math.abs(bottom - window.innerHeight) < 1,
+            scrollsInternally:
+              body !== null && getComputedStyle(body).overflowY === "auto",
+          };
+        })
+      )
+      .toEqual({
+        belowToolbar: true,
+        fullWidth: true,
+        reachesBottom: true,
+        scrollsInternally: true,
+      });
+    await closeChatInfo(alice.page);
     const outgoing = "An encrypted greeting before the gesture";
     const incoming = "An encrypted message for a touch reply";
     await sendMessage(alice.page, outgoing);
@@ -712,7 +815,7 @@ test.describe("Encrypted DMs @medium @local-only @e2ee", () => {
       true
     );
     await bobRow.tap();
-    expectNativeNavigation(await entryFrames, { headerMayLoad: true });
+    expectNativeNavigation(await entryFrames, { encryptedEntry: true });
     await expectMessage(alice.page, incoming);
     await conversationListRow(bob.page, "alice").tap();
     await expect(bob.page.locator("html")).toHaveAttribute(
@@ -730,16 +833,23 @@ test.describe("Encrypted DMs @medium @local-only @e2ee", () => {
           exact: true,
         }),
       });
-    await expect(nativeRow).toBeVisible();
+    await expect(nativeRow).toBeVisible({ timeout: E2EE_SYNC_TIMEOUT_MS });
+    expect((await nativeRow.boundingBox())?.height).toBe(68);
     const timeBox = await expectPinBeforeTimestamp(nativeRow);
     await nativeRow.screenshot({
       path: testInfo.outputPath("encrypted-row-pin-and-time.png"),
     });
+    const inboxEntryFrames = sampleNativeNavigation(
+      alice.page,
+      "/messages",
+      true
+    );
     await alice.page.touchscreen.tap(
       timeBox.x + timeBox.width / 2,
       timeBox.y + timeBox.height / 2
     );
     await expectMessage(alice.page, incoming);
+    expectNativeNavigation(await inboxEntryFrames, { encryptedEntry: true });
     expect(
       await alice.page.evaluate(
         () => document.documentElement.scrollWidth <= innerWidth
@@ -751,6 +861,107 @@ test.describe("Encrypted DMs @medium @local-only @e2ee", () => {
     ]);
     expect(scan.found).toEqual([]);
   });
+
+  for (const surface of ["touch web", "Android app"] as const) {
+    test(`phone-sized group chat and Devices & security on ${surface}`, async ({
+      baseURL,
+      browser,
+    }, testInfo) => {
+      test.skip(
+        !isMobileWebProject(testInfo.project.name),
+        "Phone layout needs touch input."
+      );
+      const users = await resetE2eeSandbox(baseURL);
+      const alice = await openE2eeUser(browser, testInfo, baseURL, users.alice);
+      const bob = await openE2eeUser(browser, testInfo, baseURL, users.bob);
+      sessions.push(alice, bob);
+      const { page } = alice;
+      if (surface === "Android app") {
+        await installSurfaceSimulation(
+          alice.context,
+          "capacitor-android-sim",
+          baseURL
+        );
+      }
+      await page.setViewportSize({ width: 390, height: 840 });
+      await enroll(alice, { app: surface === "Android app" });
+      await enroll(bob);
+      const title = "An unusually long encrypted group conversation name";
+      await startChat(alice, ["bob"], { kind: "group", name: title });
+      await gotoPath(page, "/messages");
+      await page.getByRole("link", { name: "All encrypted chats" }).tap();
+      const inboxTitle = page.getByRole("heading", {
+        level: 1,
+        name: "Encrypted messages",
+        exact: true,
+      });
+      await expect(inboxTitle).toBeVisible();
+      const appBanner = page.getByRole("complementary", {
+        name: "Open in 6529 Mobile",
+      });
+      if (surface === "touch web") {
+        await expect(appBanner).toBeVisible();
+        await expect(
+          page
+            .getByRole("complementary", { name: "Open in 6529 Mobile" })
+            .locator("xpath=../header")
+        ).toBeHidden();
+      }
+      const devices = page.getByRole("link", {
+        name: "Devices & security",
+        exact: true,
+      });
+      await devices.tap();
+      const devicesTitle = page.getByRole("heading", {
+        level: 1,
+        name: "Devices & security",
+        exact: true,
+      });
+      await expect(devicesTitle).toBeVisible();
+      if (surface === "touch web") await expect(appBanner).toBeVisible();
+      await expect(
+        page.getByRole("region", { name: /^Encrypted backup/u })
+      ).toBeVisible();
+      const backToInbox = page.getByRole("link", {
+        name: "Back to encrypted messages",
+        exact: true,
+      });
+      await backToInbox.tap();
+      await expect(inboxTitle).toBeVisible();
+      const row = conversationListRow(page, title);
+      await expect(row).toBeVisible();
+      expect((await row.boundingBox())?.height).toBe(68);
+      await row.tap();
+      const topBar = await expectPhoneChatHeader(page, title);
+      await expect(
+        topBar.getByText("2 members", { exact: true })
+      ).toBeVisible();
+      for (const width of [320, 375, 390, 430]) {
+        await page.setViewportSize({ width, height: 840 });
+        expect(
+          await page.evaluate(
+            () => document.documentElement.scrollWidth <= innerWidth
+          )
+        ).toBe(true);
+        await expect(
+          topBar.getByRole("button", { name: "Chat info", exact: true })
+        ).toBeInViewport();
+      }
+      await topBar.getByRole("button", { name: title, exact: true }).tap();
+      await expect(
+        page
+          .getByRole("dialog", { name: "Chat info" })
+          .getByRole("heading", { name: "Chat info" })
+      ).toBeVisible();
+      await closeChatInfo(page);
+      await backToInbox.tap();
+      await expect(inboxTitle).toBeVisible();
+      await page
+        .getByRole("link", { name: "Direct messages", exact: true })
+        .tap();
+      await expect(page).toHaveURL(/\/messages$/u);
+    });
+  }
 
   test("encrypted notifications align sender details and keep the account tooltip beside the avatar", async ({
     baseURL,
@@ -1017,7 +1228,18 @@ test.describe("Encrypted DMs @medium @local-only @e2ee", () => {
     const headerName = alice.page
       .getByRole("heading", { level: 1, name: "bob" })
       .getByRole("link", { name: "bob", exact: true });
-    await expect(headerName).toHaveAttribute("href", "/bob");
+    if (isMobileWebProject(testInfo.project.name)) {
+      const topBar = await expectPhoneChatHeader(alice.page, "bob");
+      await topBar.getByRole("button", { name: "bob", exact: true }).tap();
+      await expect(
+        alice.page
+          .getByRole("dialog", { name: "Chat info" })
+          .getByRole("heading", { name: "Chat info" })
+      ).toBeVisible();
+      await closeChatInfo(alice.page);
+    } else {
+      await expect(headerName).toHaveAttribute("href", "/bob");
+    }
     const introName = alice.page
       .getByRole("heading", { level: 2, name: "bob" })
       .getByRole("link", { name: "bob", exact: true });
@@ -1090,10 +1312,12 @@ test.describe("Encrypted DMs @medium @local-only @e2ee", () => {
       await expect(following).toBeFocused();
       await alice.page.keyboard.press("Escape");
     }
-    await headerName.click();
-    await expect(alice.page).toHaveURL(/\/bob$/u, { timeout: 60_000 });
-    await gotoPath(alice.page, new URL(chatUrl).pathname);
-    await expectMessage(alice.page, reply);
+    if (!isMobileWebProject(testInfo.project.name)) {
+      await headerName.click();
+      await expect(alice.page).toHaveURL(/\/bob$/u, { timeout: 60_000 });
+      await gotoPath(alice.page, new URL(chatUrl).pathname);
+      await expectMessage(alice.page, reply);
+    }
     await received.getByRole("link", { name: "bob", exact: true }).click();
     await expect(alice.page).toHaveURL(/\/bob$/u, { timeout: 30_000 });
 

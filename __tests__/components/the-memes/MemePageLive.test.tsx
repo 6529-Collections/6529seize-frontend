@@ -5,7 +5,8 @@ import {
 } from "@/components/the-memes/MemePageLive";
 import { MemeCollectorsStats } from "@/components/the-memes/MemePageLiveStats";
 import { MemePageReferencesSubMenu } from "@/components/the-memes/MemePageReferences";
-import type { NFT, Rememe } from "@/entities/INFT";
+import type { NFT } from "@/entities/INFT";
+import type { Rememe } from "@/services/api/rememes";
 import {
   ApiMemesExtendedDataTokenTypeEnum,
   type ApiMemesExtendedData,
@@ -349,7 +350,7 @@ describe("MemePageReferencesSubMenu sorting", () => {
       createRememe("Locale Rememe", {
         contract: "0xabc",
         id: "42",
-        replicas: [1, 2],
+        replicas: ["1", "2"],
       }),
     ];
 

@@ -4,6 +4,7 @@ import { ArrowLeftIcon } from "@heroicons/react/24/outline";
 import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
 import { useLayout } from "@/components/brain/my-stream/layout/LayoutContext";
+import { E2eePhoneHeader, E2eePhoneHeaderTitle } from "./E2eePhoneHeader";
 import { hasContent } from "./hasContent";
 
 /**
@@ -23,6 +24,7 @@ interface E2eePageShellProps {
   /** Hide the back link where the messages side pane is visible. */
   readonly backOnSmallScreensOnly?: boolean | undefined;
   readonly actions?: ReactNode | undefined;
+  readonly phoneHeader?: boolean | undefined;
   readonly children: ReactNode;
 }
 
@@ -34,48 +36,64 @@ export function E2eePageShell({
   backLabel,
   backOnSmallScreensOnly = false,
   actions,
+  phoneHeader = false,
   children,
 }: E2eePageShellProps) {
   const style = useE2eeViewStyle();
+  const hasPhoneHeader =
+    phoneHeader &&
+    title !== undefined &&
+    backHref !== undefined &&
+    backLabel !== undefined;
   return (
     <div
       style={style}
       className="tw-flex tw-min-h-0 tw-w-full tw-flex-col tw-bg-black"
     >
-      <div
-        className={
-          title === undefined
-            ? "tw-flex tw-shrink-0 tw-px-4 tw-pt-2 lg:tw-hidden"
-            : "tw-flex tw-shrink-0 tw-items-center tw-gap-3 tw-border-x-0 tw-border-b tw-border-t-0 tw-border-solid tw-border-iron-800 tw-px-4 tw-py-3"
-        }
-      >
-        {backHref !== undefined && backLabel !== undefined ? (
-          <Link
-            href={backHref}
-            aria-label={backLabel}
-            className={`${backOnSmallScreensOnly ? "lg:tw-hidden" : ""} tw-flex tw-size-9 tw-flex-shrink-0 tw-items-center tw-justify-center tw-rounded-lg tw-text-iron-300 tw-no-underline tw-transition-colors hover:tw-bg-iron-900 hover:tw-text-iron-50 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400`}
-          >
-            <ArrowLeftIcon aria-hidden="true" className="tw-size-5" />
-          </Link>
-        ) : null}
-        {title !== undefined && (
-          <div className="tw-min-w-0 tw-flex-1">
-            <h1 className="tw-m-0 tw-line-clamp-2 tw-break-words tw-text-lg tw-font-semibold tw-leading-snug tw-text-iron-50 sm:tw-truncate">
-              {title}
-            </h1>
-            {hasContent(subtitle) ? (
-              <div className="tw-mt-0.5 tw-flex tw-min-w-0 tw-text-xs tw-text-iron-400">
-                {subtitle}
-              </div>
-            ) : null}
-          </div>
-        )}
-        {hasContent(actions) ? (
-          <div className="tw-flex tw-flex-shrink-0 tw-items-center tw-gap-2">
-            {actions}
-          </div>
-        ) : null}
-      </div>
+      {hasPhoneHeader ? (
+        <E2eePhoneHeader
+          backHref={backHref}
+          backLabel={backLabel}
+          actions={actions}
+        >
+          <E2eePhoneHeaderTitle title={title} subtitle={subtitle} />
+        </E2eePhoneHeader>
+      ) : (
+        <div
+          className={
+            title === undefined
+              ? "tw-flex tw-shrink-0 tw-px-4 tw-pt-2 lg:tw-hidden"
+              : "tw-flex tw-shrink-0 tw-items-center tw-gap-3 tw-border-x-0 tw-border-b tw-border-t-0 tw-border-solid tw-border-iron-800 tw-px-4 tw-py-3"
+          }
+        >
+          {backHref !== undefined && backLabel !== undefined ? (
+            <Link
+              href={backHref}
+              aria-label={backLabel}
+              className={`${backOnSmallScreensOnly ? "lg:tw-hidden" : ""} tw-flex tw-size-9 tw-flex-shrink-0 tw-items-center tw-justify-center tw-rounded-lg tw-text-iron-300 tw-no-underline tw-transition-colors hover:tw-bg-iron-900 hover:tw-text-iron-50 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400`}
+            >
+              <ArrowLeftIcon aria-hidden="true" className="tw-size-5" />
+            </Link>
+          ) : null}
+          {title !== undefined && (
+            <div className="tw-min-w-0 tw-flex-1">
+              <h1 className="tw-m-0 tw-line-clamp-2 tw-break-words tw-text-lg tw-font-semibold tw-leading-snug tw-text-iron-50 sm:tw-truncate">
+                {title}
+              </h1>
+              {hasContent(subtitle) ? (
+                <div className="tw-mt-0.5 tw-flex tw-min-w-0 tw-text-xs tw-text-iron-400">
+                  {subtitle}
+                </div>
+              ) : null}
+            </div>
+          )}
+          {hasContent(actions) ? (
+            <div className="tw-flex tw-flex-shrink-0 tw-items-center tw-gap-2">
+              {actions}
+            </div>
+          ) : null}
+        </div>
+      )}
       <div className="tw-min-h-0 tw-flex-1 tw-overflow-y-auto tw-overflow-x-hidden">
         {children}
       </div>
