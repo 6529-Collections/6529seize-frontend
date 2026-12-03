@@ -426,13 +426,11 @@ const BrainMobileTabs: React.FC<BrainMobileTabsProps> = ({
 
   const pollsTab = viewTab(
     BrainView.POLLS,
-    t(locale, "wave.navigation.polls"),
-    activeView === BrainView.POLLS
+    t(locale, "wave.navigation.polls")
   );
   const salesTab = viewTab(
     BrainView.SALES,
-    t(locale, "wave.navigation.sales"),
-    activeView === BrainView.SALES
+    t(locale, "wave.navigation.sales")
   );
   const votesTab = viewTab(BrainView.MY_VOTES, t(locale, "competitions.votes"));
   const faqTab = viewTab(BrainView.FAQ, t(locale, "wave.navigation.faq"));
@@ -444,7 +442,7 @@ const BrainMobileTabs: React.FC<BrainMobileTabsProps> = ({
     key: BrainView.COMPETITIONS,
     label: t(locale, "competitions.title"),
     badgeCount: activeCompetitionCount,
-    active: !flat && activeView === BrainView.COMPETITIONS,
+    active: !flat && effectiveActiveView === BrainView.COMPETITIONS,
     onSelect: onDecisionsClick,
   };
   const routes: NativeWaveTab[] = showRoutedCompetitionTabs
@@ -462,7 +460,8 @@ const BrainMobileTabs: React.FC<BrainMobileTabsProps> = ({
         key: `curation:${id}`,
         curationId: id,
         label: name,
-        active: activeView === BrainView.DEFAULT && id === activeCurationId,
+        active:
+          effectiveActiveView === BrainView.DEFAULT && id === activeCurationId,
         onSelect: () => onCurationClick(id),
       }))
     : [];

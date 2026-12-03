@@ -17342,24 +17342,29 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
     }
   });
 
-  for (const { surface, supersededBy } of [
-    { surface: "web", supersededBy: null },
-    { surface: "capacitor-ios-sim", supersededBy: null },
-    { surface: "capacitor-android-sim", supersededBy: null },
-    { surface: "capacitor-ios-sim", supersededBy: "FAQ" },
-    { surface: "web", supersededBy: "Review art" },
+  for (const { surface, supersededBy, from } of [
+    { surface: "web", supersededBy: null, from: "Chat" },
+    { surface: "capacitor-ios-sim", supersededBy: null, from: "Chat" },
+    { surface: "capacitor-android-sim", supersededBy: null, from: "Chat" },
+    { surface: "capacitor-ios-sim", supersededBy: "FAQ", from: "Chat" },
+    { surface: "web", supersededBy: "Review art", from: "Chat" },
+    { surface: "web", supersededBy: null, from: "Polls" },
+    { surface: "capacitor-ios-sim", supersededBy: null, from: "Polls" },
+    { surface: "capacitor-ios-sim", supersededBy: null, from: "FAQ" },
   ] as const) {
+    const sourceLabel = from === "Chat" ? "" : ` from ${from}`;
     const name = supersededBy
       ? `selects ${supersededBy} during the first Main Stage Leaderboard navigation`
-      : `selects Main Stage Leaderboard on the first input (${surface})`;
+      : `selects Main Stage Leaderboard on the first input${sourceLabel} (${surface})`;
     test(name, async ({
       page,
       baseURL,
     }, testInfo) => {
       const phone = testInfo.project.name === "web-mobile-chromium";
       const wideFaq = supersededBy === "FAQ";
+      const widePolls = from === "Polls" && surface === "capacitor-ios-sim";
       const app = surface !== "web" && (!wideFaq || phone);
-      // FAQ exercises the wide Capacitor tabs at 900px in the touch project.
+      // FAQ and Polls exercise wide Capacitor tabs in the touch project.
       test.skip(app && !phone, "Native input is covered in the mobile project."); // NOSONAR -- the desktop project duplicates this case without touch.
       test.setTimeout(120_000);
       await page.emulateMedia({ reducedMotion: "reduce" });
@@ -17367,7 +17372,7 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
       if (phone || app) {
         const phoneWidth = surface === "capacitor-ios-sim" ? 360 : 390;
         await page.setViewportSize({
-          width: phone && !wideFaq ? phoneWidth : 900,
+          width: phone && !wideFaq && !widePolls ? phoneWidth : 900,
           height: 844,
         });
       }
@@ -17384,6 +17389,11 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
           json: { memes_wave_id: MEMES_WAVE, curation_wave_id: WAVE },
         })
       );
+      if (from === "Polls") {
+        await page.route(`**/api/v2/waves/${MEMES_WAVE}/polls?**`, (route) =>
+          route.fulfill({ json: { data: [], count: 1, page: 1, next: false } })
+        );
+      }
 
       const curationId = "main-stage-review-art";
       const curationNavigation = Promise.withResolvers<void>();
@@ -17417,7 +17427,7 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
         );
       }
 
-      const chatPath = `/waves/${MEMES_WAVE}?tab=chat`;
+      const sourcePath = `/waves/${MEMES_WAVE}?tab=${from.toLowerCase()}`;
       const decisionPath = `/waves/${MEMES_WAVE}/decisions/alpha`;
       const navigation = Promise.withResolvers<void>();
       const isLeaderboardNavigation = (request: Request) => {
@@ -17439,10 +17449,10 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
             response.url().endsWith(`/waves/${MEMES_WAVE}/default-competition`) &&
             response.ok()
         );
-        await page.goto(chatPath, { waitUntil: "domcontentloaded" });
+        await page.goto(sourcePath, { waitUntil: "domcontentloaded" });
         await defaultDecision;
         await dismissNextDevTools(page);
-        await expect(selectedWaveSection(page, "Chat", app)).toBeVisible();
+        await expect(selectedWaveSection(page, from, app)).toBeVisible();
         const tab = waveSectionButton(page, "Leaderboard", app);
         const leaderboardRequest = page.waitForRequest(isLeaderboardNavigation);
         if (app || phone) await tab.tap();
@@ -17450,6 +17460,7 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
         await expect(
           selectedWaveSection(page, "Leaderboard", app)
         ).toBeVisible();
+        await expect(selectedWaveSection(page, from, app)).toBeHidden();
         await expect(tab).toHaveAttribute("aria-busy", "true");
         await expect(
           page.getByText("Loading section…", { exact: true })
@@ -17459,7 +17470,7 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
           exact: true,
         });
         await expect(loading).toBeVisible();
-        await expect(page).toHaveURL(chatPath);
+        await expect(page).toHaveURL(sourcePath);
         await expect(
           waveContent.getByRole("region", {
             name: "Wave chat file upload area",
@@ -17482,7 +17493,7 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
           await expect(page).toHaveURL(
             wideFaq
               ? `/waves/${MEMES_WAVE}?tab=faq`
-              : `${chatPath}&curation=${curationId}`
+              : `${sourcePath}&curation=${curationId}`
           );
           if (wideFaq) {
             await expect(tab).not.toHaveAttribute("aria-busy", "true");
