@@ -1,7 +1,7 @@
 import { QueryKey } from "@/components/react-query-wrapper/ReactQueryWrapper";
 import CommonCardSkeleton from "@/components/utils/animation/CommonCardSkeleton";
-import type { TDHHistory } from "@/entities/ITDH";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
+import type { ApiRecentTdhHistoryItem } from "@/generated/models/ApiRecentTdhHistoryItem";
 import { DEFAULT_LOCALE, type SupportedLocale } from "@/i18n/locales";
 import { commonApiFetch } from "@/services/api/common-api";
 import { useQuery } from "@tanstack/react-query";
@@ -15,15 +15,13 @@ export default function UserPageStatsActivityTDHHistory({
   readonly profile: ApiIdentity;
   readonly locale?: SupportedLocale | undefined;
 }) {
-  const { isFetching, data: tdhHistory } = useQuery<TDHHistory[]>({
+  const { isFetching, data: tdhHistory } = useQuery({
     queryKey: [QueryKey.WALLET_TDH_HISTORY, profile.consolidation_key],
     enabled: !!profile?.consolidation_key,
-    queryFn: async () => {
-      const response = await commonApiFetch<TDHHistory[]>({
+    queryFn: () =>
+      commonApiFetch<ApiRecentTdhHistoryItem[]>({
         endpoint: `recent_tdh_history/${profile.consolidation_key}`,
-      });
-      return response;
-    },
+      }),
   });
 
   let content;

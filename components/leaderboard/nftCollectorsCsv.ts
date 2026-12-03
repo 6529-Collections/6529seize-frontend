@@ -1,5 +1,5 @@
 import { buildCsv } from "@/helpers/csv-export.helpers";
-import type { NftTDH } from "./NFTLeaderboard";
+import type { ApiNftTdhCollector } from "@/generated/models/ApiNftTdhCollector";
 
 const CSV_HEADERS = [
   "rank",
@@ -13,7 +13,7 @@ const CSV_HEADERS = [
   "total_unweighted_tdh",
 ] as const;
 
-function getCollectorCsvName(collector: NftTDH) {
+function getCollectorCsvName(collector: ApiNftTdhCollector) {
   const nameCandidates: ReadonlyArray<string | null | undefined> = [
     collector.handle,
     collector.consolidation_display,
@@ -28,7 +28,7 @@ function getCollectorCsvName(collector: NftTDH) {
 }
 
 export function buildNftCollectorsCsv(
-  collectors: readonly NftTDH[],
+  collectors: readonly ApiNftTdhCollector[],
   isSearchFiltered: boolean
 ) {
   const rows = collectors.map((collector, index) => {

@@ -8,6 +8,7 @@ import {
   useWaveInformationPanel,
   WAVE_OPTIONS_VIEW,
 } from "@/components/brain/mobile/WaveInformationPanelContext";
+import { useMobileFormHistory } from "@/components/mobile-navigation/useMobileFormHistory";
 import type { ApiWave } from "@/generated/models/ApiWave";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import useIsMobileLayoutViewport from "@/hooks/useIsMobileLayoutViewport";
@@ -31,7 +32,8 @@ export default function WaveHeaderOptions({
   const locale = useBrowserLocale();
   const panel = useWaveInformationPanel(
     t(locale, "waves.header.ownerOptionsTitle"),
-    WAVE_OPTIONS_VIEW
+    WAVE_OPTIONS_VIEW,
+    "modal"
   );
   const {
     isOpen: isOptionsOpen,
@@ -39,23 +41,28 @@ export default function WaveHeaderOptions({
     close: closeOptions,
   } = panel;
   const isMobileLayoutViewport = useIsMobileLayoutViewport();
-  const useSheetActions = panel.isInSheet || isMobileLayoutViewport;
-  const popupRole = isMobileLayoutViewport ? "dialog" : "menu";
+  const useMobileOptions = panel.isPhone || isMobileLayoutViewport;
+  const useSheetActions = panel.isInSheet || useMobileOptions;
+  const popupRole = useMobileOptions ? "dialog" : "menu";
+  useMobileFormHistory(
+    showOwnerActions && isOptionsOpen && panel.isPhone && !panel.isInSheet,
+    closeOptions
+  );
   const { requestDelete, completeMobileOptionsLeave } = useWaveDeleteFlow();
   // Closing a wave moves to the 6529 Network with its other settings. Direct
   // messages stay on this site.
   const isDirectMessage = wave.chat.scope.group?.is_direct_message ?? false;
   const wavesWritesPaused = useWavesWritesPaused() && !isDirectMessage;
+  const keepOptionsOpenOnDelete = panel.isInSheet || panel.isPhone;
 
   if (!showOwnerActions) {
     return null;
   }
 
   const handleDeleteRequest = () => {
-    if (!panel.isInSheet) closeOptions();
+    if (!keepOptionsOpenOnDelete) closeOptions();
     requestDelete(wave);
-    // Embedded options have no separate sheet exit transition to wait for.
-    if (panel.isInSheet) completeMobileOptionsLeave();
+    if (keepOptionsOpenOnDelete) completeMobileOptionsLeave();
   };
 
   const setOptionsOpen = (isOpen: boolean) => {
@@ -94,14 +101,17 @@ export default function WaveHeaderOptions({
         <ul className="tw-m-0 tw-list-none tw-px-4">{actions}</ul>,
         panel.container
       );
-  } else if (isMobileLayoutViewport) {
+  } else if (useMobileOptions) {
     optionsSurface = (
       <CommonDropdownItemsMobileWrapper
         isOpen={isOptionsOpen}
         setOpen={setOptionsOpen}
         label={t(locale, "waves.header.ownerOptionsTitle")}
         hideOnDesktopHover={false}
-        onAfterLeave={completeMobileOptionsLeave}
+        zIndexClassName={panel.isPhone ? "tw-z-[1010]" : undefined}
+        onAfterLeave={
+          keepOptionsOpenOnDelete ? undefined : completeMobileOptionsLeave
+        }
       >
         {actions}
       </CommonDropdownItemsMobileWrapper>

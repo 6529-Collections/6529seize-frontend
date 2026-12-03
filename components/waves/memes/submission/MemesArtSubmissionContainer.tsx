@@ -149,6 +149,7 @@ const MemesArtSubmissionContainer: FC<MemesArtSubmissionContainerProps> = ({
     uploadProgress,
     submissionPhase,
     submissionError,
+    signingOutcome,
     isSubmitting,
   } = useArtworkSubmissionMutation(presentationCompetition(wave));
   const handleDraftRemovalFailure = useCallback(() => {
@@ -565,6 +566,7 @@ const MemesArtSubmissionContainer: FC<MemesArtSubmissionContainerProps> = ({
         submissionPhase={submissionPhase}
         uploadProgress={uploadProgress}
         submissionError={submissionError}
+        signingOutcome={signingOutcome}
         submitLabel={submitLabel}
         identity={identity}
         onClose={requestClose}

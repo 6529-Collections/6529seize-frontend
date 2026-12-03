@@ -1,5 +1,11 @@
 "use client";
 
+import {
+  E2eePhoneHeader,
+  E2eePhoneHeaderTitle,
+} from "@/components/e2ee/ui/E2eePhoneHeader";
+import { getEncryptedMessagesRoute } from "@/helpers/navigation.helpers";
+import { usePhoneMessagesLayout } from "@/hooks/usePhoneMessagesLayout";
 import { getPreferencesUnderlineTabClasses } from "@/components/common/underlineTabStyles";
 
 import { useAuth } from "@/components/auth/Auth";
@@ -82,9 +88,11 @@ const getVisibleTabs = () =>
 export default function PreferencesPageClient({
   activeTab,
   returnToProfile = false,
+  fromEncryptedMessages = false,
 }: {
   readonly activeTab: PreferencesTab;
   readonly returnToProfile?: boolean | undefined;
+  readonly fromEncryptedMessages?: boolean | undefined;
 }) {
   const locale = useBrowserLocale();
   // A dot on Devices & security while encrypted backup is off.
@@ -107,7 +115,12 @@ export default function PreferencesPageClient({
     ? `/${encodeURIComponent(connectedProfile.handle)}`
     : null;
 
-  return (
+  const phoneLayout = usePhoneMessagesLayout();
+  const showEncryptedHeader =
+    phoneLayout && fromEncryptedMessages && activeTab === "security";
+  const encryptedHref = getEncryptedMessagesRoute();
+
+  const content = (
     <main className="tailwind-scope tw-min-h-dvh tw-w-full tw-border-y-0 tw-border-l-0 tw-border-r tw-border-solid tw-border-iron-800 tw-bg-black tw-px-4 tw-py-8 sm:tw-px-6 sm:tw-py-12">
       <div className="tw-mx-auto tw-w-full tw-max-w-5xl tw-@container/preferences">
         <div>
@@ -221,5 +234,18 @@ export default function PreferencesPageClient({
         </div>
       </div>
     </main>
+  );
+
+  if (!showEncryptedHeader) return content;
+  return (
+    <>
+      <E2eePhoneHeader
+        backHref={encryptedHref}
+        backLabel={t(locale, "e2ee.conversation.back")}
+      >
+        <E2eePhoneHeaderTitle title={t(locale, "preferences.tabs.security")} />
+      </E2eePhoneHeader>
+      {content}
+    </>
   );
 }

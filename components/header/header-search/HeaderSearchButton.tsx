@@ -15,6 +15,7 @@ import LazyWaveDropsSearchModal, {
   preloadWaveDropsSearchModal,
   useWaveDropsSearchModalEarlyPreload,
 } from "@/components/waves/drops/search/LazyWaveDropsSearchModal";
+import { usePhoneNavigationScreenActive } from "@/contexts/PhoneNavigationScreenContext";
 import { useWaveChatScrollOptional } from "@/contexts/wave/WaveChatScrollContext";
 import type { ApiWave } from "@/generated/models/ApiWave";
 import useDeviceInfo from "@/hooks/useDeviceInfo";
@@ -50,6 +51,7 @@ export default function HeaderSearchButton({
   morePresentation = "dropdown",
   renderTrigger,
 }: HeaderSearchButtonProps) {
+  const screenActive = usePhoneNavigationScreenActive();
   const [openSearch, setOpenSearch] = useState<OpenSearch>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   const wasOpenRef = useRef(false);
@@ -91,6 +93,7 @@ export default function HeaderSearchButton({
   useWaveDropsSearchModalEarlyPreload(hasWave);
   useHeaderSearchModalEarlyPreload(!hasWave);
   const handleSearchShortcut = (event?: KeyboardEvent) => {
+    if (!screenActive) return;
     event?.preventDefault();
     openContextSearch();
   };
@@ -104,7 +107,11 @@ export default function HeaderSearchButton({
 
   // A site-search request (the desktop app's Ctrl/Cmd+F) opens site search
   // even inside a wave; the button and Ctrl/Cmd+K keep the wave search there.
-  useSiteSearchRequest(() => setOpenSearch("site"));
+  useSiteSearchRequest(() => {
+    if (!screenActive) return false;
+    setOpenSearch("site");
+    return true;
+  });
 
   const handleWaveResultSelect = (serialNo: number) => {
     if (!wave) return;

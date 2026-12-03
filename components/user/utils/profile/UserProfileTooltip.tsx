@@ -24,6 +24,7 @@ import { useQuery } from "@tanstack/react-query";
 import UserCICAndLevel, { UserCICAndLevelSize } from "../UserCICAndLevel";
 import UserStatsRow, { UserStatsRowSize } from "../stats/UserStatsRow";
 import UserProfileTooltipTopRep from "./UserProfileTooltipTopRep";
+import styles from "./UserProfileTooltip.module.css";
 
 interface UserProfileTooltipProps {
   readonly user: string;
@@ -117,10 +118,10 @@ export default function UserProfileTooltip({
   const badgesTooltipIdPrefix = `user-profile-tooltip-author-badges-${tooltipInstanceId.replaceAll(":", "")}`;
 
   return (
-    <div className="tailwind-scope tw-min-w-[280px] tw-max-w-[320px] tw-rounded-xl tw-bg-iron-950">
+    <div className={`tailwind-scope ${styles["content"] ?? ""}`}>
       <div className="tw-flex tw-items-start tw-justify-between tw-gap-x-3">
         <div className="tw-flex-shrink-0">
-          <DropPfp pfpUrl={profile?.pfp} />
+          <DropPfp pfpUrl={profile?.pfp} profileSize="extra-large" />
         </div>
         {showFollowButton && profileHandle && (
           <div className="tw-flex-shrink-0">
@@ -133,9 +134,9 @@ export default function UserProfileTooltip({
           </div>
         )}
       </div>
-      <div className="tw-mt-2 tw-flex tw-min-w-0 tw-flex-col">
+      <div className="tw-mt-2.5 tw-flex tw-min-w-0 tw-flex-col">
         <div className="tw-flex tw-min-w-0 tw-items-center tw-gap-x-2">
-          <span className="tw-min-w-0 tw-truncate tw-text-base tw-font-bold tw-leading-5 tw-text-iron-50">
+          <span className={styles["profileName"]}>
             {profile?.handle ?? profile?.display}
           </span>
           {profile && (
@@ -157,15 +158,13 @@ export default function UserProfileTooltip({
           )}
         </div>
         {description && (
-          <p className="tw-mb-0 tw-text-xs tw-text-iron-400">{description}</p>
+          <p className={styles["classification"]}>{description}</p>
         )}
       </div>
       {aboutStatement && (
-        <p className="tw-mb-0 tw-mt-4 tw-line-clamp-2 tw-text-sm tw-text-iron-200">
-          {aboutStatement.statement_value}
-        </p>
+        <p className={styles["bio"]}>{aboutStatement.statement_value}</p>
       )}
-      <div className="tw-mt-4">
+      <div className="tw-mt-3">
         <UserStatsRow
           handle={profile?.handle ?? user}
           tdh={profile?.tdh ?? 0}

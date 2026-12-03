@@ -1,6 +1,6 @@
 import type { OwnerBalance, OwnerBalanceMemes } from "@/entities/IBalances";
 import type { MemeSeason, MemeSeasonResponse } from "@/entities/ISeason";
-import type { ConsolidatedTDH, TDH } from "@/entities/ITDH";
+import type { ConsolidatedTDH } from "@/entities/ITDH";
 import type { ApiCollectedStats } from "@/generated/models/ApiCollectedStats";
 import { commonApiFetch } from "@/services/api/common-api";
 import { useQuery } from "@tanstack/react-query";
@@ -18,12 +18,9 @@ import type {
 type CollectedStatsFetchState = {
   readonly shouldFetchCollectedStats: boolean;
   readonly shouldFetchSeasons: boolean;
-  readonly shouldFetchTdh: boolean;
   readonly shouldFetchOwnerBalance: boolean;
   readonly shouldFetchBalanceMemes: boolean;
 };
-
-type CollectedStatsTdh = ConsolidatedTDH | TDH;
 
 const DETAILS_DATA_STALE_TIME = 60_000;
 
@@ -73,10 +70,6 @@ const getCollectedStatsFetchState = ({
       isDetailsOpen &&
       statsPath !== null &&
       initialStatsData.initialSeasons.length === 0,
-    shouldFetchTdh:
-      isDetailsOpen &&
-      statsPath !== null &&
-      initialStatsData.initialTdh === undefined,
     shouldFetchOwnerBalance:
       isDetailsOpen &&
       statsPath !== null &&
@@ -113,7 +106,7 @@ const buildCollectedStatsDataResult = ({
   readonly shouldFetchSeasons: boolean;
   readonly shouldFetchTdh: boolean;
   readonly statsPath: string | null;
-  readonly tdh: CollectedStatsTdh | undefined;
+  readonly tdh: ConsolidatedTDH | undefined;
 }): Omit<UseCollectedStatsDataResult, "isDetailsLoading"> => ({
   statsPath,
   collectedStats: shouldFetchCollectedStats
@@ -140,10 +133,17 @@ export function useCollectedStatsData({
   // set details always use the confirmed profile consolidation.
   const statsPath = getSafeStatsPath(profile);
   const collectedStatsIdentityKey = getSafeCollectedStatsIdentityKey(profile);
+  const consolidationKey = profile.consolidation_key;
+  const tdhEndpoint = consolidationKey
+    ? `tdh/consolidation/${encodeURIComponent(consolidationKey)}`
+    : null;
+  const shouldFetchTdh =
+    isDetailsOpen &&
+    tdhEndpoint !== null &&
+    initialStatsData.initialTdh === undefined;
   const {
     shouldFetchCollectedStats,
     shouldFetchSeasons,
-    shouldFetchTdh,
     shouldFetchOwnerBalance,
     shouldFetchBalanceMemes,
   } = getCollectedStatsFetchState({
@@ -184,14 +184,14 @@ export function useCollectedStatsData({
   });
 
   const { data: fetchedTdh, isLoading: tdhLoading } =
-    useQuery<CollectedStatsTdh | null>({
-      queryKey: [STATS_QUERY_KEY, "tdh", statsPath],
+    useQuery<ConsolidatedTDH | null>({
+      queryKey: [STATS_QUERY_KEY, "tdh", tdhEndpoint],
       enabled: shouldFetchTdh,
       retry: false,
       staleTime: DETAILS_DATA_STALE_TIME,
       queryFn: ({ signal }) =>
-        fetchStatsQuery<CollectedStatsTdh | null>({
-          endpoint: statsPath === null ? null : `tdh/${statsPath}`,
+        fetchStatsQuery<ConsolidatedTDH | null>({
+          endpoint: tdhEndpoint,
           fallback: null,
           signal,
         }),

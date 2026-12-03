@@ -1,11 +1,7 @@
 "use client";
 
-import {
-  CONNECTED_TAB_INTERACTION_CLASSES,
-  getConnectedTabStateClasses,
-} from "@/components/utils/select/tabs/connectedTabStyles";
-
 import { AuthContext } from "@/components/auth/Auth";
+import CollectionSortDirection from "@/components/collection-page/CollectionSortDirection";
 import CollectionsDropdown from "@/components/collections-dropdown/CollectionsDropdown";
 import CollectEntryLink from "@/components/collect/CollectEntryLink";
 import DotLoader from "@/components/dotLoader/DotLoader";
@@ -46,7 +42,6 @@ import { t } from "@/i18n/messages";
 import { fetchUrl } from "@/services/6529api";
 import { commonApiFetch } from "@/services/api/common-api";
 import { MEMES_EXTENDED_SORT, MemesSort } from "@/types/enums";
-import { ArrowDownIcon, ArrowUpIcon } from "@heroicons/react/24/outline";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
   useCallback,
@@ -520,32 +515,6 @@ export default function TheMemesComponent({
     };
   }, [fetchNfts, filtersReady]);
 
-  function printSortDirectionButton(
-    direction: SortDirection,
-    Icon: typeof ArrowUpIcon,
-    label: string
-  ) {
-    const isActive = sortDir === direction;
-
-    return (
-      <button
-        type="button"
-        aria-label={label}
-        aria-pressed={isActive}
-        onClick={() => {
-          initialDataRef.current = undefined;
-          setSortDir(direction);
-        }}
-        className={`tw-m-0 tw-inline-flex tw-size-7 tw-items-center tw-justify-center tw-rounded-md tw-border-0 tw-p-0 lg:[body:not(.capacitor-native)_&]:tw-ring-0 ${CONNECTED_TAB_INTERACTION_CLASSES} ${getConnectedTabStateClasses({ isActive })}`}
-      >
-        <Icon
-          aria-hidden="true"
-          className="tw-size-[13px] lg:[body:not(.capacitor-native)_&]:tw-size-3.5 lg:[body:not(.capacitor-native)_&]:tw-stroke-[1.5]"
-        />
-      </button>
-    );
-  }
-
   function printNft(nft: ApiMemesExtendedData) {
     return (
       <TheMemesCard
@@ -683,26 +652,17 @@ export default function TheMemesComponent({
             className="tw-mb-5 tw-border-x-0 tw-border-b tw-border-t-0 tw-border-solid tw-border-iron-800/80 tw-pb-4 max-sm:tw-sticky max-sm:tw-top-0 max-sm:tw-z-30 max-sm:-tw-mx-4 max-sm:tw-mb-3.5 max-sm:tw-border-iron-800/90 max-sm:tw-bg-[#0D0D0F] max-sm:tw-py-2.5 max-sm:tw-pl-4"
           >
             <div className="tw-flex tw-items-center tw-gap-1.5 lg:tw-gap-3 sm:[body:not(.capacitor-native)_&]:tw-gap-2.5 lg:[body:not(.capacitor-native)_&]:tw-gap-6">
-              <div className="tw-flex tw-shrink-0 tw-items-center tw-gap-2.5 lg:[body:not(.capacitor-native)_&]:tw-gap-2">
-                <span className="tw-shrink-0 tw-whitespace-nowrap tw-text-sm tw-font-medium tw-leading-5 tw-text-iron-400">
-                  {t(locale, "theMemes.sorting.sortBy")}
-                </span>
-                <fieldset className="tw-m-0 tw-flex tw-h-8 tw-shrink-0 tw-items-center tw-gap-0.5 tw-border-0 tw-bg-transparent tw-p-0.5 lg:[body:not(.capacitor-native)_&]:tw-h-7 lg:[body:not(.capacitor-native)_&]:tw-p-0">
-                  <legend className="tw-sr-only">
-                    {t(locale, "theMemes.sorting.directionLegend")}
-                  </legend>
-                  {printSortDirectionButton(
-                    SortDirection.ASC,
-                    ArrowUpIcon,
-                    t(locale, "theMemes.sorting.ascendingLabel")
-                  )}
-                  {printSortDirectionButton(
-                    SortDirection.DESC,
-                    ArrowDownIcon,
-                    t(locale, "theMemes.sorting.descendingLabel")
-                  )}
-                </fieldset>
-              </div>
+              <CollectionSortDirection
+                sortDirection={sortDir}
+                setSortDirection={(direction) => {
+                  initialDataRef.current = undefined;
+                  setSortDir(direction);
+                }}
+                sortByLabel={t(locale, "theMemes.sorting.sortBy")}
+                directionLegend={t(locale, "theMemes.sorting.directionLegend")}
+                ascendingLabel={t(locale, "theMemes.sorting.ascendingLabel")}
+                descendingLabel={t(locale, "theMemes.sorting.descendingLabel")}
+              />
               {/* A 1px timeline extension lets Chromium clear the fade when overflow disappears. */}
               <div
                 ref={sortOptionsRef}
