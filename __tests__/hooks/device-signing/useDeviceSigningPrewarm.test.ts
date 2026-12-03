@@ -6,6 +6,11 @@ jest.mock("@/lib/device-signing/feature", () => ({
   isSignedMessagesEnabled: () => mockEnabled,
 }));
 
+let mockWallet: string | null = "0xabc";
+jest.mock("@/services/auth/auth.utils", () => ({
+  getWalletAddress: () => mockWallet,
+}));
+
 const mockPrewarm = jest.fn(async () => undefined);
 jest.mock("@/lib/device-signing/prewarm", () => ({
   prewarmDeviceSigning: () => mockPrewarm(),
@@ -28,6 +33,7 @@ const expectWarmed = async (times: number) => {
 describe("useDeviceSigningPrewarm", () => {
   beforeEach(() => {
     mockEnabled = true;
+    mockWallet = "0xabc";
     mockPrewarm.mockClear();
   });
 
@@ -50,6 +56,14 @@ describe("useDeviceSigningPrewarm", () => {
 
   it("does nothing while signed messages are off", async () => {
     mockEnabled = false;
+    const { result } = renderHook(() => useDeviceSigningPrewarm());
+    result.current();
+    setVisibility("visible");
+    await expectWarmed(0);
+  });
+
+  it("does nothing for a visitor without a wallet", async () => {
+    mockWallet = null;
     const { result } = renderHook(() => useDeviceSigningPrewarm());
     result.current();
     setVisibility("visible");

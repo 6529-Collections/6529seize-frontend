@@ -5,6 +5,7 @@ import { noteWalletChunkFailure } from "@/components/providers/walletChunkRecove
 import { useDeviceSigningPrewarm } from "@/hooks/device-signing/useDeviceSigningPrewarm";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
+import { isSignedMessagesEnabled } from "@/lib/device-signing/feature";
 import {
   getActiveSigningDecisionHost,
   getCurrentSigningDecision,
@@ -13,6 +14,7 @@ import {
   subscribeToSigningDecisions,
   subscribeToSigningUnavailable,
 } from "@/lib/device-signing/signing-decision-store";
+import { getWalletAddress } from "@/services/auth/auth.utils";
 import { logErrorSecurely } from "@/utils/error-sanitizer";
 import dynamic from "next/dynamic";
 import {
@@ -30,6 +32,36 @@ const SignedWriteDecisionPrompt = dynamic(
   () => import("./SignedWriteDecisionPrompt"),
   { ssr: false }
 );
+
+/** How long the prefetch waits for an idle moment at most. */
+const PREFETCH_IDLE_TIMEOUT_MS = 10_000;
+/** Without idle callbacks (Safari), the prefetch waits this long instead. */
+const PREFETCH_DELAY_MS = 2_000;
+
+/**
+ * Once the page is idle, fetches the prompts for a signed-in browser, so a
+ * write that needs one doesn't wait on the download. Visitors without a
+ * wallet, and pages with signed messages off, fetch nothing.
+ */
+function usePrefetchPrompts(): void {
+  useEffect(() => {
+    if (!isSignedMessagesEnabled() || !getWalletAddress()) {
+      return;
+    }
+    // The same chunk the prompts load from; a failure shows when one is needed.
+    const prefetch = () => {
+      void import("./SignedWriteDecisionPrompt").catch(() => undefined);
+    };
+    if (typeof globalThis.requestIdleCallback === "function") {
+      const id = globalThis.requestIdleCallback(prefetch, {
+        timeout: PREFETCH_IDLE_TIMEOUT_MS,
+      });
+      return () => globalThis.cancelIdleCallback(id);
+    }
+    const id = setTimeout(prefetch, PREFETCH_DELAY_MS);
+    return () => clearTimeout(id);
+  }, []);
+}
 
 /** One "reload" line however many writes it stops. */
 const LOAD_FAILED_TOAST_ID = "signed-messages-load-failed";
@@ -72,6 +104,7 @@ export default function SignedWriteDecisionHost() {
   const hostId = useId();
   const { setToast } = useAuth();
   useDeviceSigningPrewarm();
+  usePrefetchPrompts();
   const showLoadFailed = useCallback(
     () =>
       setToast({

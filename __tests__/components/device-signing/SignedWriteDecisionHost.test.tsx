@@ -1,11 +1,19 @@
 import SignedWriteDecisionHost from "@/components/device-signing/SignedWriteDecisionHost";
 import {
+  getCurrentSigningDecision,
   reportSigningUnavailable,
   requestSigningDecision,
+  resolveSigningDecision,
   type SigningDecision,
 } from "@/lib/device-signing/signing-decision";
 import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+
+// next/dynamic as the app router runs it in the app: React.lazy in Suspense,
+// so a prompt that fails to load reaches the host's error boundary.
+jest.mock("next/dynamic", () =>
+  jest.requireActual("next/dist/shared/lib/app-dynamic")
+);
 
 const mockPrewarm = jest.fn();
 jest.mock("@/hooks/device-signing/useDeviceSigningPrewarm", () => ({
@@ -55,6 +63,12 @@ const ask = (request: Parameters<typeof requestSigningDecision>[0]) => {
 };
 
 describe("SignedWriteDecisionHost", () => {
+  // The prompts still load lazily. The app fetches them once the page is
+  // idle; here they load once up front, inside the tests' scope.
+  beforeAll(async () => {
+    await import("@/components/device-signing/SignedWriteDecisionPrompt");
+  });
+
   beforeEach(() => {
     mockPrewarm.mockClear();
     mockRequestGrant.mockReset();
@@ -62,6 +76,19 @@ describe("SignedWriteDecisionHost", () => {
     mockNoteChunkFailure.mockReset();
     mockPromptFails = false;
     mockCanEnable = true;
+  });
+
+  // A failed test can leave its write waiting; it must not hold up the next.
+  afterEach(() => {
+    act(() => {
+      for (
+        let pending = getCurrentSigningDecision();
+        pending;
+        pending = getCurrentSigningDecision()
+      ) {
+        resolveSigningDecision(pending.id, "cancel");
+      }
+    });
   });
 
   it("warms the device key and shows nothing until a write needs a decision", () => {
