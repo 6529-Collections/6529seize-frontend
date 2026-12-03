@@ -262,7 +262,13 @@ function FeeCurrencyNotice({
       </p>
       {settle && (
         <p className="tw-m-0">
-          {t(locale, "browserConnector.network.feeCurrencySettleAgain")}
+          {t(
+            locale,
+            // After a failed check the alert also offers Check again.
+            state === "unavailable"
+              ? "browserConnector.network.feeCurrencySettleAgainRetry"
+              : "browserConnector.network.feeCurrencySettleAgain"
+          )}
         </p>
       )}
       {state === "unavailable" && (
@@ -485,7 +491,7 @@ export default function BrowserWalletNetworkView({
         settle={network.operation === "SettlementRequest"}
       />
       <details className="tw-rounded-lg tw-bg-iron-900 tw-p-3">
-        <summary className="tw-cursor-pointer tw-font-semibold focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400">
+        <summary className="tw-cursor-pointer tw-text-sm tw-font-semibold focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400">
           {t(locale, "browserConnector.wallet.details")}
         </summary>
         <dl className="tw-m-0 tw-mt-3 tw-flex tw-flex-col tw-gap-2 tw-text-sm">

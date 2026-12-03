@@ -789,11 +789,16 @@ describe("BrowserWalletRequestPanel: 6529 Network", () => {
     expect(
       await screen.findByText(/couldn't check which token the 6529 Network/)
     ).toBeInTheDocument();
-    // The website has no settle flow yet to continue in: start again in
-    // 6529 Desktop, check again, or decline.
+    // The website has no settle flow yet to continue in: check again, start
+    // the settle again in 6529 Desktop, or decline.
     expect(
-      screen.getByText("Go back to 6529 Desktop and start the settle again.")
+      screen.getByText(
+        "Check again, or go back to 6529 Desktop and start the settle again."
+      )
     ).toBeInTheDocument();
+    expect(
+      screen.queryByText("Go back to 6529 Desktop and start the settle again.")
+    ).not.toBeInTheDocument();
     expect(
       screen.queryByRole("link", { name: /^Continue on / })
     ).not.toBeInTheDocument();
@@ -831,9 +836,14 @@ describe("BrowserWalletRequestPanel: 6529 Network", () => {
     expect(
       await screen.findByText(/charges fees in a token other than \$fake6529/)
     ).toBeInTheDocument();
+    // No Check again here, so the line doesn't offer one.
     expect(
       screen.getByText("Go back to 6529 Desktop and start the settle again.")
     ).toBeInTheDocument();
+    expect(screen.queryByText(/^Check again, or/)).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Check again" })
+    ).not.toBeInTheDocument();
     expect(
       screen.queryByRole("link", { name: /^Continue on / })
     ).not.toBeInTheDocument();

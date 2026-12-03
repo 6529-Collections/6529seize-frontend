@@ -135,7 +135,7 @@ function Details({
         </p>
       )}
       <details className="tw-rounded-lg tw-bg-iron-900 tw-p-3">
-        <summary className="tw-cursor-pointer tw-font-semibold focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400">
+        <summary className="tw-cursor-pointer tw-text-sm tw-font-semibold focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400">
           {t(locale, "browserConnector.wallet.details")}
         </summary>
         <dl className="tw-m-0 tw-mt-3 tw-flex tw-flex-col tw-gap-2 tw-text-sm">
@@ -683,7 +683,7 @@ export default function BrowserWalletRequestPanel({
           {t(locale, "browserConnector.wallet.title")}
         </h1>
         {fragment && (
-          <p className="tw-m-0 tw-rounded-lg tw-border tw-border-solid tw-border-primary-400 tw-p-3 tw-font-semibold">
+          <p className="tw-m-0 tw-rounded-lg tw-border tw-border-solid tw-border-primary-400 tw-p-3 tw-text-sm tw-font-semibold">
             {t(locale, "browserConnector.wallet.code", {
               code: walletRequestCode(fragment.envelope.id),
             })}

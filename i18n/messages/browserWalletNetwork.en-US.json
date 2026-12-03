@@ -67,5 +67,6 @@
   "browserConnector.network.feeCurrencyUnavailable": "This page couldn't check which token the 6529 Network charges fees in, so it offers nothing to sign yet. Nothing was signed.",
   "browserConnector.network.feeCurrencyRetry": "Check again",
   "browserConnector.network.feeCurrencySettleAgain": "Go back to 6529 Desktop and start the settle again.",
+  "browserConnector.network.feeCurrencySettleAgainRetry": "Check again, or go back to 6529 Desktop and start the settle again.",
   "browserConnector.network.settleOccurrenceNote": "The sentence above numbers this decision's results from 1; the signed data counts them from 0, so result {result} is occurrence {occurrence} here."
 }
