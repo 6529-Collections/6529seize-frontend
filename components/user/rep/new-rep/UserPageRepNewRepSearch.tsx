@@ -319,11 +319,11 @@ function GrantRepForm({
     const category = rep.trim();
     if (mutating || selectedCategory === category) return;
     const request = ++selectionRequest.current;
-    // Mirror the server's category rules locally so the user sees the exact
-    // broken rule, localized and instantly, instead of a server error blob.
-    // Runs before the search-length guard below so the over-length and
-    // leading-dash messages actually reach the user.
-    const violation = getRepCategoryViolation(category);
+    // Name the broken rule at once, so a name the 6529 Network or 6529.io's
+    // filter would refuse never reaches Save; chips skip the filter. Runs
+    // before the search-length guard below so the over-length and
+    // first-character messages actually reach the user.
+    const violation = getRepCategoryViolation(category, knownCategory);
     if (violation) {
       setError({
         message: t(locale, violation.key, { ...violation.params }),

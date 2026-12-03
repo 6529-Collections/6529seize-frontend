@@ -594,9 +594,9 @@ describe("E2eeMessagesSection", () => {
         <E2eeMessagesSection />
       </E2eeTestProvider>
     );
-    expect(
-      screen.getByRole("link", { name: /Encrypted messages/ })
-    ).toHaveAttribute("href", "/messages/encrypted");
+    const entry = screen.getByRole("link", { name: /Encrypted messages/ });
+    expect(entry).toHaveAttribute("href", "/messages/encrypted");
+    expect(entry).toHaveTextContent("End-to-end encrypted chats");
     expect(
       screen.getByRole("heading", { name: "Direct messages" })
     ).toBeInTheDocument();

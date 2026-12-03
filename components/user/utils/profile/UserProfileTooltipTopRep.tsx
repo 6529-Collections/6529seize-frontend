@@ -3,18 +3,7 @@
 import type { ApiProfileRepRatesState } from "@/entities/IProfile";
 import { formatNumberWithCommas } from "@/helpers/Helpers";
 import { useMemo } from "react";
-
-const getRatingColorClass = (rating: number): string => {
-  if (rating > 0) {
-    return "tw-text-green";
-  }
-
-  if (rating < 0) {
-    return "tw-text-red";
-  }
-
-  return "tw-text-iron-400";
-};
+import styles from "./UserProfileTooltip.module.css";
 
 export default function UserProfileTooltipTopRep({
   repRates,
@@ -43,23 +32,16 @@ export default function UserProfileTooltipTopRep({
   }
 
   return (
-    <div className="tw-mt-4">
-      <div className="tw-mb-2 tw-text-[0.6875rem] tw-font-semibold tw-uppercase tw-leading-4 tw-tracking-wider tw-text-iron-500">
-        Top Rep
-      </div>
-      <div className="tw-flex tw-flex-wrap tw-gap-2">
+    <div className="tw-mt-3.5">
+      <div className={styles["repHeading"]}>Top Rep</div>
+      <div className="tw-flex tw-flex-wrap tw-gap-1.5">
         {topRepCategories.map((rep) => (
-          <div
-            key={rep.category}
-            className="tw-group tw-inline-flex tw-min-w-0 tw-items-center tw-gap-x-2 tw-rounded-lg tw-border tw-border-solid tw-border-white/10 tw-bg-[#18191B] tw-px-2 tw-py-1.5 tw-transition-all tw-duration-300 tw-ease-out desktop-hover:hover:tw-border-white/20 desktop-hover:hover:tw-bg-white/10"
-          >
-            <span className="tw-max-w-[132px] tw-truncate tw-text-xs tw-font-medium tw-text-white">
-              {rep.category}
-            </span>
+          <div key={rep.category} className={styles["repTag"]}>
+            <span className={styles["repCategory"]}>{rep.category}</span>
             <span
-              className={`tw-whitespace-nowrap tw-text-xs tw-font-medium tw-transition-colors ${getRatingColorClass(
-                rep.rating
-              )}`}
+              className={
+                rep.rating < 0 ? styles["negativeRep"] : styles["neutralRep"]
+              }
             >
               {formatNumberWithCommas(rep.rating)}
             </span>

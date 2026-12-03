@@ -214,6 +214,7 @@ interface E2eeConversationRowProps {
   readonly active: boolean;
   readonly collapsed: boolean;
   readonly isApp: boolean;
+  readonly phone: boolean;
   /** Muted on this device: a muted mark instead of unread badges. */
   readonly muted: boolean;
   /** The display time zone for the last-activity time. */
@@ -306,6 +307,7 @@ function E2eeConversationRow({
   active,
   collapsed,
   isApp,
+  phone,
   muted,
   zone,
   fromMessages,
@@ -391,7 +393,8 @@ function E2eeConversationRow({
   ) : (
     <div
       className={clsx(
-        "tw-group/conversation tw-relative tw-isolate tw-flex tw-min-w-0 tw-items-center tw-gap-2 tw-rounded-lg tw-px-3",
+        "tw-group/conversation tw-relative tw-isolate tw-flex tw-min-w-0 tw-items-center tw-gap-2",
+        phone ? "tw-px-4" : "tw-rounded-lg tw-px-3",
         sortable ? lift["surface"] : "tw-transition-colors",
         rowClass
       )}
@@ -404,7 +407,11 @@ function E2eeConversationRow({
         aria-describedby={
           instructionsId ? `${timestampId} ${instructionsId}` : timestampId
         }
-        className={`tw-flex tw-min-w-0 tw-flex-1 tw-items-center tw-gap-3 tw-py-2 tw-text-inherit tw-no-underline before:tw-absolute before:tw-inset-0 before:tw-z-[5] before:tw-rounded-lg before:tw-content-[''] focus-visible:tw-outline-none focus-visible:before:tw-ring-2 focus-visible:before:tw-ring-inset focus-visible:before:tw-ring-primary-400 ${isApp ? "active:before:tw-bg-white/[0.08]" : ""}`}
+        className={clsx(
+          "tw-flex tw-min-w-0 tw-flex-1 tw-items-center tw-gap-3 tw-text-inherit tw-no-underline before:tw-absolute before:tw-inset-0 before:tw-z-[5] before:tw-content-[''] focus-visible:tw-outline-none focus-visible:before:tw-ring-2 focus-visible:before:tw-ring-inset focus-visible:before:tw-ring-primary-400",
+          phone ? "tw-min-h-[68px] tw-py-2.5" : "tw-py-2 before:tw-rounded-lg",
+          (isApp || phone) && "active:before:tw-bg-white/[0.08]"
+        )}
       >
         <ConversationAvatar
           conversation={conversation}
@@ -413,7 +420,7 @@ function E2eeConversationRow({
         />
         <span className="tw-flex tw-min-w-0 tw-flex-1 tw-flex-col">
           <span
-            className={`tw-truncate tw-text-sm ${
+            className={`tw-truncate ${phone ? "tw-text-[15px]" : "tw-text-sm"} ${
               hasUnread ? "tw-font-bold tw-text-iron-50" : "tw-font-semibold"
             }`}
           >
@@ -424,7 +431,7 @@ function E2eeConversationRow({
           ) : null}
           <span className="tw-flex tw-min-w-0 tw-items-center tw-gap-2">
             <span
-              className={`tw-min-w-0 tw-flex-1 tw-truncate tw-text-xs ${
+              className={`tw-min-w-0 tw-flex-1 tw-truncate ${phone ? "tw-text-sm" : "tw-text-xs"} ${
                 hasUnread ? "tw-text-iron-200" : "tw-text-iron-400"
               }`}
             >
@@ -479,6 +486,7 @@ interface E2eeConversationListProps {
   readonly activeGroup?: string | null | undefined;
   readonly collapsed?: boolean | undefined;
   readonly limit?: number | undefined;
+  readonly phone?: boolean | undefined;
   readonly label: string;
   /** Rendered on Messages: opened chats return there. */
   readonly fromMessages?: boolean | undefined;
@@ -490,6 +498,7 @@ export function E2eeConversationList({
   activeGroup = null,
   collapsed = false,
   limit,
+  phone = false,
   label,
   fromMessages = false,
 }: E2eeConversationListProps) {
@@ -521,7 +530,7 @@ export function E2eeConversationList({
       <E2eePinSorting pins={pinKeys}>
         <ul
           aria-label={label}
-          className="tw-m-0 tw-flex tw-list-none tw-flex-col tw-gap-0.5 tw-p-0"
+          className={`tw-m-0 tw-flex tw-list-none tw-flex-col tw-p-0 ${phone ? "" : "tw-gap-0.5"}`}
         >
           {visible.map((thread) => {
             const activeSessions = thread.sessions.filter(
@@ -562,6 +571,7 @@ export function E2eeConversationList({
                 )}
                 collapsed={collapsed}
                 isApp={isApp}
+                phone={phone}
                 muted={unmuted.length === 0}
                 zone={zone}
                 fromMessages={fromMessages}

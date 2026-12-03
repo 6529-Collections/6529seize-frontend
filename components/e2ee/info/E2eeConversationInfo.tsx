@@ -423,6 +423,7 @@ function MemberRow({
 
 interface E2eeConversationInfoProps {
   readonly open: boolean;
+  readonly phone: boolean;
   readonly onClose: () => void;
   readonly conversation: E2eeConversation;
   readonly engine: E2eeEngine;
@@ -432,6 +433,7 @@ interface E2eeConversationInfoProps {
 /** Members, admin actions, safety code, report help and leave. */
 export function E2eeConversationInfo({
   open,
+  phone,
   onClose,
   conversation,
   engine,
@@ -469,6 +471,7 @@ export function E2eeConversationInfo({
   return (
     <E2eeDialog
       open={open}
+      phoneSheet={phone}
       onClose={onClose}
       size="md"
       title={t(locale, "e2ee.info.title")}

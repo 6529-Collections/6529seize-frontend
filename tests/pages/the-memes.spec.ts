@@ -78,16 +78,17 @@ test.describe("The Memes Page @smoke @medium @large", () => {
           })
         ).toBeGreaterThanOrEqual(8);
       }
-      for (const name of ["Sort ascending", "Sort descending"]) {
+      for (const [name, icon] of [
+        ["Sort ascending", "circle-chevron-up"],
+        ["Sort descending", "circle-chevron-down"],
+      ] as const) {
         const direction = page.getByRole("button", { name, exact: true });
         await expect(direction).toHaveCSS("height", "28px");
-        await expect(direction).toHaveCSS("width", "28px");
-        await expect(direction).toHaveCSS("border-radius", "6px");
-        if (editorial) {
-          await expect(
-            page.getByRole("button", { name, exact: true }).locator("svg")
-          ).toHaveCSS("stroke-width", "1.5px");
-        }
+        await expect(direction).toHaveCSS("width", "24px");
+        await expect(direction).toHaveCSS("border-radius", "9999px");
+        await expect(
+          page.getByRole("button", { name, exact: true }).locator("svg")
+        ).toHaveAttribute("data-icon", icon);
       }
       const directionGroup = page.getByRole("group", {
         name: "Sort direction",
@@ -404,4 +405,17 @@ test.describe("The Memes Page @smoke @medium @large", () => {
     expect(memesHeader).toEqual({ fontSize: "20px", gap: 0, leftOffset: 0 });
     await expectNoHorizontalOverflow(page);
   });
+});
+
+test("a valid distribution has its heading in the initial HTML @smoke", async ({
+  page,
+}) => {
+  const response = await page.goto("/the-memes/550/distribution", {
+    waitUntil: "domcontentloaded",
+  });
+
+  expect(response?.status()).toBe(200);
+  const html = await response?.text();
+  expect(html).toMatch(/<h1[^>]*>The Memes Card #550 Distribution<\/h1>/);
+  expect(html).not.toContain("404 | DISTRIBUTION NOT FOUND");
 });

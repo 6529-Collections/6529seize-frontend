@@ -1,0 +1,56 @@
+/* Leave the positioning helper's 8px viewport inset on each side. */
+.hoverCard {
+  @apply tw-relative tw-box-border tw-max-w-[calc(100vw-16px)] tw-select-none tw-overflow-hidden tw-rounded-xl tw-bg-iron-950 tw-p-4 tw-text-sm tw-font-normal tw-leading-normal tw-text-white tw-antialiased tw-shadow-[0_0_18px_rgba(255,255,255,0.09),0_18px_42px_rgba(0,0,0,0.68)] tw-ring-1 tw-ring-inset tw-ring-white/[0.06];
+  @apply contrast-more:tw-border-2 contrast-more:tw-border-solid contrast-more:tw-border-white contrast-more:tw-bg-black;
+}
+
+@media (max-width: 768px) {
+  .hoverCard {
+    @apply tw-px-3.5 tw-py-2.5 tw-text-[13px];
+  }
+}
+
+.content {
+  @apply tw-w-[304px] tw-max-w-full;
+}
+
+.profileName {
+  @apply tw-min-w-0 tw-truncate tw-text-[17px]/[22px] tw-font-bold tw-tracking-[-0.01em] tw-text-iron-50;
+}
+
+.classification {
+  @apply tw-mb-0 tw-mt-px tw-text-[13px]/[18px] tw-text-iron-500;
+}
+
+.bio {
+  @apply tw-mb-0 tw-mt-3 tw-line-clamp-2 tw-text-sm/5 tw-text-iron-100;
+}
+
+.repHeading {
+  @apply tw-mb-2 tw-text-[0.6875rem] tw-font-medium tw-uppercase tw-leading-4 tw-tracking-[0.08em] tw-text-iron-500;
+}
+
+.repTag {
+  @apply tw-inline-flex tw-h-7 tw-min-w-0 tw-max-w-full tw-items-center tw-gap-x-1.5 tw-rounded-lg tw-border tw-border-solid tw-border-white/[0.06] tw-bg-white/5 tw-px-[9px] tw-transition-colors tw-duration-200 tw-ease-out desktop-hover:hover:tw-border-white/10 desktop-hover:hover:tw-bg-white/[0.085] motion-reduce:tw-transition-none;
+}
+
+.repCategory {
+  @apply tw-min-w-0 tw-max-w-[132px] tw-truncate tw-text-xs tw-font-medium tw-text-iron-100;
+}
+
+.negativeRep,
+.neutralRep {
+  @apply tw-shrink-0 tw-whitespace-nowrap tw-text-xs tw-font-medium tw-transition-colors tw-duration-200 motion-reduce:tw-transition-none;
+}
+
+.negativeRep {
+  @apply tw-text-rose-400;
+}
+
+.neutralRep {
+  @apply tw-text-iron-400;
+}
+
+.repTag:hover .neutralRep {
+  @apply desktop-hover:tw-text-iron-300;
+}
