@@ -197,6 +197,7 @@
   "chainIdentity.error.CATEGORY_NOT_FOUND": "That REP category doesn't exist.",
   "chainIdentity.error.CLUSTER_BOUND": "That wallet already belongs to an identity.",
   "chainIdentity.error.DELEGATION_ABSENT": "That delegation isn't there anymore.",
+  "chainIdentity.error.DOC_TOO_LARGE": "Your details would be larger than {bytes} bytes. Make them shorter and try again.",
   "chainIdentity.error.EXPIRED": "The change expired before the 6529 Network took it. Try again.",
   "chainIdentity.error.EXPIRED_AT_EXECUTION": "The change expired before the 6529 Network took it. Try again.",
   "chainIdentity.error.FEE_ALLOWANCE_SPENT": "This identity has reached its fee limit for today. Try again tomorrow.",

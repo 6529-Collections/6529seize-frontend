@@ -137,6 +137,103 @@ function answerCopy(
   return t(locale, "chainIdentity.handle.available");
 }
 
+/** The read of the debounced handle, as the hint and Claim need it. */
+interface HandleRead {
+  readonly isPending: boolean;
+  readonly isFetching: boolean;
+  readonly isError: boolean;
+  readonly error: unknown;
+  readonly data: HandleAnswer | undefined;
+}
+
+/** Where the typed handle stands: the chain's answer, or why there is none. */
+interface TypedHandle {
+  readonly invalid: boolean;
+  readonly answer: HandleAnswer | undefined;
+  /** The identity's own handle: never asked about, it is already theirs. */
+  readonly isCurrent: boolean;
+  /** The chain couldn't be asked about it, retries and all. */
+  readonly readFailed: boolean;
+  /** Why it couldn't be asked, while `readFailed`. */
+  readonly readError: unknown;
+  /** The chain hasn't answered for it yet, while it is asked. */
+  readonly checking: boolean;
+}
+
+function typedHandleState(
+  input: string,
+  handle: string | null,
+  currentHandle: string | null,
+  read: HandleRead
+): TypedHandle {
+  const typedHandle = normalizeHandle(input);
+  const invalid = input.trim() !== "" && typedHandle === null;
+  const answer =
+    read.data !== undefined && handle === typedHandle ? read.data : undefined;
+  const isCurrent = typedHandle !== null && typedHandle === currentHandle;
+  const readFailed =
+    typedHandle !== null &&
+    typedHandle === handle &&
+    answer === undefined &&
+    read.isError &&
+    !read.isFetching;
+  const checking =
+    typedHandle !== null &&
+    !isCurrent &&
+    !readFailed &&
+    answer === undefined &&
+    (typedHandle !== handle || read.isPending || read.isFetching);
+  return {
+    invalid,
+    answer,
+    isCurrent,
+    readFailed,
+    readError: readFailed ? read.error : null,
+    checking,
+  };
+}
+
+/**
+ * Whether Claim handle may start. An older gateway gives no `claimable`:
+ * availability alone, as before. An answer cached from before a claim never
+ * makes the own handle claimable again.
+ */
+const isClaimable = (typed: TypedHandle, shortHeld: boolean): boolean =>
+  !typed.isCurrent &&
+  typed.answer !== undefined &&
+  (typed.answer.claimable ?? typed.answer.available) &&
+  !shortHeld;
+
+/** The hint under the field, which Claim handle names as its reason. */
+function typedHandleHint(
+  locale: SupportedLocale,
+  typed: TypedHandle,
+  emptyHint: MessageKey,
+  shortHeld: boolean,
+  explained: boolean
+): string {
+  if (typed.invalid) {
+    return t(locale, "chainIdentity.handle.invalid");
+  }
+  if (typed.isCurrent) {
+    return t(locale, "chainIdentity.handle.current");
+  }
+  if (typed.readFailed) {
+    return (
+      chainErrorMessage(locale, typed.readError) ??
+      t(locale, "chainIdentity.error.generic")
+    );
+  }
+  if (typed.checking) {
+    return t(locale, "chainIdentity.handle.checking");
+  }
+  if (typed.answer === undefined) {
+    // Only an empty field gets here: say what to type.
+    return t(locale, emptyHint);
+  }
+  return answerCopy(locale, typed.answer, shortHeld, explained);
+}
+
 /**
  * HANDLE_CLAIM: take a free handle. From gateway 0.30 the chain also says
  * whether this identity may claim it now (short handles, one claim per 30
@@ -175,64 +272,24 @@ export default function ChainIdentityHandle({
     enabled: handle !== null && handle !== currentHandle,
     staleTime: 5_000,
   });
-  const typed = input.trim() !== "";
-  const typedHandle = normalizeHandle(input);
-  const invalid = typed && typedHandle === null;
+  const typed = typedHandleState(input, handle, currentHandle, availability);
   const shortNamesClosed = claim?.shortNamesOpen === false;
-  const answer =
-    availability.data !== undefined && handle === typedHandle
-      ? availability.data
-      : undefined;
   const shortHeld =
     shortNamesClosed && handle !== null && isShortHandle(handle);
-  // The identity's own handle is never asked about: it is already theirs.
-  const isCurrent = typedHandle !== null && typedHandle === currentHandle;
-  // An older gateway gives no `claimable`: availability alone, as before.
-  // An answer cached from before a claim never makes the own handle
-  // claimable again.
-  const claimable =
-    !isCurrent &&
-    answer !== undefined &&
-    (answer.claimable ?? answer.available) &&
-    !shortHeld;
+  const claimable = isClaimable(typed, shortHeld);
   const defaultHint: MessageKey = shortNamesClosed
     ? "chainIdentity.handle.hintLong"
     : "chainIdentity.handle.hint";
   const blocked = claimBlockedCopy(locale, claim);
   const shortfall = tdhShortfallCopy(locale, claim);
-  // The chain couldn't be asked about the typed handle, retries and all.
-  const readFailed =
-    typedHandle !== null &&
-    typedHandle === handle &&
-    answer === undefined &&
-    availability.isError &&
-    !availability.isFetching;
-  // A typed handle the chain hasn't answered for yet, while it is asked.
-  const checking =
-    typedHandle !== null &&
-    !isCurrent &&
-    !readFailed &&
-    answer === undefined &&
-    (typedHandle !== handle ||
-      availability.isPending ||
-      availability.isFetching);
-  let hint: string;
-  if (invalid) {
-    hint = t(locale, "chainIdentity.handle.invalid");
-  } else if (isCurrent) {
-    hint = t(locale, "chainIdentity.handle.current");
-  } else if (readFailed) {
-    hint =
-      chainErrorMessage(locale, availability.error) ??
-      t(locale, "chainIdentity.error.generic");
-  } else if (checking) {
-    hint = t(locale, "chainIdentity.handle.checking");
-  } else if (answer === undefined) {
-    // Only an empty field gets here: say what to type.
-    hint = t(locale, defaultHint);
-  } else {
-    hint = answerCopy(locale, answer, shortHeld, blocked !== null);
-  }
+  const { invalid, checking } = typed;
+  const hint = typedHandleHint(
+    locale,
+    typed,
+    defaultHint,
+    shortHeld,
+    blocked !== null
+  );
   // What Claim handle's state rests on: the section's reason, then the hint.
   const describedBy =
     blocked === null

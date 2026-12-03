@@ -108,10 +108,16 @@ const MAX_SIGNATURE_BYTES = encodeCe(PROFILE_DOC_SIGNATURE, {
   signature: `0x${"00".repeat(65)}`,
 }).length;
 
+/**
+ * The page words this refusal from its name, DOC_TOO_LARGE, with the limit
+ * formatted in the reader's locale (chainErrorMessage).
+ */
 const tooLarge = () =>
   new ChainOperationError(
     "rejected",
-    `Your details would be larger than ${MAX_DOC_BYTES.toLocaleString("en-US")} bytes. Make them shorter and try again.`
+    "The details document would be above the size limit.",
+    "DOC_TOO_LARGE",
+    { bytes: String(MAX_DOC_BYTES) }
   );
 
 /** The EIP-712 typed data a later document's signature covers. */

@@ -300,15 +300,14 @@ export default function ChainIdentityProfile({
         )}
         {/* Present from the first render and beside Save, so the read is
             announced and nothing moves when it ends. */}
-        <p
+        <output
           id="chain-identity-details-status"
-          role="status"
-          className="tw-m-0 tw-min-w-0 tw-text-xs tw-text-iron-400"
+          className="tw-m-0 tw-block tw-min-w-0 tw-text-xs tw-text-iron-400"
         >
           {current.isPending && (
             <ChainBusyText text={t(locale, "chainIdentity.profile.reading")} />
           )}
-        </p>
+        </output>
       </div>
       <ChainActionStatus
         state={action.state}

@@ -233,6 +233,21 @@ describe("errors that aren't the 6529 Network's", () => {
     );
   });
 
+  it("words the size refusal from its name, with the limit in the reader's locale", () => {
+    const tooLarge = new ChainOperationError(
+      "rejected",
+      "The details document would be above the size limit.",
+      "DOC_TOO_LARGE",
+      { bytes: "524288" }
+    );
+    expect(chainFailureText(L, tooLarge)).toBe(
+      "Nothing changed. Your details would be larger than 524,288 bytes. Make them shorter and try again."
+    );
+    expect(chainErrorMessage("de-DE", tooLarge)).toBe(
+      chainErrorMessage(L, tooLarge)?.replace("524,288", "524.288")
+    );
+  });
+
   it("says the fee when it is above what this browser's key signs on its own", () => {
     const aboveCap = new ChainOperationError("fee_above_cap", "x", null, {
       maxFee: "412500000000000001",
