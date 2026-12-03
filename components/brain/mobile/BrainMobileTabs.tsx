@@ -524,7 +524,7 @@ const BrainMobileTabs: React.FC<BrainMobileTabsProps> = ({
     <TabButton
       key={tab.key}
       {...getTabStateProps(tab.active)}
-      aria-busy={pendingCompetitionTab === tab.key || undefined}
+      aria-busy={pendingCompetitionTab?.toString() === tab.key || undefined}
       ref={ref}
       onClick={tab.onSelect}
       className={getTabButtonClassName(tab.active)}
