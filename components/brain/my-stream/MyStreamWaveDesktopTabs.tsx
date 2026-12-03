@@ -295,7 +295,7 @@ const MyStreamWaveDesktopTabs: React.FC<MyStreamWaveDesktopTabsProps> = ({
   const locale = useBrowserLocale();
   const { flat, nativeCompetition } = useCompetitionNavigation();
   const nativeDefault = flat ? nativeCompetition : null;
-  const { availableTabs } = useContentTab();
+  const { availableTabs, pendingCompetitionTab } = useContentTab();
   const { activeCount: activeCompetitionCount, defaultCompetitionId } =
     useWaveCompetitionsTab(wave);
   const effectiveCompetitionId =
@@ -549,8 +549,9 @@ const MyStreamWaveDesktopTabs: React.FC<MyStreamWaveDesktopTabsProps> = ({
     [curationOptions, leadingOptions, trailingOptions]
   );
 
-  let activeKey: string = activeTab;
-  if (activeCurationId) activeKey = getCurationTabKey(activeCurationId);
+  let activeKey: string = pendingCompetitionTab ?? activeTab;
+  if (activeCurationId && pendingCompetitionTab === undefined)
+    activeKey = getCurationTabKey(activeCurationId);
   const selectStandardTab = (key: string) => {
     onSelectCuration(null);
 

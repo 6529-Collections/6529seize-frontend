@@ -74,10 +74,16 @@ import type {
   ChatSubmitDropState,
 } from "./chatSubmitDrop.types";
 import { getChatSubmitDropLabels } from "./chatSubmitDrop.types";
-import { isCompetitionPathname } from "@/helpers/competition.helpers";
+import {
+  getCompetitionRoute,
+  isCompetitionPathname,
+} from "@/helpers/competition.helpers";
 import { useDefaultCompetitionNavigation } from "@/hooks/competitions/useDefaultCompetitionNavigation";
 import { useCompetitionEvents } from "@/hooks/competitions/useCompetitionEvents";
 import { DefaultCompetitionState } from "@/components/competitions/DefaultCompetitionState";
+import { CompetitionLoading } from "@/components/competitions/CompetitionState";
+import { ApiCompetitionCapability } from "@/generated/models/ApiCompetitionCapability";
+import { presentationCompetition } from "@/helpers/competition-presentation.helpers";
 import { waveCompetitionTabs } from "@/helpers/default-competition.helpers";
 import { useCompetitionNavigation } from "@/contexts/CompetitionNavigationContext";
 import {
@@ -140,6 +146,20 @@ const MyStreamWaveContent: React.FC<MyStreamWaveProps> = ({
     useMyStreamWaveQuery();
   const submissionTarget = useCompetitionSubmissionWave(wave, !competitionOnly);
   const submissionWave = submissionTarget.wave ?? wave;
+  const selectedCompetition = presentationCompetition(submissionWave);
+  const mainStageId = selectedCompetition?.capabilities.includes(
+    ApiCompetitionCapability.MainStage
+  )
+    ? selectedCompetition.id
+    : undefined;
+  const showingCompetition = isCompetitionPathname(pathname);
+  useEffect(() => {
+    if (!mainStageId || showingCompetition || competitionOnly) return;
+    const route = getCompetitionRoute(waveId, mainStageId);
+    for (const tab of ["leaderboard", "decisions", "votes"]) {
+      router.prefetch(`${route}?tab=${tab}`);
+    }
+  }, [competitionOnly, mainStageId, router, showingCompetition, waveId]);
   const metadataWaveId = wave?.id;
   useWaveContentTabRegistration(wave, competitionOnly);
   const defaultNavigation = useDefaultCompetitionNavigation(
@@ -182,8 +202,12 @@ const MyStreamWaveContent: React.FC<MyStreamWaveProps> = ({
   const stableWaveKey = `wave-${waveId}`;
 
   // Get the active tab and utilities from global context
-  const { activeContentTab, availableTabs, setActiveContentTab } =
-    useContentTab();
+  const {
+    activeContentTab,
+    pendingCompetitionTab,
+    availableTabs,
+    setActiveContentTab,
+  } = useContentTab();
   const activeCurationId = competitionOnly
     ? null
     : searchParams.get("curation");
@@ -672,7 +696,9 @@ const MyStreamWaveContent: React.FC<MyStreamWaveProps> = ({
     waveCompetitionTabs[activeContentTab] !== undefined;
   const isFlatCompetitionView = flat && isCompetitionPathname(pathname);
   let activeTabContent = components[activeContentTab];
-  if (activeCurationId) {
+  if (pendingCompetitionTab !== undefined) {
+    activeTabContent = <CompetitionLoading />;
+  } else if (activeCurationId) {
     activeTabContent = (
       <MyStreamWaveCurationContent
         key={activeCurationId}
@@ -749,9 +775,11 @@ const MyStreamWaveContent: React.FC<MyStreamWaveProps> = ({
             tabIndex={-1}
             aria-label={isApp && flat ? wave.name : undefined}
             id={
-              activeCurationId
+              activeCurationId && pendingCompetitionTab === undefined
                 ? `my-stream-wave-tabpanel-curation-${activeCurationId}`
-                : getContentTabPanelId(activeContentTab)
+                : getContentTabPanelId(
+                    pendingCompetitionTab ?? activeContentTab
+                  )
             }
           >
             <WaveChatActivity

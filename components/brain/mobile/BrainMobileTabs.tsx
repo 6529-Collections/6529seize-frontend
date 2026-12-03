@@ -146,7 +146,7 @@ const BrainMobileTabs: React.FC<BrainMobileTabsProps> = ({
   const phoneViewport = useMediaQuery(PHONE_WAVES_LAYOUT_QUERY);
   const searchParams = useSearchParams();
   const { flat, nativeCompetition } = useCompetitionNavigation();
-  const { activeContentTab } = useContentTab();
+  const { activeContentTab, pendingCompetitionTab } = useContentTab();
   const waveId = wave?.id;
   const locale = useBrowserLocale();
   const nativePresentation = useMemo(
@@ -182,13 +182,17 @@ const BrainMobileTabs: React.FC<BrainMobileTabsProps> = ({
   const selectedLegacyView = nativeCompetition
     ? (mappedCompetitionTab ?? BrainView.COMPETITIONS)
     : activeContentTab;
-  const effectiveActiveView =
+  const committedActiveView =
     (flat && isCompetitionRoute) ||
     (!isCompetitionRoute &&
       !hasWaveDestination(searchParams) &&
       waveCompetitionTabs[activeContentTab] !== undefined)
       ? (selectedLegacyView as unknown as BrainView)
       : activeView;
+  const effectiveActiveView =
+    pendingCompetitionTab === undefined
+      ? committedActiveView
+      : (pendingCompetitionTab as unknown as BrainView);
   const { registerRef } = useLayout();
   const { isIos } = useCapacitor();
   const { connectedProfile, isAuthenticated } = useAuth();
@@ -302,6 +306,7 @@ const BrainMobileTabs: React.FC<BrainMobileTabsProps> = ({
   );
 
   const isChatActive =
+    pendingCompetitionTab === undefined &&
     !isCompetitionRoute &&
     activeView === BrainView.DEFAULT &&
     activeCurationId === null;

@@ -17264,6 +17264,87 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
     }
   });
 
+  for (const surface of [
+    "web",
+    "capacitor-ios-sim",
+    "capacitor-android-sim",
+  ] as const) {
+    test(`selects Main Stage Leaderboard on the first input while its route loads (${surface})`, async ({
+      page,
+      baseURL,
+    }, testInfo) => {
+      const app = surface !== "web";
+      const phone = testInfo.project.name === "web-mobile-chromium";
+      test.skip(app && !phone, "Capacitor simulation uses the mobile project.");
+      test.setTimeout(120_000);
+      if (app) await installSurfaceSimulation(page.context(), surface, baseURL);
+      if (phone)
+        await page.setViewportSize({
+          width: surface === "capacitor-ios-sim" ? 360 : 390,
+          height: 844,
+        });
+      const sandbox = await installCompetitionApi(
+        page,
+        false,
+        false,
+        MEMES_WAVE
+      );
+      sandbox.onlyCompetition("alpha");
+      await sandbox.legacyPrimary("alpha");
+      await page.route("**/api/settings", (route) =>
+        route.fulfill({
+          json: { memes_wave_id: MEMES_WAVE, curation_wave_id: WAVE },
+        })
+      );
+
+      const chatPath = `/waves/${MEMES_WAVE}?tab=chat`;
+      const decisionPath = `/waves/${MEMES_WAVE}/decisions/alpha`;
+      const navigation = Promise.withResolvers<void>();
+      await page.route(`**${decisionPath}?**`, async (route) => {
+        if (new URL(route.request().url()).searchParams.has("_rsc"))
+          await navigation.promise;
+        await route.continue();
+      });
+
+      try {
+        await page.goto(chatPath);
+        await dismissNextDevTools(page);
+        await expect(selectedWaveSection(page, "Chat", app)).toBeVisible();
+        const tab = waveSectionButton(page, "Leaderboard", app);
+        if (phone) await tab.tap();
+        else await tab.click();
+        await expect(
+          selectedWaveSection(page, "Leaderboard", app)
+        ).toBeVisible();
+        await expect(tab).toHaveAttribute("aria-busy", "true");
+        await expect(
+          page.getByText("Loading section…", { exact: true })
+        ).toBeAttached();
+        await expect(page.locator("[data-competition-loading]")).toBeVisible();
+        await expect(page).toHaveURL(chatPath);
+        await expect(
+          page.getByRole("region", { name: "Wave chat file upload area" })
+        ).toBeHidden();
+
+        navigation.resolve();
+        await expect(page).toHaveURL(`${decisionPath}?tab=leaderboard`, {
+          timeout: 45_000,
+        });
+        await expect(tab).not.toHaveAttribute("aria-busy", "true");
+        await expect(
+          selectedWaveSection(page, "Leaderboard", app)
+        ).toBeVisible();
+        await selectWaveSection(page, "Winners", app);
+        await expect(page).toHaveURL(`${decisionPath}?tab=decisions`);
+        await selectWaveSection(page, "Votes", app);
+        await expect(page).toHaveURL(`${decisionPath}?tab=votes`);
+        expect(sandbox.requests).toEqual([]);
+      } finally {
+        navigation.resolve();
+      }
+    });
+  }
+
   for (const mode of ["native", "legacy", "app"] as const) {
     test(`acknowledges tab navigation and avoids page requests for same-page tabs (${mode})`, async ({
       page,
@@ -22119,6 +22200,96 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
         }
       }
     }
+    expect(sandbox.requests).toEqual([]);
+  });
+
+  test("aligns Main Stage gallery footers and keeps full titles and totals", async ({
+    page,
+  }, testInfo) => {
+    const sandbox = await installCompetitionApi(page, false, true, MEMES_WAVE);
+    sandbox.onlyCompetition("alpha");
+    await sandbox.legacyPrimary("alpha");
+    const response = await page.request.get(
+      `${getSandboxApiOrigin(process.env["PLAYWRIGHT_BASE_URL"])}/api/v2/waves/${MEMES_WAVE}/drops`
+    );
+    const fixture = await response.json();
+    fixture.wave.id = MEMES_WAVE;
+    const items = [
+      { title: "Short", current: 369, projected: 1690 },
+      {
+        title: "A deliberately long artwork title that remains readable on every line of the grid card",
+        current: 9_876_543_210_987,
+        projected: 8_765_432_109_876,
+      },
+      { title: "Zero votes", current: 0, projected: 0 },
+    ];
+    await installArtworkCompetitionResources(page, MEMES_WAVE, fixture.wave, () =>
+      items.map((item, index) => ({
+        ...fixture.drops[0],
+        id: `00000000-0000-4000-8000-${String(9700 + index).padStart(12, "0")}`,
+        title: item.title,
+        drop_type: "SUBMISSION",
+        submission_context: {
+          status: "ACTIVE",
+          has_metadata: false,
+          voting: {
+            is_open: true,
+            total_votes_given: item.current,
+            current_calculated_vote: item.current,
+            predicted_final_vote: item.projected,
+            voters_count: 1,
+            place: index + 1,
+            context_profile_context: { can_vote: true, min: 0, max: 1000, current: 0 },
+          },
+        },
+      }))
+    );
+    const mobile = testInfo.project.name === "web-mobile-chromium";
+    await page.setViewportSize({ width: mobile ? 360 : 1680, height: 900 });
+    await page.goto(`/waves/${MEMES_WAVE}/decisions/alpha?tab=leaderboard`);
+    await dismissNextDevTools(page);
+    const entries = page
+      .getByRole("list", { name: "Leaderboard drops", exact: true })
+      .locator("[data-competition-entry]");
+    const small = entries.filter({ has: page.getByRole("heading", { name: "Short", exact: true }) });
+    const large = entries.filter({ has: page.getByRole("heading", { name: items[1]!.title, exact: true }) });
+    await expect(small).toBeVisible({ timeout: 30_000 });
+    await expect(large).toBeVisible();
+    const widths = mobile ? [360, 390] : [1680, 1100];
+    for (const width of widths) {
+      await page.setViewportSize({ width, height: 900 });
+      await expect(async () => {
+        const [smallCard, largeCard, smallVote, largeVote] = await Promise.all([
+          small.locator(":scope > div").first().boundingBox(),
+          large.locator(":scope > div").first().boundingBox(),
+          small.getByRole("button", { name: "Vote", exact: true }).boundingBox(),
+          large.getByRole("button", { name: "Vote", exact: true }).boundingBox(),
+        ]);
+        expect(smallCard?.y).toBeCloseTo(largeCard!.y, 0);
+        expect(smallCard?.height).toBeCloseTo(largeCard!.height, 0);
+        expect(smallVote?.y).toBeCloseTo(largeVote!.y, 0);
+      }).toPass({ timeout: 10_000 });
+      const current = small.getByText("369", { exact: true });
+      const projected = small.getByText("1,690", { exact: true });
+      const [currentBox, projectedBox] = await Promise.all([
+        current.boundingBox(),
+        projected.boundingBox(),
+      ]);
+      expect(currentBox!.y + currentBox!.height / 2).toBeCloseTo(
+        projectedBox!.y + projectedBox!.height / 2,
+        0
+      );
+      const largeCurrent = large.getByText("9,876,543,210,987", { exact: true });
+      const largeProjected = large.getByText("8,765,432,109,876", { exact: true });
+      await expect(largeCurrent).toHaveCSS("white-space", "nowrap");
+      await expect(largeProjected).toHaveCSS("white-space", "nowrap");
+      if (mobile)
+        expect((await largeProjected.boundingBox())!.y).toBeGreaterThan(
+          (await largeCurrent.boundingBox())!.y
+        );
+      await expectNoHorizontalOverflow(page);
+    }
+    await expect(entries.filter({ hasText: "Zero votes" }).getByText("0", { exact: true })).toBeVisible();
     expect(sandbox.requests).toEqual([]);
   });
 
