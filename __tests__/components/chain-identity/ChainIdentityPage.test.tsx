@@ -138,6 +138,10 @@ it("creates an identity after showing the fee, paid by the wallet", async () => 
   gateway["getIdentityByWallet"]!.mockResolvedValue(null);
   render(<ChainIdentityPage />);
   await screen.findByRole("heading", { name: "Create your identity" });
+  // The handle is optional here: its hint gives the format only.
+  expect(
+    await screen.findByText("3 to 15 characters: a to z, 0 to 9 and _.")
+  ).toBeInTheDocument();
   expect(await screen.findByText("2 $fake6529")).toBeInTheDocument();
 
   fireEvent.change(screen.getByLabelText("Handle (optional)"), {
@@ -657,6 +661,54 @@ describe("create, then claim a handle, from rule version 8", () => {
     await type("tester_two");
     expect(await screen.findByText(NOT_YET)).toBeInTheDocument();
     expect(claimButton()).toBeDisabled();
+  });
+
+  it("gives the shortfall with grouping, and none when the minimum isn't known", async () => {
+    const low = {
+      ...OPEN,
+      eligible: false,
+      minTdh: "5000",
+      seasonedTdh: "1200",
+      reason: "tdh",
+    };
+    withIdentity(low);
+    const view = render(<ChainIdentityPage />);
+    expect(
+      await screen.findByText(
+        "You need 3,800 more TDH from wallets that have been in your identity for 30 days. Meanwhile you can still save your details and add wallets."
+      )
+    ).toBeInTheDocument();
+    view.unmount();
+    withIdentity({ ...low, minTdh: null });
+    render(<ChainIdentityPage />);
+    expect(await screen.findByLabelText("New handle")).toBeInTheDocument();
+    expect(screen.queryByText(/^You need /)).not.toBeInTheDocument();
+  });
+
+  it("says a typed handle is already yours, without asking the chain", async () => {
+    withIdentity(OPEN, "tester_one");
+    render(<ChainIdentityPage />);
+    await type("Tester_One");
+    const current = "This is already your handle.";
+    expect(await screen.findByText(current)).toBeInTheDocument();
+    expect(screen.queryByText("Checking the handle.")).not.toBeInTheDocument();
+    expect(gateway["getHandle"]).not.toHaveBeenCalled();
+    expect(claimButton()).toBeDisabled();
+    expect(claimButton()).toHaveAccessibleDescription(current);
+  });
+
+  it("says why when the chain can't be asked about a typed handle", async () => {
+    withIdentity(OPEN, "tester_one");
+    gateway["getHandle"]!.mockRejectedValue(
+      new ChainGatewayError(503, "busy", "busy")
+    );
+    render(<ChainIdentityPage />);
+    await type("tester_two");
+    const busy = "The 6529 Network is busy. Try again in a minute.";
+    expect(await screen.findByText(busy)).toBeInTheDocument();
+    expect(screen.queryByText(/^Enter a handle/)).not.toBeInTheDocument();
+    expect(claimButton()).toBeDisabled();
+    expect(claimButton()).toHaveAccessibleDescription(busy);
   });
 
   it("says it is checking a typed handle, with a spinner, until the chain answers", async () => {

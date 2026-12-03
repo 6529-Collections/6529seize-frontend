@@ -20,6 +20,7 @@ import { handleClaim, normalizeHandle } from "@/lib/chain-identity/identityOps";
 import { draftOperation } from "@/lib/chain-identity/operation";
 import { walletSigner } from "@/lib/chain-identity/signers";
 import ChainActionStatus from "./ChainActionStatus";
+import { chainErrorMessage } from "./chainErrorMessage";
 import {
   CHAIN_HINT_CLASS,
   CHAIN_INPUT_CLASS,
@@ -175,10 +176,11 @@ export default function ChainIdentityHandle({
     staleTime: 5_000,
   });
   const typed = input.trim() !== "";
-  const invalid = typed && normalizeHandle(input) === null;
+  const typedHandle = normalizeHandle(input);
+  const invalid = typed && typedHandle === null;
   const shortNamesClosed = claim?.shortNamesOpen === false;
   const answer =
-    availability.data !== undefined && handle === normalizeHandle(input)
+    availability.data !== undefined && handle === typedHandle
       ? availability.data
       : undefined;
   const shortHeld =
@@ -193,18 +195,37 @@ export default function ChainIdentityHandle({
     : "chainIdentity.handle.hint";
   const blocked = claimBlockedCopy(locale, claim);
   const shortfall = tdhShortfallCopy(locale, claim);
+  // The identity's own handle is never asked about: it is already theirs.
+  const isCurrent = typedHandle !== null && typedHandle === currentHandle;
+  // The chain couldn't be asked about the typed handle, retries and all.
+  const readFailed =
+    typedHandle !== null &&
+    typedHandle === handle &&
+    answer === undefined &&
+    availability.isError &&
+    !availability.isFetching;
   // A typed handle the chain hasn't answered for yet, while it is asked.
   const checking =
-    typed &&
-    !invalid &&
+    typedHandle !== null &&
+    !isCurrent &&
+    !readFailed &&
     answer === undefined &&
-    (normalizeHandle(input) !== handle || availability.isFetching);
+    (typedHandle !== handle ||
+      availability.isPending ||
+      availability.isFetching);
   let hint: string;
   if (invalid) {
     hint = t(locale, "chainIdentity.handle.invalid");
+  } else if (isCurrent) {
+    hint = t(locale, "chainIdentity.handle.current");
+  } else if (readFailed) {
+    hint =
+      chainErrorMessage(locale, availability.error) ??
+      t(locale, "chainIdentity.error.generic");
   } else if (checking) {
     hint = t(locale, "chainIdentity.handle.checking");
   } else if (answer === undefined) {
+    // Only an empty field gets here: say what to type.
     hint = t(locale, defaultHint);
   } else {
     hint = answerCopy(locale, answer, shortHeld, blocked !== null);

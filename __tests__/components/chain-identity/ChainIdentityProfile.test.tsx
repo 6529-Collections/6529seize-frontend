@@ -174,6 +174,8 @@ it("says it is reading the current details, with a spinner, until they load", as
   );
   expect(screen.getByRole("button", { name: "Save details" })).toBeDisabled();
   expect(screen.getByLabelText("Website")).toBeDisabled();
+  // While reading, the reading status explains; the nothing-to-save hint waits.
+  expect(screen.queryByText(NOTHING_TO_SAVE)).not.toBeInTheDocument();
   resolve({
     doc: {
       principal: identity.principalId,

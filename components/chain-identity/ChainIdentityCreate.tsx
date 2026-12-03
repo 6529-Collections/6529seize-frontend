@@ -65,8 +65,9 @@ function createHandleHint(
   if (normalized === null) {
     return t(locale, "chainIdentity.handle.invalid");
   }
+  // The field is optional here, so its empty hint only gives the format.
   if (normalized === "") {
-    return t(locale, "chainIdentity.handle.hint");
+    return t(locale, "chainIdentity.create.handleHint");
   }
   if (availability.isError) {
     return (
@@ -76,7 +77,7 @@ function createHandleHint(
   }
   const answer = availability.data;
   if (answer?.handle !== normalized) {
-    return t(locale, "chainIdentity.handle.hint");
+    return t(locale, "chainIdentity.handle.checking");
   }
   if (answer.available) {
     return t(locale, "chainIdentity.handle.available");

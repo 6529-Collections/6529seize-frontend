@@ -18,12 +18,13 @@ export const shortHex = (value: string): string =>
  * Words for a step still under way, with a spinner before them, so a wait
  * reads as work in progress. The spinner is hidden from screen readers; the
  * words are what the surrounding status region announces. With reduced
- * motion the spinner stands still. Its track is lighter than the shared
- * loader's, so the ring shows on the page's dark sections.
+ * motion the spinner stands still. Its moving arc is lighter than the
+ * shared loader's, so it stands out from its track and the page's dark
+ * sections by lightness, not by hue alone.
  */
 export function ChainBusyText({ text }: { readonly text: string }) {
   return (
-    <span className="tw-inline-flex tw-items-center tw-gap-2 [&_svg>path:first-child]:tw-text-iron-500 motion-reduce:[&_svg]:tw-animate-none">
+    <span className="tw-inline-flex tw-items-center tw-gap-2 [&_svg]:tw-text-primary-300 motion-reduce:[&_svg]:tw-animate-none">
       <CircleLoader size={CircleLoaderSize.SMALL} />
       <span>{text}</span>
     </span>
