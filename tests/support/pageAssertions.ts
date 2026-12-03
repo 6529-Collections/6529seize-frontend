@@ -1,4 +1,9 @@
-import { expect, type Page, type TestInfo } from "@playwright/test";
+import {
+  expect,
+  type Page,
+  type Request,
+  type TestInfo,
+} from "@playwright/test";
 
 import {
   attachRedactedTextArtifact,
@@ -10,18 +15,24 @@ export {
   assertNoPageErrors,
   type PageDiagnostics,
 } from "./consoleDiagnostics";
-import type { PageDiagnostics } from "./consoleDiagnostics";
+import {
+  formatMainFrameNavigation,
+  formatNavigationCancelledFetch,
+  getNavigationCancelledFetches,
+  networkEvidenceUrl,
+  type MainFrameNavigation,
+  type PageDiagnostics,
+} from "./consoleDiagnostics";
 
-function networkEvidenceUrl(value: string): string {
+function isMainFrameNavigation(page: Page, request: Request) {
+  if (!request.isNavigationRequest()) {
+    return false;
+  }
   try {
-    const url = new URL(value);
-    if (url.protocol !== "https:" && url.protocol !== "http:") {
-      return "[non-HTTP URL]";
-    }
-    // Evidence needs the endpoint, never credentials, query values or fragments.
-    return `${url.origin}${url.pathname}`;
+    return request.frame() === page.mainFrame();
   } catch {
-    return "[invalid URL]";
+    // Playwright throws when the request's frame does not exist yet.
+    return false;
   }
 }
 
@@ -29,9 +40,37 @@ export function attachPageDiagnostics(page: Page): PageDiagnostics {
   const diagnostics: PageDiagnostics = {
     consoleErrors: [],
     failedResponses: [],
+    mainFrameNavigations: [],
     networkFailures: [],
     pageErrors: [],
+    pageErrorsDuringNavigation: [],
   };
+  // The main-frame document navigation between its request and its commit or
+  // failure; page errors in that window are recorded with it.
+  let pendingNavigation: {
+    request: Request;
+    navigation: MainFrameNavigation;
+  } | null = null;
+
+  page.on("request", (request) => {
+    if (!isMainFrameNavigation(page, request)) {
+      return;
+    }
+    const navigation: MainFrameNavigation = {
+      url: networkEvidenceUrl(request.url()),
+      requestedAt: new Date().toISOString(),
+    };
+    diagnostics.mainFrameNavigations?.push(navigation);
+    pendingNavigation = { request, navigation };
+  });
+
+  page.on("framenavigated", (frame) => {
+    if (pendingNavigation === null || frame !== page.mainFrame()) {
+      return;
+    }
+    pendingNavigation.navigation.committedAt = new Date().toISOString();
+    pendingNavigation = null;
+  });
 
   page.on("console", (message) => {
     if (message.type() !== "error") {
@@ -41,7 +80,15 @@ export function attachPageDiagnostics(page: Page): PageDiagnostics {
   });
 
   page.on("pageerror", (error) => {
-    diagnostics.pageErrors.push(error.stack || error.message);
+    const pageError = error.stack || error.message;
+    if (pendingNavigation !== null) {
+      diagnostics.pageErrorsDuringNavigation?.push({
+        index: diagnostics.pageErrors.length,
+        pageError,
+        navigation: pendingNavigation.navigation,
+      });
+    }
+    diagnostics.pageErrors.push(pageError);
   });
 
   page.on("response", (response) => {
@@ -59,9 +106,14 @@ export function attachPageDiagnostics(page: Page): PageDiagnostics {
   page.on("requestfailed", (request) => {
     // Transport failures have no HTTP response. Keep these as evidence rather
     // than a new assertion: navigation cancellations and guard aborts are normal.
+    const failedAt = new Date().toISOString();
     diagnostics.networkFailures?.push(
-      `${new Date().toISOString()} ${request.failure()?.errorText ?? "unknown transport failure"} ${request.method()} ${request.resourceType()} ${networkEvidenceUrl(request.url())}`
+      `${failedAt} ${request.failure()?.errorText ?? "unknown transport failure"} ${request.method()} ${request.resourceType()} ${networkEvidenceUrl(request.url())}`
     );
+    if (pendingNavigation?.request === request) {
+      pendingNavigation.navigation.failedAt = failedAt;
+      pendingNavigation = null;
+    }
   });
 
   return diagnostics;
@@ -97,6 +149,16 @@ export async function attachPageDiagnosticsArtifact(
       "",
       "Network failures (UTC observation time; URLs omit query and fragment):",
       ...(diagnostics.networkFailures ?? []),
+      "",
+      "Main-frame navigations (UTC; URLs omit query and fragment):",
+      ...(diagnostics.mainFrameNavigations ?? []).map(
+        formatMainFrameNavigation
+      ),
+      "",
+      "Page errors forgiven as WebKit fetches refused during a navigation:",
+      ...getNavigationCancelledFetches(diagnostics).map(
+        formatNavigationCancelledFetch
+      ),
     ].join("\n")
   );
 }

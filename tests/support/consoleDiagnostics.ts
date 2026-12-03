@@ -1,9 +1,44 @@
+/** A main-frame document navigation, from its request to commit or failure. */
+export type MainFrameNavigation = {
+  url: string;
+  requestedAt: string;
+  committedAt?: string;
+  failedAt?: string;
+};
+
+/** A page error that arrived while a main-frame navigation was pending. */
+export type PendingNavigationPageError = {
+  /** Position of the error in `PageDiagnostics.pageErrors`. */
+  index: number;
+  pageError: string;
+  navigation: MainFrameNavigation;
+};
+
 export type PageDiagnostics = {
   consoleErrors: string[];
   failedResponses?: string[];
+  mainFrameNavigations?: MainFrameNavigation[];
   networkFailures?: string[];
   pageErrors: string[];
+  pageErrorsDuringNavigation?: PendingNavigationPageError[];
 };
+
+export type NavigationCancelledFetch = PendingNavigationPageError & {
+  fetchUrl: string;
+};
+
+/** Origin and path only: evidence never needs credentials, query or fragment. */
+export function networkEvidenceUrl(value: string): string {
+  try {
+    const url = new URL(value);
+    if (url.protocol !== "https:" && url.protocol !== "http:") {
+      return "[non-HTTP URL]";
+    }
+    return `${url.origin}${url.pathname}`;
+  } catch {
+    return "[invalid URL]";
+  }
+}
 
 type ConsoleErrorOptions = {
   allowedConsoleErrorPatterns?: RegExp[];
@@ -58,20 +93,93 @@ function isNavigationCancelledFetch(
   return (
     networkFailures.some((failure) =>
       NAVIGATION_CANCELLED_LOAD.test(failure)
-    ) &&
-    !networkFailures.some((failure) => CORS_REJECTION.test(failure)) &&
-    !diagnostics.consoleErrors.some((message) => CORS_REJECTION.test(message))
+    ) && !hasCorsRejection(diagnostics)
   );
 }
 
-function getActionablePageErrors(diagnostics: PageDiagnostics) {
-  return diagnostics.pageErrors.filter(
-    (pageError) => !isNavigationCancelledFetch(pageError, diagnostics)
+function hasCorsRejection(diagnostics: PageDiagnostics) {
+  return (
+    (diagnostics.networkFailures ?? []).some((failure) =>
+      CORS_REJECTION.test(failure)
+    ) ||
+    diagnostics.consoleErrors.some((message) => CORS_REJECTION.test(message))
   );
+}
+
+// The same WebKit message, matched exactly: an absolute http(s) URL, the
+// exact suffix, and nothing after it but Playwright's stack frame lines.
+const WEBKIT_REFUSED_FETCH_ERROR =
+  /^Fetch API cannot load (https?:\/\/\S+) due to access control checks\.(?:\n {4}at [^\n]+)*$/;
+
+function refusedFetchUrl(pageError: string) {
+  const url = WEBKIT_REFUSED_FETCH_ERROR.exec(pageError)?.[1];
+  if (url === undefined) {
+    return null;
+  }
+  const evidence = networkEvidenceUrl(url);
+  // An unparseable URL comes back as a bracketed placeholder.
+  return evidence.startsWith("[") ? null : evidence;
+}
+
+/**
+ * Linux WebKit also refuses a fetch that the outgoing document starts while a
+ * main-frame navigation is pending, with the same message. Such a fetch never
+ * reaches the network, so the page may show no cancelled load at all. These
+ * page errors are forgiven only when they arrived between the navigation
+ * request and its commit or failure, that navigation has since ended, no
+ * request to the same URL failed, and the page shows no CORS rejection.
+ */
+export function getNavigationCancelledFetches(
+  diagnostics: PageDiagnostics
+): NavigationCancelledFetch[] {
+  if (hasCorsRejection(diagnostics)) {
+    return [];
+  }
+  const networkFailures = diagnostics.networkFailures ?? [];
+  return (diagnostics.pageErrorsDuringNavigation ?? []).flatMap((entry) => {
+    const fetchUrl = refusedFetchUrl(entry.pageError);
+    const { committedAt, failedAt } = entry.navigation;
+    if (
+      fetchUrl === null ||
+      diagnostics.pageErrors[entry.index] !== entry.pageError ||
+      (committedAt === undefined && failedAt === undefined) ||
+      networkFailures.some((failure) => failure.endsWith(` ${fetchUrl}`))
+    ) {
+      return [];
+    }
+    return [{ ...entry, fetchUrl }];
+  });
+}
+
+function describeNavigationEnd({ committedAt, failedAt }: MainFrameNavigation) {
+  if (committedAt !== undefined) {
+    return `committed ${committedAt}`;
+  }
+  return failedAt === undefined ? "still pending" : `failed ${failedAt}`;
+}
+
+export function formatMainFrameNavigation(navigation: MainFrameNavigation) {
+  return `${navigation.url} requested ${navigation.requestedAt} ${describeNavigationEnd(navigation)}`;
+}
+
+export function formatNavigationCancelledFetch(
+  entry: NavigationCancelledFetch
+) {
+  return `[page-diagnostics] forgave navigation-cancelled fetch ${entry.fetchUrl} during navigation to ${formatMainFrameNavigation(entry.navigation)}`;
 }
 
 export function assertNoPageErrors(diagnostics: PageDiagnostics) {
-  const actionable = getActionablePageErrors(diagnostics);
+  const navigationCancelled = getNavigationCancelledFetches(diagnostics);
+  for (const entry of navigationCancelled) {
+    // Nothing is forgiven silently: the job log shows it even when tests pass.
+    console.log(formatNavigationCancelledFetch(entry));
+  }
+  const forgiven = new Set(navigationCancelled.map((entry) => entry.index));
+  const actionable = diagnostics.pageErrors.filter(
+    (pageError, index) =>
+      !forgiven.has(index) &&
+      !isNavigationCancelledFetch(pageError, diagnostics)
+  );
   if (actionable.length === 0) {
     return;
   }
