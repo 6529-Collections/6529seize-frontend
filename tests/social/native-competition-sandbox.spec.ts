@@ -21682,12 +21682,16 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
         { waitUntil: "domcontentloaded" }
       );
       await dismissNextDevTools(page);
-      const overlay = page.locator("[data-video-viewport]");
+      const overlay = page
+        .getByRole("button", { name: "Close panel", exact: true })
+        .locator("xpath=ancestor::*[@data-video-viewport]");
       const heading = overlay.getByRole("heading", {
         name: title,
         exact: true,
       });
-      const artist = overlay.locator(`a[href="/${author.handle}"]`).first();
+      const artist = overlay
+        .getByRole("link", { name: /submission-artist/ })
+        .first();
       const totals = overlay.getByText("TDH Total", { exact: true });
       const inlineVote = overlay
         .getByRole("button", { name: "Vote", exact: true })
@@ -21736,11 +21740,13 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
         name: "Vote",
         exact: true,
       });
-      const scroller = overlay.locator("[data-single-drop-scroll]");
+      const scrollToBottom = () =>
+        heading.evaluate((node) => {
+          const scroller = node.closest("[data-single-drop-scroll]")!;
+          scroller.scrollTop = scroller.scrollHeight;
+        });
       await expect(stickyVote).toBeHidden();
-      await scroller.evaluate((node) => {
-        node.scrollTop = node.scrollHeight;
-      });
+      await scrollToBottom();
       await expect(stickyVote).toBeInViewport();
       await expect(sticky).toContainText("1,234,567,890");
       await expect(sticky).toContainText("2,345,678,901");
@@ -21757,9 +21763,7 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
           )
         )
         .toBeLessThan(1);
-      await scroller.evaluate((node) => {
-        node.scrollTop = node.scrollHeight;
-      });
+      await scrollToBottom();
       const fileType = overlay.getByText("Media Type:", { exact: true });
       const barTop = () =>
         sticky.evaluate((node) => node.getBoundingClientRect().top);

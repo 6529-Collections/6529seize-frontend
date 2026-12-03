@@ -338,8 +338,17 @@ export function definePhoneSubmissionArtworkFitTests() {
         raster: true,
         waitForImage,
       });
-      const artwork = page.locator("[data-image-artwork]");
-      const frame = artwork.locator("[data-artwork-image-frame]");
+      const artwork = page
+        .getByRole("button", { name: "Close panel", exact: true })
+        .locator("xpath=ancestor::*[@data-video-viewport]")
+        .locator("[data-image-artwork]");
+      const frameHeight = () =>
+        artwork.evaluate(
+          (element) =>
+            element
+              .querySelector("[data-artwork-image-frame]")!
+              .getBoundingClientRect().height
+        );
       let reservedHeight: number;
       try {
         await page.goto(route, { waitUntil: "domcontentloaded" });
@@ -350,9 +359,7 @@ export function definePhoneSubmissionArtworkFitTests() {
           "data-mobile-fit-artwork",
           "true"
         );
-        reservedHeight = await frame.evaluate(
-          (element) => element.getBoundingClientRect().height
-        );
+        reservedHeight = await frameHeight();
       } finally {
         releaseImage();
       }
@@ -361,11 +368,7 @@ export function definePhoneSubmissionArtworkFitTests() {
         timeout: LOCAL_SANDBOX_NAVIGATION_TIMEOUT_MS,
       });
       await expectContainedImage(image);
-      expect(
-        await frame.evaluate(
-          (element) => element.getBoundingClientRect().height
-        )
-      ).toBeLessThanOrEqual(reservedHeight);
+      expect(await frameHeight()).toBeLessThanOrEqual(reservedHeight);
 
       async function expectFitAtWidth(width: number) {
         await page.setViewportSize({ width, height: 780 });
