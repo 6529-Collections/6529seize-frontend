@@ -185,8 +185,13 @@ export default function ChainIdentityHandle({
       : undefined;
   const shortHeld =
     shortNamesClosed && handle !== null && isShortHandle(handle);
+  // The identity's own handle is never asked about: it is already theirs.
+  const isCurrent = typedHandle !== null && typedHandle === currentHandle;
   // An older gateway gives no `claimable`: availability alone, as before.
+  // An answer cached from before a claim never makes the own handle
+  // claimable again.
   const claimable =
+    !isCurrent &&
     answer !== undefined &&
     (answer.claimable ?? answer.available) &&
     !shortHeld;
@@ -195,8 +200,6 @@ export default function ChainIdentityHandle({
     : "chainIdentity.handle.hint";
   const blocked = claimBlockedCopy(locale, claim);
   const shortfall = tdhShortfallCopy(locale, claim);
-  // The identity's own handle is never asked about: it is already theirs.
-  const isCurrent = typedHandle !== null && typedHandle === currentHandle;
   // The chain couldn't be asked about the typed handle, retries and all.
   const readFailed =
     typedHandle !== null &&

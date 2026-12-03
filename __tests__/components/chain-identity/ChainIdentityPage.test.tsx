@@ -1,4 +1,9 @@
-import { focusManager } from "@tanstack/react-query";
+import {
+  focusManager,
+  onlineManager,
+  QueryClient,
+  QueryClientProvider,
+} from "@tanstack/react-query";
 import {
   act,
   fireEvent,
@@ -6,7 +11,9 @@ import {
   screen,
   waitFor,
 } from "@testing-library/react";
+import type { ReactNode } from "react";
 import ChainIdentityPage from "@/components/chain-identity/ChainIdentityPage";
+import { QueryKey } from "@/components/react-query-wrapper/query-keys";
 import { ChainGatewayError, chainGateway } from "@/lib/chain-identity/gateway";
 import { draftOperation, submitAndAwait } from "@/lib/chain-identity/operation";
 
@@ -174,6 +181,24 @@ it("creates an identity after showing the fee, paid by the wallet", async () => 
     ])
   );
   expect(await screen.findByText("Done.")).toBeInTheDocument();
+});
+
+it("shows a spinner while Create's optional handle is checked", async () => {
+  gateway["getIdentityByWallet"]!.mockResolvedValue(null);
+  gateway["getHandle"]!.mockImplementation(() => new Promise(() => undefined));
+  render(<ChainIdentityPage />);
+  fireEvent.change(await screen.findByLabelText("Handle (optional)"), {
+    target: { value: "Tester_Two" },
+  });
+  const checking = await screen.findByText("Checking the handle.");
+  expect(checking.closest("p")).toHaveAttribute("aria-live", "polite");
+  expect(checking.closest("p")?.querySelector("svg")).toHaveAttribute(
+    "aria-hidden",
+    "true"
+  );
+  expect(
+    screen.getByRole("button", { name: "Create identity" })
+  ).toBeDisabled();
 });
 
 it("refuses a handle the chain doesn't take before drafting anything", async () => {
@@ -695,6 +720,53 @@ describe("create, then claim a handle, from rule version 8", () => {
     expect(gateway["getHandle"]).not.toHaveBeenCalled();
     expect(claimButton()).toBeDisabled();
     expect(claimButton()).toHaveAccessibleDescription(current);
+  });
+
+  it("keeps Claim off for your own handle even with an answer cached from before the claim", async () => {
+    withIdentity(OPEN, "tester_one");
+    // An answer from before this identity took the handle, still cached.
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    client.setQueryData(
+      [QueryKey.CHAIN_IDENTITY, "handle", "tester_one", PRINCIPAL],
+      {
+        handle: "tester_one",
+        valid: true,
+        available: true,
+        status: "free",
+        principalId: null,
+        claimable: true,
+      }
+    );
+    const Wrapper = ({ children }: { readonly children: ReactNode }) => (
+      <QueryClientProvider client={client}>{children}</QueryClientProvider>
+    );
+    render(<ChainIdentityPage />, { wrapper: Wrapper });
+    await type("tester_one");
+    const current = "This is already your handle.";
+    expect(await screen.findByText(current)).toBeInTheDocument();
+    expect(claimButton()).toBeDisabled();
+    expect(claimButton()).toHaveAccessibleDescription(current);
+    expect(gateway["getHandle"]).not.toHaveBeenCalled();
+  });
+
+  it("says it is checking while a typed handle waits for the network", async () => {
+    withIdentity(OPEN, "tester_one");
+    render(<ChainIdentityPage />);
+    await screen.findByLabelText("New handle");
+    onlineManager.setOnline(false);
+    try {
+      await type("tester_two");
+      expect(
+        await screen.findByText("Checking the handle.")
+      ).toBeInTheDocument();
+      expect(gateway["getHandle"]).not.toHaveBeenCalled();
+      expect(screen.queryByText(/^Enter a handle/)).not.toBeInTheDocument();
+      expect(claimButton()).toBeDisabled();
+    } finally {
+      onlineManager.setOnline(true);
+    }
   });
 
   it("says why when the chain can't be asked about a typed handle", async () => {
