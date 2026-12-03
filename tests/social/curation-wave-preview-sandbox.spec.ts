@@ -796,6 +796,7 @@ test.describe("Profile-wave badge preview @auth @local-only", () => {
     page,
     baseURL,
   }, testInfo) => {
+    // Touch keeps the sheet open when the viewport widens.
     test.skip(
       testInfo.project.name !== "web-desktop-chromium",
       "Non-touch keyboard interaction contract"

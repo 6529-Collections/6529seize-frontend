@@ -536,6 +536,10 @@ test.describe("Profile NIC activity @local-only", () => {
         .getByRole("main")
         .locator('[class~="tw-group/profile-activity"]')
         .filter({ visible: true });
+      const mobileRepEntries = mobileLog.getByText("rep-leak-marker", {
+        exact: true,
+      });
+      await expect(mobileRepEntries).toHaveCount(10);
       await mobileLog
         .getByRole("button", { name: "Next", exact: true })
         .click();
@@ -543,10 +547,9 @@ test.describe("Profile NIC activity @local-only", () => {
       await expect(
         mobileLog.getByRole("button", { name: "Previous", exact: true })
       ).toBeVisible();
-      // The pager updates before the response replaces the rows.
-      await expect(
-        mobileLog.getByText("nic-entry-12", { exact: true })
-      ).toBeVisible();
+      // The REP filter leaves 15 fixture rows, so page two has five entries.
+      // Wait for those rows because the pager updates before the response.
+      await expect(mobileRepEntries).toHaveCount(5);
       const mobilePage = await mobileLog.innerText();
 
       await page.setViewportSize({ width: 1024, height: 1000 });
