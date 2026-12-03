@@ -79,6 +79,7 @@ test("Collected tracking follows nested scrolling and keyboard actions", async (
 
 const MEMES = "0x33fd426905f149f8376e227d0c9d3340aad17af1";
 const ZERO = "0x0000000000000000000000000000000000000000";
+const WETH = "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2";
 const ROUTE_TRANSITION_TIMEOUT_MS = 20_000;
 const assets = [1, 2, 3].map((id) => ({
   asset_key: `1:${MEMES}:${id}`,
@@ -173,11 +174,24 @@ async function waitForCollectClientReady(page: Page) {
 
 async function mockCatalog(
   page: Page,
-  state: { fail: boolean; empty?: boolean; waitForListings?: Promise<void> } = {
-    fail: false,
-  }
+  state: {
+    fail: boolean;
+    empty?: boolean;
+    offerCount?: number;
+    waitForListings?: Promise<void>;
+  } = { fail: false }
 ) {
   const mutations: string[] = [];
+  const listing = listings[0]!.order;
+  const offers = Array.from({ length: state.offerCount ?? 0 }, (_, index) => ({
+    ...listing,
+    identity: {
+      ...listing.identity,
+      order_hash: `0x${(index + 1).toString(16).padStart(64, "0")}`,
+    },
+    side: "OFFER",
+    currency: WETH,
+  }));
   await page.route("**/*", async (route) => {
     const request = route.request();
     const url = new URL(request.url());
@@ -301,7 +315,12 @@ async function mockCatalog(
       return;
     }
     if (url.pathname === "/api/market/orders") {
-      await route.fulfill({ json: { orders: [], next: null } });
+      const isForFirstArtwork =
+        url.searchParams.get("side") === "OFFER" &&
+        url.searchParams.get("asset_key") === listing.asset_key;
+      await route.fulfill({
+        json: { orders: isForFirstArtwork ? offers : [], next: null },
+      });
       return;
     }
     await route.continue();
@@ -562,7 +581,8 @@ test("listing selection carries across browsing and opens one wallet-gated purch
 test("listing action choices hand off to one review and return focus to the card", async ({
   page,
 }, info) => {
-  const mutations = await mockCatalog(page);
+  const offerCount = 20;
+  const mutations = await mockCatalog(page, { fail: false, offerCount });
   await page.goto("/collect?collection=memes&intent=lowest", {
     waitUntil: "domcontentloaded",
   });
@@ -590,7 +610,10 @@ test("listing action choices hand off to one review and return focus to the card
   });
 
   for (const width of mobile ? [360, 390] : [viewport.width]) {
-    await page.setViewportSize({ ...viewport, width });
+    await page.setViewportSize({
+      width,
+      height: width === 360 ? 640 : viewport.height,
+    });
     await trigger.scrollIntoViewIfNeeded();
     const scrollBefore = await page.evaluate(() => window.scrollY);
     for (const name of choices) {
@@ -612,6 +635,41 @@ test("listing action choices hand off to one review and return focus to the card
       await expect(review.locator("[data-collect-trade-content]")).toBeVisible();
       await expect(chooser).toHaveCount(0);
       await expect(dialogs).toHaveCount(1);
+      if (name === "Review offers") {
+        const orderBook = review.locator("[data-collect-order-book]");
+        const footer = review.locator("[data-collect-order-footer]");
+        const orders = orderBook.getByRole("radio");
+        const reviewTerms = footer.getByRole("button", {
+          name: "Review exact terms",
+          exact: true,
+        });
+        await expect(orders).toHaveCount(offerCount);
+        await expect(orderBook).toHaveCSS("overflow-y", "auto");
+        await expect(reviewTerms).toBeInViewport({ ratio: 1 });
+        await page.screenshot({
+          path: info.outputPath(`collect-pinned-order-footer-${width}.png`),
+          animations: "disabled",
+        });
+        const beforeSelection = (await footer.boundingBox())!;
+
+        await orders.last().locator("..").click();
+        await expect(orders.last()).toBeChecked();
+        expect(
+          await orderBook.evaluate((element) => element.scrollTop)
+        ).toBeGreaterThan(0);
+        const afterSelection = (await footer.boundingBox())!;
+        expect(afterSelection.y + afterSelection.height).toBeCloseTo(
+          beforeSelection.y + beforeSelection.height,
+          0
+        );
+        await expect(reviewTerms).toBeInViewport({ ratio: 1 });
+        await expect(
+          footer.getByRole("textbox", { name: "Quantity", exact: true })
+        ).toBeInViewport({ ratio: 1 });
+        await expect(
+          review.locator("[data-collect-trade-wallet]")
+        ).toBeInViewport({ ratio: 1 });
+      }
       await review.getByRole("button", { name: "Close", exact: true }).click();
       await expect(dialogs).toHaveCount(0);
       await expect(trigger).toBeFocused();

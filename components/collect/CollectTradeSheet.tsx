@@ -49,6 +49,7 @@ interface CollectTradeSheetProps {
   readonly onConfirm: (reviewId: string, revision: string) => Promise<void>;
   readonly presentation?: CollectTradePresentation;
   readonly compact?: boolean;
+  readonly orderChooser?: boolean;
   readonly recipientEditor?:
     | {
         readonly profile: ApiIdentity | null;
@@ -467,6 +468,7 @@ export default function CollectTradeSheet(props: CollectTradeSheetProps) {
       open={props.open}
       title={dialogTitle}
       onClose={props.onClose}
+      fixedHeight={props.orderChooser === true && !review}
     >
       {content}
     </CollectTradeDialog>
