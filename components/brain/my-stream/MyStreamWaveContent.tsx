@@ -191,6 +191,7 @@ const MyStreamWaveContent: React.FC<MyStreamWaveProps> = ({
   const {
     activeContentTab,
     pendingCompetitionTab,
+    cancelPendingCompetitionTab,
     availableTabs,
     setActiveContentTab,
   } = useContentTab();
@@ -582,6 +583,7 @@ const MyStreamWaveContent: React.FC<MyStreamWaveProps> = ({
     const params = new URLSearchParams(searchParams.toString() || "");
 
     if (curationId) {
+      cancelPendingCompetitionTab?.();
       params.set("curation", curationId);
     } else {
       params.delete("curation");

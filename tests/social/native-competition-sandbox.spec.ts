@@ -11,6 +11,7 @@ import type {
   Frame,
   Locator,
   Page,
+  Request,
   TestInfo,
   WebSocketRoute,
 } from "@playwright/test";
@@ -742,6 +743,14 @@ async function selectWaveSection(
       .click();
     await expect(phoneWaveSections(page)).toBeHidden();
   }
+}
+
+async function waitForWaveNavigationToSettle(page: Page, request: Request) {
+  const matchesNavigation = (candidate: Request) => candidate === request;
+  await Promise.race([
+    page.waitForEvent("requestfinished", matchesNavigation),
+    page.waitForEvent("requestfailed", matchesNavigation),
+  ]);
 }
 
 const selectedWaveSection = (page: Page, name: string | RegExp, app = false) =>
@@ -17264,21 +17273,23 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
     }
   });
 
-  for (const { surface, superseded } of [
-    { surface: "web", superseded: false },
-    { surface: "capacitor-ios-sim", superseded: false },
-    { surface: "capacitor-android-sim", superseded: false },
-    { surface: "capacitor-ios-sim", superseded: true },
+  for (const { surface, supersededBy } of [
+    { surface: "web", supersededBy: null },
+    { surface: "capacitor-ios-sim", supersededBy: null },
+    { surface: "capacitor-android-sim", supersededBy: null },
+    { surface: "capacitor-ios-sim", supersededBy: "FAQ" },
+    { surface: "web", supersededBy: "Review art" },
   ] as const) {
-    const name = superseded
-      ? "selects FAQ during the first Main Stage Leaderboard navigation"
+    const name = supersededBy
+      ? `selects ${supersededBy} during the first Main Stage Leaderboard navigation`
       : `selects Main Stage Leaderboard on the first input (${surface})`;
     test(name, async ({
       page,
       baseURL,
     }, testInfo) => {
       const phone = testInfo.project.name === "web-mobile-chromium";
-      const app = surface !== "web" && (!superseded || phone);
+      const wideFaq = supersededBy === "FAQ";
+      const app = surface !== "web" && (!wideFaq || phone);
       // FAQ exercises the wide Capacitor tabs at 900px in the touch project.
       test.skip(app && !phone, "Native input is covered in the mobile project."); // NOSONAR -- the desktop project duplicates this case without touch.
       test.setTimeout(120_000);
@@ -17287,7 +17298,7 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
       if (phone || app) {
         const phoneWidth = surface === "capacitor-ios-sim" ? 360 : 390;
         await page.setViewportSize({
-          width: phone && !superseded ? phoneWidth : 900,
+          width: phone && !wideFaq ? phoneWidth : 900,
           height: 844,
         });
       }
@@ -17305,12 +17316,51 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
         })
       );
 
+      const curationId = "main-stage-review-art";
+      const curationNavigation = Promise.withResolvers<void>();
+      if (supersededBy === "Review art") {
+        // The sandbox serves its base wave for SSR and the Main Stage fixture
+        // for browser reads. Both must expose the same curation after routing.
+        await page.route(/\/api\/waves\/[^/]+\/curations$/, (route) =>
+          route.fulfill({
+            json: [
+              {
+                id: curationId,
+                name: supersededBy,
+                wave_id: new URL(route.request().url()).pathname.split("/")[3],
+                group_id: composerSandboxConstants.previewGroupId,
+                created_at: 1,
+                updated_at: 1,
+                priority_order: 1,
+              },
+            ],
+          })
+        );
+        await page.route(
+          (url) =>
+            url.pathname === `/waves/${MEMES_WAVE}` &&
+            url.searchParams.get("curation") === curationId &&
+            url.searchParams.has("_rsc"),
+          async (route) => {
+            await curationNavigation.promise;
+            await route.continue();
+          }
+        );
+      }
+
       const chatPath = `/waves/${MEMES_WAVE}?tab=chat`;
       const decisionPath = `/waves/${MEMES_WAVE}/decisions/alpha`;
       const navigation = Promise.withResolvers<void>();
+      const isLeaderboardNavigation = (request: Request) => {
+        const url = new URL(request.url());
+        return (
+          url.pathname === decisionPath &&
+          url.searchParams.get("tab") === "leaderboard" &&
+          url.searchParams.has("_rsc")
+        );
+      };
       await page.route(`**${decisionPath}?**`, async (route) => {
-        if (new URL(route.request().url()).searchParams.has("_rsc"))
-          await navigation.promise;
+        if (isLeaderboardNavigation(route.request())) await navigation.promise;
         await route.continue();
       });
 
@@ -17324,9 +17374,8 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
         await defaultDecision;
         await dismissNextDevTools(page);
         await expect(selectedWaveSection(page, "Chat", app)).toBeVisible();
-        if (superseded)
-          await expect(waveSectionButton(page, "FAQ", app)).toBeVisible();
         const tab = waveSectionButton(page, "Leaderboard", app);
+        const leaderboardRequest = page.waitForRequest(isLeaderboardNavigation);
         if (app || phone) await tab.tap();
         else await tab.click();
         await expect(
@@ -17348,17 +17397,37 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
           })
         ).toBeHidden();
 
-        if (superseded) {
-          await selectWaveSection(page, "FAQ", app);
-          await expect(selectedWaveSection(page, "FAQ", app)).toBeVisible();
+        if (supersededBy) {
+          const settled = waitForWaveNavigationToSettle(
+            page,
+            await leaderboardRequest
+          );
+          const selected = selectedWaveSection(page, supersededBy, app);
+          await selectWaveSection(page, supersededBy, app);
           await expect(loading).toBeHidden();
+          curationNavigation.resolve();
+          await expect(selected).toBeVisible();
           navigation.resolve();
-          await expect(page).toHaveURL(`/waves/${MEMES_WAVE}?tab=faq`);
-          await expect(
-            page.getByRole("button", { name: "How Does Voting Work?" })
-          ).toBeVisible();
-          await expect(selectedWaveSection(page, "FAQ", app)).toBeVisible();
+          await settled;
+          await expect(loading).toBeHidden();
+          await expect(page).toHaveURL(
+            wideFaq
+              ? `/waves/${MEMES_WAVE}?tab=faq`
+              : `${chatPath}&curation=${curationId}`
+          );
+          if (wideFaq) {
+            await expect(tab).not.toHaveAttribute("aria-busy", "true");
+            await expect(
+              page.getByRole("button", { name: "How Does Voting Work?" })
+            ).toBeVisible();
+          } else {
+            await expect(
+              page.getByText("Curation is empty", { exact: true })
+            ).toBeVisible();
+          }
+          await expect(selected).toBeVisible();
         } else {
+          await leaderboardRequest;
           navigation.resolve();
           await expect(page).toHaveURL(`${decisionPath}?tab=leaderboard`, {
             timeout: 45_000,
@@ -17375,6 +17444,7 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
         expect(sandbox.requests).toEqual([]);
       } finally {
         navigation.resolve();
+        curationNavigation.resolve();
       }
     });
   }
