@@ -175,7 +175,6 @@
     "__tests__/components/distribution-plan-tool/review-distribution-plan/table/ReviewDistributionPlanTableHeader.test.tsx": 3,
     "__tests__/components/distribution-plan-tool/review-distribution-plan/table/ReviewDistributionPlanTableRow.test.tsx": 1,
     "__tests__/components/distribution-plan-tool/ReviewDistributionPlanTableSubscriptionFooter.test.tsx": 2,
-    "__tests__/components/distribution-plan-tool/ReviewDistributionPlanTableSubscriptionFooterConfirmTokenId.test.tsx": 6,
     "__tests__/components/distribution-plan-tool/run-operations/RunOperations.test.tsx": 1,
     "__tests__/components/distribution/Distribution.test.tsx": 1,
     "__tests__/components/DragDropPastePlugin.test.tsx": 4,
