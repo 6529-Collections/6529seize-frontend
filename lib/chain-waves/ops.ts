@@ -143,7 +143,7 @@ export function waveRatingCategoryId(name: string): Hex {
   if (category !== "" && !isRepCategoryName(category)) {
     throw new ChainOperationError(
       "rejected",
-      "On the 6529 Network a category uses only letters A-Z, numbers, single spaces and & ' . - _, and starts with a letter or number."
+      "On the 6529 Network a category uses only letters A-Z, numbers, spaces and & ' . - _ , ! ? ( ), and starts with a letter or number."
     );
   }
   return category === "" ? ZERO_WORD : repCategoryId(category);

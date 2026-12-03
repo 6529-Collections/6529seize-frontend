@@ -47,7 +47,7 @@ export function ExistingGroupChoices({
                 name="matching-encrypted-group"
                 checked={chosenGroup === group.g}
                 onChange={() => onChoose(group.g)}
-                className="tw-accent-primary-500"
+                className="tw-accent-primary-500 [color-scheme:dark]"
               />
             )}
             <span className="tw-min-w-0 tw-break-words">

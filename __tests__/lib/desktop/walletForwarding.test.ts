@@ -846,6 +846,17 @@ describe("request envelope", () => {
     });
   });
 
+  it("gives a signature five minutes, as a transaction", async () => {
+    expect(WALLET_REQUEST_TTL_MS).toBe(300_000);
+    const accepted = parseWalletRequestFragment(
+      await signedFragment(
+        envelope({ expiresAt: NOW + WALLET_REQUEST_TTL_MS })
+      ),
+      context
+    );
+    expect(accepted.ok).toBe(true);
+  });
+
   it("checks origin, lifetime and the request itself", async () => {
     const otherPort = await signedFragment(
       envelope({ origin: "http://localhost:6530" })
@@ -859,7 +870,6 @@ describe("request envelope", () => {
       envelope({ issuedAt: NOW + 50_000, expiresAt: NOW + 40_000 }),
       envelope({ issuedAt: NOW + 120_000, expiresAt: NOW + 130_000 }),
       envelope({ expiresAt: NOW + WALLET_REQUEST_TTL_MS + 1 }),
-      envelope({ expiresAt: NOW + WALLET_TRANSACTION_TTL_MS }),
     ]) {
       expect(
         parseWalletRequestFragment(await signedFragment(value), context)

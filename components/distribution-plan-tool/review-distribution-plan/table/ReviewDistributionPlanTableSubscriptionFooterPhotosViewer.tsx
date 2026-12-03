@@ -69,6 +69,8 @@ function canSaveGallery(
 export function DistributionPhotosViewerModal({
   confirmedTokenId,
   initialUpload,
+  show = true,
+  onAfterLeave,
   photos,
   isLoading,
   error,
@@ -78,6 +80,8 @@ export function DistributionPhotosViewerModal({
 }: Readonly<{
   confirmedTokenId: string;
   initialUpload: boolean;
+  show?: boolean;
+  onAfterLeave?: () => void;
   photos: readonly DistributionPhoto[];
   isLoading: boolean;
   error: string | null;
@@ -223,6 +227,8 @@ export function DistributionPhotosViewerModal({
   });
   return (
     <ReviewDistributionPlanTableSubscriptionFooterModal
+      show={show}
+      onAfterLeave={onAfterLeave}
       title={expanded?.name ?? title}
       description={expanded ? undefined : description}
       onClose={expanded ? closePreview : handleClose}

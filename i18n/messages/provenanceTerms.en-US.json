@@ -1,0 +1,8 @@
+{
+  "provenance.terms.name": "6529 Provenance terms",
+  "provenance.terms.title": "{page} · 6529 Provenance terms",
+  "provenance.terms.description": "Definitions of the terms that 6529 Provenance records use: record families, kinds, roles, statuses and identifier schemes.",
+  "provenance.terms.source": "From version {version} of the 6529 Provenance toolkit, read from IPFS at {cid} and checked against the hash recorded for this page.",
+  "provenance.terms.unavailable": "This page could not be read from IPFS. Try again in a moment.",
+  "provenance.terms.mismatch": "The copy of this page that IPFS returned does not match the hash recorded for it, so it is not shown."
+}

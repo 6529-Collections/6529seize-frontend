@@ -6,6 +6,7 @@ import type { ApiWave } from "@/generated/models/ApiWave";
 import type { ApiUpdateWaveHubRequest } from "@/generated/models/ApiUpdateWaveHubRequest";
 import { AuthContext } from "@/components/auth/Auth";
 import MobileWrapperDialog from "@/components/mobile-wrapper-dialog/MobileWrapperDialog";
+import MobileNavigationView from "@/components/mobile-navigation/MobileNavigationView";
 import { ReactQueryWrapperContext } from "@/components/react-query-wrapper/ReactQueryWrapper";
 import { getToastErrorDetails } from "@/helpers/toast.helpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
@@ -14,7 +15,7 @@ import { updateWaveHub } from "@/services/api/wave-hub-api";
 import { multiPartUpload } from "../../create-wave/services/multiPartUpload";
 import CreateWaveImageInput from "../../create-wave/overview/CreateWaveImageInput";
 import WavePicturePreview from "./WavePicturePreview";
-import { useMobilePageDraft } from "@/components/mobile-navigation/MobilePageContext";
+import { MobilePageDraft } from "@/components/mobile-navigation/MobilePageContext";
 import Button from "@/components/utils/button/Button";
 
 function getPictureUpdateErrorMessage(error: unknown): string {
@@ -39,13 +40,17 @@ export default function WaveHeaderPictureEditModal({
   isOpen,
   wave,
   onClose,
+  onAfterLeave,
   embedded = false,
+  phoneSheet = false,
   initialFile = null,
 }: {
   readonly isOpen: boolean;
   readonly wave: ApiWave;
   readonly onClose: () => void;
+  readonly onAfterLeave?: (() => void) | undefined;
   readonly embedded?: boolean;
+  readonly phoneSheet?: boolean;
   readonly initialFile?: File | null;
 }) {
   const { setToast, requestAuth } = useContext(AuthContext);
@@ -56,7 +61,6 @@ export default function WaveHeaderPictureEditModal({
   const file = selectedFile ?? initialFile;
   const [mutating, setMutating] = useState(false);
 
-  useMobilePageDraft(isOpen && file !== null, isOpen && mutating);
   const submission = useRef<AbortController | null>(null);
   useLayoutEffect(() => {
     if (!isOpen) submission.current?.abort();
@@ -159,7 +163,7 @@ export default function WaveHeaderPictureEditModal({
         >
           {t(locale, "waves.header.pictureEditSave")}
         </Button>
-        {!embedded && (
+        {!embedded && !phoneSheet && (
           <Button
             onClick={onClose}
             variant="secondary"
@@ -174,14 +178,40 @@ export default function WaveHeaderPictureEditModal({
     </form>
   );
 
-  if (embedded) return isOpen ? form : null;
+  const guardedForm = (
+    <MobilePageDraft dirty={isOpen && file !== null} busy={isOpen && mutating}>
+      {form}
+    </MobilePageDraft>
+  );
+  const title = t(locale, "waves.header.pictureEditTitle");
+  const clearFile = () => {
+    setFile(null);
+    onAfterLeave?.();
+  };
+
+  if (embedded) return isOpen ? guardedForm : null;
+
+  if (phoneSheet) {
+    return (
+      <MobileNavigationView
+        isOpen={isOpen}
+        title={title}
+        presentation="form"
+        formDragToClose
+        onBack={onClose}
+        onAfterLeave={clearFile}
+      >
+        <div className="tw-pb-4">{guardedForm}</div>
+      </MobileNavigationView>
+    );
+  }
 
   return (
     <MobileWrapperDialog
-      title={t(locale, "waves.header.pictureEditTitle")}
+      title={title}
       isOpen={isOpen}
       onClose={onClose}
-      onAfterLeave={() => setFile(null)}
+      onAfterLeave={clearFile}
       tabletModal
       showHeaderCloseButton
       showScrollbar
@@ -189,7 +219,7 @@ export default function WaveHeaderPictureEditModal({
       zIndexClassName="tw-z-[9999]"
       headerClassName="-tw-mt-2 tw-pb-4 md:tw-mt-0"
     >
-      {form}
+      {guardedForm}
     </MobileWrapperDialog>
   );
 }

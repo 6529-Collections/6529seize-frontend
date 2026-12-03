@@ -9,9 +9,11 @@ export enum ProfileBadgeSize {
   LARGE = "LARGE",
 }
 
+export type ProfileAvatarSize = ProfileBadgeSize | "extra-large";
+
 interface ProfileAvatarProps {
   readonly pfpUrl: string | null | undefined;
-  readonly size?: ProfileBadgeSize | undefined;
+  readonly size?: ProfileAvatarSize | undefined;
   readonly shape?: "rounded" | "circle" | undefined;
   readonly alt?: string | undefined;
   readonly fallbackContent?: ReactNode | undefined;
@@ -19,11 +21,12 @@ interface ProfileAvatarProps {
   readonly imageContent?: ReactNode | undefined;
 }
 
-const AVATAR_SIZE_CLASSES: Record<ProfileBadgeSize, string> = {
+const AVATAR_SIZE_CLASSES: Record<ProfileAvatarSize, string> = {
   [ProfileBadgeSize.COMPACT]: "tw-h-8 tw-w-8",
   [ProfileBadgeSize.SMALL]: "tw-h-7 tw-w-7",
   [ProfileBadgeSize.MEDIUM]: "tw-h-10 tw-w-10",
   [ProfileBadgeSize.LARGE]: "tw-h-12 tw-w-12",
+  "extra-large": "tw-size-16",
 };
 
 export default function ProfileAvatar({
@@ -34,7 +37,9 @@ export default function ProfileAvatar({
   fallbackContent = null,
   imageContent,
 }: ProfileAvatarProps) {
-  const radiusClass = shape === "circle" ? "tw-rounded-full" : "tw-rounded-lg";
+  const roundedRadius =
+    size === "extra-large" ? "tw-rounded-xl" : "tw-rounded-lg";
+  const radiusClass = shape === "circle" ? "tw-rounded-full" : roundedRadius;
   return (
     <div
       className={`${AVATAR_SIZE_CLASSES[size]} ${radiusClass} tw-relative tw-flex-shrink-0 tw-bg-iron-900`}

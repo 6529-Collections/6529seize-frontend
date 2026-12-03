@@ -213,6 +213,48 @@ it("opens over the same retained source and cleans its final motion styles", () 
   motion.dispose();
 });
 
+it("keeps the list steady until the incoming chat header can slide with the page", async () => {
+  const { motion, page, destination } = setup();
+  motion.transition("forward", jest.fn());
+  motion.commit(true, "header");
+  expect(animate).not.toHaveBeenCalled();
+  expect(page.style.visibility).toBe("hidden");
+  expect(destination.style.visibility).toBe("visible");
+  expect(destination.style.transform).toBe("translate3d(0px,0,0)");
+
+  page.append(document.createElement("header"));
+  await Promise.resolve();
+  expect(animate).toHaveBeenLastCalledWith(400, 0, expect.any(Object));
+  expect(page.style.visibility).toBe("");
+  options().onComplete?.();
+  expect(destination.style.visibility).toBe("");
+  motion.dispose();
+});
+
+it.each(["timeout", "route change"] as const)(
+  "clears a pending entry after %s without animating a stale page",
+  async (interruption) => {
+    jest.useFakeTimers();
+    const { motion, page, destination } = setup();
+    try {
+      motion.transition("forward", jest.fn());
+      motion.commit(true, "header");
+      if (interruption === "timeout") jest.runOnlyPendingTimers();
+      else motion.commit(false);
+
+      page.append(document.createElement("header"));
+      await Promise.resolve();
+      expect(animate).not.toHaveBeenCalled();
+      expect(page.style.visibility).toBe("");
+      expect(page.style.transform).toBe("");
+      expect(destination.style.visibility).toBe("");
+    } finally {
+      motion.dispose();
+      jest.useRealTimers();
+    }
+  }
+);
+
 it("resets an interrupted entry before selecting another conversation", () => {
   const { motion, page, destination } = setup();
   motion.transition("forward", jest.fn());

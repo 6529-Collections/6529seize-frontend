@@ -38,8 +38,6 @@ const OPTIONS_REASON =
   "Headless UI options container: focus stays on the container (or on the combobox input) while the active option draws its own data-[focus] ring, which the option highlight scan below enforces.";
 const SCROLL_TARGET_REASON =
   "Hash-navigation scroll target (tabIndex -1 when it has an id): it receives focus programmatically and is neither a tab stop nor a control.";
-const LIGHT_SURFACE_REASON =
-  "Input on the white modal panel: the iron-950 ring measures about 18:1 against white, so the dark-surface model reports it incorrectly.";
 const CHILD_RING_REASON =
   "Shared compact-action button class: every consumer renders COMPACT_ACTION_CONTENT_CLASS on the inner pill span, which draws the group-focus-visible outline. The scan cannot follow these imported constants across files; the native competition browser pack verifies the visible outline.";
 const AUDITED_EXCEPTIONS: readonly AuditedException[] = [
@@ -119,13 +117,6 @@ const AUDITED_EXCEPTIONS: readonly AuditedException[] = [
     literalHash:
       "a8be3591c44d81e2b2ab577dd0c854361ed2196b3d385deaf6af14edc1262719",
     reason: OPTIONS_REASON,
-  },
-  {
-    file: "components/searchModal/SearchModal.tsx",
-    marker: "focus:tw-ring-iron-950",
-    literalHash:
-      "d1c8e49498881149e692f89866b28f4d8cd267f6b0a2367d031769287ae02a8f",
-    reason: LIGHT_SURFACE_REASON,
   },
 ];
 

@@ -4,7 +4,7 @@ import { Bars3Icon, EllipsisVerticalIcon } from "@heroicons/react/24/outline";
 import clsx from "clsx";
 import Image from "next/image";
 import { useParams, usePathname, useSearchParams } from "next/navigation";
-import { useState, type ReactNode } from "react";
+import { useContext, useState, type ReactNode } from "react";
 import { CompactMenu } from "@/components/compact-menu";
 import DeviceSecurityStatus from "@/components/device-signing/DeviceSecurityStatus";
 import { getScaledImageUri, ImageScale } from "@/helpers/image.helpers";
@@ -62,6 +62,7 @@ import {
   type HeaderMoreMenuItem,
 } from "./app-header-more-menu-items";
 import { useHeaderActiveWave } from "./app-header-wave-preview";
+import { AppHeaderMenuActionContext } from "./AppHeaderMenuActionContext";
 import HeaderTitleContent from "./AppHeaderTitleContent";
 import WaveJoinCta from "@/components/waves/header/WaveJoinCta";
 import PhoneWaveHeaderActions, {
@@ -337,6 +338,7 @@ const switchToNextConnectedAccount = ({
 };
 
 export default function AppHeader() {
+  const onOpenMenu = useContext(AppHeaderMenuActionContext);
   const locale = useBrowserLocale();
   const [menuOpen, setMenuOpen] = useState(false);
   const myStream = useMyStreamOptional();
@@ -692,11 +694,11 @@ export default function AppHeader() {
               ref={profileButtonRef}
               type="button"
               aria-label={
-                hasMultipleConnectedAccounts
+                !onOpenMenu && hasMultipleConnectedAccounts
                   ? "Open menu (double-click to switch accounts)"
                   : "Open menu"
               }
-              onClick={onProfileActivate}
+              onClick={onOpenMenu ?? onProfileActivate}
               className="tw-flex tw-h-10 tw-w-10 tw-items-center tw-justify-center tw-rounded-full tw-border tw-border-solid tw-border-transparent tw-bg-transparent"
             >
               {pfpElement}
@@ -752,7 +754,9 @@ export default function AppHeader() {
           </div>
         )}
       </div>
-      <AppSidebar open={menuOpen} onClose={() => setMenuOpen(false)} />
+      {onOpenMenu === null && (
+        <AppSidebar open={menuOpen} onClose={closeMenu} />
+      )}
     </div>
   );
 }

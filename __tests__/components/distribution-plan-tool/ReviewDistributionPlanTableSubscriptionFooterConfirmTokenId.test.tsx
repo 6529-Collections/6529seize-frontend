@@ -1,5 +1,5 @@
 import { ConfirmTokenIdModal } from "@/components/distribution-plan-tool/review-distribution-plan/table/ReviewDistributionPlanTableSubscriptionFooterConfirmTokenId";
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 describe("ConfirmTokenIdModal", () => {
@@ -20,6 +20,46 @@ describe("ConfirmTokenIdModal", () => {
     );
     const input = screen.getByRole("spinbutton") as HTMLInputElement;
     expect(input.value).toBe("123");
+  });
+
+  it("keeps the input focused when Escape cannot dismiss confirmation", async () => {
+    const user = userEvent.setup();
+    render(<ConfirmTokenIdModal plan={mockPlan} onConfirm={mockOnConfirm} />);
+
+    const input = screen.getByRole("spinbutton");
+    await user.click(input);
+    await user.keyboard("{Escape}");
+
+    expect(input).toHaveFocus();
+    expect(mockOnConfirm).not.toHaveBeenCalled();
+  });
+
+  it("uses the current saved token when reopened after discarding a draft", async () => {
+    const user = userEvent.setup();
+    const onAfterLeave = jest.fn();
+    const onClose = jest.fn();
+    const props = {
+      plan: mockPlan,
+      onConfirm: mockOnConfirm,
+      onClose,
+      onAfterLeave,
+    };
+    const { rerender } = render(
+      <ConfirmTokenIdModal {...props} initialTokenId="123" />
+    );
+
+    const input = screen.getByRole("spinbutton");
+    await user.clear(input);
+    await user.type(input, "456");
+    await user.keyboard("{Escape}");
+    expect(onClose).toHaveBeenCalledTimes(1);
+    rerender(
+      <ConfirmTokenIdModal {...props} initialTokenId="123" show={false} />
+    );
+    await waitFor(() => expect(onAfterLeave).toHaveBeenCalledTimes(1));
+
+    rerender(<ConfirmTokenIdModal {...props} initialTokenId="789" />);
+    expect(screen.getByRole("spinbutton")).toHaveValue(789);
   });
 
   it("calls onConfirm when confirm button is clicked with valid token id", async () => {

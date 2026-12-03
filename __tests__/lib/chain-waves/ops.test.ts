@@ -172,11 +172,22 @@ describe("rule version 7's operations", () => {
     expect(() =>
       waveRatingSet(VOTER, wallet, {
         waveId: WAVE,
-        category: "two  spaces",
+        category: "Diseño",
         value: 1n,
         priorVersion: 0,
       })
     ).toThrow(ChainOperationError);
+    expect(
+      waveRatingSet(VOTER, wallet, {
+        waveId: WAVE,
+        category: "two  spaces, too!",
+        value: 1n,
+        priorVersion: 0,
+      }).request.body
+    ).toMatchObject({
+      category: repCategoryId("two  spaces, too!"),
+      categoryName: "two  spaces, too!",
+    });
   });
 
   it.each([
