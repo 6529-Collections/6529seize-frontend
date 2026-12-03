@@ -4482,7 +4482,8 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
     ).toHaveCSS("font-weight", "500");
     const voteTotal = page
       .getByRole("main")
-      .locator("[data-video-viewport] span.tw-tabular-nums.tw-text-white");
+      .getByTestId("main-stage-inline-vote")
+      .getByText("1", { exact: true });
     await expect(voteTotal).toHaveCSS("font-weight", "600");
     await expect(voteTotal).toHaveCSS("font-variant-numeric", "tabular-nums");
     await expect(
@@ -21692,10 +21693,12 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
       const artist = overlay
         .getByRole("link", { name: /submission-artist/ })
         .first();
-      const totals = overlay.getByText("TDH Total", { exact: true });
-      const inlineVote = overlay
-        .getByRole("button", { name: "Vote", exact: true })
-        .first();
+      const inlineCard = overlay.getByTestId("main-stage-inline-vote");
+      const inlineTotal = inlineCard.getByText("TDH Total", { exact: true });
+      const inlineVote = inlineCard.getByRole("button", {
+        name: "Vote",
+        exact: true,
+      });
       const body = overlay.getByText(description, { exact: false });
       const sticky = overlay.getByTestId("main-stage-sticky-vote");
       await expect(heading).toBeVisible({
@@ -21706,8 +21709,8 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
       await expect(sticky).toBeHidden();
 
       const expectedOrder = isPhone
-        ? [heading, artist, totals.first(), body]
-        : [totals.first(), heading, body, artist];
+        ? [heading, artist, inlineTotal, body]
+        : [inlineTotal, heading, body, artist];
       const positions = await Promise.all(
         expectedOrder.map((element) =>
           element.evaluate((node) => node.getBoundingClientRect().top)
@@ -21718,7 +21721,9 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
       const readMore = overlay.getByRole("button", { name: "Read more" });
       if (!isPhone) {
         await expect(readMore).toBeHidden();
-        await expect(totals).toHaveCount(1);
+        await expect(overlay.getByText("TDH Total", { exact: true })).toHaveCount(
+          1
+        );
         return;
       }
 

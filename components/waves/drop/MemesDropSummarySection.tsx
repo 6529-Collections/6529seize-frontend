@@ -58,7 +58,11 @@ export function MemesDropSummarySection({
     </h1>
   );
   const vote = (
-    <div key="vote" className="tw-mb-4 tw-flex tw-justify-center sm:tw-mb-8">
+    <div
+      key="vote"
+      data-testid="main-stage-inline-vote"
+      className="tw-mb-4 tw-flex tw-justify-center sm:tw-mb-8"
+    >
       <WaveDropVoteSummary
         summaryRef={inlineVoteRef}
         drop={drop}
