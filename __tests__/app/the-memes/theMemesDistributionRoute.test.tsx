@@ -110,9 +110,12 @@ describe("The Memes distribution route for ids that are not published yet", () =
     );
   });
 
-  it.each(["600", "999999999"])(
+  it.each([
+    ["600", true],
+    ["999999999", false],
+  ])(
     "includes the distribution heading and upcoming panel in the initial HTML for card %s",
-    async (id) => {
+    async (id, hasCountdown) => {
       mockFetchUrl.mockResolvedValue({ count: 0, data: [] });
 
       const html = renderToStaticMarkup(await getDistributionRoute(id));
@@ -121,32 +124,40 @@ describe("The Memes distribution route for ids that are not published yet", () =
       );
       expect(html).toContain(`data-id="${id}"`);
       expect(html).not.toContain("NOT FOUND");
+      expect(html.includes('data-testid="mint-countdown"')).toBe(hasCountdown);
     }
   );
 
-  it("includes the published card's heading before any distribution request finishes", async () => {
-    mockFetchUrl.mockImplementation(async (url: string) => {
-      if (url.includes("/api/nfts?")) {
-        return { data: [{ id: 550, contract: MEMES_CONTRACT }] };
-      }
-      if (url.includes("/api/memes_extended_data?")) {
-        return { data: [{ id: 550 }] };
-      }
-      return { count: 0, data: [] };
-    });
+  it.each([
+    [550, "550"],
+    [100001, "100,001"],
+  ])(
+    "includes the published card %s heading and countdown before distribution data loads",
+    async (id, displayId) => {
+      mockFetchUrl.mockImplementation(async (url: string) => {
+        if (url.includes("/api/nfts?")) {
+          return { data: [{ id, contract: MEMES_CONTRACT }] };
+        }
+        if (url.includes("/api/memes_extended_data?")) {
+          return { data: [{ id }] };
+        }
+        return { count: 0, data: [] };
+      });
 
-    const route = await getDistributionRoute("550");
-    const html = renderToStaticMarkup(route);
-    expect(html).toContain("The Memes Card #550 Distribution");
-    expect(html).not.toContain("NOT FOUND");
-    expect(html).not.toContain("upcoming-meme-page");
+      const route = await getDistributionRoute(String(id));
+      const html = renderToStaticMarkup(route);
+      expect(html).toContain(`The Memes Card #${displayId} Distribution`);
+      expect(html).toContain(`data-nft-id="${id}"`);
+      expect(html).not.toContain("NOT FOUND");
+      expect(html).not.toContain("upcoming-meme-page");
 
-    render(route);
-    expect(await screen.findByTestId("upcoming-meme-page")).toHaveAttribute(
-      "data-id",
-      "550"
-    );
-  });
+      render(route);
+      expect(await screen.findByTestId("upcoming-meme-page")).toHaveAttribute(
+        "data-id",
+        String(id)
+      );
+    }
+  );
 
   it("throws the real not-found error for invalid ids", async () => {
     await expect(getDistributionRoute("notanumber")).rejects.toMatchObject({

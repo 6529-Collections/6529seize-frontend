@@ -454,7 +454,7 @@ export default function DistributionPage(props: Readonly<Props>) {
   function printMintingLink() {
     if (
       areEqualAddresses(contract, MEMES_CONTRACT) &&
-      nftId <= MAX_MODELED_MINT_NUMBER
+      (!isUpcoming || nftId <= MAX_MODELED_MINT_NUMBER)
     ) {
       return (
         <NowMintingCountdown
