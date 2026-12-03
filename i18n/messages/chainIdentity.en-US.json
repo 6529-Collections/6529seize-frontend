@@ -255,7 +255,7 @@
   "chainIdentity.error.rateLimited": "Too many requests. Wait a minute and try again.",
   "chainIdentity.error.tooLarge": "That is too large to save. Make it shorter.",
   "chainIdentity.error.draftMismatch": "6529.io couldn't confirm this change before signing, so nothing was signed. Try again.",
-  "chainIdentity.error.notFinalYet": "The change was sent but isn't final yet. Check again in a few minutes.",
+  "chainIdentity.error.notFinalYet": "The change was sent but isn't final yet. It's usually final about 15 minutes after it was sent.",
   "chainIdentity.error.sessionFeeCap": "The fee, at most {amount} $fake6529, is more than this browser's key signs on its own. Sign this change with your wallet.",
   "chainIdentity.error.relaySignIn": "Sign in to 6529.io with this wallet, then try again.",
   "chainIdentity.error.relayNotYours": "Only the wallet that started this join, or the wallet it adds, can change it. Switch to one of them.",

@@ -215,7 +215,9 @@ it("says 6529.io is taking the first signature while it holds a join, not that i
   (draftOperation as jest.Mock).mockImplementation(
     jest.requireActual("@/lib/chain-identity/operation").draftOperation
   );
-  (chainRelay.hold as jest.Mock).mockImplementation(
+  // Once only: clearAllMocks keeps implementations, and the next test
+  // needs the hold to finish.
+  (chainRelay.hold as jest.Mock).mockImplementationOnce(
     () => new Promise(() => undefined)
   );
   gateway["getWalletMembership"]!.mockResolvedValue({

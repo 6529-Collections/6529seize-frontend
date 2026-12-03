@@ -71,6 +71,7 @@ function addWalletHint(
     readonly typedOk: boolean;
     readonly readiness: JoinReadiness | null;
     readonly principalId: Hex;
+    /** The typed wallet is being read and has no answer yet. */
     readonly checking: boolean;
     readonly error: unknown;
   }
@@ -79,7 +80,7 @@ function addWalletHint(
   if (input.typed !== "" && !input.typedOk) {
     return t(locale, "chainIdentity.wallets.addInvalid");
   }
-  if (input.typedOk && input.checking && readiness === null) {
+  if (input.checking) {
     return t(locale, "chainIdentity.wallets.checking");
   }
   if (readiness?.kind === "bound") {
@@ -192,7 +193,7 @@ export default function ChainIdentityWallets({
     typedOk,
     readiness,
     principalId: identity.principalId,
-    checking: membership.isFetching,
+    checking: checkingWallet,
     error: membership.isError ? membership.error : null,
   });
 

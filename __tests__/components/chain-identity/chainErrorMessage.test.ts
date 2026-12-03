@@ -229,7 +229,7 @@ describe("errors that aren't the 6529 Network's", () => {
       "6529.io couldn't confirm this change before signing, so nothing was signed. Try again."
     );
     expect(chainErrorMessage(L, new ChainOperationError("timeout", "x"))).toBe(
-      "The change was sent but isn't final yet. Check again in a few minutes."
+      "The change was sent but isn't final yet. It's usually final about 15 minutes after it was sent."
     );
   });
 
