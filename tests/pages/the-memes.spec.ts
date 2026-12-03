@@ -406,3 +406,16 @@ test.describe("The Memes Page @smoke @medium @large", () => {
     await expectNoHorizontalOverflow(page);
   });
 });
+
+test("a valid distribution has its heading in the initial HTML @smoke", async ({
+  page,
+}) => {
+  const response = await page.goto("/the-memes/550/distribution", {
+    waitUntil: "domcontentloaded",
+  });
+
+  expect(response?.status()).toBe(200);
+  const html = await response?.text();
+  expect(html).toMatch(/<h1[^>]*>The Memes Card #550 Distribution<\/h1>/);
+  expect(html).not.toContain("404 | DISTRIBUTION NOT FOUND");
+});
