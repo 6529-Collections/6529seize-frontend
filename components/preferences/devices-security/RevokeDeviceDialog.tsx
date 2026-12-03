@@ -58,6 +58,46 @@ function getCopy(
   };
 }
 
+/**
+ * What a revoke of this browser leaves in place: chats kept here (unsigned)
+ * or on its other encrypted device, and signed posts it holds through
+ * another device's grant.
+ */
+function ThisBrowserRevokeNotes({
+  locale,
+  device,
+  signed,
+}: {
+  readonly locale: SupportedLocale;
+  readonly device: SecurityDevice;
+  readonly signed: boolean;
+}) {
+  const ownDevice = ownsEncryptedDevice(device);
+  const chatsStay = isOn(device, "encryptedDms") && !(signed && ownDevice);
+  const shared = device.sharedSignedPosts;
+  return (
+    <>
+      {chatsStay ? (
+        <p className="tw-m-0 tw-text-sm tw-leading-6 tw-text-iron-300">
+          {t(
+            locale,
+            ownDevice
+              ? "devicesSecurity.revoke.keepsHere"
+              : "devicesSecurity.revoke.otherDeviceChats"
+          )}
+        </p>
+      ) : null}
+      {shared?.permission.status === "active" ? (
+        <p className="tw-m-0 tw-text-sm tw-leading-6 tw-text-iron-300">
+          {t(locale, "devicesSecurity.revoke.sharedPosts", {
+            label: shared.sharedWith,
+          })}
+        </p>
+      ) : null}
+    </>
+  );
+}
+
 const getErrorKey = (error: unknown): MessageKey => {
   if (error instanceof DeviceChangedError) {
     return "devicesSecurity.revokeChanged";
@@ -137,24 +177,11 @@ export function RevokeDeviceDialog({
                   disabled: revoking,
                 }}
               />
-              {isOn(device, "encryptedDms") &&
-              !(signed && ownsEncryptedDevice(device)) ? (
-                <p className="tw-m-0 tw-text-sm tw-leading-6 tw-text-iron-300">
-                  {t(
-                    locale,
-                    ownsEncryptedDevice(device)
-                      ? "devicesSecurity.revoke.keepsHere"
-                      : "devicesSecurity.revoke.otherDeviceChats"
-                  )}
-                </p>
-              ) : null}
-              {device.sharedSignedPosts?.permission.status === "active" ? (
-                <p className="tw-m-0 tw-text-sm tw-leading-6 tw-text-iron-300">
-                  {t(locale, "devicesSecurity.revoke.sharedPosts", {
-                    label: device.sharedSignedPosts.sharedWith,
-                  })}
-                </p>
-              ) : null}
+              <ThisBrowserRevokeNotes
+                locale={locale}
+                device={device}
+                signed={signed}
+              />
             </>
           ) : (
             <p className="tw-m-0 tw-text-sm tw-leading-6 tw-text-iron-300">
