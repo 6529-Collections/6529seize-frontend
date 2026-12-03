@@ -424,6 +424,7 @@ function CollectCatalogController({
           void catalog.refetch();
         }}
         profile={connectedProfile}
+        payingWallet={payingWallet}
         completion={{
           collection,
           onIntentChange: changeIntent,

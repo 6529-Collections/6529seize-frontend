@@ -21,6 +21,7 @@ import type {
 interface Props<T> {
   /** Recheck an active estimate without resetting its driving input. */
   readonly revision?: number;
+  readonly headingAction?: ReactNode;
   /** Include profile membership, recipient, collection and all analysis-context changes. */
   readonly contextKey: string;
   readonly calculate:
@@ -54,6 +55,7 @@ export default function CollectTdhDailyController<T>({
 
 function DailyController<T>({
   calculate,
+  headingAction,
   onConnect,
   renderResult,
   revision = 0,
@@ -136,6 +138,7 @@ function DailyController<T>({
   return (
     <div className="tw-min-w-0 tw-space-y-6">
       <CollectTdhDailyControls
+        headingAction={headingAction}
         input={input}
         estimate={estimate}
         status={status}

@@ -8,6 +8,7 @@ import {
   VALIDATOR_GUIDE_PAGES,
   VALIDATOR_GUIDE_PATHS,
 } from "@/lib/validator-page/content/guidePages";
+import ValidatorGuideDiagram from "./ValidatorGuideDiagram";
 import ValidatorMarkdown, { getMarkdownSections } from "./ValidatorMarkdown";
 import ValidatorPageFrame, { ValidatorPageHeader } from "./ValidatorPageFrame";
 import { SECTION_HEADING } from "./validatorStyles";
@@ -174,6 +175,7 @@ function StartPage({ page }: { readonly page: ValidatorGuidePageText }) {
         <div className="tw-mt-4 tw-max-w-3xl [&_p]:tw-text-lg [&_p]:tw-leading-8">
           <ValidatorMarkdown markdown={intro} />
         </div>
+        <ValidatorGuideDiagram />
       </ValidatorPageHeader>
       {at >= 0 && (
         <section aria-labelledby="choose-your-path" className="tw-mb-12">

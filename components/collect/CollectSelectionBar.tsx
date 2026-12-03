@@ -58,13 +58,19 @@ export default function CollectSelectionBar({
     const anchor = anchorRef.current;
     const frame = frameRef.current;
     if (!anchor || !frame || !portalTarget) return;
+    const collectPage = anchor.closest<HTMLElement>("[data-collect-page]");
     const measure = () => {
       const rect = anchor.getBoundingClientRect();
       const left = Math.max(12, rect.left);
       frame.style.left = `${left}px`;
       frame.style.width = `${Math.max(0, Math.min(rect.width, globalThis.innerWidth - left - 12))}px`;
       // Reserve the actual wrapped height so the final listing remains reachable.
-      anchor.style.height = `${frame.getBoundingClientRect().height + 16}px`;
+      const clearance = `${frame.getBoundingClientRect().height + 16}px`;
+      anchor.style.height = clearance;
+      collectPage?.style.setProperty(
+        "--collect-selection-bar-clearance",
+        clearance
+      );
     };
     measure();
     const observer = new ResizeObserver(measure);
@@ -77,6 +83,7 @@ export default function CollectSelectionBar({
       globalThis.removeEventListener("resize", measure);
       globalThis.removeEventListener("scroll", measure, true);
       anchor.style.height = "";
+      collectPage?.style.removeProperty("--collect-selection-bar-clearance");
     };
   }, [frameRef, portalTarget, visible]);
 

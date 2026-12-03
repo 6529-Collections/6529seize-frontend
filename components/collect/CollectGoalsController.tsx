@@ -21,7 +21,10 @@ import CollectGoalForm from "./CollectGoalForm";
 import type { CollectCompletionSelection } from "./CollectCompletionControls";
 import CollectDeliveryControl from "./CollectDeliveryControl";
 import { isPositiveEthAmount } from "./collect-form.validation";
-import { collectProfileWallets } from "./collect-recipient.helpers";
+import {
+  collectProfileWallets,
+  defaultCollectRecipient,
+} from "./collect-recipient.helpers";
 import type { ConfirmedMarketPurchase } from "./market-activity-store";
 import type { CollectGoalBuild } from "./collect-goal-refresh";
 import { useCollectGoalRefresh } from "./useCollectGoalRefresh";
@@ -37,6 +40,7 @@ export default function CollectGoalsController({
   catalogFailed = false,
   onRetryCatalog,
   profile,
+  payingWallet,
   onChange,
   onPlan,
   onConnect,
@@ -49,6 +53,7 @@ export default function CollectGoalsController({
   readonly catalogFailed?: boolean;
   readonly onRetryCatalog?: () => void;
   readonly profile: ApiIdentity | null;
+  readonly payingWallet?: string | undefined;
   readonly onChange: (draft: CollectGoalDraft) => void;
   readonly onPlan: (plan: ApiCollectPlan | null) => void;
   readonly onConnect: () => void;
@@ -57,7 +62,9 @@ export default function CollectGoalsController({
   readonly purchases?: readonly ConfirmedMarketPurchase[];
 }) {
   const locale = useBrowserLocale();
-  const [recipient, setRecipient] = useState(profile?.primary_wallet ?? "");
+  const [recipient, setRecipient] = useState(() =>
+    defaultCollectRecipient(profile, payingWallet)
+  );
   const scope = JSON.stringify([
     revision,
     draft,
@@ -215,7 +222,9 @@ export default function CollectGoalsController({
       {profile?.id && (
         <div>
           <CollectDeliveryControl
+            mobileSheet
             profile={profile}
+            {...(payingWallet ? { payingWallet } : {})}
             value={recipient}
             disabled={creating}
             invalid={recipientError}
