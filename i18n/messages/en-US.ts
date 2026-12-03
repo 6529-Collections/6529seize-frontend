@@ -4175,8 +4175,13 @@ export const EN_US_ROOT_MESSAGES = {
   "browserConnector.wallet.details": "Everything you sign",
   "browserConnector.wallet.connectIntro":
     "Connect the browser wallet for {address} to continue.",
-  "browserConnector.wallet.switchAccount":
-    "Your wallet is connected as {connected}. Switch it to {address} to sign.",
+  "browserConnector.wallet.switchAccount.connected":
+    "This browser wallet is connected as:",
+  "browserConnector.wallet.switchAccount.requested":
+    "6529 Desktop asked this account to sign:",
+  "browserConnector.wallet.switchAccount.action":
+    "Switch your wallet to that account to continue, or disconnect it and connect that account.",
+  "browserConnector.wallet.disconnect": "Disconnect wallet",
   "browserConnector.wallet.switchNetwork":
     "Switch your wallet to the network this request is for.",
   "browserConnector.wallet.switchNetworkAction": "Switch network",
@@ -4184,7 +4189,9 @@ export const EN_US_ROOT_MESSAGES = {
   "browserConnector.wallet.decline": "Decline",
   "browserConnector.wallet.signing": "Waiting for your wallet…",
   "browserConnector.wallet.failed":
-    "Your wallet did not sign. Try again, or decline.",
+    "Your wallet did not sign this, and nothing was sent. Try again, or decline.",
+  "browserConnector.wallet.walletRejected":
+    "You closed the request in your wallet. Nothing was signed or sent. Sign again, or decline.",
   "browserConnector.wallet.returned":
     "Done. Return to 6529 Desktop. You can close this tab.",
   "browserConnector.wallet.declined":
@@ -4346,6 +4353,8 @@ export const EN_US_ROOT_MESSAGES = {
   "browserConnector.tx.send": "Send in wallet",
   "browserConnector.tx.failed":
     "Your wallet did not send the transaction. Try again, or decline.",
+  "browserConnector.tx.walletRejected":
+    "You closed the request in your wallet. Nothing was sent. Send again, or decline.",
   "browserConnector.tx.sent":
     "Sent. Return to 6529 Desktop. Transaction {hash}",
   "browserConnector.tx.explorer": "View the transaction on Etherscan",
