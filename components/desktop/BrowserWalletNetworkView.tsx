@@ -71,7 +71,7 @@ const NUMBER_KEYS = new Set([
 /**
  * What the network fee means for an operation, under the fee row: a settle
  * is charged when the network includes it, even when someone else settled
- * the result first (chain spec P61 1.5 and SETTLEMENT_REQUEST).
+ * the result first (the chain's settlement request rules).
  */
 const FEE_NOTE_KEY = "browserConnector.network.feeNote.SettlementRequest";
 

@@ -1,5 +1,5 @@
 {
-  "browserConnector.wallet.refusal.settle-rule": "This page will not ask your wallet to sign this settle: its details are outside what 6529 Desktop allows for a settle (the decision, the entries to count, who signs and pays, the nonce lane or the fee). Nothing was signed. Go back to 6529 Desktop and start the settle again.",
+  "browserConnector.wallet.refusal.settle-rule": "This page will not ask your wallet to sign this settle: its details (such as the decision, the entries to count, who signs and pays, or the fee) are outside what 6529 Desktop allows for a settle. Nothing was signed. Go back to 6529 Desktop and start the settle again.",
   "browserConnector.wallet.refusal.settle-signer": "This page will not ask your wallet to sign this settle: a settle must be signed by the wallet itself, not by a session key or any other key. Nothing was signed.",
   "browserConnector.wallet.refusal.network-rule": "This page will not ask your wallet to sign this request: it is not a 6529 Network change that 6529 Desktop sends from here. Nothing was signed. Continue on {site} in your browser instead.",
   "browserConnector.wallet.format.networkDrip": "Ask 6529 to send a small amount of $fake6529 to this wallet for 6529 Network fees.",

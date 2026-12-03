@@ -7,9 +7,10 @@
  * The website test describes every vector; 6529 Desktop dumps the same list
  * (`buildNetworkVectors()`) and runs each request through its own parsing,
  * so both sides accept and refuse the same requests. This repo has no
- * SETTLEMENT_REQUEST builder yet, so its requests follow the chain spec's
- * body and a settle header (principal zero, the decision's settle lane, a
- * 10-minute window); `NETWORK_SETTLE_LANE_VECTORS` pins the settle lane.
+ * SETTLEMENT_REQUEST builder yet, so its requests follow the chain's
+ * settlement request body and a settle header (principal zero, the
+ * decision's settle lane, a 10-minute window); `NETWORK_SETTLE_LANE_VECTORS`
+ * pins the settle lane.
  *
  * The wallet is a public development account (Hardhat/Anvil account 1).
  */
@@ -605,9 +606,9 @@ function bodyRefusals(): NetworkVector[] {
 }
 
 /**
- * SETTLEMENT_REQUEST (0x0609) from the chain spec (P61 1.16): body
- * (decisionId, occurrence, maxEntries), principal zero, the wallet's own
- * key, the decision's settle lane and a 10-minute window.
+ * SETTLEMENT_REQUEST (0x0609), as the chain's settlement request rules
+ * have it: body (decisionId, occurrence, maxEntries), principal zero, the
+ * wallet's own key, the decision's settle lane and a 10-minute window.
  */
 const settle = (decisionId: Hex, occurrence: number, maxEntries: number) =>
   chainOperation(

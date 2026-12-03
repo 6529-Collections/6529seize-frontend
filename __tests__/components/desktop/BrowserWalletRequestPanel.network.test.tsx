@@ -476,7 +476,7 @@ describe("BrowserWalletRequestPanel: 6529 Network", () => {
     // Worded as a settle, with a next step; no website link.
     expect(
       await screen.findByText(
-        "This page will not ask your wallet to sign this settle: its details are outside what 6529 Desktop allows for a settle (the decision, the entries to count, who signs and pays, the nonce lane or the fee). Nothing was signed. Go back to 6529 Desktop and start the settle again."
+        "This page will not ask your wallet to sign this settle: its details (such as the decision, the entries to count, who signs and pays, or the fee) are outside what 6529 Desktop allows for a settle. Nothing was signed. Go back to 6529 Desktop and start the settle again."
       )
     ).toBeInTheDocument();
     expect(
