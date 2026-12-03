@@ -15,6 +15,7 @@ import { t } from "@/i18n/messages";
 import { useVideoProgress } from "./useVideoProgress";
 import { useVideoPlaybackMemory } from "./useVideoPlaybackMemory";
 import { useVideoSizing } from "./useVideoSizing";
+import { rememberMediaAspectRatio } from "./mediaAspectRatioCache";
 import React, {
   useCallback,
   useEffect,
@@ -356,6 +357,10 @@ export default function SeizeVideoPlayer({
     const video = event.currentTarget;
     setOpenedSource(directSrc);
     recordVideoSize(video);
+    const mediaSrc = dataUrl ?? src;
+    if (mediaSrc) {
+      rememberMediaAspectRatio(mediaSrc, video.videoWidth, video.videoHeight);
+    }
     updateProgress();
   }
 

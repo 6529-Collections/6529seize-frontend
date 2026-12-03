@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
 import path from "node:path";
+import sharp from "sharp";
 
 import type { ApiDropV2 } from "../../generated/models/ApiDropV2";
 import { ApiDropMainType } from "../../generated/models/ApiDropMainType";
@@ -158,10 +159,17 @@ export async function installLinkedDropVideoSandbox(
   return `/waves/${WAVE_ID}`;
 }
 
+interface ArtworkFixtureDimensions {
+  readonly width: number;
+  readonly height: number;
+  readonly raster?: boolean;
+  readonly waitForImage?: Promise<void>;
+}
+
 export async function installImageArtworkSandbox(
   page: Page,
   baseURL: string | undefined,
-  dimensions: { width: number; height: number }
+  dimensions: ArtworkFixtureDimensions
 ): Promise<string> {
   return installArtworkSandbox(page, baseURL, dimensions);
 }
@@ -169,7 +177,7 @@ export async function installImageArtworkSandbox(
 async function installArtworkSandbox(
   page: Page,
   baseURL: string | undefined,
-  dimensions?: { width: number; height: number }
+  dimensions?: ArtworkFixtureDimensions
 ): Promise<string> {
   const { apiOrigin, feed, source } = await loadSandboxSeed(
     page,
@@ -183,6 +191,9 @@ async function installArtworkSandbox(
       : "/__video-fixture/portrait.mp4",
     baseURL
   ).href;
+  const rasterUrl = dimensions?.raster
+    ? `https://d3lqz0a4bldqgf.cloudfront.net/drops/artwork-fit/${dimensions.width}x${dimensions.height}.png`
+    : undefined;
   const memesWaveId = composerSandboxConstants.linkedDropMemesWaveId;
   const submissionWave = { ...feed.wave, id: memesWaveId };
   const waveResponse = await page.request.get(
@@ -197,7 +208,14 @@ async function installArtworkSandbox(
     content: "",
     wave: submissionWave,
     media: [
-      { url: videoUrl, mime_type: dimensions ? "image/svg+xml" : "video/mp4" },
+      {
+        url: rasterUrl ?? videoUrl,
+        mime_type: rasterUrl
+          ? "image/png"
+          : dimensions
+            ? "image/svg+xml"
+            : "video/mp4",
+      },
     ],
   };
   const headers = { "access-control-allow-origin": "*" };
@@ -226,6 +244,35 @@ async function installArtworkSandbox(
   await page.route(`${apiOrigin}/api/v2/waves/${WAVE_ID}/drops*`, (route) =>
     route.fulfill({ headers, json: { ...feed, drops: [drop] } })
   );
+  if (rasterUrl && dimensions) {
+    const body = await sharp({
+      create: {
+        width: dimensions.width,
+        height: dimensions.height,
+        channels: 3,
+        background: "#c19a49",
+      },
+    })
+      .png()
+      .toBuffer();
+    const imageResponse = { contentType: "image/png", body, headers };
+    await page.route(
+      "https://d3lqz0a4bldqgf.cloudfront.net/drops/artwork-fit/**",
+      async (route) => {
+        await dimensions.waitForImage;
+        return route.fulfill(imageResponse);
+      }
+    );
+    await page.route("**/_next/image?**", async (route) => {
+      if (
+        new URL(route.request().url()).searchParams.get("url") !== rasterUrl
+      ) {
+        return route.fallback();
+      }
+      await dimensions.waitForImage;
+      return route.fulfill(imageResponse);
+    });
+  }
   await page.route(videoUrl, (route) =>
     dimensions
       ? route.fulfill({

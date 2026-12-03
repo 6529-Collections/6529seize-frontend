@@ -6,6 +6,16 @@ import videoFrameStyles from "@/components/drops/view/item/content/media/SeizeVi
 import { isUploadedDropGif } from "@/helpers/gif-preview.helpers";
 import { ImageScale } from "@/helpers/image.helpers";
 import clsx from "clsx";
+import {
+  useRef,
+  useState,
+  type CSSProperties,
+  type SyntheticEvent,
+} from "react";
+import {
+  getCachedMediaAspectRatio,
+  rememberMediaAspectRatio,
+} from "@/components/drops/view/item/content/media/mediaAspectRatioCache";
 import type { MemesDropMedia } from "./memesDropPanelTypes";
 import { useAutomaticSubmissionGifOriginal } from "./useAutomaticSubmissionGifOriginal";
 
@@ -16,6 +26,19 @@ interface MemesDropArtworkHeroProps {
 export function MemesDropArtworkHero({
   artworkMedia,
 }: MemesDropArtworkHeroProps) {
+  return (
+    <MemesDropArtwork
+      key={
+        artworkMedia
+          ? `${artworkMedia.mime_type}:${artworkMedia.url}`
+          : undefined
+      }
+      artworkMedia={artworkMedia}
+    />
+  );
+}
+
+function MemesDropArtwork({ artworkMedia }: MemesDropArtworkHeroProps) {
   const allowAutomaticOriginal = useAutomaticSubmissionGifOriginal();
   const loadStrategy =
     artworkMedia?.mime_type === "text/html" ? "in-view" : "eager";
@@ -23,11 +46,57 @@ export function MemesDropArtworkHero({
   const isVideo = artworkMedia?.mime_type.includes("video") ?? false;
 
   const isArtwork = isVideo || isImage;
+  const src = artworkMedia?.url;
+  // SVGs without intrinsic dimensions can report browser default dimensions.
+  const canFitArtwork =
+    isArtwork && artworkMedia?.mime_type !== "image/svg+xml";
+  const [aspectRatio, setAspectRatio] = useState(() =>
+    src && canFitArtwork ? getCachedMediaAspectRatio(src) : undefined
+  );
+  const measuredImage = useRef(false);
+
+  const handleImageLoad = (event: SyntheticEvent<HTMLDivElement>) => {
+    const image = event.target;
+    if (
+      !src ||
+      !isImage ||
+      !canFitArtwork ||
+      !(image instanceof HTMLImageElement)
+    ) {
+      return;
+    }
+    const preview = image.closest("[data-drop-image-content]");
+    if (
+      preview?.hasAttribute("hidden") ||
+      (!preview && measuredImage.current)
+    ) {
+      return;
+    }
+    const ratio = rememberMediaAspectRatio(
+      src,
+      image.naturalWidth,
+      image.naturalHeight
+    );
+    if (ratio !== undefined) measuredImage.current = true;
+    setAspectRatio(ratio);
+  };
+
+  const handleVideoMetadata = (event: SyntheticEvent<HTMLDivElement>) => {
+    const video = event.target;
+    if (!src || !canFitArtwork || !(video instanceof HTMLVideoElement)) return;
+    setAspectRatio(
+      rememberMediaAspectRatio(src, video.videoWidth, video.videoHeight)
+    );
+  };
 
   return (
     <div
       data-image-artwork={isImage || undefined}
       data-video-artwork={isVideo || undefined}
+      data-mobile-fit-artwork={aspectRatio !== undefined || undefined}
+      style={{ "--submission-media-ratio": aspectRatio } as CSSProperties}
+      onLoadCapture={handleImageLoad}
+      onLoadedMetadataCapture={handleVideoMetadata}
       className={clsx(
         "tw-flex tw-w-full tw-flex-col",
         isArtwork ? videoFrameStyles["artworkStage"] : "lg:tw-min-h-screen"
@@ -42,7 +111,12 @@ export function MemesDropArtworkHero({
         )}
       >
         {artworkMedia && (
-          <div className="tw-mx-auto tw-flex tw-w-full tw-items-center tw-justify-center md:tw-max-w-4xl">
+          <div
+            className={clsx(
+              "tw-mx-auto tw-flex tw-w-full tw-items-center tw-justify-center md:tw-max-w-4xl",
+              isImage && artworkStyles["submissionImageContainer"]
+            )}
+          >
             <div
               data-artwork-image-frame={isImage || undefined}
               className={clsx(

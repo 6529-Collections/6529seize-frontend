@@ -52,15 +52,28 @@
   );
 }
 
+@media (width < 640px) {
+  .artworkStage[data-mobile-fit-artwork] {
+    min-height: 0;
+  }
+
+  .artworkStage[data-mobile-fit-artwork] .artwork:not(.bounded) {
+    --video-artwork-ratio: var(--submission-media-ratio);
+  }
+}
+
 .artwork:not(.bounded) {
   --video-max-height: var(--artwork-max-height);
   width: 100%;
-  max-width: calc(var(--video-max-height) * var(--video-ratio, 1.777778));
+  max-width: calc(
+    var(--video-max-height) *
+      var(--video-artwork-ratio, var(--video-ratio, 1.777778))
+  );
   max-height: var(--video-max-height);
   height: auto;
   flex: none;
   margin-inline: auto;
-  aspect-ratio: var(--video-ratio, 1.777778);
+  aspect-ratio: var(--video-artwork-ratio, var(--video-ratio, 1.777778));
 }
 
 /* Small viewport units keep the cap stable when mobile browser chrome changes. */
