@@ -1,5 +1,5 @@
 {
-  "sha256": "f4722da2e2f67c6ab9e6a4bee3f28e0e52d2a6cbdbd28027d1c92f7c4b1834a5",
+  "sha256": "be18049ed853738e10d114aa609d5aa4eeecc69b895d4f49b1620bec92402756",
   "canonical": {
     "domain": {
       "name": "6529 Network",
@@ -8,12 +8,7 @@
     },
     "drip": "Send $fake6529 for fees to this wallet on the 6529 chain.\n\nWallet: ",
     "feeAsset": "0x805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
-    "grantOps": [
-      258,
-      1542,
-      1544,
-      1793
-    ],
+    "grantOps": [258, 1542, 1544, 1793],
     "limits": {
       "grantFeeBudget": "100000000000000000000",
       "grantLifetimeMs": "2678400000",
@@ -752,6 +747,98 @@
           }
         ]
       },
+      "SettlementRequest": {
+        "SettlementRequest": [
+          {
+            "name": "header",
+            "type": "TxHeader"
+          },
+          {
+            "name": "body",
+            "type": "SettlementRequestBody"
+          }
+        ],
+        "SettlementRequestBody": [
+          {
+            "name": "decisionId",
+            "type": "bytes32"
+          },
+          {
+            "name": "occurrence",
+            "type": "uint32"
+          },
+          {
+            "name": "maxEntries",
+            "type": "uint16"
+          }
+        ],
+        "TxHeader": [
+          {
+            "name": "ruleVersion",
+            "type": "uint32"
+          },
+          {
+            "name": "principal",
+            "type": "bytes32"
+          },
+          {
+            "name": "keyType",
+            "type": "uint8"
+          },
+          {
+            "name": "keyId",
+            "type": "bytes32"
+          },
+          {
+            "name": "authRef",
+            "type": "bytes32"
+          },
+          {
+            "name": "nonceLane",
+            "type": "uint32"
+          },
+          {
+            "name": "nonce",
+            "type": "uint64"
+          },
+          {
+            "name": "notBefore",
+            "type": "uint64"
+          },
+          {
+            "name": "expiresAt",
+            "type": "uint64"
+          },
+          {
+            "name": "ethRefNumber",
+            "type": "uint64"
+          },
+          {
+            "name": "ethRefHash",
+            "type": "bytes32"
+          },
+          {
+            "name": "feeMode",
+            "type": "uint8"
+          },
+          {
+            "name": "sponsorRef",
+            "type": "bytes32"
+          },
+          {
+            "name": "maxFee",
+            "type": "uint128"
+          },
+          {
+            "name": "maxWork",
+            "type": "uint64"
+          },
+          {
+            "name": "tipPerRU",
+            "type": "uint128"
+          }
+        ]
+      },
       "SubmissionCreate": {
         "SubmissionCreate": [
           {
@@ -1041,6 +1128,7 @@
         ]
       }
     },
+    "settleLanes": [1, 4, 5, 6, 7],
     "v": 1
   }
 }
