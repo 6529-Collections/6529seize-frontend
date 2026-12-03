@@ -38,6 +38,7 @@ const CreateDropReplyingWrapper: React.FC<CreateDropReplyingWrapperProps> = ({
     <AnimatePresence>
       {activeDrop && activeDrop.drop.id !== dropId && (
         <motion.div
+          data-testid="drop-reply-preview"
           initial={initial}
           animate={animate}
           exit={exit}
