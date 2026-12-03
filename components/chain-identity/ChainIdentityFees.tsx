@@ -182,15 +182,16 @@ export default function ChainIdentityFees({
         {t(locale, "chainIdentity.fees.drip")}
       </Button>
       {/* One live region (an output: a status), present from the first
-          render, for each step. */}
+          render, for each step. Each line keeps two lines' height, so the
+          wait and its outcome take the same room. */}
       <output id="chain-identity-drip-status" className="tw-block">
         {dripping && (
-          <span className="tw-mb-0 tw-mt-3 tw-block tw-text-sm tw-text-iron-300">
+          <span className="tw-mb-0 tw-mt-3 tw-block tw-min-h-10 tw-text-sm tw-text-iron-300">
             <ChainBusyText text={t(locale, "chainIdentity.fees.dripping")} />
           </span>
         )}
         {!dripping && dripMessage && (
-          <span className="tw-mb-0 tw-mt-3 tw-block tw-text-sm tw-text-iron-300">
+          <span className="tw-mb-0 tw-mt-3 tw-block tw-min-h-10 tw-text-sm tw-text-iron-300">
             {dripMessage}
           </span>
         )}

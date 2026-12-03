@@ -9,8 +9,7 @@ jest.mock("@/lib/chain-identity/drip", () => ({
 }));
 
 const WALLET = "0x00000000000000000000000000000000000000aa" as const;
-const ASKING =
-  "Asking 6529 for $fake6529. Check your wallet to sign the request; it costs nothing.";
+const ASKING = "Sign the request in your wallet. It's free.";
 
 const renderFees = () =>
   render(
@@ -43,6 +42,8 @@ it("says it is asking for $fake6529, with a spinner, until 6529 answers", async 
 
   fireEvent.click(screen.getByRole("button", { name: "Get $fake6529" }));
   expect(status).toHaveTextContent(ASKING);
+  // The wait and its outcome keep the same two-line room: nothing moves.
+  expect(status.firstElementChild).toHaveClass("tw-min-h-10");
   // The disabled button says why, through the same status line.
   expect(
     screen.getByRole("button", { name: "Get $fake6529" })
@@ -55,6 +56,7 @@ it("says it is asking for $fake6529, with a spinner, until 6529 answers", async 
     "This wallet or its identity already got $fake6529 from 6529."
   );
   expect(status.querySelector("svg")).toBeNull();
+  expect(status.firstElementChild).toHaveClass("tw-min-h-10");
   expect(screen.getByRole("button", { name: "Get $fake6529" })).toBeEnabled();
   expect(
     screen.getByRole("button", { name: "Get $fake6529" })

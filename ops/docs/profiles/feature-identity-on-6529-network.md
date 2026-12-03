@@ -46,7 +46,8 @@ wallet prompts, 6529.io taking a join's first signature, and the wait for the
 6529 Network.
 In Details, Save stays off until a field differs from what is saved, and says
 so beside it; spaces alone around a value don't count, because values are
-saved trimmed. Add wallet and Claim handle also say why they are off. Signing
+saved trimmed. Add wallet, Claim handle, Create identity and the Delegation
+Center's Register delegation also say why they are off. Signing
 your details and signing in to 6529.io cost nothing. REP and NIC given on
 profile pages show no fee step: the form says that the fee comes from the
 identity's $fake6529.

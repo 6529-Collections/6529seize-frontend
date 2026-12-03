@@ -196,9 +196,10 @@ it("shows a spinner while Create's optional handle is checked", async () => {
     "aria-hidden",
     "true"
   );
-  expect(
-    screen.getByRole("button", { name: "Create identity" })
-  ).toBeDisabled();
+  const create = screen.getByRole("button", { name: "Create identity" });
+  expect(create).toBeDisabled();
+  // The disabled button names the handle check as its one reason.
+  expect(create).toHaveAccessibleDescription("Checking the handle.");
 });
 
 it("refuses a handle the chain doesn't take before drafting anything", async () => {
@@ -664,7 +665,7 @@ describe("create, then claim a handle, from rule version 8", () => {
     render(<ChainIdentityPage />);
     expect(
       await screen.findByText(
-        "Handles need 1,000 TDH from wallets that have been in your identity for 30 days. Your identity has 200 TDH that counts."
+        "Handles need 1,000 TDH from wallets that have been in your identity for at least 30 days. Your identity has 200 TDH that counts."
       )
     ).toBeInTheDocument();
     // The shortfall, from the same two numbers: 1,000 less 200.
@@ -815,7 +816,7 @@ describe("create, then claim a handle, from rule version 8", () => {
     await type("tester_two");
     expect(
       await screen.findByText(
-        "Handles need 1,000 TDH from wallets that have been in your identity for 30 days. Your identity has 200 TDH that counts."
+        "Handles need 1,000 TDH from wallets that have been in your identity for at least 30 days. Your identity has 200 TDH that counts."
       )
     ).toBeInTheDocument();
     expect(claimButton()).toBeDisabled();
@@ -829,7 +830,7 @@ describe("create, then claim a handle, from rule version 8", () => {
     await type("tester_two");
     expect(
       await screen.findByText(
-        "Available. Your TDH can't be checked right now, so it is checked when the claim runs. Handles need 1,000 TDH from wallets that have been in your identity for 30 days. With less, the claim fails and its fee is still paid."
+        "Available. Your TDH can't be checked right now, so it is checked when the claim runs. Handles need 1,000 TDH from wallets that have been in your identity for at least 30 days. With less, the claim fails and its fee is still paid."
       )
     ).toBeInTheDocument();
     expect(claimButton()).toBeEnabled();

@@ -86,6 +86,22 @@ it("lists the wallet's delegations and revokes one from the wallet's account", a
   ).toBeInTheDocument();
 });
 
+it("says why Register delegation is off until the form is complete", async () => {
+  render(<ChainDelegations />);
+  await screen.findByText("For your identity (every wallet in it)");
+  const register = screen.getByRole("button", { name: "Register delegation" });
+  const reason =
+    "Enter a delegate wallet, and a token ID and date where needed.";
+  expect(register).toBeDisabled();
+  expect(register).toHaveAccessibleDescription(reason);
+  fireEvent.change(screen.getByLabelText("Delegate wallet"), {
+    target: { value: DELEGATE },
+  });
+  expect(register).toBeEnabled();
+  expect(register).not.toHaveAttribute("aria-describedby");
+  expect(screen.queryByText(reason)).not.toBeInTheDocument();
+});
+
 it("registers a delegation for the whole identity by default, never expiring", async () => {
   render(<ChainDelegations />);
   await screen.findByText("For your identity (every wallet in it)");

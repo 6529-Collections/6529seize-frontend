@@ -449,12 +449,14 @@ export default function ChainDelegations() {
             setAction.busy ||
             setAction.state.kind === "confirm"
           }
+          aria-describedby={formOk ? undefined : "chain-delegations-set-hint"}
           onClick={register}
         >
           {t(locale, "chainIdentity.chainDelegations.set")}
         </Button>
-        {delegate !== "" && !formOk && (
-          <p className={CHAIN_HINT_CLASS}>
+        {/* Why Register is off, also before anything is typed. */}
+        {!formOk && (
+          <p id="chain-delegations-set-hint" className={CHAIN_HINT_CLASS}>
             {t(locale, "chainIdentity.chainDelegations.invalid")}
           </p>
         )}

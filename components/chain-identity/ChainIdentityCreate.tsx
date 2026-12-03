@@ -149,6 +149,13 @@ export default function ChainIdentityCreate({
     (availability.data?.handle === normalized &&
       availability.data.available === true);
   const handleHint = createHandleHint(locale, normalized, availability);
+  // The one reason Create is off, if any: the rejoin wait, then the handle.
+  let createReasonId: string | undefined;
+  if (waiting !== null) {
+    createReasonId = "chain-identity-create-waiting";
+  } else if (normalized === null || !handleOk) {
+    createReasonId = "chain-identity-create-handle-hint";
+  }
 
   const start = () => {
     if (normalized === null || !handleOk) {
@@ -223,7 +230,10 @@ export default function ChainIdentityCreate({
         </p>
       )}
       {waiting && (
-        <p className="tw-mb-0 tw-mt-3 tw-text-sm tw-text-iron-200">
+        <p
+          id="chain-identity-create-waiting"
+          className="tw-mb-0 tw-mt-3 tw-text-sm tw-text-iron-200"
+        >
           {t(locale, "chainIdentity.create.waiting", {
             left: formatDate(locale, waiting.leftMs, DATE_TIME),
             until: formatDate(locale, waiting.untilMs, DATE_TIME),
@@ -241,6 +251,7 @@ export default function ChainIdentityCreate({
             waiting !== null ||
             action.state.kind === "confirm"
           }
+          aria-describedby={createReasonId}
           onClick={start}
         >
           {t(locale, "chainIdentity.create.action")}
