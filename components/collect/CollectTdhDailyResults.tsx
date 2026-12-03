@@ -1,5 +1,9 @@
 "use client";
 
+import {
+  collectDisclosureOpenClassName,
+  CollectDisclosureSummary,
+} from "./CollectReviewPrimitives";
 import Button from "@/components/utils/button/Button";
 import type { ApiCollectDailyTdhPlan } from "@/generated/models/ApiCollectDailyTdhPlan";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
@@ -120,10 +124,12 @@ export default function CollectTdhDailyResults({
                   {amount === null ? (
                     <span className="tw-text-iron-400">—</span>
                   ) : (
-                    <details className="tw-max-w-[45%] tw-text-right tw-text-sm tw-tabular-nums tw-text-iron-200 [overflow-wrap:anywhere]">
-                      <summary className="tw-min-h-11 tw-cursor-pointer tw-rounded-lg tw-py-3 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400">
+                    <details
+                      className={`tw-max-w-[45%] tw-text-right tw-text-sm tw-tabular-nums tw-text-iron-200 [overflow-wrap:anywhere] ${collectDisclosureOpenClassName}`}
+                    >
+                      <CollectDisclosureSummary className="tw-cursor-pointer tw-justify-end tw-rounded-lg tw-py-3 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400">
                         {eth(amount)}
-                      </summary>
+                      </CollectDisclosureSummary>
                       <span className="tw-text-xs tw-text-iron-400">
                         {collectPlanAmount(locale, amount).exact}
                       </span>
@@ -155,10 +161,10 @@ export default function CollectTdhDailyResults({
           {error}
         </p>
       )}
-      <details className="tw-min-w-0">
-        <summary className="tw-min-h-11 tw-cursor-pointer tw-rounded-lg tw-py-3 tw-text-sm tw-text-iron-200 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400">
+      <details className={`tw-min-w-0 ${collectDisclosureOpenClassName}`}>
+        <CollectDisclosureSummary className="tw-cursor-pointer tw-rounded-lg tw-py-3 tw-text-sm tw-text-iron-200 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400">
           {t(locale, "collect.tdhDaily.personal")}
-        </summary>
+        </CollectDisclosureSummary>
         <dl className="tw-m-0 tw-space-y-3 tw-text-sm">
           <div>
             <dt className="tw-text-iron-400">
@@ -208,10 +214,10 @@ export default function CollectTdhDailyResults({
       <p className="tw-m-0 tw-text-xs tw-leading-5 tw-text-iron-400">
         {t(locale, "collect.tdhDaily.limit")}
       </p>
-      <details>
-        <summary className="tw-min-h-11 tw-cursor-pointer tw-rounded-lg tw-py-3 tw-text-xs tw-text-iron-300 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400">
+      <details className={collectDisclosureOpenClassName}>
+        <CollectDisclosureSummary className="tw-cursor-pointer tw-rounded-lg tw-py-3 tw-text-xs tw-text-iron-300 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400">
           {t(locale, "collect.tdhTarget.assumptions")}
-        </summary>
+        </CollectDisclosureSummary>
         <div className="tw-space-y-2 tw-text-xs tw-leading-5 tw-text-iron-400">
           <p>
             {t(locale, "collect.tdhTarget.coverage", {

@@ -1,6 +1,12 @@
 "use client";
 
+import {
+  collectDisclosureOpenClassName,
+  CollectDisclosureSummary,
+} from "./CollectReviewPrimitives";
 import Button from "@/components/utils/button/Button";
+import { MOBILE_BOTTOM_NAV_DOCK_MEASUREMENT_WINDOW_MS } from "@/helpers/navigation.helpers";
+import { useMeasuredMobileBottomNavDockBottom } from "@/hooks/useMeasuredMobileBottomNavDockBottom";
 import type { SupportedLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import { formatNumber } from "@/i18n/format";
@@ -118,6 +124,15 @@ export default function CollectPlanPanel({
     | ((strategy: CollectAcquisitionStrategy) => void)
     | undefined;
 }) {
+  const actionDock = useMeasuredMobileBottomNavDockBottom({
+    enabled: true,
+    fallbackBottom:
+      "calc(max(env(safe-area-inset-bottom, 0px), var(--safe-area-inset-bottom, 0px)) + 1rem)",
+    targetProperty: "--collect-plan-dock-bottom",
+    measurementWindowMs: MOBILE_BOTTOM_NAV_DOCK_MEASUREMENT_WINDOW_MS,
+    dockGapPx: 12,
+    watchForDockRoot: true,
+  });
   const disabled =
     Boolean(plan.reviewDisabledReason) ||
     plan.blockers.length > 0 ||
@@ -148,11 +163,11 @@ export default function CollectPlanPanel({
             {plan.coverageLabel}
           </p>
         </div>
-        <div className="tw-text-left sm:tw-text-right">
+        <div className="tw-flex tw-w-full tw-items-center tw-justify-between tw-gap-3 sm:tw-block sm:tw-w-auto sm:tw-text-right">
           <p className="tw-m-0 tw-text-xs tw-text-iron-400">
             {t(locale, "collect.plan.estimate")}
           </p>
-          <p className="tw-mb-0 tw-mt-1 tw-text-2xl tw-font-semibold tw-tabular-nums tw-text-iron-100">
+          <p className="tw-m-0 tw-text-right tw-text-2xl tw-font-semibold tw-tabular-nums tw-text-iron-100 sm:tw-mt-1">
             <PlanAmount
               compact={
                 plan.totalLabel ?? t(locale, "collect.plan.priceUnavailable")
@@ -215,16 +230,24 @@ export default function CollectPlanPanel({
             </p>
           )}
         </div>
-        <div className="tw-flex tw-flex-wrap tw-gap-2">
+        <div
+          ref={actionDock}
+          className="tw-gap-2 max-sm:tw-fixed max-sm:tw-inset-x-4 max-sm:tw-bottom-[calc(var(--collect-plan-dock-bottom,1rem)+var(--collect-selection-bar-clearance,0px))] max-sm:tw-z-20 max-sm:tw-grid max-sm:tw-auto-cols-fr max-sm:tw-grid-flow-col max-sm:tw-rounded-xl max-sm:tw-border max-sm:tw-border-solid max-sm:tw-border-white/15 max-sm:tw-bg-iron-950 max-sm:tw-p-2 max-sm:tw-shadow-xl sm:tw-flex sm:tw-flex-wrap"
+        >
           <Button
             variant="action"
+            className="max-sm:tw-min-h-11 max-sm:tw-min-w-0 max-sm:tw-whitespace-normal max-sm:tw-px-2"
             disabled={disabled}
             onClick={() => onReview(plan.id, plan.revision)}
           >
             {t(locale, "collect.plan.review")}
           </Button>
           {onPlanOffers && (
-            <Button variant="secondary" onClick={onPlanOffers}>
+            <Button
+              variant="secondary"
+              className="max-sm:tw-min-h-11 max-sm:tw-min-w-0 max-sm:tw-whitespace-normal max-sm:tw-px-2"
+              onClick={onPlanOffers}
+            >
               {t(locale, "collect.plan.makeOffers")}
             </Button>
           )}
@@ -241,10 +264,12 @@ export default function CollectPlanPanel({
         </p>
       ))}
       {plan.totalExactLabel && (
-        <details className="tw-mb-5 tw-text-xs tw-leading-5 tw-text-iron-400">
-          <summary className="tw-min-h-11 tw-cursor-pointer tw-content-center tw-rounded-md focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400">
+        <details
+          className={`tw-mb-5 tw-text-xs tw-leading-5 tw-text-iron-400 ${collectDisclosureOpenClassName}`}
+        >
+          <CollectDisclosureSummary className="tw-cursor-pointer tw-rounded-md focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400">
             {t(locale, "collect.plan.exactAmounts")}
-          </summary>
+          </CollectDisclosureSummary>
           <dl className="tw-m-0 tw-space-y-2 tw-break-words tw-tabular-nums">
             {[
               [t(locale, "collect.plan.estimate"), plan.totalExactLabel],
@@ -282,19 +307,23 @@ export default function CollectPlanPanel({
         </div>
       )}
       {owned.length > 0 && (
-        <details className="tw-border-0 tw-border-t tw-border-solid tw-border-white/10 tw-py-3">
-          <summary className="tw-cursor-pointer tw-rounded-lg tw-py-2 tw-text-sm tw-text-iron-300 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400">
+        <details
+          className={`tw-border-0 tw-border-t tw-border-solid tw-border-white/10 tw-py-3 ${collectDisclosureOpenClassName}`}
+        >
+          <CollectDisclosureSummary className="tw-cursor-pointer tw-rounded-lg tw-py-2 tw-text-sm tw-text-iron-300 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400">
             {t(locale, "collect.plan.ownedNfts", {
               count: formatNumber(locale, owned.length),
             })}
-          </summary>
+          </CollectDisclosureSummary>
           <RequirementRows requirements={owned} locale={locale} />
         </details>
       )}
-      <details className="tw-border-0 tw-border-t tw-border-solid tw-border-white/10 tw-py-3 tw-text-xs tw-leading-5 tw-text-iron-400">
-        <summary className="tw-cursor-pointer tw-rounded-lg tw-py-2 tw-text-iron-300 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400">
+      <details
+        className={`tw-border-0 tw-border-t tw-border-solid tw-border-white/10 tw-py-3 tw-text-xs tw-leading-5 tw-text-iron-400 ${collectDisclosureOpenClassName}`}
+      >
+        <CollectDisclosureSummary className="tw-cursor-pointer tw-rounded-lg tw-py-2 tw-text-iron-300 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400">
           {t(locale, "collect.plan.assumptions")}
-        </summary>
+        </CollectDisclosureSummary>
         <p>{plan.snapshotLabel}</p>
         <p>{t(locale, "collect.plan.availabilityScope")}</p>
         <ul className="tw-mb-0 tw-mt-2 tw-space-y-1 tw-pl-4">

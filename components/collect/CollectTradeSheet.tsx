@@ -1,5 +1,9 @@
 "use client";
 
+import {
+  collectDisclosureOpenClassName,
+  CollectDisclosureSummary,
+} from "./CollectReviewPrimitives";
 import { ApiMarketKind } from "@/generated/models/ApiMarketKind";
 import type { ApiMarketOperation } from "@/generated/models/ApiMarketOperation";
 
@@ -45,6 +49,7 @@ interface CollectTradeSheetProps {
   readonly onConfirm: (reviewId: string, revision: string) => Promise<void>;
   readonly presentation?: CollectTradePresentation;
   readonly compact?: boolean;
+  readonly orderChooser?: boolean;
   readonly recipientEditor?:
     | {
         readonly profile: ApiIdentity | null;
@@ -75,9 +80,7 @@ export function CollectTradeDialog({
       onClose={onClose}
       tabletModal
       fixedHeight={fixedHeight}
-      surfaceClassName={
-        fixedHeight ? `tw-bg-iron-950 ${styles["orderSheet"] ?? ""}` : undefined
-      }
+      surfaceClassName={`tw-text-pretty tw-bg-iron-950 ${fixedHeight ? (styles["orderSheet"] ?? "") : ""}`}
       fitVisualViewport
       hideOnDesktopHover={false}
       enableDragToClose={false}
@@ -421,10 +424,12 @@ export default function CollectTradeSheet(props: CollectTradeSheetProps) {
         )}
         {actionSlot}
         {review.technicalFacts.length > 0 && (
-          <details className="tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-iron-800 tw-pt-2">
-            <summary className="tw-cursor-pointer tw-rounded tw-py-3 tw-text-sm tw-font-medium tw-text-iron-200 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400">
+          <details
+            className={`tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-iron-800 tw-pt-2 ${collectDisclosureOpenClassName}`}
+          >
+            <CollectDisclosureSummary className="tw-cursor-pointer tw-rounded tw-py-3 tw-text-sm tw-font-medium tw-text-iron-200 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400">
               {t(locale, "collect.trade.details")}
-            </summary>
+            </CollectDisclosureSummary>
             <div className="tw-py-3">
               <Facts facts={review.technicalFacts} />
             </div>
@@ -463,6 +468,7 @@ export default function CollectTradeSheet(props: CollectTradeSheetProps) {
       open={props.open}
       title={dialogTitle}
       onClose={props.onClose}
+      fixedHeight={props.orderChooser === true && !review}
     >
       {content}
     </CollectTradeDialog>

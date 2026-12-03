@@ -120,6 +120,7 @@ export default function CompactMenuMobileBottomSheet({
                 )}
                 <button
                   type="button"
+                  aria-label={item.ariaLabel}
                   disabled={item.disabled}
                   onClick={() =>
                     selectAction(item.onSelect, item.deferUntilClosed)
