@@ -497,7 +497,10 @@ for (const platform of ["ios", "android"] as const) {
         await longPressMessage(page, row);
 
         const previewHeights = await page.evaluateHandle(() => {
-          const heights: number[] = [];
+          const entrance: number[] = [];
+          const keyboard: number[] = [];
+          let heights = entrance;
+          let frame: number;
           const sample = () => {
             const preview = document.querySelector(
               '[data-testid="drop-reply-preview"]'
@@ -505,24 +508,41 @@ for (const platform of ["ios", "android"] as const) {
             if (preview) {
               heights.push(preview.getBoundingClientRect().height);
             }
-            if (heights.length < 12) requestAnimationFrame(sample);
+            frame = requestAnimationFrame(sample);
           };
-          requestAnimationFrame(sample);
-          return heights;
+          window.addEventListener(
+            "playwright:keyboardWillShow",
+            () => {
+              heights = keyboard;
+            },
+            { once: true }
+          );
+          window.addEventListener(
+            "playwright:keyboardDidShow",
+            () => cancelAnimationFrame(frame),
+            { once: true }
+          );
+          frame = requestAnimationFrame(sample);
+          return { entrance, keyboard };
         });
         const dialog = page.getByRole("dialog", { name: "Drop actions" });
         await dialog.getByRole("button", { name: "Reply", exact: true }).tap();
         await expect(dialog).toHaveCount(0);
         await expect(editor).toBeFocused();
+        await expect
+          .poll(async () => (await previewHeights.jsonValue()).entrance.length)
+          .toBeGreaterThan(0);
         await keyboardEvent(page, "keyboardWillShow", 388);
         await expect
-          .poll(async () => (await previewHeights.jsonValue()).length)
-          .toBe(12);
-        const heights = await previewHeights.jsonValue();
+          .poll(async () => (await previewHeights.jsonValue()).keyboard.length)
+          .toBeGreaterThanOrEqual(12);
+        await keyboardEvent(page, "keyboardDidShow", 388);
+        const { entrance, keyboard } = await previewHeights.jsonValue();
         await previewHeights.dispose();
+        const heights = [...entrance, ...keyboard];
+        // The preview should keep the same height before and during the keyboard resize.
         expect(Math.min(...heights)).toBeGreaterThan(0);
         expect(Math.max(...heights) - Math.min(...heights)).toBeLessThan(1);
-        await keyboardEvent(page, "keyboardDidShow", 388);
         await expect(editor).toHaveText(draft);
         await expect(
           page.getByRole("button", { name: "Cancel reply" })
