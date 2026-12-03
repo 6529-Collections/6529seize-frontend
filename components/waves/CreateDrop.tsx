@@ -87,6 +87,7 @@ export default function CreateDrop({
   identityPickerPlacement = "modal",
   forceStandardDropComposer = false,
   focusOnInitialActiveDrop = false,
+  stableReplyPreviewLayout,
   autoFocus = false,
   onAutoFocusRoot,
   initialMarkdown = null,
@@ -778,6 +779,7 @@ export default function CreateDrop({
         wave={wave}
         submissionExperience={submissionExperience}
         focusOnInitialActiveDrop={focusOnInitialActiveDrop}
+        stableReplyPreviewLayout={stableReplyPreviewLayout}
         autoFocus={autoFocus}
         onAutoFocusRoot={onAutoFocusRoot}
       />
