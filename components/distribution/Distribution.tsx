@@ -36,6 +36,13 @@ interface Props {
 }
 
 const PAGE_SIZE = 150;
+const EMPTY_DISTRIBUTIONS: Distribution[] = [];
+
+interface DistributionResult {
+  readonly url: string;
+  readonly count: number;
+  readonly data: Distribution[];
+}
 
 export default function DistributionPage(props: Readonly<Props>) {
   const { nftId, contract, isUpcoming } = props;
@@ -43,7 +50,8 @@ export default function DistributionPage(props: Readonly<Props>) {
   const locale = props.locale ?? DEFAULT_LOCALE;
   const [page, setPage] = useState(1);
 
-  const [distributions, setDistributions] = useState<Distribution[]>([]);
+  const [distributionResult, setDistributionResult] =
+    useState<DistributionResult>();
   const [distributionPhotos, setDistributionPhotos] = useState<
     DistributionPhoto[]
   >([]);
@@ -51,12 +59,17 @@ export default function DistributionPage(props: Readonly<Props>) {
     useState(0);
   const distributionPhotoTouchStartX = useRef<number | null>(null);
 
-  const [totalResults, setTotalResults] = useState(0);
-
   const [showSearchModal, setShowSearchModal] = useState(false);
   const [searchWallets, setSearchWallets] = useState<string[]>([]);
 
-  const [fetching, setFetching] = useState(true);
+  const walletFilter =
+    searchWallets.length > 0 ? `&search=${searchWallets.join(",")}` : "";
+  const distributionUrl = apiUrl(
+    `/api/distributions?card_id=${nftId}&contract=${contract}&page=${page}${walletFilter}`
+  );
+  const fetching = distributionResult?.url !== distributionUrl;
+  const distributions = distributionResult?.data ?? EMPTY_DISTRIBUTIONS;
+  const totalResults = distributionResult?.count ?? 0;
 
   const distributionsPhases = useMemo(() => {
     const phasesSet = new Set<string>();
@@ -104,38 +117,32 @@ export default function DistributionPage(props: Readonly<Props>) {
     return () => request.abort();
   }, [contract, nftId]);
 
-  const search = searchWallets.join(",");
   useEffect(() => {
     const request = new AbortController();
-    const walletFilter = search ? `&search=${search}` : "";
-    const url = apiUrl(
-      `/api/distributions?card_id=${nftId}&contract=${contract}&page=${page}${walletFilter}`
-    );
-    setFetching(true);
-
     async function loadDistribution() {
       try {
-        const result = await fetchUrl<DBResponse<Distribution>>(url, {
-          signal: request.signal,
-        });
+        const { count, data } = await fetchUrl<DBResponse<Distribution>>(
+          distributionUrl,
+          { signal: request.signal }
+        );
         if (request.signal.aborted) return;
-        setTotalResults(result.count);
-        setDistributions(result.data);
+        setDistributionResult({ url: distributionUrl, count, data });
       } catch (error) {
         if (request.signal.aborted) return;
         console.error(
           `Failed to fetch distribution data for NFT ${nftId} on contract ${contract}`,
           error
         );
-        setTotalResults(0);
-        setDistributions([]);
-      } finally {
-        if (!request.signal.aborted) setFetching(false);
+        setDistributionResult({
+          url: distributionUrl,
+          count: 0,
+          data: EMPTY_DISTRIBUTIONS,
+        });
       }
     }
     void loadDistribution();
     return () => request.abort();
-  }, [contract, nftId, page, search]);
+  }, [contract, distributionUrl, nftId]);
 
   function updateSearchWallets(wallets: string[]) {
     setSearchWallets(wallets);
