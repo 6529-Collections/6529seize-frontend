@@ -1,4 +1,7 @@
 import type { ReactNode } from "react";
+import CircleLoader, {
+  CircleLoaderSize,
+} from "@/components/distribution-plan-tool/common/CircleLoader";
 
 export const CHAIN_INPUT_CLASS =
   "tw-min-h-11 tw-w-full tw-rounded-lg tw-border tw-border-solid tw-border-white/10 tw-bg-black/20 tw-px-3 tw-py-2 tw-text-base tw-text-white placeholder:tw-text-iron-500 focus:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400 disabled:tw-cursor-not-allowed disabled:tw-text-iron-500";
@@ -10,6 +13,21 @@ export const CHAIN_HINT_CLASS = "tw-mb-0 tw-mt-1.5 tw-text-xs tw-text-iron-400";
 
 export const shortHex = (value: string): string =>
   value.length > 14 ? `${value.slice(0, 8)}…${value.slice(-6)}` : value;
+
+/**
+ * Words for a step still under way, with a spinner before them, so a wait
+ * reads as work in progress. The spinner is hidden from screen readers; the
+ * words are what the surrounding status region announces. With reduced
+ * motion the spinner stands still.
+ */
+export function ChainBusyText({ text }: { readonly text: string }) {
+  return (
+    <span className="tw-inline-flex tw-items-center tw-gap-2 motion-reduce:[&_svg]:tw-animate-none">
+      <CircleLoader size={CircleLoaderSize.SMALL} />
+      <span>{text}</span>
+    </span>
+  );
+}
 
 /** One titled part of the identity page. */
 export function ChainSection({

@@ -30,6 +30,7 @@ import {
   CHAIN_HINT_CLASS,
   CHAIN_INPUT_CLASS,
   CHAIN_LABEL_CLASS,
+  ChainBusyText,
   ChainSection,
 } from "./chainIdentityUi";
 import { useChainAction } from "./useChainAction";
@@ -121,11 +122,13 @@ export default function ChainIdentityProfile({
     onChanged();
   });
 
-  // Saving with nothing changed would still cost a fee.
+  // Saving with nothing changed would still cost a fee. A value is saved
+  // trimmed (nextProfileFields), so spaces alone around it change nothing.
   const saved = draftOf(current.data?.doc ?? null);
-  const edited = Object.entries(edits).some(
-    ([key, value]) => saved[key as EditedKey] !== value
-  );
+  const edited = Object.entries(edits).some(([key, value]) => {
+    const was = saved[key as EditedKey];
+    return value !== was && value.trim() !== was;
+  });
 
   const set = (key: EditedKey, value: string) =>
     setEdits((previous) => ({ ...previous, [key]: value }));
@@ -175,6 +178,11 @@ export default function ChainIdentityProfile({
       heading={t(locale, "chainIdentity.profile.heading")}
       body={t(locale, "chainIdentity.profile.body")}
     >
+      {current.isPending && (
+        <p role="status" className={`${CHAIN_HINT_CLASS} tw-mb-3`}>
+          <ChainBusyText text={t(locale, "chainIdentity.profile.reading")} />
+        </p>
+      )}
       {current.isError && (
         <p role="alert" className={`${CHAIN_HINT_CLASS} tw-mb-3`}>
           {t(locale, readErrorKey(current.error))}

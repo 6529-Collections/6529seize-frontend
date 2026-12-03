@@ -122,6 +122,61 @@ it("keeps save off until a field differs from the saved profile: it would still 
   expect(save).toBeDisabled();
 });
 
+it("keeps save off when only spaces around a saved value changed: it is saved trimmed", async () => {
+  (readCurrentProfile as jest.Mock).mockResolvedValue({
+    doc: {
+      principal: identity.principalId,
+      version: 3,
+      prev: "0x",
+      fields: new Map([["website", "https://a.test"]]),
+    },
+    unreadable: false,
+  });
+  renderProfile();
+  const website = await screen.findByLabelText("Website");
+  await waitFor(() => expect(website).toHaveValue("https://a.test"));
+  const save = screen.getByRole("button", { name: "Save profile" });
+  fireEvent.change(website, { target: { value: " https://a.test  " } });
+  expect(save).toBeDisabled();
+  // Spaces alone in an empty field save nothing either.
+  fireEvent.change(screen.getByLabelText("Banner color 1"), {
+    target: { value: "   " },
+  });
+  expect(save).toBeDisabled();
+  fireEvent.change(website, { target: { value: " https://b.test " } });
+  expect(save).toBeEnabled();
+});
+
+it("says it is reading the current details, with a spinner, until they load", async () => {
+  let resolve: (value: unknown) => void = () => undefined;
+  (readCurrentProfile as jest.Mock).mockImplementation(
+    () =>
+      new Promise((done) => {
+        resolve = done;
+      })
+  );
+  renderProfile();
+  const status = await screen.findByRole("status");
+  expect(status).toHaveTextContent("Reading your current details.");
+  expect(status.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
+  expect(screen.getByRole("button", { name: "Save profile" })).toBeDisabled();
+  expect(screen.getByLabelText("Website")).toBeDisabled();
+  resolve({
+    doc: {
+      principal: identity.principalId,
+      version: 3,
+      prev: "0x",
+      fields: new Map([["website", "https://a.test"]]),
+    },
+    unreadable: false,
+  });
+  await waitFor(() =>
+    expect(screen.getByLabelText("Website")).toHaveValue("https://a.test")
+  );
+  expect(screen.queryByRole("status")).not.toBeInTheDocument();
+  expect(screen.getByLabelText("Website")).toBeEnabled();
+});
+
 it("says the wallet signs when the fee is above what this browser's key signs on its own", async () => {
   (readCurrentProfile as jest.Mock).mockResolvedValue({
     doc: {

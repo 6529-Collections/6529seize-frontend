@@ -38,7 +38,12 @@ that the page says when changes open.
 | Delegations                 | Registers and revokes delegations with the Delegation Center's collections and use cases, for the identity or one wallet                                   | The identity, or the wallet for its own |
 
 Before a transaction is signed, the page shows the most it can cost, and
-then waits until the 6529 Network has made the change final. Signing the
+then waits until the 6529 Network has made the change final. While a step is
+under way, a spinner shows next to it, and the wait for the 6529 Network says
+it can take a few minutes. The page and the Profile section show a spinner
+while they read the 6529 Network. Save stays off until a field differs from
+what is saved; spaces alone around a value don't count, because values are
+saved trimmed. Signing the
 profile document and signing in to 6529.io cost nothing. REP and NIC given
 on profile pages show no fee step: the form says that the fee comes from the
 identity's $fake6529.

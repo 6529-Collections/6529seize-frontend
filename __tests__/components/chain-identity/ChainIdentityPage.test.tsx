@@ -124,6 +124,16 @@ it("asks for a wallet first", () => {
   ).toBeInTheDocument();
 });
 
+it("says it is reading the 6529 Network, with a spinner, while the identity loads", () => {
+  gateway["getIdentityByWallet"]!.mockImplementation(
+    () => new Promise(() => undefined)
+  );
+  render(<ChainIdentityPage />);
+  const status = screen.getByRole("status");
+  expect(status).toHaveTextContent("Reading the 6529 Network");
+  expect(status.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
+});
+
 it("creates an identity after showing the fee, paid by the wallet", async () => {
   gateway["getIdentityByWallet"]!.mockResolvedValue(null);
   render(<ChainIdentityPage />);
