@@ -1417,6 +1417,16 @@ test("TDH preserves the selected collection and keeps projection as a separate k
   await expect(page.getByRole("article").first()).toContainText(
     "Catalog artwork 2"
   );
+  const dailyTdh = page.getByRole("region", { name: "Find your daily TDH" });
+  const placeholderColors = await dailyTdh
+    .getByRole("textbox")
+    .evaluateAll((fields) =>
+      fields.map((field) => getComputedStyle(field, "::placeholder").color)
+    );
+  expect(placeholderColors).toEqual([
+    "rgb(147, 147, 159)",
+    "rgb(147, 147, 159)",
+  ]);
   await expect(
     page.getByRole("combobox", { name: "Timeframe", exact: true })
   ).toHaveCount(0);
