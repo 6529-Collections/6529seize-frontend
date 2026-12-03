@@ -12,12 +12,14 @@ import {
 } from "@/helpers/waves/drop.helpers";
 import type { ExtendedDrop } from "@/helpers/waves/drop.helpers";
 import { useDropInteractionRules } from "@/hooks/drops/useDropInteractionRules";
+import { useMediaQuery } from "@/hooks/useMediaQuery";
 import useIsMobileLayoutViewport from "@/hooks/useIsMobileLayoutViewport";
 import { useWaveRankReward } from "@/hooks/waves/useWaveRankReward";
-import { useCallback, useMemo } from "react";
+import { useMemo, useRef } from "react";
 import { MemesDropArtworkHero } from "./MemesDropArtworkHero";
 import { MemesDropDetailsSection } from "./MemesDropDetailsSection";
 import type { DropMetadataState } from "./useDropDetailMetadata";
+import { MemesDropStickyVoteBar } from "./MemesDropStickyVoteBar";
 import { MemesDropSummarySection } from "./MemesDropSummarySection";
 import {
   DISABLED_DROP_VOTE_SUMMARY_STATE,
@@ -46,6 +48,8 @@ export const MemesSingleWaveDropInfoPanel = ({
   isVotingControlsLocked = false,
   outcomesVisible = true,
 }: MemesSingleWaveDropInfoPanelProps) => {
+  const isPhone = useMediaQuery("(width < 640px)");
+  const inlineVoteRef = useRef<HTMLDivElement>(null);
   const isCompactLayout = useIsMobileLayoutViewport();
   const { isWinner, canDelete, canShowVote, isVotingEnded } =
     useDropInteractionRules(drop);
@@ -123,10 +127,6 @@ export const MemesSingleWaveDropInfoPanel = ({
     return name;
   }, [title, wave?.name, drop.author?.handle]);
 
-  const handleOpenVoting = useCallback(() => {
-    openVoting();
-  }, [openVoting]);
-
   return (
     <>
       <div className="tw-w-full">
@@ -142,7 +142,9 @@ export const MemesSingleWaveDropInfoPanel = ({
           manualOutcomes={visibleManualOutcomes}
           nicTotal={visibleNicTotal}
           repTotal={visibleRepTotal}
-          onVoteClick={handleOpenVoting}
+          onVoteClick={openVoting}
+          isPhone={isPhone}
+          inlineVoteRef={inlineVoteRef}
           collaborationControls={
             shouldLoadMemeCollaboration(drop) ? (
               <MemeCollaborationPanel
@@ -169,6 +171,14 @@ export const MemesSingleWaveDropInfoPanel = ({
           canDelete={canDelete}
           onClose={onClose}
         />
+        {isPhone && canShowVotingAction && (
+          <MemesDropStickyVoteBar
+            key={drop.id}
+            drop={drop}
+            inlineVoteRef={inlineVoteRef}
+            onVoteClick={openVoting}
+          />
+        )}
       </div>
 
       <VotingModal

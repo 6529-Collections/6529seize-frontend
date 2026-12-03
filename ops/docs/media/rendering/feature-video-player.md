@@ -120,6 +120,10 @@ Meme detail images reserve their proportions when dimensions are available,
 with a stable fallback frame otherwise. Loading ownership or listing panels
 does not vertically recenter a still image against the growing details column.
 Wave submission images reserve space for the overlay header and artwork padding.
+On phones, Main Stage images, GIFs, and videos fit their own proportions below
+the header. Very tall artwork can still reach the usable-screen height limit.
+An artwork whose proportions are still loading starts in the reserved frame.
+Interactive artwork keeps its fixed frame.
 In these capped layouts, portrait images usually reach the height limit first;
 landscape images reach the available width first. Empty space around the artwork
 is intentional there, but is not reserved for mobile homepage images.

@@ -1,5 +1,6 @@
 import type { Locator, Page } from "@playwright/test";
 import { expect, test, waitForRouteReady } from "../testHelpers";
+import { LOCAL_SANDBOX_NAVIGATION_TIMEOUT_MS } from "../support/localSandbox";
 import { installImageArtworkSandbox } from "../support/videoArtworkSandbox";
 
 export async function expectContainedImage(image: Locator) {
@@ -313,5 +314,100 @@ export function defineWaveImageLayoutTests() {
         );
       });
     }
+  }
+}
+
+export function definePhoneSubmissionArtworkFitTests() {
+  for (const dimensions of [
+    { width: 400, height: 400 },
+    { width: 200, height: 400 },
+    { width: 100, height: 450 },
+    { width: 480, height: 200 },
+  ]) {
+    test(`reclaims phone stage space for ${dimensions.width}x${dimensions.height} submission artwork`, async ({
+      page,
+      baseURL,
+    }) => {
+      await page.setViewportSize({ width: 390, height: 780 });
+      let releaseImage = () => {};
+      const waitForImage = new Promise<void>((resolve) => {
+        releaseImage = resolve;
+      });
+      const route = await installImageArtworkSandbox(page, baseURL, {
+        ...dimensions,
+        raster: true,
+        waitForImage,
+      });
+      const artwork = page
+        .getByRole("button", { name: "Close panel", exact: true })
+        .locator("xpath=ancestor::*[@data-video-viewport]")
+        .locator("[data-image-artwork]");
+      const frameHeight = () =>
+        artwork.evaluate(
+          (element) =>
+            element
+              .querySelector("[data-artwork-image-frame]")!
+              .getBoundingClientRect().height
+        );
+      let reservedHeight: number;
+      try {
+        await page.goto(route, { waitUntil: "domcontentloaded" });
+        await expect(artwork).toBeVisible({
+          timeout: LOCAL_SANDBOX_NAVIGATION_TIMEOUT_MS,
+        });
+        await expect(artwork).not.toHaveAttribute(
+          "data-mobile-fit-artwork",
+          "true"
+        );
+        reservedHeight = await frameHeight();
+      } finally {
+        releaseImage();
+      }
+      const image = artwork.getByRole("img", { name: "Drop media" });
+      await expect(artwork).toHaveAttribute("data-mobile-fit-artwork", "true", {
+        timeout: LOCAL_SANDBOX_NAVIGATION_TIMEOUT_MS,
+      });
+      await expectContainedImage(image);
+      expect(await frameHeight()).toBeLessThanOrEqual(reservedHeight);
+
+      async function expectFitAtWidth(width: number) {
+        await page.setViewportSize({ width, height: 780 });
+        const layout = await image.evaluate((img, width) => {
+          const image = img as HTMLImageElement;
+          const frame = image.closest("[data-artwork-image-frame]")!;
+          const artwork = frame.closest<HTMLElement>("[data-image-artwork]")!;
+          const loaded = frame.getBoundingClientRect();
+          const stageHeight = artwork.getBoundingClientRect().height;
+          delete artwork.dataset["mobileFitArtwork"];
+          const reserved = frame.getBoundingClientRect();
+          const reservedStageHeight = artwork.getBoundingClientRect().height;
+          artwork.dataset["mobileFitArtwork"] = "true";
+          const ratio = image.naturalWidth / image.naturalHeight;
+          const padding = getComputedStyle(artwork.firstElementChild!);
+          const expectedHeight = Math.min(
+            reserved.height,
+            loaded.width / ratio
+          );
+          return {
+            actual: loaded.height,
+            expected: width < 640 ? expectedHeight : reserved.height,
+            stageHeight,
+            expectedStage:
+              width < 640
+                ? expectedHeight +
+                  Number.parseFloat(padding.paddingTop) +
+                  Number.parseFloat(padding.paddingBottom)
+                : reservedStageHeight,
+          };
+        }, width);
+        expect(Math.abs(layout.actual - layout.expected)).toBeLessThan(2);
+        expect(
+          Math.abs(layout.stageHeight - layout.expectedStage)
+        ).toBeLessThan(2);
+      }
+      await expectFitAtWidth(390);
+      await expectFitAtWidth(360);
+      await expectFitAtWidth(640);
+    });
   }
 }
