@@ -3,6 +3,12 @@ import clsx from "clsx";
 export type UnderlineTabSize = "default" | "sm";
 export type UnderlineTabInactiveTone = "default" | "emphasized";
 
+export function getUnderlineTabInactiveTone(
+  emphasizeInactive: boolean
+): UnderlineTabInactiveTone | undefined {
+  return emphasizeInactive ? "emphasized" : undefined;
+}
+
 const SIZE_CLASSES: Record<UnderlineTabSize, string> = {
   default: "tw-text-base",
   sm: "tw-text-sm",

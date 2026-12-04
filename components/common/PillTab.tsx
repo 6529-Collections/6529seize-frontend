@@ -7,12 +7,14 @@ type PillTabProps = ComponentProps<"button"> & {
   readonly active: boolean;
   readonly size?: PillTabSize | undefined;
   readonly transition?: boolean | undefined;
+  readonly emphasizeInactive?: boolean | undefined;
 };
 
 export default function PillTab({
   active,
   size = "sm",
   transition = false,
+  emphasizeInactive,
   type = "button",
   className,
   ...props
@@ -23,7 +25,10 @@ export default function PillTab({
     <Button
       {...props}
       type={type}
-      className={clsx(getPillTabClasses({ active, size }), className)}
+      className={clsx(
+        getPillTabClasses({ active, size, emphasizeInactive }),
+        className
+      )}
     />
   );
 }

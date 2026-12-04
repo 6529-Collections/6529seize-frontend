@@ -27,6 +27,7 @@ interface TabToggleWithOverflowProps {
   readonly fullWidth?: boolean | undefined;
   readonly variant?: TabToggleWithOverflowVariant | undefined;
   readonly transition?: boolean | undefined;
+  readonly emphasizeInactivePills?: boolean | undefined;
 }
 
 interface OverflowTriggerProps {
@@ -39,12 +40,17 @@ interface OverflowTriggerProps {
 const getTabStateClassName = ({
   isActive,
   isCompactPills,
+  emphasizeInactivePills,
 }: {
   readonly isActive: boolean;
   readonly isCompactPills: boolean;
+  readonly emphasizeInactivePills: boolean;
 }): string => {
   if (isCompactPills) {
-    return getPillTabClasses({ active: isActive });
+    return getPillTabClasses({
+      active: isActive,
+      emphasizeInactive: emphasizeInactivePills,
+    });
   }
 
   return getUnderlineTabClasses({ active: isActive, size: "sm" });
@@ -81,6 +87,7 @@ export const TabToggleWithOverflow: React.FC<TabToggleWithOverflowProps> = ({
   fullWidth = false,
   variant = "underline",
   transition = false,
+  emphasizeInactivePills = false,
 }) => {
   const Button = transition ? TabButton : "button";
   const isCompactPills = variant === "compactPills";
@@ -206,6 +213,7 @@ export const TabToggleWithOverflow: React.FC<TabToggleWithOverflowProps> = ({
                 key={option.key}
                 active={active}
                 transition={transition}
+                emphasizeInactive={emphasizeInactivePills}
                 className={
                   fullWidth
                     ? "tw-flex tw-justify-center tw-text-center"
@@ -245,6 +253,7 @@ export const TabToggleWithOverflow: React.FC<TabToggleWithOverflowProps> = ({
             getTabStateClassName({
               isActive: isActiveInOverflow,
               isCompactPills,
+              emphasizeInactivePills,
             })
           )}
           trigger={({ isOpen }) => (
