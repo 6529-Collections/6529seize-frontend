@@ -690,6 +690,15 @@ describe("useMemesQuickVoteQueue", () => {
       useChainWavesWritersMock.mockReturnValue(null);
     });
 
+    // The queue's refresh invalidates the undiscovered-drop queries with a
+    // predicate and then syncs its window, which fetches again.
+    const undiscoveredInvalidations = (invalidate: jest.SpyInstance) =>
+      invalidate.mock.calls.filter(
+        ([filters]) =>
+          typeof (filters as { predicate?: unknown } | undefined)?.predicate ===
+          "function"
+      ).length;
+
     const voteOnFirstDrop = async (wave: object) => {
       const first = {
         ...createDrop({ id: "first", serialNo: 2 }),
@@ -698,18 +707,29 @@ describe("useMemesQuickVoteQueue", () => {
       const next = createDrop({ id: "next", serialNo: 1 });
       currentUndiscoveredDrops = [first, next];
       leftThisRoundCount = totalCount = 2;
+      const queryClient = new QueryClient({
+        defaultOptions: {
+          queries: { retry: false, gcTime: Infinity },
+          mutations: { retry: false },
+        },
+      });
+      const invalidate = jest.spyOn(queryClient, "invalidateQueries");
       const { result } = renderHook(
         () => useMemesQuickVoteQueue({ sessionId: 1 }),
-        { wrapper: createWrapper() }
+        { wrapper: createWrapper({ queryClient }) }
       );
       await waitFor(() => expect(result.current.activeDrop?.id).toBe("first"));
+      const invalidationsBeforeVote = undiscoveredInvalidations(invalidate);
+      const fetchesBeforeVote = commonApiFetchMock.mock.calls.length;
       await act(async () => {
         await result.current.submitVote(result.current.activeDrop!, 100);
       });
+      return { invalidate, invalidationsBeforeVote, fetchesBeforeVote };
     };
 
     it("sends a Main Stage vote to 6529.io and refreshes without waiting for a block", async () => {
-      await voteOnFirstDrop({ stays_on_site: true });
+      const { invalidate, invalidationsBeforeVote, fetchesBeforeVote } =
+        await voteOnFirstDrop({ stays_on_site: true });
       await waitFor(() =>
         expect(commonApiPostMock).toHaveBeenCalledWith({
           endpoint: "drops/first/ratings",
@@ -718,10 +738,23 @@ describe("useMemesQuickVoteQueue", () => {
       );
       expect(networkVote).not.toHaveBeenCalled();
       expect(scheduleIndexRefreshMock).not.toHaveBeenCalled();
+      // 6529.io's index has the vote already, so the queue refreshes at once.
+      await waitFor(() =>
+        expect(undiscoveredInvalidations(invalidate)).toBeGreaterThan(
+          invalidationsBeforeVote
+        )
+      );
+      await waitFor(() =>
+        expect(commonApiFetchMock.mock.calls.length).toBeGreaterThan(
+          fetchesBeforeVote
+        )
+      );
     });
 
     it("sends a moved wave's vote to the 6529 Network and refreshes after its block", async () => {
-      await voteOnFirstDrop({ stays_on_site: false });
+      const { invalidate, invalidationsBeforeVote } = await voteOnFirstDrop({
+        stays_on_site: false,
+      });
       await waitFor(() =>
         expect(networkVote).toHaveBeenCalledWith({
           dropId: "first",
@@ -731,6 +764,25 @@ describe("useMemesQuickVoteQueue", () => {
       expect(commonApiPostMock).not.toHaveBeenCalled();
       await waitFor(() =>
         expect(scheduleIndexRefreshMock).toHaveBeenCalledTimes(1)
+      );
+      // Nothing refreshes until the scheduled callback runs after the block.
+      expect(undiscoveredInvalidations(invalidate)).toBe(
+        invalidationsBeforeVote
+      );
+      const fetchesBeforeRefresh = commonApiFetchMock.mock.calls.length;
+      const refresh = scheduleIndexRefreshMock.mock.calls[0]![0] as () => void;
+      act(() => {
+        refresh();
+      });
+      await waitFor(() =>
+        expect(undiscoveredInvalidations(invalidate)).toBeGreaterThan(
+          invalidationsBeforeVote
+        )
+      );
+      await waitFor(() =>
+        expect(commonApiFetchMock.mock.calls.length).toBeGreaterThan(
+          fetchesBeforeRefresh
+        )
       );
     });
   });
