@@ -110,8 +110,13 @@ function followed(draft: ChainDraft, status: ChainTxStatus): ChainDraft {
     if (expiresAt !== null) {
       followInBlock(draft.txId, draft.typedData.primaryType, expiresAt, status);
     }
-  } catch {
+  } catch (error) {
     // An unreadable draft or status, or storage that throws: not followed.
+    console.warn(
+      `A write a block holds isn't followed until final (${String(
+        (draft as ChainDraft | undefined)?.txId
+      )}): ${error instanceof Error ? error.message : String(error)}`
+    );
   }
   return draft;
 }

@@ -380,14 +380,22 @@ describe("a write a block took", () => {
     );
   });
 
-  it("is never failed by its following", async () => {
-    run.mockResolvedValueOnce({ draft, status });
-    (followInBlock as jest.Mock).mockImplementationOnce(() => {
-      throw new Error("storage");
-    });
-    await expect(
-      writeChainVote(config, WALLET, { dropId: DROP_UUID, amount: 25n })
-    ).resolves.toBeUndefined();
+  it("is never failed by its following, which says why it isn't followed", async () => {
+    const warn = jest.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      run.mockResolvedValueOnce({ draft, status });
+      (followInBlock as jest.Mock).mockImplementationOnce(() => {
+        throw new Error("storage");
+      });
+      await expect(
+        writeChainVote(config, WALLET, { dropId: DROP_UUID, amount: 25n })
+      ).resolves.toBeUndefined();
+      expect(warn).toHaveBeenCalledTimes(1);
+      expect(warn.mock.calls[0]?.[0]).toContain(draft.txId);
+      expect(warn.mock.calls[0]?.[0]).toContain("storage");
+    } finally {
+      warn.mockRestore();
+    }
   });
 });
 
