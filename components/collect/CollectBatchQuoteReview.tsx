@@ -17,6 +17,8 @@ import { zeroAddress } from "viem";
 import CollectAssetMedia from "./CollectAssetMedia";
 import CollectReviewContract from "./CollectReviewContract";
 import {
+  collectDisclosureOpenClassName,
+  CollectDisclosureSummary,
   CollectReviewAmountRow as AmountRow,
   CollectReviewDisclosure,
   CollectReviewMoney as Money,
@@ -309,7 +311,7 @@ function BatchQuoteReview({
               }
               recipients={
                 <details
-                  className="tw-min-w-0"
+                  className={`tw-min-w-0 ${collectDisclosureOpenClassName}`}
                   open={
                     item.allocations.some(
                       (allocation) =>
@@ -318,9 +320,9 @@ function BatchQuoteReview({
                     ) || activeRecipient?.startsWith(`${itemIndex}:`) === true
                   }
                 >
-                  <summary className="tw-ml-24 tw-min-h-11 tw-cursor-pointer tw-py-3 tw-text-xs tw-text-iron-400 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400">
+                  <CollectDisclosureSummary className="tw-ml-24 tw-cursor-pointer tw-py-3 tw-text-xs tw-text-iron-400 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400">
                     {t(locale, "collect.checkout.deliveryDetails")}
-                  </summary>
+                  </CollectDisclosureSummary>
                   {item.allocations.map((allocation, allocationIndex) => {
                     const key = `${itemIndex}:${allocationIndex}`;
                     const label = t(

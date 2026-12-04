@@ -33,7 +33,7 @@ export default function CollectGoalDefinitionPicker({
   invalid,
   errorId,
   mobileSheet = false,
-  searchableSheet = false,
+  mobileSearchLabel,
   onChange,
 }: {
   readonly label: string;
@@ -45,7 +45,7 @@ export default function CollectGoalDefinitionPicker({
   readonly invalid: boolean;
   readonly errorId?: string;
   readonly mobileSheet?: boolean;
-  readonly searchableSheet?: boolean;
+  readonly mobileSearchLabel?: string | undefined;
   readonly onChange: (id: string) => void;
 }) {
   const [query, setQuery] = useState("");
@@ -61,7 +61,7 @@ export default function CollectGoalDefinitionPicker({
         disabled={disabled}
         invalid={invalid}
         errorId={errorId}
-        searchable={searchableSheet}
+        searchLabel={mobileSearchLabel}
         onChange={onChange}
       />
     );

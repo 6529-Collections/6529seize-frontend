@@ -74,7 +74,7 @@ export const WaveLeaderboardDropRaters: React.FC<
       </div>
 
       <div className="tw-flex tw-items-center tw-gap-2 tw-whitespace-nowrap tw-text-sm tw-leading-5">
-        <ParticipationDropVoteDetailsTrigger drop={drop} />
+        <ParticipationDropVoteDetailsTrigger drop={drop} emphasizeLabel />
       </div>
 
       {hasUserVoted && (

@@ -3830,6 +3830,288 @@ paths:
                 $ref: "#/components/schemas/ApiRedeemConnectionShareResponse"
         "400":
           description: Invalid request
+  /chain/pending:
+    get:
+      tags:
+        - Chain Relay
+      summary: List wallet join requests awaiting your signature
+      description: >-
+        Returns up to 50 unexpired 6529.io wallet join requests that need the
+        authenticated wallet's signature, newest first. Each request includes
+        the unsigned envelope and EIP-712 typed data to review and sign.
+      operationId: listChainPendingOperations
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Join requests awaiting the authenticated wallet's signature
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiChainRelayPendingList"
+        "401":
+          description: Wallet authentication required
+        "429":
+          description: API rate limit exceeded
+    post:
+      tags:
+        - Chain Relay
+      summary: Create a wallet join request
+      description: >-
+        Holds a signed IDENTITY_JOIN draft off-chain so the joining wallet can
+        find it and sign later. Obtain the draft with POST /v1/draft on the 6529
+        Network gateway. Authenticate as the draft's role 0 wallet, which must
+        already belong to the target identity, and include that wallet's
+        signature. The joining wallet is role 4. The relay submits automatically
+        once both signatures are present. Repeating a request for an already
+        submitted join returns its current state.
+      operationId: createChainPendingOperation
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApiChainRelayPendingRequest"
+      responses:
+        "201":
+          description: Current state of the join request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiChainRelayPendingOperation"
+        "400":
+          description: Invalid join, signature, membership, or validity window
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiChainRelayError"
+        "401":
+          description: Wallet authentication required
+        "403":
+          description: The authenticated wallet must be the draft's role 0 signer
+        "429":
+          description: >-
+            API or relay rate limit exceeded, or five open join requests already
+            exist for the creating wallet (TOO_MANY_PENDING)
+        "503":
+          description: >-
+            The relay could not check the signer's membership
+            (CHAIN_UNAVAILABLE)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiChainRelayError"
+  /chain/pending/{tx_id}:
+    parameters:
+      - $ref: "#/components/parameters/ApiChainRelayTransactionIdPath"
+    get:
+      tags:
+        - Chain Relay
+      summary: Read a wallet join request
+      description: >-
+        Available to the creator and the required signers. Poll this route until
+        final is true. A SUBMITTED request can be awaiting inclusion, finality,
+        or confirmation that the network received it.
+      operationId: getChainPendingOperation
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Current state of the join request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiChainRelayPendingOperation"
+        "401":
+          description: Wallet authentication required
+        "404":
+          description: Join request unavailable to the authenticated wallet
+        "429":
+          description: API rate limit exceeded
+    delete:
+      tags:
+        - Chain Relay
+      summary: Cancel a pending wallet join request
+      description: >-
+        The creator or either required signer can cancel an unexpired PENDING
+        request. Cancellation clears the signatures held by the relay.
+      operationId: cancelChainPendingOperation
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: The join request with status CANCELLED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiChainRelayPendingOperation"
+        "400":
+          description: The join request is expired or has left the pending state
+        "401":
+          description: Wallet authentication required
+        "403":
+          description: The authenticated wallet is outside the join's signer list
+        "404":
+          description: Join request not found
+        "429":
+          description: API rate limit exceeded
+  /chain/pending/{tx_id}/retry:
+    parameters:
+      - $ref: "#/components/parameters/ApiChainRelayTransactionIdPath"
+    post:
+      tags:
+        - Chain Relay
+      summary: Retry submission of a fully signed wallet join
+      description: >-
+        The creator or either required signer can retry an unexpired PENDING
+        join using the stored signatures. Retry when both signers have signed
+        and the request is still PENDING after a delivery failure. For a
+        SUBMITTED join, poll its status to settle an unknown outcome.
+      operationId: retryChainPendingOperation
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Current state of the join request after the retry check
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiChainRelayPendingOperation"
+        "400":
+          description: The join request is expired or has left the pending state
+        "401":
+          description: Wallet authentication required
+        "403":
+          description: The authenticated wallet is outside the join's signer list
+        "404":
+          description: Join request not found
+        "429":
+          description: API or relay rate limit exceeded
+  /chain/pending/{tx_id}/signatures:
+    parameters:
+      - $ref: "#/components/parameters/ApiChainRelayTransactionIdPath"
+    post:
+      tags:
+        - Chain Relay
+      summary: Sign a pending wallet join request
+      description: >-
+        Adds the authenticated wallet's signature over the original draft's
+        tx_id. The wallet must match the requested signer role. The joining
+        wallet uses role 4. The relay submits the join once both signatures are
+        present and returns its current state.
+      operationId: signChainPendingOperation
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApiChainRelayJoinSignature"
+      responses:
+        "200":
+          description: Current state of the join request after recording the signature
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiChainRelayPendingOperation"
+        "400":
+          description: >-
+            Invalid signature or role, or join is expired or has left the
+            pending state
+        "401":
+          description: Wallet authentication required
+        "403":
+          description: The requested role belongs to another wallet
+        "404":
+          description: Join request not found
+        "429":
+          description: API or relay rate limit exceeded
+  /chain/submit:
+    post:
+      tags:
+        - Chain Relay
+      summary: Submit a fully signed 6529 Network transaction
+      description: >-
+        Relays one complete transaction to the 6529 Network gateway. Supply the
+        draft's tx_id (the digest every signer signed), and either the complete
+        signed envelope or the unsigned envelope and its signatures. For
+        eligible operations signed under a session-key grant, the authenticated
+        wallet must belong to the transaction's identity. On HTTP 200, poll GET
+        /v1/tx/{tx_id} on the chain gateway using the returned txId, which is
+        the draft digest, for inclusion and finality. For direct submission, use
+        POST /v1/submit on the 6529 Network gateway or POST
+        /api/v1/chain/id/submit on a validator's local API.
+      operationId: submitChainTransaction
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApiChainRelaySubmitRequest"
+      responses:
+        "200":
+          description: The gateway accepted the transaction for processing
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiChainRelaySubmitResult"
+        "400":
+          description: Invalid transaction request or unsupported session-key operation
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiChainRelayError"
+        "401":
+          description: Wallet authentication required
+        "403":
+          description: >-
+            The authenticated wallet must belong to the session-key operation's
+            identity
+        "422":
+          description: The chain refused the operation (CHAIN_REFUSED, outcome refused)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiChainRelayError"
+        "423":
+          description: Waves writes or poll creation are closed at the relay
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiChainRelayError"
+        "429":
+          description: API or relay rate limit exceeded
+          headers:
+            Retry-After:
+              description: Seconds to wait when provided
+              schema:
+                type: integer
+        "502":
+          description: >-
+            CHAIN_UNAVAILABLE indicates a gateway failure. An outcome of
+            not_taken means the submission is safe to retry.
+            CHAIN_OUTCOME_UNKNOWN means it may have landed. Query the gateway
+            for tx_id and, when present, node_tx_id to resolve the outcome.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiChainRelayError"
+        "503":
+          description: The gateway is busy (CHAIN_BUSY). Retry after the indicated delay.
+          headers:
+            Retry-After:
+              description: Seconds to wait before retrying
+              schema:
+                type: integer
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiChainRelayError"
   /cms/profile/{identity}/primary:
     get:
       tags:
@@ -26536,6 +26818,13 @@ components:
         Proposal-only capability for one saved draft; never accepted by wallet
         endpoints.
   parameters:
+    ApiChainRelayTransactionIdPath:
+      name: tx_id
+      in: path
+      required: true
+      description: The draft's EIP-712 digest
+      schema:
+        $ref: "#/components/schemas/ApiChainRelayTransactionId"
     ApiPasswordHeader:
       name: x-6529-auth
       in: header
@@ -29643,6 +29932,528 @@ components:
         amount:
           type: integer
           format: int64
+    ApiChainRelayError:
+      type: object
+      required:
+        - error
+      properties:
+        error:
+          type: string
+        code:
+          type: string
+          description: Machine-readable error code when available
+        tx_id:
+          $ref: "#/components/schemas/ApiChainRelayTransactionId"
+        outcome:
+          type: string
+          description: Submission outcome when the error follows an attempted relay
+          enum:
+            - refused
+            - not_taken
+            - unknown
+        node_tx_id:
+          description: >-
+            The transaction ID returned by the node when it differs from the
+            draft
+          type: string
+          pattern: ^0x[0-9a-fA-F]{64}$
+    ApiChainRelayJoinSignature:
+      type: object
+      additionalProperties: false
+      required:
+        - role
+        - key_type
+        - sig
+      properties:
+        role:
+          type: integer
+          description: >-
+            Role 0 is the existing identity wallet. Role 4 is the joining
+            wallet.
+          enum:
+            - 0
+            - 4
+        key_type:
+          type: integer
+          enum:
+            - 1
+        sig:
+          type: string
+          description: The wallet's 65-byte signature over the draft's EIP-712 digest
+          pattern: ^0x[0-9a-fA-F]{130}$
+    ApiChainRelayJoinSigner:
+      type: object
+      additionalProperties: false
+      required:
+        - role
+        - key_type
+        - signer
+      properties:
+        role:
+          type: integer
+          enum:
+            - 0
+            - 4
+        key_type:
+          type: integer
+          enum:
+            - 1
+        signer:
+          $ref: "#/components/schemas/ApiEthereumAddress"
+    ApiChainRelayJoinTypedData:
+      type: object
+      additionalProperties: false
+      description: >-
+        The draft's EIP-712 typedData, copied without alteration. Its digest
+        must match tx_id. The serialized object can contain up to 8192
+        characters.
+      required:
+        - domain
+        - primaryType
+        - types
+        - message
+      properties:
+        domain:
+          type: object
+          additionalProperties: true
+        primaryType:
+          type: string
+          enum:
+            - IdentityJoin
+        types:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              $ref: "#/components/schemas/ApiChainRelayTypedDataField"
+        message:
+          type: object
+          additionalProperties: true
+    ApiChainRelayPendingList:
+      type: object
+      required:
+        - data
+      properties:
+        data:
+          type: array
+          maxItems: 50
+          items:
+            $ref: "#/components/schemas/ApiChainRelayPendingOperation"
+    ApiChainRelayPendingOperation:
+      type: object
+      not:
+        anyOf:
+          - properties:
+              status:
+                enum:
+                  - PENDING
+              final:
+                enum:
+                  - true
+          - properties:
+              status:
+                enum:
+                  - FAILED
+                  - CANCELLED
+                  - EXPIRED
+              final:
+                enum:
+                  - false
+      required:
+        - tx_id
+        - op_type
+        - principal
+        - unsigned
+        - typed_data
+        - created_by
+        - expires_at
+        - status
+        - final
+        - result
+        - last_error
+        - created_at
+        - updated_at
+        - signers
+      properties:
+        tx_id:
+          $ref: "#/components/schemas/ApiChainRelayTransactionId"
+        op_type:
+          type: string
+          enum:
+            - IDENTITY_JOIN
+        principal:
+          type: string
+          nullable: true
+          pattern: ^0x[0-9a-fA-F]{64}$
+          description: The identity the joining wallet wants to join
+        unsigned:
+          type: string
+          pattern: ^0x(?:[0-9a-fA-F]{2})+$
+        typed_data:
+          $ref: "#/components/schemas/ApiChainRelayJoinTypedData"
+        created_by:
+          $ref: "#/components/schemas/ApiEthereumAddress"
+        expires_at:
+          type: integer
+          format: int64
+          description: Draft expiry in Unix milliseconds
+        status:
+          type: string
+          description: >-
+            PENDING can be awaiting signatures or eligible for retry after a
+            known delivery failure. SUBMITTED covers a completed send or an
+            attempt whose outcome is being checked. An unsubmitted draft past
+            its validity window is EXPIRED.
+          enum:
+            - PENDING
+            - SUBMITTED
+            - FAILED
+            - CANCELLED
+            - EXPIRED
+        final:
+          type: boolean
+          description: >-
+            True when the transaction is finalized or the join request is
+            FAILED, CANCELLED, or EXPIRED. Check status and result for the
+            outcome.
+        result:
+          $ref: "#/components/schemas/ApiChainRelayPendingResult"
+        last_error:
+          type: string
+          nullable: true
+          description: Human-readable error when available
+        created_at:
+          type: integer
+          format: int64
+          description: Creation time in Unix milliseconds
+        updated_at:
+          type: integer
+          format: int64
+          description: Last update time in Unix milliseconds
+        signers:
+          type: array
+          items:
+            $ref: "#/components/schemas/ApiChainRelayPendingSigner"
+    ApiChainRelayPendingRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - tx_id
+        - op_type
+        - principal
+        - unsigned
+        - typed_data
+        - expires_at
+        - required
+        - signatures
+      properties:
+        tx_id:
+          $ref: "#/components/schemas/ApiChainRelayTransactionId"
+        op_type:
+          description: >-
+            IDENTITY_JOIN by name (case-insensitive), or its operation code 271
+            (also accepted as the string "271").
+          oneOf:
+            - type: string
+              maxLength: 50
+              pattern: >-
+                ^\s*(?:[Ii][Dd][Ee][Nn][Tt][Ii][Tt][Yy]_[Jj][Oo][Ii][Nn]|271)\s*$
+            - type: integer
+              enum:
+                - 271
+          example: IDENTITY_JOIN
+        principal:
+          type: string
+          pattern: ^0x[0-9a-fA-F]{64}$
+          description: Target identity ID from the draft's header
+        unsigned:
+          type: string
+          pattern: ^0x(?:[0-9a-fA-F]{2})+$
+          maxLength: 8194
+          description: The draft's unsigned envelope (up to 4 KiB before hex encoding)
+        typed_data:
+          $ref: "#/components/schemas/ApiChainRelayJoinTypedData"
+        expires_at:
+          type: integer
+          format: int64
+          description: >-
+            The draft's expiresAt in Unix milliseconds. The draft must be
+            unexpired and within the network's maximum validity window.
+        required:
+          type: array
+          description: >-
+            The draft's two signers in either order, exactly one for role 0 and
+            one for role 4, with keyType mapped to key_type.
+          minItems: 2
+          maxItems: 2
+          items:
+            $ref: "#/components/schemas/ApiChainRelayJoinSigner"
+          not:
+            anyOf:
+              - items:
+                  properties:
+                    role:
+                      enum:
+                        - 0
+              - items:
+                  properties:
+                    role:
+                      enum:
+                        - 4
+        signatures:
+          type: array
+          description: Signatures collected so far, including the role 0 signature
+          minItems: 1
+          maxItems: 4
+          items:
+            $ref: "#/components/schemas/ApiChainRelayJoinSignature"
+          not:
+            items:
+              properties:
+                role:
+                  enum:
+                    - 4
+    ApiChainRelayPendingResult:
+      type: object
+      nullable: true
+      description: Submission and settlement details, when available
+      required:
+        - txId
+        - outcome
+      properties:
+        txId:
+          $ref: "#/components/schemas/ApiChainRelayTransactionId"
+        outcome:
+          type: string
+          enum:
+            - accepted
+            - refused
+            - unknown
+        accepted:
+          type: boolean
+        eligibleAt:
+          type: integer
+          format: int64
+          description: >-
+            Earliest eligible time in Unix milliseconds when reported by the
+            gateway
+        opType:
+          type: integer
+        nodeTxId:
+          $ref: "#/components/schemas/ApiChainRelayTransactionId"
+        code:
+          type: string
+          nullable: true
+          description: Refusal code or result name when available
+        checkedAt:
+          type: integer
+          format: int64
+          description: Last settlement check in Unix milliseconds
+        tx:
+          $ref: "#/components/schemas/ApiChainRelayTransactionStatus"
+    ApiChainRelayPendingSigner:
+      type: object
+      required:
+        - role
+        - key_type
+        - signer
+        - signed
+        - sig
+      properties:
+        role:
+          type: integer
+          enum:
+            - 0
+            - 4
+        key_type:
+          type: integer
+          enum:
+            - 1
+        signer:
+          $ref: "#/components/schemas/ApiEthereumAddress"
+        signed:
+          type: boolean
+          description: Whether this wallet provided its signature
+        sig:
+          type: string
+          nullable: true
+          enum:
+            - null
+          description: Always null. The relay keeps the signature private.
+          example: null
+    ApiChainRelaySignedSubmitRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - tx_id
+        - signed
+      properties:
+        tx_id:
+          $ref: "#/components/schemas/ApiChainRelayTransactionId"
+        signed:
+          type: string
+          pattern: ^0x(?:[0-9a-fA-F]{2})+$
+          maxLength: 294914
+          description: Fully signed envelope (up to 144 KiB before hex encoding)
+    ApiChainRelaySubmitRequest:
+      description: >-
+        Supply exactly one envelope format with tx_id. Use signed for a complete
+        envelope, or unsigned and signatures for a detached signature list.
+      oneOf:
+        - $ref: "#/components/schemas/ApiChainRelaySignedSubmitRequest"
+        - $ref: "#/components/schemas/ApiChainRelayUnsignedSubmitRequest"
+    ApiChainRelaySubmitResult:
+      type: object
+      required:
+        - txId
+        - accepted
+        - outcome
+      properties:
+        txId:
+          description: >-
+            The draft digest from tx_id. Use it to poll the gateway's GET
+            /v1/tx/{tx_id} endpoint.
+          allOf:
+            - $ref: "#/components/schemas/ApiChainRelayTransactionId"
+        accepted:
+          type: boolean
+          enum:
+            - true
+          description: Accepted for processing. This does not imply finality.
+        eligibleAt:
+          type: integer
+          format: int64
+          description: >-
+            Earliest eligible time in Unix milliseconds when reported by the
+            gateway
+        opType:
+          type: integer
+        outcome:
+          type: string
+          enum:
+            - accepted
+    ApiChainRelaySubmitSignature:
+      type: object
+      additionalProperties: false
+      not:
+        anyOf:
+          - properties:
+              key_type:
+                enum:
+                  - 1
+              sig:
+                pattern: ^0x[0-9a-fA-F]{128}$
+          - properties:
+              key_type:
+                enum:
+                  - 2
+              sig:
+                pattern: ^0x[0-9a-fA-F]{130}$
+      required:
+        - role
+        - key_type
+        - sig
+      properties:
+        role:
+          type: integer
+          minimum: 0
+          maximum: 255
+        key_type:
+          type: integer
+          description: >-
+            1 for a secp256k1 wallet or session key, 2 for an Ed25519 session
+            key
+          enum:
+            - 1
+            - 2
+        sig:
+          type: string
+          pattern: ^0x(?:[0-9a-fA-F]{128}|[0-9a-fA-F]{130})$
+          description: A 65-byte secp256k1 or 64-byte Ed25519 signature
+    ApiChainRelayTransactionId:
+      type: string
+      pattern: ^0x[0-9a-fA-F]{64}$
+    ApiChainRelayTransactionStatus:
+      type: object
+      required:
+        - status
+      properties:
+        txId:
+          $ref: "#/components/schemas/ApiChainRelayTransactionId"
+        status:
+          type: string
+          enum:
+            - pending
+            - in_block
+            - final
+            - failed
+        height:
+          type: integer
+          format: int64
+        block:
+          type: string
+        position:
+          type: integer
+        opType:
+          type: integer
+        result:
+          $ref: "#/components/schemas/ApiChainRelayTxExecutionResult"
+    ApiChainRelayTxExecutionResult:
+      type: object
+      nullable: true
+      required:
+        - code
+        - name
+      properties:
+        code:
+          oneOf:
+            - type: integer
+            - type: string
+        name:
+          type: string
+        detail:
+          type: integer
+          format: int64
+        feePaid:
+          type: string
+          description: Fee in the chain currency's base units, as a decimal string
+        ruUsed:
+          type: integer
+          format: int64
+    ApiChainRelayTypedDataField:
+      type: object
+      additionalProperties: false
+      required:
+        - name
+        - type
+      properties:
+        name:
+          type: string
+          maxLength: 100
+        type:
+          type: string
+          maxLength: 100
+    ApiChainRelayUnsignedSubmitRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - tx_id
+        - unsigned
+        - signatures
+      properties:
+        tx_id:
+          $ref: "#/components/schemas/ApiChainRelayTransactionId"
+        unsigned:
+          type: string
+          pattern: ^0x(?:[0-9a-fA-F]{2})+$
+          maxLength: 262146
+          description: Unsigned envelope (up to 128 KiB before hex encoding)
+        signatures:
+          type: array
+          minItems: 1
+          maxItems: 8
+          items:
+            $ref: "#/components/schemas/ApiChainRelaySubmitSignature"
     ApiChangeGroupVisibility:
       type: object
       required:
@@ -54610,6 +55421,9 @@ components:
           nullable: true
         media_uploading:
           type: boolean
+        has_auto_launch_plan:
+          type: boolean
+          description: Whether this claim has a saved Drop Forge automatic launch plan. Included on the claims list.
         edition_size:
           type: integer
           format: int32

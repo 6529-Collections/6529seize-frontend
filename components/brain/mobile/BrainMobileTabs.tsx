@@ -34,6 +34,7 @@ import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import { TabCountBadge } from "@/components/common/TabCountBadge";
 import TabButton from "@/components/common/TabButton";
+import { getUnderlineTabInactiveTone } from "@/components/common/underlineTabStyles";
 import { useWaveTabNavigation } from "@/hooks/useWaveTabNavigation";
 import {
   COMPETITION_TABS,
@@ -146,7 +147,7 @@ const BrainMobileTabs: React.FC<BrainMobileTabsProps> = ({
   const phoneViewport = useMediaQuery(PHONE_WAVES_LAYOUT_QUERY);
   const searchParams = useSearchParams();
   const { flat, nativeCompetition } = useCompetitionNavigation();
-  const { activeContentTab } = useContentTab();
+  const { activeContentTab, pendingCompetitionTab } = useContentTab();
   const waveId = wave?.id;
   const locale = useBrowserLocale();
   const nativePresentation = useMemo(
@@ -182,13 +183,17 @@ const BrainMobileTabs: React.FC<BrainMobileTabsProps> = ({
   const selectedLegacyView = nativeCompetition
     ? (mappedCompetitionTab ?? BrainView.COMPETITIONS)
     : activeContentTab;
-  const effectiveActiveView =
+  const committedActiveView =
     (flat && isCompetitionRoute) ||
     (!isCompetitionRoute &&
       !hasWaveDestination(searchParams) &&
       waveCompetitionTabs[activeContentTab] !== undefined)
       ? (selectedLegacyView as unknown as BrainView)
       : activeView;
+  const effectiveActiveView =
+    pendingCompetitionTab === undefined
+      ? committedActiveView
+      : (pendingCompetitionTab as unknown as BrainView);
   const { registerRef } = useLayout();
   const { isIos } = useCapacitor();
   const { connectedProfile, isAuthenticated } = useAuth();
@@ -222,6 +227,7 @@ const BrainMobileTabs: React.FC<BrainMobileTabsProps> = ({
 
   const { isMemesWave, isCurationWave, isRankWave, isApproveWave, isDm } =
     useWave(wave);
+  const inactiveTone = getUnderlineTabInactiveTone(waveActive && isMemesWave);
   const phoneWaveLayout =
     phoneViewport && waveActive && pathname.startsWith("/waves/") && !isDm;
   const isCompetitionWave =
@@ -301,10 +307,12 @@ const BrainMobileTabs: React.FC<BrainMobileTabsProps> = ({
     [pathname, router, searchParams]
   );
 
-  const isChatActive =
+  const isCommittedChatActive =
     !isCompetitionRoute &&
     activeView === BrainView.DEFAULT &&
     activeCurationId === null;
+  const isChatActive =
+    pendingCompetitionTab === undefined && isCommittedChatActive;
   const backButtonClasses =
     "tw-flex tw-min-h-10 tw-shrink-0 tw-items-center tw-justify-center tw-gap-1.5 tw-rounded-lg tw-border-0 tw-bg-iron-900/80 tw-px-3 tw-py-2 tw-no-underline tw-ring-1 tw-ring-inset tw-ring-white/10 tw-transition-colors tw-duration-150 tw-ease-out motion-reduce:tw-transition-none desktop-hover:hover:tw-bg-iron-800 focus-visible:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-300 focus-visible:tw-ring-offset-2 focus-visible:tw-ring-offset-black";
   const streamBackButton =
@@ -418,16 +426,8 @@ const BrainMobileTabs: React.FC<BrainMobileTabsProps> = ({
     onSelect: () => handleWaveViewChange(view),
   });
 
-  const pollsTab = viewTab(
-    BrainView.POLLS,
-    t(locale, "wave.navigation.polls"),
-    activeView === BrainView.POLLS
-  );
-  const salesTab = viewTab(
-    BrainView.SALES,
-    t(locale, "wave.navigation.sales"),
-    activeView === BrainView.SALES
-  );
+  const pollsTab = viewTab(BrainView.POLLS, t(locale, "wave.navigation.polls"));
+  const salesTab = viewTab(BrainView.SALES, t(locale, "wave.navigation.sales"));
   const votesTab = viewTab(BrainView.MY_VOTES, t(locale, "competitions.votes"));
   const faqTab = viewTab(BrainView.FAQ, t(locale, "wave.navigation.faq"));
   const settingsTab = viewTab(
@@ -438,7 +438,7 @@ const BrainMobileTabs: React.FC<BrainMobileTabsProps> = ({
     key: BrainView.COMPETITIONS,
     label: t(locale, "competitions.title"),
     badgeCount: activeCompetitionCount,
-    active: !flat && activeView === BrainView.COMPETITIONS,
+    active: !flat && effectiveActiveView === BrainView.COMPETITIONS,
     onSelect: onDecisionsClick,
   };
   const routes: NativeWaveTab[] = showRoutedCompetitionTabs
@@ -456,7 +456,8 @@ const BrainMobileTabs: React.FC<BrainMobileTabsProps> = ({
         key: `curation:${id}`,
         curationId: id,
         label: name,
-        active: activeView === BrainView.DEFAULT && id === activeCurationId,
+        active:
+          effectiveActiveView === BrainView.DEFAULT && id === activeCurationId,
         onSelect: () => onCurationClick(id),
       }))
     : [];
@@ -499,6 +500,8 @@ const BrainMobileTabs: React.FC<BrainMobileTabsProps> = ({
         tabs={tabs}
         primaryKeys={PHONE_PRIMARY_VIEWS}
         activeKey={tabs.find((tab) => tab.active)?.key ?? ""}
+        pendingKey={pendingCompetitionTab}
+        inactiveTone={inactiveTone}
         settingsRef={showSettingsTab ? setConfigurationButtonRef : undefined}
         settingsKey={BrainView.CONFIGURATION}
         trailingAction={
@@ -517,9 +520,13 @@ const BrainMobileTabs: React.FC<BrainMobileTabsProps> = ({
     <TabButton
       key={tab.key}
       {...getTabStateProps(tab.active)}
+      aria-busy={pendingCompetitionTab?.toString() === tab.key || undefined}
       ref={ref}
       onClick={tab.onSelect}
-      className={getTabButtonClassName(tab.active)}
+      className={getTabButtonClassName(
+        tab.active,
+        inactiveTone ?? "emphasized"
+      )}
       data-curation-id={tab.curationId}
     >
       <span
@@ -561,7 +568,7 @@ const BrainMobileTabs: React.FC<BrainMobileTabsProps> = ({
     <nav
       ref={setMobileTabsRef}
       data-compact-keyboard-chat-tabs={
-        isIos && waveActive && isChatActive ? "true" : undefined
+        isIos && waveActive && isCommittedChatActive ? "true" : undefined
       }
       aria-label={t(
         locale,
@@ -653,7 +660,10 @@ const BrainMobileTabs: React.FC<BrainMobileTabsProps> = ({
                 onClick={onChatClick}
                 onPointerEnter={prefetchChat}
                 onFocus={prefetchChat}
-                className={getTabButtonClassName(isChatActive)}
+                className={getTabButtonClassName(
+                  isChatActive,
+                  inactiveTone ?? getUnderlineTabInactiveTone(waveActive)
+                )}
               >
                 <span
                   className={getTabTextClassName({ isActive: isChatActive })}
@@ -674,6 +684,8 @@ const BrainMobileTabs: React.FC<BrainMobileTabsProps> = ({
                   <MyStreamWaveTabsLeaderboard
                     wave={wave}
                     activeView={effectiveActiveView}
+                    pendingKey={pendingCompetitionTab}
+                    inactiveTone={inactiveTone}
                     onViewChange={handleWaveViewChange}
                     renderAfterLeaderboard={salesTabButton}
                   />

@@ -211,7 +211,7 @@ describe("The Memes detail generateMetadata", () => {
     expect(metadata.openGraph?.url).toBe("https://6529.io/the-memes/123");
   });
 
-  it("keeps the confirmed next mint indexable at its canonical card URL", async () => {
+  it("keeps the confirmed next mint canonical and noindexed until publication", async () => {
     mockFetchUrl.mockResolvedValue({ data: [] });
     mockShared.mockResolvedValue({
       title: "The Memes #123",
@@ -234,7 +234,7 @@ describe("The Memes detail generateMetadata", () => {
     );
     expect(metadata).toMatchObject({
       alternates: { canonical: "https://6529.io/the-memes/123" },
-      robots: { index: true, follow: true },
+      robots: { index: false, follow: true },
     });
   });
 
@@ -278,12 +278,12 @@ describe("The Memes detail generateMetadata", () => {
     expect(mockShared).not.toHaveBeenCalled();
   });
 
-  it("rejects arbitrary absent card IDs", async () => {
+  it("rejects invalid card IDs", async () => {
     mockFetchUrl.mockResolvedValue({ data: [] });
 
     await expect(
       generateMetadata({
-        params: Promise.resolve({ id: "99999999" }),
+        params: Promise.resolve({ id: "notanumber" }),
         searchParams: Promise.resolve({}),
       })
     ).rejects.toThrow();

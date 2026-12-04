@@ -174,7 +174,7 @@ describe("walletForwardingPrecheck", () => {
     const clock = jest.spyOn(Date, "now").mockReturnValue(NETWORK_VECTOR_NOW);
     setTestPublicEnv({ NEXT_PUBLIC_CHAIN_NETWORK_ID: NETWORK_VECTOR_ID });
     try {
-      for (const name of ["vote-set", "fee-drip"]) {
+      for (const name of ["vote-set", "fee-drip", "settlement-request"]) {
         const vector = buildNetworkVectors().find(
           (item) => item.name === name
         )!;
@@ -198,6 +198,40 @@ describe("walletForwardingPrecheck", () => {
         });
       }
     } finally {
+      setTestPublicEnv({});
+      clock.mockRestore();
+    }
+  });
+
+  it("never sends a settle on a lane other than its decision's", () => {
+    const clock = jest.spyOn(Date, "now").mockReturnValue(NETWORK_VECTOR_NOW);
+    setTestPublicEnv({ NEXT_PUBLIC_CHAIN_NETWORK_ID: NETWORK_VECTOR_ID });
+    jest.mocked(desktopWalletSignsNetwork).mockReturnValue(true);
+    try {
+      for (const name of [
+        "settlement-request-lane-of-hex-text",
+        "settlement-request-money-lane-0",
+        "settlement-request-safety-lane-8",
+      ]) {
+        const vector = buildNetworkVectors().find(
+          (item) => item.name === name
+        )!;
+        const parsed = parseWalletRequest(
+          {
+            method: vector.method,
+            params: [...vector.params],
+            address: NETWORK_VECTOR_WALLET,
+            chainId: 1,
+          },
+          [1]
+        );
+        if (!parsed.ok) throw new Error(parsed.problem);
+        jest.mocked(showDesktopWalletRefusal).mockClear();
+        expect(walletForwardingPrecheck(parsed.value)).toBeNull();
+        expect(showDesktopWalletRefusal).toHaveBeenCalledTimes(1);
+      }
+    } finally {
+      jest.mocked(desktopWalletSignsNetwork).mockReturnValue(false);
       setTestPublicEnv({});
       clock.mockRestore();
     }

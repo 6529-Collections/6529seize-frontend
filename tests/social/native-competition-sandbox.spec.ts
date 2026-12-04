@@ -11,6 +11,7 @@ import type {
   Frame,
   Locator,
   Page,
+  Request,
   TestInfo,
   WebSocketRoute,
 } from "@playwright/test";
@@ -742,6 +743,14 @@ async function selectWaveSection(
       .click();
     await expect(phoneWaveSections(page)).toBeHidden();
   }
+}
+
+async function waitForWaveNavigationToSettle(page: Page, request: Request) {
+  const matchesNavigation = (candidate: Request) => candidate === request;
+  await Promise.race([
+    page.waitForEvent("requestfinished", matchesNavigation),
+    page.waitForEvent("requestfailed", matchesNavigation),
+  ]);
 }
 
 const selectedWaveSection = (page: Page, name: string | RegExp, app = false) =>
@@ -4482,7 +4491,8 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
     ).toHaveCSS("font-weight", "500");
     const voteTotal = page
       .getByRole("main")
-      .locator("[data-video-viewport] span.tw-tabular-nums.tw-text-white");
+      .getByTestId("main-stage-inline-vote")
+      .getByText("1", { exact: true });
     await expect(voteTotal).toHaveCSS("font-weight", "600");
     await expect(voteTotal).toHaveCSS("font-variant-numeric", "tabular-nums");
     await expect(
@@ -17264,6 +17274,193 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
     }
   });
 
+  for (const { surface, supersededBy, from } of [
+    { surface: "web", supersededBy: null, from: "Chat" },
+    { surface: "capacitor-ios-sim", supersededBy: null, from: "Chat" },
+    { surface: "capacitor-android-sim", supersededBy: null, from: "Chat" },
+    { surface: "capacitor-ios-sim", supersededBy: "FAQ", from: "Chat" },
+    { surface: "web", supersededBy: "Review art", from: "Chat" },
+    { surface: "web", supersededBy: null, from: "Polls" },
+    { surface: "capacitor-ios-sim", supersededBy: null, from: "Polls" },
+    { surface: "capacitor-ios-sim", supersededBy: null, from: "FAQ" },
+  ] as const) {
+    const sourceLabel = from === "Chat" ? "" : ` from ${from}`;
+    const name = supersededBy
+      ? `selects ${supersededBy} during the first Main Stage Leaderboard navigation`
+      : `selects Main Stage Leaderboard on the first input${sourceLabel} (${surface})`;
+    test(name, async ({
+      page,
+      baseURL,
+    }, testInfo) => {
+      const phone = testInfo.project.name === "web-mobile-chromium";
+      const wideFaq = supersededBy === "FAQ";
+      const widePolls = from === "Polls" && surface === "capacitor-ios-sim";
+      const app = surface !== "web" && (!wideFaq || phone);
+      // FAQ and Polls exercise wide Capacitor tabs in the touch project.
+      test.skip(app && !phone, "Native input is covered in the mobile project."); // NOSONAR -- the desktop project duplicates this case without touch.
+      test.setTimeout(120_000);
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      if (app) await installSurfaceSimulation(page.context(), surface, baseURL);
+      if (phone || app) {
+        const phoneWidth = surface === "capacitor-ios-sim" ? 360 : 390;
+        await page.setViewportSize({
+          width: phone && !wideFaq && !widePolls ? phoneWidth : 900,
+          height: 844,
+        });
+      }
+      const sandbox = await installCompetitionApi(
+        page,
+        false,
+        false,
+        MEMES_WAVE
+      );
+      sandbox.onlyCompetition("alpha");
+      await sandbox.legacyPrimary("alpha");
+      await page.route("**/api/settings", (route) =>
+        route.fulfill({
+          json: { memes_wave_id: MEMES_WAVE, curation_wave_id: WAVE },
+        })
+      );
+      if (from === "Polls") {
+        await page.route(`**/api/v2/waves/${MEMES_WAVE}/polls?**`, (route) =>
+          route.fulfill({ json: { data: [], count: 1, page: 1, next: false } })
+        );
+      }
+
+      const curationId = "main-stage-review-art";
+      const curationNavigation = Promise.withResolvers<void>();
+      if (supersededBy === "Review art") {
+        // The sandbox serves its base wave for SSR and the Main Stage fixture
+        // for browser reads. Both must expose the same curation after routing.
+        await page.route(/\/api\/waves\/[^/]+\/curations$/, (route) =>
+          route.fulfill({
+            json: [
+              {
+                id: curationId,
+                name: supersededBy,
+                wave_id: new URL(route.request().url()).pathname.split("/")[3],
+                group_id: composerSandboxConstants.previewGroupId,
+                created_at: 1,
+                updated_at: 1,
+                priority_order: 1,
+              },
+            ],
+          })
+        );
+        await page.route(
+          (url) =>
+            url.pathname === `/waves/${MEMES_WAVE}` &&
+            url.searchParams.get("curation") === curationId &&
+            url.searchParams.has("_rsc"),
+          async (route) => {
+            await curationNavigation.promise;
+            await route.continue();
+          }
+        );
+      }
+
+      const sourcePath = `/waves/${MEMES_WAVE}?tab=${from.toLowerCase()}`;
+      const decisionPath = `/waves/${MEMES_WAVE}/decisions/alpha`;
+      const navigation = Promise.withResolvers<void>();
+      const isLeaderboardNavigation = (request: Request) => {
+        const url = new URL(request.url());
+        return (
+          url.pathname === decisionPath &&
+          url.searchParams.get("tab") === "leaderboard" &&
+          url.searchParams.has("_rsc")
+        );
+      };
+      await page.route(`**${decisionPath}?**`, async (route) => {
+        if (isLeaderboardNavigation(route.request())) await navigation.promise;
+        await route.continue();
+      });
+
+      try {
+        const defaultDecision = page.waitForResponse(
+          (response) =>
+            response.url().endsWith(`/waves/${MEMES_WAVE}/default-competition`) &&
+            response.ok()
+        );
+        await page.goto(sourcePath, { waitUntil: "domcontentloaded" });
+        await defaultDecision;
+        await dismissNextDevTools(page);
+        await expect(selectedWaveSection(page, from, app)).toBeVisible();
+        const tab = waveSectionButton(page, "Leaderboard", app);
+        const leaderboardRequest = page.waitForRequest(isLeaderboardNavigation);
+        if (app || phone) await tab.tap();
+        else await tab.click();
+        await expect(
+          selectedWaveSection(page, "Leaderboard", app)
+        ).toBeVisible();
+        await expect(selectedWaveSection(page, from, app)).toBeHidden();
+        await expect(tab).toHaveAttribute("aria-busy", "true");
+        await expect(
+          page.getByText("Loading section…", { exact: true })
+        ).toBeAttached();
+        const waveContent = page.getByTestId("wave-content");
+        const loading = waveContent.getByText("Loading decision…", {
+          exact: true,
+        });
+        await expect(loading).toBeVisible();
+        await expect(page).toHaveURL(sourcePath);
+        await expect(
+          waveContent.getByRole("region", {
+            name: "Wave chat file upload area",
+          })
+        ).toBeHidden();
+
+        if (supersededBy) {
+          const settled = waitForWaveNavigationToSettle(
+            page,
+            await leaderboardRequest
+          );
+          const selected = selectedWaveSection(page, supersededBy, app);
+          await selectWaveSection(page, supersededBy, app);
+          await expect(loading).toBeHidden();
+          curationNavigation.resolve();
+          await expect(selected).toBeVisible();
+          navigation.resolve();
+          await settled;
+          await expect(loading).toBeHidden();
+          await expect(page).toHaveURL(
+            wideFaq
+              ? `/waves/${MEMES_WAVE}?tab=faq`
+              : `${sourcePath}&curation=${curationId}`
+          );
+          if (wideFaq) {
+            await expect(tab).not.toHaveAttribute("aria-busy", "true");
+            await expect(
+              page.getByRole("button", { name: "How Does Voting Work?" })
+            ).toBeVisible();
+          } else {
+            await expect(
+              page.getByText("Curation is empty", { exact: true })
+            ).toBeVisible();
+          }
+          await expect(selected).toBeVisible();
+        } else {
+          await leaderboardRequest;
+          navigation.resolve();
+          await expect(page).toHaveURL(`${decisionPath}?tab=leaderboard`, {
+            timeout: 45_000,
+          });
+          await expect(tab).not.toHaveAttribute("aria-busy", "true");
+          await expect(
+            selectedWaveSection(page, "Leaderboard", app)
+          ).toBeVisible();
+          await selectWaveSection(page, "Winners", app);
+          await expect(page).toHaveURL(`${decisionPath}?tab=decisions`);
+          await selectWaveSection(page, "Votes", app);
+          await expect(page).toHaveURL(`${decisionPath}?tab=votes`);
+        }
+        expect(sandbox.requests).toEqual([]);
+      } finally {
+        navigation.resolve();
+        curationNavigation.resolve();
+      }
+    });
+  }
+
   for (const mode of ["native", "legacy", "app"] as const) {
     test(`acknowledges tab navigation and avoids page requests for same-page tabs (${mode})`, async ({
       page,
@@ -21293,6 +21490,11 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
         decision_id: "winner-decision",
         rank: 1,
       };
+      const isMainStage = waveId === MEMES_WAVE;
+      const rating = isMainStage ? 1_272_035_497_118 : 123;
+      const title = isMainStage
+        ? "Direct native winner with a long artwork title that wraps on a phone"
+        : "Direct native winner";
       await page.route(
         `**/v3/waves/${waveId}/competitions/alpha/winners*`,
         (route) => {
@@ -21310,9 +21512,9 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
                     { data_key: "Artist", data_value: "Direct artist" },
                   ],
                   vote_summary: {
-                    rating: 123,
-                    realtime_rating: 123,
-                    rating_prediction: 123,
+                    rating,
+                    realtime_rating: rating,
+                    rating_prediction: rating,
                     user_vote: 1,
                     rank: 1,
                     raters_count: 11,
@@ -21329,15 +21531,23 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
                   drop: {
                     ...fixture.drops[0],
                     id: winner.drop_id,
-                    title: "Direct native winner",
-                    media: [],
+                    title,
+                    media: isMainStage
+                      ? [
+                          {
+                            url: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aS5cAAAAASUVORK5CYII=",
+                            mime_type: "image/png",
+                          },
+                        ]
+                      : [],
                     submission_context: {
                       status: "WINNER",
+                      meme_card_id: isMainStage ? 1 : null,
                       voting: {
                         is_open: false,
-                        total_votes_given: 123,
-                        current_calculated_vote: 123,
-                        predicted_final_vote: 123,
+                        total_votes_given: rating,
+                        current_calculated_vote: rating,
+                        predicted_final_vote: rating,
                         voters_count: 2,
                         place: 1,
                       },
@@ -21366,10 +21576,10 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
       );
       try {
         await page.goto(`/waves/${waveId}/decisions/alpha?tab=decisions`);
-        if (waveId === MEMES_WAVE) {
+        if (isMainStage) {
           const artworkTitle = page
             .getByRole("heading", {
-              name: "Direct native winner",
+              name: title,
               exact: true,
             })
             .first();
@@ -21378,12 +21588,65 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
           const voteTotal = page
             .getByRole("main")
             .locator('[data-wave-typography="preserve"].tw-tabular-nums')
-            .filter({ hasText: "123" });
+            .filter({ hasText: "1,272,035,497,118" });
           await expect(voteTotal).toHaveCSS("font-weight", "600");
           await expect(voteTotal).toHaveCSS(
             "font-variant-numeric",
             "tabular-nums"
           );
+
+          const card = page
+            .getByTestId("memes-winner-card")
+            .filter({
+              has: artworkTitle,
+            });
+          const artwork = card.getByTestId("memes-winner-artwork");
+          const author = card.getByRole("link", {
+            name: fixture.drops[0].author.handle,
+            exact: true,
+          });
+          const mintLink = card.getByRole("link", { name: "The Memes #1" });
+          const votersGroup = card.getByTestId("memes-winner-voters");
+          const voters = votersGroup.getByRole("button", {
+            name: "View voters and vote log for 11 voters",
+            exact: true,
+          });
+          await expect(mintLink).toHaveAttribute("href", "/the-memes/1");
+          await expect(voters).toBeVisible();
+          const widths =
+            testInfo.project.name === "web-mobile-chromium"
+              ? [360, 390, 640, 767, 768]
+              : [1440];
+          for (const width of widths) {
+            await page.setViewportSize({ width, height: 1000 });
+            await expect(artwork).toHaveCSS("height", "384px");
+            const artworkBox = (await artwork.boundingBox())!;
+            const titleBox = (await artworkTitle.boundingBox())!;
+            const authorBox = (await author.boundingBox())!;
+            const rail = page.getByTestId("winners-timeline-rail");
+            if (width < 768) {
+              await expect(rail).toBeHidden();
+              expect(titleBox.y).toBeGreaterThan(
+                artworkBox.y + artworkBox.height
+              );
+              expect(authorBox.y).toBeGreaterThan(titleBox.y + titleBox.height);
+            } else {
+              await expect(rail).toBeVisible();
+              expect(titleBox.y).toBeGreaterThan(authorBox.y);
+              expect(artworkBox.y).toBeGreaterThan(
+                titleBox.y + titleBox.height
+              );
+            }
+            if (width === 360) {
+              const totalBox = (await voteTotal.boundingBox())!;
+              const votersGroupBox = (await votersGroup.boundingBox())!;
+              expect(votersGroupBox.y).toBeGreaterThan(
+                totalBox.y + totalBox.height
+              );
+              expect(votersGroupBox.x).toBeCloseTo(totalBox.x, 0);
+            }
+            await expectNoHorizontalOverflow(page);
+          }
         }
         if (waveId === WAVE) {
           const voters = page.getByRole("button", {
@@ -21566,6 +21829,279 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
         releaseHydration();
         observed.dispose();
       }
+    });
+  }
+
+  for (const surface of ["web", "ios", "android"] as const) {
+    test(`keeps Main Stage submission details and voting reachable on ${surface}`, async ({
+      page,
+      browserName,
+      baseURL,
+    }, testInfo) => {
+      const isPhone = testInfo.project.use.hasTouch === true;
+      test.skip(
+        !isPhone && surface !== "web",
+        "Native simulations use phone widths."
+      );
+      if (isPhone) {
+        await page.setViewportSize({
+          width: surface === "android" ? 360 : 390,
+          height: 780,
+        });
+      }
+      if (surface !== "web") {
+        await installSurfaceSimulation(
+          page.context(),
+          `capacitor-${surface}-sim`,
+          testInfo.project.use.baseURL
+        );
+      }
+      const bottomInset =
+        surface === "ios" && browserName === "chromium" ? 34 : 0;
+      if (bottomInset) {
+        const cdp = await page.context().newCDPSession(page);
+        await cdp.send("Emulation.setSafeAreaInsetsOverride", {
+          insets: { top: 59, bottom: bottomInset },
+        });
+      }
+      const sandbox = await installCompetitionApi(
+        page,
+        false,
+        true,
+        MEMES_WAVE
+      );
+      sandbox.onlyCompetition("alpha");
+      await sandbox.legacyPrimary("alpha");
+      const response = await page.request.get(
+        `${getSandboxApiOrigin(process.env["PLAYWRIGHT_BASE_URL"])}/api/v2/waves/${MEMES_WAVE}/drops`
+      );
+      expect(response.ok()).toBe(true);
+      const fixture = await response.json();
+      const author = {
+        ...fixture.drops[0].author,
+        handle: "submission-artist",
+        pfp: null,
+      };
+      const title = "Main Stage submission layout";
+      const description = "A line of the artwork description.";
+      const metadata = [
+        {
+          data_key: "description",
+          data_value: Array.from({ length: 14 }, () => description).join("\n"),
+        },
+        {
+          data_key: "commentary",
+          data_value: Array.from(
+            { length: 35 },
+            (_, index) => `Artwork commentary paragraph ${index + 1}.`
+          ).join("\n"),
+        },
+      ];
+      const imageUrl = new URL("/test-wave-icon.png", baseURL).href;
+      const artwork = {
+        ...fixture.drops[0],
+        author,
+        id: entryDropId("alpha"),
+        drop_type: "SUBMISSION",
+        title,
+        content: "",
+        media: [
+          {
+            url: imageUrl,
+            mime_type: "image/png",
+          },
+        ],
+        priority_metadata: metadata,
+        submission_context: {
+          status: "ACTIVE",
+          has_metadata: true,
+          voting: {
+            is_open: true,
+            total_votes_given: 1234567890,
+            current_calculated_vote: 1234567890,
+            predicted_final_vote: 2345678901,
+            voters_count: 1,
+            place: 1,
+            context_profile_context: {
+              can_vote: true,
+              min: 0,
+              max: 1000,
+              current: 0,
+            },
+          },
+        },
+      };
+      await installArtworkCompetitionResources(
+        page,
+        MEMES_WAVE,
+        { ...fixture.wave, id: MEMES_WAVE },
+        () => [artwork]
+      );
+      await page.route(`**/api/v2/drops/${artwork.id}/metadata`, (route) =>
+        route.fulfill({ json: metadata })
+      );
+      await page.goto(
+        `/waves/${MEMES_WAVE}/decisions/alpha?tab=leaderboard&drop=${artwork.id}`,
+        { waitUntil: "domcontentloaded" }
+      );
+      await dismissNextDevTools(page);
+      const overlay = page
+        .getByRole("button", { name: "Close panel", exact: true })
+        .locator("xpath=ancestor::*[@data-video-viewport]");
+      const heading = overlay.getByRole("heading", {
+        name: title,
+        exact: true,
+      });
+      const artist = overlay
+        .getByRole("link", { name: /submission-artist/ })
+        .first();
+      const inlineCard = overlay.getByTestId("main-stage-inline-vote");
+      const inlineTotal = inlineCard.getByText("TDH Total", { exact: true });
+      const inlineVote = inlineCard.getByRole("button", {
+        name: "Vote",
+        exact: true,
+      });
+      const body = overlay.getByText(description, { exact: false });
+      const sticky = overlay.getByTestId("main-stage-sticky-vote");
+      await expect(heading).toBeVisible({
+        timeout: LOCAL_SANDBOX_NAVIGATION_TIMEOUT_MS,
+      });
+      await expect(body).toBeVisible();
+      await expect(inlineVote).toBeVisible();
+      await expect(inlineVote).toHaveCSS(
+        "background-color",
+        "rgb(236, 236, 238)"
+      );
+      await expect(sticky).toBeHidden();
+      for (const label of [
+        "Top voters",
+        "View voters",
+        "Activity log",
+        "Download",
+      ]) {
+        await expect(overlay.getByText(label, { exact: true })).toHaveCSS(
+          "color",
+          "rgba(206, 207, 212, 0.8)"
+        );
+      }
+      await expect(overlay.getByText("Media Type:", { exact: true })).toHaveCSS(
+        "color",
+        "rgb(132, 132, 144)"
+      );
+
+      const expectedOrder = isPhone
+        ? [heading, artist, inlineTotal, body]
+        : [inlineTotal, heading, body, artist];
+      const positions = await Promise.all(
+        expectedOrder.map((element) =>
+          element.evaluate((node) => node.getBoundingClientRect().top)
+        )
+      );
+      expect(positions).toEqual([...positions].sort((a, b) => a - b));
+
+      const descriptionToggle = overlay.getByRole("button", {
+        name: /^(Read more|Show less)$/,
+      });
+      if (!isPhone) {
+        await expect(descriptionToggle).toBeHidden();
+        await expect(overlay.getByText("TDH Total", { exact: true })).toHaveCount(
+          1
+        );
+        return;
+      }
+
+      await expect(descriptionToggle).toBeVisible();
+      await expect(descriptionToggle).toHaveText("Read more");
+      await expect(descriptionToggle).toHaveAttribute("aria-expanded", "false");
+      const descriptionHeight = () =>
+        body.evaluate(
+          (node) => node.parentElement!.getBoundingClientRect().height
+        );
+      const clampedHeight = await descriptionHeight();
+      await descriptionToggle.tap();
+      await expect(descriptionToggle).toHaveText("Show less");
+      await expect(descriptionToggle).toHaveAttribute("aria-expanded", "true");
+      await expect.poll(descriptionHeight).toBeGreaterThan(clampedHeight);
+      await descriptionToggle.tap();
+      await expect(descriptionToggle).toHaveText("Read more");
+      await expect(descriptionToggle).toHaveAttribute("aria-expanded", "false");
+
+      const stickyVote = sticky.getByRole("button", {
+        name: "Vote",
+        exact: true,
+      });
+      const scrollToBottom = () =>
+        heading.evaluate((node) => {
+          const scroller = node.closest("[data-single-drop-scroll]")!;
+          scroller.scrollTop = scroller.scrollHeight;
+        });
+      await expect(stickyVote).toBeHidden();
+      await scrollToBottom();
+      await expect(stickyVote).toBeInViewport();
+      await expect(sticky).toContainText("1,234,567,890");
+      await expect(sticky).toContainText("2,345,678,901");
+      await expect(sticky).toContainText("TDH Total");
+      await expect
+        .poll(() =>
+          sticky.evaluate((node) =>
+            Math.abs(
+              node.getBoundingClientRect().bottom -
+                node
+                  .closest("[data-single-drop-scroll]")!
+                  .getBoundingClientRect().bottom
+            )
+          )
+        )
+        .toBeLessThan(1);
+      await scrollToBottom();
+      const fileType = overlay.getByText("Media Type:", { exact: true });
+      const barTop = () =>
+        sticky.evaluate((node) => node.getBoundingClientRect().top);
+      await expect
+        .poll(
+          async () =>
+            (await barTop()) -
+            (await fileType.evaluate(
+              (node) => node.getBoundingClientRect().bottom
+            ))
+        )
+        .toBeGreaterThan(0);
+      if (bottomInset) {
+        await expect
+          .poll(() =>
+            stickyVote.evaluate((button) => {
+              const bar = button.closest(
+                '[data-testid="main-stage-sticky-vote"]'
+              )!;
+              return (
+                bar.getBoundingClientRect().bottom -
+                button.getBoundingClientRect().bottom
+              );
+            })
+          )
+          .toBeGreaterThanOrEqual(bottomInset);
+      }
+      await stickyVote.tap();
+      const voteSheet = page.getByRole("dialog", {
+        name: "Vote for this artwork",
+      });
+      const voteHeading = voteSheet.getByRole("heading", {
+        name: "Vote for this artwork",
+      });
+      await expect(voteHeading).toBeVisible();
+      await voteSheet
+        .getByRole("button", { name: "Close", exact: true })
+        .click();
+      await expect(voteHeading).toBeHidden();
+
+      await inlineVote.evaluate((node) =>
+        node.scrollIntoView({ block: "center" })
+      );
+      await expect(stickyVote).toBeHidden();
+      await inlineVote.tap();
+      await expect(voteHeading).toBeVisible();
+      expect(sandbox.requests).toEqual([]);
+      await expectNoHorizontalOverflow(page);
     });
   }
 
@@ -22122,6 +22658,102 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
     expect(sandbox.requests).toEqual([]);
   });
 
+  test("aligns Main Stage gallery footers and keeps full titles and totals", async ({
+    page,
+  }, testInfo) => {
+    const sandbox = await installCompetitionApi(page, false, true, MEMES_WAVE);
+    sandbox.onlyCompetition("alpha");
+    await sandbox.legacyPrimary("alpha");
+    const response = await page.request.get(
+      `${getSandboxApiOrigin(process.env["PLAYWRIGHT_BASE_URL"])}/api/v2/waves/${MEMES_WAVE}/drops`
+    );
+    const fixture = await response.json();
+    fixture.wave.id = MEMES_WAVE;
+    const items = [
+      { title: "Short", current: 369, projected: 1690 },
+      {
+        title: "A deliberately long artwork title that remains readable on every line of the grid card",
+        current: 9_876_543_210_987,
+        projected: 8_765_432_109_876,
+      },
+      { title: "Zero votes", current: 0, projected: 0 },
+    ];
+    await installArtworkCompetitionResources(page, MEMES_WAVE, fixture.wave, () =>
+      items.map((item, index) => ({
+        ...fixture.drops[0],
+        id: `00000000-0000-4000-8000-${String(9700 + index).padStart(12, "0")}`,
+        title: item.title,
+        drop_type: "SUBMISSION",
+        submission_context: {
+          status: "ACTIVE",
+          has_metadata: false,
+          voting: {
+            is_open: true,
+            total_votes_given: item.current,
+            current_calculated_vote: item.current,
+            predicted_final_vote: item.projected,
+            voters_count: 1,
+            place: index + 1,
+            context_profile_context: { can_vote: true, min: 0, max: 1000, current: 0 },
+          },
+        },
+      }))
+    );
+    const mobile = testInfo.project.name === "web-mobile-chromium";
+    await page.setViewportSize({ width: mobile ? 360 : 1680, height: 900 });
+    await page.goto(`/waves/${MEMES_WAVE}/decisions/alpha?tab=leaderboard`);
+    await dismissNextDevTools(page);
+    const entries = page
+      .getByRole("list", { name: "Leaderboard drops", exact: true })
+      .locator("[data-competition-entry]");
+    const small = entries.filter({ has: page.getByRole("heading", { name: "Short", exact: true }) });
+    const large = entries.filter({ has: page.getByRole("heading", { name: items[1]!.title, exact: true }) });
+    await expect(small).toBeVisible({ timeout: 30_000 });
+    await expect(large).toBeVisible();
+    const widths = mobile ? [360, 390] : [1680, 1100];
+    for (const width of widths) {
+      await page.setViewportSize({ width, height: 900 });
+      await expect(async () => {
+        const [smallCard, largeCard, smallVote, largeVote] = await Promise.all([
+          small.evaluate((entry) => {
+            const { y, height } = entry.firstElementChild!.getBoundingClientRect();
+            return { y, height };
+          }),
+          large.evaluate((entry) => {
+            const { y, height } = entry.firstElementChild!.getBoundingClientRect();
+            return { y, height };
+          }),
+          small.getByRole("button", { name: "Vote", exact: true }).boundingBox(),
+          large.getByRole("button", { name: "Vote", exact: true }).boundingBox(),
+        ]);
+        expect(smallCard?.y).toBeCloseTo(largeCard!.y, 0);
+        expect(smallCard?.height).toBeCloseTo(largeCard!.height, 0);
+        expect(smallVote?.y).toBeCloseTo(largeVote!.y, 0);
+      }).toPass({ timeout: 10_000 });
+      const current = small.getByText("369", { exact: true });
+      const projected = small.getByText("1,690", { exact: true });
+      const [currentBox, projectedBox] = await Promise.all([
+        current.boundingBox(),
+        projected.boundingBox(),
+      ]);
+      expect(currentBox!.y + currentBox!.height / 2).toBeCloseTo(
+        projectedBox!.y + projectedBox!.height / 2,
+        0
+      );
+      const largeCurrent = large.getByText("9,876,543,210,987", { exact: true });
+      const largeProjected = large.getByText("8,765,432,109,876", { exact: true });
+      await expect(largeCurrent).toHaveCSS("white-space", "nowrap");
+      await expect(largeProjected).toHaveCSS("white-space", "nowrap");
+      if (mobile)
+        expect((await largeProjected.boundingBox())!.y).toBeGreaterThan(
+          (await largeCurrent.boundingBox())!.y
+        );
+      await expectNoHorizontalOverflow(page);
+    }
+    await expect(entries.filter({ hasText: "Zero votes" }).getByText("0", { exact: true })).toBeVisible();
+    expect(sandbox.requests).toEqual([]);
+  });
+
   test("orders Main Stage by checkpoint projection and retains it after reload", async ({
     page,
   }, testInfo) => {
@@ -22458,6 +23090,14 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
         "Winners",
         "Votes",
       ]);
+      await expect(sections.filter({ hasText: /^Chat$/ })).toHaveCSS(
+        "color",
+        "rgba(206, 207, 212, 0.8)"
+      );
+      await expect(sections.filter({ hasText: /^Leaderboard$/ })).toHaveCSS(
+        "color",
+        "rgb(239, 239, 241)"
+      );
       const modes = page.getByRole("tablist", {
         name: "Leaderboard view modes",
       });
@@ -22505,6 +23145,27 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
                   : "400"
           );
           await expect(control).toHaveCSS("font-weight", originalWeight);
+        }
+        const vote = waveView.getByRole("button", {
+          name: /^(Vote|You:.*TDH)$/,
+        });
+        await expect(vote).toHaveCSS("background-color", "rgb(57, 95, 228)");
+        await expect(vote.getByText(/^(Vote|You:.*TDH)$/)).toHaveCSS(
+          "font-size",
+          "14px"
+        );
+        await expect(vote).toHaveCSS("font-weight", "600");
+        const voters = waveView.getByRole("button", {
+          name: "View voters and vote log for 1 voter",
+        });
+        const voterLabel = voters.getByText(/^1 voter$/);
+        await expect(voterLabel).toHaveCSS("color", "rgba(206, 207, 212, 0.8)");
+        if (!testInfo.project.use.hasTouch) {
+          await voters.hover();
+          await expect(voterLabel).toHaveCSS("color", "rgb(206, 207, 212)");
+          await vote.hover();
+          await expect(vote).toHaveCSS("background-color", "rgb(29, 78, 216)");
+          await page.mouse.move(0, 0);
         }
         // Both card templates must retain a real border after typography settles.
         const card = page

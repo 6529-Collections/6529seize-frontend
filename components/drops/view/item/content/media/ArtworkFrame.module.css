@@ -61,6 +61,17 @@
   max-height: var(--artwork-max-height);
 }
 
+@media (width < 640px) {
+  .submissionImageContainer {
+    container-type: inline-size;
+  }
+
+  :global([data-mobile-fit-artwork]) .submissionImage {
+    --artwork-image-height: calc(100cqw / var(--submission-media-ratio));
+    height: min(var(--artwork-max-height), var(--artwork-image-height));
+  }
+}
+
 .homeImageFrame {
   align-self: stretch;
   flex: 1;

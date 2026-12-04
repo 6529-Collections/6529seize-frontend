@@ -1683,6 +1683,16 @@ describe("WaveDropsAll", () => {
         await waitFor(() => {
           expect(dropsProps.suspendLightDropHydration).toBe(false);
         });
+        // The settled target stays held until the reader moves, and history
+        // gaps wait with it.
+        expect(dropsProps.suspendHistoryAutoLoad).toBe(true);
+        const controls =
+          mockScrollContainerRef.current.parentElement ??
+          mockScrollContainerRef.current;
+        act(() => {
+          controls.dispatchEvent(new Event("wheel"));
+        });
+        expect(dropsProps.suspendHistoryAutoLoad).toBe(false);
       }
     );
 

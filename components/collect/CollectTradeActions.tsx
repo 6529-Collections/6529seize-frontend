@@ -1,6 +1,8 @@
 "use client";
 
-import { CompactMenu } from "@/components/compact-menu";
+import { CompactMenu, type CompactMenuItem } from "@/components/compact-menu";
+import CompactMenuMobileBottomSheet from "@/components/compact-menu/CompactMenuMobileBottomSheet";
+import useIsMobileLayoutViewport from "@/hooks/useIsMobileLayoutViewport";
 import {
   COLLECT_SECONDARY_ACTION_CLASS,
   COLLECT_SECONDARY_ACTION_STYLE,
@@ -40,8 +42,10 @@ export default function CollectTradeActions({
   locale,
   onTrade,
   inline = false,
+  listingCard = false,
 }: {
   readonly inline?: boolean;
+  readonly listingCard?: boolean;
   readonly actions: readonly CollectActionView[];
   readonly title: string;
   readonly locale: SupportedLocale;
@@ -52,8 +56,7 @@ export default function CollectTradeActions({
 }) {
   const reasonId = useId();
   const menuTrigger = useRef<HTMLButtonElement>(null);
-  const buy = actions.find(({ action }) => action === "buy");
-  const secondary = actions.filter(({ action }) => action !== "buy");
+  const isMobileLayout = useIsMobileLayoutViewport();
   const label = (action: CollectTradeAction) =>
     t(locale, "collect.actionFor", {
       action: t(locale, ACTION_LABELS[action]),
@@ -84,6 +87,42 @@ export default function CollectTradeActions({
       </div>
     );
   }
+  const buy = actions.find(({ action }) => action === "buy");
+  const items: CompactMenuItem[] = actions
+    .filter(({ action }) => action !== "buy")
+    .map(({ action, disabledReason }) => {
+      const Icon = ACTION_ICONS[action];
+      return {
+        id: action,
+        label: (
+          <>
+            <span className="tw-block">{t(locale, ACTION_LABELS[action])}</span>
+            {disabledReason && (
+              <span className="tw-mt-1 tw-block tw-text-xs tw-font-normal">
+                {disabledReason}
+              </span>
+            )}
+          </>
+        ),
+        icon: <Icon aria-hidden="true" className="tw-size-4 tw-shrink-0" />,
+        ariaLabel: disabledReason
+          ? t(locale, "collect.disabledAction", {
+              action: label(action),
+              reason: disabledReason,
+            })
+          : label(action),
+        disabled: Boolean(disabledReason),
+        onSelect: () => {
+          menuTrigger.current?.focus({ preventScroll: true });
+          onTrade(action, menuTrigger.current);
+        },
+      };
+    });
+  const menuLabel = t(locale, "collect.moreActions", { title });
+  const triggerClasses = `tw-flex tw-size-11 tw-shrink-0 tw-items-center tw-justify-center ${COLLECT_SECONDARY_ACTION_STYLE} ${listingCard ? "max-sm:tw-h-10 max-sm:tw-w-10" : ""}`;
+  const menuIcon = (
+    <EllipsisHorizontalIcon aria-hidden="true" className="tw-size-5" />
+  );
   return (
     <div data-collect-more-actions className="tw-min-w-0">
       <div className="tw-flex tw-items-center tw-gap-1">
@@ -103,60 +142,48 @@ export default function CollectTradeActions({
             />
           </button>
         )}
-        {secondary.length > 0 && (
-          <CompactMenu
-            aria-label={t(locale, "collect.moreActions", { title })}
-            autoFocusItem={false}
-            triggerAsChild
-            trigger={
-              <button
-                ref={menuTrigger}
-                type="button"
-                className={`tw-flex tw-size-11 tw-shrink-0 tw-items-center tw-justify-center ${COLLECT_SECONDARY_ACTION_STYLE}`}
-              >
-                <EllipsisHorizontalIcon
-                  aria-hidden="true"
-                  className="tw-size-5"
-                />
-              </button>
-            }
-            menuWidthClassName="tw-w-64"
-            menuClassName="tailwind-scope [&:not(:focus-visible)_[data-focus]]:!tw-ring-0 [&:focus-visible_[data-focus]]:!tw-ring-2"
-            itemClassName="tw-min-h-11"
-            items={secondary.map(({ action, disabledReason }) => {
-              const Icon = ACTION_ICONS[action];
-              return {
-                id: action,
-                label: (
-                  <>
-                    <span className="tw-block">
-                      {t(locale, ACTION_LABELS[action])}
-                    </span>
-                    {disabledReason && (
-                      <span className="tw-mt-1 tw-block tw-text-xs tw-font-normal">
-                        {disabledReason}
-                      </span>
-                    )}
-                  </>
-                ),
-                icon: (
-                  <Icon aria-hidden="true" className="tw-size-4 tw-shrink-0" />
-                ),
-                ariaLabel: disabledReason
-                  ? t(locale, "collect.disabledAction", {
-                      action: label(action),
-                      reason: disabledReason,
-                    })
-                  : label(action),
-                disabled: Boolean(disabledReason),
-                onSelect: () => {
-                  menuTrigger.current?.focus();
-                  onTrade(action, menuTrigger.current);
-                },
-              };
-            })}
-          />
-        )}
+        {items.length > 0 &&
+          (listingCard && isMobileLayout ? (
+            <CompactMenuMobileBottomSheet
+              title={title}
+              titleClassName="tw-min-w-0 tw-text-pretty tw-break-words tw-text-lg tw-font-semibold"
+              ariaLabel={menuLabel}
+              items={items}
+              trigger={menuIcon}
+              renderTriggerButton={({ ariaLabel, ariaExpanded, onClick }) => (
+                <button
+                  ref={menuTrigger}
+                  type="button"
+                  aria-label={ariaLabel}
+                  aria-expanded={ariaExpanded}
+                  aria-haspopup="dialog"
+                  className={triggerClasses}
+                  onClick={onClick}
+                >
+                  {menuIcon}
+                </button>
+              )}
+            />
+          ) : (
+            <CompactMenu
+              aria-label={menuLabel}
+              autoFocusItem={false}
+              triggerAsChild
+              trigger={
+                <button
+                  ref={menuTrigger}
+                  type="button"
+                  className={triggerClasses}
+                >
+                  {menuIcon}
+                </button>
+              }
+              menuWidthClassName="tw-w-64"
+              menuClassName="tailwind-scope [&:not(:focus-visible)_[data-focus]]:!tw-ring-0 [&:focus-visible_[data-focus]]:!tw-ring-2"
+              itemClassName="tw-min-h-11"
+              items={items}
+            />
+          ))}
       </div>
       {buy?.disabledReason && (
         <p

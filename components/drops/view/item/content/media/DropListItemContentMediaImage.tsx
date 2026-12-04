@@ -30,6 +30,7 @@ import type { MediaLoadStrategy } from "./mediaLoadStrategy";
 import { useMediaActions } from "./useMediaActions";
 import Image from "next/image";
 import { resolveIpfsUrlSync } from "@/components/ipfs/IPFSContext";
+import { rememberMediaAspectRatio } from "./mediaAspectRatioCache";
 import { useLocalImagePreviewSource } from "./LocalImagePreviewContext";
 import { ImageQualityToggle } from "./ImageQualityToggle";
 import {
@@ -533,7 +534,17 @@ function DropListItemContentMediaImageContent({
                   alt={videoAlt}
                   fillContainer={!intrinsicHeight}
                   objectPosition={resolvedObjectPosition}
-                  onLoad={handleImageLoad}
+                  onLoad={() => {
+                    const video = videoRef.current;
+                    if (video) {
+                      rememberMediaAspectRatio(
+                        src,
+                        video.videoWidth,
+                        video.videoHeight
+                      );
+                    }
+                    handleImageLoad();
+                  }}
                   onError={handleVideoError}
                   onPlayingChange={setVideoPlaying}
                 />

@@ -62,6 +62,9 @@ The craft surface combines:
 9. After finalizing the EMMA distribution and enabling Automatic launch, click
    `Launch`. Either EMMA preparation mode can produce the finalized distribution.
    Launch queues initialization immediately using the fixed mint calendar.
+   If automation is blocked, Craft shows the reason and the next retry when
+   scheduled. A Launch admin can still initialize from the Launch detail page.
+   A temporary failure with an automatic retry shows `Retry scheduled`.
 10. After saving and republishing later metadata changes, click `Update Claim`.
     The update preserves active mint settings and completed allocations. Unsaved
     edits, pending/manual work or blocked execution disable conflicting requests.
@@ -71,6 +74,8 @@ The craft surface combines:
 - Queue browsing:
   - Use pagination when more than five claims exist.
   - Open the newest or relevant claim directly from its row.
+  - The `Auto Launch` badge appears below the primary status for claims with a
+    saved automation plan.
 - Drop navigation:
   - When the claim already maps to a wave drop, use `Go to Drop` from the page
     header to open that drop directly.

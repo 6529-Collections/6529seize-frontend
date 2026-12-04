@@ -15,6 +15,10 @@ import {
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/drop-forge";
+import {
+  getDropForgeActionRetryAt,
+  isDropForgeActionBlocked,
+} from "./drop-forge-action-status";
 
 type Status = {
   key:
@@ -22,6 +26,7 @@ type Status = {
     | "waitingPhase"
     | "manualConfirming"
     | "blocked"
+    | "retryScheduled"
     | "completedManually"
     | "initialized"
     | "phaseVerified"
@@ -56,15 +61,19 @@ function getRowStatus(
     )
   )
     return { key: "automationOff" };
-  const blocked = actions.find(
-    (action) =>
-      ![State.Confirmed, State.Skipped].includes(action.state) &&
-      (action.wallet_blocked === true ||
-        typeof action.attempt_error === "string")
+  const blocked = actions.find(isDropForgeActionBlocked);
+  if (blocked) {
+    return { key: "blocked", detail: blocked.attempt_error ?? undefined };
+  }
+  const retrying = actions.find(
+    (action) => getDropForgeActionRetryAt(action) !== undefined
   );
-  return blocked
-    ? { key: "blocked", detail: blocked.attempt_error ?? undefined }
-    : undefined;
+  return (
+    retrying && {
+      key: "retryScheduled",
+      detail: retrying.attempt_error ?? undefined,
+    }
+  );
 }
 
 export function getLaunchInlineStatuses(
