@@ -526,7 +526,7 @@ const BrainMobileTabs: React.FC<BrainMobileTabsProps> = ({
       aria-busy={pendingCompetitionTab?.toString() === tab.key || undefined}
       ref={ref}
       onClick={tab.onSelect}
-      className={getTabButtonClassName(tab.active)}
+      className={getTabButtonClassName(tab.active, "emphasized")}
       data-curation-id={tab.curationId}
     >
       <span
@@ -660,7 +660,10 @@ const BrainMobileTabs: React.FC<BrainMobileTabsProps> = ({
                 onClick={onChatClick}
                 onPointerEnter={prefetchChat}
                 onFocus={prefetchChat}
-                className={getTabButtonClassName(isChatActive)}
+                className={getTabButtonClassName(
+                  isChatActive,
+                  waveActive ? "emphasized" : "default"
+                )}
               >
                 <span
                   className={getTabTextClassName({ isActive: isChatActive })}
