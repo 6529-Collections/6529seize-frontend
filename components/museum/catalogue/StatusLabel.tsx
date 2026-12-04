@@ -21,6 +21,7 @@ const STATUS_KEYS: Readonly<Record<StatusWord, MessageKey>> = {
   adopted: "museum.catalogue.shell.status.adopted",
   notAdopted: "museum.catalogue.shell.status.notAdopted",
   open: "museum.catalogue.shell.status.open",
+  amended: "museum.catalogue.shell.status.amended",
 };
 
 /** The status word for a work, an acquisition or a decision outcome. */

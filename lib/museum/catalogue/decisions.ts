@@ -1,6 +1,7 @@
 import {
   asRecord,
   bodyOf,
+  bodyText,
   cleanLabel,
   familyOf,
 } from "@/lib/museum/onchain/fields";
@@ -17,6 +18,7 @@ import {
 } from "./groups";
 import {
   isMuseumAct,
+  isMuseumAmendment,
   isMuseumOpen,
   isMuseumRefusal,
 } from "./museumOutcomes";
@@ -52,6 +54,7 @@ const DECISION_TYPES: Record<string, CatalogueDecision["type"]> = {
   grant_award: "grantAward",
   governance: "governance",
   purchase: "purchase",
+  correction: "correction",
 };
 
 /** A Wave decision's local ID: `6529NM-GOV-<serial>`. */
@@ -173,13 +176,15 @@ function observationType(
 
 /**
  * A Museum decision's status word: "Not adopted" only for a stated refusal,
- * "Open" for an open or pending one, else none (its lead names the act, or
- * names no act when the outcome is one the site doesn't know).
+ * "Open" for an open or pending one, "Amended" for a correction made, else
+ * none (its lead names the act, or names no act when the outcome is one the
+ * site doesn't know).
  */
 function museumOutcome(stated: string | null): DecisionOutcome | null {
   if (stated === null) return null;
   if (isMuseumOpen(stated)) return "open";
-  return isMuseumRefusal(stated) ? "notAdopted" : null;
+  if (isMuseumRefusal(stated)) return "notAdopted";
+  return isMuseumAmendment(stated) ? "amended" : null;
 }
 
 function draftOf(
@@ -342,6 +347,25 @@ export function policyAdoptions(
   return adoptions;
 }
 
+/**
+ * The works a selection names, each to the page built for it: an open call
+ * selects its works one by one, so each selection is named for its work.
+ */
+function namedWorkLinks(
+  context: CatalogueContext,
+  draft: DecisionDraft
+): CatalogueLink[] {
+  if (draft.type !== "selection") return [];
+  return context.workRecords
+    .filter((record) => draft.works.has(record.subjectId))
+    .flatMap((record) => {
+      const href = context.subjectHref.get(record.subjectId);
+      return href === undefined
+        ? []
+        : [{ label: titleOf(context.view, record), href }];
+    });
+}
+
 function decisionOf(
   context: CatalogueContext,
   draft: DecisionDraft,
@@ -367,6 +391,13 @@ function decisionOf(
     policyHref === null ? [] : [{ label, href: policyHref }]
   );
   const ownLabel = titleOf(view, draft.record);
+  const named = namedWorkLinks(context, draft);
+  const fallback = /\b6529NM[-.]/u.test(ownLabel) ? null : ownLabel;
+  const title =
+    (named.length === 1 ? named[0]!.label : null) ??
+    groupTitle ??
+    adopted[0]?.label ??
+    fallback;
   const text =
     context.textsFor(
       (home, record) =>
@@ -378,10 +409,8 @@ function decisionOf(
   return {
     id,
     href,
-    title:
-      groupTitle ??
-      adopted[0]?.label ??
-      (/^6529NM/u.test(ownLabel) ? id : ownLabel),
+    title: title ?? id,
+    titled: title !== null,
     type: draft.type,
     decidedBy: draft.decidedBy,
     outcome: draft.outcome,
@@ -393,6 +422,8 @@ function decisionOf(
         ? (draft.observation?.voters ?? null)
         : null,
     wave: wave === null ? null : { label: id, href: wave },
+    statement: bodyText(draft.record, "text"),
+    works: named,
     text,
     acquisitions: draft.groups
       .map((index) => context.acquisitionLinks[index])

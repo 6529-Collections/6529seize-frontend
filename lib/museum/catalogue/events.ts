@@ -199,21 +199,40 @@ export function eventsFor(
 /**
  * Paid, Minted and Received steps from the PRV_EVENT records about an
  * acquisition or its works (release 3 publishes them; release 2 has none).
- * One step per event; the Record block keeps every event's proof.
+ * One step per event, with the work it concerns (`workFor`) and, for a
+ * payment, the ether it moved; the Record block keeps every event's proof.
  */
-export function eventSteps(events: readonly Rec[]): PathStep[] {
+export function eventSteps(
+  events: readonly Rec[],
+  workFor: (record: Rec) => CatalogueLink | null = () => null
+): PathStep[] {
   return uniqueBy(events, (record) => record.subjectId)
     .map((record): PathStep | null => {
       const step = eventStep(record);
       if (step === null) return null;
+      const wei = step === "paid" ? eventWei(record) : null;
       return {
         step,
         date: eventDate(record),
         evidence: null,
         transactionHash: eventTransaction(record),
+        work: workFor(record),
+        amountWei: wei === null ? null : wei.toString(),
       };
     })
     .filter((step): step is PathStep => step !== null);
+}
+
+/** What a record in a Record block is, for its label. */
+export function recordLineKind(record: Rec): CatalogueRecordLine["kind"] {
+  const family = familyOf(record);
+  if (family === "PRV_RIGHTS") return "rights";
+  if (family !== "PRV_EVENT") return "other";
+  const step = eventStep(record);
+  if (step === "paid") return "payment";
+  if (step === "minted") return "mint";
+  if (record.profile?.kind === "transfer") return "transfer";
+  return "event";
 }
 
 /**
@@ -286,6 +305,7 @@ export function recordLinesFor(
     (record) => record.subjectId
   ).map((record) => ({
     label: view.kindOf(record),
+    kind: recordLineKind(record),
     date: isoDate(record.profile?.effectiveAt ?? null),
     proof: proofOf(record),
     text: null,

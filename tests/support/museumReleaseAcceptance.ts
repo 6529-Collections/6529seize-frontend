@@ -268,18 +268,28 @@ export async function expectMuseumNavigation(
     exact: true,
   });
   await expect(navigation).toBeVisible();
-  await expect(navigation.getByRole("link")).toHaveText([
-    ...MUSEUM_NAVIGATION_LABELS,
-  ]);
-  await expect(
-    page
-      .getByRole("navigation", { name: MUSEUM_NAVIGATION_NAME, exact: true })
-      .locator("a[aria-current]")
-  ).toHaveText(active.label === null ? [] : [active.label]);
-  if (active.label !== null) {
+  // Below lg the row ends with Search, the Museum's one search control there;
+  // on the search page that link is the current one.
+  const width = page.viewportSize()?.width ?? Number.POSITIVE_INFINITY;
+  const narrow = width < MUSEUM_HEADER_SEARCH_OPEN_MIN_WIDTH;
+  await expect(navigation.getByRole("link")).toHaveText(
+    narrow
+      ? [...MUSEUM_NAVIGATION_LABELS, MUSEUM_NAVIGATION_SEARCH]
+      : [...MUSEUM_NAVIGATION_LABELS]
+  );
+  const onSearch = new URL(page.url()).pathname === "/museum/network/search";
+  const current =
+    active.label ?? (narrow && onSearch ? MUSEUM_NAVIGATION_SEARCH : null);
+  await expect(navigation.locator("a[aria-current]:visible")).toHaveText(
+    current === null ? [] : [current]
+  );
+  if (current !== null) {
     await expect(
-      navigation.getByRole("link", { name: active.label, exact: true })
-    ).toHaveAttribute("aria-current", active.exact ? "page" : "true");
+      navigation.getByRole("link", { name: current, exact: true })
+    ).toHaveAttribute(
+      "aria-current",
+      active.exact || current === MUSEUM_NAVIGATION_SEARCH ? "page" : "true"
+    );
   }
   await expectMuseumSearch(page);
 }
@@ -289,55 +299,30 @@ const MUSEUM_HEADER_SEARCH_OPEN_MIN_WIDTH = 1024;
 
 const MUSEUM_SEARCH_LABEL = "Search the Museum";
 
+/** The navigation's last link below lg: the Museum's search page. */
+const MUSEUM_NAVIGATION_SEARCH = "Search";
+
 /**
- * The header search. From `lg` up the box is open in the header; below it the
- * header is one compact row (judge finding V-007) and a search button, a
- * `details` summary named "Search the Museum", opens the box under it.
+ * The header search. From `lg` up the box is open in the header. Below it the
+ * header shows no box and no search button of its own (judge finding V-004:
+ * one search control beside the site's); the navigation's last link, Search,
+ * opens the Museum's search page.
  */
 async function expectMuseumSearch(page: Page) {
+  // The header's box is the page's one search landmark.
   const searchBox = page
     .getByRole("search")
-    .getByRole("searchbox", { name: MUSEUM_SEARCH_LABEL, exact: true })
-    .first();
+    .getByRole("searchbox", { name: MUSEUM_SEARCH_LABEL, exact: true });
   const width = page.viewportSize()?.width ?? Number.POSITIVE_INFINITY;
   if (width >= MUSEUM_HEADER_SEARCH_OPEN_MIN_WIDTH) {
-    await expect(searchBox).toBeVisible();
+    await expect(searchBox.first()).toBeVisible();
     return;
   }
-  // A summary has no ARIA role; reach it from its accessible name.
-  const toggle = page
-    .getByText(MUSEUM_SEARCH_LABEL, { exact: true })
-    .locator("xpath=ancestor::summary[1]");
-  await expect(toggle).toHaveCount(1);
-  await expect(toggle).toBeVisible();
   await expect(searchBox).toBeHidden();
-  // The toggle is a plain `details` that needs no JavaScript. A development
-  // server can reload the page while it compiles a route, which would close
-  // it again, so let the page settle before opening it.
-  await page.waitForLoadState("load");
-  await page.waitForLoadState("networkidle", { timeout: 10_000 }).catch(() => {
-    // Live media can keep the network busy; the load state above suffices.
-  });
-  await toggle.click();
-  // If the page was reset under the click (a development server can reload
-  // a route while it compiles), the details element is closed again: open
-  // it once more. An open details element whose box stays hidden still fails.
-  await expect
-    .poll(
-      async () => {
-        if (await searchBox.isVisible()) return true;
-        const open = await toggle.evaluate(
-          (summary) => (summary.parentElement as HTMLDetailsElement).open
-        );
-        if (!open) await toggle.click();
-        return false;
-      },
-      { timeout: 15_000, message: "The search toggle must open the box" }
-    )
-    .toBe(true);
-  // Close it again so the page is left as it was found.
-  await toggle.click();
-  await expect(searchBox).toBeHidden();
+  const searchLink = page
+    .getByRole("navigation", { name: MUSEUM_NAVIGATION_NAME, exact: true })
+    .getByRole("link", { name: MUSEUM_NAVIGATION_SEARCH, exact: true });
+  await expect(searchLink).toHaveAttribute("href", "/museum/network/search");
 }
 
 /** One H1, naming the page when the records fix its name. */

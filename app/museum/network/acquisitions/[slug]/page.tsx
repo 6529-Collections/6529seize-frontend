@@ -24,6 +24,7 @@ import type {
   CatalogueRecordLine,
   CatalogueSignedStatement,
   CatalogueSource,
+  CatalogueWork,
   Funding,
 } from "@/lib/museum/catalogue/types";
 import {
@@ -42,16 +43,23 @@ import {
   textLinkResolver,
   type TextLinkResolver,
 } from "../../_reading/textLinks";
+import { RichMessage } from "../../_reading/ReadingParts";
+import { recordLineLabel } from "../../works/_lib/workFacts";
 import {
   acquisitionDescription,
   acquisitionJsonLd,
+  datedStep,
   formatEthFromWei,
+  groupedSteps,
   hasFunding,
-  orderedSteps,
   PATH_KEYS,
+  paymentsOf,
   selectedWorksNote,
   sourceLabel,
+  STEP_COUNT_KEYS,
   STEP_KEYS,
+  type StepGroup,
+  unpaidWorks,
 } from "../_components/acquisitionData";
 
 const locale = DEFAULT_LOCALE;
@@ -135,8 +143,13 @@ function headlineFacts(acquisition: CatalogueAcquisition): Fact[] {
     });
   }
   if (acquisition.date !== null) {
+    // The date is the accession's, else the last step's, and says which.
+    const step = datedStep(acquisition.steps);
     facts.push({
-      label: t(locale, "museum.catalogue.acquisitions.date"),
+      label: t(
+        locale,
+        step === null ? "museum.catalogue.acquisitions.date" : STEP_KEYS[step]
+      ),
       value: (
         <time dateTime={acquisition.date}>
           {formatRecordDate(acquisition.date)}
@@ -158,7 +171,61 @@ function headlineFacts(acquisition: CatalogueAcquisition): Fact[] {
   return facts;
 }
 
-function fundingFacts(funding: Funding): Fact[] {
+function eth(wei: string | null): string | null {
+  const amount = formatEthFromWei(locale, wei);
+  return amount === null
+    ? null
+    : t(locale, "museum.catalogue.acquisitions.eth", { amount });
+}
+
+/**
+ * What was paid for the works: one sale's price; for an open call, what the
+ * artists were paid, in how many payments of how much each.
+ */
+function paidFact(acquisition: CatalogueAcquisition, priceWei: string): Fact {
+  const payments = paymentsOf(acquisition.steps);
+  const amount = formatEthFromWei(locale, priceWei);
+  const each = formatEthFromWei(locale, payments.eachWei);
+  let value = eth(priceWei);
+  if (amount !== null && payments.count > 1) {
+    value =
+      each === null
+        ? t(locale, "museum.catalogue.acquisitions.paidInPaymentsMixed", {
+            amount,
+            count: formatInteger(locale, payments.count),
+          })
+        : t(locale, "museum.catalogue.acquisitions.paidInPayments", {
+            amount,
+            count: formatInteger(locale, payments.count),
+            each,
+          });
+  }
+  return {
+    label: t(
+      locale,
+      acquisition.path === "openCall"
+        ? "museum.catalogue.acquisitions.paidToArtists"
+        : "museum.catalogue.acquisitions.price"
+    ),
+    value: <span className="tw-tabular-nums">{value}</span>,
+  };
+}
+
+/** The works, each linked to its page, as a list in words. */
+function WorkLinks({
+  works,
+}: Readonly<{ works: readonly { title: string; href: string }[] }>) {
+  return (
+    <Links
+      links={works.map((work) => ({ label: work.title, href: work.href }))}
+    />
+  );
+}
+
+function fundingFacts(
+  acquisition: CatalogueAcquisition,
+  funding: Funding
+): Fact[] {
   const facts: Fact[] = [];
   if (funding.contributors !== null) {
     facts.push({
@@ -166,24 +233,22 @@ function fundingFacts(funding: Funding): Fact[] {
       value: formatInteger(locale, funding.contributors),
     });
   }
-  const eth = (wei: string | null) => {
-    const amount = formatEthFromWei(locale, wei);
-    return amount === null
-      ? null
-      : t(locale, "museum.catalogue.acquisitions.eth", { amount });
-  };
+  // The total is the Meme Card's proceeds paid into the Museum Safe.
   const total = eth(funding.totalWei);
   if (total !== null) {
     facts.push({
-      label: t(locale, "museum.catalogue.acquisitions.totalRaised"),
+      label: t(locale, "museum.catalogue.acquisitions.memeCardProceeds"),
       value: <span className="tw-tabular-nums">{total}</span>,
     });
   }
-  const price = eth(funding.priceWei);
-  if (price !== null) {
+  if (funding.priceWei !== null && eth(funding.priceWei) !== null) {
+    facts.push(paidFact(acquisition, funding.priceWei));
+  }
+  const unpaid = unpaidWorks(acquisition);
+  if (unpaid.length > 0) {
     facts.push({
-      label: t(locale, "museum.catalogue.acquisitions.price"),
-      value: <span className="tw-tabular-nums">{price}</span>,
+      label: t(locale, "museum.catalogue.acquisitions.notPaid"),
+      value: <WorkLinks works={unpaid} />,
     });
   }
   if (funding.funders.length > 0) {
@@ -194,49 +259,103 @@ function fundingFacts(funding: Funding): Fact[] {
   }
   if (funding.memeCard !== null) {
     facts.push({
-      label: t(locale, "museum.catalogue.acquisitions.memeCard"),
+      label: t(locale, "museum.catalogue.acquisitions.memeCardVote"),
       value: <Links links={[funding.memeCard]} />,
     });
   }
   return facts;
 }
 
+/**
+ * The links of a group of steps: each step's record (the selection that
+ * authorized a work) named for its work, else the work itself.
+ */
+function groupLinks(group: StepGroup): CatalogueLink[] {
+  return group.steps.flatMap((step) => {
+    if (step.work === null)
+      return step.evidence === null ? [] : [step.evidence];
+    return [
+      { label: step.work.label, href: step.evidence?.href ?? step.work.href },
+    ];
+  });
+}
+
+/** One row of the ledger: a step, or several of one kind on one day. */
+function StepRow({
+  group,
+  unpaid,
+}: Readonly<{ group: StepGroup; unpaid: readonly CatalogueWork[] }>) {
+  const many = group.steps.length > 1;
+  const links = groupLinks(group);
+  const payments = group.step === "paid" ? paymentsOf(group.steps) : null;
+  const each = formatEthFromWei(locale, payments?.eachWei ?? null);
+  let count: string | null = null;
+  if (many) {
+    count =
+      payments !== null &&
+      each !== null &&
+      payments.count === group.steps.length
+        ? t(locale, "museum.catalogue.acquisitions.paymentsEach", {
+            count: formatInteger(locale, payments.count),
+            amount: each,
+          })
+        : t(locale, STEP_COUNT_KEYS[group.step], {
+            count: formatInteger(locale, group.steps.length),
+          });
+  } else if (each !== null) {
+    count = t(locale, "museum.catalogue.acquisitions.paymentOne", {
+      amount: each,
+    });
+  }
+  return (
+    <li className="tw-grid tw-gap-x-6 tw-gap-y-1 tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-iron-800 tw-py-4 sm:tw-grid-cols-[minmax(9rem,12rem)_minmax(0,1fr)]">
+      <span className="tw-text-base tw-font-semibold tw-text-iron-50">
+        {t(locale, STEP_KEYS[group.step])}
+      </span>
+      <span className="tw-flex tw-min-w-0 tw-flex-col tw-gap-1 tw-text-sm tw-leading-6 tw-text-iron-200">
+        {group.date === null ? null : (
+          <time dateTime={group.date}>{formatRecordDate(group.date)}</time>
+        )}
+        {count === null ? null : <span>{count}</span>}
+        {links.length === 0 ? null : (
+          <span className="tw-break-words">
+            <Links links={links} />
+          </span>
+        )}
+        {unpaid.length > 0 ? (
+          <span className="tw-break-words tw-text-iron-300">
+            <RichMessage
+              messageKey="museum.catalogue.acquisitions.notPaidFor"
+              params={{ works: <WorkLinks works={unpaid} /> }}
+            />
+          </span>
+        ) : null}
+      </span>
+    </li>
+  );
+}
+
 function Steps({
   acquisition,
 }: Readonly<{ acquisition: CatalogueAcquisition }>) {
-  const steps = orderedSteps(acquisition.steps);
-  if (steps.length === 0) return null;
+  const groups = groupedSteps(acquisition.steps);
+  if (groups.length === 0) return null;
+  const unpaid = unpaidWorks(acquisition);
+  // The works no payment names are said once, under the last payments.
+  const lastPaid = groups.findLastIndex((group) => group.step === "paid");
   return (
     <Section
       id="steps"
       title={t(locale, "museum.catalogue.acquisitions.steps")}
     >
       <ol className="tw-m-0 tw-max-w-3xl tw-list-none tw-space-y-0 tw-p-0">
-        {steps.map((step, index) => (
-          <li
-            // A step can repeat (two authorizations); its place is its identity.
-            key={`${step.step}-${index}`}
-            className="tw-grid tw-gap-x-6 tw-gap-y-1 tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-iron-800 tw-py-4 sm:tw-grid-cols-[minmax(9rem,12rem)_minmax(0,1fr)]"
-          >
-            <span className="tw-text-base tw-font-semibold tw-text-iron-50">
-              {t(locale, STEP_KEYS[step.step])}
-            </span>
-            <span className="tw-flex tw-min-w-0 tw-flex-col tw-gap-1 tw-text-sm tw-leading-6 tw-text-iron-200">
-              {step.date === null ? null : (
-                <time dateTime={step.date}>{formatRecordDate(step.date)}</time>
-              )}
-              {step.evidence === null ? null : (
-                <span className="tw-break-words">
-                  <CatalogueAnchor
-                    href={step.evidence.href}
-                    className={TEXT_LINK}
-                  >
-                    {step.evidence.label}
-                  </CatalogueAnchor>
-                </span>
-              )}
-            </span>
-          </li>
+        {groups.map((group, index) => (
+          <StepRow
+            // A step can repeat on another day; its place is its identity.
+            key={`${group.step}-${index}`}
+            group={group}
+            unpaid={index === lastPaid ? unpaid : []}
+          />
         ))}
       </ol>
     </Section>
@@ -320,7 +439,7 @@ function RecordLine({
   if (line.text === null) {
     return (
       <div className="tw-space-y-3">
-        <h3 className={SUBHEADING}>{line.label}</h3>
+        <h3 className={SUBHEADING}>{recordLineLabel(line)}</h3>
         {date}
         <RecordProof proof={line.proof} source={source} />
       </div>
@@ -423,7 +542,7 @@ export default async function MuseumAcquisitionPage({
           id="funding"
           title={t(locale, "museum.catalogue.acquisitions.funding")}
         >
-          <FactList facts={fundingFacts(acquisition.funding)} />
+          <FactList facts={fundingFacts(acquisition, acquisition.funding)} />
         </Section>
       ) : null}
 

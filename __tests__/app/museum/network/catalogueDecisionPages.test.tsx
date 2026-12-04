@@ -36,12 +36,15 @@ function decision(overrides: Partial<CatalogueDecision>): CatalogueDecision {
     id: "1",
     href: "/museum/network/decisions/1",
     title: "Casey Reas gift",
+    titled: true,
     type: "giftAcceptance",
     outcome: "adopted",
     museumActed: true,
     date: "2026-11-18",
     voters: 45,
     wave: { label: "1", href: "https://6529.io/waves/abc" },
+    statement: null,
+    works: [],
     text: {
       title: "Proposal",
       markdown: "# Proposal\n\nAccept seven works by Casey Reas.",
@@ -246,5 +249,109 @@ describe("decisions index", () => {
       "/museum/network/decisions"
     );
     expect(screen.getByLabelText("Outcome")).toHaveValue("not-adopted");
+  });
+});
+
+describe("corrections and decisions nothing titles", () => {
+  const correction = (id: string, date: string, statement: string) =>
+    decision({
+      id,
+      href: `/museum/network/decisions/${id}`,
+      title: "Casey Reas gift",
+      type: "correction",
+      decidedBy: "museum",
+      outcome: "amended",
+      date,
+      voters: null,
+      wave: null,
+      text: null,
+      statement,
+    });
+  const extra = [
+    correction(
+      "c-1",
+      "2026-12-03T23:00:00Z",
+      "The field now carries the hash of the file's bytes."
+    ),
+    correction(
+      "c-2",
+      "2026-11-29T16:03:36Z",
+      "The deed is added to each work's title record."
+    ),
+    decision({
+      id: "1052156",
+      href: "/museum/network/decisions/1052156",
+      title: "1052156",
+      titled: false,
+      type: "governance",
+      decidedBy: "network",
+      date: "2026-06-05T05:25:15Z",
+      voters: 21,
+      acquisitions: [],
+      text: null,
+      statement:
+        "On 5 June 2026 the 6529 Network voted to bring Art Blocks collections within the Collection's scope. Each gift still goes through the Museum's usual checks.",
+    }),
+  ];
+
+  beforeEach(() => {
+    const all = [...decisions, ...extra];
+    jest.mocked(getCatalogue).mockResolvedValue({
+      status: "ready",
+      catalogue: {
+        ...catalogue(),
+        decisions: all,
+        decisionById: (id: string) =>
+          all.find((item) => item.id === id) ?? null,
+      } as unknown as Catalogue,
+    });
+  });
+
+  it("shows a correction's own text and its outcome", async () => {
+    render(await DecisionPage({ params: Promise.resolve({ id: "c-1" }) }));
+    expect(screen.getByText("Correction")).toBeInTheDocument();
+    expect(screen.getByText("Amended")).toBeInTheDocument();
+    expect(
+      screen.getByText(/the Museum corrected the records of/u).textContent
+    ).toBe(
+      "On 3 December 2026 the Museum corrected the records of seven works by Casey Reas."
+    );
+    expect(
+      screen.getByRole("heading", { level: 2, name: "The decision" })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("The field now carries the hash of the file's bytes.")
+    ).toBeInTheDocument();
+  });
+
+  it("names a decision nothing titles by its date, never its identifier", async () => {
+    render(await DecisionPage({ params: Promise.resolve({ id: "1052156" }) }));
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Decision of 5 June 2026" })
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/1052156/u)).toBeNull();
+  });
+
+  it("tells same-named decisions apart and says what an untitled one decided", async () => {
+    render(await DecisionsPage({ searchParams: Promise.resolve({}) }));
+    const list = screen.getByRole("list", { name: "6 decisions" });
+    const names = within(list)
+      .getAllByRole("listitem")
+      .map((row) => within(row).getByRole("link").textContent);
+    expect(names).toContain("Correction: Casey Reas gift, 3 December 2026");
+    expect(names).toContain("Correction: Casey Reas gift, 29 November 2026");
+    expect(names).toContain("Decision of 5 June 2026");
+    const untitled = within(list)
+      .getByRole("link", { name: "Decision of 5 June 2026" })
+      .closest("li") as HTMLElement;
+    expect(untitled).toHaveTextContent(
+      "On 5 June 2026 the 6529 Network voted to bring Art Blocks collections within the Collection's scope."
+    );
+    const amended = within(list)
+      .getByRole("link", {
+        name: "Correction: Casey Reas gift, 3 December 2026",
+      })
+      .closest("li") as HTMLElement;
+    expect(within(amended).getByText("Amended")).toBeInTheDocument();
   });
 });

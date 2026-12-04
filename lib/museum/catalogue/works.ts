@@ -1,6 +1,7 @@
 import {
   asRecord,
   bodyOf,
+  bodyText,
   cleanLabel,
   identifiersOf,
   museumExt,
@@ -384,7 +385,11 @@ function catalogueWork(context: CatalogueContext, record: Rec): CatalogueWork {
     rights:
       rights === null
         ? null
-        : { status: rights.status, licence: rights.licence },
+        : {
+            status: rights.status,
+            licence: rights.licence,
+            terms: bodyText(rights.record, "terms"),
+          },
     records: recordLinesFor(view, [record]),
     proof: proofOf(record),
     subject: record,

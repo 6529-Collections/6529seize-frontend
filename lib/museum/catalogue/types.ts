@@ -13,8 +13,11 @@ import type { OnchainMuseumView } from "@/lib/museum/onchain/presentation";
 /** Public status of a work or an acquisition, computed from its records. */
 export type CatalogueStatus = "inCollection" | "coming" | "proposed";
 
-/** Outcome of a decision, computed from its API-status observation. */
-export type DecisionOutcome = "adopted" | "notAdopted" | "open";
+/**
+ * Outcome of a decision, computed from its API-status observation, or from
+ * the record's own outcome word: `amended` for a correction that took effect.
+ */
+export type DecisionOutcome = "adopted" | "notAdopted" | "open" | "amended";
 
 /** How an acquisition came to the Museum. */
 export type AcquisitionPath =
@@ -86,12 +89,16 @@ export interface PathStep {
   /** The decision, sale, mint or transfer that establishes the step. */
   readonly evidence: CatalogueLink | null;
   readonly transactionHash: Hex | null;
+  /** The one work the step concerns (a work's selection or payment), when the record names it. */
+  readonly work: CatalogueLink | null;
+  /** The ether the step moved, in wei, as a decimal string; null when not recorded. */
+  readonly amountWei: string | null;
 }
 
 export interface Funding {
   /** Number of people who paid or voted to fund, when recorded. */
   readonly contributors: number | null;
-  /** Total raised, in wei, as a decimal string; null when not recorded. */
+  /** The Meme Card proceeds paid into the Museum Safe, in wei, as a decimal string; null when not recorded. */
   readonly totalWei: string | null;
   /** Price paid for the work(s), in wei, as a decimal string. */
   readonly priceWei: string | null;
@@ -157,6 +164,8 @@ export interface CatalogueWork {
   readonly rights: {
     readonly status: string | null;
     readonly licence: string | null;
+    /** The rights record's own terms, as it states them: who holds what, and why. */
+    readonly terms: string | null;
   } | null;
   /** Records shown under Record: provenance, custody, condition, rights. */
   readonly records: readonly CatalogueRecordLine[];
@@ -255,6 +264,12 @@ export interface CatalogueDecision {
   readonly id: string;
   readonly href: string;
   readonly title: string;
+  /**
+   * False when nothing gives the decision a title (no title of its own, no
+   * acquisition, policy or work it names): `title` is then its identifier,
+   * and pages name it by its date instead.
+   */
+  readonly titled: boolean;
   readonly type:
     | "giftAcceptance"
     | "purchase"
@@ -263,7 +278,8 @@ export interface CatalogueDecision {
     | "policyAdoption"
     | "grantAward"
     | "governance"
-    | "approval";
+    | "approval"
+    | "correction";
   /**
    * Who decided: the Network in a Wave vote (`GOV-<serial>`, TDH-weighted
    * voting, or a Wave observation), or the Museum itself (formal acceptance,
@@ -284,6 +300,10 @@ export interface CatalogueDecision {
   readonly voters: number | null;
   /** The Wave drop, when recorded. */
   readonly wave: CatalogueLink | null;
+  /** What was decided, in the decision record's own words (`body.text`). */
+  readonly statement: string | null;
+  /** The works a selection names, each to its page; empty for other decisions. */
+  readonly works: readonly CatalogueLink[];
   /** Proposal text as decided; its home is this page. */
   readonly text: CatalogueText | null;
   readonly acquisitions: readonly CatalogueLink[];
@@ -345,6 +365,11 @@ export interface CatalogueText {
 /** One line in a page's Record block: a provenance, custody or condition record. */
 export interface CatalogueRecordLine {
   readonly label: string;
+  /**
+   * What the record is, for its label: a rights statement, a payment, a
+   * transfer or mint, another event, or a report kept as a text.
+   */
+  readonly kind: "rights" | "payment" | "transfer" | "mint" | "event" | "other";
   readonly date: string | null;
   readonly proof: RecordProof;
   /**

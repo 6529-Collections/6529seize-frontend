@@ -27,12 +27,14 @@ const DECISION_TYPES: readonly DecisionTypeFilter[] = [
   "grantAward",
   "governance",
   "approval",
+  "correction",
 ];
 
 const DECISION_OUTCOMES: readonly DecisionOutcome[] = [
   "adopted",
   "notAdopted",
   "open",
+  "amended",
 ];
 
 export const TYPE_PARAM = "type";
@@ -142,26 +144,30 @@ export function filterDecisions(
 ): CatalogueDecision[] {
   return decisions.filter(
     (decision) =>
-      (filters.type === null || decisionFilterType(decision) === filters.type) &&
+      (filters.type === null ||
+        decisionFilterType(decision) === filters.type) &&
       (filters.outcome === null || decision.outcome === filters.outcome)
   );
 }
 
 /**
- * The works a decision concerns: those of the acquisitions it links, in the
- * order the acquisitions list them, each once.
+ * The works a decision concerns: a selection's own works, else those of the
+ * acquisitions it links, in the order the acquisitions list them, each once.
  */
 export function decisionWorks(
   catalogue: Pick<Catalogue, "acquisitions">,
-  decision: Pick<CatalogueDecision, "acquisitions">
+  decision: Pick<CatalogueDecision, "acquisitions"> &
+    Partial<Pick<CatalogueDecision, "works">>
 ): CatalogueWork[] {
   const hrefs = new Set(decision.acquisitions.map((link) => link.href));
+  const named = new Set((decision.works ?? []).map((link) => link.href));
   const seen = new Set<string>();
   const works: CatalogueWork[] = [];
   for (const acquisition of catalogue.acquisitions) {
     if (!hrefs.has(acquisition.href)) continue;
     for (const work of acquisition.works) {
       if (seen.has(work.id)) continue;
+      if (named.size > 0 && !named.has(work.href)) continue;
       seen.add(work.id);
       works.push(work);
     }

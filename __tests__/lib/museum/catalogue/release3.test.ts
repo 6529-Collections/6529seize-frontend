@@ -361,6 +361,47 @@ function scaffold(): Payload[] {
       },
       { about: [{ ref: ref("6529NM-W-0060"), role: "primary" }] }
     ),
+    // A correction of lot .001's records, as the beta.3 registry records one.
+    payload(
+      "PRV_DECISION",
+      "correction",
+      "6529NM.2026.001.FIELD-AMD-01",
+      {
+        decided_by: [{ agent: ref("6529NM-I-0001"), role: "registrar" }],
+        outcome: "amended",
+        text: { en: "The field now carries the hash of the file's bytes." },
+      },
+      {
+        about: [
+          { ref: ref("6529NM.2026.001"), role: "primary" },
+          { ref: ref("6529NM.2026.001.01"), role: "corrects" },
+        ],
+      }
+    ),
+    // A Wave decision that names nothing with a title (SCAFFOLD).
+    payload(
+      "PRV_DECISION",
+      "governance",
+      "6529NM-GOV-1400004",
+      {
+        decided_by: [
+          {
+            agent: "https://6529.io/waves/5f207393-5418-4a75-8738-e40edb44a94d",
+            role: "tdh_vote",
+          },
+        ],
+        outcome: "adopted",
+        text: { en: "The Network brought Autoglyphs within the scope." },
+      },
+      {
+        about: [
+          {
+            ref: "https://6529.io/waves/5f207393-5418-4a75-8738-e40edb44a94d?drop=scope",
+            role: "primary",
+          },
+        ],
+      }
+    ),
     // The accession of lot .001, shaped like the example's accession of .006.
     edited("6529NM-ACC-2026-006", (source) => ({
       ...source,
@@ -782,6 +823,46 @@ describe("release 3", () => {
     expect(acquisition("6529NM-CA-2026-097").status).toBeNull();
     expect(acquisition("6529NM-CA-2026-097").steps).toEqual([]);
     expect(decision("1400002").outcome).toBe("notAdopted");
+  });
+
+  it("reads a correction as the Museum's act, with its own text and outcome", () => {
+    expect(decision("6529nm-2026-001-field-amd-01")).toMatchObject({
+      type: "correction",
+      decidedBy: "museum",
+      outcome: "amended",
+      museumActed: true,
+      titled: true,
+      statement: "The field now carries the hash of the file's bytes.",
+    });
+    // A correction is no step on the acquisition's path.
+    expect(
+      acquisition("6529NM-CA-2026-001").steps.map((step) => step.step)
+    ).toEqual(["received", "accessioned", "title"]);
+  });
+
+  it("marks a decision that nothing titles, keeping its identifier out of the title", () => {
+    expect(decision("1400004")).toMatchObject({
+      type: "governance",
+      titled: false,
+      statement: "The Network brought Autoglyphs within the scope.",
+    });
+    expect(decision("1336667").titled).toBe(true);
+  });
+
+  it("names a selection, and its step, for the work it selected", () => {
+    const selected = decision("6529nm-ap-09-out-001");
+    expect(selected.title).toBe("A selected work");
+    expect(selected.works).toEqual([
+      { label: "A selected work", href: work("6529NM-W-0060").href },
+    ]);
+    const step = acquisition("6529NM-CA-2026-096").steps.find(
+      (item) => item.step === "authorized"
+    );
+    expect(step?.work).toEqual({
+      label: "A selected work",
+      href: work("6529NM-W-0060").href,
+    });
+    expect(decision("1336667").works).toEqual([]);
   });
 
   it("makes an open-call work Coming only through its own selection", () => {

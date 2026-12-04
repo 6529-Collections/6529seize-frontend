@@ -1,13 +1,18 @@
 import {
   acquisitionDescription,
   acquisitionJsonLd,
+  datedStep,
   formatEthFromWei,
+  groupedSteps,
   hasFunding,
   orderedSteps,
+  paymentsOf,
+  shortArtistList,
   sortNewestFirst,
   selectedWorksNote,
   sourceLabel,
   thumbnailWorks,
+  unpaidWorks,
   yearOf,
 } from "@/app/museum/network/acquisitions/_components/acquisitionData";
 import { DESCRIPTION_MAX } from "@/app/museum/network/artists/_components/artistData";
@@ -62,9 +67,114 @@ function work(
   } as unknown as CatalogueWork;
 }
 
-function step(name: PathStep["step"], date: string | null = null): PathStep {
-  return { step: name, date, evidence: null, transactionHash: null };
+function step(
+  name: PathStep["step"],
+  date: string | null = null,
+  overrides: Partial<PathStep> = {}
+): PathStep {
+  return {
+    step: name,
+    date,
+    evidence: null,
+    transactionHash: null,
+    work: null,
+    amountWei: null,
+    ...overrides,
+  };
 }
+
+const HALF_ETH = "500000000000000000";
+
+describe("the ledger of how the works came", () => {
+  const selected = (id: string) =>
+    step("authorized", "2026-07-09T12:00:00Z", {
+      evidence: {
+        label: "Keys and Gates",
+        href: `/museum/network/decisions/${id}`,
+      },
+      work: { label: `Work ${id}`, href: `/museum/network/works/${id}` },
+    });
+  const paid = (id: string, at: string) =>
+    step("paid", at, {
+      work: { label: `Work ${id}`, href: `/museum/network/works/${id}` },
+      amountWei: HALF_ETH,
+    });
+  const steps = [
+    step("voted", "2026-05-06T16:00:00Z"),
+    selected("a"),
+    selected("b"),
+    selected("c"),
+    paid("a", "2026-09-16T23:54:47Z"),
+    paid("b", "2026-09-16T23:59:23Z"),
+  ];
+
+  it("groups the steps of one kind on one day", () => {
+    const groups = groupedSteps(steps);
+    expect(groups.map((group) => [group.step, group.steps.length])).toEqual([
+      ["voted", 1],
+      ["authorized", 3],
+      ["paid", 2],
+    ]);
+    expect(
+      groupedSteps([
+        paid("a", "2026-09-16T10:00:00Z"),
+        paid("b", "2026-09-17T10:00:00Z"),
+      ])
+    ).toHaveLength(2);
+  });
+
+  it("counts the payments, their total and the amount of each", () => {
+    expect(paymentsOf(steps)).toEqual({
+      count: 2,
+      totalWei: "1000000000000000000",
+      eachWei: HALF_ETH,
+    });
+    expect(
+      paymentsOf([paid("a", null), step("paid", null, { amountWei: "1" })])
+        .eachWei
+    ).toBeNull();
+    expect(paymentsOf([])).toEqual({ count: 0, totalWei: null, eachWei: null });
+  });
+
+  it("names the selected works of an open call that no payment names", () => {
+    const works = ["a", "b", "c"].map((id) => work(id));
+    expect(
+      unpaidWorks(acquisition("Call", { path: "openCall", steps, works })).map(
+        (item) => item.id
+      )
+    ).toEqual(["c"]);
+    // No payment recorded at all, or not an open call: nothing to single out.
+    expect(
+      unpaidWorks(
+        acquisition("Call", {
+          path: "openCall",
+          steps: steps.slice(0, 4),
+          works,
+        })
+      )
+    ).toEqual([]);
+    expect(
+      unpaidWorks(acquisition("Gift", { path: "gift", steps, works }))
+    ).toEqual([]);
+  });
+
+  it("dates an acquisition by its accession, else its last step", () => {
+    expect(datedStep(steps)).toBe("paid");
+    expect(datedStep([...steps, step("accessioned", "2026-01-01")])).toBe(
+      "accessioned"
+    );
+    expect(datedStep([])).toBeNull();
+  });
+
+  it("shortens a long list of artists to its first names", () => {
+    expect(shortArtistList(locale, ["A", "B", "C", "D"])).toBe(
+      "A, B, C, and D"
+    );
+    expect(shortArtistList(locale, ["A", "B", "C", "D", "E", "F"])).toBe(
+      "A, B, C, and 3 more"
+    );
+  });
+});
 
 describe("sortNewestFirst", () => {
   it("puts the newest first, undated last, and breaks ties by accession number", () => {

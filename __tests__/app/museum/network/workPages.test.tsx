@@ -221,6 +221,35 @@ const pinataBook = {
   },
 } as unknown as CatalogueWork;
 
+/** An In Copyright gift whose rights record names the holder in its terms. */
+const bourdin = {
+  ...video,
+  id: "6529NM-W-0196",
+  href: "/museum/network/works/6529NM-W-0196",
+  title: "Ad Campaign, 1975",
+  date: "1975",
+  playable: null,
+  copyright: null,
+  token: {
+    caip19: "eip155:1/erc721:0xd0b67acc0e5918192b158c1647dad5782e6f4fb5/46",
+    href: "https://etherscan.io/nft/0xd0b67acc0e5918192b158c1647dad5782e6f4fb5/46",
+  },
+  rights: {
+    status: "in_copyright",
+    licence: "In Copyright",
+    terms: "Copyright stays with The Guy Bourdin Estate.",
+  },
+  records: [
+    {
+      label: "Rights statement",
+      kind: "rights",
+      date: "2026-11-29",
+      proof: proof("r"),
+      text: null,
+    },
+  ],
+} as unknown as CatalogueWork;
+
 const allWorks = [
   century31,
   keyWork,
@@ -283,7 +312,9 @@ const catalogue = {
   works: allWorks,
   artists: [reas],
   series: [century],
-  workById: (id: string) => allWorks.find((item) => item.id === id) ?? null,
+  // The Bourdin work has a page but stays out of the Collection's counts.
+  workById: (id: string) =>
+    [...allWorks, bourdin].find((item) => item.id === id) ?? null,
   standardsFor: () => null,
   artistBySlug: (slug: string) => (slug === "casey-reas" ? reas : null),
   organizationBySlug: () => null,
@@ -332,6 +363,29 @@ describe("Work page", () => {
     expect(html).not.toContain("Object number");
     expect(html).not.toContain("Live view");
     expect(html).not.toContain("Rights");
+    // No image and nothing running: the page says so in the image's place.
+    expect(html).toContain(
+      "The Museum has not published an image of this work."
+    );
+  });
+
+  it("names the rights holder and writes the token in words", async () => {
+    const html = renderToStaticMarkup(
+      await MuseumWorkPage({
+        params: Promise.resolve({ workId: "6529NM-W-0196" }),
+      })
+    );
+    // The title ends in its year, so the year is not repeated after it.
+    expect(html).toContain("Ad Campaign, 1975</h1></div>");
+    expect(html).toContain("In Copyright");
+    expect(html).toContain("Copyright stays with The Guy Bourdin Estate.");
+    expect(html).toContain("ERC-721 token 46, contract 0xd0b6…4fb5");
+    // The full ID only on request, inside a closed disclosure.
+    expect(html).toMatch(
+      /<details[^>]*><summary[^>]*>Full token ID<\/summary>/u
+    );
+    expect(html).toContain("Rights record, 29 November 2026");
+    expect(html).not.toContain(">Rights statement");
   });
 
   it("puts a work that is not in the Collection under its acquisition", async () => {
