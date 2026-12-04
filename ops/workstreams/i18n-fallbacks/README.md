@@ -36,6 +36,7 @@ fallback dictionaries.
 | [6529 Apps page](apps-page.md) | `AppsPage` and its download components resolve their `apps.*` copy, which exists only in `en-US`, with `DEFAULT_LOCALE` |
 | [6529 Desktop download pages](desktop-download-page.md) | `/desktop/*` and the download route's bodies resolve the `desktop-download` namespace, which exists only in `en-US`, with `DEFAULT_LOCALE` |
 | [Memes submission source address](memes-drop-source-address.md) | `drop.sourceAddress.*` exists only in `en-US`; other locales fall back to it |
+| [Moved-wave entry actions](moved-wave-entry-actions.md) | The entry page's write-check refusals, entry-edit refusal and the delete/withdrawal dialog, menu and toasts exist only in `en-US` and fall back to it |
 
 Remove a debt record only in the same change that completes its remediation and
 verifies the supported locale and accessible-name behavior described by the
