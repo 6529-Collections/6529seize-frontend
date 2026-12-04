@@ -23092,10 +23092,15 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
         const voters = waveView.getByRole("button", {
           name: "View voters and vote log for 1 voter",
         });
-        await expect(voters.locator("span").first()).toHaveCSS(
-          "color",
-          "rgba(206, 207, 212, 0.8)"
-        );
+        const voterLabel = voters.locator("span").first();
+        await expect(voterLabel).toHaveCSS("color", "rgba(206, 207, 212, 0.8)");
+        if (!testInfo.project.use.hasTouch) {
+          await voters.hover();
+          await expect(voterLabel).toHaveCSS("color", "rgb(206, 207, 212)");
+          await vote.hover();
+          await expect(vote).toHaveCSS("background-color", "rgb(29, 78, 216)");
+          await page.mouse.move(0, 0);
+        }
         // Both card templates must retain a real border after typography settles.
         const card = page
           .getByRole("list", { name: "Leaderboard drops" })

@@ -134,7 +134,7 @@ function DownloadContent({
   }
 
   if (!isInProgress || !showProgress) {
-    if (variant !== "default") {
+    if (variant === "text" || variant === "submission") {
       return (
         <button
           onClick={handleDownloadClick}

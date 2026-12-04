@@ -1,6 +1,7 @@
 "use client";
 
 import { ChevronDownIcon } from "@heroicons/react/24/outline";
+import clsx from "clsx";
 import MobileWrapperDialog from "@/components/mobile-wrapper-dialog/MobileWrapperDialog";
 import { trapTabFocus } from "@/components/utils/modal/focusTrap";
 import type { ApiDrop } from "@/generated/models/ApiDrop";
@@ -416,7 +417,10 @@ export default function ParticipationDropVoteDetailsTrigger({
           count: formattedVoterCount,
         })}
         onClick={toggleDetails}
-        className={`${triggerClassName}${emphasizeLabel ? "tw-group/vote-details" : ""}`}
+        className={clsx(
+          triggerClassName,
+          emphasizeLabel && "tw-group/vote-details"
+        )}
       >
         <span
           className={`${triggerTextClassName} ${emphasizeLabel ? EMPHASIZED_LABEL_CLASSES : labelTextColorClassName} ${
