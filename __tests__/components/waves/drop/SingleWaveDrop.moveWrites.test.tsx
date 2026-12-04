@@ -282,6 +282,67 @@ describe("the entry page after the switch-on", () => {
     });
   });
 
+  describe("the button's label and the dialog's action", () => {
+    it.each([
+      [
+        "checking",
+        { wave: undefined, isError: false },
+        "Delete Drop",
+        "Delete",
+        false,
+      ],
+      [
+        "unavailable",
+        { wave: undefined, isError: true },
+        "Delete Drop",
+        "Delete",
+        false,
+      ],
+      [
+        "known and moved",
+        { wave: { id: WAVE, stays_on_site: false }, isError: false },
+        "Withdraw Entry",
+        "Withdraw",
+        true,
+      ],
+    ])(
+      "agree while the check is %s",
+      async (_check, read, label, action, withdraws) => {
+        mockUseWaveById.mockReturnValue(read);
+        const user = userEvent.setup();
+        renderPage(entry());
+
+        await user.click(screen.getByRole("button", { name: label }));
+        await screen.findByRole("dialog", { name: label });
+        await user.click(screen.getByRole("button", { name: action }));
+
+        if (withdraws) {
+          await waitFor(() =>
+            expect(writeChainWithdrawal).toHaveBeenCalledWith(
+              expect.anything(),
+              WALLET,
+              { dropId: "0xe1" }
+            )
+          );
+        } else {
+          // The plain label never stands in front of a withdrawal: the
+          // writer the page gives refuses, and nothing else is sent.
+          await waitFor(() =>
+            expect(auth.setToast).toHaveBeenCalledWith(
+              expect.objectContaining({
+                type: "error",
+                title: "Couldn't delete this drop.",
+              })
+            )
+          );
+          expect(writeChainWithdrawal).not.toHaveBeenCalled();
+        }
+        expect(deleteDrop).not.toHaveBeenCalled();
+        expect(auth.requestAuth).not.toHaveBeenCalled();
+      }
+    );
+  });
+
   describe("when neither the wave object nor a decision says", () => {
     it("reads the wave first, and refuses a withdrawal until it answers", async () => {
       const user = userEvent.setup();

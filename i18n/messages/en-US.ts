@@ -864,7 +864,23 @@ const WAVE_DROP_ACTIONS_MESSAGES = objectMessages("waves.drop.actions", {
   showMore: "Show more",
   showLess: "Show less",
   deleteDrop: "Delete Drop",
+  deletePost: "Delete Post",
   withdrawEntry: "Withdraw Entry",
+  "delete.dropConfirm": "Are you sure you want to delete this drop?",
+  "delete.postConfirm": "Are you sure you want to delete this post?",
+  "delete.withdrawConfirm":
+    "Withdraw this entry from the decision? You can't undo this.",
+  "delete.delete": "Delete",
+  "delete.withdraw": "Withdraw",
+  "delete.areYouSure": "Are you sure?",
+  "delete.deleting": "Deleting...",
+  "delete.withdrawing": "Withdrawing...",
+  "delete.dropDeleted": "Drop deleted.",
+  "delete.postDeleted": "Post deleted.",
+  "delete.entryWithdrawn": "Entry withdrawn.",
+  "delete.dropFailed": "Couldn't delete this drop.",
+  "delete.postFailed": "Couldn't delete this post.",
+  "delete.withdrawFailed": "Couldn't withdraw this entry.",
 } as const);
 
 const WAVE_PROPOSAL_CARD_MESSAGES = objectMessages("waves.proposalCard", {

@@ -36,9 +36,48 @@ import {
   type EntryMarkedDrop,
 } from "@/helpers/waves/entry-drop.helpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t, type MessageKey } from "@/i18n/messages";
 import { ChainEntryPendingError } from "@/lib/chain-waves/entryWriters";
 import { isUserRejectedSigningError } from "@/helpers/wallet-error.helpers";
 import { useProfileActionSession } from "@/hooks/useProfileActionSession";
+
+interface DeleteCopy {
+  readonly title: MessageKey;
+  readonly description: MessageKey;
+  readonly action: MessageKey;
+  readonly done: MessageKey;
+  readonly failed: MessageKey;
+}
+
+/**
+ * The dialog's words for each kind of delete: a withdrawal on the 6529
+ * Network, or 6529.io's delete of a drop or of a post. Whole messages per
+ * kind, so no sentence is put together from fragments.
+ */
+const DELETE_COPY: Readonly<Record<"withdraw" | "drop" | "post", DeleteCopy>> =
+  {
+    withdraw: {
+      title: "waves.drop.actions.withdrawEntry",
+      description: "waves.drop.actions.delete.withdrawConfirm",
+      action: "waves.drop.actions.delete.withdraw",
+      done: "waves.drop.actions.delete.entryWithdrawn",
+      failed: "waves.drop.actions.delete.withdrawFailed",
+    },
+    drop: {
+      title: "waves.drop.actions.deleteDrop",
+      description: "waves.drop.actions.delete.dropConfirm",
+      action: "waves.drop.actions.delete.delete",
+      done: "waves.drop.actions.delete.dropDeleted",
+      failed: "waves.drop.actions.delete.dropFailed",
+    },
+    post: {
+      title: "waves.drop.actions.deletePost",
+      description: "waves.drop.actions.delete.postConfirm",
+      action: "waves.drop.actions.delete.delete",
+      done: "waves.drop.actions.delete.postDeleted",
+      failed: "waves.drop.actions.delete.postFailed",
+    },
+  };
 
 export default function DropsListItemDeleteDropModal({
   drop,
@@ -74,13 +113,14 @@ export default function DropsListItemDeleteDropModal({
   // The dialog speaks of a withdrawal only once that is where it goes.
   const withdrawCopy = chainWithdrawal !== null && writeCheck === "known";
 
-  // A chat-typed entry is a "Drop" only where its delete is a withdrawal;
+  // A chat-typed entry is a "drop" only where its delete is a withdrawal;
   // elsewhere the wording stays as it was.
-  const contentType =
+  const deletedKind =
     drop.drop_type === ApiDropType.Participatory ||
     (chainWithdrawal !== null && drop.drop_type === ApiDropType.Chat)
-      ? "Drop"
-      : "Post";
+      ? "drop"
+      : "post";
+  const copy = DELETE_COPY[withdrawCopy ? "withdraw" : deletedKind];
 
   const [mutating, setMutating] = useState(false);
   const deleteDropMutation = useMutation({
@@ -90,7 +130,7 @@ export default function DropsListItemDeleteDropModal({
         : await deleteDrop({ dropId: drop.id, waveId: drop.wave.id }),
     onSuccess: () => {
       setToast({
-        message: withdrawCopy ? "Entry withdrawn." : `${contentType} deleted.`,
+        message: t(locale, copy.done),
         type: "warning",
       });
       invalidateDrops();
@@ -120,9 +160,7 @@ export default function DropsListItemDeleteDropModal({
       // 6529.io's own wording for its delete.
       setToast({
         type: "error",
-        title: withdrawCopy
-          ? "Couldn't withdraw this entry."
-          : `Couldn't delete this ${contentType.toLowerCase()}.`,
+        title: t(locale, copy.failed),
         description:
           chainIdentityPointer(locale, error) ??
           chainWriteFailure(locale, error, "Please try again.", "withdrawal"),
@@ -212,14 +250,10 @@ export default function DropsListItemDeleteDropModal({
                   </span>
                   <div className="tw-min-w-0 tw-flex-1">
                     <DialogTitle className="tw-m-0 tw-text-lg tw-font-semibold tw-leading-6 tw-text-iron-50">
-                      {withdrawCopy
-                        ? "Withdraw Entry"
-                        : `Delete ${contentType}`}
+                      {t(locale, copy.title)}
                     </DialogTitle>
                     <Description className="tw-mb-0 tw-mt-1 tw-text-pretty tw-text-sm tw-leading-5 tw-text-iron-400">
-                      {withdrawCopy
-                        ? "Withdraw this entry from the decision? You can't undo this."
-                        : `Are you sure you want to delete this ${contentType.toLowerCase()}?`}
+                      {t(locale, copy.description)}
                     </Description>
                   </div>
                   <div className="tw-absolute tw-right-5 tw-top-5 sm:tw-right-6 sm:tw-top-6">
@@ -259,7 +293,7 @@ export default function DropsListItemDeleteDropModal({
                       hideChildrenWhenLoading
                       className="sm:tw-w-auto"
                     >
-                      {withdrawCopy ? "Withdraw" : "Delete"}
+                      {t(locale, copy.action)}
                     </Button>
                     <Button
                       data-autofocus

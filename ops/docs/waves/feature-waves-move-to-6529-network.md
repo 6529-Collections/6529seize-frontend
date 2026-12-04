@@ -246,7 +246,13 @@ same writes at the same instant.
 ## Localization
 
 The notice and the paused line are in en-US only. Other locales fall back to
-en-US until `wavesMove.*` is added to their dictionaries.
+en-US until `wavesMove.*` is added to their dictionaries. The same holds for
+the entry page's lines: the write-check refusals
+(`wavesMove.writeCheck.*`), the entry-edit refusal
+(`wavesMove.entryEditLocked`), and the delete and withdrawal dialog, mobile
+menu and toasts (`waves.drop.actions.deleteDrop`, `deletePost`,
+`withdrawEntry` and `waves.drop.actions.delete.*`). The fallback debt is
+recorded in `ops/workstreams/i18n-fallbacks/moved-wave-entry-actions.md`.
 
 ## Troubleshooting
 
