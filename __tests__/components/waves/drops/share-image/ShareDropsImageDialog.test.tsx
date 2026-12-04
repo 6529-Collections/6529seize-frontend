@@ -11,9 +11,10 @@ jest.mock("@/contexts/EmojiContext", () => ({
     loadEmojiData: () => Promise.resolve(),
   }),
 }));
+let mockIsCapacitor = false;
 jest.mock("@/hooks/useCapacitor", () => ({
   __esModule: true,
-  default: () => ({ isCapacitor: false }),
+  default: () => ({ isCapacitor: mockIsCapacitor }),
 }));
 jest.mock("@/hooks/useBodyScrollLock", () => ({
   __esModule: true,
@@ -81,6 +82,10 @@ function renderDialog(wave = PUBLIC_WAVE) {
 }
 
 describe("ShareDropsImageDialog", () => {
+  beforeEach(() => {
+    mockIsCapacitor = false;
+  });
+
   it("defaults to UTC times and names the zone in the image", () => {
     renderDialog();
 
@@ -154,5 +159,28 @@ describe("ShareDropsImageDialog", () => {
     expect(
       screen.getByText(/These posts are from a private conversation/)
     ).toBeInTheDocument();
+  });
+
+  it("keeps the image download label on the web", () => {
+    renderDialog();
+
+    expect(
+      screen.getByRole("button", { name: "Download image" })
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Save or share" })
+    ).not.toBeInTheDocument();
+  });
+
+  it("says Save or share in the phone apps, which open the share panel", () => {
+    mockIsCapacitor = true;
+    renderDialog();
+
+    expect(
+      screen.getByRole("button", { name: "Save or share" })
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Download image" })
+    ).not.toBeInTheDocument();
   });
 });

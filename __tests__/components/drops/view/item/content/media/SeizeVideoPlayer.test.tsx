@@ -363,6 +363,28 @@ describe("SeizeVideoPlayer", () => {
     expect(HTMLMediaElement.prototype.load).toHaveBeenCalled();
   });
 
+  it.each([
+    { native: false, name: "Download media" },
+    // The phone apps hand the video to the system share panel.
+    { native: true, name: "Save or share" },
+  ])(
+    "labels the download control for its platform (native=$native)",
+    ({ native, name }) => {
+      jest.spyOn(Capacitor, "isNativePlatform").mockReturnValue(native);
+      const observer = installIntersectionObserverMock();
+      render(
+        <SeizeVideoPlayer
+          src="https://example.com/video.mp4"
+          onDownload={jest.fn()}
+        />
+      );
+      observer.trigger(true);
+
+      const button = screen.getByRole("button", { name });
+      expect(button).toHaveAttribute("title", name);
+    }
+  );
+
   it("toggles mute state from the custom control", async () => {
     render(<SeizeVideoPlayer src="https://example.com/video.mp4" />);
 

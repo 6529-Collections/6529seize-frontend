@@ -6,6 +6,7 @@ import {
   useMobileAppActivity,
   useMobileBatterySavings,
 } from "@/hooks/useMobileAppActivity";
+import useCapacitor from "@/hooks/useCapacitor";
 
 import { PlayIcon } from "@heroicons/react/24/solid";
 import clsx from "clsx";
@@ -139,6 +140,7 @@ export default function SeizeVideoPlayer({
 }: SeizeVideoPlayerProps) {
   const isAppActive = useMobileAppActivity();
   const isMobileEnvironment = useMobileBatterySavings();
+  const { isCapacitor } = useCapacitor();
   const [openedSource, setOpenedSource] = useState<string | undefined>();
   const wrapperRef = useRef<HTMLDivElement>(null);
   const internalVideoRef = useRef<HTMLVideoElement | null>(null);
@@ -582,7 +584,11 @@ export default function SeizeVideoPlayer({
   const labels = useMemo<SeizeVideoLabels>(
     () => ({
       captions: t(locale, "media.video.captions"),
-      download: t(locale, "media.video.download"),
+      // The phone apps hand the video to the system share panel.
+      download: t(
+        locale,
+        isCapacitor ? "media.saveOrShare" : "media.video.download"
+      ),
       downloading: t(locale, "media.video.downloading"),
       exitFullscreen: t(locale, "media.video.exitFullscreen"),
       fullscreen: t(locale, "media.video.fullscreen"),
@@ -595,7 +601,7 @@ export default function SeizeVideoPlayer({
       unmute: t(locale, "media.video.unmute"),
       unsupported: t(locale, "media.video.unsupported"),
     }),
-    [locale]
+    [isCapacitor, locale]
   );
   const resolvedCaptionsLabel = captionsLabel ?? labels.captions;
 

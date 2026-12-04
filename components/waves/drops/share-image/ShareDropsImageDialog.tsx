@@ -513,7 +513,8 @@ export default function ShareDropsImageDialog({
           className={`${BUTTON_BASE} tw-border tw-border-solid tw-border-iron-700 tw-bg-iron-800 tw-text-iron-50 desktop-hover:hover:tw-bg-iron-700`}
         >
           <ArrowDownTrayIcon aria-hidden="true" className="tw-size-4" />
-          {t(locale, "shareImage.download")}
+          {/* The phone apps hand the image to the system share panel. */}
+          {t(locale, isCapacitor ? "media.saveOrShare" : "shareImage.download")}
         </button>
         {showShare && (
           <button

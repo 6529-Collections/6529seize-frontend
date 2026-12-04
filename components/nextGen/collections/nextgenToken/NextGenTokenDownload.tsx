@@ -4,7 +4,10 @@ import { faDownload, faExternalLink } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { useEffect, useState } from "react";
 import { Tooltip } from "react-tooltip";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import useCapacitor from "@/hooks/useCapacitor";
 import useDownloader from "@/hooks/useDownloader";
+import { t } from "@/i18n/messages";
 import type { NextGenToken } from "@/entities/INextgen";
 import { numberWithCommas } from "@/helpers/Helpers";
 import { openUrlInNewTab } from "@/helpers/open-url.helpers";
@@ -187,6 +190,8 @@ function NextGenTokenDownloadButton(
   }>
 ) {
   const downloader = useDownloader();
+  const { isCapacitor } = useCapacitor();
+  const locale = useBrowserLocale();
 
   if (downloader.isInProgress) {
     return <Spinner />;
@@ -196,7 +201,12 @@ function NextGenTokenDownloadButton(
     <>
       <button
         type="button"
-        aria-label={`Download ${props.quality} image`}
+        aria-label={
+          // The phone apps hand the image to the system share panel.
+          isCapacitor
+            ? t(locale, "media.saveOrShareNamed", { name: props.quality })
+            : `Download ${props.quality} image`
+        }
         data-tooltip-id={`download-${props.token.id}-${props.quality}`}
         onClick={() => {
           downloader.download(
@@ -220,7 +230,7 @@ function NextGenTokenDownloadButton(
         delayShow={100}
         className="!tw-bg-iron-900 !tw-px-2 !tw-py-1 !tw-text-white"
       >
-        Download
+        {isCapacitor ? t(locale, "media.saveOrShare") : "Download"}
       </Tooltip>
     </>
   );

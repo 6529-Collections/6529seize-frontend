@@ -112,8 +112,9 @@ HD highlights when the original is selected. Choose
   Once processing completes, a delayed update does not return that image to
   the processing placeholder.
 - `Open in browser` / `Open in new tab` and `Download media` deliberately access
-  the original. In the native app, downloads go directly to a temporary native
-  file and the share sheet, without loading the file into the image viewer.
+  the original. In the native app, the download control is labelled
+  `Save or share`: it goes directly to a temporary native file and the share
+  sheet, without loading the file into the image viewer.
 - `Open in browser` / `Open in new tab` appears only for `https:` media (and
   IPFS/Arweave media through the 6529 media resolver). The new tab opens
   without a link back to the page or a referrer.

@@ -4,8 +4,9 @@ import { useAuth } from "@/components/auth/Auth";
 import Button from "@/components/utils/button/Button";
 import { apiUrl } from "@/services/api/api-endpoints";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import useCapacitor from "@/hooks/useCapacitor";
 import useDownloader from "@/hooks/useDownloader";
-import { t } from "@/i18n/messages";
+import { t, type MessageKey } from "@/i18n/messages";
 import { getAuthJwt, getStagingAuth } from "@/services/auth/auth.utils";
 import { sanitizeErrorForUser } from "@/utils/error-sanitizer";
 import { ArrowDownTrayIcon } from "@heroicons/react/24/outline";
@@ -20,12 +21,23 @@ const getSafeCsvFilenameId = (dropId: string): string => {
   return safeId || "drop";
 };
 
+const getVisibleLabelKey = (
+  isInProgress: boolean,
+  isCapacitor: boolean
+): MessageKey => {
+  if (isInProgress) {
+    return "waves.voteInsights.downloading";
+  }
+  return isCapacitor ? "media.saveOrShare" : "waves.voteInsights.downloadAll";
+};
+
 export function SingleWaveDropVotersDownload({
   dropId,
 }: {
   readonly dropId: string;
 }) {
   const locale = useBrowserLocale();
+  const { isCapacitor } = useCapacitor();
   const { setToast } = useAuth();
   const { download, error: downloadError, isInProgress } = useDownloader();
   const downloadUrl = apiUrl(
@@ -81,16 +93,16 @@ export function SingleWaveDropVotersDownload({
       loading={isInProgress}
       variant="tertiary"
       size={null}
-      aria-label={t(locale, "waves.voteInsights.downloadAllVoters")}
+      aria-label={
+        // The phone apps hand the file to the system share panel.
+        isCapacitor
+          ? t(locale, "media.saveOrShare")
+          : t(locale, "waves.voteInsights.downloadAllVoters")
+      }
       className="tw-relative tw-z-10 tw-h-8 tw-w-8 tw-p-0 tw-text-xs !tw-font-medium sm:tw-w-auto sm:tw-px-2.5"
     >
       <span className="tw-hidden sm:tw-inline">
-        {t(
-          locale,
-          isInProgress
-            ? "waves.voteInsights.downloading"
-            : "waves.voteInsights.downloadAll"
-        )}
+        {t(locale, getVisibleLabelKey(isInProgress, isCapacitor))}
       </span>
       {!isInProgress && (
         <ArrowDownTrayIcon className="tw-size-4 sm:tw-hidden" />

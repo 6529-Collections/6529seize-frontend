@@ -1,7 +1,10 @@
 "use client";
 
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import useCapacitor from "@/hooks/useCapacitor";
 import useDownloader from "@/hooks/useDownloader";
+import { t } from "@/i18n/messages";
 import {
   faDownload,
   faXmarkCircle,
@@ -201,9 +204,19 @@ function DownloadContent({
 
 export default function Download(props: Readonly<Props>) {
   const { percentage, download, cancel, isInProgress } = useDownloader();
+  const { isCapacitor } = useCapacitor();
+  const locale = useBrowserLocale();
   const showProgress = props.showProgress ?? true;
   const variant = props.variant ?? "default";
-  const labels = getDownloadLabels(props.labels);
+  const webLabels = getDownloadLabels(props.labels);
+  // The phone apps hand the file to the system share panel.
+  const labels: DownloadLabels = isCapacitor
+    ? {
+        ...webLabels,
+        download: t(locale, "media.saveOrShare"),
+        downloadFile: t(locale, "media.saveOrShare"),
+      }
+    : webLabels;
   const normalizedPercentage = Number.isFinite(percentage)
     ? Math.min(Math.max(percentage, 0), 100)
     : null;

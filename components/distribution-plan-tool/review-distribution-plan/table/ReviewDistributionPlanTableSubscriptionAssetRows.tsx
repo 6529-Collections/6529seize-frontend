@@ -4,6 +4,7 @@ import Button from "@/components/utils/button/Button";
 import DropActionTooltip from "@/components/waves/drops/DropActionTooltip";
 import type { DistributionOverview } from "@/generated/models/DistributionOverview";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import useCapacitor from "@/hooks/useCapacitor";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/emma";
 import { faDownload, faUpload } from "@fortawesome/free-solid-svg-icons";
@@ -134,6 +135,7 @@ export function AirdropAssetRow({
     | "onUpload"
   >) {
   const locale = useBrowserLocale();
+  const { isCapacitor } = useCapacitor();
   const isArtist = phase === "artist";
   const label = t(
     locale,
@@ -147,9 +149,10 @@ export function AirdropAssetRow({
     (isArtist
       ? overview?.artist_airdrops_count
       : overview?.team_airdrops_count) ?? 0;
-  const downloadLabel = t(locale, "emma.review.downloadAsset", {
-    asset: label,
-  });
+  // The phone apps hand the file to the system share panel.
+  const downloadLabel = isCapacitor
+    ? t(locale, "media.saveOrShareNamed", { name: label })
+    : t(locale, "emma.review.downloadAsset", { asset: label });
 
   return (
     <AssetRow
@@ -159,7 +162,10 @@ export function AirdropAssetRow({
       loadingCount={loadingCount}
       download={
         <DropActionTooltip
-          content={t(locale, "emma.review.downloadCsv")}
+          content={t(
+            locale,
+            isCapacitor ? "media.saveOrShare" : "emma.review.downloadCsv"
+          )}
           disabled={loadingCount || count === 0}
         >
           <Button

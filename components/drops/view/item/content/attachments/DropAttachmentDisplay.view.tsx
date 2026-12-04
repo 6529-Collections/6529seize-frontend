@@ -679,6 +679,7 @@ export function AttachmentMoreMenu({
   hideDetailsLabel,
   copiedLink,
   isDownloading,
+  downloadLabel = "Download",
   buttonRef,
   onToggle,
   onToggleDetails,
@@ -692,6 +693,7 @@ export function AttachmentMoreMenu({
   readonly hideDetailsLabel: string;
   readonly copiedLink: boolean;
   readonly isDownloading: boolean;
+  readonly downloadLabel?: string | undefined;
   readonly buttonRef: RefObject<HTMLButtonElement | null>;
   readonly onToggle: () => void;
   readonly onToggleDetails: () => void;
@@ -768,7 +770,7 @@ export function AttachmentMoreMenu({
                 aria-hidden="true"
               />
               <span className="tw-text-sm tw-font-medium">
-                {isDownloading ? "Downloading" : "Download"}
+                {isDownloading ? "Downloading" : downloadLabel}
               </span>
             </button>
           </div>

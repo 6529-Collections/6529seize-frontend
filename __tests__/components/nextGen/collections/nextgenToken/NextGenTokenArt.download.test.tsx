@@ -13,6 +13,12 @@ jest.mock("@capacitor/core", () => ({
   Capacitor: { isNativePlatform: () => true },
 }));
 
+// The phone apps name the control after the share panel it opens.
+jest.mock("@/hooks/useCapacitor", () => ({
+  __esModule: true,
+  default: () => ({ isCapacitor: true }),
+}));
+
 jest.mock("capacitor-secure-storage-plugin", () => ({
   SecureStoragePlugin: {
     get: jest.fn(),
@@ -59,11 +65,9 @@ const imageResponse = (blob: Blob): Response =>
   ({ ok: true, blob: async () => blob }) as Response;
 
 async function selectDownload() {
-  await userEvent.click(
-    screen.getByRole("button", { name: "Download token image" })
-  );
+  await userEvent.click(screen.getByRole("button", { name: "Save or share" }));
   const menu = screen.getByRole("list", {
-    name: "Download token image options",
+    name: "Save or share",
   });
   const option = await within(menu).findByRole("button", { name: /^2K/ });
   await waitFor(() => expect(option).toBeEnabled());
@@ -100,11 +104,11 @@ describe("NextGen native image downloads", () => {
     await selectDownload();
 
     expect(
-      screen.queryByRole("list", { name: "Download token image options" })
+      screen.queryByRole("list", { name: "Save or share" })
     ).not.toBeInTheDocument();
     expect(downloadSignal?.aborted).toBe(false);
     expect(
-      screen.getByRole("button", { name: "Download token image" })
+      screen.getByRole("button", { name: "Save or share" })
     ).toBeDisabled();
     expect(shareFetchedBlobInNativeApp).not.toHaveBeenCalled();
 
@@ -114,9 +118,7 @@ describe("NextGen native image downloads", () => {
     await waitFor(() =>
       expect(shareFetchedBlobInNativeApp).toHaveBeenCalledWith(blob, "7_2K.png")
     );
-    expect(
-      screen.getByRole("button", { name: "Download token image" })
-    ).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Save or share" })).toBeEnabled();
     expect(downloadSignal?.aborted).toBe(false);
   });
 
@@ -166,7 +168,7 @@ describe("NextGen native image downloads", () => {
     expect(shareFetchedBlobInNativeApp).toHaveBeenCalledTimes(1);
     await waitFor(() =>
       expect(
-        screen.getByRole("button", { name: "Download token image" })
+        screen.getByRole("button", { name: "Save or share" })
       ).toBeEnabled()
     );
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();

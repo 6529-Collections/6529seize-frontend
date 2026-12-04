@@ -1,6 +1,9 @@
 "use client";
 
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import useCapacitor from "@/hooks/useCapacitor";
 import { useFullScreenSupported } from "@/hooks/useFullScreenSupported";
+import { t } from "@/i18n/messages";
 import {
   ArrowDownTrayIcon,
   ArrowTopRightOnSquareIcon,
@@ -57,10 +60,16 @@ function ToolbarButton({
   );
 }
 
-function getMediaActionLabels(labels?: MediaActionLabels) {
+function useMediaActionLabels(labels?: MediaActionLabels) {
+  const { isCapacitor } = useCapacitor();
+  const locale = useBrowserLocale();
   return {
     close: labels?.close ?? DEFAULT_MEDIA_ACTION_LABELS.close,
-    download: labels?.download ?? DEFAULT_MEDIA_ACTION_LABELS.download,
+    // Every media download in the phone apps opens the system share panel
+    // (see downloadMediaUrl), so the control says what it does there.
+    download: isCapacitor
+      ? t(locale, "media.saveOrShare")
+      : (labels?.download ?? DEFAULT_MEDIA_ACTION_LABELS.download),
     downloading: labels?.downloading ?? DEFAULT_MEDIA_ACTION_LABELS.downloading,
     fullscreen: labels?.fullscreen ?? DEFAULT_MEDIA_ACTION_LABELS.fullscreen,
   };
@@ -101,7 +110,7 @@ export function InlineMediaActions({
   readonly style?: React.CSSProperties | undefined;
   readonly children?: React.ReactNode;
 }) {
-  const actionLabels = getMediaActionLabels(labels);
+  const actionLabels = useMediaActionLabels(labels);
   const supportsFullScreen = useFullScreenSupported();
   const canFullscreen =
     (variant === "image" || variant === "html") &&
@@ -175,7 +184,7 @@ export function ExpandedMediaToolbar({
   readonly labels?: MediaActionLabels | undefined;
   readonly children?: React.ReactNode;
 }) {
-  const actionLabels = getMediaActionLabels(labels);
+  const actionLabels = useMediaActionLabels(labels);
   const supportsFullScreen = useFullScreenSupported();
   const canFullscreen =
     Boolean(onFullscreen) &&
