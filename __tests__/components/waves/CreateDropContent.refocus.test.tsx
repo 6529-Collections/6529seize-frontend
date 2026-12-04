@@ -764,7 +764,7 @@ describe("CreateDropContent submission focus", () => {
     partId: 1,
   } as unknown as ActiveDropState;
 
-  it("keeps the draft and its reply when the user won't sign in again before sending", async () => {
+  it("keeps the draft and its reply when the user won't turn on signed posts before sending", async () => {
     mockReadyToSend.mockResolvedValueOnce(false);
     const onCancelReplyQuote = jest.fn();
     const { submitDrop } = renderSubject({

@@ -369,8 +369,8 @@ const abortError = (): SignedWriteCancelledError =>
 
 /**
  * For a write its wave needs signed, with no grant that can sign it: asks
- * the user to sign in again on this device (setup-path.ts). Resolves once a
- * grant is set up; throws when the user chooses not now.
+ * the user to turn on signed posts on this device (setup-path.ts). Resolves
+ * once a grant is set up; throws when the user chooses not now.
  */
 export async function askToSetUp(write: {
   readonly kind: DeviceEventKind;
@@ -385,7 +385,7 @@ export async function askToSetUp(write: {
  * Asks the user how to continue after a signing failure. Resolves true to
  * try signing again and false to send unsigned; throws when cancelled. A
  * write its wave needs signed is never offered unsigned, and a grant that
- * can no longer sign it asks to sign in again.
+ * can no longer sign it asks to turn on signed posts again.
  */
 async function askToContinue(
   write: DeviceSignedWrite,
@@ -448,8 +448,8 @@ const isProxyNow = (): boolean => {
 
 /**
  * Sends the write unsigned. When 6529.io answers that its wave needs this
- * device's signature, the user is asked to sign in again on this device and
- * the write is signed next.
+ * device's signature, the user is asked to turn on signed posts on this
+ * device and the write is signed next.
  */
 async function sendUnsigned<T>(
   write: DeviceSignedWrite,

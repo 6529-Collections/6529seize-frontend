@@ -124,8 +124,8 @@ export function requestSigningDecision(
 }
 
 /**
- * Answers every waiting "sign in again" prompt at once: one sign-in sets up
- * the grant that all of their writes then sign with.
+ * Answers every waiting "turn on signed posts" prompt at once: one wallet
+ * signature sets up the grant that all of their writes then sign with.
  */
 export function resolveSetupRequests(decision: SigningDecision): void {
   settleSigningDecisions(

@@ -74,7 +74,7 @@ describe("SigningSetupPrompt", () => {
     unregister();
   });
 
-  it("asks to sign in again and signs every waiting write once signed in", async () => {
+  it("asks to turn on signed posts and signs every waiting write once it is on", async () => {
     const user = userEvent.setup();
     const post = ask({
       action: "post",
@@ -89,15 +89,15 @@ describe("SigningSetupPrompt", () => {
     renderPrompt();
 
     const prompt = screen.getByRole("alertdialog", {
-      name: "Sign in again on this device",
+      name: "Turn on signed posts on this device",
     });
     expect(prompt).toHaveTextContent(
-      "Posts in this wave are signed by your device. Sign in again once with your wallet to set it up. Nothing has been sent yet."
+      "Posts in this wave are signed by your device. Your wallet signs once to turn this on. Nothing has been sent yet."
     );
     expect(
       screen.queryByRole("button", { name: "Send unsigned" })
     ).not.toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Sign in again" }));
+    await user.click(screen.getByRole("button", { name: "Turn on" }));
     expect(mockEnable).toHaveBeenCalledWith("signing-setup");
 
     act(() => mockOnEnabled?.());
@@ -154,7 +154,7 @@ describe("SigningSetupPrompt", () => {
     await expect(decision).resolves.toBe("cancel");
     expect(mockSetToast).toHaveBeenCalledWith({
       type: "info",
-      message: "To post in this wave, sign in again once on this device.",
+      message: "To post in this wave, turn on signed posts on this device.",
     });
   });
 
@@ -169,18 +169,18 @@ describe("SigningSetupPrompt", () => {
     expect(mockSetToast).toHaveBeenCalledWith({
       type: "info",
       message:
-        "To edit, delete or react in this wave, sign in again once on this device.",
+        "To edit, delete or react in this wave, turn on signed posts on this device.",
     });
   });
 
-  it("offers only Not now when this session can't sign in again", () => {
+  it("offers only Not now when this session can't turn on signed posts", () => {
     mockFlow.canEnable = false;
     void ask({ action: "post", reason: "setup-required" });
     renderPrompt();
 
     expect(screen.getByRole("button", { name: "Not now" })).toBeVisible();
     expect(
-      screen.queryByRole("button", { name: "Sign in again" })
+      screen.queryByRole("button", { name: "Turn on" })
     ).not.toBeInTheDocument();
     act(() => {
       screen.getByRole("button", { name: "Not now" }).click();
@@ -198,7 +198,7 @@ describe("SigningSetupPrompt", () => {
       })
     ).toHaveTextContent("Update it to post in this wave.");
     expect(
-      screen.queryByRole("button", { name: "Sign in again" })
+      screen.queryByRole("button", { name: "Turn on" })
     ).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "OK" }));
 

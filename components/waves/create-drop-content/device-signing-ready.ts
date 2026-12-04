@@ -4,9 +4,9 @@ import { prepareDeviceSignedWrite } from "@/lib/device-signing/prepare-signed-wr
 
 /**
  * Before the composer clears a chat post: where this device must sign it and
- * can't yet, asks the user to sign in again here. False when they choose not
- * now, so the composer keeps the draft and its reply. Entries go through
- * other paths and are not asked.
+ * can't yet, asks the user to turn on signed posts here. False when they
+ * choose not now, so the composer keeps the draft and its reply. Entries go
+ * through other paths and are not asked.
  */
 export const isReadyToSendSigned = (
   dropType: ApiDropType | undefined,

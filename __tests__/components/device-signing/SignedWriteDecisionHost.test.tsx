@@ -20,8 +20,9 @@ jest.mock("@/hooks/device-signing/useDeviceSigningPrewarm", () => ({
   useDeviceSigningPrewarm: () => mockPrewarm(),
 }));
 
-// The "sign in again" prompt has its own tests (SigningSetupPrompt.test.tsx).
-// Here it can fail to load, as its chunk can after a deploy.
+// The "turn on signed posts" prompt has its own tests
+// (SigningSetupPrompt.test.tsx). Here it can fail to load, as its chunk can
+// after a deploy.
 let mockPromptFails = false;
 jest.mock("@/components/device-signing/SigningSetupPrompt", () => ({
   __esModule: true,

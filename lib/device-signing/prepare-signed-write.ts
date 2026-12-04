@@ -32,9 +32,9 @@ async function hasNoGrantFor(
 /**
  * For a composer, before it clears a post: where the wave needs this
  * device's signature and this browser has nothing to sign it with, asks the
- * user to sign in again here. Resolves false when the user chooses not now
- * (the composer keeps the draft and its reply), true otherwise. Anything
- * else goes on to the send, which asks for itself.
+ * user to turn on signed posts here. Resolves false when the user chooses
+ * not now (the composer keeps the draft and its reply), true otherwise.
+ * Anything else goes on to the send, which asks for itself.
  */
 export async function prepareDeviceSignedWrite(write: {
   readonly kind: DeviceEventKind;

@@ -105,7 +105,7 @@ const grant = (expiresAt: number): ApiDeviceGrant =>
     last_used_at: null,
   }) as ApiDeviceGrant;
 
-const SIGN_IN_AGAIN = "Sign in again once on this device to post here";
+const TURN_ON_LINE = "Turn on signed posts on this device to post here";
 const BROWSER_LINE =
   "Your browser can't sign posts yet. Update it to post in this wave.";
 
@@ -118,14 +118,14 @@ describe("SignedMessagesNotice in a wave that needs this device's signature", ()
     mockLocal = { loaded: true, grant: null, publicKeys: [OWN_KEY] };
   });
 
-  it("asks to sign in again while the composer holds a draft, with no dismiss", () => {
+  it("asks to turn on signed posts while the composer holds a draft, with no dismiss", () => {
     const setup = jest.fn();
     window.addEventListener("6529:device-setup", setup, { once: true });
     render(<SignedMessagesNotice composerEmpty={false} signingRequired />);
 
-    expect(screen.getByRole("region", { name: SIGN_IN_AGAIN })).toBeVisible();
+    expect(screen.getByRole("region", { name: TURN_ON_LINE })).toBeVisible();
     expect(screen.queryByRole("button", { name: "Dismiss" })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Sign in again" }));
+    fireEvent.click(screen.getByRole("button", { name: "Turn on" }));
     expect(setup).toHaveBeenCalledWith(
       expect.objectContaining({ detail: "posts" })
     );
@@ -137,7 +137,7 @@ describe("SignedMessagesNotice in a wave that needs this device's signature", ()
     expect(screen.queryByTestId("signed-messages-notice")).toBeNull();
 
     rerender(<SignedMessagesNotice composerEmpty signingRequired />);
-    expect(screen.getByRole("region", { name: SIGN_IN_AGAIN })).toBeVisible();
+    expect(screen.getByRole("region", { name: TURN_ON_LINE })).toBeVisible();
   });
 
   it("asks the same for a grant that has ended", () => {
@@ -148,7 +148,7 @@ describe("SignedMessagesNotice in a wave that needs this device's signature", ()
     };
     render(<SignedMessagesNotice composerEmpty={false} signingRequired />);
 
-    expect(screen.getByRole("region", { name: SIGN_IN_AGAIN })).toBeVisible();
+    expect(screen.getByRole("region", { name: TURN_ON_LINE })).toBeVisible();
   });
 
   it("hides once this browser holds a grant that can sign", () => {
@@ -160,7 +160,7 @@ describe("SignedMessagesNotice in a wave that needs this device's signature", ()
     render(<SignedMessagesNotice composerEmpty signingRequired />);
 
     expect(screen.queryByTestId("signed-messages-notice")).toBeNull();
-    expect(screen.queryByText(SIGN_IN_AGAIN)).toBeNull();
+    expect(screen.queryByText(TURN_ON_LINE)).toBeNull();
   });
 
   it("says a browser without Ed25519 can't sign posts yet", async () => {
@@ -169,7 +169,7 @@ describe("SignedMessagesNotice in a wave that needs this device's signature", ()
     render(<SignedMessagesNotice composerEmpty signingRequired />);
 
     expect(await screen.findByText(BROWSER_LINE)).toBeVisible();
-    expect(screen.queryByText(SIGN_IN_AGAIN)).toBeNull();
+    expect(screen.queryByText(TURN_ON_LINE)).toBeNull();
   });
 
   it("keeps the browser line out of waves that take unsigned posts, and out of proxy sessions", async () => {

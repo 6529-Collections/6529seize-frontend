@@ -85,8 +85,8 @@ const isEd25519SupportedQuietly = async (): Promise<boolean> => {
 };
 
 /**
- * Asks the user to sign in again on this device for a write its wave needs
- * signed. Resolves once a grant is set up, so the write is signed next;
+ * Asks the user to turn on signed posts on this device for a write its wave
+ * needs signed. Resolves once a grant is set up, so the write is signed next;
  * throws when the user chooses not now, or this browser can't sign at all.
  * Nothing is sent meanwhile.
  */

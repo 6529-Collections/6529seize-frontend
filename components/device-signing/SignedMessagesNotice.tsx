@@ -113,7 +113,8 @@ interface SignedMessagesNoticeProps {
   readonly hideRenewal?: boolean;
   /**
    * The wave needs this device's signature (it moved): with no grant that
-   * can sign, one line asks to sign in again, always and with no dismiss.
+   * can sign, one line asks to turn on signed posts, always and with no
+   * dismiss.
    */
   readonly signingRequired?: boolean | undefined;
 }

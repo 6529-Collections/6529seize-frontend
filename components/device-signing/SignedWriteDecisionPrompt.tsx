@@ -24,8 +24,8 @@ import { useAndroidBackLayer } from "@/hooks/useAndroidBackLayer";
 import dynamic from "next/dynamic";
 import { SIGNING_REQUIRED_COPY } from "./signingRequiredCopy";
 
-// Loaded only when a write needs the user to sign in again: it brings the
-// wallet connection flow, which the other prompts don't need.
+// Loaded only when a write needs the user to turn on signed posts: it brings
+// the wallet connection flow, which the other prompts don't need.
 const SigningSetupPrompt = dynamic(() => import("./SigningSetupPrompt"), {
   ssr: false,
 });
@@ -285,10 +285,10 @@ function SigningDecisionPrompt({ locale, request }: PromptProps) {
 }
 
 /**
- * The prompt for the write at the head of the queue: "Sign in again on this
- * device" where the wave needs this device's signature and nothing can sign
- * it yet, otherwise "Couldn't sign this …". SignedWriteDecisionHost loads it
- * when a write first needs one, and catches a failure to load either.
+ * The prompt for the write at the head of the queue: "Turn on signed posts on
+ * this device" where the wave needs this device's signature and nothing can
+ * sign it yet, otherwise "Couldn't sign this …". SignedWriteDecisionHost loads
+ * it when a write first needs one, and catches a failure to load either.
  */
 export default function SignedWriteDecisionPrompt({
   locale,

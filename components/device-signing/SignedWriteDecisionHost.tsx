@@ -100,7 +100,7 @@ class PromptLoadBoundary extends Component<
 }
 
 /**
- * Shows the "Couldn't sign this …" and "Sign in again on this device"
+ * Shows the "Couldn't sign this …" and "Turn on signed posts on this device"
  * prompts for writes waiting on a signing decision, one at a time, and warms
  * the device key while the app is open. Mounted once, inside Auth, while
  * signed messages are on.

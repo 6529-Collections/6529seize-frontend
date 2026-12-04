@@ -33,10 +33,10 @@ const getCopy = (
     : { title: COPY.unsupportedTitle, body: COPY.unsupportedBody };
 
 /**
- * "Sign in again on this device", for a write its wave needs signed. It runs
- * the same flow as the composer notice, which connects or reconnects the
- * wallet and switches network when needed; once signed in, every write
- * waiting on this prompt is signed. The prompt steps aside while a wallet
+ * "Turn on signed posts on this device", for a write its wave needs signed.
+ * It runs the same flow as the composer notice, which connects or reconnects
+ * the wallet and switches network when needed; once the wallet has signed,
+ * every write waiting on this prompt is signed. The prompt steps aside while a wallet
  * dialog on this device is open, and stays while a phone wallet is asked.
  * "Not now", Escape or the backdrop leave the write unsent and say plainly
  * what posting here takes. A browser without Ed25519 is told so and can
