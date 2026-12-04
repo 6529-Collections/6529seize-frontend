@@ -76,6 +76,8 @@ describe("buildOnchainMuseum with profile records", () => {
     const museum = await build();
     expect(museum.counts.verified).toBe(profileFixture.records.length);
     expect(museum.source).toBe("fixture");
+    // The fixture is a slice of the beta.1 registry's release 1, so its declaration names that
+    // registry, not the one ONCHAIN_MUSEUM_SOURCE reads; the snapshot takes its address from it.
     expect(museum.declaration).toMatchObject({
       state: "verified",
       ns: "6529networkmuseum",
