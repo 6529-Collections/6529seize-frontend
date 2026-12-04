@@ -19,8 +19,9 @@ import {
 import { E2eeDialog } from "../ui/E2eeDialog";
 import { type E2eeSignOutScope, registerE2eeSignOutHost } from "./e2eeSignOut";
 
-// Loaded with the prompt, not with every page.
-const SignOutBackupNote = dynamic(() => import("./SignOutBackupNote"), {
+// Loaded with the prompt, not with every page (the security status line
+// shares the module).
+const BackupStatusNote = dynamic(() => import("../backup/BackupStatusNote"), {
   ssr: false,
 });
 
@@ -269,7 +270,7 @@ export function E2eeSignOutPromptHost({
         </div>
         {/* Hidden while signing out: the link's cancel can't stop it then. */}
         {backup === null || pending ? null : (
-          <SignOutBackupNote onNavigate={cancel} />
+          <BackupStatusNote onSignOutNavigate={cancel} />
         )}
         {backupFailed ? (
           <p role="alert" className="tw-m-0 tw-text-sm tw-text-amber-300">
