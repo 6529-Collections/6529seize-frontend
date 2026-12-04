@@ -15,7 +15,6 @@ import { ApiChainRelayJoinSignature } from '../models/ApiChainRelayJoinSignature
 import { ApiChainRelayJoinSigner } from '../models/ApiChainRelayJoinSigner';
 import { ApiChainRelayJoinTypedData } from '../models/ApiChainRelayJoinTypedData';
 import { ApiChainRelayPendingRequestOpType } from '../models/ApiChainRelayPendingRequestOpType';
-import { HttpFile } from '../http/http';
 
 export class ApiChainRelayPendingRequest {
     'tx_id': string;
@@ -34,7 +33,7 @@ export class ApiChainRelayPendingRequest {
     */
     'expires_at': number;
     /**
-    * The draft\'s two signers with keyType mapped to key_type
+    * The draft\'s two signers in either order, exactly one for role 0 and one for role 4, with keyType mapped to key_type.
     */
     'required': Array<ApiChainRelayJoinSigner>;
     /**

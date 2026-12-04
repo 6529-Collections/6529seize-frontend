@@ -666,6 +666,7 @@ const MyStreamWaveDesktopTabs: React.FC<MyStreamWaveDesktopTabsProps> = ({
           <div className="tw-inline-flex tw-items-center tw-gap-1">
             <TabToggle
               transition
+              inactiveTone="emphasized"
               options={options}
               activeKey={activeKey}
               onSelect={selectTab}

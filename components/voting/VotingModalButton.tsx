@@ -10,6 +10,7 @@ interface VotingModalButtonProps {
   readonly onClick: () => void;
   readonly className?: string | undefined;
   readonly children?: React.ReactNode;
+  readonly variant?: "action" | "leaderboardVote" | undefined;
 }
 
 const VotingModalButton: React.FC<VotingModalButtonProps> = ({
@@ -17,6 +18,7 @@ const VotingModalButton: React.FC<VotingModalButtonProps> = ({
   onClick,
   className,
   children,
+  variant = "action",
 }) => {
   const { canShowVote, voteState } = useDropInteractionRules(drop);
   const pausedReason = useWavesPausedReason("votes");
@@ -25,17 +27,27 @@ const VotingModalButton: React.FC<VotingModalButtonProps> = ({
     return null;
   }
 
+  const label = (
+    <span
+      className={
+        variant === "leaderboardVote" ? "tw-truncate tw-text-sm" : "tw-truncate"
+      }
+    >
+      {children ?? "Vote"}
+    </span>
+  );
+
   if (voteState === DropVoteState.PAUSED && pausedReason) {
     return (
       <span className="tw-inline-flex" title={pausedReason}>
         <Button
           type="button"
-          variant="action"
+          variant={variant}
           size="sm"
           disabled
           className={className}
         >
-          <span className="tw-truncate">{children ?? "Vote"}</span>
+          {label}
           <span className="tw-sr-only">{pausedReason}</span>
         </Button>
       </span>
@@ -50,12 +62,12 @@ const VotingModalButton: React.FC<VotingModalButtonProps> = ({
   return (
     <Button
       type="button"
-      variant="action"
+      variant={variant}
       size="sm"
       onClick={handleClick}
       className={className}
     >
-      <span className="tw-truncate">{children ?? "Vote"}</span>
+      {label}
     </Button>
   );
 };

@@ -33,6 +33,7 @@ export function DesktopTabButton({
     <UnderlineTab
       active={activeKey === option.key}
       size="sm"
+      inactiveTone="emphasized"
       transition
       onClick={() => onSelect(option.key)}
       onPointerEnter={option.onIntent}
