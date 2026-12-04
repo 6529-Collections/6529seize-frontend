@@ -15,6 +15,7 @@ import {
 import { ApiSubscriptionCoverageStatus } from "../../generated/models/ApiSubscriptionCoverageStatus";
 import { ApiSubscriptionCoverageMode } from "../../generated/models/ApiSubscriptionCoverageMode";
 import { isCapacitorSimulationProject } from "../support/surfaceSimulation";
+import { expectUrlState } from "../support/urlState";
 
 const plan = {
   id: "emma-layout-fixture",
@@ -1978,6 +1979,209 @@ test.describe("Authenticated read-only route shells @auth @medium @readonly", ()
   });
 
   // Plans now require a session; retain the layout contract in the authenticated pack.
+  test("restores EMMA Review after refresh and keeps long phase rows in view", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 900 });
+    const routePath = `/allowlists/${plan.id}`;
+    const longName = `Top collectors ${"x".repeat(120)}`;
+    const phases = [
+      {
+        id: "phase-0",
+        allowlistId: plan.id,
+        name: longName,
+        walletsCount: 242,
+        components: [],
+      },
+    ];
+    let ready = true;
+    const initialPhases = Promise.withResolvers<void>();
+    await page.route(
+      (url) =>
+        url.pathname === routePath || url.pathname.startsWith(`${routePath}/`),
+      async (route) => {
+        if (route.request().method() !== "GET") {
+          await route.abort("blockedbyclient");
+          return;
+        }
+        const path = new URL(route.request().url()).pathname;
+        if (path === `${routePath}/phases`) await initialPhases.promise;
+        await route.fulfill({
+          json:
+            path === routePath
+              ? plan
+              : path === `${routePath}/phases` && ready
+                ? phases
+                : [],
+        });
+      }
+    );
+
+    const phasesRequested = page.waitForRequest(
+      (request) => new URL(request.url()).pathname === `${routePath}/phases`
+    );
+    try {
+      await page.goto(`/emma/plans/${plan.id}?step=review`);
+      await phasesRequested;
+      await expect(
+        page.getByText(/^Loading your distribution plan/)
+      ).toBeVisible();
+      await expect(page.getByRole("dialog")).toHaveCount(0);
+    } finally {
+      initialPhases.resolve();
+    }
+    const phase = page.getByRole("rowheader", { name: longName });
+    await expect(phase).toBeVisible();
+    const table = page.getByRole("table").filter({ has: phase });
+    const row = table.getByRole("row").filter({ has: phase });
+    const exports = row.getByRole("button", {
+      name: `Exports for ${longName}`,
+    });
+    for (const width of [1440, 320, 390]) {
+      await page.setViewportSize({ width, height: 900 });
+      await expect(table).toHaveCSS("display", "table");
+      await expect(row).toHaveCSS("display", "table-row");
+      await expect(table.getByRole("columnheader")).toHaveCount(4);
+      await expect(
+        table.getByRole("columnheader", { name: "Wallets" })
+      ).toBeVisible();
+      await expect(row.getByRole("cell")).toHaveCount(3);
+      if (width !== 1440) {
+        await expect(exports).toBeVisible();
+        await expect(exports).toHaveText("");
+      }
+      const geometry = await table.evaluate((element) => {
+        const tableBounds = element.getBoundingClientRect();
+        const header = element.querySelector("thead tr");
+        const first = header?.firstElementChild?.getBoundingClientRect();
+        const last = header?.lastElementChild?.getBoundingClientRect();
+        return {
+          firstInset: first
+            ? Math.abs(first.left - tableBounds.left)
+            : Infinity,
+          lastInset: last ? Math.abs(tableBounds.right - last.right) : Infinity,
+          fits: element.scrollWidth <= element.clientWidth + 1,
+        };
+      });
+      expect(geometry.firstInset).toBeLessThanOrEqual(2);
+      expect(geometry.lastInset).toBeLessThanOrEqual(2);
+      expect(geometry.fits).toBe(true);
+      await expectNoHorizontalOverflow(page);
+    }
+    await exports.press("Enter");
+    await expect(page.getByRole("menuitem", { name: "JSON" })).toBeVisible();
+    await page.keyboard.press("Escape");
+
+    await page.reload();
+    await expect(phase).toBeVisible();
+    await expectUrlState(
+      page,
+      (url) =>
+        url.pathname === `/emma/plans/${plan.id}` &&
+        url.searchParams.get("step") === "review"
+    );
+
+    ready = false;
+    await page.reload();
+    await expect(
+      page.getByRole("heading", { name: "Create Snapshots" })
+    ).toBeVisible();
+    await expectUrlState(
+      page,
+      (url) =>
+        url.pathname === `/emma/plans/${plan.id}` &&
+        url.searchParams.get("step") === "create-snapshots"
+    );
+  });
+
+  test("centers EMMA Review token dialogs and preserves required confirmation", async ({
+    page,
+  }) => {
+    const routePath = `/allowlists/${plan.id}`;
+    const wallet = process.env["DEV_MODE_WALLET_ADDRESS"];
+    await page.route(/\/api\/settings(?:\?.*)?$/, async (route) => {
+      if (route.request().method() !== "GET") {
+        await route.abort("blockedbyclient");
+        return;
+      }
+      await route.fulfill({
+        headers: { "access-control-allow-origin": "*" },
+        json: { distribution_admin_wallets: [wallet] },
+      });
+    });
+    await page.route(
+      (url) =>
+        url.pathname === routePath || url.pathname.startsWith(`${routePath}/`),
+      async (route) => {
+        if (route.request().method() !== "GET") {
+          await route.abort("blockedbyclient");
+          return;
+        }
+        const { pathname } = new URL(route.request().url());
+        await route.fulfill({
+          json:
+            pathname === routePath
+              ? plan
+              : pathname === `${routePath}/phases`
+                ? [
+                    {
+                      id: "phase-0",
+                      allowlistId: plan.id,
+                      name: "Phase 0",
+                      walletsCount: 1,
+                      components: [],
+                    },
+                  ]
+                : [],
+        });
+      }
+    );
+
+    await page.goto(`/emma/plans/${plan.id}?step=review`);
+    const dialog = page.getByRole("dialog", { name: "Confirm Token ID" });
+    const panel = dialog.getByTestId("centered-dialog-panel");
+    for (const width of [1440, 390]) {
+      await page.setViewportSize({ width, height: 800 });
+      await expect
+        .poll(async () => {
+          const bounds = await panel.boundingBox();
+          return bounds
+            ? Math.abs(bounds.y + bounds.height / 2 - 400)
+            : Infinity;
+        })
+        .toBeLessThanOrEqual(2);
+    }
+    const token = dialog.getByRole("spinbutton", { name: "Token ID" });
+    await token.focus();
+    await page.keyboard.press("Escape");
+    await expect(token).toBeFocused();
+    await page.mouse.click(1, 1);
+    await expect(dialog).toBeVisible();
+    await expect(
+      dialog.getByRole("button", { name: "Close modal", exact: true })
+    ).toHaveCount(0);
+
+    await token.fill("123");
+    await dialog.getByRole("button", { name: "Confirm", exact: true }).click();
+    await expect(dialog).toHaveCount(0);
+
+    const changeToken = page.getByRole("button", { name: "Change Token ID" });
+    for (const reducedMotion of ["no-preference", "reduce"] as const) {
+      await page.emulateMedia({ reducedMotion });
+      await changeToken.click();
+      await expect(dialog).toHaveCount(1);
+      await expect(token).toHaveValue("123");
+      await token.fill("456");
+      await page.keyboard.press("Escape");
+      await expect(dialog).toHaveCount(0);
+      await expect(changeToken).toBeFocused();
+    }
+    await changeToken.click();
+    await expect(token).toHaveValue("123");
+    await page.keyboard.press("Escape");
+    await expect(dialog).toHaveCount(0);
+  });
+
   for (const width of [320, 768, 1440]) {
     test(`contains long plan text and controls at ${width}px`, async ({
       page,

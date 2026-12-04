@@ -241,7 +241,7 @@ describe("the /desktop pages", () => {
     const missing = await fetchDownload(SETUP);
     expect(missing.status).toBe(404);
     expect(await missing.text()).toBe(
-      "No release in the list has a file by that name." + String.fromCharCode(10)
+      "There is no file to download at this address. Find the current release on the 6529 Desktop download page: https://6529.io/desktop" + String.fromCharCode(10)
     );
     expect(mockPresign).not.toHaveBeenCalled();
   });
@@ -408,6 +408,47 @@ describe("the /desktop pages", () => {
     expect(html).toContain("download the next version by hand, once.");
   });
 
+  it("scope what the guide says continues in the browser to the version", async () => {
+    storeHasSignedList();
+    const html = renderToStaticMarkup(await DesktopGuideRoute()).replaceAll(
+      "&#x27;",
+      "'"
+    );
+    // Free signatures and paid transactions are told apart.
+    expect(html).toContain(
+      "Signing a message costs nothing and sends no transaction. A transaction is different: it costs a network fee (gas), which your wallet shows before you confirm, and it cannot be undone."
+    );
+    expect(html).toContain(
+      "The app shows its version in its title bar, at the top of the window."
+    );
+    // One list item per version, each naming what continues where.
+    const items = [...html.matchAll(/<li[^>]*>(.*?)<\/li>/g)].map(
+      (match) => match[1]
+    );
+    expect(items).toEqual(
+      expect.arrayContaining([
+        expect.stringMatching(
+          /^<strong[^>]*>Up to 0\.1\.0-rc\.3<\/strong>: the app sends no transactions\. Continue minting, delegations and market trades on 6529\.io in your browser\.$/
+        ),
+        expect.stringMatching(
+          /^<strong[^>]*>From 0\.1\.0-rc\.4<\/strong>: the app sends minting, NFT transfers, Memes subscription top-ups and delegations to your browser wallet\. Market trades still continue in your browser\.$/
+        ),
+      ])
+    );
+    // The Known issues link appears once, without restating the list.
+    expect(html).toMatch(
+      /<a href="\/desktop\/known-issues"[^>]*>Known issues<\/a> has the full list\./
+    );
+    expect(html).not.toContain("lists what the app sends to your browser wallet");
+    expect(html).not.toContain("Signing costs nothing");
+    expect(html).toContain(
+      "The 6529 Network is where votes, entries and wave settings moved from 6529.io. On waves that have moved there, votes, poll answers and entries don't work in the app yet, and neither does editing your identity on the 6529 Network. Finish them on 6529.io in your browser."
+    );
+    expect(html).not.toContain(
+      "Transactions, such as minting, delegation and market trades, are not sent"
+    );
+  });
+
   it.each([
     ["only a Windows installer", [SETUP], true, false],
     ["no installer", [], false, false],
@@ -472,7 +513,7 @@ describe("the /desktop pages", () => {
       return html.slice(start, html.indexOf(`>${number + 1}. `, start));
     };
     const scope =
-      "This applies to a profile that signed in with a browser wallet, in every version so far. The app shows its version in its title bar.";
+      "This applies if you signed in with a browser wallet, in every version so far. The app shows its version in its title bar.";
 
     const actions = entry(3);
     expect(actions).toContain(">3. Some actions continue in your browser<");
@@ -493,7 +534,8 @@ describe("the /desktop pages", () => {
       "Waves: posting where a wave asks you to sign, and accepting a wave's terms.",
       "Decisions and The Memes: voting and adding entries in decisions, and submitting artwork to The Memes, on waves that have not moved to the 6529 Network.",
       "Messages: turning on signed messages, and letting this computer send and read encrypted messages.",
-      "Your profile site: publishing it.",
+      "Your website: publishing it.",
+      "6529 Provenance, on the Sepolia test network: publishing a release (opening it, adding records and sealing it). If you are one of the signers of its Safe, a shared wallet that several people approve together, you also approve changes to its record lists this way.",
     ]);
     expect(actions).toContain(
       "Market trades still continue in your browser, and so do the changes in entry 4."
@@ -506,7 +548,7 @@ describe("the /desktop pages", () => {
     // The applicability line is stated once, in entry 3.
     expect(network).not.toContain(scope);
     expect(network).toContain(
-      "Like entry 3, this applies to a profile that signed in with a browser wallet."
+      "Like entry 3, this applies if you signed in with a browser wallet."
     );
     expect(network).toContain(
       "On waves that have moved to the 6529 Network, votes, poll answers and entries don't work in the app yet, and neither does editing your identity on the 6529 Network."
@@ -521,6 +563,8 @@ describe("the /desktop pages", () => {
       expect(text).not.toMatch(
         /signatures|signed drops|set list|typed data|contracts/i
       );
+      // Copy speaks to "you", never to a "profile".
+      expect(text).not.toMatch(/\bprofile\b/i);
     }
     // The lists take the paragraphs' size, not the body's smaller size on
     // narrow screens (globals.css).

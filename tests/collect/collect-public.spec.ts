@@ -3,6 +3,7 @@ import path from "node:path";
 import AxeBuilder from "@axe-core/playwright";
 import { installSectionTrackingFixture } from "../support/sectionTrackingFixture";
 import { installLocalCountryCheck } from "../support/localCountryCheck";
+import { installSurfaceSimulation } from "../support/surfaceSimulation";
 
 test.beforeEach(async ({ page, baseURL }) => {
   await installLocalCountryCheck(page, baseURL);
@@ -78,6 +79,7 @@ test("Collected tracking follows nested scrolling and keyboard actions", async (
 
 const MEMES = "0x33fd426905f149f8376e227d0c9d3340aad17af1";
 const ZERO = "0x0000000000000000000000000000000000000000";
+const WETH = "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2";
 const ROUTE_TRANSITION_TIMEOUT_MS = 20_000;
 const assets = [1, 2, 3].map((id) => ({
   asset_key: `1:${MEMES}:${id}`,
@@ -172,11 +174,24 @@ async function waitForCollectClientReady(page: Page) {
 
 async function mockCatalog(
   page: Page,
-  state: { fail: boolean; empty?: boolean; waitForListings?: Promise<void> } = {
-    fail: false,
-  }
+  state: {
+    fail: boolean;
+    empty?: boolean;
+    offerCount?: number;
+    waitForListings?: Promise<void>;
+  } = { fail: false }
 ) {
   const mutations: string[] = [];
+  const listing = listings[0]!.order;
+  const offers = Array.from({ length: state.offerCount ?? 0 }, (_, index) => ({
+    ...listing,
+    identity: {
+      ...listing.identity,
+      order_hash: `0x${(index + 1).toString(16).padStart(64, "0")}`,
+    },
+    side: "OFFER",
+    currency: WETH,
+  }));
   await page.route("**/*", async (route) => {
     const request = route.request();
     const url = new URL(request.url());
@@ -300,7 +315,12 @@ async function mockCatalog(
       return;
     }
     if (url.pathname === "/api/market/orders") {
-      await route.fulfill({ json: { orders: [], next: null } });
+      const isForFirstArtwork =
+        url.searchParams.get("side") === "OFFER" &&
+        url.searchParams.get("asset_key") === listing.asset_key;
+      await route.fulfill({
+        json: { orders: isForFirstArtwork ? offers : [], next: null },
+      });
       return;
     }
     await route.continue();
@@ -314,11 +334,14 @@ async function noHorizontalOverflow(page: Page) {
   ).toBeLessThanOrEqual(page.viewportSize()!.width + 1);
 }
 
-async function listingActionsFit(page: Page) {
+async function listingActionsFit(page: Page, selectedId?: number) {
   await noHorizontalOverflow(page);
   for (const id of [1, 2]) {
     const action = page.getByRole("button", {
-      name: `Add Catalog artwork ${id} to selection`,
+      name:
+        id === selectedId
+          ? `Remove Catalog artwork ${id} from selection`
+          : `Add Catalog artwork ${id} to selection`,
       exact: true,
     });
     const card = page.locator("article").filter({ has: action });
@@ -338,25 +361,44 @@ async function listingActionsFit(page: Page) {
       .toBe(true);
     const actionBounds = (await action.boundingBox())!;
     const cardBounds = (await card.boundingBox())!;
-    expect(actionBounds.width).toBeGreaterThanOrEqual(44);
-    expect(actionBounds.height).toBeGreaterThanOrEqual(44);
-    expect(actionBounds.x).toBeGreaterThanOrEqual(cardBounds.x);
-    expect(actionBounds.x + actionBounds.width).toBeLessThanOrEqual(
-      cardBounds.x + cardBounds.width + 1
+    const phone = page.viewportSize()!.width < 640;
+    const minTarget = phone ? 40 : 44;
+    const menu = card.getByRole("button", {
+      name: `More trading actions for Catalog artwork ${id}`,
+      exact: true,
+    });
+    const menuBounds = (await menu.boundingBox())!;
+    expect(actionBounds.width).toBeGreaterThanOrEqual(minTarget);
+    expect(actionBounds.height).toBeGreaterThanOrEqual(minTarget);
+    expect(menuBounds.y).toBeCloseTo(actionBounds.y, 0);
+    expect(actionBounds.x).toBeCloseTo(cardBounds.x, 0);
+    expect(menuBounds.x - actionBounds.x - actionBounds.width).toBeCloseTo(
+      8,
+      0
     );
-    await expect(
-      card.getByText(id === 1 ? "0.01 ETH" : "0.0243 ETH", { exact: true })
-    ).toBeVisible();
-    if (id === 2) {
-      const compactBounds = await card
-        .getByText("0.0243 ETH", { exact: true })
-        .boundingBox();
-      expect(compactBounds!.height).toBeLessThanOrEqual(24);
+    expect(menuBounds.x + menuBounds.width).toBeCloseTo(
+      cardBounds.x + cardBounds.width,
+      0
+    );
+    const price = card.getByText(id === 1 ? "0.01 ETH" : "0.0243 ETH", {
+      exact: true,
+    });
+    await expect(price).toBeVisible();
+    const priceBounds = (await price.boundingBox())!;
+    expect(priceBounds.y + priceBounds.height).toBeLessThan(actionBounds.y);
+    if (phone) {
+      expect(actionBounds.height).toBe(40);
+      expect(menuBounds.width).toBe(40);
+      expect(menuBounds.height).toBe(40);
     }
+    if (id === 2) expect(priceBounds.height).toBeLessThanOrEqual(24);
   }
 }
 
-test.beforeEach(async ({ baseURL, context }) => {
+test.beforeEach(async ({ baseURL, context }, info) => {
+  if (info.project.name === "capacitor-android-sim") {
+    await installSurfaceSimulation(context, info.project.name, baseURL);
+  }
   expect(
     new URL(baseURL ?? "").hostname,
     "Fixture tests only run against an isolated local frontend"
@@ -392,6 +434,7 @@ test("listing selection carries across browsing and opens one wallet-gated purch
   await expect(
     selection.getByText("1 selected", { exact: true })
   ).toBeVisible();
+  await listingActionsFit(page, 1);
   await page
     .getByRole("button", {
       name: "Add Catalog artwork 2 to selection",
@@ -462,24 +505,54 @@ test("listing selection carries across browsing and opens one wallet-gated purch
   expect(checkoutBounds.y).toBe(0);
   expect(checkoutBounds.width).toBe(page.viewportSize()!.width);
   expect(checkoutBounds.height).toBe(page.viewportSize()!.height);
-  await expect(
-    dialog.getByRole("button", { name: "Connect wallet", exact: true })
-  ).toBeVisible();
+  if (info.project.name === "capacitor-android-sim") {
+    await expect(
+      dialog.getByText("Trading is not available in the mobile app yet.", {
+        exact: false,
+      })
+    ).toBeVisible();
+  } else {
+    await expect(
+      dialog.getByRole("button", { name: "Connect wallet", exact: true })
+    ).toBeVisible();
+  }
   await expect(
     dialog.getByRole("button", { name: "Review live total", exact: true })
   ).toBeDisabled();
   await expect(
     dialog.getByRole("button", { name: "Review live total", exact: true })
   ).toBeInViewport();
+  if (page.viewportSize()!.width < 1024) {
+    const changeDestination = dialog.getByRole("button", {
+      name: "Change",
+      exact: true,
+    });
+    await changeDestination.click();
+    const destinationSheet = page.getByRole("dialog", { name: "Deliver to" });
+    await expect(
+      destinationSheet.getByRole("textbox", {
+        name: "Or enter a wallet address directly",
+        exact: true,
+      })
+    ).toBeVisible();
+    await destinationSheet.getByRole("button", { name: "Done" }).click();
+    await expect(destinationSheet).toHaveCount(0);
+    await expect(changeDestination).toBeFocused();
+  }
   const all = dialog.getByRole("checkbox", { name: "Select all", exact: true });
   await expect(all).toBeChecked();
-  await dialog
-    .getByRole("checkbox", { name: "Select Catalog artwork 1", exact: true })
-    .uncheck();
+  const firstItem = dialog.getByRole("checkbox", {
+    name: "Select Catalog artwork 1",
+    exact: true,
+  });
+  await firstItem.uncheck();
+  await expect(all).toHaveJSProperty("indeterminate", true);
+  await expect(firstItem).toHaveCSS("background-color", "rgb(38, 39, 43)");
   await expect(
     dialog.getByText("1 of 2 selected", { exact: true })
   ).toBeVisible();
   await all.check();
+  await expect(all).toHaveJSProperty("indeterminate", false);
   await expect(
     dialog.getByText("2 of 2 selected", { exact: true })
   ).toBeVisible();
@@ -521,6 +594,132 @@ test("listing selection carries across browsing and opens one wallet-gated purch
   if (await collapseIssues.isVisible()) await collapseIssues.click();
   await selection.getByRole("button", { name: "Clear", exact: true }).click();
   await expect(selection).toHaveCount(0);
+  expect(mutations).toEqual([]);
+});
+
+test("listing action choices hand off to one review and return focus to the card", async ({
+  page,
+}, info) => {
+  const offerCount = 20;
+  const mutations = await mockCatalog(page, { fail: false, offerCount });
+  await page.goto("/collect?collection=memes&intent=lowest", {
+    waitUntil: "domcontentloaded",
+  });
+  await waitForCollectClientReady(page);
+  const title = "Catalog artwork 1";
+  const trigger = page.getByRole("button", {
+    name: `More trading actions for ${title}`,
+    exact: true,
+  });
+  const viewport = page.viewportSize()!;
+  const mobile = viewport.width < 1024;
+  const role = mobile ? "button" : "menuitem";
+  const choices = ["Make an offer", "List", "Review offers"];
+  const chooser = mobile
+    ? page.getByRole("dialog", { name: title, exact: true }).filter({
+        has: page.getByRole(role, {
+          name: `Review offers: ${title}`,
+          exact: true,
+        }),
+      })
+    : page.getByRole("menu");
+  const dialogs = page.getByRole("dialog");
+  const reviewContent = page
+    .getByRole("dialog")
+    .locator("[data-collect-trade-content]");
+
+  for (const width of mobile ? [360, 390] : [viewport.width]) {
+    await page.setViewportSize({
+      width,
+      height: width === 360 ? 640 : viewport.height,
+    });
+    await trigger.scrollIntoViewIfNeeded();
+    const scrollBefore = await page.evaluate(() => window.scrollY);
+    for (const name of choices) {
+      await trigger.press("Enter");
+      const choice = chooser.getByRole(role, {
+        name: `${name}: ${title}`,
+        exact: true,
+      });
+      await expect(choice).toBeVisible();
+      await expect(dialogs).toHaveCount(mobile ? 1 : 0);
+      if (mobile && name === choices[0]) {
+        await page.screenshot({
+          path: info.outputPath(`collect-artwork-actions-${width}.png`),
+          animations: "disabled",
+        });
+      }
+
+      await choice.click();
+      await expect(reviewContent).toBeVisible();
+      await expect(chooser).toHaveCount(0);
+      await expect(dialogs).toHaveCount(1);
+      if (mobile && name === "Make an offer") {
+        const duration = reviewContent.getByRole("button", {
+          name: /^Order duration/,
+        });
+        await expect(duration).toContainText("7 days");
+        await duration.click();
+        const durationSheet = page.getByRole("dialog", {
+          name: "Order duration",
+        });
+        await durationSheet
+          .getByRole("radio", { name: "Custom…" })
+          .locator("..")
+          .click();
+        await expect(durationSheet).toHaveCount(0);
+        await expect(duration).toBeFocused();
+        await expect(
+          reviewContent.getByLabel("Expiry date and time")
+        ).toBeVisible();
+      }
+      if (name === "Review offers") {
+        const orderBook = page
+          .getByRole("dialog")
+          .locator("[data-collect-order-book]");
+        const footer = page
+          .getByRole("dialog")
+          .locator("[data-collect-order-footer]");
+        const orders = orderBook.getByRole("radio");
+        const reviewTerms = footer.getByRole("button", {
+          name: "Review exact terms",
+          exact: true,
+        });
+        await expect(orders).toHaveCount(offerCount);
+        await expect(orderBook).toHaveCSS("overflow-y", "auto");
+        await expect(reviewTerms).toBeInViewport({ ratio: 1 });
+        await page.screenshot({
+          path: info.outputPath(`collect-pinned-order-footer-${width}.png`),
+          animations: "disabled",
+        });
+        const beforeSelection = (await footer.boundingBox())!;
+
+        await orderBook.getByRole("radio").last().locator("..").click();
+        await expect(orders.last()).toBeChecked();
+        expect(
+          await orderBook.evaluate((element) => element.scrollTop)
+        ).toBeGreaterThan(0);
+        const afterSelection = (await footer.boundingBox())!;
+        expect(afterSelection.y + afterSelection.height).toBeCloseTo(
+          beforeSelection.y + beforeSelection.height,
+          0
+        );
+        await expect(reviewTerms).toBeInViewport({ ratio: 1 });
+        await expect(
+          footer.getByRole("textbox", { name: "Quantity", exact: true })
+        ).toBeInViewport({ ratio: 1 });
+        await expect(
+          page.getByRole("dialog").locator("[data-collect-trade-wallet]")
+        ).toBeInViewport({ ratio: 1 });
+      }
+      await dialogs.getByRole("button", { name: "Close", exact: true }).click();
+      await expect(dialogs).toHaveCount(0);
+      await expect(trigger).toBeFocused();
+      await expect
+        .poll(() => page.evaluate(() => window.scrollY))
+        .toBe(scrollBefore);
+    }
+  }
   expect(mutations).toEqual([]);
 });
 
@@ -608,11 +807,19 @@ test("set planning is the default and navigation opens observed listings", async
       )
     )
   ).toBe(true);
-  await expect(
-    page.getByRole("textbox", { name: "Copies per NFT", exact: true })
-  ).toHaveAccessibleDescription(
-    "Total copies to hold of each NFT, including copies already in your profile."
-  );
+  const copies = page.getByRole("textbox", {
+    name: "Copies per NFT",
+    exact: true,
+  });
+  const copiesHint =
+    "Total copies to hold of each NFT, including copies already in your profile.";
+  await expect(copies).toHaveAccessibleDescription(copiesHint);
+  if (page.viewportSize()!.width >= 1024) {
+    await expect(copies).toHaveCSS("width", "112px");
+    const hintBounds = (await page.getByText(copiesHint).boundingBox())!;
+    expect(hintBounds.width).toBeGreaterThan(112);
+    expect(hintBounds.height).toBeLessThanOrEqual(40);
+  }
   const accessibility = await new AxeBuilder({ page })
     .include("[data-collect-page]")
     .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
@@ -642,7 +849,8 @@ test("set planning is the default and navigation opens observed listings", async
   await expect(priceDisclosure).toBeVisible();
   await expect(exactPrice).toBeHidden();
   const viewport = page.viewportSize()!;
-  const widths = viewport.width < 640 ? [320, 390] : [viewport.width];
+  const widths =
+    viewport.width < 640 ? [320, 360, 390] : [640, 1232, viewport.width];
   for (const width of widths) {
     await page.setViewportSize({ ...viewport, width });
     await priceDisclosure.focus();
@@ -667,9 +875,14 @@ test("set planning is the default and navigation opens observed listings", async
   await expect(
     page.getByRole("form", { name: "Complete a full set", exact: true })
   ).toBeVisible();
-  const season = page.getByRole("radio", { name: "Season", exact: true });
-  await season.focus();
-  await season.press("Space");
+  await expect(
+    page.getByRole("tablist", { name: "Build toward", exact: true })
+  ).toHaveCSS("height", "32px");
+  const fullSet = page.getByRole("tab", { name: "Full set", exact: true });
+  const season = page.getByRole("tab", { name: "Season", exact: true });
+  await fullSet.focus();
+  await fullSet.press("ArrowRight");
+  await expect(season).toHaveAttribute("aria-selected", "true");
   await expect(
     page.getByRole("form", { name: "Complete a season", exact: true })
   ).toBeVisible();
@@ -781,6 +994,115 @@ test("collecting tools stay on one line and scroll into keyboard focus on narrow
   expect(mutations).toEqual([]);
 });
 
+test("collecting tools stay pinned while scrolling each phone view", async ({
+  page,
+}, info) => {
+  const mutations = await mockCatalog(page);
+  await page.setViewportSize({ width: 360, height: 420 });
+  await page.goto("/collect?intent=artist", { waitUntil: "domcontentloaded" });
+  await waitForCollectClientReady(page);
+  const collectPage = page.getByRole("main").locator("[data-collect-page]");
+  await expect(
+    page.getByText(
+      "Complete a set, discover listings or find the most TDH for your ETH.",
+      { exact: true }
+    )
+  ).toHaveCSS("text-wrap-style", "pretty");
+  const navigation = page.getByRole("group", { name: "Collecting tools" });
+  const bar = page
+    .getByRole("group", { name: "Collecting tools" })
+    .locator("..");
+  await expect(bar).toHaveCSS("position", "sticky");
+  await expect(bar).toHaveCSS("border-bottom-width", "1px");
+
+  for (const width of [360, 390]) {
+    await page.setViewportSize({ width, height: 420 });
+    await page.evaluate(() => window.scrollTo(0, 0));
+    for (const name of ["Complete a set", "Lowest listings", "TDH"]) {
+      const mode = navigation.getByRole("button", { name, exact: true });
+      await mode.click();
+      await expect(mode).toHaveAttribute("aria-pressed", "true");
+      if (name === "Complete a set") {
+        await page.getByRole("tab", { name: "Artist", exact: true }).click();
+        const form = page.getByRole("form", { name: "Collect an artist" });
+        await expect(form).toHaveCSS("padding-top", "0px");
+        await expect(form).toHaveCSS("border-top-width", "0px");
+      } else {
+        await expect(page.getByRole("article").first()).toBeVisible();
+      }
+
+      await collectPage.evaluate((element) => {
+        const bottom = window.scrollY + element.getBoundingClientRect().bottom;
+        window.scrollTo(0, bottom - window.innerHeight / 2);
+      });
+      await expect
+        .poll(() =>
+          bar.evaluate((element) => {
+            const bounds = element.getBoundingClientRect();
+            const pageBounds = element.parentElement?.getBoundingClientRect();
+            return {
+              fullBleed:
+                bounds.left === pageBounds?.left &&
+                bounds.right === pageBounds?.right,
+              pinned:
+                Math.abs(
+                  bounds.top - parseFloat(getComputedStyle(element).top)
+                ) < 1,
+              visibleAtTop: element.contains(
+                document.elementFromPoint(bounds.left + 24, bounds.top + 24)
+              ),
+            };
+          })
+        )
+        .toEqual({ fullBleed: true, pinned: true, visibleAtTop: true });
+      if (info.project.use.isMobile) {
+        expect(await bar.boundingBox()).toMatchObject({ x: 0, width });
+      }
+      await noHorizontalOverflow(page);
+      await page.screenshot({
+        path: info.outputPath(
+          `collect-sticky-${width}-${name.toLowerCase().replaceAll(" ", "-")}.png`
+        ),
+      });
+    }
+  }
+
+  if (info.project.name === "capacitor-android-sim") {
+    await page.evaluate(() => window.scrollTo(0, 0));
+    const nativeHeader = page
+      .getByRole("main")
+      .locator("xpath=ancestor::*[@data-wave-swipe-page]/*[1]");
+    const header = (await nativeHeader.boundingBox())!;
+    const touch = await page.context().newCDPSession(page);
+    const x = header.x + header.width / 2;
+    const y = header.y + header.height / 2;
+    try {
+      await touch.send("Input.dispatchTouchEvent", {
+        type: "touchStart",
+        touchPoints: [{ x, y }],
+      });
+      await touch.send("Input.dispatchTouchEvent", {
+        type: "touchMove",
+        touchPoints: [{ x, y: y + 180 }],
+      });
+      await expect(page.locator("html")).toHaveAttribute(
+        "data-pull-to-refresh-active",
+        "true"
+      );
+      await touch.send("Input.dispatchTouchEvent", {
+        type: "touchEnd",
+        touchPoints: [],
+      });
+      await expect(page.locator("html")).not.toHaveAttribute(
+        "data-pull-to-refresh-active"
+      );
+    } finally {
+      await touch.detach();
+    }
+  }
+  expect(mutations).toEqual([]);
+});
+
 async function expectCenteredCollectPage(heading: Locator) {
   const geometry = await heading.evaluate((element) => {
     const container = element.closest("header")?.parentElement;
@@ -884,10 +1206,7 @@ test("returning from an artwork restores the collection and collecting mode", as
   expect(mutations).toEqual([]);
 });
 
-test("short set setups gain keyboard scroll clearance", async ({
-  page,
-  isMobile,
-}) => {
+test("short set setups gain keyboard scroll clearance", async ({ page }) => {
   await mockCatalog(page);
   for (const intent of ["season", "full_set"] as const) {
     await page.goto(`/collect?collection=memes&intent=${intent}`, {
@@ -908,7 +1227,7 @@ test("short set setups gain keyboard scroll clearance", async ({
     for (const name of ["Copies per NFT", "Budget cap (ETH, optional)"]) {
       await expect(page.getByRole("textbox", { name, exact: true })).toHaveCSS(
         "font-size",
-        isMobile ? "16px" : "14px"
+        "16px"
       );
     }
     const restingPadding = await readPadding();
@@ -1031,49 +1350,106 @@ test("one collection selector stays available across set, listings and future TD
   await expect(
     page.getByRole("textbox", { name: "Copies per NFT", exact: true })
   ).toHaveCount(0);
+  const mobileLayout = page.viewportSize()!.width < 1024;
+  const chooseCollection = (name: string) =>
+    mobileLayout
+      ? page
+          .getByRole("dialog", { name: "Collection" })
+          .getByRole("radio", { name, exact: true })
+          .locator("..")
+          .click()
+      : page.getByRole("option", { name, exact: true }).click();
+
   await collection.focus();
   await collection.press("Enter");
-  const options = page.getByRole("option");
-  await expect(options.first()).toHaveCSS("font-family", /Montserrat/);
-  await expect(options).toHaveText([
-    "The Memes",
-    "Gradients",
-    "Pebbles · NextGen",
-  ]);
-  const listbox = page.getByRole("listbox");
-  await expect(listbox).toBeFocused();
-  await expect(listbox).toHaveCSS("outline-color", "rgba(0, 0, 0, 0)");
-  await listbox.press("ArrowDown");
-  const keyboardOption = page.getByRole("option", {
-    name: "Pebbles · NextGen",
-    exact: true,
-  });
-  await expect(keyboardOption).toHaveAttribute("data-focus");
-  await expect(keyboardOption).toHaveCSS("background-color", "rgb(38, 39, 43)");
-  await expect(keyboardOption).toHaveCSS(
-    "box-shadow",
-    /rgb\(147, 147, 159\).*2px 0px 0px 0px inset/
-  );
-  await listbox.press("Escape");
-  await collection.click();
-  const hoveredOption = page.getByRole("option", {
-    name: "The Memes",
-    exact: true,
-  });
-  await hoveredOption.hover();
-  await expect(hoveredOption).toHaveCSS("background-color", "rgb(38, 39, 43)");
-  await expect(hoveredOption).toHaveCSS("box-shadow", "none");
-  await page.screenshot({
-    path: info.outputPath("collect-option-hover.png"),
-  });
-  await page
-    .getByRole("option", { name: "Pebbles · NextGen", exact: true })
-    .click();
+  if (mobileLayout) {
+    const sheet = page.getByRole("dialog", { name: "Collection" });
+    await expect(
+      sheet.getByRole("heading", { name: "Collection" })
+    ).toBeVisible();
+    await expect(sheet.getByRole("searchbox")).toHaveCount(0);
+    const choices = sheet.getByRole("radio");
+    await expect(choices).toHaveCount(3);
+    await expect(choices.first()).toHaveAccessibleName("The Memes");
+    await expect(choices.nth(1)).toHaveAccessibleName("Gradients");
+    await expect(choices.nth(1)).toBeChecked();
+    await expect(choices.last()).toHaveAccessibleName("Pebbles · NextGen");
+    await page.screenshot({
+      path: info.outputPath("collect-collection-sheet.png"),
+      animations: "disabled",
+    });
+    const close = sheet.getByRole("button", { name: "Close", exact: true });
+    const firstOption = sheet.getByRole("radio").first().locator("..");
+    const closeBounds = (await close.boundingBox())!;
+    const optionBounds = (await firstOption.boundingBox())!;
+    expect(
+      optionBounds.y - closeBounds.y - closeBounds.height
+    ).toBeGreaterThanOrEqual(15);
+    await page.keyboard.press("Escape");
+    await expect(sheet).toBeHidden();
+    await expect(collection).toBeFocused();
+    await collection.click();
+  } else {
+    const options = page.getByRole("option");
+    await expect(options.first()).toHaveCSS("font-family", /Montserrat/);
+    await expect(options).toHaveText([
+      "The Memes",
+      "Gradients",
+      "Pebbles · NextGen",
+    ]);
+    const listbox = page.getByRole("listbox");
+    await expect(listbox).toBeFocused();
+    await expect(listbox).toHaveCSS("outline-color", "rgba(0, 0, 0, 0)");
+    await listbox.press("ArrowDown");
+    const keyboardOption = page.getByRole("option", {
+      name: "Pebbles · NextGen",
+      exact: true,
+    });
+    await expect(keyboardOption).toHaveAttribute("data-focus");
+    await expect(keyboardOption).toHaveCSS(
+      "background-color",
+      "rgb(38, 39, 43)"
+    );
+    await expect(keyboardOption).toHaveCSS(
+      "box-shadow",
+      /rgb\(147, 147, 159\).*2px 0px 0px 0px inset/
+    );
+    await listbox.press("Escape");
+    await collection.click();
+    const hoveredOption = page.getByRole("option", {
+      name: "The Memes",
+      exact: true,
+    });
+    await hoveredOption.hover();
+    await expect(hoveredOption).toHaveCSS(
+      "background-color",
+      "rgb(38, 39, 43)"
+    );
+    await expect(hoveredOption).toHaveCSS("box-shadow", "none");
+    await page.screenshot({
+      path: info.outputPath("collect-option-hover.png"),
+    });
+  }
+  await chooseCollection("Pebbles · NextGen");
   await expect(collection).toBeFocused();
   await expect(page).toHaveURL(/collection=pebbles/);
   await expect(
     page.getByRole("form", { name: "Complete a Pebbles set", exact: true })
   ).toBeVisible();
+  if (mobileLayout) {
+    const set = page.getByRole("button", { name: /^Set\b/ });
+    await set.click();
+    const setSheet = page.getByRole("dialog", { name: "Set", exact: true });
+    await setSheet
+      .getByRole("combobox", { name: "Search", exact: true })
+      .fill("Palette");
+    await setSheet
+      .getByRole("option", { name: "Palette", exact: true })
+      .click();
+    await expect(setSheet).toHaveCount(0);
+    await expect(set).toContainText("Palette");
+    await expect(set).toBeFocused();
+  }
   await page
     .getByRole("button", { name: "Lowest listings", exact: true })
     .click();
@@ -1089,16 +1465,39 @@ test("one collection selector stays available across set, listings and future TD
   ).toBeVisible();
   await expect(page).toHaveURL(/collection=pebbles/);
   await collection.click();
-  await page.getByRole("option", { name: "Gradients", exact: true }).click();
+  await chooseCollection("Gradients");
   await expect(page).toHaveURL(/collection=gradients/);
   await expect(page).toHaveURL(/view=projection/);
   await expect(
     page.getByRole("form", { name: "Reach target TDH", exact: true })
   ).toBeVisible();
   const viewport = page.viewportSize()!;
-  for (const width of viewport.width < 640 ? [320, 390] : [1440]) {
+  for (const width of viewport.width < 640 ? [360, 390] : [1440]) {
     await page.setViewportSize({ ...viewport, width });
     await noHorizontalOverflow(page);
+    const view = page.getByRole("link", {
+      name: "View Gradients",
+      exact: true,
+    });
+    const inHeader = page
+      .getByRole("heading", { name: "Build your collection", exact: true })
+      .locator("xpath=ancestor::header[1]")
+      .getByRole("link", { name: "View Gradients", exact: true });
+    await expect(view).toBeVisible();
+    if (width < 640) {
+      await expect(inHeader).toHaveCount(0);
+      const viewBounds = (await view.boundingBox())!;
+      const triggerBounds = (await collection.boundingBox())!;
+      expect(viewBounds.y + viewBounds.height).toBeLessThanOrEqual(
+        triggerBounds.y
+      );
+      expect(viewBounds.x + viewBounds.width).toBeCloseTo(
+        triggerBounds.x + triggerBounds.width,
+        0
+      );
+    } else {
+      await expect(inHeader).toBeVisible();
+    }
     await page.screenshot({
       path: info.outputPath(`collect-collection-target-${width}.png`),
       fullPage: true,
@@ -1112,7 +1511,7 @@ test("one collection selector stays available across set, listings and future TD
     page.getByRole("textbox", { name: "Copies per NFT", exact: true })
   ).toHaveCount(0);
   await collection.click();
-  await page.getByRole("option", { name: "The Memes", exact: true }).click();
+  await chooseCollection("The Memes");
   await expect(
     page.getByRole("textbox", { name: "Copies per NFT", exact: true })
   ).toBeVisible();
@@ -1213,6 +1612,16 @@ test("TDH preserves the selected collection and keeps projection as a separate k
   await expect(page.getByRole("article").first()).toContainText(
     "Catalog artwork 2"
   );
+  const dailyTdh = page.getByRole("region", { name: "Find your daily TDH" });
+  const placeholderColors = await dailyTdh
+    .getByRole("textbox")
+    .evaluateAll((fields) =>
+      fields.map((field) => getComputedStyle(field, "::placeholder").color)
+    );
+  expect(placeholderColors).toEqual([
+    "rgb(147, 147, 159)",
+    "rgb(147, 147, 159)",
+  ]);
   await expect(
     page.getByRole("combobox", { name: "Timeframe", exact: true })
   ).toHaveCount(0);
@@ -1232,10 +1641,62 @@ test("TDH preserves the selected collection and keeps projection as a separate k
   ).toBeVisible();
   await expect(collection).toContainText("Pebbles · NextGen");
   await expect(page).toHaveURL(/collection=pebbles/);
-  await expect(
-    page.getByRole("combobox", { name: "Timeframe", exact: true })
-  ).toHaveValue("30");
+  const mobileLayout = page.viewportSize()!.width < 1024;
+  if (mobileLayout) {
+    const timeframe = page.getByRole("button", { name: /^Timeframe\b/ });
+    await expect(timeframe).toContainText("30 days");
+    await timeframe.click();
+    const timeframeSheet = page.getByRole("dialog", { name: "Timeframe" });
+    await expect(
+      timeframeSheet.getByRole("radio", { name: "30 days" })
+    ).toBeChecked();
+    await timeframeSheet
+      .getByRole("radio", { name: "90 days" })
+      .locator("..")
+      .click();
+    await expect(timeframeSheet).toHaveCount(0);
+    await expect(timeframe).toContainText("90 days");
+    await expect(timeframe).toBeFocused();
+  } else {
+    await expect(
+      page.getByRole("combobox", { name: "Timeframe", exact: true })
+    ).toHaveValue("30");
+  }
   await expect(page.getByLabel("Target TDH", { exact: true })).toHaveValue("");
+  const advanced = page.getByText("Advanced options", { exact: true });
+  const details = page
+    .getByText("Advanced options", { exact: true })
+    .locator("..");
+  const chevron = page
+    .getByText("Advanced options", { exact: true })
+    .locator("svg");
+  await expect(advanced).toHaveCSS("list-style-type", "none");
+  await expect(details).toHaveJSProperty("open", false);
+  await advanced.press("Enter");
+  await expect(details).toHaveJSProperty("open", true);
+  await expect(chevron).toHaveCSS("transform", "matrix(-1, 0, 0, -1, 0, 0)");
+  if (mobileLayout) {
+    const targetDefinition = page.getByRole("button", {
+      name: /^Target definition\b/,
+    });
+    await targetDefinition.click();
+    const targetSheet = page.getByRole("dialog", { name: "Target definition" });
+    await expect(
+      targetSheet.getByRole("radio", { name: "Total TDH at the end" })
+    ).toBeChecked();
+    await targetSheet
+      .getByRole("radio", { name: "Additional TDH above my baseline" })
+      .locator("..")
+      .click();
+    await expect(targetSheet).toHaveCount(0);
+    await expect(targetDefinition).toContainText(
+      "Additional TDH above my baseline"
+    );
+    await expect(targetDefinition).toBeFocused();
+  }
+  await advanced.press("Enter");
+  await expect(details).toHaveJSProperty("open", false);
+  await expect(chevron).toHaveCSS("transform", "none");
   await page.screenshot({
     path: info.outputPath("collect-tdh-target.png"),
     fullPage: true,
@@ -1249,7 +1710,7 @@ test("TDH preserves the selected collection and keeps projection as a separate k
     "Catalog artwork 2"
   );
   const viewport = page.viewportSize()!;
-  const widths = viewport.width < 640 ? [320, 390] : [viewport.width];
+  const widths = viewport.width < 640 ? [320, 360, 390] : [viewport.width];
   for (const width of widths) {
     await page.setViewportSize({ ...viewport, width });
     await listingActionsFit(page);

@@ -3,7 +3,17 @@ import { DistributionPlanToolContext } from "@/components/distribution-plan-tool
 import { ReviewDistributionPlanTableSubscriptionFooter } from "@/components/distribution-plan-tool/review-distribution-plan/table/ReviewDistributionPlanTableSubscriptionFooter";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { useMemo, useState } from "react";
+import { type ReactElement, useMemo, useState } from "react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import {
+  getMemesMintingAirdrops,
+  getMemesMintingAllowlists,
+} from "@/services/api/memes-minting-claims-api";
+
+jest.mock("@/services/api/memes-minting-claims-api", () => ({
+  getMemesMintingAirdrops: jest.fn(),
+  getMemesMintingAllowlists: jest.fn(),
+}));
 
 let mockSavedPreparationMode: "UNSTARTED" | "MANUAL" | "BACKGROUND";
 const mockRefreshPreparation = jest.fn().mockResolvedValue(undefined);
@@ -26,7 +36,12 @@ jest.mock(
   "@/components/distribution-plan-tool/review-distribution-plan/ProcessAndFinalize",
   () => ({
     __esModule: true,
-    default: () => <button>Process and Finalize</button>,
+    default: ({ manualAction }: { manualAction?: ReactElement }) => (
+      <>
+        {manualAction}
+        <button>Process and Finalize</button>
+      </>
+    ),
   })
 );
 
@@ -54,16 +69,10 @@ jest.mock(
 jest.mock(
   "@/components/distribution-plan-tool/review-distribution-plan/table/ReviewDistributionPlanTableSubscription.utils",
   () => ({
-    isSubscriptionsAdmin: jest.fn(),
-  })
-);
-
-jest.mock(
-  "@/components/distribution-plan-tool/review-distribution-plan/table/ReviewDistributionPlanTableSubscriptionFooterUploadPhotos",
-  () => ({
-    UploadDistributionPhotosModal: () => (
-      <div data-testid="Upload Distribution Photos" />
+    ...jest.requireActual(
+      "@/components/distribution-plan-tool/review-distribution-plan/table/ReviewDistributionPlanTableSubscription.utils"
     ),
+    isSubscriptionsAdmin: jest.fn(),
   })
 );
 
@@ -102,7 +111,13 @@ jest.mock(
   "@/components/distribution-plan-tool/review-distribution-plan/table/ReviewDistributionPlanTableSubscriptionFooterPhotosViewer",
   () => ({
     DistributionPhotosViewerModal: (props: any) => (
-      <div data-testid="distribution-photos-viewer-modal">
+      <div
+        data-testid={
+          props.initialUpload
+            ? "Upload Distribution Photos"
+            : "distribution-photos-viewer-modal"
+        }
+      >
         <div>{props.isLoading ? "Loading photos" : "Loaded photos"}</div>
         <div>{`Photo error: ${props.error ?? "none"}`}</div>
         <div>{`Photos: ${props.photos.length}`}</div>
@@ -115,14 +130,27 @@ jest.mock(
   "@/components/distribution-plan-tool/review-distribution-plan/table/ReviewDistributionPlanTableSubscriptionFooterConfirmTokenId",
   () => ({
     ConfirmTokenIdModal: (props: any) => (
-      <div data-testid="Confirm Token ID">
-        <button
-          data-testid="confirm-token-id-button"
-          onClick={() => props.onConfirm("123")}
-        >
-          Confirm
-        </button>
-      </div>
+      <>
+        <span data-testid="token-confirmation-instance" hidden />
+        {props.show !== false && (
+          <div data-testid="Confirm Token ID">
+            {props.initialTokenId && (
+              <span>Current choice {props.initialTokenId}</span>
+            )}
+            {props.onClose && (
+              <button onClick={props.onClose}>Cancel change</button>
+            )}
+            <button
+              data-testid="confirm-token-id-button"
+              onClick={() =>
+                props.onConfirm(props.initialTokenId ? "456" : "123")
+              }
+            >
+              Confirm
+            </button>
+          </div>
+        )}
+      </>
     ),
   })
 );
@@ -169,6 +197,8 @@ beforeEach(() => {
   mockGetStagingAuth.mockReturnValue(null);
   mockGetAuthJwt.mockReturnValue(null);
   mockFetchAllPages.mockResolvedValue([]);
+  jest.mocked(getMemesMintingAirdrops).mockResolvedValue([]);
+  jest.mocked(getMemesMintingAllowlists).mockResolvedValue([]);
   mockUseDownloader.mockReturnValue({
     download: mockDownload,
     error: null,
@@ -188,6 +218,9 @@ function TestWrapper({
   readonly initialTokenId?: string | null | undefined;
 }) {
   const [showManual, setShowManual] = useState(false);
+  const [queryClient] = useState(
+    () => new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  );
   const [confirmedTokenId, setConfirmedTokenId] = useState<string | null>(
     initialTokenId
   );
@@ -200,6 +233,7 @@ function TestWrapper({
         { id: "p2", name: "Phase 2" },
       ],
       confirmedTokenId,
+      isTokenIdReady: true,
       setConfirmedTokenId,
     }),
     [confirmedTokenId]
@@ -208,11 +242,13 @@ function TestWrapper({
   return (
     <DistributionPlanToolContext.Provider value={distCtx}>
       <AuthContext.Provider value={authCtx}>
-        <ReviewDistributionPlanTableSubscriptionFooter
-          showManual={showManual}
-          onChooseManual={() => setShowManual(true)}
-          onClearManualChoice={() => setShowManual(false)}
-        />
+        <QueryClientProvider client={queryClient}>
+          <ReviewDistributionPlanTableSubscriptionFooter
+            showManual={showManual}
+            onChooseManual={() => setShowManual(true)}
+            onClearManualChoice={() => setShowManual(false)}
+          />
+        </QueryClientProvider>
       </AuthContext.Provider>
     </DistributionPlanToolContext.Provider>
   );
@@ -256,8 +292,8 @@ test("renders split admin controls after token id is confirmed", async () => {
       screen.getByRole("button", { name: /upload distribution photos/i })
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: /^view distribution photos$/i })
-    ).toBeInTheDocument();
+      screen.queryByRole("button", { name: /^view distribution photos$/i })
+    ).not.toBeInTheDocument();
     expect(screen.getByText("Prepare manually")).toBeInTheDocument();
     expect(screen.getByText("Process and Finalize")).toBeInTheDocument();
     expect(screen.queryByText("Finalize Distribution")).not.toBeInTheDocument();
@@ -329,15 +365,23 @@ test("loads distribution photos into a viewer modal from the photos endpoint", a
     { id: 2, link: "https://example.com/2.jpg" },
   ]);
 
+  jest
+    .spyOn(require("@/services/api/common-api"), "commonApiFetch")
+    .mockResolvedValue(createOverview({ photos_count: 2 }));
   render(<TestWrapper initialTokenId="123" />);
 
   await user.click(
-    screen.getByRole("button", { name: /^view distribution photos$/i })
+    await screen.findByRole("button", { name: /^view distribution photos$/i })
   );
+
+  expect(
+    screen.queryByRole("button", { name: /^upload distribution photos$/i })
+  ).not.toBeInTheDocument();
 
   await waitFor(() => {
     expect(mockFetchAllPages).toHaveBeenCalledWith(
-      "https://api.test.6529.io/api/distribution_photos/0x33FD426905F149f8376e227d0C9D3340AaD17aF1/123"
+      "https://api.test.6529.io/api/distribution_photos/0x33FD426905F149f8376e227d0C9D3340AaD17aF1/123",
+      { cache: "no-store" }
     );
     expect(
       screen.getByTestId("distribution-photos-viewer-modal")
@@ -345,6 +389,31 @@ test("loads distribution photos into a viewer modal from the photos endpoint", a
     expect(screen.getByText("Loaded photos")).toBeInTheDocument();
     expect(screen.getByText("Photos: 2")).toBeInTheDocument();
   });
+});
+
+test("can retry a failed photo overview before choosing View or Upload", async () => {
+  const user = userEvent.setup();
+  (isSubscriptionsAdmin as jest.Mock).mockReturnValue(true);
+  const fetchOverview = jest
+    .spyOn(require("@/services/api/common-api"), "commonApiFetch")
+    .mockRejectedValueOnce(new Error("Overview unavailable"))
+    .mockResolvedValue(createOverview({ photos_count: 2 }));
+
+  render(<TestWrapper initialTokenId="123" />);
+
+  const retry = await screen.findByRole("button", {
+    name: "Retry loading distribution photos",
+  });
+  expect(
+    screen.queryByRole("button", { name: "Upload Distribution Photos" })
+  ).not.toBeInTheDocument();
+  await user.click(retry);
+
+  expect(
+    await screen.findByRole("button", { name: "View Distribution Photos" })
+  ).toBeInTheDocument();
+  expect(fetchOverview).toHaveBeenCalledTimes(2);
+  expect(retry).not.toBeInTheDocument();
 });
 
 test("loads artist airdrops into a viewer modal from the get endpoint", async () => {
@@ -388,22 +457,27 @@ test("loads artist airdrops into a viewer modal from the get endpoint", async ()
   });
 });
 
-test("change token id button opens confirm modal", async () => {
+test("keeps the current token until a change is confirmed", async () => {
   const user = userEvent.setup();
   (isSubscriptionsAdmin as jest.Mock).mockReturnValue(true);
-  render(<TestWrapper />);
+  render(<TestWrapper initialTokenId="123" />);
 
+  const dialogInstance = screen.getByTestId("token-confirmation-instance");
+  const changeToken = screen.getByRole("button", { name: "Change Token ID" });
+  await user.click(changeToken);
+
+  expect(screen.getByTestId("token-confirmation-instance")).toBe(
+    dialogInstance
+  );
+  expect(screen.getAllByTestId("Confirm Token ID")).toHaveLength(1);
+  expect(screen.getByText("Current choice 123")).toBeVisible();
+  await user.click(screen.getByRole("button", { name: "Cancel change" }));
+  expect(screen.queryByTestId("Confirm Token ID")).not.toBeInTheDocument();
+  expect(screen.getByText(/Token ID: 123$/)).toBeVisible();
+
+  await user.click(changeToken);
   await user.click(screen.getByTestId("confirm-token-id-button"));
-
-  await waitFor(() => {
-    expect(screen.getByText("Change Token ID")).toBeInTheDocument();
-  });
-
-  await user.click(screen.getByText("Change Token ID"));
-
-  await waitFor(() => {
-    expect(screen.getByTestId("Confirm Token ID")).toBeInTheDocument();
-  });
+  expect(screen.getByText(/Token ID: 456$/)).toBeVisible();
 });
 
 test("resetSubscriptions posts data and shows toast directly", async () => {
@@ -814,19 +888,45 @@ test("shows an admin-facing error when the downloader reports one", async () => 
   });
 });
 
-test("keeps manual finalization for a plan with saved manual work", async () => {
+test("places manual finalization in Prepare distribution before photo upload and publishing", async () => {
   mockSavedPreparationMode = "MANUAL";
   render(<TestWrapper initialTokenId="123" />);
-  const finishing = within(
-    screen.getByRole("region", { name: "Finish distribution" })
-  );
-  const [finalize, publish] = finishing.getAllByRole("button");
+  const preparation = screen.getByRole("region", {
+    name: "Prepare distribution",
+  });
+  const photos = screen.getByRole("region", { name: "Distribution Photos" });
+  const publishing = screen.getByRole("region", {
+    name: "Publish distribution",
+  });
+  const sections = [preparation, photos, publishing];
+  expect(
+    screen.getAllByRole("region").filter((region) => sections.includes(region))
+  ).toEqual(sections);
+  const finalize = within(preparation).getByRole("button", {
+    name: "Finalize Distribution",
+  });
+  const publish = within(publishing).getByRole("button", {
+    name: "Publish to GitHub",
+  });
+  expect(
+    await within(photos).findByRole("button", {
+      name: "Upload Distribution Photos",
+    })
+  ).toBeInTheDocument();
+  expect(
+    within(preparation).queryByRole("table", {
+      name: "Finalized distribution counts",
+    })
+  ).toBeNull();
+  expect(
+    within(publishing).queryByRole("button", { name: "Finalize Distribution" })
+  ).toBeNull();
   expect(finalize).toHaveAccessibleName("Finalize Distribution");
   expect(finalize).toBeEnabled();
   expect(publish).toHaveAccessibleName("Publish to GitHub");
   await waitFor(() =>
     expect(publish).toHaveAccessibleDescription(
-      "Finalize and normalize the distribution first"
+      "Finish preparing the distribution before publishing"
     )
   );
   expect(finalize).toHaveAccessibleDescription("Not finalized");
@@ -853,6 +953,75 @@ test("describes a finalized manual distribution without changing the button name
     expect(finalize).toHaveAccessibleDescription("Finalized")
   );
 });
+
+test("shows finalized Craft totals in Prepare distribution before the photos row", async () => {
+  jest
+    .spyOn(require("@/services/api/common-api"), "commonApiFetch")
+    .mockResolvedValue(createOverview({ is_normalized: true }));
+  jest
+    .mocked(getMemesMintingAirdrops)
+    .mockResolvedValue([{ phase: "Phase 0", addresses: 46, total: 70 }]);
+  jest
+    .mocked(getMemesMintingAllowlists)
+    .mockResolvedValue([{ phase: "Phase_0", addresses: 196, total: 196 }]);
+  render(<TestWrapper initialTokenId="123" />);
+  const photos = within(
+    screen.getByRole("region", { name: "Distribution Photos" })
+  );
+  const preparation = within(
+    screen.getByRole("region", { name: "Prepare distribution" })
+  );
+  const counts = await preparation.findByRole("table", {
+    name: "Finalized distribution counts",
+  });
+  expect(
+    photos.queryByRole("table", { name: "Finalized distribution counts" })
+  ).toBeNull();
+  const upload = photos.getByRole("button", {
+    name: "Upload Distribution Photos",
+  });
+  expect(
+    counts.compareDocumentPosition(upload) & Node.DOCUMENT_POSITION_FOLLOWING
+  ).toBeTruthy();
+  const phase = within(within(counts).getByRole("row", { name: /^Phase 0/ }));
+  expect(phase.getByText("70 cards")).toBeVisible();
+  expect(phase.getByText("46 wallets")).toBeVisible();
+  expect(phase.getByText("196 spots")).toBeVisible();
+  expect(phase.getByText("196 wallets")).toBeVisible();
+  expect(
+    screen.getByRole("button", { name: "Publish to GitHub" })
+  ).toHaveAccessibleDescription("Upload distribution photos first");
+});
+
+test.each([
+  { changed: false, message: "Published" },
+  { changed: true, message: "Photos changed since last publish" },
+])(
+  "shows $message from a shared publish receipt",
+  async ({ changed, message }) => {
+    const post = jest.spyOn(
+      require("@/services/api/common-api"),
+      "commonApiPost"
+    );
+    jest
+      .spyOn(require("@/services/api/common-api"), "commonApiFetch")
+      .mockResolvedValue(
+        createOverview({
+          is_normalized: true,
+          photos_count: 8,
+          artist_airdrops_count: 20,
+          github_publication: { folder: "card123", photos_changed: changed },
+        })
+      );
+    render(<TestWrapper initialTokenId="123" />);
+    expect(await screen.findByText(message)).toBeVisible();
+    expect(
+      screen.getByRole("link", { name: "View on GitHub" })
+    ).toHaveAttribute("href", expect.stringMatching(/\/card123$/));
+    expect(screen.getByRole("button", { name: "Republish" })).toBeEnabled();
+    expect(post).not.toHaveBeenCalled();
+  }
+);
 
 test("keeps the background job controls visible for a plan with a saved job", async () => {
   mockSavedPreparationMode = "BACKGROUND";

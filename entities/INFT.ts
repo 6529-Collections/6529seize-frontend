@@ -1,3 +1,5 @@
+import type { ApiMemesLite } from "@/generated/models/ApiMemesLite";
+
 interface NFTMetadataMediaDetails {
   readonly format?: string | null | undefined;
   readonly width?: number | null | undefined;
@@ -49,16 +51,7 @@ export interface BaseNFT {
   highest_offer: number;
 }
 
-export interface NFTLite {
-  id: number;
-  contract: string;
-  name: string;
-  icon: string;
-  thumbnail: string;
-  scaled: string;
-  image: string;
-  animation: string;
-}
+export type NFTLite = ApiMemesLite;
 
 export interface LabNFT extends BaseNFT {
   meme_references: number[];
@@ -141,41 +134,6 @@ export interface NFTHistory {
       to: string;
     }[];
   };
-}
-
-export interface Rememe {
-  created_at: Date;
-  updated_at: Date;
-  contract: string;
-  id: string;
-  deployer: string;
-  token_uri: string;
-  token_type: string;
-  image: string;
-  animation: string;
-  meme_references: number[];
-  metadata: NFTTokenMetadata;
-  contract_opensea_data: {
-    imageUrl: string;
-    discordUrl: string;
-    externalUrl: string;
-    collectionName: string;
-    twitterUsername: string;
-  };
-  media: {
-    raw: string;
-    bytes: number;
-    format: string;
-    gateway: string;
-    thumbnail: string;
-  }[];
-  s3_image_original: string;
-  s3_image_scaled: string;
-  s3_image_thumbnail: string;
-  s3_image_icon: string;
-  replicas: number[];
-  source: string;
-  added_by: string;
 }
 
 export interface IAttribute {

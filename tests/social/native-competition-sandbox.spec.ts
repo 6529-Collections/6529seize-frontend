@@ -6,10 +6,12 @@ import competitionRuleDefaults from "../support/competitionRuleDefaults.json";
 import { writeFile } from "node:fs/promises";
 import composerSandboxConstants from "../support/composerSandboxConstants.json";
 import { installSurfaceSimulation } from "../support/surfaceSimulation";
+import { devices } from "@playwright/test";
 import type {
   Frame,
   Locator,
   Page,
+  Request,
   TestInfo,
   WebSocketRoute,
 } from "@playwright/test";
@@ -18,6 +20,7 @@ import type { ApiDropRater } from "@/generated/models/ApiDropRater";
 import type { ApiDropV2 } from "@/generated/models/ApiDropV2";
 import type { ApiDropV2PageWithoutCount } from "@/generated/models/ApiDropV2PageWithoutCount";
 import type { ApiWaveOverview } from "@/generated/models/ApiWaveOverview";
+import type { ArtworkDraft } from "@/components/waves/memes/submission/hooks/artworkSubmissionDraft";
 import { ApiDropMainType } from "@/generated/models/ApiDropMainType";
 import { observeCachedChatResponse } from "../support/cachedChatResponse";
 import { expectCompetitionScroll } from "../support/competitionScroll";
@@ -36,6 +39,7 @@ import {
   dismissNextDevTools,
   expectNoUnsafeSandboxMutations,
   getSandboxApiOrigin,
+  hideNextDevOverlay,
   LOCAL_SANDBOX_NAVIGATION_TIMEOUT_MS,
   useLocalSandboxMutationGuard,
 } from "../support/localSandbox";
@@ -617,7 +621,12 @@ async function expectFullScreenInformationView(
   }
 }
 
-async function swipeInformationBack(page: Page, view: Locator, distance = 180) {
+async function swipeInformationBack(
+  page: Page,
+  view: Locator,
+  distance = 180,
+  onHold?: () => Promise<void>
+) {
   const header = view.getByTestId("mobile-dialog-header");
   await header.click({ trial: true });
   const box = await header.boundingBox();
@@ -637,6 +646,7 @@ async function swipeInformationBack(page: Page, view: Locator, distance = 180) {
       });
       await page.waitForTimeout(30);
     }
+    await onHold?.();
     await touch.send("Input.dispatchTouchEvent", {
       type: "touchEnd",
       touchPoints: [],
@@ -735,6 +745,14 @@ async function selectWaveSection(
   }
 }
 
+async function waitForWaveNavigationToSettle(page: Page, request: Request) {
+  const matchesNavigation = (candidate: Request) => candidate === request;
+  await Promise.race([
+    page.waitForEvent("requestfinished", matchesNavigation),
+    page.waitForEvent("requestfailed", matchesNavigation),
+  ]);
+}
+
 const selectedWaveSection = (page: Page, name: string | RegExp, app = false) =>
   waveSectionButton(page, name, app)
     .and(
@@ -775,7 +793,7 @@ async function expectWaveSectionOffered(
   }
 }
 
-async function expectSubmissionActionsGrouped(page: Page, singleRow = false) {
+async function expectSubmissionActionsGrouped(page: Page) {
   const toolbar = page.getByTestId("leaderboard-header-row");
   const mine = toolbar.getByRole("button", {
     name: "My submissions",
@@ -793,57 +811,33 @@ async function expectSubmissionActionsGrouped(page: Page, singleRow = false) {
         : Number.POSITIVE_INFINITY;
     })
     .toBeLessThanOrEqual(1);
-  if (singleRow) {
-    const controls = toolbar.getByTestId("leaderboard-header-controls-row");
-    await expect
-      .poll(async () => {
-        const controlsBox = await controls.boundingBox();
-        const mineBox = await mine.boundingBox();
-        return controlsBox && mineBox
-          ? Math.abs(controlsBox.y - mineBox.y)
-          : Number.POSITIVE_INFINITY;
-      })
-      .toBeLessThanOrEqual(1);
-  }
 }
 
-async function expectBalancedSubmissionRows(page: Page) {
-  const toolbar = page.getByTestId("leaderboard-header-row");
-  await expect(toolbar).toHaveAttribute("data-submission-layout", "two-rows");
+async function expectPhoneSubmissionRow(page: Page) {
   await expectSubmissionActionsGrouped(page);
+  const toolbar = page.getByTestId("leaderboard-header-row");
+  const actions = toolbar.getByTestId("leaderboard-phone-actions");
   const controls = toolbar.getByTestId("leaderboard-header-controls-row");
-  await expect
-    .poll(async () =>
-      controls.evaluate((element) => element.scrollWidth - element.clientWidth)
-    )
-    .toBeLessThanOrEqual(1);
-  const mine = toolbar.getByRole("button", {
-    name: "My submissions",
-    exact: true,
-  });
-  const create = toolbar.getByRole("button", { name: "Drop", exact: true });
-  const sort = toolbar.getByRole("button", {
-    name: "Sort: Current Vote",
-    exact: true,
-  });
-  await expect(sort).toBeInViewport({ ratio: 1 });
-  await expect(sort).not.toContainText("Sort:");
+  await expect(
+    actions.getByRole("button", { name: "Drop", exact: true })
+  ).toBeVisible();
+  await expect(
+    actions.getByRole("button", { name: "My submissions", exact: true })
+  ).toBeVisible();
   await expect
     .poll(async () => {
-      const rowBox = await toolbar.boundingBox();
-      const mineBox = await mine.boundingBox();
-      const createBox = await create.boundingBox();
-      const sortBox = await sort.boundingBox();
-      if (!rowBox || !mineBox || !createBox || !sortBox) {
-        return Number.POSITIVE_INFINITY;
-      }
-      return Math.max(
-        Math.abs(mineBox.x - rowBox.x),
-        Math.abs(createBox.x + createBox.width - rowBox.x - rowBox.width),
-        Math.abs(sortBox.x + sortBox.width - createBox.x - createBox.width)
+      const actionsBox = await actions.boundingBox();
+      const controlsBox = await controls.boundingBox();
+      return (
+        !!actionsBox &&
+        !!controlsBox &&
+        actionsBox.y + actionsBox.height <= controlsBox.y
       );
     })
-    .toBeLessThanOrEqual(1);
+    .toBe(true);
+  await expect(
+    controls.getByRole("button", { name: "Sort: Current Vote", exact: true })
+  ).toBeInViewport({ ratio: 1 });
 }
 
 async function selectLegacyNewestSort(page: Page, mobile: boolean) {
@@ -1001,7 +995,9 @@ const competition = (id: string, title: string) => ({
   participation: {
     ...structuredClone(competitionRuleDefaults.participation),
     max_entries_per_participant: null as number | null,
+    starts_at: null as number | null,
     ends_at: null as number | null,
+    terms: null as string | null,
   },
   decisions: {
     strategy: null,
@@ -1909,6 +1905,706 @@ async function openAppearanceDraft(
 }
 
 test.describe("Native competition sandbox @auth @medium @local-only", () => {
+  const permissionLayouts = [
+    { canSubmit: true, hasMine: true, version: "both" },
+    { canSubmit: true, hasMine: false, version: "create only" },
+    { canSubmit: false, hasMine: true, version: "my submissions only" },
+    { canSubmit: false, hasMine: false, version: "neither" },
+  ] as const;
+
+  async function hidePersonalEntries(page: Page) {
+    await page.route(
+      `**/v3/waves/${WAVE}/competitions/alpha/entries?**`,
+      (route) =>
+        new URL(route.request().url()).searchParams.has("submitter")
+          ? route.fulfill({ json: pageResult([]) })
+          : route.fallback()
+    );
+  }
+
+  async function openQuorumProposal(page: Page, native = false) {
+    const sandbox = await installCompetitionApi(page);
+    const defaults = competition("alpha", "Proposal layout");
+    const terms = "Keep test proposals original.";
+    sandbox.onlyCompetition("alpha");
+    sandbox.setCompetition("alpha", {
+      type: "APPROVE",
+      capabilities: ["QUORUM"],
+      participation: { ...defaults.participation, terms },
+      presentation: [
+        {
+          data_key: "wave_display.submission.button_label",
+          data_value: "Create Proposal",
+        },
+      ],
+    });
+    await page.goto(`${ROOT}/alpha?tab=leaderboard`, {
+      waitUntil: "domcontentloaded",
+    });
+    // The fallback app shell renders the same content before the live header mounts.
+    const surface = native ? page.getByTestId("wave-navigation-content") : page;
+    const create = surface.getByRole("button", {
+      name: "Create Proposal",
+      exact: true,
+    });
+    await expect(create).toBeVisible({ timeout: 30000 });
+    await dismissNextDevTools(page);
+    const approvalStatus = surface.getByRole("group", {
+      name: "Approval status",
+      exact: true,
+      includeHidden: true,
+    });
+    await create.click({ trial: true });
+    const approvalPosition = await approvalStatus.boundingBox();
+    if (native) {
+      await create.tap();
+    } else {
+      await create.click();
+    }
+    return {
+      approvalPosition,
+      approvalStatus,
+      create,
+      dialog: page.getByRole("dialog", {
+        name: "Create Proposal",
+        exact: true,
+      }),
+      sandbox,
+      terms,
+    };
+  }
+
+  async function checkProposalKeyboard(
+    page: Page,
+    dialog: Locator,
+    native: boolean
+  ) {
+    const summary = dialog.getByRole("textbox", {
+      name: "Summary",
+      exact: true,
+    });
+    const next = dialog.getByRole("button", { name: "Next", exact: true });
+    await expect(summary).toHaveCSS("font-size", "16px");
+    await expect(summary).toHaveCSS("resize", "none");
+    await summary.focus();
+    const keyboardHeight = 270;
+    await page.evaluate((height) => {
+      const viewport = globalThis.visualViewport!;
+      Object.defineProperty(viewport, "height", {
+        configurable: true,
+        value: innerHeight - height,
+      });
+      viewport.dispatchEvent(new Event("resize"));
+    }, keyboardHeight);
+    if (native) {
+      await emitNativeKeyboard(page, "keyboardWillShow", keyboardHeight);
+      await emitNativeKeyboard(page, "keyboardDidShow", keyboardHeight);
+    }
+    await expect(summary).toBeFocused();
+    await expect
+      .poll(async () => {
+        const [field, footer, viewportBottom] = await Promise.all([
+          summary.boundingBox(),
+          next.boundingBox(),
+          page.evaluate(
+            () => visualViewport!.offsetTop + visualViewport!.height
+          ),
+        ]);
+        return (
+          !!field &&
+          !!footer &&
+          field.y >= 0 &&
+          field.y + field.height <= footer.y &&
+          footer.y + footer.height <= viewportBottom + 1
+        );
+      })
+      .toBe(true);
+    expect(await page.evaluate(() => visualViewport!.scale)).toBeCloseTo(1);
+    if (native) {
+      await emitNativeKeyboard(page, "keyboardWillHide");
+      await emitNativeKeyboard(page, "keyboardDidHide");
+    }
+    await page.evaluate(() => {
+      const viewport = globalThis.visualViewport!;
+      Reflect.deleteProperty(viewport, "height");
+      viewport.dispatchEvent(new Event("resize"));
+    });
+  }
+
+  test("keeps the QUORUM proposal wizard usable without posting", async ({
+    page,
+    context,
+    isMobile,
+  }, testInfo) => {
+    const surface = testInfo.project.name;
+    const native = surface.startsWith("capacitor-");
+    await hideNextDevOverlay(context);
+    const { approvalPosition, approvalStatus, dialog, create, sandbox, terms } =
+      await openQuorumProposal(page, native);
+    const close = dialog.getByRole("button", {
+      name: "Close modal",
+      exact: true,
+    });
+    const next = dialog.getByRole("button", { name: "Next", exact: true });
+    const back = dialog.getByRole("button", { name: "Back", exact: true });
+    const progress = dialog.getByRole("progressbar");
+    const title = dialog.getByRole("textbox", { name: "Title", exact: true });
+    const summary = dialog.getByRole("textbox", {
+      name: "Summary",
+      exact: true,
+    });
+    const discard = page.getByRole("dialog", {
+      name: "Discard your changes?",
+      exact: true,
+    });
+    const keepEditing = discard.getByRole("button", {
+      name: "Keep editing",
+      exact: true,
+    });
+    const intro = dialog.getByText(/^QUORUM validates proposals/);
+
+    await expect(close).toHaveCSS("border-top-width", "0px");
+    const approvalShift = async () => {
+      const current = await approvalStatus.boundingBox();
+      return current && approvalPosition
+        ? Math.abs(current.y - approvalPosition.y)
+        : Infinity;
+    };
+    await expect.poll(approvalShift).toBeLessThanOrEqual(1);
+    await expect(
+      page.getByText("Create a New Drop", { exact: true })
+    ).toHaveCount(0);
+    await expect(back).toHaveCount(0);
+    await expect(progress).toHaveAttribute("aria-valuetext", "Step 1 of 5");
+    await expect(intro).toBeVisible();
+    await expect(next).toBeInViewport({ ratio: 1 });
+    if (!isMobile) {
+      const bounds = await dialog
+        .getByTestId("mobile-dialog-header")
+        .boundingBox();
+      expect(bounds?.width).toBeCloseTo(672, 0);
+      await summary.click({ trial: true });
+      const field = (await summary.boundingBox())!;
+      await page.mouse.move(field.x + 12, field.y + 12);
+      await page.mouse.down();
+      await page.mouse.move(10, 10, { steps: 4 });
+      await page.mouse.up();
+      await expect(close).toBeVisible();
+      await expect(keepEditing).toBeHidden();
+    }
+    await expect
+      .poll(() =>
+        close.evaluate((button) => {
+          for (
+            let element = button.parentElement;
+            element;
+            element = element.parentElement
+          ) {
+            if (getComputedStyle(element).opacity !== "1") return false;
+          }
+          return true;
+        })
+      )
+      .toBe(true);
+    await page.screenshot({
+      path: testInfo.outputPath("quorum-proposal-first-step.png"),
+    });
+    await close.click();
+    await expect(dialog).toBeHidden();
+    await expect(discard).toBeHidden();
+    await expect.poll(approvalShift).toBeLessThanOrEqual(1);
+    await create.click();
+
+    if (isMobile) await checkProposalKeyboard(page, dialog, native);
+    await title.fill("Proposal layout QA");
+    await summary.fill("Keep the proposal in the current draft.");
+
+    const keepDraft = async () => {
+      await expect(
+        discard.getByText("Unsaved changes will be lost.", { exact: true })
+      ).toBeVisible();
+      await keepEditing.click();
+      await expect(discard).toBeHidden();
+      await expect(summary).toHaveValue(
+        "Keep the proposal in the current draft."
+      );
+      await expect(next).toBeInViewport();
+    };
+
+    await close.click();
+    await keepDraft();
+    await page.keyboard.press("Escape");
+    await keepDraft();
+    if (isMobile)
+      await page.touchscreen.tap(page.viewportSize()!.width / 2, 24);
+    else await page.mouse.click(10, 10);
+    await keepDraft();
+
+    if (isMobile) {
+      await dialog.getByTestId("mobile-dialog-header").evaluate((header) => {
+        for (const [type, y] of [
+          ["touchstart", 12],
+          ["touchmove", 104],
+          ["touchend", 104],
+        ] as const) {
+          const event = new Event(type, { bubbles: true, cancelable: true });
+          Object.defineProperty(event, "touches", {
+            value: type === "touchend" ? [] : [{ clientX: 20, clientY: y }],
+          });
+          Object.defineProperty(event, "changedTouches", {
+            value: [{ clientX: 20, clientY: y }],
+          });
+          header.dispatchEvent(event);
+        }
+      });
+      await keepDraft();
+    }
+    if (surface === "capacitor-android-sim") {
+      const delivered = await page.evaluate(
+        () =>
+          !globalThis.dispatchEvent(
+            new CustomEvent("playwright:backButton", {
+              detail: { canGoBack: true },
+              cancelable: true,
+            })
+          )
+      );
+      expect(delivered).toBe(true);
+      await keepDraft();
+    }
+
+    for (const [index, title, field] of [
+      [2, "Problem & Solution", "Problem Statement"],
+      [3, "Working Spec", "Core features"],
+      [4, "Path & Priority", "Implementation Path"],
+      [5, "Success & Risks", "Observable outcome"],
+    ] as const) {
+      await next.click();
+      await expect(
+        dialog.getByRole("heading", { name: title, exact: true })
+      ).toBeVisible();
+      await expect(progress).toHaveAttribute(
+        "aria-valuetext",
+        `Step ${index} of 5`
+      );
+      await expect(
+        dialog.getByRole("textbox", { name: field, exact: true })
+      ).toBeVisible();
+      await expect(intro).toHaveCount(0);
+    }
+    await expect(back).toBeInViewport();
+    await expect(
+      dialog.getByRole("heading", { name: "Preview", exact: true })
+    ).toBeAttached();
+    await expect(
+      dialog.getByRole("heading", { name: "Proposal layout QA", exact: true })
+    ).toBeAttached();
+    const details = dialog.getByRole("button", { name: /^Show details/ });
+    await expect(details).toHaveAttribute("aria-expanded", "false");
+    await details.scrollIntoViewIfNeeded();
+    await expect(progress).toBeInViewport({ ratio: 1 });
+    await page.screenshot({
+      path: testInfo.outputPath("quorum-proposal-preview.png"),
+    });
+    await details.click();
+    const hideDetails = dialog.getByRole("button", {
+      name: "Hide details",
+      exact: true,
+    });
+    await expect(hideDetails).toHaveAttribute("aria-expanded", "true");
+    await hideDetails.focus();
+    await page.keyboard.press("Escape");
+    await expect(keepEditing).toBeVisible();
+    await keepEditing.click();
+    await expect(keepEditing).toBeHidden();
+    await expect(progress).toHaveAttribute("aria-valuetext", "Step 5 of 5");
+    const submit = dialog.getByRole("button", {
+      name: "Submit Proposal",
+      exact: true,
+    });
+    const accept = dialog.getByRole("checkbox", {
+      name: "I agree to this decision’s terms.",
+      exact: true,
+    });
+    await expect(dialog.getByText(terms, { exact: true })).toBeAttached();
+    await expect(submit).toBeDisabled();
+    await accept.check();
+    await expect(submit).toBeEnabled();
+    await expect(submit).toBeInViewport();
+    await close.click();
+    await discard
+      .getByRole("button", { name: "Discard changes", exact: true })
+      .click();
+    await expect(dialog).toBeHidden();
+    await expect(create).toBeFocused();
+    await create.click();
+    await expect(progress).toHaveAttribute("aria-valuetext", "Step 1 of 5");
+    await expect(summary).toHaveValue("");
+    expect(sandbox.requests).toEqual([]);
+  });
+
+  test("keeps QUORUM fields above the iPhone browser keyboard", async ({
+    browser,
+    baseURL,
+  }, testInfo) => {
+    // The iOS project supplies WebKit. A separate context tests the browser without the app bridge.
+    test.skip(
+      testInfo.project.name !== "capacitor-ios-sim",
+      "Uses the iPhone WebKit project without the native bridge."
+    );
+    const webContext = await browser.newContext({
+      ...devices["iPhone 14"],
+      ...(baseURL ? { baseURL } : {}),
+    });
+    try {
+      const page = await webContext.newPage();
+      const { dialog, sandbox } = await openQuorumProposal(page);
+      await checkProposalKeyboard(page, dialog, false);
+      expect(sandbox.requests).toEqual([]);
+    } finally {
+      await webContext.close();
+    }
+  });
+
+  for (const { canSubmit, hasMine, version } of permissionLayouts) {
+    test(`keeps approval header actions available at responsive widths (${version})`, async ({
+      page,
+      isMobile,
+      context,
+    }, testInfo) => {
+      const native = testInfo.project.name.startsWith("capacitor-");
+      await hideNextDevOverlay(context);
+      const sandbox = await installCompetitionApi(page, false, canSubmit);
+      const defaults = competition("alpha", "Approval header");
+      sandbox.onlyCompetition("alpha");
+      sandbox.setCompetition("alpha", {
+        type: "APPROVE",
+        capabilities: ["QUORUM"],
+        decisions: { ...defaults.decisions, time_lock_ms: 120_000 },
+        permissions: { ...defaults.permissions, submit: canSubmit },
+        presentation: [
+          {
+            data_key: "wave_display.submission.button_label",
+            data_value: "Create Proposal",
+          },
+        ],
+      });
+      if (!hasMine) await hidePersonalEntries(page);
+      await page.goto(`${ROOT}/alpha?tab=leaderboard`);
+      const surface = native ? page.getByTestId("wave-navigation-content") : page;
+      const card = surface.getByRole("group", { name: "Approval status" });
+      const footer = card.getByTestId("approval-status-actions");
+      await expect(card).toBeVisible({ timeout: 30000 });
+      for (const label of [
+        "Credit needed",
+        "Hold time",
+        "Approved drops",
+        "Approval window",
+      ]) {
+        await expect(card.getByText(label, { exact: true })).toBeVisible();
+      }
+      await expect(card.getByText(/Time-weighted scoring is on/)).toBeVisible();
+      await page.screenshot({
+        path: testInfo.outputPath("approval-header-initial.png"),
+      });
+      const toolbar = surface.getByTestId("leaderboard-header-row");
+      const mine = surface.getByRole("button", {
+        name: "My submissions",
+        exact: true,
+      });
+      const create = surface.getByRole("button", {
+        name: "Create Proposal",
+        exact: true,
+      });
+      const modes = toolbar.getByRole("tablist", {
+        name: "Leaderboard view modes",
+      });
+      for (const width of [390, 360, 639, 767, 768, 820, 1024, 1280]) {
+        await page.setViewportSize({ width, height: 900 });
+        await expect(mine).toHaveCount(Number(hasMine));
+        const cardMine = footer.getByRole("button", {
+          name: "My submissions",
+          exact: true,
+        });
+        if (hasMine && width < 768) await expect(cardMine).toBeVisible();
+        else await expect(cardMine).toBeHidden();
+        const cardCreate = footer.getByRole("button", {
+          name: "Create Proposal",
+          exact: true,
+        });
+        if (canSubmit) {
+          await expect(create).toHaveCount(1);
+          if (width < 768) await expect(cardCreate).toBeVisible();
+          else await expect(cardCreate).toBeHidden();
+        } else {
+          await expect(create).toHaveCount(0);
+        }
+        const rules = page.getByRole("button", {
+          name: "Approval rules",
+          exact: true,
+        });
+        await expect(rules).toHaveCount(1);
+        const cardRules = card.getByRole("button", { name: "Approval rules" });
+        if (width < 768) await expect(cardRules).toBeVisible();
+        else await expect(cardRules).toBeHidden();
+        const sort =
+          width >= 1024
+            ? toolbar.getByRole("tablist", { name: "Sort options" })
+            : toolbar.getByRole("button", { name: /^Sort:/ });
+        const modeHeight = width < 768 ? 36 : 38;
+        const sortHeight = width >= 768 && width < 1024 ? 32 : modeHeight;
+        await expect
+          .poll(async () => {
+            const modeBox = await modes.boundingBox();
+            const sortBox = await sort.boundingBox();
+            if (modeBox?.height !== modeHeight || sortBox?.height !== sortHeight)
+              return false;
+            const centerY = modeBox.y + modeBox.height / 2;
+            if (Math.abs(centerY - (sortBox.y + sortBox.height / 2)) > 1)
+              return false;
+            if (
+              canSubmit &&
+              width >= 768 &&
+              (await toolbar.getAttribute("data-submission-layout")) === "inline"
+            ) {
+              const createBox = await create.boundingBox();
+              return (
+                !!createBox &&
+                Math.abs(centerY - (createBox.y + createBox.height / 2)) <= 1
+              );
+            }
+            return true;
+          })
+          .toBe(true);
+        if (width < 768) {
+          if (canSubmit || hasMine) await expect(footer).toBeVisible();
+          else await expect(footer).toBeHidden();
+          await expect
+            .poll(async () => {
+              const cardBox = await card.boundingBox();
+              const controlsBox = await toolbar
+                .getByTestId("leaderboard-header-controls-row")
+                .boundingBox();
+              return cardBox && controlsBox
+                ? Math.max(
+                    Math.abs(cardBox.x - controlsBox.x),
+                    Math.abs(cardBox.width - controlsBox.width)
+                  )
+                : Infinity;
+            })
+            .toBeLessThanOrEqual(1);
+          await expect(rules).toHaveCSS("height", "28px");
+          const creditBox = await card
+            .getByText("Credit needed", { exact: true })
+            .boundingBox();
+          const rulesBox = await rules.boundingBox();
+          expect(Math.abs(creditBox!.y - rulesBox!.y)).toBeLessThan(12);
+          if (!canSubmit) {
+            const cardBox = await card.boundingBox();
+            const rulesBox = await rules.boundingBox();
+            expect(
+              cardBox!.x + cardBox!.width - rulesBox!.x - rulesBox!.width
+            ).toBeLessThanOrEqual(16);
+          }
+        }
+        await expectNoHorizontalOverflow(page);
+        await page.screenshot({
+          path: testInfo.outputPath(`approval-header-${width}.png`),
+        });
+      }
+      await page.setViewportSize({ width: 390, height: 900 });
+      if (hasMine) {
+        await mine.click();
+        const submissions = page.getByRole("dialog", {
+          name: "My submissions",
+          exact: true,
+        });
+        await expect(
+          submissions.getByRole("heading", {
+            name: "My submissions",
+            exact: true,
+          })
+        ).toBeVisible();
+        await submissions
+          .getByRole("button", { name: "Close my submissions" })
+          .click();
+        await expect(submissions).toHaveCount(0);
+      }
+      await page.setViewportSize({ width: isMobile ? 390 : 1280, height: 900 });
+      if (!canSubmit && hasMine) {
+        let failCount = true;
+        await page.route(
+          `**/v3/waves/${WAVE}/competitions/alpha/winners*`,
+          (route) =>
+            failCount
+              ? route.fulfill({
+                  status: 503,
+                  json: { message: "Temporary count failure" },
+                })
+              : route.fallback()
+        );
+        await page.reload();
+        const countError = card.getByText("Unable to load approved count.", {
+          exact: true,
+        });
+        await expect(countError).toBeVisible({ timeout: 30000 });
+        await expect(
+          card.getByText(/Time-weighted scoring is on/)
+        ).toBeVisible();
+        const retry = card.getByRole("button", {
+          name: "Try again",
+          exact: true,
+        });
+        await retry.click({ trial: true });
+        failCount = false;
+        await retry.click();
+        await expect(countError).toHaveCount(0);
+      }
+      if (isMobile) {
+        await card.getByRole("button", { name: "Approval rules" }).tap();
+        const rulesSheet = page.getByRole("dialog", { name: "Approval rules" });
+        await expect(
+          rulesSheet.getByRole("heading", {
+            name: "Approval rules",
+            exact: true,
+          })
+        ).toBeVisible();
+        await page.keyboard.press("Escape");
+        await expect(rulesSheet).toHaveCount(0);
+      }
+      if (canSubmit) {
+        if (native) {
+          await create.tap();
+        } else {
+          await create.click();
+        }
+        await expect(
+          page.getByRole("button", { name: "Close modal", exact: true })
+        ).toBeVisible();
+      }
+      expect(sandbox.requests).toEqual([]);
+    });
+  }
+
+  for (const isCuration of [false, true]) {
+    for (const { canSubmit, hasMine, version } of permissionLayouts) {
+      test(`stacks phone ${isCuration ? "curation" : "rank"} header actions (${version})`, async ({
+        page,
+        context,
+        baseURL,
+      }, testInfo) => {
+        if (testInfo.project.name.startsWith("capacitor-")) {
+          await installSurfaceSimulation(
+            context,
+            testInfo.project.name === "capacitor-ios-sim"
+              ? "capacitor-ios-sim"
+              : "capacitor-android-sim",
+            baseURL
+          );
+        }
+        const sandbox = await installCompetitionApi(page, false, canSubmit);
+        const defaults = competition("alpha", "Phone actions");
+        const label = isCuration ? "Drop Art" : "Drop";
+        sandbox.onlyCompetition("alpha");
+        sandbox.setCompetition("alpha", {
+          capabilities: isCuration ? ["CURATION"] : [],
+          permissions: { ...defaults.permissions, submit: canSubmit },
+          presentation: [
+            {
+              data_key: "wave_display.submission.button_label",
+              data_value: label,
+            },
+          ],
+        });
+        if (!hasMine) await hidePersonalEntries(page);
+        await page.setViewportSize({ width: 390, height: 900 });
+        await page.goto(`${ROOT}/alpha?tab=leaderboard`);
+        const header = page.getByTestId("leaderboard-header-row");
+        const actions = header.getByTestId("leaderboard-phone-actions");
+        const controls = header.getByTestId("leaderboard-header-controls-row");
+        const create = header.getByRole("button", { name: label, exact: true });
+        const mine = header.getByRole("button", {
+          name: "My submissions",
+          exact: true,
+        });
+        const sort = controls.getByRole("button", { name: /^Sort:/ });
+        const modes = controls.getByRole("tablist", {
+          name: "Leaderboard view modes",
+        });
+        await expect(sort).toHaveCSS("height", "36px", { timeout: 30000 });
+        await expect(modes).toHaveCSS("height", "36px");
+        await expect(create).toHaveCount(Number(canSubmit));
+        await expect(mine).toHaveCount(Number(hasMine));
+        if (canSubmit || hasMine || isCuration) {
+          await expect(actions).toBeVisible();
+          await expect
+            .poll(async () => {
+              const row = await actions.boundingBox();
+              const toolbar = await controls.boundingBox();
+              return !!row && !!toolbar && row.y + row.height <= toolbar.y;
+            })
+            .toBe(true);
+        } else {
+          await expect(actions).toBeHidden();
+        }
+        if (canSubmit)
+          await expect(
+            actions.getByRole("button", { name: label, exact: true })
+          ).toBeVisible();
+        if (hasMine)
+          await expect(
+            actions.getByRole("button", { name: "My submissions", exact: true })
+          ).toBeVisible();
+        if (isCuration) {
+          const filters = page.getByRole("button", {
+            name: "Toggle filters",
+            exact: true,
+          });
+          const panel = page.getByTestId("leaderboard-price-panel");
+          const min = panel.getByRole("spinbutton", { name: "Minimum ETH" });
+          const max = panel.getByRole("spinbutton", { name: "Maximum ETH" });
+          const clear = panel.getByRole("button", {
+            name: "Clear filters",
+            exact: true,
+          });
+          await expect(filters).toHaveCount(1);
+          await expect(
+            actions.getByRole("button", { name: "Toggle filters" })
+          ).toBeVisible();
+          await expect(panel).toBeHidden();
+          await filters.click();
+          await expect(panel).toBeVisible();
+          await expect(clear).toBeHidden();
+          await min.fill("1");
+          await min.press("Enter");
+          await expect(clear).toBeVisible();
+          await max.fill("2");
+          await max.press("Enter");
+          await min.fill("");
+          await min.press("Enter");
+          await filters.click();
+          await expect(filters).toHaveAttribute("aria-expanded", "false");
+          await expect(panel).toBeHidden();
+          await filters.click();
+          await expect(min).toHaveValue("");
+          await expect(max).toHaveValue("2");
+          await clear.click();
+          await expect(panel).toBeHidden();
+          await sort.click();
+          await expect(
+            page.getByRole("menuitem", { name: "Price", exact: true })
+          ).toBeVisible();
+          await page.keyboard.press("Escape");
+        }
+        await expectNoHorizontalOverflow(page);
+        await header.screenshot({
+          path: testInfo.outputPath("phone-header.png"),
+        });
+        expect(sandbox.requests).toEqual([]);
+      });
+    }
+  }
+
   test("fills the phone viewport when an open information sidebar is resized", async ({
     page,
   }, testInfo) => {
@@ -3206,6 +3902,299 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
     expect(sandbox.requests).toEqual([]);
   });
 
+  test("keeps an unfinished Main Stage draft through close attempts and navigation", async ({
+    page,
+  }) => {
+    test.setTimeout(120000);
+    const sandbox = await installCompetitionApi(page, false, true, MEMES_WAVE);
+    sandbox.onlyCompetition("alpha");
+    await sandbox.legacyPrimary("alpha");
+    await page.goto(`/waves/${MEMES_WAVE}/decisions/alpha?tab=leaderboard`, {
+      waitUntil: "domcontentloaded",
+    });
+    await page.addStyleTag({
+      content: "nextjs-portal { display: none !important; }",
+    });
+
+    const modal = page.getByRole("dialog", {
+      name: "Submit Work to The Memes",
+    });
+    const close = modal.getByRole("button", { name: "Close modal" });
+    const discard = page.getByRole("dialog", { name: "Discard your changes?" });
+    const keep = discard.getByRole("button", { name: "Keep editing" });
+    const agree = modal.getByRole("button", { name: "Check terms agreement" });
+    const title = modal.getByRole("textbox", {
+      name: "Artwork Title",
+      exact: true,
+    });
+
+    const visibility = await page.evaluateHandle(() => {
+      const frames: {
+        opacity: string | null;
+        backdropOpacity: string | null;
+        panelRendered: boolean;
+        backdropRendered: boolean;
+      }[] = [];
+      let animationFrame = 0;
+      const isRendered = (element: Element | null) =>
+        Boolean(
+          element &&
+          element.getClientRects().length &&
+          getComputedStyle(element).visibility === "visible"
+        );
+      const record = () => {
+        const panel = document.querySelector(
+          '[data-testid="memes-art-submission-modal-panel"]'
+        );
+        const backdrop = document.querySelector(
+          '[data-testid="memes-art-submission-modal-backdrop"]'
+        );
+        if (panel || backdrop) {
+          frames.push({
+            opacity: panel ? getComputedStyle(panel).opacity : null,
+            backdropOpacity: backdrop
+              ? getComputedStyle(backdrop).opacity
+              : null,
+            panelRendered: isRendered(panel),
+            backdropRendered: isRendered(backdrop),
+          });
+        }
+        animationFrame = requestAnimationFrame(record);
+      };
+      animationFrame = requestAnimationFrame(record);
+      return {
+        finish() {
+          cancelAnimationFrame(animationFrame);
+          return frames;
+        },
+      };
+    });
+    await openSubmissionAction(page);
+    await agree.waitFor();
+    await close.click();
+    await expect(modal).toBeHidden();
+    await expect(
+      page.getByTestId("memes-art-submission-modal-backdrop")
+    ).toBeHidden();
+    const visibilityFrames = await visibility.evaluate((observer) =>
+      observer.finish()
+    );
+    await visibility.dispose();
+    expect(visibilityFrames.length).toBeGreaterThan(0);
+    expect(
+      visibilityFrames.every(
+        ({ opacity, backdropOpacity, panelRendered, backdropRendered }) =>
+          opacity === "1" &&
+          backdropOpacity === "1" &&
+          panelRendered === backdropRendered
+      )
+    ).toBe(true);
+    await expect(keep).toBeHidden();
+
+    await openSubmissionAction(page);
+    await agree.click();
+    await modal.getByRole("button", { name: "I Agree & Continue" }).click();
+    await modal
+      .getByTestId("artwork-file-input")
+      .setInputFiles("public/artwork-documentation/examples/an-alteration.png");
+    await title.fill("Draft title!");
+    await title.evaluate((input: HTMLInputElement) =>
+      input.setSelectionRange(input.value.length, input.value.length)
+    );
+    await title.press("Backspace");
+    await title.evaluate((input: HTMLInputElement) =>
+      input.setSelectionRange(0, 0)
+    );
+    await title.press("Delete");
+    await expect(title).toHaveValue("raft title");
+    await close.focus();
+    await page.keyboard.press("Delete");
+    await page.keyboard.press("Backspace");
+    await expect(close).toBeFocused();
+    await expect(title).toHaveValue("raft title");
+
+    if ((page.viewportSize()?.width ?? 1280) >= 768) {
+      await page.mouse.click(1, 1);
+    } else {
+      await page.keyboard.press("Escape");
+    }
+    await expect(keep).toBeVisible();
+    await keep.click();
+    await expect(title).toHaveValue("raft title");
+    await expect(close).toBeFocused();
+
+    await close.click();
+    await expect(keep).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(keep).toBeHidden();
+    await expect(title).toHaveValue("raft title");
+
+    const readSavedDraft = () =>
+      page.evaluate(
+        async (key) => {
+          const opening = indexedDB.open("keyval-store");
+          const db = await new Promise<IDBDatabase>((resolve, reject) => {
+            opening.onsuccess = () => resolve(opening.result);
+            opening.onerror = () => reject(opening.error);
+          });
+          try {
+            const read = db
+              .transaction("keyval", "readonly")
+              .objectStore("keyval")
+              .get(key);
+            return await new Promise<{
+              exists: boolean;
+              title: string | null;
+            }>((resolve, reject) => {
+              read.onsuccess = () => {
+                const draft = read.result as ArtworkDraft | null | undefined;
+                resolve({
+                  exists: Boolean(draft),
+                  title: draft?.traits.title ?? null,
+                });
+              };
+              read.onerror = () => reject(read.error);
+            });
+          } finally {
+            db.close();
+          }
+        },
+        JSON.stringify([
+          "memes-submission-draft-v1",
+          MEMES_WAVE,
+          "alpha",
+          PROFILE,
+          null,
+        ])
+      );
+    await expect
+      .poll(async () => (await readSavedDraft()).title)
+      .toBe("raft title");
+    await page.addInitScript(() => {
+      const runtime = globalThis as typeof globalThis & {
+        __playwrightBlockMemeDraftRead?: boolean;
+      };
+      runtime.__playwrightBlockMemeDraftRead = true;
+      const read = IDBObjectStore.prototype.get;
+      IDBObjectStore.prototype.get = function (
+        this: IDBObjectStore,
+        query: IDBValidKey | IDBKeyRange
+      ) {
+        if (
+          runtime.__playwrightBlockMemeDraftRead &&
+          typeof query === "string" &&
+          query.startsWith('["memes-submission-draft-v1"')
+        ) {
+          throw new DOMException("Draft read unavailable", "UnknownError");
+        }
+        return read.call(this, query);
+      };
+    });
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await page.addStyleTag({
+      content: "nextjs-portal { display: none !important; }",
+    });
+    await openSubmissionAction(page);
+    await expect(
+      modal
+        .getByRole("alert")
+        .getByText(
+          "This device couldn’t load your saved draft. Try again to continue without replacing it.",
+          { exact: true }
+        )
+    ).toBeVisible();
+    await expect(title).toHaveCount(0);
+    await expect(agree).toHaveCount(0);
+    await page.evaluate(() => {
+      const runtime = globalThis as typeof globalThis & {
+        __playwrightBlockMemeDraftRead?: boolean;
+      };
+      runtime.__playwrightBlockMemeDraftRead = false;
+    });
+    await modal.getByRole("button", { name: "Try again", exact: true }).click();
+    await expect(title).toHaveValue("raft title");
+    const artwork = modal.getByRole("img", { name: "Artwork preview" });
+    await expect(artwork).toBeVisible();
+    await expect
+      .poll(() =>
+        artwork.evaluate((image: HTMLImageElement) => image.naturalWidth)
+      )
+      .toBeGreaterThan(0);
+
+    await close.click();
+    await discard.getByRole("button", { name: "Discard changes" }).click();
+    await expect(modal).toBeHidden();
+    await expect.poll(async () => (await readSavedDraft()).exists).toBe(false);
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await page.addStyleTag({
+      content: "nextjs-portal { display: none !important; }",
+    });
+    await page.evaluate(() => {
+      const runtime = globalThis as typeof globalThis & {
+        __playwrightBlockMemeDraftRead?: boolean;
+      };
+      runtime.__playwrightBlockMemeDraftRead = false;
+    });
+    await openSubmissionAction(page);
+    await expect(agree).toBeVisible();
+    await expect(title).toHaveCount(0);
+    await expect(artwork).toHaveCount(0);
+    expect(sandbox.requests).toEqual([]);
+  });
+
+  test("Android Back confirms a Main Stage draft and dismisses its confirmation first", async ({
+    page,
+    baseURL,
+    isMobile,
+  }) => {
+    test.skip(!isMobile, "Android simulation requires the phone layout.");
+    await installSurfaceSimulation(
+      page.context(),
+      "capacitor-android-sim",
+      baseURL
+    );
+    const sandbox = await installCompetitionApi(page, false, true, MEMES_WAVE);
+    sandbox.onlyCompetition("alpha");
+    await sandbox.legacyPrimary("alpha");
+    await page.goto(`/waves/${MEMES_WAVE}/decisions/alpha?tab=leaderboard`);
+    await dismissNextDevTools(page);
+    await openSubmissionAction(page);
+    const modal = page.getByRole("dialog", {
+      name: "Submit Work to The Memes",
+    });
+    const agree = modal.getByRole("button", { name: "Check terms agreement" });
+    await agree.tap();
+    const back = async () => {
+      await page.waitForFunction(() => {
+        const runtime = globalThis as typeof globalThis & {
+          __playwrightAppListeners?: string[];
+          __playwrightLastBackAt?: number;
+        };
+        return (
+          runtime.__playwrightAppListeners?.includes("backButton") &&
+          Date.now() - (runtime.__playwrightLastBackAt ?? 0) >= 260
+        );
+      });
+      await page.evaluate(() =>
+        globalThis.dispatchEvent(
+          new CustomEvent("playwright:backButton", {
+            detail: { canGoBack: true },
+            cancelable: true,
+          })
+        )
+      );
+    };
+    await back();
+    const keep = page.getByRole("button", { name: "Keep editing" });
+    await expect(keep).toBeVisible();
+    await back();
+    await expect(keep).toBeHidden();
+    await expect(
+      modal.getByRole("button", { name: "Uncheck terms agreement" })
+    ).toBeVisible();
+    expect(sandbox.requests).toEqual([]);
+  });
+
   test("preserves Additional Action through the actual submission flow", async ({
     page,
   }, testInfo) => {
@@ -3502,7 +4491,8 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
     ).toHaveCSS("font-weight", "500");
     const voteTotal = page
       .getByRole("main")
-      .locator("[data-video-viewport] span.tw-tabular-nums.tw-text-white");
+      .getByTestId("main-stage-inline-vote")
+      .getByText("1", { exact: true });
     await expect(voteTotal).toHaveCSS("font-weight", "600");
     await expect(voteTotal).toHaveCSS("font-variant-numeric", "tabular-nums");
     await expect(
@@ -4347,8 +5337,8 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
             hotness_score: 98,
             rep_sort_score: 85,
           };
-          wave.subscribed_actions = [];
         }
+        wave.subscribed_actions = [];
         if (!eligible)
           sandbox.setCompetition("alpha", {
             permissions: {
@@ -4369,12 +5359,18 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
         const findSubmission = (scope: Page | Locator) =>
           scope.getByRole("button", { name: submitName });
         const submit = findSubmission(page);
+        const phoneSubmit = page.getByRole("button", {
+          name: "Submit",
+          exact: true,
+        });
         const submissionHelpDialogName = phone
           ? "How to Submit"
           : "Main Stage submission eligibility";
         const expectSubmissionAvailable = async () => {
           if (phone) {
             await expect(submit).toHaveCount(0);
+            if (eligible) await expect(phoneSubmit).toBeInViewport({ ratio: 1 });
+            else await expect(phoneSubmit).toHaveCount(0);
             const menu = await openPhoneWaveActions(page);
             await expect(findSubmission(menu)).toBeInViewport({ ratio: 1 });
             await expect(
@@ -4423,6 +5419,23 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
             const box = await moreActions.boundingBox();
             expect(box?.width).toBeGreaterThanOrEqual(44);
             expect(box?.height).toBeGreaterThanOrEqual(44);
+            if (eligible) {
+              const join = page.getByRole("button", { name: /^Join / });
+              await expect(join).toBeInViewport({ ratio: 1 });
+              const [joinBox, submitBox] = await Promise.all([
+                join.boundingBox(),
+                phoneSubmit.boundingBox(),
+              ]);
+              expect(submitBox!.x).toBeGreaterThanOrEqual(
+                joinBox!.x + joinBox!.width
+              );
+              expect(
+                Math.abs(
+                  submitBox!.y + submitBox!.height / 2 -
+                    (joinBox!.y + joinBox!.height / 2)
+                )
+              ).toBeLessThanOrEqual(1);
+            }
             await expect(
               page
                 .getByRole("banner", { includeHidden: true })
@@ -4485,7 +5498,7 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
           testInfo.project.name === "web-mobile-chromium"
         ) {
           const identity = page.getByRole("heading", { level: 1 });
-          for (const width of [320, 375, 430]) {
+          for (const width of [320, 375, 390, 430]) {
             await page.setViewportSize({ width, height: 900 });
             await expect(
               identity.getByRole("button", { name: /^About / })
@@ -4505,6 +5518,7 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
             ).toBeInViewport({ ratio: 1 });
             await expect(moreActions).toBeInViewport({ ratio: 1 });
             await expect(submit).toHaveCount(0);
+            if (eligible) await expectHeaderPosition();
             await expectNoHorizontalOverflow(page);
           }
         }
@@ -4514,8 +5528,12 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
             `main-stage-leaderboard-${surface}-${eligible}.png`
           ),
         });
-        const actionScope = phone ? await openPhoneWaveActions(page) : page;
-        await findSubmission(actionScope).click();
+        if (phone && eligible) {
+          await phoneSubmit.tap();
+        } else {
+          const actionScope = phone ? await openPhoneWaveActions(page) : page;
+          await findSubmission(actionScope).click();
+        }
         if (eligible) {
           await expect(
             page.getByRole("dialog", {
@@ -4587,6 +5605,138 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
         expect(sandbox.requests).toEqual([]);
       });
     }
+
+    test(`keeps the active Main Stage phone button readable through submission states (${surface})`, async ({
+      page,
+    }, testInfo) => {
+      test.skip(
+        testInfo.project.name !== "web-mobile-chromium",
+        "Main Stage phone header layout."
+      );
+      test.setTimeout(150000);
+      if (surface === "app")
+        await installSurfaceSimulation(
+          page.context(),
+          "capacitor-ios-sim",
+          testInfo.project.use.baseURL
+        );
+      const sandbox = await installCompetitionApi(page, false, true, MEMES_WAVE);
+      sandbox.onlyCompetition("alpha");
+      const wave = await sandbox.legacyPrimary("alpha");
+      const fixture = competition("alpha", "Main Stage");
+      const hour = 60 * 60 * 1000;
+      const now = Date.now();
+      const submit = page.getByRole("button", { name: "Submit", exact: true });
+      const url = `/waves/${MEMES_WAVE}/decisions/alpha?tab=leaderboard`;
+      const states = [
+        { name: "open", ends: 36, visible: true },
+        {
+          name: "under 24 hours",
+          ends: 12,
+          visible: true,
+          color: "rgb(180, 83, 9)",
+          description: /^Submissions closing soon! Ends on /,
+        },
+        {
+          name: "under 6 hours",
+          ends: 3,
+          visible: true,
+          color: "rgb(180, 83, 9)",
+          pulse: true,
+          description: /^Submissions closing in a few hours! Ends at /,
+        },
+        {
+          name: "under 1 hour",
+          ends: 0.5,
+          visible: true,
+          color: "rgb(190, 18, 60)",
+          pulse: true,
+          description:
+            /^URGENT: Submissions closing in less than an hour! Ends at /,
+        },
+        { name: "not eligible", ends: 36, eligible: false },
+        { name: "closed", ends: -1 },
+        { name: "opens soon", starts: 3, ends: 36 },
+        { name: "submission limit", ends: 36, count: 3 },
+        ...(surface === "app" ? [{ name: "locked", ends: 36, vote: false }] : []),
+      ];
+      await page.setViewportSize({ width: 390, height: 900 });
+      for (const [index, state] of states.entries()) {
+        await test.step(state.name, async () => {
+          const joined = index % 2 !== 0;
+          wave.subscribed_actions = joined ? ["DROP_CREATED"] : [];
+          sandbox.setCompetition("alpha", {
+            permissions: {
+              ...fixture.permissions,
+              submit: state.eligible ?? true,
+              vote: state.vote ?? true,
+            },
+            participation: {
+              ...fixture.participation,
+              starts_at: now + (state.starts ?? -24) * hour,
+              ends_at: now + state.ends * hour,
+              max_entries_per_participant: 3,
+            },
+            your_active_entries_count: state.count ?? 0,
+          });
+          await page.goto(url, { waitUntil: "domcontentloaded" });
+          await dismissNextDevTools(page);
+          await expect(waveHeaderMore(page)).toBeInViewport({
+            ratio: 1,
+            timeout: LOCAL_SANDBOX_NAVIGATION_TIMEOUT_MS,
+          });
+          if (!state.visible) {
+            const menu = await openPhoneWaveActions(page);
+            await expect(
+              menu.getByRole("button", { name: "How to Submit", exact: true })
+            ).toBeVisible();
+            await page.keyboard.press("Escape");
+            await expect(menu.getByRole("heading")).toBeHidden();
+            await expect(submit).toHaveCount(0);
+            return;
+          }
+          const join = page.getByRole("button", { name: /^Join / });
+          await expect(submit).toBeInViewport({ ratio: 1 });
+          if (state.description)
+            await expect(submit).toHaveAccessibleDescription(state.description);
+          if (joined) await expect(join).toHaveCount(0);
+          else await expect(join).toBeInViewport({ ratio: 1 });
+          await expect(submit).toHaveCSS("height", "32px");
+          await expect(submit).toHaveCSS(
+            "background-color",
+            "rgb(236, 236, 238)"
+          );
+          const icon = page
+            .getByRole("button", { name: "Submit", exact: true })
+            .locator("svg");
+          await expect(icon).toHaveCSS("color", state.color ?? "rgb(19, 19, 22)");
+          await page.emulateMedia({ reducedMotion: "no-preference" });
+          await expect(icon).toHaveCSS(
+            "animation-name",
+            state.pulse ? "tw-pulse" : "none"
+          );
+          await page.emulateMedia({ reducedMotion: "reduce" });
+          await expect(icon).toHaveCSS("animation-name", "none");
+          for (const width of [320, 375, 390, 430]) {
+            await page.setViewportSize({ width, height: 900 });
+            await expect(submit).toBeInViewport({ ratio: 1 });
+            const label = submit.getByText("Submit", { exact: true });
+            await expect(label).toHaveCSS("position", "static");
+            await expect(icon).toHaveCSS(
+              "display",
+              width < 384 ? "none" : "block"
+            );
+            await expectNoHorizontalOverflow(page);
+          }
+          if (surface === "app") {
+            await page.setViewportSize({ width: 768, height: 900 });
+            await expect(submit.getByText("Submit", { exact: true })).toBeVisible();
+          }
+          await page.setViewportSize({ width: 390, height: 900 });
+        });
+      }
+      expect(sandbox.requests).toEqual([]);
+    });
   }
 
   test("uses competition resources for the original primary across navigation, votes and settings", async ({
@@ -7147,6 +8297,393 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
       });
     });
   }
+  test("keeps Edit Chat access behind a moving criterion editor", async ({
+    page,
+    baseURL,
+  }, testInfo) => {
+    test.skip(
+      testInfo.project.name !== "web-mobile-chromium",
+      "Finger-driven phone navigation coverage."
+    );
+    await installSurfaceSimulation(
+      page.context(),
+      "capacitor-ios-sim",
+      baseURL
+    );
+    const sandbox = await installCompetitionApi(page, true);
+    await page.goto(`/waves/${WAVE}?tab=chat`, {
+      waitUntil: "domcontentloaded",
+    });
+    const information = await openWaveInformation(page);
+    await information
+      .getByRole("tab", { name: "Configuration", exact: true })
+      .click();
+    const trigger = information.getByRole("button", {
+      name: "Edit Chat access",
+      exact: true,
+    });
+    const configuration = information.getByRole("tab", {
+      name: "Configuration",
+      exact: true,
+    });
+    const openingAccess = await configuration.evaluateHandle((tab) => {
+      const positions: number[] = [];
+      let frame = 0;
+      const sample = () => {
+        const bounds = tab.getBoundingClientRect();
+        positions.push(bounds.width > 0 ? bounds.x : Number.NaN);
+        frame = requestAnimationFrame(sample);
+      };
+      frame = requestAnimationFrame(sample);
+      return { positions, stop: () => cancelAnimationFrame(frame) };
+    });
+    const access = page.getByRole("dialog", {
+      name: "Edit Chat access",
+      exact: true,
+    });
+    try {
+      await trigger.tap();
+      await expect(access).toBeVisible();
+      await expect
+        .poll(async () =>
+          Math.abs(
+            (await access.getByTestId("mobile-dialog-header").boundingBox())!.x
+          )
+        )
+        .toBeLessThan(1);
+      const positions = await openingAccess.evaluate(
+        (observer) => observer.positions
+      );
+      expect(positions.length).toBeGreaterThan(5);
+      expect(positions.every((x) => Math.abs(x - positions[0]!) < 1)).toBe(
+        true
+      );
+    } finally {
+      await openingAccess.evaluate((observer) => observer.stop());
+      await openingAccess.dispose();
+    }
+    const retainedAccess = page.getByRole("dialog", {
+      name: "Edit Chat access",
+      exact: true,
+      includeHidden: true,
+    });
+    const parentHeader = retainedAccess.getByTestId("mobile-dialog-header");
+    const retainedCriteria = retainedAccess.getByRole("button", {
+      name: /^Identities/,
+      includeHidden: true,
+    });
+
+    for (const name of ["Identities", "Level"]) {
+      const criterion = access.getByRole("button", {
+        name: new RegExp(`^${name}`),
+      });
+      const editor = page.getByRole("dialog", { name, exact: true });
+      const editorHeader = editor.getByTestId("mobile-dialog-header");
+      await expect
+        .poll(async () => Math.abs((await parentHeader.boundingBox())!.x))
+        .toBeLessThan(1);
+      const opening = await parentHeader.evaluateHandle((parent) => {
+        const frames: number[] = [];
+        let frame = 0;
+        const sample = () => {
+          frames.push(parent.getBoundingClientRect().left);
+          frame = requestAnimationFrame(sample);
+        };
+        frame = requestAnimationFrame(sample);
+        return { frames, stop: () => cancelAnimationFrame(frame) };
+      });
+      try {
+        await criterion.tap();
+        await expect(editor).toBeVisible();
+        await expect
+          .poll(async () => Math.abs((await editorHeader.boundingBox())!.x))
+          .toBeLessThan(1);
+        const frames = await opening.evaluate((observer) => observer.frames);
+        expect(frames.length).toBeGreaterThan(0);
+        expect(Math.max(...frames.map(Math.abs))).toBeLessThan(1);
+      } finally {
+        await opening.evaluate((observer) => observer.stop());
+        await opening.dispose();
+      }
+
+      await expect(access).toHaveCount(0);
+      await expect(
+        editor.getByRole("button", { name: "Save changes", exact: true })
+      ).toBeInViewport({ ratio: 1 });
+      if (name === "Level") {
+        await editor
+          .getByRole("button", { name: "View members", exact: true })
+          .first()
+          .tap();
+        const members = page.getByRole("dialog", { name: "Who can chat" });
+        await expect(members).toBeVisible();
+        await members.getByRole("button", { name: "Back", exact: true }).tap();
+        await expect(members).toHaveCount(0);
+        await expect(editor).toBeVisible();
+      }
+      await swipeInformationBack(page, editor, 150, async () => {
+        const box = await editorHeader.boundingBox();
+        expect(box!.x).toBeCloseTo(150, 0);
+        expect(Math.abs((await parentHeader.boundingBox())!.x)).toBeLessThan(1);
+        await expect(retainedCriteria).toBeVisible();
+      });
+      await expect(editor).toHaveCount(0);
+      await expect(access).toBeVisible();
+      await expect(criterion).toBeFocused();
+    }
+
+    await access.getByRole("button", { name: /^Identities/ }).tap();
+    const identities = page.getByRole("dialog", { name: "Identities" });
+    await swipeInformationBack(page, identities, 45, async () => {
+      await page.waitForTimeout(180);
+    });
+    await expect(identities).toBeVisible();
+    await identities.getByRole("button", { name: "Back", exact: true }).tap();
+    await expect(access).toBeVisible();
+    const retainedConfiguration = page.getByRole("tab", {
+      name: "Configuration",
+      exact: true,
+      includeHidden: true,
+    });
+    await swipeInformationBack(page, access, 150, async () => {
+      expect((await parentHeader.boundingBox())!.x).toBeCloseTo(150, 0);
+      await expect(retainedConfiguration).toBeVisible();
+    });
+    await expect(access).toHaveCount(0);
+    await expect(trigger).toBeFocused();
+    await trigger.tap();
+    await expect(access).toBeVisible();
+    await page.goBack();
+    await expect(access).toHaveCount(0);
+    await expect(trigger).toBeFocused();
+
+    await trigger.tap();
+    await access.getByRole("button", { name: /^Identities/ }).tap();
+    await identities.getByRole("tab", { name: "Excluded", exact: true }).tap();
+    await identities
+      .getByLabel("Choose a CSV file of identities to exclude", { exact: true })
+      .setInputFiles({
+        name: "unsaved-identities.csv",
+        mimeType: "text/csv",
+        buffer: Buffer.from("0x0000000000000000000000000000000000000532"),
+      });
+    await identities.getByRole("button", { name: "Back", exact: true }).tap();
+    await expect(access).toBeVisible();
+    await page.goBack();
+    const discard = page.getByRole("dialog", {
+      name: "Discard changes?",
+      exact: true,
+    });
+    await expect(discard.getByRole("heading")).toBeVisible();
+    await discard.getByRole("button", { name: "Cancel", exact: true }).tap();
+    await expect(
+      access.getByText(
+        "1 explicitly included user and 1 explicitly excluded user",
+        { exact: true }
+      )
+    ).toBeVisible();
+    await page.goBack();
+    await discard
+      .getByRole("button", { name: "Discard changes", exact: true })
+      .tap();
+    await expect(access).toHaveCount(0);
+    await expect(trigger).toBeFocused();
+    expect(sandbox.requests).toEqual([]);
+  });
+
+  test("slides the full-height Guidelines editor up and down over Configuration", async ({
+    page,
+    baseURL,
+  }, testInfo) => {
+    test.skip(
+      testInfo.project.name !== "web-mobile-chromium",
+      "Phone sheet motion coverage."
+    );
+    await installSurfaceSimulation(
+      page.context(),
+      "capacitor-ios-sim",
+      baseURL
+    );
+    await installCompetitionApi(page, true);
+    await page.goto(`/waves/${WAVE}?tab=chat`);
+    const information = await openWaveInformation(page);
+    await information.getByRole("tab", { name: "Configuration" }).tap();
+    const trigger = information.getByRole("button", {
+      name: "Edit guidelines",
+    });
+    const configuration = page.getByRole("tab", {
+      name: "Configuration",
+      exact: true,
+      includeHidden: true,
+    });
+    const opening = await configuration.evaluateHandle((tab) => {
+      const positions: { x: number; y: number }[] = [];
+      let frame = 0;
+      const sample = () => {
+        const editor = Array.from(
+          document.querySelectorAll('[role="dialog"]')
+        ).find(
+          (dialog) =>
+            dialog.querySelector("h2")?.textContent === "Edit guidelines"
+        );
+        const title = editor?.querySelector("h2")?.getBoundingClientRect();
+        if (title && tab.getBoundingClientRect().width > 0) {
+          positions.push({ x: title.x, y: title.y });
+        }
+        frame = requestAnimationFrame(sample);
+      };
+      frame = requestAnimationFrame(sample);
+      return { positions, stop: () => cancelAnimationFrame(frame) };
+    });
+    const editor = page.getByRole("dialog", {
+      name: "Edit guidelines",
+      exact: true,
+    });
+    const input = editor.getByRole("textbox");
+    try {
+      await trigger.tap();
+      await expect(input).toBeInViewport({ ratio: 1 });
+      await expect
+        .poll(async () =>
+          Math.abs(
+            (await editor.getByTestId("mobile-dialog-header").boundingBox())!.y
+          )
+        )
+        .toBeLessThan(1);
+      const positions = await opening.evaluate(
+        (observer) => observer.positions
+      );
+      expect(positions.length).toBeGreaterThan(1);
+      expect(
+        Math.max(...positions.map(({ y }) => y)) -
+          Math.min(...positions.map(({ y }) => y))
+      ).toBeGreaterThan(30);
+      expect(
+        Math.max(...positions.map(({ x }) => x)) -
+          Math.min(...positions.map(({ x }) => x))
+      ).toBeLessThan(1);
+    } finally {
+      await opening.evaluate((observer) => observer.stop());
+      await opening.dispose();
+    }
+    await expect(configuration).toBeVisible();
+    const gap = await editor.evaluate((dialog) => {
+      const header = dialog.querySelector(
+        '[data-testid="mobile-dialog-header"]'
+      );
+      const label = dialog.querySelector("textarea")?.labels?.[0];
+      if (!header || !label) throw new Error("Guidelines header or label missing");
+      return (
+        label.getBoundingClientRect().top -
+        header.getBoundingClientRect().bottom
+      );
+    });
+    expect(gap).toBeCloseTo(16, 0);
+    await input.fill("A draft for this wave");
+    await editor.getByRole("button", { name: "Close", exact: true }).tap();
+    const discard = page.getByRole("dialog", { name: "Discard changes?" });
+    await expect(
+      discard.getByRole("heading", { name: "Discard changes?" })
+    ).toBeVisible();
+    await discard.getByRole("button", { name: "Cancel", exact: true }).tap();
+    await expect(discard).toHaveCount(0);
+    await expect(input).toHaveValue("A draft for this wave");
+    await page.goBack();
+    await expect(discard.getByRole("heading")).toBeVisible();
+    const retainedEditor = page.getByRole("dialog", {
+      name: "Edit guidelines",
+      exact: true,
+      includeHidden: true,
+    });
+    const leaving = await retainedEditor.getByTestId("mobile-dialog-header").evaluateHandle(
+      (header) => {
+        const positions: { x: number; y: number }[] = [];
+        let frame = 0;
+        const sample = () => {
+          if (header.isConnected) {
+            const { x, y } = header.getBoundingClientRect();
+            positions.push({ x, y });
+          }
+          frame = requestAnimationFrame(sample);
+        };
+        frame = requestAnimationFrame(sample);
+        return { positions, stop: () => cancelAnimationFrame(frame) };
+      }
+    );
+    try {
+      await discard
+        .getByRole("button", { name: "Discard changes", exact: true })
+        .tap();
+      await expect(retainedEditor).toHaveCount(0);
+      const positions = await leaving.evaluate((observer) => observer.positions);
+      expect(positions.length).toBeGreaterThan(1);
+      expect(Math.max(...positions.map(({ y }) => y))).toBeGreaterThan(30);
+      expect(Math.max(...positions.map(({ x }) => Math.abs(x)))).toBeLessThan(1);
+      await expect(configuration).toBeVisible();
+    } finally {
+      await leaving.evaluate((observer) => observer.stop());
+      await leaving.dispose();
+    }
+    await expect(trigger).toBeFocused();
+  });
+
+  test("reopens the compact Slow Mode editor after discarding a draft", async ({
+    page,
+    baseURL,
+  }, testInfo) => {
+    test.skip(
+      testInfo.project.name !== "web-mobile-chromium",
+      "Phone sheet coverage."
+    );
+    await installSurfaceSimulation(page.context(), "capacitor-ios-sim", baseURL);
+    const sandbox = await installCompetitionApi(page, true);
+    await page.goto(`/waves/${WAVE}?tab=chat`);
+    const information = await openWaveInformation(page);
+    const configuration = information.getByRole("tab", {
+      name: "Configuration",
+      exact: true,
+    });
+    await configuration.tap();
+    const trigger = information.getByRole("button", {
+      name: "Edit slow mode",
+      exact: true,
+    });
+    const editor = page.getByRole("dialog", {
+      name: "Edit slow mode",
+      exact: true,
+    });
+    const value = editor.getByRole("spinbutton", { name: "Slow mode value" });
+    const close = editor.getByRole("button", { name: "Close", exact: true });
+
+    await trigger.tap();
+    await close.tap({ trial: true });
+    const header = await editor.getByTestId("mobile-dialog-header").boundingBox();
+    expect(header!.y).toBeGreaterThan(160);
+    const savedValue = await value.inputValue();
+    const draftValue = String(Number(savedValue) + 1);
+    await value.fill(draftValue);
+    await close.tap();
+    const discard = page.getByRole("dialog", { name: "Discard changes?" });
+    await discard.getByRole("button", { name: "Cancel", exact: true }).tap();
+    await expect(value).toHaveValue(draftValue);
+
+    await page.goBack();
+    await discard.getByRole("button", { name: "Discard changes" }).tap();
+    await expect(
+      page.getByRole("dialog", {
+        name: "Edit slow mode",
+        exact: true,
+        includeHidden: true,
+      })
+    ).toHaveCount(0);
+    await expect(trigger).toBeFocused();
+    await trigger.tap();
+    await expect(value).toHaveValue(savedValue);
+    await close.tap();
+    await expect(configuration).toHaveAttribute("aria-selected", "true");
+    expect(sandbox.requests).toEqual([]);
+  });
+
   for (const surface of ["web", "ios", "android"] as const) {
     test(`keeps the parent information view stationary when returning from editors on ${surface}`, async ({
       page,
@@ -7165,68 +8702,100 @@ test.describe("Native competition sandbox @auth @medium @local-only", () => {
       const sandbox = await installCompetitionApi(page, true);
       await page.goto(`/waves/${WAVE}?tab=chat`);
       await openWaveInformation(page);
-      const sheet = page.getByRole("dialog");
       const parentTitle = "About Local Composer Sandbox Wave";
-      for (const editor of ["Edit wave name", "Edit Chat access"]) {
-        if (editor === "Edit Chat access")
-          await sheet
-            .getByRole("tab", { name: "Configuration", exact: true })
-            .click();
+      const sheet = page.getByRole("dialog", { name: parentTitle, exact: true });
+      const retainedParent = page.getByRole("dialog", {
+        name: parentTitle,
+        exact: true,
+        includeHidden: true,
+      });
+      const access = page.getByRole("dialog", {
+        name: "Edit Chat access",
+        exact: true,
+      });
+      const rename = page.getByRole("dialog", { name: "Rename wave", exact: true });
+      for (const { trigger, dialog, tab } of [
+        { trigger: "Edit wave name", dialog: rename, tab: "About" },
+        { trigger: "Edit Chat access", dialog: access, tab: "Configuration" },
+      ]) {
+        await sheet.getByRole("tab", { name: tab, exact: true }).click();
         for (const method of ["swipe", "button"] as const) {
-          await sheet
-            .getByRole("button", { name: editor, exact: true })
-            .click();
-          await expect(sheet).toHaveAccessibleName(
-            editor === "Edit wave name" ? "Rename wave" : editor
-          );
-          const observer = await sheet.evaluateHandle((dialog, title) => {
-            const positions: number[] = [];
-            let frame = 0;
-            const sample = () => {
-              const headerTitle = dialog.querySelector("header h2");
-              const surface = dialog.querySelector(
-                "[data-mobile-navigation-view]"
-              );
-              if (headerTitle?.textContent === title && surface)
-                positions.push(surface.getBoundingClientRect().x);
+          await sheet.getByRole("button", { name: trigger, exact: true }).click();
+          await expect(dialog.getByTestId("mobile-dialog-header")).toBeVisible();
+          const observer = await retainedParent.evaluateHandle(
+            (dialog, title) => {
+              const positions: number[] = [];
+              let frame = 0;
+              const sample = () => {
+                const headerTitle = dialog.querySelector("header h2");
+                const surface = dialog.querySelector(
+                  "[data-mobile-navigation-view]"
+                );
+                if (headerTitle?.textContent === title && surface)
+                  positions.push(surface.getBoundingClientRect().x);
+                frame = requestAnimationFrame(sample);
+              };
               frame = requestAnimationFrame(sample);
-            };
-            frame = requestAnimationFrame(sample);
-            return {
-              stop: () => cancelAnimationFrame(frame),
-              read: async () => {
-                for (let i = 0; i < 20; i++)
-                  await new Promise<void>((resolve) =>
-                    requestAnimationFrame(() => resolve())
-                  );
-                return positions;
-              },
-            };
-          }, parentTitle);
+              return {
+                stop: () => cancelAnimationFrame(frame),
+                read: async () => {
+                  for (let i = 0; i < 20; i++)
+                    await new Promise<void>((resolve) =>
+                      requestAnimationFrame(() => resolve())
+                    );
+                  return positions;
+                },
+              };
+            },
+            parentTitle
+          );
           try {
-            if (method === "swipe") await swipeInformationBack(page, sheet);
+            if (method === "swipe" && dialog === rename)
+              await swipeVertically(page, dialog.getByTestId("mobile-dialog-header"), 150);
+            else if (method === "swipe")
+              await swipeInformationBack(page, dialog);
             else
-              await sheet
-                .getByRole("button", { name: "Back", exact: true })
+              await dialog
+                .getByRole("button", { name: dialog === rename ? "Close" : "Back", exact: true })
                 .click();
-            await expect(sheet).toHaveAccessibleName(parentTitle);
+            await expect(dialog).toHaveCount(0);
             const positions = await observer.evaluate((state) => state.read());
             expect(positions.length).toBeGreaterThan(5);
             expect(
               Math.max(...positions.map(Math.abs)),
-              `${editor} via ${method}: parent motion`
+              `${trigger} via ${method}: parent motion`
             ).toBeLessThanOrEqual(1);
-            await expect(
-              sheet.getByRole("tab", {
-                name: editor === "Edit wave name" ? "About" : "Configuration",
-                exact: true,
-              })
-            ).toHaveAttribute("aria-selected", "true");
+            await expect(sheet.getByRole("tab", { name: tab, exact: true }))
+              .toHaveAttribute("aria-selected", "true");
           } finally {
             await observer.evaluate((state) => state.stop());
             await observer.dispose();
           }
         }
+      }
+      if (surface === "android") {
+        const trigger = sheet.getByRole("button", {
+          name: "Edit Chat access",
+          exact: true,
+        });
+        await trigger.tap();
+        await expect(access).toBeVisible();
+        await page.waitForFunction(() => {
+          const runtime = globalThis as typeof globalThis & {
+            __playwrightAppListeners?: string[];
+          };
+          return runtime.__playwrightAppListeners?.includes("backButton");
+        });
+        await page.evaluate(() =>
+          globalThis.dispatchEvent(
+            new CustomEvent("playwright:backButton", {
+              detail: { canGoBack: true },
+              cancelable: true,
+            })
+          )
+        );
+        await expect(access).toHaveCount(0);
+        await expect(trigger).toBeFocused();
       }
       expect(sandbox.requests).toEqual([]);
     });
@@ -14581,13 +16150,13 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
     await expectNoHorizontalOverflow(page);
     const initialViewport = page.viewportSize();
     await page.setViewportSize({ width: 653, height: 897 });
-    await expectSubmissionActionsGrouped(page, true);
+    await expectPhoneSubmissionRow(page);
     await expectNoHorizontalOverflow(page);
     await page.setViewportSize({ width: 442, height: 897 });
-    await expectBalancedSubmissionRows(page);
+    await expectPhoneSubmissionRow(page);
     await expectNoHorizontalOverflow(page);
     await page.setViewportSize({ width: 320, height: 780 });
-    await expectBalancedSubmissionRows(page);
+    await expectPhoneSubmissionRow(page);
     await expectNoHorizontalOverflow(page);
     if (initialViewport) await page.setViewportSize(initialViewport);
     await page.getByRole("button", { name: "Drop", exact: true }).click();
@@ -15704,6 +17273,193 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
       releaseDefault();
     }
   });
+
+  for (const { surface, supersededBy, from } of [
+    { surface: "web", supersededBy: null, from: "Chat" },
+    { surface: "capacitor-ios-sim", supersededBy: null, from: "Chat" },
+    { surface: "capacitor-android-sim", supersededBy: null, from: "Chat" },
+    { surface: "capacitor-ios-sim", supersededBy: "FAQ", from: "Chat" },
+    { surface: "web", supersededBy: "Review art", from: "Chat" },
+    { surface: "web", supersededBy: null, from: "Polls" },
+    { surface: "capacitor-ios-sim", supersededBy: null, from: "Polls" },
+    { surface: "capacitor-ios-sim", supersededBy: null, from: "FAQ" },
+  ] as const) {
+    const sourceLabel = from === "Chat" ? "" : ` from ${from}`;
+    const name = supersededBy
+      ? `selects ${supersededBy} during the first Main Stage Leaderboard navigation`
+      : `selects Main Stage Leaderboard on the first input${sourceLabel} (${surface})`;
+    test(name, async ({
+      page,
+      baseURL,
+    }, testInfo) => {
+      const phone = testInfo.project.name === "web-mobile-chromium";
+      const wideFaq = supersededBy === "FAQ";
+      const widePolls = from === "Polls" && surface === "capacitor-ios-sim";
+      const app = surface !== "web" && (!wideFaq || phone);
+      // FAQ and Polls exercise wide Capacitor tabs in the touch project.
+      test.skip(app && !phone, "Native input is covered in the mobile project."); // NOSONAR -- the desktop project duplicates this case without touch.
+      test.setTimeout(120_000);
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      if (app) await installSurfaceSimulation(page.context(), surface, baseURL);
+      if (phone || app) {
+        const phoneWidth = surface === "capacitor-ios-sim" ? 360 : 390;
+        await page.setViewportSize({
+          width: phone && !wideFaq && !widePolls ? phoneWidth : 900,
+          height: 844,
+        });
+      }
+      const sandbox = await installCompetitionApi(
+        page,
+        false,
+        false,
+        MEMES_WAVE
+      );
+      sandbox.onlyCompetition("alpha");
+      await sandbox.legacyPrimary("alpha");
+      await page.route("**/api/settings", (route) =>
+        route.fulfill({
+          json: { memes_wave_id: MEMES_WAVE, curation_wave_id: WAVE },
+        })
+      );
+      if (from === "Polls") {
+        await page.route(`**/api/v2/waves/${MEMES_WAVE}/polls?**`, (route) =>
+          route.fulfill({ json: { data: [], count: 1, page: 1, next: false } })
+        );
+      }
+
+      const curationId = "main-stage-review-art";
+      const curationNavigation = Promise.withResolvers<void>();
+      if (supersededBy === "Review art") {
+        // The sandbox serves its base wave for SSR and the Main Stage fixture
+        // for browser reads. Both must expose the same curation after routing.
+        await page.route(/\/api\/waves\/[^/]+\/curations$/, (route) =>
+          route.fulfill({
+            json: [
+              {
+                id: curationId,
+                name: supersededBy,
+                wave_id: new URL(route.request().url()).pathname.split("/")[3],
+                group_id: composerSandboxConstants.previewGroupId,
+                created_at: 1,
+                updated_at: 1,
+                priority_order: 1,
+              },
+            ],
+          })
+        );
+        await page.route(
+          (url) =>
+            url.pathname === `/waves/${MEMES_WAVE}` &&
+            url.searchParams.get("curation") === curationId &&
+            url.searchParams.has("_rsc"),
+          async (route) => {
+            await curationNavigation.promise;
+            await route.continue();
+          }
+        );
+      }
+
+      const sourcePath = `/waves/${MEMES_WAVE}?tab=${from.toLowerCase()}`;
+      const decisionPath = `/waves/${MEMES_WAVE}/decisions/alpha`;
+      const navigation = Promise.withResolvers<void>();
+      const isLeaderboardNavigation = (request: Request) => {
+        const url = new URL(request.url());
+        return (
+          url.pathname === decisionPath &&
+          url.searchParams.get("tab") === "leaderboard" &&
+          url.searchParams.has("_rsc")
+        );
+      };
+      await page.route(`**${decisionPath}?**`, async (route) => {
+        if (isLeaderboardNavigation(route.request())) await navigation.promise;
+        await route.continue();
+      });
+
+      try {
+        const defaultDecision = page.waitForResponse(
+          (response) =>
+            response.url().endsWith(`/waves/${MEMES_WAVE}/default-competition`) &&
+            response.ok()
+        );
+        await page.goto(sourcePath, { waitUntil: "domcontentloaded" });
+        await defaultDecision;
+        await dismissNextDevTools(page);
+        await expect(selectedWaveSection(page, from, app)).toBeVisible();
+        const tab = waveSectionButton(page, "Leaderboard", app);
+        const leaderboardRequest = page.waitForRequest(isLeaderboardNavigation);
+        if (app || phone) await tab.tap();
+        else await tab.click();
+        await expect(
+          selectedWaveSection(page, "Leaderboard", app)
+        ).toBeVisible();
+        await expect(selectedWaveSection(page, from, app)).toBeHidden();
+        await expect(tab).toHaveAttribute("aria-busy", "true");
+        await expect(
+          page.getByText("Loading section…", { exact: true })
+        ).toBeAttached();
+        const waveContent = page.getByTestId("wave-content");
+        const loading = waveContent.getByText("Loading decision…", {
+          exact: true,
+        });
+        await expect(loading).toBeVisible();
+        await expect(page).toHaveURL(sourcePath);
+        await expect(
+          waveContent.getByRole("region", {
+            name: "Wave chat file upload area",
+          })
+        ).toBeHidden();
+
+        if (supersededBy) {
+          const settled = waitForWaveNavigationToSettle(
+            page,
+            await leaderboardRequest
+          );
+          const selected = selectedWaveSection(page, supersededBy, app);
+          await selectWaveSection(page, supersededBy, app);
+          await expect(loading).toBeHidden();
+          curationNavigation.resolve();
+          await expect(selected).toBeVisible();
+          navigation.resolve();
+          await settled;
+          await expect(loading).toBeHidden();
+          await expect(page).toHaveURL(
+            wideFaq
+              ? `/waves/${MEMES_WAVE}?tab=faq`
+              : `${sourcePath}&curation=${curationId}`
+          );
+          if (wideFaq) {
+            await expect(tab).not.toHaveAttribute("aria-busy", "true");
+            await expect(
+              page.getByRole("button", { name: "How Does Voting Work?" })
+            ).toBeVisible();
+          } else {
+            await expect(
+              page.getByText("Curation is empty", { exact: true })
+            ).toBeVisible();
+          }
+          await expect(selected).toBeVisible();
+        } else {
+          await leaderboardRequest;
+          navigation.resolve();
+          await expect(page).toHaveURL(`${decisionPath}?tab=leaderboard`, {
+            timeout: 45_000,
+          });
+          await expect(tab).not.toHaveAttribute("aria-busy", "true");
+          await expect(
+            selectedWaveSection(page, "Leaderboard", app)
+          ).toBeVisible();
+          await selectWaveSection(page, "Winners", app);
+          await expect(page).toHaveURL(`${decisionPath}?tab=decisions`);
+          await selectWaveSection(page, "Votes", app);
+          await expect(page).toHaveURL(`${decisionPath}?tab=votes`);
+        }
+        expect(sandbox.requests).toEqual([]);
+      } finally {
+        navigation.resolve();
+        curationNavigation.resolve();
+      }
+    });
+  }
 
   for (const mode of ["native", "legacy", "app"] as const) {
     test(`acknowledges tab navigation and avoids page requests for same-page tabs (${mode})`, async ({
@@ -16883,7 +18639,15 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
       await installCompetitionApi(page, true);
       await page.goto(`/waves/${WAVE}?tab=chat`);
       await openWaveInformation(page);
-      const sheet = page.getByRole("dialog");
+      const sheet = page.getByRole("dialog", {
+        name: "About Local Composer Sandbox Wave",
+        exact: true,
+      });
+      const editor = page.getByRole("dialog", {
+        name: "Rename wave",
+        exact: true,
+      });
+      const close = editor.getByRole("button", { name: "Close", exact: true });
       const trigger = sheet.getByRole("button", {
         name: "Edit wave name",
         exact: true,
@@ -16894,30 +18658,23 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
         .boundingBox();
       expect(aboutHeader).not.toBeNull();
       await trigger.click();
-      await expect(page.getByRole("dialog")).toHaveCount(1);
-      await expect(sheet).toHaveAccessibleName("Rename wave");
+      await expect(editor.getByTestId("mobile-dialog-header")).toBeVisible();
+      await expect(close).toBeVisible();
       await expect(
-        sheet.getByRole("textbox", { name: "Wave name", exact: true })
+        editor.getByRole("textbox", { name: "Wave name", exact: true })
       ).toBeFocused();
-      const controlledTrigger = sheet.getByRole("button", {
+      const controlledTrigger = page.getByRole("button", {
         name: "Edit wave name",
         exact: true,
         includeHidden: true,
       });
       await expect(controlledTrigger).toHaveAttribute("aria-expanded", "true");
-      expect(
-        await controlledTrigger.evaluate((element) => {
-          const region = document.getElementById(
-            element.getAttribute("aria-controls")!
-          );
-          return region !== null && !region.hidden;
-        })
-      ).toBe(true);
-      await expectFullScreenInformationView(page, sheet, "Save");
-      await expect(
-        sheet.getByRole("button", { name: "Close", exact: true })
-      ).toHaveCount(0);
-      const name = sheet.getByRole("textbox", {
+      await expect(controlledTrigger).toHaveAttribute("aria-haspopup", "dialog");
+      await expect.poll(async () => {
+        const header = await editor.getByTestId("mobile-dialog-header").boundingBox();
+        return header?.y ?? 0;
+      }).toBeGreaterThan(160);
+      const name = editor.getByRole("textbox", {
         name: "Wave name",
         exact: true,
       });
@@ -16976,7 +18733,7 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
             new CustomEvent("playwright:keyboardDidHide")
           );
       }, surface !== "web");
-      await sheet.getByRole("button", { name: "Back", exact: true }).click();
+      await close.click();
       const discard = page.getByRole("dialog", {
         name: "Discard changes?",
         exact: true,
@@ -17001,7 +18758,7 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
       await expectSheetTop(sheet, aboutHeader!.y);
       await trigger.click();
       await expect(name).toHaveValue("Local Composer Sandbox Wave");
-      await sheet.getByRole("button", { name: "Back", exact: true }).click();
+      await close.click();
       await expect(
         sheet.getByRole("tab", { name: "About", exact: true })
       ).toBeVisible();
@@ -17016,15 +18773,15 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
       const currentUrl = page.url();
       await titleTrigger.click();
       await expect(page).toHaveURL(currentUrl);
-      await expect(page.getByRole("dialog")).toHaveCount(1);
+      await expect(editor.getByTestId("mobile-dialog-header")).toBeVisible();
       await expect(name).toHaveValue("Local Composer Sandbox Wave");
-      await sheet.getByRole("button", { name: "Back", exact: true }).click();
+      await close.click();
       await expect(titleTrigger).toBeFocused();
       await trigger.click();
-      await sheet.getByRole("button", { name: "Back", exact: true }).click();
+      await close.click();
       await expect(trigger).toBeFocused();
       await titleTrigger.click();
-      await swipeInformationBack(page, sheet);
+      await swipeVertically(page, editor.getByTestId("mobile-dialog-header"), 150);
       await expect(
         sheet.getByRole("tab", { name: "About", exact: true })
       ).toBeVisible();
@@ -17058,7 +18815,14 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
       await installCompetitionApi(page, true);
       await page.goto(`/waves/${WAVE}?tab=chat`);
       await openWaveInformation(page);
-      const sheet = page.getByRole("dialog");
+      const sheet = page.getByRole("dialog", {
+        name: "About Local Composer Sandbox Wave",
+        exact: true,
+      });
+      const editor = page.getByRole("dialog", {
+        name: "Update wave picture",
+        exact: true,
+      });
       const edit = sheet.getByRole("button", {
         name: "Edit wave picture",
         exact: true,
@@ -17077,14 +18841,23 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
           "base64"
         ),
       });
-      await expect(sheet).toHaveAccessibleName("Update wave picture");
+      await expect(editor.getByTestId("mobile-dialog-header")).toBeVisible();
       await expect(
-        sheet.getByRole("img", { name: "Wave picture preview" })
+        editor.getByRole("img", { name: "Wave picture preview" })
       ).toBeVisible();
-      await expect(sheet.getByText(/drag and drop/)).toHaveCount(0);
-      const save = sheet.getByRole("button", { name: "Save", exact: true });
+      await expect(editor.getByText(/drag and drop/)).toHaveCount(0);
+      const save = editor.getByRole("button", { name: "Save", exact: true });
       await expect(save).toBeEnabled();
-      await sheet.getByRole("button", { name: "Back", exact: true }).click();
+      if (surface === "ios") {
+        const portrait = page.viewportSize()!;
+        await page.setViewportSize({ ...portrait, width: 900 });
+        await expect(
+          editor.getByRole("img", { name: "Wave picture preview" })
+        ).toBeVisible();
+        await expect(save).toBeEnabled();
+        await page.setViewportSize(portrait);
+      }
+      await editor.getByRole("button", { name: "Close", exact: true }).click();
       const discard = page.getByRole("dialog", {
         name: "Discard changes?",
         exact: true,
@@ -17466,18 +19239,20 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
           name: "Wave options",
           exact: true,
         });
-        await expect(page.getByRole("dialog")).toHaveCount(1);
-        await expectFullScreenInformationView(page, sheet, "Delete");
-        const optionsHeader = await sheet
-          .getByTestId("mobile-dialog-header")
-          .boundingBox();
+        await expect(sheet.getByTestId("mobile-dialog-header")).toBeVisible();
+        const header = sheet.getByTestId("mobile-dialog-header");
+        const deleteAction = sheet.getByRole("button", {
+          name: "Delete",
+          exact: true,
+        });
+        await deleteAction.click({ trial: true });
+        const optionsHeader = await header.boundingBox();
         expect(optionsHeader).not.toBeNull();
+        expect(optionsHeader!.y).toBeGreaterThan(160);
         await expect(
           sheet.getByRole("heading", { name: "Wave options", exact: true })
         ).toBeVisible();
-        await sheet
-          .getByRole("button", { name: "Delete", exact: true })
-          .click();
+        await deleteAction.click();
         const confirmation = page.getByRole("dialog", {
           name: "Delete wave",
           exact: true,
@@ -17501,12 +19276,12 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
           .click({ trial: true });
         if (backAction === "button")
           await sheet
-            .getByRole("button", { name: "Back", exact: true })
+            .getByRole("button", { name: "Close panel", exact: true })
             .click();
         else if (backAction === "escape") await page.keyboard.press("Escape");
         else await page.goBack();
         await expect(options).toBeFocused();
-        await expectSheetTop(page.getByRole("dialog"), initialHeader!.y);
+        await expectSheetTop(initialSheet, initialHeader!.y);
         await expect(
           page.getByRole("tab", { name: "About", exact: true })
         ).toBeVisible();
@@ -17515,7 +19290,7 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
       await page.screenshot({
         path: testInfo.outputPath(`owner-options-${surface}.png`),
       });
-      await page.getByRole("button", { name: "Back", exact: true }).click();
+      await page.getByRole("button", { name: "Close panel", exact: true }).click();
       await expect(
         page.getByRole("tab", { name: "About", exact: true })
       ).toBeVisible();
@@ -19991,6 +21766,260 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
     });
   }
 
+  for (const surface of ["web", "ios", "android"] as const) {
+    test(`keeps Main Stage submission details and voting reachable on ${surface}`, async ({
+      page,
+      browserName,
+      baseURL,
+    }, testInfo) => {
+      const isPhone = testInfo.project.use.hasTouch === true;
+      test.skip(
+        !isPhone && surface !== "web",
+        "Native simulations use phone widths."
+      );
+      if (isPhone) {
+        await page.setViewportSize({
+          width: surface === "android" ? 360 : 390,
+          height: 780,
+        });
+      }
+      if (surface !== "web") {
+        await installSurfaceSimulation(
+          page.context(),
+          `capacitor-${surface}-sim`,
+          testInfo.project.use.baseURL
+        );
+      }
+      const bottomInset =
+        surface === "ios" && browserName === "chromium" ? 34 : 0;
+      if (bottomInset) {
+        const cdp = await page.context().newCDPSession(page);
+        await cdp.send("Emulation.setSafeAreaInsetsOverride", {
+          insets: { top: 59, bottom: bottomInset },
+        });
+      }
+      const sandbox = await installCompetitionApi(
+        page,
+        false,
+        true,
+        MEMES_WAVE
+      );
+      sandbox.onlyCompetition("alpha");
+      await sandbox.legacyPrimary("alpha");
+      const response = await page.request.get(
+        `${getSandboxApiOrigin(process.env["PLAYWRIGHT_BASE_URL"])}/api/v2/waves/${MEMES_WAVE}/drops`
+      );
+      expect(response.ok()).toBe(true);
+      const fixture = await response.json();
+      const author = {
+        ...fixture.drops[0].author,
+        handle: "submission-artist",
+        pfp: null,
+      };
+      const title = "Main Stage submission layout";
+      const description = "A line of the artwork description.";
+      const metadata = [
+        {
+          data_key: "description",
+          data_value: Array.from({ length: 14 }, () => description).join("\n"),
+        },
+        {
+          data_key: "commentary",
+          data_value: Array.from(
+            { length: 35 },
+            (_, index) => `Artwork commentary paragraph ${index + 1}.`
+          ).join("\n"),
+        },
+      ];
+      const imageUrl = new URL("/test-wave-icon.png", baseURL).href;
+      const artwork = {
+        ...fixture.drops[0],
+        author,
+        id: entryDropId("alpha"),
+        drop_type: "SUBMISSION",
+        title,
+        content: "",
+        media: [
+          {
+            url: imageUrl,
+            mime_type: "image/png",
+          },
+        ],
+        priority_metadata: metadata,
+        submission_context: {
+          status: "ACTIVE",
+          has_metadata: true,
+          voting: {
+            is_open: true,
+            total_votes_given: 1234567890,
+            current_calculated_vote: 1234567890,
+            predicted_final_vote: 2345678901,
+            voters_count: 1,
+            place: 1,
+            context_profile_context: {
+              can_vote: true,
+              min: 0,
+              max: 1000,
+              current: 0,
+            },
+          },
+        },
+      };
+      await installArtworkCompetitionResources(
+        page,
+        MEMES_WAVE,
+        { ...fixture.wave, id: MEMES_WAVE },
+        () => [artwork]
+      );
+      await page.route(`**/api/v2/drops/${artwork.id}/metadata`, (route) =>
+        route.fulfill({ json: metadata })
+      );
+      await page.goto(
+        `/waves/${MEMES_WAVE}/decisions/alpha?tab=leaderboard&drop=${artwork.id}`,
+        { waitUntil: "domcontentloaded" }
+      );
+      await dismissNextDevTools(page);
+      const overlay = page
+        .getByRole("button", { name: "Close panel", exact: true })
+        .locator("xpath=ancestor::*[@data-video-viewport]");
+      const heading = overlay.getByRole("heading", {
+        name: title,
+        exact: true,
+      });
+      const artist = overlay
+        .getByRole("link", { name: /submission-artist/ })
+        .first();
+      const inlineCard = overlay.getByTestId("main-stage-inline-vote");
+      const inlineTotal = inlineCard.getByText("TDH Total", { exact: true });
+      const inlineVote = inlineCard.getByRole("button", {
+        name: "Vote",
+        exact: true,
+      });
+      const body = overlay.getByText(description, { exact: false });
+      const sticky = overlay.getByTestId("main-stage-sticky-vote");
+      await expect(heading).toBeVisible({
+        timeout: LOCAL_SANDBOX_NAVIGATION_TIMEOUT_MS,
+      });
+      await expect(body).toBeVisible();
+      await expect(inlineVote).toBeVisible();
+      await expect(sticky).toBeHidden();
+
+      const expectedOrder = isPhone
+        ? [heading, artist, inlineTotal, body]
+        : [inlineTotal, heading, body, artist];
+      const positions = await Promise.all(
+        expectedOrder.map((element) =>
+          element.evaluate((node) => node.getBoundingClientRect().top)
+        )
+      );
+      expect(positions).toEqual([...positions].sort((a, b) => a - b));
+
+      const descriptionToggle = overlay.getByRole("button", {
+        name: /^(Read more|Show less)$/,
+      });
+      if (!isPhone) {
+        await expect(descriptionToggle).toBeHidden();
+        await expect(overlay.getByText("TDH Total", { exact: true })).toHaveCount(
+          1
+        );
+        return;
+      }
+
+      await expect(descriptionToggle).toBeVisible();
+      await expect(descriptionToggle).toHaveText("Read more");
+      await expect(descriptionToggle).toHaveAttribute("aria-expanded", "false");
+      const descriptionHeight = () =>
+        body.evaluate(
+          (node) => node.parentElement!.getBoundingClientRect().height
+        );
+      const clampedHeight = await descriptionHeight();
+      await descriptionToggle.tap();
+      await expect(descriptionToggle).toHaveText("Show less");
+      await expect(descriptionToggle).toHaveAttribute("aria-expanded", "true");
+      await expect.poll(descriptionHeight).toBeGreaterThan(clampedHeight);
+      await descriptionToggle.tap();
+      await expect(descriptionToggle).toHaveText("Read more");
+      await expect(descriptionToggle).toHaveAttribute("aria-expanded", "false");
+
+      const stickyVote = sticky.getByRole("button", {
+        name: "Vote",
+        exact: true,
+      });
+      const scrollToBottom = () =>
+        heading.evaluate((node) => {
+          const scroller = node.closest("[data-single-drop-scroll]")!;
+          scroller.scrollTop = scroller.scrollHeight;
+        });
+      await expect(stickyVote).toBeHidden();
+      await scrollToBottom();
+      await expect(stickyVote).toBeInViewport();
+      await expect(sticky).toContainText("1,234,567,890");
+      await expect(sticky).toContainText("2,345,678,901");
+      await expect(sticky).toContainText("TDH Total");
+      await expect
+        .poll(() =>
+          sticky.evaluate((node) =>
+            Math.abs(
+              node.getBoundingClientRect().bottom -
+                node
+                  .closest("[data-single-drop-scroll]")!
+                  .getBoundingClientRect().bottom
+            )
+          )
+        )
+        .toBeLessThan(1);
+      await scrollToBottom();
+      const fileType = overlay.getByText("Media Type:", { exact: true });
+      const barTop = () =>
+        sticky.evaluate((node) => node.getBoundingClientRect().top);
+      await expect
+        .poll(
+          async () =>
+            (await barTop()) -
+            (await fileType.evaluate(
+              (node) => node.getBoundingClientRect().bottom
+            ))
+        )
+        .toBeGreaterThan(0);
+      if (bottomInset) {
+        await expect
+          .poll(() =>
+            stickyVote.evaluate((button) => {
+              const bar = button.closest(
+                '[data-testid="main-stage-sticky-vote"]'
+              )!;
+              return (
+                bar.getBoundingClientRect().bottom -
+                button.getBoundingClientRect().bottom
+              );
+            })
+          )
+          .toBeGreaterThanOrEqual(bottomInset);
+      }
+      await stickyVote.tap();
+      const voteSheet = page.getByRole("dialog", {
+        name: "Vote for this artwork",
+      });
+      const voteHeading = voteSheet.getByRole("heading", {
+        name: "Vote for this artwork",
+      });
+      await expect(voteHeading).toBeVisible();
+      await voteSheet
+        .getByRole("button", { name: "Close", exact: true })
+        .click();
+      await expect(voteHeading).toBeHidden();
+
+      await inlineVote.evaluate((node) =>
+        node.scrollIntoView({ block: "center" })
+      );
+      await expect(stickyVote).toBeHidden();
+      await inlineVote.tap();
+      await expect(voteHeading).toBeVisible();
+      expect(sandbox.requests).toEqual([]);
+      await expectNoHorizontalOverflow(page);
+    });
+  }
+
   test("hides empty personal submissions and previews saved Main Stage artwork", async ({
     page,
   }, testInfo) => {
@@ -20541,6 +22570,102 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
         }
       }
     }
+    expect(sandbox.requests).toEqual([]);
+  });
+
+  test("aligns Main Stage gallery footers and keeps full titles and totals", async ({
+    page,
+  }, testInfo) => {
+    const sandbox = await installCompetitionApi(page, false, true, MEMES_WAVE);
+    sandbox.onlyCompetition("alpha");
+    await sandbox.legacyPrimary("alpha");
+    const response = await page.request.get(
+      `${getSandboxApiOrigin(process.env["PLAYWRIGHT_BASE_URL"])}/api/v2/waves/${MEMES_WAVE}/drops`
+    );
+    const fixture = await response.json();
+    fixture.wave.id = MEMES_WAVE;
+    const items = [
+      { title: "Short", current: 369, projected: 1690 },
+      {
+        title: "A deliberately long artwork title that remains readable on every line of the grid card",
+        current: 9_876_543_210_987,
+        projected: 8_765_432_109_876,
+      },
+      { title: "Zero votes", current: 0, projected: 0 },
+    ];
+    await installArtworkCompetitionResources(page, MEMES_WAVE, fixture.wave, () =>
+      items.map((item, index) => ({
+        ...fixture.drops[0],
+        id: `00000000-0000-4000-8000-${String(9700 + index).padStart(12, "0")}`,
+        title: item.title,
+        drop_type: "SUBMISSION",
+        submission_context: {
+          status: "ACTIVE",
+          has_metadata: false,
+          voting: {
+            is_open: true,
+            total_votes_given: item.current,
+            current_calculated_vote: item.current,
+            predicted_final_vote: item.projected,
+            voters_count: 1,
+            place: index + 1,
+            context_profile_context: { can_vote: true, min: 0, max: 1000, current: 0 },
+          },
+        },
+      }))
+    );
+    const mobile = testInfo.project.name === "web-mobile-chromium";
+    await page.setViewportSize({ width: mobile ? 360 : 1680, height: 900 });
+    await page.goto(`/waves/${MEMES_WAVE}/decisions/alpha?tab=leaderboard`);
+    await dismissNextDevTools(page);
+    const entries = page
+      .getByRole("list", { name: "Leaderboard drops", exact: true })
+      .locator("[data-competition-entry]");
+    const small = entries.filter({ has: page.getByRole("heading", { name: "Short", exact: true }) });
+    const large = entries.filter({ has: page.getByRole("heading", { name: items[1]!.title, exact: true }) });
+    await expect(small).toBeVisible({ timeout: 30_000 });
+    await expect(large).toBeVisible();
+    const widths = mobile ? [360, 390] : [1680, 1100];
+    for (const width of widths) {
+      await page.setViewportSize({ width, height: 900 });
+      await expect(async () => {
+        const [smallCard, largeCard, smallVote, largeVote] = await Promise.all([
+          small.evaluate((entry) => {
+            const { y, height } = entry.firstElementChild!.getBoundingClientRect();
+            return { y, height };
+          }),
+          large.evaluate((entry) => {
+            const { y, height } = entry.firstElementChild!.getBoundingClientRect();
+            return { y, height };
+          }),
+          small.getByRole("button", { name: "Vote", exact: true }).boundingBox(),
+          large.getByRole("button", { name: "Vote", exact: true }).boundingBox(),
+        ]);
+        expect(smallCard?.y).toBeCloseTo(largeCard!.y, 0);
+        expect(smallCard?.height).toBeCloseTo(largeCard!.height, 0);
+        expect(smallVote?.y).toBeCloseTo(largeVote!.y, 0);
+      }).toPass({ timeout: 10_000 });
+      const current = small.getByText("369", { exact: true });
+      const projected = small.getByText("1,690", { exact: true });
+      const [currentBox, projectedBox] = await Promise.all([
+        current.boundingBox(),
+        projected.boundingBox(),
+      ]);
+      expect(currentBox!.y + currentBox!.height / 2).toBeCloseTo(
+        projectedBox!.y + projectedBox!.height / 2,
+        0
+      );
+      const largeCurrent = large.getByText("9,876,543,210,987", { exact: true });
+      const largeProjected = large.getByText("8,765,432,109,876", { exact: true });
+      await expect(largeCurrent).toHaveCSS("white-space", "nowrap");
+      await expect(largeProjected).toHaveCSS("white-space", "nowrap");
+      if (mobile)
+        expect((await largeProjected.boundingBox())!.y).toBeGreaterThan(
+          (await largeCurrent.boundingBox())!.y
+        );
+      await expectNoHorizontalOverflow(page);
+    }
+    await expect(entries.filter({ hasText: "Zero votes" }).getByText("0", { exact: true })).toBeVisible();
     expect(sandbox.requests).toEqual([]);
   });
 

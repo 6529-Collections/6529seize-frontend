@@ -365,6 +365,36 @@ it.each(["Phase 1", "phase1", "P 1", "p1", " 1 "])(
   }
 );
 
+it("offers a read-only retry when processing status is unavailable", async () => {
+  jest
+    .mocked(latestForgeProcess)
+    .mockRejectedValue(new Error("Status unavailable"));
+  renderUI(
+    <ProcessAndFinalize
+      contract="0xcreator"
+      claim={123}
+      plan="plan"
+      phaseIds={["p0", "p1", "p2"]}
+    />
+  );
+  expect(
+    await screen.findByText(
+      "Couldn’t load processing status",
+      {},
+      { timeout: 5000 }
+    )
+  ).toBeVisible();
+  expect(
+    screen.queryByRole("button", { name: "Process and Finalize" })
+  ).not.toBeInTheDocument();
+  jest.mocked(latestForgeProcess).mockResolvedValue(null);
+  fireEvent.click(screen.getByRole("button", { name: "Retry status check" }));
+  expect(
+    await screen.findByRole("button", { name: "Process and Finalize" })
+  ).toBeEnabled();
+  expect(startForgeProcess).not.toHaveBeenCalled();
+});
+
 it("explains missing and duplicate phases without submitting a job", async () => {
   jest.mocked(latestForgeProcess).mockResolvedValue(null);
   const phases = resolveForgePhaseInputs([
@@ -380,10 +410,15 @@ it("explains missing and duplicate phases without submitting a job", async () =>
       plan="plan"
       phaseIds={phases.phaseIds}
       phaseIssues={phases}
+      manualAction={<button type="button">Prepare manually</button>}
     />
   );
 
   const button = screen.getByRole("button", { name: "Process and Finalize" });
+  const manual = screen.getByRole("button", { name: "Prepare manually" });
+  const reason = screen.getByText(/^Missing from this plan: Phase 2/);
+  expect(button.parentElement).toContainElement(manual);
+  expect(button.parentElement).not.toContainElement(reason);
   expect(button).toBeDisabled();
   expect(button).toHaveAccessibleDescription(
     "Missing from this plan: Phase 2. Multiple phases match Phase 1. Rename the duplicates in EMMA."

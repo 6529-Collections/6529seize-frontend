@@ -189,6 +189,29 @@ async function finishHostedWalletInitialization(
   await Promise.all(responses);
 }
 
+async function readCurationLayoutBoxes(page: Page, ...locators: Locator[]) {
+  const handles = await Promise.all(
+    locators.map((locator) => locator.elementHandle())
+  );
+  try {
+    // Read the whole layout together because hydration can shift the header
+    // between separate browser commands.
+    return await page.evaluate(
+      (elements) =>
+        elements.map((element) => {
+          if (!element?.isConnected) {
+            throw new Error("Curation layout changed during measurement");
+          }
+          const { x, y, width, height } = element.getBoundingClientRect();
+          return { x, y, width, height };
+        }),
+      handles
+    );
+  } finally {
+    await Promise.all(handles.map((handle) => handle?.dispose()));
+  }
+}
+
 async function openOwnProfile(page: Page, expectOwnerAction = true) {
   // Exercise account-menu navigation; the direct-load test covers cold hydration.
   const activate = (control: Locator) =>
@@ -485,15 +508,17 @@ test.describe("Profile editing @auth @medium @local-only", () => {
         ...(author ? ["Edit post"] : []),
         "Remove from Curation",
       ];
-      expect(
-        (
-          await actions
-            .getByRole(mobile ? "button" : "menuitem")
-            .allTextContents()
+      await expect
+        .poll(async () =>
+          (
+            await actions
+              .getByRole(mobile ? "button" : "menuitem")
+              .allTextContents()
+          )
+            .map((text) => text.trim())
+            .filter((text) => text && text !== "Close")
         )
-          .map((text) => text.trim())
-          .filter((text) => text && text !== "Close")
-      ).toEqual(expected);
+        .toEqual(expected);
       await expect(actions.getByRole("separator")).toHaveCount(1);
       for (const name of expected) {
         const action = actions.getByRole(mobile ? "button" : "menuitem", {
@@ -1062,30 +1087,43 @@ test.describe("Profile editing @auth @medium @local-only", () => {
         const widths = isCapacitorSimulationProject(testInfo.project.name)
           ? [390]
           : [320, 390, 768];
+        const headingText = page
+          .getByRole("heading", { name: title, exact: true })
+          .locator("span");
+        const sections = page.getByRole("navigation", {
+          name: "Profile sections",
+        });
+        const ownerControls = owner ? [manage, add, stats] : [];
         for (const width of widths) {
           await page.setViewportSize({ width, height: 1000 });
-          const headingBox = await heading.boundingBox();
-          const headingTextBox = await page
-            .getByRole("heading", { name: title, exact: true })
-            .locator("span")
-            .boundingBox();
-          const sourceBox = await source.boundingBox();
           await expect(heading).toHaveCSS("font-size", "18px");
-          expect(sourceBox!.y).toBeGreaterThan(
-            headingBox!.y + headingBox!.height
-          );
           if (owner) {
             await expect(manage).toHaveCSS("width", "36px");
             await expect(manage).toHaveCSS("height", "36px");
             await expect(manage).toHaveText("");
             await expect(add).toHaveCSS("height", "36px");
             await expect(add).toHaveCSS("font-size", "13px");
-            const manageBox = await manage.boundingBox();
-            const addBox = await add.boundingBox();
-            const statsBox = await stats.boundingBox();
-            const sectionsBox = await page
-              .getByRole("navigation", { name: "Profile sections" })
-              .boundingBox();
+          }
+          const [
+            headingBox,
+            headingTextBox,
+            sourceBox,
+            sectionsBox,
+            manageBox,
+            addBox,
+            statsBox,
+          ] = await readCurationLayoutBoxes(
+            page,
+            heading,
+            headingText,
+            source,
+            sections,
+            ...ownerControls
+          );
+          expect(sourceBox!.y).toBeGreaterThan(
+            headingBox!.y + headingBox!.height
+          );
+          if (owner) {
             expect(Math.abs(headingBox!.y - manageBox!.y)).toBeLessThanOrEqual(
               1
             );
@@ -1120,9 +1158,6 @@ test.describe("Profile editing @auth @medium @local-only", () => {
               )
             ).toBeLessThanOrEqual(1);
           } else {
-            const sectionsBox = await page
-              .getByRole("navigation", { name: "Profile sections" })
-              .boundingBox();
             expect(headingTextBox!.width).toBeCloseTo(sectionsBox!.width, 0);
           }
           await expectNoHorizontalOverflow(page);
@@ -1176,12 +1211,15 @@ test.describe("Profile editing @auth @medium @local-only", () => {
         await expect(shortHeading).toBeVisible();
         for (const width of [320, 390, 768]) {
           await page.setViewportSize({ width, height: 1000 });
-          const headingBox = await shortHeading.boundingBox();
-          const headingTextBox = await page
-            .getByRole("heading", { name: "Art", exact: true })
-            .locator("span")
-            .boundingBox();
-          const manageBox = await manage.boundingBox();
+          const [headingBox, headingTextBox, manageBox] =
+            await readCurationLayoutBoxes(
+              page,
+              shortHeading,
+              page
+                .getByRole("heading", { name: "Art", exact: true })
+                .locator("span"),
+              manage
+            );
           expect(Math.abs(headingBox!.y - manageBox!.y)).toBeLessThanOrEqual(1);
           expect(headingTextBox!.x + headingTextBox!.width).toBeLessThanOrEqual(
             manageBox!.x
@@ -2805,7 +2843,7 @@ async function installCollectedArtwork(page: Page) {
     tdh: 1,
     rank: index + 1,
     seized_count: 1,
-    szn: 1,
+    szn: "1",
   }));
   await page.route(/\/api\/+profiles\/[^/]+\/collected(?:\?|$)/, (route) =>
     route.fulfill({

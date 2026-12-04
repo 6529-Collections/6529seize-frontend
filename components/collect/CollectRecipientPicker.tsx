@@ -1,5 +1,6 @@
 "use client";
 
+import CommonInput from "@/components/utils/input/CommonInput";
 import RecipientSelector from "@/components/common/RecipientSelector";
 import TransferModalPfp from "@/components/nft-transfer/TransferModalPfp";
 import Button from "@/components/utils/button/Button";
@@ -12,7 +13,6 @@ import { t } from "@/i18n/messages";
 import { CheckIcon } from "@heroicons/react/24/outline";
 import { useId, useMemo, useState } from "react";
 import { getAddress, isAddress } from "viem";
-import { COLLECT_INPUT_CLASS } from "./CollectGoalForm";
 import {
   collectProfileWallets,
   defaultCollectRecipient,
@@ -326,25 +326,34 @@ export default function CollectRecipientPicker({
             locale={locale}
           />
           {(!compact || !otherProfile) && (
-            <label className="tw-block tw-space-y-2 tw-text-xs tw-text-iron-300">
-              <span>{t(locale, "collect.recipient.direct")}</span>
-              <input
+            <div className="tw-min-w-0 tw-space-y-2">
+              <label
+                htmlFor={`${walletContextPrefix}-wallet-address`}
+                className="tw-block tw-text-xs tw-text-iron-300"
+              >
+                {t(locale, "collect.recipient.direct")}
+              </label>
+              <CommonInput
+                id={`${walletContextPrefix}-wallet-address`}
+                inputType="text"
+                theme="dark"
+                size="md"
                 autoComplete="off"
                 spellCheck={false}
                 maxLength={42}
                 value={value}
-                onChange={(event) => {
+                onChange={(address) => {
                   setChosenMode("other");
                   setOtherProfile(null);
                   setFocusSearch(false);
                   setSearchRevision((revision) => revision + 1);
-                  onChange(event.target.value);
+                  onChange(address ?? "");
                 }}
                 aria-invalid={invalid}
                 aria-describedby={invalid ? errorId : undefined}
-                className={`${COLLECT_INPUT_CLASS} tw-font-mono tw-text-xs`}
+                className="tw-font-mono"
               />
-            </label>
+            </div>
           )}
         </div>
       )}

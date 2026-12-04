@@ -15,6 +15,7 @@ jest.mock("wagmi", () => ({
 jest.mock("@/lib/chain-identity/gateway", () => ({
   ...jest.requireActual("@/lib/chain-identity/gateway"),
   chainGateway: {
+    getStatus: jest.fn(),
     getIdentityByWallet: jest.fn(),
     getDelegationsOfWallet: jest.fn(),
   },
@@ -31,6 +32,8 @@ const gateway = chainGateway as unknown as Record<string, jest.Mock>;
 
 beforeEach(() => {
   jest.clearAllMocks();
+  // Rule version 6: an identity pays for the changes signed for it.
+  gateway["getStatus"]!.mockResolvedValue({ ruleVersion: 6 });
   gateway["getIdentityByWallet"]!.mockResolvedValue({ principalId: PRINCIPAL });
   gateway["getDelegationsOfWallet"]!.mockResolvedValue([
     {
@@ -122,4 +125,37 @@ it("says a failed read, never 'no delegations', and offers no form until it read
   expect(
     screen.queryByRole("button", { name: "Register delegation" })
   ).not.toBeInTheDocument();
+});
+
+it("names no payer for an identity's delegation while the rule version is unknown", async () => {
+  gateway["getStatus"]!.mockRejectedValue(new Error("status unavailable"));
+  render(<ChainDelegations />);
+  await screen.findByText("For your identity (every wallet in it)");
+  fireEvent.change(screen.getByLabelText("Delegate wallet"), {
+    target: { value: DELEGATE },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Register delegation" }));
+  expect(
+    await screen.findByText("Fee: at most 0.000001 $fake6529.")
+  ).toBeInTheDocument();
+  expect(
+    screen.queryByText(
+      "Fee: at most 0.000001 $fake6529, from your identity's balance."
+    )
+  ).not.toBeInTheDocument();
+});
+
+it("still says the wallet pays its own delegation while the rule version is unknown", async () => {
+  gateway["getStatus"]!.mockRejectedValue(new Error("status unavailable"));
+  render(<ChainDelegations />);
+  fireEvent.click(
+    await screen.findByRole("button", {
+      name: "Revoke the Minting / Allowlist delegation to 0x000000…0000bb",
+    })
+  );
+  expect(
+    await screen.findByText(
+      "Fee: at most 0.000001 $fake6529, from this wallet's balance."
+    )
+  ).toBeInTheDocument();
 });

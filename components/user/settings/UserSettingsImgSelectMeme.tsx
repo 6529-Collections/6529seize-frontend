@@ -1,29 +1,18 @@
 "use client";
 
+import type { ApiMemesLite } from "@/generated/models/ApiMemesLite";
 import { AnimatePresence, LazyMotion, domAnimation, m } from "framer-motion";
 import Image from "next/image";
 import { useMemo, useRef, useState } from "react";
 import { useClickAway } from "react-use";
-
-export interface NFTLite {
-  animation: string | null;
-  contract: string;
-  icon: string | null;
-  id: number;
-  image: string | null;
-  name: string | null;
-  scaled: string | null;
-  thumbnail: string | null;
-  artist: string | null;
-}
 
 export default function UserSettingsImgSelectMeme({
   memes,
   onMeme,
   compact = false,
 }: {
-  readonly memes: NFTLite[];
-  readonly onMeme: (meme: NFTLite) => void;
+  readonly memes: ApiMemesLite[];
+  readonly onMeme: (meme: ApiMemesLite) => void;
   readonly compact?: boolean;
 }) {
   const [input, setInput] = useState<string>("");
@@ -43,7 +32,7 @@ export default function UserSettingsImgSelectMeme({
   const listRef = useRef<HTMLDivElement>(null);
   useClickAway(listRef, () => setIsOpen(false));
 
-  const setMemeAndCloseDropdown = (meme: NFTLite) => {
+  const setMemeAndCloseDropdown = (meme: ApiMemesLite) => {
     onMeme(meme);
     setIsOpen(false);
   };

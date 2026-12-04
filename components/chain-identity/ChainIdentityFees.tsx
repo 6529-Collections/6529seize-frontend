@@ -8,6 +8,7 @@ import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t, type MessageKey } from "@/i18n/messages";
 import "@/i18n/namespaces/chain-identity";
 import { requestDrip, type DripOutcome } from "@/lib/chain-identity/drip";
+import { identityHoldsMoney } from "@/lib/chain-identity/feePayer";
 import { fundIdentity } from "@/lib/chain-identity/identityOps";
 import {
   ChainOperationError,
@@ -23,7 +24,12 @@ import {
   CHAIN_LABEL_CLASS,
   ChainSection,
 } from "./chainIdentityUi";
-import { useChainAction } from "./useChainAction";
+import { useChainAction, type ChainActionState } from "./useChainAction";
+
+const IDLE: ChainActionState = { kind: "idle" };
+
+const EMPTY_NOTICE_CLASS =
+  "tw-mb-4 tw-mt-0 tw-max-w-3xl tw-rounded-lg tw-border tw-border-solid tw-border-primary-400/30 tw-bg-primary-400/5 tw-px-3 tw-py-2 tw-text-sm tw-leading-6 tw-text-iron-100";
 
 const DRIP_COPY: Record<DripOutcome["kind"], MessageKey> = {
   sent: "chainIdentity.fees.dripSent",
@@ -32,7 +38,12 @@ const DRIP_COPY: Record<DripOutcome["kind"], MessageKey> = {
   unavailable: "chainIdentity.fees.dripUnavailable",
 };
 
-/** The drip, and moving $fake6529 from the wallet to its identity. */
+/**
+ * The drip, and, while the chain keeps money on identities, moving
+ * $fake6529 from the wallet to its identity. Once identities hold no money
+ * the chain refuses that move, and changes are paid by what is left on the
+ * identity when it covers the whole fee, otherwise by the signing wallet.
+ */
 export default function ChainIdentityFees({
   wallet,
   config,
@@ -40,6 +51,7 @@ export default function ChainIdentityFees({
   currencyAsset,
   walletBalance,
   identityBalance,
+  ruleVersion,
   onChanged,
 }: {
   readonly wallet: Hex;
@@ -48,9 +60,15 @@ export default function ChainIdentityFees({
   readonly currencyAsset: Hex | null;
   readonly walletBalance: bigint | null;
   readonly identityBalance: bigint | null;
+  /** The chain's rule version; null while unknown hides the move. */
+  readonly ruleVersion: number | null;
   readonly onChanged: () => void;
 }) {
   const locale = useBrowserLocale();
+  const holdsMoney = identityHoldsMoney(ruleVersion);
+  const nothingToPay =
+    walletBalance === 0n &&
+    (identityBalance === null || identityBalance === 0n);
   const [dripping, setDripping] = useState(false);
   const [dripMessage, setDripMessage] = useState<string | null>(null);
   const [amount, setAmount] = useState("");
@@ -59,6 +77,13 @@ export default function ChainIdentityFees({
     onChanged();
   });
   const parsed = parseFake6529(amount);
+  const moveOffered = holdsMoney === true && principalId !== null;
+  // If the rules change mid-way, a move already sent keeps its outcome in
+  // view; one still waiting to be confirmed is dropped, since the chain now
+  // refuses it.
+  const moveState: ChainActionState =
+    moveOffered || move.state.kind !== "confirm" ? move.state : IDLE;
+  const showMove = moveOffered || moveState.kind !== "idle";
   const [moveNote, setMoveNote] = useState<string | undefined>(undefined);
   const amountOk =
     parsed !== null &&
@@ -134,9 +159,16 @@ export default function ChainIdentityFees({
       heading={t(locale, "chainIdentity.fees.heading")}
       body={t(locale, "chainIdentity.fees.body")}
     >
-      {principalId !== null && identityBalance === 0n && (
-        <p className="tw-mb-4 tw-mt-0 tw-max-w-3xl tw-rounded-lg tw-border tw-border-solid tw-border-primary-400/30 tw-bg-primary-400/5 tw-px-3 tw-py-2 tw-text-sm tw-leading-6 tw-text-iron-100">
-          {t(locale, "chainIdentity.fees.empty")}
+      {holdsMoney === true &&
+        principalId !== null &&
+        identityBalance === 0n && (
+          <p className={EMPTY_NOTICE_CLASS}>
+            {t(locale, "chainIdentity.fees.empty")}
+          </p>
+        )}
+      {holdsMoney === false && nothingToPay && (
+        <p className={EMPTY_NOTICE_CLASS}>
+          {t(locale, "chainIdentity.fees.emptyWallet")}
         </p>
       )}
       <Button
@@ -155,55 +187,61 @@ export default function ChainIdentityFees({
           {dripMessage}
         </p>
       )}
-      {principalId !== null && (
+      {showMove && (
         <div className="tw-mt-5 tw-border-0 tw-border-t tw-border-solid tw-border-white/[0.07] tw-pt-4">
-          <p className="tw-mb-3 tw-mt-0 tw-max-w-3xl tw-text-sm tw-leading-6 tw-text-iron-300">
-            {t(locale, "chainIdentity.fees.moveBody")}
-          </p>
-          <label
-            htmlFor="chain-identity-move-amount"
-            className={CHAIN_LABEL_CLASS}
-          >
-            {t(locale, "chainIdentity.fees.moveAmount")}
-          </label>
-          <div className="tw-flex tw-flex-col tw-gap-2 sm:tw-flex-row sm:tw-items-center">
-            <input
-              id="chain-identity-move-amount"
-              className={`${CHAIN_INPUT_CLASS} sm:tw-max-w-[12rem]`}
-              inputMode="decimal"
-              autoComplete="off"
-              value={amount}
-              disabled={move.busy}
-              aria-invalid={amount !== "" && !amountOk}
-              aria-describedby="chain-identity-move-hint"
-              onChange={(event) => setAmount(event.target.value)}
-            />
-            {walletBalance !== null && walletBalance > 0n && (
-              <Button
-                variant="secondary"
-                size="md"
-                disabled={move.busy || move.state.kind === "confirm"}
-                onClick={() => setAmount(fake6529Input(walletBalance))}
+          {moveOffered && (
+            <>
+              <p className="tw-mb-3 tw-mt-0 tw-max-w-3xl tw-text-sm tw-leading-6 tw-text-iron-300">
+                {t(locale, "chainIdentity.fees.moveBody")}
+              </p>
+              <label
+                htmlFor="chain-identity-move-amount"
+                className={CHAIN_LABEL_CLASS}
               >
-                {t(locale, "chainIdentity.fees.moveAll")}
-              </Button>
-            )}
-            <Button
-              variant="primary"
-              size="md"
-              disabled={!amountOk || move.busy || move.state.kind === "confirm"}
-              onClick={startMove}
-            >
-              {t(locale, "chainIdentity.fees.moveAction")}
-            </Button>
-          </div>
-          {amount !== "" && !amountOk && (
-            <p id="chain-identity-move-hint" className={CHAIN_HINT_CLASS}>
-              {t(locale, "chainIdentity.fees.moveInvalid")}
-            </p>
+                {t(locale, "chainIdentity.fees.moveAmount")}
+              </label>
+              <div className="tw-flex tw-flex-col tw-gap-2 sm:tw-flex-row sm:tw-items-center">
+                <input
+                  id="chain-identity-move-amount"
+                  className={`${CHAIN_INPUT_CLASS} sm:tw-max-w-[12rem]`}
+                  inputMode="decimal"
+                  autoComplete="off"
+                  value={amount}
+                  disabled={move.busy}
+                  aria-invalid={amount !== "" && !amountOk}
+                  aria-describedby="chain-identity-move-hint"
+                  onChange={(event) => setAmount(event.target.value)}
+                />
+                {walletBalance !== null && walletBalance > 0n && (
+                  <Button
+                    variant="secondary"
+                    size="md"
+                    disabled={move.busy || move.state.kind === "confirm"}
+                    onClick={() => setAmount(fake6529Input(walletBalance))}
+                  >
+                    {t(locale, "chainIdentity.fees.moveAll")}
+                  </Button>
+                )}
+                <Button
+                  variant="primary"
+                  size="md"
+                  disabled={
+                    !amountOk || move.busy || move.state.kind === "confirm"
+                  }
+                  onClick={startMove}
+                >
+                  {t(locale, "chainIdentity.fees.moveAction")}
+                </Button>
+              </div>
+              {amount !== "" && !amountOk && (
+                <p id="chain-identity-move-hint" className={CHAIN_HINT_CLASS}>
+                  {t(locale, "chainIdentity.fees.moveInvalid")}
+                </p>
+              )}
+            </>
           )}
           <ChainActionStatus
-            state={move.state}
+            state={moveState}
             note={moveNote}
             onConfirm={() => void move.confirm()}
             onCancel={move.cancel}

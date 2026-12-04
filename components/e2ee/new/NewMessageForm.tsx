@@ -451,7 +451,7 @@ export function NewMessageForm({
                     forceGroup: event.target.checked,
                   });
                 }}
-                className="tw-accent-primary-500"
+                className="tw-accent-primary-500 [color-scheme:dark]"
               />
               {t(locale, "e2ee.new.forceGroup")}
             </label>

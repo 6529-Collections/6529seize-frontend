@@ -1,7 +1,8 @@
 import type { Hex } from "viem";
 import type { Config } from "wagmi";
 import { repCategoryId } from "@/lib/chain/codec/ids";
-import { chainGateway, type ChainIdentity } from "./gateway";
+import { identityHoldsMoney } from "./feePayer";
+import { chainGateway, type ChainDraft, type ChainIdentity } from "./gateway";
 import {
   RATING_MATTER,
   ratingSet,
@@ -163,6 +164,37 @@ export function withinAllowance(
 }
 
 /**
+ * Refuses a rating before any wallet prompt when nothing can pay its fee.
+ * While identities hold money, the identity pays: its balance must cover
+ * the most the fee can be. After that, the draft names the payer (what is
+ * left on the identity, else the signing wallet); a draft that names none
+ * says no balance can pay. While the rule version is unknown the chain
+ * decides.
+ */
+async function checkRatingPayer(
+  rater: Hex,
+  draft: ChainDraft,
+  ruleVersion: number | null,
+  signal?: AbortSignal
+): Promise<void> {
+  const holdsMoney = identityHoldsMoney(ruleVersion);
+  if (holdsMoney === false && draft.feePayer === null) {
+    throw notRated("Not enough $fake6529 to pay the fee.", "FEE_UNCOVERED");
+  }
+  if (holdsMoney !== true) {
+    return;
+  }
+  const { currencyAsset } = await chainGateway.getOps(signal);
+  const balance = await readIdentityBalance(rater, currencyAsset, signal);
+  if (balance < BigInt(draft.fee.maxFee)) {
+    throw notRated(
+      "Your identity doesn't have enough $fake6529 for this rating's fee.",
+      "IDENTITY_FEE_SHORT"
+    );
+  }
+}
+
+/**
  * Sets the connected wallet's identity's REP or NIC rating of `target` to
  * `value`. This browser's session key signs when it has one for the
  * identity and the fee is within its cap; otherwise the wallet signs, and
@@ -180,6 +212,8 @@ export async function writeChainRating(
     readonly value: bigint;
     /** Called with the fee before the wallet signs in place of the key. */
     readonly onWalletFee?: ((maxFee: bigint) => void) | undefined;
+    /** The chain's rule version, or null when it couldn't be read. */
+    readonly ruleVersion: number | null;
   },
   signal?: AbortSignal
 ): Promise<void> {
@@ -222,20 +256,7 @@ export async function writeChainRating(
     key !== null && !aboveCap
       ? sessionSigner(key)
       : walletSigner(config, raterWallet);
-  // The identity pays the rating's fee: say so before any wallet prompt
-  // when its balance can't cover the most the fee can be.
-  const { currencyAsset } = await chainGateway.getOps(signal);
-  const balance = await readIdentityBalance(
-    allowance.rater,
-    currencyAsset,
-    signal
-  );
-  if (balance < BigInt(draft.fee.maxFee)) {
-    throw notRated(
-      "Your identity doesn't have enough $fake6529 for this rating's fee.",
-      "IDENTITY_FEE_SHORT"
-    );
-  }
+  await checkRatingPayer(allowance.rater, draft, input.ruleVersion, signal);
   if (aboveCap) {
     input.onWalletFee?.(BigInt(draft.fee.maxFee));
   }

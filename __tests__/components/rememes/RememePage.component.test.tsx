@@ -58,7 +58,7 @@ jest.mock("@/services/6529api", () => ({
 
 const rememe = {
   id: "1",
-  meme_references: [1],
+  meme_references: [null, 1],
   metadata: { name: "Meme Name", description: "desc" },
   contract: "0xabc",
   deployer: "0x1",
@@ -115,6 +115,10 @@ it("loads data and switches tabs", async () => {
   expect(await screen.findByText("Token URI")).toBeInTheDocument();
 
   await userEvent.click(screen.getByRole("button", { name: "References" }));
+  expect(fetchAllPages).toHaveBeenCalledWith(
+    expect.stringMatching(/&id=1$/),
+    expect.objectContaining({ signal: expect.any(AbortSignal) })
+  );
   expect(
     await screen.findByRole("link", {
       name: "View referenced Meme Card #1: Reference Meme",

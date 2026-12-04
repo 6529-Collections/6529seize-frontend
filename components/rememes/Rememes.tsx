@@ -12,14 +12,15 @@ import type { CommonSelectItem } from "@/components/utils/select/CommonSelect";
 import CommonDropdown from "@/components/utils/select/dropdown/CommonDropdown";
 import { apiUrl } from "@/services/api/api-endpoints";
 import { useSetTitle } from "@/contexts/TitleContext";
-import type { DBResponse } from "@/entities/IDBResponse";
-import type { NFTLite, Rememe } from "@/entities/INFT";
+import type { ApiMemesLite } from "@/generated/models/ApiMemesLite";
+import type { ApiMemesLitePage } from "@/generated/models/ApiMemesLitePage";
 import { formatAddress } from "@/helpers/Helpers";
 import { TOOLTIP_STYLES } from "@/helpers/tooltip.helpers";
 import { formatInteger } from "@/i18n/format";
 import { DEFAULT_LOCALE, type SupportedLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import { fetchUrl } from "@/services/6529api";
+import type { Rememe, RememesPage } from "@/services/api/rememes";
 import { ArrowPathIcon, PlusCircleIcon } from "@heroicons/react/24/outline";
 import Image from "next/image";
 import Link from "next/link";
@@ -76,7 +77,7 @@ export default function Rememes({
   const router = useRouter();
   const pathname = usePathname();
 
-  const [memes, setMemes] = useState<NFTLite[]>([]);
+  const [memes, setMemes] = useState<ApiMemesLite[]>([]);
 
   const [rememes, setRememes] = useState<Rememe[]>([]);
   const [totalResults, setTotalResults] = useState(0);
@@ -125,8 +126,8 @@ export default function Rememes({
   const activeFetchRequest = useRef<AbortController | null>(null);
 
   useEffect(() => {
-    fetchUrl(apiUrl("/api/memes_lite"))
-      .then((response: DBResponse) => {
+    fetchUrl<ApiMemesLitePage>(apiUrl("/api/memes_lite"))
+      .then((response) => {
         setMemes(response.data);
       })
       .catch((error) => {
@@ -155,8 +156,8 @@ export default function Rememes({
       const url = apiUrl(
         `/api/rememes?page_size=${PAGE_SIZE}&page=${mypage}${memeFilter}${tokenTypeFilter}${sort}`
       );
-      fetchUrl(url, { signal: abortController.signal })
-        .then((response: DBResponse) => {
+      fetchUrl<RememesPage>(url, { signal: abortController.signal })
+        .then((response) => {
           if (
             abortController.signal.aborted ||
             activeFetchRequest.current !== abortController

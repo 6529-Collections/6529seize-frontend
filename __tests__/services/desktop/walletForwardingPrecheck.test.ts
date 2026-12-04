@@ -10,8 +10,16 @@ import {
   readWalletPayloadHash,
   shortWalletPayloadHash,
 } from "@/lib/desktop/walletRequestContext";
+import { setTestPublicEnv } from "@/__tests__/helpers/testPublicEnv";
+import {
+  buildNetworkVectors,
+  NETWORK_VECTOR_ID,
+  NETWORK_VECTOR_NOW,
+  NETWORK_VECTOR_WALLET,
+} from "@/__tests__/fixtures/desktop-wallet-network/vectors";
 import {
   desktopWalletAcceptsContext,
+  desktopWalletSignsNetwork,
   desktopWalletSignsSafeTx,
   showDesktopWalletRefusal,
   showDesktopWalletSafeTxRefusal,
@@ -27,9 +35,22 @@ import {
 } from "@/services/desktop/walletRequestContexts";
 import { buildDropSignatureMessage } from "@/services/wallet-signatures/structured-wallet-signatures";
 
+jest.mock("@/config/env", () => {
+  const actual = jest.requireActual("@/config/env");
+  return {
+    ...actual,
+    get publicEnv() {
+      return {
+        ...actual.publicEnv,
+        ...(globalThis as { __testPublicEnv?: object }).__testPublicEnv,
+      };
+    },
+  };
+});
 jest.mock("@/helpers/desktop-shell", () => ({ isDesktopShell: jest.fn() }));
 jest.mock("@/services/desktop/desktopBrowserWallet", () => ({
   desktopWalletAcceptsContext: jest.fn(),
+  desktopWalletSignsNetwork: jest.fn(() => false),
   desktopWalletSignsSafeTx: jest.fn(() => false),
   showDesktopWalletRefusal: jest.fn(),
   showDesktopWalletSafeTxRefusal: jest.fn(),
@@ -147,5 +168,72 @@ describe("walletForwardingPrecheck", () => {
     expect(walletForwardingPrecheck(parsed.value)).toEqual({
       fingerprint: null,
     });
+  });
+
+  it("sends a 6529 Network signature only to a 6529 Desktop with the same table", () => {
+    const clock = jest.spyOn(Date, "now").mockReturnValue(NETWORK_VECTOR_NOW);
+    setTestPublicEnv({ NEXT_PUBLIC_CHAIN_NETWORK_ID: NETWORK_VECTOR_ID });
+    try {
+      for (const name of ["vote-set", "fee-drip", "settlement-request"]) {
+        const vector = buildNetworkVectors().find(
+          (item) => item.name === name
+        )!;
+        const parsed = parseWalletRequest(
+          {
+            method: vector.method,
+            params: [...vector.params],
+            address: NETWORK_VECTOR_WALLET,
+            chainId: 1,
+          },
+          [1]
+        );
+        if (!parsed.ok) throw new Error(parsed.problem);
+        jest.mocked(desktopWalletSignsNetwork).mockReturnValue(false);
+        jest.mocked(showDesktopWalletRefusal).mockClear();
+        expect(walletForwardingPrecheck(parsed.value)).toBeNull();
+        expect(showDesktopWalletRefusal).toHaveBeenCalledTimes(1);
+        jest.mocked(desktopWalletSignsNetwork).mockReturnValue(true);
+        expect(walletForwardingPrecheck(parsed.value)).toEqual({
+          fingerprint: null,
+        });
+      }
+    } finally {
+      setTestPublicEnv({});
+      clock.mockRestore();
+    }
+  });
+
+  it("never sends a settle on a lane other than its decision's", () => {
+    const clock = jest.spyOn(Date, "now").mockReturnValue(NETWORK_VECTOR_NOW);
+    setTestPublicEnv({ NEXT_PUBLIC_CHAIN_NETWORK_ID: NETWORK_VECTOR_ID });
+    jest.mocked(desktopWalletSignsNetwork).mockReturnValue(true);
+    try {
+      for (const name of [
+        "settlement-request-lane-of-hex-text",
+        "settlement-request-money-lane-0",
+        "settlement-request-safety-lane-8",
+      ]) {
+        const vector = buildNetworkVectors().find(
+          (item) => item.name === name
+        )!;
+        const parsed = parseWalletRequest(
+          {
+            method: vector.method,
+            params: [...vector.params],
+            address: NETWORK_VECTOR_WALLET,
+            chainId: 1,
+          },
+          [1]
+        );
+        if (!parsed.ok) throw new Error(parsed.problem);
+        jest.mocked(showDesktopWalletRefusal).mockClear();
+        expect(walletForwardingPrecheck(parsed.value)).toBeNull();
+        expect(showDesktopWalletRefusal).toHaveBeenCalledTimes(1);
+      }
+    } finally {
+      jest.mocked(desktopWalletSignsNetwork).mockReturnValue(false);
+      setTestPublicEnv({});
+      clock.mockRestore();
+    }
   });
 });

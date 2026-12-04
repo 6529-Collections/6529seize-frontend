@@ -7,6 +7,13 @@ created: 2026-06-19
 
 # 6529 Help Bot Knowledge Index
 
+The `waves.leaderboard` record covers phone action placement. Approval rules sits
+beside the first status row, and the footer holds the available create and My
+submissions actions. Rank and Curation group these actions above the view and
+sort controls, with Filters at the right on Curation waves.
+It also describes the QUORUM proposal sheet, pinned steps and navigation,
+proposal card preview, and discard confirmation.
+
 The Waves record covers touch pinning with the visible row button or a right
 swipe. Move below the threshold before release to cancel the swipe. The record
 includes pin button states, the pin limit, eligibility for top-level wave pins,
@@ -192,6 +199,15 @@ retain allocation pills and distinct loading, unpublished, empty, and unavailabl
 states; an allocation does not guarantee that it remains mintable.
 
 The `notifications.artist-artwork-alerts` record describes Artwork alerts in the Profile actions menu, its signed-in-only artist-badge visibility rule with an exception for already-enabled alerts, loading the saved state when the menu opens, independent opt-in, Main Stage-only scope, no-backfill boundary, anonymous-entry exclusion, delivery preferences, and recovery states. It links to the canonical artist artwork alerts guide and the Notifications route.
+
+The `waves.memes.submission-identity` record covers recovery of an unfinished
+new Meme Card draft on the same device, the discard confirmation, and clearing
+the draft after successful submission. Artwork entry requires a connected profile;
+an unreadable saved draft offers retry without replacing the saved work.
+
+The `waves.memes-submission` record explains the phone submission view order,
+the five-line description with Read more and Show less, and the bottom Vote
+bar that appears after the eligible inline Vote card scrolls above the header.
 
 The `waves.artist-submissions-popup` record explains the artist activity icon,
 Active Submissions promise badges, and the distinction between reading a badge,
@@ -557,6 +573,10 @@ a submitted or confirmed purchase.
 
 The EMMA record covers the five fixed collection shortcuts, Memes season
 selection, Intern JPG token IDs, and the manual contract path in Create Snapshots.
+The Review workflow covers the blue phase download controls, finalized counts in
+Prepare distribution, and the separate Distribution Photos row. It explains how
+to edit imported artist or team CSV rows, retry loading the photo count, and
+find the file size and external-link icon in the photo preview footer.
 
 The Memes mint-route record covers **Confirm in your wallet**, the expandable
 **Wallet not showing?** instructions, **Mint submitted**, and the
@@ -676,6 +696,13 @@ price/TDH coverage, and saved rules that prepare purchases for wallet approval.
 Its facts must distinguish profile collecting from wallet authority and quote
 freshness from signed-order expiry. It must never imply an unattended spending
 mandate or exhaustive marketplace coverage.
+Its phone guidance covers the **Collection** sheet and the collection link beside
+the selector label, alongside the default **Deliver to** wallet for collecting tools.
+It also describes the artwork action sheet on listing cards and the handoff to
+the selected action's review. In Review offers, the orders scroll independently
+of the wallet, quantity, and Review exact terms controls.
+The mobile picker guidance covers searchable Pebbles sets, TDH timeframe and
+target definition, pricing method, order expiry, and delivery wallet sheets.
 For an uncertain wallet broadcast, the record also explains **Checking the
 outcome**, **Transaction hash from your wallet**, and **Check this transaction**.
 Recovery checks the original action and does not send a replacement transaction.
@@ -1170,6 +1197,8 @@ spent, and available credits retain their own meaning. The record keeps
 decision-card Slider defaults, other mini-card Numeric defaults without a reply,
 generated placeholder versus prefill behavior, and each flow's existing close
 timing distinct; My Votes retains its separate compact row controls.
+The record also explains how to close the mobile reaction or composer emoji
+picker while the search keyboard is open.
 Numeric fields share the app font, neutral styling and visible keyboard focus
 across full and compact panels. Full-size and compact submission-card numeric
 controls in waves and decisions share the bordered field and step buttons.

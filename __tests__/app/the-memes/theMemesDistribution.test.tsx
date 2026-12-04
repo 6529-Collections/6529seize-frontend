@@ -19,6 +19,10 @@ jest.mock("@/components/the-memes/MemeShared", () => ({
   },
 }));
 
+jest.mock("@/app/the-memes/[id]/memeRouteResolution", () => ({
+  resolveMemeRoute: async () => ({ kind: "upcoming" }),
+}));
+
 const mockShared = require("@/components/the-memes/MemeShared")
   .getSharedAppServerSideProps as jest.Mock;
 
@@ -29,6 +33,7 @@ describe("Meme Distribution Page", () => {
 
   it("renders distribution component", () => {
     return MemeDistributionPage({
+      params: Promise.resolve({ id: "123" }),
       searchParams: Promise.resolve({}),
     }).then((page) => {
       render(page);
@@ -42,6 +47,7 @@ describe("Meme Distribution Page", () => {
 
   it("passes supported locale to the distribution component", async () => {
     const page = await MemeDistributionPage({
+      params: Promise.resolve({ id: "123" }),
       searchParams: Promise.resolve({ locale: "de-DE" }),
     });
 
@@ -60,6 +66,7 @@ describe("Meme Distribution Page", () => {
     "declares the language of the page content for search params %j",
     async (searchParams, lang) => {
       const page = await MemeDistributionPage({
+        params: Promise.resolve({ id: "123" }),
         searchParams: Promise.resolve(searchParams),
       });
 
@@ -71,6 +78,7 @@ describe("Meme Distribution Page", () => {
 
   it("falls back to the default locale for unsupported locale values", async () => {
     const page = await MemeDistributionPage({
+      params: Promise.resolve({ id: "123" }),
       searchParams: Promise.resolve({ locale: "unsupported-LC" }),
     });
 
@@ -95,9 +103,13 @@ describe("Meme Distribution Page", () => {
       "123",
       MEME_FOCUS.LIVE,
       true,
-      "de-DE"
+      "de-DE",
+      null
     );
 
-    expect(res).toEqual({ title: "My Title" });
+    expect(res).toEqual({
+      title: "My Title",
+      robots: { index: false, follow: true },
+    });
   });
 });

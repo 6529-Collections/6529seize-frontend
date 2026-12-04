@@ -45,6 +45,7 @@ const WebLayoutContent = ({ children, isSmall = false }: WebLayoutProps) => {
   const showSiteHeader =
     isSmall && !(isPhoneWidth && getWaveIdFromPathname(pathname));
   const smallWebOverflow =
+    pathname === "/collect" ||
     pathname === "/the-memes" ||
     /^\/the-memes\/\d+\/?$/.test(pathname) ||
     isUserProfilePage(pathname, params["user"])
@@ -81,7 +82,7 @@ const WebLayoutContent = ({ children, isSmall = false }: WebLayoutProps) => {
     <div
       className={
         isSmall
-          ? `${smallWebOverflow} tw-bg-black`
+          ? `${smallWebOverflow} tw-group/encrypted-page tw-bg-black`
           : "layout-root tw-relative tw-flex tw-w-full tw-justify-between"
       }
       style={isSmall ? undefined : cssVars}
@@ -95,6 +96,7 @@ const WebLayoutContent = ({ children, isSmall = false }: WebLayoutProps) => {
     >
       <SmallScreenLayoutHeader
         active={showSiteHeader}
+        useMessagesHeader={isPhoneWidth && pathname === "/messages"}
         onMenuToggle={toggleCollapsed}
         isMenuOpen={isOffcanvasOpen}
       />

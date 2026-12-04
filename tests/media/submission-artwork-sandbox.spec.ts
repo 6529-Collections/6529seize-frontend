@@ -14,6 +14,7 @@ import {
   installImageArtworkSandbox,
   installVideoArtworkSandbox,
 } from "../support/videoArtworkSandbox";
+import { definePhoneSubmissionArtworkFitTests } from "./imageArtworkLayoutCases";
 import { defineSubmissionArtworkPreviewTests } from "./waveImagePreviewCases";
 
 test.describe("Submission artwork previews @auth @medium @local-only", () => {
@@ -28,6 +29,7 @@ test.describe("Submission artwork previews @auth @medium @local-only", () => {
   });
 
   defineSubmissionArtworkPreviewTests();
+  definePhoneSubmissionArtworkFitTests();
 
   test("plays the original Preview Image GIF when both animated sizes are rejected", async ({
     page,

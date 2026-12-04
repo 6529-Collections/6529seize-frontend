@@ -1,24 +1,26 @@
 "use client";
 
 import { MEMES_CONTRACT } from "@/constants/constants";
-import { PhaseAirdrop } from "@/generated/models/PhaseAirdrop";
+import type { PhaseAirdrop } from "@/generated/models/PhaseAirdrop";
+import { formatAddress } from "@/helpers/Helpers";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { formatInteger } from "@/i18n/format";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/emma";
 import type { ReactNode } from "react";
-import { DistributionAirdropsPhase } from "./ReviewDistributionPlanTableSubscriptionFooterPhaseAirdrops";
+import { formatAirdropCounts } from "./ReviewDistributionPlanTableSubscription.utils";
+import type { DistributionAirdropsPhase } from "./ReviewDistributionPlanTableSubscriptionFooterPhaseAirdrops";
 import {
   ReviewDistributionPlanTableSubscriptionFooterAlertRow,
-  ReviewDistributionPlanTableSubscriptionFooterContractRow,
   ReviewDistributionPlanTableSubscriptionFooterLoadingRow,
   ReviewDistributionPlanTableSubscriptionFooterModal,
-  ReviewDistributionPlanTableSubscriptionFooterRow,
 } from "./ReviewDistributionPlanTableSubscriptionFooterModal";
-
-function getPhaseLabel(phase: DistributionAirdropsPhase): string {
-  return phase === "artist" ? "Artist" : "Team";
-}
 
 export function DistributionPhaseAirdropsViewerModal(
   props: Readonly<{
     phase: DistributionAirdropsPhase;
+    show?: boolean;
+    onAfterLeave?: () => void;
     confirmedTokenId: string;
     rows: PhaseAirdrop[];
     isLoading: boolean;
@@ -26,90 +28,95 @@ export function DistributionPhaseAirdropsViewerModal(
     handleClose(): void;
   }>
 ) {
-  const phaseLabel = getPhaseLabel(props.phase);
-  const totalAirdrops = props.rows.reduce(
-    (total, row) => total + Number(row.amount ?? 0),
-    0
+  const locale = useBrowserLocale();
+  const title = t(
+    locale,
+    props.phase === "artist"
+      ? "emma.review.assetArtist"
+      : "emma.review.assetTeam"
   );
-  let bodyContent: ReactNode;
+  let body: ReactNode;
 
   if (props.isLoading) {
-    bodyContent = (
+    body = (
       <ReviewDistributionPlanTableSubscriptionFooterLoadingRow>
-        Loading {props.phase} airdrops...
+        {t(locale, "emma.review.loadingAirdrops")}
       </ReviewDistributionPlanTableSubscriptionFooterLoadingRow>
     );
   } else if (props.error) {
-    bodyContent = (
+    body = (
       <ReviewDistributionPlanTableSubscriptionFooterAlertRow variant="danger">
         {props.error}
       </ReviewDistributionPlanTableSubscriptionFooterAlertRow>
     );
   } else if (props.rows.length === 0) {
-    bodyContent = (
+    body = (
       <ReviewDistributionPlanTableSubscriptionFooterAlertRow variant="secondary">
-        No {props.phase} airdrops found for this token.
+        {t(locale, "emma.review.emptyAirdrops")}
       </ReviewDistributionPlanTableSubscriptionFooterAlertRow>
     );
   } else {
-    bodyContent = (
+    const total = props.rows.reduce((sum, { amount }) => sum + amount, 0);
+    const wallets = new Set(
+      props.rows.map(({ wallet }) => wallet.toLowerCase())
+    ).size;
+
+    body = (
       <>
-        <ReviewDistributionPlanTableSubscriptionFooterRow>
-          <div className="tw-flex tw-flex-wrap tw-items-center tw-gap-3">
-            <span className="tw-inline-flex tw-rounded-full tw-bg-sky-200 tw-px-3 tw-py-1 tw-text-sm tw-font-semibold tw-text-sky-950">
-              Addresses: {props.rows.length} | Count: {totalAirdrops}
-            </span>
-          </div>
-        </ReviewDistributionPlanTableSubscriptionFooterRow>
-        <ReviewDistributionPlanTableSubscriptionFooterRow>
-          <div className="tw-overflow-hidden tw-rounded-2xl tw-border tw-border-iron-200">
-            <div className="tw-grid tw-grid-cols-[minmax(0,1fr)_120px] tw-bg-iron-100 tw-px-4 tw-py-2 tw-text-xs tw-font-semibold tw-uppercase tw-tracking-wide tw-text-iron-500">
-              <span>Wallet</span>
-              <span className="tw-text-right">Amount</span>
-            </div>
-            {props.rows.map((row, index) => (
-              <div
-                key={`${row.wallet}-${row.amount}`}
-                className={`tw-grid tw-grid-cols-[minmax(0,1fr)_120px] tw-items-center tw-gap-4 tw-px-4 tw-py-3 tw-text-sm tw-text-iron-900 ${
-                  index % 2 === 0 ? "tw-bg-white" : "tw-bg-iron-50"
-                }`}
-              >
-                <span className="tw-break-all tw-font-mono tw-text-[13px] tw-leading-6 tw-text-iron-700">
-                  {row.wallet}
-                </span>
-                <span className="tw-text-right tw-font-semibold tw-text-iron-900">
-                  {row.amount}
-                </span>
-              </div>
-            ))}
-          </div>
-        </ReviewDistributionPlanTableSubscriptionFooterRow>
+        <p className="tw-mb-3 tw-text-sm tw-text-iron-400">
+          {formatAirdropCounts(locale, wallets, total)}
+        </p>
+        <section
+          tabIndex={props.rows.length > 8 ? 0 : undefined}
+          aria-label={title}
+          className="tw-max-h-[min(45dvh,22rem)] tw-overflow-y-auto tw-rounded-lg tw-border tw-border-solid tw-border-white/10 focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400"
+        >
+          <table className="tw-w-full tw-border-separate tw-border-spacing-0 tw-text-left tw-text-sm">
+            <thead className="tw-sticky tw-top-0 tw-bg-iron-800 tw-text-iron-200">
+              <tr>
+                <th scope="col" className="tw-px-3 tw-py-2 tw-font-medium">
+                  {t(locale, "emma.review.walletColumn")}
+                </th>
+                <th
+                  scope="col"
+                  className="tw-px-3 tw-py-2 tw-text-right tw-font-medium"
+                >
+                  {t(locale, "emma.review.tokenColumn")}
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {props.rows.map(({ wallet, amount }, index) => (
+                <tr key={wallet + "-" + index}>
+                  <td className="tw-break-all tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-white/5 tw-px-3 tw-py-2 tw-font-mono tw-text-xs tw-text-iron-200">
+                    {wallet}
+                  </td>
+                  <td className="tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-white/5 tw-px-3 tw-py-2 tw-text-right tw-tabular-nums">
+                    {formatInteger(locale, amount)}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
       </>
     );
   }
 
   return (
     <ReviewDistributionPlanTableSubscriptionFooterModal
-      title={`${phaseLabel} Airdrops`}
+      show={props.show ?? true}
+      onAfterLeave={props.onAfterLeave}
+      title={title}
+      description={t(locale, "emma.review.modalContext", {
+        contract: formatAddress(MEMES_CONTRACT),
+        tokenId: props.confirmedTokenId,
+      })}
       onClose={props.handleClose}
       size="lg"
-      bodyTestId={`${props.phase}-airdrops-viewer-modal`}
-      footer={
-        <button
-          type="button"
-          onClick={props.handleClose}
-          className="tw-rounded-lg tw-border-0 tw-bg-iron-500 tw-px-4 tw-py-2 tw-font-semibold tw-text-white"
-        >
-          Close
-        </button>
-      }
+      bodyTestId={props.phase + "-airdrops-viewer-modal"}
     >
-      <ReviewDistributionPlanTableSubscriptionFooterContractRow
-        contract={MEMES_CONTRACT}
-        tokenId={props.confirmedTokenId}
-        muted
-      />
-      {bodyContent}
+      {body}
     </ReviewDistributionPlanTableSubscriptionFooterModal>
   );
 }

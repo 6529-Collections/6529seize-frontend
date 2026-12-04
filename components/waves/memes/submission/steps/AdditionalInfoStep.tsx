@@ -5,7 +5,7 @@ import SecondaryButton from "@/components/utils/button/SecondaryButton";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import { motion } from "framer-motion";
-import { useMemo, type FC } from "react";
+import { useMemo, useState, type FC } from "react";
 import AdditionalMediaUpload from "../components/AdditionalMediaUpload";
 import { AdditionalActionSummary } from "../components/AdditionalActionSummary";
 import AirdropConfig from "../components/AirdropConfig";
@@ -29,6 +29,8 @@ import type { MemesSubmissionIdentity } from "../hooks/useMemesSubmissionIdentit
 import { SubmissionActionButton } from "../ui/SubmissionActionButton";
 import { SubmissionIdentityPanel } from "../ui/SubmissionIdentityPanel";
 import { SubmissionSigningNote } from "../ui/SubmissionSigningNote";
+import { SubmissionSigningOutcome } from "../ui/SubmissionSigningOutcome";
+import type { SubmissionSigningOutcome as SigningOutcome } from "../utils/submissionSigningOutcome";
 import type { SubmissionPhase } from "../ui/SubmissionProgress";
 
 interface AdditionalInfoStepProps {
@@ -40,6 +42,7 @@ interface AdditionalInfoStepProps {
   readonly paymentInfo: PaymentInfo;
   readonly onPaymentInfoChange: (paymentInfo: PaymentInfo) => void;
   readonly allowlistBatches: AllowlistBatchRaw[];
+  readonly restoreUploads?: boolean | undefined;
   readonly supportingMedia: string[];
   readonly artworkCommentary: string;
   readonly aboutArtist: string;
@@ -60,6 +63,7 @@ interface AdditionalInfoStepProps {
   readonly identity: MemesSubmissionIdentity;
   readonly isSubmitting: boolean;
   readonly submissionPhase: SubmissionPhase;
+  readonly signingOutcome?: SigningOutcome | undefined;
   readonly uploadProgress: number;
   readonly submitLabel?: string | undefined;
 }
@@ -74,6 +78,7 @@ const AdditionalInfoStep: FC<AdditionalInfoStepProps> = ({
   paymentInfo,
   onPaymentInfoChange,
   allowlistBatches,
+  restoreUploads,
   supportingMedia,
   artworkCommentary,
   aboutArtist,
@@ -94,10 +99,15 @@ const AdditionalInfoStep: FC<AdditionalInfoStepProps> = ({
   identity,
   isSubmitting,
   submissionPhase,
+  signingOutcome = null,
   uploadProgress,
   submitLabel,
 }) => {
   const locale = useBrowserLocale();
+  // Supporting, preview and promo media upload one file at a time. The
+  // request is built from completed uploads only, so previewing or submitting
+  // while a file is still uploading would silently leave that file out.
+  const [mediaUploadsInProgress, setMediaUploadsInProgress] = useState(false);
   const resolvedSubmitLabel =
     submitLabel ?? t(locale, "memes.submission.action.submitArtwork");
   const metadataLengthValidation = useMemo(
@@ -229,6 +239,7 @@ const AdditionalInfoStep: FC<AdditionalInfoStepProps> = ({
   };
 
   const formValid = isFormValid();
+  const canContinue = formValid && !mediaUploadsInProgress;
 
   return (
     <motion.div
@@ -274,6 +285,7 @@ const AdditionalInfoStep: FC<AdditionalInfoStepProps> = ({
           />
 
           <AdditionalMediaUpload
+            restoreUploads={restoreUploads}
             supportingMedia={supportingMedia}
             artworkCommentary={artworkCommentary}
             aboutArtist={aboutArtist}
@@ -287,6 +299,7 @@ const AdditionalInfoStep: FC<AdditionalInfoStepProps> = ({
             onPromoVideoChange={onPromoVideoChange}
             onArtworkCommentaryChange={onArtworkCommentaryChange}
             onAboutArtistChange={onAboutArtistChange}
+            onUploadsInProgressChange={setMediaUploadsInProgress}
             aboutArtistLengthStatus={
               aboutArtistStatus?.isWarning && !aboutArtistStatus.isError
                 ? aboutArtistStatus
@@ -314,6 +327,19 @@ const AdditionalInfoStep: FC<AdditionalInfoStepProps> = ({
             <SubmissionSigningNote />
           </div>
         )}
+        <output
+          aria-live="polite"
+          className="tw-mx-auto tw-block tw-w-full tw-max-w-4xl tw-px-4 md:tw-px-8"
+        >
+          {mediaUploadsInProgress && identity.status === "eligible" && (
+            <span className="tw-mb-2 tw-block tw-text-sm tw-text-iron-300">
+              {t(locale, "memes.submission.additionalInfo.uploadsInProgress")}
+            </span>
+          )}
+        </output>
+        <div className="tw-mx-auto tw-w-full tw-max-w-4xl tw-px-4 md:tw-px-8">
+          <SubmissionSigningOutcome outcome={signingOutcome} />
+        </div>
         <div className="tw-mx-auto tw-flex tw-w-full tw-max-w-4xl tw-flex-col tw-gap-2 tw-px-4 md:tw-flex-row md:tw-items-center md:tw-justify-between md:tw-gap-3 md:tw-px-8">
           <SubmissionIdentityPanel identity={identity} />
           <div className="tw-flex tw-flex-wrap tw-items-center tw-gap-2 md:tw-shrink-0">
@@ -327,14 +353,14 @@ const AdditionalInfoStep: FC<AdditionalInfoStepProps> = ({
             </Button>
             <SecondaryButton
               onClicked={onPreview}
-              disabled={!formValid || isSubmitting}
+              disabled={!canContinue || isSubmitting}
               className="tw-flex-1 md:tw-flex-none"
             >
               {t(locale, "memes.submission.action.preview")}
             </SecondaryButton>
             <SubmissionActionButton
               identity={identity}
-              isFormValid={formValid}
+              isFormValid={canContinue}
               isSubmitting={isSubmitting}
               submissionPhase={submissionPhase}
               uploadProgress={uploadProgress}

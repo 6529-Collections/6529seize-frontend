@@ -75,7 +75,7 @@ export default function WaveLeaderboardGalleryItemVotes({
         <div
           aria-hidden="true"
           data-wave-typography="preserve"
-          className="tw-flex tw-min-w-0 tw-flex-wrap tw-items-center tw-gap-2 tw-font-semibold"
+          className="tw-flex tw-min-w-0 tw-flex-wrap tw-items-center tw-gap-x-2 tw-gap-y-1 tw-whitespace-nowrap tw-font-semibold"
         >
           <span
             className={`tw-text-xs tw-font-semibold tw-tabular-nums sm:tw-text-sm ${getColorClass()}`}

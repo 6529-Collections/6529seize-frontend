@@ -24,11 +24,13 @@ import ConnectWallet from "@/components/common/ConnectWallet";
 import Image from "next/image";
 
 interface DirectMessagesListProps {
+  readonly phoneRows?: boolean;
   readonly scrollContainerRef: React.RefObject<HTMLDivElement | null>;
 }
 
 const DirectMessagesList: React.FC<DirectMessagesListProps> = ({
   scrollContainerRef,
+  phoneRows = false,
 }) => {
   const screenActive = usePhoneNavigationScreenActive();
   const { hasValidWalletAuth, connectionState } = useSeizeConnectContext();
@@ -154,6 +156,7 @@ const DirectMessagesList: React.FC<DirectMessagesListProps> = ({
             hideHeaders
             scrollContainerRef={scrollContainerRef}
             isDirectMessage
+            phoneRows={phoneRows}
           />
         )}
 

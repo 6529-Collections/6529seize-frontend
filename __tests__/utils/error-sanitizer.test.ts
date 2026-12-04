@@ -1,3 +1,4 @@
+import { getToastErrorDetails } from "@/helpers/toast.helpers";
 import { mentions6529Network } from "@/utils/6529-network-message";
 import {
   isIndexedDBError,
@@ -28,6 +29,9 @@ const JWT_SHAPED_FIXTURE = [
 ].join(".");
 const WAVES_ON_CHAIN =
   "This wave moved to the 6529 Network, so this change is made there now, not through this route.";
+// The site's own line for WAVES_ON_CHAIN (`wavesMove.onChainRefused`).
+const SITE_WAVES_ON_CHAIN =
+  "This wave moved to the 6529 Network, so this change can't be made on this site.";
 
 describe("isIndexedDBError", () => {
   it.each([
@@ -63,11 +67,30 @@ describe("sanitizeErrorForUser and the 6529 Network", () => {
     ["IDENTITY_FROZEN", IDENTITY_FROZEN_ON_CHAIN],
     ["IDENTITY_FROZEN nomination", IDENTITY_FROZEN_NOMINATION],
     ["WAVES_FROZEN", WAVES_FROZEN],
-    ["WAVES_ON_CHAIN", WAVES_ON_CHAIN],
   ])("passes the %s refusal through unchanged", (_code, message) => {
     expect(sanitizeErrorForUser(new Error(message))).toBe(message);
     expect(sanitizeErrorForUser(message)).toBe(message);
     expect(sanitizeErrorForUser({ message })).toBe(message);
+  });
+
+  it("gives the site's own line for the WAVES_ON_CHAIN refusal", () => {
+    expect(sanitizeErrorForUser(new Error(WAVES_ON_CHAIN))).toBe(
+      SITE_WAVES_ON_CHAIN
+    );
+    expect(sanitizeErrorForUser(WAVES_ON_CHAIN)).toBe(SITE_WAVES_ON_CHAIN);
+    expect(sanitizeErrorForUser({ message: WAVES_ON_CHAIN })).toBe(
+      SITE_WAVES_ON_CHAIN
+    );
+    expect(
+      sanitizeErrorForUser(new Error(WAVES_ON_CHAIN.toUpperCase()))
+    ).toBe(SITE_WAVES_ON_CHAIN);
+  });
+
+  it("shows the site's own line in toast details for the WAVES_ON_CHAIN refusal", () => {
+    expect(getToastErrorDetails(new Error(WAVES_ON_CHAIN))).toBe(
+      SITE_WAVES_ON_CHAIN
+    );
+    expect(getToastErrorDetails(new Error(WAVES_FROZEN))).toBe(WAVES_FROZEN);
   });
 
   it("matches the 6529 Network in any case", () => {

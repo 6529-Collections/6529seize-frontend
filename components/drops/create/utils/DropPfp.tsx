@@ -1,5 +1,6 @@
 import ProfileAvatar, {
   ProfileBadgeSize,
+  type ProfileAvatarSize,
 } from "@/components/common/profile/ProfileAvatar";
 import { DropPartSize } from "@/components/drops/view/part/DropPart.types";
 
@@ -16,7 +17,7 @@ export default function DropPfp({
 }: {
   readonly pfpUrl: string | null | undefined;
   readonly size?: DropPartSize | undefined;
-  readonly profileSize?: ProfileBadgeSize | undefined;
+  readonly profileSize?: ProfileAvatarSize | undefined;
 }) {
   const effectiveSize =
     profileSize ?? AVATAR_SIZE_MAP[size ?? DropPartSize.MEDIUM];

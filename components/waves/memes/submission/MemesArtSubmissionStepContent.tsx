@@ -12,8 +12,10 @@ import type { SubmissionPhase } from "./ui/SubmissionProgress";
 import { getResubmissionMediaTypeInfo } from "./utils/resubmissionMediaType";
 import type { ArtworkSubmissionForm } from "./hooks/useArtworkSubmissionForm";
 import type { MemesSubmissionIdentity } from "./hooks/useMemesSubmissionIdentity";
+import type { SubmissionSigningOutcome } from "./utils/submissionSigningOutcome";
 
 interface MemesArtSubmissionStepContentProps {
+  readonly restoreUploads?: boolean | undefined;
   readonly form: ArtworkSubmissionForm;
   readonly wave: ApiWave;
   readonly isPreviewMode: boolean;
@@ -22,6 +24,7 @@ interface MemesArtSubmissionStepContentProps {
   readonly submissionPhase: SubmissionPhase;
   readonly uploadProgress: number;
   readonly submissionError?: string | undefined;
+  readonly signingOutcome?: SubmissionSigningOutcome | undefined;
   readonly submitLabel: string;
   readonly identity: MemesSubmissionIdentity;
   readonly onClose: () => void;
@@ -37,6 +40,7 @@ interface MemesArtSubmissionStepContentProps {
 
 /** Wire the active submission step to its draft, including the optional public plan. */
 export function MemesArtSubmissionStepContent({
+  restoreUploads,
   form,
   wave,
   isPreviewMode,
@@ -45,6 +49,7 @@ export function MemesArtSubmissionStepContent({
   submissionPhase,
   uploadProgress,
   submissionError,
+  signingOutcome = null,
   submitLabel,
   identity,
   onClose,
@@ -176,6 +181,7 @@ export function MemesArtSubmissionStepContent({
             onSubmit={onSubmitClick}
             identity={identity}
             isSubmitting={isSubmitting}
+            signingOutcome={signingOutcome}
             submissionPhase={submissionPhase}
             uploadProgress={uploadProgress}
             submitLabel={submitLabel}
@@ -185,6 +191,7 @@ export function MemesArtSubmissionStepContent({
 
       return (
         <AdditionalInfoStep
+          restoreUploads={restoreUploads}
           traits={form.traits}
           isAdditionalActionPromised={form.isAdditionalActionPromised}
           additionalActionPlan={
@@ -216,6 +223,7 @@ export function MemesArtSubmissionStepContent({
           onSubmit={onSubmitClick}
           identity={identity}
           isSubmitting={isSubmitting}
+          signingOutcome={signingOutcome}
           submissionPhase={submissionPhase}
           uploadProgress={uploadProgress}
           submitLabel={submitLabel}

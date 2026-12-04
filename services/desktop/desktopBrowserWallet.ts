@@ -110,6 +110,10 @@ let acceptsContext = false;
 let sendsTransactions = false;
 /** Whether the shell signs Safe transactions with this website's table. */
 let signsSafeTx = false;
+/** Whether the shell signs 6529 Network changes with this website's table. */
+let signsNetwork = false;
+/** Counts capability lookups, so only the latest one sets the flags. */
+let capabilityLookups = 0;
 let stopLateTransactions: (() => void) | null = null;
 /** The chain of the open transaction request, for its explorer link. */
 let ownerChainId = 1;
@@ -288,6 +292,13 @@ export async function forgetAllBrowserWalletProfiles(): Promise<void> {
   }
 }
 
+/** The 6529 Network table check, loaded only inside 6529 Desktop. */
+async function signsNetworkWith(capabilities: unknown): Promise<boolean> {
+  const { walletBridgeSignsNetwork } =
+    await import("@/lib/desktop/wallet-network/capability");
+  return walletBridgeSignsNetwork(capabilities);
+}
+
 /**
  * The methods the shell forwards: none unless it advertises forwarding
  * (`getInfo().supportsWalletForwarding === true`) and defines the bridge.
@@ -296,26 +307,43 @@ export async function forgetAllBrowserWalletProfiles(): Promise<void> {
 export async function getDesktopWalletMethods(): Promise<
   readonly WalletForwardingMethod[]
 > {
+  // Every flag keeps its last confirmed value until this lookup ends, so a
+  // request made mid-refresh is handled as before; they are cleared where
+  // forwarding turns out to be unavailable. Only the latest lookup writes
+  // them: an older one that answers late changes nothing.
+  capabilityLookups += 1;
+  const lookup = capabilityLookups;
+  const latest = () => lookup === capabilityLookups;
+  const clear = () => (latest() ? clearCapabilities() : []);
+  const api = getDesktopShellApi();
+  const bridge = getDesktopWallet();
+  if (!api || !bridge) return clear();
+  try {
+    const info = await api.getInfo();
+    if (info.supportsWalletForwarding !== true) return clear();
+    const capabilities = await bridge.capabilities();
+    // The network table loads on demand; if it cannot, only 6529 Network
+    // signatures continue in the browser.
+    const network = await signsNetworkWith(capabilities).catch(() => false);
+    if (latest()) {
+      acceptsContext = walletBridgeAcceptsContext(capabilities);
+      sendsTransactions = walletBridgeSendsTransactions(capabilities);
+      signsSafeTx = walletBridgeSignsSafeTx(capabilities);
+      signsNetwork = network;
+    }
+    return parseWalletBridgeCapabilities(capabilities);
+  } catch {
+    return clear();
+  }
+}
+
+/** Forwarding is not available: nothing is sent to the shell. */
+function clearCapabilities(): readonly WalletForwardingMethod[] {
   acceptsContext = false;
   sendsTransactions = false;
   signsSafeTx = false;
-  const api = getDesktopShellApi();
-  const bridge = getDesktopWallet();
-  if (!api || !bridge) return [];
-  try {
-    const info = await api.getInfo();
-    if (info.supportsWalletForwarding !== true) return [];
-    const capabilities = await bridge.capabilities();
-    acceptsContext = walletBridgeAcceptsContext(capabilities);
-    sendsTransactions = walletBridgeSendsTransactions(capabilities);
-    signsSafeTx = walletBridgeSignsSafeTx(capabilities);
-    return parseWalletBridgeCapabilities(capabilities);
-  } catch {
-    acceptsContext = false;
-    sendsTransactions = false;
-    signsSafeTx = false;
-    return [];
-  }
+  signsNetwork = false;
+  return [];
 }
 
 /**
@@ -332,6 +360,12 @@ export const desktopWalletAcceptsContext = (): boolean => acceptsContext;
  * transactions (it reported this website's SafeTx table).
  */
 export const desktopWalletSignsSafeTx = (): boolean => signsSafeTx;
+
+/**
+ * Whether this 6529 Desktop asks the browser wallet to sign 6529 Network
+ * changes (it reported this website's network table).
+ */
+export const desktopWalletSignsNetwork = (): boolean => signsNetwork;
 
 const applyShellStatus = (value: unknown) => {
   const shellStatus = parseWalletBridgeStatus(value);
@@ -517,6 +551,7 @@ export function __resetDesktopBrowserWalletForTests(): void {
   acceptsContext = false;
   sendsTransactions = false;
   signsSafeTx = false;
+  signsNetwork = false;
   ownerChainId = 1;
   stopLateTransactions?.();
   stopLateTransactions = null;

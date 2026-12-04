@@ -2,17 +2,16 @@
 
 import { getSafeCollectingSectionPath } from "@/components/delegation/safe-collecting-routes";
 
-import type { WalletConsolidationState } from "@/entities/IProfile";
 import { useContext, useMemo, useState } from "react";
 
 import { AuthContext } from "@/components/auth/Auth";
 import { useSeizeConnectContext } from "@/components/auth/SeizeConnectContext";
 import { QueryKey } from "@/components/react-query-wrapper/ReactQueryWrapper";
 import ButtonLink from "@/components/utils/button/ButtonLink";
+import type { ApiConsolidationRegistrationsPage } from "@/generated/models/ApiConsolidationRegistrationsPage";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
 import type { ApiWallet } from "@/generated/models/ApiWallet";
 import { amIUser, createPossessionStr } from "@/helpers/Helpers";
-import type { Page } from "@/helpers/Types";
 import { commonApiFetch } from "@/services/api/common-api";
 import { useQueries } from "@tanstack/react-query";
 import { AnimatePresence } from "framer-motion";
@@ -109,7 +108,7 @@ export default function UserPageIdentityStatementsConsolidatedAddresses({
         wallet.wallet.toLowerCase(),
       ],
       queryFn: () =>
-        commonApiFetch<Page<WalletConsolidationState>>({
+        commonApiFetch<ApiConsolidationRegistrationsPage>({
           endpoint: `consolidations/${wallet.wallet.toLowerCase()}`,
           params: {
             show_incomplete: "true",

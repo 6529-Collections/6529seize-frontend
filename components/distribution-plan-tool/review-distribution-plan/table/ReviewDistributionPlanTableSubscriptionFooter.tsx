@@ -1,20 +1,24 @@
 "use client";
 
+import type { AllowlistDescription } from "@/components/allowlist-tool/allowlist-tool.types";
 import { AuthContext } from "@/components/auth/Auth";
 import { DistributionPlanToolContext } from "@/components/distribution-plan-tool/DistributionPlanToolContext";
-import { apiUrl } from "@/services/api/api-endpoints";
 import { MEMES_CONTRACT } from "@/constants/constants";
 import { useSeizeSettings } from "@/contexts/SeizeSettingsContext";
 import { ApiDistributionAirdropsCsvUploadRequest } from "@/generated/models/ApiDistributionAirdropsCsvUploadRequest";
 import { ApiDistributionAirdropsUploadResponse } from "@/generated/models/ApiDistributionAirdropsUploadResponse";
-import { DistributionOverview } from "@/generated/models/DistributionOverview";
+import type { DistributionOverview } from "@/generated/models/DistributionOverview";
 import { DistributionPhoto } from "@/generated/models/DistributionPhoto";
 import { PhaseAirdrop } from "@/generated/models/PhaseAirdrop";
 import { getToastErrorDetails } from "@/helpers/toast.helpers";
-import { fetchAllPages } from "@/services/6529api";
+import { apiUrl } from "@/services/api/api-endpoints";
 import { commonApiFetch, commonApiPost } from "@/services/api/common-api";
 import { getAuthJwt, getStagingAuth } from "@/services/auth/auth.utils";
-import { uploadDistributionPhotos } from "@/services/distribution/distributionPhotoUpload";
+import {
+  DistributionPhotosChangedError,
+  getDistributionPhotos,
+  saveDistributionPhotos,
+} from "@/services/distribution/distributionPhotoUpload";
 import {
   type ReactElement,
   useCallback,
@@ -25,8 +29,10 @@ import {
   useState,
 } from "react";
 import useDownloader from "@/hooks/useDownloader";
+import { skipToken, useQuery, useQueryClient } from "@tanstack/react-query";
 import { DistributionAirdropsPhase } from "./ReviewDistributionPlanTableSubscriptionFooterPhaseAirdrops";
 import { ConfirmTokenIdModal } from "./ReviewDistributionPlanTableSubscriptionFooterConfirmTokenId";
+import type { ReviewDialogSelection } from "./ReviewDistributionPlanTableSubscriptionFooterModal";
 import type { GithubUploadResult } from "./ReviewDistributionPlanTableSubscriptionFooterGithubUploadModal";
 import { SubscriptionFooterMain } from "./ReviewDistributionPlanTableSubscriptionFooterMain";
 import { resolveForgePhaseInputs } from "@/services/api/drop-forge-process-inputs";
@@ -35,6 +41,7 @@ import { ApiDropForgePreparationModeEnum as PreparationMode } from "@/generated/
 import ProcessAndFinalize from "../ProcessAndFinalize";
 import Button from "@/components/utils/button/Button";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import type { SupportedLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/drop-forge";
 import "@/i18n/namespaces/emma";
@@ -50,6 +57,69 @@ function getErrorMessage(error: unknown): string {
   return "Couldn't complete this request. Please try again.";
 }
 
+function getPreparationStatus(
+  mode: PreparationMode | undefined,
+  showManual: boolean,
+  locale: SupportedLocale
+): string | undefined {
+  if (mode === PreparationMode.Manual) {
+    return t(locale, "emma.review.manualLocked");
+  }
+  if (mode === PreparationMode.Unstarted && showManual) {
+    return t(locale, "emma.review.manualOpen");
+  }
+  return undefined;
+}
+
+function useReviewDialogSelection<T>() {
+  const [dialog, setDialog] = useState<ReviewDialogSelection<T> | null>(null);
+  const open = useCallback(
+    (value: T) => setDialog({ value, isOpen: true }),
+    []
+  );
+  const close = useCallback(
+    () => setDialog((current) => current && { ...current, isOpen: false }),
+    []
+  );
+  const finishClose = useCallback(
+    () => setDialog((current) => (current?.isOpen ? current : null)),
+    []
+  );
+  return { dialog, open, close, finishClose };
+}
+
+type TokenEditState = "open" | "closing" | null;
+
+function renderTokenDialog({
+  plan,
+  confirmedTokenId,
+  editState,
+  onConfirm,
+  onClose,
+  onAfterLeave,
+}: Readonly<{
+  plan: AllowlistDescription | null;
+  confirmedTokenId: string | null;
+  editState: TokenEditState;
+  onConfirm: (tokenId: string) => void;
+  onClose: () => void;
+  onAfterLeave: () => void;
+}>) {
+  if (!plan) return null;
+
+  return (
+    <ConfirmTokenIdModal
+      key={plan.id}
+      plan={plan}
+      initialTokenId={confirmedTokenId ?? undefined}
+      show={!confirmedTokenId || editState === "open"}
+      onConfirm={onConfirm}
+      onClose={editState === null ? undefined : onClose}
+      onAfterLeave={onAfterLeave}
+    />
+  );
+}
+
 export function ReviewDistributionPlanTableSubscriptionFooter({
   showManual = false,
   onChooseManual,
@@ -60,8 +130,13 @@ export function ReviewDistributionPlanTableSubscriptionFooter({
   onClearManualChoice?: () => void;
 }> = {}) {
   const locale = useBrowserLocale();
-  const { distributionPlan, phases, confirmedTokenId, setConfirmedTokenId } =
-    useContext(DistributionPlanToolContext);
+  const {
+    distributionPlan,
+    phases,
+    confirmedTokenId,
+    isTokenIdReady,
+    setConfirmedTokenId,
+  } = useContext(DistributionPlanToolContext);
   const { connectedProfile, setToast } = useContext(AuthContext);
   const { seizeSettings } = useSeizeSettings();
   const distributionAdminWallets = useMemo(
@@ -83,13 +158,25 @@ export function ReviewDistributionPlanTableSubscriptionFooter({
     canPrepare
   );
 
-  const [showUploadPhotos, setShowUploadPhotos] = useState(false);
-  const [showViewPhotos, setShowViewPhotos] = useState(false);
-  const [showUploadAirdropsPhase, setShowUploadAirdropsPhase] =
-    useState<DistributionAirdropsPhase | null>(null);
-  const [showViewAirdropsPhase, setShowViewAirdropsPhase] =
-    useState<DistributionAirdropsPhase | null>(null);
-  const [showConfirmTokenId, setShowConfirmTokenId] = useState(false);
+  const {
+    dialog: photosDialog,
+    open: openPhotosDialog,
+    close: closePhotosDialog,
+    finishClose: finishPhotosDialog,
+  } = useReviewDialogSelection<{ mode: "upload" | "view"; tokenId: string }>();
+  const {
+    dialog: airdropUploadDialog,
+    open: openAirdropUpload,
+    close: closeAirdropUpload,
+    finishClose: finishAirdropUpload,
+  } = useReviewDialogSelection<DistributionAirdropsPhase>();
+  const {
+    dialog: airdropViewerDialog,
+    open: openAirdropViewer,
+    close: closeAirdropViewer,
+    finishClose: finishAirdropViewer,
+  } = useReviewDialogSelection<DistributionAirdropsPhase>();
+  const [tokenEditState, setTokenEditState] = useState<TokenEditState>(null);
   const [isResetting, setIsResetting] = useState(false);
   const [resetCount, setResetCount] = useState(0);
   const [isUploading, setIsUploading] = useState(false);
@@ -103,8 +190,6 @@ export function ReviewDistributionPlanTableSubscriptionFooter({
   const [githubUploadError, setGithubUploadError] = useState<string | null>(
     null
   );
-  const [overview, setOverview] = useState<DistributionOverview | null>(null);
-  const [isLoadingOverview, setIsLoadingOverview] = useState(false);
   const [viewingPhotos, setViewingPhotos] = useState(false);
   const [viewedPhotos, setViewedPhotos] = useState<DistributionPhoto[]>([]);
   const [viewedPhotosError, setViewedPhotosError] = useState<string | null>(
@@ -142,67 +227,55 @@ export function ReviewDistributionPlanTableSubscriptionFooter({
 
   const { download: downloadAirdropsCsv, error: airdropsDownloadError } =
     useDownloader();
-  const overviewRequestIdRef = useRef(0);
   const photosViewerRequestIdRef = useRef(0);
   const airdropsViewerRequestIdRef = useRef(0);
 
-  const clearOverviewState = useCallback(() => {
-    overviewRequestIdRef.current += 1;
-    setOverview(null);
-    setIsLoadingOverview(false);
-  }, []);
-
+  const queryClient = useQueryClient();
+  const planId = distributionPlan?.id;
+  const profileKey = (
+    connectedProfile?.id ?? connectedProfile?.primary_wallet
+  )?.toLowerCase();
+  const {
+    data,
+    isError,
+    isFetching: isLoadingOverview,
+    refetch: refetchOverview,
+  } = useQuery({
+    queryKey: [
+      "emma-distribution-overview",
+      planId,
+      profileKey,
+      MEMES_CONTRACT,
+      confirmedTokenId,
+    ],
+    queryFn:
+      canPrepare && planId !== undefined && confirmedTokenId !== null
+        ? ({ signal }) =>
+            commonApiFetch<DistributionOverview>({
+              endpoint: `distributions/${MEMES_CONTRACT}/${confirmedTokenId}/overview`,
+              signal,
+            })
+        : skipToken,
+    refetchOnMount: "always",
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+    retry: false,
+  });
+  const overview = isError ? null : (data ?? null);
   const refreshOverview = useCallback(
-    async (contract: string, tokenId?: string) => {
-      if (!tokenId) {
-        clearOverviewState();
-        return;
-      }
-
-      const requestId = overviewRequestIdRef.current + 1;
-      overviewRequestIdRef.current = requestId;
-      setOverview(null);
-      setIsLoadingOverview(true);
-      try {
-        const data = await commonApiFetch<DistributionOverview>({
-          endpoint: `distributions/${contract}/${tokenId}/overview`,
-        });
-        if (overviewRequestIdRef.current !== requestId) {
-          return;
-        }
-        setOverview(data);
-      } catch (error) {
-        console.error("Failed to fetch distribution overview:", error);
-      } finally {
-        if (overviewRequestIdRef.current === requestId) {
-          setIsLoadingOverview(false);
-        }
-      }
-    },
-    [clearOverviewState]
+    (contract: string, tokenId: string) =>
+      queryClient.invalidateQueries({
+        queryKey: [
+          "emma-distribution-overview",
+          planId,
+          profileKey,
+          contract,
+          tokenId,
+        ],
+        exact: true,
+      }),
+    [planId, profileKey, queryClient]
   );
-
-  useEffect(() => {
-    if (
-      !distributionPlan ||
-      !isSubscriptionsAdmin(connectedProfile, distributionAdminWallets)
-    ) {
-      return;
-    }
-
-    if (!confirmedTokenId) {
-      setShowConfirmTokenId(true);
-      return;
-    }
-
-    refreshOverview(MEMES_CONTRACT, confirmedTokenId);
-  }, [
-    confirmedTokenId,
-    connectedProfile,
-    distributionAdminWallets,
-    distributionPlan,
-    refreshOverview,
-  ]);
 
   useEffect(() => {
     if (!airdropsDownloadError?.errorMessage) {
@@ -217,17 +290,16 @@ export function ReviewDistributionPlanTableSubscriptionFooter({
     });
   }, [airdropsDownloadError, setToast]);
 
-  const handleConfirmTokenId = (tokenId: string) => {
-    clearOverviewState();
-    setConfirmedTokenId(tokenId);
-    setShowConfirmTokenId(false);
+  const closeTokenEditor = () => {
+    setTokenEditState((current) => (current === "open" ? "closing" : current));
   };
 
-  const handleChangeTokenId = () => {
-    clearOverviewState();
-    onClearManualChoice?.();
-    setConfirmedTokenId(null);
-    setShowConfirmTokenId(true);
+  const handleConfirmTokenId = (tokenId: string) => {
+    if (tokenId.trim() !== confirmedTokenId) {
+      onClearManualChoice?.();
+      setConfirmedTokenId(tokenId);
+    }
+    closeTokenEditor();
   };
 
   const resetSubscriptions = async (
@@ -323,6 +395,7 @@ export function ReviewDistributionPlanTableSubscriptionFooter({
         body: {},
       });
       setGithubUploadResult(response);
+      if (response.success) void refreshOverview(contract, tokenId);
     } catch (error: unknown) {
       setGithubUploadError(getErrorMessage(error));
     } finally {
@@ -330,55 +403,53 @@ export function ReviewDistributionPlanTableSubscriptionFooter({
     }
   };
 
-  const handleUploadPhotos = useCallback(
-    async (contract: string, tokenId: string, files: File[]) => {
-      setShowUploadPhotos(false);
+  const handleSavePhotos = useCallback(
+    async (
+      contract: string,
+      tokenId: string,
+      photos: readonly (string | File)[]
+    ) => {
       setIsUploading(true);
       try {
-        const uploadedUrls = await uploadDistributionPhotos({
+        await saveDistributionPhotos({
           contract,
           tokenId,
-          files,
+          photos,
+          expectedLinks: viewedPhotos.map(({ link }) => link),
         });
         setToast({
           type: "success",
-          title: "Photos uploaded.",
-          description: `${uploadedUrls.length} photo${
-            uploadedUrls.length === 1 ? "" : "s"
-          } uploaded.`,
+          title: t(locale, "emma.review.photosSaved"),
         });
         await refreshOverview(contract, tokenId);
+        return null;
       } catch (error: unknown) {
-        setToast({
-          type: "error",
-          title: "Couldn't upload these photos.",
-          description: "Please try again.",
-          details: getToastErrorDetails(error),
-        });
+        return error instanceof DistributionPhotosChangedError
+          ? t(locale, "emma.review.photosChangedWhileEditing")
+          : (getToastErrorDetails(error) ??
+              t(locale, "emma.review.photosSaveError"));
       } finally {
         setIsUploading(false);
       }
     },
-    [refreshOverview, setToast]
+    [locale, refreshOverview, setToast, viewedPhotos]
   );
 
-  const handleShowViewPhotos = useCallback(
-    async (contract: string, tokenId: string) => {
+  const handleShowPhotos = useCallback(
+    async (contract: string, tokenId: string, mode: "upload" | "view") => {
       const requestId = photosViewerRequestIdRef.current + 1;
       photosViewerRequestIdRef.current = requestId;
-      setShowViewPhotos(true);
+      openPhotosDialog({ mode, tokenId });
       setViewingPhotos(true);
       setViewedPhotos([]);
       setViewedPhotosError(null);
 
       try {
-        const data = await fetchAllPages<DistributionPhoto>(
-          apiUrl(`/api/distribution_photos/${contract}/${tokenId}`)
-        );
+        const photos = await getDistributionPhotos(contract, tokenId);
         if (photosViewerRequestIdRef.current !== requestId) {
           return;
         }
-        setViewedPhotos(data);
+        setViewedPhotos(photos);
       } catch (error: unknown) {
         if (photosViewerRequestIdRef.current !== requestId) {
           return;
@@ -390,16 +461,21 @@ export function ReviewDistributionPlanTableSubscriptionFooter({
         }
       }
     },
-    []
+    [openPhotosDialog]
   );
 
-  const handleCloseViewPhotos = useCallback(() => {
+  const handleCloseViewPhotos = () => {
     photosViewerRequestIdRef.current += 1;
-    setShowViewPhotos(false);
+    closePhotosDialog();
+  };
+
+  const handlePhotosAfterLeave = () => {
+    if (photosDialog?.isOpen !== false) return;
+    finishPhotosDialog();
     setViewingPhotos(false);
     setViewedPhotos([]);
     setViewedPhotosError(null);
-  }, []);
+  };
 
   const handleUploadAirdrops = useCallback(
     async (
@@ -489,7 +565,7 @@ export function ReviewDistributionPlanTableSubscriptionFooter({
     ) => {
       const requestId = airdropsViewerRequestIdRef.current + 1;
       airdropsViewerRequestIdRef.current = requestId;
-      setShowViewAirdropsPhase(phase);
+      openAirdropViewer(phase);
       setViewingAirdropsPhase(phase);
       setViewedAirdrops([]);
       setViewedAirdropsError(null);
@@ -513,32 +589,38 @@ export function ReviewDistributionPlanTableSubscriptionFooter({
         }
       }
     },
-    []
+    [openAirdropViewer]
   );
 
-  const handleCloseViewAirdrops = useCallback(() => {
+  const handleCloseViewAirdrops = () => {
     airdropsViewerRequestIdRef.current += 1;
-    setShowViewAirdropsPhase(null);
+    closeAirdropViewer();
+  };
+
+  const handleAirdropViewerAfterLeave = () => {
+    if (airdropViewerDialog?.isOpen !== false) return;
+    finishAirdropViewer();
     setViewingAirdropsPhase(null);
     setViewedAirdrops([]);
     setViewedAirdropsError(null);
-  }, []);
+  };
 
-  if (!canPrepare) {
+  if (!canPrepare || !isTokenIdReady) {
     return <></>;
   }
 
+  const tokenDialog = renderTokenDialog({
+    plan: distributionPlan,
+    confirmedTokenId,
+    editState: tokenEditState,
+    onConfirm: handleConfirmTokenId,
+    onClose: closeTokenEditor,
+    onAfterLeave: () => {
+      setTokenEditState((current) => (current === "closing" ? null : current));
+    },
+  });
   if (!confirmedTokenId) {
-    return (
-      <>
-        {distributionPlan && (
-          <ConfirmTokenIdModal
-            plan={distributionPlan}
-            onConfirm={handleConfirmTokenId}
-          />
-        )}
-      </>
-    );
+    return <>{tokenDialog}</>;
   }
 
   const contract = MEMES_CONTRACT;
@@ -561,6 +643,17 @@ export function ReviewDistributionPlanTableSubscriptionFooter({
         plan={planId}
         phaseIds={phaseInputs.phaseIds}
         phaseIssues={phaseInputs}
+        manualAction={
+          canChooseMode && !showManual ? (
+            <Button
+              variant="secondary"
+              disabled={isResetting}
+              onClick={onChooseManual}
+            >
+              {t(locale, "dropForge.prepareManually")}
+            </Button>
+          ) : undefined
+        }
         onStarted={preparation.refresh}
         disabled={isResetting || isFinalizing}
         onCompleted={() => {
@@ -584,20 +677,14 @@ export function ReviewDistributionPlanTableSubscriptionFooter({
     );
   }
 
-  let preparationStatus: string | undefined;
-  if (preparation.mode === PreparationMode.Manual) {
-    preparationStatus = t(locale, "emma.review.manualLocked");
-  } else if (canChooseMode && showManual) {
-    preparationStatus = t(locale, "emma.review.manualOpen");
-  }
-
-  return (
+  const confirmedFooter = (
     <SubscriptionFooterMain
       contract={contract}
       confirmedTokenId={confirmedTokenId}
       distributionPlan={distributionPlan}
       overview={overview}
       isLoadingOverview={isLoadingOverview}
+      onRetryOverview={isError ? () => void refetchOverview() : undefined}
       isResetting={isResetting}
       isUploading={isUploading}
       uploadingAirdropsPhase={uploadingAirdropsPhase}
@@ -607,42 +694,35 @@ export function ReviewDistributionPlanTableSubscriptionFooter({
       showGithubModal={showGithubModal}
       githubUploadResult={githubUploadResult}
       githubUploadError={githubUploadError}
-      showConfirmTokenId={showConfirmTokenId}
-      showUploadPhotos={showUploadPhotos}
-      showViewPhotos={showViewPhotos}
-      showUploadAirdropsPhase={showUploadAirdropsPhase}
-      showViewAirdropsPhase={showViewAirdropsPhase}
+      photosDialog={
+        photosDialog?.value.tokenId === confirmedTokenId ? photosDialog : null
+      }
+      airdropUploadDialog={airdropUploadDialog}
+      airdropViewerDialog={airdropViewerDialog}
       viewedPhotos={viewedPhotos}
       viewedPhotosError={viewedPhotosError}
       viewedAirdrops={viewedAirdrops}
       viewedAirdropsError={viewedAirdropsError}
       viewingPhotos={viewingPhotos}
       viewingAirdropsPhase={viewingAirdropsPhase}
-      onConfirmTokenId={handleConfirmTokenId}
-      onChangeTokenId={handleChangeTokenId}
+      onChangeTokenId={() => setTokenEditState("open")}
       onResetSubscriptions={handleResetSubscriptions}
-      onShowUploadAirdrops={setShowUploadAirdropsPhase}
+      onShowUploadAirdrops={openAirdropUpload}
       onShowViewAirdrops={(phase) =>
         handleShowViewAirdrops(contract, confirmedTokenId, phase)
       }
-      onShowUploadPhotos={() => setShowUploadPhotos(true)}
-      onShowViewPhotos={() => handleShowViewPhotos(contract, confirmedTokenId)}
+      onShowPhotos={(mode) =>
+        handleShowPhotos(contract, confirmedTokenId, mode)
+      }
       onDownloadAirdrops={(phase) =>
         handleDownloadAirdrops(contract, confirmedTokenId, phase)
       }
-      preparationChoice={
-        canChooseMode && !showManual ? (
-          <Button
-            variant="secondary"
-            disabled={isResetting}
-            onClick={onChooseManual}
-          >
-            {t(locale, "dropForge.prepareManually")}
-          </Button>
-        ) : undefined
-      }
       processingControl={processingControl}
-      preparationStatus={preparationStatus}
+      preparationStatus={getPreparationStatus(
+        preparation.mode,
+        showManual,
+        locale
+      )}
       showManualFinalize={
         preparation.mode === PreparationMode.Manual ||
         (canChooseMode && showManual)
@@ -650,12 +730,22 @@ export function ReviewDistributionPlanTableSubscriptionFooter({
       onFinalize={() => finalizeDistribution(contract, confirmedTokenId)}
       onUploadToGithub={() => uploadToGithub(contract, confirmedTokenId)}
       onCloseGithubModal={() => setShowGithubModal(false)}
-      onUploadPhotos={handleUploadPhotos}
+      onSavePhotos={(photos) =>
+        handleSavePhotos(contract, confirmedTokenId, photos)
+      }
       onUploadAirdrops={handleUploadAirdrops}
-      onCloseUploadPhotos={() => setShowUploadPhotos(false)}
-      onCloseViewPhotos={handleCloseViewPhotos}
-      onCloseUploadAirdrops={() => setShowUploadAirdropsPhase(null)}
+      onClosePhotos={handleCloseViewPhotos}
+      onCloseUploadAirdrops={closeAirdropUpload}
       onCloseViewAirdrops={handleCloseViewAirdrops}
+      onPhotosAfterLeave={handlePhotosAfterLeave}
+      onAirdropUploadAfterLeave={finishAirdropUpload}
+      onAirdropViewerAfterLeave={handleAirdropViewerAfterLeave}
     />
+  );
+  return (
+    <>
+      {tokenDialog}
+      {confirmedFooter}
+    </>
   );
 }

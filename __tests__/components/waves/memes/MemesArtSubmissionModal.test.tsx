@@ -1,5 +1,6 @@
 import {
   fireEvent,
+  act,
   render as renderComponent,
   screen,
   waitFor,
@@ -12,6 +13,22 @@ import type { ApiWave } from "@/generated/models/ApiWave";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ExtendedDrop } from "@/helpers/waves/drop.helpers";
 import { fetchDropMetadataByIdV2 } from "@/services/api/wave-drops-v2-api";
+import * as draftStorage from "@/components/waves/memes/submission/hooks/useMemesSubmissionDraft";
+import { getArtworkDraft } from "@/components/waves/memes/submission/hooks/artworkSubmissionDraft";
+import { createInitialState } from "@/components/waves/memes/submission/hooks/artworkSubmissionFormState";
+
+const mockAuthState: {
+  connectedProfile: { id: string } | null;
+  fetchingProfile: boolean;
+} = { connectedProfile: { id: "artist" }, fetchingProfile: false };
+
+jest.mock("@/components/auth/Auth", () => ({
+  useAuth: () => mockAuthState,
+}));
+jest.mock("@/components/header/user/HeaderUserConnect", () => ({
+  __esModule: true,
+  default: ({ label }: { label: string }) => <button>{label}</button>,
+}));
 
 jest.mock("@/services/api/wave-drops-v2-api", () => ({
   fetchDropMetadataByIdV2: jest.fn(),
@@ -28,9 +45,11 @@ function render(ui: React.ReactElement) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
-  return renderComponent(
-    <QueryClientProvider client={client}>{ui}</QueryClientProvider>
-  );
+  return renderComponent(ui, {
+    wrapper: ({ children }: React.PropsWithChildren) => (
+      <QueryClientProvider client={client}>{children}</QueryClientProvider>
+    ),
+  });
 }
 const mockSubmissionTarget = jest.fn();
 jest.mock("@/hooks/competitions/useCompetitionSubmissionWave", () => ({
@@ -53,7 +72,13 @@ describe("MemesArtSubmissionModal", () => {
   const wave = { id: "w", participation: { terms: "" } } as any;
 
   beforeEach(() => {
+    jest.restoreAllMocks();
     jest.clearAllMocks();
+    mockAuthState.connectedProfile = { id: "artist" };
+    mockAuthState.fetchingProfile = false;
+    jest
+      .spyOn(draftStorage, "readMemesSubmissionDraft")
+      .mockResolvedValue(null);
     mockSubmissionTarget.mockReturnValue({
       wave,
       pending: false,
@@ -61,6 +86,110 @@ describe("MemesArtSubmissionModal", () => {
     });
     mockContainer.mockClear();
     jest.mocked(fetchDropMetadataByIdV2).mockReset();
+  });
+
+  it("keeps a failed draft read closed to edits until retry restores the saved artwork", async () => {
+    const draft = getArtworkDraft({
+      ...createInitialState({}),
+      hasStartedArtwork: true,
+      selectedFile: new File(["artwork"], "saved.png", { type: "image/png" }),
+    });
+    if (!draft) throw new Error("Expected a populated artwork draft");
+    jest
+      .mocked(draftStorage.readMemesSubmissionDraft)
+      .mockRejectedValueOnce(new Error("Read unavailable"))
+      .mockResolvedValueOnce({ draft, savedOnDevice: true });
+    render(<MemesArtSubmissionModal isOpen wave={wave} onClose={jest.fn()} />);
+
+    const retry = await screen.findByRole("button", { name: "Try again" });
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "This device couldn’t load your saved draft."
+    );
+    expect(mockContainer).not.toHaveBeenCalled();
+    expect(draftStorage.readMemesSubmissionDraft).toHaveBeenCalledTimes(1);
+
+    await userEvent.click(retry);
+    await screen.findByTestId("container");
+    expect(mockContainer).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        restoredDraft: {
+          draft,
+          savedOnDevice: true,
+          filePreview: expect.any(String),
+        },
+      })
+    );
+    expect(draftStorage.readMemesSubmissionDraft).toHaveBeenCalledTimes(2);
+  });
+
+  it("requires a profile before artwork entry and keeps authenticated scopes separate", async () => {
+    mockAuthState.connectedProfile = null;
+    const { rerender } = render(
+      <MemesArtSubmissionModal isOpen wave={wave} onClose={jest.fn()} />
+    );
+    expect(
+      screen.getByRole("button", { name: "Connect Wallet" })
+    ).toBeVisible();
+    expect(mockContainer).not.toHaveBeenCalled();
+    expect(draftStorage.readMemesSubmissionDraft).not.toHaveBeenCalled();
+
+    mockAuthState.connectedProfile = { id: "artist" };
+    rerender(
+      <MemesArtSubmissionModal isOpen wave={wave} onClose={jest.fn()} />
+    );
+    await screen.findByTestId("container");
+    expect(draftStorage.readMemesSubmissionDraft).toHaveBeenLastCalledWith({
+      key: JSON.stringify([
+        "memes-submission-draft-v1",
+        "w",
+        null,
+        "artist",
+        null,
+      ]),
+      persistent: true,
+    });
+
+    mockAuthState.connectedProfile = { id: "other-artist" };
+    rerender(
+      <MemesArtSubmissionModal isOpen wave={wave} onClose={jest.fn()} />
+    );
+    await waitFor(() =>
+      expect(draftStorage.readMemesSubmissionDraft).toHaveBeenLastCalledWith({
+        key: JSON.stringify([
+          "memes-submission-draft-v1",
+          "w",
+          null,
+          "other-artist",
+          null,
+        ]),
+        persistent: true,
+      })
+    );
+  });
+
+  it("shows the modal frame and close button while checking the saved draft", async () => {
+    let finishRead: (value: null) => void = () => undefined;
+    const pendingDraft = new Promise<null>((resolve) => {
+      finishRead = resolve;
+    });
+    jest
+      .spyOn(draftStorage, "readMemesSubmissionDraft")
+      .mockReturnValue(pendingDraft);
+    const onClose = jest.fn();
+    render(<MemesArtSubmissionModal isOpen wave={wave} onClose={onClose} />);
+
+    expect(screen.queryByTestId("container")).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", {
+        level: 3,
+        name: "Submit Work to The Memes",
+      })
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Close modal" }));
+    expect(onClose).toHaveBeenCalledTimes(1);
+
+    await act(async () => finishRead(null));
+    expect(screen.getByTestId("container")).toBeInTheDocument();
   });
 
   it("waits for complete metadata before initializing a resubmission and retries failures", async () => {
@@ -154,8 +283,9 @@ describe("MemesArtSubmissionModal", () => {
       screen.getByRole("dialog", { name: "Submit Work to The Memes" })
     ).toHaveClass("tw-z-[1020]");
     expect(
-      within(screen.getByTestId("memes-art-submission-modal-panel")).getByText(
-        "Submit Work to The Memes"
+      within(screen.getByTestId("memes-art-submission-modal-panel")).getByRole(
+        "heading",
+        { level: 2, name: "Submit Work to The Memes" }
       )
     ).toBeInTheDocument();
   });
@@ -173,7 +303,7 @@ describe("MemesArtSubmissionModal", () => {
     );
   });
 
-  it("passes the resolved competition target to the submission container", () => {
+  it("passes the resolved competition target to the submission container", async () => {
     const scopedWave = {
       ...wave,
       competition: { id: "selected", wave_id: wave.id },
@@ -185,19 +315,29 @@ describe("MemesArtSubmissionModal", () => {
     });
     render(<MemesArtSubmissionModal isOpen wave={wave} onClose={jest.fn()} />);
     expect(mockSubmissionTarget).toHaveBeenCalledWith(wave, true);
+    await screen.findByTestId("container");
     expect(mockContainer).toHaveBeenCalledWith(
       expect.objectContaining({ wave: scopedWave })
     );
   });
 
   it("keeps the loading state while the native target is unresolved", () => {
+    const onClose = jest.fn();
     mockSubmissionTarget.mockReturnValue({
       wave: null,
       pending: true,
       retry: jest.fn(),
     });
-    render(<MemesArtSubmissionModal isOpen wave={wave} onClose={jest.fn()} />);
+    render(<MemesArtSubmissionModal isOpen wave={wave} onClose={onClose} />);
     expect(mockContainer).not.toHaveBeenCalled();
     expect(screen.getByRole("status")).toHaveTextContent("Loading");
+    expect(
+      screen.getByRole("heading", {
+        level: 3,
+        name: "Submit Work to The Memes",
+      })
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Close modal" }));
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 });

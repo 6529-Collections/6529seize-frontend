@@ -8,7 +8,14 @@ import type { ApiCompetitionEntryContext } from "@/generated/models/ApiCompetiti
 import type { ApiCompetitionLeaderboardEntry } from "@/generated/models/ApiCompetitionLeaderboardEntry";
 import { ApiCompetitionType } from "@/generated/models/ApiCompetitionType";
 
-import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+  type RefObject,
+} from "react";
 import { isCompetitionAccessError } from "@/helpers/competition.helpers";
 import { useCompetition } from "@/contexts/CompetitionContext";
 import { useWavesWritesPaused } from "@/hooks/useWavesMovePhase";
@@ -35,6 +42,12 @@ import { WaveLeaderboardVirtualizedRows } from "@/components/waves/leaderboard/W
 import { Time } from "@/helpers/time";
 import CompetitionMySubmissions from "./CompetitionMySubmissions";
 import WaveLeaderboardError from "@/components/waves/leaderboard/WaveLeaderboardError";
+import { useAuth } from "@/components/auth/Auth";
+import { MobileLeaderboardCreateButton } from "@/components/waves/leaderboard/header/WaveLeaderboardHeaderAuxiliary";
+import { getWaveDropEligibility } from "@/components/waves/leaderboard/dropEligibility";
+import { resolveWaveSubmissionExperience } from "@/helpers/waves/wave-submission-experience.helpers";
+import { useWaveSubmissionButtonLabel } from "@/hooks/waves/useWaveMetadata";
+import { useWave } from "@/hooks/useWave";
 
 const sorts: Partial<Record<WaveDropsLeaderboardSort, string>> = {
   RANK: "rating",
@@ -141,7 +154,14 @@ function CompetitionLeaderboardEntry({
         mode={viewMode === "grid" ? "compact" : "content_only"}
       />
     );
-  return <div data-competition-entry={entry.entry_id}>{card}</div>;
+  return (
+    <div
+      data-competition-entry={entry.entry_id}
+      className={viewMode === "list" ? undefined : "tw-h-full"}
+    >
+      {card}
+    </div>
+  );
 }
 
 export default function CompetitionLeaderboard({
@@ -214,6 +234,27 @@ export default function CompetitionLeaderboard({
     [wave, competition]
   );
   const isApprove = competition.type === ApiCompetitionType.Approve;
+  const { connectedProfile, activeProfileProxy } = useAuth();
+  const { isMemesWave, isCurationWave, isQuorumWave, participation } =
+    useWave(presentation);
+  const { canCreateDrop } = getWaveDropEligibility({
+    isLoggedIn: Boolean(connectedProfile?.handle),
+    isProxy: Boolean(activeProfileProxy),
+    isCurationWave,
+    participation,
+  });
+  const mobileCreateAction =
+    isApprove && !isMainStage && canCreateDrop ? onCreateDrop : undefined;
+  const createLabel = useWaveSubmissionButtonLabel({
+    enabled: Boolean(mobileCreateAction),
+    submissionExperience: resolveWaveSubmissionExperience({
+      isMemesWave,
+      isCurationWave,
+      isQuorumWave,
+      submissionStrategy: presentation.participation.submission_strategy,
+    }),
+    waveId: wave.id,
+  });
   const winners = useCompetitionResource(
     identity,
     "winners",
@@ -314,13 +355,21 @@ export default function CompetitionLeaderboard({
       </>
     );
   }
-  return (
-    <div
-      className="tw-space-y-4"
-      ref={providedScrollContainer ? undefined : localScrollContainer}
-    >
+  const renderLeaderboard = (additionalActions: ReactNode) => (
+    <>
       {isApprove ? (
         <WaveApprovalStatusBar
+          mobileActions={
+            <>
+              {mobileCreateAction && (
+                <MobileLeaderboardCreateButton
+                  label={createLabel}
+                  onClick={mobileCreateAction}
+                />
+              )}
+              {!isMainStage && additionalActions}
+            </>
+          }
           wave={presentation}
           approvedCount={winners.hasNextPage ? null : approvedCount}
           closeStatus={closeStatus}
@@ -344,11 +393,23 @@ export default function CompetitionLeaderboard({
         sort={sort}
         onSortChange={setSort}
         onCreateDrop={isMainStage ? undefined : onCreateDrop}
-        additionalActions={<CompetitionMySubmissions />}
+        additionalActions={<>{additionalActions}</>}
         minPrice={priceRange.minPrice}
         maxPrice={priceRange.maxPrice}
         onPriceRangeChange={isCuration ? setPriceRange : undefined}
       />
+    </>
+  );
+  return (
+    <div
+      className="tw-space-y-4"
+      ref={providedScrollContainer ? undefined : localScrollContainer}
+    >
+      {isMainStage ? (
+        renderLeaderboard(<CompetitionMySubmissions />)
+      ) : (
+        <CompetitionMySubmissions renderLeaderboard={renderLeaderboard} />
+      )}
       {content}
     </div>
   );

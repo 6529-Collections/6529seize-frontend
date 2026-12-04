@@ -154,6 +154,7 @@ export function NativeCompetitionContent({
           wave={competitionPresentationWave(wave, competition)}
           onCancel={() => setEntering(false)}
           onSuccess={() => setEntering(false)}
+          isModalContent
         />
       )}
       {entering && !isMainStage && !isCuration && !isQuorum && (

@@ -3,6 +3,8 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import "@testing-library/jest-dom";
 import * as videoConfig from "@/components/drops/view/item/content/media/SeizeVideoPlayer.config";
 import DropListItemContentMediaVideo from "@/components/drops/view/item/content/media/DropListItemContentMediaVideo";
+import { getCachedMediaAspectRatio } from "@/components/drops/view/item/content/media/mediaAspectRatioCache";
+import * as mediaPlayback from "@/components/drops/view/item/content/media/mediaPlaybackUrl";
 import * as touchFirst from "@/helpers/touch-first.helpers";
 
 const downloadMediaUrlMock = jest.fn();
@@ -137,6 +139,33 @@ describe("DropListItemContentMediaVideo", () => {
     expect(
       screen.getByLabelText("Video player").parentElement?.parentElement
     ).toHaveClass("tw-mx-auto");
+  });
+
+  it("remembers measured dimensions for the stored artwork URL after a playback rewrite", () => {
+    const storedUrl = "https://stored.example.test/artwork.mp4";
+    const playbackUrl = "https://playback.example.test/artwork.mp4";
+    jest
+      .spyOn(mediaPlayback, "getMediaPlaybackUrl")
+      .mockReturnValue(playbackUrl);
+    mockUseInView.mockReturnValue([{ current: null }, true]);
+    mockUseOptimizedVideo.mockReturnValue({
+      playableUrl: playbackUrl,
+      isHls: false,
+    });
+    render(<DropListItemContentMediaVideo src={storedUrl} disableAutoPlay />);
+
+    const video = screen.getByLabelText("Video player");
+    Object.defineProperties(video, {
+      videoWidth: { value: 360 },
+      videoHeight: { value: 640 },
+    });
+    fireEvent.loadedMetadata(video);
+
+    expect(mockUseOptimizedVideo).toHaveBeenCalledWith(
+      playbackUrl,
+      expect.any(Object)
+    );
+    expect(getCachedMediaAspectRatio(storedUrl)).toBe(360 / 640);
   });
 
   it("keeps video optimization disabled until the wrapper is in view", () => {

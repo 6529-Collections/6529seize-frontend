@@ -99,6 +99,7 @@ export function useCreateDropContentController({
   termsSignatureFlowEnabled = true,
   identityPickerPlacement = "modal",
   focusOnInitialActiveDrop = false,
+  stableReplyPreviewLayout = false,
   initialMarkdown = null,
   initialMarkdownKey = null,
 }: CreateDropContentProps): CreateDropLayoutProps {
@@ -786,6 +787,7 @@ export function useCreateDropContentController({
     uploadingFiles: [...uploadingFiles, ...preparingFiles],
     removeFile,
     termsSignatureFlowEnabled,
-    suppressInitialHeightAnimation: focusOnInitialActiveDrop,
+    suppressInitialHeightAnimation:
+      focusOnInitialActiveDrop || stableReplyPreviewLayout,
   };
 }

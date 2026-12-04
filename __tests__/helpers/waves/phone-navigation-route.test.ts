@@ -14,7 +14,20 @@ it.each([
   ],
   ["/messages", "", null, "messages", null],
   ["/messages/dm-a", "", "dm-a", "conversation", "messages"],
-  [`/messages/encrypted/0x${"a".repeat(64)}`, "", null, "conversation", "encrypted"],
+  [
+    "/preferences",
+    "tab=security&from=encrypted-messages",
+    null,
+    "encrypted-devices",
+    "encrypted",
+  ],
+  [
+    `/messages/encrypted/0x${"a".repeat(64)}`,
+    "",
+    null,
+    "conversation",
+    "encrypted",
+  ],
   [
     `/messages/encrypted/0x${"a".repeat(64)}`,
     "from=messages",

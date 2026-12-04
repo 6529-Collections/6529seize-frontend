@@ -276,7 +276,6 @@ it("preserves a confirmed meme selection when another profile change needs a ret
         contract: "0x0000000000000000000000000000000000000001",
         icon: null,
         thumbnail: null,
-        artist: null,
         name: "Meme",
         image: "meme.jpg",
         scaled: "meme.jpg",

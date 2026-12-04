@@ -1,5 +1,6 @@
 "use client";
 
+import CommonTabs from "@/components/utils/select/tabs/CommonTabs";
 import type { SupportedLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import type { CollectAcquisitionStrategy } from "./collect.types";
@@ -30,18 +31,18 @@ export default function CollectStrategyPicker({
       <p className="tw-m-0 tw-text-sm tw-font-medium tw-text-iron-200">
         {t(locale, "collect.strategy.title")}
       </p>
-      <div className="tw-flex tw-flex-wrap tw-gap-2">
-        {STRATEGIES.map((strategy) => (
-          <button
-            key={strategy}
-            type="button"
-            aria-pressed={value === strategy}
-            onClick={() => onChange(strategy)}
-            className={`tw-min-h-11 tw-rounded-lg tw-border tw-border-solid tw-px-4 tw-py-2 tw-text-sm tw-font-medium focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-2 focus-visible:tw-outline-primary-400 ${value === strategy ? "tw-border-iron-100 tw-bg-iron-100 tw-text-iron-950" : "tw-border-white/10 tw-bg-transparent tw-text-iron-300 hover:tw-bg-iron-900 hover:tw-text-iron-100"}`}
-          >
-            {t(locale, `collect.strategy.${strategy}`)}
-          </button>
-        ))}
+      <div className="[&_button[role=tab]]:tw-min-h-11">
+        <CommonTabs
+          variant="filter"
+          filterLabel={t(locale, "collect.strategy.title")}
+          items={STRATEGIES.map((item) => ({
+            key: item,
+            value: item,
+            label: t(locale, `collect.strategy.${item}`),
+          }))}
+          activeItem={value}
+          setSelected={onChange}
+        />
       </div>
       <p className="tw-m-0 tw-text-xs tw-leading-5 tw-text-iron-400">
         {t(locale, `collect.strategy.help.${value}`)}

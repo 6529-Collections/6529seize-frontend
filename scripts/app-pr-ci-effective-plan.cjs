@@ -141,6 +141,10 @@ function applyEffectiveAppPrCiPlan(plan) {
         file
       ) ||
       [
+        "components/waves/CreateDropEmojiPicker.tsx",
+        "components/waves/drops/WaveDropActionsAddReaction.tsx",
+        "components/waves/drops/WaveDropMobileMenu.tsx",
+        "components/waves/drops/WaveDropMobileMenuReactionPicker.tsx",
         "contexts/wave/hooks/useWaveRealtimeUpdater.helpers.ts",
         "__tests__/useWaveRealtimeUpdater.test.ts",
         "tests/support/composerSandboxServer.cjs",
@@ -297,6 +301,10 @@ function applyEffectiveAppPrCiPlan(plan) {
         "components/waves/drops/AdditionalActionPromiseBadge.tsx",
         "components/waves/drops/ArtistActiveSubmissionContent.tsx",
         "__tests__/components/waves/drops/ArtistActiveSubmissionContent.test.tsx",
+        // Loads ArtistActiveSubmissionContent on demand inside the artist
+        // preview this pack opens.
+        "components/waves/drops/ArtistPreviewModalContent.tsx",
+        "__tests__/components/waves/drops/ArtistPreviewModalContent.test.tsx",
         "components/utils/tooltip/BodyPortalTooltip.tsx",
         "components/waves/header/WaveJoinCta.tsx",
         "components/waves/header/WaveHeaderTrustStats.tsx",

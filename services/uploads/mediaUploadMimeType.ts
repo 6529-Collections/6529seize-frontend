@@ -118,7 +118,7 @@ export const DROP_UPLOAD_ACCEPT = [
   ...EXTENSION_CONTENT_TYPES.keys(),
 ].join(",");
 
-function getContentTypeFromExtension(fileName: string): string {
+export function getContentTypeFromExtension(fileName: string): string {
   const lower = fileName.toLowerCase();
   const dot = lower.lastIndexOf(".");
   if (dot === -1 || dot === lower.length - 1) {

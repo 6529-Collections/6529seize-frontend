@@ -58,7 +58,9 @@ rolls back if the request fails.
   usage history. Emoji selections in the composer also contribute to that
   history. History stays in the current browser or app installation and does
   not sync between devices.
-- Touch move inside the mobile emoji picker stays inside the picker dialog.
+- On touch devices, the reaction picker keeps **Close** above the scrollable
+  emoji list. Tap **Close** while the search keyboard is open to dismiss the
+  picker in one step.
 - Reactions added or removed by other people appear live while the wave or
   direct-message thread is open. Names in an open reaction tooltip or
   **Reactions** dialog refresh with the counts. Reopening details checks the

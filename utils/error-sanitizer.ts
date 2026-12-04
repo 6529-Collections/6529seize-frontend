@@ -4,7 +4,11 @@
  */
 
 import { publicEnv } from "@/config/env";
-import { mentions6529Network } from "@/utils/6529-network-message";
+import {
+  getWavesOnChainRefusedMessage,
+  isWavesOnChainRefusal,
+  mentions6529Network,
+} from "@/utils/6529-network-message";
 
 export const INDEXEDDB_ERROR_MESSAGE =
   "Browser storage connection lost. Please refresh the page to try again.";
@@ -231,9 +235,13 @@ const MAX_6529_NETWORK_SENTENCE_LENGTH = 400;
 /**
  * A sentence about the 6529 Network passes through before the generic
  * patterns, which would read its "network" as a connection problem.
+ * The API's WAVES_ON_CHAIN refusal becomes the site's own line.
  * Returns null for any other message.
  */
 const get6529NetworkSentence = (message: string): string | null => {
+  if (isWavesOnChainRefusal(message)) {
+    return getWavesOnChainRefusedMessage();
+  }
   if (!mentions6529Network(message)) {
     return null;
   }

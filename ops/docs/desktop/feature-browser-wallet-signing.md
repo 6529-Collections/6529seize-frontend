@@ -23,6 +23,72 @@ with **Scan with a phone wallet** instead.
 - Letting this computer send and read encrypted messages.
 - Submitting to The Memes and publishing a profile site.
 
+## 6529 Network Changes Signed in the Browser
+
+In 6529 Desktop builds that support it, these 6529 Network signatures go to
+your browser wallet too:
+
+- Creating your identity, claiming or changing its handle, and saving your
+  identity details.
+- REP and NIC ratings of identities, and REP on waves.
+- Giving this computer a session key (it then signs changes to your identity
+  details, ratings, votes and poll answers without asking your wallet each
+  time), and turning it off. The page shows the key; approve it only right after
+  you chose **Give this browser a key** (or **Add votes to this browser**) in
+  6529 Desktop.
+- Votes, poll answers, and submitting or withdrawing entries on waves that
+  moved to the 6529 Network.
+- Settling a decision's due result (counting its votes), in 6529 Desktop
+  0.1.0-rc.6 and later, whenever the website asks your wallet to sign one.
+  Your wallet sends a settle for itself and pays its fee from its own
+  $fake6529, not for your identity.
+- The request for $fake6529 to pay network fees (the fee drip).
+
+For a 6529 Network change the browser page shows what it does, the identity it
+is for (or that it creates a new one; for a settle, that this wallet pays for
+it), the most network fee it allows in
+$fake6529 (the token that pays 6529 Network fees, which 6529 hands out for free;
+you pay only what the change uses, with no tip), until when the signature can be
+used, and every signed field. Where 6529 Network data has them, it also shows
+names for the ids in the request (your identity and the identity you rate, the
+wave, the entry's 6529 Network number and its author), marked as not part of what you sign. For
+votes, ratings, poll answers and handle changes it says whether you can change
+them later: votes, ratings and poll answers can be changed again; after a handle
+change your old handle is held for 30 days and then anyone can claim it.
+
+A settle names the decision, which of its results it counts and the most
+entries this one request counts; a large result takes more than one request.
+Settling only counts the votes the 6529 Network already holds: you choose no
+score, winner or position. Under the network fee the page says that signing
+costs nothing by itself: the fee is charged when the 6529 Network includes the
+request, and still charged if someone settled the same result first and the
+network refuses it. The page signs a settle only on that decision's own nonce
+lane (one of lanes 1, 4, 5, 6 and 7, picked from the decision's id). A settle
+on another lane, signed for an identity, for no decision, counting no entries
+or above the fee cap is refused as a settle: nothing is signed, and the page
+says to start the settle again in 6529 Desktop. A settle signed by a session
+key, or any key other than the wallet's, is refused too.
+
+Giving this computer a session key also shows which actions the session key can sign,
+until when, the fee budget it can spend, the whole key with **Copy key**, and
+where to turn it off sooner (your 6529 Network identity in 6529 Desktop, **Turn
+off** under **Sign on this browser**). After you sign, the page says what you
+signed and that 6529 Desktop now sends it to the 6529 Network. A request the page
+refuses says that nothing was signed; when the refusal says to continue on the
+website, the page offers **Continue on 6529.io**, which also tells 6529 Desktop
+the request is over. A session key's fee budget must be in $fake6529. Before it offers a 6529
+Network change for signing, the page checks that the network still charges fees
+in $fake6529; while it checks, Sign is not offered, and if the network charges
+another token or the check fails, the page says so and offers nothing to sign
+(with **Check again** after a failed check, and **Continue on 6529.io**). A
+settle offers no **Continue on 6529.io** there: the page says to start the
+settle again in 6529 Desktop instead.
+
+Transfers of $fake6529, adding a wallet to an identity, delegations on the 6529
+Network, and wave, group or decision settings are not sent this way: they show
+**Continue in your browser**. A 6529 Desktop build that does not support 6529
+Network signatures shows **Continue in your browser** for all of them.
+
 ## Transactions Sent from the Browser
 
 In 6529 Desktop builds that send transactions, these are sent to your browser
@@ -122,11 +188,14 @@ executes it. A 6529 Desktop build that does not sign Safe transactions shows
    does not, the page says the content is identified only by its fingerprint.
 3. Connect the wallet of the account you are signed in with, and switch to the
    requested network if asked. Select **Sign in wallet** and approve in your
-   wallet, or select **Decline**.
+   wallet, or select **Decline**. If you close or refuse the prompt in your
+   wallet, the page says nothing was signed or sent, and you can select **Sign
+   in wallet** again or **Decline**. If your wallet reports an error, a red
+   alert says it did not sign and nothing was sent.
 4. The browser opens 6529 Desktop again with the answer, and the action
    continues in the app. You can close the browser tab.
 
-A signature request waits for two minutes, a transaction five minutes. Use
+A signature request and a transaction each wait for five minutes. Use
 **Open the page again** in the dialog if
 you closed the browser tab (up to three times), or **Cancel** to stop.
 
@@ -141,7 +210,12 @@ you closed the browser tab (up to three times), or **Cancel** to stop.
   the page refuses the request.
 - The **Signature request** dialog stays on top of any other window in the app
   (such as the Terms of Service), so you can always compare the code or cancel.
-- 6529 never asks for your recovery phrase or password. Signing costs nothing.
+- 6529 never asks for your recovery phrase or password. Signing a message
+  costs nothing; a transaction costs a network fee (gas), which your wallet
+  shows before you confirm. A 6529 Network change can cost at most the network
+  fee the page shows. Giving this computer a session key also lets the session
+  key spend up to its fee budget (at most 100 $fake6529) until it ends or you
+  turn it off.
 - Switching to another profile or signing out cancels an open request.
   Signing out also stops offering browser signing to that profile until it
   signs in with a browser wallet again.
@@ -150,8 +224,9 @@ you closed the browser tab (up to three times), or **Cancel** to stop.
 
 - **The browser page says the request expired:** start the action again in
   6529 Desktop.
-- **"Your wallet is connected as … Switch it to …":** select the signed-in
-  account in your wallet extension.
+- **"This browser wallet is connected as …":** the page shows the connected
+  account and the one 6529 Desktop asked to sign. Select that account in your
+  wallet extension, or select **Disconnect wallet** and connect it.
 - **"The browser page would not sign this request":** use **Continue in your
   browser**.
 - **"6529 Desktop does not send this transaction to your browser wallet":** use
@@ -175,7 +250,7 @@ you closed the browser tab (up to three times), or **Cancel** to stop.
 | Field                     | Current exception                                                                                                                                                         |
 | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Route or component        | `/browser-connector` wallet requests (`BrowserWalletRequestPanel`), the in-app `DesktopWalletRequestDialog`, `ContinueInBrowserNotice` and `DesktopWalletTransactionGate` |
-| Untranslated surface      | All `browserConnector.wallet.*` (including `.schema.*`, `.format.*`, `.refusal.*`) and `desktopWalletRequest.*` copy                                                      |
+| Untranslated surface      | All `browserConnector.wallet.*` (including `.schema.*`, `.format.*`, `.refusal.*`), `browserConnector.network.*` and `desktopWalletRequest.*` copy                        |
 | Current fallback behavior | The copy exists only in the `en-US` source dictionary; other locales fall back to `en-US`                                                                                 |
 | User impact               | 6529 Desktop users with another locale see this signing flow in English; the signed messages themselves are not translated by design (they are signed byte for byte)      |
 | Owner or follow-up        | Frontend localization maintainers; add `en-GB`, `fr-FR`, `es-ES` and `de-DE` entries in the progressive i18n workstream when the new 6529 Desktop is released             |

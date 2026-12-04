@@ -1,0 +1,347 @@
+import { readFileSync, writeFileSync } from "node:fs";
+import path from "node:path";
+import { setTestPublicEnv } from "@/__tests__/helpers/testPublicEnv";
+import {
+  buildNetworkVectors,
+  hexTextSettleLane,
+  NETWORK_SETTLE_LANE_VECTORS,
+  NETWORK_VECTOR_ID,
+  NETWORK_VECTOR_NOW,
+  NETWORK_VECTOR_WALLET,
+  type NetworkVector,
+} from "@/__tests__/fixtures/desktop-wallet-network/vectors";
+import { sessionOpsFor } from "@/lib/chain-identity/session";
+import { pinnedTypes } from "@/lib/chain-identity/typedDataTypes";
+import { parseWalletRequest } from "@/lib/desktop/wallet-forwarding";
+import { walletBridgeSignsNetwork } from "@/lib/desktop/wallet-network/capability";
+import {
+  NETWORK_SETTLE_LANES,
+  networkSettleLane,
+} from "@/lib/desktop/wallet-network/rules";
+import {
+  canonicalNetworkJson,
+  NETWORK_GRANT_OPS,
+  NETWORK_OPERATIONS,
+  networkOperationTypes,
+  walletNetworkHash,
+} from "@/lib/desktop/wallet-network/table";
+import { describeWalletRequest } from "@/lib/desktop/walletRequestDescribe";
+
+jest.mock("@/config/env", () => {
+  const actual = jest.requireActual("@/config/env");
+  return {
+    ...actual,
+    get publicEnv() {
+      return {
+        ...actual.publicEnv,
+        ...(globalThis as { __testPublicEnv?: object }).__testPublicEnv,
+      };
+    },
+  };
+});
+
+const FIXTURES = path.join(__dirname, "../../fixtures/desktop-wallet-network");
+const TABLE_FIXTURE = path.join(FIXTURES, "website-network.json");
+const VECTORS_FIXTURE = path.join(FIXTURES, "website-network-vectors.json");
+/** Set to rewrite the JSON fixtures from the sources (then review the diff). */
+const UPDATE = process.env["UPDATE_DESKTOP_TX_FIXTURES"] === "1";
+
+function readFixture(file: string, expected: unknown): unknown {
+  if (UPDATE) writeFileSync(file, `${JSON.stringify(expected, null, 2)}\n`);
+  return JSON.parse(readFileSync(file, "utf8")) as unknown;
+}
+
+const ORIGIN = "http://localhost:6529";
+
+beforeEach(() => {
+  setTestPublicEnv({ NEXT_PUBLIC_CHAIN_NETWORK_ID: NETWORK_VECTOR_ID });
+});
+
+afterAll(() => {
+  setTestPublicEnv({});
+});
+
+function describeVector(vector: NetworkVector, now = NETWORK_VECTOR_NOW) {
+  const parsed = parseWalletRequest(
+    {
+      method: vector.method,
+      params: [...vector.params],
+      address: NETWORK_VECTOR_WALLET,
+      chainId: 1,
+    },
+    [1, 11_155_111]
+  );
+  if (!parsed.ok) throw new Error(`${vector.name}: ${parsed.problem}`);
+  return describeWalletRequest(parsed.value, ORIGIN, now);
+}
+
+const vectors = buildNetworkVectors();
+
+describe("6529 Network vectors", () => {
+  it.each(vectors.map((vector) => [vector.name, vector] as const))(
+    "%s",
+    (_name, vector) => {
+      const described = describeVector(vector);
+      if (!vector.expect.ok) {
+        expect(described).toEqual({
+          ok: false,
+          refusal: vector.expect.problem,
+        });
+        return;
+      }
+      if (!described.ok) throw new Error(described.refusal);
+      const { value } = described;
+      if (value.kind === "message") {
+        expect(value.format).toBe(vector.expect.title);
+        expect(value.payloadHash).toBeNull();
+        return;
+      }
+      if (value.kind !== "network") throw new Error(value.kind);
+      expect(value.network.title).toBe(vector.expect.title);
+    }
+  );
+
+  it("have unique names and cover every operation", () => {
+    const names = vectors.map((vector) => vector.name);
+    expect(new Set(names).size).toBe(names.length);
+    const accepted = new Set(
+      vectors.flatMap((vector) => {
+        if (!vector.expect.ok || vector.method !== "eth_signTypedData_v4") {
+          return [];
+        }
+        return [JSON.parse(vector.params[1]).primaryType as string];
+      })
+    );
+    for (const operation of [...NETWORK_OPERATIONS, "ProfileDocument"]) {
+      expect(accepted).toContain(operation);
+    }
+  });
+
+  it("matches the shared JSON vectors", () => {
+    const shared = {
+      wallet: NETWORK_VECTOR_WALLET,
+      networkId: NETWORK_VECTOR_ID,
+      now: NETWORK_VECTOR_NOW,
+      vectors,
+      settleLanes: NETWORK_SETTLE_LANE_VECTORS,
+    };
+    expect(readFixture(VECTORS_FIXTURE, shared)).toEqual(
+      JSON.parse(JSON.stringify(shared))
+    );
+  });
+});
+
+describe("6529 Network signatures", () => {
+  const vector = (name: string) => {
+    const found = vectors.find((item) => item.name === name);
+    if (!found) throw new Error(name);
+    return found;
+  };
+
+  it("are refused without this build's network id", () => {
+    setTestPublicEnv({});
+    expect(describeVector(vector("handle-claim"))).toEqual({
+      ok: false,
+      refusal: "unknown-typed-data",
+    });
+  });
+
+  it("refuses a header that starts far ahead of the page's clock", () => {
+    const early = NETWORK_VECTOR_NOW - 30 * 60_000;
+    expect(describeVector(vector("handle-claim"), early)).toEqual({
+      ok: false,
+      refusal: "network-rule",
+    });
+  });
+
+  it("describes the identity, fee, validity and every field", () => {
+    const described = describeVector(vector("vote-set"));
+    if (!described.ok || described.value.kind !== "network") {
+      throw new Error("not a network signature");
+    }
+    const { network, details } = described.value;
+    expect(network).toMatchObject({
+      operation: "VoteSet",
+      principal: `0x${"11".repeat(32)}`,
+      maxFee: 2_250_000_000_000_000n,
+      expiresAtMs: 1_800_003_600_000n,
+      grant: null,
+      summary: {
+        amount: "1000",
+        entry: `0x${"e1".repeat(32)}`,
+        decision: `0x${"d1".repeat(32)}`,
+      },
+    });
+    expect(details.map((detail) => detail.label)).toEqual(
+      expect.arrayContaining([
+        "header.tipPerRU",
+        "header.maxFee",
+        "body.amount",
+      ])
+    );
+  });
+
+  it("lists every signed field of a grant's budgets", () => {
+    const described = describeVector(vector("capability-grant"));
+    if (!described.ok || described.value.kind !== "network") {
+      throw new Error("not a network signature");
+    }
+    const { details } = described.value;
+    expect(details.some((detail) => detail.value.includes("[object"))).toBe(
+      false
+    );
+    expect(details).toEqual(
+      expect.arrayContaining([
+        { label: "body.budgets.0.limit", value: "576460752303423488" },
+        {
+          label: "body.budgets.2.assetId",
+          value:
+            "0x805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
+        },
+      ])
+    );
+  });
+
+  it("states what a session-key grant allows", () => {
+    const described = describeVector(vector("capability-grant"));
+    if (!described.ok || described.value.kind !== "network") {
+      throw new Error("not a network signature");
+    }
+    expect(described.value.network.grant).toEqual({
+      ops: [0x0102, 0x0606, 0x0608, 0x0701],
+      expiresAtMs: 1_800_000_000_000n + 30n * 86_400_000n,
+      feeBudget: 900_000_000_000_000_000n,
+      feeAsset:
+        "0x805b35235135136ad5839eac3681ad25542413fad4eb1b6d19e9f491d047872e",
+    });
+  });
+
+  it("describes a settle: the decision, its result, the entries and the fee, for no identity", () => {
+    const described = describeVector(vector("settlement-request"));
+    if (!described.ok || described.value.kind !== "network") {
+      throw new Error("not a network signature");
+    }
+    const { network, details } = described.value;
+    expect(network).toEqual({
+      operation: "SettlementRequest",
+      title: "SettlementRequest",
+      summary: {
+        decision: `0x${"db".repeat(32)}`,
+        result: "3",
+        entries: "27",
+      },
+      principal: null,
+      maxFee: 2_250_000_000_000_000n,
+      expiresAtMs: 1_800_000_600_000n,
+      grant: null,
+    });
+    expect(details).toEqual(
+      expect.arrayContaining([
+        { label: "header.nonceLane", value: "4" },
+        { label: "body.occurrence", value: "2" },
+        { label: "body.maxEntries", value: "27" },
+      ])
+    );
+  });
+
+  it("refuses a settle on any lane but its decision's, before the wallet is asked", () => {
+    const settle = vector("settlement-request");
+    const payload = JSON.parse(settle.params[1]) as {
+      message: { header: Record<string, unknown> };
+    };
+    for (let lane = 0; lane <= 15; lane += 1) {
+      payload.message.header["nonceLane"] = lane;
+      const described = describeVector({
+        ...settle,
+        params: [settle.params[0], JSON.stringify(payload)],
+      });
+      expect(described.ok).toBe(lane === 4);
+    }
+  });
+
+  it("refuses a drip message with content attached", () => {
+    const drip = vector("fee-drip");
+    const parsed = parseWalletRequest(
+      {
+        method: "personal_sign",
+        params: [...drip.params],
+        address: NETWORK_VECTOR_WALLET,
+        chainId: 1,
+        context: '{"v":1}',
+      },
+      [1]
+    );
+    if (!parsed.ok) throw new Error(parsed.problem);
+    expect(describeWalletRequest(parsed.value, ORIGIN)).toEqual({
+      ok: false,
+      refusal: "context-mismatch",
+    });
+  });
+});
+
+describe("the settle nonce lane", () => {
+  it.each(NETWORK_SETTLE_LANE_VECTORS.map((row) => [row.decisionId, row]))(
+    "%s settles on its pinned lane",
+    (_id, row) => {
+      expect(networkSettleLane(row.decisionId)).toBe(row.lane);
+      // Upper-case hex is the same bytes, so the same lane.
+      expect(
+        networkSettleLane(`0x${row.decisionId.slice(2).toUpperCase()}`)
+      ).toBe(row.lane);
+    }
+  );
+
+  it("hashes the id's bytes: the rows catch a client that hashes its text", () => {
+    const rows = NETWORK_SETTLE_LANE_VECTORS;
+    for (const row of rows) {
+      expect(hexTextSettleLane(row.decisionId)).toBe(row.hexTextLane);
+    }
+    expect(rows.some((row) => row.hexTextLane !== row.lane)).toBe(true);
+  });
+
+  it("uses every lane of the set, and only the set", () => {
+    expect([...NETWORK_SETTLE_LANES]).toEqual([1, 4, 5, 6, 7]);
+    expect(new Set(NETWORK_SETTLE_LANE_VECTORS.map((row) => row.lane))).toEqual(
+      new Set(NETWORK_SETTLE_LANES)
+    );
+  });
+});
+
+describe("6529 Network table", () => {
+  it("lets a session key's grant list every operation the website grants it", () => {
+    expect([...NETWORK_GRANT_OPS]).toEqual(sessionOpsFor([0x0606, 0x0608]));
+  });
+
+  it("uses the website's own pinned types", () => {
+    for (const operation of NETWORK_OPERATIONS) {
+      expect(networkOperationTypes(operation)).toEqual(pinnedTypes(operation));
+    }
+    expect(networkOperationTypes("BalanceTransfer")).toBeNull();
+    expect(networkOperationTypes("IdentityJoin")).toBeNull();
+  });
+
+  it("matches the shared table and its hash", () => {
+    const shared = {
+      sha256: walletNetworkHash(NETWORK_VECTOR_ID),
+      canonical: JSON.parse(canonicalNetworkJson(NETWORK_VECTOR_ID)),
+    };
+    expect(readFixture(TABLE_FIXTURE, shared)).toEqual(shared);
+  });
+
+  it("is signed only by a 6529 Desktop with the same table and network", () => {
+    const capabilities = {
+      version: 1,
+      methods: ["personal_sign", "eth_signTypedData_v4"],
+      networkSignatures: walletNetworkHash(NETWORK_VECTOR_ID),
+    };
+    expect(walletBridgeSignsNetwork(capabilities)).toBe(true);
+    expect(
+      walletBridgeSignsNetwork({ ...capabilities, networkSignatures: "00" })
+    ).toBe(false);
+    expect(
+      walletBridgeSignsNetwork({ ...capabilities, methods: ["personal_sign"] })
+    ).toBe(false);
+    setTestPublicEnv({});
+    expect(walletBridgeSignsNetwork(capabilities)).toBe(false);
+  });
+});

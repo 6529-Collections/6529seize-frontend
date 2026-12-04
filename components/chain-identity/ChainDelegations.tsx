@@ -27,6 +27,10 @@ import {
 import { draftOperation } from "@/lib/chain-identity/operation";
 import { walletSigner } from "@/lib/chain-identity/signers";
 import ChainActionStatus from "./ChainActionStatus";
+import {
+  ChainRuleVersionContext,
+  useChainRuleVersionQuery,
+} from "./chainRuleVersion";
 import { chainErrorMessage } from "./chainErrorMessage";
 import {
   CHAIN_HINT_CLASS,
@@ -71,6 +75,7 @@ export default function ChainDelegations() {
   const config = useConfig();
   const { address } = useAccount();
   const wallet = address;
+  const ruleVersion = useChainRuleVersionQuery(!!wallet);
   const queryClient = useQueryClient();
   const refresh = () =>
     queryClient.invalidateQueries({ queryKey: [QueryKey.CHAIN_DELEGATIONS] });
@@ -196,7 +201,7 @@ export default function ChainDelegations() {
 
   const rows = (records.data ?? []).flatMap((group) => group.records);
 
-  return (
+  const section = (
     <ChainSection
       id="chain-delegations"
       heading={t(locale, "chainIdentity.chainDelegations.heading")}
@@ -455,5 +460,11 @@ export default function ChainDelegations() {
         onCancel={setAction.cancel}
       />
     </ChainSection>
+  );
+  // Fee lines follow the chain's rule version.
+  return (
+    <ChainRuleVersionContext value={ruleVersion}>
+      {section}
+    </ChainRuleVersionContext>
   );
 }

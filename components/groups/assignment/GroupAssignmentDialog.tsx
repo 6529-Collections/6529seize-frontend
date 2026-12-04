@@ -26,6 +26,7 @@ import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useAndroidBackLayer } from "@/hooks/useAndroidBackLayer";
 import { t } from "@/i18n/messages";
 import GroupAssignmentPanel, {
+  WAVE_ACCESS_PHONE_FOOTER_CLASS_NAME,
   type GroupAssignmentDraftOptions,
 } from "./GroupAssignmentPanel";
 
@@ -81,13 +82,16 @@ export default function GroupAssignmentDialog({
   readonly onRetry?: (() => void) | undefined;
   readonly onClose: () => void;
   readonly onChange?:
-    | ((group: ApiGroupDetails | null) => void | boolean | Promise<void | boolean>)
+    | ((
+        group: ApiGroupDetails | null
+      ) => void | boolean | Promise<void | boolean>)
     | undefined;
   readonly onCreateGroup?:
     | ((payload: ApiCreateGroup) => Promise<ApiGroupDetails | null>)
     | undefined;
 }) {
-  const phoneNavigation = useContext(MobilePageContext) !== null;
+  const mobilePage = useContext(MobilePageContext);
+  const phoneNavigation = mobilePage !== null;
   const locale = useBrowserLocale();
   const keyboardViewportRef = useDialogKeyboard(!embedded);
   const modalRef = useRef<HTMLDivElement>(null);
@@ -108,6 +112,14 @@ export default function GroupAssignmentDialog({
     ) : null;
   const dialogPaused = paused || membersDialog !== null;
   const pinnedFooter = isWaveAccessEditor && !criteriaDraft;
+  const accessIntro = (
+    <>
+      <p className="tw-mb-0 tw-text-sm tw-leading-5 tw-text-iron-400">
+        {description}
+      </p>
+      {beforePanel}
+    </>
+  );
   const desktopFooterClassName = `tw-flex tw-shrink-0 tw-items-center tw-justify-between tw-gap-4 tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-iron-800 tw-bg-iron-950 tw-px-6 tw-py-4 empty:tw-hidden ${embedded ? "tw-flex-wrap" : ""}`;
   const footer = pinnedFooter ? (
     <div
@@ -115,7 +127,7 @@ export default function GroupAssignmentDialog({
       data-wave-access-footer
       className={
         embedded && phoneNavigation
-          ? "tw-shrink-0 tw-bg-gradient-to-t tw-from-iron-950 tw-via-iron-950 tw-to-transparent tw-px-4 tw-pb-3 tw-pt-6 empty:tw-hidden"
+          ? WAVE_ACCESS_PHONE_FOOTER_CLASS_NAME
           : desktopFooterClassName
       }
     />
@@ -161,6 +173,11 @@ export default function GroupAssignmentDialog({
       criteriaDraft={criteriaDraft}
       isWaveAccessEditor={isWaveAccessEditor}
       mobileCriteriaNavigation={embedded && phoneNavigation}
+      layeredAccessIntro={
+        embedded && pinnedFooter && mobilePage?.springMotion
+          ? accessIntro
+          : undefined
+      }
       collapseOnClickAway={false}
       startMode={startMode}
       onChange={onChange}
@@ -220,10 +237,7 @@ export default function GroupAssignmentDialog({
                 : "tw-contents"
             }
           >
-            <p className="tw-mb-0 tw-text-sm tw-leading-5 tw-text-iron-400">
-              {description}
-            </p>
-            {beforePanel}
+            {accessIntro}
           </div>
           {panelContent}
         </div>
