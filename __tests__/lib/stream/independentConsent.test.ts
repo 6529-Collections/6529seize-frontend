@@ -36,7 +36,7 @@ const second = privateKeyToAccount(`0x${"0c".repeat(32)}`);
 const TOKEN = getAddress("0x5555555555555555555555555555555555555555");
 const OTHER_TOKEN = getAddress("0x6666666666666666666666666666666666666666");
 const RATE = 5_000;
-const SECP256K1_ORDER = 0xfffffffffffffffffffffffffffffffebaaedce6af48a03bbfd25e8cd0364141n;
+const SECP256K1_ORDER: bigint = 0xfffffffffffffffffffffffffffffffebaaedce6af48a03bbfd25e8cd0364141n;
 
 const draft = {
   artist: lead.address,

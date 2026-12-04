@@ -51,9 +51,9 @@ export async function sendWithKeptSignature<T>(send: () => Promise<T>, drop: () 
 }
 
 /** secp256k1 order / 2: the contract refuses a signature whose s is above it. */
-const HALF_ORDER = 0x7fffffffffffffffffffffffffffffff5d576e7357a4501ddfe92f46681b20a0n;
+const HALF_ORDER: bigint = 0x7fffffffffffffffffffffffffffffff5d576e7357a4501ddfe92f46681b20a0n;
 
-const LOW_255_BITS = (1n << 255n) - 1n;
+const LOW_255_BITS: bigint = (1n << 255n) - 1n;
 
 /**
  * A signature in a form the contracts accept (`SignatureVerifier.isValidECDSA`),
@@ -68,7 +68,10 @@ export function contractSignatureForm(signature: Hex): Hex | null {
   if (/^0x[0-9a-fA-F]{130}$/.test(signature)) {
     const s: bigint = BigInt(`0x${signature.slice(66, 130)}`);
     const v: number = Number.parseInt(signature.slice(130, 132), 16);
-    return (v === 27 || v === 28) && s <= HALF_ORDER ? signature : null;
+    const knownV: boolean = v === 27 || v === 28;
+    const lowS: boolean = s <= HALF_ORDER;
+    if (knownV && lowS) return signature;
+    return null;
   }
   if (/^0x[0-9a-fA-F]{128}$/.test(signature)) {
     const vs: bigint = BigInt(`0x${signature.slice(66, 130)}`);
