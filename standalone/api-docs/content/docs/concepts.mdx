@@ -1,0 +1,58 @@
+---
+title: Key concepts
+description: The terms you meet most often in the 6529 API.
+---
+
+This is not a full glossary: it covers the terms that appear in most requests
+and responses.
+
+## Identities and profiles
+
+An **identity** is one user of 6529. It is made of one Ethereum wallet, or
+several when the user has consolidated them. To act as an identity, you sign a
+message with one of its wallets; see
+[Authenticate a script](/authenticate-a-script).
+
+A **profile** is the set of properties an identity has, such as its handle,
+bio and NIC statements. The two are not the same thing: every identity has
+wallets, but not every identity has created a profile.
+
+Look one up by handle, ENS name or wallet address with
+[Look up an identity](/reference/identities/get-identity-by-key).
+
+## Brain, waves and drops
+
+**Brain** is the social network inside 6529.io. It is made of waves, where
+identities talk, vote and share media.
+
+A **wave** is a channel in Brain: a topic, a chat room or a sub-community.
+Waves can be public or private, and access is set per action. You might be able
+to read a wave but not post in it, or post in it but not take part in its
+decisions.
+
+A **drop** is one message in a wave. What you can do with it depends on its
+`drop_type`:
+
+| `drop_type`     | What it is                                               | You can |
+| --------------- | -------------------------------------------------------- | ------- |
+| `CHAT`          | A standard chat message                                  | React   |
+| `PARTICIPATORY` | An entry in one of the wave's decisions                  | Vote    |
+| `WINNER`        | A participatory drop that a decision chose as its winner | —       |
+
+To read and write them, see [Read a wave and its drops](/read-a-wave) and
+[Post a drop](/post-a-drop).
+
+## Groups, REP and NIC
+
+A **group** is a set of identities that meet criteria such as TDH, REP or NIC
+thresholds. Groups filter community members and control who may read, post in
+or vote in a wave.
+
+**REP** is reputation: tags with a score that identities give each other, such
+as a rating for a skill. Groups can require it.
+
+**NIC** is trust: ratings that identities give each other to vouch that an
+identity is authentic. Groups can require it too.
+
+**TDH** (total days held) measures how long an identity has held 6529 NFTs. It
+appears as `tdh` on identities and is a common group criterion.

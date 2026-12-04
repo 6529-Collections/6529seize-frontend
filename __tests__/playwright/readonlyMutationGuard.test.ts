@@ -436,17 +436,32 @@ describe("Playwright read-only mutation guard", () => {
       reason: "ignored-external-sdk-endpoint",
     });
 
+    for (const url of [
+      "https://pulse.walletconnect.org/batch?projectId=test",
+      // AppKit's error reports.
+      "https://pulse.walletconnect.org/e?projectId=test&st=appkit&sv=test",
+    ]) {
+      expect(
+        decideReadonlyRequest({
+          baseURL: "https://staging.6529.io",
+          method: "POST",
+          readonly: true,
+          url,
+        })
+      ).toMatchObject({
+        action: "abort",
+        reason: "ignored-external-sdk-endpoint",
+      });
+    }
+    // Other pulse paths are not telemetry this guard knows.
     expect(
       decideReadonlyRequest({
         baseURL: "https://staging.6529.io",
         method: "POST",
         readonly: true,
-        url: "https://pulse.walletconnect.org/batch?projectId=test",
+        url: "https://pulse.walletconnect.org/other",
       })
-    ).toMatchObject({
-      action: "abort",
-      reason: "ignored-external-sdk-endpoint",
-    });
+    ).toMatchObject({ action: "block" });
 
     for (const url of [
       "https://www.googletagmanager.com/td?id=G-123",

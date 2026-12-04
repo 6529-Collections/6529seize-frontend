@@ -10,6 +10,9 @@ This folder stores repo-local Codex skills and agent guidance.
   browser-agent test wallet logins without committing wallet secrets.
 - [6529 Autonomous Manager](6529-autonomous-manager/SKILL.md): owns scoped
   6529 frontend workstreams from instruction to validated closeout.
+- [API Docs](api-docs/SKILL.md): keeps the self-hosted API docs site
+  (`standalone/api-docs/`, which replaces the old guide in `app/tools/api/`)
+  in step with `openapi.yaml`, and edits its guides and endpoint pages.
 - [Commit Docs Updater](commit-docs-updater/SKILL.md):
   maintains user-facing Markdown documentation under `ops/docs/`.
 - [Deploy 6529](deploy-6529/SKILL.md): carries approved frontend or

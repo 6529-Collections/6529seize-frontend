@@ -1,0 +1,16 @@
+{
+  "title": "6529 API",
+  "pages": [
+    "---Get started---",
+    "index",
+    "first-request",
+    "concepts",
+    "---Guides---",
+    "authenticate-a-script",
+    "refresh-and-sign-out",
+    "read-a-wave",
+    "post-a-drop",
+    "---Reference---",
+    "...reference"
+  ]
+}

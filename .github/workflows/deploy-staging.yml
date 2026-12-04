@@ -132,6 +132,13 @@ jobs:
       - name: Generate source-stable environment schema
         run: ./bin/6529 run build:env-schema
 
+      - name: Bundle the API docs for /api/docs
+        env:
+          SFW_BIN: ${{ steps.socket-firewall.outputs.firewall-path-binary }}
+        # Builds standalone/api-docs and copies it into public/api/docs, which
+        # the app build serves (config/apiDocs.ts).
+        run: ./bin/6529 run api-docs:bundle
+
       - name: Restore Next.js build cache
         id: nextjs-build-cache
         uses: actions/cache/restore@0400d5f644dc74513175e3cd8d07132dd4860809 # v4.2.4
