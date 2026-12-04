@@ -24,4 +24,5 @@ export function getDropForgeActionRetryAt(
   ) {
     return action.retry_at;
   }
+  return undefined;
 }
