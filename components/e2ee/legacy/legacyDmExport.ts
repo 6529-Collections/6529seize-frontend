@@ -2,7 +2,7 @@ import type { ApiDrop } from "@/generated/models/ApiDrop";
 import type { ApiDropWithoutWave } from "@/generated/models/ApiDropWithoutWave";
 import type { ApiWaveDropsFeed } from "@/generated/models/ApiWaveDropsFeed";
 import { commonApiFetchWithRetry } from "@/services/api/common-api";
-import { LEGACY_DM_DELETION_AT } from "./legacyDmRetention";
+import { LEGACY_DM_PURGE_DAY } from "./legacyDmRetention";
 
 /**
  * Export of an unencrypted DM, built in the member's own browser from what
@@ -56,6 +56,7 @@ export interface LegacyDmExport {
   readonly format: typeof LEGACY_DM_EXPORT_FORMAT;
   readonly exported_at: string;
   readonly exported_by: LegacyDmPerson;
+  /** The UTC day 6529 purged the history from its servers. */
   readonly server_deletion_at: string;
   /** Plain statement of what this file is; also shown in the HTML. */
   readonly notice: string;
@@ -141,7 +142,7 @@ export function buildLegacyDmExport(input: {
     format: LEGACY_DM_EXPORT_FORMAT,
     exported_at: input.exportedAt.toISOString(),
     exported_by: input.exportedBy,
-    server_deletion_at: LEGACY_DM_DELETION_AT,
+    server_deletion_at: LEGACY_DM_PURGE_DAY,
     notice: input.notice,
     conversation: {
       wave_id: input.waveId,

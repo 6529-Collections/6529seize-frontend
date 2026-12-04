@@ -20,7 +20,7 @@ import {
   participantsOf,
   type LegacyDmExport,
 } from "./legacyDmExport";
-import { formatLegacyDmDeletionDate } from "./legacyDmRetention";
+import { formatLegacyDmPurgeDate } from "./legacyDmRetention";
 
 type Phase =
   | { kind: "idle" }
@@ -83,7 +83,7 @@ export function LegacyDmExportDialog({
               year: "numeric",
             })
           ),
-          deletionDate: formatLegacyDmDeletionDate(locale),
+          deletionDate: formatLegacyDmPurgeDate(locale),
         }),
         drops,
       });
@@ -196,7 +196,7 @@ export function LegacyDmExportDialog({
     >
       <p className="tw-m-0 tw-text-sm tw-leading-6 tw-text-iron-300">
         {t(locale, "e2ee.legacy.export.media", {
-          date: formatLegacyDmDeletionDate(locale),
+          date: formatLegacyDmPurgeDate(locale),
         })}
       </p>
       <p

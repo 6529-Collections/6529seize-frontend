@@ -13,14 +13,11 @@ import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import { useStartEncryptedChatFromDm } from "../plaintext/PlaintextDmEncryptionNotice";
 import { E2eeBanner } from "../ui/E2eeBanner";
-import { useE2eeNow } from "../useE2eeNow";
 import { LegacyDmExportDialog } from "./LegacyDmExportDialog";
 import { LegacyDmImportDialog } from "./LegacyDmImportDialog";
-import {
-  formatLegacyDmDeletionDate,
-  isLegacyDmClosed,
-} from "./legacyDmRetention";
+import { formatLegacyDmPurgeDate } from "./legacyDmRetention";
 import { useEncryptedEquivalent } from "./useEncryptedEquivalent";
+import { useLegacyDmClosed } from "./useLegacyDmClosed";
 
 const ACTION_CLASS =
   "tw-max-w-full tw-min-h-8 tw-break-words tw-px-2.5 tw-py-1 tw-text-center tw-text-xs !tw-whitespace-normal";
@@ -30,7 +27,8 @@ const ACTION_CLASS =
  * 6529's servers on the deletion date, with export, start or open the
  * encrypted chat, and move the history into it. The composer is replaced by
  * the notice once an encrypted chat with the same people exists on this
- * device, and for everyone from the deletion date.
+ * device, and for everyone from the deletion date. Without the banner (the
+ * quick-DM popup), a closed chat still says so, in a compact notice.
  */
 export function LegacyDmComposerGate({
   wave,
@@ -44,25 +42,53 @@ export function LegacyDmComposerGate({
   readonly children: ReactNode;
 }) {
   const active = enabled && isE2eeEnabled();
-  const now = useE2eeNow();
+  const closed = useLegacyDmClosed(enabled);
   const equivalent = useEncryptedEquivalent(wave, active);
   if (!active) {
     return <>{children}</>;
   }
-  // Before the first client tick `now` is 0: never treat that as closed.
-  const closed = now > 0 && isLegacyDmClosed(now);
   const readOnly = closed || equivalent !== null;
+  let notice: ReactNode = null;
+  if (showBanner) {
+    notice = (
+      <LegacyDmBanner
+        wave={wave}
+        closed={closed}
+        encryptedG={equivalent?.g ?? null}
+      />
+    );
+  } else if (closed) {
+    notice = <LegacyDmClosedNotice compact />;
+  }
   return (
     <>
-      {showBanner && (
-        <LegacyDmBanner
-          wave={wave}
-          closed={closed}
-          encryptedG={equivalent?.g ?? null}
-        />
-      )}
+      {notice}
       {readOnly ? null : children}
     </>
+  );
+}
+
+/** What a closed chat shows in place of its composer. */
+function LegacyDmClosedNotice({
+  compact = false,
+}: {
+  readonly compact?: boolean;
+}) {
+  const locale = useBrowserLocale();
+  return (
+    <E2eeBanner
+      tone="warning"
+      live={false}
+      className={
+        compact
+          ? "tw-mx-2 tw-mb-2 !tw-px-2.5 !tw-py-2 !tw-text-xs"
+          : "tw-mx-2 tw-mb-2"
+      }
+    >
+      {t(locale, "e2ee.legacy.banner.closed", {
+        date: formatLegacyDmPurgeDate(locale),
+      })}
+    </E2eeBanner>
   );
 }
 
@@ -80,15 +106,11 @@ function LegacyDmBanner({
   const { engine, status } = useE2ee();
   const start = useStartEncryptedChatFromDm(wave);
   const [dialog, setDialog] = useState<"export" | "import" | null>(null);
-  const date = formatLegacyDmDeletionDate(locale);
+  const date = formatLegacyDmPurgeDate(locale);
   const isProxy = activeProfileProxy !== null;
 
   if (closed) {
-    return (
-      <E2eeBanner tone="warning" live={false} className="tw-mx-2 tw-mb-2">
-        {t(locale, "e2ee.legacy.banner.closed", { date })}
-      </E2eeBanner>
-    );
+    return <LegacyDmClosedNotice />;
   }
 
   const canMove = encryptedG !== null && engine !== null && status === "ready";

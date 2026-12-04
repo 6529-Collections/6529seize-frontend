@@ -74,7 +74,7 @@ describe("LegacyDmComposerGate", () => {
     expect(
       screen.getByRole("region", { name: "Unencrypted chat notice" })
     ).toHaveTextContent(
-      "Not end-to-end encrypted. 6529 deletes this history from its servers on Dec 1, 2026 unless legally required to keep it."
+      "Not end-to-end encrypted. 6529 deletes this history from its servers on Dec 4, 2026 unless legally required to keep it."
     );
     expect(screen.getByLabelText("composer")).toBeInTheDocument();
     fireEvent.click(
@@ -106,13 +106,17 @@ describe("LegacyDmComposerGate", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("keeps Quick Chat closed after the deletion date without the banner", () => {
+  it("shows Quick Chat a compact closed notice in place of the composer after the deletion date", () => {
     mockNow = Date.parse("2026-12-01T00:00:00Z");
     renderGate(true, false);
     expect(screen.queryByLabelText("composer")).not.toBeInTheDocument();
-    expect(
-      screen.queryByText(/This unencrypted chat is closed/)
-    ).not.toBeInTheDocument();
+    const notice = screen.getByText(
+      "This unencrypted chat is closed. Its history was deleted from 6529’s servers on Dec 4, 2026, except anything we’re legally required to keep."
+    );
+    expect(notice.closest(".\\!tw-text-xs")).not.toBeNull();
+    // The full banner's region and actions stay out of the popup.
+    expect(screen.queryByRole("region")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
   });
 
   it("goes read-only and offers the move once an encrypted chat with the same people exists", () => {
@@ -128,16 +132,30 @@ describe("LegacyDmComposerGate", () => {
     expect(screen.getByText("import dialog")).toBeInTheDocument();
   });
 
-  it("closes the chat for everyone from the deletion date", () => {
+  it("closes the chat for everyone from the deletion date, naming the purge day", () => {
     mockNow = Date.parse("2026-12-01T00:00:00Z");
     renderGate();
     expect(screen.queryByLabelText("composer")).toBeNull();
     expect(
       screen.getByText(
-        "This unencrypted chat is closed. Its history was deleted from 6529’s servers on Dec 1, 2026, except anything we’re legally required to keep."
+        "This unencrypted chat is closed. Its history was deleted from 6529’s servers on Dec 4, 2026, except anything we’re legally required to keep."
       )
     ).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Export history" })).toBeNull();
+  });
+
+  it("keeps the cutoff for the composer, not the purge day", () => {
+    mockNow = Date.parse("2026-12-01T00:00:00Z") - 60_000;
+    const before = renderGate();
+    expect(screen.getByLabelText("composer")).toBeInTheDocument();
+    before.unmount();
+    // Between the cutoff and the purge day the chat is already closed.
+    mockNow = Date.parse("2026-12-02T12:00:00Z");
+    renderGate();
+    expect(screen.queryByLabelText("composer")).toBeNull();
+    expect(
+      screen.getByText(/This unencrypted chat is closed\./)
+    ).toBeInTheDocument();
   });
 
   it("offers no actions to a proxy", () => {

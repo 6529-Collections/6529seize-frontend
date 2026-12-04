@@ -38,16 +38,25 @@ export const isDmUnreadConversationState = (
   );
 };
 
-const isDmUnreadSnapshot = (value: unknown): value is ApiDmUnreadSnapshot => {
-  if (!isRecord(value)) {
-    return false;
+/**
+ * The snapshot, or null when its envelope is malformed. A conversation the
+ * client can't read is left out; the others still apply.
+ */
+const parseDmUnreadSnapshot = (value: unknown): ApiDmUnreadSnapshot | null => {
+  if (
+    !isRecord(value) ||
+    typeof value["profile_id"] !== "string" ||
+    typeof value["count"] !== "number" ||
+    !Array.isArray(value["conversations"])
+  ) {
+    return null;
   }
-  return (
-    typeof value["profile_id"] === "string" &&
-    typeof value["count"] === "number" &&
-    Array.isArray(value["conversations"]) &&
-    value["conversations"].every(isDmUnreadConversationState)
-  );
+  const conversations: unknown[] = value["conversations"];
+  return {
+    profile_id: value["profile_id"],
+    count: value["count"],
+    conversations: conversations.filter(isDmUnreadConversationState),
+  };
 };
 
 interface SnapshotSynchronizationRequest {
@@ -78,13 +87,11 @@ export const synchronizeDmUnreadSnapshot = async (
     if (!request.isCurrentRequest()) {
       return "stale";
     }
-    if (
-      !isDmUnreadSnapshot(response) ||
-      response.profile_id !== request.expectedProfileId
-    ) {
+    const snapshot = parseDmUnreadSnapshot(response);
+    if (snapshot?.profile_id !== request.expectedProfileId) {
       throw new Error("Invalid DM unread snapshot response");
     }
-    request.store.applySnapshot(response, request.startedAtSequence);
+    request.store.applySnapshot(snapshot, request.startedAtSequence);
     return "synchronized";
   } catch (error) {
     if (!request.isCurrentRequest()) {
