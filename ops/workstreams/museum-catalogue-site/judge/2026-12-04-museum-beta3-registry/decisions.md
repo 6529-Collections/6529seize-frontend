@@ -1,4 +1,4 @@
-# Coordinator notes
+# Run notes
 
 ## Round 00 (candidate 4310fbbf5f)
 
