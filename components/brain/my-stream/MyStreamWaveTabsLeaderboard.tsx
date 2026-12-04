@@ -82,7 +82,7 @@ function MyStreamWaveTabsLeaderboard({
   wave,
   activeView,
   pendingKey,
-  inactiveTone,
+  inactiveTone = "emphasized",
   onViewChange,
   registerTabRef,
   renderAfterLeaderboard,

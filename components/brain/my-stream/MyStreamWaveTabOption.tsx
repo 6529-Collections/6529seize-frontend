@@ -29,7 +29,7 @@ export interface DesktopTabButtonProps {
 export function DesktopTabButton({
   option,
   activeKey,
-  inactiveTone,
+  inactiveTone = "emphasized",
   onSelect,
 }: DesktopTabButtonProps) {
   return (

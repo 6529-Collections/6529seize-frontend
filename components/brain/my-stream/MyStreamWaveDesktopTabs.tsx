@@ -673,7 +673,7 @@ const MyStreamWaveDesktopTabs: React.FC<MyStreamWaveDesktopTabsProps> = ({
               transition
               options={options}
               activeKey={activeKey}
-              inactiveTone={inactiveTone}
+              inactiveTone={inactiveTone ?? "emphasized"}
               onSelect={selectTab}
             />
           </div>

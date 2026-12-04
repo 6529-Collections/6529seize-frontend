@@ -123,8 +123,10 @@ card page.
 2. Connect your profile to inspect its holdings. Wallet controls describe where
    NFTs are held, which wallet pays or signs, and where a purchase is delivered.
    **Deliver to** starts with your connected wallet when it belongs to your profile,
-   then falls back to the profile’s primary wallet. On mobile layouts,
-   **Change** opens the delivery picker in a bottom sheet.
+   then falls back to the profile’s primary wallet. The default follows the
+   paying wallet until you choose a delivery address. If the default changes,
+   preview the plan again. On mobile layouts, **Change** opens the delivery
+   picker in a bottom sheet.
 3. Choose the season, artist or Pebbles set when applicable. On mobile layouts,
    these selectors open bottom sheets. Tap a season directly, or search for an
    artist or Pebbles set by name. On larger screens, type in the selector to

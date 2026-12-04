@@ -21968,7 +21968,26 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
       });
       await expect(body).toBeVisible();
       await expect(inlineVote).toBeVisible();
+      await expect(inlineVote).toHaveCSS(
+        "background-color",
+        "rgb(236, 236, 238)"
+      );
       await expect(sticky).toBeHidden();
+      for (const label of [
+        "Top voters",
+        "View voters",
+        "Activity log",
+        "Download",
+      ]) {
+        await expect(overlay.getByText(label, { exact: true })).toHaveCSS(
+          "color",
+          "rgba(206, 207, 212, 0.8)"
+        );
+      }
+      await expect(overlay.getByText("Media Type:", { exact: true })).toHaveCSS(
+        "color",
+        "rgb(132, 132, 144)"
+      );
 
       const expectedOrder = isPhone
         ? [heading, artist, inlineTotal, body]
@@ -23071,6 +23090,14 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
         "Winners",
         "Votes",
       ]);
+      await expect(sections.filter({ hasText: /^Chat$/ })).toHaveCSS(
+        "color",
+        "rgba(206, 207, 212, 0.8)"
+      );
+      await expect(sections.filter({ hasText: /^Leaderboard$/ })).toHaveCSS(
+        "color",
+        "rgb(239, 239, 241)"
+      );
       const modes = page.getByRole("tablist", {
         name: "Leaderboard view modes",
       });
@@ -23118,6 +23145,27 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
                   : "400"
           );
           await expect(control).toHaveCSS("font-weight", originalWeight);
+        }
+        const vote = waveView.getByRole("button", {
+          name: /^(Vote|You:.*TDH)$/,
+        });
+        await expect(vote).toHaveCSS("background-color", "rgb(57, 95, 228)");
+        await expect(vote.getByText(/^(Vote|You:.*TDH)$/)).toHaveCSS(
+          "font-size",
+          "14px"
+        );
+        await expect(vote).toHaveCSS("font-weight", "600");
+        const voters = waveView.getByRole("button", {
+          name: "View voters and vote log for 1 voter",
+        });
+        const voterLabel = voters.getByText(/^1 voter$/);
+        await expect(voterLabel).toHaveCSS("color", "rgba(206, 207, 212, 0.8)");
+        if (!testInfo.project.use.hasTouch) {
+          await voters.hover();
+          await expect(voterLabel).toHaveCSS("color", "rgb(206, 207, 212)");
+          await vote.hover();
+          await expect(vote).toHaveCSS("background-color", "rgb(29, 78, 216)");
+          await page.mouse.move(0, 0);
         }
         // Both card templates must retain a real border after typography settles.
         const card = page

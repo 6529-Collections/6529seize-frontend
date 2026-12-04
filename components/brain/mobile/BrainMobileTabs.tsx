@@ -426,14 +426,8 @@ const BrainMobileTabs: React.FC<BrainMobileTabsProps> = ({
     onSelect: () => handleWaveViewChange(view),
   });
 
-  const pollsTab = viewTab(
-    BrainView.POLLS,
-    t(locale, "wave.navigation.polls")
-  );
-  const salesTab = viewTab(
-    BrainView.SALES,
-    t(locale, "wave.navigation.sales")
-  );
+  const pollsTab = viewTab(BrainView.POLLS, t(locale, "wave.navigation.polls"));
+  const salesTab = viewTab(BrainView.SALES, t(locale, "wave.navigation.sales"));
   const votesTab = viewTab(BrainView.MY_VOTES, t(locale, "competitions.votes"));
   const faqTab = viewTab(BrainView.FAQ, t(locale, "wave.navigation.faq"));
   const settingsTab = viewTab(
@@ -529,7 +523,10 @@ const BrainMobileTabs: React.FC<BrainMobileTabsProps> = ({
       aria-busy={pendingCompetitionTab?.toString() === tab.key || undefined}
       ref={ref}
       onClick={tab.onSelect}
-      className={getTabButtonClassName(tab.active, inactiveTone)}
+      className={getTabButtonClassName(
+        tab.active,
+        inactiveTone ?? "emphasized"
+      )}
       data-curation-id={tab.curationId}
     >
       <span
@@ -663,7 +660,10 @@ const BrainMobileTabs: React.FC<BrainMobileTabsProps> = ({
                 onClick={onChatClick}
                 onPointerEnter={prefetchChat}
                 onFocus={prefetchChat}
-                className={getTabButtonClassName(isChatActive, inactiveTone)}
+                className={getTabButtonClassName(
+                  isChatActive,
+                  inactiveTone ?? getUnderlineTabInactiveTone(waveActive)
+                )}
               >
                 <span
                   className={getTabTextClassName({ isActive: isChatActive })}

@@ -83,7 +83,7 @@ export default function PhoneWaveTabs({
   primaryKeys,
   activeKey,
   pendingKey,
-  inactiveTone,
+  inactiveTone = "emphasized",
   trailingAction,
   settingsRef,
   settingsKey,
