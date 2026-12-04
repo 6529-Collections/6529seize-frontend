@@ -74,8 +74,8 @@ If the app closes during TDH work, an active provider allows a fresh rerun on re
 
 ## Edge Cases
 
-The schedule runs while 6529 Desktop Classic is open; a sleeping/offline computer cannot be
-assumed to perform its daily calculation. Reopening 6529 Desktop Classic resumes pending
+The schedule runs only while 6529 Desktop Classic is open: while the computer sleeps or is
+offline, the daily calculation waits. Reopening 6529 Desktop Classic resumes pending
 reconciliation and reruns interrupted TDH when enabled, but a normal launch
 does not itself promise a new TDH run. **Stop** is not permanent disablement.
 
