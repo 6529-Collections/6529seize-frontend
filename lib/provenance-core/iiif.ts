@@ -1,4 +1,4 @@
-// Copied from 6529-Collections/6529-provenance-app src/iiif.ts at commit f1349a4383b699dbcc6237e5faedb69796044acf.
+// Copied from 6529-Collections/6529-provenance-app src/iiif.ts at commit 1a749345783246e27b9795269459558f5f6ab036.
 // Do not edit here: change the package and run ops/scripts/sync-provenance-core.mjs.
 // Replaced by @6529-collections/provenance-core from npm once that is published.
 // SPDX-License-Identifier: Apache-2.0
@@ -10,7 +10,7 @@
 import { pinMatchesDigest } from "./pin";
 import { edgeHoldsAt } from "./recordCatalog";
 import { subjectDerives } from "./subjectId";
-import { payloadShapeProblem } from "./payloadShape";
+import { mayBePublic, mayBeStated, payloadShapeProblem } from "./payloadShape";
 
 export { imageSize, type ImageSize } from "./imageSize";
 
@@ -329,7 +329,8 @@ interface Entry {
  * so an older version never stands in for a newer one that is broken. A subject whose newest
  * payload is not an object, or does not derive to the subject ID it was published under, has no
  * latest version: such a payload never answers for the subject it claims. A newest version whose
- * payload lacks the profile's types is kept here, and nothing reads it.
+ * payload lacks the profile's types is kept here. Only the rules that need every rights statement
+ * about an entity, or every entity a record documents, read it, and they copy nothing from it.
  */
 function latestVersions(records: readonly IiifSourceRecord[]): Map<string, IiifSourceRecord> {
   const newest = new Map<string, IiifSourceRecord>();
@@ -367,6 +368,15 @@ function normalize(records: readonly IiifSourceRecord[]): Map<string, Entry> {
  */
 const stated = (p: ProfilePayload): boolean => p.status === "active" && p.assertion?.mode !== "disputed";
 const active = (e: Entry): boolean => stated(e.rec.payload);
+/**
+ * Whether a rights statement or relation may be in force. One whose payload lacks the profile's
+ * types counts unless its status is text other than `active` or its assertion mode is `disputed`
+ * (`mayBeStated`): a status the build cannot read rules nothing out.
+ */
+const mayBeInForce = (rec: IiifSourceRecord): boolean =>
+  shapeProblem(rec) === undefined ? stated(rec.payload) : mayBeStated(rec.payload);
+/** Whether the build reads a record's body: the payload has the profile's types and is `readable`. */
+const bodyRead = (rec: IiifSourceRecord): boolean => shapeProblem(rec) === undefined && readable(rec.payload);
 
 /** Turns a profile reference into the key of the subject it names, or undefined. */
 type KeyOfRef = (ref: unknown, ns: string) => string | undefined;
@@ -546,8 +556,11 @@ export function buildIiif(records: readonly IiifSourceRecord[], options: IiifOpt
   // subject reference. One pinned to a version speaks for the entity only when it pins the latest
   // version, with that version's digest.
   const registry = options.registry.toLowerCase();
+  // The latest version of every subject, whatever its payload: the references, the rights
+  // statements and the unread relations below all read it.
+  const latest = latestVersions(records);
   const bySubject = new Map<string, { key: string; rec: IiifSourceRecord }>();
-  for (const [key, rec] of latestVersions(records)) bySubject.set(rec.subjectId.toLowerCase(), { key, rec });
+  for (const [key, rec] of latest) bySubject.set(rec.subjectId.toLowerCase(), { key, rec });
   const keyOfRef: KeyOfRef = (ref, ns) => {
     const local = refKey(ref, ns);
     if (local !== undefined || !isRec(ref)) return local;
@@ -636,13 +649,42 @@ export function buildIiif(records: readonly IiifSourceRecord[], options: IiifOpt
       }
       return cmp(a, b);
     });
-  // Every active rights statement about an entity, by the entity's key, readable or not. A sealed
-  // stub, or a record under another profile, still says that a statement exists; its body is unread.
+  // Every rights statement about an entity that may be in force, by the entity's key, readable or
+  // not. A sealed stub, a record under another profile, or a payload that lacks the profile's types
+  // still says that a statement exists; its body is unread, and it stops `rights` (`rightsOf`).
+  // Leaving out a takedown whose body the build cannot read would let a licence beside it set
+  // `rights`.
   const rightsFor = new Map<string, IiifSourceRecord[]>();
-  for (const rec of latestVersions(records).values()) {
+  for (const rec of latest.values()) {
     const p = rec.payload;
-    if (shapeProblem(rec) !== undefined || p.record_type !== "PRV_RIGHTS" || !stated(p)) continue;
-    for (const key of primaryAbout(p, keyOfRef)) rightsFor.set(key, [...(rightsFor.get(key) ?? []), rec]);
+    if (p.record_type !== "PRV_RIGHTS" || !mayBeInForce(rec)) continue;
+    for (const key of primaryAbout(p, keyOfRef)) {
+      const list = rightsFor.get(key);
+      if (list) list.push(rec);
+      else rightsFor.set(key, [rec]);
+    }
+  }
+  // The `documents` relations whose payloads lack the profile's types, by the key of their source:
+  // each one's target key, or undefined when the target cannot be read. A relation whose kind is not
+  // text counts on purpose: that kind could be `documents`, so testing only for the text `documents`
+  // would let such a relation fail open. Nothing else reads them. They only keep a Manifest from
+  // reading the statements of the entity its own entity documents, when it may document another
+  // (`manifestStatements`).
+  const unreadDocuments = new Map<string, (string | undefined)[]>();
+  for (const rec of latest.values()) {
+    const p = rec.payload;
+    if (shapeProblem(rec) === undefined || p.record_type !== "PRV_RELATION") continue;
+    const kind: unknown = p.kind;
+    if ((typeof kind === "string" && kind !== "documents") || !mayBeStated(p) || !mayBePublic(p, PROFILES))
+      continue;
+    const body = p.body as Rec;
+    const source = keyOfRef(body["source"], p.subject.ns);
+    if (source === undefined) continue;
+    // An undefined target is kept: it stops the Manifest from reading another entity's statements.
+    const target = keyOfRef(body["target"], p.subject.ns);
+    const list = unreadDocuments.get(source);
+    if (list) list.push(target);
+    else unreadDocuments.set(source, [target]);
   }
 
   const indexPath = "collection/index.json";
@@ -697,15 +739,24 @@ export function buildIiif(records: readonly IiifSourceRecord[], options: IiifOpt
 
   // The rights statements a Manifest reads, for `rights` and for its "Rights statement" entries:
   // those about its entity. An entity with none that `documents` exactly one entity reads that
-  // entity's, since a digital object's images reproduce the work it documents.
+  // entity's, since a digital object's images reproduce the work it documents. A `documents`
+  // relation whose payload lacks the profile's types never names that entity, but it can rule it
+  // out: unless its target reads as the same entity or as a record that is not an entity, it may
+  // document a second one, and the Manifest reads none.
+  const isEntityKey = (k: string): boolean => k.split("\u0000")[1] === "PRV_ENTITY";
   const manifestStatements = (e: Entry): readonly IiifSourceRecord[] => {
     const own = rightsFor.get(e.key) ?? [];
     if (own.length > 0) return own;
-    const documented = (documents.get(e.key) ?? []).filter((k) => k.split("\u0000")[1] === "PRV_ENTITY");
-    return documented.length === 1 ? (rightsFor.get(documented[0]!) ?? []) : [];
+    const documented = (documents.get(e.key) ?? []).filter(isEntityKey);
+    if (documented.length !== 1) return [];
+    const work = documented[0]!;
+    const unread = unreadDocuments.get(e.key) ?? [];
+    if (unread.some((t) => t === undefined || (isEntityKey(t) && t !== work))) return [];
+    return rightsFor.get(work) ?? [];
   };
   // Rights statements in local ID order, each listed with its qualifiers. A statement whose body is
-  // not read is listed by its kind, visibility and profile.
+  // not read is listed by its kind, visibility and profile; one whose payload lacks the profile's
+  // types is listed by its kind, when that is text.
   const inLocalIdOrder = (statements: readonly IiifSourceRecord[]): IiifSourceRecord[] =>
     [...statements].sort((a, b) => {
       const [x, y] = [a.payload.subject, b.payload.subject];
@@ -721,8 +772,12 @@ export function buildIiif(records: readonly IiifSourceRecord[], options: IiifOpt
     });
   const statementText = (rec: IiifSourceRecord): string => {
     const p = rec.payload;
-    const parts = [`kind ${p.kind}`];
-    if (readable(p)) {
+    // A payload without the profile's types may hold an object where text belongs, which a
+    // template literal cannot convert when it has no prototype, as `parseProfileJson` makes them.
+    const kind: unknown = p.kind;
+    const parts = [`kind ${typeof kind === "string" ? kind : "not read"}`];
+    if (shapeProblem(rec) !== undefined) parts.push("payload without the profile's types", "body not read");
+    else if (readable(p)) {
       const b = p.body;
       const licence = isRec(b["licence"]) ? b["licence"] : undefined;
       const named = [licence ? str(licence["name"]) : undefined, licence ? str(licence["uri"]) : undefined];
@@ -753,7 +808,7 @@ export function buildIiif(records: readonly IiifSourceRecord[], options: IiifOpt
    */
   const rightsOf = (statements: readonly IiifSourceRecord[]): string | undefined => {
     // A statement whose body is not read could conflict, and so could a restriction or a takedown.
-    if (statements.some((r) => !readable(r.payload) || BLOCKING_KINDS.has(r.payload.kind))) return undefined;
+    if (statements.some((r) => !bodyRead(r) || BLOCKING_KINDS.has(r.payload.kind))) return undefined;
     // The one statement on image reproduction is the candidate. Without one, the one statement with
     // a Creative Commons or RightsStatements.org URI is, whatever its scope.
     const scoped = statements.filter((r) => r.payload.body?.["scope"] === REPRODUCTION_SCOPE);

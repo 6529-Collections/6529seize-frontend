@@ -1,4 +1,4 @@
-// Copied from 6529-Collections/6529-provenance-app src/index.ts at commit f1349a4383b699dbcc6237e5faedb69796044acf.
+// Copied from 6529-Collections/6529-provenance-app src/index.ts at commit 1a749345783246e27b9795269459558f5f6ab036.
 // Do not edit here: change the package and run ops/scripts/sync-provenance-core.mjs.
 // Replaced by @6529-collections/provenance-core from npm once that is published.
 // SPDX-License-Identifier: Apache-2.0
@@ -20,7 +20,7 @@ export * from "./jcs";
 export * from "./labels";
 export * from "./locations";
 export * from "./pack";
-export * from "./payloadShape";
+export { payloadShapeProblem } from "./payloadShape";
 export * from "./publish";
 export * from "./senders";
 export * from "./reconcile";

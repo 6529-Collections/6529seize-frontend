@@ -1,4 +1,4 @@
-// Copied from 6529-Collections/6529-provenance-app src/linkedArt/index.ts at commit f1349a4383b699dbcc6237e5faedb69796044acf.
+// Copied from 6529-Collections/6529-provenance-app src/linkedArt/index.ts at commit 1a749345783246e27b9795269459558f5f6ab036.
 // Do not edit here: change the package and run ops/scripts/sync-provenance-core.mjs.
 // Replaced by @6529-collections/provenance-core from npm once that is published.
 // SPDX-License-Identifier: Apache-2.0
@@ -16,8 +16,8 @@
  * caller verifies each payload first.
  */
 import { lookupText } from "../lang";
-import { payloadShapeProblem } from "../payloadShape";
-import { profileSubjectId } from "../subjectId";
+import { mayBePublic, mayBeStated, payloadShapeProblem } from "../payloadShape";
+import { profileSubjectId, subjectDerives } from "../subjectId";
 import { pinMatchesDigest } from "../pin";
 import { edgeHoldsAt } from "../recordCatalog";
 import { edtfToTimeSpan, instantTimeSpan } from "./edtf";
@@ -42,6 +42,7 @@ export { AAT, DEFAULT_TERM_BASE, language, type LinkedArtLanguage, type LinkedAr
 export const LINKED_ART_CONTEXT = "https://linked.art/ns/v1/linked-art.json";
 /** The profile versions the export maps. V1.2 adds vocabulary terms, which it carries. */
 export const LINKED_ART_PROFILES: readonly string[] = ["PRV_PROFILE_V1.1", "PRV_PROFILE_V1.2"];
+const PROFILE_SET: ReadonlySet<string> = new Set(LINKED_ART_PROFILES);
 
 export type LinkedArtClass =
   | "HumanMadeObject"
@@ -187,6 +188,13 @@ class Exporter {
   private readonly entries = new Map<string, Entry>();
   /** Person and Group documents by each account their records list as a `caip10` identifier. */
   private readonly accounts = new Map<string, Entry[]>();
+  /**
+   * The CAIP-19 tokens and CAIP-10 accounts that entities whose payloads lack the profile's types
+   * name (`holdUnread`). Such a record maps to nothing, but a rule that links a token or an account
+   * to the one record that names it does not link one of these.
+   */
+  private readonly unreadTokens = new Set<string>();
+  private readonly unreadAccounts = new Set<string>();
   /** DigitalObject documents for the files that carry a text or show a work, by id. */
   private readonly files = new Map<string, LinkedArtNode>();
   private readonly skipped: LinkedArtSkip[] = [];
@@ -225,6 +233,7 @@ class Exporter {
       const why = this.unusable(v);
       if (why) {
         this.skip(v, why);
+        this.holdUnread(v);
         continue;
       }
       const family = v.payload.record_type;
@@ -264,6 +273,30 @@ class Exporter {
       return "a registry declaration describes the registry, not a collection";
     if (p.record_type === "PRV_ATTESTATION") return "signed attestations are not mapped";
     return undefined;
+  }
+
+  /**
+   * Holds the tokens and accounts of a latest version whose payload lacks the profile's types, when
+   * it may still be a public, active `PRV_ENTITY` of the subject it was published under. Its kind
+   * decides which: a work's tokens and an agent's or group's accounts, both when the kind is not
+   * text. Only `identifiers` entries whose scheme and value are text are read.
+   */
+  private holdUnread(v: ProfileVersion): void {
+    const p: unknown = v.payload;
+    if (!isObject(p) || payloadShapeProblem(p) === undefined) return;
+    if (p["record_type"] !== "PRV_ENTITY" || !subjectDerives(p["subject"], p["record_type"], v.subjectId))
+      return;
+    if (!mayBeStated(p) || !mayBePublic(p, PROFILE_SET)) return;
+    const kind = p["kind"];
+    const cls = typeof kind === "string" ? entityClass(kind, true) : undefined;
+    const work = typeof kind !== "string" || cls === "VisualItem";
+    const agent = typeof kind !== "string" || cls === "Person" || cls === "Group";
+    for (const id of asArray<unknown>((p["body"] as Record<string, unknown>)["identifiers"])) {
+      if (!isObject(id) || typeof id["value"] !== "string") continue;
+      if (id["scheme"] === "caip19" && work) this.unreadTokens.add(id["value"]);
+      if (id["scheme"] === "caip10" && agent && CAIP10.test(id["value"]))
+        this.unreadAccounts.add(accountKey(id["value"]));
+    }
   }
 
   private skip(v: ProfileVersion, reason: string): void {
@@ -341,12 +374,18 @@ class Exporter {
     // An account, such as the Safe a token went to, names the one person or group whose record
     // lists it as a `caip10` identifier.
     if (typeof ref === "string" && CAIP10.test(ref)) {
-      const holders = this.accounts.get(accountKey(ref)) ?? [];
-      if (holders.length === 1) return { entry: holders[0]! };
+      const account = accountKey(ref);
+      const holders = this.accounts.get(account) ?? [];
+      // An agent record the export cannot read that lists the account may be the one it names.
+      const unread = this.unreadAccounts.has(account);
+      if (holders.length === 1 && !unread) return { entry: holders[0]! };
       return {
-        why: holders.length
-          ? `is an account that ${holders.length} agent records list as a caip10 identifier`
-          : "is an account that no agent record in the export lists as a caip10 identifier",
+        why:
+          holders.length > 1
+            ? `is an account that ${holders.length} agent records list as a caip10 identifier`
+            : holders.length === 1
+              ? "is an account that an agent record whose payload lacks the profile's types also lists as a caip10 identifier"
+              : "is an account that no agent record in the export lists as a caip10 identifier",
       };
     }
     if (typeof ref !== "object" || ref === null) return { why: "is not a record in the export" };
@@ -795,7 +834,8 @@ class Exporter {
     }
     for (const [c, token] of carriers) {
       const w = works.get(token);
-      if (w?.length !== 1) continue;
+      // A work the export cannot read that names the token may be the one the object shows.
+      if (w?.length !== 1 || this.unreadTokens.has(token)) continue;
       push(c.doc, c.cls === "DigitalObject" ? "digitally_shows" : "shows", this.refTo(w[0]!));
     }
   }
