@@ -162,7 +162,7 @@ function applyEffectiveAppPrCiPlan(plan) {
       /^(?:components\/brain\/my-stream\/votes\/|__tests__\/components\/brain\/my-stream\/votes\/|helpers\/vote-haptics\.ts$)/u.test(
         file
       ) ||
-      /^(?:components\/competitions\/|hooks\/competitions\/|__tests__\/competitions\/|app\/waves\/\[wave\]\/decisions\/|components\/waves\/create-wave\/|components\/waves\/leaderboard\/|__tests__\/components\/waves\/leaderboard\/|generated\/models\/ApiCompetition)/u.test(
+      /^(?:components\/competitions\/|hooks\/competitions\/|__tests__\/competitions\/|app\/waves\/\[wave\]\/decisions\/|components\/waves\/create-wave\/|(?:__tests__\/)?components\/waves\/(?:leaderboard|winners)\/|generated\/models\/ApiCompetition)/u.test(
         file
       ) ||
       /^(?:hooks\/(?:useMemesQuickVote|useMemesWaveFooterStats|memesQuickVote\.)|components\/brain\/left-sidebar\/waves\/memes-quick-vote\/)/u.test(
