@@ -7505,8 +7505,9 @@ paths:
         - Consolidations
       summary: List wallet consolidation groups
       description: >-
-        Lists multi-wallet consolidation groups in descending order of boosted
-        TDH. Follow the returned next URL to read the next page.
+        Lists the current multi-wallet consolidation groups in descending order
+        of boosted TDH. Follow the returned next URL to read the next page. A
+        `block` query parameter sent by older clients is ignored.
       operationId: getConsolidations
       security: []
       parameters:
@@ -7526,14 +7527,6 @@ paths:
             default: 2000
             minimum: 1
             maximum: 2000
-        - name: block
-          in: query
-          required: false
-          description: Include only stored groups with a block at or below this number.
-          schema:
-            type: integer
-            format: int64
-            minimum: 0
       responses:
         "200":
           description: A page of wallet consolidation groups
@@ -7541,12 +7534,6 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiConsolidationsPage"
-        "400":
-          description: The block filter must be a single non-negative integer
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ApiErrorResponse"
   /consolidations/{wallet}:
     get:
       tags:
@@ -8379,7 +8366,8 @@ paths:
       summary: List delegations
       description: >-
         Returns indexed delegations ordered by stored block value descending.
-        Expired delegations are excluded by default.
+        Expired delegations are excluded by default. A `block` query parameter
+        sent by older clients is ignored.
       operationId: getDelegations
       parameters:
         - name: collection
@@ -8407,16 +8395,6 @@ paths:
           schema:
             type: boolean
             default: false
-        - name: block
-          in: query
-          description: >-
-            Inclusive upper bound on the stored block value of each returned
-            row. An Ethereum block bound excludes native 6529 chain delegations,
-            whose block values are 1000000000 plus their chain height.
-          schema:
-            type: integer
-            format: int64
-            minimum: 0
         - name: page
           in: query
           description: Page number. The server clamps it to the supported range.
