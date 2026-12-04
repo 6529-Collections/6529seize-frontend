@@ -29,13 +29,13 @@ export default async function Page({ params }: PageProps) {
     );
   }
 
-  const MDX = page.data.body;
+  const PageBody = page.data.body;
   return (
     <DocsPage toc={page.data.toc} full={page.data.full}>
       <DocsTitle>{page.data.title}</DocsTitle>
       <DocsDescription>{page.data.description}</DocsDescription>
       <DocsBody>
-        <MDX
+        <PageBody
           components={getMDXComponents({
             a: createRelativeLink(source, page),
           })}

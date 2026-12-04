@@ -16,9 +16,9 @@ import { docsDir, installDocsDependencies, repoRoot } from "./pnpm.mjs";
  *        6529 run api-docs:bundle (the same without the guide check, then
  *        copy the export into the app's `public/` for a deploy build)
  */
-const args = process.argv.slice(2).filter((arg) => arg !== "--");
-const skipCheck = args.includes("--skip-check");
-const intoPublic = args.includes("--into-public");
+const args = new Set(process.argv.slice(2));
+const skipCheck = args.has("--skip-check");
+const intoPublic = args.has("--into-public");
 
 const outDir = path.join(docsDir, "out");
 /** Where the app serves the export: `public/api/docs` for `/api/docs`. */

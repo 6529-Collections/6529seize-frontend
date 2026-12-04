@@ -10,7 +10,7 @@ function OpenLiveJson({ href }: Readonly<{ href: string }>) {
       rel="noopener noreferrer"
       className="not-prose border-fd-border bg-fd-card text-fd-foreground hover:bg-fd-accent focus-visible:outline-fd-ring inline-flex items-center gap-2 rounded-lg border px-3.5 py-2 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2"
     >
-      Open live JSON
+      <span>Open live JSON</span>
       <span aria-hidden="true">↗</span>
       <span className="sr-only">(opens in a new tab)</span>
     </a>

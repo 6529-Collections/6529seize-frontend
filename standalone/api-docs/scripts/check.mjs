@@ -68,7 +68,7 @@ const rel = (file) => path.relative(repoRoot, file);
 
 const args = process.argv.slice(2).filter((arg) => arg !== "--");
 const skipChanges = args.includes("--no-changes");
-const sinceIndex = args.findIndex((arg) => arg === "--since");
+const sinceIndex = args.indexOf("--since");
 const sinceArg =
   sinceIndex >= 0
     ? args[sinceIndex + 1]
@@ -134,7 +134,7 @@ function stableStringify(value) {
   if (Array.isArray(value)) return `[${value.map(stableStringify).join(",")}]`;
   if (value && typeof value === "object") {
     return `{${Object.keys(value)
-      .sort()
+      .sort((a, b) => a.localeCompare(b))
       .map((key) => `${JSON.stringify(key)}:${stableStringify(value[key])}`)
       .join(",")}}`;
   }
@@ -147,7 +147,8 @@ function stableStringify(value) {
  * internal `x-6529-router` block is left out, as it is on the page.
  */
 function fingerprint(index, entry) {
-  const { "x-6529-router": _internal, ...operation } = entry.operation;
+  const operation = { ...entry.operation };
+  delete operation["x-6529-router"];
   const shared = Object.fromEntries(
     Object.entries(entry.pathItem).filter(
       ([key]) => !HTTP_METHODS.includes(key)
@@ -224,9 +225,23 @@ function guideUrl(file) {
   return `/${slug}`;
 }
 
+// A link's page: without its fragment or query, and without a trailing slash.
+function linkPage(target) {
+  const cut = target.search(/[#?]/);
+  const page = cut === -1 ? target : target.slice(0, cut);
+  return page.length > 1 && page.endsWith("/") ? page.slice(0, -1) : page;
+}
+
+// Prose and comments can end a URL with punctuation that is not part of it.
+function trimTrailingPunctuation(url) {
+  let end = url.length;
+  while (end > 0 && ".,;:".includes(url[end - 1])) end -= 1;
+  return url.slice(0, end);
+}
+
 function urlsIn(text) {
   return [...text.matchAll(API_URL)].map((match) =>
-    (match[1] ?? "/").replace(/[.,;:]+$/, "")
+    trimTrailingPunctuation(match[1] ?? "/")
   );
 }
 
@@ -317,7 +332,7 @@ function callsInCommand(command, starts) {
   );
   return [...command.matchAll(API_URL)].map((match) => {
     const line = starts.findLast(({ offset }) => offset <= match.index).line;
-    const url = (match[1] ?? "/").replace(/[.,;:]+$/, "");
+    const url = trimTrailingPunctuation(match[1] ?? "/");
     const curlStart = curlOffsets.findLast((offset) => offset < match.index);
     if (curlStart === undefined) return { line, method: "GET", url };
     const curlEnd =
@@ -349,7 +364,7 @@ function callsInScript(file, { text, starts }) {
   const calls = [];
   for (const match of text.matchAll(API_URL)) {
     const line = starts.findLast(({ offset }) => offset <= match.index).line;
-    const url = (match[1] ?? "/").replace(/[.,;:]+$/, "");
+    const url = trimTrailingPunctuation(match[1] ?? "/");
     const opening = text.slice(0, match.index).match(/\bfetch\(\s*[`"']$/);
     if (!opening) {
       fail(
@@ -488,7 +503,7 @@ for (const file of guideFiles) {
     if (entry) useOf(entry).guides.add(rel(file));
   }
   for (const link of links) {
-    const target = link.target.replace(/[#?].*$/, "").replace(/(.)\/$/, "$1");
+    const target = linkPage(link.target);
     if (guidePages.has(target)) continue;
     const operationId = referencePages.get(target);
     if (operationId === undefined) {
@@ -512,7 +527,7 @@ for (const dir of RELATED_GUIDE_DIRS) {
     ".md",
   ])) {
     for (const match of readFileSync(file, "utf8").matchAll(RELATED_CALL)) {
-      const routePath = matchRoute(current, match[2].replace(/[.,;:]+$/, ""));
+      const routePath = matchRoute(current, trimTrailingPunctuation(match[2]));
       if (!routePath) continue;
       const methods = match[1] ? [match[1].toLowerCase()] : HTTP_METHODS;
       for (const method of methods) {
@@ -530,8 +545,9 @@ console.log(
   `  ${referencePages.size} reference pages, ${callCount} API calls and ${linkCount} links in ${guideFiles.length} guides`
 );
 
+// NOSONAR S4036: a developer-run local check; git comes from the developer's own PATH, as in a shell.
 function git(gitArgs) {
-  return execFileSync("git", gitArgs, {
+  return execFileSync("git", gitArgs, { // NOSONAR S4036
     cwd: repoRoot,
     encoding: "utf8",
     maxBuffer: 64 * 1024 * 1024,
@@ -572,7 +588,7 @@ function reportChanges() {
         console.log(
           `    ${page} regenerates from the contract on the next api-docs:build`
         );
-      for (const guide of [...guides].sort())
+      for (const guide of [...guides].sort((a, b) => a.localeCompare(b)))
         console.log(`    review the text of ${guide}`);
     }
     console.log(

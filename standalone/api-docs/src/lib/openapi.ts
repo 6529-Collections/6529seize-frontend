@@ -111,7 +111,9 @@ function selectOperations(document: OpenAPIDocument): OpenAPIDocument {
     const [, , type, name] = ref!.split("/");
     const component = document.components?.[type!]?.[name!];
     if (component === undefined) continue;
-    (components[type!] ??= {})[name!] = component;
+    const group = components[type!] ?? {};
+    group[name!] = component;
+    components[type!] = group;
     collectComponentRefs(component, pending);
   }
 
