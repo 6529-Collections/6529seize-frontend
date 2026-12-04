@@ -32,7 +32,11 @@ interface ParticipationDropVoteDetailsTriggerProps {
   readonly drop: ApiDrop;
   readonly density?: VoteDetailsTriggerDensity | undefined;
   readonly visualVariant?: "default" | "memes" | undefined;
+  readonly emphasizeLabel?: boolean | undefined;
 }
+
+const EMPHASIZED_LABEL_CLASSES =
+  "tw-text-iron-300/80 desktop-hover:group-hover/vote-details:tw-text-iron-300 group-focus-visible/vote-details:tw-text-iron-300 group-active/vote-details:tw-text-iron-300 group-aria-expanded/vote-details:tw-text-iron-300";
 
 const VIEWPORT_PADDING_PX = 16;
 const POPOVER_GAP_PX = 8;
@@ -126,6 +130,7 @@ export default function ParticipationDropVoteDetailsTrigger({
   drop,
   density = "default",
   visualVariant = "default",
+  emphasizeLabel = false,
 }: ParticipationDropVoteDetailsTriggerProps) {
   const locale = useBrowserLocale();
   const isMobileScreen = useIsMobileScreen();
@@ -411,10 +416,10 @@ export default function ParticipationDropVoteDetailsTrigger({
           count: formattedVoterCount,
         })}
         onClick={toggleDetails}
-        className={triggerClassName}
+        className={`${triggerClassName}${emphasizeLabel ? "tw-group/vote-details" : ""}`}
       >
         <span
-          className={`${triggerTextClassName} ${labelTextColorClassName} ${
+          className={`${triggerTextClassName} ${emphasizeLabel ? EMPHASIZED_LABEL_CLASSES : labelTextColorClassName} ${
             density === "podium" ? podiumTextClassName : ""
           }`}
         >

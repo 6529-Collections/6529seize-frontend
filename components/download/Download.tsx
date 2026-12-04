@@ -10,13 +10,15 @@ import {
 import { type MouseEvent, useEffect, useReducer, useRef } from "react";
 import { ArrowDownTrayIcon } from "@heroicons/react/24/outline";
 
+type DownloadVariant = "default" | "text" | "submission";
+
 interface Props {
   href: string;
   name: string;
   extension: string;
   showProgress?: boolean | undefined;
   className?: string | undefined;
-  variant?: "default" | "text" | undefined;
+  variant?: DownloadVariant | undefined;
   alwaysShowText?: boolean | undefined;
   labels?: Partial<DownloadLabels> | undefined;
 }
@@ -86,7 +88,7 @@ type DownloadContentProps = {
   readonly onDismissComplete: () => void;
   readonly onStartDownload: () => void;
   readonly showProgress: boolean;
-  readonly variant: "default" | "text";
+  readonly variant: DownloadVariant;
 };
 
 function DownloadContent({
@@ -132,11 +134,15 @@ function DownloadContent({
   }
 
   if (!isInProgress || !showProgress) {
-    if (variant === "text") {
+    if (variant !== "default") {
       return (
         <button
           onClick={handleDownloadClick}
-          className="tw-flex tw-min-h-6 tw-cursor-pointer tw-items-center tw-gap-1.5 tw-border-0 tw-bg-transparent tw-text-xs tw-font-medium tw-text-iron-500 tw-transition-colors tw-duration-300 desktop-hover:hover:tw-text-iron-100"
+          className={`tw-flex tw-min-h-6 tw-cursor-pointer tw-items-center tw-gap-1.5 tw-border-0 tw-bg-transparent tw-text-xs tw-font-medium tw-transition-colors tw-duration-300 desktop-hover:hover:tw-text-iron-100 ${
+            variant === "submission"
+              ? "tw-text-iron-300/80 focus-visible:tw-text-iron-300 active:tw-text-iron-300"
+              : "tw-text-iron-500"
+          }`}
           aria-label={labels.downloadFile}
           type="button"
         >

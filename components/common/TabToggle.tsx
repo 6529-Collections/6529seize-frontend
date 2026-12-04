@@ -1,6 +1,7 @@
 import React from "react";
 import { TabCountBadge } from "./TabCountBadge";
 import UnderlineTab from "./UnderlineTab";
+import type { UnderlineTabInactiveTone } from "./underlineTabStyles";
 
 interface TabOption {
   readonly key: string;
@@ -20,6 +21,7 @@ interface TabToggleProps {
   readonly onSelect: (key: string) => void;
   readonly fullWidth?: boolean | undefined; // New prop to control width
   readonly transition?: boolean | undefined;
+  readonly inactiveTone?: UnderlineTabInactiveTone | undefined;
 }
 
 export const TabToggle: React.FC<TabToggleProps> = ({
@@ -28,6 +30,7 @@ export const TabToggle: React.FC<TabToggleProps> = ({
   onSelect,
   fullWidth = false, // Default to false for backwards compatibility
   transition = false,
+  inactiveTone,
 }) => {
   const hasActions = options.some(
     (option) => option.action !== undefined && option.action !== null
@@ -47,6 +50,7 @@ export const TabToggle: React.FC<TabToggleProps> = ({
       active={activeKey === option.key}
       size="sm"
       transition={transition}
+      inactiveTone={inactiveTone}
       className={`tw-py-3 ${
         fullWidth ? "tw-flex tw-flex-1 tw-justify-center tw-text-center" : ""
       }`}

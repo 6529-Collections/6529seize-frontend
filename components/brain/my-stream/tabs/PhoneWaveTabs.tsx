@@ -186,7 +186,7 @@ export default function PhoneWaveTabs({
                   aria-current={!tab.panelId && selected ? "true" : undefined}
                   data-wave-tab-value={tab.key.toLowerCase()}
                   data-curation-id={tab.curationId}
-                  className={`${TAB_LAYOUT} ${getUnderlineTabClasses({ active: selected, externalIndicator: true })}`}
+                  className={`${TAB_LAYOUT} ${getUnderlineTabClasses({ active: selected, externalIndicator: true, inactiveTone: "emphasized" })}`}
                   onClick={tab.onSelect}
                   onPointerEnter={tab.onIntent}
                   onFocus={tab.onIntent}
@@ -224,7 +224,7 @@ export default function PhoneWaveTabs({
               aria-current={activeSecondary ? "true" : undefined}
               aria-controls={overflowControls}
               data-wave-phone-more=""
-              className={`${TAB_LAYOUT} ${getUnderlineTabClasses({ active: Boolean(activeSecondary), externalIndicator: true })}`}
+              className={`${TAB_LAYOUT} ${getUnderlineTabClasses({ active: Boolean(activeSecondary), externalIndicator: true, inactiveTone: "emphasized" })}`}
               onClick={() => setIsOpen(true)}
             >
               <span className={TAB_LABEL} data-wave-tab-label="">
