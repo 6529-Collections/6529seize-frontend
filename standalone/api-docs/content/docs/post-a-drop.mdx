@@ -103,6 +103,7 @@ PART=$(jq -n --arg upload_id "$UPLOAD_ID" --arg key "$KEY" \
 ETAG=$(curl -fsS -X PUT "$(jq -r .upload_url <<<"$PART")" \
   -H "content-type: $CONTENT_TYPE" --data-binary @"$FILE" -o /dev/null -D - \
   | awk 'tolower($1) == "etag:" { gsub(/[\r"]/, "", $2); print $2 }')
+[ -n "$ETAG" ] || echo "The upload response had no ETag" >&2
 ```
 
 The upload URL is signed for this one part, so the `PUT` needs no
@@ -125,9 +126,9 @@ jq '{media_url, mime_type, media_upload_id, media_status}' <<<"$MEDIA"
 - `media_url` is where the media is published.
 - `mime_type` is its published type. It can differ from the type you uploaded:
   AVIF images are converted to WebP. Post the media with this type.
-- `media_status` is `processing` while the API prepares the file, `ready`
-  when it is done, and `failed` if it could not use the file; `media_error`
-  then says why.
+- `media_status` is `uploading` or `processing` while the API prepares the
+  file, `ready` when it is done, and `failed` if it could not use the file;
+  `media_error` then says why.
 
 The app waits for an image to be `ready` before it posts it. Check the status
 with the upload's ID every few seconds until it changes:
@@ -261,14 +262,15 @@ async function uploadMedia(filePath) {
   );
 }
 
+const isPending = (status) => status === "uploading" || status === "processing";
+
 // Checks the upload's status every 2 seconds, for up to a minute.
 async function waitUntilReady(media) {
-  for (let attempt = 0; attempt < 30 && media.media_upload_id; attempt++) {
-    if (
-      media.media_status !== "uploading" &&
-      media.media_status !== "processing"
-    )
-      break;
+  for (
+    let attempt = 0;
+    attempt < 30 && media.media_upload_id && isPending(media.media_status);
+    attempt++
+  ) {
     await sleep(2000);
     media = await readJson(
       await fetch(
@@ -282,6 +284,9 @@ async function waitUntilReady(media) {
   }
   if (media.media_status === "failed") {
     throw new Error(media.media_error ?? "The API could not process the file");
+  }
+  if (isPending(media.media_status)) {
+    throw new Error(`The file is still ${media.media_status} after a minute`);
   }
   return media;
 }
