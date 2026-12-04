@@ -33,6 +33,17 @@ announces a move the wave may not make. The waves list and the create-wave
 flow, which have no single wave, keep the notice, and creating a wave stays
 paused from the freeze.
 
+A drop's own page (opened from a wave, notifications or an identity page)
+takes its wave's part from the wave object, else from the drop's decision,
+whose `stays_on_site` is its wave's. When neither says, from the freeze, the
+page reads the wave before a vote or a withdrawal goes anywhere. While the
+wave is being read, a vote or withdrawal is refused before anything is
+signed: This site is still checking whether this wave moved to the 6529
+Network, so nothing was sent. Try again in a moment. If the wave can't be
+read, or doesn't say: This site couldn't check whether this wave moved to the
+6529 Network, so nothing was sent. Reload the page and try again. Such a
+write never goes to 6529.io on a guess.
+
 The browser's request guard follows the same rule: it refuses a write only
 for a wave a page has read as moving, and a new wave.
 
@@ -156,7 +167,8 @@ once 6529.io's index lists them:
   entry 6529.io doesn't offer can't be made from this site until its API
   catches up.
 - An author's delete of their own entry withdraws it (`SUBMISSION_WITHDRAW`),
-  from the drop menu and the mobile menu alike.
+  from the drop menu, the mobile menu and the entry's own page alike. On the
+  entry's page the button says `Withdraw Entry`.
 - A wallet with no identity on the 6529 Network gets a message saying so, and
   nothing is sent. Once the identity page takes changes, the message links to
   it.
@@ -190,7 +202,9 @@ a wave that moved:
   from the 6529 Network's relays yet.
 - A change 6529.io's API refuses because its wave moved (code
   WAVES_ON_CHAIN) shows: This wave moved to the 6529 Network, so this change
-  can't be made on this site. Other errors that name the 6529 Network show
+  can't be made on this site. A failed vote, ballot, entry or delete shows it
+  under its title with no "Please try again.", since trying again can't
+  help. Other errors that name the 6529 Network show
   as written, never as a connection problem.
 
 ## Changing the Dates

@@ -250,6 +250,33 @@ describe("DropsListItemDeleteDropModal", () => {
     expect(screen.getByRole("button", { name: "Delete" })).toBeEnabled();
   });
 
+  it("says 6529.io's refusal because the wave moved once, with no try again", async () => {
+    const error = new Error(
+      "This wave moved to the 6529 Network, so this change is made there now, not through this route."
+    );
+    useMutationMock.mockImplementationOnce((opts) => ({
+      mutateAsync: async () => {
+        opts.onError?.(error);
+        opts.onSettled?.();
+        throw error;
+      },
+    }));
+    const user = userEvent.setup();
+    renderModal();
+
+    await user.click(screen.getByRole("button", { name: "Delete" }));
+
+    await waitFor(() =>
+      expect(auth.setToast).toHaveBeenCalledWith({
+        type: "error",
+        title: "Couldn't delete this drop.",
+        description:
+          "This wave moved to the 6529 Network, so this change can't be made on this site.",
+        details: undefined,
+      })
+    );
+  });
+
   describe("on the 6529 Network", () => {
     const { deleteDrop } = jest.requireMock(
       "@/services/api/signed-drop-writes"

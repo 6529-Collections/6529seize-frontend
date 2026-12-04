@@ -3,6 +3,7 @@ import type { ReactElement, ReactNode } from "react";
 import WavesMoveNotice from "@/components/waves-move/WavesMoveNotice";
 import {
   useWavesMoveScope,
+  useWavesMoveWriteCheck,
   WavesMoveScope,
 } from "@/components/waves-move/WavesMoveScope";
 import {
@@ -153,5 +154,58 @@ describe("which waves move", () => {
     expect(isKnownMovingWave("w3")).toBe(false);
     expect(waveOfKnownDrop("d1")).toBe("w1");
     expect(waveOfKnownDrop("d2")).toBe("w2");
+  });
+});
+
+describe("where a part of the page's writes go", () => {
+  afterEach(() => forgetWaveMoves());
+
+  const checking = ({ children }: { children: ReactNode }) => (
+    <WavesMoveScope wave={unsaid} waveId="w3" writeCheck="checking">
+      {children}
+    </WavesMoveScope>
+  );
+
+  it("is known outside any wave and in any scope that doesn't read its wave", () => {
+    expect(renderHook(() => useWavesMoveWriteCheck()).result.current).toBe(
+      "known"
+    );
+    expect(
+      renderHook(() => useWavesMoveWriteCheck(), { wrapper: inScope(unsaid) })
+        .result.current
+    ).toBe("known");
+  });
+
+  it("waits while a scope reads its wave, and inside it where nothing says", () => {
+    expect(
+      renderHook(() => useWavesMoveWriteCheck(), { wrapper: checking }).result
+        .current
+    ).toBe("checking");
+    // Display keeps its rule while the wave is read.
+    expect(
+      renderHook(() => useWavesMoveScope(), { wrapper: checking }).result
+        .current
+    ).toBe("stays");
+    expect(
+      renderHook(() => useWavesMoveWriteCheck(), {
+        wrapper: ({ children }: { children: ReactNode }) =>
+          checking({
+            children: (
+              <WavesMoveScope wave={{ id: "w3" }} waveId="w3">
+                {children}
+              </WavesMoveScope>
+            ),
+          }),
+      }).result.current
+    ).toBe("checking");
+  });
+
+  it("is known again where a wave says, inside a scope that is still reading", () => {
+    expect(
+      renderHook(() => useWavesMoveWriteCheck(), {
+        wrapper: ({ children }: { children: ReactNode }) =>
+          checking({ children: inScope(moving)({ children }) }),
+      }).result.current
+    ).toBe("known");
   });
 });
