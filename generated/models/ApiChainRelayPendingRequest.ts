@@ -34,7 +34,7 @@ export class ApiChainRelayPendingRequest {
     */
     'expires_at': number;
     /**
-    * The draft\'s two signers with keyType mapped to key_type
+    * The draft\'s two signers in either order, exactly one for role 0 and one for role 4, with keyType mapped to key_type.
     */
     'required': Array<ApiChainRelayJoinSigner>;
     /**

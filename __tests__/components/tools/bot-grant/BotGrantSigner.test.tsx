@@ -581,6 +581,39 @@ describe("the bot grant page", () => {
     expect(signAppGrant).not.toHaveBeenCalled();
   });
 
+  it("ends an open signing prompt at expiry and discards a late wallet signature", async () => {
+    const expiresAt = 1811721600 * 1000;
+    jest.useFakeTimers({ now: expiresAt - 1000 });
+    try {
+      connect(TEST_WALLET);
+      let finish: (result: { signature: string }) => void = () => {};
+      signAppGrant.mockReturnValue(
+        new Promise((resolve) => {
+          finish = resolve;
+        })
+      );
+      const signature = await signAs(
+        TEST_ACCOUNT,
+        botGrantTypedData("help6529", GRANTS)
+      );
+      open();
+      await clickSign();
+      expect(signAppGrant).toHaveBeenCalledTimes(1);
+
+      act(() => jest.advanceTimersByTime(1000));
+      expect(
+        screen.getByRole("heading", { name: "This approval has ended" })
+      ).toBeVisible();
+      await act(async () => finish({ signature }));
+      expect(screen.queryByText(signature)).toBeNull();
+      expect(
+        screen.queryByRole("button", { name: "Copy signature" })
+      ).toBeNull();
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
   it("names the wallet that signs and offers another", () => {
     connect(DEPLOYER_WALLET);
     open();

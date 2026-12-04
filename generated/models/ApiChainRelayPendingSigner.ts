@@ -24,7 +24,7 @@ export class ApiChainRelayPendingSigner {
     /**
     * Always null. The relay keeps the signature private.
     */
-    'sig': string | null;
+    'sig': ApiChainRelayPendingSignerSigEnum | null;
 
     static readonly discriminator: string | undefined = undefined;
 
@@ -58,7 +58,7 @@ export class ApiChainRelayPendingSigner {
         {
             "name": "sig",
             "baseName": "sig",
-            "type": "string",
+            "type": "ApiChainRelayPendingSignerSigEnum",
             "format": ""
         }    ];
 
@@ -76,5 +76,7 @@ export enum ApiChainRelayPendingSignerRoleEnum {
 }
 export enum ApiChainRelayPendingSignerKeyTypeEnum {
     NUMBER_1 = 1
+}
+export enum ApiChainRelayPendingSignerSigEnum {
 }
 

@@ -14,7 +14,13 @@
 import { HttpFile } from '../http/http';
 
 export class ApiChainRelaySubmitResult {
+    /**
+    * The draft digest from tx_id. Use it to poll the gateway\'s GET /v1/tx/{tx_id} endpoint.
+    */
     'tx_id': string;
+    /**
+    * Accepted for processing. This does not imply finality.
+    */
     'accepted': boolean;
     /**
     * Earliest eligible time in Unix milliseconds when reported by the gateway

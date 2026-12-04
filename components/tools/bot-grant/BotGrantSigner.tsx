@@ -11,6 +11,7 @@ import {
   useEffect,
   useRef,
   useState,
+  useSyncExternalStore,
   type ReactNode,
 } from "react";
 import { flushSync } from "react-dom";
@@ -59,6 +60,7 @@ const TIME_FORMAT: Intl.DateTimeFormatOptions = {
   hourCycle: "h23",
 };
 const COPY_RESET_MS = 2000;
+const MAX_TIMEOUT_MS = 2_147_483_647;
 
 type Signing =
   | {
@@ -248,6 +250,7 @@ function SignedResult({
   }, [copy]);
 
   const copySignature = async () => {
+    if (hasBotGrantEnded(grant, Date.now())) return;
     try {
       await navigator.clipboard.writeText(signature);
       setCopy("copied");
@@ -441,6 +444,37 @@ function PostingKey({
   );
 }
 
+const unexpiredOnServer = () => false;
+
+function useBotGrantEnded(grant: PinnedBotGrant): boolean {
+  const expiresAt = grant.expiresAtSeconds * 1000;
+  const getSnapshot = useCallback(() => Date.now() >= expiresAt, [expiresAt]);
+  const subscribe = useCallback(
+    (onChange: () => void) => {
+      let timer: ReturnType<typeof setTimeout>;
+      const check = () => {
+        const remaining = expiresAt - Date.now();
+        if (remaining <= 0) {
+          onChange();
+        } else {
+          timer = globalThis.setTimeout(
+            check,
+            Math.min(remaining, MAX_TIMEOUT_MS)
+          );
+        }
+      };
+      check();
+      globalThis.addEventListener("focus", onChange);
+      return () => {
+        globalThis.clearTimeout(timer);
+        globalThis.removeEventListener("focus", onChange);
+      };
+    },
+    [expiresAt]
+  );
+  return useSyncExternalStore(subscribe, getSnapshot, unexpiredOnServer);
+}
+
 /** The connected bot's grant: what it allows, the Sign button, the result. */
 function BotGrantCard({
   locale,
@@ -458,9 +492,7 @@ function BotGrantCard({
   // One card per bot wallet (keyed where it is rendered), so a late result
   // from one bot's request never reaches another bot's card.
   const [signing, setSigning] = useState<Signing>(IDLE);
-  // The card renders only once a wallet is connected, in the browser, so the
-  // clock is read once there (the card is keyed by wallet).
-  const [ended] = useState(() => hasBotGrantEnded(grant, Date.now()));
+  const ended = useBotGrantEnded(grant);
   const signButton = useRef<HTMLButtonElement>(null);
 
   // The Sign button is disabled while the wallet is open, which can drop
@@ -474,11 +506,12 @@ function BotGrantCard({
   }, []);
 
   const sign = useCallback(async () => {
-    if (!typedData) {
+    if (!typedData || hasBotGrantEnded(grant, Date.now())) {
       return;
     }
     setSigning({ status: "wallet" });
     const result = await signAppGrant(typedData);
+    if (hasBotGrantEnded(grant, Date.now())) return;
     if ("userRejected" in result) {
       settle({ status: "rejected" });
       return;
@@ -497,14 +530,15 @@ function BotGrantCard({
       typedData.message,
       result.signature
     );
+    if (hasBotGrantEnded(grant, Date.now())) return;
     settle(
       signer === grant.wallet.toLowerCase()
         ? { status: "signed", signature: result.signature }
         : { status: "mismatch" }
     );
-  }, [grant.wallet, settle, signAppGrant, typedData]);
+  }, [grant, settle, signAppGrant, typedData]);
 
-  if (typedData && ended && signing.status !== "signed") {
+  if (typedData && ended) {
     return <GrantEnded locale={locale} grant={grant} />;
   }
 
