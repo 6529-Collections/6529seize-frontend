@@ -15,7 +15,6 @@ import { ApiChainRelayJoinSignature } from '../models/ApiChainRelayJoinSignature
 import { ApiChainRelayJoinSigner } from '../models/ApiChainRelayJoinSigner';
 import { ApiChainRelayJoinTypedData } from '../models/ApiChainRelayJoinTypedData';
 import { ApiChainRelayPendingRequestOpType } from '../models/ApiChainRelayPendingRequestOpType';
-import { HttpFile } from '../http/http';
 
 export class ApiChainRelayPendingRequest {
     'tx_id': string;

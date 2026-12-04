@@ -15,6 +15,12 @@ const backupDir = path.join(
   repoRoot,
   `.generated-backup-${process.pid}-${Date.now()}`
 );
+const chainRelayContractModels = new Set([
+  "ApiChainRelayPendingRequest.ts",
+  "ApiChainRelayPendingRequestOpType.ts",
+  "ApiChainRelayPendingSigner.ts",
+  "ApiChainRelaySubmitResult.ts",
+]);
 
 function removePath(targetPath) {
   fs.rmSync(targetPath, { recursive: true, force: true });
@@ -58,38 +64,54 @@ function assertDirectory(targetPath, description) {
   }
 }
 
-function removeUnusedConstraintImports(fileName, source) {
-  const service = ts.createLanguageService({
-    getCompilationSettings: () => ({ noLib: true, noResolve: true }),
-    getScriptFileNames: () => [fileName],
-    getScriptVersion: () => "0",
-    getScriptSnapshot: (name) =>
-      name === fileName ? ts.ScriptSnapshot.fromString(source) : undefined,
-    getCurrentDirectory: () => repoRoot,
-    getDefaultLibFileName: () => "",
-    fileExists: ts.sys.fileExists,
-    readFile: ts.sys.readFile,
-  });
-  try {
-    const edits = service.organizeImports(
-      { type: "file", fileName, mode: ts.OrganizeImportsMode.RemoveUnused },
-      {},
-      {}
-    );
-    const changes = edits.flatMap(({ textChanges }) => textChanges);
-    let updated = source;
-    for (const { span, newText } of changes.toSorted(
-      (a, b) => b.span.start - a.span.start
-    )) {
-      updated =
-        updated.slice(0, span.start) +
-        newText +
-        updated.slice(span.start + span.length);
-    }
-    return updated;
-  } finally {
-    service.dispose();
+function referencedIdentifiers(file) {
+  const referenced = new Set();
+  function visit(node) {
+    if (ts.isImportDeclaration(node)) return;
+    if (ts.isIdentifier(node)) referenced.add(node.text);
+    ts.forEachChild(node, visit);
   }
+  visit(file);
+  return referenced;
+}
+
+function removeUnusedGeneratedImports(fileName, source) {
+  const file = ts.createSourceFile(fileName, source, ts.ScriptTarget.Latest);
+  const referenced = referencedIdentifiers(file);
+  const serializer = path.basename(fileName) === "ObjectSerializer.ts";
+  let updated = source;
+
+  for (const statement of file.statements.toReversed()) {
+    if (!ts.isImportDeclaration(statement)) continue;
+    const { importClause, moduleSpecifier } = statement;
+    if (
+      serializer &&
+      (!ts.isStringLiteral(moduleSpecifier) ||
+        !moduleSpecifier.text.startsWith("../models/ApiChainRelay"))
+    )
+      continue;
+
+    const bindings = importClause?.namedBindings;
+    if (importClause?.name || !bindings || !ts.isNamedImports(bindings))
+      continue;
+    const used = bindings.elements.filter(({ name }) =>
+      referenced.has(name.text)
+    );
+    if (used.length === bindings.elements.length) continue;
+
+    if (used.length === 0) {
+      const end =
+        source[statement.end] === "\n" ? statement.end + 1 : statement.end;
+      updated = updated.slice(0, statement.getStart(file)) + updated.slice(end);
+    } else {
+      const names = used.map((binding) => binding.getText(file)).join(", ");
+      updated =
+        updated.slice(0, bindings.getStart(file)) +
+        `{ ${names} }` +
+        updated.slice(bindings.end);
+    }
+  }
+  return updated;
 }
 
 function normalizeGeneratedTypes(rootDir) {
@@ -107,14 +129,15 @@ function normalizeGeneratedTypes(rootDir) {
 
     const original = fs.readFileSync(entryPath, "utf8");
     let normalized = original.replace(/\r\n?/g, "\n");
-    // The generator imports unused alternatives in the Chain Relay `not`
-    // models. Clean these artifacts without rewriting the other generated DTOs.
+    // Keep the cleanup scoped to the Chain Relay models and their serializer imports.
     if (
+      entry.name === "ObjectSerializer.ts" ||
+      chainRelayContractModels.has(entry.name) ||
       /^ApiChainRelay(?:PendingOperation|PendingRequestRequired|SubmitSignature)Not\w*\.ts$/u.test(
         entry.name
       )
     ) {
-      normalized = removeUnusedConstraintImports(entryPath, normalized);
+      normalized = removeUnusedGeneratedImports(entryPath, normalized);
     }
     const content = normalized.startsWith("// @ts-nocheck\n")
       ? normalized

@@ -11,7 +11,6 @@
  * Do not edit the class manually.
  */
 
-import { HttpFile } from '../http/http';
 
 /**
 * IDENTITY_JOIN by name (case-insensitive), or its operation code 271 (also accepted as the string \"271\").
