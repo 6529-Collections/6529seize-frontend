@@ -53910,6 +53910,7 @@ components:
         - description_drop
         - total_drops_count
         - is_private
+        - stays_on_site
       properties:
         id:
           type: string
@@ -53946,6 +53947,11 @@ components:
           format: int64
         is_private:
           type: boolean
+        stays_on_site:
+          type: boolean
+          description: >-
+            True when the wave stays on 6529.io, as on ApiWave; false when it
+            moves to the 6529 chain.
         contributors:
           type: array
           items:
