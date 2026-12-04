@@ -11,10 +11,9 @@
  * Do not edit the class manually.
  */
 
-import { HttpFile } from '../http/http';
 
 /**
-* IDENTITY_JOIN by name (case-insensitive) or by its operation code
+* IDENTITY_JOIN by name (case-insensitive), or its operation code 271 (also accepted as the string \"271\").
 */
 /**
  * @type ApiChainRelayPendingRequestOpType
@@ -25,7 +24,7 @@ export type ApiChainRelayPendingRequestOpType = number | string;
 
 /**
 * @type ApiChainRelayPendingRequestOpTypeClass
-    * IDENTITY_JOIN by name (case-insensitive) or by its operation code
+    * IDENTITY_JOIN by name (case-insensitive), or its operation code 271 (also accepted as the string \"271\").
 * @export
 */
 export class ApiChainRelayPendingRequestOpTypeClass {
