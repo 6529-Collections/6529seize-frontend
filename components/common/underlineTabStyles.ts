@@ -1,6 +1,7 @@
 import clsx from "clsx";
 
 export type UnderlineTabSize = "default" | "sm";
+export type UnderlineTabInactiveTone = "default" | "emphasized";
 
 const SIZE_CLASSES: Record<UnderlineTabSize, string> = {
   default: "tw-text-base",
@@ -24,10 +25,19 @@ export function getPreferencesUnderlineTabClasses(active: boolean) {
   );
 }
 
-export function getUnderlineTabTextClasses(active: boolean) {
-  return active
-    ? "tw-text-iron-100"
-    : "tw-text-iron-400 desktop-hover:hover:tw-text-iron-50";
+export function getUnderlineTabTextClasses(
+  active: boolean,
+  inactiveTone: UnderlineTabInactiveTone = "default"
+) {
+  if (active) {
+    return "tw-text-iron-100";
+  }
+  return clsx(
+    "desktop-hover:hover:tw-text-iron-50",
+    inactiveTone === "emphasized"
+      ? "tw-text-iron-300/80 focus-visible:tw-text-iron-300 active:tw-text-iron-300"
+      : "tw-text-iron-400"
+  );
 }
 
 // Layout stays with the caller so existing target sizes and responsive navigation
@@ -36,15 +46,17 @@ export function getUnderlineTabClasses({
   active,
   size,
   externalIndicator = false,
+  inactiveTone,
 }: {
   readonly active: boolean;
   readonly size?: UnderlineTabSize | undefined;
   readonly externalIndicator?: boolean | undefined;
+  readonly inactiveTone?: UnderlineTabInactiveTone | undefined;
 }) {
   return clsx(
     "tw-relative tw-whitespace-nowrap tw-rounded-none tw-border-x-0 tw-border-b-2 tw-border-t-0 tw-border-solid tw-bg-transparent tw-font-medium tw-no-underline tw-transition-colors tw-duration-300 tw-ease-out focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-offset-[-2px] focus-visible:tw-outline-primary-400 disabled:tw-cursor-not-allowed disabled:tw-opacity-50 motion-reduce:tw-transition-none",
     size && SIZE_CLASSES[size],
-    getUnderlineTabTextClasses(active),
+    getUnderlineTabTextClasses(active, inactiveTone),
     active && !externalIndicator
       ? "tw-border-primary-400"
       : "tw-border-transparent"
