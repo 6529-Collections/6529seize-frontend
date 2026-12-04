@@ -1,0 +1,102 @@
+# Coordinator notes
+
+## Round 00 (candidate 4310fbbf5f)
+
+- The candidate is a production build of 4310fbbf5f from `6529 run build:ci`, the command the
+  production artifact workflow runs, served by `next start` on port 3293.
+- `6529 run build` was tried first. Its `lint:quiet` step ran out of heap at Node's default limit.
+  With a 16 GB heap it fails on `ops/scripts/sync-provenance-core-plan.d.mts`, a file from main
+  that this PR does not touch. The Next build step is the same in both commands.
+- The candidate reads the beta.3 registry on Sepolia (3,467 records, one release) and 6529 IPFS.
+  Production, the before, reads the beta.1 registry (3,447 records, releases 1 to 3).
+- Route choice: `evidence/text-diff.json` compares the text of every `/museum/network` page
+  reachable from the home page, production against the candidate (496 and 497 pages). All 16
+  page templates changed; the run pins 28 routes that cover each template and each kind of
+  content change (run.json `decisions`).
+- 84 default cells at 1440x1000, 820x1000 and 390x844. Automated checks: all 200, no horizontal
+  overflow, no broken, pending or distorted image, no visible clipped text, focus visible.
+  Console errors are the local shell's requests to `localhost:3000` (refused by CSP) and the
+  accelerometer notice from live generator frames, which production also logs.
+- Verify ran to "Verified 3,467 of 3,467 records" in about 10 seconds at 1440 (mouse) and 390
+  (touch). Stop gave "Stopped after 82 of 3,467 records".
+- The home's public-collections disclosure, a Collection filter by artist at 1440 and 390, the
+  IIIF manifest disclosure on W-0008 and a search all worked. W-0008's manifest carries CC0
+  `rights`. All of these are in `evidence/states-and-interactions.json`.
+- Each lens ran in a fresh context, on a different model from the builder.
+- Score: `repair`, total 7.918. Floors failed: J01, J02, J05, J07, J09, J14. Checks failed:
+  I2, M1. Open required: C-001 to C-006, V-001 to V-005, E-001 to E-007.
+
+### Where each required finding comes from
+
+Each finding was compared with production, which shows the before. The ledger holds each
+finding's severity.
+
+| Finding | Origin                                                                                                                                                                    | Same on production         | Disposition                            |
+| ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------- | -------------------------------------- |
+| C-001   | Seven Salgado works have no presentation image recorded, and the card and work page show a blank panel                                                                    | yes                        | Later: template and records            |
+| C-002   | Live generator cards are black in full-page captures                                                                                                                      | n/a                        | Evidence gap, below                    |
+| V-001   | Same as C-002                                                                                                                                                             | n/a                        | Evidence gap, below                    |
+| C-003   | The new correction decision states its outcome and a one-sentence text that the page does not show (see below the table)                                                  | no, new record             | Later: template change                 |
+| E-005   | Same record as C-003                                                                                                                                                      | no, new record             | Later, with C-003                      |
+| C-004   | Assembly work pages are thin. W-0195 is titled by its token name and dated 1974 by the records. The rights record's terms, which name the copyright holder, are not shown | title and date are new     | Records: reported. Rights terms: later |
+| C-005   | Keys and Gates funding labels ("Price 7.5 ETH")                                                                                                                           | yes                        | Later: template                        |
+| C-006   | An About text transcribes the program's opening facts with no link to the current record                                                                                  | yes, text unchanged        | Records: reported                      |
+| V-002   | The Keys and Gates ledger repeats 16 selections and 15 payments                                                                                                           | yes                        | Later: template                        |
+| V-003   | Size of the "In museum standards" block on work pages                                                                                                                     | yes                        | Later: template                        |
+| V-004   | Museum nav cut at 390, and two search controls                                                                                                                            | yes                        | Later: template                        |
+| V-005   | Acquisition cards stretch to the tallest neighbour                                                                                                                        | yes                        | Later: template                        |
+| E-001   | Internal codes in record prose (OUT-001, pass_with_conditions, [E], 6529NM-CA codes)                                                                                      | yes                        | Records: reported                      |
+| E-002   | Seven decisions titled by identifier                                                                                                                                      | yes                        | Later: records and display             |
+| E-003   | Rights disclosures open only the registry block. In Copyright has no holder. The token shows as a raw CAIP-19 string                                                      | the rights records are new | Later: template                        |
+| E-004   | W-0001's Record says "Licensed under CC BY-NC 4.0" more firmly than its body                                                                                              | yes                        | Records: reported                      |
+| E-006   | Keys and Gates ledger rows name no work, and the funding figures are unexplained                                                                                          | yes                        | Later: template                        |
+| E-007   | Captions double the year ("Ad Campaign, 1975, 1975"). Assembly photographs are classified only as non-fungible tokens                                                     | yes                        | Later: display and records             |
+
+The decision in C-003 and E-005 is `6529NM.2026.001.FIELD-AMD-01`, of kind `correction`, with
+outcome `amended`. The catalogue reads an unknown kind as Governance and an unknown outcome as no
+act. The decision page has no place for a decision's own text. Showing it needs a decision type, a
+page section and messages in every locale.
+
+No required finding comes from the reader, the registry constants or the toolkit this PR changes,
+so this PR makes no repair batch.
+
+### Evidence gap: live generator cards (C-002, V-001)
+
+`LiveThumbnail` mounts a card's generator frame only when the card is within 200 px of the
+viewport. A full-page capture keeps the viewport at the top of the page. Every live card below
+the first screen is therefore an empty black box in the capture, which is not what a visitor sees
+while scrolling.
+
+The added evidence covers every live card on the Collection, Acquisitions and the new decision
+page: 20 cards per width, at all three widths. Each card was scrolled into view and captured 0.8 s
+and 4 s after its frame attached (`interactions/live-cards-<viewport>.png`, the
+`live-generator-cards` step). All 60 painted by 0.8 s. Round 01 rejudges the same candidate with
+this evidence, which spends no repair budget.
+
+## Round 01 (candidate 4310fbbf5f, rejudged with the added evidence)
+
+- The curatorial and visual lenses rejudged in fresh contexts with the round 00 ledger and the
+  live-card evidence. The copy lens's evidence did not change, so its round 00 output is carried
+  forward unchanged as `rounds/01/copy.json`.
+- C-002 and V-001 are resolved: every live card paints once in view. J01, J14 and J09 rose to 8.
+- Score: `repair`, total 8.050. Floors failed: J02, J05, J07. Checks failed: I2 (E-001), M1
+  (C-001). Open required: C-001, C-003 to C-006, V-002 to V-005, E-001 to E-007. Nothing is
+  unverified.
+
+## Result
+
+Not accepted. The 16 open required findings come from records, or from templates and components
+this PR does not change (table above), so the loop stops without a repair batch. The best round is
+01 at 4310fbbf5f. The findings stay on the ledger as work for later.
+
+## What is committed
+
+`run.json`, the lens outputs under `rounds/`, the scoring output `score-NN.json`, these notes, and
+small evidence files:
+
+- `evidence/automated-checks.json`: per-cell results, with console errors kept as counts;
+- `evidence/states-and-interactions.json`;
+- `evidence/text-diff.json`: per template, up to three example pages.
+
+Screenshots, overview strips, page text, contact sheets and the production captures stay in the
+run's local copy.
