@@ -15,6 +15,8 @@ import { WaveWinnersApprovalError } from "./WaveWinnersApprovalError";
 import { getApprovedWaveDecisionWinners } from "@/helpers/waves/wave-decision.helpers";
 import { useWaveOutcomeVisibility } from "@/hooks/waves/useWaveMetadata";
 import { useWaveProposalCardPresentation } from "@/hooks/waves/useWaveProposalCardPresentation";
+import { useChainWavesActive } from "@/hooks/useWavesMovePhase";
+import { LazySettleResult } from "@/components/chain-waves/settle/LazySettleResult";
 
 interface WaveWinnersProps {
   readonly wave: ApiWave;
@@ -32,6 +34,9 @@ export const WaveWinners: React.FC<WaveWinnersProps> = ({
   const isApproveWave = wave.wave.type === ApiWaveType.Approve;
   const outcomesVisible = useWaveOutcomeVisibility(wave);
   const proposalCardPresentation = useWaveProposalCardPresentation(wave.id);
+  // On the 6529 Network a due result waits until someone in the wave
+  // settles it. An approval decision is never due.
+  const settleShown = useChainWavesActive() && !isApproveWave;
 
   // Use layout context for container style
   const { winnersViewStyle } = useLayout();
@@ -128,6 +133,7 @@ export const WaveWinners: React.FC<WaveWinnersProps> = ({
       className="tw-space-y-4 tw-overflow-y-auto tw-px-2 tw-scrollbar-thin tw-scrollbar-track-iron-800 tw-scrollbar-thumb-iron-500 hover:tw-scrollbar-thumb-iron-300 lg:tw-space-y-6"
       style={winnersViewStyle}
     >
+      {settleShown && <LazySettleResult wave={wave} />}
       {winnersContent}
     </div>
   );

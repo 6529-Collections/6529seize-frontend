@@ -33,7 +33,10 @@ import {
   u8,
 } from "./schema";
 
-/** P40 §3.2: every Phase 1 operation code, `(module << 8) | index`. */
+/**
+ * P40 §3.2: every Phase 1 operation code, `(module << 8) | index`, and P61
+ * 1.16's SETTLEMENT_REQUEST.
+ */
 export const OpType = {
   IDENTITY_CREATE: 0x0101,
   PROFILE_REPLACE: 0x0102,
@@ -57,6 +60,7 @@ export const OpType = {
   SUBMISSION_CREATE: 0x0604,
   SUBMISSION_WITHDRAW: 0x0605,
   VOTE_SET: 0x0606,
+  SETTLEMENT_REQUEST: 0x0609,
   COMPETITION_CREATE: 0x0610,
   COMPETITION_ARCHIVE: 0x0611,
   RATING_SET: 0x0701,
@@ -191,6 +195,17 @@ export const RATING_SET_BODY = struct("RatingSetBody", [
   ["priorVersion", u64],
 ]);
 
+/**
+ * P61 1.16, opVersion 1: counts a due result of a decision, at most
+ * `maxEntries` entries a request (chain-tx `schema.rs`, 0x0609). P40's
+ * vectors predate it, so it isn't in OPERATIONS.
+ */
+export const SETTLEMENT_REQUEST_BODY = struct("SettlementRequestBody", [
+  ["decisionId", bytes32],
+  ["occurrence", u32],
+  ["maxEntries", u16],
+]);
+
 export type GroupRef = ValueOf<typeof GROUP_REF>;
 export type Scope = ValueOf<typeof SCOPE>;
 export type BudgetLimit = ValueOf<typeof BUDGET_LIMIT>;
@@ -240,6 +255,11 @@ export const COMPETITION_CREATE = operation(
   COMPETITION_CREATE_BODY
 );
 export const RATING_SET = operation("RATING_SET", "RatingSet", RATING_SET_BODY);
+export const SETTLEMENT_REQUEST = operation(
+  "SETTLEMENT_REQUEST",
+  "SettlementRequest",
+  SETTLEMENT_REQUEST_BODY
+);
 
 /** The operations this client can encode and decode, by (opType, opVersion). */
 export const OPERATIONS: readonly OperationSchema[] = [

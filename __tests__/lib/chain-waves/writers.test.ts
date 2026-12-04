@@ -267,10 +267,10 @@ describe("writeChainVote", () => {
         "This decision isn't open.",
       ],
       [
-        "a decision counting its result",
+        "a decision whose result is due",
         { due: true },
         5n,
-        "This decision is counting its result. Try again in a few minutes.",
+        "This decision's result is due and not counted yet. Anyone in the wave can count it with Settle result. Votes and entries open again once it's counted.",
       ],
       [
         "voting not started",

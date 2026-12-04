@@ -36,7 +36,11 @@ import {
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useWavesWritesPaused } from "@/hooks/useWavesMovePhase";
 import { useChainWavesWriters } from "@/components/chain-waves/useChainWavesWriters";
-import { chainWavesErrorMessage } from "@/components/chain-waves/chainWavesErrorMessage";
+import {
+  chainWavesErrorMessage,
+  isResultDue,
+} from "@/components/chain-waves/chainWavesErrorMessage";
+import { LazySettleResult } from "@/components/chain-waves/settle/LazySettleResult";
 import { chainIdentityPointer } from "@/components/chain-waves/chainIdentityPointer";
 import {
   budgetAfterVote,
@@ -186,6 +190,8 @@ export function CompetitionVoteForm({
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState<MessageKey | null>(null);
   const [chainFailure, setChainFailure] = useState<ReactNode>(null);
+  // Refused because the decision's result is due: Settle result follows.
+  const [resultDue, setResultDue] = useState(false);
   const [saved, setSaved] = useState(false);
   const [lastVote, setLastVote] = useState<{
     source: string;
@@ -241,6 +247,7 @@ export function CompetitionVoteForm({
     setBusy(true);
     onSubmittingChange?.(true);
     setFailed(null);
+    setResultDue(false);
     setSaved(false);
     try {
       if (chainWriters) {
@@ -325,6 +332,7 @@ export function CompetitionVoteForm({
       if (isRejectedCompetitionCommand(error)) pending.current = null;
       // Cancelled at the wallet prompt: nothing was sent.
       if (chainWriters && isUserRejectedSigningError(error)) return;
+      setResultDue(chainWriters !== null && isResultDue(error));
       setChainFailure(
         chainWriters
           ? (chainIdentityPointer(locale, error) ??
@@ -340,6 +348,13 @@ export function CompetitionVoteForm({
       onSubmittingChange?.(false);
     }
   };
+  const settleUnderRefusal = (
+    <LazySettleResult
+      wave={{ id: competition.wave_id }}
+      competition={competition}
+      compact
+    />
+  );
   const renderPanel = (content: ReactNode) =>
     compact ? (
       content
@@ -589,6 +604,7 @@ export function CompetitionVoteForm({
             {chainFailure ?? t(locale, failed)}
           </p>
         )}
+        {failed && resultDue && settleUnderRefusal}
       </form>
     );
   const voteAction = (
@@ -693,6 +709,7 @@ export function CompetitionVoteForm({
           {chainFailure ?? t(locale, failed)}
         </p>
       )}
+      {failed && resultDue && settleUnderRefusal}
       {saved && (
         <output className="tw-block tw-text-sm tw-text-emerald-400">
           {t(locale, "competitions.saved")}

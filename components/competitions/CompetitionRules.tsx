@@ -17,6 +17,8 @@ import CompetitionOverview from "./CompetitionOverview";
 import CompetitionOutcomes from "./CompetitionOutcomes";
 import CompetitionAccess from "./CompetitionAccess";
 import CompetitionApprovalThresholds from "./CompetitionApprovalThresholds";
+import { useChainWavesActive } from "@/hooks/useWavesMovePhase";
+import { RUNNER_NOTE } from "@/components/chain-waves/settle/settleCopy";
 
 function RuleRow({
   label,
@@ -67,6 +69,12 @@ export default function CompetitionRules() {
   const { competition } = useCompetition();
   const locale = useBrowserLocale();
   const now = Time.currentMillis();
+  // On the 6529 Network a wave settles its own results; an approval
+  // decision has none to settle.
+  const runnerNote =
+    useChainWavesActive() &&
+    competition.permissions.administer &&
+    competition.type !== ApiCompetitionType.Approve;
   const date = (value: number) =>
     formatDate(locale, value, { dateStyle: "medium", timeStyle: "short" });
   const number = (value: number | null) =>
@@ -249,6 +257,14 @@ export default function CompetitionRules() {
             <RuleRow label={t(locale, "competitions.rulesLabel.nextDecision")}>
               {date(decisions.next_decision_time)}
             </RuleRow>
+          )}
+          {runnerNote && (
+            <div className="tw-py-3">
+              <dt className="tw-sr-only">
+                {t(locale, "competitions.decisions")}
+              </dt>
+              <dd className="tw-m-0 tw-text-iron-400">{RUNNER_NOTE}</dd>
+            </div>
           )}
         </RulesSection>
         <CompetitionOutcomes />

@@ -22,6 +22,8 @@ import { WaveWinnersTimeline } from "@/components/waves/winners/WaveWinnersTimel
 import { getWaveOutcomeVisibilityFromMetadata } from "@/helpers/waves/wave-metadata.helpers";
 import { CompetitionState } from "./CompetitionState";
 import { CompetitionLoadMore } from "./CompetitionLoadMore";
+import { useChainWavesActive } from "@/hooks/useWavesMovePhase";
+import { LazySettleResult } from "@/components/chain-waves/settle/LazySettleResult";
 
 export default function CompetitionWinners() {
   const { competition, wave } = useCompetition();
@@ -56,6 +58,11 @@ export default function CompetitionWinners() {
   );
   const drops = useCompetitionEntryDrops(references, cards);
   const onDropClick = useCompetitionDropNavigation();
+  // On the 6529 Network a due result waits until someone in the wave
+  // settles it. An approval decision is never due.
+  const settleShown =
+    useChainWavesActive() &&
+    competition.type !== ApiCompetitionType.Approve;
   if (query.isPending) return <CompetitionState />;
   const haveDrops = drops.some((drop) => drop.data);
   const loadingDrops = drops.some((drop) => drop.isPending);
@@ -152,6 +159,9 @@ export default function CompetitionWinners() {
   }
   return (
     <div className="tw-space-y-4">
+      {settleShown && (
+        <LazySettleResult wave={wave} competition={competition} />
+      )}
       {content}
       {loadingDrops && <CompetitionState />}
       {failed && <CompetitionState error retry={retry} />}

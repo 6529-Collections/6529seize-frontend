@@ -6,6 +6,7 @@ import {
 import { ChainOperationError } from "@/lib/chain-identity/operation";
 import { wavesGateway, type ChainDecision, type ChainEntry } from "./gateway";
 import { chainIdOf, isChainId, LegacyObjectKind, resolveWave } from "./ids";
+import { resultDueRefusal } from "./resultDue";
 
 /**
  * The reads an entry needs beyond gateway.ts (the gateway's decisions
@@ -98,10 +99,7 @@ export function assertDecisionOpen(decision: ChainDecision): void {
     );
   }
   if (decision.due) {
-    throw new ChainOperationError(
-      "rejected",
-      "This decision is counting its result. Try again in a few minutes."
-    );
+    throw resultDueRefusal();
   }
 }
 

@@ -8,6 +8,7 @@ import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/chain-identity";
 import { ChainGatewayError } from "@/lib/chain-identity/gateway";
 import { ChainOperationError } from "@/lib/chain-identity/operation";
+import { RESULT_DUE_REFUSAL } from "@/lib/chain-waves/resultDue";
 
 /**
  * The 6529 Network's refusals of votes, poll ballots, wave REP, entries and
@@ -22,8 +23,7 @@ const WAVES_REFUSALS: Readonly<Record<string, string>> = {
   STALE_VERSION:
     "This changed on the 6529 Network since you opened it. Try again.",
   WAVE_CLOSED: "This wave is closed.",
-  RESULT_PENDING:
-    "This decision is counting its result. Try again in a few minutes.",
+  RESULT_PENDING: RESULT_DUE_REFUSAL,
   VOTING_CLOSED: "Voting is closed in this decision.",
   OVER_CREDIT: "You don't have enough voting credit for this vote.",
   NEGATIVE_FORBIDDEN: "Negative votes aren't allowed in this decision.",
@@ -103,6 +103,14 @@ export function chainWavesErrorMessage(
     ? t(locale, "chainIdentity.action.failedCharged", { reason })
     : reason;
 }
+
+/**
+ * Whether a vote, an entry or a withdrawal stopped because its decision's
+ * result is due and not counted yet, so Settle result can follow the
+ * refusal.
+ */
+export const isResultDue = (error: unknown): boolean =>
+  chainRefusalName(error) === "RESULT_PENDING";
 
 const isChainError = (error: unknown): boolean =>
   error instanceof ChainOperationError ||

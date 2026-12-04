@@ -89,3 +89,21 @@ it("passes a refusal at submit straight through", async () => {
   });
   expect(gateway["getTx"]).not.toHaveBeenCalled();
 });
+
+it("says what a change a block refused was charged, when the node says", async () => {
+  const draft = ratingDraft();
+  gateway["getTx"]!.mockResolvedValueOnce({
+    status: "failed",
+    result: {
+      code: "0x261b",
+      name: "RESULT_NOT_DUE",
+      detail: 0,
+      feePaid: "1500000000000000",
+    },
+  });
+  await expect(settle(awaitFinal(draft.txId))).rejects.toMatchObject({
+    reason: "failed",
+    resultName: "RESULT_NOT_DUE",
+    values: { feePaid: "1500000000000000" },
+  });
+});
