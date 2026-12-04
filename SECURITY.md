@@ -8,18 +8,18 @@ Do not open a public issue, discussion, or pull request for a suspected
 vulnerability, leaked secret, authentication bypass, payment/minting weakness,
 or other security-sensitive finding.
 
-Use GitHub's private vulnerability reporting flow for this repository if it is
-available:
+Report it through GitHub's private vulnerability reporting: open
+[Report a vulnerability](https://github.com/6529-Collections/6529seize-frontend/security/advisories/new),
+or go to the repository's **Security** tab and select **Report a
+vulnerability**. Only you and the repository's maintainers see the report
+until they publish an advisory.
 
-1. Open the repository on GitHub.
-2. Go to **Security**.
-3. Select **Report a vulnerability**.
+If the form does not open, send a direct message to the owner, `@punk6529`,
+on 6529.io. Keep the details out of public channels, waves included.
 
-If private vulnerability reporting is not available, contact the maintainers
-through a private channel before disclosing details publicly. Include enough
-information for maintainers to reproduce and assess the issue, such as affected
-routes, required account or wallet state, observed impact, and safe reproduction
-steps.
+Include enough information for maintainers to reproduce and assess the issue,
+such as affected routes, required account or wallet state, observed impact, and
+reproduction steps. Test against your own accounts and wallets only.
 
 ## Supported Versions
 
