@@ -1,7 +1,10 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import ShareDropsImageDialog from "@/components/waves/drops/share-image/ShareDropsImageDialog";
+import { shareFetchedBlobInNativeApp } from "@/helpers/capacitorBlobDownload.helpers";
 import { DropSize, type ExtendedDrop } from "@/helpers/waves/drop.helpers";
+
+const mockRenderedPng = new Blob(["png"], { type: "image/png" });
 
 jest.mock("@/contexts/EmojiContext", () => ({
   useEmoji: () => ({
@@ -15,6 +18,12 @@ let mockIsCapacitor = false;
 jest.mock("@/hooks/useCapacitor", () => ({
   __esModule: true,
   default: () => ({ isCapacitor: mockIsCapacitor }),
+}));
+jest.mock("@/helpers/capacitorBlobDownload.helpers", () => ({
+  shareFetchedBlobInNativeApp: jest.fn(() => Promise.resolve()),
+}));
+jest.mock("html-to-image", () => ({
+  toBlob: jest.fn(() => Promise.resolve(mockRenderedPng)),
 }));
 jest.mock("@/hooks/useBodyScrollLock", () => ({
   __esModule: true,
@@ -161,26 +170,74 @@ describe("ShareDropsImageDialog", () => {
     ).toBeInTheDocument();
   });
 
-  it("keeps the image download label on the web", () => {
-    renderDialog();
+  it("keeps both image actions on the web", () => {
+    const shareDescriptor = Object.getOwnPropertyDescriptor(navigator, "share");
+    const canShareDescriptor = Object.getOwnPropertyDescriptor(
+      navigator,
+      "canShare"
+    );
+    Object.defineProperty(navigator, "share", {
+      configurable: true,
+      value: jest.fn(),
+    });
+    Object.defineProperty(navigator, "canShare", {
+      configurable: true,
+      value: () => true,
+    });
+    try {
+      renderDialog();
 
-    expect(
-      screen.getByRole("button", { name: "Download image" })
-    ).toBeInTheDocument();
-    expect(
-      screen.queryByRole("button", { name: "Save or share" })
-    ).not.toBeInTheDocument();
+      expect(
+        screen.getByRole("button", { name: "Download image" })
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole("button", { name: "Share…" })
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByRole("button", { name: "Save or share" })
+      ).not.toBeInTheDocument();
+    } finally {
+      for (const [key, descriptor] of [
+        ["share", shareDescriptor],
+        ["canShare", canShareDescriptor],
+      ] as const) {
+        if (descriptor) {
+          Object.defineProperty(navigator, key, descriptor);
+        } else {
+          Reflect.deleteProperty(navigator, key);
+        }
+      }
+    }
   });
 
-  it("says Save or share in the phone apps, which open the share panel", () => {
+  it("offers one Save or share action in the phone apps, which runs the share", async () => {
     mockIsCapacitor = true;
+    const user = userEvent.setup();
     renderDialog();
 
-    expect(
-      screen.getByRole("button", { name: "Save or share" })
-    ).toBeInTheDocument();
+    const footer = screen.getByRole("button", { name: "Copy text" })
+      .parentElement as HTMLElement;
+    const imageActions = within(footer)
+      .getAllByRole("button")
+      .filter((button) => button.textContent !== "Copy text");
+    expect(imageActions).toHaveLength(1);
+    expect(imageActions[0]).toHaveAccessibleName("Save or share");
     expect(
       screen.queryByRole("button", { name: "Download image" })
     ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Share…" })
+    ).not.toBeInTheDocument();
+
+    await user.click(imageActions[0]!);
+
+    await waitFor(() =>
+      expect(shareFetchedBlobInNativeApp).toHaveBeenCalledWith(
+        mockRenderedPng,
+        expect.stringMatching(/\.png$/),
+        { dialogTitle: "Share…" }
+      )
+    );
+    expect(screen.getByRole("status")).toHaveTextContent("Image shared");
   });
 });

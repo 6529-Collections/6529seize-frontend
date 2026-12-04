@@ -34,9 +34,9 @@ nothing is uploaded.
      which shows a warning that the image would reveal it.
 5. Choose whether to include the wave name and date, and reactions.
 6. `Copy image` (where the browser supports it), `Download image`, or
-   `Share…` (system share sheet on phones and in the app). In the app,
-   `Download image` is labelled `Save or share` and also opens the share
-   sheet. `Copy text` copies the posts as text with the same times as the
+   `Share…` (system share sheet on phones). The app shows one `Save or share`
+   button instead, which opens the system share sheet to save or share the
+   image. `Copy text` copies the posts as text with the same times as the
    image.
 
 ## What the Image Contains
