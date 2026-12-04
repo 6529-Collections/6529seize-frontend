@@ -92,3 +92,46 @@ test("puts purchasable NFTs first, then outside-budget listings, preserving cano
     expect.stringContaining("Gradient 1"),
   ]);
 });
+
+test("updates the phone scroll clearance when the plan actions wrap", () => {
+  const plan = collectCostPlanView(
+    scenarioPlan(),
+    scenarioProfile,
+    "Season 4",
+    "en-US"
+  )!;
+  const oldObserver = globalThis.ResizeObserver;
+  let resizeActions: (() => void) | undefined;
+  const disconnect = jest.fn();
+  class ActionResizeObserver implements ResizeObserver {
+    constructor(resize: ResizeObserverCallback) {
+      resizeActions = () => resize([], this);
+    }
+    observe = jest.fn();
+    unobserve = jest.fn();
+    disconnect = disconnect;
+  }
+  globalThis.ResizeObserver = ActionResizeObserver;
+  let height = 60;
+  const offsetHeight = jest
+    .spyOn(HTMLElement.prototype, "offsetHeight", "get")
+    .mockImplementation(() => height);
+  try {
+    const view = render(
+      <CollectPlanPanel plan={plan} locale="en-US" onReview={jest.fn()} />
+    );
+    const panel = screen.getByRole("region", { name: /plan/i });
+    const clearance = () =>
+      panel.style.getPropertyValue("--collect-plan-actions-height");
+    expect(clearance()).toBe("60px");
+
+    height = 100;
+    resizeActions?.();
+    expect(clearance()).toBe("100px");
+    view.unmount();
+    expect(disconnect).toHaveBeenCalled();
+  } finally {
+    offsetHeight.mockRestore();
+    globalThis.ResizeObserver = oldObserver;
+  }
+});

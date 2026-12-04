@@ -138,14 +138,23 @@ export * from '../models/ApiChainRelayJoinSigner';
 export * from '../models/ApiChainRelayJoinTypedData';
 export * from '../models/ApiChainRelayPendingList';
 export * from '../models/ApiChainRelayPendingOperation';
+export * from '../models/ApiChainRelayPendingOperationNot';
+export * from '../models/ApiChainRelayPendingOperationNotAnyOf';
+export * from '../models/ApiChainRelayPendingOperationNotAnyOf1';
 export * from '../models/ApiChainRelayPendingRequest';
 export * from '../models/ApiChainRelayPendingRequestOpType';
+export * from '../models/ApiChainRelayPendingRequestRequiredNot';
+export * from '../models/ApiChainRelayPendingRequestRequiredNotAnyOfInner';
+export * from '../models/ApiChainRelayPendingRequestRequiredNotAnyOfInner1';
 export * from '../models/ApiChainRelayPendingResult';
 export * from '../models/ApiChainRelayPendingSigner';
 export * from '../models/ApiChainRelaySignedSubmitRequest';
 export * from '../models/ApiChainRelaySubmitRequest';
 export * from '../models/ApiChainRelaySubmitResult';
 export * from '../models/ApiChainRelaySubmitSignature';
+export * from '../models/ApiChainRelaySubmitSignatureNot';
+export * from '../models/ApiChainRelaySubmitSignatureNotAnyOf';
+export * from '../models/ApiChainRelaySubmitSignatureNotAnyOf1';
 export * from '../models/ApiChainRelayTransactionStatus';
 export * from '../models/ApiChainRelayTxExecutionResult';
 export * from '../models/ApiChainRelayTxExecutionResultCode';
@@ -1286,21 +1295,30 @@ import { ApiBulkRateResponse } from '../models/ApiBulkRateResponse';
 import { ApiBulkRateSkippedIdentity } from '../models/ApiBulkRateSkippedIdentity';
 import { ApiBulkRepRequest } from '../models/ApiBulkRepRequest';
 import { ApiBulkRepTarget } from '../models/ApiBulkRepTarget';
-import { ApiChainRelayError   , ApiChainRelayErrorOutcomeEnum    } from '../models/ApiChainRelayError';
-import { ApiChainRelayJoinSignature, ApiChainRelayJoinSignatureRoleEnum  , ApiChainRelayJoinSignatureKeyTypeEnum    } from '../models/ApiChainRelayJoinSignature';
-import { ApiChainRelayJoinSigner, ApiChainRelayJoinSignerRoleEnum  , ApiChainRelayJoinSignerKeyTypeEnum    } from '../models/ApiChainRelayJoinSigner';
-import { ApiChainRelayJoinTypedData , ApiChainRelayJoinTypedDataPrimaryTypeEnum     } from '../models/ApiChainRelayJoinTypedData';
+import { ApiChainRelayError } from '../models/ApiChainRelayError';
+import { ApiChainRelayJoinSignature } from '../models/ApiChainRelayJoinSignature';
+import { ApiChainRelayJoinSigner } from '../models/ApiChainRelayJoinSigner';
+import { ApiChainRelayJoinTypedData } from '../models/ApiChainRelayJoinTypedData';
 import { ApiChainRelayPendingList } from '../models/ApiChainRelayPendingList';
-import { ApiChainRelayPendingOperation , ApiChainRelayPendingOperationOpTypeEnum       , ApiChainRelayPendingOperationStatusEnum         } from '../models/ApiChainRelayPendingOperation';
+import { ApiChainRelayPendingOperation } from '../models/ApiChainRelayPendingOperation';
+import { ApiChainRelayPendingOperationNot } from '../models/ApiChainRelayPendingOperationNot';
+import { ApiChainRelayPendingOperationNotAnyOf } from '../models/ApiChainRelayPendingOperationNotAnyOf';
+import { ApiChainRelayPendingOperationNotAnyOf1 } from '../models/ApiChainRelayPendingOperationNotAnyOf1';
 import { ApiChainRelayPendingRequest } from '../models/ApiChainRelayPendingRequest';
 import { ApiChainRelayPendingRequestOpTypeClass } from '../models/ApiChainRelayPendingRequestOpType';
-import { ApiChainRelayPendingResult , ApiChainRelayPendingResultOutcomeEnum          } from '../models/ApiChainRelayPendingResult';
-import { ApiChainRelayPendingSigner, ApiChainRelayPendingSignerRoleEnum  , ApiChainRelayPendingSignerKeyTypeEnum      } from '../models/ApiChainRelayPendingSigner';
+import { ApiChainRelayPendingRequestRequiredNot } from '../models/ApiChainRelayPendingRequestRequiredNot';
+import { ApiChainRelayPendingRequestRequiredNotAnyOfInner } from '../models/ApiChainRelayPendingRequestRequiredNotAnyOfInner';
+import { ApiChainRelayPendingRequestRequiredNotAnyOfInner1 } from '../models/ApiChainRelayPendingRequestRequiredNotAnyOfInner1';
+import { ApiChainRelayPendingResult } from '../models/ApiChainRelayPendingResult';
+import { ApiChainRelayPendingSigner } from '../models/ApiChainRelayPendingSigner';
 import { ApiChainRelaySignedSubmitRequest } from '../models/ApiChainRelaySignedSubmitRequest';
 import { ApiChainRelaySubmitRequestClass } from '../models/ApiChainRelaySubmitRequest';
-import { ApiChainRelaySubmitResult    , ApiChainRelaySubmitResultOutcomeEnum   } from '../models/ApiChainRelaySubmitResult';
-import { ApiChainRelaySubmitSignature , ApiChainRelaySubmitSignatureKeyTypeEnum    } from '../models/ApiChainRelaySubmitSignature';
-import { ApiChainRelayTransactionStatus , ApiChainRelayTransactionStatusStatusEnum        } from '../models/ApiChainRelayTransactionStatus';
+import { ApiChainRelaySubmitResult } from '../models/ApiChainRelaySubmitResult';
+import { ApiChainRelaySubmitSignature } from '../models/ApiChainRelaySubmitSignature';
+import { ApiChainRelaySubmitSignatureNot } from '../models/ApiChainRelaySubmitSignatureNot';
+import { ApiChainRelaySubmitSignatureNotAnyOf } from '../models/ApiChainRelaySubmitSignatureNotAnyOf';
+import { ApiChainRelaySubmitSignatureNotAnyOf1 } from '../models/ApiChainRelaySubmitSignatureNotAnyOf1';
+import { ApiChainRelayTransactionStatus } from '../models/ApiChainRelayTransactionStatus';
 import { ApiChainRelayTxExecutionResult } from '../models/ApiChainRelayTxExecutionResult';
 import { ApiChainRelayTxExecutionResultCodeClass } from '../models/ApiChainRelayTxExecutionResultCode';
 import { ApiChainRelayTypedDataField } from '../models/ApiChainRelayTypedDataField';
@@ -2375,11 +2393,23 @@ let enumsMap: Set<string> = new Set<string>([
     "ApiChainRelayJoinTypedDataPrimaryTypeEnum",
     "ApiChainRelayPendingOperationOpTypeEnum",
     "ApiChainRelayPendingOperationStatusEnum",
+    "ApiChainRelayPendingOperationNotStatusEnum",
+    "ApiChainRelayPendingOperationNotFinalEnum",
+    "ApiChainRelayPendingOperationNotAnyOfStatusEnum",
+    "ApiChainRelayPendingOperationNotAnyOfFinalEnum",
+    "ApiChainRelayPendingOperationNotAnyOf1StatusEnum",
+    "ApiChainRelayPendingOperationNotAnyOf1FinalEnum",
+    "ApiChainRelayPendingRequestRequiredNotAnyOfInnerRoleEnum",
+    "ApiChainRelayPendingRequestRequiredNotAnyOfInner1RoleEnum",
     "ApiChainRelayPendingResultOutcomeEnum",
     "ApiChainRelayPendingSignerRoleEnum",
     "ApiChainRelayPendingSignerKeyTypeEnum",
+    "ApiChainRelayPendingSignerSigEnum",
     "ApiChainRelaySubmitResultOutcomeEnum",
     "ApiChainRelaySubmitSignatureKeyTypeEnum",
+    "ApiChainRelaySubmitSignatureNotKeyTypeEnum",
+    "ApiChainRelaySubmitSignatureNotAnyOfKeyTypeEnum",
+    "ApiChainRelaySubmitSignatureNotAnyOf1KeyTypeEnum",
     "ApiChainRelayTransactionStatusStatusEnum",
     "ApiCicStatementGroup",
     "ApiCmsAgentPatchSchemaEnum",
@@ -2800,14 +2830,23 @@ let typeMap: {[index: string]: any} = {
     "ApiChainRelayJoinTypedData": ApiChainRelayJoinTypedData,
     "ApiChainRelayPendingList": ApiChainRelayPendingList,
     "ApiChainRelayPendingOperation": ApiChainRelayPendingOperation,
+    "ApiChainRelayPendingOperationNot": ApiChainRelayPendingOperationNot,
+    "ApiChainRelayPendingOperationNotAnyOf": ApiChainRelayPendingOperationNotAnyOf,
+    "ApiChainRelayPendingOperationNotAnyOf1": ApiChainRelayPendingOperationNotAnyOf1,
     "ApiChainRelayPendingRequest": ApiChainRelayPendingRequest,
     "ApiChainRelayPendingRequestOpType": ApiChainRelayPendingRequestOpTypeClass,
+    "ApiChainRelayPendingRequestRequiredNot": ApiChainRelayPendingRequestRequiredNot,
+    "ApiChainRelayPendingRequestRequiredNotAnyOfInner": ApiChainRelayPendingRequestRequiredNotAnyOfInner,
+    "ApiChainRelayPendingRequestRequiredNotAnyOfInner1": ApiChainRelayPendingRequestRequiredNotAnyOfInner1,
     "ApiChainRelayPendingResult": ApiChainRelayPendingResult,
     "ApiChainRelayPendingSigner": ApiChainRelayPendingSigner,
     "ApiChainRelaySignedSubmitRequest": ApiChainRelaySignedSubmitRequest,
     "ApiChainRelaySubmitRequest": ApiChainRelaySubmitRequestClass,
     "ApiChainRelaySubmitResult": ApiChainRelaySubmitResult,
     "ApiChainRelaySubmitSignature": ApiChainRelaySubmitSignature,
+    "ApiChainRelaySubmitSignatureNot": ApiChainRelaySubmitSignatureNot,
+    "ApiChainRelaySubmitSignatureNotAnyOf": ApiChainRelaySubmitSignatureNotAnyOf,
+    "ApiChainRelaySubmitSignatureNotAnyOf1": ApiChainRelaySubmitSignatureNotAnyOf1,
     "ApiChainRelayTransactionStatus": ApiChainRelayTransactionStatus,
     "ApiChainRelayTxExecutionResult": ApiChainRelayTxExecutionResult,
     "ApiChainRelayTxExecutionResultCode": ApiChainRelayTxExecutionResultCodeClass,

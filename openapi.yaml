@@ -4079,10 +4079,11 @@ paths:
         draft's tx_id (the digest every signer signed), and either the complete
         signed envelope or the unsigned envelope and its signatures. For
         eligible operations signed under a session-key grant, the authenticated
-        wallet must belong to the transaction's identity. Poll GET
-        /v1/tx/{tx_id} on the chain gateway for inclusion and finality. For
-        direct submission, use POST /v1/submit on the 6529 Network gateway or
-        POST /api/v1/chain/id/submit on a validator's local API.
+        wallet must belong to the transaction's identity. On HTTP 200, poll GET
+        /v1/tx/{tx_id} on the chain gateway using the returned txId, which is
+        the draft digest, for inclusion and finality. For direct submission, use
+        POST /v1/submit on the 6529 Network gateway or POST
+        /api/v1/chain/id/submit on a validator's local API.
       operationId: submitChainTransaction
       security:
         - bearerAuth: []
@@ -30328,6 +30329,24 @@ components:
             $ref: "#/components/schemas/ApiChainRelayPendingOperation"
     ApiChainRelayPendingOperation:
       type: object
+      not:
+        anyOf:
+          - properties:
+              status:
+                enum:
+                  - PENDING
+              final:
+                enum:
+                  - true
+          - properties:
+              status:
+                enum:
+                  - FAILED
+                  - CANCELLED
+                  - EXPIRED
+              final:
+                enum:
+                  - false
       required:
         - tx_id
         - op_type
@@ -30419,10 +30438,14 @@ components:
         tx_id:
           $ref: "#/components/schemas/ApiChainRelayTransactionId"
         op_type:
-          description: IDENTITY_JOIN by name (case-insensitive) or by its operation code
+          description: >-
+            IDENTITY_JOIN by name (case-insensitive), or its operation code 271
+            (also accepted as the string "271").
           oneOf:
             - type: string
               maxLength: 50
+              pattern: >-
+                ^\s*(?:[Ii][Dd][Ee][Nn][Tt][Ii][Tt][Yy]_[Jj][Oo][Ii][Nn]|271)\s*$
             - type: integer
               enum:
                 - 271
@@ -30446,11 +30469,25 @@ components:
             unexpired and within the network's maximum validity window.
         required:
           type: array
-          description: The draft's two signers with keyType mapped to key_type
+          description: >-
+            The draft's two signers in either order, exactly one for role 0 and
+            one for role 4, with keyType mapped to key_type.
           minItems: 2
           maxItems: 2
           items:
             $ref: "#/components/schemas/ApiChainRelayJoinSigner"
+          not:
+            anyOf:
+              - items:
+                  properties:
+                    role:
+                      enum:
+                        - 0
+              - items:
+                  properties:
+                    role:
+                      enum:
+                        - 4
         signatures:
           type: array
           description: Signatures collected so far, including the role 0 signature
@@ -30458,6 +30495,12 @@ components:
           maxItems: 4
           items:
             $ref: "#/components/schemas/ApiChainRelayJoinSignature"
+          not:
+            items:
+              properties:
+                role:
+                  enum:
+                    - 4
     ApiChainRelayPendingResult:
       type: object
       nullable: true
@@ -30522,6 +30565,8 @@ components:
         sig:
           type: string
           nullable: true
+          enum:
+            - null
           description: Always null. The relay keeps the signature private.
           example: null
     ApiChainRelaySignedSubmitRequest:
@@ -30540,9 +30585,8 @@ components:
           description: Fully signed envelope (up to 144 KiB before hex encoding)
     ApiChainRelaySubmitRequest:
       description: >-
-        Supply exactly one envelope format with tx_id. Use signed for a
-        complete envelope, or unsigned and signatures for a detached
-        signature list.
+        Supply exactly one envelope format with tx_id. Use signed for a complete
+        envelope, or unsigned and signatures for a detached signature list.
       oneOf:
         - $ref: "#/components/schemas/ApiChainRelaySignedSubmitRequest"
         - $ref: "#/components/schemas/ApiChainRelayUnsignedSubmitRequest"
@@ -30554,9 +30598,16 @@ components:
         - outcome
       properties:
         txId:
-          $ref: "#/components/schemas/ApiChainRelayTransactionId"
+          description: >-
+            The draft digest from tx_id. Use it to poll the gateway's GET
+            /v1/tx/{tx_id} endpoint.
+          allOf:
+            - $ref: "#/components/schemas/ApiChainRelayTransactionId"
         accepted:
           type: boolean
+          enum:
+            - true
+          description: Accepted for processing. This does not imply finality.
         eligibleAt:
           type: integer
           format: int64
@@ -30572,6 +30623,20 @@ components:
     ApiChainRelaySubmitSignature:
       type: object
       additionalProperties: false
+      not:
+        anyOf:
+          - properties:
+              key_type:
+                enum:
+                  - 1
+              sig:
+                pattern: ^0x[0-9a-fA-F]{128}$
+          - properties:
+              key_type:
+                enum:
+                  - 2
+              sig:
+                pattern: ^0x[0-9a-fA-F]{130}$
       required:
         - role
         - key_type
