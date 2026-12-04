@@ -36,8 +36,8 @@ import {
 /**
  * Entries and their withdrawal on the 6529 Network. The connected wallet
  * signs each (never a session key: the chain takes neither from one), and
- * each returns once its block is final, since a vote or a withdrawal
- * builds on it.
+ * each returns once a block holds it with its result known; its block is
+ * then followed until final (inBlockWatch.ts).
  */
 
 export interface ChainEntryReceipt {
@@ -51,7 +51,7 @@ export interface ChainEntryReceipt {
 /**
  * Where a write stands: getting it ready (the reads, the manifest, the
  * draft: "preparing"), a wallet prompt open ("wallet"), or the signed write
- * on its way and waiting until final ("sending"). Nothing goes to the chain
+ * on its way and waiting for a block ("sending"). Nothing goes to the chain
  * before "sending", so a write that fails earlier sent nothing.
  */
 export type ChainEntryStage = "preparing" | "wallet" | "sending";
@@ -63,7 +63,7 @@ export type ChainEntryStage = "preparing" | "wallet" | "sending";
 export type ChainWalletPrompt = <T>(ask: () => Promise<T>) => Promise<T>;
 
 /**
- * A write the 6529 Network took but that wasn't final when the wait ended.
+ * A write the 6529 Network took but that no block held when the wait ended.
  * It may still land, so sending it again can make a second one: the UI
  * says so and offers no retry. `receipt` names the entry a
  * SUBMISSION_CREATE makes.
@@ -109,9 +109,9 @@ function declinedOr(error: unknown): unknown {
 }
 
 /**
- * Signs and sends one wallet write, reporting its stage, and waits until
- * final. A wait that ends after the signature reads as pending, not as a
- * failure: the write is out.
+ * Signs and sends one wallet write, reporting its stage, and waits until a
+ * block holds it. A wait that ends after the signature reads as pending,
+ * not as a failure: the write is out.
  */
 async function sendWalletWrite(
   build: (actor: ChainActor) => ChainOperationRequest,
@@ -136,7 +136,7 @@ async function sendWalletWrite(
     },
   };
   try {
-    return await runChainWrite(build, staged, "final", signal);
+    return await runChainWrite(build, staged, "included", signal);
   } catch (error) {
     if (
       signed.txId !== null &&

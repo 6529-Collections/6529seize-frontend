@@ -166,10 +166,10 @@ describe("writeChainEntry", () => {
         contentCid: document.contentCid,
       },
     });
-    // Wallet-only: no session key is looked up, and the write waits for
-    // finality.
+    // Wallet-only: no session key is looked up, and the write waits until
+    // a block holds it.
     expect(sessionKey).not.toHaveBeenCalled();
-    expect(run.mock.calls.at(-1)?.[4]).toBe("final");
+    expect(run.mock.calls.at(-1)?.[4]).toBe("included");
     expect(receipt).toEqual({
       entryId: createdEntryId(TX),
       txId: TX,
@@ -583,7 +583,7 @@ describe("writeChainWithdrawal", () => {
       body: { entryId: ENTRY, expectedVersion: 2 },
     });
     expect(sessionKey).not.toHaveBeenCalled();
-    expect(run.mock.calls.at(-1)?.[4]).toBe("final");
+    expect(run.mock.calls.at(-1)?.[4]).toBe("included");
   });
 
   it("names an entry made on the chain by its id", async () => {

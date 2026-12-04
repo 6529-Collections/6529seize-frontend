@@ -1,6 +1,11 @@
 import type { Hex } from "viem";
 import type { Config } from "wagmi";
-import { chainGateway, type ChainIdentity } from "@/lib/chain-identity/gateway";
+import {
+  chainGateway,
+  type ChainDraft,
+  type ChainIdentity,
+  type ChainTxStatus,
+} from "@/lib/chain-identity/gateway";
 import type { ChainActor } from "@/lib/chain-identity/identityOps";
 import {
   ChainOperationError,
@@ -16,6 +21,7 @@ import {
 } from "@/lib/chain-identity/session";
 import { withinSessionFeeCap } from "@/lib/chain-identity/sessionFeeCap";
 import { sessionSigner, walletSigner } from "@/lib/chain-identity/signers";
+import { followInBlock } from "./inBlockWatch";
 import type { ChainOperationRequest } from "./ops";
 
 /** Who signs a write: the actor the draft names and the signer it uses. */
@@ -80,13 +86,37 @@ export async function sessionOrWalletSigning(
   return walletSigning(config, wallet);
 }
 
+/** The draft's expiresAt (ms), or null when its header gives none. */
+function expiresAtOf(draft: ChainDraft): number | null {
+  const header = draft.typedData.message["header"];
+  const value =
+    typeof header === "object" && header !== null
+      ? (header as Readonly<Record<string, unknown>>)["expiresAt"]
+      : undefined;
+  const ms =
+    typeof value === "string" || typeof value === "number"
+      ? Number(value)
+      : Number.NaN;
+  return Number.isSafeInteger(ms) && ms > 0 ? ms : null;
+}
+
+/** Follows a write a block took until its block is final. */
+function followed(draft: ChainDraft, status: ChainTxStatus): ChainDraft {
+  const expiresAt = expiresAtOf(draft);
+  if (expiresAt !== null) {
+    followInBlock(draft.txId, draft.typedData.primaryType, expiresAt, status);
+  }
+  return draft;
+}
+
 /**
  * Drafts, checks, signs and sends one write, and waits as `until` says:
- * "included" for votes, ballots and ratings, which a later write replaces;
- * "final" for everything a later write builds on. Returns the draft, whose
- * txId names the objects the write creates. The session key signs only a
- * fee within its cap; above it the wallet signs a draft of its own, and
- * `onWalletFee` hears that draft's fee just before the wallet is asked.
+ * "included" until a block holds it with its result known (every waves
+ * write), or "final". Returns the draft, whose txId names the objects the
+ * write creates; a write a block took is followed until its block is final
+ * (inBlockWatch.ts). The session key signs only a fee within its cap; above
+ * it the wallet signs a draft of its own, and `onWalletFee` hears that
+ * draft's fee just before the wallet is asked.
  */
 export async function runChainWrite(
   build: (actor: ChainActor) => ChainOperationRequest,
@@ -98,14 +128,14 @@ export async function runChainWrite(
   const wallet = signing.walletInstead;
   if (wallet === undefined) {
     const operation = build(signing.actor);
-    const { draft } = await runOperation(
+    const { draft, status } = await runOperation(
       operation.request,
       operation.primaryType,
       signing.signer,
       signal,
       until
     );
-    return draft;
+    return followed(draft, status);
   }
   const operation = build(signing.actor);
   const keyDraft = await draftOperation(
@@ -115,13 +145,13 @@ export async function runChainWrite(
   );
   if (withinSessionFeeCap(keyDraft)) {
     const sig = await signing.signer.sign(keyDraft);
-    await submitAndAwait(
+    const status = await submitAndAwait(
       keyDraft,
       [{ role: 0, keyType: signing.signer.keyType, sig }],
       signal,
       until
     );
-    return keyDraft;
+    return followed(keyDraft, status);
   }
   const saysFee: ChainSigner = {
     keyType: wallet.signer.keyType,

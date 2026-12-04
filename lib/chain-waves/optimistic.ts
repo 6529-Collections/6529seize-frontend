@@ -1,5 +1,6 @@
 import type { ApiCompetitionCreditBudget } from "@/generated/models/ApiCompetitionCreditBudget";
 import type { ApiDrop } from "@/generated/models/ApiDrop";
+import { afterInBlockSettled } from "./inBlockWatch";
 
 /**
  * The drop as the viewer's chain vote leaves it, for the caches until
@@ -37,22 +38,29 @@ export function budgetAfterVote(
   };
 }
 
-/** How long 6529.io's index takes to read a block, about; then refetch. */
-const INDEX_REFRESH_DELAY_MS = 15_000;
+/**
+ * How long 6529.io's index takes to read a final block, about: it reads
+ * once a minute; then refetch.
+ */
+const INDEX_REFRESH_DELAY_MS = 75_000;
 
 /**
- * Refetches once 6529.io's index has likely read the block. Refetching at
- * once would bring back the vote as it was and undo what the page shows.
+ * Refetches once 6529.io's index has likely read the write: it reads only
+ * final blocks, so the wait starts once the writes this page follows are
+ * final (lib/chain-waves/inBlockWatch.ts). Refetching sooner would bring
+ * back the vote as it was and undo what the page shows.
  */
 export function scheduleIndexRefresh(
   refresh: () => unknown,
   delayMs: number = INDEX_REFRESH_DELAY_MS
 ): void {
-  setTimeout(() => {
-    // A refresh that fails, at once or later, is left to the next natural
-    // refetch.
-    new Promise((resolve) => {
-      resolve(refresh());
-    }).catch(() => undefined);
-  }, delayMs);
+  afterInBlockSettled(() => {
+    setTimeout(() => {
+      // A refresh that fails, at once or later, is left to the next natural
+      // refetch.
+      new Promise((resolve) => {
+        resolve(refresh());
+      }).catch(() => undefined);
+    }, delayMs);
+  });
 }

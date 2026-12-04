@@ -14,6 +14,7 @@ import Auth from "@/components/auth/Auth";
 import DesktopProfileStorageGate from "@/components/desktop/DesktopProfileStorageGate";
 import AuthLaunchTimingReporter from "@/components/auth/AuthLaunchTimingReporter";
 import ChainProfileDocWriterHost from "@/components/chain-identity/ChainProfileDocWriterHost";
+import ChainInBlockNotices from "@/components/chain-waves/ChainInBlockNotices";
 import MarketActivityTracker from "@/components/collect/MarketActivityTracker";
 import DeviceSetupHost from "@/components/device-signing/DeviceSetupHost";
 import SignedWriteDecisionHost from "@/components/device-signing/SignedWriteDecisionHost";
@@ -139,6 +140,8 @@ export default function Providers({
                         {enableWalletAuthentication && (
                           <ChainProfileDocWriterHost />
                         )}
+                        {/* Waves writes in a block, until final: inert until waves move. */}
+                        {enableWalletAuthentication && <ChainInBlockNotices />}
                         <WaveEligibilityProvider>
                           <NotificationsProvider>
                             <CookieConsentProvider

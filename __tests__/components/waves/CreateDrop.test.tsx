@@ -1615,9 +1615,10 @@ describe("CreateDrop", () => {
 
       await waitFor(() =>
         expect(setToast).toHaveBeenCalledWith({
-          message:
-            "Entry sent to the 6529 Network. It shows here once 6529.io lists it.",
           type: "success",
+          title: "Done",
+          description:
+            "Final in a few minutes. It shows here once 6529.io lists it.",
         })
       );
       expect(mockChainEntrySubmit).toHaveBeenCalledWith({

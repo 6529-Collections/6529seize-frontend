@@ -22,6 +22,7 @@ import {
 } from "@/components/chain-waves/useChainEntryWriters";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { ChainEntryPendingError } from "@/lib/chain-waves/entryWriters";
+import { IN_BLOCK_WORDS } from "@/lib/chain-waves/inBlock";
 import Button from "@/components/utils/button/Button";
 import { useProfileActionSession } from "@/hooks/useProfileActionSession";
 
@@ -58,10 +59,16 @@ const WaveDropMobileMenuDelete: React.FC<WaveDropMobileMenuDeleteProps> = ({
         ? await chainWithdrawal.withdrawEntry({ dropId: drop.id })
         : await deleteDrop({ dropId: drop.id, waveId: drop.wave.id }),
     onSuccess: () => {
-      setToast({
-        message: chainWithdrawal ? "Entry withdrawn." : "Drop deleted.",
-        type: "warning",
-      });
+      // On the 6529 Network a block holds it; its block is final later.
+      setToast(
+        chainWithdrawal
+          ? {
+              title: "Entry withdrawn.",
+              description: IN_BLOCK_WORDS.finalSoon,
+              type: "warning",
+            }
+          : { message: "Drop deleted.", type: "warning" }
+      );
       invalidateDrops();
       if (chainWithdrawal) {
         void invalidateChainEntryQueries(queryClient, drop.wave.id).catch(
@@ -76,7 +83,7 @@ const WaveDropMobileMenuDelete: React.FC<WaveDropMobileMenuDeleteProps> = ({
       if (isSignedWriteCancelled(error) || isUserRejectedSigningError(error)) {
         return;
       }
-      // Sent, not final yet: it may still land.
+      // Sent, in no block yet: it may still land.
       if (error instanceof ChainEntryPendingError) {
         setToast({ message: error.message, type: "warning" });
         return;

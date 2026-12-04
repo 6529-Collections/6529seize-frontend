@@ -149,12 +149,53 @@ export interface ChainSignatureEntry {
 export interface ChainTxStatus {
   readonly status: "final" | "in_block" | "failed" | "pending";
   readonly height?: number;
+  /** The root of the block that holds it. */
+  readonly block?: Hex;
   readonly result?: {
     readonly code: number | string;
     readonly name: string;
     readonly detail: number;
   };
 }
+
+/**
+ * The node's heights when it answered, from the stamp on every answer: its
+ * head, and its finalized block with that block's time. Null when the
+ * answer carried none.
+ */
+interface ChainAnswerHeights {
+  readonly headHeight: number | null;
+  readonly finalizedHeight: number | null;
+  readonly finalizedTime: number | null;
+}
+
+/**
+ * A transaction as one node sees it: in a block on its chain or in its
+ * pool (`tx`), or neither (`tx` null), with that node's heights.
+ */
+export interface ChainTxRead {
+  readonly tx: ChainTxStatus | null;
+  readonly heights: ChainAnswerHeights;
+}
+
+interface ChainReadStamp {
+  readonly at?: string;
+  readonly headHeight?: number;
+  readonly finalizedHeight?: number;
+  readonly time?: number;
+}
+
+const count = (value: unknown): number | null =>
+  typeof value === "number" && Number.isSafeInteger(value) && value >= 0
+    ? value
+    : null;
+
+const heightsOf = (read: ChainReadStamp | undefined): ChainAnswerHeights => ({
+  headHeight: count(read?.headHeight),
+  finalizedHeight: count(read?.finalizedHeight),
+  // A read at the finalized side stamps that block's time.
+  finalizedTime: read?.at === "finalized" ? count(read.time) : null,
+});
 
 interface ChainOps {
   readonly ruleVersion: number;
@@ -245,6 +286,8 @@ interface RequestOptions {
   readonly signal?: AbortSignal | undefined;
   /** 404 reads as null instead of an error. */
   readonly nullOn404?: boolean | undefined;
+  /** A 404 answers its whole body (with `bare`), not an error. */
+  readonly bodyOn404?: boolean | undefined;
   /** The doc store and the drip answer without the node's envelope. */
   readonly bare?: boolean | undefined;
 }
@@ -327,6 +370,9 @@ async function request<T>(
     return null as T;
   }
   const parsed: unknown = await response.json().catch(() => null);
+  if (response.status === 404 && options.bodyOn404 === true) {
+    return parsed as T;
+  }
   if (!response.ok) {
     throw refusalOf(response.status, parsed);
   }
@@ -445,6 +491,23 @@ export const chainGateway = {
       signal,
       nullOn404: true,
     }),
+
+  /**
+   * The transaction with the answering node's heights. A node answers only
+   * from its own chain and pool, so `tx` null says only that this node
+   * holds it in neither now.
+   */
+  readTx: async (txId: Hex, signal?: AbortSignal): Promise<ChainTxRead> => {
+    const answer = await request<{
+      readonly data?: ChainTxStatus;
+      readonly read?: ChainReadStamp;
+    } | null>("GET", `/v1/tx/${lower(txId)}`, {
+      signal,
+      bare: true,
+      bodyOn404: true,
+    });
+    return { tx: answer?.data ?? null, heights: heightsOf(answer?.read) };
+  },
 
   draft: (draft: ChainDraftRequest, signal?: AbortSignal) =>
     request<ChainDraft>("POST", "/v1/draft", { json: draft, signal }),

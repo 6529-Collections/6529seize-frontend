@@ -33,10 +33,15 @@ import {
   ChainEntryPendingError,
   type ChainEntryStage,
 } from "@/lib/chain-waves/entryWriters";
+import { IN_BLOCK_WORDS } from "@/lib/chain-waves/inBlock";
 import type { DropMutationBody } from "./drop-submission.types";
 
-const CHAIN_ENTRY_SENT =
-  "Entry sent to the 6529 Network. It shows here once 6529.io lists it.";
+/** A block holds the entry; 6529.io lists it once its block is final. */
+const CHAIN_ENTRY_DONE: AppToastInput = {
+  type: "success",
+  title: IN_BLOCK_WORDS.done,
+  description: `${IN_BLOCK_WORDS.finalSoon}. It shows here once 6529.io lists it.`,
+};
 const CHAIN_ENTRY_FAILED = "Couldn't send this entry to the 6529 Network.";
 const CHAIN_ENTRY_IN_FLIGHT =
   "Your entry is still on its way. Wait for it before you send another.";
@@ -189,10 +194,10 @@ function sendEntry(
             }
           },
         });
-        succeeded({ message: CHAIN_ENTRY_SENT, type: "success" });
+        succeeded(CHAIN_ENTRY_DONE);
       } catch (error) {
         if (error instanceof ChainEntryPendingError) {
-          // Sent, not yet final: it may still land, so no retry is offered.
+          // Sent, in no block yet: it may still land, so no retry is offered.
           succeeded({ message: error.message, type: "warning" });
         } else if (body.onError?.(error) !== true) {
           const toast = failureToast(

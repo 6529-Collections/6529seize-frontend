@@ -49,11 +49,13 @@ jest.mock("@tanstack/react-query", () => ({
     invalidateQueries: jest.fn().mockResolvedValue(undefined),
   }),
 }));
+const mockSetToast = jest.fn();
 jest.mock("@/components/auth/Auth", () => ({
   useAuth: () => ({
     connectedProfile: { id: "author" },
     activeProfileProxy: null,
     requestAuth: async () => ({ success: true }),
+    setToast: mockSetToast,
   }),
 }));
 jest.mock("@/contexts/CompetitionContext", () => ({
@@ -320,6 +322,13 @@ describe("on the 6529 Network", () => {
       onStage: expect.any(Function),
     });
     expect(createCompetitionEntry).not.toHaveBeenCalled();
+    // Done once a block holds it, with the note until its block is final.
+    expect(mockSetToast).toHaveBeenCalledWith({
+      title: "Done",
+      description:
+        "Final in a few minutes. It shows here once 6529.io lists it.",
+      type: "success",
+    });
   });
 
   it("says where the entry stands, and says it is sending only once it is", async () => {

@@ -45,6 +45,7 @@ import {
   ChainEntryPendingError,
   type ChainEntryStage,
 } from "@/lib/chain-waves/entryWriters";
+import { IN_BLOCK_WORDS } from "@/lib/chain-waves/inBlock";
 import { isUserRejectedSigningError } from "@/helpers/wallet-error.helpers";
 import {
   invalidateChainEntryQueries,
@@ -116,7 +117,8 @@ export default function CompetitionEntryForm({
   readonly onClose: () => void;
 }) {
   const { wave, competition } = useCompetition();
-  const { connectedProfile, activeProfileProxy, requestAuth } = useAuth();
+  const { connectedProfile, activeProfileProxy, requestAuth, setToast } =
+    useAuth();
   const viewer = useCompetitionViewer();
   const locale = useBrowserLocale();
   // Entries move to the 6529 Network: the form stays, sending waits until
@@ -255,6 +257,12 @@ export default function CompetitionEntryForm({
           request: await buildDrop(),
           terms: null,
           onStage: setChainStage,
+        });
+        // A block holds it; 6529.io lists it once its block is final.
+        setToast({
+          title: IN_BLOCK_WORDS.done,
+          description: `${IN_BLOCK_WORDS.finalSoon}. It shows here once 6529.io lists it.`,
+          type: "success",
         });
         await invalidateChainEntryQueries(client, wave.id);
         onClose();

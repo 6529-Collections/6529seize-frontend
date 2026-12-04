@@ -457,8 +457,9 @@ describe("useArtworkSubmissionMutation on the 6529 Network", () => {
     expect(mockCommonApiPost).not.toHaveBeenCalled();
     expect(result.current.submissionPhase).toBe("success");
     expect(setToast).toHaveBeenCalledWith({
-      message:
-        "Artwork sent to the 6529 Network. It shows here once 6529.io lists it.",
+      title: "Done",
+      description:
+        "Final in a few minutes. It shows here once 6529.io lists it.",
       type: "success",
     });
   });

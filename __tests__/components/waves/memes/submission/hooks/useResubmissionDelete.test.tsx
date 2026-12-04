@@ -138,7 +138,8 @@ describe("useResubmissionDelete on the 6529 Network", () => {
     expect(deleteDrop).not.toHaveBeenCalled();
     expect(requestAuth).not.toHaveBeenCalled();
     expect(setToast).toHaveBeenCalledWith({
-      message: "Original submission withdrawn.",
+      title: "Original submission withdrawn.",
+      description: "Final in a few minutes",
       type: "warning",
     });
     expect(mockProcessDropRemoved).toHaveBeenCalledWith(
