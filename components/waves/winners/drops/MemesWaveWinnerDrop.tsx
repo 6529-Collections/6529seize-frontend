@@ -330,7 +330,10 @@ export const MemesWaveWinnersDrop: React.FC<MemesWaveWinnersDropProps> = ({
         className="tw-px-[13px] tw-pb-[13px]"
       />
       {artworkMedia && (
-        <div className="tw-flex tw-h-96 tw-justify-center tw-bg-iron-900/30">
+        <div
+          data-testid="memes-winner-artwork"
+          className="tw-flex tw-h-96 tw-justify-center tw-bg-iron-900/30"
+        >
           <DropListItemContentMedia
             media_mime_type={artworkMedia.mime_type}
             media_url={artworkMedia.url}
@@ -345,6 +348,7 @@ export const MemesWaveWinnersDrop: React.FC<MemesWaveWinnersDropProps> = ({
 
   return (
     <div
+      data-testid="memes-winner-card"
       onClickCapture={handleClickCapture}
       onClick={handleClick}
       className="touch-select-none tw-w-full tw-cursor-pointer tw-rounded-xl tw-transition-all tw-duration-300 tw-ease-out"
@@ -405,7 +409,10 @@ export const MemesWaveWinnersDrop: React.FC<MemesWaveWinnersDropProps> = ({
                 )}
               </div>
 
-              <div className="tw-flex tw-items-center tw-gap-2 tw-whitespace-nowrap tw-text-sm tw-leading-5 md:tw-ml-auto">
+              <div
+                data-testid="memes-winner-voters"
+                className="tw-flex tw-items-center tw-gap-2 tw-whitespace-nowrap tw-text-sm tw-leading-5 md:tw-ml-auto"
+              >
                 {topVoters.length > 0 && (
                   <div className="tw-flex tw-items-center -tw-space-x-2">
                     {topVoters.map((voter) => (

@@ -21596,21 +21596,23 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
           );
 
           const card = page
-            .locator(".touch-select-none.tw-cursor-pointer")
+            .getByTestId("memes-winner-card")
             .filter({
               has: artworkTitle,
             });
-          const artwork = card.locator(".tw-h-96");
+          const artwork = card.getByTestId("memes-winner-artwork");
           const author = card.getByRole("link", {
             name: fixture.drops[0].author.handle,
             exact: true,
           });
           const mintLink = card.getByRole("link", { name: "The Memes #1" });
-          const voters = card.getByRole("button", {
+          const votersGroup = card.getByTestId("memes-winner-voters");
+          const voters = votersGroup.getByRole("button", {
             name: "View voters and vote log for 11 voters",
             exact: true,
           });
           await expect(mintLink).toHaveAttribute("href", "/the-memes/1");
+          await expect(voters).toBeVisible();
           const widths =
             testInfo.project.name === "web-mobile-chromium"
               ? [360, 390, 640, 767, 768]
@@ -21637,11 +21639,11 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
             }
             if (width === 360) {
               const totalBox = (await voteTotal.boundingBox())!;
-              const votersGroup = (await voters.locator("..").boundingBox())!;
-              expect(votersGroup.y).toBeGreaterThan(
+              const votersGroupBox = (await votersGroup.boundingBox())!;
+              expect(votersGroupBox.y).toBeGreaterThan(
                 totalBox.y + totalBox.height
               );
-              expect(votersGroup.x).toBeCloseTo(totalBox.x, 0);
+              expect(votersGroupBox.x).toBeCloseTo(totalBox.x, 0);
             }
             await expectNoHorizontalOverflow(page);
           }

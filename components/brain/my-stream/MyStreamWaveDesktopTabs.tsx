@@ -22,6 +22,7 @@ import {
 import { CSS } from "@dnd-kit/utilities";
 import { TabToggle } from "@/components/common/TabToggle";
 import { TabCountBadge } from "@/components/common/TabCountBadge";
+import { getUnderlineTabInactiveTone } from "@/components/common/underlineTabStyles";
 import { usePathname, useSearchParams } from "next/navigation";
 
 import { useCompetitionNavigation } from "@/contexts/CompetitionNavigationContext";
@@ -314,7 +315,7 @@ const MyStreamWaveDesktopTabs: React.FC<MyStreamWaveDesktopTabsProps> = ({
     isDm,
     pauses: { filterDecisionsDuringPauses },
   } = useWave(wave);
-  const inactiveTone = isMemesWave ? "emphasized" : undefined;
+  const inactiveTone = getUnderlineTabInactiveTone(isMemesWave);
   const phoneWaveLayout =
     phoneViewport && pathname.startsWith("/waves/") && !isDm;
   const waveApproveLabels = useApproveWaveCustomTabLabels(wave);

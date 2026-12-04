@@ -34,6 +34,7 @@ import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import { TabCountBadge } from "@/components/common/TabCountBadge";
 import TabButton from "@/components/common/TabButton";
+import { getUnderlineTabInactiveTone } from "@/components/common/underlineTabStyles";
 import { useWaveTabNavigation } from "@/hooks/useWaveTabNavigation";
 import {
   COMPETITION_TABS,
@@ -226,7 +227,7 @@ const BrainMobileTabs: React.FC<BrainMobileTabsProps> = ({
 
   const { isMemesWave, isCurationWave, isRankWave, isApproveWave, isDm } =
     useWave(wave);
-  const inactiveTone = waveActive && isMemesWave ? "emphasized" : undefined;
+  const inactiveTone = getUnderlineTabInactiveTone(waveActive && isMemesWave);
   const phoneWaveLayout =
     phoneViewport && waveActive && pathname.startsWith("/waves/") && !isDm;
   const isCompetitionWave =
