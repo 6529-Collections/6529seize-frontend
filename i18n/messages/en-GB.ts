@@ -260,6 +260,8 @@ export const EN_GB_MESSAGES = {
   "media.saveOrShareNamed": "Save or share {name}",
   "leaderboard.saveOrSharePage": "Save or share page",
   "leaderboard.saveOrShareAllPages": "Save or share all pages",
+  "nextgen.token.saveOrShareResolution": "Save or share {resolution} image",
+  "waves.voteInsights.saveOrShareAllVoters": "Save or share all voters as CSV",
   "media.video.exitFullscreen": "Exit full screen",
   "media.video.fullscreen": "Full screen",
   "media.video.mute": "Mute video",

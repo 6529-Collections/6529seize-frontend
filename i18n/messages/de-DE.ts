@@ -279,6 +279,10 @@ export const DE_DE_MESSAGES = {
   "media.saveOrShareNamed": "{name} speichern oder teilen",
   "leaderboard.saveOrSharePage": "Seite speichern oder teilen",
   "leaderboard.saveOrShareAllPages": "Alle Seiten speichern oder teilen",
+  "nextgen.token.saveOrShareResolution":
+    "{resolution}-Bild speichern oder teilen",
+  "waves.voteInsights.saveOrShareAllVoters":
+    "Alle Wähler als CSV speichern oder teilen",
   "media.video.exitFullscreen": "Vollbild beenden",
   "media.video.fullscreen": "Vollbild",
   "media.video.mute": "Video stummschalten",

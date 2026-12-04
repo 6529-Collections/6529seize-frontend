@@ -68,7 +68,9 @@ describe("AirdropAssetRow download", () => {
     renderRow();
 
     expect(
-      screen.getByRole("button", { name: "Save or share Artist Airdrops" })
+      screen.getByRole("button", {
+        name: "Save or share Artist Airdrops CSV",
+      })
     ).toBeInTheDocument();
     const tooltips = screen
       .getAllByTestId("tooltip")

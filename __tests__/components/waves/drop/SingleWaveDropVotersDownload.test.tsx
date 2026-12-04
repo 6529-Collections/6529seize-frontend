@@ -43,7 +43,7 @@ describe("SingleWaveDropVotersDownload", () => {
     render(<SingleWaveDropVotersDownload dropId="drop-1" />);
 
     expect(
-      screen.getByRole("button", { name: "Save or share" })
+      screen.getByRole("button", { name: "Save or share all voters as CSV" })
     ).toHaveTextContent("Save or share");
   });
 });

@@ -21977,7 +21977,8 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
         "Top voters",
         "View voters",
         "Activity log",
-        "Download",
+        // The phone apps name the file action after the share panel it opens.
+        surface === "web" ? "Download" : "Save or share",
       ]) {
         await expect(overlay.getByText(label, { exact: true })).toHaveCSS(
           "color",

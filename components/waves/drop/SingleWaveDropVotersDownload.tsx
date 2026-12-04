@@ -96,7 +96,7 @@ export function SingleWaveDropVotersDownload({
       aria-label={
         // The phone apps hand the file to the system share panel.
         isCapacitor
-          ? t(locale, "media.saveOrShare")
+          ? t(locale, "waves.voteInsights.saveOrShareAllVoters")
           : t(locale, "waves.voteInsights.downloadAllVoters")
       }
       className="tw-relative tw-z-10 tw-h-8 tw-w-8 tw-p-0 tw-text-xs !tw-font-medium sm:tw-w-auto sm:tw-px-2.5"

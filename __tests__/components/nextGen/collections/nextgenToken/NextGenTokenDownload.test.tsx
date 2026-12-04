@@ -124,7 +124,7 @@ it("opens link and downloads via button in main component", async () => {
 it.each([
   { isCapacitor: false, name: "Download 4K image" },
   // The phone apps hand the image to the share panel.
-  { isCapacitor: true, name: "Save or share 4K" },
+  { isCapacitor: true, name: "Save or share 4K image" },
 ])(
   "names the resolution button for its platform (native=$isCapacitor)",
   async ({ isCapacitor, name }) => {

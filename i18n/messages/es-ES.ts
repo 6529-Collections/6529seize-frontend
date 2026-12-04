@@ -272,6 +272,10 @@ export const ES_ES_MESSAGES = {
   "media.saveOrShareNamed": "Guardar o compartir {name}",
   "leaderboard.saveOrSharePage": "Guardar o compartir la página",
   "leaderboard.saveOrShareAllPages": "Guardar o compartir todas las páginas",
+  "nextgen.token.saveOrShareResolution":
+    "Guardar o compartir la imagen {resolution}",
+  "waves.voteInsights.saveOrShareAllVoters":
+    "Guardar o compartir todos los votantes como CSV",
   "media.video.exitFullscreen": "Salir de pantalla completa",
   "media.video.fullscreen": "Pantalla completa",
   "media.video.mute": "Silenciar video",

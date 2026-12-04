@@ -151,7 +151,7 @@ export function AirdropAssetRow({
       : overview?.team_airdrops_count) ?? 0;
   // The phone apps hand the file to the system share panel.
   const downloadLabel = isCapacitor
-    ? t(locale, "media.saveOrShareNamed", { name: label })
+    ? t(locale, "emma.review.saveOrShareAsset", { asset: label })
     : t(locale, "emma.review.downloadAsset", { asset: label });
 
   return (

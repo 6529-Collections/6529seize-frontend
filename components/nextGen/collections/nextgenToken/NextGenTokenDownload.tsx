@@ -204,7 +204,9 @@ function NextGenTokenDownloadButton(
         aria-label={
           // The phone apps hand the image to the system share panel.
           isCapacitor
-            ? t(locale, "media.saveOrShareNamed", { name: props.quality })
+            ? t(locale, "nextgen.token.saveOrShareResolution", {
+                resolution: props.quality,
+              })
             : `Download ${props.quality} image`
         }
         data-tooltip-id={`download-${props.token.id}-${props.quality}`}

@@ -1008,6 +1008,7 @@ const WAVE_VOTE_INSIGHTS_MESSAGES = objectMessages("waves.voteInsights", {
   downloadAll: "Download All",
   downloading: "Downloading",
   downloadAllVoters: "Download all voters as CSV",
+  saveOrShareAllVoters: "Save or share all voters as CSV",
   largestVote: "Largest vote",
   largestVotes: "Largest votes",
   currentVotes: "Current votes",
@@ -3768,6 +3769,7 @@ export const EN_US_ROOT_MESSAGES = {
   "nextgen.navigation.featuredAriaLabel": "NextGen featured",
   "nextgen.navigation.sectionsAriaLabel": "NextGen sections",
   "nextgen.token.navigation.viewOwnerCollected": "View {profile}'s collected",
+  "nextgen.token.saveOrShareResolution": "Save or share {resolution} image",
   "nextgen.home.byArtist": "by {artist}",
   "nextgen.home.exploreCollection": "Explore Collection",
   "nextgen.home.summary":
