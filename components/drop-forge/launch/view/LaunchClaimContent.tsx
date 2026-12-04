@@ -169,7 +169,7 @@ export default function DropForgeLaunchClaimContent(
     runMetadataLocationOnlyUpdate,
   } = props;
 
-  if (!claim && !automationStatus) {
+  if (!claim && (automationStatus ?? null) === null) {
     return null;
   }
 

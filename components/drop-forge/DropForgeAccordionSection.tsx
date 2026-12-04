@@ -66,7 +66,7 @@ function useAccordionOpen(
 
   return {
     isOpen: !disabled && (open ?? uncontrolledOpen),
-    setUncontrolledOpen(next: boolean) {
+    setUncontrolledOpen: (next: boolean) => {
       if (open === undefined) setDisclosure({ defaultOpen, open: next });
     },
   };
