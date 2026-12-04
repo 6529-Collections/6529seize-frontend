@@ -47,15 +47,15 @@ interface EntryContextDrop {
 }
 
 /**
- * Whether the decision the page loaded for this drop says its entry left
- * the running (withdrawn or disqualified). Such an entry keeps its chat type,
- * and the network takes no withdrawal of it.
+ * Whether the decision the page loaded for this drop says its entry is no
+ * longer in the running: withdrawn, disqualified or a winner. Such an entry
+ * can keep its chat type (a winner does when the page can't build its winning
+ * place), and the network takes a withdrawal only of an active entry.
  */
 export function isEntryKnownOutOfRunning(drop: EntryContextDrop): boolean {
   const entry = drop.competition_context?.data.entry;
   return (
     entry?.drop_id === drop.id &&
-    (entry.status === ApiCompetitionEntryStatus.Withdrawn ||
-      entry.status === ApiCompetitionEntryStatus.Disqualified)
+    entry.status !== ApiCompetitionEntryStatus.Active
   );
 }
