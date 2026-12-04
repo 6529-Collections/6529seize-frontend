@@ -1284,10 +1284,11 @@
         "Open it from About > About 6529 > 6529 Apps, the About contents menu, site-wide page search, or the site footer's second text-link row.",
         "The footer link is labeled 6529 Apps, appears between License and API, and opens the internal route in the same tab.",
         "The page keeps 6529 Mobile iOS and Android store links together with versioned 6529 Desktop Classic downloads for Windows, macOS, and Linux.",
-        "The 6529 Desktop test-release card links to /desktop for Windows x64 and Apple silicon Macs.",
+        "The 6529 Desktop card is labeled Recommended and links to /desktop. Its description says it is a test release for Windows and Apple silicon Macs. A separate Known issues link below the card opens /desktop/known-issues.",
         "The 6529 Validator section says Read more about 6529 validator and opens /validator in the same tab.",
         "The 6529 AI section says Run open-weights AI models on your own computer, and chat with them in your browser and opens /ai in the same tab.",
         "Signed-in members with a profile see Validator in the primary navigation slot between DMs and 6529 AI and can find it under Pages for validator, 6529 Validator, or /validator. Newcomers see Join 6529 in navigation and search instead.",
+        "The 6529 Desktop Classic card is labeled Being retired and says: On Windows or an Apple silicon Mac, move to 6529 Desktop. On an Intel Mac or Linux, use 6529.io in your browser. The page gives no retirement date.",
         "The 6529 Desktop Classic card starts collapsed. Open it to see Windows, macOS and Linux. Your desktop OS expands automatically when detected. On phones, tablets or unknown devices, choose a platform from the collapsed rows. Windows has x64 and ARM64 EXEs. Linux has x64 AppImage, DEB and RPM installers.",
         "Download opens the installer directly. Each installer shows Arweave mirror · Coming soon until its mirror is published, then shows a clickable Arweave mirror link.",
         "Current Desktop Classic releases require macOS 13+. macOS 12 Monterey has a separate last-compatible release feed, currently 0.3.15, for Intel and Apple silicon. If an update stops opening on macOS 12, reinstall that compatible app and keep existing application data.",
@@ -1295,7 +1296,7 @@
         "Use this page to find official app downloads; the footer does not link directly to a platform download."
       ],
       "canonical_path": "/about/6529-apps",
-      "related_paths": ["/about", "/ai", "/desktop"],
+      "related_paths": ["/about", "/ai", "/desktop", "/desktop/known-issues"],
       "tags": ["about", "apps", "navigation", "mobile", "desktop"],
       "source_refs": [
         "app/about/6529-apps/page.tsx",
@@ -1303,7 +1304,7 @@
         "components/footer/Footer.tsx",
         "ops/docs/navigation/feature-6529-apps-page.md"
       ],
-      "brief_answer": "Yes. **6529 Mobile** is available for iOS and Android. The **6529 Desktop** test release supports Windows x64 and Apple silicon Macs. **6529 Desktop Classic** is available for Windows, macOS, and Linux. Find all three on the official Apps page.",
+      "brief_answer": "Yes. **6529 Mobile** is available for iOS and Android. The recommended **6529 Desktop** is a test release for Windows x64 and Apple silicon Macs. **6529 Desktop Classic** is being retired. On an Intel Mac or Linux, use 6529.io in your browser. Find all three on the official Apps page.",
       "answer_links": [
         {
           "label": "6529 Apps",
