@@ -682,27 +682,30 @@ async function swipeVertically(page: Page, target: Locator, distance: number) {
     await touch.detach();
   }
 }
-// Touch scrolling can keep coasting after the finger lifts, and Chromium can
-// spend the next touch on stopping it. Wait until the position holds still.
+// Touch scrolling can keep coasting after the finger lifts. Wait until the
+// position holds still for three frames, and return it.
 async function waitForScrollRest(scroller: Locator) {
-  await expect
-    .poll(() =>
-      scroller.evaluate(
-        (element) =>
-          new Promise<boolean>((resolve) => {
-            const top = element.scrollTop;
-            let frames = 0;
-            const sample = () => {
-              frames += 1;
-              if (element.scrollTop !== top) resolve(false);
-              else if (frames === 4) resolve(true);
-              else requestAnimationFrame(sample);
-            };
-            requestAnimationFrame(sample);
-          })
-      )
-    )
-    .toBe(true);
+  const settled = await scroller.evaluate(
+    (element) =>
+      new Promise<number | null>((resolve) => {
+        const deadline = performance.now() + 5000;
+        let top = element.scrollTop;
+        let stillFrames = 0;
+        const sample = () => {
+          if (element.scrollTop === top) stillFrames += 1;
+          else {
+            top = element.scrollTop;
+            stillFrames = 0;
+          }
+          if (stillFrames === 3) resolve(top);
+          else if (performance.now() > deadline) resolve(null);
+          else requestAnimationFrame(sample);
+        };
+        requestAnimationFrame(sample);
+      })
+  );
+  if (settled === null) throw new Error("Scrolling did not come to rest");
+  return settled;
 }
 async function swipeWithinScroller(
   page: Page,
@@ -713,44 +716,44 @@ async function swipeWithinScroller(
     const bounds = element.getBoundingClientRect();
     return {
       x: bounds.x + bounds.width / 2,
-      top: Math.max(bounds.top, 0) + 120,
-      bottom: Math.min(bounds.bottom, innerHeight) - 120,
+      top: Math.max(bounds.top, 0),
+      bottom: Math.min(bounds.bottom, innerHeight),
     };
   });
-  const reach = area.bottom - area.top;
+  // Start 120 px inside the scroller, where the list content is, and end
+  // 24 px inside it, so every touch point stays on screen.
+  const reach = area.bottom - area.top - 144;
   expect(reach).toBeGreaterThan(100);
   const strokes = Math.ceil(Math.abs(distance) / reach);
   const length = distance / strokes;
-  const start = length < 0 ? area.bottom : area.top;
+  const start = length < 0 ? area.bottom - 120 : area.top + 120;
+  expect(
+    await scroller.evaluate(
+      (element, { x, ys }) =>
+        ys.every((y) => element.contains(document.elementFromPoint(x, y))),
+      { x: area.x, ys: [start, start + length] }
+    )
+  ).toBe(true);
   const nextFrame = () =>
     page.evaluate(() => new Promise(requestAnimationFrame));
-  for (let stroke = 0; stroke < strokes; stroke++) {
-    await waitForScrollRest(scroller);
-    expect(
-      await scroller.evaluate(
-        (element, { x, ys }) =>
-          ys.every((y) => element.contains(document.elementFromPoint(x, y))),
-        { x: area.x, ys: [start, start + length] }
-      )
-    ).toBe(true);
+  const stroke = async () => {
     const touch = await page.context().newCDPSession(page);
     try {
       await touch.send("Input.dispatchTouchEvent", {
         type: "touchStart",
         touchPoints: [{ x: area.x, y: start, id: 1 }],
       });
-      const steps = Math.ceil(Math.abs(length) / 20);
-      for (let step = 1; step <= steps; step++) {
-        // Move at frame cadence and slow to a stop, so lifting the finger
-        // does not start a fling.
-        const progress = 1 - (1 - step / steps) ** 3;
+      // Move at frame cadence and slow to a stop before lifting the finger,
+      // so release does not start a fling.
+      for (let step = 1; step <= 8; step++) {
+        const progress = 1 - (1 - step / 8) ** 3;
         await touch.send("Input.dispatchTouchEvent", {
           type: "touchMove",
           touchPoints: [{ x: area.x, y: start + length * progress, id: 1 }],
         });
         await nextFrame();
       }
-      for (let frame = 0; frame < 6; frame++) await nextFrame();
+      for (let frame = 0; frame < 3; frame++) await nextFrame();
       await touch.send("Input.dispatchTouchEvent", {
         type: "touchEnd",
         touchPoints: [],
@@ -758,6 +761,19 @@ async function swipeWithinScroller(
     } finally {
       await touch.detach();
     }
+  };
+  let position = await waitForScrollRest(scroller);
+  for (let index = 0; index < strokes; index++) {
+    const before = position;
+    await stroke();
+    position = await waitForScrollRest(scroller);
+    // Chromium can spend a touch on stopping a fling instead of scrolling.
+    // Repeat a stroke that left the position unchanged once.
+    if (position === before) {
+      await stroke();
+      position = await waitForScrollRest(scroller);
+    }
+    expect((before - position) * Math.sign(length)).toBeGreaterThan(0);
   }
 }
 async function openNewCompetition(page: Page) {
@@ -16697,8 +16713,8 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
           } else {
             await scroller.hover();
             await page.mouse.wheel(0, direction * distance);
+            await waitForScrollRest(scroller);
           }
-          await waitForScrollRest(scroller);
         };
         const readScrollPosition = async (dropId?: string) => {
           const position = await list.evaluate((element, id) => {
