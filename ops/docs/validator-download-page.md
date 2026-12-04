@@ -212,8 +212,10 @@ file names stay `0.1.0`'s. The Windows `-x64.msi` and the
 terminal" and "All files and checksums"; in a release without a
 `Setup.exe`, the `.msi` takes the Windows button. From rc.8 a release also
 carries `lyrebird-<version>-source.tar.gz`, the source of Tor's bridge
-program, which the validator includes under the GPL; it is listed under
-"All files and checksums" and on the history page.
+program, which the validator includes under the GPL. From 0.31.2 the name
+may also give the Go version that built it, as
+`lyrebird-<version>-go<Go version>-source.tar.gz`. The file is listed
+under "All files and checksums" and on the history page.
 
 ### The feed fields the site reads
 
