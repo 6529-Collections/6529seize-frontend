@@ -1617,8 +1617,7 @@ describe("CreateDrop", () => {
         expect(setToast).toHaveBeenCalledWith({
           type: "success",
           title: "Done",
-          description:
-            "Final in a few minutes. It shows here once 6529.io lists it.",
+          description: "Final in a few minutes. It will show up here shortly.",
         })
       );
       expect(mockChainEntrySubmit).toHaveBeenCalledWith({

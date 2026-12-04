@@ -261,7 +261,7 @@ export default function CompetitionEntryForm({
         // A block holds it; 6529.io lists it once its block is final.
         setToast({
           title: IN_BLOCK_WORDS.done,
-          description: `${IN_BLOCK_WORDS.finalSoon}. It shows here once 6529.io lists it.`,
+          description: `${IN_BLOCK_WORDS.finalSoon}. It will show up here shortly.`,
           type: "success",
         });
         await invalidateChainEntryQueries(client, wave.id);

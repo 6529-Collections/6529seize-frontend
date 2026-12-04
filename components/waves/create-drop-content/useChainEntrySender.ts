@@ -40,7 +40,7 @@ import type { DropMutationBody } from "./drop-submission.types";
 const CHAIN_ENTRY_DONE: AppToastInput = {
   type: "success",
   title: IN_BLOCK_WORDS.done,
-  description: `${IN_BLOCK_WORDS.finalSoon}. It shows here once 6529.io lists it.`,
+  description: `${IN_BLOCK_WORDS.finalSoon}. It will show up here shortly.`,
 };
 const CHAIN_ENTRY_FAILED = "Couldn't send this entry to the 6529 Network.";
 const CHAIN_ENTRY_IN_FLIGHT =

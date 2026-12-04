@@ -325,8 +325,7 @@ describe("on the 6529 Network", () => {
     // Done once a block holds it, with the note until its block is final.
     expect(mockSetToast).toHaveBeenCalledWith({
       title: "Done",
-      description:
-        "Final in a few minutes. It shows here once 6529.io lists it.",
+      description: "Final in a few minutes. It will show up here shortly.",
       type: "success",
     });
   });
