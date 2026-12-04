@@ -5,7 +5,11 @@ import {
 import competitionRuleDefaults from "../support/competitionRuleDefaults.json";
 import { writeFile } from "node:fs/promises";
 import composerSandboxConstants from "../support/composerSandboxConstants.json";
-import { installSurfaceSimulation } from "../support/surfaceSimulation";
+import {
+  downloadControlName,
+  installSurfaceSimulation,
+  NATIVE_DOWNLOAD_CONTROL_NAME,
+} from "../support/surfaceSimulation";
 import { devices } from "@playwright/test";
 import type {
   Frame,
@@ -21977,8 +21981,11 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
         "Top voters",
         "View voters",
         "Activity log",
-        // The phone apps name the file action after the share panel it opens.
-        surface === "web" ? "Download" : "Save or share",
+        // The phone apps name the file action after the share panel it opens;
+        // a Capacitor project simulates the app on the web surface too.
+        surface === "web"
+          ? downloadControlName(testInfo.project.name, "Download")
+          : NATIVE_DOWNLOAD_CONTROL_NAME,
       ]) {
         await expect(overlay.getByText(label, { exact: true })).toHaveCSS(
           "color",

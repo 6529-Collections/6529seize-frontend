@@ -33,6 +33,19 @@ export function isCapacitorSimulationProject(projectName: string) {
   return Object.hasOwn(CAPACITOR_PROJECT_PLATFORMS, projectName);
 }
 
+/** What a share-panel download control is called in the simulated phone apps. */
+export const NATIVE_DOWNLOAD_CONTROL_NAME = "Save or share";
+
+/**
+ * The phone apps hand downloads to the system share panel and label those
+ * controls "Save or share"; the web keeps its download label.
+ */
+export function downloadControlName(projectName: string, webName: string) {
+  return isCapacitorSimulationProject(projectName)
+    ? NATIVE_DOWNLOAD_CONTROL_NAME
+    : webName;
+}
+
 export function isElectronSimulationProject(projectName: string) {
   return projectName === "electron-shell-sim";
 }
