@@ -17,7 +17,7 @@ jest.mock("next/navigation", () => ({
 }));
 jest.mock("@/contexts/CompetitionContext", () => ({
   useCompetition: () => ({
-    competition: { id: mockId },
+    competition: { id: mockId, capabilities: [] },
     hub: { legacy_primary_competition_id: mockLegacy },
     wave: { id: "wave" },
   }),

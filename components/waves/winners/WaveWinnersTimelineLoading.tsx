@@ -1,9 +1,13 @@
-import React from "react";
-
-const TimelineItemSkeleton = () => (
+const TimelineItemSkeleton = ({
+  compactOnPhone,
+}: {
+  readonly compactOnPhone: boolean;
+}) => (
   <div className="tw-relative tw-flex tw-gap-4 tw-pb-8">
     {/* Timeline dot and line */}
-    <div className="tw-flex tw-flex-col tw-items-center">
+    <div
+      className={`tw-flex-col tw-items-center ${compactOnPhone ? "tw-hidden md:tw-flex" : "tw-flex"}`}
+    >
       <div className="tw-w-3 tw-h-3 tw-rounded-full tw-bg-iron-700 tw-animate-pulse" />
       <div className="tw-w-0.5 tw-flex-1 tw-bg-iron-800 tw-mt-2" />
     </div>
@@ -23,12 +27,16 @@ const TimelineItemSkeleton = () => (
   </div>
 );
 
-export const WaveWinnersTimelineLoading: React.FC = () => {
+export function WaveWinnersTimelineLoading({
+  compactOnPhone = false,
+}: {
+  readonly compactOnPhone?: boolean;
+}) {
   return (
     <div className="tw-p-4">
-      <TimelineItemSkeleton />
-      <TimelineItemSkeleton />
-      <TimelineItemSkeleton />
+      <TimelineItemSkeleton compactOnPhone={compactOnPhone} />
+      <TimelineItemSkeleton compactOnPhone={compactOnPhone} />
+      <TimelineItemSkeleton compactOnPhone={compactOnPhone} />
     </div>
   );
-};
+}

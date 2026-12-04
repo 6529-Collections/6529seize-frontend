@@ -13,9 +13,8 @@ Museum delivery copies, live generator, rights, provenance, and source links.
   exact-commit compatibility probe before the frontend PR opens.
 - The Vera publication is atomic. A partial, pending, unreviewed, or
   route-incompatible source release must fail closed.
-- Public copy follows the Museum scholarship and writing standards. Visitor
-  pages must not contain release-process, governance-performance, or generic
-  AI prose.
+- Visitor pages must not contain release-process or governance-performance
+  text.
 - Visual acceptance follows
   `ops/standards/museum-visual-release-acceptance.md`: full-page 1440, 820, and
   390 pixel captures, deterministic image/overflow checks, and independent
