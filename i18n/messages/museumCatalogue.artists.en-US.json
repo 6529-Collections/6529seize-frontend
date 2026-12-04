@@ -103,7 +103,7 @@
   "museum.catalogue.acquisitions.paymentOne": "{amount} ETH",
   "museum.catalogue.acquisitions.notPaid": "No payment recorded",
   "museum.catalogue.acquisitions.notPaidFor": "No payment is recorded for {works}.",
-  "museum.catalogue.acquisitions.memeCardProceeds": "Received from the Meme Card",
+  "museum.catalogue.acquisitions.memeCardProceeds": "Meme Card proceeds",
   "museum.catalogue.acquisitions.paidToArtists": "Paid to the artists",
   "museum.catalogue.acquisitions.paidInPayments": "{amount} ETH, in {count} payments of {each} ETH",
   "museum.catalogue.acquisitions.paidInPaymentsMixed": "{amount} ETH, in {count} payments",

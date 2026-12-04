@@ -260,7 +260,8 @@ describe("corrections and decisions nothing titles", () => {
       title: "Casey Reas gift",
       type: "correction",
       decidedBy: "museum",
-      outcome: "amended",
+      // A correction takes no outcome word, as the Museum's acceptances don't.
+      outcome: null,
       date,
       voters: null,
       wave: null,
@@ -307,10 +308,12 @@ describe("corrections and decisions nothing titles", () => {
     });
   });
 
-  it("shows a correction's own text and its outcome", async () => {
+  it("shows a correction as the Museum's act, in its own words, with no outcome word", async () => {
     render(await DecisionPage({ params: Promise.resolve({ id: "c-1" }) }));
     expect(screen.getByText("Correction")).toBeInTheDocument();
-    expect(screen.getByText("Amended")).toBeInTheDocument();
+    expect(
+      screen.queryByRole("group", { name: "Outcome and vote" })
+    ).toBeNull();
     expect(
       screen.getByText(/the Museum corrected the records of/u).textContent
     ).toBe(
@@ -347,11 +350,21 @@ describe("corrections and decisions nothing titles", () => {
     expect(untitled).toHaveTextContent(
       "On 5 June 2026 the 6529 Network voted to bring Art Blocks collections within the Collection's scope."
     );
-    const amended = within(list)
+    const corrected = within(list)
       .getByRole("link", {
         name: "Correction: Casey Reas gift, 3 December 2026",
       })
       .closest("li") as HTMLElement;
-    expect(within(amended).getByText("Amended")).toBeInTheDocument();
+    expect(corrected).toHaveTextContent(
+      "The field now carries the hash of the file's bytes."
+    );
+    expect(corrected).toHaveTextContent("Correction");
+    // The Outcome filter offers only the model's three words.
+    const outcome = screen.getByLabelText("Outcome");
+    expect(
+      within(outcome)
+        .getAllByRole("option")
+        .map((option) => option.textContent)
+    ).toEqual(["All outcomes", "Adopted", "Not adopted"]);
   });
 });

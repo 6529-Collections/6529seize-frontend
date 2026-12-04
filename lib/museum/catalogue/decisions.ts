@@ -16,12 +16,7 @@ import {
   memberWorks,
   programTitlesFor,
 } from "./groups";
-import {
-  isMuseumAct,
-  isMuseumAmendment,
-  isMuseumOpen,
-  isMuseumRefusal,
-} from "./museumOutcomes";
+import { isMuseumAct, isMuseumOpen, isMuseumRefusal } from "./museumOutcomes";
 import { observationOf, sourceIds, type Observation } from "./observations";
 import {
   aboutRefsWithRole,
@@ -176,15 +171,13 @@ function observationType(
 
 /**
  * A Museum decision's status word: "Not adopted" only for a stated refusal,
- * "Open" for an open or pending one, "Amended" for a correction made, else
- * none (its lead names the act, or names no act when the outcome is one the
- * site doesn't know).
+ * "Open" for an open or pending one, else none (its lead names the act, or
+ * names no act when the outcome is one the site doesn't know).
  */
 function museumOutcome(stated: string | null): DecisionOutcome | null {
   if (stated === null) return null;
   if (isMuseumOpen(stated)) return "open";
-  if (isMuseumRefusal(stated)) return "notAdopted";
-  return isMuseumAmendment(stated) ? "amended" : null;
+  return isMuseumRefusal(stated) ? "notAdopted" : null;
 }
 
 function draftOf(

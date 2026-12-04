@@ -6,18 +6,14 @@
 
 /** Outcomes by which a Museum decision refused. */
 const REFUSED = /declin|reject|refus|withdr|not_/u;
-/** Outcomes by which a Museum decision did what its type says. */
+/**
+ * Outcomes by which a Museum decision did what its type says; a correction's
+ * `amended` is its act.
+ */
 const ACTED = /accept|approv|adopt|accession|select|award|grant|amend|correct/u;
-/** Outcomes by which a correction changed the records it names. */
-const AMENDED = /amend|correct/u;
 
 export function isMuseumRefusal(stated: string): boolean {
   return REFUSED.test(stated);
-}
-
-/** A correction made: `amended`, `corrected`. Never a refusal. */
-export function isMuseumAmendment(stated: string): boolean {
-  return !isMuseumRefusal(stated) && AMENDED.test(stated);
 }
 
 export function isMuseumOpen(stated: string): boolean {

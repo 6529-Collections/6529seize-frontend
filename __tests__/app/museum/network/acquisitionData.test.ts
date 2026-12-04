@@ -11,6 +11,7 @@ import {
   sortNewestFirst,
   selectedWorksNote,
   sourceLabel,
+  stepGroupCount,
   thumbnailWorks,
   unpaidWorks,
   yearOf,
@@ -156,6 +157,46 @@ describe("the ledger of how the works came", () => {
     expect(
       unpaidWorks(acquisition("Gift", { path: "gift", steps, works }))
     ).toEqual([]);
+  });
+
+  it("follows the payment records: a newly recorded payment clears its work", () => {
+    const works = ["a", "b", "c"].map((id) => work(id));
+    const settled = [...steps, paid("c", "2026-12-10T10:00:00Z")];
+    expect(
+      unpaidWorks(
+        acquisition("Call", { path: "openCall", steps: settled, works })
+      )
+    ).toEqual([]);
+    expect(paymentsOf(settled)).toEqual({
+      count: 3,
+      totalWei: "1500000000000000000",
+      eachWei: HALF_ETH,
+    });
+  });
+
+  it("counts a group of steps, never a single one", () => {
+    const [voted, selections, payments] = groupedSteps(steps);
+    expect(stepGroupCount(locale, voted!)).toBeNull();
+    expect(stepGroupCount(locale, selections!)).toBe("3 works selected");
+    expect(stepGroupCount(locale, payments!)).toBe("2 payments of 0.5 ETH");
+    // One payment keeps the single-row form: its amount, not "1 payments".
+    const [one] = groupedSteps([paid("a", "2026-09-16T23:54:47Z")]);
+    expect(one?.steps).toHaveLength(1);
+    expect(stepGroupCount(locale, one!)).toBe("0.5 ETH");
+    // One selection, or one payment with no recorded amount: no count at all.
+    expect(
+      stepGroupCount(locale, { step: "authorized", steps: [selected("a")] })
+    ).toBeNull();
+    expect(
+      stepGroupCount(locale, { step: "paid", steps: [step("paid", null)] })
+    ).toBeNull();
+    // Payments of different amounts are counted, not priced.
+    expect(
+      stepGroupCount(locale, {
+        step: "paid",
+        steps: [paid("a", null), step("paid", null, { amountWei: "1" })],
+      })
+    ).toBe("2 payments");
   });
 
   it("dates an acquisition by its accession, else its last step", () => {

@@ -61,22 +61,14 @@ const DECISION_TYPE_KEYS: Readonly<Record<DecisionTypeFilter, MessageKey>> = {
 
 type OutcomeKey = DecisionOutcome | "unknown";
 
-const ADOPTED_FRAMES = {
-  dated: "museum.catalogue.decisions.lead.adoptedDate",
-  undated: "museum.catalogue.decisions.lead.adopted",
-} as const satisfies { dated: MessageKey; undated: MessageKey };
-
-const PLAIN_ADOPTED_FRAMES = {
-  dated: "museum.catalogue.decisions.lead.plain.adoptedDate",
-  undated: "museum.catalogue.decisions.lead.plain.adopted",
-} as const satisfies { dated: MessageKey; undated: MessageKey };
-
-/** Lead sentences with an action ("voted to buy {subject}"); an amendment made reads as adopted. */
+/** Lead sentences with an action ("voted to buy {subject}"). */
 const ACTION_FRAMES: Readonly<
   Record<OutcomeKey, { dated: MessageKey; undated: MessageKey }>
 > = {
-  adopted: ADOPTED_FRAMES,
-  amended: ADOPTED_FRAMES,
+  adopted: {
+    dated: "museum.catalogue.decisions.lead.adoptedDate",
+    undated: "museum.catalogue.decisions.lead.adopted",
+  },
   notAdopted: {
     dated: "museum.catalogue.decisions.lead.notAdoptedDate",
     undated: "museum.catalogue.decisions.lead.notAdopted",
@@ -95,8 +87,10 @@ const ACTION_FRAMES: Readonly<
 const PLAIN_FRAMES: Readonly<
   Record<OutcomeKey, { dated: MessageKey; undated: MessageKey | null }>
 > = {
-  adopted: PLAIN_ADOPTED_FRAMES,
-  amended: PLAIN_ADOPTED_FRAMES,
+  adopted: {
+    dated: "museum.catalogue.decisions.lead.plain.adoptedDate",
+    undated: "museum.catalogue.decisions.lead.plain.adopted",
+  },
   notAdopted: {
     dated: "museum.catalogue.decisions.lead.plain.notAdoptedDate",
     undated: "museum.catalogue.decisions.lead.plain.notAdopted",
@@ -163,9 +157,7 @@ function unactedAction(decision: CatalogueDecision): MessageKey {
 function museumLead(decision: CatalogueDecision): DecisionLead | null {
   const acted =
     decision.museumActed &&
-    (decision.outcome === null ||
-      decision.outcome === "adopted" ||
-      decision.outcome === "amended");
+    (decision.outcome === null || decision.outcome === "adopted");
   const typeAction = MUSEUM_ACTION_KEYS[decision.type] ?? null;
   const action: MessageKey | null =
     typeAction === null || acted ? typeAction : unactedAction(decision);

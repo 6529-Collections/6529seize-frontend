@@ -49,8 +49,11 @@ export const STEP_KEYS: Readonly<Record<PathStep["step"], MessageKey>> = {
   accessioned: "museum.catalogue.acquisitions.step.accessioned",
 };
 
-/** A group of steps of one kind: "16 works selected", "3 accessions". */
-export const STEP_COUNT_KEYS: Readonly<Record<PathStep["step"], MessageKey>> = {
+/**
+ * A group of two or more steps of one kind: "16 works selected", "3
+ * accessions". Plural forms only: a single step never takes one.
+ */
+const STEP_COUNT_KEYS: Readonly<Record<PathStep["step"], MessageKey>> = {
   proposed: "museum.catalogue.acquisitions.stepCount.proposed",
   voted: "museum.catalogue.acquisitions.stepCount.voted",
   accepted: "museum.catalogue.acquisitions.stepCount.accepted",
@@ -185,6 +188,33 @@ export function paymentsOf(steps: readonly PathStep[]): {
       ? first.toString()
       : null,
   };
+}
+
+/**
+ * The count line of one ledger row, from the payment events and decisions
+ * the steps come from. A single step keeps the single-row form (its
+ * payment's amount, or nothing); only two or more steps take a count, so no
+ * row reads "1 payments".
+ */
+export function stepGroupCount(
+  locale: SupportedLocale,
+  group: Pick<StepGroup, "step" | "steps">
+): string | null {
+  const payments = group.step === "paid" ? paymentsOf(group.steps) : null;
+  const each = formatEthFromWei(locale, payments?.eachWei ?? null);
+  if (group.steps.length < 2) {
+    return each === null
+      ? null
+      : t(locale, "museum.catalogue.acquisitions.paymentOne", { amount: each });
+  }
+  const count = formatInteger(locale, group.steps.length);
+  if (payments?.count === group.steps.length && each !== null) {
+    return t(locale, "museum.catalogue.acquisitions.paymentsEach", {
+      count,
+      amount: each,
+    });
+  }
+  return t(locale, STEP_COUNT_KEYS[group.step], { count });
 }
 
 /**

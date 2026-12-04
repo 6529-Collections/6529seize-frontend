@@ -364,9 +364,7 @@ describe("Work page", () => {
     expect(html).not.toContain("Live view");
     expect(html).not.toContain("Rights");
     // No image and nothing running: the page says so in the image's place.
-    expect(html).toContain(
-      "The Museum has not published an image of this work."
-    );
+    expect(html).toContain("No image of this work is available yet.");
   });
 
   it("names the rights holder and writes the token in words", async () => {

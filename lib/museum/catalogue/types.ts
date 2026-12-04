@@ -13,11 +13,8 @@ import type { OnchainMuseumView } from "@/lib/museum/onchain/presentation";
 /** Public status of a work or an acquisition, computed from its records. */
 export type CatalogueStatus = "inCollection" | "coming" | "proposed";
 
-/**
- * Outcome of a decision, computed from its API-status observation, or from
- * the record's own outcome word: `amended` for a correction that took effect.
- */
-export type DecisionOutcome = "adopted" | "notAdopted" | "open" | "amended";
+/** Outcome of a decision, computed from its API-status observation. */
+export type DecisionOutcome = "adopted" | "notAdopted" | "open";
 
 /** How an acquisition came to the Museum. */
 export type AcquisitionPath =

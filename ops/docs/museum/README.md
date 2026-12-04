@@ -39,9 +39,9 @@ when a decision of the Network adopts it. The Museum's founding note,
 statements and standards are listed on About, each with its own page, once
 the registry files them there. A work's status is
 **In the Collection**, **Coming** or **Proposed**; a decision's outcome is
-**Adopted**, **Not adopted**, **Open**, or **Amended** for a correction to the
-records. A decision page gives what was decided in the decision record's own
-words; a work with no published image says so in the image's place. Every page
+**Adopted**, **Not adopted** or **Open**. A decision page gives what was
+decided in the decision record's own words; a work with no published image
+says so in the image's place. Every page
 ends with **Record**, the registry record behind it: subject ID, version,
 digest, content ID and transaction. The footer states how many records the page
 was computed from and at which block.

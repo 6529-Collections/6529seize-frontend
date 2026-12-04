@@ -324,7 +324,7 @@ describe("decision lead", () => {
         id: "11",
         type: "correction",
         decidedBy: "museum",
-        outcome: "amended",
+        outcome: null,
         museumActed: true,
         date: "2026-12-03",
         acquisitions: [casey],
@@ -381,7 +381,17 @@ describe("decision names", () => {
       )
     ).toBe("Correction: The System in Seven States");
     expect(decisionTypeWord("correction")).toBe("Correction");
-    expect(statusWord("amended")).toBe("Amended");
+  });
+
+  it("offers only the model's three outcome words", () => {
+    expect(
+      decisionFilterOptions([
+        decision({ id: "a", outcome: "adopted" }),
+        decision({ id: "b", outcome: "notAdopted" }),
+        decision({ id: "c", outcome: "open" }),
+        decision({ id: "d", type: "correction", outcome: null }),
+      ]).outcomes.map(statusWord)
+    ).toEqual(["Adopted", "Not adopted", "Open"]);
   });
 });
 

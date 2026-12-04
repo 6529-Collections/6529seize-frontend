@@ -34,7 +34,6 @@ const DECISION_OUTCOMES: readonly DecisionOutcome[] = [
   "adopted",
   "notAdopted",
   "open",
-  "amended",
 ];
 
 export const TYPE_PARAM = "type";

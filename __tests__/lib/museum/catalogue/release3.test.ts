@@ -826,10 +826,12 @@ describe("release 3", () => {
   });
 
   it("reads a correction as the Museum's act, with its own text and outcome", () => {
+    // "amended" is the correction's act, as "accessioned" is an accession's:
+    // it takes no outcome word.
     expect(decision("6529nm-2026-001-field-amd-01")).toMatchObject({
       type: "correction",
       decidedBy: "museum",
-      outcome: "amended",
+      outcome: null,
       museumActed: true,
       titled: true,
       statement: "The field now carries the hash of the file's bytes.",

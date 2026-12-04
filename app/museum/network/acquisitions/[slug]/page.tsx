@@ -56,8 +56,8 @@ import {
   paymentsOf,
   selectedWorksNote,
   sourceLabel,
-  STEP_COUNT_KEYS,
   STEP_KEYS,
+  stepGroupCount,
   type StepGroup,
   unpaidWorks,
 } from "../_components/acquisitionData";
@@ -285,28 +285,8 @@ function StepRow({
   group,
   unpaid,
 }: Readonly<{ group: StepGroup; unpaid: readonly CatalogueWork[] }>) {
-  const many = group.steps.length > 1;
   const links = groupLinks(group);
-  const payments = group.step === "paid" ? paymentsOf(group.steps) : null;
-  const each = formatEthFromWei(locale, payments?.eachWei ?? null);
-  let count: string | null = null;
-  if (many) {
-    count =
-      payments !== null &&
-      each !== null &&
-      payments.count === group.steps.length
-        ? t(locale, "museum.catalogue.acquisitions.paymentsEach", {
-            count: formatInteger(locale, payments.count),
-            amount: each,
-          })
-        : t(locale, STEP_COUNT_KEYS[group.step], {
-            count: formatInteger(locale, group.steps.length),
-          });
-  } else if (each !== null) {
-    count = t(locale, "museum.catalogue.acquisitions.paymentOne", {
-      amount: each,
-    });
-  }
+  const count = stepGroupCount(locale, group);
   return (
     <li className="tw-grid tw-gap-x-6 tw-gap-y-1 tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-iron-800 tw-py-4 sm:tw-grid-cols-[minmax(9rem,12rem)_minmax(0,1fr)]">
       <span className="tw-text-base tw-font-semibold tw-text-iron-50">
