@@ -1,15 +1,15 @@
 /**
- * The 6529 Provenance profile's pages, as toolkit v0.5.3 publishes them
- * (6529-Collections/6529-provenance-app, commit ea613aa, `profile/docs/`),
+ * The 6529 Provenance profile's pages, as toolkit v0.5.4 publishes them
+ * (6529-Collections/6529-provenance-app, commit f1349a4, `profile/docs/`),
  * pinned on 6529's IPFS node as one UnixFS folder. The Linked Art term IDs the
  * toolkit writes, `https://6529.io/provenance/terms/<page>#<term>`, resolve to
  * these pages.
  */
 export const PROVENANCE_TERMS_SOURCE = {
   /** The folder's CIDv1, built with raw leaves and 1 MiB chunks. */
-  cid: "bafybeicwcweib5uagonla6i7ssltqupieetlj4ohbadn5oohoc6f4ffnku",
-  toolkitVersion: "0.5.3",
-  toolkitCommit: "ea613aa777672d06ea8d31946e32ccd1b52fb1ea",
+  cid: "bafybeifl7bdqxowyvvxjols3c425d7sc6gua7fydske4vcg7e6igjvkgiq",
+  toolkitVersion: "0.5.4",
+  toolkitCommit: "f1349a4383b699dbcc6237e5faedb69796044acf",
 } as const;
 
 /**
@@ -18,7 +18,7 @@ export const PROVENANCE_TERMS_SOURCE = {
  */
 export const PROVENANCE_TERM_PAGES: Readonly<Record<string, string>> = {
   "README.md":
-    "2a4e8836829fc785c09cb207497a84611ddb89a0825bc06b325a956aec9a756f",
+    "2778791edc5a4fd35b35f8b737edbca3ed7fdd52f95857fc45e94f8b17f5167d",
   "attestations.md":
     "4da3f5eeca76705b22f15b1301e2768979d8fe3c33f35e9576ad024eb0b75e15",
   "canonicalization-errata.md":
@@ -31,7 +31,7 @@ export const PROVENANCE_TERM_PAGES: Readonly<Record<string, string>> = {
     "49ff684091e74d19f3bd8093b6fef4839c3d95ae4bd15da40b9eb9eea4fb73aa",
   "conformance.md":
     "e7f51a1b326a246bf63a5c05d8c51fce9a48e8f89b6e39d6fbe384a2c9d5f384",
-  "core.md": "259b76036cca73c6ce05b61a0eaabefa2e3ba4a671788c7f20553ef8058e7041",
+  "core.md": "f34cdd47d5feb28a6554b549c90c9e04e354e9064517d1ffbd9dae07b2a8dd88",
   "families/PRV_ATTESTATION.md":
     "4dc0988a5aa2b40a82c1f98e5ba9e58ef8fa4f3d3527101a70848f1d511dadc6",
   "families/PRV_DECISION.md":
@@ -41,11 +41,11 @@ export const PROVENANCE_TERM_PAGES: Readonly<Record<string, string>> = {
   "families/PRV_ENTITY.md":
     "9c62baa8ea7a7887b090d802b05a0ca437331acc6af2d32059bfea46a44f66ee",
   "families/PRV_EVENT.md":
-    "c1d73e503747d3e919c6cb28d869e94b750121ecad40d727ae299cc5ec6edba6",
+    "dd566a5fed97d2090d3a7944d9a66269d2dcd55dcd0034e67c48ec1e54d014a9",
   "families/PRV_OBSERVATION.md":
     "ad62e1ff553e35df94e8ac63180d0253f86152c9e6ca2cf870f762650df63412",
   "families/PRV_REGISTRY.md":
-    "27a42943ada1b7aae9256af364ed35b5e200a8f6d5bf32456d3552b778b05eb6",
+    "666d63842775056a84adf532bc16f744862acd6cb52c8b5a732f8a3808c1b92d",
   "families/PRV_RELATION.md":
     "bdfb5c249a4157a4ff698c0aa1ac05f7553bc9592fe5ad38de5ef39202e6f239",
   "families/PRV_RIGHTS.md":
@@ -59,6 +59,8 @@ export const PROVENANCE_TERM_PAGES: Readonly<Record<string, string>> = {
     "771a83cc922a33ad893a8b1b6eb45ed3a2bcfe72177d627111ac1b22516e80c0",
   "public-document.md":
     "c7c1ad977a5773a189a30157ab4f0af28bf35f61a331424dcab5041fef599bc8",
+  "recording.md":
+    "976bc03baaeef4fff510c1c8e0c03e8e3fc5647910139b4cd7bd3653bd090349",
   "spectrum.md":
     "b474e5f0fe5d12c279c46bfdc30c0c5053c6d22b320305c211442b95d521157e",
   "subject-ids.md":

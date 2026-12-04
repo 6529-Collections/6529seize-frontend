@@ -1,4 +1,4 @@
-// Copied from 6529-Collections/6529-provenance-app src/registry.ts at commit ea613aa777672d06ea8d31946e32ccd1b52fb1ea.
+// Copied from 6529-Collections/6529-provenance-app src/registry.ts at commit f1349a4383b699dbcc6237e5faedb69796044acf.
 // Do not edit here: change the package and run ops/scripts/sync-provenance-core.mjs.
 // Replaced by @6529-collections/provenance-core from npm once that is published.
 // SPDX-License-Identifier: Apache-2.0
@@ -588,6 +588,49 @@ export async function readAllVersions(
     append(out, chunk);
   out.sort((a, b) => a.sequence - b.sequence);
   return out;
+}
+
+/** The fields of a version `catalogVersions` reads. */
+export interface CatalogVersionFields {
+  subjectId: Hex;
+  version: number;
+  sequence: number;
+  releaseId: number;
+  deleted: boolean;
+}
+
+export interface CatalogVersionsOptions {
+  /** Take the versions this release published, deleted ones included, in place of the catalog. */
+  releaseId?: number | undefined;
+}
+
+/**
+ * The versions an export reads, in sequence order. By default the current catalog: each subject's
+ * current version, the newest one not deleted, whatever release published it, as the registry's
+ * `current` and `findCurrent` define it. A subject whose versions are all deleted has none. So a
+ * correction published in a later release stands in for the version it corrects, and the records
+ * it refers to, from earlier releases, are there to resolve its references. With `releaseId`, the
+ * versions that one release published, deleted ones included.
+ *
+ * Pass every version of the registry read at one block, such as `readAllVersions` returns.
+ */
+export function catalogVersions<V extends CatalogVersionFields>(
+  versions: readonly V[],
+  o: CatalogVersionsOptions = {},
+): V[] {
+  if (o.releaseId !== undefined) {
+    if (!Number.isSafeInteger(o.releaseId) || o.releaseId < 1)
+      throw new RangeError(`releaseId must be a release number from 1, not ${o.releaseId}.`);
+    return versions.filter((v) => v.releaseId === o.releaseId).sort((a, b) => a.sequence - b.sequence);
+  }
+  const current = new Map<string, V>();
+  for (const v of versions) {
+    if (v.deleted) continue;
+    const key = v.subjectId.toLowerCase();
+    const seen = current.get(key);
+    if (!seen || v.version > seen.version) current.set(key, v);
+  }
+  return [...current.values()].sort((a, b) => a.sequence - b.sequence);
 }
 
 export async function readSchemaDocument(

@@ -1,4 +1,4 @@
-// Copied from 6529-Collections/6529-provenance-app src/linkedArt/index.ts at commit ea613aa777672d06ea8d31946e32ccd1b52fb1ea.
+// Copied from 6529-Collections/6529-provenance-app src/linkedArt/index.ts at commit f1349a4383b699dbcc6237e5faedb69796044acf.
 // Do not edit here: change the package and run ops/scripts/sync-provenance-core.mjs.
 // Replaced by @6529-collections/provenance-core from npm once that is published.
 // SPDX-License-Identifier: Apache-2.0
@@ -154,6 +154,11 @@ interface Entry {
   cited: ProfileVersion[];
 }
 
+// A CAIP-10 account ID: namespace, chain reference and account address.
+const CAIP10 = /^[-a-z0-9]{3,8}:[-_a-zA-Z0-9]{1,32}:[-.%a-zA-Z0-9]{1,128}$/;
+// An eip155 address is hex, which reads the same in any case; other namespaces keep theirs.
+const accountKey = (account: string): string =>
+  account.startsWith("eip155:") ? account.toLowerCase() : account;
 const keyOf = (registry: string, subjectId: string): string =>
   `${registry.toLowerCase()}|${subjectId.toLowerCase()}`;
 const words = (token: string): string => token.replace(/_/g, " ");
@@ -180,6 +185,8 @@ class Exporter {
   private readonly url: (cid: string) => string;
   private readonly asOf: Date;
   private readonly entries = new Map<string, Entry>();
+  /** Person and Group documents by each account their records list as a `caip10` identifier. */
+  private readonly accounts = new Map<string, Entry[]>();
   /** DigitalObject documents for the files that carry a text or show a work, by id. */
   private readonly files = new Map<string, LinkedArtNode>();
   private readonly skipped: LinkedArtSkip[] = [];
@@ -225,6 +232,7 @@ class Exporter {
         applied.push(v);
       else this.create(v);
     }
+    for (const e of this.entries.values()) this.indexAccounts(e);
     for (const e of this.entries.values()) this.fill(e);
     for (const e of this.entries.values()) this.linkMembers(e);
     this.linkCarriers();
@@ -318,7 +326,29 @@ class Exporter {
     return this.lookup(ref, from).entry;
   }
 
+  /** Indexes a person's or group's `caip10` identifiers, the accounts its record says it holds. */
+  private indexAccounts(e: Entry): void {
+    if (e.cls !== "Person" && e.cls !== "Group") return;
+    for (const id of asArray<{ scheme?: unknown; value?: unknown }>(e.v.payload.body?.["identifiers"])) {
+      if (id.scheme !== "caip10" || typeof id.value !== "string" || !CAIP10.test(id.value)) continue;
+      const key = accountKey(id.value);
+      const holders = this.accounts.get(key) ?? [];
+      if (!holders.includes(e)) this.accounts.set(key, [...holders, e]);
+    }
+  }
+
   private lookup(ref: ProfileRef, from: ProfileVersion): { entry?: Entry; why?: string } {
+    // An account, such as the Safe a token went to, names the one person or group whose record
+    // lists it as a `caip10` identifier.
+    if (typeof ref === "string" && CAIP10.test(ref)) {
+      const holders = this.accounts.get(accountKey(ref)) ?? [];
+      if (holders.length === 1) return { entry: holders[0]! };
+      return {
+        why: holders.length
+          ? `is an account that ${holders.length} agent records list as a caip10 identifier`
+          : "is an account that no agent record in the export lists as a caip10 identifier",
+      };
+    }
     if (typeof ref !== "object" || ref === null) return { why: "is not a record in the export" };
     if ("local_id" in ref) {
       const ns = ref.ns ?? from.payload.subject.ns;
@@ -634,13 +664,11 @@ class Exporter {
   }
 
   /**
-   * Whether an event states a completed transfer of title: a `sale` or `transfer`, about at least
-   * one physical object, naming who gave or received title, and with evidence. The reason when not.
+   * Whether an event states a completed transfer of ownership: a `sale` or `transfer` that names who
+   * gave or received title and cites evidence. The reason when not.
    */
-  private titleTransfer(v: ProfileVersion, objects: Entry[], from: Entry[], to: Entry[]): string | undefined {
+  private titleTransfer(v: ProfileVersion, from: Entry[], to: Entry[]): string | undefined {
     if (!TITLE_EVENTS.has(v.payload.kind)) return `a ${v.payload.kind} event transfers no title`;
-    if (!objects.some((t) => t.cls === "HumanMadeObject"))
-      return "the Linked Art API transfers title of a HumanMadeObject only, and the event names none";
     if (!from.length && !to.length) return "the event names no one who gave or received title";
     if (asArray(v.payload["evidence"]).length === 0) return "the event cites no evidence of the transfer";
     return undefined;
@@ -675,7 +703,11 @@ class Exporter {
       else others.push(a);
     }
     const things = this.objects(v, asArray<ProfileRef>(b["objects"]), "objects");
-    const notTitle = this.titleTransfer(v, things, from, to);
+    const notTitle =
+      this.titleTransfer(v, from, to) ??
+      (things.some((t) => t.cls === "HumanMadeObject")
+        ? undefined
+        : "the Linked Art API transfers title of a HumanMadeObject only, and the event names none");
     if (notTitle === undefined) {
       // A Provenance Activity whose Acquisition moves title of the objects, from and to the parties.
       doc["classified_as"] = [AAT.provenanceActivity, ...types];
@@ -691,6 +723,22 @@ class Exporter {
       if (to.length) part["transferred_title_to"] = to.map((a) => this.refTo(a));
       doc["part"] = [part];
       if (others.length) doc["carried_out_by"] = others.map((a) => this.refTo(a));
+      return;
+    }
+    const agents = (list: Entry[]) => list.filter((a) => a.cls === "Person" || a.cls === "Group");
+    const receivers = agents(to);
+    if (this.titleTransfer(v, from, to) === undefined && receivers.length) {
+      // A transfer of ownership of things the API gives no title, such as a token, into a named
+      // receiver: the receiver's acquisition, carried out by the receiver, with the giver taking part.
+      doc["classified_as"] = [AAT.acquisition, ...types];
+      doc["carried_out_by"] = [...receivers, ...agents(others)].map((a) => this.refTo(a));
+      const givers = agents(from);
+      if (givers.length) doc["participant"] = givers.map((a) => this.refTo(a));
+      this.concerns(e, things);
+      this.note(
+        v,
+        `no Acquisition: ${notTitle}; the transfer is an Activity classified as acquisition (collections management), carried out by the receiver`,
+      );
       return;
     }
     if (TITLE_EVENTS.has(p.kind)) this.note(v, `no Acquisition: ${notTitle}`);

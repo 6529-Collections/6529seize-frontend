@@ -1,4 +1,4 @@
-// Copied from 6529-Collections/6529-provenance-app src/index.ts at commit ea613aa777672d06ea8d31946e32ccd1b52fb1ea.
+// Copied from 6529-Collections/6529-provenance-app src/index.ts at commit f1349a4383b699dbcc6237e5faedb69796044acf.
 // Do not edit here: change the package and run ops/scripts/sync-provenance-core.mjs.
 // Replaced by @6529-collections/provenance-core from npm once that is published.
 // SPDX-License-Identifier: Apache-2.0
@@ -27,6 +27,8 @@ export * from "./reconcile";
 export * from "./recordsImport";
 export * from "./registry";
 export * from "./safe";
+export * from "./safeGas";
 export * from "./safeInfo";
 export * from "./simulate";
+export * from "./subjectId";
 export * from "./verify";

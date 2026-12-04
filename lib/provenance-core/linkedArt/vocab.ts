@@ -1,4 +1,4 @@
-// Copied from 6529-Collections/6529-provenance-app src/linkedArt/vocab.ts at commit ea613aa777672d06ea8d31946e32ccd1b52fb1ea.
+// Copied from 6529-Collections/6529-provenance-app src/linkedArt/vocab.ts at commit f1349a4383b699dbcc6237e5faedb69796044acf.
 // Do not edit here: change the package and run ops/scripts/sync-provenance-core.mjs.
 // Replaced by @6529-collections/provenance-core from npm once that is published.
 // SPDX-License-Identifier: Apache-2.0
@@ -28,6 +28,7 @@ export const AAT = {
   briefText: aat("300418049", "Brief Text"),
   licenseStatement: aat("300435434", "Copyright/License Statement"),
   provenanceActivity: aat("300055863", "Provenance Activity"),
+  acquisition: aat("300157782", "acquisition (collections management)"),
   exhibiting: aat("300054766", "Exhibiting"),
   exhibition: aat("300417531", "Exhibition"),
   collection: aat("300025976", "Collection"),
