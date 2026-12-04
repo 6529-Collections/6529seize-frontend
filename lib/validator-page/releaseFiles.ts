@@ -126,8 +126,11 @@ const WINDOWS_MSI: FileFacts & { readonly title: string } = {
 
 // From rc.8 the validator carries Tor's bridge program, lyrebird, which is
 // under the GPL; each release offers its complete source beside the
-// downloads.
-const LYREBIRD_SOURCE_PATTERN = /^lyrebird-\d+\.\d+\.\d+-source\.tar\.gz$/;
+// downloads. From 0.31.2 the file name may also give the Go version that
+// built lyrebird, as in lyrebird-0.10.1-go1.26.11-source.tar.gz. The three
+// spellings are listed in full rather than as nested optional groups.
+const LYREBIRD_SOURCE_PATTERN =
+  /^lyrebird-\d+\.\d+\.\d+-(?:source|go\d+\.\d+-source|go\d+\.\d+\.\d+-source)\.tar\.gz$/;
 const LYREBIRD_SOURCE: FileFacts & { readonly title: string } = {
   title: "lyrebird source code",
   system: "Any",
