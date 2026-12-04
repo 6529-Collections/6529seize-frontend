@@ -141,10 +141,13 @@ function stableStringify(value) {
   return JSON.stringify(value) ?? "null";
 }
 
+const escapePointer = (name) => name.replaceAll("~", "~0").replaceAll("/", "~1");
+
 /**
  * Everything a reference page shows for an operation: the operation itself,
- * its path-level fields, and every component it reaches. The backend's
- * internal `x-6529-router` block is left out, as it is on the page.
+ * its path-level fields, its security (the operation's or the contract's
+ * default) and every component it reaches. The backend's internal
+ * `x-6529-router` block is left out, as it is on the page.
  */
 function fingerprint(index, entry) {
   const operation = { ...entry.operation };
@@ -154,10 +157,24 @@ function fingerprint(index, entry) {
       ([key]) => !HTTP_METHODS.includes(key)
     )
   );
-  const root = { path: entry.path, method: entry.method, shared, operation };
+  const security =
+    entry.operation.security ?? index.document.security ?? [];
+  const root = {
+    path: entry.path,
+    method: entry.method,
+    shared,
+    operation,
+    security,
+  };
   const components = {};
   const pending = [];
   collectRefs(root, pending);
+  // Security requirements name their schemes instead of referencing them.
+  for (const requirement of security) {
+    for (const name of Object.keys(requirement ?? {})) {
+      pending.push(`#/components/securitySchemes/${escapePointer(name)}`);
+    }
+  }
   while (pending.length > 0) {
     const ref = pending.pop();
     if (ref in components) continue;

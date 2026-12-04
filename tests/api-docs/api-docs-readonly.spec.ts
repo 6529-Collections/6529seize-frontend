@@ -1,10 +1,14 @@
+import { existsSync } from "node:fs";
+
 import {
   expect,
   expectNoHorizontalOverflow,
   test,
   waitForRouteReady,
 } from "../testHelpers";
+import { inferPlaywrightEnvironment } from "../support/readonlyMutationGuard";
 import { gotoDocumentWithTransientRetry } from "../support/routeReadiness";
+import { expectUrlState } from "../support/urlState";
 
 // The API docs are a static export that deploy builds copy into public/ and
 // the app serves at /api/docs through rewrites (config/apiDocs.ts). Jest
@@ -13,6 +17,15 @@ import { gotoDocumentWithTransientRetry } from "../support/routeReadiness";
 // client navigation finds the export's payload files, and search reads its
 // index. Guide wording and endpoint pages are checked by `api-docs:check`.
 test.describe("API docs @surface @readonly", () => {
+  // Only deploy builds bundle the docs into public/. A local app serves them
+  // only after `6529 run api-docs:bundle`, so local runs without it skip.
+  test.skip(
+    ({ baseURL }) =>
+      inferPlaywrightEnvironment(baseURL) === "local" &&
+      !existsSync("public/api/docs/index.html"),
+    "the API docs are bundled by deploy builds; run `6529 run api-docs:bundle` before building the app to run this locally"
+  );
+
   test("serves the docs, navigates between pages and searches", async ({
     page,
   }) => {
@@ -30,7 +43,7 @@ test.describe("API docs @surface @readonly", () => {
       .getByRole("main")
       .getByRole("link", { name: "Key concepts", exact: true })
       .click();
-    await expect(page).toHaveURL(/\/api\/docs\/concepts$/);
+    await expectUrlState(page, (url) => url.pathname === "/api/docs/concepts");
     await expect(
       page.getByRole("heading", { level: 1, name: "Key concepts" })
     ).toBeVisible();
@@ -46,8 +59,10 @@ test.describe("API docs @surface @readonly", () => {
     const result = search.getByText("Look up an identity").first();
     await expect(result).toBeVisible({ timeout: 15000 });
     await result.click();
-    await expect(page).toHaveURL(
-      /\/api\/docs\/reference\/identities\/get-identity-by-key/
+    await expectUrlState(
+      page,
+      (url) =>
+        url.pathname === "/api/docs/reference/identities/get-identity-by-key"
     );
     await expect(
       page.getByRole("heading", { level: 1, name: "Look up an identity" })

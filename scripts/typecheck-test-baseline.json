@@ -5,7 +5,7 @@
     "typescript_version": "5.9.3",
     "pnpm_lock_sha256": "a33248a59472fac7fd8975e431d4f106b3e74705bebc4c018d9d6910017b1816",
     "jest_tsconfig_sha256": "feda509a89cdd90cbcd9da6eecae28759c34c7aaae3725593ec2b1c022017062",
-    "base_tsconfig_sha256": "fdbd8e548aed634324fd228e74d541ea702c1311597aa938741651e50de59c5f"
+    "base_tsconfig_sha256": "049510a5ad73e7a3e43522d914af5f38ecc0fdce1ab4c9667a4423608b78580f"
   },
   "files": {
     "__mocks__/@/services/api/common-api.ts": 1,

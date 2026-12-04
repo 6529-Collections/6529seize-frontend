@@ -18,25 +18,27 @@ These examples continue in the same terminal, with `ADDRESS` and `SESSION` set.
 ```bash title="Public 6529 API"
 REQUEST_ID=$(uuidgen)
 
-SESSION=$(jq -n \
+REFRESHED=$(jq -n \
   --arg address "$ADDRESS" \
   --arg refresh_token "$(jq -r .native_refresh_token <<<"$SESSION")" \
   --arg request_id "$REQUEST_ID" \
   '{client_type: "native", client_address: $address,
     native_refresh_token: $refresh_token, refresh_request_id: $request_id}' \
   | curl -fsS https://api.6529.io/api/auth/session-refresh \
-      -H 'content-type: application/json' --data-binary @-)
+      -H 'content-type: application/json' --data-binary @-) \
+  && SESSION=$REFRESHED
 
 ACCESS_TOKEN=$(jq -r .access_token <<<"$SESSION")
 ```
 
-The response has the same fields as the login. A refresh rotates the refresh
-token: the new `native_refresh_token` replaces the old one, so store it at once,
-before anything else can fail.
+The response has the same fields as the login. `SESSION` takes it only when
+the request succeeds, so a failed refresh keeps the session you had. A refresh
+rotates the refresh token: the new `native_refresh_token` replaces the old one,
+so store it at once, before anything else can fail.
 
 `refresh_request_id` makes a retry safe. Store a new random UUID with the
 refresh token before you refresh. If the request is interrupted, send it again
-with the same refresh token and the same ID: the API returns the session it
+with the same `SESSION` and the same `REQUEST_ID`: the API returns the session it
 already rotated, without rotating it again.
 
 When the refresh token has expired, or the API refuses it, sign in again with a

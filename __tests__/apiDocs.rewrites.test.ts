@@ -45,9 +45,8 @@ async function rewriteOf(
     url: `${ORIGIN}${url}`,
     nextConfig,
   });
-  return isRewrite(response)
-    ? getRewrittenUrl(response).slice(ORIGIN.length)
-    : null;
+  if (!isRewrite(response)) return null;
+  return getRewrittenUrl(response)?.slice(ORIGIN.length) ?? null;
 }
 
 describe("API docs rewrites", () => {
