@@ -21,6 +21,7 @@ import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/drop-forge";
 import { getToastErrorDetails } from "@/helpers/toast.helpers";
 import DropForgeAccordionSection from "@/components/drop-forge/DropForgeAccordionSection";
+import DropForgeStatusPill from "@/components/drop-forge/DropForgeStatusPill";
 import Button from "@/components/utils/button/Button";
 import {
   getDropForgeActionRetryAt,
@@ -34,14 +35,14 @@ function automationStatusKey(
   hasBlockedAction: boolean,
   hasScheduledRetry: boolean
 ) {
-  if (launch.manual_pending) return "dropForge.manualPending";
+  if (launch.manual_pending) return "dropForge.manualTransactionPending";
   if (launch.state === LaunchState.Completed) return "dropForge.completed";
   if (launch.state === LaunchState.Cancelled)
     return "dropForge.automationCancelled";
   if (launch.state === LaunchState.Paused) return "dropForge.automationPaused";
   if (automationEnabled === false) return "dropForge.automaticLaunchOff";
   if (launch.state === LaunchState.Blocked || hasBlockedAction) {
-    return "dropForge.inline.blocked";
+    return "dropForge.automationBlocked";
   }
   if (hasScheduledRetry) return "dropForge.inline.retryScheduled";
   if (launch.state === LaunchState.Running)
@@ -62,7 +63,6 @@ export default function DropForgeAutomationStatus({
   const [hash, setHash] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [accordionOpen, setAccordionOpen] = useState<boolean>();
   const launch = query.data;
   const confirmed =
     launch?.actions
@@ -146,22 +146,17 @@ export default function DropForgeAutomationStatus({
     <section aria-label={title}>
       <DropForgeAccordionSection
         title={title}
-        open={accordionOpen ?? !!launch.manual_pending}
-        onOpenChange={setAccordionOpen}
-        showHeaderRightWhenOpen
-        showHeaderRightWhenClosed
         stackHeaderOnMobile
         headerRight={
           <output className="tw-flex tw-flex-col tw-gap-1 tw-text-xs min-[480px]:tw-items-end min-[480px]:tw-text-right sm:tw-text-sm">
-            <span
+            <DropForgeStatusPill
+              label={t(locale, statusKey)}
               className={
-                statusKey === "dropForge.inline.blocked"
-                  ? "tw-font-medium tw-text-amber-300"
-                  : "tw-font-medium tw-text-iron-200"
+                statusKey === "dropForge.automationBlocked"
+                  ? "tw-w-fit tw-bg-amber-500/15 tw-text-amber-300 tw-ring-amber-400/40"
+                  : "tw-w-fit tw-bg-iron-700/30 tw-text-iron-200 tw-ring-iron-500/40"
               }
-            >
-              {t(locale, statusKey)}
-            </span>
+            />
             {retryAt !== undefined && (
               <span className="tw-text-iron-400">
                 {formatDropForgeRetry(locale, retryAt)}

@@ -207,7 +207,7 @@ it("only offers Retry now when the server allows it and submits the current revi
     name: "Automatic launch progress",
   });
   expect(toggle).toHaveAttribute("aria-expanded", "false");
-  expect(screen.getByText("Automation blocked")).toBeVisible();
+  expect(screen.getByText("Auto Launch blocked")).toBeVisible();
   fireEvent.click(toggle);
   await screen.findByText("No automatic retry scheduled.");
   expect(screen.queryByRole("button", { name: "Retry now" })).toBeNull();
@@ -348,7 +348,7 @@ it("shows the retry time for the block described in the accordion header", async
     <DropForgeAutomationStatus claimId={123} onConfirmedWork={jest.fn()} />
   );
   const header = await screen.findByRole("status");
-  expect(header).toHaveTextContent("Automation blocked");
+  expect(header).toHaveTextContent("Auto Launch blocked");
   expect(header).not.toHaveTextContent("Next attempt");
 
   act(() => {
@@ -368,15 +368,19 @@ it("shows the retry time for the block described in the accordion header", async
   );
 });
 
-it("opens recovery on arrival and respects a manual collapse across status updates", async () => {
+it("starts collapsed on each visit and only toggles when the operator chooses", async () => {
   const current = launch(false);
-  jest.mocked(getForgeLaunch).mockResolvedValue(current);
-  const { client } = renderUI(
+  jest.mocked(getForgeLaunch).mockResolvedValue({
+    ...current,
+    manual_pending: true,
+  });
+  const { client, unmount } = renderUI(
     <DropForgeAutomationStatus claimId={123} onConfirmedWork={jest.fn()} />
   );
   const toggle = await screen.findByRole("button", {
     name: "Automatic launch progress",
   });
+  const status = screen.getByRole("status");
   const setManualPending = (manual_pending: boolean) => {
     act(() => {
       client.setQueryData(forgeLaunchKey("0xcreator", 123), {
@@ -385,28 +389,39 @@ it("opens recovery on arrival and respects a manual collapse across status updat
       });
     });
   };
+
   expect(toggle).toHaveAttribute("aria-expanded", "false");
+  expect(status).toHaveTextContent("Manual transaction pending");
+  expect(
+    screen.queryByRole("textbox", { name: "Manual transaction hash" })
+  ).not.toBeInTheDocument();
+
+  setManualPending(false);
+  await waitFor(() => expect(status).toHaveTextContent("In progress"));
   setManualPending(true);
-  await waitFor(() => expect(toggle).toHaveAttribute("aria-expanded", "true"));
-  expect(screen.getByLabelText("Manual transaction hash")).toBeVisible();
+  await waitFor(() =>
+    expect(status).toHaveTextContent("Manual transaction pending")
+  );
+  expect(toggle).toHaveAttribute("aria-expanded", "false");
 
   fireEvent.click(toggle);
-  expect(toggle).toHaveAttribute("aria-expanded", "false");
+  expect(
+    screen.getByRole("textbox", { name: "Manual transaction hash" })
+  ).toBeVisible();
   setManualPending(false);
-  await waitFor(() =>
-    expect(screen.getByRole("status")).not.toHaveTextContent(
-      "Manual transaction in progress."
-    )
+  await waitFor(() => expect(status).toHaveTextContent("In progress"));
+  expect(toggle).toHaveAttribute("aria-expanded", "true");
+
+  unmount();
+  renderUI(
+    <DropForgeAutomationStatus claimId={123} onConfirmedWork={jest.fn()} />
   );
-  setManualPending(true);
-  await waitFor(() =>
-    expect(screen.getByRole("status")).toHaveTextContent(
-      "Manual transaction in progress."
-    )
+  expect(
+    await screen.findByRole("button", { name: "Automatic launch progress" })
+  ).toHaveAttribute("aria-expanded", "false");
+  expect(screen.getByRole("status")).toHaveTextContent(
+    "Manual transaction pending"
   );
-  expect(toggle).toHaveAttribute("aria-expanded", "false");
-  fireEvent.click(toggle);
-  expect(screen.getByLabelText("Manual transaction hash")).toBeVisible();
 });
 
 it("updates the animation panel's default and disabled state without remounting its content", () => {
@@ -458,14 +473,15 @@ it("preserves the recovery hash and collapse choice when the claim details load"
   const { client, rerender } = renderUI(
     <DropForgeLaunchClaimContent {...(props as ContentProps)} claim={null} />
   );
-  const hashField = await screen.findByRole("textbox", {
+  const toggle = await screen.findByRole("button", {
+    name: "Automatic launch progress",
+  });
+  fireEvent.click(toggle);
+  const hashField = screen.getByRole("textbox", {
     name: "Manual transaction hash",
   });
   const hash = `0x${"a".repeat(64)}`;
   fireEvent.change(hashField, { target: { value: hash } });
-  const toggle = screen.getByRole("button", {
-    name: "Automatic launch progress",
-  });
   fireEvent.click(toggle);
 
   rerender(

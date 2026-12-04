@@ -49,25 +49,21 @@ function shouldShowAccordionHeaderRight({
   return true;
 }
 
-function useAccordionOpen(
-  defaultOpen: boolean,
-  disabled: boolean,
-  open: boolean | undefined
-) {
+function useAccordionOpen(defaultOpen: boolean, disabled: boolean) {
   const [disclosure, setDisclosure] = useState({
     defaultOpen,
     open: defaultOpen && !disabled,
   });
-  const uncontrolledOpen =
+  const isOpen =
     disclosure.defaultOpen === defaultOpen ? disclosure.open : defaultOpen;
   if (disclosure.defaultOpen !== defaultOpen || (disabled && disclosure.open)) {
-    setDisclosure({ defaultOpen, open: !disabled && uncontrolledOpen });
+    setDisclosure({ defaultOpen, open: !disabled && isOpen });
   }
 
   return {
-    isOpen: !disabled && (open ?? uncontrolledOpen),
-    setUncontrolledOpen: (next: boolean) => {
-      if (open === undefined) setDisclosure({ defaultOpen, open: next });
+    isOpen: !disabled && isOpen,
+    setIsOpen: (next: boolean) => {
+      setDisclosure({ defaultOpen, open: next });
     },
   };
 }
@@ -79,8 +75,6 @@ export default function DropForgeAccordionSection({
   defaultOpen = false,
   disabled = false,
   onOpen,
-  open,
-  onOpenChange,
   headerRight,
   showHeaderRightWhenOpen = false,
   showHeaderRightWhenClosed = false,
@@ -95,8 +89,6 @@ export default function DropForgeAccordionSection({
   defaultOpen?: boolean;
   disabled?: boolean;
   onOpen?: () => void;
-  open?: boolean;
-  onOpenChange?: (open: boolean) => void;
   headerRight?: ReactNode;
   showHeaderRightWhenOpen?: boolean;
   showHeaderRightWhenClosed?: boolean;
@@ -105,11 +97,7 @@ export default function DropForgeAccordionSection({
   childrenClassName?: string;
   className?: string;
 }>) {
-  const { isOpen, setUncontrolledOpen } = useAccordionOpen(
-    defaultOpen,
-    disabled,
-    open
-  );
+  const { isOpen, setIsOpen } = useAccordionOpen(defaultOpen, disabled);
   const showHeaderRight = shouldShowAccordionHeaderRight({
     headerRight,
     showHeaderRightWhenOpen,
@@ -120,8 +108,7 @@ export default function DropForgeAccordionSection({
   const toggleOpen = () => {
     if (disabled) return;
     const next = !isOpen;
-    setUncontrolledOpen(next);
-    onOpenChange?.(next);
+    setIsOpen(next);
     if (next) onOpen?.();
   };
 

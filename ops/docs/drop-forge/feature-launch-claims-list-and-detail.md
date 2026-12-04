@@ -53,9 +53,11 @@ The launch surface combines:
    - Arweave links
    - on-chain claim state
    - `Automatic launch progress` below the on-chain claim when a plan exists.
-     Expand it for phase details and automatic execution controls. When manual
-     evidence is pending, the panel opens automatically until you choose to
-     expand or collapse it yourself.
+     The panel starts collapsed each time you visit or refresh the page.
+     The status pill stays visible and updates as work progresses. Expand the
+     panel for phase details, automatic execution controls, or to record the
+     hash of an already-sent manual transaction if Drop Forge is still waiting
+     for it.
 6. If metadata has not been published yet, follow the inline `Craft #{id}` link
    and finish the craft workflow first.
 7. If metadata is published, the detail page can briefly show `Checking
