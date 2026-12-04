@@ -126,6 +126,29 @@ describe("groupReleaseFiles", () => {
     ).toEqual([source.name, "release.json"]);
   });
 
+  // From 0.31.2 the name may also give the Go version that built lyrebird.
+  it.each([
+    "lyrebird-0.9.0-source.tar.gz",
+    "lyrebird-0.10.1-go1.26.11-source.tar.gz",
+    "lyrebird-0.10.1-go1.26-source.tar.gz",
+  ])("names %s as lyrebird's source", (name) => {
+    const [withSource] = parseReleaseFeed({
+      releases: [
+        {
+          ...TEST_RELEASE_ENTRY,
+          files: [
+            { name, sha256: "d".repeat(64) },
+            ...TEST_RELEASE_ENTRY.files,
+          ],
+        },
+      ],
+    });
+    expect(groupReleaseFiles(withSource!).archives.at(-1)).toMatchObject({
+      title: "lyrebird source code",
+      file: { name },
+    });
+  });
+
   it("names only a well-formed lyrebird source file", () => {
     const [odd] = parseReleaseFeed({
       releases: [
@@ -134,11 +157,16 @@ describe("groupReleaseFiles", () => {
           files: [
             { name: "lyrebird-.-source.tar.gz", sha256: "d".repeat(64) },
             { name: "lyrebird-1..2-source.tar.gz", sha256: "e".repeat(64) },
+            {
+              name: "lyrebird-0.10.1-go-source.tar.gz",
+              sha256: "f".repeat(64),
+            },
           ],
         },
       ],
     });
     expect(groupReleaseFiles(odd!).archives.map((item) => item.what)).toEqual([
+      "Other file",
       "Other file",
       "Other file",
     ]);

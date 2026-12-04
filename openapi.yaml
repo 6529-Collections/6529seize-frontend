@@ -55427,6 +55427,9 @@ components:
           nullable: true
         media_uploading:
           type: boolean
+        has_auto_launch_plan:
+          type: boolean
+          description: Whether this claim has a saved Drop Forge automatic launch plan. Included on the claims list.
         edition_size:
           type: integer
           format: int32

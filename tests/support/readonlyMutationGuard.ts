@@ -194,7 +194,11 @@ function isIgnoredExternalMutation(url: URL) {
     return true;
   }
 
-  if (url.hostname === "pulse.walletconnect.org" && url.pathname === "/batch") {
+  // AppKit's event batches (/batch) and error reports (/e).
+  if (
+    url.hostname === "pulse.walletconnect.org" &&
+    (url.pathname === "/batch" || url.pathname === "/e")
+  ) {
     return true;
   }
 
