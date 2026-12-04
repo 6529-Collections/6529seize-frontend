@@ -89,7 +89,7 @@ function mount(onPlan: jest.Mock, budgetEth = "1.25", payingWallet?: string) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
-  return render(
+  const tree = (wallet: string | undefined) => (
     <QueryClientProvider client={client}>
       <CollectGoalsController
         draft={{
@@ -112,13 +112,18 @@ function mount(onPlan: jest.Mock, budgetEth = "1.25", payingWallet?: string) {
             })),
           } as ApiIdentity
         }
-        payingWallet={payingWallet}
+        payingWallet={wallet}
         onChange={jest.fn()}
         onPlan={onPlan}
         onConnect={jest.fn()}
       />
     </QueryClientProvider>
   );
+  const view = render(tree(payingWallet));
+  return {
+    ...view,
+    switchWallet: (wallet: string) => view.rerender(tree(wallet)),
+  };
 }
 beforeEach(() => {
   jest.clearAllMocks();
@@ -176,6 +181,35 @@ it("uses the connected wallet as the picker default and plan recipient", async (
   );
   await waitFor(() => expect(onPlan).toHaveBeenLastCalledWith(ready));
   expect(mockAdvance).toHaveBeenCalledTimes(1);
+});
+it("updates the untouched recipient and invalidates the plan when the paying wallet arrives", async () => {
+  mockCreate.mockResolvedValue(ready);
+  const onPlan = jest.fn();
+  const view = mount(onPlan);
+  fireEvent.click(screen.getByRole("button", { name: "Preview plan" }));
+  await waitFor(() => expect(onPlan).toHaveBeenLastCalledWith(ready));
+
+  view.switchWallet(connectedWallet);
+  expect(onPlan).toHaveBeenLastCalledWith(null);
+  fireEvent.click(screen.getByRole("button", { name: "Preview plan" }));
+  await waitFor(() => expect(mockCreate).toHaveBeenCalledTimes(2));
+  expect(mockCreate.mock.lastCall?.[0].options.recipient).toBe(connectedWallet);
+});
+
+it("keeps an explicitly chosen address when the paying wallet switches", async () => {
+  mockCreate.mockResolvedValue(ready);
+  const chosenWallet = "0x3333333333333333333333333333333333333333";
+  const view = mount(jest.fn(), "1.25", connectedWallet);
+  fireEvent.click(screen.getByRole("button", { name: "Change" }));
+  fireEvent.change(screen.getByLabelText("Delivery address"), {
+    target: { value: chosenWallet },
+  });
+  // Choose a different default from the address the user selected.
+  view.switchWallet(address);
+  fireEvent.click(screen.getByRole("button", { name: "Done" }));
+  fireEvent.click(screen.getByRole("button", { name: "Preview plan" }));
+  await waitFor(() => expect(mockCreate).toHaveBeenCalledTimes(1));
+  expect(mockCreate.mock.lastCall?.[0].options.recipient).toBe(chosenWallet);
 });
 it("cannot replace a changed destination with an earlier in-flight plan response", async () => {
   let finish: ((value: ApiCollectPlan) => void) | undefined;
