@@ -97,7 +97,7 @@ function MyStreamWaveTabsLeaderboard({
               onClick={() => onViewChange(view)}
               aria-current={active ? "true" : undefined}
               aria-busy={pendingKey === view || undefined}
-              className={getTabButtonClassName(active)}
+              className={getTabButtonClassName(active, "emphasized")}
             >
               <span className={getTabTextClassName({ isActive: active })}>
                 {label}
