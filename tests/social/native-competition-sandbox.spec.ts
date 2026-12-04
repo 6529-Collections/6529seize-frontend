@@ -16566,12 +16566,13 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
           "aria-setsize",
           "80"
         );
-        await scroller.evaluate((element) => {
+        const markedScroller = await scroller.evaluateHandle((element) => {
           element.setAttribute("data-scroll-visit", "original");
           element.scrollTo({
             top: element.scrollHeight * 0.6,
             behavior: "instant",
           });
+          return element;
         });
         await expect
           .poll(() => scroller.evaluate((element) => element.scrollTop))
@@ -16631,6 +16632,11 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
           "data-leaderboard-logical-index"
         );
         const readsBefore = leaderboardReads;
+        expect(
+          await markedScroller.evaluate((element) => element.isConnected),
+          "the leaderboard scroller was replaced before the touch section"
+        ).toBe(true);
+        await markedScroller.dispose();
         const touch = app ? await page.context().newCDPSession(page) : null;
         if (touch) {
           await scroller.evaluate((element) => {
