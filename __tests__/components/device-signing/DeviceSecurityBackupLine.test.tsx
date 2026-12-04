@@ -13,23 +13,23 @@ const details = {
 };
 
 describe("security status backup line", () => {
-  it("says when encrypted backup is off", () => {
+  it("says when encrypted backup is off", async () => {
     render(<DeviceSecurityDetails {...details} backup="off" />);
-    expect(screen.getByText(/^Encrypted backup:/)).toHaveTextContent(
+    expect(await screen.findByText(/^Encrypted backup:/)).toHaveTextContent(
       "Encrypted backup: off"
     );
   });
 
-  it("says when it is on", () => {
+  it("says when it is on", async () => {
     render(<DeviceSecurityDetails {...details} backup="on" />);
-    expect(screen.getByText(/^Encrypted backup:/)).toHaveTextContent(
+    expect(await screen.findByText(/^Encrypted backup:/)).toHaveTextContent(
       "Encrypted backup: on"
     );
   });
 
-  it("says when a backup exists but this browser isn't in it", () => {
+  it("says when a backup exists but this browser isn't in it", async () => {
     render(<DeviceSecurityDetails {...details} backup="elsewhere" />);
-    expect(screen.getByText(/^Encrypted backup:/)).toHaveTextContent(
+    expect(await screen.findByText(/^Encrypted backup:/)).toHaveTextContent(
       "Encrypted backup: not restored here"
     );
   });

@@ -1,11 +1,19 @@
 /**
  * en-US copy for encrypted-chat backup setup: the four setup steps, the
  * inbox backup reminder, the last step of encrypted-DM setup, and the backup
- * card's counts and progress note. Only the pages that show them need it, so
- * it stays out of the root dictionary; see
+ * card's counts and progress note, the security status's backup line and
+ * the sign-out backup note. Only the pages that show them need it, so it
+ * stays out of the root dictionary; see
  * `@/i18n/namespaces/e2ee-backup-setup`.
  */
 export const E2EE_BACKUP_SETUP_MESSAGES = {
+  "e2ee.backupLine.label": "Encrypted backup: {status}",
+  "e2ee.backupLine.elsewhere": "not restored here",
+  "e2ee.signOutBackup.off":
+    "Encrypted backup is off, so chats removed from this browser can’t be restored.",
+  "e2ee.signOutBackup.setUp": "Set up backup first",
+  "e2ee.signOutBackup.elsewhere":
+    "Your encrypted backup is from another device and doesn’t include this browser. Messages that are only on this device may be lost if you remove them.",
   "e2ee.backup.pill.unfinished": "Didn’t finish",
   "e2ee.backup.status.keepOpen": "Keep 6529 open in this tab until it finishes.",
   "e2ee.backup.counts.chats.one": "{count} chat",

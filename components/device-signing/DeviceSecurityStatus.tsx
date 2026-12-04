@@ -5,6 +5,7 @@ import {
   ShieldExclamationIcon,
 } from "@heroicons/react/24/solid";
 import { useQuery } from "@tanstack/react-query";
+import dynamic from "next/dynamic";
 import { useAuth } from "@/components/auth/Auth";
 import type { getConnectionProfileIndicator } from "@/components/auth/connection-state-indicator";
 import {
@@ -77,6 +78,12 @@ function getProofStatus(
   if (status === "none") return "off";
   return status === "expired" ? "expired" : "on";
 }
+
+// Loaded where the line shows, not with every page.
+const DeviceSecurityBackupLine = dynamic(
+  () => import("./DeviceSecurityBackupLine"),
+  { ssr: false }
+);
 
 type BackupLineState = "on" | "off" | "elsewhere" | "unknown";
 
@@ -232,14 +239,7 @@ export function DeviceSecurityDetails({
         {formatExpiry(encryptionRenewal)}
       </span>
       {backup === null || backup === "unknown" ? null : (
-        <span>
-          {tRich(locale, "e2ee.deviceStatus.backupLine", {
-            status:
-              backup === "elsewhere"
-                ? t(locale, "e2ee.deviceStatus.backupElsewhere")
-                : formatStatus(backup),
-          })}
-        </span>
+        <DeviceSecurityBackupLine state={backup} />
       )}
     </span>
   );
