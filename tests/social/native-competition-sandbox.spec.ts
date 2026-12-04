@@ -23092,7 +23092,7 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
         const voters = waveView.getByRole("button", {
           name: "View voters and vote log for 1 voter",
         });
-        const voterLabel = voters.locator("span").first();
+        const voterLabel = voters.getByText(/^1 voter$/);
         await expect(voterLabel).toHaveCSS("color", "rgba(206, 207, 212, 0.8)");
         if (!testInfo.project.use.hasTouch) {
           await voters.hover();
