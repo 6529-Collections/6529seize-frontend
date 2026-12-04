@@ -13,7 +13,8 @@ import {
 } from "viem";
 
 import { chainDeadline, deadlineStillUsable } from "./chainTime";
-import { artistIdFor } from "./accounts";
+import { assertContentReleased } from "./contentRelease";
+import { artistIdFor, profileFieldsOf } from "./accounts";
 import { itemProblems, splitDraft, type Collaborator } from "./collaborators";
 import { assertRunWallet, assertSignedBy, CreateRunError, sendWithKeptSignature } from "./createErrors";
 import { getStreamClient } from "./client";
@@ -22,8 +23,6 @@ import {
   consentTypedData,
   FORM,
   listingSubject,
-  profileDocHashOf,
-  profileIdOf,
   registrationTypedData,
   walletProof,
 } from "./independent";
@@ -235,7 +234,9 @@ export function tokenIdFromStart(receipt: TransactionReceipt, token: Address): b
 /**
  * The token already minted from this run's item in the artist's contract, or 0.
  * A token minted from the same image but another item is a different work:
- * that stops the run instead of being adopted.
+ * that stops the run instead of being adopted. A burned work's image mints
+ * again only once the network released it to this artist (and not as the
+ * burned item): see assertContentReleased.
  */
 async function mintedFromThisItem(context: IndependentWorkContext): Promise<bigint> {
   const client = getStreamClient();
@@ -246,11 +247,22 @@ async function mintedFromThisItem(context: IndependentWorkContext): Promise<bigi
     args: [context.media.sha256],
   });
   if (minted === 0n) return 0n;
-  // itemHashOf reverts for a burned token: its image stays used, so this run cannot mint it either.
+  const itemHash = itemHashOf(context.item!);
+  // itemHashOf reverts for a burned token.
   const mintedItem = await client
     .readContract({ address: context.token, abi: streamAbi, functionName: "itemHashOf", args: [minted] })
     .catch(() => null);
-  if (mintedItem !== itemHashOf(context.item!)) {
+  if (mintedItem === null) {
+    await assertContentReleased({
+      registry: "independent",
+      token: context.token,
+      contentHash: context.media.sha256,
+      artistId: context.artistId ?? (await artistIdFor(context.artist)),
+      itemHash,
+    });
+    return 0n;
+  }
+  if (mintedItem !== itemHash) {
     throw new CreateRunError("contentMinted", "this image is already another work in this contract");
   }
   return minted;
@@ -412,6 +424,8 @@ export async function listIndependent(args: {
   const { deadline, registration, consent } = await listingSignatures(args);
   const keep = args.keep;
   if (keep) keep.held = { token: args.token, account, deadline, registration, consent };
+  // The stored profile when the account exists (the registry uses these only to create one).
+  const profile = await profileFieldsOf(account);
   await sendWithKeptSignature(() => args.io.send(streamTx({
     address: instance.addresses.independentRegistry,
     abi: independentRegistryAbi,
@@ -422,8 +436,7 @@ export async function listIndependent(args: {
         deployer: args.editions
           ? instance.addresses.independentEditionsDeployer
           : instance.addresses.independent721Deployer,
-        profileId: profileIdOf(account),
-        profileDocHash: profileDocHashOf(account),
+        ...profile,
         deadline,
         registration,
         consent: walletProof(account, consent),

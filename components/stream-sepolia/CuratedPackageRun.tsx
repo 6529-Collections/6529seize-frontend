@@ -45,6 +45,8 @@ interface PackageRunContext {
 const PREFLIGHT_MESSAGES: Record<string, MessageKey> = {
   gateClosed: "streamSepolia.tx.error.gateClosed",
   contentMinted: "streamSepolia.tx.error.contentMinted",
+  contentReserved: "streamSepolia.tx.error.contentReserved",
+  itemBarred: "streamSepolia.tx.error.itemBarred",
   invalidSplit: "streamSepolia.tx.error.invalidSplit",
   duplicateArt: "streamSepolia.tx.error.duplicateArt",
 };

@@ -128,7 +128,7 @@ describe("curatedPreflight: an image already minted", () => {
     return { media, record };
   }
 
-  function chain(answers: { minted: bigint; mintedItem: Hex | Error }) {
+  function chain(answers: { minted: bigint; mintedItem: Hex | Error; releasedTo?: bigint; barred?: boolean }) {
     mockClient.simulateContract.mockResolvedValue({});
     mockClient.readContract.mockImplementation(({ functionName }: { functionName: string }) => {
       switch (functionName) {
@@ -148,6 +148,10 @@ describe("curatedPreflight: an image already minted", () => {
           return Promise.resolve(CC0);
         case "preview":
           return Promise.resolve([{}, {}]);
+        case "releasedTo":
+          return Promise.resolve(answers.releasedTo ?? 0n);
+        case "isBarred":
+          return Promise.resolve(answers.barred ?? false);
         default:
           return Promise.reject(new Error(`unexpected read ${functionName}`));
       }
@@ -182,6 +186,18 @@ describe("curatedPreflight: an image already minted", () => {
     await expect(curatedPreflight({ media, record, editionCap: null, account: ARTIST })).rejects.toMatchObject({ errorName: "contentMinted" });
     chain({ minted: 9n, mintedItem: new Error("burned") });
     await expect(curatedPreflight({ media, record, editionCap: null, account: ARTIST })).rejects.toMatchObject({ errorName: "contentMinted" });
+  });
+
+  it("a burned work's image passes once the network released it to this artist, unless this is the burned item", async () => {
+    const { media, record } = await files();
+    const burned = new Error("burned");
+    chain({ minted: 9n, mintedItem: burned, releasedTo: BigInt(ARTIST) });
+    await expect(curatedPreflight({ media, record, editionCap: null, account: ARTIST })).resolves.toEqual({ sharedCollectionId: 2n });
+    expect(mockClient.readContract).toHaveBeenCalledWith(expect.objectContaining({ functionName: "preview" }));
+    chain({ minted: 9n, mintedItem: burned, releasedTo: 77n });
+    await expect(curatedPreflight({ media, record, editionCap: null, account: ARTIST })).rejects.toMatchObject({ errorName: "contentReserved" });
+    chain({ minted: 9n, mintedItem: burned, releasedTo: BigInt(ARTIST), barred: true });
+    await expect(curatedPreflight({ media, record, editionCap: null, account: ARTIST })).rejects.toMatchObject({ errorName: "itemBarred" });
   });
 
   it("stops when the gate refuses", async () => {

@@ -96,13 +96,12 @@ export async function readSplit(payees: readonly Payee[]): Promise<Split> {
   const wallet = await client.readContract({ ...ledger, functionName: "walletFor", args: [payees, ZERO_HASH] });
   const rows = await Promise.all(
     payees.map(async (payee, index): Promise<SplitPayee> => {
-      const [releasable, released, paidTo] = await Promise.all([
+      const [releasable, released, { paidTo, paused, heldFor }] = await Promise.all([
         client.readContract({ ...ledger, functionName: "releasable", args: [payees, ZERO_HASH, zeroAddress, BigInt(index)] }),
         client.readContract({ ...ledger, functionName: "released", args: [wallet, zeroAddress, BigInt(index)] }),
-        payoutOf(payee),
+        payeeNow(payee),
       ]);
       const artist = payee.artistId !== 0n;
-      const { paused, heldFor } = artist && !paidTo ? await payoutPause(payee.artistId) : { paused: null, heldFor: null };
       return {
         paused,
         heldFor,
@@ -121,6 +120,17 @@ export async function readSplit(payees: readonly Payee[]): Promise<Split> {
     })
   );
   return { wallet, payees: rows };
+}
+
+/**
+ * Who a payee is paid to now and, when an existing account's payout address
+ * answers zero (a change moving it, or a freeze), whose share it is and why it
+ * waits. The zero address is never shown as paid to.
+ */
+export async function payeeNow(payee: Payee): Promise<Pick<SplitPayee, "paidTo" | "paused" | "heldFor">> {
+  const paidTo = await payoutOf(payee);
+  if (paidTo || payee.artistId === 0n) return { paidTo, paused: null, heldFor: null };
+  return { paidTo, ...(await payoutPause(payee.artistId)) };
 }
 
 function isRevertError(error: unknown): boolean {

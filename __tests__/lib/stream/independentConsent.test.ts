@@ -4,7 +4,7 @@
 import { encodeAbiParameters, getAddress, hexToBytes, toHex, type Address, type Hex } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 
-import { assertSignedBy, isContractSignature } from "@/lib/stream/createErrors";
+import { assertSignedBy, contractSignatureForm, isContractSignature } from "@/lib/stream/createErrors";
 import { consentTypedData } from "@/lib/stream/independent";
 import { signIndependentConsent } from "@/lib/stream/independentConsent";
 import {
@@ -36,7 +36,7 @@ const second = privateKeyToAccount(`0x${"0c".repeat(32)}`);
 const TOKEN = getAddress("0x5555555555555555555555555555555555555555");
 const OTHER_TOKEN = getAddress("0x6666666666666666666666666666666666666666");
 const RATE = 5_000;
-const SECP256K1_ORDER = 0xfffffffffffffffffffffffffffffffebaaedce6af48a03bbfd25e8cd0364141n;
+const SECP256K1_ORDER: bigint = 0xfffffffffffffffffffffffffffffffebaaedce6af48a03bbfd25e8cd0364141n;
 
 const draft = {
   artist: lead.address,
@@ -69,6 +69,13 @@ function withHighS(signature: Hex): Hex {
   return `${signature.slice(0, 66)}${highS.toString(16).padStart(64, "0")}${flippedV.toString(16)}` as Hex;
 }
 
+/** The same signature in ERC-2098 compact form, 64 bytes `r || vs`; the contracts accept it too. */
+function compact(signature: Hex): Hex {
+  const s: bigint = BigInt(`0x${signature.slice(66, 130)}`);
+  const yParity = BigInt(Number.parseInt(signature.slice(130), 16) - 27);
+  return `${signature.slice(0, 66)}${((yParity << 255n) | s).toString(16).padStart(64, "0")}` as Hex;
+}
+
 function file(collaborator: Address, signature: Hex, overrides: Partial<ConsentFile> = {}): ConsentFile {
   return { token: TOKEN, itemHash, royaltyRate: RATE, collaborator, signature, ...overrides };
 }
@@ -80,16 +87,32 @@ beforeEach(() => {
 });
 
 describe("isContractSignature", () => {
-  it("accepts only 65 bytes with v 27/28 and low s", async () => {
+  it("accepts 65 bytes only with v 27/28 and low s, and no other length but 64", async () => {
     const good = await signConsent(first);
     expect(isContractSignature(good)).toBe(true);
     expect(isContractSignature(withLowV(good))).toBe(false);
     expect(isContractSignature(withHighS(good))).toBe(false);
-    expect(isContractSignature(good.slice(0, 130) as Hex)).toBe(false);
+    expect(isContractSignature(good.slice(0, 128) as Hex)).toBe(false);
+    expect(isContractSignature(`${good}00` as Hex)).toBe(false);
+  });
+
+  it("accepts the 64-byte ERC-2098 form with low s, as SignatureVerifier does", async () => {
+    const good = await signConsent(first);
+    expect(contractSignatureForm(compact(good))).toBe(good);
+    expect(isContractSignature(compact(good))).toBe(true);
+    // vs with s just above half the order (top bit clear, so v 27): the contracts refuse it.
+    const highS: bigint = SECP256K1_ORDER / 2n + 1n;
+    expect(isContractSignature(`${good.slice(0, 66)}${highS.toString(16).padStart(64, "0")}` as Hex)).toBe(false);
   });
 });
 
 describe("consentsFor", () => {
+  it("keeps a 64-byte ERC-2098 consent as stored", async () => {
+    const short = compact(await signConsent(first));
+    const found = await consentsFor(TOKEN, itemHash, RATE, [file(first.address, short)]);
+    expect(found.get(first.address.toLowerCase())).toBe(`${first.address.toLowerCase()}${short.slice(2)}`);
+  });
+
   it("keeps the first valid consent per collaborator; rewritten copies stored before it do not displace it", async () => {
     const good = await signConsent(first);
     const found = await consentsFor(TOKEN, itemHash, RATE, [
@@ -221,5 +244,12 @@ describe("assertSignedBy", () => {
     await expect(assertSignedBy({ ...typedData, signature: good } as never, first.address)).resolves.toBeUndefined();
     await expect(assertSignedBy({ ...typedData, signature: withLowV(good) } as never, first.address)).rejects.toMatchObject({ errorName: "badSignature" });
     await expect(assertSignedBy({ ...typedData, signature: good } as never, second.address)).rejects.toMatchObject({ errorName: "wrongSigner" });
+  });
+
+  it("accepts a 64-byte ERC-2098 signature from the right signer", async () => {
+    const typedData = consentTypedData(independentConsentWhat(itemHash, RATE), TOKEN);
+    const short = compact(await signConsent(first));
+    await expect(assertSignedBy({ ...typedData, signature: short } as never, first.address)).resolves.toBeUndefined();
+    await expect(assertSignedBy({ ...typedData, signature: short } as never, second.address)).rejects.toMatchObject({ errorName: "wrongSigner" });
   });
 });

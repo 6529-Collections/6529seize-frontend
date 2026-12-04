@@ -12,7 +12,6 @@ import {
 } from "viem";
 
 import {
-  accountsAbi,
   editionAuctionAbi,
   openGateAbi,
   packageRegistryAbi,
@@ -20,15 +19,16 @@ import {
   streamAbi,
   workFactsAbi,
 } from "./abis";
-import { artistIdFor } from "./accounts";
+import { artistIdFor, profileFieldsOf } from "./accounts";
 import { chainDeadline, deadlineStillUsable } from "./chainTime";
 import { getStreamClient } from "./client";
 import type { StoredFile } from "./content";
 import { cc0TextFileId, extrasDraft, fileIdOf, tokenIdFromStart, type CreateIo, type SigningIo, type WorkExtras } from "./create";
+import { assertContentReleased } from "./contentRelease";
 import { assertRunWallet, assertSignedBy, CreateRunError, sendWithKeptSignature } from "./createErrors";
 import { itemProblems, splitDraft, type Collaborator } from "./collaborators";
 import { acceptanceTypedData, moveTypedData, type PackageAcceptance } from "./curatedSigning";
-import { profileDocHashOf, profileIdOf, walletProof } from "./independent";
+import { walletProof } from "./independent";
 import { getStreamInstance } from "./instances";
 import {
   buildItem,
@@ -154,6 +154,15 @@ async function mintedFromContent(contentHash: Hex): Promise<{ tokenId: bigint; i
   return { tokenId, itemHash };
 }
 
+interface CuratedPreflightArgs {
+  readonly media: StoredFile;
+  readonly record: StoredFile;
+  readonly editionCap: number | null;
+  readonly extras?: WorkExtras | undefined;
+  readonly collaborators?: readonly Collaborator[] | undefined;
+  readonly account: Address;
+}
+
 /**
  * Checks before any paid step: the gate still creates collections and approves
  * packages (the network can close it at once), and the image is not already a
@@ -161,14 +170,7 @@ async function mintedFromContent(contentHash: Hex): Promise<{ tokenId: bigint; i
  * passes only when it was minted from exactly the item this run builds (same
  * artist, collection, files and edition setting), so a resumed run can finish.
  */
-export async function curatedPreflight(args: {
-  readonly media: StoredFile;
-  readonly record: StoredFile;
-  readonly editionCap: number | null;
-  readonly extras?: WorkExtras | undefined;
-  readonly collaborators?: readonly Collaborator[] | undefined;
-  readonly account: Address;
-}): Promise<{ sharedCollectionId: bigint | null }> {
+export async function curatedPreflight(args: CuratedPreflightArgs): Promise<{ sharedCollectionId: bigint | null }> {
   const client = getStreamClient();
   const instance = getStreamInstance();
   // A fresh random root each time: a fixed one could be registered by anyone to make the probe fail.
@@ -204,8 +206,10 @@ export async function curatedPreflight(args: {
   if (!collectionsOpen || !packagesOpen) throw new CreateRunError("gateClosed", "the test gate is closed");
   const [minted, sharedCollectionId] = await Promise.all([mintedFromContent(args.media.sha256), findSharedCollection()]);
   await checkCollaborators(args);
+  // A burned work's image (itemHashOf fails) mints again only once released to this artist.
+  const fresh = minted.tokenId === 0n || (minted.itemHash === null && (await releasedForRun(args, sharedCollectionId)));
   // On r10 the registry checks every item rule before anything is uploaded or signed (it needs the collection).
-  if (sharedCollectionId !== null && instance.itemPreview && minted.tokenId === 0n) {
+  if (sharedCollectionId !== null && instance.itemPreview && fresh) {
     const leadId = await artistIdFor(args.account);
     const item = buildItem(
       await curatedDraftOf({ ...args, artist: args.account, artistId: leadId, collectionId: sharedCollectionId })
@@ -220,7 +224,7 @@ export async function curatedPreflight(args: {
       ],
     });
   }
-  if (minted.tokenId === 0n) return { sharedCollectionId };
+  if (fresh) return { sharedCollectionId };
   // Already minted: only from this very item (a resumed run). Without the shared collection it cannot be.
   if (minted.itemHash === null || sharedCollectionId === null) {
     throw new CreateRunError("contentMinted", "this image is already a work on this instance");
@@ -241,6 +245,28 @@ export async function curatedPreflight(args: {
     throw new CreateRunError("contentMinted", "this image is already a work on this instance");
   }
   return { sharedCollectionId };
+}
+
+/**
+ * For curatedPreflight: true when a burned work's image was released to this
+ * run's artist and this run's item is not the burned one; throws otherwise.
+ * Without the shared collection the item is not known yet, and it cannot be
+ * the burned item then (its collection does not exist).
+ */
+async function releasedForRun(args: CuratedPreflightArgs, sharedCollectionId: bigint | null): Promise<true> {
+  const artistId = await artistIdFor(args.account);
+  const itemHash =
+    sharedCollectionId === null
+      ? null
+      : itemHashOf(buildItem(await curatedDraftOf({ ...args, artist: args.account, artistId, collectionId: sharedCollectionId })));
+  await assertContentReleased({
+    registry: "curated",
+    token: getStreamInstance().addresses.stream,
+    contentHash: args.media.sha256,
+    artistId,
+    itemHash,
+  });
+  return true;
 }
 
 /**
@@ -439,16 +465,6 @@ export async function registerCuratedPackage(context: CuratedWorkContext, io: Cr
   return true;
 }
 
-/** The profile fields an account repeats on every acceptance: stored ones if it has an account. */
-async function profileFieldsOf(account: Address): Promise<{ profileId: Hex; profileDocHash: Hex }> {
-  const client = getStreamClient();
-  const accounts = getStreamInstance().addresses.accounts;
-  const artistId = await client.readContract({ address: accounts, abi: accountsAbi, functionName: "artistIdOf", args: [account] });
-  if (artistId === 0n) return { profileId: profileIdOf(account), profileDocHash: profileDocHashOf(account) };
-  const [identity] = await client.readContract({ address: accounts, abi: accountsAbi, functionName: "artist", args: [artistId] });
-  return { profileId: identity.profileId, profileDocHash: identity.profileDocHash };
-}
-
 /** The artist accepts the package: one signature, then the transaction. */
 export async function acceptCuratedPackage(context: CuratedWorkContext, io: SigningIo): Promise<boolean> {
   const { packageRoot } = await ensurePrepared(context, io.account);
@@ -545,11 +561,23 @@ export async function nextMoveNonce(artistId: bigint): Promise<bigint> {
 /**
  * The token already minted from this run's item, or 0. A token minted from the
  * same image but another item (another artist, collection or title) is someone
- * else's work: that stops the run instead of being adopted.
+ * else's work: that stops the run instead of being adopted. A burned work's
+ * image released to this artist counts as not minted (see assertContentReleased).
  */
 export async function mintedTokenOf(context: CuratedWorkContext, itemHash: Hex): Promise<bigint> {
-  const minted = await mintedFromContent(context.item?.contentHash ?? context.media.sha256);
+  const contentHash = context.item?.contentHash ?? context.media.sha256;
+  const minted = await mintedFromContent(contentHash);
   if (minted.tokenId === 0n) return 0n;
+  if (minted.itemHash === null) {
+    await assertContentReleased({
+      registry: "curated",
+      token: getStreamInstance().addresses.stream,
+      contentHash,
+      artistId: context.artistId ?? (await artistIdFor(context.artist)),
+      itemHash,
+    });
+    return 0n;
+  }
   if (minted.itemHash !== itemHash) throw new CreateRunError("contentMinted", "this image is already another work");
   return minted.tokenId;
 }

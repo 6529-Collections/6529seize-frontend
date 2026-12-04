@@ -9,6 +9,7 @@ import { QueryKey } from "@/components/react-query-wrapper/query-keys";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/stream-sepolia";
+import "@/i18n/namespaces/stream-sepolia-money";
 import { packageRegistryAbi } from "@/lib/stream/abis";
 import { getStreamClient } from "@/lib/stream/client";
 import {
@@ -22,7 +23,7 @@ import {
 import { contextFromPackage } from "@/lib/stream/curatedPackage";
 import { getStreamInstance } from "@/lib/stream/instances";
 import { encodeStreamMint } from "@/lib/stream/item";
-import { payoutOf } from "@/lib/stream/money";
+import { payeeNow } from "@/lib/stream/money";
 import { findPendingPackages, type PendingPackage } from "@/lib/stream/packageFile";
 import { signIndependentConsent, type ConsentHolder } from "@/lib/stream/independentConsent";
 import { findConsentRequests, readStartPreview, type ConsentRequest } from "@/lib/stream/startFile";
@@ -41,21 +42,32 @@ function kindText(item: PendingPackage["item"], locale: ReturnType<typeof useBro
   return t(locale, "streamSepolia.pending.kindEditionsCap", { cap: String(item.edition.maxCount) });
 }
 
-/** A payee by who is paid now: an artist account's payout address, or a fixed address. */
+/**
+ * A payee by who is paid now: an artist account's payout address, or a fixed
+ * address. While a frozen or changing account's payout address answers zero,
+ * the line names the account's current payout and says why it waits.
+ */
 function PayeeLine({ payee }: { readonly payee: PendingPackage["item"]["payees"][number] }) {
   const locale = useBrowserLocale();
-  const paidTo = useQuery({
-    queryKey: [...KEY, "payout", payee.artistId.toString(), payee.account.toLowerCase()],
-    queryFn: () => payoutOf(payee),
+  const now = useQuery({
+    queryKey: [...KEY, "payee-now", payee.artistId.toString(), payee.account.toLowerCase()],
+    queryFn: () => payeeNow(payee),
     staleTime: 60_000,
   });
+  const owner = now.data?.paidTo ?? now.data?.heldFor;
+  let paused: string | null = null;
+  if (now.data?.paused) {
+    paused = t(locale, now.data.paused === "changing" ? "streamSepolia.money.pausedChanging" : "streamSepolia.money.pausedFrozen");
+  }
   return (
     <li className="tw-text-iron-300">
       {formatShare((payee.share / 100_000) * 100, locale)} {t(locale, "streamSepolia.pending.to")}{" "}
-      {paidTo.data ? <StreamIdentity address={paidTo.data} /> : t(locale, "streamSepolia.facts.noAccountYet")}
+      {owner ? <StreamIdentity address={owner} /> : null}
+      {now.data && !owner ? t(locale, "streamSepolia.facts.noAccountYet") : null}
       {payee.artistId === 0n ? null : (
         <span className="tw-text-xs tw-text-iron-500"> ({t(locale, "streamSepolia.pending.viaAccount")})</span>
       )}
+      {paused ? <span className="tw-block tw-text-xs tw-font-semibold tw-text-amber-300">{paused}</span> : null}
     </li>
   );
 }
