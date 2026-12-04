@@ -51,7 +51,7 @@ export async function sendWithKeptSignature<T>(send: () => Promise<T>, drop: () 
 }
 
 /** secp256k1 order / 2: the contract refuses a signature whose s is above it. */
-const HALF_ORDER: bigint = 0x7fffffffffffffffffffffffffffffff5d576e7357a4501ddfe92f46681b20a0n;
+const HALF_ORDER: bigint = BigInt("0x7fffffffffffffffffffffffffffffff5d576e7357a4501ddfe92f46681b20a0");
 
 const LOW_255_BITS: bigint = (1n << 255n) - 1n;
 
