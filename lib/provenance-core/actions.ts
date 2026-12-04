@@ -1,4 +1,4 @@
-// Copied from 6529-Collections/6529-provenance-app src/actions.ts at commit 882ffcf48c29b939504b98b539a93047174541db.
+// Copied from 6529-Collections/6529-provenance-app src/actions.ts at commit ea613aa777672d06ea8d31946e32ccd1b52fb1ea.
 // Do not edit here: change the package and run ops/scripts/sync-provenance-core.mjs.
 // Replaced by @6529-collections/provenance-core from npm once that is published.
 // SPDX-License-Identifier: Apache-2.0
@@ -14,6 +14,7 @@ import {
 } from "viem";
 import { provenanceRegistryAbi as abi } from "./abi/provenanceRegistry";
 import { cidProblem } from "./cid";
+import { checkMaxLabelBytes, DEFAULT_MAX_LABEL_BYTES } from "./config/builds";
 
 export interface HashRefInput {
   algorithm: number;
@@ -186,13 +187,36 @@ export function literalProblem(literal: string): string | undefined {
 
 const ZERO_BYTES32 = `0x${"00".repeat(32)}`;
 
+/** The label limit a record or release header is checked against: the registry's build's. */
+export interface LabelLimit {
+  /**
+   * The build's `maxLabelBytes` (`maxLabelBytesFor`); `DEFAULT_MAX_LABEL_BYTES`, the smallest of
+   * the known builds, when not given.
+   */
+  maxLabelBytes?: number | undefined;
+}
+
+// A label's UTF-8 length against the build's limit: the contract counts bytes, not characters. A
+// lone surrogate would be sent as U+FFFD, so the label published would not be the one given. With
+// the `u` flag, \p{Cs} matches a surrogate only when it lacks its pair.
+function labelProblem(label: string, o: LabelLimit): string | undefined {
+  const max = checkMaxLabelBytes(o.maxLabelBytes ?? DEFAULT_MAX_LABEL_BYTES);
+  if (/\p{Cs}/u.test(label))
+    return "The label holds a lone surrogate, which UTF-8 cannot carry; the registry would store U+FFFD in its place.";
+  const bytes = new TextEncoder().encode(label).length;
+  return bytes > max
+    ? `The label is ${bytes} bytes of UTF-8, over the ${max} the registry's build takes; the call would revert with LabelTooLong.`
+    : undefined;
+}
+
 /**
  * Why the registry would refuse a record in a publish call, for the rules the package can check
  * without reading state: a non-zero subject ID, algorithm 1 or 2, a non-zero digest, effectiveAt
- * after 0, CID-1 for the CID, a 32-byte Arweave ID, a CID or an Arweave ID, and a label of at
- * most 128 bytes. Undefined when none applies; the chain simulation checks the rest.
+ * after 0, CID-1 for the CID, a 32-byte Arweave ID, a CID or an Arweave ID, and a label within the
+ * build's limit in UTF-8 bytes (`o.maxLabelBytes`: 128 up to beta.1, 256 from beta.2). Undefined when none
+ * applies; the chain simulation checks the rest.
  */
-export function recordProblem(r: RecordInput): string | undefined {
+export function recordProblem(r: RecordInput, o: LabelLimit = {}): string | undefined {
   if (!isBytes32(r.subjectId) || r.subjectId.toLowerCase() === ZERO_BYTES32)
     return "The subject ID is zero or not 32 bytes.";
   if (r.contentHash.algorithm !== 1 && r.contentHash.algorithm !== 2)
@@ -205,16 +229,15 @@ export function recordProblem(r: RecordInput): string | undefined {
   if (!isBytes32(r.arweaveId)) return `The Arweave ID ${r.arweaveId as string} is not 32 bytes.`;
   if (r.cid === "0x" && r.arweaveId.toLowerCase() === ZERO_BYTES32)
     return "The record has no CID or Arweave ID.";
-  const label = new TextEncoder().encode(r.label).length;
-  if (label > 128) return `The label is ${label} bytes, over 128.`;
-  return undefined;
+  return labelProblem(r.label, o);
 }
 
 /**
  * Why the registry would refuse a release header (REL-3): the manifest hash rule, a manifest CID or
- * Arweave ID, CID-1 for both CIDs, and a label of at most 128 bytes. Undefined when none applies.
+ * Arweave ID, CID-1 for both CIDs, and a label within the build's limit in UTF-8 bytes
+ * (`o.maxLabelBytes`). Undefined when none applies.
  */
-export function releaseHeaderProblem(h: ReleaseInput): string | undefined {
+export function releaseHeaderProblem(h: ReleaseInput, o: LabelLimit = {}): string | undefined {
   if (h.manifestHash.algorithm !== 1 && h.manifestHash.algorithm !== 2)
     return `Manifest hash algorithm ${h.manifestHash.algorithm} is not 1 (Keccak-256) or 2 (SHA-256).`;
   if (!isBytes32(h.manifestHash.digest) || h.manifestHash.digest.toLowerCase() === ZERO_BYTES32)
@@ -226,9 +249,7 @@ export function releaseHeaderProblem(h: ReleaseInput): string | undefined {
   if (!isBytes32(h.arweaveId)) return `The Arweave ID ${h.arweaveId as string} is not 32 bytes.`;
   if (h.manifestCid === "0x" && h.arweaveId.toLowerCase() === ZERO_BYTES32)
     return "The release has no manifest CID or Arweave ID.";
-  const label = new TextEncoder().encode(h.label).length;
-  if (label > 128) return `The label is ${label} bytes, over 128.`;
-  return undefined;
+  return labelProblem(h.label, o);
 }
 
 export const isBytes32 = (h: string): h is Hex => isHex(h) && h.length === 66;

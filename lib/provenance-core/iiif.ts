@@ -1,4 +1,4 @@
-// Copied from 6529-Collections/6529-provenance-app src/iiif.ts at commit 882ffcf48c29b939504b98b539a93047174541db.
+// Copied from 6529-Collections/6529-provenance-app src/iiif.ts at commit ea613aa777672d06ea8d31946e32ccd1b52fb1ea.
 // Do not edit here: change the package and run ops/scripts/sync-provenance-core.mjs.
 // Replaced by @6529-collections/provenance-core from npm once that is published.
 // SPDX-License-Identifier: Apache-2.0
@@ -10,6 +10,7 @@
 import { pinMatchesDigest } from "./pin";
 import { edgeHoldsAt } from "./recordCatalog";
 import { subjectDerives } from "./subjectId";
+import { payloadShapeProblem } from "./payloadShape";
 
 export { imageSize, type ImageSize } from "./imageSize";
 
@@ -209,12 +210,17 @@ const DOCUMENTATION_ROLE = "documentation";
 // The profile versions the manifests read. V1.2 adds vocabulary terms, listed in the metadata.
 const PROFILES = new Set(["PRV_PROFILE_V1.1", "PRV_PROFILE_V1.2"]);
 // The rights scope that covers the images a Manifest paints. PRV_RIGHTS.md names it for image
-// reproduction, and spectrum.md maps Spectrum's Reproduction procedure to it. Another scope, such as
-// `display` or `all_listed_uses`, names a use the record or the institution defines, which this
-// module cannot read as permission to copy the images.
+// reproduction, and spectrum.md maps Spectrum's Reproduction procedure to it. A statement with this
+// scope decides `rights` when there is one. Another scope, such as `display` or `all_listed_uses`,
+// names a use the record or the institution defines. A statement of such a scope still sets
+// `rights` when it is the only one with a Creative Commons or RightsStatements.org URI: that
+// licence, tool or statement says by its own terms which uses it covers, copying the images
+// included.
 const REPRODUCTION_SCOPE = "image_reproduction";
 // Kinds that can withhold the images whatever their scope, so any one of them blocks `rights`.
 const BLOCKING_KINDS = new Set(["restriction", "takedown"]);
+// The statuses under which a licence's URI can set `rights`.
+const GRANTING_STATUSES = new Set(["licensed", "public_domain"]);
 const DEFAULT_MAX_COLLECTION_DEPTH = 32;
 const DEFAULT_MAX_COLLECTION_STEPS = 1_000_000;
 
@@ -233,7 +239,38 @@ const toIiif = (m: Record<string, string>): LanguageMap =>
   Object.fromEntries(Object.entries(m).map(([k, s]) => [k, [s]]));
 
 function addTo(target: LanguageMap, m: LanguageMap): void {
-  for (const [k, values] of Object.entries(m)) (target[k] ??= []).push(...values);
+  for (const [k, values] of Object.entries(m)) {
+    // An own property only, defined rather than assigned: a key such as `constructor` or
+    // `__proto__` is a language tag here, never a property the object inherits.
+    if (Object.prototype.hasOwnProperty.call(target, k)) target[k]!.push(...values);
+    else
+      Object.defineProperty(target, k, {
+        value: [...values],
+        enumerable: true,
+        writable: true,
+        configurable: true,
+      });
+  }
+}
+
+/**
+ * Text that IIIF clients would read as HTML, kept as text. Presentation 3.0, section 4.5, has a
+ * client treat a `summary`, `metadata` or `requiredStatement` value that starts with `<` and ends
+ * with `>` as HTML, and recommends a space at the end of such a value that is text.
+ */
+const asText = (s: string): string => (s.startsWith("<") && s.endsWith(">") ? `${s} ` : s);
+const textValues = (m: LanguageMap): LanguageMap =>
+  Object.fromEntries(Object.entries(m).map(([k, values]) => [k, values.map(asText)]));
+
+const shapes = new WeakMap<IiifSourceRecord, string | null>();
+/** Why a record's payload lacks the types the exports read (`payloadShapeProblem`); cached per record. */
+function shapeProblem(rec: IiifSourceRecord): string | undefined {
+  let problem = shapes.get(rec);
+  if (problem === undefined) {
+    problem = payloadShapeProblem(rec.payload) ?? null;
+    shapes.set(rec, problem);
+  }
+  return problem ?? undefined;
 }
 
 interface ContentRef {
@@ -286,16 +323,26 @@ interface Entry {
   body: Rec;
 }
 
-/** The latest version of each subject, whatever its visibility or profile. */
+/**
+ * The latest version of each subject, whatever its visibility or profile, by the profile key of its
+ * payload. The newest version of each registry subject ID is chosen first, whatever its payload,
+ * so an older version never stands in for a newer one that is broken. A subject whose newest
+ * payload is not an object, or does not derive to the subject ID it was published under, has no
+ * latest version: such a payload never answers for the subject it claims. A newest version whose
+ * payload lacks the profile's types is kept here, and nothing reads it.
+ */
 function latestVersions(records: readonly IiifSourceRecord[]): Map<string, IiifSourceRecord> {
-  const out = new Map<string, IiifSourceRecord>();
+  const newest = new Map<string, IiifSourceRecord>();
   for (const rec of records) {
+    const id = rec.subjectId.toLowerCase();
+    const seen = newest.get(id);
+    if (!seen || rec.version > seen.version) newest.set(id, rec);
+  }
+  const out = new Map<string, IiifSourceRecord>();
+  for (const rec of newest.values()) {
     const p = rec.payload;
-    // A payload published under another subject never answers for the subject it claims.
-    if (!subjectDerives(p.subject, p.record_type, rec.subjectId)) continue;
-    const key = keyOf(p.subject.ns, p.record_type, p.subject.local_id);
-    const seen = out.get(key);
-    if (!seen || rec.version > seen.version) out.set(key, rec);
+    if (!isRec(p) || !subjectDerives(p.subject, p.record_type, rec.subjectId)) continue;
+    out.set(keyOf(p.subject.ns, p.record_type, p.subject.local_id), rec);
   }
   return out;
 }
@@ -304,11 +351,13 @@ const readable = (p: ProfilePayload): p is ProfilePayload & { body: Rec } =>
   PROFILES.has(p.profile) && p.visibility === "public" && isRec(p.body);
 
 function normalize(records: readonly IiifSourceRecord[]): Map<string, Entry> {
-  // The latest version of each subject, when it is public and under V1.1 or V1.2. An older public
-  // version of a subject whose latest version is sealed is superseded, so it has no say here.
+  // The latest version of each subject, when it is public, under V1.1 or V1.2, and has the
+  // profile's types. An older public version of a subject whose latest version is sealed is
+  // superseded, so it has no say here.
   const out = new Map<string, Entry>();
   for (const [key, rec] of latestVersions(records))
-    if (readable(rec.payload)) out.set(key, { rec, key, body: rec.payload.body });
+    if (shapeProblem(rec) === undefined && readable(rec.payload))
+      out.set(key, { rec, key, body: rec.payload.body });
   return out;
 }
 
@@ -455,9 +504,11 @@ export function iiifImageNeeds(records: readonly IiifSourceRecord[]): IiifImageN
  * - one top Collection listing every non-empty Collection and every Manifest.
  *
  * Only the latest public version of each subject counts, and only active records. Every rights
- * statement about an entity is listed in its `metadata`; a Manifest's `rights` is set only when one
- * statement passes the rule in docs/standards/iiif.md. The result is plain JSON, ready to write at
- * each file's `path`. It never fetches. It throws only on an invalid option; a field it cannot read
+ * statement about an entity is listed in its `metadata`. A Manifest whose entity has none, and that
+ * `documents` exactly one entity, lists that entity's statements instead: a digital object's images
+ * reproduce the work it documents. A Manifest's `rights` is set only when one of the statements it
+ * lists passes the rule in docs/standards/iiif.md. The result is plain JSON, ready to write at each
+ * file's `path`. It never fetches. It throws only on an invalid option; a field it cannot read
  * is left out, and `skipped` lists what was left out and why.
  */
 export function buildIiif(records: readonly IiifSourceRecord[], options: IiifOptions): IiifBuild {
@@ -590,21 +641,26 @@ export function buildIiif(records: readonly IiifSourceRecord[], options: IiifOpt
   const rightsFor = new Map<string, IiifSourceRecord[]>();
   for (const rec of latestVersions(records).values()) {
     const p = rec.payload;
-    if (p.record_type !== "PRV_RIGHTS" || !stated(p)) continue;
+    if (shapeProblem(rec) !== undefined || p.record_type !== "PRV_RIGHTS" || !stated(p)) continue;
     for (const key of primaryAbout(p, keyOfRef)) rightsFor.set(key, [...(rightsFor.get(key) ?? []), rec]);
   }
 
   const indexPath = "collection/index.json";
   const indexId = base + indexPath;
   const skipped: IiifSkip[] = [];
-  for (const rec of records)
-    if (!subjectDerives(rec.payload.subject, rec.payload.record_type, rec.subjectId))
+  for (const rec of records) {
+    const localId = ((id) => (typeof id === "string" ? id : ""))(
+      (rec.payload?.subject as { local_id?: unknown } | null | undefined)?.local_id,
+    );
+    const shape = shapeProblem(rec);
+    if (shape !== undefined)
+      skipped.push({ localId, reason: `version ${rec.version} under subject ID ${rec.subjectId}: ${shape}` });
+    else if (!subjectDerives(rec.payload.subject, rec.payload.record_type, rec.subjectId))
       skipped.push({
-        localId: ((id) => (typeof id === "string" ? id : ""))(
-          (rec.payload.subject as { local_id?: unknown } | null | undefined)?.local_id,
-        ),
+        localId,
         reason: `version ${rec.version} under subject ID ${rec.subjectId}: the payload's subject does not derive to it`,
       });
+  }
   const provider: IiifAgent[] | undefined =
     institution && providerId
       ? [
@@ -621,7 +677,7 @@ export function buildIiif(records: readonly IiifSourceRecord[], options: IiifOpt
         ]
       : undefined;
   const requiredStatement: IiifLabelValue | undefined = institution
-    ? { label: field("Published by"), value: toIiif(institution) }
+    ? { label: field("Published by"), value: textValues(toIiif(institution)) }
     : undefined;
 
   const recordUrl = (rec: IiifSourceRecord): string | undefined => (rec.cid ? gateway + rec.cid : undefined);
@@ -639,10 +695,19 @@ export function buildIiif(records: readonly IiifSourceRecord[], options: IiifOpt
       : [];
   };
 
-  // The rights statements about an entity in local ID order, each listed with its qualifiers. A
-  // statement whose body is not read is listed by its kind, visibility and profile.
-  const statementsAbout = (e: Entry): IiifSourceRecord[] =>
-    [...(rightsFor.get(e.key) ?? [])].sort((a, b) => {
+  // The rights statements a Manifest reads, for `rights` and for its "Rights statement" entries:
+  // those about its entity. An entity with none that `documents` exactly one entity reads that
+  // entity's, since a digital object's images reproduce the work it documents.
+  const manifestStatements = (e: Entry): readonly IiifSourceRecord[] => {
+    const own = rightsFor.get(e.key) ?? [];
+    if (own.length > 0) return own;
+    const documented = (documents.get(e.key) ?? []).filter((k) => k.split("\u0000")[1] === "PRV_ENTITY");
+    return documented.length === 1 ? (rightsFor.get(documented[0]!) ?? []) : [];
+  };
+  // Rights statements in local ID order, each listed with its qualifiers. A statement whose body is
+  // not read is listed by its kind, visibility and profile.
+  const inLocalIdOrder = (statements: readonly IiifSourceRecord[]): IiifSourceRecord[] =>
+    [...statements].sort((a, b) => {
       const [x, y] = [a.payload.subject, b.payload.subject];
       return x.local_id !== y.local_id
         ? x.local_id < y.local_id
@@ -673,31 +738,50 @@ export function buildIiif(records: readonly IiifSourceRecord[], options: IiifOpt
     return parts.join("; ");
   };
 
-  /**
-   * The `rights` of a Manifest: the http form of the licence URI of the one statement about the
-   * entity that covers reproducing its images now, everywhere. Undefined when no statement, or more
-   * than one, could set it. docs/standards/iiif.md states the rule.
-   */
-  const rightsOf = (e: Entry): string | undefined => {
-    const statements = rightsFor.get(e.key) ?? [];
-    // A statement whose body is not read could conflict, and so could a restriction or a takedown.
-    if (statements.some((r) => !readable(r.payload) || BLOCKING_KINDS.has(r.payload.kind))) return undefined;
-    const scoped = statements.filter((r) => r.payload.body?.["scope"] === REPRODUCTION_SCOPE);
-    if (scoped.length !== 1) return undefined;
-    const r = scoped[0]!;
+  /** The http form of a statement's licence `uri`, when it is a Creative Commons or RightsStatements.org URI. */
+  const statementUri = (r: IiifSourceRecord): string | undefined => {
     const b = r.payload.body ?? {};
-    if (r.payload.kind !== "licence" || b["status"] !== "licensed") return undefined;
     const licence = isRec(b["licence"]) ? b["licence"] : undefined;
     const uri = licence ? str(licence["uri"]) : undefined;
-    const mapped = uri ? rightsUri(uri) : undefined;
+    return uri ? rightsUri(uri) : undefined;
+  };
+
+  /**
+   * The `rights` of a Manifest, from the statements it reads: the http form of the URI of the one
+   * statement that applies to its images now, everywhere. Undefined when no statement, or more than
+   * one, could set it. docs/standards/iiif.md states the rule.
+   */
+  const rightsOf = (statements: readonly IiifSourceRecord[]): string | undefined => {
+    // A statement whose body is not read could conflict, and so could a restriction or a takedown.
+    if (statements.some((r) => !readable(r.payload) || BLOCKING_KINDS.has(r.payload.kind))) return undefined;
+    // The one statement on image reproduction is the candidate. Without one, the one statement with
+    // a Creative Commons or RightsStatements.org URI is, whatever its scope.
+    const scoped = statements.filter((r) => r.payload.body?.["scope"] === REPRODUCTION_SCOPE);
+    const candidates = scoped.length > 0 ? scoped : statements.filter((r) => statementUri(r) !== undefined);
+    if (candidates.length !== 1) return undefined;
+    const r = candidates[0]!;
+    const b = r.payload.body ?? {};
+    const mapped = statementUri(r);
     if (!mapped) return undefined;
+    // A licence counts when it grants the use or dedicates the work to the public domain. A copyright
+    // status counts with a RightsStatements.org statement, which names the status itself.
+    const status = b["status"];
+    const counts =
+      typeof status === "string" &&
+      (r.payload.kind === "licence"
+        ? GRANTING_STATUSES.has(status)
+        : r.payload.kind === "copyright_status" &&
+          status !== "restricted" &&
+          mapped.startsWith("http://rightsstatements.org/"));
+    if (!counts) return undefined;
     if (b["valid"] !== undefined && (typeof b["valid"] !== "string" || edtfCovers(b["valid"], asOf) !== true))
       return undefined;
     if (b["jurisdiction"] !== undefined && b["jurisdiction"] !== "international") return undefined;
     return mapped;
   };
 
-  const commonMetadata = (e: Entry): IiifLabelValue[] => {
+  /** The metadata of a Manifest or Collection, with an entry for each of the rights statements given. */
+  const commonMetadata = (e: Entry, statements: readonly IiifSourceRecord[]): IiifLabelValue[] => {
     const p = e.rec.payload;
     const md: IiifLabelValue[] = [{ label: field("Kind"), value: plain(p.kind) }];
     const creators: LanguageMap = {};
@@ -742,28 +826,27 @@ export function buildIiif(records: readonly IiifSourceRecord[], options: IiifOpt
     for (const t of documents.get(e.key) ?? [])
       addTo(documented, labelOf(t) ?? plain(t.split("\u0000")[2] ?? ""));
     if (Object.keys(documented).length > 0) md.push({ label: field("Documents"), value: documented });
-    for (const r of statementsAbout(e))
+    for (const r of inLocalIdOrder(statements))
       md.push({ label: field("Rights statement"), value: field(statementText(r)) });
     md.push({ label: field("Record"), value: plain(`${p.subject.local_id}, version ${e.rec.version}`) });
     md.push({ label: field("Registry"), value: plain(options.registry) });
-    return md;
+    return md.map(({ label, value }) => ({ label, value: textValues(value) }));
   };
 
   const describe = <T extends "Manifest" | "Collection">(
     e: Entry,
     id: string,
     type: T,
+    rights?: string,
   ): Omit<IiifDescriptive, "metadata"> & { type: T } => {
     const label = langMap(e.body["label"]);
     const summary = langMap(e.body["description"]);
-    // A Collection paints nothing, so a statement about reproducing images never sets its `rights`.
-    const rights = type === "Manifest" ? rightsOf(e) : undefined;
     return {
       "@context": IIIF_PRESENTATION_3_CONTEXT,
       id,
       type,
       label: label ? toIiif(label) : plain(e.rec.payload.subject.local_id),
-      ...(summary ? { summary: toIiif(summary) } : {}),
+      ...(summary ? { summary: textValues(toIiif(summary)) } : {}),
       ...(requiredStatement ? { requiredStatement } : {}),
       ...(rights ? { rights } : {}),
       ...(provider ? { provider } : {}),
@@ -853,9 +936,10 @@ export function buildIiif(records: readonly IiifSourceRecord[], options: IiifOpt
     }
     const first = canvases[0]?.items[0]?.items[0]?.body;
     const seeAlso = [...recordLink(e), ...documentation];
+    const statements = manifestStatements(e);
     const manifest: IiifManifest = {
-      ...describe(e, manifestId, "Manifest"),
-      metadata: commonMetadata(e),
+      ...describe(e, manifestId, "Manifest", rightsOf(statements)),
+      metadata: commonMetadata(e, statements),
       ...(first ? { thumbnail: [first] } : {}),
       ...(seeAlso.length > 0 ? { seeAlso } : {}),
       partOf: [{ id: indexId, type: "Collection" }],
@@ -977,8 +1061,10 @@ export function buildIiif(records: readonly IiifSourceRecord[], options: IiifOpt
       localId,
       subjectId,
       json: {
+        // A Collection paints nothing, so no statement sets its `rights`, and it lists only the
+        // statements about its own entity.
         ...describe(e, base + path, "Collection"),
-        metadata: commonMetadata(e),
+        metadata: commonMetadata(e, rightsFor.get(e.key) ?? []),
         ...(f.thumbnail ? { thumbnail: f.thumbnail } : {}),
         ...(seeAlso.length > 0 ? { seeAlso } : {}),
         partOf: [{ id: indexId, type: "Collection" }],
@@ -1046,7 +1132,7 @@ export function buildIiif(records: readonly IiifSourceRecord[], options: IiifOpt
     id: indexId,
     type: "Collection",
     label: institution ? toIiif(institution) : field("Collections and manifests"),
-    metadata: [{ label: field("Registry"), value: plain(options.registry) }],
+    metadata: [{ label: field("Registry"), value: textValues(plain(options.registry)) }],
     ...(requiredStatement ? { requiredStatement } : {}),
     ...(provider ? { provider } : {}),
     items: [...collections.map(ref), ...manifests.map(ref)],

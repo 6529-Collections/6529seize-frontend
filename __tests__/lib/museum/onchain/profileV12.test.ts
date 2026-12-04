@@ -83,6 +83,39 @@ describe("profile V1.2 example records", () => {
     );
   });
 
+  it("reads version 1 of a subject carried into a successor registry", () => {
+    const work = example("entity.century-31.v1-2.json");
+    const revised = (revision: Record<string, unknown>) =>
+      readProfileCore({ ...work.payload, revision });
+    // The beta.3 registry starts every subject the beta.1 registry held at version 1, with reason
+    // `migration`.
+    expect(
+      checkProfileVersion(
+        revised({
+          reason: "migration",
+          summary: "Moved unchanged from the predecessor registry.",
+        }),
+        factsOf(work)
+      )
+    ).toBeNull();
+    // Version 1 is `initial` or `migration`; no later version is `initial`.
+    expect(
+      checkProfileVersion(revised({ reason: "update" }), factsOf(work))
+    ).toBe("revision");
+    expect(
+      checkProfileVersion(revised({ reason: "initial" }), {
+        ...factsOf(work),
+        version: 2,
+      })
+    ).toBe("revision");
+    expect(
+      checkProfileVersion(revised({ reason: "migration" }), {
+        ...factsOf(work),
+        version: 2,
+      })
+    ).toBeNull();
+  });
+
   it("reads an event dated by an EDTF season", () => {
     const sale = example("event.example-sale-season.v1-2.json");
     const core = readProfileCore(sale.payload);
@@ -134,9 +167,10 @@ describe("a second release under profile V1.2", () => {
       (r) => r.profile?.localId === "6529NM-DOC-0001"
     );
     expect(document?.text?.state).toBe("verified");
-    // The page states the registry's two releases; fifteen of 589 subjects do not match.
+    // The page states the registry's two releases; fifteen of 3,467 subjects in one
+    // release do not match.
     expect(museum.expected).toEqual({
-      records: 589,
+      records: 3467,
       releases: 2,
       matches: false,
     });
@@ -278,11 +312,11 @@ describe("release 2 while it is being published and afterwards", () => {
 });
 
 describe("the release check", () => {
-  /** A registry of 589 subjects whose payloads no gateway serves, in `count` releases. */
+  /** A registry of 3,467 subjects whose payloads no gateway serves, in `count` releases. */
   function registryOf(count: number): RegistrySnapshot {
     const base = fixtureRegistrySnapshot(profileFixture);
     const template = base.subjects[0]!;
-    const subjects = Array.from({ length: 589 }, (_, index) => ({
+    const subjects = Array.from({ length: 3467 }, (_, index) => ({
       ...template,
       subjectId: keccak256(toBytes(`subject ${index}`)),
       firstSequence: index + 1,
@@ -301,16 +335,15 @@ describe("the release check", () => {
 
   it.each([
     [0, false],
-    [1, false],
-    [2, true],
-    [3, false],
+    [1, true],
+    [2, false],
   ])(
-    "with 589 subjects in %i release(s) matches: %s",
+    "with 3,467 subjects in %i release(s) matches: %s",
     async (count, matches) => {
       const museum = await museumOf(registryOf(count), new Map());
-      expect(museum.records).toHaveLength(589);
+      expect(museum.records).toHaveLength(3467);
       expect(museum.expected).toEqual({
-        records: 589,
+        records: 3467,
         releases: count,
         matches,
       });

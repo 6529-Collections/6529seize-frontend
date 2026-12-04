@@ -95,10 +95,10 @@ describe("buildOnchainMuseum with profile records", () => {
     });
     expect(document?.text?.text).toMatch(/^# /u);
     expect(document?.label).toBe("Policies and governing sources");
-    // Fifteen of the release's 589 records.
+    // Fifteen records; the Museum published 3,467.
     expect(museum.expected).toEqual({
       releases: 1,
-      records: 589,
+      records: 3467,
       matches: false,
     });
   });

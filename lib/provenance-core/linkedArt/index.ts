@@ -1,4 +1,4 @@
-// Copied from 6529-Collections/6529-provenance-app src/linkedArt/index.ts at commit 882ffcf48c29b939504b98b539a93047174541db.
+// Copied from 6529-Collections/6529-provenance-app src/linkedArt/index.ts at commit ea613aa777672d06ea8d31946e32ccd1b52fb1ea.
 // Do not edit here: change the package and run ops/scripts/sync-provenance-core.mjs.
 // Replaced by @6529-collections/provenance-core from npm once that is published.
 // SPDX-License-Identifier: Apache-2.0
@@ -16,6 +16,7 @@
  * caller verifies each payload first.
  */
 import { lookupText } from "../lang";
+import { payloadShapeProblem } from "../payloadShape";
 import { profileSubjectId } from "../subjectId";
 import { pinMatchesDigest } from "../pin";
 import { edgeHoldsAt } from "../recordCatalog";
@@ -237,6 +238,10 @@ class Exporter {
     const p = v.payload;
     if (!isObject(p) || !isObject(p.subject) || typeof p.record_type !== "string")
       return "the payload is not a profile record";
+    // Every value the export copies must have the profile's type: an object where text belongs
+    // could carry JSON-LD keywords such as `@context` into a document.
+    const shape = payloadShapeProblem(p);
+    if (shape !== undefined) return shape;
     if (!LINKED_ART_PROFILES.includes(String(p.profile)))
       return `profile ${String(p.profile)} is not mapped; only ${LINKED_ART_PROFILES.join(" and ")} are`;
     if (p.visibility !== "public" || !isObject(p.body)) return "a sealed record has no public body to map";
@@ -282,7 +287,7 @@ class Exporter {
   }
 
   private names(map: LangMap | undefined): LinkedArtNode[] {
-    return Object.entries(map ?? {}).map(([tag, content]) => ({
+    return textEntries(map).map(([tag, content]) => ({
       type: "Name",
       classified_as: [AAT.primaryName],
       content,
@@ -291,7 +296,7 @@ class Exporter {
   }
 
   private statements(map: LangMap | undefined, type: LinkedArtType): LinkedArtNode[] {
-    return Object.entries(map ?? {}).map(([tag, content]) => ({
+    return textEntries(map).map(([tag, content]) => ({
       type: "LinguisticObject",
       classified_as: [statementType(type)],
       content,
@@ -865,7 +870,7 @@ class Exporter {
     }
     for (const [k, val] of Object.entries(qualifier))
       if (!(k === "role" && p.kind === "created_by") && !(k === "display_order" && p.kind === "member_of"))
-        this.note(v, `qualifier ${k}=${String(val)} is not mapped`);
+        this.note(v, `qualifier ${k}=${shown(val)} is not mapped`);
     host.cited.push(v);
   }
 
@@ -1000,12 +1005,46 @@ function sortValue(position: number): string {
   return String(position).padStart(6, "0");
 }
 
+// The JSON text of each value in a list `push` has added to, kept with the list, so an insert
+// costs one stringify and a lookup, not one stringify per value already there.
+const listKeys = new WeakMap<LinkedArtNode[], Set<string>>();
+
 /** Appends to an array property, once: an equal value already there is not added again. */
 function push(node: LinkedArtNode, prop: string, value: LinkedArtNode): void {
   const list = Array.isArray(node[prop]) ? (node[prop] as LinkedArtNode[]) : [];
+  let keys = listKeys.get(list);
+  if (keys === undefined) {
+    // A list assigned whole, such as `identified_by` from a label, is read once.
+    keys = new Set(list.map((x) => JSON.stringify(x)));
+    listKeys.set(list, keys);
+  }
   const json = JSON.stringify(value);
-  if (!list.some((x) => JSON.stringify(x) === json)) list.push(value);
+  if (!keys.has(json)) {
+    keys.add(json);
+    list.push(value);
+  }
   node[prop] = list;
+}
+
+/** A language map's entries whose text is a string; anything else in a payload is not text. */
+function textEntries(map: LangMap | undefined): [string, string][] {
+  return Object.entries(map ?? {}).filter((e): e is [string, string] => typeof e[1] === "string");
+}
+
+/**
+ * A value for a note, as JSON text cut to 200 characters. `String` throws on an object whose
+ * `toString` is not a function, or one with no prototype, as the strict JSON parser makes.
+ */
+function shown(value: unknown): string {
+  if (typeof value === "string") return value.length > 200 ? `${value.slice(0, 200)}...` : value;
+  let text: string | undefined;
+  try {
+    text = JSON.stringify(value);
+  } catch {
+    text = undefined;
+  }
+  text ??= typeof value;
+  return text.length > 200 ? `${text.slice(0, 200)}...` : text;
 }
 
 function describe(ref: ProfileRef | undefined): string {

@@ -1,4 +1,4 @@
-// Copied from 6529-Collections/6529-provenance-app src/recordCatalog.ts at commit 882ffcf48c29b939504b98b539a93047174541db.
+// Copied from 6529-Collections/6529-provenance-app src/recordCatalog.ts at commit ea613aa777672d06ea8d31946e32ccd1b52fb1ea.
 // Do not edit here: change the package and run ops/scripts/sync-provenance-core.mjs.
 // Replaced by @6529-collections/provenance-core from npm once that is published.
 // SPDX-License-Identifier: Apache-2.0
@@ -8,6 +8,7 @@
 // never imports the profile, so the payload types here hold only the fields the exports use.
 import type { Address, Hex } from "viem";
 import { lookupText } from "./lang";
+import { payloadShapeProblem } from "./payloadShape";
 import { subjectDerives } from "./subjectId";
 import { pinMatchesDigest } from "./pin";
 
@@ -109,6 +110,17 @@ export function bodyOf(record: CatalogRecord): Readonly<Record<string, unknown>>
   return b !== null && typeof b === "object" && !Array.isArray(b) ? b : {};
 }
 
+const shapes = new WeakMap<CatalogRecord, string | null>();
+/** Why a record's payload lacks the types the exports read (`payloadShapeProblem`); cached per record. */
+function shapeProblem(record: CatalogRecord): string | undefined {
+  let problem = shapes.get(record);
+  if (problem === undefined) {
+    problem = payloadShapeProblem(record.payload) ?? null;
+    shapes.set(record, problem);
+  }
+  return problem ?? undefined;
+}
+
 const derivation = new WeakMap<CatalogRecord, boolean>();
 /** Whether a record's payload derives to the subject ID it was published under; cached per record. */
 function subjectMatches(record: CatalogRecord): boolean {
@@ -123,10 +135,13 @@ function subjectMatches(record: CatalogRecord): boolean {
 
 /**
  * Why a version's statement cannot feed a descriptive or rights mapping, or `undefined` when it can:
- * it is deleted, sealed (no public body), withdrawn or superseded, or a claim the institution
- * disputes. Such a version keeps its identity and fixity in a preservation export.
+ * its payload lacks the profile's types (`payloadShapeProblem`), it is deleted, sealed (no public
+ * body), withdrawn or superseded, or a claim the institution disputes. Such a version keeps its
+ * identity and fixity in a preservation export, unless its payload lacks the profile's types.
  */
 export function unusableReason(record: CatalogRecord): string | undefined {
+  const shape = shapeProblem(record);
+  if (shape !== undefined) return shape;
   const p = record.payload;
   if (!subjectMatches(record))
     return "the payload's subject does not derive to the version's subject ID, so the payload does not conform";
@@ -165,10 +180,17 @@ export function isChainRef(ref: ProfileRef): ref is ChainRef {
  * resolves to its subject's newest version that is not deleted, and only when that version can be
  * mapped (`unusableReason`). A pinned reference, `{registry, subject, version, digest}`, resolves only
  * to that exact version, and only when the catalog holds it with that digest.
+ *
+ * A version whose payload lacks the types the exports read (`payloadShapeProblem`) is in no
+ * mapping and not in `records`, and `omitted()` lists it with the reason. It still counts as its
+ * subject's newest version, so an older version never stands in for it.
  */
 export class RecordCatalog {
   readonly registry: string;
+  /** The versions given whose payloads have the profile's types, in the order given. */
   readonly records: readonly CatalogRecord[];
+  /** The versions whose payloads lack the profile's types, and why. */
+  readonly #malformed: CatalogOmission[] = [];
   readonly #bySubject = new Map<string, CatalogRecord>();
   readonly #byLocal = new Map<string, CatalogRecord>();
   /** Every subject given, deleted or not, by its local key; to the newest version given. */
@@ -185,7 +207,11 @@ export class RecordCatalog {
    */
   constructor(records: readonly CatalogRecord[], registry: string) {
     this.registry = registry.toLowerCase();
-    this.records = records;
+    this.records = records.filter((r) => {
+      const reason = shapeProblem(r);
+      if (reason !== undefined) this.#malformed.push({ subjectId: r.subjectId, version: r.version, reason });
+      return reason === undefined;
+    });
     for (const r of records) this.#byVersion.set(`${r.subjectId.toLowerCase()}${SEP}${r.version}`, r);
     for (const r of records) {
       const key = r.subjectId.toLowerCase();
@@ -194,7 +220,7 @@ export class RecordCatalog {
     }
     // A payload published under another subject never answers for the subject it claims.
     for (const r of this.#anyBySubject.values()) {
-      if (!subjectMatches(r)) continue;
+      if (shapeProblem(r) !== undefined || !subjectMatches(r)) continue;
       const p = r.payload;
       this.#anyByLocal.set(localKey(p.subject.ns, p.record_type, p.subject.local_id), r);
     }
@@ -205,7 +231,7 @@ export class RecordCatalog {
       if (seen === undefined || r.version > seen.version) this.#bySubject.set(key, r);
     }
     for (const r of this.#bySubject.values()) {
-      if (!subjectMatches(r)) continue;
+      if (shapeProblem(r) !== undefined || !subjectMatches(r)) continue;
       const p = r.payload;
       this.#byLocal.set(localKey(p.subject.ns, p.record_type, p.subject.local_id), r);
     }
@@ -222,15 +248,21 @@ export class RecordCatalog {
 
   /**
    * The version of each subject that `current()` leaves out, with the reason: the newest live
-   * version, or the newest version given when every version is deleted.
+   * version, or the newest version given when every version is deleted. Then every other version
+   * whose payload lacks the profile's types.
    */
   omitted(): CatalogOmission[] {
     const out: CatalogOmission[] = [];
+    const listed = new Set<string>();
     for (const [key, any] of this.#anyBySubject) {
       const r = this.#bySubject.get(key) ?? any;
       const reason = unusableReason(r);
-      if (reason !== undefined) out.push({ subjectId: r.subjectId, version: r.version, reason });
+      if (reason === undefined) continue;
+      out.push({ subjectId: r.subjectId, version: r.version, reason });
+      listed.add(`${key}${SEP}${r.version}`);
     }
+    for (const m of this.#malformed)
+      if (!listed.has(`${m.subjectId.toLowerCase()}${SEP}${m.version}`)) out.push(m);
     return out;
   }
 
@@ -287,12 +319,13 @@ export class RecordCatalog {
   resolveAny(ref: ProfileRef, from: CatalogRecord): CatalogRecord | undefined {
     const pinned = this.#pinned(ref);
     if (pinned === null) return undefined;
-    if (pinned !== undefined) return pinned;
-    if (isLocalRef(ref))
-      return this.#anyByLocal.get(localKey(ref.ns ?? from.payload.subject.ns, ref.record_type, ref.local_id));
-    if (isChainRef(ref) && ref.registry.toLowerCase() === this.registry)
-      return this.#anyBySubject.get(ref.subject.toLowerCase());
-    return undefined;
+    let hit: CatalogRecord | undefined = pinned;
+    if (hit === undefined && isLocalRef(ref))
+      hit = this.#anyByLocal.get(localKey(ref.ns ?? from.payload.subject.ns, ref.record_type, ref.local_id));
+    else if (hit === undefined && isChainRef(ref) && ref.registry.toLowerCase() === this.registry)
+      hit = this.#anyBySubject.get(ref.subject.toLowerCase());
+    // A version whose payload lacks the profile's types answers for nothing.
+    return hit !== undefined && shapeProblem(hit) === undefined ? hit : undefined;
   }
 
   /** True when the reference pins a version: a record reference with `version` or `digest`. */
@@ -406,7 +439,8 @@ const VOCAB_URI: Readonly<Record<string, (v: string) => string | undefined>> = {
  */
 export function identifierUri(scheme: string, value: string): string | undefined {
   if (/^https?:\/\/\S+$/.test(value)) return value;
-  return VOCAB_URI[scheme]?.(value);
+  // An own property only: a scheme such as `constructor` or `toString` names no vocabulary.
+  return Object.prototype.hasOwnProperty.call(VOCAB_URI, scheme) ? VOCAB_URI[scheme]!(value) : undefined;
 }
 
 /** A link to a CID: the gateway prefix followed by the CID, or `ipfs://` and the CID. */
@@ -468,8 +502,10 @@ export function edtfRange(edtf: string): { earliest?: string; latest?: string } 
 /**
  * Whether an edge holds at `at`, by its `when`: the EDTF time the edge held in the world. A relation
  * with no `when`, or with a single date, says nothing of an end, so it holds. An interval holds
- * unless it closed before `at`'s date or opens after it; an open (`..`) or unknown end bounds
- * nothing on its side.
+ * unless it closed before `at`'s date or opens after it, each end compared at its own precision.
+ * An open end (`..`) bounds nothing on its side. A qualifier (`?`, `~`, `%`) is dropped and the end
+ * still counts: `2005/2020?` closed in 2020. An end that is not a year, month or day even then,
+ * such as `2020-W05`, `Y20200` or `[2019,2020]`, is ignored and bounds nothing, so the edge can hold.
  */
 export function edgeHoldsAt(when: unknown, at: Date): boolean {
   if (typeof when !== "string" || !when.includes("/")) return true;

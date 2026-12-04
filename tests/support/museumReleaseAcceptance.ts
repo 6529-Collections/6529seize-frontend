@@ -13,9 +13,10 @@ import { expectMuseumPath } from "./museumNavigation";
  * computed from the verified records of the 6529 Provenance registry and
  * structured by the catalogue model: ten kinds, one page template each.
  *
- * Data-dependent assertions name subjects published in the registry's first
- * two releases. Later releases add works, artists, acquisitions and texts and
- * never remove these, so assertions check presence and structure, not counts.
+ * Data-dependent assertions name subjects the catalog has held since its
+ * first release, all in release 1 of the registry the Museum reads. Later
+ * releases add works, artists, acquisitions and texts and never remove these,
+ * so assertions check presence and structure, not counts.
  */
 
 export const MUSEUM_NAME = "6529 Network Museum";
@@ -72,7 +73,7 @@ export const MUSEUM_INDEX_ROUTES: readonly MuseumIndexRoute[] = [
   { path: "/museum/network/about", heading: "About", navLabel: "About" },
 ];
 
-/** Subjects from releases 1 and 2 that every later release keeps. */
+/** Subjects from the catalog's first release that every later release keeps. */
 export const MUSEUM_SUBJECTS = {
   /** A work with a verified image, two artists, a series and an acquisition. */
   molnar: {

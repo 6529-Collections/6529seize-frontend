@@ -1,4 +1,4 @@
-// Copied from 6529-Collections/6529-provenance-app src/simulate.ts at commit 882ffcf48c29b939504b98b539a93047174541db.
+// Copied from 6529-Collections/6529-provenance-app src/simulate.ts at commit ea613aa777672d06ea8d31946e32ccd1b52fb1ea.
 // Do not edit here: change the package and run ops/scripts/sync-provenance-core.mjs.
 // Replaced by @6529-collections/provenance-core from npm once that is published.
 // SPDX-License-Identifier: Apache-2.0
@@ -14,7 +14,7 @@ import {
   type PublicClient,
 } from "viem";
 import { provenanceRegistryAbi as abi } from "./abi/provenanceRegistry";
-import { legacyReleaseEventsAbi, legacyIndexEventsAbi } from "./abi/legacy";
+import { legacyErrorsAbi, legacyReleaseEventsAbi, legacyIndexEventsAbi } from "./abi/legacy";
 import { describeAction, encodeAction, toCall, type Action } from "./actions";
 import {
   approvedHashSignatures,
@@ -121,8 +121,20 @@ export async function simulateSequence(
       method: "eth_simulateV1" as never,
       params: [{ blockStateCalls, validation: false, traceTransfers: false }, numberToHex(block)] as never,
     }),
-  )) as { calls: RpcCallResult[] }[];
-  const results = raw.map((b) => {
+  )) as unknown;
+  // One block per call, each with one call's result, or the results would pair with the wrong
+  // calls, and a missing block would read as no gas and no revert.
+  const blocks: unknown[] | undefined = Array.isArray(raw) ? raw : undefined;
+  const oneCallEach =
+    blocks?.every((b) => {
+      const c = (b as { calls?: unknown } | null)?.calls;
+      return Array.isArray(c) && c.length === 1;
+    }) ?? false;
+  if (blocks === undefined || blocks.length !== calls.length || !oneCallEach)
+    throw new Error(
+      `eth_simulateV1 answered ${blocks === undefined ? "with no list of blocks" : `${blocks.length} blocks${oneCallEach ? "" : ", not each with one call"}`}; the package sent ${calls.length} blocks of one call each.`,
+    );
+  const results = (raw as { calls: RpcCallResult[] }[]).map((b) => {
     const c = b.calls[0]!;
     return {
       ok: c.status === "0x1",
@@ -135,11 +147,14 @@ export async function simulateSequence(
   return { block, results };
 }
 
-/** Names a revert: a registry error with its arguments, a Safe GS code, or the node's message. */
+/**
+ * Names a revert: a registry error of any known build with its arguments, a Safe GS code, or the
+ * node's message.
+ */
 export function decodeRevert(data: Hex | undefined, fallback?: string): string {
   if (data && data !== "0x") {
     try {
-      const d = decodeErrorResult({ abi, data });
+      const d = decodeErrorResult({ abi: [...abi, ...legacyErrorsAbi], data });
       const args = (d.args ?? []).map((a) => (typeof a === "bigint" ? a.toString() : String(a)));
       return `${d.errorName}(${args.join(", ")})`;
     } catch {
@@ -149,7 +164,8 @@ export function decodeRevert(data: Hex | undefined, fallback?: string): string {
           data,
         });
         const msg = String(d.args?.[0]);
-        return SAFE_ERRORS[msg] ? `${msg}: ${SAFE_ERRORS[msg]}` : msg;
+        // An own property only: a revert reason such as `constructor` is not a Safe error code.
+        return Object.prototype.hasOwnProperty.call(SAFE_ERRORS, msg) ? `${msg}: ${SAFE_ERRORS[msg]}` : msg;
       } catch {
         return `revert data ${data.slice(0, 74)}${data.length > 74 ? "…" : ""}`;
       }

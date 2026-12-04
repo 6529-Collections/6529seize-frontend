@@ -1,8 +1,9 @@
-// Copied from 6529-Collections/6529-provenance-app src/cid.ts at commit 882ffcf48c29b939504b98b539a93047174541db.
+// Copied from 6529-Collections/6529-provenance-app src/cid.ts at commit ea613aa777672d06ea8d31946e32ccd1b52fb1ea.
 // Do not edit here: change the package and run ops/scripts/sync-provenance-core.mjs.
 // Replaced by @6529-collections/provenance-core from npm once that is published.
 // SPDX-License-Identifier: Apache-2.0
 import { bytesToHex, hexToBytes, keccak256, sha256, type Hex } from "viem";
+import { decodeUtf8Strict, parseStrictJson, type JsonValue } from "./jcs";
 
 /**
  * CIDs as the registry stores them: binary CIDv1, 34 to 64 bytes. The registry checks only the
@@ -206,14 +207,21 @@ export function cidToString(input: Uint8Array | Hex): string {
   return `b${base32Encode(bytes)}`;
 }
 
+/** The longest CID text `parseCid` and `parseCidV1` read: `0x` and the hex of a `MAX_CID_BYTES` CID. */
+export const MAX_CID_TEXT = 2 + 2 * MAX_CID_BYTES;
+
 /**
  * Parses a CID in text form (base32 "b…", or CIDv0 "Qm…") or hex to its binary form. The text's
  * form and the CID's version agree: base32 text is a CIDv1, whose first byte is 0x01, and `Qm` text
  * is a CIDv0, the 34-byte SHA-256 multihash. Hex is the binary form of either version. Throws when
- * they disagree, as for base32 text that wraps a bare CIDv0 multihash.
+ * they disagree, as for base32 text that wraps a bare CIDv0 multihash. Text over `MAX_CID_TEXT`
+ * characters, once trimmed, is refused before it is decoded, since base58 decoding takes time
+ * quadratic in the length.
  */
 export function parseCid(text: string): Uint8Array {
   const t = text.trim();
+  if (t.length > MAX_CID_TEXT)
+    throw new Error(`CID: ${t.length} characters is longer than any CID the registry holds`);
   if (/^0x[0-9a-fA-F]*$/.test(t)) {
     if (t.length % 2 !== 0) throw new Error(`CID: hex ${t} has an odd number of digits`);
     return hexToBytes(t as Hex);
@@ -236,9 +244,6 @@ export function parseCid(text: string): Uint8Array {
   }
   throw new Error("CID: only base32 CIDv1 (b...), base58 CIDv0 (Qm...) or hex are read");
 }
-
-/** The longest CID text `parseCidV1` reads: `0x` and the hex of a `MAX_CID_BYTES` CID. */
-export const MAX_CID_TEXT = 2 + 2 * MAX_CID_BYTES;
 
 /**
  * Reads a CID given as text, as a release manifest or a records file gives it, and returns the
@@ -339,10 +344,10 @@ export const SINGLE_BLOCK_CODECS: ReadonlySet<number> = new Set([0x55, 0x71, 0x0
 /**
  * Whether bytes can be checked against a CID without an IPFS node: true for a CIDv1 of a
  * single-block codec (`SINGLE_BLOCK_CODECS`) whose multihash is SHA-256, Keccak-256 or identity.
- * The check compares the multihash with the bytes; it does not decode the bytes under the codec,
- * so a dag-cbor CID of JSON bytes passes when the hash matches. A dag-pb CID addresses a UnixFS
- * graph: a file added with the settings `unixfsFileCidV1` reproduces can be checked by recomputing
- * that CID, and any other graph needs its blocks.
+ * `cidMatchesBytes` compares the multihash with the bytes, and `blockDecodeProblem` says whether
+ * the bytes decode under the codec; a CID addresses the bytes as its codec says only when both
+ * hold. A dag-pb CID addresses a UnixFS graph: a file added with the settings `unixfsFileCidV1`
+ * reproduces can be checked by recomputing that CID, and any other graph needs its blocks.
  */
 export function cidCoversBytes(cid: DecodedCid): boolean {
   return (
@@ -353,8 +358,9 @@ export function cidCoversBytes(cid: DecodedCid): boolean {
 }
 
 /**
- * Whether a CID that `cidCoversBytes` accepts addresses exactly these bytes: its digest is their
- * SHA-256 or Keccak-256, or, for the identity multihash, the bytes themselves. Throws for a CID
+ * Whether the multihash of a CID that `cidCoversBytes` accepts names exactly these bytes: its
+ * digest is their SHA-256 or Keccak-256, or, for the identity multihash, the bytes themselves. It
+ * does not decode the bytes under the codec; `blockDecodeProblem` does. Throws for a CID
  * `cidCoversBytes` refuses.
  */
 export function cidMatchesBytes(cid: DecodedCid, bytes: Uint8Array): boolean {
@@ -368,6 +374,181 @@ export function cidMatchesBytes(cid: DecodedCid, bytes: Uint8Array): boolean {
   }
   const computed = cid.hashCode === 0x12 ? sha256(bytes) : keccak256(bytes);
   return bytesToHex(cid.digest) === computed;
+}
+
+/** The deepest arrays, objects and maps nest in a json, dag-json or dag-cbor block the package decodes. */
+export const BLOCK_MAX_DEPTH = 512;
+
+/**
+ * Why bytes do not decode as one block of a single-block codec, or undefined when they do. The
+ * package reads each codec by its strict rules, and bytes it cannot read count as not decoding:
+ *
+ * - raw (`0x55`): any bytes.
+ * - json (`0x0200`): UTF-8 JSON with no byte order mark, read under I-JSON: no duplicate member
+ *   name and no lone surrogate.
+ * - dag-json (`0x0129`): the same, with no member named `/` anywhere. DAG-JSON reserves that name
+ *   for links and bytes, which the package does not decode.
+ * - dag-cbor (`0x71`): exactly one DAG-CBOR item. Lengths are definite, and every integer and
+ *   length takes its shortest form. Map keys are UTF-8 text strings, sorted by length and then
+ *   bytewise, with no duplicate. Text is UTF-8. A float is 64-bit and neither NaN, infinite nor
+ *   negative zero.
+ *   The only simple values are false, true and null. The only tag is 42, around a byte string of
+ *   0x00 followed by a CID that `decodeCidBytes` reads.
+ *
+ * Arrays, objects and maps nest at most `BLOCK_MAX_DEPTH` deep. Any other codec gives a problem.
+ */
+export function blockDecodeProblem(codec: number, bytes: Uint8Array): string | undefined {
+  if (codec === 0x55) return undefined;
+  if (codec === 0x0200 || codec === 0x0129) {
+    const name = codec === 0x0200 ? "json" : "dag-json";
+    let value: JsonValue;
+    try {
+      value = parseStrictJson(decodeUtf8Strict(bytes), { maxDepth: BLOCK_MAX_DEPTH });
+    } catch (e) {
+      return `the bytes are not ${name}: ${(e as Error).message}`;
+    }
+    if (codec === 0x0129 && hasSlashMember(value))
+      return "the bytes hold a member named /, which dag-json reserves for links and bytes the package does not decode";
+    return undefined;
+  }
+  if (codec === 0x71) return dagCborProblem(bytes);
+  return `the package does not decode the codec 0x${codec.toString(16)}`;
+}
+
+function hasSlashMember(root: JsonValue): boolean {
+  const stack: JsonValue[] = [root];
+  while (stack.length) {
+    const v = stack.pop()!;
+    if (Array.isArray(v)) for (const x of v) stack.push(x);
+    else if (v !== null && typeof v === "object") {
+      if (Object.prototype.hasOwnProperty.call(v, "/")) return true;
+      for (const x of Object.values(v)) stack.push(x);
+    }
+  }
+  return false;
+}
+
+const utf8Fatal = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
+
+class DagCborError extends Error {}
+
+function dagCborProblem(bytes: Uint8Array): string | undefined {
+  let i = 0;
+  const fail = (why: string, at = i): never => {
+    throw new DagCborError(`the bytes are not dag-cbor: ${why} at byte ${at}`);
+  };
+  // An item's head: its major type, its additional information and its argument, a number or,
+  // past 2^53 - 1, a bigint.
+  const head = (): { major: number; info: number; arg: number | bigint; start: number } => {
+    const start = i;
+    if (i >= bytes.length) fail("the bytes end inside an item");
+    const b = bytes[i++]!;
+    const major = b >> 5;
+    const info = b & 0x1f;
+    if (info < 24) return { major, info, arg: info, start };
+    const size = info === 24 ? 1 : info === 25 ? 2 : info === 26 ? 4 : info === 27 ? 8 : 0;
+    if (size === 0)
+      fail(info === 31 ? "an indefinite length" : `the reserved additional information ${info}`, start);
+    if (i + size > bytes.length) fail("the bytes end inside an item's head", start);
+    let arg = 0n;
+    for (let k = 0; k < size; k++) arg = (arg << 8n) | BigInt(bytes[i++]!);
+    // A float is read by its bits; every other argument must need the width it takes.
+    if (major !== 7) {
+      const floor = size === 1 ? 24n : size === 2 ? 0x100n : size === 4 ? 0x10000n : 0x100000000n;
+      if (arg < floor) fail("an integer or length not in its shortest form", start);
+    }
+    return { major, info, arg: arg <= BigInt(Number.MAX_SAFE_INTEGER) ? Number(arg) : arg, start };
+  };
+  // Every byte, element or entry takes at least one byte, so a length past what is left is wrong,
+  // and a hostile length never sizes a loop or an allocation.
+  const length = (arg: number | bigint, start: number): number => {
+    if (typeof arg === "bigint" || arg > bytes.length - i) fail("a length past the end of the bytes", start);
+    return arg as number;
+  };
+  const text = (start: number, n: number): Uint8Array => {
+    const out = bytes.subarray(i, i + n);
+    try {
+      utf8Fatal.decode(out);
+    } catch {
+      fail("text that is not UTF-8", start);
+    }
+    i += n;
+    return out;
+  };
+  const item = (depth: number): void => {
+    const { major, info, arg, start } = head();
+    switch (major) {
+      case 0:
+      case 1:
+        return;
+      case 2:
+        i += length(arg, start);
+        return;
+      case 3:
+        text(start, length(arg, start));
+        return;
+      case 4:
+      case 5: {
+        if (depth >= BLOCK_MAX_DEPTH) fail(`arrays and maps nested deeper than ${BLOCK_MAX_DEPTH}`, start);
+        const n = length(arg, start);
+        let previous: Uint8Array | undefined;
+        for (let k = 0; k < n; k++) {
+          if (major === 5) {
+            const key = head();
+            if (key.major !== 3) fail("a map key that is not a text string", key.start);
+            const keyBytes = text(key.start, length(key.arg, key.start));
+            if (previous !== undefined && compareKeys(previous, keyBytes) >= 0)
+              fail("a map key out of order or repeated; keys sort by length, then bytewise", key.start);
+            previous = keyBytes;
+          }
+          item(depth + 1);
+        }
+        return;
+      }
+      case 6: {
+        if (arg !== 42) fail(`the tag ${String(arg)}; dag-cbor has tag 42 only`, start);
+        const link = head();
+        if (link.major !== 2) fail("tag 42 around something other than a byte string", link.start);
+        const n = length(link.arg, link.start);
+        const cid = bytes.subarray(i, i + n);
+        if (cid[0] !== 0x00) fail("a link whose bytes do not start with 0x00", link.start);
+        try {
+          decodeCidBytes(cid.subarray(1));
+        } catch (e) {
+          fail(`a link that is not a CID: ${(e as Error).message}`, link.start);
+        }
+        i += n;
+        return;
+      }
+      default:
+        if (info === 20 || info === 21 || info === 22) return;
+        if (info === 27) {
+          if (((BigInt(arg) >> 52n) & 0x7ffn) === 0x7ffn) fail("NaN or an infinity", start);
+          // The specification's strictness rules refuse -0.0; zero is 0x0000000000000000.
+          if (BigInt(arg) === 0x8000000000000000n) fail("negative zero", start);
+          return;
+        }
+        // The DAG-CBOR specification's strictness rules encode every float in 64 bits, never in
+        // the half or single form that would hold the same value.
+        if (info === 25 || info === 26) fail("a float of fewer than 64 bits", start);
+        fail(info === 23 ? "undefined" : "a simple value other than false, true and null", start);
+    }
+  };
+  try {
+    item(0);
+    if (i !== bytes.length) fail(`${bytes.length - i} bytes after the item`);
+  } catch (e) {
+    if (e instanceof DagCborError) return e.message;
+    throw e;
+  }
+  return undefined;
+}
+
+// DAG-CBOR's map key order: the shorter key first, then bytewise.
+function compareKeys(a: Uint8Array, b: Uint8Array): number {
+  if (a.length !== b.length) return a.length - b.length;
+  for (let k = 0; k < a.length; k++) if (a[k] !== b[k]) return a[k]! - b[k]!;
+  return 0;
 }
 
 export function hex(bytes: Uint8Array): Hex {

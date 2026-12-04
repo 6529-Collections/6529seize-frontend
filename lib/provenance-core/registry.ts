@@ -1,4 +1,4 @@
-// Copied from 6529-Collections/6529-provenance-app src/registry.ts at commit 882ffcf48c29b939504b98b539a93047174541db.
+// Copied from 6529-Collections/6529-provenance-app src/registry.ts at commit ea613aa777672d06ea8d31946e32ccd1b52fb1ea.
 // Do not edit here: change the package and run ops/scripts/sync-provenance-core.mjs.
 // Replaced by @6529-collections/provenance-core from npm once that is published.
 // SPDX-License-Identifier: Apache-2.0
@@ -24,7 +24,6 @@ import {
 } from "./config/builds";
 import {
   append,
-  at,
   blockFor,
   checkCount,
   isRevert,
@@ -91,8 +90,9 @@ export interface RegistryCheck {
 
 /**
  * Checks an address the way the contract's integrator guide describes: ERC-165 detection, then the
- * runtime code hash. With `chainId`, it first throws ChainMismatchError when the client is on
- * another chain. A transport error throws; only a revert counts as "not supported".
+ * runtime code hash, all at one block: `blockNumber`, or the finalized block (`readBlockNumber`).
+ * With `chainId`, it first throws ChainMismatchError when the client is on another chain. A
+ * transport error throws; only a revert counts as "not supported".
  */
 export async function checkRegistry(
   client: PublicClient,
@@ -100,7 +100,8 @@ export async function checkRegistry(
   options: { chainId?: number; blockNumber?: bigint } = {},
 ): Promise<RegistryCheck> {
   if (options.chainId !== undefined) await assertChain(client, options.chainId);
-  const code = await client.getCode({ address, ...at(options.blockNumber) });
+  const blockNumber = await blockFor(client, options.blockNumber);
+  const code = await client.getCode({ address, blockNumber });
   if (!code || code === "0x") return { hasCode: false, codeBytes: 0, interfaces: [] };
   const codeHash = keccak256(code);
   const call = async (id: Hex) => {
@@ -110,7 +111,7 @@ export async function checkRegistry(
         abi,
         functionName: "supportsInterface",
         args: [id],
-        ...at(options.blockNumber),
+        blockNumber,
       });
     } catch (e) {
       if (isRevert(e)) return undefined;
@@ -169,7 +170,10 @@ const OVERVIEW_FIELDS = [
   "publisherChangeCount",
 ] as const;
 
-/** Reads the registry's counters and state. With `chainId`, throws ChainMismatchError first on another chain. */
+/**
+ * Reads the registry's counters and state at one block: `blockNumber`, or the finalized block
+ * (`readBlockNumber`). With `chainId`, throws ChainMismatchError first on another chain.
+ */
 export async function readOverview(
   client: PublicClient,
   address: Address,
@@ -302,7 +306,7 @@ export async function readSubjectPage(
   limit: number,
   blockNumber?: bigint,
 ): Promise<SubjectSummary[]> {
-  const block = blockNumber ?? (await client.getBlockNumber({ cacheTime: 0 }));
+  const block = await blockFor(client, blockNumber);
   const ids = (await client.readContract({
     address,
     abi,
@@ -319,7 +323,7 @@ export async function readSubjectSummaries(
   ids: readonly Hex[],
   blockNumber?: bigint,
 ): Promise<SubjectSummary[]> {
-  const block = blockNumber ?? (await client.getBlockNumber({ cacheTime: 0 }));
+  const block = await blockFor(client, blockNumber);
   const subjects = await multi<Subject>(
     client,
     ids.map((id) => ({ address, abi, functionName: "subject", args: [id] })),
@@ -340,7 +344,7 @@ export async function readVersions(
   versionCount: number,
   blockNumber?: bigint,
 ): Promise<Version[]> {
-  const block = blockNumber ?? (await client.getBlockNumber({ cacheTime: 0 }));
+  const block = await blockFor(client, blockNumber);
   const out: Version[] = [];
   const page = 50;
   for (let from = 1; from <= versionCount; from += page) {
@@ -364,7 +368,7 @@ export async function readBuild(
   address: Address,
   blockNumber?: bigint,
 ): Promise<KnownBuild | undefined> {
-  const code = await client.getCode({ address, ...at(blockNumber) });
+  const code = await client.getCode({ address, blockNumber: await blockFor(client, blockNumber) });
   return code ? buildForCodeHash(keccak256(code)) : undefined;
 }
 
@@ -378,7 +382,7 @@ export function releaseHasSealedBy(build: KnownBuild | undefined): boolean {
 
 /**
  * Releases `from` to `from + count - 1`, a page of `pageSize` (500 by default) at a time, all read
- * at one block: `blockNumber`, or the latest block when the first page is read. Memory holds one
+ * at one block: `blockNumber`, or the finalized block when the first page is read. Memory holds one
  * page. `from` and `pageSize` must be at least 1 and `count` at least 0, or it throws a RangeError
  * before any read. A registry of test build 1 or 2 does not record who sealed a release,
  * so `sealedBy` reads as the zero address there.
@@ -499,7 +503,7 @@ export interface IterateAllVersionsOptions {
 /**
  * Every version of every subject, from state, in subject order, in chunks of at most
  * `maxVersionsPerYield` versions. Memory holds one page of subject IDs and one chunk, however many
- * versions a subject has. Every call reads the same block, `blockNumber` or the latest block when
+ * versions a subject has. Every call reads the same block, `blockNumber` or the finalized block when
  * the first page is read, so a publish during the read cannot mix two states. A chunk's versions
  * are in subject order, not sequence order. `subjectCount` must be at least 0 and the sizes at
  * least 1, or it throws a RangeError before any read.
@@ -597,6 +601,6 @@ export async function readSchemaDocument(
     abi,
     functionName: "schemaDocument",
     args: [schemaId],
-    ...at(blockNumber),
+    blockNumber: await blockFor(client, blockNumber),
   })) as Hex;
 }

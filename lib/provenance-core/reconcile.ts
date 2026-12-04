@@ -1,4 +1,4 @@
-// Copied from 6529-Collections/6529-provenance-app src/reconcile.ts at commit 882ffcf48c29b939504b98b539a93047174541db.
+// Copied from 6529-Collections/6529-provenance-app src/reconcile.ts at commit ea613aa777672d06ea8d31946e32ccd1b52fb1ea.
 // Do not edit here: change the package and run ops/scripts/sync-provenance-core.mjs.
 // Replaced by @6529-collections/provenance-core from npm once that is published.
 // SPDX-License-Identifier: Apache-2.0
@@ -7,6 +7,7 @@ import { provenanceRegistryAbi as abi } from "./abi/provenanceRegistry";
 import { legacyGetReleaseAbi } from "./abi/legacy";
 import { parseCidV1 } from "./cid";
 import { decodeUtf8Strict, parseStrictJson, type JsonValue } from "./jcs";
+import { blockFor, multi, multiSettled } from "./read";
 import { readBuild, releaseHasSealedBy, revertErrorName, type Version } from "./registry";
 import { canonicalizationAliasesFor } from "./config/registries";
 import {
@@ -61,7 +62,7 @@ export interface ReconcileRow {
 }
 
 export interface ReconcileOptions {
-  /** The block every read is made at; the latest block when the check starts by default. */
+  /** The block every read is made at; by default the finalized block when the check starts (`readBlockNumber`). */
   blockNumber?: bigint | undefined;
   /**
    * When the manifest bytes do not verify against the release header, reconciliation stops before
@@ -119,25 +120,6 @@ type Release = {
 
 const HEX32 = /^0x[0-9a-fA-F]{64}$/;
 const MAX_VERSION = 4294967295;
-const CHUNK = 100;
-
-async function multi<T>(
-  client: PublicClient,
-  calls: { address: Address; abi: typeof abi; functionName: string; args: readonly unknown[] }[],
-  blockNumber: bigint,
-): Promise<T[]> {
-  const out: T[] = [];
-  for (let i = 0; i < calls.length; i += CHUNK) {
-    const res = await client.multicall({
-      contracts: calls.slice(i, i + CHUNK) as never,
-      allowFailure: false,
-      batchSize: 0,
-      blockNumber,
-    });
-    out.push(...(res as T[]));
-  }
-  return out;
-}
 
 // Each subject's version count, or undefined for a subject the registry reverts UnknownSubject
 // for. Any other failure throws.
@@ -147,23 +129,16 @@ async function versionCounts(
   ids: readonly Hex[],
   blockNumber: bigint,
 ): Promise<(number | undefined)[]> {
-  const out: (number | undefined)[] = [];
-  for (let i = 0; i < ids.length; i += CHUNK) {
-    const res = (await client.multicall({
-      contracts: ids
-        .slice(i, i + CHUNK)
-        .map((id) => ({ address: registry, abi, functionName: "subject", args: [id] })) as never,
-      allowFailure: true,
-      batchSize: 0,
-      blockNumber,
-    })) as ({ status: "success"; result: { versionCount: number } } | { status: "failure"; error: Error })[];
-    for (const r of res) {
-      if (r.status === "success") out.push(r.result.versionCount);
-      else if (revertErrorName(r.error) === "UnknownSubject") out.push(undefined);
-      else throw r.error;
-    }
-  }
-  return out;
+  const res = await multiSettled<{ versionCount: number }>(
+    client,
+    ids.map((id) => ({ address: registry, abi, functionName: "subject", args: [id] })),
+    blockNumber,
+  );
+  return res.map((r) => {
+    if (r.status === "success") return r.result.versionCount;
+    if (revertErrorName(r.error) === "UnknownSubject") return undefined;
+    throw r.error;
+  });
 }
 
 function rowsOf(value: JsonValue): { rows: JsonValue[] } | { problem: string } {
@@ -179,8 +154,8 @@ function rowsOf(value: JsonValue): { rows: JsonValue[] } | { problem: string } {
 }
 
 /**
- * Reconciles release `releaseId` with its manifest, all at one block: `blockNumber`, or the latest
- * block when the check starts. It checks the manifest bytes against the release header, then each
+ * Reconciles release `releaseId` with its manifest, all at one block: `blockNumber`, or the
+ * finalized block when the check starts. It checks the manifest bytes against the release header, then each
  * row against the version at the row's sequence. It sends nothing; reads only.
  *
  * Whatever the manifest holds, a problem with it is reported in `problems` and `rows`, never
@@ -197,7 +172,7 @@ export async function reconcileRelease(
     typeof blockOrOptions === "bigint" ? { blockNumber: blockOrOptions } : (blockOrOptions ?? {});
   if (o.diagnosticRows !== undefined && (!Number.isSafeInteger(o.diagnosticRows) || o.diagnosticRows < 0))
     throw new RangeError(`diagnosticRows must be a whole number of rows; it is ${o.diagnosticRows}.`);
-  const block = o.blockNumber ?? (await client.getBlockNumber({ cacheTime: 0 }));
+  const block = await blockFor(client, o.blockNumber);
   const aliases = o.aliases ?? canonicalizationAliasesFor(await client.getChainId(), registry);
   const withSealedBy = releaseHasSealedBy(await readBuild(client, registry, block));
   const release = (await client.readContract({
