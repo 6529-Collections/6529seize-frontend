@@ -22,11 +22,17 @@ import "@/i18n/namespaces/drop-forge";
 import { getToastErrorDetails } from "@/helpers/toast.helpers";
 import DropForgeAccordionSection from "@/components/drop-forge/DropForgeAccordionSection";
 import Button from "@/components/utils/button/Button";
+import {
+  getDropForgeActionRetryAt,
+  isDropForgeActionBlocked,
+} from "./drop-forge-action-status";
 import { formatDropForgeRetry } from "./drop-forge-retry-time";
 
 function automationStatusKey(
   launch: ApiDropForgeLaunch,
-  automationEnabled: boolean | undefined
+  automationEnabled: boolean | undefined,
+  hasBlockedAction: boolean,
+  hasScheduledRetry: boolean
 ) {
   if (launch.manual_pending) return "dropForge.manualPending";
   if (launch.state === LaunchState.Completed) return "dropForge.completed";
@@ -34,17 +40,10 @@ function automationStatusKey(
     return "dropForge.automationCancelled";
   if (launch.state === LaunchState.Paused) return "dropForge.automationPaused";
   if (automationEnabled === false) return "dropForge.automaticLaunchOff";
-  if (
-    launch.state === LaunchState.Blocked ||
-    launch.actions.some(
-      (action) =>
-        action.state === ActionState.Failed ||
-        (action.state === ActionState.Pending &&
-          (action.wallet_blocked === true || Boolean(action.attempt_error)))
-    )
-  ) {
+  if (launch.state === LaunchState.Blocked || hasBlockedAction) {
     return "dropForge.inline.blocked";
   }
+  if (hasScheduledRetry) return "dropForge.inline.retryScheduled";
   if (launch.state === LaunchState.Running)
     return "dropForge.automationRunning";
   if (launch.state === LaunchState.Draft) return "dropForge.automationDraft";
@@ -85,22 +84,23 @@ export default function DropForgeAutomationStatus({
     launch.state === LaunchState.Paused || launch.state === LaunchState.Blocked;
   const showPauseControl = !launch.manual_pending && (active || resume);
   const displayedError = error ?? launch.error;
-  const retryAt = Math.min(
-    ...launch.actions.flatMap((action) =>
-      action.state === ActionState.Pending &&
-      typeof action.retry_at === "number"
-        ? [action.retry_at]
-        : []
-    )
-  );
-  const showRetryAt =
+  const blockedActions = launch.actions.filter(isDropForgeActionBlocked);
+  const retryActions = blockedActions.length ? blockedActions : launch.actions;
+  const retryTimes = retryActions
+    .map(getDropForgeActionRetryAt)
+    .filter((time) => time !== undefined);
+  const retryAt =
     active &&
     !launch.manual_pending &&
     settings.data?.automation_enabled !== false &&
-    Number.isFinite(retryAt);
+    retryTimes.length > 0
+      ? Math.min(...retryTimes)
+      : undefined;
   const statusKey = automationStatusKey(
     launch,
-    settings.data?.automation_enabled
+    settings.data?.automation_enabled,
+    blockedActions.length > 0,
+    retryAt !== undefined
   );
   const title = t(locale, "dropForge.automation");
   async function control(operation: ApiDropForgeControlRequest["operation"]) {
@@ -150,10 +150,7 @@ export default function DropForgeAutomationStatus({
         showHeaderRightWhenClosed
         stackHeaderOnMobile
         headerRight={
-          <span
-            role="status"
-            className="tw-flex tw-flex-col tw-gap-1 tw-text-xs min-[480px]:tw-items-end min-[480px]:tw-text-right sm:tw-text-sm"
-          >
+          <output className="tw-flex tw-flex-col tw-gap-1 tw-text-xs min-[480px]:tw-items-end min-[480px]:tw-text-right sm:tw-text-sm">
             <span
               className={
                 statusKey === "dropForge.inline.blocked"
@@ -163,12 +160,12 @@ export default function DropForgeAutomationStatus({
             >
               {t(locale, statusKey)}
             </span>
-            {showRetryAt && (
+            {retryAt !== undefined && (
               <span className="tw-text-iron-400">
                 {formatDropForgeRetry(locale, retryAt)}
               </span>
             )}
-          </span>
+          </output>
         }
       >
         {displayedError && (

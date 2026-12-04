@@ -296,12 +296,88 @@ it("shows a durable blocked state when the initialization wallet lacks permissio
   expect(button).toBeDisabled();
   expect(button).not.toHaveAttribute("aria-busy", "true");
   expect(screen.getByText(reason)).toBeVisible();
-  expect(screen.getByText(/Next attempt · .*3:28.* UTC/)).toBeVisible();
+  expect(
+    screen.getByText("Next attempt · Dec 4, 2026, 3:28 PM UTC")
+  ).toBeVisible();
   expect(
     screen.getByText("A Launch admin can initialize the claim manually.")
   ).toBeVisible();
   fireEvent.click(button);
   expect(requestForgeLaunch).not.toHaveBeenCalled();
+});
+it("shows a scheduled initialization retry separately from a wallet block", async () => {
+  const current = launch(false);
+  current.phases = [
+    { name: "Phase 0", start: 10, end: 20, root: "0x0", price_wei: "0" },
+  ];
+  Object.assign(current.actions[0]!, {
+    wallet_blocked: false,
+    attempt_error: "Temporary provider error",
+    retry_at: Date.UTC(2026, 11, 4, 15, 28) / 1000,
+  });
+  jest.mocked(getForgeLaunch).mockResolvedValue(current);
+  renderUI(
+    <CraftLaunchActions claimId={123} metadata="published" dirty={false} />
+  );
+  const button = await screen.findByRole("button", { name: "Retry scheduled" });
+  expect(button).toBeDisabled();
+  expect(button).not.toHaveAttribute("aria-busy", "true");
+  expect(
+    screen.getByText("Next attempt · Dec 4, 2026, 3:28 PM UTC")
+  ).toBeVisible();
+  expect(getLaunchInlineStatuses(current, "phase0")?.setup?.key).toBe(
+    "retryScheduled"
+  );
+});
+
+it("shows the retry time for the block described in the accordion header", async () => {
+  const current = launch(false);
+  const initial = current.actions[0]!;
+  current.actions = [
+    { ...initial, wallet_blocked: true },
+    {
+      ...initial,
+      id: "another-action",
+      attempt_error: "Temporary provider error",
+      retry_at: Date.UTC(2026, 11, 4, 14) / 1000,
+    },
+  ];
+  jest.mocked(getForgeLaunch).mockResolvedValue(current);
+  const { client } = renderUI(
+    <DropForgeAutomationStatus claimId={123} onConfirmedWork={jest.fn()} />
+  );
+  const header = await screen.findByRole("status");
+  expect(header).toHaveTextContent("Automation blocked");
+  expect(header).not.toHaveTextContent("Next attempt");
+
+  act(() => {
+    client.setQueryData(forgeLaunchKey("0xcreator", 123), {
+      ...current,
+      actions: [
+        {
+          ...current.actions[0],
+          retry_at: Date.UTC(2026, 11, 4, 15, 28) / 1000,
+        },
+        current.actions[1],
+      ],
+    });
+  });
+  await waitFor(() =>
+    expect(header).toHaveTextContent("Next attempt · Dec 4, 2026, 3:28 PM UTC")
+  );
+
+  const toggle = screen.getByRole("button", {
+    name: "Automatic launch progress",
+  });
+  expect(toggle).toHaveAttribute("aria-expanded", "false");
+  act(() => {
+    client.setQueryData(forgeLaunchKey("0xcreator", 123), {
+      ...current,
+      manual_pending: true,
+    });
+  });
+  await waitFor(() => expect(toggle).toHaveAttribute("aria-expanded", "true"));
+  expect(screen.getByLabelText("Manual transaction hash")).toBeVisible();
 });
 it("keeps manual initialization actionable under the closed blocked automation panel", async () => {
   const current = launch(false);
