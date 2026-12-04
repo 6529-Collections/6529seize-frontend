@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCompetition } from "@/contexts/CompetitionContext";
+import { ApiCompetitionCapability } from "@/generated/models/ApiCompetitionCapability";
 import { TabToggleWithOverflow } from "@/components/common/TabToggleWithOverflow";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
@@ -67,6 +68,9 @@ export default function CompetitionVotes({
         <TabToggleWithOverflow
           transition
           variant="compactPills"
+          emphasizeInactivePills={competition.capabilities.includes(
+            ApiCompetitionCapability.MainStage
+          )}
           options={VOTE_TABS.map((key) => ({
             key,
             label: labels[key],
