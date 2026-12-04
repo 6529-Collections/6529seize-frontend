@@ -17,6 +17,7 @@ import {
 } from "@/lib/chain-waves/writers";
 import { DECISION, ENTRY, VOTER, WALLET } from "./wavesDraftFixture";
 import { repCategoryId } from "@/lib/chain/codec/ids";
+import { followInBlock } from "@/lib/chain-waves/inBlockWatch";
 
 jest.mock("@/lib/chain-identity/gateway", () => ({
   ...jest.requireActual("@/lib/chain-identity/gateway"),
@@ -59,6 +60,9 @@ jest.mock("@/lib/chain-identity/operation", () => ({
     mockDraft(primaryType)
   ),
   submitAndAwait: jest.fn(async () => ({ status: "in_block" })),
+}));
+jest.mock("@/lib/chain-waves/inBlockWatch", () => ({
+  followInBlock: jest.fn(),
 }));
 jest.mock("@/lib/chain-identity/session", () => ({
   ...jest.requireActual("@/lib/chain-identity/session"),
@@ -342,6 +346,48 @@ describe("writeChainVote", () => {
       await writeChainVote(config, WALLET, { dropId: DROP_UUID, amount: 5n });
       expect(run).toHaveBeenCalled();
     });
+  });
+});
+
+describe("a write a block took", () => {
+  const status = {
+    status: "in_block" as const,
+    height: 57_100,
+    block: `0x${"ab".repeat(32)}`,
+  };
+  const draft = {
+    ...mockDraft("VoteSet"),
+    typedData: {
+      primaryType: "VoteSet",
+      message: {
+        header: {
+          maxFee: "100",
+          maxWork: "300000",
+          expiresAt: "1796410000000",
+        },
+      },
+    },
+  };
+
+  it("is followed until its block is final", async () => {
+    run.mockResolvedValueOnce({ draft, status });
+    await writeChainVote(config, WALLET, { dropId: DROP_UUID, amount: 25n });
+    expect(followInBlock).toHaveBeenCalledWith(
+      draft.txId,
+      "VoteSet",
+      1_796_410_000_000,
+      status
+    );
+  });
+
+  it("is never failed by its following", async () => {
+    run.mockResolvedValueOnce({ draft, status });
+    (followInBlock as jest.Mock).mockImplementationOnce(() => {
+      throw new Error("storage");
+    });
+    await expect(
+      writeChainVote(config, WALLET, { dropId: DROP_UUID, amount: 25n })
+    ).resolves.toBeUndefined();
   });
 });
 

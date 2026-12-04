@@ -100,11 +100,18 @@ function expiresAtOf(draft: ChainDraft): number | null {
   return Number.isSafeInteger(ms) && ms > 0 ? ms : null;
 }
 
-/** Follows a write a block took until its block is final. */
+/**
+ * Follows a write a block took until its block is final. Following is
+ * best effort: the write is in, so nothing here fails it.
+ */
 function followed(draft: ChainDraft, status: ChainTxStatus): ChainDraft {
-  const expiresAt = expiresAtOf(draft);
-  if (expiresAt !== null) {
-    followInBlock(draft.txId, draft.typedData.primaryType, expiresAt, status);
+  try {
+    const expiresAt = expiresAtOf(draft);
+    if (expiresAt !== null) {
+      followInBlock(draft.txId, draft.typedData.primaryType, expiresAt, status);
+    }
+  } catch {
+    // An unreadable draft or status, or storage that throws: not followed.
   }
   return draft;
 }
