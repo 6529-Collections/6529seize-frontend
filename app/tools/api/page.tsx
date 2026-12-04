@@ -1,7 +1,8 @@
 import CodeExample from "@/components/code-example/CodeExample";
 import { getAppMetadata } from "@/components/providers/metadata";
 import { DEFAULT_LOCALE } from "@/i18n/locales";
-import { t } from "@/i18n/messages";
+import { t, tRich } from "@/i18n/messages";
+import { getApiBase } from "@/services/api/api-endpoints";
 import styles from "@/styles/Home.module.css";
 import { InformationCircleIcon } from "@heroicons/react/24/outline";
 import clsx from "clsx";
@@ -25,7 +26,7 @@ const API_SECTION_CLASS_NAME =
   "tw-w-full tw-text-base tw-leading-7 tw-text-iron-300 [&_b]:tw-font-semibold [&_b]:tw-text-iron-100 [&_li]:tw-mb-3 [&_li::marker]:tw-text-iron-600 [&_ol]:tw-mb-0 [&_ol]:tw-mt-5 [&_ol]:tw-pl-6 [&>p]:tw-mb-5 [&_ul]:tw-mb-0 [&_ul]:tw-mt-5 [&_ul]:tw-pl-6";
 const API_SECTION_HEADING_CLASS_NAME = `${ABOUT_SECTION_HEADING_CLASS_NAME} tw-mb-3`;
 
-const nodeJsMediaDropExample = `import fetch from "node-fetch";
+const nodeJsMediaUploadExample = `import fetch from "node-fetch";
 import {readFile} from "fs/promises";
 import {extname} from "path";
 import mime from "mime-types";
@@ -66,15 +67,6 @@ async function run() {
         parts: [{part_no, etag}],
     });
     console.log("Multipart complete. media_url:", mediaUrl);
-
-    // 6) create drop
-    const drop = await createDrop({
-        token,
-        mediaUrl,
-        mimeType: contentType,
-        signerAddress: wallet.address,
-    });
-    console.log("Drop created:", drop);
 }
 
 async function startMultipartUpload({token, fileName, contentType}) {
@@ -159,45 +151,122 @@ async function completeMultipartUpload({token, upload_id, key, parts}) {
     return json.media_url;
 }
 
-async function createDrop({token, mediaUrl, mimeType, signerAddress}) {
-    const body = {
-        title: null,
-        drop_type: "CHAT",
-        parts: [
-            {
-                content: null,
-                quoted_drop: null,
-                media: [{url: mediaUrl, mime_type: mimeType}],
-            },
-        ],
-        mentioned_users: [],
-        referenced_nfts: [],
-        metadata: [],
-        signature: null,
-        is_safe_signature: false,
-        signer_address: signerAddress,
-        wave_id: 'TARGET_WAVE_ID_GOES_HERE'
-    };
-
-    const resp = await fetch("https://api.6529.io/api/drops", {
-        method: "POST",
-        headers: {
-            accept: "application/json",
-            authorization: \`Bearer \${token}\`,
-            "content-type": "application/json",
-        },
-        body: JSON.stringify(body),
-    });
-    if (!resp.ok) {
-        throw new Error(\`Create drop failed: \${resp.status} \${resp.statusText} - \${await resp.text()}\`);
-    }
-    return await resp.json();
-}
-
 run().catch((err) => {
     console.error("Error:", err);
     process.exit(1);
 });`;
+
+const signedChatDropEnv = `BOT_WALLET_PRIVATE_KEY=...
+WAVE_ID=...
+DROP_TEXT="Hello from my bot"`;
+
+function NodeSignedDropExample() {
+  return (
+    // The browser can open the disclosure before React hydrates it.
+    <details className="tw-mt-5" suppressHydrationWarning>
+      <summary
+        className={clsx(API_LINK_CLASS_NAME, "tw-w-fit tw-cursor-pointer")}
+      >
+        {t(API_PAGE_LOCALE, "tools.api.signedChatDrop.nodeExample")}
+      </summary>
+      <ol>
+        <li>
+          {tRich(API_PAGE_LOCALE, "tools.api.signedChatDrop.setup", {
+            download: (
+              <Link
+                key="download"
+                href="/tools/api/signed-chat-drop.mjs"
+                download
+                prefetch={false}
+                className={API_LINK_CLASS_NAME}
+              >
+                {t(API_PAGE_LOCALE, "tools.api.signedChatDrop.download")}
+              </Link>
+            ),
+            install: <code key="install">npm install ethers@6</code>,
+          })}
+        </li>
+        <li>
+          {tRich(API_PAGE_LOCALE, "tools.api.signedChatDrop.settings", {
+            file: <code key="file">.env</code>,
+          })}
+          <pre className="tw-mt-2 tw-overflow-x-auto tw-rounded-lg tw-bg-iron-900 tw-p-4 tw-text-sm tw-leading-6">
+            <code>{signedChatDropEnv}</code>
+          </pre>
+        </li>
+        <li>
+          {tRich(API_PAGE_LOCALE, "tools.api.signedChatDrop.run", {
+            run: (
+              <code key="run">node --env-file=.env signed-chat-drop.mjs</code>
+            ),
+          })}
+        </li>
+      </ol>
+    </details>
+  );
+}
+
+function SignedChatDropQuickstart() {
+  const signingReference = new URL("/docs/#/Drops/createDrop", getApiBase())
+    .href;
+  return (
+    <Row className="tw-pt-8">
+      <Col>
+        <section
+          aria-labelledby="signed-chat-drop"
+          className={API_SECTION_CLASS_NAME}
+        >
+          <h2 id="signed-chat-drop" className={API_SECTION_HEADING_CLASS_NAME}>
+            {t(API_PAGE_LOCALE, "tools.api.signedChatDrop.title")}
+          </h2>
+          <p>{t(API_PAGE_LOCALE, "tools.api.signedChatDrop.summary")}</p>
+          <ol>
+            <li>
+              {tRich(API_PAGE_LOCALE, "tools.api.signedChatDrop.signIn", {
+                auth: (
+                  <Link
+                    key="auth"
+                    href={API_AUTHENTICATION_PATH}
+                    className={API_LINK_CLASS_NAME}
+                  >
+                    {t(API_PAGE_LOCALE, "tools.api.signedChatDrop.walletAuth")}
+                  </Link>
+                ),
+              })}
+            </li>
+            <li>
+              {tRich(API_PAGE_LOCALE, "tools.api.signedChatDrop.register", {
+                grant: <code key="grant">POST /api/device-grants</code>,
+              })}
+            </li>
+            <li>
+              {tRich(API_PAGE_LOCALE, "tools.api.signedChatDrop.post", {
+                body: <code key="body">CHAT</code>,
+                signature: <code key="signature">device_signature</code>,
+                drops: <code key="drops">POST /api/drops</code>,
+              })}
+            </li>
+            <li>
+              {tRich(API_PAGE_LOCALE, "tools.api.signedChatDrop.verify", {
+                events: (
+                  <code key="events">
+                    {"GET /api/drops/{dropId}/signed-events"}
+                  </code>
+                ),
+              })}
+            </li>
+          </ol>
+          <p className="tw-mt-4">
+            <a href={signingReference} className={API_LINK_CLASS_NAME}>
+              {t(API_PAGE_LOCALE, "tools.api.signedChatDrop.reference")}
+            </a>
+          </p>
+          <NodeSignedDropExample />
+        </section>
+      </Col>
+    </Row>
+  );
+}
 
 export default function AboutApi() {
   return (
@@ -213,6 +282,7 @@ export default function AboutApi() {
             </h1>
           </Col>
         </Row>
+        <SignedChatDropQuickstart />
         <Row className="tw-pt-5">
           <Col>
             <section
@@ -446,14 +516,27 @@ export default function AboutApi() {
                   supplying the ETags to our API
                 </li>
                 <li>
-                  Use the media URL from completion API response to create a
-                  drop
+                  {tRich(API_PAGE_LOCALE, "tools.api.media.signedDrop", {
+                    entry: (
+                      <code key="entry">
+                        {"{ url: mediaUrl, mime_type: contentType }"}
+                      </code>
+                    ),
+                    media: <code key="media">dropBody.parts[0].media</code>,
+                    example: (
+                      <Link
+                        key="example"
+                        href="#signed-chat-drop"
+                        className={API_LINK_CLASS_NAME}
+                      >
+                        {t(API_PAGE_LOCALE, "tools.api.media.signedDropLink")}
+                      </Link>
+                    ),
+                  })}
                 </li>
               </ol>
 
-              <p className="tw-mt-5">Here&apos;s a full example in Node.js:</p>
-
-              <CodeExample code={nodeJsMediaDropExample} />
+              <CodeExample code={nodeJsMediaUploadExample} />
             </section>
           </Col>
         </Row>

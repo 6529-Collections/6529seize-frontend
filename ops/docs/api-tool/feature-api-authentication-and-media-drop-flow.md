@@ -7,7 +7,7 @@
 - It links to the full external-client API authentication guide.
 - It explains the short native/script wallet-signature authentication
   quickstart (`session-nonce -> sign -> session-login -> access_token`).
-- It shows a multipart media upload flow and drop creation flow.
+- It shows a signed chat drop quickstart and a multipart media upload example.
 - It defines key API terms used in routes and payloads.
 - It links to the full external API reference: `https://api.6529.io/docs/`.
 
@@ -29,23 +29,21 @@
 ## User Journey
 
 1. Open `/tools/api`.
-2. Review the introduction and terminology to confirm the page covers the
-   intended auth or media-upload task.
+2. Follow **Post a signed chat drop** at the top of the page. Open the signing
+   format for request details or expand **Node.js example** for a runnable
+   download.
 3. Open the full API authentication guide if you need more than the quickstart.
-4. Review the wallet-signature authentication quickstart when needed.
-5. Read the multipart media-upload and drop-creation example and copy the
-   snippet when needed.
-6. Use the current contract highlights to spot recent payload/schema additions.
-7. Follow the external API docs for endpoint-level details beyond the examples
+4. Use the multipart example if the drop includes an upload.
+5. Follow the external API docs for endpoint-level details beyond the examples
    shown on this page.
 
 ## Page Structure and Behavior
 
 - The page is static content. It does not execute API calls.
-- It has a v2 auth callout plus sections for `Introduction`, `Key terminology`,
-  `Authentication quickstart`, and `Creating drops with embedded media`.
-- It includes a Node.js multipart upload and drop creation snippet.
-- The snippet has a `Copy` button with temporary `Copied!` feedback.
+- It has sections for posting a signed chat drop, wallet authentication,
+  API terminology, and multipart media upload.
+- The signed chat drop example has a download link. The multipart upload
+  snippet has a `Copy` button with temporary `Copied!` feedback.
 - The introduction includes an inline note that some routes are still
   undocumented.
 
@@ -71,6 +69,23 @@ The fuller guide lives at `/tools/api/authentication`.
 - The returned `signable_message` is the only text the wallet should sign.
 - Do not trim, normalize, rebuild, JSON-stringify, or sign a `nonce` field.
 
+## Signed Chat Drop Quickstart
+
+Sign every drop you send to 6529.io. The guide covers wallet sign-in,
+registration of an Ed25519 posting key, sending a `CHAT` drop with
+`device_signature`, and verification with `GET /api/drops/{dropId}/signed-events`.
+The API reference defines the signed grant and event fields for implementations
+in any language.
+
+The optional download at `/tools/api/signed-chat-drop.mjs` uses the Node.js
+source from `POST /drops` in the synced OpenAPI spec. It runs the whole flow
+and verifies the stored signature.
+
+Use Node.js 22 or later and run `npm install ethers@6` next to the downloaded
+script. Set `BOT_WALLET_PRIVATE_KEY`, `WAVE_ID`, and `DROP_TEXT` in `.env`,
+then run `node --env-file=.env signed-chat-drop.mjs`. The bot's profile needs
+chat permission in the target wave.
+
 ## Multipart Media-Drop Example Flow
 
 1. Authenticate first and keep the bearer token.
@@ -89,31 +104,18 @@ The fuller guide lives at `/tools/api/authentication`.
 8. Complete multipart upload:
    - `POST https://api.6529.io/api/drop-media/multipart-upload/completion`
    - Body: `upload_id`, `key`, `parts: [{ part_no, etag }]`
-9. Create drop with the returned `media_url`:
-   - `POST https://api.6529.io/api/drops`
-   - Body includes `drop_type`, `parts`, `signer_address`, `wave_id`,
-     `mentioned_users`, `referenced_nfts`, `metadata`, `signature`,
-     `is_safe_signature`.
+9. Add `{ url: media_url, mime_type }` to `parts[0].media` before signing the
+   drop.
 
 ### Media-Drop Payload Notes
 
 - The snippet uses one part (`part_no = 1`) for readability.
 - Large files can be split and uploaded as multiple parts.
-- `wave_id` is a placeholder in the snippet:
-  `TARGET_WAVE_ID_GOES_HERE`.
 - The Memes Main Stage accepts binary `.glb` models, not JSON `.gltf` files,
   and the UI verifies the GLB v2 binary header before upload. The API verifies
   the completed S3 object is no larger than `250 MB` when the drop is created.
   This applies to API clients as well as the site UI.
-- The snippet expects `token` and `wallet.address` to already exist.
-- The snippet sends no `device_signature`. Since the waves switch-on, that
-  works only in direct messages and waves that stay on 6529.io (the API's
-  `stays_on_site` field is a display guide, not a guarantee). In a wave that moved to the 6529 Network,
-  `POST /api/drops` without a device signature returns HTTP 403 with
-  `code: "DEVICE_SIGNATURE_REQUIRED"`, and the native session login above
-  cannot grant a device key, so signing in again does not help. See
-  [Signed Posts](../waves/drop-actions/feature-signed-messages.md#waves-on-the-6529-network).
-  The `/tools/api` page does not mention this yet.
+- The upload snippet expects `token` from the external authentication flow.
 
 ## Key Terms in the Page
 
@@ -151,7 +153,7 @@ The fuller guide lives at `/tools/api/authentication`.
   wallet-signature login flow.
 - Review the quickstart flow when you only need the basic bearer-token steps.
 - Copy the multipart example while wiring media upload and drop creation in a
-  Node.js script.
+  Node.js script. Use the signed chat drop example for the post.
 - Check the current contract highlights when generated clients or API payloads
   gain new wave-participation, metadata, or mint-stats fields.
 
@@ -172,18 +174,19 @@ The fuller guide lives at `/tools/api/authentication`.
   Add status checks in production scripts.
 - The multipart snippet throws on non-OK responses for:
   `multipart-upload`, `multipart-upload/part`, S3 `PUT`,
-  `multipart-upload/completion`, and `/api/drops`.
+  and `multipart-upload/completion`.
 - If a multipart part fails, retry failed part uploads, then retry completion.
-- If completion succeeds but `/api/drops` fails, retry `/api/drops` with the
-  same `media_url`.
-- A 403 `DEVICE_SIGNATURE_REQUIRED` from `/api/drops` is not fixed by a retry
-  or a new login: the target wave moved to the 6529 Network and needs a
-  device-signed post (see the payload notes above).
+- If completion succeeds but the drop fails to post, reuse the returned
+  `media_url` when you retry.
+- If the API returns `403 DEVICE_SIGNATURE_REQUIRED`, use the signed chat drop
+  example to sign with the bot's own device grant.
 
 ## Limitations / Notes
 
-- Examples are Node.js-oriented and include placeholders (`0x...`, private key,
-  `TARGET_WAVE_ID_GOES_HERE`).
+- The API tools localization follow-up covers the English literals in the
+  introduction, terminology, and older media instructions. The quickstart
+  renders message-backed `en-US` copy for all visitors.
+- The signed post and multipart upload examples are for Node.js.
 - The auth example is for external native/script clients. First-party browser
   session internals are not covered by the quickstart.
 - The media snippet uses `node-fetch`, `fs/promises`, `path`, and

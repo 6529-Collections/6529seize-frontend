@@ -3485,16 +3485,56 @@ paths:
       tags:
         - Authentication
       summary: Register an app device grant
-      description: >-
+      description: |
         Registers an EIP-712 device grant (domain "6529 Device Grant", primary
-        type DeviceGrant) that 6529 Mobile or 6529 Desktop had the signed-in
-        wallet sign outside a web sign-in. It grants the device's Ed25519
-        signing key and, when mls_device_key is set, its encrypted-messages key
-        (register that key next with POST /e2ee/devices/login-grant). The server
-        rebuilds the statement from the fields and verifies the wallet signature
-        (EOA, or EIP-1271 on Ethereum mainnet). The grant wallet must be the
-        authenticated wallet. Verification, expiry and revocation work as for
-        sign-in grants. Idempotent on grant id. Not available to proxies.
+        type DeviceGrant) signed by the authenticated wallet outside a web
+        sign-in. See `POST /drops` for the signed chat drop flow. It grants the
+        device's Ed25519 signing key and, when mls_device_key is set, its
+        encrypted-messages key (register that key next with POST
+        /e2ee/devices/login-grant). The server rebuilds the statement from the
+        fields and verifies the wallet signature (EOA, or EIP-1271 on Ethereum
+        mainnet). The grant wallet must be the authenticated wallet.
+        Verification, expiry and revocation work as for sign-in grants.
+        Idempotent on grant id. Not available to proxies.
+
+        **Register a key for posting**
+
+        Generate an Ed25519 key pair. Have the bot wallet sign an
+        [EIP-712](https://eips.ethereum.org/EIPS/eip-712) `DeviceGrant` with
+        domain `name` (string) `6529 Device Grant`, `version` (string) `2`, and
+        `salt` (bytes32) equal to the Keccak-256 hash of the UTF-8 text
+        `6529 Network pre-genesis interim 1`.
+
+        Use these fields in order. The request names are keys inside `grant`.
+
+        | Signed field | Type | Value for a posting key |
+        | --- | --- | --- |
+        | `statement` | `string` | The single-line statement below |
+        | `wallet` | `address` | The bot's lowercase `0x` wallet address |
+        | `deviceKey` | `bytes32` | `device_key`, the 32-byte Ed25519 public key in lowercase `0x` hex |
+        | `scopes` | `string` | `post`. Send `["post"]` in the request |
+        | `mlsDeviceKey` | `bytes32` | 32 zero bytes. Omit `mls_device_key` from the request |
+        | `ciphersuites` | `uint16[]` | `[]` |
+        | `issuedAt` | `uint64` | `issued_at`, current Unix time in seconds |
+        | `expiresAt` | `uint64` | `expires_at`, Unix seconds rounded to a whole minute |
+        | `origin` | `string` | `6529.io` |
+
+        For a one-hour grant, round `issued_at` down to the minute and add
+        3,600 seconds. Format `<date>` from `expires_at` in UTC as an unpadded
+        day, a three-letter month, and the four-digit year, separated by
+        spaces, for example `3 Dec 2026`. Use `Jan Feb Mar Apr May Jun Jul Aug
+        Sep Oct Nov Dec` for the month. For `<key>`, join the first and last
+        eight hex characters of `device_key` with `...`, excluding the `0x`
+        prefix.
+
+        ```text
+        Turn on signed messages on this device until <date>. This device will sign your posts so anyone can verify they came from your wallet. It can't move funds, change your handle, add devices or act as an admin. No transaction, no gas, no token approvals. (Device key <key>)
+        ```
+
+        Send `grant` with `version: 2` and the request fields above. Send the
+        result of signing the typed data as `wallet_signature` alongside
+        `grant`, with the signed-in wallet's bearer token. Keep the returned
+        `id` and the device private key for posting until the grant expires.
       operationId: registerDeviceGrant
       security:
         - bearerAuth: []
@@ -9998,7 +10038,229 @@ paths:
       tags:
         - Drops
       summary: Create a drop
-      description: Requires the user to be authenticated
+      description: |
+        Sign every drop you send to 6529.io. Use a bot wallet whose profile can
+        post in the target wave.
+
+        1. **Sign in.** Request a native challenge from `GET /api/auth/session-nonce`
+           with `client_type=native`, `chain_id=1`, and `signer_address`. Sign the
+           exact `signable_message` with the wallet using Ethereum `personal_sign`.
+           Send `client_type` (`native`), `client_address` (the wallet address),
+           `client_signature`, and the returned `server_signature` to
+           `POST /api/auth/session-login`. Send the
+           returned `access_token` as `Authorization: Bearer <access_token>` on
+           subsequent requests.
+        2. **Register a posting key.** Authorize an Ed25519 key with the wallet
+           and register it with [POST /api/device-grants](#/Authentication/registerDeviceGrant).
+           Keep the device key and the returned grant ID for future posts.
+        3. **Sign and post.** Build a `CHAT` drop, sign its event ID with the
+           device key, and send the body with `device_signature` to this endpoint.
+        4. **Verify.** Read [GET /api/drops/{dropId}/signed-events](#/Drops/getDropSignedEvents)
+           for the created drop and verify the stored signature with the device
+           public key.
+
+        **Sign a chat drop**
+
+        Start with the chat body. Use the same values when signing and posting.
+
+        ```json
+        {
+          "wave_id": "YOUR_WAVE_ID",
+          "drop_type": "CHAT",
+          "parts": [{"content": "Hello from my bot", "media": []}],
+          "mentioned_users": [],
+          "referenced_nfts": [],
+          "metadata": []
+        }
+        ```
+
+        Canonicalize this body before adding `device_signature`. Recursively
+        sort object keys by UTF-16 code units, keep array order, and serialize
+        as compact JSON with ECMAScript string and number encoding, as in
+        [RFC 8785](https://www.rfc-editor.org/rfc/rfc8785). Encode the result as
+        UTF-8 bytes.
+
+        The event ID is the [EIP-712](https://eips.ethereum.org/EIPS/eip-712)
+        digest of `InterimEvent`. Use domain `name` (string) `6529 Network P2P`,
+        `version` (string) `1`, and `salt` (bytes32) equal to the Keccak-256 hash
+        of the UTF-8 text `6529 Network pre-genesis interim 1`.
+
+        | Signed field | Type | Value for a new top-level chat drop |
+        | --- | --- | --- |
+        | `kind` | `uint16` | `1` |
+        | `kindVersion` | `uint16` | `1` |
+        | `wave` | `string` | The request's `wave_id` |
+        | `author` | `address` | The wallet that signed the grant |
+        | `keyType` | `uint8` | `2` for Ed25519 |
+        | `deviceKey` | `bytes32` | The grant's Ed25519 public key |
+        | `authRef` | `bytes32` | The returned grant ID |
+        | `seq` | `uint64` | A unique positive sequence number for that device key. Start at `1` |
+        | `anchor` | `uint64` | `0` |
+        | `claimedTime` | `uint64` | Current Unix time in milliseconds |
+        | `refs` | `string[]` | `[]` |
+        | `bodyHash` | `bytes32` | Keccak-256 hash of the canonical body's UTF-8 bytes |
+        | `bodySize` | `uint32` | Length of those UTF-8 bytes |
+
+        Use the fields in table order. Sign the 32 raw bytes of the event ID
+        with Ed25519 and encode the 64-byte signature as lowercase `0x` hex.
+        Add `device_signature` to the body and submit it with your bearer
+        token. Set `grant_id` to `authRef`, `seq` and `claimed_time` to the
+        values you signed, and `signature` to the encoded Ed25519 signature.
+
+        **Verify the post**
+
+        Use the returned drop ID to fetch its signed events. Find the event
+        you signed in `events` and check that `current_event_id` matches its
+        ID. Check that `auth_ref` matches the grant ID and `body` matches the
+        canonical JSON. Verify `event.signature` over the raw event ID with
+        the grant's Ed25519 public key.
+      x-6529-signed-chat-drop-node-example: |
+        import { generateKeyPairSync, sign, verify } from "node:crypto";
+        import {
+          getBytes, hexlify, keccak256, toUtf8Bytes, TypedDataEncoder, Wallet, ZeroHash,
+        } from "ethers";
+
+        const apiBase = "https://api.6529.io/api";
+        const { BOT_WALLET_PRIVATE_KEY, WAVE_ID, DROP_TEXT } = process.env;
+        if (!BOT_WALLET_PRIVATE_KEY || !WAVE_ID || !DROP_TEXT?.trim()) {
+          throw new Error("Set BOT_WALLET_PRIVATE_KEY, WAVE_ID and DROP_TEXT.");
+        }
+
+        let accessToken;
+        async function api(path, body) {
+          const headers = { accept: "application/json" };
+          if (accessToken) headers.authorization = `Bearer ${accessToken}`;
+          if (body !== undefined) headers["content-type"] = "application/json";
+          const response = await fetch(`${apiBase}${path}`, {
+            method: body === undefined ? "GET" : "POST",
+            headers,
+            body: JSON.stringify(body),
+          });
+          const result = await response.json().catch(() => null);
+          if (!response.ok || result === null) {
+            throw new Error(`${path} failed (HTTP ${response.status}${result?.code ? ` ${result.code}` : ""})`);
+          }
+          return result;
+        }
+
+        // Sign in with the bot's own wallet.
+        const wallet = new Wallet(BOT_WALLET_PRIVATE_KEY);
+        const address = wallet.address.toLowerCase();
+        const nonce = await api(`/auth/session-nonce?client_type=native&chain_id=1&signer_address=${address}`);
+        const session = await api("/auth/session-login", {
+          client_type: "native",
+          client_address: address,
+          client_signature: await wallet.signMessage(nonce.signable_message),
+          server_signature: nonce.server_signature,
+        });
+        accessToken = session.access_token;
+
+        // Authorize a fresh device key for posts for about one hour.
+        const { publicKey, privateKey } = generateKeyPairSync("ed25519");
+        const deviceKey = hexlify(Buffer.from(publicKey.export({ format: "jwk" }).x, "base64url"));
+        const issuedAt = Math.floor(Date.now() / 1000); // Grant times are Unix seconds.
+        const expiresAt = Math.floor(issuedAt / 60) * 60 + 3600;
+        const expiry = new Date(expiresAt * 1000);
+        const month = new Intl.DateTimeFormat("en-US", { month: "short", timeZone: "UTC" }).format(expiry);
+        const expiryDate = `${expiry.getUTCDate()} ${month} ${expiry.getUTCFullYear()}`;
+        const fingerprint = `${deviceKey.slice(2, 10)}...${deviceKey.slice(-8)}`;
+        const statement = `Turn on signed messages on this device until ${expiryDate}. ` +
+          "This device will sign your posts so anyone can verify they came from your wallet. " +
+          "It can't move funds, change your handle, add devices or act as an admin. " +
+          `No transaction, no gas, no token approvals. (Device key ${fingerprint})`;
+        // Both signatures use the current interim network's domain salt.
+        const salt = keccak256(toUtf8Bytes("6529 Network pre-genesis interim 1"));
+        const origin = "6529.io";
+        const grantDomain = { name: "6529 Device Grant", version: "2", salt };
+        const grantTypes = { DeviceGrant: [
+          { name: "statement", type: "string" },
+          { name: "wallet", type: "address" },
+          { name: "deviceKey", type: "bytes32" },
+          { name: "scopes", type: "string" },
+          { name: "mlsDeviceKey", type: "bytes32" },
+          { name: "ciphersuites", type: "uint16[]" },
+          { name: "issuedAt", type: "uint64" },
+          { name: "expiresAt", type: "uint64" },
+          { name: "origin", type: "string" },
+        ] };
+        const walletSignature = await wallet.signTypedData(grantDomain, grantTypes, {
+          statement, wallet: address, deviceKey, scopes: "post", mlsDeviceKey: ZeroHash,
+          ciphersuites: [], issuedAt, expiresAt, origin,
+        });
+        const grant = await api("/device-grants", {
+          grant: {
+            version: 2, wallet: address, device_key: deviceKey, scopes: ["post"],
+            ciphersuites: [], issued_at: issuedAt, expires_at: expiresAt, origin,
+          },
+          wallet_signature: walletSignature,
+          device_label: "Node chat example",
+        });
+
+        // Sort each object's keys and preserve array order and JSON values.
+        function canonicalJson(value) {
+          if (Array.isArray(value)) return `[${value.map(canonicalJson).join(",")}]`;
+          if (value !== null && typeof value === "object") {
+            const entries = Object.keys(value).sort().map(
+              (key) => `${JSON.stringify(key)}:${canonicalJson(value[key])}`,
+            );
+            return `{${entries.join(",")}}`;
+          }
+          return JSON.stringify(value);
+        }
+
+        // The API removes device_signature and stores the canonical JSON of the drop body.
+        const dropBody = {
+          wave_id: WAVE_ID,
+          drop_type: "CHAT",
+          parts: [{ content: DROP_TEXT, media: [] }],
+          mentioned_users: [],
+          referenced_nfts: [],
+          metadata: [],
+        };
+        const canonicalBody = canonicalJson(dropBody);
+        const bodyBytes = toUtf8Bytes(canonicalBody);
+        const seq = 1; // One write with this fresh key.
+        const claimedTime = Date.now(); // Event times are Unix milliseconds.
+        const eventDomain = { name: "6529 Network P2P", version: "1", salt };
+        const eventTypes = { InterimEvent: [
+          { name: "kind", type: "uint16" },
+          { name: "kindVersion", type: "uint16" },
+          { name: "wave", type: "string" },
+          { name: "author", type: "address" },
+          { name: "keyType", type: "uint8" },
+          { name: "deviceKey", type: "bytes32" },
+          { name: "authRef", type: "bytes32" },
+          { name: "seq", type: "uint64" },
+          { name: "anchor", type: "uint64" },
+          { name: "claimedTime", type: "uint64" },
+          { name: "refs", type: "string[]" },
+          { name: "bodyHash", type: "bytes32" },
+          { name: "bodySize", type: "uint32" },
+        ] };
+        const eventId = TypedDataEncoder.hash(eventDomain, eventTypes, {
+          kind: 1, kindVersion: 1, wave: WAVE_ID, author: address, keyType: 2,
+          deviceKey, authRef: grant.id, seq, anchor: 0, claimedTime, refs: [],
+          bodyHash: keccak256(bodyBytes), bodySize: bodyBytes.length,
+        });
+        const drop = await api("/drops", {
+          ...dropBody,
+          device_signature: {
+            grant_id: grant.id,
+            seq,
+            claimed_time: claimedTime,
+            signature: hexlify(sign(null, getBytes(eventId), privateKey)),
+          },
+        });
+
+        // Verify the stored signature for the exact event and body just sent.
+        const proof = await api(`/drops/${drop.id}/signed-events`);
+        const event = proof.events.find(({ id }) => id === eventId);
+        if (!event || proof.current_event_id !== eventId ||
+            event.auth_ref !== grant.id || event.body !== canonicalBody ||
+            !verify(null, getBytes(eventId), publicKey, getBytes(event.signature))) {
+          throw new Error(`Could not verify the stored signature for drop ${drop.id}.`);
+        }
+        console.log(`Signed drop verified: ${drop.id}`);
       operationId: createDrop
       requestBody:
         required: true
@@ -10016,7 +10278,33 @@ paths:
               schema:
                 $ref: "#/components/schemas/ApiDrop"
         "400":
-          description: Invalid request
+          description: Invalid request or rejected device signature.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - error
+                properties:
+                  error:
+                    type: string
+                  code:
+                    type: string
+                    description: Set to `INVALID_DEVICE_SIGNATURE` for a rejected device signature.
+        "403":
+          description: Posting forbidden.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - error
+                properties:
+                  error:
+                    type: string
+                  code:
+                    type: string
+                    description: Set to `DEVICE_SIGNATURE_REQUIRED` when the request lacks the author's device signature.
         "409":
           description: >-
             client_drop_id was already used by this author for a different wave
@@ -35949,7 +36237,6 @@ components:
       type: object
       required:
         - wave_id
-        - type
       allOf:
         - $ref: "#/components/schemas/ApiCreateWaveDropRequest"
       properties:
@@ -36635,7 +36922,6 @@ components:
         - mentioned_users
         - metadata
         - parts
-        - signature
       properties:
         title:
           type: string
@@ -36676,7 +36962,7 @@ components:
             $ref: "#/components/schemas/ApiDropMetadata"
         signature:
           description: >-
-            Wallet signature, required when the wave requires signed drops. Use
+            Wallet signature for submissions that require wallet signing. Use
             personal_sign for a version-2 structured text signature_message, or
             eth_signTypedData_v4 for the MemeCardSubmission EIP-712 envelope
             supported only when creating a participatory drop in the configured

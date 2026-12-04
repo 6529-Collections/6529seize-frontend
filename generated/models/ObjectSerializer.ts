@@ -1101,6 +1101,8 @@ export * from '../models/ApiXTdhStats';
 export * from '../models/ApiXTdhToken';
 export * from '../models/ApiXTdhTokensPage';
 export * from '../models/CreateDirectMessageWaveRequest';
+export * from '../models/CreateDrop400Response';
+export * from '../models/CreateDrop403Response';
 export * from '../models/CreateWalletAuthSession201Response';
 export * from '../models/DistributionNormalized';
 export * from '../models/DistributionNormalizedPage';
@@ -2253,6 +2255,8 @@ import { ApiXTdhStats } from '../models/ApiXTdhStats';
 import { ApiXTdhToken } from '../models/ApiXTdhToken';
 import { ApiXTdhTokensPage } from '../models/ApiXTdhTokensPage';
 import { CreateDirectMessageWaveRequest } from '../models/CreateDirectMessageWaveRequest';
+import { CreateDrop400Response } from '../models/CreateDrop400Response';
+import { CreateDrop403Response } from '../models/CreateDrop403Response';
 import { CreateWalletAuthSession201ResponseClass } from '../models/CreateWalletAuthSession201Response';
 import { DistributionNormalized } from '../models/DistributionNormalized';
 import { DistributionNormalizedPage } from '../models/DistributionNormalizedPage';
@@ -3674,6 +3678,8 @@ let typeMap: {[index: string]: any} = {
     "ApiXTdhToken": ApiXTdhToken,
     "ApiXTdhTokensPage": ApiXTdhTokensPage,
     "CreateDirectMessageWaveRequest": CreateDirectMessageWaveRequest,
+    "CreateDrop400Response": CreateDrop400Response,
+    "CreateDrop403Response": CreateDrop403Response,
     "CreateWalletAuthSession201Response": CreateWalletAuthSession201ResponseClass,
     "DistributionNormalized": DistributionNormalized,
     "DistributionNormalizedPage": DistributionNormalizedPage,
