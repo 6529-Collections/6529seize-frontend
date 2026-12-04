@@ -863,6 +863,8 @@ const WAVE_DROP_ACTIONS_MESSAGES = objectMessages("waves.drop.actions", {
   copyFailed: "Copy failed",
   showMore: "Show more",
   showLess: "Show less",
+  deleteDrop: "Delete Drop",
+  withdrawEntry: "Withdraw Entry",
 } as const);
 
 const WAVE_PROPOSAL_CARD_MESSAGES = objectMessages("waves.proposalCard", {

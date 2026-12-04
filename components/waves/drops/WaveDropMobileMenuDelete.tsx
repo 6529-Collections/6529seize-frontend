@@ -2,7 +2,6 @@
 
 import React, { useContext, useState } from "react";
 import type { ApiDrop } from "@/generated/models/ApiDrop";
-import { ApiDropType } from "@/generated/models/ApiDropType";
 import { motion, AnimatePresence } from "framer-motion";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { deleteDrop } from "@/services/api/signed-drop-writes";
@@ -20,6 +19,8 @@ import {
   invalidateChainEntryQueries,
   useChainEntryWriters,
 } from "@/components/chain-waves/useChainEntryWriters";
+import { useWavesMoveWriteCheck } from "@/components/waves-move/WavesMoveScope";
+import { isEntryDrop } from "@/helpers/waves/entry-drop.helpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { ChainEntryPendingError } from "@/lib/chain-waves/entryWriters";
 import Button from "@/components/utils/button/Button";
@@ -47,10 +48,13 @@ const WaveDropMobileMenuDelete: React.FC<WaveDropMobileMenuDeleteProps> = ({
   const queryClient = useQueryClient();
   const locale = useBrowserLocale();
   // On the 6529 Network an entry's delete is its author's withdrawal; the
-  // delete controls offer it to the author only.
+  // delete controls offer it to the author only. An entry the API still
+  // types as chat is an entry here too.
   const chainEntries = useChainEntryWriters();
-  const chainWithdrawal =
-    drop.drop_type === ApiDropType.Chat ? null : chainEntries;
+  const writeCheck = useWavesMoveWriteCheck();
+  const chainWithdrawal = isEntryDrop(drop) ? chainEntries : null;
+  // The menu speaks of a withdrawal only once that is where it goes.
+  const withdrawCopy = chainWithdrawal !== null && writeCheck === "known";
   const [mutating, setMutating] = useState<boolean>(false);
   const deleteDropMutation = useMutation({
     mutationFn: async () =>
@@ -59,7 +63,7 @@ const WaveDropMobileMenuDelete: React.FC<WaveDropMobileMenuDeleteProps> = ({
         : await deleteDrop({ dropId: drop.id, waveId: drop.wave.id }),
     onSuccess: () => {
       setToast({
-        message: chainWithdrawal ? "Entry withdrawn." : "Drop deleted.",
+        message: withdrawCopy ? "Entry withdrawn." : "Drop deleted.",
         type: "warning",
       });
       invalidateDrops();
@@ -85,7 +89,7 @@ const WaveDropMobileMenuDelete: React.FC<WaveDropMobileMenuDeleteProps> = ({
       // 6529.io's own wording for its delete.
       setToast({
         type: "error",
-        title: chainWithdrawal
+        title: withdrawCopy
           ? "Couldn't withdraw this entry."
           : "Couldn't delete this drop.",
         description:
@@ -117,10 +121,10 @@ const WaveDropMobileMenuDelete: React.FC<WaveDropMobileMenuDeleteProps> = ({
       // The mutation callbacks own the visible error state and reset loading.
     }
   };
-  const deleteLabel = chainWithdrawal ? "Withdraw" : "Delete";
+  const deleteLabel = withdrawCopy ? "Withdraw" : "Delete";
   let confirmLabel = "Are you sure?";
   if (mutating) {
-    confirmLabel = chainWithdrawal ? "Withdrawing..." : "Deleting...";
+    confirmLabel = withdrawCopy ? "Withdrawing..." : "Deleting...";
   }
 
   if (!hasDeleteSession) return null;

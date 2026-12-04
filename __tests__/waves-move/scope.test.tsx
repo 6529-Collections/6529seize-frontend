@@ -101,6 +101,18 @@ describe("which waves move", () => {
     ).toBe(false);
   });
 
+  it("doesn't take a wave as staying for paused writes while a page reads it", () => {
+    expect(
+      renderHook(() => useWavesWritesPaused(), {
+        wrapper: ({ children }: { children: ReactNode }) => (
+          <WavesMoveScope wave={unsaid} waveId="w3" writeCheck="checking">
+            {children}
+          </WavesMoveScope>
+        ),
+      }).result.current
+    ).toBe(true);
+  });
+
   it("lets a drop whose wave object doesn't say follow the wave around it", () => {
     expect(
       renderHook(() => useWavesMoveScope(), {

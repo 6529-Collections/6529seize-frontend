@@ -13,6 +13,7 @@ import { chainGateway } from "@/lib/chain-identity/gateway";
 import { identityOfWallet } from "@/lib/chain-waves/signing";
 import type { AuthContextType } from "@/components/auth/authTypes";
 import { createDeferredPromise } from "@/__tests__/utils/deferredPromise";
+import { WavesMoveScope } from "@/components/waves-move/WavesMoveScope";
 
 jest.mock("@tanstack/react-query");
 jest.mock("@/contexts/wave/MyStreamContext", () => ({
@@ -315,6 +316,76 @@ describe("DropsListItemDeleteDropModal", () => {
         undefined,
         "w"
       );
+    });
+
+    it("withdraws an entry the API still types as chat, with no 6529.io sign-in or delete", async () => {
+      const user = userEvent.setup();
+      render(
+        <DropsListItemDeleteDropModal
+          drop={{
+            id: "d1",
+            drop_type: ApiDropType.Chat,
+            competition_entry: { competition_id: "c1", entry_id: "e1" },
+            wave: { id: "w" },
+          }}
+          closeModal={jest.fn()}
+        />,
+        {
+          wrapper: ({ children }) => (
+            <AuthContext.Provider value={auth}>
+              <ReactQueryWrapperContext.Provider value={rq}>
+                {children}
+              </ReactQueryWrapperContext.Provider>
+            </AuthContext.Provider>
+          ),
+        }
+      );
+
+      expect(
+        screen.getByRole("dialog", { name: "Withdraw Entry" })
+      ).toBeInTheDocument();
+      await user.click(screen.getByRole("button", { name: "Withdraw" }));
+
+      await waitFor(() =>
+        expect(mockWithdrawEntry).toHaveBeenCalledWith({ dropId: "d1" })
+      );
+      expect(deleteDrop).not.toHaveBeenCalled();
+      expect(auth.requestAuth).not.toHaveBeenCalled();
+    });
+
+    it("speaks of a delete while the page checks the wave, and still sends nothing to 6529.io", async () => {
+      const user = userEvent.setup();
+      render(
+        <DropsListItemDeleteDropModal drop={drop} closeModal={jest.fn()} />,
+        {
+          wrapper: ({ children }) => (
+            <AuthContext.Provider value={auth}>
+              <ReactQueryWrapperContext.Provider value={rq}>
+                <WavesMoveScope
+                  wave={{ id: "w" }}
+                  waveId="w"
+                  writeCheck="checking"
+                >
+                  {children}
+                </WavesMoveScope>
+              </ReactQueryWrapperContext.Provider>
+            </AuthContext.Provider>
+          ),
+        }
+      );
+
+      expect(
+        screen.getByRole("dialog", { name: "Delete Drop" })
+      ).toBeInTheDocument();
+      await user.click(screen.getByRole("button", { name: "Delete" }));
+
+      // The delete goes to the writer the scope gives (on the page it
+      // refuses until the wave is known), never to 6529.io's delete.
+      await waitFor(() =>
+        expect(mockWithdrawEntry).toHaveBeenCalledWith({ dropId: "d1" })
+      );
+      expect(deleteDrop).not.toHaveBeenCalled();
+      expect(auth.requestAuth).not.toHaveBeenCalled();
     });
 
     it("says the network's reason for a refused withdrawal, with no second line", async () => {

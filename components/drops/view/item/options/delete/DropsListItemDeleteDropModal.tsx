@@ -30,6 +30,11 @@ import {
   invalidateChainEntryQueries,
   useChainEntryWriters,
 } from "@/components/chain-waves/useChainEntryWriters";
+import { useWavesMoveWriteCheck } from "@/components/waves-move/WavesMoveScope";
+import {
+  isEntryDrop,
+  type EntryMarkedDrop,
+} from "@/helpers/waves/entry-drop.helpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { ChainEntryPendingError } from "@/lib/chain-waves/entryWriters";
 import { isUserRejectedSigningError } from "@/helpers/wallet-error.helpers";
@@ -40,9 +45,10 @@ export default function DropsListItemDeleteDropModal({
   closeModal,
   onDropDeleted,
 }: {
-  readonly drop: Pick<ApiDrop, "id" | "drop_type"> & {
-    readonly wave: Pick<ApiDrop["wave"], "id">;
-  };
+  readonly drop: Pick<ApiDrop, "id" | "drop_type"> &
+    Pick<EntryMarkedDrop, "competition_entry"> & {
+      readonly wave: Pick<ApiDrop["wave"], "id">;
+    };
   readonly closeModal: () => void;
   readonly onDropDeleted?: (() => void) | undefined;
 }) {
@@ -58,13 +64,18 @@ export default function DropsListItemDeleteDropModal({
   const queryClient = useQueryClient();
   const locale = useBrowserLocale();
   // On the 6529 Network an entry's delete is its author's withdrawal; the
-  // delete controls offer it to the author only.
+  // delete controls offer it to the author only. An entry the API still
+  // types as chat is an entry here too: its delete never goes to 6529.io
+  // in a wave that moved, or while the page checks where its writes go.
   const chainEntries = useChainEntryWriters();
-  const chainWithdrawal =
-    drop.drop_type === ApiDropType.Chat ? null : chainEntries;
+  const writeCheck = useWavesMoveWriteCheck();
+  const isEntry = isEntryDrop(drop);
+  const chainWithdrawal = isEntry ? chainEntries : null;
+  // The dialog speaks of a withdrawal only once that is where it goes.
+  const withdrawCopy = chainWithdrawal !== null && writeCheck === "known";
 
   const contentType =
-    drop.drop_type === ApiDropType.Participatory ? "Drop" : "Post";
+    isEntry && drop.drop_type !== ApiDropType.Winner ? "Drop" : "Post";
 
   const [mutating, setMutating] = useState(false);
   const deleteDropMutation = useMutation({
@@ -74,9 +85,7 @@ export default function DropsListItemDeleteDropModal({
         : await deleteDrop({ dropId: drop.id, waveId: drop.wave.id }),
     onSuccess: () => {
       setToast({
-        message: chainWithdrawal
-          ? "Entry withdrawn."
-          : `${contentType} deleted.`,
+        message: withdrawCopy ? "Entry withdrawn." : `${contentType} deleted.`,
         type: "warning",
       });
       invalidateDrops();
@@ -106,7 +115,7 @@ export default function DropsListItemDeleteDropModal({
       // 6529.io's own wording for its delete.
       setToast({
         type: "error",
-        title: chainWithdrawal
+        title: withdrawCopy
           ? "Couldn't withdraw this entry."
           : `Couldn't delete this ${contentType.toLowerCase()}.`,
         description:
@@ -198,12 +207,12 @@ export default function DropsListItemDeleteDropModal({
                   </span>
                   <div className="tw-min-w-0 tw-flex-1">
                     <DialogTitle className="tw-m-0 tw-text-lg tw-font-semibold tw-leading-6 tw-text-iron-50">
-                      {chainWithdrawal
+                      {withdrawCopy
                         ? "Withdraw Entry"
                         : `Delete ${contentType}`}
                     </DialogTitle>
                     <Description className="tw-mb-0 tw-mt-1 tw-text-pretty tw-text-sm tw-leading-5 tw-text-iron-400">
-                      {chainWithdrawal
+                      {withdrawCopy
                         ? "Withdraw this entry from the decision? You can't undo this."
                         : `Are you sure you want to delete this ${contentType.toLowerCase()}?`}
                     </Description>
@@ -245,7 +254,7 @@ export default function DropsListItemDeleteDropModal({
                       hideChildrenWhenLoading
                       className="sm:tw-w-auto"
                     >
-                      {chainWithdrawal ? "Withdraw" : "Delete"}
+                      {withdrawCopy ? "Withdraw" : "Delete"}
                     </Button>
                     <Button
                       data-autofocus

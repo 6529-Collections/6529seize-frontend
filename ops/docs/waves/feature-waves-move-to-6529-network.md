@@ -36,13 +36,26 @@ paused from the freeze.
 A drop's own page (opened from a wave, notifications or an identity page)
 takes its wave's part from the wave object, else from the drop's decision,
 whose `stays_on_site` is its wave's. When neither says, from the freeze, the
-page reads the wave before a vote or a withdrawal goes anywhere. While the
-wave is being read, a vote or withdrawal is refused before anything is
-signed: This site is still checking whether this wave moved to the 6529
-Network, so nothing was sent. Try again in a moment. If the wave can't be
-read, or doesn't say: This site couldn't check whether this wave moved to the
-6529 Network, so nothing was sent. Reload the page and try again. Such a
-write never goes to 6529.io on a guess.
+page reads the wave before a vote, poll ballot, wave REP change, entry or
+withdrawal goes anywhere. While the wave is being read, these are refused
+before anything is signed, in a wave that stays too, and in builds without
+the 6529 Network flows: This site is still checking whether this wave moved
+to the 6529 Network, so nothing was sent. Try again in a moment. If the wave
+can't be read, or doesn't say: This site couldn't check whether this wave
+moved to the 6529 Network, so nothing was sent. Reload the page and try
+again. Until the wave answers, the page doesn't take the wave as staying for
+its other paused writes either, and its controls keep their plain names
+(Delete Drop, not Withdraw Entry). Parts of the page nested inside it, such
+as quoted drops, follow its check. Other surfaces (bookmarks, notification
+lists, an identity page's wave list) don't read the wave yet and keep the
+staying default.
+
+A drop the v2 API types as a chat post but references as a decision entry
+(`competition_entry`) is an entry before its decision is read, and stays one
+if that read fails. In its wave and on its own page, its delete is a
+withdrawal or is refused as above, never 6529.io's delete, and it can't be
+edited once its wave moves. The other surfaces above keep the staying
+default for it too.
 
 The browser's request guard follows the same rule: it refuses a write only
 for a wave a page has read as moving, and a new wave.
@@ -168,7 +181,8 @@ once 6529.io's index lists them:
   catches up.
 - An author's delete of their own entry withdraws it (`SUBMISSION_WITHDRAW`),
   from the drop menu, the mobile menu and the entry's own page alike. On the
-  entry's page the button says `Withdraw Entry`.
+  entry's page the button says `Withdraw Entry` once the page knows the wave
+  moved.
 - A wallet with no identity on the 6529 Network gets a message saying so, and
   nothing is sent. Once the identity page takes changes, the message links to
   it.
@@ -202,9 +216,9 @@ a wave that moved:
   from the 6529 Network's relays yet.
 - A change 6529.io's API refuses because its wave moved (code
   WAVES_ON_CHAIN) shows: This wave moved to the 6529 Network, so this change
-  can't be made on this site. A failed vote, ballot, entry or delete shows it
-  under its title with no "Please try again.", since trying again can't
-  help. Other errors that name the 6529 Network show
+  can't be made on this site. A failed vote, poll ballot, wave REP change or
+  delete shows it under its title with no "Please try again.", since trying
+  again can't help. Other errors that name the 6529 Network show
   as written, never as a connection problem.
 
 ## Changing the Dates

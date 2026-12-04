@@ -39,15 +39,34 @@ const CHECKING =
 const UNAVAILABLE =
   "This site couldn't check whether this wave moved to the 6529 Network, so nothing was sent. Reload the page and try again.";
 
+const WAVE_B = "wave-moved-2";
+
 const mockUseWaveById = jest.fn();
 const mockVoteRefused = jest.fn();
+const mockFetchDropCompetitionContext = jest.fn();
+// The page's drop as the competition lookup leaves it: the test gives it,
+// or the real lookup runs against a mocked decision request.
+let mockRealCompetitionDrop = false;
 
 jest.mock("@/hooks/useWaveById", () => ({
   useWaveById: (...args: unknown[]) => mockUseWaveById(...args),
 }));
-// The page's drop as the competition lookup leaves it: the test gives it.
 jest.mock("@/hooks/competitions/useCompetitionDrop", () => ({
-  useCompetitionDrop: (drop: unknown) => drop,
+  useCompetitionDrop: (drop: unknown, options: unknown) =>
+    mockRealCompetitionDrop
+      ? jest
+          .requireActual("@/hooks/competitions/useCompetitionDrop")
+          .useCompetitionDrop(drop, options)
+      : drop,
+}));
+jest.mock("@/hooks/competitions/useCompetitionQueries", () => ({
+  ...jest.requireActual("@/hooks/competitions/useCompetitionQueries"),
+  useCompetitionViewer: () => "viewer:me",
+}));
+jest.mock("@/services/api/competitions-api", () => ({
+  ...jest.requireActual("@/services/api/competitions-api"),
+  fetchDropCompetitionContext: (...args: unknown[]) =>
+    mockFetchDropCompetitionContext(...args),
 }));
 jest.mock("@/lib/chain-waves/entryWriters", () => ({
   ...jest.requireActual("@/lib/chain-waves/entryWriters"),
@@ -145,6 +164,18 @@ const entry = (staysOnSite?: boolean): any => ({
       }),
 });
 
+/**
+ * An entry made on the 6529 Network as the v2 API gives it before its
+ * decision is read: typed as chat, with its entry reference.
+ */
+const chatTypedEntry = (): any => ({
+  id: "0xe1",
+  drop_type: ApiDropType.Chat,
+  author: { handle: "me" },
+  wave: { id: WAVE },
+  competition_entry: { competition_id: "decision-1", entry_id: "entry-1" },
+});
+
 const renderPage = (drop: any) =>
   render(<SingleWaveDrop drop={drop} onClose={jest.fn()} />, {
     wrapper: ({ children }) => (
@@ -159,6 +190,7 @@ const renderPage = (drop: any) =>
 describe("the entry page after the switch-on", () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    mockRealCompetitionDrop = false;
     // Waves moved a day ago, in a build with the chain flows on.
     const day = 24 * 60 * 60 * 1000;
     setWavesFreeze(
@@ -243,15 +275,16 @@ describe("the entry page after the switch-on", () => {
 
       expect(mockUseWaveById).toHaveBeenLastCalledWith(WAVE, { enabled: true });
       expect(screen.getByTestId("move")).toHaveTextContent("stays:checking");
-      await user.click(screen.getByRole("button", { name: "Withdraw Entry" }));
-      await screen.findByRole("dialog", { name: "Withdraw Entry" });
-      await user.click(screen.getByRole("button", { name: "Withdraw" }));
+      // Until the wave answers, nothing speaks of a withdrawal.
+      await user.click(screen.getByRole("button", { name: "Delete Drop" }));
+      await screen.findByRole("dialog", { name: "Delete Drop" });
+      await user.click(screen.getByRole("button", { name: "Delete" }));
 
       await waitFor(() =>
         expect(auth.setToast).toHaveBeenCalledWith(
           expect.objectContaining({
             type: "error",
-            title: "Couldn't withdraw this entry.",
+            title: "Couldn't delete this drop.",
             description: CHECKING,
           })
         )
@@ -268,6 +301,32 @@ describe("the entry page after the switch-on", () => {
       rerender(<SingleWaveDrop drop={entry()} onClose={jest.fn()} />);
       expect(screen.getByTestId("move")).toHaveTextContent("moves:known");
       expect(screen.getByTestId("vote-route")).toHaveTextContent("chain");
+      expect(
+        screen.getByRole("button", { name: "Withdraw Entry", hidden: true })
+      ).toBeInTheDocument();
+    });
+
+    it("follows a wave read that says the wave stays: 6529.io's own routes", async () => {
+      mockUseWaveById.mockReturnValue({
+        wave: { id: WAVE, stays_on_site: true },
+        isError: false,
+      });
+      const user = userEvent.setup();
+      renderPage(entry());
+
+      expect(screen.getByTestId("move")).toHaveTextContent("stays:known");
+      expect(screen.getByTestId("vote-route")).toHaveTextContent("site");
+      await user.click(screen.getByRole("button", { name: "Delete Drop" }));
+      await screen.findByRole("dialog", { name: "Delete Drop" });
+      await user.click(screen.getByRole("button", { name: "Delete" }));
+
+      await waitFor(() =>
+        expect(deleteDrop).toHaveBeenCalledWith({
+          dropId: "0xe1",
+          waveId: WAVE,
+        })
+      );
+      expect(writeChainWithdrawal).not.toHaveBeenCalled();
     });
 
     it("refuses with a plain message, sending nothing, when the wave can't be read", async () => {
@@ -276,6 +335,9 @@ describe("the entry page after the switch-on", () => {
       renderPage(entry());
 
       expect(screen.getByTestId("move")).toHaveTextContent("stays:unavailable");
+      expect(
+        screen.getByRole("button", { name: "Delete Drop" })
+      ).toBeInTheDocument();
       await user.click(screen.getByRole("button", { name: "Vote probe" }));
 
       await waitFor(() =>
@@ -292,6 +354,98 @@ describe("the entry page after the switch-on", () => {
       });
       renderPage(entry());
       expect(screen.getByTestId("move")).toHaveTextContent("stays:checking");
+    });
+
+    it("doesn't carry entry A's answer to entry B of another wave", async () => {
+      const user = userEvent.setup();
+      const { rerender } = renderPage(entry(false));
+      expect(screen.getByTestId("move")).toHaveTextContent("moves:known");
+
+      // Entry B's wave says nothing; the wave query still holds A's wave,
+      // as its placeholder would while B's wave loads.
+      mockUseWaveById.mockReturnValue({
+        wave: { id: WAVE, stays_on_site: false },
+        isError: false,
+      });
+      rerender(
+        <SingleWaveDrop
+          drop={{ ...entry(), id: "0xe2", wave: { id: WAVE_B } }}
+          onClose={jest.fn()}
+        />
+      );
+
+      expect(mockUseWaveById).toHaveBeenLastCalledWith(WAVE_B, {
+        enabled: true,
+      });
+      expect(screen.getByTestId("move")).toHaveTextContent("stays:checking");
+      await user.click(screen.getByRole("button", { name: "Vote probe" }));
+      await waitFor(() =>
+        expect(mockVoteRefused).toHaveBeenCalledWith(CHECKING)
+      );
+      expect(writeChainVote).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("an entry the API still types as chat, before its decision loads", () => {
+    beforeEach(() => {
+      mockRealCompetitionDrop = true;
+    });
+
+    it("refuses its delete while the decision loads and the wave is read, with no sign-in or 6529.io delete", async () => {
+      mockFetchDropCompetitionContext.mockReturnValue(new Promise(() => {}));
+      const user = userEvent.setup();
+      renderPage(chatTypedEntry());
+
+      await waitFor(() =>
+        expect(mockFetchDropCompetitionContext).toHaveBeenCalled()
+      );
+      expect(screen.getByTestId("move")).toHaveTextContent("stays:checking");
+      await user.click(screen.getByRole("button", { name: "Delete Drop" }));
+      await screen.findByRole("dialog", { name: "Delete Drop" });
+      await user.click(screen.getByRole("button", { name: "Delete" }));
+
+      await waitFor(() =>
+        expect(auth.setToast).toHaveBeenCalledWith(
+          expect.objectContaining({
+            type: "error",
+            title: "Couldn't delete this drop.",
+            description: CHECKING,
+          })
+        )
+      );
+      expect(deleteDrop).not.toHaveBeenCalled();
+      expect(auth.requestAuth).not.toHaveBeenCalled();
+      expect(writeChainWithdrawal).not.toHaveBeenCalled();
+    });
+
+    it("withdraws it on the 6529 Network when its decision request failed and the wave says it moved", async () => {
+      mockFetchDropCompetitionContext.mockRejectedValue(
+        new Error("The decision couldn't be read.")
+      );
+      mockUseWaveById.mockReturnValue({
+        wave: { id: WAVE, stays_on_site: false },
+        isError: false,
+      });
+      const user = userEvent.setup();
+      renderPage(chatTypedEntry());
+
+      await waitFor(() =>
+        expect(mockFetchDropCompetitionContext).toHaveBeenCalled()
+      );
+      expect(screen.getByTestId("move")).toHaveTextContent("moves:known");
+      await user.click(screen.getByRole("button", { name: "Withdraw Entry" }));
+      await screen.findByRole("dialog", { name: "Withdraw Entry" });
+      await user.click(screen.getByRole("button", { name: "Withdraw" }));
+
+      await waitFor(() =>
+        expect(writeChainWithdrawal).toHaveBeenCalledWith(
+          expect.anything(),
+          WALLET,
+          { dropId: "0xe1" }
+        )
+      );
+      expect(deleteDrop).not.toHaveBeenCalled();
+      expect(auth.requestAuth).not.toHaveBeenCalled();
     });
   });
 

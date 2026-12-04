@@ -114,10 +114,16 @@ it("closes editing a post with a poll while its wave moves, and nothing else", (
 
 it("closes editing an entry while its wave moves", () => {
   const entry = drop({ drop_type: ApiDropType.Participatory });
+  const chatTypedEntry = drop({
+    competition_entry: { competition_id: "c1", entry_id: "e1" },
+  } as unknown as Partial<ApiDrop>);
   jest.mocked(useWavesWritesPaused).mockReturnValue(true);
   try {
     expect(
       renderHook(() => useDropEditWindow(entry, true)).result.current
+    ).toBe(false);
+    expect(
+      renderHook(() => useDropEditWindow(chatTypedEntry, true)).result.current
     ).toBe(false);
   } finally {
     jest.mocked(useWavesWritesPaused).mockReturnValue(false);

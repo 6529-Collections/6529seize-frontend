@@ -2,11 +2,12 @@
 
 import React, { useState } from "react";
 import type { ApiDrop } from "@/generated/models/ApiDrop";
-import { ApiDropType } from "@/generated/models/ApiDropType";
 import CommonAnimationWrapper from "../animation/CommonAnimationWrapper";
 import CommonAnimationOpacity from "../animation/CommonAnimationOpacity";
 import DropsListItemDeleteDropModal from "@/components/drops/view/item/options/delete/DropsListItemDeleteDropModal";
 import { useChainEntryWriters } from "@/components/chain-waves/useChainEntryWriters";
+import { useWavesMoveWriteCheck } from "@/components/waves-move/WavesMoveScope";
+import { isEntryDrop } from "@/helpers/waves/entry-drop.helpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import Button from "./Button";
@@ -23,10 +24,12 @@ const WaveDropDeleteButton: React.FC<WaveDropDeleteButtonProps> = ({
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const locale = useBrowserLocale();
   const chainEntries = useChainEntryWriters();
+  const writeCheck = useWavesMoveWriteCheck();
   // On the 6529 Network the author's delete of an entry is its withdrawal,
-  // as in the dialog this button opens.
+  // as in the dialog this button opens. While the page still checks where
+  // the wave's writes go, the button keeps its plain name.
   const withdraws =
-    drop.drop_type !== ApiDropType.Chat && chainEntries !== null;
+    isEntryDrop(drop) && chainEntries !== null && writeCheck === "known";
 
   const onDeleteClick = (e: React.MouseEvent<HTMLButtonElement>) => {
     e.stopPropagation();
@@ -58,9 +61,12 @@ const WaveDropDeleteButton: React.FC<WaveDropDeleteButtonProps> = ({
           />
         </svg>
         <span>
-          {withdraws
-            ? t(locale, "wavesMove.entry.withdrawAction")
-            : "Delete Drop"}
+          {t(
+            locale,
+            withdraws
+              ? "waves.drop.actions.withdrawEntry"
+              : "waves.drop.actions.deleteDrop"
+          )}
         </span>
       </Button>
 
