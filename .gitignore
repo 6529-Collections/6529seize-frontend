@@ -33,6 +33,13 @@ storageState.json
 /standalone/standalone-memes-mint/src/out/
 /standalone/standalone-memes-mint/src/public/
 /standalone/standalone-memes-mint/dist/
+# standalone/api-docs (own install root; build output and copied brand files)
+/standalone/api-docs/.next/
+/standalone/api-docs/.source/
+/standalone/api-docs/out/
+/standalone/api-docs/public/
+/standalone/api-docs/src/fonts/
+/standalone/api-docs/next-env.d.ts
 
 # misc
 .DS_Store

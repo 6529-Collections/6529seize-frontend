@@ -1,0 +1,188 @@
+---
+title: Authenticate a script
+description: Sign in with a wallet when a script needs to act for a profile.
+---
+
+## When you need it
+
+Reading identities and public waves needs no authentication. Sign in when a
+request acts for a profile or reads what only that profile may see: posting or
+editing drops, reacting and voting, your own feed, private waves and
+notifications. Some endpoints work either way and add details about you when
+you are signed in. Signing in proves you control a wallet of the profile and
+returns an access token for those requests.
+
+Scripts, bots and backend services sign in as **native** clients. You need:
+
+- the address of a wallet that belongs to the profile,
+- a way to sign a message with that wallet. These examples use
+  [Foundry's](https://getfoundry.sh/) `cast` with a keystore account, created
+  once with `cast wallet import my-6529-wallet --interactive`; any tool that
+  signs a personal message (EIP-191) works,
+- `curl` and [jq](https://jqlang.org/).
+
+## 1. Request a message to sign
+
+```bash title="Public 6529 API"
+ADDRESS=0xYourWalletAddress
+
+NONCE=$(curl -fsS "https://api.6529.io/api/auth/session-nonce?signer_address=$ADDRESS&client_type=native&chain_id=1")
+jq -r .signable_message <<<"$NONCE"
+```
+
+The response has two fields. `signable_message` is the text your wallet signs:
+it names the wallet, the audience `api.6529.io`, a nonce and an expiry five
+minutes after it was issued. `server_signature` is an opaque token you send
+back unchanged.
+
+Reference: [Request a message to sign](/reference/authentication/get-wallet-auth-session-nonce).
+
+## 2. Sign the exact message
+
+Sign `signable_message` exactly as returned, every line included, before it
+expires:
+
+```bash title="Public 6529 API"
+SIGNATURE=$(cast wallet sign --account my-6529-wallet "$(jq -r .signable_message <<<"$NONCE")")
+```
+
+`cast` asks for the keystore password. Never put a private key in a command
+line or a script.
+
+## 3. Exchange the signature for an access token
+
+```bash title="Public 6529 API"
+SESSION=$(jq -n \
+  --arg address "$ADDRESS" \
+  --arg signature "$SIGNATURE" \
+  --arg server_signature "$(jq -r .server_signature <<<"$NONCE")" \
+  '{client_type: "native", client_address: $address,
+    client_signature: $signature, server_signature: $server_signature}' \
+  | curl -fsS https://api.6529.io/api/auth/session-login \
+      -H 'content-type: application/json' --data-binary @-)
+
+ACCESS_TOKEN=$(jq -r .access_token <<<"$SESSION")
+```
+
+A successful login returns `access_token` and `access_token_expires_at`, plus a
+`native_refresh_token` and `refresh_token_expires_at` for getting a new access
+token later. Treat both tokens as secrets: keep them out of logs, files under
+version control and shared terminals.
+
+To act for another profile that has made yours its proxy, add `role` with that
+profile's ID to the login body. Leave it out to act as your own profile.
+
+Reference: [Log in with a signature](/reference/authentication/create-wallet-auth-session).
+
+## 4. Send the token as bearer auth
+
+```bash title="Public 6529 API"
+curl -fsS https://api.6529.io/api/feed \
+  -H "Authorization: Bearer $ACCESS_TOKEN"
+```
+
+The request now runs as your profile. The access token expires; to get a new
+one without signing again, or to end the session, see
+[Refresh and sign out](/refresh-and-sign-out).
+
+## Rules for every client
+
+- Sign `signable_message` exactly as returned. Do not trim, reformat, rebuild
+  or JSON-encode it first.
+- Never log private keys, access tokens, refresh tokens, signatures or raw
+  login responses. Keep refresh tokens in a secret store that suits where the
+  client runs.
+- Check the status code before you trust a response body. When the API
+  rejects a token, sign in again with a fresh signature.
+
+## Which sign-in to use
+
+The `/auth/session-*` endpoints on this page are the current sign-in. Use them,
+with `client_type=native`, for every new script, bot or service, even one that
+only you run.
+
+- The older `/auth/nonce`, `/auth/login` and `/auth/redeem-refresh-token`
+  endpoints remain for older clients. Do not start new integrations on them.
+- 6529.io's own pages sign in as `web` clients: the API keeps their session in
+  cookies and checks the page's origin. That flow is only for 6529.io itself;
+  external clients use the native flow on this page.
+
+## The same flow in JavaScript
+
+This Node.js script (version 18 or later) signs in with the same keystore that
+`cast` uses and reads your feed. Save it as `sign-in.mjs`:
+
+```js title="sign-in.mjs"
+import { readFile } from "node:fs/promises";
+import { homedir } from "node:os";
+import path from "node:path";
+import { Wallet } from "ethers";
+
+// The keystore that `cast wallet import my-6529-wallet` created.
+const KEYSTORE = path.join(
+  homedir(),
+  ".foundry",
+  "keystores",
+  "my-6529-wallet"
+);
+
+async function readJson(response, label) {
+  if (!response.ok) {
+    throw new Error(`${label} failed with HTTP ${response.status}`);
+  }
+  return response.json();
+}
+
+async function signIn(wallet) {
+  const challenge = await readJson(
+    await fetch(
+      `https://api.6529.io/api/auth/session-nonce?signer_address=${wallet.address}&client_type=native&chain_id=1`
+    ),
+    "Session nonce"
+  );
+
+  // Sign the message exactly as returned.
+  const signature = await wallet.signMessage(challenge.signable_message);
+
+  return readJson(
+    await fetch("https://api.6529.io/api/auth/session-login", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        client_type: "native",
+        client_address: wallet.address,
+        client_signature: signature,
+        server_signature: challenge.server_signature,
+      }),
+    }),
+    "Session login"
+  );
+}
+
+const wallet = await Wallet.fromEncryptedJson(
+  await readFile(KEYSTORE, "utf8"),
+  process.env.KEYSTORE_PASSWORD
+);
+const session = await signIn(wallet);
+
+const feed = await readJson(
+  await fetch("https://api.6529.io/api/feed", {
+    headers: { authorization: `Bearer ${session.access_token}` },
+  }),
+  "Feed"
+);
+console.log(`Signed in as ${session.address}. Feed items: ${feed.length}`);
+```
+
+Install [ethers](https://docs.ethers.org/v6/), enter the keystore password
+without echoing it, and run the script:
+
+```bash title="Terminal"
+npm install ethers
+read -rs KEYSTORE_PASSWORD && export KEYSTORE_PASSWORD
+node sign-in.mjs
+```
+
+The script keeps the session in memory only. A long-running client stores
+`native_refresh_token` in its secret store and renews the session as shown in
+[Refresh and sign out](/refresh-and-sign-out).

@@ -1,0 +1,94 @@
+---
+title: Read a wave and its drops
+description: Find a public wave, then read its latest drops.
+---
+
+Public waves can be read without signing in. This guide finds one wave and
+reads its newest drop.
+
+## 1. List public waves
+
+```bash title="Public 6529 API"
+curl -fsS "https://api.6529.io/api/v2/waves?view=SEARCH&direct_message=false&page_size=1"
+```
+
+- `view=SEARCH` is the regular wave search.
+- `direct_message=false` leaves out direct-message waves.
+- `page_size=1` returns a single wave.
+
+```json title="Response (excerpt)"
+{
+  "data": [
+    {
+      "id": "aa752c37-7020-4196-8046-dc31ca2176b7",
+      "name": "Network Museum Fund",
+      "is_private": false
+    }
+  ],
+  "page": 1,
+  "next": true
+}
+```
+
+`data` is the page of waves. Your result can differ: the search returns the
+waves that are relevant right now. `next` tells you whether another page
+exists.
+
+Reference: [List waves](/reference/waves-and-drops/get-waves-v2).
+
+## 2. Read the wave's drops
+
+Take `data[0].id` from the search and ask for that wave's drops:
+
+```bash title="Public 6529 API"
+WAVE_ID=$(curl -fsS "https://api.6529.io/api/v2/waves?view=SEARCH&direct_message=false&page_size=1" \
+  | jq -r '.data[0].id')
+
+curl -fsS "https://api.6529.io/api/v2/waves/$WAVE_ID/drops?limit=1"
+```
+
+`limit` caps the number of drops (50 by default, 200 at most). The response has
+the wave itself in `wave` and its newest drops in `drops`:
+
+```json title="Response (excerpt)"
+{
+  "wave": {
+    "id": "aa752c37-7020-4196-8046-dc31ca2176b7",
+    "name": "Network Museum Fund"
+  },
+  "drops": [
+    {
+      "id": "…",
+      "serial_no": 1731313,
+      "created_at": 1796259223970,
+      "drop_type": "CHAT",
+      "author": { "handle": "…", "level": 27 },
+      "content": "…",
+      "parts_count": 1
+    }
+  ]
+}
+```
+
+## 3. Understand the drops array
+
+Each item in `drops` is one post:
+
+- `id` identifies the drop. `serial_no` is its place in the timeline: newer
+  drops have higher numbers.
+- `created_at` is the time it was posted, in milliseconds since 1970 (UTC).
+- `author` is a short identity of the writer, with `handle` and `level`.
+- `drop_type` says what kind of drop it is, such as a `CHAT` message.
+- `content` is the text, and `parts_count` the number of parts, which can carry
+  media.
+
+To read further back, pass the smallest `serial_no` you have as
+`serial_no_limit`; by default the API then returns older drops.
+
+Reference: [Read a wave's drops](/reference/waves-and-drops/get-wave-drops-v2).
+
+## Next: write a drop
+
+Posting needs a signed-in profile; see
+[Authenticate a script](/authenticate-a-script). Then
+[Post a drop](/post-a-drop) walks through a text drop and one with an image.
