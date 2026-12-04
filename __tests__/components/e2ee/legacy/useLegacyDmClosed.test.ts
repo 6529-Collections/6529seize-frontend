@@ -31,8 +31,26 @@ describe("useLegacyDmClosed", () => {
     expect(renderHook(() => useLegacyDmClosed()).result.current).toBe(false);
   });
 
-  it("is never closed before the first client tick", () => {
+  it("counts as closed before the first client tick (fails closed)", () => {
     mockNow = 0;
+    expect(renderHook(() => useLegacyDmClosed()).result.current).toBe(true);
+  });
+
+  it("opens once the first tick shows a time before the deletion", () => {
+    mockNow = 0;
+    const { result, rerender } = renderHook(() => useLegacyDmClosed());
+    expect(result.current).toBe(true);
+    mockNow = DELETION_MS - 60_000;
+    rerender();
+    expect(result.current).toBe(false);
+  });
+
+  it("is never closed before the first tick when it does not apply", () => {
+    mockNow = 0;
+    expect(renderHook(() => useLegacyDmClosed(false)).result.current).toBe(
+      false
+    );
+    mockE2eeEnabled = false;
     expect(renderHook(() => useLegacyDmClosed()).result.current).toBe(false);
   });
 

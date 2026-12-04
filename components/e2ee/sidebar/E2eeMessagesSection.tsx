@@ -171,6 +171,31 @@ function ExpandedSection({
   );
 }
 
+function ProxyNotice({
+  variant,
+  phone,
+}: {
+  readonly variant: "web" | "app";
+  readonly phone: boolean;
+}) {
+  const locale = useBrowserLocale();
+  const headingId = useId();
+  const padding = variant === "app" && !phone ? "tw-px-2" : "tw-px-4";
+  return (
+    <section aria-labelledby={headingId} className={`tw-mb-3 ${padding}`}>
+      <h2
+        id={headingId}
+        className="tw-m-0 tw-text-sm tw-font-semibold tw-text-iron-200"
+      >
+        {t(locale, "e2ee.gate.proxy.title")}
+      </h2>
+      <p className="tw-mb-0 tw-mt-1 tw-text-sm tw-text-iron-400">
+        {t(locale, "e2ee.gate.proxy.body")}
+      </p>
+    </section>
+  );
+}
+
 interface E2eeMessagesSectionProps {
   readonly collapsed?: boolean | undefined;
   /** Spacing for the web side pane or the app's messages screen. */
@@ -181,7 +206,9 @@ interface E2eeMessagesSectionProps {
  * "Encrypted" section above the plaintext DM list (D109). Lists encrypted
  * chats once this browser has an enrolled device; before that it is a single
  * entry into `/messages/encrypted`. Renders nothing when the build has
- * encrypted messages off, without a profile, or for proxy sessions.
+ * encrypted messages off, without a profile, or for proxy sessions. Once
+ * unencrypted DMs are closed nothing else is listed, so a proxy gets a short
+ * notice instead of an empty screen.
  */
 export function E2eeMessagesSection({
   collapsed = false,
@@ -190,7 +217,11 @@ export function E2eeMessagesSection({
   const pathname = usePathname();
   const phone = usePhoneMessagesLayout();
   const { status, conversations, profileId } = useE2ee();
+  const legacyDmsClosed = useLegacyDmClosed();
 
+  if (status === "proxy" && legacyDmsClosed && !collapsed) {
+    return <ProxyNotice variant={variant} phone={phone} />;
+  }
   if (status === "disabled" || status === "proxy" || status === "unavailable") {
     return null;
   }

@@ -460,6 +460,32 @@ describe("MyStreamWaveChat", () => {
     );
   });
 
+  it("never opens a closed unencrypted DM's gallery or fetches its history", () => {
+    mockLegacyDmClosed = true;
+    searchParamsMock.get.mockImplementation((key: string) =>
+      key === "serialNo" ? "5" : null
+    );
+    searchParamsMock.toString.mockReturnValue("serialNo=5");
+    const dmWave = {
+      ...wave,
+      chat: { scope: { group: { is_direct_message: true } } },
+    } as any;
+
+    renderWithProvider(
+      <MyStreamWaveChat
+        wave={dmWave}
+        firstUnreadSerialNo={null}
+        viewMode="gallery"
+        onDropClick={mockOnDropClick}
+      />
+    );
+
+    expect(screen.queryByTestId("gallery")).toBeNull();
+    expect(screen.queryByTestId("drops")).toBeNull();
+    expect(screen.getByTestId("legacy-dm-gate")).toBeInTheDocument();
+    expect(mockFetchAroundSerialNo).not.toHaveBeenCalled();
+  });
+
   it("keeps an ordinary wave's drops when unencrypted DMs are closed", () => {
     mockLegacyDmClosed = true;
 

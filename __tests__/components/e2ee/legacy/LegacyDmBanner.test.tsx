@@ -140,6 +140,15 @@ describe("LegacyDmComposerGate", () => {
     expect(screen.queryByRole("button", { name: "Export history" })).toBeNull();
   });
 
+  it("shows the closed notice without a composer before the first client tick", () => {
+    mockNow = 0;
+    renderGate();
+    expect(screen.queryByLabelText("composer")).toBeNull();
+    expect(
+      screen.getByText(/This unencrypted chat is closed\./)
+    ).toBeInTheDocument();
+  });
+
   it("offers no actions to a proxy", () => {
     mockAuth = { activeProfileProxy: {} };
     renderGate();

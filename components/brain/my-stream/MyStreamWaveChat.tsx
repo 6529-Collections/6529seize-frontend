@@ -310,12 +310,22 @@ const MyStreamWaveChat: React.FC<MyStreamWaveChatProps> = ({
   }, [fetchAroundSerialNo, replyThreadTarget, wave.id]);
 
   useEffect(() => {
-    if (requestedScrollTarget === null || viewMode === "gallery") {
+    if (
+      requestedScrollTarget === null ||
+      viewMode === "gallery" ||
+      legacyDmClosed
+    ) {
       return;
     }
 
     fetchAroundSerialNo(wave.id, requestedScrollTarget);
-  }, [fetchAroundSerialNo, requestedScrollTarget, viewMode, wave.id]);
+  }, [
+    fetchAroundSerialNo,
+    legacyDmClosed,
+    requestedScrollTarget,
+    viewMode,
+    wave.id,
+  ]);
 
   useEffect(() => {
     if (
@@ -524,7 +534,8 @@ const MyStreamWaveChat: React.FC<MyStreamWaveChatProps> = ({
 
   const fileDrop = useChatFileDrop({ onFiles: handleExternalAttachmentFiles });
 
-  if (viewMode === "gallery") {
+  // A closed unencrypted DM never shows its media, in any view.
+  if (viewMode === "gallery" && !legacyDmClosed) {
     return (
       <div
         ref={galleryContainerRef}
