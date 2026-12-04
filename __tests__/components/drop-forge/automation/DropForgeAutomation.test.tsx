@@ -441,6 +441,58 @@ it("updates the animation panel's default and disabled state without remounting 
   expect(onOpen).toHaveBeenCalledTimes(1);
 });
 
+it("preserves the recovery hash and collapse choice when the claim details load", async () => {
+  jest.mocked(getForgeLaunch).mockResolvedValue({
+    ...launch(false),
+    manual_pending: true,
+  });
+  type ContentProps = ComponentProps<typeof DropForgeLaunchClaimContent>;
+  const props = {
+    claimId: 123,
+    activeMediaTab: "image",
+    hasPublishedMetadata: false,
+    automationStatus: (
+      <DropForgeAutomationStatus claimId={123} onConfirmedWork={jest.fn()} />
+    ),
+  } satisfies Partial<ContentProps>;
+  const { client, rerender } = renderUI(
+    <DropForgeLaunchClaimContent {...(props as ContentProps)} claim={null} />
+  );
+  const hashField = await screen.findByRole("textbox", {
+    name: "Manual transaction hash",
+  });
+  const hash = `0x${"a".repeat(64)}`;
+  fireEvent.change(hashField, { target: { value: hash } });
+  const toggle = screen.getByRole("button", {
+    name: "Automatic launch progress",
+  });
+  fireEvent.click(toggle);
+
+  rerender(
+    <QueryClientProvider client={client}>
+      <DropForgeLaunchClaimContent
+        {...(props as ContentProps)}
+        claim={{
+          drop_id: "claim-drop",
+          contract: "0xcreator",
+          claim_id: 123,
+          name: "Test claim",
+          description: "",
+          attributes: [],
+        }}
+      />
+    </QueryClientProvider>
+  );
+
+  expect(
+    screen.getByRole("button", { name: "Automatic launch progress" })
+  ).toBe(toggle);
+  expect(toggle).toHaveAttribute("aria-expanded", "false");
+  fireEvent.click(toggle);
+  expect(hashField).toBeVisible();
+  expect(hashField).toHaveValue(hash);
+});
+
 it("keeps manual initialization actionable under the closed blocked automation panel", async () => {
   const current = launch(false);
   Object.assign(current.actions[0]!, {

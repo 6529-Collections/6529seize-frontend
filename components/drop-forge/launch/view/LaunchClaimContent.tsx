@@ -169,8 +169,8 @@ export default function DropForgeLaunchClaimContent(
     runMetadataLocationOnlyUpdate,
   } = props;
 
-  if (!claim) {
-    return automationStatus ?? null;
+  if (!claim && !automationStatus) {
+    return null;
   }
 
   const phasePanelProps = getLaunchPhasePanelProps(props);
@@ -181,43 +181,47 @@ export default function DropForgeLaunchClaimContent(
 
   return (
     <div className="tw-flex tw-flex-col tw-gap-5 sm:tw-gap-6">
-      <DropForgeLaunchClaimTimelineRow
-        mintTimeline={mintTimeline}
-        headerStatus={headerStatus}
-      />
-
-      <DropForgeLaunchClaimMediaSection
-        claim={claim}
-        hasImage={hasImage}
-        hasAnimation={hasAnimation}
-        activeMediaTab={activeMediaTab}
-        setActiveMediaTab={setActiveMediaTab}
-        animationMimeType={animationMimeType}
-        activeMediaTypeLabel={activeMediaTypeLabel}
-      />
-
-      <DropForgeLaunchClaimDetailsSection
-        claim={claim}
-        safeClaimExternalUrl={safeClaimExternalUrl}
-      />
-      <DropForgeLaunchClaimTraitsSection claim={claim} />
-      <DropForgeLaunchClaimArweaveSection claim={claim} />
-      <DropForgeOnChainClaimSection
-        isInitialized={isInitialized}
-        onChainClaimSpinnerVisible={onChainClaimSpinnerVisible}
-        manifoldClaim={manifoldClaim}
-      />
+      {claim && (
+        <>
+          <DropForgeLaunchClaimTimelineRow
+            mintTimeline={mintTimeline}
+            headerStatus={headerStatus}
+          />
+          <DropForgeLaunchClaimMediaSection
+            claim={claim}
+            hasImage={hasImage}
+            hasAnimation={hasAnimation}
+            activeMediaTab={activeMediaTab}
+            setActiveMediaTab={setActiveMediaTab}
+            animationMimeType={animationMimeType}
+            activeMediaTypeLabel={activeMediaTypeLabel}
+          />
+          <DropForgeLaunchClaimDetailsSection
+            claim={claim}
+            safeClaimExternalUrl={safeClaimExternalUrl}
+          />
+          <DropForgeLaunchClaimTraitsSection claim={claim} />
+          <DropForgeLaunchClaimArweaveSection claim={claim} />
+          <DropForgeOnChainClaimSection
+            isInitialized={isInitialized}
+            onChainClaimSpinnerVisible={onChainClaimSpinnerVisible}
+            manifoldClaim={manifoldClaim}
+          />
+        </>
+      )}
       {automationStatus}
-      <DropForgeLaunchClaimActionsSection
-        hasPublishedMetadata={hasPublishedMetadata}
-        isMetadataOnlyUpdateMode={isMetadataOnlyUpdateMode}
-        claim={claim}
-        runMetadataLocationOnlyUpdate={runMetadataLocationOnlyUpdate}
-        phasePanelProps={phasePanelProps}
-        phaseSelectionProps={phaseSelectionProps}
-        claimId={claimId}
-        primaryStatus={primaryStatus}
-      />
+      {claim && (
+        <DropForgeLaunchClaimActionsSection
+          hasPublishedMetadata={hasPublishedMetadata}
+          isMetadataOnlyUpdateMode={isMetadataOnlyUpdateMode}
+          claim={claim}
+          runMetadataLocationOnlyUpdate={runMetadataLocationOnlyUpdate}
+          phasePanelProps={phasePanelProps}
+          phaseSelectionProps={phaseSelectionProps}
+          claimId={claimId}
+          primaryStatus={primaryStatus}
+        />
+      )}
     </div>
   );
 }

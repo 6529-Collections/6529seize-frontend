@@ -49,6 +49,29 @@ function shouldShowAccordionHeaderRight({
   return true;
 }
 
+function useAccordionOpen(
+  defaultOpen: boolean,
+  disabled: boolean,
+  open: boolean | undefined
+) {
+  const [disclosure, setDisclosure] = useState({
+    defaultOpen,
+    open: defaultOpen && !disabled,
+  });
+  const uncontrolledOpen =
+    disclosure.defaultOpen === defaultOpen ? disclosure.open : defaultOpen;
+  if (disclosure.defaultOpen !== defaultOpen || (disabled && disclosure.open)) {
+    setDisclosure({ defaultOpen, open: !disabled && uncontrolledOpen });
+  }
+
+  return {
+    isOpen: !disabled && (open ?? uncontrolledOpen),
+    setUncontrolledOpen(next: boolean) {
+      if (open === undefined) setDisclosure({ defaultOpen, open: next });
+    },
+  };
+}
+
 export default function DropForgeAccordionSection({
   title,
   subtitle,
@@ -82,16 +105,11 @@ export default function DropForgeAccordionSection({
   childrenClassName?: string;
   className?: string;
 }>) {
-  const [disclosure, setDisclosure] = useState({
+  const { isOpen, setUncontrolledOpen } = useAccordionOpen(
     defaultOpen,
-    open: defaultOpen && !disabled,
-  });
-  const uncontrolledOpen =
-    disclosure.defaultOpen === defaultOpen ? disclosure.open : defaultOpen;
-  if (disclosure.defaultOpen !== defaultOpen || (disabled && disclosure.open)) {
-    setDisclosure({ defaultOpen, open: !disabled && uncontrolledOpen });
-  }
-  const isOpen = !disabled && (open ?? uncontrolledOpen);
+    disabled,
+    open
+  );
   const showHeaderRight = shouldShowAccordionHeaderRight({
     headerRight,
     showHeaderRightWhenOpen,
@@ -102,7 +120,7 @@ export default function DropForgeAccordionSection({
   const toggleOpen = () => {
     if (disabled) return;
     const next = !isOpen;
-    if (open === undefined) setDisclosure({ defaultOpen, open: next });
+    setUncontrolledOpen(next);
     onOpenChange?.(next);
     if (next) onOpen?.();
   };
