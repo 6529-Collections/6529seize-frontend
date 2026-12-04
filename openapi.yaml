@@ -7656,7 +7656,7 @@ paths:
   /content-moderation/checks/access:
     get:
       tags:
-        - Content moderation
+        - Content Moderation
       summary: getModerationAccess
       operationId: getModerationAccess
       security:
@@ -7684,7 +7684,7 @@ paths:
   /content-moderation/checks:
     get:
       tags:
-        - Content moderation
+        - Content Moderation
       summary: getModerationChecks
       operationId: getModerationChecks
       security:
@@ -7801,7 +7801,7 @@ paths:
   /content-moderation/checks/cases:
     get:
       tags:
-        - Content moderation
+        - Content Moderation
       summary: getModerationReviewCases
       operationId: getModerationReviewCases
       description: >-
@@ -7843,7 +7843,7 @@ paths:
   /content-moderation/checks/counts:
     get:
       tags:
-        - Content moderation
+        - Content Moderation
       summary: getModerationCounts
       operationId: getModerationCounts
       security:
@@ -7871,7 +7871,7 @@ paths:
   /content-moderation/checks/{id}:
     get:
       tags:
-        - Content moderation
+        - Content Moderation
       summary: getModerationCheck
       operationId: getModerationCheck
       security:
@@ -7904,7 +7904,7 @@ paths:
   /content-moderation/checks/{id}/actions:
     post:
       tags:
-        - Content moderation
+        - Content Moderation
       summary: moderationCheckAction
       operationId: moderationCheckAction
       security:
@@ -7943,7 +7943,7 @@ paths:
   /content-moderation/checks/report/{report_id}:
     get:
       tags:
-        - Content moderation
+        - Content Moderation
       summary: getModerationReportCheck
       operationId: getModerationReportCheck
       security:
@@ -7976,7 +7976,7 @@ paths:
   /content-moderation/checks/profile/{profile_id}:
     get:
       tags:
-        - Content moderation
+        - Content Moderation
       summary: getModerationProfileCheck
       operationId: getModerationProfileCheck
       security:
@@ -8009,7 +8009,7 @@ paths:
   /content-moderation/blocked-profiles:
     get:
       tags:
-        - ContentModeration
+        - Content Moderation
       summary: List profiles blocked by the authenticated profile.
       operationId: getBlockedProfiles
       security:
@@ -8034,7 +8034,7 @@ paths:
           type: string
     put:
       tags:
-        - ContentModeration
+        - Content Moderation
       summary: Block a profile for the authenticated viewer.
       operationId: blockProfile
       security:
@@ -8048,7 +8048,7 @@ paths:
                 $ref: "#/components/schemas/ApiProfileBlockState"
     delete:
       tags:
-        - ContentModeration
+        - Content Moderation
       summary: Unblock a profile for the authenticated viewer.
       operationId: unblockProfile
       security:
@@ -8069,7 +8069,7 @@ paths:
           type: string
     put:
       tags:
-        - ContentModeration
+        - Content Moderation
       summary: Hide one drop for the authenticated viewer.
       operationId: hideDrop
       security:
@@ -8083,7 +8083,7 @@ paths:
                 $ref: "#/components/schemas/ApiDropHiddenState"
     delete:
       tags:
-        - ContentModeration
+        - Content Moderation
       summary: Unhide one drop for the authenticated viewer.
       operationId: unhideDrop
       security:
@@ -8098,7 +8098,7 @@ paths:
   /content-moderation/drops/{drop_id}/reports:
     post:
       tags:
-        - ContentModeration
+        - Content Moderation
       summary: Report a drop and optionally apply personal visibility actions.
       operationId: reportDrop
       security:
@@ -8125,7 +8125,7 @@ paths:
   /content-moderation/moderator-access:
     get:
       tags:
-        - ContentModeration
+        - Content Moderation
       summary: Get moderation access for the authenticated profile.
       operationId: getContentModeratorAccess
       security:
@@ -8140,7 +8140,7 @@ paths:
   /content-moderation/block-activity:
     get:
       tags:
-        - ContentModeration
+        - Content Moderation
       summary: List profile block and unblock activity for authorized moderators.
       operationId: getContentModerationBlockActivity
       security:
@@ -8190,7 +8190,7 @@ paths:
   /content-moderation/reports:
     get:
       tags:
-        - ContentModeration
+        - Content Moderation
       summary: Get the authorized content moderation queue.
       operationId: getContentModerationReports
       security:
@@ -8240,7 +8240,7 @@ paths:
   /content-moderation/reports/mine:
     get:
       tags:
-        - ContentModeration
+        - Content Moderation
       summary: List reports submitted by the authenticated profile.
       operationId: getMyContentModerationReports
       security:
@@ -8271,7 +8271,7 @@ paths:
   /content-moderation/drops/{drop_id}/reports/mine:
     delete:
       tags:
-        - ContentModeration
+        - Content Moderation
       summary: Withdraw the authenticated profile's open report for a drop.
       operationId: withdrawContentModerationReport
       security:
@@ -8295,7 +8295,7 @@ paths:
   /content-moderation/drops/{drop_id}/decision:
     post:
       tags:
-        - ContentModeration
+        - Content Moderation
       summary: Apply an authorized moderation decision to a drop.
       operationId: decideModeratedDrop
       deprecated: true
@@ -8325,7 +8325,7 @@ paths:
   /content-moderation/profiles/{profile_id}/status:
     get:
       tags:
-        - ContentModeration
+        - Content Moderation
       summary: Get the public moderation status of a profile.
       operationId: getPublicContentModerationProfileStatus
       security: []
@@ -8352,7 +8352,7 @@ paths:
           name: handleGetPublicContentModerationProfileStatus
     post:
       tags:
-        - ContentModeration
+        - Content Moderation
       summary: Suspend or reinstate a profile as an authorized moderator.
       operationId: setModeratedProfileStatus
       deprecated: true
@@ -8382,7 +8382,7 @@ paths:
   /content-moderation/profiles/suspended:
     get:
       tags:
-        - ContentModeration
+        - Content Moderation
       summary: List currently suspended profiles for authorized moderators.
       operationId: getSuspendedContentModerationProfiles
       security:
