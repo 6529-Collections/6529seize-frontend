@@ -1,0 +1,24 @@
+name: Writing
+
+# Checks the lines a pull request changes against 6529 Writer, the writing
+# guide that 6529 repositories share. Voices and frozen files live in
+# .6529-writer.json. Strict hits fail this job and flagged hits show as
+# warnings. The job is not a required check, so it does not block a merge.
+# To move to a later release, change the commit and the tag comment below and
+# the release named in .github/6529bot.yml and .6529-writer.json.
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: writing-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  writing:
+    uses: 6529-Collections/6529-writer/.github/workflows/writing.yml@cdf144d43dd35fa4be8c430338a9e923dc855efb # v0.10.0
+    with:
+      mode: changed
