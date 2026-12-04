@@ -29801,7 +29801,9 @@ components:
     ApiAvailableRatingCredit:
       type: object
       required:
-        - credit
+        - cic_credit
+        - rep_credit
+        - wave_rep_credit
       properties:
         cic_credit:
           type: number
@@ -30470,7 +30472,6 @@ components:
       type: object
       required:
         - amount
-        - category
       properties:
         amount:
           type: number
@@ -36014,7 +36015,6 @@ components:
       type: object
       required:
         - wave_id
-        - type
       allOf:
         - $ref: "#/components/schemas/ApiCreateWaveDropRequest"
       properties:
@@ -36157,7 +36157,6 @@ components:
       required:
         - content_type
         - file_name
-        - file_size
       properties:
         content_type:
           $ref: "#/components/schemas/ApiMediaUploadMimeType"
@@ -47030,7 +47029,6 @@ components:
         - image
         - image_compact
         - animation
-        - animation_compact
       properties:
         id:
           type: string
@@ -47038,9 +47036,19 @@ components:
         image:
           type: string
           description: The URL of the NFT image
+        image_compact:
+          type: string
+          nullable: true
+          description: The URL of a scaled-down version of the NFT image
         animation:
           type: string
           description: The URL of the NFT animation, if available
+        animation_compact:
+          type: string
+          nullable: true
+          description: >-
+            The URL of the compressed NFT animation, if available. Returned only
+            for The Memes, Gradients and Meme Lab.
     ApiNftOwner:
       type: object
       required:
@@ -49829,7 +49837,6 @@ components:
         - rating
         - cic
         - last_modified
-        - level
       properties:
         profile_id:
           type: string
@@ -49853,6 +49860,13 @@ components:
           format: int64
         last_modified:
           type: string
+        level:
+          type: number
+          format: int64
+          description: >-
+            Level of the rated or rating profile. Returned by the profile CIC
+            and REP ratings endpoints; not returned by the wave REP ratings
+            endpoint.
     ApiRatingWithProfileInfoAndLevelPage:
       type: object
       required:
@@ -55421,6 +55435,9 @@ components:
           nullable: true
         media_uploading:
           type: boolean
+        has_auto_launch_plan:
+          type: boolean
+          description: Whether this claim has a saved Drop Forge automatic launch plan. Included on the claims list.
         edition_size:
           type: integer
           format: int32

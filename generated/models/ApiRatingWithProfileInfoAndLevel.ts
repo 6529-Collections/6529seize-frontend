@@ -22,6 +22,10 @@ export class ApiRatingWithProfileInfoAndLevel {
     'rating': number;
     'cic': number;
     'last_modified': string;
+    /**
+    * Level of the rated or rating profile. Returned by the profile CIC and REP ratings endpoints; not returned by the wave REP ratings endpoint.
+    */
+    'level'?: number;
 
     static readonly discriminator: string | undefined = undefined;
 
@@ -75,6 +79,12 @@ export class ApiRatingWithProfileInfoAndLevel {
             "baseName": "last_modified",
             "type": "string",
             "format": ""
+        },
+        {
+            "name": "level",
+            "baseName": "level",
+            "type": "number",
+            "format": "int64"
         }    ];
 
     static getAttributeTypeMap() {
