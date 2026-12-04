@@ -4,7 +4,6 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { useAuth } from "@/components/auth/Auth";
 import { useSeizeConnectContext } from "@/components/auth/SeizeConnectContext";
-import { QueryKey } from "@/components/react-query-wrapper/query-keys";
 import { isE2eeEnabled } from "@/config/e2eeEnv";
 import type { ApiDeviceGrant } from "@/generated/models/ApiDeviceGrant";
 import {
@@ -14,21 +13,26 @@ import {
 import { useLocalDeviceKeys } from "@/hooks/device-signing/useLocalDeviceKeys";
 import { useMinuteClock } from "@/hooks/device-signing/useMinuteClock";
 import { type UseE2eeResult, useE2ee } from "@/hooks/e2ee/useE2ee";
-import type { ApiE2eeDevice, ApiE2eeMe } from "@/lib/e2ee/api-types";
+import type { ApiE2eeDevice } from "@/lib/e2ee/api-types";
 import type { E2eeDeviceInfo, E2eeEngine } from "@/lib/e2ee/types";
 import { useRemoveE2eeLocalData } from "@/components/e2ee/useRemoveE2eeLocalData";
 import {
   storedE2eeDeviceKeyQueryKey,
   useStoredE2eeDeviceKey,
 } from "./useStoredE2eeDeviceKey";
-import { commonApiFetch, commonApiPost } from "@/services/api/common-api";
+import { commonApiPost } from "@/services/api/common-api";
 import {
   classifyDevices,
+  hasSeparateGrant,
   type ClassifiedDevices,
   type DevicePlatform,
   type EncryptedDeviceInput,
   type SecurityDevice,
 } from "./classifyDevices";
+import {
+  fetchOwnE2eeDevices,
+  ownE2eeDevicesQueryKey,
+} from "./ownE2eeDevicesQuery";
 
 const fromEngine = (device: E2eeDeviceInfo): EncryptedDeviceInput => ({
   deviceKey: device.deviceKey,
@@ -120,18 +124,9 @@ function useApiDevices(
   enabled: boolean
 ) {
   return useQuery({
-    queryKey: [QueryKey.E2EE_PROFILE_DEVICES, profileId, listAddress],
+    queryKey: ownE2eeDevicesQueryKey(profileId, listAddress),
     enabled,
-    queryFn: async ({ signal }) => {
-      const data = await commonApiFetch<ApiE2eeMe>({
-        endpoint: "e2ee/me",
-        signal,
-      });
-      if (data.profile_id !== profileId) {
-        throw new Error("Device profile changed");
-      }
-      return data.devices;
-    },
+    queryFn: ({ signal }) => fetchOwnE2eeDevices(profileId, signal),
   });
 }
 
@@ -208,12 +203,25 @@ async function revokeSecurityDevice(
 ): Promise<void> {
   const encrypted = device.encryptedDevice;
   const dmsActive = device.encryptedDms?.status === "active";
+  const postsActive = device.signedPosts?.status === "active";
+  // Signed posts granted apart from encrypted DMs: revoking the encrypted
+  // device doesn't end that grant, nor the grant the encrypted device.
+  const separate = hasSeparateGrant(device);
   if (encrypted && dmsActive && ctx.engine && ctx.engineCanAct) {
+    // The grant first: if it fails, nothing is revoked or deleted yet.
+    if (
+      separate &&
+      postsActive &&
+      device.grant &&
+      !(await ctx.revokeGrant(device.grant))
+    ) {
+      throw new Error("Device grant revoke failed");
+    }
     await ctx.engine.revokeDevice(encrypted.deviceKey);
     ctx.afterRevoke(null);
     return;
   }
-  if (!device.grant || device.signedPosts?.status !== "active") {
+  if (!device.grant || !postsActive || (separate && dmsActive)) {
     throw new DeviceActionUnavailableError();
   }
   if (!(await ctx.revokeGrant(device.grant))) {
@@ -436,10 +444,13 @@ export function useSecurityDevices(): SecurityDevicesState {
   // combined one, so nothing is revocable until it is known.
   const encryptedKnown =
     !encryptionEnabled || engineListed || apiDevicesQuery.isSuccess;
+  // Signed posts granted apart from encrypted DMs can't end those DMs: such
+  // a device needs the engine while its encrypted DMs are on.
   const canRevoke = (device: SecurityDevice) =>
     encryptedKnown &&
     ((device.encryptedDms?.status === "active" && engineCanAct) ||
-      device.signedPosts?.status === "active");
+      (device.signedPosts?.status === "active" &&
+        !(hasSeparateGrant(device) && device.encryptedDms?.status === "active")));
   const revokeBlocker = (device: SecurityDevice): RevokeBlocker | null =>
     encryptedKnown &&
     !canRevoke(device) &&
