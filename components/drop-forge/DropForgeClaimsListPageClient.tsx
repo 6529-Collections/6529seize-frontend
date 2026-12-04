@@ -25,7 +25,10 @@ import {
 } from "@/components/drop-forge/drop-forge-media-type.helpers";
 import DropForgeMediaTypePill from "@/components/drop-forge/DropForgeMediaTypePill";
 import { DropForgePermissionFallback } from "@/components/drop-forge/DropForgePermissionFallback";
-import { DropForgeSavedPlanPill } from "@/components/drop-forge/DropForgeAutoLaunchPill";
+import {
+  DropForgeAutoLaunchPill,
+  DropForgeSavedPlanPill,
+} from "@/components/drop-forge/DropForgeAutoLaunchPill";
 import { useDropForgeMintingConfig } from "@/components/drop-forge/drop-forge-config";
 import DropForgeStatusPill from "@/components/drop-forge/DropForgeStatusPill";
 import DropForgeTestnetIndicator from "@/components/drop-forge/DropForgeTestnetIndicator";
@@ -39,16 +42,16 @@ import {
 } from "@/services/api/memes-minting-claims-api";
 
 const CARD_CLASS =
-  "tw-flex tw-flex-col tw-min-h-[7rem] tw-overflow-hidden tw-rounded-xl tw-ring-1 tw-ring-inset tw-bg-iron-950 tw-ring-iron-800 hover:tw-ring-iron-600 tw-p-4 sm:tw-p-5 tw-no-underline tw-transition-all tw-duration-300";
+  "tw-grid tw-min-h-[7rem] tw-grid-cols-[minmax(0,1fr)_auto] tw-items-start tw-gap-2 tw-overflow-hidden tw-rounded-xl tw-bg-iron-950 tw-p-4 tw-no-underline tw-ring-1 tw-ring-inset tw-ring-iron-800 tw-transition-all tw-duration-300 hover:tw-ring-iron-600 sm:tw-gap-4 sm:tw-p-5";
 const CARD_STATUS_CONTAINER_CLASS =
-  "tw-absolute tw-right-4 tw-top-4 tw-z-10 tw-flex tw-flex-col tw-items-end tw-gap-2";
+  "tw-col-start-2 tw-row-start-1 tw-flex tw-max-w-[7.5rem] tw-flex-col tw-items-end tw-gap-2 sm:tw-max-w-none";
 
 function ClaimCardThumbnail({ claim }: Readonly<{ claim: MintingClaim }>) {
   const animationInfo = claim.animation_url
     ? getDropForgeAnimationInfo(claim)
     : null;
   const containerClass =
-    "tw-relative tw-w-16 sm:tw-w-24 tw-flex-shrink-0 tw-self-stretch tw-overflow-hidden tw-rounded-lg tw-bg-iron-900 tw-ring-1 tw-ring-iron-800";
+    "tw-relative tw-w-12 min-[420px]:tw-w-16 sm:tw-w-24 tw-flex-shrink-0 tw-self-stretch tw-overflow-hidden tw-rounded-lg tw-bg-iron-900 tw-ring-1 tw-ring-iron-800";
 
   if (claim.image_url) {
     return (
@@ -96,7 +99,7 @@ function ClaimCardThumbnail({ claim }: Readonly<{ claim: MintingClaim }>) {
   }
 
   return (
-    <div className="tw-flex tw-w-16 tw-flex-shrink-0 tw-items-center tw-justify-center tw-self-stretch tw-rounded-lg tw-bg-iron-900 tw-text-iron-500 tw-ring-1 tw-ring-iron-800 sm:tw-w-24">
+    <div className="tw-flex tw-w-12 tw-flex-shrink-0 tw-items-center tw-justify-center tw-self-stretch tw-rounded-lg tw-bg-iron-900 tw-text-iron-500 tw-ring-1 tw-ring-iron-800 min-[420px]:tw-w-16 sm:tw-w-24">
       —
     </div>
   );
@@ -279,9 +282,9 @@ function ClaimCardContent({
     ? `#${claim.claim_id} | SZN ${getClaimSeason(claim) || "—"} | EDITION SIZE ${claim.edition_size ?? "—"}`
     : `#${claim.claim_id}`;
   return (
-    <div className="tw-flex tw-min-h-full tw-flex-1 tw-items-stretch tw-gap-3 sm:tw-gap-5">
+    <div className="tw-col-start-1 tw-row-start-1 tw-flex tw-min-w-0 tw-items-stretch tw-gap-2 tw-self-stretch sm:tw-gap-5">
       <ClaimCardThumbnail claim={claim} />
-      <div className="tw-flex tw-min-w-0 tw-flex-1 tw-flex-col tw-justify-center tw-gap-2 tw-self-stretch tw-pr-32 sm:tw-gap-3 lg:tw-pr-40">
+      <div className="tw-flex tw-min-w-0 tw-flex-1 tw-flex-col tw-justify-center tw-gap-2 tw-self-stretch sm:tw-gap-3">
         <div className="tw-min-w-0 tw-truncate tw-font-mono tw-text-[11px] tw-tracking-wide tw-text-iron-400 sm:tw-text-xs">
           {metadataLabel}
         </div>
@@ -308,7 +311,7 @@ function CraftClaimCard({ claim }: Readonly<{ claim: MintingClaim }>) {
   return (
     <Link
       href={`${getCardDetailsBasePath("craft")}/${claim.claim_id}`}
-      className={`${CARD_CLASS} tw-relative`}
+      className={CARD_CLASS}
     >
       <div className={CARD_STATUS_CONTAINER_CLASS}>
         <DropForgeStatusPill
@@ -317,6 +320,7 @@ function CraftClaimCard({ claim }: Readonly<{ claim: MintingClaim }>) {
           showLoader={primaryStatus.key === "publishing"}
           tooltipText={primaryStatus.reason ?? ""}
         />
+        {claim.has_auto_launch_plan && <DropForgeAutoLaunchPill />}
       </div>
       <ClaimCardContent claim={claim} />
     </Link>
@@ -415,7 +419,7 @@ function LaunchClaimCard({ claim }: Readonly<{ claim: MintingClaim }>) {
   return (
     <Link
       href={`${getCardDetailsBasePath("launch")}/${claim.claim_id}`}
-      className={`${CARD_CLASS} tw-relative`}
+      className={CARD_CLASS}
     >
       <div className={CARD_STATUS_CONTAINER_CLASS}>
         <DropForgeStatusPill
@@ -428,11 +432,12 @@ function LaunchClaimCard({ claim }: Readonly<{ claim: MintingClaim }>) {
           showCheck={launchListStatus.tone === "finalized"}
           tooltipText={launchListStatus.reason ?? ""}
         />
+        <DropForgeSavedPlanPill
+          claimId={claim.claim_id}
+          hasSavedPlan={claim.has_auto_launch_plan}
+        />
       </div>
       <ClaimCardContent claim={claim} showLaunchFields />
-      <div className="tw-mt-2 empty:tw-hidden">
-        <DropForgeSavedPlanPill claimId={claim.claim_id} />
-      </div>
     </Link>
   );
 }
