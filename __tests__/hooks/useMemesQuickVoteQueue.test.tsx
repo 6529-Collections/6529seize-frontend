@@ -1,4 +1,6 @@
 import { AuthContext } from "@/components/auth/Auth";
+import { useChainWavesWriters } from "@/components/chain-waves/useChainWavesWriters";
+import { scheduleIndexRefresh } from "@/lib/chain-waves/optimistic";
 import { useSeizeSettings } from "@/contexts/SeizeSettingsContext";
 import type { ApiDrop } from "@/generated/models/ApiDrop";
 import { ApiDropType } from "@/generated/models/ApiDropType";
@@ -19,6 +21,19 @@ jest.mock("@/services/api/common-api", () => ({
   commonApiFetch: jest.fn(),
   commonApiPost: jest.fn(),
 }));
+
+// Null, as before the switch-on, unless a test says otherwise.
+jest.mock("@/components/chain-waves/useChainWavesWriters", () => ({
+  useChainWavesWriters: jest.fn(() => null),
+}));
+
+jest.mock("@/lib/chain-waves/optimistic", () => ({
+  ...jest.requireActual("@/lib/chain-waves/optimistic"),
+  scheduleIndexRefresh: jest.fn(),
+}));
+
+const useChainWavesWritersMock = jest.mocked(useChainWavesWriters);
+const scheduleIndexRefreshMock = jest.mocked(scheduleIndexRefresh);
 
 const useSeizeSettingsMock = useSeizeSettings as jest.MockedFunction<
   typeof useSeizeSettings
@@ -656,5 +671,67 @@ describe("useMemesQuickVoteQueue", () => {
     await waitFor(() => expect(result.current.footer.unratedCount).toBe(1));
     expect(result.current.footer.isAvailable).toBe(true);
     expect(commonApiFetchMock).toHaveBeenCalledTimes(before + 1);
+  });
+
+  describe("while the 6529 Network takes moved waves' votes", () => {
+    const networkVote = jest.fn().mockResolvedValue(undefined);
+
+    beforeEach(() => {
+      // What the writers give outside any wave after the switch-on, in a
+      // build with the chain flows on.
+      useChainWavesWritersMock.mockReturnValue({
+        vote: networkVote,
+        pollBallot: jest.fn(),
+        waveRating: jest.fn(),
+      });
+    });
+
+    afterEach(() => {
+      useChainWavesWritersMock.mockReturnValue(null);
+    });
+
+    const voteOnFirstDrop = async (wave: object) => {
+      const first = {
+        ...createDrop({ id: "first", serialNo: 2 }),
+        wave: { ...DEFAULT_WAVE, ...wave },
+      };
+      const next = createDrop({ id: "next", serialNo: 1 });
+      currentUndiscoveredDrops = [first, next];
+      leftThisRoundCount = totalCount = 2;
+      const { result } = renderHook(
+        () => useMemesQuickVoteQueue({ sessionId: 1 }),
+        { wrapper: createWrapper() }
+      );
+      await waitFor(() => expect(result.current.activeDrop?.id).toBe("first"));
+      await act(async () => {
+        await result.current.submitVote(result.current.activeDrop!, 100);
+      });
+    };
+
+    it("sends a Main Stage vote to 6529.io and refreshes without waiting for a block", async () => {
+      await voteOnFirstDrop({ stays_on_site: true });
+      await waitFor(() =>
+        expect(commonApiPostMock).toHaveBeenCalledWith({
+          endpoint: "drops/first/ratings",
+          body: { rating: 100, category: "Rep" },
+        })
+      );
+      expect(networkVote).not.toHaveBeenCalled();
+      expect(scheduleIndexRefreshMock).not.toHaveBeenCalled();
+    });
+
+    it("sends a moved wave's vote to the 6529 Network and refreshes after its block", async () => {
+      await voteOnFirstDrop({ stays_on_site: false });
+      await waitFor(() =>
+        expect(networkVote).toHaveBeenCalledWith({
+          dropId: "first",
+          amount: 100,
+        })
+      );
+      expect(commonApiPostMock).not.toHaveBeenCalled();
+      await waitFor(() =>
+        expect(scheduleIndexRefreshMock).toHaveBeenCalledTimes(1)
+      );
+    });
   });
 });
