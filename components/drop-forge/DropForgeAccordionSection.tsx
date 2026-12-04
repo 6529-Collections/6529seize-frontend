@@ -1,7 +1,7 @@
 "use client";
 
 import { ChevronDownIcon, ChevronRightIcon } from "@heroicons/react/20/solid";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import type { ReactNode } from "react";
 import {
   dropForgePanelClassName,
@@ -82,7 +82,15 @@ export default function DropForgeAccordionSection({
   childrenClassName?: string;
   className?: string;
 }>) {
-  const [uncontrolledOpen, setUncontrolledOpen] = useState(defaultOpen);
+  const [disclosure, setDisclosure] = useState({
+    defaultOpen,
+    open: defaultOpen && !disabled,
+  });
+  const uncontrolledOpen =
+    disclosure.defaultOpen === defaultOpen ? disclosure.open : defaultOpen;
+  if (disclosure.defaultOpen !== defaultOpen || (disabled && disclosure.open)) {
+    setDisclosure({ defaultOpen, open: !disabled && uncontrolledOpen });
+  }
   const isOpen = !disabled && (open ?? uncontrolledOpen);
   const showHeaderRight = shouldShowAccordionHeaderRight({
     headerRight,
@@ -94,20 +102,10 @@ export default function DropForgeAccordionSection({
   const toggleOpen = () => {
     if (disabled) return;
     const next = !isOpen;
-    if (open === undefined) setUncontrolledOpen(next);
+    if (open === undefined) setDisclosure({ defaultOpen, open: next });
     onOpenChange?.(next);
     if (next) onOpen?.();
   };
-
-  useEffect(() => {
-    setUncontrolledOpen(defaultOpen);
-  }, [defaultOpen]);
-
-  useEffect(() => {
-    if (disabled) {
-      setUncontrolledOpen(false);
-    }
-  }, [disabled]);
 
   return (
     <div className={`${dropForgePanelClassName} ${className}`}>

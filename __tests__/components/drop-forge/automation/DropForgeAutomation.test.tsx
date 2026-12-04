@@ -12,6 +12,7 @@ import {
 } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ComponentProps } from "react";
+import DropForgeAccordionSection from "@/components/drop-forge/DropForgeAccordionSection";
 import DropForgeAutomationStatus from "@/components/drop-forge/launch/DropForgeAutomationStatus";
 import DropForgeLaunchClaimContent from "@/components/drop-forge/launch/view/LaunchClaimContent";
 import { getLaunchInlineStatuses } from "@/components/drop-forge/launch/DropForgeInlineStatus";
@@ -407,6 +408,39 @@ it("opens recovery on arrival and respects a manual collapse across status updat
   fireEvent.click(toggle);
   expect(screen.getByLabelText("Manual transaction hash")).toBeVisible();
 });
+
+it("updates the animation panel's default and disabled state without remounting its content", () => {
+  const onOpen = jest.fn();
+  const section = (defaultOpen: boolean, disabled = false) => (
+    <DropForgeAccordionSection
+      title="Animation"
+      defaultOpen={defaultOpen}
+      disabled={disabled}
+      onOpen={onOpen}
+    >
+      <input aria-label="Animation URL" />
+    </DropForgeAccordionSection>
+  );
+  const { rerender } = render(section(false));
+  const toggle = screen.getByRole("button", { name: "Animation" });
+  expect(toggle).toHaveAttribute("aria-expanded", "false");
+
+  rerender(section(true));
+  expect(toggle).toHaveAttribute("aria-expanded", "true");
+  const field = screen.getByRole("textbox", { name: "Animation URL" });
+  expect(onOpen).not.toHaveBeenCalled();
+
+  rerender(section(true, true));
+  expect(toggle).toBeDisabled();
+  expect(toggle).toHaveAttribute("aria-expanded", "false");
+  rerender(section(true));
+  expect(toggle).toHaveAttribute("aria-expanded", "false");
+
+  fireEvent.click(toggle);
+  expect(screen.getByRole("textbox", { name: "Animation URL" })).toBe(field);
+  expect(onOpen).toHaveBeenCalledTimes(1);
+});
+
 it("keeps manual initialization actionable under the closed blocked automation panel", async () => {
   const current = launch(false);
   Object.assign(current.actions[0]!, {
