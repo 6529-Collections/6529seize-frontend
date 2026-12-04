@@ -5994,7 +5994,7 @@ paths:
               $ref: "#/components/schemas/ApiCreateCompetitionRequest"
     get:
       tags:
-        - CompetitionsV3
+        - Competitions
       summary: List zero, one, or many competitions owned by a visible wave
       operationId: listWaveCompetitionsV3
       security:
@@ -6164,7 +6164,7 @@ paths:
               $ref: "#/components/schemas/ApiUpdateCompetitionRequest"
     get:
       tags:
-        - CompetitionsV3
+        - Competitions
       summary: Read one competition after checking both parent identifiers
       operationId: getWaveCompetitionV3
       security:
@@ -6348,7 +6348,7 @@ paths:
               $ref: "#/components/schemas/ApiCreateCompetitionEntryRequest"
     get:
       tags:
-        - CompetitionsV3
+        - Competitions
       summary: List competition entries with stable competition context
       operationId: listCompetitionEntriesV3
       security:
@@ -6447,7 +6447,7 @@ paths:
   /v3/waves/{wave_id}:
     patch:
       tags:
-        - CompetitionsV3
+        - Competitions
       summary: Update shared wave settings without changing any competition
       operationId: updateWaveHubV3
       security:
@@ -6489,7 +6489,7 @@ paths:
           description: Wave is absent or unavailable
     get:
       tags:
-        - CompetitionsV3
+        - Competitions
       summary: Read a wave as a competition hub without selecting a competition
       operationId: getWaveHubV3
       security:
@@ -6532,7 +6532,7 @@ paths:
   /v3/waves/{wave_id}/competitions/{competition_id}/versions:
     get:
       tags:
-        - CompetitionsV3
+        - Competitions
       summary: List immutable competition configuration versions newest first
       operationId: listCompetitionVersionsV3
       security:
@@ -6597,7 +6597,7 @@ paths:
   /v3/waves/{wave_id}/drops/{drop_id}/competition-context:
     get:
       tags:
-        - CompetitionsV3
+        - Competitions
       summary: Resolve the native competition and entry for a visible drop
       operationId: getDropCompetitionContextV3
       security:
@@ -6649,7 +6649,7 @@ paths:
   /v3/waves/{wave_id}/competitions/{competition_id}/entry-contexts:
     get:
       tags:
-        - CompetitionsV3
+        - Competitions
       summary: Read up to 50 visible entry contexts and their awards in one batch
       operationId: getCompetitionEntryContextsV3
       security:
@@ -6718,7 +6718,7 @@ paths:
   /v3/waves/{wave_id}/competitions/{competition_id}/entries/{entry_id}:
     get:
       tags:
-        - CompetitionsV3
+        - Competitions
       summary: Read one entry after checking every parent identifier
       operationId: getCompetitionEntryV3
       security:
@@ -6773,7 +6773,7 @@ paths:
   /v3/waves/{wave_id}/competitions/{competition_id}/entries/{entry_id}/votes:
     get:
       tags:
-        - CompetitionsV3
+        - Competitions
       summary: List the normalized vote history for one competition entry
       operationId: listCompetitionEntryVotesV3
       security:
@@ -6851,7 +6851,7 @@ paths:
   /v3/waves/{wave_id}/competitions/{competition_id}/leaderboard:
     get:
       tags:
-        - CompetitionsV3
+        - Competitions
       summary: List the authoritative competition leaderboard
       operationId: listCompetitionLeaderboardV3
       security:
@@ -6975,7 +6975,7 @@ paths:
   /v3/waves/{wave_id}/competitions/{competition_id}/voters:
     get:
       tags:
-        - CompetitionsV3
+        - Competitions
       summary: List voter totals and credit spend for a competition or entry
       operationId: listCompetitionVotersV3
       security:
@@ -7061,7 +7061,7 @@ paths:
   /v3/waves/{wave_id}/competitions/{competition_id}/decisions:
     get:
       tags:
-        - CompetitionsV3
+        - Competitions
       summary: List competition decisions and ordered winners
       operationId: listCompetitionDecisionsV3
       security:
@@ -7133,7 +7133,7 @@ paths:
   /v3/waves/{wave_id}/competitions/{competition_id}/winners:
     get:
       tags:
-        - CompetitionsV3
+        - Competitions
       summary: List winner entries by win time, newest first by default
       operationId: listCompetitionWinnersV3
       security:
@@ -7213,7 +7213,7 @@ paths:
   /v3/waves/{wave_id}/competitions/{competition_id}/outcomes:
     get:
       tags:
-        - CompetitionsV3
+        - Competitions
       summary: List competition outcomes with stable IDs and legacy positions
       operationId: listCompetitionOutcomesV3
       security:
@@ -7285,7 +7285,7 @@ paths:
   /v3/waves/{wave_id}/competitions/{competition_id}/outcomes/{outcome_id}/distribution:
     get:
       tags:
-        - CompetitionsV3
+        - Competitions
       summary: List ordered distribution items for one competition outcome
       operationId: listCompetitionOutcomeDistributionV3
       security:
@@ -7363,7 +7363,7 @@ paths:
   /v3/waves/{wave_id}/competitions/{competition_id}/activity:
     get:
       tags:
-        - CompetitionsV3
+        - Competitions
       summary: List vote activity for the selected competition
       operationId: listCompetitionVoteActivityV3
       security:
@@ -7430,7 +7430,7 @@ paths:
   /v3/waves/{wave_id}/competitions/{competition_id}/pauses:
     get:
       tags:
-        - CompetitionsV3
+        - Competitions
       summary: List immutable pause history for a competition
       operationId: listCompetitionPausesV3
       security:
