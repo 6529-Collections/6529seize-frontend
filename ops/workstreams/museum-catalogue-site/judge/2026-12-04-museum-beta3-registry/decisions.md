@@ -98,5 +98,7 @@ small evidence files:
 - `evidence/states-and-interactions.json`;
 - `evidence/text-diff.json`: per template, up to three example pages.
 
-Screenshots, overview strips, page text, contact sheets and the production captures stay in the
-run's local copy.
+The run's local copy keeps the contact sheets, as JPEG, in `evidence/contact-sheets/`: the
+candidate's and production's, and the live-card sheets. The full-page captures, tiles, overview
+strips and page text were deleted after round 01 to save disk space, so `evidence_index` in
+run.json names files that are gone; a new round captures them again.
