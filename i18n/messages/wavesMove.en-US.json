@@ -21,6 +21,7 @@
   "wavesMove.curationsStay": "Curations stay on 6529.io for now.",
   "wavesMove.moderatorHideRelays": "Hiding a post here doesn't remove it from the 6529 Network's relays yet.",
   "wavesMove.pollPostLocked": "A post with a poll can't be edited or deleted on this site in a wave that moves to the 6529 Network.",
+  "wavesMove.entryEditLocked": "An entry can't be edited on this site in a wave that moves to the 6529 Network.",
   "wavesMove.onChainRefused": "This wave moved to the 6529 Network, so this change can't be made on this site.",
   "wavesMove.writeCheck.checking": "This site is still checking whether this wave moved to the 6529 Network, so nothing was sent. Try again in a moment.",
   "wavesMove.writeCheck.unavailable": "This site couldn't check whether this wave moved to the 6529 Network, so nothing was sent. Reload the page and try again."

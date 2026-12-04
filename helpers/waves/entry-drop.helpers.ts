@@ -1,3 +1,4 @@
+import { ApiCompetitionEntryStatus } from "@/generated/models/ApiCompetitionEntryStatus";
 import type { ApiDropCompetitionEntryReference } from "@/generated/models/ApiDropCompetitionEntryReference";
 import { ApiDropType } from "@/generated/models/ApiDropType";
 
@@ -27,5 +28,34 @@ export function isEntryDrop(drop: EntryMarkedDrop): boolean {
     reference.competition_id.length > 0 &&
     typeof reference.entry_id === "string" &&
     reference.entry_id.length > 0
+  );
+}
+
+/** A drop with the decision lookup the page may have loaded for it. */
+interface EntryContextDrop {
+  readonly id: string;
+  readonly competition_context?:
+    | {
+        readonly data: {
+          readonly entry: {
+            readonly drop_id: string;
+            readonly status: ApiCompetitionEntryStatus;
+          } | null;
+        };
+      }
+    | undefined;
+}
+
+/**
+ * Whether the decision the page loaded for this drop says its entry left
+ * the running (withdrawn or disqualified). Such an entry keeps its chat type,
+ * and the network takes no withdrawal of it.
+ */
+export function isEntryKnownOutOfRunning(drop: EntryContextDrop): boolean {
+  const entry = drop.competition_context?.data.entry;
+  return (
+    entry?.drop_id === drop.id &&
+    (entry.status === ApiCompetitionEntryStatus.Withdrawn ||
+      entry.status === ApiCompetitionEntryStatus.Disqualified)
   );
 }

@@ -74,8 +74,13 @@ export default function DropsListItemDeleteDropModal({
   // The dialog speaks of a withdrawal only once that is where it goes.
   const withdrawCopy = chainWithdrawal !== null && writeCheck === "known";
 
+  // A chat-typed entry is a "Drop" only where its delete is a withdrawal;
+  // elsewhere the wording stays as it was.
   const contentType =
-    isEntry && drop.drop_type !== ApiDropType.Winner ? "Drop" : "Post";
+    drop.drop_type === ApiDropType.Participatory ||
+    (chainWithdrawal !== null && drop.drop_type === ApiDropType.Chat)
+      ? "Drop"
+      : "Post";
 
   const [mutating, setMutating] = useState(false);
   const deleteDropMutation = useMutation({

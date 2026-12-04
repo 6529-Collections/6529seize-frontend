@@ -251,6 +251,32 @@ describe("DropsListItemDeleteDropModal", () => {
     expect(screen.getByRole("button", { name: "Delete" })).toBeEnabled();
   });
 
+  it("keeps the post wording for a chat-typed entry where its delete stays on 6529.io", () => {
+    render(
+      <DropsListItemDeleteDropModal
+        drop={{
+          id: "d1",
+          drop_type: ApiDropType.Chat,
+          competition_entry: { competition_id: "c1", entry_id: "e1" },
+          wave: { id: "w" },
+        }}
+        closeModal={jest.fn()}
+      />,
+      {
+        wrapper: ({ children }) => (
+          <AuthContext.Provider value={auth}>
+            <ReactQueryWrapperContext.Provider value={rq}>
+              {children}
+            </ReactQueryWrapperContext.Provider>
+          </AuthContext.Provider>
+        ),
+      }
+    );
+    expect(
+      screen.getByRole("dialog", { name: "Delete Post" })
+    ).toHaveAccessibleDescription("Are you sure you want to delete this post?");
+  });
+
   it("says 6529.io's refusal because the wave moved once, with no try again", async () => {
     const error = new Error(
       "This wave moved to the 6529 Network, so this change is made there now, not through this route."

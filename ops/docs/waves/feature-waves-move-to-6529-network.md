@@ -53,9 +53,11 @@ staying default.
 A drop the v2 API types as a chat post but references as a decision entry
 (`competition_entry`) is an entry before its decision is read, and stays one
 if that read fails. In its wave and on its own page, its delete is a
-withdrawal or is refused as above, never 6529.io's delete, and it can't be
-edited once its wave moves. The other surfaces above keep the staying
-default for it too.
+withdrawal or is refused as above, never 6529.io's delete. Once its wave
+moves it can't be edited there on any route: the edit menu doesn't offer
+it, the composer's up-arrow edit skips it, and a curation's Edit post link
+says: An entry can't be edited on this site in a wave that moves to the
+6529 Network. The other surfaces above keep the staying default for it too.
 
 The browser's request guard follows the same rule: it refuses a write only
 for a wave a page has read as moving, and a new wave.
@@ -182,7 +184,12 @@ once 6529.io's index lists them:
 - An author's delete of their own entry withdraws it (`SUBMISSION_WITHDRAW`),
   from the drop menu, the mobile menu and the entry's own page alike. On the
   entry's page the button says `Withdraw Entry` once the page knows the wave
-  moved.
+  moved. The network takes a withdrawal only of an active entry, from its
+  author, while no result is pending. The withdrawal isn't offered for a
+  winner or for an entry the page's decision lookup says was withdrawn or
+  disqualified. Where the page doesn't know the entry's state yet, the
+  network's own record is read before any wallet prompt, and a withdrawal
+  it wouldn't take is refused there with a plain line; nothing is signed.
 - A wallet with no identity on the 6529 Network gets a message saying so, and
   nothing is sent. Once the identity page takes changes, the message links to
   it.

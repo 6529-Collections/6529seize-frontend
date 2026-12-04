@@ -7,7 +7,10 @@ import { DropVoteState } from "./types";
 import { Time } from "@/helpers/time";
 import { useWavesWritesPaused } from "@/hooks/useWavesMovePhase";
 import { canReplyFromSession } from "@/helpers/waves/drop-reply-eligibility";
-import { isEntryDrop } from "@/helpers/waves/entry-drop.helpers";
+import {
+  isEntryDrop,
+  isEntryKnownOutOfRunning,
+} from "@/helpers/waves/entry-drop.helpers";
 
 interface DropInteractionRules {
   canShowVote: boolean; // determines if voting UI should be visible
@@ -142,10 +145,13 @@ export function useDropInteractionRules(drop: ApiDrop): DropInteractionRules {
   const isEntry = isEntryDrop(drop);
   const isEntryDeletePaused = entriesPaused && isEntry;
   // On the 6529 Network an author withdraws their own entry while it is in
-  // the running; a winner stays.
+  // the running; a winner stays, and so does an entry the page's decision
+  // lookup says was withdrawn or disqualified.
   const isChainWithdrawal = isEntry && entryModerationPaused;
   const canDeleteEntryOrDrop = isChainWithdrawal
-    ? isAuthor && drop.drop_type !== ApiDropType.Winner
+    ? isAuthor &&
+      drop.drop_type !== ApiDropType.Winner &&
+      !isEntryKnownOutOfRunning(drop)
     : isAuthor || canDeleteAsAdmin || canDeleteAsReplyModerator;
   // Delete rules
   // A post with a poll can't be deleted here once its wave moves: the poll

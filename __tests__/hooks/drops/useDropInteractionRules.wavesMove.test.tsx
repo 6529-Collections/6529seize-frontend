@@ -211,6 +211,49 @@ describe("useDropInteractionRules during the move to the 6529 Network", () => {
       ).toBe(false);
     });
 
+    it.each(["WITHDRAWN", "DISQUALIFIED"])(
+      "offers no withdrawal of an entry the loaded decision says is %s",
+      (status) => {
+        const { result } = renderHook(
+          () =>
+            useDropInteractionRules({
+              ...chatTypedEntry,
+              competition_context: {
+                viewer: "me",
+                waveId: "w",
+                dropId: chatTypedEntry.id,
+                data: {
+                  competition: null,
+                  entry: { drop_id: chatTypedEntry.id, status },
+                },
+              },
+            }),
+          { wrapper: me }
+        );
+        expect(result.current.canDelete).toBe(false);
+      }
+    );
+
+    it("keeps the withdrawal when the loaded entry is another drop's", () => {
+      const { result } = renderHook(
+        () =>
+          useDropInteractionRules({
+            ...chatTypedEntry,
+            competition_context: {
+              viewer: "me",
+              waveId: "w",
+              dropId: chatTypedEntry.id,
+              data: {
+                competition: null,
+                entry: { drop_id: "another-drop", status: "WITHDRAWN" },
+              },
+            },
+          }),
+        { wrapper: me }
+      );
+      expect(result.current.canDelete).toBe(true);
+    });
+
     it("keeps an admin's delete of chat drops", () => {
       const { result } = renderHook(
         () =>

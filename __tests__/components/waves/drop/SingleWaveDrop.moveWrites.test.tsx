@@ -44,6 +44,9 @@ const WAVE_B = "wave-moved-2";
 const mockUseWaveById = jest.fn();
 const mockVoteRefused = jest.fn();
 const mockFetchDropCompetitionContext = jest.fn();
+const mockIdentityOfWallet = jest.fn();
+const mockWalletSigning = jest.fn();
+const mockResolveEntry = jest.fn();
 // The page's drop as the competition lookup leaves it: the test gives it,
 // or the real lookup runs against a mocked decision request.
 let mockRealCompetitionDrop = false;
@@ -72,6 +75,17 @@ jest.mock("@/lib/chain-waves/entryWriters", () => ({
   ...jest.requireActual("@/lib/chain-waves/entryWriters"),
   writeChainEntry: jest.fn(),
   writeChainWithdrawal: jest.fn(),
+}));
+// For the real withdrawal writer: the wallet's identity, the entry as the
+// 6529 Network holds it, and the signer it would ask.
+jest.mock("@/lib/chain-waves/signing", () => ({
+  ...jest.requireActual("@/lib/chain-waves/signing"),
+  identityOfWallet: (...args: unknown[]) => mockIdentityOfWallet(...args),
+  walletSigning: (...args: unknown[]) => mockWalletSigning(...args),
+}));
+jest.mock("@/lib/chain-waves/ids", () => ({
+  ...jest.requireActual("@/lib/chain-waves/ids"),
+  resolveEntry: (...args: unknown[]) => mockResolveEntry(...args),
 }));
 jest.mock("@/lib/chain-waves/writers", () => ({
   writeChainVote: jest.fn(),
@@ -447,6 +461,57 @@ describe("the entry page after the switch-on", () => {
       expect(deleteDrop).not.toHaveBeenCalled();
       expect(auth.requestAuth).not.toHaveBeenCalled();
     });
+
+    it.each(["winner", "withdrawn"] as const)(
+      "refuses withdrawing a %s entry before anything is signed",
+      async (status) => {
+        const principal = `0x${"12".repeat(32)}`;
+        mockFetchDropCompetitionContext.mockReturnValue(new Promise(() => {}));
+        mockUseWaveById.mockReturnValue({
+          wave: { id: WAVE, stays_on_site: false },
+          isError: false,
+        });
+        jest
+          .mocked(writeChainWithdrawal)
+          .mockImplementation(
+            jest.requireActual("@/lib/chain-waves/entryWriters")
+              .writeChainWithdrawal
+          );
+        mockIdentityOfWallet.mockResolvedValue({ principalId: principal });
+        mockResolveEntry.mockResolvedValue({
+          entryId: `0x${"e1".repeat(32)}`,
+          legacyId: null,
+          decisionId: `0x${"d1".repeat(32)}`,
+          author: principal,
+          version: 2,
+          status,
+          total: "0",
+        });
+        const user = userEvent.setup();
+        renderPage(chatTypedEntry());
+
+        await user.click(
+          screen.getByRole("button", { name: "Withdraw Entry" })
+        );
+        await screen.findByRole("dialog", { name: "Withdraw Entry" });
+        await user.click(screen.getByRole("button", { name: "Withdraw" }));
+
+        await waitFor(() =>
+          expect(auth.setToast).toHaveBeenCalledWith(
+            expect.objectContaining({
+              type: "error",
+              title: "Couldn't withdraw this entry.",
+              description:
+                "This entry is no longer in the running, so it can't be withdrawn.",
+            })
+          )
+        );
+        expect(mockResolveEntry).toHaveBeenCalled();
+        expect(mockWalletSigning).not.toHaveBeenCalled();
+        expect(deleteDrop).not.toHaveBeenCalled();
+        expect(auth.requestAuth).not.toHaveBeenCalled();
+      }
+    );
   });
 
   describe("in a wave that stays on 6529.io", () => {
