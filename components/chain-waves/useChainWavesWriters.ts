@@ -6,6 +6,7 @@ import { WagmiContext } from "wagmi";
 import { getAccount } from "wagmi/actions";
 import { useAuth } from "@/components/auth/Auth";
 import { formatFake6529 } from "@/components/chain-identity/chainAmount";
+import { useWavesMoveWriteCheck } from "@/components/waves-move/WavesMoveScope";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useChainWavesActive } from "@/hooks/useWavesMovePhase";
 import { t } from "@/i18n/messages";
@@ -16,6 +17,7 @@ import {
   writeChainVote,
   writeChainWaveRating,
 } from "@/lib/chain-waves/writers";
+import { wavesMoveWriteRefusal } from "@/lib/waves-move/writeCheck";
 
 interface ChainWavesWriters {
   /** The viewer's absolute vote on the entry a drop is. */
@@ -44,14 +46,21 @@ const integer = (value: number): bigint => BigInt(Math.trunc(value));
  * 6529.io's own requests run. Each signs with this browser's session key
  * when its grant covers the operation and the fee is within the key's cap,
  * else with the connected wallet; above the cap a toast says the fee before
- * the wallet asks.
+ * the wallet asks. While the page hasn't confirmed the wave's part in the
+ * move, each refuses before anything is signed or sent to 6529.io.
  */
 export function useChainWavesWriters(): ChainWavesWriters | null {
   const active = useChainWavesActive();
+  const writeCheck = useWavesMoveWriteCheck();
   const config = useContext(WagmiContext);
   const { activeProfileProxy, setToast } = useAuth();
   const locale = useBrowserLocale();
-  return useMemo(() => {
+  return useMemo<ChainWavesWriters | null>(() => {
+    if (writeCheck !== "known") {
+      const refuse = (): Promise<never> =>
+        Promise.reject(wavesMoveWriteRefusal(locale, writeCheck));
+      return { vote: refuse, pollBallot: refuse, waveRating: refuse };
+    }
     if (!active || !config) {
       return null;
     }
@@ -99,5 +108,5 @@ export function useChainWavesWriters(): ChainWavesWriters | null {
           onWalletFee,
         }),
     };
-  }, [active, activeProfileProxy, config, locale, setToast]);
+  }, [active, activeProfileProxy, config, locale, setToast, writeCheck]);
 }

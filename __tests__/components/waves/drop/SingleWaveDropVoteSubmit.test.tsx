@@ -21,6 +21,7 @@ import { SingleWaveDropVoteSubmissionMode } from "@/components/waves/drop/Single
 import { isChainIdentityActive } from "@/lib/chain-identity/active";
 import { chainGateway } from "@/lib/chain-identity/gateway";
 import { identityOfWallet } from "@/lib/chain-waves/signing";
+import { WavesMoveScope } from "@/components/waves-move/WavesMoveScope";
 
 // Mock dependencies
 jest.mock("@mojs/core", () => ({
@@ -403,6 +404,76 @@ describe("SingleWaveDropVoteSubmit", () => {
       writers.useChainWavesWriters.mockReturnValue(null);
     }
   });
+
+  it.each([
+    [
+      "checking",
+      "This site is still checking whether this wave moved to the 6529 Network, so nothing was sent. Try again in a moment.",
+    ],
+    [
+      "unavailable",
+      "This site couldn't check whether this wave moved to the 6529 Network, so nothing was sent. Reload the page and try again.",
+    ],
+  ] as const)(
+    "refuses the vote while the page's wave check is %s: no sign-in, nothing sent",
+    async (writeCheck, line) => {
+      const writers = jest.requireMock(
+        "@/components/chain-waves/useChainWavesWriters"
+      );
+      const actual = jest.requireActual(
+        "@/components/chain-waves/useChainWavesWriters"
+      );
+      writers.useChainWavesWriters.mockImplementation(
+        actual.useChainWavesWriters
+      );
+      try {
+        queryClient = new QueryClient({
+          defaultOptions: {
+            queries: { retry: false },
+            mutations: { retry: false },
+          },
+        });
+        render(
+          <QueryClientProvider client={queryClient}>
+            <AuthContext.Provider value={mockAuthContext as any}>
+              <ReactQueryWrapperContext.Provider
+                value={mockReactQueryWrapperContext as any}
+              >
+                <WavesMoveScope
+                  wave={{ id: mockDrop.wave.id }}
+                  waveId={mockDrop.wave.id}
+                  writeCheck={writeCheck}
+                >
+                  <SingleWaveDropVoteSubmit
+                    drop={mockDrop}
+                    newRating={150}
+                    voteLabel={defaultVoteLabel}
+                  />
+                </WavesMoveScope>
+              </ReactQueryWrapperContext.Provider>
+            </AuthContext.Provider>
+          </QueryClientProvider>
+        );
+
+        fireEvent.click(screen.getByRole("button"));
+        await advanceTimers(300);
+
+        await waitFor(() => {
+          expect(mockAuthContext.setToast).toHaveBeenCalledWith(
+            expect.objectContaining({
+              type: "error",
+              title: "Couldn't submit your vote.",
+              description: line,
+            })
+          );
+        });
+        expect(mockAuthContext.requestAuth).not.toHaveBeenCalled();
+        expect(commonApi.commonApiPost).not.toHaveBeenCalled();
+      } finally {
+        writers.useChainWavesWriters.mockImplementation(() => null);
+      }
+    }
+  );
 
   describe("a wallet with no identity on the 6529 Network", () => {
     /** The vote stops where the chain writer looks up the wallet. */

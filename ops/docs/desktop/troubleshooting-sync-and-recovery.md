@@ -1,4 +1,4 @@
-# Desktop TDH Sync and Recovery
+# Desktop Classic TDH Sync and Recovery
 
 Parent: [Desktop index](README.md)
 
@@ -9,18 +9,18 @@ transfer, inconsistent ownership, and stale NFT metadata need different steps.
 
 ## Location in the Site
 
-These controls live inside the installed desktop application under the
+These controls live inside the installed 6529 Desktop Classic app under the
 **6529 Desktop** sidebar menu. Desktop-only routes are not public website links.
 
 ## Entry Points
 
 Open the monitor icon in the app sidebar. If a control described here is absent,
 check your installed version under **6529 Desktop > About**; a mobile or browser
-session does not expose 6529 Desktop workers.
+session does not expose 6529 Desktop Classic workers.
 
 ## User Journey
 
-For an out-of-sync 6529 Desktop node, first open 6529 Desktop > TDH Calculation and compare Your Node and 6529.io Last Block, total TDH, and Merkle Root. Different blocks are not a same-snapshot mismatch; missing reference data is not proof of local corruption.
+For an out-of-sync 6529 Desktop Classic node, first open 6529 Desktop > TDH Calculation and compare Your Node and 6529.io Last Block, total TDH, and Merkle Root. Different blocks are not a same-snapshot mismatch; missing reference data is not proof of local corruption.
 
 Check 6529 Desktop > ETH Transactions > Providers List for an Active Ethereum RPC provider, then inspect Transactions, NFTDelegation, and NFTs progress and Logs. Let initial syncing and queued prerequisites finish. Fix provider errors before rebuilding data.
 
@@ -38,7 +38,7 @@ For a persistent failure, share app version and OS from 6529 Desktop > About, th
 
 ## Delegation upgrade replay
 
-In desktop builds with the native four-wallet index upgrade,
+In 6529 Desktop Classic builds with the native four-wallet index upgrade,
 `Waiting for native delegation timestamp/scope replay to complete` means
 NFTDelegation must finish its automatic replay before TDH can run. Let an
 active replay finish rather than starting transaction reconciliation or resets.
@@ -58,7 +58,7 @@ database to repair provider errors.
 
 ### Repair transaction history
 
-In 6529 Desktop go to 6529 Desktop > ETH Transactions > Transactions > Advanced Options > Reconcile. The dialog is Reconcile Transactions.
+In 6529 Desktop Classic go to 6529 Desktop > ETH Transactions > Transactions > Advanced Options > Reconcile. The dialog is Reconcile Transactions.
 
 Choose Reconcile from a specific block and enter the calculated starting block for the most recent 25% of indexed blocks. If your TDH matched 6529.io before, a block from around that time is another starting point to try; an older log or screenshot may help you find it. You do not need to find an old block to use the calculated 25% range. Widen to 50%, 75%, then 100% only after each completed reconciliation and recalculation still leaves a same-block mismatch. The displayed earliest block is 13360860; full history is the final range, not the default. The run ends at the local transaction checkpoint captured at start; it is not forward sync to the live chain tip.
 
@@ -86,7 +86,7 @@ To fully resync Transactions from the beginning, use Reset to Block > Min Block 
 
 Once repair/resync and prerequisite workers complete, use TDH Calculation > TDH worker > Advanced Options > Recalculate TDH Now. A stale-result warning is expected after history changes until a successful recalculation.
 
-Worker recovery changes local indexed data, not on-chain NFTs or balances. Do not delete the whole app database or a 6529 Desktop wallet as a transaction-repair step.
+Worker recovery changes local indexed data, not on-chain NFTs or balances. Do not delete the whole app database or a 6529 Desktop Classic wallet as a transaction-repair step.
 
 ### Recover NFT records and metadata
 
@@ -100,7 +100,7 @@ An NFT can wait for its mint transaction to be indexed. A Waiting for transactio
 
 Finish active NFT work and respect TDH worker conflicts before a refresh/reset. Check Logs for RPC or metadata retrieval errors; a failing upstream source needs attention rather than repeated resets.
 
-After NFT recovery and transaction/delegation sync complete, recalculate TDH if the node result needs rebuilding. NFT refresh/reset does not change your on-chain holdings, delete your 6529 Desktop wallet, or replace a transaction-history reconciliation.
+After NFT recovery and transaction/delegation sync complete, recalculate TDH if the node result needs rebuilding. NFT refresh/reset does not change your on-chain holdings, delete your 6529 Desktop Classic wallet, or replace a transaction-history reconciliation.
 
 ### Inspect local data
 
@@ -120,7 +120,7 @@ Reconciliation is bounded by the checkpoint captured when it starts. It cannot
 substitute for forward sync. A full-history run can be long and resumes after
 restart; avoid replacing it with a reset simply because it has not finished.
 The UI name **Full Refresh** is distinct from **Reset All NFTs**. Neither
-requires deleting 6529 Desktop wallets, reinstalling the app, or removing its database.
+requires deleting 6529 Desktop Classic wallets, reinstalling the app, or removing its database.
 
 ## Failure and Recovery
 

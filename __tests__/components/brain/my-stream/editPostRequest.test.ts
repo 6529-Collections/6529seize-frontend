@@ -39,6 +39,22 @@ describe("editPostRefusal", () => {
     expect(refusal(post({ poll: {} }))).toBeNull();
   });
 
+  it("says why an entry the API still types as chat can't be edited while its wave moves", () => {
+    const entry = post({
+      competition_entry: { competition_id: "c1", entry_id: "e1" },
+    });
+    expect(refusal(entry, { pollEditsPaused: true })).toBe(
+      "wavesMove.entryEditLocked"
+    );
+  });
+
+  it("still opens that drop's editor where nothing is paused, as in a wave that stays", () => {
+    const entry = post({
+      competition_entry: { competition_id: "c1", entry_id: "e1" },
+    });
+    expect(refusal(entry)).toBeNull();
+  });
+
   it("keeps a post without a poll editable while waves move", () => {
     expect(refusal(post(), { pollEditsPaused: true })).toBeNull();
   });

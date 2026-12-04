@@ -18,6 +18,13 @@ const phaseZeroRoot = path.join(
 
 type JsonObject = Record<string, any>;
 
+const retiredDropGets = new Set([
+  "/boosted-drops/",
+  "/curated-profile-wave-drops",
+  "/drops/{dropId}",
+  "/drops/{dropId}/boosts",
+]);
+
 function readJson(file: string): JsonObject {
   return JSON.parse(fs.readFileSync(path.join(phaseZeroRoot, file), "utf8"));
 }
@@ -32,7 +39,7 @@ function sourceFiles(root: string): string[] {
 }
 
 describe("waves multi-competition Phase 1 frontend contract", () => {
-  it("keeps every Phase 0 OpenAPI GET operation available to old clients", () => {
+  it("keeps the active Phase 0 GET operations and excludes retired drop reads", () => {
     const baseline = readJson("public-get-openapi-snapshot.json");
     const current = parse(
       fs.readFileSync(path.join(projectRoot, "openapi.yaml"), "utf8")
@@ -46,6 +53,10 @@ describe("waves multi-competition Phase 1 frontend contract", () => {
       if (!accepted) continue;
       count++;
       const candidate = current.paths?.[route]?.get;
+      if (retiredDropGets.has(route)) {
+        expect(candidate).toBeUndefined();
+        continue;
+      }
       if (!candidate) {
         failures.push(`GET ${route} is missing`);
         continue;
