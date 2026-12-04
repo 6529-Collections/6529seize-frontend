@@ -1,0 +1,54 @@
+{
+  "writer": "0.10.0",
+  "default_voice": "technical",
+  "voices": {
+    "AGENTS.md": "developer",
+    "CONTRIBUTING.md": "developer",
+    "README.md": "developer",
+    ".github/**": "developer",
+    ".deepsec/**": "developer",
+    "pr-reports/**": "developer",
+    "ops/README.md": "developer",
+    "ops/contracts/**": "developer",
+    "ops/docs/developer/**": "developer",
+    "ops/docs/specs/**": "developer",
+    "ops/iam/**": "developer",
+    "ops/release-notes/**": "developer",
+    "ops/roadmap/**": "developer",
+    "ops/scripts/**": "developer",
+    "ops/seo/**": "developer",
+    "ops/skills/**": "developer",
+    "ops/standards/**": "developer",
+    "ops/telemetry/**": "developer",
+    "ops/testing-strategy/**": "developer",
+    "ops/workstreams/**": "developer",
+    "__tests__/**": "developer",
+    "assets/**": "developer",
+    "components/**": "developer",
+    "dev-setup/**": "developer",
+    "lib/**": "developer",
+    "native/**": "developer",
+    "public/**": "developer",
+    "services/**": "developer",
+    "shared/**": "developer",
+    "tests/**": "developer"
+  },
+  "include": ["**/*.md"],
+  "frozen": {
+    "CLAUDE.md": "One line that includes AGENTS.md.",
+    "lib/provenance-core/**": "A copy of @6529-collections/provenance-core; change it in its source repository.",
+    "public/profile-cms/agent/v1/**": "Generated from standalone/profile-cms-agent by its build script; edit the source.",
+    "__tests__/fixtures/museum-onchain-profile/payloads/**": "Exact payload bytes that the on-chain Museum tests hash.",
+    "__tests__/fixtures/museum-onchain-profile/texts/**": "Exact text bytes that the on-chain Museum tests hash."
+  },
+  "json": [
+    {
+      "files": ["i18n/messages/museum*.en-US.json"],
+      "fields": { "*": "curatorial" }
+    },
+    {
+      "files": ["i18n/messages/*.en-US.json"],
+      "fields": { "*": "interface" }
+    }
+  ]
+}
