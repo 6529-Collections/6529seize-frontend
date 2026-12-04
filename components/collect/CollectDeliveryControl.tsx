@@ -10,6 +10,7 @@ import { useId, useRef, useState } from "react";
 import { getAddress, isAddress } from "viem";
 import CollectRecipientPicker from "./CollectRecipientPicker";
 import { collectProfileWallets } from "./collect-recipient.helpers";
+import useCollectPageMobileLayout from "./useCollectPageMobileLayout";
 
 export default function CollectDeliveryControl({
   profile,
@@ -31,8 +32,9 @@ export default function CollectDeliveryControl({
   readonly mobileSheet?: boolean;
 }) {
   const locale = useBrowserLocale();
+  const isCollectMobile = useCollectPageMobileLayout();
   const isPhone = useMediaQuery("(max-width: 639px)");
-  const useSheet = mobileSheet && isPhone;
+  const useSheet = mobileSheet && (isCollectMobile || isPhone);
   const id = useId();
   const trigger = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
@@ -113,6 +115,8 @@ export default function CollectDeliveryControl({
           hideOnDesktopHover={false}
           enableDragToClose={false}
           headerClassName="!tw-px-5 tw-pb-4"
+          surfaceClassName="tw-text-pretty tw-bg-iron-950"
+          zIndexClassName="tw-z-[1020]"
           focusTitleOnOpen
           fitVisualViewport
           showScrollbar

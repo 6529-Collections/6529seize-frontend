@@ -4,6 +4,7 @@ import TabButton from "./TabButton";
 import {
   getUnderlineTabClasses,
   type UnderlineTabSize,
+  type UnderlineTabInactiveTone,
 } from "./underlineTabStyles";
 
 type UnderlineTabProps = ComponentProps<"button"> & {
@@ -11,6 +12,7 @@ type UnderlineTabProps = ComponentProps<"button"> & {
   readonly size?: UnderlineTabSize | undefined;
   readonly externalIndicator?: boolean | undefined;
   readonly transition?: boolean | undefined;
+  readonly inactiveTone?: UnderlineTabInactiveTone | undefined;
 };
 
 export default function UnderlineTab({
@@ -18,6 +20,7 @@ export default function UnderlineTab({
   size = "default",
   externalIndicator = false,
   transition = false,
+  inactiveTone,
   className,
   ...props
 }: UnderlineTabProps) {
@@ -27,7 +30,12 @@ export default function UnderlineTab({
     <Button
       {...props}
       className={clsx(
-        getUnderlineTabClasses({ active, size, externalIndicator }),
+        getUnderlineTabClasses({
+          active,
+          size,
+          externalIndicator,
+          inactiveTone,
+        }),
         className
       )}
     />

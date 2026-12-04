@@ -71,16 +71,20 @@ async function seedViewer(page: Page, api: string, viewer: string) {
   );
 }
 
+const PAGE_TWO_REP_RECIPIENT = "rep-page-two-recipient";
+
 function fixtureRows(onlyRep = false) {
   return Array.from({ length: 90 }, (_, i) => {
     const identity = !onlyRep && i % 3 === 0;
     const matter = !onlyRep && i % 3 === 1 ? "CIC" : i % 2 ? "REP" : "WAVE_REP";
+    // Row 65 is the first REP entry on page two in the mixed fixture.
+    const recipient = i === 65 ? PAGE_TWO_REP_RECIPIENT : "recipient";
     return {
       id: `activity-${i}`,
       profile_id: ownerId,
       profile_handle: "playwright",
-      target_id: "recipient",
-      target_profile_handle: matter === "CIC" ? `nic-entry-${i}` : "recipient",
+      target_id: recipient,
+      target_profile_handle: matter === "CIC" ? `nic-entry-${i}` : recipient,
       proxy_id: null,
       proxy_handle: null,
       is_target_of_type_drop: false,
@@ -536,6 +540,10 @@ test.describe("Profile NIC activity @local-only", () => {
         .getByRole("main")
         .locator('[class~="tw-group/profile-activity"]')
         .filter({ visible: true });
+      const mobileRepEntries = mobileLog.getByText("rep-leak-marker", {
+        exact: true,
+      });
+      await expect(mobileRepEntries).toHaveCount(10);
       await mobileLog
         .getByRole("button", { name: "Next", exact: true })
         .click();
@@ -543,8 +551,15 @@ test.describe("Profile NIC activity @local-only", () => {
       await expect(
         mobileLog.getByRole("button", { name: "Previous", exact: true })
       ).toBeVisible();
-      // Page state changes before the response replaces the previous rows.
-      // Wait for the fixture's last page before saving its resize snapshot.
+      // The REP filter leaves 15 fixture rows, so page two has five entries.
+      // Wait for those rows because the pager updates before the response.
+      await expect(mobileRepEntries).toHaveCount(5);
+      await expect(
+        mobileLog.getByRole("link", {
+          name: PAGE_TWO_REP_RECIPIENT,
+          exact: true,
+        })
+      ).toBeVisible();
       await expect(
         mobileLog.getByRole("button", { name: "Next", exact: true })
       ).toHaveCount(0);

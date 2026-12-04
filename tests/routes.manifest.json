@@ -2014,6 +2014,9 @@
       "classification": "crawlable",
       "family": "tools"
     },
+    "/tools/bot-grant": {
+      "classification": "auth"
+    },
     "/tools/subscriptions-report": {
       "classification": "crawlable",
       "family": "tools"

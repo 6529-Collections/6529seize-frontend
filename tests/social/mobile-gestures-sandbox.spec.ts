@@ -478,6 +478,77 @@ for (const platform of ["ios", "android"] as const) {
         await expectNoUnsafeSandboxMutations(baseURL);
       });
 
+      test("Reply from the Wave action sheet opens the composer with a stable preview height", async ({
+        page,
+      }) => {
+        await openWave(page);
+        const editor = page.getByRole("textbox").last();
+        const draft = "Unsent reply draft";
+        await editor.pressSequentially(draft);
+        await expect(
+          page.getByRole("button", { name: "Post", exact: true })
+        ).toBeEnabled();
+        await editor.blur();
+        await expect(editor).toHaveText(draft);
+        const row = page
+          .getByTestId("wave-swipe-surface")
+          .locator("[data-wave-drop-id][data-reply-enabled=true]")
+          .last();
+        await longPressMessage(page, row);
+
+        const previewHeights = await page.evaluateHandle(() => {
+          const entrance: number[] = [];
+          const keyboard: number[] = [];
+          let heights = entrance;
+          let frame: number;
+          const sample = () => {
+            const preview = document.querySelector(
+              '[data-testid="drop-reply-preview"]'
+            );
+            if (preview) {
+              heights.push(preview.getBoundingClientRect().height);
+            }
+            frame = requestAnimationFrame(sample);
+          };
+          window.addEventListener(
+            "playwright:keyboardWillShow",
+            () => {
+              heights = keyboard;
+            },
+            { once: true }
+          );
+          window.addEventListener(
+            "playwright:keyboardDidShow",
+            () => cancelAnimationFrame(frame),
+            { once: true }
+          );
+          frame = requestAnimationFrame(sample);
+          return { entrance, keyboard };
+        });
+        const dialog = page.getByRole("dialog", { name: "Drop actions" });
+        await dialog.getByRole("button", { name: "Reply", exact: true }).tap();
+        await expect(dialog).toHaveCount(0);
+        await expect(editor).toBeFocused();
+        await expect
+          .poll(async () => (await previewHeights.jsonValue()).entrance.length)
+          .toBeGreaterThan(0);
+        await keyboardEvent(page, "keyboardWillShow", 388);
+        await expect
+          .poll(async () => (await previewHeights.jsonValue()).keyboard.length)
+          .toBeGreaterThanOrEqual(12);
+        await keyboardEvent(page, "keyboardDidShow", 388);
+        const { entrance, keyboard } = await previewHeights.jsonValue();
+        await previewHeights.dispose();
+        const heights = [...entrance, ...keyboard];
+        // The preview should keep the same height before and during the keyboard resize.
+        expect(Math.min(...heights)).toBeGreaterThan(0);
+        expect(Math.max(...heights) - Math.min(...heights)).toBeLessThan(1);
+        await expect(editor).toHaveText(draft);
+        await expect(
+          page.getByRole("button", { name: "Cancel reply" })
+        ).toBeVisible();
+      });
+
       test("short landscape keeps the composer, reply preview and messages above the keyboard", async ({
         page,
         baseURL,

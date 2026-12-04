@@ -8,10 +8,10 @@ import styles from "./Leaderboard.module.css";
 
 export function LeaderboardCollector(
   props: Readonly<{
-    handle: string;
+    handle: string | null;
     consolidationKey: string;
-    consolidationDisplay: string;
-    pfp: string;
+    consolidationDisplay: string | null;
+    pfp: string | null;
     level: number;
   }>
 ) {

@@ -50,6 +50,7 @@ interface ContentModerationDropGateProps {
   readonly drop: ApiDrop;
   readonly children: ReactNode;
   readonly compact?: boolean | undefined;
+  readonly fillGridCell?: boolean | undefined;
   readonly presentation?: "default" | "profile-activity" | undefined;
   readonly preserveGlobalContext?: boolean | undefined;
   readonly onGlobalTombstoneClick?: (() => void) | undefined;
@@ -129,25 +130,30 @@ function PersonalModerationAction({
 function PersonalModerationOverlay({
   children,
   compact,
+  fillGridCell,
   testId,
   controls,
 }: {
   readonly children: ReactNode;
   readonly compact: boolean;
+  readonly fillGridCell: boolean;
   readonly testId: string;
   readonly controls: ReactNode;
 }) {
+  let sizeClass = "";
+  if (fillGridCell) sizeClass = "tw-h-full tw-bg-iron-950";
+  else if (compact) sizeClass = "tw-max-h-20";
   return (
     <div
       className={`tw-relative tw-w-full tw-overflow-hidden ${
-        compact ? "tw-max-h-20 tw-rounded-xl" : "tw-my-1"
-      }`}
+        compact ? "tw-rounded-xl" : "tw-my-1"
+      } ${sizeClass}`}
       data-testid={testId}
     >
       <div
         aria-hidden="true"
         inert
-        className="tw-pointer-events-none tw-select-none tw-opacity-35 tw-blur-[6px]"
+        className={`tw-pointer-events-none tw-select-none tw-opacity-35 tw-blur-[6px] ${fillGridCell && compact ? "tw-max-h-20 tw-overflow-hidden" : ""}`}
         data-testid="content-moderation-hidden-content"
       >
         {children}
@@ -382,6 +388,7 @@ export default function ContentModerationDropGate({
   drop,
   children,
   compact = false,
+  fillGridCell = false,
   presentation = "default",
   preserveGlobalContext = false,
   onGlobalTombstoneClick,
@@ -599,6 +606,7 @@ export default function ContentModerationDropGate({
     return withGateContext(
       <PersonalModerationOverlay
         compact={compact}
+        fillGridCell={fillGridCell}
         testId="content-moderation-tombstone-hidden"
         controls={
           <>
@@ -638,6 +646,7 @@ export default function ContentModerationDropGate({
     return withGateContext(
       <PersonalModerationOverlay
         compact={compact}
+        fillGridCell={fillGridCell}
         testId="content-moderation-tombstone-blocked"
         controls={
           <>

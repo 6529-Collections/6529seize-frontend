@@ -12,6 +12,7 @@ import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/drop-forge";
 import DropForgeTransactionRecovery from "./DropForgeTransactionRecovery";
 import DropForgeSupplyEvidence from "./DropForgeSupplyEvidence";
+import { formatDropForgeRetry } from "./drop-forge-retry-time";
 
 function actionStatus(action: ApiDropForgeAction) {
   if (action.state === State.Skipped) return "dropForge.actionSoldOut" as const;
@@ -51,37 +52,30 @@ function ActionRow({
 }>) {
   const locale = useBrowserLocale();
   const unfilledCards = action.unfilled_tokens ?? 0;
-  const retryAt = action.retry_at;
-  let retryStatus: string | undefined;
-  if (action.wallet_blocked === true) {
-    retryStatus =
-      typeof retryAt !== "number"
-        ? t(locale, "dropForge.walletRetryManual")
-        : t(locale, "dropForge.walletRetryScheduled", {
-            date: new Intl.DateTimeFormat(locale, {
-              dateStyle: "medium",
-              timeStyle: "short",
-              timeZone: "UTC",
-            }).format(retryAt * 1000),
-          });
-  } else if (action.attempt_error && action.state === State.Pending) {
-    retryStatus = t(locale, "dropForge.actionRetryWindow");
-  }
+  const retryStatus =
+    action.wallet_blocked !== true &&
+    action.attempt_error &&
+    action.state === State.Pending
+      ? t(locale, "dropForge.actionRetryWindow")
+      : undefined;
   const explorer = (
     {
       1: "https://etherscan.io",
       11155111: "https://sepolia.etherscan.io",
     } as Partial<Record<number, string>>
   )[launch.chain_id];
+  const initializationLabel =
+    action.state === State.Confirmed
+      ? "dropForge.initialized"
+      : "dropForge.initialization";
+  const label =
+    action.kind === Kind.Initialize
+      ? t(locale, initializationLabel)
+      : (action.label ?? launch.phases[action.phase]?.name);
   return (
     <li className="tw-text-sm tw-text-iron-200">
       <div className="tw-flex tw-flex-wrap tw-items-center tw-gap-2">
-        <span>
-          {action.label ??
-            (action.kind === Kind.Initialize
-              ? t(locale, "dropForge.initialized")
-              : launch.phases[action.phase]?.name)}
-        </span>
+        <span>{label}</span>
         <span>{t(locale, actionStatus(action))}</span>
         {action.hash && explorer && (
           <a
@@ -154,20 +148,33 @@ export default function DropForgeActionGroups({
 }>) {
   const locale = useBrowserLocale();
   return (
-    <div className="tw-space-y-4">
+    <div className="tw-divide-y tw-divide-iron-800">
       {groupActions(launch.actions).map(([id, actions]) => {
         const phase = actions[0]?.phase ?? 0;
         let title =
           launch.phases[phase]?.name ?? t(locale, "dropForge.phaseGroup");
         if (id === "phase-0") title = t(locale, "dropForge.openingGroup");
         if (id === "research") title = t(locale, "dropForge.researchGroup");
+        if (id === "post-mint") title = t(locale, "dropForge.postMintGroup");
         if (id === "metadata") title = t(locale, "dropForge.metadataGroup");
+        const walletBlock = actions.find((action) => action.wallet_blocked);
         return (
-          <section key={id} aria-label={title}>
+          <section
+            key={id}
+            aria-label={title}
+            className="tw-py-4 first:tw-pt-0"
+          >
             <h3 className="tw-text-base tw-font-medium tw-text-iron-100">
               {title}
             </h3>
-            <ol className="tw-list-none tw-space-y-2 tw-p-0">
+            {walletBlock && (
+              <p className="tw-mb-2 tw-text-sm tw-text-iron-400">
+                {typeof walletBlock.retry_at === "number"
+                  ? formatDropForgeRetry(locale, walletBlock.retry_at)
+                  : t(locale, "dropForge.walletRetryManual")}
+              </p>
+            )}
+            <ol className="tw-mb-0 tw-list-none tw-space-y-2 tw-p-0">
               {actions.map((action) => (
                 <ActionRow
                   key={action.id}

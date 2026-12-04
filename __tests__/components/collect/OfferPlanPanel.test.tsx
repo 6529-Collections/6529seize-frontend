@@ -404,6 +404,32 @@ it("uses a compact keyboard-accessible pricing chooser without submitting analys
   expect(p.analyze).not.toHaveBeenCalled();
 });
 
+it("keeps the existing pricing choices in a bottom sheet on phones", async () => {
+  const width = jest.replaceProperty(window, "innerWidth", 390);
+  try {
+    render(<OfferPlanPanel {...props()} />);
+    const trigger = screen.getByRole("button", { name: /^Price method\b/ });
+    fireEvent.click(trigger);
+    expect(
+      await screen.findByRole("dialog", { name: "Price method" })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("radio", { name: "Enter each price" })
+    ).toBeChecked();
+    fireEvent.click(
+      screen.getByRole("radio", { name: "Match observed WETH offer" })
+    );
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("dialog", { name: "Price method" })
+      ).not.toBeInTheDocument()
+    );
+    expect(trigger).toHaveTextContent("Match observed WETH offer");
+  } finally {
+    width.restore();
+  }
+});
+
 it("keeps per-NFT expiry in details and preserves each explicit price, quantity, and expiry at review", () => {
   const p = props();
   render(<OfferPlanPanel {...p} />);

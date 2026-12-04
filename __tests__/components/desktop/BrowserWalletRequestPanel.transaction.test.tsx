@@ -159,6 +159,32 @@ describe("BrowserWalletRequestPanel: transactions", () => {
     ).toHaveAttribute("href", `https://etherscan.io/tx/${HASH}`);
   });
 
+  it("words a closed wallet prompt for a transaction and lets the user send again", async () => {
+    sendTransactionAsync.mockRejectedValueOnce(
+      Object.assign(new Error("User rejected"), { code: 4001 })
+    );
+    render(
+      <BrowserWalletRequestPanel
+        hash={await fragmentFor(envelope(SUBSCRIPTIONS, TOP_UP))}
+      />
+    );
+    expect(
+      await screen.findByText("Checked: this transaction would go through now.")
+    ).toBeInTheDocument();
+    await userEvent.click(sendButton());
+    expect(
+      await screen.findByText(
+        "You closed the request in your wallet. Nothing was sent. Send again, or decline."
+      )
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Sign again/)).not.toBeInTheDocument();
+    expect(assign).not.toHaveBeenCalled();
+    // The Send button is still there, and sending again works.
+    await userEvent.click(sendButton());
+    await waitFor(() => expect(assign).toHaveBeenCalled());
+    expect(returnedData()).toEqual({ v: 1, id: ID, ok: true, value: HASH });
+  });
+
   it("blocks a transaction that would fail and can check again", async () => {
     call.mockRejectedValue(
       new ExecutionRevertedError({ message: "Claim inactive" })

@@ -68,6 +68,7 @@ let signerResponse: { ok: boolean; body: unknown } = {
   body: { signer: shell.address },
 };
 const seizeConnect = jest.fn();
+const seizeDisconnect = jest.fn(async () => undefined);
 const signMessageAsync = jest.fn();
 const signTypedDataAsync = jest.fn();
 const switchChainAsync = jest.fn();
@@ -86,7 +87,7 @@ jest.mock("wagmi", () => ({
 }));
 const mockChains = [{ id: 1 }];
 jest.mock("@/components/auth/SeizeConnectContext", () => ({
-  useSeizeConnectContext: () => ({ seizeConnect }),
+  useSeizeConnectContext: () => ({ seizeConnect, seizeDisconnect }),
 }));
 jest.mock("@/helpers/desktop-navigation", () => ({
   loadDesktopUrlInPlace: (url: string) => assign(url),
@@ -370,17 +371,34 @@ describe("BrowserWalletRequestPanel", () => {
   });
 
   it("asks for the right account before signing", async () => {
-    account = { isConnected: true, address: OTHER, chainId: 1 };
+    // A lower-case connected address is shown checksummed, like the request's.
+    const connected = "0xd8da6bf26964af9d7eed9e03e53415d37aa96045";
+    account = { isConnected: true, address: connected, chainId: 1 };
     render(<BrowserWalletRequestPanel hash={await fragmentFor(envelope())} />);
 
     expect(
-      await screen.findByText(
-        /Switch it to 0x1111111111111111111111111111111111111111/
-      )
+      await screen.findByText("This browser wallet is connected as:")
+    ).toBeInTheDocument();
+    // Each address on its own monospace line.
+    const shown = screen.getByText(
+      "0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045"
+    );
+    expect(shown).toHaveClass("tw-font-mono");
+    expect(
+      screen.getByText("0x1111111111111111111111111111111111111111")
+    ).toHaveClass("tw-font-mono");
+    expect(
+      screen.getByText("6529 Desktop asked this account to sign:")
     ).toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: "Sign in wallet" })
     ).not.toBeInTheDocument();
+    // The wallet can be disconnected to connect the requested account.
+    await userEvent.click(
+      screen.getByRole("button", { name: "Disconnect wallet" })
+    );
+    expect(seizeDisconnect).toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: "Decline" })).toBeInTheDocument();
   });
 
   it("offers to connect a wallet when none is connected", async () => {
@@ -393,10 +411,8 @@ describe("BrowserWalletRequestPanel", () => {
     expect(seizeConnect).toHaveBeenCalled();
   });
 
-  it("returns a decline, and a wallet rejection, as rejected", async () => {
-    const { unmount } = render(
-      <BrowserWalletRequestPanel hash={await fragmentFor(envelope())} />
-    );
+  it("returns a decline as rejected", async () => {
+    render(<BrowserWalletRequestPanel hash={await fragmentFor(envelope())} />);
     await userEvent.click(
       await screen.findByRole("button", { name: "Decline" })
     );
@@ -406,22 +422,31 @@ describe("BrowserWalletRequestPanel", () => {
       ok: false,
       code: "rejected",
     });
-    unmount();
+  });
 
-    signMessageAsync.mockRejectedValue(
+  it("keeps the request open after a wallet rejection, so the user can sign again", async () => {
+    signMessageAsync.mockRejectedValueOnce(
       Object.assign(new Error("User rejected"), { code: 4001 })
     );
     render(<BrowserWalletRequestPanel hash={await fragmentFor(envelope())} />);
     await userEvent.click(
       await screen.findByRole("button", { name: "Sign in wallet" })
     );
-    await waitFor(() => expect(assign).toHaveBeenCalledTimes(2));
-    expect(returnedData()).toEqual({
-      v: 1,
-      id: ID,
-      ok: false,
-      code: "rejected",
-    });
+    expect(
+      await screen.findByText(
+        "You closed the request in your wallet. Nothing was signed or sent. Sign again, or decline."
+      )
+    ).toBeInTheDocument();
+    // Nothing went back to 6529 Desktop, and nothing alarming is shown.
+    expect(assign).not.toHaveBeenCalled();
+    expect(screen.getByRole("alert")).toBeEmptyDOMElement();
+    // Signing again works.
+    signMessageAsync.mockResolvedValueOnce(SIGNATURE);
+    await userEvent.click(
+      screen.getByRole("button", { name: "Sign in wallet" })
+    );
+    await waitFor(() => expect(assign).toHaveBeenCalledTimes(1));
+    expect(returnedData()).toMatchObject({ ok: true, value: SIGNATURE });
   });
 
   it("keeps a decline made while the wallet is still open", async () => {
@@ -474,8 +499,12 @@ describe("BrowserWalletRequestPanel", () => {
     );
 
     await waitFor(() =>
-      expect(screen.getByRole("alert")).toHaveTextContent("did not sign")
+      expect(screen.getByRole("alert")).toHaveTextContent(
+        "Your wallet did not sign this, and nothing was sent. Try again, or decline."
+      )
     );
+    // A red alert box.
+    expect(screen.getByRole("alert")).toHaveClass("tw-border-red-500");
     expect(assign).not.toHaveBeenCalled();
     await userEvent.click(
       screen.getByRole("button", { name: "Sign in wallet" })

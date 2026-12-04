@@ -295,7 +295,7 @@ const MyStreamWaveDesktopTabs: React.FC<MyStreamWaveDesktopTabsProps> = ({
   const locale = useBrowserLocale();
   const { flat, nativeCompetition } = useCompetitionNavigation();
   const nativeDefault = flat ? nativeCompetition : null;
-  const { availableTabs } = useContentTab();
+  const { availableTabs, pendingCompetitionTab } = useContentTab();
   const { activeCount: activeCompetitionCount, defaultCompetitionId } =
     useWaveCompetitionsTab(wave);
   const effectiveCompetitionId =
@@ -549,8 +549,9 @@ const MyStreamWaveDesktopTabs: React.FC<MyStreamWaveDesktopTabsProps> = ({
     [curationOptions, leadingOptions, trailingOptions]
   );
 
-  let activeKey: string = activeTab;
-  if (activeCurationId) activeKey = getCurationTabKey(activeCurationId);
+  const activeKey =
+    pendingCompetitionTab ??
+    (activeCurationId ? getCurationTabKey(activeCurationId) : activeTab);
   const selectStandardTab = (key: string) => {
     onSelectCuration(null);
 
@@ -638,6 +639,7 @@ const MyStreamWaveDesktopTabs: React.FC<MyStreamWaveDesktopTabsProps> = ({
           }))}
           primaryKeys={PHONE_PRIMARY_TABS}
           activeKey={activeKey}
+          pendingKey={pendingCompetitionTab}
           trailingAction={
             <WaveCurationCreateButton
               wave={wave}
@@ -664,6 +666,7 @@ const MyStreamWaveDesktopTabs: React.FC<MyStreamWaveDesktopTabsProps> = ({
           <div className="tw-inline-flex tw-items-center tw-gap-1">
             <TabToggle
               transition
+              inactiveTone="emphasized"
               options={options}
               activeKey={activeKey}
               onSelect={selectTab}

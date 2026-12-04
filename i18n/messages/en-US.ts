@@ -402,7 +402,13 @@ const REP_CATEGORY_VALIDATION_MESSAGES = objectMessages(
     tooShort: "Use at least {min} characters.",
     tooLong: "It's {length} characters long — the maximum is {max}.",
     disallowedChars:
-      "These characters can't be used: {chars}. Stick to letters, numbers, spaces and , . ? ! ' ( )",
+      "These characters can't be used: {chars}. Stick to letters A to Z, numbers, spaces and & ' . - _ , ! ? ( )",
+    newNameChars:
+      "These characters can't be used in a new category name: {chars}. Stick to letters A to Z, numbers, spaces and , . ? ! ' ( )",
+    plainLetters:
+      "These letters or numbers can't be used: {chars}. Use plain letters A to Z and numbers 0 to 9, for example n for ñ.",
+    startWith: "Start with a letter or a number.",
+    endsWithSpace: "Remove the space at the end.",
     aiFilterDetails:
       "Rep isn't meant for insults or doxxing, so proposed categories run through an AI filter. If you think it got yours wrong, hop into Brain on 6529.io and let us know — or try rephrasing what you want to say.",
     closeErrorLabel: "Dismiss error",
@@ -610,6 +616,9 @@ const MEMES_SUBMISSION_MESSAGES = objectMessages("memes.submission", {
   "signing.rabbyDescription":
     "May show the message as raw data with “Unknown Signature Type”. Review the message details before signing.",
   "signing.mismatch": "Cancel if the details do not match your submission.",
+  "signing.cancelled": "Signing was cancelled. Nothing was submitted.",
+  "signing.failed":
+    "We couldn’t sign your submission. Nothing was submitted and no fee was charged. Try again.",
   "traits.useNo": "Leave blank to use No",
   "traits.checking": "Checking traits…",
   "traits.checkFailed": "Couldn’t check artwork traits. Try again.",
@@ -630,6 +639,9 @@ const MEMES_SUBMISSION_MESSAGES = objectMessages("memes.submission", {
   "media.removeItem": "Remove {section} item {number}",
   "media.missingUpload": "Select artwork or choose Interactive HTML.",
   "media.missingInteractive": "Enter a valid hash or choose Upload File.",
+  "media.uploadFailed": "Upload failed",
+  "media.uploadFailedRetry": "{name} didn’t upload. Remove it and try again.",
+  "media.uploadFailedWithReason": "{name} didn’t upload. {reason}",
   "media.gifPreview.guide":
     "GIFs get an animated preview in Waves and the leaderboard when each frame has at most {pixels} pixels (for example {exampleWidth} × {exampleHeight}), at most {frames} frames, and at most {totalPixels} pixels across all frames.",
   "media.gifPreview.framePixels":
@@ -692,6 +704,8 @@ const MEMES_SUBMISSION_MESSAGES = objectMessages("memes.submission", {
     "Read-only preview of how your submission may appear in different views.",
   "additionalInfo.description":
     "Complete the following details for distribution and storytelling purposes.",
+  "additionalInfo.uploadsInProgress":
+    "Wait for media uploads to finish before you preview or submit.",
   "documentation.notLinked":
     "Your notes aren't linked to this entry. Find them under My artwork documentation.",
 } as const);
@@ -3011,6 +3025,7 @@ const IDENTITY_FILTER_MESSAGES = objectMessages("identityFilter", {
   open: "Filter by identity",
   placeholder: "Handle, ENS, or wallet address",
   remove: "Remove {identity} from filters",
+  removeTooltip: "Clear",
   "selected.one": "{count} identity selected",
   "selected.other": "{count} identities selected",
   title: "Filter by identity",
@@ -4089,7 +4104,7 @@ export const EN_US_ROOT_MESSAGES = {
   "desktopWalletRequest.title": "Signature request",
   "desktopWalletRequest.transactionTitle": "Transaction",
   "desktopWalletRequest.waiting":
-    "Your browser opened a page to sign with your wallet. Finish there; this waits for two minutes.",
+    "Your browser opened a page to sign with your wallet. Finish there; this waits for five minutes.",
   "desktopWalletRequest.code":
     "Request code {code}. The browser page shows the same code.",
   "desktopWalletRequest.fingerprint":
@@ -4160,8 +4175,13 @@ export const EN_US_ROOT_MESSAGES = {
   "browserConnector.wallet.details": "Everything you sign",
   "browserConnector.wallet.connectIntro":
     "Connect the browser wallet for {address} to continue.",
-  "browserConnector.wallet.switchAccount":
-    "Your wallet is connected as {connected}. Switch it to {address} to sign.",
+  "browserConnector.wallet.switchAccount.connected":
+    "This browser wallet is connected as:",
+  "browserConnector.wallet.switchAccount.requested":
+    "6529 Desktop asked this account to sign:",
+  "browserConnector.wallet.switchAccount.action":
+    "Switch your wallet to that account to continue, or disconnect it and connect that account.",
+  "browserConnector.wallet.disconnect": "Disconnect wallet",
   "browserConnector.wallet.switchNetwork":
     "Switch your wallet to the network this request is for.",
   "browserConnector.wallet.switchNetworkAction": "Switch network",
@@ -4169,7 +4189,9 @@ export const EN_US_ROOT_MESSAGES = {
   "browserConnector.wallet.decline": "Decline",
   "browserConnector.wallet.signing": "Waiting for your wallet…",
   "browserConnector.wallet.failed":
-    "Your wallet did not sign. Try again, or decline.",
+    "Your wallet did not sign this, and nothing was sent. Try again, or decline.",
+  "browserConnector.wallet.walletRejected":
+    "You closed the request in your wallet. Nothing was signed or sent. Sign again, or decline.",
   "browserConnector.wallet.returned":
     "Done. Return to 6529 Desktop. You can close this tab.",
   "browserConnector.wallet.declined":
@@ -4191,7 +4213,7 @@ export const EN_US_ROOT_MESSAGES = {
   "browserConnector.wallet.format.decisionEntry":
     "Submit an entry to a 6529 decision.",
   "browserConnector.wallet.refusal.unknown-typed-data":
-    "This page will not ask your wallet to sign this request: it is a kind of request 6529 Desktop does not send from here. Continue on {site} in your browser instead.",
+    "This page will not ask your wallet to sign this request: it is a kind of request 6529 Desktop does not send from here. Nothing was signed. Continue on {site} in your browser instead.",
   "browserConnector.tx.intro":
     "6529 Desktop asks {address} to send this transaction:",
   "browserConnector.tx.title.delegation.register": "Register a delegation",
@@ -4331,6 +4353,8 @@ export const EN_US_ROOT_MESSAGES = {
   "browserConnector.tx.send": "Send in wallet",
   "browserConnector.tx.failed":
     "Your wallet did not send the transaction. Try again, or decline.",
+  "browserConnector.tx.walletRejected":
+    "You closed the request in your wallet. Nothing was sent. Send again, or decline.",
   "browserConnector.tx.sent":
     "Sent. Return to 6529 Desktop. Transaction {hash}",
   "browserConnector.tx.explorer": "View the transaction on Etherscan",

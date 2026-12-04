@@ -13,6 +13,7 @@ export function sampleNativeNavigation(
           x: number;
           underlayX: number;
           headerOffset: number | null;
+          inboxHeaderVisible: boolean;
           destinationVisible: boolean;
           dimOpacity: number;
         }[]
@@ -21,6 +22,7 @@ export function sampleNativeNavigation(
           x: number;
           underlayX: number;
           headerOffset: number | null;
+          inboxHeaderVisible: boolean;
           destinationVisible: boolean;
           dimOpacity: number;
         }[] = [];
@@ -35,7 +37,10 @@ export function sampleNativeNavigation(
           if (top && underlay) {
             const x = top.getBoundingClientRect().x;
             const header = top.querySelector<HTMLElement>(
-              'button[aria-label="Back"], a[aria-label="Back to encrypted messages"]'
+              'button[aria-label="Back"], a[aria-label="Back to encrypted messages"], a[aria-label="Back to messages"]'
+            );
+            const inboxTitle = Array.from(top.querySelectorAll("span")).find(
+              (title) => title.textContent === "Messages"
             );
             frames.push({
               x,
@@ -43,6 +48,9 @@ export function sampleNativeNavigation(
               headerOffset: header
                 ? header.getBoundingClientRect().x - x
                 : null,
+              inboxHeaderVisible:
+                inboxTitle !== undefined &&
+                inboxTitle.getClientRects().length > 0,
               destinationVisible:
                 getComputedStyle(underlay).visibility === "visible" &&
                 Number(getComputedStyle(underlay).opacity) > 0,
@@ -72,8 +80,10 @@ export function sampleNativeNavigation(
 
 export function expectNativeNavigation(
   frames: Awaited<ReturnType<typeof sampleNativeNavigation>>,
-  { headerMayLoad = false }: { readonly headerMayLoad?: boolean } = {}
+  { encryptedEntry = false }: { readonly encryptedEntry?: boolean } = {}
 ) {
+  if (encryptedEntry)
+    expect(frames.some((frame) => frame.inboxHeaderVisible)).toBe(false);
   const moving = frames.filter((frame) => frame.x > 1 && frame.x < 411);
   expect(moving.length).toBeGreaterThan(0);
   const headerOffset = moving.find(
@@ -85,9 +95,6 @@ export function expectNativeNavigation(
     expect(frame.destinationVisible).toBe(true);
     expect(frame.dimOpacity).toBeCloseTo((1 - frame.x / 412) * 0.12, 2);
     expect(frame.underlayX).toBeCloseTo((frame.x - 412) / 3, 0);
-    // Encrypted entry can resolve its existing loading frame during the spring.
-    // Once present, its header must move with the same complete page.
-    if (!headerMayLoad || frame.headerOffset !== null)
-      expect(frame.headerOffset).toBeCloseTo(headerOffset!, 0);
+    expect(frame.headerOffset).toBeCloseTo(headerOffset!, 0);
   }
 }

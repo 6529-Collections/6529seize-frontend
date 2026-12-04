@@ -34,7 +34,7 @@ export default function CollectCheckoutScreen({
           if (!busy) onClose();
         }}
         unmount={false}
-        className="tailwind-scope tw-relative tw-z-[1000]"
+        className="tailwind-scope tw-relative tw-z-[1000] tw-text-pretty"
       >
         <div className="tw-fixed tw-inset-0 tw-overflow-y-auto tw-overscroll-contain tw-bg-iron-950 tw-scrollbar-thin tw-scrollbar-track-iron-950 tw-scrollbar-thumb-iron-700">
           <DialogPanel className="tw-flex tw-min-h-dvh tw-flex-col tw-pb-[env(safe-area-inset-bottom)]">

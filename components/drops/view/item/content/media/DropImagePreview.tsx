@@ -1,5 +1,6 @@
 "use client";
 
+import { rememberMediaAspectRatio } from "./mediaAspectRatioCache";
 import { useLocalImagePreviewSource } from "./LocalImagePreviewContext";
 import { getGiphyVideoRendition } from "@/app/api/og-metadata/_lib/giphyRenditions";
 import { isAllowedOgImageSourceUrl } from "@/app/api/og-metadata/_lib/imageProxyPolicy";
@@ -219,6 +220,12 @@ const PreviewAttempt = forwardRef<HTMLImageElement, Props>(
             unoptimized={source !== highQualitySrc}
             {...optimizationProps}
             onLoad={(event) => {
+              const { naturalWidth, naturalHeight } = event.currentTarget;
+              rememberMediaAspectRatio(
+                originalSrc,
+                naturalWidth,
+                naturalHeight
+              );
               onLoad?.(event);
               // Legacy and external previews can be stills. Only the versioned
               // GIF contract guarantees animation without inspecting the bytes.

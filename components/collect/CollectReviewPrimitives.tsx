@@ -3,7 +3,8 @@
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import { ChevronDownIcon } from "@heroicons/react/24/outline";
-import type { ReactNode } from "react";
+import clsx from "clsx";
+import type { ComponentPropsWithoutRef, ReactNode } from "react";
 import { formatCollectReviewWei } from "./collect-review-amounts";
 import {
   compactCollectReviewAmount,
@@ -93,6 +94,30 @@ export function CollectReviewMoney({
   );
 }
 
+export const collectDisclosureOpenClassName =
+  "[&[open]>summary>svg]:tw-rotate-180";
+
+export function CollectDisclosureSummary({
+  children,
+  className,
+  spread = false,
+  ...props
+}: ComponentPropsWithoutRef<"summary"> & { readonly spread?: boolean }) {
+  return (
+    <summary
+      {...props}
+      className={clsx(
+        "tw-flex tw-min-h-11 tw-list-none tw-items-center [&::-webkit-details-marker]:tw-hidden",
+        spread ? "tw-justify-between tw-gap-3" : "tw-gap-2",
+        className
+      )}
+    >
+      {children}
+      <ChevronDownIcon aria-hidden="true" className="tw-size-3.5 tw-shrink-0" />
+    </summary>
+  );
+}
+
 export function CollectReviewDisclosure({
   label,
   children,
@@ -104,21 +129,19 @@ export function CollectReviewDisclosure({
 }) {
   return (
     <details
-      className={
-        nested
-          ? "tw-min-w-0 [&[open]>summary>svg]:tw-rotate-180"
-          : "tw-min-w-0 tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-white/10 [&[open]>summary>svg]:tw-rotate-180"
-      }
+      className={clsx(
+        "tw-min-w-0",
+        collectDisclosureOpenClassName,
+        !nested &&
+          "tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-white/10"
+      )}
     >
-      <summary
-        className={`tw-flex tw-min-h-11 tw-cursor-pointer tw-list-none tw-items-center tw-justify-between tw-gap-3 tw-rounded-md focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400 [&::-webkit-details-marker]:tw-hidden ${nested ? "tw-py-2 tw-text-xs tw-text-primary-300" : "tw-py-4 tw-text-sm tw-font-medium tw-text-iron-200"}`}
+      <CollectDisclosureSummary
+        spread
+        className={`tw-cursor-pointer tw-rounded-md focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400 ${nested ? "tw-py-2 tw-text-xs tw-text-primary-300" : "tw-py-4 tw-text-sm tw-font-medium tw-text-iron-200"}`}
       >
         {label}
-        <ChevronDownIcon
-          aria-hidden="true"
-          className="tw-size-3.5 tw-shrink-0"
-        />
-      </summary>
+      </CollectDisclosureSummary>
       <div
         className={
           nested

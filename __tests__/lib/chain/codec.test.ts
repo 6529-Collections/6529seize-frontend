@@ -58,6 +58,12 @@ import {
   type WaveCreateBody,
 } from "@/lib/chain/codec/ops";
 import { ASSET_6529_ID, checkBodyRules, isHandle, isPhase1Cid, isRepCategoryName } from "@/lib/chain/codec/rules";
+import {
+  LEADING_MARK_NAMES,
+  MARKED_CATEGORY_SHAPES,
+  NETWORK_ACCEPTS,
+  NETWORK_REFUSES,
+} from "@/__tests__/fixtures/repCategoryNames";
 import type { CeType, StructType } from "@/lib/chain/codec/schema";
 import {
   bool,
@@ -702,11 +708,34 @@ describe("P40 schema rules", () => {
     expect(isHandle("example1")).toBe(true);
     expect(isHandle("Ex")).toBe(false);
     expect(isRepCategoryName("Example Category")).toBe(true);
-    expect(isRepCategoryName("two  spaces")).toBe(false);
+    expect(isRepCategoryName("two  spaces")).toBe(true);
     expect(isRepCategoryName(" lead")).toBe(false);
     expect(isRepCategoryName("trail ")).toBe(false);
     expect(isPhase1Cid(e1Body.profileDocCid)).toBe(true);
     expect(isPhase1Cid(`0x0155122000`)).toBe(false);
+  });
+
+  it("reads REP category names as the network does", () => {
+    for (const name of [...NETWORK_ACCEPTS, ...MARKED_CATEGORY_SHAPES]) {
+      expect([name, isRepCategoryName(name)]).toEqual([name, true]);
+    }
+    for (const name of NETWORK_REFUSES) {
+      expect([name, isRepCategoryName(name)]).toEqual([name, false]);
+    }
+    for (const { refused, withoutLeadingMarks } of LEADING_MARK_NAMES) {
+      expect(isRepCategoryName(refused)).toBe(false);
+      expect(isRepCategoryName(withoutLeadingMarks)).toBe(
+        withoutLeadingMarks !== ""
+      );
+    }
+  });
+
+  it("refuses a rating whose category name the network refuses", () => {
+    const rating = (categoryName: string) =>
+      checkBodyRules(RATING_SET, { ...e4Body, categoryName, category: repCategoryId(categoryName) }, ctx);
+    expect(rating("Art, Design")).toBeNull();
+    expect(rating("!Art")?.code).toBe(ChainResultCode.BAD_TEXT);
+    expect(rating("Diseño")?.code).toBe(ChainResultCode.BAD_TEXT);
   });
 
   it("refuses bodies a node would refuse", () => {

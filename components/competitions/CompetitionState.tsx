@@ -45,3 +45,15 @@ export function CompetitionState({
     </div>
   );
 }
+
+export function CompetitionLoading() {
+  return (
+    <div className="tw-p-4">
+      <CompetitionState padded={false} />
+      <div
+        aria-hidden="true"
+        className="tw-mt-4 tw-h-48 tw-animate-pulse tw-rounded-xl tw-bg-iron-900 motion-reduce:tw-animate-none"
+      />
+    </div>
+  );
+}

@@ -16,6 +16,7 @@ type RegisterTabRef = (view: BrainView, el: HTMLButtonElement | null) => void;
 interface MyStreamWaveTabsLeaderboardProps {
   readonly wave: ApiWave;
   readonly activeView: BrainView;
+  readonly pendingKey?: string | undefined;
   readonly onViewChange: (view: BrainView) => void;
   readonly registerTabRef?: RegisterTabRef | undefined;
   readonly renderAfterLeaderboard?: React.ReactNode;
@@ -78,6 +79,7 @@ export function WaveLeaderboardTabOptions({
 function MyStreamWaveTabsLeaderboard({
   wave,
   activeView,
+  pendingKey,
   onViewChange,
   registerTabRef,
   renderAfterLeaderboard,
@@ -94,7 +96,8 @@ function MyStreamWaveTabsLeaderboard({
               }}
               onClick={() => onViewChange(view)}
               aria-current={active ? "true" : undefined}
-              className={getTabButtonClassName(active)}
+              aria-busy={pendingKey === view || undefined}
+              className={getTabButtonClassName(active, "emphasized")}
             >
               <span className={getTabTextClassName({ isActive: active })}>
                 {label}

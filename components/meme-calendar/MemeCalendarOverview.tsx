@@ -34,6 +34,7 @@ import {
   getMintTimelineDetails,
   getUpcomingMintsForCurrentOrNextSeason,
   getUpcomingMintsForSeasonIndex,
+  MAX_MODELED_MINT_NUMBER,
   printCalendarInvites,
   ymd,
 } from "./meme-calendar.helpers";
@@ -45,7 +46,6 @@ import {
 import MemeCalendarArtworkAvailability from "./MemeCalendarArtworkAvailability";
 import MemeNumberSearch from "./MemeNumberSearch";
 
-const MAX_MINT_NUMBER = 100_000;
 const CALENDAR_INVITE_ICON_SIZE = 18;
 const OVERVIEW_CARD_CLASS =
   "tw-rounded-2xl tw-bg-iron-950 tw-shadow-lg tw-ring-1 tw-ring-iron-800";
@@ -186,7 +186,7 @@ const TopControls = memo((props: TopControlsProps) => {
         error={mintInputError}
         label={t(locale, "memeCalendar.overview.controls.memeNumber")}
         submitLabel={t(locale, "memeCalendar.overview.controls.showSchedule")}
-        max={MAX_MINT_NUMBER}
+        max={MAX_MODELED_MINT_NUMBER}
         className="!tw-w-[140px] !tw-flex-none sm:!tw-w-44"
         onChange={onMintInputChange}
         onSubmit={onMintInputSubmit}
@@ -307,7 +307,7 @@ function MemeCalendarOverviewNextMintContent({
       if (
         !Number.isSafeInteger(parsed) ||
         parsed < 1 ||
-        parsed > MAX_MINT_NUMBER
+        parsed > MAX_MODELED_MINT_NUMBER
       ) {
         setMintInputError(t(locale, "memeCalendar.validation.memeNumber"));
         return;

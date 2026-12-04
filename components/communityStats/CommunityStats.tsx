@@ -6,8 +6,8 @@ import {
   NETWORK_REFERENCE_SECTION_HEADING_CLASSES,
 } from "@/components/network/networkPageLayoutClasses";
 import { useSetTitle } from "@/contexts/TitleContext";
-import type { DBResponse } from "@/entities/IDBResponse";
-import type { GlobalTDHHistory } from "@/entities/ITDH";
+import type { ApiGlobalTdhHistory } from "@/generated/models/ApiGlobalTdhHistory";
+import type { ApiGlobalTdhHistoryPage } from "@/generated/models/ApiGlobalTdhHistoryPage";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatInteger, formatNumber } from "@/i18n/format";
 import type { SupportedLocale } from "@/i18n/locales";
@@ -84,11 +84,11 @@ export default function CommunityStats() {
   const page = 1;
   const pageSize = 10;
 
-  const [tdhHistory, setTdhHistory] = useState<GlobalTDHHistory[]>([]);
-  const [latestHistory, setLatestHistory] = useState<GlobalTDHHistory>();
-  const [tdhLabels, setTdhLabels] = useState<Date[]>([]);
+  const [tdhHistory, setTdhHistory] = useState<ApiGlobalTdhHistory[]>([]);
+  const [latestHistory, setLatestHistory] = useState<ApiGlobalTdhHistory>();
+  const [tdhLabels, setTdhLabels] = useState<string[]>([]);
 
-  function getEstimatedDaysUntil(history: GlobalTDHHistory, x: number) {
+  function getEstimatedDaysUntil(history: ApiGlobalTdhHistory, x: number) {
     const diff = x - history.total_boosted_tdh;
     const days = diff / history.net_boosted_tdh;
     return Math.round(days);
@@ -110,7 +110,7 @@ export default function CommunityStats() {
     return Array.from({ length: count }, (_, i) => next + i * step);
   }
 
-  function printEstimatedDaysUntilCheckpoints(history: GlobalTDHHistory) {
+  function printEstimatedDaysUntilCheckpoints(history: ApiGlobalTdhHistory) {
     const checkpoints = getNextCheckpoints(history.total_boosted_tdh);
     return checkpoints.map((x) => (
       <tr
@@ -136,7 +136,7 @@ export default function CommunityStats() {
     const url = apiUrl(
       `/api/tdh_global_history?page_size=${pageSize}&page=${page}`
     );
-    void fetchUrl<DBResponse<GlobalTDHHistory>>(url)
+    void fetchUrl<ApiGlobalTdhHistoryPage>(url)
       .then((response) => {
         const tdhH = response.data.reverse();
         setTdhHistory(tdhH);

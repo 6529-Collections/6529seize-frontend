@@ -1,10 +1,10 @@
 "use client";
 
+import CommonInput from "@/components/utils/input/CommonInput";
 import Button from "@/components/utils/button/Button";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import { useId, useRef, useState } from "react";
-import { COLLECT_INPUT_CLASS } from "./CollectGoalForm";
 
 export default function CollectTransactionRecovery({
   disabled,
@@ -53,23 +53,32 @@ export default function CollectTransactionRecovery({
       >
         {t(locale, "collect.trade.broadcastUnknown")}
       </p>
-      <label className="tw-block tw-space-y-2 tw-text-sm tw-text-iron-200">
-        <span>{t(locale, "collect.trade.recoveryHash")}</span>
-        <input
+      <div className="tw-min-w-0 tw-space-y-2">
+        <label
+          htmlFor={`${id}-hash`}
+          className="tw-block tw-text-sm tw-text-iron-200"
+        >
+          {t(locale, "collect.trade.recoveryHash")}
+        </label>
+        <CommonInput
+          id={`${id}-hash`}
+          inputType="text"
+          theme="dark"
+          size="md"
           autoComplete="off"
           spellCheck={false}
           maxLength={66}
           disabled={disabled || pending}
           value={hash}
-          onChange={(event) => {
-            setHash(event.target.value);
+          onChange={(value) => {
+            setHash(value ?? "");
             setInvalid(false);
           }}
           aria-invalid={invalid}
           aria-describedby={invalid ? `${id}-error` : `${id}-description`}
-          className={`${COLLECT_INPUT_CLASS} tw-font-mono tw-text-xs`}
+          className="tw-font-mono"
         />
-      </label>
+      </div>
       {invalid && (
         <p
           id={`${id}-error`}

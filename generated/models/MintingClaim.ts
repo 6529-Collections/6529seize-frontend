@@ -27,6 +27,10 @@ export class MintingClaim {
     'metadata_location'?: string | null;
     'media_uploading'?: boolean;
     /**
+    * Whether this claim has a saved Drop Forge automatic launch plan. Included on the claims list.
+    */
+    'has_auto_launch_plan'?: boolean;
+    /**
     * Maximum signed 32-bit integer.
     */
     'edition_size'?: number | null;
@@ -89,6 +93,12 @@ export class MintingClaim {
         {
             "name": "media_uploading",
             "baseName": "media_uploading",
+            "type": "boolean",
+            "format": ""
+        },
+        {
+            "name": "has_auto_launch_plan",
+            "baseName": "has_auto_launch_plan",
             "type": "boolean",
             "format": ""
         },

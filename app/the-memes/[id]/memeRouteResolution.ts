@@ -1,9 +1,3 @@
-import {
-  getCanonicalNextMintNumber,
-  getCardsRemainingUntilEndOf,
-  getUpcomingMintsAcrossSeasons,
-  isMintEligibleUtcDay,
-} from "@/components/meme-calendar/meme-calendar.helpers";
 import { apiUrl } from "@/services/api/api-endpoints";
 import { MEMES_CONTRACT } from "@/constants/constants";
 import type { DBResponse } from "@/entities/IDBResponse";
@@ -22,8 +16,7 @@ type MemeRouteResolution =
       readonly nft: NFT;
       readonly nftMeta: ApiMemesExtendedData;
     }
-  | { readonly kind: "published-upcoming" }
-  | { readonly kind: "scheduled-upcoming" }
+  | { readonly kind: "upcoming" }
   | { readonly kind: "missing" }
   | { readonly kind: "unavailable" };
 
@@ -102,9 +95,10 @@ export const resolveMemeRoute = cache(
   async (id: string): Promise<MemeRouteResolution> => {
     const numericId = parseMemeId(id);
     if (numericId === null) return { kind: "missing" };
+    const canonicalId = String(numericId);
     const [nftResult, metadataResult] = await Promise.all([
-      fetchMemeNft(id),
-      fetchMemeMetadata(id),
+      fetchMemeNft(canonicalId),
+      fetchMemeMetadata(canonicalId),
     ]);
     if (!nftResult.ok || !metadataResult.ok) return { kind: "unavailable" };
     const nft = nftResult.value;
@@ -113,21 +107,7 @@ export const resolveMemeRoute = cache(
       return { kind: "published", nft, nftMeta };
     }
     if (!nft && metadataResult.value.length === 0) {
-      const now = new Date();
-      if (numericId === getCanonicalNextMintNumber(now)) {
-        return { kind: "published-upcoming" };
-      }
-      // Subscriptions retain today's row through the whole UTC mint day.
-      const today = new Date(now);
-      today.setUTCHours(0, 0, 0, 0);
-      const upcomingCount =
-        getCardsRemainingUntilEndOf("szn", now) +
-        (isMintEligibleUtcDay(today) ? 1 : 0);
-      const scheduled = getUpcomingMintsAcrossSeasons(
-        upcomingCount,
-        today
-      ).some((row) => row.meme === numericId);
-      return { kind: scheduled ? "scheduled-upcoming" : "missing" };
+      return { kind: "upcoming" };
     }
     return { kind: "unavailable" };
   }
