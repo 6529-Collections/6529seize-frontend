@@ -11,7 +11,9 @@ import {
   within,
 } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import type { ComponentProps } from "react";
 import DropForgeAutomationStatus from "@/components/drop-forge/launch/DropForgeAutomationStatus";
+import DropForgeLaunchClaimContent from "@/components/drop-forge/launch/view/LaunchClaimContent";
 import { getLaunchInlineStatuses } from "@/components/drop-forge/launch/DropForgeInlineStatus";
 import CraftLaunchActions from "@/components/drop-forge/craft/CraftLaunchActions";
 import ProcessAndFinalize from "@/components/distribution-plan-tool/review-distribution-plan/ProcessAndFinalize";
@@ -62,6 +64,10 @@ jest.mock("@/services/api/common-api", () => ({
 }));
 jest.mock("@/hooks/useBrowserLocale", () => ({
   useBrowserLocale: () => "en-US",
+}));
+jest.mock("@/components/drops/view/item/content/media/MediaDisplay", () => ({
+  __esModule: true,
+  default: () => null,
 }));
 const clients: QueryClient[] = [];
 afterEach(() => {
@@ -196,6 +202,12 @@ it("only offers Retry now when the server allows it and submits the current revi
       onConfirmedWork={() => undefined}
     />
   );
+  const toggle = await screen.findByRole("button", {
+    name: "Automatic launch progress",
+  });
+  expect(toggle).toHaveAttribute("aria-expanded", "false");
+  expect(screen.getByText("Automation blocked")).toBeVisible();
+  fireEvent.click(toggle);
   await screen.findByText("No automatic retry scheduled.");
   expect(screen.queryByRole("button", { name: "Retry now" })).toBeNull();
   act(() => {
@@ -232,7 +244,10 @@ it.each([
         onConfirmedWork={() => undefined}
       />
     );
-    await screen.findByText("Initialized");
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Automatic launch progress" })
+    );
+    expect(screen.getByText("Initialized")).toBeVisible();
     if (explorer)
       expect(
         screen.getByRole("link", { name: "View transaction" })
@@ -256,9 +271,110 @@ it("queues Launch once and shows durable initialization rather than a wallet tra
   await waitFor(() =>
     expect(requestForgeLaunch).toHaveBeenCalledWith("0xcreator", 123, false)
   );
+  const button = await screen.findByRole("button", { name: "Initializing…" });
+  expect(button).toBeDisabled();
+  expect(button).toHaveAttribute("aria-busy", "true");
+  fireEvent.click(button);
+  expect(requestForgeLaunch).toHaveBeenCalledTimes(1);
+});
+it("shows a durable blocked state when the initialization wallet lacks permission", async () => {
+  const current = launch(false);
+  const reason = "Operational signer lacks creator-admin permission";
+  Object.assign(current.actions[0]!, {
+    wallet_blocked: true,
+    attempt_error: reason,
+    retry_at: Date.UTC(2026, 11, 4, 15, 28) / 1000,
+  });
+  jest.mocked(getForgeLaunch).mockResolvedValue(current);
+  renderUI(
+    <CraftLaunchActions claimId={123} metadata="published" dirty={false} />
+  );
+
+  const button = await screen.findByRole("button", {
+    name: "Initialization blocked",
+  });
+  expect(button).toBeDisabled();
+  expect(button).not.toHaveAttribute("aria-busy", "true");
+  expect(screen.getByText(reason)).toBeVisible();
+  expect(screen.getByText(/Next attempt · .*3:28.* UTC/)).toBeVisible();
   expect(
-    await screen.findByRole("button", { name: "Initializing…" })
-  ).toBeDisabled();
+    screen.getByText("A Launch admin can initialize the claim manually.")
+  ).toBeVisible();
+  fireEvent.click(button);
+  expect(requestForgeLaunch).not.toHaveBeenCalled();
+});
+it("keeps manual initialization actionable under the closed blocked automation panel", async () => {
+  const current = launch(false);
+  Object.assign(current.actions[0]!, {
+    wallet_blocked: true,
+    attempt_error: "Operational signer lacks creator-admin permission",
+  });
+  jest.mocked(getForgeLaunch).mockResolvedValue(current);
+  const initializeManually = jest.fn();
+  const props: Partial<ComponentProps<typeof DropForgeLaunchClaimContent>> = {
+    claim: {
+      drop_id: "claim-drop",
+      contract: "0xcreator",
+      claim_id: 123,
+      metadata_location: "published",
+      name: "Test claim",
+      description: "",
+      attributes: [],
+    },
+    claimId: 123,
+    activeMediaTab: "image",
+    hasPublishedMetadata: true,
+    isInitialized: false,
+    manifoldClaim: null,
+    automationLaunch: current,
+    selectedPhase: "phase0",
+    selectedPhaseDiffs: {
+      editionSize: false,
+      cost: false,
+      merkleRoot: false,
+      startDate: false,
+      endDate: false,
+    },
+    selectedPhasePriceValue: "",
+    selectedPhaseWindowStartValue: "",
+    selectedPhaseWindowEndValue: "",
+    mintingClaimActionsByName: {},
+    subscriptionAirdropSections: [],
+    selectedPhaseActionDisabled: false,
+    selectedPhaseActionLabel: "Initialize Claim",
+    onSelectedPhaseAction: initializeManually,
+    automationStatus: (
+      <DropForgeAutomationStatus claimId={123} onConfirmedWork={jest.fn()} />
+    ),
+  };
+  renderUI(
+    <DropForgeLaunchClaimContent
+      {...(props as ComponentProps<typeof DropForgeLaunchClaimContent>)}
+    />
+  );
+
+  const onChain = screen.getByRole("button", {
+    name: "On-Chain Claim - Not Initialized",
+  });
+  const panel = await screen.findByRole("region", {
+    name: "Automatic launch progress",
+  });
+  expect(panel.querySelector("[aria-expanded]")).toHaveAttribute(
+    "aria-expanded",
+    "false"
+  );
+  const initialize = screen.getByRole("button", { name: "Initialize Claim" });
+  expect(panel).not.toContainElement(initialize);
+  expect(onChain.compareDocumentPosition(panel)).toBe(
+    Node.DOCUMENT_POSITION_FOLLOWING
+  );
+  expect(panel.compareDocumentPosition(initialize)).toBe(
+    Node.DOCUMENT_POSITION_FOLLOWING
+  );
+  expect(initialize).toBeEnabled();
+  fireEvent.click(initialize);
+  expect(initializeManually).toHaveBeenCalledTimes(1);
+  expect(commonApiPost).not.toHaveBeenCalled();
 });
 it("offers Update Claim only for republished changes and retains state after loading", async () => {
   jest.mocked(getForgeLaunch).mockResolvedValue(launch(true, "old"));
@@ -560,7 +676,7 @@ it("refreshes the existing manual view only when another action confirms", async
   const { client, rerender } = renderUI(
     <DropForgeAutomationStatus claimId={123} onConfirmedWork={refresh} />
   );
-  await screen.findByRole("heading", { name: "Automatic launch progress" });
+  await screen.findByRole("button", { name: "Automatic launch progress" });
   expect(refresh).not.toHaveBeenCalled();
   await act(async () => {
     client.setQueryData(forgeLaunchKey("0xcreator", 123), launch(true));
@@ -854,7 +970,9 @@ it("groups phase actions and shows independent errors, skips and later pending w
   current.phases = [
     { name: "Phase 0", start: 10, end: 20, root: "root", price_wei: "0" },
     { name: "Phase 1", start: 30, end: 40, root: "next", price_wei: "0" },
+    { name: "Public", start: 50, end: 60, root: "public", price_wei: "0" },
   ];
+  const retryAt = Date.UTC(2026, 11, 4, 15, 28) / 1000;
   current.actions.push(
     {
       ...initialized,
@@ -865,6 +983,18 @@ it("groups phase actions and shows independent errors, skips and later pending w
       observed: false,
       attempt_error: "Insufficient gas funds",
       attempt_count: 1,
+      retry_at: retryAt,
+      wallet_blocked: true,
+    },
+    {
+      ...initialized,
+      id: "team",
+      label: "Airdrop - Team",
+      kind: ActionKind.Airdrop,
+      state: ActionState.Pending,
+      observed: false,
+      retry_at: retryAt,
+      wallet_blocked: true,
     },
     {
       ...initialized,
@@ -873,6 +1003,16 @@ it("groups phase actions and shows independent errors, skips and later pending w
       state: ActionState.Pending,
       group: "phase-1",
       phase: 1,
+      observed: false,
+    },
+    {
+      ...initialized,
+      id: "pay-artist",
+      kind: ActionKind.PayArtist,
+      label: "Pay Artist",
+      state: ActionState.Pending,
+      group: "post-mint",
+      phase: 2,
       observed: false,
     }
   );
@@ -883,17 +1023,26 @@ it("groups phase actions and shows independent errors, skips and later pending w
       onConfirmedWork={() => undefined}
     />
   );
-  expect(
-    await screen.findByRole("region", {
-      name: "Opening: initialization and Phase 0 airdrops",
-    })
-  ).toBeInTheDocument();
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Automatic launch progress" })
+  );
+  const opening = screen.getByRole("region", {
+    name: "Opening: initialization and Phase 0 airdrops",
+  });
+  expect(within(opening).getByText(/Next attempt/)).toBeVisible();
   expect(screen.getByRole("region", { name: "Phase 1" })).toBeInTheDocument();
+  expect(
+    within(screen.getByRole("region", { name: "Post-mint" })).getByText(
+      "Pay Artist"
+    )
+  ).toBeVisible();
   expect(
     screen.getByText("Skipped — already completed on-chain")
   ).toBeInTheDocument();
   expect(screen.getByRole("alert")).toHaveTextContent("Insufficient gas funds");
-  expect(screen.getByText("Pending")).toBeInTheDocument();
+  expect(
+    within(screen.getByRole("region", { name: "Phase 1" })).getByText("Pending")
+  ).toBeVisible();
   expect(
     screen.getByRole("button", { name: "Pause automatic execution" })
   ).toBeInTheDocument();

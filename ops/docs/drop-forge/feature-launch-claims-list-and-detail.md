@@ -42,6 +42,7 @@ The launch surface combines:
    - edition size
    - name
    - primary status
+   - `Auto Launch` below the primary status when there is a saved automation plan
 4. Select a row to open `/drop-forge/launch/{id}`.
 5. On the claim-detail page, review:
    - page header shortcuts (`Back to Launch list`, `Go to Craft`)
@@ -51,6 +52,9 @@ The launch surface combines:
    - traits
    - Arweave links
    - on-chain claim state
+   - `Automatic launch progress` below the on-chain claim when a plan exists.
+     Expand it for phase details and automatic execution controls. Transaction
+     recovery opens the panel when manual evidence is pending.
 6. If metadata has not been published yet, follow the inline `Craft #{id}` link
    and finish the craft workflow first.
 7. If metadata is published, the detail page can briefly show `Checking
@@ -68,6 +72,13 @@ The launch surface combines:
 9. For the selected launch phase, review remaining editions, price, merkle-root
    data, and phase window fields, then run the initialize/update action.
 10. Run phase-specific airdrops when those sections are populated.
+
+The manual phase controls sit below the automation panel and remain available to
+authorized operators when automation is blocked, subject to the existing
+transaction safety checks. In the panel, `Retry now` requests another attempt at
+the blocked group after the wallet issue is corrected and while the execution
+window permits. `Pause automatic execution` pauses future automated work.
+`Resume automatic execution` lets the schedule continue.
 
 ## Default Phase Schedule
 

@@ -59,6 +59,7 @@ export default function DropForgeAccordionSection({
   headerRight,
   showHeaderRightWhenOpen = false,
   showHeaderRightWhenClosed = false,
+  stackHeaderOnMobile = false,
   children,
   childrenClassName = "tw-space-y-3",
   className = "",
@@ -72,6 +73,7 @@ export default function DropForgeAccordionSection({
   headerRight?: ReactNode;
   showHeaderRightWhenOpen?: boolean;
   showHeaderRightWhenClosed?: boolean;
+  stackHeaderOnMobile?: boolean;
   children: ReactNode;
   childrenClassName?: string;
   className?: string;
@@ -107,7 +109,13 @@ export default function DropForgeAccordionSection({
 
   return (
     <div className={`${dropForgePanelClassName} ${className}`}>
-      <div className="tw-flex tw-min-h-10 tw-w-full tw-items-center tw-justify-between tw-gap-2">
+      <div
+        className={`tw-flex tw-min-h-10 tw-w-full tw-gap-2 ${
+          stackHeaderOnMobile
+            ? "tw-flex-col tw-items-stretch min-[480px]:tw-flex-row min-[480px]:tw-items-center min-[480px]:tw-justify-between"
+            : "tw-items-center tw-justify-between"
+        }`}
+      >
         <button
           type="button"
           disabled={disabled}
@@ -153,7 +161,13 @@ export default function DropForgeAccordionSection({
         </button>
 
         {showHeaderRight ? (
-          <span className="tw-ml-auto tw-inline-flex tw-min-h-10 tw-max-w-full tw-flex-shrink-0 tw-items-center">
+          <span
+            className={`tw-inline-flex tw-max-w-full tw-flex-shrink-0 tw-items-center ${
+              stackHeaderOnMobile
+                ? "tw-ml-7 min-[480px]:tw-ml-auto min-[480px]:tw-min-h-10"
+                : "tw-ml-auto tw-min-h-10"
+            }`}
+          >
             {headerRight}
           </span>
         ) : null}

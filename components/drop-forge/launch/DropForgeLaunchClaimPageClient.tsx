@@ -337,16 +337,18 @@ export default function DropForgeLaunchClaimPageClient({
 
   return (
     <>
-      {coordinateManualWrites && (
-        <DropForgeAutomationStatus
-          claimId={claimId}
-          onConfirmedWork={refreshManualView}
-        />
-      )}
       <DropForgeLaunchClaimPageView
         pageTitle={pageTitle}
         craftHref={`/drop-forge/craft/${claimId}`}
         showAutoLaunch={coordinateManualWrites}
+        automationStatus={
+          coordinateManualWrites ? (
+            <DropForgeAutomationStatus
+              claimId={claimId}
+              onConfirmedWork={refreshManualView}
+            />
+          ) : null
+        }
         automationLaunch={automationLaunch}
         loading={loading}
         error={error}

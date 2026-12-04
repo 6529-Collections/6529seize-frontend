@@ -163,13 +163,14 @@ export default function DropForgeLaunchClaimContent(
     isInitialized,
     onChainClaimSpinnerVisible,
     manifoldClaim,
+    automationStatus,
     hasPublishedMetadata,
     isMetadataOnlyUpdateMode,
     runMetadataLocationOnlyUpdate,
   } = props;
 
   if (!claim) {
-    return null;
+    return automationStatus ?? null;
   }
 
   const phasePanelProps = getLaunchPhasePanelProps(props);
@@ -206,6 +207,7 @@ export default function DropForgeLaunchClaimContent(
         onChainClaimSpinnerVisible={onChainClaimSpinnerVisible}
         manifoldClaim={manifoldClaim}
       />
+      {automationStatus}
       <DropForgeLaunchClaimActionsSection
         hasPublishedMetadata={hasPublishedMetadata}
         isMetadataOnlyUpdateMode={isMetadataOnlyUpdateMode}
