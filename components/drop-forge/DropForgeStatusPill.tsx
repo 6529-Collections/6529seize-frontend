@@ -8,7 +8,8 @@ import CircleLoader, {
 
 function getStatusIndicator(
   showLoader: boolean,
-  showCheck: boolean
+  showCheck: boolean,
+  dotClassName: string | undefined
 ): ReactNode {
   if (showLoader) {
     return <CircleLoader size={CircleLoaderSize.SMALL} />;
@@ -17,7 +18,12 @@ function getStatusIndicator(
     return <CheckIcon className="tw-h-4 tw-w-4 tw-flex-shrink-0" />;
   }
   return (
-    <span className="tw-inline-block tw-h-1.5 tw-w-1.5 tw-rounded-full tw-bg-current" />
+    <span
+      className={clsx(
+        "tw-inline-block tw-h-1.5 tw-w-1.5 tw-flex-shrink-0 tw-rounded-full",
+        dotClassName ?? "tw-bg-current"
+      )}
+    />
   );
 }
 
@@ -27,15 +33,21 @@ export default function DropForgeStatusPill({
   showLoader = false,
   showCheck = false,
   tooltipText,
+  dotClassName,
 }: Readonly<{
   className: string;
   label: string;
   showLoader?: boolean;
   showCheck?: boolean;
   tooltipText?: string;
+  dotClassName?: string;
 }>) {
   const tooltipId = useId();
-  const statusIndicator = getStatusIndicator(showLoader, showCheck);
+  const statusIndicator = getStatusIndicator(
+    showLoader,
+    showCheck,
+    dotClassName
+  );
 
   return (
     <>

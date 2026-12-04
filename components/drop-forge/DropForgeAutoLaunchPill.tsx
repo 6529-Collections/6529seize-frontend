@@ -11,6 +11,7 @@ export function DropForgeAutoLaunchPill() {
   return (
     <DropForgeStatusPill
       className="tw-w-fit tw-bg-fuchsia-950 tw-text-fuchsia-200 tw-ring-fuchsia-400/40"
+      dotClassName="tw-bg-fuchsia-400"
       label={t(locale, "dropForge.autoLaunch")}
     />
   );
@@ -18,7 +19,10 @@ export function DropForgeAutoLaunchPill() {
 
 export function DropForgeSavedPlanPill({
   claimId,
-}: Readonly<{ claimId: number }>) {
-  const { data } = useDropForgeLaunch(claimId);
-  return data ? <DropForgeAutoLaunchPill /> : null;
+  hasSavedPlan,
+}: Readonly<{ claimId: number; hasSavedPlan: boolean | undefined }>) {
+  const { data } = useDropForgeLaunch(claimId, {
+    enabled: hasSavedPlan === undefined,
+  });
+  return (hasSavedPlan ?? Boolean(data)) ? <DropForgeAutoLaunchPill /> : null;
 }
