@@ -149,4 +149,4 @@ keep both notice variants hidden.
 - [Header Search Modal](feature-header-search-modal.md)
 - [Page Sharing and Device Connection](feature-share-modal.md)
 - [Mobile App Landing Page](feature-mobile-app-landing.md)
-- [Get started with 6529 Desktop](../desktop/flow-getting-started.md)
+- [Get started with 6529 Desktop Classic](../desktop/flow-getting-started.md)
