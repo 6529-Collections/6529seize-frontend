@@ -1,4 +1,4 @@
-# Desktop Workers and TDH
+# Desktop Classic Workers and TDH
 
 Parent: [Desktop index](README.md)
 
@@ -20,7 +20,7 @@ An interrupted transaction reconciliation resumes from its saved range on restar
 
 ## Native four-wallet delegation-index upgrade
 
-Desktop builds with native four-wallet indexing automatically replay NFTDelegation
+6529 Desktop Classic builds with native four-wallet indexing automatically replay NFTDelegation
 history to recover directional registration times and Safe/batch token scope.
 The previous live rows and displayed TDH remain available while replay runs.
 TDH waits for replay completion, even if the old checkpoint was caught up.
@@ -33,14 +33,14 @@ an older installed native index.
 
 ## Location in the Site
 
-These controls live inside the installed desktop application under the
+These controls live inside the installed 6529 Desktop Classic app under the
 **6529 Desktop** sidebar menu. Desktop-only routes are not public website links.
 
 ## Entry Points
 
 Open the monitor icon in the app sidebar. If a control described here is absent,
 check your installed version under **6529 Desktop > About**; a mobile or browser
-session does not expose 6529 Desktop workers.
+session does not expose 6529 Desktop Classic workers.
 
 ## User Journey
 
@@ -74,8 +74,8 @@ If the app closes during TDH work, an active provider allows a fresh rerun on re
 
 ## Edge Cases
 
-The schedule runs while 6529 Desktop is open; a sleeping/offline computer cannot be
-assumed to perform its daily calculation. Reopening 6529 Desktop resumes pending
+The schedule runs while 6529 Desktop Classic is open; a sleeping/offline computer cannot be
+assumed to perform its daily calculation. Reopening 6529 Desktop Classic resumes pending
 reconciliation and reruns interrupted TDH when enabled, but a normal launch
 does not itself promise a new TDH run. **Stop** is not permanent disablement.
 

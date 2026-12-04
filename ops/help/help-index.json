@@ -1325,7 +1325,11 @@
         "desktop app",
         "desktop download",
         "6529 desktop test release",
-        "tauri desktop"
+        "tauri desktop",
+        "get started with 6529 desktop",
+        "how to get started with 6529 desktop app",
+        "set up 6529 desktop",
+        "installed 6529 desktop"
       ],
       "keywords": ["desktop", "windows", "macos", "test release", "download"],
       "facts": [
@@ -1345,6 +1349,16 @@
       "source_refs": [
         "app/desktop/page.tsx",
         "ops/docs/desktop-download-page.md"
+      ],
+      "answer_links": [
+        {
+          "label": "6529 Desktop",
+          "url": "https://6529.io/desktop"
+        },
+        {
+          "label": "Install guide",
+          "url": "https://6529.io/desktop/guide"
+        }
       ]
     },
     {
@@ -2574,7 +2588,7 @@
         "TDH ranks are consecutive positions starting at 1; equal displayed TDH does not give wallets or consolidations a shared rank.",
         "Overall TDH ranks compare boosted TDH, unboosted TDH, Gradients TDH and NextGen TDH, in that order, highest first.",
         "Memes, Gradients and NextGen collection ranks compare that collection's boosted TDH, unboosted TDH and NFT balance, then total NFT balance, highest first. Owners of an individual Meme card compare that card's TDH, then total boosted TDH, highest first.",
-        "A complete tie uses the lowercase wallet address in ascending order, or the consolidation key made from lowercase wallet addresses sorted in ascending order and joined with hyphens. Backend and native 6529 Desktop use the same ranking rules; tie-breaks change positions without changing holdings, TDH scores or boosts.",
+        "A complete tie uses the lowercase wallet address in ascending order, or the consolidation key made from lowercase wallet addresses sorted in ascending order and joined with hyphens. Backend and native 6529 Desktop Classic use the same ranking rules; tie-breaks change positions without changing holdings, TDH scores or boosts.",
         "Individual Gradient and NextGen token rankings compare token TDH highest first, then numeric token ID lowest first.",
         "A collection rank of -1 means there is no positive boosted TDH for that collection. Empty singleton wallets are omitted from TDH rankings; wallets with eligible NFTs or membership in a multi-wallet consolidation remain included even when TDH is zero."
       ],
@@ -10301,11 +10315,8 @@
       "kind": "workflow",
       "title": "Get started with 6529 Desktop Classic",
       "aliases": [
-        "get started with 6529 desktop",
         "get started in core",
         "getting started with core",
-        "how to get started with 6529 desktop app",
-        "set up 6529 desktop",
         "set up core",
         "get started with 6529 desktop classic",
         "set up 6529 desktop classic"
@@ -10361,7 +10372,6 @@
       "title": "Start your node after installing 6529 Desktop Classic",
       "aliases": [
         "installed the desktop app now what",
-        "installed 6529 desktop",
         "installed Core what next",
         "desktop app first steps",
         "installed 6529 desktop classic"
@@ -11306,9 +11316,10 @@
         "transfer"
       ],
       "facts": [
-        "6529 Desktop wallets are stored in the installed 6529 Desktop application and its 6529 Desktop wallet controls are not available in 6529 Mobile or an ordinary browser.",
+        "6529 Desktop Classic wallets are stored in the installed 6529 Desktop Classic application and its wallet controls are not available in 6529 Mobile or an ordinary browser.",
+        "The new 6529 Desktop keeps no wallet inside the app. You sign in with a wallet app on your phone or a wallet extension in your web browser.",
         "6529 Mobile has separate App Wallets stored in the native app environment. Use Connect > App Wallets or open App Wallets under About > Safe Collecting when app-wallet support is enabled.",
-        "A 6529 Desktop wallet does not automatically appear on mobile. Do not send a recovery phrase, private key, or password to the help bot."
+        "A 6529 Desktop Classic wallet does not automatically appear on mobile. Do not send a recovery phrase, private key, or password to the help bot."
       ],
       "canonical_path": "/tools/app-wallets",
       "related_paths": ["/about/6529-apps"],
@@ -11349,7 +11360,7 @@
         "overview"
       ],
       "facts": [
-        "App Wallets are wallets stored in the 6529 Mobile environment using native secure storage. They are separate from 6529 Desktop wallets in 6529 Desktop and from external wallets offered through the External Wallets connection flow.",
+        "App Wallets are wallets stored in the 6529 Mobile environment using native secure storage. They are separate from 6529 Desktop Classic wallets and from external wallets offered through the External Wallets connection flow.",
         "Open About > Safe Collecting > App Wallets, or open Connect > App Wallets to choose an existing app-local wallet or start Create App Wallet. The App Wallets menu appears only when native app-wallet support is available.",
         "The App Wallets page lists locally stored wallets and provides Create Wallet, Import Wallet, and wallet-detail actions. Never send a wallet password, mnemonic, or private key to the help bot.",
         "A connected App Wallet never signs or sends on its own. Each message, structured-data signature, and transaction first opens an app dialog showing the exact message, or the full recipient address, ETH amount, network, and any contract call. Cancel rejects the request, and signing in shows the sign-in message once for approval."

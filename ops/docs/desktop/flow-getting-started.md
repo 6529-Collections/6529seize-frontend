@@ -22,7 +22,7 @@ The bot can explain these controls but cannot inspect or operate your local node
 
 ## Location in the Site
 
-These controls live inside the installed desktop application under the
+These controls live inside the installed 6529 Desktop Classic app under the
 **6529 Desktop** sidebar menu. Desktop-only routes are not public website links.
 
 ## Entry Points
