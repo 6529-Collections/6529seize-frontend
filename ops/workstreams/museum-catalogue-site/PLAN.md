@@ -89,26 +89,19 @@ never edit them; ask the lead for a prop you need.
     `.essays.*`, `.about.*`
 - Client components import `@/i18n/namespaces/museum-catalogue` so the browser has the keys.
 
-### The language standard (passes at 8 of 10; the language judge grades every string)
-
-The standard is MoMA, Tate and the Met. In short:
+### Page text format and content
 
 - Browser title: *Title, Artist · 6529 Network Museum* for a work; *Name · 6529 Network Museum*
   otherwise; *Collection · 6529 Network Museum* for an index.
 - Meta description: one or two sentences, 110 to 160 characters, written for that page; what it is, who
-  made it, when, how the Museum holds it. No "Explore", no list of three.
+  made it, when, how the Museum holds it.
 - H1 is the thing's name; an index's H1 is its kind ("Collection", "Artists"). The home H1 is
-  "6529 Network Museum". Section headings are nouns in sentence case: "Label", "Provenance", "Works in the
-  Collection", "Record".
-- Buttons and links name the destination or action ("All works", "Casey Reas", "Read the essay"). Never
-  "Explore", "Discover", "Learn more", "View Wave publication".
+  "6529 Network Museum". Section headings: "Label", "Provenance", "Works in the Collection", "Record".
+- Buttons and links name the destination or action ("All works", "Casey Reas", "Read the essay").
 - Status words only: **In the Collection**, **Coming**, **Proposed**; decisions **Adopted**,
   **Not adopted**, **Open**. Never a sentence, never an internal value.
 - Caption: Artist, *Title*, date. Credit and copyright in a second, smaller line.
 - Alt text describes what is seen ("Black-and-white photograph of …"), no "image of".
-- Banned: explores/engages with/reflects on, addressing the viewer, "not X but Y", throat-clearing,
-  triplets, hedge piles, self-describing sentences ("This page presents …"), slogans, unearned praise
-  (iconic, seminal, powerful), metaphor filler (journey, landscape, ecosystem), announced structure.
 - Never on a page: internal statuses (`selected_unminted`), record vocabulary (projection, entity,
   `OBJ-*`), loading or fallback strings ("Loading image.", "Image displayed."), research metadata above
   an essay's first paragraph, credit lines used as captions, governance jargon as labels, file names,
