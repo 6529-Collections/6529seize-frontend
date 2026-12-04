@@ -1,7 +1,8 @@
-import type { Address } from "viem";
+import type { Address, Hex } from "viem";
 
 import { accountsAbi } from "./abis";
 import { getStreamClient } from "./client";
+import { profileDocHashOf, profileIdOf } from "./independent";
 import { getStreamInstance } from "./instances";
 
 /**
@@ -17,4 +18,18 @@ export async function artistIdFor(account: Address): Promise<bigint> {
     args: [account],
   });
   return stored === 0n ? BigInt(account) : stored;
+}
+
+/**
+ * The profile fields an account repeats on every acceptance and listing: the
+ * stored ones if it has an account, else the ones a new account registers
+ * with. The contracts use them only to create a new account.
+ */
+export async function profileFieldsOf(account: Address): Promise<{ profileId: Hex; profileDocHash: Hex }> {
+  const client = getStreamClient();
+  const accounts = getStreamInstance().addresses.accounts;
+  const artistId = await client.readContract({ address: accounts, abi: accountsAbi, functionName: "artistIdOf", args: [account] });
+  if (artistId === 0n) return { profileId: profileIdOf(account), profileDocHash: profileDocHashOf(account) };
+  const [identity] = await client.readContract({ address: accounts, abi: accountsAbi, functionName: "artist", args: [artistId] });
+  return { profileId: identity.profileId, profileDocHash: identity.profileDocHash };
 }

@@ -18,7 +18,7 @@ import { chainDeadline } from "./chainTime";
 import { getStreamClient, STREAM_CHAIN } from "./client";
 import { toStoredFile } from "./content";
 import { storeFile, type SigningIo } from "./create";
-import { assertSignedBy, CreateRunError, isContractSignature } from "./createErrors";
+import { assertSignedBy, contractSignatureForm, CreateRunError } from "./createErrors";
 import { getStreamInstance } from "./instances";
 import { CURRENCY_ETH, ZERO_HASH, type PackageItem } from "./item";
 import { payoutOf } from "./money";
@@ -59,7 +59,7 @@ export interface ReleaseAuthorization {
 
 export interface SignedRelease {
   readonly authorization: ReleaseAuthorization;
-  /** The payee's signature (65 bytes; not a wallet proof). */
+  /** The payee's signature (65 bytes, or 64 in the ERC-2098 form; not a wallet proof). */
   readonly signature: Hex;
   readonly payees: readonly Payee[];
 }
@@ -234,9 +234,10 @@ async function releaseProblem(release: SignedRelease, now: bigint): Promise<stri
   if (!payee) return "no such payee";
   if (!isAddressEqual(vaultAddress(payees), authorization.wallet)) return "vault does not follow from the payees";
   if (!isAddressEqual(authorization.asset, CURRENCY_ETH)) return "not ETH";
-  if (!isContractSignature(signature)) return "signature form";
+  const form = contractSignatureForm(signature);
+  if (!form) return "signature form";
   if (authorization.deadline <= now) return "expired";
-  const signer = await recoverTypedDataAddress({ ...releaseAuthorizationTypedData(authorization), signature } as never).catch(() => null);
+  const signer = await recoverTypedDataAddress({ ...releaseAuthorizationTypedData(authorization), signature: form } as never).catch(() => null);
   if (!signer || !isAddressEqual(signer, authorization.account)) return "signature";
   const paidTo = await payoutOf(payee);
   if (!paidTo || !isAddressEqual(paidTo, authorization.account)) return "signer is not who the payee is paid to";

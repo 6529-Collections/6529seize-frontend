@@ -85,6 +85,13 @@ function lowV(signature: Hex): Hex {
   return `${signature.slice(0, 130)}${(Number.parseInt(signature.slice(130), 16) - 27).toString(16).padStart(2, "0")}` as Hex;
 }
 
+/** The same signature in ERC-2098 compact form, 64 bytes `r || vs`; the contracts accept it too. */
+function compact(signature: Hex): Hex {
+  const s: bigint = BigInt(`0x${signature.slice(66, 130)}`);
+  const yParity = BigInt(Number.parseInt(signature.slice(130), 16) - 27);
+  return `${signature.slice(0, 66)}${((yParity << 255n) | s).toString(16).padStart(64, "0")}` as Hex;
+}
+
 function chain(files: Hex[], options: { payout?: Address; used?: bigint[]; releasable?: bigint } = {}) {
   const ids = files.map((_data, index) => toHex(index + 1, { size: 32 }));
   mockLogs.mockResolvedValue(ids.map((fileId, index) => ({ args: { mimeType: RELEASE_MIME, length: BigInt((files[index]!.length - 2) / 2), fileId } })));
@@ -129,6 +136,15 @@ describe("findSignedReleases", () => {
     const release = await signed({ payee: 0n, account: collaborator.address, recipient: collaborator.address }, collaborator);
     chain([file(release)]);
     await expect(signedReleases(payees)).resolves.toHaveLength(1);
+  });
+
+  it("offers a release signed in the 64-byte ERC-2098 form, as the ledger accepts it", async () => {
+    const release = await signed();
+    const short = compact(release.signature);
+    chain([file(release, short)]);
+    const found = await signedReleases(payees);
+    expect(found).toHaveLength(1);
+    expect(found[0]!.signature).toBe(short);
   });
 
   it("a rewritten copy stored first does not hide the real release, and duplicates are dropped", async () => {

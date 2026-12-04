@@ -53,16 +53,36 @@ export async function sendWithKeptSignature<T>(send: () => Promise<T>, drop: () 
 /** secp256k1 order / 2: the contract refuses a signature whose s is above it. */
 const HALF_ORDER = 0x7fffffffffffffffffffffffffffffff5d576e7357a4501ddfe92f46681b20a0n;
 
+const LOW_255_BITS = (1n << 255n) - 1n;
+
 /**
- * Whether a signature has the form the contracts accept (`SignatureVerifier`):
- * 65 bytes, v 27 or 28, low s. viem also recovers v 0/1 and high s, which the
- * contracts refuse, so a copy rewritten that way must not count.
+ * A signature in a form the contracts accept (`SignatureVerifier.isValidECDSA`),
+ * as the equivalent 65-byte `r || s || v` for recovering it here; null for any
+ * other form. Accepted: 65 bytes `r || s || v` with v 27 or 28, or 64 bytes
+ * ERC-2098 `r || vs` (the top bit of vs is v - 27, the rest is s); low s in
+ * both. viem also recovers v 0/1 and high s, which the contracts refuse, so a
+ * copy rewritten that way must not count; viem cannot recover a 64-byte one,
+ * hence the 65-byte form. The original bytes are what is stored and sent.
  */
+export function contractSignatureForm(signature: Hex): Hex | null {
+  if (/^0x[0-9a-fA-F]{130}$/.test(signature)) {
+    const s: bigint = BigInt(`0x${signature.slice(66, 130)}`);
+    const v: number = Number.parseInt(signature.slice(130, 132), 16);
+    return (v === 27 || v === 28) && s <= HALF_ORDER ? signature : null;
+  }
+  if (/^0x[0-9a-fA-F]{128}$/.test(signature)) {
+    const vs: bigint = BigInt(`0x${signature.slice(66, 130)}`);
+    const s: bigint = vs & LOW_255_BITS;
+    if (s > HALF_ORDER) return null;
+    const v = 27 + Number(vs >> 255n);
+    return `${signature.slice(0, 66)}${s.toString(16).padStart(64, "0")}${v.toString(16)}` as Hex;
+  }
+  return null;
+}
+
+/** Whether a signature has a form the contracts accept (see contractSignatureForm). */
 export function isContractSignature(signature: Hex): boolean {
-  if (!/^0x[0-9a-fA-F]{130}$/.test(signature)) return false;
-  const s: bigint = BigInt(`0x${signature.slice(66, 130)}`);
-  const v: number = Number.parseInt(signature.slice(130, 132), 16);
-  return (v === 27 || v === 28) && s <= HALF_ORDER;
+  return contractSignatureForm(signature) !== null;
 }
 
 /** A signature is kept only if it recovers to the run's wallet (a contract wallet's or another account's would never verify). */
@@ -70,10 +90,13 @@ export async function assertSignedBy(
   typedData: Parameters<typeof recoverTypedDataAddress>[0],
   account: Address
 ): Promise<void> {
-  if (typeof typedData.signature === "string" && !isContractSignature(typedData.signature)) {
-    throw new CreateRunError("badSignature", "the wallet returned a signature form the contracts refuse");
+  let recoverable = typedData;
+  if (typeof typedData.signature === "string") {
+    const form = contractSignatureForm(typedData.signature);
+    if (!form) throw new CreateRunError("badSignature", "the wallet returned a signature form the contracts refuse");
+    recoverable = { ...typedData, signature: form };
   }
-  const signer = await recoverTypedDataAddress(typedData);
+  const signer = await recoverTypedDataAddress(recoverable);
   if (signer.toLowerCase() !== account.toLowerCase()) {
     throw new CreateRunError("wrongSigner", `signed by ${signer}, not ${account}`);
   }

@@ -12,7 +12,7 @@ import {
 
 import { contentStoreAbi } from "./abis";
 import { getStreamClient } from "./client";
-import { CreateRunError, isContractSignature } from "./createErrors";
+import { contractSignatureForm, CreateRunError, isContractSignature } from "./createErrors";
 import { consentTypedData, walletProof } from "./independent";
 import { getStreamInstance } from "./instances";
 import { itemHashOf, type PackageItem } from "./item";
@@ -106,7 +106,10 @@ export async function consentsFor(token: Address, itemHash: Hex, royaltyRate: nu
     (file) => isAddressEqual(file.token, token) && file.itemHash === itemHash && file.royaltyRate === royaltyRate && isContractSignature(file.signature)
   );
   const signers = await Promise.all(
-    matching.map((file) => recoverTypedDataAddress({ ...consentTypedData(what, token), signature: file.signature } as never).catch(() => null))
+    // Recovered from the 65-byte form; the file's own bytes (64 or 65) are what the start carries.
+    matching.map((file) =>
+      recoverTypedDataAddress({ ...consentTypedData(what, token), signature: contractSignatureForm(file.signature)! } as never).catch(() => null)
+    )
   );
   const found = new Map<string, Hex>();
   matching.forEach((file, index) => {

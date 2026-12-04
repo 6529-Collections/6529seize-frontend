@@ -5,7 +5,7 @@ import { BaseError, ContractFunctionRevertedError, getAddress, zeroAddress } fro
 
 import { accountsAbi } from "@/lib/stream/abis";
 
-import { readSplit } from "@/lib/stream/money";
+import { payeeNow, readSplit } from "@/lib/stream/money";
 
 const mockClient = { readContract: jest.fn(), getBlock: jest.fn() };
 jest.mock("@/lib/stream/client", () => ({
@@ -94,5 +94,16 @@ describe("readSplit: an artist payee whose account does not exist yet", () => {
   it("a read that fails for another reason is an error (the page retries), not 'no account'", async () => {
     chain({ payout: zeroAddress, rpcDown: true });
     await expect(readSplit(payees)).rejects.toThrow("fetch failed");
+  });
+});
+
+describe("payeeNow (the pending-package payee line)", () => {
+  it("never names the zero address: a frozen account's share is held for its current payout", async () => {
+    chain({ payout: zeroAddress, frozenUntil: 1_900_000_000 });
+    await expect(payeeNow(payees[1]!)).resolves.toEqual({ paidTo: null, paused: "frozen", heldFor: ROOT });
+    chain({ payout: zeroAddress, pendingPayout: NEXT });
+    await expect(payeeNow(payees[1]!)).resolves.toEqual({ paidTo: null, paused: "changing", heldFor: ROOT });
+    chain({ payout: ROOT });
+    await expect(payeeNow(payees[1]!)).resolves.toEqual({ paidTo: ROOT, paused: null, heldFor: null });
   });
 });
