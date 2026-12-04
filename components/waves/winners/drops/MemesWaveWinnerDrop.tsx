@@ -1,5 +1,6 @@
 "use client";
 
+import { PHONE_WAVES_LAYOUT_QUERY } from "@/constants/waves-layout";
 import ClientOnly from "@/components/client-only/ClientOnly";
 import ContentModerationDropActions from "@/components/content-moderation/ContentModerationDropActions";
 import ReportDropModal from "@/components/content-moderation/ReportDropModal";
@@ -38,6 +39,7 @@ import useDeviceInfo from "@/hooks/useDeviceInfo";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useDisplayTimeZone } from "@/hooks/useDisplayTimeZone";
 import useLongPressInteraction from "@/hooks/useLongPressInteraction";
+import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { formatDate } from "@/i18n/format";
 import { t } from "@/i18n/messages";
 import { withDisplayTimeZoneDate } from "@/lib/display-time-zone/displayTimeZone";
@@ -107,11 +109,11 @@ function MemesWinnerMintDate({ memeCardId }: { readonly memeCardId: number }) {
 
   return (
     <p className="tw-mb-0 tw-mt-2 tw-flex tw-flex-wrap tw-items-baseline tw-gap-x-1.5 tw-text-sm tw-leading-5">
-      <span className="tw-whitespace-nowrap tw-font-normal tw-text-iron-300">
+      <span className="tw-whitespace-nowrap tw-font-normal tw-text-iron-400">
         {t(locale, "theMemes.detail.live.artwork.mintDateLabel")}
       </span>
       <time
-        className="tw-font-medium tw-text-iron-400"
+        className="tw-font-medium tw-text-iron-200"
         dateTime={mintDate.toISOString()}
       >
         {mintDateLabel}
@@ -127,6 +129,7 @@ export const MemesWaveWinnersDrop: React.FC<MemesWaveWinnersDropProps> = ({
 }) => {
   // Get device info from useDeviceInfo hook
   const { hasTouchScreen } = useDeviceInfo();
+  const phoneLayout = useMediaQuery(PHONE_WAVES_LAYOUT_QUERY);
   const [isReportOpen, setIsReportOpen] = React.useState(false);
   const suppressNextClickRef = React.useRef(false);
 
@@ -218,6 +221,128 @@ export const MemesWaveWinnersDrop: React.FC<MemesWaveWinnersDropProps> = ({
     [extendedDrop, onDropClick]
   );
 
+  const author = (
+    <div className="tw-order-1 tw-px-[13px] tw-pb-[13px] md:tw-order-none md:tw-border-x-0 md:tw-border-b md:tw-border-t-0 md:tw-border-solid md:tw-border-white/5 md:tw-py-[8px]">
+      <div className="tw-flex tw-items-center tw-justify-between tw-gap-[13px]">
+        <div className="tw-flex tw-gap-x-2 max-md:tw-min-w-0">
+          <WaveWinnersDropHeaderAuthorPfp winner={winner} size="sm" />
+          <div className="tw-flex tw-items-center max-md:tw-min-w-0">
+            <div className="-tw-mt-0.5 tw-flex tw-flex-wrap tw-items-center tw-gap-x-1.5 tw-gap-y-1">
+              {winner.drop.author.handle ? (
+                <UserProfileTooltipWrapper user={winner.drop.author.handle}>
+                  <Link
+                    href={`/${winner.drop.author.handle}`}
+                    onClick={(e) => e.stopPropagation()}
+                    scroll={false}
+                    className="tw-no-underline desktop-hover:hover:tw-underline max-md:tw-min-w-0 max-md:tw-break-words"
+                  >
+                    <span
+                      data-wave-typography="preserve"
+                      className="tw-text-sm tw-font-semibold tw-text-white"
+                    >
+                      {winner.drop.author.handle}
+                    </span>
+                  </Link>
+                </UserProfileTooltipWrapper>
+              ) : (
+                <Link
+                  href={`/${winner.drop.author.handle ?? winner.drop.author.primary_address}`}
+                  onClick={(e) => e.stopPropagation()}
+                  scroll={false}
+                  className="tw-no-underline desktop-hover:hover:tw-underline max-md:tw-min-w-0 max-md:tw-break-words"
+                >
+                  <span
+                    data-wave-typography="preserve"
+                    className="tw-text-sm tw-font-semibold tw-text-white"
+                  >
+                    {winner.drop.author.handle ?? winner.drop.author.id}
+                  </span>
+                </Link>
+              )}
+              <UserCICAndLevel
+                level={winner.drop.author.level}
+                size={UserCICAndLevelSize.SMALL}
+              />
+              <DropAuthorBadges
+                profile={winner.drop.author}
+                wave={winner.drop.wave}
+                tooltipIdPrefix={`memes-winner-author-badges-${winner.drop.id}`}
+              />
+
+              <span className="tw-text-xs tw-text-iron-600">•</span>
+
+              <WithDropAuthorSignedMarker drop={winner.drop}>
+                <WaveDropTime timestamp={winner.drop.created_at} />
+              </WithDropAuthorSignedMarker>
+            </div>
+          </div>
+        </div>
+
+        {!hasTouchScreen && (
+          <div className="tw-flex tw-flex-shrink-0 tw-items-center">
+            <div className="tw-h-8">
+              <WaveDropActionsOpen drop={extendedDrop} />
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+
+  const submission = (
+    <div className="tw-relative tw-grid tw-grid-cols-1 tw-gap-y-[5px] tw-p-[13px] md:tw-pl-[41px]">
+      <div className="tw-min-w-0">
+        <div className="tw-flex tw-items-start tw-gap-x-[8px]">
+          <MediaTypeBadge
+            mimeType={artworkMedia?.mime_type}
+            dropId={winner.drop.id}
+            size="xs"
+            className="md:tw-absolute md:tw-left-[13px] md:tw-top-[13px]"
+          />
+          <div className="tw-flex tw-min-h-5 tw-min-w-0 tw-flex-wrap tw-items-center tw-gap-x-[8px] tw-gap-y-[3px]">
+            <h3
+              data-wave-typography="preserve"
+              className="tw-mb-0 tw-mt-0 tw-text-base tw-font-semibold tw-leading-tight tw-text-iron-100 max-md:tw-min-w-0 max-md:tw-break-words"
+            >
+              {title}
+            </h3>
+            <MainStageMemeCardLink memeCardId={memeCardId} variant="minimal" />
+          </div>
+        </div>
+        {isValidMemeCardId(memeCardId) ? (
+          <ClientOnly>
+            <MemesWinnerMintDate memeCardId={memeCardId} />
+          </ClientOnly>
+        ) : null}
+      </div>
+      <p className="tw-mb-0 tw-line-clamp-2 tw-text-sm tw-leading-5 tw-text-iron-300/80 max-md:tw-mt-0">
+        {description}
+      </p>
+    </div>
+  );
+
+  const artwork = (
+    <div className="tw-order-first tw-pt-[13px] empty:tw-hidden md:tw-contents">
+      <WaveWinnerIdentity
+        drop={winner.drop}
+        variant="full"
+        cardVariant="chat"
+        className="tw-px-[13px] tw-pb-[13px]"
+      />
+      {artworkMedia && (
+        <div className="tw-flex tw-h-96 tw-justify-center tw-bg-iron-900/30">
+          <DropListItemContentMedia
+            media_mime_type={artworkMedia.mime_type}
+            media_url={artworkMedia.url}
+            isCompetitionDrop={true}
+            fillVideoContainer={true}
+            videoAlign="center"
+          />
+        </div>
+      )}
+    </div>
+  );
+
   return (
     <div
       onClickCapture={handleClickCapture}
@@ -226,146 +351,61 @@ export const MemesWaveWinnersDrop: React.FC<MemesWaveWinnersDropProps> = ({
     >
       <div className="tw-overflow-hidden tw-rounded-xl tw-border tw-border-solid tw-border-iron-900 tw-bg-iron-950 tw-transition-all tw-duration-200 tw-ease-out desktop-hover:hover:tw-border-white/10">
         <div className="tw-flex tw-flex-col" {...touchHandlers}>
-          <div className="tw-border-x-0 tw-border-b tw-border-t-0 tw-border-solid tw-border-white/5 tw-px-[13px] tw-py-[8px]">
-            <div className="tw-flex tw-items-center tw-justify-between tw-gap-[13px]">
-              <div className="tw-flex tw-gap-x-2">
-                <WaveWinnersDropHeaderAuthorPfp winner={winner} size="sm" />
-                <div className="tw-flex tw-items-center">
-                  <div className="-tw-mt-0.5 tw-flex tw-flex-wrap tw-items-center tw-gap-x-1.5 tw-gap-y-1">
-                    {winner.drop.author.handle ? (
-                      <UserProfileTooltipWrapper
-                        user={winner.drop.author.handle}
-                      >
-                        <Link
-                          href={`/${winner.drop.author.handle}`}
-                          onClick={(e) => e.stopPropagation()}
-                          scroll={false}
-                          className="tw-no-underline desktop-hover:hover:tw-underline"
-                        >
-                          <span
-                            data-wave-typography="preserve"
-                            className="tw-text-sm tw-font-semibold tw-text-white"
-                          >
-                            {winner.drop.author.handle}
-                          </span>
-                        </Link>
-                      </UserProfileTooltipWrapper>
-                    ) : (
-                      <Link
-                        href={`/${winner.drop.author.handle ?? winner.drop.author.primary_address}`}
-                        onClick={(e) => e.stopPropagation()}
-                        scroll={false}
-                        className="tw-no-underline desktop-hover:hover:tw-underline"
-                      >
-                        <span
-                          data-wave-typography="preserve"
-                          className="tw-text-sm tw-font-semibold tw-text-white"
-                        >
-                          {winner.drop.author.handle ?? winner.drop.author.id}
-                        </span>
-                      </Link>
-                    )}
-                    <UserCICAndLevel
-                      level={winner.drop.author.level}
-                      size={UserCICAndLevelSize.SMALL}
-                    />
-                    <DropAuthorBadges
-                      profile={winner.drop.author}
-                      wave={winner.drop.wave}
-                      tooltipIdPrefix={`memes-winner-author-badges-${winner.drop.id}`}
-                    />
-
-                    <span className="tw-text-xs tw-text-iron-600">•</span>
-
-                    <WithDropAuthorSignedMarker drop={winner.drop}>
-                      <WaveDropTime timestamp={winner.drop.created_at} />
-                    </WithDropAuthorSignedMarker>
-                  </div>
-                </div>
-              </div>
-
-              {!hasTouchScreen && (
-                <div className="tw-flex tw-flex-shrink-0 tw-items-center">
-                  <div className="tw-h-8">
-                    <WaveDropActionsOpen drop={extendedDrop} />
-                  </div>
-                </div>
-              )}
-            </div>
-          </div>
-
-          {/* Title and Description */}
-          <div className="tw-grid tw-grid-cols-[20px_minmax(0,1fr)] tw-gap-x-[8px] tw-gap-y-[5px] tw-px-[13px] tw-pb-[13px] tw-pt-[13px]">
-            <MediaTypeBadge
-              mimeType={artworkMedia?.mime_type}
-              dropId={winner.drop.id}
-              size="xs"
-              className="tw-self-start"
-            />
-            <div className="tw-min-w-0">
-              <div className="tw-flex tw-min-h-5 tw-flex-wrap tw-items-center tw-gap-x-[8px] tw-gap-y-[3px]">
-                <h3
-                  data-wave-typography="preserve"
-                  className="tw-mb-0 tw-mt-0 tw-text-base tw-font-semibold tw-leading-tight tw-text-iron-100"
-                >
-                  {title}
-                </h3>
-                <MainStageMemeCardLink
-                  memeCardId={memeCardId}
-                  variant="minimal"
-                />
-              </div>
-              {isValidMemeCardId(memeCardId) ? (
-                <ClientOnly>
-                  <MemesWinnerMintDate memeCardId={memeCardId} />
-                </ClientOnly>
-              ) : null}
-            </div>
-            <p className="tw-col-start-2 tw-mb-0 tw-line-clamp-2 tw-text-sm tw-leading-5 tw-text-iron-400">
-              {description}
-            </p>
-          </div>
-
-          <WaveWinnerIdentity
-            drop={winner.drop}
-            variant="full"
-            cardVariant="chat"
-            className="tw-px-[13px] tw-pb-[13px]"
-          />
-
-          {artworkMedia && (
-            <div className="tw-flex tw-h-96 tw-justify-center tw-bg-iron-900/30">
-              <DropListItemContentMedia
-                media_mime_type={artworkMedia.mime_type}
-                media_url={artworkMedia.url}
-                isCompetitionDrop={true}
-                fillVideoContainer={true}
-                videoAlign="center"
-              />
-            </div>
+          {!phoneLayout && (
+            <>
+              {author}
+              {submission}
+            </>
+          )}
+          {/* Keep the media mounted in place when the reading order changes. */}
+          {artwork}
+          {phoneLayout && (
+            <>
+              {submission}
+              {author}
+            </>
           )}
 
           {/* Footer Section: Traits + Vote Summary */}
-          <div className="tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-white/5 tw-bg-iron-900/30 tw-px-[13px] tw-py-3 lg:tw-space-y-[13px]">
+          <div className="tw-order-2 tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-white/5 tw-bg-iron-900/30 tw-px-[13px] tw-py-3 md:tw-order-none lg:tw-space-y-[13px]">
             <MemeDropTraits drop={winner.drop} />
 
-            <div className="tw-flex tw-w-full tw-flex-wrap tw-items-center tw-gap-x-[13px] tw-gap-y-[8px]">
-              <div className="tw-flex tw-items-baseline tw-gap-x-1 tw-leading-5">
-                <span
-                  data-wave-typography="preserve"
-                  className={`tw-text-body tw-font-semibold tw-tabular-nums tw-tracking-identity ${totalVoteClass}`}
-                >
-                  {formatNumberWithCommas(rating)}
-                </span>
-                <span
-                  data-wave-vote-total
-                  className="tw-whitespace-nowrap tw-text-label tw-font-medium tw-uppercase tw-tracking-ordinal tw-text-iron-500"
-                >
-                  {creditType} {WAVE_VOTE_STATS_LABELS.TOTAL}
-                </span>
+            <div className="tw-flex tw-w-full tw-flex-wrap tw-items-center tw-justify-between tw-gap-x-[13px] tw-gap-y-[8px] md:tw-justify-start">
+              <div className="tw-flex tw-max-w-full tw-flex-wrap tw-items-center tw-gap-x-[13px] tw-gap-y-[8px] md:tw-contents">
+                <div className="tw-flex tw-items-baseline tw-gap-x-1 tw-whitespace-nowrap tw-leading-5">
+                  <span
+                    data-wave-typography="preserve"
+                    className={`tw-text-body tw-font-semibold tw-tabular-nums tw-tracking-identity ${totalVoteClass}`}
+                  >
+                    {formatNumberWithCommas(rating)}
+                  </span>
+                  <span
+                    data-wave-vote-total
+                    className="tw-whitespace-nowrap tw-text-label tw-font-medium tw-uppercase tw-tracking-ordinal tw-text-iron-500"
+                  >
+                    {creditType} {WAVE_VOTE_STATS_LABELS.TOTAL}
+                  </span>
+                </div>
+
+                {hasUserVoted && (
+                  <div className="tw-flex tw-items-center tw-gap-1.5 tw-whitespace-nowrap tw-text-sm tw-leading-5">
+                    <div className="tw-flex tw-items-baseline tw-gap-x-1">
+                      <span className="tw-font-normal tw-text-iron-400">
+                        {WAVE_VOTE_STATS_LABELS.YOUR_VOTES}:
+                      </span>
+                      <span className={`tw-font-medium ${userVoteClass}`}>
+                        {isUserVoteNegative && "-"}
+                        {formatNumberWithCommas(Math.abs(userVote))}{" "}
+                        <span className="tw-font-normal tw-text-iron-400">
+                          {creditType}
+                        </span>
+                      </span>
+                    </div>
+                  </div>
+                )}
               </div>
 
-              <div className="tw-order-3 tw-ml-auto tw-flex tw-items-center tw-gap-2 tw-text-sm tw-leading-5">
+              <div className="tw-flex tw-items-center tw-gap-2 tw-whitespace-nowrap tw-text-sm tw-leading-5 md:tw-ml-auto">
                 {topVoters.length > 0 && (
                   <div className="tw-flex tw-items-center -tw-space-x-2">
                     {topVoters.map((voter) => (
@@ -415,24 +455,6 @@ export const MemesWaveWinnersDrop: React.FC<MemesWaveWinnersDropProps> = ({
                   visualVariant="memes"
                 />
               </div>
-
-              {/* User's vote */}
-              {hasUserVoted && (
-                <div className="tw-order-2 tw-flex tw-items-center tw-gap-1.5 tw-text-sm tw-leading-5">
-                  <div className="tw-flex tw-items-baseline tw-gap-x-1">
-                    <span className="tw-font-normal tw-text-iron-400">
-                      {WAVE_VOTE_STATS_LABELS.YOUR_VOTES}:
-                    </span>
-                    <span className={`tw-font-medium ${userVoteClass}`}>
-                      {isUserVoteNegative && "-"}
-                      {formatNumberWithCommas(Math.abs(userVote))}{" "}
-                      <span className="tw-font-normal tw-text-iron-400">
-                        {creditType}
-                      </span>
-                    </span>
-                  </div>
-                </div>
-              )}
             </div>
           </div>
 

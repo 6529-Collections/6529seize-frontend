@@ -219,6 +219,7 @@ function ReorderHandleIcon({
 function SortableCurationTabOption({
   option,
   activeKey,
+  inactiveTone,
   isSortingDisabled,
   onSelect,
 }: DesktopTabButtonProps & {
@@ -263,6 +264,7 @@ function SortableCurationTabOption({
       <DesktopTabButton
         option={option}
         activeKey={activeKey}
+        inactiveTone={inactiveTone}
         onSelect={onSelect}
       />
       {option.leadingIconTooltipId !== undefined && (
@@ -312,6 +314,7 @@ const MyStreamWaveDesktopTabs: React.FC<MyStreamWaveDesktopTabsProps> = ({
     isDm,
     pauses: { filterDecisionsDuringPauses },
   } = useWave(wave);
+  const inactiveTone = isMemesWave ? "emphasized" : undefined;
   const phoneWaveLayout =
     phoneViewport && pathname.startsWith("/waves/") && !isDm;
   const waveApproveLabels = useApproveWaveCustomTabLabels(wave);
@@ -640,6 +643,7 @@ const MyStreamWaveDesktopTabs: React.FC<MyStreamWaveDesktopTabsProps> = ({
           primaryKeys={PHONE_PRIMARY_TABS}
           activeKey={activeKey}
           pendingKey={pendingCompetitionTab}
+          inactiveTone={inactiveTone}
           trailingAction={
             <WaveCurationCreateButton
               wave={wave}
@@ -668,6 +672,7 @@ const MyStreamWaveDesktopTabs: React.FC<MyStreamWaveDesktopTabsProps> = ({
               transition
               options={options}
               activeKey={activeKey}
+              inactiveTone={inactiveTone}
               onSelect={selectTab}
             />
           </div>
@@ -691,6 +696,7 @@ const MyStreamWaveDesktopTabs: React.FC<MyStreamWaveDesktopTabsProps> = ({
                   key={option.key}
                   option={option}
                   activeKey={activeKey}
+                  inactiveTone={inactiveTone}
                   onSelect={selectStandardTab}
                 />
               ))}
@@ -699,6 +705,7 @@ const MyStreamWaveDesktopTabs: React.FC<MyStreamWaveDesktopTabsProps> = ({
                   key={option.key}
                   option={option}
                   activeKey={activeKey}
+                  inactiveTone={inactiveTone}
                   onSelect={selectStandardTab}
                 />
               ))}
@@ -712,6 +719,7 @@ const MyStreamWaveDesktopTabs: React.FC<MyStreamWaveDesktopTabsProps> = ({
                       <SortableCurationTabOption
                         option={option}
                         activeKey={activeKey}
+                        inactiveTone={inactiveTone}
                         isSortingDisabled={isCurationReorderPending}
                         onSelect={(key) =>
                           onSelectCuration(getCurationIdFromTabKey(key))
@@ -721,6 +729,7 @@ const MyStreamWaveDesktopTabs: React.FC<MyStreamWaveDesktopTabsProps> = ({
                       <DesktopTabOption
                         option={option}
                         activeKey={activeKey}
+                        inactiveTone={inactiveTone}
                         onSelect={(key) =>
                           onSelectCuration(getCurationIdFromTabKey(key))
                         }

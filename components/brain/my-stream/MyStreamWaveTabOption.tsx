@@ -3,6 +3,7 @@
 import type React from "react";
 import { TabCountBadge } from "@/components/common/TabCountBadge";
 import UnderlineTab from "@/components/common/UnderlineTab";
+import type { UnderlineTabInactiveTone } from "@/components/common/underlineTabStyles";
 import MyStreamActionTooltip from "./MyStreamActionTooltip";
 
 export interface TabOption {
@@ -21,12 +22,14 @@ export interface TabOption {
 export interface DesktopTabButtonProps {
   readonly option: TabOption;
   readonly activeKey: string;
+  readonly inactiveTone?: UnderlineTabInactiveTone | undefined;
   readonly onSelect: (key: string) => void;
 }
 
 export function DesktopTabButton({
   option,
   activeKey,
+  inactiveTone,
   onSelect,
 }: DesktopTabButtonProps) {
   return (
@@ -34,6 +37,7 @@ export function DesktopTabButton({
       active={activeKey === option.key}
       size="sm"
       transition
+      inactiveTone={inactiveTone}
       onClick={() => onSelect(option.key)}
       onPointerEnter={option.onIntent}
       onFocus={option.onIntent}
@@ -60,6 +64,7 @@ export function DesktopTabButton({
 export function DesktopTabOption({
   option,
   activeKey,
+  inactiveTone,
   onSelect,
 }: DesktopTabButtonProps) {
   return (
@@ -67,6 +72,7 @@ export function DesktopTabOption({
       <DesktopTabButton
         option={option}
         activeKey={activeKey}
+        inactiveTone={inactiveTone}
         onSelect={onSelect}
       />
       {option.leadingIconTooltipId !== undefined && (

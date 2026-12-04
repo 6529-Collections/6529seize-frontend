@@ -226,6 +226,7 @@ const BrainMobileTabs: React.FC<BrainMobileTabsProps> = ({
 
   const { isMemesWave, isCurationWave, isRankWave, isApproveWave, isDm } =
     useWave(wave);
+  const inactiveTone = waveActive && isMemesWave ? "emphasized" : undefined;
   const phoneWaveLayout =
     phoneViewport && waveActive && pathname.startsWith("/waves/") && !isDm;
   const isCompetitionWave =
@@ -505,6 +506,7 @@ const BrainMobileTabs: React.FC<BrainMobileTabsProps> = ({
         primaryKeys={PHONE_PRIMARY_VIEWS}
         activeKey={tabs.find((tab) => tab.active)?.key ?? ""}
         pendingKey={pendingCompetitionTab}
+        inactiveTone={inactiveTone}
         settingsRef={showSettingsTab ? setConfigurationButtonRef : undefined}
         settingsKey={BrainView.CONFIGURATION}
         trailingAction={
@@ -526,7 +528,7 @@ const BrainMobileTabs: React.FC<BrainMobileTabsProps> = ({
       aria-busy={pendingCompetitionTab?.toString() === tab.key || undefined}
       ref={ref}
       onClick={tab.onSelect}
-      className={getTabButtonClassName(tab.active)}
+      className={getTabButtonClassName(tab.active, inactiveTone)}
       data-curation-id={tab.curationId}
     >
       <span
@@ -660,7 +662,7 @@ const BrainMobileTabs: React.FC<BrainMobileTabsProps> = ({
                 onClick={onChatClick}
                 onPointerEnter={prefetchChat}
                 onFocus={prefetchChat}
-                className={getTabButtonClassName(isChatActive)}
+                className={getTabButtonClassName(isChatActive, inactiveTone)}
               >
                 <span
                   className={getTabTextClassName({ isActive: isChatActive })}
@@ -682,6 +684,7 @@ const BrainMobileTabs: React.FC<BrainMobileTabsProps> = ({
                     wave={wave}
                     activeView={effectiveActiveView}
                     pendingKey={pendingCompetitionTab}
+                    inactiveTone={inactiveTone}
                     onViewChange={handleWaveViewChange}
                     renderAfterLeaderboard={salesTabButton}
                   />
