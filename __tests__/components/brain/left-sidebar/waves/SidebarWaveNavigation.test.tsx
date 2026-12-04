@@ -59,6 +59,7 @@ const wave = mapApiWaveOverviewToSidebarWave({
   has_competition: true,
   is_dm_wave: false,
   has_subwaves: false,
+  stays_on_site: true,
   description_drop: { media: [] },
   total_drops_count: 4,
   is_private: false,
