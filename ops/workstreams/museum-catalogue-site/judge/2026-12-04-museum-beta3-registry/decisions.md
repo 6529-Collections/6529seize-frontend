@@ -99,6 +99,6 @@ small evidence files:
 - `evidence/text-diff.json`: per template, up to three example pages.
 
 The run's local copy keeps the contact sheets, as JPEG, in `evidence/contact-sheets/`: the
-candidate's and production's, and the live-card sheets. The full-page captures, tiles, overview
-strips and page text were deleted after round 01 to save disk space, so `evidence_index` in
-run.json names files that are gone; a new round captures them again.
+candidate's and production's, and the live-card sheets. To save disk space, the other captures and the
+page text were deleted after round 01, so `evidence_index` in run.json names files that are gone.
+A new round captures them again.
