@@ -1,5 +1,13 @@
-import { isDirectProfileAuthSession } from "@/components/auth/auth-session-scope";
+import {
+  isDirectProfileAuthSession,
+  isProxyRoleAuthSession,
+} from "@/components/auth/auth-session-scope";
 import { getConnectedWalletAccounts } from "@/services/auth/auth.utils";
+
+const accountOf = (address: string) =>
+  getConnectedWalletAccounts().find(
+    (candidate) => candidate.address.toLowerCase() === address.toLowerCase()
+  );
 
 /**
  * Whether the active session acts as the wallet's own profile. The server
@@ -11,9 +19,7 @@ export function isOwnProfileSession(
   address: string,
   ownProfileId: string | null | undefined
 ): boolean {
-  const account = getConnectedWalletAccounts().find(
-    (candidate) => candidate.address.toLowerCase() === address.toLowerCase()
-  );
+  const account = accountOf(address);
   if (account === undefined) {
     return false;
   }
@@ -22,4 +28,25 @@ export function isOwnProfileSession(
     profileId: account.profileId ?? ownProfileId,
     hasActiveProxy: false,
   });
+}
+
+/**
+ * Whether the active session is known to act for another profile, as a
+ * proxy. Signing in again can't let a proxy write for the author, so its
+ * refusals are shown as they are. `ownProfileId` stands in while the
+ * account doesn't know its profile yet; unknown roles or profile ids are
+ * not taken for a proxy.
+ */
+export function isProxySession(
+  address: string,
+  ownProfileId?: string | null
+): boolean {
+  const account = accountOf(address);
+  return (
+    account !== undefined &&
+    isProxyRoleAuthSession({
+      authRole: account.role,
+      profileId: account.profileId ?? ownProfileId,
+    })
+  );
 }

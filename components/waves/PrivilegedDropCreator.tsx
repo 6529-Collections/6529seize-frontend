@@ -37,6 +37,10 @@ export interface PrivilegedDropCreatorProps {
   readonly activeDrop: ActiveDropState | null;
   readonly onCancelReplyQuote: () => void;
   readonly onReplyTargetUnavailable?: (() => void) | undefined;
+  /** Puts back the reply or quote of a post that was not sent. */
+  readonly onRestoreReplyTarget?:
+    | ((activeDrop: ActiveDropState) => void)
+    | undefined;
   readonly onDropAddedToQueue: () => void;
   readonly onAllDropsAdded?: (() => void) | undefined;
   readonly onServerDropCreated?:
@@ -113,6 +117,7 @@ export default function PrivilegedDropCreator({
   activeDrop,
   onCancelReplyQuote,
   onReplyTargetUnavailable,
+  onRestoreReplyTarget,
   wave,
   dropId,
   fixedDropMode,
@@ -267,6 +272,7 @@ export default function PrivilegedDropCreator({
       activeDrop={activeDrop}
       onCancelReplyQuote={onCancelReplyQuote}
       onReplyTargetUnavailable={onReplyTargetUnavailable}
+      onRestoreReplyTarget={onRestoreReplyTarget}
       onAllDropsAdded={onAllDropsAdded}
       onServerDropCreated={onServerDropCreated}
       onExitFixedDropMode={onExitFixedDropMode}

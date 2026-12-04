@@ -193,4 +193,6 @@ export const SIGNED_MESSAGES_MESSAGES = {
   "signedMessages.prompt.enableFailed":
     "Couldn't turn on signed posts. Try again, or continue unsigned.",
   "signedMessages.prompt.cancel": "Cancel",
+  "signedMessages.loadFailed":
+    "Posting couldn't load. Reload the page to try again.",
 } as const;

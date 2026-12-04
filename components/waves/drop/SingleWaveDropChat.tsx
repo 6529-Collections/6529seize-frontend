@@ -235,6 +235,7 @@ export const SingleWaveDropChat: React.FC<SingleWaveDropChatProps> = ({
                       activeDrop={activeDrop}
                       onCancelReplyQuote={resetActiveDrop}
                       onReplyTargetUnavailable={clearUnavailableReplyTarget}
+                      onRestoreReplyTarget={setActiveDrop}
                       onDropAddedToQueue={resetActiveDrop}
                       wave={wave}
                       dropId={drop.id}

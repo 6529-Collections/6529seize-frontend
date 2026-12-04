@@ -3,6 +3,7 @@
 import { containsDisallowedLink } from "@/components/drops/view/part/dropPartMarkdown/linkPreviewDetection";
 import type { AppToastInput } from "@/components/utils/toast/AppToast";
 import type { DropMutationBody } from "./drop-submission.types";
+import { getDropModeSubmitCallbacks } from "./drop-mode-submit-callbacks";
 import type { CreateDropInputHandles } from "@/components/waves/CreateDropInput";
 import type { MissingRequirements } from "@/components/waves/utils/getMissingRequirements";
 import { getMissingRequirements } from "@/components/waves/utils/getMissingRequirements";
@@ -33,6 +34,8 @@ import {
 } from "./content-helpers";
 import { generateParts, toApiCreateDropParts } from "./part-builders";
 import { withClientDropId } from "@/services/api/client-drop-ids";
+import { isSignedWriteCancelled } from "@/lib/device-signing/signing-decision";
+import { isReadyToSendSigned } from "./device-signing-ready";
 import { getDropMediaUploadPurpose } from "@/services/uploads/mediaUploadPurpose";
 import { ImageProcessingError } from "@/services/uploads/ImageProcessingError";
 import { MediaUploadRefusedError } from "@/services/uploads/MediaUploadRefusedError";
@@ -53,12 +56,11 @@ type ProcessIncomingDrop = (
   drop: ApiDrop,
   type: ProcessIncomingDropType
 ) => Promise<void>;
-type DropModeSubmitCallbacks = Pick<DropMutationBody, "onSuccess" | "onError">;
 type DraftStateSnapshot = {
   readonly metadata: CreateDropMetadataType[];
   readonly pollDraft: CreateDropPollDraft | null;
 };
-type ReplyTargetRecovery = {
+export type ReplyTargetRecovery = {
   readonly locale: SupportedLocale;
   readonly pollDraft: CreateDropPollDraft | null;
   readonly setMetadata: Dispatch<SetStateAction<CreateDropMetadataType[]>>;
@@ -66,6 +68,9 @@ type ReplyTargetRecovery = {
     SetStateAction<ScopedValueState<CreateDropPollDraft> | null>
   >;
   readonly onReplyTargetUnavailable: (() => void) | undefined;
+  readonly onRestoreReplyTarget:
+    | ((activeDrop: ActiveDropState) => void)
+    | undefined;
   readonly restoreMentionedEntities: (params: {
     readonly mentionedUsers: CreateDropConfig["mentioned_users"];
     readonly mentionedWaves: NonNullable<CreateDropConfig["mentioned_waves"]>;
@@ -224,30 +229,6 @@ const updateFocusAfterAcceptedSubmit = ({
   }
 };
 
-const getDropModeSubmitCallbacks = ({
-  isDropMode,
-  canExitDropMode,
-  handleDropModeChange,
-  handleDuplicateIdentitySubmissionError,
-}: {
-  readonly isDropMode: boolean;
-  readonly canExitDropMode: boolean;
-  readonly handleDropModeChange: (newIsDropMode: boolean) => void;
-  readonly handleDuplicateIdentitySubmissionError: (error: unknown) => void;
-}): DropModeSubmitCallbacks => {
-  if (!isDropMode || !canExitDropMode) {
-    return {
-      onSuccess: undefined,
-      onError: undefined,
-    };
-  }
-
-  return {
-    onSuccess: () => handleDropModeChange(false),
-    onError: handleDuplicateIdentitySubmissionError,
-  };
-};
-
 const getDropRequestWithoutReply = (
   dropRequest: CreateDropConfig
 ): CreateDropConfig => {
@@ -367,6 +348,7 @@ export const useCreateDropSubmission = ({
     setMetadata,
     setPollDraftState,
     onReplyTargetUnavailable,
+    onRestoreReplyTarget,
     restoreMentionedEntities,
   } = replyTargetRecovery;
 
@@ -536,6 +518,7 @@ export const useCreateDropSubmission = ({
     }
 
     const submittedDraftState = getDraftStateSnapshot();
+    const submittedReplyTarget = activeDrop;
 
     setSubmitting(true);
     try {
@@ -545,6 +528,10 @@ export const useCreateDropSubmission = ({
       }
 
       if (!dropRequest.parts.length) {
+        return;
+      }
+      // "Not now" to signing in again here keeps the draft and its reply.
+      if (!(await isReadyToSendSigned(dropRequest.drop_type, wave.id))) {
         return;
       }
 
@@ -644,6 +631,17 @@ export const useCreateDropSubmission = ({
         onSuccess: dropModeSubmitCallbacks.onSuccess,
         onError: (error) => {
           if (handleReplyTargetUnavailableError(error)) {
+            return true;
+          }
+          // Not sent at a signing prompt, which said why: the draft comes back.
+          if (isSignedWriteCancelled(error)) {
+            const restored = restoreFailedDropDraft(
+              dropRequest,
+              submittedDraftState
+            );
+            if (restored && submittedReplyTarget) {
+              onRestoreReplyTarget?.(submittedReplyTarget);
+            }
             return true;
           }
           return dropModeSubmitCallbacks.onError?.(error);

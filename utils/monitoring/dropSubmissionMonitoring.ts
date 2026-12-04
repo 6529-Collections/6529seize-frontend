@@ -4,7 +4,11 @@ import { getStructuredApiErrorStatus } from "@/services/api/common-api";
 type SubmissionFailureKind = "transport" | "server" | "unexpected";
 
 function getFailureKind(error: unknown): SubmissionFailureKind | null {
-  if (error instanceof DOMException && error.name === "AbortError") {
+  // An aborted request, or a send cancelled at a signing prompt.
+  if (
+    (error instanceof DOMException || error instanceof Error) &&
+    error.name === "AbortError"
+  ) {
     return null;
   }
   const status = getStructuredApiErrorStatus(error);

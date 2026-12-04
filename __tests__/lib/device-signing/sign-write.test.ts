@@ -78,10 +78,8 @@ import {
 import { verifyEventIdSignature } from "@/lib/device-signing/ed25519";
 import { computeInterimEventId } from "@/lib/device-signing/interim-event";
 import { readDeviceGrantHint } from "@/lib/device-signing/grant-hint";
-import {
-  getInvalidDeviceSignatureReason,
-  prewarmDeviceSigning,
-} from "@/lib/device-signing/sign-write";
+import { prewarmDeviceSigning } from "@/lib/device-signing/prewarm";
+import { getInvalidDeviceSignatureReason } from "@/lib/device-signing/sign-write";
 import {
   getCurrentSigningDecision,
   registerSigningDecisionHost,

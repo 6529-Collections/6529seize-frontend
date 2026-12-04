@@ -78,16 +78,20 @@ function getLocalNotice(
 /**
  * Chooses the one signed-messages notice for the composer: a new-device
  * alert first, otherwise (only while the composer is empty and not dismissed)
- * turning on, renewing or an expired grant.
+ * turning on, renewing or an expired grant. Where the wave needs this
+ * device's signature (`signingRequired`), the notice shows whatever the
+ * composer holds and however it was dismissed before.
  */
 export function useSignedMessagesNotice({
   address,
   composerEmpty,
   legacyNewDeviceAlerts,
+  signingRequired = false,
 }: {
   readonly address: string | null;
   readonly composerEmpty: boolean;
   readonly legacyNewDeviceAlerts: boolean;
+  readonly signingRequired?: boolean | undefined;
 }) {
   const nowMs = useMinuteClock();
   const local = useLocalDeviceKeys(address);
@@ -146,7 +150,7 @@ export function useSignedMessagesNotice({
     if (legacyNewDeviceAlerts && unseen) {
       return { kind: "new-device", grant: unseen };
     }
-    if (!composerEmpty || (dismissedUntil ?? 0) > nowMs) {
+    if (!signingRequired && (!composerEmpty || (dismissedUntil ?? 0) > nowMs)) {
       return null;
     }
     // Either sign is enough that this browser held a key for the wallet that
@@ -171,6 +175,7 @@ export function useSignedMessagesNotice({
     localGrantIds,
     nowMs,
     seenGrantIds,
+    signingRequired,
   ]);
 
   const dismiss = useCallback(() => {

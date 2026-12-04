@@ -1,6 +1,7 @@
 "use client";
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { isSignedWriteCancelled } from "@/lib/device-signing/signing-decision";
 import { getStructuredApiErrorCode } from "@/services/api/common-api";
 import { postDropUpdate } from "@/services/api/signed-drop-writes";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
@@ -59,6 +60,10 @@ export const useDropUpdateMutation = () => {
       });
     },
     onError: (error) => {
+      // Cancelled at a signing prompt: nothing was sent, and the prompt said why.
+      if (isSignedWriteCancelled(error)) {
+        return;
+      }
       if (getStructuredApiErrorCode(error) === "MODERATION_PERMIT_CONSUMED") {
         setToast({
           message: t(locale, "contentModeration.approvalConsumed"),
