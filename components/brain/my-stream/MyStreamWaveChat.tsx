@@ -10,6 +10,7 @@ import { useAuth } from "@/components/auth/Auth";
 import SpinnerLoader from "@/components/common/SpinnerLoader";
 import { useNotificationsContext } from "@/components/notifications/NotificationsContext";
 import { LegacyDmComposerGate } from "@/components/e2ee/legacy/LegacyDmBanner";
+import { useLegacyDmClosed } from "@/components/e2ee/legacy/useLegacyDmClosed";
 import { CreateDropWaveWrapper } from "@/components/waves/CreateDropWaveWrapper";
 import type { PrivilegedDropCreatorProps } from "@/components/waves/PrivilegedDropCreator";
 import { WaveDropsAllWithoutProvider } from "@/components/waves/drops/wave-drops-all";
@@ -206,6 +207,9 @@ const MyStreamWaveChat: React.FC<MyStreamWaveChatProps> = ({
   usePublicWaveFeedReady(viewMode === "gallery");
   const dmUnreadConversation = useDmUnreadConversation(wave.id);
   const isDirectMessage = isWaveDirectMessage(wave.id, wave);
+  // A closed unencrypted DM is deleted: only the closed notice remains, with
+  // no drops (not even the opening description) and nothing to mark read.
+  const legacyDmClosed = useLegacyDmClosed(isDirectMessage);
   const { fetchAroundSerialNo } = useMyStreamActions();
   // react-doctor-disable-next-line react-doctor/nextjs-no-use-search-params-without-suspense covered by MyStreamWave Suspense wrapper
   const searchParams = useSearchParams();
@@ -236,7 +240,9 @@ const MyStreamWaveChat: React.FC<MyStreamWaveChatProps> = ({
 
   // Let the keyboard move the chat while the preview slides within its own space.
   const stableReplyPreviewLayout =
-    isIosApp && !isDirectMessage && activeDrop?.action === ActiveDropAction.REPLY;
+    isIosApp &&
+    !isDirectMessage &&
+    activeDrop?.action === ActiveDropAction.REPLY;
 
   const setActiveDropForWave = useCallback(
     (nextActiveDrop: ActiveDropState | null) => {
@@ -265,10 +271,13 @@ const MyStreamWaveChat: React.FC<MyStreamWaveChatProps> = ({
       : (wave.metrics.first_unread_drop_serial_no ?? null);
   const dividerSerialNo =
     requestedDivider ??
-    (firstUnreadSerialNo === undefined ? waveDetailDivider : firstUnreadSerialNo);
+    (firstUnreadSerialNo === undefined
+      ? waveDetailDivider
+      : firstUnreadSerialNo);
   const unreadMetadataReady =
     isDirectMessage || dividerSerialNo !== null || !unreadMetadataPending;
-  const canMarkRead = !fetchingProfile && unreadMetadataReady;
+  const canMarkRead =
+    !fetchingProfile && unreadMetadataReady && !legacyDmClosed;
   useWaveChatReadRegistration(wave.id, ownsWaveRoute && canMarkRead);
 
   const viewerKey = connectedProfile?.id
@@ -288,7 +297,7 @@ const MyStreamWaveChat: React.FC<MyStreamWaveChatProps> = ({
   const replyThreadsStore = useExpandedReplyThreadsStore();
   // Resolve the thread to load while retaining the linked reply to reveal.
   const replyThreadTarget = useCollapsedReplyThreadTarget({
-    enabled: viewMode !== "gallery" && replyThreadsEnabled,
+    enabled: viewMode !== "gallery" && replyThreadsEnabled && !legacyDmClosed,
     collapseAll: collapseReplies,
     waveId: wave.id,
     serialNo: requestedScrollTarget,
@@ -552,34 +561,36 @@ const MyStreamWaveChat: React.FC<MyStreamWaveChatProps> = ({
         {fileDrop.active && (
           <ChatFileDropOverlay description={getAcceptedUploadFormats(locale)} />
         )}
-        <WaveReplyThreadsProvider
-          enabled={replyThreadsEnabled}
-          wave={wave}
-          store={replyThreadsStore}
-        >
-          <WaveDropsAllWithoutProvider
-            key={[wave.id, replyThreadTarget?.replySerialNo].join(":")}
-            waveId={wave.id}
+        {legacyDmClosed ? null : (
+          <WaveReplyThreadsProvider
+            enabled={replyThreadsEnabled}
             wave={wave}
-            onReply={handleReply}
-            activeDrop={activeDrop}
-            initialDrop={replyThreadTarget ? null : requestedScrollTarget}
-            initialThreadReply={replyThreadTarget}
-            markReadEnabled={canMarkRead}
-            unreadCount={
-              isDirectMessage
-                ? (dmUnreadConversation?.unread_count ?? 0)
-                : wave.metrics.your_unread_drops_count
-            }
-            dropId={null}
-            onDropContentClick={onDropClick}
-            isMuted={wave.metrics.muted}
-            winningThreshold={winningThreshold}
-            winningThresholdMinDurationMs={winningThresholdMinDurationMs}
-            isVotingClosed={isVotingClosed}
-            isVotingControlsLocked={isVotingControlsLocked}
-          />
-        </WaveReplyThreadsProvider>
+            store={replyThreadsStore}
+          >
+            <WaveDropsAllWithoutProvider
+              key={[wave.id, replyThreadTarget?.replySerialNo].join(":")}
+              waveId={wave.id}
+              wave={wave}
+              onReply={handleReply}
+              activeDrop={activeDrop}
+              initialDrop={replyThreadTarget ? null : requestedScrollTarget}
+              initialThreadReply={replyThreadTarget}
+              markReadEnabled={canMarkRead}
+              unreadCount={
+                isDirectMessage
+                  ? (dmUnreadConversation?.unread_count ?? 0)
+                  : wave.metrics.your_unread_drops_count
+              }
+              dropId={null}
+              onDropContentClick={onDropClick}
+              isMuted={wave.metrics.muted}
+              winningThreshold={winningThreshold}
+              winningThresholdMinDurationMs={winningThresholdMinDurationMs}
+              isVotingClosed={isVotingClosed}
+              isVotingControlsLocked={isVotingControlsLocked}
+            />
+          </WaveReplyThreadsProvider>
+        )}
         {!(isApp && editingDropId) && (
           <div
             data-ios-chat-composer={isIosApp || undefined}
@@ -589,7 +600,7 @@ const MyStreamWaveChat: React.FC<MyStreamWaveChatProps> = ({
             <LegacyDmComposerGate
               wave={wave}
               enabled={isDirectMessage}
-              showBanner={showLegacyDmBanner}
+              showBanner={showLegacyDmBanner || legacyDmClosed}
             >
               <CreateDropWaveWrapper
                 iosMaxHeight={effectiveWaveViewStyle.height}

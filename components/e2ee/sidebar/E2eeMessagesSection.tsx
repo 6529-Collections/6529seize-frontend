@@ -11,6 +11,7 @@ import {
   getMessagesBaseRoute,
 } from "@/helpers/navigation.helpers";
 import { useE2ee } from "@/hooks/e2ee/useE2ee";
+import { useLegacyDmClosed } from "../legacy/useLegacyDmClosed";
 import { usePhoneMessagesLayout } from "@/hooks/usePhoneMessagesLayout";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
@@ -122,6 +123,8 @@ function ExpandedSection({
 }) {
   const locale = useBrowserLocale();
   const headingId = useId();
+  // No plaintext list follows once unencrypted DMs are closed.
+  const legacyDmsClosed = useLegacyDmClosed();
   const padding = variant === "app" && !phone ? "tw-px-2" : "tw-px-4";
   const inset = variant === "web" && !phone ? "tw-px-1" : "";
   return (
@@ -159,9 +162,11 @@ function ExpandedSection({
         </div>
       </section>
       {/* Labels the existing plaintext DM list that follows this section. */}
-      <h2 className={`tw-mb-1 ${HEADING_CLASS} ${padding}`}>
-        {t(locale, "e2ee.section.plaintext")}
-      </h2>
+      {legacyDmsClosed ? null : (
+        <h2 className={`tw-mb-1 ${HEADING_CLASS} ${padding}`}>
+          {t(locale, "e2ee.section.plaintext")}
+        </h2>
+      )}
     </>
   );
 }

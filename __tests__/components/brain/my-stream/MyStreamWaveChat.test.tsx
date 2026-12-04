@@ -121,6 +121,23 @@ const capturedCreatorPropsHolder = {
 };
 const PREFILL_URL =
   "https://opensea.io/item/ethereum/0x1234567890abcdef1234567890abcdef12345678/123";
+let mockLegacyDmClosed = false;
+jest.mock("@/components/e2ee/legacy/useLegacyDmClosed", () => ({
+  useLegacyDmClosed: (enabled = true) => enabled && mockLegacyDmClosed,
+}));
+jest.mock("@/components/e2ee/legacy/LegacyDmBanner", () => ({
+  LegacyDmComposerGate: ({
+    showBanner,
+    children,
+  }: {
+    showBanner?: boolean;
+    children: React.ReactNode;
+  }) => (
+    <div data-testid="legacy-dm-gate" data-show-banner={String(showBanner)}>
+      {children}
+    </div>
+  ),
+}));
 jest.mock("@/components/waves/drops/wave-drops-all", () => ({
   __esModule: true,
   default: (props: any) => {
@@ -262,6 +279,7 @@ describe("MyStreamWaveChat", () => {
     mockIsCurationWave = false;
     mockIsQuorumWave = false;
     mockIsApp = false;
+    mockLegacyDmClosed = false;
     mockDmUnreadConversation = null;
     mockOnDropClick.mockClear();
     mockRemoveWaveDeliveredNotifications.mockClear();
@@ -416,6 +434,47 @@ describe("MyStreamWaveChat", () => {
     expect(capturedPropsHolder.current.unreadCount).toBe(6);
   });
 
+  it("shows only the closed notice for a closed unencrypted DM, with no drops", () => {
+    mockLegacyDmClosed = true;
+    const dmWave = {
+      ...wave,
+      chat: { scope: { group: { is_direct_message: true } } },
+    } as any;
+
+    renderWithProvider(
+      <MyStreamWaveChat
+        wave={dmWave}
+        firstUnreadSerialNo={null}
+        viewMode="chat"
+        onDropClick={mockOnDropClick}
+        showLegacyDmBanner={false}
+      />
+    );
+
+    // Not even the opening description drop is rendered.
+    expect(screen.queryByTestId("drops")).toBeNull();
+    // The notice shows even where the caller hides the banner (Quick Chat).
+    expect(screen.getByTestId("legacy-dm-gate")).toHaveAttribute(
+      "data-show-banner",
+      "true"
+    );
+  });
+
+  it("keeps an ordinary wave's drops when unencrypted DMs are closed", () => {
+    mockLegacyDmClosed = true;
+
+    renderWithProvider(
+      <MyStreamWaveChat
+        wave={wave}
+        firstUnreadSerialNo={null}
+        viewMode="chat"
+        onDropClick={mockOnDropClick}
+      />
+    );
+
+    expect(screen.getByTestId("drops")).toBeInTheDocument();
+  });
+
   it("does not fall back to the wave API unread count before DM snapshot hydration", () => {
     const dmWave = {
       ...wave,
@@ -538,7 +597,11 @@ describe("MyStreamWaveChat", () => {
       expect(replaceMock).toHaveBeenLastCalledWith(
         {
           waveTabSelection: { waveId: "10", value: "CHAT" },
-          waveChatUnreadDivider: { waveId: "10", viewerKey: "test", serialNo: 3 },
+          waveChatUnreadDivider: {
+            waveId: "10",
+            viewerKey: "test",
+            serialNo: 3,
+          },
           __NA: true,
           __PRIVATE_NEXTJS_INTERNALS_TREE: "updated-tree",
         },

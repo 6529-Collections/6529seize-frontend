@@ -228,6 +228,11 @@ test.describe("Encrypted chat entry points @medium @local-only @e2ee", () => {
     sessions = [alice, bob];
     await enroll(alice);
     await enroll(bob);
+    // The labelled thread and its hand-off exist only before the deletion
+    // date; from then on a closed DM shows nothing but its notice (below).
+    await alice.page.clock.setFixedTime(
+      new Date(Date.parse(LEGACY_DM_DELETION_AT) - 60_000)
+    );
 
     await gotoPath(alice.page, `/messages/${PLAINTEXT_DM_WAVE_ID}`);
     await expect(
@@ -284,6 +289,40 @@ test.describe("Encrypted chat entry points @medium @local-only @e2ee", () => {
     await expect(
       alice.page.getByRole("heading", { level: 1, name: "bob" })
     ).toBeVisible();
+  });
+
+  test("a closed plaintext DM shows only its closed notice and leaves the messages list", async ({
+    baseURL,
+    browser,
+  }, testInfo) => {
+    const users = await resetE2eeSandbox(baseURL);
+    const alice = await openE2eeUser(browser, testInfo, baseURL, users.alice);
+    sessions = [alice];
+    const { page } = alice;
+    await page.clock.setFixedTime(
+      new Date(Date.parse(LEGACY_DM_DELETION_AT) + 60_000)
+    );
+
+    await gotoPath(page, `/messages/${PLAINTEXT_DM_WAVE_ID}`);
+    const notice = page.getByRole("region", {
+      name: "Unencrypted chat notice",
+    });
+    await expect(notice).toContainText("This unencrypted chat is closed.", {
+      timeout: 120_000,
+    });
+    // Its history is deleted from the servers: no message is shown, not even
+    // one the server still returns.
+    await expect(
+      page.getByText("Synthetic local-only direct message body for Playwright.")
+    ).toHaveCount(0);
+    // The messages list keeps only the encrypted section: no unencrypted DM
+    // rows and no "Direct messages" heading for them.
+    await expect(
+      page.getByRole("heading", { name: "Direct messages", exact: true })
+    ).toHaveCount(0);
+    await expect(
+      page.getByRole("link", { name: "Sandbox Direct Message", exact: true })
+    ).toHaveCount(0);
   });
 
   test("a profile opens the encrypted-first composer with its recipient selected", async ({

@@ -1,6 +1,7 @@
 "use client";
 
 import { useNotificationsContext } from "@/components/notifications/NotificationsContext";
+import { useLegacyDmClosed } from "@/components/e2ee/legacy/useLegacyDmClosed";
 import useCapacitor from "@/hooks/useCapacitor";
 import useDmWavesList from "@/hooks/useDmWavesList";
 import { useWaveById } from "@/hooks/useWaveById";
@@ -159,8 +160,10 @@ export const MyStreamProvider: React.FC<MyStreamProviderProps> = ({
     enabled: isMainWavesListEnabled,
     ...(resolvedActiveWaveData ? { activeWave: resolvedActiveWaveData } : {}),
   });
+  // Closed unencrypted DMs are gone from the servers: never list them.
+  const legacyDmsClosed = useLegacyDmClosed();
   const dmWavesData = useDmWavesList({
-    enabled: isDirectMessagesListEnabled,
+    enabled: isDirectMessagesListEnabled && !legacyDmsClosed,
   });
   const dmUnreadByWaveId = useDmUnreadConversations();
   const markWaveNotificationsRead = useMarkWaveNotificationsRead();
