@@ -26,6 +26,8 @@ import { removeTemporaryThreadReply } from "@/components/waves/drops/reply-threa
 import { useMyStreamActions } from "@/contexts/wave/MyStreamContext";
 import type { ApiCompetition } from "@/generated/models/ApiCompetition";
 import { isUserRejectedSigningError } from "@/helpers/wallet-error.helpers";
+import { getCompetitionSignatureFailureKey } from "@/hooks/competitions/useCompetitionSignature";
+import { t } from "@/i18n/messages";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import type { SupportedLocale } from "@/i18n/locales";
 import { ChainOperationError } from "@/lib/chain-identity/operation";
@@ -105,6 +107,17 @@ function failureToast(
 ): AppToastInput | null {
   if (isUserRejectedSigningError(error)) {
     return keepsDraft ? null : { message: CHAIN_ENTRY_LOST, type: "warning" };
+  }
+  // A failed decision signature (the consent asked first) has its own
+  // translated message, which says the input is kept; the error's text is
+  // not for people, so no details line.
+  const signatureKey = getCompetitionSignatureFailureKey(error);
+  if (signatureKey !== null) {
+    return {
+      type: "error",
+      title: CHAIN_ENTRY_FAILED,
+      description: keepsDraft ? t(locale, signatureKey) : CHAIN_ENTRY_LOST,
+    };
   }
   const kept = keepsDraft ? CHAIN_ENTRY_KEPT : CHAIN_ENTRY_LOST;
   const keptLine = sent ? "" : kept;

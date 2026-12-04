@@ -165,10 +165,13 @@ these can differ between wallets.
 - Canceling the signature in your wallet stops the submission and shows
   `Signing was cancelled. Nothing was submitted.` above the actions. You can
   retry from the draft.
+  See [Saving and discarding a draft](feature-memes-submission.md#saving-and-discarding-a-draft).
 - If the wallet fails to sign for another reason, the form shows `We couldn’t
   sign your submission. Nothing was submitted and no fee was charged. Try
-  again.` above the actions, without the wallet's technical error text.
-  See [Saving and discarding a draft](feature-memes-submission.md#saving-and-discarding-a-draft).
+  again.` above the actions, without the wallet's technical error text. This
+  includes the consent signature asked first on the 6529 Network.
+- If no wallet is connected to sign, the form shows `Connect your wallet to
+  sign your submission, then try again. Nothing was submitted.`
 - If the authorization expires before submission completes, retry from the
   same draft and review a new signature request.
 - A failed or unsupported typed-data signing request stops the attempt. The

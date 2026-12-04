@@ -13,12 +13,10 @@ import { ApiMediaUploadPurpose } from "@/generated/models/ApiMediaUploadPurpose"
 import { getToastErrorDetails } from "@/helpers/toast.helpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
-import {
-  isUserRejectedSigningError,
-  isWalletSigningError,
-} from "@/helpers/wallet-error.helpers";
+import { isUserRejectedSigningError } from "@/helpers/wallet-error.helpers";
 import {
   getSubmissionSigningOutcome,
+  SIGNING_OUTCOME_ERROR_KEYS,
   type SubmissionSigningOutcome,
   toChainWalletSigningError,
 } from "../utils/submissionSigningOutcome";
@@ -344,13 +342,10 @@ function useArtworkSubmissionPost(
         setToast({ message: variables.identityChangedMessage, type: "error" });
         return;
       }
-      if (isWalletSigningError(error)) {
+      const signingMessage = getSigningOutcomeMessage(locale, error);
+      if (signingMessage !== null) {
         // Shown in the form, not as a toast; the wallet's own text is logged.
-        updatePhase(
-          "error",
-          variables.callbacks,
-          t(locale, "memes.submission.signing.failed")
-        );
+        updatePhase("error", variables.callbacks, signingMessage);
         return;
       }
       const chainReason = chainEntryFailure(locale, error);
@@ -500,6 +495,17 @@ async function prepareArtworkRequest({
   return { transformedRequest, signingAuthStateFingerprint };
 }
 
+/** The form's message when an attempt stopped at the signature with an error. */
+function getSigningOutcomeMessage(
+  locale: ReturnType<typeof useBrowserLocale>,
+  error: unknown
+): string | null {
+  const outcome = getSubmissionSigningOutcome(error);
+  return outcome === "failed" || outcome === "walletRequired"
+    ? t(locale, SIGNING_OUTCOME_ERROR_KEYS[outcome])
+    : null;
+}
+
 /**
  * Hook for submitting artwork with enhanced UX
  */
@@ -629,6 +635,7 @@ export function useArtworkSubmissionMutation(
         return null;
       }
       const errorMessage =
+        getSigningOutcomeMessage(locale, error) ??
         chainEntryFailure(locale, error) ??
         (error instanceof Error
           ? error.message

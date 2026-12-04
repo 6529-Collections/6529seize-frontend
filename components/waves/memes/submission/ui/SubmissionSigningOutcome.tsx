@@ -2,12 +2,16 @@
 
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
-import type { SubmissionSigningOutcome as Outcome } from "../utils/submissionSigningOutcome";
+import {
+  SIGNING_OUTCOME_ERROR_KEYS,
+  type SubmissionSigningOutcome as Outcome,
+} from "../utils/submissionSigningOutcome";
 
 /**
  * Says in the form, not in a toast, that a submission stopped at the wallet
- * signature and nothing was sent. A declined signature is a calm status; a
- * wallet failure is an alert. The wallet's own error text is never shown.
+ * signature and nothing was sent. A declined signature is a calm status; no
+ * connected wallet or a wallet failure is an alert. The wallet's own error
+ * text is never shown.
  */
 export function SubmissionSigningOutcome({
   outcome,
@@ -25,9 +29,9 @@ export function SubmissionSigningOutcome({
           </span>
         )}
       </output>
-      {outcome === "failed" && (
+      {(outcome === "failed" || outcome === "walletRequired") && (
         <p role="alert" className="tw-m-0 tw-pb-2 tw-text-sm tw-text-red">
-          {t(locale, "memes.submission.signing.failed")}
+          {t(locale, SIGNING_OUTCOME_ERROR_KEYS[outcome])}
         </p>
       )}
     </>

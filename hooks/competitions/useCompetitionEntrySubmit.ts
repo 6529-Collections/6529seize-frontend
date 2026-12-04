@@ -5,7 +5,10 @@ import { useQueryClient } from "@tanstack/react-query";
 import type { ApiCompetition } from "@/generated/models/ApiCompetition";
 import type { ApiCreateDropRequest } from "@/generated/models/ApiCreateDropRequest";
 import type { ApiCreateCompetitionEntryRequest } from "@/generated/models/ApiCreateCompetitionEntryRequest";
-import { useCompetitionSignatureFor } from "./useCompetitionSignature";
+import {
+  toCompetitionSignatureError,
+  useCompetitionSignatureFor,
+} from "./useCompetitionSignature";
 import { useCompetitionViewer } from "./useCompetitionQueries";
 import {
   createCompetitionEntry,
@@ -16,10 +19,7 @@ import {
   isRejectedCompetitionCommand,
   newCompetitionRequestKey,
 } from "@/helpers/competition.helpers";
-import {
-  isUserRejectedSigningError,
-  WalletSigningError,
-} from "@/helpers/wallet-error.helpers";
+import { isUserRejectedSigningError } from "@/helpers/wallet-error.helpers";
 
 /** Reuse a signed command after an uncertain response, including a failed hydration. */
 export function useCompetitionEntrySubmit(competition: ApiCompetition | null) {
@@ -62,10 +62,11 @@ export function useCompetitionEntrySubmit(competition: ApiCompetition | null) {
             null
           );
         } catch (error) {
-          // A declined request stays recognizable as such; any other wallet
-          // failure means nothing was sent.
+          // A declined request stays recognizable as such; any other failure
+          // of the signature step (including no wallet to sign) means nothing
+          // was sent.
           if (isUserRejectedSigningError(error)) throw error;
-          throw new WalletSigningError(error);
+          throw toCompetitionSignatureError(error);
         }
       }
       pending.current = { fingerprint, request };

@@ -12,11 +12,12 @@ import { fetchDropV2ById } from "@/services/api/wave-drops-v2-api";
 import { transformToApiRequest } from "@/components/waves/memes/submission/utils/artworkSubmissionRequest";
 import { getInitialTraitsValues } from "@/components/waves/memes/traits/schema";
 import { ApiDropType } from "@/generated/models/ApiDropType";
-import { isWalletSigningError } from "@/helpers/wallet-error.helpers";
+import { getCompetitionSignatureFailureKey } from "@/hooks/competitions/useCompetitionSignature";
 
 let mockViewer = "viewer:self";
 const mockSign = jest.fn();
 jest.mock("@/hooks/competitions/useCompetitionSignature", () => ({
+  ...jest.requireActual("@/hooks/competitions/useCompetitionSignature"),
   useCompetitionSignatureFor: () => mockSign,
 }));
 jest.mock("@/hooks/competitions/useCompetitionQueries", () => ({
@@ -86,7 +87,9 @@ it("reports a wallet failure while signing as a signing error and creates nothin
   await act(async () => {
     thrown = await result.current(content).catch((error: unknown) => error);
   });
-  expect(isWalletSigningError(thrown)).toBe(true);
+  expect(getCompetitionSignatureFailureKey(thrown)).toBe(
+    "competitions.signatureFailed"
+  );
   expect((thrown as Error).cause).toBe(walletFailure);
   expect(createCompetitionEntry).not.toHaveBeenCalled();
 });

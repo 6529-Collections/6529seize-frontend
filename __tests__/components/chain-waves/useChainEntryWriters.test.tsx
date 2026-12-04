@@ -1,4 +1,5 @@
 import { renderHook } from "@testing-library/react";
+import { getCompetitionSignatureFailureKey } from "@/hooks/competitions/useCompetitionSignature";
 import type { ReactNode } from "react";
 import { WagmiContext } from "wagmi";
 import { getAccount } from "wagmi/actions";
@@ -28,6 +29,7 @@ jest.mock("@/components/auth/Auth", () => ({
 }));
 jest.mock("wagmi/actions", () => ({ getAccount: jest.fn() }));
 jest.mock("@/hooks/competitions/useCompetitionSignature", () => ({
+  ...jest.requireActual("@/hooks/competitions/useCompetitionSignature"),
   useCompetitionSignatureFor: () => mockSign,
 }));
 jest.mock("@/lib/chain-waves/entryWriters", () => ({
@@ -161,6 +163,32 @@ describe("useChainEntrySubmit", () => {
       signer_address: WALLET,
       signature: "0xsig",
     });
+  });
+
+  it("marks a failed consent signature as the signature step's and keeps a declined one as it is", async () => {
+    const { result } = renderHook(
+      () => useChainEntrySubmit(competition(true)),
+      { wrapper }
+    );
+    await result.current?.({ request, terms: null });
+
+    const walletFailure = Object.assign(new Error("Internal JSON-RPC error."), {
+      code: -32603,
+    });
+    mockSign.mockRejectedValueOnce(walletFailure);
+    const failed = await lastConsent()?.({ title: "Entry" }, prompt).catch(
+      (error: unknown) => error
+    );
+    expect(getCompetitionSignatureFailureKey(failed)).toBe(
+      "competitions.signatureFailed"
+    );
+    expect((failed as Error).cause).toBe(walletFailure);
+
+    const declined = Object.assign(new Error("Declined"), { code: 4001 });
+    mockSign.mockRejectedValueOnce(declined);
+    await expect(lastConsent()?.({ title: "Entry" }, prompt)).rejects.toBe(
+      declined
+    );
   });
 
   it("asks no consent when the competition needs no signature", async () => {
