@@ -244,7 +244,8 @@ is available, use it; otherwise read the relevant files in
   `6529 run api-docs:check` and follow `ops/skills/api-docs/SKILL.md` for each
   problem and each guide it lists for review. The site replaces the old API
   guide under `app/tools/api/`: put new API guide content in the site, not
-  there.
+  there. Deploy builds bundle the site into `public/api/docs/` and the app
+  serves it at `/api/docs` through `config/apiDocs.ts`.
 - New API calls should normally use `services/api/common-api.ts` helpers so
   staging auth, wallet JWT auth, URL construction, structured errors, abort
   handling, and monitoring stay consistent.
@@ -406,6 +407,9 @@ Prefer focused checks first. Escalate based on blast radius.
 - `openapi.yaml` or `standalone/api-docs/` changes: `6529 run api-docs:check`,
   plus `6529 run api-docs:build` when a guide, `content/reference.json`, or the
   site's code changed.
+- `config/apiDocs.ts`, the docs bundle step, or how `/api/docs` is served:
+  `6529 run api-docs:bundle`, then `6529 run build` and load `/api/docs` in the
+  started app.
 - Docs maintenance: use validators under `ops/skills/commit-docs-updater/scripts/`
   or `ops/scripts/` when those docs areas are touched.
 

@@ -95,6 +95,7 @@ const READONLY_SPECS = {
   ],
   adminGuards: ["tests/admin/admin-destructive-guards-readonly.spec.ts"],
   publicContent: ["tests/content/public-content-readonly.spec.ts"],
+  apiDocs: ["tests/api-docs/api-docs-readonly.spec.ts"],
   profileDeepLinks: ["tests/social/profile-deep-links-readonly.spec.ts"],
   searchWaves: ["tests/social/search-waves-readonly.spec.ts"],
   museumInstitutionalPractice: [
@@ -833,6 +834,14 @@ const PACKS = [
     "public-content-readonly",
     "Staging public-content read-only pack.",
     READONLY_SPECS.publicContent
+  ),
+  // Staging only until the docs ship to production. PR CI builds leave the
+  // docs out of public/ (only deploy builds bundle them), so no local pack.
+  stagingPack(
+    "api-docs-readonly",
+    "api-docs-readonly",
+    "Staging API docs at /api/docs.",
+    READONLY_SPECS.apiDocs
   ),
   stagingPack(
     "profile-deep-links-readonly",

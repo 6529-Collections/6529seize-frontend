@@ -82,7 +82,14 @@ backend contract and runs `6529 run generate`:
   Otherwise run it against a stand-in that answers like the API, and check
   each request body against the operation's schema and the backend's
   validation, which can disagree with the contract.
-- **Mount path**: `API_DOCS_BASE_PATH` in `docs.config.mjs`.
+- **Mount path**: `API_DOCS_BASE_PATH` in `docs.config.mjs` and in the app's
+  `config/apiDocs.ts`; change both (a Jest test checks they match).
+- **How it ships**: deploy builds run `6529 run api-docs:bundle`, which builds
+  the site without the guide check and copies it into the app's
+  `public/api/docs/`. The bundle still fails if an operation listed in
+  `content/reference.json` is gone from the contract, and that fails the
+  deploy. PR CI does not build the docs, so run `api-docs:build` before the PR
+  merges. The README's "How the app serves it" covers the routing.
 - **Dependencies**: this folder is its own install root because Fumadocs needs
   Tailwind CSS 4 and the app uses Tailwind CSS 3. Edit
   `standalone/api-docs/package.json`, then run
@@ -95,7 +102,11 @@ backend contract and runs `6529 run generate`:
 - `6529 run api-docs:build` passes after any change to a guide,
   `content/reference.json` or the site's code.
 - For visible changes, run `6529 run api-docs:preview` and look at
-  `http://localhost:3529/api/docs/`.
+  `http://localhost:3529/api/docs`.
+- After a change to how the app serves the docs (`config/apiDocs.ts`, the
+  bundle step or the deploy workflows), run `6529 run api-docs:bundle`, then
+  build and start the app and load `/api/docs`, a guide, a reference page and
+  a missing page (404).
 
 ## Anti-Patterns
 

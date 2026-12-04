@@ -6,8 +6,10 @@ import { docsDir } from "./pnpm.mjs";
 
 /**
  * A plain static file server for the export, mounted at the same path the
- * site is built for. Clean URLs resolve to their `index.html`, other files
- * are served as they are, and anything else gets the exported 404 page.
+ * site is built for, that answers URLs the way the app does once the export
+ * is bundled into its `public/`: files are served as they are, a page URL
+ * such as `/api/docs/concepts` serves `concepts.html`, a trailing slash
+ * redirects to the URL without it, and anything else gets the 404 page.
  */
 const outDir = path.join(docsDir, "out");
 const port = Number(
@@ -66,7 +68,11 @@ const server = http.createServer((request, response) => {
   }
 
   if (pathname === "/") {
-    redirect(response, `${API_DOCS_BASE_PATH}/`);
+    redirect(response, API_DOCS_BASE_PATH);
+    return;
+  }
+  if (pathname.length > 1 && pathname.endsWith("/")) {
+    redirect(response, `${pathname.replace(/\/+$/, "")}${url.search}`);
     return;
   }
   if (
@@ -83,27 +89,21 @@ const server = http.createServer((request, response) => {
     return;
   }
 
-  const type = fileType(filePath);
-  if (type === "file") {
+  if (fileType(filePath) === "file") {
     sendFile(response, 200, filePath);
     return;
   }
-  if (type === "directory") {
-    if (!pathname.endsWith("/")) {
-      redirect(response, `${pathname}/${url.search}`);
-      return;
-    }
-    const indexFile = path.join(filePath, "index.html");
-    if (fileType(indexFile) === "file") {
-      sendFile(response, 200, indexFile);
-      return;
-    }
+  const page =
+    filePath === outDir ? path.join(outDir, "index.html") : `${filePath}.html`;
+  if (fileType(page) === "file") {
+    sendFile(response, 200, page);
+    return;
   }
   sendFile(response, 404, path.join(outDir, "404.html"));
 });
 
 server.listen(port, "127.0.0.1", () => {
   console.log(
-    `API docs preview: http://localhost:${port}${API_DOCS_BASE_PATH}/ (Ctrl+C to stop)`
+    `API docs preview: http://localhost:${port}${API_DOCS_BASE_PATH} (Ctrl+C to stop)`
   );
 });
