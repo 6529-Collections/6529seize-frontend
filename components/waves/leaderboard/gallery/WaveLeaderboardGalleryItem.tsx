@@ -444,12 +444,14 @@ export const WaveLeaderboardGalleryItem = memo<WaveLeaderboardGalleryItemProps>(
                 <ParticipationDropVoteDetailsTrigger
                   drop={drop}
                   density="gallery"
+                  emphasizeLabel
                 />
               </div>
               {canShowVotingAction && (
                 <div className="tw-ml-auto tw-flex tw-min-w-0 tw-flex-1 tw-justify-end max-md:tw-basis-full">
                   <VotingModalButton
                     drop={drop}
+                    variant="leaderboardVote"
                     onClick={handleVoteButtonClick}
                     className="max-md:[&>span]:tw-[overflow-wrap:anywhere] tw-box-border tw-min-w-0 tw-max-w-full max-md:tw-h-auto max-md:tw-min-h-11 max-md:tw-w-full max-md:[&>span]:tw-whitespace-normal"
                   >

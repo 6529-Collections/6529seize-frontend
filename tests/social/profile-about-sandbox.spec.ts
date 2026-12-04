@@ -6,6 +6,7 @@ import {
   type CollectedCard,
 } from "@/entities/IProfile";
 import { expectPersonalCollectedActionsAbsent } from "./profileReadonlyHelpers";
+import { routeAppKitHostedReads } from "../support/appKitHostedReads";
 import { expectUrlState } from "../support/urlState";
 import {
   installSurfaceSimulation,
@@ -131,25 +132,7 @@ async function getGettingStartedScrolls(page: Page) {
 
 async function installHostedWalletReads(page: Page) {
   // Hosted wallet usage/discovery and contract reads are outside this fixture.
-  await page.route("https://api.web3modal.org/getWallets?*", (route) =>
-    route.fulfill({ json: { data: [], count: 0 } })
-  );
-  await page.route("https://api.web3modal.org/appkit/v1/config?*", (route) =>
-    route.fulfill({ json: { features: [] } })
-  );
-  await page.route(
-    "https://api.web3modal.org/appkit/v1/project-limits?*",
-    (route) =>
-      route.fulfill({
-        json: {
-          planLimits: {
-            tier: "starter",
-            isAboveMauLimit: false,
-            isAboveRpcLimit: false,
-          },
-        },
-      })
-  );
+  await routeAppKitHostedReads(page);
   await page.route("https://rpc.walletconnect.org/v1/**", async (route) => {
     const payload = route.request().postDataJSON() as
       | { id: number; method: string }

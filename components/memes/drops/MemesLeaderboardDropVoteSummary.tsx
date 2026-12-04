@@ -148,6 +148,7 @@ const MemesLeaderboardDropVoteSummary: React.FC<
           <ParticipationDropVoteDetailsTrigger
             drop={drop}
             visualVariant="memes"
+            emphasizeLabel
           />
         </div>
         {voteButton}

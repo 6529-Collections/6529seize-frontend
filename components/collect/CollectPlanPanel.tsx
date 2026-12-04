@@ -10,6 +10,7 @@ import { useMeasuredMobileBottomNavDockBottom } from "@/hooks/useMeasuredMobileB
 import type { SupportedLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import { formatNumber } from "@/i18n/format";
+import { useLayoutEffect, useRef } from "react";
 import type {
   CollectPlanScenario,
   CollectAcquisitionStrategy,
@@ -133,6 +134,23 @@ export default function CollectPlanPanel({
     dockGapPx: 12,
     watchForDockRoot: true,
   });
+  const actionBarRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const container = actionDock.current;
+    const actionBar = actionBarRef.current;
+    if (!container || !actionBar || typeof ResizeObserver === "undefined")
+      return;
+    const measure = () => {
+      container.style.setProperty(
+        "--collect-plan-actions-height",
+        `${actionBar.offsetHeight}px`
+      );
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(actionBar, { box: "border-box" });
+    return () => observer.disconnect();
+  }, [actionDock]);
   const disabled =
     Boolean(plan.reviewDisabledReason) ||
     plan.blockers.length > 0 ||
@@ -151,8 +169,9 @@ export default function CollectPlanPanel({
   );
   return (
     <section
+      ref={actionDock}
       aria-label={t(locale, "collect.plan.title")}
-      className="tw-border-0 tw-border-t tw-border-solid tw-border-white/10 tw-pt-6"
+      className="tw-border-0 tw-border-t tw-border-solid tw-border-white/10 tw-pt-6 [--collect-plan-actions-bottom:calc(var(--collect-plan-dock-bottom,1rem)+var(--collect-selection-bar-clearance,0px))] max-sm:tw-pb-[max(0px,calc(var(--collect-plan-actions-bottom)+var(--collect-plan-actions-height,4rem)+1rem_-_var(--collect-page-bottom-padding,0px)))]"
     >
       <div className="tw-flex tw-flex-wrap tw-items-start tw-justify-between tw-gap-4">
         <div>
@@ -231,8 +250,8 @@ export default function CollectPlanPanel({
           )}
         </div>
         <div
-          ref={actionDock}
-          className="tw-gap-2 max-sm:tw-fixed max-sm:tw-inset-x-4 max-sm:tw-bottom-[calc(var(--collect-plan-dock-bottom,1rem)+var(--collect-selection-bar-clearance,0px))] max-sm:tw-z-20 max-sm:tw-grid max-sm:tw-auto-cols-fr max-sm:tw-grid-flow-col max-sm:tw-rounded-xl max-sm:tw-border max-sm:tw-border-solid max-sm:tw-border-white/15 max-sm:tw-bg-iron-950 max-sm:tw-p-2 max-sm:tw-shadow-xl sm:tw-flex sm:tw-flex-wrap"
+          ref={actionBarRef}
+          className="tw-gap-2 max-sm:tw-fixed max-sm:tw-inset-x-4 max-sm:tw-bottom-[var(--collect-plan-actions-bottom)] max-sm:tw-z-20 max-sm:tw-grid max-sm:tw-auto-cols-fr max-sm:tw-grid-flow-col max-sm:tw-rounded-xl max-sm:tw-border max-sm:tw-border-solid max-sm:tw-border-white/15 max-sm:tw-bg-iron-950 max-sm:tw-p-2 max-sm:tw-shadow-xl sm:tw-flex sm:tw-flex-wrap"
         >
           <Button
             variant="action"

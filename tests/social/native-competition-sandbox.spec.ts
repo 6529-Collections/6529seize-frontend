@@ -21490,6 +21490,11 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
         decision_id: "winner-decision",
         rank: 1,
       };
+      const isMainStage = waveId === MEMES_WAVE;
+      const rating = isMainStage ? 1_272_035_497_118 : 123;
+      const title = isMainStage
+        ? "Direct native winner with a long artwork title that wraps on a phone"
+        : "Direct native winner";
       await page.route(
         `**/v3/waves/${waveId}/competitions/alpha/winners*`,
         (route) => {
@@ -21507,9 +21512,9 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
                     { data_key: "Artist", data_value: "Direct artist" },
                   ],
                   vote_summary: {
-                    rating: 123,
-                    realtime_rating: 123,
-                    rating_prediction: 123,
+                    rating,
+                    realtime_rating: rating,
+                    rating_prediction: rating,
                     user_vote: 1,
                     rank: 1,
                     raters_count: 11,
@@ -21526,15 +21531,23 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
                   drop: {
                     ...fixture.drops[0],
                     id: winner.drop_id,
-                    title: "Direct native winner",
-                    media: [],
+                    title,
+                    media: isMainStage
+                      ? [
+                          {
+                            url: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aS5cAAAAASUVORK5CYII=",
+                            mime_type: "image/png",
+                          },
+                        ]
+                      : [],
                     submission_context: {
                       status: "WINNER",
+                      meme_card_id: isMainStage ? 1 : null,
                       voting: {
                         is_open: false,
-                        total_votes_given: 123,
-                        current_calculated_vote: 123,
-                        predicted_final_vote: 123,
+                        total_votes_given: rating,
+                        current_calculated_vote: rating,
+                        predicted_final_vote: rating,
                         voters_count: 2,
                         place: 1,
                       },
@@ -21563,10 +21576,10 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
       );
       try {
         await page.goto(`/waves/${waveId}/decisions/alpha?tab=decisions`);
-        if (waveId === MEMES_WAVE) {
+        if (isMainStage) {
           const artworkTitle = page
             .getByRole("heading", {
-              name: "Direct native winner",
+              name: title,
               exact: true,
             })
             .first();
@@ -21575,12 +21588,65 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
           const voteTotal = page
             .getByRole("main")
             .locator('[data-wave-typography="preserve"].tw-tabular-nums')
-            .filter({ hasText: "123" });
+            .filter({ hasText: "1,272,035,497,118" });
           await expect(voteTotal).toHaveCSS("font-weight", "600");
           await expect(voteTotal).toHaveCSS(
             "font-variant-numeric",
             "tabular-nums"
           );
+
+          const card = page
+            .getByTestId("memes-winner-card")
+            .filter({
+              has: artworkTitle,
+            });
+          const artwork = card.getByTestId("memes-winner-artwork");
+          const author = card.getByRole("link", {
+            name: fixture.drops[0].author.handle,
+            exact: true,
+          });
+          const mintLink = card.getByRole("link", { name: "The Memes #1" });
+          const votersGroup = card.getByTestId("memes-winner-voters");
+          const voters = votersGroup.getByRole("button", {
+            name: "View voters and vote log for 11 voters",
+            exact: true,
+          });
+          await expect(mintLink).toHaveAttribute("href", "/the-memes/1");
+          await expect(voters).toBeVisible();
+          const widths =
+            testInfo.project.name === "web-mobile-chromium"
+              ? [360, 390, 640, 767, 768]
+              : [1440];
+          for (const width of widths) {
+            await page.setViewportSize({ width, height: 1000 });
+            await expect(artwork).toHaveCSS("height", "384px");
+            const artworkBox = (await artwork.boundingBox())!;
+            const titleBox = (await artworkTitle.boundingBox())!;
+            const authorBox = (await author.boundingBox())!;
+            const rail = page.getByTestId("winners-timeline-rail");
+            if (width < 768) {
+              await expect(rail).toBeHidden();
+              expect(titleBox.y).toBeGreaterThan(
+                artworkBox.y + artworkBox.height
+              );
+              expect(authorBox.y).toBeGreaterThan(titleBox.y + titleBox.height);
+            } else {
+              await expect(rail).toBeVisible();
+              expect(titleBox.y).toBeGreaterThan(authorBox.y);
+              expect(artworkBox.y).toBeGreaterThan(
+                titleBox.y + titleBox.height
+              );
+            }
+            if (width === 360) {
+              const totalBox = (await voteTotal.boundingBox())!;
+              const votersGroupBox = (await votersGroup.boundingBox())!;
+              expect(votersGroupBox.y).toBeGreaterThan(
+                totalBox.y + totalBox.height
+              );
+              expect(votersGroupBox.x).toBeCloseTo(totalBox.x, 0);
+            }
+            await expectNoHorizontalOverflow(page);
+          }
         }
         if (waveId === WAVE) {
           const voters = page.getByRole("button", {
@@ -21902,7 +21968,26 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
       });
       await expect(body).toBeVisible();
       await expect(inlineVote).toBeVisible();
+      await expect(inlineVote).toHaveCSS(
+        "background-color",
+        "rgb(236, 236, 238)"
+      );
       await expect(sticky).toBeHidden();
+      for (const label of [
+        "Top voters",
+        "View voters",
+        "Activity log",
+        "Download",
+      ]) {
+        await expect(overlay.getByText(label, { exact: true })).toHaveCSS(
+          "color",
+          "rgba(206, 207, 212, 0.8)"
+        );
+      }
+      await expect(overlay.getByText("Media Type:", { exact: true })).toHaveCSS(
+        "color",
+        "rgb(132, 132, 144)"
+      );
 
       const expectedOrder = isPhone
         ? [heading, artist, inlineTotal, body]
@@ -23005,6 +23090,14 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
         "Winners",
         "Votes",
       ]);
+      await expect(sections.filter({ hasText: /^Chat$/ })).toHaveCSS(
+        "color",
+        "rgba(206, 207, 212, 0.8)"
+      );
+      await expect(sections.filter({ hasText: /^Leaderboard$/ })).toHaveCSS(
+        "color",
+        "rgb(239, 239, 241)"
+      );
       const modes = page.getByRole("tablist", {
         name: "Leaderboard view modes",
       });
@@ -23052,6 +23145,27 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
                   : "400"
           );
           await expect(control).toHaveCSS("font-weight", originalWeight);
+        }
+        const vote = waveView.getByRole("button", {
+          name: /^(Vote|You:.*TDH)$/,
+        });
+        await expect(vote).toHaveCSS("background-color", "rgb(57, 95, 228)");
+        await expect(vote.getByText(/^(Vote|You:.*TDH)$/)).toHaveCSS(
+          "font-size",
+          "14px"
+        );
+        await expect(vote).toHaveCSS("font-weight", "600");
+        const voters = waveView.getByRole("button", {
+          name: "View voters and vote log for 1 voter",
+        });
+        const voterLabel = voters.getByText(/^1 voter$/);
+        await expect(voterLabel).toHaveCSS("color", "rgba(206, 207, 212, 0.8)");
+        if (!testInfo.project.use.hasTouch) {
+          await voters.hover();
+          await expect(voterLabel).toHaveCSS("color", "rgb(206, 207, 212)");
+          await vote.hover();
+          await expect(vote).toHaveCSS("background-color", "rgb(29, 78, 216)");
+          await page.mouse.move(0, 0);
         }
         // Both card templates must retain a real border after typography settles.
         const card = page

@@ -309,6 +309,8 @@ describe("effective App PR CI plan", () => {
     "components/waves/leaderboard/header/useLeaderboardHeaderControlMeasurements.ts",
     "components/waves/leaderboard/header/waveLeaderboardHeaderLayout.ts",
     "__tests__/components/waves/leaderboard/WaveMySubmissions.test.tsx",
+    "components/waves/winners/drops/MemesWaveWinnerDrop.tsx",
+    "__tests__/components/waves/winners/WaveWinnersTimeline.test.tsx",
     "components/waves/drops/WaveDropActionsOpen.tsx",
     "__tests__/components/waves/drops/WaveDropActionsOpen.test.tsx",
     "components/waves/drops/WaveDropMobileMenuOpen.tsx",

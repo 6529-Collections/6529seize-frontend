@@ -4039,10 +4039,11 @@ paths:
         draft's tx_id (the digest every signer signed), and either the complete
         signed envelope or the unsigned envelope and its signatures. For
         eligible operations signed under a session-key grant, the authenticated
-        wallet must belong to the transaction's identity. Poll GET
-        /v1/tx/{tx_id} on the chain gateway for inclusion and finality. For
-        direct submission, use POST /v1/submit on the 6529 Network gateway or
-        POST /api/v1/chain/id/submit on a validator's local API.
+        wallet must belong to the transaction's identity. On HTTP 200, poll GET
+        /v1/tx/{tx_id} on the chain gateway using the returned txId, which is
+        the draft digest, for inclusion and finality. For direct submission, use
+        POST /v1/submit on the 6529 Network gateway or POST
+        /api/v1/chain/id/submit on a validator's local API.
       operationId: submitChainTransaction
       security:
         - bearerAuth: []
@@ -5993,7 +5994,7 @@ paths:
               $ref: "#/components/schemas/ApiCreateCompetitionRequest"
     get:
       tags:
-        - CompetitionsV3
+        - Competitions
       summary: List zero, one, or many competitions owned by a visible wave
       operationId: listWaveCompetitionsV3
       security:
@@ -6163,7 +6164,7 @@ paths:
               $ref: "#/components/schemas/ApiUpdateCompetitionRequest"
     get:
       tags:
-        - CompetitionsV3
+        - Competitions
       summary: Read one competition after checking both parent identifiers
       operationId: getWaveCompetitionV3
       security:
@@ -6347,7 +6348,7 @@ paths:
               $ref: "#/components/schemas/ApiCreateCompetitionEntryRequest"
     get:
       tags:
-        - CompetitionsV3
+        - Competitions
       summary: List competition entries with stable competition context
       operationId: listCompetitionEntriesV3
       security:
@@ -6446,7 +6447,7 @@ paths:
   /v3/waves/{wave_id}:
     patch:
       tags:
-        - CompetitionsV3
+        - Competitions
       summary: Update shared wave settings without changing any competition
       operationId: updateWaveHubV3
       security:
@@ -6488,7 +6489,7 @@ paths:
           description: Wave is absent or unavailable
     get:
       tags:
-        - CompetitionsV3
+        - Competitions
       summary: Read a wave as a competition hub without selecting a competition
       operationId: getWaveHubV3
       security:
@@ -6531,7 +6532,7 @@ paths:
   /v3/waves/{wave_id}/competitions/{competition_id}/versions:
     get:
       tags:
-        - CompetitionsV3
+        - Competitions
       summary: List immutable competition configuration versions newest first
       operationId: listCompetitionVersionsV3
       security:
@@ -6596,7 +6597,7 @@ paths:
   /v3/waves/{wave_id}/drops/{drop_id}/competition-context:
     get:
       tags:
-        - CompetitionsV3
+        - Competitions
       summary: Resolve the native competition and entry for a visible drop
       operationId: getDropCompetitionContextV3
       security:
@@ -6648,7 +6649,7 @@ paths:
   /v3/waves/{wave_id}/competitions/{competition_id}/entry-contexts:
     get:
       tags:
-        - CompetitionsV3
+        - Competitions
       summary: Read up to 50 visible entry contexts and their awards in one batch
       operationId: getCompetitionEntryContextsV3
       security:
@@ -6717,7 +6718,7 @@ paths:
   /v3/waves/{wave_id}/competitions/{competition_id}/entries/{entry_id}:
     get:
       tags:
-        - CompetitionsV3
+        - Competitions
       summary: Read one entry after checking every parent identifier
       operationId: getCompetitionEntryV3
       security:
@@ -6772,7 +6773,7 @@ paths:
   /v3/waves/{wave_id}/competitions/{competition_id}/entries/{entry_id}/votes:
     get:
       tags:
-        - CompetitionsV3
+        - Competitions
       summary: List the normalized vote history for one competition entry
       operationId: listCompetitionEntryVotesV3
       security:
@@ -6850,7 +6851,7 @@ paths:
   /v3/waves/{wave_id}/competitions/{competition_id}/leaderboard:
     get:
       tags:
-        - CompetitionsV3
+        - Competitions
       summary: List the authoritative competition leaderboard
       operationId: listCompetitionLeaderboardV3
       security:
@@ -6974,7 +6975,7 @@ paths:
   /v3/waves/{wave_id}/competitions/{competition_id}/voters:
     get:
       tags:
-        - CompetitionsV3
+        - Competitions
       summary: List voter totals and credit spend for a competition or entry
       operationId: listCompetitionVotersV3
       security:
@@ -7060,7 +7061,7 @@ paths:
   /v3/waves/{wave_id}/competitions/{competition_id}/decisions:
     get:
       tags:
-        - CompetitionsV3
+        - Competitions
       summary: List competition decisions and ordered winners
       operationId: listCompetitionDecisionsV3
       security:
@@ -7132,7 +7133,7 @@ paths:
   /v3/waves/{wave_id}/competitions/{competition_id}/winners:
     get:
       tags:
-        - CompetitionsV3
+        - Competitions
       summary: List winner entries by win time, newest first by default
       operationId: listCompetitionWinnersV3
       security:
@@ -7212,7 +7213,7 @@ paths:
   /v3/waves/{wave_id}/competitions/{competition_id}/outcomes:
     get:
       tags:
-        - CompetitionsV3
+        - Competitions
       summary: List competition outcomes with stable IDs and legacy positions
       operationId: listCompetitionOutcomesV3
       security:
@@ -7284,7 +7285,7 @@ paths:
   /v3/waves/{wave_id}/competitions/{competition_id}/outcomes/{outcome_id}/distribution:
     get:
       tags:
-        - CompetitionsV3
+        - Competitions
       summary: List ordered distribution items for one competition outcome
       operationId: listCompetitionOutcomeDistributionV3
       security:
@@ -7362,7 +7363,7 @@ paths:
   /v3/waves/{wave_id}/competitions/{competition_id}/activity:
     get:
       tags:
-        - CompetitionsV3
+        - Competitions
       summary: List vote activity for the selected competition
       operationId: listCompetitionVoteActivityV3
       security:
@@ -7429,7 +7430,7 @@ paths:
   /v3/waves/{wave_id}/competitions/{competition_id}/pauses:
     get:
       tags:
-        - CompetitionsV3
+        - Competitions
       summary: List immutable pause history for a competition
       operationId: listCompetitionPausesV3
       security:
@@ -7615,7 +7616,7 @@ paths:
   /content-moderation/checks/access:
     get:
       tags:
-        - Content moderation
+        - Content Moderation
       summary: getModerationAccess
       operationId: getModerationAccess
       security:
@@ -7643,7 +7644,7 @@ paths:
   /content-moderation/checks:
     get:
       tags:
-        - Content moderation
+        - Content Moderation
       summary: getModerationChecks
       operationId: getModerationChecks
       security:
@@ -7760,7 +7761,7 @@ paths:
   /content-moderation/checks/cases:
     get:
       tags:
-        - Content moderation
+        - Content Moderation
       summary: getModerationReviewCases
       operationId: getModerationReviewCases
       description: >-
@@ -7802,7 +7803,7 @@ paths:
   /content-moderation/checks/counts:
     get:
       tags:
-        - Content moderation
+        - Content Moderation
       summary: getModerationCounts
       operationId: getModerationCounts
       security:
@@ -7830,7 +7831,7 @@ paths:
   /content-moderation/checks/{id}:
     get:
       tags:
-        - Content moderation
+        - Content Moderation
       summary: getModerationCheck
       operationId: getModerationCheck
       security:
@@ -7863,7 +7864,7 @@ paths:
   /content-moderation/checks/{id}/actions:
     post:
       tags:
-        - Content moderation
+        - Content Moderation
       summary: moderationCheckAction
       operationId: moderationCheckAction
       security:
@@ -7902,7 +7903,7 @@ paths:
   /content-moderation/checks/report/{report_id}:
     get:
       tags:
-        - Content moderation
+        - Content Moderation
       summary: getModerationReportCheck
       operationId: getModerationReportCheck
       security:
@@ -7935,7 +7936,7 @@ paths:
   /content-moderation/checks/profile/{profile_id}:
     get:
       tags:
-        - Content moderation
+        - Content Moderation
       summary: getModerationProfileCheck
       operationId: getModerationProfileCheck
       security:
@@ -7968,7 +7969,7 @@ paths:
   /content-moderation/blocked-profiles:
     get:
       tags:
-        - ContentModeration
+        - Content Moderation
       summary: List profiles blocked by the authenticated profile.
       operationId: getBlockedProfiles
       security:
@@ -7993,7 +7994,7 @@ paths:
           type: string
     put:
       tags:
-        - ContentModeration
+        - Content Moderation
       summary: Block a profile for the authenticated viewer.
       operationId: blockProfile
       security:
@@ -8007,7 +8008,7 @@ paths:
                 $ref: "#/components/schemas/ApiProfileBlockState"
     delete:
       tags:
-        - ContentModeration
+        - Content Moderation
       summary: Unblock a profile for the authenticated viewer.
       operationId: unblockProfile
       security:
@@ -8028,7 +8029,7 @@ paths:
           type: string
     put:
       tags:
-        - ContentModeration
+        - Content Moderation
       summary: Hide one drop for the authenticated viewer.
       operationId: hideDrop
       security:
@@ -8042,7 +8043,7 @@ paths:
                 $ref: "#/components/schemas/ApiDropHiddenState"
     delete:
       tags:
-        - ContentModeration
+        - Content Moderation
       summary: Unhide one drop for the authenticated viewer.
       operationId: unhideDrop
       security:
@@ -8057,7 +8058,7 @@ paths:
   /content-moderation/drops/{drop_id}/reports:
     post:
       tags:
-        - ContentModeration
+        - Content Moderation
       summary: Report a drop and optionally apply personal visibility actions.
       operationId: reportDrop
       security:
@@ -8084,7 +8085,7 @@ paths:
   /content-moderation/moderator-access:
     get:
       tags:
-        - ContentModeration
+        - Content Moderation
       summary: Get moderation access for the authenticated profile.
       operationId: getContentModeratorAccess
       security:
@@ -8099,7 +8100,7 @@ paths:
   /content-moderation/block-activity:
     get:
       tags:
-        - ContentModeration
+        - Content Moderation
       summary: List profile block and unblock activity for authorized moderators.
       operationId: getContentModerationBlockActivity
       security:
@@ -8149,7 +8150,7 @@ paths:
   /content-moderation/reports:
     get:
       tags:
-        - ContentModeration
+        - Content Moderation
       summary: Get the authorized content moderation queue.
       operationId: getContentModerationReports
       security:
@@ -8199,7 +8200,7 @@ paths:
   /content-moderation/reports/mine:
     get:
       tags:
-        - ContentModeration
+        - Content Moderation
       summary: List reports submitted by the authenticated profile.
       operationId: getMyContentModerationReports
       security:
@@ -8230,7 +8231,7 @@ paths:
   /content-moderation/drops/{drop_id}/reports/mine:
     delete:
       tags:
-        - ContentModeration
+        - Content Moderation
       summary: Withdraw the authenticated profile's open report for a drop.
       operationId: withdrawContentModerationReport
       security:
@@ -8254,7 +8255,7 @@ paths:
   /content-moderation/drops/{drop_id}/decision:
     post:
       tags:
-        - ContentModeration
+        - Content Moderation
       summary: Apply an authorized moderation decision to a drop.
       operationId: decideModeratedDrop
       deprecated: true
@@ -8284,7 +8285,7 @@ paths:
   /content-moderation/profiles/{profile_id}/status:
     get:
       tags:
-        - ContentModeration
+        - Content Moderation
       summary: Get the public moderation status of a profile.
       operationId: getPublicContentModerationProfileStatus
       security: []
@@ -8311,7 +8312,7 @@ paths:
           name: handleGetPublicContentModerationProfileStatus
     post:
       tags:
-        - ContentModeration
+        - Content Moderation
       summary: Suspend or reinstate a profile as an authorized moderator.
       operationId: setModeratedProfileStatus
       deprecated: true
@@ -8341,7 +8342,7 @@ paths:
   /content-moderation/profiles/suspended:
     get:
       tags:
-        - ContentModeration
+        - Content Moderation
       summary: List currently suspended profiles for authorized moderators.
       operationId: getSuspendedContentModerationProfiles
       security:
@@ -9840,44 +9841,6 @@ paths:
                 type: array
                 items:
                   $ref: "#/components/schemas/ApiLightDrop"
-  /curated-profile-wave-drops:
-    get:
-      tags:
-        - Drops
-      summary: Get curated profile wave drops
-      deprecated: true
-      description: >-
-        Deprecated. Use GET /v2/curated-profile-wave-drops instead. Returns
-        drops from effective profile-wave curations across all public profile
-        waves, newest drops first. If a profile wave has an explicit profile
-        curation it is used; otherwise the oldest curation in the profile wave
-        is used. Reply drops are included when curated.
-      operationId: getCuratedProfileWaveDrops
-      parameters:
-        - name: page
-          in: query
-          required: false
-          schema:
-            type: integer
-            format: int64
-            minimum: 1
-            default: 1
-        - name: page_size
-          in: query
-          required: false
-          schema:
-            type: integer
-            format: int64
-            minimum: 1
-            maximum: 2000
-            default: 100
-      responses:
-        "200":
-          description: successful operation
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ApiCuratedProfileWaveDropsPage"
   /drops:
     get:
       tags:
@@ -10076,140 +10039,7 @@ paths:
                 type: array
                 items:
                   $ref: "#/components/schemas/ApiDropId"
-  /boosted-drops/:
-    get:
-      tags:
-        - Drops
-      summary: Get boosted drops.
-      deprecated: true
-      description: Deprecated. Use GET /v2/boosted-drops instead.
-      operationId: getBoostedDrops
-      parameters:
-        - name: author
-          in: query
-          description: Drops by author
-          required: false
-          schema:
-            type: string
-        - name: booster
-          in: query
-          description: Drops boosted by given identity
-          required: false
-          schema:
-            type: string
-        - name: wave_id
-          in: query
-          description: Drops by wave
-          required: false
-          schema:
-            type: string
-        - name: min_boosts
-          in: query
-          description: Must be boosted at least so many times
-          required: false
-          schema:
-            type: integer
-            format: int64
-            minimum: 1
-        - name: page
-          in: query
-          required: false
-          schema:
-            type: integer
-            format: int64
-            minimum: 1
-        - name: page_size
-          in: query
-          required: false
-          schema:
-            type: integer
-            format: int64
-            minimum: 1
-            maximum: 200
-        - name: sort_direction
-          in: query
-          description: Default is DESC
-          required: false
-          schema:
-            $ref: "#/components/schemas/ApiPageSortDirection"
-        - name: sort
-          in: query
-          description: Default is last_boosted_at
-          required: false
-          schema:
-            type: string
-            enum:
-              - last_boosted_at
-              - first_boosted_at
-              - drop_created_at
-              - boosts
-        - name: count_only_boosts_after
-          in: query
-          description: Timestamp in millis
-          required: false
-          schema:
-            type: integer
-            format: int64
-            minimum: 1
-      responses:
-        "200":
-          description: successful operation
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ApiDropsPage"
   /drops/{dropId}/boosts:
-    get:
-      tags:
-        - Drops
-      summary: Get drop boosts by Drop ID.
-      deprecated: true
-      description: Deprecated. Use GET /v2/drops/{id}/boosts instead.
-      operationId: getDropBoostsById
-      parameters:
-        - name: dropId
-          in: path
-          required: true
-          schema:
-            type: string
-        - name: page_size
-          in: query
-          required: false
-          schema:
-            type: number
-            format: int64
-            minimum: 1
-            maximum: 2000
-        - name: page
-          in: query
-          required: false
-          schema:
-            type: number
-            format: int64
-            minimum: 1
-        - name: sort_direction
-          in: query
-          description: Default is DESC
-          required: false
-          schema:
-            $ref: "#/components/schemas/ApiPageSortDirection"
-        - name: sort
-          in: query
-          description: Default is boosted_at
-          required: false
-          schema:
-            type: string
-            enum:
-              - boosted_at
-      responses:
-        "200":
-          description: successful operation
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ApiDropBoostsPage"
-        "404":
-          description: Drop not found
     post:
       tags:
         - Drops
@@ -10367,28 +10197,6 @@ paths:
               schema:
                 $ref: "#/components/schemas/ApiDropsPage"
   /drops/{dropId}:
-    get:
-      tags:
-        - Drops
-      summary: Get drop by ID.
-      deprecated: true
-      description: Deprecated. Use GET /v2/drops/{id} instead.
-      operationId: getDropById
-      parameters:
-        - name: dropId
-          in: path
-          required: true
-          schema:
-            type: string
-      responses:
-        "200":
-          description: successful operation
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ApiDrop"
-        "404":
-          description: Drop not found
     post:
       tags:
         - Drops
@@ -30040,6 +29848,24 @@ components:
             $ref: "#/components/schemas/ApiChainRelayPendingOperation"
     ApiChainRelayPendingOperation:
       type: object
+      not:
+        anyOf:
+          - properties:
+              status:
+                enum:
+                  - PENDING
+              final:
+                enum:
+                  - true
+          - properties:
+              status:
+                enum:
+                  - FAILED
+                  - CANCELLED
+                  - EXPIRED
+              final:
+                enum:
+                  - false
       required:
         - tx_id
         - op_type
@@ -30131,10 +29957,14 @@ components:
         tx_id:
           $ref: "#/components/schemas/ApiChainRelayTransactionId"
         op_type:
-          description: IDENTITY_JOIN by name (case-insensitive) or by its operation code
+          description: >-
+            IDENTITY_JOIN by name (case-insensitive), or its operation code 271
+            (also accepted as the string "271").
           oneOf:
             - type: string
               maxLength: 50
+              pattern: >-
+                ^\s*(?:[Ii][Dd][Ee][Nn][Tt][Ii][Tt][Yy]_[Jj][Oo][Ii][Nn]|271)\s*$
             - type: integer
               enum:
                 - 271
@@ -30158,11 +29988,25 @@ components:
             unexpired and within the network's maximum validity window.
         required:
           type: array
-          description: The draft's two signers with keyType mapped to key_type
+          description: >-
+            The draft's two signers in either order, exactly one for role 0 and
+            one for role 4, with keyType mapped to key_type.
           minItems: 2
           maxItems: 2
           items:
             $ref: "#/components/schemas/ApiChainRelayJoinSigner"
+          not:
+            anyOf:
+              - items:
+                  properties:
+                    role:
+                      enum:
+                        - 0
+              - items:
+                  properties:
+                    role:
+                      enum:
+                        - 4
         signatures:
           type: array
           description: Signatures collected so far, including the role 0 signature
@@ -30170,6 +30014,12 @@ components:
           maxItems: 4
           items:
             $ref: "#/components/schemas/ApiChainRelayJoinSignature"
+          not:
+            items:
+              properties:
+                role:
+                  enum:
+                    - 4
     ApiChainRelayPendingResult:
       type: object
       nullable: true
@@ -30234,6 +30084,8 @@ components:
         sig:
           type: string
           nullable: true
+          enum:
+            - null
           description: Always null. The relay keeps the signature private.
           example: null
     ApiChainRelaySignedSubmitRequest:
@@ -30252,9 +30104,8 @@ components:
           description: Fully signed envelope (up to 144 KiB before hex encoding)
     ApiChainRelaySubmitRequest:
       description: >-
-        Supply exactly one envelope format with tx_id. Use signed for a
-        complete envelope, or unsigned and signatures for a detached
-        signature list.
+        Supply exactly one envelope format with tx_id. Use signed for a complete
+        envelope, or unsigned and signatures for a detached signature list.
       oneOf:
         - $ref: "#/components/schemas/ApiChainRelaySignedSubmitRequest"
         - $ref: "#/components/schemas/ApiChainRelayUnsignedSubmitRequest"
@@ -30266,9 +30117,16 @@ components:
         - outcome
       properties:
         txId:
-          $ref: "#/components/schemas/ApiChainRelayTransactionId"
+          description: >-
+            The draft digest from tx_id. Use it to poll the gateway's GET
+            /v1/tx/{tx_id} endpoint.
+          allOf:
+            - $ref: "#/components/schemas/ApiChainRelayTransactionId"
         accepted:
           type: boolean
+          enum:
+            - true
+          description: Accepted for processing. This does not imply finality.
         eligibleAt:
           type: integer
           format: int64
@@ -30284,6 +30142,20 @@ components:
     ApiChainRelaySubmitSignature:
       type: object
       additionalProperties: false
+      not:
+        anyOf:
+          - properties:
+              key_type:
+                enum:
+                  - 1
+              sig:
+                pattern: ^0x[0-9a-fA-F]{128}$
+          - properties:
+              key_type:
+                enum:
+                  - 2
+              sig:
+                pattern: ^0x[0-9a-fA-F]{130}$
       required:
         - role
         - key_type
@@ -53845,6 +53717,7 @@ components:
         - description_drop
         - total_drops_count
         - is_private
+        - stays_on_site
       properties:
         id:
           type: string
@@ -53881,6 +53754,11 @@ components:
           format: int64
         is_private:
           type: boolean
+        stays_on_site:
+          type: boolean
+          description: >-
+            True when the wave stays on 6529.io, as on ApiWave; false when it
+            moves to the 6529 chain.
         contributors:
           type: array
           items:
@@ -55356,6 +55234,9 @@ components:
           nullable: true
         media_uploading:
           type: boolean
+        has_auto_launch_plan:
+          type: boolean
+          description: Whether this claim has a saved Drop Forge automatic launch plan. Included on the claims list.
         edition_size:
           type: integer
           format: int32

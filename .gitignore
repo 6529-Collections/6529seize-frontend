@@ -121,7 +121,11 @@ CLAUDE.md
 # inside knip, which silently drops every entry file knip resolves to an
 # absolute path when the checkout itself lives under .claude/worktrees/<wt>
 # (agent worktrees) — producing ~23 false unused-file/export findings.
-/.claude/
+# The shared 6529 Writer skill is the one tracked file under it.
+/.claude/*
+!/.claude/skills/
+/.claude/skills/*
+!/.claude/skills/6529-writer/
 /.codex/*
 !/.codex/environments/
 /.codex/environments/*
