@@ -9,7 +9,7 @@ export function isDropForgeActionBlocked(action: ApiDropForgeAction): boolean {
     action.wallet_blocked === true ||
     (action.state === ActionState.Pending &&
       Boolean(action.attempt_error) &&
-      action.retry_at == null)
+      getDropForgeActionRetryAt(action) === undefined)
   );
 }
 
