@@ -72,8 +72,10 @@ export default function CollectGoalsController({
     revision: 0,
   });
   const recipient = delivery.chosen ?? defaultRecipient;
+  // Give each address transition a fresh scope so switching back cannot revive
+  // an old plan or scan. The guard compares address strings, not profile objects.
   if (delivery.recipient !== recipient) {
-    setDelivery({ recipient, revision: delivery.revision + 1 });
+    setDelivery({ ...delivery, recipient, revision: delivery.revision + 1 });
   }
   const publishedRecipient = useRef(recipient);
   useLayoutEffect(() => {
@@ -247,16 +249,8 @@ export default function CollectGoalsController({
             invalid={recipientError}
             errorId="collect-goal-recipient-error"
             onChange={(address) => {
-              setDelivery({
-                chosen: address,
-                recipient: address,
-                revision: delivery.revision + 1,
-              });
+              setDelivery({ ...delivery, chosen: address });
               setRecipientError(false);
-              requestEpoch.current += 1;
-              setStoredPlan(null);
-              publishedRecipient.current = address;
-              onPlan(null);
             }}
           />
           {recipientError && (

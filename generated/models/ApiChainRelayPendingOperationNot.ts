@@ -11,9 +11,6 @@
  * Do not edit the class manually.
  */
 
-import { ApiChainRelayPendingOperationNotAnyOf } from '../models/ApiChainRelayPendingOperationNotAnyOf';
-import { ApiChainRelayPendingOperationNotAnyOf1 } from '../models/ApiChainRelayPendingOperationNotAnyOf1';
-import { HttpFile } from '../http/http';
 
 export class ApiChainRelayPendingOperationNot {
     'status'?: ApiChainRelayPendingOperationNotStatusEnum;

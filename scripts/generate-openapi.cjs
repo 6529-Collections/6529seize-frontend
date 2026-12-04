@@ -5,6 +5,7 @@ require("./require-6529-command.cjs");
 const { spawnSync } = require("child_process");
 const fs = require("fs");
 const path = require("path");
+const ts = require("typescript");
 
 const repoRoot = path.resolve(__dirname, "..");
 const generatedDir = path.join(repoRoot, "generated");
@@ -57,12 +58,46 @@ function assertDirectory(targetPath, description) {
   }
 }
 
-function addTsNoCheck(rootDir) {
+function removeUnusedConstraintImports(fileName, source) {
+  const service = ts.createLanguageService({
+    getCompilationSettings: () => ({ noLib: true, noResolve: true }),
+    getScriptFileNames: () => [fileName],
+    getScriptVersion: () => "0",
+    getScriptSnapshot: (name) =>
+      name === fileName ? ts.ScriptSnapshot.fromString(source) : undefined,
+    getCurrentDirectory: () => repoRoot,
+    getDefaultLibFileName: () => "",
+    fileExists: ts.sys.fileExists,
+    readFile: ts.sys.readFile,
+  });
+  try {
+    const edits = service.organizeImports(
+      { type: "file", fileName, mode: ts.OrganizeImportsMode.RemoveUnused },
+      {},
+      {}
+    );
+    const changes = edits.flatMap(({ textChanges }) => textChanges);
+    let updated = source;
+    for (const { span, newText } of changes.toSorted(
+      (a, b) => b.span.start - a.span.start
+    )) {
+      updated =
+        updated.slice(0, span.start) +
+        newText +
+        updated.slice(span.start + span.length);
+    }
+    return updated;
+  } finally {
+    service.dispose();
+  }
+}
+
+function normalizeGeneratedTypes(rootDir) {
   for (const entry of fs.readdirSync(rootDir, { withFileTypes: true })) {
     const entryPath = path.join(rootDir, entry.name);
 
     if (entry.isDirectory()) {
-      addTsNoCheck(entryPath);
+      normalizeGeneratedTypes(entryPath);
       continue;
     }
 
@@ -71,7 +106,16 @@ function addTsNoCheck(rootDir) {
     }
 
     const original = fs.readFileSync(entryPath, "utf8");
-    const normalized = original.replace(/\r\n?/g, "\n");
+    let normalized = original.replace(/\r\n?/g, "\n");
+    // The generator imports unused alternatives in the Chain Relay `not`
+    // models. Clean these artifacts without rewriting the other generated DTOs.
+    if (
+      /^ApiChainRelay(?:PendingOperation|PendingRequestRequired|SubmitSignature)Not\w*\.ts$/u.test(
+        entry.name
+      )
+    ) {
+      normalized = removeUnusedConstraintImports(entryPath, normalized);
+    }
     const content = normalized.startsWith("// @ts-nocheck\n")
       ? normalized
       : `// @ts-nocheck\n${normalized}`;
@@ -179,7 +223,7 @@ try {
   );
 
   removePath(path.join(tmpFinalDir, "models", "all.ts"));
-  addTsNoCheck(tmpFinalDir);
+  normalizeGeneratedTypes(tmpFinalDir);
   replaceGeneratedDir();
 
   removePath(tmpGeneratorDir);

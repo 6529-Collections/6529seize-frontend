@@ -67,6 +67,7 @@ type Signing =
       readonly status:
         | "idle"
         | "wallet"
+        | "ended"
         | "rejected"
         | "failed"
         | "mismatch"
@@ -373,6 +374,7 @@ function SigningError({
       );
     case "idle":
     case "wallet":
+    case "ended":
     case "rejected":
     case "signed":
       return null;
@@ -444,7 +446,8 @@ function PostingKey({
   );
 }
 
-const unexpiredOnServer = () => false;
+// The grant card mounts only when a bot wallet connects in the browser.
+const getServerEndedSnapshot = () => false;
 
 function useBotGrantEnded(grant: PinnedBotGrant): boolean {
   const expiresAt = grant.expiresAtSeconds * 1000;
@@ -472,7 +475,7 @@ function useBotGrantEnded(grant: PinnedBotGrant): boolean {
     },
     [expiresAt]
   );
-  return useSyncExternalStore(subscribe, getSnapshot, unexpiredOnServer);
+  return useSyncExternalStore(subscribe, getSnapshot, getServerEndedSnapshot);
 }
 
 /** The connected bot's grant: what it allows, the Sign button, the result. */
@@ -506,12 +509,17 @@ function BotGrantCard({
   }, []);
 
   const sign = useCallback(async () => {
-    if (!typedData || hasBotGrantEnded(grant, Date.now())) {
+    const stopIfEnded = () => {
+      if (!hasBotGrantEnded(grant, Date.now())) return false;
+      setSigning({ status: "ended" });
+      return true;
+    };
+    if (!typedData || stopIfEnded()) {
       return;
     }
     setSigning({ status: "wallet" });
     const result = await signAppGrant(typedData);
-    if (hasBotGrantEnded(grant, Date.now())) return;
+    if (stopIfEnded()) return;
     if ("userRejected" in result) {
       settle({ status: "rejected" });
       return;
@@ -530,7 +538,7 @@ function BotGrantCard({
       typedData.message,
       result.signature
     );
-    if (hasBotGrantEnded(grant, Date.now())) return;
+    if (stopIfEnded()) return;
     settle(
       signer === grant.wallet.toLowerCase()
         ? { status: "signed", signature: result.signature }
@@ -538,7 +546,7 @@ function BotGrantCard({
     );
   }, [grant, settle, signAppGrant, typedData]);
 
-  if (typedData && ended) {
+  if (typedData && (ended || signing.status === "ended")) {
     return <GrantEnded locale={locale} grant={grant} />;
   }
 

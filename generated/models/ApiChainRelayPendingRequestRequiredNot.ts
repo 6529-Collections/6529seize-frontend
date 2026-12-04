@@ -11,9 +11,6 @@
  * Do not edit the class manually.
  */
 
-import { ApiChainRelayPendingRequestRequiredNotAnyOfInner } from '../models/ApiChainRelayPendingRequestRequiredNotAnyOfInner';
-import { ApiChainRelayPendingRequestRequiredNotAnyOfInner1 } from '../models/ApiChainRelayPendingRequestRequiredNotAnyOfInner1';
-import { HttpFile } from '../http/http';
 
 export class ApiChainRelayPendingRequestRequiredNot {
 

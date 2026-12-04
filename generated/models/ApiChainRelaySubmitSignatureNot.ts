@@ -11,9 +11,6 @@
  * Do not edit the class manually.
  */
 
-import { ApiChainRelaySubmitSignatureNotAnyOf } from '../models/ApiChainRelaySubmitSignatureNotAnyOf';
-import { ApiChainRelaySubmitSignatureNotAnyOf1 } from '../models/ApiChainRelaySubmitSignatureNotAnyOf1';
-import { HttpFile } from '../http/http';
 
 export class ApiChainRelaySubmitSignatureNot {
     'key_type'?: ApiChainRelaySubmitSignatureNotKeyTypeEnum;
