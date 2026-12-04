@@ -62,6 +62,7 @@ export default function DropForgeAutomationStatus({
   const [hash, setHash] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [accordionOpen, setAccordionOpen] = useState<boolean>();
   const launch = query.data;
   const confirmed =
     launch?.actions
@@ -145,7 +146,8 @@ export default function DropForgeAutomationStatus({
     <section aria-label={title}>
       <DropForgeAccordionSection
         title={title}
-        defaultOpen={!!launch.manual_pending}
+        open={accordionOpen ?? !!launch.manual_pending}
+        onOpenChange={setAccordionOpen}
         showHeaderRightWhenOpen
         showHeaderRightWhenClosed
         stackHeaderOnMobile

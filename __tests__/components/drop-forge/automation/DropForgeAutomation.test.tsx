@@ -365,18 +365,46 @@ it("shows the retry time for the block described in the accordion header", async
   await waitFor(() =>
     expect(header).toHaveTextContent("Next attempt · Dec 4, 2026, 3:28 PM UTC")
   );
+});
 
-  const toggle = screen.getByRole("button", {
+it("opens recovery on arrival and respects a manual collapse across status updates", async () => {
+  const current = launch(false);
+  jest.mocked(getForgeLaunch).mockResolvedValue(current);
+  const { client } = renderUI(
+    <DropForgeAutomationStatus claimId={123} onConfirmedWork={jest.fn()} />
+  );
+  const toggle = await screen.findByRole("button", {
     name: "Automatic launch progress",
   });
-  expect(toggle).toHaveAttribute("aria-expanded", "false");
-  act(() => {
-    client.setQueryData(forgeLaunchKey("0xcreator", 123), {
-      ...current,
-      manual_pending: true,
+  const setManualPending = (manual_pending: boolean) => {
+    act(() => {
+      client.setQueryData(forgeLaunchKey("0xcreator", 123), {
+        ...current,
+        manual_pending,
+      });
     });
-  });
+  };
+  expect(toggle).toHaveAttribute("aria-expanded", "false");
+  setManualPending(true);
   await waitFor(() => expect(toggle).toHaveAttribute("aria-expanded", "true"));
+  expect(screen.getByLabelText("Manual transaction hash")).toBeVisible();
+
+  fireEvent.click(toggle);
+  expect(toggle).toHaveAttribute("aria-expanded", "false");
+  setManualPending(false);
+  await waitFor(() =>
+    expect(screen.getByRole("status")).not.toHaveTextContent(
+      "Manual transaction in progress."
+    )
+  );
+  setManualPending(true);
+  await waitFor(() =>
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Manual transaction in progress."
+    )
+  );
+  expect(toggle).toHaveAttribute("aria-expanded", "false");
+  fireEvent.click(toggle);
   expect(screen.getByLabelText("Manual transaction hash")).toBeVisible();
 });
 it("keeps manual initialization actionable under the closed blocked automation panel", async () => {

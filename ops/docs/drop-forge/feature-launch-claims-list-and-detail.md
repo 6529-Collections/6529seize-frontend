@@ -53,8 +53,9 @@ The launch surface combines:
    - Arweave links
    - on-chain claim state
    - `Automatic launch progress` below the on-chain claim when a plan exists.
-     Expand it for phase details and automatic execution controls. Transaction
-     recovery opens the panel when manual evidence is pending.
+     Expand it for phase details and automatic execution controls. When manual
+     evidence is pending, the panel opens automatically until you choose to
+     expand or collapse it yourself.
 6. If metadata has not been published yet, follow the inline `Craft #{id}` link
    and finish the craft workflow first.
 7. If metadata is published, the detail page can briefly show `Checking

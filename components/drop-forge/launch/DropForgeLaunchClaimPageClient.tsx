@@ -344,6 +344,7 @@ export default function DropForgeLaunchClaimPageClient({
         automationStatus={
           coordinateManualWrites ? (
             <DropForgeAutomationStatus
+              key={claimId}
               claimId={claimId}
               onConfirmedWork={refreshManualView}
             />

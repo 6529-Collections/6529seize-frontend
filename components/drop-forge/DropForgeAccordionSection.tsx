@@ -56,6 +56,8 @@ export default function DropForgeAccordionSection({
   defaultOpen = false,
   disabled = false,
   onOpen,
+  open,
+  onOpenChange,
   headerRight,
   showHeaderRightWhenOpen = false,
   showHeaderRightWhenClosed = false,
@@ -70,6 +72,8 @@ export default function DropForgeAccordionSection({
   defaultOpen?: boolean;
   disabled?: boolean;
   onOpen?: () => void;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
   headerRight?: ReactNode;
   showHeaderRightWhenOpen?: boolean;
   showHeaderRightWhenClosed?: boolean;
@@ -78,7 +82,8 @@ export default function DropForgeAccordionSection({
   childrenClassName?: string;
   className?: string;
 }>) {
-  const [isOpen, setIsOpen] = useState(defaultOpen);
+  const [uncontrolledOpen, setUncontrolledOpen] = useState(defaultOpen);
+  const isOpen = !disabled && (open ?? uncontrolledOpen);
   const showHeaderRight = shouldShowAccordionHeaderRight({
     headerRight,
     showHeaderRightWhenOpen,
@@ -88,22 +93,19 @@ export default function DropForgeAccordionSection({
 
   const toggleOpen = () => {
     if (disabled) return;
-    setIsOpen((prev) => {
-      const next = !prev;
-      if (next) {
-        onOpen?.();
-      }
-      return next;
-    });
+    const next = !isOpen;
+    if (open === undefined) setUncontrolledOpen(next);
+    onOpenChange?.(next);
+    if (next) onOpen?.();
   };
 
   useEffect(() => {
-    setIsOpen(defaultOpen);
+    setUncontrolledOpen(defaultOpen);
   }, [defaultOpen]);
 
   useEffect(() => {
     if (disabled) {
-      setIsOpen(false);
+      setUncontrolledOpen(false);
     }
   }, [disabled]);
 
