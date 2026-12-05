@@ -21,10 +21,12 @@ const ONCHAIN_MUSEUM_CODE_HASH: Hex =
 /**
  * Every trust anchor of the route, in one place. The registry address and
  * owner are published by the Museum; the code hash and interface ID name the
- * unaudited build the registry runs. The expected counts are what the Museum
- * published to it: the whole catalog, 3,467 subjects, each at version 1, in
- * one sealed release. This is a test registry on Sepolia, not the Museum's
- * record on mainnet.
+ * unaudited build the registry runs. The release check follows the registry
+ * rather than a fixed count: at least `releases.min` releases, each sealed,
+ * whose counts account for every version the subjects hold. Release 1 holds
+ * the whole catalog (3,467 subjects at version 1); later releases add
+ * subjects and versions. This is a test registry on Sepolia, not the
+ * Museum's record on mainnet.
  */
 export const ONCHAIN_MUSEUM_SOURCE = {
   chainId: 11155111,
@@ -36,9 +38,8 @@ export const ONCHAIN_MUSEUM_SOURCE = {
     runtimeCodeHash: ONCHAIN_MUSEUM_CODE_HASH,
     interfaceId: "0xbaf53c64" as Hex,
   },
-  // Release 1 is sealed, so the registry holds exactly one release. Raise
-  // `max` before a release 2.
-  expected: { releases: { min: 1, max: 1 }, records: 3467 },
+  // The Museum publishes in sealed releases; a new one needs no change here.
+  expected: { releases: { min: 1 } },
 } as const;
 
 export const ERC165_INTERFACE_ID: Hex = "0x01ffc9a7";
