@@ -682,6 +682,104 @@ async function swipeVertically(page: Page, target: Locator, distance: number) {
     await touch.detach();
   }
 }
+// Touch scrolling can keep coasting after the finger lifts. Wait until the
+// position holds still for three frames, and return it.
+async function waitForScrollRest(scroller: Locator) {
+  const settled = await scroller.evaluate(
+    (element) =>
+      new Promise<number | null>((resolve) => {
+        const deadline = performance.now() + 5000;
+        let top = element.scrollTop;
+        let stillFrames = 0;
+        const sample = () => {
+          if (element.scrollTop === top) stillFrames += 1;
+          else {
+            top = element.scrollTop;
+            stillFrames = 0;
+          }
+          if (stillFrames === 3) resolve(top);
+          else if (performance.now() > deadline) resolve(null);
+          else requestAnimationFrame(sample);
+        };
+        requestAnimationFrame(sample);
+      })
+  );
+  if (settled === null) throw new Error("Scrolling did not come to rest");
+  return settled;
+}
+async function swipeWithinScroller(
+  page: Page,
+  scroller: Locator,
+  distance: number
+) {
+  const area = await scroller.evaluate((element) => {
+    const bounds = element.getBoundingClientRect();
+    return {
+      x: bounds.x + bounds.width / 2,
+      top: Math.max(bounds.top, 0),
+      bottom: Math.min(bounds.bottom, innerHeight),
+    };
+  });
+  // Start 120 px inside the scroller, where the list content is, and end
+  // 24 px inside it, so every touch point stays on screen.
+  const reach = area.bottom - area.top - 144;
+  expect(reach).toBeGreaterThan(100);
+  const strokes = Math.ceil(Math.abs(distance) / reach);
+  const length = distance / strokes;
+  const start = length < 0 ? area.bottom - 120 : area.top + 120;
+  const nextFrame = () =>
+    page.evaluate(() => new Promise(requestAnimationFrame));
+  const stroke = async () => {
+    expect(
+      await scroller.evaluate(
+        (element, { x, ys }) =>
+          ys.every((y) => element.contains(document.elementFromPoint(x, y))),
+        { x: area.x, ys: [start, start + length] }
+      )
+    ).toBe(true);
+    const touch = await page.context().newCDPSession(page);
+    try {
+      await touch.send("Input.dispatchTouchEvent", {
+        type: "touchStart",
+        touchPoints: [{ x: area.x, y: start, id: 1 }],
+      });
+      // Move at frame cadence and slow to a stop before lifting the finger,
+      // so release does not start a fling.
+      for (let step = 1; step <= 8; step++) {
+        const progress = 1 - (1 - step / 8) ** 3;
+        await touch.send("Input.dispatchTouchEvent", {
+          type: "touchMove",
+          touchPoints: [{ x: area.x, y: start + length * progress, id: 1 }],
+        });
+        await nextFrame();
+      }
+      for (let frame = 0; frame < 3; frame++) await nextFrame();
+      await touch.send("Input.dispatchTouchEvent", {
+        type: "touchEnd",
+        touchPoints: [],
+      });
+    } finally {
+      await touch.detach();
+    }
+  };
+  let position = await waitForScrollRest(scroller);
+  for (let index = 0; index < strokes; index++) {
+    const before = position;
+    await stroke();
+    position = await waitForScrollRest(scroller);
+    // Chromium can spend a touch on stopping a fling instead of scrolling.
+    // Repeat a stroke that left the position unchanged once.
+    if (position === before) {
+      test.info().annotations.push({
+        type: "swipe-retry",
+        description: `Stroke ${index + 1} of ${strokes} left scrollTop at ${before}`,
+      });
+      await stroke();
+      position = await waitForScrollRest(scroller);
+    }
+    expect((before - position) * Math.sign(length)).toBeGreaterThan(0);
+  }
+}
 async function openNewCompetition(page: Page) {
   await page
     .getByRole("link", { name: /^(?:New decision|Decision)$/, exact: true })
@@ -16472,12 +16570,13 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
           "aria-setsize",
           "80"
         );
-        await scroller.evaluate((element) => {
+        const markedScroller = await scroller.evaluateHandle((element) => {
           element.setAttribute("data-scroll-visit", "original");
           element.scrollTo({
             top: element.scrollHeight * 0.6,
             behavior: "instant",
           });
+          return element;
         });
         await expect
           .poll(() => scroller.evaluate((element) => element.scrollTop))
@@ -16537,6 +16636,11 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
           "data-leaderboard-logical-index"
         );
         const readsBefore = leaderboardReads;
+        expect(
+          await markedScroller.evaluate((element) => element.isConnected),
+          "the leaderboard scroller was replaced before the touch section"
+        ).toBe(true);
+        await markedScroller.dispose();
         const touch = app ? await page.context().newCDPSession(page) : null;
         if (touch) {
           await scroller.evaluate((element) => {
@@ -16615,16 +16719,61 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
         );
         const move = async (direction: -1 | 1) => {
           if (app) {
-            for (let remaining = distance; remaining > 0; remaining -= 500)
-              await swipeVertically(
-                page,
-                scroller,
-                -direction * Math.min(500, remaining)
-              );
+            await swipeWithinScroller(page, scroller, -direction * distance);
           } else {
             await scroller.hover();
+            const before = await scroller.evaluate(
+              (element) => element.scrollTop
+            );
             await page.mouse.wheel(0, direction * distance);
+            // Wait for the wheel scroll to start before waiting for it to end.
+            await expect
+              .poll(() => scroller.evaluate((element) => element.scrollTop))
+              .not.toBe(before);
+            await waitForScrollRest(scroller);
           }
+        };
+        const readScrollPosition = async (dropId?: string) => {
+          const position = await list.evaluate((element, id) => {
+            const container = element.closest(".tw-overflow-y-auto")!;
+            const viewport = container.getBoundingClientRect();
+            const cards = Array.from(
+              element.querySelectorAll<HTMLElement>(
+                "[data-leaderboard-drop-id]"
+              )
+            );
+            // Follow the lowest artwork on screen, which stays rendered while
+            // the list scrolls forward.
+            const card = id
+              ? cards.find(
+                  (candidate) => candidate.dataset["leaderboardDropId"] === id
+                )
+              : cards
+                  .filter((candidate) => {
+                    const bounds = candidate.getBoundingClientRect();
+                    return (
+                      bounds.bottom > viewport.top &&
+                      bounds.top < viewport.bottom
+                    );
+                  })
+                  .sort(
+                    (first, second) =>
+                      second.getBoundingClientRect().top -
+                      first.getBoundingClientRect().top
+                  )[0];
+            const row = card?.closest("[data-index]");
+            return card && row
+              ? {
+                  id: card.dataset["leaderboardDropId"]!,
+                  offset: card.getBoundingClientRect().top - viewport.top,
+                  rowHeight: row.getBoundingClientRect().height,
+                  scrollTop: container.scrollTop,
+                }
+              : null;
+          }, dropId);
+          if (!position)
+            throw new Error("Artwork to measure scrolling missing");
+          return position;
         };
         await move(-1);
         await expect
@@ -16638,8 +16787,21 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
             .getByRole("list", { name: "Leaderboard drops", exact: true })
             .locator('[aria-busy="true"]')
         ).toHaveCount(0);
+        await waitForScrollRest(scroller);
         const reverseIndex = (await readAnchor())!.logicalIndex;
+        const beforeForward = await readScrollPosition();
         await move(1);
+        let afterForward = await readScrollPosition(beforeForward.id);
+        await expect
+          .poll(async () => {
+            afterForward = await readScrollPosition(beforeForward.id);
+            return afterForward.scrollTop - beforeForward.scrollTop;
+          })
+          .toBeGreaterThanOrEqual(beforeForward.rowHeight);
+        const scrolled = afterForward.scrollTop - beforeForward.scrollTop;
+        expect(
+          Math.abs(beforeForward.offset - afterForward.offset - scrolled)
+        ).toBeLessThanOrEqual(1);
         await expect
           .poll(
             async () =>
