@@ -11,6 +11,7 @@ import { getProductionAppEnvironment } from "@/config/appEnvironment";
 import { publicEnv } from "@/config/env";
 import { getApiBase } from "@/services/api/api-endpoints";
 import { SeizeSettingsMode } from "@/types/enums";
+import BackupMintNotice from "../components/BackupMintNotice";
 import type { Viewport } from "next";
 
 // Test exports (export-mint-page --test) stay out of search indexes. Prod
@@ -66,6 +67,7 @@ export default function RootLayout({
           settingsMode={SeizeSettingsMode.LOCAL}
         >
           <DynamicHeadTitle />
+          <BackupMintNotice />
           {children}
         </Providers>
       </body>
