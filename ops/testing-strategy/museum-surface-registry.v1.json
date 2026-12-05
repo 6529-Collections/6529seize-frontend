@@ -437,6 +437,10 @@
       "surface_ids": ["museum.collection"]
     },
     {
+      "file": "components/museum/catalogue/captionDate.ts",
+      "surface_ids": ["museum.shell"]
+    },
+    {
       "file": "components/museum/catalogue/decisionName.ts",
       "surface_ids": ["museum.shell"]
     },

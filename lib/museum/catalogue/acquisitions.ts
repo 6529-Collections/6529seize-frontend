@@ -133,11 +133,25 @@ function decisionStep(draft: DecisionDraft): PathStep["step"] | null {
     : null;
 }
 
+/** A work's page as a link, by its record's subject. */
+type WorkLinkFor = (subjectId: string) => CatalogueLink | null;
+
+/** The one work a selection names; null for any other decision. */
+function selectedWork(
+  draft: DecisionDraft,
+  workLink: WorkLinkFor
+): CatalogueLink | null {
+  if (draft.type !== "selection" || draft.works.size !== 1) return null;
+  const [subjectId] = draft.works;
+  return subjectId === undefined ? null : workLink(subjectId);
+}
+
 function acquisitionSteps(
   context: CatalogueContext,
   drafts: readonly DecisionDraft[],
   events: readonly Rec[],
-  statements: readonly CatalogueSignedStatement[]
+  statements: readonly CatalogueSignedStatement[],
+  workLink: WorkLinkFor
 ): PathStep[] {
   const steps: PathStep[] = [];
   for (const draft of drafts) {
@@ -148,15 +162,25 @@ function acquisitionSteps(
       date: decisionDate(draft),
       evidence: decisionLink(context, draft),
       transactionHash: null,
+      work: selectedWork(draft, workLink),
+      amountWei: null,
     });
   }
-  steps.push(...eventSteps(events));
+  // A payment or transfer names its work first among what it is about.
+  const workFor = (record: Rec): CatalogueLink | null =>
+    context.view
+      .aboutOf(record)
+      .map((item) => workLink(item.subjectId))
+      .find((link): link is CatalogueLink => link !== null) ?? null;
+  steps.push(...eventSteps(events, workFor));
   for (const statement of statements) {
     steps.push({
       step: "title",
       date: isoDate(statement.signedOn),
       evidence: null,
       transactionHash: null,
+      work: null,
+      amountWei: null,
     });
   }
   steps.sort((left, right) =>
@@ -185,6 +209,7 @@ function recordTextsFor(
     .filter((item) => item.text !== null)
     .map(({ record, text }) => ({
       label: text!.title,
+      kind: "other" as const,
       date: isoDate(record.profile?.effectiveAt ?? null),
       proof: proofOf(record),
       text,
@@ -235,8 +260,12 @@ function lotObjects(context: CatalogueContext, group: readonly Rec[]): Rec[] {
     .filter((item) => entityKind(item) === "object");
 }
 
-/** The Main Stage drop of the Network approval that funded a Meme Card or open-call acquisition. */
+/**
+ * The Network approval, voted on the Main Stage, of the Meme Card that funded
+ * a Meme Card or open-call acquisition: its decision page, which links the vote.
+ */
 function memeCardOf(
+  context: CatalogueContext,
   drafts: readonly DecisionDraft[],
   path: AcquisitionPath | null
 ): CatalogueLink | null {
@@ -247,7 +276,7 @@ function memeCardOf(
       (ref): ref is string =>
         typeof ref === "string" && ref.startsWith("https://6529.io/waves/")
     );
-    if (drop !== undefined) return { label: decisionId(draft), href: drop };
+    if (drop !== undefined) return decisionLink(context, draft);
   }
   return null;
 }
@@ -318,7 +347,11 @@ function catalogueAcquisition(
     index
   );
   const statements = statementsFor(context, group, subjects, index);
-  const steps = acquisitionSteps(context, drafts, events, statements);
+  const workLink: WorkLinkFor = (subjectId) => {
+    const work = workBySubject.get(subjectId);
+    return work === undefined ? null : { label: work.title, href: work.href };
+  };
+  const steps = acquisitionSteps(context, drafts, events, statements, workLink);
   const groupTexts: CatalogueText[] = context.textsFor((home, record) => {
     if (home.kind !== "acquisition") return false;
     return (
@@ -344,7 +377,7 @@ function catalogueAcquisition(
     context.view,
     events,
     linkFor,
-    memeCardOf(drafts, path)
+    memeCardOf(context, drafts, path)
   );
   const recordSubjects = context.classified
     ? subjects.filter((record) => entityKind(record) !== "work")

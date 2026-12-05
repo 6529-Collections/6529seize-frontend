@@ -125,5 +125,10 @@
   "museum.catalogue.decisions.museumAction.recorded": "recorded a decision on {subject}",
   "museum.catalogue.decisions.museumAction.declined": "declined {subject}",
   "museum.catalogue.decisions.museumAction.open": "took up {subject} and has not yet decided",
-  "museum.catalogue.decisions.type.giftVote": "Gift vote"
+  "museum.catalogue.decisions.type.giftVote": "Gift vote",
+  "museum.catalogue.decisions.type.correction": "Correction",
+  "museum.catalogue.decisions.action.correction": "to correct the records of {subject}",
+  "museum.catalogue.decisions.museumAction.correction": "corrected the records of {subject}",
+  "museum.catalogue.decisions.statement": "The decision",
+  "museum.catalogue.decisions.nameDated": "{name}, {date}"
 }

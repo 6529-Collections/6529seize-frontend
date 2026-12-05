@@ -5,19 +5,24 @@ import {
   fitDescription,
   formatCatalogueDate,
   largestImageUrl,
+  recordLineLabel,
+  rightsHolderUnnamed,
   rightsText,
   safeHttpsUrl,
+  tokenText,
   workDescription,
   workJsonLd,
   workMetaTitle,
   type ArtistLookup,
 } from "@/app/museum/network/works/_lib/workFacts";
+import { captionDate } from "@/components/museum/catalogue/captionDate";
 import {
   seriesDescription,
   seriesJsonLd,
 } from "@/app/museum/network/series/_lib/seriesFacts";
 import type {
   CatalogueArtist,
+  CatalogueRecordLine,
   CatalogueSeries,
   CatalogueWork,
 } from "@/lib/museum/catalogue/types";
@@ -285,5 +290,67 @@ describe("series metadata", () => {
       creator: [{ "@type": "Person", name: "Casey Reas" }],
     });
     expect(data["hasPart"]).toHaveLength(2);
+  });
+});
+
+describe("the Record block's words", () => {
+  it("writes a token in words, never as a bare CAIP-19 string", () => {
+    expect(
+      tokenText("eip155:1/erc721:0xd0b67acc0e5918192b158c1647dad5782e6f4fb5/46")
+    ).toBe("ERC-721 token 46, contract 0xd0b6…4fb5");
+    expect(
+      tokenText("eip155:1/erc1155:0xd0b67acc0e5918192b158c1647dad5782e6f4fb5/7")
+    ).toBe("ERC-1155 token 7, contract 0xd0b6…4fb5");
+    expect(tokenText("not a token")).toBeNull();
+  });
+
+  it("names each registry record by what it is", () => {
+    const line = (kind: CatalogueRecordLine["kind"], label: string) =>
+      ({
+        label,
+        kind,
+        date: null,
+        text: null,
+      }) as unknown as CatalogueRecordLine;
+    expect(recordLineLabel(line("rights", "Rights statement"))).toBe(
+      "Rights record"
+    );
+    expect(recordLineLabel(line("payment", "Event"))).toBe("Payment record");
+    expect(recordLineLabel(line("transfer", "Event"))).toBe("Transfer record");
+    expect(recordLineLabel(line("other", "Condition report"))).toBe(
+      "Condition report"
+    );
+  });
+
+  it("says when an In Copyright work's record names no holder", () => {
+    const rights = (terms: string | null) => ({
+      rights: { status: "in_copyright", licence: "In Copyright", terms },
+      copyright: null,
+    });
+    expect(rightsHolderUnnamed(rights(null))).toBe(true);
+    expect(rightsHolderUnnamed(rights("Copyright stays with Reuben Wu."))).toBe(
+      false
+    );
+    expect(
+      rightsHolderUnnamed({ ...rights(null), copyright: "© David Seymour" })
+    ).toBe(false);
+    expect(
+      rightsHolderUnnamed({
+        rights: { status: "public_domain", licence: "CC0 1.0", terms: null },
+        copyright: null,
+      })
+    ).toBe(false);
+  });
+});
+
+describe("caption dates", () => {
+  it("adds the date unless the title already ends with it", () => {
+    expect(captionDate({ title: "CENTURY #31", date: "2021" })).toBe("2021");
+    expect(
+      captionDate({ title: "Ad Campaign, 1975", date: "1975" })
+    ).toBeNull();
+    expect(captionDate({ title: "Untitled (1975)", date: "1975" })).toBeNull();
+    expect(captionDate({ title: "Work 21975", date: "1975" })).toBe("1975");
+    expect(captionDate({ title: "Work", date: null })).toBeNull();
   });
 });

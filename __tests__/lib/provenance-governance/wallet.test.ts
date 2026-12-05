@@ -21,7 +21,7 @@ import {
   signWithWallet,
 } from "@/lib/provenance-governance/wallet";
 
-// The registry's runtime code stands in for the v1.0.0-beta.1 build the Museum registry runs.
+// The registry's runtime code stands in for the v1.0.0-beta.3 build the Museum registry runs.
 jest.mock("@/lib/provenance-core/config/builds", () => {
   const actual = jest.requireActual("@/lib/provenance-core/config/builds");
   const { keccak256 } = jest.requireActual("viem");
@@ -30,7 +30,7 @@ jest.mock("@/lib/provenance-core/config/builds", () => {
     buildForCodeHash: (hash: string | undefined) =>
       hash === keccak256("0x6001")
         ? actual.knownBuilds.find(
-            (b: { name: string }) => b.name === "v1.0.0-beta.1"
+            (b: { name: string }) => b.name === "v1.0.0-beta.3"
           )
         : undefined,
   };
