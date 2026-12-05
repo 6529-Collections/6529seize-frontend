@@ -134,7 +134,7 @@ jest.mock(
   "@/components/waves/memes/submission/steps/ArtworkStep",
   () => (props: any) => {
     artworkProps = props;
-    return <div data-testid="artwork" />;
+    return <div data-testid="artwork">{props.agreementNote}</div>;
   }
 );
 let additionalInfoProps: any;
@@ -370,6 +370,40 @@ describe("MemesArtSubmissionContainer", () => {
 
   afterEach(() => {
     jest.useRealTimers();
+  });
+
+  const TERMS_WAVE = {
+    ...wave,
+    participation: { terms: "Read these submission terms." },
+  };
+  const TERMS = { waveId: "w1", terms: "Read these submission terms." };
+  const AGREED_NOTE = "You agreed to the submission terms when you submitted.";
+  /** Render with the real form state instead of the mocked form. */
+  const renderWithForm = (ui: React.ReactElement) => {
+    const actualForm = jest.requireActual<
+      typeof import("@/components/waves/memes/submission/hooks/useArtworkSubmissionForm")
+    >("@/components/waves/memes/submission/hooks/useArtworkSubmissionForm");
+    mockForm.mockImplementation(actualForm.useArtworkSubmissionForm);
+    const queryClient = new QueryClient();
+    const wrapper = ({ children }: { readonly children: React.ReactNode }) => (
+      <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+    );
+    return render(ui, { wrapper });
+  };
+
+  it("starts a new submission on the terms", () => {
+    renderWithForm(
+      <MemesArtSubmissionContainer onClose={onClose} wave={TERMS_WAVE} />
+    );
+    expect(mockForm).toHaveBeenCalledWith(
+      TERMS,
+      undefined,
+      undefined,
+      undefined
+    );
+    expect(screen.getByTestId("agreement")).toHaveTextContent(TERMS.terms);
+    expect(screen.queryByTestId("artwork")).not.toBeInTheDocument();
+    expect(screen.queryByText(AGREED_NOTE)).not.toBeInTheDocument();
   });
 
   it("releases the framed preview image when returning to edit", async () => {
@@ -1344,6 +1378,112 @@ describe("MemesArtSubmissionContainer", () => {
         />
       );
       expect(artworkProps.onCollaboratorsChange).toBeUndefined();
+    });
+
+    describe("the terms agreed to when submitting", () => {
+      const editedDrop = () => ({
+        ...sourceDrop(),
+        wave: { id: "w1" },
+        parts: [
+          {
+            content: "",
+            media: [
+              { url: "https://example.com/art.png", mime_type: "image/png" },
+            ],
+          },
+        ],
+      });
+
+      it("opens on the artwork with a note, and shows the terms on request", async () => {
+        const user = userEvent.setup();
+        renderWithForm(
+          <MemesArtSubmissionContainer
+            onClose={onClose}
+            wave={TERMS_WAVE}
+            sourceDrop={editedDrop()}
+            editing
+          />
+        );
+        expect(mockForm).toHaveBeenCalledWith(
+          TERMS,
+          expect.anything(),
+          undefined,
+          TERMS
+        );
+        expect(screen.queryByTestId("agreement")).not.toBeInTheDocument();
+        expect(screen.getByTestId("artwork")).toBeInTheDocument();
+        expect(screen.getByText(AGREED_NOTE)).toBeVisible();
+        const terms = screen.getByText(TERMS.terms);
+        expect(terms).not.toBeVisible();
+        await user.click(screen.getByText("View the terms"));
+        expect(terms).toBeVisible();
+      });
+
+      it("signs the saved edit with the wave's terms", async () => {
+        mockFetchDropCompetitionContext.mockResolvedValue(context(0));
+        const submitArtwork = jest.fn(async () => "result");
+        mockMutation.mockReturnValue({
+          ...mockMutation(),
+          submitArtwork,
+          submissionErrorCode: null,
+        } as any);
+        renderWithForm(
+          <MemesArtSubmissionContainer
+            onClose={onClose}
+            wave={TERMS_WAVE}
+            sourceDrop={editedDrop()}
+            editing
+          />
+        );
+        act(() => artworkProps.onSubmit());
+        await act(async () => {
+          await additionalInfoProps.onSubmit();
+        });
+        await waitFor(() =>
+          expect(submitArtwork).toHaveBeenCalledWith(
+            expect.objectContaining({
+              waveId: "w1",
+              termsOfService: TERMS.terms,
+              editTarget: { entryId: "entry-1", dropId: "source-1" },
+            }),
+            "0x123",
+            false,
+            expect.anything()
+          )
+        );
+      });
+
+      it("returns to the terms when they change during the edit, keeping the changes", () => {
+        const drop = editedDrop();
+        const { rerender } = renderWithForm(
+          <MemesArtSubmissionContainer
+            onClose={onClose}
+            wave={TERMS_WAVE}
+            sourceDrop={drop}
+            editing
+          />
+        );
+        act(() => artworkProps.setTraits({ title: "Edited title" }));
+        rerender(
+          <MemesArtSubmissionContainer
+            onClose={onClose}
+            wave={{ ...TERMS_WAVE, participation: { terms: "Updated terms" } }}
+            sourceDrop={drop}
+            editing
+          />
+        );
+        expect(screen.getByTestId("agreement")).toHaveTextContent(
+          "Updated terms"
+        );
+        expect(agreementProps.agreements).toBe(false);
+        expect(agreementProps.reviewRequired).toBe(true);
+
+        act(() => agreementProps.setAgreements(true));
+        act(() => agreementProps.onContinue());
+        expect(artworkProps.traits.title).toBe("Edited title");
+        // The artist agreed to these terms just now, not when submitting.
+        expect(screen.queryByText(AGREED_NOTE)).not.toBeInTheDocument();
+      });
     });
 
     it("answers Escape in the vote reset dialog as Keep Editing, not by closing the form", async () => {

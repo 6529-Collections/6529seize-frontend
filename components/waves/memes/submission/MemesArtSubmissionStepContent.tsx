@@ -3,6 +3,7 @@
 import { presentationCompetition } from "@/helpers/competition-presentation.helpers";
 import type { ApiWave } from "@/generated/models/ApiWave";
 import type { ExtendedDrop } from "@/helpers/waves/drop.helpers";
+import { EntryEditAgreementNote } from "./edit/EntryEditAgreementNote";
 import { MemesSubmissionPreviewScreen } from "./preview/MemesSubmissionPreviewScreen";
 import AdditionalInfoStep from "./steps/AdditionalInfoStep";
 import AgreementStep from "./steps/AgreementStep";
@@ -27,7 +28,10 @@ interface MemesArtSubmissionStepContentProps {
   readonly submissionError?: string | undefined;
   readonly signingOutcome?: SubmissionSigningOutcome | undefined;
   readonly submitLabel: string;
-  /** Editing an entry: collaborators can't change, so no picker. */
+  /**
+   * Editing an entry: collaborators can't change, so no picker, and the
+   * artwork step notes the terms agreed to when submitting.
+   */
   readonly editing?: boolean | undefined;
   /** An edit's button labels and signing guidance. */
   readonly editCopy?: SubmissionEditCopy | undefined;
@@ -98,6 +102,7 @@ export function MemesArtSubmissionStepContent({
     return { label: null, isInteractive: false };
   })();
 
+  const terms = wave.participation.terms;
   const previewRequiredMediaType = mediaTypeInfo.label;
   const requiresPreviewImage = previewRequiredMediaType !== null;
   const requiresPromoVideoOption = mediaTypeInfo.isInteractive;
@@ -117,6 +122,11 @@ export function MemesArtSubmissionStepContent({
     case SubmissionStep.ARTWORK:
       return (
         <ArtworkStep
+          agreementNote={
+            editing && form.agreedWhenSubmitted && terms ? (
+              <EntryEditAgreementNote terms={terms} />
+            ) : undefined
+          }
           competition={presentationCompetition(wave)}
           proposalFrame={form.proposalFrame}
           onProposalFrameChange={form.setProposalFrame}

@@ -128,11 +128,14 @@ const MemesArtSubmissionContainer: FC<MemesArtSubmissionContainerProps> = ({
   const [hasAcknowledgedResubmission, setHasAcknowledgedResubmission] =
     useState(!isResubmission);
 
-  // Use the form hook to manage all state
+  // Use the form hook to manage all state. An edit keeps the terms accepted
+  // when submitting, so it opens on the artwork; a new entry starts on terms.
+  const agreement = { waveId: wave.id, terms: wave.participation.terms };
   const form = useArtworkSubmissionForm(
-    { waveId: wave.id, terms: wave.participation.terms },
+    agreement,
     initialDraft,
-    restoredDraft
+    restoredDraft,
+    isEdit ? agreement : undefined
   );
   const { handleBackToArtwork, setAdditionalMedia } = form;
   const { connectedProfile, activeProfileProxy, setToast } = useAuth();

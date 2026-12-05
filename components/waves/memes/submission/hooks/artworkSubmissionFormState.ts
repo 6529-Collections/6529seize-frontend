@@ -373,12 +373,15 @@ export interface CreateInitialStateInput {
   readonly initialDraft?: MemesSubmissionInitialDraft | undefined;
   readonly profileDefaults?: ProfileDefaults | undefined;
   readonly restoredDraft?: RestoredArtworkDraft | undefined;
+  /** Terms already accepted (an edit's, from submitting): the form opens on the artwork. */
+  readonly initialAgreement?: SubmissionAgreement | undefined;
 }
 
 export const createInitialState = ({
   initialDraft,
   profileDefaults,
   restoredDraft,
+  initialAgreement,
 }: CreateInitialStateInput): FormState => {
   const existingMedia = initialDraft?.existingMedia ?? null;
 
@@ -386,8 +389,10 @@ export const createInitialState = ({
     hasStartedArtwork: false,
     collaborators: [],
     proposalFrame: initialDraft?.proposalFrame ?? null,
-    currentStep: SubmissionStep.AGREEMENT,
-    acceptedAgreement: null,
+    currentStep: initialAgreement
+      ? SubmissionStep.ARTWORK
+      : SubmissionStep.AGREEMENT,
+    acceptedAgreement: initialAgreement ?? null,
     artworkUploaded: Boolean(existingMedia),
     artworkUrl: existingMedia?.url ?? "",
     uploadArtworkUrl: "",
