@@ -81,9 +81,14 @@ function LegacyDmBanner({
 
   if (closed) {
     return (
-      <E2eeBanner tone="warning" live={false} className="tw-mx-2 tw-mb-2">
-        {t(locale, "e2ee.legacy.banner.closed", { date })}
-      </E2eeBanner>
+      <section
+        aria-label={t(locale, "e2ee.legacy.region")}
+        className="tw-mx-2 tw-mb-2"
+      >
+        <E2eeBanner tone="warning" live={false}>
+          {t(locale, "e2ee.legacy.banner.closed", { date })}
+        </E2eeBanner>
+      </section>
     );
   }
 

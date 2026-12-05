@@ -14,6 +14,7 @@ import {
 import { memo, useMemo, type CSSProperties } from "react";
 import NotificationDropReactedGroup from "./drop-reacted/NotificationDropReactedGroup";
 import NotificationItem from "./NotificationItem";
+import { useLegacyDmClosed } from "@/components/e2ee/legacy/useLegacyDmClosed";
 
 const NOTIFICATION_ITEM_RENDERING_STYLE = {
   containIntrinsicSize: "auto 400px",
@@ -72,6 +73,7 @@ function NotificationItemsComponent({
 }: NotificationItemsProps) {
   const locale = useBrowserLocale();
   const { findCustomEmoji, findNativeEmoji } = useEmoji();
+  const legacyDmsClosed = useLegacyDmClosed();
   const keyedItems = useMemo(
     () =>
       items.map((item, index) => {
@@ -116,10 +118,16 @@ function NotificationItemsComponent({
       case ApiNotificationCause.ArtistArtworkSubmitted:
       case ApiNotificationCause.AllDrops:
         return Array.isArray(item.related_drops) && !!item.related_drops[0];
+      case ApiNotificationCause.WaveCreated: {
+        // A closed unencrypted DM leaves no record of who started it.
+        const wave = item.related_wave;
+        const isDirectMessage =
+          wave?.is_direct_message ?? wave?.is_dm_wave ?? false;
+        return !(legacyDmsClosed && isDirectMessage);
+      }
       case ApiNotificationCause.IdentitySubscribed:
       case ApiNotificationCause.IdentityRep:
       case ApiNotificationCause.IdentityNic:
-      case ApiNotificationCause.WaveCreated:
       case ApiNotificationCause.PriorityAlert:
       case ApiNotificationCause.SubscriptionCoverage:
       default:

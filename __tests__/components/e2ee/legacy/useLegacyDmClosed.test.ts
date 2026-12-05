@@ -1,4 +1,6 @@
-import { renderHook } from "@testing-library/react";
+import { createElement } from "react";
+import { renderToString } from "react-dom/server";
+import { act, renderHook } from "@testing-library/react";
 import { useLegacyDmClosed } from "@/components/e2ee/legacy/useLegacyDmClosed";
 import { LEGACY_DM_DELETION_AT } from "@/components/e2ee/legacy/legacyDmRetention";
 
@@ -7,56 +9,78 @@ jest.mock("@/config/e2eeEnv", () => ({
   isE2eeEnabled: () => mockE2eeEnabled,
 }));
 
-let mockNow = 0;
-jest.mock("@/components/e2ee/useE2eeNow", () => ({
-  useE2eeNow: () => mockNow,
-}));
-
 const DELETION_MS = Date.parse(LEGACY_DM_DELETION_AT);
+let now = DELETION_MS;
+
+function ServerProbe({ enabled }: { readonly enabled?: boolean }) {
+  return createElement("output", null, String(useLegacyDmClosed(enabled)));
+}
 
 describe("useLegacyDmClosed", () => {
   beforeEach(() => {
     mockE2eeEnabled = true;
-    mockNow = DELETION_MS;
+    now = DELETION_MS;
+    jest.spyOn(Date, "now").mockImplementation(() => now);
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+    jest.useRealTimers();
   });
 
   it("is closed from the deletion time on", () => {
     expect(renderHook(() => useLegacyDmClosed()).result.current).toBe(true);
-    mockNow = DELETION_MS + 86_400_000;
+    now = DELETION_MS + 86_400_000;
     expect(renderHook(() => useLegacyDmClosed()).result.current).toBe(true);
   });
 
   it("is open before the deletion time", () => {
-    mockNow = DELETION_MS - 60_000;
+    now = DELETION_MS - 60_000;
     expect(renderHook(() => useLegacyDmClosed()).result.current).toBe(false);
   });
 
-  it("counts as closed before the first client tick (fails closed)", () => {
-    mockNow = 0;
-    expect(renderHook(() => useLegacyDmClosed()).result.current).toBe(true);
+  it("counts as closed on the server, before the device clock is read", () => {
+    now = DELETION_MS - 60_000;
+    expect(renderToString(createElement(ServerProbe))).toContain("true");
+    expect(
+      renderToString(createElement(ServerProbe, { enabled: false }))
+    ).toContain("false");
   });
 
-  it("opens once the first tick shows a time before the deletion", () => {
-    mockNow = 0;
-    const { result, rerender } = renderHook(() => useLegacyDmClosed());
-    expect(result.current).toBe(true);
-    mockNow = DELETION_MS - 60_000;
-    rerender();
+  it("re-renders only when the closed state changes", () => {
+    jest.useFakeTimers({ doNotFake: ["Date"] });
+    now = DELETION_MS - 30_000;
+    let renders = 0;
+    const { result } = renderHook(() => {
+      renders += 1;
+      return useLegacyDmClosed();
+    });
     expect(result.current).toBe(false);
-  });
+    const before = renders;
 
-  it("is never closed before the first tick when it does not apply", () => {
-    mockNow = 0;
-    expect(renderHook(() => useLegacyDmClosed(false)).result.current).toBe(
-      false
-    );
-    mockE2eeEnabled = false;
-    expect(renderHook(() => useLegacyDmClosed()).result.current).toBe(false);
+    act(() => {
+      jest.advanceTimersByTime(60_000);
+    });
+    expect(result.current).toBe(false);
+    expect(renders).toBe(before);
+
+    now = DELETION_MS + 1;
+    act(() => {
+      jest.advanceTimersByTime(60_000);
+    });
+    expect(result.current).toBe(true);
+    const afterClose = renders;
+    now = DELETION_MS + 120_000;
+    act(() => {
+      jest.advanceTimersByTime(60_000);
+    });
+    expect(renders).toBe(afterClose);
   });
 
   it("is never closed when encrypted messages are off", () => {
     mockE2eeEnabled = false;
     expect(renderHook(() => useLegacyDmClosed()).result.current).toBe(false);
+    expect(renderToString(createElement(ServerProbe))).toContain("false");
   });
 
   it("is never closed for a conversation it does not apply to", () => {

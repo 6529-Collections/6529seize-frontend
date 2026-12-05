@@ -18,7 +18,7 @@ jest.mock("next/navigation", () => ({
 }));
 
 function renderSection(
-  availability: "proxy" | "unavailable",
+  availability: "proxy" | "unavailable" | "idle",
   collapsed = false
 ) {
   return render(
@@ -56,6 +56,24 @@ describe("E2eeMessagesSection once unencrypted DMs are closed", () => {
   it("stays empty in the collapsed sidebar", () => {
     const { container } = renderSection("proxy", true);
     expect(container).toBeEmptyDOMElement();
+  });
+
+  it("drops the unencrypted list's heading once closed, and only then", () => {
+    renderSection("idle");
+    expect(
+      screen.queryByRole("heading", { name: "Direct messages" })
+    ).toBeNull();
+    expect(
+      screen.getByRole("link", { name: /Encrypted messages/ })
+    ).toBeInTheDocument();
+  });
+
+  it("keeps the unencrypted list's heading while it is still listed", () => {
+    mockLegacyDmsClosed = false;
+    renderSection("idle");
+    expect(
+      screen.getByRole("heading", { name: "Direct messages" })
+    ).toBeInTheDocument();
   });
 
   it("leaves a signed-out session to the list's own sign-in prompt", () => {

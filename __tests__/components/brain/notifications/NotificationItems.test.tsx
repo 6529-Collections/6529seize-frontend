@@ -38,18 +38,26 @@ jest.mock("@/contexts/EmojiContext", () => ({
   useEmoji: () => ({ findCustomEmoji, findNativeEmoji }),
 }));
 
+let mockLegacyDmsClosed = false;
+jest.mock("@/components/e2ee/legacy/useLegacyDmClosed", () => ({
+  useLegacyDmClosed: () => mockLegacyDmsClosed,
+}));
+
 import NotificationItems from "@/components/brain/notifications/NotificationItems";
 import React from "react";
 
 describe("NotificationItems", () => {
   beforeEach(() => {
+    mockLegacyDmsClosed = false;
     NotificationItem.mockClear();
     findCustomEmoji.mockReset().mockReturnValue(null);
-    findNativeEmoji.mockReset().mockImplementation((id) =>
-      id === "heart"
-        ? { id, name: "Heart", keywords: "heart", skins: [{ native: "❤️" }] }
-        : null
-    );
+    findNativeEmoji
+      .mockReset()
+      .mockImplementation((id) =>
+        id === "heart"
+          ? { id, name: "Heart", keywords: "heart", skins: [{ native: "❤️" }] }
+          : null
+      );
   });
 
   it("passes activeDrop only to the related notification row", () => {
@@ -255,4 +263,39 @@ describe("NotificationItems", () => {
     expect(screen.getByText("Unread")).toBeVisible();
     expect(container.querySelector("#feed-item-8")).toHaveTextContent("Unread");
   });
+  it.each([
+    [true, ["feed-item-21"]],
+    [false, ["feed-item-20", "feed-item-21"]],
+  ])(
+    "leaves out who started a closed unencrypted DM (closed: %s)",
+    (closed, rows) => {
+      mockLegacyDmsClosed = closed;
+      const waveCreated = (id: number, isDirectMessage: boolean) =>
+        ({
+          ...unreadNotification,
+          id,
+          cause: ApiNotificationCause.WaveCreated,
+          related_drops: [],
+          related_wave: {
+            id: `wave-${id}`,
+            name: "wave",
+            is_direct_message: isDirectMessage,
+          },
+          additional_context: { wave_id: `wave-${id}` },
+        }) as unknown as INotificationDropReacted;
+      const { container } = render(
+        <NotificationItems
+          items={[waveCreated(20, true), waveCreated(21, false)]}
+          activeDrop={null}
+          onReply={jest.fn()}
+        />
+      );
+
+      expect(
+        Array.from(container.querySelectorAll('[id^="feed-item-"]')).map(
+          (row) => row.id
+        )
+      ).toEqual(rows);
+    }
+  );
 });
