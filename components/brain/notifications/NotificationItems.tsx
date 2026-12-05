@@ -14,6 +14,7 @@ import {
 import { memo, useMemo, type CSSProperties } from "react";
 import NotificationDropReactedGroup from "./drop-reacted/NotificationDropReactedGroup";
 import NotificationItem from "./NotificationItem";
+import { isDirectMessageNotification } from "./utils/notificationVisibility";
 import { useLegacyDmClosed } from "@/components/e2ee/legacy/useLegacyDmClosed";
 
 const NOTIFICATION_ITEM_RENDERING_STYLE = {
@@ -64,29 +65,6 @@ const getNonGroupedKeySuffix = (
   return `fallback-${index}`;
 };
 
-type WaveDmFlags = {
-  readonly is_direct_message?: boolean | null;
-  readonly is_dm_wave?: boolean | null;
-} | null;
-
-const isDirectMessageWave = (wave: WaveDmFlags | undefined): boolean =>
-  wave?.is_direct_message ?? wave?.is_dm_wave ?? false;
-
-/** A notification about a DM: its wave, or any drop it shows, is a DM. */
-const isDirectMessageItem = (item: NotificationDisplayItem): boolean => {
-  if (isGroupedReactionsItem(item)) {
-    return isDirectMessageWave(item.drop.wave);
-  }
-  if ("related_wave" in item && isDirectMessageWave(item.related_wave)) {
-    return true;
-  }
-  return (
-    "related_drops" in item &&
-    Array.isArray(item.related_drops) &&
-    item.related_drops.some((drop) => isDirectMessageWave(drop.wave))
-  );
-};
-
 function NotificationItemsComponent({
   items,
   activeDrop,
@@ -115,7 +93,7 @@ function NotificationItemsComponent({
   const hasNotificationContent = (item: NotificationDisplayItem): boolean => {
     // A closed unencrypted DM leaves no trace here: no message from it and no
     // record of who started it.
-    if (legacyDmsClosed && isDirectMessageItem(item)) {
+    if (legacyDmsClosed && isDirectMessageNotification(item)) {
       return false;
     }
     if (isGroupedReactionsItem(item)) {

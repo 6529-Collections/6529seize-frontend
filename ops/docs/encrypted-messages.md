@@ -894,10 +894,9 @@ listed unencrypted DMs) is no longer offered. An old link to one opens only
 the closed notice, with no messages; a link to one of its messages closes
 at once. Notifications that someone started a DM with you, or about
 messages in an old DM, are no longer shown, and message search no longer
-offers old DMs. Copies 6529 cannot
-recall stay where they are: your own exports, push notification previews
-already delivered to phones, and attachments that were published to public
-IPFS.
+offers old DMs. Copies 6529 cannot recall stay where they are: your own
+exports, push notification previews already delivered to phones, and
+attachments that were published to public IPFS.
 
 Encrypted uploads are limited per day, so moving a long history with many
 images may pause; continue the next day to move the rest. If your space for

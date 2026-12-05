@@ -22,13 +22,25 @@ jest.mock("@/hooks/useNotificationsQuery", () => ({
 jest.mock("@/hooks/useNftPurchasingVisibility", () => ({
   useNftPurchasingVisibility: () => ({ hideNftPurchasing: false }),
 }));
+let mockLegacyDmsClosed = false;
+jest.mock("@/components/e2ee/legacy/useLegacyDmClosed", () => ({
+  useLegacyDmClosed: () => mockLegacyDmsClosed,
+}));
 jest.mock("@/hooks/useBrowserLocale", () => ({
   useBrowserLocale: () => "en",
 }));
 jest.mock("@/components/notifications/inbox/NotificationInboxRow", () => ({
   __esModule: true,
-  default: ({ onOpen }: { onOpen: (ids: number[]) => void }) => (
-    <button onClick={() => onOpen([11, 12])}>Open reaction group</button>
+  default: ({
+    notification,
+    onOpen,
+  }: {
+    notification: { id?: number };
+    onOpen: (ids: number[]) => void;
+  }) => (
+    <button data-item-id={notification.id} onClick={() => onOpen([11, 12])}>
+      Open reaction group
+    </button>
   ),
 }));
 jest.mock("@/components/react-query-wrapper/ReactQueryWrapper", () => {
@@ -263,6 +275,67 @@ describe("NotificationsInbox automatic read", () => {
       expect(invalidateNotifications).toHaveBeenCalledTimes(1);
       expect(reconcileProfileDeliveredNotifications).toHaveBeenCalledTimes(1);
       expect(screen.queryByRole("alert") !== null).toBe(partialFailure);
+    }
+  );
+});
+
+describe("NotificationsInbox once unencrypted DMs are closed", () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    postRead.mockResolvedValue(undefined);
+    queryClient = new QueryClient({
+      defaultOptions: { mutations: { retry: false } },
+    });
+    setProfile("alice");
+    jest.mocked(useSeizeConnectContext).mockReturnValue({
+      hasValidWalletAuth: true,
+    } as ReturnType<typeof useSeizeConnectContext>);
+    jest.mocked(useNotificationsQuery).mockReturnValue({
+      items: [
+        {
+          id: 21,
+          cause: "WAVE_CREATED",
+          related_drops: [],
+          related_wave: { id: "dm", is_direct_message: true },
+        },
+        {
+          id: 22,
+          cause: "DROP_REPLIED",
+          related_drops: [
+            { id: "d", wave: { id: "dm", is_direct_message: true } },
+          ],
+        },
+        {
+          id: 23,
+          cause: "WAVE_CREATED",
+          related_drops: [],
+          related_wave: { id: "wave", is_direct_message: false },
+        },
+      ],
+      isSuccess: true,
+      isPending: false,
+    } as unknown as ReturnType<typeof useNotificationsQuery>);
+  });
+
+  afterEach(() => {
+    mockLegacyDmsClosed = false;
+    queryClient.clear();
+  });
+
+  it.each([
+    [true, ["23"]],
+    [false, ["21", "22", "23"]],
+  ])(
+    "lists closed-DM notifications only while DMs are open (closed: %s)",
+    (closed, ids) => {
+      mockLegacyDmsClosed = closed;
+      render(inbox());
+
+      expect(
+        screen
+          .getAllByRole("button", { name: "Open reaction group" })
+          .map((row) => row.getAttribute("data-item-id"))
+      ).toEqual(ids);
     }
   );
 });

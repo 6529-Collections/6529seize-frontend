@@ -15,6 +15,7 @@ import {
   getExcludedNotificationCauses,
   isNotificationVisible,
 } from "@/components/brain/notifications/utils/notificationVisibility";
+import { useLegacyDmClosed } from "@/components/e2ee/legacy/useLegacyDmClosed";
 import { useNotificationsQuery } from "@/hooks/useNotificationsQuery";
 import { useNftPurchasingVisibility } from "@/hooks/useNftPurchasingVisibility";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
@@ -34,6 +35,7 @@ export default function NotificationsInbox({
   const { connectedProfile, activeProfileProxy, setToast } = useAuth();
   const { hasValidWalletAuth } = useSeizeConnectContext();
   const { hideNftPurchasing } = useNftPurchasingVisibility();
+  const legacyDmsClosed = useLegacyDmClosed();
   const { invalidateNotifications } = useContext(ReactQueryWrapperContext);
   const { reconcileProfileDeliveredNotifications } = useNotificationsContext();
   const [readError, setReadError] = useState(false);
@@ -46,7 +48,7 @@ export default function NotificationsInbox({
     causeExclude: getExcludedNotificationCauses(hideNftPurchasing),
   });
   const notifications = query.items.filter((item) =>
-    isNotificationVisible(item, hideNftPurchasing)
+    isNotificationVisible(item, hideNftPurchasing, legacyDmsClosed)
   );
   const markRead = useMutation({
     mutationFn: async (target: number[] | "all") => {
