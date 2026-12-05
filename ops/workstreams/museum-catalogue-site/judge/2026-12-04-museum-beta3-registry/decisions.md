@@ -164,6 +164,53 @@ Not accepted. The two open required findings:
 
 The best round is 03 at e7e77449dd. Repair batches used: 2 of 6.
 
+## Repair batch 3 (825a0dbb2d)
+
+- Template: notes on work pages, "About the date" and "About the title", written from the
+  record's own evidence with linked sources (C-004); the title note reads `profile.title_basis`.
+  The release check follows the registry. CI fixes: the decision template's heading, a selector
+  lint and two test type errors.
+- Records: release 3 of the beta.3 registry, sealed at block 12,275,366. It removes E-001's last
+  internal codes and gives W-0194 and W-0195 a `title_basis`. The registry holds 3 releases with
+  4,401 versions of 3,469 subjects.
+
+## Round 04 (candidate 825a0dbb2d, captured from staging)
+
+- Source: https://staging.6529.io, deployment ff75327805 (Web Deploy STAGING run 47513319703),
+  which `/api/version` reported. CI built it as a production build of 825a0dbb2d merged with the
+  staged state of PR #5098. #5098 changes no Museum route, layout, header, navigation or style:
+  its shared files are one React Query key, its own i18n namespace registration, tooling config
+  and the e2e route manifest. No Museum route reads the merged `ops/help/help-index.json`.
+  `candidate.deployment` in run.json records the deployment.
+- Captures ran in a headless browser carrying the staging access cookie, as the repo's staging
+  Playwright helpers set it. The code came from Windows Credential Manager into the capture
+  process only. A check of every file the run wrote found no copy of it.
+- All 84 cells captured between 11:35 and 11:49 UTC: all 200, no access gate, no overflow, no
+  broken, pending or distorted image, no visible clipped text, focus visible. The site read
+  "3,469 records" at block 12,275,629. Each page logged one 404 resource error (URL not recorded)
+  and the accelerometer notice from live generator frames.
+- Verify: "Verified 3,469 of 3,469 records in 9 seconds" at 1440 (mouse) and 390 (touch). Verify
+  counts subjects, so it does not show the 4,401 versions. Stop gave "Stopped after 153 of 3,469
+  records". All 60 live cards painted in view. The closed standards section measures 641 px at 390
+  on a four-standard work page.
+- No running build was open to the lenses this round; they judged from the captures and the
+  recorded interactions.
+- Score: `accepted`, label `judge-accepted (uncalibrated)`, total 8.545. No floor or check
+  failed, no required finding is open, nothing is unverified. C-004 and E-001 are resolved.
+  Repair batches used: 3 of 6.
+
+## Result
+
+Accepted at round 04, candidate 825a0dbb2d: `judge-accepted (uncalibrated)`. These optional
+findings stay open:
+
+- C-007: the Molnár still under the live frame;
+- C-008: MAX PAIN has no display image in its record;
+- V-006: image and title alignment on work pages;
+- V-007: the length of Keys and Gates at 390;
+- E-008: mixed British and US spelling;
+- E-009: two thin essay summaries.
+
 ## What is committed
 
 `run.json`, the lens outputs under `rounds/`, the scoring output `score-NN.json`, these notes, and
@@ -171,8 +218,8 @@ small evidence files, each per-cell result keeping console errors as counts:
 
 - `evidence/automated-checks.json`, `evidence/states-and-interactions.json` and
   `evidence/text-diff.json`: round 00;
-- `evidence/round-02/` and `evidence/round-03/`: the automated checks and interactions of those
-  rounds.
+- `evidence/round-02/`, `evidence/round-03/` and `evidence/round-04/`: the automated checks and
+  interactions of those rounds.
 
 The run's local copy keeps the contact sheets, as JPEG, in `evidence/contact-sheets/round-NN/`.
 To save disk space, the other captures and the page text are deleted after each round, so
