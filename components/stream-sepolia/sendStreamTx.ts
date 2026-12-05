@@ -1,7 +1,7 @@
+import { describeError, isStreamSdkError } from "@6529-collections/stream-sdk";
 import {
   BaseError,
   ContractFunctionRevertedError,
-  UserRejectedRequestError,
   WaitForTransactionReceiptTimeoutError,
   type Abi,
   type Address,
@@ -39,20 +39,35 @@ export class StreamTxError extends Error {
   }
 }
 
-/** The contract error name a failed call carries; "rejected", "chain" or "failed" otherwise. */
+/** The SDK's own error codes that have a name on the error lines. */
+const SDK_CODE_NAMES: Partial<Record<string, string>> = {
+  HISTORY_UNAVAILABLE: "historyUnavailable",
+  WRONG_CHAIN: "chain",
+};
+
+/**
+ * The contract error name a failed call carries; "rejected", "chain" or
+ * "failed" otherwise. The SDK's `describeError` reads the wallet's refusal,
+ * the SDK's own error code and the called contract's error name; a revert
+ * inside another contract is decoded against every Stream ABI.
+ */
 export function errorNameOf(error: unknown): string {
   if (error instanceof StreamTxError) return error.errorName;
   // Named errors a create step throws before sending anything (CreateRunError).
   if (error instanceof Error && "errorName" in error && typeof error.errorName === "string") return error.errorName;
+  const described = describeError(error);
+  const sdkName = isStreamSdkError(error) ? SDK_CODE_NAMES[error.code] : undefined;
+  if (sdkName) return sdkName;
   if (error instanceof BaseError) {
-    if (error.walk((cause) => cause instanceof UserRejectedRequestError)) return "rejected";
+    if (described.userRejected) return "rejected";
     if (error.name === "ChainMismatchError" || error.walk((cause) => (cause as Error).name === "ChainMismatchError")) {
       return "chain";
     }
+    if (described.contractError) return described.contractError;
     const reverted = error.walk((cause) => cause instanceof ContractFunctionRevertedError);
     if (reverted instanceof ContractFunctionRevertedError) {
       // The called contract's ABI may not hold the error (it reverted in another contract): decode against all of them.
-      return reverted.data?.errorName ?? streamErrorName(reverted.raw) ?? reverted.reason ?? "failed";
+      return streamErrorName(reverted.raw) ?? reverted.reason ?? "failed";
     }
     if (/user rejected|user denied/i.test(error.message)) return "rejected";
     return "failed";

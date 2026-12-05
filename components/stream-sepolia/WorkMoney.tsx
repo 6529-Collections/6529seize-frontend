@@ -12,7 +12,7 @@ import "@/i18n/namespaces/stream-sepolia-money";
 import { getStreamInstance } from "@/lib/stream/instances";
 import { economicsAbi, splitLedgerAbi } from "@/lib/stream/abis";
 import { getStreamClient } from "@/lib/stream/client";
-import { CURRENCY_ETH, ZERO_HASH, type PackageItem } from "@/lib/stream/item";
+import { CURRENCY_ETH, ZERO_HASH, type PackageItem } from "@6529-collections/stream-sdk";
 import { canRelease, readEditionHolders, readRoyalty, readRoyaltyVault, type Split } from "@/lib/stream/money";
 import { findSignedReleases, releaseSignedRequest, signReleaseAuthorization, type ReleaseHolder } from "@/lib/stream/release";
 import { streamTx } from "@/lib/stream/streamTx";

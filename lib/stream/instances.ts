@@ -1,170 +1,145 @@
-import type { Address, Hex } from "viem";
+import {
+  defineInstance,
+  sepoliaR10,
+  signingDomains,
+  type StreamInstance as SdkStreamInstance,
+  type StreamProtocol,
+} from "@6529-collections/stream-sdk";
+import type { Address } from "viem";
 
-import * as r10 from "./generated/r10/addresses";
-import * as r9 from "./generated/r9/addresses";
+import {
+  addresses as r9AddressesWithGate,
+  record as r9Record,
+  sourceCommit as r9SourceCommit,
+  startBlock as r9StartBlock,
+} from "./generated/r9/addresses";
 
 /**
- * 6529 Stream contract instances on Sepolia. Every address the Stream test
- * pages use comes from here, keyed by instance name. The addresses are
- * generated from each instance's deployment record in the contracts repository
- * (scripts/stream/sync-stream-abis.cjs --record), never copied by hand.
+ * 6529 Stream contract instances on Sepolia, keyed by the short name the pages
+ * show. Each one wraps the Stream SDK's instance (addresses, start block,
+ * protocol strings, governance table) and adds the flags the pages need. r10 is
+ * the SDK's generated `sepoliaR10`. r9 is built with `defineInstance` from its
+ * deployment record (generated/r9/addresses.ts, written by
+ * scripts/stream/sync-stream-abis.cjs --record) and the strings its contracts
+ * were compiled with.
  */
 interface StreamInstance {
-  /** Short instance name, as the contracts repository calls it. */
+  /** Short instance name, as the pages show it. */
   readonly name: StreamInstanceName;
   /** The deployment record file in the contracts repository. */
   readonly record: string;
   /** The first block to scan for this instance's events. */
   readonly startBlock: bigint;
-  /** The 6529-stream commit the instance was deployed from (for links to the source). */
+  /** The contracts commit the instance was deployed from (for links to the source). */
   readonly sourceCommit: string;
   /**
    * Whether the instance has the test gate (SepoliaOpenGate) that lets any
    * wallet create curated works. Whether the gate is open right now is read
-   * from the chain before a run (curatedPreflight); on r8 curation approval
-   * needs keys the website does not hold.
+   * from the chain before a run (curatedPreflight).
    */
   readonly curatedCreationOpen: boolean;
   /** EnglishAuction.sendRescuedToMuseum exists (added in r9). */
   readonly rescuedToMuseum: boolean;
   /**
    * PackageRegistry.preview runs every item check before any acceptance
-   * (r10 on), so the page checks the item before anyone signs.
+   * (r10 on), so the create flow checks the item before anyone signs.
    */
   readonly itemPreview: boolean;
-  /**
-   * The names the instance's contracts sign and hash under. They change between
-   * code versions (r10 renames "6529 Works" to "6529 Stream"), so they are set
-   * per instance here and nowhere else.
-   */
-  readonly naming: StreamNaming;
+  /** The pages offer a payee's signed release (SplitLedger.releaseWithAuthorization). */
+  readonly signedReleases: boolean;
+  /** The pages offer collaborators on Independent Stream works (each signs a consent). */
+  readonly independentCollaborators: boolean;
   /**
    * The shared test collection's ID once it exists on this instance, so the
-   * create page need not read every collection (anyone can add collections
+   * create flow need not read every collection (anyone can add collections
    * through the gate). Checked by name before use.
    */
   readonly sharedCollectionId?: bigint | undefined;
-  readonly addresses: {
-    readonly accounts: Address;
-    readonly contentStore: Address;
-    readonly economics: Address;
-    readonly englishAuction: Address;
-    readonly editionAuction: Address;
-    readonly independentEditionAuction: Address;
-    readonly independentRegistry: Address;
-    readonly independent721Deployer: Address;
-    readonly independentEditionsDeployer: Address;
-    readonly packageRegistry: Address;
-    readonly renderer: Address;
-    readonly saleStarter: Address;
-    /** SplitLedger, recorded as SplitFactory in the deployment record. */
-    readonly splitLedger: Address;
-    readonly stream: Address;
-    readonly streamDirectory: Address;
-    readonly streamEditions: Address;
-    readonly workFacts: Address;
-    readonly museumVault: Address;
-    /** RevenueEscrow: payments that could not be delivered, held until someone flushes them (synced from r9 on). */
-    readonly revenueEscrow?: Address | undefined;
-    /** WorkRules, the records module: record edits and finalizing (synced from r9 on). */
-    readonly workRules?: Address | undefined;
-    /** The network's fee vault (FeeRecipientVault; synced from r9 on). */
-    readonly feeVault?: Address | undefined;
-    /** The network's access manager: roles, governed functions and delayed operations (synced for r10). */
-    readonly accessManager?: Address | undefined;
-    /** Reads wallet consolidations from the 6529 delegation contract for Accounts (synced for r10). */
-    readonly consolidationAdapter?: Address | undefined;
-    readonly claimRouter?: Address | undefined;
-    readonly governanceConfigurator?: Address | undefined;
-    /** Governed contracts the network view lists (synced for r10). */
-    readonly workDelivery?: Address | undefined;
-    readonly streamTerms?: Address | undefined;
-    readonly curationVerifier?: Address | undefined;
-    readonly statementLog?: Address | undefined;
-    readonly assetAllowlist?: Address | undefined;
-    readonly dependencyRegistry?: Address | undefined;
-    readonly entropyModule?: Address | undefined;
-    /** The test-only open gate, where the instance has one. */
-    readonly openGate?: Address | undefined;
-  };
+  /** The Stream SDK's instance: what the SDK's reads, hashes and signing domains take. */
+  readonly sdk: SdkStreamInstance;
+  /** The SDK's addresses, plus the test-only open gate where the instance has one. */
+  readonly addresses: SdkStreamInstance["addresses"] & { readonly openGate?: Address | undefined };
 }
 
-interface StreamNaming {
-  /** EIP-712 domain name of PackageRegistry (acceptance and move signatures). */
-  readonly packageRegistryDomain: string;
-  /** EIP-712 domain name of Accounts (artist registration and consents). */
-  readonly artistRegistryDomain: string;
-  /** Prefix hashed into every package item hash (WorksHashing / StreamHashing). */
-  readonly packageItemPrefix: string;
-  /** Prefix hashed into every media-list hash. */
-  readonly mediaPrefix: string;
-  /** Label hashed into the subject an artist consents to when listing an Independent contract. */
-  readonly independentListingLabel: string;
-  /**
-   * The tag of an Independent collaborator's consent (Core.independentConsent):
-   * keccak256 of this label as one word from r10 on; null where the pages do not
-   * offer Independent collaborators (r9 encoded the label as a string).
-   */
-  readonly independentConsentLabel: string | null;
-  /**
-   * EIP-712 domain name of SplitLedger (a payee's signed release), and the init
-   * code hash every vault is created with, so a vault's address follows from its
-   * payees alone. Null where the pages do not offer signed releases.
-   */
-  readonly releaseDomain: string | null;
-  readonly vaultInitCodeHash: Hex | null;
+/**
+ * The account that governs r9, from the genesis file the deployment record
+ * names (6529-works config/sepolia-r9/genesis.json at 853c97433a).
+ */
+const R9_NETWORK: Address = "0x54a769fe591c3F47CF83d30b69e576497CE34454";
+
+const { openGate: r9OpenGate, ...r9Addresses } = r9AddressesWithGate;
+
+/**
+ * r9 was deployed from 6529-works at 355a7a71, before the contracts were
+ * renamed "6529 Stream". These are the names that commit compiles: the domain
+ * names in Typehashes.sol, SplitLedger.sol, WorkRules.sol and StatementLog.sol,
+ * the labels in WorksHashing.sol, IndependentStreamRegistry.sol, WorkRules.sol
+ * and CoreTypes.sol (which encodes the consent label as a string). Its vault
+ * init code hash is r10's (SplitLedger.walletInitCodeHash read on chain).
+ * The ABIs stay r10's, as the SDK's defineInstance documents.
+ */
+const SEPOLIA_R9 = defineInstance(sepoliaR10, {
+  name: "sepolia-r9",
+  chainId: sepoliaR10.chainId,
+  startBlock: r9StartBlock,
+  network: R9_NETWORK,
+  addresses: r9Addresses,
+  openGate: r9OpenGate,
+  sourceCommit: r9SourceCommit,
+  protocol: {
+    domainNames: {
+      packageRegistry: "6529 Works Package Registry",
+      curationVerifier: "6529 Works Curation Verifier",
+      accounts: "6529 Works Artist Registry",
+      workRules: "6529 Works Rules",
+      splitLedger: "6529 Works Release Verifier",
+      statementLog: "6529 Works Statement Log",
+    },
+    labels: {
+      packageItem: "6529WORKS_PACKAGE_ITEM_V1",
+      media: "6529WORKS_MEDIA_V1",
+      independentListing: "6529WORKS_INDEPENDENT_LISTING_V1",
+      workState: "6529WORKS_WORK_STATE_V2",
+      independentConsent: "6529WORKS_INDEPENDENT_CONSENT_V1",
+    },
+    independentConsentTag: "string",
+  },
+});
+
+function addressesOf(sdk: SdkStreamInstance): StreamInstance["addresses"] {
+  return { ...sdk.addresses, openGate: sdk.openGate ?? undefined };
 }
-
-/** The "6529 Works" names r8 and r9 were deployed with, before the contracts were renamed "6529 Stream". */
-const WORKS_NAMING: StreamNaming = {
-  packageRegistryDomain: "6529 Works Package Registry",
-  artistRegistryDomain: "6529 Works Artist Registry",
-  packageItemPrefix: "6529WORKS_PACKAGE_ITEM_V1",
-  mediaPrefix: "6529WORKS_MEDIA_V1",
-  independentListingLabel: "6529WORKS_INDEPENDENT_LISTING_V1",
-  independentConsentLabel: null,
-  releaseDomain: null,
-  vaultInitCodeHash: null,
-};
-
-/** r10 on: the contracts are named "6529 Stream" (wallets show it when signing). */
-const STREAM_NAMING: StreamNaming = {
-  packageRegistryDomain: "6529 Stream Package Registry",
-  artistRegistryDomain: "6529 Stream Artist Registry",
-  packageItemPrefix: "6529STREAM_PACKAGE_ITEM_V1",
-  mediaPrefix: "6529STREAM_MEDIA_V1",
-  independentListingLabel: "6529STREAM_INDEPENDENT_LISTING_V1",
-  independentConsentLabel: "6529STREAM_INDEPENDENT_CONSENT_V1",
-  releaseDomain: "6529 Stream Release Verifier",
-  vaultInitCodeHash: "0xb9eef1357f6b37574caf5dac663c3a2daa34e486366257eacc5c9cdba5eb5518",
-};
 
 type StreamInstanceName = "r10" | "r9";
 
 const STREAM_INSTANCES: Record<StreamInstanceName, StreamInstance> = {
   r10: {
     name: "r10",
-    record: r10.record,
-    startBlock: r10.startBlock,
-    sourceCommit: r10.sourceCommit,
+    record: sepoliaR10.record,
+    startBlock: sepoliaR10.startBlock,
+    sourceCommit: sepoliaR10.sourceCommit,
     curatedCreationOpen: true,
     rescuedToMuseum: true,
     itemPreview: true,
-    naming: STREAM_NAMING,
+    signedReleases: true,
+    independentCollaborators: true,
     sharedCollectionId: 2n,
-    addresses: r10.addresses,
+    sdk: sepoliaR10,
+    addresses: addressesOf(sepoliaR10),
   },
   r9: {
     name: "r9",
-    record: r9.record,
-    startBlock: r9.startBlock,
-    sourceCommit: r9.sourceCommit,
+    record: r9Record,
+    startBlock: r9StartBlock,
+    sourceCommit: r9SourceCommit,
     curatedCreationOpen: true,
     rescuedToMuseum: true,
     itemPreview: false,
-    naming: WORKS_NAMING,
+    signedReleases: false,
+    independentCollaborators: false,
     sharedCollectionId: 4n,
-    addresses: r9.addresses,
+    sdk: SEPOLIA_R9,
+    addresses: addressesOf(SEPOLIA_R9),
   },
 };
 
@@ -196,13 +171,23 @@ export function getStreamInstance(): StreamInstance {
   return STREAM_INSTANCES[active];
 }
 
+/** The strings the current instance's contracts hash and sign under. */
+export function streamProtocol(): StreamProtocol {
+  return getStreamInstance().sdk.protocol;
+}
+
+/** The EIP-712 domain of each signing contract of the current instance. */
+export function streamSigningDomains(): ReturnType<typeof signingDomains> {
+  return signingDomains(getStreamInstance().sdk);
+}
+
 /** Switches instance and reloads, so no read of the other instance stays cached. */
 export function switchStreamInstance(name: StreamInstanceName): void {
   try {
     if (name === DEFAULT_STREAM_INSTANCE) window.localStorage.removeItem(STORAGE_KEY);
     else window.localStorage.setItem(STORAGE_KEY, name);
   } catch {
-    // Without storage the page stays on the default instance.
+    // Without storage the site stays on the default instance.
   }
   window.location.reload();
 }

@@ -1,7 +1,7 @@
 import { decodeAbiParameters, encodeAbiParameters, getAbiItem, hexToBytes, isAddressEqual, type Address, type Hex } from "viem";
 
 import { contentStoreAbi, packageRegistryAbi, streamAbi } from "./abis";
-import { getStreamClient } from "./client";
+import { getStreamClient } from "./clientSource";
 import { getStreamInstance } from "./instances";
 import { decodeIndependentMint, encodeIndependentMint, itemHashOf, mediaMatchesItem, oneItemPackageRoot, type MediaFile, type PackageItem } from "./item";
 import { scanLogs } from "./reads";

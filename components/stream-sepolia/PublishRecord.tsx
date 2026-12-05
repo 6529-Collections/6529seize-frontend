@@ -10,7 +10,7 @@ import "@/i18n/namespaces/stream-sepolia";
 import { workFactsAbi } from "@/lib/stream/abis";
 import { getStreamClient } from "@/lib/stream/client";
 import { getStreamInstance } from "@/lib/stream/instances";
-import { isRevert } from "@/lib/stream/curatedCreate";
+import { isContractRevert } from "@6529-collections/stream-sdk";
 import { readStartItem } from "@/lib/stream/reads";
 import { streamTx } from "@/lib/stream/streamTx";
 
@@ -22,7 +22,7 @@ type PublishStep = "open" | "complete";
 
 /** A contract refusal means "not possible now"; an RPC failure is thrown so the read is retried. */
 function refusedOrThrow(error: unknown): false {
-  if (isRevert(error)) return false;
+  if (isContractRevert(error)) return false;
   throw error;
 }
 

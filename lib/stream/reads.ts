@@ -1,154 +1,116 @@
-import { accountsAbi, editionAuctionAbi, englishAuctionAbi, independentEditionAuctionAbi, independentRegistryAbi, streamAbi, streamEditionsAbi, workFactsAbi } from "./abis";
+import {
+  createLogCache,
+  readClaimable as sdkReadClaimable,
+  saleId as saleIdOf,
+  scanEvents,
+  type LogSource,
+} from "@6529-collections/stream-sdk";
 import {
   BaseError,
   ContractFunctionRevertedError,
-  encodeAbiParameters,
   getAbiItem,
   getAddress,
   parseEventLogs,
   sha256,
-  keccak256,
   TransactionNotFoundError,
+  toEventSelector,
   type AbiEvent,
   type Address,
   type Hex,
   type Log,
 } from "viem";
+import { getBlockNumber } from "viem/actions";
 
-import { getStreamClient, getStreamLogClient } from "./client";
-import { HistoryUnavailableError, isPrunedHistory, noteHistoryUnavailable } from "./history";
+import { accountsAbi, editionAuctionAbi, englishAuctionAbi, independentRegistryAbi, streamAbi, streamEditionsAbi, workFactsAbi } from "./abis";
+import { getStreamClient, getStreamLogClient } from "./clientSource";
+import { HistoryUnavailableError, isHistoryUnavailable, isPrunedHistory, noteHistoryUnavailable } from "./history";
 import { mediaDataUrl } from "./content";
 import { readVerifiedFile } from "./files";
 import { getStreamInstance } from "./instances";
-import {
-  CURRENCY_ETH,
-  itemFromStartCalldata,
-  type StartedWork,
-} from "./item";
+import { itemFromStartCalldata, type StartedWork } from "./item";
 import { isZeroAddress, sameAddress } from "./state";
 
+/** Blocks per log request: the log RPCs in client.ts serve this range. */
 const LOG_WINDOW = 45_000n;
 /** Blocks left unscanned at the head (24 s on Sepolia), so every log node has them before they are read. */
 const HEAD_MARGIN_BLOCKS = 2n;
-
-/** Sale IDs are keccak256(abi.encode(token, tokenId)) on both auctions. */
-export function saleIdOf(token: Address, tokenId: bigint): bigint {
-  return BigInt(
-    keccak256(
-      encodeAbiParameters([{ type: "address" }, { type: "uint256" }], [token, tokenId])
-    )
-  );
-}
-
-interface LogCacheEntry {
-  to: bigint;
-  logs: Log[];
-  pending: Promise<Log[]> | null;
-  pendingSince: number;
-}
-
-/** A scan older than this is abandoned and started again (a hung request must not stall the page). */
-const STUCK_SCAN_MS = 45_000;
-
-const logCache = new Map<string, LogCacheEntry>();
-
-/**
- * Every log a contract emitted since the instance's start block, fetched once
- * and then only the new blocks. Callers filter by event and arguments locally,
- * so one scan per contract serves every query and keeps public RPCs within their
- * limits. The cache holds every log in memory and never evicts one, so its size
- * grows with each contract's log history.
- */
-async function contractLogs(address: Address): Promise<Log[]> {
-  const key = address.toLowerCase();
-  let entry = logCache.get(key);
-  if (!entry) {
-    entry = { to: getStreamInstance().startBlock - 1n, logs: [], pending: null, pendingSince: 0 };
-    logCache.set(key, entry);
-  }
-  const current = entry;
-  if (current.pending && Date.now() - current.pendingSince > STUCK_SCAN_MS) current.pending = null;
-  if (current.pending) return current.pending;
-  current.pendingSince = Date.now();
-  // Assigned before the first await inside, so the checks below see this scan.
-  let scan: Promise<Log[]> | null = null;
-  scan = (async () => {
-    try {
-      const client = getStreamLogClient();
-      // A fresh read: viem caches the block number, which could hide the newest block.
-      // Two blocks short of the head: a log node a block or two behind can answer an empty
-      // list instead of an error for blocks it has not seen, and the cursor must not pass them.
-      const latest = (await client.getBlockNumber({ cacheTime: 0 })) - HEAD_MARGIN_BLOCKS;
-      for (let start = current.to + 1n; start <= latest; start += LOG_WINDOW) {
-        const windowEnd = start + LOG_WINDOW - 1n;
-        const end = windowEnd > latest ? latest : windowEnd;
-        const logs = await logsOrBehind(start, end, () => client.getLogs({ address, fromBlock: start, toBlock: end }));
-        // The log node is still behind the head after retries: keep what is scanned, finish next time.
-        if (logs === null) break;
-        // An abandoned scan that finishes late must not add its window twice.
-        if (current.pending !== scan || start !== current.to + 1n) break;
-        current.logs.push(...(logs as Log[]));
-        current.to = end;
-      }
-      return current.logs;
-    } finally {
-      if (current.pending === scan) current.pending = null;
-    }
-  })();
-  current.pending = scan;
-  return scan;
-}
-
-/** A log node one block behind the node that answered the head (publicnode does this). */
-function isBehindHead(error: unknown): boolean {
-  return error instanceof Error && /beyond current head/i.test(`${error.message} ${(error as { details?: string }).details ?? ""}`);
-}
-
-const BEHIND_HEAD_RETRIES = 3;
-const BEHIND_HEAD_WAIT_MS = 1_500;
+/** A pruned start transaction is asked for this many more times before the read gives up. */
 const PRUNED_RETRIES = 3;
 
 /**
- * getLogs, retried up to three times when the node serving logs is behind the
- * head the scan read: null if it is still behind, so the scan keeps the windows
- * it has and continues from there next time. Also retried up to three times,
- * after 0.4 s, 0.8 s and 1.2 s, when a node says it has pruned the range: another node of the same
- * provider, or the next provider, may keep it. Still pruned after that, it
- * throws a HistoryUnavailableError, never an empty list.
+ * Every event query's logs, kept in memory for the page session and then
+ * fetched only for the new blocks (the SDK's `createLogCache`). It never
+ * evicts, so its size grows with the history of the events read.
  */
-async function logsOrBehind<T>(fromBlock: bigint, toBlock: bigint, read: () => Promise<T>): Promise<T | null> {
-  for (let attempt = 0; ; attempt++) {
-    try {
-      return await read();
-    } catch (error) {
-      const wait = logRetryWait(error, attempt, fromBlock, toBlock);
-      if (wait === null) return null;
-      await new Promise((resolve) => setTimeout(resolve, wait));
-    }
-  }
+const logCache = createLogCache();
+
+/** What each query answered last, for a scan that stops because the log node is behind the head. */
+const lastAnswer = new Map<string, readonly Log[]>();
+
+/** A log node behind the node that answered the head (publicnode does this). */
+function isBehindHead(error: unknown): boolean {
+  return (
+    error instanceof Error &&
+    /beyond current head|block range is in the future/i.test(`${error.message} ${(error as { details?: string }).details ?? ""}`)
+  );
 }
 
-/** How long to wait before asking again, null to stop (still behind the head), or a throw. */
-function logRetryWait(error: unknown, attempt: number, fromBlock: bigint, toBlock: bigint): number | null {
-  if (isPrunedHistory(error)) {
-    if (attempt < PRUNED_RETRIES) return 400 * (attempt + 1);
-    noteHistoryUnavailable();
-    throw new HistoryUnavailableError(fromBlock, toBlock, { cause: error });
+/**
+ * The log source every scan goes through: the SDK's cache, scanning up to two
+ * blocks short of the head. A log node a block or two behind can answer an
+ * empty list instead of an error for blocks it has not seen; the cache
+ * rescans the newest blocks each time, and the margin keeps them out of the
+ * first answer. The SDK asks again up to three times when the node is behind
+ * the head or says it pruned the range. A node still behind after that keeps
+ * the last answer for the query, and the next read scans again; a pruned range
+ * is a HistoryUnavailableError.
+ */
+const logSource: LogSource = async (query, scan) => {
+  const key = `${query.address.toLowerCase()}:${toEventSelector(query.event)}`;
+  try {
+    const logs = await logCache(query, async (range) => {
+      // A fresh read: viem caches the block number, which could hide the newest block.
+      const head = await getBlockNumber(getStreamLogClient(), { cacheTime: 0 });
+      return scan({ ...range, toBlock: range?.toBlock ?? head - HEAD_MARGIN_BLOCKS });
+    });
+    lastAnswer.set(key, logs);
+    return logs;
+  } catch (error) {
+    const kept = lastAnswer.get(key);
+    if (kept && isBehindHead(error)) return kept as typeof kept & Awaited<ReturnType<typeof scan>>["logs"];
+    throw error;
   }
-  if (!isBehindHead(error)) throw error;
-  return attempt < BEHIND_HEAD_RETRIES ? BEHIND_HEAD_WAIT_MS : null;
-}
+};
 
-/** One event's logs from a contract, optionally filtered by indexed arguments. */
+/**
+ * One event's logs from a contract since the instance's start block, through
+ * the SDK's `scanEvents` and the shared log source, optionally filtered by
+ * arguments. The filter runs here on the decoded logs, so it also matches
+ * arguments that are not indexed, and one cached scan per event serves every
+ * filter.
+ */
 export async function scanLogs<TEvent extends AbiEvent>(args: {
   readonly address: Address;
   readonly event: TEvent;
   readonly args?: Record<string, unknown> | undefined;
 }): Promise<Log<bigint, number, false, TEvent, true>[]> {
-  const logs = await contractLogs(args.address);
+  let logs: readonly Log[];
+  try {
+    logs = await scanEvents(
+      getStreamClient(),
+      getStreamInstance().sdk,
+      { address: args.address, event: args.event as AbiEvent },
+      { logClient: getStreamLogClient(), logSource, blockWindow: LOG_WINDOW }
+    );
+  } catch (error) {
+    if (!isHistoryUnavailable(error)) throw error;
+    noteHistoryUnavailable();
+    const { fromBlock, toBlock } = error as HistoryUnavailableError;
+    throw error instanceof HistoryUnavailableError ? error : new HistoryUnavailableError(fromBlock, toBlock, { cause: error });
+  }
   return parseEventLogs({
     abi: [args.event] as readonly AbiEvent[],
-    logs,
+    logs: logs as Log[],
     args: args.args as never,
     strict: true,
   }) as unknown as Log<bigint, number, false, TEvent, true>[];
@@ -725,31 +687,14 @@ export function quoteEditionBid(
   });
 }
 
-/** ETH the viewer can withdraw now from each auction. */
+/** ETH the viewer can withdraw now from each auction (the SDK's `readClaimable`). */
 export async function readClaimable(viewer: Address) {
-  const instance = getStreamInstance();
-  const client = getStreamClient();
-  const [english, edition, independentEdition] = await Promise.all([
-    client.readContract({
-      address: instance.addresses.englishAuction,
-      abi: englishAuctionAbi,
-      functionName: "claimable",
-      args: [viewer],
-    }),
-    client.readContract({
-      address: instance.addresses.editionAuction,
-      abi: editionAuctionAbi,
-      functionName: "claimable",
-      args: [viewer, CURRENCY_ETH],
-    }),
-    client.readContract({
-      address: instance.addresses.independentEditionAuction,
-      abi: independentEditionAuctionAbi,
-      functionName: "claimable",
-      args: [viewer, CURRENCY_ETH],
-    }),
-  ]);
-  return { english, edition, independentEdition };
+  const claimable = await sdkReadClaimable(getStreamClient(), getStreamInstance().sdk, viewer);
+  return {
+    english: claimable.englishAuction,
+    edition: claimable.editionAuction,
+    independentEdition: claimable.independentEditionAuction,
+  };
 }
 
 /**

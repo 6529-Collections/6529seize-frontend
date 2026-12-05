@@ -4,6 +4,8 @@ import { sepolia } from "viem/chains";
 
 import { CW_PROJECT_ID } from "@/constants/constants";
 
+import { registerStreamClients } from "./clientSource";
+
 /**
  * Public Sepolia RPCs for reading 6529 Stream state. The first two serve
  * `eth_getLogs` across the whole instance range (publicnode only sometimes);
@@ -33,7 +35,7 @@ const SEPOLIA_READ_RPCS = [
 
 let client: PublicClient | null = null;
 
-export function getStreamClient(): PublicClient {
+function browserReadClient(): PublicClient {
   client ??= createPublicClient({
     chain: sepolia,
     batch: { multicall: { wait: 50 } },
@@ -45,7 +47,7 @@ export function getStreamClient(): PublicClient {
 let logClient: PublicClient | null = null;
 
 /** Log scans need an RPC that keeps the instance's history; the fallback does not. */
-export function getStreamLogClient(): PublicClient {
+function browserLogClient(): PublicClient {
   logClient ??= createPublicClient({
     chain: sepolia,
     transport: transportOf(SEPOLIA_LOG_RPCS),
@@ -53,4 +55,6 @@ export function getStreamLogClient(): PublicClient {
   return logClient;
 }
 
-export const STREAM_CHAIN = sepolia;
+registerStreamClients({ read: browserReadClient, logs: browserLogClient });
+
+export { getStreamClient, getStreamLogClient, STREAM_CHAIN } from "./clientSource";

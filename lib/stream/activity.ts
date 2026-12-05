@@ -9,7 +9,7 @@ import {
 import { getAbiItem, type Address } from "viem";
 
 import { artistIdFor } from "./accounts";
-import { getStreamClient } from "./client";
+import { getStreamClient } from "./clientSource";
 import { getStreamInstance } from "./instances";
 import {
   AUCTION_OPENED,

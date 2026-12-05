@@ -1,15 +1,14 @@
+import { moveToStreamTypedData, walletProof, type MoveToStream } from "@6529-collections/stream-sdk";
 import { hashTypedData, toHex } from "viem";
 
 import { packageRegistryAbi, saleStarterAbi } from "./abis";
 import { chainDeadline } from "./chainTime";
-import { getStreamClient } from "./client";
+import { getStreamClient } from "./clientSource";
 import { toStoredFile } from "./content";
 import { storeFile, type SigningIo } from "./create";
 import { assertSignedBy, CreateRunError } from "./createErrors";
-import { ensurePrepared, mintedTokenOf, type CuratedWorkContext, type MoveToStream } from "./curatedCreate";
-import { moveTypedData } from "./curatedSigning";
-import { walletProof } from "./independent";
-import { getStreamInstance } from "./instances";
+import { ensurePrepared, mintedTokenOf, type CuratedWorkContext } from "./curatedCreate";
+import { getStreamInstance, streamSigningDomains } from "./instances";
 import { encodeStreamMint } from "./item";
 import { CURATED_START_FILE_MIME, encodeCuratedStartFile } from "./startFile";
 
@@ -28,12 +27,12 @@ const SHELF_LIFETIME_S = 30 * 86_400;
  */
 export async function shelveCuratedStart(context: CuratedWorkContext, io: SigningIo): Promise<boolean> {
   const { item, mediaList, itemHash, packageRoot } = await ensurePrepared(context, io.account);
-  if ((await mintedTokenOf(context, itemHash)) > 0n) return false;
+  if ((await mintedTokenOf(context, item)) > 0n) return false;
   const instance = getStreamInstance();
   const client = getStreamClient();
   const nonce = (1n << 64n) + BigInt(toHex(crypto.getRandomValues(new Uint8Array(8))));
   const move: MoveToStream = { packageRoot, itemHash, nonce, deadline: await chainDeadline(SHELF_LIFETIME_S) };
-  const typedData = moveTypedData(instance.addresses.packageRegistry, move);
+  const typedData = moveToStreamTypedData(streamSigningDomains().packageRegistry, move);
   const expected = await client.readContract({
     address: instance.addresses.packageRegistry,
     abi: packageRegistryAbi,

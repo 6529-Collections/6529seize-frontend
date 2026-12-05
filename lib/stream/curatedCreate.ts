@@ -1,6 +1,15 @@
 import {
-  BaseError,
-  ContractFunctionRevertedError,
+  isContractRevert,
+  itemProblems,
+  moveToStreamTypedData,
+  PACKAGE_STATUS,
+  packageAcceptanceTypedData,
+  saleId as saleIdOf,
+  walletProof,
+  type MoveToStream,
+  type PartyAcceptance,
+} from "@6529-collections/stream-sdk";
+import {
   hashTypedData,
   keccak256,
   parseEventLogs,
@@ -21,15 +30,13 @@ import {
 } from "./abis";
 import { artistIdFor, profileFieldsOf } from "./accounts";
 import { chainDeadline, deadlineStillUsable } from "./chainTime";
-import { getStreamClient } from "./client";
+import { getStreamClient } from "./clientSource";
 import type { StoredFile } from "./content";
 import { cc0TextFileId, extrasDraft, fileIdOf, tokenIdFromStart, type CreateIo, type SigningIo, type WorkExtras } from "./create";
-import { assertContentReleased } from "./contentRelease";
+import { assertContentReleased, mintedTokenFromItem } from "./contentRelease";
 import { assertRunWallet, assertSignedBy, CreateRunError, sendWithKeptSignature } from "./createErrors";
-import { itemProblems, splitDraft, type Collaborator } from "./collaborators";
-import { acceptanceTypedData, moveTypedData, type PackageAcceptance } from "./curatedSigning";
-import { walletProof } from "./independent";
-import { getStreamInstance } from "./instances";
+import { splitDraft, type Collaborator } from "./collaborators";
+import { getStreamInstance, streamSigningDomains } from "./instances";
 import {
   buildItem,
   encodeEditionOpenData,
@@ -40,7 +47,7 @@ import {
   type MediaFile,
   type PackageItem,
 } from "./item";
-import { editionSaleExists, saleIdOf } from "./reads";
+import { editionSaleExists } from "./reads";
 import { sameAddress } from "./state";
 import { streamTx } from "./streamTx";
 
@@ -77,15 +84,8 @@ export interface CuratedWorkContext {
   proof?: readonly Hex[];
   tokenId?: bigint;
   /** Signatures kept after a failed send, so "Continue" does not ask the wallet again. */
-  heldAcceptance?: { readonly packageRoot: Hex; readonly acceptance: PackageAcceptance; readonly signature: Hex };
+  heldAcceptance?: { readonly packageRoot: Hex; readonly acceptance: PartyAcceptance; readonly signature: Hex };
   heldMove?: { readonly move: MoveToStream; readonly signature: Hex };
-}
-
-export interface MoveToStream {
-  readonly packageRoot: Hex;
-  readonly itemHash: Hex;
-  readonly nonce: bigint;
-  readonly deadline: bigint;
 }
 
 /** Signatures expire an hour after the chain's latest block. */
@@ -98,13 +98,6 @@ function gate(): Address {
   const address = getStreamInstance().addresses.openGate;
   if (!address) throw new CreateRunError("gateClosed", "this instance has no open gate");
   return address;
-}
-
-export function isRevert(error: unknown, name?: string): boolean {
-  if (!(error instanceof BaseError)) return false;
-  const revert = error.walk((cause) => cause instanceof ContractFunctionRevertedError);
-  if (!(revert instanceof ContractFunctionRevertedError)) return false;
-  return name === undefined || revert.data?.errorName === name;
 }
 
 function assertArtist(context: CuratedWorkContext, account: Address): void {
@@ -195,7 +188,7 @@ export async function curatedPreflight(args: CuratedPreflightArgs): Promise<{ sh
         account: args.account,
       })
       .then(() => true)
-      .catch((error: unknown) => (isRevert(error) ? false : Promise.reject(error))),
+      .catch((error: unknown) => (isContractRevert(error) ? false : Promise.reject(error))),
     client
       .simulateContract({
         address: instance.addresses.packageRegistry,
@@ -205,7 +198,7 @@ export async function curatedPreflight(args: CuratedPreflightArgs): Promise<{ sh
         account: args.account,
       })
       .then(() => true)
-      .catch((error: unknown) => (isRevert(error) ? false : Promise.reject(error))),
+      .catch((error: unknown) => (isContractRevert(error) ? false : Promise.reject(error))),
   ]);
   if (!collectionsOpen || !packagesOpen) throw new CreateRunError("gateClosed", "the test gate is closed");
   const [minted, sharedCollectionId] = await Promise.all([mintedFromContent(args.media.sha256), findSharedCollection()]);
@@ -425,9 +418,6 @@ export async function ensurePrepared(context: CuratedWorkContext, account: Addre
   return prepareCuratedItem(context);
 }
 
-/** PackageRegistry statuses (`packageOf`): 0 none, 1 approved, 2 revoked (also when the signer's approvals were killed). */
-const PACKAGE_STATUS = { NONE: 0, APPROVED: 1 } as const;
-
 async function packageStatus(packageRoot: Hex): Promise<number> {
   const [status] = await getStreamClient().readContract({
     address: getStreamInstance().addresses.packageRegistry,
@@ -465,7 +455,7 @@ export async function registerCuratedPackage(context: CuratedWorkContext, io: Cr
     );
   } catch (error) {
     // Someone registered the same root in between: done, if it is approved.
-    if (isRevert(error, "PackageExists") && requireApproved(await packageStatus(packageRoot))) return false;
+    if (isContractRevert(error, "PackageExists") && requireApproved(await packageStatus(packageRoot))) return false;
     throw error;
   }
   return true;
@@ -479,7 +469,7 @@ export async function acceptCuratedPackage(context: CuratedWorkContext, io: Sign
 
 /** Where a kept acceptance lives: a run's context, or a collaborator's acceptance state. */
 export interface AcceptanceHolder {
-  heldAcceptance?: { readonly packageRoot: Hex; readonly acceptance: PackageAcceptance; readonly signature: Hex };
+  heldAcceptance?: { readonly packageRoot: Hex; readonly acceptance: PartyAcceptance; readonly signature: Hex };
 }
 
 /**
@@ -527,12 +517,12 @@ async function acceptanceSignature(holder: AcceptanceHolder, io: SigningIo, pack
   }
   const client = getStreamClient();
   const registry = getStreamInstance().addresses.packageRegistry;
-  const acceptance: PackageAcceptance = {
+  const acceptance: PartyAcceptance = {
     account: io.account,
     ...(await profileFieldsOf(io.account)),
     deadline: await chainDeadline(SIGNATURE_LIFETIME_S),
   };
-  const typedData = acceptanceTypedData(registry, packageRoot, acceptance);
+  const typedData = packageAcceptanceTypedData(streamSigningDomains().packageRegistry, packageRoot, acceptance);
   const expected = await client.readContract({
     address: registry,
     abi: packageRegistryAbi,
@@ -568,30 +558,20 @@ export async function nextMoveNonce(artistId: bigint): Promise<bigint> {
  * The token already minted from this run's item, or 0. A token minted from the
  * same image but another item (another artist, collection or title) is someone
  * else's work: that stops the run instead of being adopted. A burned work's
- * image released to this artist counts as not minted (see assertContentReleased).
+ * image released to this artist counts as not minted (see mintedTokenFromItem).
  */
-export async function mintedTokenOf(context: CuratedWorkContext, itemHash: Hex): Promise<bigint> {
-  const contentHash = context.item?.contentHash ?? context.media.sha256;
-  const minted = await mintedFromContent(contentHash);
-  if (minted.tokenId === 0n) return 0n;
-  if (minted.itemHash === null) {
-    await assertContentReleased({
-      registry: "curated",
-      token: getStreamInstance().addresses.stream,
-      contentHash,
-      artistId: context.artistId ?? (await artistIdFor(context.artist)),
-      itemHash,
-    });
-    return 0n;
-  }
-  if (minted.itemHash !== itemHash) throw new CreateRunError("contentMinted", "this image is already another work");
-  return minted.tokenId;
+export async function mintedTokenOf(context: CuratedWorkContext, item: PackageItem): Promise<bigint> {
+  return mintedTokenFromItem({
+    token: getStreamInstance().addresses.stream,
+    item,
+    artistId: context.artistId ?? (await artistIdFor(context.artist)),
+  });
 }
 
 /** The artist signs the move; the starter then mints the work into the auction and opens its record. */
 export async function startCuratedSale(context: CuratedWorkContext, io: SigningIo): Promise<boolean> {
   const { item, mediaList, itemHash, packageRoot } = await ensurePrepared(context, io.account);
-  const minted = await mintedTokenOf(context, itemHash);
+  const minted = await mintedTokenOf(context, item);
   if (minted > 0n) {
     context.tokenId = minted;
     return false;
@@ -644,7 +624,7 @@ async function moveSignature(context: CuratedWorkContext, io: SigningIo, artistI
   }
   const nonce = await nextMoveNonce(artistId);
   const move: MoveToStream = { packageRoot, itemHash, nonce, deadline: await chainDeadline(SIGNATURE_LIFETIME_S) };
-  const typedData = moveTypedData(registry, move);
+  const typedData = moveToStreamTypedData(streamSigningDomains().packageRegistry, move);
   const expected = await client.readContract({
     address: registry,
     abi: packageRegistryAbi,
@@ -662,7 +642,7 @@ async function moveSignature(context: CuratedWorkContext, io: SigningIo, artistI
 async function ensureCuratedStarted(context: CuratedWorkContext, account: Address) {
   const prepared = await ensurePrepared(context, account);
   if (context.tokenId === undefined) {
-    const minted = await mintedTokenOf(context, prepared.itemHash);
+    const minted = await mintedTokenOf(context, prepared.item);
     if (minted === 0n) throw new CreateRunError("notStarted", "the sale has not started");
     context.tokenId = minted;
   }

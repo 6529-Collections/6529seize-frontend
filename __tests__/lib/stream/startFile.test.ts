@@ -11,13 +11,19 @@ import { buildItem, encodeIndependentMint, itemHashOf, mediaListOf } from "@/lib
 import { encodeStartFile, findStartableItems, START_FILE_MIME } from "@/lib/stream/startFile";
 
 const mockClient = { readContract: jest.fn(), simulateContract: jest.fn() };
-jest.mock("@/lib/stream/client", () => ({
+jest.mock("@/lib/stream/clientSource", () => ({
   getStreamClient: () => mockClient,
   getStreamLogClient: () => mockClient,
   STREAM_CHAIN: { id: 11_155_111 },
 }));
 const mockLogs = jest.fn();
 jest.mock("@/lib/stream/reads", () => ({ scanLogs: () => mockLogs() }));
+/** The SDK's content-state read, answering as the contract views below do: the image was never minted. */
+jest.mock("@6529-collections/stream-sdk", () => ({
+  ...jest.requireActual("@6529-collections/stream-sdk"),
+  readContentState: () =>
+    Promise.resolve({ status: "unused", tokenId: null, sameItem: null, releasedTo: 0n, barred: false, mintable: true }),
+}));
 
 const ARTIST = getAddress("0x1e6078F7d688591823f77B0c1104D66aE1A442B5");
 const TOKEN = getAddress("0x5555555555555555555555555555555555555555");

@@ -1,41 +1,31 @@
+import {
+  identityChangeTypedData as sdkIdentityChangeTypedData,
+  walletProof,
+  type ArtistIdentity,
+  type PendingIdentityChange,
+} from "@6529-collections/stream-sdk";
 import { hashTypedData, isAddress, isAddressEqual, zeroAddress, type Address, type Hex } from "viem";
 
 import { accountsAbi, consolidationAdapterAbi } from "./abis";
 import { chainDeadline } from "./chainTime";
-import { getStreamClient } from "./client";
+import { getStreamClient } from "./clientSource";
 import type { SigningIo } from "./create";
 import { assertSignedBy, CreateRunError, sendWithKeptSignature } from "./createErrors";
-import { accountsDomain, walletProof } from "./independent";
-import { getStreamInstance } from "./instances";
+import { getStreamInstance, streamSigningDomains } from "./instances";
 import { streamTx } from "./streamTx";
 
 /**
  * An artist account on 6529 Stream (Accounts): its root wallet, payout address
  * and profile, the wallets that count as its own, and a change waiting to take
- * effect. Same names and shapes as the SDK (`ArtistIdentity`,
- * `PendingIdentityChange`, `identityChangeTypedData`, `stageIdentityChange`,
- * `executeIdentityChange`, `cancelIdentityChange`).
+ * effect. The types and typed data are the SDK's; the steps send through the
+ * site's sender, like the SDK's `stageIdentityChange`, `executeIdentityChange`
+ * and `cancelIdentityChange`.
  *
  * An account's own change (a new payout address, root or profile) is signed by
  * a wallet of the account, waits 2 days, and is then applied by anyone. Any
  * wallet of the account can cancel it before then.
  */
-export interface ArtistIdentity {
-  readonly root: Address;
-  readonly payout: Address;
-  readonly profileId: Hex;
-  readonly profileDocHash: Hex;
-}
-
-export interface PendingIdentityChange {
-  /** "own": staged by the account itself. "replacement": the network replaces the root. */
-  readonly kind: "own" | "replacement";
-  readonly next: ArtistIdentity;
-  /** Unix seconds from which anyone may apply it. */
-  readonly executableAt: number;
-  /** When a wallet of the account contested a replacement (Unix seconds), or 0. */
-  readonly contestedAt: number;
-}
+export type { ArtistIdentity, PendingIdentityChange } from "@6529-collections/stream-sdk";
 
 export interface ArtistAccount {
   readonly artistId: bigint;
@@ -99,32 +89,9 @@ export function readIsAccountWallet(artistId: bigint, wallet: Address): Promise<
   return getStreamClient().readContract({ ...accounts(), functionName: "isWallet", args: [artistId, wallet] });
 }
 
-/** `IdentityChange` in the Accounts domain. */
+/** `IdentityChange` in the current instance's Accounts domain (the SDK's `identityChangeTypedData`). */
 export function identityChangeTypedData(change: { readonly artistId: bigint; readonly next: ArtistIdentity; readonly nonce: bigint; readonly deadline: bigint }) {
-  return {
-    domain: accountsDomain(),
-    types: {
-      IdentityChange: [
-        { name: "artistId", type: "uint256" },
-        { name: "root", type: "address" },
-        { name: "payout", type: "address" },
-        { name: "profileId", type: "bytes32" },
-        { name: "profileDocHash", type: "bytes32" },
-        { name: "nonce", type: "uint256" },
-        { name: "deadline", type: "uint64" },
-      ],
-    },
-    primaryType: "IdentityChange",
-    message: {
-      artistId: change.artistId,
-      root: change.next.root,
-      payout: change.next.payout,
-      profileId: change.next.profileId,
-      profileDocHash: change.next.profileDocHash,
-      nonce: change.nonce,
-      deadline: change.deadline,
-    },
-  } as const;
+  return sdkIdentityChangeTypedData(streamSigningDomains().accounts, change);
 }
 
 /** A signed change kept after a failed send, so "Continue" does not ask the wallet again. */

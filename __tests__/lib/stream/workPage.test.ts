@@ -3,7 +3,7 @@ import { sha256, type Address, type Hex } from "viem";
 import { readWorkPageFacts } from "@/lib/stream/workPage";
 
 const mockClient = { readContract: jest.fn() };
-jest.mock("@/lib/stream/client", () => ({
+jest.mock("@/lib/stream/clientSource", () => ({
   getStreamClient: () => mockClient,
   getStreamLogClient: () => mockClient,
   STREAM_CHAIN: { id: 11_155_111 },

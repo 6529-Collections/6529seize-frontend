@@ -2,7 +2,7 @@ import { unlessHistory } from "./history";
 import { sha256, type Address, type Hex } from "viem";
 
 import { contentStoreAbi, streamAbi, workFactsAbi } from "./abis";
-import { getStreamClient } from "./client";
+import { getStreamClient } from "./clientSource";
 import { getStreamInstance } from "./instances";
 import { itemHashOf } from "./item";
 import { readSplit, type Split } from "./money";

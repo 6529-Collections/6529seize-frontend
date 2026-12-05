@@ -1,4 +1,4 @@
-import { getStreamClient } from "./client";
+import { getStreamClient } from "./clientSource";
 import { CreateRunError } from "./createErrors";
 
 /**

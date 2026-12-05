@@ -1,10 +1,7 @@
-import { assetAllowlistAbi, economicsAbi, editionAuctionAbi, englishAuctionAbi, independentEditionAuctionAbi } from "./abis";
-import { getStreamClient } from "./client";
-import { getStreamInstance } from "./instances";
-import { CURRENCY_ETH } from "./item";
+import { DENOMINATOR, readSaleTerms as sdkReadSaleTerms } from "@6529-collections/stream-sdk";
 
-/** Shares in the auction contract are out of 100,000. */
-const SHARE_DENOMINATOR = 100_000;
+import { getStreamClient } from "./clientSource";
+import { getStreamInstance } from "./instances";
 
 /** The 1/1 auction's terms on this instance, read from the contracts (never hard-coded). */
 interface SaleTerms {
@@ -20,30 +17,14 @@ interface SaleTerms {
   readonly editionCloseOffset: { readonly curated: number; readonly independent: number };
 }
 
+/** The terms a new sale would get, from the SDK's `readSaleTerms`, in the fields the terms panel shows. */
 export async function readSaleTerms(): Promise<SaleTerms> {
-  const client = getStreamClient();
-  const instance = getStreamInstance();
-  const [config, allowlist, curatedOffset, independentOffset] = await Promise.all([
-    client.readContract({ address: instance.addresses.englishAuction, abi: englishAuctionAbi, functionName: "config" }),
-    client.readContract({ address: instance.addresses.economics, abi: economicsAbi, functionName: "assetAllowlist" }),
-    client.readContract({ address: instance.addresses.editionAuction, abi: editionAuctionAbi, functionName: "CLOSE_OFFSET" }),
-    client.readContract({
-      address: instance.addresses.independentEditionAuction,
-      abi: independentEditionAuctionAbi,
-      functionName: "CLOSE_OFFSET",
-    }),
-  ]);
-  const openingBid = await client.readContract({
-    address: allowlist,
-    abi: assetAllowlistAbi,
-    functionName: "openingBid",
-    args: [CURRENCY_ETH],
-  });
+  const terms = await sdkReadSaleTerms(getStreamClient(), getStreamInstance().sdk);
   return {
-    duration: Number(config.duration),
-    extensionWindow: Number(config.extensionWindow),
-    bidStep: Number(config.incrementShare) / SHARE_DENOMINATOR,
-    openingBid,
-    editionCloseOffset: { curated: Number(curatedOffset), independent: Number(independentOffset) },
+    duration: Number(terms.duration),
+    extensionWindow: Number(terms.extensionWindow),
+    bidStep: Number(terms.incrementShare) / DENOMINATOR,
+    openingBid: terms.openingBid,
+    editionCloseOffset: { curated: Number(terms.editionCloseOffset.curated), independent: Number(terms.editionCloseOffset.independent) },
   };
 }

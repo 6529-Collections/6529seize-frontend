@@ -1,6 +1,7 @@
+import { moveToStreamTypedData, packageAcceptanceTypedData } from "@6529-collections/stream-sdk";
 import { hashTypedData, keccak256, toHex } from "viem";
 
-import { acceptanceTypedData, moveTypedData } from "@/lib/stream/curatedSigning";
+import { streamSigningDomains } from "@/lib/stream/instances";
 
 // These vectors were recorded on r9 (its "6529 Works" signing names and hash labels).
 window.localStorage.setItem("stream-sepolia-instance", "r9");
@@ -12,9 +13,13 @@ const ROOT = keccak256(toHex("frontend digest check root"));
 const ITEM = keccak256(toHex("frontend digest check item"));
 
 describe("curated signing typed data", () => {
+  it("signs in r9's PackageRegistry domain", () => {
+    expect(streamSigningDomains().packageRegistry.verifyingContract).toBe(REGISTRY);
+  });
+
   it("matches PackageRegistry.acceptanceDigest", () => {
     const digest = hashTypedData(
-      acceptanceTypedData(REGISTRY, ROOT, {
+      packageAcceptanceTypedData(streamSigningDomains().packageRegistry, ROOT, {
         account: "0x1e6078F7d688591823f77B0c1104D66aE1A442B5",
         profileId: keccak256(toHex("profile id")),
         profileDocHash: keccak256(toHex("profile doc")),
@@ -26,7 +31,7 @@ describe("curated signing typed data", () => {
 
   it("matches PackageRegistry.moveDigest", () => {
     const digest = hashTypedData(
-      moveTypedData(REGISTRY, { packageRoot: ROOT, itemHash: ITEM, nonce: 7n, deadline: 1_900_000_000n })
+      moveToStreamTypedData(streamSigningDomains().packageRegistry, { packageRoot: ROOT, itemHash: ITEM, nonce: 7n, deadline: 1_900_000_000n })
     );
     expect(digest).toBe("0x57b0ac48b230deb4bf313a465a92cdcb58bd225270f0582c8eb60d51ab29c437");
   });

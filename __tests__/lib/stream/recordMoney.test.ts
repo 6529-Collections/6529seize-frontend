@@ -3,7 +3,7 @@ import type { Address } from "viem";
 import { canRelease } from "@/lib/stream/money";
 import { editedRecordBytes } from "@/lib/stream/record";
 
-jest.mock("@/lib/stream/client", () => ({
+jest.mock("@/lib/stream/clientSource", () => ({
   getStreamClient: () => ({}),
   getStreamLogClient: () => ({}),
   STREAM_CHAIN: { id: 11_155_111 },

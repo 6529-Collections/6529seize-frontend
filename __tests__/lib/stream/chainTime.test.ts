@@ -1,7 +1,7 @@
 import { chainDeadline } from "@/lib/stream/chainTime";
 
 const mockClient = { getBlock: jest.fn() };
-jest.mock("@/lib/stream/client", () => ({
+jest.mock("@/lib/stream/clientSource", () => ({
   getStreamClient: () => mockClient,
   getStreamLogClient: () => mockClient,
   STREAM_CHAIN: { id: 11_155_111 },

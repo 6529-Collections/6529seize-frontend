@@ -10,7 +10,7 @@ import {
   type Hex,
 } from "viem";
 
-import { getStreamClient } from "./client";
+import { getStreamClient } from "./clientSource";
 import { LISTING_ACTIVE } from "./independent";
 import { unlessHistory } from "./history";
 import { gatherConsents, readConsentFiles } from "./independentConsentRead";

@@ -1,38 +1,24 @@
-import { economicsAbi, independentRegistryAbi } from "./abis";
 import {
-  bytesToHex,
-  encodeAbiParameters,
-  keccak256,
-  toBytes,
-  type Address,
-  type Hex,
-} from "viem";
+  artistRegistrationTypedData,
+  consentTypedData as sdkConsentTypedData,
+  encodeIndependent721Config,
+  encodeIndependentEditionsConfig,
+  LISTING_STATUS,
+  listingSubject as sdkListingSubject,
+  PRODUCT,
+} from "@6529-collections/stream-sdk";
+import { testProfile } from "@6529-collections/stream-sdk/testing";
+import { bytesToHex, type Address, type Hex } from "viem";
 
-import { getStreamClient, STREAM_CHAIN } from "./client";
+import { economicsAbi, independentRegistryAbi } from "./abis";
+import { getStreamClient } from "./clientSource";
 import { CreateRunError } from "./createErrors";
-import { getStreamInstance } from "./instances";
+import { getStreamInstance, streamProtocol, streamSigningDomains } from "./instances";
 
-const PRODUCT_INDEPENDENT = keccak256(toBytes("PRODUCT_INDEPENDENT"));
-/** IIndependentStreamRegistry.Form */
-export const FORM = { ERC721: 0, ERC1155: 1 } as const;
-/** IIndependentStreamRegistry.Status: NONE, ACTIVE, DELISTED. */
-export const LISTING_ACTIVE = 1;
+/** IIndependentStreamRegistry.Status ACTIVE (the SDK's `LISTING_STATUS`). */
+export const LISTING_ACTIVE = LISTING_STATUS.ACTIVE;
 
-/**
- * The profile identifiers an account is registered with, derived as the contracts repository's
- * `script/sepolia/Flows.s.sol` derives them.
- */
-export function profileIdOf(account: Address): Hex {
-  return keccak256(encodeAbiParameters([{ type: "string" }, { type: "address" }], ["6529 profile", account]));
-}
-
-export function profileDocHashOf(account: Address): Hex {
-  return keccak256(
-    encodeAbiParameters([{ type: "string" }, { type: "address" }], ["6529 profile document", account])
-  );
-}
-
-/** Deploy config of an artist's own 1/1 contract. */
+/** Deploy config of an artist's own 1/1 contract: owned by the artist, with the instance's renderer. */
 export function independent721Config(args: {
   readonly name: string;
   readonly symbol: string;
@@ -40,27 +26,16 @@ export function independent721Config(args: {
   /** The artist's account ID (read from Accounts; a new account's is its address). */
   readonly artistId: bigint;
 }): Hex {
-  const instance = getStreamInstance();
-  return encodeAbiParameters(
-    [
-      { type: "string" },
-      { type: "string" },
-      { type: "address" },
-      { type: "address" },
-      { type: "uint256" },
-      { type: "address" },
-      { type: "address" },
-    ],
-    [
-      args.name,
-      args.symbol,
-      instance.addresses.workFacts,
-      instance.addresses.streamDirectory,
-      args.artistId,
-      args.artist,
-      instance.addresses.renderer,
-    ]
-  );
+  const { addresses } = getStreamInstance();
+  return encodeIndependent721Config({
+    name: args.name,
+    symbol: args.symbol,
+    workFacts: addresses.workFacts,
+    streamDirectory: addresses.streamDirectory,
+    artistId: args.artistId,
+    owner: args.artist,
+    renderer: addresses.renderer,
+  });
 }
 
 /** Deploy config of the editions contract that partners an artist's 1/1 contract. */
@@ -71,25 +46,14 @@ export function independentEditionsConfig(args: {
   readonly artist: Address;
   readonly artistId: bigint;
 }): Hex {
-  const instance = getStreamInstance();
-  return encodeAbiParameters(
-    [
-      { type: "string" },
-      { type: "string" },
-      { type: "address" },
-      { type: "address" },
-      { type: "uint256" },
-      { type: "address" },
-    ],
-    [
-      args.name,
-      args.symbol,
-      args.master,
-      instance.addresses.streamDirectory,
-      args.artistId,
-      args.artist,
-    ]
-  );
+  return encodeIndependentEditionsConfig({
+    name: args.name,
+    symbol: args.symbol,
+    master: args.master,
+    streamDirectory: getStreamInstance().addresses.streamDirectory,
+    artistId: args.artistId,
+    owner: args.artist,
+  });
 }
 
 /** A short ticker from a collection name: letters only, upper case, at most 8. */
@@ -104,55 +68,24 @@ export function randomSalt(): Hex {
   return bytesToHex(bytes);
 }
 
-export function accountsDomain() {
-  return {
-    name: getStreamInstance().naming.artistRegistryDomain,
-    version: "1",
-    chainId: STREAM_CHAIN.id,
-    verifyingContract: getStreamInstance().addresses.accounts,
-  } as const;
-}
-
-/** EIP-712: the account agrees to the identity the Independent Stream module creates for it. */
+/**
+ * EIP-712: the account agrees to the identity the Independent Stream module
+ * creates for it, with the test profile fields a new account registers with.
+ */
 export function registrationTypedData(account: Address, deadline: bigint) {
-  return {
-    domain: accountsDomain(),
-    types: {
-      ArtistRegistration: [
-        { name: "account", type: "address" },
-        { name: "profileId", type: "bytes32" },
-        { name: "profileDocHash", type: "bytes32" },
-        { name: "deadline", type: "uint64" },
-      ],
-    },
-    primaryType: "ArtistRegistration",
-    message: {
-      account,
-      profileId: profileIdOf(account),
-      profileDocHash: profileDocHashOf(account),
-      deadline,
-    },
-  } as const;
+  return artistRegistrationTypedData(streamSigningDomains().accounts, { account, ...testProfile(account), deadline });
 }
 
-/** EIP-712: the account consents to `what` for the Independent Stream module. */
 /**
  * An Accounts `Consent(subject, what)`: by default the listing consent, whose
  * subject is the registry; an Independent collaborator's consent names the
  * token contract as its subject.
  */
 export function consentTypedData(what: Hex, subject?: Address) {
-  return {
-    domain: accountsDomain(),
-    types: {
-      Consent: [
-        { name: "subject", type: "address" },
-        { name: "what", type: "bytes32" },
-      ],
-    },
-    primaryType: "Consent",
-    message: { subject: subject ?? getStreamInstance().addresses.independentRegistry, what },
-  } as const;
+  return sdkConsentTypedData(streamSigningDomains().accounts, {
+    subject: subject ?? getStreamInstance().addresses.independentRegistry,
+    what,
+  });
 }
 
 /** What a listing consent covers: the contract, its form, its partner, the network's share and a deadline. */
@@ -168,23 +101,11 @@ export async function listingSubject(args: {
     address: instance.addresses.economics,
     abi: economicsAbi,
     functionName: "economics",
-    args: [PRODUCT_INDEPENDENT],
+    args: [PRODUCT.INDEPENDENT],
   });
   // The subject the artist signs is computed here from what the page shows; the registry's
   // own answer must agree, so a wallet never signs a value only an RPC supplied.
-  const subject = keccak256(
-    encodeAbiParameters(
-      [{ type: "bytes32" }, { type: "address" }, { type: "uint8" }, { type: "address" }, { type: "uint32" }, { type: "uint64" }],
-      [
-        keccak256(toBytes(instance.naming.independentListingLabel)),
-        args.token,
-        args.form,
-        args.partner,
-        economics.feeShare,
-        args.deadline,
-      ]
-    )
-  );
+  const subject = sdkListingSubject(streamProtocol(), { ...args, feeShare: economics.feeShare });
   const registrySubject = await client.readContract({
     address: instance.addresses.independentRegistry,
     abi: independentRegistryAbi,
@@ -195,11 +116,6 @@ export async function listingSubject(args: {
     throw new CreateRunError("digestMismatch", "the registry's listing subject differs from the page's");
   }
   return { subject, feeShare: economics.feeShare };
-}
-
-/** `abi.encodePacked(wallet, signature)`: the proof form the accounts module reads. */
-export function walletProof(wallet: Address, signature: Hex): Hex {
-  return `${wallet.toLowerCase()}${signature.slice(2)}` as Hex;
 }
 
 /**

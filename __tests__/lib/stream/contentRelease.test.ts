@@ -6,7 +6,7 @@ import { getAddress, type Hex } from "viem";
 import { assertContentReleased } from "@/lib/stream/contentRelease";
 
 const mockClient = { readContract: jest.fn() };
-jest.mock("@/lib/stream/client", () => ({ getStreamClient: () => mockClient }));
+jest.mock("@/lib/stream/clientSource", () => ({ getStreamClient: () => mockClient }));
 jest.mock("@/lib/stream/instances", () => ({
   getStreamInstance: () => ({
     addresses: {

@@ -1,10 +1,11 @@
+import { ITEM_KIND } from "@6529-collections/stream-sdk";
+
 import fixture from "@/__tests__/fixtures/stream/r8-independent-start.json";
 import {
   buildItem,
   encodeIndependentMint,
   itemFromStartCalldata,
   itemHashOf,
-  ITEM_KIND,
   mediaHashOf,
 } from "@/lib/stream/item";
 import type { Hex } from "viem";

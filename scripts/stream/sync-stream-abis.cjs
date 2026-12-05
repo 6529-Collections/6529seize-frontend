@@ -199,6 +199,8 @@ const OPTIONAL_RECORD_ADDRESSES = [
   ["FeeRecipientVault", "feeVault"],
   ["WorkRules", "workRules"],
   ["StreamAccessManager", "accessManager"],
+  // The same contract under its record name before the rename to "6529 Stream" (r9).
+  ["WorksAccessManager", "accessManager"],
   ["ConsolidationAdapter", "consolidationAdapter"],
   ["ClaimRouter", "claimRouter"],
   ["GovernanceConfigurator", "governanceConfigurator"],

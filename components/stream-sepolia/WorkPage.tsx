@@ -11,7 +11,7 @@ import { t, tRich } from "@/i18n/messages";
 import "@/i18n/namespaces/stream-sepolia";
 import { isListedIndependent } from "@/lib/stream/independent";
 import { getStreamInstance } from "@/lib/stream/instances";
-import { ITEM_KIND } from "@/lib/stream/item";
+import { ITEM_KIND } from "@6529-collections/stream-sdk";
 import { AUCTION_STATE, sameAddress } from "@/lib/stream/state";
 
 import { EditionPanel, OpenEdition } from "./EditionPanel";

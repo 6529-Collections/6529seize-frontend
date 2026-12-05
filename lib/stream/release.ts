@@ -1,35 +1,33 @@
 import {
-  decodeAbiParameters,
-  encodeAbiParameters,
-  getAbiItem,
-  getContractAddress,
-  hashTypedData,
-  hexToBytes,
-  isAddressEqual,
-  keccak256,
-  recoverTypedDataAddress,
-  toHex,
-  type Address,
-  type Hex,
-} from "viem";
+  CURRENCY_ETH,
+  isEcdsaSignature,
+  recoverTypedDataSigner,
+  releaseAuthorizationTypedData as sdkReleaseAuthorizationTypedData,
+  vaultAddress as sdkVaultAddress,
+  ZERO_HASH,
+  type Payee,
+  type ReleaseAuthorization,
+  type SignedRelease,
+} from "@6529-collections/stream-sdk";
+import { decodeAbiParameters, encodeAbiParameters, getAbiItem, hashTypedData, hexToBytes, isAddressEqual, toHex, type Address, type Hex } from "viem";
 
 import { contentStoreAbi, splitLedgerAbi } from "./abis";
 import { chainDeadline } from "./chainTime";
-import { getStreamClient, STREAM_CHAIN } from "./client";
+import { getStreamClient } from "./clientSource";
 import { toStoredFile } from "./content";
 import { storeFile, type SigningIo } from "./create";
-import { assertSignedBy, contractSignatureForm, CreateRunError } from "./createErrors";
-import { getStreamInstance } from "./instances";
-import { CURRENCY_ETH, ZERO_HASH, type PackageItem } from "./item";
+import { assertSignedBy, CreateRunError } from "./createErrors";
+import { getStreamInstance, streamSigningDomains } from "./instances";
 import { payoutOf } from "./money";
 import { scanLogs } from "./reads";
+
+export type { ReleaseAuthorization, SignedRelease } from "@6529-collections/stream-sdk";
 
 /**
  * A payee's signed release (6529 Stream): the payee signs that anyone may send
  * its share of a vault to a recipient it names, and anyone sends it with
- * `SplitLedger.releaseWithAuthorization`. Same names and shapes as the SDK
- * (`ReleaseAuthorization`, `releaseAuthorizationTypedData`,
- * `signReleaseAuthorization`, `releaseSigned`, `vaultAddress`).
+ * `SplitLedger.releaseWithAuthorization`. The types, the typed data and the
+ * vault address are the SDK's; the signing step sends through the site's sender.
  *
  * The signature is passed on as a small public release file, a convention of
  * these test pages that is not part of the 6529 Stream protocol. Every file is
@@ -38,32 +36,6 @@ import { scanLogs } from "./reads";
  * the contracts' signature form, its signer is who the payee is paid to now,
  * its nonce is unused, it has not expired, and the ledger would accept it.
  */
-type Payee = PackageItem["payees"][number];
-
-export interface ReleaseAuthorization {
-  /** The vault (split wallet), derived here from its payees. */
-  readonly wallet: Address;
-  /** The asset; the zero address for ETH. */
-  readonly asset: Address;
-  /** The payee's index in the vault's payee list. */
-  readonly payee: bigint;
-  /** The signer: who the payee is paid to (the account's payout address, or the fixed address). */
-  readonly account: Address;
-  readonly recipient: Address;
-  /** The exact amount; `2n ** 256n - 1n` for everything releasable when it is sent. */
-  readonly amount: bigint;
-  /** Any unused number; used once per signer. */
-  readonly nonce: bigint;
-  /** Unix seconds, on the chain's clock. */
-  readonly deadline: bigint;
-}
-
-export interface SignedRelease {
-  readonly authorization: ReleaseAuthorization;
-  /** The payee's signature (65 bytes, or 64 in the ERC-2098 form; not a wallet proof). */
-  readonly signature: Hex;
-  readonly payees: readonly Payee[];
-}
 
 const ALL_RELEASABLE = 2n ** 256n - 1n;
 
@@ -97,58 +69,22 @@ const AUTHORIZATION_PARAM = {
 
 const RELEASE_FILE_PARAMS = [PAYEES_PARAM, AUTHORIZATION_PARAM, { type: "bytes" }] as const;
 
-/**
- * The address of the vault of a payee list, computed here (CREATE2 from the
- * ledger, the vault init code hash and the payees). Any vault address that goes
- * into a signature comes from this computation, never from an RPC's answer.
- */
-export function vaultAddressOf(ledger: Address, initCodeHash: Hex, payees: readonly Payee[], salt: Hex = ZERO_HASH): Address {
-  const configHash = keccak256(encodeAbiParameters([PAYEES_PARAM], [payees]));
-  return getContractAddress({
-    opcode: "CREATE2",
-    from: ledger,
-    salt: keccak256(encodeAbiParameters([{ type: "bytes32" }, { type: "bytes32" }], [configHash, salt])),
-    bytecodeHash: initCodeHash,
-  });
-}
-
-function releaseNaming(): { domain: string; initCodeHash: Hex } {
-  const naming = getStreamInstance().naming;
-  if (!naming.releaseDomain || !naming.vaultInitCodeHash) {
+function assertSignedReleases(): void {
+  if (!getStreamInstance().signedReleases) {
     throw new CreateRunError("failed", "this instance does not offer signed releases on these pages");
   }
-  return { domain: naming.releaseDomain, initCodeHash: naming.vaultInitCodeHash };
 }
 
-/** The vault of a payee list on this instance. */
+/** The vault of a payee list on this instance, computed here (the SDK's `vaultAddress`), never taken from an RPC. */
 function vaultAddress(payees: readonly Payee[]): Address {
-  return vaultAddressOf(getStreamInstance().addresses.splitLedger, releaseNaming().initCodeHash, payees);
+  assertSignedReleases();
+  return sdkVaultAddress(getStreamInstance().sdk, payees);
 }
 
-/** `ReleaseAuthorization` in the SplitLedger's domain ("6529 Stream Release Verifier"). */
+/** `ReleaseAuthorization` in the current instance's SplitLedger domain. */
 export function releaseAuthorizationTypedData(authorization: ReleaseAuthorization) {
-  return {
-    domain: {
-      name: releaseNaming().domain,
-      version: "1",
-      chainId: STREAM_CHAIN.id,
-      verifyingContract: getStreamInstance().addresses.splitLedger,
-    },
-    types: {
-      ReleaseAuthorization: [
-        { name: "wallet", type: "address" },
-        { name: "asset", type: "address" },
-        { name: "payee", type: "uint256" },
-        { name: "account", type: "address" },
-        { name: "recipient", type: "address" },
-        { name: "amount", type: "uint256" },
-        { name: "nonce", type: "uint256" },
-        { name: "deadline", type: "uint256" },
-      ],
-    },
-    primaryType: "ReleaseAuthorization",
-    message: { ...authorization },
-  } as const;
+  assertSignedReleases();
+  return sdkReleaseAuthorizationTypedData(streamSigningDomains().splitLedger, authorization);
 }
 
 const ledger = () => ({ address: getStreamInstance().addresses.splitLedger, abi: splitLedgerAbi }) as const;
@@ -235,10 +171,9 @@ async function releaseProblem(release: SignedRelease, now: bigint): Promise<stri
   if (!payee) return "no such payee";
   if (!isAddressEqual(vaultAddress(payees), authorization.wallet)) return "vault does not follow from the payees";
   if (!isAddressEqual(authorization.asset, CURRENCY_ETH)) return "not ETH";
-  const form = contractSignatureForm(signature);
-  if (!form) return "signature form";
+  if (!isEcdsaSignature(signature)) return "signature form";
   if (authorization.deadline <= now) return "expired";
-  const signer = await recoverTypedDataAddress({ ...releaseAuthorizationTypedData(authorization), signature: form } as never).catch(() => null);
+  const signer = await recoverTypedDataSigner(releaseAuthorizationTypedData(authorization), signature);
   if (!signer || !isAddressEqual(signer, authorization.account)) return "signature";
   const paidTo = await payoutOf(payee);
   if (!paidTo || !isAddressEqual(paidTo, authorization.account)) return "signer is not who the payee is paid to";
@@ -334,7 +269,7 @@ async function withAmounts(entries: readonly SignedRelease[]): Promise<PendingRe
  * file is checked; then one per signer and nonce, in log order.
  */
 export async function findSignedReleases(payees: readonly Payee[]): Promise<ReleaseList> {
-  if (!getStreamInstance().naming.releaseDomain) return { releases: [], cut: false };
+  if (!getStreamInstance().signedReleases) return { releases: [], cut: false };
   const wallet = vaultAddress(payees);
   const { entries, cut } = await readReleaseFiles((entry) => isAddressEqual(entry.authorization.wallet, wallet));
   return { releases: await withAmounts(await checkedReleases(entries)), cut };
@@ -346,7 +281,7 @@ export async function findSignedReleases(payees: readonly Payee[]): Promise<Rele
  * each stops being usable. The wallet can withdraw one by spending its nonce.
  */
 export async function findMyReleases(viewer: Address): Promise<ReleaseList> {
-  if (!getStreamInstance().naming.releaseDomain) return { releases: [], cut: false };
+  if (!getStreamInstance().signedReleases) return { releases: [], cut: false };
   const { entries, cut } = await readReleaseFiles((entry) => isAddressEqual(entry.authorization.account, viewer));
   return { releases: await withAmounts(await checkedReleases(entries)), cut };
 }

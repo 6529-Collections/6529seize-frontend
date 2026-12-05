@@ -15,7 +15,8 @@ import type { MessageKey } from "@/i18n/messages/en-US.complete";
 import "@/i18n/namespaces/stream-sepolia";
 import "@/i18n/namespaces/stream-sepolia-money";
 import { getStreamInstance } from "@/lib/stream/instances";
-import { CURRENCY_ETH, decodeStreamMint, ZERO_HASH } from "@/lib/stream/item";
+import { CURRENCY_ETH, ZERO_HASH } from "@6529-collections/stream-sdk";
+import { decodeStreamMint } from "@/lib/stream/item";
 import { readMyActivity, type MyEditionBid, type MyOneOfOneBid } from "@/lib/stream/activity";
 import type { SaleSummary } from "@/lib/stream/reads";
 import { AUCTION_STATE, isZeroAddress, sameAddress } from "@/lib/stream/state";
@@ -223,7 +224,7 @@ function VaultShares({ viewer }: { readonly viewer: Address }) {
               })
             }
           />
-          {share.releasable > 0n && !share.paused && getStreamInstance().naming.releaseDomain ? (
+          {share.releasable > 0n && !share.paused && getStreamInstance().signedReleases ? (
             <details className="tw-text-sm">
               <summary className="tw-cursor-pointer tw-text-iron-300">{t(locale, "streamSepolia.money.letAnotherSend")}</summary>
               <div className="tw-mt-2">

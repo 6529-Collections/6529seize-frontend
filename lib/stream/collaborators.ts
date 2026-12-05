@@ -1,22 +1,14 @@
+import { DENOMINATOR as SHARE_DENOMINATOR, type Payee } from "@6529-collections/stream-sdk";
 import { getAddress, isAddress, isAddressEqual, zeroAddress, type Address } from "viem";
 
 import { CreateRunError } from "./createErrors";
-import type { PackageItem } from "./item";
 
 /**
- * Collaborators and splits on a curated work: who is credited, who is paid
- * what, and the item rules the package registry applies at the start of the
- * sale. Same names and rules as the SDK (`itemProblems` in 6529-stream-sdk
- * `src/items.ts`); the registry's `preview` checks them on chain too.
+ * Collaborators and splits on a work: who is credited and who is paid what,
+ * from the create form. The item rules the package registry applies at the
+ * start of the sale are the SDK's `itemProblems`; the registry's `preview`
+ * checks them on chain too.
  */
-
-/** Shares are out of 100,000. */
-const SHARE_DENOMINATOR = 100_000;
-/** The most parties one item names (Limits.MAX_PARTIES). */
-const MAX_PARTIES = 16;
-const PARTY_ROLE = { ARTIST: 0, COLLABORATOR: 1 } as const;
-
-type Payee = PackageItem["payees"][number];
 
 export interface CollaboratorDraft {
   /** The collaborator's wallet, typed by the lead. */
@@ -64,54 +56,6 @@ export function splitOf(args: {
   if (taken >= SHARE_DENOMINATOR) return null;
   payees.push({ artistId: args.leadArtistId, account: zeroAddress, share: SHARE_DENOMINATOR - taken });
   return { collaborators, payees };
-}
-
-interface ItemProblem {
-  readonly rule:
-    | "PARTIES"
-    | "LEAD_ARTIST_ROLE"
-    | "PARTY_TWICE"
-    | "PAYEE_COUNT"
-    | "PAYEE_NAMED_ONE_WAY"
-    | "PAYEE_SHARE_ZERO"
-    | "PAYEE_ORDER"
-    | "PAYEE_IS_LEAD_ADDRESS"
-    | "PAYEE_NOT_A_PARTY"
-    | "SHARES_TOTAL";
-}
-
-/**
- * The party and payee rules of a curated item that can be checked without the
- * chain (PackageRegistry `_checkParties` and Splits' payee order). An item that
- * breaks one is approved and accepted all the same and refused only when its
- * sale starts, after every party signed; so it is checked before anyone signs.
- */
-export function itemProblems(item: Pick<PackageItem, "parties" | "payees">): ItemProblem[] {
-  const problems: ItemProblem[] = [];
-  const { parties, payees } = item;
-  const lead = parties[0]?.account;
-  if (parties.length === 0 || parties.length > MAX_PARTIES) problems.push({ rule: "PARTIES" });
-  if (parties[0] && parties[0].role !== PARTY_ROLE.ARTIST) problems.push({ rule: "LEAD_ARTIST_ROLE" });
-  if (new Set(parties.map((party) => party.account.toLowerCase())).size !== parties.length) problems.push({ rule: "PARTY_TWICE" });
-  if (payees.length === 0 || payees.length > parties.length) problems.push({ rule: "PAYEE_COUNT" });
-  payees.forEach((payee, index) => {
-    const byAddress = payee.artistId === 0n;
-    if (byAddress === isAddressEqual(payee.account, zeroAddress)) problems.push({ rule: "PAYEE_NAMED_ONE_WAY" });
-    if (payee.share <= 0) problems.push({ rule: "PAYEE_SHARE_ZERO" });
-    const previous = payees[index - 1];
-    if (
-      previous &&
-      !(payee.artistId > previous.artistId || (payee.artistId === previous.artistId && BigInt(payee.account) > BigInt(previous.account)))
-    ) {
-      problems.push({ rule: "PAYEE_ORDER" });
-    }
-    if (byAddress && lead && isAddressEqual(payee.account, lead)) problems.push({ rule: "PAYEE_IS_LEAD_ADDRESS" });
-    if (byAddress && !isAddressEqual(payee.account, zeroAddress) && !parties.some((party) => isAddressEqual(party.account, payee.account))) {
-      problems.push({ rule: "PAYEE_NOT_A_PARTY" });
-    }
-  });
-  if (payees.reduce((sum, payee) => sum + payee.share, 0) !== SHARE_DENOMINATOR) problems.push({ rule: "SHARES_TOTAL" });
-  return problems;
 }
 
 /** A credited collaborator and its share of the artist portion (out of 100,000), paid at its address. */

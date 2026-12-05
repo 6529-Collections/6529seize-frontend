@@ -5,7 +5,7 @@ import { useSyncExternalStore } from "react";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/stream-sepolia";
-import { historyUnavailableSeen, HistoryUnavailableError, onHistoryUnavailable } from "@/lib/stream/history";
+import { historyUnavailableSeen, isHistoryUnavailable, onHistoryUnavailable } from "@/lib/stream/history";
 
 /**
  * Shown on every Stream page once a read has failed because the RPC provider
@@ -34,7 +34,7 @@ export function LoadFailed({ error, onRetry }: { readonly error: unknown; readon
   const locale = useBrowserLocale();
   return (
     <div role="alert" className="tw-flex tw-flex-wrap tw-items-center tw-gap-3 tw-py-2 tw-text-sm tw-text-iron-300">
-      <span>{t(locale, error instanceof HistoryUnavailableError ? "streamSepolia.historyUnavailableShort" : "streamSepolia.loadError")}</span>
+      <span>{t(locale, isHistoryUnavailable(error) ? "streamSepolia.historyUnavailableShort" : "streamSepolia.loadError")}</span>
       <button
         type="button"
         onClick={onRetry}

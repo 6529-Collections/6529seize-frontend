@@ -1,19 +1,14 @@
 /**
  * @jest-environment node
  */
-import { hexToString, toFunctionSelector, type Address, type Hex } from "viem";
+import { sepoliaR10 } from "@6529-collections/stream-sdk";
+import { hexToString, isAddressEqual, toFunctionSelector, type Address, type Hex } from "viem";
 
-import {
-  compareSetting,
-  describeScheduledCall,
-  governedFunctions,
-  openOperations,
-  R10_GOVERNANCE_TABLE,
-  slotKey,
-} from "@/lib/stream/network";
+import { getStreamInstance } from "@/lib/stream/instances";
+import { compareSetting, describeScheduledCall, openOperations, slotKey } from "@/lib/stream/network";
 
 const mockClient = { readContract: jest.fn(), call: jest.fn(), getBlock: jest.fn() };
-jest.mock("@/lib/stream/client", () => ({
+jest.mock("@/lib/stream/clientSource", () => ({
   getStreamClient: () => mockClient,
   getStreamLogClient: () => mockClient,
   STREAM_CHAIN: { id: 11_155_111 },
@@ -21,10 +16,6 @@ jest.mock("@/lib/stream/client", () => ({
 
 const STREAM: Address = "0x697bF4f9B1894d9769Dd5A1c160F22fcFb62A5FC";
 const EDITIONS: Address = "0x1a7095F554a75D94247f2d6FA2AB3bbE15c9C24B";
-const ROLES = [
-  { name: "NETWORK", executionDelay: 0 },
-  { name: "PARAMETER_SETTER", executionDelay: 86_400 },
-];
 
 const id = (n: number): Hex => `0x${n.toString(16).padStart(64, "0")}`;
 
@@ -32,42 +23,38 @@ function scheduled(operationId: Hex, nonce: number) {
   return { operationId, nonce, schedule: 1_000, caller: STREAM, target: STREAM, data: "0x" as Hex };
 }
 
-describe("governedFunctions", () => {
-  it("derives selectors and waits, and skips contracts with no address", () => {
-    const out = governedFunctions(
-      [
-        ["Stream6529", "setContractURI(string)", "PARAMETER_SETTER"],
-        ["Stream6529", "removeModule(bytes32)", "NETWORK", "at once"],
-        ["Missing", "pause()", "NETWORK"],
-      ],
-      { Stream6529: STREAM },
-      ROLES
-    );
-    expect(out).toEqual([
-      { contract: "Stream6529", address: STREAM, signature: "setContractURI(string)", selector: "0x938e3d7b", role: "PARAMETER_SETTER", delay: 86_400, note: undefined },
-      { contract: "Stream6529", address: STREAM, signature: "removeModule(bytes32)", selector: "0x4114509b", role: "NETWORK", delay: 0, note: "at once" },
-    ]);
+describe("the governance table (the SDK's sepolia-r10 table)", () => {
+  const { governance } = sepoliaR10;
+
+  it("is the table the network view reads on r10", () => {
+    expect(getStreamInstance().sdk.governance).toBe(governance);
   });
 
-  it("keeps the SDK's sepolia-r10 table: 113 functions, every role known", () => {
-    const roles = new Set(R10_GOVERNANCE_TABLE.roles.map((role) => role.name));
-    expect(R10_GOVERNANCE_TABLE.functions).toHaveLength(113);
-    for (const [, , role] of R10_GOVERNANCE_TABLE.functions) expect(roles.has(role)).toBe(true);
-    // The full function signature, built from the shared tuple constants, must parse into a selector.
-    const relicense = R10_GOVERNANCE_TABLE.functions.find(([contract, signature]) => contract === "WorkRules" && signature.startsWith("relicense("));
-    expect(relicense && toFunctionSelector(relicense[1])).toMatch(/^0x[0-9a-f]{8}$/);
+  it("has 113 functions, every role known, each selector derived from its signature and each wait its role's delay", () => {
+    const delays = new Map(governance.roles.map((role) => [role.name, role.executionDelay]));
+    expect(governance.functions).toHaveLength(113);
+    for (const entry of governance.functions) {
+      expect(delays.has(entry.role)).toBe(true);
+      expect(entry.selector).toBe(toFunctionSelector(entry.signature));
+      expect(entry.delay).toBe(delays.get(entry.role));
+    }
+    // A long signature built from tuple types must parse into a selector.
+    const relicense = governance.functions.find((entry) => entry.contract === "WorkRules" && entry.signature.startsWith("relicense("));
+    expect(relicense && toFunctionSelector(relicense.signature)).toMatch(/^0x[0-9a-f]{8}$/);
+  });
+
+  it("places each function at the instance's address for its contract", () => {
+    const stream = governance.functions.find((entry) => entry.contract === "Stream6529" && entry.signature === "setContractURI(string)");
+    expect(stream).toMatchObject({ selector: "0x938e3d7b", role: "PARAMETER_SETTER", delay: 86_400 });
+    expect(stream && isAddressEqual(stream.address, getStreamInstance().addresses.stream)).toBe(true);
   });
 });
 
 describe("describeScheduledCall", () => {
-  const table = governedFunctions(
-    [
-      ["Stream6529", "setContractURI(string)", "PARAMETER_SETTER"],
-      ["StreamEditions6529", "setContractURI(string)", "PARAMETER_SETTER"],
-    ],
-    { Stream6529: STREAM, StreamEditions6529: EDITIONS },
-    ROLES
-  );
+  const table = [
+    { contract: "Stream6529", address: STREAM, signature: "setContractURI(string)", selector: "0x938e3d7b" },
+    { contract: "StreamEditions6529", address: EDITIONS, signature: "setContractURI(string)", selector: "0x938e3d7b" },
+  ];
 
   it("names the contract and function by target and selector", () => {
     expect(describeScheduledCall(table, EDITIONS, `0x938e3d7b${"00".repeat(64)}`)).toBe("StreamEditions6529.setContractURI(string)");

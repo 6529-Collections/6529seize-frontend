@@ -7,7 +7,7 @@ import { privateKeyToAccount } from "viem/accounts";
 import { identityChangeTypedData, readArtistAccount, stagePayoutChange, type ArtistIdentity } from "@/lib/stream/accountChange";
 
 const mockClient = { readContract: jest.fn(), getBlock: jest.fn() };
-jest.mock("@/lib/stream/client", () => ({
+jest.mock("@/lib/stream/clientSource", () => ({
   getStreamClient: () => mockClient,
   getStreamLogClient: () => mockClient,
   STREAM_CHAIN: { id: 11_155_111 },

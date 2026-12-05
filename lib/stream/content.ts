@@ -1,9 +1,6 @@
-import { bytesToHex, keccak256, toBytes, type Hex } from "viem";
+import { CHUNK_SIZE, prepareFile, type PreparedFile } from "@6529-collections/stream-sdk";
+import { toBytes } from "viem";
 
-/** ContentStore stores files in chunks of at most this many bytes. */
-const CHUNK_SIZE = 24_575;
-/** Identity encoding: the stored bytes are the media itself. */
-export const ENCODING_IDENTITY = 0;
 /**
  * The largest primary file the create page stores: eight content-store chunks
  * (about 192 KB). Storing costs about 1,600 gas per byte on Sepolia, so the
@@ -11,41 +8,12 @@ export const ENCODING_IDENTITY = 0;
  */
 export const MAX_MEDIA_BYTES = CHUNK_SIZE * 8;
 
-export interface StoredFile {
-  readonly bytes: Uint8Array;
-  readonly mimeType: string;
-  /** SHA-256 of the bytes, as the manifest and the work's media list declare it. */
-  readonly sha256: Hex;
-  /** keccak256 of each chunk, in order. */
-  readonly chunkHashes: readonly Hex[];
-  readonly chunks: readonly Uint8Array[];
-}
+/** A file ready for the content store: chunks, chunk hashes, SHA-256 and file ID (the SDK's `PreparedFile`). */
+export type StoredFile = PreparedFile;
 
-function splitChunks(bytes: Uint8Array): Uint8Array[] {
-  const chunks: Uint8Array[] = [];
-  for (let offset = 0; offset < bytes.length; offset += CHUNK_SIZE) {
-    chunks.push(bytes.slice(offset, offset + CHUNK_SIZE));
-  }
-  return chunks;
-}
-
-async function sha256Of(bytes: Uint8Array): Promise<Hex> {
-  const digest = await crypto.subtle.digest("SHA-256", bytes as BufferSource);
-  return bytesToHex(new Uint8Array(digest));
-}
-
-export async function toStoredFile(
-  bytes: Uint8Array,
-  mimeType: string
-): Promise<StoredFile> {
-  const chunks = splitChunks(bytes);
-  return {
-    bytes,
-    mimeType,
-    sha256: await sha256Of(bytes),
-    chunks,
-    chunkHashes: chunks.map((chunk) => keccak256(chunk)),
-  };
+/** Prepares bytes for the content store, stored as they are (the SDK's `prepareFile`). */
+export async function toStoredFile(bytes: Uint8Array, mimeType: string): Promise<StoredFile> {
+  return prepareFile(bytes, mimeType);
 }
 
 interface WorkRecord {

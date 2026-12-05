@@ -1,7 +1,7 @@
 import type { Address, Hex } from "viem";
 
 import { accountsAbi, streamAbi, workFactsAbi, workRulesAbi } from "./abis";
-import { getStreamClient } from "./client";
+import { getStreamClient } from "./clientSource";
 import { CreateRunError } from "./createErrors";
 import { readVerifiedFile } from "./files";
 import { getStreamInstance } from "./instances";

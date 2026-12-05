@@ -8,7 +8,7 @@ import { accountsAbi } from "@/lib/stream/abis";
 import { payeeNow, readSplit } from "@/lib/stream/money";
 
 const mockClient = { readContract: jest.fn(), getBlock: jest.fn() };
-jest.mock("@/lib/stream/client", () => ({
+jest.mock("@/lib/stream/clientSource", () => ({
   getStreamClient: () => mockClient,
   getStreamLogClient: () => mockClient,
   STREAM_CHAIN: { id: 11_155_111 },

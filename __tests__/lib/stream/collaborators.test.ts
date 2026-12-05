@@ -1,6 +1,7 @@
+import { itemProblems } from "@6529-collections/stream-sdk";
 import { zeroAddress, type Address } from "viem";
 
-import { itemProblems, parseShare, splitDraft, splitOf } from "@/lib/stream/collaborators";
+import { parseShare, splitDraft, splitOf } from "@/lib/stream/collaborators";
 import { buildItem } from "@/lib/stream/item";
 
 const LEAD = "0x1e6078F7d688591823f77B0c1104D66aE1A442B5" as Address;

@@ -1,20 +1,11 @@
-import {
-  decodeAbiParameters,
-  encodeAbiParameters,
-  getAbiItem,
-  isAddressEqual,
-  keccak256,
-  recoverTypedDataAddress,
-  toBytes,
-  type Address,
-  type Hex,
-} from "viem";
+import { independentConsent, isEcdsaSignature, recoverTypedDataSigner, walletProof } from "@6529-collections/stream-sdk";
+import { decodeAbiParameters, getAbiItem, isAddressEqual, type Address, type Hex } from "viem";
 
 import { contentStoreAbi } from "./abis";
-import { getStreamClient } from "./client";
-import { contractSignatureForm, CreateRunError, isContractSignature } from "./createErrors";
-import { consentTypedData, walletProof } from "./independent";
-import { getStreamInstance } from "./instances";
+import { getStreamClient } from "./clientSource";
+import { CreateRunError } from "./createErrors";
+import { consentTypedData } from "./independent";
+import { getStreamInstance, streamProtocol } from "./instances";
 import { itemHashOf, type PackageItem } from "./item";
 import { scanLogs } from "./reads";
 
@@ -37,13 +28,12 @@ export const CONSENT_FILE_MIME = "application/vnd.6529.stream-consent";
 
 export const CONSENT_FILE_PARAMS = [{ type: "address" }, { type: "bytes32" }, { type: "uint24" }, { type: "address" }, { type: "bytes" }] as const;
 
-/** `Core.independentConsent`: what a collaborator consents to, the item at its royalty rate (r10 on). */
+/** What a collaborator consents to: the item at its royalty rate (the SDK's `independentConsent`). */
 export function independentConsentWhat(itemHash: Hex, royaltyRate: number): Hex {
-  const label = getStreamInstance().naming.independentConsentLabel;
-  if (!label) throw new CreateRunError("failed", "this instance does not take Independent collaborators on these pages");
-  return keccak256(
-    encodeAbiParameters([{ type: "bytes32" }, { type: "bytes32" }, { type: "uint24" }], [keccak256(toBytes(label)), itemHash, royaltyRate])
-  );
+  if (!getStreamInstance().independentCollaborators) {
+    throw new CreateRunError("failed", "this instance does not take Independent collaborators on these pages");
+  }
+  return independentConsent(streamProtocol(), itemHash, royaltyRate);
 }
 
 /** The collaborators of an item: every party after the lead, in party order. */
@@ -104,13 +94,11 @@ export async function findConsent(args: {
 export async function consentsFor(token: Address, itemHash: Hex, royaltyRate: number, files: readonly ConsentFile[]): Promise<Map<string, Hex>> {
   const what = independentConsentWhat(itemHash, royaltyRate);
   const matching = files.filter(
-    (file) => isAddressEqual(file.token, token) && file.itemHash === itemHash && file.royaltyRate === royaltyRate && isContractSignature(file.signature)
+    (file) => isAddressEqual(file.token, token) && file.itemHash === itemHash && file.royaltyRate === royaltyRate && isEcdsaSignature(file.signature)
   );
   const signers = await Promise.all(
-    // Recovered from the 65-byte form; the file's own bytes (64 or 65) are what the start carries.
-    matching.map((file) =>
-      recoverTypedDataAddress({ ...consentTypedData(what, token), signature: contractSignatureForm(file.signature)! } as never).catch(() => null)
-    )
+    // Either form recovers; the file's own bytes (64 or 65) are what the start carries.
+    matching.map((file) => recoverTypedDataSigner(consentTypedData(what, token), file.signature))
   );
   const found = new Map<string, Hex>();
   matching.forEach((file, index) => {

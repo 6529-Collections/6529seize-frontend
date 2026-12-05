@@ -4,7 +4,7 @@ import { buildItem, itemHashOf, mediaListOf, oneItemPackageRoot } from "@/lib/st
 import { encodePackageFile, findPendingPackages, PACKAGE_FILE_MIME } from "@/lib/stream/packageFile";
 
 const mockClient = { readContract: jest.fn() };
-jest.mock("@/lib/stream/client", () => ({
+jest.mock("@/lib/stream/clientSource", () => ({
   getStreamClient: () => mockClient,
   getStreamLogClient: () => mockClient,
   STREAM_CHAIN: { id: 11_155_111 },

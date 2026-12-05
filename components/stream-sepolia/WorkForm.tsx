@@ -491,7 +491,7 @@ export function WorkForm({
       <EditionsField draft={draft} available={editionsAvailable} onChange={onChange} />
       {withRoyalty ? null : <MoreWorksField draft={draft} onChange={onChange} />}
       {/* On Independent Stream each collaborator signs a consent; offered where the instance takes them. */}
-      {draft.moreWorks.length === 0 && (!withRoyalty || getStreamInstance().naming.independentConsentLabel) ? (
+      {draft.moreWorks.length === 0 && (!withRoyalty || getStreamInstance().independentCollaborators) ? (
         <CollaboratorsField draft={draft} onChange={onChange} independent={withRoyalty} />
       ) : null}
       {draft.moreWorks.length > 0 ? null : (

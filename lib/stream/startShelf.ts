@@ -1,5 +1,5 @@
 import { workFactsAbi } from "./abis";
-import { getStreamClient } from "./client";
+import { getStreamClient } from "./clientSource";
 import { tokenIdFromStart, type CreateIo } from "./create";
 import { CreateRunError } from "./createErrors";
 import { getStreamInstance } from "./instances";

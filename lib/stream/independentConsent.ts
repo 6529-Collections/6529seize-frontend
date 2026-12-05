@@ -1,7 +1,7 @@
 import { encodeAbiParameters, hexToBytes, isAddressEqual, type Address, type Hex } from "viem";
 
 import { independentRegistryAbi } from "./abis";
-import { getStreamClient } from "./client";
+import { getStreamClient } from "./clientSource";
 import { toStoredFile } from "./content";
 import { storeFile, type SigningIo } from "./create";
 import { assertSignedBy, CreateRunError } from "./createErrors";

@@ -1,21 +1,21 @@
 /**
  * @jest-environment node
  */
+import { vaultAddressOf } from "@6529-collections/stream-sdk";
 import { decodeAbiParameters, encodeAbiParameters, getAddress, hashTypedData, toHex, zeroAddress, type Address, type Hex } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 
-import { getStreamInstance } from "@/lib/stream/instances";
+import { getStreamInstance, streamProtocol } from "@/lib/stream/instances";
 import {
   findMyReleases,
   findSignedReleases,
   releaseAuthorizationTypedData,
   signReleaseAuthorization,
-  vaultAddressOf,
   type ReleaseAuthorization,
 } from "@/lib/stream/release";
 
 const mockClient = { readContract: jest.fn(), simulateContract: jest.fn(), getBlock: jest.fn() };
-jest.mock("@/lib/stream/client", () => ({
+jest.mock("@/lib/stream/clientSource", () => ({
   getStreamClient: () => mockClient,
   getStreamLogClient: () => mockClient,
   STREAM_CHAIN: { id: 11_155_111 },
@@ -57,7 +57,7 @@ const AUTHORIZATION_PARAM = {
 
 function vault(list: readonly (typeof payees)[number][] = payees): Address {
   const instance = getStreamInstance();
-  return vaultAddressOf(instance.addresses.splitLedger, instance.naming.vaultInitCodeHash!, list);
+  return vaultAddressOf(instance.addresses.splitLedger, streamProtocol().vaultInitCodeHash, list);
 }
 
 async function signed(overrides: Partial<ReleaseAuthorization> = {}, signer = artist, list: readonly (typeof payees)[number][] = payees) {
