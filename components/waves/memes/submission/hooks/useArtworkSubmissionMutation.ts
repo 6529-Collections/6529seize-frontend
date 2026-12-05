@@ -129,7 +129,7 @@ const ACTIVE_WALLET_CHANGED_ERROR =
   "The active wallet changed during submission";
 
 const ARTWORK_PENDING =
-  "Your artwork was sent to the 6529 Network but isn't final yet. It may still land, so check in a few minutes before you send it again.";
+  "Your artwork was sent to the 6529 Network but isn't in a block yet. It may still land, so check in a few minutes before you send it again.";
 
 const isSubmissionSignerCurrent = (signerAddress: string): boolean =>
   getWalletAddress()?.toLowerCase() === signerAddress.toLowerCase();

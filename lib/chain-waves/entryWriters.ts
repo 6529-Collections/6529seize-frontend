@@ -52,11 +52,17 @@ export interface ChainEntryReceipt {
  * Where a write stands: getting it ready (the reads, the manifest, the
  * draft: "preparing"), a wallet prompt open ("wallet"), the signed write
  * on its way and waiting for a block ("sending"), or in a block, until
- * 6529.io lists it once its block is final ("in_block": the writers here
- * stop before it; the pages that hold an entry say it). Nothing goes to
+ * 6529.io lists it once its block is final ("in_block", or "waiting" while
+ * the block it was in isn't kept: the writers here stop before them; the
+ * pages that hold an entry say them). Nothing goes to
  * the chain before "sending", so a write that fails earlier sent nothing.
  */
-export type ChainEntryStage = "preparing" | "wallet" | "sending" | "in_block";
+export type ChainEntryStage =
+  | "preparing"
+  | "wallet"
+  | "sending"
+  | "in_block"
+  | "waiting";
 
 /**
  * Runs one wallet prompt, so the stage says the wallet is asked while it
@@ -81,9 +87,9 @@ export class ChainEntryPendingError extends ChainOperationError {
 }
 
 const ENTRY_PENDING =
-  "Your entry was sent to the 6529 Network but isn't final yet. It may still land, so check in a few minutes before you send it again.";
+  "Your entry was sent to the 6529 Network but isn't in a block yet. It may still land, so check in a few minutes before you send it again.";
 const WITHDRAWAL_PENDING =
-  "Your withdrawal was sent to the 6529 Network but isn't final yet. Check again in a few minutes.";
+  "Your withdrawal was sent to the 6529 Network but isn't in a block yet. Check again in a few minutes.";
 
 const lower = (value: string): string => value.toLowerCase();
 const MAX_CAUSE_DEPTH = 5;

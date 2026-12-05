@@ -56,7 +56,12 @@ export const CHAIN_ENTRY_STAGE_LABEL: Record<ChainEntryStage, string> = {
   wallet: "Waiting for your wallet.",
   sending: "Sending to the 6529 Network.",
   in_block: `${IN_BLOCK_WORDS.done}. ${IN_BLOCK_WORDS.finalSoon}.`,
+  waiting: `${IN_BLOCK_WORDS.waiting}.`,
 };
+
+/** A second entry while the last waits for its block to be final. */
+const CHAIN_ENTRY_HELD =
+  "Your last entry isn't final yet. Wait for it before you send another.";
 
 type ProcessDropRemoved = (waveId: string, dropId: string) => void;
 
@@ -148,6 +153,8 @@ interface SendContext {
   readonly onAllDropsAdded: (() => void) | undefined;
   readonly processDropRemoved: ProcessDropRemoved;
   readonly queryClient: QueryClient;
+  /** Marks the entry as in a block, held until 6529.io lists it. */
+  readonly setHeld: (held: boolean) => void;
   /** Lets the next entry go and clears the stage. */
   readonly release: () => void;
 }
@@ -230,7 +237,12 @@ function sendEntry(
       } finally {
         if (txId !== null) {
           context.setStage("in_block");
-          await whenIndexHasRead(txId).catch(() => null);
+          context.setHeld(true);
+          await whenIndexHasRead(txId, (phase) => {
+            if (phase === "in_block" || phase === "waiting") {
+              context.setStage(phase);
+            }
+          }).catch(() => null);
         }
         context.release();
         resolve(sent);
@@ -279,6 +291,8 @@ export function useChainEntrySender({
   const queryClient = useQueryClient();
   const { processDropRemoved } = useMyStreamActions();
   const inFlightRef = useRef(false);
+  // In a block and held until 6529.io lists it.
+  const heldRef = useRef(false);
   const [stage, setStage] = useState<ChainEntryStage | null>(null);
 
   const send = useCallback(
@@ -287,12 +301,15 @@ export function useChainEntrySender({
         return false;
       }
       if (inFlightRef.current) {
+        const refusal = heldRef.current
+          ? CHAIN_ENTRY_HELD
+          : CHAIN_ENTRY_IN_FLIGHT;
         takeBackRefusedDrop(
           body,
-          new ChainOperationError("rejected", CHAIN_ENTRY_IN_FLIGHT),
+          new ChainOperationError("rejected", refusal),
           { queryClient, processDropRemoved }
         );
-        setToast({ message: CHAIN_ENTRY_IN_FLIGHT, type: "error" });
+        setToast({ message: refusal, type: "error" });
         return false;
       }
       inFlightRef.current = true;
@@ -305,8 +322,12 @@ export function useChainEntrySender({
         onAllDropsAdded,
         processDropRemoved,
         queryClient,
+        setHeld: (held) => {
+          heldRef.current = held;
+        },
         release: () => {
           inFlightRef.current = false;
+          heldRef.current = false;
           setStage(null);
         },
       });

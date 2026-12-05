@@ -106,7 +106,8 @@ jest.mock("@/components/chain-waves/useChainEntryWriters", () => ({
 const mockWhenIndexHasRead = jest.fn();
 jest.mock("@/lib/chain-waves/optimistic", () => ({
   ...jest.requireActual("@/lib/chain-waves/optimistic"),
-  whenIndexHasRead: (txId: unknown) => mockWhenIndexHasRead(txId),
+  whenIndexHasRead: (txId: unknown, onPhase: unknown) =>
+    mockWhenIndexHasRead(txId, onPhase),
 }));
 jest.mock("@/hooks/useWave", () => ({ useWave: jest.fn() }));
 jest.mock("@/lib/chain-identity/active", () => ({
@@ -1716,15 +1717,30 @@ describe("CreateDrop", () => {
           "Done. Final in a few minutes."
         )
       );
-      expect(mockWhenIndexHasRead).toHaveBeenCalledWith(TX);
+      expect(mockWhenIndexHasRead).toHaveBeenCalledWith(
+        TX,
+        expect.any(Function)
+      );
       // Its row stays.
       expect(removed()).toBe(start);
+      // The line follows the entry back to waiting for a block, and on.
+      const onPhase = mockWhenIndexHasRead.mock.calls[0][1] as (
+        phase: string
+      ) => void;
+      act(() => onPhase("waiting"));
+      expect(screen.getByRole("status")).toHaveTextContent(
+        "Waiting for a block."
+      );
+      act(() => onPhase("in_block"));
+      expect(screen.getByRole("status")).toHaveTextContent(
+        "Done. Final in a few minutes."
+      );
       // A second entry waits for the first.
       fireEvent.click(screen.getByText("submit optimistic drop"));
       await waitFor(() =>
         expect(setToast).toHaveBeenCalledWith({
           message:
-            "Your entry is still on its way. Wait for it before you send another.",
+            "Your last entry isn't final yet. Wait for it before you send another.",
           type: "error",
         })
       );

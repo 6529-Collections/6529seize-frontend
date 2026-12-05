@@ -94,7 +94,8 @@ jest.mock("@/components/chain-waves/useChainEntryWriters", () => ({
 const mockWhenIndexHasRead = jest.fn();
 jest.mock("@/lib/chain-waves/optimistic", () => ({
   ...jest.requireActual("@/lib/chain-waves/optimistic"),
-  whenIndexHasRead: (txId: unknown) => mockWhenIndexHasRead(txId),
+  whenIndexHasRead: (txId: unknown, onPhase: unknown) =>
+    mockWhenIndexHasRead(txId, onPhase),
 }));
 jest.mock("@/lib/chain-identity/active", () => ({
   ...jest.requireActual("@/lib/chain-identity/active"),
@@ -352,8 +353,17 @@ describe("on the 6529 Network", () => {
     expect(await screen.findByRole("status")).toHaveTextContent(
       "Done. Final in a few minutes."
     );
-    expect(mockWhenIndexHasRead).toHaveBeenCalledWith(TX);
+    expect(mockWhenIndexHasRead).toHaveBeenCalledWith(TX, expect.any(Function));
     expect(onClose).not.toHaveBeenCalled();
+    // The line follows the entry back to waiting for a block.
+    const onPhase = mockWhenIndexHasRead.mock.calls[0][1] as (
+      phase: string
+    ) => void;
+    act(() => onPhase("waiting"));
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Waiting for a block."
+    );
+    act(() => onPhase("in_block"));
     // Nothing more is sent meanwhile; the form can still be closed.
     expect(
       screen.getByRole("button", { name: "Submit an entry" })

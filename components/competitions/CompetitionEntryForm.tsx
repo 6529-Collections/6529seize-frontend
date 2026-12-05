@@ -74,6 +74,7 @@ const CHAIN_STAGE_LABEL: Record<ChainEntryStage, string> = {
   wallet: "Waiting for your wallet.",
   sending: "Sending to the 6529 Network.",
   in_block: `${IN_BLOCK_WORDS.done}. ${IN_BLOCK_WORDS.finalSoon}.`,
+  waiting: `${IN_BLOCK_WORDS.waiting}.`,
 };
 
 function getEntryReferences(
@@ -210,6 +211,7 @@ export default function CompetitionEntryForm({
     canSubmitEntry &&
     chainPending === null &&
     chainStage !== "in_block" &&
+    chainStage !== "waiting" &&
     competition.lifecycle === ApiCompetitionLifecycle.Published;
   const submit = async () => {
     if (busy || !ready) return;
@@ -278,7 +280,14 @@ export default function CompetitionEntryForm({
           type: "success",
         });
         setChainStage("in_block");
-        void whenIndexHasRead(receipt?.txId).then(async (outcome) => {
+        void whenIndexHasRead(receipt?.txId, (phase) => {
+          if (
+            mounted.current &&
+            (phase === "in_block" || phase === "waiting")
+          ) {
+            setChainStage(phase);
+          }
+        }).then(async (outcome) => {
           // The lists refresh even when the form was closed meanwhile, so
           // a form opened again sees the entry.
           await invalidateChainEntryQueries(client, wave.id).catch(
@@ -369,7 +378,9 @@ export default function CompetitionEntryForm({
     } finally {
       setBusy(false);
       // An entry a block took keeps its stage until 6529.io lists it.
-      setChainStage((stage) => (stage === "in_block" ? stage : null));
+      setChainStage((stage) =>
+        stage === "in_block" || stage === "waiting" ? stage : null
+      );
     }
   };
   if (!profile)
