@@ -1,6 +1,7 @@
 "use client";
 
 import { useNotificationsContext } from "@/components/notifications/NotificationsContext";
+import { useLegacyDmClosed } from "@/components/e2ee/legacy/useLegacyDmClosed";
 import useCapacitor from "@/hooks/useCapacitor";
 import useDmWavesList from "@/hooks/useDmWavesList";
 import { useWaveById } from "@/hooks/useWaveById";
@@ -8,6 +9,8 @@ import useWavesList from "@/hooks/useWavesList";
 import { usePathname } from "next/navigation";
 import { WebSocketStatus } from "@/services/websocket/WebSocketTypes";
 import { shouldResyncOnResume } from "@/helpers/resumeSync.helpers";
+import { getMessageIdFromPathname } from "@/helpers/navigation.helpers";
+import { isWaveDirectMessage } from "@/helpers/waves/wave.helpers";
 import { useWebsocketStatus } from "@/services/websocket/useWebSocketMessage";
 import { markMobileLaunchStep } from "@/utils/monitoring/mobileLaunchTiming";
 import type { ReactNode } from "react";
@@ -159,8 +162,16 @@ export const MyStreamProvider: React.FC<MyStreamProviderProps> = ({
     enabled: isMainWavesListEnabled,
     ...(resolvedActiveWaveData ? { activeWave: resolvedActiveWaveData } : {}),
   });
+  // Closed unencrypted DMs are gone from the servers: never list them.
+  const legacyDmsClosed = useLegacyDmClosed();
+  // A closed unencrypted DM's history is deleted: its drops are never loaded.
+  const activeWaveIsClosedLegacyDm =
+    legacyDmsClosed &&
+    activeWaveId !== null &&
+    (activeWaveId === getMessageIdFromPathname(pathname) ||
+      isWaveDirectMessage(activeWaveId, resolvedActiveWaveData ?? undefined));
   const dmWavesData = useDmWavesList({
-    enabled: isDirectMessagesListEnabled,
+    enabled: isDirectMessagesListEnabled && !legacyDmsClosed,
   });
   const dmUnreadByWaveId = useDmUnreadConversations();
   const markWaveNotificationsRead = useMarkWaveNotificationsRead();
@@ -184,7 +195,7 @@ export const MyStreamProvider: React.FC<MyStreamProviderProps> = ({
     }
   );
   const dmWavesHookData = useEnhancedWavesListCore(activeWaveId, dmWavesData, {
-    enabled: isDirectMessagesListEnabled,
+    enabled: isDirectMessagesListEnabled && !legacyDmsClosed,
     supportsPinning: false,
     otherListWaveIds: mainWaveIds,
     sortMutedLast: false,
@@ -359,7 +370,7 @@ export const MyStreamProvider: React.FC<MyStreamProviderProps> = ({
   );
 
   const syncActiveWave = useEffectEvent(() => {
-    if (activeWaveId) {
+    if (activeWaveId && !activeWaveIsClosedLegacyDm) {
       registerWave(activeWaveId, true, {
         skipInitialBackfill: hasActiveWaveDropTarget,
       });
@@ -469,13 +480,14 @@ export const MyStreamProvider: React.FC<MyStreamProviderProps> = ({
         return;
       }
     }
-    if (activeWaveId) {
+    if (activeWaveId && !activeWaveIsClosedLegacyDm) {
       registerWave(activeWaveId, true, {
         skipInitialBackfill: hasActiveWaveDropTarget,
       });
     }
   }, [
     activeWaveId,
+    activeWaveIsClosedLegacyDm,
     hasActiveWaveDropTarget,
     isDirectMessageDetailRoute,
     isWaveDetailRoute,
