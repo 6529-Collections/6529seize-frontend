@@ -29,6 +29,19 @@ const test = baseTest.extend<{ sandboxProfilePath: string | null }>({
   ],
 });
 
+// The tab test opens the profile and then two of its tabs, each compiled on
+// first request by a fresh dev server. Sandbox runs compile their own profile.
+test.use({
+  devRoutes:
+    process.env["PLAYWRIGHT_COMPOSER_SANDBOX"] === "1"
+      ? []
+      : [
+          `/${PROFILE_HANDLE}`,
+          `/${PROFILE_HANDLE}/collected`,
+          `/${PROFILE_HANDLE}/xtdh?tab=granted`,
+        ],
+});
+
 test("keeps the profile shell and scroll while the last tab click wins", async ({
   page,
   isMobile,
