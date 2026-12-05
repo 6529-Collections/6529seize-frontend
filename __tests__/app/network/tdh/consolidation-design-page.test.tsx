@@ -12,6 +12,12 @@ import { generateMetadata } from "@/app/network/tdh/consolidation/design/page";
 import { render, screen, within } from "@testing-library/react";
 import { setIdentityFreezeAt } from "@/__tests__/helpers/identityFreeze";
 
+let mockChainIdentityEnabled = true;
+jest.mock("@/lib/chain-identity/config", () => ({
+  ...jest.requireActual("@/lib/chain-identity/config"),
+  isChainIdentityEnabled: () => mockChainIdentityEnabled,
+}));
+
 jest.mock("@/config/env", () => {
   const actual = jest.requireActual("@/config/env");
   return {
@@ -107,6 +113,7 @@ describe("TDHConsolidationDesignPage", () => {
     afterEach(() => {
       jest.useRealTimers();
       setIdentityFreezeAt(undefined);
+      mockChainIdentityEnabled = true;
     });
 
     it("says inside the add-wallet section that the registrations no longer count", () => {
@@ -121,6 +128,20 @@ describe("TDHConsolidationDesignPage", () => {
           name: "Add wallets to your identity",
         })
       ).toHaveAttribute("href", "/network/identity");
+    });
+
+    it("drops the identity link from the add-wallet note when the chain flows are off", () => {
+      mockChainIdentityEnabled = false;
+      render(<TDHConsolidationDesignPage />);
+      const section = document.getElementById("consolidation-add");
+      expect(section).toHaveTextContent(
+        "Since November 29, 2026, these registrations on NFTDelegation no longer count for 6529."
+      );
+      expect(
+        within(section as HTMLElement).queryByRole("link", {
+          name: "Add wallets to your identity",
+        })
+      ).not.toBeInTheDocument();
     });
 
     it("shows the notice and describes consolidations on the 6529 Network", () => {
