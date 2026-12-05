@@ -76,9 +76,10 @@ From the switch-on it says:
 
 With the chain flows on, it links to `Your identity on the 6529 Network`
 (`/network/identity`). nftdelegation.com and its sister domains redirect to
-`/safe-collecting?from=nftdelegation`; with that marker the notice starts with
-`You followed a link to nftdelegation.com. 6529's delegation tools now live
-here.`
+`/safe-collecting?from=nftdelegation`. From the switch-on, with that marker, the
+notice starts with a paragraph of its own: `You followed a link to
+nftdelegation.com. 6529's delegation tools now live here.` Before the
+switch-on the marker changes nothing.
 
 NFTDelegation registrations keep working on Ethereum. The NextGen Minter
 contract still reads them, so the NextGen mint form says under `Mint For`:

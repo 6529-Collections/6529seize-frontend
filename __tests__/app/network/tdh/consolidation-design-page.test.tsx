@@ -109,6 +109,20 @@ describe("TDHConsolidationDesignPage", () => {
       setIdentityFreezeAt(undefined);
     });
 
+    it("says inside the add-wallet section that the registrations no longer count", () => {
+      render(<TDHConsolidationDesignPage />);
+      const section = document.getElementById("consolidation-add");
+      expect(section).not.toBeNull();
+      expect(section).toHaveTextContent(
+        "Since November 29, 2026, these registrations on NFTDelegation no longer count for 6529."
+      );
+      expect(
+        within(section as HTMLElement).getByRole("link", {
+          name: "Add wallets to your identity",
+        })
+      ).toHaveAttribute("href", "/network/identity");
+    });
+
     it("shows the notice and describes consolidations on the 6529 Network", () => {
       render(<TDHConsolidationDesignPage />);
       expect(

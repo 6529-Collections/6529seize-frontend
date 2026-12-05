@@ -111,6 +111,8 @@
   "network.tdhConsolidation.rules.effects.body": "Holdings across the wallets combine for TDH, including full sets, seasons, Genesis/Nakamoto and Gradient boosts, and transfers between them keep their acquisition time. The wallets' profiles merge permanently: the handle and picture come from the profile with the highest CIC, then TDH. Changes reach TDH within minutes and fully at the next 00:00 UTC snapshot.",
   "network.tdhConsolidation.add.title": "Add a wallet in four transactions",
   "network.tdhConsolidation.add.description": "Each wallet signing for itself can batch its links in one transaction. A Delegation Manager sends one transaction per link. Existing wallets sign first and the new wallet signs last; this avoids an intermediate split when the new wallet has no existing return links.",
+  "network.tdhConsolidation.add.moved": "Since {moveDate}, these registrations on NFTDelegation no longer count for 6529. Your consolidation is your identity's wallets on the 6529 Network.",
+  "network.tdhConsolidation.add.movedLink": "Add wallets to your identity",
   "network.tdhConsolidation.add.step1": "Wallets A, B and C each register one link to D, in any order, after the activation cutoff. Nothing changes yet.",
   "network.tdhConsolidation.add.step2": "D signs last, with one batch to A, B and C. The group becomes four wallets in one step.",
   "network.tdhConsolidation.add.why": "Signing D first, renewing existing return links or sending D's links as separate manager transactions can split the group temporarily. Each split re-runs the profile merge, and TDH-wave votes above the temporarily lower TDH are reduced and not restored.",

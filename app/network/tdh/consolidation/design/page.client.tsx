@@ -384,6 +384,9 @@ export default function TDHConsolidationDesignPage() {
 }
 
 function AddWalletSection({ locale }: { readonly locale: SupportedLocale }) {
+  // Visitors can jump straight here from the section menu, past the notice
+  // above the header, so the section says the registrations no longer count.
+  const nftDelegationMoveDate = useNftDelegationMoveDate(locale);
   return (
     <TDHSection
       id="consolidation-add"
@@ -391,6 +394,16 @@ function AddWalletSection({ locale }: { readonly locale: SupportedLocale }) {
       description={t(locale, "network.tdhConsolidation.add.description")}
     >
       <div className="tw-space-y-6">
+        {nftDelegationMoveDate !== null && (
+          <p className="tw-m-0 tw-rounded-lg tw-border tw-border-solid tw-border-primary-400/30 tw-bg-primary-400/5 tw-px-4 tw-py-3 tw-text-sm tw-leading-6 tw-text-iron-200">
+            {t(locale, "network.tdhConsolidation.add.moved", {
+              moveDate: nftDelegationMoveDate,
+            })}{" "}
+            <Link className={LINK} href="/network/identity">
+              {t(locale, "network.tdhConsolidation.add.movedLink")}
+            </Link>
+          </p>
+        )}
         <ol className="tw-m-0 tw-list-none tw-space-y-4 tw-p-0">
           {(["step1", "step2"] as const).map((step, index) => (
             <li
