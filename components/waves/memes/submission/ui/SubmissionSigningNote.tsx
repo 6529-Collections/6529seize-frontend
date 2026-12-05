@@ -5,7 +5,18 @@ import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import { InformationCircleIcon } from "@heroicons/react/24/outline";
 
-export function SubmissionSigningNote() {
+/** What an edit's signature request shows, in place of the submission copy. */
+export interface SigningNoteCopy {
+  readonly review: string;
+  readonly wallets: string;
+  readonly mismatch: string;
+}
+
+export function SubmissionSigningNote({
+  copy,
+}: {
+  readonly copy?: SigningNoteCopy | undefined;
+} = {}) {
   const locale = useBrowserLocale();
 
   return (
@@ -32,32 +43,46 @@ export function SubmissionSigningNote() {
               {t(locale, "memes.submission.signing.title")}
             </p>
             <p className="tw-m-0 tw-text-iron-300">
-              {t(locale, "memes.submission.signing.review")}
+              {copy?.review ?? t(locale, "memes.submission.signing.review")}
             </p>
-            <dl className="tw-m-0 tw-space-y-3">
-              <div>
-                <dt className="tw-font-medium tw-text-iron-100">
-                  {t(locale, "memes.submission.signing.metamask")}
-                </dt>
-                <dd className="tw-m-0 tw-mt-1 tw-text-iron-300">
-                  {t(locale, "memes.submission.signing.metamaskDescription")}
-                </dd>
-              </div>
-              <div>
-                <dt className="tw-font-medium tw-text-iron-100">
-                  {t(locale, "memes.submission.signing.rabby")}
-                </dt>
-                <dd className="tw-m-0 tw-mt-1 tw-text-iron-300">
-                  {t(locale, "memes.submission.signing.rabbyDescription")}
-                </dd>
-              </div>
-            </dl>
+            {copy ? (
+              <p className="tw-m-0 tw-text-iron-300">{copy.wallets}</p>
+            ) : (
+              <SubmissionWalletGuidance locale={locale} />
+            )}
             <p className="tw-m-0 tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-iron-800 tw-pt-3 tw-text-iron-300">
-              {t(locale, "memes.submission.signing.mismatch")}
+              {copy?.mismatch ?? t(locale, "memes.submission.signing.mismatch")}
             </p>
           </div>
         </PopoverPanel>
       </Popover>
     </div>
+  );
+}
+
+function SubmissionWalletGuidance({
+  locale,
+}: {
+  readonly locale: ReturnType<typeof useBrowserLocale>;
+}) {
+  return (
+    <dl className="tw-m-0 tw-space-y-3">
+      <div>
+        <dt className="tw-font-medium tw-text-iron-100">
+          {t(locale, "memes.submission.signing.metamask")}
+        </dt>
+        <dd className="tw-m-0 tw-mt-1 tw-text-iron-300">
+          {t(locale, "memes.submission.signing.metamaskDescription")}
+        </dd>
+      </div>
+      <div>
+        <dt className="tw-font-medium tw-text-iron-100">
+          {t(locale, "memes.submission.signing.rabby")}
+        </dt>
+        <dd className="tw-m-0 tw-mt-1 tw-text-iron-300">
+          {t(locale, "memes.submission.signing.rabbyDescription")}
+        </dd>
+      </div>
+    </dl>
   );
 }
