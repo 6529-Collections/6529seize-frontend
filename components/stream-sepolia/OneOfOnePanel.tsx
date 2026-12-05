@@ -1,5 +1,6 @@
 "use client";
 
+import NftPurchasingGate from "@/components/common/NftPurchasingGate";
 import { darkInputClassName } from "@/components/utils/input/dark-input-styles";
 import { englishAuctionAbi } from "@/lib/stream/abis";
 import { useState } from "react";
@@ -336,7 +337,13 @@ function Actions({
   );
 }
 
-function BidHistory({ detail }: { readonly detail: OneOfOneDetail }) {
+function BidHistory({
+  detail,
+  bidTimes,
+}: {
+  readonly detail: OneOfOneDetail;
+  readonly bidTimes?: Readonly<Record<string, number>> | undefined;
+}) {
   const locale = useBrowserLocale();
   if (detail.bids.length === 0) return null;
   return (
@@ -350,7 +357,14 @@ function BidHistory({ detail }: { readonly detail: OneOfOneDetail }) {
             key={bid.transactionHash}
             className="tw-flex tw-items-center tw-justify-between tw-gap-3 tw-border-0 tw-border-t tw-border-solid tw-border-white/[0.07] tw-py-2.5 tw-text-sm"
           >
-            <StreamIdentity address={bid.bidder} />
+            <span className="tw-flex tw-min-w-0 tw-flex-wrap tw-items-center tw-gap-x-3">
+              <StreamIdentity address={bid.bidder} />
+              {bidTimes?.[bid.transactionHash] === undefined ? null : (
+                <span className="tw-text-xs tw-tabular-nums tw-text-iron-500">
+                  {formatClock(bidTimes[bid.transactionHash]!, locale)}
+                </span>
+              )}
+            </span>
             <a
               href={sepoliaTxUrl(bid.transactionHash)}
               target="_blank"
@@ -370,10 +384,13 @@ export function OneOfOnePanel({
   detail,
   independent,
   owner,
+  bidTimes,
 }: {
   readonly detail: OneOfOneDetail;
   readonly independent: boolean;
   readonly owner: Address | null;
+  /** Each bid's block time (Unix seconds) by transaction hash, shown in the bid history when given. */
+  readonly bidTimes?: Readonly<Record<string, number>> | undefined;
 }) {
   const locale = useBrowserLocale();
   const now = useNow();
@@ -432,10 +449,14 @@ export function OneOfOnePanel({
         ) : null}
       </div>
       <div className="tw-mt-5 tw-flex tw-flex-col tw-gap-4">
-        {view.canBid ? <BidBox detail={detail} /> : null}
+        {view.canBid ? (
+          <NftPurchasingGate>
+            <BidBox detail={detail} />
+          </NftPurchasingGate>
+        ) : null}
         <Actions view={view} detail={detail} owner={owner} />
       </div>
-      <BidHistory detail={detail} />
+      <BidHistory detail={detail} bidTimes={bidTimes} />
     </section>
   );
 }

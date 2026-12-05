@@ -1,0 +1,129 @@
+"use client";
+
+import Link from "next/link";
+
+import NftPurchasingGate from "@/components/common/NftPurchasingGate";
+import { StreamLoading } from "@/components/stream-sepolia/StreamLoading";
+import { useStreamName } from "@/components/stream-sepolia/StreamIdentity";
+import { ServerChainClockProvider, useNow } from "@/components/stream-sepolia/useStreamData";
+import { THE_MEMES_GRID_CLASS_NAME } from "@/components/the-memes/theMemesLayout";
+import { getButtonClasses } from "@/components/utils/button/buttonStyles";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/stream";
+import "@/i18n/namespaces/stream-sepolia";
+import type { StreamHomeResponse, StreamSaleCard as SaleCard } from "@/lib/stream-server/wire";
+
+import { StreamArt } from "./StreamArt";
+import { StreamApiMessage } from "./StreamApiMessage";
+import { saleStatus, saleTitle, StreamSaleCard, streamWorkHref } from "./StreamSaleCard";
+import { useStreamHome } from "./useStreamApi";
+
+const LABEL = "tw-m-0 tw-text-[11px] tw-font-semibold tw-uppercase tw-tracking-wider tw-text-primary-300";
+
+/** The work shown large: art first, then the bid, the time left and the way in. */
+function Hero({ sale, now }: { readonly sale: SaleCard; readonly now: number }) {
+  const locale = useBrowserLocale();
+  const title = saleTitle(sale, locale);
+  const artist = useStreamName(sale.artist);
+  const status = saleStatus(sale, now, locale);
+  const href = streamWorkHref(sale);
+  const live = sale.phase === "live";
+  let label = t(locale, "stream.status.wonLabel");
+  if (live) label = t(locale, "streamSepolia.featured.liveLabel");
+  else if (sale.phase === "sold") label = t(locale, "streamSepolia.featured.soldLabel");
+  return (
+    <section
+      aria-labelledby="stream-hero-title"
+      className="tw-grid tw-items-center tw-gap-6 lg:tw-grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:tw-gap-10"
+    >
+      <Link href={href} className="tw-block tw-rounded-lg focus-visible:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400">
+        <StreamArt src={sale.art} title={title} size="large" />
+      </Link>
+      <div className="tw-min-w-0">
+        <p className={LABEL}>{label}</p>
+        <h2 id="stream-hero-title" className="tw-m-0 tw-mt-2 tw-text-2xl tw-font-semibold tw-leading-tight tw-text-iron-50 sm:tw-text-3xl">
+          <Link href={href} className="tw-text-inherit tw-no-underline hover:tw-text-white">
+            {title}
+          </Link>
+        </h2>
+        {artist ? <p className="tw-m-0 tw-mt-1 tw-text-base tw-text-iron-300">{t(locale, "streamSepolia.card.by", { name: artist })}</p> : null}
+        <p className="tw-m-0 tw-mt-6 tw-text-2xl tw-font-semibold tw-tabular-nums tw-text-iron-50 sm:tw-text-3xl">{status.amount}</p>
+        {status.left ? <p className="tw-m-0 tw-mt-1 tw-text-base tw-tabular-nums tw-text-iron-300">{status.left}</p> : null}
+        <div className="tw-mt-6">
+          {live ? (
+            <NftPurchasingGate>
+              <Link href={href} className={getButtonClasses({ variant: "action", size: "lg", className: "tw-no-underline sm:tw-min-w-40" })}>
+                {t(locale, "stream.home.bid")}
+              </Link>
+            </NftPurchasingGate>
+          ) : (
+            <Link href={href} className={getButtonClasses({ variant: "secondary", size: "lg", className: "tw-no-underline" })}>
+              {t(locale, "stream.home.view")}
+            </Link>
+          )}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function Shelf({
+  id,
+  title,
+  sales,
+  now,
+}: {
+  readonly id: string;
+  readonly title: string;
+  readonly sales: readonly SaleCard[];
+  readonly now: number;
+}) {
+  if (sales.length === 0) return null;
+  return (
+    <section aria-labelledby={id} className="tw-mt-12">
+      <h2 id={id} className="tw-m-0 tw-mb-4 tw-text-lg tw-font-semibold tw-leading-6 tw-text-iron-100">
+        {title}
+      </h2>
+      <ul className={`tw-m-0 tw-list-none tw-p-0 ${THE_MEMES_GRID_CLASS_NAME}`}>
+        {sales.map((sale) => (
+          <StreamSaleCard key={`${sale.token}:${sale.tokenId}`} sale={sale} now={now} />
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function HomeBody({ home }: { readonly home: StreamHomeResponse }) {
+  const locale = useBrowserLocale();
+  const now = useNow();
+  return (
+    <>
+      {home.featured ? (
+        <Hero sale={home.featured} now={now} />
+      ) : (
+        <p className="tw-m-0 tw-text-sm tw-text-iron-400">{t(locale, "stream.home.empty")}</p>
+      )}
+      <Shelf id="stream-up-next" title={t(locale, "stream.home.upNext")} sales={home.upNext} now={now} />
+      <Shelf id="stream-recent" title={t(locale, "stream.home.recent")} sales={home.recent} now={now} />
+    </>
+  );
+}
+
+/** /stream: the live auction large, then what is up next, then recent sales. */
+export function StreamHomeView() {
+  const locale = useBrowserLocale();
+  const home = useStreamHome();
+  let body;
+  if (home.data) body = <HomeBody home={home.data} />;
+  else if (home.isPending) body = <StreamLoading onRetry={() => void home.refetch()} />;
+  else body = <StreamApiMessage error={home.error} />;
+  return (
+    <ServerChainClockProvider chainNow={home.data?.chainNow}>
+      <h1 className="tw-m-0 tw-mb-6 tw-text-xl tw-font-semibold tw-leading-tight tw-tracking-tight tw-text-iron-200 sm:tw-text-2xl md:tw-text-3xl">
+        {t(locale, "streamSepolia.product.stream")}
+      </h1>
+      {body}
+    </ServerChainClockProvider>
+  );
+}

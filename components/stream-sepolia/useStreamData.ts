@@ -1,7 +1,7 @@
 "use client";
 
 import { useQueries, useQuery } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { createContext, createElement, useContext, useEffect, useState, type ReactNode } from "react";
 import type { Address, Hex } from "viem";
 
 import { QueryKey } from "@/components/react-query-wrapper/query-keys";
@@ -120,12 +120,36 @@ function chainNowSeconds(): number {
   return Math.floor(Date.now() / 1000 + chainOffsetSeconds);
 }
 
+/** True under a page whose chain time comes from the site's own API (the /stream pages). */
+const ServerChainClock = createContext(false);
+
+/**
+ * For pages that read 6529 Stream through the site's API: sets the countdowns
+ * from the chain time the API reported, and stops useNow reading blocks from
+ * a public RPC in the browser.
+ */
+export function ServerChainClockProvider({
+  chainNow,
+  children,
+}: {
+  /** Chain time in Unix seconds when the API answered, or undefined until it has. */
+  readonly chainNow: number | undefined;
+  readonly children: ReactNode;
+}) {
+  useEffect(() => {
+    if (chainNow !== undefined) recordChainTime(chainNow);
+  }, [chainNow]);
+  return createElement(ServerChainClock.Provider, { value: true }, children);
+}
+
 /**
  * Keeps the countdown on the chain's time: the contracts decide "ended" by
  * block time, so a visitor's fast or slow clock must not.
  */
 function useChainClock() {
+  const fromServer = useContext(ServerChainClock);
   return useQuery({
+    enabled: !fromServer,
     queryKey: [...KEY, "chainClock"],
     queryFn: async () => {
       const block = await getStreamClient().getBlock({ blockTag: "latest" });

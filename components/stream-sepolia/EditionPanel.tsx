@@ -1,5 +1,6 @@
 "use client";
 
+import NftPurchasingGate from "@/components/common/NftPurchasingGate";
 import { editionAuctionAbi } from "@/lib/stream/abis";
 import { useQuery } from "@tanstack/react-query";
 import { Fragment, useMemo } from "react";
@@ -640,7 +641,9 @@ export function EditionPanel({
             </div>
             {view.canBid ? (
               <div className="tw-order-3 lg:tw-order-none">
-                <BidComposer detail={detail} />
+                <NftPurchasingGate>
+                  <BidComposer detail={detail} />
+                </NftPurchasingGate>
               </div>
             ) : null}
             <div className="tw-order-4 empty:tw-hidden lg:tw-order-none">
