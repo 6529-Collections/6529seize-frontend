@@ -6,7 +6,7 @@ import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import {
   subscribeVoteStages,
   voteStageOf,
-  type VoteStage,
+  type VoteStageOf,
 } from "@/lib/chain-waves/heldWrites";
 import { inBlockWords } from "@/lib/chain-waves/inBlockWords";
 
@@ -38,23 +38,28 @@ export function ChainStageDetail({
 }
 
 /**
- * The viewer's vote on drop `dropId`, as shown before 6529.io's lists have
- * it, with its stage on hover and focus: in a block, waiting for a block,
- * or final. Just the vote once the lists have it.
+ * The viewer's vote of `amount` on drop `dropId`, with its stage on hover
+ * and focus: in a block, waiting for a block, or final. Just the vote once
+ * the lists have it, or when the vote shown isn't the one followed (a list
+ * the overlay doesn't keep, such as the wave chat's).
  */
 export function ChainVoteStageDetail({
   dropId,
+  amount,
   children,
 }: {
   readonly dropId: string;
+  readonly amount: number;
   readonly children: ReactNode;
 }) {
   const locale = useBrowserLocale();
-  const stage = useSyncExternalStore<VoteStage | null>(
+  const followed = useSyncExternalStore<VoteStageOf | null>(
     subscribeVoteStages,
     () => voteStageOf(dropId),
     () => null
   );
+  const stage =
+    followed !== null && followed.amount === amount ? followed.stage : null;
   let detail: string | null = null;
   if (stage !== null) {
     const words = inBlockWords(locale);

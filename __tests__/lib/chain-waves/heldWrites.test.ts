@@ -124,9 +124,9 @@ describe("the viewer's votes to show over 6529.io's lists", () => {
       )
     ).toEqual(
       new Map([
-        ["drop-9", "final"],
-        ["drop-1", "in_block"],
-        ["drop-2", "waiting"],
+        ["drop-9", { stage: "final", amount: 3 }],
+        ["drop-1", { stage: "in_block", amount: 5 }],
+        ["drop-2", { stage: "waiting", amount: 5 }],
       ])
     );
     expect(voteStagesOf([vote({})], [], 5, null)).toEqual(new Map());

@@ -69,6 +69,12 @@ export function heldEntryIn(
 /** Where a vote shown over 6529.io's lists stands, for its hover detail. */
 export type VoteStage = "in_block" | "waiting" | "final";
 
+/** A shown vote's stage, with the amount it is for. */
+export interface VoteStageOf {
+  readonly stage: VoteStage;
+  readonly amount: number;
+}
+
 /**
  * The stage of each of the viewer's votes shown over 6529.io's lists, by
  * drop, the newest vote on a drop winning: "in_block" or "waiting" while
@@ -79,17 +85,25 @@ export function voteStagesOf(
   recent: readonly RecentVote[],
   nowMs: number,
   viewer: string | null | undefined
-): Map<string, VoteStage> {
-  const stages = new Map<string, { stage: VoteStage; at: number }>();
-  const put = (dropId: string, stage: VoteStage, at: number) => {
+): Map<string, VoteStageOf> {
+  const stages = new Map<
+    string,
+    { stage: VoteStage; amount: number; at: number }
+  >();
+  const put = (
+    dropId: string,
+    stage: VoteStage,
+    amount: number,
+    at: number
+  ) => {
     const known = stages.get(dropId);
     if (known === undefined || at >= known.at) {
-      stages.set(dropId, { stage, at });
+      stages.set(dropId, { stage, amount, at });
     }
   };
   for (const vote of recent) {
     if (vote.until > nowMs && isViewers(vote.wallet, viewer)) {
-      put(vote.dropId, "final", vote.seenAt);
+      put(vote.dropId, "final", vote.amount, vote.seenAt);
     }
   }
   for (const record of records) {
@@ -103,21 +117,30 @@ export function voteStagesOf(
       put(
         record.scope,
         record.phase === "waiting" ? "waiting" : "in_block",
+        record.amount,
         record.seenAt
       );
     }
   }
-  return new Map([...stages].map(([dropId, { stage }]) => [dropId, stage]));
+  return new Map(
+    [...stages].map(([dropId, { stage, amount }]) => [
+      dropId,
+      { stage, amount },
+    ])
+  );
 }
 
-let voteStages: ReadonlyMap<string, VoteStage> = new Map();
+let voteStages: ReadonlyMap<string, VoteStageOf> = new Map();
 const voteStageListeners = new Set<() => void>();
 
 /** Sets the votes' stages; the displays that show them hear the change. */
-export function setVoteStages(next: ReadonlyMap<string, VoteStage>): void {
+export function setVoteStages(next: ReadonlyMap<string, VoteStageOf>): void {
   const same =
     next.size === voteStages.size &&
-    [...next].every(([dropId, stage]) => voteStages.get(dropId) === stage);
+    [...next].every(([dropId, { stage, amount }]) => {
+      const known = voteStages.get(dropId);
+      return known?.stage === stage && known.amount === amount;
+    });
   if (same) {
     return;
   }
@@ -135,8 +158,8 @@ export function subscribeVoteStages(listener: () => void): () => void {
   };
 }
 
-/** The stage of the viewer's vote on a drop, or null with none shown. */
-export const voteStageOf = (dropId: string): VoteStage | null =>
+/** The stage of the viewer's vote on a drop, with its amount, or null. */
+export const voteStageOf = (dropId: string): VoteStageOf | null =>
   voteStages.get(dropId) ?? null;
 
 /** A vote whose block is final, shown until 6529.io's index has read it. */

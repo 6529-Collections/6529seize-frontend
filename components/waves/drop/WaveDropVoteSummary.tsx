@@ -121,7 +121,7 @@ export const WaveDropVoteSummary = ({
               isUserVoteNegative ? "tw-text-rose-500" : "tw-text-emerald-500"
             }`}
           >
-            <ChainVoteStageDetail dropId={drop.id}>
+            <ChainVoteStageDetail dropId={drop.id} amount={userVote}>
               {isUserVoteNegative && "-"}
               {formatNumberWithCommas(Math.abs(userVote))}
             </ChainVoteStageDetail>

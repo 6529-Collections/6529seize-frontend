@@ -148,7 +148,7 @@ const WaveDropRatings: React.FC<WaveDropRatingsProps> = ({
               {WAVE_VOTE_STATS_LABELS.YOUR_VOTES}:{" "}
             </span>
             <span className={`tw-font-medium ${userVoteClass}`}>
-              <ChainVoteStageDetail dropId={drop.id}>
+              <ChainVoteStageDetail dropId={drop.id} amount={userVote}>
                 {userVote < 0 && "-"}
                 {formatNumberWithCommas(Math.abs(userVote))} {votingLabel}
               </ChainVoteStageDetail>

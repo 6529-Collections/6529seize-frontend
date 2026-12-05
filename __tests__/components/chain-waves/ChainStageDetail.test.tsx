@@ -55,24 +55,53 @@ describe("a write's stage on hover and focus", () => {
   });
 
   it("says where the viewer's vote stands: in a block, then final", async () => {
-    act(() => setVoteStages(new Map([["drop-1", "in_block"]])));
+    act(() =>
+      setVoteStages(new Map([["drop-1", { stage: "in_block", amount: 5 }]]))
+    );
     const { unmount } = render(
-      <ChainVoteStageDetail dropId="drop-1">5 REP</ChainVoteStageDetail>
+      <ChainVoteStageDetail dropId="drop-1" amount={5}>
+        5 REP
+      </ChainVoteStageDetail>
     );
     expect(await focusDetail("5 REP")).toHaveTextContent(
       "In a block, not final yet"
     );
     unmount();
 
-    act(() => setVoteStages(new Map([["drop-1", "final"]])));
-    render(<ChainVoteStageDetail dropId="drop-1">5 REP</ChainVoteStageDetail>);
+    act(() =>
+      setVoteStages(new Map([["drop-1", { stage: "final", amount: 5 }]]))
+    );
+    render(
+      <ChainVoteStageDetail dropId="drop-1" amount={5}>
+        5 REP
+      </ChainVoteStageDetail>
+    );
     expect(await focusDetail("5 REP")).toHaveTextContent("Final");
+  });
+
+  it("gives no detail when the vote shown isn't the one followed", () => {
+    // A list the overlay doesn't keep (the wave chat's) still shows 3.
+    act(() =>
+      setVoteStages(new Map([["drop-1", { stage: "in_block", amount: 5 }]]))
+    );
+    render(
+      <ChainVoteStageDetail dropId="drop-1" amount={3}>
+        3 REP
+      </ChainVoteStageDetail>
+    );
+    expect(screen.getByText("3 REP")).not.toHaveAttribute("tabindex");
   });
 
   it("gives no detail to a vote with no stage, such as a refusal", () => {
     // A refusal in a block not final has no stage (heldWrites' voteStagesOf).
-    act(() => setVoteStages(new Map([["drop-2", "in_block"]])));
-    render(<ChainVoteStageDetail dropId="drop-1">5 REP</ChainVoteStageDetail>);
+    act(() =>
+      setVoteStages(new Map([["drop-2", { stage: "in_block", amount: 5 }]]))
+    );
+    render(
+      <ChainVoteStageDetail dropId="drop-1" amount={5}>
+        5 REP
+      </ChainVoteStageDetail>
+    );
     expect(screen.getByText("5 REP")).not.toHaveAttribute("tabindex");
     expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
   });
