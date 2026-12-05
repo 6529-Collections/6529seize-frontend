@@ -1,4 +1,15 @@
-import { walletKey, type InBlockRecord } from "./inBlock";
+import type { InBlockRecord } from "./inBlock";
+
+/** A wallet as records keep it: lowercase, or null when there is none. */
+export const walletKey = (wallet: unknown): string | null =>
+  typeof wallet === "string" && wallet !== "" ? wallet.toLowerCase() : null;
+
+/**
+ * Refused in a block the node says isn't final: followed on, its fee not
+ * yet certain, but nothing says it is done and nothing is held for it.
+ */
+export const isRefusedInBlock = (record: InBlockRecord): boolean =>
+  record.phase === "in_block" && record.resultName !== null;
 
 /**
  * What the pages read from the writes followed in this browser: the entry

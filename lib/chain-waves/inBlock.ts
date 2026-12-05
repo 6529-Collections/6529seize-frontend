@@ -1,5 +1,8 @@
 import type { Hex } from "viem";
 import type { ChainTxRead, ChainTxStatus } from "@/lib/chain-identity/gateway";
+import { walletKey } from "./heldWrites";
+
+export { isRefusedInBlock, walletKey } from "./heldWrites";
 
 /**
  * Where a write a block took stands:
@@ -81,13 +84,6 @@ export const IN_BLOCK_PHASES: readonly InBlockPhase[] = [
 export const isSettledPhase = (phase: InBlockPhase): boolean =>
   phase === "final" || phase === "failed" || phase === "lapsed";
 
-/**
- * Refused in a block the node says isn't final: followed on, its fee not
- * yet certain, but nothing says it is done and nothing is held for it.
- */
-export const isRefusedInBlock = (record: InBlockRecord): boolean =>
-  record.phase === "in_block" && record.resultName !== null;
-
 /** In a final block, by its status or the node's `final` beside it. */
 const isFinalStatus = (status: ChainTxStatus): boolean =>
   status.status === "final" ||
@@ -102,10 +98,6 @@ const heightOf = (status: ChainTxStatus): number | null =>
 const isRefusedNotFinal = (status: ChainTxStatus): boolean =>
   status.status === "failed" && status.final === false;
 
-/** A wallet as records keep it: lowercase, or null when there is none. */
-export const walletKey = (wallet: unknown): string | null =>
-  typeof wallet === "string" && wallet !== "" ? wallet.toLowerCase() : null;
-
 /** What a page can say about a write it follows, beside the chain's answer. */
 export interface InBlockAbout {
   readonly scope?: string | null | undefined;
@@ -115,7 +107,7 @@ export interface InBlockAbout {
 }
 
 /** The write a record follows: its id, typed-data type and expiry (ms). */
-export interface FollowedWrite {
+interface FollowedWrite {
   readonly txId: Hex;
   readonly primaryType: string;
   readonly expiresAt: number;

@@ -23,7 +23,6 @@ import {
 import { withinSessionFeeCap } from "@/lib/chain-identity/sessionFeeCap";
 import { sessionSigner, walletSigner } from "@/lib/chain-identity/signers";
 import type { InBlockAbout } from "./inBlock";
-import { followInBlock } from "./inBlockWatch";
 import type { ChainOperationRequest } from "./ops";
 
 /** Who signs a write: the actor the draft names and the signer it uses. */
@@ -103,17 +102,20 @@ function expiresAtOf(draft: ChainDraft): number | null {
 }
 
 /**
- * Follows a write a block took until its block is final. Following is
- * best effort: the write is in, so nothing here fails it.
+ * Follows a write a block took until its block is final; resolves once
+ * its record is stored. The follower loads with the first such write, so
+ * a page's first load doesn't carry it. Following is best effort: the
+ * write is in, so nothing here fails it.
  */
-function followed(
+async function followed(
   draft: ChainDraft,
   status: ChainTxStatus,
   about: InBlockAbout = {}
-): ChainDraft {
+): Promise<ChainDraft> {
   try {
     const expiresAt = expiresAtOf(draft);
     if (expiresAt !== null) {
+      const { followInBlock } = await import("./inBlockWatch");
       followInBlock(
         draft.txId,
         draft.typedData.primaryType,
@@ -123,7 +125,8 @@ function followed(
       );
     }
   } catch (error) {
-    // An unreadable draft or status, or storage that throws: not followed.
+    // An unreadable draft or status, a follower that didn't load, or
+    // storage that throws: not followed.
     console.warn(
       `A write a block holds isn't followed until final (${String(
         (draft as ChainDraft | undefined)?.txId
@@ -177,7 +180,7 @@ export async function runChainWrite(
       error.context.draft !== undefined &&
       error.context.status !== undefined
     ) {
-      followed(error.context.draft, error.context.status, signed);
+      await followed(error.context.draft, error.context.status, signed);
     }
     throw error;
   }

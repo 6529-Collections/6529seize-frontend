@@ -2,7 +2,7 @@
 
 import { useAuth } from "@/components/auth/Auth";
 import { useSeizeConnectContext } from "@/components/auth/SeizeConnectContext";
-import { walletKey } from "@/lib/chain-waves/inBlock";
+import { walletKey } from "@/lib/chain-waves/heldWrites";
 
 /**
  * Whose waves writes followed in this browser a page holds and shows: the

@@ -4,18 +4,32 @@ import { useSyncExternalStore } from "react";
 import { heldEntryIn } from "@/lib/chain-waves/heldWrites";
 import { useChainViewer } from "./useChainViewer";
 import type { InBlockRecord } from "@/lib/chain-waves/inBlock";
-import {
-  followedInBlock,
-  resumeInBlock,
-  subscribeInBlockChanges,
-} from "@/lib/chain-waves/inBlockWatch";
+
+/** The followed writes, once the follower has loaded; none before. */
+let followed: () => readonly InBlockRecord[] = () => [];
 
 const subscribe = (onChange: () => void): (() => void) => {
-  // Takes up what a reload or another tab left, so a page opened anew
-  // holds what this browser holds.
-  const stop = subscribeInBlockChanges(onChange);
-  resumeInBlock();
-  return stop;
+  let stop: (() => void) | undefined;
+  let closed = false;
+  // The follower loads with the first page that holds an entry; until it
+  // has, nothing is held here. It takes up what a reload or another tab
+  // left, so a page opened anew holds what this browser holds.
+  const start = async (): Promise<void> => {
+    const { followedInBlock, resumeInBlock, subscribeInBlockChanges } =
+      await import("@/lib/chain-waves/inBlockWatch");
+    followed = followedInBlock;
+    if (closed) {
+      return;
+    }
+    stop = subscribeInBlockChanges(onChange);
+    resumeInBlock();
+    onChange();
+  };
+  start().catch(() => undefined);
+  return () => {
+    closed = true;
+    stop?.();
+  };
 };
 
 const subscribeNone = (): (() => void) => () => undefined;
@@ -33,7 +47,7 @@ export function useHeldChainEntry(
   const viewer = useChainViewer();
   return useSyncExternalStore(
     waveId ? subscribe : subscribeNone,
-    () => (waveId ? heldEntryIn(followedInBlock(), waveId, viewer) : null),
+    () => (waveId ? heldEntryIn(followed(), waveId, viewer) : null),
     () => null
   );
 }

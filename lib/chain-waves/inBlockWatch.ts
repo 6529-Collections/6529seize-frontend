@@ -152,16 +152,19 @@ function load(nowMs: number): InBlockRecord[] {
 }
 
 /** Whether the last save reached storage: then storage holds every record. */
-let stored = false;
+let storageHoldsAll = false;
 
 function save(records: readonly InBlockRecord[]): void {
-  stored = writeJson(STORAGE_KEY, records.length === 0 ? null : records);
+  storageHoldsAll = writeJson(
+    STORAGE_KEY,
+    records.length === 0 ? null : records
+  );
 }
 
 /** The records still followed, those of other tabs of this browser too. */
 let held: InBlockRecord[] = [];
 /** The writes this tab followed itself, until they settle. */
-const mine = new Set<string>();
+const ownWrites = new Set<string>();
 /** The moves messages already heard, by tab and number. */
 const heardMoves = new Set<string>();
 
@@ -278,7 +281,7 @@ function wakeWaiters(): void {
 }
 
 function settle(record: InBlockRecord): void {
-  mine.delete(keyOf(record.txId));
+  ownWrites.delete(keyOf(record.txId));
   const waiters = outcomeWaiters.get(keyOf(record.txId)) ?? [];
   outcomeWaiters.delete(keyOf(record.txId));
   for (const resolve of waiters) {
@@ -509,7 +512,7 @@ function takeStored(nowMs: number): InBlockRecord[] {
   const keys = new Set(fromStorage.map((record) => keyOf(record.txId)));
   const lost = held.filter(
     (record) =>
-      mine.has(keyOf(record.txId)) &&
+      ownWrites.has(keyOf(record.txId)) &&
       !keys.has(keyOf(record.txId)) &&
       isFollowed(record, nowMs)
   );
@@ -560,7 +563,7 @@ export function followInBlock(
     return;
   }
   listenToOtherTabs();
-  mine.add(keyOf(txId));
+  ownWrites.add(keyOf(txId));
   held = merge([record], merge(load(nowMs), held));
   save(held);
   emitChange();
@@ -571,7 +574,7 @@ export function followInBlock(
 export function resumeInBlock(): void {
   const nowMs = Date.now();
   listenToOtherTabs();
-  if (stored) {
+  if (storageHoldsAll) {
     // Storage holds every record: what it lacks another tab settled (or
     // a crossing save dropped, and this tab put back).
     held = takeStored(nowMs);

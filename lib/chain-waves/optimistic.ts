@@ -1,12 +1,8 @@
 import type { ApiCompetitionCreditBudget } from "@/generated/models/ApiCompetitionCreditBudget";
 import type { Hex } from "viem";
 import type { ApiDrop } from "@/generated/models/ApiDrop";
-import { isRefusedInBlock, type InBlockPhase } from "./inBlock";
-import {
-  afterInBlockSettled,
-  inBlockOutcome,
-  subscribeInBlock,
-} from "./inBlockWatch";
+import { isRefusedInBlock } from "./heldWrites";
+import type { InBlockPhase } from "./inBlock";
 
 /**
  * The drop as the viewer's chain vote leaves it, for the caches until
@@ -60,7 +56,7 @@ export function scheduleIndexRefresh(
   refresh: () => unknown,
   delayMs: number = INDEX_REFRESH_DELAY_MS
 ): void {
-  afterInBlockSettled(() => {
+  const later = () => {
     setTimeout(() => {
       // A refresh that fails, at once or later, is left to the next natural
       // refetch.
@@ -68,7 +64,14 @@ export function scheduleIndexRefresh(
         resolve(refresh());
       }).catch(() => undefined);
     }, delayMs);
-  });
+  };
+  // The follower loads on the first wait; if it can't, nothing is followed
+  // here to wait for.
+  const wait = async (): Promise<void> => {
+    const { afterInBlockSettled } = await import("./inBlockWatch");
+    afterInBlockSettled(later);
+  };
+  wait().catch(later);
 }
 
 /**
@@ -87,6 +90,7 @@ export async function whenIndexHasRead(
   if (typeof txId !== "string" || !txId.startsWith("0x")) {
     return null;
   }
+  const { inBlockOutcome, subscribeInBlock } = await import("./inBlockWatch");
   const stop =
     onPhase === undefined
       ? undefined
