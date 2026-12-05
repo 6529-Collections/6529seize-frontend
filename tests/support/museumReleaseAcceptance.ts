@@ -121,8 +121,9 @@ export interface MuseumTemplateRoute {
   /** Kind pages end with the Record block for their subject. */
   readonly endsWithRecord: boolean;
   /**
-   * The page title when it names more than the H1: a decision's title says
-   * what was decided ("Gift vote: …") above a heading that names the subject.
+   * The page title when it names more than the H1: a decision titled after
+   * its acquisition says what was decided ("Gift vote: …") above a heading
+   * that names the subject.
    */
   readonly documentTitle?: string;
 }
@@ -183,12 +184,15 @@ export const MUSEUM_TEMPLATE_ROUTES: readonly MuseumTemplateRoute[] = [
     endsWithRecord: true,
   },
   {
+    // Release 2 titles this decision through its on-chain label, and a title
+    // the record gives itself is the heading and the page title alike, with
+    // no kind in front ("Gift vote" stays the eyebrow).
     template: "decision",
     path: "/museum/network/decisions/1296797",
-    heading: "A Gift of Themes and Variations #210",
+    heading:
+      "Gift of Themes and Variations #210 by Vera Molnár and Martin Grasser",
     navLabel: "Decisions",
     endsWithRecord: true,
-    documentTitle: "Gift vote: A Gift of Themes and Variations #210",
   },
   {
     template: "essay",
@@ -280,9 +284,19 @@ export async function expectMuseumNavigation(
   const onSearch = new URL(page.url()).pathname === "/museum/network/search";
   const current =
     active.label ?? (narrow && onSearch ? MUSEUM_NAVIGATION_SEARCH : null);
-  await expect(navigation.locator("a[aria-current]:visible")).toHaveText(
-    current === null ? [] : [current]
-  );
+  // The links the role query reaches are the visible ones (the narrow-only
+  // Search link is hidden from lg up); exactly the current one is marked.
+  await expect
+    .poll(() =>
+      navigation
+        .getByRole("link")
+        .evaluateAll((links) =>
+          links
+            .filter((link) => link.hasAttribute("aria-current"))
+            .map((link) => link.textContent?.trim() ?? "")
+        )
+    )
+    .toEqual(current === null ? [] : [current]);
   if (current !== null) {
     await expect(
       navigation.getByRole("link", { name: current, exact: true })
