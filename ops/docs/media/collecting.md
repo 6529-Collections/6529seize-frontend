@@ -104,42 +104,48 @@ If ownership is still loading, **List** stays visible but unavailable.
 If that check fails, choose **Try again** beside the action.
 
 The **View The Memes**, **View Gradients** or **View Pebbles** link returns to the
-current collection page. On narrow screens it appears as an arrow with the same
-accessible name. The planner has no separate artwork search or browsing grid. Existing
+current collection page. On phones, find the link beside the **Collection** label. The planner has no separate artwork search or browsing grid. Existing
 links for browsing or a specific artwork open the corresponding collection or
 card page.
 
 ## User Journey
 
 1. Start in **Complete a set**, or choose **Lowest listings** or **TDH**.
-   These tool labels stay on one line. Swipe the tool row horizontally when it
-   does not fit on a narrow screen; keyboard focus also brings each tool into view.
+   On smaller screens, the tool row stays in view as you scroll. The labels stay
+   on one line. Swipe the row horizontally when it does not fit, or use keyboard
+   focus to bring each tool into view.
    The shared **Collection** selector keeps The Memes, Gradients or Pebbles selected
-   as you move between tools, including daily and future TDH. An incompatible goal
+   as you move between tools, including daily and future TDH. On mobile layouts, tap
+   the selector to open the collection choices in a bottom sheet. An incompatible goal
    switches to that collection's full-set or Pebbles-set options. The Memes offers
    **Full set**, **Season** and **Artist** under **Build toward**. Gradients opens its
    full set directly; Pebbles offers its named sets.
 2. Connect your profile to inspect its holdings. Wallet controls describe where
    NFTs are held, which wallet pays or signs, and where a purchase is delivered.
-3. Choose the season, artist or Pebbles set when applicable. On a narrow screen,
-   Season and Artist open scrollable choice sheets. Tap a season directly;
-   search for an artist by name inside the Artist sheet. On larger screens,
-   type in the Season or Artist selector to filter options. The Pebbles set
-   selector supports typing to find an option by name.
+   **Deliver to** starts with your connected wallet when it belongs to your profile,
+   then falls back to the profile’s primary wallet. The default follows the
+   paying wallet until you choose a delivery address. If the default changes,
+   preview the plan again. On mobile layouts, **Change** opens the delivery
+   picker in a bottom sheet.
+3. Choose the season, artist or Pebbles set when applicable. On mobile layouts,
+   these selectors open bottom sheets. Tap a season directly, or search for an
+   artist or Pebbles set by name. On larger screens, type in the selector to
+   filter options.
    Set an optional **Budget cap (ETH, optional)**. For The Memes, also set
    **Copies per NFT**.
    Unique Gradients and Pebbles use one copy and have no copies input.
    Options show a loading state while the catalog arrives. If it cannot be
    loaded, choose **Try again**; a failed request does not mean the set is empty.
    Copies per NFT is the total you want to hold of each required NFT, including
-   copies already in your profile. The hint below the inputs explains this total;
+   copies already in your profile. The hint below **Copies per NFT** explains this total;
    it is not the number of additional copies to buy.
    Leave the budget cap blank to estimate the full goal. An entered cap includes
    estimated gas. This is an analysis constraint; collecting still requires a fresh
    price review and wallet approval.
    A usable result collapses setup to leave room for the plan; **Edit goal**
-   restores the saved inputs and **Hide setup** closes them. Loading and failed
-   plans keep setup visible. Missing requirements with available
+   restores the saved inputs and **Hide setup** closes them. On phones,
+   **Collect now** and **Make offers** stay in view at the bottom of the screen
+   while you read the plan. Loading and failed plans keep setup visible. Missing requirements with available
    purchases come first, followed by requirements without priced availability, with
    the quantity priced for your goal, the proposed purchase quantity and its
    price. Artwork thumbnails and names link to their card pages. Compact estimates
@@ -261,6 +267,11 @@ includes. Cards in Lowest listings and TDH use compact ETH prices with up to fou
 decimal places, rounded upward. Positive amounts below 0.0001 ETH show
 **<0.0001 ETH**. Expand a shortened price to read **Exact amounts**; the listing
 price and purchase quantity remain unchanged.
+On mobile layouts, the three-dot menu on a listing card opens an action sheet
+named for the artwork. Choose **Make an offer**, **List**, or **Review offers**
+to open the corresponding review. In **Review offers**, the list scrolls above
+the wallet, quantity, and **Review exact terms** controls. Closing the review
+returns you to the card.
 Open an artwork for its card page, or select **Add** to add it to
 your purchase selection. The control becomes **Selected** with a checkmark;
 select it again to remove that NFT. The selection stays available while switching between Lowest
@@ -353,7 +364,8 @@ must sign, and sale proceeds go to that wallet.
 
 ### Choose an offer or listing expiry
 
-Choose 1, 7 or 30 days, or **Custom…**. A custom expiry uses the
+Choose 1, 7 or 30 days, or **Custom…**. On mobile layouts, expiry choices open
+in a bottom sheet. A custom expiry uses the
 displayed local time zone and preserves the exact date and time you choose.
 It must be at least five minutes away and within the supported 30-day window.
 Invalid calendar dates and local times that are missing or repeated during a
@@ -375,7 +387,8 @@ multiplied by the number of copies. A budget constrains an allocation; it does
 not replace the individual NFT prices. Search the plan and select all or only
 the NFTs you want to offer on.
 
-Other **Price method** choices populate proposed prices automatically:
+On mobile layouts, **Price method** opens a bottom sheet. Other price methods
+populate proposed prices automatically:
 
 - **Match observed WETH offer** uses an applicable observed offer for that NFT.
 - **Above observed WETH offer** adds your chosen percentage to that reference.
@@ -501,7 +514,8 @@ From **TDH**, choose **Reach target TDH**. Enter the TDH you want to hold and a
 timeframe of 1, 30, 90 or 365 days. The shared **Collection** selector keeps
 The Memes, Gradients or Pebbles selected from the other tools.
 The default is a total future TDH target and 30 days; an unqualified visit uses
-The Memes.
+The Memes. On mobile layouts, **Timeframe**, **Target definition**, and
+**Deliver to → Change** open bottom sheets.
 **Back to TDH listings** returns to the immediate price comparison.
 
 The projection uses your profile's confirmed consolidated holdings and a verified

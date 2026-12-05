@@ -395,7 +395,7 @@ export const WaveLeaderboardGalleryItem = memo<WaveLeaderboardGalleryItemProps>(
               {(Boolean(drop.title) || opensWholeCard) && (
                 <h3
                   data-wave-typography="preserve"
-                  className="tw-[overflow-wrap:anywhere] tw-mb-0 tw-mt-2 tw-min-w-0 tw-whitespace-normal tw-break-words tw-text-sm tw-font-semibold tw-leading-tight tw-text-iron-200"
+                  className="tw-[overflow-wrap:anywhere] tw-mb-0 tw-mt-2 tw-min-h-[2.5em] tw-min-w-0 tw-whitespace-normal tw-break-words tw-text-sm tw-font-semibold tw-leading-tight tw-text-iron-200"
                 >
                   {opensWholeCard ? title : drop.title}
                 </h3>
@@ -449,12 +449,14 @@ export const WaveLeaderboardGalleryItem = memo<WaveLeaderboardGalleryItemProps>(
                 <ParticipationDropVoteDetailsTrigger
                   drop={drop}
                   density="gallery"
+                  emphasizeLabel
                 />
               </div>
               {canShowVotingAction && (
                 <div className="tw-ml-auto tw-flex tw-min-w-0 tw-flex-1 tw-justify-end max-md:tw-basis-full">
                   <VotingModalButton
                     drop={drop}
+                    variant="leaderboardVote"
                     onClick={handleVoteButtonClick}
                     className="max-md:[&>span]:tw-[overflow-wrap:anywhere] tw-box-border tw-min-w-0 tw-max-w-full max-md:tw-h-auto max-md:tw-min-h-11 max-md:tw-w-full max-md:[&>span]:tw-whitespace-normal"
                   >

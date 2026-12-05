@@ -205,6 +205,10 @@ new Meme Card draft on the same device, the discard confirmation, and clearing
 the draft after successful submission. Artwork entry requires a connected profile;
 an unreadable saved draft offers retry without replacing the saved work.
 
+The `waves.memes-submission` record explains the phone submission view order,
+the five-line description with Read more and Show less, and the bottom Vote
+bar that appears after the eligible inline Vote card scrolls above the header.
+
 The `waves.artist-submissions-popup` record explains the artist activity icon,
 Active Submissions promise badges, and the distinction between reading a badge,
 opening artwork, and casting a vote.
@@ -258,6 +262,9 @@ Additional Action checkbox, independent sorting and view selection, complete-res
 filtering including promises without plans, reset behavior, and empty/error recovery.
 It directs readers to artwork details for the optional plan and distinguishes the
 artist's promise from verification of approval or fulfillment.
+
+The `waves.leaderboard.winners` record covers the Main Stage phone card order,
+vote details wrapping, and the wider timeline layout.
 
 The Wave discovery record includes hidden-scrollbar controls with dark edge fades
 and mouse-accessible arrows for offscreen sort and threshold options. It also describes the independent
@@ -692,6 +699,13 @@ price/TDH coverage, and saved rules that prepare purchases for wallet approval.
 Its facts must distinguish profile collecting from wallet authority and quote
 freshness from signed-order expiry. It must never imply an unattended spending
 mandate or exhaustive marketplace coverage.
+Its phone guidance covers the **Collection** sheet and the collection link beside
+the selector label, alongside the default **Deliver to** wallet for collecting tools.
+It also describes the artwork action sheet on listing cards and the handoff to
+the selected action's review. In Review offers, the orders scroll independently
+of the wallet, quantity, and Review exact terms controls.
+The mobile picker guidance covers searchable Pebbles sets, TDH timeframe and
+target definition, pricing method, order expiry, and delivery wallet sheets.
 For an uncertain wallet broadcast, the record also explains **Checking the
 outcome**, **Transaction hash from your wallet**, and **Check this transaction**.
 Recovery checks the original action and does not send a replacement transaction.

@@ -172,7 +172,7 @@ export default function ApprovalDropVoteSummary({
           aria-hidden="true"
           className="tw-flex tw-min-w-0 tw-flex-col tw-items-start tw-gap-2"
         >
-          <div className="tw-flex tw-min-w-0 tw-flex-wrap tw-items-center tw-gap-x-2 tw-gap-y-0.5">
+          <div className="tw-flex tw-min-w-0 tw-flex-wrap tw-items-center tw-gap-x-2 tw-gap-y-1 tw-whitespace-nowrap">
             <span
               className={`tw-font-mono tw-text-sm tw-font-bold ${getCurrentValueClass(
                 {

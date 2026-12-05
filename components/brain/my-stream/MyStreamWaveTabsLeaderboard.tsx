@@ -6,6 +6,7 @@ import { useWaveTimers } from "@/hooks/useWaveTimers";
 import { useApproveWaveCustomTabLabels } from "@/hooks/waves/useWaveMetadata";
 import { useCompetitionNavigation } from "@/contexts/CompetitionNavigationContext";
 import TabButton from "@/components/common/TabButton";
+import type { UnderlineTabInactiveTone } from "@/components/common/underlineTabStyles";
 import {
   getTabButtonClassName,
   getTabTextClassName,
@@ -16,6 +17,8 @@ type RegisterTabRef = (view: BrainView, el: HTMLButtonElement | null) => void;
 interface MyStreamWaveTabsLeaderboardProps {
   readonly wave: ApiWave;
   readonly activeView: BrainView;
+  readonly pendingKey?: string | undefined;
+  readonly inactiveTone?: UnderlineTabInactiveTone | undefined;
   readonly onViewChange: (view: BrainView) => void;
   readonly registerTabRef?: RegisterTabRef | undefined;
   readonly renderAfterLeaderboard?: React.ReactNode;
@@ -78,6 +81,8 @@ export function WaveLeaderboardTabOptions({
 function MyStreamWaveTabsLeaderboard({
   wave,
   activeView,
+  pendingKey,
+  inactiveTone = "emphasized",
   onViewChange,
   registerTabRef,
   renderAfterLeaderboard,
@@ -94,7 +99,8 @@ function MyStreamWaveTabsLeaderboard({
               }}
               onClick={() => onViewChange(view)}
               aria-current={active ? "true" : undefined}
-              className={getTabButtonClassName(active)}
+              aria-busy={pendingKey === view || undefined}
+              className={getTabButtonClassName(active, inactiveTone)}
             >
               <span className={getTabTextClassName({ isActive: active })}>
                 {label}

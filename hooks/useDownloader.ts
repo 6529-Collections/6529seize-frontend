@@ -1,7 +1,7 @@
 "use client";
 
-import { Capacitor } from "@capacitor/core";
 import { shareFetchedBlobInNativeApp } from "@/helpers/capacitorBlobDownload.helpers";
+import useCapacitor from "@/hooks/useCapacitor";
 import reactUseDownloader from "react-use-downloader";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
@@ -121,7 +121,8 @@ export default function useDownloader(
   options: UseDownloaderOptions = {}
 ): UseDownloader {
   const webDownloader = reactUseDownloader(options);
-  const isNative = Capacitor.isNativePlatform();
+  // The same signal that labels these controls "Save or share" in the apps.
+  const { isCapacitor: isNative } = useCapacitor();
   const [elapsed, setElapsed] = useState(0);
   const [percentage, setPercentage] = useState(0);
   const [size, setSize] = useState(0);

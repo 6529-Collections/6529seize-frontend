@@ -32,6 +32,7 @@ jest.mock("@/components/collect/market-activity-store", () => ({
 }));
 
 jest.mock("next/navigation", () => ({
+  usePathname: () => "/collect",
   useSearchParams: () => mockQuery,
   useRouter: () => ({ replace: jest.fn() }),
 }));

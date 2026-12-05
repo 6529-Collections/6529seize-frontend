@@ -6,11 +6,6 @@ jest.mock("@/services/6529api", () => ({
   fetchUrl: jest.fn(),
 }));
 
-jest.mock("@/components/meme-calendar/meme-calendar.helpers", () => ({
-  ...jest.requireActual("@/components/meme-calendar/meme-calendar.helpers"),
-  getCanonicalNextMintNumber: () => 123,
-}));
-
 jest.mock("@/config/env", () => ({
   publicEnv: {
     API_ENDPOINT: "https://api.test.6529.io",
@@ -34,12 +29,10 @@ describe("The Memes card layout", () => {
     jest.clearAllMocks();
   });
 
-  it("answers not found before any streaming boundary when the card is unknown", async () => {
+  it("allows numeric routes beyond the modeled calendar", async () => {
     mockFetchUrl.mockResolvedValue({ data: [] });
 
-    await expect(renderLayout("999999999")).rejects.toMatchObject(
-      NOT_FOUND_ERROR
-    );
+    await expect(renderLayout("999999999")).resolves.toBe(children);
   });
 
   it.each(["0", "-1", "abc", "1.5", "1e3"])(

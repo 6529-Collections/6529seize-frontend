@@ -156,7 +156,14 @@ function CompetitionLeaderboardEntry({
         mode={viewMode === "grid" ? "compact" : "content_only"}
       />
     );
-  return <div data-competition-entry={entry.entry_id}>{card}</div>;
+  return (
+    <div
+      data-competition-entry={entry.entry_id}
+      className={viewMode === "list" ? undefined : "tw-h-full"}
+    >
+      {card}
+    </div>
+  );
 }
 
 export default function CompetitionLeaderboard({

@@ -2,6 +2,7 @@
 
 import React, { useCallback, useState } from "react";
 import HoverCard from "./HoverCard";
+import profileStyles from "@/components/user/utils/profile/UserProfileTooltip.module.css";
 import UserProfileTooltip from "@/components/user/utils/profile/UserProfileTooltip";
 import useDeviceInfo from "@/hooks/useDeviceInfo";
 import { ArtistPreviewModal } from "@/components/waves/drops/ArtistPreviewModal";
@@ -67,6 +68,7 @@ export default function UserProfileTooltipWrapper({
   return (
     <>
       <HoverCard
+        contentClassName={profileStyles["hoverCard"]}
         content={
           <UserProfileTooltip
             user={trimmedUser}

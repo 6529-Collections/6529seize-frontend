@@ -342,7 +342,7 @@ export const MemesLeaderboardDrop: React.FC<MemesLeaderboardDropProps> = ({
                     voteButton={
                       <VotingModalButton
                         drop={drop}
-                        className="!tw-text-meta"
+                        variant="leaderboardVote"
                         onClick={() => {
                           if (onVoteClick) {
                             onVoteClick(drop);

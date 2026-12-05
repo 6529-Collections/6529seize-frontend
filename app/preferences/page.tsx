@@ -1,3 +1,4 @@
+import { isEncryptedDevicesPhoneEntry } from "@/helpers/navigation.helpers";
 import { getAppMetadata } from "@/components/providers/metadata";
 import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
@@ -49,6 +50,12 @@ export default async function PreferencesPage({
   return (
     <PreferencesPageClient
       activeTab={activeTab}
+      fromEncryptedMessages={isEncryptedDevicesPhoneEntry(
+        typeof requestedTab === "string" ? requestedTab : undefined,
+        typeof resolvedSearchParams?.from === "string"
+          ? resolvedSearchParams.from
+          : undefined
+      )}
       returnToProfile={isProfilePreferencesEntry(
         resolvedSearchParams?.[PREFERENCES_ENTRY_SOURCE_PARAM]
       )}

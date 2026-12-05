@@ -1,5 +1,5 @@
 import styles from "@/components/nft-image/NFTImage.module.css";
-import type { Rememe } from "@/entities/INFT";
+import type { Rememe } from "@/services/api/rememes";
 import Image from "next/image";
 import { parseIpfsUrl, parseIpfsUrlToGateway } from "@/helpers/Helpers";
 import SeizeVideoPlayer from "@/components/drops/view/item/content/media/SeizeVideoPlayer";
@@ -96,8 +96,12 @@ export default function RememeImage(props: Readonly<Props>) {
   }
 
   function isMp4() {
+    const details = props.nft.metadata?.animation_details ?? null;
     return (
-      props.nft.metadata?.animation_details?.format?.toLowerCase() === "mp4"
+      typeof details === "object" &&
+      details !== null &&
+      typeof details.format === "string" &&
+      details.format.toLowerCase() === "mp4"
     );
   }
 

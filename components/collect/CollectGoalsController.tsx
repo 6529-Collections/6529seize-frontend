@@ -13,7 +13,7 @@ import {
   createCollectPlan,
 } from "@/services/api/collect-api";
 import { useMutation } from "@tanstack/react-query";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { isAddress, parseEther, zeroAddress } from "viem";
 import { collectAnalysisRequest, collectGoalOptions } from "./collect.adapters";
 import type { CollectGoalDraft } from "./collect.types";
@@ -21,7 +21,10 @@ import CollectGoalForm from "./CollectGoalForm";
 import type { CollectCompletionSelection } from "./CollectCompletionControls";
 import CollectDeliveryControl from "./CollectDeliveryControl";
 import { isPositiveEthAmount } from "./collect-form.validation";
-import { collectProfileWallets } from "./collect-recipient.helpers";
+import {
+  collectProfileWallets,
+  defaultCollectRecipient,
+} from "./collect-recipient.helpers";
 import type { ConfirmedMarketPurchase } from "./market-activity-store";
 import type { CollectGoalBuild } from "./collect-goal-refresh";
 import { useCollectGoalRefresh } from "./useCollectGoalRefresh";
@@ -37,6 +40,7 @@ export default function CollectGoalsController({
   catalogFailed = false,
   onRetryCatalog,
   profile,
+  payingWallet,
   onChange,
   onPlan,
   onConnect,
@@ -49,6 +53,7 @@ export default function CollectGoalsController({
   readonly catalogFailed?: boolean;
   readonly onRetryCatalog?: () => void;
   readonly profile: ApiIdentity | null;
+  readonly payingWallet?: string | undefined;
   readonly onChange: (draft: CollectGoalDraft) => void;
   readonly onPlan: (plan: ApiCollectPlan | null) => void;
   readonly onConnect: () => void;
@@ -57,7 +62,28 @@ export default function CollectGoalsController({
   readonly purchases?: readonly ConfirmedMarketPurchase[];
 }) {
   const locale = useBrowserLocale();
-  const [recipient, setRecipient] = useState(profile?.primary_wallet ?? "");
+  const defaultRecipient = defaultCollectRecipient(profile, payingWallet);
+  const [delivery, setDelivery] = useState<{
+    chosen?: string;
+    recipient: string;
+    revision: number;
+  }>({
+    recipient: defaultRecipient,
+    revision: 0,
+  });
+  const recipient = delivery.chosen ?? defaultRecipient;
+  // Give each address transition a fresh scope so switching back cannot revive
+  // an old plan or scan. The guard compares address strings, not profile objects.
+  if (delivery.recipient !== recipient) {
+    setDelivery({ ...delivery, recipient, revision: delivery.revision + 1 });
+  }
+  const publishedRecipient = useRef(recipient);
+  useLayoutEffect(() => {
+    if (publishedRecipient.current !== recipient) {
+      publishedRecipient.current = recipient;
+      onPlan(null);
+    }
+  }, [recipient, onPlan]);
   const scope = JSON.stringify([
     revision,
     draft,
@@ -66,7 +92,7 @@ export default function CollectGoalsController({
     collectProfileWallets(profile)
       .map((wallet) => wallet.wallet.toLowerCase())
       .sort((left, right) => left.localeCompare(right)),
-    recipient,
+    delivery.revision,
   ]);
   const [storedPlan, setStoredPlan] = useState<{
     scope: string;
@@ -76,7 +102,7 @@ export default function CollectGoalsController({
   const [submittedScope, setSubmittedScope] = useState<string | null>(null);
   const [build, setBuild] = useState<CollectGoalBuild | null>(null);
   const requestEpoch = useRef(0);
-  useEffect(
+  useLayoutEffect(
     () => () => {
       requestEpoch.current += 1;
     },
@@ -215,17 +241,16 @@ export default function CollectGoalsController({
       {profile?.id && (
         <div>
           <CollectDeliveryControl
+            mobileSheet
             profile={profile}
+            {...(payingWallet ? { payingWallet } : {})}
             value={recipient}
             disabled={creating}
             invalid={recipientError}
             errorId="collect-goal-recipient-error"
             onChange={(address) => {
-              setRecipient(address);
+              setDelivery({ ...delivery, chosen: address });
               setRecipientError(false);
-              requestEpoch.current += 1;
-              setStoredPlan(null);
-              onPlan(null);
             }}
           />
           {recipientError && (

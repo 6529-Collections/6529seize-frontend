@@ -5,6 +5,7 @@ export type ButtonVariant =
   | "ghost"
   | "primary"
   | "action"
+  | "leaderboardVote"
   | "secondary"
   | "tertiary"
   | "tertiaryStrong"
@@ -34,6 +35,8 @@ const VARIANT_CLASSES: Record<ButtonVariant, string> = {
   dropdown: `${DROPDOWN_TRIGGER_SURFACE_CLASSES} tw-border-white/10`,
   action:
     "tw-border-primary-500 tw-bg-primary-500 tw-text-white tw-ring-1 tw-ring-inset tw-ring-white/10 desktop-hover:hover:tw-border-primary-600 desktop-hover:hover:tw-bg-primary-600 active:tw-border-primary-700 active:tw-bg-primary-700",
+  leaderboardVote:
+    "tw-border-primary-500 tw-bg-primary-600 tw-text-white tw-ring-1 tw-ring-inset tw-ring-white/10 enabled:desktop-hover:hover:tw-border-primary-600 enabled:desktop-hover:hover:tw-bg-blue-700 enabled:active:tw-bg-blue-800",
   secondary:
     "tw-border-white/10 tw-bg-white/[0.07] tw-text-iron-100 desktop-hover:hover:tw-border-white/20 desktop-hover:hover:tw-bg-white/10 desktop-hover:hover:tw-text-iron-50 active:tw-bg-white/5",
   tertiary: `tw-border-iron-800 desktop-hover:hover:tw-border-iron-700 ${TERTIARY_SURFACE_CLASSES}`,

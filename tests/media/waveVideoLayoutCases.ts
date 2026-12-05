@@ -334,9 +334,7 @@ export function defineWaveVideoLayoutTests() {
       const fixturePath = await installVideoArtworkSandbox(page, baseURL);
       await page.goto(fixturePath, { waitUntil: "domcontentloaded" });
       await waitForRouteReady(page);
-      await expect(page).toHaveURL(
-        (url) => `${url.pathname}${url.search}` === fixturePath
-      );
+      await expect(page).toHaveURL(new URL(fixturePath, baseURL).href);
       await expect(
         page.getByRole("button", { name: "Close panel", exact: true })
       ).toBeVisible({ timeout: LOCAL_SANDBOX_NAVIGATION_TIMEOUT_MS });
@@ -418,9 +416,15 @@ export function defineWaveVideoLayoutTests() {
       expect(geometry.heroHeight + geometry.headerReserve).toBeLessThanOrEqual(
         geometry.viewportHeight + 2
       );
-      expect(
-        geometry.heroHeight + geometry.headerReserve
-      ).toBeGreaterThanOrEqual(geometry.viewportHeight - 2);
+      if (viewport.width < 640) {
+        expect(
+          Math.abs(geometry.heroHeight - geometry.height - geometry.padding)
+        ).toBeLessThanOrEqual(2);
+      } else {
+        expect(
+          geometry.heroHeight + geometry.headerReserve
+        ).toBeGreaterThanOrEqual(geometry.viewportHeight - 2);
+      }
       expect(
         Math.abs(geometry.width / geometry.height - geometry.ratio)
       ).toBeLessThan(0.01);

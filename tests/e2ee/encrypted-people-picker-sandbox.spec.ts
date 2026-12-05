@@ -92,5 +92,14 @@ test.describe("Encrypted chat people picker @medium @local-only @e2ee", () => {
       await expect(search).toHaveValue("");
       await expect(create).toBeEnabled();
     }
+
+    await page.emulateMedia({ colorScheme: "light" });
+    await page.getByText("More options", { exact: true }).click();
+    const createGroup = page.getByRole("checkbox", {
+      name: "Create a group I can add people to later",
+    });
+    await expect(createGroup).toHaveCSS("color-scheme", "dark");
+    await createGroup.press("Space");
+    await expect(createGroup).toBeChecked();
   });
 });

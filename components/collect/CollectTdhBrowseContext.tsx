@@ -1,4 +1,8 @@
 import {
+  collectDisclosureOpenClassName,
+  CollectDisclosureSummary,
+} from "./CollectReviewPrimitives";
+import {
   ApiCollectTdhListingsStatusEnum,
   type ApiCollectTdhListings,
 } from "@/generated/models/ApiCollectTdhListings";
@@ -29,10 +33,10 @@ export default function CollectTdhBrowseContext({
           </button>
         )}
       </div>
-      <details>
-        <summary className="tw-min-h-11 tw-w-fit tw-cursor-pointer tw-py-3 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400">
+      <details className={collectDisclosureOpenClassName}>
+        <CollectDisclosureSummary className="tw-w-fit tw-cursor-pointer tw-py-3 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400">
           {t(locale, "collect.tdhBrowse.explain")}
-        </summary>
+        </CollectDisclosureSummary>
         <div className="tw-max-w-2xl tw-space-y-2 tw-pb-3">
           <p className="tw-m-0">{t(locale, "collect.tdhBrowse.method")}</p>
           <p className="tw-m-0">{t(locale, "collect.tdhBrowse.profile")}</p>

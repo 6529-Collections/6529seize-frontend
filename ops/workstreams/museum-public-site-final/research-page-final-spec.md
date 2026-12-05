@@ -572,17 +572,12 @@ first reading.
   continuous 100,000-pixel manuscript dump, no clipped table, no horizontal
   overflow, and no control below the 44-pixel target floor.
 
-## 8. Copy standard
-
-Public copy follows the Museum's scholarship and writing standard.
+## 8. Copy content
 
 - State what the reader will find.
 - Name artists, works, projects, and historical subjects precisely.
-- Use ordinary museum language for lifecycle status.
 - Keep interpretation attached to visible form or cited history.
 - Remove data-pipeline vocabulary from the visitor hierarchy.
-- Avoid slogans, fake profundity, process narration, and abstract claims about
-  systems when a concrete description is available.
 
 The following expressions are prohibited in landing copy:
 

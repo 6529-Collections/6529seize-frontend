@@ -402,7 +402,13 @@ const REP_CATEGORY_VALIDATION_MESSAGES = objectMessages(
     tooShort: "Use at least {min} characters.",
     tooLong: "It's {length} characters long — the maximum is {max}.",
     disallowedChars:
-      "These characters can't be used: {chars}. Stick to letters, numbers, spaces and , . ? ! ' ( )",
+      "These characters can't be used: {chars}. Stick to letters A to Z, numbers, spaces and & ' . - _ , ! ? ( )",
+    newNameChars:
+      "These characters can't be used in a new category name: {chars}. Stick to letters A to Z, numbers, spaces and , . ? ! ' ( )",
+    plainLetters:
+      "These letters or numbers can't be used: {chars}. Use plain letters A to Z and numbers 0 to 9, for example n for ñ.",
+    startWith: "Start with a letter or a number.",
+    endsWithSpace: "Remove the space at the end.",
     aiFilterDetails:
       "Rep isn't meant for insults or doxxing, so proposed categories run through an AI filter. If you think it got yours wrong, hop into Brain on 6529.io and let us know — or try rephrasing what you want to say.",
     closeErrorLabel: "Dismiss error",
@@ -857,6 +863,24 @@ const WAVE_DROP_ACTIONS_MESSAGES = objectMessages("waves.drop.actions", {
   copyFailed: "Copy failed",
   showMore: "Show more",
   showLess: "Show less",
+  deleteDrop: "Delete Drop",
+  deletePost: "Delete Post",
+  withdrawEntry: "Withdraw Entry",
+  "delete.dropConfirm": "Are you sure you want to delete this drop?",
+  "delete.postConfirm": "Are you sure you want to delete this post?",
+  "delete.withdrawConfirm":
+    "Withdraw this entry from the decision? You can't undo this.",
+  "delete.delete": "Delete",
+  "delete.withdraw": "Withdraw",
+  "delete.areYouSure": "Are you sure?",
+  "delete.deleting": "Deleting...",
+  "delete.withdrawing": "Withdrawing...",
+  "delete.dropDeleted": "Drop deleted.",
+  "delete.postDeleted": "Post deleted.",
+  "delete.entryWithdrawn": "Entry withdrawn.",
+  "delete.dropFailed": "Couldn't delete this drop.",
+  "delete.postFailed": "Couldn't delete this post.",
+  "delete.withdrawFailed": "Couldn't withdraw this entry.",
 } as const);
 
 const WAVE_PROPOSAL_CARD_MESSAGES = objectMessages("waves.proposalCard", {
@@ -984,6 +1008,9 @@ const WAVE_VOTE_INSIGHTS_MESSAGES = objectMessages("waves.voteInsights", {
   downloadAll: "Download All",
   downloading: "Downloading",
   downloadAllVoters: "Download all voters as CSV",
+  saveOrShareAllVoters: "Save or share all voters as CSV",
+  downloadError: "Couldn't download voters.",
+  downloadErrorDescription: "Please try again.",
   largestVote: "Largest vote",
   largestVotes: "Largest votes",
   currentVotes: "Current votes",
@@ -3019,6 +3046,7 @@ const IDENTITY_FILTER_MESSAGES = objectMessages("identityFilter", {
   open: "Filter by identity",
   placeholder: "Handle, ENS, or wallet address",
   remove: "Remove {identity} from filters",
+  removeTooltip: "Clear",
   "selected.one": "{count} identity selected",
   "selected.other": "{count} identities selected",
   title: "Filter by identity",
@@ -3743,6 +3771,11 @@ export const EN_US_ROOT_MESSAGES = {
   "nextgen.navigation.featuredAriaLabel": "NextGen featured",
   "nextgen.navigation.sectionsAriaLabel": "NextGen sections",
   "nextgen.token.navigation.viewOwnerCollected": "View {profile}'s collected",
+  "nextgen.token.saveOrShareResolution": "Save or share {resolution} image",
+  "nextgen.token.downloadResolution": "Download {resolution} image",
+  "nextgen.token.downloadImage": "Download token image",
+  "nextgen.token.downloadImageOptions": "Download token image options",
+  "nextgen.token.saveOrShareOptions": "Save or share options",
   "nextgen.home.byArtist": "by {artist}",
   "nextgen.home.exploreCollection": "Explore Collection",
   "nextgen.home.summary":
@@ -4168,8 +4201,13 @@ export const EN_US_ROOT_MESSAGES = {
   "browserConnector.wallet.details": "Everything you sign",
   "browserConnector.wallet.connectIntro":
     "Connect the browser wallet for {address} to continue.",
-  "browserConnector.wallet.switchAccount":
-    "Your wallet is connected as {connected}. Switch it to {address} to sign.",
+  "browserConnector.wallet.switchAccount.connected":
+    "This browser wallet is connected as:",
+  "browserConnector.wallet.switchAccount.requested":
+    "6529 Desktop asked this account to sign:",
+  "browserConnector.wallet.switchAccount.action":
+    "Switch your wallet to that account to continue, or disconnect it and connect that account.",
+  "browserConnector.wallet.disconnect": "Disconnect wallet",
   "browserConnector.wallet.switchNetwork":
     "Switch your wallet to the network this request is for.",
   "browserConnector.wallet.switchNetworkAction": "Switch network",
@@ -4177,7 +4215,9 @@ export const EN_US_ROOT_MESSAGES = {
   "browserConnector.wallet.decline": "Decline",
   "browserConnector.wallet.signing": "Waiting for your wallet…",
   "browserConnector.wallet.failed":
-    "Your wallet did not sign. Try again, or decline.",
+    "Your wallet did not sign this, and nothing was sent. Try again, or decline.",
+  "browserConnector.wallet.walletRejected":
+    "You closed the request in your wallet. Nothing was signed or sent. Sign again, or decline.",
   "browserConnector.wallet.returned":
     "Done. Return to 6529 Desktop. You can close this tab.",
   "browserConnector.wallet.declined":
@@ -4339,6 +4379,8 @@ export const EN_US_ROOT_MESSAGES = {
   "browserConnector.tx.send": "Send in wallet",
   "browserConnector.tx.failed":
     "Your wallet did not send the transaction. Try again, or decline.",
+  "browserConnector.tx.walletRejected":
+    "You closed the request in your wallet. Nothing was sent. Send again, or decline.",
   "browserConnector.tx.sent":
     "Sent. Return to 6529 Desktop. Transaction {hash}",
   "browserConnector.tx.explorer": "View the transaction on Etherscan",
@@ -5620,6 +5662,29 @@ export const EN_US_ROOT_MESSAGES = {
   "drop.media.openPreview": "Open image preview",
   "drop.media.openMedia": "Open drop media",
   "drop.media.saveDialogTitle": "Save image",
+  "media.saveOrShare": "Save or share",
+  "media.saveOrShareNamed": "Save or share {name}",
+  "leaderboard.saveOrSharePage": "Save or share page",
+  "leaderboard.saveOrShareAllPages": "Save or share all pages",
+  "media.download": "Download",
+  "media.downloading": "Downloading",
+  "media.saveOrShareMedia": "Save or share media",
+  "media.close": "Close media",
+  "media.cancelDownload": "Cancel download",
+  "media.downloadComplete": "Download complete",
+  "media.downloadDone": "Complete",
+  "media.dismissDownloadComplete": "Dismiss download complete",
+  "media.downloadFile": "Download file",
+  "media.downloadingFile": "Downloading file",
+  "media.downloadingProgress": "Downloading {percentage}%",
+  "media.openInNewTab": "Open in new tab",
+  "nextgen.token.resolutionLoading": "{resolution} Loading…",
+  "nextgen.token.resolutionComingSoon": "{resolution} Coming Soon",
+  "nextgen.token.comingSoon": "Coming Soon",
+  "nextgen.token.openResolutionInNewTab":
+    "Open {resolution} image in a new tab",
+  "leaderboard.downloadPage": "Download Page",
+  "leaderboard.downloadAllPages": "Download All Pages",
   "drop.additionalInfo.saveVideo": "Save video",
   "drop.additionalInfo.previewImage": "Preview Image",
   "drop.additionalInfo.promoVideo": "Promo Video",

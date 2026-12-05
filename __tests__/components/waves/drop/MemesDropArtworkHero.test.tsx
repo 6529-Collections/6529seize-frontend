@@ -1,6 +1,7 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import type { ComponentProps } from "react";
 import DropListItemContentMedia from "@/components/drops/view/item/content/media/DropListItemContentMedia";
+import { rememberMediaAspectRatio } from "@/components/drops/view/item/content/media/mediaAspectRatioCache";
 import { MemesDropArtworkHero } from "@/components/waves/drop/MemesDropArtworkHero";
 
 jest.mock("@/hooks/isMobileDevice", () => ({
@@ -111,4 +112,27 @@ it("fits a submission image below the header with the shared screen budget", () 
     "[--video-frame-padding:2rem]",
     "lg:[--video-frame-padding:4rem]"
   );
+});
+
+it("uses the ratio from a loaded preview, then corrects it as the actual media measures", () => {
+  const url = "https://example.test/known-artwork.png";
+  rememberMediaAspectRatio(url, 450, 450);
+  render(
+    <MemesDropArtworkHero artworkMedia={{ mime_type: "image/png", url }} />
+  );
+  const hero = screen
+    .getByTestId("media")
+    .closest<HTMLElement>("[data-image-artwork]")!;
+  expect(hero.style.getPropertyValue("--submission-media-ratio")).toBe("1");
+
+  const image = document.createElement("img");
+  Object.defineProperties(image, {
+    naturalWidth: { value: 100 },
+    naturalHeight: { value: 450 },
+  });
+  screen.getByTestId("media").append(image);
+  fireEvent.load(image);
+  expect(
+    Number(hero.style.getPropertyValue("--submission-media-ratio"))
+  ).toBeCloseTo(1 / 4.5);
 });

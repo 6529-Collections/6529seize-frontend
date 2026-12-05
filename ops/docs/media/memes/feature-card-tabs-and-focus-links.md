@@ -13,12 +13,10 @@
   below the description. Existing `focus=the-art` links open Overview.
 - `Listings & offers`, immediately after Overview, shows the market summary and
   price levels directly. Switching tabs retains the market selection and review.
-- Before a card is published, the canonical next Meme and scheduled cards in
-  the upcoming subscription season open the existing upcoming-card view with
-  subscription awareness and calendar details. Today remains reachable through
-  its full UTC mint day. Later scheduled placeholders and their distribution
-  pages stay out of search indexing until publication. Unknown IDs outside
-  this scheduled window keep the normal not-found response.
+- Any positive whole-number card ID opens a card page and a distribution page.
+  Unpublished cards show the upcoming panel with a projected mint date when the
+  calendar can calculate one. Both unpublished pages stay out of search indexing.
+  Invalid IDs return HTTP 404.
 
 ## Location in the Site
 
@@ -103,10 +101,9 @@
 - Load error state: if both the server seed and client fallback request fail,
   the route replaces the loading skeleton with an inline `Try again` action.
 - Resolved card state: tab row and tab content render.
-- Scheduled unpublished id state: route shows the existing upcoming panel and
-  subscription awareness widget for that card. The canonical next Meme can
-  show a Main Stage winner only when its Meme number matches.
-- Non-integer id state: route shows the `MEME` not-found screen.
+- Unpublished card state: the upcoming panel shows calendar details and
+  subscription information when available. The next Meme can show a Main Stage
+  winner when its Meme number matches.
 
 ## Common Scenarios
 

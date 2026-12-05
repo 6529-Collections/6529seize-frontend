@@ -17,18 +17,21 @@ import { ReviewDistributionPlanTableSubscriptionFooterModal } from "./ReviewDist
 export function ConfirmTokenIdModal(
   props: Readonly<{
     plan: AllowlistDescription;
-    initialTokenId?: string;
+    initialTokenId?: string | undefined;
+    show?: boolean;
     onConfirm(tokenId: string): void;
-    onClose?: () => void;
+    onClose?: (() => void) | undefined;
+    onAfterLeave?: () => void;
   }>
 ) {
   const locale = useBrowserLocale();
   const contract = MEMES_CONTRACT;
   const numbers = extractAllNumbers(props.plan.name);
   const initialTokenId = props.initialTokenId ?? numbers[0]?.toString() ?? "";
-  const [tokenId, setTokenId] = useState<string>(
-    isValidPositiveInteger(initialTokenId) ? initialTokenId : ""
-  );
+  const [draftTokenId, setDraftTokenId] = useState<string | null>(null);
+  const tokenId =
+    draftTokenId ??
+    (isValidPositiveInteger(initialTokenId) ? initialTokenId : "");
   const tokenIdHintId = useId();
 
   const isValid = isValidPositiveInteger(tokenId);
@@ -41,6 +44,11 @@ export function ConfirmTokenIdModal(
 
   return (
     <ReviewDistributionPlanTableSubscriptionFooterModal
+      show={props.show ?? true}
+      onAfterLeave={() => {
+        setDraftTokenId(null);
+        props.onAfterLeave?.();
+      }}
       title={t(locale, "emma.review.confirmToken")}
       description={t(locale, "emma.review.modalContract", {
         contract: formatAddress(contract),
@@ -64,7 +72,7 @@ export function ConfirmTokenIdModal(
           aria-describedby={tokenIdHintId}
           value={tokenId}
           onChange={(e) => {
-            setTokenId(e.target.value);
+            setDraftTokenId(e.target.value);
           }}
           onKeyDown={(e) => {
             if (e.key === "Enter" && isValid) {

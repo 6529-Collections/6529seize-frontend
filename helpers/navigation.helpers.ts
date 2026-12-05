@@ -95,6 +95,18 @@ export const getNewEncryptedChatRoute = (): string =>
 export const getEncryptedDevicesRoute = (): string =>
   "/preferences?tab=security";
 
+const ENCRYPTED_DEVICES_ENTRY = "encrypted-messages";
+
+export const getEncryptedDevicesPhoneHref = (): string =>
+  `${getEncryptedDevicesRoute()}&from=${ENCRYPTED_DEVICES_ENTRY}`;
+
+export function isEncryptedDevicesPhoneEntry(
+  tab: string | null | undefined,
+  from: string | null | undefined
+) {
+  return tab === "security" && from === ENCRYPTED_DEVICES_ENTRY;
+}
+
 export const getEncryptedConversationRoute = (group: string): string =>
   `${ENCRYPTED_MESSAGES_ROUTE}/${encodeURIComponent(group)}`;
 

@@ -1,4 +1,4 @@
-# User-Facing Writing Guide
+# User-Facing Docs Content Guide
 
 Use this checklist for every page touched by commit-guided doc updates.
 
@@ -38,7 +38,7 @@ Required sections:
 5. `Not Yet Documented`
 6. `Related Pages`
 
-## Writing Rules
+## Content Rules
 
 - Write for product users first, not maintainers.
 - Prefer scenario-based examples over code details.
@@ -46,7 +46,6 @@ Required sections:
   - Good: `If wallet connection fails, the action button stays disabled.`
   - Bad: `Handles wallet failures gracefully.`
 - State limitations and non-goals clearly.
-- Keep tense and terminology consistent across related pages.
 - Describe current behavior only; do not narrate development history.
 - Never include commit identifiers, commit subjects, PR references, or `what changed` sections.
 - Keep implementation detail out unless needed to explain visible behavior.

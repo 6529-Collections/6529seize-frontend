@@ -4,8 +4,10 @@ import {
   ArchiveBoxXMarkIcon,
   EyeSlashIcon,
   FingerPrintIcon,
+  LockClosedIcon,
   ShieldCheckIcon,
 } from "@heroicons/react/24/outline";
+import clsx from "clsx";
 import {
   type ReactNode,
   useCallback,
@@ -136,20 +138,26 @@ const getSignLabelKey = (
 
 function EncryptionIntro({
   upgradeCount,
+  phoneSetup,
 }: {
   readonly upgradeCount: number | null;
+  readonly phoneSetup: boolean;
 }) {
   const locale = useBrowserLocale();
+  const introClassName = clsx(
+    "tw-mb-0 tw-mt-2 tw-leading-5",
+    phoneSetup ? "tw-text-[15px]" : "tw-text-sm"
+  );
   if (upgradeCount === null) {
     return (
-      <p className="tw-mb-0 tw-mt-2 tw-text-sm tw-leading-5 tw-text-iron-300">
+      <p className={clsx(introClassName, "tw-text-iron-300")}>
         {t(locale, "e2ee.enroll.intro")}
       </p>
     );
   }
   return (
     <>
-      <p className="tw-mb-0 tw-mt-2 tw-text-sm tw-leading-5 tw-text-iron-200">
+      <p className={clsx(introClassName, "tw-text-iron-200")}>
         {t(locale, "e2ee.upgrade.intro")}
       </p>
       {upgradeCount > 0 ? (
@@ -169,10 +177,12 @@ function SetupPermissionCopy({
   scope,
   isNative,
   upgradeCount,
+  phoneSetup,
 }: {
   readonly scope: DeviceSetupScope;
   readonly isNative: boolean;
   readonly upgradeCount: number | null;
+  readonly phoneSetup: boolean;
 }) {
   const locale = useBrowserLocale();
   const includesSigning = scope !== "dms";
@@ -183,7 +193,12 @@ function SetupPermissionCopy({
   return (
     <>
       {scope === "both" && (
-        <p className="tw-mb-3 tw-mt-0 tw-text-sm tw-text-iron-300">
+        <p
+          className={clsx(
+            "tw-mb-3 tw-mt-0 tw-text-iron-300",
+            phoneSetup ? "tw-text-[15px]" : "tw-text-sm"
+          )}
+        >
           {t(locale, "e2ee.enroll.oneSignatureBoth")}
         </p>
       )}
@@ -212,8 +227,16 @@ function SetupPermissionCopy({
               {t(locale, "e2ee.enroll.encryptionSection")}
             </h3>
           )}
-          <EncryptionIntro upgradeCount={upgradeCount} />
-          <ul className="tw-m-0 tw-mt-3 tw-flex tw-list-none tw-flex-col tw-gap-3 tw-p-0">
+          <EncryptionIntro
+            upgradeCount={upgradeCount}
+            phoneSetup={phoneSetup}
+          />
+          <ul
+            className={clsx(
+              "tw-m-0 tw-mt-3 tw-flex tw-list-none tw-flex-col tw-p-0",
+              phoneSetup ? "tw-gap-4" : "tw-gap-3"
+            )}
+          >
             {POINTS.map(({ key, Icon }) => (
               <li key={key} className="tw-flex tw-items-start tw-gap-3">
                 <Icon
@@ -228,7 +251,12 @@ function SetupPermissionCopy({
           </ul>
         </>
       )}
-      <p className="tw-mb-0 tw-mt-3 tw-flex tw-items-start tw-gap-3 tw-text-sm tw-leading-5 tw-text-iron-200">
+      <p
+        className={clsx(
+          "tw-mb-0 tw-flex tw-items-start tw-gap-3 tw-text-sm tw-leading-5 tw-text-iron-200",
+          phoneSetup ? "tw-mt-4" : "tw-mt-3"
+        )}
+      >
         <ShieldCheckIcon
           aria-hidden="true"
           className="tw-mt-0.5 tw-size-5 tw-shrink-0 tw-text-iron-400"
@@ -247,6 +275,7 @@ interface E2eeEnrollmentCardProps {
   readonly enrolling: boolean;
   readonly encryptionLoading?: boolean;
   readonly engineError: string | null;
+  readonly phoneSetup?: boolean | undefined;
   /** Extra context under the points (who signs, where to turn it off). */
   readonly details?: ReactNode | undefined;
 }
@@ -264,6 +293,7 @@ export function E2eeEnrollmentCard({
   encryptionLoading = false,
   engineError,
   details,
+  phoneSetup = false,
 }: E2eeEnrollmentCardProps) {
   const locale = useBrowserLocale();
   const { isCapacitor } = useCapacitor();
@@ -434,42 +464,62 @@ export function E2eeEnrollmentCard({
   const canSign = includesEncryption
     ? engine?.getStatus() === "needs-enrollment"
     : requestSignedMessagesGrant !== undefined;
+  const cardSectionClassName = onClose
+    ? "tw-flex tw-min-h-0 tw-flex-1 tw-flex-col"
+    : "tw-mx-auto tw-flex tw-w-full tw-max-w-xl tw-flex-col tw-gap-4 tw-px-4 tw-py-8";
+  const dialogScrollClassName = onClose
+    ? "tw-min-h-0 tw-overflow-y-auto tw-overscroll-contain tw-scrollbar-thin tw-scrollbar-track-iron-800 tw-scrollbar-thumb-iron-500"
+    : undefined;
 
   return (
     <section
       aria-labelledby={onClose ? undefined : headingId}
       className={
-        onClose
-          ? "tw-flex tw-min-h-0 tw-flex-1 tw-flex-col"
-          : "tw-mx-auto tw-flex tw-w-full tw-max-w-xl tw-flex-col tw-gap-4 tw-px-4 tw-py-8"
+        phoneSetup
+          ? "tw-flex tw-h-full tw-min-h-0 tw-flex-col"
+          : cardSectionClassName
       }
     >
       <div
         className={
-          onClose
+          onClose || phoneSetup
             ? "tw-flex tw-min-h-0 tw-flex-1 tw-flex-col"
             : "tw-rounded-xl tw-border tw-border-solid tw-border-iron-800 tw-bg-iron-950 tw-p-5"
         }
       >
-        {!onClose && (
-          <h2
-            id={headingId}
-            className="tw-m-0 tw-text-lg tw-font-semibold tw-text-iron-50"
-          >
-            {t(locale, getDeviceSetupTitleKey(selectedScope, upgrading))}
-          </h2>
-        )}
         <div
           className={
-            onClose
-              ? "tw-min-h-0 tw-overflow-y-auto tw-overscroll-contain tw-scrollbar-thin tw-scrollbar-track-iron-800 tw-scrollbar-thumb-iron-500"
-              : undefined
+            phoneSetup
+              ? "tw-min-h-0 tw-flex-1 tw-overflow-y-auto tw-overscroll-contain tw-px-4 tw-pb-4 tw-pt-5"
+              : dialogScrollClassName
           }
         >
+          {phoneSetup && (
+            <span
+              aria-hidden="true"
+              className="tw-mb-3 tw-flex tw-size-12 tw-items-center tw-justify-center tw-rounded-full tw-bg-emerald-500/10 tw-text-emerald-300 tw-ring-1 tw-ring-inset tw-ring-emerald-400/20"
+            >
+              <LockClosedIcon className="tw-size-6" />
+            </span>
+          )}
+          {!onClose && (
+            <h2
+              id={headingId}
+              className={clsx(
+                "tw-m-0 tw-font-semibold tw-text-iron-50",
+                phoneSetup
+                  ? "tw-mb-3 tw-text-[22px] tw-leading-7"
+                  : "tw-text-lg"
+              )}
+            >
+              {t(locale, getDeviceSetupTitleKey(selectedScope, upgrading))}
+            </h2>
+          )}
           <SetupPermissionCopy
             scope={selectedScope}
             isNative={isCapacitor}
             upgradeCount={upgrading ? upgradeCount : null}
+            phoneSetup={phoneSetup}
           />
           {details}
           {isSafari && includesEncryption ? (
@@ -478,7 +528,14 @@ export function E2eeEnrollmentCard({
             </p>
           ) : null}
         </div>
-        <div className="tw-mt-4 tw-flex tw-shrink-0 tw-flex-col tw-gap-2">
+        <div
+          className={clsx(
+            "tw-flex tw-shrink-0 tw-flex-col tw-gap-2",
+            phoneSetup
+              ? "tw-bg-black tw-px-4 tw-pb-[max(0.75rem,env(safe-area-inset-bottom))] tw-pt-2"
+              : "tw-mt-4"
+          )}
+        >
           <div
             className={
               onClose

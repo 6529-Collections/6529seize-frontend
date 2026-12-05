@@ -11,6 +11,7 @@ import SpinnerLoader from "@/components/common/SpinnerLoader";
 import { useNotificationsContext } from "@/components/notifications/NotificationsContext";
 import { LegacyDmComposerGate } from "@/components/e2ee/legacy/LegacyDmBanner";
 import { CreateDropWaveWrapper } from "@/components/waves/CreateDropWaveWrapper";
+import type { PrivilegedDropCreatorProps } from "@/components/waves/PrivilegedDropCreator";
 import { WaveDropsAllWithoutProvider } from "@/components/waves/drops/wave-drops-all";
 import {
   useExpandedReplyThreadsStore,
@@ -99,28 +100,6 @@ interface WaveChatLeaveHandlerProps {
 interface WaveGalleryProps {
   readonly wave: ApiWave;
   readonly onDropClick: (drop: ExtendedDrop) => void;
-}
-
-interface PrivilegedDropCreatorProps {
-  readonly activeDrop: ActiveDropState | null;
-  readonly onCancelReplyQuote: () => void;
-  readonly onReplyTargetUnavailable?: (() => void) | undefined;
-  readonly onDropAddedToQueue: () => void;
-  readonly wave: ApiWave;
-  readonly dropId: string | null;
-  readonly fixedDropMode: DropMode;
-  readonly externalAttachmentDrop?:
-    | {
-        readonly token: number;
-        readonly files: File[];
-      }
-    | null
-    | undefined;
-  readonly onExternalAttachmentDropConsumed?: (() => void) | undefined;
-  readonly onSubmitCurationUrl?: ((url: string) => void) | undefined;
-  readonly canSubmitCurationUrl?: boolean | undefined;
-  readonly curationUrlSubmitRestrictionMessage?: string | null | undefined;
-  readonly termsSignatureFlowEnabled?: boolean | undefined;
 }
 
 interface WaveChatSubmitDropModalProps {
@@ -237,6 +216,7 @@ const MyStreamWaveChat: React.FC<MyStreamWaveChatProps> = ({
     useAuth();
   const { editingDropId } = useEditingDrop();
   const { isApp } = useDeviceInfo();
+  const isIosApp = isApp && Capacitor.getPlatform() === "ios";
   const locale = useBrowserLocale();
   const [externalAttachmentDrop, setExternalAttachmentDrop] = useState<{
     readonly token: number;
@@ -253,6 +233,10 @@ const MyStreamWaveChat: React.FC<MyStreamWaveChatProps> = ({
 
   const activeDrop =
     activeDropState.waveId === wave.id ? activeDropState.activeDrop : null;
+
+  // Let the keyboard move the chat while the preview slides within its own space.
+  const stableReplyPreviewLayout =
+    isIosApp && !isDirectMessage && activeDrop?.action === ActiveDropAction.REPLY;
 
   const setActiveDropForWave = useCallback(
     (nextActiveDrop: ActiveDropState | null) => {
@@ -598,9 +582,7 @@ const MyStreamWaveChat: React.FC<MyStreamWaveChatProps> = ({
         </WaveReplyThreadsProvider>
         {!(isApp && editingDropId) && (
           <div
-            data-ios-chat-composer={
-              isApp && Capacitor.getPlatform() === "ios" ? true : undefined
-            }
+            data-ios-chat-composer={isIosApp || undefined}
             className={composerContainerClassName}
             style={composerContainerStyle}
           >
@@ -614,6 +596,7 @@ const MyStreamWaveChat: React.FC<MyStreamWaveChatProps> = ({
               >
                 <PrivilegedDropCreator
                   activeDrop={activeDrop}
+                  stableReplyPreviewLayout={stableReplyPreviewLayout}
                   onCancelReplyQuote={onCancelReplyQuote}
                   onReplyTargetUnavailable={onCancelReplyQuote}
                   onDropAddedToQueue={onDropAddedToQueue}

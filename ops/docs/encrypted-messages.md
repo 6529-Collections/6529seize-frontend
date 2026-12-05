@@ -107,6 +107,11 @@ links and images do not open or load separately. Long previews end with an
 ellipsis. Custom emojis render inline at a compact size, while code keeps emoji
 shortcodes literal.
 
+On a phone, open **All encrypted chats** in **Messages** to see the encrypted
+inbox. The inbox header has **Devices & security**. In a chat, tap the
+name or avatar to open **Chat info**, or use the search button to search that
+chat on your device. The back arrow returns to the list you opened the chat from.
+
 Use the pin icon on a chat row in the encrypted inbox or sidebar to keep the
 chat above unpinned chats. When a row shows a timestamp, the pin sits just to
 its left. On desktop, hover the row or tab to the icon. On a touchscreen,
@@ -181,10 +186,12 @@ profile you sign out of, or for every profile with Sign Out All Profiles.
 ## Turning it on
 
 Open the setup action in the account menu, Preferences → **Devices & security**,
-or the composer notice. Each opens the same permission dialog. The initial
-`/messages/encrypted` page presents the same explanation inline, without the
-**Encrypted messages / End-to-end encrypted** header until encryption is ready.
-Setup does not open automatically after sign-in. Once you sign for setup, the
+or the composer notice. Each opens the same permission dialog. On a phone, the
+**Encrypted messages** row in **Messages** shows **Turn on encrypted DMs**
+when this device needs setup. The setup page uses the same explanation, with
+the signature button below the scrollable content. On desktop, the encrypted
+inbox presents the explanation in a card. Setup does not open automatically
+after sign-in. Once you sign for setup, the
 app shows **Finishing encrypted message setup…** while it turns encryption on.
 
 The explanation and signature button name the permissions this device needs:
@@ -430,8 +437,10 @@ appear.
   are switched off. Images show inline and other files are downloads.
   Tap or click an image to open the regular image popup, with zoom and download
   controls. Desktop hover also reveals the regular full-screen, open-in-new-tab
-  and download actions. In the app, use the popup's download action to save or
-  share the decrypted image; local image links cannot open in an external browser.
+  and download actions. In the app, the popup's download action is labelled
+  **Save or share media** and opens the system share panel for the decrypted image.
+  A file's **Save or share** action does the same. Local image links cannot
+  open in an external browser.
   Decrypted previews stay on your device and do not go through a public image proxy.
   Expandable images use the same magnifying cursor and focus outline as ordinary
   chats and Waves. The popup can move between previewable images in the same message
