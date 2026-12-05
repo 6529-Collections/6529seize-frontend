@@ -1,3 +1,4 @@
+import type { Page } from "@playwright/test";
 import { LEGACY_DM_DELETION_AT } from "@/components/e2ee/legacy/legacyDmRetention";
 import { expect, test } from "../testHelpers";
 import {
@@ -24,6 +25,40 @@ import { expectUrlState } from "../support/urlState";
 
 /** The composer sandbox's plaintext DM fixture (between alice and bob here). */
 const PLAINTEXT_DM_WAVE_ID = "00000000-0000-4000-8000-000000000532";
+
+/**
+ * Serves the unencrypted DM list as that fixture, named "Sandbox Direct
+ * Message". Returns a reader for how many list requests it answered.
+ */
+async function routeFixtureDmList(page: Page): Promise<() => number> {
+  let requests = 0;
+  await page.route("**/api/v2/waves?*", async (route) => {
+    const url = new URL(route.request().url());
+    if (url.searchParams.get("direct_message") !== "true") {
+      await route.fallback();
+      return;
+    }
+    requests += 1;
+    const response = await route.fetch();
+    const body = await response.json();
+    await route.fulfill({
+      response,
+      json: {
+        ...body,
+        data: [
+          {
+            ...body.data[0],
+            id: PLAINTEXT_DM_WAVE_ID,
+            name: "Sandbox Direct Message",
+            is_private: true,
+            is_dm_wave: true,
+          },
+        ],
+      },
+    });
+  });
+  return () => requests;
+}
 
 /**
  * Ways into an encrypted chat and the refusals on the way (D109 stories 7
@@ -302,6 +337,8 @@ test.describe("Encrypted chat entry points @medium @local-only @e2ee", () => {
     await page.clock.setFixedTime(
       new Date(Date.parse(LEGACY_DM_DELETION_AT) + 60_000)
     );
+    // Were the unencrypted DM list requested, it would name the fixture DM.
+    const dmListRequests = await routeFixtureDmList(page);
 
     await gotoPath(page, `/messages/${PLAINTEXT_DM_WAVE_ID}`);
     const notice = page.getByRole("region", {
@@ -315,6 +352,15 @@ test.describe("Encrypted chat entry points @medium @local-only @e2ee", () => {
     await expect(
       page.getByText("Synthetic local-only direct message body for Playwright.")
     ).toHaveCount(0);
+    // Phones show the list only on Messages itself, not beside an open chat.
+    await gotoPath(page, "/messages");
+    await expect(
+      page
+        .getByRole("link", {
+          name: /^(Encrypted messages|All encrypted chats)/,
+        })
+        .first()
+    ).toBeVisible({ timeout: E2EE_UI_TIMEOUT_MS });
     // The messages list keeps only the encrypted section: no unencrypted DM
     // rows and no "Direct messages" heading for them.
     await expect(
@@ -323,6 +369,8 @@ test.describe("Encrypted chat entry points @medium @local-only @e2ee", () => {
     await expect(
       page.getByRole("link", { name: "Sandbox Direct Message", exact: true })
     ).toHaveCount(0);
+    // The closed list is never even requested.
+    expect(dmListRequests()).toBe(0);
   });
 
   test("a profile opens the encrypted-first composer with its recipient selected", async ({
@@ -423,30 +471,7 @@ test.describe("Encrypted chat entry points @medium @local-only @e2ee", () => {
     ).toBeDisabled();
     await expect(continueUnencrypted).toHaveCount(0);
 
-    await page.route("**/api/v2/waves?*", async (route) => {
-      const url = new URL(route.request().url());
-      if (url.searchParams.get("direct_message") !== "true") {
-        await route.fallback();
-        return;
-      }
-      const response = await route.fetch();
-      const body = await response.json();
-      await route.fulfill({
-        response,
-        json: {
-          ...body,
-          data: [
-            {
-              ...body.data[0],
-              id: PLAINTEXT_DM_WAVE_ID,
-              name: "Sandbox Direct Message",
-              is_private: true,
-              is_dm_wave: true,
-            },
-          ],
-        },
-      });
-    });
+    await routeFixtureDmList(page);
     await openFromProfile("bob");
     await page
       .getByRole("link", { name: "Sandbox Direct Message", exact: true })

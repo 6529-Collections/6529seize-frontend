@@ -532,7 +532,11 @@ const MyStreamWaveChat: React.FC<MyStreamWaveChatProps> = ({
     }
   };
 
-  const fileDrop = useChatFileDrop({ onFiles: handleExternalAttachmentFiles });
+  // A closed DM has no composer to take dropped files.
+  const fileDrop = useChatFileDrop({
+    onFiles: handleExternalAttachmentFiles,
+    enabled: !legacyDmClosed,
+  });
 
   // A closed unencrypted DM never shows its media, in any view.
   if (viewMode === "gallery" && !legacyDmClosed) {

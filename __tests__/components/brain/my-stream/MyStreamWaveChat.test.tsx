@@ -486,6 +486,34 @@ describe("MyStreamWaveChat", () => {
     expect(mockFetchAroundSerialNo).not.toHaveBeenCalled();
   });
 
+  it.each([
+    [true, 0],
+    [false, 1],
+  ])(
+    "offers a file drop only while the DM is open (closed: %s)",
+    (closed, overlays) => {
+      mockLegacyDmClosed = closed;
+      const dmWave = {
+        ...wave,
+        chat: { scope: { group: { is_direct_message: true } } },
+      } as any;
+
+      renderWithProvider(
+        <MyStreamWaveChat
+          wave={dmWave}
+          firstUnreadSerialNo={null}
+          viewMode="chat"
+          onDropClick={mockOnDropClick}
+        />
+      );
+      fireEvent.dragEnter(screen.getByLabelText("Wave chat file upload area"), {
+        dataTransfer: { types: ["Files"], files: [] },
+      });
+
+      expect(screen.queryAllByText("Drop files here")).toHaveLength(overlays);
+    }
+  );
+
   it("keeps an ordinary wave's drops when unencrypted DMs are closed", () => {
     mockLegacyDmClosed = true;
 
