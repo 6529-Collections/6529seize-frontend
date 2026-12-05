@@ -224,7 +224,7 @@ export function eventSteps(
 }
 
 /** What a record in a Record block is, for its label. */
-export function recordLineKind(record: Rec): CatalogueRecordLine["kind"] {
+function recordLineKind(record: Rec): CatalogueRecordLine["kind"] {
   const family = familyOf(record);
   if (family === "PRV_RIGHTS") return "rights";
   if (family !== "PRV_EVENT") return "other";

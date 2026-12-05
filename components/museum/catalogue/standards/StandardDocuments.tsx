@@ -67,8 +67,8 @@ function NewTab() {
 
 /**
  * The standards a subject's records can be written in: one compact row
- * each, its name and Show control, what the record states in it, and who
- * keeps the standard. The document opens under the row.
+ * each, its name and Show control and what the record states in it. Show
+ * opens, under the row, who keeps the standard and then the document.
  */
 export function StandardDocuments({
   items,
@@ -89,6 +89,7 @@ export function StandardDocuments({
           <StandardDocumentView
             kind={item.kind}
             document={item.document}
+            about={item.about}
             input={input}
             origin={origin}
             heading={
@@ -103,9 +104,6 @@ export function StandardDocuments({
                   {item.summary}
                 </p>
               )}
-              <p className="tw-m-0 tw-mt-0.5 tw-text-xs tw-leading-5 tw-text-iron-400">
-                {item.about}
-              </p>
               {item.manifest === null ? null : (
                 <p className="tw-m-0 tw-mt-1 tw-flex tw-flex-wrap tw-gap-x-6 tw-gap-y-1 tw-text-sm tw-leading-6">
                   <a
@@ -137,18 +135,22 @@ export function StandardDocuments({
 }
 
 /**
- * A standard's name with its Show control on one row, the lines about it,
- * then its full document: written in the browser by the toolkit's exporter,
+ * A standard's name with its Show control on one row and the lines about
+ * the record under it. Opened, it says who keeps the standard, then gives
+ * the full document: written in the browser by the toolkit's exporter,
  * loaded only when the visitor opens it, with Copy and Download.
  */
 function StandardDocumentView({
   kind,
   document: name,
+  about,
   input,
   origin,
   heading,
   children,
 }: StandardDocumentProps & {
+  /** Who keeps the standard; shown when the row is open. */
+  readonly about: string;
   readonly heading: ReactNode;
   readonly children: ReactNode;
 }) {
@@ -242,6 +244,11 @@ function StandardDocumentView({
       </div>
       {children}
       <div id={panelId} hidden={!open} className="tw-mt-3 tw-min-w-0">
+        {open ? (
+          <p className="tw-m-0 tw-mb-3 tw-max-w-3xl tw-text-xs tw-leading-5 tw-text-iron-400">
+            {about}
+          </p>
+        ) : null}
         {open && failed ? (
           <p className="tw-m-0 tw-text-sm tw-leading-6 tw-text-iron-300">
             {t(locale, "museum.catalogue.standards.failed", { document: name })}
