@@ -55,8 +55,11 @@ test.describe("Waves entry in a block @auth @local-only", () => {
       }
     );
     let blockFinal = false;
+    // The gateway is another origin: its answers carry the CORS header a
+    // browser reads them by.
     await page.route("**/v1/tx/**", (route) =>
       route.fulfill({
+        headers: { "access-control-allow-origin": "*" },
         json: {
           data: {
             txId: TX,
