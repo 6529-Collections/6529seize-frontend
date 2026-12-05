@@ -30,7 +30,10 @@ function InboxLoading() {
   );
 }
 
+// Client-only: the inbox renders only once opened, and keeping its chunk
+// group out of server rendering keeps it out of every page's first load.
 const Inbox = dynamic(() => import("./NotificationsInbox"), {
+  ssr: false,
   loading: InboxLoading,
 });
 
