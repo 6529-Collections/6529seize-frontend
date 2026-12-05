@@ -9,7 +9,7 @@ import {
   type TransactionReceipt,
 } from "viem";
 
-import { getStreamClient, STREAM_CHAIN } from "@/lib/stream/client";
+import { getStreamClient, STREAM_CHAIN } from "@/lib/stream/clientSource";
 import { streamErrorName } from "@/lib/stream/errorNames";
 
 export interface TxRequest {

@@ -1,7 +1,7 @@
 import type { StreamClients } from "@6529-collections/stream-sdk";
 import { createWalletClient, custom, numberToHex } from "viem";
 
-import { getStreamClient, STREAM_CHAIN } from "./client";
+import { getStreamClient, STREAM_CHAIN } from "./clientSource";
 import type { CreateIo, SigningIo } from "./create";
 
 /**
