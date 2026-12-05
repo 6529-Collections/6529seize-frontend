@@ -76,11 +76,43 @@ describe("6529 Apps page", () => {
     const desktopLink = screen.getByRole("link", { name: "6529 Desktop" });
     expect(desktopLink).toHaveAttribute("href", "/desktop");
     expect(desktopLink).toHaveAccessibleDescription(
-      "Test release for Windows and Apple silicon Macs."
+      "Recommended Test release for Windows and Apple silicon Macs."
     );
     expect(desktopLink).toContainElement(
       screen.getByRole("heading", { level: 2, name: "6529 Desktop" })
     );
+    expect(desktopLink).toContainElement(screen.getByText("Recommended"));
+  });
+
+  it("links the Desktop known issues next to the card, not inside it", () => {
+    render(<AppsRoute />);
+
+    const desktopLink = screen.getByRole("link", { name: "6529 Desktop" });
+    const knownIssues = screen.getByRole("link", {
+      name: "Known issues in 6529 Desktop",
+    });
+    expect(knownIssues).toHaveAttribute("href", "/desktop/known-issues");
+    expect(knownIssues).toHaveTextContent("Known issues");
+    expect(desktopLink).not.toContainElement(knownIssues);
+    expect(knownIssues).not.toContainElement(desktopLink);
+    expect(desktopLink.querySelector("a, button")).toBeNull();
+  });
+
+  it("marks Desktop Classic as being retired and points to alternatives", () => {
+    render(<AppsRoute />);
+
+    const classic = screen.getByRole("button", {
+      name: "6529 Desktop Classic",
+    });
+    expect(classic).toContainElement(screen.getByText("Being retired"));
+    expect(classic).toHaveAccessibleDescription(
+      "Being retired On Windows or an Apple silicon Mac, move to 6529 Desktop. On an Intel Mac or Linux, use 6529.io in your browser."
+    );
+    expect(
+      screen
+        .getByText("Choose your operating system to see available downloads.")
+        .closest("#desktop-classic-downloads")
+    ).toHaveAttribute("inert");
   });
 
   it("lists the app cards in order and links the entire Validator card", () => {

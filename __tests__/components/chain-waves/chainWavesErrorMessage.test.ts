@@ -153,4 +153,17 @@ describe("chainWriteFailure and chainWriteDetails", () => {
     );
     expect(chainWriteDetails(error)).not.toBeUndefined();
   });
+
+  it("says 6529.io's refusal because the wave moved once, with no try again", () => {
+    // The API's WAVES_ON_CHAIN refusal: final, so retrying can't help.
+    const error = new Error(
+      "This wave moved to the 6529 Network, so this change is made there now, not through this route."
+    );
+    expect(
+      chainWriteFailure("en-US", error, "Please try again.", "withdrawal")
+    ).toBe(
+      "This wave moved to the 6529 Network, so this change can't be made on this site."
+    );
+    expect(chainWriteDetails(error)).toBeUndefined();
+  });
 });
