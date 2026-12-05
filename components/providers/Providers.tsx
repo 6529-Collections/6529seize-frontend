@@ -4,6 +4,7 @@
 // Component a Server Component renders becomes its own client reference in the
 // RSC payload, and each reference repeats the root layout's full chunk list in
 // the inline flight data of every HTML page.
+import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
 
 import { WaveInformationProvider } from "@/contexts/WaveInformationContext";
@@ -14,7 +15,6 @@ import Auth from "@/components/auth/Auth";
 import DesktopProfileStorageGate from "@/components/desktop/DesktopProfileStorageGate";
 import AuthLaunchTimingReporter from "@/components/auth/AuthLaunchTimingReporter";
 import ChainProfileDocWriterHost from "@/components/chain-identity/ChainProfileDocWriterHost";
-import ChainInBlockNotices from "@/components/chain-waves/ChainInBlockNotices";
 import MarketActivityTracker from "@/components/collect/MarketActivityTracker";
 import DeviceSetupHost from "@/components/device-signing/DeviceSetupHost";
 import SignedWriteDecisionHost from "@/components/device-signing/SignedWriteDecisionHost";
@@ -61,6 +61,13 @@ import DesktopConnectDialog from "@/components/desktop/DesktopConnectDialog";
 import DesktopBrowserWalletBridge from "@/components/desktop/DesktopBrowserWalletBridge";
 import DesktopWalletRequestDialog from "@/components/desktop/DesktopWalletRequestDialog";
 import DesktopTitleStrip from "@/components/header/titlebar/DesktopTitleStrip";
+
+// Waves writes in a block, until final: loaded after the page, so the first
+// load carries only this loader. It renders nothing.
+const ChainInBlockNotices = dynamic(
+  () => import("@/components/chain-waves/ChainInBlockNotices"),
+  { ssr: false }
+);
 
 export default function Providers({
   children,

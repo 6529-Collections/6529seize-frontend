@@ -1,5 +1,5 @@
 import type { Hex } from "viem";
-import { inBlockNotice } from "@/components/chain-waves/ChainInBlockNotices";
+import { inBlockNotice } from "@/components/chain-waves/inBlockNotice";
 import type { InBlockRecord } from "@/lib/chain-waves/inBlock";
 
 jest.mock("@/components/auth/Auth", () => ({
