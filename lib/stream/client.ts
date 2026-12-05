@@ -57,4 +57,4 @@ function browserLogClient(): PublicClient {
 
 registerStreamClients({ read: browserReadClient, logs: browserLogClient });
 
-export { getStreamClient, getStreamLogClient, STREAM_CHAIN } from "./clientSource";
+export { getStreamClient, STREAM_CHAIN } from "./clientSource";
