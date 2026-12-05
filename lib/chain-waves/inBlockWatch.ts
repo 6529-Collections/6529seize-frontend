@@ -298,6 +298,38 @@ const readOrNull = async (txId: Hex): Promise<ChainTxRead | null> => {
   }
 };
 
+/**
+ * Reads the first READS_PER_POLL records, renewing the lease before each
+ * read so slow reads can't let it run out while this tab still reads;
+ * the moves, the records still followed, and whether the lease was lost.
+ */
+async function readRecords(ordered: readonly InBlockRecord[]): Promise<{
+  moved: InBlockMove[];
+  next: InBlockRecord[];
+  leaseLost: boolean;
+}> {
+  const moved: InBlockMove[] = [];
+  const next: InBlockRecord[] = [];
+  let leaseLost = false;
+  for (const [index, record] of ordered.entries()) {
+    let after = record;
+    if (index < READS_PER_POLL && !leaseLost) {
+      leaseLost = !holdLease(Date.now());
+    }
+    if (index < READS_PER_POLL && !leaseLost) {
+      after = nextInBlock(record, await readOrNull(record.txId));
+      lastRead.set(keyOf(record.txId), Date.now());
+    }
+    if (hasMoved(record, after)) {
+      moved.push([after, record.phase, isRefusedInBlock(record)]);
+    }
+    if (!isSettledPhase(after.phase)) {
+      next.push(after);
+    }
+  }
+  return { moved, next, leaseLost };
+}
+
 async function poll(): Promise<void> {
   timer = undefined;
   polling = true;
@@ -321,27 +353,7 @@ async function poll(): Promise<void> {
         (lastRead.get(keyOf(a.txId)) ?? 0) -
           (lastRead.get(keyOf(b.txId)) ?? 0) || a.seenAt - b.seenAt
     );
-    const moved: InBlockMove[] = [];
-    const next: InBlockRecord[] = [];
-    let leaseLost = false;
-    for (const [index, record] of ordered.entries()) {
-      let after = record;
-      // The lease is renewed before each read, so slow reads can't let it
-      // run out while this tab still reads.
-      if (index < READS_PER_POLL && !leaseLost) {
-        leaseLost = !holdLease(Date.now());
-      }
-      if (index < READS_PER_POLL && !leaseLost) {
-        after = nextInBlock(record, await readOrNull(record.txId));
-        lastRead.set(keyOf(record.txId), Date.now());
-      }
-      if (hasMoved(record, after)) {
-        moved.push([after, record.phase, isRefusedInBlock(record)]);
-      }
-      if (!isSettledPhase(after.phase)) {
-        next.push(after);
-      }
-    }
+    const { moved, next, leaseLost } = await readRecords(ordered);
     if (leaseLost || !holdLease(Date.now())) {
       // Another tab took the reading over meanwhile (this one was hidden,
       // or slow): it reads these writes and tells each move, so nothing
@@ -480,9 +492,7 @@ export function followInBlock(
 ): void {
   const nowMs = Date.now();
   const record = inBlockRecordOf(
-    txId,
-    primaryType,
-    expiresAt,
+    { txId, primaryType, expiresAt },
     status,
     nowMs,
     about

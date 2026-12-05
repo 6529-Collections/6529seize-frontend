@@ -114,15 +114,20 @@ export interface InBlockAbout {
   readonly wallet?: string | null | undefined;
 }
 
+/** The write a record follows: its id, typed-data type and expiry (ms). */
+export interface FollowedWrite {
+  readonly txId: Hex;
+  readonly primaryType: string;
+  readonly expiresAt: number;
+}
+
 /**
  * The record for a write a block holds, from the status that said so;
  * null when the status names no block. A refusal in a block the node says
  * isn't final is followed too, until its block is final.
  */
 export function inBlockRecordOf(
-  txId: Hex,
-  primaryType: string,
-  expiresAt: number,
+  { txId, primaryType, expiresAt }: FollowedWrite,
   status: ChainTxStatus,
   nowMs: number,
   about: InBlockAbout = {}
@@ -175,44 +180,54 @@ export function nextInBlock(
     return record;
   }
   const { tx, heights } = read;
-  if (tx?.status === "failed") {
-    // A refusal in a block the node says isn't final may not stand: it is
-    // followed on, its fee not yet certain. With no word on finality, it
-    // stands as today.
-    if (isRefusedNotFinal(tx)) {
-      const height = heightOf(tx);
-      return height === null
-        ? record
-        : {
-            ...record,
-            phase: "in_block",
-            resultName: tx.result?.name ?? null,
-            height,
-            block: tx.block ?? record.block,
-            misses: 0,
-            lapses: 0,
-          };
-    }
+  if (tx?.status === "failed" && !isRefusedNotFinal(tx)) {
+    // With no word that its block isn't final, a refusal stands as today.
     return {
       ...record,
       phase: "failed",
       resultName: tx.result?.name ?? null,
     };
   }
-  if (tx?.status === "in_block" || tx?.status === "final") {
-    const height = heightOf(tx);
-    return height === null
-      ? record
-      : {
-          ...record,
-          phase: isFinalStatus(tx) ? "final" : "in_block",
-          resultName: null,
-          height,
-          block: tx.block ?? record.block,
-          misses: 0,
-          lapses: 0,
-        };
+  if (tx?.status === "failed") {
+    // A refusal in a block the node says isn't final may not stand: it is
+    // followed on, its fee not yet certain.
+    return heldAgain(record, tx, tx.result?.name ?? null);
   }
+  if (tx?.status === "in_block" || tx?.status === "final") {
+    return heldAgain(record, tx, null);
+  }
+  return notHeld(record, tx, heights);
+}
+
+/**
+ * The record when a block holds the write: in a block or final, or, with
+ * `resultName`, refused in a block not final.
+ */
+function heldAgain(
+  record: InBlockRecord,
+  tx: ChainTxStatus,
+  resultName: string | null
+): InBlockRecord {
+  const height = heightOf(tx);
+  return height === null
+    ? record
+    : {
+        ...record,
+        phase: isFinalStatus(tx) ? "final" : "in_block",
+        resultName,
+        height,
+        block: tx.block ?? record.block,
+        misses: 0,
+        lapses: 0,
+      };
+}
+
+/** The record when a node answers that no block holds the write. */
+function notHeld(
+  record: InBlockRecord,
+  tx: ChainTxStatus | null,
+  heights: ChainTxRead["heights"]
+): InBlockRecord {
   if (heights.headHeight === null || heights.headHeight < record.height) {
     return record;
   }

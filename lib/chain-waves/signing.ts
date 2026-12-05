@@ -165,14 +165,11 @@ export async function runChainWrite(
 ): Promise<ChainDraft> {
   const signed: InBlockAbout = { ...about, wallet: walletOf(signing) };
   try {
-    return await runChainWriteOnce(
-      build,
-      signing,
-      until,
+    return await runChainWriteOnce(build, signing, until, {
       signal,
       onWalletFee,
-      signed
-    );
+      about: signed,
+    });
   } catch (error) {
     if (
       isRefusedNotFinal(error) &&
@@ -186,13 +183,18 @@ export async function runChainWrite(
   }
 }
 
+/** How one write runs, beside what it is and who signs it. */
+interface WriteRun {
+  readonly signal: AbortSignal | undefined;
+  readonly onWalletFee: ((maxFee: bigint) => void) | undefined;
+  readonly about: InBlockAbout;
+}
+
 async function runChainWriteOnce(
   build: (actor: ChainActor) => ChainOperationRequest,
   signing: ChainSigning,
   until: ChainWait,
-  signal: AbortSignal | undefined,
-  onWalletFee: ((maxFee: bigint) => void) | undefined,
-  about: InBlockAbout
+  { signal, onWalletFee, about }: WriteRun
 ): Promise<ChainDraft> {
   const wallet = signing.walletInstead;
   if (wallet === undefined) {
@@ -229,12 +231,9 @@ async function runChainWriteOnce(
       return wallet.signer.sign(draft);
     },
   };
-  return runChainWriteOnce(
-    build,
-    { ...wallet, signer: saysFee },
-    until,
+  return runChainWriteOnce(build, { ...wallet, signer: saysFee }, until, {
     signal,
-    undefined,
-    about
-  );
+    onWalletFee: undefined,
+    about,
+  });
 }

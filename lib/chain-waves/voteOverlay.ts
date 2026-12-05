@@ -165,7 +165,7 @@ export function startVoteOverlay(
     if (
       event.type === "updated" &&
       event.action.type === "success" &&
-      isCachedDropQuery(event.query.queryKey)
+      isCachedDropQuery(event.query.queryKey as readonly unknown[])
     ) {
       queue();
     }

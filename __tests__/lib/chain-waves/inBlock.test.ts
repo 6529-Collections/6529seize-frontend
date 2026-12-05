@@ -15,9 +15,7 @@ const NOW = 500_000;
 
 const seen = (): InBlockRecord => {
   const record = inBlockRecordOf(
-    TX,
-    "VoteSet",
-    EXPIRES_AT,
+    { txId: TX, primaryType: "VoteSet", expiresAt: EXPIRES_AT },
     { status: "in_block", height: 100, block: ROOT },
     NOW
   );
@@ -59,19 +57,25 @@ describe("a waves write after a block took it", () => {
       amount: null,
     });
     expect(
-      inBlockRecordOf(TX, "VoteSet", EXPIRES_AT, { status: "pending" }, NOW)
+      inBlockRecordOf(
+        { txId: TX, primaryType: "VoteSet", expiresAt: EXPIRES_AT },
+        { status: "pending" },
+        NOW
+      )
     ).toBeNull();
     expect(
-      inBlockRecordOf(TX, "VoteSet", EXPIRES_AT, { status: "in_block" }, NOW)
+      inBlockRecordOf(
+        { txId: TX, primaryType: "VoteSet", expiresAt: EXPIRES_AT },
+        { status: "in_block" },
+        NOW
+      )
     ).toBeNull();
   });
 
   it("keeps the wallet that signed it, lowercase, or none", () => {
     const signed = (wallet: string | null | undefined) =>
       inBlockRecordOf(
-        TX,
-        "VoteSet",
-        EXPIRES_AT,
+        { txId: TX, primaryType: "VoteSet", expiresAt: EXPIRES_AT },
         { status: "in_block", height: 100 },
         NOW,
         { wallet }
@@ -99,9 +103,7 @@ describe("a waves write after a block took it", () => {
     ).toBe("in_block");
     expect(
       inBlockRecordOf(
-        TX,
-        "VoteSet",
-        EXPIRES_AT,
+        { txId: TX, primaryType: "VoteSet", expiresAt: EXPIRES_AT },
         { status: "in_block", height: 100, final: true },
         NOW
       )?.phase
@@ -201,9 +203,7 @@ describe("a waves write after a block took it", () => {
   it("keeps what the page says the write is about", () => {
     expect(
       inBlockRecordOf(
-        TX,
-        "VoteSet",
-        EXPIRES_AT,
+        { txId: TX, primaryType: "VoteSet", expiresAt: EXPIRES_AT },
         { status: "in_block", height: 100 },
         NOW,
         { scope: "drop-1", amount: 25 }
@@ -250,18 +250,14 @@ describe("a waves write after a block took it", () => {
     // Followed from the refusal itself.
     expect(
       inBlockRecordOf(
-        TX,
-        "VoteSet",
-        EXPIRES_AT,
+        { txId: TX, primaryType: "VoteSet", expiresAt: EXPIRES_AT },
         { status: "failed", ...refused, final: false },
         NOW
       )
     ).toMatchObject({ phase: "in_block", resultName: "STALE_VERSION" });
     expect(
       inBlockRecordOf(
-        TX,
-        "VoteSet",
-        EXPIRES_AT,
+        { txId: TX, primaryType: "VoteSet", expiresAt: EXPIRES_AT },
         { status: "failed", ...refused },
         NOW
       )
