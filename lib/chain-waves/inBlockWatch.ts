@@ -214,6 +214,26 @@ function holdLease(nowMs: number): boolean {
   return (readJson(LEASE_KEY) as Partial<Lease> | null)?.tab === TAB_ID;
 }
 
+const holdsLease = (): boolean =>
+  (readJson(LEASE_KEY) as Partial<Lease> | null)?.tab === TAB_ID;
+
+/** Hands the reading over at once when this tab goes away. */
+function releaseLease(): void {
+  if (holdsLease()) {
+    writeJson(LEASE_KEY, null);
+  }
+}
+
+/**
+ * Says at once when the reading tab is hidden or shown again, so a visible
+ * tab takes the reading (and its notices) over without waiting.
+ */
+function onVisibility(): void {
+  if (held.length > 0 && holdsLease()) {
+    holdLease(Date.now());
+  }
+}
+
 function emitChange(): void {
   for (const listener of [...changeListeners]) {
     listener();
@@ -303,9 +323,15 @@ async function poll(): Promise<void> {
     );
     const moved: InBlockMove[] = [];
     const next: InBlockRecord[] = [];
+    let leaseLost = false;
     for (const [index, record] of ordered.entries()) {
       let after = record;
-      if (index < READS_PER_POLL) {
+      // The lease is renewed before each read, so slow reads can't let it
+      // run out while this tab still reads.
+      if (index < READS_PER_POLL && !leaseLost) {
+        leaseLost = !holdLease(Date.now());
+      }
+      if (index < READS_PER_POLL && !leaseLost) {
         after = nextInBlock(record, await readOrNull(record.txId));
         lastRead.set(keyOf(record.txId), Date.now());
       }
@@ -315,6 +341,13 @@ async function poll(): Promise<void> {
       if (!isSettledPhase(after.phase)) {
         next.push(after);
       }
+    }
+    if (leaseLost || !holdLease(Date.now())) {
+      // Another tab took the reading over meanwhile (this one was hidden,
+      // or slow): it reads these writes and tells each move, so nothing
+      // read here is kept or told.
+      held = load(nowMs).filter((record) => isFollowed(record, nowMs));
+      return;
     }
     const settled = new Set(
       moved
@@ -428,6 +461,8 @@ function listenToOtherTabs(): void {
   }
   storageHeard = true;
   window.addEventListener("storage", onStorage);
+  window.addEventListener("pagehide", releaseLease);
+  document.addEventListener("visibilitychange", onVisibility);
 }
 
 /**

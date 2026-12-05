@@ -473,6 +473,92 @@ describe("following writes a block took", () => {
     expect(mockReadTx).toHaveBeenCalledTimes(1);
   });
 
+  it("renews its lease before each read, so slow reads keep it", async () => {
+    const watch = loadWatch();
+    const OTHER: Hex = `0x${"5a".repeat(32)}`;
+    watch.followInBlock(TX, "VoteSet", 2_000, {
+      status: "in_block",
+      height: 100,
+    });
+    watch.followInBlock(OTHER, "VoteSet", 2_000, {
+      status: "in_block",
+      height: 100,
+    });
+    const leaseLeft: number[] = [];
+    mockReadTx.mockImplementation(async () => {
+      const lease = JSON.parse(localStorage.getItem(LEASE_KEY) ?? "null");
+      leaseLeft.push(lease.until - Date.now());
+      // A slow gateway: each read takes most of the lease's time.
+      await new Promise((resolve) => {
+        setTimeout(resolve, 40_000);
+      });
+      return { tx: { status: "in_block", height: 100 }, heights };
+    });
+    await tick();
+    await jest.advanceTimersByTimeAsync(80_000);
+    expect(leaseLeft).toEqual([3 * POLL_MS, 3 * POLL_MS]);
+  });
+
+  it("keeps and tells nothing it read once another tab took the reading over", async () => {
+    const watch = loadWatch();
+    watch.followInBlock(TX, "VoteSet", 2_000, {
+      status: "in_block",
+      height: 100,
+    });
+    const moves: string[] = [];
+    watch.subscribeInBlock((record) => moves.push(record.phase));
+    mockReadTx.mockImplementation(async () => {
+      // A visible tab takes the lease while this one reads.
+      localStorage.setItem(
+        LEASE_KEY,
+        JSON.stringify({
+          tab: "other",
+          until: Date.now() + 60_000,
+          visible: true,
+        })
+      );
+      return { tx: { status: "final", height: 100 }, heights };
+    });
+    await tick();
+    expect(moves).toEqual([]);
+    expect(localStorage.getItem(MOVES_KEY)).toBeNull();
+    // The other tab reads it from storage and tells the move.
+    expect(JSON.parse(localStorage.getItem(KEY) ?? "[]")).toEqual([
+      expect.objectContaining({ txId: TX, phase: "in_block" }),
+    ]);
+  });
+
+  it("hands the reading over when the tab goes away, and says when it is hidden", async () => {
+    const watch = loadWatch();
+    watch.followInBlock(TX, "VoteSet", 2_000, {
+      status: "in_block",
+      height: 100,
+    });
+    mockReadTx.mockResolvedValue({
+      tx: { status: "in_block", height: 100 },
+      heights,
+    });
+    await tick();
+    expect(JSON.parse(localStorage.getItem(LEASE_KEY) ?? "null")).toMatchObject(
+      {
+        visible: true,
+      }
+    );
+    const visibility = jest
+      .spyOn(document, "visibilityState", "get")
+      .mockReturnValue("hidden");
+    try {
+      document.dispatchEvent(new Event("visibilitychange"));
+      expect(
+        JSON.parse(localStorage.getItem(LEASE_KEY) ?? "null")
+      ).toMatchObject({ visible: false });
+    } finally {
+      visibility.mockRestore();
+    }
+    window.dispatchEvent(new Event("pagehide"));
+    expect(localStorage.getItem(LEASE_KEY)).toBeNull();
+  });
+
   it("tells when a block not final refuses it, and when that gives way to one that took it", async () => {
     const watch = loadWatch();
     watch.followInBlock(TX, "VoteSet", 2_000, {
