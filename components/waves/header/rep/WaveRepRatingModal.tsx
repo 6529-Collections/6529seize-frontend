@@ -158,7 +158,7 @@ export default function WaveRepRatingModal({
         chainWriters
           ? {
               title: "Wave REP updated.",
-              description: IN_BLOCK_WORDS.finalSoon,
+              description: `${IN_BLOCK_WORDS.finalSoon}.`,
               type: "success",
             }
           : { message: "Wave REP updated.", type: "success" }

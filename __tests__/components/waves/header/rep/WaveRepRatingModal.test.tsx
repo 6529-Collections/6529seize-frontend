@@ -320,7 +320,7 @@ describe("WaveRepRatingModal", () => {
       // Done once a block holds it, with the note until its block is final.
       expect(setToast).toHaveBeenCalledWith({
         title: "Wave REP updated.",
-        description: "Final in a few minutes",
+        description: "Final in a few minutes.",
         type: "success",
       });
       expect(waveRating).toHaveBeenCalledWith({

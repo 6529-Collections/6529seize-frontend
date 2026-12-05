@@ -336,7 +336,7 @@ describe("DropsListItemDeleteDropModal", () => {
       expect(auth.requestAuth).not.toHaveBeenCalled();
       expect(auth.setToast).toHaveBeenCalledWith({
         title: "Entry withdrawn.",
-        description: "Final in a few minutes",
+        description: "Final in a few minutes.",
         type: "warning",
       });
       expect(mockInvalidateChainEntryQueries).toHaveBeenCalledWith(

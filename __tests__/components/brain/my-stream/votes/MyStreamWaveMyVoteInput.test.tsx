@@ -490,7 +490,7 @@ describe("MyStreamWaveMyVoteInput", () => {
       await waitFor(() =>
         expect(auth.setToast).toHaveBeenCalledWith({
           title: "Vote updated.",
-          description: "Final in a few minutes",
+          description: "Final in a few minutes.",
           type: "success",
         })
       );

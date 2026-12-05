@@ -225,7 +225,7 @@ describe("WaveDropMobileMenuDelete", () => {
       expect(requestAuth).not.toHaveBeenCalled();
       expect(setToast).toHaveBeenCalledWith({
         title: "Entry withdrawn.",
-        description: "Final in a few minutes",
+        description: "Final in a few minutes.",
         type: "warning",
       });
       expect(mockInvalidateChainEntryQueries).toHaveBeenCalledWith(

@@ -132,11 +132,35 @@ describe("useResubmissionDelete on the 6529 Network", () => {
     });
     expect(mockInBlockOutcome).toHaveBeenCalledWith(TX);
     expect(result.current.replacementPending).toBe(true);
+    expect(result.current.replacementInBlock).toBe(true);
     act(() => result.current.handleDeleteOriginalClick());
     expect(mockWithdrawEntry).not.toHaveBeenCalled();
 
     await act(async () => settle("final"));
     expect(result.current.replacementPending).toBe(false);
+    expect(result.current.replacementInBlock).toBe(false);
+  });
+
+  it("keeps the original when its new version stops being followed before final", async () => {
+    // Its time to follow ran out: nothing says it is final.
+    mockInBlockOutcome.mockResolvedValueOnce(null);
+    const { result } = setup();
+    await act(async () => {
+      await result.current.handleResubmissionSuccess({
+        chainEntry: {
+          entryId: "0xentry",
+          txId: `0x${"7e".repeat(32)}`,
+        } as never,
+        title: "New version",
+        metadata: [],
+        pending: false,
+      });
+    });
+    await act(async () => undefined);
+    expect(result.current.replacementPending).toBe(true);
+    expect(result.current.replacementInBlock).toBe(false);
+    act(() => result.current.handleDeleteOriginalClick());
+    expect(mockWithdrawEntry).not.toHaveBeenCalled();
   });
 
   it("keeps the original when the new version's block wasn't kept and its time passed", async () => {
@@ -155,6 +179,7 @@ describe("useResubmissionDelete on the 6529 Network", () => {
     });
     await act(async () => undefined);
     expect(result.current.replacementPending).toBe(true);
+    expect(result.current.replacementInBlock).toBe(false);
   });
 
   it("offers no withdrawal while the new version isn't final", async () => {
@@ -168,6 +193,8 @@ describe("useResubmissionDelete on the 6529 Network", () => {
       });
     });
     expect(result.current.replacementPending).toBe(true);
+    // No block took it: the screen says it may still land.
+    expect(result.current.replacementInBlock).toBe(false);
     expect(result.current.withdrawsOriginal).toBe(true);
 
     act(() => result.current.handleDeleteOriginalClick());
@@ -190,7 +217,7 @@ describe("useResubmissionDelete on the 6529 Network", () => {
     expect(requestAuth).not.toHaveBeenCalled();
     expect(setToast).toHaveBeenCalledWith({
       title: "Original submission withdrawn.",
-      description: "Final in a few minutes",
+      description: "Final in a few minutes.",
       type: "warning",
     });
     expect(mockProcessDropRemoved).toHaveBeenCalledWith(

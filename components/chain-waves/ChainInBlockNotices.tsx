@@ -72,7 +72,7 @@ export async function inBlockNotice(
         ? {
             type: "success",
             title: `${name}: ${IN_BLOCK_WORDS.done}`,
-            description: IN_BLOCK_WORDS.finalSoon,
+            description: `${IN_BLOCK_WORDS.finalSoon}.`,
           }
         : null;
     case "final":

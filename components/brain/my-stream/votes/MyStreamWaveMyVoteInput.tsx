@@ -245,7 +245,7 @@ const MyStreamWaveMyVoteInput: React.FC<MyStreamWaveMyVoteInputProps> = ({
         chainWriters
           ? {
               title: t(locale, "waves.myVotes.voteUpdated"),
-              description: IN_BLOCK_WORDS.finalSoon,
+              description: `${IN_BLOCK_WORDS.finalSoon}.`,
               type: "success",
             }
           : { message: t(locale, "waves.myVotes.voteUpdated"), type: "success" }

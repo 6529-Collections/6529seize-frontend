@@ -75,7 +75,7 @@ const WaveDropMobileMenuDelete: React.FC<WaveDropMobileMenuDeleteProps> = ({
         chainWithdrawal
           ? {
               title: done,
-              description: IN_BLOCK_WORDS.finalSoon,
+              description: `${IN_BLOCK_WORDS.finalSoon}.`,
               type: "warning",
             }
           : { message: done, type: "warning" }

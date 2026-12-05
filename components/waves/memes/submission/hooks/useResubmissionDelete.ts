@@ -79,6 +79,8 @@ export function useResubmissionDelete({
   // stand (a block not kept, then its time passing), so the original stays
   // until it is final; the author can withdraw it from its menu later.
   const [replacementPending, setReplacementPending] = useState(false);
+  // Of those, one a block holds, waiting for that block to be final.
+  const [replacementInBlock, setReplacementInBlock] = useState(false);
   const [isDeletingOriginal, setIsDeletingOriginal] = useState(false);
   const [deleteOriginalError, setDeleteOriginalError] = useState<string | null>(
     null
@@ -90,13 +92,17 @@ export function useResubmissionDelete({
         // No 6529.io drop to cache until its index lists the entry.
         setReplacementDrop({ title: drop.title, metadata: drop.metadata });
         setReplacementPending(true);
+        setReplacementInBlock(!drop.pending);
         setDeleteOriginalError(null);
         if (!drop.pending) {
-          // In a block: the original may go once that block is final, or at
-          // once when the new version isn't followed. Refused, or its time
-          // passed with its block not kept: the original stays.
+          // In a block: the original may go only once that block is final.
+          // Refused, its time passed with its block not kept, or no longer
+          // followed (its time to follow ran out): withdrawing can't be
+          // undone, so the original stays, to withdraw from its menu once
+          // the new version shows.
           void inBlockOutcome(drop.chainEntry.txId).then((outcome) => {
-            if (outcome === "final" || outcome === null) {
+            setReplacementInBlock(false);
+            if (outcome === "final") {
               setReplacementPending(false);
             }
           });
@@ -149,7 +155,7 @@ export function useResubmissionDelete({
         chainEntries && message === ORIGINAL_WITHDRAWN
           ? {
               title: message,
-              description: IN_BLOCK_WORDS.finalSoon,
+              description: `${IN_BLOCK_WORDS.finalSoon}.`,
               type: "warning",
             }
           : { message, type: "warning" }
@@ -239,6 +245,7 @@ export function useResubmissionDelete({
   return {
     replacementDrop,
     replacementPending,
+    replacementInBlock,
     // On the 6529 Network the original is withdrawn, not deleted.
     withdrawsOriginal: chainEntries !== null,
     isDeletingOriginal,

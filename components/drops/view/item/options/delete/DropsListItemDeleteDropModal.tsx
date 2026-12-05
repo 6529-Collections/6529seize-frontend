@@ -135,7 +135,7 @@ export default function DropsListItemDeleteDropModal({
         chainWithdrawal
           ? {
               title: t(locale, copy.done),
-              description: IN_BLOCK_WORDS.finalSoon,
+              description: `${IN_BLOCK_WORDS.finalSoon}.`,
               type: "warning",
             }
           : { message: t(locale, copy.done), type: "warning" }

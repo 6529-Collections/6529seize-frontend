@@ -77,7 +77,7 @@ describe("what the sender is told as a write a block took moves on", () => {
     ).toEqual({
       type: "success",
       title: "Your entry: Done",
-      description: "Final in a few minutes",
+      description: "Final in a few minutes.",
     });
     expect(
       await inBlockNotice("en-US", record("in_block"), "in_block", BEFORE)
