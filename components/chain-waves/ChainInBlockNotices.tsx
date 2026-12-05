@@ -44,20 +44,23 @@ export default function ChainInBlockNotices() {
             return;
           }
           stops.push(startVoteOverlay(queryClient));
-          const stop = subscribeInBlock((record, previous, local) => {
-            if (!local) {
-              return;
+          const stop = subscribeInBlock(
+            (record, previous, local, wasRefused) => {
+              if (!local) {
+                return;
+              }
+              const toast = inBlockNotice(
+                said.current.locale,
+                record,
+                previous,
+                Date.now(),
+                wasRefused
+              );
+              if (toast !== null) {
+                said.current.setToast(toast);
+              }
             }
-            const toast = inBlockNotice(
-              said.current.locale,
-              record,
-              previous,
-              Date.now()
-            );
-            if (toast !== null) {
-              said.current.setToast(toast);
-            }
-          });
+          );
           stops.push(stop);
           resumeInBlock();
         }

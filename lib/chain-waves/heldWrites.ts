@@ -6,8 +6,14 @@ import type { InBlockRecord } from "./inBlock";
  * showing until 6529.io's lists have them.
  */
 
+/**
+ * Waiting for its block to be final, and not refused: a refusal in a block
+ * the node says isn't final yet is followed on, but nothing says it is done
+ * and nothing is held or shown for it.
+ */
 const isWaiting = (record: InBlockRecord): boolean =>
-  record.phase === "in_block" || record.phase === "waiting";
+  (record.phase === "in_block" || record.phase === "waiting") &&
+  record.resultName === null;
 
 /**
  * The entry in wave `waveId` (6529.io's id) a block took and whose block

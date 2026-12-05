@@ -100,6 +100,33 @@ describe("what the sender is told as a write a block took moves on", () => {
     ).toBeNull();
   });
 
+  it("says done when a refusal in a block not final didn't stand", async () => {
+    // A later block took it OK: done, with the note until final.
+    expect(
+      await inBlockNotice(
+        "en-US",
+        record("in_block", { primaryType: "VoteSet" }),
+        "in_block",
+        BEFORE,
+        true
+      )
+    ).toEqual({
+      type: "success",
+      title: "Your vote: Done",
+      description: "Final in a few minutes.",
+    });
+    // Final straight from the refusal: done.
+    expect(
+      await inBlockNotice(
+        "en-US",
+        record("final", { primaryType: "VoteSet" }),
+        "in_block",
+        BEFORE,
+        true
+      )
+    ).toEqual({ type: "success", title: "Your vote: Done" });
+  });
+
   it("says a refusal with the fee charged, in the write's own words", async () => {
     const notice = await inBlockNotice(
       "en-US",

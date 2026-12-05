@@ -25,7 +25,10 @@ const RECENT_MS = 2 * 60 * 1000;
 
 /**
  * Puts each vote in `votes` (amount by drop id) over the cached drops that
- * show another vote of the viewer; returns how many drops changed.
+ * show another vote of the viewer; returns how many drops changed. Any
+ * cached copy may be the stale one (a refetch of one query leaves the
+ * others), so each copy is checked, and the vote is put back from the copy
+ * that differs, over every copy.
  */
 export function applyPendingVotes(
   queryClient: QueryClient,
@@ -33,13 +36,21 @@ export function applyPendingVotes(
 ): number {
   const found = findCachedDrops(queryClient, new Set(votes.keys()));
   let changed = 0;
-  for (const [dropId, drop] of found) {
+  for (const [dropId, copies] of found) {
     const amount = votes.get(dropId);
-    const context = drop.context_profile_context;
-    if (amount === undefined || !context || context.rating === amount) {
+    if (amount === undefined) {
       continue;
     }
-    updateDropInCachedDrops(queryClient, withViewerVote(drop, amount), {
+    const stale = copies.find((drop) => {
+      const context = drop.context_profile_context;
+      return (
+        context !== null && context !== undefined && context.rating !== amount
+      );
+    });
+    if (stale === undefined) {
+      continue;
+    }
+    updateDropInCachedDrops(queryClient, withViewerVote(stale, amount), {
       mergeWithExisting: true,
     });
     changed += 1;

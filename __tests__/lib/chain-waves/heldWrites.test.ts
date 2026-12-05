@@ -25,6 +25,12 @@ describe("the entry a wave holds back", () => {
     expect(heldEntryIn([older, newer], "wave-1")).toBe(newer);
   });
 
+  it("is none for a refusal in a block not final: nothing says it is done", () => {
+    expect(
+      heldEntryIn([record({ resultName: "ENTRY_LIMIT" })], "wave-1")
+    ).toBeNull();
+  });
+
   it("is none in another wave, for another write, or with no wave", () => {
     expect(heldEntryIn([record({ scope: "wave-2" })], "wave-1")).toBeNull();
     expect(
@@ -54,6 +60,12 @@ describe("the viewer's votes to show over 6529.io's lists", () => {
     expect(pendingVotes([], recent, 10)).toEqual(new Map());
     expect(pendingVotes([vote({ seenAt: 600 })], recent, 5)).toEqual(
       new Map([["drop-1", 5]])
+    );
+  });
+
+  it("leaves out a vote refused in a block not final", () => {
+    expect(pendingVotes([vote({ resultName: "OVER_CREDIT" })], [], 0)).toEqual(
+      new Map()
     );
   });
 

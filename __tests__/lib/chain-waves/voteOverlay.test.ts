@@ -91,6 +91,18 @@ describe("the viewer's votes over 6529.io's lists", () => {
       setTimeout(resolve, 20);
     });
 
+  it("puts a vote back on the one copy a refetch brought back, the list already right", () => {
+    applyPendingVotes(client, new Map([["d1", 5]]));
+    // Only the drop's own query refetched: the list still shows the vote.
+    client.setQueryData(DROP_KEY, indexed());
+    expect(applyPendingVotes(client, new Map([["d1", 5]]))).toBe(1);
+    expect(shownVote(client)).toBe(5);
+    expect(
+      client.getQueryData<{ pages: { drops: ApiDrop[] }[] }>(LIST_KEY)?.pages[0]
+        ?.drops[0]?.context_profile_context?.rating
+    ).toBe(5);
+  });
+
   it("puts a followed vote back after a refetch, and keeps a final one a while", async () => {
     const now = jest.spyOn(Date, "now");
     try {

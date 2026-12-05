@@ -24,12 +24,15 @@ const WRITE_OF: Readonly<Record<string, InBlockWrite>> = {
  * What to tell the sender when a write a block took moves on, or null
  * when nothing is said: a write that was done and is now final already
  * shows as done. Each notice names its write, since it shows on any page.
+ * `wasRefused`: it left a refusal in a block not final, which didn't stand
+ * (the sender was told of the refusal, so it says the write is done).
  */
 export function inBlockNotice(
   locale: SupportedLocale,
   record: InBlockRecord,
   previous: InBlockPhase,
-  nowMs: number
+  nowMs: number,
+  wasRefused = false
 ): AppToastInput | null {
   const words = inBlockWords(locale);
   const write = WRITE_OF[record.primaryType] ?? null;
@@ -53,8 +56,9 @@ export function inBlockNotice(
         description: words.notKeptLapsed,
       };
     case "in_block":
-      // Back in a block after one that wasn't kept.
-      return previous === "waiting"
+      // Back in a block after one that wasn't kept, or taken OK after a
+      // refusal that didn't stand.
+      return previous === "waiting" || wasRefused
         ? {
             type: "success",
             title: words.titled(name, words.done),
@@ -62,9 +66,10 @@ export function inBlockNotice(
           }
         : null;
     case "final":
-      // Final straight from waiting (a hidden tab, a sleep, a reload): the
-      // last word was its block not kept, so it says it is done.
-      return previous === "waiting"
+      // Final straight from waiting (a hidden tab, a sleep, a reload), or
+      // from a refusal that didn't stand: the last word wasn't done, so it
+      // says it is done.
+      return previous === "waiting" || wasRefused
         ? { type: "success", title: words.titled(name, words.done) }
         : null;
     case "failed": {

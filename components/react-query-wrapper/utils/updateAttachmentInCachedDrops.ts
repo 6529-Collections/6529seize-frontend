@@ -225,7 +225,7 @@ export function updateDropInCachedDrops(
 function collectDrops(
   value: unknown,
   ids: ReadonlySet<string>,
-  into: Map<string, ApiDrop>
+  into: Map<string, ApiDrop[]>
 ): void {
   if (Array.isArray(value)) {
     for (const item of value) {
@@ -237,20 +237,23 @@ function collectDrops(
     return;
   }
   const id = value["id"];
-  if (typeof id === "string" && ids.has(id) && !into.has(id)) {
-    into.set(id, value as unknown as ApiDrop);
+  if (typeof id === "string" && ids.has(id)) {
+    into.set(id, [...(into.get(id) ?? []), value as unknown as ApiDrop]);
   }
   for (const item of Object.values(value)) {
     collectDrops(item, ids, into);
   }
 }
 
-/** The first cached copy of each drop named in `ids`, by id. */
+/**
+ * Every cached copy of each drop named in `ids`, by id: a list and the
+ * drop's own query can hold copies of different ages.
+ */
 export function findCachedDrops(
   queryClient: QueryClient,
   ids: ReadonlySet<string>
-): Map<string, ApiDrop> {
-  const found = new Map<string, ApiDrop>();
+): Map<string, ApiDrop[]> {
+  const found = new Map<string, ApiDrop[]>();
   if (ids.size === 0) {
     return found;
   }

@@ -471,6 +471,47 @@ describe("following writes a block took", () => {
     expect(mockReadTx).toHaveBeenCalledTimes(1);
   });
 
+  it("tells when a refusal in a block not final gives way to one that took it", async () => {
+    const watch = loadWatch();
+    watch.followInBlock(TX, "VoteSet", 2_000, {
+      status: "in_block",
+      height: 100,
+    });
+    const moves: [string, string, boolean][] = [];
+    watch.subscribeInBlock((record, previous, _local, wasRefused) => {
+      moves.push([previous, record.phase, wasRefused]);
+    });
+    // Refused in a block the node says isn't final: no move yet.
+    mockReadTx.mockResolvedValue({
+      tx: {
+        status: "failed",
+        height: 101,
+        final: false,
+        result: { code: "0x0601", name: "STALE_VERSION", detail: 0 },
+      },
+      heights,
+    });
+    await tick();
+    expect(moves).toEqual([]);
+    expect(watch.followedInBlock()[0]?.resultName).toBe("STALE_VERSION");
+    // A later block took it OK: the refusal didn't stand.
+    mockReadTx.mockResolvedValue({
+      tx: { status: "in_block", height: 102 },
+      heights,
+    });
+    await tick();
+    expect(moves).toEqual([["in_block", "in_block", true]]);
+    mockReadTx.mockResolvedValue({
+      tx: { status: "final", height: 102 },
+      heights,
+    });
+    await tick();
+    expect(moves).toEqual([
+      ["in_block", "in_block", true],
+      ["in_block", "final", false],
+    ]);
+  });
+
   it("doesn't take up a write the reading tab settled", async () => {
     const watch = loadWatch();
     watch.followInBlock(TX, "VoteSet", 2_000, {

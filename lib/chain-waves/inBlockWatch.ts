@@ -52,13 +52,29 @@ const FINAL_AT_RETURN_KEPT = 50;
 /**
  * Told of each record whose phase moved, with the phase it left; `local`
  * when this tab saw the move, false when another tab of this browser did
- * (that tab tells the sender).
+ * (that tab tells the sender); `wasRefused` when it left a refusal in a
+ * block not final, which then didn't stand (a later block took it OK).
  */
 type InBlockListener = (
   record: InBlockRecord,
   previous: InBlockRecord["phase"],
-  local: boolean
+  local: boolean,
+  wasRefused: boolean
 ) => void;
+
+/** A record that moved, the phase it left, and whether it was refused. */
+type InBlockMove = readonly [InBlockRecord, InBlockRecord["phase"], boolean];
+
+/**
+ * Whether a read moved a record on: its phase changed, or a refusal in a
+ * block not final gave way to a block that took it OK.
+ */
+const hasMoved = (before: InBlockRecord, after: InBlockRecord): boolean =>
+  after.phase !== before.phase ||
+  (before.resultName !== null && after.resultName === null);
+
+const wasRefusedNotFinal = (record: InBlockRecord): boolean =>
+  record.phase === "in_block" && record.resultName !== null;
 
 const TAB_ID = `${Date.now().toString(36)}-${Math.random()
   .toString(36)
@@ -243,13 +259,10 @@ function settle(record: InBlockRecord): void {
 }
 
 /** Tells this tab's listeners of the moves, and settles their waiters. */
-function announce(
-  moved: readonly (readonly [InBlockRecord, InBlockRecord["phase"]])[],
-  local: boolean
-): void {
-  for (const [record, previous] of moved) {
+function announce(moved: readonly InBlockMove[], local: boolean): void {
+  for (const [record, previous, wasRefused] of moved) {
     for (const listener of [...listeners]) {
-      listener(record, previous, local);
+      listener(record, previous, local, wasRefused);
     }
     if (isSettledPhase(record.phase)) {
       settle(record);
@@ -288,7 +301,7 @@ async function poll(): Promise<void> {
         (lastRead.get(keyOf(a.txId)) ?? 0) -
           (lastRead.get(keyOf(b.txId)) ?? 0) || a.seenAt - b.seenAt
     );
-    const moved: [InBlockRecord, InBlockRecord["phase"]][] = [];
+    const moved: InBlockMove[] = [];
     const next: InBlockRecord[] = [];
     for (const [index, record] of ordered.entries()) {
       let after = record;
@@ -296,8 +309,8 @@ async function poll(): Promise<void> {
         after = nextInBlock(record, await readOrNull(record.txId));
         lastRead.set(keyOf(record.txId), Date.now());
       }
-      if (after.phase !== record.phase) {
-        moved.push([after, record.phase]);
+      if (hasMoved(record, after)) {
+        moved.push([after, record.phase, wasRefusedNotFinal(record)]);
       }
       if (!isSettledPhase(after.phase)) {
         next.push(after);
@@ -327,7 +340,11 @@ async function poll(): Promise<void> {
       writeJson(MOVES_KEY, {
         tab: TAB_ID,
         seq: movesSeq,
-        moves: moved.map(([record, previous]) => ({ record, previous })),
+        moves: moved.map(([record, previous, wasRefused]) => ({
+          record,
+          previous,
+          wasRefused,
+        })),
       });
     }
     announce(moved, true);
@@ -378,11 +395,12 @@ function onStorage(event: StorageEvent): void {
   ) {
     return;
   }
-  const moved: [InBlockRecord, InBlockRecord["phase"]][] = [];
+  const moved: InBlockMove[] = [];
   for (const item of message.moves as readonly unknown[]) {
     const move = item as {
       readonly record?: unknown;
       readonly previous?: unknown;
+      readonly wasRefused?: unknown;
     };
     if (
       isRecord(move.record) &&
@@ -391,6 +409,7 @@ function onStorage(event: StorageEvent): void {
       moved.push([
         withDefaults(move.record, nowMs),
         move.previous as InBlockPhase,
+        move.wasRefused === true,
       ]);
     }
   }
