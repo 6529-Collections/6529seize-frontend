@@ -64,6 +64,29 @@ const getNonGroupedKeySuffix = (
   return `fallback-${index}`;
 };
 
+type WaveDmFlags = {
+  readonly is_direct_message?: boolean | null;
+  readonly is_dm_wave?: boolean | null;
+} | null;
+
+const isDirectMessageWave = (wave: WaveDmFlags | undefined): boolean =>
+  wave?.is_direct_message ?? wave?.is_dm_wave ?? false;
+
+/** A notification about a DM: its wave, or any drop it shows, is a DM. */
+const isDirectMessageItem = (item: NotificationDisplayItem): boolean => {
+  if (isGroupedReactionsItem(item)) {
+    return isDirectMessageWave(item.drop.wave);
+  }
+  if ("related_wave" in item && isDirectMessageWave(item.related_wave)) {
+    return true;
+  }
+  return (
+    "related_drops" in item &&
+    Array.isArray(item.related_drops) &&
+    item.related_drops.some((drop) => isDirectMessageWave(drop.wave))
+  );
+};
+
 function NotificationItemsComponent({
   items,
   activeDrop,
@@ -90,6 +113,11 @@ function NotificationItemsComponent({
   );
 
   const hasNotificationContent = (item: NotificationDisplayItem): boolean => {
+    // A closed unencrypted DM leaves no trace here: no message from it and no
+    // record of who started it.
+    if (legacyDmsClosed && isDirectMessageItem(item)) {
+      return false;
+    }
     if (isGroupedReactionsItem(item)) {
       return true;
     }
@@ -118,16 +146,10 @@ function NotificationItemsComponent({
       case ApiNotificationCause.ArtistArtworkSubmitted:
       case ApiNotificationCause.AllDrops:
         return Array.isArray(item.related_drops) && !!item.related_drops[0];
-      case ApiNotificationCause.WaveCreated: {
-        // A closed unencrypted DM leaves no record of who started it.
-        const wave = item.related_wave;
-        const isDirectMessage =
-          wave?.is_direct_message ?? wave?.is_dm_wave ?? false;
-        return !(legacyDmsClosed && isDirectMessage);
-      }
       case ApiNotificationCause.IdentitySubscribed:
       case ApiNotificationCause.IdentityRep:
       case ApiNotificationCause.IdentityNic:
+      case ApiNotificationCause.WaveCreated:
       case ApiNotificationCause.PriorityAlert:
       case ApiNotificationCause.SubscriptionCoverage:
       default:

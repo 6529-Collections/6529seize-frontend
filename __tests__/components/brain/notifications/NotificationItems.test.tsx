@@ -264,12 +264,27 @@ describe("NotificationItems", () => {
     expect(container.querySelector("#feed-item-8")).toHaveTextContent("Unread");
   });
   it.each([
-    [true, ["feed-item-21"]],
-    [false, ["feed-item-20", "feed-item-21"]],
+    [true, ["feed-item-21", "feed-item-23", "feed-item-group-wave-drop"]],
+    [
+      false,
+      [
+        "feed-item-20",
+        "feed-item-21",
+        "feed-item-22",
+        "feed-item-23",
+        "feed-item-group-dm-drop",
+        "feed-item-group-wave-drop",
+      ],
+    ],
   ])(
-    "leaves out who started a closed unencrypted DM (closed: %s)",
+    "leaves out every notification from a closed unencrypted DM (closed: %s)",
     (closed, rows) => {
       mockLegacyDmsClosed = closed;
+      const dropIn = (id: string, isDirectMessage: boolean) =>
+        ({
+          id,
+          wave: { id: `${id}-wave`, is_direct_message: isDirectMessage },
+        }) as GroupedReactionsItem["drop"];
       const waveCreated = (id: number, isDirectMessage: boolean) =>
         ({
           ...unreadNotification,
@@ -283,9 +298,39 @@ describe("NotificationItems", () => {
           },
           additional_context: { wave_id: `wave-${id}` },
         }) as unknown as INotificationDropReacted;
+      const dropReplied = (id: number, isDirectMessage: boolean) =>
+        ({
+          ...unreadNotification,
+          id,
+          cause: ApiNotificationCause.DropReplied,
+          related_drops: [
+            dropIn(`replied-${id}`, isDirectMessage),
+            dropIn(`reply-${id}`, isDirectMessage),
+          ],
+          additional_context: {
+            reply_drop_id: `reply-${id}`,
+            replied_drop_id: `replied-${id}`,
+            replied_drop_part: "1",
+          },
+        }) as unknown as INotificationDropReacted;
+      const reactions = (dropId: string, isDirectMessage: boolean) =>
+        ({
+          type: "grouped_reactions",
+          id: 30,
+          createdAt: 100,
+          drop: dropIn(dropId, isDirectMessage),
+          notifications: [unreadNotification],
+        }) as unknown as GroupedReactionsItem;
       const { container } = render(
         <NotificationItems
-          items={[waveCreated(20, true), waveCreated(21, false)]}
+          items={[
+            waveCreated(20, true),
+            waveCreated(21, false),
+            dropReplied(22, true),
+            dropReplied(23, false),
+            reactions("dm-drop", true),
+            reactions("wave-drop", false),
+          ]}
           activeDrop={null}
           onReply={jest.fn()}
         />
