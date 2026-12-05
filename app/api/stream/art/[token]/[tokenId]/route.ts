@@ -1,3 +1,4 @@
+import { publicEnv } from "@/config/env";
 import { NextResponse } from "next/server";
 
 import { streamNotFound, streamRead } from "@/lib/stream-server/respond";
@@ -13,8 +14,17 @@ export const dynamic = "force-dynamic";
  */
 export async function GET(
   _request: Request,
-  { params }: { readonly params: Promise<{ readonly token: string; readonly tokenId: string }> }
+  {
+    params,
+  }: {
+    readonly params: Promise<{
+      readonly token: string;
+      readonly tokenId: string;
+    }>;
+  }
 ) {
+  // Only where 6529 Stream is switched on (staging); 404 elsewhere.
+  if (publicEnv.STREAM_ENABLED !== true) return streamNotFound();
   const { token, tokenId } = await params;
   const parsed = parseWorkParams(token, tokenId);
   if (!parsed) return streamNotFound();
@@ -26,7 +36,8 @@ export async function GET(
         headers: {
           "Content-Type": art.mimeType,
           "Cache-Control": "public, max-age=3600, s-maxage=3600",
-          "Content-Security-Policy": "default-src 'none'; img-src data:; style-src 'unsafe-inline'; sandbox",
+          "Content-Security-Policy":
+            "default-src 'none'; img-src data:; style-src 'unsafe-inline'; sandbox",
           "X-Content-Type-Options": "nosniff",
         },
       })

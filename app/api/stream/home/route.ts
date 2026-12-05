@@ -1,6 +1,7 @@
+import { publicEnv } from "@/config/env";
 import { NextResponse } from "next/server";
 
-import { streamRead } from "@/lib/stream-server/respond";
+import { streamNotFound, streamRead } from "@/lib/stream-server/respond";
 import { chainNowOf, readHome } from "@/lib/stream-server/streamData";
 import type { StreamHomeResponse } from "@/lib/stream-server/wire";
 
@@ -8,8 +9,15 @@ import type { StreamHomeResponse } from "@/lib/stream-server/wire";
 export const dynamic = "force-dynamic";
 
 export function GET() {
+  // Only where 6529 Stream is switched on (staging); 404 elsewhere.
+  if (publicEnv.STREAM_ENABLED !== true) return streamNotFound();
   return streamRead("home", readHome, ({ chainTime, readAt, ...body }) => {
-    const response: StreamHomeResponse = { ...body, chainNow: chainNowOf({ chainTime, readAt }) };
-    return NextResponse.json(response, { headers: { "Cache-Control": "no-store" } });
+    const response: StreamHomeResponse = {
+      ...body,
+      chainNow: chainNowOf({ chainTime, readAt }),
+    };
+    return NextResponse.json(response, {
+      headers: { "Cache-Control": "no-store" },
+    });
   });
 }
