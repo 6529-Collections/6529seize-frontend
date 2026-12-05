@@ -14,8 +14,8 @@ Two pages explain wallet consolidation:
   tested analysis behind the four-wallet, full-mesh design, including what
   consolidation protects against and what it does not.
 
-Since [the identity move](../profiles/feature-identity-move-to-6529-network.md)
-of 29 November 2026, consolidations are the wallets of one identity on the 6529
+Since the switch-on of [the identity move](../profiles/feature-identity-move-to-6529-network.md)
+on 30 November 2026, consolidations are the wallets of one identity on the 6529
 Network, changed at `/network/identity`. The NFTDelegation steps these pages
 describe no longer count for 6529. Both pages show the NFTDelegation notice at
 the top.

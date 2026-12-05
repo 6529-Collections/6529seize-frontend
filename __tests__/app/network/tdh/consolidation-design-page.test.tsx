@@ -121,7 +121,7 @@ describe("TDHConsolidationDesignPage", () => {
       const section = document.getElementById("consolidation-add");
       expect(section).not.toBeNull();
       expect(section).toHaveTextContent(
-        "Since November 29, 2026, these registrations on NFTDelegation no longer count for 6529."
+        "Since the freeze on November 29, 2026, these registrations on NFTDelegation no longer count for 6529."
       );
       expect(
         within(section as HTMLElement).getByRole("link", {
@@ -135,7 +135,7 @@ describe("TDHConsolidationDesignPage", () => {
       render(<TDHConsolidationDesignPage />);
       const section = document.getElementById("consolidation-add");
       expect(section).toHaveTextContent(
-        "Since November 29, 2026, these registrations on NFTDelegation no longer count for 6529."
+        "Since the freeze on November 29, 2026, these registrations on NFTDelegation no longer count for 6529."
       );
       expect(
         within(section as HTMLElement).queryByRole("link", {
@@ -153,7 +153,7 @@ describe("TDHConsolidationDesignPage", () => {
       ).toBeInTheDocument();
       expect(
         screen.getByText(
-          "Consolidations are the wallets of one identity on the 6529 Network. Until November 29, 2026 they were registered on the NFTDelegation contract, and 6529 grouped the wallets from those registrations."
+          "Consolidations are the wallets of one identity on the 6529 Network. Until the freeze on November 29, 2026 they were registered on the NFTDelegation contract, and 6529 grouped the wallets from those registrations."
         )
       ).toBeInTheDocument();
     });

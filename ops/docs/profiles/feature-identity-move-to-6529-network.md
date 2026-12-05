@@ -65,10 +65,11 @@ Until the switch-on it says:
 
 From the switch-on it says:
 
-> 6529 has moved off NFTDelegation. Since [the freeze's day], your identity,
-> consolidations and delegations are on the 6529 Network. What you had
-> registered on NFTDelegation by then was copied over, so nothing was lost.
-> Registrations made on NFTDelegation since then don't count for 6529.
+> 6529 has moved off NFTDelegation. Your identity, consolidations and
+> delegations are now on the 6529 Network. What you had registered on
+> NFTDelegation by the freeze on [the freeze's day] was copied over, so nothing
+> was lost. Registrations made on NFTDelegation since the freeze don't count for
+> 6529.
 >
 > NFTDelegation itself is not going away. It is a permanent, open-source
 > contract on Ethereum, and anyone can keep using it for their own projects.

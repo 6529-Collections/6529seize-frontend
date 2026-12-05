@@ -1,7 +1,7 @@
 {
-  "identityMove.nftDelegation.moved": "6529 has moved off NFTDelegation. Since {freezeDay}, your identity, consolidations and delegations are on the 6529 Network. What you had registered on NFTDelegation by then was copied over, so nothing was lost. Registrations made on NFTDelegation since then don't count for 6529.",
+  "identityMove.nftDelegation.moved": "6529 has moved off NFTDelegation. Your identity, consolidations and delegations are now on the 6529 Network. What you had registered on NFTDelegation by the freeze on {freezeDay} was copied over, so nothing was lost. Registrations made on NFTDelegation since the freeze don't count for 6529.",
   "identityMove.nftDelegation.contract": "NFTDelegation itself is not going away. It is a permanent, open-source contract on Ethereum, and anyone can keep using it for their own projects. NextGen mints still read it for now.",
   "identityMove.nftDelegation.arrived": "You followed a link to nftdelegation.com. 6529's delegation tools now live here.",
   "safeCollecting.trustMoved": "Your delegations and consolidations live on the 6529 Network. Nothing on this page can move your NFTs.",
-  "delegation.tapGuide.platform.technicalMoved": "For the technically curious: these are public records on the 6529 Network, copied from the NFTDelegation contract on {moveDate}. Combined wallets are the wallets of one identity. Delegations keep NFTDelegation's use cases: a Delegation Manager is use case 998, a minting delegation is use case 2 and an airdrop delegation is use case 3."
+  "delegation.tapGuide.platform.technicalMoved": "For the technically curious: these are public records on the 6529 Network, copied from the NFTDelegation contract at the freeze on {moveDate}. Combined wallets are the wallets of one identity. Delegations keep NFTDelegation's use cases: a Delegation Manager is use case 998, a minting delegation is use case 2 and an airdrop delegation is use case 3."
 }

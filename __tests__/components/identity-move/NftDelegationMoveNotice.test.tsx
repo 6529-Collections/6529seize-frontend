@@ -66,7 +66,7 @@ const NOTICE =
   "From Tuesday 24 November 00:00 UTC, new delegations and consolidations on NFTDelegation don't count for 6529. Your delegations and consolidations as of that time moved to the 6529 Network. Make changes there, on this site.";
 // After the switch-on.
 const MOVED =
-  "6529 has moved off NFTDelegation. Since Tuesday 24 November, your identity, consolidations and delegations are on the 6529 Network. What you had registered on NFTDelegation by then was copied over, so nothing was lost. Registrations made on NFTDelegation since then don't count for 6529.";
+  "6529 has moved off NFTDelegation. Your identity, consolidations and delegations are now on the 6529 Network. What you had registered on NFTDelegation by the freeze on Tuesday 24 November was copied over, so nothing was lost. Registrations made on NFTDelegation since the freeze don't count for 6529.";
 const CONTRACT =
   "NFTDelegation itself is not going away. It is a permanent, open-source contract on Ethereum, and anyone can keep using it for their own projects. NextGen mints still read it for now.";
 const ARRIVED =

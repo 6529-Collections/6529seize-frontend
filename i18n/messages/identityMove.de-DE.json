@@ -2,7 +2,7 @@
   "identityMove.day": "{weekday}, {day}. {month}",
   "identityMove.nftDelegation.label": "NFTDelegation und das 6529 Network",
   "identityMove.nftDelegation.notice": "Ab {freezeDay} {freezeTime} UTC zählen neue Delegationen und Konsolidierungen auf NFTDelegation nicht mehr für 6529. Deine Delegationen und Konsolidierungen zu diesem Zeitpunkt wurden in das 6529 Network übertragen. Änderungen machst du dort, auf dieser Seite.",
-  "identityMove.nftDelegation.moved": "6529 hat NFTDelegation verlassen. Seit {freezeDay} liegen deine Identität, deine Konsolidierungen und deine Delegationen im 6529 Network. Was du bis dahin auf NFTDelegation registriert hattest, wurde übernommen, es ging also nichts verloren. Registrierungen auf NFTDelegation seitdem zählen nicht für 6529.",
+  "identityMove.nftDelegation.moved": "6529 hat NFTDelegation verlassen. Deine Identität, deine Konsolidierungen und deine Delegationen liegen jetzt im 6529 Network. Was du bis zur Änderungssperre am {freezeDay} auf NFTDelegation registriert hattest, wurde übernommen, es ging also nichts verloren. Registrierungen auf NFTDelegation seit der Änderungssperre zählen nicht für 6529.",
   "identityMove.nftDelegation.contract": "NFTDelegation selbst bleibt bestehen. Es ist ein dauerhafter Open-Source-Vertrag auf Ethereum, den alle weiter für eigene Projekte nutzen können. NextGen-Mints lesen ihn vorerst noch.",
   "identityMove.nftDelegation.arrived": "Du bist einem Link zu nftdelegation.com gefolgt. Die Delegationswerkzeuge von 6529 sind jetzt hier.",
   "identityMove.movedChainLink": "Deine Identität im 6529 Network"
