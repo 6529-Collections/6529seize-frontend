@@ -23,7 +23,12 @@ import {
   openEnvelope,
   sealEnvelope,
 } from "./crypto";
-import { BackupError, backupErrorCode, toBackupError } from "./errors";
+import {
+  BackupError,
+  backupErrorCode,
+  type BackupFailureCode,
+  toBackupError,
+} from "./errors";
 import {
   type BackupSegment,
   decodeSegment,
@@ -82,6 +87,38 @@ export type {
 
 const DEFAULT_DEBOUNCE_MS = 30_000;
 const RETRY_MS = 5 * 60_000;
+/** Today's upload budget (429) refills slowly: no point asking sooner. */
+const RATE_LIMITED_RETRY_MS = 60 * 60_000;
+
+/**
+ * How a failed run is tried again: after `afterMs` on its own (never when
+ * null), and whether a change in the engine's history tries it sooner.
+ * - A network or server error: on the next change, or in five minutes.
+ * - This device not set up yet: when the engine changes (it gets ready).
+ * - Today's upload budget used up: in an hour, not on every new message.
+ * - What the same upload can't get past (full storage, a segment too large,
+ *   unreadable data): only when asked again (Back up now, Try again, a new
+ *   recovery code) or after a reload.
+ * - A generation replaced or turned off elsewhere: never; it is gone.
+ * The restore-only codes don't come from a backup run; they never retry.
+ */
+const FAILURE_RETRY: Readonly<
+  Record<
+    BackupFailureCode,
+    { readonly afterMs: number | null; readonly onChange: boolean }
+  >
+> = {
+  E2EE_BACKUP_FAILED: { afterMs: RETRY_MS, onChange: true },
+  E2EE_BACKUP_NOT_READY: { afterMs: null, onChange: true },
+  E2EE_RATE_LIMITED: { afterMs: RATE_LIMITED_RETRY_MS, onChange: false },
+  E2EE_BACKUP_QUOTA: { afterMs: null, onChange: false },
+  E2EE_BACKUP_SEGMENT_TOO_LARGE: { afterMs: null, onChange: false },
+  E2EE_BACKUP_CORRUPT: { afterMs: null, onChange: false },
+  E2EE_BACKUP_REPLACED: { afterMs: null, onChange: false },
+  E2EE_BACKUP_CODE_FORMAT: { afterMs: null, onChange: false },
+  E2EE_BACKUP_WRONG_CODE: { afterMs: null, onChange: false },
+  E2EE_BACKUP_NONE: { afterMs: null, onChange: false },
+};
 
 /** Chats and messages in the prints this device uploaded (or restored). */
 const printCounts = (
@@ -158,6 +195,11 @@ export class E2eeBackupManager {
   private disposed = false;
   /** Engine changes seen; a run compares it to tell history changed meanwhile. */
   private engineChanges = 0;
+  /**
+   * The last run failed in a way new history won't get past: engine changes
+   * don't start a run until the retry timer or an explicit backupNow().
+   */
+  private held = false;
 
   /** What the chain writer needs: this manager's API, state and 404 rule. */
   private readonly chainIo: ChainWriterIo;
@@ -217,7 +259,9 @@ export class E2eeBackupManager {
   async start(): Promise<void> {
     this.unsubscribe = this.deps.engine.subscribe(() => {
       this.engineChanges += 1;
-      this.schedule(this.deps.debounceMs ?? DEFAULT_DEBOUNCE_MS);
+      if (!this.held) {
+        this.schedule(this.deps.debounceMs ?? DEFAULT_DEBOUNCE_MS);
+      }
     });
     await this.refresh();
     this.schedule(0);
@@ -315,6 +359,7 @@ export class E2eeBackupManager {
    */
   confirmBackup(prepared: PreparedBackup): Promise<boolean> {
     return this.serial(async () => {
+      this.held = false;
       const deviceKey = this.deviceKey();
       const backupId = randomHex(16);
       const backupKey = newBackupKey();
@@ -369,11 +414,13 @@ export class E2eeBackupManager {
     return this.local?.backupId === backupId;
   }
 
-  /** A failed run: shown in the snapshot, retried later unless replaced. */
+  /** A failed run: shown in the snapshot, retried as FAILURE_RETRY says. */
   private recordFailure(failure: BackupError): void {
     this.update({ lastError: failure.code });
-    if (failure.code !== "E2EE_BACKUP_REPLACED") {
-      this.schedule(RETRY_MS);
+    const retry = FAILURE_RETRY[failure.code];
+    this.held = !retry.onChange;
+    if (retry.afterMs !== null) {
+      this.schedule(retry.afterMs);
     }
   }
 
@@ -406,6 +453,8 @@ export class E2eeBackupManager {
    */
   backupNow(): Promise<boolean> {
     return this.serial(async () => {
+      // Asked again (or the retry timer fired): new history counts again.
+      this.held = false;
       if (!this.local) {
         return false;
       }
