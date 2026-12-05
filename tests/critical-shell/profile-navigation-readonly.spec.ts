@@ -19,7 +19,7 @@ const test = baseTest.extend<{ sandboxProfilePath: string | null }>({
         return;
       }
 
-      // Compile the sandbox profile before starting the timed navigation test.
+      // devRoutes compiled the sandbox profile; check that the sandbox serves it.
       const path = "/collector-63";
       const response = await request.get(path, { timeout: 110_000 });
       expect(response.ok()).toBe(true);
@@ -30,11 +30,11 @@ const test = baseTest.extend<{ sandboxProfilePath: string | null }>({
 });
 
 // The tab test opens the profile and then two of its tabs, each compiled on
-// first request by a fresh dev server. Sandbox runs compile their own profile.
+// first request by a fresh dev server. Sandbox runs open the sandbox profile.
 test.use({
   devRoutes:
     process.env["PLAYWRIGHT_COMPOSER_SANDBOX"] === "1"
-      ? []
+      ? ["/collector-63"]
       : [
           `/${PROFILE_HANDLE}`,
           `/${PROFILE_HANDLE}/collected`,
