@@ -19,6 +19,7 @@ const record = (
   resultName: null,
   seenAt: 0,
   misses: 2,
+  lapses: 0,
   ...extra,
 });
 

@@ -7,7 +7,11 @@ import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import type { SupportedLocale } from "@/i18n/locales";
 import { formatDate } from "@/i18n/format";
 import { isChainWavesEnabled } from "@/lib/chain-waves/config";
-import type { InBlockPhase, InBlockRecord } from "@/lib/chain-waves/inBlock";
+import {
+  IN_BLOCK_WORDS,
+  type InBlockPhase,
+  type InBlockRecord,
+} from "@/lib/chain-waves/inBlock";
 
 const EXPIRY_TIME: Intl.DateTimeFormatOptions = { timeStyle: "short" };
 
@@ -42,7 +46,6 @@ export async function inBlockNotice(
   previous: InBlockPhase,
   nowMs: number
 ): Promise<AppToastInput | null> {
-  const { IN_BLOCK_WORDS } = await import("@/lib/chain-waves/inBlock");
   const write = WRITE_OF[record.primaryType];
   const name = write === undefined ? "Your change" : WRITE_NAME[write];
   switch (record.phase) {

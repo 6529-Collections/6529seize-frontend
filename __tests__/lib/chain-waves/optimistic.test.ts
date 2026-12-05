@@ -6,6 +6,7 @@ import { followInBlock } from "@/lib/chain-waves/inBlockWatch";
 import {
   budgetAfterVote,
   scheduleIndexRefresh,
+  whenIndexHasRead,
   withViewerVote,
 } from "@/lib/chain-waves/optimistic";
 
@@ -113,6 +114,51 @@ describe("what the page shows until 6529.io's index reads the block", () => {
       expect(refresh).not.toHaveBeenCalled();
       await jest.advanceTimersByTimeAsync(1000);
       expect(refresh).toHaveBeenCalledTimes(1);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it("answers at once for no transaction, or one it doesn't follow", async () => {
+    await expect(whenIndexHasRead(undefined)).resolves.toBeNull();
+    await expect(whenIndexHasRead(`0x${"5a".repeat(32)}`)).resolves.toBeNull();
+  });
+
+  it("waits for a write to be final, then for the index's read, saying each move", async () => {
+    jest.useFakeTimers();
+    try {
+      localStorage.clear();
+      const TX = `0x${"6b".repeat(32)}` as const;
+      const heights = {
+        headHeight: 120,
+        finalizedHeight: 90,
+        finalizedTime: 1,
+      };
+      followInBlock(TX, "SubmissionCreate", 2_000, {
+        status: "in_block",
+        height: 100,
+      });
+      const phases: string[] = [];
+      let outcome: string | null | undefined;
+      void whenIndexHasRead(TX, (phase) => phases.push(phase)).then((phase) => {
+        outcome = phase;
+      });
+      mockReadTx.mockResolvedValue({ tx: { status: "pending" }, heights });
+      await jest.advanceTimersByTimeAsync(30_000);
+      mockReadTx.mockResolvedValue({
+        tx: { status: "in_block", height: 104 },
+        heights,
+      });
+      await jest.advanceTimersByTimeAsync(15_000);
+      mockReadTx.mockResolvedValue({
+        tx: { status: "final", height: 104 },
+        heights,
+      });
+      await jest.advanceTimersByTimeAsync(15_000);
+      expect(phases).toEqual(["waiting", "in_block", "final"]);
+      expect(outcome).toBeUndefined();
+      await jest.advanceTimersByTimeAsync(75_000);
+      expect(outcome).toBe("final");
     } finally {
       jest.useRealTimers();
     }

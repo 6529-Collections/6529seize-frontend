@@ -5,6 +5,7 @@ import {
   type ChainTxStatus,
 } from "@/lib/chain-identity/gateway";
 import {
+  IN_BLOCK_PHASES,
   inBlockRecordOf,
   isSettledPhase,
   nextInBlock,
@@ -16,11 +17,15 @@ import {
  * Follows each waves write this browser sent from the block that took it
  * until its block is final (or a block refused it, or its time passed with
  * its block not kept). The records are kept in this browser's storage, so
- * a reload carries on following them.
+ * a reload carries on following them. Only a write a block took is
+ * followed: one whose page closed or reloaded while it was still on its
+ * way to a block has no record here.
  */
 
 const STORAGE_KEY = "6529.chainWaves.inBlock.v1";
 const POLL_MS = 15_000;
+/** Records read in one poll at most, the longest followed first. */
+const READS_PER_POLL = 10;
 /** A record no read settled is followed at least this long. */
 const KEEP_MS = 2 * 60 * 60 * 1000;
 /**
@@ -30,6 +35,8 @@ const KEEP_MS = 2 * 60 * 60 * 1000;
 const PAST_EXPIRY_MS = 60 * 60 * 1000;
 /** A refresh waits for final writes at most this long. */
 const REFRESH_WAIT_MS = 30 * 60 * 1000;
+/** Writes already final when they returned, remembered for their pages. */
+const FINAL_AT_RETURN_KEPT = 50;
 
 /** Told of each record whose phase moved, with the phase it left. */
 type InBlockListener = (
@@ -43,6 +50,7 @@ const outcomeWaiters = new Map<
   string,
   ((phase: InBlockPhase | null) => void)[]
 >();
+const finalAtReturn: string[] = [];
 let timer: ReturnType<typeof setTimeout> | undefined;
 let polling = false;
 
@@ -55,9 +63,10 @@ const isRecord = (value: unknown): value is InBlockRecord => {
     typeof item.primaryType === "string" &&
     typeof item.expiresAt === "number" &&
     typeof item.height === "number" &&
-    typeof item.phase === "string" &&
+    IN_BLOCK_PHASES.includes(item.phase as InBlockPhase) &&
     typeof item.seenAt === "number" &&
-    typeof item.misses === "number"
+    typeof item.misses === "number" &&
+    typeof item.lapses === "number"
   );
 };
 
@@ -114,7 +123,7 @@ const isFollowed = (record: InBlockRecord, nowMs: number): boolean =>
   !isSettledPhase(record.phase) &&
   nowMs < Math.max(record.seenAt + KEEP_MS, record.expiresAt + PAST_EXPIRY_MS);
 
-/** Whether a write this tab follows still waits for its block's finality. */
+/** Whether a write followed here still waits for its block's finality. */
 const anyInBlock = (): boolean =>
   held.some((record) => record.phase === "in_block");
 
@@ -158,13 +167,20 @@ async function poll(): Promise<void> {
   try {
     const nowMs = Date.now();
     // Another tab may have moved a record on: its copy is the newer one.
-    held = merge(load(nowMs), held).filter((record) =>
+    const start = merge(load(nowMs), held).filter((record) =>
       isFollowed(record, nowMs)
     );
+    held = start;
+    // The longest followed first; past READS_PER_POLL, the rest wait for
+    // the next poll.
+    const ordered = [...start].sort((a, b) => a.seenAt - b.seenAt);
     const moved: [InBlockRecord, InBlockRecord["phase"]][] = [];
     const next: InBlockRecord[] = [];
-    for (const record of held) {
-      const after = nextInBlock(record, await readOrNull(record.txId));
+    for (const [index, record] of ordered.entries()) {
+      const after =
+        index < READS_PER_POLL
+          ? nextInBlock(record, await readOrNull(record.txId))
+          : record;
       if (after.phase !== record.phase) {
         moved.push([after, record.phase]);
       }
@@ -177,10 +193,14 @@ async function poll(): Promise<void> {
         .filter(([record]) => isSettledPhase(record.phase))
         .map(([record]) => keyOf(record.txId))
     );
+    // Writes followed while this poll read, kept even when storage is
+    // blocked and can't hand them back.
+    const startKeys = new Set(start.map((record) => keyOf(record.txId)));
+    const added = held.filter((record) => !startKeys.has(keyOf(record.txId)));
     const stored = load(nowMs).filter(
       (record) => !settled.has(keyOf(record.txId)) && isFollowed(record, nowMs)
     );
-    held = merge(next, stored);
+    held = merge(next, merge(added, stored));
     save(held);
     for (const [record, previous] of moved) {
       for (const listener of [...listeners]) {
@@ -209,7 +229,7 @@ function schedule(): void {
 /**
  * Follows a write the 6529 Network put in a block: `status` the answer
  * that said so, `expiresAt` the draft's. Nothing is followed for a status
- * that names no block, or one already final.
+ * that names no block; one already final is remembered as final.
  */
 export function followInBlock(
   txId: Hex,
@@ -219,7 +239,12 @@ export function followInBlock(
 ): void {
   const nowMs = Date.now();
   const record = inBlockRecordOf(txId, primaryType, expiresAt, status, nowMs);
-  if (record === null || isSettledPhase(record.phase)) {
+  if (record === null) {
+    return;
+  }
+  if (isSettledPhase(record.phase)) {
+    finalAtReturn.push(keyOf(txId));
+    finalAtReturn.splice(0, finalAtReturn.length - FINAL_AT_RETURN_KEPT);
     return;
   }
   held = merge([record], merge(load(nowMs), held));
@@ -244,13 +269,42 @@ export function subscribeInBlock(listener: InBlockListener): () => void {
 }
 
 /**
- * Runs `run` once no write this tab follows still waits for its block to
- * be final: at once when none does. A write whose block wasn't kept
- * doesn't hold it back, and it runs after REFRESH_WAIT_MS at the latest.
+ * Runs `run` again when a write whose block wasn't kept goes back into a
+ * block, or final, after `run` ran without it: the refresh it stands for
+ * may have read the write as it was before.
+ */
+function rearmOnReturn(run: () => void): void {
+  if (!held.some((record) => record.phase === "waiting")) {
+    return;
+  }
+  const stop = subscribeInBlock((record, previous) => {
+    if (
+      previous === "waiting" &&
+      (record.phase === "in_block" || record.phase === "final")
+    ) {
+      stop();
+      afterInBlockSettled(run);
+      return;
+    }
+    if (!held.some((item) => item.phase === "waiting")) {
+      stop();
+    }
+  });
+}
+
+/**
+ * Runs `run` once no write followed in this browser still waits for its
+ * block to be final: at once when none does. A write whose block wasn't
+ * kept doesn't hold it back (and `run` runs again if it goes back into a
+ * block), and it runs after REFRESH_WAIT_MS at the latest.
  */
 export function afterInBlockSettled(run: () => void): void {
-  if (!anyInBlock()) {
+  const fire = () => {
     run();
+    rearmOnReturn(run);
+  };
+  if (!anyInBlock()) {
+    fire();
     return;
   }
   let done = false;
@@ -262,18 +316,25 @@ export function afterInBlockSettled(run: () => void): void {
     done = true;
     settledWaiters.delete(once);
     clearTimeout(bound);
-    run();
+    fire();
   };
   bound = setTimeout(once, REFRESH_WAIT_MS);
   settledWaiters.add(once);
 }
 
 /**
- * Where a followed write ends: "final", "failed" or "lapsed"; null when it
- * isn't followed (at once) or stops being followed without an end (its
- * time to follow ran out).
+ * Where a followed write ends: "final", "failed" or "lapsed"; "final" at
+ * once for one already final when it returned; null when it isn't
+ * followed (at once) or stops being followed without an end (its time to
+ * follow ran out).
  */
 export function inBlockOutcome(txId: Hex): Promise<InBlockPhase | null> {
+  if (typeof txId !== "string") {
+    return Promise.resolve(null);
+  }
+  if (finalAtReturn.includes(keyOf(txId))) {
+    return Promise.resolve("final");
+  }
   if (!held.some((record) => keyOf(record.txId) === keyOf(txId))) {
     return Promise.resolve(null);
   }

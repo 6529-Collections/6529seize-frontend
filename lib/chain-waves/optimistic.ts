@@ -2,7 +2,11 @@ import type { ApiCompetitionCreditBudget } from "@/generated/models/ApiCompetiti
 import type { Hex } from "viem";
 import type { ApiDrop } from "@/generated/models/ApiDrop";
 import type { InBlockPhase } from "./inBlock";
-import { afterInBlockSettled, inBlockOutcome } from "./inBlockWatch";
+import {
+  afterInBlockSettled,
+  inBlockOutcome,
+  subscribeInBlock,
+} from "./inBlockWatch";
 
 /**
  * The drop as the viewer's chain vote leaves it, for the caches until
@@ -72,18 +76,33 @@ export function scheduleIndexRefresh(
  * follows: its block final, then the index's read. With how it ended
  * otherwise (refused, its time passed with its block not kept), at once;
  * null when it isn't followed or `txId` names no transaction.
+ * `onPhase` hears each move of the write meanwhile (back to waiting for a
+ * block, in one again), so a page holding it can say where it is.
  */
 export async function whenIndexHasRead(
-  txId: Hex | null | undefined
+  txId: Hex | null | undefined,
+  onPhase?: (phase: InBlockPhase) => void
 ): Promise<InBlockPhase | null> {
   if (typeof txId !== "string" || !txId.startsWith("0x")) {
     return null;
   }
-  const outcome = await inBlockOutcome(txId);
-  if (outcome === "final") {
-    await new Promise<void>((resolve) => {
-      setTimeout(resolve, INDEX_REFRESH_DELAY_MS);
-    });
+  const stop =
+    onPhase === undefined
+      ? undefined
+      : subscribeInBlock((record) => {
+          if (record.txId.toLowerCase() === txId.toLowerCase()) {
+            onPhase(record.phase);
+          }
+        });
+  try {
+    const outcome = await inBlockOutcome(txId);
+    if (outcome === "final") {
+      await new Promise<void>((resolve) => {
+        setTimeout(resolve, INDEX_REFRESH_DELAY_MS);
+      });
+    }
+    return outcome;
+  } finally {
+    stop?.();
   }
-  return outcome;
 }

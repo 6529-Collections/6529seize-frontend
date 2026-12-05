@@ -54,6 +54,7 @@ describe("a waves write after a block took it", () => {
       block: ROOT,
       phase: "in_block",
       misses: 0,
+      lapses: 0,
     });
     expect(
       inBlockRecordOf(TX, "VoteSet", EXPIRES_AT, { status: "pending" }, NOW)
@@ -161,8 +162,30 @@ describe("a waves write after a block took it", () => {
     );
   });
 
+  it("counts the past-expiry not-founds apart from the other misses", () => {
+    const past = missing(120, EXPIRES_AT);
+    // Waiting after two misses; the first past-expiry one doesn't lapse it.
+    const waiting = nextInBlock(
+      nextInBlock(seen(), found("pending")),
+      found("pending")
+    );
+    expect(waiting.phase).toBe("waiting");
+    const once = nextInBlock(waiting, past);
+    expect(once).toMatchObject({ phase: "waiting", lapses: 1 });
+    expect(nextInBlock(once, past).phase).toBe("lapsed");
+    // A read between them that isn't past expiry starts the count over.
+    const between = nextInBlock(once, found("pending"));
+    expect(between).toMatchObject({ phase: "waiting", lapses: 0 });
+    expect(nextInBlock(between, past).phase).toBe("waiting");
+  });
+
   it("reads nothing more once settled", () => {
-    const lapsed: InBlockRecord = { ...seen(), phase: "lapsed", misses: 2 };
+    const lapsed: InBlockRecord = {
+      ...seen(),
+      phase: "lapsed",
+      misses: 2,
+      lapses: 2,
+    };
     expect(nextInBlock(lapsed, found("final", { height: 100 }))).toBe(lapsed);
   });
 

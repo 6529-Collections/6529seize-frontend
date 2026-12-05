@@ -57,10 +57,27 @@ export interface InBlockRecord {
    * answer differently for a moment.
    */
   readonly misses: number;
+  /**
+   * Of those, the last in a row that also found the write's time passed
+   * (a not-found from a node whose finalized time is at or past expiresAt):
+   * two are needed before the page says so.
+   */
+  readonly lapses: number;
 }
 
 /** Reads in a row that must find no block before the page says so. */
 const MISSES_TO_SAY = 2;
+/** Past-expiry not-founds in a row before the page says its time passed. */
+const LAPSES_TO_SAY = 2;
+
+/** Every phase, for checking a stored record. */
+export const IN_BLOCK_PHASES: readonly InBlockPhase[] = [
+  "in_block",
+  "final",
+  "failed",
+  "waiting",
+  "lapsed",
+];
 
 /** Phases after which nothing more is read. */
 export const isSettledPhase = (phase: InBlockPhase): boolean =>
@@ -104,6 +121,7 @@ export function inBlockRecordOf(
     resultName: null,
     seenAt: nowMs,
     misses: 0,
+    lapses: 0,
   };
 }
 
@@ -142,18 +160,23 @@ export function nextInBlock(
           height,
           block: tx.block ?? record.block,
           misses: 0,
+          lapses: 0,
         };
   }
   if (heights.headHeight === null || heights.headHeight < record.height) {
     return record;
   }
-  const lapsed =
+  const pastExpiry =
     tx === null &&
     heights.finalizedTime !== null &&
     heights.finalizedTime >= record.expiresAt;
   const misses = record.misses + 1;
-  if (misses < MISSES_TO_SAY) {
-    return { ...record, misses };
+  const lapses = pastExpiry ? record.lapses + 1 : 0;
+  if (lapses >= LAPSES_TO_SAY) {
+    return { ...record, misses, lapses, phase: "lapsed" };
   }
-  return { ...record, misses, phase: lapsed ? "lapsed" : "waiting" };
+  if (misses < MISSES_TO_SAY) {
+    return { ...record, misses, lapses };
+  }
+  return { ...record, misses, lapses, phase: "waiting" };
 }
