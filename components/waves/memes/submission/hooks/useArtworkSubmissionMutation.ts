@@ -48,6 +48,7 @@ import {
   ChainEntryPendingError,
   type ChainEntryReceipt,
 } from "@/lib/chain-waves/entryWriters";
+import { IN_BLOCK_WORDS } from "@/lib/chain-waves/inBlock";
 
 /**
  * An artwork the 6529 Network took as an entry. 6529.io lists it once its
@@ -57,7 +58,7 @@ export interface ChainSubmittedArtwork {
   readonly chainEntry: ChainEntryReceipt;
   readonly title: string | null;
   readonly metadata: ApiDropMetadata[];
-  /** Sent, but not final when the wait ended: it may still land. */
+  /** Sent, but in no block when the wait ended: it may still land. */
   readonly pending: boolean;
 }
 
@@ -128,7 +129,7 @@ const ACTIVE_WALLET_CHANGED_ERROR =
   "The active wallet changed during submission";
 
 const ARTWORK_PENDING =
-  "Your artwork was sent to the 6529 Network but isn't final yet. It may still land, so check in a few minutes before you send it again.";
+  "Your artwork was sent to the 6529 Network but isn't in a block yet. It may still land, so check in a few minutes before you send it again.";
 
 const isSubmissionSignerCurrent = (signerAddress: string): boolean =>
   getWalletAddress()?.toLowerCase() === signerAddress.toLowerCase();
@@ -284,7 +285,7 @@ function useArtworkSubmissionPost(
             isKnownChainFailure: chainEntryFailure(locale, error) !== null,
           });
           if (signingFailure) throw signingFailure;
-          // Sent but not final yet: it may still land, so it counts as
+          // Sent but in no block yet: it may still land, so it counts as
           // sent and the form offers no retry.
           if (!(error instanceof ChainEntryPendingError) || !error.receipt) {
             throw error;
@@ -326,12 +327,17 @@ function useArtworkSubmissionPost(
         setToast({ message: ARTWORK_PENDING, type: "warning" });
         return;
       }
-      setToast({
-        message: isChainSubmittedArtwork(artwork)
-          ? "Artwork sent to the 6529 Network. It shows here once 6529.io lists it."
-          : "Artwork submitted.",
-        type: "success",
-      });
+      // On the 6529 Network a block holds it; 6529.io lists it once its
+      // block is final.
+      setToast(
+        isChainSubmittedArtwork(artwork)
+          ? {
+              title: IN_BLOCK_WORDS.done,
+              description: `${IN_BLOCK_WORDS.finalSoon}. It shows up here once it's final.`,
+              type: "success",
+            }
+          : { message: "Artwork submitted.", type: "success" }
+      );
     },
     onError: (error, variables) => {
       if (isUserRejectedSigningError(error)) {

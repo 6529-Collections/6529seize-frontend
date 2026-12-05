@@ -1,0 +1,204 @@
+import type { Hex } from "viem";
+import type { ChainTxRead } from "@/lib/chain-identity/gateway";
+import {
+  IN_BLOCK_WORDS,
+  inBlockRecordOf,
+  nextInBlock,
+  type InBlockRecord,
+} from "@/lib/chain-waves/inBlock";
+
+const TX: Hex = `0x${"7e".repeat(32)}`;
+const ROOT: Hex = `0x${"aa".repeat(32)}`;
+const OTHER_ROOT: Hex = `0x${"bb".repeat(32)}`;
+const EXPIRES_AT = 1_000_000;
+const NOW = 500_000;
+
+const seen = (): InBlockRecord => {
+  const record = inBlockRecordOf(
+    TX,
+    "VoteSet",
+    EXPIRES_AT,
+    { status: "in_block", height: 100, block: ROOT },
+    NOW
+  );
+  if (record === null) {
+    throw new Error("no record");
+  }
+  return record;
+};
+
+const heights = (
+  headHeight: number | null,
+  finalizedTime: number | null = NOW
+) => ({ headHeight, finalizedHeight: 90, finalizedTime });
+
+const found = (
+  status: "in_block" | "final" | "failed" | "pending",
+  extra: Partial<NonNullable<ChainTxRead["tx"]>> = {}
+): ChainTxRead => ({
+  tx: { status, ...extra },
+  heights: heights(120),
+});
+
+const missing = (
+  headHeight: number | null,
+  finalizedTime: number | null = NOW
+): ChainTxRead => ({ tx: null, heights: heights(headHeight, finalizedTime) });
+
+describe("a waves write after a block took it", () => {
+  it("is followed only from a status that names its block", () => {
+    expect(seen()).toMatchObject({
+      txId: TX,
+      primaryType: "VoteSet",
+      height: 100,
+      block: ROOT,
+      phase: "in_block",
+      misses: 0,
+      lapses: 0,
+    });
+    expect(
+      inBlockRecordOf(TX, "VoteSet", EXPIRES_AT, { status: "pending" }, NOW)
+    ).toBeNull();
+    expect(
+      inBlockRecordOf(TX, "VoteSet", EXPIRES_AT, { status: "in_block" }, NOW)
+    ).toBeNull();
+  });
+
+  it("is final once its block is", () => {
+    expect(nextInBlock(seen(), found("final", { height: 100 })).phase).toBe(
+      "final"
+    );
+  });
+
+  it("is final when the node says its block is final beside the status", () => {
+    expect(
+      nextInBlock(seen(), found("in_block", { height: 100, final: true })).phase
+    ).toBe("final");
+    expect(
+      nextInBlock(seen(), found("in_block", { height: 100, final: false }))
+        .phase
+    ).toBe("in_block");
+    expect(
+      inBlockRecordOf(
+        TX,
+        "VoteSet",
+        EXPIRES_AT,
+        { status: "in_block", height: 100, final: true },
+        NOW
+      )?.phase
+    ).toBe("final");
+  });
+
+  it("is refused when a block refused it", () => {
+    expect(
+      nextInBlock(
+        seen(),
+        found("failed", {
+          height: 101,
+          result: { code: "0x0601", name: "STALE_VERSION", detail: 0 },
+        })
+      )
+    ).toMatchObject({ phase: "failed", resultName: "STALE_VERSION" });
+  });
+
+  it("changes nothing when no node answered", () => {
+    const record = seen();
+    expect(nextInBlock(record, null)).toBe(record);
+  });
+
+  it("takes two reads in a row before it says the block wasn't kept", () => {
+    const once = nextInBlock(seen(), found("pending"));
+    expect(once).toMatchObject({ phase: "in_block", misses: 1 });
+    expect(nextInBlock(once, found("pending")).phase).toBe("waiting");
+    // A block that holds it again starts the count over.
+    const again = nextInBlock(
+      once,
+      found("in_block", { height: 102, block: OTHER_ROOT })
+    );
+    expect(again).toMatchObject({
+      phase: "in_block",
+      misses: 0,
+      height: 102,
+      block: OTHER_ROOT,
+    });
+  });
+
+  it("ignores a node whose head is below the block it was seen in", () => {
+    const record = seen();
+    expect(nextInBlock(record, missing(99))).toBe(record);
+    expect(nextInBlock(record, missing(null))).toBe(record);
+    expect(
+      nextInBlock(record, { tx: { status: "pending" }, heights: heights(80) })
+    ).toBe(record);
+  });
+
+  it("waits for a block while its time hasn't passed on the chain", () => {
+    const waiting = nextInBlock(
+      nextInBlock(seen(), missing(120)),
+      missing(120)
+    );
+    expect(waiting.phase).toBe("waiting");
+    // In a block again: done, with the note until final.
+    expect(nextInBlock(waiting, found("in_block", { height: 103 })).phase).toBe(
+      "in_block"
+    );
+  });
+
+  it("lapses only on a node whose own finalized time is past its expiry", () => {
+    const past = missing(120, EXPIRES_AT);
+    expect(nextInBlock(nextInBlock(seen(), past), past).phase).toBe("lapsed");
+    // In the pool still, it can still go into a block.
+    const pooled: ChainTxRead = {
+      tx: { status: "pending" },
+      heights: heights(120, EXPIRES_AT),
+    };
+    expect(nextInBlock(nextInBlock(seen(), pooled), pooled).phase).toBe(
+      "waiting"
+    );
+    // No finalized time on the answer: not past it.
+    const unknown = missing(120, null);
+    expect(nextInBlock(nextInBlock(seen(), unknown), unknown).phase).toBe(
+      "waiting"
+    );
+  });
+
+  it("counts the past-expiry not-founds apart from the other misses", () => {
+    const past = missing(120, EXPIRES_AT);
+    // Waiting after two misses; the first past-expiry one doesn't lapse it.
+    const waiting = nextInBlock(
+      nextInBlock(seen(), found("pending")),
+      found("pending")
+    );
+    expect(waiting.phase).toBe("waiting");
+    const once = nextInBlock(waiting, past);
+    expect(once).toMatchObject({ phase: "waiting", lapses: 1 });
+    expect(nextInBlock(once, past).phase).toBe("lapsed");
+    // A read between them that isn't past expiry starts the count over.
+    const between = nextInBlock(once, found("pending"));
+    expect(between).toMatchObject({ phase: "waiting", lapses: 0 });
+    expect(nextInBlock(between, past).phase).toBe("waiting");
+  });
+
+  it("reads nothing more once settled", () => {
+    const lapsed: InBlockRecord = {
+      ...seen(),
+      phase: "lapsed",
+      misses: 2,
+      lapses: 2,
+    };
+    expect(nextInBlock(lapsed, found("final", { height: 100 }))).toBe(lapsed);
+  });
+
+  it("uses the agreed words", () => {
+    expect(IN_BLOCK_WORDS.done).toBe("Done");
+    expect(IN_BLOCK_WORDS.finalSoon).toBe("Final in a few minutes");
+    expect(IN_BLOCK_WORDS.waiting).toBe("Waiting for a block");
+    expect(IN_BLOCK_WORDS.notKeptUntil("6:30 PM")).toBe(
+      "The block it was in wasn't kept. It can still go into a later block until 6:30 PM."
+    );
+    expect(IN_BLOCK_WORDS.notKept).toBe("The block it was in wasn't kept.");
+    expect(IN_BLOCK_WORDS.notKeptLapsed).toBe(
+      "The block it was in wasn't kept. Check whether it appears in the wave before you send it again."
+    );
+  });
+});

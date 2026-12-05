@@ -10,6 +10,7 @@ import {
   type ReactNode,
 } from "react";
 import { useQueryClient, type QueryClient } from "@tanstack/react-query";
+import type { Hex } from "viem";
 import { useAuth } from "@/components/auth/Auth";
 import {
   chainWriteDetails,
@@ -33,10 +34,16 @@ import {
   ChainEntryPendingError,
   type ChainEntryStage,
 } from "@/lib/chain-waves/entryWriters";
+import { IN_BLOCK_WORDS } from "@/lib/chain-waves/inBlock";
+import { whenIndexHasRead } from "@/lib/chain-waves/optimistic";
 import type { DropMutationBody } from "./drop-submission.types";
 
-const CHAIN_ENTRY_SENT =
-  "Entry sent to the 6529 Network. It shows here once 6529.io lists it.";
+/** A block holds the entry; 6529.io lists it once its block is final. */
+const CHAIN_ENTRY_DONE: AppToastInput = {
+  type: "success",
+  title: IN_BLOCK_WORDS.done,
+  description: `${IN_BLOCK_WORDS.finalSoon}. It shows up here once it's final.`,
+};
 const CHAIN_ENTRY_FAILED = "Couldn't send this entry to the 6529 Network.";
 const CHAIN_ENTRY_IN_FLIGHT =
   "Your entry is still on its way. Wait for it before you send another.";
@@ -48,9 +55,24 @@ export const CHAIN_ENTRY_STAGE_LABEL: Record<ChainEntryStage, string> = {
   preparing: "Getting your entry ready.",
   wallet: "Waiting for your wallet.",
   sending: "Sending to the 6529 Network.",
+  in_block: `${IN_BLOCK_WORDS.done}. ${IN_BLOCK_WORDS.finalSoon}.`,
+  waiting: `${IN_BLOCK_WORDS.waiting}.`,
 };
 
+/** A second entry while the last waits for its block to be final. */
+const CHAIN_ENTRY_HELD =
+  "Your last entry isn't final yet. Wait for it before you send another.";
+
 type ProcessDropRemoved = (waveId: string, dropId: string) => void;
+
+/** The transaction a receipt names, when it names one. */
+const txIdOf = (receipt: unknown): Hex | null => {
+  const txId = (receipt as { readonly txId?: unknown } | null | undefined)
+    ?.txId;
+  return typeof txId === "string" && txId.startsWith("0x")
+    ? (txId as Hex)
+    : null;
+};
 
 /**
  * Takes back a post its sender already showed (curation, quorum), as for a
@@ -131,13 +153,16 @@ interface SendContext {
   readonly onAllDropsAdded: (() => void) | undefined;
   readonly processDropRemoved: ProcessDropRemoved;
   readonly queryClient: QueryClient;
+  /** Marks the entry as in a block, held until 6529.io lists it. */
+  readonly setHeld: (held: boolean) => void;
   /** Lets the next entry go and clears the stage. */
   readonly release: () => void;
 }
 
 /**
- * Removes the sender's optimistic row once the write settles; 6529.io lists
- * the entry once its index reads it from the chain.
+ * Removes the sender's optimistic row once the write settles: for an entry
+ * a block took, once 6529.io's index has likely listed it (its block
+ * final, then the index's read), so the row stays until the list has it.
  */
 async function removeOptimisticRow(
   body: DropMutationBody,
@@ -178,8 +203,11 @@ function sendEntry(
       context.onAllDropsAdded?.();
     };
     const run = async () => {
+      // An entry a block took: held, with its row and the next entry, until
+      // 6529.io has likely listed it.
+      let txId: Hex | null = null;
       try {
-        await submit({
+        const receipt = await submit({
           request: body.drop,
           terms: context.terms,
           onStage: (stage) => {
@@ -189,10 +217,11 @@ function sendEntry(
             }
           },
         });
-        succeeded({ message: CHAIN_ENTRY_SENT, type: "success" });
+        txId = txIdOf(receipt);
+        succeeded(CHAIN_ENTRY_DONE);
       } catch (error) {
         if (error instanceof ChainEntryPendingError) {
-          // Sent, not yet final: it may still land, so no retry is offered.
+          // Sent, in no block yet: it may still land, so no retry is offered.
           succeeded({ message: error.message, type: "warning" });
         } else if (body.onError?.(error) !== true) {
           const toast = failureToast(
@@ -206,6 +235,15 @@ function sendEntry(
           }
         }
       } finally {
+        if (txId !== null) {
+          context.setStage("in_block");
+          context.setHeld(true);
+          await whenIndexHasRead(txId, (phase) => {
+            if (phase === "in_block" || phase === "waiting") {
+              context.setStage(phase);
+            }
+          }).catch(() => null);
+        }
         context.release();
         resolve(sent);
         await removeOptimisticRow(body, context.processDropRemoved);
@@ -253,6 +291,8 @@ export function useChainEntrySender({
   const queryClient = useQueryClient();
   const { processDropRemoved } = useMyStreamActions();
   const inFlightRef = useRef(false);
+  // In a block and held until 6529.io lists it.
+  const heldRef = useRef(false);
   const [stage, setStage] = useState<ChainEntryStage | null>(null);
 
   const send = useCallback(
@@ -261,12 +301,15 @@ export function useChainEntrySender({
         return false;
       }
       if (inFlightRef.current) {
+        const refusal = heldRef.current
+          ? CHAIN_ENTRY_HELD
+          : CHAIN_ENTRY_IN_FLIGHT;
         takeBackRefusedDrop(
           body,
-          new ChainOperationError("rejected", CHAIN_ENTRY_IN_FLIGHT),
+          new ChainOperationError("rejected", refusal),
           { queryClient, processDropRemoved }
         );
-        setToast({ message: CHAIN_ENTRY_IN_FLIGHT, type: "error" });
+        setToast({ message: refusal, type: "error" });
         return false;
       }
       inFlightRef.current = true;
@@ -279,8 +322,12 @@ export function useChainEntrySender({
         onAllDropsAdded,
         processDropRemoved,
         queryClient,
+        setHeld: (held) => {
+          heldRef.current = held;
+        },
         release: () => {
           inFlightRef.current = false;
+          heldRef.current = false;
           setStage(null);
         },
       });
