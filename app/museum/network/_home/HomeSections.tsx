@@ -48,6 +48,7 @@ import {
   type HomeCountKey,
 } from "./homeModel";
 import { decisionName } from "@/components/museum/catalogue/decisionName";
+import { captionDate } from "@/components/museum/catalogue/captionDate";
 
 /** Names on the home page before "All artists". */
 const ARTIST_LIST_CAP = 36;
@@ -89,6 +90,7 @@ function SectionHeader({
 
 export function HomeHero({ work }: { readonly work: CatalogueWork | null }) {
   const image = work?.image ?? null;
+  const date = work === null ? null : captionDate(work);
   return (
     <section aria-labelledby="museum-home-title">
       <h1
@@ -121,7 +123,7 @@ export function HomeHero({ work }: { readonly work: CatalogueWork | null }) {
                 <Link href={work.href} className={NAME_LINK}>
                   <i>{work.title}</i>
                 </Link>
-                {work.date === null ? null : <>, {work.date}</>}
+                {date === null ? null : <>, {date}</>}
               </span>
               {work.creditLine === null ? null : (
                 <span className="tw-mt-1 tw-block tw-text-xs tw-leading-5 tw-text-iron-500">
@@ -546,7 +548,7 @@ function mechanismData(catalogue: Catalogue): {
                 caption: captionText(work),
                 artists: artistNames(work),
                 title: work.title,
-                date: work.date,
+                date: captionDate(work),
                 image: work.image,
                 acquisitionSlug: acquisitionOf.get(work.id) ?? "",
                 stage: workStage(work),

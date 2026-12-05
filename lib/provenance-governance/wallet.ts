@@ -1,3 +1,4 @@
+import "client-only";
 import type { Address, PublicClient } from "viem";
 import type { RegistryPin } from "@/lib/provenance-core/config/registries";
 import {

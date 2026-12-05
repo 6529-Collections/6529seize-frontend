@@ -27,7 +27,7 @@ globalThis.structuredClone ??= <T,>(value: T): T =>
   deserialize(serialize(value)) as T;
 
 let connected: Address | undefined = OWNERS[0];
-// "0x6001" stands for the v1.0.0-beta.1 build the Museum registry runs; any other code is unknown.
+// "0x6001" stands for the v1.0.0-beta.3 build the Museum registry runs; any other code is unknown.
 let registryCode = "0x6001";
 const walletCalls: { method: string; params?: unknown }[] = [];
 const provider = {
@@ -67,7 +67,7 @@ jest.mock("@/lib/provenance-core/config/builds", () => {
     buildForCodeHash: (hash: string | undefined) =>
       hash === keccak256("0x6001")
         ? actual.knownBuilds.find(
-            (b: { name: string }) => b.name === "v1.0.0-beta.1"
+            (b: { name: string }) => b.name === "v1.0.0-beta.3"
           )
         : undefined,
   };

@@ -157,6 +157,9 @@ describe("StandardsSection", () => {
       name: "Show the Linked Art document",
     });
     expect(button).toHaveAttribute("aria-expanded", "false");
+    // Who keeps the standard is said in the open row, not in the closed list.
+    const keeper = /^A shared model for describing art as linked data/u;
+    expect(screen.queryByText(keeper)).toBeNull();
     await act(async () => {
       fireEvent.click(button);
     });
@@ -165,6 +168,7 @@ describe("StandardsSection", () => {
         name: "Hide the Linked Art document",
       })
     ).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByText(keeper)).toBeInTheDocument();
     const code = screen.getByRole("region", {
       name: "Text of the Linked Art document",
     });
