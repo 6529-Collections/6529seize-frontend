@@ -6,10 +6,13 @@ import { t } from "@/i18n/messages";
 
 export default function UserPageRepNewRepError({
   msg,
+  title,
   showDetails = true,
   closeError,
 }: {
   readonly msg: string;
+  /** The heading; the category-name heading when not given. */
+  readonly title?: string | undefined;
   readonly showDetails?: boolean;
   readonly closeError: () => void;
 }) {
@@ -21,7 +24,7 @@ export default function UserPageRepNewRepError({
     >
       <div className="tw-flex tw-min-w-0 tw-flex-col">
         <h3 className="tw-m-0 tw-text-sm tw-font-semibold tw-leading-5 tw-text-error">
-          {t(locale, "rep.categories.validation.errorTitle")}
+          {title ?? t(locale, "rep.categories.validation.errorTitle")}
         </h3>
         <p className="tw-mb-0 tw-mt-1 tw-break-words tw-text-sm tw-font-medium tw-leading-relaxed tw-text-iron-100">
           {msg}

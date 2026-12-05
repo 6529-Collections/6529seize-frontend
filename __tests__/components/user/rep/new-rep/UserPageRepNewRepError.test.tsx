@@ -16,6 +16,24 @@ test("shows title, message and details, and triggers close", async () => {
   expect(close).toHaveBeenCalled();
 });
 
+test("uses the given heading in place of the category heading", () => {
+  render(
+    <UserPageRepNewRepError
+      msg="Check again in a few minutes."
+      title="REP sent, not final yet"
+      showDetails={false}
+      closeError={jest.fn()}
+    />
+  );
+
+  expect(
+    screen.getByRole("heading", { name: "REP sent, not final yet" })
+  ).toBeInTheDocument();
+  expect(
+    screen.queryByRole("heading", { name: /category name won't work/i })
+  ).not.toBeInTheDocument();
+});
+
 test("can hide the abuse-filter details for local validation errors", () => {
   const close = jest.fn();
   render(

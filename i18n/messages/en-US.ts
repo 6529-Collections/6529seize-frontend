@@ -323,6 +323,7 @@ const REP_CATEGORY_MESSAGES = objectMessages("rep.categories", {
   "grant.toast.updateFailed": "Couldn't update this REP rating.",
   "grant.toast.tryAgain": PLEASE_TRY_AGAIN,
   "grant.toast.loginRequired": "Log in to continue.",
+  "grant.outcome.sentNotFinal": "REP sent, not final yet",
   "grant.errors.generic": "Couldn't complete this request. Please try again.",
   "suggested.loading": "Loading active REP categories",
   "suggested.error": "Could not load active REP categories.",
