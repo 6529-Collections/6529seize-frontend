@@ -10,6 +10,12 @@ jest.mock('react-use-downloader', () => ({
   default: (...args: any[]) => mockUseDownloader(...args)
 }));
 
+let mockIsCapacitor = false;
+jest.mock('@/hooks/useCapacitor', () => ({
+  __esModule: true,
+  default: () => ({ isCapacitor: mockIsCapacitor })
+}));
+
 jest.mock('@/services/auth/auth.utils', () => ({
   getStagingAuth: () => 'stag',
   getAuthJwt: () => 'jwtToken'
@@ -17,6 +23,7 @@ jest.mock('@/services/auth/auth.utils', () => ({
 
 describe('DownloadUrlWidget', () => {
   beforeEach(() => {
+    mockIsCapacitor = false;
     mockDownload.mockClear();
     mockUseDownloader.mockClear();
   });
@@ -38,5 +45,27 @@ describe('DownloadUrlWidget', () => {
     expect(screen.getByText('Downloading')).toBeInTheDocument();
     await userEvent.click(button);
     expect(mockDownload).not.toHaveBeenCalled();
+  });
+
+  it('keeps the given label on the web', () => {
+    mockUseDownloader.mockReturnValue({ download: mockDownload, isInProgress: false });
+    render(<DownloadUrlWidget preview="Download" nativePreview="Phone label" url="/file" name="file.pdf" />);
+    expect(screen.getByRole('button', { name: 'Download' })).toBeInTheDocument();
+    expect(screen.queryByText('Phone label')).not.toBeInTheDocument();
+  });
+
+  it('says Save or share in the phone apps, which open the share panel', () => {
+    mockIsCapacitor = true;
+    mockUseDownloader.mockReturnValue({ download: mockDownload, isInProgress: false });
+    render(<DownloadUrlWidget preview="Download" url="/file" name="file.pdf" />);
+    expect(screen.getByRole('button', { name: 'Save or share' })).toBeInTheDocument();
+    expect(screen.queryByText('Download')).not.toBeInTheDocument();
+  });
+
+  it('uses the phone-app label it is given', () => {
+    mockIsCapacitor = true;
+    mockUseDownloader.mockReturnValue({ download: mockDownload, isInProgress: false });
+    render(<DownloadUrlWidget preview="Download Page" nativePreview="Save or share page" url="/file" name="file.pdf" />);
+    expect(screen.getByRole('button', { name: 'Save or share page' })).toBeInTheDocument();
   });
 });

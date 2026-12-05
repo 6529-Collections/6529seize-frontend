@@ -1,7 +1,12 @@
 "use client";
 
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import useCapacitor from "@/hooks/useCapacitor";
 import useDownloader from "@/hooks/useDownloader";
+import { formatInteger } from "@/i18n/format";
+import type { SupportedLocale } from "@/i18n/locales";
+import { t } from "@/i18n/messages";
 import {
   faDownload,
   faXmarkCircle,
@@ -35,37 +40,39 @@ export type DownloadLabels = {
   readonly downloadingProgress: (percentage: number) => string;
 };
 
-const DEFAULT_DOWNLOAD_LABELS: DownloadLabels = {
-  cancelDownload: "Cancel download",
-  complete: "Complete",
-  dismissComplete: "Dismiss download complete",
-  download: "Download",
-  downloadComplete: "Download complete",
-  downloadFile: "Download file",
-  downloading: "Downloading...",
-  downloadingFile: "Downloading file",
-  downloadingProgress: (percentage) => `Downloading ${percentage}%`,
-};
+function getDefaultDownloadLabels(locale: SupportedLocale): DownloadLabels {
+  return {
+    cancelDownload: t(locale, "media.cancelDownload"),
+    complete: t(locale, "media.downloadDone"),
+    dismissComplete: t(locale, "media.dismissDownloadComplete"),
+    download: t(locale, "media.download"),
+    downloadComplete: t(locale, "media.downloadComplete"),
+    downloadFile: t(locale, "media.downloadFile"),
+    downloading: t(locale, "media.downloading"),
+    downloadingFile: t(locale, "media.downloadingFile"),
+    downloadingProgress: (percentage) =>
+      t(locale, "media.downloadingProgress", {
+        percentage: formatInteger(locale, percentage),
+      }),
+  };
+}
 
 function getDownloadLabels(
+  locale: SupportedLocale,
   labels: Partial<DownloadLabels> | undefined
 ): DownloadLabels {
+  const defaults = getDefaultDownloadLabels(locale);
   return {
-    cancelDownload:
-      labels?.cancelDownload ?? DEFAULT_DOWNLOAD_LABELS.cancelDownload,
-    complete: labels?.complete ?? DEFAULT_DOWNLOAD_LABELS.complete,
-    dismissComplete:
-      labels?.dismissComplete ?? DEFAULT_DOWNLOAD_LABELS.dismissComplete,
-    download: labels?.download ?? DEFAULT_DOWNLOAD_LABELS.download,
-    downloadComplete:
-      labels?.downloadComplete ?? DEFAULT_DOWNLOAD_LABELS.downloadComplete,
-    downloadFile: labels?.downloadFile ?? DEFAULT_DOWNLOAD_LABELS.downloadFile,
-    downloading: labels?.downloading ?? DEFAULT_DOWNLOAD_LABELS.downloading,
-    downloadingFile:
-      labels?.downloadingFile ?? DEFAULT_DOWNLOAD_LABELS.downloadingFile,
+    cancelDownload: labels?.cancelDownload ?? defaults.cancelDownload,
+    complete: labels?.complete ?? defaults.complete,
+    dismissComplete: labels?.dismissComplete ?? defaults.dismissComplete,
+    download: labels?.download ?? defaults.download,
+    downloadComplete: labels?.downloadComplete ?? defaults.downloadComplete,
+    downloadFile: labels?.downloadFile ?? defaults.downloadFile,
+    downloading: labels?.downloading ?? defaults.downloading,
+    downloadingFile: labels?.downloadingFile ?? defaults.downloadingFile,
     downloadingProgress:
-      labels?.downloadingProgress ??
-      DEFAULT_DOWNLOAD_LABELS.downloadingProgress,
+      labels?.downloadingProgress ?? defaults.downloadingProgress,
   };
 }
 
@@ -201,9 +208,23 @@ function DownloadContent({
 
 export default function Download(props: Readonly<Props>) {
   const { percentage, download, cancel, isInProgress } = useDownloader();
+  const { isCapacitor } = useCapacitor();
+  const locale = useBrowserLocale();
   const showProgress = props.showProgress ?? true;
   const variant = props.variant ?? "default";
-  const labels = getDownloadLabels(props.labels);
+  const filename = props.extension
+    ? `${props.name}.${props.extension}`
+    : props.name;
+  const webLabels = getDownloadLabels(locale, props.labels);
+  // The phone apps hand the file to the system share panel. The accessible
+  // name starts with the visible "Save or share" and names the file.
+  const labels: DownloadLabels = isCapacitor
+    ? {
+        ...webLabels,
+        download: t(locale, "media.saveOrShare"),
+        downloadFile: t(locale, "media.saveOrShareNamed", { name: filename }),
+      }
+    : webLabels;
   const normalizedPercentage = Number.isFinite(percentage)
     ? Math.min(Math.max(percentage, 0), 100)
     : null;
@@ -215,9 +236,6 @@ export default function Download(props: Readonly<Props>) {
   const completionTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   function startDownload() {
-    const filename = props.extension
-      ? `${props.name}.${props.extension}`
-      : props.name;
     download(props.href, filename);
   }
 
