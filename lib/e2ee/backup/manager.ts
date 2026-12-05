@@ -23,12 +23,8 @@ import {
   openEnvelope,
   sealEnvelope,
 } from "./crypto";
-import {
-  BackupError,
-  backupErrorCode,
-  type BackupFailureCode,
-  toBackupError,
-} from "./errors";
+import { BackupError, backupErrorCode, toBackupError } from "./errors";
+import { FAILURE_RETRY } from "./retry-policy";
 import {
   type BackupSegment,
   decodeSegment,
@@ -86,39 +82,6 @@ export type {
  */
 
 const DEFAULT_DEBOUNCE_MS = 30_000;
-const RETRY_MS = 5 * 60_000;
-/** Today's upload budget (429) refills slowly: no point asking sooner. */
-const RATE_LIMITED_RETRY_MS = 60 * 60_000;
-
-/**
- * How a failed run is tried again: after `afterMs` on its own (never when
- * null), and whether a change in the engine's history tries it sooner.
- * - A network or server error: on the next change, or in five minutes.
- * - This device not set up yet: when the engine changes (it gets ready).
- * - Today's upload budget used up: in an hour, not on every new message.
- * - What the same upload can't get past (full storage, a segment too large,
- *   unreadable data): only when asked again (Back up now, Try again, a new
- *   recovery code) or after a reload.
- * - A generation replaced or turned off elsewhere: never; it is gone.
- * The restore-only codes don't come from a backup run; they never retry.
- */
-const FAILURE_RETRY: Readonly<
-  Record<
-    BackupFailureCode,
-    { readonly afterMs: number | null; readonly onChange: boolean }
-  >
-> = {
-  E2EE_BACKUP_FAILED: { afterMs: RETRY_MS, onChange: true },
-  E2EE_BACKUP_NOT_READY: { afterMs: null, onChange: true },
-  E2EE_RATE_LIMITED: { afterMs: RATE_LIMITED_RETRY_MS, onChange: false },
-  E2EE_BACKUP_QUOTA: { afterMs: null, onChange: false },
-  E2EE_BACKUP_SEGMENT_TOO_LARGE: { afterMs: null, onChange: false },
-  E2EE_BACKUP_CORRUPT: { afterMs: null, onChange: false },
-  E2EE_BACKUP_REPLACED: { afterMs: null, onChange: false },
-  E2EE_BACKUP_CODE_FORMAT: { afterMs: null, onChange: false },
-  E2EE_BACKUP_WRONG_CODE: { afterMs: null, onChange: false },
-  E2EE_BACKUP_NONE: { afterMs: null, onChange: false },
-};
 
 /** Chats and messages in the prints this device uploaded (or restored). */
 const printCounts = (
@@ -271,11 +234,15 @@ export class E2eeBackupManager {
     this.disposed = true;
     this.unsubscribe?.();
     this.unsubscribe = null;
+    this.cancelScheduled();
+    this.listeners.clear();
+  }
+
+  private cancelScheduled(): void {
     if (this.timer !== null) {
       this.scheduler.clearTimeout(this.timer);
       this.timer = null;
     }
-    this.listeners.clear();
   }
 
   private schedule(ms: number): void {
@@ -420,7 +387,11 @@ export class E2eeBackupManager {
     const retry = FAILURE_RETRY[failure.code];
     this.held = !retry.onChange;
     if (retry.afterMs !== null) {
+      // Replaces a run that new history queued while this one ran.
       this.schedule(retry.afterMs);
+    } else if (this.held) {
+      // A run queued meanwhile would fail the same way: drop it.
+      this.cancelScheduled();
     }
   }
 

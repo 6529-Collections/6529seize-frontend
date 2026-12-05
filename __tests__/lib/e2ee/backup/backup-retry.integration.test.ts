@@ -30,17 +30,27 @@ const DEBOUNCE_MS = 30_000;
 const FIVE_MINUTES = 5 * 60_000;
 const ONE_HOUR = 60 * 60_000;
 
-/** A scheduler that records the delays it is asked for and runs nothing. */
+/**
+ * A scheduler that records the delays it is asked for and runs nothing, so
+ * a timer still pending is one that would fire.
+ */
 function recordingScheduler() {
   const delays: number[] = [];
+  const live = new Map<unknown, number>();
   return {
     delays,
+    /** Delays of the timers set and not cleared. */
+    pending: () => [...live.values()],
     scheduler: {
       setTimeout: (_callback: () => void, ms: number) => {
         delays.push(ms);
-        return delays.length;
+        const handle = delays.length;
+        live.set(handle, ms);
+        return handle;
       },
-      clearTimeout: () => undefined,
+      clearTimeout: (handle: unknown) => {
+        live.delete(handle);
+      },
     },
   };
 }
@@ -138,28 +148,37 @@ describe("E2EE backup retries and interrupted runs", () => {
   it("leaves full storage alone until asked again, not every five minutes or on each message", async () => {
     const setup = await setUp("quota");
     const timers = recordingScheduler();
-    const backup = await backedUp(
-      setup,
-      setup.server.clientFor(setup.device.profileId),
-      timers.scheduler
-    );
+    const real = setup.server.clientFor(setup.device.profileId);
+    let duringUpload: (() => Promise<void>) | null = null;
+    const api: E2eeBackupApi = {
+      ...real,
+      appendChunk: async (backupId, body) => {
+        const arrive = duringUpload;
+        duringUpload = null;
+        await arrive?.();
+        return real.appendChunk(backupId, body);
+      },
+    };
+    const backup = await backedUp(setup, api, timers.scheduler);
 
     const backedUpMessages = messagesIn(backup);
     setup.server.quotaBytes = 1;
     await setup.say("no room for this one");
+    // A message arrives while the failing run uploads: new history queues
+    // the usual debounced run before the failure is known.
+    duringUpload = () => setup.say("arrived during the failing upload");
     timers.delays.length = 0;
     await expect(errorCode(backup.backupNow())).resolves.toBe(
       "E2EE_BACKUP_QUOTA"
     );
     expect(backup.getSnapshot().lastError).toBe("E2EE_BACKUP_QUOTA");
-    // No retry timer (a change that came in during the run may have asked
-    // for the usual debounced run before it failed)...
-    expect(timers.delays.filter((ms) => ms !== DEBOUNCE_MS)).toEqual([]);
-    // ...and new history doesn't start a run: the same upload would fail
-    // the same way.
-    timers.delays.length = 0;
+    expect(timers.delays).toContain(DEBOUNCE_MS);
+    // The failure drops that run and sets no retry timer...
+    expect(timers.pending()).toEqual([]);
+    // ...and new history doesn't start one: the same upload would fail the
+    // same way.
     await setup.say("still no room");
-    expect(timers.delays).toEqual([]);
+    expect(timers.pending()).toEqual([]);
 
     // Asked again with room (Back up now, or a new recovery code): it
     // uploads, and new history starts runs again.
@@ -169,10 +188,9 @@ describe("E2EE backup retries and interrupted runs", () => {
       lastError: null,
       uploading: false,
     });
-    expect(messagesIn(backup)).toBe(backedUpMessages + 2);
-    timers.delays.length = 0;
+    expect(messagesIn(backup)).toBe(backedUpMessages + 3);
     await setup.say("after the space came back");
-    expect(timers.delays).toEqual([DEBOUNCE_MS]);
+    expect(timers.pending()).toEqual([DEBOUNCE_MS]);
     backup.dispose();
   });
 
@@ -204,10 +222,9 @@ describe("E2EE backup retries and interrupted runs", () => {
       "E2EE_RATE_LIMITED"
     );
     // In an hour, and not on every new message meanwhile.
-    expect(timers.delays.at(-1)).toBe(ONE_HOUR);
-    timers.delays.length = 0;
+    expect(timers.pending()).toEqual([ONE_HOUR]);
     await setup.say("still over the budget");
-    expect(timers.delays).toEqual([]);
+    expect(timers.pending()).toEqual([ONE_HOUR]);
 
     failure = new Error("network down");
     timers.delays.length = 0;
@@ -215,10 +232,9 @@ describe("E2EE backup retries and interrupted runs", () => {
       "E2EE_BACKUP_FAILED"
     );
     // Soon: in five minutes, or sooner on the next change.
-    expect(timers.delays.at(-1)).toBe(FIVE_MINUTES);
-    timers.delays.length = 0;
+    expect(timers.pending()).toEqual([FIVE_MINUTES]);
     await setup.say("while the network is down");
-    expect(timers.delays).toEqual([DEBOUNCE_MS]);
+    expect(timers.pending()).toEqual([DEBOUNCE_MS]);
 
     failure = null;
     await expect(backup.backupNow()).resolves.toBe(true);
@@ -263,10 +279,9 @@ describe("E2EE backup retries and interrupted runs", () => {
     await expect(state.get(setup.device.profileId)).resolves.toBeNull();
     expect(setup.server.generations(setup.device.profileId)).toEqual([]);
     // Nothing to carry on with: no retry, and new history starts no run.
-    expect(timers.delays.filter((ms) => ms !== DEBOUNCE_MS)).toEqual([]);
-    timers.delays.length = 0;
+    expect(timers.pending()).toEqual([]);
     await setup.say("after backup was turned off");
-    expect(timers.delays).toEqual([]);
+    expect(timers.pending()).toEqual([]);
     backup.dispose();
   });
 
