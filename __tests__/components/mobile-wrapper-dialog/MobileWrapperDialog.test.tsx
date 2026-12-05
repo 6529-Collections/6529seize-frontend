@@ -1349,10 +1349,20 @@ describe("MobileWrapperDialog", () => {
       }
     });
 
-    it.each(["panel", "overlay"] as const)(
-      "brings the %s back when reopened after it finished leaving but the dialog has not",
-      async (finishedFirst) => {
-        const props = { ...defaultProps, title: "Wave options" };
+    it.each([
+      { finishedFirst: "panel", floatingClose: false },
+      { finishedFirst: "overlay", floatingClose: false },
+      { finishedFirst: "panel", floatingClose: true },
+    ] as const)(
+      "brings the $finishedFirst back when reopened after it finished leaving but the dialog has not (floating close: $floatingClose)",
+      async ({ finishedFirst, floatingClose }) => {
+        const onAfterLeave = jest.fn();
+        const props = {
+          ...defaultProps,
+          title: "Wave options",
+          onAfterLeave,
+          showHeaderCloseButton: !floatingClose,
+        };
         const animations = controlLeaveAnimations();
 
         try {
@@ -1362,22 +1372,43 @@ describe("MobileWrapperDialog", () => {
           await finishEntering();
           const content = screen.getByTestId("child-content");
           rerender(<MobileWrapperDialog {...props} isOpen={false} />);
-          await waitFor(() => expect(animations.pending).toHaveLength(2));
-          const panelIndex = animations.elements.findIndex((element) =>
+          await waitFor(() =>
+            expect(animations.pending).toHaveLength(floatingClose ? 3 : 2)
+          );
+          const { elements } = animations;
+          const panelIndex = elements.findIndex((element) =>
             element.contains(content)
           );
+          // The floating close button sits inside the panel.
+          const floatingIndex = elements.findIndex(
+            (element, index) =>
+              index !== panelIndex && element.querySelector("button") !== null
+          );
+          const overlayIndex = elements.findIndex(
+            (_, index) => index !== panelIndex && index !== floatingIndex
+          );
           expect(panelIndex).not.toBe(-1);
-          const index = finishedFirst === "panel" ? panelIndex : 1 - panelIndex;
-          const finished = animations.elements[index] as HTMLElement;
+          expect(overlayIndex).not.toBe(-1);
+          expect(floatingIndex === -1).toBe(!floatingClose);
+          // The panel's leave ends only after its floating close button's.
+          const finishedIndexes =
+            finishedFirst === "panel"
+              ? [panelIndex, floatingIndex].filter((index) => index !== -1)
+              : [overlayIndex];
 
           // One part has finished leaving while the other is still running, so
           // the dialog itself is still on screen when it is reopened.
           await act(async () => {
-            animations.pending[index]?.finish();
+            finishedIndexes.forEach((index) =>
+              animations.pending[index]?.finish()
+            );
           });
-          await waitFor(() =>
-            expect(!finished.isConnected || finished.hidden).toBe(true)
-          );
+          await waitFor(() => {
+            for (const index of finishedIndexes) {
+              const finished = elements[index] as HTMLElement;
+              expect(!finished.isConnected || finished.hidden).toBe(true);
+            }
+          });
           expect(document.querySelector('[role="dialog"]')).not.toBeNull();
 
           rerender(<MobileWrapperDialog {...props} isOpen />);
@@ -1390,7 +1421,27 @@ describe("MobileWrapperDialog", () => {
             within(dialog).getByRole("heading", { name: "Wave options" })
           ).toBeVisible();
           expect(within(dialog).getByTestId("child-content")).toBeVisible();
-          expect(dialog.querySelector(".tw-bg-gray-700\\/60")).toBeVisible();
+          const overlay = dialog.querySelector(".tw-bg-gray-700\\/60");
+          expect(overlay).not.toBeNull();
+          expect(overlay).toBeVisible();
+          if (floatingClose) {
+            expect(
+              within(dialog).getByRole("button", { name: "Close" })
+            ).toBeVisible();
+          }
+
+          // The recovered sheet still cleans up once when it finally closes.
+          const cleanups = onAfterLeave.mock.calls.length;
+          rerender(<MobileWrapperDialog {...props} isOpen={false} />);
+          await act(async () => {
+            animations.pending.forEach((animation) => animation.finish());
+          });
+          await waitFor(() => {
+            expect(onAfterLeave).toHaveBeenCalledTimes(cleanups + 1);
+            expect(
+              screen.queryByTestId("child-content")
+            ).not.toBeInTheDocument();
+          });
         } finally {
           animations.restore();
         }

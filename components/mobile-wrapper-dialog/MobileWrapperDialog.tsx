@@ -196,10 +196,11 @@ function getBeforeLeaveProps(onBeforeLeave?: (() => void) | undefined) {
 }
 
 /*
- * The overlay and the panel stay mounted but hidden when their own leave ends.
- * The Dialog still unmounts them with itself unless keepMounted. Headless UI
- * does not show an unmounted child again when the dialog reopens before its own
- * leave has finished, which left a sheet reopened while closing without a panel.
+ * The overlay, the panel and the floating close button stay mounted but hidden
+ * when their own leave ends. The Dialog still unmounts them with itself unless
+ * keepMounted. Headless UI (2.2.9) does not show an unmounted child again when
+ * the dialog reopens before its own leave has finished, which left a sheet
+ * reopened while closing without a panel.
  */
 function MobileDialogOverlay({
   onBeforeLeave,
@@ -341,8 +342,10 @@ function FloatingCloseButton({
   }
 
   return (
+    // Stays mounted but hidden after its leave; see MobileDialogOverlay.
     <TransitionChild
       as={Fragment}
+      unmount={false}
       enter="tw-duration-200 tw-ease-out motion-reduce:tw-transition-none"
       enterFrom="tw-opacity-0"
       enterTo="tw-opacity-100"
