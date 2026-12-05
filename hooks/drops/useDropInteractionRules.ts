@@ -146,7 +146,7 @@ export function useDropInteractionRules(drop: ApiDrop): DropInteractionRules {
   const isEntryDeletePaused = entriesPaused && isEntry;
   // On the 6529 Network an author withdraws their own entry while it is in
   // the running; a winner stays, and so does an entry the page's decision
-  // lookup says was withdrawn or disqualified.
+  // lookup gives any status but active.
   const isChainWithdrawal = isEntry && entryModerationPaused;
   const canDeleteEntryOrDrop = isChainWithdrawal
     ? isAuthor &&

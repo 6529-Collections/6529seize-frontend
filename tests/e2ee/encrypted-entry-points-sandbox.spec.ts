@@ -1,3 +1,4 @@
+import type { Page } from "@playwright/test";
 import { LEGACY_DM_DELETION_AT } from "@/components/e2ee/legacy/legacyDmRetention";
 import { expect, test } from "../testHelpers";
 import {
@@ -24,6 +25,40 @@ import { expectUrlState } from "../support/urlState";
 
 /** The composer sandbox's plaintext DM fixture (between alice and bob here). */
 const PLAINTEXT_DM_WAVE_ID = "00000000-0000-4000-8000-000000000532";
+
+/**
+ * Serves the unencrypted DM list as that fixture, named "Sandbox Direct
+ * Message". Returns a reader for how many list requests it answered.
+ */
+async function routeFixtureDmList(page: Page): Promise<() => number> {
+  let requests = 0;
+  await page.route("**/api/v2/waves?*", async (route) => {
+    const url = new URL(route.request().url());
+    if (url.searchParams.get("direct_message") !== "true") {
+      await route.fallback();
+      return;
+    }
+    requests += 1;
+    const response = await route.fetch();
+    const body = await response.json();
+    await route.fulfill({
+      response,
+      json: {
+        ...body,
+        data: [
+          {
+            ...body.data[0],
+            id: PLAINTEXT_DM_WAVE_ID,
+            name: "Sandbox Direct Message",
+            is_private: true,
+            is_dm_wave: true,
+          },
+        ],
+      },
+    });
+  });
+  return () => requests;
+}
 
 /**
  * Ways into an encrypted chat and the refusals on the way (D109 stories 7
@@ -218,7 +253,7 @@ test.describe("Encrypted chat entry points @medium @local-only @e2ee", () => {
       ]);
   });
 
-  test("a plaintext DM is labelled and starts an encrypted chat with the same people", async ({
+  test("a plaintext DM is labelled and offers an encrypted chat with the same people", async ({
     baseURL,
     browser,
   }, testInfo) => {
@@ -228,6 +263,11 @@ test.describe("Encrypted chat entry points @medium @local-only @e2ee", () => {
     sessions = [alice, bob];
     await enroll(alice);
     await enroll(bob);
+    // The labelled thread and its hand-off exist only before the deletion
+    // date; from then on a closed DM shows nothing but its notice (below).
+    await alice.page.clock.setFixedTime(
+      new Date(Date.parse(LEGACY_DM_DELETION_AT) - 60_000)
+    );
 
     await gotoPath(alice.page, `/messages/${PLAINTEXT_DM_WAVE_ID}`);
     await expect(
@@ -245,8 +285,28 @@ test.describe("Encrypted chat entry points @medium @local-only @e2ee", () => {
       notice.getByRole("button", { name: "Export history" })
     ).toBeVisible();
     // Full DM views retain the notice and actions at narrow viewport widths.
+    const exportButton = notice.getByRole("button", { name: "Export history" });
+    const startButton = notice.getByRole("button", {
+      name: "Start encrypted chat",
+    });
     for (const width of [390, 768]) {
       await alice.page.setViewportSize({ width, height: 900 });
+      // The layout context resizes the chat area from a ResizeObserver a
+      // frame or more after the viewport changes; measure once it settles.
+      await expect
+        .poll(
+          async () => {
+            const [exportTop, startTop] = await Promise.all([
+              exportButton.boundingBox(),
+              startButton.boundingBox(),
+            ]);
+            return exportTop && startTop
+              ? Math.abs(exportTop.y - startTop.y)
+              : Number.POSITIVE_INFINITY;
+          },
+          { timeout: E2EE_UI_TIMEOUT_MS }
+        )
+        .toBeLessThan(2);
       const exportBox = await notice
         .getByRole("button", { name: "Export history" })
         .boundingBox();
@@ -261,29 +321,55 @@ test.describe("Encrypted chat entry points @medium @local-only @e2ee", () => {
       expect(Math.abs(exportBox!.y - startBox!.y)).toBeLessThan(2);
       expect(noticeBox!.height).toBeLessThan(320);
     }
-    await notice.getByRole("button", { name: "Start encrypted chat" }).click();
+    // Starting the chat is not exercised: the hand-off exists only before the
+    // deletion date, and creating an encrypted chat needs the real clock.
+  });
 
-    await expect(alice.page).toHaveURL(new RegExp(`${ENCRYPTED_ROUTE}/new$`), {
-      timeout: E2EE_UI_TIMEOUT_MS,
+  test("a closed plaintext DM shows only its closed notice and leaves the messages list", async ({
+    baseURL,
+    browser,
+  }, testInfo) => {
+    const users = await resetE2eeSandbox(baseURL);
+    const alice = await openE2eeUser(browser, testInfo, baseURL, users.alice);
+    sessions = [alice];
+    const { page } = alice;
+    await page.clock.setFixedTime(
+      new Date(Date.parse(LEGACY_DM_DELETION_AT) + 60_000)
+    );
+    // Were the unencrypted DM list requested, it would name the fixture DM.
+    const dmListRequests = await routeFixtureDmList(page);
+
+    await gotoPath(page, `/messages/${PLAINTEXT_DM_WAVE_ID}`);
+    const notice = page.getByRole("region", {
+      name: "Unencrypted chat notice",
     });
-    await expect(
-      alice.page.getByText(
-        "Starting from a direct message. Earlier messages aren’t copied; the encrypted chat starts empty."
-      )
-    ).toBeVisible({ timeout: E2EE_UI_TIMEOUT_MS });
-    const bobRow = selectedPerson(alice.page, "bob");
-    await expect(bobRow).toBeVisible();
-    await expect(
-      bobRow.getByText("Can receive encrypted messages")
-    ).toBeVisible({ timeout: E2EE_UI_TIMEOUT_MS });
-    await expect(alice.page.getByLabel("Group name (optional)")).toHaveCount(0);
-    await alice.page.getByRole("button", { name: "Start chat" }).click();
-    await expect(composer(alice.page)).toBeVisible({
-      timeout: E2EE_UI_TIMEOUT_MS,
+    await expect(notice).toContainText("This unencrypted chat is closed.", {
+      timeout: 120_000,
     });
+    // Its history is deleted from the servers: no message is shown, not even
+    // one the server still returns.
     await expect(
-      alice.page.getByRole("heading", { level: 1, name: "bob" })
-    ).toBeVisible();
+      page.getByText("Synthetic local-only direct message body for Playwright.")
+    ).toHaveCount(0);
+    // Phones show the list only on Messages itself, not beside an open chat.
+    await gotoPath(page, "/messages");
+    await expect(
+      page
+        .getByRole("link", {
+          name: /^(Encrypted messages|All encrypted chats)/,
+        })
+        .first()
+    ).toBeVisible({ timeout: E2EE_UI_TIMEOUT_MS });
+    // The messages list keeps only the encrypted section: no unencrypted DM
+    // rows and no "Direct messages" heading for them.
+    await expect(
+      page.getByRole("heading", { name: "Direct messages", exact: true })
+    ).toHaveCount(0);
+    await expect(
+      page.getByRole("link", { name: "Sandbox Direct Message", exact: true })
+    ).toHaveCount(0);
+    // The closed list is never even requested.
+    expect(dmListRequests()).toBe(0);
   });
 
   test("a profile opens the encrypted-first composer with its recipient selected", async ({
@@ -384,30 +470,7 @@ test.describe("Encrypted chat entry points @medium @local-only @e2ee", () => {
     ).toBeDisabled();
     await expect(continueUnencrypted).toHaveCount(0);
 
-    await page.route("**/api/v2/waves?*", async (route) => {
-      const url = new URL(route.request().url());
-      if (url.searchParams.get("direct_message") !== "true") {
-        await route.fallback();
-        return;
-      }
-      const response = await route.fetch();
-      const body = await response.json();
-      await route.fulfill({
-        response,
-        json: {
-          ...body,
-          data: [
-            {
-              ...body.data[0],
-              id: PLAINTEXT_DM_WAVE_ID,
-              name: "Sandbox Direct Message",
-              is_private: true,
-              is_dm_wave: true,
-            },
-          ],
-        },
-      });
-    });
+    await routeFixtureDmList(page);
     await openFromProfile("bob");
     await page
       .getByRole("link", { name: "Sandbox Direct Message", exact: true })

@@ -5,8 +5,9 @@ Parent: [Navigation Index](README.md)
 ## Overview
 
 The `6529 Apps` page presents official mobile and desktop downloads in one
-place. **6529 Desktop** links to the test release at `/desktop`, and
-**6529 Desktop Classic** lists Classic installers. The page also links to
+place. **6529 Desktop**, labeled `Recommended`, links to the test release at
+`/desktop`, with a `Known issues` link below the card. **6529 Desktop
+Classic**, labeled `Being retired`, lists Classic installers. The page also links to
 `6529 Validator` and `6529 AI`. The whole Validator section links to `/validator`, with the
 description `Read more about 6529 validator`; the whole 6529 AI section links
 to `/ai`, with the description `Run open-weights AI models on your own
@@ -39,11 +40,19 @@ test release, 6529 Desktop Classic, and the official Apps page.
 1. Open the `6529 Apps` page.
 2. Use `6529 Mobile` to choose the iOS App Store or Android Google Play.
 3. Select **6529 Desktop** for the Windows x64 or Apple silicon Mac test
-   release, install guide, and release notes.
-4. Select **6529 Desktop Classic** to expand its downloads. Windows, macOS or
-   Linux opens automatically when the browser detects that OS. On phones,
-   tablets and unrecognized devices, choose an OS from the collapsed rows.
-   Select the Classic header again to close the downloads.
+   release, install guide, and release notes. The card is labeled
+   `Recommended` and says it is a test release for Windows and Apple silicon
+   Macs. The separate `Known issues` link below the card opens
+   `/desktop/known-issues`; screen readers announce it as
+   `Known issues in 6529 Desktop`.
+4. **6529 Desktop Classic** is labeled `Being retired`. It tells you to move
+   to 6529 Desktop on Windows or an Apple silicon Mac, and to use 6529.io in
+   your browser on an Intel Mac or Linux. The page gives no retirement date.
+   Select the Classic header to expand its downloads, which start with a short
+   prompt to choose your operating system. Windows, macOS or Linux opens
+   automatically when the browser detects that OS. On phones, tablets and
+   unrecognized devices, choose an OS from the collapsed rows. Select the
+   Classic header again to close the downloads.
 5. Choose the Classic version appropriate for your OS, then the architecture or package
    format. `Download` opens the installer directly. Each installer shows
    `Arweave mirror · Coming soon` until its mirror is published, then shows a
@@ -61,6 +70,9 @@ test release, 6529 Desktop Classic, and the official Apps page.
 ## Common Scenarios
 
 - Install 6529 Mobile on an iPhone, iPad, or Android device.
+- Install the recommended 6529 Desktop test release on Windows or an Apple
+  silicon Mac, and check its known issues first.
+- On an Intel Mac or Linux, use 6529.io in the browser.
 - Download the latest 6529 Desktop Classic release for Windows, macOS, or Linux.
 - Find all official app options from one route without opening the Share modal.
 - Search with a broad term such as `apps`, `desktop`, or `mobile`.
@@ -137,4 +149,4 @@ keep both notice variants hidden.
 - [Header Search Modal](feature-header-search-modal.md)
 - [Page Sharing and Device Connection](feature-share-modal.md)
 - [Mobile App Landing Page](feature-mobile-app-landing.md)
-- [Get started with 6529 Desktop](../desktop/flow-getting-started.md)
+- [Get started with 6529 Desktop Classic](../desktop/flow-getting-started.md)

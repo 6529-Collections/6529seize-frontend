@@ -4,11 +4,11 @@ Parent: [Documentation](../README.md)
 
 ## Naming
 
-The official current names are **6529 Desktop** and **6529 Mobile**. **6529 Core** is the former name of 6529 Desktop and remains a help-search alias for users familiar with the old name. User-facing guidance should otherwise use the current names. In help questions, “mobile Core wallets” means 6529 Mobile App Wallets and “desktop Core wallets” means 6529 Desktop wallets; the platform and requested action take precedence over the old name.
+The official current names are **6529 Desktop** (the new app), **6529 Desktop Classic** (the older node app, being retired) and **6529 Mobile**. **6529 Core** is the former name of 6529 Desktop Classic and remains a help-search alias for users familiar with the old name. User-facing guidance should otherwise use the current names. In help questions, “mobile Core wallets” means 6529 Mobile App Wallets and “desktop Core wallets” means 6529 Desktop Classic wallets; the platform and requested action take precedence over the old name.
 
 ## Overview
 
-6529 Desktop provides local Ethereum indexing, independent TDH calculation,
+6529 Desktop Classic provides local Ethereum indexing, independent TDH calculation,
 encrypted wallets, and a bundled IPFS node. These guides
 refer to the dedicated **6529 Desktop** menu, not a browser on a desktop computer
 or the 6529 Mobile app.
