@@ -42,9 +42,14 @@ export default function ChainInBlockNotices() {
               if (toast !== null) {
                 said.current.setToast(toast);
               }
-            });
+            })
+            // Words that fail to load (a deploy since the page loaded)
+            // drop that notice, and nothing else.
+            .catch(() => undefined);
         });
         resumeInBlock();
+        // Loads the words now, while this deploy's files are surely there.
+        void import("./inBlockNotice").catch(() => undefined);
       })
       .catch(() => undefined);
     return () => {

@@ -2,10 +2,6 @@ import type { Hex } from "viem";
 import { inBlockNotice } from "@/components/chain-waves/inBlockNotice";
 import type { InBlockRecord } from "@/lib/chain-waves/inBlock";
 
-jest.mock("@/components/auth/Auth", () => ({
-  useAuth: () => ({ setToast: jest.fn() }),
-}));
-
 const record = (
   phase: InBlockRecord["phase"],
   extra: Partial<InBlockRecord> = {}
