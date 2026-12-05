@@ -1,0 +1,41 @@
+name: Feature idea
+description: "Suggest something new for 6529.io, or a change to something it already does."
+labels: ["feature", "needs triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Search the [open and closed issues](https://github.com/6529-Collections/6529seize-frontend/issues?q=is%3Aissue) first. If the idea is already there, add a thumbs-up, or a comment with what it would let you do.
+
+        Suggest one idea per issue.
+  - type: textarea
+    id: problem
+    attributes:
+      label: The problem
+      description: What you are trying to do, and what stops you today.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: Your idea
+      description: What you would like to happen.
+    validations:
+      required: true
+  - type: textarea
+    id: workaround
+    attributes:
+      label: What you do now
+      description: How you work around the problem today, if you do.
+  - type: textarea
+    id: context
+    attributes:
+      label: Anything else
+      description: Sketches, screenshots or links that help explain the idea.
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before you submit
+      options:
+        - label: I searched the issues and found no request for this idea.
+          required: true

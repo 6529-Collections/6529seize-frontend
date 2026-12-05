@@ -6,6 +6,47 @@ easy for maintainers to review.
 
 Agents and automated coding tools should also follow [AGENTS.md](AGENTS.md).
 
+## Reporting bugs and ideas
+
+Report bugs, feature ideas and documentation problems as
+[issues](https://github.com/6529-Collections/6529seize-frontend/issues/new/choose).
+The forms ask for what a maintainer needs to reproduce a bug.
+
+- Search the open and closed issues first. If the bug is already there, add a
+  thumbs-up, or a comment with details the issue lacks.
+- Report one bug per issue.
+- Report only bugs you have seen happen yourself. A report written with an AI
+  tool is welcome when you have reproduced the bug and checked every step and
+  detail in it. Do not file unverified findings from an AI or automated audit
+  of the code, alone or in bulk.
+- Do not post seed phrases, private keys, signatures, private messages or
+  other people's personal data. Blur what you do not want public in
+  screenshots.
+- Report security problems privately, as [SECURITY.md](SECURITY.md)
+  describes, never in a public issue.
+- Not on GitHub? Post in the
+  [6529 Tech Feedback wave](https://6529.io/waves/e933d8d6-0c78-4e8f-aa12-f67d8c11b4dc)
+  on 6529.io.
+
+Wrong data or errors from api.6529.io belong in
+[6529seize-backend](https://github.com/6529-Collections/6529seize-backend/issues/new/choose).
+If you do not know which repository a bug belongs in, file it here.
+Maintainers move issues between repositories.
+
+## Pull requests from outside the team
+
+For now, maintainers accept pull requests from outside the team only for
+issues labelled
+[`help wanted`](https://github.com/6529-Collections/6529seize-frontend/labels/help%20wanted).
+
+1. Comment on the issue to claim it before you start, and check that nobody
+   else has claimed it.
+2. Sign off every commit, as
+   [Contributor Certificate of Origin](#contributor-certificate-of-origin)
+   describes.
+3. Add or update tests that cover the change, and run the checks that
+   [Development Workflow](#development-workflow) lists.
+
 ## Contributor Certificate of Origin
 
 This repository uses Developer Certificate of Origin signoffs on contributor

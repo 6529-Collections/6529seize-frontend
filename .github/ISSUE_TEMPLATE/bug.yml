@@ -1,0 +1,87 @@
+name: Bug report
+description: "Something on the 6529.io website does not work as it should."
+labels: ["bug", "needs triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Search the [open and closed issues](https://github.com/6529-Collections/6529seize-frontend/issues?q=is%3Aissue) first. If the bug is already there, add a thumbs-up, or a comment with details the issue lacks.
+
+        Report one bug per issue. Do not post seed phrases, private keys, signatures, private messages or other people's personal data. Report a security problem privately through [Report a vulnerability](https://github.com/6529-Collections/6529seize-frontend/security/advisories/new), never here.
+  - type: textarea
+    id: summary
+    attributes:
+      label: What went wrong
+      description: One or two sentences.
+    validations:
+      required: true
+  - type: input
+    id: page
+    attributes:
+      label: Page
+      description: "The 6529.io address where it happened."
+      placeholder: "https://6529.io/..."
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Number each step. Start from something anyone can open.
+      placeholder: |
+        1. Go to https://6529.io/...
+        2. Click ...
+        3. See ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: What happened instead
+      description: Copy any error message exactly.
+    validations:
+      required: true
+  - type: dropdown
+    id: frequency
+    attributes:
+      label: How often it happens
+      options:
+        - Every time
+        - Sometimes
+        - Once
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Device and browser
+      description: "Device, operating system and browser, with versions."
+      placeholder: "iPhone 15, iOS 18.2, Safari"
+    validations:
+      required: true
+  - type: input
+    id: time
+    attributes:
+      label: When it happened (UTC)
+      description: The date and time in UTC.
+      placeholder: "2026-12-04 18:30 UTC"
+  - type: textarea
+    id: screenshots
+    attributes:
+      label: Screenshots or recordings
+      description: Drag files here. Blur anything you do not want public, such as messages or other people's names.
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before you submit
+      options:
+        - label: I have seen this bug happen myself. If an AI tool helped write this report, I checked every step and detail in it.
+          required: true
+        - label: I searched the issues and found no report of this bug.
+          required: true
+        - label: This report has no seed phrases, private keys, private messages or other people's personal data.
+          required: true
