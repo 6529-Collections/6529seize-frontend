@@ -3,6 +3,7 @@
 import MediaDisplay from "@/components/drops/view/item/content/media/MediaDisplay";
 import DropVoteProgressing from "@/components/drops/view/utils/DropVoteProgressing";
 import { QueryKey } from "@/components/react-query-wrapper/ReactQueryWrapper";
+import { WavesMoveScope } from "@/components/waves-move/WavesMoveScope";
 import type { ApiDrop } from "@/generated/models/ApiDrop";
 import { ApiDropType } from "@/generated/models/ApiDropType";
 import type { ApiWaveMin } from "@/generated/models/ApiWaveMin";
@@ -257,11 +258,19 @@ export const WaveCompetitionEntries = ({
               </button>
 
               {showVote && (
-                <SingleWaveDropVote
-                  drop={drop}
-                  size={SingleWaveDropVoteSize.MINI}
-                  onVoteSuccess={handleVoteSuccess}
-                />
+                // The preview opens from badges outside any wave too; the
+                // vote follows its own wave's part in the move.
+                <WavesMoveScope
+                  wave={drop.wave}
+                  waveId={drop.wave.id}
+                  dropId={drop.id}
+                >
+                  <SingleWaveDropVote
+                    drop={drop}
+                    size={SingleWaveDropVoteSize.MINI}
+                    onVoteSuccess={handleVoteSuccess}
+                  />
+                </WavesMoveScope>
               )}
             </div>
           );
