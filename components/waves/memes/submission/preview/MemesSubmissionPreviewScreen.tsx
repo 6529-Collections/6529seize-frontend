@@ -8,7 +8,10 @@ import { t } from "@/i18n/messages";
 import { motion } from "framer-motion";
 import { useCallback } from "react";
 import type { MemesSubmissionIdentity } from "../hooks/useMemesSubmissionIdentity";
-import { SubmissionActionButton } from "../ui/SubmissionActionButton";
+import {
+  SubmissionActionButton,
+  type SubmissionEditCopy,
+} from "../ui/SubmissionActionButton";
 import { SubmissionIdentityPanel } from "../ui/SubmissionIdentityPanel";
 import { SubmissionSigningNote } from "../ui/SubmissionSigningNote";
 import { SubmissionSigningOutcome } from "../ui/SubmissionSigningOutcome";
@@ -35,6 +38,8 @@ interface MemesSubmissionPreviewScreenProps {
   readonly signingOutcome?: SigningOutcome | undefined;
   readonly uploadProgress: number;
   readonly submitLabel?: string | undefined;
+  /** An edit's labels and signing guidance. */
+  readonly editCopy?: SubmissionEditCopy | undefined;
 }
 
 /** Review the metadata-backed drop and its operational information before submitting. */
@@ -50,6 +55,7 @@ export function MemesSubmissionPreviewScreen({
   signingOutcome = null,
   uploadProgress,
   submitLabel,
+  editCopy,
 }: MemesSubmissionPreviewScreenProps) {
   const locale = useBrowserLocale();
   const onDropClick = useCallback((_drop: ExtendedDrop) => {}, []);
@@ -132,7 +138,7 @@ export function MemesSubmissionPreviewScreen({
 
       <div className="tw-mt-auto tw-space-y-2 tw-border-t tw-border-iron-800 tw-px-4 tw-pt-3">
         {identity.canSubmit && submissionPhase !== "success" && (
-          <SubmissionSigningNote />
+          <SubmissionSigningNote copy={editCopy?.signingNote} />
         )}
         <SubmissionSigningOutcome outcome={signingOutcome} />
         <div className="tw-flex tw-flex-col tw-gap-2 md:tw-flex-row md:tw-items-center md:tw-justify-between md:tw-gap-3">
@@ -154,6 +160,7 @@ export function MemesSubmissionPreviewScreen({
               uploadProgress={uploadProgress}
               submitLabel={resolvedSubmitLabel}
               onSubmit={onSubmit}
+              labels={editCopy?.actionLabels}
               className="tw-flex-1 md:tw-flex-none"
             />
           </div>

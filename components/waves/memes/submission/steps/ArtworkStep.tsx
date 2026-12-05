@@ -9,7 +9,12 @@ import MemesArtSubmissionFile from "@/components/waves/memes/MemesArtSubmissionF
 import MemesArtSubmissionTraits from "@/components/waves/memes/MemesArtSubmissionTraits";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
-import React, { useCallback, useMemo, useState } from "react";
+import React, {
+  useCallback,
+  useMemo,
+  useState,
+  type ReactElement,
+} from "react";
 import type {
   InteractiveMediaMimeType,
   InteractiveMediaProvider,
@@ -25,6 +30,8 @@ import { ProposalCardOption } from "../components/ProposalCardOption";
 import { getProposalCardMimeType } from "@/lib/proposal-card/media";
 
 interface ArtworkStepProps {
+  /** Above the media, where the step opens: an edit's note on the terms. */
+  readonly agreementNote?: ReactElement | undefined;
   readonly competition?: ApiCompetition | null;
   readonly collaborators?: ApiMemeCollaboratorProfile[];
   readonly onCollaboratorsChange?: (
@@ -82,6 +89,7 @@ interface ArtworkStepProps {
  * appearance based on the current submission phase.
  */
 const ArtworkStep: React.FC<ArtworkStepProps> = ({
+  agreementNote,
   competition,
   collaborators = [],
   onCollaboratorsChange,
@@ -357,6 +365,9 @@ const ArtworkStep: React.FC<ArtworkStepProps> = ({
       >
         <div className="tw-flex tw-min-h-full tw-w-full tw-flex-col lg:tw-h-full lg:tw-min-h-0 lg:tw-flex-row">
           <div className="tw-flex tw-w-full tw-flex-col tw-px-4 tw-pb-6 tw-pt-4 md:tw-pl-8 lg:tw-h-full lg:tw-min-h-0 lg:tw-w-1/2 lg:tw-overflow-y-auto lg:tw-pr-4 lg:tw-scrollbar-thin lg:tw-scrollbar-track-iron-800 lg:tw-scrollbar-thumb-iron-500 lg:desktop-hover:hover:tw-scrollbar-thumb-iron-300">
+            {agreementNote !== undefined && (
+              <div className="tw-mb-6">{agreementNote}</div>
+            )}
             {renderMediaSubmissionPanel()}
           </div>
 

@@ -1,9 +1,13 @@
 "use client";
 
+import "@/i18n/namespaces/entry-edit";
 import type { ApiCompetition } from "@/generated/models/ApiCompetition";
 import type { ApiMemeCollaboratorProfile } from "@/generated/models/ApiMemeCollaboratorProfile";
 import { useOptionalCompetition } from "@/contexts/CompetitionContext";
-import { useCompetitionEntrySubmit } from "@/hooks/competitions/useCompetitionEntrySubmit";
+import {
+  useCompetitionEntrySubmit,
+  type CompetitionEntryEditTarget,
+} from "@/hooks/competitions/useCompetitionEntrySubmit";
 import { useAuth } from "@/components/auth/Auth";
 import { multiPartUpload } from "@/components/waves/create-wave/services/multiPartUpload";
 import type { ApiCreateDropRequest } from "@/generated/models/ApiCreateDropRequest";
@@ -38,11 +42,17 @@ import {
   type ProposalFrameMetadata,
 } from "@/lib/proposal-card/metadata";
 import type { ApiDropMetadata } from "@/generated/models/ApiDropMetadata";
-import { chainWriteFailure } from "@/components/chain-waves/chainWavesErrorMessage";
+import {
+  ACTIVE_WALLET_CHANGED_ERROR,
+  chainEntryFailure,
+  getEditFailure,
+  getSubmitFailure,
+} from "./artworkSubmissionFailures";
 import { chainIdentityPointer } from "@/components/chain-waves/chainIdentityPointer";
 import {
   invalidateChainEntryQueries,
   useChainEntrySubmit,
+  type ChainEntrySubmit,
 } from "@/components/chain-waves/useChainEntryWriters";
 import {
   ChainEntryPendingError,
@@ -66,20 +76,6 @@ export type SubmittedArtwork = ApiDrop | ChainSubmittedArtwork;
 export const isChainSubmittedArtwork = (
   artwork: SubmittedArtwork
 ): artwork is ChainSubmittedArtwork => "chainEntry" in artwork;
-
-/**
- * The 6529 Network's reason an entry didn't go in, in plain words (a
- * refusal from a block says the fee was charged), or null for 6529.io's
- * own errors. 6529.io's sanitizer would read "Network" or "wallet" in it
- * as a connection problem.
- */
-const chainEntryFailure = (
-  locale: ReturnType<typeof useBrowserLocale>,
-  error: unknown
-): string | null => {
-  const reason = chainWriteFailure(locale, error, "", "entry");
-  return reason === "" ? null : reason;
-};
 
 /**
  * Interface for the artwork submission data
@@ -106,6 +102,8 @@ interface ArtworkSubmissionData {
   waveId: string;
   waveName: string;
   termsOfService: string | null;
+  /** Replace this entry's content instead of submitting a new entry. */
+  editTarget?: CompetitionEntryEditTarget | undefined;
 }
 
 /**
@@ -124,8 +122,21 @@ interface SubmissionOptions extends PhaseChangeCallbacks {
   readonly identityChangedMessage: string;
 }
 
-const ACTIVE_WALLET_CHANGED_ERROR =
-  "The active wallet changed during submission";
+/** Why a submit can't start (invalid artwork, a changed wallet), or null. */
+function getSubmitRefusal(
+  data: ArtworkSubmissionData,
+  signerAddress: string,
+  options: SubmissionOptions
+): string | null {
+  const validationError = getArtworkValidationError(data);
+  if (validationError) return validationError;
+  return isSubmissionWalletCurrent({
+    signerAddress,
+    expectedAuthStateFingerprint: options.expectedAuthStateFingerprint,
+  })
+    ? null
+    : options.identityChangedMessage;
+}
 
 const ARTWORK_PENDING =
   "Your artwork was sent to the 6529 Network but isn't final yet. It may still land, so check in a few minutes before you send it again.";
@@ -220,12 +231,78 @@ function getArtworkValidationError(data: ArtworkSubmissionData): string | null {
   return `Metadata exceeds character limits for: ${fields}`;
 }
 
+/**
+ * Sends an entry to the 6529 Network. The consent and the entry carry the
+ * artist's own wallet signatures; no 6529.io sign-in is needed to send them.
+ */
+async function sendChainEntry({
+  submitChainEntry,
+  data,
+  signerAddress,
+  callbacks,
+  locale,
+  updatePhase,
+  queryClient,
+}: {
+  readonly submitChainEntry: ChainEntrySubmit;
+  readonly data: ApiCreateDropRequest;
+  readonly signerAddress: string;
+  readonly callbacks: PhaseChangeCallbacks | undefined;
+  readonly locale: ReturnType<typeof useBrowserLocale>;
+  readonly updatePhase: (
+    phase: SubmissionPhase,
+    callbacks?: PhaseChangeCallbacks
+  ) => void;
+  readonly queryClient: ReturnType<typeof useQueryClient>;
+}): Promise<ChainSubmittedArtwork> {
+  if (getWalletAddress()?.toLowerCase() !== signerAddress.toLowerCase()) {
+    throw new Error(ACTIVE_WALLET_CHANGED_ERROR);
+  }
+  let chainEntry: ChainEntryReceipt;
+  let pending = false;
+  // Updated from onStage, so kept in an object TypeScript won't narrow.
+  const walletStage = { waiting: false };
+  try {
+    chainEntry = await submitChainEntry({
+      request: data,
+      terms: null,
+      onStage: (stage) => {
+        walletStage.waiting = stage === "wallet";
+        updatePhase(stage === "wallet" ? "signing" : "processing", callbacks);
+      },
+    });
+  } catch (error) {
+    const signingFailure = toChainWalletSigningError(error, {
+      waitingForWallet: walletStage.waiting,
+      isKnownChainFailure: chainEntryFailure(locale, error) !== null,
+    });
+    if (signingFailure) throw signingFailure;
+    // Sent but not final yet: it may still land, so it counts as
+    // sent and the form offers no retry.
+    if (!(error instanceof ChainEntryPendingError) || !error.receipt) {
+      throw error;
+    }
+    chainEntry = error.receipt;
+    pending = true;
+  }
+  await invalidateChainEntryQueries(queryClient, data.wave_id).catch(
+    () => undefined
+  );
+  return {
+    chainEntry,
+    title: data.title ?? null,
+    metadata: data.metadata,
+    pending,
+  };
+}
+
 function useArtworkSubmissionPost(
   competition: ApiCompetition | null,
   updatePhase: (
     phase: SubmissionPhase,
     callbacks?: PhaseChangeCallbacks,
-    error?: string
+    error?: string,
+    errorCode?: string | null
   ) => void
 ) {
   const { setToast, requestAuth } = useAuth();
@@ -242,6 +319,7 @@ function useArtworkSubmissionPost(
       expectedAuthStateFingerprint: string;
       signerAddress: string;
       identityChangedMessage: string;
+      editTarget?: CompetitionEntryEditTarget | undefined;
     }
   >({
     mutationFn: async ({
@@ -249,58 +327,34 @@ function useArtworkSubmissionPost(
       callbacks,
       expectedAuthStateFingerprint,
       signerAddress,
+      editTarget,
     }) => {
       // Update phase to processing
       updatePhase("processing", callbacks);
 
+      // An entry on the 6529 Network keeps its votes on chain: 6529.io takes
+      // no edit of it.
+      if (editTarget && submitChainEntry) {
+        // Shaped like the backend's refusal, so the form says it the same way.
+        throw Object.assign(
+          new Error(t(locale, "memes.entryEdit.error.waveMoved")),
+          { response: { body: { code: "COMPETITION_ENTRY_EDIT_WAVE_MOVED" } } }
+        );
+      }
+
       if (submitChainEntry) {
-        // On the 6529 Network the consent and the entry carry the artist's
-        // own wallet signatures; no 6529.io sign-in is needed to send them.
         if (!competition) {
           throw new Error("Competition entry scope is required");
         }
-        if (getWalletAddress()?.toLowerCase() !== signerAddress.toLowerCase()) {
-          throw new Error(ACTIVE_WALLET_CHANGED_ERROR);
-        }
-        let chainEntry: ChainEntryReceipt;
-        let pending = false;
-        // Updated from onStage, so kept in an object TypeScript won't narrow.
-        const walletStage = { waiting: false };
-        try {
-          chainEntry = await submitChainEntry({
-            request: data,
-            terms: null,
-            onStage: (stage) => {
-              walletStage.waiting = stage === "wallet";
-              updatePhase(
-                stage === "wallet" ? "signing" : "processing",
-                callbacks
-              );
-            },
-          });
-        } catch (error) {
-          const signingFailure = toChainWalletSigningError(error, {
-            waitingForWallet: walletStage.waiting,
-            isKnownChainFailure: chainEntryFailure(locale, error) !== null,
-          });
-          if (signingFailure) throw signingFailure;
-          // Sent but not final yet: it may still land, so it counts as
-          // sent and the form offers no retry.
-          if (!(error instanceof ChainEntryPendingError) || !error.receipt) {
-            throw error;
-          }
-          chainEntry = error.receipt;
-          pending = true;
-        }
-        await invalidateChainEntryQueries(queryClient, data.wave_id).catch(
-          () => undefined
-        );
-        return {
-          chainEntry,
-          title: data.title ?? null,
-          metadata: data.metadata,
-          pending,
-        };
+        return sendChainEntry({
+          submitChainEntry,
+          data,
+          signerAddress,
+          callbacks,
+          locale,
+          updatePhase,
+          queryClient,
+        });
       }
 
       // Ensure user is authenticated
@@ -316,10 +370,24 @@ function useArtworkSubmissionPost(
         throw new Error(ACTIVE_WALLET_CHANGED_ERROR);
       }
 
-      return submitCompetitionEntry(data);
+      // An edit says when the wallet is asked and when it has signed.
+      return editTarget
+        ? submitCompetitionEntry(data, editTarget, {
+            onSigning: () => updatePhase("signing", callbacks),
+            onSigned: () => updatePhase("processing", callbacks),
+          })
+        : submitCompetitionEntry(data);
     },
     onSuccess: (artwork, variables) => {
       updatePhase("success", variables.callbacks);
+
+      if (variables.editTarget) {
+        setToast({
+          message: t(locale, "memes.entryEdit.saved"),
+          type: "success",
+        });
+        return;
+      }
 
       // Show success toast
       if (isChainSubmittedArtwork(artwork) && artwork.pending) {
@@ -335,12 +403,25 @@ function useArtworkSubmissionPost(
     },
     onError: (error, variables) => {
       if (isUserRejectedSigningError(error)) {
-        updatePhase("idle", variables.callbacks);
+        // An edit says so in the form; nothing was sent.
+        if (variables.editTarget) {
+          const declined = getEditFailure(locale, error);
+          updatePhase(
+            declined.phase,
+            variables.callbacks,
+            declined.message,
+            declined.code
+          );
+        } else updatePhase("idle", variables.callbacks);
         return;
       }
       console.error("Submission error:", error);
       if (error.message === ACTIVE_WALLET_CHANGED_ERROR) {
-        updatePhase("error", variables.callbacks, error.message);
+        updatePhase(
+          "error",
+          variables.callbacks,
+          variables.identityChangedMessage
+        );
         setToast({ message: variables.identityChangedMessage, type: "error" });
         return;
       }
@@ -349,8 +430,29 @@ function useArtworkSubmissionPost(
         updatePhase(
           "error",
           variables.callbacks,
-          t(locale, "memes.submission.signing.failed")
+          t(
+            locale,
+            variables.editTarget
+              ? "memes.entryEdit.signingFailed"
+              : "memes.submission.signing.failed"
+          )
         );
+        return;
+      }
+      if (variables.editTarget) {
+        const failure = getEditFailure(locale, error);
+        const editErrorMsg = failure.message;
+        updatePhase(
+          failure.phase,
+          variables.callbacks,
+          editErrorMsg,
+          failure.code
+        );
+        setToast({
+          type: "error",
+          title: t(locale, "memes.entryEdit.saveFailedTitle"),
+          description: editErrorMsg,
+        });
         return;
       }
       const chainReason = chainEntryFailure(locale, error);
@@ -490,6 +592,10 @@ async function prepareArtworkRequest({
     isSafeSignature,
   });
 
+  // An edit keeps the entry's collaborators: invitations are set only when
+  // submitting a new artwork.
+  if (data.editTarget) delete transformedRequest.collaborator_ids;
+
   if (proposalFrameMetadata) {
     transformedRequest.metadata.push({
       data_key: PROPOSAL_FRAME_METADATA_KEY,
@@ -519,6 +625,9 @@ export function useArtworkSubmissionMutation(
   const [submissionError, setSubmissionError] = useState<string | undefined>(
     undefined
   );
+  const [submissionErrorCode, setSubmissionErrorCode] = useState<string | null>(
+    null
+  );
   // How the last attempt's wallet signature ended, when it stopped there.
   const [signingOutcome, setSigningOutcome] =
     useState<SubmissionSigningOutcome>(null);
@@ -530,10 +639,12 @@ export function useArtworkSubmissionMutation(
     (
       phase: SubmissionPhase,
       callbacks?: PhaseChangeCallbacks,
-      error?: string
+      error?: string,
+      errorCode: string | null = null
     ) => {
       setSubmissionPhase(phase);
       setSubmissionError(error);
+      setSubmissionErrorCode(errorCode);
 
       callbacks?.onPhaseChange?.(phase, error);
     },
@@ -565,24 +676,12 @@ export function useArtworkSubmissionMutation(
       // Reset state for a new submission
       setUploadProgress(0);
       setSubmissionError(undefined);
+      setSubmissionErrorCode(null);
       setSigningOutcome(null);
 
-      const validationError = getArtworkValidationError(data);
-      if (validationError) {
-        setToast({ message: validationError, type: "error" });
-        return null;
-      }
-
-      if (
-        !isSubmissionWalletCurrent({
-          signerAddress,
-          expectedAuthStateFingerprint: options.expectedAuthStateFingerprint,
-        })
-      ) {
-        setToast({
-          message: options.identityChangedMessage,
-          type: "error",
-        });
+      const refusal = getSubmitRefusal(data, signerAddress, options);
+      if (refusal) {
+        setToast({ message: refusal, type: "error" });
         return null;
       }
 
@@ -606,8 +705,8 @@ export function useArtworkSubmissionMutation(
           setToast,
         });
 
-      // Step 3: Sign the drop
-      updatePhase("signing", callbacks);
+      // Step 3: Sign the drop (an edit reports its own signing step)
+      if (!data.editTarget) updatePhase("signing", callbacks);
       // Step 4: Submit the signed drop
       const result = await submissionMutation.mutateAsync({
         data: transformedRequest,
@@ -615,6 +714,7 @@ export function useArtworkSubmissionMutation(
         expectedAuthStateFingerprint: signingAuthStateFingerprint,
         signerAddress,
         identityChangedMessage: options.identityChangedMessage,
+        editTarget: data.editTarget,
       });
 
       // Call success callback if provided
@@ -622,26 +722,23 @@ export function useArtworkSubmissionMutation(
 
       return result;
     } catch (error) {
-      const outcome = getSubmissionSigningOutcome(error);
-      setSigningOutcome(outcome);
-      if (outcome === "cancelled") {
-        updatePhase("idle", { onPhaseChange: options.onPhaseChange });
-        return null;
-      }
-      const errorMessage =
-        chainEntryFailure(locale, error) ??
-        (error instanceof Error
-          ? error.message
-          : "Submission failed. Please try again.");
-      updatePhase(
-        "error",
-        { onPhaseChange: options.onPhaseChange },
-        errorMessage
+      // How the wallet signature ended, for the form's inline message.
+      setSigningOutcome(getSubmissionSigningOutcome(error));
+      const failure = getSubmitFailure(
+        locale,
+        error,
+        Boolean(data.editTarget),
+        options.identityChangedMessage
       );
-
+      updatePhase(
+        failure.phase,
+        { onPhaseChange: options.onPhaseChange },
+        failure.message,
+        failure.code
+      );
       // Call error callback if provided
-      if (error instanceof Error) options.onError?.(error);
-
+      if (failure.phase === "error" && error instanceof Error)
+        options.onError?.(error);
       return null;
     } finally {
       submissionInFlightRef.current = false;
@@ -658,6 +755,8 @@ export function useArtworkSubmissionMutation(
     uploadProgress,
     submissionPhase,
     submissionError,
+    /** The structured code of the last failure (or a declined edit signature). */
+    submissionErrorCode,
     signingOutcome,
     isSuccess: submissionMutation.isSuccess,
     isError: uploadMutation.isError || submissionMutation.isError,
@@ -668,6 +767,7 @@ export function useArtworkSubmissionMutation(
       setUploadProgress(0);
       setSubmissionPhase("idle");
       setSubmissionError(undefined);
+      setSubmissionErrorCode(null);
       setSigningOutcome(null);
     },
   };
