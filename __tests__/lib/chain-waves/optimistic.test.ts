@@ -1,10 +1,18 @@
 import type { ApiCompetitionCreditBudget } from "@/generated/models/ApiCompetitionCreditBudget";
 import type { ApiDrop } from "@/generated/models/ApiDrop";
+import type { Hex } from "viem";
+import type { ChainTxRead } from "@/lib/chain-identity/gateway";
+import { followInBlock } from "@/lib/chain-waves/inBlockWatch";
 import {
   budgetAfterVote,
   scheduleIndexRefresh,
   withViewerVote,
 } from "@/lib/chain-waves/optimistic";
+
+const mockReadTx = jest.fn<Promise<ChainTxRead>, [Hex]>();
+jest.mock("@/lib/chain-identity/gateway", () => ({
+  chainGateway: { readTx: (txId: Hex) => mockReadTx(txId) },
+}));
 
 describe("what the page shows until 6529.io's index reads the block", () => {
   it("moves a drop's total, voters and the viewer's vote", () => {
@@ -71,6 +79,40 @@ describe("what the page shows until 6529.io's index reads the block", () => {
       await Promise.resolve();
       expect(throws).toHaveBeenCalledTimes(1);
       expect(rejects).toHaveBeenCalledTimes(1);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it("waits for the writes this page follows to be final first", async () => {
+    jest.useFakeTimers();
+    try {
+      localStorage.clear();
+      const heights = {
+        headHeight: 120,
+        finalizedHeight: 90,
+        finalizedTime: 1,
+      };
+      followInBlock(`0x${"7e".repeat(32)}`, "VoteSet", 2_000, {
+        status: "in_block",
+        height: 100,
+      });
+      const refresh = jest.fn();
+      scheduleIndexRefresh(refresh, 1000);
+      mockReadTx.mockResolvedValue({
+        tx: { status: "in_block", height: 100 },
+        heights,
+      });
+      await jest.advanceTimersByTimeAsync(15_000);
+      expect(refresh).not.toHaveBeenCalled();
+      mockReadTx.mockResolvedValue({
+        tx: { status: "final", height: 100 },
+        heights,
+      });
+      await jest.advanceTimersByTimeAsync(15_000);
+      expect(refresh).not.toHaveBeenCalled();
+      await jest.advanceTimersByTimeAsync(1000);
+      expect(refresh).toHaveBeenCalledTimes(1);
     } finally {
       jest.useRealTimers();
     }

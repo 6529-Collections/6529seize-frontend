@@ -1,6 +1,8 @@
 import type { ApiCompetitionCreditBudget } from "@/generated/models/ApiCompetitionCreditBudget";
+import type { Hex } from "viem";
 import type { ApiDrop } from "@/generated/models/ApiDrop";
-import { afterInBlockSettled } from "./inBlockWatch";
+import type { InBlockPhase } from "./inBlock";
+import { afterInBlockSettled, inBlockOutcome } from "./inBlockWatch";
 
 /**
  * The drop as the viewer's chain vote leaves it, for the caches until
@@ -63,4 +65,25 @@ export function scheduleIndexRefresh(
       }).catch(() => undefined);
     }, delayMs);
   });
+}
+
+/**
+ * Resolves once 6529.io's index has likely listed a write this page
+ * follows: its block final, then the index's read. With how it ended
+ * otherwise (refused, its time passed with its block not kept), at once;
+ * null when it isn't followed or `txId` names no transaction.
+ */
+export async function whenIndexHasRead(
+  txId: Hex | null | undefined
+): Promise<InBlockPhase | null> {
+  if (typeof txId !== "string" || !txId.startsWith("0x")) {
+    return null;
+  }
+  const outcome = await inBlockOutcome(txId);
+  if (outcome === "final") {
+    await new Promise<void>((resolve) => {
+      setTimeout(resolve, INDEX_REFRESH_DELAY_MS);
+    });
+  }
+  return outcome;
 }

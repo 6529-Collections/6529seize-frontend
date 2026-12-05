@@ -8,6 +8,7 @@ import {
   inBlockRecordOf,
   isSettledPhase,
   nextInBlock,
+  type InBlockPhase,
   type InBlockRecord,
 } from "./inBlock";
 
@@ -20,8 +21,15 @@ import {
 
 const STORAGE_KEY = "6529.chainWaves.inBlock.v1";
 const POLL_MS = 15_000;
-/** A record no read settled is dropped after this long. */
+/** A record no read settled is followed at least this long. */
 const KEEP_MS = 2 * 60 * 60 * 1000;
+/**
+ * And until this long past its expiry: the chain's finalized time trails
+ * the clock, so a write's time passes on the chain some minutes later.
+ */
+const PAST_EXPIRY_MS = 60 * 60 * 1000;
+/** A refresh waits for final writes at most this long. */
+const REFRESH_WAIT_MS = 30 * 60 * 1000;
 
 /** Told of each record whose phase moved, with the phase it left. */
 type InBlockListener = (
@@ -31,6 +39,10 @@ type InBlockListener = (
 
 const listeners = new Set<InBlockListener>();
 const settledWaiters = new Set<() => void>();
+const outcomeWaiters = new Map<
+  string,
+  ((phase: InBlockPhase | null) => void)[]
+>();
 let timer: ReturnType<typeof setTimeout> | undefined;
 let polling = false;
 
@@ -49,12 +61,20 @@ const isRecord = (value: unknown): value is InBlockRecord => {
   );
 };
 
-function load(): InBlockRecord[] {
+function load(nowMs: number): InBlockRecord[] {
   try {
     const parsed: unknown = JSON.parse(
       globalThis.localStorage?.getItem(STORAGE_KEY) ?? "[]"
     );
-    return Array.isArray(parsed) ? parsed.filter(isRecord) : [];
+    // A time ahead of this clock (another clock, a changed one) counts
+    // from now, so no record is followed for longer than it should be.
+    return Array.isArray(parsed)
+      ? parsed
+          .filter(isRecord)
+          .map((record) =>
+            record.seenAt > nowMs ? { ...record, seenAt: nowMs } : record
+          )
+      : [];
   } catch {
     return [];
   }
@@ -75,29 +95,52 @@ function save(records: readonly InBlockRecord[]): void {
 /** The records still followed, those of other tabs of this browser too. */
 let held: InBlockRecord[] = [];
 
+const keyOf = (txId: string): string => txId.toLowerCase();
+
 const merge = (
-  stored: readonly InBlockRecord[],
-  own: readonly InBlockRecord[]
+  first: readonly InBlockRecord[],
+  second: readonly InBlockRecord[]
 ): InBlockRecord[] => {
   const byId = new Map<string, InBlockRecord>();
-  for (const record of [...stored, ...own]) {
-    if (!byId.has(record.txId.toLowerCase())) {
-      byId.set(record.txId.toLowerCase(), record);
+  for (const record of [...first, ...second]) {
+    if (!byId.has(keyOf(record.txId))) {
+      byId.set(keyOf(record.txId), record);
     }
   }
   return [...byId.values()];
 };
 
 const isFollowed = (record: InBlockRecord, nowMs: number): boolean =>
-  !isSettledPhase(record.phase) && nowMs - record.seenAt < KEEP_MS;
+  !isSettledPhase(record.phase) &&
+  nowMs < Math.max(record.seenAt + KEEP_MS, record.expiresAt + PAST_EXPIRY_MS);
 
-function wakeSettledWaiters(): void {
-  if (held.length > 0) {
-    return;
+/** Whether a write this tab follows still waits for its block's finality. */
+const anyInBlock = (): boolean =>
+  held.some((record) => record.phase === "in_block");
+
+function wakeWaiters(): void {
+  if (!anyInBlock()) {
+    for (const wake of [...settledWaiters]) {
+      settledWaiters.delete(wake);
+      wake();
+    }
   }
-  for (const wake of [...settledWaiters]) {
-    settledWaiters.delete(wake);
-    wake();
+  const followed = new Set(held.map((record) => keyOf(record.txId)));
+  for (const [txId, waiters] of [...outcomeWaiters]) {
+    if (!followed.has(txId)) {
+      outcomeWaiters.delete(txId);
+      for (const resolve of waiters) {
+        resolve(null);
+      }
+    }
+  }
+}
+
+function settle(record: InBlockRecord): void {
+  const waiters = outcomeWaiters.get(keyOf(record.txId)) ?? [];
+  outcomeWaiters.delete(keyOf(record.txId));
+  for (const resolve of waiters) {
+    resolve(record.phase);
   }
 }
 
@@ -115,7 +158,9 @@ async function poll(): Promise<void> {
   try {
     const nowMs = Date.now();
     // Another tab may have moved a record on: its copy is the newer one.
-    held = merge(load(), held).filter((record) => isFollowed(record, nowMs));
+    held = merge(load(nowMs), held).filter((record) =>
+      isFollowed(record, nowMs)
+    );
     const moved: [InBlockRecord, InBlockRecord["phase"]][] = [];
     const next: InBlockRecord[] = [];
     for (const record of held) {
@@ -130,11 +175,10 @@ async function poll(): Promise<void> {
     const settled = new Set(
       moved
         .filter(([record]) => isSettledPhase(record.phase))
-        .map(([record]) => record.txId.toLowerCase())
+        .map(([record]) => keyOf(record.txId))
     );
-    const stored = load().filter(
-      (record) =>
-        !settled.has(record.txId.toLowerCase()) && isFollowed(record, nowMs)
+    const stored = load(nowMs).filter(
+      (record) => !settled.has(keyOf(record.txId)) && isFollowed(record, nowMs)
     );
     held = merge(next, stored);
     save(held);
@@ -142,10 +186,13 @@ async function poll(): Promise<void> {
       for (const listener of [...listeners]) {
         listener(record, previous);
       }
+      if (isSettledPhase(record.phase)) {
+        settle(record);
+      }
     }
   } finally {
     polling = false;
-    wakeSettledWaiters();
+    wakeWaiters();
     schedule();
   }
 }
@@ -170,17 +217,12 @@ export function followInBlock(
   expiresAt: number,
   status: ChainTxStatus
 ): void {
-  const record = inBlockRecordOf(
-    txId,
-    primaryType,
-    expiresAt,
-    status,
-    Date.now()
-  );
+  const nowMs = Date.now();
+  const record = inBlockRecordOf(txId, primaryType, expiresAt, status, nowMs);
   if (record === null || isSettledPhase(record.phase)) {
     return;
   }
-  held = merge([record], merge(load(), held));
+  held = merge([record], merge(load(nowMs), held));
   save(held);
   schedule();
 }
@@ -188,7 +230,7 @@ export function followInBlock(
 /** Takes up the records a reload or another tab of this browser left. */
 export function resumeInBlock(): void {
   const nowMs = Date.now();
-  held = merge(held, load()).filter((record) => isFollowed(record, nowMs));
+  held = merge(held, load(nowMs)).filter((record) => isFollowed(record, nowMs));
   save(held);
   schedule();
 }
@@ -202,13 +244,42 @@ export function subscribeInBlock(listener: InBlockListener): () => void {
 }
 
 /**
- * Runs `run` once nothing this tab follows is still on its way to final:
- * at once when nothing is.
+ * Runs `run` once no write this tab follows still waits for its block to
+ * be final: at once when none does. A write whose block wasn't kept
+ * doesn't hold it back, and it runs after REFRESH_WAIT_MS at the latest.
  */
 export function afterInBlockSettled(run: () => void): void {
-  if (held.length === 0) {
+  if (!anyInBlock()) {
     run();
     return;
   }
-  settledWaiters.add(run);
+  let done = false;
+  let bound: ReturnType<typeof setTimeout> | undefined;
+  const once = () => {
+    if (done) {
+      return;
+    }
+    done = true;
+    settledWaiters.delete(once);
+    clearTimeout(bound);
+    run();
+  };
+  bound = setTimeout(once, REFRESH_WAIT_MS);
+  settledWaiters.add(once);
+}
+
+/**
+ * Where a followed write ends: "final", "failed" or "lapsed"; null when it
+ * isn't followed (at once) or stops being followed without an end (its
+ * time to follow ran out).
+ */
+export function inBlockOutcome(txId: Hex): Promise<InBlockPhase | null> {
+  if (!held.some((record) => keyOf(record.txId) === keyOf(txId))) {
+    return Promise.resolve(null);
+  }
+  return new Promise((resolve) => {
+    const waiters = outcomeWaiters.get(keyOf(txId)) ?? [];
+    waiters.push(resolve);
+    outcomeWaiters.set(keyOf(txId), waiters);
+  });
 }

@@ -136,4 +136,158 @@ describe("following writes a block took", () => {
     await tick();
     expect(later).toHaveBeenCalledTimes(1);
   });
+
+  /** Follows TX from height 100, and registers a refresh behind it. */
+  const followWithRefresh = (watch: Watch, expiresAt = 2_000) => {
+    watch.followInBlock(TX, "VoteSet", expiresAt, {
+      status: "in_block",
+      height: 100,
+    });
+    const refresh = jest.fn();
+    watch.afterInBlockSettled(refresh);
+    return refresh;
+  };
+
+  it("runs the refresh once the write is refused in a block", async () => {
+    const watch = loadWatch();
+    const refresh = followWithRefresh(watch);
+    mockReadTx.mockResolvedValue({
+      tx: {
+        status: "failed",
+        height: 100,
+        result: { code: "0x0601", name: "STALE_VERSION", detail: 0 },
+      },
+      heights,
+    });
+    const outcome = watch.inBlockOutcome(TX);
+    await tick();
+    expect(refresh).toHaveBeenCalledTimes(1);
+    await expect(outcome).resolves.toBe("failed");
+  });
+
+  it("doesn't hold the refresh for a write whose block wasn't kept", async () => {
+    const watch = loadWatch();
+    const refresh = followWithRefresh(watch);
+    mockReadTx.mockResolvedValue({ tx: { status: "pending" }, heights });
+    await tick();
+    expect(refresh).not.toHaveBeenCalled();
+    await tick();
+    expect(refresh).toHaveBeenCalledTimes(1);
+  });
+
+  it("runs the refresh once the write's time passed on the chain", async () => {
+    const watch = loadWatch();
+    const refresh = followWithRefresh(watch, 2_000);
+    const outcome = watch.inBlockOutcome(TX);
+    mockReadTx.mockResolvedValue({
+      tx: null,
+      heights: { ...heights, finalizedTime: 2_000 },
+    });
+    await tick();
+    await tick();
+    expect(refresh).toHaveBeenCalledTimes(1);
+    await expect(outcome).resolves.toBe("lapsed");
+    expect(localStorage.getItem(KEY)).toBeNull();
+  });
+
+  it("stops following when its time runs out, and runs the refresh", async () => {
+    const watch = loadWatch();
+    const refresh = followWithRefresh(watch);
+    const outcome = watch.inBlockOutcome(TX);
+    mockReadTx.mockResolvedValue({
+      tx: { status: "in_block", height: 100 },
+      heights,
+    });
+    jest.setSystemTime(Date.now() + 2 * 60 * 60 * 1000 + 1);
+    await tick();
+    expect(refresh).toHaveBeenCalledTimes(1);
+    await expect(outcome).resolves.toBeNull();
+    expect(localStorage.getItem(KEY)).toBeNull();
+  });
+
+  it("follows a write at least an hour past its expiry", async () => {
+    const watch = loadWatch();
+    const expiresAt = Date.now() + 3 * 60 * 60 * 1000;
+    watch.followInBlock(TX, "VoteSet", expiresAt, {
+      status: "in_block",
+      height: 100,
+    });
+    mockReadTx.mockResolvedValue({
+      tx: { status: "in_block", height: 100 },
+      heights,
+    });
+    jest.setSystemTime(expiresAt + 59 * 60 * 1000);
+    await tick();
+    expect(localStorage.getItem(KEY)).not.toBeNull();
+    jest.setSystemTime(expiresAt + 61 * 60 * 1000);
+    await tick();
+    expect(localStorage.getItem(KEY)).toBeNull();
+  });
+
+  it("counts a stored time ahead of the clock from now", async () => {
+    const now = Date.now();
+    localStorage.setItem(
+      KEY,
+      JSON.stringify([
+        {
+          txId: TX,
+          primaryType: "VoteSet",
+          expiresAt: 2_000,
+          height: 100,
+          block: null,
+          phase: "in_block",
+          resultName: null,
+          seenAt: now + 10 * 60 * 60 * 1000,
+          misses: 0,
+        },
+      ])
+    );
+    const watch = loadWatch();
+    mockReadTx.mockResolvedValue({
+      tx: { status: "in_block", height: 100 },
+      heights,
+    });
+    watch.resumeInBlock();
+    jest.setSystemTime(now + 2 * 60 * 60 * 1000 + 1);
+    await tick();
+    expect(localStorage.getItem(KEY)).toBeNull();
+  });
+
+  it("runs a refresh after its longest wait even while the block isn't final", async () => {
+    const watch = loadWatch();
+    const expiresAt = Date.now() + 60 * 60 * 1000;
+    watch.followInBlock(TX, "VoteSet", expiresAt, {
+      status: "in_block",
+      height: 100,
+    });
+    const refresh = jest.fn();
+    watch.afterInBlockSettled(refresh);
+    mockReadTx.mockResolvedValue({
+      tx: { status: "in_block", height: 100 },
+      heights,
+    });
+    await jest.advanceTimersByTimeAsync(30 * 60 * 1000 - POLL_MS);
+    expect(refresh).not.toHaveBeenCalled();
+    await jest.advanceTimersByTimeAsync(POLL_MS);
+    expect(refresh).toHaveBeenCalledTimes(1);
+  });
+
+  it("answers at once for a write it doesn't follow", async () => {
+    await expect(loadWatch().inBlockOutcome(TX)).resolves.toBeNull();
+  });
+
+  it("says final for a write whose block is final", async () => {
+    const watch = loadWatch();
+    watch.followInBlock(TX, "SubmissionCreate", 2_000, {
+      status: "in_block",
+      height: 100,
+    });
+    const outcome = watch.inBlockOutcome(TX);
+    mockReadTx.mockResolvedValue({
+      tx: { status: "final", height: 100 },
+      heights,
+    });
+    await tick();
+    await expect(outcome).resolves.toBe("final");
+  });
 });

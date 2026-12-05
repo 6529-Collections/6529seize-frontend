@@ -11,10 +11,10 @@ import type { InBlockPhase, InBlockRecord } from "@/lib/chain-waves/inBlock";
 
 const EXPIRY_TIME: Intl.DateTimeFormatOptions = { timeStyle: "short" };
 
-/** Which write a record is, for the refusal sentences that differ by write. */
-const WRITE_OF: Readonly<
-  Record<string, "vote" | "ballot" | "rating" | "entry" | "withdrawal">
-> = {
+type ChainWavesWrite = "vote" | "ballot" | "rating" | "entry" | "withdrawal";
+
+/** Which write a record is, by its typed-data type. */
+const WRITE_OF: Readonly<Record<string, ChainWavesWrite>> = {
   VoteSet: "vote",
   PollBallotSet: "ballot",
   RatingSet: "rating",
@@ -22,9 +22,19 @@ const WRITE_OF: Readonly<
   SubmissionWithdraw: "withdrawal",
 };
 
+/** The write a notice is about, so a notice on any page says which. */
+const WRITE_NAME: Readonly<Record<ChainWavesWrite, string>> = {
+  vote: "Your vote",
+  ballot: "Your poll answer",
+  rating: "Your wave REP",
+  entry: "Your entry",
+  withdrawal: "Your withdrawal",
+};
+
 /**
  * What to tell the sender when a write a block took moves on, or null
- * when nothing is said (final: the write already shows as done).
+ * when nothing is said: a write that was done and is now final already
+ * shows as done.
  */
 export async function inBlockNotice(
   locale: SupportedLocale,
@@ -33,11 +43,13 @@ export async function inBlockNotice(
   nowMs: number
 ): Promise<AppToastInput | null> {
   const { IN_BLOCK_WORDS } = await import("@/lib/chain-waves/inBlock");
+  const write = WRITE_OF[record.primaryType];
+  const name = write === undefined ? "Your change" : WRITE_NAME[write];
   switch (record.phase) {
     case "waiting":
       return {
         type: "warning",
-        title: IN_BLOCK_WORDS.waiting,
+        title: `${name}: ${IN_BLOCK_WORDS.waiting}`,
         description:
           nowMs < record.expiresAt
             ? IN_BLOCK_WORDS.notKeptUntil(
@@ -46,15 +58,25 @@ export async function inBlockNotice(
             : IN_BLOCK_WORDS.notKept,
       };
     case "lapsed":
-      return { type: "warning", message: IN_BLOCK_WORDS.notKeptLapsed };
+      return {
+        type: "warning",
+        title: name,
+        description: IN_BLOCK_WORDS.notKeptLapsed,
+      };
     case "in_block":
       // Back in a block after one that wasn't kept.
       return previous === "waiting"
         ? {
             type: "success",
-            title: IN_BLOCK_WORDS.done,
+            title: `${name}: ${IN_BLOCK_WORDS.done}`,
             description: IN_BLOCK_WORDS.finalSoon,
           }
+        : null;
+    case "final":
+      // Final straight from waiting (a hidden tab, a sleep, a reload): the
+      // last word was its block not kept, so it says it is done.
+      return previous === "waiting"
+        ? { type: "success", title: `${name}: ${IN_BLOCK_WORDS.done}` }
         : null;
     case "failed": {
       const [{ chainWavesErrorMessage }, { ChainOperationError }] =
@@ -69,16 +91,14 @@ export async function inBlockNotice(
           "The 6529 Network refused this change.",
           record.resultName
         ),
-        WRITE_OF[record.primaryType] ?? "vote"
+        write ?? "vote"
       );
       return {
         type: "error",
-        title: "Failed",
+        title: `${name}: Failed`,
         ...(reason === null ? {} : { description: reason }),
       };
     }
-    case "final":
-      return null;
   }
 }
 

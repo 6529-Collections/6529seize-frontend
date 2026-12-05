@@ -151,6 +151,8 @@ export interface ChainTxStatus {
   readonly height?: number;
   /** The root of the block that holds it. */
   readonly block?: Hex;
+  /** Whether that block is final, when the node says so beside `status`. */
+  readonly final?: boolean;
   readonly result?: {
     readonly code: number | string;
     readonly name: string;

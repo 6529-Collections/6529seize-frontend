@@ -16,7 +16,7 @@ export const IN_BLOCK_WORDS = {
   /** Once the clock is past its expiry, before the chain's time is. */
   notKept: "The block it was in wasn't kept.",
   notKeptLapsed:
-    "The block it was in wasn't kept. Check whether it appears here before you send it again.",
+    "The block it was in wasn't kept. Check whether it appears in the wave before you send it again.",
 } as const;
 
 /**
@@ -66,6 +66,11 @@ const MISSES_TO_SAY = 2;
 export const isSettledPhase = (phase: InBlockPhase): boolean =>
   phase === "final" || phase === "failed" || phase === "lapsed";
 
+/** In a final block, by its status or the node's `final` beside it. */
+const isFinalStatus = (status: ChainTxStatus): boolean =>
+  status.status === "final" ||
+  (status.status === "in_block" && status.final === true);
+
 const heightOf = (status: ChainTxStatus): number | null =>
   typeof status.height === "number" && Number.isSafeInteger(status.height)
     ? status.height
@@ -95,7 +100,7 @@ export function inBlockRecordOf(
     expiresAt,
     height,
     block: status.block ?? null,
-    phase: status.status,
+    phase: isFinalStatus(status) ? "final" : "in_block",
     resultName: null,
     seenAt: nowMs,
     misses: 0,
@@ -133,7 +138,7 @@ export function nextInBlock(
       ? record
       : {
           ...record,
-          phase: tx.status,
+          phase: isFinalStatus(tx) ? "final" : "in_block",
           height,
           block: tx.block ?? record.block,
           misses: 0,

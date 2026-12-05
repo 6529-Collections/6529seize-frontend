@@ -69,6 +69,25 @@ describe("a waves write after a block took it", () => {
     );
   });
 
+  it("is final when the node says its block is final beside the status", () => {
+    expect(
+      nextInBlock(seen(), found("in_block", { height: 100, final: true })).phase
+    ).toBe("final");
+    expect(
+      nextInBlock(seen(), found("in_block", { height: 100, final: false }))
+        .phase
+    ).toBe("in_block");
+    expect(
+      inBlockRecordOf(
+        TX,
+        "VoteSet",
+        EXPIRES_AT,
+        { status: "in_block", height: 100, final: true },
+        NOW
+      )?.phase
+    ).toBe("final");
+  });
+
   it("is refused when a block refused it", () => {
     expect(
       nextInBlock(
@@ -156,7 +175,7 @@ describe("a waves write after a block took it", () => {
     );
     expect(IN_BLOCK_WORDS.notKept).toBe("The block it was in wasn't kept.");
     expect(IN_BLOCK_WORDS.notKeptLapsed).toBe(
-      "The block it was in wasn't kept. Check whether it appears here before you send it again."
+      "The block it was in wasn't kept. Check whether it appears in the wave before you send it again."
     );
   });
 });
