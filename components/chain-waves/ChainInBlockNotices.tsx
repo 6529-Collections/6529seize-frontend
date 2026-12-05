@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/components/auth/Auth";
-import { useSeizeConnectContext } from "@/components/auth/SeizeConnectContext";
+import { useChainViewer } from "@/components/chain-waves/useChainViewer";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import type { SupportedLocale } from "@/i18n/locales";
 import { isChainWavesEnabled } from "@/lib/chain-waves/config";
@@ -13,23 +13,24 @@ import type { InBlockPhase, InBlockRecord } from "@/lib/chain-waves/inBlock";
  * Follows, on every page, the waves writes this browser sent that a block
  * took, until their blocks are final, and tells the sender when one moves
  * on: back to waiting when its block wasn't kept, in a block again, or
- * refused. Only the tab that saw a move tells it; every tab keeps the
- * viewer's own votes (the connected wallet's, none while acting as a
- * proxy) over 6529.io's lists until they have them. Inert unless this
+ * refused. Only the tab that saw a move tells it, and only for the
+ * viewer's own writes (the connected wallet's, none while acting as a
+ * proxy); every tab keeps the viewer's own votes over 6529.io's lists
+ * until they have them. Inert unless this
  * build sends waves writes to the 6529 Network. Renders nothing.
  */
 export default function ChainInBlockNotices() {
-  const { setToast, activeProfileProxy } = useAuth();
-  const { address } = useSeizeConnectContext();
-  const viewer = activeProfileProxy || !address ? null : address.toLowerCase();
+  const { setToast } = useAuth();
+  const viewer = useChainViewer();
   const locale = useBrowserLocale();
   const queryClient = useQueryClient();
-  const said = useRef({ setToast, locale });
+  const said = useRef({ setToast, locale, viewer });
   useEffect(() => {
-    said.current = { setToast, locale };
-  }, [setToast, locale]);
+    said.current = { setToast, locale, viewer };
+  }, [setToast, locale, viewer]);
   useEffect(() => {
-    if (!isChainWavesEnabled()) {
+    // No viewer, no votes to keep: the overlay doesn't load.
+    if (!isChainWavesEnabled() || viewer === null) {
       return;
     }
     let stop: (() => void) | undefined;
@@ -89,7 +90,13 @@ export default function ChainInBlockNotices() {
         return;
       }
       stop = subscribeInBlock((record, previous, local, wasRefused) => {
-        if (local) {
+        // Another identity's write, signed in this browser before a
+        // switch, isn't the viewer's to hear about.
+        if (
+          local &&
+          record.wallet !== null &&
+          record.wallet === said.current.viewer
+        ) {
           void tell(
             record,
             previous,

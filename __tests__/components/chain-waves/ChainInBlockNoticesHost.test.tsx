@@ -8,8 +8,9 @@ const mockSetToast = jest.fn();
 jest.mock("@/components/auth/Auth", () => ({
   useAuth: () => ({ setToast: mockSetToast, activeProfileProxy: null }),
 }));
+let mockAddress: string | undefined = "0xAaAa";
 jest.mock("@/components/auth/SeizeConnectContext", () => ({
-  useSeizeConnectContext: () => ({ address: "0xAaAa" }),
+  useSeizeConnectContext: () => ({ address: mockAddress }),
 }));
 jest.mock("@/hooks/useBrowserLocale", () => ({
   useBrowserLocale: () => "en-US",
@@ -40,7 +41,10 @@ jest.mock("@/lib/chain-waves/inBlockWatch", () => ({
   resumeInBlock: () => mockResume(),
 }));
 
-const record = (phase: InBlockRecord["phase"]): InBlockRecord => ({
+const record = (
+  phase: InBlockRecord["phase"],
+  wallet = "0xaaaa"
+): InBlockRecord => ({
   txId: `0x${"7e".repeat(32)}` as Hex,
   primaryType: "VoteSet",
   expiresAt: 0,
@@ -50,13 +54,30 @@ const record = (phase: InBlockRecord["phase"]): InBlockRecord => ({
   resultName: null,
   scope: null,
   amount: null,
-  wallet: "0xaaaa",
+  wallet,
   seenAt: 0,
   misses: 0,
   lapses: 0,
 });
 
 describe("the in-block notices on every page", () => {
+  beforeEach(() => {
+    mockAddress = "0xAaAa";
+    mockOverlayViewers.length = 0;
+    mockSetToast.mockClear();
+  });
+
+  it("loads no vote overlay with no wallet connected", async () => {
+    mockAddress = undefined;
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <ChainInBlockNotices />
+      </QueryClientProvider>
+    );
+    await waitFor(() => expect(mockResume).toHaveBeenCalled());
+    expect(mockOverlayViewers).toEqual([]);
+  });
+
   it("tells two moves this tab saw as two toasts, in order, and none another tab saw", async () => {
     render(
       <QueryClientProvider client={new QueryClient()}>
@@ -69,6 +90,9 @@ describe("the in-block notices on every page", () => {
     const [listener] = mockListeners;
     listener?.(record("waiting"), "in_block", true, false);
     listener?.(record("final"), "waiting", false, false);
+    // Another identity's write, signed here before a switch: not told.
+    listener?.(record("failed", "0xbbbb"), "in_block", true, false);
+    listener?.(record("in_block", "0xbbbb"), "waiting", true, false);
     listener?.(record("in_block"), "waiting", true, false);
     await waitFor(() => expect(mockSetToast).toHaveBeenCalledTimes(2));
     expect(mockSetToast.mock.calls.map(([toast]) => toast.title)).toEqual([
