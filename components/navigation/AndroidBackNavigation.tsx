@@ -1,11 +1,17 @@
 "use client";
 
+import {
+  E2EE_CHAT_FROM_PARAM,
+  getE2eeChatReturnRoute,
+} from "@/components/e2ee/conversation/e2eeChatOrigin";
 import { useMyStreamOptional } from "@/contexts/wave/MyStreamContext";
 import { useNavigationHistoryContext } from "@/contexts/NavigationHistoryContext";
 import { useWaveInformation } from "@/contexts/WaveInformationContext";
 import {
   getActiveWaveIdFromUrl,
+  getEncryptedConversationIdFromPathname,
   getEncryptedMessagesRoute,
+  isEncryptedDevicesPhoneEntry,
   getHomeRoute,
   getMessagesBaseRoute,
   isMessageComposePathname,
@@ -80,6 +86,18 @@ function dismissQueryOverlay(url: URL): boolean {
 }
 
 function getParentRoute(url: URL): string | null {
+  if (getEncryptedConversationIdFromPathname(url.pathname)) {
+    return getE2eeChatReturnRoute(url.searchParams.get(E2EE_CHAT_FROM_PARAM));
+  }
+  if (
+    url.pathname === "/preferences" &&
+    isEncryptedDevicesPhoneEntry(
+      url.searchParams.get("tab"),
+      url.searchParams.get("from")
+    )
+  ) {
+    return getEncryptedMessagesRoute();
+  }
   if (isEncryptedMessagesPathname(url.pathname)) {
     return url.pathname === getEncryptedMessagesRoute()
       ? getMessagesBaseRoute(true)

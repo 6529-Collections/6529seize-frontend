@@ -236,6 +236,7 @@ export const DefaultWaveLeaderboardDrop: React.FC<
                 {canShowVotingAction && (
                   <VotingModalButton
                     drop={drop}
+                    variant="leaderboardVote"
                     onClick={handleVoteButtonClick}
                     className="tw-font-semibold"
                   />

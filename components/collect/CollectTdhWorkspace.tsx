@@ -53,34 +53,33 @@ export default function CollectTdhWorkspace({
       restoreToggleFocus.current = false;
     }
   }, [projection]);
+  const projectionToggle = (
+    <button
+      ref={toggle}
+      type="button"
+      onClick={() => {
+        restoreToggleFocus.current = true;
+        onToggleProjection();
+      }}
+      className="tw-inline-flex tw-min-h-11 tw-shrink-0 tw-items-center tw-gap-2 tw-rounded-lg tw-border-0 tw-bg-transparent tw-px-1 tw-text-xs tw-text-iron-300 hover:tw-text-iron-100 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400"
+    >
+      {projection && (
+        <ArrowLeftIcon className="tw-size-4 tw-shrink-0" aria-hidden="true" />
+      )}
+      {t(
+        locale,
+        projection ? "collect.tdh.backToListings" : "collect.tdhBrowse.target"
+      )}
+      {!projection && (
+        <ArrowRightIcon className="tw-size-4 tw-shrink-0" aria-hidden="true" />
+      )}
+    </button>
+  );
   return (
-    <div className="tw-grid tw-grid-cols-[minmax(0,1fr)_auto] tw-items-start tw-gap-x-4 tw-gap-y-3">
-      <div className="tw-col-start-2 tw-row-start-1 tw-flex tw-justify-end">
-        <button
-          ref={toggle}
-          type="button"
-          onClick={() => {
-            restoreToggleFocus.current = true;
-            onToggleProjection();
-          }}
-          className="tw-inline-flex tw-min-h-11 tw-items-center tw-gap-2 tw-rounded-lg tw-border-0 tw-bg-transparent tw-px-1 tw-text-xs tw-text-iron-300 hover:tw-text-iron-100 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400"
-        >
-          {projection && (
-            <ArrowLeftIcon className="tw-size-4" aria-hidden="true" />
-          )}
-          {t(
-            locale,
-            projection
-              ? "collect.tdh.backToListings"
-              : "collect.tdhBrowse.target"
-          )}
-          {!projection && (
-            <ArrowRightIcon className="tw-size-4" aria-hidden="true" />
-          )}
-        </button>
-      </div>
+    <div className="tw-min-w-0">
       {projection ? (
-        <div className="tw-col-span-2">
+        <div className="tw-space-y-3">
+          {projectionToggle}
           <CollectTdhTargetController
             revision={revision}
             collection={collection}
@@ -92,8 +91,9 @@ export default function CollectTdhWorkspace({
           />
         </div>
       ) : (
-        <div className="tw-col-span-2 tw-min-w-0 tw-space-y-5">
+        <div className="tw-min-w-0 tw-space-y-5">
           <CollectTdhDailyWorkspace
+            headingAction={projectionToggle}
             revision={revision}
             profile={profile}
             payingWallet={payingWallet}

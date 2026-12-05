@@ -23,6 +23,12 @@ jest.mock("react-use-downloader", () => ({
   default: () => mockUseDownloader(),
 }));
 
+let mockIsCapacitor = false;
+jest.mock("@/hooks/useCapacitor", () => ({
+  __esModule: true,
+  default: () => ({ isCapacitor: mockIsCapacitor }),
+}));
+
 const token = {
   id: 7,
   image_url: "https://img.com/png/file.png",
@@ -31,6 +37,7 @@ const token = {
 
 beforeEach(() => {
   jest.clearAllMocks();
+  mockIsCapacitor = false;
 });
 
 it("downloads image when dropdown item clicked and image exists", async () => {
@@ -113,3 +120,23 @@ it("opens link and downloads via button in main component", async () => {
 
   window.open = origOpen;
 });
+
+it.each([
+  { isCapacitor: false, name: "Download 4K image" },
+  // The phone apps hand the image to the share panel.
+  { isCapacitor: true, name: "Save or share 4K image" },
+])(
+  "names the resolution button for its platform (native=$isCapacitor)",
+  async ({ isCapacitor, name }) => {
+    mockIsCapacitor = isCapacitor;
+    global.fetch = jest
+      .fn()
+      .mockResolvedValue({ ok: true, headers: { get: () => "2000000" } });
+
+    render(
+      <NextGenTokenDownload token={token} resolution={Resolution["4K"]} />
+    );
+
+    expect(await screen.findByRole("button", { name })).toBeInTheDocument();
+  }
+);

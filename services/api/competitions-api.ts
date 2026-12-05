@@ -23,7 +23,6 @@ import type { ApiCreateCompetitionRequest } from "@/generated/models/ApiCreateCo
 import type { ApiUpdateCompetitionRequest } from "@/generated/models/ApiUpdateCompetitionRequest";
 import type { ApiCompetitionActionRequest } from "@/generated/models/ApiCompetitionActionRequest";
 import type { ApiCreateCompetitionEntryRequest } from "@/generated/models/ApiCreateCompetitionEntryRequest";
-import type { ApiUpdateCompetitionEntryContentRequest } from "@/generated/models/ApiUpdateCompetitionEntryContentRequest";
 import type { ApiSetCompetitionVoteRequest } from "@/generated/models/ApiSetCompetitionVoteRequest";
 import {
   commonApiFetch,
@@ -91,25 +90,7 @@ export async function fetchDropCompetitionContext(
   return checkedDropCompetitionContext(context, waveId, dropId);
 }
 
-/**
- * The same context read at once, outside the background lookup queue: an
- * artist's action (an edit) waits for nothing else.
- */
-export async function fetchDropCompetitionContextNow(
-  waveId: string,
-  dropId: string
-) {
-  return checkedDropCompetitionContext(
-    await commonApiFetch<ApiDropCompetitionContext>({
-      endpoint: `v3/waves/${encodeURIComponent(waveId)}/drops/${encodeURIComponent(dropId)}/competition-context`,
-      errorMode: "structured",
-    }),
-    waveId,
-    dropId
-  );
-}
-
-function checkedDropCompetitionContext(
+export function checkedDropCompetitionContext(
   context: ApiDropCompetitionContext,
   waveId: string,
   dropId: string
@@ -340,17 +321,6 @@ export const createCompetitionEntry = (
 ) =>
   commonApiPost<ApiCreateCompetitionEntryRequest, ApiCompetitionEntry>({
     endpoint: `${competitionEndpoint(identity)}/entries`,
-    body,
-    errorMode: "structured",
-  });
-/** The author's edit of an entry's content inside its 15-minute edit window. */
-export const updateCompetitionEntryContent = (
-  identity: CompetitionIdentity,
-  entryId: string,
-  body: ApiUpdateCompetitionEntryContentRequest
-) =>
-  commonApiPut<ApiUpdateCompetitionEntryContentRequest, ApiCompetitionEntry>({
-    endpoint: `${competitionEndpoint(identity)}/entries/${encodeURIComponent(entryId)}/content`,
     body,
     errorMode: "structured",
   });

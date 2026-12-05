@@ -113,6 +113,55 @@ describe("useLatestEditableChatDropTarget", () => {
     }
   });
 
+  it("leaves a latest entry the API still types as chat alone while its wave moves", () => {
+    mockWritesPaused = true;
+    try {
+      mockWaveMessagesById["wave-1"] = createWaveMessages([
+        createDrop({ id: "older-own", serial_no: 10 }),
+        createDrop({
+          id: "entry-own",
+          serial_no: 12,
+          competition_entry: { competition_id: "c1", entry_id: "e1" },
+        }),
+      ]);
+      const { result } = renderHook(() =>
+        useLatestEditableChatDropTarget({
+          waveId: "wave-1",
+          connectedProfile,
+          isProxyMode: false,
+        })
+      );
+      expect(result.current).toBeNull();
+    } finally {
+      mockWritesPaused = false;
+    }
+  });
+
+  it("keeps the arrow edit of that drop where nothing is paused, as in a wave that stays", () => {
+    mockWaveMessagesById["wave-1"] = createWaveMessages([
+      createDrop({
+        id: "entry-own",
+        serial_no: 12,
+        competition_entry: { competition_id: "c1", entry_id: "e1" },
+      }),
+    ]);
+
+    const { result } = renderHook(() =>
+      useLatestEditableChatDropTarget({
+        waveId: "wave-1",
+        connectedProfile,
+        isProxyMode: false,
+      })
+    );
+
+    expect(result.current).toEqual({
+      id: "entry-own",
+      serialNo: 12,
+      hasPoll: false,
+      isEntry: true,
+    });
+  });
+
   it("says when the latest own post has a poll", () => {
     mockWaveMessagesById["wave-1"] = createWaveMessages([
       createDrop({ id: "older-own", serial_no: 10 }),
@@ -135,6 +184,7 @@ describe("useLatestEditableChatDropTarget", () => {
       id: "poll-own",
       serialNo: 12,
       hasPoll: true,
+      isEntry: false,
     });
   });
 
@@ -156,6 +206,7 @@ describe("useLatestEditableChatDropTarget", () => {
       id: "newer-own",
       serialNo: 12,
       hasPoll: false,
+      isEntry: false,
     });
   });
 
@@ -194,6 +245,7 @@ describe("useLatestEditableChatDropTarget", () => {
       id: "own-drop",
       serialNo: 10,
       hasPoll: false,
+      isEntry: false,
     });
     expect(renderSpy).toHaveBeenCalledTimes(renderCountAfterMount);
   });
@@ -223,6 +275,7 @@ describe("useLatestEditableChatDropTarget", () => {
       id: "newer-own",
       serialNo: 20,
       hasPoll: false,
+      isEntry: false,
     });
   });
 
@@ -246,6 +299,7 @@ describe("useLatestEditableChatDropTarget", () => {
       id: "latest-own",
       serialNo: 20,
       hasPoll: false,
+      isEntry: false,
     });
 
     act(() => {
@@ -256,6 +310,7 @@ describe("useLatestEditableChatDropTarget", () => {
       id: "older-own",
       serialNo: 10,
       hasPoll: false,
+      isEntry: false,
     });
   });
 
@@ -275,6 +330,7 @@ describe("useLatestEditableChatDropTarget", () => {
       id: "latest-own",
       serialNo: 20,
       hasPoll: false,
+      isEntry: false,
     });
 
     act(() => {

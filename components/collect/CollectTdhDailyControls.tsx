@@ -4,7 +4,7 @@ import Button from "@/components/utils/button/Button";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatDecimalString } from "@/i18n/format";
 import { t } from "@/i18n/messages";
-import { useId } from "react";
+import { useId, type ReactNode } from "react";
 import type {
   CollectTdhDailyEstimate,
   CollectTdhDailyInput,
@@ -12,6 +12,7 @@ import type {
 } from "./collect-tdh-daily.types";
 
 interface Props {
+  readonly headingAction?: ReactNode;
   readonly input: CollectTdhDailyInput;
   readonly estimate: Pick<
     CollectTdhDailyEstimate<unknown>,
@@ -26,6 +27,7 @@ interface Props {
 }
 
 export default function CollectTdhDailyControls({
+  headingAction,
   input,
   estimate,
   status,
@@ -44,17 +46,20 @@ export default function CollectTdhDailyControls({
       className="tw-min-w-0 tw-space-y-3"
     >
       <div className="tw-space-y-1">
-        <h2
-          id={`${id}-title`}
-          className="tw-m-0 tw-text-base tw-font-medium tw-text-iron-100"
-        >
-          {t(locale, "collect.tdhDaily.title")}
-        </h2>
+        <div className="tw-flex tw-items-center tw-justify-between tw-gap-3">
+          <h2
+            id={`${id}-title`}
+            className="tw-m-0 tw-text-balance tw-text-base tw-font-medium tw-text-iron-100"
+          >
+            {t(locale, "collect.tdhDaily.title")}
+          </h2>
+          {headingAction}
+        </div>
         <p className="tw-m-0 tw-max-w-xl tw-text-xs tw-leading-5 tw-text-iron-400">
           {t(locale, "collect.tdhDaily.description")}
         </p>
       </div>
-      <div className="tw-grid tw-min-w-0 tw-max-w-xl tw-grid-cols-1 tw-gap-3 min-[380px]:tw-grid-cols-2">
+      <div className="tw-grid tw-min-w-0 tw-max-w-xl tw-grid-cols-1 tw-gap-3 sm:tw-grid-cols-2">
         {(["daily_tdh", "budget"] as const).map((mode) => {
           const driving = input.mode === mode;
           const derivedValue =
@@ -103,7 +108,7 @@ export default function CollectTdhDailyControls({
                 onChange={(event) =>
                   onChange({ mode, value: event.target.value })
                 }
-                className="tw-block tw-min-h-11 tw-w-full tw-min-w-0 tw-rounded-lg tw-border tw-border-solid tw-border-iron-700 tw-bg-iron-950 tw-px-3 tw-py-2 tw-text-sm tw-tabular-nums tw-text-iron-100 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400 touch-only:tw-text-base"
+                className="tw-block tw-min-h-11 tw-w-full tw-min-w-0 tw-rounded-lg tw-border tw-border-solid tw-border-iron-700 tw-bg-iron-950 tw-px-3 tw-py-2 tw-text-sm tw-tabular-nums tw-text-iron-100 placeholder:tw-text-iron-400 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400 touch-only:tw-text-base"
               />
               {calculated && (
                 <p

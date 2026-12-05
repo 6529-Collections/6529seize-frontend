@@ -1,7 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import UserPageStatsActivityTDHHistoryCharts from "@/components/user/stats/activity/tdh-history/UserPageStatsActivityTDHHistoryCharts";
 import { getTdhHistoryMessage } from "@/components/user/stats/activity/tdh-history/tdh-history.messages";
-import type { TDHHistory } from "@/entities/ITDH";
 import { formatDate } from "@/i18n/format";
 import { withHostTimeZone } from "../../../../../utils/timeZoneHarness";
 
@@ -36,21 +35,21 @@ describe("UserPageStatsActivityTDHHistoryCharts", () => {
   });
 
   it("creates charts from history data", () => {
-    const history: TDHHistory[] = [
+    const history = [
       {
-        date: new Date("2024-01-01T12:00:00.000Z"),
-        boosted_tdh: 1,
-        net_boosted_tdh: 2,
-        created_boosted_tdh: 3,
-        destroyed_boosted_tdh: 4,
-      } as TDHHistory,
-      {
-        date: new Date("2024-01-02T12:00:00.000Z"),
+        date: "2024-01-02",
         boosted_tdh: 2,
         net_boosted_tdh: 3,
         created_boosted_tdh: 4,
         destroyed_boosted_tdh: 5,
-      } as TDHHistory,
+      },
+      {
+        date: "2024-01-01",
+        boosted_tdh: 1,
+        net_boosted_tdh: 2,
+        created_boosted_tdh: 3,
+        destroyed_boosted_tdh: 4,
+      },
     ];
     const locale = "de-DE";
     render(
@@ -98,17 +97,13 @@ describe("UserPageStatsActivityTDHHistoryCharts", () => {
   });
 
   it("labels the API's date-only strings with their own day in a western browser", () => {
-    // The API sends "YYYY-MM-DD" at runtime even though TDHHistory types it as Date.
-    const history = ["2026-10-11", "2026-10-12"].map(
-      (date) =>
-        ({
-          date,
-          boosted_tdh: 1,
-          net_boosted_tdh: 2,
-          created_boosted_tdh: 3,
-          destroyed_boosted_tdh: 4,
-        }) as unknown as TDHHistory
-    );
+    const history = ["2026-10-12", "2026-10-11"].map((date) => ({
+      date,
+      boosted_tdh: 1,
+      net_boosted_tdh: 2,
+      created_boosted_tdh: 3,
+      destroyed_boosted_tdh: 4,
+    }));
 
     withHostTimeZone("America/Los_Angeles", () => {
       render(
@@ -120,7 +115,7 @@ describe("UserPageStatsActivityTDHHistoryCharts", () => {
     });
 
     expect(screen.getAllByTestId("chart")[0]).toHaveTextContent(
-      "Oct 12, 2026|Oct 11, 2026"
+      "Oct 11, 2026|Oct 12, 2026"
     );
   });
 });

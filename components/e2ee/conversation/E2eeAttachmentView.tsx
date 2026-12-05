@@ -246,7 +246,12 @@ function DownloadableFile({
         type="button"
         onClick={() => void download()}
         disabled={pending}
-        aria-label={t(locale, "e2ee.message.attachment.download", { name })}
+        aria-label={
+          // The phone apps hand the file to the system share panel.
+          isCapacitor
+            ? t(locale, "media.saveOrShareNamed", { name })
+            : t(locale, "e2ee.message.attachment.download", { name })
+        }
         size={36}
         variant="ghost"
       >

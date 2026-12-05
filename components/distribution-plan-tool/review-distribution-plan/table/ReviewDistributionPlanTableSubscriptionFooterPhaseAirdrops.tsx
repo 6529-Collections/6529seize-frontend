@@ -89,6 +89,8 @@ function validateCsv(
 export function DistributionPhaseAirdropsModal(
   props: Readonly<{
     plan: AllowlistDescription;
+    show?: boolean;
+    onAfterLeave?: () => void;
     phase: DistributionAirdropsPhase;
     isUploading: boolean;
     handleClose(): void;
@@ -188,6 +190,8 @@ export function DistributionPhaseAirdropsModal(
 
   return (
     <ReviewDistributionPlanTableSubscriptionFooterModal
+      show={props.show ?? true}
+      onAfterLeave={props.onAfterLeave}
       title={title}
       description={
         props.confirmedTokenId

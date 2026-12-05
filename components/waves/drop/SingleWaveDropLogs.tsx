@@ -24,10 +24,12 @@ import { DropVoteLoadError } from "./DropVoteLoadError";
 
 interface SingleWaveDropLogsProps {
   readonly drop: ApiDrop & Pick<ExtendedDrop, "competition_id">;
+  readonly emphasizeControls?: boolean | undefined;
 }
 
 export const SingleWaveDropLogs: React.FC<SingleWaveDropLogsProps> = ({
   drop,
+  emphasizeControls = false,
 }) => {
   const locale = useBrowserLocale();
   const [isActivityOpen, setIsActivityOpen] = useState(false);
@@ -70,12 +72,16 @@ export const SingleWaveDropLogs: React.FC<SingleWaveDropLogsProps> = ({
           aria-expanded={isActivityOpen}
           aria-controls={panelId}
           onClick={() => setIsActivityOpen(!isActivityOpen)}
-          className={`tw-flex tw-w-full tw-items-center tw-justify-between tw-border-0 tw-px-4 tw-py-4 tw-text-left tw-transition-colors tw-duration-300 tw-ease-out desktop-hover:hover:tw-bg-iron-900 ${
+          className={`tw-group/drop-accordion tw-flex tw-w-full tw-items-center tw-justify-between tw-border-0 tw-px-4 tw-py-4 tw-text-left tw-transition-colors tw-duration-300 tw-ease-out desktop-hover:hover:tw-bg-iron-900 ${
             isActivityOpen ? "tw-bg-iron-800" : "tw-bg-iron-950"
           }`}
         >
           <span
-            className={`tw-text-sm tw-font-medium ${isActivityOpen ? "tw-text-iron-300" : "tw-text-iron-400"}`}
+            className={`tw-text-sm tw-font-medium group-aria-expanded/drop-accordion:tw-text-iron-300 ${
+              emphasizeControls
+                ? "tw-text-iron-300/80 group-focus-visible/drop-accordion:tw-text-iron-300 group-active/drop-accordion:tw-text-iron-300 desktop-hover:group-hover/drop-accordion:tw-text-iron-300"
+                : "tw-text-iron-400"
+            }`}
           >
             {t(locale, "waves.voteInsights.activityLog")}
           </span>

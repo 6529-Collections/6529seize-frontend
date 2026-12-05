@@ -13,6 +13,7 @@ import { useLayout } from "../my-stream/layout/LayoutContext";
 import { SidebarTab } from "../right-sidebar/BrainRightSidebarTypes";
 import { waveCompetitionTabs } from "@/helpers/default-competition.helpers";
 import type { MyStreamWaveTab } from "@/types/waves.types";
+import { useContentTab } from "../ContentTabContext";
 
 const ignoreAboutTabChange = (_tab: SidebarTab): void => undefined;
 
@@ -263,6 +264,9 @@ export default function BrainMobileViewContent({
       : requestedView;
   const isCompetitionRoute = isCompetitionPathname(usePathname());
   const search = useSearchParams();
+  const { pendingCompetitionTab } = useContentTab();
+  if (pendingCompetitionTab !== undefined) return children;
+
   const isCompetitionWave = isRankWave || isApproveWave;
   const hasIndependentContent = [
     BrainView.ABOUT,

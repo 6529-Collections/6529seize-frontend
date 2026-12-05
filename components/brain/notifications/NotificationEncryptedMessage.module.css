@@ -1,0 +1,37 @@
+.inboxRow,
+.previewRow {
+  @apply tw-relative tw-min-h-16 tw-py-3 tw-pl-[4.25rem] tw-pr-4;
+}
+
+.inboxRow {
+  @apply tw-rounded-lg desktop-hover:hover:tw-bg-iron-800;
+}
+
+.previewRow {
+  @apply tw-rounded-xl tw-border tw-border-solid tw-border-iron-800 tw-bg-iron-950 desktop-hover:hover:tw-bg-iron-900;
+}
+
+.sender {
+  @apply tw-relative tw-z-10 tw-inline-flex tw-min-w-0 tw-items-center tw-rounded-sm tw-font-semibold tw-text-iron-50 tw-no-underline tw-underline-offset-4 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400 desktop-hover:hover:tw-underline;
+}
+
+.senderAvatar {
+  @apply tw-absolute tw-right-full tw-top-0 tw-pr-3;
+}
+
+.lock {
+  @apply tw-mt-0.5 tw-size-4 tw-shrink-0 -tw-translate-x-[2.5px] tw-text-iron-400;
+}
+
+.action,
+.decryptedAction {
+  @apply tw-flex tw-items-start tw-gap-1.5 tw-break-words tw-text-sm tw-leading-5 tw-no-underline desktop-hover:hover:tw-underline;
+}
+
+.action {
+  @apply tw-text-primary-300;
+}
+
+.decryptedAction {
+  @apply tw-text-iron-200;
+}

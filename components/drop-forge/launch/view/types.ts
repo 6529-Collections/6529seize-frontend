@@ -1,4 +1,5 @@
 import type { ApiDropForgeLaunch } from "@/generated/models/ApiDropForgeLaunch";
+import type { ReactNode } from "react";
 import type { ApiMemesMintStat } from "@/generated/models/ApiMemesMintStat";
 import type { ApiMintingClaimAction } from "@/generated/models/ApiMintingClaimAction";
 import type { MintingClaim } from "@/generated/models/MintingClaim";
@@ -187,6 +188,7 @@ export interface DropForgeLaunchClaimPageViewProps
   pageTitle: string;
   craftHref: string;
   showAutoLaunch: boolean;
+  automationStatus?: ReactNode;
   loading: boolean;
   error: string | null;
   rootsError: string | null;

@@ -20,6 +20,8 @@ import { CheckIcon, ChevronDownIcon } from "@heroicons/react/24/outline";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { formatDate, formatInteger } from "@/i18n/format";
 import { t } from "@/i18n/messages";
+import CollectGoalDefinitionMobilePicker from "./CollectGoalDefinitionMobilePicker";
+import useCollectPageMobileLayout from "./useCollectPageMobileLayout";
 import {
   defaultCollectCustomExpiryInput,
   resolveCollectCustomExpiry,
@@ -50,6 +52,7 @@ export default function CollectOrderExpiryPicker({
   onChange,
 }: Props) {
   const locale = useBrowserLocale();
+  const mobile = useCollectPageMobileLayout();
   const id = useId();
   const fieldLabel = label ?? t(locale, "collect.trade.duration");
   const custom = value.expiryHours === "custom";
@@ -69,76 +72,95 @@ export default function CollectOrderExpiryPicker({
     invalid && resolved?.issue
       ? t(locale, `collect.expiry.invalid.${resolved.issue}`)
       : null;
+  const changeExpiry = (expiryHours: string) =>
+    onChange({
+      ...value,
+      expiryHours,
+      ...(expiryHours === "custom" && value.expiryDateTime === undefined
+        ? { expiryDateTime: defaultCollectCustomExpiryInput() }
+        : {}),
+    });
 
   return (
     <Field className="tw-min-w-0 tw-space-y-2">
-      <label
-        id={`${id}-duration-label`}
-        htmlFor={`${id}-duration`}
-        className="tw-block tw-text-xs tw-text-iron-300"
-      >
-        {fieldLabel}
-      </label>
-      <Listbox
-        value={value.expiryHours}
-        disabled={disabled}
-        onChange={(expiryHours: string) =>
-          onChange({
-            ...value,
-            expiryHours,
-            ...(expiryHours === "custom" && value.expiryDateTime === undefined
-              ? { expiryDateTime: defaultCollectCustomExpiryInput() }
-              : {}),
-          })
-        }
-      >
-        <ListboxButton
-          id={`${id}-duration`}
-          type="button"
-          onKeyDown={(event) => {
-            if (event.key === "Enter") {
-              event.preventDefault();
-              event.currentTarget.click();
-            }
-          }}
-          aria-labelledby={`${id}-duration-label`}
-          aria-invalid={invalid}
-          aria-errormessage={invalid ? errorId : undefined}
-          className={`${getDropdownTriggerClasses({ variant: "form", metrics: { minHeight: 44, x: 12, y: 8, text: "sm" } })} tw-flex tw-w-full tw-items-center tw-justify-between tw-gap-3 tw-text-left`}
-        >
-          <span>{optionLabel(value.expiryHours)}</span>
-          <ChevronDownIcon
-            aria-hidden="true"
-            className={DROPDOWN_CHEVRON_CLASSES}
-          />
-        </ListboxButton>
-        <ListboxOptions
-          aria-label={fieldLabel}
-          anchor="bottom start"
-          modal={false}
-          className={`${DROPDOWN_LISTBOX_FOCUS_CLASSES} tailwind-scope tw-z-[1020] tw-max-h-64 tw-w-[var(--button-width)] tw-overflow-auto tw-rounded-lg tw-bg-iron-900 tw-p-1 tw-text-sm tw-text-iron-100 tw-shadow-lg tw-ring-1 tw-ring-white/10 [--anchor-gap:0.5rem] focus:tw-outline-none`}
-        >
-          {OPTIONS.map((hours) => (
-            <ListboxOption
-              key={hours}
-              value={hours}
-              className={`tw-flex tw-min-h-11 tw-cursor-pointer tw-items-center tw-justify-between tw-gap-3 tw-rounded-md tw-px-3 tw-py-2 ${DROPDOWN_OPTION_ACTIVE_CLASSES}`}
+      {mobile ? (
+        <CollectGoalDefinitionMobilePicker
+          label={fieldLabel}
+          placeholder={optionLabel(value.expiryHours)}
+          locale={locale}
+          value={value.expiryHours}
+          definitions={OPTIONS.map((hours) => ({
+            id: hours,
+            label: optionLabel(hours),
+          }))}
+          disabled={disabled}
+          invalid={invalid}
+          errorId={errorId}
+          onChange={changeExpiry}
+        />
+      ) : (
+        <>
+          <label
+            id={`${id}-duration-label`}
+            htmlFor={`${id}-duration`}
+            className="tw-block tw-text-xs tw-text-iron-300"
+          >
+            {fieldLabel}
+          </label>
+          <Listbox
+            value={value.expiryHours}
+            disabled={disabled}
+            onChange={changeExpiry}
+          >
+            <ListboxButton
+              id={`${id}-duration`}
+              type="button"
+              onKeyDown={(event) => {
+                if (event.key === "Enter") {
+                  event.preventDefault();
+                  event.currentTarget.click();
+                }
+              }}
+              aria-labelledby={`${id}-duration-label`}
+              aria-invalid={invalid}
+              aria-errormessage={invalid ? errorId : undefined}
+              className={`${getDropdownTriggerClasses({ variant: "form", metrics: { minHeight: 44, x: 12, y: 8, text: "sm" } })} tw-flex tw-w-full tw-items-center tw-justify-between tw-gap-3 tw-text-left`}
             >
-              {({ selected }) => (
-                <>
-                  <span>{optionLabel(hours)}</span>
-                  {selected && (
-                    <CheckIcon
-                      aria-hidden="true"
-                      className={`tw-size-4 tw-shrink-0 ${DROPDOWN_CHECKMARK_CLASSES}`}
-                    />
+              <span>{optionLabel(value.expiryHours)}</span>
+              <ChevronDownIcon
+                aria-hidden="true"
+                className={DROPDOWN_CHEVRON_CLASSES}
+              />
+            </ListboxButton>
+            <ListboxOptions
+              aria-label={fieldLabel}
+              anchor="bottom start"
+              modal={false}
+              className={`${DROPDOWN_LISTBOX_FOCUS_CLASSES} tailwind-scope tw-z-[1020] tw-max-h-64 tw-w-[var(--button-width)] tw-overflow-auto tw-rounded-lg tw-bg-iron-900 tw-p-1 tw-text-sm tw-text-iron-100 tw-shadow-lg tw-ring-1 tw-ring-white/10 [--anchor-gap:0.5rem] focus:tw-outline-none`}
+            >
+              {OPTIONS.map((hours) => (
+                <ListboxOption
+                  key={hours}
+                  value={hours}
+                  className={`tw-flex tw-min-h-11 tw-cursor-pointer tw-items-center tw-justify-between tw-gap-3 tw-rounded-md tw-px-3 tw-py-2 ${DROPDOWN_OPTION_ACTIVE_CLASSES}`}
+                >
+                  {({ selected }) => (
+                    <>
+                      <span>{optionLabel(hours)}</span>
+                      {selected && (
+                        <CheckIcon
+                          aria-hidden="true"
+                          className={`tw-size-4 tw-shrink-0 ${DROPDOWN_CHECKMARK_CLASSES}`}
+                        />
+                      )}
+                    </>
                   )}
-                </>
-              )}
-            </ListboxOption>
-          ))}
-        </ListboxOptions>
-      </Listbox>
+                </ListboxOption>
+              ))}
+            </ListboxOptions>
+          </Listbox>
+        </>
+      )}
       {custom && (
         <div className="tw-space-y-2 tw-pt-1">
           <label
@@ -164,7 +186,7 @@ export default function CollectOrderExpiryPicker({
             ]
               .filter(Boolean)
               .join(" ")}
-            className="tw-block tw-min-h-11 tw-w-full tw-min-w-0 tw-max-w-full tw-rounded-lg tw-border tw-border-solid tw-border-white/10 tw-bg-iron-950 tw-px-3 tw-py-2 tw-text-sm tw-tabular-nums tw-text-iron-100 [color-scheme:dark] focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400 disabled:tw-opacity-50"
+            className="tw-block tw-min-h-11 tw-w-full tw-min-w-0 tw-max-w-full tw-rounded-lg tw-border tw-border-solid tw-border-white/10 tw-bg-iron-950 tw-px-3 tw-py-2 tw-text-base tw-tabular-nums tw-text-iron-100 [color-scheme:dark] focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400 disabled:tw-opacity-50"
           />
           <p
             id={`${id}-zone`}

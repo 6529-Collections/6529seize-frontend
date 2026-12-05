@@ -5,6 +5,7 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import { ErrorBoundary } from "react-error-boundary";
 import { finishVersionReloadWhenReady } from "@/components/version-update/versionReload";
 import FooterWrapper from "@/components/footer/FooterWrapper";
+import { MainStageTabTransitionProvider } from "@/components/brain/MainStageTabTransition";
 import { createLazyComponentLoader } from "@/components/utils/lazy-load/createLazyComponentLoader";
 import NativeStartupBoundary from "@/components/layout/NativeStartupBoundary";
 import WebLayout from "@/components/layout/WebLayout";
@@ -155,16 +156,19 @@ export default function LayoutWrapper({
     <NativeStartupBoundary
       isNativeLayout={isNativeLayoutReady || (isApp && nativeLayoutFailed)}
     >
-      <LayoutComponent isSmall={isSmallLayout}>
-        <ErrorBoundary
-          key={refreshKey}
-          FallbackComponent={LayoutErrorFallback}
-          resetKeys={[pathname, refreshKey]}
-        >
-          {children}
-          <FooterWrapper />
-        </ErrorBoundary>
-      </LayoutComponent>
+      {/* Preserve pending section feedback when native chrome replaces the first layout. */}
+      <MainStageTabTransitionProvider>
+        <LayoutComponent isSmall={isSmallLayout}>
+          <ErrorBoundary
+            key={refreshKey}
+            FallbackComponent={LayoutErrorFallback}
+            resetKeys={[pathname, refreshKey]}
+          >
+            {children}
+            <FooterWrapper />
+          </ErrorBoundary>
+        </LayoutComponent>
+      </MainStageTabTransitionProvider>
     </NativeStartupBoundary>
   );
 }

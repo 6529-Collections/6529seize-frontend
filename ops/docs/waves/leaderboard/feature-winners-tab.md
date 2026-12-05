@@ -81,6 +81,11 @@ artwork visible. Opening a winner loads its full drop.
 - Memes waves show media-rich winner cards with traits and vote context. Their
   background, default border, and neutral hover highlight match the leaderboard
   list cards.
+- On phones, The Memes Main Stage shows each result date above full-width
+  winner cards. Artwork comes first, followed by the title, any mint date,
+  the description, and the author. Vote totals, your vote, and the voter
+  details control wrap within the card when space is tight. Wider screens
+  show the timeline line and dots.
 - In The Memes Main Stage wave, mapped winners show a `The Memes #N` link that
   opens the Meme card minted from that submission. The same link appears when
   the winning drop is open directly, where the minted outcome and compact Meme

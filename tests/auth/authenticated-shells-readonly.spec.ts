@@ -2094,6 +2094,94 @@ test.describe("Authenticated read-only route shells @auth @medium @readonly", ()
     );
   });
 
+  test("centers EMMA Review token dialogs and preserves required confirmation", async ({
+    page,
+  }) => {
+    const routePath = `/allowlists/${plan.id}`;
+    const wallet = process.env["DEV_MODE_WALLET_ADDRESS"];
+    await page.route(/\/api\/settings(?:\?.*)?$/, async (route) => {
+      if (route.request().method() !== "GET") {
+        await route.abort("blockedbyclient");
+        return;
+      }
+      await route.fulfill({
+        headers: { "access-control-allow-origin": "*" },
+        json: { distribution_admin_wallets: [wallet] },
+      });
+    });
+    await page.route(
+      (url) =>
+        url.pathname === routePath || url.pathname.startsWith(`${routePath}/`),
+      async (route) => {
+        if (route.request().method() !== "GET") {
+          await route.abort("blockedbyclient");
+          return;
+        }
+        const { pathname } = new URL(route.request().url());
+        await route.fulfill({
+          json:
+            pathname === routePath
+              ? plan
+              : pathname === `${routePath}/phases`
+                ? [
+                    {
+                      id: "phase-0",
+                      allowlistId: plan.id,
+                      name: "Phase 0",
+                      walletsCount: 1,
+                      components: [],
+                    },
+                  ]
+                : [],
+        });
+      }
+    );
+
+    await page.goto(`/emma/plans/${plan.id}?step=review`);
+    const dialog = page.getByRole("dialog", { name: "Confirm Token ID" });
+    const panel = dialog.getByTestId("centered-dialog-panel");
+    for (const width of [1440, 390]) {
+      await page.setViewportSize({ width, height: 800 });
+      await expect
+        .poll(async () => {
+          const bounds = await panel.boundingBox();
+          return bounds
+            ? Math.abs(bounds.y + bounds.height / 2 - 400)
+            : Infinity;
+        })
+        .toBeLessThanOrEqual(2);
+    }
+    const token = dialog.getByRole("spinbutton", { name: "Token ID" });
+    await token.focus();
+    await page.keyboard.press("Escape");
+    await expect(token).toBeFocused();
+    await page.mouse.click(1, 1);
+    await expect(dialog).toBeVisible();
+    await expect(
+      dialog.getByRole("button", { name: "Close modal", exact: true })
+    ).toHaveCount(0);
+
+    await token.fill("123");
+    await dialog.getByRole("button", { name: "Confirm", exact: true }).click();
+    await expect(dialog).toHaveCount(0);
+
+    const changeToken = page.getByRole("button", { name: "Change Token ID" });
+    for (const reducedMotion of ["no-preference", "reduce"] as const) {
+      await page.emulateMedia({ reducedMotion });
+      await changeToken.click();
+      await expect(dialog).toHaveCount(1);
+      await expect(token).toHaveValue("123");
+      await token.fill("456");
+      await page.keyboard.press("Escape");
+      await expect(dialog).toHaveCount(0);
+      await expect(changeToken).toBeFocused();
+    }
+    await changeToken.click();
+    await expect(token).toHaveValue("123");
+    await page.keyboard.press("Escape");
+    await expect(dialog).toHaveCount(0);
+  });
+
   for (const width of [320, 768, 1440]) {
     test(`contains long plan text and controls at ${width}px`, async ({
       page,

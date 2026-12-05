@@ -146,10 +146,12 @@ const parseAllowlistBatches = (raw: string | undefined): AllowlistBatch[] => {
 
 interface SingleWaveDropTechnicalDetailsProps {
   readonly drop: ExtendedDrop;
+  readonly emphasizeControls?: boolean | undefined;
 }
 
 export const SingleWaveDropTechnicalDetails = ({
   drop,
+  emphasizeControls = false,
 }: SingleWaveDropTechnicalDetailsProps) => {
   const [isOpen, setIsOpen] = useState(false);
   const shouldReduceMotion = useReducedMotion() ?? false;
@@ -225,13 +227,15 @@ export const SingleWaveDropTechnicalDetails = ({
           id={buttonId}
           aria-expanded={isOpen}
           aria-controls={panelId}
-          className={`tw-flex tw-w-full tw-items-center tw-justify-between tw-border-0 tw-px-4 tw-py-4 tw-text-left tw-transition-colors tw-duration-300 tw-ease-out desktop-hover:hover:tw-bg-iron-900 ${
+          className={`tw-group/drop-accordion tw-flex tw-w-full tw-items-center tw-justify-between tw-border-0 tw-px-4 tw-py-4 tw-text-left tw-transition-colors tw-duration-300 tw-ease-out desktop-hover:hover:tw-bg-iron-900 ${
             isOpen ? "tw-bg-iron-800" : "tw-bg-iron-950"
           }`}
         >
           <span
-            className={`tw-text-sm tw-font-medium ${
-              isOpen ? "tw-text-iron-300" : "tw-text-iron-400"
+            className={`tw-text-sm tw-font-medium group-aria-expanded/drop-accordion:tw-text-iron-300 ${
+              emphasizeControls
+                ? "tw-text-iron-300/80 group-focus-visible/drop-accordion:tw-text-iron-300 group-active/drop-accordion:tw-text-iron-300 desktop-hover:group-hover/drop-accordion:tw-text-iron-300"
+                : "tw-text-iron-400"
             }`}
           >
             Technical details

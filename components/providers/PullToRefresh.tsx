@@ -141,7 +141,10 @@ export default function PullToRefresh({
       if (isRefreshingRef.current) return;
 
       const target = e.target as HTMLElement;
-      const triggerZone = triggerZoneRef.current;
+      const triggerZone =
+        providedContentRef?.current?.querySelector(
+          "[data-pull-to-refresh-trigger]"
+        ) ?? triggerZoneRef.current;
       if (!triggerZone?.contains(target)) {
         return;
       }

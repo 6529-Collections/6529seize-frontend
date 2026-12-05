@@ -123,9 +123,14 @@ reached), select the header restriction control to see the reason, then use
   secondary action) offer it too. It disappears when the window closes, and
   the single-drop details then say `Editing closed 15 minutes after you
   submitted. To change this work, resubmit it.`
-- `Edit` opens the submission form filled with your saved artwork, supporting
-  media, title, description, traits, and additional information. Accept the
-  terms again, change what you need, and select `Save Changes`. Your wallet
+- `Edit` opens the submission form on `Artwork`, filled with your saved
+  artwork, supporting media, title, description, traits, and additional
+  information. You don't accept the terms again. The form says
+  `You agreed to the submission terms when you submitted.`, and
+  `View the terms` shows them. If the wave's terms change while the form is
+  open, it returns to `Agreement` with your changes kept, and you accept the
+  new terms to continue.
+- Change what you need and select `Save Changes`. Your wallet
   signs every edit, even in a decision where new submissions need no
   signature. `What to expect` describes that request: a 6529 message with the
   action `ENTRY_CREATE`, this entry's ID and your wallet address. It moves no

@@ -56,7 +56,11 @@ export function MemesDropDetailsSection({
     <div className="tw-px-4 tw-pb-8 sm:tw-px-6 md:tw-pb-10 xl:tw-px-20">
       <div className="tw-mx-auto tw-max-w-3xl tw-space-y-8">
         <SingleWaveDropTraits drop={drop} />
-        <SingleWaveDropInfoDetails drop={drop} voteSummary={voteSummary} />
+        <SingleWaveDropInfoDetails
+          drop={drop}
+          voteSummary={voteSummary}
+          emphasizeControls
+        />
         <WaveDropAdditionalInfo drop={drop} metadataState={metadataState} />
         <MemesDropSourceAddress media={artworkMedia} />
 
@@ -66,7 +70,7 @@ export function MemesDropDetailsSection({
               {artworkMedia && fileInfo && (
                 <>
                   <span className="tw-inline-flex tw-items-baseline tw-gap-x-1.5">
-                    <span className="tw-text-xs tw-font-normal tw-text-iron-600">
+                    <span className="tw-text-xs tw-font-normal tw-text-iron-500">
                       Media Type:
                     </span>
                     <span className="tw-text-xs tw-font-medium tw-text-iron-400">
@@ -77,7 +81,7 @@ export function MemesDropDetailsSection({
                     href={artworkMedia.url}
                     name={fileName}
                     extension={fileInfo.extension}
-                    variant="text"
+                    variant="submission"
                     alwaysShowText
                   />
                 </>
@@ -96,7 +100,7 @@ export function MemesDropDetailsSection({
                     href={previewImageData.url}
                     name={`${fileName}-preview`}
                     extension={previewImageData.fileInfo.extension}
-                    variant="text"
+                    variant="submission"
                     alwaysShowText
                   />
                 </>
@@ -115,7 +119,7 @@ export function MemesDropDetailsSection({
                     href={promoVideoData.url}
                     name={`${fileName}-promo-video`}
                     extension={promoVideoData.fileInfo.extension}
-                    variant="text"
+                    variant="submission"
                     alwaysShowText
                   />
                 </>

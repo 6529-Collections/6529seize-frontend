@@ -12,9 +12,9 @@ import { CompetitionEntryReadBackError } from "./competitionEntryReadBackError";
 import {
   createCompetitionEntry,
   invalidateCompetition,
-  updateCompetitionEntryContent,
   type CompetitionIdentity,
 } from "@/services/api/competitions-api";
+import { updateCompetitionEntryContent } from "@/services/api/competition-entry-edit-api";
 import { fetchDropV2ById } from "@/services/api/wave-drops-v2-api";
 import {
   isRejectedCompetitionCommand,

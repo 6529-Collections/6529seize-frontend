@@ -25,12 +25,14 @@ import { DropVoteLoadError } from "./DropVoteLoadError";
 
 interface SingleWaveDropVotersProps {
   readonly drop: ApiDrop & Pick<ExtendedDrop, "competition_id">;
+  readonly emphasizeControls?: boolean | undefined;
   readonly summary?: React.ReactNode;
 }
 
 export const SingleWaveDropVoters: React.FC<SingleWaveDropVotersProps> = ({
   drop,
   summary,
+  emphasizeControls = false,
 }) => {
   const locale = useBrowserLocale();
   const { connectedProfile } = useAuth();
@@ -55,6 +57,10 @@ export const SingleWaveDropVoters: React.FC<SingleWaveDropVotersProps> = ({
   });
   const { voters, isFetchingNextPage, fetchNextPage, hasNextPage, isLoading } =
     isDecisionEntry ? decisionVoters : waveVoters;
+
+  const emphasizedText = isVotersOpen
+    ? "tw-text-iron-300"
+    : "tw-text-iron-300/80 group-focus-within:tw-text-iron-300 group-has-[:active]:tw-text-iron-300 desktop-hover:group-hover:tw-text-iron-300";
 
   const toggleVoters = () => setIsVotersOpen((current) => !current);
 
@@ -83,14 +89,14 @@ export const SingleWaveDropVoters: React.FC<SingleWaveDropVotersProps> = ({
           />
           <span
             id={headingId}
-            className="tw-pointer-events-none tw-relative tw-min-w-12 tw-flex-1 tw-text-sm tw-font-medium tw-text-iron-400"
+            className={`tw-pointer-events-none tw-relative tw-min-w-12 tw-flex-1 tw-text-sm tw-font-medium ${emphasizeControls ? emphasizedText : "tw-text-iron-400"}`}
           >
             {t(locale, "waves.voteInsights.topVoters")}
           </span>
           <SingleWaveDropVotersDownload dropId={drop.id} />
           <span
             id={indicatorId}
-            className="tw-pointer-events-none tw-relative tw-ml-1 tw-inline-flex tw-min-w-0 tw-items-center tw-gap-1.5 tw-text-xs tw-font-medium tw-text-iron-400 tw-transition-colors desktop-hover:group-hover:tw-text-iron-200 motion-reduce:tw-transition-none"
+            className={`tw-pointer-events-none tw-relative tw-ml-1 tw-inline-flex tw-min-w-0 tw-items-center tw-gap-1.5 tw-text-xs tw-font-medium tw-transition-colors motion-reduce:tw-transition-none ${emphasizeControls ? emphasizedText : "tw-text-iron-400 desktop-hover:group-hover:tw-text-iron-200"}`}
           >
             {t(
               locale,

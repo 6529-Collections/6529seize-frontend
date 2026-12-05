@@ -4,7 +4,7 @@ interface E2eeBadgeProps {
   readonly label: string;
   /** Shown instead of `label` below the `sm` breakpoint, where space is tight. */
   readonly shortLabel?: string | undefined;
-  readonly variant?: "encrypted" | "plaintext" | undefined;
+  readonly variant?: "encrypted" | "encrypted-label" | "plaintext" | undefined;
   readonly className?: string | undefined;
 }
 
@@ -36,6 +36,19 @@ export function E2eeBadge({
   variant = "encrypted",
   className = "",
 }: E2eeBadgeProps) {
+  if (variant === "encrypted-label") {
+    return (
+      <span
+        className={`tw-inline-flex tw-min-w-0 tw-items-center tw-gap-1 tw-text-xs tw-font-medium tw-text-iron-400 ${className}`}
+      >
+        <LockClosedIcon
+          aria-hidden="true"
+          className="tw-size-3 tw-shrink-0 tw-text-emerald-300"
+        />
+        <BadgeText label={label} shortLabel={shortLabel} />
+      </span>
+    );
+  }
   if (variant === "plaintext") {
     return (
       <span

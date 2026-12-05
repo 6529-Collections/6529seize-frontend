@@ -14,6 +14,7 @@ import TabButton from "@/components/common/TabButton";
 import {
   getUnderlineTabClasses,
   UNDERLINE_TAB_INDICATOR_CLASSES,
+  type UnderlineTabInactiveTone,
 } from "@/components/common/underlineTabStyles";
 import MobileWrapperDialog from "@/components/mobile-wrapper-dialog/MobileWrapperDialog";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
@@ -41,6 +42,8 @@ interface PhoneWaveTabsProps {
   readonly tabs: readonly PhoneWaveTab[];
   readonly primaryKeys: readonly string[];
   readonly activeKey: string;
+  readonly pendingKey?: string | undefined;
+  readonly inactiveTone?: UnderlineTabInactiveTone | undefined;
   readonly trailingAction?: ReactNode;
   readonly settingsRef?: Ref<HTMLButtonElement> | undefined;
   readonly settingsKey?: string | undefined;
@@ -79,6 +82,8 @@ export default function PhoneWaveTabs({
   tabs,
   primaryKeys,
   activeKey,
+  pendingKey,
+  inactiveTone = "emphasized",
   trailingAction,
   settingsRef,
   settingsKey,
@@ -180,10 +185,11 @@ export default function PhoneWaveTabs({
                   role={tab.panelId ? "tab" : undefined}
                   aria-selected={tab.panelId ? selected : undefined}
                   aria-controls={tab.panelId}
+                  aria-busy={pendingKey === tab.key || undefined}
                   aria-current={!tab.panelId && selected ? "true" : undefined}
                   data-wave-tab-value={tab.key.toLowerCase()}
                   data-curation-id={tab.curationId}
-                  className={`${TAB_LAYOUT} ${getUnderlineTabClasses({ active: selected, externalIndicator: true })}`}
+                  className={`${TAB_LAYOUT} ${getUnderlineTabClasses({ active: selected, externalIndicator: true, inactiveTone })}`}
                   onClick={tab.onSelect}
                   onPointerEnter={tab.onIntent}
                   onFocus={tab.onIntent}
@@ -221,7 +227,7 @@ export default function PhoneWaveTabs({
               aria-current={activeSecondary ? "true" : undefined}
               aria-controls={overflowControls}
               data-wave-phone-more=""
-              className={`${TAB_LAYOUT} ${getUnderlineTabClasses({ active: Boolean(activeSecondary), externalIndicator: true })}`}
+              className={`${TAB_LAYOUT} ${getUnderlineTabClasses({ active: Boolean(activeSecondary), externalIndicator: true, inactiveTone })}`}
               onClick={() => setIsOpen(true)}
             >
               <span className={TAB_LABEL} data-wave-tab-label="">
@@ -260,6 +266,7 @@ export default function PhoneWaveTabs({
                   <TabButton
                     type="button"
                     aria-current={selected ? "true" : undefined}
+                    aria-busy={pendingKey === tab.key || undefined}
                     data-wave-tab-value={tab.key.toLowerCase()}
                     data-curation-id={tab.curationId}
                     className={`tw-flex tw-min-h-12 tw-min-w-0 tw-flex-1 tw-items-center tw-gap-2 tw-rounded-lg tw-border-0 tw-px-3 tw-py-2 tw-text-left tw-text-base focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400 ${selected ? "tw-bg-primary-500/10 tw-text-primary-300" : "tw-bg-transparent tw-text-iron-200 active:tw-bg-iron-800"}`}

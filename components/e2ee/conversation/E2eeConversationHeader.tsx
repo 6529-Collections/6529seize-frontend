@@ -7,6 +7,7 @@ import {
 } from "@heroicons/react/24/outline";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useId } from "react";
 import { PHONE_WAVES_LAYOUT_QUERY } from "@/constants/waves-layout";
 import { getEncryptedMessagesRoute } from "@/helpers/navigation.helpers";
 import { runPhoneChevronBackTransition } from "@/helpers/waves/wave-navigation-transition";
@@ -22,13 +23,19 @@ import {
 } from "../e2eeFormat";
 import { E2eeAvatar, E2eeAvatarStack } from "../ui/E2eeAvatar";
 import { E2eeBadge } from "../ui/E2eeBadge";
+import {
+  E2EE_PHONE_HEADER_ACTION_CLASS,
+  E2eePhoneHeader,
+} from "../ui/E2eePhoneHeader";
 import { E2eeProfileLink } from "../ui/E2eeProfileLink";
+import { getE2eeChatBackLabel } from "./e2eeChatOrigin";
 
 const ICON_BUTTON =
   "tw-flex tw-size-9 tw-flex-shrink-0 tw-items-center tw-justify-center tw-rounded-lg tw-border tw-border-solid tw-border-white/[0.06] tw-bg-white/[0.05] tw-text-iron-200 tw-transition-colors hover:tw-border-white/10 hover:tw-bg-white/[0.08] hover:tw-text-white focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400 aria-expanded:tw-bg-white/10";
 
 interface E2eeConversationHeaderProps {
   readonly conversation: E2eeConversation;
+  readonly phone: boolean;
   readonly selfProfileId: string | null;
   readonly searchOpen: boolean;
   readonly searchPanelId: string;
@@ -40,6 +47,7 @@ interface E2eeConversationHeaderProps {
 
 export function E2eeConversationHeader({
   conversation,
+  phone,
   selfProfileId,
   searchOpen,
   searchPanelId,
@@ -50,6 +58,7 @@ export function E2eeConversationHeader({
   const locale = useBrowserLocale();
   const router = useRouter();
   const { isCapacitor } = useCapacitor();
+  const descriptionId = useId();
   const title = getConversationTitle(locale, conversation, selfProfileId);
   const peer = getDmPeer(conversation, selfProfileId);
   const unpaired = isUnpairedDm(conversation, selfProfileId);
@@ -60,6 +69,96 @@ export function E2eeConversationHeader({
       pfp: member.pfp,
       name: member.handle ?? title,
     }));
+
+  const backLabel = t(locale, getE2eeChatBackLabel(backHref));
+  const showPeerAvatar =
+    peer !== null || (conversation.kind === "dm" && !unpaired);
+  const avatar = showPeerAvatar ? (
+    <E2eeAvatar
+      pfp={peer?.pfp ?? null}
+      name={peer?.handle ?? title}
+      size="md"
+    />
+  ) : (
+    <E2eeAvatarStack people={others} max={3} size="sm" />
+  );
+  const members =
+    conversation.kind === "group" || unpaired ? (
+      <span className="tw-text-xs tw-text-iron-400">
+        {tCount(
+          locale,
+          {
+            one: "e2ee.conversation.members.one",
+            other: "e2ee.conversation.members.other",
+          },
+          conversation.members.length
+        )}
+      </span>
+    ) : null;
+  const actions = (
+    <>
+      <button
+        type="button"
+        onClick={onToggleSearch}
+        aria-expanded={searchOpen}
+        aria-controls={searchOpen ? searchPanelId : undefined}
+        aria-label={t(locale, "e2ee.conversation.search.open")}
+        title={t(locale, "e2ee.conversation.search.open")}
+        className={phone ? E2EE_PHONE_HEADER_ACTION_CLASS : ICON_BUTTON}
+      >
+        <MagnifyingGlassIcon
+          aria-hidden="true"
+          className={phone ? "tw-size-5" : "tw-size-4"}
+        />
+      </button>
+      <button
+        type="button"
+        onClick={onOpenInfo}
+        aria-haspopup="dialog"
+        aria-label={t(locale, "e2ee.conversation.info")}
+        title={t(locale, "e2ee.conversation.info")}
+        className={phone ? E2EE_PHONE_HEADER_ACTION_CLASS : ICON_BUTTON}
+      >
+        <InformationCircleIcon aria-hidden="true" className="tw-size-5" />
+      </button>
+    </>
+  );
+
+  if (phone) {
+    return (
+      <E2eePhoneHeader
+        backHref={backHref}
+        backLabel={backLabel}
+        actions={actions}
+      >
+        <h1 className="tw-m-0 tw-text-base tw-font-semibold tw-leading-tight tw-text-iron-50">
+          <button
+            type="button"
+            aria-haspopup="dialog"
+            aria-label={title}
+            aria-describedby={descriptionId}
+            onClick={onOpenInfo}
+            className="tw-flex tw-min-h-10 tw-w-full tw-min-w-0 tw-items-center tw-gap-2 tw-rounded-lg tw-border-0 tw-bg-transparent tw-p-0 tw-text-left tw-text-base tw-font-semibold tw-leading-tight tw-text-inherit focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400"
+          >
+            {avatar}
+            <span className="tw-flex tw-min-w-0 tw-flex-1 tw-flex-col">
+              <span className="tw-truncate">{title}</span>
+              <span
+                id={descriptionId}
+                className="tw-flex tw-min-w-0 tw-flex-wrap tw-items-center tw-gap-x-2"
+              >
+                <E2eeBadge
+                  variant="encrypted-label"
+                  label={t(locale, "e2ee.badge.encryptedShort")}
+                />
+                {members}
+              </span>
+            </span>
+          </button>
+        </h1>
+      </E2eePhoneHeader>
+    );
+  }
 
   return (
     <div className="tw-flex tw-flex-shrink-0 tw-items-center tw-gap-3 tw-border-x-0 tw-border-b tw-border-t-0 tw-border-solid tw-border-iron-800 tw-bg-iron-950 tw-px-3 tw-py-2.5 sm:tw-px-4">
@@ -72,30 +171,21 @@ export function E2eeConversationHeader({
           event.preventDefault();
           runPhoneChevronBackTransition(backHref, () => router.push(backHref));
         }}
-        aria-label={t(
-          locale,
-          backHref === getEncryptedMessagesRoute()
-            ? "e2ee.conversation.back"
-            : "e2ee.conversation.backToMessages"
-        )}
+        aria-label={backLabel}
         className={`tw-flex tw-size-9 tw-flex-shrink-0 tw-items-center tw-justify-center tw-rounded-lg tw-text-iron-300 tw-no-underline hover:tw-bg-iron-900 hover:tw-text-iron-50 focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400 ${isCapacitor ? "" : "lg:tw-hidden"}`}
       >
         <ArrowLeftIcon aria-hidden="true" className="tw-size-5" />
       </Link>
-      {peer || (conversation.kind === "dm" && !unpaired) ? (
+      {showPeerAvatar ? (
         <E2eeProfileLink
           member={peer}
           avatar
           className="tw-inline-flex tw-flex-shrink-0"
         >
-          <E2eeAvatar
-            pfp={peer?.pfp ?? null}
-            name={peer?.handle ?? title}
-            size="md"
-          />
+          {avatar}
         </E2eeProfileLink>
       ) : (
-        <E2eeAvatarStack people={others} max={3} size="sm" />
+        avatar
       )}
       <div className="tw-min-w-0 tw-flex-1">
         <h1 className="tw-m-0 tw-truncate tw-text-base tw-font-semibold tw-text-iron-50 lg:tw-text-lg">
@@ -106,41 +196,10 @@ export function E2eeConversationHeader({
             label={t(locale, "e2ee.badge.encrypted")}
             shortLabel={t(locale, "e2ee.badge.encryptedShort")}
           />
-          {conversation.kind === "group" || unpaired ? (
-            <span className="tw-text-xs tw-text-iron-400">
-              {tCount(
-                locale,
-                {
-                  one: "e2ee.conversation.members.one",
-                  other: "e2ee.conversation.members.other",
-                },
-                conversation.members.length
-              )}
-            </span>
-          ) : null}
+          {members}
         </div>
       </div>
-      <button
-        type="button"
-        onClick={onToggleSearch}
-        aria-expanded={searchOpen}
-        aria-controls={searchOpen ? searchPanelId : undefined}
-        aria-label={t(locale, "e2ee.conversation.search.open")}
-        title={t(locale, "e2ee.conversation.search.open")}
-        className={ICON_BUTTON}
-      >
-        <MagnifyingGlassIcon aria-hidden="true" className="tw-size-4" />
-      </button>
-      <button
-        type="button"
-        onClick={onOpenInfo}
-        aria-haspopup="dialog"
-        aria-label={t(locale, "e2ee.conversation.info")}
-        title={t(locale, "e2ee.conversation.info")}
-        className={ICON_BUTTON}
-      >
-        <InformationCircleIcon aria-hidden="true" className="tw-size-5" />
-      </button>
+      {actions}
     </div>
   );
 }

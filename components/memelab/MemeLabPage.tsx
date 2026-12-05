@@ -25,7 +25,8 @@ import { MEMELAB_CONTRACT, MEMES_CONTRACT } from "@/constants/constants";
 import { useTitle } from "@/contexts/TitleContext";
 import type { DBResponse } from "@/entities/IDBResponse";
 import type { LabExtendedData, LabNFT, NFT, NFTHistory } from "@/entities/INFT";
-import type { Transaction } from "@/entities/ITransaction";
+import type { ApiTransaction } from "@/generated/models/ApiTransaction";
+import type { ApiTransactionPage } from "@/generated/models/ApiTransactionPage";
 import { areEqualAddresses } from "@/helpers/Helpers";
 import {
   getProfileCollectedReturnContext,
@@ -99,7 +100,7 @@ export default function MemeLabPageComponent({
   const [nftMeta, setNftMeta] = useState<LabExtendedData>();
   const [nftLoading, setNftLoading] = useState(true);
   const [nftBalance, setNftBalance] = useState<number>(0);
-  const [transactions, setTransactions] = useState<Transaction[]>([]);
+  const [transactions, setTransactions] = useState<ApiTransaction[]>([]);
   const [marketRefreshVersion, setMarketRefreshVersion] = useState(0);
 
   const [userLoaded, setUserLoaded] = useState(false);
@@ -299,20 +300,20 @@ export default function MemeLabPageComponent({
     const { signal } = abortController;
 
     if (wallets.length > 0 && nftId) {
-      fetchUrl(
+      fetchUrl<ApiTransactionPage>(
         apiUrl(
           `/api/transactions_memelab?wallet=${wallets.join(",")}&id=${nftId}`
         ),
         { signal }
       )
-        .then((response: DBResponse<Transaction>) => {
+        .then((response) => {
           if (cancelled) {
             return;
           }
           setTransactions(response.data);
           let countIn = 0;
           let countOut = 0;
-          response.data.forEach((d: Transaction) => {
+          response.data.forEach((d) => {
             if (wallets.some((w) => areEqualAddresses(w, d.from_address))) {
               countOut += d.token_count;
             }

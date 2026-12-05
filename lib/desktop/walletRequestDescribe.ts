@@ -141,6 +141,7 @@ export type WalletRequestRefusal =
   | "transaction-rule"
   | "safe-tx-rule"
   | "network-rule"
+  | "settle-signer"
   | "wrong-wallet"
   | "wrong-origin"
   | "statement-mismatch"

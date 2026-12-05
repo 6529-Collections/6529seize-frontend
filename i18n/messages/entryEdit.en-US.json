@@ -11,6 +11,8 @@
   "memes.entryEdit.shellTitle": "Edit Submission",
   "memes.entryEdit.shellDescription": "Your changes replace this submission. You can edit for 15 minutes after submitting: {timeLeft}.",
   "memes.entryEdit.shellDescriptionClosed": "The 15-minute edit window has closed. Your submission was not changed.",
+  "memes.entryEdit.agreedTerms": "You agreed to the submission terms when you submitted.",
+  "memes.entryEdit.viewTerms": "View the terms",
   "memes.entryEdit.save": "Save Changes",
   "memes.entryEdit.checkingAction": "Checking…",
   "memes.entryEdit.signingAction": "Sign in Wallet…",

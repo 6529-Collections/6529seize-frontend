@@ -2,6 +2,7 @@ import { renderHook } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { WagmiContext } from "wagmi";
 import { useChainWavesWriters } from "@/components/chain-waves/useChainWavesWriters";
+import { WavesMoveScope } from "@/components/waves-move/WavesMoveScope";
 import {
   writeChainPollBallot,
   writeChainVote,
@@ -54,7 +55,11 @@ it("says the fee before the wallet signs a vote, a ballot or wave REP in place o
   const { result } = renderHook(() => useChainWavesWriters(), { wrapper });
   await result.current?.vote({ dropId: "d1", amount: 3 });
   await result.current?.pollBallot({ pollId: "p1", optionNumbers: [1] });
-  await result.current?.waveRating({ waveId: "w1", category: "Art", amount: 2 });
+  await result.current?.waveRating({
+    waveId: "w1",
+    category: "Art",
+    amount: 2,
+  });
   expect(mockSetToast).toHaveBeenCalledTimes(3);
   expect(mockSetToast).toHaveBeenCalledWith({
     message: FEE_LINE,
@@ -73,3 +78,43 @@ it("says nothing extra when the key or the wallet signs as usual", async () => {
   await result.current?.vote({ dropId: "d1", amount: 3 });
   expect(mockSetToast).not.toHaveBeenCalled();
 });
+
+it.each([
+  [
+    "checking",
+    "This site is still checking whether this wave moved to the 6529 Network, so nothing was sent. Try again in a moment.",
+  ],
+  [
+    "unavailable",
+    "This site couldn't check whether this wave moved to the 6529 Network, so nothing was sent. Reload the page and try again.",
+  ],
+] as const)(
+  "refuses a vote, a ballot and wave REP, sending nothing, while the wave's move is %s",
+  async (writeCheck, message) => {
+    const { result } = renderHook(() => useChainWavesWriters(), {
+      wrapper: ({ children }: { readonly children: ReactNode }) => (
+        <WagmiContext.Provider value={{} as never}>
+          <WavesMoveScope
+            wave={{ id: "w1" }}
+            waveId="w1"
+            writeCheck={writeCheck}
+          >
+            {children}
+          </WavesMoveScope>
+        </WagmiContext.Provider>
+      ),
+    });
+    await expect(
+      result.current?.vote({ dropId: "d1", amount: 3 })
+    ).rejects.toThrow(message);
+    await expect(
+      result.current?.pollBallot({ pollId: "p1", optionNumbers: [1] })
+    ).rejects.toThrow(message);
+    await expect(
+      result.current?.waveRating({ waveId: "w1", category: "Art", amount: 2 })
+    ).rejects.toThrow(message);
+    expect(writeChainVote).not.toHaveBeenCalled();
+    expect(writeChainPollBallot).not.toHaveBeenCalled();
+    expect(writeChainWaveRating).not.toHaveBeenCalled();
+  }
+);

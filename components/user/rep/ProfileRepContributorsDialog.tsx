@@ -1,8 +1,10 @@
+import dynamic from "next/dynamic";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
 import ProfileRatingsDialog from "./ProfileRatingsDialog";
-import RepContributorsDialog from "./RepContributorsDialog";
 import type { ApiRepOverview } from "@/generated/models/ApiRepOverview";
 import type { RepDialogState } from "./repDialogs.types";
+
+const RepContributorsDialog = dynamic(() => import("./RepContributorsDialog"));
 
 export default function ProfileRepContributorsDialog({
   profile,
