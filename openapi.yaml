@@ -7505,8 +7505,9 @@ paths:
         - Consolidations
       summary: List wallet consolidation groups
       description: >-
-        Lists multi-wallet consolidation groups in descending order of boosted
-        TDH. Follow the returned next URL to read the next page.
+        Lists the current multi-wallet consolidation groups in descending order
+        of boosted TDH. Follow the returned next URL to read the next page. A
+        `block` query parameter sent by older clients is ignored.
       operationId: getConsolidations
       security: []
       parameters:
@@ -7526,14 +7527,6 @@ paths:
             default: 2000
             minimum: 1
             maximum: 2000
-        - name: block
-          in: query
-          required: false
-          description: Include only stored groups with a block at or below this number.
-          schema:
-            type: integer
-            format: int64
-            minimum: 0
       responses:
         "200":
           description: A page of wallet consolidation groups
@@ -7541,12 +7534,6 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiConsolidationsPage"
-        "400":
-          description: The block filter must be a single non-negative integer
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ApiErrorResponse"
   /consolidations/{wallet}:
     get:
       tags:
@@ -7616,7 +7603,7 @@ paths:
   /content-moderation/checks/access:
     get:
       tags:
-        - Content moderation
+        - Content Moderation
       summary: getModerationAccess
       operationId: getModerationAccess
       security:
@@ -7644,7 +7631,7 @@ paths:
   /content-moderation/checks:
     get:
       tags:
-        - Content moderation
+        - Content Moderation
       summary: getModerationChecks
       operationId: getModerationChecks
       security:
@@ -7761,7 +7748,7 @@ paths:
   /content-moderation/checks/cases:
     get:
       tags:
-        - Content moderation
+        - Content Moderation
       summary: getModerationReviewCases
       operationId: getModerationReviewCases
       description: >-
@@ -7803,7 +7790,7 @@ paths:
   /content-moderation/checks/counts:
     get:
       tags:
-        - Content moderation
+        - Content Moderation
       summary: getModerationCounts
       operationId: getModerationCounts
       security:
@@ -7831,7 +7818,7 @@ paths:
   /content-moderation/checks/{id}:
     get:
       tags:
-        - Content moderation
+        - Content Moderation
       summary: getModerationCheck
       operationId: getModerationCheck
       security:
@@ -7864,7 +7851,7 @@ paths:
   /content-moderation/checks/{id}/actions:
     post:
       tags:
-        - Content moderation
+        - Content Moderation
       summary: moderationCheckAction
       operationId: moderationCheckAction
       security:
@@ -7903,7 +7890,7 @@ paths:
   /content-moderation/checks/report/{report_id}:
     get:
       tags:
-        - Content moderation
+        - Content Moderation
       summary: getModerationReportCheck
       operationId: getModerationReportCheck
       security:
@@ -7936,7 +7923,7 @@ paths:
   /content-moderation/checks/profile/{profile_id}:
     get:
       tags:
-        - Content moderation
+        - Content Moderation
       summary: getModerationProfileCheck
       operationId: getModerationProfileCheck
       security:
@@ -7969,7 +7956,7 @@ paths:
   /content-moderation/blocked-profiles:
     get:
       tags:
-        - ContentModeration
+        - Content Moderation
       summary: List profiles blocked by the authenticated profile.
       operationId: getBlockedProfiles
       security:
@@ -7994,7 +7981,7 @@ paths:
           type: string
     put:
       tags:
-        - ContentModeration
+        - Content Moderation
       summary: Block a profile for the authenticated viewer.
       operationId: blockProfile
       security:
@@ -8008,7 +7995,7 @@ paths:
                 $ref: "#/components/schemas/ApiProfileBlockState"
     delete:
       tags:
-        - ContentModeration
+        - Content Moderation
       summary: Unblock a profile for the authenticated viewer.
       operationId: unblockProfile
       security:
@@ -8029,7 +8016,7 @@ paths:
           type: string
     put:
       tags:
-        - ContentModeration
+        - Content Moderation
       summary: Hide one drop for the authenticated viewer.
       operationId: hideDrop
       security:
@@ -8043,7 +8030,7 @@ paths:
                 $ref: "#/components/schemas/ApiDropHiddenState"
     delete:
       tags:
-        - ContentModeration
+        - Content Moderation
       summary: Unhide one drop for the authenticated viewer.
       operationId: unhideDrop
       security:
@@ -8058,7 +8045,7 @@ paths:
   /content-moderation/drops/{drop_id}/reports:
     post:
       tags:
-        - ContentModeration
+        - Content Moderation
       summary: Report a drop and optionally apply personal visibility actions.
       operationId: reportDrop
       security:
@@ -8085,7 +8072,7 @@ paths:
   /content-moderation/moderator-access:
     get:
       tags:
-        - ContentModeration
+        - Content Moderation
       summary: Get moderation access for the authenticated profile.
       operationId: getContentModeratorAccess
       security:
@@ -8100,7 +8087,7 @@ paths:
   /content-moderation/block-activity:
     get:
       tags:
-        - ContentModeration
+        - Content Moderation
       summary: List profile block and unblock activity for authorized moderators.
       operationId: getContentModerationBlockActivity
       security:
@@ -8150,7 +8137,7 @@ paths:
   /content-moderation/reports:
     get:
       tags:
-        - ContentModeration
+        - Content Moderation
       summary: Get the authorized content moderation queue.
       operationId: getContentModerationReports
       security:
@@ -8200,7 +8187,7 @@ paths:
   /content-moderation/reports/mine:
     get:
       tags:
-        - ContentModeration
+        - Content Moderation
       summary: List reports submitted by the authenticated profile.
       operationId: getMyContentModerationReports
       security:
@@ -8231,7 +8218,7 @@ paths:
   /content-moderation/drops/{drop_id}/reports/mine:
     delete:
       tags:
-        - ContentModeration
+        - Content Moderation
       summary: Withdraw the authenticated profile's open report for a drop.
       operationId: withdrawContentModerationReport
       security:
@@ -8255,7 +8242,7 @@ paths:
   /content-moderation/drops/{drop_id}/decision:
     post:
       tags:
-        - ContentModeration
+        - Content Moderation
       summary: Apply an authorized moderation decision to a drop.
       operationId: decideModeratedDrop
       deprecated: true
@@ -8285,7 +8272,7 @@ paths:
   /content-moderation/profiles/{profile_id}/status:
     get:
       tags:
-        - ContentModeration
+        - Content Moderation
       summary: Get the public moderation status of a profile.
       operationId: getPublicContentModerationProfileStatus
       security: []
@@ -8312,7 +8299,7 @@ paths:
           name: handleGetPublicContentModerationProfileStatus
     post:
       tags:
-        - ContentModeration
+        - Content Moderation
       summary: Suspend or reinstate a profile as an authorized moderator.
       operationId: setModeratedProfileStatus
       deprecated: true
@@ -8342,7 +8329,7 @@ paths:
   /content-moderation/profiles/suspended:
     get:
       tags:
-        - ContentModeration
+        - Content Moderation
       summary: List currently suspended profiles for authorized moderators.
       operationId: getSuspendedContentModerationProfiles
       security:
@@ -8379,7 +8366,8 @@ paths:
       summary: List delegations
       description: >-
         Returns indexed delegations ordered by stored block value descending.
-        Expired delegations are excluded by default.
+        Expired delegations are excluded by default. A `block` query parameter
+        sent by older clients is ignored.
       operationId: getDelegations
       parameters:
         - name: collection
@@ -8407,16 +8395,6 @@ paths:
           schema:
             type: boolean
             default: false
-        - name: block
-          in: query
-          description: >-
-            Inclusive upper bound on the stored block value of each returned
-            row. An Ethereum block bound excludes native 6529 chain delegations,
-            whose block values are 1000000000 plus their chain height.
-          schema:
-            type: integer
-            format: int64
-            minimum: 0
         - name: page
           in: query
           description: Page number. The server clamps it to the supported range.
@@ -9841,44 +9819,6 @@ paths:
                 type: array
                 items:
                   $ref: "#/components/schemas/ApiLightDrop"
-  /curated-profile-wave-drops:
-    get:
-      tags:
-        - Drops
-      summary: Get curated profile wave drops
-      deprecated: true
-      description: >-
-        Deprecated. Use GET /v2/curated-profile-wave-drops instead. Returns
-        drops from effective profile-wave curations across all public profile
-        waves, newest drops first. If a profile wave has an explicit profile
-        curation it is used; otherwise the oldest curation in the profile wave
-        is used. Reply drops are included when curated.
-      operationId: getCuratedProfileWaveDrops
-      parameters:
-        - name: page
-          in: query
-          required: false
-          schema:
-            type: integer
-            format: int64
-            minimum: 1
-            default: 1
-        - name: page_size
-          in: query
-          required: false
-          schema:
-            type: integer
-            format: int64
-            minimum: 1
-            maximum: 2000
-            default: 100
-      responses:
-        "200":
-          description: successful operation
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ApiCuratedProfileWaveDropsPage"
   /drops:
     get:
       tags:
@@ -10077,140 +10017,7 @@ paths:
                 type: array
                 items:
                   $ref: "#/components/schemas/ApiDropId"
-  /boosted-drops/:
-    get:
-      tags:
-        - Drops
-      summary: Get boosted drops.
-      deprecated: true
-      description: Deprecated. Use GET /v2/boosted-drops instead.
-      operationId: getBoostedDrops
-      parameters:
-        - name: author
-          in: query
-          description: Drops by author
-          required: false
-          schema:
-            type: string
-        - name: booster
-          in: query
-          description: Drops boosted by given identity
-          required: false
-          schema:
-            type: string
-        - name: wave_id
-          in: query
-          description: Drops by wave
-          required: false
-          schema:
-            type: string
-        - name: min_boosts
-          in: query
-          description: Must be boosted at least so many times
-          required: false
-          schema:
-            type: integer
-            format: int64
-            minimum: 1
-        - name: page
-          in: query
-          required: false
-          schema:
-            type: integer
-            format: int64
-            minimum: 1
-        - name: page_size
-          in: query
-          required: false
-          schema:
-            type: integer
-            format: int64
-            minimum: 1
-            maximum: 200
-        - name: sort_direction
-          in: query
-          description: Default is DESC
-          required: false
-          schema:
-            $ref: "#/components/schemas/ApiPageSortDirection"
-        - name: sort
-          in: query
-          description: Default is last_boosted_at
-          required: false
-          schema:
-            type: string
-            enum:
-              - last_boosted_at
-              - first_boosted_at
-              - drop_created_at
-              - boosts
-        - name: count_only_boosts_after
-          in: query
-          description: Timestamp in millis
-          required: false
-          schema:
-            type: integer
-            format: int64
-            minimum: 1
-      responses:
-        "200":
-          description: successful operation
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ApiDropsPage"
   /drops/{dropId}/boosts:
-    get:
-      tags:
-        - Drops
-      summary: Get drop boosts by Drop ID.
-      deprecated: true
-      description: Deprecated. Use GET /v2/drops/{id}/boosts instead.
-      operationId: getDropBoostsById
-      parameters:
-        - name: dropId
-          in: path
-          required: true
-          schema:
-            type: string
-        - name: page_size
-          in: query
-          required: false
-          schema:
-            type: number
-            format: int64
-            minimum: 1
-            maximum: 2000
-        - name: page
-          in: query
-          required: false
-          schema:
-            type: number
-            format: int64
-            minimum: 1
-        - name: sort_direction
-          in: query
-          description: Default is DESC
-          required: false
-          schema:
-            $ref: "#/components/schemas/ApiPageSortDirection"
-        - name: sort
-          in: query
-          description: Default is boosted_at
-          required: false
-          schema:
-            type: string
-            enum:
-              - boosted_at
-      responses:
-        "200":
-          description: successful operation
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ApiDropBoostsPage"
-        "404":
-          description: Drop not found
     post:
       tags:
         - Drops
@@ -10368,28 +10175,6 @@ paths:
               schema:
                 $ref: "#/components/schemas/ApiDropsPage"
   /drops/{dropId}:
-    get:
-      tags:
-        - Drops
-      summary: Get drop by ID.
-      deprecated: true
-      description: Deprecated. Use GET /v2/drops/{id} instead.
-      operationId: getDropById
-      parameters:
-        - name: dropId
-          in: path
-          required: true
-          schema:
-            type: string
-      responses:
-        "200":
-          description: successful operation
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ApiDrop"
-        "404":
-          description: Drop not found
     post:
       tags:
         - Drops

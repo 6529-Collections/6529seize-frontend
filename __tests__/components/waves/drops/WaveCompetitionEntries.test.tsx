@@ -1,3 +1,4 @@
+import { WavesMoveScope } from "@/components/waves-move/WavesMoveScope";
 import { WaveCompetitionEntries } from "@/components/waves/drops/WaveCompetitionEntries";
 import type { ApiDrop } from "@/generated/models/ApiDrop";
 import { ApiDropType } from "@/generated/models/ApiDropType";
@@ -42,14 +43,24 @@ jest.mock("@/components/drops/view/utils/DropVoteProgressing", () => ({
   default: () => <div data-testid="vote-progress" />,
 }));
 
-jest.mock("@/components/waves/drop/SingleWaveDropVote", () => ({
-  SingleWaveDropVote: ({ onVoteSuccess }: { onVoteSuccess: () => void }) => (
-    <button type="button" data-testid="vote-control" onClick={onVoteSuccess}>
-      Vote
-    </button>
-  ),
-  SingleWaveDropVoteSize: { MINI: "mini" },
-}));
+jest.mock("@/components/waves/drop/SingleWaveDropVote", () => {
+  const { useWavesMoveScope } = jest.requireActual(
+    "@/components/waves-move/WavesMoveScope"
+  );
+  return {
+    SingleWaveDropVote: ({ onVoteSuccess }: { onVoteSuccess: () => void }) => (
+      <button
+        type="button"
+        data-testid="vote-control"
+        data-move-scope={useWavesMoveScope()}
+        onClick={onVoteSuccess}
+      >
+        Vote
+      </button>
+    ),
+    SingleWaveDropVoteSize: { MINI: "mini" },
+  };
+});
 
 const createDrop = ({
   dropType,
@@ -203,4 +214,53 @@ describe("WaveCompetitionEntries", () => {
       ],
     });
   });
+
+  // The preview opens from author badges outside any wave too (profiles,
+  // notifications, the mint page), so each vote follows its own entry's wave
+  // to 6529.io or the 6529 Network.
+  it.each([
+    [true, undefined, "stays"],
+    [true, true, "stays"],
+    [false, undefined, "moves"],
+  ])(
+    "scopes the vote by its entry's wave (stays: %s, opened in a moved wave: %s)",
+    (staysOnSite, inMovedWave, scope) => {
+      mockUseWaveCompetitionEntries.mockReturnValue(
+        mockEntriesResult([
+          {
+            ...createDrop({ dropType: ApiDropType.Participatory }),
+            wave: { ...wave, stays_on_site: staysOnSite } as ApiDrop["wave"],
+          },
+        ])
+      );
+      const entries = (
+        <WaveCompetitionEntries
+          authorId="author-1"
+          wave={wave}
+          kind="active"
+          isOpen={true}
+          isApp={false}
+          onDropClick={jest.fn()}
+        />
+      );
+
+      render(
+        inMovedWave ? (
+          <WavesMoveScope
+            wave={{ id: "moved-wave", stays_on_site: false }}
+            waveId="moved-wave"
+          >
+            {entries}
+          </WavesMoveScope>
+        ) : (
+          entries
+        )
+      );
+
+      expect(screen.getByTestId("vote-control")).toHaveAttribute(
+        "data-move-scope",
+        scope
+      );
+    }
+  );
 });

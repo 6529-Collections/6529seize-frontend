@@ -7,6 +7,7 @@ import {
   useChainEntrySubmit,
   useChainEntryWriters,
 } from "@/components/chain-waves/useChainEntryWriters";
+import { WavesMoveScope } from "@/components/waves-move/WavesMoveScope";
 import type { ApiCompetition } from "@/generated/models/ApiCompetition";
 import type { ApiCreateDropRequest } from "@/generated/models/ApiCreateDropRequest";
 import { useChainWavesActive } from "@/hooks/useWavesMovePhase";
@@ -101,6 +102,49 @@ describe("useChainEntryWriters", () => {
       result.current?.withdrawEntry({ dropId: "drop-1" })
     ).rejects.toThrow("A proxy can't act on the 6529 Network.");
   });
+
+  it.each([
+    [
+      "checking",
+      "This site is still checking whether this wave moved to the 6529 Network, so nothing was sent. Try again in a moment.",
+    ],
+    [
+      "unavailable",
+      "This site couldn't check whether this wave moved to the 6529 Network, so nothing was sent. Reload the page and try again.",
+    ],
+  ] as const)(
+    "refuses, signing and sending nothing, while the wave's move is %s",
+    async (writeCheck, message) => {
+      // Not on the 6529 Network by the scope's fallback: still never 6529.io.
+      jest.mocked(useChainWavesActive).mockReturnValue(false);
+      const { result } = renderHook(() => useChainEntryWriters(), {
+        wrapper: ({ children }: { readonly children: ReactNode }) => (
+          <WagmiContext.Provider value={config}>
+            <WavesMoveScope
+              wave={{ id: "wave-1" }}
+              waveId="wave-1"
+              writeCheck={writeCheck}
+            >
+              {children}
+            </WavesMoveScope>
+          </WagmiContext.Provider>
+        ),
+      });
+      expect(result.current).not.toBeNull();
+      await expect(
+        result.current?.withdrawEntry({ dropId: "drop-1" })
+      ).rejects.toThrow(message);
+      await expect(
+        result.current?.submitEntry({
+          request,
+          competitionId: null,
+          consent: async () => null,
+        })
+      ).rejects.toThrow(message);
+      expect(writeChainWithdrawal).not.toHaveBeenCalled();
+      expect(writeChainEntry).not.toHaveBeenCalled();
+    }
+  );
 });
 
 describe("useChainEntrySubmit", () => {

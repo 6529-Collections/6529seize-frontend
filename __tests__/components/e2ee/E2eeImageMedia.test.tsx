@@ -133,8 +133,12 @@ it("saves decrypted images through the native sharing path without offering an e
   expect(
     within(dialog).queryByRole("button", { name: "Full screen" })
   ).not.toBeInTheDocument();
+  // The phone apps name the action after the share panel it opens.
+  expect(
+    within(dialog).queryByRole("button", { name: "Download media" })
+  ).not.toBeInTheDocument();
   fireEvent.click(
-    within(dialog).getByRole("button", { name: "Download media" })
+    within(dialog).getByRole("button", { name: "Save or share media" })
   );
   await waitFor(() =>
     expect(downloadMediaUrl).toHaveBeenCalledWith(
@@ -186,7 +190,9 @@ it.each([false, true])(
       "true"
     );
     fireEvent.click(
-      within(dialog).getByRole("button", { name: "Download media" })
+      within(dialog).getByRole("button", {
+        name: native ? "Save or share media" : "Download media",
+      })
     );
     await waitFor(() =>
       expect(downloadMediaUrl).toHaveBeenCalledWith(
