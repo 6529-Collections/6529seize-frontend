@@ -9,6 +9,7 @@ import {
   inBlockRecordOf,
   isSettledPhase,
   nextInBlock,
+  type InBlockAbout,
   type InBlockPhase,
   type InBlockRecord,
 } from "./inBlock";
@@ -20,11 +21,21 @@ import {
  * a reload carries on following them. Only a write a block took is
  * followed: one whose page closed or reloaded while it was still on its
  * way to a block has no record here.
+ *
+ * Across the tabs of this browser, one tab reads at a time (the visible
+ * one, when one is), and tells the others each move through storage, so
+ * a move is told once and every tab hears it.
  */
 
 const STORAGE_KEY = "6529.chainWaves.inBlock.v1";
+/** Which tab reads, until when, and whether that tab is visible. */
+const LEASE_KEY = "6529.chainWaves.inBlock.lease.v1";
+/** The moves the reading tab saw, for the other tabs. */
+const MOVES_KEY = "6529.chainWaves.inBlock.moves.v1";
 const POLL_MS = 15_000;
-/** Records read in one poll at most, the longest followed first. */
+/** A reading tab that stops renewing hands over after this long. */
+const LEASE_MS = 3 * POLL_MS;
+/** Records read in one poll at most; the least recently read go first. */
 const READS_PER_POLL = 10;
 /** A record no read settled is followed at least this long. */
 const KEEP_MS = 2 * 60 * 60 * 1000;
@@ -38,21 +49,36 @@ const REFRESH_WAIT_MS = 30 * 60 * 1000;
 /** Writes already final when they returned, remembered for their pages. */
 const FINAL_AT_RETURN_KEPT = 50;
 
-/** Told of each record whose phase moved, with the phase it left. */
+/**
+ * Told of each record whose phase moved, with the phase it left; `local`
+ * when this tab saw the move, false when another tab of this browser did
+ * (that tab tells the sender).
+ */
 type InBlockListener = (
   record: InBlockRecord,
-  previous: InBlockRecord["phase"]
+  previous: InBlockRecord["phase"],
+  local: boolean
 ) => void;
 
+const TAB_ID = `${Date.now().toString(36)}-${Math.random()
+  .toString(36)
+  .slice(2)}`;
+
 const listeners = new Set<InBlockListener>();
+const changeListeners = new Set<() => void>();
 const settledWaiters = new Set<() => void>();
+const rearmStops = new Set<() => void>();
 const outcomeWaiters = new Map<
   string,
   ((phase: InBlockPhase | null) => void)[]
 >();
 const finalAtReturn: string[] = [];
+/** When this tab last read each record, for rotating the reads. */
+const lastRead = new Map<string, number>();
 let timer: ReturnType<typeof setTimeout> | undefined;
 let polling = false;
+let movesSeq = 0;
+let storageHeard = false;
 
 const isRecord = (value: unknown): value is InBlockRecord => {
   const item = value as Partial<InBlockRecord> | null;
@@ -70,35 +96,47 @@ const isRecord = (value: unknown): value is InBlockRecord => {
   );
 };
 
-function load(nowMs: number): InBlockRecord[] {
+/** A record as stored, with the fields later versions added filled in. */
+const withDefaults = (record: InBlockRecord, nowMs: number): InBlockRecord => ({
+  ...record,
+  scope: typeof record.scope === "string" ? record.scope : null,
+  amount: typeof record.amount === "number" ? record.amount : null,
+  // A time ahead of this clock (another clock, a changed one) counts from
+  // now, so no record is followed for longer than it should be.
+  seenAt: Math.min(record.seenAt, nowMs),
+});
+
+const readJson = (key: string): unknown => {
   try {
-    const parsed: unknown = JSON.parse(
-      globalThis.localStorage?.getItem(STORAGE_KEY) ?? "[]"
-    );
-    // A time ahead of this clock (another clock, a changed one) counts
-    // from now, so no record is followed for longer than it should be.
-    return Array.isArray(parsed)
-      ? parsed
-          .filter(isRecord)
-          .map((record) =>
-            record.seenAt > nowMs ? { ...record, seenAt: nowMs } : record
-          )
-      : [];
+    return JSON.parse(globalThis.localStorage?.getItem(key) ?? "null");
   } catch {
-    return [];
+    return null;
   }
+};
+
+const writeJson = (key: string, value: unknown): boolean => {
+  try {
+    if (value === null) {
+      globalThis.localStorage?.removeItem(key);
+    } else {
+      globalThis.localStorage?.setItem(key, JSON.stringify(value));
+    }
+    return true;
+  } catch {
+    // Storage blocked or full: this tab still follows what it holds.
+    return false;
+  }
+};
+
+function load(nowMs: number): InBlockRecord[] {
+  const parsed = readJson(STORAGE_KEY);
+  return Array.isArray(parsed)
+    ? parsed.filter(isRecord).map((record) => withDefaults(record, nowMs))
+    : [];
 }
 
 function save(records: readonly InBlockRecord[]): void {
-  try {
-    if (records.length === 0) {
-      globalThis.localStorage?.removeItem(STORAGE_KEY);
-      return;
-    }
-    globalThis.localStorage?.setItem(STORAGE_KEY, JSON.stringify(records));
-  } catch {
-    // Storage blocked or full: this tab still follows what it holds.
-  }
+  writeJson(STORAGE_KEY, records.length === 0 ? null : records);
 }
 
 /** The records still followed, those of other tabs of this browser too. */
@@ -123,6 +161,49 @@ const isFollowed = (record: InBlockRecord, nowMs: number): boolean =>
   !isSettledPhase(record.phase) &&
   nowMs < Math.max(record.seenAt + KEEP_MS, record.expiresAt + PAST_EXPIRY_MS);
 
+const isVisible = (): boolean =>
+  typeof document === "undefined" || document.visibilityState === "visible";
+
+interface Lease {
+  readonly tab: string;
+  readonly until: number;
+  readonly visible: boolean;
+}
+
+/**
+ * Whether this tab reads now: it holds the lease, or takes it when no tab
+ * holds it, the holder stopped renewing, or the holder is hidden and this
+ * tab is visible. With storage blocked, every tab reads for itself.
+ */
+function holdLease(nowMs: number): boolean {
+  const lease = readJson(LEASE_KEY) as Partial<Lease> | null;
+  const free =
+    lease === null ||
+    typeof lease.tab !== "string" ||
+    typeof lease.until !== "number" ||
+    lease.tab === TAB_ID ||
+    lease.until < nowMs ||
+    (lease.visible === false && isVisible());
+  if (!free) {
+    return false;
+  }
+  const mine: Lease = {
+    tab: TAB_ID,
+    until: nowMs + LEASE_MS,
+    visible: isVisible(),
+  };
+  if (!writeJson(LEASE_KEY, mine)) {
+    return true;
+  }
+  return (readJson(LEASE_KEY) as Partial<Lease> | null)?.tab === TAB_ID;
+}
+
+function emitChange(): void {
+  for (const listener of [...changeListeners]) {
+    listener();
+  }
+}
+
 /** Whether a write followed here still waits for its block's finality. */
 const anyInBlock = (): boolean =>
   held.some((record) => record.phase === "in_block");
@@ -134,6 +215,9 @@ function wakeWaiters(): void {
       wake();
     }
   }
+  // A write followed no more, settled or past its time, resolves its
+  // waiters; a refresh waiting on writes whose block wasn't kept stops
+  // listening once none is left, at the time limit too.
   const followed = new Set(held.map((record) => keyOf(record.txId)));
   for (const [txId, waiters] of [...outcomeWaiters]) {
     if (!followed.has(txId)) {
@@ -143,6 +227,11 @@ function wakeWaiters(): void {
       }
     }
   }
+  if (!held.some((record) => record.phase === "waiting")) {
+    for (const stop of [...rearmStops]) {
+      stop();
+    }
+  }
 }
 
 function settle(record: InBlockRecord): void {
@@ -150,6 +239,21 @@ function settle(record: InBlockRecord): void {
   outcomeWaiters.delete(keyOf(record.txId));
   for (const resolve of waiters) {
     resolve(record.phase);
+  }
+}
+
+/** Tells this tab's listeners of the moves, and settles their waiters. */
+function announce(
+  moved: readonly (readonly [InBlockRecord, InBlockRecord["phase"]])[],
+  local: boolean
+): void {
+  for (const [record, previous] of moved) {
+    for (const listener of [...listeners]) {
+      listener(record, previous, local);
+    }
+    if (isSettledPhase(record.phase)) {
+      settle(record);
+    }
   }
 }
 
@@ -171,16 +275,25 @@ async function poll(): Promise<void> {
       isFollowed(record, nowMs)
     );
     held = start;
-    // The longest followed first; past READS_PER_POLL, the rest wait for
-    // the next poll.
-    const ordered = [...start].sort((a, b) => a.seenAt - b.seenAt);
+    if (!holdLease(nowMs)) {
+      // Another tab reads; it tells this one each move.
+      return;
+    }
+    // The least recently read first, so no write waits behind others;
+    // past READS_PER_POLL, the rest wait for the next poll.
+    const ordered = [...start].sort(
+      (a, b) =>
+        (lastRead.get(keyOf(a.txId)) ?? 0) -
+          (lastRead.get(keyOf(b.txId)) ?? 0) || a.seenAt - b.seenAt
+    );
     const moved: [InBlockRecord, InBlockRecord["phase"]][] = [];
     const next: InBlockRecord[] = [];
     for (const [index, record] of ordered.entries()) {
-      const after =
-        index < READS_PER_POLL
-          ? nextInBlock(record, await readOrNull(record.txId))
-          : record;
+      let after = record;
+      if (index < READS_PER_POLL) {
+        after = nextInBlock(record, await readOrNull(record.txId));
+        lastRead.set(keyOf(record.txId), Date.now());
+      }
       if (after.phase !== record.phase) {
         moved.push([after, record.phase]);
       }
@@ -201,18 +314,25 @@ async function poll(): Promise<void> {
       (record) => !settled.has(keyOf(record.txId)) && isFollowed(record, nowMs)
     );
     held = merge(next, merge(added, stored));
-    save(held);
-    for (const [record, previous] of moved) {
-      for (const listener of [...listeners]) {
-        listener(record, previous);
-      }
-      if (isSettledPhase(record.phase)) {
-        settle(record);
+    for (const key of [...lastRead.keys()]) {
+      if (!held.some((record) => keyOf(record.txId) === key)) {
+        lastRead.delete(key);
       }
     }
+    save(held);
+    if (moved.length > 0) {
+      movesSeq += 1;
+      writeJson(MOVES_KEY, {
+        tab: TAB_ID,
+        seq: movesSeq,
+        moves: moved.map(([record, previous]) => ({ record, previous })),
+      });
+    }
+    announce(moved, true);
   } finally {
     polling = false;
     wakeWaiters();
+    emitChange();
     schedule();
   }
 }
@@ -226,19 +346,92 @@ function schedule(): void {
   }, POLL_MS);
 }
 
+/** Hears the records and moves another tab of this browser wrote. */
+function onStorage(event: StorageEvent): void {
+  const nowMs = Date.now();
+  if (event.key === STORAGE_KEY) {
+    held = merge(load(nowMs), held).filter((record) =>
+      isFollowed(record, nowMs)
+    );
+    emitChange();
+    schedule();
+    return;
+  }
+  if (event.key !== MOVES_KEY || event.newValue === null) {
+    return;
+  }
+  let parsed: unknown = null;
+  try {
+    parsed = JSON.parse(event.newValue);
+  } catch {
+    return;
+  }
+  const message = parsed as {
+    readonly tab?: unknown;
+    readonly moves?: unknown;
+  } | null;
+  if (
+    message === null ||
+    message.tab === TAB_ID ||
+    !Array.isArray(message.moves)
+  ) {
+    return;
+  }
+  const moved: [InBlockRecord, InBlockRecord["phase"]][] = [];
+  for (const item of message.moves as readonly unknown[]) {
+    const move = item as {
+      readonly record?: unknown;
+      readonly previous?: unknown;
+    };
+    if (
+      isRecord(move.record) &&
+      IN_BLOCK_PHASES.includes(move.previous as InBlockPhase)
+    ) {
+      moved.push([
+        withDefaults(move.record, nowMs),
+        move.previous as InBlockPhase,
+      ]);
+    }
+  }
+  const byKey = new Map(moved.map(([record]) => [keyOf(record.txId), record]));
+  held = held
+    .map((record) => byKey.get(keyOf(record.txId)) ?? record)
+    .filter((record) => isFollowed(record, nowMs));
+  announce(moved, false);
+  wakeWaiters();
+  emitChange();
+}
+
+function listenToOtherTabs(): void {
+  if (storageHeard || typeof window === "undefined") {
+    return;
+  }
+  storageHeard = true;
+  window.addEventListener("storage", onStorage);
+}
+
 /**
  * Follows a write the 6529 Network put in a block: `status` the answer
- * that said so, `expiresAt` the draft's. Nothing is followed for a status
- * that names no block; one already final is remembered as final.
+ * that said so, `expiresAt` the draft's, `about` what the page says the
+ * write is about. Nothing is followed for a status that names no block;
+ * one already final is remembered as final.
  */
 export function followInBlock(
   txId: Hex,
   primaryType: string,
   expiresAt: number,
-  status: ChainTxStatus
+  status: ChainTxStatus,
+  about: InBlockAbout = {}
 ): void {
   const nowMs = Date.now();
-  const record = inBlockRecordOf(txId, primaryType, expiresAt, status, nowMs);
+  const record = inBlockRecordOf(
+    txId,
+    primaryType,
+    expiresAt,
+    status,
+    nowMs,
+    about
+  );
   if (record === null) {
     return;
   }
@@ -247,16 +440,20 @@ export function followInBlock(
     finalAtReturn.splice(0, finalAtReturn.length - FINAL_AT_RETURN_KEPT);
     return;
   }
+  listenToOtherTabs();
   held = merge([record], merge(load(nowMs), held));
   save(held);
+  emitChange();
   schedule();
 }
 
 /** Takes up the records a reload or another tab of this browser left. */
 export function resumeInBlock(): void {
   const nowMs = Date.now();
+  listenToOtherTabs();
   held = merge(held, load(nowMs)).filter((record) => isFollowed(record, nowMs));
   save(held);
+  emitChange();
   schedule();
 }
 
@@ -268,28 +465,43 @@ export function subscribeInBlock(listener: InBlockListener): () => void {
   };
 }
 
+/** Hears any change to the followed writes; returns the unsubscribe. */
+export function subscribeInBlockChanges(listener: () => void): () => void {
+  changeListeners.add(listener);
+  return () => {
+    changeListeners.delete(listener);
+  };
+}
+
+/** The writes followed in this browser now, unsettled. */
+export function followedInBlock(): readonly InBlockRecord[] {
+  return held;
+}
+
 /**
  * Runs `run` again when a write whose block wasn't kept goes back into a
  * block, or final, after `run` ran without it: the refresh it stands for
- * may have read the write as it was before.
+ * may have read the write as it was before. It stops listening once no
+ * such write is left, settled or past its time.
  */
 function rearmOnReturn(run: () => void): void {
   if (!held.some((record) => record.phase === "waiting")) {
     return;
   }
-  const stop = subscribeInBlock((record, previous) => {
+  const stop = () => {
+    unsubscribe();
+    rearmStops.delete(stop);
+  };
+  const unsubscribe = subscribeInBlock((record, previous) => {
     if (
       previous === "waiting" &&
       (record.phase === "in_block" || record.phase === "final")
     ) {
       stop();
       afterInBlockSettled(run);
-      return;
-    }
-    if (!held.some((item) => item.phase === "waiting")) {
-      stop();
     }
   });
+  rearmStops.add(stop);
 }
 
 /**

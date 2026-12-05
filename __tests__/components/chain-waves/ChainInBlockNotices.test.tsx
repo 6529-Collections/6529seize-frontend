@@ -20,6 +20,8 @@ const record = (
   seenAt: 0,
   misses: 2,
   lapses: 0,
+  scope: null,
+  amount: null,
   ...extra,
 });
 

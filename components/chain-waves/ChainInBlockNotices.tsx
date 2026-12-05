@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/components/auth/Auth";
 import type { AppToastInput } from "@/components/utils/toast/AppToast";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
@@ -109,26 +110,36 @@ export async function inBlockNotice(
  * Follows, on every page, the waves writes this browser sent that a block
  * took, until their blocks are final, and tells the sender when one moves
  * on: back to waiting when its block wasn't kept, in a block again, or
- * refused. Inert unless this build sends waves writes to the 6529 Network.
- * Renders nothing.
+ * refused. Only the tab that saw a move tells it; every tab keeps the
+ * viewer's own votes over 6529.io's lists until they have them. Inert
+ * unless this build sends waves writes to the 6529 Network. Renders
+ * nothing.
  */
 export default function ChainInBlockNotices() {
   const { setToast } = useAuth();
   const locale = useBrowserLocale();
+  const queryClient = useQueryClient();
   const said = useRef({ setToast, locale });
   said.current = { setToast, locale };
   useEffect(() => {
     if (!isChainWavesEnabled()) {
       return;
     }
-    let stop: (() => void) | null = null;
+    const stops: (() => void)[] = [];
     let closed = false;
-    void import("@/lib/chain-waves/inBlockWatch")
-      .then(({ resumeInBlock, subscribeInBlock }) => {
+    void Promise.all([
+      import("@/lib/chain-waves/inBlockWatch"),
+      import("@/lib/chain-waves/voteOverlay"),
+    ])
+      .then(([{ resumeInBlock, subscribeInBlock }, { startVoteOverlay }]) => {
         if (closed) {
           return;
         }
-        stop = subscribeInBlock((record, previous) => {
+        stops.push(startVoteOverlay(queryClient));
+        const stop = subscribeInBlock((record, previous, local) => {
+          if (!local) {
+            return;
+          }
           void inBlockNotice(
             said.current.locale,
             record,
@@ -140,13 +151,16 @@ export default function ChainInBlockNotices() {
             }
           });
         });
+        stops.push(stop);
         resumeInBlock();
       })
       .catch(() => undefined);
     return () => {
       closed = true;
-      stop?.();
+      for (const stop of stops) {
+        stop();
+      }
     };
-  }, []);
+  }, [queryClient]);
   return null;
 }

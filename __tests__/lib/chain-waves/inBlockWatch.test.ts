@@ -11,6 +11,8 @@ type Watch = typeof import("@/lib/chain-waves/inBlockWatch");
 const TX: Hex = `0x${"7e".repeat(32)}`;
 const ROOT: Hex = `0x${"aa".repeat(32)}`;
 const KEY = "6529.chainWaves.inBlock.v1";
+const LEASE_KEY = "6529.chainWaves.inBlock.lease.v1";
+const MOVES_KEY = "6529.chainWaves.inBlock.moves.v1";
 const POLL_MS = 15_000;
 const heights = { headHeight: 120, finalizedHeight: 90, finalizedTime: 1 };
 
@@ -292,7 +294,7 @@ describe("following writes a block took", () => {
     await expect(outcome).resolves.toBe("final");
   });
 
-  it("reads at most ten writes a poll, the longest followed first", async () => {
+  it("reads at most ten writes a poll, the least recently read first", async () => {
     const watch = loadWatch();
     const ids: Hex[] = [];
     for (let i = 0; i < 12; i += 1) {
@@ -311,6 +313,11 @@ describe("following writes a block took", () => {
     await tick();
     expect(mockReadTx).toHaveBeenCalledTimes(10);
     expect(mockReadTx.mock.calls.map(([id]) => id)).toEqual(ids.slice(0, 10));
+    // The two not read yet go first next time: none waits behind the rest.
+    await tick();
+    expect(mockReadTx.mock.calls.slice(10, 12).map(([id]) => id)).toEqual(
+      ids.slice(10, 12)
+    );
   });
 
   it("keeps a write followed while a poll reads, with storage blocked", async () => {
@@ -405,5 +412,137 @@ describe("following writes a block took", () => {
     });
     await expect(watch.inBlockOutcome(TX)).resolves.toBe("final");
     expect(localStorage.getItem(KEY)).toBeNull();
+  });
+
+  it("keeps what the page says a write is about", () => {
+    const watch = loadWatch();
+    watch.followInBlock(
+      TX,
+      "VoteSet",
+      2_000,
+      { status: "in_block", height: 100 },
+      { scope: "drop-1", amount: 7 }
+    );
+    expect(watch.followedInBlock()).toEqual([
+      expect.objectContaining({ scope: "drop-1", amount: 7 }),
+    ]);
+  });
+
+  it("reads in one tab at a time", async () => {
+    const first = loadWatch();
+    const second = loadWatch();
+    first.followInBlock(TX, "VoteSet", 2_000, {
+      status: "in_block",
+      height: 100,
+    });
+    second.resumeInBlock();
+    mockReadTx.mockResolvedValue({
+      tx: { status: "in_block", height: 100 },
+      heights,
+    });
+    await tick();
+    // One tab took the lease and read; the other waited for its word.
+    expect(mockReadTx).toHaveBeenCalledTimes(1);
+  });
+
+  it("leaves the reading to a tab whose lease still runs", async () => {
+    localStorage.setItem(
+      LEASE_KEY,
+      JSON.stringify({
+        tab: "other",
+        until: Date.now() + 60_000,
+        visible: true,
+      })
+    );
+    const watch = loadWatch();
+    watch.followInBlock(TX, "VoteSet", 2_000, {
+      status: "in_block",
+      height: 100,
+    });
+    mockReadTx.mockResolvedValue({
+      tx: { status: "in_block", height: 100 },
+      heights,
+    });
+    await tick();
+    expect(mockReadTx).not.toHaveBeenCalled();
+    // The other tab stopped renewing: this one reads.
+    jest.setSystemTime(Date.now() + 60_000);
+    await tick();
+    expect(mockReadTx).toHaveBeenCalledTimes(1);
+  });
+
+  it("hears a move another tab saw, without telling the sender again", async () => {
+    const watch = loadWatch();
+    watch.followInBlock(TX, "SubmissionCreate", 2_000, {
+      status: "in_block",
+      height: 100,
+    });
+    const moves: [string, string, boolean][] = [];
+    watch.subscribeInBlock((record, previous, local) => {
+      moves.push([previous, record.phase, local]);
+    });
+    const outcome = watch.inBlockOutcome(TX);
+    const record = {
+      ...watch.followedInBlock()[0],
+      phase: "final",
+    };
+    window.dispatchEvent(
+      new StorageEvent("storage", {
+        key: MOVES_KEY,
+        newValue: JSON.stringify({
+          tab: "other",
+          seq: 1,
+          moves: [{ record, previous: "in_block" }],
+        }),
+      })
+    );
+    expect(moves).toEqual([["in_block", "final", false]]);
+    await expect(outcome).resolves.toBe("final");
+    expect(watch.followedInBlock()).toEqual([]);
+  });
+
+  it("tells the other tabs each move it saw", async () => {
+    const watch = loadWatch();
+    watch.followInBlock(TX, "VoteSet", 2_000, {
+      status: "in_block",
+      height: 100,
+    });
+    mockReadTx.mockResolvedValue({
+      tx: { status: "final", height: 100 },
+      heights,
+    });
+    await tick();
+    const told = JSON.parse(localStorage.getItem(MOVES_KEY) ?? "null");
+    expect(told).toMatchObject({
+      moves: [{ previous: "in_block", record: { txId: TX, phase: "final" } }],
+    });
+  });
+
+  it("stops a refresh listening for a return once its writes are past their time", async () => {
+    const watch = loadWatch();
+    const refresh = followWithRefresh(watch);
+    mockReadTx.mockResolvedValue({ tx: { status: "pending" }, heights });
+    await tick();
+    await tick();
+    expect(refresh).toHaveBeenCalledTimes(1);
+    // Its time to follow runs out while it waits for a block.
+    jest.setSystemTime(Date.now() + 3 * 60 * 60 * 1000);
+    await tick();
+    expect(watch.followedInBlock()).toEqual([]);
+    // A later write going final from waiting doesn't run it again.
+    const OTHER: Hex = `0x${"5a".repeat(32)}`;
+    watch.followInBlock(OTHER, "VoteSet", Date.now() + 60_000, {
+      status: "in_block",
+      height: 100,
+    });
+    await tick();
+    await tick();
+    // Final straight from waiting: a refresh still listening would run.
+    mockReadTx.mockResolvedValue({
+      tx: { status: "final", height: 104 },
+      heights,
+    });
+    await tick();
+    expect(refresh).toHaveBeenCalledTimes(1);
   });
 });

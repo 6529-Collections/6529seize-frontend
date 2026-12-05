@@ -1,0 +1,80 @@
+import type { InBlockRecord } from "./inBlock";
+
+/**
+ * What the pages read from the writes followed in this browser: the entry
+ * a wave holds back until its block is final, and the votes to keep
+ * showing until 6529.io's lists have them.
+ */
+
+const isWaiting = (record: InBlockRecord): boolean =>
+  record.phase === "in_block" || record.phase === "waiting";
+
+/**
+ * The entry in wave `waveId` (6529.io's id) a block took and whose block
+ * isn't final yet, the newest when there are more; null with none. While
+ * there is one, another entry there waits, in every form and tab.
+ */
+export function heldEntryIn(
+  records: readonly InBlockRecord[],
+  waveId: string | null | undefined
+): InBlockRecord | null {
+  if (!waveId) {
+    return null;
+  }
+  let newest: InBlockRecord | null = null;
+  for (const record of records) {
+    if (
+      record.primaryType === "SubmissionCreate" &&
+      record.scope === waveId &&
+      isWaiting(record) &&
+      (newest === null || record.seenAt > newest.seenAt)
+    ) {
+      newest = record;
+    }
+  }
+  return newest;
+}
+
+/** A vote whose block is final, shown until 6529.io's index has read it. */
+export interface RecentVote {
+  readonly dropId: string;
+  readonly amount: number;
+  /** When it was first seen in a block: the newest vote on a drop wins. */
+  readonly seenAt: number;
+  readonly until: number;
+}
+
+/**
+ * The viewer's own votes to show over 6529.io's lists, by drop: each vote
+ * followed until final, then each recent final one until `until`; the
+ * newest vote on a drop wins.
+ */
+export function pendingVotes(
+  records: readonly InBlockRecord[],
+  recent: readonly RecentVote[],
+  nowMs: number
+): Map<string, number> {
+  const votes = new Map<string, { amount: number; at: number }>();
+  const put = (dropId: string, amount: number, at: number) => {
+    const known = votes.get(dropId);
+    if (known === undefined || at >= known.at) {
+      votes.set(dropId, { amount, at });
+    }
+  };
+  for (const vote of recent) {
+    if (vote.until > nowMs) {
+      put(vote.dropId, vote.amount, vote.seenAt);
+    }
+  }
+  for (const record of records) {
+    if (
+      record.primaryType === "VoteSet" &&
+      record.scope !== null &&
+      record.amount !== null &&
+      isWaiting(record)
+    ) {
+      put(record.scope, record.amount, record.seenAt);
+    }
+  }
+  return new Map([...votes].map(([dropId, { amount }]) => [dropId, amount]));
+}

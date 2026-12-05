@@ -55,6 +55,8 @@ describe("a waves write after a block took it", () => {
       phase: "in_block",
       misses: 0,
       lapses: 0,
+      scope: null,
+      amount: null,
     });
     expect(
       inBlockRecordOf(TX, "VoteSet", EXPIRES_AT, { status: "pending" }, NOW)
@@ -177,6 +179,65 @@ describe("a waves write after a block took it", () => {
     const between = nextInBlock(once, found("pending"));
     expect(between).toMatchObject({ phase: "waiting", lapses: 0 });
     expect(nextInBlock(between, past).phase).toBe("waiting");
+  });
+
+  it("keeps what the page says the write is about", () => {
+    expect(
+      inBlockRecordOf(
+        TX,
+        "VoteSet",
+        EXPIRES_AT,
+        { status: "in_block", height: 100 },
+        NOW,
+        { scope: "drop-1", amount: 25 }
+      )
+    ).toMatchObject({ scope: "drop-1", amount: 25 });
+  });
+
+  it("follows a refusal on while the node says its block isn't final", () => {
+    const refused = {
+      height: 101,
+      result: { code: "0x0601", name: "STALE_VERSION", detail: 0 },
+    };
+    // Refused in a block not final: followed, its fee not yet certain.
+    const notFinal = nextInBlock(
+      seen(),
+      found("failed", { ...refused, final: false })
+    );
+    expect(notFinal).toMatchObject({
+      phase: "in_block",
+      resultName: "STALE_VERSION",
+      height: 101,
+    });
+    // Its block final: refused for good.
+    expect(
+      nextInBlock(notFinal, found("failed", { ...refused, final: true }))
+    ).toMatchObject({ phase: "failed", resultName: "STALE_VERSION" });
+    // In a block again with its result OK: done, the refusal gone.
+    expect(
+      nextInBlock(notFinal, found("in_block", { height: 103 }))
+    ).toMatchObject({ phase: "in_block", resultName: null });
+    // A node that doesn't say: refused as today.
+    expect(nextInBlock(seen(), found("failed", refused)).phase).toBe("failed");
+    // Followed from the refusal itself.
+    expect(
+      inBlockRecordOf(
+        TX,
+        "VoteSet",
+        EXPIRES_AT,
+        { status: "failed", ...refused, final: false },
+        NOW
+      )
+    ).toMatchObject({ phase: "in_block", resultName: "STALE_VERSION" });
+    expect(
+      inBlockRecordOf(
+        TX,
+        "VoteSet",
+        EXPIRES_AT,
+        { status: "failed", ...refused },
+        NOW
+      )
+    ).toBeNull();
   });
 
   it("reads nothing more once settled", () => {

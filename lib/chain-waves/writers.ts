@@ -8,6 +8,7 @@ import {
   type ChainActor,
 } from "@/lib/chain-identity/identityOps";
 import { ChainOperationError } from "@/lib/chain-identity/operation";
+import type { InBlockAbout } from "./inBlock";
 import {
   wavesGateway,
   type ChainDecision,
@@ -47,13 +48,16 @@ async function run(
   build: (actor: ChainActor) => ChainOperationRequest,
   signing: ChainSigning,
   signal: AbortSignal | undefined,
-  onWalletFee: ((maxFee: bigint) => void) | undefined
+  onWalletFee: ((maxFee: bigint) => void) | undefined,
+  about: InBlockAbout = {}
 ): Promise<void> {
-  await runChainWrite(build, signing, "included", signal, onWalletFee);
+  await runChainWrite(build, signing, "included", signal, onWalletFee, about);
 }
 
 /** Called with the fee before the wallet signs in place of the session key. */
-type OnWalletFee = { readonly onWalletFee?: ((maxFee: bigint) => void) | undefined };
+type OnWalletFee = {
+  readonly onWalletFee?: ((maxFee: bigint) => void) | undefined;
+};
 
 const asBigInt = (value: unknown): bigint | null => {
   if (typeof value === "number" && Number.isSafeInteger(value)) {
@@ -197,7 +201,9 @@ export async function writeChainVote(
       }),
     signing,
     signal,
-    input.onWalletFee
+    input.onWalletFee,
+    // The drop and the vote, to show it until 6529.io's list has it.
+    { scope: input.dropId, amount: Number(input.amount) }
   );
 }
 

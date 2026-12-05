@@ -2,6 +2,7 @@ import { encodeAbiParameters, keccak256, stringToBytes } from "viem";
 import type { Config } from "wagmi";
 import { chainGateway } from "@/lib/chain-identity/gateway";
 import {
+  ChainOperationError,
   draftOperation,
   runOperation,
   submitAndAwait,
@@ -376,8 +377,57 @@ describe("a write a block took", () => {
       draft.txId,
       "VoteSet",
       1_796_410_000_000,
-      status
+      status,
+      // The drop and the vote, to show it until 6529.io's list has it.
+      { scope: DROP_UUID, amount: 25 }
     );
+  });
+
+  it("is followed on when a block refused it and isn't final, and still refused", async () => {
+    const refused = {
+      status: "failed" as const,
+      height: 57_100,
+      final: false,
+      result: { code: "0x0601", name: "STALE_VERSION", detail: 0 },
+    };
+    run.mockRejectedValueOnce(
+      new ChainOperationError(
+        "failed",
+        "The 6529 Network refused this change: STALE_VERSION.",
+        "STALE_VERSION",
+        {},
+        { status: refused, draft: draft as never }
+      )
+    );
+    await expect(
+      writeChainVote(config, WALLET, { dropId: DROP_UUID, amount: 25n })
+    ).rejects.toMatchObject({ reason: "failed" });
+    expect(followInBlock).toHaveBeenCalledWith(
+      draft.txId,
+      "VoteSet",
+      1_796_410_000_000,
+      refused,
+      { scope: DROP_UUID, amount: 25 }
+    );
+  });
+
+  it("isn't followed when refused in a block the node doesn't call unfinal", async () => {
+    run.mockRejectedValueOnce(
+      new ChainOperationError(
+        "failed",
+        "refused",
+        "STALE_VERSION",
+        {},
+        {
+          status: { status: "failed", height: 57_100 },
+          draft: draft as never,
+        }
+      )
+    );
+    await expect(
+      writeChainVote(config, WALLET, { dropId: DROP_UUID, amount: 25n })
+    ).rejects.toMatchObject({ reason: "failed" });
+    expect(followInBlock).not.toHaveBeenCalled();
   });
 
   it("is never failed by its following, which says why it isn't followed", async () => {
