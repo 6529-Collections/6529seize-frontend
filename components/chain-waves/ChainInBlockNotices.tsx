@@ -23,27 +23,26 @@ export default function ChainInBlockNotices() {
     }
     let stop: (() => void) | null = null;
     let closed = false;
-    // The following and its words load only once waves writes go to the
-    // 6529 Network.
-    void Promise.all([
-      import("@/lib/chain-waves/inBlockWatch"),
-      import("./inBlockNotice"),
-    ])
-      .then(([{ resumeInBlock, subscribeInBlock }, { inBlockNotice }]) => {
+    // The following loads only once waves writes go to the 6529 Network,
+    // and its words with the first move to tell.
+    void import("@/lib/chain-waves/inBlockWatch")
+      .then(({ resumeInBlock, subscribeInBlock }) => {
         if (closed) {
           return;
         }
         stop = subscribeInBlock((record, previous) => {
-          void inBlockNotice(
-            said.current.locale,
-            record,
-            previous,
-            Date.now()
-          ).then((toast) => {
-            if (toast !== null) {
-              said.current.setToast(toast);
-            }
-          });
+          // Worded as at the move, whenever its words load.
+          const { locale } = said.current;
+          const nowMs = Date.now();
+          void import("./inBlockNotice")
+            .then(({ inBlockNotice }) =>
+              inBlockNotice(locale, record, previous, nowMs)
+            )
+            .then((toast) => {
+              if (toast !== null) {
+                said.current.setToast(toast);
+              }
+            });
         });
         resumeInBlock();
       })
