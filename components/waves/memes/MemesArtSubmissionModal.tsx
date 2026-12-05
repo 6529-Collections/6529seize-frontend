@@ -1,5 +1,6 @@
 "use client";
 
+import "@/i18n/namespaces/entry-edit";
 import { useCompetitionSubmissionWave } from "@/hooks/competitions/useCompetitionSubmissionWave";
 import {
   Dialog,
@@ -36,6 +37,8 @@ interface MemesArtSubmissionModalProps {
   readonly onClose: () => void;
   readonly sourceDrop?: ExtendedDrop | undefined;
   readonly onSourceDropDeleted?: (() => void) | undefined;
+  /** Edit the entry of `sourceDrop` in place (its first 15 minutes). */
+  readonly editing?: boolean | undefined;
 }
 
 /** Wait for complete saved metadata before initializing a resubmission, with retry and close available. */
@@ -45,6 +48,7 @@ const MemesArtSubmissionModal: React.FC<MemesArtSubmissionModalProps> = ({
   onClose,
   sourceDrop,
   onSourceDropDeleted,
+  editing = false,
 }) => {
   const dialogRef = useRef<HTMLDivElement>(null);
   const keyboardViewportRef = useDialogKeyboard(isOpen);
@@ -76,12 +80,14 @@ const MemesArtSubmissionModal: React.FC<MemesArtSubmissionModalProps> = ({
     [sourceDrop, metadata]
   );
   const target = useCompetitionSubmissionWave(wave, isOpen);
-  const dialogTitle = t(
+  let dialogTitle = t(
     locale,
     sourceDrop
       ? "memes.submission.shell.resubmitTitle"
       : "memes.submission.shell.submitTitle"
   );
+  if (sourceDrop && editing)
+    dialogTitle = t(locale, "memes.entryEdit.dialogTitle");
   const opacityTransition = sourceDrop
     ? {
         enter:
@@ -113,6 +119,7 @@ const MemesArtSubmissionModal: React.FC<MemesArtSubmissionModalProps> = ({
       wave={target.wave}
       sourceDrop={hydratedSourceDrop}
       onSourceDropDeleted={onSourceDropDeleted}
+      editing={editing}
     />
   ) : (
     <MemesArtSubmissionLoading

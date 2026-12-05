@@ -21,12 +21,15 @@ interface MemesArtResubmitActionProps {
   readonly onOpenModal?: (() => void) | undefined;
   readonly onModalClose?: (() => void) | undefined;
   readonly onSourceDropDeleted?: (() => void) | undefined;
+  /** The button's weight; secondary while Edit is the main action. */
+  readonly emphasis?: "primary" | "secondary" | undefined;
 }
 
 interface MemesArtResubmitActionWithWaveProps {
   readonly drop: ExtendedDrop;
   readonly wave: ApiWave;
   readonly variant: ResubmitActionVariant;
+  readonly emphasis?: "primary" | "secondary" | undefined;
   readonly onOpenModal?: (() => void) | undefined;
   readonly onModalClose?: (() => void) | undefined;
   readonly onSourceDropDeleted?: (() => void) | undefined;
@@ -69,6 +72,7 @@ export function MemesArtResubmitAction({
   onOpenModal,
   onModalClose,
   onSourceDropDeleted,
+  emphasis,
 }: MemesArtResubmitActionProps) {
   if (!wave) {
     return null;
@@ -89,6 +93,7 @@ export function MemesArtResubmitAction({
       onOpenModal={onOpenModal}
       onModalClose={onModalClose}
       onSourceDropDeleted={onSourceDropDeleted}
+      emphasis={emphasis}
     />
   );
 }
@@ -100,6 +105,7 @@ function MemesArtResubmitActionWithWave({
   onOpenModal,
   onModalClose,
   onSourceDropDeleted,
+  emphasis,
 }: MemesArtResubmitActionWithWaveProps) {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const { canDelete, isAuthor, isWinner } = useDropInteractionRules(drop);
@@ -199,7 +205,7 @@ function MemesArtResubmitActionWithWave({
             onClick={openModal}
             disabled={disabled}
             title={title}
-            variant="action"
+            variant={emphasis === "secondary" ? "secondary" : "action"}
             size="md"
           >
             <ArrowPathIcon className="tw-size-4 tw-flex-shrink-0" />
