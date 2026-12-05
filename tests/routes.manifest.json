@@ -1519,9 +1519,9 @@
     },
     "/museum/network/about/[slug]": {
       "classification": "fixture",
-      "fixtureOmissions": {
-        "staging": "release 2 files no text under About; release 3 does",
-        "production": "release 2 files no text under About; release 3 does"
+      "fixture": {
+        "staging": "/museum/network/about/founding-and-operating-principles",
+        "production": "/museum/network/about/founding-and-operating-principles"
       },
       "family": "museum-publication"
     },

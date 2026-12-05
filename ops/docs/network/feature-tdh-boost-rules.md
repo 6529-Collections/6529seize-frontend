@@ -205,7 +205,7 @@ compared before resolving a complete tie.
 If all those criteria tie, the lowercase wallet address sorts in ascending
 order. For a consolidation, the same comparison uses its consolidation key:
 its lowercase wallet addresses sorted in ascending order and joined with
-hyphens. Backend and native 6529 Desktop use the same ordering. A tie-break
+hyphens. Backend and native 6529 Desktop Classic use the same ordering. A tie-break
 changes rank positions, not holdings, TDH scores or boosts.
 
 Individual Gradient and NextGen token rankings compare token TDH highest first,

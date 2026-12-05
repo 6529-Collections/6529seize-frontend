@@ -870,7 +870,7 @@ Large-pack ownership:
 - The Network Museum at `/museum/network` is computed from the 6529 Provenance
   registry on Sepolia. Its packs read the live registry unless the server runs
   with `MUSEUM_ONCHAIN_FIXTURE_ROOT` and `PLAYWRIGHT_READONLY=1`. They pin
-  subjects from the registry's first two releases and assert presence and
+  subjects from the catalog's first release and assert presence and
   structure, not counts, so later releases do not break them. The retired
   GitHub-backed addresses are checked as 308 redirects to their new homes.
   `test:e2e:museum-onchain-preview` stays manual: its in-browser Verify reads

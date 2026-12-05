@@ -1,7 +1,10 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { useWavesMoveScope } from "@/components/waves-move/WavesMoveScope";
+import {
+  useWavesMoveScope,
+  useWavesMoveWriteCheck,
+} from "@/components/waves-move/WavesMoveScope";
 import { waveMoveSignal } from "@/lib/waves-move/scope";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
@@ -96,12 +99,15 @@ export function useWavesMovePhase(): WavesMovePhase {
  * the switch-on in builds with the chain flows on, at the call sites whose
  * change sends it there; without a kind (new polls, and anything not yet
  * sent to the 6529 Network) it stays closed. Inside a wave that stays on
- * 6529.io nothing is closed.
+ * 6529.io nothing is closed; while a page still checks its wave
+ * (`useWavesMoveWriteCheck`), the wave isn't taken as staying.
  */
 export function useWavesWritesPaused(kind?: WavesChainWrite): boolean {
   const phase = useWavesMovePhase();
   const scope = useWavesMoveScope();
-  return scope !== "stays" && isWavesWriteClosed(phase, kind);
+  const writeCheck = useWavesMoveWriteCheck();
+  const stays = scope === "stays" && writeCheck === "known";
+  return !stays && isWavesWriteClosed(phase, kind);
 }
 
 /**

@@ -8,6 +8,8 @@ import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/chain-identity";
 import { ChainGatewayError } from "@/lib/chain-identity/gateway";
 import { ChainOperationError } from "@/lib/chain-identity/operation";
+import { getWavesOnChainRefusedMessage } from "@/utils/6529-network-message";
+import { sanitizeErrorForUser } from "@/utils/error-sanitizer";
 
 /**
  * The 6529 Network's refusals of votes, poll ballots, wave REP, entries and
@@ -110,8 +112,19 @@ const isChainError = (error: unknown): boolean =>
   chainRefusalName(error) !== null;
 
 /**
+ * 6529.io's refusal of a change in a wave that moved (WAVES_ON_CHAIN), which
+ * its sanitizer words as the site's own line. The refusal is final: trying
+ * again can't help.
+ */
+const isWavesOnChainRefusalError = (error: unknown): boolean =>
+  !isChainError(error) &&
+  sanitizeErrorForUser(error) === getWavesOnChainRefusedMessage();
+
+/**
  * The line under a failed write's title: the 6529 Network's reason in plain
- * words when the write went there, else `fallback` (6529.io's own writes).
+ * words when the write went there; for 6529.io's refusal because the wave
+ * moved, that line with no "try again"; else `fallback` (6529.io's own
+ * writes).
  */
 export function chainWriteFailure(
   locale: SupportedLocale,
@@ -119,16 +132,22 @@ export function chainWriteFailure(
   fallback: string,
   write: ChainWavesWrite = "vote"
 ): string {
-  return isChainError(error)
-    ? (chainWavesErrorMessage(locale, error, write) ?? fallback)
+  if (isChainError(error)) {
+    return chainWavesErrorMessage(locale, error, write) ?? fallback;
+  }
+  return isWavesOnChainRefusalError(error)
+    ? t(locale, "wavesMove.onChainRefused")
     : fallback;
 }
 
 /**
  * A failed write's toast details: none when the write went to the 6529
  * Network, whose reason is already the description. 6529.io's sanitizer
- * would read "Network" or "wallet" in it as a connection problem.
+ * would read "Network" or "wallet" in it as a connection problem. None for
+ * 6529.io's refusal because the wave moved either: the description says it.
  */
 export function chainWriteDetails(error: unknown): string | undefined {
-  return isChainError(error) ? undefined : getToastErrorDetails(error);
+  return isChainError(error) || isWavesOnChainRefusalError(error)
+    ? undefined
+    : getToastErrorDetails(error);
 }

@@ -153,6 +153,36 @@ All project commands must go through the repo-local `6529` wrapper.
 - If generated files, lockfiles, package metadata, or docs change unexpectedly,
   stop and understand why before committing.
 
+## Writing
+
+Before writing or editing any text, run `6529-writer guide --voice <voice>` and
+follow it; run `6529-writer check --diff origin/main` before you hand over.
+
+6529 Writer is the writing guide, checker and language judge that 6529
+repositories share. `.6529-writer.json` maps each file to a voice. This
+repository uses four:
+
+- `technical`, the default: product docs under `ops/docs/` and `ops/help/`,
+  and any page no other pattern names.
+- `developer`: `AGENTS.md`, `CONTRIBUTING.md`, `README.md`, the engineering
+  pages under `ops/` (skills, standards, workstreams, roadmap, specs and
+  developer docs), `pr-reports/`, READMEs in code folders, commit messages,
+  PR descriptions and code comments.
+- `interface`: the strings in `i18n/messages/*.en-US.json`.
+- `curatorial`: the strings in `i18n/messages/museum*.en-US.json`.
+
+- Install the release that `.github/workflows/writing.yml` pins:
+  `pip install "git+https://github.com/6529-Collections/6529-writer@v0.10.0"`.
+  It needs Python 3.10 or later and git.
+- The check reads Markdown pages and the JSON catalogs above. It does not read
+  TypeScript dictionaries such as `i18n/messages/en-US.ts`, code comments,
+  commit messages or PR text. Write those in their voice and name them in your
+  hand-over so a person reads them.
+- The Writing workflow checks the lines a pull request changes. It is not a
+  required check. Fix every strict hit on a line you changed, or opt out with
+  the reason, as the guide describes.
+- Claude Code loads the same steps from `.claude/skills/6529-writer/SKILL.md`.
+
 ## Frontend Standards
 
 - New and touched user-facing UI should follow

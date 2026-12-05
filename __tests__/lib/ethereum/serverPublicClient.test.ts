@@ -314,25 +314,96 @@ describe("server-side viem clients", () => {
     expect(
       fs.readFileSync(path.join(projectRoot, STREAM_BROWSER_CLIENT), "utf8")
     ).toMatch(/^import ["']client-only["'];/u);
+    const files = SERVER_SOURCE_ROOTS.flatMap(listSourceFiles);
+    const importsOf = new Map(
+      files.map((file) => [file, valueImports(file)] as const)
+    );
     const offenders: string[] = [];
-    for (const file of SERVER_SOURCE_ROOTS.flatMap(listSourceFiles)) {
-      const source = fs.readFileSync(path.join(projectRoot, file), "utf8");
-      const imports = ts.preProcessFile(source, true, true).importedFiles;
-      for (const { fileName } of imports) {
-        const target = resolveLocalImport(file, fileName);
+    for (const [file, targets] of importsOf) {
+      for (const target of targets) {
         if (
           target === "lib/provenance-core" ||
           target === VENDORED_BARREL ||
           (target === VENDORED_CLIENT &&
             file !== BROWSER_CLIENT &&
-            file !== VENDORED_BARREL)
+            file !== VENDORED_BARREL &&
+            !isVendored(file))
         ) {
           offenders.push(file);
         }
       }
     }
     expect(offenders).toEqual([]);
+
+    // The package's own modules may import its client (its read helpers take the block number
+    // from it). Code outside the package may import such a module only behind a browser boundary,
+    // so the client never reaches a server bundle through the package either.
+    const reaching = new Map<string, boolean>();
+    const reachesClient = (file: string): boolean => {
+      if (file === VENDORED_CLIENT) return true;
+      const known = reaching.get(file);
+      if (known !== undefined) return known;
+      reaching.set(file, false);
+      const result = (importsOf.get(file) ?? []).some(reachesClient);
+      reaching.set(file, result);
+      return result;
+    };
+    const unbounded = [...importsOf]
+      .filter(
+        ([file, targets]) =>
+          !isVendored(file) &&
+          targets.some((target) => isVendored(target) && reachesClient(target))
+      )
+      .map(([file]) => file)
+      .filter(
+        (file) =>
+          !/^(?:["']use client["'];?|import ["']client-only["'];)/u.test(
+            fs.readFileSync(path.join(projectRoot, file), "utf8")
+          )
+      );
+    expect(unbounded).toEqual([]);
   });
+
+  function isVendored(file: string): boolean {
+    return file.startsWith("lib/provenance-core/");
+  }
+
+  /**
+   * What a file imports, static and dynamic, as resolved local paths. A specifier the file
+   * imports only with `import type` or `export type` is left out: the compiler erases it.
+   */
+  function valueImports(file: string): string[] {
+    const text = fs.readFileSync(path.join(projectRoot, file), "utf8");
+    const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest);
+    const typeOnly = new Set<string>();
+    const values = new Set<string>();
+    for (const statement of source.statements) {
+      if (
+        (ts.isImportDeclaration(statement) ||
+          ts.isExportDeclaration(statement)) &&
+        statement.moduleSpecifier !== undefined &&
+        ts.isStringLiteral(statement.moduleSpecifier)
+      ) {
+        const isType = ts.isImportDeclaration(statement)
+          ? statement.importClause?.isTypeOnly === true
+          : statement.isTypeOnly;
+        (isType ? typeOnly : values).add(statement.moduleSpecifier.text);
+      }
+    }
+    return ts
+      .preProcessFile(text, true, true)
+      .importedFiles.map(({ fileName }) => fileName)
+      .filter((specifier) => values.has(specifier) || !typeOnly.has(specifier))
+      .map((specifier) => {
+        const target = resolveLocalImport(file, specifier);
+        const folderIndex = target.replace(/\.ts$/u, "/index.ts");
+        return target !== "lib/provenance-core" &&
+          !fs.existsSync(path.join(projectRoot, target)) &&
+          fs.existsSync(path.join(projectRoot, folderIndex))
+          ? folderIndex
+          : target;
+      });
+  }
 
   it.each([
     "@/lib/provenance-core/",

@@ -1,8 +1,10 @@
 {
+  "creationCodeBytes": 24014,
+  "creationCodeHash": "0x8122d59ae0291703e9dedcd72b949a77145bc68e56cad8e16f5f69a8344441ed",
   "interfaceIds": {
     "IERC165": "0x01ffc9a7",
     "IProvenanceRegistry": "0xbaf53c64"
   },
-  "runtimeCodeBytes": 23406,
-  "runtimeCodeHash": "0xcb3d55665a7e9385d97c0bcbf69f0b0b8f8aaa0285aeadb19dfaa5f2705a1bd5"
+  "runtimeCodeBytes": 23573,
+  "runtimeCodeHash": "0x8db79d74b0818f766048928187d7d186a7688f0e1c3494bc6db122830207b958"
 }
