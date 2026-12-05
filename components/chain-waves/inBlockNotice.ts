@@ -2,7 +2,11 @@ import type { AppToastInput } from "@/components/utils/toast/AppToast";
 import type { SupportedLocale } from "@/i18n/locales";
 import { formatDate } from "@/i18n/format";
 import { ChainOperationError } from "@/lib/chain-identity/operation";
-import type { InBlockPhase, InBlockRecord } from "@/lib/chain-waves/inBlock";
+import {
+  isRefusedInBlock,
+  type InBlockPhase,
+  type InBlockRecord,
+} from "@/lib/chain-waves/inBlock";
 import {
   inBlockWords,
   type InBlockWrite,
@@ -23,7 +27,8 @@ const WRITE_OF: Readonly<Record<string, InBlockWrite>> = {
 /**
  * What to tell the sender when a write a block took moves on, or null
  * when nothing is said: a write that was done and is now final already
- * shows as done. Each notice names its write, since it shows on any page.
+ * shows as done, and a refusal in a block not final isn't done, nor yet a
+ * failure. Each notice names its write, since it shows on any page.
  * `wasRefused`: it left a refusal in a block not final, which didn't stand
  * (the sender was told of the refusal, so it says the write is done).
  */
@@ -57,7 +62,10 @@ export function inBlockNotice(
       };
     case "in_block":
       // Back in a block after one that wasn't kept, or taken OK after a
-      // refusal that didn't stand.
+      // refusal that didn't stand; nothing for a block that refused it.
+      if (isRefusedInBlock(record)) {
+        return null;
+      }
       return previous === "waiting" || wasRefused
         ? {
             type: "success",

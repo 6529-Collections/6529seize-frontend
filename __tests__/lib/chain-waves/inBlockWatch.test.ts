@@ -471,7 +471,7 @@ describe("following writes a block took", () => {
     expect(mockReadTx).toHaveBeenCalledTimes(1);
   });
 
-  it("tells when a refusal in a block not final gives way to one that took it", async () => {
+  it("tells when a block not final refuses it, and when that gives way to one that took it", async () => {
     const watch = loadWatch();
     watch.followInBlock(TX, "VoteSet", 2_000, {
       status: "in_block",
@@ -481,7 +481,8 @@ describe("following writes a block took", () => {
     watch.subscribeInBlock((record, previous, _local, wasRefused) => {
       moves.push([previous, record.phase, wasRefused]);
     });
-    // Refused in a block the node says isn't final: no move yet.
+    // Refused in a block the node says isn't final: a move, so the pages
+    // stop saying it is done.
     mockReadTx.mockResolvedValue({
       tx: {
         status: "failed",
@@ -492,23 +493,59 @@ describe("following writes a block took", () => {
       heights,
     });
     await tick();
-    expect(moves).toEqual([]);
+    expect(moves).toEqual([["in_block", "in_block", false]]);
     expect(watch.followedInBlock()[0]?.resultName).toBe("STALE_VERSION");
+    // Refused again: no new move.
+    await tick();
+    expect(moves).toHaveLength(1);
     // A later block took it OK: the refusal didn't stand.
     mockReadTx.mockResolvedValue({
       tx: { status: "in_block", height: 102 },
       heights,
     });
     await tick();
-    expect(moves).toEqual([["in_block", "in_block", true]]);
+    expect(moves).toEqual([
+      ["in_block", "in_block", false],
+      ["in_block", "in_block", true],
+    ]);
     mockReadTx.mockResolvedValue({
       tx: { status: "final", height: 102 },
       heights,
     });
     await tick();
     expect(moves).toEqual([
+      ["in_block", "in_block", false],
       ["in_block", "in_block", true],
       ["in_block", "final", false],
+    ]);
+  });
+
+  it("tells a write waiting for a block that a block not final refused it", async () => {
+    const watch = loadWatch();
+    watch.followInBlock(TX, "VoteSet", 2_000, {
+      status: "in_block",
+      height: 100,
+    });
+    const moves: [string, string, string | null][] = [];
+    watch.subscribeInBlock((record, previous) => {
+      moves.push([previous, record.phase, record.resultName]);
+    });
+    mockReadTx.mockResolvedValue({ tx: { status: "pending" }, heights });
+    await tick();
+    await tick();
+    mockReadTx.mockResolvedValue({
+      tx: {
+        status: "failed",
+        height: 103,
+        final: false,
+        result: { code: "0x0601", name: "STALE_VERSION", detail: 0 },
+      },
+      heights,
+    });
+    await tick();
+    expect(moves).toEqual([
+      ["in_block", "waiting", null],
+      ["waiting", "in_block", "STALE_VERSION"],
     ]);
   });
 

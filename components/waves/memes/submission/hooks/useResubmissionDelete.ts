@@ -16,7 +16,11 @@ import {
 } from "@/components/chain-waves/useChainEntryWriters";
 import { ChainEntryPendingError } from "@/lib/chain-waves/entryWriters";
 import { inBlockWords } from "@/lib/chain-waves/inBlockWords";
-import { inBlockOutcome } from "@/lib/chain-waves/inBlockWatch";
+import { isRefusedInBlock } from "@/lib/chain-waves/inBlock";
+import {
+  inBlockOutcome,
+  subscribeInBlock,
+} from "@/lib/chain-waves/inBlockWatch";
 import { isUserRejectedSigningError } from "@/helpers/wallet-error.helpers";
 import {
   chainWriteDetails,
@@ -102,8 +106,22 @@ export function useResubmissionDelete({
           // Refused, its time passed with its block not kept, or no longer
           // followed (its time to follow ran out): withdrawing can't be
           // undone, so the original stays, to withdraw from its menu once
-          // the new version shows.
+          // the new version shows. Meanwhile it says done only while a
+          // block holds it OK: not while its block wasn't kept, nor while a
+          // block not final refused it.
+          const txId = String(drop.chainEntry.txId).toLowerCase();
+          const stop = subscribeInBlock((record) => {
+            if (
+              record.txId.toLowerCase() === txId &&
+              (record.phase === "in_block" || record.phase === "waiting")
+            ) {
+              setReplacementInBlock(
+                record.phase === "in_block" && !isRefusedInBlock(record)
+              );
+            }
+          });
           void inBlockOutcome(drop.chainEntry.txId).then((outcome) => {
+            stop();
             setReplacementInBlock(false);
             setReplacementFailed(outcome === "failed");
             if (outcome === "final") {

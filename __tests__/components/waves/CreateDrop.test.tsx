@@ -1766,6 +1766,45 @@ describe("CreateDrop", () => {
       );
     });
 
+    it("stops saying done and holding when a block not final refuses the entry", async () => {
+      const setToast = jest.fn();
+      const TX = `0x${"7e".repeat(32)}`;
+      mockWhenIndexHasRead.mockImplementationOnce(() => new Promise(() => {}));
+      mockChainEntrySubmit.mockResolvedValue({ entryId: "0xentry", txId: TX });
+      renderComposer(DropMode.PARTICIPATION, setToast);
+
+      fireEvent.click(screen.getByText("submit optimistic drop"));
+      await waitFor(() =>
+        expect(screen.getByRole("status")).toHaveTextContent(
+          "Done. Final in a few minutes."
+        )
+      );
+      const onPhase = mockWhenIndexHasRead.mock.calls[0][1] as (
+        phase: string,
+        refused: boolean
+      ) => void;
+      act(() => onPhase("in_block", true));
+      expect(
+        screen.queryByText("Done. Final in a few minutes.")
+      ).not.toBeInTheDocument();
+      // Not held: another entry can go.
+      fireEvent.click(screen.getByText("submit optimistic drop"));
+      await waitFor(() =>
+        expect(mockChainEntrySubmit).toHaveBeenCalledTimes(2)
+      );
+      expect(setToast).not.toHaveBeenCalledWith(
+        expect.objectContaining({
+          message:
+            "Your last entry isn't final yet. Wait for it before you send another.",
+        })
+      );
+      // The first entry's later moves no longer touch the composer.
+      act(() => onPhase("waiting", false));
+      expect(
+        screen.queryByText("Waiting for a block.")
+      ).not.toBeInTheDocument();
+    });
+
     it("holds a new entry while one sent elsewhere in this browser isn't final", async () => {
       const setToast = jest.fn();
       mockHeldEntry.mockImplementation((waveId) =>

@@ -390,6 +390,35 @@ describe("on the 6529 Network", () => {
     await waitFor(() => expect(onClose).toHaveBeenCalled());
   });
 
+  it("stops saying done and holding when a block not final refuses the entry", async () => {
+    const TX = `0x${"7e".repeat(32)}`;
+    mockWhenIndexHasRead.mockImplementationOnce(() => new Promise(() => {}));
+    mockChainEntrySubmit.mockResolvedValue({ entryId: "0xentry", txId: TX });
+    render(<CompetitionEntryForm onClose={jest.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: "Submit an entry" }));
+    expect(await screen.findByRole("status")).toHaveTextContent(
+      "Done. Final in a few minutes."
+    );
+    const onPhase = mockWhenIndexHasRead.mock.calls[0][1] as (
+      phase: string,
+      refused: boolean
+    ) => void;
+    act(() => onPhase("in_block", true));
+    expect(
+      screen.queryByText("Done. Final in a few minutes.")
+    ).not.toBeInTheDocument();
+    await waitFor(() =>
+      expect(
+        screen.getByRole("button", { name: "Submit an entry" })
+      ).toBeEnabled()
+    );
+    // If the refusal doesn't stand, the form says done again.
+    act(() => onPhase("in_block", false));
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Done. Final in a few minutes."
+    );
+  });
+
   it("refreshes the lists once the entry is listed, even after the form was closed", async () => {
     const { invalidateChainEntryQueries } = jest.requireMock(
       "@/components/chain-waves/useChainEntryWriters"

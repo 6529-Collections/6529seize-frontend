@@ -75,6 +75,13 @@ export const IN_BLOCK_PHASES: readonly InBlockPhase[] = [
 export const isSettledPhase = (phase: InBlockPhase): boolean =>
   phase === "final" || phase === "failed" || phase === "lapsed";
 
+/**
+ * Refused in a block the node says isn't final: followed on, its fee not
+ * yet certain, but nothing says it is done and nothing is held for it.
+ */
+export const isRefusedInBlock = (record: InBlockRecord): boolean =>
+  record.phase === "in_block" && record.resultName !== null;
+
 /** In a final block, by its status or the node's `final` beside it. */
 const isFinalStatus = (status: ChainTxStatus): boolean =>
   status.status === "final" ||

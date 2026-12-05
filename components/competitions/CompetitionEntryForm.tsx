@@ -182,6 +182,8 @@ export default function CompetitionEntryForm({
   }
   // Whether the form is still open when an entry's hold ends.
   const mounted = useRef(true);
+  // The entry the form's stage belongs to: a later one takes it over.
+  const chainSendSeq = useRef(0);
   useEffect(() => {
     mounted.current = true;
     return () => {
@@ -291,6 +293,10 @@ export default function CompetitionEntryForm({
       if (submitChainEntry) {
         // On the 6529 Network the consent and the entry carry the wallet's
         // own signatures; the entry shows once 6529.io's index lists it.
+        chainSendSeq.current += 1;
+        const seq = chainSendSeq.current;
+        // Open, and no later entry sent from this form since.
+        const current = () => mounted.current && chainSendSeq.current === seq;
         const receipt = await submitChainEntry({
           request: await buildDrop(),
           terms: null,
@@ -305,11 +311,14 @@ export default function CompetitionEntryForm({
           type: "success",
         });
         setChainStage("in_block");
-        void whenIndexHasRead(receipt?.txId, (phase) => {
-          if (
-            mounted.current &&
-            (phase === "in_block" || phase === "waiting")
-          ) {
+        void whenIndexHasRead(receipt?.txId, (phase, refused) => {
+          if (!current()) {
+            return;
+          }
+          if (refused) {
+            // A block not final refused it: not done, and not held.
+            setChainStage(null);
+          } else if (phase === "in_block" || phase === "waiting") {
             setChainStage(phase);
           }
         }).then(async (outcome) => {
@@ -318,7 +327,7 @@ export default function CompetitionEntryForm({
           await invalidateChainEntryQueries(client, wave.id).catch(
             () => undefined
           );
-          if (!mounted.current) return;
+          if (!current()) return;
           setChainStage(null);
           // Refused, or its time passed with its block not kept: the notice
           // says so, and the form stays.

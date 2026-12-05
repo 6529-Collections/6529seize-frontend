@@ -7,6 +7,7 @@ import {
 import {
   IN_BLOCK_PHASES,
   inBlockRecordOf,
+  isRefusedInBlock,
   isSettledPhase,
   nextInBlock,
   type InBlockAbout,
@@ -50,10 +51,10 @@ const REFRESH_WAIT_MS = 30 * 60 * 1000;
 const FINAL_AT_RETURN_KEPT = 50;
 
 /**
- * Told of each record whose phase moved, with the phase it left; `local`
- * when this tab saw the move, false when another tab of this browser did
- * (that tab tells the sender); `wasRefused` when it left a refusal in a
- * block not final, which then didn't stand (a later block took it OK).
+ * Told of each record that moved (its phase changed, or a block not final
+ * refused it), with the phase it left; `local` when this tab saw the move,
+ * false when another tab of this browser did (that tab tells the sender);
+ * `wasRefused` when it left a refusal in a block not final.
  */
 type InBlockListener = (
   record: InBlockRecord,
@@ -66,15 +67,12 @@ type InBlockListener = (
 type InBlockMove = readonly [InBlockRecord, InBlockRecord["phase"], boolean];
 
 /**
- * Whether a read moved a record on: its phase changed, or a refusal in a
- * block not final gave way to a block that took it OK.
+ * Whether a read moved a record on: its phase changed, a block not final
+ * refused it, or a block took it OK after such a refusal.
  */
 const hasMoved = (before: InBlockRecord, after: InBlockRecord): boolean =>
   after.phase !== before.phase ||
-  (before.resultName !== null && after.resultName === null);
-
-const wasRefusedNotFinal = (record: InBlockRecord): boolean =>
-  record.phase === "in_block" && record.resultName !== null;
+  isRefusedInBlock(before) !== isRefusedInBlock(after);
 
 const TAB_ID = `${Date.now().toString(36)}-${Math.random()
   .toString(36)
@@ -310,7 +308,7 @@ async function poll(): Promise<void> {
         lastRead.set(keyOf(record.txId), Date.now());
       }
       if (hasMoved(record, after)) {
-        moved.push([after, record.phase, wasRefusedNotFinal(record)]);
+        moved.push([after, record.phase, isRefusedInBlock(record)]);
       }
       if (!isSettledPhase(after.phase)) {
         next.push(after);

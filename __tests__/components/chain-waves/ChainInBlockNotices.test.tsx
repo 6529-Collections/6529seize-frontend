@@ -127,6 +127,23 @@ describe("what the sender is told as a write a block took moves on", () => {
     ).toEqual({ type: "success", title: "Your vote: Done" });
   });
 
+  it("says nothing when a block not final refuses it, from waiting or from done", async () => {
+    const refused = record("in_block", {
+      primaryType: "VoteSet",
+      resultName: "STALE_VERSION",
+    });
+    // Back from a block not kept, into a block that refused it: not done.
+    expect(await inBlockNotice("en-US", refused, "waiting", BEFORE)).toBeNull();
+    // Done, then a block not final refused it: not done, nor yet failed.
+    expect(
+      await inBlockNotice("en-US", refused, "in_block", BEFORE)
+    ).toBeNull();
+    // Refused again after a refusal: still nothing.
+    expect(
+      await inBlockNotice("en-US", refused, "in_block", BEFORE, true)
+    ).toBeNull();
+  });
+
   it("says a refusal with the fee charged, in the write's own words", async () => {
     const notice = await inBlockNotice(
       "en-US",

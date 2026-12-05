@@ -159,14 +159,17 @@ function failureToast(
 interface SendContext {
   readonly locale: SupportedLocale;
   readonly terms: string | null;
-  readonly setStage: (stage: ChainEntryStage) => void;
+  readonly setStage: (stage: ChainEntryStage | null) => void;
   readonly setToast: (toast: AppToastInput) => void;
   readonly onAllDropsAdded: (() => void) | undefined;
   readonly processDropRemoved: ProcessDropRemoved;
   readonly queryClient: QueryClient;
   /** Marks the entry as in a block, held until 6529.io lists it. */
   readonly setHeld: (held: boolean) => void;
-  /** Lets the next entry go and clears the stage. */
+  /**
+   * Lets the next entry go and clears the stage. Once a later entry is on
+   * its way, this one's stage and release no longer touch the composer.
+   */
   readonly release: () => void;
 }
 
@@ -249,8 +252,12 @@ function sendEntry(
         if (txId !== null) {
           context.setStage("in_block");
           context.setHeld(true);
-          await whenIndexHasRead(txId, (phase) => {
-            if (phase === "in_block" || phase === "waiting") {
+          await whenIndexHasRead(txId, (phase, refused) => {
+            if (refused) {
+              // A block not final refused it: not done, and not held. If
+              // the refusal doesn't stand, the wave holds it again.
+              context.release();
+            } else if (phase === "in_block" || phase === "waiting") {
               context.setStage(phase);
             }
           }).catch(() => null);
@@ -308,6 +315,8 @@ export function useChainEntrySender({
   const queryClient = useQueryClient();
   const { processDropRemoved } = useMyStreamActions();
   const inFlightRef = useRef(false);
+  // The entry the composer's stage and hold belong to now.
+  const sendSeqRef = useRef(0);
   // In a block and held until 6529.io lists it.
   const heldRef = useRef(false);
   const [stage, setStage] = useState<ChainEntryStage | null>(null);
@@ -331,22 +340,33 @@ export function useChainEntrySender({
         return false;
       }
       inFlightRef.current = true;
+      sendSeqRef.current += 1;
+      const seq = sendSeqRef.current;
+      const current = () => sendSeqRef.current === seq;
       setStage("preparing");
       return sendEntry(submit, body, {
         locale,
         terms,
-        setStage,
+        setStage: (next) => {
+          if (current()) {
+            setStage(next);
+          }
+        },
         setToast,
         onAllDropsAdded,
         processDropRemoved,
         queryClient,
         setHeld: (held) => {
-          heldRef.current = held;
+          if (current()) {
+            heldRef.current = held;
+          }
         },
         release: () => {
-          inFlightRef.current = false;
-          heldRef.current = false;
-          setStage(null);
+          if (current()) {
+            inFlightRef.current = false;
+            heldRef.current = false;
+            setStage(null);
+          }
         },
       });
     },

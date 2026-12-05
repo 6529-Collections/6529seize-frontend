@@ -1,7 +1,7 @@
 import type { ApiCompetitionCreditBudget } from "@/generated/models/ApiCompetitionCreditBudget";
 import type { Hex } from "viem";
 import type { ApiDrop } from "@/generated/models/ApiDrop";
-import type { InBlockPhase } from "./inBlock";
+import { isRefusedInBlock, type InBlockPhase } from "./inBlock";
 import {
   afterInBlockSettled,
   inBlockOutcome,
@@ -77,11 +77,12 @@ export function scheduleIndexRefresh(
  * otherwise (refused, its time passed with its block not kept), at once;
  * null when it isn't followed or `txId` names no transaction.
  * `onPhase` hears each move of the write meanwhile (back to waiting for a
- * block, in one again), so a page holding it can say where it is.
+ * block, in one again), so a page holding it can say where it is;
+ * `refused` when a block not final refused it: nothing says it is done.
  */
 export async function whenIndexHasRead(
   txId: Hex | null | undefined,
-  onPhase?: (phase: InBlockPhase) => void
+  onPhase?: (phase: InBlockPhase, refused: boolean) => void
 ): Promise<InBlockPhase | null> {
   if (typeof txId !== "string" || !txId.startsWith("0x")) {
     return null;
@@ -91,7 +92,7 @@ export async function whenIndexHasRead(
       ? undefined
       : subscribeInBlock((record) => {
           if (record.txId.toLowerCase() === txId.toLowerCase()) {
-            onPhase(record.phase);
+            onPhase(record.phase, isRefusedInBlock(record));
           }
         });
   try {
