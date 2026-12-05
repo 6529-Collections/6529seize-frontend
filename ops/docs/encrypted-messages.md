@@ -437,8 +437,10 @@ appear.
   are switched off. Images show inline and other files are downloads.
   Tap or click an image to open the regular image popup, with zoom and download
   controls. Desktop hover also reveals the regular full-screen, open-in-new-tab
-  and download actions. In the app, use the popup's download action to save or
-  share the decrypted image; local image links cannot open in an external browser.
+  and download actions. In the app, the popup's download action is labelled
+  **Save or share media** and opens the system share panel for the decrypted image.
+  A file's **Save or share** action does the same. Local image links cannot
+  open in an external browser.
   Decrypted previews stay on your device and do not go through a public image proxy.
   Expandable images use the same magnifying cursor and focus outline as ordinary
   chats and Waves. The popup can move between previewable images in the same message
@@ -887,8 +889,15 @@ The conversation becomes read-only once an encrypted chat with the same
 people exists on your device; new messages go to the encrypted chat. From
 1 December 2026 every unencrypted conversation is closed and its history is
 deleted from 6529's servers, except anything 6529 is legally required to
-keep. Copies 6529 cannot recall stay where they are: your
-own exports, push notification previews already delivered to phones, and
+keep. Closed conversations then disappear from the app: the messages list
+shows only encrypted chats, with no **Direct messages** heading or rows for
+the old ones, no unread count is kept for them, and Quick Chat (which only
+listed unencrypted DMs) is no longer offered. An old link to one opens only
+the closed notice, with no messages; a link to one of its messages closes
+at once. Notifications that someone started a DM with you, or about
+messages in an old DM, are no longer shown, and message search no longer
+offers old DMs. Copies 6529 cannot recall stay where they are: your own
+exports, push notification previews already delivered to phones, and
 attachments that were published to public IPFS.
 
 Encrypted uploads are limited per day, so moving a long history with many

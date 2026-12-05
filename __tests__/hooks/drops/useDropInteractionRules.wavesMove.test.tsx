@@ -211,7 +211,7 @@ describe("useDropInteractionRules during the move to the 6529 Network", () => {
       ).toBe(false);
     });
 
-    it.each(["WITHDRAWN", "DISQUALIFIED"])(
+    it.each(["WITHDRAWN", "DISQUALIFIED", "WINNER"])(
       "offers no withdrawal of an entry the loaded decision says is %s",
       (status) => {
         const { result } = renderHook(
@@ -233,6 +233,26 @@ describe("useDropInteractionRules during the move to the 6529 Network", () => {
         expect(result.current.canDelete).toBe(false);
       }
     );
+
+    it("keeps the withdrawal when the loaded decision says the entry is active", () => {
+      const { result } = renderHook(
+        () =>
+          useDropInteractionRules({
+            ...chatTypedEntry,
+            competition_context: {
+              viewer: "me",
+              waveId: "w",
+              dropId: chatTypedEntry.id,
+              data: {
+                competition: null,
+                entry: { drop_id: chatTypedEntry.id, status: "ACTIVE" },
+              },
+            },
+          }),
+        { wrapper: me }
+      );
+      expect(result.current.canDelete).toBe(true);
+    });
 
     it("keeps the withdrawal when the loaded entry is another drop's", () => {
       const { result } = renderHook(
