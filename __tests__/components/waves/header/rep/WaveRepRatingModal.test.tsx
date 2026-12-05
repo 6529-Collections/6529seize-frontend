@@ -311,12 +311,18 @@ describe("WaveRepRatingModal", () => {
     writers.useChainWavesWriters.mockReturnValue({ waveRating });
     try {
       const requestAuth = jest.fn().mockResolvedValue({ success: true });
-      const { onClose } = renderModal({ requestAuth });
+      const { onClose, setToast } = renderModal({ requestAuth });
       await changeAmount("15");
 
       fireEvent.click(screen.getByRole("button", { name: "Save Wave REP" }));
 
       await waitFor(() => expect(onClose).toHaveBeenCalled());
+      // Done once a block holds it, with the note until its block is final.
+      expect(setToast).toHaveBeenCalledWith({
+        title: "Wave REP updated.",
+        description: "Final in a few minutes",
+        type: "success",
+      });
       expect(waveRating).toHaveBeenCalledWith({
         waveId: "wave-1",
         category: "quality",
