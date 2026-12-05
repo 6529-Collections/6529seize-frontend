@@ -892,8 +892,9 @@ shows only encrypted chats, with no **Direct messages** heading or rows for
 the old ones, no unread count is kept for them, and Quick Chat (which only
 listed unencrypted DMs) is no longer offered. An old link to one opens only
 the closed notice, with no messages; a link to one of its messages closes
-again. Notifications that someone started a DM with you are no longer
-shown, and message search no longer offers old DMs. Copies 6529 cannot
+at once. Notifications that someone started a DM with you, or about
+messages in an old DM, are no longer shown, and message search no longer
+offers old DMs. Copies 6529 cannot
 recall stay where they are: your own exports, push notification previews
 already delivered to phones, and attachments that were published to public
 IPFS.
