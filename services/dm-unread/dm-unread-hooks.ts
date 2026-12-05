@@ -1,3 +1,4 @@
+import { useLegacyDmClosed } from "@/components/e2ee/legacy/useLegacyDmClosed";
 import type { ApiDmUnreadConversationState } from "@/generated/models/ApiDmUnreadConversationState";
 import { useContext, useMemo, useSyncExternalStore } from "react";
 import {
@@ -40,7 +41,10 @@ export const useDmUnreadSummary = (): DmUnreadSummary => {
     store.getSnapshot,
     store.getSnapshot
   );
-  return getDmUnreadSummary(snapshot, activeProfileId);
+  // These counts are unencrypted DMs only; once those are closed and deleted
+  // nothing is unread there (encrypted chats keep their own count).
+  const legacyDmsClosed = useLegacyDmClosed();
+  return getDmUnreadSummary(snapshot, legacyDmsClosed ? null : activeProfileId);
 };
 
 export const useDmUnreadConversations = (): Readonly<

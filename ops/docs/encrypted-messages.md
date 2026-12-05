@@ -889,8 +889,15 @@ The conversation becomes read-only once an encrypted chat with the same
 people exists on your device; new messages go to the encrypted chat. From
 1 December 2026 every unencrypted conversation is closed and its history is
 deleted from 6529's servers, except anything 6529 is legally required to
-keep. Copies 6529 cannot recall stay where they are: your
-own exports, push notification previews already delivered to phones, and
+keep. Closed conversations then disappear from the app: the messages list
+shows only encrypted chats, with no **Direct messages** heading or rows for
+the old ones, no unread count is kept for them, and Quick Chat (which only
+listed unencrypted DMs) is no longer offered. An old link to one opens only
+the closed notice, with no messages; a link to one of its messages closes
+at once. Notifications that someone started a DM with you, or about
+messages in an old DM, are no longer shown, and message search no longer
+offers old DMs. Copies 6529 cannot recall stay where they are: your own
+exports, push notification previews already delivered to phones, and
 attachments that were published to public IPFS.
 
 Encrypted uploads are limited per day, so moving a long history with many
