@@ -96,7 +96,8 @@ function OneOfOneRow({ bid, now }: { readonly bid: MyOneOfOneBid; readonly now: 
         <WorkTitle token={bid.token} tokenId={bid.tokenId} />
       </Link>
       <span className="tw-tabular-nums tw-text-iron-300">
-        {t(locale, "streamSepolia.me.yourHighest", { amount: formatEth(bid.highest, locale) })}{" "}
+        {t(locale, "streamSepolia.me.yourHighest", { amount: formatEth(bid.highest, locale) })}
+        {" · "}
         <span className={`tw-font-semibold ${state.tone}`}>{state.text}</span>
       </span>
       {cameBack ? <span className={DETAIL}>{t(locale, "streamSepolia.me.bidCameBack")}</span> : null}

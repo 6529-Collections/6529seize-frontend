@@ -17,9 +17,8 @@ import { useEditionCloseOffset } from "./useStreamData";
 import { SaleTermsList } from "./WorkPreview";
 
 /**
- * "How it works": the facts come from the contracts session's FAQ draft
- * (written from the Stream docs, the glossary and the contracts). Promises,
- * the built-from diagram and the sale strips come first; the rest is short
+ * "How it works": the facts come from the Stream docs, the glossary and the
+ * contracts. Promises, the built-from diagram and the sale strips come first; the rest is short
  * expandable questions. Sale terms are read live from the auction contract.
  */
 

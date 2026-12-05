@@ -41,7 +41,8 @@ describe("clearingCandidates", () => {
   it("stops at the cap", () => {
     const units = [5, 0, 3, 0, 4];
     const result = clearingCandidates({ prices: PRICES, unitsByStep: units, cap: 6, marginShare: 10_000 });
-    // Step 4: 4 copies; step 2: min(7, 6) = 6; step 0 is not scanned (6 units above reach the cap).
+    // Step 4 gives 4 copies and step 2 gives min(7, 6) = 6. The scan stops before step 0,
+    // because the 7 units above it already reach the cap of 6.
     expect(result.candidates.map((c) => [c.step, c.count])).toEqual([
       [4, 4],
       [2, 6],
@@ -93,9 +94,10 @@ describe("parseTypedEth", () => {
 
 describe("raiseTargetStep", () => {
   it("moves the bid instead of counting it twice", () => {
-    // Bids: 1 at step 9 (others), 1 at step 0 (mine). Clearing picks step 0 with 2 units
-    // only if 2 x 100 >= 0.9 x best; best is 154 (1 at step 9) vs 200 (2 at step 0) -> 2 at step 0.
-    // Mine is already in; a raise target from step 0 for my 1 unit should be step 1 at most.
+    // Bids: others hold 1 unit at step 9, and mine is 1 unit at step 0. Clearing picks 2 units at
+    // step 0 only if 2 x 100 >= 0.9 x the best total. The totals are 154 for 1 unit at step 9 and 200
+    // for 2 units at step 0, so clearing picks 2 units at step 0. Mine is already in, so the raise
+    // target for my 1 unit at step 0 is step 1 at most.
     const target = raiseTargetStep({
       prices: PRICES,
       unitsByStep: [1, 0, 0, 0, 0, 0, 0, 0, 0, 1],
@@ -108,7 +110,8 @@ describe("raiseTargetStep", () => {
   });
 
   it("finds the step that gets an out bid in", () => {
-    // Others: 10 at step 9 (1540). Mine: 1 at step 0. Out today (11 x 100 = 1100 < 0.9 x 1540).
+    // Others hold 10 units at step 9 (1540). Mine is 1 unit at step 0, which is out today
+    // (11 x 100 = 1100 < 0.9 x 1540).
     const target = raiseTargetStep({
       prices: PRICES,
       unitsByStep: [1, 0, 0, 0, 0, 0, 0, 0, 0, 10],

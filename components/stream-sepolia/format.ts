@@ -22,7 +22,10 @@ export function formatShare(percent: number, locale: SupportedLocale): string {
   return formatPercent(locale, percent / 100, 3);
 }
 
-/** "2h 05m", "4m 09s", "12s". */
+/**
+ * A countdown in days and hours, hours and minutes, minutes and seconds, or seconds:
+ * "2h 05m", "4m 09s", "12s".
+ */
 export function formatDuration(seconds: number, locale: SupportedLocale): string {
   const total = Math.max(0, Math.ceil(seconds));
   const days = Math.floor(total / 86_400);

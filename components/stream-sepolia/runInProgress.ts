@@ -1,5 +1,5 @@
 /**
- * Whether a creation run on this page has started and not finished. Switching
+ * Whether a creation run in the current tab has started and not finished. Switching
  * the test instance reloads the page and would drop the run's progress and any
  * signatures it holds, so the switch asks first while one is active.
  */

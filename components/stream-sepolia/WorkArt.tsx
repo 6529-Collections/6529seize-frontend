@@ -9,7 +9,7 @@ import "@/i18n/namespaces/stream-sepolia";
 
 import { useWorkArt } from "./useStreamData";
 
-/** A work's picture, read from the chain. The art is the page, so it gets the space. */
+/** A work's picture, read from the chain. The art is the subject of the page, so it gets the most space. */
 export function WorkArt({
   token,
   tokenId,

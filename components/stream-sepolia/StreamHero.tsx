@@ -67,7 +67,7 @@ function FeaturedWork({ sale, now }: { readonly sale: SaleSummary; readonly now:
   );
 }
 
-/** The top of the works page: what is special, the two doors, and one work shown large. */
+/** The top of the works page: the title, the promises, the two doors, and one work shown large. */
 export function StreamHero({ featured, now }: { readonly featured: SaleSummary | null; readonly now: number }) {
   const locale = useBrowserLocale();
   const wallet = useStreamWallet();

@@ -186,7 +186,7 @@ export async function stagePayoutChange(args: {
     held.next.profileDocHash === next.profileDocHash &&
     held.deadline > block.timestamp + 300n;
   if (!held || !reusable) {
-    // The nonce is the account's counter: a wrong one makes the change fail, it cannot change what is signed for.
+    // The nonce is the account's counter. A wrong one makes the change fail; it cannot change what is signed for.
     const nonce = await client.readContract({ ...accounts(), functionName: "changeNonce", args: [artistId] });
     const deadline = await chainDeadline(3_600);
     const typedData = identityChangeTypedData({ artistId, next, nonce, deadline });

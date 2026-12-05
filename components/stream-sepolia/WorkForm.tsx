@@ -146,7 +146,7 @@ function EditionsField({
   );
 }
 
-/** CC0 (the default) or another licence by SPDX ID with its text, which is stored as a file. */
+/** CC0 (the default) or another license by SPDX ID with its text, which is stored as a file. */
 function LicenseField({ draft, onChange }: { readonly draft: Draft; readonly onChange: (patch: Partial<Draft>) => void }) {
   const locale = useBrowserLocale();
   const spdxValid = parseSpdxId(draft.spdxId) !== null;

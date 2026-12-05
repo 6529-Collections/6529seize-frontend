@@ -27,9 +27,10 @@ import { scanLogs } from "./reads";
  * this type. Any page can find it, check that the item is still approved and
  * unused, and offer "Start the sale" to everyone.
  *
- * TEST-PAGE CONVENTION, NOT PROTOCOL. In production the start request will
- * come from the site's backend / Main Stage; only findStartableItems below
- * should need to change. Every stored file is untrusted input: it is decoded
+ * The file is a convention of these test pages and is not part of the 6529
+ * Stream protocol. No production source of start requests is built;
+ * findStartableItems and findConsentRequests below read these files. Every
+ * stored file is untrusted input: it is decoded
  * defensively, its item hash is recomputed, the item must be approved and
  * unused for that token, and the start call must simulate cleanly. Anything
  * that fails is skipped silently.

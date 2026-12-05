@@ -30,12 +30,12 @@ import { isZeroAddress, sameAddress } from "./state";
 /**
  * The network view: how a Stream instance is governed right now, read from the
  * chain. Ported from the Stream SDK's `reads/network.ts` (`readNetwork` and its
- * types), keeping its names and shapes until the SDK is on npm. The governance
- * table it checks against (roles, genesis holders, governed functions,
- * settings, module slots) is the SDK's generated table for sepolia-r10, written
- * compactly here: selectors are derived from the signatures and each function's
- * wait is its role's execution delay (both checked against the SDK table when
- * this was ported). Nothing here sends a transaction.
+ * types) with the same names and shapes, because the SDK is not on npm. The
+ * governance table it checks against is the SDK's generated table for
+ * sepolia-r10: roles, genesis holders, governed functions, settings and module
+ * slots. Here selectors are derived from the signatures, and each function's
+ * wait is its role's execution delay. Both were checked against the SDK table
+ * when this was ported. Nothing here sends a transaction.
  */
 
 /** One module slot of one contract: what is installed, and what is waiting to replace it. */
@@ -646,7 +646,7 @@ export async function readNetwork(
     })
   ).then((calls) => calls.filter((call): call is ScheduledCall => call !== null).sort((x, y) => x.executableAt - y.executableAt));
 
-  // --- the rest
+  // --- network and pending network, auction pauses, minter permissions, the museum
   const restPromise = Promise.all([
     client.readContract({ ...manager, functionName: "network" }),
     client.readContract({ ...manager, functionName: "pendingNetwork" }),

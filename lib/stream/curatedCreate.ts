@@ -50,7 +50,8 @@ import { streamTx } from "./streamTx";
  * package, the artist accepts it and signs the move, and anyone starts the
  * sale. Every step first reads the chain and skips what is done already, so a
  * run resumes after a failure, a lost receipt or (for a new collection) a
- * reload. See 6529-works `script/sepolia/open-gate.md` for the call sequence.
+ * reload. The public 6529-stream contracts repository lists the call sequence
+ * in `script/sepolia/open-gate.md`.
  */
 export interface CuratedWorkContext {
   /** The wallet the run was started with. Every step refuses another account. */
@@ -142,7 +143,10 @@ async function findSharedCollection(): Promise<bigint | null> {
   return matches.at(-1) ?? null;
 }
 
-/** The token minted from an image, or 0n; and the item hash it was minted from (null if that read fails, e.g. burned). */
+/**
+ * The token minted from an image, or 0n, and the item hash it was minted from: null if that read
+ * fails, as it does for a burned token.
+ */
 async function mintedFromContent(contentHash: Hex): Promise<{ tokenId: bigint; itemHash: Hex | null }> {
   const client = getStreamClient();
   const stream = getStreamInstance().addresses.stream;
@@ -248,10 +252,10 @@ export async function curatedPreflight(args: CuratedPreflightArgs): Promise<{ sh
 }
 
 /**
- * For curatedPreflight: true when a burned work's image was released to this
- * run's artist and this run's item is not the burned one; throws otherwise.
- * Without the shared collection the item is not known yet, and it cannot be
- * the burned item then (its collection does not exist).
+ * For curatedPreflight: true when the network released a burned work's image
+ * to this run's artist and this run's item differs from the burned one; it
+ * throws otherwise. Before the shared collection exists the item is unknown,
+ * and it differs from the burned item, whose collection already exists.
  */
 async function releasedForRun(args: CuratedPreflightArgs, sharedCollectionId: bigint | null): Promise<true> {
   const artistId = await artistIdFor(args.account);

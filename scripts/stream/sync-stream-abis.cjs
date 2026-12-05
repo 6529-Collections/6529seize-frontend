@@ -13,10 +13,10 @@
  * --addresses-only writes addresses.ts alone: an older instance is read with the
  * current instance's ABIs (later instances only add functions).
  *
- * The ABIs are taken from the contracts repository's exported `abi/` folder
- * (the edition auctions from `abi/full/`, which merges their lens views), so
- * the contract calls stay type-checked against what is deployed. Re-run it
- * when a new instance changes an ABI.
+ * The ABIs come from the contracts repository's exported `abi/` folder. The
+ * edition auctions come from `abi/full/`, which merges their lens views.
+ * Copying them keeps the contract calls type-checked against what is deployed.
+ * Re-run the script when a new instance changes an ABI.
  *
  * Each ABI is cut down to the functions and events in ABI_ALLOW below, plus
  * every error (viem names a revert only from errors present in the ABI). Add a
@@ -331,7 +331,7 @@ function main() {
       .toString()
       .trim();
   } catch {
-    // The commit is informational only.
+    // The commit only labels the generated headers and the log line, so the run goes on with "unknown".
   }
   const args = process.argv.slice(3);
   const instance = args[0] && !args[0].startsWith("--") ? args[0] : "r10";

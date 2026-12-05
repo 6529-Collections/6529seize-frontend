@@ -112,7 +112,7 @@ function chain(files: Hex[], options: { payout?: Address; used?: bigint[]; relea
   });
 }
 
-/** The releases found, without the cut flag. */
+/** The releases the read finds, without the `cut` flag (whether older files were left unread). */
 const signedReleases = async (list: Parameters<typeof findSignedReleases>[0]) => (await findSignedReleases(list)).releases;
 const myReleases = async (viewer: Address) => (await findMyReleases(viewer)).releases;
 
@@ -169,7 +169,7 @@ describe("findSignedReleases", () => {
   it("drops a release whose vault does not follow from the payees it lists", async () => {
     const release = await signed();
     const otherPayees = [{ artistId: ARTIST_ID, account: zeroAddress, share: 100_000 }] as const;
-    // The signature is for this vault, but the file names other payees: their vault is another.
+    // The signature is for this vault, but the file names other payees, and those payees have a different vault.
     chain([encodeAbiParameters([PAYEES_PARAM, AUTHORIZATION_PARAM, { type: "bytes" }], [otherPayees, release.authorization as never, release.signature])]);
     await expect(signedReleases(otherPayees)).resolves.toEqual([]);
   });
@@ -267,7 +267,8 @@ describe("findSignedReleases: many files", () => {
   it("junk files stored after a genuine release do not hide it, and the list says when older files were left unread", async () => {
     const release = await signed();
     const junk = await signed({ wallet: getAddress("0x2222222222222222222222222222222222222222") });
-    // 1,100 junk files after the genuine one: the read budget runs out before it.
+    // 1,100 junk files are stored after the genuine one. The read goes newest first, so its
+    // budget runs out before it reaches the genuine file.
     chain([file(release), ...Array.from({ length: 1_100 }, () => file(junk))]);
     const result = await findSignedReleases(payees);
     expect(result.cut).toBe(true);

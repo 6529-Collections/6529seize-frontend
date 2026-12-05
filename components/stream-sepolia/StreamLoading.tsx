@@ -32,7 +32,7 @@ const SLOW_MS = 20_000;
 export function StreamLoading({ onRetry }: { readonly onRetry?: (() => void) | undefined }) {
   const locale = useBrowserLocale();
   const hydrated = useHydrated();
-  // Reloads this page; works without the page's JavaScript.
+  // A plain link to the current URL, so the reload works without JavaScript.
   const here = usePathname();
   const [slow, setSlow] = useState(false);
   useEffect(() => {

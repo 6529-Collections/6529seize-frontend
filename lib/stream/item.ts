@@ -263,8 +263,8 @@ export interface StartedWork {
 
 /**
  * Edition `open` data: the item alone for Independent Stream; for 6529 Stream
- * the item with the root and proof of the package it was minted from (a
- * package usually holds several items, so the proof is not empty).
+ * the item with the root and proof of the package it was minted from. In a
+ * one-item package the root is the item's leaf and the proof is empty.
  */
 export function encodeEditionOpenData(started: StartedWork, curated: boolean): Hex {
   if (!curated) {

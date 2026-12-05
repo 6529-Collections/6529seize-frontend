@@ -89,7 +89,8 @@ const GAS_PER_FILE = 600_000n;
  * Approximate Sepolia gas of the steps after the files, per run. Independent:
  * approval, start, record publish (measured on r8). Curated: package
  * registration 284k, first acceptance 842k, SaleStarter.start 2.76M (r9
- * receipts in 6529-works open-gate.md), a new collection 482k.
+ * receipts, in `script/sepolia/open-gate.md` of the public 6529-stream
+ * contracts repository), a new collection 482k.
  */
 const STEP_GAS = {
   independent: 4_500_000n,

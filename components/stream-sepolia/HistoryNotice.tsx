@@ -25,9 +25,10 @@ export function HistoryNotice() {
 }
 
 /**
- * In place of a list or a choice that could not be read: never an empty list,
- * and never a choice made as if nothing were there (such as offering to deploy
- * a contract the wallet already has).
+ * Shown where a list or a choice could not be read. It stands in for the
+ * list, so an unread list is not shown as empty, and for the choice, so the
+ * page offers nothing it could not check (such as deploying a contract the
+ * wallet already has).
  */
 export function LoadFailed({ error, onRetry }: { readonly error: unknown; readonly onRetry: () => void }) {
   const locale = useBrowserLocale();

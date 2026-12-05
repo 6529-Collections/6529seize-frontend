@@ -28,7 +28,7 @@ export interface RecordState {
   readonly parsed: {
     readonly name: string;
     readonly description: string;
-    /** The whole record as stored, so an edit keeps the fields this page does not show. */
+    /** The whole record as stored, so an edit keeps the fields the editor does not show. */
     readonly raw: Readonly<Record<string, unknown>>;
   } | null;
   /** WorkRules.workStateHash when this was read: an edit is sent against it, so a change made since makes it fail. */

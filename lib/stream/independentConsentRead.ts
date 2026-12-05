@@ -26,7 +26,8 @@ import { scanLogs } from "./reads";
  * (`independentConsent`, `signIndependentConsent`).
  *
  * A signature is not a transaction, so the pages pass it on as a small public
- * consent file (TEST-PAGE CONVENTION, NOT PROTOCOL). Every file is untrusted:
+ * consent file. The file is a convention of these test pages and is not part of
+ * the 6529 Stream protocol. Every file is untrusted:
  * a consent is used only if it recovers to the collaborator it names, for this
  * token, item and rate, in the signature form the contracts accept. The first
  * valid file per collaborator (in log order) wins, so a later rewritten copy

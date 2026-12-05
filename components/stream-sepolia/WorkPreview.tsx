@@ -98,7 +98,7 @@ export function WorkPreview({
     <aside className={`${CARD} tw-flex tw-flex-col tw-gap-4`} aria-label={t(locale, "streamSepolia.preview.label")}>
       <div className="tw-flex tw-aspect-square tw-w-full tw-items-center tw-justify-center tw-overflow-hidden tw-rounded-lg tw-bg-iron-950">
         {image ? (
-          // The picked file, before it is stored; next/image cannot optimise a data URL.
+          // The picked file, before it is stored; next/image cannot optimize a data URL.
           // eslint-disable-next-line @next/next/no-img-element
           <img src={image} alt={title} className="tw-h-full tw-w-full tw-object-contain" />
         ) : (

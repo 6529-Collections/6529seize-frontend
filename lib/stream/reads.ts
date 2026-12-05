@@ -315,10 +315,9 @@ export async function readWorkMeta(token: Address, tokenId: bigint): Promise<Wor
   };
 }
 
-/** The address an artist ID names (artist IDs are the root wallet as a number). */
 /**
  * The wallet to show for an artist ID: the root wallet of that account in
- * Accounts. An ID is a new account's address as a number, but an account keeps
+ * Accounts. A new account's ID is its address as a number, but an account keeps
  * its ID when its root wallet changes, so the root is read, not derived. Falls
  * back to the ID as an address only if the account cannot be read.
  */

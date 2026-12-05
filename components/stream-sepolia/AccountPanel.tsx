@@ -41,7 +41,10 @@ function Row({ term, children }: { readonly term: string; readonly children: Rea
   );
 }
 
-/** Which line explains a pending change: contested, a replacement, or an own change due or not. */
+/**
+ * Picks the line that explains a pending change: contested, a replacement, or the
+ * account's own change (due or not yet due).
+ */
 function pendingHint(pending: NonNullable<ArtistAccount["pending"]>, due: boolean): MessageKey {
   if (pending.kind === "replacement") {
     return pending.contestedAt === 0 ? "streamSepolia.account.replacementHint" : "streamSepolia.account.contestedHint";
@@ -67,7 +70,7 @@ function PendingActions({
   const now = useNow();
   const replacement = pending.kind === "replacement";
   const contested = replacement && pending.contestedAt !== 0;
-  // cancelChange refuses while the account is frozen, and a contest after the notice has ended.
+  // cancelChange refuses while the account is frozen, and refuses a contest after the notice has ended.
   const frozen = account.frozenUntil > now;
   const canCancel = account.viewerCanCancel && !contested && !frozen && !(replacement && due);
   const applyLabel = due

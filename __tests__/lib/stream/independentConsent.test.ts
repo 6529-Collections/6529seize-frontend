@@ -100,7 +100,7 @@ describe("isContractSignature", () => {
     const good = await signConsent(first);
     expect(contractSignatureForm(compact(good))).toBe(good);
     expect(isContractSignature(compact(good))).toBe(true);
-    // vs with s just above half the order (top bit clear, so v 27): the contracts refuse it.
+    // vs with s just above half the order. The top bit is clear, so v is 27. The contracts refuse it.
     const highS: bigint = SECP256K1_ORDER / 2n + 1n;
     expect(isContractSignature(`${good.slice(0, 66)}${highS.toString(16).padStart(64, "0")}` as Hex)).toBe(false);
   });

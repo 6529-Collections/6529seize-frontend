@@ -13,7 +13,7 @@ import { getStreamInstance } from "@/lib/stream/instances";
 import type { OneOfOneDetail } from "@/lib/stream/reads";
 import { isZeroAddress, oneOfOneView, sameAddress, type OneOfOneView } from "@/lib/stream/state";
 
-import { formatClock, formatDuration, formatEth, sepoliaTxUrl } from "./format";
+import { formatClock, formatDuration, formatEth, formatSpan, sepoliaTxUrl } from "./format";
 import { StreamIdentity } from "./StreamIdentity";
 import { streamTx } from "@/lib/stream/streamTx";
 
@@ -82,7 +82,7 @@ function headline(view: OneOfOneView, detail: OneOfOneDetail, locale: SupportedL
 function noBuyerText(view: OneOfOneView, detail: OneOfOneDetail, locale: SupportedLocale): string | null {
   const unsold = view.screen.startsWith("unsold_");
   if (view.halted && unsold) return t(locale, "streamSepolia.one.status.halted");
-  // From r9 on, a rescued sale ends cancelled.
+  // From the r9 instance on, a rescued sale ends on the `cancelled` screen.
   if ((unsold || view.screen === "cancelled") && detail.closedHow) {
     return t(locale, detail.closedHow === "rescued" ? "streamSepolia.one.status.rescued" : "streamSepolia.one.status.refused");
   }
@@ -98,19 +98,19 @@ function StatusLine({
 }: {
   readonly view: OneOfOneView;
   readonly detail: OneOfOneDetail;
-  /** No big figure above: the state itself leads, a little larger. */
+  /** When there is no big figure above, the state leads, in slightly larger type. */
   readonly lead?: boolean;
 }) {
   const locale = useBrowserLocale();
   const end = formatClock(detail.auction.endTime, locale);
-  const window = Math.round(detail.extensionWindow / 60);
+  const extension = formatSpan(detail.extensionWindow, locale);
   let text: string | null;
   switch (view.screen) {
     case "live":
-      text = t(locale, "streamSepolia.one.status.live", { end, minutes: window });
+      text = t(locale, "streamSepolia.one.status.live", { end, window: extension });
       break;
     case "closing":
-      text = t(locale, "streamSepolia.one.status.closing", { minutes: window });
+      text = t(locale, "streamSepolia.one.status.closing", { end, window: extension });
       break;
     case "ending":
       text = t(locale, "streamSepolia.one.status.ending");

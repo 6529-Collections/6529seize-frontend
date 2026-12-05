@@ -10,8 +10,9 @@ import { readStartItem } from "./reads";
 
 /**
  * A work's permanent facts for its page, in the shape of the 6529 Stream SDK's
- * `readWorkPage` (6529-stream-sdk `src/reads/workPage.ts`). It is a thin
- * adapter: when the site switches to the SDK, this file is the one replaced.
+ * `readWorkPage` (6529-stream-sdk `src/reads/workPage.ts`). The site does not
+ * use the SDK, so this file copies that read, and a switch to the SDK replaces
+ * this file.
  * Every part carries the contract and function it was read from.
  */
 

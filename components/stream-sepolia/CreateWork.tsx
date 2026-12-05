@@ -47,7 +47,7 @@ function reviewLine(draft: Draft, locale: SupportedLocale): string {
   return `${kind} ${t(locale, "streamSepolia.create.reviewPackage", { count: formatCount(draft.moreWorks.length + 1, locale), others })}`;
 }
 
-/** The two things this page does, 6529 Stream first. */
+/** The two ways to create a work, 6529 Stream first. */
 function Doors({
   value,
   onChange,

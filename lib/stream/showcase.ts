@@ -2,9 +2,8 @@ import type { SaleSummary } from "./reads";
 import { AUCTION_STATE, isZeroAddress } from "./state";
 
 /**
- * How the works page arranges sales: by what a visitor cares about, not by the
- * auction's state machine. Live sales first, then sold works, then works that
- * ended without a buyer, then ended sales anyone can finish.
+ * How the works page orders sales: live sales first, then sold works, then
+ * works that ended without a buyer, then ended sales anyone can finish.
  */
 
 /** Names operators gave flow and probe runs ("r1 flows #3", "Copy Test"). */

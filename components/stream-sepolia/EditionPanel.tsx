@@ -95,7 +95,7 @@ function Result({
           </p>
         </>
       ) : (
-        // Nothing to show large: the state in plain words at normal size.
+        // When there is no figure to show in large type, the state shows in plain words at normal size.
         <p className="tw-m-0 tw-mt-2 tw-text-base tw-font-semibold tw-text-iron-100">
           {live ? t(locale, "streamSepolia.ed.noBidsYet") : t(locale, "streamSepolia.ed.noneMade")}
         </p>

@@ -10,8 +10,9 @@ import { listSales, readStartItem, scanLogs } from "./reads";
 /**
  * Money reads for a work and a wallet, in the shape and with the names of the
  * 6529 Stream SDK (`readRoyalty`, `readSplit`, `readRoyaltyVault`, `readEscrow`
- * in 6529-stream-sdk `src/reads/`). A thin adapter: when the site installs the
- * SDK, these become re-exports with the site's client and instance passed in.
+ * in 6529-stream-sdk `src/reads/`). The site does not install the SDK, so this
+ * file copies those reads; with the SDK installed, each becomes a re-export
+ * with the site's client and instance passed in.
  */
 
 /** Shares are out of 100,000. */
@@ -41,7 +42,7 @@ export interface SplitPayee {
    * Why an "artist" payee is paid to nobody right now, or null: "changing" while the
    * account has a change waiting that moves its payout address (Accounts.payoutAddress
    * answers zero until it is applied or cancelled), "frozen" while the account is frozen.
-   * Its share waits in the vault; nothing is lost.
+   * Its share stays in the vault while the payee is paused.
    */
   readonly paused: "changing" | "frozen" | null;
   /** For a paused payee, the payout address on record (paid again once the pause ends). */
@@ -141,8 +142,8 @@ function isRevertError(error: unknown): boolean {
 async function payoutPause(artistId: bigint): Promise<{ paused: SplitPayee["paused"]; heldFor: Address | null }> {
   const client = getStreamClient();
   const accounts = { address: getStreamInstance().addresses.accounts, abi: accountsAbi } as const;
-  // artist() reverts (UnknownArtist) for an ID with no account yet: that payee is simply not paid
-  // yet. A read that fails for another reason throws, so the page retries instead of guessing.
+  // artist() reverts (UnknownArtist) for an ID with no account yet: that payee is not paid yet.
+  // A read that fails for another reason throws, so the page retries instead of guessing.
   const artist = await client
     .readContract({ ...accounts, functionName: "artist", args: [artistId] })
     .catch((error: unknown) => (isRevertError(error) ? null : Promise.reject(error)));

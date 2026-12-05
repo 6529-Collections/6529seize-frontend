@@ -97,7 +97,7 @@ export interface MyEditionBid {
   readonly saleId: bigint;
   readonly bidId: bigint;
   readonly quantity: number;
-  /** The price each the bid stands at now (after any raise). */
+  /** The bid's price for each unit now, after any raise. */
   readonly priceEach: bigint;
   /** What the bid gets: from the claim when claimed, else the contract's live or final answer. */
   readonly unitsWon: bigint | null;

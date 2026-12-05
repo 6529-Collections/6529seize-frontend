@@ -54,14 +54,14 @@ export function unlessHistory<T>(fallback: T): (error: unknown) => T {
 const listeners = new Set<() => void>();
 let seen = false;
 
-/** Records that a read on this page failed for lack of history, for the page's notice. */
+/** Records that a read failed for lack of history, for the notice the layout shows. */
 export function noteHistoryUnavailable(): void {
   if (seen) return;
   seen = true;
   for (const listener of listeners) listener();
 }
 
-/** Whether a read on this page has failed for lack of history (since the page loaded). */
+/** Whether a read has failed for lack of history since the page loaded. */
 export function historyUnavailableSeen(): boolean {
   return seen;
 }

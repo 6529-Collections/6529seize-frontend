@@ -297,7 +297,7 @@ async function readReleaseFiles(match: (entry: SignedRelease) => boolean): Promi
     );
     for (const entry of decoded) if (entry && match(entry) && entries.length < MAX_MATCHING_RELEASES) entries.push(entry);
   }
-  // Oldest first again, so the first valid file per signer and nonce wins as before.
+  // Oldest first again, so the first valid file per signer and nonce wins.
   return { entries: entries.reverse(), cut: read < files.length };
 }
 

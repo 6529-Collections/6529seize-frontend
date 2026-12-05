@@ -27,7 +27,7 @@ const TH = "tw-border-0 tw-border-b tw-border-solid tw-border-white/[0.07] tw-px
 const TD = "tw-border-0 tw-border-b tw-border-solid tw-border-white/[0.05] tw-px-2 tw-py-2 tw-align-top tw-text-iron-100";
 const MONO = "tw-break-all tw-font-mono tw-text-xs tw-text-iron-200";
 
-/** Status colours; the status is always spelled out in words too. */
+/** Status colors; the status is always spelled out in words too. */
 const GOOD = "tw-text-emerald-400";
 const WARN = "tw-text-amber-400";
 

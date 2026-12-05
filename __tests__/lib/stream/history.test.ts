@@ -31,7 +31,7 @@ beforeEach(() => {
   mockClient.getBlockNumber.mockReset();
   mockClient.getLogs.mockReset();
   mockClient.getTransaction.mockReset();
-  // A head a little past the instance's start block: one scan window.
+  // A head 127 blocks past the r10 start block, so one 45,000-block scan window covers the range.
   mockClient.getBlockNumber.mockResolvedValue(12_230_400n);
 });
 

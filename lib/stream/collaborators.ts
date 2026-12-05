@@ -39,9 +39,9 @@ export function parseShare(value: string): number | null {
 /**
  * The collaborators and payees of an item: the lead is paid through its
  * account (by artist ID) and keeps what the collaborators do not take; each
- * collaborator is a party and is paid at its own address. Null when an address
- * or a share is not valid, an address repeats or is the lead, or the shares
- * leave the lead nothing.
+ * collaborator is a party and is paid at its own address. Null for an invalid
+ * address or share, a repeated address, the lead's own address, or shares that
+ * take everything from the lead.
  */
 export function splitOf(args: {
   readonly lead: Address;

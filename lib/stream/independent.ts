@@ -15,10 +15,13 @@ import { getStreamInstance } from "./instances";
 const PRODUCT_INDEPENDENT = keccak256(toBytes("PRODUCT_INDEPENDENT"));
 /** IIndependentStreamRegistry.Form */
 export const FORM = { ERC721: 0, ERC1155: 1 } as const;
-/** IIndependentStreamRegistry.Status: NONE, ACTIVE, ... */
+/** IIndependentStreamRegistry.Status: NONE, ACTIVE, DELISTED. */
 export const LISTING_ACTIVE = 1;
 
-/** The profile identifiers an account is registered with (as the rehearsal flows derive them). */
+/**
+ * The profile identifiers an account is registered with, derived as the contracts repository's
+ * `script/sepolia/Flows.s.sol` derives them.
+ */
 export function profileIdOf(account: Address): Hex {
   return keccak256(encodeAbiParameters([{ type: "string" }, { type: "address" }], ["6529 profile", account]));
 }
