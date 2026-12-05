@@ -397,6 +397,7 @@ async function poll(): Promise<void> {
       writeJson(MOVES_KEY, {
         tab: TAB_ID,
         seq: movesSeq,
+        at: Date.now(),
         moves: moved.map(([record, previous, wasRefused]) => ({
           record,
           previous,
@@ -507,7 +508,16 @@ function hearMoves(parsed: unknown, nowMs: number): void {
  * tab's can drop one, and only a move settles it.
  */
 function takeStored(nowMs: number): InBlockRecord[] {
-  hearMoves(readJson(MOVES_KEY), nowMs);
+  // Only a message from the last lease: an older one (another page's,
+  // another day's) says nothing about what storage lacks now.
+  const stored = readJson(MOVES_KEY) as { readonly at?: unknown } | null;
+  if (
+    typeof stored?.at === "number" &&
+    nowMs - stored.at <= LEASE_MS &&
+    stored.at <= nowMs
+  ) {
+    hearMoves(stored, nowMs);
+  }
   const fromStorage = load(nowMs).filter((record) => isFollowed(record, nowMs));
   const keys = new Set(fromStorage.map((record) => keyOf(record.txId)));
   const lost = held.filter(

@@ -659,6 +659,7 @@ describe("following writes a block took", () => {
       JSON.stringify({
         tab: "other",
         seq: 1,
+        at: Date.now(),
         moves: [
           {
             record: { ...watch.followedInBlock()[0], phase: "final" },
@@ -674,6 +675,43 @@ describe("following writes a block took", () => {
     expect(localStorage.getItem(KEY)).toBeNull();
     // Its waiter hears how it ended, not that it is no longer followed.
     await expect(outcome).resolves.toBe("final");
+  });
+
+  it("doesn't replay an old moves message left in storage", async () => {
+    const watch = loadWatch();
+    watch.followInBlock(TX, "VoteSet", 2_000, {
+      status: "in_block",
+      height: 100,
+    });
+    localStorage.setItem(
+      LEASE_KEY,
+      JSON.stringify({
+        tab: "other",
+        until: Date.now() + 60_000,
+        visible: true,
+      })
+    );
+    // A message from long ago says this write went final; storage lost it.
+    localStorage.setItem(
+      MOVES_KEY,
+      JSON.stringify({
+        tab: "other",
+        seq: 1,
+        at: Date.now() - 10 * 60 * 1000,
+        moves: [
+          {
+            record: { ...watch.followedInBlock()[0], phase: "final" },
+            previous: "in_block",
+          },
+        ],
+      })
+    );
+    localStorage.removeItem(KEY);
+    await tick();
+    // Still followed, and put back: nothing current settled it.
+    expect(watch.followedInBlock()).toEqual([
+      expect.objectContaining({ txId: TX, phase: "in_block" }),
+    ]);
   });
 
   it("puts back its own write that a crossing save from another tab dropped", () => {
