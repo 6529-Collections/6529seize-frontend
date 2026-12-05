@@ -1350,18 +1350,22 @@ describe("MobileWrapperDialog", () => {
     });
 
     it.each([
-      { finishedFirst: "panel", floatingClose: false },
-      { finishedFirst: "overlay", floatingClose: false },
-      { finishedFirst: "panel", floatingClose: true },
+      { finishedFirst: "panel", floatingClose: false, centered: false },
+      { finishedFirst: "overlay", floatingClose: false, centered: false },
+      { finishedFirst: "panel", floatingClose: true, centered: false },
+      { finishedFirst: "overlay", floatingClose: true, centered: false },
+      // Centered dialogs run their leave cleanup from the panel, not the overlay.
+      { finishedFirst: "panel", floatingClose: false, centered: true },
     ] as const)(
-      "brings the $finishedFirst back when reopened after it finished leaving but the dialog has not (floating close: $floatingClose)",
-      async ({ finishedFirst, floatingClose }) => {
+      "brings the $finishedFirst back when reopened after it finished leaving but the dialog has not (floating close: $floatingClose, centered: $centered)",
+      async ({ finishedFirst, floatingClose, centered }) => {
         const onAfterLeave = jest.fn();
         const props = {
           ...defaultProps,
           title: "Wave options",
           onAfterLeave,
           showHeaderCloseButton: !floatingClose,
+          centered,
         };
         const animations = controlLeaveAnimations();
 
@@ -1382,7 +1386,8 @@ describe("MobileWrapperDialog", () => {
           // The floating close button sits inside the panel.
           const floatingIndex = elements.findIndex(
             (element, index) =>
-              index !== panelIndex && element.querySelector("button") !== null
+              index !== panelIndex &&
+              element.querySelector('button[aria-label="Close"]') !== null
           );
           const overlayIndex = elements.findIndex(
             (_, index) => index !== panelIndex && index !== floatingIndex
