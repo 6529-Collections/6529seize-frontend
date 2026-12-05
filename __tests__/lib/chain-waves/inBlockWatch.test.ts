@@ -643,7 +643,9 @@ describe("following writes a block took", () => {
       status: "in_block",
       height: 100,
     });
-    // Another tab reads; it settled the write and removed it from storage.
+    const outcome = watch.inBlockOutcome(TX);
+    // Another tab reads: it settled the write, told the move, then removed
+    // the write from storage, and this tab polls before it hears either.
     localStorage.setItem(
       LEASE_KEY,
       JSON.stringify({
@@ -652,10 +654,62 @@ describe("following writes a block took", () => {
         visible: true,
       })
     );
+    localStorage.setItem(
+      MOVES_KEY,
+      JSON.stringify({
+        tab: "other",
+        seq: 1,
+        moves: [
+          {
+            record: { ...watch.followedInBlock()[0], phase: "final" },
+            previous: "in_block",
+          },
+        ],
+      })
+    );
     localStorage.removeItem(KEY);
     await tick();
     expect(mockReadTx).not.toHaveBeenCalled();
     expect(watch.followedInBlock()).toEqual([]);
+    expect(localStorage.getItem(KEY)).toBeNull();
+    // Its waiter hears how it ended, not that it is no longer followed.
+    await expect(outcome).resolves.toBe("final");
+  });
+
+  it("puts back its own write that a crossing save from another tab dropped", () => {
+    const watch = loadWatch();
+    watch.followInBlock(TX, "VoteSet", 2_000, {
+      status: "in_block",
+      height: 100,
+    });
+    // Another tab saved a list it read before this tab's write was there.
+    localStorage.setItem(KEY, "[]");
+    // (Earlier tests' followers hear the event too, so other writes may
+    // come back beside it.)
+    window.dispatchEvent(new StorageEvent("storage", { key: KEY }));
+    expect(watch.followedInBlock()).toEqual(
+      expect.arrayContaining([expect.objectContaining({ txId: TX })])
+    );
+    expect(JSON.parse(localStorage.getItem(KEY) ?? "[]")).toEqual(
+      expect.arrayContaining([expect.objectContaining({ txId: TX })])
+    );
+  });
+
+  it("takes up storage's copy of a write on resuming, which another tab moved on", () => {
+    const watch = loadWatch();
+    watch.followInBlock(TX, "VoteSet", 2_000, {
+      status: "in_block",
+      height: 100,
+    });
+    // Another tab found its block not kept; this tab hasn't heard yet.
+    localStorage.setItem(
+      KEY,
+      JSON.stringify([{ ...watch.followedInBlock()[0], phase: "waiting" }])
+    );
+    watch.resumeInBlock();
+    expect(watch.followedInBlock()).toEqual([
+      expect.objectContaining({ txId: TX, phase: "waiting" }),
+    ]);
   });
 
   it("hears a move another tab saw, without telling the sender again", async () => {

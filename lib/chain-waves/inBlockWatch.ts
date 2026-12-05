@@ -151,12 +151,19 @@ function load(nowMs: number): InBlockRecord[] {
     : [];
 }
 
+/** Whether the last save reached storage: then storage holds every record. */
+let stored = false;
+
 function save(records: readonly InBlockRecord[]): void {
-  writeJson(STORAGE_KEY, records.length === 0 ? null : records);
+  stored = writeJson(STORAGE_KEY, records.length === 0 ? null : records);
 }
 
 /** The records still followed, those of other tabs of this browser too. */
 let held: InBlockRecord[] = [];
+/** The writes this tab followed itself, until they settle. */
+const mine = new Set<string>();
+/** The moves messages already heard, by tab and number. */
+const heardMoves = new Set<string>();
 
 const keyOf = (txId: string): string => txId.toLowerCase();
 
@@ -271,6 +278,7 @@ function wakeWaiters(): void {
 }
 
 function settle(record: InBlockRecord): void {
+  mine.delete(keyOf(record.txId));
   const waiters = outcomeWaiters.get(keyOf(record.txId)) ?? [];
   outcomeWaiters.delete(keyOf(record.txId));
   for (const resolve of waiters) {
@@ -338,7 +346,7 @@ async function poll(): Promise<void> {
     if (!holdLease(nowMs)) {
       // Another tab reads and keeps the storage; it tells this one each
       // move, so what it settled isn't taken up again here.
-      held = load(nowMs).filter((record) => isFollowed(record, nowMs));
+      held = takeStored(nowMs);
       return;
     }
     // Another tab may have moved a record on: its copy is the newer one.
@@ -358,7 +366,7 @@ async function poll(): Promise<void> {
       // Another tab took the reading over meanwhile (this one was hidden,
       // or slow): it reads these writes and tells each move, so nothing
       // read here is kept or told.
-      held = load(nowMs).filter((record) => isFollowed(record, nowMs));
+      held = takeStored(nowMs);
       return;
     }
     const settled = new Set(
@@ -379,7 +387,8 @@ async function poll(): Promise<void> {
         lastRead.delete(key);
       }
     }
-    save(held);
+    // The moves go out before the records, so another tab hears a write
+    // settled before it finds it gone from storage.
     if (moved.length > 0) {
       movesSeq += 1;
       writeJson(MOVES_KEY, {
@@ -392,6 +401,7 @@ async function poll(): Promise<void> {
         })),
       });
     }
+    save(held);
     announce(moved, true);
   } finally {
     polling = false;
@@ -414,8 +424,10 @@ function schedule(): void {
 function onStorage(event: StorageEvent): void {
   const nowMs = Date.now();
   if (event.key === STORAGE_KEY) {
-    // The tab that wrote it keeps the storage: what it removed is settled.
-    held = load(nowMs).filter((record) => isFollowed(record, nowMs));
+    // The tab that wrote it keeps the storage: what it removed is settled,
+    // or, for this tab's own writes, lost to a save that crossed this
+    // tab's and put back.
+    held = takeStored(nowMs);
     emitChange();
     schedule();
     return;
@@ -429,16 +441,34 @@ function onStorage(event: StorageEvent): void {
   } catch {
     return;
   }
+  hearMoves(parsed, nowMs);
+}
+
+/**
+ * Takes in a moves message another tab wrote, once: the moved records
+ * replace this tab's copies, and this tab's listeners hear each move.
+ */
+function hearMoves(parsed: unknown, nowMs: number): void {
   const message = parsed as {
     readonly tab?: unknown;
+    readonly seq?: unknown;
     readonly moves?: unknown;
   } | null;
   if (
     message === null ||
+    typeof message !== "object" ||
     message.tab === TAB_ID ||
     !Array.isArray(message.moves)
   ) {
     return;
+  }
+  const heardKey = `${String(message.tab)}:${String(message.seq)}`;
+  if (heardMoves.has(heardKey)) {
+    return;
+  }
+  heardMoves.add(heardKey);
+  if (heardMoves.size > 100) {
+    heardMoves.delete(heardMoves.values().next().value as string);
   }
   const moved: InBlockMove[] = [];
   for (const item of message.moves as readonly unknown[]) {
@@ -465,6 +495,30 @@ function onStorage(event: StorageEvent): void {
   announce(moved, false);
   wakeWaiters();
   emitChange();
+}
+
+/**
+ * The stored records still followed, after the moves message in storage
+ * (a tab may find a write gone before it hears that write settled), with
+ * this tab's own writes the list lacks put back: a save that crossed this
+ * tab's can drop one, and only a move settles it.
+ */
+function takeStored(nowMs: number): InBlockRecord[] {
+  hearMoves(readJson(MOVES_KEY), nowMs);
+  const fromStorage = load(nowMs).filter((record) => isFollowed(record, nowMs));
+  const keys = new Set(fromStorage.map((record) => keyOf(record.txId)));
+  const lost = held.filter(
+    (record) =>
+      mine.has(keyOf(record.txId)) &&
+      !keys.has(keyOf(record.txId)) &&
+      isFollowed(record, nowMs)
+  );
+  if (lost.length === 0) {
+    return fromStorage;
+  }
+  const restored = merge(fromStorage, lost);
+  save(restored);
+  return restored;
 }
 
 function listenToOtherTabs(): void {
@@ -506,6 +560,7 @@ export function followInBlock(
     return;
   }
   listenToOtherTabs();
+  mine.add(keyOf(txId));
   held = merge([record], merge(load(nowMs), held));
   save(held);
   emitChange();
@@ -516,8 +571,17 @@ export function followInBlock(
 export function resumeInBlock(): void {
   const nowMs = Date.now();
   listenToOtherTabs();
-  held = merge(held, load(nowMs)).filter((record) => isFollowed(record, nowMs));
-  save(held);
+  if (stored) {
+    // Storage holds every record: what it lacks another tab settled (or
+    // a crossing save dropped, and this tab put back).
+    held = takeStored(nowMs);
+  } else {
+    // Another tab's copy is the newer one.
+    held = merge(load(nowMs), held).filter((record) =>
+      isFollowed(record, nowMs)
+    );
+    save(held);
+  }
   emitChange();
   schedule();
 }
