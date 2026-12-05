@@ -3,7 +3,7 @@
   "profile": "museum",
   "run_id": "2026-12-04-museum-beta3-registry",
   "candidate": {
-    "commit": "be6daec83aa9005f0cba735892998ded52ae564b",
+    "commit": "e7e77449dd3fd2447c4352e95d5c6d6cdce35d23",
     "build": "production"
   },
   "scope": {

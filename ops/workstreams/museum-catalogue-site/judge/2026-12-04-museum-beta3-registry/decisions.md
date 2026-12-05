@@ -134,16 +134,46 @@ panel, above the document. No visitor string changes. It also stops exporting `r
 which only `events.ts` uses (Knip). The standards block appears on work, artist, organization,
 acquisition, series and decision pages, so round 03 recaptures those routes.
 
+## Round 03 (candidate e7e77449dd)
+
+- Production build (`6529 run build:ci`) of the branch at 00be7981ab. Its tree differs from
+  e7e77449dd only in this run directory. The first attempt stopped on a locked file while copying
+  the standalone output; the second passed. The site read 3,469 records at finalized block
+  12,274,186.
+- Recaptured the 16 routes that carry the standards section, at all three widths. The other 12
+  routes are carried forward from round 02. Automated checks: all 200, no overflow, no broken,
+  pending or distorted image, no visible clipped text, focus visible.
+- The `standards-section-height` step records the closed section on every pinned route that has
+  one. With four standards it is 641 px at 390 (909 px in round 02), 569 px at 820 and 569 px at 1440. Opening a row shows the line about who keeps the standard above the document.
+- Verify: "Verified 3,469 of 3,469 records in 9 seconds" at 1440 and 8 seconds at 390. All 60
+  live cards painted.
+- Score: `repair`, total 8.427. No floor or check failed. V-003 is resolved. Open required:
+  C-004 and E-001.
+
+## Result after round 03
+
+Not accepted. The two open required findings:
+
+- C-004 (template): W-0195's page does not say where its title and its 1974 date come from. The
+  work record holds the account in the creation date's evidence notes. Showing it needs new copy
+  on the work page, which goes to the language judge before a batch can use it. The loop stops
+  here for that.
+- E-001 (records): two Keys and Gates record titles carry OUT-011 and OUT-004, and the Assembly
+  rights text cites 6529NM-COLLECTION-DISPLAY-01. The records need the change; the site prints
+  their text as written.
+
+The best round is 03 at e7e77449dd. Repair batches used: 2 of 6.
+
 ## What is committed
 
 `run.json`, the lens outputs under `rounds/`, the scoring output `score-NN.json`, these notes, and
-small evidence files:
+small evidence files, each per-cell result keeping console errors as counts:
 
-- `evidence/automated-checks.json`: per-cell results, with console errors kept as counts;
-- `evidence/states-and-interactions.json`;
-- `evidence/text-diff.json`: per template, up to three example pages.
+- `evidence/automated-checks.json`, `evidence/states-and-interactions.json` and
+  `evidence/text-diff.json`: round 00;
+- `evidence/round-02/` and `evidence/round-03/`: the automated checks and interactions of those
+  rounds.
 
-The run's local copy keeps the contact sheets, as JPEG, in `evidence/contact-sheets/`: the
-candidate's and production's, and the live-card sheets. To save disk space, the other captures and the
-page text were deleted after round 01, so `evidence_index` in run.json names files that are gone.
-A new round captures them again.
+The run's local copy keeps the contact sheets, as JPEG, in `evidence/contact-sheets/round-NN/`.
+To save disk space, the other captures and the page text are deleted after each round, so
+`evidence_index` in run.json names files that are gone. A new round captures them again.
