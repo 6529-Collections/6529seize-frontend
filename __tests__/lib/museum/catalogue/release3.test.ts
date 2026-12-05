@@ -448,14 +448,38 @@ function scaffold(): Payload[] {
                 },
               ],
             },
-            title: {
-              display: "Dated work",
+            // The schema keeps `title` as plain text; its source is `title_basis`.
+            title: "Dated work",
+            title_basis: {
               evidence_refs: [
                 {
+                  evidence_class: "B",
                   label: "Token metadata",
                   notes: "The title is the token's name.",
+                  observed_at: "2026-11-29T13:17:54Z",
                   uri: "https://arweave.net/token-metadata",
                 },
+                {
+                  evidence_class: "B",
+                  label: "The gallery's list",
+                  uri: "https://example.org/list",
+                },
+              ],
+            },
+          },
+        },
+      },
+    },
+    // A title given as an object with evidence is read too.
+    {
+      ...workPayload("6529NM-W-0903", "Titled work", null),
+      ext: {
+        [NS]: {
+          profile: {
+            title: {
+              display: "Titled work",
+              evidence_refs: [
+                { label: "Object entry", notes: "The artist titled it." },
               ],
             },
           },
@@ -1013,11 +1037,20 @@ describe("release 3", () => {
         { label: "Object entry", href: null },
       ],
     });
+    // From `title_basis`, the title's own source; the title stays plain text.
     expect(dated.titleNote).toEqual({
       text: "The title is the token's name.",
       sources: [
         { label: "Token metadata", href: "https://arweave.net/token-metadata" },
+        { label: "The gallery's list", href: "https://example.org/list" },
       ],
+    });
+    expect(work("6529NM-W-0903")).toMatchObject({
+      title: "Titled work",
+      titleNote: {
+        text: "The artist titled it.",
+        sources: [{ label: "Object entry", href: null }],
+      },
     });
     // No date shown, no note on it; a title given as a plain name has none.
     const undated = work("6529NM-W-0902");

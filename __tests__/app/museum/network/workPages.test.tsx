@@ -241,6 +241,12 @@ const bourdin = {
     licence: "In Copyright",
     terms: "Copyright stays with The Guy Bourdin Estate.",
   },
+  titleNote: {
+    text: "The title is the token's name.",
+    sources: [
+      { label: "Token metadata", href: "https://arweave.net/token-metadata" },
+    ],
+  },
   dateNote: {
     text: "The gallery's list dates the photograph 1975; a museum dates its print 1978.",
     sources: [
@@ -408,7 +414,13 @@ describe("Work page", () => {
     expect(html).toMatch(
       /<a href="https:\/\/arweave\.net\/token-metadata" rel="noreferrer"[^>]*>Token metadata<\/a>; Object entry\./u
     );
-    expect(html).not.toContain("About the title");
+    // The title's source, one source, then the date's.
+    expect(html).toContain(
+      "About the title: The title is the token&#x27;s name. Source: "
+    );
+    expect(html.indexOf("About the title")).toBeLessThan(
+      html.indexOf("About the date")
+    );
     // The note sits with the object data, above the Record.
     expect(html.indexOf("About the date")).toBeLessThan(
       html.indexOf("Rights record")
@@ -420,6 +432,7 @@ describe("Work page", () => {
       })
     );
     expect(plain).not.toContain("About the date");
+    expect(plain).not.toContain("About the title");
   });
 
   it("puts a work that is not in the Collection under its acquisition", async () => {

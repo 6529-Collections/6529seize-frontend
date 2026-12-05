@@ -128,7 +128,7 @@ export interface CatalogueWork {
   readonly date: string | null;
   /** Where the date comes from, as the record's creation-date evidence says; null when it says nothing. */
   readonly dateNote: CatalogueEvidenceNote | null;
-  /** Where the title comes from, when the record's title carries evidence the same way. */
+  /** Where the title comes from, as the record's `title_basis` evidence says; null when it says nothing. */
   readonly titleNote: CatalogueEvidenceNote | null;
   /** Medium at the level of the artwork, from the catalogue record. */
   readonly medium: string | null;

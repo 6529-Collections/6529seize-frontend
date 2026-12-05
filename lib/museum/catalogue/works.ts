@@ -224,6 +224,16 @@ function dateNoteOf(
   return evidenceNote(created);
 }
 
+/**
+ * Where a work's title comes from. The work schema keeps `title` as plain
+ * text, so the profile states the title's source in `title_basis`, shaped
+ * like `creation_date`; a `title` given as such an object is read too.
+ */
+function titleNoteOf(work: Rec): CatalogueEvidenceNote | null {
+  const profile = museumProfile(work);
+  return evidenceNote(profile["title_basis"]) ?? evidenceNote(profile["title"]);
+}
+
 function workDate(context: TextContext, work: Rec): string | null {
   return (
     profileDate(work) ??
@@ -400,8 +410,7 @@ function catalogueWork(context: CatalogueContext, record: Rec): CatalogueWork {
     artists: workArtists(context, record),
     date,
     dateNote: dateNoteOf(record, date),
-    // A title as an object with evidence, as `creation_date` has, explains itself.
-    titleNote: evidenceNote(museumProfile(record)["title"]),
+    titleNote: titleNoteOf(record),
     medium: mediumLine(mediumOf(record)),
     edition: editionOf(record),
     objectNumber: identifiersOf(record, "accession_number")[0] ?? null,
