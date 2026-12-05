@@ -524,8 +524,8 @@ const PACKS = [
       [DESKTOP, MOBILE]
     ),
     triggers: ["pr-ci", "manual"],
-    // Keep the config's on-first-retry trace, so a failure that repeats on
-    // retry can be read afterwards. The sandbox serves mock data only.
+    // CI keeps the config's on-first-retry trace so failed runs can be
+    // diagnosed; the sandbox API is mocked and signs in with a synthetic token.
     traceOff: false,
   },
   {
