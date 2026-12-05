@@ -1,7 +1,6 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import type { Address, Hex } from "viem";
 
 import { QueryKey } from "@/components/react-query-wrapper/query-keys";
 import type { EditionDetail, OneOfOneDetail } from "@/lib/stream/reads";
@@ -70,7 +69,8 @@ export function useStreamWork(token: string, tokenId: string) {
       const work = query.state.data;
       if (work?.finished) return false;
       const moving =
-        work?.oneOfOne.auction.state === AUCTION_STATE.ACTIVE || work?.endedUnsettled || work?.edition?.endTimes.biddingOpen;
+        work !== undefined &&
+        (work.oneOfOne.auction.state === AUCTION_STATE.ACTIVE || work.endedUnsettled || work.edition?.endTimes.biddingOpen === true);
       return moving
         ? LIVE_POLL_MS
         : QUIET_POLL_MS;
@@ -114,15 +114,15 @@ function reviveOneOfOne(json: Json<OneOfOneDetail>): OneOfOneDetail {
       blockNumber: big(bid.blockNumber),
     })),
     settlement: json.settlement ? { ...json.settlement, price: big(json.settlement.price) } : null,
-    firstStartTx: json.firstStartTx as Hex | null,
+    firstStartTx: json.firstStartTx,
   };
 }
 
 function reviveEdition(json: Json<EditionDetail>): EditionDetail {
   return {
     ...json,
-    auctionAddress: json.auctionAddress as Address,
-    editionsToken: json.editionsToken as Address,
+    auctionAddress: json.auctionAddress,
+    editionsToken: json.editionsToken,
     saleId: big(json.saleId),
     sale: {
       ...json.sale,

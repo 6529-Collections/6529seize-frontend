@@ -58,22 +58,25 @@ export function errorNameOf(error: unknown): string {
   const described = describeError(error);
   const sdkName = isStreamSdkError(error) ? SDK_CODE_NAMES[error.code] : undefined;
   if (sdkName) return sdkName;
-  if (error instanceof BaseError) {
-    if (described.userRejected) return "rejected";
-    if (error.name === "ChainMismatchError" || error.walk((cause) => (cause as Error).name === "ChainMismatchError")) {
-      return "chain";
-    }
-    if (described.contractError) return described.contractError;
-    const reverted = error.walk((cause) => cause instanceof ContractFunctionRevertedError);
-    if (reverted instanceof ContractFunctionRevertedError) {
-      // The called contract's ABI may not hold the error (it reverted in another contract): decode against all of them.
-      return streamErrorName(reverted.raw) ?? reverted.reason ?? "failed";
-    }
-    if (/user rejected|user denied/i.test(error.message)) return "rejected";
-    return "failed";
-  }
+  if (error instanceof BaseError) return viemErrorName(error, described);
   // A plain error (a read or a check failed) means nothing reached the chain.
   return "notSent";
+}
+
+/** The error name of a viem error that reached the wallet or the chain. */
+function viemErrorName(error: BaseError, described: ReturnType<typeof describeError>): string {
+  if (described.userRejected) return "rejected";
+  if (error.name === "ChainMismatchError" || error.walk((cause) => (cause as Error).name === "ChainMismatchError")) {
+    return "chain";
+  }
+  if (described.contractError) return described.contractError;
+  const reverted = error.walk((cause) => cause instanceof ContractFunctionRevertedError);
+  if (reverted instanceof ContractFunctionRevertedError) {
+    // The called contract's ABI may not hold the error (it reverted in another contract): decode against all of them.
+    return streamErrorName(reverted.raw) ?? reverted.reason ?? "failed";
+  }
+  if (/user rejected|user denied/i.test(error.message)) return "rejected";
+  return "failed";
 }
 
 type WriteContract = (parameters: never) => Promise<Hex>;

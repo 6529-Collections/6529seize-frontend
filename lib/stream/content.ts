@@ -12,8 +12,8 @@ export const MAX_MEDIA_BYTES = CHUNK_SIZE * 8;
 export type StoredFile = PreparedFile;
 
 /** Prepares bytes for the content store, stored as they are (the SDK's `prepareFile`). */
-export async function toStoredFile(bytes: Uint8Array, mimeType: string): Promise<StoredFile> {
-  return prepareFile(bytes, mimeType);
+export function toStoredFile(bytes: Uint8Array, mimeType: string): Promise<StoredFile> {
+  return Promise.resolve(prepareFile(bytes, mimeType));
 }
 
 interface WorkRecord {

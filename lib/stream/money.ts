@@ -173,7 +173,6 @@ export async function readRoyaltyVault(token: Address, tokenId: bigint): Promise
 /** What the revenue escrow holds for a wallet in ETH: payments that could not be delivered. */
 export async function readEscrow(wallet: Address): Promise<{ readonly owed: bigint; readonly expirableNow: bigint } | null> {
   const escrow = getStreamInstance().addresses.revenueEscrow;
-  if (!escrow) return null;
   const client = getStreamClient();
   const block = await client.getBlock({ blockTag: "latest" });
   const [owed, expirableNow] = await Promise.all([

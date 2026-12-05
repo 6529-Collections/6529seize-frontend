@@ -35,6 +35,7 @@ export function StreamArt({
       }
     >
       {/* On-chain art in its own format (often SVG), served by the site's art route. */}
+      {/* eslint-disable-next-line @next/next/no-img-element -- on-chain bytes from our art route; next/image cannot optimize SVG data. */}
       <img
         src={src}
         alt={title}

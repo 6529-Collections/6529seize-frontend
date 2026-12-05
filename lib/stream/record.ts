@@ -2,7 +2,6 @@ import type { Address, Hex } from "viem";
 
 import { accountsAbi, streamAbi, workFactsAbi, workRulesAbi } from "./abis";
 import { getStreamClient } from "./clientSource";
-import { CreateRunError } from "./createErrors";
 import { readVerifiedFile } from "./files";
 import { getStreamInstance } from "./instances";
 import { streamTx, type StreamTxRequest as TxRequest } from "./streamTx";
@@ -36,9 +35,7 @@ export interface RecordState {
 }
 
 function workRules(): Address {
-  const address = getStreamInstance().addresses.workRules;
-  if (!address) throw new CreateRunError("failed", "this instance has no records module");
-  return address;
+  return getStreamInstance().addresses.workRules;
 }
 
 function parseRecord(bytes: Uint8Array): RecordState["parsed"] {
@@ -68,7 +65,7 @@ export async function readRecordState(token: Address, tokenId: bigint, viewer: A
     : false;
   const [file, current] = await Promise.all([
     readVerifiedFile({ fileId: facts.recordFileId, maxBytes: BigInt(MAX_RECORD_BYTES) }).catch(() => null),
-    instance.addresses.workRules ? stateHash(token, tokenId).catch(() => null) : Promise.resolve(null),
+    stateHash(token, tokenId).catch(() => null),
   ]);
   return {
     finalized: facts.finalized,

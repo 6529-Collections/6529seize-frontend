@@ -333,11 +333,15 @@ async function buildArt(token: Address, tokenIdText: string): Promise<StreamArtF
 
 /** The bytes of an image data URL, base64 or percent-encoded; null for anything else. */
 function artFileOf(dataUrl: string): StreamArtFile | null {
-  const match = /^data:(image\/[a-z0-9.+-]+)((?:;[a-z0-9=.+-]+)*),(.*)$/is.exec(dataUrl);
-  if (!match) return null;
-  const mimeType = match[1]!.toLowerCase();
-  const payload = match[3]!;
-  if (/;base64$/i.test(match[2]!)) return { mimeType, base64: payload };
+  if (!dataUrl.toLowerCase().startsWith("data:")) return null;
+  const comma = dataUrl.indexOf(",");
+  if (comma === -1) return null;
+  // Header: "image/<type>" then optional ";param" parts, e.g. "image/svg+xml;base64".
+  const [type = "", ...params] = dataUrl.slice(5, comma).toLowerCase().split(";");
+  if (!type.startsWith("image/") || !/^image\/[a-z0-9.+-]+$/.test(type)) return null;
+  const mimeType = type;
+  const payload = dataUrl.slice(comma + 1);
+  if (params.at(-1) === "base64") return { mimeType, base64: payload };
   try {
     return { mimeType, base64: Buffer.from(decodeURIComponent(payload), "utf8").toString("base64") };
   } catch {

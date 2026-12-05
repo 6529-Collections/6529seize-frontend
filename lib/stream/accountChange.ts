@@ -64,8 +64,7 @@ export async function readArtistAccount(viewer: Address, root?: Address): Promis
   const adapter = getStreamInstance().addresses.consolidationAdapter;
   const viewerCanCancel =
     isAddressEqual(identity.root, viewer) ||
-    (!!adapter &&
-      (await client.readContract({ address: adapter, abi: consolidationAdapterAbi, functionName: "isConsolidated", args: [identity.root, viewer] })));
+    (await client.readContract({ address: adapter, abi: consolidationAdapterAbi, functionName: "isConsolidated", args: [identity.root, viewer] }));
   return {
     viewerCanCancel,
     artistId,

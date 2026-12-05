@@ -6,7 +6,9 @@ import { getStreamInstance } from "@/lib/stream/instances";
 
 /** One slim line on the /stream pages while the instance runs on a test network. */
 export function StreamTestnetLine() {
-  if (getStreamInstance().sdk.chainId !== STREAM_CHAIN.id || STREAM_CHAIN.testnet !== true) return null;
+  // The instance is the one config value: a mainnet instance hides this line.
+  const chainId: number = getStreamInstance().sdk.chainId;
+  if (chainId !== STREAM_CHAIN.id) return null;
   return (
     <p
       role="note"
