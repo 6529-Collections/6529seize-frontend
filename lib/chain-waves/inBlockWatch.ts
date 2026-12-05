@@ -73,7 +73,7 @@ const isRecord = (value: unknown): value is InBlockRecord => {
 function load(nowMs: number): InBlockRecord[] {
   try {
     const parsed: unknown = JSON.parse(
-      globalThis.localStorage?.getItem(STORAGE_KEY) ?? "[]"
+      globalThis.localStorage.getItem(STORAGE_KEY) ?? "[]"
     );
     // A time ahead of this clock (another clock, a changed one) counts
     // from now, so no record is followed for longer than it should be.
@@ -92,10 +92,10 @@ function load(nowMs: number): InBlockRecord[] {
 function save(records: readonly InBlockRecord[]): void {
   try {
     if (records.length === 0) {
-      globalThis.localStorage?.removeItem(STORAGE_KEY);
+      globalThis.localStorage.removeItem(STORAGE_KEY);
       return;
     }
-    globalThis.localStorage?.setItem(STORAGE_KEY, JSON.stringify(records));
+    globalThis.localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
   } catch {
     // Storage blocked or full: this tab still follows what it holds.
   }
@@ -308,17 +308,17 @@ export function afterInBlockSettled(run: () => void): void {
     return;
   }
   let done = false;
-  let bound: ReturnType<typeof setTimeout> | undefined;
   const once = () => {
     if (done) {
       return;
     }
     done = true;
     settledWaiters.delete(once);
+    // Set below before anything can call this.
     clearTimeout(bound);
     fire();
   };
-  bound = setTimeout(once, REFRESH_WAIT_MS);
+  const bound = setTimeout(once, REFRESH_WAIT_MS);
   settledWaiters.add(once);
 }
 
