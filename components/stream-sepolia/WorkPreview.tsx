@@ -49,7 +49,7 @@ export function SaleTermsList({ editions }: { readonly editions: boolean }) {
 
 const RINGS = [0.92, 0.74, 0.56, 0.38, 0.2];
 
-/** Until a file is picked: a quiet abstract placeholder in the frame the work will fill. */
+/** Until a file is picked: an abstract placeholder in the frame the work will fill. */
 function PlaceholderArt({ caption }: { readonly caption: string }) {
   return (
     <div className="tw-relative tw-h-full tw-w-full">

@@ -22,7 +22,7 @@ function useIdentity(address: string) {
   return useQuery({
     ...getIdentityQueryOptions({ handleOrWallet: address }),
     enabled: !!address,
-    // Most test wallets have no profile; one miss is enough.
+    // Most test wallets have no profile, so a lookup that finds none is not retried.
     retry: false,
     staleTime: 10 * 60_000,
   });

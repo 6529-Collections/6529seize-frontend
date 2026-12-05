@@ -117,9 +117,9 @@ async function ensureArtistId(context: CuratedWorkContext): Promise<bigint> {
 }
 
 /**
- * Every curated work on a test instance goes into one shared collection
- * (collections are a network matter, not the artist's). It is found by this
- * name, and created through the gate only by the first run on an instance.
+ * Every curated work on a test instance goes into one shared collection,
+ * because collections belong to the network. It is found by this name, and
+ * created through the gate only by the first run on an instance.
  */
 const SHARED_COLLECTION_NAME = "6529 Stream test works";
 
@@ -229,7 +229,8 @@ export async function curatedPreflight(args: CuratedPreflightArgs): Promise<{ sh
     });
   }
   if (fresh) return { sharedCollectionId };
-  // Already minted: only from this very item (a resumed run). Without the shared collection it cannot be.
+  // An image already minted passes only when it was minted from this item (a resumed run),
+  // which cannot happen before the shared collection exists.
   if (minted.itemHash === null || sharedCollectionId === null) {
     throw new CreateRunError("contentMinted", "this image is already a work on this instance");
   }
@@ -254,8 +255,9 @@ export async function curatedPreflight(args: CuratedPreflightArgs): Promise<{ sh
 /**
  * For curatedPreflight: true when the network released a burned work's image
  * to this run's artist and this run's item differs from the burned one; it
- * throws otherwise. Before the shared collection exists the item is unknown,
- * and it differs from the burned item, whose collection already exists.
+ * throws otherwise. Before the shared collection exists, this run's item is
+ * not known yet, but it cannot be the burned item, whose collection already
+ * exists.
  */
 async function releasedForRun(args: CuratedPreflightArgs, sharedCollectionId: bigint | null): Promise<true> {
   const artistId = await artistIdFor(args.account);

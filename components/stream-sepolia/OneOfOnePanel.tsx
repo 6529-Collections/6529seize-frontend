@@ -44,7 +44,7 @@ function Figure({ label, value }: { readonly label: string; readonly value: stri
 /**
  * The big figures: a live bid and countdown, a winning bid, or the sold price.
  * Null when there is no such figure (no bids, unsold, paused): then the state
- * leads in plain words at normal size instead of a non-event in large type.
+ * leads in plain words at base size instead of a non-event in large type.
  */
 function headline(view: OneOfOneView, detail: OneOfOneDetail, locale: SupportedLocale) {
   const bid = formatEth(detail.auction.bid, locale);
@@ -82,7 +82,7 @@ function headline(view: OneOfOneView, detail: OneOfOneDetail, locale: SupportedL
 function noBuyerText(view: OneOfOneView, detail: OneOfOneDetail, locale: SupportedLocale): string | null {
   const unsold = view.screen.startsWith("unsold_");
   if (view.halted && unsold) return t(locale, "streamSepolia.one.status.halted");
-  // From the r9 instance on, a rescued sale ends on the `cancelled` screen.
+  // From the `r9` instance on, a rescued sale ends on the `cancelled` screen.
   if ((unsold || view.screen === "cancelled") && detail.closedHow) {
     return t(locale, detail.closedHow === "rescued" ? "streamSepolia.one.status.rescued" : "streamSepolia.one.status.refused");
   }
@@ -98,7 +98,7 @@ function StatusLine({
 }: {
   readonly view: OneOfOneView;
   readonly detail: OneOfOneDetail;
-  /** When there is no big figure above, the state leads, in slightly larger type. */
+  /** When there is no big figure above, the state leads at base size in semibold; otherwise it is small text. */
   readonly lead?: boolean;
 }) {
   const locale = useBrowserLocale();
@@ -395,7 +395,7 @@ export function OneOfOnePanel({
     viewer: wallet.address,
   });
   const top = headline(view, detail, locale);
-  // While the work waits to be claimed the auction holds it; the buyer is the owner that matters.
+  // While the work waits to be claimed the auction holds it, so the owner line names the buyer from the settlement.
   const shownOwner =
     !isZeroAddress(detail.pendingDelivery) && detail.settlement ? detail.settlement.buyer : owner;
   return (

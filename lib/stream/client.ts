@@ -11,9 +11,9 @@ import { CW_PROJECT_ID } from "@/constants/constants";
  * Requests are sent one per HTTP call (viem's default): the Tenderly gateway
  * can hang on batched JSON-RPC arrays. Contract reads issued within 50 ms of
  * each other (every card on a page) go out as one Multicall3 eth_call.
- * These are shared public endpoints: a rate-limited (429) or failed call moves
- * to the next RPC at once, and the whole set is retried with growing pauses
- * (1 s, 2 s, 4 s) instead of hammering the same endpoint.
+ * These are shared public endpoints. A rate-limited (429) or failed call moves
+ * to the next RPC at once, so no endpoint gets repeated calls in a row. When
+ * every RPC fails, the whole set is retried after pauses of 1 s, 2 s and 4 s.
  */
 const RPC_TIMEOUT_MS = 15_000;
 const transportOf = (urls: readonly string[]) =>

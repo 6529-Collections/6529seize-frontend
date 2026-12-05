@@ -37,7 +37,7 @@ export interface IndependentContract {
   readonly token: Address;
   readonly editions: boolean;
   readonly name: string;
-  /** IndependentStreamRegistry listing status: 0 not listed, 1 listed. */
+  /** IndependentStreamRegistry listing status (IIndependentStreamRegistry.Status): 0 none, 1 active, 2 delisted. */
   readonly status: number;
   /** For a 1/1 contract, its listed editions partner; for editions, its 1/1 contract. */
   readonly partner: Address | null;

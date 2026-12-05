@@ -115,7 +115,7 @@ interface StreamNaming {
   readonly vaultInitCodeHash: Hex | null;
 }
 
-/** The names r8 and r9 were deployed with (6529-stream before the rename). */
+/** The "6529 Works" names r8 and r9 were deployed with, before the contracts were renamed "6529 Stream". */
 const WORKS_NAMING: StreamNaming = {
   packageRegistryDomain: "6529 Works Package Registry",
   artistRegistryDomain: "6529 Works Artist Registry",

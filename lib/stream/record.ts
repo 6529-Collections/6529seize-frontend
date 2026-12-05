@@ -86,7 +86,7 @@ async function stateHash(token: Address, tokenId: bigint): Promise<Hex> {
 /**
  * Replaces the record with a stored file, sent against the state hash the
  * artist saw when the edit began (`expectedStateHash`), so a change made since
- * (another edit, a licence or royalty change) makes it fail instead of being
+ * (another edit, a license or royalty change) makes it fail instead of being
  * overwritten.
  */
 export function setRecord(args: {

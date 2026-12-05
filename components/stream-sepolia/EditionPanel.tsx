@@ -281,7 +281,8 @@ function WhyThisMany({ detail }: { readonly detail: EditionDetail }) {
         {candidates.map((candidate, index) => {
           const width = Number((candidate.revenue * 1000n) / bestRevenue) / 10;
           const picked = index === pick;
-          // Show why a shorter bar won: the top earner is marked when it was not chosen.
+          // Each bar shows a candidate's revenue as a share of the highest revenue. The top earner
+          // is marked when it was not chosen, so the reader sees why a shorter bar won.
           const mostRaised = !picked && candidate.revenue === bestRevenue;
           return (
             <li

@@ -20,7 +20,8 @@ describe("clearingCandidates", () => {
   });
 
   it("picks the count that raises the most", () => {
-    // 1 at step 9, 1 at step 5: 1 x 154 = 154 vs 2 x 127 = 254.
+    // One unit is bid at step 9 and one at step 5. The total is 1 x 154 = 154 at step 9
+    // and 2 x 127 = 254 at step 5.
     const units = [0, 0, 0, 0, 0, 1, 0, 0, 0, 1];
     const result = clearingCandidates({ prices: PRICES, unitsByStep: units, cap: 0, marginShare: 10_000 });
     expect(result.candidates.map((c) => c.count)).toEqual([1, 2]);
@@ -28,11 +29,13 @@ describe("clearingCandidates", () => {
   });
 
   it("prefers a larger count within the margin of the best revenue", () => {
-    // 10 at step 9 (1540) vs 11 at step 0 (1100): 1100 < 90% of 1540, so 10 wins.
+    // 10 units at step 9 total 1540, and 11 units at step 0 total 1100. 1100 is below 90%
+    // of 1540, so the 10 units win.
     let units = [1, 0, 0, 0, 0, 0, 0, 0, 0, 10];
     let result = clearingCandidates({ prices: PRICES, unitsByStep: units, cap: 0, marginShare: 10_000 });
     expect(result.candidates[result.pick]?.count).toBe(10);
-    // 10 at step 1 (1050) vs 11 at step 0 (1100): 11 is the best and wins.
+    // 10 units at step 1 total 1050, and 11 units at step 0 total 1100. The 11 units give
+    // the best total and win.
     units = [1, 10];
     result = clearingCandidates({ prices: PRICES, unitsByStep: units, cap: 0, marginShare: 10_000 });
     expect(result.candidates[result.pick]?.count).toBe(11);
@@ -110,8 +113,8 @@ describe("raiseTargetStep", () => {
   });
 
   it("finds the step that gets an out bid in", () => {
-    // Others hold 10 units at step 9 (1540). Mine is 1 unit at step 0, which is out today
-    // (11 x 100 = 1100 < 0.9 x 1540).
+    // Others hold 10 units at step 9 (1540). Mine is 1 unit at step 0, which does not clear
+    // at these bids (11 x 100 = 1100 < 0.9 x 1540).
     const target = raiseTargetStep({
       prices: PRICES,
       unitsByStep: [1, 0, 0, 0, 0, 0, 0, 0, 0, 10],
@@ -120,7 +123,7 @@ describe("raiseTargetStep", () => {
       fromStep: 0,
       quantity: 1,
     });
-    // At step 9 it joins the 10 there: 11 x 154 wins.
+    // At step 9 my unit joins the 10 there, and 11 x 154 wins.
     expect(target).not.toBeNull();
     expect(target!).toBeGreaterThan(0);
   });

@@ -166,7 +166,10 @@ function FileDetails({ file }: { readonly file: WorkPageFacts["files"][number] }
   );
 }
 
-/** The permanent facts the chain holds about a work: identity, files, record, license and money. */
+/**
+ * The facts the chain holds about a work: identity, files, record, license and money.
+ * Until the artist makes the record final, its title and description can still change.
+ */
 export function WorkFacts({
   token,
   tokenId,

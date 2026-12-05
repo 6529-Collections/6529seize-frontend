@@ -59,7 +59,7 @@ interface WorkDraft {
   readonly primaryFileId: Hex;
   readonly recordFileId: Hex;
   readonly cc0TextFileId: Hex;
-  /** Another licence than CC0: its SPDX ID and the stored file of its text. CC0 when undefined. */
+  /** Another license than CC0: its SPDX ID and the stored file of its text. CC0 when undefined. */
   readonly license?: { readonly spdxId: string; readonly textFileId: Hex } | undefined;
   /** A small preview image the on-chain renderer can inline, listed after the primary file. */
   readonly preview?: { readonly fileId: Hex; readonly sha256: Hex } | undefined;

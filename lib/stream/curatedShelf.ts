@@ -13,12 +13,15 @@ import { getStreamInstance } from "./instances";
 import { encodeStreamMint } from "./item";
 import { CURATED_START_FILE_MIME, encodeCuratedStartFile } from "./startFile";
 
-/** A shelved start stays valid this long: the artist signs once, anyone starts later. */
+/**
+ * How long a stored start request stays valid. The artist signs the move once,
+ * and anyone can start the sale until it expires.
+ */
 const SHELF_LIFETIME_S = 30 * 86_400;
 
 /**
  * "Let anyone start the sale": instead of starting now, the artist signs the
- * move with a long deadline and a random high nonce (so later runs, which take
+ * move with a 30-day deadline and a random high nonce (so later runs, which take
  * the first unused nonce, never spend it), and the signed start request is
  * stored as a public curated start file. Anyone can then start the sale with
  * one click (SaleStarter.start); the page checks it by simulating that call.

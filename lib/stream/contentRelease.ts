@@ -14,7 +14,7 @@ import { getStreamInstance } from "./instances";
  * stays used.
  *
  * Call this only when the token `tokenOfContent` names could not be read as a
- * live work: `releasedTo` is zero unless the release names that very token,
+ * live work: `releasedTo` is zero unless the release names that same token,
  * and only a burned token can be released, so a live token never passes.
  * Resolves when this run may mint; throws a CreateRunError otherwise.
  */

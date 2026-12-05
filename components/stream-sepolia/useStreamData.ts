@@ -33,7 +33,7 @@ export function useSales() {
   return useQuery({
     queryKey: [...KEY, "sales"],
     queryFn: listSales,
-    // The list only needs to follow the chain loosely; work pages poll by the block.
+    // The sale list refetches every 30 s; a work page refetches every 15 s, or 4 s near the end.
     refetchInterval: 30_000,
   });
 }

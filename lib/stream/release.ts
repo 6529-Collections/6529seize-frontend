@@ -31,8 +31,9 @@ import { scanLogs } from "./reads";
  * (`ReleaseAuthorization`, `releaseAuthorizationTypedData`,
  * `signReleaseAuthorization`, `releaseSigned`, `vaultAddress`).
  *
- * The signature is passed on as a small public release file (TEST-PAGE
- * CONVENTION, NOT PROTOCOL). Every file is untrusted: a release is offered
+ * The signature is passed on as a small public release file, a convention of
+ * these test pages that is not part of the 6529 Stream protocol. Every file is
+ * untrusted: a release is offered
  * only if its vault follows from its payees here, it recovers to the payee in
  * the contracts' signature form, its signer is who the payee is paid to now,
  * its nonce is unused, it has not expired, and the ledger would accept it.
@@ -98,8 +99,8 @@ const RELEASE_FILE_PARAMS = [PAYEES_PARAM, AUTHORIZATION_PARAM, { type: "bytes" 
 
 /**
  * The address of the vault of a payee list, computed here (CREATE2 from the
- * ledger, the vault init code hash and the payees). Used, not an RPC's
- * answer, for any vault address that goes into a signature.
+ * ledger, the vault init code hash and the payees). Any vault address that goes
+ * into a signature comes from this computation, never from an RPC's answer.
  */
 export function vaultAddressOf(ledger: Address, initCodeHash: Hex, payees: readonly Payee[], salt: Hex = ZERO_HASH): Address {
   const configHash = keccak256(encodeAbiParameters([PAYEES_PARAM], [payees]));

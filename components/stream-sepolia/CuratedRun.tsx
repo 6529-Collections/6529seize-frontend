@@ -273,8 +273,8 @@ function CuratedSteps({
       run: (ctx, io) => completeCuratedRecord(ctx, io),
     });
   }
-  // The steps: files (chunks and registrations), collection, package, acceptance (sign + send),
-  // start (sign + send), edition sale, record.
+  // The steps: files (chunks and registrations), collection, package, acceptance (a signature, then a send),
+  // start (a signature, then a send), edition sale, record.
   const confirmations =
     chunks + 3 + extraConfirmations(files.extras) + (withCollaborators ? 2 : 0) + (needsCollection ? 1 : 0) + 1 + 2 + 2 + (draft.editions ? 1 : 0) + 1;
   if (shelved) {

@@ -5,7 +5,7 @@ import { t } from "@/i18n/messages";
 import type { SupportedLocale } from "@/i18n/locales";
 import "@/i18n/namespaces/stream-sepolia";
 
-/** An ETH amount with up to six decimals, in the viewer's number format. */
+/** An ETH amount with up to six decimals (eight below 0.001), in the viewer's number format. */
 export function formatEth(wei: bigint, locale: SupportedLocale): string {
   const value = Number(formatEther(wei));
   return formatNumber(locale, value, {

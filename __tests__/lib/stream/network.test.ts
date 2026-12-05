@@ -53,7 +53,7 @@ describe("governedFunctions", () => {
     const roles = new Set(R10_GOVERNANCE_TABLE.roles.map((role) => role.name));
     expect(R10_GOVERNANCE_TABLE.functions).toHaveLength(113);
     for (const [, , role] of R10_GOVERNANCE_TABLE.functions) expect(roles.has(role)).toBe(true);
-    // A long signature, spelled from shared tuple constants, gives the SDK's selector.
+    // The full function signature, built from the shared tuple constants, must parse into a selector.
     const relicense = R10_GOVERNANCE_TABLE.functions.find(([contract, signature]) => contract === "WorkRules" && signature.startsWith("relicense("));
     expect(relicense && toFunctionSelector(relicense[1])).toMatch(/^0x[0-9a-f]{8}$/);
   });

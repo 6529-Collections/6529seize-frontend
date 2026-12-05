@@ -11,7 +11,8 @@ import { releaseAuthorizationTypedData, vaultAddressOf, type ReleaseAuthorizatio
 import { itemHashOf, mediaHashOf, oneItemPackageRoot, type MediaFile, type PackageItem } from "@/lib/stream/item";
 
 // The default instance (r10, "6529 Stream" names) must hash exactly as the r10 contracts do:
-// the vectors come from 6529-stream's SdkVectors.t.sol at r10's source commit.
+// the vectors come from 6529-stream-sdk's SdkVectors.t.sol, run against the 6529-stream contracts
+// at r10's source commit.
 const open = getAbiItem({ abi: workFactsAbi, name: "open" });
 const ITEM = open.inputs[2];
 const MEDIA = open.inputs[3];

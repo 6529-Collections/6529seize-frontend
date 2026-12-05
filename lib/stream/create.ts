@@ -48,7 +48,7 @@ export interface CreateIo {
   send(request: StreamTxRequest): Promise<TransactionReceipt>;
 }
 
-/** Optional files a work can carry besides its art and record: another licence's text, a preview. */
+/** Optional files a work can carry besides its art and record: another license's text, a preview. */
 export interface WorkExtras {
   readonly license?: { readonly spdxId: string; readonly text: StoredFile } | null | undefined;
   readonly preview?: StoredFile | null | undefined;
@@ -56,7 +56,7 @@ export interface WorkExtras {
   readonly previewSkipped?: boolean | undefined;
 }
 
-/** The licence and preview parts of an item draft, from a run's extra files. */
+/** The license and preview parts of an item draft, from a run's extra files. */
 export function extrasDraft(extras: WorkExtras | undefined) {
   return {
     license: extras?.license ? { spdxId: extras.license.spdxId, textFileId: fileIdOf(extras.license.text) } : undefined,

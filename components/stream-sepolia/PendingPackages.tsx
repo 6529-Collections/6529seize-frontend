@@ -59,15 +59,12 @@ function PayeeLine({ payee }: { readonly payee: PendingPackage["item"]["payees"]
   if (now.data?.paused) {
     paused = t(locale, now.data.paused === "changing" ? "streamSepolia.money.pausedChanging" : "streamSepolia.money.pausedFrozen");
   }
+  const noAccount = now.data ? t(locale, "streamSepolia.facts.noAccountYet") : "";
   return (
     <li className="tw-text-iron-300">
       {tRich(locale, "streamSepolia.pending.to", {
         share: formatShare((payee.share / 100_000) * 100, locale),
-        payee: owner ? (
-          <StreamIdentity key="payee" address={owner} />
-        ) : (
-          (now.data ? t(locale, "streamSepolia.facts.noAccountYet") : "")
-        ),
+        payee: owner ? <StreamIdentity key="payee" address={owner} /> : noAccount,
       })}
       {payee.artistId === 0n ? null : (
         <span className="tw-text-xs tw-text-iron-500"> ({t(locale, "streamSepolia.pending.viaAccount")})</span>

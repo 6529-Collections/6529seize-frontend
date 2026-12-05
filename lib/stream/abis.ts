@@ -2,9 +2,9 @@
  * The contract ABIs the pages call, from the current instance (r10). Each
  * instance has a generated folder (`generated/<instance>/`, written by
  * scripts/stream/sync-stream-abis.cjs); older instances keep only their
- * addresses there. r9 is read with these ABIs: every function and event the
- * pages use has the same signature on r9 and r10 (checked when r10 was
- * synced). r10 changed names that are signed or hashed, which live in each
+ * addresses there. r9 is read with these ABIs: for every function and event in
+ * the sync script's ABI_ALLOW, the ABIs at r9's source commit carry the same
+ * signature as r10's. r10 changed names that are signed or hashed, which live in each
  * instance's `naming`, not in the ABIs.
  */
 export { accountsAbi } from "./generated/r10/Accounts";

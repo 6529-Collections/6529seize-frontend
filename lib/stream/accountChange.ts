@@ -57,9 +57,10 @@ export interface ArtistAccount {
 const accounts = () => ({ address: getStreamInstance().addresses.accounts, abi: accountsAbi }) as const;
 
 /**
- * The account a wallet belongs to, or null when it has none. With `root`, the
- * account rooted at that wallet instead: a wallet consolidated with the root
- * (which `artistIdOf` does not resolve) acts for it from there.
+ * The account a wallet belongs to, or null when it has none. With `root`, it
+ * returns the account rooted at that wallet instead, so a wallet consolidated
+ * with the root can act for the account. `artistIdOf` does not resolve such a
+ * wallet.
  */
 export async function readArtistAccount(viewer: Address, root?: Address): Promise<ArtistAccount | null> {
   const client = getStreamClient();
@@ -174,7 +175,7 @@ export async function stagePayoutChange(args: {
   if (isAddressEqual(shown.payout, payout)) return false;
   const next: ArtistIdentity = { ...shown, payout };
   let held = keep?.heldChange;
-  // Reused only for exactly this account, wallet and new identity, while it lives.
+  // Reused only for this account, wallet and new identity, while its deadline is over 300 s past the latest block.
   const block = await client.getBlock({ blockTag: "latest" });
   const reusable =
     !!held &&

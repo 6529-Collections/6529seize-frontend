@@ -67,7 +67,7 @@ function decodeStartFile(data: Hex): PendingStart | null {
 
 /**
  * A curated work its artist chose to let anyone start: the start request with
- * the artist's signed move (long deadline) and the media list, as
+ * the artist's signed move (deadline 30 days after signing) and the media list, as
  * SaleStarter.start takes them. Same convention and checks as above.
  */
 export const CURATED_START_FILE_MIME = "application/vnd.6529.stream-curated-start";
@@ -143,7 +143,7 @@ export async function findStartableItems(): Promise<PendingStart[]> {
         : decodeStartFile(data);
     })
   );
-  // Every file is checked; duplicates are dropped only after (a junk file stored first must not hide the real one).
+  // Every file is checked before duplicates are dropped, so a junk file stored first cannot hide the real one.
   const candidates = decoded.filter((entry): entry is PendingStart => entry !== null);
   // An Independent item must still be approved and unused in its contract's registry.
   const approvals = await Promise.all(

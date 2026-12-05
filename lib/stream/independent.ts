@@ -204,9 +204,9 @@ export function walletProof(wallet: Address, signature: Hex): Hex {
 
 /**
  * Whether a contract is an Independent Stream contract in good standing: its
- * listing in the registry is active. A work page shows nothing else: any
- * contract can answer `workOf` and `tokenURI`, so an unlisted one could dress
- * itself as a Stream work by a real artist.
+ * listing in the registry is active. A work page shows only such contracts.
+ * Any contract can answer `workOf` and `tokenURI`, so an unlisted one could
+ * pose as a Stream work by a real artist.
  */
 export async function isListedIndependent(token: Address): Promise<boolean> {
   const listing = await getStreamClient().readContract({

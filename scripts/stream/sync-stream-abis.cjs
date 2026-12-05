@@ -1,21 +1,22 @@
 #!/usr/bin/env node
 /**
- * Copies the 6529 Stream (6529-works) contract ABIs the Sepolia test pages
+ * Copies the 6529 Stream (6529-stream) contract ABIs the Sepolia test pages
  * use into typed `as const` modules under lib/stream/generated/.
  *
- * Usage: node scripts/stream/sync-stream-abis.cjs <path-to-6529-works-checkout> [instance=r10]
+ * Usage: node scripts/stream/sync-stream-abis.cjs <path-to-6529-stream-checkout> [instance=r10]
  *          [--record deployments/11155111/<record>.json] [--gate 0x...] [--addresses-only]
  *
  * With --record it also writes the instance's addresses (addresses.ts) from the
  * deployment record, so no address is copied by hand. --gate adds the address of
  * a SepoliaOpenGate (a test-instance contract that is not in the record); its
  * ABI then comes from the checkout's build output (out/SepoliaOpenGate.sol/).
- * --addresses-only writes addresses.ts alone: an older instance is read with the
- * current instance's ABIs (later instances only add functions).
+ * --addresses-only writes addresses.ts alone, and the older instance is read
+ * with the current instance's ABIs. That works only while every function and
+ * event in ABI_ALLOW keeps its signature, as it does from r9 to r10.
  *
  * The ABIs come from the contracts repository's exported `abi/` folder. The
  * edition auctions come from `abi/full/`, which merges their lens views.
- * Copying them keeps the contract calls type-checked against what is deployed.
+ * Copying them type-checks the contract calls against the ABIs in that checkout.
  * Re-run the script when a new instance changes an ABI.
  *
  * Each ABI is cut down to the functions and events in ABI_ALLOW below, plus

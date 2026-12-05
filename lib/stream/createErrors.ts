@@ -24,7 +24,7 @@ export function assertRunWallet(runWallet: string, account: string): void {
 }
 
 /** Error names that mean the send never reached a contract decision (the wallet or the transport). */
-// historyUnavailable: the RPC provider has pruned the history a step needs, the same for every step.
+// `historyUnavailable` means the RPC provider has pruned the history a step needs. It is never a contract refusal.
 const NOT_A_REFUSAL = new Set(["rejected", "chain", "failed", "notSent", "historyUnavailable"]);
 
 /** Whether the contract refused the call (a revert, simulated or mined), as opposed to a rejection or transport failure. */
@@ -61,8 +61,9 @@ const LOW_255_BITS: bigint = (1n << 255n) - 1n;
  * other form. Accepted: 65 bytes `r || s || v` with v 27 or 28, or 64 bytes
  * ERC-2098 `r || vs` (the top bit of vs is v - 27, the rest is s); low s in
  * both. viem also recovers v 0/1 and high s, which the contracts refuse, so a
- * copy rewritten that way must not count; viem cannot recover a 64-byte one,
- * hence the 65-byte form. The original bytes are what is stored and sent.
+ * copy rewritten that way must not count. viem cannot recover a 64-byte
+ * signature, so this returns the 65-byte form. The original bytes are what is
+ * stored and sent.
  */
 export function contractSignatureForm(signature: Hex): Hex | null {
   if (/^0x[0-9a-fA-F]{130}$/.test(signature)) {

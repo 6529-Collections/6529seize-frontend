@@ -54,8 +54,10 @@ const logCache = new Map<string, LogCacheEntry>();
 
 /**
  * Every log a contract emitted since the instance's start block, fetched once
- * and then only the new blocks. Testnet volumes are small, so filtering by
- * event and arguments happens locally, which keeps public RPCs within limits.
+ * and then only the new blocks. Callers filter by event and arguments locally,
+ * so one scan per contract serves every query and keeps public RPCs within their
+ * limits. The cache holds every log in memory and never evicts one, so its size
+ * grows with each contract's log history.
  */
 async function contractLogs(address: Address): Promise<Log[]> {
   const key = address.toLowerCase();
@@ -109,8 +111,8 @@ const PRUNED_RETRIES = 3;
 /**
  * getLogs, retried up to three times when the node serving logs is behind the
  * head the scan read: null if it is still behind, so the scan keeps the windows
- * it has and continues from there next time. Also retried (a little later each
- * time) when a node says it has pruned the range: another node of the same
+ * it has and continues from there next time. Also retried up to three times,
+ * after 0.4 s, 0.8 s and 1.2 s, when a node says it has pruned the range: another node of the same
  * provider, or the next provider, may keep it. Still pruned after that, it
  * throws a HistoryUnavailableError, never an empty list.
  */
@@ -336,7 +338,8 @@ export async function readStartItem(
   curated: boolean
 ): Promise<StartedWork | null> {
   // The hash comes from a log, so the transaction exists: a provider that answers "not found" (or
-  // 4444) has pruned it. Asked again a few times, then a HistoryUnavailableError, never "no item".
+  // EIP-4444 error code 4444) has pruned it. Asked up to three more times, after 0.4 s, 0.8 s and
+  // 1.2 s, then a HistoryUnavailableError, never "no item".
   for (let attempt = 0; ; attempt++) {
     try {
       const tx = await getStreamClient().getTransaction({ hash: startTx });
@@ -392,7 +395,7 @@ export interface OneOfOneDetail {
   readonly bids: readonly OneOfOneBid[];
   readonly settlement: OneOfOneSettlement | null;
   readonly firstStartTx: Hex | null;
-  /** How the latest run ended without a buyer, when it was not simply unbid. */
+  /** How the latest run ended without a buyer, from its events: a refused settlement or a rescued sale; else null. */
   readonly closedHow: "refused" | "rescued" | null;
 }
 

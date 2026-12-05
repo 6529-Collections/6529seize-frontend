@@ -157,7 +157,7 @@ const PRODUCT = {
   INDEPENDENT: keccak256(toBytes("PRODUCT_INDEPENDENT")),
 } as const;
 
-/** The account the genesis file names as the network (a throwaway test multisig on r10). */
+/** The account the genesis file names as the network (a disposable test multisig on the r10 instance). */
 const R10_NETWORK: Address = "0x54a769fe591c3F47CF83d30b69e576497CE34454";
 
 /** The module slots: each one's name, the kind of contract that has it, and what it is for. */
@@ -522,7 +522,7 @@ function readModules(a: InstanceAddresses) {
   return { modulesPromise, moduleDelaysPromise };
 }
 
-/** Each setting now, next to its value at launch. */
+/** Each setting now, next to its value at genesis. */
 function readSettings(contracts: Readonly<Record<string, Address | undefined>>): Promise<NetworkSetting[]> {
   const client = getStreamClient();
   // Read by raw selector, as the SDK does (some getters are not in the synced ABIs).
