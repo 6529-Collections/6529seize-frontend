@@ -23,9 +23,42 @@ test.describe("Waves entry in a block @auth @local-only", () => {
     "The in-block checks need the sandbox built with a chain gateway address."
   );
 
+  /** The gateway reads the test answered, and the page's console errors. */
+  let reads = 0;
+  let consoleErrors: string[] = [];
+
+  test.afterEach(async ({ page }, testInfo) => {
+    if (testInfo.status === testInfo.expectedStatus) {
+      return;
+    }
+    const kept = await page
+      .evaluate(
+        (keys) => keys.map((key) => window.localStorage.getItem(key)),
+        [STORAGE_KEY, LEASE_KEY]
+      )
+      .catch(() => "unreadable");
+    // Every console error in full: a request the page's security policy
+    // refuses never reaches the routes and shows only here.
+    console.log(
+      [
+        `gateway reads: ${reads}`,
+        `kept: ${JSON.stringify(kept)}`,
+        `console errors (${consoleErrors.length}):`,
+        ...consoleErrors,
+      ].join("\n")
+    );
+  });
+
   test("shows done with the note while its block isn't final, then clears it", async ({
     page,
   }) => {
+    reads = 0;
+    consoleErrors = [];
+    page.on("console", (message) => {
+      if (message.type() === "error") {
+        consoleErrors.push(message.text());
+      }
+    });
     await page.route("**/api/open-graph**", (route) =>
       route.fulfill({ json: {} })
     );
@@ -59,7 +92,6 @@ test.describe("Waves entry in a block @auth @local-only", () => {
       }
     );
     let blockFinal = false;
-    let reads = 0;
     // The gateway is another origin: its answers carry the CORS header a
     // browser reads them by.
     await page.route("**/v1/tx/**", (route) => {
@@ -81,13 +113,6 @@ test.describe("Waves entry in a block @auth @local-only", () => {
         },
       });
     });
-    /** What the page keeps about the write, for a failure's report. */
-    const kept = () =>
-      page.evaluate(
-        (keys) => keys.map((key) => window.localStorage.getItem(key)),
-        [STORAGE_KEY, LEASE_KEY]
-      );
-
     await page.goto(`/waves/${WAVE}`);
     const held = page
       .getByRole("status")
@@ -102,21 +127,8 @@ test.describe("Waves entry in a block @auth @local-only", () => {
       .toBeGreaterThan(0);
 
     blockFinal = true;
-    const readsBefore = reads;
-    try {
-      // The next read finds its block final.
-      await expect(held).toBeHidden({ timeout: 40_000 });
-    } catch (error) {
-      await test.info().attach("in-block-state.json", {
-        body: JSON.stringify(
-          { readsBefore, readsAfter: reads, kept: await kept() },
-          null,
-          2
-        ),
-        contentType: "application/json",
-      });
-      throw error;
-    }
+    // The next read finds its block final.
+    await expect(held).toBeHidden({ timeout: 40_000 });
     await expect
       .poll(() =>
         page.evaluate((key) => window.localStorage.getItem(key), STORAGE_KEY)

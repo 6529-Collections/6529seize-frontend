@@ -180,6 +180,41 @@ describe("shared Next config", () => {
       }
     });
 
+    it("lets the page reach the configured chain gateway, plain http only under local tooling", async () => {
+      const connectSrc = async (env: PublicEnv): Promise<string[]> =>
+        (
+          (await getContentSecurityPolicies(env)).site
+            .split(";")
+            .map((directive) => directive.trim())
+            .find((directive) => directive.startsWith("connect-src ")) ?? ""
+        )
+          .split(/\s+/)
+          .slice(1);
+      const localGateway = "http:" + "//localhost:4398";
+
+      expect(
+        await connectSrc({
+          ...publicEnv,
+          NODE_ENV: "production",
+          NEXT_PUBLIC_CHAIN_GATEWAY_URL: "https://gateway.6529.io",
+        })
+      ).toContain("https://gateway.6529.io");
+      expect(
+        await connectSrc({
+          ...publicEnv,
+          NODE_ENV: "production",
+          NEXT_PUBLIC_CHAIN_GATEWAY_URL: localGateway,
+        })
+      ).not.toContain(localGateway);
+      expect(
+        await connectSrc({
+          ...publicEnv,
+          NODE_ENV: "development",
+          NEXT_PUBLIC_CHAIN_GATEWAY_URL: localGateway,
+        })
+      ).toContain(localGateway);
+    });
+
     it("keeps the isolated artwork viewer on its own same-origin framing policy", async () => {
       const { viewer } = await getContentSecurityPolicies({
         ...publicEnv,

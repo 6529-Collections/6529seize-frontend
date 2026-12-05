@@ -454,6 +454,56 @@ describe("createSecurityHeaders CSP", () => {
     expect(connectSrc.some((source) => source.startsWith("ws:"))).toBe(false);
   });
 
+  describe("the chain gateway", () => {
+    const connectSrcFor = (
+      options: Parameters<typeof createSecurityHeaders>[3]
+    ): string[] =>
+      getDirectiveSources(getContentSecurityPolicy(options), "connect-src");
+    const isPlainSource = (source: string) =>
+      source.startsWith("http:") || source.startsWith("ws:");
+
+    it("adds only an https gateway's origin in a deployed build, which https: already allows", () => {
+      const without = connectSrcFor({});
+      const withGateway = connectSrcFor({
+        chainGatewayEndpoint: "https://gateway.6529.io/v1/",
+      });
+
+      expect(without).toContain("https:");
+      expect(withGateway.filter((source) => !without.includes(source))).toEqual(
+        ["https://gateway.6529.io"]
+      );
+      expect(withGateway.some(isPlainSource)).toBe(false);
+      expect(
+        connectSrcFor({ chainGatewayEndpoint: "http:" + "//localhost:4398" })
+      ).toEqual(without);
+    });
+
+    it("allows a plain-http local gateway only under local tooling", () => {
+      const localGateway = "http:" + "//localhost:4398";
+
+      expect(
+        connectSrcFor({
+          allowInsecureLocalhostConnectSrc: true,
+          chainGatewayEndpoint: `${localGateway}/`,
+        })
+      ).toContain(localGateway);
+    });
+
+    it.each([
+      ["unset", undefined],
+      ["empty", ""],
+      ["malformed", "not a url"],
+      ["a remote plain-http address", "http:" + "//gateway.example.com"],
+      ["another scheme", "ftp:" + "//localhost:4398"],
+    ])("adds nothing for a gateway that is %s", (_label, endpoint) => {
+      const localTooling = { allowInsecureLocalhostConnectSrc: true };
+
+      expect(
+        connectSrcFor({ ...localTooling, chainGatewayEndpoint: endpoint })
+      ).toEqual(connectSrcFor(localTooling));
+    });
+  });
+
   it("only includes a configured IPFS gateway when it is HTTPS", () => {
     expect(getContentSecurityPolicy()).toContain("https://ipfs.6529.io");
     expect(
