@@ -1,4 +1,4 @@
-// Copied from 6529-Collections/6529-provenance-app src/linkedArt/vocab.ts at commit 882ffcf48c29b939504b98b539a93047174541db.
+// Copied from 6529-Collections/6529-provenance-app src/linkedArt/vocab.ts at commit 1a749345783246e27b9795269459558f5f6ab036.
 // Do not edit here: change the package and run ops/scripts/sync-provenance-core.mjs.
 // Replaced by @6529-collections/provenance-core from npm once that is published.
 // SPDX-License-Identifier: Apache-2.0
@@ -28,6 +28,7 @@ export const AAT = {
   briefText: aat("300418049", "Brief Text"),
   licenseStatement: aat("300435434", "Copyright/License Statement"),
   provenanceActivity: aat("300055863", "Provenance Activity"),
+  acquisition: aat("300157782", "acquisition (collections management)"),
   exhibiting: aat("300054766", "Exhibiting"),
   exhibition: aat("300417531", "Exhibition"),
   collection: aat("300025976", "Collection"),
@@ -63,7 +64,10 @@ export interface LinkedArtLanguage {
  */
 export function language(tag: string): LinkedArtLanguage {
   const primary = tag.split("-")[0]!.toLowerCase();
-  const known = AAT_LANGUAGES[primary];
+  // An own property only: a tag such as `constructor` is a language the table does not list.
+  const known = Object.prototype.hasOwnProperty.call(AAT_LANGUAGES, primary)
+    ? AAT_LANGUAGES[primary]
+    : undefined;
   const full = tag.toLowerCase() !== primary;
   if (known)
     return {

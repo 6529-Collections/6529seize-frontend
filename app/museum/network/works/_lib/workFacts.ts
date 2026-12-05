@@ -9,6 +9,7 @@ import type {
   CatalogueArtist,
   CatalogueImage,
   CatalogueLink,
+  CatalogueRecordLine,
   CatalogueWork,
 } from "@/lib/museum/catalogue/types";
 import { canonicalUrl } from "@/lib/structured-data/utils";
@@ -127,7 +128,12 @@ const RIGHTS_STATUS_KEYS = {
  * The work's rights in plain words. A status the Museum has no words for is
  * left out rather than shown as a code.
  */
-export function rightsText(rights: CatalogueWork["rights"]): string | null {
+export function rightsText(
+  rights: Pick<
+    NonNullable<CatalogueWork["rights"]>,
+    "status" | "licence"
+  > | null
+): string | null {
   if (rights === null) return null;
   const trimmed = rights.licence?.trim() ?? "";
   const licence = trimmed === "" ? null : trimmed;
@@ -145,6 +151,48 @@ export function rightsText(rights: CatalogueWork["rights"]): string | null {
   }
   if (licence !== null) return licence;
   return status === null ? null : t(locale, RIGHTS_STATUS_KEYS[status]);
+}
+
+const RECORD_KIND_KEYS = {
+  rights: "museum.catalogue.work.record.kind.rights",
+  payment: "museum.catalogue.work.record.kind.payment",
+  transfer: "museum.catalogue.work.record.kind.transfer",
+  mint: "museum.catalogue.work.record.kind.mint",
+  event: "museum.catalogue.work.record.kind.event",
+} as const;
+
+/**
+ * A Record line's name: what kind of registry record it is ("Payment
+ * record", "Rights record"), or a report's own title.
+ */
+export function recordLineLabel(line: CatalogueRecordLine): string {
+  return line.kind === "other" || line.text !== null
+    ? line.label
+    : t(locale, RECORD_KIND_KEYS[line.kind]);
+}
+
+/** A token's CAIP-19 ID in words: "ERC-721 token 46, contract 0xd0b6…4fb5". */
+export function tokenText(caip19: string): string | null {
+  const match =
+    /^eip155:\d+\/(erc721|erc1155):(0x[0-9a-fA-F]{40})\/(\d+)$/u.exec(caip19);
+  if (match === null) return null;
+  const [, standard = "", contract = "", tokenId = ""] = match;
+  return t(locale, "museum.catalogue.work.record.tokenValue", {
+    standard: standard.toUpperCase().replace("ERC", "ERC-"),
+    tokenId,
+    contract: `${contract.slice(0, 6)}…${contract.slice(-4)}`,
+  });
+}
+
+/** The work's rights record names no holder: In Copyright with no terms and no copyright line. */
+export function rightsHolderUnnamed(
+  work: Pick<CatalogueWork, "rights" | "copyright">
+): boolean {
+  return (
+    work.rights?.status === "in_copyright" &&
+    (work.rights.terms ?? "").trim() === "" &&
+    (work.copyright ?? "").trim() === ""
+  );
 }
 
 /** A calendar day, alone or at the start of an ISO instant. */

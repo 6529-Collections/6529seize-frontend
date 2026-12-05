@@ -6,6 +6,7 @@ import { BOT_GRANT_MESSAGES } from "@/i18n/namespaces/bot-grant";
 import { CHAIN_IDENTITY_MESSAGES } from "@/i18n/namespaces/chain-identity";
 import { DESKTOP_DOWNLOAD_MESSAGES } from "@/i18n/namespaces/desktop-download";
 import { DROP_FORGE_MESSAGES } from "@/i18n/namespaces/drop-forge";
+import { E2EE_BACKUP_SETUP_MESSAGES } from "@/i18n/namespaces/e2ee-backup-setup";
 import { EMMA_MESSAGES } from "@/i18n/namespaces/emma";
 import { MUSEUM_MESSAGES } from "@/i18n/namespaces/museum";
 import { MUSEUM_CATALOGUE_MESSAGES } from "@/i18n/namespaces/museum-catalogue";
@@ -39,6 +40,7 @@ export const EN_US_MESSAGES = {
   ...CHAIN_IDENTITY_MESSAGES,
   ...DESKTOP_DOWNLOAD_MESSAGES,
   ...DROP_FORGE_MESSAGES,
+  ...E2EE_BACKUP_SETUP_MESSAGES,
   ...EMMA_MESSAGES,
   ...MUSEUM_MESSAGES,
   ...MUSEUM_CATALOGUE_MESSAGES,

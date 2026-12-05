@@ -7,10 +7,7 @@ import styles from "@/styles/MuseumLayout.module.css";
 import { MuseumFooter } from "@/components/museum/catalogue/MuseumFooter";
 import { MuseumNav } from "@/components/museum/catalogue/MuseumNav";
 import { RevealHashTarget } from "@/components/museum/catalogue/RevealHashTarget";
-import {
-  SearchBox,
-  SearchToggle,
-} from "@/components/museum/catalogue/SearchBox";
+import { SearchBox } from "@/components/museum/catalogue/SearchBox";
 import { FOCUS_RING, PAGE_COLUMN } from "@/components/museum/catalogue/styles";
 import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
@@ -60,13 +57,13 @@ export default async function MuseumNetworkLayout({
         </Link>
       </nav>
       {/*
-        Narrow screens: the name and a search button on one row, the
-        navigation as one scrolling row under it. From lg up: one row with
-        the search box open.
+        Narrow screens: the name on one row, the navigation as one scrolling
+        row under it, ending in Search, so the page has one search control
+        beside the site's own. From lg up: one row with the search box open.
       */}
       <header className="tw-relative tw-border-x-0 tw-border-b tw-border-t-0 tw-border-solid tw-border-iron-800">
         <div
-          className={`${PAGE_COLUMN} tw-grid tw-grid-cols-[minmax(0,1fr)_auto] tw-items-center tw-gap-x-4 tw-py-1 lg:tw-flex lg:tw-justify-between lg:tw-gap-8 lg:tw-py-5`}
+          className={`${PAGE_COLUMN} tw-grid tw-grid-cols-1 tw-items-center tw-gap-x-4 tw-py-1 lg:tw-flex lg:tw-justify-between lg:tw-gap-8 lg:tw-py-5`}
         >
           <div className="tw-contents lg:tw-flex lg:tw-min-w-0 lg:tw-items-center lg:tw-gap-8">
             <Link
@@ -76,11 +73,7 @@ export default async function MuseumNetworkLayout({
             >
               {t(DEFAULT_LOCALE, "museum.catalogue.shell.name")}
             </Link>
-            <SearchToggle
-              id="museum-search-compact"
-              className="tw-col-start-2 tw-row-start-1 lg:tw-hidden"
-            />
-            <MuseumNav className="tw-col-span-2 tw-row-start-2 lg:tw-col-auto lg:tw-row-auto" />
+            <MuseumNav className="tw-row-start-2 lg:tw-row-auto" />
           </div>
           <div className="tw-hidden lg:tw-flex">
             <SearchBox id="museum-search-header" />

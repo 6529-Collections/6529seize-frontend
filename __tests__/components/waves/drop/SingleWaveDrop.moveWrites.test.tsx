@@ -258,7 +258,8 @@ describe("the entry page after the switch-on", () => {
       expect(auth.requestAuth).not.toHaveBeenCalled();
       await waitFor(() =>
         expect(auth.setToast).toHaveBeenCalledWith({
-          message: "Entry withdrawn.",
+          title: "Entry withdrawn.",
+          description: "Final in a few minutes.",
           type: "warning",
         })
       );
