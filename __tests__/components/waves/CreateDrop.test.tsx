@@ -2111,7 +2111,10 @@ describe("CreateDrop", () => {
       try {
         renderComposer(DropMode.PARTICIPATION, setToast);
         fireEvent.click(screen.getByText("submit curation"));
-        expect(mockChainEntrySubmit).toHaveBeenCalledTimes(1);
+        // It goes out once the composer has checked the hold again.
+        await waitFor(() =>
+          expect(mockChainEntrySubmit).toHaveBeenCalledTimes(1)
+        );
 
         fireEvent.click(screen.getByText("submit shown curation reply"));
         act(() => {

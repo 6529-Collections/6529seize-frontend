@@ -64,6 +64,9 @@ describe("the in-block notices on every page", () => {
   beforeEach(() => {
     mockAddress = "0xAaAa";
     mockOverlayViewers.length = 0;
+    // Each test hears its own render's listener.
+    mockListeners.length = 0;
+    mockResume.mockClear();
     mockSetToast.mockClear();
   });
 
