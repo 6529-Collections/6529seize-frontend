@@ -1,0 +1,88 @@
+{
+  "chapters": [
+    {
+      "slug": "identities",
+      "title": "Identities",
+      "operations": [
+        {
+          "operationId": "getIdentityByKey",
+          "slug": "get-identity-by-key",
+          "title": "Look up an identity"
+        }
+      ]
+    },
+    {
+      "slug": "authentication",
+      "title": "Authentication",
+      "operations": [
+        {
+          "operationId": "getWalletAuthSessionNonce",
+          "slug": "get-wallet-auth-session-nonce",
+          "title": "Request a message to sign"
+        },
+        {
+          "operationId": "createWalletAuthSession",
+          "slug": "create-wallet-auth-session",
+          "title": "Log in with a signature"
+        },
+        {
+          "operationId": "refreshWalletAuthSession",
+          "slug": "refresh-wallet-auth-session",
+          "title": "Refresh a session"
+        },
+        {
+          "operationId": "logoutWalletAuthSession",
+          "slug": "logout-wallet-auth-session",
+          "title": "Sign out"
+        }
+      ]
+    },
+    {
+      "slug": "waves-and-drops",
+      "title": "Waves and Drops",
+      "operations": [
+        {
+          "operationId": "getWavesV2",
+          "slug": "get-waves-v2",
+          "title": "List waves"
+        },
+        {
+          "operationId": "getWaveDropsV2",
+          "slug": "get-wave-drops-v2",
+          "title": "Read a wave's drops"
+        },
+        {
+          "operationId": "createDrop",
+          "slug": "create-drop",
+          "title": "Create a drop"
+        }
+      ]
+    },
+    {
+      "slug": "media-uploads",
+      "title": "Media Uploads",
+      "operations": [
+        {
+          "operationId": "createMultipartDropMediaUrl",
+          "slug": "create-multipart-drop-media-url",
+          "title": "Start a media upload"
+        },
+        {
+          "operationId": "uploadPartOfDropMultipartUpload",
+          "slug": "upload-part-of-drop-multipart-upload",
+          "title": "Get a part's upload URL"
+        },
+        {
+          "operationId": "completeDropMultipartUpload",
+          "slug": "complete-drop-multipart-upload",
+          "title": "Complete a media upload"
+        },
+        {
+          "operationId": "getDropMediaUploadStatus",
+          "slug": "get-drop-media-upload-status",
+          "title": "Check an upload's status"
+        }
+      ]
+    }
+  ]
+}

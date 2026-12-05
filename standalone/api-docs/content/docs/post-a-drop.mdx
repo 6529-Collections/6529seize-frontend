@@ -1,0 +1,339 @@
+---
+title: Post a drop
+description: Post a text drop to a wave, then upload an image and post it.
+---
+
+Posting runs as your profile, so it needs a signed-in session. You need:
+
+- an access token in `ACCESS_TOKEN`, from
+  [Authenticate a script](/authenticate-a-script),
+- the ID of a wave your profile may post in, in `WAVE_ID`.
+  [Read a wave and its drops](/read-a-wave) shows how to find wave IDs.
+
+## 1. Post a text drop
+
+```bash title="Public 6529 API"
+WAVE_ID=your-wave-id
+
+jq -n --arg wave_id "$WAVE_ID" '{
+    wave_id: $wave_id,
+    drop_type: "CHAT",
+    parts: [{content: "gm", media: []}],
+    mentioned_users: [],
+    referenced_nfts: [],
+    metadata: [],
+    signature: null
+  }' \
+  | curl -fsS https://api.6529.io/api/drops \
+      -H "Authorization: Bearer $ACCESS_TOKEN" \
+      -H 'content-type: application/json' --data-binary @-
+```
+
+The response is the new drop, with its `id` and `serial_no`.
+
+- `parts` holds the drop's content. A drop has at least one part, and each part
+  has text in `content`, media in `media`, or both.
+- `mentioned_users`, `referenced_nfts` and `metadata` are empty here; the
+  reference describes what they hold.
+- Some waves require every drop to be signed by its author's wallet. Those
+  need a `signature`, which the reference describes; this guide posts to waves
+  that do not.
+
+To make a retry safe after a network error, add `client_drop_id` with a UUID
+you generate. If the same drop arrives again with the same ID, the API returns
+the drop it already created instead of posting a second one.
+
+Reference: [Create a drop](/reference/waves-and-drops/create-drop).
+
+## 2. Upload an image
+
+Media is uploaded first, then posted in a drop by its URL. The upload goes
+straight to storage in parts:
+
+1. Start an upload with the file's name and type. The API returns an upload ID
+   and a key.
+2. For each part, ask the API for an upload URL.
+3. Send the part's bytes to that URL and keep the `ETag` header of the
+   response.
+4. Complete the upload with every part's number and ETag. The API returns the
+   media's public URL.
+
+The example sends the whole file as one part. To split a large file, make every
+part at least 5 MiB except the last, number the parts from 1, and repeat steps
+2 and 3 for each.
+
+### Start the upload
+
+```bash title="Public 6529 API"
+FILE=picture.jpg
+CONTENT_TYPE=image/jpeg
+
+UPLOAD=$(jq -n \
+  --arg file_name "$(basename "$FILE")" \
+  --arg content_type "$CONTENT_TYPE" \
+  '{file_name: $file_name, content_type: $content_type}' \
+  | curl -fsS https://api.6529.io/api/drop-media/multipart-upload \
+      -H "Authorization: Bearer $ACCESS_TOKEN" \
+      -H 'content-type: application/json' --data-binary @-)
+```
+
+`content_type` must be a type the API accepts, such as `image/jpeg`,
+`image/png`, `image/gif`, `image/webp` or `video/mp4`, and the file name's
+extension must match it. The reference lists every type.
+
+Chat media is published without identifying metadata such as location and
+camera, under a neutral file name. An artist entering a decision can keep the
+original file by adding `"purpose": "decision_entry"`; that media can only be
+posted in a participatory drop.
+
+Reference: [Start a media upload](/reference/media-uploads/create-multipart-drop-media-url).
+
+### Upload the part
+
+```bash title="Public 6529 API"
+UPLOAD_ID=$(jq -r .upload_id <<<"$UPLOAD")
+KEY=$(jq -r .key <<<"$UPLOAD")
+
+PART=$(jq -n --arg upload_id "$UPLOAD_ID" --arg key "$KEY" \
+  '{upload_id: $upload_id, key: $key, part_no: 1}' \
+  | curl -fsS https://api.6529.io/api/drop-media/multipart-upload/part \
+      -H "Authorization: Bearer $ACCESS_TOKEN" \
+      -H 'content-type: application/json' --data-binary @-)
+
+ETAG=$(curl -fsS -X PUT "$(jq -r .upload_url <<<"$PART")" \
+  -H "content-type: $CONTENT_TYPE" --data-binary @"$FILE" -o /dev/null -D - \
+  | awk 'tolower($1) == "etag:" { gsub(/[\r"]/, "", $2); print $2 }')
+[ -n "$ETAG" ] || echo "The upload response had no ETag" >&2
+```
+
+The upload URL is signed for this one part, so the `PUT` needs no
+`Authorization` header. `ETAG` keeps the response's `ETag` without its quotes.
+
+Reference: [Get a part's upload URL](/reference/media-uploads/upload-part-of-drop-multipart-upload).
+
+### Complete the upload
+
+```bash title="Public 6529 API"
+MEDIA=$(jq -n --arg upload_id "$UPLOAD_ID" --arg key "$KEY" --arg etag "$ETAG" \
+  '{upload_id: $upload_id, key: $key, parts: [{part_no: 1, etag: $etag}]}' \
+  | curl -fsS https://api.6529.io/api/drop-media/multipart-upload/completion \
+      -H "Authorization: Bearer $ACCESS_TOKEN" \
+      -H 'content-type: application/json' --data-binary @-)
+
+jq '{media_url, mime_type, media_upload_id, media_status}' <<<"$MEDIA"
+```
+
+- `media_url` is where the media is published.
+- `mime_type` is its published type. It can differ from the type you uploaded:
+  AVIF images are converted to WebP. Post the media with this type.
+- `media_status` is `uploading` or `processing` while the API prepares the
+  file, `ready` when it is done, and `failed` if it could not use the file;
+  `media_error` then says why.
+
+The app waits for an image to be `ready` before it posts it. Check the status
+with the upload's ID every few seconds until it changes:
+
+```bash title="Public 6529 API"
+MEDIA_UPLOAD_ID=$(jq -r .media_upload_id <<<"$MEDIA")
+
+MEDIA=$(curl -fsS "https://api.6529.io/api/drop-media/uploads/$MEDIA_UPLOAD_ID" \
+  -H "Authorization: Bearer $ACCESS_TOKEN")
+jq -r .media_status <<<"$MEDIA"
+```
+
+References: [Complete a media upload](/reference/media-uploads/complete-drop-multipart-upload),
+[Check an upload's status](/reference/media-uploads/get-drop-media-upload-status).
+
+## 3. Post the drop with the image
+
+```bash title="Public 6529 API"
+jq -n --arg wave_id "$WAVE_ID" --argjson media "$MEDIA" '{
+    wave_id: $wave_id,
+    drop_type: "CHAT",
+    parts: [{
+      content: null,
+      media: [{url: $media.media_url, mime_type: $media.mime_type,
+               media_upload_id: $media.media_upload_id}]
+    }],
+    mentioned_users: [],
+    referenced_nfts: [],
+    metadata: [],
+    signature: null
+  }' \
+  | curl -fsS https://api.6529.io/api/drops \
+      -H "Authorization: Bearer $ACCESS_TOKEN" \
+      -H 'content-type: application/json' --data-binary @-
+```
+
+`media_upload_id` ties the drop to your upload. A part can hold up to 20 media
+items and text in `content` as well.
+
+## The whole flow in JavaScript
+
+This Node.js script (version 18 or later) uploads a file in 5 MiB parts, waits
+until an image is ready, and posts it in a drop. It uses the access token from
+your sign-in. Save it as `post-media-drop.mjs`:
+
+```js title="post-media-drop.mjs"
+import { readFile } from "node:fs/promises";
+import path from "node:path";
+import { setTimeout as sleep } from "node:timers/promises";
+
+// Every part except the last must be at least 5 MiB.
+const PART_SIZE = 5 * 1024 * 1024;
+const CONTENT_TYPES = {
+  ".jpg": "image/jpeg",
+  ".jpeg": "image/jpeg",
+  ".png": "image/png",
+  ".gif": "image/gif",
+  ".webp": "image/webp",
+  ".mp4": "video/mp4",
+};
+
+function apiHeaders() {
+  return {
+    authorization: `Bearer ${process.env.ACCESS_TOKEN}`,
+    "content-type": "application/json",
+  };
+}
+
+async function readJson(response, label) {
+  if (!response.ok) {
+    throw new Error(
+      `${label} failed with HTTP ${response.status}: ${await response.text()}`
+    );
+  }
+  return response.json();
+}
+
+async function uploadMedia(filePath) {
+  const bytes = await readFile(filePath);
+  const fileName = path.basename(filePath);
+  const contentType = CONTENT_TYPES[path.extname(fileName).toLowerCase()];
+  if (!contentType) throw new Error(`No content type known for ${fileName}`);
+
+  // 1. Start the upload.
+  const { upload_id, key } = await readJson(
+    await fetch("https://api.6529.io/api/drop-media/multipart-upload", {
+      method: "POST",
+      headers: apiHeaders(),
+      body: JSON.stringify({ file_name: fileName, content_type: contentType }),
+    }),
+    "Start upload"
+  );
+
+  // 2. Upload each part to its own signed URL and keep its ETag.
+  const parts = [];
+  for (let start = 0; start < bytes.length; start += PART_SIZE) {
+    const partNo = parts.length + 1;
+    const { upload_url } = await readJson(
+      await fetch("https://api.6529.io/api/drop-media/multipart-upload/part", {
+        method: "POST",
+        headers: apiHeaders(),
+        body: JSON.stringify({ upload_id, key, part_no: partNo }),
+      }),
+      `Upload URL for part ${partNo}`
+    );
+    const uploaded = await fetch(upload_url, {
+      method: "PUT",
+      headers: { "content-type": contentType },
+      body: bytes.subarray(start, start + PART_SIZE),
+    });
+    if (!uploaded.ok) {
+      throw new Error(`Part ${partNo} failed with HTTP ${uploaded.status}`);
+    }
+    parts.push({
+      part_no: partNo,
+      etag: uploaded.headers.get("etag").replaceAll('"', ""),
+    });
+  }
+
+  // 3. Complete the upload.
+  return readJson(
+    await fetch(
+      "https://api.6529.io/api/drop-media/multipart-upload/completion",
+      {
+        method: "POST",
+        headers: apiHeaders(),
+        body: JSON.stringify({ upload_id, key, parts }),
+      }
+    ),
+    "Complete upload"
+  );
+}
+
+const isPending = (status) => status === "uploading" || status === "processing";
+
+// Checks the upload's status every 2 seconds, for up to a minute.
+async function waitUntilReady(media) {
+  for (
+    let attempt = 0;
+    attempt < 30 && media.media_upload_id && isPending(media.media_status);
+    attempt++
+  ) {
+    await sleep(2000);
+    media = await readJson(
+      await fetch(
+        `https://api.6529.io/api/drop-media/uploads/${media.media_upload_id}`,
+        {
+          headers: apiHeaders(),
+        }
+      ),
+      "Upload status"
+    );
+  }
+  if (media.media_status === "failed") {
+    throw new Error(media.media_error ?? "The API could not process the file");
+  }
+  if (isPending(media.media_status)) {
+    throw new Error(`The file is still ${media.media_status} after a minute`);
+  }
+  return media;
+}
+
+async function postDrop(waveId, media) {
+  return readJson(
+    await fetch("https://api.6529.io/api/drops", {
+      method: "POST",
+      headers: apiHeaders(),
+      body: JSON.stringify({
+        wave_id: waveId,
+        drop_type: "CHAT",
+        parts: [
+          {
+            content: null,
+            media: [
+              {
+                url: media.media_url,
+                mime_type: media.mime_type,
+                media_upload_id: media.media_upload_id,
+              },
+            ],
+          },
+        ],
+        mentioned_users: [],
+        referenced_nfts: [],
+        metadata: [],
+        signature: null,
+      }),
+    }),
+    "Create drop"
+  );
+}
+
+const [filePath, waveId] = process.argv.slice(2);
+const uploaded = await uploadMedia(filePath);
+// Like the app, wait for images; other media can be posted while processing.
+const media = uploaded.mime_type?.startsWith("image/")
+  ? await waitUntilReady(uploaded)
+  : uploaded;
+const drop = await postDrop(waveId, media);
+console.log(`Posted drop ${drop.id} with ${media.media_url}`);
+```
+
+Run it with the access token in your environment:
+
+```bash title="Terminal"
+export ACCESS_TOKEN
+node post-media-drop.mjs picture.jpg "$WAVE_ID"
+```
