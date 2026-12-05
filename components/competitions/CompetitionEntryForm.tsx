@@ -47,6 +47,7 @@ import {
 } from "@/lib/chain-waves/entryWriters";
 import { IN_BLOCK_WORDS } from "@/lib/chain-waves/inBlock";
 import { whenIndexHasRead } from "@/lib/chain-waves/optimistic";
+import { useHeldChainEntry } from "@/components/chain-waves/useHeldChainEntry";
 import { isUserRejectedSigningError } from "@/helpers/wallet-error.helpers";
 import {
   invalidateChainEntryQueries,
@@ -155,6 +156,14 @@ export default function CompetitionEntryForm({
   // ended: it may still land, so the form offers no second send.
   const [chainPending, setChainPending] = useState<string | null>(null);
   const [chainStage, setChainStage] = useState<ChainEntryStage | null>(null);
+  // An entry in this wave a block took, sent from here or from another
+  // form, composer or tab of this browser, until its block is final: this
+  // form says so and sends nothing more.
+  const heldEntry = useHeldChainEntry(submitChainEntry ? wave.id : null);
+  let shownStage = chainStage;
+  if (shownStage === null && heldEntry !== null) {
+    shownStage = heldEntry.phase === "waiting" ? "waiting" : "in_block";
+  }
   // Whether the form is still open when an entry's hold ends.
   const mounted = useRef(true);
   useEffect(() => {
@@ -210,8 +219,8 @@ export default function CompetitionEntryForm({
     (!competition.participation.terms || terms) &&
     canSubmitEntry &&
     chainPending === null &&
-    chainStage !== "in_block" &&
-    chainStage !== "waiting" &&
+    shownStage !== "in_block" &&
+    shownStage !== "waiting" &&
     competition.lifecycle === ApiCompetitionLifecycle.Published;
   const submit = async () => {
     if (busy || !ready) return;
@@ -536,9 +545,9 @@ export default function CompetitionEntryForm({
           {chainFailure !== null && <> {chainFailure}</>}
         </p>
       )}
-      {chainStage !== null && (
+      {shownStage !== null && (
         <p role="status" className="tw-m-0 tw-text-sm tw-text-iron-400">
-          {CHAIN_STAGE_LABEL[chainStage]}
+          {CHAIN_STAGE_LABEL[shownStage]}
         </p>
       )}
       {chainPending !== null && (

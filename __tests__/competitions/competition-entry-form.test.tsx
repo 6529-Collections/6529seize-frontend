@@ -92,6 +92,10 @@ jest.mock("@/components/chain-waves/useChainEntryWriters", () => ({
   invalidateChainEntryQueries: jest.fn().mockResolvedValue(undefined),
 }));
 const mockWhenIndexHasRead = jest.fn();
+const mockHeldEntry = jest.fn((_waveId: unknown): unknown => null);
+jest.mock("@/components/chain-waves/useHeldChainEntry", () => ({
+  useHeldChainEntry: (waveId: unknown) => mockHeldEntry(waveId),
+}));
 jest.mock("@/lib/chain-waves/optimistic", () => ({
   ...jest.requireActual("@/lib/chain-waves/optimistic"),
   whenIndexHasRead: (txId: unknown, onPhase: unknown) =>
@@ -306,6 +310,7 @@ describe("on the 6529 Network", () => {
     mockChainEntriesActive = true;
     mockChainEntrySubmit.mockReset().mockResolvedValue({ entryId: "0xentry" });
     mockWhenIndexHasRead.mockReset().mockResolvedValue(null);
+    mockHeldEntry.mockReset().mockReturnValue(null);
     jest.mocked(createCompetitionEntry).mockClear();
   });
 
@@ -335,6 +340,19 @@ describe("on the 6529 Network", () => {
       description: "Final in a few minutes. It shows up here once it's final.",
       type: "success",
     });
+  });
+
+  it("holds a form opened anew while an entry in the wave isn't final", () => {
+    mockHeldEntry.mockImplementation((waveId) =>
+      waveId === "wave" ? { phase: "in_block" } : null
+    );
+    render(<CompetitionEntryForm onClose={jest.fn()} />);
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Done. Final in a few minutes."
+    );
+    expect(
+      screen.getByRole("button", { name: "Submit an entry" })
+    ).toBeDisabled();
   });
 
   it("holds the form at Done until 6529.io has likely listed the entry", async () => {

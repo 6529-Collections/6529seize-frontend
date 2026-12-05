@@ -36,6 +36,7 @@ import {
 } from "@/lib/chain-waves/entryWriters";
 import { IN_BLOCK_WORDS } from "@/lib/chain-waves/inBlock";
 import { whenIndexHasRead } from "@/lib/chain-waves/optimistic";
+import { useHeldChainEntry } from "@/components/chain-waves/useHeldChainEntry";
 import type { DropMutationBody } from "./drop-submission.types";
 
 /** A block holds the entry; 6529.io lists it once its block is final. */
@@ -277,15 +278,21 @@ interface ChainEntrySender {
  * 6529.io drop to accept.
  */
 export function useChainEntrySender({
+  waveId,
   competition,
   terms,
   onAllDropsAdded,
 }: {
+  /** The wave (6529.io's id): an entry held there holds the next one. */
+  readonly waveId: string;
   readonly competition: ApiCompetition | null;
   readonly terms: string | null;
   readonly onAllDropsAdded: (() => void) | undefined;
 }): ChainEntrySender {
   const submit = useChainEntrySubmit(competition);
+  // An entry in this wave a block took, sent from here or from another
+  // composer, form or tab of this browser, until its block is final.
+  const heldEntry = useHeldChainEntry(waveId);
   const { setToast } = useAuth();
   const locale = useBrowserLocale();
   const queryClient = useQueryClient();
@@ -300,10 +307,11 @@ export function useChainEntrySender({
       if (!submit) {
         return false;
       }
-      if (inFlightRef.current) {
-        const refusal = heldRef.current
-          ? CHAIN_ENTRY_HELD
-          : CHAIN_ENTRY_IN_FLIGHT;
+      if (inFlightRef.current || heldEntry !== null) {
+        const refusal =
+          heldRef.current || (!inFlightRef.current && heldEntry !== null)
+            ? CHAIN_ENTRY_HELD
+            : CHAIN_ENTRY_IN_FLIGHT;
         takeBackRefusedDrop(
           body,
           new ChainOperationError("rejected", refusal),
@@ -333,6 +341,7 @@ export function useChainEntrySender({
       });
     },
     [
+      heldEntry,
       locale,
       onAllDropsAdded,
       processDropRemoved,
@@ -343,5 +352,10 @@ export function useChainEntrySender({
     ]
   );
 
-  return { stage, send: submit ? send : null };
+  // A composer opened anew shows the entry held elsewhere in this browser.
+  let heldStage: ChainEntryStage | null = null;
+  if (heldEntry !== null) {
+    heldStage = heldEntry.phase === "waiting" ? "waiting" : "in_block";
+  }
+  return { stage: stage ?? heldStage, send: submit ? send : null };
 }

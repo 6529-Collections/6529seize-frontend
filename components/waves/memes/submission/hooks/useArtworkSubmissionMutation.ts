@@ -48,7 +48,10 @@ import {
   ChainEntryPendingError,
   type ChainEntryReceipt,
 } from "@/lib/chain-waves/entryWriters";
+import { ChainOperationError } from "@/lib/chain-identity/operation";
+import { heldEntryIn } from "@/lib/chain-waves/heldWrites";
 import { IN_BLOCK_WORDS } from "@/lib/chain-waves/inBlock";
+import { followedInBlock, resumeInBlock } from "@/lib/chain-waves/inBlockWatch";
 
 /**
  * An artwork the 6529 Network took as an entry. 6529.io lists it once its
@@ -130,6 +133,9 @@ const ACTIVE_WALLET_CHANGED_ERROR =
 
 const ARTWORK_PENDING =
   "Your artwork was sent to the 6529 Network but isn't in a block yet. It may still land, so check in a few minutes before you send it again.";
+
+const ARTWORK_HELD =
+  "Your last entry isn't final yet. Wait for it before you send another.";
 
 const isSubmissionSignerCurrent = (signerAddress: string): boolean =>
   getWalletAddress()?.toLowerCase() === signerAddress.toLowerCase();
@@ -262,6 +268,12 @@ function useArtworkSubmissionPost(
         }
         if (getWalletAddress()?.toLowerCase() !== signerAddress.toLowerCase()) {
           throw new Error(ACTIVE_WALLET_CHANGED_ERROR);
+        }
+        // An entry in this wave a block took, from any form or tab of this
+        // browser, holds the next one until its block is final.
+        resumeInBlock();
+        if (heldEntryIn(followedInBlock(), data.wave_id) !== null) {
+          throw new ChainOperationError("rejected", ARTWORK_HELD);
         }
         let chainEntry: ChainEntryReceipt;
         let pending = false;
