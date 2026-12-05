@@ -727,16 +727,16 @@ async function swipeWithinScroller(
   const strokes = Math.ceil(Math.abs(distance) / reach);
   const length = distance / strokes;
   const start = length < 0 ? area.bottom - 120 : area.top + 120;
-  expect(
-    await scroller.evaluate(
-      (element, { x, ys }) =>
-        ys.every((y) => element.contains(document.elementFromPoint(x, y))),
-      { x: area.x, ys: [start, start + length] }
-    )
-  ).toBe(true);
   const nextFrame = () =>
     page.evaluate(() => new Promise(requestAnimationFrame));
   const stroke = async () => {
+    expect(
+      await scroller.evaluate(
+        (element, { x, ys }) =>
+          ys.every((y) => element.contains(document.elementFromPoint(x, y))),
+        { x: area.x, ys: [start, start + length] }
+      )
+    ).toBe(true);
     const touch = await page.context().newCDPSession(page);
     try {
       await touch.send("Input.dispatchTouchEvent", {
@@ -770,6 +770,10 @@ async function swipeWithinScroller(
     // Chromium can spend a touch on stopping a fling instead of scrolling.
     // Repeat a stroke that left the position unchanged once.
     if (position === before) {
+      test.info().annotations.push({
+        type: "swipe-retry",
+        description: `Stroke ${index + 1} of ${strokes} left scrollTop at ${before}`,
+      });
       await stroke();
       position = await waitForScrollRest(scroller);
     }
@@ -16718,7 +16722,14 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
             await swipeWithinScroller(page, scroller, -direction * distance);
           } else {
             await scroller.hover();
+            const before = await scroller.evaluate(
+              (element) => element.scrollTop
+            );
             await page.mouse.wheel(0, direction * distance);
+            // Wait for the wheel scroll to start before waiting for it to end.
+            await expect
+              .poll(() => scroller.evaluate((element) => element.scrollTop))
+              .not.toBe(before);
             await waitForScrollRest(scroller);
           }
         };
@@ -16780,9 +16791,14 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
         const reverseIndex = (await readAnchor())!.logicalIndex;
         const beforeForward = await readScrollPosition();
         await move(1);
-        const afterForward = await readScrollPosition(beforeForward.id);
+        let afterForward = await readScrollPosition(beforeForward.id);
+        await expect
+          .poll(async () => {
+            afterForward = await readScrollPosition(beforeForward.id);
+            return afterForward.scrollTop - beforeForward.scrollTop;
+          })
+          .toBeGreaterThanOrEqual(beforeForward.rowHeight);
         const scrolled = afterForward.scrollTop - beforeForward.scrollTop;
-        expect(scrolled).toBeGreaterThanOrEqual(beforeForward.rowHeight);
         expect(
           Math.abs(beforeForward.offset - afterForward.offset - scrolled)
         ).toBeLessThanOrEqual(1);
