@@ -52,6 +52,21 @@ import type { SubmissionPhase } from "./ui/SubmissionProgress";
 import { buildPreviewDrop } from "./utils/buildPreviewDrop";
 import { buildMemesSubmissionDraftFromDrop } from "./utils/submissionDraft";
 import { createProposalCardThumbnail } from "@/lib/proposal-card/thumbnail";
+import type { CompetitionEntryEditTarget as EditTarget } from "@/hooks/competitions/useCompetitionEntrySubmit";
+import {
+  EntryEditFormFrame,
+  EntryEditLiveStatus,
+} from "./edit/EntryEditFormFrame";
+import {
+  getEntryEditOutcome,
+  getSubmissionFormCopy,
+} from "./edit/entryEditPresentation";
+import { getSubmissionMode, isMissingEditTarget } from "./edit/entryEditWindow";
+import { useEntryEditSave } from "./edit/useEntryEditSave";
+import {
+  useEditableSubmissionIdentity,
+  useEntryEditMinutesLeft,
+} from "./edit/useEntryEditWindow";
 
 export interface MemesArtSubmissionHandle {
   readonly requestClose: () => void;
@@ -65,6 +80,8 @@ interface MemesArtSubmissionContainerProps {
   readonly wave: ApiWave;
   readonly sourceDrop?: ExtendedDrop | undefined;
   readonly onSourceDropDeleted?: (() => void) | undefined;
+  /** Edit the entry of `sourceDrop` in place instead of resubmitting it. */
+  readonly editing?: boolean | undefined;
 }
 
 /**
@@ -100,6 +117,7 @@ const MemesArtSubmissionContainer: FC<MemesArtSubmissionContainerProps> = ({
   wave,
   sourceDrop,
   onSourceDropDeleted,
+  editing = false,
 }) => {
   const keyboardFocusContainerRef = useRef<HTMLDivElement>(null);
   useKeyboardFocusScroll(keyboardFocusContainerRef);
@@ -117,24 +135,33 @@ const MemesArtSubmissionContainer: FC<MemesArtSubmissionContainerProps> = ({
       sourceDrop ? buildMemesSubmissionDraftFromDrop(sourceDrop) : undefined,
     [sourceDrop]
   );
-  const isResubmission = Boolean(sourceDrop);
+  const { isEdit, isResubmission, editDeadline } = getSubmissionMode(
+    sourceDrop,
+    editing
+  );
   const [hasAcknowledgedResubmission, setHasAcknowledgedResubmission] =
     useState(!isResubmission);
 
-  // Use the form hook to manage all state
+  // Use the form hook to manage all state. An edit keeps the terms accepted
+  // when submitting, so it opens on the artwork; a new entry starts on terms.
+  const agreement = { waveId: wave.id, terms: wave.participation.terms };
   const form = useArtworkSubmissionForm(
-    { waveId: wave.id, terms: wave.participation.terms },
+    agreement,
     initialDraft,
-    restoredDraft
+    restoredDraft,
+    isEdit ? agreement : undefined
   );
   const { handleBackToArtwork, setAdditionalMedia } = form;
   const { connectedProfile, activeProfileProxy, setToast } = useAuth();
   const { isSafeWallet } = useSeizeConnectContext();
-  const identity = useMemesSubmissionIdentity(wave);
+  const editMinutesLeft = useEntryEditMinutesLeft(editDeadline);
+  const identity = useEditableSubmissionIdentity(
+    useMemesSubmissionIdentity(wave, { editing: isEdit }),
+    isEdit && editMinutesLeft === 0
+  );
   const locale = useBrowserLocale();
-  const submitLabel = isResubmission
-    ? t(locale, "memes.submission.action.submitNewVersion")
-    : t(locale, "memes.submission.action.submitArtwork");
+  // The entry an edit replaces, set right before the submit it belongs to.
+  const editTargetRef = useRef<EditTarget | null>(null);
   const [isPreviewMode, setIsPreviewMode] = useState(false);
   const [isPreparingPreview, setIsPreparingPreview] = useState(false);
   const previewThumbnailUrl = useRef<string | null>(null);
@@ -163,6 +190,7 @@ const MemesArtSubmissionContainer: FC<MemesArtSubmissionContainerProps> = ({
     uploadProgress,
     submissionPhase,
     submissionError,
+    submissionErrorCode,
     signingOutcome,
     isSubmitting,
   } = useArtworkSubmissionMutation(presentationCompetition(wave));
@@ -233,7 +261,7 @@ const MemesArtSubmissionContainer: FC<MemesArtSubmissionContainerProps> = ({
     handleDeleteOriginalClick,
     handleKeepBoth,
   } = useResubmissionDelete({
-    sourceDrop,
+    sourceDrop: isResubmission ? sourceDrop : undefined,
     onClose: requestClose,
     onSourceDropDeleted,
   });
@@ -376,6 +404,10 @@ const MemesArtSubmissionContainer: FC<MemesArtSubmissionContainerProps> = ({
 
   // Handle final submission
   const handleSubmit = useCallback(async () => {
+    // Read before any await: submitEdit clears it once this call settles.
+    const editTarget = editTargetRef.current ?? undefined;
+    // An edit without its entry must never fall through to a new entry.
+    if (isMissingEditTarget(isEdit, editTarget)) return null;
     const signerAddress = identity.address;
     const authWalletAddress = getWalletAddress();
     if (
@@ -465,6 +497,7 @@ const MemesArtSubmissionContainer: FC<MemesArtSubmissionContainerProps> = ({
           waveId: acceptedAgreement.waveId,
           waveName: wave.name,
           termsOfService: acceptedAgreement.terms,
+          editTarget,
         },
         signerAddress,
         isSafeWallet,
@@ -498,6 +531,7 @@ const MemesArtSubmissionContainer: FC<MemesArtSubmissionContainerProps> = ({
         waveId: acceptedAgreement.waveId,
         waveName: wave.name,
         termsOfService: acceptedAgreement.terms,
+        editTarget,
       },
       signerAddress,
       isSafeWallet,
@@ -517,6 +551,7 @@ const MemesArtSubmissionContainer: FC<MemesArtSubmissionContainerProps> = ({
     handlePhaseChange,
     handleResubmissionSubmitted,
     hasDocumentation,
+    isEdit,
     isResubmission,
     identity.address,
     identity.canSubmit,
@@ -530,18 +565,49 @@ const MemesArtSubmissionContainer: FC<MemesArtSubmissionContainerProps> = ({
     wave.participation.terms,
   ]);
 
+  const entryEdit = useEntryEditSave({
+    sourceDrop,
+    waveId: wave.id,
+    editTargetRef,
+    submit: handleSubmit,
+  });
+  const saveEdit = entryEdit.save;
   const handleSubmitClick = useCallback(() => {
-    void handleSubmit();
-  }, [handleSubmit]);
+    if (isEdit) saveEdit().catch(() => undefined);
+    else handleSubmit().catch(() => undefined);
+  }, [handleSubmit, isEdit, saveEdit]);
 
   const handleAcceptResubmissionAcknowledgement = useCallback(() => {
     setHasAcknowledgedResubmission(true);
   }, []);
 
+  const editOutcome = getEntryEditOutcome({
+    isEdit,
+    minutesLeft: editMinutesLeft,
+    isChecking: entryEdit.isChecking,
+    checkError: entryEdit.error,
+    checkClosedReason: entryEdit.closedReason,
+    submissionPhase,
+    submissionError,
+    submissionErrorCode,
+  });
+  const formIdentity = useEditableSubmissionIdentity(
+    identity,
+    editOutcome.closed
+  );
+  const copy = getSubmissionFormCopy({
+    locale,
+    isEdit,
+    isResubmission,
+    minutesLeft: editOutcome.minutesLeft,
+    succeeded: submissionPhase === "success",
+    isCheckingEdit: entryEdit.isChecking,
+    closed: editOutcome.closed,
+  });
   const shellDescription =
     isResubmission && hasAcknowledgedResubmission && !replacementDrop
       ? t(locale, "memes.submission.shell.resubmissionDescription")
-      : undefined;
+      : copy.editDescription;
 
   let submissionContent: ReactNode;
 
@@ -581,13 +647,18 @@ const MemesArtSubmissionContainer: FC<MemesArtSubmissionContainerProps> = ({
         wave={wave}
         isPreviewMode={isPreviewMode}
         previewDrop={previewDrop}
-        isSubmitting={isSubmitting || isPreparingPreview}
+        isSubmitting={
+          isSubmitting || isPreparingPreview || entryEdit.isChecking
+        }
         submissionPhase={submissionPhase}
         uploadProgress={uploadProgress}
         submissionError={submissionError}
-        signingOutcome={signingOutcome}
-        submitLabel={submitLabel}
-        identity={identity}
+        // An edit says how its signature ended in its own form message.
+        signingOutcome={isEdit ? null : signingOutcome}
+        submitLabel={copy.submitLabel}
+        editing={isEdit}
+        editCopy={copy.editCopy}
+        identity={formIdentity}
         onClose={requestClose}
         onContinueFromTerms={handleContinueFromTerms}
         onBackToEdit={handleBackToEdit}
@@ -600,6 +671,18 @@ const MemesArtSubmissionContainer: FC<MemesArtSubmissionContainerProps> = ({
       />
     );
   }
+  submissionContent = (
+    <EntryEditFormFrame
+      active={isEdit}
+      confirmation={entryEdit.confirmation}
+      error={editOutcome.error}
+      notice={editOutcome.notice}
+      onConfirm={entryEdit.confirm}
+      onCancel={entryEdit.cancel}
+    >
+      {submissionContent}
+    </EntryEditFormFrame>
+  );
 
   return (
     <div
@@ -612,15 +695,12 @@ const MemesArtSubmissionContainer: FC<MemesArtSubmissionContainerProps> = ({
       }}
     >
       <MemesArtSubmissionShell
-        title={
-          isResubmission
-            ? t(locale, "memes.submission.shell.resubmitTitle")
-            : t(locale, "memes.submission.shell.submitTitle")
-        }
+        title={copy.title}
         description={shellDescription}
         onClose={requestClose}
       >
         <div className="tw-flex tw-h-full tw-min-h-0 tw-flex-col">
+          <EntryEditLiveStatus active={isEdit} text={copy.editStatus} />
           {storageFailed && submissionPhase !== "success" && (
             <p
               role="status"
