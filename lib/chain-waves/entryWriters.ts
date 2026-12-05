@@ -50,11 +50,13 @@ export interface ChainEntryReceipt {
 
 /**
  * Where a write stands: getting it ready (the reads, the manifest, the
- * draft: "preparing"), a wallet prompt open ("wallet"), or the signed write
- * on its way and waiting for a block ("sending"). Nothing goes to the chain
- * before "sending", so a write that fails earlier sent nothing.
+ * draft: "preparing"), a wallet prompt open ("wallet"), the signed write
+ * on its way and waiting for a block ("sending"), or in a block, until
+ * 6529.io lists it once its block is final ("in_block": the writers here
+ * stop before it; the pages that hold an entry say it). Nothing goes to
+ * the chain before "sending", so a write that fails earlier sent nothing.
  */
-export type ChainEntryStage = "preparing" | "wallet" | "sending";
+export type ChainEntryStage = "preparing" | "wallet" | "sending" | "in_block";
 
 /**
  * Runs one wallet prompt, so the stage says the wallet is asked while it

@@ -14,7 +14,7 @@ import {
 } from "@/helpers/waves/identity-submission-metadata";
 import { ApiCompetitionLifecycle } from "@/generated/models/ApiCompetitionLifecycle";
 import { getMentionedGroupsFromText } from "@/helpers/waves/drop-group-mentions";
-import { useId, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/components/auth/Auth";
@@ -46,6 +46,7 @@ import {
   type ChainEntryStage,
 } from "@/lib/chain-waves/entryWriters";
 import { IN_BLOCK_WORDS } from "@/lib/chain-waves/inBlock";
+import { whenIndexHasRead } from "@/lib/chain-waves/optimistic";
 import { isUserRejectedSigningError } from "@/helpers/wallet-error.helpers";
 import {
   invalidateChainEntryQueries,
@@ -72,6 +73,7 @@ const CHAIN_STAGE_LABEL: Record<ChainEntryStage, string> = {
   preparing: "Getting your entry ready.",
   wallet: "Waiting for your wallet.",
   sending: "Sending to the 6529 Network.",
+  in_block: `${IN_BLOCK_WORDS.done}. ${IN_BLOCK_WORDS.finalSoon}.`,
 };
 
 function getEntryReferences(
@@ -152,6 +154,14 @@ export default function CompetitionEntryForm({
   // ended: it may still land, so the form offers no second send.
   const [chainPending, setChainPending] = useState<string | null>(null);
   const [chainStage, setChainStage] = useState<ChainEntryStage | null>(null);
+  // Whether the form is still open when an entry's hold ends.
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
   const failureDescription = failed ? errorId : undefined;
   const pending = useRef<{
     fingerprint: string;
@@ -199,6 +209,7 @@ export default function CompetitionEntryForm({
     (!competition.participation.terms || terms) &&
     canSubmitEntry &&
     chainPending === null &&
+    chainStage !== "in_block" &&
     competition.lifecycle === ApiCompetitionLifecycle.Published;
   const submit = async () => {
     if (busy || !ready) return;
@@ -253,20 +264,32 @@ export default function CompetitionEntryForm({
       if (submitChainEntry) {
         // On the 6529 Network the consent and the entry carry the wallet's
         // own signatures; the entry shows once 6529.io's index lists it.
-        await submitChainEntry({
+        const receipt = await submitChainEntry({
           request: await buildDrop(),
           terms: null,
           onStage: setChainStage,
         });
-        // A block holds it; 6529.io lists it once its block is final.
+        // A block holds it; 6529.io lists it once its block is final. The
+        // form says so, sends nothing more, and opens the competition once
+        // its list likely has the entry; it can be closed meanwhile.
         setToast({
           title: IN_BLOCK_WORDS.done,
-          description: `${IN_BLOCK_WORDS.finalSoon}. It will show up here shortly.`,
+          description: `${IN_BLOCK_WORDS.finalSoon}. It shows up here once it's final.`,
           type: "success",
         });
-        await invalidateChainEntryQueries(client, wave.id);
-        onClose();
-        router.push(getCompetitionRoute(wave.id, competition.id));
+        setChainStage("in_block");
+        void whenIndexHasRead(receipt?.txId).then(async (outcome) => {
+          if (!mounted.current) return;
+          setChainStage(null);
+          await invalidateChainEntryQueries(client, wave.id).catch(
+            () => undefined
+          );
+          // Refused, or its time passed with its block not kept: the notice
+          // says so, and the form stays.
+          if (outcome !== "final" && outcome !== null) return;
+          onClose();
+          router.push(getCompetitionRoute(wave.id, competition.id));
+        });
         return;
       }
       const fingerprint = JSON.stringify(
@@ -343,7 +366,8 @@ export default function CompetitionEntryForm({
       await invalidateCompetition(client, identity);
     } finally {
       setBusy(false);
-      setChainStage(null);
+      // An entry a block took keeps its stage until 6529.io lists it.
+      setChainStage((stage) => (stage === "in_block" ? stage : null));
     }
   };
   if (!profile)

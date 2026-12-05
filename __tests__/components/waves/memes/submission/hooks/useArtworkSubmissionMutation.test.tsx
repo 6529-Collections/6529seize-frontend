@@ -458,7 +458,7 @@ describe("useArtworkSubmissionMutation on the 6529 Network", () => {
     expect(result.current.submissionPhase).toBe("success");
     expect(setToast).toHaveBeenCalledWith({
       title: "Done",
-      description: "Final in a few minutes. It will show up here shortly.",
+      description: "Final in a few minutes. It shows up here once it's final.",
       type: "success",
     });
   });

@@ -333,7 +333,7 @@ function useArtworkSubmissionPost(
         isChainSubmittedArtwork(artwork)
           ? {
               title: IN_BLOCK_WORDS.done,
-              description: `${IN_BLOCK_WORDS.finalSoon}. It will show up here shortly.`,
+              description: `${IN_BLOCK_WORDS.finalSoon}. It shows up here once it's final.`,
               type: "success",
             }
           : { message: "Artwork submitted.", type: "success" }

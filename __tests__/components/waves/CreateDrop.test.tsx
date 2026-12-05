@@ -103,6 +103,11 @@ jest.mock("@/components/chain-waves/useChainEntryWriters", () => ({
   invalidateChainEntryQueries: (...args: unknown[]) =>
     mockInvalidateChainEntryQueries(...(args as [])),
 }));
+const mockWhenIndexHasRead = jest.fn();
+jest.mock("@/lib/chain-waves/optimistic", () => ({
+  ...jest.requireActual("@/lib/chain-waves/optimistic"),
+  whenIndexHasRead: (txId: unknown) => mockWhenIndexHasRead(txId),
+}));
 jest.mock("@/hooks/useWave", () => ({ useWave: jest.fn() }));
 jest.mock("@/lib/chain-identity/active", () => ({
   ...jest.requireActual("@/lib/chain-identity/active"),
@@ -1600,6 +1605,7 @@ describe("CreateDrop", () => {
     beforeEach(() => {
       mockChainEntriesActive = true;
       mockChainEntrySubmit.mockResolvedValue({ entryId: "0xentry" });
+      mockWhenIndexHasRead.mockReset().mockResolvedValue(null);
     });
 
     afterEach(() => {
@@ -1617,7 +1623,8 @@ describe("CreateDrop", () => {
         expect(setToast).toHaveBeenCalledWith({
           type: "success",
           title: "Done",
-          description: "Final in a few minutes. It will show up here shortly.",
+          description:
+            "Final in a few minutes. It shows up here once it's final.",
         })
       );
       expect(mockChainEntrySubmit).toHaveBeenCalledWith({
@@ -1686,6 +1693,56 @@ describe("CreateDrop", () => {
 
       await waitFor(() => expect(commonApiPostMock).toHaveBeenCalled());
       expect(mockChainEntrySubmit).not.toHaveBeenCalled();
+    });
+
+    it("holds an entry a block took, with its row, until 6529.io has likely listed it", async () => {
+      const setToast = jest.fn();
+      const TX = `0x${"7e".repeat(32)}`;
+      let listed!: (phase: string | null) => void;
+      mockWhenIndexHasRead.mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            listed = resolve;
+          })
+      );
+      mockChainEntrySubmit.mockResolvedValue({ entryId: "0xentry", txId: TX });
+      const removed = () => mockProcessDropRemoved.mock.calls.length;
+      const start = removed();
+      renderComposer(DropMode.PARTICIPATION, setToast);
+
+      fireEvent.click(screen.getByText("submit optimistic drop"));
+      await waitFor(() =>
+        expect(screen.getByRole("status")).toHaveTextContent(
+          "Done. Final in a few minutes."
+        )
+      );
+      expect(mockWhenIndexHasRead).toHaveBeenCalledWith(TX);
+      // Its row stays.
+      expect(removed()).toBe(start);
+      // A second entry waits for the first.
+      fireEvent.click(screen.getByText("submit optimistic drop"));
+      await waitFor(() =>
+        expect(setToast).toHaveBeenCalledWith({
+          message:
+            "Your entry is still on its way. Wait for it before you send another.",
+          type: "error",
+        })
+      );
+      expect(mockChainEntrySubmit).toHaveBeenCalledTimes(1);
+      // Only the refused one's own row goes.
+      await waitFor(() => expect(removed()).toBe(start + 1));
+
+      await act(async () => listed("final"));
+      await waitFor(() => expect(removed()).toBe(start + 2));
+      expect(mockProcessDropRemoved).toHaveBeenLastCalledWith(
+        "1",
+        "temp-rejected-drop"
+      );
+      expect(screen.queryByRole("status")).not.toBeInTheDocument();
+      expect(mockInvalidateChainEntryQueries).toHaveBeenCalledWith(
+        expect.anything(),
+        "1"
+      );
     });
 
     it("sends one entry at a time and says where it stands", async () => {

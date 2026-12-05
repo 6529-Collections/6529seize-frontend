@@ -10,6 +10,7 @@ import {
   type ReactNode,
 } from "react";
 import { useQueryClient, type QueryClient } from "@tanstack/react-query";
+import type { Hex } from "viem";
 import { useAuth } from "@/components/auth/Auth";
 import {
   chainWriteDetails,
@@ -34,13 +35,14 @@ import {
   type ChainEntryStage,
 } from "@/lib/chain-waves/entryWriters";
 import { IN_BLOCK_WORDS } from "@/lib/chain-waves/inBlock";
+import { whenIndexHasRead } from "@/lib/chain-waves/optimistic";
 import type { DropMutationBody } from "./drop-submission.types";
 
 /** A block holds the entry; 6529.io lists it once its block is final. */
 const CHAIN_ENTRY_DONE: AppToastInput = {
   type: "success",
   title: IN_BLOCK_WORDS.done,
-  description: `${IN_BLOCK_WORDS.finalSoon}. It will show up here shortly.`,
+  description: `${IN_BLOCK_WORDS.finalSoon}. It shows up here once it's final.`,
 };
 const CHAIN_ENTRY_FAILED = "Couldn't send this entry to the 6529 Network.";
 const CHAIN_ENTRY_IN_FLIGHT =
@@ -53,9 +55,19 @@ export const CHAIN_ENTRY_STAGE_LABEL: Record<ChainEntryStage, string> = {
   preparing: "Getting your entry ready.",
   wallet: "Waiting for your wallet.",
   sending: "Sending to the 6529 Network.",
+  in_block: `${IN_BLOCK_WORDS.done}. ${IN_BLOCK_WORDS.finalSoon}.`,
 };
 
 type ProcessDropRemoved = (waveId: string, dropId: string) => void;
+
+/** The transaction a receipt names, when it names one. */
+const txIdOf = (receipt: unknown): Hex | null => {
+  const txId = (receipt as { readonly txId?: unknown } | null | undefined)
+    ?.txId;
+  return typeof txId === "string" && txId.startsWith("0x")
+    ? (txId as Hex)
+    : null;
+};
 
 /**
  * Takes back a post its sender already showed (curation, quorum), as for a
@@ -141,8 +153,9 @@ interface SendContext {
 }
 
 /**
- * Removes the sender's optimistic row once the write settles; 6529.io lists
- * the entry once its index reads it from the chain.
+ * Removes the sender's optimistic row once the write settles: for an entry
+ * a block took, once 6529.io's index has likely listed it (its block
+ * final, then the index's read), so the row stays until the list has it.
  */
 async function removeOptimisticRow(
   body: DropMutationBody,
@@ -183,8 +196,11 @@ function sendEntry(
       context.onAllDropsAdded?.();
     };
     const run = async () => {
+      // An entry a block took: held, with its row and the next entry, until
+      // 6529.io has likely listed it.
+      let txId: Hex | null = null;
       try {
-        await submit({
+        const receipt = await submit({
           request: body.drop,
           terms: context.terms,
           onStage: (stage) => {
@@ -194,6 +210,7 @@ function sendEntry(
             }
           },
         });
+        txId = txIdOf(receipt);
         succeeded(CHAIN_ENTRY_DONE);
       } catch (error) {
         if (error instanceof ChainEntryPendingError) {
@@ -211,6 +228,10 @@ function sendEntry(
           }
         }
       } finally {
+        if (txId !== null) {
+          context.setStage("in_block");
+          await whenIndexHasRead(txId).catch(() => null);
+        }
         context.release();
         resolve(sent);
         await removeOptimisticRow(body, context.processDropRemoved);
