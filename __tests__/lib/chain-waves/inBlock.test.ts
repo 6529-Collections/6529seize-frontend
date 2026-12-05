@@ -234,6 +234,17 @@ describe("a waves write after a block took it", () => {
     expect(
       nextInBlock(notFinal, found("in_block", { height: 103 }))
     ).toMatchObject({ phase: "in_block", resultName: null });
+    // The block that refused it wasn't kept: waiting for a block, and the
+    // refusal gone, so the write is held again.
+    const once = nextInBlock(notFinal, missing(120));
+    expect(once).toMatchObject({
+      phase: "in_block",
+      resultName: "STALE_VERSION",
+    });
+    expect(nextInBlock(once, missing(120))).toMatchObject({
+      phase: "waiting",
+      resultName: null,
+    });
     // A node that doesn't say: refused as today.
     expect(nextInBlock(seen(), found("failed", refused)).phase).toBe("failed");
     // Followed from the refusal itself.

@@ -228,5 +228,7 @@ export function nextInBlock(
   if (misses < MISSES_TO_SAY) {
     return { ...record, misses, lapses };
   }
-  return { ...record, misses, lapses, phase: "waiting" };
+  // A refusal whose block wasn't kept no longer stands: the write can
+  // still go into a later block, so it is held again.
+  return { ...record, misses, lapses, phase: "waiting", resultName: null };
 }

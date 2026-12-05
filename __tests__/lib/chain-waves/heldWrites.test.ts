@@ -30,6 +30,11 @@ describe("the entry a wave holds back", () => {
     expect(heldEntryIn([older, newer], "wave-1", ME)).toBe(newer);
   });
 
+  it("is the entry again once the block that refused it wasn't kept", () => {
+    const waiting = record({ phase: "waiting", resultName: null });
+    expect(heldEntryIn([waiting], "wave-1", ME)).toBe(waiting);
+  });
+
   it("is none for a refusal in a block not final: nothing says it is done", () => {
     expect(
       heldEntryIn([record({ resultName: "ENTRY_LIMIT" })], "wave-1", ME)
