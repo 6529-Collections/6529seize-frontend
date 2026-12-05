@@ -25,6 +25,11 @@ jest.mock("next/navigation", () => ({
   useSearchParams: jest.fn(),
 }));
 
+let mockLegacyDmClosed = false;
+jest.mock("@/components/e2ee/legacy/useLegacyDmClosed", () => ({
+  useLegacyDmClosed: () => mockLegacyDmClosed,
+}));
+
 const useAuthMock = require("@/components/auth/Auth").useAuth as jest.Mock;
 const useDeviceInfoMock = require("@/hooks/useDeviceInfo").default as jest.Mock;
 const useIsTransferModeActiveMock =
@@ -70,6 +75,15 @@ describe("QuickDirectMessagesGate", () => {
     useIsTransferModeActiveMock.mockReturnValue(false);
     usePathnameMock.mockReturnValue("/waves");
     useSearchParamsMock.mockReturnValue(new URLSearchParams());
+    mockLegacyDmClosed = false;
+  });
+
+  it("does not mount Quick Direct Messages once unencrypted DMs are closed", () => {
+    mockLegacyDmClosed = true;
+
+    renderGate();
+
+    expect(screen.queryByTestId("quick-dm-runtime")).not.toBeInTheDocument();
   });
 
   it("mounts Quick Direct Messages only for eligible desktop sessions", () => {

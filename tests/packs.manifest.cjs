@@ -524,6 +524,9 @@ const PACKS = [
       [DESKTOP, MOBILE]
     ),
     triggers: ["pr-ci", "manual"],
+    // CI keeps the config's on-first-retry trace so failed runs can be
+    // diagnosed; the sandbox API is mocked and signs in with a synthetic token.
+    traceOff: false,
   },
   sandboxPack(
     "test:e2e:chain-in-block-sandbox",

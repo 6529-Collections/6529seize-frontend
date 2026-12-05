@@ -124,7 +124,7 @@ const withDefaults = (record: InBlockRecord, nowMs: number): InBlockRecord => ({
 
 const readJson = (key: string): unknown => {
   try {
-    return JSON.parse(globalThis.localStorage?.getItem(key) ?? "null");
+    return JSON.parse(globalThis.localStorage.getItem(key) ?? "null");
   } catch {
     return null;
   }
@@ -133,9 +133,9 @@ const readJson = (key: string): unknown => {
 const writeJson = (key: string, value: unknown): boolean => {
   try {
     if (value === null) {
-      globalThis.localStorage?.removeItem(key);
+      globalThis.localStorage.removeItem(key);
     } else {
-      globalThis.localStorage?.setItem(key, JSON.stringify(value));
+      globalThis.localStorage.setItem(key, JSON.stringify(value));
     }
     return true;
   } catch {
@@ -575,17 +575,17 @@ export function afterInBlockSettled(run: () => void): void {
     return;
   }
   let done = false;
-  let bound: ReturnType<typeof setTimeout> | undefined;
   const once = () => {
     if (done) {
       return;
     }
     done = true;
     settledWaiters.delete(once);
+    // Set below before anything can call this.
     clearTimeout(bound);
     fire();
   };
-  bound = setTimeout(once, REFRESH_WAIT_MS);
+  const bound = setTimeout(once, REFRESH_WAIT_MS);
   settledWaiters.add(once);
 }
 

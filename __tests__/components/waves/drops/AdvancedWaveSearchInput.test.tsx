@@ -13,6 +13,10 @@ jest.mock("@/services/api/wave-search-authors-api", () => ({
 jest.mock("@/hooks/useDebouncedValue", () => ({
   useDebouncedValue: (value: string) => value,
 }));
+let mockLegacyDmsClosed = false;
+jest.mock("@/components/e2ee/legacy/useLegacyDmClosed", () => ({
+  useLegacyDmClosed: () => mockLegacyDmsClosed,
+}));
 const wave = { id: "wave-1", name: "Main Stage" } as ApiWave;
 const author = { id: "author-1", handle: "alice", pfp: null };
 const props = () => ({
@@ -42,6 +46,7 @@ function mount(
   return inputProps;
 }
 beforeEach(() => {
+  mockLegacyDmsClosed = false;
   jest.clearAllMocks();
   jest.mocked(fetchWaveSearchAuthors).mockResolvedValue([author]);
 });
@@ -144,3 +149,22 @@ it("selects a suggestion when pointer focus would otherwise blur to no target", 
   expect(callbacks.onAuthorChange).toHaveBeenCalledWith(author);
   expect(input).toHaveFocus();
 });
+
+it.each([
+  [true, { name: "Dev", direct_message: "false", limit: "10" }],
+  [false, { name: "Dev", limit: "10" }],
+])(
+  "offers no closed unencrypted DM as a place to search (closed: %s)",
+  async (closed, params) => {
+    mockLegacyDmsClosed = closed;
+    jest.mocked(commonApiFetch).mockResolvedValue([]);
+    mount({ query: "in: Dev" });
+    fireEvent.focus(screen.getByRole("combobox"));
+
+    await waitFor(() =>
+      expect(commonApiFetch).toHaveBeenCalledWith(
+        expect.objectContaining({ endpoint: "waves", params })
+      )
+    );
+  }
+);

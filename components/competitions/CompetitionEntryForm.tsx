@@ -311,22 +311,28 @@ export default function CompetitionEntryForm({
           type: "success",
         });
         setChainStage("in_block");
-        void whenIndexHasRead(receipt?.txId, (phase, refused) => {
-          if (!current()) {
-            return;
-          }
-          if (refused) {
-            // A block not final refused it: not done, and not held.
-            setChainStage(null);
-          } else if (phase === "in_block" || phase === "waiting") {
-            setChainStage(phase);
-          }
-        }).then(async (outcome) => {
+        const followEntry = async (): Promise<void> => {
+          const outcome = await whenIndexHasRead(
+            receipt.txId,
+            (phase, refused) => {
+              if (!current()) {
+                return;
+              }
+              if (refused) {
+                // A block not final refused it: not done, and not held.
+                setChainStage(null);
+              } else if (phase === "in_block" || phase === "waiting") {
+                setChainStage(phase);
+              }
+            }
+          );
           // The lists refresh even when the form was closed meanwhile, so
           // a form opened again sees the entry.
-          await invalidateChainEntryQueries(client, wave.id).catch(
-            () => undefined
-          );
+          try {
+            await invalidateChainEntryQueries(client, wave.id);
+          } catch {
+            // Left to the next refetch.
+          }
           if (!current()) return;
           setChainStage(null);
           // Refused, or its time passed with its block not kept: the notice
@@ -334,7 +340,8 @@ export default function CompetitionEntryForm({
           if (outcome !== "final" && outcome !== null) return;
           onClose();
           router.push(getCompetitionRoute(wave.id, competition.id));
-        });
+        };
+        void followEntry();
         return;
       }
       const fingerprint = JSON.stringify(

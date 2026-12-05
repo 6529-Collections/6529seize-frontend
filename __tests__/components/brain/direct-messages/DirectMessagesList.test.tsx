@@ -53,6 +53,11 @@ jest.mock(
   })
 );
 
+let mockLegacyDmClosed = false;
+jest.mock("@/components/e2ee/legacy/useLegacyDmClosed", () => ({
+  useLegacyDmClosed: () => mockLegacyDmClosed,
+}));
+
 jest.mock("@/contexts/wave/MyStreamContext", () => ({
   useMyStream: () => ({
     directMessages: mockDMs,
@@ -109,6 +114,7 @@ describe("DirectMessagesList", () => {
     jest.clearAllMocks();
     mockAuth = false;
     mockIsApp = false;
+    mockLegacyDmClosed = false;
     mockRequestDirectMessagesList.mockReturnValue(
       mockReleaseDirectMessagesList
     );
@@ -143,5 +149,26 @@ describe("DirectMessagesList", () => {
     unmount();
 
     expect(mockReleaseDirectMessagesList).toHaveBeenCalledTimes(1);
+  });
+
+  it("shows no unencrypted DM list, loader or empty state once those are closed", () => {
+    mockAuth = true;
+    mockLegacyDmClosed = true;
+    renderWithAuth({ handle: "alice" });
+
+    expect(screen.queryByTestId("waves-list")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("loader")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("empty")).not.toBeInTheDocument();
+    // New messages still start from here on the web.
+    expect(screen.getByTestId("create-dm-btn")).toBeInTheDocument();
+  });
+
+  it("renders nothing in the app once unencrypted DMs are closed", () => {
+    mockAuth = true;
+    mockIsApp = true;
+    mockLegacyDmClosed = true;
+    const { container } = renderWithAuth({ handle: "alice" });
+
+    expect(container).toBeEmptyDOMElement();
   });
 });

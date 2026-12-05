@@ -40,6 +40,7 @@ import { sanitizeErrorForUser } from "@/utils/error-sanitizer";
 import Link from "next/link";
 import useDownloader from "@/hooks/useDownloader";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import useCapacitor from "@/hooks/useCapacitor";
 import { t } from "@/i18n/messages";
 import {
   ArrowDownTrayIcon,
@@ -163,6 +164,7 @@ async function fetchReportActiveMintNumber(now: Date) {
 
 export default function SubscriptionsReportComponent() {
   const locale = useBrowserLocale();
+  const { isCapacitor } = useCapacitor();
   const { setToast } = useAuth();
   const pastDropsTarget = useRef<HTMLDivElement>(null);
   const upcomingToggleRef = useRef<HTMLDivElement>(null);
@@ -698,14 +700,18 @@ export default function SubscriptionsReportComponent() {
                     className="tw-self-start"
                   >
                     {isDownloadingCsv ? (
-                      "Downloading"
+                      t(locale, "media.downloading")
                     ) : (
                       <>
                         <ArrowDownTrayIcon
                           className="tw-size-4"
                           aria-hidden="true"
                         />
-                        Download
+                        {/* The phone apps hand the file to the share panel. */}
+                        {t(
+                          locale,
+                          isCapacitor ? "media.saveOrShare" : "media.download"
+                        )}
                       </>
                     )}
                   </Button>
