@@ -164,7 +164,7 @@ export function AirdropAssetRow({
         <DropActionTooltip
           content={t(
             locale,
-            isCapacitor ? "media.saveOrShare" : "emma.review.downloadCsv"
+            isCapacitor ? "emma.review.saveOrShare" : "emma.review.downloadCsv"
           )}
           disabled={loadingCount || count === 0}
         >

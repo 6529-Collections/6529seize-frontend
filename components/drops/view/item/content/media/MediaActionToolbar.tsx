@@ -26,13 +26,6 @@ type MediaActionLabels = {
   readonly fullscreen?: string | undefined;
 };
 
-const DEFAULT_MEDIA_ACTION_LABELS = {
-  close: "Close media",
-  download: "Download media",
-  downloading: "Downloading media",
-  fullscreen: "Full screen",
-} satisfies Required<MediaActionLabels>;
-
 function ToolbarButton({
   label,
   onClick,
@@ -64,15 +57,15 @@ function useMediaActionLabels(labels?: MediaActionLabels) {
   const { isCapacitor } = useCapacitor();
   const locale = useBrowserLocale();
   return {
-    close: labels?.close ?? DEFAULT_MEDIA_ACTION_LABELS.close,
+    close: labels?.close ?? t(locale, "media.close"),
     // Every media download in the phone apps opens the system share panel
     // (see downloadMediaUrl), so the control says what it does there and,
     // like "Download media", what it saves.
     download: isCapacitor
       ? t(locale, "media.saveOrShareMedia")
-      : (labels?.download ?? DEFAULT_MEDIA_ACTION_LABELS.download),
-    downloading: labels?.downloading ?? DEFAULT_MEDIA_ACTION_LABELS.downloading,
-    fullscreen: labels?.fullscreen ?? DEFAULT_MEDIA_ACTION_LABELS.fullscreen,
+      : (labels?.download ?? t(locale, "media.video.download")),
+    downloading: labels?.downloading ?? t(locale, "media.video.downloading"),
+    fullscreen: labels?.fullscreen ?? t(locale, "media.video.fullscreen"),
   };
 }
 

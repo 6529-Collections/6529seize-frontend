@@ -4,6 +4,8 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import useCapacitor from "@/hooks/useCapacitor";
 import useDownloader from "@/hooks/useDownloader";
+import { formatInteger } from "@/i18n/format";
+import type { SupportedLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import {
   faDownload,
@@ -38,37 +40,39 @@ export type DownloadLabels = {
   readonly downloadingProgress: (percentage: number) => string;
 };
 
-const DEFAULT_DOWNLOAD_LABELS: DownloadLabels = {
-  cancelDownload: "Cancel download",
-  complete: "Complete",
-  dismissComplete: "Dismiss download complete",
-  download: "Download",
-  downloadComplete: "Download complete",
-  downloadFile: "Download file",
-  downloading: "Downloading...",
-  downloadingFile: "Downloading file",
-  downloadingProgress: (percentage) => `Downloading ${percentage}%`,
-};
+function getDefaultDownloadLabels(locale: SupportedLocale): DownloadLabels {
+  return {
+    cancelDownload: t(locale, "media.cancelDownload"),
+    complete: t(locale, "media.downloadDone"),
+    dismissComplete: t(locale, "media.dismissDownloadComplete"),
+    download: t(locale, "media.download"),
+    downloadComplete: t(locale, "media.downloadComplete"),
+    downloadFile: t(locale, "media.downloadFile"),
+    downloading: t(locale, "media.downloading"),
+    downloadingFile: t(locale, "media.downloadingFile"),
+    downloadingProgress: (percentage) =>
+      t(locale, "media.downloadingProgress", {
+        percentage: formatInteger(locale, percentage),
+      }),
+  };
+}
 
 function getDownloadLabels(
+  locale: SupportedLocale,
   labels: Partial<DownloadLabels> | undefined
 ): DownloadLabels {
+  const defaults = getDefaultDownloadLabels(locale);
   return {
-    cancelDownload:
-      labels?.cancelDownload ?? DEFAULT_DOWNLOAD_LABELS.cancelDownload,
-    complete: labels?.complete ?? DEFAULT_DOWNLOAD_LABELS.complete,
-    dismissComplete:
-      labels?.dismissComplete ?? DEFAULT_DOWNLOAD_LABELS.dismissComplete,
-    download: labels?.download ?? DEFAULT_DOWNLOAD_LABELS.download,
-    downloadComplete:
-      labels?.downloadComplete ?? DEFAULT_DOWNLOAD_LABELS.downloadComplete,
-    downloadFile: labels?.downloadFile ?? DEFAULT_DOWNLOAD_LABELS.downloadFile,
-    downloading: labels?.downloading ?? DEFAULT_DOWNLOAD_LABELS.downloading,
-    downloadingFile:
-      labels?.downloadingFile ?? DEFAULT_DOWNLOAD_LABELS.downloadingFile,
+    cancelDownload: labels?.cancelDownload ?? defaults.cancelDownload,
+    complete: labels?.complete ?? defaults.complete,
+    dismissComplete: labels?.dismissComplete ?? defaults.dismissComplete,
+    download: labels?.download ?? defaults.download,
+    downloadComplete: labels?.downloadComplete ?? defaults.downloadComplete,
+    downloadFile: labels?.downloadFile ?? defaults.downloadFile,
+    downloading: labels?.downloading ?? defaults.downloading,
+    downloadingFile: labels?.downloadingFile ?? defaults.downloadingFile,
     downloadingProgress:
-      labels?.downloadingProgress ??
-      DEFAULT_DOWNLOAD_LABELS.downloadingProgress,
+      labels?.downloadingProgress ?? defaults.downloadingProgress,
   };
 }
 
@@ -211,7 +215,7 @@ export default function Download(props: Readonly<Props>) {
   const filename = props.extension
     ? `${props.name}.${props.extension}`
     : props.name;
-  const webLabels = getDownloadLabels(props.labels);
+  const webLabels = getDownloadLabels(locale, props.labels);
   // The phone apps hand the file to the system share panel. The accessible
   // name starts with the visible "Save or share" and names the file.
   const labels: DownloadLabels = isCapacitor

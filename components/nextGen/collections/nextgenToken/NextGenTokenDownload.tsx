@@ -77,6 +77,7 @@ function useImageChecker(token: NextGenToken, resolution: Resolution) {
 }
 
 export function NextGenTokenDownloadDropdownItem(props: NextGenTokenProps) {
+  const locale = useBrowserLocale();
   const { imageLoaded, imageExists, imageSize } = useImageChecker(
     props.token,
     props.resolution
@@ -105,13 +106,21 @@ export function NextGenTokenDownloadDropdownItem(props: NextGenTokenProps) {
         }}
         className={`tw-w-full tw-rounded-md tw-border-0 tw-bg-transparent tw-px-3 tw-py-2 tw-text-left tw-text-sm tw-transition tw-duration-200 focus:tw-outline-none focus:tw-ring-1 focus:tw-ring-primary-400 ${availabilityClassName}`}
       >
-        {props.resolution}
-        {!imageLoaded && " Loading…"}
+        {!imageLoaded &&
+          t(locale, "nextgen.token.resolutionLoading", {
+            resolution: props.resolution,
+          })}
+        {imageLoaded && imageExists && (
+          <>
+            {props.resolution}
+            {imageSize > 0 && ` (${numberWithCommas(imageSize)} MB)`}
+          </>
+        )}
         {imageLoaded &&
-          imageExists &&
-          imageSize > 0 &&
-          ` (${numberWithCommas(imageSize)} MB)`}
-        {imageLoaded && !imageExists && " Coming Soon"}
+          !imageExists &&
+          t(locale, "nextgen.token.resolutionComingSoon", {
+            resolution: props.resolution,
+          })}
       </button>
     </li>
   );
@@ -123,6 +132,7 @@ export default function NextGenTokenDownload(
     resolution: Resolution;
   }>
 ) {
+  const locale = useBrowserLocale();
   const { imageLoaded, imageExists, imageSize } = useImageChecker(
     props.token,
     props.resolution
@@ -133,7 +143,9 @@ export default function NextGenTokenDownload(
       <span className="tw-flex tw-min-w-fit tw-items-center tw-gap-1">
         <button
           type="button"
-          aria-label={`Open ${quality} image in a new tab`}
+          aria-label={t(locale, "nextgen.token.openResolutionInNewTab", {
+            resolution: quality,
+          })}
           data-tooltip-id={`external-link-${props.token.id}-${quality}`}
           onClick={() => {
             openUrlInNewTab(getUrl(props.token, quality));
@@ -152,7 +164,7 @@ export default function NextGenTokenDownload(
           delayShow={100}
           className="!tw-bg-iron-900 !tw-px-2 !tw-py-1 !tw-text-white"
         >
-          Open in new tab
+          {t(locale, "media.openInNewTab")}
         </Tooltip>
         <NextGenTokenDownloadButton token={props.token} quality={quality} />
       </span>
@@ -164,7 +176,7 @@ export default function NextGenTokenDownload(
       return <DotLoader />;
     }
     if (!imageExists) {
-      return "Coming Soon";
+      return t(locale, "nextgen.token.comingSoon");
     }
     return printResolution(props.resolution);
   }

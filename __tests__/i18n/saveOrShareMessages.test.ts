@@ -32,6 +32,21 @@ const DOWNLOAD_AND_SHARE_KEYS = [
   "nextgen.token.saveOrShareResolution",
   "nextgen.token.saveOrShareOptions",
   "waves.voteInsights.saveOrShareAllVoters",
+  "media.close",
+  "media.cancelDownload",
+  "media.downloadComplete",
+  "media.downloadDone",
+  "media.dismissDownloadComplete",
+  "media.downloadFile",
+  "media.downloadingFile",
+  "media.downloadingProgress",
+  "media.openInNewTab",
+  "nextgen.token.resolutionLoading",
+  "nextgen.token.resolutionComingSoon",
+  "nextgen.token.comingSoon",
+  "nextgen.token.openResolutionInNewTab",
+  "waves.voteInsights.downloadError",
+  "waves.voteInsights.downloadErrorDescription",
 ] as const satisfies readonly MessageKey[];
 
 // Accessible names whose control shows only "Save or share" as text or
@@ -42,11 +57,23 @@ const NAMES_SHOWN_AS_SAVE_OR_SHARE = [
   ["waves.voteInsights.saveOrShareAllVoters", {}],
 ] as const;
 
+// Web accessible names whose control shows only "Download" as text or
+// tooltip.
+const NAMES_SHOWN_AS_DOWNLOAD = [
+  ["media.downloadFile", {}],
+  ["nextgen.token.downloadImage", {}],
+  ["nextgen.token.downloadResolution", { resolution: "4K" }],
+] as const;
+
 describe("download and share copy", () => {
   it.each(SUPPORTED_LOCALES)("translates every key in %s", (locale) => {
     for (const key of DOWNLOAD_AND_SHARE_KEYS) {
       expect(DICTIONARIES[locale]?.[key]).toEqual(expect.any(String));
-      const value = t(locale, key, { name: "x", resolution: "4K" });
+      const value = t(locale, key, {
+        name: "x",
+        percentage: "40",
+        resolution: "4K",
+      });
       expect(value.trim()).not.toBe("");
       expect(value).not.toContain("{");
     }
@@ -59,6 +86,30 @@ describe("download and share copy", () => {
       for (const [key, params] of NAMES_SHOWN_AS_SAVE_OR_SHARE) {
         expect(t(locale, key, params).startsWith(visible)).toBe(true);
       }
+    }
+  );
+
+  it.each(SUPPORTED_LOCALES)(
+    "starts each web name with the visible Download word in %s",
+    (locale) => {
+      const visible = t(locale, "media.download");
+      for (const [key, params] of NAMES_SHOWN_AS_DOWNLOAD) {
+        expect(t(locale, key, params).startsWith(visible)).toBe(true);
+      }
+    }
+  );
+
+  // EMMA copy exists only in en-US, so the app tooltip and the name it must
+  // start with come from the same namespace and fall back together.
+  it.each(SUPPORTED_LOCALES)(
+    "starts the EMMA app name with its tooltip in %s",
+    (locale) => {
+      const tooltip = t(locale, "emma.review.saveOrShare");
+      expect(
+        t(locale, "emma.review.saveOrShareAsset", {
+          asset: "Artist Airdrops",
+        }).startsWith(tooltip)
+      ).toBe(true);
     }
   );
 });

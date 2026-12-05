@@ -69,11 +69,11 @@ export function SingleWaveDropVotersDownload({
 
     setToast({
       type: "error",
-      title: "Couldn't download voters.",
-      description: "Please try again.",
+      title: t(locale, "waves.voteInsights.downloadError"),
+      description: t(locale, "waves.voteInsights.downloadErrorDescription"),
       details: sanitizeErrorForUser(downloadError.errorMessage),
     });
-  }, [downloadError, setToast]);
+  }, [downloadError, locale, setToast]);
 
   const onDownloadAllVotes = useCallback(async () => {
     if (isInProgress) {

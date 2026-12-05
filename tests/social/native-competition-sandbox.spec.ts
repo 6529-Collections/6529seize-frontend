@@ -6,8 +6,8 @@ import competitionRuleDefaults from "../support/competitionRuleDefaults.json";
 import { writeFile } from "node:fs/promises";
 import composerSandboxConstants from "../support/composerSandboxConstants.json";
 import {
-  downloadControlName,
   installSurfaceSimulation,
+  isCapacitorSimulationProject,
   NATIVE_DOWNLOAD_CONTROL_NAME,
 } from "../support/surfaceSimulation";
 import { devices } from "@playwright/test";
@@ -21977,20 +21977,29 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
         "rgb(236, 236, 238)"
       );
       await expect(sticky).toBeHidden();
+      // The phone apps label the file action "Save or share" after the share
+      // panel it opens, and a Capacitor project simulates the app on the web
+      // surface too. The voters export reads "Save or share" there as well, so
+      // the label is found inside the file action, named after its file.
+      const showsAppLabels =
+        surface !== "web" ||
+        isCapacitorSimulationProject(testInfo.project.name);
+      const fileActionLabel = showsAppLabels
+        ? overlay
+            .getByRole("button", {
+              name: new RegExp(
+                `^Save or share ${title}(?: for .+)? by @${author.handle}\\.png$`
+              ),
+            })
+            .getByText(NATIVE_DOWNLOAD_CONTROL_NAME, { exact: true })
+        : overlay.getByText("Download", { exact: true });
       for (const label of [
-        "Top voters",
-        "View voters",
-        "Activity log",
-        // The phone apps name the file action after the share panel it opens;
-        // a Capacitor project simulates the app on the web surface too.
-        surface === "web"
-          ? downloadControlName(testInfo.project.name, "Download")
-          : NATIVE_DOWNLOAD_CONTROL_NAME,
+        overlay.getByText("Top voters", { exact: true }),
+        overlay.getByText("View voters", { exact: true }),
+        overlay.getByText("Activity log", { exact: true }),
+        fileActionLabel,
       ]) {
-        await expect(overlay.getByText(label, { exact: true })).toHaveCSS(
-          "color",
-          "rgba(206, 207, 212, 0.8)"
-        );
+        await expect(label).toHaveCSS("color", "rgba(206, 207, 212, 0.8)");
       }
       await expect(overlay.getByText("Media Type:", { exact: true })).toHaveCSS(
         "color",
