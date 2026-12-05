@@ -174,8 +174,8 @@ Browser realtime notification delivery remains connected while the tab is hidden
   own vote. In the desktop notification inbox the row reads, for example,
   `Artwork was edited, so your vote was reset: 1,500 voting credits returned`.
 - Zero votes, admin deletion and system cleanup do not create returned-credit
-  notifications. Existing vote notification preferences
-  apply to the feed and push delivery.
+  notifications. The notification always appears in the feed; its push
+  follows the device's `Drops - Voted` push setting.
 
 - Notifications are separated by spacing, and timestamps use secondary emphasis.
 - Long profile names, wave names, rating categories, and fallback details wrap
