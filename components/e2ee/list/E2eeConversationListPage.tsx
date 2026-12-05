@@ -25,6 +25,7 @@ import { t } from "@/i18n/messages";
 import { E2EE_INITIAL_INBOX_WAIT_MS } from "@/lib/e2ee/types";
 import { E2eeNewDeviceNotice } from "../devices/E2eeNewDeviceNotice";
 import { E2eeRenewalBanner } from "../gate/E2eeRenewalBanner";
+import { BackupNudgeBanner } from "../backup/BackupNudgeBanner";
 import { E2eeRouteGate } from "../gate/E2eeRouteGate";
 import { E2eeBadge } from "../ui/E2eeBadge";
 import { E2EE_PHONE_HEADER_ACTION_CLASS } from "../ui/E2eePhoneHeader";
@@ -251,6 +252,7 @@ export function E2eeConversationListPage() {
           >
             <E2eeNewDeviceNotice className={phone ? "tw-px-4" : "tw-px-2"} />
             <E2eeRenewalBanner className={phone ? "tw-mx-4" : "tw-mx-2"} />
+            <BackupNudgeBanner className={phone ? "tw-mx-4" : "tw-mx-2"} />
             <EncryptedChats e2ee={e2ee} />
           </div>
         )}

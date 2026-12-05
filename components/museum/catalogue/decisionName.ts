@@ -4,28 +4,55 @@ import type {
   CatalogueDecision,
   CatalogueLink,
 } from "@/lib/museum/catalogue/types";
+import { museumDate } from "./museumDate";
 
 const locale = DEFAULT_LOCALE;
 
+type NamedDecision = Pick<CatalogueDecision, "type" | "title"> &
+  Partial<
+    Pick<CatalogueDecision, "decidedBy" | "titled" | "ownTitle" | "date">
+  >;
+
 /**
- * A decision's name: what was decided and about what ("Gift acceptance: The
- * System in Seven States"). An acquisition can carry several decisions (its
- * gift acceptance and its accession), so its title alone does not name one.
- * A gift the 6529 Network voted on is a "Gift vote"; the Museum's own
- * acceptance of a gift keeps "Gift acceptance".
+ * A decision's title as a reader sees it: its own, or for a decision that
+ * nothing titles, its date ("Decision of 5 June 2026"), never its identifier.
  */
-export function decisionName(
-  decision: Pick<CatalogueDecision, "type" | "title"> &
-    Partial<Pick<CatalogueDecision, "decidedBy">>
-): string {
+export function decisionTitle(decision: NamedDecision): string {
+  if (decision.titled !== false) return decision.title;
+  const date = museumDate(decision.date ?? null);
+  return date === null
+    ? t(locale, "museum.catalogue.shell.decisionUntitled.undated")
+    : t(locale, "museum.catalogue.shell.decisionUntitled.dated", { date });
+}
+
+/**
+ * The decision's kind before its title: "Gift acceptance: The System in
+ * Seven States". A gift the 6529 Network voted on is a "Gift vote"; the
+ * Museum's own acceptance of a gift keeps "Gift acceptance".
+ */
+export function decisionKindName(decision: NamedDecision): string {
+  const title = decisionTitle(decision);
   if (decision.type === "giftAcceptance" && decision.decidedBy === "network") {
     return t(locale, "museum.catalogue.shell.decisionName.giftVote", {
-      title: decision.title,
+      title,
     });
   }
   return t(locale, `museum.catalogue.shell.decisionName.${decision.type}`, {
-    title: decision.title,
+    title,
   });
+}
+
+/**
+ * A decision's name: what was decided and about what. An acquisition can
+ * carry several decisions (its gift acceptance and its accession), so a
+ * title taken from it takes the decision's kind in front ("Gift acceptance:
+ * The System in Seven States"). A title the decision's record gives itself
+ * ("Preapproval of gifts of Autoglyphs") already names it and stands alone.
+ */
+export function decisionName(decision: NamedDecision): string {
+  return decision.ownTitle === true
+    ? decisionTitle(decision)
+    : decisionKindName(decision);
 }
 
 /** The name of the decision a link points to, or the link's own label. */
