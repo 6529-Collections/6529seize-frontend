@@ -5,7 +5,11 @@ import { ApiDropMainType } from "../../generated/models/ApiDropMainType";
 import type { ApiWaveOverview } from "../../generated/models/ApiWaveOverview";
 import type { ApiWave } from "../../generated/models/ApiWave";
 import composerSandboxConstants from "../support/composerSandboxConstants.json";
-import { installSurfaceSimulation } from "../support/surfaceSimulation";
+import {
+  downloadControlName,
+  installSurfaceSimulation,
+  NATIVE_MEDIA_DOWNLOAD_CONTROL_NAME,
+} from "../support/surfaceSimulation";
 import {
   expect,
   expectNoHorizontalOverflow,
@@ -373,7 +377,7 @@ export function defineWaveImagePreviewTests() {
   test("opens preview and additional images above the Memes drop detail view", async ({
     page,
     baseURL,
-  }) => {
+  }, testInfo) => {
     const { apiOrigin, feed, source } = await fetchSandboxDrop(page, baseURL);
     const images = [`${MEDIA_ROOT}preview.jpg`, `${MEDIA_ROOT}supporting.jpg`];
     const metadata = [
@@ -431,7 +435,15 @@ export function defineWaveImagePreviewTests() {
       await expect(expanded).toBeVisible();
       await expect(expanded).toHaveAttribute("src", /AUTOx1080/);
       await expect(
-        page.getByRole("button", { name: "Download media" }).last()
+        page
+          .getByRole("button", {
+            name: downloadControlName(
+              testInfo.project.name,
+              "Download media",
+              NATIVE_MEDIA_DOWNLOAD_CONTROL_NAME
+            ),
+          })
+          .last()
       ).toBeVisible();
       await expect(
         page.getByRole("button", { name: "Open in new tab" }).last()
@@ -449,7 +461,7 @@ export function defineWaveImagePreviewTests() {
   test("keeps failed still and non-upload GIF previews off original files until requested", async ({
     page,
     baseURL,
-  }) => {
+  }, testInfo) => {
     const { apiOrigin, feed, source } = await fetchSandboxDrop(page, baseURL);
     const nonDropGifRoot = MEDIA_ROOT.replace("/drops/", "/images/");
     const originals = [`${MEDIA_ROOT}large.jpg`, `${nonDropGifRoot}long.gif`];
@@ -580,7 +592,15 @@ export function defineWaveImagePreviewTests() {
       page.getByRole("button", { name: "Retry preview" })
     ).toBeVisible();
     await expect(
-      page.getByRole("button", { name: "Download media" }).last()
+      page
+        .getByRole("button", {
+          name: downloadControlName(
+            testInfo.project.name,
+            "Download media",
+            NATIVE_MEDIA_DOWNLOAD_CONTROL_NAME
+          ),
+        })
+        .last()
     ).toBeVisible();
     await page.getByRole("button", { name: "Next image", exact: true }).click();
     await expect(page.getByTestId("image-gallery-counter")).toHaveText("2 / 2");

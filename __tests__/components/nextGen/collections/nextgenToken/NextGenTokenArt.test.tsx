@@ -138,4 +138,18 @@ describe("NextGenTokenArt", () => {
     expect(open).not.toHaveBeenCalled();
     window.open = undefined as any;
   });
+
+  it("keeps the download labels on the web", async () => {
+    renderComponent();
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "Download token image" })
+    );
+    expect(
+      screen.getByRole("list", { name: "Download token image options" })
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Save or share" })
+    ).not.toBeInTheDocument();
+  });
 });

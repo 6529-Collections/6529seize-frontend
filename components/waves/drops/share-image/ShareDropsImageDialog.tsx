@@ -503,18 +503,22 @@ export default function ShareDropsImageDialog({
         >
           {t(locale, "shareImage.copyText")}
         </button>
-        <button
-          type="button"
-          onClick={() => {
-            setLastAction("image");
-            void exporter.download();
-          }}
-          disabled={isWorking}
-          className={`${BUTTON_BASE} tw-border tw-border-solid tw-border-iron-700 tw-bg-iron-800 tw-text-iron-50 desktop-hover:hover:tw-bg-iron-700`}
-        >
-          <ArrowDownTrayIcon aria-hidden="true" className="tw-size-4" />
-          {t(locale, "shareImage.download")}
-        </button>
+        {/* The phone apps save and share through the one system share panel,
+            so they offer a single action for it. */}
+        {!isCapacitor && (
+          <button
+            type="button"
+            onClick={() => {
+              setLastAction("image");
+              void exporter.download();
+            }}
+            disabled={isWorking}
+            className={`${BUTTON_BASE} tw-border tw-border-solid tw-border-iron-700 tw-bg-iron-800 tw-text-iron-50 desktop-hover:hover:tw-bg-iron-700`}
+          >
+            <ArrowDownTrayIcon aria-hidden="true" className="tw-size-4" />
+            {t(locale, "shareImage.download")}
+          </button>
+        )}
         {showShare && (
           <button
             type="button"
@@ -526,7 +530,7 @@ export default function ShareDropsImageDialog({
             className={`${BUTTON_BASE} tw-border-0 ${showCopyImage ? "tw-bg-iron-800 tw-text-iron-50" : "tw-bg-primary-500 tw-text-white desktop-hover:hover:tw-bg-primary-600"}`}
           >
             <ArrowUpOnSquareIcon aria-hidden="true" className="tw-size-4" />
-            {t(locale, "shareImage.share")}
+            {t(locale, isCapacitor ? "media.saveOrShare" : "shareImage.share")}
           </button>
         )}
         {showCopyImage && (
