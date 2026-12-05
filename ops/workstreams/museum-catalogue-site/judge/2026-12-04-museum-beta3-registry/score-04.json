@@ -1,0 +1,32 @@
+{
+  "rubric_version": "fe-polish-judge/2.0",
+  "run_id": "2026-12-04-museum-beta3-registry",
+  "calibration": "uncalibrated",
+  "decision": "accepted",
+  "label": "judge-accepted (uncalibrated)",
+  "round": 4,
+  "file": "04",
+  "candidate": "825a0dbb2db8d8f063b6dc8fb0f494bfea884f1d",
+  "total": 8.545,
+  "applicable_weight": 110,
+  "failed_floors": [],
+  "failed_checks": [],
+  "open_required": [],
+  "unverified": {
+    "coverage": [],
+    "dimensions": [],
+    "checks": []
+  },
+  "errors": [],
+  "budget": {
+    "repair_batches": 6,
+    "used": 3,
+    "remaining": 3,
+    "no_progress_streak": 0,
+    "recovery_batch": false
+  },
+  "best": {
+    "round": 4,
+    "candidate": "825a0dbb2db8d8f063b6dc8fb0f494bfea884f1d"
+  }
+}

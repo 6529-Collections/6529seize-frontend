@@ -69,6 +69,19 @@ export interface CatalogueLink {
   readonly href: string;
 }
 
+/**
+ * A record's own account of where one of its facts comes from (its date,
+ * its title): the notes its evidence gives, and the sources that evidence
+ * names, each with its https address when it has one.
+ */
+export interface CatalogueEvidenceNote {
+  readonly text: string;
+  readonly sources: readonly {
+    readonly label: string;
+    readonly href: string | null;
+  }[];
+}
+
 /** A dated, sourced fact on an acquisition's route into the Museum. */
 export interface PathStep {
   readonly step:
@@ -86,12 +99,16 @@ export interface PathStep {
   /** The decision, sale, mint or transfer that establishes the step. */
   readonly evidence: CatalogueLink | null;
   readonly transactionHash: Hex | null;
+  /** The one work the step concerns (a work's selection or payment), when the record names it. */
+  readonly work: CatalogueLink | null;
+  /** The ether the step moved, in wei, as a decimal string; null when not recorded. */
+  readonly amountWei: string | null;
 }
 
 export interface Funding {
   /** Number of people who paid or voted to fund, when recorded. */
   readonly contributors: number | null;
-  /** Total raised, in wei, as a decimal string; null when not recorded. */
+  /** The Meme Card proceeds paid into the Museum Safe, in wei, as a decimal string; null when not recorded. */
   readonly totalWei: string | null;
   /** Price paid for the work(s), in wei, as a decimal string. */
   readonly priceWei: string | null;
@@ -109,6 +126,10 @@ export interface CatalogueWork {
   readonly artists: readonly CatalogueLink[];
   /** Display date, such as "2021" or "1952"; null when not established. */
   readonly date: string | null;
+  /** Where the date comes from, as the record's creation-date evidence says; null when it says nothing. */
+  readonly dateNote: CatalogueEvidenceNote | null;
+  /** Where the title comes from, as the record's `title_basis` evidence says; null when it says nothing. */
+  readonly titleNote: CatalogueEvidenceNote | null;
   /** Medium at the level of the artwork, from the catalogue record. */
   readonly medium: string | null;
   /** "Edition of 500; this work is number 210", as data. */
@@ -157,6 +178,8 @@ export interface CatalogueWork {
   readonly rights: {
     readonly status: string | null;
     readonly licence: string | null;
+    /** The rights record's own terms, as it states them: who holds what, and why. */
+    readonly terms: string | null;
   } | null;
   /** Records shown under Record: provenance, custody, condition, rights. */
   readonly records: readonly CatalogueRecordLine[];
@@ -255,6 +278,18 @@ export interface CatalogueDecision {
   readonly id: string;
   readonly href: string;
   readonly title: string;
+  /**
+   * False when nothing gives the decision a title (no title of its own, no
+   * acquisition, policy or work it names): `title` is then its identifier,
+   * and pages name it by its date instead.
+   */
+  readonly titled: boolean;
+  /**
+   * True when `title` is the decision's own, from its record (a release
+   * titles a decision through its on-chain label): it names the decision
+   * itself, so pages show it without the kind in front.
+   */
+  readonly ownTitle: boolean;
   readonly type:
     | "giftAcceptance"
     | "purchase"
@@ -263,7 +298,8 @@ export interface CatalogueDecision {
     | "policyAdoption"
     | "grantAward"
     | "governance"
-    | "approval";
+    | "approval"
+    | "correction";
   /**
    * Who decided: the Network in a Wave vote (`GOV-<serial>`, TDH-weighted
    * voting, or a Wave observation), or the Museum itself (formal acceptance,
@@ -284,6 +320,10 @@ export interface CatalogueDecision {
   readonly voters: number | null;
   /** The Wave drop, when recorded. */
   readonly wave: CatalogueLink | null;
+  /** What was decided, in the decision record's own words (`body.text`). */
+  readonly statement: string | null;
+  /** The works a selection names, each to its page; empty for other decisions. */
+  readonly works: readonly CatalogueLink[];
   /** Proposal text as decided; its home is this page. */
   readonly text: CatalogueText | null;
   readonly acquisitions: readonly CatalogueLink[];
@@ -345,6 +385,11 @@ export interface CatalogueText {
 /** One line in a page's Record block: a provenance, custody or condition record. */
 export interface CatalogueRecordLine {
   readonly label: string;
+  /**
+   * What the record is, for its label: a rights statement, a payment, a
+   * transfer or mint, another event, or a report kept as a text.
+   */
+  readonly kind: "rights" | "payment" | "transfer" | "mint" | "event" | "other";
   readonly date: string | null;
   readonly proof: RecordProof;
   /**

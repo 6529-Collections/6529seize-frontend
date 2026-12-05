@@ -1,4 +1,4 @@
-import { decisionName } from "@/components/museum/catalogue/decisionName";
+import { decisionKindName } from "@/components/museum/catalogue/decisionName";
 import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import type {
@@ -22,8 +22,9 @@ export interface PolicyAdoption {
 }
 
 /**
- * The decision that adopted a policy, named as the decisions pages name it
- * ("Policy adoption: …"), with its date from the decision.
+ * The decision that adopted a policy, always with its kind in front
+ * ("Policy adoption: …"), so a decision titled like the policy it adopts
+ * does not read as adopted by itself; with its date from the decision.
  */
 export function policyAdoption(
   policy: CataloguePolicy,
@@ -36,7 +37,7 @@ export function policyAdoption(
     decision:
       decision === undefined
         ? adoptedBy
-        : { label: decisionName(decision), href: adoptedBy.href },
+        : { label: decisionKindName(decision), href: adoptedBy.href },
     date: isoDay(decision?.date ?? null),
   };
 }
