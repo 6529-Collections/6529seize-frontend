@@ -63,6 +63,7 @@ const wave = mapApiWaveOverviewToSidebarWave({
   description_drop: { media: [] },
   total_drops_count: 4,
   is_private: false,
+  stays_on_site: false,
   last_drop_time: 456,
   context_profile_context: {
     pinned: true,
