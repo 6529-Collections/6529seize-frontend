@@ -50,6 +50,12 @@ const entry: any = {
 };
 
 const chat: any = { ...entry, id: "d2", drop_type: ApiDropType.Chat };
+/** An entry the v2 API still types as chat before its decision is read. */
+const chatTypedEntry: any = {
+  ...chat,
+  id: "d4",
+  competition_entry: { competition_id: "c1", entry_id: "e1" },
+};
 
 describe("useDropInteractionRules during the move to the 6529 Network", () => {
   afterEach(() => {
@@ -107,6 +113,11 @@ describe("useDropInteractionRules during the move to the 6529 Network", () => {
     });
     expect(entryRules.result.current.canDelete).toBe(false);
     expect(chatRules.result.current.canDelete).toBe(true);
+    expect(
+      renderHook(() => useDropInteractionRules(chatTypedEntry), {
+        wrapper: me,
+      }).result.current.canDelete
+    ).toBe(false);
   });
 
   it("closes deleting a post with a poll while paused, and keeps it otherwise", () => {
@@ -184,6 +195,83 @@ describe("useDropInteractionRules during the move to the 6529 Network", () => {
         { wrapper: me }
       );
       expect(result.current.canDelete).toBe(false);
+    });
+
+    it("treats an entry the API still types as chat as an entry", () => {
+      expect(
+        renderHook(() => useDropInteractionRules(chatTypedEntry), {
+          wrapper: me,
+        }).result.current.canDelete
+      ).toBe(true);
+      expect(
+        renderHook(
+          () => useDropInteractionRules({ ...chatTypedEntry, wave: adminWave }),
+          { wrapper: admin }
+        ).result.current.canDelete
+      ).toBe(false);
+    });
+
+    it.each(["WITHDRAWN", "DISQUALIFIED", "WINNER"])(
+      "offers no withdrawal of an entry the loaded decision says is %s",
+      (status) => {
+        const { result } = renderHook(
+          () =>
+            useDropInteractionRules({
+              ...chatTypedEntry,
+              competition_context: {
+                viewer: "me",
+                waveId: "w",
+                dropId: chatTypedEntry.id,
+                data: {
+                  competition: null,
+                  entry: { drop_id: chatTypedEntry.id, status },
+                },
+              },
+            }),
+          { wrapper: me }
+        );
+        expect(result.current.canDelete).toBe(false);
+      }
+    );
+
+    it("keeps the withdrawal when the loaded decision says the entry is active", () => {
+      const { result } = renderHook(
+        () =>
+          useDropInteractionRules({
+            ...chatTypedEntry,
+            competition_context: {
+              viewer: "me",
+              waveId: "w",
+              dropId: chatTypedEntry.id,
+              data: {
+                competition: null,
+                entry: { drop_id: chatTypedEntry.id, status: "ACTIVE" },
+              },
+            },
+          }),
+        { wrapper: me }
+      );
+      expect(result.current.canDelete).toBe(true);
+    });
+
+    it("keeps the withdrawal when the loaded entry is another drop's", () => {
+      const { result } = renderHook(
+        () =>
+          useDropInteractionRules({
+            ...chatTypedEntry,
+            competition_context: {
+              viewer: "me",
+              waveId: "w",
+              dropId: chatTypedEntry.id,
+              data: {
+                competition: null,
+                entry: { drop_id: "another-drop", status: "WITHDRAWN" },
+              },
+            },
+          }),
+        { wrapper: me }
+      );
+      expect(result.current.canDelete).toBe(true);
     });
 
     it("keeps an admin's delete of chat drops", () => {

@@ -2,12 +2,13 @@
  * 6529 Network signatures for 6529 Desktop: the operations a browser
  * wallet may sign through forwarding, and the canonical form of that table.
  *
- * Only operations the website signs with the connected wallet are listed;
+ * Only operations the website signs with the connected wallet are listed
+ * (rc.6 adds SettlementRequest, which counts a decision's due result);
  * everything else (transfers, joining wallets, delegations, wave and group
- * settings) continues in the browser. 6529 Desktop keeps the same table and
- * reports the SHA-256 of its canonical JSON as `networkSignatures` in its
- * capabilities; the website forwards these requests only when the two are
- * equal.
+ * settings) continues in the browser. 6529 Desktop keeps the same table
+ * and reports the SHA-256 of its canonical JSON as `networkSignatures` in
+ * its capabilities; the website forwards these requests only when the two
+ * are equal.
  */
 
 import { sha256, type Hex } from "viem";
@@ -16,6 +17,7 @@ import {
   type PinnedTypes,
 } from "@/lib/chain-identity/typedDataTypes";
 import { canonicalJson } from "@/lib/desktop/wallet-transactions/hash";
+import { NETWORK_SETTLE_LANES } from "./rules";
 
 /** Format version of the canonical table. */
 const NETWORK_TABLE_VERSION = 1;
@@ -35,6 +37,7 @@ export const NETWORK_OPERATIONS = [
   "PollBallotSet",
   "SubmissionCreate",
   "SubmissionWithdraw",
+  "SettlementRequest",
 ] as const;
 
 export type NetworkOperation = (typeof NETWORK_OPERATIONS)[number];
@@ -124,6 +127,7 @@ function networkTable(networkId: Hex) {
     ),
     drip: NETWORK_DRIP_PREFIX,
     feeAsset: NETWORK_FEE_ASSET,
+    settleLanes: [...NETWORK_SETTLE_LANES],
   };
 }
 

@@ -177,7 +177,11 @@ const BrainMobileContent: React.FC<Props> = ({ children }) => {
   const searchParams = retainedScreen?.searchParams ?? currentSearchParams;
   const pathname = retainedScreen?.pathname ?? currentPathname;
   const { isApp } = useDeviceInfo();
-  const { setActiveContentTab } = useContentTab();
+  const {
+    setActiveContentTab,
+    navigateToCompetitionTab,
+    cancelPendingCompetitionTab,
+  } = useContentTab();
   const requestSubmissionRulesFocus =
     useOptionalHeaderContext()?.requestSubmissionRulesFocus;
   const { rememberTab } = useWaveTabPreference();
@@ -315,22 +319,47 @@ const BrainMobileContent: React.FC<Props> = ({ children }) => {
     [pathname, selectView, setActiveContentTab, waveId]
   );
 
+  const selectRoutedCompetitionView = useCallback(
+    (selectedWaveId: string, view: BrainView, competitionTab: string) => {
+      const selectedId = isCompetitionPathname(pathname)
+        ? getCompetitionIdFromPathname(pathname)
+        : (searchParams.get("competition") ?? defaultCompetitionId);
+      rememberTab(selectedWaveId, view as unknown as MyStreamWaveTab, selectedId);
+      const href = selectedId
+        ? `${getCompetitionRoute(selectedWaveId, selectedId)}?tab=${competitionTab}`
+        : `${getWavePathRoute(selectedWaveId)}?tab=${view.toLowerCase()}`;
+      if (navigateToCompetitionTab) {
+        navigateToCompetitionTab(
+          href,
+          view as unknown as MyStreamWaveTab,
+          isMemesWave &&
+            !isCompetitionPathname(pathname) &&
+            competitionTab !== "rules"
+        );
+      } else {
+        navigateTab(href);
+      }
+    },
+    [
+      pathname,
+      searchParams,
+      defaultCompetitionId,
+      rememberTab,
+      navigateToCompetitionTab,
+      isMemesWave,
+      navigateTab,
+    ]
+  );
+
   const onViewChange = useCallback(
     (view: BrainView) => {
       const competitionTab =
         waveCompetitionTabs[view as unknown as MyStreamWaveTab];
       if (waveId && defaultSelectionEnabled && competitionTab) {
-        const selectedId = isCompetitionPathname(pathname)
-          ? getCompetitionIdFromPathname(pathname)
-          : (searchParams.get("competition") ?? defaultCompetitionId);
-        rememberTab(waveId, view as unknown as MyStreamWaveTab, selectedId);
-        navigateTab(
-          selectedId
-            ? `${getCompetitionRoute(waveId, selectedId)}?tab=${competitionTab}`
-            : `${getWavePathRoute(waveId)}?tab=${view.toLowerCase()}`
-        );
+        selectRoutedCompetitionView(waveId, view, competitionTab);
         return;
       }
+      cancelPendingCompetitionTab?.();
       selectViewAndContent(view);
       const tab = getWaveTab(view);
       if (waveId && tab !== undefined) {
@@ -361,9 +390,9 @@ const BrainMobileContent: React.FC<Props> = ({ children }) => {
       rememberWaveView,
       pathname,
       navigateTab,
+      cancelPendingCompetitionTab,
+      selectRoutedCompetitionView,
       defaultSelectionEnabled,
-      defaultCompetitionId,
-      searchParams,
     ]
   );
   const configurationButtonRef = useRef<HTMLButtonElement>(null);

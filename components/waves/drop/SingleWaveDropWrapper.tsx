@@ -250,7 +250,10 @@ export const SingleWaveDropWrapper: React.FC<SingleWaveDropWrapperProps> = ({
       )}
     >
       <div className="@container tw-relative tw-h-full tw-flex-1 tw-overflow-hidden">
-        <header className="tw-absolute tw-inset-x-0 tw-top-0 tw-z-30 tw-bg-iron-950/55 tw-bg-gradient-to-b tw-from-iron-950/75 tw-via-iron-950/55 tw-to-iron-950/10 tw-px-4 tw-pb-2 tw-pt-[calc(env(safe-area-inset-top,0px)+0.5rem)] tw-backdrop-blur-sm sm:tw-px-6 lg:tw-px-8">
+        <header
+          data-single-drop-header
+          className="tw-absolute tw-inset-x-0 tw-top-0 tw-z-30 tw-bg-iron-950/55 tw-bg-gradient-to-b tw-from-iron-950/75 tw-via-iron-950/55 tw-to-iron-950/10 tw-px-4 tw-pb-2 tw-pt-[calc(env(safe-area-inset-top,0px)+0.5rem)] tw-backdrop-blur-sm sm:tw-px-6 lg:tw-px-8"
+        >
           <div className="tw-flex tw-w-full tw-items-center tw-justify-between">
             <div className="tw-flex tw-items-center tw-gap-6">
               <button
@@ -294,7 +297,10 @@ export const SingleWaveDropWrapper: React.FC<SingleWaveDropWrapperProps> = ({
           </div>
         </header>
 
-        <div className="tw-[scrollbar-gutter:stable] tw-h-full tw-overflow-y-auto tw-overscroll-contain tw-scrollbar-thin tw-scrollbar-track-iron-800 tw-scrollbar-thumb-iron-500 desktop-hover:hover:tw-scrollbar-thumb-iron-300">
+        <div
+          data-single-drop-scroll
+          className="tw-[scrollbar-gutter:stable] tw-h-full tw-overflow-y-auto tw-overscroll-contain tw-scrollbar-thin tw-scrollbar-track-iron-800 tw-scrollbar-thumb-iron-500 desktop-hover:hover:tw-scrollbar-thumb-iron-300"
+        >
           <div
             className="tw-h-[var(--video-header-reserve)] tw-shrink-0"
             aria-hidden="true"

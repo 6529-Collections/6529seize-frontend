@@ -1,4 +1,6 @@
 import React from "react";
+import clsx from "clsx";
+import { useWave } from "@/hooks/useWave";
 import type { ApiWave } from "@/generated/models/ApiWave";
 import type { ExtendedDrop } from "@/helpers/waves/drop.helpers";
 import type { ApiWaveDecision } from "@/generated/models/ApiWaveDecision";
@@ -47,9 +49,12 @@ export const WaveWinnersTimeline: React.FC<WaveWinnersTimelineProps> = ({
 }) => {
   const locale = useBrowserLocale();
   const zone = useDisplayTimeZone();
+  const { isMemesWave: compactOnPhone } = useWave(wave);
+  const railDisplay = compactOnPhone ? "tw-hidden md:tw-block" : undefined;
+  const railIndent = compactOnPhone ? "md:tw-ml-6" : "tw-ml-6";
 
   if (isLoading) {
-    return <WaveWinnersTimelineLoading />;
+    return <WaveWinnersTimelineLoading compactOnPhone={compactOnPhone} />;
   }
 
   const hasAnyWinners = decisionPoints.some(
@@ -71,7 +76,14 @@ export const WaveWinnersTimeline: React.FC<WaveWinnersTimelineProps> = ({
   return (
     <div className="tw-overflow-y-auto tw-pt-4 tw-scrollbar-thin tw-scrollbar-track-iron-800 tw-scrollbar-thumb-iron-500 hover:tw-scrollbar-thumb-iron-300">
       <div className="tw-relative">
-        <div className="tw-absolute tw-bottom-0 tw-left-2 tw-top-0 tw-w-px tw-bg-iron-700/80 lg:tw-left-[19px]"></div>
+        <div
+          aria-hidden="true"
+          data-testid="winners-timeline-rail"
+          className={clsx(
+            "tw-absolute tw-bottom-0 tw-left-2 tw-top-0 tw-w-px tw-bg-iron-700/80 lg:tw-left-[19px]",
+            railDisplay
+          )}
+        />
 
         <div className="tw-space-y-6">
           {sortedDisplayPoints.map((point) => {
@@ -91,10 +103,18 @@ export const WaveWinnersTimeline: React.FC<WaveWinnersTimelineProps> = ({
                 key={`decision-${point.decision_time}`}
                 className="group tw-relative"
               >
-                <div className="tw-mb-2 tw-ml-6 lg:tw-mb-3 lg:tw-ml-10">
+                <div
+                  className={clsx("tw-mb-2 lg:tw-mb-3 lg:tw-ml-10", railIndent)}
+                >
                   <div className="tw-flex tw-flex-wrap tw-items-baseline tw-gap-x-3 tw-gap-y-1">
                     <div className="tw-relative">
-                      <div className="tw-absolute -tw-left-6 tw-top-1/2 tw-z-10 -tw-translate-y-1/2 lg:-tw-left-7">
+                      <div
+                        aria-hidden="true"
+                        className={clsx(
+                          "tw-absolute -tw-left-6 tw-top-1/2 tw-z-10 -tw-translate-y-1/2 lg:-tw-left-7",
+                          railDisplay
+                        )}
+                      >
                         <div className="tw-flex tw-size-4 tw-items-center tw-justify-center tw-rounded-full tw-border tw-border-iron-700/50 tw-bg-iron-800 tw-transition-all group-hover:tw-border-iron-500">
                           <div className="tw-size-2 tw-rounded-full tw-bg-iron-500 tw-transition-all group-hover:tw-size-2.5 group-hover:tw-bg-iron-400"></div>
                         </div>
@@ -111,7 +131,7 @@ export const WaveWinnersTimeline: React.FC<WaveWinnersTimelineProps> = ({
                   </div>
                 </div>
 
-                <div className="tw-mb-6 tw-ml-6">
+                <div className={clsx("tw-mb-6", railIndent)}>
                   <div className="lg:tw-px-4 lg:tw-pb-4">
                     <WaveWinnersDrops
                       winners={point.winners}

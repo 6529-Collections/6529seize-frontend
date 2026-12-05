@@ -31,7 +31,6 @@ describe("the pinned EIP-712 bodies against a rule version 7 chain's /v1/ops", (
       "NONCE_SKIP",
       "AWARD_DELIVERY_SET",
       "AWARD_CLAIM",
-      "SETTLEMENT_REQUEST",
       "VOTE_RELEASE",
     ]);
   });

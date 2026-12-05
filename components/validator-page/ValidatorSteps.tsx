@@ -49,7 +49,7 @@ const OPEN_ON_WINDOWS: Picture = {
   src: "/validator/windows-smartscreen.svg",
   width: 400,
   height: 240,
-  alt: "A drawing of Windows protected your PC after More info. App: 6529-Validator-Setup-0.1.0-x64.exe. Publisher: 6529 Collection LLC, circled, and the Run anyway button, circled.",
+  alt: "A drawing of Windows protected your PC after More info. App: the 6529-Validator-Setup file, with its version in the name. Publisher: 6529 Collection LLC, circled, and the Run anyway button, circled.",
   drawing: true,
 };
 const STOP_ON_MAC: Picture = {

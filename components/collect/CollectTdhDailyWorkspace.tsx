@@ -5,7 +5,7 @@ import type { ApiIdentity } from "@/generated/models/ApiIdentity";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import { createCollectDailyTdhPlan } from "@/services/api/collect-tdh-daily-api";
-import { useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import CollectTdhDailyController from "./CollectTdhDailyController";
 import CollectTdhDailyResults from "./CollectTdhDailyResults";
 import CollectTdhTargetDelivery from "./CollectTdhTargetDelivery";
@@ -25,6 +25,7 @@ import type { CollectCollection } from "./collect.types";
 
 interface Props {
   readonly revision?: number;
+  readonly headingAction?: ReactNode;
   readonly profile: ApiIdentity | null;
   readonly payingWallet?: string | undefined;
   readonly collection: CollectCollection;
@@ -50,6 +51,7 @@ export default function CollectTdhDailyWorkspace(props: Props) {
 
 function DailyWorkspace({
   profile,
+  headingAction,
   payingWallet,
   collection,
   onConnect,
@@ -96,6 +98,7 @@ function DailyWorkspace({
   return (
     <div className="tw-min-w-0 tw-space-y-4">
       <CollectTdhDailyController
+        headingAction={headingAction}
         revision={revision}
         contextKey={recipient}
         onConnect={onConnect}

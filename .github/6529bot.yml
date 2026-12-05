@@ -2,19 +2,69 @@ version: 1
 enabled: true
 
 reviewKinds:
-  allowed: [general, followup, wcag, i18n, security, glm-swarm, responsiveness]
-  initial: [general, wcag, i18n, security, responsiveness, glm-swarm]
+  allowed:
+    - general
+    - followup
+    - wcag
+    - i18n
+    - security
+    - glm-swarm
+    - responsiveness
+    - language
+  initial: [general, wcag, i18n, security, responsiveness, glm-swarm, language]
   followup: [followup]
+
+# Grades the Markdown a pull request changes with 6529 Writer's language judge.
+# Keep the release and the voices in step with .6529-writer.json and
+# .github/workflows/writing.yml.
+language:
+  writer: v0.10.0
+  voice: technical
+  voices:
+    "AGENTS.md": developer
+    "CONTRIBUTING.md": developer
+    "README.md": developer
+    ".github/**": developer
+    ".deepsec/**": developer
+    "pr-reports/**": developer
+    "ops/README.md": developer
+    "ops/contracts/**": developer
+    "ops/docs/developer/**": developer
+    "ops/docs/specs/**": developer
+    "ops/iam/**": developer
+    "ops/release-notes/**": developer
+    "ops/roadmap/**": developer
+    "ops/scripts/**": developer
+    "ops/seo/**": developer
+    "ops/skills/**": developer
+    "ops/standards/**": developer
+    "ops/telemetry/**": developer
+    "ops/testing-strategy/**": developer
+    "ops/workstreams/**": developer
+    "__tests__/**": developer
+    "assets/**": developer
+    "components/**": developer
+    "dev-setup/**": developer
+    "lib/**": developer
+    "native/**": developer
+    "public/**": developer
+    "services/**": developer
+    "shared/**": developer
+    "tests/**": developer
+  include: ["**/*.md"]
+  exclude:
+    - CLAUDE.md
+    - "lib/provenance-core/**"
+    - "public/profile-cms/agent/v1/**"
+    - "__tests__/fixtures/museum-onchain-profile/payloads/**"
+    - "__tests__/fixtures/museum-onchain-profile/texts/**"
+  uncalibrated: warn
 
 commands:
   enabled: true
 
-lanes:
-  - provider: anthropic
-    model: claude-opus-4-8
-
 limits:
-  maxJobsPerDelivery: 6
+  maxJobsPerDelivery: 7
 
 admission:
   publicRepoMode: trusted

@@ -608,6 +608,7 @@ function CollectTradeControllerContent({
         open={!splitPurchase}
         presentation={presentation}
         compact={inlineBuy}
+        orderChooser={needsOrder && !fixedOrder && !inlineBuy}
         review={review}
         knownTransactionHash={
           displayedOperation &&

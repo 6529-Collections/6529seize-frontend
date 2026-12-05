@@ -24,6 +24,17 @@ jest.mock("@capacitor/core", () => ({
   },
 }));
 
+// The hook reads the platform through useCapacitor; keep it on the mocked
+// isNativePlatform so each case still chooses the web or native path.
+jest.mock("@/hooks/useCapacitor", () => ({
+  __esModule: true,
+  default: () => ({
+    isCapacitor: jest
+      .requireMock("@capacitor/core")
+      .Capacitor.isNativePlatform(),
+  }),
+}));
+
 // The bare @capacitor/core mock above drops registerPlugin/WebPlugin, which
 // capacitor-secure-storage-plugin needs at module load. That module is pulled
 // in through the jest.setup requireActual chain (SeizeSettingsContext ->

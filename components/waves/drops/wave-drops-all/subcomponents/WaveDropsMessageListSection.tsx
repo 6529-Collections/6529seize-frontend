@@ -51,6 +51,7 @@ interface WaveDropsMessageListSectionProps {
   readonly onScrollToUnread?: ((serialNo: number) => void) | undefined;
   readonly onDismissUnread: () => void;
   readonly suspendLightDropHydration?: boolean | undefined;
+  readonly suspendHistoryAutoLoad?: boolean | undefined;
   readonly virtualScrollRootMargin?: string | undefined;
   readonly winningThreshold?: number | null | undefined;
   readonly winningThresholdMinDurationMs?: number | null | undefined;
@@ -90,6 +91,7 @@ export const WaveDropsMessageListSection: React.FC<
   onScrollToUnread,
   onDismissUnread,
   suspendLightDropHydration = false,
+  suspendHistoryAutoLoad,
   virtualScrollRootMargin,
   winningThreshold,
   winningThresholdMinDurationMs,
@@ -135,6 +137,7 @@ export const WaveDropsMessageListSection: React.FC<
             boostedDropsDisplayPreference={boostedDropsDisplayPreference}
             onBoostedDropClick={onBoostedDropClick}
             suspendLightDropHydration={suspendLightDropHydration}
+            suspendHistoryAutoLoad={suspendHistoryAutoLoad}
             virtualScrollRootMargin={virtualScrollRootMargin}
             winningThreshold={winningThreshold}
             winningThresholdMinDurationMs={winningThresholdMinDurationMs}

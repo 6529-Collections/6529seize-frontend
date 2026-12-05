@@ -221,10 +221,26 @@ export const CurationWaveBadge: React.FC<CurationWaveBadgeProps> = ({
     </AuthorBadgeButton>
   );
 
-  if (usesSheetPreview) {
-    return (
-      <>
+  // Keep the trigger mounted so the dialog can return focus after a resize.
+  return (
+    <>
+      <HoverCard
+        content={
+          <CurationHoverPreview updateLayout={updatePreviewLayout}>
+            {previewCard}
+          </CurationHoverPreview>
+        }
+        ariaLabel={`Wave details for ${waveLabel}`}
+        placement={hoverLayout?.placement ?? "bottom"}
+        alignment="start"
+        delayShow={500}
+        delayHide={0}
+        disabled={usesSheetPreview}
+        offset={10}
+      >
         {button}
+      </HoverCard>
+      {usesSheetPreview && (
         <MobileWrapperDialog
           ariaLabel={`Wave details for ${waveLabel}`}
           isOpen={isMobilePreviewOpen}
@@ -236,25 +252,7 @@ export const CurationWaveBadge: React.FC<CurationWaveBadgeProps> = ({
         >
           {previewCard}
         </MobileWrapperDialog>
-      </>
-    );
-  }
-
-  return (
-    <HoverCard
-      content={
-        <CurationHoverPreview updateLayout={updatePreviewLayout}>
-          {previewCard}
-        </CurationHoverPreview>
-      }
-      ariaLabel={`Wave details for ${waveLabel}`}
-      placement={hoverLayout?.placement ?? "bottom"}
-      alignment="start"
-      delayShow={500}
-      delayHide={0}
-      offset={10}
-    >
-      {button}
-    </HoverCard>
+      )}
+    </>
   );
 };

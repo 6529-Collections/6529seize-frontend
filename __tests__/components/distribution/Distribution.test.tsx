@@ -5,13 +5,6 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import React from "react";
 
-jest.mock("@/components/not-found/NotFound", () => ({
-  __esModule: true,
-  default: ({ label }: { label?: string | undefined }) => (
-    <div data-testid="not-found" data-label={label} />
-  ),
-}));
-
 const mockSetTitle = jest.fn();
 jest.mock("@/contexts/TitleContext", () => ({
   __esModule: true,
@@ -22,12 +15,6 @@ jest.mock("@/contexts/TitleContext", () => ({
     setNotificationCount: jest.fn(),
     setWaveData: jest.fn(),
   }),
-}));
-
-// Mock useParams to return different values for different tests
-const mockUseParams = jest.fn(() => ({ id: "123" }));
-jest.mock("next/navigation", () => ({
-  useParams: () => mockUseParams(),
 }));
 
 // Mock API functions with proper return values
@@ -199,7 +186,6 @@ const mockDistributionPhotos = [
 describe("DistributionPage", () => {
   beforeEach(() => {
     jest.clearAllMocks();
-    mockUseParams.mockReturnValue({ id: "123" });
     mockFetchAllPages.mockResolvedValue([]);
     mockFetchUrl.mockResolvedValue({ count: 0, data: [] });
   });
@@ -210,7 +196,11 @@ describe("DistributionPage", () => {
       mockFetchUrl.mockResolvedValue({ count: 0, data: [] });
 
       render(
-        <DistributionPage header="Test Collection" contract="0x123" link="" />
+        <DistributionPage
+          header="Test Collection"
+          contract="0x123"
+          nftId={123}
+        />
       );
 
       await waitFor(() => {
@@ -223,12 +213,15 @@ describe("DistributionPage", () => {
     });
 
     it("shows mint countdown for memes contract with correct props", async () => {
-      mockUseParams.mockReturnValue({ id: "456" });
       mockFetchAllPages.mockResolvedValue([]);
       mockFetchUrl.mockResolvedValue({ count: 0, data: [] });
 
       render(
-        <DistributionPage header="Memes" contract={MEMES_CONTRACT} link="" />
+        <DistributionPage
+          header="Memes"
+          contract={MEMES_CONTRACT}
+          nftId={456}
+        />
       );
 
       await waitFor(() => {
@@ -242,7 +235,7 @@ describe("DistributionPage", () => {
       mockFetchAllPages.mockResolvedValue([]);
       mockFetchUrl.mockResolvedValue({ count: 0, data: [] });
 
-      render(<DistributionPage header="Other" contract="0x999" link="" />);
+      render(<DistributionPage header="Other" contract="0x999" nftId={123} />);
 
       await waitFor(() => {
         expect(screen.queryByTestId("mint-countdown")).not.toBeInTheDocument();
@@ -255,7 +248,7 @@ describe("DistributionPage", () => {
       mockFetchAllPages.mockResolvedValue([]);
       mockFetchUrl.mockResolvedValue({ count: 0, data: [] });
 
-      render(<DistributionPage header="Test" contract="0x123" link="" />);
+      render(<DistributionPage header="Test" contract="0x123" nftId={123} />);
 
       await waitFor(() => {
         expect(
@@ -270,7 +263,7 @@ describe("DistributionPage", () => {
       mockFetchAllPages.mockResolvedValue([]);
       mockFetchUrl.mockResolvedValue({ count: 0, data: [] });
 
-      render(<DistributionPage header="Test" contract="0x123" link="" />);
+      render(<DistributionPage header="Test" contract="0x123" nftId={123} />);
 
       await waitFor(() => {
         const upcomingMemePage = screen.getByTestId("upcoming-meme-page");
@@ -290,7 +283,7 @@ describe("DistributionPage", () => {
         .mockResolvedValueOnce({ count: 1, data: [mockDistributionData[0]] }) // Initial load with data
         .mockResolvedValueOnce({ count: 0, data: [] }); // After search
 
-      render(<DistributionPage header="Test" contract="0x123" link="" />);
+      render(<DistributionPage header="Test" contract="0x123" nftId={123} />);
 
       await waitFor(() => {
         expect(screen.getByTestId("open-search-modal")).toBeInTheDocument();
@@ -315,7 +308,7 @@ describe("DistributionPage", () => {
         .mockResolvedValueOnce({ count: 1, data: [mockDistributionData[0]] }) // Initial load with data
         .mockResolvedValueOnce({ count: 0, data: [] }); // After search
 
-      render(<DistributionPage header="Test" contract="0x123" link="" />);
+      render(<DistributionPage header="Test" contract="0x123" nftId={123} />);
 
       await waitFor(() => {
         expect(screen.getByTestId("open-search-modal")).toBeInTheDocument();
@@ -342,7 +335,7 @@ describe("DistributionPage", () => {
       mockFetchAllPages.mockResolvedValue(mockDistributionPhotos);
       mockFetchUrl.mockResolvedValue({ count: 2, data: mockDistributionData });
 
-      render(<DistributionPage header="Test" contract="0x123" link="" />);
+      render(<DistributionPage header="Test" contract="0x123" nftId={123} />);
 
       await waitFor(
         () => {
@@ -382,7 +375,7 @@ describe("DistributionPage", () => {
         <DistributionPage
           header="Test"
           contract="0x123"
-          link=""
+          nftId={123}
           locale="de-DE"
         />
       );
@@ -415,7 +408,7 @@ describe("DistributionPage", () => {
       mockFetchAllPages.mockResolvedValue([]);
       mockFetchUrl.mockReturnValue(fetchPromise);
 
-      render(<DistributionPage header="Test" contract="0x123" link="" />);
+      render(<DistributionPage header="Test" contract="0x123" nftId={123} />);
 
       // Wait for component to mount and try to fetch
       await waitFor(() => {
@@ -437,7 +430,7 @@ describe("DistributionPage", () => {
         data: mockDistributionData.slice(0, 1),
       });
 
-      render(<DistributionPage header="Test" contract="0x123" link="" />);
+      render(<DistributionPage header="Test" contract="0x123" nftId={123} />);
 
       await waitFor(() => {
         const images = screen.getAllByRole("img");
@@ -479,7 +472,7 @@ describe("DistributionPage", () => {
         data: [mockDistributionData[0]],
       });
 
-      render(<DistributionPage header="Test" contract="0x123" link="" />);
+      render(<DistributionPage header="Test" contract="0x123" nftId={123} />);
 
       await waitFor(() => {
         // Should show allowlist spots for phase1
@@ -507,7 +500,7 @@ describe("DistributionPage", () => {
       mockFetchAllPages.mockResolvedValue([]);
       mockFetchUrl.mockResolvedValue({ count: 1, data: [dataWithZeros] });
 
-      render(<DistributionPage header="Test" contract="0x123" link="" />);
+      render(<DistributionPage header="Test" contract="0x123" nftId={123} />);
 
       await waitFor(() => {
         const dashElements = screen.getAllByText("-");
@@ -517,6 +510,37 @@ describe("DistributionPage", () => {
   });
 
   describe("Search Functionality", () => {
+    it("keeps loading when returning to an earlier wallet search", async () => {
+      const user = userEvent.setup();
+      const result = { count: 1, data: mockDistributionData.slice(0, 1) };
+      const clearedSearch = Promise.withResolvers<typeof result>();
+      const repeatedSearch = Promise.withResolvers<typeof result>();
+      const noResults = /No results found for the search criteria/;
+
+      mockFetchUrl
+        .mockResolvedValueOnce(result)
+        .mockResolvedValueOnce({ count: 0, data: [] })
+        .mockReturnValueOnce(clearedSearch.promise)
+        .mockReturnValueOnce(repeatedSearch.promise);
+
+      render(<DistributionPage header="Test" contract="0x123" nftId={123} />);
+
+      await user.click(await screen.findByTestId("open-search-modal"));
+      await user.click(screen.getByTestId("add-wallets"));
+      expect(await screen.findByText(noResults)).toBeVisible();
+
+      await user.click(screen.getByTestId("clear-search"));
+      await user.click(screen.getByTestId("add-wallets"));
+
+      expect(mockFetchUrl).toHaveBeenCalledTimes(4);
+      expect(screen.queryByText(noResults)).not.toBeInTheDocument();
+      expect(screen.getByTestId("dot-loader")).toBeVisible();
+
+      clearedSearch.resolve({ count: 0, data: [] });
+      repeatedSearch.resolve(result);
+      expect(await screen.findByText("TestUser1")).toBeVisible();
+    });
+
     it("handles search wallet functionality", async () => {
       const user = userEvent.setup();
       mockFetchAllPages.mockResolvedValue([]);
@@ -524,7 +548,7 @@ describe("DistributionPage", () => {
         .mockResolvedValueOnce({ count: 1, data: [mockDistributionData[0]] }) // Initial load with data
         .mockResolvedValueOnce({ count: 1, data: [mockDistributionData[0]] }); // After search
 
-      render(<DistributionPage header="Test" contract="0x123" link="" />);
+      render(<DistributionPage header="Test" contract="0x123" nftId={123} />);
 
       // Wait for initial load with data so search component renders
       await waitFor(() => {
@@ -544,7 +568,8 @@ describe("DistributionPage", () => {
       // Should trigger new API call with search params
       await waitFor(() => {
         expect(mockFetchUrl).toHaveBeenCalledWith(
-          expect.stringContaining("&search=0x123,0x456")
+          expect.stringContaining("&search=0x123,0x456"),
+          expect.objectContaining({ signal: expect.any(AbortSignal) })
         );
       });
     });
@@ -557,7 +582,7 @@ describe("DistributionPage", () => {
         data: [mockDistributionData[0]],
       });
 
-      render(<DistributionPage header="Test" contract="0x123" link="" />);
+      render(<DistributionPage header="Test" contract="0x123" nftId={123} />);
 
       // Wait for component to load with data
       await waitFor(() => {
@@ -588,7 +613,7 @@ describe("DistributionPage", () => {
         data: mockDistributionData,
       });
 
-      render(<DistributionPage header="Test" contract="0x123" link="" />);
+      render(<DistributionPage header="Test" contract="0x123" nftId={123} />);
 
       await waitFor(() => {
         expect(screen.getByTestId("pagination")).toBeInTheDocument();
@@ -603,7 +628,7 @@ describe("DistributionPage", () => {
         .mockResolvedValueOnce({ count: 200, data: mockDistributionData })
         .mockResolvedValueOnce({ count: 200, data: [mockDistributionData[1]] });
 
-      render(<DistributionPage header="Test" contract="0x123" link="" />);
+      render(<DistributionPage header="Test" contract="0x123" nftId={123} />);
 
       await waitFor(() => {
         expect(screen.getByTestId("next-page")).toBeInTheDocument();
@@ -613,7 +638,8 @@ describe("DistributionPage", () => {
 
       await waitFor(() => {
         expect(mockFetchUrl).toHaveBeenCalledWith(
-          expect.stringContaining("&page=2")
+          expect.stringContaining("&page=2"),
+          expect.objectContaining({ signal: expect.any(AbortSignal) })
         );
       });
     });
@@ -622,7 +648,7 @@ describe("DistributionPage", () => {
       mockFetchAllPages.mockResolvedValue([]);
       mockFetchUrl.mockResolvedValue({ count: 50, data: mockDistributionData });
 
-      render(<DistributionPage header="Test" contract="0x123" link="" />);
+      render(<DistributionPage header="Test" contract="0x123" nftId={123} />);
 
       await waitFor(() => {
         expect(screen.queryByTestId("pagination")).not.toBeInTheDocument();
@@ -632,18 +658,19 @@ describe("DistributionPage", () => {
 
   describe("API Integration", () => {
     it("makes correct API calls with proper parameters", async () => {
-      mockUseParams.mockReturnValue({ id: "789" });
       mockFetchAllPages.mockResolvedValue([]);
       mockFetchUrl.mockResolvedValue({ count: 0, data: [] });
 
-      render(<DistributionPage header="Test" contract="0xABC" link="" />);
+      render(<DistributionPage header="Test" contract="0xABC" nftId={789} />);
 
       await waitFor(() => {
         expect(mockFetchAllPages).toHaveBeenCalledWith(
-          "https://api.test.6529.io/api/distribution_photos/0xABC/789"
+          "https://api.test.6529.io/api/distribution_photos/0xABC/789",
+          expect.objectContaining({ signal: expect.any(AbortSignal) })
         );
         expect(mockFetchUrl).toHaveBeenCalledWith(
-          "https://api.test.6529.io/api/distributions?card_id=789&contract=0xABC&page=1"
+          "https://api.test.6529.io/api/distributions?card_id=789&contract=0xABC&page=1",
+          expect.objectContaining({ signal: expect.any(AbortSignal) })
         );
       });
     });
@@ -655,7 +682,7 @@ describe("DistributionPage", () => {
         .mockResolvedValueOnce({ count: 1, data: [mockDistributionData[0]] })
         .mockResolvedValueOnce({ count: 0, data: [] });
 
-      render(<DistributionPage header="Test" contract="0x123" link="" />);
+      render(<DistributionPage header="Test" contract="0x123" nftId={123} />);
 
       // Wait for initial load with data
       await waitFor(() => {
@@ -671,7 +698,8 @@ describe("DistributionPage", () => {
 
       await waitFor(() => {
         expect(mockFetchUrl).toHaveBeenLastCalledWith(
-          expect.stringContaining("&search=0x123,0x456")
+          expect.stringContaining("&search=0x123,0x456"),
+          expect.objectContaining({ signal: expect.any(AbortSignal) })
         );
       });
     });
@@ -685,7 +713,7 @@ describe("DistributionPage", () => {
         data: [mockDistributionData[0]],
       });
 
-      render(<DistributionPage header="Test" contract="0x123" link="" />);
+      render(<DistributionPage header="Test" contract="0x123" nftId={123} />);
 
       await waitFor(
         () => {
@@ -708,7 +736,7 @@ describe("DistributionPage", () => {
         data: [mockDistributionData[0]],
       });
 
-      render(<DistributionPage header="Test" contract="0x123" link="" />);
+      render(<DistributionPage header="Test" contract="0x123" nftId={123} />);
 
       await waitFor(() => {
         const scrollButton = screen.getByTestId("scroll-to-button");
@@ -716,46 +744,6 @@ describe("DistributionPage", () => {
         expect(scrollButton.dataset["threshold"]).toBe("500");
         expect(scrollButton.dataset["to"]).toBe("distribution-table");
         expect(scrollButton.dataset["offset"]).toBe("0");
-      });
-    });
-  });
-
-  describe("Error Handling", () => {
-    it("handles missing nft id parameter", () => {
-      mockUseParams.mockReturnValue({ id: "" });
-      mockFetchAllPages.mockResolvedValue([]);
-      mockFetchUrl.mockResolvedValue({ count: 0, data: [] });
-
-      render(<DistributionPage header="Test" contract="0x123" link="" />);
-
-      // Should not make API calls without nft id
-      expect(mockFetchAllPages).not.toHaveBeenCalled();
-      expect(mockFetchUrl).not.toHaveBeenCalled();
-    });
-
-    it("renders NotFound component when nft id is invalid", () => {
-      mockUseParams.mockReturnValue({ id: "invalid" });
-      mockFetchAllPages.mockResolvedValue([]);
-      mockFetchUrl.mockResolvedValue({ count: 0, data: [] });
-
-      render(<DistributionPage header="Test" contract="0x123" link="" />);
-
-      const notFound = screen.getByTestId("not-found");
-      expect(notFound).toBeInTheDocument();
-      expect(notFound).toHaveAttribute("data-label", "DISTRIBUTION");
-    });
-
-    it("handles invalid nft id for mint countdown", async () => {
-      mockUseParams.mockReturnValue({ id: "invalid" });
-      mockFetchAllPages.mockResolvedValue([]);
-      mockFetchUrl.mockResolvedValue({ count: 0, data: [] });
-
-      render(
-        <DistributionPage header="Test" contract={MEMES_CONTRACT} link="" />
-      );
-
-      await waitFor(() => {
-        expect(screen.queryByTestId("mint-countdown")).not.toBeInTheDocument();
       });
     });
   });
@@ -769,7 +757,7 @@ describe("DistributionPage", () => {
         data: [mockDistributionData[0]],
       });
 
-      render(<DistributionPage header="Test" contract="0x123" link="" />);
+      render(<DistributionPage header="Test" contract="0x123" nftId={123} />);
 
       // Wait for initial load with data
       await waitFor(() => {
@@ -786,7 +774,8 @@ describe("DistributionPage", () => {
       // Should make API call with page 1
       await waitFor(() => {
         expect(mockFetchUrl).toHaveBeenCalledWith(
-          expect.stringContaining("&page=1")
+          expect.stringContaining("&page=1"),
+          expect.objectContaining({ signal: expect.any(AbortSignal) })
         );
       });
     });
@@ -799,7 +788,7 @@ describe("DistributionPage", () => {
         .mockResolvedValueOnce({ count: 200, data: mockDistributionData })
         .mockResolvedValueOnce({ count: 200, data: [mockDistributionData[1]] });
 
-      render(<DistributionPage header="Test" contract="0x123" link="" />);
+      render(<DistributionPage header="Test" contract="0x123" nftId={123} />);
 
       // Wait for initial load with data
       await waitFor(() => {
@@ -831,12 +820,15 @@ describe("DistributionPage", () => {
 
   describe("Title Management", () => {
     it("sets title when valid nft id is present", async () => {
-      mockUseParams.mockReturnValue({ id: "123" });
       mockFetchAllPages.mockResolvedValue([]);
       mockFetchUrl.mockResolvedValue({ count: 0, data: [] });
 
       render(
-        <DistributionPage header="Test Collection" contract="0x123" link="" />
+        <DistributionPage
+          header="Test Collection"
+          contract="0x123"
+          nftId={123}
+        />
       );
 
       await waitFor(() => {
@@ -844,26 +836,6 @@ describe("DistributionPage", () => {
           "Test Collection #123 | Distribution"
         );
       });
-    });
-
-    it("does not set title when nft id is invalid", () => {
-      mockUseParams.mockReturnValue({ id: "invalid" });
-      mockFetchAllPages.mockResolvedValue([]);
-      mockFetchUrl.mockResolvedValue({ count: 0, data: [] });
-
-      render(<DistributionPage header="Test" contract="0x123" link="" />);
-
-      expect(mockSetTitle).not.toHaveBeenCalled();
-    });
-
-    it("does not set title when nft id is missing", () => {
-      mockUseParams.mockReturnValue({ id: "" });
-      mockFetchAllPages.mockResolvedValue([]);
-      mockFetchUrl.mockResolvedValue({ count: 0, data: [] });
-
-      render(<DistributionPage header="Test" contract="0x123" link="" />);
-
-      expect(mockSetTitle).not.toHaveBeenCalled();
     });
   });
 });
