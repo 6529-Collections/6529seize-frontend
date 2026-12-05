@@ -182,6 +182,27 @@ describe("useResubmissionDelete on the 6529 Network", () => {
     expect(result.current.replacementInBlock).toBe(false);
   });
 
+  it("says the new version didn't go in when a final block refused it", async () => {
+    mockInBlockOutcome.mockResolvedValueOnce("failed");
+    const { result } = setup();
+    await act(async () => {
+      await result.current.handleResubmissionSuccess({
+        chainEntry: {
+          entryId: "0xentry",
+          txId: `0x${"7e".repeat(32)}`,
+        } as never,
+        title: "New version",
+        metadata: [],
+        pending: false,
+      });
+    });
+    await act(async () => undefined);
+    expect(result.current.replacementFailed).toBe(true);
+    expect(result.current.replacementPending).toBe(true);
+    act(() => result.current.handleDeleteOriginalClick());
+    expect(mockWithdrawEntry).not.toHaveBeenCalled();
+  });
+
   it("offers no withdrawal while the new version isn't final", async () => {
     const { result, setToast, onClose } = setup();
     await act(async () => {

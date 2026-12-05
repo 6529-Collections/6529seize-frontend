@@ -78,6 +78,20 @@ interface MemesArtSubmissionContainerProps {
  * 5. Using a separate mutation hook for API submission
  * 6. Using a dedicated progress component for visual feedback
  */
+/**
+ * What the resubmission screen says while the new version on the 6529
+ * Network isn't final: refused in a final block, in a block, or in none.
+ */
+const resubmissionHoldAction = (
+  inBlock: boolean,
+  failed: boolean
+): ResubmitOriginalAction => {
+  if (failed) {
+    return "failed";
+  }
+  return inBlock ? "in_block" : "pending";
+};
+
 const MemesArtSubmissionContainer: FC<MemesArtSubmissionContainerProps> = ({
   ref,
   draftScope,
@@ -211,6 +225,7 @@ const MemesArtSubmissionContainer: FC<MemesArtSubmissionContainerProps> = ({
     replacementDrop,
     replacementPending,
     replacementInBlock,
+    replacementFailed,
     withdrawsOriginal,
     isDeletingOriginal,
     deleteOriginalError,
@@ -540,7 +555,10 @@ const MemesArtSubmissionContainer: FC<MemesArtSubmissionContainerProps> = ({
   } else if (sourceDrop && replacementDrop) {
     let originalAction: ResubmitOriginalAction = "delete";
     if (replacementPending) {
-      originalAction = replacementInBlock ? "in_block" : "pending";
+      originalAction = resubmissionHoldAction(
+        replacementInBlock,
+        replacementFailed
+      );
     } else if (withdrawsOriginal) {
       originalAction = "withdraw";
     }

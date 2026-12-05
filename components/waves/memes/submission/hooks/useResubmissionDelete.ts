@@ -81,6 +81,8 @@ export function useResubmissionDelete({
   const [replacementPending, setReplacementPending] = useState(false);
   // Of those, one a block holds, waiting for that block to be final.
   const [replacementInBlock, setReplacementInBlock] = useState(false);
+  // Of those, one a final block refused: it didn't go in.
+  const [replacementFailed, setReplacementFailed] = useState(false);
   const [isDeletingOriginal, setIsDeletingOriginal] = useState(false);
   const [deleteOriginalError, setDeleteOriginalError] = useState<string | null>(
     null
@@ -93,6 +95,7 @@ export function useResubmissionDelete({
         setReplacementDrop({ title: drop.title, metadata: drop.metadata });
         setReplacementPending(true);
         setReplacementInBlock(!drop.pending);
+        setReplacementFailed(false);
         setDeleteOriginalError(null);
         if (!drop.pending) {
           // In a block: the original may go only once that block is final.
@@ -102,6 +105,7 @@ export function useResubmissionDelete({
           // the new version shows.
           void inBlockOutcome(drop.chainEntry.txId).then((outcome) => {
             setReplacementInBlock(false);
+            setReplacementFailed(outcome === "failed");
             if (outcome === "final") {
               setReplacementPending(false);
             }
@@ -246,6 +250,7 @@ export function useResubmissionDelete({
     replacementDrop,
     replacementPending,
     replacementInBlock,
+    replacementFailed,
     // On the 6529 Network the original is withdrawn, not deleted.
     withdrawsOriginal: chainEntries !== null,
     isDeletingOriginal,
