@@ -83,11 +83,56 @@ this evidence, which spends no repair budget.
   (C-001). Open required: C-001, C-003 to C-006, V-002 to V-005, E-001 to E-007. Nothing is
   unverified.
 
-## Result
+## After round 01
 
-Not accepted. The 16 open required findings come from records, or from templates and components
-this PR does not change (table above), so the loop stops without a repair batch. The best round is
-01 at 4310fbbf5f. The findings stay on the ledger as work for later.
+Round 01 was not accepted. Its 16 open required findings came from records, or from templates and
+components 4310fbbf5f did not change (table above). The run then went on with a template repair
+batch on the PR branch and a second release of the Museum's records.
+
+## Repair batch 1 (be6daec83a)
+
+- Template repairs: bccaf7de, e43a8da8 and be6daec8, on top of the toolkit v0.5.5 re-vendor
+  e958dfb1. See the commit messages. They address these findings:
+  - C-001;
+  - C-003 and E-005;
+  - C-004 and E-003: the rights holder, record labels and the token;
+  - C-005, V-002 and E-006: the Keys and Gates ledger and funding;
+  - V-003, V-004 and V-005;
+  - E-002: decision names from their own titles;
+  - E-007: no doubled year.
+- Records: release 2 of the beta.3 registry, sealed in blocks 12,274,032 to 12,274,037. It covers
+  E-001, E-004, C-006, the Salgado images, the Keys and Gates place-10 payment (16 payments,
+  8 ETH), 12 decision titles and the photograph classification on 157 works. W-0195's title and
+  date are unchanged.
+- run.json's `release_intent` and route decisions describe the data as round 00 found it (one
+  release, 3,467 records). They are frozen fields and stay as written.
+
+## Round 02 (candidate be6daec83a)
+
+- Production build of be6daec83a (`6529 run build:ci`). The build waited for Sepolia to finalize
+  block 12,274,037; the site read at finalized block 12,274,048: "Drawn from 3,469 records".
+  Pages show records at Version 2 and Release 2 where release 2 changed them.
+- All 84 cells recaptured: all 200, no overflow, no broken, pending or distorted image, no visible
+  clipped text, focus visible. Console errors as in round 00.
+- Verify: "Verified 3,469 of 3,469 records in 9 seconds" at 1440 (mouse) and 390 (touch); Stop
+  gave "Stopped after 204 of 3,469 records". The live-card capture was repeated: all 60 painted.
+- No production captures this round; the round 00 table keeps each finding's origin.
+- Score: `repair`, total 8.377. No floor or check failed. Open required: C-004, V-003, E-001.
+
+### The three open required findings
+
+| Finding | Remaining cause                                                                                                                                                        | Disposition                                                                         |
+| ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| C-004   | W-0195's page gives no basis for the token-name title and the 1974 date. The work record holds it, in the creation date's evidence notes; no template shows that field | Needs new copy for the note, so it goes to the language judge first; not in batch 2 |
+| V-003   | The closed standards block is about 909 px tall at 390, against about 700                                                                                              | Template: batch 2                                                                   |
+| E-001   | Record text: two Keys and Gates record titles carry OUT-011 and OUT-004, and the Assembly rights text cites 6529NM-COLLECTION-DISPLAY-01                               | Records: reported                                                                   |
+
+## Repair batch 2 (e7e77449dd)
+
+e7e77449dd moves each standard's line about who keeps it from the closed row into the row's open
+panel, above the document. No visitor string changes. It also stops exporting `recordLineKind`,
+which only `events.ts` uses (Knip). The standards block appears on work, artist, organization,
+acquisition, series and decision pages, so round 03 recaptures those routes.
 
 ## What is committed
 
