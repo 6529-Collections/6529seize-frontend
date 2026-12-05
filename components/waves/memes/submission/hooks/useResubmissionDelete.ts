@@ -16,6 +16,7 @@ import {
 } from "@/components/chain-waves/useChainEntryWriters";
 import { ChainEntryPendingError } from "@/lib/chain-waves/entryWriters";
 import { IN_BLOCK_WORDS } from "@/lib/chain-waves/inBlock";
+import { inBlockOutcome } from "@/lib/chain-waves/inBlockWatch";
 import { isUserRejectedSigningError } from "@/helpers/wallet-error.helpers";
 import {
   chainWriteDetails,
@@ -73,9 +74,10 @@ export function useResubmissionDelete({
     ApiDrop,
     "title" | "metadata"
   > | null>(null);
-  // A new version sent to the 6529 Network that no block held when the
-  // wait ended. It may still land or not, so the original stays: the author can
-  // withdraw it from its menu once the new version shows.
+  // A new version sent to the 6529 Network that isn't final yet: no block
+  // held it when the wait ended, or its block isn't final. It may still not
+  // stand (a block not kept, then its time passing), so the original stays
+  // until it is final; the author can withdraw it from its menu later.
   const [replacementPending, setReplacementPending] = useState(false);
   const [isDeletingOriginal, setIsDeletingOriginal] = useState(false);
   const [deleteOriginalError, setDeleteOriginalError] = useState<string | null>(
@@ -87,8 +89,18 @@ export function useResubmissionDelete({
       if (isChainSubmittedArtwork(drop)) {
         // No 6529.io drop to cache until its index lists the entry.
         setReplacementDrop({ title: drop.title, metadata: drop.metadata });
-        setReplacementPending(drop.pending);
+        setReplacementPending(true);
         setDeleteOriginalError(null);
+        if (!drop.pending) {
+          // In a block: the original may go once that block is final, or at
+          // once when the new version isn't followed. Refused, or its time
+          // passed with its block not kept: the original stays.
+          void inBlockOutcome(drop.chainEntry.txId).then((outcome) => {
+            if (outcome === "final" || outcome === null) {
+              setReplacementPending(false);
+            }
+          });
+        }
         return;
       }
       try {
