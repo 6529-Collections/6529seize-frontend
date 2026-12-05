@@ -9,6 +9,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createRef, useRef, useState } from "react";
@@ -1242,6 +1243,7 @@ describe("MobileWrapperDialog", () => {
         value: PendingTransition,
       });
       const pending: PendingTransition[] = [];
+      const elements: Element[] = [];
       const byElement = new WeakMap<Element, PendingTransition>();
       // Keep real Headless UI transitions; JSDOM has no CSS animation engine.
       // Supply only the browser animation boundary that Headless UI awaits.
@@ -1256,12 +1258,14 @@ describe("MobileWrapperDialog", () => {
             transition = new PendingTransition();
             byElement.set(this, transition);
             pending.push(transition);
+            elements.push(this);
           }
           return [transition] as unknown as Animation[];
         });
 
       return {
         pending,
+        elements,
         restore() {
           animations.mockRestore();
           if (originalTransition) {
@@ -1344,6 +1348,54 @@ describe("MobileWrapperDialog", () => {
         animations.restore();
       }
     });
+
+    it.each(["panel", "overlay"] as const)(
+      "brings the %s back when reopened after it finished leaving but the dialog has not",
+      async (finishedFirst) => {
+        const props = { ...defaultProps, title: "Wave options" };
+        const animations = controlLeaveAnimations();
+
+        try {
+          const { rerender } = render(
+            <MobileWrapperDialog {...props} isOpen />
+          );
+          await finishEntering();
+          const content = screen.getByTestId("child-content");
+          rerender(<MobileWrapperDialog {...props} isOpen={false} />);
+          await waitFor(() => expect(animations.pending).toHaveLength(2));
+          const panelIndex = animations.elements.findIndex((element) =>
+            element.contains(content)
+          );
+          expect(panelIndex).not.toBe(-1);
+          const index = finishedFirst === "panel" ? panelIndex : 1 - panelIndex;
+          const finished = animations.elements[index] as HTMLElement;
+
+          // One part has finished leaving while the other is still running, so
+          // the dialog itself is still on screen when it is reopened.
+          await act(async () => {
+            animations.pending[index]?.finish();
+          });
+          await waitFor(() =>
+            expect(!finished.isConnected || finished.hidden).toBe(true)
+          );
+          expect(document.querySelector('[role="dialog"]')).not.toBeNull();
+
+          rerender(<MobileWrapperDialog {...props} isOpen />);
+          await act(async () => {
+            animations.pending.forEach((animation) => animation.finish());
+          });
+          await finishEntering();
+          const dialog = screen.getByRole("dialog", { name: "Wave options" });
+          expect(
+            within(dialog).getByRole("heading", { name: "Wave options" })
+          ).toBeVisible();
+          expect(within(dialog).getByTestId("child-content")).toBeVisible();
+          expect(dialog.querySelector(".tw-bg-gray-700\\/60")).toBeVisible();
+        } finally {
+          animations.restore();
+        }
+      }
+    );
 
     it("cleans up once per completed close when reduced motion leaves no animations", async () => {
       const onAfterLeave = jest.fn();
