@@ -16,7 +16,7 @@ function createStreamServerClient() {
   });
 }
 
-export type StreamServerClient = ReturnType<typeof createStreamServerClient>;
+type StreamServerClient = ReturnType<typeof createStreamServerClient>;
 
 let client: StreamServerClient | undefined;
 
