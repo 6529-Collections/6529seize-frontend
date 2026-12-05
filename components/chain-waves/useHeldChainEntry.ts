@@ -18,19 +18,22 @@ const subscribe = (onChange: () => void): (() => void) => {
   return stop;
 };
 
+const subscribeNone = (): (() => void) => () => undefined;
+
 /**
  * The viewer's entry in wave `waveId` (6529.io's id) that a block took
  * and whose block isn't final yet, in any form or tab of this browser;
  * null with none, with no wallet or while acting as a proxy, and on the
- * server.
+ * server. With no wave (entries don't go to the 6529 Network here) it
+ * follows nothing.
  */
 export function useHeldChainEntry(
   waveId: string | null | undefined
 ): InBlockRecord | null {
   const viewer = useChainViewer();
   return useSyncExternalStore(
-    subscribe,
-    () => heldEntryIn(followedInBlock(), waveId, viewer),
+    waveId ? subscribe : subscribeNone,
+    () => (waveId ? heldEntryIn(followedInBlock(), waveId, viewer) : null),
     () => null
   );
 }

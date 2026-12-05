@@ -308,8 +308,9 @@ export function useChainEntrySender({
 }): ChainEntrySender {
   const submit = useChainEntrySubmit(competition);
   // An entry in this wave a block took, sent from here or from another
-  // composer, form or tab of this browser, until its block is final.
-  const heldEntry = useHeldChainEntry(waveId);
+  // composer, form or tab of this browser, until its block is final; only
+  // while entries go to the 6529 Network.
+  const heldEntry = useHeldChainEntry(submit ? waveId : null);
   const { setToast } = useAuth();
   const locale = useBrowserLocale();
   const queryClient = useQueryClient();

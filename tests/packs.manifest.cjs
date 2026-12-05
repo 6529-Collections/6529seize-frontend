@@ -527,7 +527,7 @@ const PACKS = [
   },
   sandboxPack(
     "test:e2e:chain-in-block-sandbox",
-    "A waves entry a block took, held until its block is final, against a mocked chain gateway.",
+    "Waves moved to the 6529 Network: an entry held until final, a vote told back in a block.",
     ["tests/social/chain-in-block-sandbox.spec.ts"],
     {
       ...AUTH_SANDBOX_ENV,
