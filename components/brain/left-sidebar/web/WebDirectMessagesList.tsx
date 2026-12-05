@@ -3,6 +3,7 @@
 import { isAuthResolving } from "@/components/auth/authResolution";
 import AuthLoadingPlaceholder from "@/components/auth/AuthLoadingPlaceholder";
 import { E2eeMessagesSection } from "@/components/e2ee/sidebar/E2eeMessagesSection";
+import { useLegacyDmClosed } from "@/components/e2ee/legacy/useLegacyDmClosed";
 import PreferencesGearLink from "@/components/preferences/PreferencesGearLink";
 import { isE2eeEnabled } from "@/config/e2eeEnv";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
@@ -73,9 +74,14 @@ const WebDirectMessagesList: React.FC<WebDirectMessagesListProps> = ({
   const haveDirectMessages = directMessages.list.length > 0;
   const isEmpty = !directMessages.isFetching && !haveDirectMessages;
   const isInitialLoad = directMessages.isFetching && !haveDirectMessages;
+  // Closed unencrypted DMs are deleted: no list and no empty state, only the
+  // encrypted chats above.
+  const legacyDmsClosed = useLegacyDmClosed();
 
   let listContent: ReactNode;
-  if (isInitialLoad) {
+  if (legacyDmsClosed) {
+    listContent = null;
+  } else if (isInitialLoad) {
     listContent = (
       <UnifiedWavesListLoader isFetching={true} isFetchingNextPage={false} />
     );

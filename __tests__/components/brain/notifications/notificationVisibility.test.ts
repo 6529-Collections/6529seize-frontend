@@ -49,3 +49,44 @@ it("preserves grouped reactions when purchasing notifications are hidden", () =>
   expect(isNotificationVisible(group, true)).toBe(true);
   expect(isNotificationVisible(group, false)).toBe(true);
 });
+
+describe("once unencrypted DMs are closed", () => {
+  const dmWave = { id: "dm", is_direct_message: true };
+  const wave = { id: "wave", is_direct_message: false };
+  const created = (related_wave: object) =>
+    ({
+      cause: ApiNotificationCause.WaveCreated,
+      related_drops: [],
+      related_wave,
+    }) as unknown as NotificationDisplayItem;
+  const replied = (dropWave: object) =>
+    ({
+      cause: ApiNotificationCause.DropReplied,
+      related_drops: [{ id: "a", wave: dropWave }],
+    }) as unknown as NotificationDisplayItem;
+  const reactions = (dropWave: object) =>
+    ({
+      type: "grouped_reactions",
+      drop: { id: "a", wave: dropWave },
+      notifications: [],
+    }) as unknown as NotificationDisplayItem;
+
+  it("lists nothing about a DM: who started it, its messages or reactions", () => {
+    for (const item of [
+      created(dmWave),
+      created({ id: "old", is_dm_wave: true }),
+      replied(dmWave),
+      reactions(dmWave),
+    ]) {
+      expect(isNotificationVisible(item, false, true)).toBe(false);
+      expect(isNotificationVisible(item, false, false)).toBe(true);
+    }
+  });
+
+  it("keeps notifications about ordinary waves", () => {
+    for (const item of [created(wave), replied(wave), reactions(wave)]) {
+      expect(isNotificationVisible(item, false, true)).toBe(true);
+      expect(isNotificationVisible(item, true, true)).toBe(true);
+    }
+  });
+});

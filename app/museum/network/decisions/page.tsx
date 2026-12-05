@@ -26,7 +26,7 @@ import {
   ReadingSection,
   ReadingUnavailable,
 } from "../_reading/ReadingParts";
-import { museumDate } from "../_reading/museumText";
+import { markdownExcerpt, museumDate } from "../_reading/museumText";
 import {
   decisionKindWord,
   decisionTypeWord,
@@ -161,10 +161,51 @@ function DecisionFilterForm({
   );
 }
 
-/** One decision: its title, then outcome, date, voters and type. */
-function DecisionRow({ decision }: Readonly<{ decision: CatalogueDecision }>) {
+/**
+ * Each decision's name in the list; a name two decisions share (two
+ * corrections of one acquisition) takes the decision's date.
+ */
+function listNames(
+  decisions: readonly CatalogueDecision[]
+): ReadonlyMap<string, string> {
+  const counts = new Map<string, number>();
+  for (const decision of decisions) {
+    const name = decisionName(decision);
+    counts.set(name, (counts.get(name) ?? 0) + 1);
+  }
+  return new Map(
+    decisions.map((decision) => {
+      const name = decisionName(decision);
+      const date = museumDate(decision.date);
+      return [
+        decision.id,
+        (counts.get(name) ?? 0) > 1 && date !== null && decision.titled
+          ? t(locale, "museum.catalogue.decisions.nameDated", { name, date })
+          : name,
+      ];
+    })
+  );
+}
+
+/**
+ * The first sentence of what was decided, under a decision its name does not
+ * explain: one nothing titles, or a correction.
+ */
+function rowSummary(decision: CatalogueDecision): string | null {
+  if (decision.titled && decision.type !== "correction") return null;
+  return decision.statement === null
+    ? null
+    : markdownExcerpt(decision.statement, 220);
+}
+
+/** One decision: its name, then outcome, date, voters and type. */
+function DecisionRow({
+  decision,
+  name,
+}: Readonly<{ decision: CatalogueDecision; name: string }>) {
   const date = museumDate(decision.date);
   const voters = decisionVotersText(decision);
+  const summary = rowSummary(decision);
   return (
     <li className="tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-iron-800 tw-py-5">
       <Link
@@ -172,8 +213,13 @@ function DecisionRow({ decision }: Readonly<{ decision: CatalogueDecision }>) {
         prefetch={false}
         className={`tw-text-lg tw-font-semibold tw-leading-7 ${LIST_LINK}`}
       >
-        {decisionName(decision)}
+        {name}
       </Link>
+      {summary === null ? null : (
+        <p className="tw-m-0 tw-mt-1 tw-max-w-3xl tw-break-words tw-text-sm tw-leading-6 tw-text-iron-300">
+          {summary}
+        </p>
+      )}
       <p className="tw-m-0 tw-mt-2 tw-flex tw-flex-wrap tw-items-center tw-gap-x-4 tw-gap-y-1 tw-text-sm tw-leading-6 tw-text-iron-400">
         {decision.outcome === null ? null : (
           <StatusLabel status={decision.outcome} />
@@ -205,6 +251,7 @@ export default async function DecisionsPage({
   const options = decisionFilterOptions(decisions);
   const filters = parseDecisionFilters(params, options);
   const shown = filterDecisions(decisions, filters);
+  const names = listNames(decisions);
   const policies = [...catalogue.policies].sort((left, right) =>
     compareLocalized(locale, left.title, right.title)
   );
@@ -240,7 +287,11 @@ export default async function DecisionsPage({
               className="tw-m-0 tw-list-none tw-p-0"
             >
               {shown.map((decision) => (
-                <DecisionRow key={decision.id} decision={decision} />
+                <DecisionRow
+                  key={decision.id}
+                  decision={decision}
+                  name={names.get(decision.id) ?? decisionName(decision)}
+                />
               ))}
             </ol>
           )}

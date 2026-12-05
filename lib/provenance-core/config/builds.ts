@@ -1,4 +1,4 @@
-// Copied from 6529-Collections/6529-provenance-app src/config/builds.ts at commit 882ffcf48c29b939504b98b539a93047174541db.
+// Copied from 6529-Collections/6529-provenance-app src/config/builds.ts at commit 1a749345783246e27b9795269459558f5f6ab036.
 // Do not edit here: change the package and run ops/scripts/sync-provenance-core.mjs.
 // Replaced by @6529-collections/provenance-core from npm once that is published.
 // SPDX-License-Identifier: Apache-2.0
@@ -23,6 +23,11 @@ export interface KnownBuild {
   readonly sealedBy: boolean;
   /** Whether the build has `findCurrent`. `readCurrentVersion` calls `current` on builds without it. */
   readonly findCurrent: boolean;
+  /**
+   * The longest label, in UTF-8 bytes, the build takes for a version or a release header (rules
+   * PUB-4 and REL-3). One label over it reverts the whole `publish` or `openRelease` call.
+   */
+  readonly maxLabelBytes: number;
 }
 
 // One entry per build. scripts/check-abi.mjs fails when the pinned snapshot's code hash or
@@ -38,6 +43,7 @@ export const knownBuilds: readonly KnownBuild[] = [
     interfaceId: "0x5d79f565",
     sealedBy: false,
     findCurrent: false,
+    maxLabelBytes: 128,
   },
   {
     // The same code and ABI as test build 1 with corrected comments, so another metadata hash.
@@ -48,6 +54,7 @@ export const knownBuilds: readonly KnownBuild[] = [
     interfaceId: "0x5d79f565",
     sealedBy: false,
     findCurrent: false,
+    maxLabelBytes: 128,
   },
   {
     // Added owner-only restore of a deleted subject, sealedBy, and a successor after a freeze, which
@@ -58,6 +65,7 @@ export const knownBuilds: readonly KnownBuild[] = [
     interfaceId: "0x6b8147c2",
     sealedBy: true,
     findCurrent: false,
+    maxLabelBytes: 128,
   },
   {
     // Adds findCurrent and emits the owner and publisher log indexes as uint256; the earlier builds'
@@ -68,11 +76,56 @@ export const knownBuilds: readonly KnownBuild[] = [
     interfaceId: "0xbaf53c64",
     sealedBy: true,
     findCurrent: true,
+    maxLabelBytes: 128,
+  },
+  {
+    // The same functions and events as beta.1. InvalidEffectiveAt carries the refused value
+    // (InvalidEffectiveAt(uint64)); beta.1's InvalidEffectiveAt() decodes with legacyErrorsAbi in
+    // src/abi/legacy.ts. Labels take up to 256 bytes. No registry this package pins runs it.
+    name: "v1.0.0-beta.2",
+    runtimeCodeHash: "0x46f68fc80d2e8bb2c7581aea3418a6e1c8d5a3f5dd0a2fc123ff16154cd429c9",
+    runtimeCodeBytes: 23553,
+    interfaceId: "0xbaf53c64",
+    sealedBy: true,
+    findCurrent: true,
+    maxLabelBytes: 256,
+  },
+  {
+    // The same ABI as beta.2. A freeze in a block whose time cuts to 0 as a uint40 records 1.
+    // The Sepolia Museum registry 0xD21b24aE64D82685B0752db11Fe6af473999A55C runs it.
+    name: "v1.0.0-beta.3",
+    runtimeCodeHash: "0x8db79d74b0818f766048928187d7d186a7688f0e1c3494bc6db122830207b958",
+    runtimeCodeBytes: 23573,
+    interfaceId: "0xbaf53c64",
+    sealedBy: true,
+    findCurrent: true,
+    maxLabelBytes: 256,
   },
 ];
 
 export const ERC165_ID = "0x01ffc9a7" as const;
 export const ERC165_INVALID_ID = "0xffffffff" as const;
+
+/**
+ * The label limit used where the build is not known: the smallest `maxLabelBytes` of any known
+ * build, so a label within it fits every one of them.
+ */
+export const DEFAULT_MAX_LABEL_BYTES: number = Math.min(...knownBuilds.map((b) => b.maxLabelBytes));
+
+/**
+ * Throws a RangeError unless `maxLabelBytes` is a whole number of bytes, 0 or more; returns it.
+ * A limit of 0 allows only empty labels.
+ */
+export function checkMaxLabelBytes(maxLabelBytes: number): number {
+  if (!Number.isSafeInteger(maxLabelBytes) || maxLabelBytes < 0)
+    throw new RangeError(`maxLabelBytes must be a whole number of bytes, 0 or more, not ${maxLabelBytes}.`);
+  return maxLabelBytes;
+}
+
+/** The label limit of a registry's build, or `DEFAULT_MAX_LABEL_BYTES` for code that matches no known build. */
+export function maxLabelBytesFor(build: KnownBuild | undefined): number {
+  return build?.maxLabelBytes ?? DEFAULT_MAX_LABEL_BYTES;
+}
 
 export function buildForCodeHash(hash: Hex | undefined): KnownBuild | undefined {
   if (!hash) return undefined;
