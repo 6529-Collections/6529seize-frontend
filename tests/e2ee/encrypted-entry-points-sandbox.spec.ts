@@ -285,8 +285,28 @@ test.describe("Encrypted chat entry points @medium @local-only @e2ee", () => {
       notice.getByRole("button", { name: "Export history" })
     ).toBeVisible();
     // Full DM views retain the notice and actions at narrow viewport widths.
+    const exportButton = notice.getByRole("button", { name: "Export history" });
+    const startButton = notice.getByRole("button", {
+      name: "Start encrypted chat",
+    });
     for (const width of [390, 768]) {
       await alice.page.setViewportSize({ width, height: 900 });
+      // The layout context resizes the chat area from a ResizeObserver a
+      // frame or more after the viewport changes; measure once it settles.
+      await expect
+        .poll(
+          async () => {
+            const [exportTop, startTop] = await Promise.all([
+              exportButton.boundingBox(),
+              startButton.boundingBox(),
+            ]);
+            return exportTop && startTop
+              ? Math.abs(exportTop.y - startTop.y)
+              : Number.POSITIVE_INFINITY;
+          },
+          { timeout: E2EE_UI_TIMEOUT_MS }
+        )
+        .toBeLessThan(2);
       const exportBox = await notice
         .getByRole("button", { name: "Export history" })
         .boundingBox();
