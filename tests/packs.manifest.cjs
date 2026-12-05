@@ -525,6 +525,19 @@ const PACKS = [
     ),
     triggers: ["pr-ci", "manual"],
   },
+  sandboxPack(
+    "test:e2e:chain-in-block-sandbox",
+    "A waves entry a block took, held until its block is final, against a mocked chain gateway.",
+    ["tests/social/chain-in-block-sandbox.spec.ts"],
+    {
+      ...AUTH_SANDBOX_ENV,
+      PLAYWRIGHT_CHAIN_IN_BLOCK_SANDBOX: "1",
+      PLAYWRIGHT_BASE_URL: "http://localhost:3331",
+      PLAYWRIGHT_WEB_SERVER_URL: "http://localhost:3331/api/version",
+      PLAYWRIGHT_COMPOSER_SANDBOX_API_PORT: "4331",
+      NEXT_DEV_DIST_DIR: ".next-playwright-chain-in-block",
+    }
+  ),
   {
     ...sandboxPack(
       "test:e2e:submission-artwork-sandbox",
