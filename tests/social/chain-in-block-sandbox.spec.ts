@@ -4,6 +4,7 @@ import { useLocalSandboxMutationGuard } from "../support/localSandbox";
 const WAVE = "00000000-0000-4000-8000-000000000529";
 const TX = `0x${"7e".repeat(32)}`;
 const STORAGE_KEY = "6529.chainWaves.inBlock.v1";
+const LEASE_KEY = "6529.chainWaves.inBlock.lease.v1";
 
 /**
  * A waves entry a block took is held in this browser until its block is
@@ -29,12 +30,15 @@ test.describe("Waves entry in a block @auth @local-only", () => {
       route.fulfill({ json: {} })
     );
     const now = Date.now();
-    // The record a write a block took leaves in this browser's storage.
+    // The record a write a block took leaves in this browser's storage,
+    // put there once: a dev-server reload mustn't bring it back.
     await page.addInitScript(
       ({ key, record }) => {
-        if (window.localStorage.getItem(key) === null) {
-          window.localStorage.setItem(key, JSON.stringify([record]));
+        if (window.sessionStorage.getItem("chain-in-block-seeded") !== null) {
+          return;
         }
+        window.sessionStorage.setItem("chain-in-block-seeded", "1");
+        window.localStorage.setItem(key, JSON.stringify([record]));
       },
       {
         key: STORAGE_KEY,
@@ -55,10 +59,12 @@ test.describe("Waves entry in a block @auth @local-only", () => {
       }
     );
     let blockFinal = false;
+    let reads = 0;
     // The gateway is another origin: its answers carry the CORS header a
     // browser reads them by.
-    await page.route("**/v1/tx/**", (route) =>
-      route.fulfill({
+    await page.route("**/v1/tx/**", (route) => {
+      reads += 1;
+      return route.fulfill({
         headers: { "access-control-allow-origin": "*" },
         json: {
           data: {
@@ -73,18 +79,44 @@ test.describe("Waves entry in a block @auth @local-only", () => {
             time: now,
           },
         },
-      })
-    );
+      });
+    });
+    /** What the page keeps about the write, for a failure's report. */
+    const kept = () =>
+      page.evaluate(
+        (keys) => keys.map((key) => window.localStorage.getItem(key)),
+        [STORAGE_KEY, LEASE_KEY]
+      );
 
     await page.goto(`/waves/${WAVE}`);
     const held = page
       .getByRole("status")
       .filter({ hasText: "Done. Final in a few minutes." });
     await expect(held).toBeVisible();
+    // The page reads the gateway every 15 seconds.
+    await expect
+      .poll(() => reads, {
+        message: "the page reads the chain gateway",
+        timeout: 40_000,
+      })
+      .toBeGreaterThan(0);
 
     blockFinal = true;
-    // The next read, every 15 seconds, finds its block final.
-    await expect(held).toBeHidden({ timeout: 40_000 });
+    const readsBefore = reads;
+    try {
+      // The next read finds its block final.
+      await expect(held).toBeHidden({ timeout: 40_000 });
+    } catch (error) {
+      await test.info().attach("in-block-state.json", {
+        body: JSON.stringify(
+          { readsBefore, readsAfter: reads, kept: await kept() },
+          null,
+          2
+        ),
+        contentType: "application/json",
+      });
+      throw error;
+    }
     await expect
       .poll(() =>
         page.evaluate((key) => window.localStorage.getItem(key), STORAGE_KEY)
