@@ -15,7 +15,7 @@ import {
   type ChainEntryWriters,
 } from "@/components/chain-waves/useChainEntryWriters";
 import { ChainEntryPendingError } from "@/lib/chain-waves/entryWriters";
-import { IN_BLOCK_WORDS } from "@/lib/chain-waves/inBlock";
+import { inBlockWords } from "@/lib/chain-waves/inBlockWords";
 import { inBlockOutcome } from "@/lib/chain-waves/inBlockWatch";
 import { isUserRejectedSigningError } from "@/helpers/wallet-error.helpers";
 import {
@@ -159,7 +159,7 @@ export function useResubmissionDelete({
         chainEntries && message === ORIGINAL_WITHDRAWN
           ? {
               title: message,
-              description: `${IN_BLOCK_WORDS.finalSoon}.`,
+              description: inBlockWords(DEFAULT_LOCALE).note,
               type: "warning",
             }
           : { message, type: "warning" }

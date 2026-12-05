@@ -3,6 +3,9 @@
 import PrimaryButton from "@/components/utils/button/PrimaryButton";
 import SecondaryButton from "@/components/utils/button/SecondaryButton";
 import type { ApiDrop } from "@/generated/models/ApiDrop";
+import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { t, type MessageKey } from "@/i18n/messages";
+import "@/i18n/namespaces/chain-identity";
 
 /**
  * What happens to the original: 6529.io deletes it ("delete"); on the 6529
@@ -56,16 +59,15 @@ const COPY: Record<
   },
   in_block: {
     eyebrow: "New version sent",
-    heading: "Done. Final in a few minutes.",
-    description:
-      "Your original stays until the new version is final. You can withdraw it here then.",
+    heading: "chainIdentity.waves.inBlock.resubmit.inBlockHeading",
+    description: "chainIdentity.waves.inBlock.resubmit.inBlockText",
     confirm: null,
     keep: "Close",
   },
   failed: {
     eyebrow: "New version sent",
-    heading: "The new version didn't go in.",
-    description: "Your original stays.",
+    heading: "chainIdentity.waves.inBlock.resubmit.failedHeading",
+    description: "chainIdentity.waves.inBlock.resubmit.failedText",
     confirm: null,
     keep: "Close",
   },
@@ -101,7 +103,15 @@ export function ResubmitDeleteConfirmation({
 }: ResubmitDeleteConfirmationProps) {
   const originalTitle = getDropTitle(originalDrop, "Original submission");
   const replacementTitle = getDropTitle(replacementDrop, "New submission");
+  const locale = useBrowserLocale();
   const copy = COPY[action];
+  // The 6529 Network's held and refused versions say it in the agreed,
+  // translatable words.
+  const keyed = action === "in_block" || action === "failed";
+  const heading = keyed ? t(locale, copy.heading as MessageKey) : copy.heading;
+  const description = keyed
+    ? t(locale, copy.description as MessageKey)
+    : copy.description;
 
   return (
     <div className="tw-flex tw-h-full tw-items-center tw-justify-center tw-px-4 tw-py-8 md:tw-px-8">
@@ -111,10 +121,10 @@ export function ResubmitDeleteConfirmation({
             {copy.eyebrow}
           </span>
           <h4 className="tw-mb-0 tw-mt-0 tw-text-pretty tw-text-2xl tw-font-semibold tw-leading-8 tw-text-iron-100">
-            {copy.heading}
+            {heading}
           </h4>
           <p className="tw-mb-0 tw-mt-0 tw-text-pretty tw-text-sm tw-leading-6 tw-text-iron-400">
-            {copy.description}
+            {description}
           </p>
         </div>
 

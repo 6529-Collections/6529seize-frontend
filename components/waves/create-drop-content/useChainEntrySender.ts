@@ -34,35 +34,45 @@ import {
   ChainEntryPendingError,
   type ChainEntryStage,
 } from "@/lib/chain-waves/entryWriters";
-import { IN_BLOCK_WORDS } from "@/lib/chain-waves/inBlock";
+import { inBlockWords } from "@/lib/chain-waves/inBlockWords";
 import { whenIndexHasRead } from "@/lib/chain-waves/optimistic";
 import { useHeldChainEntry } from "@/components/chain-waves/useHeldChainEntry";
 import type { DropMutationBody } from "./drop-submission.types";
 
 /** A block holds the entry; 6529.io lists it once its block is final. */
-const CHAIN_ENTRY_DONE: AppToastInput = {
+const chainEntryDone = (locale: SupportedLocale): AppToastInput => ({
   type: "success",
-  title: IN_BLOCK_WORDS.done,
-  description: `${IN_BLOCK_WORDS.finalSoon}. It shows up here once it's final.`,
-};
+  title: inBlockWords(locale).done,
+  description: inBlockWords(locale).entryNote,
+});
 const CHAIN_ENTRY_FAILED = "Couldn't send this entry to the 6529 Network.";
 const CHAIN_ENTRY_IN_FLIGHT =
   "Your entry is still on its way. Wait for it before you send another.";
 const CHAIN_ENTRY_KEPT = "Nothing was sent. Your entry is still here.";
 const CHAIN_ENTRY_LOST = "Nothing was sent. Your entry is not saved.";
 
-/** What the composer shows while an entry is on its way. */
-export const CHAIN_ENTRY_STAGE_LABEL: Record<ChainEntryStage, string> = {
+const CHAIN_ENTRY_STAGE_LABEL: Record<
+  Exclude<ChainEntryStage, "in_block" | "waiting">,
+  string
+> = {
   preparing: "Getting your entry ready.",
   wallet: "Waiting for your wallet.",
   sending: "Sending to the 6529 Network.",
-  in_block: `${IN_BLOCK_WORDS.done}. ${IN_BLOCK_WORDS.finalSoon}.`,
-  waiting: `${IN_BLOCK_WORDS.waiting}.`,
 };
 
-/** A second entry while the last waits for its block to be final. */
-const CHAIN_ENTRY_HELD =
-  "Your last entry isn't final yet. Wait for it before you send another.";
+/** What the composer shows while an entry is on its way, or held. */
+export function chainEntryStageLabel(
+  locale: SupportedLocale,
+  stage: ChainEntryStage
+): string {
+  if (stage === "in_block") {
+    return inBlockWords(locale).stageDone;
+  }
+  if (stage === "waiting") {
+    return inBlockWords(locale).stageWaiting;
+  }
+  return CHAIN_ENTRY_STAGE_LABEL[stage];
+}
 
 type ProcessDropRemoved = (waveId: string, dropId: string) => void;
 
@@ -219,7 +229,7 @@ function sendEntry(
           },
         });
         txId = txIdOf(receipt);
-        succeeded(CHAIN_ENTRY_DONE);
+        succeeded(chainEntryDone(context.locale));
       } catch (error) {
         if (error instanceof ChainEntryPendingError) {
           // Sent, in no block yet: it may still land, so no retry is offered.
@@ -310,7 +320,7 @@ export function useChainEntrySender({
       if (inFlightRef.current || heldEntry !== null) {
         const refusal =
           heldRef.current || (!inFlightRef.current && heldEntry !== null)
-            ? CHAIN_ENTRY_HELD
+            ? inBlockWords(locale).held
             : CHAIN_ENTRY_IN_FLIGHT;
         takeBackRefusedDrop(
           body,

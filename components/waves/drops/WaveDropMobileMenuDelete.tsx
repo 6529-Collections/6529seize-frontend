@@ -24,7 +24,7 @@ import { isEntryDrop } from "@/helpers/waves/entry-drop.helpers";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import { ChainEntryPendingError } from "@/lib/chain-waves/entryWriters";
-import { IN_BLOCK_WORDS } from "@/lib/chain-waves/inBlock";
+import { inBlockWords } from "@/lib/chain-waves/inBlockWords";
 import Button from "@/components/utils/button/Button";
 import { useProfileActionSession } from "@/hooks/useProfileActionSession";
 
@@ -75,7 +75,7 @@ const WaveDropMobileMenuDelete: React.FC<WaveDropMobileMenuDeleteProps> = ({
         chainWithdrawal
           ? {
               title: done,
-              description: `${IN_BLOCK_WORDS.finalSoon}.`,
+              description: inBlockWords(locale).note,
               type: "warning",
             }
           : { message: done, type: "warning" }

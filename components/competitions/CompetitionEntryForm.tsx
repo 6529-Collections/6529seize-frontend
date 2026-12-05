@@ -45,7 +45,8 @@ import {
   ChainEntryPendingError,
   type ChainEntryStage,
 } from "@/lib/chain-waves/entryWriters";
-import { IN_BLOCK_WORDS } from "@/lib/chain-waves/inBlock";
+import { inBlockWords } from "@/lib/chain-waves/inBlockWords";
+import type { SupportedLocale } from "@/i18n/locales";
 import { whenIndexHasRead } from "@/lib/chain-waves/optimistic";
 import { useHeldChainEntry } from "@/components/chain-waves/useHeldChainEntry";
 import { isUserRejectedSigningError } from "@/helpers/wallet-error.helpers";
@@ -70,12 +71,27 @@ import { competitionSubmissionReceiptKey } from "@/helpers/competition-submissio
 import { getStructuredApiErrorCode } from "@/services/api/common-api";
 
 /** What the form shows while an entry is on its way to the 6529 Network. */
-const CHAIN_STAGE_LABEL: Record<ChainEntryStage, string> = {
+const CHAIN_STAGE_LABEL: Record<
+  Exclude<ChainEntryStage, "in_block" | "waiting">,
+  string
+> = {
   preparing: "Getting your entry ready.",
   wallet: "Waiting for your wallet.",
   sending: "Sending to the 6529 Network.",
-  in_block: `${IN_BLOCK_WORDS.done}. ${IN_BLOCK_WORDS.finalSoon}.`,
-  waiting: `${IN_BLOCK_WORDS.waiting}.`,
+};
+
+/** The line under the form for where the entry stands. */
+const chainStageLabel = (
+  locale: SupportedLocale,
+  stage: ChainEntryStage
+): string => {
+  if (stage === "in_block") {
+    return inBlockWords(locale).stageDone;
+  }
+  if (stage === "waiting") {
+    return inBlockWords(locale).stageWaiting;
+  }
+  return CHAIN_STAGE_LABEL[stage];
 };
 
 function getEntryReferences(
@@ -284,8 +300,8 @@ export default function CompetitionEntryForm({
         // form says so, sends nothing more, and opens the competition once
         // its list likely has the entry; it can be closed meanwhile.
         setToast({
-          title: IN_BLOCK_WORDS.done,
-          description: `${IN_BLOCK_WORDS.finalSoon}. It shows up here once it's final.`,
+          title: inBlockWords(locale).done,
+          description: inBlockWords(locale).entryNote,
           type: "success",
         });
         setChainStage("in_block");
@@ -547,7 +563,7 @@ export default function CompetitionEntryForm({
       )}
       {shownStage !== null && (
         <p role="status" className="tw-m-0 tw-text-sm tw-text-iron-400">
-          {CHAIN_STAGE_LABEL[shownStage]}
+          {chainStageLabel(locale, shownStage)}
         </p>
       )}
       {chainPending !== null && (

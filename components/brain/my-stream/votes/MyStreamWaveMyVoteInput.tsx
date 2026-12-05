@@ -20,7 +20,7 @@ import {
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useChainWavesWriters } from "@/components/chain-waves/useChainWavesWriters";
 import { isUserRejectedSigningError } from "@/helpers/wallet-error.helpers";
-import { IN_BLOCK_WORDS } from "@/lib/chain-waves/inBlock";
+import { inBlockWords } from "@/lib/chain-waves/inBlockWords";
 import { withViewerVote } from "@/lib/chain-waves/optimistic";
 import { formatInteger } from "@/i18n/format";
 import { t } from "@/i18n/messages";
@@ -245,7 +245,7 @@ const MyStreamWaveMyVoteInput: React.FC<MyStreamWaveMyVoteInputProps> = ({
         chainWriters
           ? {
               title: t(locale, "waves.myVotes.voteUpdated"),
-              description: `${IN_BLOCK_WORDS.finalSoon}.`,
+              description: inBlockWords(locale).note,
               type: "success",
             }
           : { message: t(locale, "waves.myVotes.voteUpdated"), type: "success" }

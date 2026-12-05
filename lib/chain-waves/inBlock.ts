@@ -2,24 +2,6 @@ import type { Hex } from "viem";
 import type { ChainTxRead, ChainTxStatus } from "@/lib/chain-identity/gateway";
 
 /**
- * A waves write after a block took it: shown done at once, with a note
- * until its block is final, as wallets show a transaction. The words are
- * the 6529 Network's own, the same in its validator app; none says final
- * before the chain does.
- */
-export const IN_BLOCK_WORDS = {
-  done: "Done",
-  finalSoon: "Final in a few minutes",
-  waiting: "Waiting for a block",
-  notKeptUntil: (time: string) =>
-    `The block it was in wasn't kept. It can still go into a later block until ${time}.`,
-  /** Once the clock is past its expiry, before the chain's time is. */
-  notKept: "The block it was in wasn't kept.",
-  notKeptLapsed:
-    "The block it was in wasn't kept. Check whether it appears in the wave before you send it again.",
-} as const;
-
-/**
  * Where a write a block took stands:
  * - "in_block": in a block, its result OK, not final yet;
  * - "final": its block is final;

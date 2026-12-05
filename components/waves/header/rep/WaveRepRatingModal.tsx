@@ -28,7 +28,7 @@ import {
 } from "@/hooks/useWavesMovePhase";
 import { useChainWavesWriters } from "@/components/chain-waves/useChainWavesWriters";
 import { isRepCategoryName } from "@/lib/chain/codec/rules";
-import { IN_BLOCK_WORDS } from "@/lib/chain-waves/inBlock";
+import { inBlockWords } from "@/lib/chain-waves/inBlockWords";
 import { scheduleIndexRefresh } from "@/lib/chain-waves/optimistic";
 import { isUserRejectedSigningError } from "@/helpers/wallet-error.helpers";
 import { commonApiPost } from "@/services/api/common-api";
@@ -158,7 +158,7 @@ export default function WaveRepRatingModal({
         chainWriters
           ? {
               title: "Wave REP updated.",
-              description: `${IN_BLOCK_WORDS.finalSoon}.`,
+              description: inBlockWords(WAVE_REP_MODAL_LOCALE).note,
               type: "success",
             }
           : { message: "Wave REP updated.", type: "success" }

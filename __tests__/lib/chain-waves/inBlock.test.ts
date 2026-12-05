@@ -1,7 +1,7 @@
 import type { Hex } from "viem";
 import type { ChainTxRead } from "@/lib/chain-identity/gateway";
+import { inBlockWords } from "@/lib/chain-waves/inBlockWords";
 import {
-  IN_BLOCK_WORDS,
   inBlockRecordOf,
   nextInBlock,
   type InBlockRecord,
@@ -250,16 +250,30 @@ describe("a waves write after a block took it", () => {
     expect(nextInBlock(lapsed, found("final", { height: 100 }))).toBe(lapsed);
   });
 
-  it("uses the agreed words", () => {
-    expect(IN_BLOCK_WORDS.done).toBe("Done");
-    expect(IN_BLOCK_WORDS.finalSoon).toBe("Final in a few minutes");
-    expect(IN_BLOCK_WORDS.waiting).toBe("Waiting for a block");
-    expect(IN_BLOCK_WORDS.notKeptUntil("6:30 PM")).toBe(
+  it("uses the agreed words, as translatable keys", () => {
+    const words = inBlockWords("en-US");
+    expect(words.done).toBe("Done");
+    expect(words.finalSoon).toBe("Final in a few minutes");
+    expect(words.note).toBe("Final in a few minutes.");
+    expect(words.entryNote).toBe(
+      "Final in a few minutes. It shows up here once it's final."
+    );
+    expect(words.stageDone).toBe("Done. Final in a few minutes.");
+    expect(words.stageWaiting).toBe("Waiting for a block.");
+    expect(words.waiting).toBe("Waiting for a block");
+    expect(words.notKeptUntil("6:30 PM")).toBe(
       "The block it was in wasn't kept. It can still go into a later block until 6:30 PM."
     );
-    expect(IN_BLOCK_WORDS.notKept).toBe("The block it was in wasn't kept.");
-    expect(IN_BLOCK_WORDS.notKeptLapsed).toBe(
+    expect(words.notKept).toBe("The block it was in wasn't kept.");
+    expect(words.notKeptLapsed).toBe(
       "The block it was in wasn't kept. Check whether it appears in the wave before you send it again."
     );
+    expect(words.held).toBe(
+      "Your last entry isn't final yet. Wait for it before you send another."
+    );
+    expect(words.titled(words.write("vote"), words.failed)).toBe(
+      "Your vote: Failed"
+    );
+    expect(words.write(null)).toBe("Your change");
   });
 });

@@ -38,7 +38,7 @@ import {
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t, type MessageKey } from "@/i18n/messages";
 import { ChainEntryPendingError } from "@/lib/chain-waves/entryWriters";
-import { IN_BLOCK_WORDS } from "@/lib/chain-waves/inBlock";
+import { inBlockWords } from "@/lib/chain-waves/inBlockWords";
 import { isUserRejectedSigningError } from "@/helpers/wallet-error.helpers";
 import { useProfileActionSession } from "@/hooks/useProfileActionSession";
 
@@ -135,7 +135,7 @@ export default function DropsListItemDeleteDropModal({
         chainWithdrawal
           ? {
               title: t(locale, copy.done),
-              description: `${IN_BLOCK_WORDS.finalSoon}.`,
+              description: inBlockWords(locale).note,
               type: "warning",
             }
           : { message: t(locale, copy.done), type: "warning" }
