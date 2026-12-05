@@ -27,11 +27,14 @@ const ACTION_CLASS =
 
 export default function NotificationsInbox({
   onClose,
-  legacyDmsClosed = false,
+  legacyDmsClosed,
 }: {
   readonly onClose: () => void;
-  /** Closed unencrypted DMs leave no notification here (useLegacyDmClosed). */
-  readonly legacyDmsClosed?: boolean;
+  /**
+   * Closed unencrypted DMs leave no notification here (useLegacyDmClosed).
+   * Required, so no caller can fall back to showing them.
+   */
+  readonly legacyDmsClosed: boolean;
 }) {
   const locale = useBrowserLocale();
   const { connectedProfile, activeProfileProxy, setToast } = useAuth();

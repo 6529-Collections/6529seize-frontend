@@ -82,7 +82,7 @@ function setQuerySuccess(isSuccess: boolean) {
   } as unknown as ReturnType<typeof useNotificationsQuery>);
 }
 
-function inbox(legacyDmsClosed?: boolean) {
+function inbox(legacyDmsClosed = false) {
   return (
     <StrictMode>
       <QueryClientProvider client={queryClient}>
