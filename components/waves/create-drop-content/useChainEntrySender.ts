@@ -34,8 +34,10 @@ import {
   ChainEntryPendingError,
   type ChainEntryStage,
 } from "@/lib/chain-waves/entryWriters";
+import { heldEntryIn } from "@/lib/chain-waves/heldWrites";
 import { inBlockWords } from "@/lib/chain-waves/inBlockWords";
 import { whenIndexHasRead } from "@/lib/chain-waves/optimistic";
+import { useChainViewer } from "@/components/chain-waves/useChainViewer";
 import { useHeldChainEntry } from "@/components/chain-waves/useHeldChainEntry";
 import type { DropMutationBody } from "./drop-submission.types";
 
@@ -167,6 +169,11 @@ interface SendContext {
   /** Marks the entry as in a block, held until 6529.io lists it. */
   readonly setHeld: (held: boolean) => void;
   /**
+   * Whether an entry in this wave holds this one, once the follower has
+   * loaded: a composer opened a moment ago may not have heard it yet.
+   */
+  readonly heldNow: () => Promise<boolean>;
+  /**
    * Lets the next entry go and clears the stage. Once a later entry is on
    * its way, this one's stage and release no longer touch the composer.
    */
@@ -217,6 +224,17 @@ function sendEntry(
       context.onAllDropsAdded?.();
     };
     const run = async () => {
+      if (await context.heldNow()) {
+        const held = inBlockWords(context.locale).held;
+        takeBackRefusedDrop(body, new ChainOperationError("rejected", held), {
+          queryClient: context.queryClient,
+          processDropRemoved: context.processDropRemoved,
+        });
+        context.setToast({ message: held, type: "error" });
+        context.release();
+        resolve(false);
+        return;
+      }
       // An entry a block took: held, with its row and the next entry, until
       // 6529.io has likely listed it.
       let txId: Hex | null = null;
@@ -311,6 +329,7 @@ export function useChainEntrySender({
   // composer, form or tab of this browser, until its block is final; only
   // while entries go to the 6529 Network.
   const heldEntry = useHeldChainEntry(submit ? waveId : null);
+  const viewer = useChainViewer();
   const { setToast } = useAuth();
   const locale = useBrowserLocale();
   const queryClient = useQueryClient();
@@ -357,6 +376,17 @@ export function useChainEntrySender({
         onAllDropsAdded,
         processDropRemoved,
         queryClient,
+        heldNow: async () => {
+          try {
+            const { followedInBlock, resumeInBlock } =
+              await import("@/lib/chain-waves/inBlockWatch");
+            resumeInBlock();
+            return heldEntryIn(followedInBlock(), waveId, viewer) !== null;
+          } catch {
+            // The follower didn't load: nothing followed here holds it.
+            return false;
+          }
+        },
         setHeld: (held) => {
           if (current()) {
             heldRef.current = held;
@@ -380,6 +410,8 @@ export function useChainEntrySender({
       setToast,
       submit,
       terms,
+      viewer,
+      waveId,
     ]
   );
 

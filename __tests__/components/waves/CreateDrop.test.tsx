@@ -108,6 +108,14 @@ const mockHeldEntry = jest.fn((_waveId: unknown): unknown => null);
 jest.mock("@/components/chain-waves/useHeldChainEntry", () => ({
   useHeldChainEntry: (waveId: unknown) => mockHeldEntry(waveId),
 }));
+jest.mock("@/components/chain-waves/useChainViewer", () => ({
+  useChainViewer: () => "0xaaaa",
+}));
+let mockFollowed: unknown[] = [];
+jest.mock("@/lib/chain-waves/inBlockWatch", () => ({
+  followedInBlock: () => mockFollowed,
+  resumeInBlock: jest.fn(),
+}));
 jest.mock("@/lib/chain-waves/optimistic", () => ({
   ...jest.requireActual("@/lib/chain-waves/optimistic"),
   whenIndexHasRead: (txId: unknown, onPhase: unknown) =>
@@ -1803,6 +1811,42 @@ describe("CreateDrop", () => {
       expect(
         screen.queryByText("Waiting for a block.")
       ).not.toBeInTheDocument();
+    });
+
+    it("checks the hold again once the follower loads, before anything is sent", async () => {
+      const setToast = jest.fn();
+      // The composer hasn't heard of the held entry yet; the follower has.
+      mockFollowed = [
+        {
+          txId: `0x${"7e".repeat(32)}`,
+          primaryType: "SubmissionCreate",
+          expiresAt: 0,
+          height: 100,
+          block: null,
+          phase: "in_block",
+          resultName: null,
+          scope: "1",
+          amount: null,
+          wallet: "0xaaaa",
+          seenAt: 0,
+          misses: 0,
+          lapses: 0,
+        },
+      ];
+      try {
+        renderComposer(DropMode.PARTICIPATION, setToast);
+        fireEvent.click(screen.getByText("submit optimistic drop"));
+        await waitFor(() =>
+          expect(setToast).toHaveBeenCalledWith({
+            message:
+              "Your last entry isn't final yet. Wait for it before you send another.",
+            type: "error",
+          })
+        );
+        expect(mockChainEntrySubmit).not.toHaveBeenCalled();
+      } finally {
+        mockFollowed = [];
+      }
     });
 
     it("holds a new entry while one sent elsewhere in this browser isn't final", async () => {
