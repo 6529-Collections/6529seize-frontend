@@ -89,3 +89,28 @@ it("passes a refusal at submit straight through", async () => {
   });
   expect(gateway["getTx"]).not.toHaveBeenCalled();
 });
+
+it("keeps the chain's name and detail for a change refused in its block", async () => {
+  const draft = ratingDraft();
+  gateway["getTx"]!.mockResolvedValue({
+    status: "failed",
+    height: 12,
+    result: { code: "0x010a", name: "BAD_ENUM", detail: 196608 },
+  });
+  await expect(settle(awaitFinal(draft.txId))).rejects.toMatchObject({
+    reason: "failed",
+    resultName: "BAD_ENUM",
+    resultDetail: 196608,
+  });
+});
+
+it("can stop waiting once a block holds the change", async () => {
+  const draft = ratingDraft();
+  gateway["getTx"]!.mockResolvedValueOnce({
+    status: "pending",
+  }).mockResolvedValue({ status: "in_block", height: 12 });
+  await expect(
+    settle(awaitFinal(draft.txId, undefined, 60, "included"))
+  ).resolves.toMatchObject({ status: "in_block" });
+  expect(gateway["getTx"]).toHaveBeenCalledTimes(2);
+});

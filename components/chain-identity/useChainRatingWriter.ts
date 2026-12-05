@@ -8,6 +8,7 @@ import { useAuth } from "@/components/auth/Auth";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useChainIdentityActive } from "@/hooks/useIdentityMovePhase";
+import type { SupportedLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/chain-identity";
 import { ChainOperationError } from "@/lib/chain-identity/operation";
@@ -78,4 +79,22 @@ export function useChainRatingWriter(): ChainRatingWriter | null {
       }
     };
   }, [active, config, queryClient, locale, setToast]);
+}
+
+/** Long enough to read the saved toast's second line. */
+const SAVED_TOAST_MS = 8_000;
+
+/**
+ * What a saved 6529 Network rating's toast adds: the writer resolves once a
+ * block holds the rating, so the toast says finality follows, and stays up
+ * long enough to read.
+ */
+export function chainRatingSavedToast(locale: SupportedLocale): {
+  readonly description: string;
+  readonly autoClose: number;
+} {
+  return {
+    description: t(locale, "chainIdentity.rating.finalSoon"),
+    autoClose: SAVED_TOAST_MS,
+  };
 }

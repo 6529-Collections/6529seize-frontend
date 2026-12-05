@@ -200,7 +200,8 @@ async function checkRatingPayer(
  * identity and the fee is within its cap; otherwise the wallet signs, and
  * above the cap `onWalletFee` hears the fee first, so the page can say it.
  * Refuses before anything is signed when the rating is the rater's own or
- * goes past its TDH.
+ * goes past its TDH. Resolves once a block holds the rating, before it is
+ * final.
  */
 export async function writeChainRating(
   config: Config,
@@ -261,9 +262,12 @@ export async function writeChainRating(
     input.onWalletFee?.(BigInt(draft.fee.maxFee));
   }
   const sig = await signer.sign(draft);
+  // Done once a block holds it, as the waves' ratings and votes are: a
+  // later rating replaces this one, and finality takes about 15 minutes.
   await submitAndAwait(
     draft,
     [{ role: 0, keyType: signer.keyType, sig }],
-    signal
+    signal,
+    "included"
   );
 }

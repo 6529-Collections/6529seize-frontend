@@ -29,6 +29,7 @@ export default function ChainActionStatus({
   onCancel,
   note,
   feeText,
+  failureReason,
 }: {
   readonly state: ChainActionState;
   readonly onConfirm: () => void;
@@ -40,6 +41,11 @@ export default function ChainActionStatus({
    * only while that identity is the payer.
    */
   readonly feeText?: ((amount: string) => string) | undefined;
+  /**
+   * This change's own words for why it failed, put in the general failure
+   * sentence; null keeps the general reason.
+   */
+  readonly failureReason?: ((error: unknown) => string | null) | undefined;
 }) {
   // One live region, present from the first render, so each step is read out.
   return (
@@ -50,6 +56,7 @@ export default function ChainActionStatus({
         onCancel={onCancel}
         note={note}
         feeText={feeText}
+        failureReason={failureReason}
       />
     </div>
   );
@@ -61,12 +68,14 @@ function ChainActionStatusContent({
   onCancel,
   note,
   feeText,
+  failureReason,
 }: {
   readonly state: ChainActionState;
   readonly onConfirm: () => void;
   readonly onCancel: () => void;
   readonly note?: string | undefined;
   readonly feeText?: ((amount: string) => string) | undefined;
+  readonly failureReason?: ((error: unknown) => string | null) | undefined;
 }) {
   const locale = useBrowserLocale();
   const ruleVersion = useChainRuleVersion();
@@ -117,10 +126,12 @@ function ChainActionStatusContent({
   }
 
   if (state.kind === "failed") {
-    const short = isFeeShortfall(state.error);
+    const given = failureReason?.(state.error);
+    const own = given === undefined || given === "" ? null : given;
+    const short = own === null && isFeeShortfall(state.error);
     return (
       <p role="alert" className="tw-mb-0 tw-mt-3 tw-text-sm tw-text-error">
-        {chainFailureText(locale, state.error)}
+        {chainFailureText(locale, state.error, own)}
         {short && (
           <>
             {" "}
