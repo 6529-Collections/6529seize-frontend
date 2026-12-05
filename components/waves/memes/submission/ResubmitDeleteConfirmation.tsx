@@ -7,9 +7,14 @@ import type { ApiDrop } from "@/generated/models/ApiDrop";
 /**
  * What happens to the original: 6529.io deletes it ("delete"); on the 6529
  * Network its author withdraws it ("withdraw"), or, while the new version
- * isn't final yet, nothing is offered ("pending").
+ * isn't final yet, nothing is offered: it is in a block, its block not
+ * final yet ("in_block"), or no block took it yet ("pending").
  */
-export type ResubmitOriginalAction = "delete" | "withdraw" | "pending";
+export type ResubmitOriginalAction =
+  | "delete"
+  | "withdraw"
+  | "in_block"
+  | "pending";
 
 interface ResubmitDeleteConfirmationProps {
   readonly originalDrop: ApiDrop;
@@ -46,6 +51,14 @@ const COPY: Record<
       "Your new version is on the 6529 Network and shows here once 6529.io lists it. Withdraw the original to finish, or keep both for now.",
     confirm: "Withdraw Original",
     keep: "Keep Both for Now",
+  },
+  in_block: {
+    eyebrow: "New version sent",
+    heading: "Done. Final in a few minutes.",
+    description:
+      "Your original stays until the new version is final. You can withdraw it here then.",
+    confirm: null,
+    keep: "Close",
   },
   pending: {
     eyebrow: "New version sent",

@@ -1,5 +1,12 @@
 import type { ApiCompetitionCreditBudget } from "@/generated/models/ApiCompetitionCreditBudget";
+import type { Hex } from "viem";
 import type { ApiDrop } from "@/generated/models/ApiDrop";
+import type { InBlockPhase } from "./inBlock";
+import {
+  afterInBlockSettled,
+  inBlockOutcome,
+  subscribeInBlock,
+} from "./inBlockWatch";
 
 /**
  * The drop as the viewer's chain vote leaves it, for the caches until
@@ -37,22 +44,65 @@ export function budgetAfterVote(
   };
 }
 
-/** How long 6529.io's index takes to read a block, about; then refetch. */
-const INDEX_REFRESH_DELAY_MS = 15_000;
+/**
+ * How long 6529.io's index takes to read a final block, about: it reads
+ * once a minute; then refetch.
+ */
+const INDEX_REFRESH_DELAY_MS = 75_000;
 
 /**
- * Refetches once 6529.io's index has likely read the block. Refetching at
- * once would bring back the vote as it was and undo what the page shows.
+ * Refetches once 6529.io's index has likely read the write: it reads only
+ * final blocks, so the wait starts once the writes this page follows are
+ * final (lib/chain-waves/inBlockWatch.ts). Refetching sooner would bring
+ * back the vote as it was and undo what the page shows.
  */
 export function scheduleIndexRefresh(
   refresh: () => unknown,
   delayMs: number = INDEX_REFRESH_DELAY_MS
 ): void {
-  setTimeout(() => {
-    // A refresh that fails, at once or later, is left to the next natural
-    // refetch.
-    new Promise((resolve) => {
-      resolve(refresh());
-    }).catch(() => undefined);
-  }, delayMs);
+  afterInBlockSettled(() => {
+    setTimeout(() => {
+      // A refresh that fails, at once or later, is left to the next natural
+      // refetch.
+      new Promise((resolve) => {
+        resolve(refresh());
+      }).catch(() => undefined);
+    }, delayMs);
+  });
+}
+
+/**
+ * Resolves once 6529.io's index has likely listed a write this page
+ * follows: its block final, then the index's read. With how it ended
+ * otherwise (refused, its time passed with its block not kept), at once;
+ * null when it isn't followed or `txId` names no transaction.
+ * `onPhase` hears each move of the write meanwhile (back to waiting for a
+ * block, in one again), so a page holding it can say where it is.
+ */
+export async function whenIndexHasRead(
+  txId: Hex | null | undefined,
+  onPhase?: (phase: InBlockPhase) => void
+): Promise<InBlockPhase | null> {
+  if (typeof txId !== "string" || !txId.startsWith("0x")) {
+    return null;
+  }
+  const stop =
+    onPhase === undefined
+      ? undefined
+      : subscribeInBlock((record) => {
+          if (record.txId.toLowerCase() === txId.toLowerCase()) {
+            onPhase(record.phase);
+          }
+        });
+  try {
+    const outcome = await inBlockOutcome(txId);
+    if (outcome === "final") {
+      await new Promise<void>((resolve) => {
+        setTimeout(resolve, INDEX_REFRESH_DELAY_MS);
+      });
+    }
+    return outcome;
+  } finally {
+    stop?.();
+  }
 }

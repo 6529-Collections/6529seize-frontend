@@ -15,6 +15,8 @@ import {
   type ChainEntryWriters,
 } from "@/components/chain-waves/useChainEntryWriters";
 import { ChainEntryPendingError } from "@/lib/chain-waves/entryWriters";
+import { IN_BLOCK_WORDS } from "@/lib/chain-waves/inBlock";
+import { inBlockOutcome } from "@/lib/chain-waves/inBlockWatch";
 import { isUserRejectedSigningError } from "@/helpers/wallet-error.helpers";
 import {
   chainWriteDetails,
@@ -27,6 +29,8 @@ import {
   type SubmittedArtwork,
 } from "./useArtworkSubmissionMutation";
 
+const ORIGINAL_WITHDRAWN = "Original submission withdrawn.";
+
 interface UseResubmissionDeleteParams {
   readonly sourceDrop?: ExtendedDrop | undefined;
   readonly onClose: () => void;
@@ -35,7 +39,7 @@ interface UseResubmissionDeleteParams {
 
 /**
  * Withdraws the original on the 6529 Network; returns what to tell the
- * author. A withdrawal sent but not final yet counts as done: it may still
+ * author. A withdrawal sent but in no block yet counts as done: it may still
  * land, and sending it again would only be refused.
  */
 async function withdrawOriginal(
@@ -44,7 +48,7 @@ async function withdrawOriginal(
 ): Promise<string> {
   try {
     await chainEntries.withdrawEntry({ dropId });
-    return "Original submission withdrawn.";
+    return ORIGINAL_WITHDRAWN;
   } catch (error) {
     if (error instanceof ChainEntryPendingError) {
       return error.message;
@@ -70,10 +74,13 @@ export function useResubmissionDelete({
     ApiDrop,
     "title" | "metadata"
   > | null>(null);
-  // A new version sent to the 6529 Network that wasn't final when the wait
-  // ended. It may still land or not, so the original stays: the author can
-  // withdraw it from its menu once the new version shows.
+  // A new version sent to the 6529 Network that isn't final yet: no block
+  // held it when the wait ended, or its block isn't final. It may still not
+  // stand (a block not kept, then its time passing), so the original stays
+  // until it is final; the author can withdraw it from its menu later.
   const [replacementPending, setReplacementPending] = useState(false);
+  // Of those, one a block holds, waiting for that block to be final.
+  const [replacementInBlock, setReplacementInBlock] = useState(false);
   const [isDeletingOriginal, setIsDeletingOriginal] = useState(false);
   const [deleteOriginalError, setDeleteOriginalError] = useState<string | null>(
     null
@@ -84,8 +91,22 @@ export function useResubmissionDelete({
       if (isChainSubmittedArtwork(drop)) {
         // No 6529.io drop to cache until its index lists the entry.
         setReplacementDrop({ title: drop.title, metadata: drop.metadata });
-        setReplacementPending(drop.pending);
+        setReplacementPending(true);
+        setReplacementInBlock(!drop.pending);
         setDeleteOriginalError(null);
+        if (!drop.pending) {
+          // In a block: the original may go only once that block is final.
+          // Refused, its time passed with its block not kept, or no longer
+          // followed (its time to follow ran out): withdrawing can't be
+          // undone, so the original stays, to withdraw from its menu once
+          // the new version shows.
+          void inBlockOutcome(drop.chainEntry.txId).then((outcome) => {
+            setReplacementInBlock(false);
+            if (outcome === "final") {
+              setReplacementPending(false);
+            }
+          });
+        }
         return;
       }
       try {
@@ -129,7 +150,16 @@ export function useResubmissionDelete({
         await deleteDrop({ dropId: sourceDrop.id, waveId: sourceDrop.wave.id });
       }
 
-      setToast({ message, type: "warning" });
+      // On the 6529 Network a block holds it; its block is final later.
+      setToast(
+        chainEntries && message === ORIGINAL_WITHDRAWN
+          ? {
+              title: message,
+              description: `${IN_BLOCK_WORDS.finalSoon}.`,
+              type: "warning",
+            }
+          : { message, type: "warning" }
+      );
       invalidateDrops();
       if (chainEntries) {
         void invalidateChainEntryQueries(queryClient, sourceDrop.wave.id).catch(
@@ -215,6 +245,7 @@ export function useResubmissionDelete({
   return {
     replacementDrop,
     replacementPending,
+    replacementInBlock,
     // On the 6529 Network the original is withdrawn, not deleted.
     withdrawsOriginal: chainEntries !== null,
     isDeletingOriginal,
