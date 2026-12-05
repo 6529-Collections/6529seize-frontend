@@ -154,7 +154,7 @@ describe("writeChainEntry", () => {
       1_796_410_000_000,
       IN_BLOCK,
       // The wave, so every page of this browser holds the next entry there.
-      { scope: WAVE_UUID }
+      { scope: WAVE_UUID, wallet: WALLET }
     );
   });
 
@@ -615,7 +615,7 @@ describe("writeChainWithdrawal", () => {
       "SubmissionWithdraw",
       1_796_410_000_000,
       IN_BLOCK,
-      { scope: DROP_UUID }
+      { scope: DROP_UUID, wallet: WALLET }
     );
   });
 

@@ -251,6 +251,8 @@ describe("following writes a block took", () => {
       heights,
     });
     watch.resumeInBlock();
+    // Kept before the signing wallet was: no page counts it as its viewer's.
+    expect(watch.followedInBlock()[0]?.wallet).toBeNull();
     jest.setSystemTime(now + 2 * 60 * 60 * 1000 + 1);
     await tick();
     expect(localStorage.getItem(KEY)).toBeNull();

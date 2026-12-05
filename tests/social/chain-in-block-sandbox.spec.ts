@@ -5,6 +5,11 @@ const WAVE = "00000000-0000-4000-8000-000000000529";
 const TX = `0x${"7e".repeat(32)}`;
 const STORAGE_KEY = "6529.chainWaves.inBlock.v1";
 const LEASE_KEY = "6529.chainWaves.inBlock.lease.v1";
+/** The sandbox's connected wallet, which signed the entry. */
+const WALLET = (
+  process.env["DEV_MODE_WALLET_ADDRESS"] ??
+  "0x0000000000000000000000000000000000000529"
+).toLowerCase();
 
 /**
  * A waves entry a block took is held in this browser until its block is
@@ -85,6 +90,7 @@ test.describe("Waves entry in a block @auth @local-only", () => {
           resultName: null,
           scope: WAVE,
           amount: null,
+          wallet: WALLET,
           seenAt: now,
           misses: 0,
           lapses: 0,

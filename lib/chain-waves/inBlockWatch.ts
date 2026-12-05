@@ -10,6 +10,7 @@ import {
   isRefusedInBlock,
   isSettledPhase,
   nextInBlock,
+  walletKey,
   type InBlockAbout,
   type InBlockPhase,
   type InBlockRecord,
@@ -115,6 +116,7 @@ const withDefaults = (record: InBlockRecord, nowMs: number): InBlockRecord => ({
   ...record,
   scope: typeof record.scope === "string" ? record.scope : null,
   amount: typeof record.amount === "number" ? record.amount : null,
+  wallet: walletKey(record.wallet),
   // A time ahead of this clock (another clock, a changed one) counts from
   // now, so no record is followed for longer than it should be.
   seenAt: Math.min(record.seenAt, nowMs),

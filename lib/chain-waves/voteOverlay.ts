@@ -115,11 +115,18 @@ const isCachedDropQuery = (queryKey: readonly unknown[]): boolean =>
   (CACHED_DROP_QUERY_KEYS as readonly unknown[]).includes(queryKey[0]);
 
 /**
- * Starts keeping the votes over `queryClient`'s cached drops: at once,
- * whenever cached drops load, and whenever the followed writes change.
- * Returns the stop.
+ * Starts keeping `viewer`'s votes (the connected wallet's) over
+ * `queryClient`'s cached drops: at once, whenever cached drops load, and
+ * whenever the followed writes change. With no viewer (no wallet, or a
+ * proxy) nothing is kept. Returns the stop.
  */
-export function startVoteOverlay(queryClient: QueryClient): () => void {
+export function startVoteOverlay(
+  queryClient: QueryClient,
+  viewer: string | null
+): () => void {
+  if (viewer === null) {
+    return () => undefined;
+  }
   let recent: RecentVote[] = [];
   let queued = false;
   const run = () => {
@@ -128,7 +135,7 @@ export function startVoteOverlay(queryClient: QueryClient): () => void {
     recent = recent.filter((vote) => vote.until > nowMs);
     applyPendingVotes(
       queryClient,
-      pendingVotes(followedInBlock(), recent, nowMs)
+      pendingVotes(followedInBlock(), recent, nowMs, viewer)
     );
   };
   const queue = () => {
@@ -149,6 +156,7 @@ export function startVoteOverlay(queryClient: QueryClient): () => void {
         amount: record.amount,
         seenAt: record.seenAt,
         until: Date.now() + RECENT_MS,
+        wallet: record.wallet,
       });
     }
   });

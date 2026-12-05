@@ -41,6 +41,12 @@ export interface InBlockRecord {
   readonly scope: string | null;
   /** A vote's amount, to show it until 6529.io's list has it. */
   readonly amount: number | null;
+  /**
+   * The wallet that signed it, lowercase: its identity's pages hold and
+   * show it, and no other identity's. Null when unknown (a record kept
+   * before this was), which no page counts as its viewer's.
+   */
+  readonly wallet: string | null;
   /** When this page first saw it in a block (ms). */
   readonly seenAt: number;
   /**
@@ -96,10 +102,16 @@ const heightOf = (status: ChainTxStatus): number | null =>
 const isRefusedNotFinal = (status: ChainTxStatus): boolean =>
   status.status === "failed" && status.final === false;
 
+/** A wallet as records keep it: lowercase, or null when there is none. */
+export const walletKey = (wallet: unknown): string | null =>
+  typeof wallet === "string" && wallet !== "" ? wallet.toLowerCase() : null;
+
 /** What a page can say about a write it follows, beside the chain's answer. */
 export interface InBlockAbout {
   readonly scope?: string | null | undefined;
   readonly amount?: number | null | undefined;
+  /** The wallet that signed it (the session key's wallet for a key). */
+  readonly wallet?: string | null | undefined;
 }
 
 /**
@@ -138,6 +150,7 @@ export function inBlockRecordOf(
       typeof about.amount === "number" && Number.isFinite(about.amount)
         ? about.amount
         : null,
+    wallet: walletKey(about.wallet),
     seenAt: nowMs,
     misses: 0,
     lapses: 0,

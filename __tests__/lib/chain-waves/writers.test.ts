@@ -187,6 +187,35 @@ describe("writeChainVote", () => {
     );
   });
 
+  it("keeps the wallet a session key signs for on the vote it follows", async () => {
+    sessionKey.mockResolvedValue({
+      ...KEY,
+      ops: [0x0102, 0x0606, 0x0608, 0x0701],
+    });
+    const draft = mockDraft("VoteSet");
+    (draftOperation as jest.Mock).mockResolvedValueOnce({
+      ...draft,
+      typedData: {
+        primaryType: "VoteSet",
+        message: {
+          header: {
+            maxFee: "100",
+            maxWork: "300000",
+            expiresAt: "1796410000000",
+          },
+        },
+      },
+    });
+    await writeChainVote(config, WALLET, { dropId: DROP_UUID, amount: 3n });
+    expect(followInBlock).toHaveBeenCalledWith(
+      draft.txId,
+      "VoteSet",
+      1_796_410_000_000,
+      { status: "in_block" },
+      { scope: DROP_UUID, amount: 3, wallet: WALLET }
+    );
+  });
+
   it("lets the wallet sign, saying the fee first, when it is above the key's cap", async () => {
     sessionKey.mockResolvedValue({
       ...KEY,
@@ -379,7 +408,7 @@ describe("a write a block took", () => {
       1_796_410_000_000,
       status,
       // The drop and the vote, to show it until 6529.io's list has it.
-      { scope: DROP_UUID, amount: 25 }
+      { scope: DROP_UUID, amount: 25, wallet: WALLET }
     );
   });
 
@@ -407,7 +436,7 @@ describe("a write a block took", () => {
       "VoteSet",
       1_796_410_000_000,
       refused,
-      { scope: DROP_UUID, amount: 25 }
+      { scope: DROP_UUID, amount: 25, wallet: WALLET }
     );
   });
 

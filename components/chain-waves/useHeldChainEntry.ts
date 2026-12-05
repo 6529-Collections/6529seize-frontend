@@ -2,6 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 import { heldEntryIn } from "@/lib/chain-waves/heldWrites";
+import { useChainViewer } from "./useChainViewer";
 import type { InBlockRecord } from "@/lib/chain-waves/inBlock";
 import {
   followedInBlock,
@@ -18,16 +19,18 @@ const subscribe = (onChange: () => void): (() => void) => {
 };
 
 /**
- * The entry in wave `waveId` (6529.io's id) that a block took and whose
- * block isn't final yet, in any form or tab of this browser; null with
- * none, and on the server.
+ * The viewer's entry in wave `waveId` (6529.io's id) that a block took
+ * and whose block isn't final yet, in any form or tab of this browser;
+ * null with none, with no wallet or while acting as a proxy, and on the
+ * server.
  */
 export function useHeldChainEntry(
   waveId: string | null | undefined
 ): InBlockRecord | null {
+  const viewer = useChainViewer();
   return useSyncExternalStore(
     subscribe,
-    () => heldEntryIn(followedInBlock(), waveId),
+    () => heldEntryIn(followedInBlock(), waveId, viewer),
     () => null
   );
 }

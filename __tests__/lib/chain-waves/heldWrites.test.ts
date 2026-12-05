@@ -2,6 +2,10 @@ import type { Hex } from "viem";
 import { heldEntryIn, pendingVotes } from "@/lib/chain-waves/heldWrites";
 import type { InBlockRecord } from "@/lib/chain-waves/inBlock";
 
+/** The viewer's wallet, as records keep it, and another identity's. */
+const ME = "0xaaaa";
+const OTHER = "0xbbbb";
+
 const record = (extra: Partial<InBlockRecord>): InBlockRecord => ({
   txId: `0x${"7e".repeat(32)}` as Hex,
   primaryType: "SubmissionCreate",
@@ -12,6 +16,7 @@ const record = (extra: Partial<InBlockRecord>): InBlockRecord => ({
   resultName: null,
   scope: "wave-1",
   amount: null,
+  wallet: ME,
   seenAt: 1_000,
   misses: 0,
   lapses: 0,
@@ -22,21 +27,28 @@ describe("the entry a wave holds back", () => {
   it("is the newest entry there whose block isn't final", () => {
     const older = record({ seenAt: 1_000 });
     const newer = record({ seenAt: 2_000, phase: "waiting" });
-    expect(heldEntryIn([older, newer], "wave-1")).toBe(newer);
+    expect(heldEntryIn([older, newer], "wave-1", ME)).toBe(newer);
   });
 
   it("is none for a refusal in a block not final: nothing says it is done", () => {
     expect(
-      heldEntryIn([record({ resultName: "ENTRY_LIMIT" })], "wave-1")
+      heldEntryIn([record({ resultName: "ENTRY_LIMIT" })], "wave-1", ME)
     ).toBeNull();
   });
 
+  it("is only the viewer's: none for another identity, an unknown signer, or no viewer", () => {
+    expect(heldEntryIn([record({})], "wave-1", "0xAAAA")).not.toBeNull();
+    expect(heldEntryIn([record({ wallet: OTHER })], "wave-1", ME)).toBeNull();
+    expect(heldEntryIn([record({ wallet: null })], "wave-1", ME)).toBeNull();
+    expect(heldEntryIn([record({})], "wave-1", null)).toBeNull();
+  });
+
   it("is none in another wave, for another write, or with no wave", () => {
-    expect(heldEntryIn([record({ scope: "wave-2" })], "wave-1")).toBeNull();
+    expect(heldEntryIn([record({ scope: "wave-2" })], "wave-1", ME)).toBeNull();
     expect(
-      heldEntryIn([record({ primaryType: "VoteSet" })], "wave-1")
+      heldEntryIn([record({ primaryType: "VoteSet" })], "wave-1", ME)
     ).toBeNull();
-    expect(heldEntryIn([record({})], null)).toBeNull();
+    expect(heldEntryIn([record({})], null, ME)).toBeNull();
   });
 });
 
@@ -49,24 +61,46 @@ describe("the viewer's votes to show over 6529.io's lists", () => {
       pendingVotes(
         [vote({ seenAt: 1_000 }), vote({ seenAt: 2_000, amount: 9 })],
         [],
-        0
+        0,
+        ME
       )
     ).toEqual(new Map([["drop-1", 9]]));
   });
 
   it("keeps a final vote until its time, behind a newer one", () => {
-    const recent = [{ dropId: "drop-1", amount: 3, seenAt: 500, until: 10 }];
-    expect(pendingVotes([], recent, 5)).toEqual(new Map([["drop-1", 3]]));
-    expect(pendingVotes([], recent, 10)).toEqual(new Map());
-    expect(pendingVotes([vote({ seenAt: 600 })], recent, 5)).toEqual(
+    const recent = [
+      { dropId: "drop-1", amount: 3, seenAt: 500, until: 10, wallet: ME },
+    ];
+    expect(pendingVotes([], recent, 5, ME)).toEqual(new Map([["drop-1", 3]]));
+    expect(pendingVotes([], recent, 10, ME)).toEqual(new Map());
+    expect(pendingVotes([vote({ seenAt: 600 })], recent, 5, ME)).toEqual(
+      new Map([["drop-1", 5]])
+    );
+  });
+
+  it("shows only the viewer's votes, followed or recent", () => {
+    const recent = [
+      { dropId: "drop-2", amount: 3, seenAt: 500, until: 10, wallet: OTHER },
+      { dropId: "drop-3", amount: 4, seenAt: 500, until: 10, wallet: null },
+    ];
+    expect(
+      pendingVotes(
+        [vote({ wallet: OTHER }), vote({ scope: "drop-4", wallet: null })],
+        recent,
+        5,
+        ME
+      )
+    ).toEqual(new Map());
+    expect(pendingVotes([vote({})], [], 5, null)).toEqual(new Map());
+    expect(pendingVotes([vote({})], [], 5, "0xAAAA")).toEqual(
       new Map([["drop-1", 5]])
     );
   });
 
   it("leaves out a vote refused in a block not final", () => {
-    expect(pendingVotes([vote({ resultName: "OVER_CREDIT" })], [], 0)).toEqual(
-      new Map()
-    );
+    expect(
+      pendingVotes([vote({ resultName: "OVER_CREDIT" })], [], 0, ME)
+    ).toEqual(new Map());
   });
 
   it("leaves out votes with no drop or amount, and settled ones", () => {
@@ -78,7 +112,8 @@ describe("the viewer's votes to show over 6529.io's lists", () => {
           vote({ phase: "final" }),
         ],
         [],
-        0
+        0,
+        ME
       )
     ).toEqual(new Map());
   });

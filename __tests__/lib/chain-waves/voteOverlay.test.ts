@@ -28,6 +28,8 @@ jest.mock("@/lib/chain-waves/inBlockWatch", () => ({
 }));
 
 const DROP_KEY = [QueryKey.DROP, { drop_id: "d1" }];
+/** The connected wallet, as records keep it. */
+const VIEWER = "0xaaaa";
 const LIST_KEY = [QueryKey.DROPS, { waveId: "w1" }];
 
 /** The drop as 6529.io's index has it: the viewer's old vote of 3. */
@@ -50,6 +52,7 @@ const vote = (extra: Partial<InBlockRecord> = {}): InBlockRecord => ({
   resultName: null,
   scope: "d1",
   amount: 5,
+  wallet: VIEWER,
   seenAt: 1_000,
   misses: 0,
   lapses: 0,
@@ -152,7 +155,7 @@ describe("the viewer's votes over 6529.io's lists", () => {
     try {
       now.mockReturnValue(1_000_000);
       mockFollowed = [vote()];
-      const stop = startVoteOverlay(client);
+      const stop = startVoteOverlay(client, VIEWER);
       await settle();
       expect(shownVote(client)).toBe(5);
 
@@ -181,10 +184,26 @@ describe("the viewer's votes over 6529.io's lists", () => {
     }
   });
 
+  it("keeps only the viewer's votes, and none with no viewer", async () => {
+    mockFollowed = [vote({ wallet: "0xbbbb" })];
+    const before = client.getQueryData(DROP_KEY);
+    const stopOther = startVoteOverlay(client, VIEWER);
+    await settle();
+    expect(client.getQueryData(DROP_KEY)).toBe(before);
+    stopOther();
+
+    mockFollowed = [vote()];
+    const stopNone = startVoteOverlay(client, null);
+    await settle();
+    expect(client.getQueryData(DROP_KEY)).toBe(before);
+    expect(mockChangeListeners.size).toBe(0);
+    stopNone();
+  });
+
   it("leaves a drop alone once the lists have the vote", async () => {
     mockFollowed = [vote({ amount: 3 })];
     const before = client.getQueryData(DROP_KEY);
-    const stop = startVoteOverlay(client);
+    const stop = startVoteOverlay(client, VIEWER);
     await settle();
     expect(client.getQueryData(DROP_KEY)).toBe(before);
     stop();

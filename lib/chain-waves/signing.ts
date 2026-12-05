@@ -133,6 +133,15 @@ function followed(
   return draft;
 }
 
+/** The wallet a write is signed for: its own, or the session key's wallet. */
+function walletOf(signing: ChainSigning): Hex | null {
+  if (signing.actor.kind === "wallet") {
+    return signing.actor.address;
+  }
+  const instead = signing.walletInstead?.actor;
+  return instead?.kind === "wallet" ? instead.address : null;
+}
+
 /**
  * Drafts, checks, signs and sends one write, and waits as `until` says:
  * "included" until a block holds it with its result known (every waves
@@ -141,7 +150,8 @@ function followed(
  * (inBlockWatch.ts). The session key signs only a fee within its cap; above
  * it the wallet signs a draft of its own, and `onWalletFee` hears that
  * draft's fee just before the wallet is asked. `about` says what the
- * write is about on 6529.io, for the pages that show it until final. A
+ * write is about on 6529.io, for the pages that show it until final, and
+ * the record keeps the wallet it is signed for, whose pages alone show it. A
  * refusal in a block the node says isn't final is followed too, its fee
  * not yet certain, and thrown as before.
  */
@@ -153,6 +163,7 @@ export async function runChainWrite(
   onWalletFee?: (maxFee: bigint) => void,
   about: InBlockAbout = {}
 ): Promise<ChainDraft> {
+  const signed: InBlockAbout = { ...about, wallet: walletOf(signing) };
   try {
     return await runChainWriteOnce(
       build,
@@ -160,7 +171,7 @@ export async function runChainWrite(
       until,
       signal,
       onWalletFee,
-      about
+      signed
     );
   } catch (error) {
     if (
@@ -169,7 +180,7 @@ export async function runChainWrite(
       error.context.draft !== undefined &&
       error.context.status !== undefined
     ) {
-      followed(error.context.draft, error.context.status, about);
+      followed(error.context.draft, error.context.status, signed);
     }
     throw error;
   }

@@ -269,7 +269,9 @@ function useArtworkSubmissionPost(
         // An entry in this wave a block took, from any form or tab of this
         // browser, holds the next one until its block is final.
         resumeInBlock();
-        if (heldEntryIn(followedInBlock(), data.wave_id) !== null) {
+        if (
+          heldEntryIn(followedInBlock(), data.wave_id, signerAddress) !== null
+        ) {
           throw new ChainOperationError("rejected", inBlockWords(locale).held);
         }
         let chainEntry: ChainEntryReceipt;

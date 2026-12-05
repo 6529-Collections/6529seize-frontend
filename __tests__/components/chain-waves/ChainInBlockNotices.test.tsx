@@ -22,6 +22,7 @@ const record = (
   lapses: 0,
   scope: null,
   amount: null,
+  wallet: null,
   ...extra,
 });
 

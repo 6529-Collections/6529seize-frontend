@@ -66,6 +66,23 @@ describe("a waves write after a block took it", () => {
     ).toBeNull();
   });
 
+  it("keeps the wallet that signed it, lowercase, or none", () => {
+    const signed = (wallet: string | null | undefined) =>
+      inBlockRecordOf(
+        TX,
+        "VoteSet",
+        EXPIRES_AT,
+        { status: "in_block", height: 100 },
+        NOW,
+        { wallet }
+      )?.wallet;
+    expect(signed("0xAbCd")).toBe("0xabcd");
+    expect(signed(null)).toBeNull();
+    expect(signed(undefined)).toBeNull();
+    expect(signed("")).toBeNull();
+    expect(seen().wallet).toBeNull();
+  });
+
   it("is final once its block is", () => {
     expect(nextInBlock(seen(), found("final", { height: 100 })).phase).toBe(
       "final"

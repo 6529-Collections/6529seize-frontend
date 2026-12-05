@@ -482,6 +482,12 @@ describe("useArtworkSubmissionMutation on the 6529 Network", () => {
       );
     });
     expect(mockChainEntrySubmit).not.toHaveBeenCalled();
+    // Only the signing wallet's entries hold it.
+    expect(mockHeldEntryIn).toHaveBeenCalledWith(
+      expect.anything(),
+      "wave-1",
+      "0xabc"
+    );
     expect(result.current.submissionPhase).toBe("error");
     expect(setToast).toHaveBeenCalledWith(
       expect.objectContaining({
