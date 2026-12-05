@@ -95,7 +95,8 @@ describe("the ledger of how the works came", () => {
       },
       work: { label: `Work ${id}`, href: `/museum/network/works/${id}` },
     });
-  const paid = (id: string, at: string) =>
+  /** A payment for a work; `at` is null for one the record gives no date. */
+  const paid = (id: string, at: PathStep["date"]) =>
     step("paid", at, {
       work: { label: `Work ${id}`, href: `/museum/network/works/${id}` },
       amountWei: HALF_ETH,
