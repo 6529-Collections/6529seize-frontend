@@ -12,6 +12,7 @@ import type { SubmissionPhase } from "./ui/SubmissionProgress";
 import { getResubmissionMediaTypeInfo } from "./utils/resubmissionMediaType";
 import type { ArtworkSubmissionForm } from "./hooks/useArtworkSubmissionForm";
 import type { MemesSubmissionIdentity } from "./hooks/useMemesSubmissionIdentity";
+import type { SubmissionEditCopy } from "./ui/SubmissionActionButton";
 import type { SubmissionSigningOutcome } from "./utils/submissionSigningOutcome";
 
 interface MemesArtSubmissionStepContentProps {
@@ -26,6 +27,10 @@ interface MemesArtSubmissionStepContentProps {
   readonly submissionError?: string | undefined;
   readonly signingOutcome?: SubmissionSigningOutcome | undefined;
   readonly submitLabel: string;
+  /** Editing an entry: collaborators can't change, so no picker. */
+  readonly editing?: boolean | undefined;
+  /** An edit's button labels and signing guidance. */
+  readonly editCopy?: SubmissionEditCopy | undefined;
   readonly identity: MemesSubmissionIdentity;
   readonly onClose: () => void;
   readonly onContinueFromTerms: () => void;
@@ -51,6 +56,8 @@ export function MemesArtSubmissionStepContent({
   submissionError,
   signingOutcome = null,
   submitLabel,
+  editing = false,
+  editCopy,
   identity,
   onClose,
   onContinueFromTerms,
@@ -114,7 +121,7 @@ export function MemesArtSubmissionStepContent({
           proposalFrame={form.proposalFrame}
           onProposalFrameChange={form.setProposalFrame}
           collaborators={form.collaborators}
-          onCollaboratorsChange={form.setCollaborators}
+          {...(editing ? {} : { onCollaboratorsChange: form.setCollaborators })}
           traits={form.traits}
           artworkUploaded={form.artworkUploaded}
           artworkUrl={form.artworkUrl}
@@ -185,6 +192,7 @@ export function MemesArtSubmissionStepContent({
             submissionPhase={submissionPhase}
             uploadProgress={uploadProgress}
             submitLabel={submitLabel}
+            editCopy={editCopy}
           />
         );
       }
@@ -227,6 +235,7 @@ export function MemesArtSubmissionStepContent({
           submissionPhase={submissionPhase}
           uploadProgress={uploadProgress}
           submitLabel={submitLabel}
+          editCopy={editCopy}
         />
       );
   }

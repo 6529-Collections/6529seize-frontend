@@ -56,6 +56,42 @@ jest.mock("@/components/auth/SeizeConnectContext");
 jest.mock("@/services/api/common-api", () => ({
   commonApiDelete: jest.fn(),
 }));
+const mockBackLayers: Array<{
+  readonly element: { readonly current: HTMLElement | null };
+  readonly onBack: () => void;
+}> = [];
+jest.mock("@/hooks/useAndroidBackLayer", () => ({
+  useAndroidBackLayer: (
+    _enabled: boolean,
+    element: { readonly current: HTMLElement | null },
+    onBack: () => void
+  ) => {
+    mockBackLayers.push({ element, onBack });
+  },
+}));
+// The real edit save, with the form's submit kept so a test can call it the
+// way the edit save does, but without an entry.
+const mockEditSubmit: { current: (() => Promise<unknown>) | null } = {
+  current: null,
+};
+jest.mock("@/components/waves/memes/submission/edit/useEntryEditSave", () => {
+  const actual = jest.requireActual(
+    "@/components/waves/memes/submission/edit/useEntryEditSave"
+  );
+  return {
+    ...actual,
+    useEntryEditSave: (args: { readonly submit: () => Promise<unknown> }) => {
+      mockEditSubmit.current = args.submit;
+      return actual.useEntryEditSave(args);
+    },
+  };
+});
+const mockFetchDropCompetitionContext = jest.fn();
+jest.mock("@/services/api/competitions-api", () => ({
+  ...jest.requireActual("@/services/api/competitions-api"),
+  fetchDropCompetitionContextNow: (...args: unknown[]) =>
+    mockFetchDropCompetitionContext(...args),
+}));
 jest.mock("@/services/auth/auth.utils", () => ({
   getAuthJwt: jest.fn(() => "jwt"),
   getWalletAddress: jest.fn(() => "0x123"),
@@ -433,6 +469,16 @@ describe("MemesArtSubmissionContainer", () => {
       false,
       expect.any(Object)
     );
+  });
+
+  it("tells a new submission how its signature ended, in the footer", () => {
+    mockMutation.mockReturnValue({
+      ...mockMutation(),
+      signingOutcome: "failed",
+    });
+    formState.currentStep = SubmissionStep.ADDITIONAL_INFO;
+    render(<MemesArtSubmissionContainer onClose={onClose} wave={wave} />);
+    expect(additionalInfoProps.signingOutcome).toBe("failed");
   });
 
   it("clears the retained draft when submission succeeds and closes without a prompt", async () => {
@@ -993,6 +1039,386 @@ describe("MemesArtSubmissionContainer", () => {
         type: "info",
         autoClose: 10_000,
       });
+    });
+  });
+  describe("editing an entry in its first 15 minutes", () => {
+    const sourceDrop = () =>
+      ({
+        id: "source-1",
+        title: "Source",
+        metadata: [],
+        parts: [{ content: "", media: [] }],
+        created_at: Date.now() - 3 * 60_000,
+      }) as any;
+    const context = (
+      voters: number,
+      submittedAt = Date.now() - 3 * 60_000
+    ) => ({
+      competition: { id: "competition-1" },
+      entry: {
+        id: "entry-1",
+        drop_id: "source-1",
+        status: "ACTIVE",
+        submitted_at: submittedAt,
+      },
+      vote_summary: { raters_count: voters },
+    });
+    const setupEdit = (outcome: Record<string, unknown> = {}) => {
+      const submitArtwork = jest.fn(async () => "result");
+      mockMutation.mockReturnValue({
+        submitArtwork,
+        uploadProgress: 0,
+        submissionPhase: "idle",
+        submissionError: undefined,
+        submissionErrorCode: null,
+        isSubmitting: false,
+        ...outcome,
+      } as any);
+      formState.currentStep = SubmissionStep.ADDITIONAL_INFO;
+      formState.existingMedia = {
+        url: "https://example.com/art.png",
+        mimeType: "image/png",
+      };
+      render(
+        <MemesArtSubmissionContainer
+          onClose={onClose}
+          wave={wave}
+          sourceDrop={sourceDrop()}
+          editing
+        />
+      );
+      return submitArtwork;
+    };
+
+    it("opens the prefilled form directly, with the time left and Save Changes", () => {
+      setupEdit();
+      expect(
+        screen.queryByRole("heading", {
+          name: /this creates a new submission/i,
+        })
+      ).not.toBeInTheDocument();
+      expect(screen.getByText("Edit Submission")).toBeInTheDocument();
+      expect(screen.getByText(/12 minutes left/)).toBeInTheDocument();
+      expect(additionalInfoProps.submitLabel).toBe("Save Changes");
+      expect(mockIdentity).toHaveBeenCalledWith(wave, { editing: true });
+    });
+
+    it("says a withdrawn submission was withdrawn", async () => {
+      const withdrawn = context(0);
+      mockFetchDropCompetitionContext.mockResolvedValue({
+        ...withdrawn,
+        entry: { ...withdrawn.entry, status: "WITHDRAWN" },
+      });
+      const submitArtwork = setupEdit();
+      await act(async () => {
+        await additionalInfoProps.onSubmit();
+      });
+      expect(submitArtwork).not.toHaveBeenCalled();
+      expect(screen.getByRole("alert")).toHaveTextContent(
+        "This submission was withdrawn, so it can't be edited."
+      );
+    });
+
+    it("says the wallet changed in identity words and saves nothing", async () => {
+      mockFetchDropCompetitionContext.mockResolvedValue(context(0));
+      const submitArtwork = setupEdit();
+      const wallet = jest.requireMock("@/services/auth/auth.utils")
+        .getWalletAddress as jest.Mock;
+      wallet.mockReturnValue("0x999");
+      try {
+        await act(async () => {
+          await additionalInfoProps.onSubmit();
+        });
+      } finally {
+        wallet.mockReturnValue("0x123");
+      }
+      expect(submitArtwork).not.toHaveBeenCalled();
+      expect(mockAuth().setToast).toHaveBeenCalledWith({
+        message:
+          "The active wallet changed. Check that you're using the right identity, then try again.",
+        type: "error",
+      });
+    });
+
+    it("saves straight away when the entry has no votes", async () => {
+      mockFetchDropCompetitionContext.mockResolvedValue(context(0));
+      const submitArtwork = setupEdit();
+      await act(async () => {
+        await additionalInfoProps.onSubmit();
+      });
+      await waitFor(() => expect(submitArtwork).toHaveBeenCalledTimes(1));
+      expect(mockFetchDropCompetitionContext).toHaveBeenCalledWith(
+        "w1",
+        "source-1"
+      );
+      expect(submitArtwork).toHaveBeenCalledWith(
+        expect.objectContaining({
+          editTarget: { entryId: "entry-1", dropId: "source-1" },
+        }),
+        "0x123",
+        false,
+        expect.anything()
+      );
+    });
+
+    it("says the edit resets the votes, with the count, before signing", async () => {
+      const user = userEvent.setup();
+      mockFetchDropCompetitionContext.mockResolvedValue(context(3));
+      const submitArtwork = setupEdit();
+      await act(async () => {
+        await additionalInfoProps.onSubmit();
+      });
+      expect(
+        await screen.findByRole("heading", { name: "Save your changes?" })
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole("alertdialog", { name: "Save your changes?" })
+      ).toHaveAccessibleDescription(
+        "Editing resets the votes this entry has received. Votes from 3 voters will be removed. They can vote again on the edited version."
+      );
+      expect(
+        screen.getByText("Editing resets the votes this entry has received.")
+      ).toBeInTheDocument();
+      expect(
+        screen.getByText(
+          "Votes from 3 voters will be removed. They can vote again on the edited version."
+        )
+      ).toBeInTheDocument();
+      expect(submitArtwork).not.toHaveBeenCalled();
+      await user.click(
+        screen.getByRole("button", { name: "Save and Reset Votes" })
+      );
+      await waitFor(() =>
+        expect(submitArtwork).toHaveBeenCalledWith(
+          expect.objectContaining({
+            editTarget: { entryId: "entry-1", dropId: "source-1" },
+          }),
+          "0x123",
+          false,
+          expect.anything()
+        )
+      );
+    });
+
+    it("returns to the form when the artist keeps editing", async () => {
+      const user = userEvent.setup();
+      mockFetchDropCompetitionContext.mockResolvedValue(context(1));
+      const submitArtwork = setupEdit();
+      const save = screen.getByTestId("additional-submit");
+      save.focus();
+      await act(async () => {
+        await additionalInfoProps.onSubmit();
+      });
+      expect(
+        await screen.findByText(
+          "The vote from 1 voter will be removed. They can vote again on the edited version."
+        )
+      ).toBeInTheDocument();
+      expect(save).not.toBeVisible();
+      await user.click(screen.getByRole("button", { name: "Keep Editing" }));
+      expect(screen.getByTestId("additional-submit")).toBeVisible();
+      await waitFor(() => expect(save).toHaveFocus());
+      expect(submitArtwork).not.toHaveBeenCalled();
+    });
+
+    it("offers no Save once the window has closed while the form is open", () => {
+      formState.currentStep = SubmissionStep.ADDITIONAL_INFO;
+      render(
+        <MemesArtSubmissionContainer
+          onClose={onClose}
+          wave={wave}
+          sourceDrop={{ ...sourceDrop(), created_at: Date.now() - 16 * 60_000 }}
+          editing
+        />
+      );
+      expect(additionalInfoProps.identity.canSubmit).toBe(false);
+      expect(
+        screen.getAllByText(
+          "The 15-minute edit window has closed. Your submission was not changed."
+        ).length
+      ).toBeGreaterThan(0);
+    });
+
+    it("never sends an edit without its entry as a new submission", async () => {
+      const submitArtwork = setupEdit();
+      let result: unknown = "not run";
+      await act(async () => {
+        result = await mockEditSubmit.current?.();
+      });
+      expect(result).toBeNull();
+      expect(submitArtwork).not.toHaveBeenCalled();
+    });
+
+    it("refuses at confirm once the window has passed, before any upload or signature", async () => {
+      const user = userEvent.setup();
+      mockFetchDropCompetitionContext.mockResolvedValue(
+        context(3, Date.now() - 15 * 60_000 + 2_000)
+      );
+      const submitArtwork = setupEdit();
+      await act(async () => {
+        await additionalInfoProps.onSubmit();
+      });
+      await screen.findByRole("heading", { name: "Save your changes?" });
+      const later = Date.now() + 5_000;
+      const clock = jest.spyOn(Date, "now").mockReturnValue(later);
+      try {
+        await user.click(
+          screen.getByRole("button", { name: "Save and Reset Votes" })
+        );
+      } finally {
+        clock.mockRestore();
+      }
+      expect(submitArtwork).not.toHaveBeenCalled();
+      expect(screen.getByRole("alert")).toHaveTextContent(
+        "Submissions can be edited only in the first 15 minutes after submitting."
+      );
+    });
+
+    it("keeps a failed save's reason in the form and offers no Save a new try can't fix", () => {
+      setupEdit({
+        submissionPhase: "error",
+        submissionError:
+          "This decision isn't taking entries, so this submission can't be edited.",
+        submissionErrorCode: "COMPETITION_NOT_ACCEPTING",
+      });
+      expect(screen.getByRole("alert")).toHaveTextContent(
+        "This decision isn't taking entries, so this submission can't be edited."
+      );
+      expect(additionalInfoProps.editCopy.actionLabels.closed).toBe(
+        "Editing Closed"
+      );
+      // No signing note either: the form can't save.
+      expect(additionalInfoProps.identity.canSubmit).toBe(false);
+    });
+
+    it("says the window closed when the server's clock says so", () => {
+      setupEdit({
+        submissionPhase: "error",
+        submissionError: "Closed",
+        submissionErrorCode: "COMPETITION_ENTRY_EDIT_WINDOW_CLOSED",
+      });
+      expect(
+        screen.getAllByText(
+          "The 15-minute edit window has closed. Your submission was not changed."
+        ).length
+      ).toBeGreaterThan(0);
+    });
+
+    it("says a declined signature saved nothing, and Save stays offered", () => {
+      setupEdit({
+        submissionPhase: "idle",
+        submissionError: "Signature declined. Nothing was saved.",
+        submissionErrorCode: "SIGNATURE_DECLINED",
+      });
+      expect(
+        screen.getByText("Signature declined. Nothing was saved.")
+      ).toBeInTheDocument();
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+      expect(additionalInfoProps.editCopy.actionLabels.closed).toBeUndefined();
+    });
+
+    it("shows an edit's wallet failure once, in its own form message", () => {
+      setupEdit({
+        submissionPhase: "error",
+        submissionError:
+          "Your wallet couldn't sign the edit. Nothing was saved.",
+        submissionErrorCode: null,
+        signingOutcome: "failed",
+      });
+      // No second, new-submission footer message in the edit form.
+      expect(additionalInfoProps.signingOutcome).toBeNull();
+      expect(screen.getByRole("alert")).toHaveTextContent(
+        "Your wallet couldn't sign the edit. Nothing was saved."
+      );
+      expect(additionalInfoProps.editCopy.actionLabels.closed).toBeUndefined();
+    });
+
+    it("offers no collaborator picker in an edit: collaborators can't change", () => {
+      formState.currentStep = SubmissionStep.ARTWORK;
+      render(
+        <MemesArtSubmissionContainer
+          onClose={onClose}
+          wave={wave}
+          sourceDrop={sourceDrop()}
+          editing
+        />
+      );
+      expect(artworkProps.onCollaboratorsChange).toBeUndefined();
+    });
+
+    it("answers Escape in the vote reset dialog as Keep Editing, not by closing the form", async () => {
+      mockFetchDropCompetitionContext.mockResolvedValue(context(2));
+      const submitArtwork = setupEdit();
+      await act(async () => {
+        await additionalInfoProps.onSubmit();
+      });
+      const dialog = await screen.findByRole("alertdialog", {
+        name: "Save your changes?",
+      });
+      const outer = jest.fn();
+      document.addEventListener("keydown", outer);
+      const escape = new KeyboardEvent("keydown", {
+        key: "Escape",
+        bubbles: true,
+        cancelable: true,
+      });
+      act(() => {
+        dialog.dispatchEvent(escape);
+      });
+      document.removeEventListener("keydown", outer);
+      expect(escape.defaultPrevented).toBe(true);
+      expect(outer).not.toHaveBeenCalled();
+      expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+      expect(screen.getByTestId("additional-submit")).toBeVisible();
+      expect(onClose).not.toHaveBeenCalled();
+      expect(submitArtwork).not.toHaveBeenCalled();
+    });
+
+    it("answers Android Back in the vote reset dialog as Keep Editing, not by closing the form", async () => {
+      mockFetchDropCompetitionContext.mockResolvedValue(context(2));
+      const submitArtwork = setupEdit();
+      await act(async () => {
+        await additionalInfoProps.onSubmit();
+      });
+      const dialog = await screen.findByRole("alertdialog", {
+        name: "Save your changes?",
+      });
+      const layer = [...mockBackLayers]
+        .reverse()
+        .find((item) => item.element.current === dialog);
+      expect(layer).toBeDefined();
+      act(() => layer!.onBack());
+      expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+      expect(screen.getByTestId("additional-submit")).toBeVisible();
+      expect(onClose).not.toHaveBeenCalled();
+      expect(submitArtwork).not.toHaveBeenCalled();
+    });
+
+    it("refuses to sign once the 15-minute window has closed", async () => {
+      const setToast = jest.fn();
+      mockAuth.mockReturnValue({
+        connectedProfile: null,
+        requestAuth: jest.fn(async () => ({ success: true })),
+        setToast,
+      } as any);
+      mockFetchDropCompetitionContext.mockResolvedValue(
+        context(0, Date.now() - 15 * 60_000)
+      );
+      const submitArtwork = setupEdit();
+      await act(async () => {
+        await additionalInfoProps.onSubmit();
+      });
+      expect(setToast).toHaveBeenCalledWith({
+        type: "error",
+        title: "Couldn't save your changes.",
+        description:
+          "Submissions can be edited only in the first 15 minutes after submitting. Your submission was not changed.",
+      });
+      expect(submitArtwork).not.toHaveBeenCalled();
+      // The refusal also stays in the form, not only in the toast.
+      expect(screen.getByRole("alert")).toHaveTextContent(
+        "Submissions can be edited only in the first 15 minutes after submitting."
+      );
     });
   });
 });

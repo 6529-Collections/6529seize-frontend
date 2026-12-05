@@ -114,6 +114,63 @@ reached), select the header restriction control to see the reason, then use
   If loading fails, select `Retry loading submission` or `Close` and try later.
 - Closing the modal discards an unsaved plan with the rest of the draft.
 
+## Edit a Submission in Its First 15 Minutes
+
+- For 15 minutes after you submit, your own Main Stage submission shows `Edit`
+  with the time left, for example `12 minutes left`. The grid card shows a
+  compact `Edit · 12 min left`; the list card, its touch menu, and the
+  single-drop details (`Edit · 12 minutes left`, with `Resubmit Drop` as the
+  secondary action) offer it too. It disappears when the window closes, and
+  the single-drop details then say `Editing closed 15 minutes after you
+  submitted. To change this work, resubmit it.`
+- `Edit` opens the submission form filled with your saved artwork, supporting
+  media, title, description, traits, and additional information. Accept the
+  terms again, change what you need, and select `Save Changes`. Your wallet
+  signs every edit, even in a decision where new submissions need no
+  signature. `What to expect` describes that request: a 6529 message with the
+  action `ENTRY_CREATE`, this entry's ID and your wallet address. It moves no
+  funds and costs no gas.
+- The button says what is happening: `Checking…`, `Sign in Wallet…`,
+  `Saving…`, then `Saved`. If you decline the signature, the form
+  says `Signature declined. Nothing was saved.`; if your wallet can't sign,
+  it says `Your wallet couldn't sign the edit. Nothing was saved.` While
+  supporting media is still uploading, `Save Changes` waits for it.
+- If a save doesn't go through, the reason stays in the form until you try
+  again. When a new try can't help (the window closed, the entry is no longer
+  active or was withdrawn, or the decision closed or isn't taking entries),
+  `Save Changes` becomes a disabled `Editing Closed`. If collaborators have
+  accepted the artwork, its title, description, artwork and artist can't
+  change: undo those changes and save again, or resubmit. A refusal says
+  `Your changes weren't saved. Check the form and try again.`, and an
+  unexpected failure says `Your changes may not have been saved. Select Save
+  Changes to try again.`
+- The edit replaces the submission in place. It stays in the same wave and
+  decision, and keeps its place in the submission order. In the wave's drop
+  list its text shows `(edited)`, like an edited chat message.
+  Collaborator invitations can't be changed by an edit. Artwork that
+  collaborators have already accepted stays locked, so resubmit to replace it.
+- **Editing resets the votes the entry has received.** If the entry has votes,
+  you are asked before signing: `Editing resets the votes this entry has
+  received.`, with the number of voters. Their votes are removed as if never
+  cast, so their voting power is free again and they can vote on the edited
+  version. The dialog also says your wallet asks you to sign next, at no gas
+  cost. `Keep Editing` returns to the form without saving.
+- An edit also clears the submission's reactions, curations and bookmarks, and
+  removes other people's subscriptions to it. You are subscribed to your own
+  submission again, even if you had unsubscribed. Mentions and collaborator
+  invitations stay, and only people newly mentioned by the edit are notified.
+- After 15 minutes the edit is refused and the submission is not changed. Use
+  `Resubmit` to post a new version instead. If the window closes while the
+  form is open, the form stays where you were, with what you typed, and
+  `Save Changes` becomes `Editing Closed`.
+- After a save, the leaderboard card shows the edited version and the reset
+  votes right away.
+- The 15 minutes count from the original submission and are measured by the
+  6529.io servers, so several edits inside the window all count from the same
+  start.
+- Entries in a wave that moved to the 6529 Network can't be edited on 6529.io.
+  The Memes Main Stage is on 6529.io today.
+
 ## Common Scenarios
 
 - `I Agree & Continue` stays disabled until the agreement checkbox is checked.

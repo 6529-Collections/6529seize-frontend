@@ -101,6 +101,15 @@ jest.mock("@/helpers/image.helpers", () => ({
   ImageScale: { AUTOx450: "x", AUTOx1080: "y" },
 }));
 
+jest.mock(
+  "@/components/waves/memes/submission/edit/MemesArtEditActionSlot",
+  () => ({
+    MemesArtEditActionSlot: (props: any) => (
+      <div data-testid="edit-slot" data-variant={props.variant} />
+    ),
+  })
+);
+
 const mockMenuOpen = jest.fn();
 jest.mock(
   "@/components/waves/leaderboard/grid/WaveLeaderboardGridItemMobileActionsMenu",
@@ -810,5 +819,23 @@ describe("WaveLeaderboardGalleryItem", () => {
     openDropButton.focus();
     await userEvent.keyboard("{Enter}");
     expect(onDropClick).toHaveBeenCalledTimes(1);
+  });
+
+  it("puts the artist's Edit after Vote, on its own footer row", () => {
+    render(
+      <WaveLeaderboardGalleryItem
+        drop={drop}
+        onDropClick={jest.fn()}
+        wave={{ id: "w1" } as any}
+      />
+    );
+    const vote = screen.getByTestId("vote-btn");
+    const edit = screen.getByTestId("edit-slot");
+    expect(edit).toHaveAttribute("data-variant", "compact");
+    // After Vote in the same wrapping row: it never squeezes or covers Vote.
+    expect(
+      vote.compareDocumentPosition(edit) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+    expect(edit.parentElement).toBe(vote.parentElement?.parentElement);
   });
 });

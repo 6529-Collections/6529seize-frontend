@@ -1,5 +1,9 @@
 import { act, renderHook } from "@testing-library/react";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import {
+  QueryClient,
+  QueryClientProvider,
+  QueryObserver,
+} from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { ApiCompetition } from "@/generated/models/ApiCompetition";
 import { ApiCreateDropRequest } from "@/generated/models/ApiCreateDropRequest";
@@ -7,11 +11,17 @@ import { useCompetitionEntrySubmit } from "@/hooks/competitions/useCompetitionEn
 import {
   createCompetitionEntry,
   invalidateCompetition,
+  invalidateCompetitionAuthors,
+  updateCompetitionEntryContent,
 } from "@/services/api/competitions-api";
-import { fetchDropV2ById } from "@/services/api/wave-drops-v2-api";
+import {
+  fetchDropMetadataByIdV2,
+  fetchDropV2ById,
+} from "@/services/api/wave-drops-v2-api";
 import { transformToApiRequest } from "@/components/waves/memes/submission/utils/artworkSubmissionRequest";
 import { getInitialTraitsValues } from "@/components/waves/memes/traits/schema";
 import { ApiDropType } from "@/generated/models/ApiDropType";
+import { QueryKey } from "@/components/react-query-wrapper/query-keys";
 import { isWalletSigningError } from "@/helpers/wallet-error.helpers";
 
 let mockViewer = "viewer:self";
@@ -25,9 +35,12 @@ jest.mock("@/hooks/competitions/useCompetitionQueries", () => ({
 jest.mock("@/services/api/competitions-api", () => ({
   createCompetitionEntry: jest.fn(),
   invalidateCompetition: jest.fn(),
+  invalidateCompetitionAuthors: jest.fn(),
+  updateCompetitionEntryContent: jest.fn(),
 }));
 jest.mock("@/services/api/wave-drops-v2-api", () => ({
   fetchDropV2ById: jest.fn(),
+  fetchDropMetadataByIdV2: jest.fn(),
 }));
 const competition = Object.assign(new ApiCompetition(), {
   id: "selected",
@@ -41,8 +54,9 @@ const content = Object.assign(new ApiCreateDropRequest(), {
   signature_message: "old-message",
   parts: [],
 });
+let client: QueryClient;
 function setup(selected: ApiCompetition | null = competition) {
-  const client = new QueryClient();
+  client = new QueryClient();
   return renderHook(() => useCompetitionEntrySubmit(selected), {
     wrapper: ({ children }: { children: ReactNode }) => (
       <QueryClientProvider client={client}>{children}</QueryClientProvider>
@@ -60,6 +74,11 @@ beforeEach(() => {
     .mocked(createCompetitionEntry)
     .mockResolvedValue({ id: "entry", drop_id: "saved-drop" } as never);
   jest.mocked(fetchDropV2ById).mockResolvedValue({ id: "saved-drop" } as never);
+  jest
+    .mocked(fetchDropMetadataByIdV2)
+    .mockImplementation(async ({ priorityMetadata }) => [
+      ...(priorityMetadata ?? []),
+    ]);
   jest.mocked(invalidateCompetition).mockResolvedValue(undefined);
 });
 it("does not create an entry after a canceled signature and can sign a retry", async () => {
@@ -259,4 +278,237 @@ it.each([
   });
   expect(mockSign).not.toHaveBeenCalled();
   expect(createCompetitionEntry).not.toHaveBeenCalled();
+});
+
+describe("editing an entry", () => {
+  const target = { entryId: "entry-1", dropId: "drop-1" };
+  beforeEach(() => {
+    jest
+      .mocked(updateCompetitionEntryContent)
+      .mockResolvedValue({ id: "entry-1", drop_id: "drop-1" } as never);
+    jest.mocked(fetchDropV2ById).mockResolvedValue({ id: "drop-1" } as never);
+    jest.mocked(invalidateCompetitionAuthors).mockResolvedValue(undefined);
+  });
+
+  it("signs the ENTRY_CREATE envelope bound to the entry and its drop and replaces the content", async () => {
+    const { result } = setup();
+    let saved: unknown;
+    await act(async () => {
+      saved = await result.current(content, target);
+    });
+    expect(createCompetitionEntry).not.toHaveBeenCalled();
+    const [identity, entryId, request] = jest.mocked(
+      updateCompetitionEntryContent
+    ).mock.calls[0]!;
+    expect(identity).toEqual({ waveId: "wave", competitionId: "selected" });
+    expect(entryId).toBe("entry-1");
+    expect(request).toMatchObject({
+      config_version: 3,
+      drop: { wave_id: "wave", signature: null },
+      signature: { message: "competition-message" },
+    });
+    expect(mockSign).toHaveBeenCalledWith(
+      "ENTRY_CREATE",
+      { drop: request.drop, drop_id: "drop-1" },
+      "entry-1",
+      "drop-1"
+    );
+    expect(saved).toEqual({ id: "drop-1" });
+    expect(invalidateCompetitionAuthors).toHaveBeenCalledWith(
+      expect.anything(),
+      "wave"
+    );
+  });
+
+  it("writes the saved metadata after each edit, so a second edit starts from the first", async () => {
+    const metadataKey = [
+      QueryKey.DROP,
+      { drop_id: "drop-1", view: "metadata" },
+    ];
+    const first = [{ data_key: "title", data_value: "After the first edit" }];
+    const second = [{ data_key: "title", data_value: "After the second edit" }];
+    const { result } = setup();
+    client.setQueryData(metadataKey, [
+      { data_key: "title", data_value: "Before" },
+    ]);
+    jest
+      .mocked(fetchDropV2ById)
+      .mockResolvedValueOnce({ id: "drop-1", metadata: first } as never)
+      .mockResolvedValueOnce({ id: "drop-1", metadata: second } as never);
+    await act(async () => {
+      await result.current(content, target);
+    });
+    // Written, never removed: an open edit form keeps observing data.
+    expect(client.getQueryData(metadataKey)).toEqual(first);
+    await act(async () => {
+      await result.current(
+        { ...content, parts: [{ content: "second", media: [] }] } as never,
+        target
+      );
+    });
+    expect(client.getQueryData(metadataKey)).toEqual(second);
+    expect(updateCompetitionEntryContent).toHaveBeenCalledTimes(2);
+    expect(mockSign).toHaveBeenCalledTimes(2);
+    expect(fetchDropMetadataByIdV2).toHaveBeenCalledWith(
+      expect.objectContaining({ dropId: "drop-1", throwOnError: true })
+    );
+  });
+
+  it("never caches partial metadata as complete when the full fetch fails", async () => {
+    const metadataKey = [
+      QueryKey.DROP,
+      { drop_id: "drop-1", view: "metadata" },
+    ];
+    const cached = [{ data_key: "title", data_value: "Before" }];
+    const { result } = setup();
+    client.setQueryData(metadataKey, cached);
+    jest.mocked(fetchDropV2ById).mockResolvedValueOnce({
+      id: "drop-1",
+      metadata: [{ data_key: "title", data_value: "Priority only" }],
+    } as never);
+    jest
+      .mocked(fetchDropMetadataByIdV2)
+      .mockRejectedValueOnce(new Error("Unavailable"));
+    await act(async () => {
+      await result.current(content, target);
+    });
+    // Kept (an open form still observes it) but stale, so the next mount
+    // fetches it again.
+    expect(client.getQueryData(metadataKey)).toEqual(cached);
+    expect(client.getQueryState(metadataKey)?.isInvalidated).toBe(true);
+  });
+
+  it("refreshes what the accepted edit changed even when it can't be read back", async () => {
+    const { result } = setup();
+    const metadataKey = [
+      QueryKey.DROP,
+      { drop_id: "drop-1", view: "metadata" },
+    ];
+    // An open form observes the metadata with pre-edit priority fields.
+    const readMetadata = jest.fn(async () => [
+      { data_key: "title", data_value: "Before" },
+    ]);
+    const observer = new QueryObserver(client, {
+      queryKey: metadataKey,
+      queryFn: readMetadata,
+      staleTime: 60_000,
+    });
+    const unsubscribe = observer.subscribe(() => undefined);
+    await act(async () => {
+      await observer.refetch();
+    });
+    readMetadata.mockClear();
+    const invalidate = jest.spyOn(client, "invalidateQueries");
+    const unreadable = new Error("Read failed");
+    jest.mocked(fetchDropV2ById).mockRejectedValueOnce(unreadable);
+    await act(async () => {
+      // Tagged as accepted, so the form never says nothing was saved.
+      await expect(result.current(content, target)).rejects.toMatchObject({
+        name: "CompetitionEntryReadBackError",
+        readError: unreadable,
+      });
+    });
+    expect(updateCompetitionEntryContent).toHaveBeenCalledTimes(1);
+    expect(invalidateCompetition).toHaveBeenCalled();
+    expect(invalidateCompetitionAuthors).toHaveBeenCalledWith(
+      expect.anything(),
+      "wave"
+    );
+    expect(invalidate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        queryKey: [QueryKey.DROPS_LEADERBOARD, { waveId: "wave" }],
+      })
+    );
+    expect(invalidate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        queryKey: [QueryKey.DROP, { drop_id: "drop-1" }],
+      })
+    );
+    // Marked stale, not refetched: a refetch would merge the pre-edit
+    // fields back in.
+    expect(readMetadata).not.toHaveBeenCalled();
+    expect(client.getQueryState(metadataKey)?.isInvalidated).toBe(true);
+    unsubscribe();
+  });
+
+  it("reports an edit's wallet failure as a signing error and sends nothing", async () => {
+    const cause = new Error("hardware wallet disconnected");
+    mockSign.mockRejectedValueOnce(cause);
+    const onSigning = jest.fn();
+    const onSigned = jest.fn();
+    const { result } = setup();
+    let thrown: unknown;
+    await act(async () => {
+      thrown = await result
+        .current(content, target, { onSigning, onSigned })
+        .catch((error: unknown) => error);
+    });
+    expect(isWalletSigningError(thrown)).toBe(true);
+    expect((thrown as Error).cause).toBe(cause);
+    expect(onSigning).toHaveBeenCalledTimes(1);
+    expect(onSigned).not.toHaveBeenCalled();
+    expect(updateCompetitionEntryContent).not.toHaveBeenCalled();
+    // Still bound to the edited entry and its drop.
+    expect(mockSign).toHaveBeenCalledWith(
+      "ENTRY_CREATE",
+      expect.objectContaining({ drop_id: "drop-1" }),
+      "entry-1",
+      "drop-1"
+    );
+  });
+
+  it("rethrows an edit's declined signature as is and sends nothing", async () => {
+    const declined = Object.assign(new Error("User rejected"), { code: 4001 });
+    mockSign.mockRejectedValueOnce(declined);
+    const { result } = setup();
+    await act(async () => {
+      await expect(result.current(content, target)).rejects.toBe(declined);
+    });
+    expect(updateCompetitionEntryContent).not.toHaveBeenCalled();
+  });
+
+  it("signs every edit, even where new entries need no signature", async () => {
+    const { result } = setup(
+      Object.assign(new ApiCompetition(), {
+        ...competition,
+        participation: { signature_required: false },
+      })
+    );
+    await act(async () => {
+      await result.current(content);
+    });
+    expect(mockSign).not.toHaveBeenCalled();
+    await act(async () => {
+      await result.current(content, target);
+    });
+    expect(mockSign).toHaveBeenCalledWith(
+      "ENTRY_CREATE",
+      expect.objectContaining({ drop_id: "drop-1" }),
+      "entry-1",
+      "drop-1"
+    );
+    expect(
+      jest.mocked(updateCompetitionEntryContent).mock.calls[0]![2]
+    ).toMatchObject({ signature: { message: "competition-message" } });
+  });
+
+  it("never reuses a new entry's signed command for an edit", async () => {
+    jest
+      .mocked(createCompetitionEntry)
+      .mockRejectedValueOnce(new Error("network"));
+    const { result } = setup();
+    await act(async () => {
+      await expect(result.current(content)).rejects.toThrow("network");
+    });
+    await act(async () => {
+      await result.current(content, target);
+    });
+    expect(mockSign).toHaveBeenCalledTimes(2);
+    expect(mockSign).toHaveBeenLastCalledWith(
+      "ENTRY_CREATE",
+      expect.objectContaining({ drop_id: "drop-1" }),
+      "entry-1",
+      "drop-1"
+    );
+  });
 });
