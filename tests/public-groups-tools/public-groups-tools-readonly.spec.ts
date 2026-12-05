@@ -1,5 +1,8 @@
 import { installGroupGrantFixtures } from "../support/groupGrantFixtures";
-import { installSurfaceSimulation } from "../support/surfaceSimulation";
+import {
+  downloadControlName,
+  installSurfaceSimulation,
+} from "../support/surfaceSimulation";
 import type { Locator, Page } from "@playwright/test";
 
 import {
@@ -885,7 +888,7 @@ test.describe("Public tools, calendar, and removed Groups route coverage @surfac
 
   test("renders the subscriptions report read-only and keeps download actions explicit", async ({
     page,
-  }) => {
+  }, testInfo) => {
     await gotoReady(page, "/tools/subscriptions-report");
 
     await expect(page).toHaveURL(
@@ -925,7 +928,10 @@ test.describe("Public tools, calendar, and removed Groups route coverage @surfac
       "past subscription rows or empty state"
     );
     await expect(
-      page.getByRole("button", { name: /^Download$/ })
+      page.getByRole("button", {
+        name: downloadControlName(testInfo.project.name, "Download"),
+        exact: true,
+      })
     ).toBeVisible();
     await expect(
       page.getByRole("button", { name: "My Subscriptions" })
