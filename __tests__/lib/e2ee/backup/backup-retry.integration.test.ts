@@ -78,11 +78,19 @@ interface NotifyingStore {
  */
 async function engineNotified(device: TestDevice): Promise<void> {
   const store = (
-    device.engine as unknown as { ctx: { store: NotifyingStore } }
-  ).ctx.store;
-  while (store.notifyScheduled) {
+    device.engine as unknown as { ctx?: { store?: Partial<NotifyingStore> } }
+  ).ctx?.store;
+  // Fail loudly if the store changes shape, rather than racing or hanging.
+  if (
+    typeof store?.notifyScheduled !== "boolean" ||
+    typeof store.subscribe !== "function"
+  ) {
+    throw new Error("The engine store no longer exposes its pending notice");
+  }
+  const notifying = store as NotifyingStore;
+  while (notifying.notifyScheduled) {
     await new Promise<void>((resolve) => {
-      const unsubscribe = store.subscribe(() => {
+      const unsubscribe = notifying.subscribe(() => {
         unsubscribe();
         resolve();
       });
