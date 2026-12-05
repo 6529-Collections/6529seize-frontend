@@ -22,6 +22,11 @@ jest.mock("@/hooks/useDeviceInfo", () => ({
     isMobileDevice: false,
   })),
 }));
+let mockIsCapacitor = false;
+jest.mock("@/hooks/useCapacitor", () => ({
+  __esModule: true,
+  default: () => ({ isCapacitor: mockIsCapacitor }),
+}));
 jest.mock(
   "@/components/drops/view/item/content/attachments/PdfAttachmentPreview",
   () => ({
@@ -42,14 +47,15 @@ const hadCreateObjectURL = "createObjectURL" in URL;
 const hadRevokeObjectURL = "revokeObjectURL" in URL;
 
 describe("DropAttachmentDisplay", () => {
-  beforeEach(() =>
+  beforeEach(() => {
+    mockIsCapacitor = false;
     jest.mocked(useDeviceInfo).mockReturnValue({
       isAppleMobile: false,
       hasTouchScreen: false,
       isApp: false,
       isMobileDevice: false,
-    })
-  );
+    });
+  });
 
   it("uses a page-aware reader on iOS and unmounts it when interaction is disabled", async () => {
     jest.mocked(useDeviceInfo).mockReturnValue({
@@ -520,4 +526,28 @@ describe("DropAttachmentDisplay", () => {
     );
     expect(screen.getByRole("button", { name: "Copied" })).toBeInTheDocument();
   });
+
+  it.each([
+    { isCapacitor: false, label: "Download" },
+    // The phone apps hand the file to the share panel.
+    { isCapacitor: true, label: "Save or share" },
+  ])(
+    "labels the menu download for its platform (native=$isCapacitor)",
+    async ({ isCapacitor, label }) => {
+      mockIsCapacitor = isCapacitor;
+      const user = userEvent.setup();
+      render(
+        <DropAttachmentDisplay
+          mimeType="text/csv"
+          attachmentUrl="ipfs://bafybeigateway/sample.csv"
+          fileName="sample.csv"
+        />
+      );
+
+      await user.click(
+        screen.getByRole("button", { name: "Attachment options" })
+      );
+      expect(screen.getByRole("button", { name: label })).toBeInTheDocument();
+    }
+  );
 });

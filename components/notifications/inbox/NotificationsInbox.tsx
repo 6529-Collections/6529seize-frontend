@@ -27,8 +27,14 @@ const ACTION_CLASS =
 
 export default function NotificationsInbox({
   onClose,
+  legacyDmsClosed,
 }: {
   readonly onClose: () => void;
+  /**
+   * Closed unencrypted DMs leave no notification here (useLegacyDmClosed).
+   * Required, so no caller can fall back to showing them.
+   */
+  readonly legacyDmsClosed: boolean;
 }) {
   const locale = useBrowserLocale();
   const { connectedProfile, activeProfileProxy, setToast } = useAuth();
@@ -46,7 +52,7 @@ export default function NotificationsInbox({
     causeExclude: getExcludedNotificationCauses(hideNftPurchasing),
   });
   const notifications = query.items.filter((item) =>
-    isNotificationVisible(item, hideNftPurchasing)
+    isNotificationVisible(item, hideNftPurchasing, legacyDmsClosed)
   );
   const markRead = useMutation({
     mutationFn: async (target: number[] | "all") => {

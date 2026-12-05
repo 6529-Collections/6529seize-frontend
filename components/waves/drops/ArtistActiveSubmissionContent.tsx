@@ -6,6 +6,7 @@ import MediaTypeBadge from "@/components/drops/media/MediaTypeBadge";
 import MediaDisplay from "@/components/drops/view/item/content/media/MediaDisplay";
 import DropVoteProgressing from "@/components/drops/view/utils/DropVoteProgressing";
 import { QueryKey } from "@/components/react-query-wrapper/ReactQueryWrapper";
+import { WavesMoveScope } from "@/components/waves-move/WavesMoveScope";
 import { useCompactMode } from "@/contexts/CompactModeContext";
 import type { ApiProfileMin } from "@/generated/models/ApiProfileMin";
 import { formatNumberWithCommas } from "@/helpers/Helpers";
@@ -217,11 +218,19 @@ export const ArtistActiveSubmissionContent: React.FC<
                   </div>
                 </div>
                 {submission.drop && (
-                  <SingleWaveDropVote
-                    drop={submission.drop}
-                    size={SingleWaveDropVoteSize.MINI}
-                    onVoteSuccess={handleVoteSuccess}
-                  />
+                  // Each vote follows its own wave's part in the move to the
+                  // 6529 Network, not the page or wave the panel opened from.
+                  <WavesMoveScope
+                    wave={submission.drop.wave}
+                    waveId={submission.drop.wave.id}
+                    dropId={submission.drop.id}
+                  >
+                    <SingleWaveDropVote
+                      drop={submission.drop}
+                      size={SingleWaveDropVoteSize.MINI}
+                      onVoteSuccess={handleVoteSuccess}
+                    />
+                  </WavesMoveScope>
                 )}
               </div>
             ))}

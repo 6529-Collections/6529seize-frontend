@@ -1,0 +1,29 @@
+name: Documentation problem
+description: A page, help text or README is missing, wrong or unclear.
+labels: ["docs", "needs triage"]
+body:
+  - type: input
+    id: location
+    attributes:
+      label: Where
+      description: "A link to the page, the help text or the file in this repository."
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: What is wrong or missing
+      description: Quote the text that is wrong, and say what is true instead, if you know.
+    validations:
+      required: true
+  - type: textarea
+    id: suggestion
+    attributes:
+      label: Suggested wording
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before you submit
+      options:
+        - label: I searched the issues and found no report of this problem.
+          required: true

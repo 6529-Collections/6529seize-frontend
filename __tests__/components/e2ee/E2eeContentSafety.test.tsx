@@ -5,6 +5,7 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
+import { Capacitor } from "@capacitor/core";
 import { E2eeAttachmentView } from "@/components/e2ee/conversation/E2eeAttachmentView";
 import {
   E2eeMessageItem,
@@ -181,6 +182,31 @@ describe("attachments", () => {
     expect(
       screen.getByRole("button", { name: "Download _invoicefdp.exe" })
     ).toBeInTheDocument();
+  });
+
+  it("names the file action Save or share in the phone apps", () => {
+    // The phone apps hand the file to the system share panel.
+    const nativeSpy = jest
+      .spyOn(Capacitor, "isNativePlatform")
+      .mockReturnValue(true);
+    try {
+      render(
+        <E2eeAttachmentView
+          engine={createFakeE2eeEngine()}
+          g={GROUP_G}
+          messageId="m1"
+          attachment={attachment({ name: "report.pdf" })}
+        />
+      );
+      expect(
+        screen.getByRole("button", { name: "Save or share report.pdf" })
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByRole("button", { name: "Download report.pdf" })
+      ).not.toBeInTheDocument();
+    } finally {
+      nativeSpy.mockRestore();
+    }
   });
 
   it("renders an image inline once its real size fits", async () => {
