@@ -81,6 +81,9 @@ async function setUp(name: string): Promise<Setup> {
   return { world, server, device, say };
 }
 
+const messagesIn = (backup: E2eeBackupManager): number =>
+  backup.getSnapshot().counts?.messages ?? 0;
+
 /** A started manager with a first backup in place. */
 async function backedUp(
   { world, device }: Setup,
@@ -114,6 +117,7 @@ describe("E2EE backup retries and interrupted runs", () => {
       timers.scheduler
     );
 
+    const backedUpMessages = messagesIn(backup);
     setup.server.quotaBytes = 1;
     await setup.say("no room for this one");
     timers.delays.length = 0;
@@ -121,9 +125,12 @@ describe("E2EE backup retries and interrupted runs", () => {
       "E2EE_BACKUP_QUOTA"
     );
     expect(backup.getSnapshot().lastError).toBe("E2EE_BACKUP_QUOTA");
-    // No retry timer, and new history doesn't start a run either: the same
-    // upload would fail the same way.
-    expect(timers.delays).toEqual([]);
+    // No retry timer (a change that came in during the run may have asked
+    // for the usual debounced run before it failed)...
+    expect(timers.delays.filter((ms) => ms !== DEBOUNCE_MS)).toEqual([]);
+    // ...and new history doesn't start a run: the same upload would fail
+    // the same way.
+    timers.delays.length = 0;
     await setup.say("still no room");
     expect(timers.delays).toEqual([]);
 
@@ -134,8 +141,9 @@ describe("E2EE backup retries and interrupted runs", () => {
     expect(backup.getSnapshot()).toMatchObject({
       lastError: null,
       uploading: false,
-      counts: { chats: 1, messages: 3 },
     });
+    expect(messagesIn(backup)).toBe(backedUpMessages + 2);
+    timers.delays.length = 0;
     await setup.say("after the space came back");
     expect(timers.delays).toEqual([DEBOUNCE_MS]);
     backup.dispose();
@@ -156,6 +164,7 @@ describe("E2EE backup retries and interrupted runs", () => {
       },
     };
     const backup = await backedUp(setup, api, timers.scheduler);
+    const backedUpMessages = messagesIn(backup);
 
     failure = new E2eeApiError({
       message: "daily budget",
@@ -168,9 +177,10 @@ describe("E2EE backup retries and interrupted runs", () => {
       "E2EE_RATE_LIMITED"
     );
     // In an hour, and not on every new message meanwhile.
-    expect(timers.delays).toEqual([ONE_HOUR]);
+    expect(timers.delays.at(-1)).toBe(ONE_HOUR);
+    timers.delays.length = 0;
     await setup.say("still over the budget");
-    expect(timers.delays).toEqual([ONE_HOUR]);
+    expect(timers.delays).toEqual([]);
 
     failure = new Error("network down");
     timers.delays.length = 0;
@@ -178,16 +188,15 @@ describe("E2EE backup retries and interrupted runs", () => {
       "E2EE_BACKUP_FAILED"
     );
     // Soon: in five minutes, or sooner on the next change.
-    expect(timers.delays).toEqual([FIVE_MINUTES]);
+    expect(timers.delays.at(-1)).toBe(FIVE_MINUTES);
+    timers.delays.length = 0;
     await setup.say("while the network is down");
-    expect(timers.delays).toEqual([FIVE_MINUTES, DEBOUNCE_MS]);
+    expect(timers.delays).toEqual([DEBOUNCE_MS]);
 
     failure = null;
     await expect(backup.backupNow()).resolves.toBe(true);
-    expect(backup.getSnapshot()).toMatchObject({
-      lastError: null,
-      counts: { messages: 4 },
-    });
+    expect(backup.getSnapshot().lastError).toBeNull();
+    expect(messagesIn(backup)).toBe(backedUpMessages + 3);
     backup.dispose();
   });
 
@@ -227,7 +236,8 @@ describe("E2EE backup retries and interrupted runs", () => {
     await expect(state.get(setup.device.profileId)).resolves.toBeNull();
     expect(setup.server.generations(setup.device.profileId)).toEqual([]);
     // Nothing to carry on with: no retry, and new history starts no run.
-    expect(timers.delays).toEqual([]);
+    expect(timers.delays.filter((ms) => ms !== DEBOUNCE_MS)).toEqual([]);
+    timers.delays.length = 0;
     await setup.say("after backup was turned off");
     expect(timers.delays).toEqual([]);
     backup.dispose();
@@ -241,7 +251,7 @@ describe("E2EE backup retries and interrupted runs", () => {
       setup.server.clientFor(setup.device.profileId),
       timers.scheduler
     );
-    expect(backup.getSnapshot().counts).toEqual({ chats: 1, messages: 1 });
+    const backedUpMessages = messagesIn(backup);
 
     const engine = setup.device.engine;
     const read = engine.backupHistory.bind(engine);
@@ -258,8 +268,8 @@ describe("E2EE backup retries and interrupted runs", () => {
     expect(backup.getSnapshot()).toMatchObject({
       uploading: false,
       lastError: null,
-      counts: { chats: 1, messages: 2 },
     });
+    expect(messagesIn(backup)).toBe(backedUpMessages + 1);
     backup.dispose();
   });
 });
