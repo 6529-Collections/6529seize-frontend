@@ -7,6 +7,7 @@ import {
 } from "@/services/api/client-drop-ids";
 import { postIdempotentDrop } from "@/services/api/idempotent-drop-create";
 import { postDrop } from "@/services/api/signed-drop-writes";
+import { SignedWriteCancelledError } from "@/lib/device-signing/signing-decision";
 
 jest.mock("@/services/api/signed-drop-writes", () => ({
   postDrop: jest.fn(),
@@ -260,6 +261,39 @@ it("forgets a kept id when a resend is rejected", async () => {
 
   expect(sentIds()).toEqual([keptId]);
   expect(withClientDropId(content).client_drop_id).not.toBe(keptId);
+});
+
+it("never resends a send cancelled at a signing prompt, and keeps no id", async () => {
+  const cancelled = new SignedWriteCancelledError();
+  postDropMock
+    .mockRejectedValueOnce(cancelled)
+    .mockResolvedValueOnce(serverDrop);
+  const content = request();
+
+  await expect(settle(postIdempotentDrop(content))).rejects.toBe(cancelled);
+  expect(postDropMock).toHaveBeenCalledTimes(1);
+
+  // Nothing was sent, so sending the same text again is a new message.
+  await postIdempotentDrop(content);
+  const [first, second] = sentIds();
+  expect(second).not.toBe(first);
+});
+
+it("keeps the id when the retry after a lost response is cancelled at a signing prompt", async () => {
+  const cancelled = new SignedWriteCancelledError();
+  postDropMock
+    .mockRejectedValueOnce(timeout)
+    .mockRejectedValueOnce(cancelled)
+    .mockResolvedValueOnce(serverDrop);
+  const content = request();
+
+  await expect(settle(postIdempotentDrop(content))).rejects.toBe(cancelled);
+
+  // The first attempt may have created the drop: a resend reuses its id.
+  await postIdempotentDrop(content);
+  const [first, second, third] = sentIds();
+  expect(second).toBe(first);
+  expect(third).toBe(first);
 });
 
 it("leaves a wallet-signed request unchanged and does not retry it", async () => {

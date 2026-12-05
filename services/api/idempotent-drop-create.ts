@@ -7,6 +7,7 @@ import {
 } from "@/services/api/client-drop-ids";
 import { getStructuredApiErrorStatus } from "@/services/api/common-api";
 import { postDrop } from "@/services/api/signed-drop-writes";
+import { isSignedWriteCancelled } from "@/lib/device-signing/signing-decision";
 
 const RETRY_DELAY_MS = 1_000;
 // A longer Retry-After leaves the retry to the user.
@@ -15,9 +16,13 @@ const MAX_RETRY_DELAY_MS = 10_000;
 /**
  * A response can be lost after the API created the drop: a timeout, a network
  * failure or a server error. A client error (4xx other than 408 and 429)
- * means the drop was not created.
+ * means the drop was not created, and so does a send the user cancelled
+ * at a signing prompt: nothing was sent.
  */
 function isOutcomeUnknown(error: unknown): boolean {
+  if (isSignedWriteCancelled(error)) {
+    return false;
+  }
   const status = getStructuredApiErrorStatus(error);
   return (
     status === undefined ||
@@ -59,6 +64,10 @@ export async function postIdempotentDrop(
 ): Promise<ApiDrop> {
   const request = withClientDropId(body);
   const send = () => postDrop(request, { errorMode: "structured" });
+  // An attempt whose outcome is unknown may have created the drop; if its
+  // retry is then cancelled at a signing prompt (nothing sent), the id is
+  // kept for a resend. A definite answer to the retry settles it.
+  const attempt = { mayExist: false };
   try {
     let drop: ApiDrop;
     try {
@@ -72,13 +81,17 @@ export async function postIdempotentDrop(
       ) {
         throw error;
       }
+      attempt.mayExist = true;
       await new Promise((resolve) => setTimeout(resolve, delayMs));
       drop = await send();
     }
     forgetSettledSend(request);
     return drop;
   } catch (error) {
-    if (isOutcomeUnknown(error)) rememberUnsettledSend(request);
+    const unsettled =
+      isOutcomeUnknown(error) ||
+      (attempt.mayExist && isSignedWriteCancelled(error));
+    if (unsettled) rememberUnsettledSend(request);
     else forgetSettledSend(request);
     throw error;
   }

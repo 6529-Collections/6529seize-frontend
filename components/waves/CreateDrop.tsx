@@ -63,11 +63,13 @@ import { useDeviceSigningPrewarm } from "@/hooks/device-signing/useDeviceSigning
 import { useChainEntrySender } from "./create-drop-content/useChainEntrySender";
 import { ChainEntryStageLine } from "./create-drop-content/ChainEntryStageLine";
 import { useDropEnqueue } from "./create-drop-content/useDropEnqueue";
+import { getDropModeExitProps } from "./create-drop-content/drop-mode-exit";
 
 export default function CreateDrop({
   activeDrop,
   onCancelReplyQuote,
   onReplyTargetUnavailable,
+  onRestoreReplyTarget,
   onDropAddedToQueue,
   onAllDropsAdded,
   onServerDropCreated,
@@ -680,6 +682,7 @@ export default function CreateDrop({
       activeDrop,
       onCancelReplyQuote,
       onReplyTargetUnavailable,
+      onRestoreReplyTarget,
       drop,
       isStormMode,
       isDropMode,
@@ -689,17 +692,11 @@ export default function CreateDrop({
       onDropModeChange,
       onSwitchToDropModeWithUrl,
       submitDrop,
-      dropModeToggleExitLabel:
-        fixedDropMode === DropMode.PARTICIPATION && hasExitFixedDropMode
-          ? "Close create drop"
-          : null,
-      canExitDropMode:
-        (fixedDropMode === DropMode.BOTH &&
-          (privileges.chatRestriction === null ||
-            privileges.chatRestriction === ChatRestriction.SLOW_MODE)) ||
-        (fixedDropMode === DropMode.PARTICIPATION && hasExitFixedDropMode),
-      isChatBlockedBySlowMode:
-        privileges.chatRestriction === ChatRestriction.SLOW_MODE,
+      ...getDropModeExitProps(
+        fixedDropMode,
+        privileges.chatRestriction,
+        hasExitFixedDropMode
+      ),
       externalAttachmentDrop,
       onExternalAttachmentDropConsumed,
       canSubmitCurationUrl: canUseCurationUrlSubmit,
@@ -713,6 +710,7 @@ export default function CreateDrop({
     activeDrop,
     onCancelReplyQuote,
     onReplyTargetUnavailable,
+    onRestoreReplyTarget,
     drop,
     isStormMode,
     isDropMode,
