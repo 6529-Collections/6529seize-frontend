@@ -130,8 +130,8 @@ it("refuses a document over 524,288 bytes before anything is signed", () => {
   expect(refusal).toBeInstanceOf(ChainOperationError);
   expect(refusal).toMatchObject({
     reason: "rejected",
-    message:
-      "Your profile would be larger than 524,288 bytes. Make it shorter and try again.",
+    resultName: "DOC_TOO_LARGE",
+    values: { bytes: "524288" },
   });
   // Exactly at the limit with a wallet's signature: accepted; a byte more
   // is refused before signing.

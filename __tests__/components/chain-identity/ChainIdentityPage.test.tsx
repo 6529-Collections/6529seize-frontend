@@ -1,4 +1,9 @@
-import { focusManager } from "@tanstack/react-query";
+import {
+  focusManager,
+  onlineManager,
+  QueryClient,
+  QueryClientProvider,
+} from "@tanstack/react-query";
 import {
   act,
   fireEvent,
@@ -6,7 +11,9 @@ import {
   screen,
   waitFor,
 } from "@testing-library/react";
+import type { ReactNode } from "react";
 import ChainIdentityPage from "@/components/chain-identity/ChainIdentityPage";
+import { QueryKey } from "@/components/react-query-wrapper/query-keys";
 import { ChainGatewayError, chainGateway } from "@/lib/chain-identity/gateway";
 import { draftOperation, submitAndAwait } from "@/lib/chain-identity/operation";
 
@@ -124,10 +131,24 @@ it("asks for a wallet first", () => {
   ).toBeInTheDocument();
 });
 
+it("says it is reading the 6529 Network, with a spinner, while the identity loads", () => {
+  gateway["getIdentityByWallet"]!.mockImplementation(
+    () => new Promise(() => undefined)
+  );
+  render(<ChainIdentityPage />);
+  const status = screen.getByRole("status");
+  expect(status).toHaveTextContent("Reading the 6529 Network");
+  expect(status.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
+});
+
 it("creates an identity after showing the fee, paid by the wallet", async () => {
   gateway["getIdentityByWallet"]!.mockResolvedValue(null);
   render(<ChainIdentityPage />);
   await screen.findByRole("heading", { name: "Create your identity" });
+  // The handle is optional here: its hint gives the format only.
+  expect(
+    await screen.findByText("3 to 15 characters: a to z, 0 to 9 and _.")
+  ).toBeInTheDocument();
   expect(await screen.findByText("2 $fake6529")).toBeInTheDocument();
 
   fireEvent.change(screen.getByLabelText("Handle (optional)"), {
@@ -162,6 +183,25 @@ it("creates an identity after showing the fee, paid by the wallet", async () => 
   expect(await screen.findByText("Done.")).toBeInTheDocument();
 });
 
+it("shows a spinner while Create's optional handle is checked", async () => {
+  gateway["getIdentityByWallet"]!.mockResolvedValue(null);
+  gateway["getHandle"]!.mockImplementation(() => new Promise(() => undefined));
+  render(<ChainIdentityPage />);
+  fireEvent.change(await screen.findByLabelText("Handle (optional)"), {
+    target: { value: "Tester_Two" },
+  });
+  const checking = await screen.findByText("Checking the handle.");
+  expect(checking.closest("p")).toHaveAttribute("aria-live", "polite");
+  expect(checking.closest("p")?.querySelector("svg")).toHaveAttribute(
+    "aria-hidden",
+    "true"
+  );
+  const create = screen.getByRole("button", { name: "Create identity" });
+  expect(create).toBeDisabled();
+  // The disabled button names the handle check as its one reason.
+  expect(create).toHaveAccessibleDescription("Checking the handle.");
+});
+
 it("refuses a handle the chain doesn't take before drafting anything", async () => {
   gateway["getIdentityByWallet"]!.mockResolvedValue(null);
   render(<ChainIdentityPage />);
@@ -189,9 +229,9 @@ it("shows an identity's sections and its handle", async () => {
   for (const heading of [
     "REP and NIC",
     "Handle",
-    "Profile",
+    "Details",
     "Wallets",
-    "Sign on this browser",
+    "Browser key",
     "Delegations",
   ]) {
     expect(screen.getByRole("heading", { name: heading })).toBeInTheDocument();
@@ -222,7 +262,7 @@ it("shows the REP and NIC left to give: the TDH less what was given", async () =
   render(<ChainIdentityPage />);
   expect(
     await screen.findByText(
-      "Your TDH, 5,000, is the most REP you can give across everyone, and the most NIC. To give REP or NIC, open the person's profile page."
+      "Your TDH, 5,000, is the most REP you can give across everyone, and the most NIC. To give REP or NIC, open the person's page on 6529.io."
     )
   ).toBeInTheDocument();
   expect(await screen.findByText("3,800 of 5,000")).toBeInTheDocument();
@@ -410,8 +450,9 @@ describe("who pays, by the chain's rule version", () => {
 
 describe("create, then claim a handle, from rule version 8", () => {
   const LATER =
-    "You claim a handle once the identity exists, in the Handle section. A handle needs TDH from wallets that have been in your identity for 30 days, so most new identities wait 30 days for one.";
-  const SHORT = "Short handles open later. Use 5 to 15 characters for now.";
+    "You claim a handle once the identity exists, in the Handle section. A handle needs TDH from wallets that have been in your identity for at least 30 days. Waiting alone isn't enough: those wallets must hold the TDH, and the Handle section shows how much.";
+  const SHORT =
+    "Handles of 3 or 4 characters aren't open yet. Use 5 to 15 characters.";
   const NOT_YET = "Available, but your identity can't claim a handle yet.";
   const OPEN = {
     eligible: true,
@@ -453,6 +494,12 @@ describe("create, then claim a handle, from rule version 8", () => {
     gateway["getIdentityByWallet"]!.mockResolvedValue(null);
     render(<ChainIdentityPage />);
     expect(await screen.findByText(LATER)).toBeInTheDocument();
+    // The wallet that creates the identity and pays, before anything starts.
+    expect(
+      screen.getByText(
+        "This wallet, 0x000000…0000aa, has no identity on the 6529 Network. Create one and this wallet becomes its first wallet. You can add more wallets later. The fee comes from this wallet's balance, and you see it before you sign."
+      )
+    ).toBeInTheDocument();
     expect(
       screen.queryByLabelText("Handle (optional)")
     ).not.toBeInTheDocument();
@@ -550,7 +597,7 @@ describe("create, then claim a handle, from rule version 8", () => {
     render(<ChainIdentityPage />);
     expect(
       await screen.findByText(
-        "5 to 15 characters: a to z, 0 to 9 and _. Shorter handles open later."
+        "Enter a handle of 5 to 15 characters: a to z, 0 to 9 and _. Handles of 3 or 4 characters aren't open yet."
       )
     ).toBeInTheDocument();
     await type("ally");
@@ -618,7 +665,13 @@ describe("create, then claim a handle, from rule version 8", () => {
     render(<ChainIdentityPage />);
     expect(
       await screen.findByText(
-        "Handles need 1,000 TDH from wallets that have been in your identity for 30 days. Your identity has 200."
+        "Handles need 1,000 TDH from wallets that have been in your identity for at least 30 days. Your identity has 200 TDH that counts."
+      )
+    ).toBeInTheDocument();
+    // The shortfall, from the same two numbers: 1,000 less 200.
+    expect(
+      screen.getByText(
+        "You need 800 more TDH from those wallets. Meanwhile you can still save your details and add wallets."
       )
     ).toBeInTheDocument();
     // The reason is read out with the field, before the hint.
@@ -626,9 +679,133 @@ describe("create, then claim a handle, from rule version 8", () => {
       "aria-describedby",
       "chain-identity-handle-reason chain-identity-handle-hint"
     );
+    // The disabled Claim handle points at the same reason.
+    expect(claimButton()).toHaveAttribute(
+      "aria-describedby",
+      "chain-identity-handle-reason chain-identity-handle-hint"
+    );
     await type("tester_two");
     expect(await screen.findByText(NOT_YET)).toBeInTheDocument();
     expect(claimButton()).toBeDisabled();
+  });
+
+  it("gives the shortfall with grouping, and none when the minimum isn't known", async () => {
+    const low = {
+      ...OPEN,
+      eligible: false,
+      minTdh: "5000",
+      seasonedTdh: "1200",
+      reason: "tdh",
+    };
+    withIdentity(low);
+    const view = render(<ChainIdentityPage />);
+    expect(
+      await screen.findByText(
+        "You need 3,800 more TDH from those wallets. Meanwhile you can still save your details and add wallets."
+      )
+    ).toBeInTheDocument();
+    view.unmount();
+    withIdentity({ ...low, minTdh: null });
+    render(<ChainIdentityPage />);
+    expect(await screen.findByLabelText("New handle")).toBeInTheDocument();
+    expect(screen.queryByText(/^You need /)).not.toBeInTheDocument();
+  });
+
+  it("says a typed handle is already yours, without asking the chain", async () => {
+    withIdentity(OPEN, "tester_one");
+    render(<ChainIdentityPage />);
+    await type("Tester_One");
+    const current = "This is already your handle.";
+    expect(await screen.findByText(current)).toBeInTheDocument();
+    expect(screen.queryByText("Checking the handle.")).not.toBeInTheDocument();
+    expect(gateway["getHandle"]).not.toHaveBeenCalled();
+    expect(claimButton()).toBeDisabled();
+    expect(claimButton()).toHaveAccessibleDescription(current);
+  });
+
+  it("keeps Claim off for your own handle even with an answer cached from before the claim", async () => {
+    withIdentity(OPEN, "tester_one");
+    // An answer from before this identity took the handle, still cached.
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    client.setQueryData(
+      [QueryKey.CHAIN_IDENTITY, "handle", "tester_one", PRINCIPAL],
+      {
+        handle: "tester_one",
+        valid: true,
+        available: true,
+        status: "free",
+        principalId: null,
+        claimable: true,
+      }
+    );
+    const Wrapper = ({ children }: { readonly children: ReactNode }) => (
+      <QueryClientProvider client={client}>{children}</QueryClientProvider>
+    );
+    render(<ChainIdentityPage />, { wrapper: Wrapper });
+    await type("tester_one");
+    const current = "This is already your handle.";
+    expect(await screen.findByText(current)).toBeInTheDocument();
+    expect(claimButton()).toBeDisabled();
+    expect(claimButton()).toHaveAccessibleDescription(current);
+    expect(gateway["getHandle"]).not.toHaveBeenCalled();
+  });
+
+  it("says it is checking while a typed handle waits for the network", async () => {
+    withIdentity(OPEN, "tester_one");
+    render(<ChainIdentityPage />);
+    await screen.findByLabelText("New handle");
+    act(() => {
+      onlineManager.setOnline(false);
+    });
+    try {
+      await type("tester_two");
+      expect(
+        await screen.findByText("Checking the handle.")
+      ).toBeInTheDocument();
+      expect(gateway["getHandle"]).not.toHaveBeenCalled();
+      expect(screen.queryByText(/^Enter a handle/)).not.toBeInTheDocument();
+      expect(claimButton()).toBeDisabled();
+    } finally {
+      act(() => {
+        onlineManager.setOnline(true);
+      });
+    }
+  });
+
+  it("says why when the chain can't be asked about a typed handle", async () => {
+    withIdentity(OPEN, "tester_one");
+    gateway["getHandle"]!.mockRejectedValue(
+      new ChainGatewayError(503, "busy", "busy")
+    );
+    render(<ChainIdentityPage />);
+    await type("tester_two");
+    const busy = "The 6529 Network is busy. Try again in a minute.";
+    expect(await screen.findByText(busy)).toBeInTheDocument();
+    expect(screen.queryByText(/^Enter a handle/)).not.toBeInTheDocument();
+    expect(claimButton()).toBeDisabled();
+    expect(claimButton()).toHaveAccessibleDescription(busy);
+  });
+
+  it("says it is checking a typed handle, with a spinner, until the chain answers", async () => {
+    withIdentity(OPEN, "tester_one");
+    gateway["getHandle"]!.mockImplementation(
+      () => new Promise(() => undefined)
+    );
+    render(<ChainIdentityPage />);
+    await type("tester_two");
+    const checking = await screen.findByText("Checking the handle.");
+    expect(checking.closest("p")).toHaveAttribute("aria-live", "polite");
+    expect(checking.closest("p")?.querySelector("svg")).toHaveAttribute(
+      "aria-hidden",
+      "true"
+    );
+    expect(claimButton()).toBeDisabled();
+    expect(claimButton()).toHaveAttribute(
+      "aria-describedby",
+      "chain-identity-handle-hint"
+    );
   });
 
   it("names the reason in the hint when only the handle read gives it", async () => {
@@ -639,7 +816,7 @@ describe("create, then claim a handle, from rule version 8", () => {
     await type("tester_two");
     expect(
       await screen.findByText(
-        "Handles need 1,000 TDH from wallets that have been in your identity for 30 days. Your identity has 200."
+        "Handles need 1,000 TDH from wallets that have been in your identity for at least 30 days. Your identity has 200 TDH that counts."
       )
     ).toBeInTheDocument();
     expect(claimButton()).toBeDisabled();
@@ -653,7 +830,7 @@ describe("create, then claim a handle, from rule version 8", () => {
     await type("tester_two");
     expect(
       await screen.findByText(
-        "Available. Your TDH can't be checked right now, so it is checked when the claim runs. Handles need 1,000 TDH from wallets that have been in your identity for 30 days. With less, the claim fails and its fee is still paid."
+        "Available. Your TDH can't be checked right now, so it is checked when the claim runs. Handles need 1,000 TDH from wallets that have been in your identity for at least 30 days. With less, the claim fails and its fee is still paid."
       )
     ).toBeInTheDocument();
     expect(claimButton()).toBeEnabled();
@@ -663,7 +840,9 @@ describe("create, then claim a handle, from rule version 8", () => {
     withIdentity(undefined, "tester_one");
     render(<ChainIdentityPage />);
     expect(
-      await screen.findByText("3 to 15 characters: a to z, 0 to 9 and _.")
+      await screen.findByText(
+        "Enter a handle of 3 to 15 characters: a to z, 0 to 9 and _."
+      )
     ).toBeInTheDocument();
     await type("abc");
     expect(await screen.findByText("Available.")).toBeInTheDocument();

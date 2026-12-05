@@ -8,9 +8,9 @@ import "@/i18n/namespaces/chain-identity";
 import { confirmFeeLine } from "@/lib/chain-identity/feePayer";
 import { formatFake6529 } from "./chainAmount";
 import { chainFailureText, isFeeShortfall } from "./chainErrorMessage";
-import { shortHex } from "./chainIdentityUi";
+import { ChainBusyText, shortHex } from "./chainIdentityUi";
 import { useChainRuleVersion } from "./chainRuleVersion";
-import type { ChainActionState } from "./useChainAction";
+import { isChainActionUnderWay, type ChainActionState } from "./useChainAction";
 
 const CONFIRM_FEE_COPY = {
   identity: "chainIdentity.action.confirmIdentity",
@@ -141,12 +141,14 @@ function ChainActionStatusContent({
     signingDocument: "chainIdentity.action.signingDocument",
     signing: "chainIdentity.action.signing",
     sending: "chainIdentity.action.sending",
+    holding: "chainIdentity.action.holding",
     held: "chainIdentity.action.held",
     done: "chainIdentity.action.done",
   } as const;
+  const text = t(locale, key[state.kind]);
   return (
     <p className="tw-mb-0 tw-mt-3 tw-text-sm tw-text-iron-300">
-      {t(locale, key[state.kind])}
+      {isChainActionUnderWay(state.kind) ? <ChainBusyText text={text} /> : text}
     </p>
   );
 }

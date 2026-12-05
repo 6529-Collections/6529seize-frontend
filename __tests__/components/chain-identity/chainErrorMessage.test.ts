@@ -147,13 +147,13 @@ describe("the 6529 Network's refusals in plain words", () => {
     const charged =
       "The change didn't go through, and its fee was still charged.";
     expect(ran("HANDLE_TDH_LOW")).toBe(
-      `${charged} Your identity doesn't have enough TDH for a handle yet. Handles need TDH from wallets that have been in your identity for 30 days.`
+      `${charged} Your identity doesn't have enough TDH for a handle yet. Handles need TDH from wallets that have been in your identity for at least 30 days.`
     );
     expect(ran("HANDLE_CLAIM_WAIT")).toBe(
       `${charged} Your identity changed its handle less than 30 days ago. One handle change per 30 days.`
     );
     expect(ran("HANDLE_TOO_SHORT")).toBe(
-      `${charged} Short handles open later. Use 5 to 15 characters for now.`
+      `${charged} Handles of 3 or 4 characters aren't open yet. Use 5 to 15 characters.`
     );
   });
 
@@ -229,7 +229,22 @@ describe("errors that aren't the 6529 Network's", () => {
       "6529.io couldn't confirm this change before signing, so nothing was signed. Try again."
     );
     expect(chainErrorMessage(L, new ChainOperationError("timeout", "x"))).toBe(
-      "The change was sent but isn't final yet. Check again in a few minutes."
+      "The change was sent but isn't final yet. It's usually final about 15 minutes after it was sent."
+    );
+  });
+
+  it("words the size refusal from its name, with the limit in the reader's locale", () => {
+    const tooLarge = new ChainOperationError(
+      "rejected",
+      "The details document would be above the size limit.",
+      "DOC_TOO_LARGE",
+      { bytes: "524288" }
+    );
+    expect(chainFailureText(L, tooLarge)).toBe(
+      "Nothing changed. Your details would be larger than 524,288 bytes. Make them shorter and try again."
+    );
+    expect(chainErrorMessage("de-DE", tooLarge)).toBe(
+      chainErrorMessage(L, tooLarge)?.replace("524,288", "524.288")
     );
   });
 

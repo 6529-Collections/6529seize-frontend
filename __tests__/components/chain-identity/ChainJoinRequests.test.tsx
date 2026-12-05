@@ -384,6 +384,42 @@ it("keeps the card after signing, though the relay stops listing it, and sends a
   expect(await screen.findByText("Done.")).toBeInTheDocument();
 });
 
+it("shows the resend under way, with a spinner, in place of the first try's error", async () => {
+  relay["sign"]!.mockImplementation(async () => {
+    relay["waiting"]!.mockResolvedValue([]);
+    return {
+      ...heldJoin(),
+      last_error: "The 6529 Network could not be reached: timeout",
+    };
+  });
+  relay["retry"]!.mockResolvedValue({ ...heldJoin(), status: "SUBMITTED" });
+  renderRequests();
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Review and sign" })
+  );
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Sign with wallet" })
+  );
+  const unreached =
+    "Your signature is saved, but 6529.io couldn't reach the 6529 Network. Send it again in a minute.";
+  expect(await screen.findByText(unreached)).toBeInTheDocument();
+  // The resend's wait for the 6529 Network doesn't end in this test.
+  (awaitFinal as jest.Mock).mockImplementationOnce(
+    () => new Promise(() => undefined)
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Send again" }));
+  const waiting = await screen.findByText(
+    "Waiting for the 6529 Network to make your change final. That takes about 15 minutes."
+  );
+  expect(waiting.closest('[role="status"]')).not.toBeNull();
+  expect(waiting.closest("p")?.querySelector("svg")).toHaveAttribute(
+    "aria-hidden",
+    "true"
+  );
+  expect(screen.queryByText(unreached)).not.toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Send again" })).toBeDisabled();
+});
+
 it("names an identity with no handle so it reads in a sentence", async () => {
   gateway["getIdentity"]!.mockResolvedValue({
     principalId: JOIN_PRINCIPAL,

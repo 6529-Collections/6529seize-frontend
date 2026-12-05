@@ -35,7 +35,7 @@
   "browserConnector.network.grantOp.rating": "REP and NIC ratings",
   "browserConnector.network.safety": "This signature sends this one change to the 6529 Network and can cost at most the network fee shown. It cannot move ETH or NFTs. 6529 never asks for your recovery phrase or password.",
   "browserConnector.network.safetyGrant": "This signature costs at most the network fee shown now. After that, the key can spend up to the fee budget above, until it ends or you turn it off. It cannot move ETH or NFTs. 6529 never asks for your recovery phrase or password.",
-  "browserConnector.network.grantOff": "To turn it off sooner, open your 6529 Network identity in 6529 Desktop and choose Turn off under Sign on this browser.",
+  "browserConnector.network.grantOff": "To turn it off sooner, open your 6529 Network identity in 6529 Desktop and choose Turn off under Browser key.",
   "browserConnector.network.grantKey": "The key",
   "browserConnector.network.copyKey": "Copy key",
   "browserConnector.network.copied": "Copied",

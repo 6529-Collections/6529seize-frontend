@@ -20,10 +20,12 @@ import { handleClaim, normalizeHandle } from "@/lib/chain-identity/identityOps";
 import { draftOperation } from "@/lib/chain-identity/operation";
 import { walletSigner } from "@/lib/chain-identity/signers";
 import ChainActionStatus from "./ChainActionStatus";
+import { chainErrorMessage } from "./chainErrorMessage";
 import {
   CHAIN_HINT_CLASS,
   CHAIN_INPUT_CLASS,
   CHAIN_LABEL_CLASS,
+  ChainBusyText,
   ChainSection,
 } from "./chainIdentityUi";
 import { useChainAction } from "./useChainAction";
@@ -74,6 +76,32 @@ function claimBlockedCopy(
   return null;
 }
 
+const DECIMAL = /^\d+$/;
+
+/**
+ * How much more seasoned TDH a claim needs, from the same two numbers the
+ * TDH line shows; null unless the identity is short of TDH and both read.
+ */
+function tdhShortfallCopy(
+  locale: SupportedLocale,
+  claim: ChainHandleClaim | null | undefined
+): string | null {
+  if (claim?.reason !== "tdh") {
+    return null;
+  }
+  const min = claim.minTdh;
+  const have = claim.seasonedTdh ?? "0";
+  if (min === null || !DECIMAL.test(min) || !DECIMAL.test(have)) {
+    return null;
+  }
+  const short = BigInt(min) - BigInt(have);
+  return short > 0n
+    ? t(locale, "chainIdentity.handle.shortBy", {
+        short: formatDecimalString(locale, short.toString()),
+      })
+    : null;
+}
+
 /**
  * What the chain says about the typed handle, for this identity, in words.
  * When the section already says why the identity can't claim yet, the hint
@@ -107,6 +135,103 @@ function answerCopy(
     });
   }
   return t(locale, "chainIdentity.handle.available");
+}
+
+/** The read of the debounced handle, as the hint and Claim need it. */
+interface HandleRead {
+  readonly isPending: boolean;
+  readonly isFetching: boolean;
+  readonly isError: boolean;
+  readonly error: unknown;
+  readonly data: HandleAnswer | undefined;
+}
+
+/** Where the typed handle stands: the chain's answer, or why there is none. */
+interface TypedHandle {
+  readonly invalid: boolean;
+  readonly answer: HandleAnswer | undefined;
+  /** The identity's own handle: never asked about, it is already theirs. */
+  readonly isCurrent: boolean;
+  /** The chain couldn't be asked about it, retries and all. */
+  readonly readFailed: boolean;
+  /** Why it couldn't be asked, while `readFailed`. */
+  readonly readError: unknown;
+  /** The chain hasn't answered for it yet, while it is asked. */
+  readonly checking: boolean;
+}
+
+function typedHandleState(
+  input: string,
+  handle: string | null,
+  currentHandle: string | null,
+  read: HandleRead
+): TypedHandle {
+  const typedHandle = normalizeHandle(input);
+  const invalid = input.trim() !== "" && typedHandle === null;
+  const answer =
+    read.data !== undefined && handle === typedHandle ? read.data : undefined;
+  const isCurrent = typedHandle !== null && typedHandle === currentHandle;
+  const readFailed =
+    typedHandle !== null &&
+    typedHandle === handle &&
+    answer === undefined &&
+    read.isError &&
+    !read.isFetching;
+  const checking =
+    typedHandle !== null &&
+    !isCurrent &&
+    !readFailed &&
+    answer === undefined &&
+    (typedHandle !== handle || read.isPending || read.isFetching);
+  return {
+    invalid,
+    answer,
+    isCurrent,
+    readFailed,
+    readError: readFailed ? read.error : null,
+    checking,
+  };
+}
+
+/**
+ * Whether Claim handle may start. An older gateway gives no `claimable`:
+ * availability alone, as before. An answer cached from before a claim never
+ * makes the own handle claimable again.
+ */
+const isClaimable = (typed: TypedHandle, shortHeld: boolean): boolean =>
+  !typed.isCurrent &&
+  typed.answer !== undefined &&
+  (typed.answer.claimable ?? typed.answer.available) &&
+  !shortHeld;
+
+/** The hint under the field, which Claim handle names as its reason. */
+function typedHandleHint(
+  locale: SupportedLocale,
+  typed: TypedHandle,
+  emptyHint: MessageKey,
+  shortHeld: boolean,
+  explained: boolean
+): string {
+  if (typed.invalid) {
+    return t(locale, "chainIdentity.handle.invalid");
+  }
+  if (typed.isCurrent) {
+    return t(locale, "chainIdentity.handle.current");
+  }
+  if (typed.readFailed) {
+    return (
+      chainErrorMessage(locale, typed.readError) ??
+      t(locale, "chainIdentity.error.generic")
+    );
+  }
+  if (typed.checking) {
+    return t(locale, "chainIdentity.handle.checking");
+  }
+  if (typed.answer === undefined) {
+    // Only an empty field gets here: say what to type.
+    return t(locale, emptyHint);
+  }
+  return answerCopy(locale, typed.answer, shortHeld, explained);
 }
 
 /**
@@ -147,32 +272,29 @@ export default function ChainIdentityHandle({
     enabled: handle !== null && handle !== currentHandle,
     staleTime: 5_000,
   });
-  const typed = input.trim() !== "";
-  const invalid = typed && normalizeHandle(input) === null;
+  const typed = typedHandleState(input, handle, currentHandle, availability);
   const shortNamesClosed = claim?.shortNamesOpen === false;
-  const answer =
-    availability.data !== undefined && handle === normalizeHandle(input)
-      ? availability.data
-      : undefined;
   const shortHeld =
     shortNamesClosed && handle !== null && isShortHandle(handle);
-  // An older gateway gives no `claimable`: availability alone, as before.
-  const claimable =
-    answer !== undefined &&
-    (answer.claimable ?? answer.available) &&
-    !shortHeld;
+  const claimable = isClaimable(typed, shortHeld);
   const defaultHint: MessageKey = shortNamesClosed
     ? "chainIdentity.handle.hintLong"
     : "chainIdentity.handle.hint";
   const blocked = claimBlockedCopy(locale, claim);
-  let hint: string;
-  if (invalid) {
-    hint = t(locale, "chainIdentity.handle.invalid");
-  } else if (answer === undefined) {
-    hint = t(locale, defaultHint);
-  } else {
-    hint = answerCopy(locale, answer, shortHeld, blocked !== null);
-  }
+  const shortfall = tdhShortfallCopy(locale, claim);
+  const { invalid, checking } = typed;
+  const hint = typedHandleHint(
+    locale,
+    typed,
+    defaultHint,
+    shortHeld,
+    blocked !== null
+  );
+  // What Claim handle's state rests on: the section's reason, then the hint.
+  const describedBy =
+    blocked === null
+      ? "chain-identity-handle-hint"
+      : "chain-identity-handle-reason chain-identity-handle-hint";
 
   const start = () => {
     if (handle === null || !claimable) {
@@ -209,7 +331,13 @@ export default function ChainIdentityHandle({
           id="chain-identity-handle-reason"
           className="tw-mb-3 tw-mt-0 tw-text-sm tw-text-iron-200"
         >
-          {blocked}
+          <span>{blocked}</span>
+          {shortfall !== null && (
+            <>
+              {" "}
+              <span>{shortfall}</span>
+            </>
+          )}
         </p>
       )}
       <label
@@ -228,11 +356,7 @@ export default function ChainIdentityHandle({
           maxLength={15}
           disabled={action.busy}
           aria-invalid={invalid}
-          aria-describedby={
-            blocked === null
-              ? "chain-identity-handle-hint"
-              : "chain-identity-handle-reason chain-identity-handle-hint"
-          }
+          aria-describedby={describedBy}
           onChange={(event) => setInput(event.target.value)}
         />
         <Button
@@ -241,6 +365,7 @@ export default function ChainIdentityHandle({
           disabled={
             !claimable || action.busy || action.state.kind === "confirm"
           }
+          aria-describedby={describedBy}
           onClick={start}
         >
           {t(locale, "chainIdentity.handle.action")}
@@ -251,7 +376,7 @@ export default function ChainIdentityHandle({
         aria-live="polite"
         className={CHAIN_HINT_CLASS}
       >
-        {hint}
+        {checking ? <ChainBusyText text={hint} /> : hint}
       </p>
       <ChainActionStatus
         state={action.state}

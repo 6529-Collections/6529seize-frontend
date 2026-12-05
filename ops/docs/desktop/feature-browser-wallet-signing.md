@@ -72,7 +72,7 @@ key, or any key other than the wallet's, is refused too.
 Giving this computer a session key also shows which actions the session key can sign,
 until when, the fee budget it can spend, the whole key with **Copy key**, and
 where to turn it off sooner (your 6529 Network identity in 6529 Desktop, **Turn
-off** under **Sign on this browser**). After you sign, the page says what you
+off** under **Browser key**). After you sign, the page says what you
 signed and that 6529 Desktop now sends it to the 6529 Network. A request the page
 refuses says that nothing was signed; when the refusal says to continue on the
 website, the page offers **Continue on 6529.io**, which also tells 6529 Desktop

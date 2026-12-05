@@ -86,6 +86,22 @@ it("lists the wallet's delegations and revokes one from the wallet's account", a
   ).toBeInTheDocument();
 });
 
+it("says why Register delegation is off until the form is complete", async () => {
+  render(<ChainDelegations />);
+  await screen.findByText("For your identity (every wallet in it)");
+  const register = screen.getByRole("button", { name: "Register delegation" });
+  const reason =
+    "Enter a delegate wallet, and a token ID and date where needed.";
+  expect(register).toBeDisabled();
+  expect(register).toHaveAccessibleDescription(reason);
+  fireEvent.change(screen.getByLabelText("Delegate wallet"), {
+    target: { value: DELEGATE },
+  });
+  expect(register).toBeEnabled();
+  expect(register).not.toHaveAttribute("aria-describedby");
+  expect(screen.queryByText(reason)).not.toBeInTheDocument();
+});
+
 it("registers a delegation for the whole identity by default, never expiring", async () => {
   render(<ChainDelegations />);
   await screen.findByText("For your identity (every wallet in it)");
@@ -109,6 +125,19 @@ it("registers a delegation for the whole identity by default, never expiring", a
       "Fee: at most 0.000001 $fake6529, from your identity's balance."
     )
   ).toBeInTheDocument();
+});
+
+it("says it is reading the 6529 Network, with a spinner, until the delegations load", async () => {
+  gateway["getDelegationsOfWallet"]!.mockImplementation(
+    () => new Promise(() => undefined)
+  );
+  render(<ChainDelegations />);
+  const status = await screen.findByRole("status");
+  expect(status).toHaveTextContent("Reading the 6529 Network");
+  expect(status.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
+  expect(
+    screen.queryByText("No delegations on the 6529 Network for this wallet.")
+  ).not.toBeInTheDocument();
 });
 
 it("says a failed read, never 'no delegations', and offers no form until it reads", async () => {
