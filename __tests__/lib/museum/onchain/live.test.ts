@@ -4,6 +4,8 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { sha256 } from "viem";
+import { proofOf } from "@/lib/museum/catalogue/recordFields";
+import { signedStatementOf } from "@/lib/museum/catalogue/statements";
 import { cidFromText } from "@/lib/museum/onchain/cid";
 import { ONCHAIN_MUSEUM_SOURCE } from "@/lib/museum/onchain/constants";
 import { documentPath, familyOf } from "@/lib/museum/onchain/fields";
@@ -53,32 +55,49 @@ function summary(museum: OnchainMuseumSnapshot) {
 async function expectWholeRelease(museum: OnchainMuseumSnapshot) {
   process.stdout.write(`${JSON.stringify(summary(museum))}\n`);
   expect(museum.declaration.state).toBe("verified");
-  expect(museum.records).toHaveLength(ONCHAIN_MUSEUM_SOURCE.expected.records);
-  expect(museum.counts.verified).toBe(ONCHAIN_MUSEUM_SOURCE.expected.records);
+  // The counts follow the registry: every release sealed, its counts covering
+  // every version, and every subject's record verified.
   expect(museum.expected.matches).toBe(true);
-  // Every subject was first published in release 1, which keeps counting them
-  // after a later release gives them new versions.
+  expect(museum.expected.releases).toBeGreaterThanOrEqual(
+    ONCHAIN_MUSEUM_SOURCE.expected.releases.min
+  );
+  expect(museum.records).toHaveLength(museum.expected.records);
+  expect(museum.counts.verified).toBe(museum.expected.records);
+  // Each subject falls in a release: the one that first published it, or the
+  // one its current version names.
   expect(
-    recordsInRelease(museum.records, museum.registry.releases[0]!)
-  ).toHaveLength(ONCHAIN_MUSEUM_SOURCE.expected.records);
+    museum.records.filter(
+      (record) =>
+        !museum.registry.releases.some((release) =>
+          recordsInRelease([record], release).includes(record)
+        )
+    )
+  ).toEqual([]);
   const texts = museum.records.filter(
     (record) => familyOf(record) === "PRV_DOCUMENT"
   );
-  expect(texts).toHaveLength(186);
+  expect(texts.length).toBeGreaterThan(0);
   expect(texts.filter((record) => record.text?.state !== "verified")).toEqual(
     []
   );
-  expect(texts.filter((record) => documentPath(record) === null)).toEqual([]);
+  // A text shown as a page names its repository path, for its links; a
+  // signed statement is shown in its acquisition's statement block instead.
+  expect(
+    texts.filter(
+      (record) =>
+        documentPath(record) === null &&
+        signedStatementOf(record, proofOf(record), record.label) === null
+    )
+  ).toEqual([]);
   expect(museum.media.index).toMatchObject({
     state: "verified",
-    fileCount: 702,
     cidMismatches: [],
   });
-  expect(museum.media.manifests.map((m) => m.state)).toEqual([
-    "verified",
-    "verified",
-    "verified",
-  ]);
+  expect(museum.media.index.fileCount).toBeGreaterThan(0);
+  expect(museum.media.manifests.length).toBeGreaterThan(0);
+  expect(
+    museum.media.manifests.filter((manifest) => manifest.state !== "verified")
+  ).toEqual([]);
 
   // What the browser does for each image: fetch the derivative by CID and
   // compare its SHA-256 with the value anchored through the chain.

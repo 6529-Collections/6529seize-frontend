@@ -1,3 +1,4 @@
+import { captionDate } from "@/components/museum/catalogue/captionDate";
 import { museumDate } from "@/components/museum/catalogue/museumDate";
 import "@/i18n/namespaces/museum-catalogue";
 import Link from "next/link";
@@ -59,7 +60,7 @@ export function formatRecordDate(value: string | null): string | null {
 /** "Casey Reas, CENTURY #31, 2021": the caption as plain text. */
 export function captionText(work: CatalogueWork): string {
   const artists = artistNames(work);
-  return [artists, work.title, work.date]
+  return [artists, work.title, captionDate(work)]
     .filter((part): part is string => part !== null && part !== "")
     .join(", ");
 }
