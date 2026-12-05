@@ -61,6 +61,8 @@ const century31 = {
   title: "CENTURY #31",
   artists: [reasLink],
   date: "2021",
+  dateNote: null,
+  titleNote: null,
   medium: "On-chain generative software",
   edition: { size: 1000, number: 31 },
   objectNumber: "6529NM.2026.001.01",
@@ -239,6 +241,13 @@ const bourdin = {
     licence: "In Copyright",
     terms: "Copyright stays with The Guy Bourdin Estate.",
   },
+  dateNote: {
+    text: "The gallery's list dates the photograph 1975; a museum dates its print 1978.",
+    sources: [
+      { label: "Token metadata", href: "https://arweave.net/token-metadata" },
+      { label: "Object entry", href: null },
+    ],
+  },
   records: [
     {
       label: "Rights statement",
@@ -384,6 +393,33 @@ describe("Work page", () => {
     );
     expect(html).toContain("Rights record, 29 November 2026");
     expect(html).not.toContain(">Rights statement");
+  });
+
+  it("says where a work's date comes from, with the sources its record cites", async () => {
+    const html = renderToStaticMarkup(
+      await MuseumWorkPage({
+        params: Promise.resolve({ workId: "6529NM-W-0196" }),
+      })
+    );
+    expect(html).toContain(
+      "About the date: The gallery&#x27;s list dates the photograph 1975; a museum dates its print 1978. Sources: "
+    );
+    // A source with an https address is linked; one without is named.
+    expect(html).toMatch(
+      /<a href="https:\/\/arweave\.net\/token-metadata" rel="noreferrer"[^>]*>Token metadata<\/a>; Object entry\./u
+    );
+    expect(html).not.toContain("About the title");
+    // The note sits with the object data, above the Record.
+    expect(html.indexOf("About the date")).toBeLessThan(
+      html.indexOf("Rights record")
+    );
+    // A work whose record gives no account shows none.
+    const plain = renderToStaticMarkup(
+      await MuseumWorkPage({
+        params: Promise.resolve({ workId: "6529NM-W-0001" }),
+      })
+    );
+    expect(plain).not.toContain("About the date");
   });
 
   it("puts a work that is not in the Collection under its acquisition", async () => {

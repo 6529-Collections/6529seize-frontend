@@ -33,13 +33,14 @@ import {
   workCaptionText,
 } from "@/components/museum/catalogue/WorkCard";
 import { DEFAULT_LOCALE } from "@/i18n/locales";
-import { t, tRich } from "@/i18n/messages";
+import { t, tRich, type MessageKey } from "@/i18n/messages";
 import { pinataIpfsTarget } from "@/lib/museum/catalogue/retainedHtml";
 import { museumRoutes } from "@/lib/museum/catalogue/routes";
 import { getCatalogue } from "@/lib/museum/catalogue/runtime.server";
 import { textLinkResolver } from "../../_reading/textLinks";
 import type {
   Catalogue,
+  CatalogueEvidenceNote,
   CatalogueLink,
   CatalogueWork,
 } from "@/lib/museum/catalogue/types";
@@ -174,6 +175,59 @@ function TitleLine({ work }: Readonly<{ work: CatalogueWork }>) {
   );
 }
 
+/** A quiet link to a source a record cites. */
+const SOURCE_LINK = `tw-text-iron-300 tw-underline tw-decoration-iron-600 tw-underline-offset-4 hover:tw-text-iron-100 ${FOCUS_RING}`;
+
+/** A message whose placeholders hold elements, in the message's own word order. */
+function richParts(
+  key: MessageKey,
+  params: Readonly<Record<string, ReactNode>>
+): ReactNode {
+  return tRich<ReactNode>(locale, key, params).map((part, index) => (
+    // The parts are a fixed template's pieces, in order.
+    <Fragment key={index}>{part}</Fragment>
+  ));
+}
+
+/**
+ * The record's own account of where its date or title comes from, then the
+ * sources it cites, each linked when it has an https address. Small and
+ * quiet, under the object data.
+ */
+function EvidenceNote({
+  messageKey,
+  note,
+}: Readonly<{ messageKey: MessageKey; note: CatalogueEvidenceNote }>) {
+  const sources = note.sources.map((source, index) => (
+    <Fragment key={`${source.label}-${index}`}>
+      {index === 0 ? null : "; "}
+      {source.href === null ? (
+        source.label
+      ) : (
+        <a href={source.href} rel="noreferrer" className={SOURCE_LINK}>
+          {source.label}
+        </a>
+      )}
+    </Fragment>
+  ));
+  return (
+    <p className="tw-m-0 tw-mt-3 tw-max-w-3xl tw-break-words tw-text-sm tw-leading-6 tw-text-iron-400">
+      {t(locale, messageKey, { basis: note.text })}
+      {note.sources.length === 0 ? null : (
+        <>
+          {" "}
+          {richParts(
+            note.sources.length === 1
+              ? "museum.catalogue.work.note.source"
+              : "museum.catalogue.work.note.sources",
+            { sources }
+          )}
+        </>
+      )}
+    </p>
+  );
+}
+
 /** The tombstone: artist, title and date, medium, edition, object number, credit. */
 function Tombstone({
   catalogue,
@@ -211,6 +265,18 @@ function Tombstone({
         <p className="tw-m-0 tw-mt-2 tw-break-words tw-text-sm tw-leading-6 tw-text-iron-400">
           {work.copyright}
         </p>
+      )}
+      {work.titleNote === null ? null : (
+        <EvidenceNote
+          messageKey="museum.catalogue.work.note.title"
+          note={work.titleNote}
+        />
+      )}
+      {work.dateNote === null ? null : (
+        <EvidenceNote
+          messageKey="museum.catalogue.work.note.date"
+          note={work.dateNote}
+        />
       )}
       {work.status === null ? null : (
         <div className="tw-mt-4">

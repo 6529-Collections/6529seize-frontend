@@ -69,6 +69,19 @@ export interface CatalogueLink {
   readonly href: string;
 }
 
+/**
+ * A record's own account of where one of its facts comes from (its date,
+ * its title): the notes its evidence gives, and the sources that evidence
+ * names, each with its https address when it has one.
+ */
+export interface CatalogueEvidenceNote {
+  readonly text: string;
+  readonly sources: readonly {
+    readonly label: string;
+    readonly href: string | null;
+  }[];
+}
+
 /** A dated, sourced fact on an acquisition's route into the Museum. */
 export interface PathStep {
   readonly step:
@@ -113,6 +126,10 @@ export interface CatalogueWork {
   readonly artists: readonly CatalogueLink[];
   /** Display date, such as "2021" or "1952"; null when not established. */
   readonly date: string | null;
+  /** Where the date comes from, as the record's creation-date evidence says; null when it says nothing. */
+  readonly dateNote: CatalogueEvidenceNote | null;
+  /** Where the title comes from, when the record's title carries evidence the same way. */
+  readonly titleNote: CatalogueEvidenceNote | null;
   /** Medium at the level of the artwork, from the catalogue record. */
   readonly medium: string | null;
   /** "Edition of 500; this work is number 210", as data. */

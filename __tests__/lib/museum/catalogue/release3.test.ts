@@ -420,6 +420,67 @@ function scaffold(): Payload[] {
         ],
       }
     ),
+    // Works whose creation date (and, for one, title) carry their own
+    // evidence notes, as the Museum's work records do (SCAFFOLD).
+    {
+      ...workPayload("6529NM-W-0901", "Dated work", null, { date: "1974" }),
+      ext: {
+        [NS]: {
+          profile: {
+            creation_date: {
+              display: "1974",
+              status: "established",
+              evidence_refs: [
+                {
+                  label: "Token metadata",
+                  notes: "The gallery's list dates the work 1974.",
+                  uri: "https://arweave.net/token-metadata",
+                },
+                {
+                  label: "The gallery's list",
+                  uri: "https://example.org/list",
+                },
+                { label: "Object entry", uri: "ipfs://bafkreiobjectentry" },
+                {
+                  label: "Token metadata",
+                  notes: "The gallery's list dates the work 1974.",
+                  uri: "https://arweave.net/token-metadata",
+                },
+              ],
+            },
+            title: {
+              display: "Dated work",
+              evidence_refs: [
+                {
+                  label: "Token metadata",
+                  notes: "The title is the token's name.",
+                  uri: "https://arweave.net/token-metadata",
+                },
+              ],
+            },
+          },
+        },
+      },
+    },
+    {
+      ...workPayload("6529NM-W-0902", "Undated work", null),
+      ext: {
+        [NS]: {
+          profile: {
+            creation_date: {
+              display: "n.d.",
+              status: "not_established",
+              evidence_refs: [
+                {
+                  label: "Token metadata",
+                  notes: "No date in the token metadata or the cited sources.",
+                },
+              ],
+            },
+          },
+        },
+      },
+    },
     // Wave decisions a release titles through their on-chain label or
     // `ext.6529networkmuseum.title`, and ones whose labels are no title
     // (SCAFFOLD; labels in CHAIN_LABELS).
@@ -937,6 +998,33 @@ describe("release 3", () => {
     expect(decision("6529nm-ap-09-out-001").ownTitle).toBe(false);
     expect(decision("6529nm-2026-001-field-amd-01").ownTitle).toBe(false);
     expect(decision("1336667").ownTitle).toBe(false);
+  });
+
+  it("carries a work record's own account of its date and title, with the sources it cites", () => {
+    const dated = work("6529NM-W-0901");
+    expect(dated.title).toBe("Dated work");
+    expect(dated.date).toBe("1974");
+    expect(dated.dateNote).toEqual({
+      text: "The gallery's list dates the work 1974.",
+      sources: [
+        { label: "Token metadata", href: "https://arweave.net/token-metadata" },
+        { label: "The gallery's list", href: "https://example.org/list" },
+        // Linked only over https.
+        { label: "Object entry", href: null },
+      ],
+    });
+    expect(dated.titleNote).toEqual({
+      text: "The title is the token's name.",
+      sources: [
+        { label: "Token metadata", href: "https://arweave.net/token-metadata" },
+      ],
+    });
+    // No date shown, no note on it; a title given as a plain name has none.
+    const undated = work("6529NM-W-0902");
+    expect(undated.date).toBeNull();
+    expect(undated.dateNote).toBeNull();
+    expect(undated.titleNote).toBeNull();
+    expect(work("6529NM-W-0001").dateNote).toBeNull();
   });
 
   it("names a selection, and its step, for the work it selected", () => {

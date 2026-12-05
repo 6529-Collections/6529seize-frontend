@@ -53,6 +53,7 @@ import { imageOf, related, titleOf } from "./recordViews";
 import { museumRoutes } from "./routes";
 import type {
   AcquisitionPath,
+  CatalogueEvidenceNote,
   CatalogueLink,
   CatalogueStatus,
   CatalogueText,
@@ -169,6 +170,58 @@ function entryYear(context: TextContext, work: Rec): string | null {
     if (year !== undefined) return year;
   }
   return null;
+}
+
+/** An https address, or null: a cited source is linked only over https. */
+function httpsAddress(value: string | null): string | null {
+  if (value === null) return null;
+  try {
+    return new URL(value).protocol === "https:" ? value : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * A profile field's own evidence as a note: the notes its `evidence_refs`
+ * give, and the sources they name. Null when no reference carries a note.
+ */
+function evidenceNote(field: unknown): CatalogueEvidenceNote | null {
+  const refs = asRecord(field)?.["evidence_refs"];
+  const items = (Array.isArray(refs) ? refs : [])
+    .map((item) => asRecord(item))
+    .filter((item): item is Record<string, unknown> => item !== null);
+  const notes = uniqueBy(
+    items
+      .map((item) => stringOf(item["notes"])?.trim() ?? "")
+      .filter((text) => text !== ""),
+    (text) => text
+  );
+  if (notes.length === 0) return null;
+  const sources = uniqueBy(
+    items.flatMap((item) => {
+      const label = cleanLabel(stringOf(item["label"]) ?? "");
+      return label === ""
+        ? []
+        : [{ label, href: httpsAddress(stringOf(item["uri"])) }];
+    }),
+    (source) => source.label
+  );
+  return { text: notes.join(" "), sources };
+}
+
+/**
+ * Where a work's shown date comes from: its creation date's evidence notes,
+ * when the profile establishes the date (not when it records none).
+ */
+function dateNoteOf(
+  work: Rec,
+  date: string | null
+): CatalogueEvidenceNote | null {
+  if (date === null) return null;
+  const created = asRecord(museumProfile(work)["creation_date"]);
+  if (stringOf(created?.["status"]) === "not_established") return null;
+  return evidenceNote(created);
 }
 
 function workDate(context: TextContext, work: Rec): string | null {
@@ -339,12 +392,16 @@ function catalogueWork(context: CatalogueContext, record: Rec): CatalogueWork {
   const playable = playableOf(view, record);
   const generator = liveGeneratorOf(view, record);
   const token = tokenOf(record);
+  const date = workDate(context, record);
   return {
     id,
     href,
     title: titleOf(view, record),
     artists: workArtists(context, record),
-    date: workDate(context, record),
+    date,
+    dateNote: dateNoteOf(record, date),
+    // A title as an object with evidence, as `creation_date` has, explains itself.
+    titleNote: evidenceNote(museumProfile(record)["title"]),
     medium: mediumLine(mediumOf(record)),
     edition: editionOf(record),
     objectNumber: identifiersOf(record, "accession_number")[0] ?? null,

@@ -95,5 +95,9 @@
   "museum.catalogue.work.record.kind.payment": "Payment record",
   "museum.catalogue.work.record.kind.transfer": "Transfer record",
   "museum.catalogue.work.record.kind.mint": "Mint record",
-  "museum.catalogue.work.record.kind.event": "Event record"
+  "museum.catalogue.work.record.kind.event": "Event record",
+  "museum.catalogue.work.note.date": "About the date: {basis}",
+  "museum.catalogue.work.note.title": "About the title: {basis}",
+  "museum.catalogue.work.note.source": "Source: {sources}.",
+  "museum.catalogue.work.note.sources": "Sources: {sources}."
 }
