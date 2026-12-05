@@ -48,6 +48,7 @@ import {
 import { inBlockWords } from "@/lib/chain-waves/inBlockWords";
 import type { SupportedLocale } from "@/i18n/locales";
 import { whenIndexHasRead } from "@/lib/chain-waves/optimistic";
+import { ChainStageDetail } from "@/components/chain-waves/ChainStageDetail";
 import { useHeldChainEntry } from "@/components/chain-waves/useHeldChainEntry";
 import { isUserRejectedSigningError } from "@/helpers/wallet-error.helpers";
 import {
@@ -579,7 +580,15 @@ export default function CompetitionEntryForm({
       )}
       {shownStage !== null && (
         <p role="status" className="tw-m-0 tw-text-sm tw-text-iron-400">
-          {chainStageLabel(locale, shownStage)}
+          <ChainStageDetail
+            detail={
+              shownStage === "in_block"
+                ? inBlockWords(locale).detailInBlock
+                : null
+            }
+          >
+            {chainStageLabel(locale, shownStage)}
+          </ChainStageDetail>
         </p>
       )}
       {chainPending !== null && (

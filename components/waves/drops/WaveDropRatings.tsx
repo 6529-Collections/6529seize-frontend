@@ -1,3 +1,4 @@
+import { ChainVoteStageDetail } from "@/components/chain-waves/ChainStageDetail";
 import React from "react";
 import Link from "next/link";
 import Image from "next/image";
@@ -147,8 +148,10 @@ const WaveDropRatings: React.FC<WaveDropRatingsProps> = ({
               {WAVE_VOTE_STATS_LABELS.YOUR_VOTES}:{" "}
             </span>
             <span className={`tw-font-medium ${userVoteClass}`}>
-              {userVote < 0 && "-"}
-              {formatNumberWithCommas(Math.abs(userVote))} {votingLabel}
+              <ChainVoteStageDetail dropId={drop.id}>
+                {userVote < 0 && "-"}
+                {formatNumberWithCommas(Math.abs(userVote))} {votingLabel}
+              </ChainVoteStageDetail>
             </span>
           </span>
         </div>

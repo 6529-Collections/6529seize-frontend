@@ -4,7 +4,9 @@ import PrimaryButton from "@/components/utils/button/PrimaryButton";
 import SecondaryButton from "@/components/utils/button/SecondaryButton";
 import type { ApiDrop } from "@/generated/models/ApiDrop";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { ChainStageDetail } from "@/components/chain-waves/ChainStageDetail";
 import { t, type MessageKey } from "@/i18n/messages";
+import { inBlockWords } from "@/lib/chain-waves/inBlockWords";
 import "@/i18n/namespaces/chain-identity";
 
 /**
@@ -121,7 +123,15 @@ export function ResubmitDeleteConfirmation({
             {copy.eyebrow}
           </span>
           <h4 className="tw-mb-0 tw-mt-0 tw-text-pretty tw-text-2xl tw-font-semibold tw-leading-8 tw-text-iron-100">
-            {heading}
+            <ChainStageDetail
+              detail={
+                action === "in_block"
+                  ? inBlockWords(locale).detailInBlock
+                  : null
+              }
+            >
+              {heading}
+            </ChainStageDetail>
           </h4>
           <p className="tw-mb-0 tw-mt-0 tw-text-pretty tw-text-sm tw-leading-6 tw-text-iron-400">
             {description}

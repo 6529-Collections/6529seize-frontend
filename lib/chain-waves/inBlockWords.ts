@@ -35,6 +35,9 @@ export function inBlockWords(locale: SupportedLocale) {
     /** The line under a composer or form holding an entry. */
     stageDone: t(locale, "chainIdentity.waves.inBlock.stageDone"),
     stageWaiting: t(locale, "chainIdentity.waves.inBlock.stageWaiting"),
+    /** On hover and focus of a done line or vote: where it stands. */
+    detailInBlock: t(locale, "chainIdentity.waves.inBlock.detailInBlock"),
+    detailFinal: t(locale, "chainIdentity.waves.inBlock.detailFinal"),
     waiting: t(locale, "chainIdentity.waves.inBlock.waiting"),
     notKeptUntil: (time: string) =>
       t(locale, "chainIdentity.waves.inBlock.notKeptUntil", { time }),

@@ -66,6 +66,79 @@ export function heldEntryIn(
   return newest;
 }
 
+/** Where a vote shown over 6529.io's lists stands, for its hover detail. */
+export type VoteStage = "in_block" | "waiting" | "final";
+
+/**
+ * The stage of each of the viewer's votes shown over 6529.io's lists, by
+ * drop, the newest vote on a drop winning: "in_block" or "waiting" while
+ * followed, "final" while kept after final. None for a refusal.
+ */
+export function voteStagesOf(
+  records: readonly InBlockRecord[],
+  recent: readonly RecentVote[],
+  nowMs: number,
+  viewer: string | null | undefined
+): Map<string, VoteStage> {
+  const stages = new Map<string, { stage: VoteStage; at: number }>();
+  const put = (dropId: string, stage: VoteStage, at: number) => {
+    const known = stages.get(dropId);
+    if (known === undefined || at >= known.at) {
+      stages.set(dropId, { stage, at });
+    }
+  };
+  for (const vote of recent) {
+    if (vote.until > nowMs && isViewers(vote.wallet, viewer)) {
+      put(vote.dropId, "final", vote.seenAt);
+    }
+  }
+  for (const record of records) {
+    if (
+      record.primaryType === "VoteSet" &&
+      record.scope !== null &&
+      record.amount !== null &&
+      isWaiting(record) &&
+      isViewers(record.wallet, viewer)
+    ) {
+      put(
+        record.scope,
+        record.phase === "waiting" ? "waiting" : "in_block",
+        record.seenAt
+      );
+    }
+  }
+  return new Map([...stages].map(([dropId, { stage }]) => [dropId, stage]));
+}
+
+let voteStages: ReadonlyMap<string, VoteStage> = new Map();
+const voteStageListeners = new Set<() => void>();
+
+/** Sets the votes' stages; the displays that show them hear the change. */
+export function setVoteStages(next: ReadonlyMap<string, VoteStage>): void {
+  const same =
+    next.size === voteStages.size &&
+    [...next].every(([dropId, stage]) => voteStages.get(dropId) === stage);
+  if (same) {
+    return;
+  }
+  voteStages = next;
+  for (const listener of [...voteStageListeners]) {
+    listener();
+  }
+}
+
+/** Hears the votes' stages change; returns the unsubscribe. */
+export function subscribeVoteStages(listener: () => void): () => void {
+  voteStageListeners.add(listener);
+  return () => {
+    voteStageListeners.delete(listener);
+  };
+}
+
+/** The stage of the viewer's vote on a drop, or null with none shown. */
+export const voteStageOf = (dropId: string): VoteStage | null =>
+  voteStages.get(dropId) ?? null;
+
 /** A vote whose block is final, shown until 6529.io's index has read it. */
 export interface RecentVote {
   readonly dropId: string;

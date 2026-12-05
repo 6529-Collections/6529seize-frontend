@@ -1,5 +1,9 @@
 import type { Hex } from "viem";
-import { heldEntryIn, pendingVotes } from "@/lib/chain-waves/heldWrites";
+import {
+  heldEntryIn,
+  pendingVotes,
+  voteStagesOf,
+} from "@/lib/chain-waves/heldWrites";
 import type { InBlockRecord } from "@/lib/chain-waves/inBlock";
 
 /** The viewer's wallet, as records keep it, and another identity's. */
@@ -100,6 +104,32 @@ describe("the viewer's votes to show over 6529.io's lists", () => {
     expect(pendingVotes([vote({})], [], 5, "0xAAAA")).toEqual(
       new Map([["drop-1", 5]])
     );
+  });
+
+  it("gives each shown vote its stage for its hover detail, and none to a refusal", () => {
+    const recent = [
+      { dropId: "drop-9", amount: 3, seenAt: 500, until: 10, wallet: ME },
+    ];
+    expect(
+      voteStagesOf(
+        [
+          vote({}),
+          vote({ scope: "drop-2", phase: "waiting" }),
+          vote({ scope: "drop-3", resultName: "OVER_CREDIT" }),
+          vote({ scope: "drop-4", wallet: OTHER }),
+        ],
+        recent,
+        5,
+        ME
+      )
+    ).toEqual(
+      new Map([
+        ["drop-9", "final"],
+        ["drop-1", "in_block"],
+        ["drop-2", "waiting"],
+      ])
+    );
+    expect(voteStagesOf([vote({})], [], 5, null)).toEqual(new Map());
   });
 
   it("leaves out a vote refused in a block not final", () => {

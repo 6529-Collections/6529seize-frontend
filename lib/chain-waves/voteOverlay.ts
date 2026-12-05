@@ -1,7 +1,12 @@
 import type { QueryClient } from "@tanstack/react-query";
 import { CACHED_DROP_QUERY_KEYS } from "@/components/react-query-wrapper/utils/updateAttachmentInCachedDrops";
 import type { ApiDrop } from "@/generated/models/ApiDrop";
-import { pendingVotes, type RecentVote } from "./heldWrites";
+import {
+  pendingVotes,
+  setVoteStages,
+  voteStagesOf,
+  type RecentVote,
+} from "./heldWrites";
 import {
   followedInBlock,
   subscribeInBlock,
@@ -129,14 +134,23 @@ export function startVoteOverlay(
   }
   let recent: RecentVote[] = [];
   let queued = false;
+  let expiry: ReturnType<typeof setTimeout> | undefined;
   const run = () => {
     queued = false;
     const nowMs = Date.now();
     recent = recent.filter((vote) => vote.until > nowMs);
+    const records = followedInBlock();
     applyPendingVotes(
       queryClient,
-      pendingVotes(followedInBlock(), recent, nowMs, viewer)
+      pendingVotes(records, recent, nowMs, viewer)
     );
+    setVoteStages(voteStagesOf(records, recent, nowMs, viewer));
+    // A final vote's detail goes when it is no longer kept.
+    clearTimeout(expiry);
+    if (recent.length > 0) {
+      const next = Math.min(...recent.map((vote) => vote.until));
+      expiry = setTimeout(run, Math.max(0, next - nowMs));
+    }
   };
   const queue = () => {
     if (!queued) {
@@ -175,5 +189,7 @@ export function startVoteOverlay(
     stopMoves();
     stopChanges();
     stopCache();
+    clearTimeout(expiry);
+    setVoteStages(new Map());
   };
 }

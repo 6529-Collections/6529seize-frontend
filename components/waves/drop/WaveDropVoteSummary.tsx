@@ -1,3 +1,4 @@
+import { ChainVoteStageDetail } from "@/components/chain-waves/ChainStageDetail";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faArrowRight } from "@fortawesome/free-solid-svg-icons";
 import { Tooltip } from "react-tooltip";
@@ -120,8 +121,10 @@ export const WaveDropVoteSummary = ({
               isUserVoteNegative ? "tw-text-rose-500" : "tw-text-emerald-500"
             }`}
           >
-            {isUserVoteNegative && "-"}
-            {formatNumberWithCommas(Math.abs(userVote))}
+            <ChainVoteStageDetail dropId={drop.id}>
+              {isUserVoteNegative && "-"}
+              {formatNumberWithCommas(Math.abs(userVote))}
+            </ChainVoteStageDetail>
           </span>
           <span className="tw-text-sm tw-font-normal tw-text-iron-500 sm:tw-text-base">
             {WAVE_VOTING_LABELS[drop.wave.voting_credit_type]}

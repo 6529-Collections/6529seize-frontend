@@ -296,6 +296,8 @@
   "chainIdentity.waves.inBlock.entryNote": "Final in a few minutes. It shows up here once it's final.",
   "chainIdentity.waves.inBlock.stageDone": "Done. Final in a few minutes.",
   "chainIdentity.waves.inBlock.stageWaiting": "Waiting for a block.",
+  "chainIdentity.waves.inBlock.detailInBlock": "In a block, not final yet",
+  "chainIdentity.waves.inBlock.detailFinal": "Final",
   "chainIdentity.waves.inBlock.waiting": "Waiting for a block",
   "chainIdentity.waves.inBlock.notKeptUntil": "The block it was in wasn't kept. It can still go into a later block until {time}.",
   "chainIdentity.waves.inBlock.notKept": "The block it was in wasn't kept.",
