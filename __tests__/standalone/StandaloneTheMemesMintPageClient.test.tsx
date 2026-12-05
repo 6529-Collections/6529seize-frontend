@@ -18,6 +18,11 @@ jest.mock("@/components/the-memes/TheMemesMint", () => ({
 
 jest.mock("@/styles/Home.module.css", () => ({ main: "main-class" }));
 
+const mockSetTitle = jest.fn();
+jest.mock("@/contexts/TitleContext", () => ({
+  useTitle: () => ({ setTitle: mockSetTitle }),
+}));
+
 describe("StandaloneTheMemesMintPageClient", () => {
   beforeEach(() => {
     jest.clearAllMocks();
@@ -81,5 +86,35 @@ describe("StandaloneTheMemesMintPageClient", () => {
     render(<StandaloneTheMemesMintPageClient />);
 
     expect(screen.getByText("No mint information found")).toBeInTheDocument();
+  });
+
+  it("keeps the backup label in the tab title until the mint loads", () => {
+    (useNowMinting as jest.Mock).mockReturnValue({
+      nft: undefined,
+      isFetched: false,
+      isFetching: true,
+      isLoading: true,
+      error: null,
+    });
+
+    render(<StandaloneTheMemesMintPageClient />);
+
+    expect(mockSetTitle).toHaveBeenCalledWith(
+      "Backup Mint | The Memes by 6529"
+    );
+  });
+
+  it("leaves the tab title to the mint once it has loaded", () => {
+    (useNowMinting as jest.Mock).mockReturnValue({
+      nft: { id: 7 },
+      isFetched: true,
+      isFetching: false,
+      isLoading: false,
+      error: null,
+    });
+
+    render(<StandaloneTheMemesMintPageClient />);
+
+    expect(mockSetTitle).not.toHaveBeenCalled();
   });
 });

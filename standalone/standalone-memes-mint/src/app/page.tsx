@@ -1,13 +1,15 @@
 import { getAppMetadata } from "@/components/providers/metadata";
 import { publicEnv } from "@/config/env";
+import { t } from "@/i18n/messages";
 import StandaloneTheMemesMintPageClient from "./StandaloneTheMemesMintPageClient";
 
 export const dynamic = "force-static";
 export const metadata = getAppMetadata({
-  title: "Backup Mint | The Memes by 6529",
+  title: t("en-US", "standaloneMint.meta.title"),
   ogImage: `${publicEnv.BASE_ENDPOINT}/6529io.png`,
-  description:
-    "Backup mint page for The Memes by 6529, for use when 6529.io is unavailable.",
+  description: t("en-US", "standaloneMint.meta.description", {
+    site: "6529.io",
+  }),
 });
 
 export default function StandaloneTheMemesMintPage() {
