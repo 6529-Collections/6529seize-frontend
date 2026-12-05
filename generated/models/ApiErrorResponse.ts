@@ -15,6 +15,10 @@ import { HttpFile } from '../http/http';
 
 export class ApiErrorResponse {
     'error': string;
+    /**
+    * A machine-readable reason, sent with some errors only, such as DEVICE_SIGNATURE_REQUIRED.
+    */
+    'code'?: string;
 
     static readonly discriminator: string | undefined = undefined;
 
@@ -24,6 +28,12 @@ export class ApiErrorResponse {
         {
             "name": "error",
             "baseName": "error",
+            "type": "string",
+            "format": ""
+        },
+        {
+            "name": "code",
+            "baseName": "code",
             "type": "string",
             "format": ""
         }    ];
