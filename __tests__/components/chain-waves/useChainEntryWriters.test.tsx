@@ -257,7 +257,10 @@ describe("invalidateChainEntryQueries", () => {
     expect(client.invalidateQueries).toHaveBeenCalledWith({
       queryKey: ["DROPS_LEADERBOARD"],
     });
-    jest.advanceTimersByTime(15_000);
+    // The index reads final blocks once a minute: not before then.
+    jest.advanceTimersByTime(74_000);
+    expect(client.invalidateQueries).toHaveBeenCalledTimes(now);
+    jest.advanceTimersByTime(1_000);
     expect(client.invalidateQueries).toHaveBeenCalledTimes(now * 2);
   });
 });

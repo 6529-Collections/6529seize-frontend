@@ -463,13 +463,13 @@ describe("useArtworkSubmissionMutation on the 6529 Network", () => {
     expect(mockCommonApiPost).not.toHaveBeenCalled();
     expect(result.current.submissionPhase).toBe("success");
     expect(setToast).toHaveBeenCalledWith({
-      message:
-        "Artwork sent to the 6529 Network. It shows here once 6529.io lists it.",
+      title: "Done",
+      description: "Final in a few minutes. It shows up here once it's final.",
       type: "success",
     });
   });
 
-  it("counts an artwork that isn't final yet as sent and offers no retry", async () => {
+  it("counts an artwork in no block yet as sent and offers no retry", async () => {
     const { ChainEntryPendingError } = jest.requireActual(
       "@/lib/chain-waves/entryWriters"
     );
@@ -490,7 +490,7 @@ describe("useArtworkSubmissionMutation on the 6529 Network", () => {
     expect(result.current.submissionPhase).toBe("success");
     expect(setToast).toHaveBeenCalledWith({
       message:
-        "Your artwork was sent to the 6529 Network but isn't final yet. It may still land, so check in a few minutes before you send it again.",
+        "Your artwork was sent to the 6529 Network but isn't in a block yet. It may still land, so check in a few minutes before you send it again.",
       type: "warning",
     });
     expect(setToast).not.toHaveBeenCalledWith(

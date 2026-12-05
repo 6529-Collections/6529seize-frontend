@@ -238,6 +238,7 @@ const MemesArtSubmissionContainer: FC<MemesArtSubmissionContainerProps> = ({
   const {
     replacementDrop,
     replacementPending,
+    replacementInBlock,
     withdrawsOriginal,
     isDeletingOriginal,
     deleteOriginalError,
@@ -605,7 +606,7 @@ const MemesArtSubmissionContainer: FC<MemesArtSubmissionContainerProps> = ({
   } else if (sourceDrop && replacementDrop) {
     let originalAction: ResubmitOriginalAction = "delete";
     if (replacementPending) {
-      originalAction = "pending";
+      originalAction = replacementInBlock ? "in_block" : "pending";
     } else if (withdrawsOriginal) {
       originalAction = "withdraw";
     }

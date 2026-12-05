@@ -1,0 +1,123 @@
+import type { Hex } from "viem";
+import { inBlockNotice } from "@/components/chain-waves/inBlockNotice";
+import type { InBlockRecord } from "@/lib/chain-waves/inBlock";
+
+const record = (
+  phase: InBlockRecord["phase"],
+  extra: Partial<InBlockRecord> = {}
+): InBlockRecord => ({
+  txId: `0x${"7e".repeat(32)}` as Hex,
+  primaryType: "SubmissionCreate",
+  expiresAt: Date.UTC(2026, 11, 4, 18, 30),
+  height: 100,
+  block: null,
+  phase,
+  resultName: null,
+  seenAt: 0,
+  misses: 2,
+  lapses: 0,
+  ...extra,
+});
+
+const BEFORE = Date.UTC(2026, 11, 4, 18, 0);
+const AFTER = Date.UTC(2026, 11, 4, 19, 0);
+
+describe("what the sender is told as a write a block took moves on", () => {
+  it("names the write, and waits for a block until its expiry, then without the time", async () => {
+    const before = await inBlockNotice(
+      "en-US",
+      record("waiting"),
+      "in_block",
+      BEFORE
+    );
+    expect(before).toMatchObject({
+      type: "warning",
+      title: "Your entry: Waiting for a block",
+    });
+    expect(String(before?.description)).toMatch(
+      /^The block it was in wasn't kept\. It can still go into a later block until .+\.$/
+    );
+    expect(
+      await inBlockNotice(
+        "en-US",
+        record("waiting", { primaryType: "VoteSet" }),
+        "in_block",
+        AFTER
+      )
+    ).toEqual({
+      type: "warning",
+      title: "Your vote: Waiting for a block",
+      description: "The block it was in wasn't kept.",
+    });
+  });
+
+  it("asks the sender to check the wave before sending again once its time passed", async () => {
+    expect(
+      await inBlockNotice(
+        "en-US",
+        record("lapsed", { primaryType: "PollBallotSet" }),
+        "waiting",
+        AFTER
+      )
+    ).toEqual({
+      type: "warning",
+      title: "Your poll answer",
+      description:
+        "The block it was in wasn't kept. Check whether it appears in the wave before you send it again.",
+    });
+  });
+
+  it("says done again when a later block takes it", async () => {
+    expect(
+      await inBlockNotice("en-US", record("in_block"), "waiting", BEFORE)
+    ).toEqual({
+      type: "success",
+      title: "Your entry: Done",
+      description: "Final in a few minutes.",
+    });
+    expect(
+      await inBlockNotice("en-US", record("in_block"), "in_block", BEFORE)
+    ).toBeNull();
+  });
+
+  it("says done when it goes final straight from waiting, and nothing when it was done", async () => {
+    expect(
+      await inBlockNotice(
+        "en-US",
+        record("final", { primaryType: "RatingSet" }),
+        "waiting",
+        BEFORE
+      )
+    ).toEqual({ type: "success", title: "Your wave REP: Done" });
+    expect(
+      await inBlockNotice("en-US", record("final"), "in_block", BEFORE)
+    ).toBeNull();
+  });
+
+  it("says a refusal with the fee charged, in the write's own words", async () => {
+    const notice = await inBlockNotice(
+      "en-US",
+      record("failed", { resultName: "ENTRY_LIMIT" }),
+      "waiting",
+      BEFORE
+    );
+    expect(notice).toMatchObject({
+      type: "error",
+      title: "Your entry: Failed",
+    });
+    expect(String(notice?.description)).toContain(
+      "You already have as many entries in this decision as it allows."
+    );
+  });
+
+  it("names a write it doesn't know as a change", async () => {
+    expect(
+      await inBlockNotice(
+        "en-US",
+        record("lapsed", { primaryType: "Other" }),
+        "waiting",
+        AFTER
+      )
+    ).toMatchObject({ title: "Your change" });
+  });
+});
