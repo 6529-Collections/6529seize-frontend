@@ -76,6 +76,8 @@ describe("buildOnchainMuseum with profile records", () => {
     const museum = await build();
     expect(museum.counts.verified).toBe(profileFixture.records.length);
     expect(museum.source).toBe("fixture");
+    // The fixture is a slice of the beta.1 registry's release 1, so its declaration names that
+    // registry, not the one ONCHAIN_MUSEUM_SOURCE reads; the snapshot takes its address from it.
     expect(museum.declaration).toMatchObject({
       state: "verified",
       ns: "6529networkmuseum",
@@ -95,11 +97,13 @@ describe("buildOnchainMuseum with profile records", () => {
     });
     expect(document?.text?.text).toMatch(/^# /u);
     expect(document?.label).toBe("Policies and governing sources");
-    // Fifteen of the release's 589 records.
+    // Fifteen records at version 1 in one sealed release that counts them all.
     expect(museum.expected).toEqual({
       releases: 1,
-      records: 589,
-      matches: false,
+      records: 15,
+      versions: 15,
+      releasedVersions: 15,
+      matches: true,
     });
   });
 

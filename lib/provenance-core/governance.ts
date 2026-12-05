@@ -1,4 +1,4 @@
-// Copied from 6529-Collections/6529-provenance-app src/governance.ts at commit 882ffcf48c29b939504b98b539a93047174541db.
+// Copied from 6529-Collections/6529-provenance-app src/governance.ts at commit 1a749345783246e27b9795269459558f5f6ab036.
 // Do not edit here: change the package and run ops/scripts/sync-provenance-core.mjs.
 // Replaced by @6529-collections/provenance-core from npm once that is published.
 // SPDX-License-Identifier: Apache-2.0
@@ -12,7 +12,6 @@ import {
   getAddress,
   hexToNumber,
   isAddressEqual,
-  isHex,
   keccak256,
   numberToHex,
   recoverAddress,
@@ -583,7 +582,8 @@ export async function checkSafeTxSignature(
   signer: Address,
   signature: Hex,
 ): Promise<Hex> {
-  if (typeof signature !== "string" || !isHex(signature, { strict: true }) || size(signature) !== 65)
+  // Exactly 130 hex digits: `size` rounds an odd count up, so 129 digits would pass as 65 bytes.
+  if (typeof signature !== "string" || !/^0x[0-9a-fA-F]{130}$/.test(signature))
     throw new SafeTxSignatureError(
       `The wallet returned ${JSON.stringify(signature)?.slice(0, 80)}, not a 65-byte signature.`,
       signer,

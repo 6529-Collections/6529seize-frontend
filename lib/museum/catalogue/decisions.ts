@@ -1,8 +1,10 @@
 import {
   asRecord,
   bodyOf,
+  bodyText,
   cleanLabel,
   familyOf,
+  museumExt,
 } from "@/lib/museum/onchain/fields";
 import { pathOf } from "./classify";
 import type { CatalogueContext, DecisionDraft, GroupContext } from "./context";
@@ -15,11 +17,7 @@ import {
   memberWorks,
   programTitlesFor,
 } from "./groups";
-import {
-  isMuseumAct,
-  isMuseumOpen,
-  isMuseumRefusal,
-} from "./museumOutcomes";
+import { isMuseumAct, isMuseumOpen, isMuseumRefusal } from "./museumOutcomes";
 import { observationOf, sourceIds, type Observation } from "./observations";
 import {
   aboutRefsWithRole,
@@ -29,6 +27,7 @@ import {
   isListed,
   isoDate,
   localIdOf,
+  museumProfile,
   proofOf,
   stringOf,
   type Rec,
@@ -52,6 +51,7 @@ const DECISION_TYPES: Record<string, CatalogueDecision["type"]> = {
   grant_award: "grantAward",
   governance: "governance",
   purchase: "purchase",
+  correction: "correction",
 };
 
 /** A Wave decision's local ID: `6529NM-GOV-<serial>`. */
@@ -342,6 +342,79 @@ export function policyAdoptions(
   return adoptions;
 }
 
+/**
+ * The generic labels the registry gives a decision without a title: "Wave
+ * decision 1052148", alone or before a summary of the vote.
+ */
+const GENERIC_DECISION_LABEL = /^wave decision \d+\b/iu;
+/**
+ * An internal ID or code in a label: "Accession 6529NM.2026.001",
+ * "6529NM.2026.001.FIELD-AMD-01", "Keys and Gates OUT-001", "6529NM-POL-004".
+ */
+const INTERNAL_CODE = /\b6529NM[-.]|\b[A-Z]{2,}-\d{2,}\b/u;
+/** Text a title never holds: a decoding error (invalid UTF-8), a control or bidirectional-override character. */
+const UNREADABLE = /[\uFFFD\p{Cc}\u202A-\u202E\u2066-\u2069]/u;
+/** Longer than a title: a summary of the decision, not its name. */
+const TITLE_MAX_LENGTH = 200;
+
+/** A label as a decision's title, or null when it is generic, an ID or not readable text. */
+function readableTitle(
+  value: string | null,
+  localId: string | null
+): string | null {
+  if (value === null || UNREADABLE.test(value)) return null;
+  const title = cleanLabel(value);
+  if (title === "" || title.length > TITLE_MAX_LENGTH) return null;
+  if (GENERIC_DECISION_LABEL.test(title) || INTERNAL_CODE.test(title)) {
+    return null;
+  }
+  return localId !== null && title.includes(localId) ? null : title;
+}
+
+/**
+ * The title a decision record gives itself. The decision schema has no name
+ * field, so a release titles a decision through its current version's
+ * on-chain label, and the payload's `ext.6529networkmuseum.title` repeats it.
+ * Read in that order, after a Museum profile title or `body.label`; a label
+ * that is generic ("Wave decision 1052148"), an ID or not readable is none.
+ */
+function ownTitleOf(record: Rec): string | null {
+  if (familyOf(record) !== "PRV_DECISION") return null;
+  const localId = localIdOf(record);
+  // A record's label is its current version's on-chain label when it has one.
+  const chainLabel = record.version.label.trim() === "" ? null : record.label;
+  const candidates = [
+    stringOf(museumProfile(record)["title"]),
+    bodyText(record, "label"),
+    chainLabel,
+    stringOf(museumExt(record)?.["title"]),
+  ];
+  for (const candidate of candidates) {
+    const title = readableTitle(candidate, localId);
+    if (title !== null) return title;
+  }
+  return null;
+}
+
+/**
+ * The works a selection names, each to the page built for it: an open call
+ * selects its works one by one, so each selection is named for its work.
+ */
+function namedWorkLinks(
+  context: CatalogueContext,
+  draft: DecisionDraft
+): CatalogueLink[] {
+  if (draft.type !== "selection") return [];
+  return context.workRecords
+    .filter((record) => draft.works.has(record.subjectId))
+    .flatMap((record) => {
+      const href = context.subjectHref.get(record.subjectId);
+      return href === undefined
+        ? []
+        : [{ label: titleOf(context.view, record), href }];
+    });
+}
+
 function decisionOf(
   context: CatalogueContext,
   draft: DecisionDraft,
@@ -367,6 +440,15 @@ function decisionOf(
     policyHref === null ? [] : [{ label, href: policyHref }]
   );
   const ownLabel = titleOf(view, draft.record);
+  const own = ownTitleOf(draft.record);
+  const named = namedWorkLinks(context, draft);
+  const fallback = /\b6529NM[-.]/u.test(ownLabel) ? null : ownLabel;
+  const title =
+    own ??
+    (named.length === 1 ? named[0]!.label : null) ??
+    groupTitle ??
+    adopted[0]?.label ??
+    fallback;
   const text =
     context.textsFor(
       (home, record) =>
@@ -378,10 +460,9 @@ function decisionOf(
   return {
     id,
     href,
-    title:
-      groupTitle ??
-      adopted[0]?.label ??
-      (/^6529NM/u.test(ownLabel) ? id : ownLabel),
+    title: title ?? id,
+    titled: title !== null,
+    ownTitle: own !== null,
     type: draft.type,
     decidedBy: draft.decidedBy,
     outcome: draft.outcome,
@@ -393,6 +474,8 @@ function decisionOf(
         ? (draft.observation?.voters ?? null)
         : null,
     wave: wave === null ? null : { label: id, href: wave },
+    statement: bodyText(draft.record, "text"),
+    works: named,
     text,
     acquisitions: draft.groups
       .map((index) => context.acquisitionLinks[index])

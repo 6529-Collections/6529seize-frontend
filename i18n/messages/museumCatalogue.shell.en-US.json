@@ -216,5 +216,12 @@
   "museum.catalogue.standards.downloadLabel": "Download the {document} as {file}",
   "museum.catalogue.standards.downloaded": "Downloading {file}.",
   "museum.catalogue.standards.codeLabel": "Text of the {document}",
-  "museum.catalogue.standards.failed": "The {document} could not be written in this browser."
+  "museum.catalogue.standards.failed": "The {document} could not be written in this browser.",
+  "museum.catalogue.standards.showShort": "Show",
+  "museum.catalogue.standards.hideShort": "Hide",
+  "museum.catalogue.shell.noImage": "No image of this work is available yet.",
+  "museum.catalogue.shell.decisionName.correction": "Correction: {title}",
+  "museum.catalogue.shell.decisionUntitled.dated": "Decision of {date}",
+  "museum.catalogue.shell.decisionUntitled.undated": "Undated decision",
+  "museum.catalogue.shell.nav.search": "Search"
 }

@@ -123,14 +123,49 @@ export interface OnchainMuseumSnapshot {
   readonly media: OnchainMediaState;
   readonly records: readonly OnchainMuseumRecord[];
   readonly counts: Readonly<Record<OnchainRecordState, number>>;
-  /**
-   * The subjects the Museum published and the registry's release count, and
-   * whether they match what the Museum published (`ONCHAIN_MUSEUM_SOURCE`).
-   */
-  readonly expected: {
-    readonly releases: number;
-    readonly records: number;
-    readonly matches: boolean;
+  /** What the registry's releases account for, and whether it is whole. */
+  readonly expected: ReleaseCheck;
+}
+
+/**
+ * The registry's releases against its subjects. It matches when it holds at
+ * least `ONCHAIN_MUSEUM_SOURCE.expected.releases.min` releases, every one
+ * sealed, and the versions the releases count are the versions the subjects
+ * hold: no release is midway and no version sits outside one. It follows the
+ * registry, so a new sealed release needs no change.
+ */
+export interface ReleaseCheck {
+  readonly releases: number;
+  /** Subjects the registry holds: one record each. */
+  readonly records: number;
+  /** Versions the subjects hold, deleted ones included. */
+  readonly versions: number;
+  /** Versions the releases count (`recordCount`, summed). */
+  readonly releasedVersions: number;
+  readonly matches: boolean;
+}
+
+export function releaseCheck(
+  registry: Pick<RegistrySnapshot, "releases" | "subjects">
+): ReleaseCheck {
+  const { releases, subjects } = registry;
+  const versions = subjects.reduce(
+    (sum, subject) => sum + subject.versionCount,
+    0
+  );
+  const releasedVersions = releases.reduce(
+    (sum, release) => sum + release.recordCount,
+    0
+  );
+  return {
+    releases: releases.length,
+    records: subjects.length,
+    versions,
+    releasedVersions,
+    matches:
+      releases.length >= ONCHAIN_MUSEUM_SOURCE.expected.releases.min &&
+      releases.every((release) => release.isSealed) &&
+      releasedVersions === versions,
   };
 }
 
@@ -477,7 +512,6 @@ export async function buildOnchainMuseum(
   };
   for (const record of records) counts[record.state] += 1;
   const { subjects: _subjects, ...registryHead } = registry;
-  const { expected } = ONCHAIN_MUSEUM_SOURCE;
   return {
     loadedAt: new Date().toISOString(),
     loadMs: Date.now() - startedAt,
@@ -487,13 +521,6 @@ export async function buildOnchainMuseum(
     media,
     records,
     counts,
-    expected: {
-      records: expected.records,
-      releases: registry.releases.length,
-      matches:
-        registry.releases.length >= expected.releases.min &&
-        registry.releases.length <= expected.releases.max &&
-        records.length === expected.records,
-    },
+    expected: releaseCheck(registry),
   };
 }

@@ -6,7 +6,6 @@ import { museumMetadata } from "@/components/museum/catalogue/metadata";
 import { StatusLabel } from "@/components/museum/catalogue/StatusLabel";
 import { LIST_LINK } from "@/components/museum/catalogue/styles";
 import { WorkThumbnail } from "@/components/museum/catalogue/WorkCard";
-import { formatList } from "@/i18n/format";
 import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import { museumRoutes } from "@/lib/museum/catalogue/routes";
@@ -20,6 +19,7 @@ import {
 import {
   PATH_KEYS,
   selectedWorksNote,
+  shortArtistList,
   sortNewestFirst,
   thumbnailWorks,
 } from "./_components/acquisitionData";
@@ -39,7 +39,7 @@ function AcquisitionCard({
   const thumbnails = thumbnailWorks(acquisition.works);
   const artists = acquisition.artists.map((artist) => artist.label);
   return (
-    <article className="tw-flex tw-h-full tw-min-w-0 tw-flex-col tw-gap-4 tw-rounded-xl tw-border tw-border-solid tw-border-iron-800 tw-bg-iron-950 tw-p-5 sm:tw-p-6">
+    <article className="tw-flex tw-min-w-0 tw-flex-col tw-gap-4 tw-rounded-xl tw-border tw-border-solid tw-border-iron-800 tw-bg-iron-950 tw-p-5 sm:tw-p-6">
       <div className="tw-min-w-0">
         <h2 className="tw-m-0 tw-break-words tw-text-xl tw-font-semibold tw-leading-snug tw-tracking-tight sm:tw-text-2xl">
           <Link href={acquisition.href} className={LIST_LINK}>
@@ -53,28 +53,28 @@ function AcquisitionCard({
         )}
       </div>
       <p className="tw-m-0 tw-flex tw-flex-wrap tw-items-center tw-gap-x-3 tw-gap-y-2 tw-text-sm tw-text-iron-200">
-          {acquisition.status === null ? null : (
-            <StatusLabel status={acquisition.status} />
-          )}
-          {acquisition.path === null ? null : (
-            <span>{t(locale, PATH_KEYS[acquisition.path])}</span>
-          )}
-          {selectedNote === null ? null : (
-            <span className="tw-text-iron-300">{selectedNote}</span>
-          )}
-          {acquisition.date === null ? null : (
-            <time dateTime={acquisition.date} className="tw-text-iron-400">
-              {formatRecordDate(acquisition.date)}
-            </time>
-          )}
-        </p>
+        {acquisition.status === null ? null : (
+          <StatusLabel status={acquisition.status} />
+        )}
+        {acquisition.path === null ? null : (
+          <span>{t(locale, PATH_KEYS[acquisition.path])}</span>
+        )}
+        {selectedNote === null ? null : (
+          <span className="tw-text-iron-300">{selectedNote}</span>
+        )}
+        {acquisition.date === null ? null : (
+          <time dateTime={acquisition.date} className="tw-text-iron-400">
+            {formatRecordDate(acquisition.date)}
+          </time>
+        )}
+      </p>
       {artists.length === 0 ? null : (
         <p className="tw-m-0 tw-break-words tw-text-base tw-leading-7 tw-text-iron-100">
-          {formatList(locale, artists)}
+          {shortArtistList(locale, artists)}
         </p>
       )}
       {thumbnails.length === 0 ? null : (
-        <ul className="tw-m-0 tw-mt-auto tw-grid tw-list-none tw-grid-cols-4 tw-gap-2 tw-p-0">
+        <ul className="tw-m-0 tw-grid tw-list-none tw-grid-cols-4 tw-gap-2 tw-p-0">
           {thumbnails.map((work) => (
             <li
               key={work.id}
@@ -113,7 +113,9 @@ export default async function MuseumAcquisitionsPage() {
       />
       <PageHeader title={t(locale, "museum.catalogue.acquisitions.title")} />
       {acquisitions.length === 0 ? null : (
-        <ul className="tw-m-0 tw-grid tw-list-none tw-grid-cols-1 tw-gap-6 tw-p-0 lg:tw-grid-cols-2">
+        // Each card is as tall as what it holds: a one-work acquisition is
+        // not stretched to the height of its neighbour.
+        <ul className="tw-m-0 tw-grid tw-list-none tw-grid-cols-1 tw-items-start tw-gap-6 tw-p-0 lg:tw-grid-cols-2">
           {acquisitions.map((acquisition) => (
             <li key={acquisition.slug} className="tw-min-w-0">
               <AcquisitionCard acquisition={acquisition} />

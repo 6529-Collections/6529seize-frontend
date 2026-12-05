@@ -13,9 +13,10 @@ import { expectMuseumPath } from "./museumNavigation";
  * computed from the verified records of the 6529 Provenance registry and
  * structured by the catalogue model: ten kinds, one page template each.
  *
- * Data-dependent assertions name subjects published in the registry's first
- * two releases. Later releases add works, artists, acquisitions and texts and
- * never remove these, so assertions check presence and structure, not counts.
+ * Data-dependent assertions name subjects the catalog has held since its
+ * first release, all in release 1 of the registry the Museum reads. Later
+ * releases add works, artists, acquisitions and texts and never remove these,
+ * so assertions check presence and structure, not counts.
  */
 
 export const MUSEUM_NAME = "6529 Network Museum";
@@ -72,7 +73,7 @@ export const MUSEUM_INDEX_ROUTES: readonly MuseumIndexRoute[] = [
   { path: "/museum/network/about", heading: "About", navLabel: "About" },
 ];
 
-/** Subjects from releases 1 and 2 that every later release keeps. */
+/** Subjects from the catalog's first release that every later release keeps. */
 export const MUSEUM_SUBJECTS = {
   /** A work with a verified image, two artists, a series and an acquisition. */
   molnar: {
@@ -120,8 +121,9 @@ export interface MuseumTemplateRoute {
   /** Kind pages end with the Record block for their subject. */
   readonly endsWithRecord: boolean;
   /**
-   * The page title when it names more than the H1: a decision's title says
-   * what was decided ("Gift vote: …") above a heading that names the subject.
+   * The page title when it names more than the H1: a decision titled after
+   * its acquisition says what was decided ("Gift vote: …") above a heading
+   * that names the subject.
    */
   readonly documentTitle?: string;
 }
@@ -182,12 +184,15 @@ export const MUSEUM_TEMPLATE_ROUTES: readonly MuseumTemplateRoute[] = [
     endsWithRecord: true,
   },
   {
+    // Release 2 titles this decision through its on-chain label, and a title
+    // the record gives itself is the heading and the page title alike, with
+    // no kind in front ("Gift vote" stays the eyebrow).
     template: "decision",
     path: "/museum/network/decisions/1296797",
-    heading: "A Gift of Themes and Variations #210",
+    heading:
+      "Gift of Themes and Variations #210 by Vera Molnár and Martin Grasser",
     navLabel: "Decisions",
     endsWithRecord: true,
-    documentTitle: "Gift vote: A Gift of Themes and Variations #210",
   },
   {
     template: "essay",
@@ -267,18 +272,38 @@ export async function expectMuseumNavigation(
     exact: true,
   });
   await expect(navigation).toBeVisible();
-  await expect(navigation.getByRole("link")).toHaveText([
-    ...MUSEUM_NAVIGATION_LABELS,
-  ]);
-  await expect(
-    page
-      .getByRole("navigation", { name: MUSEUM_NAVIGATION_NAME, exact: true })
-      .locator("a[aria-current]")
-  ).toHaveText(active.label === null ? [] : [active.label]);
-  if (active.label !== null) {
+  // Below lg the row ends with Search, the Museum's one search control there;
+  // on the search page that link is the current one.
+  const width = page.viewportSize()?.width ?? Number.POSITIVE_INFINITY;
+  const narrow = width < MUSEUM_HEADER_SEARCH_OPEN_MIN_WIDTH;
+  await expect(navigation.getByRole("link")).toHaveText(
+    narrow
+      ? [...MUSEUM_NAVIGATION_LABELS, MUSEUM_NAVIGATION_SEARCH]
+      : [...MUSEUM_NAVIGATION_LABELS]
+  );
+  const onSearch = new URL(page.url()).pathname === "/museum/network/search";
+  const current =
+    active.label ?? (narrow && onSearch ? MUSEUM_NAVIGATION_SEARCH : null);
+  // The links the role query reaches are the visible ones (the narrow-only
+  // Search link is hidden from lg up); exactly the current one is marked.
+  await expect
+    .poll(() =>
+      navigation
+        .getByRole("link")
+        .evaluateAll((links) =>
+          links
+            .filter((link) => link.hasAttribute("aria-current"))
+            .map((link) => link.textContent?.trim() ?? "")
+        )
+    )
+    .toEqual(current === null ? [] : [current]);
+  if (current !== null) {
     await expect(
-      navigation.getByRole("link", { name: active.label, exact: true })
-    ).toHaveAttribute("aria-current", active.exact ? "page" : "true");
+      navigation.getByRole("link", { name: current, exact: true })
+    ).toHaveAttribute(
+      "aria-current",
+      active.exact || current === MUSEUM_NAVIGATION_SEARCH ? "page" : "true"
+    );
   }
   await expectMuseumSearch(page);
 }
@@ -288,55 +313,30 @@ const MUSEUM_HEADER_SEARCH_OPEN_MIN_WIDTH = 1024;
 
 const MUSEUM_SEARCH_LABEL = "Search the Museum";
 
+/** The navigation's last link below lg: the Museum's search page. */
+const MUSEUM_NAVIGATION_SEARCH = "Search";
+
 /**
- * The header search. From `lg` up the box is open in the header; below it the
- * header is one compact row (judge finding V-007) and a search button, a
- * `details` summary named "Search the Museum", opens the box under it.
+ * The header search. From `lg` up the box is open in the header. Below it the
+ * header shows no box and no search button of its own (judge finding V-004:
+ * one search control beside the site's); the navigation's last link, Search,
+ * opens the Museum's search page.
  */
 async function expectMuseumSearch(page: Page) {
+  // The header's box is the page's one search landmark.
   const searchBox = page
     .getByRole("search")
-    .getByRole("searchbox", { name: MUSEUM_SEARCH_LABEL, exact: true })
-    .first();
+    .getByRole("searchbox", { name: MUSEUM_SEARCH_LABEL, exact: true });
   const width = page.viewportSize()?.width ?? Number.POSITIVE_INFINITY;
   if (width >= MUSEUM_HEADER_SEARCH_OPEN_MIN_WIDTH) {
-    await expect(searchBox).toBeVisible();
+    await expect(searchBox.first()).toBeVisible();
     return;
   }
-  // A summary has no ARIA role; reach it from its accessible name.
-  const toggle = page
-    .getByText(MUSEUM_SEARCH_LABEL, { exact: true })
-    .locator("xpath=ancestor::summary[1]");
-  await expect(toggle).toHaveCount(1);
-  await expect(toggle).toBeVisible();
   await expect(searchBox).toBeHidden();
-  // The toggle is a plain `details` that needs no JavaScript. A development
-  // server can reload the page while it compiles a route, which would close
-  // it again, so let the page settle before opening it.
-  await page.waitForLoadState("load");
-  await page.waitForLoadState("networkidle", { timeout: 10_000 }).catch(() => {
-    // Live media can keep the network busy; the load state above suffices.
-  });
-  await toggle.click();
-  // If the page was reset under the click (a development server can reload
-  // a route while it compiles), the details element is closed again: open
-  // it once more. An open details element whose box stays hidden still fails.
-  await expect
-    .poll(
-      async () => {
-        if (await searchBox.isVisible()) return true;
-        const open = await toggle.evaluate(
-          (summary) => (summary.parentElement as HTMLDetailsElement).open
-        );
-        if (!open) await toggle.click();
-        return false;
-      },
-      { timeout: 15_000, message: "The search toggle must open the box" }
-    )
-    .toBe(true);
-  // Close it again so the page is left as it was found.
-  await toggle.click();
-  await expect(searchBox).toBeHidden();
+  const searchLink = page
+    .getByRole("navigation", { name: MUSEUM_NAVIGATION_NAME, exact: true })
+    .getByRole("link", { name: MUSEUM_NAVIGATION_SEARCH, exact: true });
+  await expect(searchLink).toHaveAttribute("href", "/museum/network/search");
 }
 
 /** One H1, naming the page when the records fix its name. */

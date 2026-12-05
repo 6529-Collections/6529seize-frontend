@@ -73,6 +73,17 @@ describe("policy facts", () => {
     });
   });
 
+  it("keeps the kind before a decision's own title, so a policy is never adopted by its own name", () => {
+    const own = decisions.map((item) => ({
+      ...item,
+      title: "Collecting policy",
+      ownTitle: true,
+    }));
+    expect(policyAdoption(policy(), own)?.decision.label).toBe(
+      "Policy adoption: Collecting policy"
+    );
+  });
+
   it("keeps the link's label and no date when the catalogue lacks the decision", () => {
     expect(policyAdoption(policy(), [])).toEqual({
       decision: {

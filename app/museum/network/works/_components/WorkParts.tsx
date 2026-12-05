@@ -10,7 +10,7 @@ import type {
   CatalogueSource,
   RecordProof as Proof,
 } from "@/lib/museum/catalogue/types";
-import { formatCatalogueDate } from "../_lib/workFacts";
+import { formatCatalogueDate, recordLineLabel } from "../_lib/workFacts";
 import { CatalogueTextBody, catalogueTextLayout } from "./CatalogueTextBody";
 
 /**
@@ -150,7 +150,7 @@ export function WorkGrid({ children }: Readonly<{ children: ReactNode }>) {
 }
 
 function lineSummary(line: CatalogueRecordLine): string {
-  const label = line.text?.title ?? line.label;
+  const label = line.text?.title ?? recordLineLabel(line);
   return line.date === null
     ? label
     : t(locale, "museum.catalogue.work.record.lineDated", {

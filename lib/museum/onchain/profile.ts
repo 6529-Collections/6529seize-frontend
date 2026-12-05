@@ -169,7 +169,11 @@ export function checkProfileVersion(
   ) {
     return "effective_at";
   }
-  if ((facts.version === 1) !== (core.revisionReason === "initial")) {
+  // Version 1 is `initial`, or `migration` for a subject carried into a
+  // successor registry; no later version is `initial` (the profile's core.md).
+  const firstReason =
+    core.revisionReason === "initial" || core.revisionReason === "migration";
+  if (facts.version === 1 ? !firstReason : core.revisionReason === "initial") {
     return "revision";
   }
   return null;
