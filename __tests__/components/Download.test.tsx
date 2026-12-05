@@ -133,8 +133,9 @@ describe("Download", () => {
       />
     );
 
+    // The name starts with the visible words and names the file.
     expect(
-      screen.getByRole("button", { name: "Save or share" })
+      screen.getByRole("button", { name: "Save or share test.txt" })
     ).toHaveTextContent("Save or share");
     expect(screen.queryByText("Custom download")).not.toBeInTheDocument();
   });
@@ -144,7 +145,7 @@ describe("Download", () => {
     render(<Download href="/file" name="test" extension="txt" />);
 
     expect(
-      screen.getByRole("button", { name: "Save or share" })
+      screen.getByRole("button", { name: "Save or share test.txt" })
     ).toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: "Download file" })

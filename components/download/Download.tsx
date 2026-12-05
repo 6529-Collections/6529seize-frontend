@@ -208,13 +208,17 @@ export default function Download(props: Readonly<Props>) {
   const locale = useBrowserLocale();
   const showProgress = props.showProgress ?? true;
   const variant = props.variant ?? "default";
+  const filename = props.extension
+    ? `${props.name}.${props.extension}`
+    : props.name;
   const webLabels = getDownloadLabels(props.labels);
-  // The phone apps hand the file to the system share panel.
+  // The phone apps hand the file to the system share panel. The accessible
+  // name starts with the visible "Save or share" and names the file.
   const labels: DownloadLabels = isCapacitor
     ? {
         ...webLabels,
         download: t(locale, "media.saveOrShare"),
-        downloadFile: t(locale, "media.saveOrShare"),
+        downloadFile: t(locale, "media.saveOrShareNamed", { name: filename }),
       }
     : webLabels;
   const normalizedPercentage = Number.isFinite(percentage)
@@ -228,9 +232,6 @@ export default function Download(props: Readonly<Props>) {
   const completionTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   function startDownload() {
-    const filename = props.extension
-      ? `${props.name}.${props.extension}`
-      : props.name;
     download(props.href, filename);
   }
 

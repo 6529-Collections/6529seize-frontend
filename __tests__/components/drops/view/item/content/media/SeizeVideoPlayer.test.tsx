@@ -366,7 +366,7 @@ describe("SeizeVideoPlayer", () => {
   it.each([
     { native: false, name: "Download media" },
     // The phone apps hand the video to the system share panel.
-    { native: true, name: "Save or share" },
+    { native: true, name: "Save or share media" },
   ])(
     "labels the download control for its platform (native=$native)",
     ({ native, name }) => {

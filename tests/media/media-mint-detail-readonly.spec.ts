@@ -22,7 +22,10 @@ import {
   RESPONSE_TIMEOUT_MS,
 } from "../support/routeReadiness";
 import { MEMES_MINT_TITLE_PATTERN } from "../support/mintTitle";
-import { downloadControlName } from "../support/surfaceSimulation";
+import {
+  downloadControlName,
+  NATIVE_MEDIA_DOWNLOAD_CONTROL_NAME,
+} from "../support/surfaceSimulation";
 import { readMintMetadataGeometry } from "./mintMetadataGeometry";
 
 async function gotoReady(page: Page, path: string) {
@@ -1465,7 +1468,11 @@ test.describe("Media, mint, and detail read-only coverage @surface @medium @larg
     ).toBeVisible();
     await expect(
       page.getByRole("button", {
-        name: downloadControlName(testInfo.project.name, "Download media"),
+        name: downloadControlName(
+          testInfo.project.name,
+          "Download media",
+          NATIVE_MEDIA_DOWNLOAD_CONTROL_NAME
+        ),
       })
     ).toBeVisible();
   });

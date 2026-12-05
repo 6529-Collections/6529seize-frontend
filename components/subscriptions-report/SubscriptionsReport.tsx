@@ -700,7 +700,7 @@ export default function SubscriptionsReportComponent() {
                     className="tw-self-start"
                   >
                     {isDownloadingCsv ? (
-                      "Downloading"
+                      t(locale, "media.downloading")
                     ) : (
                       <>
                         <ArrowDownTrayIcon
@@ -708,9 +708,10 @@ export default function SubscriptionsReportComponent() {
                           aria-hidden="true"
                         />
                         {/* The phone apps hand the file to the share panel. */}
-                        {isCapacitor
-                          ? t(locale, "media.saveOrShare")
-                          : "Download"}
+                        {t(
+                          locale,
+                          isCapacitor ? "media.saveOrShare" : "media.download"
+                        )}
                       </>
                     )}
                   </Button>

@@ -8,6 +8,7 @@ import composerSandboxConstants from "../support/composerSandboxConstants.json";
 import {
   downloadControlName,
   installSurfaceSimulation,
+  NATIVE_MEDIA_DOWNLOAD_CONTROL_NAME,
 } from "../support/surfaceSimulation";
 import {
   expect,
@@ -436,7 +437,11 @@ export function defineWaveImagePreviewTests() {
       await expect(
         page
           .getByRole("button", {
-            name: downloadControlName(testInfo.project.name, "Download media"),
+            name: downloadControlName(
+              testInfo.project.name,
+              "Download media",
+              NATIVE_MEDIA_DOWNLOAD_CONTROL_NAME
+            ),
           })
           .last()
       ).toBeVisible();
@@ -589,7 +594,11 @@ export function defineWaveImagePreviewTests() {
     await expect(
       page
         .getByRole("button", {
-          name: downloadControlName(testInfo.project.name, "Download media"),
+          name: downloadControlName(
+            testInfo.project.name,
+            "Download media",
+            NATIVE_MEDIA_DOWNLOAD_CONTROL_NAME
+          ),
         })
         .last()
     ).toBeVisible();

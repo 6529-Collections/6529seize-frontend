@@ -277,6 +277,16 @@ export const FR_FR_MESSAGES = {
   "media.video.downloading": "Telechargement du media",
   "media.saveOrShare": "Enregistrer ou partager",
   "media.saveOrShareNamed": "Enregistrer ou partager {name}",
+  "media.download": "Télécharger",
+  "media.downloading": "Téléchargement en cours",
+  "media.saveOrShareMedia": "Enregistrer ou partager le média",
+  "leaderboard.downloadPage": "Télécharger la page",
+  "leaderboard.downloadAllPages": "Télécharger toutes les pages",
+  "nextgen.token.downloadResolution": "Télécharger l'image {resolution}",
+  "nextgen.token.downloadImage": "Télécharger l'image du jeton",
+  "nextgen.token.downloadImageOptions":
+    "Options de téléchargement de l'image du jeton",
+  "nextgen.token.saveOrShareOptions": "Options d'enregistrement ou de partage",
   "leaderboard.saveOrSharePage": "Enregistrer ou partager la page",
   "leaderboard.saveOrShareAllPages": "Enregistrer ou partager toutes les pages",
   "nextgen.token.saveOrShareResolution":

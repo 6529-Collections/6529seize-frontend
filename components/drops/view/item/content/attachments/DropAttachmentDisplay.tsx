@@ -290,12 +290,11 @@ export default function DropAttachmentDisplay({
                 hideDetailsLabel={hideSafetyDetailsLabel}
                 copiedLink={copiedLink}
                 isDownloading={isDownloading}
-                downloadLabel={
+                downloadLabel={t(
+                  ATTACHMENT_LOCALE,
                   // The phone apps hand the file to the system share panel.
-                  isCapacitor
-                    ? t(ATTACHMENT_LOCALE, "media.saveOrShare")
-                    : undefined
-                }
+                  isCapacitor ? "media.saveOrShare" : "media.download"
+                )}
                 buttonRef={moreButtonRef}
                 onToggle={handleToggleMoreMenu}
                 onToggleDetails={handleToggleDetails}

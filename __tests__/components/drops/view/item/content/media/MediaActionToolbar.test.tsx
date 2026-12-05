@@ -58,10 +58,12 @@ describe("media download labels", () => {
       </>
     );
 
-    const buttons = screen.getAllByRole("button", { name: "Save or share" });
+    const buttons = screen.getAllByRole("button", {
+      name: "Save or share media",
+    });
     expect(buttons).toHaveLength(2);
     for (const button of buttons) {
-      expect(button).toHaveAttribute("title", "Save or share");
+      expect(button).toHaveAttribute("title", "Save or share media");
     }
     expect(
       screen.queryByRole("button", { name: /download/i })

@@ -438,7 +438,7 @@ appear.
   Tap or click an image to open the regular image popup, with zoom and download
   controls. Desktop hover also reveals the regular full-screen, open-in-new-tab
   and download actions. In the app, the popup's download action is labelled
-  **Save or share** and opens the system share panel for the decrypted image.
+  **Save or share media** and opens the system share panel for the decrypted image.
   A file's **Save or share** action does the same. Local image links cannot
   open in an external browser.
   Decrypted previews stay on your device and do not go through a public image proxy.

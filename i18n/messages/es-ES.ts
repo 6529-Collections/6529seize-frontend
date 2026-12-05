@@ -270,6 +270,16 @@ export const ES_ES_MESSAGES = {
   "media.video.downloading": "Descargando multimedia",
   "media.saveOrShare": "Guardar o compartir",
   "media.saveOrShareNamed": "Guardar o compartir {name}",
+  "media.download": "Descargar",
+  "media.downloading": "Descargando",
+  "media.saveOrShareMedia": "Guardar o compartir multimedia",
+  "leaderboard.downloadPage": "Descargar página",
+  "leaderboard.downloadAllPages": "Descargar todas las páginas",
+  "nextgen.token.downloadResolution": "Descargar imagen {resolution}",
+  "nextgen.token.downloadImage": "Descargar imagen del token",
+  "nextgen.token.downloadImageOptions":
+    "Opciones de descarga de la imagen del token",
+  "nextgen.token.saveOrShareOptions": "Opciones para guardar o compartir",
   "leaderboard.saveOrSharePage": "Guardar o compartir la página",
   "leaderboard.saveOrShareAllPages": "Guardar o compartir todas las páginas",
   "nextgen.token.saveOrShareResolution":

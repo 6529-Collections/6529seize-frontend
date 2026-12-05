@@ -67,7 +67,7 @@ const imageResponse = (blob: Blob): Response =>
 async function selectDownload() {
   await userEvent.click(screen.getByRole("button", { name: "Save or share" }));
   const menu = screen.getByRole("list", {
-    name: "Save or share",
+    name: "Save or share options",
   });
   const option = await within(menu).findByRole("button", { name: /^2K/ });
   await waitFor(() => expect(option).toBeEnabled());
@@ -104,7 +104,7 @@ describe("NextGen native image downloads", () => {
     await selectDownload();
 
     expect(
-      screen.queryByRole("list", { name: "Save or share" })
+      screen.queryByRole("list", { name: "Save or share options" })
     ).not.toBeInTheDocument();
     expect(downloadSignal?.aborted).toBe(false);
     expect(

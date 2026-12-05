@@ -91,7 +91,17 @@ export default function NextGenTokenArt(props: Readonly<Props>) {
   const downloader = useDownloader();
   const { isCapacitor } = useCapacitor();
   // The phone apps hand the image to the system share panel.
-  const saveOrShareLabel = isCapacitor ? t(locale, "media.saveOrShare") : null;
+  const downloadLabels = isCapacitor
+    ? {
+        button: t(locale, "media.saveOrShare"),
+        tooltip: t(locale, "media.saveOrShare"),
+        options: t(locale, "nextgen.token.saveOrShareOptions"),
+      }
+    : {
+        button: t(locale, "nextgen.token.downloadImage"),
+        tooltip: t(locale, "media.download"),
+        options: t(locale, "nextgen.token.downloadImageOptions"),
+      };
   const [mode, setMode] = useState<Mode>(Mode.IMAGE);
   const [isFullScreen, setIsFullScreen] = useState<boolean>(false);
   const [showBlackbox, setShowBlackbox] = useState<boolean>(false);
@@ -327,7 +337,7 @@ export default function NextGenTokenArt(props: Readonly<Props>) {
               className={iconButtonClassName}
               aria-haspopup="true"
               aria-expanded={isDownloadMenuOpen}
-              aria-label={saveOrShareLabel ?? "Download token image"}
+              aria-label={downloadLabels.button}
               aria-busy={downloader.isInProgress}
               disabled={downloader.isInProgress}
               onClick={() => setIsDownloadMenuOpen((isOpen) => !isOpen)}
@@ -347,11 +357,11 @@ export default function NextGenTokenArt(props: Readonly<Props>) {
               place="bottom"
               className="!tw-bg-iron-900 !tw-px-2 !tw-py-1 !tw-text-white"
             >
-              {saveOrShareLabel ?? "Download"}
+              {downloadLabels.tooltip}
             </Tooltip>
             {isDownloadMenuOpen && (
               <ul
-                aria-label={saveOrShareLabel ?? "Download token image options"}
+                aria-label={downloadLabels.options}
                 className="tw-absolute tw-right-0 tw-top-full tw-z-50 tw-mt-2 tw-min-w-[180px] tw-list-none tw-rounded-lg tw-bg-iron-900 tw-p-1 tw-shadow-lg tw-ring-1 tw-ring-white/10"
               >
                 {Object.values(Resolution)

@@ -66,9 +66,10 @@ function useMediaActionLabels(labels?: MediaActionLabels) {
   return {
     close: labels?.close ?? DEFAULT_MEDIA_ACTION_LABELS.close,
     // Every media download in the phone apps opens the system share panel
-    // (see downloadMediaUrl), so the control says what it does there.
+    // (see downloadMediaUrl), so the control says what it does there and,
+    // like "Download media", what it saves.
     download: isCapacitor
-      ? t(locale, "media.saveOrShare")
+      ? t(locale, "media.saveOrShareMedia")
       : (labels?.download ?? DEFAULT_MEDIA_ACTION_LABELS.download),
     downloading: labels?.downloading ?? DEFAULT_MEDIA_ACTION_LABELS.downloading,
     fullscreen: labels?.fullscreen ?? DEFAULT_MEDIA_ACTION_LABELS.fullscreen,

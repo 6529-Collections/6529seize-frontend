@@ -207,7 +207,9 @@ function NextGenTokenDownloadButton(
             ? t(locale, "nextgen.token.saveOrShareResolution", {
                 resolution: props.quality,
               })
-            : `Download ${props.quality} image`
+            : t(locale, "nextgen.token.downloadResolution", {
+                resolution: props.quality,
+              })
         }
         data-tooltip-id={`download-${props.token.id}-${props.quality}`}
         onClick={() => {
@@ -232,7 +234,7 @@ function NextGenTokenDownloadButton(
         delayShow={100}
         className="!tw-bg-iron-900 !tw-px-2 !tw-py-1 !tw-text-white"
       >
-        {isCapacitor ? t(locale, "media.saveOrShare") : "Download"}
+        {t(locale, isCapacitor ? "media.saveOrShare" : "media.download")}
       </Tooltip>
     </>
   );

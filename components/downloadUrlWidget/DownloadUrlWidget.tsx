@@ -48,7 +48,7 @@ export default function DownloadUrlWidget(props: Readonly<Props>) {
       disabled={isInProgress}
     >
       {isInProgress ? <Spinner /> : <FontAwesomeIcon icon={faDownload} />}
-      {isInProgress ? `Downloading` : label}
+      {isInProgress ? t(locale, "media.downloading") : label}
     </button>
   );
 }

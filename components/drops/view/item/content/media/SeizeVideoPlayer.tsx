@@ -587,7 +587,7 @@ export default function SeizeVideoPlayer({
       // The phone apps hand the video to the system share panel.
       download: t(
         locale,
-        isCapacitor ? "media.saveOrShare" : "media.video.download"
+        isCapacitor ? "media.saveOrShareMedia" : "media.video.download"
       ),
       downloading: t(locale, "media.video.downloading"),
       exitFullscreen: t(locale, "media.video.exitFullscreen"),
