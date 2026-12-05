@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import NftDelegationMoveNotice from "@/components/identity-move/NftDelegationMoveNotice";
 import { AboutContentsDropdown } from "@/components/about/AboutContentsDropdown";
 import NetworkReferenceNavigation from "@/components/network/NetworkReferenceNavigation";
 import {
@@ -190,6 +191,7 @@ export default function TDHConsolidationDesignPage() {
         withDivider
       />
       <article className="tw-mx-auto tw-max-w-6xl tw-pb-8 tw-pt-7 sm:tw-pt-10">
+        <NftDelegationMoveNotice className="tw-mb-8" />
         <header className="tw-pb-8 sm:tw-pb-10">
           <h1 className="tw-m-0 tw-text-2xl tw-font-semibold tw-leading-tight tw-tracking-tight tw-text-iron-50 sm:tw-text-3xl">
             {t(locale, "network.tdhConsolidation.design.title")}

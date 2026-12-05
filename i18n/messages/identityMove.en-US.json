@@ -7,6 +7,9 @@
   "identityMove.paused": "Paused for the move to the 6529 Network.",
   "identityMove.nftDelegation.label": "NFTDelegation and the 6529 Network",
   "identityMove.nftDelegation.notice": "From {freezeDay} {freezeTime} UTC, new delegations and consolidations on NFTDelegation don't count for 6529. Your delegations and consolidations as of that time moved to the 6529 Network. Make changes there, on this site.",
+  "identityMove.nftDelegation.moved": "6529 has moved off NFTDelegation. Since {freezeDay}, your identity, consolidations and delegations are on the 6529 Network. What you had registered on NFTDelegation by then was copied over, so nothing was lost. Registrations made on NFTDelegation since then don't count for 6529.",
+  "identityMove.nftDelegation.contract": "NFTDelegation itself is not going away. It is a permanent, open-source contract on Ethereum, and anyone can keep using it for their own projects. NextGen mints still read it for now.",
+  "identityMove.nftDelegation.arrived": "You followed a link to nftdelegation.com. 6529's delegation tools now live here.",
   "identityMove.nextGenMint": "NextGen mints still read delegations from NFTDelegation, not from the 6529 Network.",
   "identityMove.movedChain": "Profiles, handles, ratings, consolidations and delegations are on the 6529 Network. Change yours there, through this site.",
   "identityMove.movedChainLink": "Your identity on the 6529 Network"

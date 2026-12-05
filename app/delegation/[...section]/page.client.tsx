@@ -21,6 +21,7 @@ export default function DelegationPageClient(props: {
   readonly collectionQuery: string;
   readonly useCaseQuery: number;
   readonly path?: string[] | undefined;
+  readonly fromNftDelegation?: boolean | undefined;
 }) {
   const metadata = getDelegationRouteMetadata(props.path ?? [props.section]);
   useSetTitle(getDelegationAppTitle(metadata));
@@ -143,6 +144,7 @@ export default function DelegationPageClient(props: {
         setCollectionQuery={setCollectionQuery}
         use_case_query={useCaseQuery}
         setUseCaseQuery={setUseCaseQuery}
+        fromNftDelegation={props.fromNftDelegation}
       />
     </main>
   );
