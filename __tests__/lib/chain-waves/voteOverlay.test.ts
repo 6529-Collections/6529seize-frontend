@@ -72,7 +72,7 @@ describe("the viewer's votes over 6529.io's lists", () => {
   });
 
   it("puts a vote over every cached copy of its drop, and only once", () => {
-    expect(applyPendingVotes(client, new Map([["d1", 5]]))).toBe(1);
+    expect(applyPendingVotes(client, new Map([["d1", 5]]))).toBe(2);
     expect(client.getQueryData<ApiDrop>(DROP_KEY)).toMatchObject({
       rating: 12,
       context_profile_context: { rating: 5 },
@@ -90,6 +90,50 @@ describe("the viewer's votes over 6529.io's lists", () => {
     new Promise<void>((resolve) => {
       setTimeout(resolve, 20);
     });
+
+  it("moves each copy from its own totals, keeping its own fields", () => {
+    // The list fetched earlier, the drop's own query later: both show the
+    // old vote, with different totals and reactions.
+    const older = {
+      ...indexed(),
+      rating: 10,
+      raters_count: 2,
+      reactions: ["older"],
+    } as unknown as ApiDrop;
+    const newer = {
+      ...indexed(),
+      rating: 40,
+      realtime_rating: 40,
+      raters_count: 6,
+      reactions: ["newer"],
+    } as unknown as ApiDrop;
+    client.setQueryData(LIST_KEY, { pages: [{ drops: [older] }] });
+    client.setQueryData(DROP_KEY, newer);
+    // A query with no copy of the drop isn't written.
+    const OTHER_KEY = [QueryKey.DROPS, { waveId: "w2" }];
+    const other = { pages: [{ drops: [{ ...indexed(), id: "d2" }] }] };
+    client.setQueryData(OTHER_KEY, other);
+    const otherUpdatedAt = client.getQueryState(OTHER_KEY)?.dataUpdatedAt;
+
+    expect(applyPendingVotes(client, new Map([["d1", 5]]))).toBe(2);
+    expect(client.getQueryData(DROP_KEY)).toEqual({
+      ...newer,
+      rating: 42,
+      realtime_rating: 42,
+      context_profile_context: { rating: 5, min_rating: 0, max_rating: 50 },
+    });
+    expect(
+      client.getQueryData<{ pages: { drops: ApiDrop[] }[] }>(LIST_KEY)?.pages[0]
+        ?.drops[0]
+    ).toEqual({
+      ...older,
+      rating: 12,
+      realtime_rating: 12,
+      context_profile_context: { rating: 5, min_rating: 0, max_rating: 50 },
+    });
+    expect(client.getQueryData(OTHER_KEY)).toBe(other);
+    expect(client.getQueryState(OTHER_KEY)?.dataUpdatedAt).toBe(otherUpdatedAt);
+  });
 
   it("puts a vote back on the one copy a refetch brought back, the list already right", () => {
     applyPendingVotes(client, new Map([["d1", 5]]));

@@ -190,7 +190,8 @@ function replaceDrop(
   return changed ? next : value;
 }
 
-const CACHED_DROP_QUERY_KEYS = [
+/** The queries whose data holds drops that the updates here keep current. */
+export const CACHED_DROP_QUERY_KEYS = [
   QueryKey.DROPS,
   QueryKey.DROPS_LEADERBOARD,
   QueryKey.DROP,
@@ -221,52 +222,3 @@ export function updateDropInCachedDrops(
     );
   });
 }
-
-function collectDrops(
-  value: unknown,
-  ids: ReadonlySet<string>,
-  into: Map<string, ApiDrop[]>
-): void {
-  if (Array.isArray(value)) {
-    for (const item of value) {
-      collectDrops(item, ids, into);
-    }
-    return;
-  }
-  if (!isRecord(value)) {
-    return;
-  }
-  const id = value["id"];
-  if (typeof id === "string" && ids.has(id)) {
-    into.set(id, [...(into.get(id) ?? []), value as unknown as ApiDrop]);
-  }
-  for (const item of Object.values(value)) {
-    collectDrops(item, ids, into);
-  }
-}
-
-/**
- * Every cached copy of each drop named in `ids`, by id: a list and the
- * drop's own query can hold copies of different ages.
- */
-export function findCachedDrops(
-  queryClient: QueryClient,
-  ids: ReadonlySet<string>
-): Map<string, ApiDrop[]> {
-  const found = new Map<string, ApiDrop[]>();
-  if (ids.size === 0) {
-    return found;
-  }
-  for (const queryKey of CACHED_DROP_QUERY_KEYS) {
-    for (const [, data] of queryClient.getQueriesData({
-      queryKey: [queryKey],
-    })) {
-      collectDrops(data, ids, found);
-    }
-  }
-  return found;
-}
-
-/** Whether a query holds drops this file keeps up to date. */
-export const isCachedDropQuery = (queryKey: readonly unknown[]): boolean =>
-  (CACHED_DROP_QUERY_KEYS as readonly unknown[]).includes(queryKey[0]);

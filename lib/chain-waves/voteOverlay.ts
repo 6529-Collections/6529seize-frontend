@@ -1,9 +1,6 @@
 import type { QueryClient } from "@tanstack/react-query";
-import {
-  findCachedDrops,
-  isCachedDropQuery,
-  updateDropInCachedDrops,
-} from "@/components/react-query-wrapper/utils/updateAttachmentInCachedDrops";
+import { CACHED_DROP_QUERY_KEYS } from "@/components/react-query-wrapper/utils/updateAttachmentInCachedDrops";
+import type { ApiDrop } from "@/generated/models/ApiDrop";
 import { pendingVotes, type RecentVote } from "./heldWrites";
 import {
   followedInBlock,
@@ -23,40 +20,99 @@ import { withViewerVote } from "./optimistic";
 /** How long a final vote is kept over the lists: the index reads each minute. */
 const RECENT_MS = 2 * 60 * 1000;
 
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+
 /**
- * Puts each vote in `votes` (amount by drop id) over the cached drops that
- * show another vote of the viewer; returns how many drops changed. Any
- * cached copy may be the stale one (a refetch of one query leaves the
- * others), so each copy is checked, and the vote is put back from the copy
- * that differs, over every copy.
+ * The vote to put on a cached copy of a drop, or undefined when it needs
+ * none: a drop with a vote here, its own totals, and the viewer's vote
+ * shown as another amount.
+ */
+function voteFor(
+  value: Record<string, unknown>,
+  votes: ReadonlyMap<string, number>
+): number | undefined {
+  const id = value["id"];
+  const amount = typeof id === "string" ? votes.get(id) : undefined;
+  const context = value["context_profile_context"];
+  return amount !== undefined &&
+    typeof value["rating"] === "number" &&
+    typeof value["realtime_rating"] === "number" &&
+    typeof value["raters_count"] === "number" &&
+    isRecord(context) &&
+    context["rating"] !== amount
+    ? amount
+    : undefined;
+}
+
+/**
+ * The cached data with each copy of a voted drop that shows another vote
+ * moved to the viewer's vote, from that copy's own fields; the same object
+ * when nothing changed. `count` hears each copy changed.
+ */
+function withVotes(
+  value: unknown,
+  votes: ReadonlyMap<string, number>,
+  count: () => void
+): unknown {
+  if (Array.isArray(value)) {
+    const next = value.map((item) => withVotes(item, votes, count));
+    return next.some((item, index) => item !== value[index]) ? next : value;
+  }
+  if (!isRecord(value)) {
+    return value;
+  }
+  let changed = false;
+  const next: Record<string, unknown> = {};
+  for (const [key, item] of Object.entries(value)) {
+    next[key] = withVotes(item, votes, count);
+    changed ||= next[key] !== item;
+  }
+  const own = changed ? next : value;
+  const amount = voteFor(own, votes);
+  if (amount === undefined) {
+    return own;
+  }
+  count();
+  return withViewerVote(own as unknown as ApiDrop, amount);
+}
+
+/**
+ * Puts each vote in `votes` (amount by drop id) on every cached copy of
+ * its drop that shows another vote of the viewer; returns how many copies
+ * changed. A list and the drop's own query can hold copies of different
+ * ages, so each copy moves from its own totals and keeps its own fields:
+ * nothing is taken from one copy into another.
  */
 export function applyPendingVotes(
   queryClient: QueryClient,
   votes: ReadonlyMap<string, number>
 ): number {
-  const found = findCachedDrops(queryClient, new Set(votes.keys()));
+  if (votes.size === 0) {
+    return 0;
+  }
   let changed = 0;
-  for (const [dropId, copies] of found) {
-    const amount = votes.get(dropId);
-    if (amount === undefined) {
-      continue;
-    }
-    const stale = copies.find((drop) => {
-      const context = drop.context_profile_context;
-      return (
-        context !== null && context !== undefined && context.rating !== amount
-      );
-    });
-    if (stale === undefined) {
-      continue;
-    }
-    updateDropInCachedDrops(queryClient, withViewerVote(stale, amount), {
-      mergeWithExisting: true,
-    });
+  const count = () => {
     changed += 1;
+  };
+  for (const key of CACHED_DROP_QUERY_KEYS) {
+    for (const [queryKey, data] of queryClient.getQueriesData({
+      queryKey: [key],
+    })) {
+      // Only a query whose data moves is written: a write tells the
+      // query's listeners, this overlay among them.
+      const next = withVotes(data, votes, count);
+      if (next !== data) {
+        queryClient.setQueryData(queryKey, next);
+      }
+    }
   }
   return changed;
 }
+
+/** Whether a query holds drops the votes are kept over. */
+const isCachedDropQuery = (queryKey: readonly unknown[]): boolean =>
+  (CACHED_DROP_QUERY_KEYS as readonly unknown[]).includes(queryKey[0]);
 
 /**
  * Starts keeping the votes over `queryClient`'s cached drops: at once,
