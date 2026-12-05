@@ -85,17 +85,24 @@ describe("the viewer's votes over 6529.io's lists", () => {
     expect(applyPendingVotes(client, new Map([["d1", 5]]))).toBe(0);
   });
 
-  it("puts a followed vote back after a refetch, and keeps a final one a while", () => {
-    jest.useFakeTimers();
+  // The query cache tells its listeners on the real clock, as in a page.
+  const settle = () =>
+    new Promise<void>((resolve) => {
+      setTimeout(resolve, 20);
+    });
+
+  it("puts a followed vote back after a refetch, and keeps a final one a while", async () => {
+    const now = jest.spyOn(Date, "now");
     try {
+      now.mockReturnValue(1_000_000);
       mockFollowed = [vote()];
       const stop = startVoteOverlay(client);
-      jest.advanceTimersByTime(0);
+      await settle();
       expect(shownVote(client)).toBe(5);
 
       // A refetch (focus, socket, reload) brings back the index's copy.
       client.setQueryData(DROP_KEY, indexed());
-      jest.advanceTimersByTime(0);
+      await settle();
       expect(shownVote(client)).toBe(5);
 
       // Final: no longer followed, kept until the index has read it.
@@ -104,30 +111,26 @@ describe("the viewer's votes over 6529.io's lists", () => {
         listener(vote({ phase: "final" }), "in_block", true);
       }
       client.setQueryData(DROP_KEY, indexed());
-      jest.advanceTimersByTime(0);
+      await settle();
       expect(shownVote(client)).toBe(5);
 
-      jest.advanceTimersByTime(2 * 60 * 1000 + 1);
+      // Two minutes on, the index's copy stands.
+      now.mockReturnValue(1_000_000 + 2 * 60 * 1000 + 1);
       client.setQueryData(DROP_KEY, indexed());
-      jest.advanceTimersByTime(0);
+      await settle();
       expect(shownVote(client)).toBe(3);
       stop();
     } finally {
-      jest.useRealTimers();
+      now.mockRestore();
     }
   });
 
-  it("leaves a drop alone once the lists have the vote", () => {
-    jest.useFakeTimers();
-    try {
-      mockFollowed = [vote({ amount: 3 })];
-      const before = client.getQueryData(DROP_KEY);
-      const stop = startVoteOverlay(client);
-      jest.advanceTimersByTime(0);
-      expect(client.getQueryData(DROP_KEY)).toBe(before);
-      stop();
-    } finally {
-      jest.useRealTimers();
-    }
+  it("leaves a drop alone once the lists have the vote", async () => {
+    mockFollowed = [vote({ amount: 3 })];
+    const before = client.getQueryData(DROP_KEY);
+    const stop = startVoteOverlay(client);
+    await settle();
+    expect(client.getQueryData(DROP_KEY)).toBe(before);
+    stop();
   });
 });
