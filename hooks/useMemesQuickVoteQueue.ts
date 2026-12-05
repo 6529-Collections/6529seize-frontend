@@ -1,6 +1,5 @@
 "use client";
 
-import { useChainWavesActive } from "@/hooks/useWavesMovePhase";
 import { scheduleIndexRefresh } from "@/lib/chain-waves/optimistic";
 import { AuthContext } from "@/components/auth/Auth";
 import type { ExtendedDrop } from "@/helpers/waves/drop.helpers";
@@ -149,10 +148,6 @@ const useMemesQuickVoteQueueSubmission = ({
   >;
   readonly stateKey: string;
 }) => {
-  // A quick vote on the 6529 Network reaches 6529.io's index only once its
-  // block is in; refetching the undiscovered drops sooner would show the
-  // voted drop again.
-  const fromChain = useChainWavesActive();
   return useMemesQuickVoteSubmit({
     onRatingFailure: (drop, amount, type, message) => {
       setSubmissionError({ key: stateKey, message });
@@ -196,7 +191,7 @@ const useMemesQuickVoteQueueSubmission = ({
         );
       }
     },
-    onRatingSuccess: (drop, _amount, nextRemainingPower, type) => {
+    onRatingSuccess: (drop, _amount, nextRemainingPower, type, sentToChain) => {
       updatePendingDropIds(drop.id, false);
       if (type === "vote") {
         setOptimisticRemainingVotePowerState((current) =>
@@ -210,7 +205,10 @@ const useMemesQuickVoteQueueSubmission = ({
         );
       }
 
-      if (fromChain) {
+      // A quick vote on the 6529 Network reaches 6529.io's index only once
+      // its block is in; refetching the undiscovered drops sooner would show
+      // the voted drop again. A vote 6529.io took is in its index already.
+      if (sentToChain) {
         scheduleIndexRefresh(() => {
           invalidateQuickVoteUndiscoveredDrop();
           runBestEffortSync(session.syncUndiscoveredWindow);

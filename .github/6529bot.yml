@@ -63,10 +63,6 @@ language:
 commands:
   enabled: true
 
-lanes:
-  - provider: anthropic
-    model: claude-opus-4-8
-
 limits:
   maxJobsPerDelivery: 7
 

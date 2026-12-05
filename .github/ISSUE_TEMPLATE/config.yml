@@ -1,0 +1,14 @@
+blank_issues_enabled: false
+contact_links:
+  - name: "Report a security problem"
+    url: https://github.com/6529-Collections/6529seize-frontend/security/advisories/new
+    about: "Report vulnerabilities privately through GitHub's private vulnerability reporting, never in a public issue. SECURITY.md says what to include."
+  - name: "Not on GitHub? Use the 6529 Tech Feedback wave"
+    url: https://6529.io/waves/e933d8d6-0c78-4e8f-aa12-f67d8c11b4dc
+    about: "Post bugs and ideas in the 6529 Tech Feedback wave on 6529.io."
+  - name: "API problem"
+    url: https://github.com/6529-Collections/6529seize-backend/issues/new/choose
+    about: "Wrong data or errors from api.6529.io go to 6529seize-backend. If you do not know which, use the Bug report form on this page."
+  - name: "6529 Desktop Classic problem"
+    url: https://github.com/6529-Collections/6529-core/issues/new/choose
+    about: "Bugs in the 6529 Desktop Classic app go to 6529-core."
