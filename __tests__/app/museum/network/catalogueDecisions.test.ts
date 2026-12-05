@@ -1,4 +1,5 @@
 import {
+  decisionKindName,
   decisionName,
   decisionTitle,
 } from "@/components/museum/catalogue/decisionName";
@@ -381,6 +382,32 @@ describe("decision names", () => {
       )
     ).toBe("Correction: The System in Seven States");
     expect(decisionTypeWord("correction")).toBe("Correction");
+  });
+
+  it("shows a title the decision's record gives itself as is, the kind only where a sentence needs it", () => {
+    const titled = decision({
+      id: "1276093",
+      title:
+        "Gift of Conflict at Its Edges, five photographs from Magnum Photos 75",
+      ownTitle: true,
+      decidedBy: "network",
+    });
+    expect(decisionName(titled)).toBe(
+      "Gift of Conflict at Its Edges, five photographs from Magnum Photos 75"
+    );
+    expect(decisionKindName(titled)).toBe(
+      "Gift vote: Gift of Conflict at Its Edges, five photographs from Magnum Photos 75"
+    );
+    // A title taken from the acquisition keeps the kind in front.
+    expect(
+      decisionName(
+        decision({
+          id: "1",
+          title: "Conflict at Its Edges",
+          decidedBy: "network",
+        })
+      )
+    ).toBe("Gift vote: Conflict at Its Edges");
   });
 
   it("offers only the model's three outcome words", () => {

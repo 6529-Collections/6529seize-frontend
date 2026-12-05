@@ -12,6 +12,7 @@ import {
   profileFixture,
   storeFetcher,
 } from "@/__tests__/fixtures/museum-onchain-profile";
+import { decisionName } from "@/components/museum/catalogue/decisionName";
 import { buildCatalogue } from "@/lib/museum/catalogue/build";
 import {
   exportStandard,
@@ -156,6 +157,47 @@ function vote(
     { about: [{ ref: ref(acquisitionId), role: "acquisition" }] }
   );
 }
+
+/** A Wave decision on collecting scope that names no acquisition (SCAFFOLD). */
+function scope(localId: string, ext?: Payload): Payload {
+  return payload(
+    "PRV_DECISION",
+    "governance",
+    localId,
+    {
+      decided_by: [
+        {
+          agent: "https://6529.io/waves/5f207393-5418-4a75-8738-e40edb44a94d",
+          role: "tdh_vote",
+        },
+      ],
+      outcome: "adopted",
+      text: { en: "The Network brought a collection within the scope." },
+    },
+    {
+      about: [
+        {
+          ref: `https://6529.io/waves/5f207393-5418-4a75-8738-e40edb44a94d?drop=${localId}`,
+          role: "primary",
+        },
+      ],
+      ...(ext === undefined ? {} : { ext: { [NS]: ext } }),
+    }
+  );
+}
+
+/**
+ * Current versions' on-chain labels; every other record's label is its
+ * local ID. A release titles a decision through this label.
+ */
+const CHAIN_LABELS: Record<string, string> = {
+  "6529NM-GOV-1400003": "Funding for the open call",
+  "6529NM-GOV-1400005": "Preapproval of gifts of Autoglyphs",
+  "6529NM-GOV-1400006": "Wave decision 1400006",
+  "6529NM-GOV-1400007": "Wave decision 1400007",
+  // Bytes that are not valid UTF-8 decode with U+FFFD: not a title.
+  "6529NM-GOV-1400008": "Preapproval of gifts of original Rare Pepe \uFFFD",
+};
 
 /** A text filed under About; null `documentClass` names none (SCAFFOLD). */
 function aboutText(
@@ -378,6 +420,18 @@ function scaffold(): Payload[] {
         ],
       }
     ),
+    // Wave decisions a release titles through their on-chain label or
+    // `ext.6529networkmuseum.title`, and ones whose labels are no title
+    // (SCAFFOLD; labels in CHAIN_LABELS).
+    scope("6529NM-GOV-1400005"),
+    scope("6529NM-GOV-1400006", {
+      title: "Preapproval of gifts of Grifters by XCOPY",
+    }),
+    scope("6529NM-GOV-1400007", {
+      title:
+        "Wave decision 1400007: Adopts the Museum Gifts Policy (6529NM-POL-004).",
+    }),
+    scope("6529NM-GOV-1400008"),
     // A Wave decision that names nothing with a title (SCAFFOLD).
     payload(
       "PRV_DECISION",
@@ -547,8 +601,10 @@ beforeAll(async () => {
       const profile = readProfileCore(item);
       if (profile === null) throw new Error(JSON.stringify(item["subject"]));
       const text = TEXTS[profile.localId];
+      const label = CHAIN_LABELS[profile.localId] ?? profile.localId;
       return {
         ...template,
+        version: { ...template.version, label },
         subjectId: profileSubjectId(NS, profile.recordType, profile.localId),
         recordType: profile.recordType,
         state: "verified",
@@ -566,7 +622,7 @@ beforeAll(async () => {
                 servedBy: null,
                 text,
               },
-        label: profile.localId,
+        label,
       };
     }
   );
@@ -849,6 +905,38 @@ describe("release 3", () => {
       statement: "The Network brought Autoglyphs within the scope.",
     });
     expect(decision("1336667").titled).toBe(true);
+  });
+
+  it("titles a decision by its on-chain label, else its ext title, never a generic label", () => {
+    // The label is the title: shown as is, with no kind in front.
+    expect(decision("1400005")).toMatchObject({
+      title: "Preapproval of gifts of Autoglyphs",
+      titled: true,
+      ownTitle: true,
+    });
+    expect(decisionName(decision("1400005"))).toBe(
+      "Preapproval of gifts of Autoglyphs"
+    );
+    // A generic label gives way to the payload's ext title.
+    expect(decision("1400006")).toMatchObject({
+      title: "Preapproval of gifts of Grifters by XCOPY",
+      ownTitle: true,
+    });
+    // A generic label and an ext title that only repeats it name nothing; an
+    // unreadable label (invalid UTF-8) is no title either.
+    for (const id of ["1400007", "1400008"]) {
+      expect(decision(id)).toMatchObject({ titled: false, ownTitle: false });
+      expect(decisionName(decision(id))).toBe("Decision of 29 November 2026");
+    }
+    // A decision's own title wins over its acquisition's.
+    expect(decision("1400003")).toMatchObject({
+      title: "Funding for the open call",
+      ownTitle: true,
+    });
+    // Local IDs, lot numbers and program codes as labels are no titles.
+    expect(decision("6529nm-ap-09-out-001").ownTitle).toBe(false);
+    expect(decision("6529nm-2026-001-field-amd-01").ownTitle).toBe(false);
+    expect(decision("1336667").ownTitle).toBe(false);
   });
 
   it("names a selection, and its step, for the work it selected", () => {

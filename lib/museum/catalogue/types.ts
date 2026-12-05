@@ -267,6 +267,12 @@ export interface CatalogueDecision {
    * and pages name it by its date instead.
    */
   readonly titled: boolean;
+  /**
+   * True when `title` is the decision's own, from its record (a release
+   * titles a decision through its on-chain label): it names the decision
+   * itself, so pages show it without the kind in front.
+   */
+  readonly ownTitle: boolean;
   readonly type:
     | "giftAcceptance"
     | "purchase"

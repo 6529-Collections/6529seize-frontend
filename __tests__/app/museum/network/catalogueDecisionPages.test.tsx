@@ -293,6 +293,21 @@ describe("corrections and decisions nothing titles", () => {
       statement:
         "On 5 June 2026 the 6529 Network voted to bring Art Blocks collections within the Collection's scope. Each gift still goes through the Museum's usual checks.",
     }),
+    // Titled by its record (a release's on-chain label).
+    decision({
+      id: "1052148",
+      href: "/museum/network/decisions/1052148",
+      title: "Preapproval of gifts of Autoglyphs",
+      ownTitle: true,
+      type: "governance",
+      decidedBy: "network",
+      date: "2026-06-05T02:10:15Z",
+      voters: 25,
+      acquisitions: [],
+      text: null,
+      statement:
+        "On 5 June 2026 the 6529 Network voted to bring Autoglyphs within the Collection's scope.",
+    }),
   ];
 
   beforeEach(() => {
@@ -327,6 +342,17 @@ describe("corrections and decisions nothing titles", () => {
     ).toBeInTheDocument();
   });
 
+  it("heads a decision with the title its record gives it", async () => {
+    render(await DecisionPage({ params: Promise.resolve({ id: "1052148" }) }));
+    expect(
+      screen.getByRole("heading", {
+        level: 1,
+        name: "Preapproval of gifts of Autoglyphs",
+      })
+    ).toBeInTheDocument();
+    expect(screen.getByText("Governance")).toBeInTheDocument();
+  });
+
   it("names a decision nothing titles by its date, never its identifier", async () => {
     render(await DecisionPage({ params: Promise.resolve({ id: "1052156" }) }));
     expect(
@@ -337,13 +363,20 @@ describe("corrections and decisions nothing titles", () => {
 
   it("tells same-named decisions apart and says what an untitled one decided", async () => {
     render(await DecisionsPage({ searchParams: Promise.resolve({}) }));
-    const list = screen.getByRole("list", { name: "6 decisions" });
+    const list = screen.getByRole("list", { name: "7 decisions" });
     const names = within(list)
       .getAllByRole("listitem")
       .map((row) => within(row).getByRole("link").textContent);
     expect(names).toContain("Correction: Casey Reas gift, 3 December 2026");
     expect(names).toContain("Correction: Casey Reas gift, 29 November 2026");
     expect(names).toContain("Decision of 5 June 2026");
+    // A title the record gives itself stands alone; the row names the kind.
+    const own = within(list)
+      .getByRole("link", { name: "Preapproval of gifts of Autoglyphs" })
+      .closest("li") as HTMLElement;
+    expect(own).toHaveTextContent("Governance");
+    // Its title says what was decided, so the row adds no summary.
+    expect(own).not.toHaveTextContent("voted to bring Autoglyphs");
     const untitled = within(list)
       .getByRole("link", { name: "Decision of 5 June 2026" })
       .closest("li") as HTMLElement;
