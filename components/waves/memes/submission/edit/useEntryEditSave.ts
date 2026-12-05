@@ -8,7 +8,7 @@ import type { ExtendedDrop } from "@/helpers/waves/drop.helpers";
 import type { CompetitionEntryEditTarget } from "@/hooks/competitions/useCompetitionEntrySubmit";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t, type MessageKey } from "@/i18n/messages";
-import { fetchDropCompetitionContextNow } from "@/services/api/competitions-api";
+import { fetchDropCompetitionContextNow } from "@/services/api/competition-entry-edit-api";
 import { getStructuredApiErrorCode } from "@/services/api/common-api";
 import {
   getEntryEditClosedReason,

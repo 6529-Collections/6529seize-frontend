@@ -87,8 +87,8 @@ jest.mock("@/components/waves/memes/submission/edit/useEntryEditSave", () => {
   };
 });
 const mockFetchDropCompetitionContext = jest.fn();
-jest.mock("@/services/api/competitions-api", () => ({
-  ...jest.requireActual("@/services/api/competitions-api"),
+jest.mock("@/services/api/competition-entry-edit-api", () => ({
+  ...jest.requireActual("@/services/api/competition-entry-edit-api"),
   fetchDropCompetitionContextNow: (...args: unknown[]) =>
     mockFetchDropCompetitionContext(...args),
 }));

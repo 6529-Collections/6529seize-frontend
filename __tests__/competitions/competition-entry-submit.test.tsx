@@ -12,8 +12,8 @@ import {
   createCompetitionEntry,
   invalidateCompetition,
   invalidateCompetitionAuthors,
-  updateCompetitionEntryContent,
 } from "@/services/api/competitions-api";
+import { updateCompetitionEntryContent } from "@/services/api/competition-entry-edit-api";
 import {
   fetchDropMetadataByIdV2,
   fetchDropV2ById,
@@ -36,6 +36,8 @@ jest.mock("@/services/api/competitions-api", () => ({
   createCompetitionEntry: jest.fn(),
   invalidateCompetition: jest.fn(),
   invalidateCompetitionAuthors: jest.fn(),
+}));
+jest.mock("@/services/api/competition-entry-edit-api", () => ({
   updateCompetitionEntryContent: jest.fn(),
 }));
 jest.mock("@/services/api/wave-drops-v2-api", () => ({
