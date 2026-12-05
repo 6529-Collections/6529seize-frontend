@@ -19,6 +19,8 @@ import WaveServerFeedSeed, {
   WaveServerFeedSeedGate,
 } from "@/components/waves/WaveServerFeedSeed";
 import { fetchServerWaveFeedSeed } from "@/app/waves/wave-feed-seed.server";
+import { isLegacyDmClosed } from "@/components/e2ee/legacy/legacyDmRetention";
+import { isE2eeEnabled } from "@/config/e2eeEnv";
 
 export const metadata = getAppMetadata(
   {
@@ -52,13 +54,16 @@ export default async function MessageWavePage({
   if (context.wave) {
     queryClient.setQueryData(getWaveQueryKey(wave), context.wave);
   }
-  const initialFeedPromise = context.wave
-    ? fetchServerWaveFeedSeed({
-        headers: context.headers,
-        routeFamily: "/messages/[wave]",
-        waveId: wave,
-      })
-    : null;
+  // A closed unencrypted DM's history is deleted: never seed its drops.
+  const legacyDmClosed = isE2eeEnabled() && isLegacyDmClosed();
+  const initialFeedPromise =
+    context.wave && !legacyDmClosed
+      ? fetchServerWaveFeedSeed({
+          headers: context.headers,
+          routeFamily: "/messages/[wave]",
+          waveId: wave,
+        })
+      : null;
 
   return (
     <HydrationBoundary state={dehydrate(queryClient)}>

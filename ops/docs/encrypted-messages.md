@@ -695,8 +695,10 @@ timeline.
 ## Encrypted backup
 
 The **Encrypted backup** card comes first on **Devices & security**. Its pill
-reads **On**, **Off**, **Backing up**, **Not on this device** (a backup from
-another device exists), **Unknown** or **Not available**, and the tab shows an
+reads **On**, **Off**, **Backing up**, **Didn't finish** (an upload stopped;
+**Try again** carries on with the same backup and code), **Not on this
+device** (a backup from another device exists), **Unknown** or **Not
+available**, and the tab shows an
 amber dot while backup is off. With backup off the card explains the risk and
 the three steps, with **Set up backup**. Until encrypted messages run in this
 browser it says why instead: loading, open in another tab (**Use here**),
@@ -704,20 +706,32 @@ couldn't start (**Try again**), unsupported browser, or **Turn on encrypted
 DMs** first. Backup keeps an encrypted copy of your message history so you can
 restore it on a new device.
 
-- **Set up backup** shows a recovery code once: 14 groups of 4 letters and
-  numbers. Select **Copy code** or **Download as text file**, store it
-  somewhere safe (for example a password manager), tick **I saved my recovery
-  code somewhere safe**, then select **Turn on backup**. Closing the dialog
-  before that turns nothing on and discards the code. The dialog (and the
-  one for **Replace recovery code**) finishes only once the new backup is
-  active and fully uploaded: if the upload needs another run, it says
-  "Backing up your history…" until that run succeeds. If the upload fails
-  (the first one or a later run), it shows the error with **Try again**,
-  which carries on with the same backup and code instead of creating
-  another one; it is also retried by itself about 5 minutes later. If the
-  backup was replaced or turned off on another device meanwhile, the dialog
-  offers **Restore messages** or **Turn on backup** instead. Once the backup
-  exists, closing the dialog doesn't stop the upload.
+- **Set up backup** guides you through four steps:
+  1. **Back up your encrypted messages** says why and what the code does.
+  2. **Save your recovery code** shows it once, in 14 numbered groups of 4
+     letters and numbers. **Continue** unlocks after **Copy code**, **Download
+     as text file** or **I wrote it down on paper instead**.
+  3. **Check your saved code** asks for two random groups (or **Paste the
+     whole code instead**), checked in your browser with nothing sent. Case,
+     spaces and dashes don't matter, and O/0 and I/L are treated alike. A
+     wrong group is named; after three misses it suggests saving the code
+     again, and **See the code again** goes back. **Turn on backup** creates
+     the backup.
+  4. **Backing up your messages** shows progress. You can close the dialog:
+     the upload keeps going while 6529 stays open in that tab, and the card
+     shows the same progress. It ends with **Backup is on** and how many chats
+     and messages it holds, only once the new backup is active and fully
+     uploaded; if the upload needs another run, progress stays until that run
+     succeeds. If the upload stops, **Backup didn't finish**
+     offers **Try again**; the same code keeps working and the upload carries
+     on from where it stopped with the same backup (it also retries by
+     itself, and the dialog and card follow that retry). If the backup was
+     replaced or turned off on another device
+     meanwhile, it offers **Restore messages** or **Turn on backup** instead.
+
+  Closing the dialog before step 3 turns nothing on and discards the code.
+  **Replace recovery code** uses the same steps, starting with **Replace your
+  recovery code**.
 - What is backed up: messages you have on this device (text, edits,
   deletions, reactions, notices), the chat names and members needed to show
   them, references to attachments with their keys, and the pins saved on
@@ -726,15 +740,36 @@ restore it on a new device.
 - Backups are incremental: after a change the device uploads only what
   changed, about 30 seconds later. **Back up now** uploads immediately and
   then shows "Backup is up to date." in the status line for a few seconds.
-  If the upload needs another run (another device wrote to the backup at the
-  same moment, or messages arrived while it uploaded and keep arriving), the
-  status says "Backing up your history…" until that run succeeds, never
-  "up to date"; messages that arrive during an upload are included before
-  it reports up to date. A failed upload shows its error and is retried
-  about 5 minutes later. Removing encrypted messages at sign-out first stops
-  new messages coming in, then updates the backup, so everything removed is
-  in it. The section shows when the device last backed up and how much of the
-  256 MB backup storage is used (in kB below 1 MB).
+  The section shows when the device last backed up, how many chats and
+  messages this device has in the backup, and how much of the 256 MB backup
+  storage is used (in kB below 1 MB). While an upload runs it shows progress
+  and asks you to keep 6529 open in that tab. If an upload needs another run
+  (another device wrote to the backup at the same moment, or messages
+  arrived while it uploaded and keep arriving), it keeps showing progress
+  until that run succeeds, never "up to date"; the setup and replacement
+  dialogs likewise say **Backup is on** only then. Messages that arrive
+  during an upload are included before it reports up to date. A failed
+  upload shows its error and is retried about 5 minutes later. Removing
+  encrypted messages at sign-out first stops new messages coming in, then
+  updates the backup, so everything removed is in it.
+- Reminders while backup is off (or a backup from another device isn't
+  restored here):
+  - turning on encrypted DMs ends with **One more step: back up your
+    messages** (or restore), with **Set up backup** and **Later**;
+  - the encrypted inbox shows **Back up your encrypted messages** with **Set
+    up backup** and **Remind me in 7 days**, then **Remind me in 30 days**.
+    It never blocks reading or sending, and comes back if the browser
+    clears its data;
+  - the account security status adds **Encrypted backup: off**, and its
+    shield turns amber;
+  - the **Devices & security** tab shows an amber dot;
+  - signing out with encrypted messages in this browser says chats removed
+    here can't be restored, with **Set up backup first**; while a backup
+    from another device exists, it says that backup doesn't include this
+    browser, so messages only here may be lost, with **Restore messages**.
+
+  **Set up backup** in any of them opens Devices & security and starts the
+  steps (or **Restore messages** when a backup exists).
 - 6529 stores only encrypted data. It cannot read your messages, contact
   list or chat names, and cannot recover your recovery code. It can see that
   you have a backup, its size and when it changes.
@@ -889,8 +924,15 @@ The conversation becomes read-only once an encrypted chat with the same
 people exists on your device; new messages go to the encrypted chat. From
 1 December 2026 every unencrypted conversation is closed and its history is
 deleted from 6529's servers, except anything 6529 is legally required to
-keep. Copies 6529 cannot recall stay where they are: your
-own exports, push notification previews already delivered to phones, and
+keep. Closed conversations then disappear from the app: the messages list
+shows only encrypted chats, with no **Direct messages** heading or rows for
+the old ones, no unread count is kept for them, and Quick Chat (which only
+listed unencrypted DMs) is no longer offered. An old link to one opens only
+the closed notice, with no messages; a link to one of its messages closes
+at once. Notifications that someone started a DM with you, or about
+messages in an old DM, are no longer shown, and message search no longer
+offers old DMs. Copies 6529 cannot recall stay where they are: your own
+exports, push notification previews already delivered to phones, and
 attachments that were published to public IPFS.
 
 Encrypted uploads are limited per day, so moving a long history with many

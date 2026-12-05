@@ -2,14 +2,14 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
-import { Fragment } from "react";
+import { Fragment, type ReactNode } from "react";
 import { Breadcrumbs } from "@/components/museum/catalogue/Breadcrumbs";
 import { museumMetadata } from "@/components/museum/catalogue/metadata";
 import { StatusLabel } from "@/components/museum/catalogue/StatusLabel";
 import { WorkCard } from "@/components/museum/catalogue/WorkCard";
 import { LIST_LINK, TEXT_LINK } from "@/components/museum/catalogue/styles";
 import { DEFAULT_LOCALE } from "@/i18n/locales";
-import { t, type MessageKey } from "@/i18n/messages";
+import { t, tRich, type MessageKey } from "@/i18n/messages";
 import { museumRoutes } from "@/lib/museum/catalogue/routes";
 import { getCatalogue } from "@/lib/museum/catalogue/runtime.server";
 import type {
@@ -40,10 +40,14 @@ import {
   decisionKindWord,
   decisionLead,
   decisionVotersText,
+  leadEndsInSubjectStop,
   type DecisionLead,
 } from "../decisionLead";
 import { decisionWorks } from "../decisionList";
-import { decisionName } from "@/components/museum/catalogue/decisionName";
+import {
+  decisionName,
+  decisionTitle,
+} from "@/components/museum/catalogue/decisionName";
 import { StandardsSection } from "@/components/museum/catalogue/standards/StandardsSection";
 
 const locale = DEFAULT_LOCALE;
@@ -119,21 +123,26 @@ function LeadSentence({ lead }: Readonly<{ lead: DecisionLead }>) {
       )}
     </>
   );
+  const parts = tRich<ReactNode>(locale, lead.frame, {
+    date: date === null ? "" : <time dateTime={lead.date ?? ""}>{date}</time>,
+    action:
+      lead.action === null ? (
+        ""
+      ) : (
+        <RichMessage messageKey={lead.action} params={{ subject }} />
+      ),
+  });
+  // A title that ends in its own stop ("Take the Key!") ends the sentence.
+  const last = parts.at(-1);
+  if (leadEndsInSubjectStop(lead) && typeof last === "string") {
+    parts[parts.length - 1] = last.replace(/\.$/u, "");
+  }
   return (
     <p className="tw-m-0 tw-mt-5 tw-text-lg tw-leading-8 tw-text-iron-100 sm:tw-text-xl sm:tw-leading-9">
-      <RichMessage
-        messageKey={lead.frame}
-        params={{
-          date:
-            date === null ? "" : <time dateTime={lead.date ?? ""}>{date}</time>,
-          action:
-            lead.action === null ? (
-              ""
-            ) : (
-              <RichMessage messageKey={lead.action} params={{ subject }} />
-            ),
-        }}
-      />
+      {parts.map((part, index) => (
+        // The parts are the message's fixed order; they have no other identity.
+        <Fragment key={index}>{part}</Fragment>
+      ))}
     </p>
   );
 }
@@ -168,6 +177,36 @@ function DecisionFacts({
         </a>
       )}
     </div>
+  );
+}
+
+/** What was decided, in the decision record's own words, one paragraph per block. */
+function Statement({ statement }: Readonly<{ statement: string | null }>) {
+  const paragraphs = (statement ?? "")
+    .split(/\n\s*\n/u)
+    .map((paragraph) => paragraph.replaceAll(/\s+/gu, " ").trim())
+    .filter((paragraph) => paragraph !== "");
+  if (paragraphs.length === 0) return null;
+  return (
+    <section aria-labelledby="statement" className="tw-max-w-3xl">
+      <h2
+        id="statement"
+        className="tw-m-0 tw-scroll-mt-24 tw-text-2xl tw-font-semibold tw-tracking-tight tw-text-iron-50"
+      >
+        {t(locale, "museum.catalogue.decisions.statement")}
+      </h2>
+      <div className="tw-mt-4 tw-space-y-4">
+        {paragraphs.map((paragraph, index) => (
+          // Paragraphs are the statement's fixed order; they have no other identity.
+          <p
+            key={index}
+            className="tw-m-0 tw-break-words tw-text-base tw-leading-7 tw-text-iron-200"
+          >
+            {paragraph}
+          </p>
+        ))}
+      </div>
+    </section>
   );
 }
 
@@ -230,11 +269,13 @@ export default async function DecisionPage({ params }: DecisionPageProps) {
       <article>
         <ReadingHeader
           eyebrow={decisionKindWord(decision)}
-          title={decision.title}
+          title={decisionTitle(decision)}
         >
           {lead === null ? null : <LeadSentence lead={lead} />}
           <DecisionFacts decision={decision} />
         </ReadingHeader>
+
+        <Statement statement={decision.statement} />
 
         {works.length === 0 ? null : (
           <section aria-labelledby="works" className="tw-mt-12 tw-min-w-0">
