@@ -54,15 +54,31 @@ const errorCode = async (promise: Promise<unknown>) => {
   return null;
 };
 
+/** The engine's store, for its coalesced change notice. */
+interface NotifyingStore {
+  readonly notifyScheduled: boolean;
+  subscribe(listener: () => void): () => void;
+}
+
 /**
- * The engine's store tells subscribers about changes on a short timer
- * (16 ms, coalesced). Waits past it so the backup manager has heard about
- * everything before a test checks what it scheduled.
+ * The engine's store tells subscribers about changes on a short coalesced
+ * timer. Waits for a pending notice (and any it leads to), so the backup
+ * manager, subscribed earlier and told first, has heard about every change
+ * before a test checks what it scheduled.
  */
-const engineNotified = () =>
-  new Promise<void>((resolve) => {
-    setTimeout(resolve, 50);
-  });
+async function engineNotified(device: TestDevice): Promise<void> {
+  const store = (
+    device.engine as unknown as { ctx: { store: NotifyingStore } }
+  ).ctx.store;
+  while (store.notifyScheduled) {
+    await new Promise<void>((resolve) => {
+      const unsubscribe = store.subscribe(() => {
+        unsubscribe();
+        resolve();
+      });
+    });
+  }
+}
 
 interface Setup {
   readonly world: World;
@@ -86,7 +102,7 @@ async function setUp(name: string): Promise<Setup> {
   const say = async (text: string) => {
     await device.engine.send(g, { text });
     await settle(world);
-    await engineNotified();
+    await engineNotified(device);
   };
   await say("before backup");
   return { world, server, device, say };
