@@ -279,11 +279,13 @@ export default function CompetitionEntryForm({
         });
         setChainStage("in_block");
         void whenIndexHasRead(receipt?.txId).then(async (outcome) => {
-          if (!mounted.current) return;
-          setChainStage(null);
+          // The lists refresh even when the form was closed meanwhile, so
+          // a form opened again sees the entry.
           await invalidateChainEntryQueries(client, wave.id).catch(
             () => undefined
           );
+          if (!mounted.current) return;
+          setChainStage(null);
           // Refused, or its time passed with its block not kept: the notice
           // says so, and the form stays.
           if (outcome !== "final" && outcome !== null) return;
