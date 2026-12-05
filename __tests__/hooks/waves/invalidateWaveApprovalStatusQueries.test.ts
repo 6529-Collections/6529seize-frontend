@@ -104,7 +104,10 @@ describe("invalidateWaveApprovalStatusQueries", () => {
         { fromChain: true }
       );
       expect(invalidate).not.toHaveBeenCalled();
-      jest.advanceTimersByTime(15_000);
+      // The index reads final blocks once a minute: not before then.
+      jest.advanceTimersByTime(74_000);
+      expect(invalidate).not.toHaveBeenCalled();
+      jest.advanceTimersByTime(1_000);
       expect(invalidate).toHaveBeenCalledWith({
         queryKey: [QueryKey.DROP_VOTERS, { dropId: "drop-1" }],
       });
