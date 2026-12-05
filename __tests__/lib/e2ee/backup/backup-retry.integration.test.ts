@@ -54,6 +54,16 @@ const errorCode = async (promise: Promise<unknown>) => {
   return null;
 };
 
+/**
+ * The engine's store tells subscribers about changes on a short timer
+ * (16 ms, coalesced). Waits past it so the backup manager has heard about
+ * everything before a test checks what it scheduled.
+ */
+const engineNotified = () =>
+  new Promise<void>((resolve) => {
+    setTimeout(resolve, 50);
+  });
+
 interface Setup {
   readonly world: World;
   readonly server: FakeBackupServer;
@@ -76,6 +86,7 @@ async function setUp(name: string): Promise<Setup> {
   const say = async (text: string) => {
     await device.engine.send(g, { text });
     await settle(world);
+    await engineNotified();
   };
   await say("before backup");
   return { world, server, device, say };
