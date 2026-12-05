@@ -471,6 +471,27 @@ describe("following writes a block took", () => {
     expect(mockReadTx).toHaveBeenCalledTimes(1);
   });
 
+  it("doesn't take up a write the reading tab settled", async () => {
+    const watch = loadWatch();
+    watch.followInBlock(TX, "VoteSet", 2_000, {
+      status: "in_block",
+      height: 100,
+    });
+    // Another tab reads; it settled the write and removed it from storage.
+    localStorage.setItem(
+      LEASE_KEY,
+      JSON.stringify({
+        tab: "other",
+        until: Date.now() + 60_000,
+        visible: true,
+      })
+    );
+    localStorage.removeItem(KEY);
+    await tick();
+    expect(mockReadTx).not.toHaveBeenCalled();
+    expect(watch.followedInBlock()).toEqual([]);
+  });
+
   it("hears a move another tab saw, without telling the sender again", async () => {
     const watch = loadWatch();
     watch.followInBlock(TX, "SubmissionCreate", 2_000, {

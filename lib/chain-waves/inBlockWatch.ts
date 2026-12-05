@@ -270,15 +270,17 @@ async function poll(): Promise<void> {
   polling = true;
   try {
     const nowMs = Date.now();
+    if (!holdLease(nowMs)) {
+      // Another tab reads and keeps the storage; it tells this one each
+      // move, so what it settled isn't taken up again here.
+      held = load(nowMs).filter((record) => isFollowed(record, nowMs));
+      return;
+    }
     // Another tab may have moved a record on: its copy is the newer one.
     const start = merge(load(nowMs), held).filter((record) =>
       isFollowed(record, nowMs)
     );
     held = start;
-    if (!holdLease(nowMs)) {
-      // Another tab reads; it tells this one each move.
-      return;
-    }
     // The least recently read first, so no write waits behind others;
     // past READS_PER_POLL, the rest wait for the next poll.
     const ordered = [...start].sort(
@@ -350,9 +352,8 @@ function schedule(): void {
 function onStorage(event: StorageEvent): void {
   const nowMs = Date.now();
   if (event.key === STORAGE_KEY) {
-    held = merge(load(nowMs), held).filter((record) =>
-      isFollowed(record, nowMs)
-    );
+    // The tab that wrote it keeps the storage: what it removed is settled.
+    held = load(nowMs).filter((record) => isFollowed(record, nowMs));
     emitChange();
     schedule();
     return;
