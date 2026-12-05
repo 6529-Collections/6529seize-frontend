@@ -12,6 +12,7 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import BellIcon from "@/components/common/icons/BellIcon";
+import { useLegacyDmClosed } from "@/components/e2ee/legacy/useLegacyDmClosed";
 import {
   SIDEBAR_HOVER_CLOSE_DELAY_MS,
   SIDEBAR_HOVER_OPEN_DELAY_MS,
@@ -43,6 +44,9 @@ export default function DesktopNotifications({
   readonly pathname: string | null;
 }) {
   const locale = useBrowserLocale();
+  // Read here, where the shell already loads the hook, and passed down, so
+  // the lazily loaded inbox adds nothing to every page's first load.
+  const legacyDmsClosed = useLegacyDmClosed();
   const title = t(locale, "notifications.inbox.title");
   const unreadDescriptionId = useId();
   const panelId = useId();
@@ -243,7 +247,10 @@ export default function DesktopNotifications({
             style={position}
             className="tailwind-scope tw-fixed tw-z-[100] tw-flex tw-max-h-[min(36rem,calc(100dvh-2rem))] tw-w-[26rem] tw-max-w-[calc(100vw-2rem)] tw-flex-col tw-overflow-hidden tw-rounded-xl tw-border tw-border-solid tw-border-iron-700 tw-bg-iron-950 tw-shadow-2xl focus-visible:tw-outline focus-visible:tw-outline-2 focus-visible:tw-outline-primary-400"
           >
-            <Inbox onClose={() => close(true)} />
+            <Inbox
+              onClose={() => close(true)}
+              legacyDmsClosed={legacyDmsClosed}
+            />
           </section>,
           document.body
         )}

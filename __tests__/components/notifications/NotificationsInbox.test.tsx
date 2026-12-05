@@ -22,10 +22,6 @@ jest.mock("@/hooks/useNotificationsQuery", () => ({
 jest.mock("@/hooks/useNftPurchasingVisibility", () => ({
   useNftPurchasingVisibility: () => ({ hideNftPurchasing: false }),
 }));
-let mockLegacyDmsClosed = false;
-jest.mock("@/components/e2ee/legacy/useLegacyDmClosed", () => ({
-  useLegacyDmClosed: () => mockLegacyDmsClosed,
-}));
 jest.mock("@/hooks/useBrowserLocale", () => ({
   useBrowserLocale: () => "en",
 }));
@@ -86,11 +82,14 @@ function setQuerySuccess(isSuccess: boolean) {
   } as unknown as ReturnType<typeof useNotificationsQuery>);
 }
 
-function inbox() {
+function inbox(legacyDmsClosed?: boolean) {
   return (
     <StrictMode>
       <QueryClientProvider client={queryClient}>
-        <NotificationsInbox onClose={jest.fn()} />
+        <NotificationsInbox
+          onClose={jest.fn()}
+          legacyDmsClosed={legacyDmsClosed}
+        />
       </QueryClientProvider>
     </StrictMode>
   );
@@ -318,7 +317,6 @@ describe("NotificationsInbox once unencrypted DMs are closed", () => {
   });
 
   afterEach(() => {
-    mockLegacyDmsClosed = false;
     queryClient.clear();
   });
 
@@ -328,8 +326,7 @@ describe("NotificationsInbox once unencrypted DMs are closed", () => {
   ])(
     "lists closed-DM notifications only while DMs are open (closed: %s)",
     (closed, ids) => {
-      mockLegacyDmsClosed = closed;
-      render(inbox());
+      render(inbox(closed));
 
       expect(
         screen

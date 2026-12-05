@@ -15,7 +15,6 @@ import {
   getExcludedNotificationCauses,
   isNotificationVisible,
 } from "@/components/brain/notifications/utils/notificationVisibility";
-import { useLegacyDmClosed } from "@/components/e2ee/legacy/useLegacyDmClosed";
 import { useNotificationsQuery } from "@/hooks/useNotificationsQuery";
 import { useNftPurchasingVisibility } from "@/hooks/useNftPurchasingVisibility";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
@@ -28,14 +27,16 @@ const ACTION_CLASS =
 
 export default function NotificationsInbox({
   onClose,
+  legacyDmsClosed = false,
 }: {
   readonly onClose: () => void;
+  /** Closed unencrypted DMs leave no notification here (useLegacyDmClosed). */
+  readonly legacyDmsClosed?: boolean;
 }) {
   const locale = useBrowserLocale();
   const { connectedProfile, activeProfileProxy, setToast } = useAuth();
   const { hasValidWalletAuth } = useSeizeConnectContext();
   const { hideNftPurchasing } = useNftPurchasingVisibility();
-  const legacyDmsClosed = useLegacyDmClosed();
   const { invalidateNotifications } = useContext(ReactQueryWrapperContext);
   const { reconcileProfileDeliveredNotifications } = useNotificationsContext();
   const [readError, setReadError] = useState(false);
