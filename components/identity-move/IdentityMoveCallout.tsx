@@ -4,6 +4,7 @@ import Link from "next/link";
 /** The box the move-to-the-6529-Network notices share. */
 export default function IdentityMoveCallout({
   label,
+  intro,
   text,
   detail,
   testId,
@@ -11,6 +12,8 @@ export default function IdentityMoveCallout({
   className = "",
 }: {
   readonly label: string;
+  /** An optional paragraph before the text. */
+  readonly intro?: string | undefined;
   readonly text: string;
   /** An optional second paragraph. */
   readonly detail?: string | undefined;
@@ -29,6 +32,11 @@ export default function IdentityMoveCallout({
         className="tw-mt-0.5 tw-size-5 tw-shrink-0 tw-text-primary-300"
       />
       <div className="tw-flex tw-flex-col tw-gap-2">
+        {intro && (
+          <p className="tw-m-0 tw-text-sm tw-font-semibold tw-leading-6 tw-text-iron-100">
+            {intro}
+          </p>
+        )}
         <p className="tw-m-0 tw-text-sm tw-leading-6 tw-text-iron-200">
           {text}
           {link && (

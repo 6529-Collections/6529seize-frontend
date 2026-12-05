@@ -14,6 +14,7 @@ import { MUSEUM_CATALOGUE_MESSAGES } from "@/i18n/namespaces/museum-catalogue";
 import { MUSEUM_ONCHAIN_MESSAGES } from "@/i18n/namespaces/museum-onchain";
 import { NETWORK_TDH_MESSAGES } from "@/i18n/namespaces/network-tdh";
 import { NETWORK_TDH_CONSOLIDATION_MESSAGES } from "@/i18n/namespaces/network-tdh-consolidation";
+import { NFT_DELEGATION_MOVE_MESSAGES } from "@/i18n/namespaces/nft-delegation-move";
 import { PROFILE_PROXY_MESSAGES } from "@/i18n/namespaces/profile-proxy";
 import { PROVENANCE_GOVERNANCE_MESSAGES } from "@/i18n/namespaces/provenance-governance";
 import { PROVENANCE_TERMS_MESSAGES } from "@/i18n/namespaces/provenance-terms";
@@ -49,6 +50,7 @@ export const EN_US_MESSAGES = {
   ...MUSEUM_ONCHAIN_MESSAGES,
   ...NETWORK_TDH_MESSAGES,
   ...NETWORK_TDH_CONSOLIDATION_MESSAGES,
+  ...NFT_DELEGATION_MOVE_MESSAGES,
   ...PROFILE_PROXY_MESSAGES,
   ...PROVENANCE_GOVERNANCE_MESSAGES,
   ...PROVENANCE_TERMS_MESSAGES,

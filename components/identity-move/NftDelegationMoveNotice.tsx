@@ -6,6 +6,7 @@ import {
   useIdentityMovePhase,
 } from "@/hooks/useIdentityMovePhase";
 import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/nft-delegation-move";
 import { getIdentityFreezeAtMs } from "@/lib/identity-move/schedule";
 import IdentityMoveCallout from "./IdentityMoveCallout";
 import {
@@ -56,15 +57,15 @@ export default function NftDelegationMoveNotice({
     );
   }
 
-  const moved = t(locale, "identityMove.nftDelegation.moved", { freezeDay });
   return (
     <IdentityMoveCallout
       label={label}
-      text={
+      intro={
         fromNftDelegation
-          ? `${t(locale, "identityMove.nftDelegation.arrived")} ${moved}`
-          : moved
+          ? t(locale, "identityMove.nftDelegation.arrived")
+          : undefined
       }
+      text={t(locale, "identityMove.nftDelegation.moved", { freezeDay })}
       detail={t(locale, "identityMove.nftDelegation.contract")}
       link={
         chainActive

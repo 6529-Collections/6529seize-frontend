@@ -1,5 +1,6 @@
 "use client";
 
+import { useNftDelegationMoveDate } from "@/components/identity-move/useNftDelegationMoveDate";
 import Link from "next/link";
 import NftDelegationMoveNotice from "@/components/identity-move/NftDelegationMoveNotice";
 import { AboutContentsDropdown } from "@/components/about/AboutContentsDropdown";
@@ -172,6 +173,7 @@ function activationDate(
 
 export default function TDHConsolidationDesignPage() {
   const locale = useBrowserLocale();
+  const nftDelegationMoveDate = useNftDelegationMoveDate(locale);
   useSetTitle(t(locale, "network.tdhConsolidation.design.pageTitle"));
   useTDHSectionHashFocus(NAVIGATION_IDS);
   const { policy, limits } = useConsolidationPolicy();
@@ -222,7 +224,13 @@ export default function TDHConsolidationDesignPage() {
         <TDHSection
           id="consolidation-rules"
           title={t(locale, "network.tdhConsolidation.rules.title")}
-          description={t(locale, "network.tdhConsolidation.rules.description")}
+          description={
+            nftDelegationMoveDate === null
+              ? t(locale, "network.tdhConsolidation.rules.description")
+              : t(locale, "network.tdhConsolidation.rules.descriptionMoved", {
+                  moveDate: nftDelegationMoveDate,
+                })
+          }
         >
           <ul className="tw-m-0 tw-grid tw-list-none tw-grid-cols-1 tw-gap-4 tw-p-0 sm:tw-grid-cols-2">
             {RULES.map((rule) => (

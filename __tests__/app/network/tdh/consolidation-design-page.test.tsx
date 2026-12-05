@@ -10,6 +10,22 @@ jest.mock("@/hooks/useConsolidationPolicy", () => ({
 import TDHConsolidationDesignPage from "@/app/network/tdh/consolidation/design/page.client";
 import { generateMetadata } from "@/app/network/tdh/consolidation/design/page";
 import { render, screen, within } from "@testing-library/react";
+import { setIdentityFreezeAt } from "@/__tests__/helpers/identityFreeze";
+
+jest.mock("@/config/env", () => {
+  const actual = jest.requireActual("@/config/env");
+  return {
+    ...actual,
+    get publicEnv() {
+      return {
+        ...actual.publicEnv,
+        NEXT_PUBLIC_IDENTITY_FREEZE_AT: (
+          globalThis as { __identityFreezeAt?: string }
+        ).__identityFreezeAt,
+      };
+    },
+  };
+});
 
 jest.mock("@/components/about/AboutContentsDropdown", () => ({
   AboutContentsDropdown: () => <div data-testid="contents-dropdown" />,
@@ -79,5 +95,41 @@ describe("TDHConsolidationDesignPage", () => {
     expect(JSON.stringify(metadata)).toContain(
       "/network/tdh/consolidation/design"
     );
+  });
+
+  describe("after 6529 moved off NFTDelegation", () => {
+    beforeEach(() => {
+      jest.useFakeTimers();
+      setIdentityFreezeAt("2026-11-29T00:00:00Z");
+      jest.setSystemTime(Date.parse("2026-12-05T12:00:00Z"));
+    });
+
+    afterEach(() => {
+      jest.useRealTimers();
+      setIdentityFreezeAt(undefined);
+    });
+
+    it("shows the notice and describes consolidations on the 6529 Network", () => {
+      render(<TDHConsolidationDesignPage />);
+      expect(
+        screen.getByRole("region", {
+          name: "NFTDelegation and the 6529 Network",
+        })
+      ).toBeInTheDocument();
+      expect(
+        screen.getByText(
+          "Consolidations are the wallets of one identity on the 6529 Network. Until November 29, 2026 they were registered on the NFTDelegation contract, and 6529 grouped the wallets from those registrations."
+        )
+      ).toBeInTheDocument();
+    });
+  });
+
+  it("keeps the NFTDelegation rules description without a move", () => {
+    render(<TDHConsolidationDesignPage />);
+    expect(
+      screen.getByText(
+        "Consolidations are registered on the NFTDelegation contract. 6529 reads those registrations and groups the wallets."
+      )
+    ).toBeInTheDocument();
   });
 });

@@ -2,7 +2,8 @@ import NftDelegationMoveNotice from "@/components/identity-move/NftDelegationMov
 import { NextGenMintingFor } from "@/components/nextGen/collections/collectionParts/mint/NextGenMintShared";
 import { setIdentityFreezeAt } from "@/__tests__/helpers/identityFreeze";
 import { DelegationCenterSection } from "@/types/enums";
-import { render, screen } from "@testing-library/react";
+import { render, renderHook, screen } from "@testing-library/react";
+import { useNftDelegationMoveDate } from "@/components/identity-move/useNftDelegationMoveDate";
 import type { ComponentProps } from "react";
 
 jest.mock("@/config/env", () => {
@@ -157,9 +158,10 @@ describe("the NFTDelegation notice after the switch-on", () => {
   it("greets visitors redirected from nftdelegation.com", () => {
     jest.setSystemTime(FREEZE + DAY * 3);
     render(<NftDelegationMoveNotice fromNftDelegation />);
-    expect(screen.getByTestId("nft-delegation-move-notice")).toHaveTextContent(
-      `${ARRIVED} ${MOVED}`
-    );
+    const paragraphs = Array.from(
+      screen.getByTestId("nft-delegation-move-notice").querySelectorAll("p")
+    ).map((p) => p.textContent);
+    expect(paragraphs).toEqual([ARRIVED, MOVED, CONTRACT]);
   });
 
   it("keeps the freeze wording for redirected visitors before the switch-on", () => {
@@ -178,6 +180,34 @@ describe("the NFTDelegation notice after the switch-on", () => {
       screen.getByRole("link", { name: "Your identity on the 6529 Network" })
     ).toHaveAttribute("href", "/network/identity");
   });
+});
+
+describe("useNftDelegationMoveDate", () => {
+  it("is null before the switch-on and without a freeze", () => {
+    jest.setSystemTime(FREEZE + 1);
+    expect(
+      renderHook(() => useNftDelegationMoveDate("en-US")).result.current
+    ).toBeNull();
+    setIdentityFreezeAt(undefined);
+    jest.setSystemTime(FREEZE + DAY * 3);
+    expect(
+      renderHook(() => useNftDelegationMoveDate("en-US")).result.current
+    ).toBeNull();
+  });
+
+  it.each([
+    ["en-US", "November 24, 2026"],
+    ["en-GB", "24 November 2026"],
+    ["de-DE", "24. November 2026"],
+  ] as const)(
+    "formats the freeze day for %s after the switch-on",
+    (locale, expected) => {
+      jest.setSystemTime(FREEZE + DAY * 3);
+      expect(
+        renderHook(() => useNftDelegationMoveDate(locale)).result.current
+      ).toBe(expected);
+    }
+  );
 });
 
 describe("the NextGen mint line", () => {
