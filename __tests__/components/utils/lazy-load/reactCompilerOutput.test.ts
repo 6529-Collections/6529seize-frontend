@@ -80,6 +80,10 @@ describe("lazy-load modules under the React Compiler", () => {
       ["CancelOnEscapeWhileLoading", "LoadedWaveDropsSearchModal"],
     ],
     [
+      "components/waves/specs/groups/group/edit/LazyWaveGroupChangeDialog.tsx",
+      ["CancelOnEscapeWhileLoading", "LoadedWaveGroupChangeDialog"],
+    ],
+    [
       "components/utils/lazy-load/createLazyDialog.tsx",
       ["CancelOnEscapeWhileLoading", "LoadedDialog"],
     ],
