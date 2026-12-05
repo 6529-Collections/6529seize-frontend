@@ -36,7 +36,7 @@ const COLLECTIONS: CollectionItem[] = [
   { id: "memelab", name: "Meme Lab", path: "/meme-lab" },
   { id: "rememes", name: "ReMemes", path: "/rememes" },
   // 6529 Stream is listed only where its pages run (Sepolia builds, such as staging).
-  ...(publicEnv.DROP_FORGE_TESTNET === true
+  ...(publicEnv.STREAM_ENABLED === true
     ? [{ id: "stream" as const, name: "6529 Stream", path: "/stream" }]
     : []),
 ];

@@ -17,7 +17,7 @@ import "@/i18n/namespaces/stream-sepolia";
  * stack includes Sepolia (staging and local testing), never in production.
  */
 export default function StreamSepoliaLayout({ children }: { readonly children: ReactNode }) {
-  if (publicEnv.DROP_FORGE_TESTNET !== true) {
+  if (publicEnv.STREAM_ENABLED !== true) {
     notFound();
   }
   return (

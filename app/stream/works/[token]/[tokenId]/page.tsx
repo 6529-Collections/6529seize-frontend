@@ -16,7 +16,7 @@ interface StreamWorkPageProps {
 /** A 6529 Stream work: /stream/works/<token contract>/<token ID>. */
 export default async function StreamWorkPage({ params }: StreamWorkPageProps) {
   const { token, tokenId } = await params;
-  if (publicEnv.DROP_FORGE_TESTNET !== true || !isAddress(token) || !/^\d{1,78}$/.test(tokenId)) {
+  if (publicEnv.STREAM_ENABLED !== true || !isAddress(token) || !/^\d{1,78}$/.test(tokenId)) {
     notFound();
   }
   return <StreamWorkView token={token} tokenId={tokenId} />;

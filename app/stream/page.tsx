@@ -35,11 +35,11 @@ function StreamPlaceholder() {
 }
 
 export default function StreamPage() {
-  return publicEnv.DROP_FORGE_TESTNET === true ? <StreamHomeView /> : <StreamPlaceholder />;
+  return publicEnv.STREAM_ENABLED === true ? <StreamHomeView /> : <StreamPlaceholder />;
 }
 
 export function generateMetadata(): Metadata {
-  const testnet = publicEnv.DROP_FORGE_TESTNET === true;
+  const testnet = publicEnv.STREAM_ENABLED === true;
   return getAppMetadata(
     {
       title: t(DEFAULT_LOCALE, "stream.placeholder.title"),

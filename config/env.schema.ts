@@ -116,6 +116,12 @@ export const publicEnvSchema = z.object({
     .union([z.enum(["true", "false"]), z.boolean()])
     .transform((value) => value === "true" || value === true)
     .optional(),
+  // 6529 Stream's pages, API routes and Collections entry, and Sepolia in the
+  // wallet stack for them. On in staging; production waits for the owner.
+  STREAM_ENABLED: z
+    .union([z.enum(["true", "false"]), z.boolean()])
+    .transform((value) => value === "true" || value === true)
+    .optional(),
   STANDALONE_MAIN_SITE_BASE: z
     .string()
     .url("STANDALONE_MAIN_SITE_BASE must be a valid URL")

@@ -142,6 +142,10 @@ const nextConfigFactory = (phase: string): NextConfig => {
           publicEnv.DROP_FORGE_TESTNET === undefined
             ? undefined
             : String(publicEnv.DROP_FORGE_TESTNET),
+        STREAM_ENABLED:
+          publicEnv.STREAM_ENABLED === undefined
+            ? undefined
+            : String(publicEnv.STREAM_ENABLED),
         VITE_FEATURE_AB_CARD: publicEnv.VITE_FEATURE_AB_CARD,
         FEATURE_AB_CARD: publicEnv.FEATURE_AB_CARD,
         PEPE_CACHE_TTL_MINUTES: publicEnv.PEPE_CACHE_TTL_MINUTES,

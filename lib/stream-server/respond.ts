@@ -31,7 +31,7 @@ export async function streamRead<T>(
   read: () => Promise<T | null>,
   respond: (value: T) => NextResponse
 ): Promise<NextResponse> {
-  if (publicEnv.DROP_FORGE_TESTNET !== true) return streamNotFound();
+  if (publicEnv.STREAM_ENABLED !== true) return streamNotFound();
   if ((failedUntil.get(key) ?? 0) > Date.now()) return unavailable();
   let value: T | null;
   try {
