@@ -13,7 +13,7 @@ import { useRouter } from "next/navigation";
 import type { ReactNode } from "react";
 import { useRef, useState } from "react";
 
-type CollectionType = "memes" | "gradient" | "nextgen" | "memelab" | "rememes";
+type CollectionType = "memes" | "gradient" | "nextgen" | "memelab" | "rememes" | "stream";
 type CollectionsDropdownVariant = "default" | "title" | "brand";
 
 interface CollectionItem {
@@ -34,6 +34,7 @@ const COLLECTIONS: CollectionItem[] = [
   { id: "nextgen", name: "NextGen", path: "/nextgen" },
   { id: "memelab", name: "Meme Lab", path: "/meme-lab" },
   { id: "rememes", name: "ReMemes", path: "/rememes" },
+  { id: "stream", name: "6529 Stream", path: "/stream" },
 ];
 
 interface Props {
