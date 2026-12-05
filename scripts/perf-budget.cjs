@@ -6,6 +6,7 @@
 // Reads a finished production build (`.next`) and sums the compressed size of
 // the JavaScript each tracked entry downloads on first load, then compares the
 // sums with the checked-in budget (scripts/perf-budget.json).
+// PR CI runs it after the production build and keeps the --report JSON.
 //
 //   6529 run perf:budget                  -> check against the budget (CI mode)
 //   6529 run perf:budget --update         -> rewrite the budget from this build
