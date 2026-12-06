@@ -141,40 +141,43 @@ describe("DownloadUrlWidget", () => {
     globalThis.fetch = jest
       .fn()
       .mockResolvedValue({ ok: true, blob: () => Promise.resolve(blob) });
-    mockIsCapacitor = true;
-    mockCanSaveToDevice = true;
-    mockSave.mockResolvedValue({
-      uri: "content://downloads/1",
-      collection: "downloads",
-    });
-    mockUseDownloader.mockReturnValue({
-      download: mockDownload,
-      isInProgress: false,
-    });
-    render(
-      <DownloadUrlWidget
-        preview="Download Page"
-        nativePreview="Save or share page"
-        sharePreview="Share page"
-        url="/file"
-        name="file.csv"
-      />
-    );
+    try {
+      mockIsCapacitor = true;
+      mockCanSaveToDevice = true;
+      mockSave.mockResolvedValue({
+        uri: "content://downloads/1",
+        collection: "downloads",
+      });
+      mockUseDownloader.mockReturnValue({
+        download: mockDownload,
+        isInProgress: false,
+      });
+      render(
+        <DownloadUrlWidget
+          preview="Download Page"
+          nativePreview="Save or share page"
+          sharePreview="Share page"
+          url="/file"
+          name="file.csv"
+        />
+      );
 
-    expect(screen.queryByText("Save or share page")).not.toBeInTheDocument();
-    await userEvent.click(
-      screen.getByRole("button", { name: "Download Page" })
-    );
-    await waitFor(() =>
-      expect(mockSave).toHaveBeenCalledWith(blob, "file.csv")
-    );
-    await waitFor(() =>
-      expect(screen.getByRole("button", { name: "Share page" })).toBeEnabled()
-    );
-    await userEvent.click(screen.getByRole("button", { name: "Share page" }));
-    await waitFor(() =>
-      expect(mockShare).toHaveBeenCalledWith(blob, "file.csv")
-    );
-    globalThis.fetch = originalFetch;
+      expect(screen.queryByText("Save or share page")).not.toBeInTheDocument();
+      await userEvent.click(
+        screen.getByRole("button", { name: "Download Page" })
+      );
+      await waitFor(() =>
+        expect(mockSave).toHaveBeenCalledWith(blob, "file.csv")
+      );
+      await waitFor(() =>
+        expect(screen.getByRole("button", { name: "Share page" })).toBeEnabled()
+      );
+      await userEvent.click(screen.getByRole("button", { name: "Share page" }));
+      await waitFor(() =>
+        expect(mockShare).toHaveBeenCalledWith(blob, "file.csv")
+      );
+    } finally {
+      globalThis.fetch = originalFetch;
+    }
   });
 });
