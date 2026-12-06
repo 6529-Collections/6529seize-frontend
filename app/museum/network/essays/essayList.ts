@@ -84,7 +84,7 @@ export interface EssayEntry {
   readonly published: string | null;
 }
 
-export interface EssaySections {
+interface EssaySections {
   /** Why works and groups of works are in the Museum. */
   readonly collection: readonly EssayEntry[];
   /** The rights guides and the Collection in museum standards. */
