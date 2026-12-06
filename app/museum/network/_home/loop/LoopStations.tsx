@@ -232,9 +232,10 @@ function paidText(amount: string | null, date: string | null): string {
 }
 
 /**
- * The dated steps between the source and the Safe, oldest first. The
- * records give days, not times: on one day the work's arrival is listed
- * before the payment and the deed.
+ * The dated steps between the source and the Safe, oldest first, by the
+ * time each record gives. A step dated by its day alone (a deed's signing
+ * day) goes after the timed steps of that day: the work's arrival, then the
+ * payment, then the deed, when nothing else orders them.
  */
 function fundsSteps(story: LoopStory): FundsStepItem[] {
   const items: FundsStepItem[] = [];
@@ -266,10 +267,16 @@ function fundsSteps(story: LoopStory): FundsStepItem[] {
     }
   }
   const day = (value: string | null) => value?.slice(0, 10) ?? "9999";
-  return items.sort(
-    (left, right) =>
-      day(left.date).localeCompare(day(right.date)) || left.rank - right.rank
-  );
+  const time = (value: string | null) =>
+    value !== null && value.length > 10 ? Date.parse(value) : Number.NaN;
+  return items.sort((left, right) => {
+    const byDay = day(left.date).localeCompare(day(right.date));
+    if (byDay !== 0) return byDay;
+    const byTime = time(left.date) - time(right.date);
+    return Number.isNaN(byTime) || byTime === 0
+      ? left.rank - right.rank
+      : byTime;
+  });
 }
 
 export function FundsVisual({ story }: Readonly<{ story: LoopStory }>) {

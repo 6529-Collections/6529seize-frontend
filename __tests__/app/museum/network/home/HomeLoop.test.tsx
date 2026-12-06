@@ -169,6 +169,46 @@ describe("HomeLoop", () => {
     expect(headline()).toBe("Funds pooled by members bought it for 0.459 ETH.");
   });
 
+  it("lists the path of the funds in the order of its records' times", () => {
+    renderLoop([
+      story("p1", "communityPurchase", {
+        paid: {
+          kind: "communityPurchase",
+          contributors: null,
+          priceWei: "459000000000000000",
+        },
+        transactions: [
+          {
+            step: "received",
+            date: "2026-09-02T13:45:23Z",
+            hash: "0xbb",
+            amountWei: null,
+          },
+          {
+            step: "paid",
+            date: "2026-09-02T13:17:35Z",
+            hash: "0xaa",
+            amountWei: "459000000000000000",
+          },
+        ],
+      }),
+    ]);
+    for (let index = 0; index < 3; index += 1) {
+      fireEvent.click(screen.getByRole("button", { name: "Next station" }));
+    }
+    const steps = screen
+      .getAllByRole("listitem")
+      .map((item) => item.textContent ?? "");
+    const paid = steps.findIndex((text) =>
+      text.includes("0.459 ETH paid to the seller on 2 September 2026")
+    );
+    const arrived = steps.findIndex((text) =>
+      text.includes("The work arrived on 2 September 2026")
+    );
+    expect(paid).toBeGreaterThan(-1);
+    expect(arrived).toBeGreaterThan(paid);
+  });
+
   it("starts the tour at the first station when a way is chosen at the opening", () => {
     renderLoop();
     fireEvent.click(screen.getByRole("button", { name: "Gift" }));

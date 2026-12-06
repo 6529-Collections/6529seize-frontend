@@ -116,21 +116,35 @@ function rememberVisit(): void {
   }
 }
 
-/** True while at least half of `element` is on screen. */
-function useInView(element: { readonly current: HTMLElement | null }) {
+/**
+ * True while at least half of `element` is on screen. `onFirstView` runs
+ * once, the first time it is.
+ */
+function useInView(
+  element: { readonly current: HTMLElement | null },
+  onFirstView: () => void
+) {
   const [inView, setInView] = useState(false);
   useEffect(() => {
     const node = element.current;
     if (node === null || typeof IntersectionObserver === "undefined") {
       return undefined;
     }
+    let seen = false;
     const observer = new IntersectionObserver(
-      (entries) => setInView(entries.some((entry) => entry.isIntersecting)),
+      (entries) => {
+        const visibleNow = entries.some((entry) => entry.isIntersecting);
+        setInView(visibleNow);
+        if (visibleNow && !seen) {
+          seen = true;
+          onFirstView();
+        }
+      },
       { threshold: 0.5 }
     );
     observer.observe(node);
     return () => observer.disconnect();
-  }, [element]);
+  }, [element, onFirstView]);
   return inView;
 }
 
@@ -194,8 +208,6 @@ export function HomeLoop({
     pageVisible,
     () => false
   );
-  const inView = useInView(root);
-
   const story =
     stories.find((item) => item.id === storyId) ?? stories[0] ?? null;
 
@@ -206,10 +218,6 @@ export function HomeLoop({
     autoplayAllowed,
     () => false
   );
-
-  // Timers run only while the tour is in view and the page is shown; Play
-  // starts them under reduced motion too.
-  const running = inView && visible;
 
   const loadSigners = useCallback(() => {
     setSigners({ kind: "reading" });
@@ -228,7 +236,14 @@ export function HomeLoop({
       .catch(() => setSigners({ kind: "failed" }));
   }, [signersHref]);
 
-  /** The signers are read once, when the tour first comes near the Held station. */
+  // The Safe's signers are read when the tour first comes into view, so
+  // they are there by the Held station.
+  const inView = useInView(root, loadSigners);
+  // Timers run only while the tour is in view and the page is shown; Play
+  // starts them under reduced motion too.
+  const running = inView && visible;
+
+  /** Without a view report (an old browser), the signers are read on the way to the Held station. */
   const approach = useCallback(
     (target: number) => {
       if (target >= 3 && signers.kind === "idle") loadSigners();
@@ -255,11 +270,10 @@ export function HomeLoop({
         setAutoplay("stopped");
         return;
       }
-      approach(station + 1);
       setStation(station + 1);
     }, delay);
     return () => window.clearTimeout(timer);
-  }, [moving, autoplay, station, story, approach]);
+  }, [moving, autoplay, station, story]);
 
   const stop = useCallback(() => {
     if (autoplay !== "stopped") {
