@@ -3,6 +3,7 @@ import Link from "next/link";
 import WalletGraph from "@/components/explained/figures/WalletGraph";
 import type { ReactNode } from "react";
 import FactValue from "@/components/explained/facts/FactValue";
+import NftDelegationMoveNotice from "@/components/identity-move/NftDelegationMoveNotice";
 import { kt } from "@/components/explained/i18n";
 import Mark from "@/components/explained/marks/Mark";
 import Track from "@/components/explained/marks/Track";
@@ -182,6 +183,7 @@ export default async function TdhYourWalletsPage({
       <article data-ex-article="" lang={locale}>
         <span id="consolidation-status" />
         <span id="consolidation-benefits" />
+        <NftDelegationMoveNotice className="tw-mb-8" />
         <PageHead
           eyebrow={
             <>

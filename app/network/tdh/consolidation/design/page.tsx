@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { REGISTRY_V14 } from "@/components/explained/engine/tdh";
 import FactValue from "@/components/explained/facts/FactValue";
+import NftDelegationMoveNotice from "@/components/identity-move/NftDelegationMoveNotice";
 import Mark from "@/components/explained/marks/Mark";
 import { kt } from "@/components/explained/i18n";
 import { chapterById, HUB_HREF } from "@/components/explained/shell/chapters";
@@ -92,6 +93,7 @@ export default async function TdhConsolidationDesignPage({
       locale={locale}
     >
       <article data-ex-article="" lang={locale}>
+        <NftDelegationMoveNotice className="tw-mb-8" />
         <PageHead
           reference
           eyebrow={
