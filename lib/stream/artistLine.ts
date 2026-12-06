@@ -21,7 +21,7 @@ export function cleanRecordName(
   name: string | null | undefined
 ): string | null {
   if (!name) return null;
-  const flat = name.replace(HIDDEN, "").replace(/\s+/g, " ").trim();
+  const flat = name.replace(/\s+/g, " ").replace(HIDDEN, "").replace(/ {2,}/g, " ").trim();
   if (flat.length === 0) return null;
   const chars = Array.from(flat);
   return chars.length <= RECORD_NAME_MAX
