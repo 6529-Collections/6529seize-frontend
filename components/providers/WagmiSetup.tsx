@@ -497,8 +497,7 @@ export default function WagmiSetup({
 }: {
   readonly children: React.ReactNode;
 }) {
-  // Sepolia joins the wallet stack for Drop Forge's testnet mode and for 6529 Stream.
-  const enableTestnet = publicEnv.DROP_FORGE_TESTNET === true || publicEnv.STREAM_ENABLED === true;
+  const enableTestnet = publicEnv.DROP_FORGE_TESTNET === true;
 
   const { setToast } = useAuth();
   const { appWallets, migrateAppWallet } = useAppWallets();
