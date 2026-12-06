@@ -61,7 +61,7 @@ describe("/provenance/deploy", () => {
       "An owner",
       "A network",
       "A wallet with coins for the fee",
-      "A publishing key, if you want one",
+      "A publisher key, if you want one",
       "IPFS pinning",
     ])
       expect(screen.getByText(need, { selector: "dt" })).toBeInTheDocument();

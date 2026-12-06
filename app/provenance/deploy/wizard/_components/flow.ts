@@ -356,7 +356,10 @@ async function readThroughWallet(
   if (provider === null) return null;
   try {
     if ((await walletChainId(provider)) !== chainId) return null;
-    const walletClient = createPublicClient({ transport: custom(provider) });
+    // One retry: a wallet that cannot answer a read is reported, not waited on.
+    const walletClient = createPublicClient({
+      transport: custom(provider, { retryCount: 1 }),
+    });
     return await read(walletClient as PublicClient);
   } catch {
     return null;

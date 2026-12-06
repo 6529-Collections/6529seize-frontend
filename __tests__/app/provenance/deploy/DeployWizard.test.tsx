@@ -144,7 +144,14 @@ it("walks a practice deployment on Sepolia from network to checked registry", as
   expect(sent?.data.endsWith(WALLET.slice(2).toLowerCase())).toBe(true);
 
   expect(
-    await screen.findByText(/Your wallet did not read the registry/u)
+    // The read through the wallet fails here; viem retries it once before the page falls back.
+    await screen.findByText(
+      /Your wallet did not read the registry/u,
+      undefined,
+      {
+        timeout: 5_000,
+      }
+    )
   ).toBeInTheDocument();
   expect(
     screen.getByRole("button", { name: "Download the release record" })
