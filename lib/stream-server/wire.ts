@@ -38,6 +38,27 @@ export interface StreamSaleCard {
   readonly edition: { readonly count: string; readonly price: string } | null;
 }
 
+/** Where a work's edition sale stands: not opened yet, taking bids, closed but not finished, finished, or void. */
+export type StreamEditionState = "notOpened" | "open" | "closed" | "finished" | "void";
+
+/** One work with editions: its 1/1 card and its edition sale. */
+export interface StreamEditionCard {
+  readonly work: StreamSaleCard;
+  readonly state: StreamEditionState;
+  /** Editions sold and the price each: final once finished, else what closing now would give. */
+  readonly count: string | null;
+  readonly price: string | null;
+  /** When the edition sale closes or closed, in Unix seconds; null before it opens. */
+  readonly closesAt: string | null;
+}
+
+/** /api/stream/editions: every work with editions, newest first. */
+export interface StreamEditionsResponse {
+  readonly instance: string;
+  readonly chainNow: number;
+  readonly editions: readonly StreamEditionCard[];
+}
+
 /** /api/stream/works: every work once, as its latest sale, newest first. */
 export interface StreamWorksResponse {
   readonly instance: string;

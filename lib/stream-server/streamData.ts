@@ -21,7 +21,16 @@ import { arrangeShelves, isTestWork, pickFeatured } from "@/lib/stream/showcase"
 import { AUCTION_STATE, EDITION_STATUS, isZeroAddress, sameAddress } from "@/lib/stream/state";
 
 import { memo } from "./memo";
-import type { Json, StreamHomeResponse, StreamSaleCard, StreamWorkResponse, StreamWorksResponse } from "./wire";
+import type {
+  Json,
+  StreamEditionCard,
+  StreamEditionState,
+  StreamEditionsResponse,
+  StreamHomeResponse,
+  StreamSaleCard,
+  StreamWorkResponse,
+  StreamWorksResponse,
+} from "./wire";
 
 /**
  * The server's 6529 Stream reads for the /api/stream routes. Each response is
@@ -70,6 +79,7 @@ interface WorkMetaJson {
 
 type HomeBody = Omit<StreamHomeResponse, "chainNow"> & Clocked;
 type WorksBody = Omit<StreamWorksResponse, "chainNow"> & Clocked;
+type EditionsBody = Omit<StreamEditionsResponse, "chainNow"> & Clocked;
 type WorkBody = Omit<StreamWorkResponse, "chainNow"> & Clocked;
 
 interface StreamArtFile {
@@ -254,20 +264,60 @@ export const readHome = unstable_cache(buildHome, [...CACHE_KEY, "home"], { reva
  * Every work once, as its latest sale, newest first: a live sale before a
  * finished one, then by when the sale ended (or ends).
  */
-async function buildWorks(): Promise<WorksBody> {
-  const { snapshot, shown } = await readShownSales();
-  const now = snapshot.chainTime;
+/** Each work once, as its latest sale, newest first. */
+function latestPerWork(shown: readonly ShownSale[]): ShownSale[] {
   const latest = new Map<string, ShownSale>();
   for (const entry of shown) {
     const key = workKey(entry.sale.token, entry.sale.tokenId);
     const kept = latest.get(key);
     if (!kept || entry.sale.endTime > kept.sale.endTime) latest.set(key, entry);
   }
-  const works = [...latest.values()].sort((a, b) => Number(b.sale.endTime - a.sale.endTime)).map((entry) => cardOf(entry, now));
+  return [...latest.values()].sort((a, b) => Number(b.sale.endTime - a.sale.endTime));
+}
+
+async function buildWorks(): Promise<WorksBody> {
+  const { snapshot, shown } = await readShownSales();
+  const now = snapshot.chainTime;
+  const works = latestPerWork(shown).map((entry) => cardOf(entry, now));
   return { instance: getStreamInstance().name, chainTime: snapshot.chainTime, readAt: snapshot.readAt, works };
 }
 
 export const readWorks = unstable_cache(buildWorks, [...CACHE_KEY, "works"], { revalidate: HOME_SECONDS });
+
+// ---- Editions ----
+
+/** The kind of a work sold with editions beside its 1/1 (ITEM_KIND.EDITION_MASTER). */
+const EDITION_MASTER_KIND = 1;
+/** Edition sales read at once while the list fills a cold cache. */
+const EDITIONS_AT_ONCE = 3;
+
+function editionStateOf(edition: EditionDetail | null): StreamEditionState {
+  if (!edition || edition.sale.status === EDITION_STATUS.NONE) return "notOpened";
+  if (edition.sale.status === EDITION_STATUS.SETTLED) return "finished";
+  if (edition.sale.status === EDITION_STATUS.VOID) return "void";
+  return edition.endTimes.biddingOpen ? "open" : "closed";
+}
+
+async function buildEditions(): Promise<EditionsBody> {
+  const { snapshot, shown } = await readShownSales();
+  const now = snapshot.chainTime;
+  const withEditions = latestPerWork(shown).filter((entry) => entry.meta.kind === EDITION_MASTER_KIND);
+  const editions = await mapLimited(withEditions, EDITIONS_AT_ONCE, async (entry): Promise<StreamEditionCard> => {
+    const edition = await readEdition(entry.sale.token, entry.sale.tokenId);
+    const state = editionStateOf(edition);
+    const clearing = edition?.clearing && edition.clearing.count > 0n ? edition.clearing : null;
+    return {
+      work: cardOf(entry, now),
+      state,
+      count: clearing ? clearing.count.toString() : null,
+      price: clearing ? clearing.price.toString() : null,
+      closesAt: state === "notOpened" || !edition ? null : edition.endTimes.endTime.toString(),
+    };
+  });
+  return { instance: getStreamInstance().name, chainTime: snapshot.chainTime, readAt: snapshot.readAt, editions };
+}
+
+export const readEditions = unstable_cache(buildEditions, [...CACHE_KEY, "editions"], { revalidate: HOME_SECONDS });
 
 // ---- Work ----
 

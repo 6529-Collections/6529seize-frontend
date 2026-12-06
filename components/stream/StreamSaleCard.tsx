@@ -53,16 +53,19 @@ export function StreamSaleCard({
   sale,
   now,
   wide = false,
+  status: statusOverride,
 }: {
   readonly sale: SaleCard;
   readonly now: number;
+  /** A status line in place of the 1/1's (the editions list shows the edition sale's). */
+  readonly status?: { readonly amount: string; readonly left: string | null } | undefined;
   /** The art beside the text from the small breakpoint up, for a shelf with one card. */
   readonly wide?: boolean;
 }) {
   const locale = useBrowserLocale();
   const title = saleTitle(sale, locale);
   const artist = useStreamName(sale.artist);
-  const status = saleStatus(sale, now, locale);
+  const status = statusOverride ?? saleStatus(sale, now, locale);
   return (
     <li className="tw-min-w-0">
       <Link
@@ -85,7 +88,7 @@ export function StreamSaleCard({
           <p className="tw-m-0 tw-mt-1 tw-text-sm tw-tabular-nums tw-text-iron-200">
             {status.left ? `${status.amount} · ${status.left}` : status.amount}
           </p>
-          {sale.edition ? (
+          {sale.edition && !statusOverride ? (
             <p className="tw-m-0 tw-text-xs tw-tabular-nums tw-text-iron-500">{editionLine(sale.edition, locale)}</p>
           ) : null}
         </div>

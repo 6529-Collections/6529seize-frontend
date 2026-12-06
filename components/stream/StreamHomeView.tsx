@@ -79,8 +79,8 @@ function Shelf({
 }: {
   readonly id: string;
   readonly title: string;
-  /** A link beside the title, such as "All works". */
-  readonly more?: { readonly href: string; readonly label: string } | undefined;
+  /** Links beside the title, such as "All works". */
+  readonly more?: readonly { readonly href: string; readonly label: string }[] | undefined;
   /** One line under the title, saying what the row holds. */
   readonly intro?: string | undefined;
   readonly sales: readonly SaleCard[];
@@ -96,12 +96,17 @@ function Shelf({
           {title}
         </h2>
         {more ? (
-          <Link
-            href={more.href}
-            className="tw-text-sm tw-font-medium tw-text-primary-300 tw-underline tw-decoration-primary-400/50 tw-underline-offset-4 hover:tw-text-primary-400"
-          >
-            {more.label}
-          </Link>
+          <span className="tw-flex tw-gap-4">
+            {more.map((link) => (
+              <Link
+                key={link.href}
+                href={link.href}
+                className="tw-text-sm tw-font-medium tw-text-primary-300 tw-underline tw-decoration-primary-400/50 tw-underline-offset-4 hover:tw-text-primary-400"
+              >
+                {link.label}
+              </Link>
+            ))}
+          </span>
         ) : null}
       </div>
       {intro ? <p className="tw-m-0 tw-mb-4 tw-mt-[-0.5rem] tw-max-w-2xl tw-text-sm tw-text-iron-400">{intro}</p> : null}
@@ -138,7 +143,10 @@ function HomeBody({ home }: { readonly home: StreamHomeResponse }) {
       <Shelf
         id="stream-recent"
         title={t(locale, "stream.home.recent")}
-        more={{ href: "/stream/works", label: t(locale, "stream.home.allWorks") }}
+        more={[
+          { href: "/stream/works", label: t(locale, "stream.home.allWorks") },
+          { href: "/stream/editions", label: t(locale, "stream.home.allEditions") },
+        ]}
         sales={home.recent.filter((sale) => sale.curated)}
         now={now}
       />
