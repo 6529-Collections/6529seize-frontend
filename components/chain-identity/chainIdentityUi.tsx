@@ -31,7 +31,8 @@ export function ChainSection({
     >
       <h2
         id={`${id}-heading`}
-        className="tw-m-0 tw-text-lg tw-font-semibold tw-text-iron-100"
+        tabIndex={-1}
+        className="tw-m-0 tw-text-lg tw-font-semibold tw-text-iron-100 focus:tw-outline-none"
       >
         {heading}
       </h2>

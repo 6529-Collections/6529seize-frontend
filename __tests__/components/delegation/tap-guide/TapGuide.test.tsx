@@ -212,7 +212,7 @@ describe("TapGuide on the 6529 Network", () => {
     ).toBeNull();
     expect(
       screen.getByText(
-        "Never connect it to any site or app. The one exception is a single visit to 6529.io to sign in and join your identity."
+        "Never connect it to any site or app. The exceptions are one visit to 6529.io to sign in and join your identity, and signing NFTDelegation registrations for NextGen mints."
       )
     ).toBeInTheDocument();
     expect(
@@ -231,7 +231,7 @@ describe("TapGuide on the 6529 Network", () => {
     ).toBeNull();
     expect(
       screen.getByText(
-        "A hardware wallet. A new SAFE can't join an identity yet."
+        "Your vault needs more than one key to move anything. A new SAFE vault can't join an identity on the 6529 Network yet."
       )
     ).toBeInTheDocument();
     expect(

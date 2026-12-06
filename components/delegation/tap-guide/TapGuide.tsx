@@ -207,8 +207,8 @@ const NETWORK_ROLE_OVERRIDES: Partial<Record<MessageKey, MessageKey>> = {
     "safeCollectingNetwork.tap.vault.connects",
   "delegation.tapGuide.roles.vault.kind":
     "safeCollectingNetwork.tap.vault.kind",
-  "delegation.tapGuide.levels.great.vault":
-    "safeCollectingNetwork.tap.levels.great.vault",
+  "delegation.tapGuide.levels.great.summary":
+    "safeCollectingNetwork.tap.levels.great.summary",
 };
 
 const NETWORK_LEARN_DESCRIPTIONS: Record<string, MessageKey> = {
@@ -367,7 +367,12 @@ export default function TapGuide() {
       <TDHSection
         id="tap-levels"
         title={t(locale, "delegation.tapGuide.levels.title")}
-        description={t(locale, "delegation.tapGuide.levels.description")}
+        description={t(
+          locale,
+          network
+            ? "safeCollectingNetwork.tap.levels.description"
+            : "delegation.tapGuide.levels.description"
+        )}
       >
         <div className="tw-grid tw-grid-cols-1 tw-gap-4 md:tw-grid-cols-2">
           {LEVELS.map((level) => (
@@ -603,7 +608,7 @@ function LevelCard({
         {t(locale, `delegation.tapGuide.levels.${level}.title`)}
       </h3>
       <p className={MUTED}>
-        {t(locale, `delegation.tapGuide.levels.${level}.summary`)}
+        {roleLine(`delegation.tapGuide.levels.${level}.summary`)}
       </p>
       <dl className="tw-m-0 tw-mt-4">
         {ROLES.map((role) => (
