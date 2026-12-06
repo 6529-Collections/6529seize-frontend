@@ -429,6 +429,7 @@ describe("tallyOf", () => {
           { handle: "a", direction: "for", counted: 300, cast: 300 },
           { handle: "c", direction: "against", counted: 50, cast: 50 },
           { handle: "d", direction: "for", counted: 0, cast: 3 },
+          { handle: "e", direction: "withdrawn", counted: 0, cast: 0 },
         ],
       }),
     ];

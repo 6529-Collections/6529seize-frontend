@@ -215,7 +215,10 @@ export function tallyOf(
     const serial = result["wave_serial"];
     const named = typeof serial === "number" ? String(serial) : serial;
     if (named !== decision.id) continue;
-    const voters = list.map(voterOf);
+    // A withdrawn vote was set back to nothing before the count: no dot.
+    const voters = list
+      .filter((entry) => asRecord(entry)?.["direction"] !== "withdrawn")
+      .map(voterOf);
     if (voters.some((voter) => voter === null)) return null;
     const counted = voters.filter(
       (voter): voter is LoopVoter => voter !== null
