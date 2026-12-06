@@ -3,6 +3,7 @@
 import dynamic from "next/dynamic";
 import { ReadonlyURLSearchParams, useSearchParams } from "next/navigation";
 import {
+  Suspense,
   useCallback,
   useLayoutEffect,
   useMemo,
@@ -110,7 +111,12 @@ function ListPage({
           <AppHeader />
         </div>
         <main>
-          <ListContent screen={screen} />
+          {/* The list layouts load lazily with no loading state of their own.
+              Hold only this screen while one loads, so a slow chunk never
+              suspends the app layout and remounts the page on top of it. */}
+          <Suspense fallback={null}>
+            <ListContent screen={screen} />
+          </Suspense>
         </main>
       </div>
       <BottomNavigation
@@ -196,7 +202,9 @@ export default function PhoneNavigationStack({
             data-phone-navigation-screen={screen}
             aria-hidden={!active}
             inert={!active}
-            className={`${active ? "tw-relative" : "tw-invisible tw-absolute tw-inset-0 tw-opacity-0"} tw-bg-[#0d0d0e]`}
+            // A hidden list is clipped to the screen so that nothing in it,
+            // such as a loading skeleton, can make the open page scroll.
+            className={`${active ? "tw-relative" : "tw-invisible tw-absolute tw-inset-0 tw-overflow-clip tw-opacity-0"} tw-bg-[#0d0d0e]`}
           >
             <PhoneListLayoutProvider active={active}>
               <ListPage screen={screen} active={active} />
