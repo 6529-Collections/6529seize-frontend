@@ -124,6 +124,8 @@ export function acquisition(
   works: readonly CatalogueWork[],
   options: {
     readonly decisions?: readonly CatalogueDecision[];
+    /** Those of `decisions` that name it only as their authority. */
+    readonly authorityDecisions?: readonly CatalogueDecision[];
     readonly funding?: Partial<Funding> | null;
     readonly status?: CatalogueStatus | null;
   } = {}
@@ -139,6 +141,9 @@ export function acquisition(
       label: decision.title,
       href: decision.href,
     })),
+    authorityDecisions: (options.authorityDecisions ?? []).map(
+      (decision) => decision.href
+    ),
     funding:
       options.funding === undefined || options.funding === null
         ? null
@@ -161,6 +166,7 @@ export function decision(
     readonly date?: string | null;
     readonly outcome?: DecisionOutcome | null;
     readonly voters?: number | null;
+    readonly decidedBy?: CatalogueDecision["decidedBy"];
   } = {}
 ): CatalogueDecision {
   return {
@@ -168,6 +174,7 @@ export function decision(
     href: `/museum/network/decisions/${id}`,
     title: options.title ?? `Decision ${id}`,
     type: "giftAcceptance",
+    decidedBy: options.decidedBy,
     outcome: options.outcome ?? "adopted",
     date: options.date ?? null,
     voters: options.voters ?? null,

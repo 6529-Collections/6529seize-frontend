@@ -197,6 +197,7 @@ const CHAIN_LABELS: Record<string, string> = {
   "6529NM-GOV-1400007": "Wave decision 1400007",
   // Bytes that are not valid UTF-8 decode with U+FFFD: not a title.
   "6529NM-GOV-1400008": "Preapproval of gifts of original Rare Pepe \uFFFD",
+  "6529NM-GOV-1400009": "Preapproval of gifts from a collection",
 };
 
 /** A text filed under About; null `documentClass` names none (SCAFFOLD). */
@@ -517,6 +518,37 @@ function scaffold(): Payload[] {
         "Wave decision 1400007: Adopts the Museum Gifts Policy (6529NM-POL-004).",
     }),
     scope("6529NM-GOV-1400008"),
+    // A gift the Network approved in advance: the preapproval names the
+    // acquisition as its authority (SCAFFOLD).
+    workPayload("6529NM-W-0904", "A preapproved work", null),
+    entity("set", "6529NM-CA-2026-094", {
+      label: { en: "A preapproved gift" },
+      classified_as: [AAT_LOTS, AAT_GIFT],
+      members: [ref("6529NM-W-0904")],
+    }),
+    payload(
+      "PRV_DECISION",
+      "governance",
+      "6529NM-GOV-1400009",
+      {
+        decided_by: [
+          {
+            agent: "https://6529.io/waves/5f207393-5418-4a75-8738-e40edb44a94d",
+            role: "tdh_vote",
+          },
+        ],
+        outcome: "adopted",
+      },
+      {
+        about: [
+          {
+            ref: "https://6529.io/waves/5f207393-5418-4a75-8738-e40edb44a94d?drop=preapproval",
+            role: "primary",
+          },
+          { ref: ref("6529NM-CA-2026-094"), role: "authority" },
+        ],
+      }
+    ),
     // A Wave decision that names nothing with a title (SCAFFOLD).
     payload(
       "PRV_DECISION",
@@ -863,7 +895,7 @@ describe("release 3", () => {
   });
 
   it("makes each curated acquisition the acquisition, with its accession number; the lot joins it", () => {
-    expect(catalogue.acquisitions).toHaveLength(7);
+    expect(catalogue.acquisitions).toHaveLength(8);
     expect(acquisition("6529NM-CA-2026-006").accessionNumber).toBe(
       "6529NM.2026.004"
     );
@@ -952,6 +984,20 @@ describe("release 3", () => {
     });
     const hrefs = catalogue.decisions.map((item) => item.href);
     expect(new Set(hrefs).size).toBe(hrefs.length);
+  });
+
+  it("marks a decision that names an acquisition only as its authority, and keeps the link", () => {
+    const preapproved = acquisition("6529NM-CA-2026-094");
+    const preapproval = decision("1400009");
+    expect(preapproved.decisions.map((item) => item.href)).toEqual([
+      preapproval.href,
+    ]);
+    expect(preapproved.authorityDecisions).toEqual([preapproval.href]);
+    expect(preapproval.acquisitions.map((item) => item.href)).toEqual([
+      preapproved.href,
+    ]);
+    // A vote on the acquisition itself is no authority.
+    expect(acquisition("6529NM-CA-2026-006").authorityDecisions).toEqual([]);
   });
 
   it("lists only adopted policies, each linked to the decision that adopts it", () => {

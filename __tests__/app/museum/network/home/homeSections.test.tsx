@@ -143,6 +143,50 @@ describe("HomePaths", () => {
   });
 });
 
+describe("HomePaths voted line", () => {
+  const vote = decision("1276093", { decidedBy: "network" });
+  const preapproval = decision("1052156", { decidedBy: "network" });
+
+  /** Four gifts the Network voted on, and `advance` it approved in advance. */
+  function giftCatalogue(advance: number) {
+    const voted = Array.from({ length: 4 }, (_, index) =>
+      acquisition(`voted-${index}`, "gift", [], { decisions: [vote] })
+    );
+    const approved = Array.from({ length: advance }, (_, index) =>
+      acquisition(`advance-${index}`, "gift", [], {
+        decisions: [preapproval],
+        authorityDecisions: [preapproval],
+      })
+    );
+    return catalogue({
+      decisions: [vote, preapproval],
+      acquisitions: [...voted, ...approved],
+    });
+  }
+
+  it("names the gifts voted on and those approved in advance when both are there", () => {
+    render(<HomePaths catalogue={giftCatalogue(1)} />);
+    const facts = screen.getByRole("region", { name: "Gift" });
+    expect(
+      within(facts).getByText(
+        "The 6529 Network voted on 4 of these 5 acquisitions and approved 1 in advance."
+      )
+    ).toBeInTheDocument();
+    expect(within(facts).queryByText(/voted on each/u)).toBeNull();
+  });
+
+  it("keeps the one line when the Network voted on every gift", () => {
+    render(<HomePaths catalogue={giftCatalogue(0)} />);
+    const facts = screen.getByRole("region", { name: "Gift" });
+    expect(
+      within(facts).getByText(
+        "The 6529 Network voted on each of these 4 acquisitions."
+      )
+    ).toBeInTheDocument();
+    expect(within(facts).queryByText(/acquisitions and approved/u)).toBeNull();
+  });
+});
+
 describe("HomePaths stages", () => {
   function stagedCatalogue() {
     const picks = Array.from({ length: 10 }, (_, index) =>

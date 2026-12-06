@@ -105,19 +105,28 @@ function citedObservation(
   );
 }
 
-/** Acquisitions a decision names: through `about`, its program or work, or (Museum decisions) source lists. */
+/** The acquisition an `about` item names: the acquisition itself, its program or one of its works. */
+function groupOfNamed(context: GroupContext, item: Rec): number {
+  const index = groupIndexOf(context.groups, item);
+  if (index !== -1) return index;
+  const kind = entityKind(item);
+  if (kind === "program") return groupOfProgram(context, item);
+  return kind === "work" ? groupOfWork(context, item) : -1;
+}
+
+/**
+ * Acquisitions a decision names: through `about`, its program or work, or
+ * (Museum decisions) source lists. `about` items in `skip` are passed over.
+ */
 function decisionGroupIndexes(
   context: GroupContext,
   record: Rec,
-  network: boolean
+  network: boolean,
+  skip: ReadonlySet<string> = new Set()
 ): number[] {
   const indexes = new Set<number>();
   for (const item of context.view.aboutOf(record)) {
-    const kind = entityKind(item);
-    let index = groupIndexOf(context.groups, item);
-    if (index === -1 && kind === "program")
-      index = groupOfProgram(context, item);
-    if (index === -1 && kind === "work") index = groupOfWork(context, item);
+    const index = skip.has(item.subjectId) ? -1 : groupOfNamed(context, item);
     if (index !== -1) indexes.add(index);
   }
   const local = localIdOf(record);
@@ -131,6 +140,41 @@ function decisionGroupIndexes(
     });
   }
   return [...indexes];
+}
+
+/** The subjects a decision's `about` names with role `authority` and no other role. */
+function authorityOnlySubjects(
+  context: GroupContext,
+  record: Rec
+): Set<string> {
+  const subjects = (authority: boolean) =>
+    new Set(
+      (record.profile?.about ?? [])
+        .filter((entry) => (entry.role === "authority") === authority)
+        .flatMap((entry) => {
+          const named = context.view.recordForRef(entry.ref);
+          return named === null ? [] : [named.subjectId];
+        })
+    );
+  const other = subjects(false);
+  return new Set([...subjects(true)].filter((id) => !other.has(id)));
+}
+
+/**
+ * The acquisitions among `groups` a decision reaches only through `about`
+ * entries with role `authority`: a decision that approved such acquisitions
+ * in advance, such as gifts from a collection, names each one it covered.
+ */
+function authorityGroupIndexes(
+  context: GroupContext,
+  record: Rec,
+  network: boolean,
+  groups: readonly number[]
+): number[] {
+  const authority = authorityOnlySubjects(context, record);
+  if (authority.size === 0) return [];
+  const direct = decisionGroupIndexes(context, record, network, authority);
+  return groups.filter((index) => !direct.includes(index));
 }
 
 /** The works a decision names: a work, the object it is, or a set holding it. */
@@ -186,7 +230,8 @@ function draftOf(
   context: GroupContext,
   record: Rec,
   observation: Observation | null,
-  groups: number[]
+  groups: number[],
+  authorityGroups: readonly number[] = []
 ): Unnamed {
   const decidedBy = decidedByOf(record);
   const stated = stringOf(bodyOf(record)["outcome"]);
@@ -198,6 +243,7 @@ function draftOf(
     record,
     observation,
     groups,
+    authorityGroups,
     type:
       familyOf(record) === "PRV_OBSERVATION"
         ? observationType(context, groups)
@@ -227,11 +273,13 @@ export function decisionDraftsOf(context: GroupContext): DecisionDraft[] {
     const observation = network
       ? citedObservation(context, record, observations)
       : null;
+    const groups = decisionGroupIndexes(context, record, network);
     return draftOf(
       context,
       record,
       observation,
-      decisionGroupIndexes(context, record, network)
+      groups,
+      authorityGroupIndexes(context, record, network, groups)
     );
   });
   const cited = new Set(

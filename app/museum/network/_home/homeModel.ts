@@ -341,19 +341,37 @@ export function moreWorksHref(
   return largest === undefined ? museumRoutes.acquisitions : largest.href;
 }
 
+interface VotedCounts {
+  /** Acquisitions a decision of the 6529 Network names by itself. */
+  readonly voted: number;
+  /** Acquisitions whose only Network decisions approved them in advance. */
+  readonly advance: number;
+}
+
 /**
  * How many of the acquisitions rest on a decision of the 6529 Network (a
- * Wave vote); the others were decided by the Museum alone.
+ * Wave vote): one the Network voted on, or one it approved in advance (a
+ * decision that names it only as its authority). The others were decided
+ * by the Museum alone.
  */
-export function votedAcquisitionCount(
+export function votedAcquisitionCounts(
   acquisitions: readonly CatalogueAcquisition[],
   decisions: ReadonlyMap<string, CatalogueDecision>
-): number {
-  return acquisitions.filter((acquisition) =>
-    acquisition.decisions.some(
+): VotedCounts {
+  let voted = 0;
+  let advance = 0;
+  for (const acquisition of acquisitions) {
+    const network = acquisition.decisions.filter(
       (link) => decisions.get(link.href)?.decidedBy === "network"
-    )
-  ).length;
+    );
+    if (network.length === 0) continue;
+    const onItself = network.some(
+      (link) => !acquisition.authorityDecisions.includes(link.href)
+    );
+    if (onItself) voted += 1;
+    else advance += 1;
+  }
+  return { voted, advance };
 }
 
 const WEI_PER_ETHER = 10n ** 18n;

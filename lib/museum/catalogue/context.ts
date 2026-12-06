@@ -40,6 +40,12 @@ export interface DecisionDraft {
   readonly record: Rec;
   readonly observation: Observation | null;
   readonly groups: number[];
+  /**
+   * The groups among `groups` the decision names only through `about`
+   * entries with role `authority`: it approved such acquisitions in advance
+   * and did not decide on this one by itself.
+   */
+  readonly authorityGroups: readonly number[];
   readonly type: CatalogueDecision["type"];
   readonly decidedBy: CatalogueDecision["decidedBy"];
   readonly outcome: CatalogueDecision["outcome"];

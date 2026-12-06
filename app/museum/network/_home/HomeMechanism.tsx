@@ -49,8 +49,10 @@ export interface MechanismPath {
   readonly selectionOnly: boolean;
   /** The route is drawn to the Collection: an untravelled path, or one with works there. */
   readonly reachesCollection: boolean;
-  /** Its acquisitions that rest on a vote of the 6529 Network. */
+  /** Its acquisitions the 6529 Network voted on, each by itself. */
   readonly votedAcquisitions: number;
+  /** Its acquisitions the 6529 Network approved only in advance. */
+  readonly advanceAcquisitions: number;
 }
 
 interface HomeMechanismProps {
@@ -143,12 +145,25 @@ function revealPanel(panel: { readonly current: HTMLElement | null }) {
   });
 }
 
-/** How many of the path's acquisitions the 6529 Network voted on; null for none. */
+/**
+ * How many of the path's acquisitions the 6529 Network voted on, and how
+ * many it approved in advance when it did both; null for none.
+ */
 function votedSummary(path: MechanismPath): string | null {
   const total = path.acquisitionSlugs.length;
-  const voted = path.votedAcquisitions;
+  const advance = path.advanceAcquisitions;
+  if (path.votedAcquisitions > 0 && advance > 0) {
+    return t(locale, "museum.catalogue.home.votedAcquisitionsAdvance", {
+      voted: formatInteger(locale, path.votedAcquisitions),
+      total: formatInteger(locale, total),
+      advance: formatInteger(locale, advance),
+    });
+  }
+  // One kind only: the line counts every acquisition the Network decided.
+  const voted = path.votedAcquisitions + advance;
   if (voted <= 0 || total === 0) return null;
-  if (total === 1) return t(locale, "museum.catalogue.home.votedAcquisitionOne");
+  if (total === 1)
+    return t(locale, "museum.catalogue.home.votedAcquisitionOne");
   if (voted >= total) {
     return t(locale, "museum.catalogue.home.votedAcquisitionsAll", {
       total: formatInteger(locale, total),

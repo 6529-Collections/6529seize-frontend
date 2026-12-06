@@ -13,13 +13,12 @@ import {
   orderArtists,
   pathThumbnails,
   visitOrder,
-  votedAcquisitionCount,
+  votedAcquisitionCounts,
   weiToEther,
   workStage,
 } from "@/app/museum/network/_home/homeModel";
 import type {
   CatalogueCounts,
-  CatalogueDecision,
   CatalogueEssay,
 } from "@/lib/museum/catalogue/types";
 import { acquisition, artist, decision, heroImage, work } from "./fixture";
@@ -339,21 +338,17 @@ describe("path stages", () => {
   });
 });
 
-describe("votedAcquisitionCount", () => {
+describe("votedAcquisitionCounts", () => {
+  const vote = decision("1276093", { decidedBy: "network" });
+  const preapproval = decision("1052156", { decidedBy: "network" });
+  const acceptance = decision("gaa-01", { decidedBy: "museum" });
+  const decisions = new Map(
+    [vote, preapproval, acceptance].map((entry) => [entry.href, entry])
+  );
+
   it("counts acquisitions that rest on a decision of the 6529 Network", () => {
-    const vote: CatalogueDecision = {
-      ...decision("1276093"),
-      decidedBy: "network",
-    };
-    const acceptance: CatalogueDecision = {
-      ...decision("gaa-01"),
-      decidedBy: "museum",
-    };
-    const decisions = new Map(
-      [vote, acceptance].map((entry) => [entry.href, entry])
-    );
     expect(
-      votedAcquisitionCount(
+      votedAcquisitionCounts(
         [
           acquisition("voted", "gift", [], { decisions: [acceptance, vote] }),
           acquisition("accepted", "gift", [], { decisions: [acceptance] }),
@@ -361,7 +356,37 @@ describe("votedAcquisitionCount", () => {
         ],
         decisions
       )
-    ).toBe(1);
+    ).toEqual({ voted: 1, advance: 0 });
+  });
+
+  it("counts an acquisition named only as a decision's authority as approved in advance", () => {
+    const advance = acquisition("advance", "gift", [], {
+      decisions: [preapproval, acceptance],
+      authorityDecisions: [preapproval],
+    });
+    expect(votedAcquisitionCounts([advance], decisions)).toEqual({
+      voted: 0,
+      advance: 1,
+    });
+  });
+
+  it("counts an acquisition with any vote on itself as voted on", () => {
+    expect(
+      votedAcquisitionCounts(
+        [
+          acquisition("both", "gift", [], {
+            decisions: [preapproval, vote],
+            authorityDecisions: [preapproval],
+          }),
+          acquisition("voted", "gift", [], { decisions: [vote] }),
+          acquisition("advance", "gift", [], {
+            decisions: [preapproval],
+            authorityDecisions: [preapproval],
+          }),
+        ],
+        decisions
+      )
+    ).toEqual({ voted: 2, advance: 1 });
   });
 });
 

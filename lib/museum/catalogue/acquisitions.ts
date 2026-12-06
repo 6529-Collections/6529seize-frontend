@@ -393,6 +393,9 @@ function catalogueAcquisition(
     path,
     source: donorLink(context, credit, builtArtists),
     decisions: drafts.map((draft) => decisionLink(context, draft)),
+    authorityDecisions: drafts
+      .filter((draft) => draft.authorityGroups.includes(index))
+      .map((draft) => museumRoutes.decision(decisionId(draft))),
     steps,
     funding,
     works: groupWorks,

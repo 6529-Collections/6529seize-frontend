@@ -249,6 +249,12 @@ export interface CatalogueAcquisition {
   /** The donor, seller or program that brought the works. */
   readonly source: CatalogueLink | null;
   readonly decisions: readonly CatalogueLink[];
+  /**
+   * The addresses of the decisions in `decisions` that name this acquisition
+   * only as their authority (`about` role `authority`): they approved such
+   * acquisitions in advance and did not decide on this one by itself.
+   */
+  readonly authorityDecisions: readonly string[];
   readonly steps: readonly PathStep[];
   readonly funding: Funding | null;
   readonly works: readonly CatalogueWork[];
