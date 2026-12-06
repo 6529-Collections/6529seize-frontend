@@ -1,6 +1,7 @@
 import type { QueryClient } from "@tanstack/react-query";
 import { CACHED_DROP_QUERY_KEYS } from "@/components/react-query-wrapper/utils/updateAttachmentInCachedDrops";
 import type { ApiDrop } from "@/generated/models/ApiDrop";
+import { waveMoveSignal } from "@/lib/waves-move/scope";
 import {
   pendingVotes,
   setVoteStages,
@@ -8,6 +9,8 @@ import {
   walletKey,
   type RecentVote,
 } from "./heldWrites";
+import type { HeadVote } from "./headVotes";
+import type { InBlockRecord } from "./inBlock";
 import {
   followedInBlock,
   subscribeInBlock,
@@ -21,8 +24,13 @@ import { withViewerVote } from "./optimistic";
  * window coming back into focus, a socket update, a reload) brings back
  * the vote as it was; each vote followed in this browser is put back over
  * it, and once final kept, in every tab and across reloads, until a list
- * 6529.io sends shows it.
+ * 6529.io sends shows it. The viewer's votes at the head of the 6529
+ * Network are read too when a moved wave's drops load, so a vote cast in
+ * another browser or on another device shows before the index has it.
  */
+
+/** How often one wave's head votes are read again as its lists load. */
+const HEAD_READ_MS = 30 * 1000;
 
 /**
  * The longest a final vote is kept when no list shows it: finality trails
@@ -37,6 +45,8 @@ const KEPT_KEY = "6529.chainWaves.keptVotes.v1";
 /** A final vote kept until 6529.io's lists show it: one per transaction. */
 interface KeptVote extends RecentVote {
   readonly txId: string;
+  /** The block that set it, to weigh it against a head read. */
+  readonly height?: number | undefined;
 }
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -49,7 +59,8 @@ const isKeptVote = (value: unknown): value is KeptVote =>
   typeof value["amount"] === "number" &&
   typeof value["seenAt"] === "number" &&
   typeof value["until"] === "number" &&
-  (value["wallet"] === null || typeof value["wallet"] === "string");
+  (value["wallet"] === null || typeof value["wallet"] === "string") &&
+  (value["height"] === undefined || typeof value["height"] === "number");
 
 /**
  * The kept votes in storage still within their time; `fallback` when
@@ -78,6 +89,68 @@ function writeKept(votes: readonly KeptVote[]): void {
   } catch {
     // Blocked storage: this tab keeps its own until it closes.
   }
+}
+
+/**
+ * The drops in `value` whose wave moved to the 6529 Network, by wave id.
+ */
+function movedWaveDrops(value: unknown, out: Map<string, Set<string>>): void {
+  if (Array.isArray(value)) {
+    for (const item of value) {
+      movedWaveDrops(item, out);
+    }
+    return;
+  }
+  if (!isRecord(value)) {
+    return;
+  }
+  for (const item of Object.values(value)) {
+    movedWaveDrops(item, out);
+  }
+  const id = value["id"];
+  const wave = value["wave"];
+  if (
+    typeof id === "string" &&
+    isRecord(wave) &&
+    typeof wave["id"] === "string" &&
+    waveMoveSignal(wave) === true
+  ) {
+    const drops = out.get(wave["id"]) ?? new Set<string>();
+    drops.add(id);
+    out.set(wave["id"], drops);
+  }
+}
+
+/**
+ * The newest block height of the viewer's own votes this browser holds, by
+ * drop: followed ones not refused, and kept ones that say their height.
+ */
+function ownVersions(
+  records: readonly InBlockRecord[],
+  kept: readonly KeptVote[],
+  viewer: string
+): Map<string, number> {
+  const mine = walletKey(viewer);
+  const versions = new Map<string, number>();
+  const put = (dropId: string, height: number) => {
+    versions.set(dropId, Math.max(versions.get(dropId) ?? 0, height));
+  };
+  for (const record of records) {
+    if (
+      record.primaryType === "VoteSet" &&
+      record.scope !== null &&
+      record.resultName === null &&
+      record.wallet === mine
+    ) {
+      put(record.scope, record.height);
+    }
+  }
+  for (const vote of kept) {
+    if (vote.height !== undefined && walletKey(vote.wallet) === mine) {
+      put(vote.dropId, vote.height);
+    }
+  }
+  return versions;
 }
 
 /**
@@ -218,20 +291,75 @@ export function startVoteOverlay(
   let kept: KeptVote[] = readKept(Date.now(), []);
   // Queries 6529.io answered since the last run, before the overlay.
   const fresh = new Set<string>();
+  // The viewer's votes at the head, by drop, and when each wave was read.
+  const head = new Map<string, HeadVote>();
+  const headReadAt = new Map<string, number>();
+  const headReading = new Set<string>();
+  let stopped = false;
   let queued = false;
   let expiry: ReturnType<typeof setTimeout> | undefined;
+  const queue = () => {
+    if (!queued) {
+      queued = true;
+      setTimeout(run, 0);
+    }
+  };
+  // Reads a wave's head votes, at most once per HEAD_READ_MS; a read that
+  // fails keeps what was read before. The reader loads with the first read.
+  const readWave = (waveId: string, dropIds: readonly string[]) => {
+    const nowMs = Date.now();
+    const last = headReadAt.get(waveId);
+    if (
+      headReading.has(waveId) ||
+      (last !== undefined && nowMs - last < HEAD_READ_MS)
+    ) {
+      return;
+    }
+    headReading.add(waveId);
+    headReadAt.set(waveId, nowMs);
+    import("./headVotes")
+      .then(({ readHeadVotes }) => readHeadVotes(viewer, dropIds))
+      .then((votes) => {
+        if (stopped) {
+          return;
+        }
+        for (const dropId of dropIds) {
+          const vote = votes.get(dropId);
+          if (vote === undefined) {
+            head.delete(dropId);
+          } else {
+            head.set(dropId, vote);
+          }
+        }
+        queue();
+      })
+      .catch(() => undefined)
+      .finally(() => {
+        headReading.delete(waveId);
+      });
+  };
+  const readHead = (data: readonly unknown[]) => {
+    const waves = new Map<string, Set<string>>();
+    for (const item of data) {
+      movedWaveDrops(item, waves);
+    }
+    for (const [waveId, dropIds] of waves) {
+      readWave(waveId, [...dropIds]);
+    }
+  };
   const run = () => {
     queued = false;
     const nowMs = Date.now();
     const stored = readKept(nowMs, kept);
     const indexed = new Map<string, number>();
+    const fetched: unknown[] = [];
     for (const queryHash of fresh) {
-      indexedVotes(
-        queryClient.getQueryCache().get(queryHash)?.state.data,
-        indexed
-      );
+      const data = queryClient.getQueryCache().get(queryHash)?.state.data;
+      fetched.push(data);
+      indexedVotes(data, indexed);
     }
     fresh.clear();
+    readHead(fetched);
     // The viewer's votes a fresh list shows at their amount are read.
     kept = stored.filter(
       (vote) =>
@@ -242,19 +370,22 @@ export function startVoteOverlay(
       writeKept(kept);
     }
     const records = followedInBlock();
-    applyPendingVotes(queryClient, pendingVotes(records, kept, nowMs, viewer));
+    const votes = pendingVotes(records, kept, nowMs, viewer);
+    // A head vote stands where this browser holds none, or only older ones.
+    const own = ownVersions(records, kept, viewer);
+    for (const [dropId, vote] of head) {
+      const mine = own.get(dropId);
+      if (!votes.has(dropId) || (mine !== undefined && vote.version > mine)) {
+        votes.set(dropId, vote.amount);
+      }
+    }
+    applyPendingVotes(queryClient, votes);
     setVoteStages(voteStagesOf(records, kept, nowMs, viewer));
     // A final vote's detail goes when it is no longer kept.
     clearTimeout(expiry);
     if (kept.length > 0) {
       const next = Math.min(...kept.map((vote) => vote.until));
       expiry = setTimeout(run, Math.max(0, next - nowMs));
-    }
-  };
-  const queue = () => {
-    if (!queued) {
-      queued = true;
-      setTimeout(run, 0);
     }
   };
   const stopMoves = subscribeInBlock((record) => {
@@ -277,6 +408,7 @@ export function startVoteOverlay(
             seenAt: record.seenAt,
             until: nowMs + KEPT_MS,
             wallet: record.wallet,
+            height: record.height,
           },
         ];
         writeKept(kept);
@@ -298,8 +430,15 @@ export function startVoteOverlay(
       queue();
     }
   });
+  // The drops already loaded when the page starts.
+  readHead(
+    CACHED_DROP_QUERY_KEYS.flatMap((key) =>
+      queryClient.getQueriesData({ queryKey: [key] }).map(([, data]) => data)
+    )
+  );
   queue();
   return () => {
+    stopped = true;
     stopMoves();
     stopChanges();
     stopCache();

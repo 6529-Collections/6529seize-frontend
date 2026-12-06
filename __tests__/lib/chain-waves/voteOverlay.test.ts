@@ -27,6 +27,11 @@ jest.mock("@/lib/chain-waves/inBlockWatch", () => ({
   },
 }));
 
+const mockReadHeadVotes = jest.fn();
+jest.mock("@/lib/chain-waves/headVotes", () => ({
+  readHeadVotes: (...args: unknown[]) => mockReadHeadVotes(...args),
+}));
+
 const DROP_KEY = [QueryKey.DROP, { drop_id: "d1" }];
 /** The connected wallet, as records keep it. */
 const VIEWER = "0xaaaa";
@@ -288,6 +293,90 @@ describe("the viewer's votes over 6529.io's lists", () => {
 
   it("leaves a drop alone once the lists have the vote", async () => {
     mockFollowed = [vote({ amount: 3 })];
+    const before = client.getQueryData(DROP_KEY);
+    const stop = startVoteOverlay(client, VIEWER);
+    await settle();
+    expect(client.getQueryData(DROP_KEY)).toBe(before);
+    stop();
+  });
+});
+
+describe("the viewer's votes at the head of the 6529 Network", () => {
+  /** A wave that moved to the 6529 Network, as a drop's wave says. */
+  const MOVED = { id: "w1", stays_on_site: false };
+  let client: QueryClient;
+
+  beforeEach(() => {
+    client = new QueryClient();
+    client.setQueryData(DROP_KEY, { ...indexed(), wave: MOVED });
+    mockFollowed = [];
+    mockChangeListeners.clear();
+    mockMoveListeners.clear();
+    localStorage.clear();
+    mockReadHeadVotes.mockReset();
+  });
+
+  const settle = () =>
+    new Promise<void>((resolve) => {
+      setTimeout(resolve, 20);
+    });
+
+  it("shows a vote cast elsewhere, read at the head as a moved wave's drops load, with its totals", async () => {
+    mockReadHeadVotes.mockResolvedValue(
+      new Map([["d1", { amount: 9, version: 200 }]])
+    );
+    const stop = startVoteOverlay(client, VIEWER);
+    await settle();
+    expect(mockReadHeadVotes).toHaveBeenCalledWith(VIEWER, ["d1"]);
+    expect(shownVote(client)).toBe(9);
+    // The index had 3 of a total of 10: the total moves by the difference.
+    expect(client.getQueryData<ApiDrop>(DROP_KEY)?.rating).toBe(16);
+    stop();
+  });
+
+  it("weighs a head vote against this browser's own vote by block height", async () => {
+    mockReadHeadVotes.mockResolvedValue(
+      new Map([["d1", { amount: 9, version: 200 }]])
+    );
+    mockFollowed = [vote({ amount: 5, height: 300 })];
+    const newer = startVoteOverlay(client, VIEWER);
+    await settle();
+    expect(shownVote(client)).toBe(5);
+    newer();
+
+    mockFollowed = [vote({ amount: 5, height: 150 })];
+    const older = startVoteOverlay(client, VIEWER);
+    await settle();
+    expect(shownVote(client)).toBe(9);
+    older();
+  });
+
+  it("reads a wave again only after a while, and never a wave that stays on 6529.io", async () => {
+    mockReadHeadVotes.mockResolvedValue(new Map());
+    const stop = startVoteOverlay(client, VIEWER);
+    await settle();
+    await client.fetchQuery({
+      queryKey: DROP_KEY,
+      queryFn: async () => ({ ...indexed(), wave: MOVED }),
+      staleTime: 0,
+    });
+    await settle();
+    expect(mockReadHeadVotes).toHaveBeenCalledTimes(1);
+    stop();
+
+    client.setQueryData(DROP_KEY, {
+      ...indexed(),
+      wave: { id: "w2", stays_on_site: true },
+    });
+    mockReadHeadVotes.mockClear();
+    const staying = startVoteOverlay(client, VIEWER);
+    await settle();
+    expect(mockReadHeadVotes).not.toHaveBeenCalled();
+    staying();
+  });
+
+  it("keeps what it showed when a head read fails", async () => {
+    mockReadHeadVotes.mockRejectedValue(new Error("unreachable"));
     const before = client.getQueryData(DROP_KEY);
     const stop = startVoteOverlay(client, VIEWER);
     await settle();
