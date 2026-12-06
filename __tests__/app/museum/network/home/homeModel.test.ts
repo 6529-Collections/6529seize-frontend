@@ -130,8 +130,11 @@ describe("visitOrder", () => {
   it("draws each acquisition as likely as the large gift", () => {
     // Over many visits the opening work comes from a small acquisition far
     // more often than its share of works (5 of 17) would give.
+    // Seeds spread across the generator's range: the first output of a
+    // small seed is itself small, so neighbouring small seeds would all
+    // open on the first acquisition.
     const openers = Array.from({ length: 200 }, (_, seed) =>
-      lot(visitOrder(works, seeded(seed + 1))[0]?.id)
+      lot(visitOrder(works, seeded(1 + seed * 10_007_377))[0]?.id)
     );
     const small = openers.filter((item) => item !== "big-gift").length;
     expect(small).toBeGreaterThan(120);
