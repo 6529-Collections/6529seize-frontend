@@ -4,6 +4,14 @@ import { NextResponse } from "next/server";
 import { streamNotFound, streamRead } from "@/lib/stream-server/respond";
 import { parseWorkParams, readArtFile } from "@/lib/stream-server/streamData";
 
+/** On-chain art is served as itself only when it is one of these image types. */
+const ART_TYPES = new Set(["image/png", "image/jpeg", "image/webp", "image/gif", "image/svg+xml", "image/avif"]);
+
+function artContentType(mimeType: string): string {
+  const type = mimeType.split(";")[0]?.trim().toLowerCase() ?? "";
+  return ART_TYPES.has(type) ? type : "application/octet-stream";
+}
+
 // Read at request time from the server's cache (1 hour), never prerendered at build.
 export const dynamic = "force-dynamic";
 
@@ -34,7 +42,7 @@ export async function GET(
     (art) =>
       new NextResponse(Buffer.from(art.base64, "base64"), {
         headers: {
-          "Content-Type": art.mimeType,
+          "Content-Type": artContentType(art.mimeType),
           "Cache-Control": "public, max-age=3600, s-maxage=3600",
           "Content-Security-Policy":
             "default-src 'none'; img-src data:; style-src 'unsafe-inline'; sandbox",

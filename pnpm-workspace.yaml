@@ -1,8 +1,8 @@
 # 7 days, in minutes.
 minimumReleaseAge: 10080
-# The org's own packages, published by its release workflows with npm provenance.
+# The 6529 Stream SDK only, published by the org's release workflow with npm provenance.
 minimumReleaseAgeExclude:
-  - "@6529-collections/*"
+  - "@6529-collections/stream-sdk"
 allowBuilds:
   "@nestjs/core": true
   "@openapitools/openapi-generator-cli": true

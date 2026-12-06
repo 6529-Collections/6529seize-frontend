@@ -66,7 +66,7 @@ describe("public package policy", () => {
       "utf8"
     );
     expect(workspace).toMatch(
-      /^minimumReleaseAgeExclude:\r?\n {2}- "@6529-collections\/\*"\r?\n/m
+      /^minimumReleaseAgeExclude:\r?\n {2}- "@6529-collections\/stream-sdk"\r?\n/m
     );
     expect(lockfile).not.toContain("@6529-collections/release-request");
     expect(npmrc).not.toContain("_authToken");
@@ -299,7 +299,7 @@ describe("public package policy", () => {
       )
     ).toThrow("must keep the seven-day package age rule");
     const withoutExclude = workspace.replace(
-      /^minimumReleaseAgeExclude:\r?\n {2}- "@6529-collections\/\*"\r?\n/m,
+      /^minimumReleaseAgeExclude:\r?\n {2}- "@6529-collections\/stream-sdk"\r?\n/m,
       ""
     );
     expect(() => policy.validateWorkspace(withoutExclude)).not.toThrow();
@@ -307,20 +307,20 @@ describe("public package policy", () => {
       policy.validateWorkspace(
         `${withoutExclude}\nminimumReleaseAgeExclude:\n  - unreviewed-package\n`
       )
-    ).toThrow("minimumReleaseAgeExclude may list only @6529-collections/*");
+    ).toThrow("minimumReleaseAgeExclude may list only @6529-collections/stream-sdk");
     expect(() =>
       policy.validateWorkspace(
-        `${withoutExclude}\nminimumReleaseAgeExclude:\n  - "@6529-collections/*"\n  - "@other/*"\n`
+        `${withoutExclude}\nminimumReleaseAgeExclude:\n  - "@6529-collections/stream-sdk"\n  - "@other/*"\n`
       )
-    ).toThrow("minimumReleaseAgeExclude may list only @6529-collections/*");
+    ).toThrow("minimumReleaseAgeExclude may list only @6529-collections/stream-sdk");
     expect(() =>
       policy.validateWorkspace(`${withoutExclude}\nminimumReleaseAgeExclude:\n`)
-    ).toThrow("must list @6529-collections/* exactly once");
+    ).toThrow("must list @6529-collections/stream-sdk exactly once");
     expect(() =>
       policy.validateWorkspace(
-        `${withoutExclude}\nminimumReleaseAgeExclude:\n  - "@6529-collections/*"\n  - '@6529-collections/*'\n`
+        `${withoutExclude}\nminimumReleaseAgeExclude:\n  - "@6529-collections/stream-sdk"\n  - '@6529-collections/stream-sdk'\n`
       )
-    ).toThrow("must list @6529-collections/* exactly once");
+    ).toThrow("must list @6529-collections/stream-sdk exactly once");
     expect(() =>
       policy.validateWorkspace(`${workspace}\nregistry: https://example.com\n`)
     ).toThrow("setting is not allowed: registry");
