@@ -26,7 +26,6 @@ import PdfAttachmentPreview from "./PdfAttachmentPreview";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   AnimatedAttachmentPanel,
-  AttachmentMoreMenu,
   ATTACHMENT_DOWNLOAD_FETCH_TIMEOUT_MS,
   canPreviewAttachmentInline,
   ATTACHMENT_LOCALE,
@@ -40,6 +39,7 @@ import {
   TrustedAttachmentBadge,
   type AttachmentSafety,
 } from "./DropAttachmentDisplay.view";
+import { AttachmentMoreMenu } from "./DropAttachmentMoreMenu";
 
 export default function DropAttachmentDisplay({
   mimeType,

@@ -6,7 +6,7 @@ import { Capacitor, registerPlugin } from "@capacitor/core";
  * the release that added it have it; older versions and iOS do not, and keep
  * handing files to the share panel.
  */
-export const MEDIA_SAVE_PLUGIN_NAME = "MediaSave";
+const MEDIA_SAVE_PLUGIN_NAME = "MediaSave";
 
 /** Where the saved file landed. */
 export type MediaSaveCollection = "images" | "videos" | "downloads";

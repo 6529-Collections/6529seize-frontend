@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import Download from "@/components/download/Download";
 
@@ -258,6 +258,41 @@ describe("Download", () => {
       );
 
       expect(await screen.findByText("Complete")).toBeInTheDocument();
+    });
+
+    it("keeps Share mounted and focused while it runs, and never reports a share as a download", async () => {
+      let finishShare!: () => void;
+      mockShare.mockImplementation(
+        () =>
+          new Promise<void>((resolve) => {
+            finishShare = resolve;
+          })
+      );
+      render(<Download href="/file" name="art" extension="png" />);
+      const shareButton = screen.getByRole("button", { name: "Share art.png" });
+
+      await userEvent.click(shareButton);
+
+      await waitFor(() => expect(mockShare).toHaveBeenCalled());
+      expect(shareButton).toBeInTheDocument();
+      expect(shareButton).toHaveFocus();
+      expect(shareButton).toHaveAttribute("aria-busy", "true");
+      expect(shareButton).toHaveAttribute("aria-disabled", "true");
+      // The download control stays as it was rather than showing progress.
+      expect(
+        screen.getByRole("button", { name: "Download art.png" })
+      ).toBeInTheDocument();
+
+      await act(async () => finishShare());
+
+      await waitFor(() =>
+        expect(shareButton).toHaveAttribute("aria-busy", "false")
+      );
+      expect(shareButton).toHaveFocus();
+      expect(screen.queryByText("Complete")).not.toBeInTheDocument();
+      expect(
+        screen.queryByLabelText("Download complete")
+      ).not.toBeInTheDocument();
     });
 
     it("opens the share panel from Share", async () => {

@@ -3,15 +3,23 @@
 - Routes: `/emma`, `/emma/help`, and the `/emma/plans` header.
 - Source: `i18n/messages/emma.en-US.json`; visible copy and accessible names use
   the shared message system with `DEFAULT_LOCALE`.
-- `en-GB`, `fr-FR`, `es-ES`, and `de-DE` use the English fallback. There is no
-  locale switcher on these surfaces. Existing plan/editor controls remain English,
-  including the review airdrop rows' CSV action names and tooltips
-  (`Download {asset} CSV` and `Download CSV`; in the phone apps
-  `Save or share {asset} CSV` and `Save or share`; in apps that save to the
-  phone, also `Share {asset} CSV` and `Share`). Name and tooltip share the
-  EMMA namespace, so they fall back to English together.
-- User impact: all routes remain readable in English; translations are pending.
-- Owner: frontend localization maintainers. Follow-up: add reviewed translations
-  and replace the `DEFAULT_LOCALE` call sites with the resolved user/request locale, then verify wrapping and accessible labels in all
-  supported locales. The original help copy, including TDH threshold wording,
-  is preserved pending a separate policy-copy review.
+- `en-GB`, `fr-FR`, `es-ES` and `de-DE` fall back to English. These routes have
+  no locale switcher. The plan and editor controls stay in English, including
+  the names and tooltips of the CSV actions in the review airdrop rows:
+  - `Download {asset} CSV` and `Download CSV`
+  - in the phone apps, `Save or share {asset} CSV` and `Save or share`
+  - in apps that save to the phone, also `Share {asset} CSV` and `Share`
+
+  A name and its tooltip share the EMMA namespace, so they fall back to English
+  together.
+
+- User impact: every route stays readable in English, with no translations yet.
+- Owner: frontend localization maintainers.
+- Follow-up:
+  1. Add reviewed translations.
+  2. Replace the `DEFAULT_LOCALE` call sites with the locale resolved for the
+     user or the request.
+  3. Check text wrapping and accessible labels in every supported locale.
+
+  The help copy, including the TDH threshold wording, stays as written until a
+  separate review of the policy copy.

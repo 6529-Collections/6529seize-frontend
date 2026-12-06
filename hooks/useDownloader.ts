@@ -123,7 +123,7 @@ const mergeDownloadHeaders = (
 
 type DownloadFn = UseDownloader["download"];
 
-export type AppDownloader = UseDownloader & {
+type AppDownloader = UseDownloader & {
   /**
    * A phone app that saves files to the device: `download` saves the file
    * there and `share` opens the share panel. Elsewhere in the apps both
@@ -263,7 +263,7 @@ export default function useDownloader(
   );
 
   const download = useCallback<DownloadFn>(
-    async (downloadUrl, filename, timeout = 0, overrideOptions = {}) => {
+    (downloadUrl, filename, timeout = 0, overrideOptions = {}) => {
       if (!isNative) {
         return webDownloader.download(
           downloadUrl,
@@ -284,7 +284,7 @@ export default function useDownloader(
   );
 
   const share = useCallback<DownloadFn>(
-    async (downloadUrl, filename, timeout = 0, overrideOptions = {}) => {
+    (downloadUrl, filename, timeout = 0, overrideOptions = {}) => {
       if (!isNative) {
         return webDownloader.download(
           downloadUrl,

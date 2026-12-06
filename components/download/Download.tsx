@@ -12,7 +12,13 @@ import {
   faXmarkCircle,
   faCheckCircle,
 } from "@fortawesome/free-solid-svg-icons";
-import { type MouseEvent, useEffect, useReducer, useRef } from "react";
+import {
+  type MouseEvent,
+  useEffect,
+  useReducer,
+  useRef,
+  useState,
+} from "react";
 import { ArrowDownTrayIcon, ShareIcon } from "@heroicons/react/24/outline";
 
 type DownloadVariant = "default" | "text" | "submission";
@@ -218,26 +224,39 @@ function ShareButton({
   name,
   alwaysShowText,
   variant,
+  isBusy,
   onShare,
 }: {
   readonly label: string;
   readonly name: string;
   readonly alwaysShowText?: boolean | undefined;
   readonly variant: DownloadVariant;
+  /** A download or share is running; the button stays focusable. */
+  readonly isBusy: boolean;
   readonly onShare: () => void;
 }) {
   function handleClick(event: MouseEvent<HTMLButtonElement>) {
     event.stopPropagation();
-    onShare();
+    if (!isBusy) {
+      onShare();
+    }
   }
+
+  // aria-disabled rather than disabled, so focus stays on the button
+  // while the share it started is running.
+  const busyProps = {
+    "aria-busy": isBusy,
+    "aria-disabled": isBusy,
+  } as const;
 
   if (variant === "text" || variant === "submission") {
     return (
       <button
         onClick={handleClick}
-        className={getTextActionClassName(variant)}
+        className={`${getTextActionClassName(variant)} aria-disabled:tw-cursor-default aria-disabled:tw-opacity-60`}
         aria-label={name}
         type="button"
+        {...busyProps}
       >
         <ShareIcon
           aria-hidden="true"
@@ -253,9 +272,10 @@ function ShareButton({
   return (
     <button
       onClick={handleClick}
-      className={ICON_ACTION_CLASS}
+      className={`${ICON_ACTION_CLASS} aria-disabled:tw-cursor-default aria-disabled:tw-opacity-60`}
       aria-label={name}
       type="button"
+      {...busyProps}
     >
       <ShareIcon
         aria-hidden="true"
@@ -303,16 +323,29 @@ export default function Download(props: Readonly<Props>) {
     false
   );
   const completionTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  // Progress and "Download complete" describe downloads only, not shares.
+  const [lastAction, setLastAction] = useState<"download" | "share">(
+    "download"
+  );
+  const isDownloading = isInProgress && lastAction === "download";
 
   function startDownload() {
+    if (isInProgress) {
+      return;
+    }
+    dispatchCompletion("hide");
+    setLastAction("download");
     void download(props.href, filename);
   }
 
   function startShare() {
+    if (isInProgress) {
+      return;
+    }
+    dispatchCompletion("hide");
+    setLastAction("share");
     void share(props.href, filename);
   }
-
-  const showShare = canSaveToDevice && !isCompleted && !isInProgress;
 
   useEffect(() => {
     if (normalizedPercentage === 100 && showProgress) {
@@ -345,8 +378,8 @@ export default function Download(props: Readonly<Props>) {
     >
       <DownloadContent
         alwaysShowText={props.alwaysShowText}
-        isCompleted={isCompleted}
-        isInProgress={isInProgress}
+        isCompleted={isCompleted && lastAction === "download"}
+        isInProgress={isDownloading}
         labels={labels}
         normalizedPercentage={normalizedPercentage}
         onCancel={cancel}
@@ -355,12 +388,13 @@ export default function Download(props: Readonly<Props>) {
         showProgress={showProgress}
         variant={variant}
       />
-      {showShare && (
+      {canSaveToDevice && (
         <ShareButton
           label={t(locale, "media.share")}
           name={t(locale, "media.shareNamed", { name: filename })}
           alwaysShowText={props.alwaysShowText}
           variant={variant}
+          isBusy={isInProgress}
           onShare={startShare}
         />
       )}
