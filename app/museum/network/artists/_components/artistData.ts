@@ -268,12 +268,6 @@ interface OrganizationHoldings {
   readonly acquisitions: readonly CatalogueLink[];
 }
 
-/**
- * What an organization's page shows of the Collection: the works its
- * records link, the artists who made them and the acquisitions that brought
- * them. A name in a copyright or credit line links nothing, so an
- * organization whose records link no works shows none.
- */
 /** Whether a copyright or credit line names the organization as a whole word or phrase. */
 function credits(text: string | null, name: string): boolean {
   const wanted = name.trim().toLocaleLowerCase("en-US");
@@ -290,6 +284,12 @@ function credits(text: string | null, name: string): boolean {
   return false;
 }
 
+/**
+ * What an organization's page shows of the Collection: the works its records
+ * link, or, when they link none, the works whose copyright or credit line
+ * names it; with the artists who made them and the acquisitions that brought
+ * them. `basis` says which, so the page can title the list.
+ */
 export function organizationHoldings(
   locale: SupportedLocale,
   catalogue: Pick<Catalogue, "works">,

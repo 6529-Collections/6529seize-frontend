@@ -32,8 +32,8 @@ export const SMALL_CAPS =
   "tw-text-sm tw-font-medium tw-tracking-[0.06em] tw-text-iron-400 [font-variant-caps:all-small-caps]";
 
 /**
- * The registry's network as the home page names it: "Sepolia, Ethereum's
- * test network" on a test network, its name alone otherwise.
+ * The registry's network as the home page names it: "the Sepolia test
+ * network" on a test network, its name alone otherwise.
  */
 export function registryNetworkText(): string {
   const { name, testnet } = ONCHAIN_MUSEUM_NETWORK;
