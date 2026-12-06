@@ -24,8 +24,6 @@ const locale = DEFAULT_LOCALE;
 const MUSEUM_WAVE_ID = "5f207393-5418-4a75-8738-e40edb44a94d";
 const MUSEUM_WAVE_URL = getWavePathRoute(MUSEUM_WAVE_ID);
 /** Where a Correction issue is opened in the Museum's repository. */
-const CORRECTION_ISSUE_URL =
-  "https://github.com/6529-Collections/6529networkmuseum/issues/new/choose";
 
 export const metadata: Metadata = museumMetadata({
   title: t(locale, "museum.catalogue.about.title"),
@@ -368,14 +366,10 @@ export default async function MuseumAboutPage() {
               messageKey="museum.catalogue.about.page.corrections.p1"
               params={{
                 wave: <WaveLink />,
-                issue: (
-                  <a
-                    href={CORRECTION_ISSUE_URL}
-                    rel="noreferrer"
-                    className={TEXT_LINK}
-                  >
-                    {t(locale, "museum.catalogue.about.page.corrections.issue")}
-                  </a>
+                // Plain words: the Museum's site carries no GitHub links.
+                issue: t(
+                  locale,
+                  "museum.catalogue.about.page.corrections.issue"
                 ),
               }}
             />
