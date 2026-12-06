@@ -81,7 +81,8 @@ interface StandardsGroup {
 
 /**
  * The Standards page's groups: the outside standards the Museum adopted,
- * the standards it wrote, and the reports that apply them, each A to Z by
+ * the standards it wrote, and the reports that measure records against
+ * them, each A to Z by
  * title. A kind with no text is left out.
  */
 export function standardsGroups(
@@ -108,7 +109,7 @@ export function standardsAreGrouped(
 /**
  * "How the Museum works", one line per kind of text: the founding note, the
  * policies a decision adopted, the statements, and the standards, which are
- * listed with the reports that apply them on a page of their own. A kind
+ * listed with the reports on a page of their own. A kind
  * with no text is left out. The About
  * statement is the About page itself, so it is not among the statements.
  */

@@ -37,19 +37,27 @@ header on wide screens, and a **Search** link at the end of the menu below
 
 **About** opens on the idea of the Museum, the museum of the network, in seven
 short sections. The invitation to take part follows as a pull quote. Below it,
-in smaller type, comes the practical layer: the Collection today (live counts
-from the registry), how works come in, taking part, using the images, checking
-the records, how the Museum works, and corrections. The counts and "How the
-Museum works" need the registry, and are left out when it cannot be read.
+in smaller type, comes the practical layer: the Collection today, how works
+come in, taking part, using the images, checking the records, how the Museum
+works, and corrections. The Collection today gives live counts from the
+registry, each linked to its page, and, while any work is coming, a sentence on
+what Coming means. The counts and "How the Museum works" need the registry, and
+are left out when it cannot be read.
 
 The page's words come from the About statement in the records,
 `docs/the-museum-of-the-network.md`, found by that path or by its slug,
 `the-museum-of-the-network`. The page reads its title, opening and sections
 from the Markdown. The quote that ends the idea becomes the pull quote, and
-the sections after the `---` rule form the practical layer. The live parts go
-where the draft in the site's messages has them: the signers after the words of
-"Held for the network, forever", the counts first in the practical layer, and
-the links in "How the Museum works". The statement needs a title, the rule,
+the sections after the `---` rule form the practical layer.
+The live parts go where the draft in the site's messages has them. The signers
+follow the words of "Held for the network, forever", and the counts come first
+in the practical layer. "How the Museum works" carries the links to the
+Museum's texts. A line of links follows each of "Take part", "Using the images"
+and "Check it yourself", found by the heading's slug, and leaves out a link the
+section's own words already give. A line with no link left is not shown.
+Between the pull quote and the rule, a line names the statement, links to its
+own page and gives its date when the record has one.
+The statement needs a title, the rule,
 "Held for the network, forever" above the rule and "How the Museum works"
 below it, with no words between the rule and the next heading. Otherwise, or
 when the registry cannot be read or has not filed the statement under About,
@@ -102,12 +110,13 @@ the statements and the standards, each followed by its links; the standards
 are listed on a page of their own. The About statement is the page itself, so
 it is not linked there.
 
-The Standards page lists its texts in three groups, each A to Z under its
-heading: **Adopted standards** (`document_class` `adopted_standard`),
-**Written by the Museum** (`museum_standard`, or no class) and **Applied to
-the Collection** (`report`), and leaves out a group with no text. While no
-text is an adopted standard or a report, it lists every text as one list with
-no headings.
+The Standards page lists its texts A to Z in three groups, each under its
+heading. **Adopted standards** holds the texts whose
+`ext.6529networkmuseum.document_class` is `adopted_standard`, **Written by the
+Museum** those with `museum_standard` or no class the site knows, and
+**Reports** those with `report`, under a line on what a report measures. A group
+with no text is left out. While no text is an adopted standard or a report, the
+page lists every text as one list with no headings.
 
 A page shows only what the records establish. A policy text gets a page only
 when a decision of the Network adopts it. The Museum's founding note and statements are listed on About and its

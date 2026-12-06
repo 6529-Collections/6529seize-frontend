@@ -10,6 +10,7 @@ import { museumRoutes } from "@/lib/museum/catalogue/routes";
 import type { Catalogue, CatalogueLink } from "@/lib/museum/catalogue/types";
 import { RichMessage } from "../_reading/ReadingParts";
 import { collectionToday } from "./aboutFigures";
+import { linkPage } from "./aboutStatement";
 
 /*
  * The live parts of About's practical layer: the counts, each linked to its
@@ -113,19 +114,49 @@ function LinkLine({ links }: Readonly<{ links: readonly CatalogueLink[] }>) {
       {links.map((link, index) => (
         <Fragment key={link.href}>
           {index === 0 ? null : " · "}
-          <Link href={link.href} prefetch={false} className={TEXT_LINK}>
-            {link.label}
-          </Link>
+          {link.href.startsWith("https://") ? (
+            <a href={link.href} rel="noreferrer" className={TEXT_LINK}>
+              {link.label}
+            </a>
+          ) : (
+            <Link href={link.href} prefetch={false} className={TEXT_LINK}>
+              {link.label}
+            </Link>
+          )}
         </Fragment>
       ))}
     </>
   );
 }
 
-/** Where the actions in "Take part" happen, and the rights guides. */
-export function TakePartLinks({
-  catalogue,
-}: Readonly<{ catalogue: Catalogue | null }>) {
+/** No page a section's own words link: every link in its line shows. */
+const NONE_GIVEN: ReadonlySet<string> = new Set();
+
+/**
+ * A line of links after a section, without the pages its own words
+ * already link (`given`, by `linkPage`); nothing when none is left.
+ */
+function SectionLinks({
+  links,
+  given,
+}: Readonly<{ links: readonly CatalogueLink[]; given: ReadonlySet<string> }>) {
+  const shown = links.filter((link) => !given.has(linkPage(link.href)));
+  if (shown.length === 0) return null;
+  return (
+    <p className={LINK_LINE}>
+      <LinkLine links={shown} />
+    </p>
+  );
+}
+
+interface LineProps {
+  readonly catalogue: Catalogue | null;
+  /** The pages the section's own words link, left out of the line. */
+  readonly given?: ReadonlySet<string> | undefined;
+}
+
+/** Where the actions in "Take part" happen. */
+export function TakePartLinks({ catalogue, given = NONE_GIVEN }: LineProps) {
   const policies: CatalogueLink[] =
     (catalogue?.policies.length ?? 0) === 0
       ? []
@@ -145,52 +176,51 @@ export function TakePartLinks({
     },
     ...policies,
     {
-      label: t(locale, "museum.catalogue.about.page.takePart.links.rights"),
-      href: RIGHTS_GUIDES,
-    },
-    {
       label: t(locale, "museum.catalogue.about.page.takePart.links.collection"),
       href: museumRoutes.collection,
     },
   ];
-  return (
-    <p className={LINK_LINE}>
-      <LinkLine links={links} />
-    </p>
-  );
+  return <SectionLinks links={links} given={given} />;
+}
+
+/** The rights guides, which "Using the images" names. */
+export function ImagesLinks({
+  given = NONE_GIVEN,
+}: Readonly<Pick<LineProps, "given">>) {
+  const links: CatalogueLink[] = [
+    {
+      label: t(locale, "museum.catalogue.about.page.images.links.rights"),
+      href: RIGHTS_GUIDES,
+    },
+  ];
+  return <SectionLinks links={links} given={given} />;
 }
 
 /**
  * Where to run the checks "Check it yourself" names: Verify on the home
- * page, the registry contract on Sepolia Etherscan, and the toolkit's
- * script, named in plain words because the Museum's site carries no GitHub
- * links.
+ * page, and the registry contract on Sepolia Etherscan when the records
+ * give its address. The toolkit's script has no address the site may link.
  */
-export function CheckLinks({
-  catalogue,
-}: Readonly<{ catalogue: Catalogue | null }>) {
+export function CheckLinks({ catalogue, given = NONE_GIVEN }: LineProps) {
   const registry = catalogue?.source.registryAddress ?? null;
-  return (
-    <p className={LINK_LINE}>
-      <Link href={HOME_VERIFY} prefetch={false} className={TEXT_LINK}>
-        {t(locale, "museum.catalogue.about.page.check.links.verify")}
-      </Link>
-      {registry === null ? null : (
-        <>
-          {" · "}
-          <a
-            href={sepoliaAddressUrl(registry)}
-            rel="noreferrer"
-            className={TEXT_LINK}
-          >
-            {t(locale, "museum.catalogue.about.page.check.links.registry")}
-          </a>
-        </>
-      )}
-      {" · "}
-      {t(locale, "museum.catalogue.about.page.check.links.toolkit")}
-    </p>
-  );
+  const links: CatalogueLink[] = [
+    {
+      label: t(locale, "museum.catalogue.about.page.check.links.verify"),
+      href: HOME_VERIFY,
+    },
+    ...(registry === null
+      ? []
+      : [
+          {
+            label: t(
+              locale,
+              "museum.catalogue.about.page.check.links.registry"
+            ),
+            href: sepoliaAddressUrl(registry),
+          },
+        ]),
+  ];
+  return <SectionLinks links={links} given={given} />;
 }
 
 /** A kind of text's links: one in the line, two or more one per line. */

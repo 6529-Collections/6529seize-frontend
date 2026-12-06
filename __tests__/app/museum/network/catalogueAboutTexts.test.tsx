@@ -10,6 +10,10 @@ import {
   standardsAreGrouped,
   standardsGroups,
 } from "@/app/museum/network/about/aboutTexts";
+import {
+  linkedPages,
+  linkPage,
+} from "@/app/museum/network/about/aboutStatement";
 import { getCatalogue } from "@/lib/museum/catalogue/runtime.server";
 import type {
   Catalogue,
@@ -181,6 +185,36 @@ describe("About texts", () => {
   });
 });
 
+describe("Links a statement section gives", () => {
+  it("compares links by the page they open, 6529.io addresses by their path", () => {
+    expect(
+      linkPage("https://6529.io/museum/network/essays#essays-guides")
+    ).toBe("/museum/network/essays");
+    expect(linkPage("https://www.6529.io/museum/network/")).toBe(
+      "/museum/network"
+    );
+    expect(linkPage("/museum/network#museum-home-provenance")).toBe(
+      "/museum/network"
+    );
+    expect(linkPage("/museum/network/collection?coming=1")).toBe(
+      "/museum/network/collection"
+    );
+    expect(linkPage("https://6529.io")).toBe("/");
+    expect(linkPage("https://sepolia.etherscan.io/address/0xab")).toBe(
+      "https://sepolia.etherscan.io/address/0xab"
+    );
+    expect([
+      ...linkedPages(
+        [
+          "A [Wave](https://6529.io/waves/x) and <https://6529.io/museum/network/collection>.",
+          "",
+          "[home]: /museum/network#top",
+        ].join("\n")
+      ),
+    ]).toEqual(["/waves/x", "/museum/network/collection", "/museum/network"]);
+  });
+});
+
 describe("About text page", () => {
   it("shows the text under About, with its contents and its record", async () => {
     render(
@@ -277,7 +311,7 @@ describe("About page", () => {
     render(await MuseumAboutPage());
     const today = sectionOf("The Collection today");
     expect(today).toHaveTextContent(
-      "0 works in the Collection and 0 coming, by 0 artists. 0 acquisitions so far, and 0 decisions on record."
+      "0 works in the Collection and 0 coming, by 0 artists. 0 acquisitions and 0 decisions on record."
     );
     // With nothing coming, there is nothing to define.
     expect(today).not.toHaveTextContent("A work is coming");
@@ -301,11 +335,17 @@ describe("About page", () => {
       "/waves/5f207393-5418-4a75-8738-e40edb44a94d"
     );
     expect(
-      within(takePart).getByRole("link", { name: "The rights guides" })
-    ).toHaveAttribute("href", "/museum/network/essays#essays-guides");
-    expect(
       within(takePart).getByRole("link", { name: "The Collection" })
     ).toHaveAttribute("href", "/museum/network/collection");
+    // The rights guides follow "Using the images", which names them.
+    expect(
+      within(takePart).queryByRole("link", { name: "The rights guides" })
+    ).toBeNull();
+    expect(
+      within(sectionOf("Using the images")).getByRole("link", {
+        name: "The rights guides",
+      })
+    ).toHaveAttribute("href", "/museum/network/essays#essays-guides");
     // No policy is on record, so there is no Policies section to open.
     expect(
       within(takePart).queryByRole("link", { name: "The Museum's policies" })
@@ -316,7 +356,8 @@ describe("About page", () => {
     expect(linksIn(check)).toEqual([
       ["Verify on the home page", "/museum/network#museum-home-provenance"],
     ]);
-    expect(check).toHaveTextContent(
+    // The toolkit's script has no address to link, so the line leaves it out.
+    expect(check).not.toHaveTextContent(
       "The verify-release script in the 6529 Provenance toolkit"
     );
   });
@@ -335,7 +376,7 @@ describe("About page", () => {
     });
     render(await MuseumAboutPage());
     expect(sectionOf("The Collection today")).toHaveTextContent(
-      "3 works in the Collection and 2 coming, by 0 artists. 0 acquisitions so far, and 0 decisions on record. A work is coming to the Collection when a decision has approved it and the Museum has not yet accessioned it."
+      "3 works in the Collection and 2 coming, by 0 artists. 0 acquisitions and 0 decisions on record. A work is coming to the Collection when a decision has approved it and the Museum has not yet accessioned it."
     );
 
     expect(
@@ -443,7 +484,11 @@ const STATEMENT = [
   "",
   "## Take part",
   "",
-  "- **Vote.** Statement words on voting.",
+  "- **Vote.** Statement words on voting in the [6529 Network Museum Wave](https://6529.io/waves/5f207393-5418-4a75-8738-e40edb44a94d).",
+  "",
+  "## Using the images",
+  "",
+  "Statement words on images. The [rights guides](https://6529.io/museum/network/essays#essays-guides) explain the rest.",
   "",
   "## Check it yourself",
   "",
@@ -497,6 +542,7 @@ describe("About page from the About statement", () => {
       "The Collection today",
       "How works come in",
       "Take part",
+      "Using the images",
       "Check it yourself",
       "How the Museum works",
       "Corrections and contact",
@@ -526,18 +572,37 @@ describe("About page from the About statement", () => {
     );
 
     expect(sectionOf("The Collection today")).toHaveTextContent(
-      "0 works in the Collection and 0 coming, by 0 artists. 0 acquisitions so far, and 0 decisions on record."
+      "0 works in the Collection and 0 coming, by 0 artists. 0 acquisitions and 0 decisions on record."
     );
     expect(sectionOf("How works come in")).toHaveTextContent(
       "Gift. Statement words on gifts."
     );
 
-    // The links follow the statement's words in Take part and Check it yourself.
+    // A line of links follows the statement's words in Take part, Using
+    // the images and Check it yourself, without the pages they link.
     const takePart = sectionOf("Take part");
-    expect(takePart).toHaveTextContent("Vote. Statement words on voting.");
+    expect(takePart).toHaveTextContent(
+      "Vote. Statement words on voting in the 6529 Network Museum Wave."
+    );
     expect(
-      within(takePart).getByRole("link", { name: "The rights guides" })
-    ).toHaveAttribute("href", "/museum/network/essays#essays-guides");
+      within(takePart).getByRole("link", { name: "6529 Network Museum Wave" })
+    ).toBeInTheDocument();
+    expect(
+      within(takePart).queryByRole("link", {
+        name: "The 6529 Network Museum Wave",
+      })
+    ).toBeNull();
+    expect(
+      within(takePart).getByRole("link", { name: "The Collection" })
+    ).toHaveAttribute("href", "/museum/network/collection");
+    // The words link the rights guides, so no line follows them.
+    const images = sectionOf("Using the images");
+    expect(
+      within(images).getByRole("link", { name: "rights guides" })
+    ).toBeInTheDocument();
+    expect(
+      within(images).queryByRole("link", { name: "The rights guides" })
+    ).toBeNull();
     const check = sectionOf("Check it yourself");
     expect(check).toHaveTextContent("Statement words on checking.");
     expect(
@@ -654,11 +719,7 @@ describe("Standards page", () => {
       screen
         .getAllByRole("heading", { level: 2 })
         .map((heading) => heading.textContent)
-    ).toEqual([
-      "Adopted standards",
-      "Written by the Museum",
-      "Applied to the Collection",
-    ]);
+    ).toEqual(["Adopted standards", "Written by the Museum", "Reports"]);
     const hrefsIn = (name: string) =>
       within(
         screen
@@ -674,12 +735,10 @@ describe("Standards page", () => {
     expect(hrefsIn("Written by the Museum")).toEqual([
       "/museum/network/about/overview",
     ]);
-    expect(hrefsIn("Applied to the Collection")).toEqual([
-      "/museum/network/about/gift-report",
-    ]);
+    expect(hrefsIn("Reports")).toEqual(["/museum/network/about/gift-report"]);
     expect(
       screen.getByText(
-        "Each report shows the standards above applied to the records of one acquisition."
+        "Each report measures the records of one acquisition against the adopted standards."
       )
     ).toBeInTheDocument();
   });

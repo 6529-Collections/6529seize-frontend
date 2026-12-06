@@ -49,7 +49,7 @@ const GROUP_COPY: Readonly<
     gloss: null,
   },
   report: {
-    id: "applied-to-the-collection",
+    id: "reports",
     heading: "museum.catalogue.about.standards.group.report",
     gloss: "museum.catalogue.about.standards.group.reportGloss",
   },
@@ -89,7 +89,8 @@ function GroupSection({ group }: Readonly<{ group: StandardsGroup }>) {
 
 /**
  * The Museum's standards, each on its own page under About: the outside
- * standards it adopted, those it wrote, and the reports that apply them,
+ * standards it adopted, those it wrote, and the reports that measure
+ * records against them,
  * each group A to Z under its heading. Until the records class any text as
  * adopted or as a report, the standards are one list with no headings.
  */

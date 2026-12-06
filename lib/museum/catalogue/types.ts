@@ -352,7 +352,7 @@ export interface CatalogueEssay {
 /**
  * What a text filed under About is: the founding note, a statement, a
  * standard the Museum wrote, an outside standard it adopted, or a report
- * that applies the standards to the Collection.
+ * that measures the records of one acquisition against the standards.
  */
 export type AboutTextClass =
   | "foundingNote"

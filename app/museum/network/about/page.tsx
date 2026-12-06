@@ -21,6 +21,7 @@ import { textLinkResolver, type TextLinkResolver } from "../_reading/textLinks";
 import {
   CheckLinks,
   CollectionToday,
+  ImagesLinks,
   MUSEUM_WAVE_URL,
   SMALL_PROSE,
   TakePartLinks,
@@ -30,6 +31,8 @@ import { AboutSigners } from "./AboutSigners";
 import {
   CHECK_SECTION,
   HELD_SECTION,
+  IMAGES_SECTION,
+  linkedPages,
   statementLayout,
   TAKE_PART_SECTION,
   WORKS_SECTION,
@@ -406,6 +409,7 @@ function DraftAbout({
           <p className={SMALL_PROSE}>
             {t(locale, "museum.catalogue.about.page.images.p1")}
           </p>
+          <ImagesLinks />
         </PracticalSection>
         <PracticalSection
           id="check-it-yourself"
@@ -564,14 +568,30 @@ function StatementPractical({
         className={PRACTICAL_MARKDOWN}
         reading={reading}
       />
-      {section.id === TAKE_PART_SECTION ? (
-        <TakePartLinks catalogue={catalogue} />
-      ) : null}
-      {section.id === CHECK_SECTION ? (
-        <CheckLinks catalogue={catalogue} />
-      ) : null}
+      <StatementLinks section={section} catalogue={catalogue} />
     </>
   );
+}
+
+/**
+ * The line of links after "Take part", "Using the images" or "Check it
+ * yourself", without the pages the section's own words already link.
+ */
+function StatementLinks({
+  section,
+  catalogue,
+}: Readonly<{ section: StatementSection; catalogue: Catalogue }>) {
+  const given = linkedPages(section.markdown);
+  switch (section.id) {
+    case TAKE_PART_SECTION:
+      return <TakePartLinks catalogue={catalogue} given={given} />;
+    case IMAGES_SECTION:
+      return <ImagesLinks given={given} />;
+    case CHECK_SECTION:
+      return <CheckLinks catalogue={catalogue} given={given} />;
+    default:
+      return null;
+  }
 }
 
 /**
@@ -613,7 +633,8 @@ function StatementSource({
  * live parts where the draft has them: the signers after the section on
  * custody, the counts first in the practical layer, the links to the
  * Museum's texts in "How the Museum works", and the links after "Take
- * part" and "Check it yourself". A line before the rule names the statement.
+ * part", "Using the images" and "Check it yourself". A line before the rule
+ * names the statement.
  */
 function StatementAbout({
   catalogue,
