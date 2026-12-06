@@ -37,6 +37,8 @@ const ONE_HOUR = 60 * 60_000;
 function recordingScheduler() {
   const delays: number[] = [];
   const live = new Map<unknown, number>();
+  // Its own counter: the tests clear `delays`, and a handle must never repeat.
+  let lastHandle = 0;
   return {
     delays,
     /** Delays of the timers set and not cleared. */
@@ -44,9 +46,9 @@ function recordingScheduler() {
     scheduler: {
       setTimeout: (_callback: () => void, ms: number) => {
         delays.push(ms);
-        const handle = delays.length;
-        live.set(handle, ms);
-        return handle;
+        lastHandle += 1;
+        live.set(lastHandle, ms);
+        return lastHandle;
       },
       clearTimeout: (handle: unknown) => {
         live.delete(handle);
