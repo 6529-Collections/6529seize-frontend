@@ -2,11 +2,7 @@ import type { Metadata } from "next";
 import { getAppMetadata } from "@/components/providers/metadata";
 import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
-import {
-  parseAddress,
-  parseChainId,
-  parseRpcUrl,
-} from "@/lib/provenance-site/networks";
+import { parseAddress, parseChainId } from "@/lib/provenance-site/networks";
 import GovernanceConsole, {
   type RequestedRegistry,
 } from "./_components/GovernanceConsole";
@@ -26,12 +22,15 @@ type SearchParams = Record<string, string | string[] | undefined>;
 const first = (value: string | string[] | undefined): string =>
   (Array.isArray(value) ? value[0] : value) ?? "";
 
-/** `?chain=<id>&registry=<address>&rpc=<url>`, as the deploy wizard links here; null otherwise. */
+/**
+ * `?chain=<id>&registry=<address>`, as the deploy wizard links here; null otherwise. An `rpc` in the
+ * link is ignored: the page reads only through its own endpoints.
+ */
 function requestedRegistry(params: SearchParams): RequestedRegistry | null {
   const chainId = parseChainId(first(params["chain"]));
   const registry = parseAddress(first(params["registry"]));
   if (chainId === null || registry === null) return null;
-  return { chainId, registry, rpcUrl: parseRpcUrl(first(params["rpc"])) };
+  return { chainId, registry };
 }
 
 export default async function ProvenanceGovernancePage({

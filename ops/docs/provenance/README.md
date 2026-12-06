@@ -53,9 +53,9 @@ Museum's Sepolia registry, `0xD21b24aE64D82685B0752db11Fe6af473999A55C`.
 ## Deploy guide
 
 `/provenance/deploy` lists what a deployer needs: an owner, normally a Safe, a network, a wallet for
-the fee, a publishing key if wanted, and IPFS pinning. The steps follow: deploy, register the
-profile from the owner Safe, publish a first release with the toolkit, check it, and connect a
-front door. The page gives the measured gas from the contract repository's `docs/gas.md` and the
+the fee, a publisher key if wanted, and IPFS pinning. The steps follow: deploy, register the
+profile from the owner Safe, publish a first release with the toolkit, check it, and build a site
+that reads the registry. The page gives the measured gas from the contract repository's `docs/gas.md` and the
 second person's recompute commands from its `docs/deploying.md`.
 
 ## Deploy wizard
@@ -100,7 +100,7 @@ transactions. It lists the Museum's two Sepolia registries, and takes another re
 `?chain=&registry=&rpc=`. For a linked registry it reads `owner()` and uses it as the Safe. On a
 named network it reads through the page's own endpoint, whatever the link says. The checks before
 signing still require a known build, the Safe as owner and the signer as one of the Safe's owners.
-**Add the profile registrations** reads the canonical forms, record types and schemas the Museum's
+**Add the profile registrations** reads the canonicalizations, record types and schemas the Museum's
 registry holds and adds a call for each one the registry lacks. A registration held with other
 values is left out and named.
 

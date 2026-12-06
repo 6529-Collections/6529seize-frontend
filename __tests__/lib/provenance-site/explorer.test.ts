@@ -16,9 +16,10 @@ import { jcsOfValue } from "@/lib/provenance-core/jcs";
 import {
   ChainMismatchError,
   checkRegistry,
+  iterateReleases,
   readOverview,
   readRegistrations,
-  readReleases,
+  readSubjectSummaries,
   type Overview,
   type Registrations,
   type Version,
@@ -30,7 +31,12 @@ import {
   MAX_CHECK_BYTES,
   pageCount,
   parseSubjectId,
+  MAX_HISTORY,
+  MAX_REGISTRATIONS,
+  MAX_RELEASES,
   readExplorerBlock,
+  readHistory,
+  readRecordPage,
   readRegistryView,
   RECORDS_PER_PAGE,
 } from "@/lib/provenance-site/explorer";
@@ -44,7 +50,8 @@ jest.mock("@/lib/provenance-core/registry", () => ({
   checkRegistry: jest.fn(),
   readOverview: jest.fn(),
   readRegistrations: jest.fn(),
-  readReleases: jest.fn(),
+  iterateReleases: jest.fn(),
+  readSubjectSummaries: jest.fn(),
 }));
 
 const mockedFetch = fetchContent as jest.MockedFunction<typeof fetchContent>;
@@ -255,7 +262,10 @@ describe("readRegistryView", () => {
     jest.mocked(checkRegistry).mockReset();
     jest.mocked(readOverview).mockResolvedValue(overview);
     jest.mocked(readRegistrations).mockResolvedValue(PROFILE);
-    jest.mocked(readReleases).mockResolvedValue([]);
+    jest.mocked(iterateReleases).mockReset();
+    jest.mocked(iterateReleases).mockImplementation(async function* () {
+      yield [];
+    });
   });
 
   it("stops at an address with no code", async () => {
@@ -301,10 +311,47 @@ describe("readRegistryView", () => {
       threshold: 2,
     });
     expect(read.view.block).toEqual({ number: 500n, finalized: true });
-    expect(readReleases).toHaveBeenCalledWith(
+    expect(iterateReleases).toHaveBeenCalledWith(
       expect.anything(),
       REGISTRY,
       2,
+      {
+        from: 1,
+        blockNumber: 500n,
+      }
+    );
+  });
+
+  it("reads at most the newest releases and the first registrations an endpoint counts", async () => {
+    jest.mocked(checkRegistry).mockResolvedValue({
+      hasCode: true,
+      codeBytes: 1,
+      interfaces: [],
+      build: { name: "v1.0.0-beta.3" } as never,
+    });
+    jest.mocked(readOverview).mockResolvedValue({
+      owner: OWNER,
+      releaseCount: 4_294_967_295,
+      canonicalizationCount: 2 ** 40,
+      recordTypeCount: 3,
+      schemaCount: Number.MAX_SAFE_INTEGER + 2,
+    } as unknown as Overview);
+    await readRegistryView(fakeClient({}), 11155111, REGISTRY);
+    expect(iterateReleases).toHaveBeenCalledWith(
+      expect.anything(),
+      REGISTRY,
+      MAX_RELEASES,
+      { from: 4_294_967_295 - MAX_RELEASES + 1, blockNumber: 500n }
+    );
+    expect(readRegistrations).toHaveBeenCalledWith(
+      expect.anything(),
+      REGISTRY,
+      expect.objectContaining({
+        canonicalizationCount: MAX_REGISTRATIONS,
+        recordTypeCount: 3,
+        // A count past 2^53 is not a number the page can trust, so nothing of it is read.
+        schemaCount: 0,
+      }),
       500n
     );
   });
@@ -342,6 +389,57 @@ describe("readRegistryView", () => {
       actual: 1,
     });
     expect(checkRegistry).not.toHaveBeenCalled();
+  });
+});
+
+describe("bounded list reads", () => {
+  const SUBJECT: Hex = `0x${"33".repeat(32)}`;
+
+  it("reads the newest versions of a long history, a page at a time", async () => {
+    const calls: [number, number][] = [];
+    const client = {
+      readContract: async ({ args }: { args: [Hex, number, number] }) => {
+        const [, from, limit] = args;
+        calls.push([from, limit]);
+        // An endpoint that answers with more than it was asked for.
+        return Array.from({ length: limit + 5 }, (_, i) => ({
+          version: from + i,
+        }));
+      },
+    } as unknown as PublicClient;
+    const versions = await readHistory(client, REGISTRY, SUBJECT, 1_200, 9n);
+    expect(versions).toHaveLength(MAX_HISTORY);
+    expect(versions[0]?.version).toBe(1_200 - MAX_HISTORY + 1);
+    expect(versions.at(-1)?.version).toBe(1_200);
+    expect(calls).toHaveLength(MAX_HISTORY / 50);
+    expect(calls[0]).toEqual([701, 50]);
+  });
+
+  it("stops a history read when the endpoint returns nothing", async () => {
+    const client = {
+      readContract: async () => [],
+    } as unknown as PublicClient;
+    await expect(
+      readHistory(client, REGISTRY, SUBJECT, 2 ** 31, 9n)
+    ).resolves.toEqual([]);
+  });
+
+  it("reads no more records than a page asks for", async () => {
+    const ids = Array.from(
+      { length: 40 },
+      (_, i) => `0x${i.toString(16).padStart(64, "0")}` as Hex
+    );
+    const client = {
+      readContract: async () => ids,
+    } as unknown as PublicClient;
+    jest.mocked(readSubjectSummaries).mockResolvedValue([]);
+    await readRecordPage(client, REGISTRY, 0, 3_476, 9n);
+    expect(readSubjectSummaries).toHaveBeenCalledWith(
+      client,
+      REGISTRY,
+      ids.slice(0, RECORDS_PER_PAGE),
+      9n
+    );
   });
 });
 

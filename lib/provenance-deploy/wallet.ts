@@ -80,6 +80,7 @@ export async function sendDeployment(
     method: "eth_sendTransaction",
     params: [
       {
+        chainId: toHex(input.chainId),
         from: input.from,
         to: CREATE2_DEPLOYER,
         value: "0x0",

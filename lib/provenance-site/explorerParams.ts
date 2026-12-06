@@ -14,12 +14,25 @@ export type ExplorerParam = "chain" | "registry" | "rpc";
 
 export interface ExplorerTarget {
   readonly chainId: number;
-  /** The endpoint reads go through. Null for a chain with no preset and no endpoint in the link. */
-  readonly rpcUrl: string | null;
+  /** The endpoint reads go through. */
+  readonly rpcUrl: string;
   readonly registry: Address;
 }
 
-export interface ExplorerInitial extends ExplorerTarget {
+export interface ExplorerInitial {
+  readonly chainId: number;
+  readonly registry: Address;
+  /**
+   * The endpoint the page reads through on arrival: the network's preset. Null on a chain with no
+   * preset, where the page reads only after the visitor presses the read button.
+   */
+  readonly rpcUrl: string | null;
+  /**
+   * An endpoint the link names that the page does not read through on its own: on a named network,
+   * one other than the preset, which the visitor can choose with a click; on a chain with no
+   * preset, the value the endpoint field starts with.
+   */
+  readonly linkRpcUrl: string | null;
   /** Parameters the link carried that the page could not read; the defaults replace them. */
   readonly invalid: readonly ExplorerParam[];
 }
@@ -31,10 +44,15 @@ function single(value: string | string[] | undefined): string | undefined {
 }
 
 /**
- * Reads `?chain=<id>&registry=<address>&rpc=<url>`. A missing parameter takes its default: Sepolia,
- * the Museum's registry, and the network's preset endpoint. A parameter that does not parse takes
- * the default too, and is named in `invalid`. A chain without a preset needs `rpc`; without one,
- * `rpcUrl` is null and the page asks for an endpoint before it reads.
+ * Reads `?chain=<id>&registry=<address>&rpc=<url>`. A missing parameter takes its default: Sepolia
+ * and the Museum's registry. A parameter that does not parse takes the default too, and is named in
+ * `invalid`.
+ *
+ * A link's endpoint is never read through without the visitor's click, since every value the page
+ * shows, and every "Matches", comes from the endpoint, and a read sends the visitor's address to
+ * its host. On a named network the page reads through the preset and offers the link's endpoint as
+ * `linkRpcUrl`. On a chain with no preset, `rpcUrl` is null and `linkRpcUrl` fills the endpoint
+ * field.
  */
 export function initialFromSearchParams(params: SearchParams): ExplorerInitial {
   const invalid: ExplorerParam[] = [];
@@ -56,31 +74,34 @@ export function initialFromSearchParams(params: SearchParams): ExplorerInitial {
     else registry = parsed;
   }
 
-  let rpcUrl: string | null = presetFor(chainId)?.rpcUrl ?? null;
+  let linkRpcUrl: string | null = null;
   if (rpcText !== undefined) {
-    const parsed = parseRpcUrl(rpcText);
-    if (parsed === null) invalid.push("rpc");
-    else rpcUrl = parsed;
+    linkRpcUrl = parseRpcUrl(rpcText);
+    if (linkRpcUrl === null) invalid.push("rpc");
   }
 
-  return { chainId, rpcUrl, registry, invalid };
+  const presetUrl = presetFor(chainId)?.rpcUrl ?? null;
+  if (
+    presetUrl !== null &&
+    linkRpcUrl !== null &&
+    sameUrl(linkRpcUrl, presetUrl)
+  ) {
+    linkRpcUrl = null;
+  }
+  return { chainId, registry, rpcUrl: presetUrl, linkRpcUrl, invalid };
 }
 
 /**
- * The query string for a target, so a visitor can share what they opened. The endpoint is left out
- * when it is the network's preset, which keeps a shared link short and lets the page's own default
- * change later.
+ * The query string for a target, so a visitor can share what they opened. On a named network the
+ * endpoint is left out: a shared link reads through the page's preset, and the page's default can
+ * change later. On a chain with no preset the endpoint goes in, for the field to start with.
  */
 export function explorerQuery(target: ExplorerTarget): string {
   const query = new URLSearchParams({
     chain: String(target.chainId),
     registry: target.registry,
   });
-  const presetUrl = presetFor(target.chainId)?.rpcUrl;
-  if (
-    target.rpcUrl !== null &&
-    (presetUrl === undefined || !sameUrl(target.rpcUrl, presetUrl))
-  ) {
+  if (presetFor(target.chainId) === undefined) {
     query.set("rpc", target.rpcUrl);
   }
   return `?${query.toString()}`;

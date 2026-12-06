@@ -1,3 +1,4 @@
+import "@/i18n/namespaces/provenance-wizard";
 import type { MessageKey } from "@/i18n/messages";
 import type { OwnerCheck } from "@/lib/provenance-deploy/checks";
 import {
@@ -99,16 +100,17 @@ export function stepState(
   return attention ? "attention" : "todo";
 }
 
-/** Query string for the explorer and governance pages, which read the same three values. */
+/**
+ * Query string for the explorer and governance pages. A named network is read through the page's
+ * own endpoint, so the endpoint goes into the link only for a chain without a preset, where the
+ * explorer fills it in and waits for the visitor to read.
+ */
 export function registryQuery(
   chainId: number,
   registry: string,
   rpcUrl: string
 ): string {
-  const params = new URLSearchParams({
-    chain: String(chainId),
-    registry,
-    rpc: rpcUrl,
-  });
+  const params = new URLSearchParams({ chain: String(chainId), registry });
+  if (presetFor(chainId) === undefined) params.set("rpc", rpcUrl);
   return params.toString();
 }

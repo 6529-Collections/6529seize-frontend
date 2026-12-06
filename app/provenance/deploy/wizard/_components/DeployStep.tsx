@@ -1,5 +1,6 @@
 "use client";
 
+import "@/i18n/namespaces/provenance-wizard";
 import type { Address, Hex } from "viem";
 import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { formatInteger } from "@/i18n/format";
@@ -31,6 +32,8 @@ export type SendState =
     }
   | { readonly phase: "reverted"; readonly hash: Hex }
   | { readonly phase: "timeout"; readonly hash: Hex }
+  /** Sent, then the wait for the receipt failed for another reason than time. */
+  | { readonly phase: "lost"; readonly hash: Hex; readonly reason: string }
   | { readonly phase: "failed"; readonly message: string };
 
 export const RECEIPT_TIMEOUT_MINUTES = 15;
@@ -124,6 +127,15 @@ function SendStatus({
           <TxLink network={network} hash={send.hash} />
         </>
       );
+    case "lost":
+      return (
+        <>
+          <Message tone="caution">
+            {tr("provenance.wizard.deploy.lost", { reason: send.reason })}
+          </Message>
+          <TxLink network={network} hash={send.hash} />
+        </>
+      );
     case "failed":
       return <Message tone="stop">{send.message}</Message>;
   }
@@ -184,7 +196,10 @@ export default function DeployStep({
     send.phase === "confirming" ||
     send.phase === "sent";
   const sentOnce =
-    send.phase === "sent" || send.phase === "mined" || send.phase === "timeout";
+    send.phase === "sent" ||
+    send.phase === "mined" ||
+    send.phase === "timeout" ||
+    send.phase === "lost";
   return (
     <StepCard
       id="deploy"

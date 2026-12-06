@@ -3,7 +3,14 @@
 import "@/i18n/namespaces/provenance-explorer";
 import type { CheckOutcome, CheckStatus } from "@/lib/provenance-site/explorer";
 import { HINT } from "../../_components/ui";
-import { REASON_KEYS, STATUS_KEYS, hostOf, integer, tr } from "./explorerText";
+import {
+  REASON_KEYS,
+  STATUS_KEYS,
+  hostOf,
+  integer,
+  pluralKey,
+  tr,
+} from "./explorerText";
 
 export type CheckState =
   | { readonly phase: "idle" }
@@ -45,10 +52,13 @@ export function CheckDetail({ state }: Readonly<{ state: CheckState }>) {
       <p className={HINT}>{tr(REASON_KEYS[outcome.reason])}</p>
       {outcome.url === undefined || outcome.size === undefined ? null : (
         <p className={HINT}>
-          {tr("provenance.explorer.check.source", {
-            size: integer(outcome.size),
-            host: hostOf(outcome.url),
-          })}
+          {tr(
+            pluralKey(outcome.size, {
+              one: "provenance.explorer.check.sourceOne",
+              other: "provenance.explorer.check.source",
+            }),
+            { size: integer(outcome.size), host: hostOf(outcome.url) }
+          )}
         </p>
       )}
       {outcome.preview === undefined ? null : (

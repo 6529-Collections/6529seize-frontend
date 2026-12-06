@@ -1,5 +1,9 @@
 import type { Hex } from "viem";
-import { formatInteger, formatUtcDate } from "@/i18n/format";
+import {
+  formatInteger,
+  formatUtcDate,
+  selectPluralCategory,
+} from "@/i18n/format";
 import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t, type MessageKey } from "@/i18n/messages";
 import "@/i18n/namespaces/provenance-explorer";
@@ -18,6 +22,14 @@ export function tr(
 
 export function integer(value: number | bigint): string {
   return formatInteger(locale, Number(value));
+}
+
+/** The key for a count, by the locale's plural rule: `one` for a count such as 1, `other` otherwise. */
+export function pluralKey(
+  count: number,
+  keys: { readonly one: MessageKey; readonly other: MessageKey }
+): MessageKey {
+  return selectPluralCategory(locale, count) === "one" ? keys.one : keys.other;
 }
 
 /** A Unix time in seconds as a UTC date and time, such as "4 December 2026, 18:02 UTC". */

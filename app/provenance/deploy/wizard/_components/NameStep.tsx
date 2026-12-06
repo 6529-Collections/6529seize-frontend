@@ -1,5 +1,6 @@
 "use client";
 
+import "@/i18n/namespaces/provenance-wizard";
 import { useId } from "react";
 import type { Address, Hex } from "viem";
 import type { TargetState } from "@/lib/provenance-deploy/checks";

@@ -309,7 +309,6 @@ describe("GovernanceConsole with a registry from a link", () => {
         requested={{
           chainId: 11155111,
           registry: "0x1111111111111111111111111111111111111111",
-          rpcUrl: "https://rpc.example.org",
         }}
       />
     );
@@ -319,7 +318,7 @@ describe("GovernanceConsole with a registry from a link", () => {
     expect(
       screen.getByText(/6529 does not list this registry/u)
     ).toBeInTheDocument();
-    // On a named network the page reads through its own endpoint, whatever the link says.
+    // The page reads through its own endpoint for the network.
     expect(
       screen.getByText("Read through ethereum-sepolia-rpc.publicnode.com")
     ).toBeInTheDocument();
@@ -334,13 +333,27 @@ describe("GovernanceConsole with a registry from a link", () => {
     ).toBeInTheDocument();
   });
 
+  it("refuses a registry on a chain the page names no endpoint for", () => {
+    render(
+      <GovernanceConsole
+        requested={{
+          chainId: 100,
+          registry: "0x1111111111111111111111111111111111111111",
+        }}
+      />
+    );
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      /chain 100 is not one of them/u
+    );
+    expect(screen.queryByText("Registry opened from a link")).toBeNull();
+  });
+
   it("selects a listed registry when the link names one", async () => {
     render(
       <GovernanceConsole
         requested={{
           chainId: 11155111,
           registry: registryPins[1]!.registry,
-          rpcUrl: null,
         }}
       />
     );

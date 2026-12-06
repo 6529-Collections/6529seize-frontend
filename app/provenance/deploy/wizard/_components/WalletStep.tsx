@@ -1,5 +1,6 @@
 "use client";
 
+import "@/i18n/namespaces/provenance-wizard";
 import type { Address } from "viem";
 import {
   BUTTON,

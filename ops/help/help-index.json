@@ -1052,16 +1052,17 @@
         "Sepolia",
         "museums",
         "collections",
+        "artist catalogs",
         "artist catalogues",
         "archives"
       ],
       "facts": [
-        "6529 Provenance at /provenance keeps the record of a work of art on chain beside the art. It is for museums, collections, artist catalogues and archives: each deploys a registry of its own, and anyone can read the record and check it without asking the owner or 6529.",
+        "6529 Provenance at /provenance keeps the record of a work of art beside the art: the chain holds each record's hash and history, and IPFS holds the files. It is for museums, collections, artist catalogs and archives: each deploys a registry of its own, and anyone can read the record and check it without asking the owner or 6529.",
         "It has two parts: the ProvenanceRegistry contract (source at github.com/6529-Collections/6529-provenance) and the TypeScript toolkit @6529-collections/provenance-core (github.com/6529-Collections/6529-provenance-app), which is not on npm.",
         "The registry stores each record's hash, date and publisher; the files live on IPFS. A correction adds a version; a deletion clears a version's file locations and label but keeps its hash, date and the deletion.",
         "Status: 6529's registries run on the Sepolia test network while the community tests release v1.0.0-beta.3. The contract has not been audited and no audit is planned; it moves no money and cannot be upgraded.",
         "/provenance/explore reads any registry on any EVM chain from the browser, given a chain and an address; it defaults to the 6529 Network Museum's Sepolia registry 0xD21b24aE64D82685B0752db11Fe6af473999A55C. It shows the build, owner, releases, registrations and records with version history, and checks each version's file from IPFS against its hash.",
-        "/provenance/deploy lists what a deployer needs (an owner, normally a Safe; a network; a wallet for the fee; optionally a publishing key; IPFS pinning), the steps from deployment to a first release, measured gas, and the second-person recompute before a network with real money.",
+        "/provenance/deploy lists what a deployer needs (an owner, normally a Safe; a network; a wallet for the fee; optionally a publisher key; IPFS pinning), the steps from deployment to a first release, measured gas, and the second-person recompute before a network with real money.",
         "/provenance/deploy/wizard deploys a registry from the visitor's wallet through the standard CREATE2 deployer: choose a network, connect the wallet that pays, choose the owner, name the registry (which sets its address), check the contract code against release v1.0.0-beta.3, deploy, and check the new registry's code and owner. It accepts a plain wallet as owner only on a test network, and asks for the second-person recompute on other networks. The page never holds a key; the wallet signs.",
         "After deployment, /provenance/governance builds the owner Safe's transactions for the new registry, including a button that adds the profile registrations the Museum's registry holds."
       ],

@@ -11,6 +11,7 @@ import type {
 } from "@/lib/provenance-core/registry";
 import {
   checkVersion,
+  explorerClient,
   readRecordPage,
   readRegistryView,
   type RegistryView,
@@ -131,6 +132,7 @@ const summary: SubjectSummary = {
 
 beforeEach(() => {
   replace.mockReset();
+  jest.mocked(explorerClient).mockClear();
   jest.mocked(readRegistryView).mockReset();
   jest.mocked(readRecordPage).mockResolvedValue([summary]);
   jest.mocked(checkVersion).mockResolvedValue({
@@ -185,7 +187,7 @@ describe("RegistryExplorer", () => {
     );
     expect(
       await screen.findByText(
-        "Checked 1: 1 match, 0 do not match, and 0 have no result."
+        "Checked 1. Matches: 1. Does not match: 0. Fetch failed or cannot be checked here: 0."
       )
     ).toBeInTheDocument();
     expect(checkVersion).toHaveBeenCalledWith(
@@ -310,5 +312,98 @@ describe("RegistryExplorer", () => {
       `/provenance/explore?chain=11155111&registry=${BETA1}`,
       { scroll: false }
     );
+  });
+  it("reads a named network through its own endpoint and offers the link's", async () => {
+    jest
+      .mocked(readRegistryView)
+      .mockResolvedValue({ status: "ok", view: view() });
+    render(
+      <RegistryExplorer
+        initial={initialFromSearchParams({
+          chain: "11155111",
+          registry: MUSEUM,
+          rpc: "https://rpc.example.org/sepolia",
+        })}
+      />
+    );
+    await screen.findByText("Safe, 2 of 3 signers");
+    expect(explorerClient).toHaveBeenCalledTimes(1);
+    expect(explorerClient).toHaveBeenCalledWith(
+      11155111,
+      "https://ethereum-sepolia-rpc.publicnode.com"
+    );
+    expect(
+      screen.getByText(
+        "The link names another RPC endpoint, rpc.example.org. The page reads through its own endpoint for Sepolia."
+      )
+    ).toBeInTheDocument();
+
+    await userEvent.click(
+      screen.getByRole("button", {
+        name: "Read through rpc.example.org instead",
+      })
+    );
+    await waitFor(() =>
+      expect(explorerClient).toHaveBeenLastCalledWith(
+        11155111,
+        "https://rpc.example.org/sepolia"
+      )
+    );
+    expect(
+      screen.queryByRole("button", {
+        name: "Read through rpc.example.org instead",
+      })
+    ).not.toBeInTheDocument();
+  });
+
+  it("reads nothing on arrival through a link's endpoint on a network without a preset", async () => {
+    jest
+      .mocked(readRegistryView)
+      .mockResolvedValue({ status: "ok", view: view({ chainId: 7777777 }) });
+    render(
+      <RegistryExplorer
+        initial={initialFromSearchParams({
+          chain: "7777777",
+          registry: MUSEUM,
+          rpc: "https://rpc.example.org",
+        })}
+      />
+    );
+    expect(
+      screen.getByText(
+        "The link fills in the RPC endpoint rpc.example.org. Every value this page reads from the chain comes through that endpoint, so read the registry only if you trust its host."
+      )
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText("RPC endpoint")).toHaveValue(
+      "https://rpc.example.org/"
+    );
+    expect(readRegistryView).not.toHaveBeenCalled();
+    expect(explorerClient).not.toHaveBeenCalled();
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "Read the registry" })
+    );
+    await waitFor(() =>
+      expect(readRegistryView).toHaveBeenCalledWith(
+        expect.anything(),
+        7777777,
+        MUSEUM
+      )
+    );
+    expect(explorerClient).toHaveBeenCalledWith(
+      7777777,
+      "https://rpc.example.org/"
+    );
+  });
+
+  it("says when the registry's list of releases is cut", async () => {
+    jest.mocked(readRegistryView).mockResolvedValue({
+      status: "ok",
+      view: view({ overview: { ...view().overview, releaseCount: 900 } }),
+    });
+    render(<RegistryExplorer initial={initialFromSearchParams({})} />);
+    expect(
+      await screen.findByText("Showing the newest 1 of 900.")
+    ).toBeInTheDocument();
   });
 });

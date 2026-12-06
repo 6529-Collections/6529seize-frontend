@@ -1,5 +1,6 @@
 "use client";
 
+import "@/i18n/namespaces/provenance-wizard";
 import { useId } from "react";
 import type { Address } from "viem";
 import type { OwnerCheck } from "@/lib/provenance-deploy/checks";

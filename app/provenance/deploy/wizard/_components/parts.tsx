@@ -204,8 +204,7 @@ export function CommandBlock({
   );
 }
 
-/** Text for an error: its short message when it has one, without viem's long details. */
-export function errorText(error: unknown): string {
+function firstLine(error: unknown): string {
   if (typeof error === "object" && error !== null) {
     const short = (error as { shortMessage?: unknown }).shortMessage;
     if (typeof short === "string" && short !== "") return short;
@@ -214,4 +213,14 @@ export function errorText(error: unknown): string {
       return message.split("\n")[0] ?? message;
   }
   return String(error);
+}
+
+/**
+ * Text for an error: its short message when it has one, without viem's long details and without a
+ * final full stop, since the messages that quote it end with their own.
+ */
+export function errorText(error: unknown): string {
+  return firstLine(error)
+    .trim()
+    .replace(/[.\s]+$/u, "");
 }

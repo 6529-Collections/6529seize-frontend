@@ -1,5 +1,6 @@
 "use client";
 
+import "@/i18n/namespaces/provenance-wizard";
 import Link from "next/link";
 import type { Address } from "viem";
 import { DEFAULT_LOCALE } from "@/i18n/locales";
@@ -176,9 +177,17 @@ export function NextSteps({
   const query = registryQuery(network.chainId, registry, network.rpcUrl);
   const items = [
     {
-      href: `/provenance/governance?${query}`,
+      // The governance page reads only the networks it names; elsewhere the guide's step applies.
+      href:
+        network.preset === undefined
+          ? "/provenance/deploy#register"
+          : `/provenance/governance?${query}`,
       label: tr("provenance.wizard.next.register"),
-      body: tr("provenance.wizard.next.registerBody"),
+      body: tr(
+        network.preset === undefined
+          ? "provenance.wizard.next.registerBodyOther"
+          : "provenance.wizard.next.registerBody"
+      ),
     },
     {
       href: "/provenance/deploy#publish",

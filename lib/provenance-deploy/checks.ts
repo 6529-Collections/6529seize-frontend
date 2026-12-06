@@ -28,6 +28,19 @@ const REGISTRY_ABI = parseAbi([
 ]);
 
 const ERC165_ID: Hex = "0x01ffc9a7";
+
+/**
+ * The code an EIP-7702 delegation leaves on an account: 0xef0100 and the delegate's address. One
+ * key still signs for such an account, whatever code it delegates to.
+ */
+const EIP7702_DESIGNATOR = "0xef0100";
+
+/**
+ * The largest gas limit the wizard sends. The release's deployment used 37,015,619 gas on Sepolia
+ * under the Glamsterdam rules and 5,226,726 on Anvil under Osaka (the contract's docs/gas.md); an
+ * estimate far above both means the endpoint is wrong, and the wizard stops.
+ */
+export const MAX_DEPLOY_GAS = 60_000_000n;
 const INVALID_ID: Hex = "0xffffffff";
 
 /** Thrown when an endpoint or a wallet serves another chain than the one chosen. */
@@ -36,7 +49,7 @@ export class WrongChainError extends Error {
     readonly expected: number,
     readonly actual: number
   ) {
-    super(`The endpoint is on chain ${actual}, not ${expected}.`);
+    super(`Chain ${actual} answered where chain ${expected} was expected`);
     this.name = "WrongChainError";
   }
 }
@@ -115,17 +128,21 @@ export type OwnerCheck =
   | { readonly kind: "contract"; readonly address: Address };
 
 /**
- * What the chosen owner is on this chain: a plain wallet (no code), a Safe (its `getOwners` and
- * `getThreshold` answer), or some other contract. An account delegated with EIP-7702 has code, so
- * it counts as a contract unless it answers as a Safe.
+ * What the chosen owner is on this chain: a plain wallet (no code, or an EIP-7702 delegation), a
+ * Safe (its `getOwners` and `getThreshold` answer), or some other contract.
  */
 export async function inspectOwner(
   client: PublicClient,
   owner: Address
 ): Promise<OwnerCheck> {
   const blockNumber = await client.getBlockNumber({ cacheTime: 0 });
-  const codeHash = await codeHashAt(client, owner, blockNumber);
-  if (codeHash === null) return { kind: "wallet", address: owner };
+  const code = await client.getCode({ address: owner, blockNumber });
+  if (
+    code === undefined ||
+    code === "0x" ||
+    code.toLowerCase().startsWith(EIP7702_DESIGNATOR)
+  )
+    return { kind: "wallet", address: owner };
   try {
     const [owners, threshold] = await Promise.all([
       client.readContract({

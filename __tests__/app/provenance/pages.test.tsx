@@ -19,7 +19,7 @@ describe("/provenance", () => {
     ).toBeInTheDocument();
     expect(
       screen.getByText(
-        /It is for museums, collections, artist catalogues and archives/u
+        /It is for museums, collections, artist catalogs and archives/u
       )
     ).toBeInTheDocument();
     const nav = screen.getByRole("navigation", { name: "6529 Provenance" });

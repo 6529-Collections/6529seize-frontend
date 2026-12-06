@@ -1,5 +1,6 @@
 "use client";
 
+import "@/i18n/namespaces/provenance-wizard";
 import { useId } from "react";
 import type { NetworkCheck } from "@/lib/provenance-deploy/checks";
 import { CREATE2_DEPLOYER } from "@/lib/provenance-deploy/create2";

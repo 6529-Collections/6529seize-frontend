@@ -12,9 +12,12 @@ import {
   loadCreationCode,
   REGISTRY_RELEASE,
 } from "@/lib/provenance-deploy/build";
+import { formatInteger } from "@/i18n/format";
+import { DEFAULT_LOCALE } from "@/i18n/locales";
 import {
   checkNetwork,
   estimateDeployment,
+  MAX_DEPLOY_GAS,
   inspectOwner,
   inspectTarget,
   type CostEstimate,
@@ -232,7 +235,8 @@ export default function DeployWizard() {
   const [nameText, setNameText] = useState("");
   const [ownSalt, setOwnSalt] = useState<string | null>(null);
   const [target, setTarget] = useState<Async<TargetState>>(IDLE);
-  const [secondAck, setSecondAck] = useState(false);
+  // The second person's recompute confirms one owner, salt and network: the inputs it was ticked for.
+  const [secondAckFor, setSecondAckFor] = useState<string | null>(null);
   const [secondWho, setSecondWho] = useState("");
   const [cost, setCost] = useState<Async<Cost>>(IDLE);
   const [send, setSend] = useState<SendState>({ phase: "idle" });
@@ -275,6 +279,7 @@ export default function DeployWizard() {
   const ownerKey = ownerKeyFor(ownerText);
   const targetKey = `${ownerKey}|${salt ?? ""}`;
   const estimateKey = `${targetKey}|${wallet ?? ""}`;
+  const secondAck = secondAckFor !== null && secondAckFor === targetKey;
   const keys = useRef({ networkKey, ownerKey, targetKey, estimateKey });
   useEffect(() => {
     keys.current = { networkKey, ownerKey, targetKey, estimateKey };
@@ -322,6 +327,8 @@ export default function DeployWizard() {
   };
   const resetAfterOwner = () => {
     setTarget(IDLE);
+    setSecondAckFor(null);
+    setSecondWho("");
     resetAfterName();
   };
   const resetAfterWallet = () => {
@@ -423,13 +430,17 @@ export default function DeployWizard() {
     if (client === null || wallet === undefined || data === null) return;
     const stamp = estimateKey;
     setCost(BUSY);
-    const next = await settle(
-      async () => ({
-        ...(await estimateDeployment(client, wallet, data)),
-        from: wallet,
-      }),
-      "provenance.wizard.deploy.estimateError"
-    );
+    const next = await settle(async () => {
+      const estimate = await estimateDeployment(client, wallet, data);
+      if (estimate.gasLimit > MAX_DEPLOY_GAS)
+        throw new Error(
+          tr("provenance.wizard.deploy.gasCeiling", {
+            gas: formatInteger(DEFAULT_LOCALE, Number(estimate.gasLimit)),
+            ceiling: formatInteger(DEFAULT_LOCALE, Number(MAX_DEPLOY_GAS)),
+          })
+        );
+      return { ...estimate, from: wallet };
+    }, "provenance.wizard.deploy.estimateError");
     if (stamp === keys.current.estimateKey) setCost(next);
   };
 
@@ -454,6 +465,7 @@ export default function DeployWizard() {
   };
 
   const deploy = async () => {
+    if (!g.buildOk || g.alreadyDeployed) return;
     if (client === null || network === null || wallet === undefined) return;
     if (owner === null || salt === null || predicted === null) return;
     if (code.status !== "done" || cost.status !== "done") return;
@@ -477,6 +489,7 @@ export default function DeployWizard() {
         code: code.value,
         cost: cost.value,
         contractAck,
+        confirmed: practiced && secondAck,
       },
       setSend
     );
@@ -602,7 +615,7 @@ export default function DeployWizard() {
           predicted={predicted}
           secondAck={secondAck}
           secondWho={secondWho}
-          onSecondAck={setSecondAck}
+          onSecondAck={(value) => setSecondAckFor(value ? targetKey : null)}
           onSecondWho={setSecondWho}
         />
         <DeployStep

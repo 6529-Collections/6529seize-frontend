@@ -139,6 +139,22 @@ describe("inspectOwner", () => {
     });
   });
 
+  it("reads an EIP-7702 delegation as a plain wallet", async () => {
+    const delegated = `0xef0100${"ab".repeat(20)}` as const;
+    await expect(
+      inspectOwner(
+        fakeClient({
+          code: { [lower(OWNER)]: delegated },
+          reads: {
+            [`${lower(OWNER)}.getOwners`]: [OWNER],
+            [`${lower(OWNER)}.getThreshold`]: 1n,
+          },
+        }),
+        OWNER
+      )
+    ).resolves.toEqual({ kind: "wallet", address: OWNER });
+  });
+
   it("reads other code as a contract", async () => {
     await expect(
       inspectOwner(fakeClient({ code: { [lower(OWNER)]: "0x6001" } }), OWNER)

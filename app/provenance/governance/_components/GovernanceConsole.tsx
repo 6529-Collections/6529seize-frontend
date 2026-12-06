@@ -44,16 +44,15 @@ export interface RequestedRegistry {
   readonly chainId: number;
   readonly registry: Address;
   /** The endpoint from the link, used only on a chain the provenance pages do not name. */
-  readonly rpcUrl: string | null;
 }
 
 /**
  * The endpoint the page reads a chain through. On a named network it is the page's own endpoint,
  * whatever a link says, so a link cannot choose the node that answers the checks before signing.
  */
-function endpointFor(chainId: number, linked: string | null): string | null {
+function endpointFor(chainId: number): string | null {
   if (chainId === 11155111) return publicRpc[11155111];
-  return presetFor(chainId)?.rpcUrl ?? linked;
+  return presetFor(chainId)?.rpcUrl ?? null;
 }
 
 function pinnedMatch(r: RequestedRegistry): RegistryPin | undefined {
@@ -66,6 +65,8 @@ type Requested =
   | { status: "none" }
   | { status: "loading" }
   | { status: "error"; reason: string }
+  /** A chain the page names no endpoint for: a link cannot choose the node that answers. */
+  | { status: "unsupported" }
   | { status: "ready"; pin: RegistryPin; rpcUrl: string };
 
 /**
@@ -106,11 +107,8 @@ function useRequested(requested: RequestedRegistry | null): Requested {
   const listed =
     chainId !== undefined &&
     registry !== undefined &&
-    pinnedMatch({ chainId, registry, rpcUrl: null }) !== undefined;
-  const rpcUrl =
-    chainId === undefined
-      ? null
-      : endpointFor(chainId, requested?.rpcUrl ?? null);
+    pinnedMatch({ chainId, registry }) !== undefined;
+  const rpcUrl = chainId === undefined ? null : endpointFor(chainId);
   const key = `${chainId ?? ""}|${registry ?? ""}|${rpcUrl ?? ""}`;
   // A result belongs to the link it was read for; another link shows "loading" until it settles.
   const [settled, setSettled] = useState<{ key: string; state: Requested }>();
@@ -129,7 +127,7 @@ function useRequested(requested: RequestedRegistry | null): Requested {
   }, [chainId, registry, listed, rpcUrl, key]);
   if (chainId === undefined || registry === undefined || listed)
     return { status: "none" };
-  if (rpcUrl === null) return { status: "error", reason: "no endpoint" };
+  if (rpcUrl === null) return { status: "unsupported" };
   return settled?.key === key ? settled.state : { status: "loading" };
 }
 
@@ -149,6 +147,14 @@ function RequestedOption({
     return (
       <p className="tw-m-0 tw-text-sm tw-text-iron-400">
         {tr("provenance.governance.registry.requestedLoading")}
+      </p>
+    );
+  if (state.status === "unsupported")
+    return (
+      <p role="alert" className={ERROR_TEXT}>
+        {tr("provenance.governance.registry.unsupported", {
+          chainId: requested.chainId,
+        })}
       </p>
     );
   if (state.status === "error")

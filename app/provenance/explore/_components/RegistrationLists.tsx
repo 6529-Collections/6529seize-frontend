@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
 import "@/i18n/namespaces/provenance-explorer";
-import type { Registrations } from "@/lib/provenance-core/registry";
+import type { Overview, Registrations } from "@/lib/provenance-core/registry";
 import { CARD, H2, H3, HINT, MONO, SMALL } from "../../_components/ui";
-import { cidText, integer, tr } from "./explorerText";
+import { cidText, integer, pluralKey, tr } from "./explorerText";
 
 function Field({
   term,
@@ -16,22 +16,41 @@ function Field({
   );
 }
 
+/**
+ * One kind of registration. `total` is the count the registry gives and `shown` the number read,
+ * at most `MAX_REGISTRATIONS`, from the first registered.
+ */
 function Group({
   heading,
-  count,
+  shown,
+  total,
   children,
-}: Readonly<{ heading: string; count: number; children: ReactNode }>) {
+}: Readonly<{
+  heading: string;
+  shown: number;
+  total: number;
+  children: ReactNode;
+}>) {
   return (
     <div className="tw-flex tw-flex-col tw-gap-2">
       <h3 className={H3}>
         {heading}{" "}
         <span className="tw-font-normal tw-tabular-nums tw-text-iron-400">
-          {integer(count)}
+          {integer(total)}
         </span>
       </h3>
-      {count === 0 ? (
+      {shown < total ? (
+        <p className={HINT}>
+          {tr("provenance.explorer.list.first", {
+            shown: integer(shown),
+            total: integer(total),
+          })}
+        </p>
+      ) : null}
+      {total === 0 ? (
         <p className={SMALL}>{tr("provenance.explorer.registrations.empty")}</p>
-      ) : (
+      ) : null}
+      {shown === 0 ? null : (
         <ul className="tw-m-0 tw-flex tw-list-none tw-flex-col tw-gap-3 tw-p-0">
           {children}
         </ul>
@@ -46,7 +65,8 @@ const ITEM =
 /** The canonicalizations, record types and schemas the owner registered. */
 export default function RegistrationLists({
   registrations,
-}: Readonly<{ registrations: Registrations }>) {
+  overview,
+}: Readonly<{ registrations: Registrations; overview: Overview }>) {
   const { canonicalizations, recordTypes, schemas } = registrations;
   return (
     <section
@@ -61,7 +81,8 @@ export default function RegistrationLists({
       </div>
       <Group
         heading={tr("provenance.explorer.registrations.canonicalizations")}
-        count={canonicalizations.length}
+        shown={canonicalizations.length}
+        total={overview.canonicalizationCount}
       >
         {canonicalizations.map((entry) => (
           <li key={entry.id} className={ITEM}>
@@ -81,7 +102,8 @@ export default function RegistrationLists({
       </Group>
       <Group
         heading={tr("provenance.explorer.registrations.recordTypes")}
-        count={recordTypes.length}
+        shown={recordTypes.length}
+        total={overview.recordTypeCount}
       >
         {recordTypes.map((entry) => (
           <li key={entry.id} className={ITEM}>
@@ -98,7 +120,8 @@ export default function RegistrationLists({
       </Group>
       <Group
         heading={tr("provenance.explorer.registrations.schemas")}
-        count={schemas.length}
+        shown={schemas.length}
+        total={overview.schemaCount}
       >
         {schemas.map((entry) => (
           <li key={entry.id} className={ITEM}>
@@ -114,9 +137,13 @@ export default function RegistrationLists({
               >
                 {entry.documentLength === 0
                   ? tr("provenance.explorer.none")
-                  : tr("provenance.explorer.registrations.bytes", {
-                      count: integer(entry.documentLength),
-                    })}
+                  : tr(
+                      pluralKey(entry.documentLength, {
+                        one: "provenance.explorer.registrations.byte",
+                        other: "provenance.explorer.registrations.bytes",
+                      }),
+                      { count: integer(entry.documentLength) }
+                    )}
               </Field>
               <Field term={tr("provenance.explorer.registrations.id")}>
                 {entry.id}

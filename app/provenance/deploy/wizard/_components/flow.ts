@@ -1,4 +1,5 @@
 import "client-only";
+import "@/i18n/namespaces/provenance-wizard";
 import {
   createPublicClient,
   custom,
@@ -21,6 +22,7 @@ import {
   checksAgree,
   inspectOwner,
   inspectTarget,
+  MAX_DEPLOY_GAS,
   WrongChainError,
   type CostEstimate,
   type NetworkCheck,
@@ -196,7 +198,10 @@ export function gates(input: GateInput): Gates {
   const alreadyDeployed = targetKind === "deployed";
   const buildOk =
     addressOk && input.codeMatches && (early.testnet || input.secondAck);
-  const sent = input.send.phase === "mined" || input.send.phase === "timeout";
+  const sent =
+    input.send.phase === "mined" ||
+    input.send.phase === "timeout" ||
+    input.send.phase === "lost";
   const reading = valueOf(input.result);
   const viaWallet = reading?.wallet ?? null;
   const agree =
@@ -227,6 +232,8 @@ export interface DeployInput {
   readonly code: LoadedCode;
   readonly cost: CostEstimate & { readonly from: Address };
   readonly contractAck: boolean;
+  /** Off a test network: the practice run and the second person's recompute, both confirmed. */
+  readonly confirmed: boolean;
 }
 
 function changed(reason: MessageKey): SendState {
@@ -244,6 +251,10 @@ function changed(reason: MessageKey): SendState {
  */
 async function recheck(input: DeployInput): Promise<SendState | null> {
   const { client, network, owner, predicted, salt, code } = input;
+  if (!network.testnet && !input.confirmed)
+    return changed("provenance.wizard.deploy.changedConfirmations");
+  if (input.cost.gasLimit > MAX_DEPLOY_GAS)
+    return changed("provenance.wizard.deploy.changedGas");
   const net = await checkNetwork(client, network.chainId);
   if (!net.deployerReady)
     return {
@@ -296,7 +307,7 @@ async function awaitReceipt(
   } catch (error) {
     if (error instanceof WaitForTransactionReceiptTimeoutError)
       return { phase: "timeout", hash };
-    throw error;
+    return { phase: "lost", hash, reason: errorText(error) };
   }
 }
 

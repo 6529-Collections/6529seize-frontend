@@ -33,6 +33,7 @@ import {
   INPUT,
   LABEL,
   MONO,
+  NOTICE,
   PRIMARY,
   SMALL,
   STOP,
@@ -42,7 +43,7 @@ import RecordBrowser from "./RecordBrowser";
 import RegistrationLists from "./RegistrationLists";
 import RegistrySummary from "./RegistrySummary";
 import ReleaseTable from "./ReleaseTable";
-import { integer, tr } from "./explorerText";
+import { hostOf, integer, tr } from "./explorerText";
 
 const OTHER = "other";
 
@@ -398,14 +399,69 @@ function RegistryDetails({
         rpcUrl={state.target.rpcUrl}
         onOpenSuccessor={onOpenSuccessor}
       />
-      <ReleaseTable releases={view.releases} />
-      <RegistrationLists registrations={view.registrations} />
+      <ReleaseTable
+        releases={view.releases}
+        total={view.overview.releaseCount}
+      />
+      <RegistrationLists
+        registrations={view.registrations}
+        overview={view.overview}
+      />
       <RecordBrowser
         key={`${view.chainId}:${view.registry}:${view.block.number}`}
         client={state.client}
         view={view}
       />
     </>
+  );
+}
+
+/**
+ * On a chain with no preset the page reads nothing on arrival. It asks for an endpoint, or names
+ * the host of the one the link filled in, for the visitor to check before pressing the button.
+ */
+function EndpointNeeded({ initial }: Readonly<{ initial: ExplorerInitial }>) {
+  return (
+    <p className={CAUTION}>
+      {initial.linkRpcUrl === null
+        ? tr("provenance.explorer.form.needRpc", { chainId: initial.chainId })
+        : tr("provenance.explorer.form.linkRpcCheck", {
+            host: hostOf(initial.linkRpcUrl),
+          })}
+    </p>
+  );
+}
+
+/**
+ * On a named network the page reads through its own endpoint even when the link names another,
+ * and offers the link's endpoint as a choice the visitor makes.
+ */
+function LinkEndpointOffer({
+  chainId,
+  linkRpcUrl,
+  onUse,
+}: Readonly<{
+  chainId: number;
+  linkRpcUrl: string;
+  onUse: (rpcUrl: string) => void;
+}>) {
+  const host = hostOf(linkRpcUrl);
+  return (
+    <div className={`${NOTICE} tw-flex tw-flex-col tw-items-start tw-gap-2`}>
+      <p className="tw-m-0">
+        {tr("provenance.explorer.form.linkRpcIgnored", {
+          host,
+          network: presetFor(chainId)?.name ?? String(chainId),
+        })}
+      </p>
+      <button
+        type="button"
+        className={BUTTON}
+        onClick={() => onUse(linkRpcUrl)}
+      >
+        {tr("provenance.explorer.form.linkRpcUse", { host })}
+      </button>
+    </div>
   );
 }
 
@@ -422,9 +478,16 @@ export default function RegistryExplorer({
     initialRequest(initial)
   );
   const [form, setForm] = useState(() => ({
-    fields: fieldsFor(initial.chainId, initial.rpcUrl, initial.registry),
+    fields: fieldsFor(
+      initial.chainId,
+      initial.rpcUrl ?? initial.linkRpcUrl,
+      initial.registry
+    ),
     version: 0,
   }));
+  const [offerLinkRpc, setOfferLinkRpc] = useState(
+    initial.rpcUrl !== null && initial.linkRpcUrl !== null
+  );
   const state = useRegistryRead(request);
 
   // The address bar follows each registry the visitor opens, so the page can be shared. The read
@@ -478,12 +541,20 @@ export default function RegistryExplorer({
             {tr("provenance.explorer.form.linkInvalid")}
           </p>
         ) : null}
-        {request === null ? (
-          <p className={CAUTION}>
-            {tr("provenance.explorer.form.needRpc", {
-              chainId: initial.chainId,
-            })}
-          </p>
+        {request === null ? <EndpointNeeded initial={initial} /> : null}
+        {offerLinkRpc && initial.linkRpcUrl !== null ? (
+          <LinkEndpointOffer
+            chainId={initial.chainId}
+            linkRpcUrl={initial.linkRpcUrl}
+            onUse={(rpcUrl) => {
+              setOfferLinkRpc(false);
+              openFromOutside({
+                chainId: initial.chainId,
+                rpcUrl,
+                registry: initial.registry,
+              });
+            }}
+          />
         ) : null}
         <RegistryForm
           key={form.version}

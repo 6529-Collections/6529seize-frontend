@@ -11,6 +11,7 @@ import {
 } from "@/lib/provenance-site/explorerParams";
 
 const SEPOLIA_RPC = "https://ethereum-sepolia-rpc.publicnode.com";
+const BASE_RPC = "https://base-rpc.publicnode.com";
 const BETA1 = "0x10e1c00D13c9281d9aed0c8581C41fEA95C2bc03";
 
 describe("explorer link parameters", () => {
@@ -23,38 +24,74 @@ describe("explorer link parameters", () => {
     expect(registryPins[0]?.registry).toBe(DEFAULT_EXPLORER_REGISTRY);
     expect(initialFromSearchParams({})).toEqual({
       chainId: 11155111,
-      rpcUrl: SEPOLIA_RPC,
       registry: DEFAULT_EXPLORER_REGISTRY,
+      rpcUrl: SEPOLIA_RPC,
+      linkRpcUrl: null,
       invalid: [],
     });
   });
 
-  it("reads a chain, a registry and an endpoint from the link", () => {
+  it("reads a named network through its preset and only offers the link's endpoint", () => {
+    // A link that would show the Museum's registry through a host of the link's choosing.
+    expect(
+      initialFromSearchParams({
+        chain: "11155111",
+        registry: DEFAULT_EXPLORER_REGISTRY,
+        rpc: "https://rpc.example.org/sepolia",
+      })
+    ).toEqual({
+      chainId: 11155111,
+      registry: DEFAULT_EXPLORER_REGISTRY,
+      rpcUrl: SEPOLIA_RPC,
+      linkRpcUrl: "https://rpc.example.org/sepolia",
+      invalid: [],
+    });
     expect(
       initialFromSearchParams({
         chain: "8453",
         registry: BETA1,
         rpc: "https://base.example.org/rpc",
       })
-    ).toEqual({
+    ).toMatchObject({
       chainId: 8453,
-      rpcUrl: "https://base.example.org/rpc",
       registry: BETA1,
-      invalid: [],
+      rpcUrl: BASE_RPC,
+      linkRpcUrl: "https://base.example.org/rpc",
     });
   });
 
-  it("takes a preset network's endpoint when the link gives none", () => {
-    expect(initialFromSearchParams({ chain: "1" }).rpcUrl).toBe(
-      "https://ethereum-rpc.publicnode.com"
-    );
+  it("offers nothing when the link names the preset endpoint", () => {
+    expect(
+      initialFromSearchParams({ chain: "11155111", rpc: `${SEPOLIA_RPC}/` })
+        .linkRpcUrl
+    ).toBeNull();
   });
 
-  it("waits for an endpoint on a network without a preset", () => {
-    const initial = initialFromSearchParams({ chain: "7777777" });
-    expect(initial.chainId).toBe(7777777);
-    expect(initial.rpcUrl).toBeNull();
-    expect(initial.invalid).toEqual([]);
+  it("takes a preset network's endpoint when the link gives none", () => {
+    expect(initialFromSearchParams({ chain: "1" })).toMatchObject({
+      rpcUrl: "https://ethereum-rpc.publicnode.com",
+      linkRpcUrl: null,
+    });
+  });
+
+  it("never reads on arrival on a network without a preset", () => {
+    expect(initialFromSearchParams({ chain: "7777777" })).toMatchObject({
+      chainId: 7777777,
+      rpcUrl: null,
+      linkRpcUrl: null,
+      invalid: [],
+    });
+    // The link's endpoint only fills the field; the visitor presses the button to read.
+    expect(
+      initialFromSearchParams({
+        chain: "7777777",
+        rpc: "https://rpc.example.org",
+      })
+    ).toMatchObject({
+      chainId: 7777777,
+      rpcUrl: null,
+      linkRpcUrl: "https://rpc.example.org/",
+    });
   });
 
   it("falls back to the defaults for values it cannot read, and names them", () => {
@@ -65,8 +102,9 @@ describe("explorer link parameters", () => {
     });
     expect(initial).toEqual({
       chainId: 11155111,
-      rpcUrl: SEPOLIA_RPC,
       registry: DEFAULT_EXPLORER_REGISTRY,
+      rpcUrl: SEPOLIA_RPC,
+      linkRpcUrl: null,
       invalid: ["chain", "registry", "rpc"],
     });
   });
@@ -77,6 +115,7 @@ describe("explorer link parameters", () => {
       rpc: "https://user:secret@rpc.example.org",
     });
     expect(initial.invalid).toEqual(["registry", "rpc"]);
+    expect(initial.linkRpcUrl).toBeNull();
   });
 
   it("takes the first value of a repeated parameter", () => {
@@ -85,11 +124,18 @@ describe("explorer link parameters", () => {
     ).toBe(BETA1);
   });
 
-  it("writes a short link, with the endpoint only when it is not the preset", () => {
+  it("leaves the endpoint out of links on named networks", () => {
     expect(
       explorerQuery({
         chainId: 11155111,
-        rpcUrl: `${SEPOLIA_RPC}/`,
+        rpcUrl: SEPOLIA_RPC,
+        registry: BETA1,
+      })
+    ).toBe(`?chain=11155111&registry=${BETA1}`);
+    expect(
+      explorerQuery({
+        chainId: 11155111,
+        rpcUrl: "https://rpc.example.org/",
         registry: BETA1,
       })
     ).toBe(`?chain=11155111&registry=${BETA1}`);

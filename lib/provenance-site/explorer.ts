@@ -1,5 +1,6 @@
 import "client-only";
 import type { Address, Hex, PublicClient } from "viem";
+import { provenanceRegistryAbi } from "@/lib/provenance-core/abi/provenanceRegistry";
 import { readBlockNumber } from "@/lib/provenance-core/client";
 import { isSupportedChainId } from "@/lib/provenance-core/config/chains";
 import { canonicalizationAliasesFor } from "@/lib/provenance-core/config/registries";
@@ -13,11 +14,9 @@ import {
   ChainMismatchError,
   checkRegistry,
   readOverview,
+  iterateReleases,
   readRegistrations,
-  readReleases,
-  readSubjectPage,
   readSubjectSummaries,
-  readVersions,
   revertErrorName,
   type Overview,
   type Registrations,
@@ -38,6 +37,24 @@ import { presetFor } from "./networks";
 
 /** Records per page of the explorer's record list. */
 export const RECORDS_PER_PAGE = 25;
+
+/**
+ * The most the explorer reads of each list an endpoint gives a count for. The counts come from the
+ * endpoint, so a page that looped over them could be held by a count of billions. Releases and
+ * versions are read newest first; registrations from the first.
+ */
+export const MAX_RELEASES = 200;
+export const MAX_REGISTRATIONS = 500;
+export const MAX_HISTORY = 500;
+
+/** Versions per `getVersions` call. */
+const VERSION_PAGE = 50;
+
+/** `count` cut to `max`, and to 0 for a count that is not a whole number. */
+export function capped(count: number, max: number): number {
+  if (!Number.isSafeInteger(count) || count <= 0) return 0;
+  return Math.min(count, max);
+}
 
 /** The largest record the explorer fetches to check, 4 MiB, the Museum route's own limit. */
 export const MAX_CHECK_BYTES = 4 * 1024 * 1024;
@@ -147,10 +164,30 @@ export type RegistryRead =
     }
   | { readonly status: "ok"; readonly view: RegistryView };
 
+/** The newest `MAX_RELEASES` releases, oldest of them first. */
+async function readNewestReleases(
+  client: PublicClient,
+  registry: Address,
+  total: number,
+  blockNumber: bigint
+): Promise<Release[]> {
+  const shown = capped(total, MAX_RELEASES);
+  const releases: Release[] = [];
+  if (shown === 0) return releases;
+  for await (const page of iterateReleases(client, registry, shown, {
+    from: total - shown + 1,
+    blockNumber,
+  })) {
+    releases.push(...page.slice(0, shown - releases.length));
+  }
+  return releases;
+}
+
 /**
  * Reads a registry at one block: the chain the endpoint serves, the code and its build, the
- * counters, the owner, every registration and every release. Code that matches no known build and
- * answers none of the known interface IDs is not read further.
+ * counters, the owner, the registrations and the releases, each list capped (`MAX_RELEASES`,
+ * `MAX_REGISTRATIONS`). Code that matches no known build and answers none of the known interface
+ * IDs is not read further.
  */
 export async function readRegistryView(
   client: PublicClient,
@@ -171,8 +208,21 @@ export async function readRegistryView(
   const overview = await readOverview(client, registry, { blockNumber });
   const [owner, registrations, releases] = await Promise.all([
     readOwnerKind(client, overview.owner, blockNumber),
-    readRegistrations(client, registry, overview, blockNumber),
-    readReleases(client, registry, overview.releaseCount, blockNumber),
+    readRegistrations(
+      client,
+      registry,
+      {
+        ...overview,
+        canonicalizationCount: capped(
+          overview.canonicalizationCount,
+          MAX_REGISTRATIONS
+        ),
+        recordTypeCount: capped(overview.recordTypeCount, MAX_REGISTRATIONS),
+        schemaCount: capped(overview.schemaCount, MAX_REGISTRATIONS),
+      },
+      blockNumber
+    ),
+    readNewestReleases(client, registry, overview.releaseCount, blockNumber),
   ]);
   return {
     status: "ok",
@@ -205,7 +255,20 @@ export async function readRecordPage(
   const offset = page * RECORDS_PER_PAGE;
   const limit = Math.min(RECORDS_PER_PAGE, subjectCount - offset);
   if (limit <= 0) return [];
-  return readSubjectPage(client, registry, offset, limit, blockNumber);
+  const ids = (await client.readContract({
+    address: registry,
+    abi: provenanceRegistryAbi,
+    functionName: "subjects",
+    args: [BigInt(offset), BigInt(limit)],
+    blockNumber,
+  })) as readonly Hex[];
+  // An endpoint that answers with more IDs than asked for gets no more reads than a page.
+  return readSubjectSummaries(
+    client,
+    registry,
+    ids.slice(0, limit),
+    blockNumber
+  );
 }
 
 /** One record by its subject ID, or null when the registry has no record with that ID. */
@@ -229,15 +292,36 @@ export async function readRecordById(
   }
 }
 
-/** Every version of one record, oldest first. */
-export function readHistory(
+/**
+ * The newest `MAX_HISTORY` versions of one record, oldest of them first, in calls of
+ * `VERSION_PAGE`. The count comes from the endpoint, so the number of calls has a bound of its own.
+ */
+export async function readHistory(
   client: PublicClient,
   registry: Address,
   subjectId: Hex,
   versionCount: number,
   blockNumber: bigint
 ): Promise<Version[]> {
-  return readVersions(client, registry, subjectId, versionCount, blockNumber);
+  const shown = capped(versionCount, MAX_HISTORY);
+  const versions: Version[] = [];
+  let from = versionCount - shown + 1;
+  // Each call adds at least one version or ends the loop, so it runs at most `shown` times.
+  while (versions.length < shown) {
+    const limit = Math.min(VERSION_PAGE, shown - versions.length);
+    const page = (await client.readContract({
+      address: registry,
+      abi: provenanceRegistryAbi,
+      functionName: "getVersions",
+      args: [subjectId, from, limit],
+      blockNumber,
+    })) as readonly Version[];
+    const taken = page.slice(0, limit);
+    if (taken.length === 0) break;
+    versions.push(...taken);
+    from += taken.length;
+  }
+  return versions;
 }
 
 /** A 32-byte subject ID typed by a visitor, or null. */

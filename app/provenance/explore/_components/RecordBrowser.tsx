@@ -266,6 +266,15 @@ function VersionHistory({
           onRetry={() => setAttempt((n) => n + 1)}
         />
       ) : null}
+      {load.status === "ready" &&
+      load.value.length < summary.subject.versionCount ? (
+        <p className={HINT}>
+          {tr("provenance.explorer.list.newest", {
+            shown: integer(load.value.length),
+            total: integer(summary.subject.versionCount),
+          })}
+        </p>
+      ) : null}
       {load.status === "ready" ? (
         <ol className="tw-m-0 tw-flex tw-list-none tw-flex-col tw-gap-3 tw-p-0">
           {[...load.value].reverse().map((version) => (

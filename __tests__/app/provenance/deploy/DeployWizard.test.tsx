@@ -133,7 +133,7 @@ it("walks a practice deployment on Sepolia from network to checked registry", as
 
   await user.click(
     screen.getByRole("button", {
-      name: "Deploy on Sepolia for at most 0.0055 ETH",
+      name: "Deploy on Sepolia, estimated at most 0.0055 ETH",
     })
   );
   expect(
@@ -144,7 +144,7 @@ it("walks a practice deployment on Sepolia from network to checked registry", as
   expect(sent?.data.endsWith(WALLET.slice(2).toLowerCase())).toBe(true);
 
   expect(
-    await screen.findByText(/Your wallet could not read the registry/u)
+    await screen.findByText(/Your wallet did not read the registry/u)
   ).toBeInTheDocument();
   expect(
     screen.getByRole("button", { name: "Download the release record" })
@@ -165,7 +165,7 @@ it("stops a plain-wallet owner on a network with real money", async () => {
   await user.click(screen.getByRole("button", { name: "Check the network" }));
   expect(
     await screen.findByText(
-      "The endpoint answered for chain 11155111, and the network you chose is chain 8453. Check the endpoint's address."
+      "The endpoint or the wallet is on chain 11155111, and the network you chose is chain 8453. Check the endpoint's address and the wallet's network."
     )
   ).toBeInTheDocument();
   expect(
