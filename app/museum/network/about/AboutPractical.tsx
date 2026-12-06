@@ -199,8 +199,9 @@ export function ImagesLinks({
 
 /**
  * Where to run the checks "Check it yourself" names: Verify on the home
- * page, and the registry contract on the registry network's explorer when the
- * records give its address. The toolkit's script has no address the site may link.
+ * page, and the registry contract on the registry network's explorer when
+ * the records give its address. The toolkit's script has no address the
+ * site may link.
  */
 export function CheckLinks({ catalogue, given = NONE_GIVEN }: LineProps) {
   const registry = catalogue?.source.registryAddress ?? null;

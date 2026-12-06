@@ -35,6 +35,7 @@ const proof = {
   recordType: "PRV_DOCUMENT",
   kind: "report",
   versionCount: 1,
+  version: 1,
   sequence: 1,
   releaseId: null,
   digest: null,

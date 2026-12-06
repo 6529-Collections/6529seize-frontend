@@ -12,11 +12,11 @@ import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t, type MessageKey } from "@/i18n/messages";
 import { museumRoutes } from "@/lib/museum/catalogue/routes";
 import { getCatalogue } from "@/lib/museum/catalogue/runtime.server";
-import { ONCHAIN_MUSEUM_NETWORK } from "@/lib/museum/onchain/constants";
 import type {
   Catalogue,
   CatalogueAboutText,
 } from "@/lib/museum/catalogue/types";
+import { ONCHAIN_MUSEUM_NETWORK } from "@/lib/museum/onchain/constants";
 import { ReadingPage, RichMessage } from "../_reading/ReadingParts";
 import { textLinkResolver, type TextLinkResolver } from "../_reading/textLinks";
 import {
