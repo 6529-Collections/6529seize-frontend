@@ -61,6 +61,16 @@ jest.mock("@/helpers/waves/waves.helpers", () => ({
     mockConvertWaveToUpdateWave(...args),
 }));
 
+// The editor loads on first open in the app. These tests cover what it does
+// once open, so they render it in the same commit as the click.
+jest.mock(
+  "@/components/waves/specs/groups/group/edit/LazyWaveGroupChangeDialog",
+  () =>
+    jest.requireActual(
+      "@/components/waves/specs/groups/group/edit/WaveGroupChangeDialog"
+    )
+);
+
 jest.mock(
   "@/components/groups/assignment/GroupAssignmentDialog",
   () =>

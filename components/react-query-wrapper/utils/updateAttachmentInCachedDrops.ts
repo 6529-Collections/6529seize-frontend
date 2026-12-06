@@ -190,7 +190,8 @@ function replaceDrop(
   return changed ? next : value;
 }
 
-const CACHED_DROP_QUERY_KEYS = [
+/** The queries whose data holds drops that the updates here keep current. */
+export const CACHED_DROP_QUERY_KEYS = [
   QueryKey.DROPS,
   QueryKey.DROPS_LEADERBOARD,
   QueryKey.DROP,

@@ -133,6 +133,7 @@ describe("effective App PR CI plan", () => {
     "components/user/user-page-header/UserPageHeaderProfileEditor.tsx",
     "components/user/user-page-header/useProfileEditor.ts",
     "components/user/settings/UserSettingsBackground.tsx",
+    "tests/support/composerSandboxServer.cjs",
   ])("selects the profile dialog browser pack for %s", (file) => {
     const input = plan([file]);
     input.checks.playwright_critical_shell = {
@@ -604,6 +605,7 @@ it.each([
   "config/securityHeaders.ts",
   "tests/media/pdf-attachment-preview-sandbox.spec.ts",
   "tests/fixtures/pdf/one-page.pdf",
+  "tests/support/composerSandboxServer.cjs",
 ])("selects PDF attachment WebKit coverage for %s", (file) => {
   expect(executePlan([file]).checks.playwright_pdf_attachments.required).toBe(
     true

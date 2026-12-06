@@ -1,5 +1,6 @@
 "use client";
 
+import { useNftDelegationMoveDate } from "@/components/identity-move/useNftDelegationMoveDate";
 import {
   ArchiveBoxIcon,
   ArrowRightIcon,
@@ -30,6 +31,7 @@ import { useNftPurchasingVisibility } from "@/hooks/useNftPurchasingVisibility";
 import { formatDate, formatInteger } from "@/i18n/format";
 import type { SupportedLocale } from "@/i18n/locales";
 import { t, type MessageKey } from "@/i18n/messages";
+import "@/i18n/namespaces/nft-delegation-move";
 import "@/i18n/namespaces/network-tdh-consolidation";
 
 type Icon = ComponentType<SVGProps<SVGSVGElement>>;
@@ -147,6 +149,7 @@ const LEARN_LINKS = [
 
 export default function TapGuide() {
   const locale = useBrowserLocale();
+  const nftDelegationMoveDate = useNftDelegationMoveDate(locale);
   const { hideNftPurchasing } = useNftPurchasingVisibility();
   const { policy, limits } = useConsolidationPolicy();
 
@@ -308,7 +311,11 @@ export default function TapGuide() {
           ))}
         </ul>
         <p className="tw-mb-0 tw-mt-5 tw-text-xs tw-leading-5 tw-text-iron-400">
-          {t(locale, "delegation.tapGuide.platform.technical")}
+          {nftDelegationMoveDate === null
+            ? t(locale, "delegation.tapGuide.platform.technical")
+            : t(locale, "delegation.tapGuide.platform.technicalMoved", {
+                moveDate: nftDelegationMoveDate,
+              })}
         </p>
       </TDHSection>
 

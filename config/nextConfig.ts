@@ -306,6 +306,7 @@ export function sharedConfig(
                   publicEnv.NEXT_PUBLIC_E2EE_DM_ENABLED
                 ),
                 webSocketEndpoint: publicEnv["WS_ENDPOINT"],
+                chainGatewayEndpoint: publicEnv.NEXT_PUBLIC_CHAIN_GATEWAY_URL,
                 userMediaEndpoint: publicEnv.NEXT_PUBLIC_CLOUDFRONT_DOMAIN,
                 allowDesktopIpc: isDesktopAppBuild(),
                 // Local development violations are expected noise; only

@@ -14,6 +14,7 @@ import {
   WalletIcon,
 } from "@heroicons/react/24/outline";
 import Link from "next/link";
+import NftDelegationMoveNotice from "@/components/identity-move/NftDelegationMoveNotice";
 import { useId, type ComponentType, type SVGProps } from "react";
 import { AboutContentsDropdown } from "@/components/about/AboutContentsDropdown";
 import NetworkReferenceNavigation from "@/components/network/NetworkReferenceNavigation";
@@ -114,6 +115,7 @@ export default function TDHConsolidationPage() {
         withDivider
       />
       <article className="tw-mx-auto tw-max-w-6xl tw-pb-8 tw-pt-7 sm:tw-pt-10">
+        <NftDelegationMoveNotice className="tw-mb-8" />
         <header className="tw-grid tw-grid-cols-1 tw-items-center tw-gap-8 tw-pb-10 lg:tw-grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:tw-gap-12">
           <div>
             <h1 className="tw-m-0 tw-text-3xl tw-font-semibold tw-leading-tight tw-tracking-tight tw-text-iron-50 sm:tw-text-4xl">

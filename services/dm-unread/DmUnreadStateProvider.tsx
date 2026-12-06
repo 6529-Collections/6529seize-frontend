@@ -2,6 +2,7 @@
 
 import { useAuth } from "@/components/auth/Auth";
 import { useLegacyDmClosed } from "@/components/e2ee/legacy/useLegacyDmClosed";
+import { isE2eeEnabled } from "@/config/e2eeEnv";
 import type { ApiDmUnreadConversationState } from "@/generated/models/ApiDmUnreadConversationState";
 import { shouldResyncOnResume } from "@/helpers/resumeSync.helpers";
 import { WsMessageType } from "@/helpers/Types";
@@ -76,12 +77,14 @@ export function DmUnreadStateProvider({
   const [, setAuthRevision] = useState(0);
   const [store] = useState(() => new DmUnreadStore());
   const [reconnectResync] = useState(() => new ReconnectResyncSchedule());
-  // Closed unencrypted DMs are deleted: no profile, so no unread snapshot,
-  // recovery or read reconciliation is requested for them.
+  // No profile, so no unread snapshot, recovery or read reconciliation is
+  // requested, when encrypted DMs are off (a build without DMs) or once the
+  // closed unencrypted DMs are deleted.
   const legacyDmsClosed = useLegacyDmClosed();
-  const activeProfileId = legacyDmsClosed
-    ? null
-    : (activeProfileProxy?.created_by.id ?? connectedProfile?.id ?? null);
+  const activeProfileId =
+    !isE2eeEnabled() || legacyDmsClosed
+      ? null
+      : (activeProfileProxy?.created_by.id ?? connectedProfile?.id ?? null);
   const profileActivation = useMemo(
     () => ({
       id: nextProfileActivationId++,
