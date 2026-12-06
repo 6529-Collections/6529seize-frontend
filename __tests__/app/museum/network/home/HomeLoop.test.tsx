@@ -1,0 +1,262 @@
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { HomeLoop } from "@/app/museum/network/_home/HomeLoop";
+import type { LoopStory } from "@/app/museum/network/_home/loopModel";
+import { heroImage } from "./fixture";
+
+jest.mock("@/components/museum/catalogue/verifiedImage", () => ({
+  useVerifiedImage: () => ({
+    state: { kind: "verified", url: "blob:image", width: 1280 },
+    retry: () => undefined,
+  }),
+}));
+
+const SAFE = "0xBecfa2ba5A782d11E1a0E821E8f2e30B6684178C";
+
+function story(
+  id: string,
+  way: LoopStory["way"],
+  overrides: Partial<LoopStory> = {}
+): LoopStory {
+  return {
+    id,
+    way,
+    href: `/museum/network/works/${id}`,
+    title: `Title ${id}`,
+    artists: "Gregory Crewdson",
+    date: "2002",
+    creditLine: null,
+    image: heroImage(id),
+    imageCid: `bafkrei${id}`,
+    acquisition: {
+      label: `Acquisition ${id}`,
+      href: `/museum/network/acquisitions/${id}`,
+    },
+    token: {
+      caip19: "eip155:1/erc721:0x4866b2e8b8f0e1e6f5bbde8a6b9e6c3b1c0db0ca/56",
+      contract: "0x4866b2e8b8f0e1e6f5bbde8a6b9e6c3b1c0db0ca",
+      tokenId: "56",
+      href: "https://etherscan.io/nft/0x4866b2e8b8f0e1e6f5bbde8a6b9e6c3b1c0db0ca/56",
+    },
+    holder: SAFE,
+    chosen: {
+      kind: "vote",
+      decision: {
+        href: "/museum/network/decisions/1623969",
+        name: "Gift: The Assembly Collection",
+        date: "2026-11-06",
+        voters: 45,
+        outcome: "adopted",
+        wave: null,
+        recordId: `0x${"de".repeat(32)}`,
+        tally: null,
+      },
+    },
+    paid: { kind: "gift", donor: { label: "punk6529", href: "/punk6529" } },
+    transactions: [],
+    received: null,
+    deed: null,
+    record: {
+      subjectId: `0x${"e5".repeat(32)}`,
+      version: 3,
+      versionCount: 3,
+      releaseId: 3,
+      blockNumber: 12_280_800,
+      digest: `0x${"af".repeat(32)}`,
+      cid: "bafkreirecord",
+      transactionHash: null,
+      check: null,
+      excerpt: '{\n  "about": []\n}',
+    },
+    ...overrides,
+  };
+}
+
+const STORIES: LoopStory[] = [
+  story("g1", "gift"),
+  story("g2", "gift"),
+  story("p1", "communityPurchase", {
+    paid: {
+      kind: "communityPurchase",
+      contributors: null,
+      priceWei: "459000000000000000",
+    },
+  }),
+];
+
+function renderLoop(stories: readonly LoopStory[] = STORIES) {
+  return render(
+    <HomeLoop
+      stories={stories}
+      ways={[...new Set(stories.map((item) => item.way))]}
+      openingId={stories[0]?.id ?? ""}
+      safe={SAFE}
+      registry="0xD21b24aE64D82685B0752db11Fe6af473999A55C"
+      aboutHref="/museum/network/about"
+      waveHref="/waves/museum"
+      signersHref="/museum/network/about/signers.json"
+    />
+  );
+}
+
+function headline(): string {
+  return screen.getByRole("heading", { level: 2 }).textContent ?? "";
+}
+
+describe("HomeLoop", () => {
+  beforeEach(() => {
+    globalThis.fetch = jest.fn(() => new Promise(() => undefined)) as never;
+  });
+
+  it("opens on the work, with only the ways the records hold and Surprise me", () => {
+    renderLoop();
+    expect(headline()).toBe("The museum of the network");
+    const group = screen.getByRole("group", { name: "Choose a way in" });
+    expect(
+      within(group)
+        .getAllByRole("button")
+        .map((button) => button.textContent)
+    ).toEqual(["Gift", "Community purchase", "Surprise me"]);
+    expect(screen.getByText("7 stations")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Title g1/u })).toHaveAttribute(
+      "href",
+      "/museum/network/works/g1"
+    );
+  });
+
+  it("moves station by station with the buttons and the arrow keys", () => {
+    renderLoop();
+    fireEvent.click(screen.getByRole("button", { name: "Next station" }));
+    expect(headline()).toBe("This work lives on Ethereum.");
+    expect(screen.getByText("Station 1 of 7")).toBeInTheDocument();
+    fireEvent.keyDown(screen.getByRole("button", { name: "Next station" }), {
+      key: "ArrowRight",
+    });
+    expect(headline()).toBe("The network chose it.");
+    expect(
+      screen.getByText(
+        "45 members voted for it on 6 November 2026, weighted by TDH."
+      )
+    ).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "45 voters" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Previous station" }));
+    expect(headline()).toBe("This work lives on Ethereum.");
+  });
+
+  it("opens each station's proof on tap", () => {
+    renderLoop();
+    fireEvent.click(screen.getByRole("button", { name: "Next station" }));
+    const proof = screen.getByRole("button", { name: "Proof" });
+    expect(proof).toHaveAttribute("aria-expanded", "false");
+    fireEvent.click(proof);
+    expect(proof).toHaveAttribute("aria-expanded", "true");
+    expect(
+      screen.getByRole("link", { name: "The token on Etherscan" })
+    ).toHaveAttribute(
+      "href",
+      "https://etherscan.io/nft/0x4866b2e8b8f0e1e6f5bbde8a6b9e6c3b1c0db0ca/56"
+    );
+  });
+
+  it("switches the way in at a station and keeps the station", () => {
+    renderLoop();
+    fireEvent.click(screen.getByRole("button", { name: "Next station" }));
+    fireEvent.click(screen.getByRole("button", { name: "Next station" }));
+    fireEvent.click(screen.getByRole("button", { name: "Next station" }));
+    expect(headline()).toBe("punk6529 gave it to the Museum.");
+    const purchase = screen.getByRole("button", { name: "Community purchase" });
+    fireEvent.click(purchase);
+    expect(purchase).toHaveAttribute("aria-pressed", "true");
+    expect(headline()).toBe(
+      "Members pooled their funds and bought it for 0.459 ETH."
+    );
+  });
+
+  it("starts the tour at the first station when a way is chosen at the opening", () => {
+    renderLoop();
+    fireEvent.click(screen.getByRole("button", { name: "Gift" }));
+    expect(headline()).toBe("This work lives on Ethereum.");
+    expect(screen.getByRole("link", { name: /Title g2/u })).toBeInTheDocument();
+  });
+
+  it("switches off the 6529.io door and keeps the others", () => {
+    renderLoop();
+    for (let index = 0; index < 6; index += 1) {
+      fireEvent.click(screen.getByRole("button", { name: "Next station" }));
+    }
+    expect(headline()).toBe("Any site can open it.");
+    const toggle = screen.getByRole("button", { name: "Switch off 6529.io" });
+    fireEvent.click(toggle);
+    expect(
+      screen.getByRole("button", { name: "Switch 6529.io back on" })
+    ).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByText("Switched off")).toBeInTheDocument();
+    expect(
+      screen.getByText("Still here, read straight from Ethereum and IPFS.")
+    ).toBeInTheDocument();
+    expect(screen.getByText("A plain web page")).toBeInTheDocument();
+  });
+
+  it("offers the ways not yet seen on the last station", () => {
+    renderLoop();
+    for (let index = 0; index < 7; index += 1) {
+      fireEvent.click(screen.getByRole("button", { name: "Next station" }));
+    }
+    expect(headline()).toBe(
+      "Every museum in history has had an owner. This one has a network."
+    );
+    expect(screen.getByRole("link", { name: /Join the vote/u })).toHaveAttribute(
+      "href",
+      "/waves/museum"
+    );
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: /Follow another way in: Community purchase/u,
+      })
+    );
+    expect(headline()).toBe("This work lives on Ethereum.");
+    expect(screen.getByRole("link", { name: /Title p1/u })).toBeInTheDocument();
+  });
+
+  it("reads the Safe's signers once the tour nears the Held station", async () => {
+    const report = {
+      safe: SAFE,
+      threshold: 2,
+      block: "26560123",
+      identitiesRead: true,
+      signers: Array.from({ length: 7 }, (_, index) => ({
+        address: `0x${String(index).repeat(40)}`,
+        ens: null,
+        identity: index === 0 ? { handle: "nws_maybe", displayName: null, picture: null } : null,
+      })),
+      change: null,
+    };
+    globalThis.fetch = jest.fn(async () => ({
+      ok: true,
+      json: async () => ({ status: "ready", report }),
+    })) as never;
+    renderLoop();
+    for (let index = 0; index < 4; index += 1) {
+      fireEvent.click(screen.getByRole("button", { name: "Next station" }));
+    }
+    await act(async () => undefined);
+    expect(globalThis.fetch).toHaveBeenCalledTimes(1);
+    expect(
+      screen.getByText("Any 2 of these 7 signers can act")
+    ).toBeInTheDocument();
+    expect(screen.getByText("nws_maybe")).toBeInTheDocument();
+    expect(screen.getByText("and 4 more")).toBeInTheDocument();
+  });
+
+  it("does not move on by itself when the tour is not in view", () => {
+    jest.useFakeTimers();
+    try {
+      renderLoop();
+      act(() => {
+        jest.advanceTimersByTime(30_000);
+      });
+      expect(headline()).toBe("The museum of the network");
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+});

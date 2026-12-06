@@ -434,6 +434,68 @@ test.describe("Museum catalogue IA @surface @readonly", () => {
     );
   });
 
+  test("moves the home page's tour station by station without moving the page", async ({
+    page,
+  }) => {
+    await openMuseumAcceptanceRoute(page, "/museum/network");
+    const chooser = page.getByRole("group", {
+      name: "Choose a way in",
+      exact: true,
+    });
+    const tour = page.locator("section", { has: chooser });
+    const headline = tour.getByRole("heading", { level: 2 });
+    const below = page.getByRole("heading", {
+      level: 2,
+      name: "Artists",
+      exact: true,
+    });
+    await tour.scrollIntoViewIfNeeded();
+    await expect(headline).toHaveText("The museum of the network");
+    await expect(
+      chooser.getByRole("button", { name: "Surprise me", exact: true })
+    ).toBeVisible();
+    // Under automation the tour does not play by itself, even in view.
+    await page.waitForTimeout(6_000);
+    await expect(headline).toHaveText("The museum of the network");
+    const pageTop = (locator: typeof tour) =>
+      locator.evaluate(
+        (element) => element.getBoundingClientRect().top + window.scrollY
+      );
+    const height = (locator: typeof tour) =>
+      locator.evaluate((element) => element.getBoundingClientRect().height);
+    const before = { tour: await height(tour), below: await pageTop(below) };
+    const next = tour.getByRole("button", { name: "Next station", exact: true });
+    const seen: string[] = [];
+    for (let station = 1; station <= 7; station += 1) {
+      await next.click();
+      await expect(
+        tour.getByText(`Station ${station} of 7`, { exact: true })
+      ).toBeVisible();
+      seen.push((await headline.textContent()) ?? "");
+      expect(await height(tour)).toBe(before.tour);
+      expect(await pageTop(below)).toBe(before.below);
+    }
+    expect(seen[0]).toBe("This work lives on Ethereum.");
+    expect(seen[1]).toBe("The network chose it.");
+    expect(seen[6]).toBe(
+      "Every museum in history has had an owner. This one has a network."
+    );
+    // The arrow keys move it too, from any of its controls.
+    await next.press("ArrowLeft");
+    await expect(
+      tour.getByText("Station 6 of 7", { exact: true })
+    ).toBeVisible();
+    await tour
+      .getByRole("button", { name: "Switch off 6529.io", exact: true })
+      .click();
+    await expect(
+      tour.getByText("Still here, read straight from Ethereum and IPFS.", {
+        exact: true,
+      })
+    ).toBeVisible();
+    await expectNoHorizontalOverflow(page, { tolerancePx: 1 });
+  });
+
   test("opens a work from its card's image", async ({ page }) => {
     const work = MUSEUM_SUBJECTS.molnar;
     await openMuseumAcceptanceRoute(page, work.seriesPath);
