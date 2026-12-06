@@ -749,7 +749,13 @@ restore it on a new device.
   until that run succeeds, never "up to date"; the setup and replacement
   dialogs likewise say **Backup is on** only then. Messages that arrive
   during an upload are included before it reports up to date. A failed
-  upload shows its error and is retried about 5 minutes later. Removing
+  upload shows its error. After a connection or server error, the device
+  tries again about 5 minutes later, or sooner when new messages arrive.
+  After **Too many backup requests**, it tries again about an hour later.
+  Full backup storage doesn't clear by itself, so the device waits until
+  you select **Back up now** or **Replace recovery code**. It also waits
+  after an upload that is too large or backup data that can't be read.
+  Removing
   encrypted messages at sign-out first stops new messages coming in, then
   updates the backup, so everything removed is in it.
 - Reminders while backup is off (or a backup from another device isn't
