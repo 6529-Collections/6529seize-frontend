@@ -221,7 +221,7 @@ export const DEFAULT_STREAM_INSTANCE: StreamInstanceName = "r11";
 export function allStreamInstances(): readonly StreamInstance[] {
   return Object.values(STREAM_INSTANCES);
 }
-export const OLDER_STREAM_INSTANCES: readonly StreamInstanceName[] = ["r9"];
+export const OLDER_STREAM_INSTANCES: readonly StreamInstanceName[] = ["r10", "r9"];
 
 const STORAGE_KEY = "stream-sepolia-instance";
 
