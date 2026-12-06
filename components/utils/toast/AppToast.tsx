@@ -27,6 +27,7 @@ import {
 } from "@/helpers/toast.helpers";
 
 import styles from "./AppToast.module.css";
+import { APP_TOAST_EVENT, readAppToastRequest } from "./appToastRequest";
 
 export type AppToastAction = {
   readonly label: string;
@@ -220,14 +221,12 @@ export const showAppToasts = ({
   messages.forEach((message) => showAppToast({ message, type }));
 };
 
-/**
- * Code outside the root bundle asks for a toast with this window event, so it
- * does not import the toast library (see hooks/useNativeSaveToDevice.ts).
- */
-const APP_TOAST_EVENT = "6529:app-toast";
-
+// Shows only a plain title from a valid request; anything else is ignored.
 const showRequestedToast = (event: Event) => {
-  showAppToast((event as CustomEvent<AppToastInput>).detail);
+  const request = readAppToastRequest(event);
+  if (request) {
+    showAppToast({ type: request.type, title: request.title });
+  }
 };
 
 export const AppToastContainer = (

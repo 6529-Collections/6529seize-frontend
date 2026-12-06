@@ -83,24 +83,93 @@ describe("AppToast", () => {
     );
   });
 
-  it("shows toasts that code outside the root asks for with a window event", () => {
-    const { unmount } = render(<AppToastContainer />);
+  describe("toasts requested with a window event", () => {
+    const request = (event: Event) => {
+      act(() => {
+        globalThis.dispatchEvent(event);
+      });
+    };
+    const withDetail = (detail: unknown) =>
+      new CustomEvent("6529:app-toast", { detail });
+    const shownToast = (call: number) =>
+      (
+        (toast as unknown as jest.Mock).mock.calls[call][0] as {
+          props: { toast: unknown };
+        }
+      ).props.toast;
 
-    act(() => {
-      globalThis.dispatchEvent(
-        new CustomEvent("6529:app-toast", {
-          detail: { type: "success", title: "Saved to Downloads." },
-        })
-      );
+    it.each(["success", "error"] as const)(
+      "shows a plain %s title and stops listening when unmounted",
+      (type) => {
+        const { unmount } = render(<AppToastContainer />);
+
+        request(withDetail({ type, title: "Saved to Downloads." }));
+
+        expect(toast).toHaveBeenCalledTimes(1);
+        expect(shownToast(0)).toEqual({ type, title: "Saved to Downloads." });
+        const options = (toast as unknown as jest.Mock).mock.calls[0][1];
+        expect(options).not.toHaveProperty("toastId");
+        expect(options.autoClose).not.toBe(false);
+
+        unmount();
+        globalThis.dispatchEvent(
+          withDetail({ type, title: "Saved to Downloads." })
+        );
+        expect(toast).toHaveBeenCalledTimes(1);
+      }
+    );
+
+    it("ignores malformed requests without throwing", () => {
+      render(<AppToastContainer />);
+
+      expect(() => {
+        request(new Event("6529:app-toast"));
+        request(withDetail(null));
+        request(withDetail("Saved"));
+        request(withDetail({ type: "info", title: "Saved" }));
+        request(withDetail({ type: "success", title: 42 }));
+      }).not.toThrow();
+      expect(toast).not.toHaveBeenCalled();
     });
 
-    expect(toast).toHaveBeenCalledTimes(1);
-    unmount();
-    globalThis.dispatchEvent(
-      new CustomEvent("6529:app-toast", {
-        detail: { type: "success", title: "Saved to Downloads." },
-      })
-    );
-    expect(toast).toHaveBeenCalledTimes(1);
+    it("shows nothing for a request with a link, handler or rich content", () => {
+      render(<AppToastContainer />);
+
+      request(
+        withDetail({
+          type: "success",
+          title: "Your wallet needs attention.",
+          action: { label: "Fix it", href: "https://phish.example" },
+        })
+      );
+      request(
+        withDetail({
+          type: "error",
+          title: "Click here",
+          action: { label: "Fix it", onClick: () => undefined },
+        })
+      );
+      request(
+        withDetail({
+          type: "success",
+          title: <a href="https://phish.example">Open</a>,
+        })
+      );
+      request(
+        withDetail({ type: "success", title: "Stays", autoClose: false })
+      );
+
+      expect(toast).not.toHaveBeenCalled();
+    });
+
+    it("shows nothing for a title over 200 characters", () => {
+      render(<AppToastContainer />);
+
+      request(withDetail({ type: "error", title: "x".repeat(201) }));
+      expect(toast).not.toHaveBeenCalled();
+
+      request(withDetail({ type: "error", title: "x".repeat(200) }));
+      expect(toast).toHaveBeenCalledTimes(1);
+    });
   });
 });
