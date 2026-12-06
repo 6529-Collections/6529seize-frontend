@@ -7,6 +7,7 @@ import { formatDecimalString, formatInteger } from "@/i18n/format";
 import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t, type MessageKey } from "@/i18n/messages";
 import type {
+  CatalogueImage,
   CatalogueLink,
   CatalogueWork,
 } from "@/lib/museum/catalogue/types";
@@ -63,6 +64,43 @@ export function captionText(work: CatalogueWork): string {
   return [artists, work.title, captionDate(work)]
     .filter((part): part is string => part !== null && part !== "")
     .join(", ");
+}
+
+/**
+ * What the hero's slideshow needs of a work, and no more: the whole work
+ * record would cross to the browser for every slide.
+ */
+export interface HeroSlide {
+  readonly id: string;
+  readonly href: string;
+  readonly title: string;
+  readonly artists: readonly CatalogueLink[];
+  /** "Sebastião Salgado", "A and B"; empty when no artist is recorded. */
+  readonly artistNames: string;
+  /** The date the caption adds after the title, when it adds one. */
+  readonly date: string | null;
+  readonly creditLine: string | null;
+  readonly copyright: string | null;
+  /** "Artist, Title, date" as plain text, for the full-screen view. */
+  readonly caption: string;
+  readonly image: CatalogueImage;
+}
+
+/** The slide for a work with an image; null for a work without one. */
+export function heroSlide(work: CatalogueWork): HeroSlide | null {
+  if (work.image === null) return null;
+  return {
+    id: work.id,
+    href: work.href,
+    title: work.title,
+    artists: work.artists,
+    artistNames: artistNames(work),
+    date: captionDate(work),
+    creditLine: work.creditLine,
+    copyright: work.copyright,
+    caption: captionText(work),
+    image: work.image,
+  };
 }
 
 export function artistNames(work: CatalogueWork): string {

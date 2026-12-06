@@ -4,6 +4,7 @@ import {
   collectionArtistCount,
   collectionArtists,
   groupByPath,
+  heroWorks,
   homeCounts,
   isSelectionOnly,
   latestDecisions,
@@ -11,7 +12,7 @@ import {
   normalizeName,
   orderArtists,
   pathThumbnails,
-  pickHeroWork,
+  visitOrder,
   votedAcquisitionCount,
   weiToEther,
   workStage,
@@ -21,46 +22,117 @@ import type {
   CatalogueDecision,
   CatalogueEssay,
 } from "@/lib/museum/catalogue/types";
-import { acquisition, artist, decision, work } from "./fixture";
+import { acquisition, artist, decision, heroImage, work } from "./fixture";
 
 const compare = (left: string, right: string) => left.localeCompare(right);
 
-describe("pickHeroWork", () => {
-  it("takes the first preferred work that has an image", () => {
+describe("heroWorks", () => {
+  it("keeps works in the Collection whose still is landscape, near 3:2 and wide", () => {
     const works = [
-      work("a", { title: "CENTURY #31", artists: ["Casey Reas"] }),
-      work("b", { title: "Chromie Squiggle #6529", artists: ["Snowfro"] }),
-      work("c", { title: "Untitled", artists: ["Sebastião Salgado"] }),
-      work("d", {
-        title: "Untitled (Brief Encounter)",
-        artists: ["Gregory Crewdson"],
-        image: null,
-      }),
-    ];
-    // Crewdson has no image, so Salgado (matched without the accent) leads.
-    expect(pickHeroWork({ works })?.id).toBe("c");
-  });
-
-  it("matches CENTURY #31 only by Casey Reas", () => {
-    const works = [
-      work("x", { title: "CENTURY #31", artists: ["Someone Else"] }),
-      work("y", { title: "century #31", artists: ["Casey Reas"] }),
-    ];
-    expect(pickHeroWork({ works })?.id).toBe("y");
-  });
-
-  it("falls back to the first work in the Collection with an image", () => {
-    const works = [
-      work("coming", { status: "coming" }),
+      work("held", { image: heroImage("held") }),
+      work("square", { image: heroImage("square", 1) }),
+      work("portrait", { image: heroImage("portrait", 0.75) }),
+      work("panorama", { image: heroImage("panorama", 2.2) }),
+      work("coming", { image: heroImage("coming"), status: "coming" }),
+      work("selected", { image: heroImage("selected"), status: null }),
       work("noImage", { image: null }),
-      work("held"),
+      work("small", { image: { ...heroImage("small"), derivatives: [] } }),
+      work("narrow", {
+        image: {
+          ...heroImage("narrow"),
+          derivatives: heroImage("narrow").derivatives.slice(0, 1),
+        },
+      }),
+      work("wide", { image: heroImage("wide", 1.78) }),
+      work("tall", { image: heroImage("tall", 1.25) }),
     ];
-    expect(pickHeroWork({ works })?.id).toBe("held");
+    expect(heroWorks(works).map((item) => item.id)).toEqual([
+      "held",
+      "wide",
+      "tall",
+    ]);
   });
 
-  it("returns null when no work qualifies", () => {
-    expect(pickHeroWork({ works: [work("n", { image: null })] })).toBeNull();
-    expect(pickHeroWork({ works: [] })).toBeNull();
+  it("leaves out works a video, an HTML page or a live generator plays", () => {
+    const works = [
+      work("video", {
+        image: heroImage("video"),
+        playable: {
+          kind: "video",
+          src: "https://example.org/v.mp4",
+          mediaType: "video/mp4",
+        },
+      }),
+      work("html", {
+        image: heroImage("html"),
+        playable: {
+          kind: "html",
+          src: "https://example.org/",
+          mediaType: "text/html",
+        },
+      }),
+      work("live", {
+        image: heroImage("live"),
+        liveView: "https://generator.artblocks.io/1/0x0/6529",
+      }),
+      work("still", { image: heroImage("still") }),
+    ];
+    expect(heroWorks(works).map((item) => item.id)).toEqual(["still"]);
+  });
+});
+
+/** A seeded generator (Park and Miller), so a drawn order repeats in a test. */
+function seeded(seed: number): () => number {
+  let state = seed;
+  return () => {
+    state = (state * 16_807) % 2_147_483_647;
+    return (state - 1) / 2_147_483_646;
+  };
+}
+
+describe("visitOrder", () => {
+  const works = [
+    ...["a1", "a2", "a3", "a4"].map((id) => work(id, { artists: ["Ana"] })),
+    ...["b1", "b2", "b3"].map((id) => work(id, { artists: ["Ben"] })),
+    ...["c1", "c2"].map((id) => work(id, { artists: ["Cy"] })),
+    work("d1", { artists: ["Di", "Ed"] }),
+    work("n1"),
+    work("n2"),
+  ];
+
+  it("shows every work once", () => {
+    const order = visitOrder(works, seeded(7));
+    expect(order.map((item) => item.id).sort()).toEqual(
+      works.map((item) => item.id).sort()
+    );
+  });
+
+  it("never follows a work with another by the same artist while others are left", () => {
+    for (const seed of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]) {
+      const order = visitOrder(works, seeded(seed));
+      const names = order.map((item) =>
+        item.artists.map((artist) => artist.label).join(" and ")
+      );
+      for (let index = 1; index < names.length; index += 1) {
+        const name = names[index];
+        if (name === "" || name !== names[index - 1]) continue;
+        // Only the last artist's works may meet, once no one else is left.
+        expect(new Set(names.slice(index))).toEqual(new Set([name]));
+      }
+    }
+  });
+
+  it("opens on a different work as the draw changes", () => {
+    const openers = new Set(
+      [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(
+        (seed) => visitOrder(works, seeded(seed))[0]?.id
+      )
+    );
+    expect(openers.size).toBeGreaterThan(3);
+  });
+
+  it("returns nothing for no works", () => {
+    expect(visitOrder([], Math.random)).toEqual([]);
   });
 });
 

@@ -365,6 +365,76 @@ test.describe("Museum catalogue IA @surface @readonly", () => {
     await expectMuseumRecordAtFoot(page);
   });
 
+  test("keeps the home page still around its slideshow as the works change", async ({
+    page,
+  }) => {
+    await openMuseumAcceptanceRoute(page, "/museum/network");
+    const show = page.getByRole("region", {
+      name: "Works in the Collection",
+      exact: true,
+    });
+    const slide = show.getByRole("group");
+    const below = page.getByRole("heading", {
+      level: 2,
+      name: "Artists",
+      exact: true,
+    });
+    // Stopped, so only the visitor's Next moves it.
+    await show
+      .getByRole("button", { name: "Pause the slideshow", exact: true })
+      .click();
+    await expect(
+      show.getByRole("button", { name: "Play the slideshow", exact: true })
+    ).toBeVisible();
+    // Full screen appears once the shown image has passed its check.
+    await expect(
+      show.getByRole("button", { name: "Full screen", exact: true })
+    ).toBeVisible({ timeout: 60_000 });
+    const pageTop = (locator: typeof show) =>
+      locator.evaluate(
+        (element) => element.getBoundingClientRect().top + window.scrollY
+      );
+    const height = (locator: typeof show) =>
+      locator.evaluate((element) => element.getBoundingClientRect().height);
+    const before = { show: await height(show), below: await pageTop(below) };
+    for (let step = 0; step < 2; step += 1) {
+      const label = await slide.getAttribute("aria-label");
+      await show
+        .getByRole("button", { name: "Next work", exact: true })
+        .click();
+      await expect(slide).not.toHaveAttribute("aria-label", label ?? "", {
+        timeout: 60_000,
+      });
+      expect(await height(show)).toBe(before.show);
+      expect(await pageTop(below)).toBe(before.below);
+    }
+    await expectNoHorizontalOverflow(page, { tolerancePx: 1 });
+  });
+
+  test("does not play the home page's slideshow under reduced motion", async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await openMuseumAcceptanceRoute(page, "/museum/network");
+    const show = page.getByRole("region", {
+      name: "Works in the Collection",
+      exact: true,
+    });
+    await expect(
+      show.getByRole("button", { name: "Play the slideshow", exact: true })
+    ).toBeVisible();
+    await expect(
+      show.getByRole("button", { name: "Full screen", exact: true })
+    ).toBeVisible({ timeout: 60_000 });
+    const label = await show.getByRole("group").getAttribute("aria-label");
+    // Past one dwell of the playing show, the same work is still shown.
+    await page.waitForTimeout(10_000);
+    await expect(show.getByRole("group")).toHaveAttribute(
+      "aria-label",
+      label ?? ""
+    );
+  });
+
   test("keeps representative Museum templates free of automated WCAG A and AA violations", async ({
     page,
   }) => {
