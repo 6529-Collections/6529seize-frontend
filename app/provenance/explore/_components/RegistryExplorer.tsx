@@ -1,0 +1,514 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useEffect, useId, useState } from "react";
+import type { Address, PublicClient } from "viem";
+import "@/i18n/namespaces/provenance-explorer";
+import {
+  classifyReadError,
+  explorerClient,
+  readRegistryView,
+  type ReadErrorKind,
+  type RegistryRead,
+} from "@/lib/provenance-site/explorer";
+import {
+  explorerQuery,
+  type ExplorerInitial,
+} from "@/lib/provenance-site/explorerParams";
+import type { KnownRegistry } from "@/lib/provenance-site/knownRegistries";
+import {
+  NETWORK_PRESETS,
+  parseAddress,
+  parseChainId,
+  parseRpcUrl,
+  presetFor,
+} from "@/lib/provenance-site/networks";
+import {
+  BUTTON,
+  CARD,
+  CAUTION,
+  ERROR_TEXT,
+  H2,
+  HINT,
+  INPUT,
+  LABEL,
+  MONO,
+  PRIMARY,
+  SMALL,
+  STOP,
+} from "../../_components/ui";
+import KnownRegistries from "./KnownRegistries";
+import RecordBrowser from "./RecordBrowser";
+import RegistrationLists from "./RegistrationLists";
+import RegistrySummary from "./RegistrySummary";
+import ReleaseTable from "./ReleaseTable";
+import { integer, tr } from "./explorerText";
+
+const OTHER = "other";
+
+interface Target {
+  readonly chainId: number;
+  readonly rpcUrl: string;
+  readonly registry: Address;
+}
+
+/** One read of one registry; a retry is a new request for the same target. */
+interface Request {
+  readonly target: Target;
+  readonly attempt: number;
+}
+
+type ReadState =
+  | { readonly status: "idle" }
+  | { readonly status: "loading"; readonly target: Target }
+  | {
+      readonly status: "error";
+      readonly target: Target;
+      readonly error: ReadErrorKind;
+    }
+  | {
+      readonly status: "done";
+      readonly target: Target;
+      readonly read: RegistryRead;
+      readonly client: PublicClient;
+    };
+
+interface Fields {
+  readonly network: string;
+  readonly chainId: string;
+  readonly rpc: string;
+  readonly registry: string;
+}
+
+type FieldErrors = Partial<Record<"chainId" | "rpc" | "registry", true>>;
+
+function fieldsFor(
+  chainId: number,
+  rpcUrl: string | null,
+  registry: string
+): Fields {
+  const preset = presetFor(chainId);
+  return {
+    network: preset === undefined ? OTHER : String(preset.chainId),
+    chainId: String(chainId),
+    rpc: rpcUrl ?? "",
+    registry,
+  };
+}
+
+function parseFields(fields: Fields): {
+  target: Target | null;
+  errors: FieldErrors;
+} {
+  const errors: FieldErrors = {};
+  const chainId = parseChainId(fields.chainId);
+  const rpcUrl = parseRpcUrl(fields.rpc);
+  const registry = parseAddress(fields.registry);
+  if (chainId === null) errors.chainId = true;
+  if (rpcUrl === null) errors.rpc = true;
+  if (registry === null) errors.registry = true;
+  if (chainId === null || rpcUrl === null || registry === null) {
+    return { target: null, errors };
+  }
+  return { target: { chainId, rpcUrl, registry }, errors };
+}
+
+/** The read a link starts on arrival, or null when it gives no endpoint for its network. */
+function initialRequest(initial: ExplorerInitial): Request | null {
+  if (initial.rpcUrl === null) return null;
+  return {
+    target: {
+      chainId: initial.chainId,
+      rpcUrl: initial.rpcUrl,
+      registry: initial.registry,
+    },
+    attempt: 0,
+  };
+}
+
+/** The state of the read `request` names. A result that arrives for an older request is dropped. */
+function useRegistryRead(request: Request | null): ReadState {
+  const [settled, setSettled] = useState<{
+    readonly request: Request;
+    readonly state: ReadState;
+  }>();
+
+  useEffect(() => {
+    if (request === null) return undefined;
+    const live = { current: true };
+    const { target } = request;
+    const client = explorerClient(target.chainId, target.rpcUrl);
+    readRegistryView(client, target.chainId, target.registry)
+      .then((read) => {
+        if (live.current)
+          setSettled({
+            request,
+            state: { status: "done", target, read, client },
+          });
+      })
+      .catch((e: unknown) => {
+        if (live.current)
+          setSettled({
+            request,
+            state: { status: "error", target, error: classifyReadError(e) },
+          });
+      });
+    return () => {
+      live.current = false;
+    };
+  }, [request]);
+
+  if (request === null) return { status: "idle" };
+  if (settled?.request === request) return settled.state;
+  return { status: "loading", target: request.target };
+}
+
+function ReadError({
+  error,
+  target,
+  onRetry,
+}: Readonly<{ error: ReadErrorKind; target: Target; onRetry: () => void }>) {
+  return (
+    <div role="alert" className={`${STOP} tw-flex tw-flex-col tw-gap-2`}>
+      <p className="tw-m-0">
+        {error.kind === "wrong-chain"
+          ? tr("provenance.explorer.status.wrongChain", {
+              actual: error.actual,
+              expected: target.chainId,
+            })
+          : tr("provenance.explorer.status.failed")}
+      </p>
+      {error.kind === "failed" && error.message !== "" ? (
+        <details>
+          <summary className="tw-cursor-pointer">
+            {tr("provenance.explorer.status.details")}
+          </summary>
+          <p className={`${MONO} tw-mt-2`}>{error.message}</p>
+        </details>
+      ) : null}
+      <div>
+        <button type="button" className={BUTTON} onClick={onRetry}>
+          {tr("provenance.explorer.status.retry")}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function ReadStatus({
+  state,
+  onRetry,
+}: Readonly<{ state: ReadState; onRetry: () => void }>) {
+  if (state.status === "loading") {
+    return <p className={SMALL}>{tr("provenance.explorer.status.loading")}</p>;
+  }
+  if (state.status === "error") {
+    return (
+      <ReadError error={state.error} target={state.target} onRetry={onRetry} />
+    );
+  }
+  if (state.status !== "done" || state.read.status === "ok") return null;
+  const message =
+    state.read.status === "no-code"
+      ? tr("provenance.explorer.status.noCode", {
+          address: state.target.registry,
+          chainId: state.target.chainId,
+          block: integer(state.read.block.number),
+        })
+      : tr("provenance.explorer.status.notRegistry", {
+          address: state.target.registry,
+        });
+  return (
+    <p role="alert" className={CAUTION}>
+      {message}
+    </p>
+  );
+}
+
+function TextField({
+  id,
+  label,
+  value,
+  invalid,
+  hint,
+  error,
+  mono = false,
+  numeric = false,
+  onChange,
+}: Readonly<{
+  id: string;
+  label: string;
+  value: string;
+  invalid: boolean;
+  hint: string | null;
+  error: string;
+  mono?: boolean;
+  numeric?: boolean;
+  onChange: (value: string) => void;
+}>) {
+  const note = invalid ? error : hint;
+  return (
+    <div className="tw-flex tw-flex-col tw-gap-1">
+      <label htmlFor={id} className={LABEL}>
+        {label}
+      </label>
+      <input
+        id={id}
+        className={mono ? `${INPUT} tw-font-mono` : INPUT}
+        inputMode={numeric ? "numeric" : undefined}
+        autoComplete="off"
+        spellCheck={false}
+        value={value}
+        aria-invalid={invalid}
+        aria-describedby={note === null ? undefined : `${id}-note`}
+        onChange={(event) => onChange(event.target.value)}
+      />
+      {note === null ? null : (
+        <p id={`${id}-note`} className={invalid ? ERROR_TEXT : HINT}>
+          {note}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/**
+ * The network, endpoint and address to read. The explorer keys it by the values it was given, so
+ * choosing a known registry or a successor starts it again from those values.
+ */
+function RegistryForm({
+  initial,
+  busy,
+  onRead,
+}: Readonly<{
+  initial: Fields;
+  busy: boolean;
+  onRead: (target: Target) => void;
+}>) {
+  const id = useId();
+  const [fields, setFields] = useState<Fields>(initial);
+  const [errors, setErrors] = useState<FieldErrors>({});
+  const set = (field: keyof Fields) => (value: string) =>
+    setFields((current) => ({ ...current, [field]: value }));
+
+  const choosePreset = (value: string) => {
+    const preset = value === OTHER ? undefined : presetFor(Number(value));
+    if (preset === undefined) {
+      setFields((current) => ({ ...current, network: OTHER }));
+      return;
+    }
+    setFields((current) => ({
+      ...current,
+      network: value,
+      chainId: String(preset.chainId),
+      rpc: preset.rpcUrl,
+    }));
+    setErrors((current) => (current.registry ? { registry: true } : {}));
+  };
+
+  return (
+    <form
+      className="tw-flex tw-flex-col tw-gap-4"
+      noValidate
+      onSubmit={(event) => {
+        event.preventDefault();
+        const parsed = parseFields(fields);
+        setErrors(parsed.errors);
+        if (parsed.target !== null) onRead(parsed.target);
+      }}
+    >
+      <div className="tw-flex tw-flex-col tw-gap-1">
+        <label htmlFor={`${id}-network`} className={LABEL}>
+          {tr("provenance.explorer.form.network")}
+        </label>
+        <select
+          id={`${id}-network`}
+          className={INPUT}
+          value={fields.network}
+          onChange={(event) => choosePreset(event.target.value)}
+        >
+          {NETWORK_PRESETS.map((preset) => (
+            <option key={preset.chainId} value={String(preset.chainId)}>
+              {preset.testnet
+                ? tr("provenance.explorer.form.testNetwork", {
+                    name: preset.name,
+                  })
+                : preset.name}
+            </option>
+          ))}
+          <option value={OTHER}>
+            {tr("provenance.explorer.form.otherNetwork")}
+          </option>
+        </select>
+      </div>
+      {fields.network === OTHER ? (
+        <TextField
+          id={`${id}-chain`}
+          label={tr("provenance.explorer.form.chainId")}
+          value={fields.chainId}
+          invalid={errors.chainId === true}
+          hint={tr("provenance.explorer.form.chainIdHint")}
+          error={tr("provenance.explorer.form.invalidChainId")}
+          numeric
+          onChange={set("chainId")}
+        />
+      ) : null}
+      <TextField
+        id={`${id}-rpc`}
+        label={tr("provenance.explorer.form.rpc")}
+        value={fields.rpc}
+        invalid={errors.rpc === true}
+        hint={tr("provenance.explorer.form.rpcHint")}
+        error={tr("provenance.explorer.form.invalidRpc")}
+        mono
+        onChange={set("rpc")}
+      />
+      <TextField
+        id={`${id}-registry`}
+        label={tr("provenance.explorer.form.registry")}
+        value={fields.registry}
+        invalid={errors.registry === true}
+        hint={null}
+        error={tr("provenance.explorer.form.invalidRegistry")}
+        mono
+        onChange={set("registry")}
+      />
+      <div>
+        <button type="submit" className={PRIMARY} disabled={busy}>
+          {tr("provenance.explorer.form.submit")}
+        </button>
+      </div>
+    </form>
+  );
+}
+
+function RegistryDetails({
+  state,
+  onOpenSuccessor,
+}: Readonly<{
+  state: ReadState;
+  onOpenSuccessor: (successor: Address) => void;
+}>) {
+  if (state.status !== "done" || state.read.status !== "ok") return null;
+  const { view } = state.read;
+  return (
+    <>
+      <RegistrySummary
+        view={view}
+        rpcUrl={state.target.rpcUrl}
+        onOpenSuccessor={onOpenSuccessor}
+      />
+      <ReleaseTable releases={view.releases} />
+      <RegistrationLists registrations={view.registrations} />
+      <RecordBrowser
+        key={`${view.chainId}:${view.registry}:${view.block.number}`}
+        client={state.client}
+        view={view}
+      />
+    </>
+  );
+}
+
+/**
+ * The explorer: a form for a network and a registry, the registries the toolkit lists, and what
+ * the chosen registry holds. Every read runs in the browser through the endpoint in the form.
+ */
+export default function RegistryExplorer({
+  initial,
+}: Readonly<{ initial: ExplorerInitial }>) {
+  const router = useRouter();
+  const headingId = useId();
+  const [request, setRequest] = useState<Request | null>(() =>
+    initialRequest(initial)
+  );
+  const [form, setForm] = useState(() => ({
+    fields: fieldsFor(initial.chainId, initial.rpcUrl, initial.registry),
+    version: 0,
+  }));
+  const state = useRegistryRead(request);
+
+  // The address bar follows each registry the visitor opens, so the page can be shared. The read
+  // made on arrival keeps the link the visitor came with.
+  const open = (target: Target) => {
+    setRequest((current) => ({
+      target,
+      attempt: (current?.attempt ?? 0) + 1,
+    }));
+    router.replace(`/provenance/explore${explorerQuery(target)}`, {
+      scroll: false,
+    });
+  };
+
+  // Opening a registry from outside the form puts its values in the form.
+  const openFromOutside = (target: Target) => {
+    setForm((current) => ({
+      fields: fieldsFor(target.chainId, target.rpcUrl, target.registry),
+      version: current.version + 1,
+    }));
+    open(target);
+  };
+
+  const openKnown = (known: KnownRegistry) => {
+    const rpcUrl = presetFor(known.chainId)?.rpcUrl;
+    if (rpcUrl !== undefined) {
+      openFromOutside({
+        chainId: known.chainId,
+        rpcUrl,
+        registry: known.registry,
+      });
+    }
+  };
+
+  const retry = () =>
+    setRequest((current) =>
+      current === null ? null : { ...current, attempt: current.attempt + 1 }
+    );
+
+  return (
+    <div className="tw-flex tw-flex-col tw-gap-6">
+      <section
+        aria-labelledby={headingId}
+        className={`${CARD} tw-flex tw-flex-col tw-gap-4`}
+      >
+        <h2 id={headingId} className={H2}>
+          {tr("provenance.explorer.form.heading")}
+        </h2>
+        {initial.invalid.length > 0 ? (
+          <p className={CAUTION}>
+            {tr("provenance.explorer.form.linkInvalid")}
+          </p>
+        ) : null}
+        {request === null ? (
+          <p className={CAUTION}>
+            {tr("provenance.explorer.form.needRpc", {
+              chainId: initial.chainId,
+            })}
+          </p>
+        ) : null}
+        <RegistryForm
+          key={form.version}
+          initial={form.fields}
+          busy={state.status === "loading"}
+          onRead={open}
+        />
+      </section>
+
+      <KnownRegistries
+        current={state.status === "idle" ? null : state.target}
+        onOpen={openKnown}
+      />
+
+      <div aria-live="polite" className="tw-flex tw-flex-col tw-gap-3">
+        <ReadStatus state={state} onRetry={retry} />
+      </div>
+
+      <RegistryDetails
+        state={state}
+        onOpenSuccessor={(successor) => {
+          if (state.status === "idle") return;
+          openFromOutside({ ...state.target, registry: successor });
+        }}
+      />
+    </div>
+  );
+}

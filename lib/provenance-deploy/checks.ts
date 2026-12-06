@@ -1,0 +1,335 @@
+import {
+  AbiDecodingDataSizeTooSmallError,
+  AbiDecodingZeroDataError,
+  BaseError,
+  ContractFunctionRevertedError,
+  ContractFunctionZeroDataError,
+  isAddressEqual,
+  keccak256,
+  parseAbi,
+  zeroAddress,
+  type Address,
+  type Hex,
+  type PublicClient,
+} from "viem";
+import { REGISTRY_RELEASE } from "./build";
+import { CREATE2_DEPLOYER, CREATE2_DEPLOYER_CODEHASH } from "./create2";
+
+const SAFE_ABI = parseAbi([
+  "function getOwners() view returns (address[])",
+  "function getThreshold() view returns (uint256)",
+  "function VERSION() view returns (string)",
+]);
+
+const REGISTRY_ABI = parseAbi([
+  "function owner() view returns (address)",
+  "function pendingOwner() view returns (address)",
+  "function supportsInterface(bytes4 interfaceId) view returns (bool)",
+]);
+
+const ERC165_ID: Hex = "0x01ffc9a7";
+const INVALID_ID: Hex = "0xffffffff";
+
+/** Thrown when an endpoint or a wallet serves another chain than the one chosen. */
+export class WrongChainError extends Error {
+  constructor(
+    readonly expected: number,
+    readonly actual: number
+  ) {
+    super(`The endpoint is on chain ${actual}, not ${expected}.`);
+    this.name = "WrongChainError";
+  }
+}
+
+/**
+ * True when a read failed because the contract has no such function or reverted, the answer a
+ * plain wallet or a contract that is not a Safe gives. A transport failure is not one of these, so
+ * the caller rethrows it instead of reading it as "not a Safe".
+ */
+export function isMissingFunction(error: unknown): boolean {
+  if (!(error instanceof BaseError)) return false;
+  return (
+    error.walk(
+      (e) =>
+        e instanceof ContractFunctionRevertedError ||
+        e instanceof ContractFunctionZeroDataError ||
+        e instanceof AbiDecodingZeroDataError ||
+        e instanceof AbiDecodingDataSizeTooSmallError
+    ) !== null
+  );
+}
+
+async function codeHashAt(
+  client: PublicClient,
+  address: Address,
+  blockNumber?: bigint
+): Promise<Hex | null> {
+  const code = await client.getCode({
+    address,
+    ...(blockNumber === undefined ? {} : { blockNumber }),
+  });
+  return code === undefined || code === "0x" ? null : keccak256(code);
+}
+
+export interface NetworkCheck {
+  readonly chainId: number;
+  readonly blockNumber: bigint;
+  readonly deployerCodeHash: Hex | null;
+  /** The CREATE2 deployer has its canonical code on this chain. */
+  readonly deployerReady: boolean;
+}
+
+/** Checks the endpoint's chain and the CREATE2 deployer's code. Throws WrongChainError. */
+export async function checkNetwork(
+  client: PublicClient,
+  expectedChainId: number
+): Promise<NetworkCheck> {
+  const chainId = await client.getChainId();
+  if (chainId !== expectedChainId)
+    throw new WrongChainError(expectedChainId, chainId);
+  const blockNumber = await client.getBlockNumber({ cacheTime: 0 });
+  const deployerCodeHash = await codeHashAt(
+    client,
+    CREATE2_DEPLOYER,
+    blockNumber
+  );
+  return {
+    chainId,
+    blockNumber,
+    deployerCodeHash,
+    deployerReady:
+      deployerCodeHash?.toLowerCase() ===
+      CREATE2_DEPLOYER_CODEHASH.toLowerCase(),
+  };
+}
+
+export type OwnerCheck =
+  | { readonly kind: "wallet"; readonly address: Address }
+  | {
+      readonly kind: "safe";
+      readonly address: Address;
+      readonly owners: readonly Address[];
+      readonly threshold: number;
+      readonly version: string | null;
+    }
+  | { readonly kind: "contract"; readonly address: Address };
+
+/**
+ * What the chosen owner is on this chain: a plain wallet (no code), a Safe (its `getOwners` and
+ * `getThreshold` answer), or some other contract. An account delegated with EIP-7702 has code, so
+ * it counts as a contract unless it answers as a Safe.
+ */
+export async function inspectOwner(
+  client: PublicClient,
+  owner: Address
+): Promise<OwnerCheck> {
+  const blockNumber = await client.getBlockNumber({ cacheTime: 0 });
+  const codeHash = await codeHashAt(client, owner, blockNumber);
+  if (codeHash === null) return { kind: "wallet", address: owner };
+  try {
+    const [owners, threshold] = await Promise.all([
+      client.readContract({
+        address: owner,
+        abi: SAFE_ABI,
+        functionName: "getOwners",
+        blockNumber,
+      }),
+      client.readContract({
+        address: owner,
+        abi: SAFE_ABI,
+        functionName: "getThreshold",
+        blockNumber,
+      }),
+    ]);
+    if (owners.length === 0 || threshold === 0n)
+      return { kind: "contract", address: owner };
+    const version = await client
+      .readContract({
+        address: owner,
+        abi: SAFE_ABI,
+        functionName: "VERSION",
+        blockNumber,
+      })
+      .catch((error: unknown) => {
+        if (isMissingFunction(error)) return null;
+        throw error;
+      });
+    return {
+      kind: "safe",
+      address: owner,
+      owners,
+      threshold: Number(threshold),
+      version,
+    };
+  } catch (error) {
+    if (isMissingFunction(error)) return { kind: "contract", address: owner };
+    throw error;
+  }
+}
+
+export type TargetState =
+  | { readonly kind: "empty" }
+  /** A registry of this release, owned by the chosen owner: nothing to send. */
+  | { readonly kind: "deployed" }
+  /** Other code, or this release with another owner: this address cannot be used. */
+  | {
+      readonly kind: "taken";
+      readonly codeHash: Hex;
+      readonly owner: Address | null;
+    };
+
+/** What is at the predicted address now. */
+export async function inspectTarget(
+  client: PublicClient,
+  address: Address,
+  owner: Address
+): Promise<TargetState> {
+  const blockNumber = await client.getBlockNumber({ cacheTime: 0 });
+  const codeHash = await codeHashAt(client, address, blockNumber);
+  if (codeHash === null) return { kind: "empty" };
+  if (
+    codeHash.toLowerCase() !== REGISTRY_RELEASE.runtimeCodeHash.toLowerCase()
+  ) {
+    return { kind: "taken", codeHash, owner: null };
+  }
+  const current = await client.readContract({
+    address,
+    abi: REGISTRY_ABI,
+    functionName: "owner",
+    blockNumber,
+  });
+  return isAddressEqual(current, owner)
+    ? { kind: "deployed" }
+    : { kind: "taken", codeHash, owner: current };
+}
+
+export interface DeploymentCheck {
+  readonly blockNumber: bigint;
+  readonly codeHash: Hex | null;
+  readonly codeMatches: boolean;
+  readonly owner: Address | null;
+  readonly ownerMatches: boolean;
+  readonly pendingOwner: Address | null;
+  readonly noPendingOwner: boolean;
+  /** ERC-165 true for its own ID and the registry's, false for 0xffffffff. */
+  readonly interfacesMatch: boolean;
+  readonly ok: boolean;
+}
+
+/**
+ * Reads a deployed registry at one block, as step 6 of the contract's deploying guide does: its
+ * code hash is the release's, `owner()` is the chosen owner, no ownership transfer is pending, and
+ * ERC-165 answers as the release's interface says.
+ */
+export async function checkDeployment(
+  client: PublicClient,
+  address: Address,
+  owner: Address,
+  blockNumber: bigint
+): Promise<DeploymentCheck> {
+  const codeHash = await codeHashAt(client, address, blockNumber);
+  const codeMatches =
+    codeHash?.toLowerCase() === REGISTRY_RELEASE.runtimeCodeHash.toLowerCase();
+  if (!codeMatches) {
+    return {
+      blockNumber,
+      codeHash,
+      codeMatches,
+      owner: null,
+      ownerMatches: false,
+      pendingOwner: null,
+      noPendingOwner: false,
+      interfacesMatch: false,
+      ok: false,
+    };
+  }
+  const read = <T>(
+    functionName: "owner" | "pendingOwner" | "supportsInterface",
+    args?: readonly [Hex]
+  ) =>
+    client.readContract({
+      address,
+      abi: REGISTRY_ABI,
+      functionName,
+      blockNumber,
+      ...(args === undefined ? {} : { args }),
+    } as never) as Promise<T>;
+  const [current, pending, erc165, registry, invalid] = await Promise.all([
+    read<Address>("owner"),
+    read<Address>("pendingOwner"),
+    read<boolean>("supportsInterface", [ERC165_ID]),
+    read<boolean>("supportsInterface", [REGISTRY_RELEASE.interfaceId]),
+    read<boolean>("supportsInterface", [INVALID_ID]),
+  ]);
+  const ownerMatches = isAddressEqual(current, owner);
+  const noPendingOwner = isAddressEqual(pending, zeroAddress);
+  const interfacesMatch = erc165 && registry && !invalid;
+  return {
+    blockNumber,
+    codeHash,
+    codeMatches,
+    owner: current,
+    ownerMatches,
+    pendingOwner: pending,
+    noPendingOwner,
+    interfacesMatch,
+    // The code matched above, so the registry passes when the reads do.
+    ok: ownerMatches && noPendingOwner && interfacesMatch,
+  };
+}
+
+/** True when two reads of the same registry at the same block agree on every field. */
+export function checksAgree(a: DeploymentCheck, b: DeploymentCheck): boolean {
+  const same = (x: string | null, y: string | null) =>
+    (x ?? "").toLowerCase() === (y ?? "").toLowerCase();
+  return (
+    a.blockNumber === b.blockNumber &&
+    same(a.codeHash, b.codeHash) &&
+    same(a.owner, b.owner) &&
+    same(a.pendingOwner, b.pendingOwner) &&
+    a.interfacesMatch === b.interfacesMatch &&
+    a.ok === b.ok
+  );
+}
+
+export interface CostEstimate {
+  readonly gas: bigint;
+  /** The estimate plus 10%, the margin the contract's guide uses with `--gas-estimate-multiplier 110`. */
+  readonly gasLimit: bigint;
+  readonly maxFeePerGas: bigint;
+  /** gasLimit × maxFeePerGas: what the wallet must hold for the network to accept the transaction. */
+  readonly maxCost: bigint;
+  readonly balance: bigint;
+  readonly enough: boolean;
+}
+
+/** The EIP-1559 maximum fee per gas, or the legacy gas price on a chain without EIP-1559. */
+async function maxFeePerGas(client: PublicClient): Promise<bigint> {
+  try {
+    return (await client.estimateFeesPerGas()).maxFeePerGas;
+  } catch {
+    return client.getGasPrice();
+  }
+}
+
+export async function estimateDeployment(
+  client: PublicClient,
+  from: Address,
+  data: Hex
+): Promise<CostEstimate> {
+  const [gas, fees, balance] = await Promise.all([
+    client.estimateGas({ account: from, to: CREATE2_DEPLOYER, data }),
+    maxFeePerGas(client),
+    client.getBalance({ address: from }),
+  ]);
+  const gasLimit = (gas * 110n + 99n) / 100n;
+  const maxCost = gasLimit * fees;
+  return {
+    gas,
+    gasLimit,
+    maxFeePerGas: fees,
+    maxCost,
+    balance,
+    enough: balance >= maxCost,
+  };
+}

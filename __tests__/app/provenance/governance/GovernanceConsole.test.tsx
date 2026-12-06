@@ -301,3 +301,57 @@ describe("GovernanceConsole", () => {
     expect(walletCalls).toEqual([]);
   });
 });
+
+describe("GovernanceConsole with a registry from a link", () => {
+  it("reads the linked registry's owner as its Safe and marks it as not listed", async () => {
+    render(
+      <GovernanceConsole
+        requested={{
+          chainId: 11155111,
+          registry: "0x1111111111111111111111111111111111111111",
+          rpcUrl: "https://rpc.example.org",
+        }}
+      />
+    );
+    expect(
+      await screen.findByText("Registry opened from a link")
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/6529 does not list this registry/u)
+    ).toBeInTheDocument();
+    // On a named network the page reads through its own endpoint, whatever the link says.
+    expect(
+      screen.getByText("Read through ethereum-sepolia-rpc.publicnode.com")
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("radio", { name: /Registry opened from a link/u })
+    ).toBeChecked();
+    expect(
+      await screen.findByText("Matches the pinned Safe")
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Add the profile registrations" })
+    ).toBeInTheDocument();
+  });
+
+  it("selects a listed registry when the link names one", async () => {
+    render(
+      <GovernanceConsole
+        requested={{
+          chainId: 11155111,
+          registry: registryPins[1]!.registry,
+          rpcUrl: null,
+        }}
+      />
+    );
+    expect(
+      screen.getByRole("radio", {
+        name: new RegExp(
+          registryPins[1]!.name.replaceAll(/[().]/gu, String.raw`\$&`),
+          "u"
+        ),
+      })
+    ).toBeChecked();
+    expect(screen.queryByText("Registry opened from a link")).toBeNull();
+  });
+});

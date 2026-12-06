@@ -1,0 +1,732 @@
+"use client";
+
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import type { Hex, PublicClient } from "viem";
+import "@/i18n/namespaces/provenance-explorer";
+import type { MessageKey } from "@/i18n/messages";
+import {
+  literalIndex,
+  type SubjectSummary,
+  type Version,
+} from "@/lib/provenance-core/registry";
+import {
+  checkVersion,
+  pageCount,
+  parseSubjectId,
+  readHistory,
+  readRecordById,
+  readRecordPage,
+  type CheckOutcome,
+  type RegistryView,
+} from "@/lib/provenance-site/explorer";
+import {
+  BUTTON,
+  CARD,
+  ERROR_TEXT,
+  H2,
+  H3,
+  HINT,
+  INPUT,
+  LABEL,
+  MONO,
+  NOTICE,
+  SMALL,
+} from "../../_components/ui";
+import { CheckBadge, CheckDetail, type CheckState } from "./CheckResult";
+import {
+  algorithmName,
+  cidText,
+  integer,
+  shortHex,
+  tr,
+  utcTime,
+} from "./explorerText";
+import { useKeyedRead, type Load } from "./useKeyedRead";
+
+/** Checks run at once when a visitor checks a whole page. */
+const CHECKS_IN_FLIGHT = 4;
+
+const IDLE: CheckState = { phase: "idle" };
+
+const versionKey = (subjectId: Hex, version: number) =>
+  `${subjectId}:${version}`;
+
+type Checks = Readonly<Record<string, CheckState>>;
+type RunCheck = (subjectId: Hex, version: Version) => Promise<CheckOutcome>;
+
+function useChecks(view: RegistryView): { checks: Checks; run: RunCheck } {
+  const [checks, setChecks] = useState<Checks>({});
+  const run = useCallback<RunCheck>(
+    async (subjectId, version) => {
+      const key = versionKey(subjectId, version.version);
+      setChecks((current) => ({ ...current, [key]: { phase: "checking" } }));
+      const outcome = await checkVersion(
+        version,
+        view.registrations,
+        view.chainId,
+        view.registry
+      );
+      setChecks((current) => ({
+        ...current,
+        [key]: { phase: "done", outcome },
+      }));
+      return outcome;
+    },
+    [view]
+  );
+  return { checks, run };
+}
+
+function stateOf(checks: Checks, subjectId: Hex, version: number): CheckState {
+  return checks[versionKey(subjectId, version)] ?? IDLE;
+}
+
+function CheckButton({
+  version,
+  state,
+  onCheck,
+}: Readonly<{ version: number; state: CheckState; onCheck: () => void }>) {
+  return (
+    <button
+      type="button"
+      className={BUTTON}
+      disabled={state.phase === "checking"}
+      aria-label={tr("provenance.explorer.check.buttonLabel", {
+        version: integer(version),
+      })}
+      onClick={onCheck}
+    >
+      {tr("provenance.explorer.check.button")}
+    </button>
+  );
+}
+
+function RetryRow({
+  message,
+  onRetry,
+}: Readonly<{ message: MessageKey; onRetry: () => void }>) {
+  return (
+    <div className="tw-flex tw-flex-wrap tw-items-center tw-gap-3">
+      <p role="alert" className={ERROR_TEXT}>
+        {tr(message)}
+      </p>
+      <button type="button" className={BUTTON} onClick={onRetry}>
+        {tr("provenance.explorer.status.retry")}
+      </button>
+    </div>
+  );
+}
+
+function VersionFields({ version }: Readonly<{ version: Version }>) {
+  const label =
+    version.label === "" ? tr("provenance.explorer.none") : version.label;
+  const rows: [string, string, boolean][] = [
+    [
+      tr("provenance.explorer.history.release"),
+      integer(version.releaseId),
+      false,
+    ],
+    [
+      tr("provenance.explorer.history.effective"),
+      utcTime(version.effectiveAt),
+      false,
+    ],
+    [
+      tr("provenance.explorer.history.published"),
+      utcTime(version.publishedAt),
+      false,
+    ],
+    [tr("provenance.explorer.history.label"), label, false],
+    [tr("provenance.explorer.history.cid"), cidText(version.cid), true],
+    [
+      tr("provenance.explorer.history.digest", {
+        algorithm: algorithmName(version.contentHash.algorithm),
+      }),
+      version.contentHash.digest,
+      true,
+    ],
+  ];
+  return (
+    <dl className="tw-m-0 tw-grid tw-gap-1">
+      {rows.map(([term, value, mono]) => (
+        <div
+          key={term}
+          className="tw-grid tw-gap-x-3 sm:tw-grid-cols-[9rem_minmax(0,1fr)]"
+        >
+          <dt className={HINT}>{term}</dt>
+          <dd
+            className={`tw-m-0 tw-min-w-0 ${mono ? MONO : "tw-text-xs tw-text-iron-200"}`}
+          >
+            {value}
+          </dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+function VersionItem({
+  subjectId,
+  version,
+  checks,
+  onCheck,
+}: Readonly<{
+  subjectId: Hex;
+  version: Version;
+  checks: Checks;
+  onCheck: (version: Version) => void;
+}>) {
+  const state = stateOf(checks, subjectId, version.version);
+  return (
+    <li className="tw-flex tw-flex-col tw-gap-2 tw-rounded-lg tw-bg-iron-900/60 tw-p-3">
+      <div className="tw-flex tw-flex-wrap tw-items-center tw-gap-2">
+        <span className="tw-text-sm tw-font-semibold tw-text-iron-50">
+          {tr("provenance.explorer.history.version", {
+            version: integer(version.version),
+          })}
+        </span>
+        {version.deleted ? (
+          <span className="tw-text-red-200 tw-text-xs tw-font-semibold">
+            {tr("provenance.explorer.records.versionDeleted")}
+          </span>
+        ) : null}
+        <CheckBadge state={state} />
+      </div>
+      <VersionFields version={version} />
+      <div
+        className="tw-flex tw-flex-col tw-items-start tw-gap-2"
+        aria-live="polite"
+      >
+        <CheckButton
+          version={version.version}
+          state={state}
+          onCheck={() => onCheck(version)}
+        />
+        <CheckDetail state={state} />
+      </div>
+    </li>
+  );
+}
+
+function VersionHistory({
+  client,
+  view,
+  summary,
+  checks,
+  onCheck,
+}: Readonly<{
+  client: PublicClient;
+  view: RegistryView;
+  summary: SubjectSummary;
+  checks: Checks;
+  onCheck: (version: Version) => void;
+}>) {
+  const [attempt, setAttempt] = useState(0);
+  const headingId = useId();
+  const read = useCallback(
+    () =>
+      readHistory(
+        client,
+        view.registry,
+        summary.id,
+        summary.subject.versionCount,
+        view.block.number
+      ),
+    [client, view, summary]
+  );
+  const load = useKeyedRead(`history:${attempt}`, read);
+
+  return (
+    <div
+      className="tw-flex tw-flex-col tw-gap-3 tw-border-0 tw-border-t tw-border-solid tw-border-white/10 tw-pt-3"
+      aria-labelledby={headingId}
+      role="group"
+    >
+      <h4
+        id={headingId}
+        className="tw-m-0 tw-text-sm tw-font-semibold tw-text-iron-100"
+      >
+        {tr("provenance.explorer.history.heading")}
+      </h4>
+      {load.status === "loading" ? (
+        <p className={SMALL} role="status">
+          {tr("provenance.explorer.history.loading")}
+        </p>
+      ) : null}
+      {load.status === "error" ? (
+        <RetryRow
+          message="provenance.explorer.history.failed"
+          onRetry={() => setAttempt((n) => n + 1)}
+        />
+      ) : null}
+      {load.status === "ready" ? (
+        <ol className="tw-m-0 tw-flex tw-list-none tw-flex-col tw-gap-3 tw-p-0">
+          {[...load.value].reverse().map((version) => (
+            <VersionItem
+              key={version.version}
+              subjectId={summary.id}
+              version={version}
+              checks={checks}
+              onCheck={onCheck}
+            />
+          ))}
+        </ol>
+      ) : null}
+    </div>
+  );
+}
+
+/** The deletion a record row names: every version, the newest one, or none. */
+function deletionKey(summary: SubjectSummary): MessageKey | null {
+  if (summary.subject.deleted) {
+    return "provenance.explorer.records.subjectDeleted";
+  }
+  if (summary.latest?.deleted === true) {
+    return "provenance.explorer.records.versionDeleted";
+  }
+  return null;
+}
+
+function rowLabel(summary: SubjectSummary): string {
+  const label = summary.latest?.label ?? "";
+  return label === "" ? tr("provenance.explorer.records.noLabel") : label;
+}
+
+function RecordRow({
+  client,
+  view,
+  summary,
+  types,
+  checks,
+  onCheck,
+}: Readonly<{
+  client: PublicClient;
+  view: RegistryView;
+  summary: SubjectSummary;
+  types: ReadonlyMap<string, string>;
+  checks: Checks;
+  onCheck: (subjectId: Hex, version: Version) => void;
+}>) {
+  const [open, setOpen] = useState(false);
+  const historyId = useId();
+  const { subject, latest } = summary;
+  const type =
+    types.get(subject.recordType.toLowerCase()) ?? shortHex(subject.recordType);
+  const state =
+    latest === undefined ? IDLE : stateOf(checks, summary.id, latest.version);
+  const deletion = deletionKey(summary);
+  return (
+    <li className="tw-flex tw-flex-col tw-gap-3 tw-rounded-lg tw-border tw-border-solid tw-border-white/10 tw-p-3 sm:tw-p-4">
+      <div className="tw-flex tw-flex-col tw-gap-1">
+        <h3 className={`${H3} tw-break-words`}>{rowLabel(summary)}</h3>
+        <p className={SMALL}>
+          <span className="tw-text-iron-400">
+            {tr("provenance.explorer.records.type")}:{" "}
+          </span>
+          {type}
+        </p>
+        <p className={SMALL}>
+          {tr("provenance.explorer.records.version", {
+            version: integer(latest?.version ?? subject.versionCount),
+            count: integer(subject.versionCount),
+          })}
+          {deletion === null ? null : (
+            <span className="tw-text-red-200 tw-ml-2 tw-font-semibold">
+              {tr(deletion)}
+            </span>
+          )}
+        </p>
+        <p className={`${HINT} tw-break-all`}>
+          {tr("provenance.explorer.records.subjectId")}:{" "}
+          <span className="tw-font-mono">{summary.id}</span>
+        </p>
+      </div>
+      <div className="tw-flex tw-flex-wrap tw-items-center tw-gap-2">
+        <CheckBadge state={state} />
+        {latest === undefined ? null : (
+          <CheckButton
+            version={latest.version}
+            state={state}
+            onCheck={() => onCheck(summary.id, latest)}
+          />
+        )}
+        <button
+          type="button"
+          className={BUTTON}
+          aria-expanded={open}
+          aria-controls={historyId}
+          onClick={() => setOpen((value) => !value)}
+        >
+          {tr(
+            open
+              ? "provenance.explorer.records.hideHistory"
+              : "provenance.explorer.records.showHistory"
+          )}
+        </button>
+      </div>
+      <div aria-live="polite">
+        <CheckDetail state={state} />
+      </div>
+      <div id={historyId}>
+        {open ? (
+          <VersionHistory
+            client={client}
+            view={view}
+            summary={summary}
+            checks={checks}
+            onCheck={(version) => onCheck(summary.id, version)}
+          />
+        ) : null}
+      </div>
+    </li>
+  );
+}
+
+function FindRecord({
+  finding,
+  onFind,
+  onClear,
+}: Readonly<{
+  finding: boolean;
+  onFind: (subjectId: Hex) => void;
+  onClear: () => void;
+}>) {
+  const id = useId();
+  const [text, setText] = useState("");
+  const [invalid, setInvalid] = useState(false);
+  return (
+    <form
+      className="tw-flex tw-flex-col tw-gap-2"
+      onSubmit={(event) => {
+        event.preventDefault();
+        const subjectId = parseSubjectId(text);
+        setInvalid(subjectId === null);
+        if (subjectId !== null) onFind(subjectId);
+      }}
+    >
+      <label htmlFor={id} className={LABEL}>
+        {tr("provenance.explorer.records.find")}
+      </label>
+      <div className="tw-flex tw-flex-col tw-gap-2 sm:tw-flex-row">
+        <input
+          id={id}
+          className={`${INPUT} tw-font-mono`}
+          value={text}
+          spellCheck={false}
+          autoComplete="off"
+          aria-invalid={invalid}
+          aria-describedby={`${id}-hint`}
+          onChange={(event) => setText(event.target.value)}
+        />
+        <button type="submit" className={BUTTON} disabled={finding}>
+          {tr("provenance.explorer.records.findButton")}
+        </button>
+        <button
+          type="button"
+          className={BUTTON}
+          onClick={() => {
+            setText("");
+            setInvalid(false);
+            onClear();
+          }}
+        >
+          {tr("provenance.explorer.records.findBack")}
+        </button>
+      </div>
+      <p id={`${id}-hint`} className={invalid ? ERROR_TEXT : HINT}>
+        {tr(
+          invalid
+            ? "provenance.explorer.records.findInvalid"
+            : "provenance.explorer.records.findHint"
+        )}
+      </p>
+    </form>
+  );
+}
+
+interface BatchState {
+  readonly done: number;
+  readonly total: number;
+  readonly matches: number;
+  readonly mismatches: number;
+}
+
+function batchText(batch: BatchState | null): string {
+  if (batch === null) return "";
+  if (batch.done < batch.total) {
+    return tr("provenance.explorer.records.checkProgress", {
+      done: integer(batch.done),
+      total: integer(batch.total),
+    });
+  }
+  return tr("provenance.explorer.records.checkSummary", {
+    total: integer(batch.total),
+    matches: integer(batch.matches),
+    mismatches: integer(batch.mismatches),
+    others: integer(batch.total - batch.matches - batch.mismatches),
+  });
+}
+
+/**
+ * The button that checks every record shown, with its progress. The list keys it by page, so a new
+ * page starts with no count.
+ */
+function PageCheck({
+  summaries,
+  run,
+}: Readonly<{ summaries: readonly SubjectSummary[]; run: RunCheck }>) {
+  const [batch, setBatch] = useState<BatchState | null>(null);
+  const mounted = useRef(true);
+  useEffect(
+    () => () => {
+      mounted.current = false;
+    },
+    []
+  );
+
+  const checkAll = async () => {
+    const targets = summaries.flatMap((summary) =>
+      summary.latest === undefined
+        ? []
+        : [{ subjectId: summary.id, version: summary.latest }]
+    );
+    const tally = { done: 0, total: targets.length, matches: 0, mismatches: 0 };
+    setBatch({ ...tally });
+    let next = 0;
+    const worker = async () => {
+      while (next < targets.length) {
+        const target = targets[next++]!;
+        const outcome = await run(target.subjectId, target.version);
+        if (!mounted.current) return;
+        tally.done += 1;
+        if (outcome.status === "matches") tally.matches += 1;
+        if (outcome.status === "mismatch") tally.mismatches += 1;
+        setBatch({ ...tally });
+      }
+    };
+    await Promise.all(
+      Array.from({ length: Math.min(CHECKS_IN_FLIGHT, targets.length) }, worker)
+    );
+  };
+
+  const running = batch !== null && batch.done < batch.total;
+  return (
+    <div className="tw-flex tw-flex-col tw-items-start tw-gap-2">
+      <button
+        type="button"
+        className={BUTTON}
+        disabled={summaries.length === 0 || running}
+        onClick={() => {
+          void checkAll();
+        }}
+      >
+        {tr("provenance.explorer.records.checkPage")}
+      </button>
+      <p className={SMALL} role="status">
+        {batchText(batch)}
+      </p>
+    </div>
+  );
+}
+
+function Pagination({
+  page,
+  pages,
+  busy,
+  onPage,
+}: Readonly<{
+  page: number;
+  pages: number;
+  busy: boolean;
+  onPage: (page: number) => void;
+}>) {
+  return (
+    <nav
+      aria-label={tr("provenance.explorer.records.pagination")}
+      className="tw-flex tw-flex-wrap tw-items-center tw-gap-3"
+    >
+      <button
+        type="button"
+        className={BUTTON}
+        disabled={page === 0 || busy}
+        onClick={() => onPage(page - 1)}
+      >
+        {tr("provenance.explorer.records.previous")}
+      </button>
+      <span className={SMALL} aria-live="polite">
+        {tr("provenance.explorer.records.page", {
+          page: integer(page + 1),
+          pages: integer(pages),
+        })}
+      </span>
+      <button
+        type="button"
+        className={BUTTON}
+        disabled={page >= pages - 1 || busy}
+        onClick={() => onPage(page + 1)}
+      >
+        {tr("provenance.explorer.records.next")}
+      </button>
+    </nav>
+  );
+}
+
+interface Search {
+  readonly subjectId: Hex;
+  readonly attempt: number;
+}
+
+/** What the list shows above its rows: loading, a failed read, or a search with no result. */
+function ListStatus({
+  load,
+  searching,
+  onRetry,
+}: Readonly<{
+  load: Load<readonly SubjectSummary[]>;
+  searching: boolean;
+  onRetry: () => void;
+}>) {
+  if (load.status === "loading") {
+    return (
+      <p className={SMALL} role="status">
+        {tr("provenance.explorer.records.loading")}
+      </p>
+    );
+  }
+  if (load.status === "error") {
+    return (
+      <RetryRow
+        message="provenance.explorer.records.failed"
+        onRetry={onRetry}
+      />
+    );
+  }
+  if (searching && load.value.length === 0) {
+    return (
+      <p role="status" className={SMALL}>
+        {tr("provenance.explorer.records.findNone")}
+      </p>
+    );
+  }
+  return null;
+}
+
+function RecordPages({
+  client,
+  view,
+}: Readonly<{ client: PublicClient; view: RegistryView }>) {
+  const total = view.overview.subjectCount;
+  const pages = pageCount(total);
+  const block = view.block.number;
+  const [page, setPage] = useState(0);
+  const [attempt, setAttempt] = useState(0);
+  const [search, setSearch] = useState<Search | null>(null);
+  const { checks, run } = useChecks(view);
+  const types = useMemo(
+    () => literalIndex(view.registrations),
+    [view.registrations]
+  );
+
+  // One read serves the list: a page of records, or the one record a search names.
+  const read = useCallback(async (): Promise<readonly SubjectSummary[]> => {
+    if (search === null) {
+      return readRecordPage(client, view.registry, page, total, block);
+    }
+    const found = await readRecordById(
+      client,
+      view.registry,
+      search.subjectId,
+      block
+    );
+    return found === null ? [] : [found];
+  }, [client, view.registry, page, total, block, search]);
+  const listKey =
+    search === null
+      ? `page:${page}`
+      : `find:${search.subjectId}:${search.attempt}`;
+  const load = useKeyedRead(`${listKey}:${attempt}`, read);
+  const shown = load.status === "ready" ? load.value : [];
+
+  return (
+    <>
+      <FindRecord
+        finding={search !== null && load.status === "loading"}
+        onFind={(subjectId) =>
+          setSearch((current) => ({
+            subjectId,
+            attempt: (current?.attempt ?? 0) + 1,
+          }))
+        }
+        onClear={() => setSearch(null)}
+      />
+      <p className={NOTICE}>{tr("provenance.explorer.records.checkLimit")}</p>
+      <PageCheck key={listKey} summaries={shown} run={run} />
+      <ListStatus
+        load={load}
+        searching={search !== null}
+        onRetry={() => setAttempt((n) => n + 1)}
+      />
+      {shown.length === 0 ? null : (
+        <ul className="tw-m-0 tw-flex tw-list-none tw-flex-col tw-gap-3 tw-p-0">
+          {shown.map((summary) => (
+            <RecordRow
+              key={summary.id}
+              client={client}
+              view={view}
+              summary={summary}
+              types={types}
+              checks={checks}
+              onCheck={(subjectId, version) => {
+                void run(subjectId, version);
+              }}
+            />
+          ))}
+        </ul>
+      )}
+      {search === null && pages > 1 ? (
+        <Pagination
+          page={page}
+          pages={pages}
+          busy={load.status === "loading"}
+          onPage={(next) => setPage(Math.min(pages - 1, Math.max(0, next)))}
+        />
+      ) : null}
+    </>
+  );
+}
+
+/** The registry's records, a page at a time, each with its version history and content check. */
+export default function RecordBrowser({
+  client,
+  view,
+}: Readonly<{ client: PublicClient; view: RegistryView }>) {
+  const total = view.overview.subjectCount;
+  return (
+    <section
+      aria-labelledby="explorer-records-heading"
+      className={`${CARD} tw-flex tw-flex-col tw-gap-4`}
+    >
+      <div className="tw-flex tw-flex-col tw-gap-1">
+        <h2 id="explorer-records-heading" className={H2}>
+          {tr("provenance.explorer.records.heading")}{" "}
+          <span className="tw-font-normal tw-tabular-nums tw-text-iron-400">
+            {integer(total)}
+          </span>
+        </h2>
+        <p className={SMALL}>{tr("provenance.explorer.records.order")}</p>
+      </div>
+      {total === 0 ? (
+        <p className={SMALL}>{tr("provenance.explorer.records.empty")}</p>
+      ) : (
+        <RecordPages client={client} view={view} />
+      )}
+    </section>
+  );
+}

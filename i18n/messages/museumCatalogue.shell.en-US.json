@@ -34,6 +34,7 @@
   "museum.catalogue.shell.footer.testnet": "The registry is a test contract on the Sepolia network, not on Ethereum mainnet.",
   "museum.catalogue.shell.footer.fixture": "Shown from a saved copy of the registry's records.",
   "museum.catalogue.shell.footer.registryLink": "The registry contract on Sepolia Etherscan",
+  "museum.catalogue.shell.footer.provenanceLink": "How 6529 Provenance works",
   "museum.catalogue.shell.breadcrumbs.label": "Breadcrumb",
   "museum.catalogue.shell.status.inCollection": "In the Collection",
   "museum.catalogue.shell.status.coming": "Coming",

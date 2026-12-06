@@ -220,6 +220,28 @@ export default async function MuseumAboutPage() {
             </a>
           </p>
         )}
+        <p className={`${PROSE} tw-mt-4`}>
+          {t(locale, "museum.catalogue.about.record.open")}
+        </p>
+        <p className={LINK_ROW}>
+          <Link href="/provenance" prefetch={false} className={TEXT_LINK}>
+            {t(locale, "museum.catalogue.about.record.protocolLink")}
+          </Link>
+          <Link
+            href="/provenance/deploy"
+            prefetch={false}
+            className={TEXT_LINK}
+          >
+            {t(locale, "museum.catalogue.about.record.deployLink")}
+          </Link>
+          <Link
+            href="/provenance/deploy#front-door"
+            prefetch={false}
+            className={TEXT_LINK}
+          >
+            {t(locale, "museum.catalogue.about.record.frontDoorLink")}
+          </Link>
+        </p>
       </ReadingSection>
 
       <ReadingSection
