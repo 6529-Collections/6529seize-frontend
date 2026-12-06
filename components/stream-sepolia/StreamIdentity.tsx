@@ -9,6 +9,7 @@ import { formatAddress } from "@/helpers/addressFormatting";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/stream-sepolia";
+import { artistLineOf } from "@/lib/stream/artistLine";
 import { sameAddress } from "@/lib/stream/state";
 import { getIdentityQueryOptions } from "@/services/api/identity-query";
 
@@ -88,6 +89,45 @@ export function StreamIdentity({ address }: { readonly address: string }) {
           {isYou ? t(locale, "streamSepolia.you") : (ens ?? formatAddress(address))}
         </a>
       )}
+    </span>
+  );
+}
+
+/**
+ * A work's artist as plain text, for a card: "You", the 6529 profile handle,
+ * else the name the work's record declares followed by the shortened address
+ * (never the record name alone: it is declared, not verified), else the ENS
+ * name or the shortened address.
+ */
+export function useStreamArtistName(address: string | undefined, recordName: string | null | undefined): string | null {
+  const locale = useBrowserLocale();
+  const wallet = useStreamWallet();
+  const identity = useIdentity(address ?? "");
+  if (!address) return null;
+  const handle = nonEmpty(identity.data?.handle);
+  if (sameAddress(address, wallet.address)) return handle ? t(locale, "streamSepolia.youHandle", { handle }) : t(locale, "streamSepolia.you");
+  const line = artistLineOf({ handle, recordName, address });
+  if (line.kind === "handle") return line.handle;
+  if (line.kind === "recordName") return t(locale, "streamSepolia.artist.recordName", { name: line.name, address: formatAddress(address) });
+  return displayNameOf(identity.data?.display) ?? formatAddress(address);
+}
+
+/**
+ * A work's artist on its page: as StreamIdentity, except that without a 6529
+ * profile a name from the work's record is shown first, with the shortened
+ * address beside it linking to Sepolia Etherscan.
+ */
+export function StreamArtist({ address, recordName }: { readonly address: string; readonly recordName: string | null | undefined }) {
+  const wallet = useStreamWallet();
+  const identity = useIdentity(address);
+  const line = artistLineOf({ handle: nonEmpty(identity.data?.handle), recordName, address });
+  if (line.kind !== "recordName" || sameAddress(address, wallet.address)) return <StreamIdentity address={address} />;
+  return (
+    <span className="tw-inline-flex tw-min-w-0 tw-flex-wrap tw-items-baseline tw-gap-x-1.5 tw-align-middle">
+      <span className="tw-text-iron-100">{line.name}</span>
+      <a href={sepoliaAddressUrl(address)} target="_blank" rel="noreferrer" className={NAME_CLASS} title={address}>
+        ({formatAddress(address)})
+      </a>
     </span>
   );
 }

@@ -628,6 +628,7 @@ export const STREAM_SEPOLIA_MESSAGES = registerSourceMessages({
   "streamSepolia.featured.noBid": "No bids yet · {left} left",
   "streamSepolia.featured.sold": "Sold for {amount} ETH",
   "streamSepolia.card.by": "by {name}",
+  "streamSepolia.artist.recordName": "{name} ({address})",
   "streamSepolia.home.none": "Nothing on sale here yet.",
   "streamSepolia.home.sold": "Recently sold",
   "streamSepolia.home.unsold": "Ended without a buyer",

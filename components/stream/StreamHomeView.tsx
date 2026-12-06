@@ -4,7 +4,7 @@ import Link from "next/link";
 
 import NftPurchasingGate from "@/components/common/NftPurchasingGate";
 import { StreamLoading } from "@/components/stream-sepolia/StreamLoading";
-import { useStreamName } from "@/components/stream-sepolia/StreamIdentity";
+import { useStreamArtistName } from "@/components/stream-sepolia/StreamIdentity";
 import { ServerChainClockProvider, useNow } from "@/components/stream-sepolia/useStreamData";
 import { THE_MEMES_GRID_CLASS_NAME } from "@/components/the-memes/theMemesLayout";
 import { getButtonClasses } from "@/components/utils/button/buttonStyles";
@@ -25,7 +25,7 @@ const LABEL = "tw-m-0 tw-text-[11px] tw-font-semibold tw-uppercase tw-tracking-w
 function Hero({ sale, now }: { readonly sale: SaleCard; readonly now: number }) {
   const locale = useBrowserLocale();
   const title = saleTitle(sale, locale);
-  const artist = useStreamName(sale.artist);
+  const artist = useStreamArtistName(sale.artist, sale.artistName);
   const status = saleStatus(sale, now, locale);
   const href = streamWorkHref(sale);
   const live = sale.phase === "live";
