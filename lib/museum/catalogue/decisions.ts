@@ -54,6 +54,40 @@ const DECISION_TYPES: Record<string, CatalogueDecision["type"]> = {
   correction: "correction",
 };
 
+/**
+ * Museum record types (`ext.6529networkmuseum.record_type`) of a correction
+ * record that amends rather than corrects: it binds a title or a signed
+ * statement anew. A field correction stays a correction. On the beta.3
+ * registry these keep the kind `correction`, since a subject's kind cannot
+ * change across versions.
+ */
+const AMENDMENT_RECORD_TYPES: ReadonlySet<string> = new Set([
+  "TITLE_BINDING_AMENDMENT",
+  "SIGNED_STATEMENT_AMENDMENT",
+]);
+
+/**
+ * A decision record's type. An amendment is a correction record of an
+ * amending record type, or (where a registry publishes it under its own
+ * kind) an approval whose outcome is `amended`.
+ */
+function decisionTypeOf(
+  record: Rec,
+  stated: string | null
+): CatalogueDecision["type"] {
+  const kind = record.profile?.kind ?? "";
+  const recordType = museumExt(record)?.["record_type"];
+  if (
+    kind === "correction" &&
+    typeof recordType === "string" &&
+    AMENDMENT_RECORD_TYPES.has(recordType)
+  ) {
+    return "amendment";
+  }
+  if (kind === "approval" && stated === "amended") return "amendment";
+  return DECISION_TYPES[kind] ?? "governance";
+}
+
 /** A Wave decision's local ID: `6529NM-GOV-<serial>`. */
 const WAVE_DECISION = /^6529NM-GOV-(\d+)$/u;
 
@@ -201,7 +235,7 @@ function draftOf(
     type:
       familyOf(record) === "PRV_OBSERVATION"
         ? observationType(context, groups)
-        : (DECISION_TYPES[record.profile?.kind ?? ""] ?? "governance"),
+        : decisionTypeOf(record, stated),
     decidedBy,
     outcome: decidedBy === "network" ? outcome : museumOutcome(stated),
     works: namedWorks(context, record),
@@ -291,15 +325,78 @@ export function decisionId(draft: DecisionDraft): string {
 /**
  * When it was decided: a Network vote's decision time (the observation's,
  * else a Wave decision record's own effective time), never the time the
- * result was read; a Museum decision's effective time.
+ * result was read; a Museum decision's date as its Museum record states it.
  */
 export function decisionDate(draft: Unnamed): string | null {
   const own =
     familyOf(draft.record) === "PRV_DECISION"
       ? isoDate(draft.record.profile?.effectiveAt ?? null)
       : null;
-  if (draft.decidedBy === "museum") return own;
+  if (draft.decidedBy === "museum") return statedDate(draft) ?? own;
   return draft.observation?.date ?? own;
+}
+
+/** The one-line summary a Museum record gives (`ext.6529networkmuseum.summary`), for lists. */
+function recordSummary(record: Rec): string | null {
+  const value = museumExt(record)?.["summary"];
+  return typeof value === "string" && value.trim() !== "" ? value.trim() : null;
+}
+
+/**
+ * The events and fields in which a Museum record states when its act took
+ * effect, by decision type, as the published records carry them: an
+ * accession's `accession` event; a gift acceptance's
+ * `formal_acceptance_date`.
+ */
+const STATED: Partial<
+  Record<
+    CatalogueDecision["type"],
+    { readonly events: readonly string[]; readonly fields: readonly string[] }
+  >
+> = {
+  accession: { events: ["accession"], fields: [] },
+  giftAcceptance: { events: [], fields: ["formal_acceptance_date"] },
+};
+
+/** The first of `names` that `ext` gives as a date. */
+function firstDate(
+  ext: Record<string, unknown>,
+  names: readonly string[]
+): string | null {
+  for (const name of names) {
+    const date = isoDate(stringOf(ext[name]));
+    if (date !== null) return date;
+  }
+  return null;
+}
+
+/**
+ * A Museum decision's date as its Museum record states it: the event or
+ * field its type names, else the record's `effective_at`. The registry
+ * record's own effective time is that of its newest version, which a later
+ * amendment can move (lot .003's accession of 23 August was re-versioned
+ * on 29 November).
+ */
+function statedDate(draft: Unnamed): string | null {
+  const ext = museumExt(draft.record);
+  if (ext === null) return null;
+  const stated = STATED[draft.type];
+  const events = Array.isArray(ext["events"]) ? ext["events"] : [];
+  const event =
+    stated === undefined
+      ? undefined
+      : events
+          .map((item) => asRecord(item))
+          .find(
+            (item) =>
+              typeof item?.["event_type"] === "string" &&
+              stated.events.includes(item["event_type"])
+          );
+  return (
+    isoDate(stringOf(event?.["occurred_at"])) ??
+    firstDate(ext, stated?.fields ?? []) ??
+    isoDate(stringOf(ext["effective_at"]))
+  );
 }
 
 /** The Wave drop a Network decision was voted in. */
@@ -475,6 +572,7 @@ function decisionOf(
         : null,
     wave: wave === null ? null : { label: id, href: wave },
     statement: bodyText(draft.record, "text"),
+    summary: recordSummary(draft.record),
     works: named,
     text,
     acquisitions: draft.groups

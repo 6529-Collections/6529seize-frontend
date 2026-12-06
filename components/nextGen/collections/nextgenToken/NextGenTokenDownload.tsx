@@ -1,6 +1,10 @@
 "use client";
 
-import { faDownload, faExternalLink } from "@fortawesome/free-solid-svg-icons";
+import {
+  faDownload,
+  faExternalLink,
+  faShareNodes,
+} from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { useEffect, useState } from "react";
 import { Tooltip } from "react-tooltip";
@@ -8,6 +12,7 @@ import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import useCapacitor from "@/hooks/useCapacitor";
 import useDownloader from "@/hooks/useDownloader";
 import { t } from "@/i18n/messages";
+import "@/i18n/namespaces/save-to-device";
 import type { NextGenToken } from "@/entities/INextgen";
 import { numberWithCommas } from "@/helpers/Helpers";
 import { openUrlInNewTab } from "@/helpers/open-url.helpers";
@@ -209,13 +214,22 @@ function NextGenTokenDownloadButton(
     return <Spinner />;
   }
 
+  const url = getUrl(props.token, props.quality);
+  const fileName = `${props.token.id}_${props.quality.toUpperCase()}.png`;
+  // The phone apps hand the image to the system share panel, unless they
+  // save to the device; those download for real and offer Share as well.
+  const sharePanelOnly = isCapacitor && !downloader.canSaveToDevice;
+  const buttonClassName = `tw-inline-flex tw-h-9 tw-w-9 tw-items-center tw-justify-center tw-rounded-md tw-border-0 tw-bg-transparent tw-text-iron-300 hover:tw-bg-white/10 hover:tw-text-white focus:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400 ${
+    props.class ?? ""
+  }`;
+  const tooltipClassName = "!tw-bg-iron-900 !tw-px-2 !tw-py-1 !tw-text-white";
+
   return (
     <>
       <button
         type="button"
         aria-label={
-          // The phone apps hand the image to the system share panel.
-          isCapacitor
+          sharePanelOnly
             ? t(locale, "nextgen.token.saveOrShareResolution", {
                 resolution: props.quality,
               })
@@ -225,14 +239,9 @@ function NextGenTokenDownloadButton(
         }
         data-tooltip-id={`download-${props.token.id}-${props.quality}`}
         onClick={() => {
-          downloader.download(
-            getUrl(props.token, props.quality),
-            `${props.token.id}_${props.quality.toUpperCase()}.png`
-          );
+          void downloader.download(url, fileName);
         }}
-        className={`tw-inline-flex tw-h-9 tw-w-9 tw-items-center tw-justify-center tw-rounded-md tw-border-0 tw-bg-transparent tw-text-iron-300 hover:tw-bg-white/10 hover:tw-text-white focus:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400 ${
-          props.class ?? ""
-        }`}
+        className={buttonClassName}
       >
         <FontAwesomeIcon
           icon={faDownload}
@@ -244,10 +253,39 @@ function NextGenTokenDownloadButton(
         id={`download-${props.token.id}-${props.quality}`}
         place="top"
         delayShow={100}
-        className="!tw-bg-iron-900 !tw-px-2 !tw-py-1 !tw-text-white"
+        className={tooltipClassName}
       >
-        {t(locale, isCapacitor ? "media.saveOrShare" : "media.download")}
+        {t(locale, sharePanelOnly ? "media.saveOrShare" : "media.download")}
       </Tooltip>
+      {downloader.canSaveToDevice && (
+        <>
+          <button
+            type="button"
+            aria-label={t(locale, "saveToDevice.shareResolution", {
+              resolution: props.quality,
+            })}
+            data-tooltip-id={`share-${props.token.id}-${props.quality}`}
+            onClick={() => {
+              void downloader.share(url, fileName);
+            }}
+            className={buttonClassName}
+          >
+            <FontAwesomeIcon
+              icon={faShareNodes}
+              className="tw-h-4 tw-w-4"
+              aria-hidden="true"
+            />
+          </button>
+          <Tooltip
+            id={`share-${props.token.id}-${props.quality}`}
+            place="top"
+            delayShow={100}
+            className={tooltipClassName}
+          >
+            {t(locale, "saveToDevice.share")}
+          </Tooltip>
+        </>
+      )}
     </>
   );
 }

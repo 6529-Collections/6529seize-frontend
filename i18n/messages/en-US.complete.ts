@@ -18,6 +18,7 @@ import { NFT_DELEGATION_MOVE_MESSAGES } from "@/i18n/namespaces/nft-delegation-m
 import { PROFILE_PROXY_MESSAGES } from "@/i18n/namespaces/profile-proxy";
 import { PROVENANCE_GOVERNANCE_MESSAGES } from "@/i18n/namespaces/provenance-governance";
 import { PROVENANCE_TERMS_MESSAGES } from "@/i18n/namespaces/provenance-terms";
+import { SAVE_TO_DEVICE_MESSAGES } from "@/i18n/namespaces/save-to-device";
 import { STREAM_MESSAGES } from "@/i18n/namespaces/stream";
 import { STREAM_SEPOLIA_MESSAGES } from "@/i18n/namespaces/stream-sepolia";
 import { STREAM_SEPOLIA_MONEY_MESSAGES } from "@/i18n/namespaces/stream-sepolia-money";
@@ -58,6 +59,7 @@ export const EN_US_MESSAGES = {
   ...PROFILE_PROXY_MESSAGES,
   ...PROVENANCE_GOVERNANCE_MESSAGES,
   ...PROVENANCE_TERMS_MESSAGES,
+  ...SAVE_TO_DEVICE_MESSAGES,
   ...STREAM_MESSAGES,
   ...STREAM_SEPOLIA_MESSAGES,
   ...STREAM_SEPOLIA_NETWORK_MESSAGES,
