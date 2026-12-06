@@ -166,27 +166,29 @@ stopped, so its timer does not change the work until a browser check presses
 **Play**. The frame and the caption keep one size, so nothing below them moves.
 
 Under the slideshow, a tour follows one work in the Collection through seven
-stations: its token on Ethereum, the 6529 Network's decision that chose it, who
-paid or gave, the Museum's Safe that holds it (with the Safe's live signers, read
-as on the About page), its record on the registry, the sites that can open it,
-and how to take part. Each station has a headline, a line and a **Proof**
-disclosure with the transactions, records and links behind it; on the record's
-station, **Check this record** fetches the record's bytes by their CID and checks
-them against the digest on chain, in the browser. **Choose a way in** (Gift,
-Community purchase, Meme Card, Open call, Surprise me) switches to another work
-that came that way at any station. A way is offered only when at least one work
-can travel every station: it is in the Collection, has an image and a token, and
-an adopted decision of the Network reaches its acquisition. Each visit carries up
-to six works a way, drawn as the slideshow draws its works, and opens on another
-work than the slideshow's first. On the doors station, **Switch off 6529.io**
-darkens the 6529.io door while the plain page, the raw record and the terminal
-keep showing the work. A work shown as video or HTML appears only as its still.
-On a first visit the tour plays by itself once half of it is in view, moving
-on every eight seconds after a four-second opening; any click, tap or key stops
-it, and **Pause** and **Play** sit beside the station counter. It never plays by
-itself under reduced motion or in a browser under automation. **Previous** and
-**Next**, the numbered station list, the arrow keys and a swipe move it. The
-stage keeps one height at every station, so nothing below it moves.
+stations. They show its token on Ethereum, the 6529 Network's decision behind it,
+who paid or gave, and the Museum's Safe that holds it, with the Safe's live
+signers read as on the About page. Then come its record on the registry, the
+sites that can open it, and how to take part. Each station has a headline, a
+line and a **Proof** disclosure. It lists the transactions, records and links
+behind the station. On the record's station, **Check the record** fetches the
+record's bytes by their CID and checks them against the digest on chain, in the
+browser. **Choose a way in** (Gift, Community purchase, Meme Card funding, Open
+call, Surprise me) switches to another work that came that way at any station.
+A way is offered only when at least one work can travel every station: it is in
+the Collection, has an image and a token, and an adopted decision of the Network
+reaches its acquisition. Each visit carries up to six works a way, drawn as the
+slideshow draws its works. The tour opens on another work than the slideshow's
+first when there is one. On the doors station, **Switch off 6529.io** darkens the
+6529.io door while the plain page, the raw record and the terminal keep showing
+the work. A work shown as video or HTML appears only as its still. On a first
+visit the tour plays by itself once half of it is in view. It waits four seconds
+at the opening, then moves on every eight seconds. Any click, tap or key stops
+it, and an icon button, **Pause** (**Play** while the tour is stopped), sits
+beside the station counter. It never plays by itself under reduced motion or in
+a browser under automation. **Previous** and **Next**, the numbered station
+list, the arrow keys and a swipe move it. The stage keeps one height at every
+station, so nothing below it moves.
 
 The home page explains how the registry becomes the Museum; **Verify** checks
 each record's contents against the digest stored on chain, in the visitor's

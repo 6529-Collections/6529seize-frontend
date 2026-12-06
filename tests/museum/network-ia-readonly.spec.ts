@@ -464,7 +464,10 @@ test.describe("Museum catalogue IA @surface @readonly", () => {
     const height = (locator: typeof tour) =>
       locator.evaluate((element) => element.getBoundingClientRect().height);
     const before = { tour: await height(tour), below: await pageTop(below) };
-    const next = tour.getByRole("button", { name: "Next station", exact: true });
+    const next = tour.getByRole("button", {
+      name: "Next station",
+      exact: true,
+    });
     const seen: string[] = [];
     for (let station = 1; station <= 7; station += 1) {
       await next.click();
@@ -475,7 +478,7 @@ test.describe("Museum catalogue IA @surface @readonly", () => {
       expect(await height(tour)).toBe(before.tour);
       expect(await pageTop(below)).toBe(before.below);
     }
-    expect(seen[0]).toBe("This work lives on Ethereum.");
+    expect(seen[0]).toBe("This work lives on Ethereum as a token.");
     expect(seen[1]).toBe("The network chose it.");
     expect(seen[6]).toBe(
       "Every museum in history has had an owner. This one has a network."
@@ -489,9 +492,10 @@ test.describe("Museum catalogue IA @surface @readonly", () => {
       .getByRole("button", { name: "Switch off 6529.io", exact: true })
       .click();
     await expect(
-      tour.getByText("Still here, read straight from Ethereum and IPFS.", {
-        exact: true,
-      })
+      tour.getByText(
+        "Without 6529.io, the record stays on Sepolia and the image on IPFS, for any other door to read.",
+        { exact: true }
+      )
     ).toBeVisible();
     await expectNoHorizontalOverflow(page, { tolerancePx: 1 });
   });

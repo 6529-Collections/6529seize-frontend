@@ -51,7 +51,7 @@ function story(
         tally: null,
       },
     },
-    paid: { kind: "gift", donor: { label: "punk6529", href: "/punk6529" } },
+    paid: { kind: "gift", donor: "punk6529" },
     transactions: [],
     received: null,
     deed: null,
@@ -126,7 +126,7 @@ describe("HomeLoop", () => {
   it("moves station by station with the buttons and the arrow keys", () => {
     renderLoop();
     fireEvent.click(screen.getByRole("button", { name: "Next station" }));
-    expect(headline()).toBe("This work lives on Ethereum.");
+    expect(headline()).toBe("This work lives on Ethereum as a token.");
     expect(screen.getByText("Station 1 of 7")).toBeInTheDocument();
     fireEvent.keyDown(screen.getByRole("button", { name: "Next station" }), {
       key: "ArrowRight",
@@ -134,12 +134,12 @@ describe("HomeLoop", () => {
     expect(headline()).toBe("The network chose it.");
     expect(
       screen.getByText(
-        "45 members voted for it on 6 November 2026, weighted by TDH."
+        "On 6 November 2026, 45 members voted on it, weighted by TDH."
       )
     ).toBeInTheDocument();
     expect(screen.getByRole("img", { name: "45 voters" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Previous station" }));
-    expect(headline()).toBe("This work lives on Ethereum.");
+    expect(headline()).toBe("This work lives on Ethereum as a token.");
   });
 
   it("opens each station's proof on tap", () => {
@@ -166,15 +166,13 @@ describe("HomeLoop", () => {
     const purchase = screen.getByRole("button", { name: "Community purchase" });
     fireEvent.click(purchase);
     expect(purchase).toHaveAttribute("aria-pressed", "true");
-    expect(headline()).toBe(
-      "Members pooled their funds and bought it for 0.459 ETH."
-    );
+    expect(headline()).toBe("Funds pooled by members bought it for 0.459 ETH.");
   });
 
   it("starts the tour at the first station when a way is chosen at the opening", () => {
     renderLoop();
     fireEvent.click(screen.getByRole("button", { name: "Gift" }));
-    expect(headline()).toBe("This work lives on Ethereum.");
+    expect(headline()).toBe("This work lives on Ethereum as a token.");
     expect(screen.getByRole("link", { name: /Title g2/u })).toBeInTheDocument();
   });
 
@@ -191,7 +189,9 @@ describe("HomeLoop", () => {
     ).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByText("Switched off")).toBeInTheDocument();
     expect(
-      screen.getByText("Still here, read straight from Ethereum and IPFS.")
+      screen.getByText(
+        "Without 6529.io, the record stays on Sepolia and the image on IPFS, for any other door to read."
+      )
     ).toBeInTheDocument();
     expect(screen.getByText("A plain web page")).toBeInTheDocument();
   });
@@ -204,16 +204,15 @@ describe("HomeLoop", () => {
     expect(headline()).toBe(
       "Every museum in history has had an owner. This one has a network."
     );
-    expect(screen.getByRole("link", { name: /Join the vote/u })).toHaveAttribute(
-      "href",
-      "/waves/museum"
-    );
+    expect(
+      screen.getByRole("link", { name: /Join the vote/u })
+    ).toHaveAttribute("href", "/waves/museum");
     fireEvent.click(
       screen.getByRole("button", {
         name: /Follow another way in: Community purchase/u,
       })
     );
-    expect(headline()).toBe("This work lives on Ethereum.");
+    expect(headline()).toBe("This work lives on Ethereum as a token.");
     expect(screen.getByRole("link", { name: /Title p1/u })).toBeInTheDocument();
   });
 
@@ -226,7 +225,10 @@ describe("HomeLoop", () => {
       signers: Array.from({ length: 7 }, (_, index) => ({
         address: `0x${String(index).repeat(40)}`,
         ens: null,
-        identity: index === 0 ? { handle: "nws_maybe", displayName: null, picture: null } : null,
+        identity:
+          index === 0
+            ? { handle: "nws_maybe", displayName: null, picture: null }
+            : null,
       })),
       change: null,
     };
@@ -241,7 +243,7 @@ describe("HomeLoop", () => {
     await act(async () => undefined);
     expect(globalThis.fetch).toHaveBeenCalledTimes(1);
     expect(
-      screen.getByText("Any 2 of these 7 signers can act")
+      screen.getByText("Any 2 of the Safe's 7 signers can act")
     ).toBeInTheDocument();
     expect(screen.getByText("nws_maybe")).toBeInTheDocument();
     expect(screen.getByText("and 4 more")).toBeInTheDocument();

@@ -1,5 +1,7 @@
 import {
   chosenOf,
+  donorFromCredit,
+  fundersFromCredit,
   loopStories,
   loopWays,
   openingStory,
@@ -34,7 +36,9 @@ function loopWork(
     id,
     href: `/museum/network/works/${id}`,
     title: `Title ${id}`,
-    artists: [{ label: "Gregory Crewdson", href: "/museum/network/artists/gc" }],
+    artists: [
+      { label: "Gregory Crewdson", href: "/museum/network/artists/gc" },
+    ],
     date: "2002",
     dateNote: null,
     status: options.status === undefined ? "inCollection" : options.status,
@@ -88,7 +92,10 @@ function loopWork(
 function decision(
   id: string,
   options: Partial<
-    Pick<CatalogueDecision, "type" | "decidedBy" | "outcome" | "voters" | "date">
+    Pick<
+      CatalogueDecision,
+      "type" | "decidedBy" | "outcome" | "voters" | "date"
+    >
   > = {}
 ): CatalogueDecision {
   return {
@@ -143,7 +150,10 @@ function acquisitionOf(
     status: "inCollection",
     path,
     source: path === "gift" ? { label: "punk6529", href: "/punk6529" } : null,
-    decisions: decisions.map((item) => ({ label: item.title, href: item.href })),
+    decisions: decisions.map((item) => ({
+      label: item.title,
+      href: item.href,
+    })),
     steps: [],
     funding: null,
     works,
@@ -223,11 +233,25 @@ describe("chosenOf", () => {
 
   it("names the approving vote of a purchase", () => {
     const approval = decision("1336667", { type: "approval" });
-    const purchase = acquisitionOf("a", "communityPurchase", [work], [approval]);
+    const purchase = acquisitionOf(
+      "a",
+      "communityPurchase",
+      [work],
+      [approval]
+    );
     const catalogue = catalogueOf([purchase], [approval]);
     expect(
       chosenOf(catalogue, purchase, decisionsByHref([approval]))?.kind
     ).toBe("vote");
+  });
+
+  it("names the vote on the Meme Card that paid for a work", () => {
+    const approval = decision("1400081", { type: "approval", voters: 81 });
+    const funded = acquisitionOf("a", "memeCardFunding", [work], [approval]);
+    const catalogue = catalogueOf([funded], [approval]);
+    expect(
+      chosenOf(catalogue, funded, decisionsByHref([approval]))
+    ).toMatchObject({ kind: "memeCard", decision: { voters: 81 } });
   });
 
   it("names a program for an open call", () => {
@@ -253,7 +277,10 @@ describe("chosenOf", () => {
 describe("storyOf", () => {
   const vote = decision("1623969");
 
-  function story(work: CatalogueWork, extra: Partial<CatalogueAcquisition> = {}) {
+  function story(
+    work: CatalogueWork,
+    extra: Partial<CatalogueAcquisition> = {}
+  ) {
     const gift = acquisitionOf("a", "gift", [work], [vote], extra);
     return storyOf(
       catalogueOf([gift], [vote]),
@@ -271,7 +298,7 @@ describe("storyOf", () => {
       artists: "Gregory Crewdson",
       token: { contract: CONTRACT, tokenId: "56" },
       holder: SAFE,
-      paid: { kind: "gift", donor: { label: "punk6529" } },
+      paid: { kind: "gift", donor: "punk6529" },
       record: {
         version: 3,
         versionCount: 3,
@@ -296,22 +323,42 @@ describe("storyOf", () => {
     const other = { label: "Other", href: "/museum/network/works/w2" };
     const result = story(work, {
       steps: [
-        step("paid", { transactionHash: "0xaa", amountWei: "459000000000000000" }),
-        step("received", { transactionHash: "0xbb", work: { label: "w1", href: work.href } }),
+        step("paid", {
+          transactionHash: "0xaa",
+          amountWei: "459000000000000000",
+        }),
+        step("received", {
+          transactionHash: "0xbb",
+          work: { label: "w1", href: work.href },
+        }),
         step("received", { transactionHash: "0xcc", work: other }),
         step("voted", { transactionHash: null }),
       ],
     });
-    expect(result?.transactions.map((item) => item.hash)).toEqual(["0xaa", "0xbb"]);
+    expect(result?.transactions.map((item) => item.hash)).toEqual([
+      "0xaa",
+      "0xbb",
+    ]);
     expect(result?.received?.hash).toBe("0xbb");
   });
 
   it("reads a community purchase's price from its single payment", () => {
     const approval = decision("1336667", { type: "approval" });
     const work = loopWork("w1");
-    const purchase = acquisitionOf("a", "communityPurchase", [work], [approval], {
-      steps: [step("paid", { transactionHash: "0xaa", amountWei: "459000000000000000" })],
-    });
+    const purchase = acquisitionOf(
+      "a",
+      "communityPurchase",
+      [work],
+      [approval],
+      {
+        steps: [
+          step("paid", {
+            transactionHash: "0xaa",
+            amountWei: "459000000000000000",
+          }),
+        ],
+      }
+    );
     const result = storyOf(
       catalogueOf([purchase], [approval]),
       purchase,
@@ -326,11 +373,59 @@ describe("storyOf", () => {
   });
 });
 
+describe("credit lines", () => {
+  it("reads a gift's donor when the records give no donor page", () => {
+    expect(donorFromCredit("Gift of punk6529, 2026")).toBe("punk6529");
+    expect(
+      donorFromCredit(
+        "Gift of punk6529, 2026; deed of gift signed 29 November 2026"
+      )
+    ).toBe("punk6529");
+    expect(donorFromCredit("Purchase organized by Shelby, 2026")).toBeNull();
+    expect(donorFromCredit(null)).toBeNull();
+  });
+
+  it("reads the funders a credit line names beside the Meme Card", () => {
+    expect(
+      fundersFromCredit(
+        "Purchased with the proceeds of Meme Card #550, proposed by RegularDad, and a contribution from MadaCollects, 2026"
+      )
+    ).toEqual(["MadaCollects"]);
+    expect(
+      fundersFromCredit("Purchased with contributions from A and B, 2026")
+    ).toEqual(["A", "B"]);
+    expect(fundersFromCredit("Gift of punk6529, 2026")).toEqual([]);
+  });
+
+  it("puts a credited funder beside the Meme Card on the story", () => {
+    const approval = decision("1400081", { type: "approval" });
+    const work = {
+      ...loopWork("w1"),
+      creditLine:
+        "Purchased with the proceeds of Meme Card #550, proposed by RegularDad, and a contribution from MadaCollects, 2026",
+    } as CatalogueWork;
+    const funded = acquisitionOf("a", "memeCardFunding", [work], [approval]);
+    const story = storyOf(
+      catalogueOf([funded], [approval]),
+      funded,
+      work,
+      decisionsByHref([approval])
+    );
+    expect(story?.paid).toMatchObject({
+      kind: "memeCardFunding",
+      funders: ["MadaCollects"],
+    });
+  });
+});
+
 describe("tallyOf", () => {
   it("reads one weight per voter from the vote's observation", () => {
     const records = [
       observation("1623969", {
-        votes: [{ voter: "a", tdh: 300 }, { voter: "b", tdh: "100" }],
+        votes: [
+          { voter: "a", tdh: 300 },
+          { voter: "b", tdh: "100" },
+        ],
       }),
     ];
     const catalogue = catalogueOf([], [], records);
@@ -372,10 +467,7 @@ describe("loopStories", () => {
       [loopWork("o1", { status: "coming" })],
       [approval]
     );
-    const catalogue = catalogueOf(
-      [gift, purchase, coming],
-      [vote, approval]
-    );
+    const catalogue = catalogueOf([gift, purchase, coming], [vote, approval]);
     const stories = loopStories(catalogue, () => 0);
     expect(stories.filter((item) => item.way === "gift")).toHaveLength(6);
     expect(loopWays(stories)).toEqual(["gift", "communityPurchase"]);
@@ -385,7 +477,12 @@ describe("loopStories", () => {
 describe("openingStory", () => {
   it("opens on a work other than the hero's first", () => {
     const vote = decision("1");
-    const gift = acquisitionOf("gift", "gift", [loopWork("a"), loopWork("b")], [vote]);
+    const gift = acquisitionOf(
+      "gift",
+      "gift",
+      [loopWork("a"), loopWork("b")],
+      [vote]
+    );
     const stories = loopStories(catalogueOf([gift], [vote]), () => 0);
     expect(openingStory(stories, () => 0, "a")?.id).toBe("b");
     expect(openingStory([], () => 0)).toBeNull();

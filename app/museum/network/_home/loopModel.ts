@@ -68,11 +68,17 @@ export type LoopChosen =
   /** The Network approved acquisitions like it in advance (a gift from a collection). */
   | { readonly kind: "advance"; readonly decision: LoopDecision }
   /** The Network authorized a program, which chose the work from what artists sent. */
-  | { readonly kind: "program"; readonly decision: LoopDecision };
+  | { readonly kind: "program"; readonly decision: LoopDecision }
+  /** The Network voted for the Meme Card whose proceeds paid for the work. */
+  | { readonly kind: "memeCard"; readonly decision: LoopDecision };
 
 /** Who paid, or who gave. */
 export type LoopPaid =
-  | { readonly kind: "gift"; readonly donor: CatalogueLink | null }
+  | {
+      readonly kind: "gift";
+      /** The donor's name, from the records or the work's credit line. */
+      readonly donor: string | null;
+    }
   | {
       readonly kind: "communityPurchase";
       readonly contributors: number | null;
@@ -83,7 +89,7 @@ export type LoopPaid =
       readonly kind: "memeCardFunding" | "openCall";
       readonly memeCard: CatalogueLink | null;
       /** Named funders beside the Meme Card, such as a collector's gift. */
-      readonly funders: readonly CatalogueLink[];
+      readonly funders: readonly string[];
       readonly priceWei: string | null;
     };
 
@@ -159,9 +165,10 @@ export interface LoopStory {
 export function tokenParts(
   caip19: string
 ): { contract: string; tokenId: string } | null {
-  const match = /^eip155:\d+\/erc(?:721|1155):(0x[0-9a-fA-F]{40})\/(\d+)$/u.exec(
-    caip19.trim()
-  );
+  const match =
+    /^eip155:\d+\/erc(?:721|1155):(0x[0-9a-fA-F]{40})\/(\d+)$/u.exec(
+      caip19.trim()
+    );
   if (match === null) return null;
   const [, contract, tokenId] = match;
   if (contract === undefined || tokenId === undefined) return null;
@@ -170,10 +177,9 @@ export function tokenParts(
 
 function numberIn(value: unknown): number | null {
   if (typeof value === "number" && Number.isFinite(value)) return value;
-  if (typeof value === "string" && /^\d+(?:\.\d+)?$/u.test(value.trim())) {
-    return Number(value);
-  }
-  return null;
+  if (typeof value !== "string" || value.trim() === "") return null;
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : null;
 }
 
 /** Array fields that may hold one entry per voter. */
@@ -218,7 +224,7 @@ export function tallyOf(
   for (const record of catalogue.view.snapshot.records) {
     if (familyOf(record) !== "PRV_OBSERVATION") continue;
     const observation = observationOf(record);
-    if (observation === null || observation.serial !== decision.id) continue;
+    if (observation?.serial !== decision.id) continue;
     const body = bodyOf(record);
     const result = asRecord(body["result"]) ?? {};
     const tally = tallyFrom(result) ?? tallyFrom(body);
@@ -258,16 +264,14 @@ export function chosenOf(
     .map((link) => decisions.get(link.href))
     .filter(
       (decision): decision is CatalogueDecision =>
-        decision !== undefined &&
-        decision.decidedBy === "network" &&
+        decision?.decidedBy === "network" &&
         decision.outcome !== "notAdopted" &&
         decision.outcome !== "open"
     );
   if (network.length === 0) return null;
   if (acquisition.path === "openCall") {
     const program =
-      network.find((decision) => decision.type === "approval") ??
-      network[0];
+      network.find((decision) => decision.type === "approval") ?? network[0];
     return program === undefined
       ? null
       : { kind: "program", decision: loopDecision(catalogue, program) };
@@ -283,18 +287,65 @@ export function chosenOf(
       : { kind: "advance", decision: loopDecision(catalogue, advance) };
   }
   // A purchase: the vote that approved it, else the first Network decision.
+  // For Meme Card funding that vote chose the card, not the work it paid for.
   const voted =
     network.find((decision) => decision.type === "approval") ?? network[0];
-  return voted === undefined
-    ? null
-    : { kind: "vote", decision: loopDecision(catalogue, voted) };
+  if (voted === undefined) return null;
+  return {
+    kind: acquisition.path === "memeCardFunding" ? "memeCard" : "vote",
+    decision: loopDecision(catalogue, voted),
+  };
 }
 
-function paidOf(acquisition: CatalogueAcquisition): LoopPaid | null {
+/** The year that ends a credit line: ", 2026". */
+function withoutYear(text: string): string {
+  const comma = text.lastIndexOf(", ");
+  if (comma === -1) return text.trim();
+  const tail = text.slice(comma + 2).trim();
+  return /^\d{4}$/u.test(tail) ? text.slice(0, comma).trim() : text.trim();
+}
+
+/** The donor a gift's credit line names: "Gift of punk6529, 2026" gives "punk6529". */
+export function donorFromCredit(credit: string | null): string | null {
+  if (credit === null) return null;
+  const line = (credit.split(";")[0] ?? "").trim();
+  if (!line.toLowerCase().startsWith("gift of ")) return null;
+  const donor = withoutYear(line.slice("gift of ".length));
+  return donor === "" ? null : donor;
+}
+
+/**
+ * Funders a credit line names beside the main source: "…, and a
+ * contribution from MadaCollects, 2026" gives ["MadaCollects"].
+ */
+export function fundersFromCredit(credit: string | null): string[] {
+  if (credit === null) return [];
+  const line = withoutYear((credit.split(";")[0] ?? "").trim());
+  const lower = line.toLowerCase();
+  const markers = ["contributions from ", "contribution from "];
+  for (const marker of markers) {
+    const at = lower.lastIndexOf(marker);
+    if (at === -1) continue;
+    return line
+      .slice(at + marker.length)
+      .split(/,\s*|\s+and\s+/u)
+      .map((name) => name.trim())
+      .filter((name) => name !== "");
+  }
+  return [];
+}
+
+function paidOf(
+  acquisition: CatalogueAcquisition,
+  work: CatalogueWork
+): LoopPaid | null {
   const funding = acquisition.funding;
   switch (acquisition.path) {
     case "gift":
-      return { kind: "gift", donor: acquisition.source };
+      return {
+        kind: "gift",
+        donor: acquisition.source?.label ?? donorFromCredit(work.creditLine),
+      };
     case "communityPurchase":
       return {
         kind: "communityPurchase",
@@ -302,14 +353,19 @@ function paidOf(acquisition: CatalogueAcquisition): LoopPaid | null {
         priceWei: funding?.priceWei ?? paidAmount(acquisition),
       };
     case "memeCardFunding":
-    case "openCall":
+    case "openCall": {
+      const named = (funding?.funders ?? []).map((funder) => funder.label);
+      const credited = fundersFromCredit(work.creditLine).filter(
+        (name) => !named.includes(name)
+      );
       return {
         kind: acquisition.path,
         memeCard: funding?.memeCard ?? null,
-        funders: funding?.funders ?? [],
+        funders: [...named, ...credited],
         priceWei: funding?.priceWei ?? paidAmount(acquisition),
       };
-    default:
+    }
+    case null:
       return null;
   }
 }
@@ -348,7 +404,8 @@ export function recordExcerpt(
 ): string | null {
   if (payload === null) return null;
   const body = asRecord(payload["body"]);
-  const about = Array.isArray(payload["about"]) ? payload["about"][0] : null;
+  const list: unknown = payload["about"];
+  const about: unknown = Array.isArray(list) ? (list as unknown[])[0] : null;
   const excerpt: Record<string, unknown> = {};
   if (about !== null && about !== undefined) excerpt["about"] = [about];
   const label = body?.["label"];
@@ -424,7 +481,7 @@ export function storyOf(
   const parts = tokenParts(work.token.caip19);
   if (parts === null) return null;
   const chosen = chosenOf(catalogue, acquisition, decisions);
-  const paid = paidOf(acquisition);
+  const paid = paidOf(acquisition, work);
   if (chosen === null || paid === null) return null;
   const transactions = transactionsFor(acquisition, work);
   const received =
