@@ -31,6 +31,7 @@ const ACTION_KEYS: Readonly<Partial<Record<DecisionType, MessageKey>>> = {
   grantAward: "museum.catalogue.decisions.action.grantAward",
   approval: "museum.catalogue.decisions.action.approval",
   correction: "museum.catalogue.decisions.action.correction",
+  amendment: "museum.catalogue.decisions.action.amendment",
 };
 
 /** What the Museum itself did, per type: its own acts, not votes. */
@@ -44,6 +45,7 @@ const MUSEUM_ACTION_KEYS: Readonly<Partial<Record<DecisionType, MessageKey>>> =
     grantAward: "museum.catalogue.decisions.museumAction.grantAward",
     approval: "museum.catalogue.decisions.museumAction.approval",
     correction: "museum.catalogue.decisions.museumAction.correction",
+    amendment: "museum.catalogue.decisions.museumAction.amendment",
   };
 
 const DECISION_TYPE_KEYS: Readonly<Record<DecisionTypeFilter, MessageKey>> = {
@@ -57,6 +59,7 @@ const DECISION_TYPE_KEYS: Readonly<Record<DecisionTypeFilter, MessageKey>> = {
   governance: "museum.catalogue.decisions.type.governance",
   approval: "museum.catalogue.decisions.type.approval",
   correction: "museum.catalogue.decisions.type.correction",
+  amendment: "museum.catalogue.decisions.type.amendment",
 };
 
 type OutcomeKey = DecisionOutcome | "unknown";

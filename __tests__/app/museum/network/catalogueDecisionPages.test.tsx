@@ -44,6 +44,7 @@ function decision(overrides: Partial<CatalogueDecision>): CatalogueDecision {
     voters: 45,
     wave: { label: "1", href: "https://6529.io/waves/abc" },
     statement: null,
+    summary: null,
     works: [],
     text: {
       title: "Proposal",
@@ -227,7 +228,10 @@ describe("decisions index", () => {
       "Gift acceptance: Casey Reas gift",
     ]);
     expect(rows[1]).toHaveTextContent("1 voter");
-    expect(rows[1]).toHaveTextContent("Policy adoption");
+    // The name gives the type and the line under it the date, each once.
+    expect(rows[1]?.textContent?.match(/Policy adoption/gu)).toHaveLength(1);
+    expect(rows[1]?.textContent?.match(/1 October 2026/gu)).toHaveLength(1);
+    expect(rows[1]?.querySelector("time")).toHaveTextContent("1 October 2026");
     expect(rows[2]).not.toHaveTextContent(/voter/u);
     expect(
       screen.getByRole("heading", { name: "Policies" })
@@ -253,7 +257,12 @@ describe("decisions index", () => {
 });
 
 describe("corrections and decisions nothing titles", () => {
-  const correction = (id: string, date: string, statement: string) =>
+  const correction = (
+    id: string,
+    date: string,
+    statement: string,
+    summary: string | null = null
+  ) =>
     decision({
       id,
       href: `/museum/network/decisions/${id}`,
@@ -267,6 +276,7 @@ describe("corrections and decisions nothing titles", () => {
       wave: null,
       text: null,
       statement,
+      summary,
     });
   const extra = [
     correction(
@@ -277,7 +287,8 @@ describe("corrections and decisions nothing titles", () => {
     correction(
       "c-2",
       "2026-11-29T16:03:36Z",
-      "The deed is added to each work's title record."
+      "The deed is added to each work's title record.",
+      "Each work's title record now names the deed."
     ),
     decision({
       id: "1052156",
@@ -361,15 +372,37 @@ describe("corrections and decisions nothing titles", () => {
     expect(screen.queryByText(/1052156/u)).toBeNull();
   });
 
-  it("tells same-named decisions apart and says what an untitled one decided", async () => {
+  it("leads a row with the summary its record gives, not its statement", async () => {
+    render(await DecisionsPage({ searchParams: Promise.resolve({}) }));
+    const rows = screen
+      .getAllByRole("link", { name: "Correction: Casey Reas gift" })
+      .map((link) => link.closest("li") as HTMLElement);
+    expect(rows[1]).toHaveTextContent(
+      "Each work's title record now names the deed."
+    );
+    expect(rows[1]).not.toHaveTextContent(
+      "The deed is added to each work's title record."
+    );
+    expect(rows[0]).toHaveTextContent(
+      "The field now carries the hash of the file's bytes."
+    );
+  });
+
+  it("tells same-named decisions apart by their dates and says what an untitled one decided", async () => {
     render(await DecisionsPage({ searchParams: Promise.resolve({}) }));
     const list = screen.getByRole("list", { name: "7 decisions" });
     const names = within(list)
       .getAllByRole("listitem")
       .map((row) => within(row).getByRole("link").textContent);
-    expect(names).toContain("Correction: Casey Reas gift, 3 December 2026");
-    expect(names).toContain("Correction: Casey Reas gift, 29 November 2026");
     expect(names).toContain("Decision of 5 June 2026");
+    // Two corrections of one acquisition share a name; the date under each
+    // tells them apart, and neither name repeats it.
+    const corrections = within(list)
+      .getAllByRole("link", { name: "Correction: Casey Reas gift" })
+      .map((link) => link.closest("li") as HTMLElement);
+    expect(
+      corrections.map((row) => row.querySelector("time")?.textContent)
+    ).toEqual(["3 December 2026", "29 November 2026"]);
     // A title the record gives itself stands alone; the row names the kind.
     const own = within(list)
       .getByRole("link", { name: "Preapproval of gifts of Autoglyphs" })
@@ -383,15 +416,15 @@ describe("corrections and decisions nothing titles", () => {
     expect(untitled).toHaveTextContent(
       "On 5 June 2026 the 6529 Network voted to bring Art Blocks collections within the Collection's scope."
     );
-    const corrected = within(list)
-      .getByRole("link", {
-        name: "Correction: Casey Reas gift, 3 December 2026",
-      })
-      .closest("li") as HTMLElement;
+    // Its name holds the date, so the line under it does not repeat it.
+    expect(untitled.querySelector("time")).toBeNull();
+    expect(untitled).toHaveTextContent("Governance");
+    const [corrected] = corrections;
     expect(corrected).toHaveTextContent(
       "The field now carries the hash of the file's bytes."
     );
-    expect(corrected).toHaveTextContent("Correction");
+    // "Correction" opens the name and is not repeated as the row's type.
+    expect(corrected?.textContent?.match(/Correction/gu)).toHaveLength(1);
     // The Outcome filter offers only the model's three words.
     const outcome = screen.getByLabelText("Outcome");
     expect(

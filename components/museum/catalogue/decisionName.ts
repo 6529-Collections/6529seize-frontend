@@ -25,21 +25,41 @@ export function decisionTitle(decision: NamedDecision): string {
     : t(locale, "museum.catalogue.shell.decisionUntitled.dated", { date });
 }
 
+/** "Decision: Permanent Pepe": a title that names itself a decision. */
+const DECISION_LABEL = /^Decision:\s+/u;
+
 /**
  * The decision's kind before its title: "Gift acceptance: The System in
  * Seven States". A gift the 6529 Network voted on is a "Gift vote"; the
- * Museum's own acceptance of a gift keeps "Gift acceptance".
+ * Museum's own acceptance of a gift keeps "Gift acceptance". A title that
+ * opens "Decision:" gives way to the kind ("Approval: Permanent Pepe", not
+ * "Approval: Decision: Permanent Pepe"); a kind with no word of its own
+ * (governance) keeps the title whole.
  */
 export function decisionKindName(decision: NamedDecision): string {
   const title = decisionTitle(decision);
-  if (decision.type === "giftAcceptance" && decision.decidedBy === "network") {
-    return t(locale, "museum.catalogue.shell.decisionName.giftVote", {
-      title,
-    });
-  }
-  return t(locale, `museum.catalogue.shell.decisionName.${decision.type}`, {
-    title,
-  });
+  const bare = title.replace(DECISION_LABEL, "");
+  const named =
+    decision.type === "giftAcceptance" && decision.decidedBy === "network"
+      ? t(locale, "museum.catalogue.shell.decisionName.giftVote", {
+          title: bare,
+        })
+      : t(locale, `museum.catalogue.shell.decisionName.${decision.type}`, {
+          title: bare,
+        });
+  return named === bare ? title : named;
+}
+
+/**
+ * True when the decision's name already says its kind ("Accession: The
+ * Assembly Collection"), so a list need not repeat it beside the name; false
+ * for a title the record gives itself, or a kind with no word of its own.
+ */
+export function decisionNameShowsKind(decision: NamedDecision): boolean {
+  return (
+    decision.ownTitle !== true &&
+    decisionKindName(decision) !== decisionTitle(decision)
+  );
 }
 
 /**
