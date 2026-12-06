@@ -1,7 +1,7 @@
 import type { Hex } from "viem";
 import type { ChainTxRead } from "@/lib/chain-identity/gateway";
+import { inBlockWords } from "@/lib/chain-waves/inBlockWords";
 import {
-  IN_BLOCK_WORDS,
   inBlockRecordOf,
   nextInBlock,
   type InBlockRecord,
@@ -15,9 +15,7 @@ const NOW = 500_000;
 
 const seen = (): InBlockRecord => {
   const record = inBlockRecordOf(
-    TX,
-    "VoteSet",
-    EXPIRES_AT,
+    { txId: TX, primaryType: "VoteSet", expiresAt: EXPIRES_AT },
     { status: "in_block", height: 100, block: ROOT },
     NOW
   );
@@ -55,13 +53,38 @@ describe("a waves write after a block took it", () => {
       phase: "in_block",
       misses: 0,
       lapses: 0,
+      scope: null,
+      amount: null,
     });
     expect(
-      inBlockRecordOf(TX, "VoteSet", EXPIRES_AT, { status: "pending" }, NOW)
+      inBlockRecordOf(
+        { txId: TX, primaryType: "VoteSet", expiresAt: EXPIRES_AT },
+        { status: "pending" },
+        NOW
+      )
     ).toBeNull();
     expect(
-      inBlockRecordOf(TX, "VoteSet", EXPIRES_AT, { status: "in_block" }, NOW)
+      inBlockRecordOf(
+        { txId: TX, primaryType: "VoteSet", expiresAt: EXPIRES_AT },
+        { status: "in_block" },
+        NOW
+      )
     ).toBeNull();
+  });
+
+  it("keeps the wallet that signed it, lowercase, or none", () => {
+    const signed = (wallet: string | null | undefined) =>
+      inBlockRecordOf(
+        { txId: TX, primaryType: "VoteSet", expiresAt: EXPIRES_AT },
+        { status: "in_block", height: 100 },
+        NOW,
+        { wallet }
+      )?.wallet;
+    expect(signed("0xAbCd")).toBe("0xabcd");
+    expect(signed(null)).toBeNull();
+    expect(signed(undefined)).toBeNull();
+    expect(signed("")).toBeNull();
+    expect(seen().wallet).toBeNull();
   });
 
   it("is final once its block is", () => {
@@ -80,9 +103,7 @@ describe("a waves write after a block took it", () => {
     ).toBe("in_block");
     expect(
       inBlockRecordOf(
-        TX,
-        "VoteSet",
-        EXPIRES_AT,
+        { txId: TX, primaryType: "VoteSet", expiresAt: EXPIRES_AT },
         { status: "in_block", height: 100, final: true },
         NOW
       )?.phase
@@ -179,6 +200,70 @@ describe("a waves write after a block took it", () => {
     expect(nextInBlock(between, past).phase).toBe("waiting");
   });
 
+  it("keeps what the page says the write is about", () => {
+    expect(
+      inBlockRecordOf(
+        { txId: TX, primaryType: "VoteSet", expiresAt: EXPIRES_AT },
+        { status: "in_block", height: 100 },
+        NOW,
+        { scope: "drop-1", amount: 25 }
+      )
+    ).toMatchObject({ scope: "drop-1", amount: 25 });
+  });
+
+  it("follows a refusal on while the node says its block isn't final", () => {
+    const refused = {
+      height: 101,
+      result: { code: "0x0601", name: "STALE_VERSION", detail: 0 },
+    };
+    // Refused in a block not final: followed, its fee not yet certain.
+    const notFinal = nextInBlock(
+      seen(),
+      found("failed", { ...refused, final: false })
+    );
+    expect(notFinal).toMatchObject({
+      phase: "in_block",
+      resultName: "STALE_VERSION",
+      height: 101,
+    });
+    // Its block final: refused for good.
+    expect(
+      nextInBlock(notFinal, found("failed", { ...refused, final: true }))
+    ).toMatchObject({ phase: "failed", resultName: "STALE_VERSION" });
+    // In a block again with its result OK: done, the refusal gone.
+    expect(
+      nextInBlock(notFinal, found("in_block", { height: 103 }))
+    ).toMatchObject({ phase: "in_block", resultName: null });
+    // The block that refused it wasn't kept: waiting for a block, and the
+    // refusal gone, so the write is held again.
+    const once = nextInBlock(notFinal, missing(120));
+    expect(once).toMatchObject({
+      phase: "in_block",
+      resultName: "STALE_VERSION",
+    });
+    expect(nextInBlock(once, missing(120))).toMatchObject({
+      phase: "waiting",
+      resultName: null,
+    });
+    // A node that doesn't say: refused as today.
+    expect(nextInBlock(seen(), found("failed", refused)).phase).toBe("failed");
+    // Followed from the refusal itself.
+    expect(
+      inBlockRecordOf(
+        { txId: TX, primaryType: "VoteSet", expiresAt: EXPIRES_AT },
+        { status: "failed", ...refused, final: false },
+        NOW
+      )
+    ).toMatchObject({ phase: "in_block", resultName: "STALE_VERSION" });
+    expect(
+      inBlockRecordOf(
+        { txId: TX, primaryType: "VoteSet", expiresAt: EXPIRES_AT },
+        { status: "failed", ...refused },
+        NOW
+      )
+    ).toBeNull();
+  });
+
   it("reads nothing more once settled", () => {
     const lapsed: InBlockRecord = {
       ...seen(),
@@ -189,16 +274,30 @@ describe("a waves write after a block took it", () => {
     expect(nextInBlock(lapsed, found("final", { height: 100 }))).toBe(lapsed);
   });
 
-  it("uses the agreed words", () => {
-    expect(IN_BLOCK_WORDS.done).toBe("Done");
-    expect(IN_BLOCK_WORDS.finalSoon).toBe("Final in a few minutes");
-    expect(IN_BLOCK_WORDS.waiting).toBe("Waiting for a block");
-    expect(IN_BLOCK_WORDS.notKeptUntil("6:30 PM")).toBe(
+  it("uses the agreed words, as translatable keys", () => {
+    const words = inBlockWords("en-US");
+    expect(words.done).toBe("Done");
+    expect(words.finalSoon).toBe("Final in a few minutes");
+    expect(words.note).toBe("Final in a few minutes.");
+    expect(words.entryNote).toBe(
+      "Final in a few minutes. It shows up here once it's final."
+    );
+    expect(words.stageDone).toBe("Done. Final in a few minutes.");
+    expect(words.stageWaiting).toBe("Waiting for a block.");
+    expect(words.waiting).toBe("Waiting for a block");
+    expect(words.notKeptUntil("6:30 PM")).toBe(
       "The block it was in wasn't kept. It can still go into a later block until 6:30 PM."
     );
-    expect(IN_BLOCK_WORDS.notKept).toBe("The block it was in wasn't kept.");
-    expect(IN_BLOCK_WORDS.notKeptLapsed).toBe(
+    expect(words.notKept).toBe("The block it was in wasn't kept.");
+    expect(words.notKeptLapsed).toBe(
       "The block it was in wasn't kept. Check whether it appears in the wave before you send it again."
     );
+    expect(words.held).toBe(
+      "Your last entry isn't final yet. Wait for it before you send another."
+    );
+    expect(words.titled(words.write("vote"), words.failed)).toBe(
+      "Your vote: Failed"
+    );
+    expect(words.write(null)).toBe("Your change");
   });
 });

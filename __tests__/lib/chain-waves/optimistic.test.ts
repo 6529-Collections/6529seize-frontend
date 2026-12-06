@@ -54,13 +54,15 @@ describe("what the page shows until 6529.io's index reads the block", () => {
     ).toMatchObject({ current_vote: 5, spent: null, remaining: null });
   });
 
-  it("refetches later, not at once", () => {
+  it("refetches later, not at once", async () => {
     jest.useFakeTimers();
     try {
       const refresh = jest.fn().mockResolvedValue(undefined);
       scheduleIndexRefresh(refresh, 1000);
+      // The wait starts once the follower has loaded.
+      await jest.advanceTimersByTimeAsync(0);
       expect(refresh).not.toHaveBeenCalled();
-      jest.advanceTimersByTime(1000);
+      await jest.advanceTimersByTimeAsync(1000);
       expect(refresh).toHaveBeenCalledTimes(1);
     } finally {
       jest.useRealTimers();
@@ -76,6 +78,7 @@ describe("what the page shows until 6529.io's index reads the block", () => {
       const rejects = jest.fn().mockRejectedValue(new Error("offline"));
       scheduleIndexRefresh(throws, 10);
       scheduleIndexRefresh(rejects, 10);
+      await jest.advanceTimersByTimeAsync(0);
       expect(() => jest.advanceTimersByTime(10)).not.toThrow();
       await Promise.resolve();
       expect(throws).toHaveBeenCalledTimes(1);
@@ -159,6 +162,59 @@ describe("what the page shows until 6529.io's index reads the block", () => {
       expect(outcome).toBeUndefined();
       await jest.advanceTimersByTimeAsync(75_000);
       expect(outcome).toBe("final");
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it("says when a block not final refused the write, so a page stops saying done", async () => {
+    jest.useFakeTimers();
+    try {
+      localStorage.clear();
+      const TX = `0x${"6c".repeat(32)}` as const;
+      const heights = {
+        headHeight: 120,
+        finalizedHeight: 90,
+        finalizedTime: 1,
+      };
+      followInBlock(TX, "SubmissionCreate", 2_000, {
+        status: "in_block",
+        height: 100,
+      });
+      const moves: [string, boolean][] = [];
+      let outcome: string | null | undefined;
+      void whenIndexHasRead(TX, (phase, refused) =>
+        moves.push([phase, refused])
+      ).then((phase) => {
+        outcome = phase;
+      });
+      mockReadTx.mockResolvedValue({
+        tx: {
+          status: "failed",
+          height: 101,
+          final: false,
+          result: { code: "0x0601", name: "STALE_VERSION", detail: 0 },
+        },
+        heights,
+      });
+      await jest.advanceTimersByTimeAsync(15_000);
+      expect(moves).toEqual([["in_block", true]]);
+      // The refusal stands once its block is final.
+      mockReadTx.mockResolvedValue({
+        tx: {
+          status: "failed",
+          height: 101,
+          result: { code: "0x0601", name: "STALE_VERSION", detail: 0 },
+        },
+        heights,
+      });
+      await jest.advanceTimersByTimeAsync(15_000);
+      expect(moves).toEqual([
+        ["in_block", true],
+        ["failed", false],
+      ]);
+      await jest.advanceTimersByTimeAsync(1);
+      expect(outcome).toBe("failed");
     } finally {
       jest.useRealTimers();
     }

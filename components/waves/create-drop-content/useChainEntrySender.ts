@@ -34,34 +34,47 @@ import {
   ChainEntryPendingError,
   type ChainEntryStage,
 } from "@/lib/chain-waves/entryWriters";
-import { IN_BLOCK_WORDS } from "@/lib/chain-waves/inBlock";
+import { heldEntryIn } from "@/lib/chain-waves/heldWrites";
+import { inBlockWords } from "@/lib/chain-waves/inBlockWords";
 import { whenIndexHasRead } from "@/lib/chain-waves/optimistic";
+import { useChainViewer } from "@/components/chain-waves/useChainViewer";
+import { useHeldChainEntry } from "@/components/chain-waves/useHeldChainEntry";
 import type { DropMutationBody } from "./drop-submission.types";
 
 /** A block holds the entry; 6529.io lists it once its block is final. */
-const CHAIN_ENTRY_DONE: AppToastInput = {
+const chainEntryDone = (locale: SupportedLocale): AppToastInput => ({
   type: "success",
-  title: IN_BLOCK_WORDS.done,
-  description: `${IN_BLOCK_WORDS.finalSoon}. It shows up here once it's final.`,
-};
+  title: inBlockWords(locale).done,
+  description: inBlockWords(locale).entryNote,
+});
 const CHAIN_ENTRY_FAILED = "Couldn't send this entry to the 6529 Network.";
 const CHAIN_ENTRY_IN_FLIGHT =
   "Your entry is still on its way. Wait for it before you send another.";
 const CHAIN_ENTRY_KEPT = "Nothing was sent. Your entry is still here.";
 const CHAIN_ENTRY_LOST = "Nothing was sent. Your entry is not saved.";
 
-/** What the composer shows while an entry is on its way. */
-export const CHAIN_ENTRY_STAGE_LABEL: Record<ChainEntryStage, string> = {
+const CHAIN_ENTRY_STAGE_LABEL: Record<
+  Exclude<ChainEntryStage, "in_block" | "waiting">,
+  string
+> = {
   preparing: "Getting your entry ready.",
   wallet: "Waiting for your wallet.",
   sending: "Sending to the 6529 Network.",
-  in_block: `${IN_BLOCK_WORDS.done}. ${IN_BLOCK_WORDS.finalSoon}.`,
-  waiting: `${IN_BLOCK_WORDS.waiting}.`,
 };
 
-/** A second entry while the last waits for its block to be final. */
-const CHAIN_ENTRY_HELD =
-  "Your last entry isn't final yet. Wait for it before you send another.";
+/** What the composer shows while an entry is on its way, or held. */
+export function chainEntryStageLabel(
+  locale: SupportedLocale,
+  stage: ChainEntryStage
+): string {
+  if (stage === "in_block") {
+    return inBlockWords(locale).stageDone;
+  }
+  if (stage === "waiting") {
+    return inBlockWords(locale).stageWaiting;
+  }
+  return CHAIN_ENTRY_STAGE_LABEL[stage];
+}
 
 type ProcessDropRemoved = (waveId: string, dropId: string) => void;
 
@@ -148,14 +161,22 @@ function failureToast(
 interface SendContext {
   readonly locale: SupportedLocale;
   readonly terms: string | null;
-  readonly setStage: (stage: ChainEntryStage) => void;
+  readonly setStage: (stage: ChainEntryStage | null) => void;
   readonly setToast: (toast: AppToastInput) => void;
   readonly onAllDropsAdded: (() => void) | undefined;
   readonly processDropRemoved: ProcessDropRemoved;
   readonly queryClient: QueryClient;
   /** Marks the entry as in a block, held until 6529.io lists it. */
   readonly setHeld: (held: boolean) => void;
-  /** Lets the next entry go and clears the stage. */
+  /**
+   * Whether an entry in this wave holds this one, once the follower has
+   * loaded: a composer opened a moment ago may not have heard it yet.
+   */
+  readonly heldNow: () => Promise<boolean>;
+  /**
+   * Lets the next entry go and clears the stage. Once a later entry is on
+   * its way, this one's stage and release no longer touch the composer.
+   */
   readonly release: () => void;
 }
 
@@ -203,6 +224,17 @@ function sendEntry(
       context.onAllDropsAdded?.();
     };
     const run = async () => {
+      if (await context.heldNow()) {
+        const held = inBlockWords(context.locale).held;
+        takeBackRefusedDrop(body, new ChainOperationError("rejected", held), {
+          queryClient: context.queryClient,
+          processDropRemoved: context.processDropRemoved,
+        });
+        context.setToast({ message: held, type: "error" });
+        context.release();
+        resolve(false);
+        return;
+      }
       // An entry a block took: held, with its row and the next entry, until
       // 6529.io has likely listed it.
       let txId: Hex | null = null;
@@ -218,7 +250,7 @@ function sendEntry(
           },
         });
         txId = txIdOf(receipt);
-        succeeded(CHAIN_ENTRY_DONE);
+        succeeded(chainEntryDone(context.locale));
       } catch (error) {
         if (error instanceof ChainEntryPendingError) {
           // Sent, in no block yet: it may still land, so no retry is offered.
@@ -238,8 +270,12 @@ function sendEntry(
         if (txId !== null) {
           context.setStage("in_block");
           context.setHeld(true);
-          await whenIndexHasRead(txId, (phase) => {
-            if (phase === "in_block" || phase === "waiting") {
+          await whenIndexHasRead(txId, (phase, refused) => {
+            if (refused) {
+              // A block not final refused it: not done, and not held. If
+              // the refusal doesn't stand, the wave holds it again.
+              context.release();
+            } else if (phase === "in_block" || phase === "waiting") {
               context.setStage(phase);
             }
           }).catch(() => null);
@@ -277,20 +313,30 @@ interface ChainEntrySender {
  * 6529.io drop to accept.
  */
 export function useChainEntrySender({
+  waveId,
   competition,
   terms,
   onAllDropsAdded,
 }: {
+  /** The wave (6529.io's id): an entry held there holds the next one. */
+  readonly waveId: string;
   readonly competition: ApiCompetition | null;
   readonly terms: string | null;
   readonly onAllDropsAdded: (() => void) | undefined;
 }): ChainEntrySender {
   const submit = useChainEntrySubmit(competition);
+  // An entry in this wave a block took, sent from here or from another
+  // composer, form or tab of this browser, until its block is final; only
+  // while entries go to the 6529 Network.
+  const heldEntry = useHeldChainEntry(submit ? waveId : null);
+  const viewer = useChainViewer();
   const { setToast } = useAuth();
   const locale = useBrowserLocale();
   const queryClient = useQueryClient();
   const { processDropRemoved } = useMyStreamActions();
   const inFlightRef = useRef(false);
+  // The entry the composer's stage and hold belong to now.
+  const sendSeqRef = useRef(0);
   // In a block and held until 6529.io lists it.
   const heldRef = useRef(false);
   const [stage, setStage] = useState<ChainEntryStage | null>(null);
@@ -300,10 +346,11 @@ export function useChainEntrySender({
       if (!submit) {
         return false;
       }
-      if (inFlightRef.current) {
-        const refusal = heldRef.current
-          ? CHAIN_ENTRY_HELD
-          : CHAIN_ENTRY_IN_FLIGHT;
+      if (inFlightRef.current || heldEntry !== null) {
+        const refusal =
+          heldRef.current || (!inFlightRef.current && heldEntry !== null)
+            ? inBlockWords(locale).held
+            : CHAIN_ENTRY_IN_FLIGHT;
         takeBackRefusedDrop(
           body,
           new ChainOperationError("rejected", refusal),
@@ -313,26 +360,49 @@ export function useChainEntrySender({
         return false;
       }
       inFlightRef.current = true;
+      sendSeqRef.current += 1;
+      const seq = sendSeqRef.current;
+      const current = () => sendSeqRef.current === seq;
       setStage("preparing");
       return sendEntry(submit, body, {
         locale,
         terms,
-        setStage,
+        setStage: (next) => {
+          if (current()) {
+            setStage(next);
+          }
+        },
         setToast,
         onAllDropsAdded,
         processDropRemoved,
         queryClient,
+        heldNow: async () => {
+          try {
+            const { followedInBlock, resumeInBlock } =
+              await import("@/lib/chain-waves/inBlockWatch");
+            resumeInBlock();
+            return heldEntryIn(followedInBlock(), waveId, viewer) !== null;
+          } catch {
+            // The follower didn't load: nothing followed here holds it.
+            return false;
+          }
+        },
         setHeld: (held) => {
-          heldRef.current = held;
+          if (current()) {
+            heldRef.current = held;
+          }
         },
         release: () => {
-          inFlightRef.current = false;
-          heldRef.current = false;
-          setStage(null);
+          if (current()) {
+            inFlightRef.current = false;
+            heldRef.current = false;
+            setStage(null);
+          }
         },
       });
     },
     [
+      heldEntry,
       locale,
       onAllDropsAdded,
       processDropRemoved,
@@ -340,8 +410,15 @@ export function useChainEntrySender({
       setToast,
       submit,
       terms,
+      viewer,
+      waveId,
     ]
   );
 
-  return { stage, send: submit ? send : null };
+  // A composer opened anew shows the entry held elsewhere in this browser.
+  let heldStage: ChainEntryStage | null = null;
+  if (heldEntry !== null) {
+    heldStage = heldEntry.phase === "waiting" ? "waiting" : "in_block";
+  }
+  return { stage: stage ?? heldStage, send: submit ? send : null };
 }

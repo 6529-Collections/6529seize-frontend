@@ -77,6 +77,20 @@ describe("ResubmitDeleteConfirmation", () => {
     expect(onDeleteOriginal).not.toHaveBeenCalled();
   });
 
+  it("says the new version didn't go in and keeps the original", async () => {
+    const { onDeleteOriginal, onKeepBoth } = renderConfirmation("failed");
+    expect(
+      screen.getByRole("heading", { name: "The new version didn't go in." })
+    ).toBeInTheDocument();
+    expect(screen.getByText("Your original stays.")).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /original/i })
+    ).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Close" }));
+    expect(onKeepBoth).toHaveBeenCalled();
+    expect(onDeleteOriginal).not.toHaveBeenCalled();
+  });
+
   it("offers nothing for the original while no block took the new version", async () => {
     const { onDeleteOriginal, onKeepBoth } = renderConfirmation("pending");
     expect(

@@ -26,9 +26,14 @@ jest.mock("@/components/chain-waves/useChainEntryWriters", () => ({
     mockInvalidateChainEntryQueries(...(args as [])),
 }));
 const mockInBlockOutcome = jest.fn();
+const mockMoveListeners = new Set<(record: unknown) => void>();
 jest.mock("@/lib/chain-waves/inBlockWatch", () => ({
   ...jest.requireActual("@/lib/chain-waves/inBlockWatch"),
   inBlockOutcome: (txId: unknown) => mockInBlockOutcome(txId),
+  subscribeInBlock: (listener: (record: unknown) => void) => {
+    mockMoveListeners.add(listener);
+    return () => mockMoveListeners.delete(listener);
+  },
 }));
 jest.mock("@/lib/chain-identity/active", () => ({
   ...jest.requireActual("@/lib/chain-identity/active"),
@@ -180,6 +185,70 @@ describe("useResubmissionDelete on the 6529 Network", () => {
     await act(async () => undefined);
     expect(result.current.replacementPending).toBe(true);
     expect(result.current.replacementInBlock).toBe(false);
+  });
+
+  it("says done for the new version only while a block holds it OK", async () => {
+    let settled!: (phase: string | null) => void;
+    mockInBlockOutcome.mockReturnValueOnce(
+      new Promise((resolve) => {
+        settled = resolve;
+      })
+    );
+    const TX = `0x${"7e".repeat(32)}`;
+    const { result } = setup();
+    await act(async () => {
+      await result.current.handleResubmissionSuccess({
+        chainEntry: { entryId: "0xentry", txId: TX } as never,
+        title: "New version",
+        metadata: [],
+        pending: false,
+      });
+    });
+    expect(result.current.replacementInBlock).toBe(true);
+    const move = (phase: string, resultName: string | null, txId = TX) => {
+      act(() => {
+        for (const listener of mockMoveListeners) {
+          listener({ txId, phase, resultName });
+        }
+      });
+    };
+    // A block not final refused it: not done.
+    move("in_block", "STALE_VERSION");
+    expect(result.current.replacementInBlock).toBe(false);
+    // Another write's move changes nothing.
+    move("in_block", null, `0x${"5a".repeat(32)}`);
+    expect(result.current.replacementInBlock).toBe(false);
+    // The refusal didn't stand: done again.
+    move("in_block", null);
+    expect(result.current.replacementInBlock).toBe(true);
+    // Its block wasn't kept: not done.
+    move("waiting", null);
+    expect(result.current.replacementInBlock).toBe(false);
+    expect(result.current.replacementPending).toBe(true);
+    await act(async () => settled("final"));
+    expect(result.current.replacementPending).toBe(false);
+    expect(mockMoveListeners.size).toBe(0);
+  });
+
+  it("says the new version didn't go in when a final block refused it", async () => {
+    mockInBlockOutcome.mockResolvedValueOnce("failed");
+    const { result } = setup();
+    await act(async () => {
+      await result.current.handleResubmissionSuccess({
+        chainEntry: {
+          entryId: "0xentry",
+          txId: `0x${"7e".repeat(32)}`,
+        } as never,
+        title: "New version",
+        metadata: [],
+        pending: false,
+      });
+    });
+    await act(async () => undefined);
+    expect(result.current.replacementFailed).toBe(true);
+    expect(result.current.replacementPending).toBe(true);
+    act(() => result.current.handleDeleteOriginalClick());
+    expect(mockWithdrawEntry).not.toHaveBeenCalled();
   });
 
   it("offers no withdrawal while the new version isn't final", async () => {

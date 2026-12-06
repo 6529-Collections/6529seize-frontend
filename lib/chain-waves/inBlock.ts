@@ -1,23 +1,8 @@
 import type { Hex } from "viem";
 import type { ChainTxRead, ChainTxStatus } from "@/lib/chain-identity/gateway";
+import { walletKey } from "./heldWrites";
 
-/**
- * A waves write after a block took it: shown done at once, with a note
- * until its block is final, as wallets show a transaction. The words are
- * the 6529 Network's own, the same in its validator app; none says final
- * before the chain does.
- */
-export const IN_BLOCK_WORDS = {
-  done: "Done",
-  finalSoon: "Final in a few minutes",
-  waiting: "Waiting for a block",
-  notKeptUntil: (time: string) =>
-    `The block it was in wasn't kept. It can still go into a later block until ${time}.`,
-  /** Once the clock is past its expiry, before the chain's time is. */
-  notKept: "The block it was in wasn't kept.",
-  notKeptLapsed:
-    "The block it was in wasn't kept. Check whether it appears in the wave before you send it again.",
-} as const;
+export { isRefusedInBlock, walletKey } from "./heldWrites";
 
 /**
  * Where a write a block took stands:
@@ -47,8 +32,24 @@ export interface InBlockRecord {
   readonly height: number;
   readonly block: Hex | null;
   readonly phase: InBlockPhase;
-  /** The chain's result name, when a block refused it. */
+  /**
+   * The chain's result name, when a block refused it: with phase
+   * "in_block", refused in a block not final yet (its fee isn't certain).
+   */
   readonly resultName: string | null;
+  /**
+   * What the write is about on 6529.io, when the page that sent it says:
+   * the wave for an entry, the drop for a vote.
+   */
+  readonly scope: string | null;
+  /** A vote's amount, to show it until 6529.io's list has it. */
+  readonly amount: number | null;
+  /**
+   * The wallet that signed it, lowercase: its identity's pages hold and
+   * show it, and no other identity's. Null when unknown (a record kept
+   * before this was), which no page counts as its viewer's.
+   */
+  readonly wallet: string | null;
   /** When this page first saw it in a block (ms). */
   readonly seenAt: number;
   /**
@@ -93,21 +94,43 @@ const heightOf = (status: ChainTxStatus): number | null =>
     ? status.height
     : null;
 
+/** Refused in a block the node says isn't final: the refusal may not stand. */
+const isRefusedNotFinal = (status: ChainTxStatus): boolean =>
+  status.status === "failed" && status.final === false;
+
+/** What a page can say about a write it follows, beside the chain's answer. */
+export interface InBlockAbout {
+  readonly scope?: string | null | undefined;
+  readonly amount?: number | null | undefined;
+  /** The wallet that signed it (the session key's wallet for a key). */
+  readonly wallet?: string | null | undefined;
+}
+
+/** The write a record follows: its id, typed-data type and expiry (ms). */
+interface FollowedWrite {
+  readonly txId: Hex;
+  readonly primaryType: string;
+  readonly expiresAt: number;
+}
+
 /**
  * The record for a write a block holds, from the status that said so;
- * null when the status names no block.
+ * null when the status names no block. A refusal in a block the node says
+ * isn't final is followed too, until its block is final.
  */
 export function inBlockRecordOf(
-  txId: Hex,
-  primaryType: string,
-  expiresAt: number,
+  { txId, primaryType, expiresAt }: FollowedWrite,
   status: ChainTxStatus,
-  nowMs: number
+  nowMs: number,
+  about: InBlockAbout = {}
 ): InBlockRecord | null {
   const height = heightOf(status);
+  const refusedNotFinal = isRefusedNotFinal(status);
   if (
     height === null ||
-    (status.status !== "in_block" && status.status !== "final")
+    (status.status !== "in_block" &&
+      status.status !== "final" &&
+      !refusedNotFinal)
   ) {
     return null;
   }
@@ -118,7 +141,13 @@ export function inBlockRecordOf(
     height,
     block: status.block ?? null,
     phase: isFinalStatus(status) ? "final" : "in_block",
-    resultName: null,
+    resultName: refusedNotFinal ? (status.result?.name ?? null) : null,
+    scope: about.scope ?? null,
+    amount:
+      typeof about.amount === "number" && Number.isFinite(about.amount)
+        ? about.amount
+        : null,
+    wallet: walletKey(about.wallet),
     seenAt: nowMs,
     misses: 0,
     lapses: 0,
@@ -143,26 +172,54 @@ export function nextInBlock(
     return record;
   }
   const { tx, heights } = read;
-  if (tx?.status === "failed") {
+  if (tx?.status === "failed" && !isRefusedNotFinal(tx)) {
+    // With no word that its block isn't final, a refusal stands as today.
     return {
       ...record,
       phase: "failed",
       resultName: tx.result?.name ?? null,
     };
   }
-  if (tx?.status === "in_block" || tx?.status === "final") {
-    const height = heightOf(tx);
-    return height === null
-      ? record
-      : {
-          ...record,
-          phase: isFinalStatus(tx) ? "final" : "in_block",
-          height,
-          block: tx.block ?? record.block,
-          misses: 0,
-          lapses: 0,
-        };
+  if (tx?.status === "failed") {
+    // A refusal in a block the node says isn't final may not stand: it is
+    // followed on, its fee not yet certain.
+    return heldAgain(record, tx, tx.result?.name ?? null);
   }
+  if (tx?.status === "in_block" || tx?.status === "final") {
+    return heldAgain(record, tx, null);
+  }
+  return notHeld(record, tx, heights);
+}
+
+/**
+ * The record when a block holds the write: in a block or final, or, with
+ * `resultName`, refused in a block not final.
+ */
+function heldAgain(
+  record: InBlockRecord,
+  tx: ChainTxStatus,
+  resultName: string | null
+): InBlockRecord {
+  const height = heightOf(tx);
+  return height === null
+    ? record
+    : {
+        ...record,
+        phase: isFinalStatus(tx) ? "final" : "in_block",
+        resultName,
+        height,
+        block: tx.block ?? record.block,
+        misses: 0,
+        lapses: 0,
+      };
+}
+
+/** The record when a node answers that no block holds the write. */
+function notHeld(
+  record: InBlockRecord,
+  tx: ChainTxStatus | null,
+  heights: ChainTxRead["heights"]
+): InBlockRecord {
   if (heights.headHeight === null || heights.headHeight < record.height) {
     return record;
   }
@@ -178,5 +235,7 @@ export function nextInBlock(
   if (misses < MISSES_TO_SAY) {
     return { ...record, misses, lapses };
   }
-  return { ...record, misses, lapses, phase: "waiting" };
+  // A refusal whose block wasn't kept no longer stands: the write can
+  // still go into a later block, so it is held again.
+  return { ...record, misses, lapses, phase: "waiting", resultName: null };
 }

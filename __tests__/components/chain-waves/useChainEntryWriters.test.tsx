@@ -258,9 +258,9 @@ describe("invalidateChainEntryQueries", () => {
       queryKey: ["DROPS_LEADERBOARD"],
     });
     // The index reads final blocks once a minute: not before then.
-    jest.advanceTimersByTime(74_000);
+    await jest.advanceTimersByTimeAsync(74_000);
     expect(client.invalidateQueries).toHaveBeenCalledTimes(now);
-    jest.advanceTimersByTime(1_000);
+    await jest.advanceTimersByTimeAsync(1_000);
     expect(client.invalidateQueries).toHaveBeenCalledTimes(now * 2);
   });
 });

@@ -135,6 +135,7 @@ export default function CreateDrop({
   const nativeCompetition = presentationCompetition(wave);
   const submitCompetitionEntry = useCompetitionEntrySubmit(nativeCompetition);
   const { stage: chainEntryStage, send: sendChainEntry } = useChainEntrySender({
+    waveId: wave.id,
     competition: nativeCompetition,
     terms: wave.participation.terms ?? null,
     onAllDropsAdded,

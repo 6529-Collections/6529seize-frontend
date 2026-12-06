@@ -35,6 +35,33 @@ describe("chainWavesErrorMessage", () => {
     }
   );
 
+  it("says the fee only once the refusing block is final, when the node says", () => {
+    const withStatus = (final: boolean | undefined) =>
+      new ChainOperationError(
+        "failed",
+        "The 6529 Network refused this change: OVER_CREDIT.",
+        "OVER_CREDIT",
+        {},
+        {
+          status: {
+            status: "failed",
+            height: 100,
+            ...(final === undefined ? {} : { final }),
+          },
+        }
+      );
+    const reason = "You don't have enough voting credit for this vote.";
+    // Not final yet: the refusal may not stand, so no fee is named.
+    expect(chainWavesErrorMessage("en-US", withStatus(false))).toBe(reason);
+    expect(chainWavesErrorMessage("en-US", withStatus(true))).toContain(
+      CHARGED
+    );
+    // A node that doesn't say: as today.
+    expect(chainWavesErrorMessage("en-US", withStatus(undefined))).toContain(
+      CHARGED
+    );
+  });
+
   it("says nothing of a fee for a refusal before anything was sent", () => {
     expect(
       chainWavesErrorMessage(

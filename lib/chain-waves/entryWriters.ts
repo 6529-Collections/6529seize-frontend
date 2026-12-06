@@ -25,6 +25,7 @@ import {
   submissionWithdraw,
 } from "./entryOps";
 import { resolveEntry } from "./ids";
+import type { InBlockAbout } from "./inBlock";
 import type { ChainOperationRequest } from "./ops";
 import {
   identityOfWallet,
@@ -125,8 +126,9 @@ async function sendWalletWrite(
   build: (actor: ChainActor) => ChainOperationRequest,
   signing: ChainSigning,
   pending: (txId: Hex) => ChainEntryPendingError,
-  onStage?: (stage: ChainEntryStage) => void,
-  signal?: AbortSignal
+  onStage: ((stage: ChainEntryStage) => void) | undefined,
+  signal: AbortSignal | undefined,
+  about: InBlockAbout
 ) {
   // Set by the signer, so the catch below sees it.
   const signed: { txId: Hex | null } = { txId: null };
@@ -144,7 +146,14 @@ async function sendWalletWrite(
     },
   };
   try {
-    return await runChainWrite(build, staged, "included", signal);
+    return await runChainWrite(
+      build,
+      staged,
+      "included",
+      signal,
+      undefined,
+      about
+    );
   } catch (error) {
     if (
       signed.txId !== null &&
@@ -256,7 +265,9 @@ export async function writeChainEntry(
     walletSigning(config, wallet),
     (txId) => new ChainEntryPendingError(ENTRY_PENDING, receiptOf(txId)),
     input.onStage,
-    signal
+    signal,
+    // The wave, so every page of this browser holds the next entry there.
+    { scope: input.request.wave_id }
   );
   return receiptOf(draft.txId);
 }
@@ -303,6 +314,7 @@ export async function writeChainWithdrawal(
     walletSigning(config, wallet),
     () => new ChainEntryPendingError(WITHDRAWAL_PENDING, null),
     input.onStage,
-    signal
+    signal,
+    { scope: input.dropId }
   );
 }

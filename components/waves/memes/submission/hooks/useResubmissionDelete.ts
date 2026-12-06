@@ -15,8 +15,12 @@ import {
   type ChainEntryWriters,
 } from "@/components/chain-waves/useChainEntryWriters";
 import { ChainEntryPendingError } from "@/lib/chain-waves/entryWriters";
-import { IN_BLOCK_WORDS } from "@/lib/chain-waves/inBlock";
-import { inBlockOutcome } from "@/lib/chain-waves/inBlockWatch";
+import { inBlockWords } from "@/lib/chain-waves/inBlockWords";
+import { isRefusedInBlock } from "@/lib/chain-waves/inBlock";
+import {
+  inBlockOutcome,
+  subscribeInBlock,
+} from "@/lib/chain-waves/inBlockWatch";
 import { isUserRejectedSigningError } from "@/helpers/wallet-error.helpers";
 import {
   chainWriteDetails,
@@ -81,6 +85,8 @@ export function useResubmissionDelete({
   const [replacementPending, setReplacementPending] = useState(false);
   // Of those, one a block holds, waiting for that block to be final.
   const [replacementInBlock, setReplacementInBlock] = useState(false);
+  // Of those, one a final block refused: it didn't go in.
+  const [replacementFailed, setReplacementFailed] = useState(false);
   const [isDeletingOriginal, setIsDeletingOriginal] = useState(false);
   const [deleteOriginalError, setDeleteOriginalError] = useState<string | null>(
     null
@@ -93,15 +99,31 @@ export function useResubmissionDelete({
         setReplacementDrop({ title: drop.title, metadata: drop.metadata });
         setReplacementPending(true);
         setReplacementInBlock(!drop.pending);
+        setReplacementFailed(false);
         setDeleteOriginalError(null);
         if (!drop.pending) {
           // In a block: the original may go only once that block is final.
           // Refused, its time passed with its block not kept, or no longer
           // followed (its time to follow ran out): withdrawing can't be
           // undone, so the original stays, to withdraw from its menu once
-          // the new version shows.
+          // the new version shows. Meanwhile it says done only while a
+          // block holds it OK: not while its block wasn't kept, nor while a
+          // block not final refused it.
+          const txId = String(drop.chainEntry.txId).toLowerCase();
+          const stop = subscribeInBlock((record) => {
+            if (
+              record.txId.toLowerCase() === txId &&
+              (record.phase === "in_block" || record.phase === "waiting")
+            ) {
+              setReplacementInBlock(
+                record.phase === "in_block" && !isRefusedInBlock(record)
+              );
+            }
+          });
           void inBlockOutcome(drop.chainEntry.txId).then((outcome) => {
+            stop();
             setReplacementInBlock(false);
+            setReplacementFailed(outcome === "failed");
             if (outcome === "final") {
               setReplacementPending(false);
             }
@@ -155,7 +177,7 @@ export function useResubmissionDelete({
         chainEntries && message === ORIGINAL_WITHDRAWN
           ? {
               title: message,
-              description: `${IN_BLOCK_WORDS.finalSoon}.`,
+              description: inBlockWords(DEFAULT_LOCALE).note,
               type: "warning",
             }
           : { message, type: "warning" }
@@ -246,6 +268,7 @@ export function useResubmissionDelete({
     replacementDrop,
     replacementPending,
     replacementInBlock,
+    replacementFailed,
     // On the 6529 Network the original is withdrawn, not deleted.
     withdrawsOriginal: chainEntries !== null,
     isDeletingOriginal,

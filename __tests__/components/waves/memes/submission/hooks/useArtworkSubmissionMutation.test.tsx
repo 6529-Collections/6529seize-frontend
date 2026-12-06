@@ -57,6 +57,10 @@ jest.mock("@/components/chain-waves/useChainEntryWriters", () => ({
     mockChainEntriesActive ? mockChainEntrySubmit : null,
   invalidateChainEntryQueries: jest.fn().mockResolvedValue(undefined),
 }));
+const mockHeldEntryIn = jest.fn((..._args: unknown[]): unknown => null);
+jest.mock("@/lib/chain-waves/heldWrites", () => ({
+  heldEntryIn: (...args: unknown[]) => mockHeldEntryIn(...args),
+}));
 jest.mock("@/services/auth/auth.utils", () => ({
   getAuthJwt: jest.fn(() => "test-jwt"),
   getWalletAddress: jest.fn(() => "0xabc"),
@@ -423,6 +427,7 @@ describe("useArtworkSubmissionMutation on the 6529 Network", () => {
     mockChainEntriesActive = true;
     mockChainEntrySubmit.mockReset().mockResolvedValue(receipt);
     mockNativeEntry.mockClear();
+    mockHeldEntryIn.mockReset().mockReturnValue(null);
   });
 
   afterEach(() => {
@@ -467,6 +472,36 @@ describe("useArtworkSubmissionMutation on the 6529 Network", () => {
       description: "Final in a few minutes. It shows up here once it's final.",
       type: "success",
     });
+  });
+
+  it("holds a new artwork while an entry in the wave isn't final", async () => {
+    mockHeldEntryIn.mockImplementation((_records, waveId) =>
+      waveId === "wave-1" ? { phase: "in_block" } : null
+    );
+    const { result, setToast } = setupHook();
+    await act(async () => {
+      await result.current.submitArtwork(
+        submissionData,
+        "0xabc",
+        false,
+        submitOptions
+      );
+    });
+    expect(mockChainEntrySubmit).not.toHaveBeenCalled();
+    // Only the signing wallet's entries hold it.
+    expect(mockHeldEntryIn).toHaveBeenCalledWith(
+      expect.anything(),
+      "wave-1",
+      "0xabc"
+    );
+    expect(result.current.submissionPhase).toBe("error");
+    expect(setToast).toHaveBeenCalledWith(
+      expect.objectContaining({
+        type: "error",
+        description:
+          "Your last entry isn't final yet. Wait for it before you send another.",
+      })
+    );
   });
 
   it("counts an artwork in no block yet as sent and offers no retry", async () => {

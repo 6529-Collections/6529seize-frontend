@@ -58,7 +58,10 @@ import {
   ChainEntryPendingError,
   type ChainEntryReceipt,
 } from "@/lib/chain-waves/entryWriters";
-import { IN_BLOCK_WORDS } from "@/lib/chain-waves/inBlock";
+import { ChainOperationError } from "@/lib/chain-identity/operation";
+import { heldEntryIn } from "@/lib/chain-waves/heldWrites";
+import { inBlockWords } from "@/lib/chain-waves/inBlockWords";
+import { followedInBlock, resumeInBlock } from "@/lib/chain-waves/inBlockWatch";
 
 /**
  * An artwork the 6529 Network took as an entry. 6529.io lists it once its
@@ -259,6 +262,12 @@ async function sendChainEntry({
   if (getWalletAddress()?.toLowerCase() !== signerAddress.toLowerCase()) {
     throw new Error(ACTIVE_WALLET_CHANGED_ERROR);
   }
+  // An entry in this wave a block took, from any form or tab of this
+  // browser, holds the next one until its block is final.
+  resumeInBlock();
+  if (heldEntryIn(followedInBlock(), data.wave_id, signerAddress) !== null) {
+    throw new ChainOperationError("rejected", inBlockWords(locale).held);
+  }
   let chainEntry: ChainEntryReceipt;
   let pending = false;
   // Updated from onStage, so kept in an object TypeScript won't narrow.
@@ -400,8 +409,8 @@ function useArtworkSubmissionPost(
       setToast(
         isChainSubmittedArtwork(artwork)
           ? {
-              title: IN_BLOCK_WORDS.done,
-              description: `${IN_BLOCK_WORDS.finalSoon}. It shows up here once it's final.`,
+              title: inBlockWords(locale).done,
+              description: inBlockWords(locale).entryNote,
               type: "success",
             }
           : { message: "Artwork submitted.", type: "success" }

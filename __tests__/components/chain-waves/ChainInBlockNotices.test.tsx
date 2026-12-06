@@ -16,6 +16,9 @@ const record = (
   seenAt: 0,
   misses: 2,
   lapses: 0,
+  scope: null,
+  amount: null,
+  wallet: null,
   ...extra,
 });
 
@@ -91,6 +94,50 @@ describe("what the sender is told as a write a block took moves on", () => {
     ).toEqual({ type: "success", title: "Your wave REP: Done" });
     expect(
       await inBlockNotice("en-US", record("final"), "in_block", BEFORE)
+    ).toBeNull();
+  });
+
+  it("says done when a refusal in a block not final didn't stand", async () => {
+    // A later block took it OK: done, with the note until final.
+    expect(
+      await inBlockNotice(
+        "en-US",
+        record("in_block", { primaryType: "VoteSet" }),
+        "in_block",
+        BEFORE,
+        true
+      )
+    ).toEqual({
+      type: "success",
+      title: "Your vote: Done",
+      description: "Final in a few minutes.",
+    });
+    // Final straight from the refusal: done.
+    expect(
+      await inBlockNotice(
+        "en-US",
+        record("final", { primaryType: "VoteSet" }),
+        "in_block",
+        BEFORE,
+        true
+      )
+    ).toEqual({ type: "success", title: "Your vote: Done" });
+  });
+
+  it("says nothing when a block not final refuses it, from waiting or from done", async () => {
+    const refused = record("in_block", {
+      primaryType: "VoteSet",
+      resultName: "STALE_VERSION",
+    });
+    // Back from a block not kept, into a block that refused it: not done.
+    expect(await inBlockNotice("en-US", refused, "waiting", BEFORE)).toBeNull();
+    // Done, then a block not final refused it: not done, nor yet failed.
+    expect(
+      await inBlockNotice("en-US", refused, "in_block", BEFORE)
+    ).toBeNull();
+    // Refused again after a refusal: still nothing.
+    expect(
+      await inBlockNotice("en-US", refused, "in_block", BEFORE, true)
     ).toBeNull();
   });
 

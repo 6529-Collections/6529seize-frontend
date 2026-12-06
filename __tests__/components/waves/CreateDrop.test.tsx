@@ -104,6 +104,18 @@ jest.mock("@/components/chain-waves/useChainEntryWriters", () => ({
     mockInvalidateChainEntryQueries(...(args as [])),
 }));
 const mockWhenIndexHasRead = jest.fn();
+const mockHeldEntry = jest.fn((_waveId: unknown): unknown => null);
+jest.mock("@/components/chain-waves/useHeldChainEntry", () => ({
+  useHeldChainEntry: (waveId: unknown) => mockHeldEntry(waveId),
+}));
+jest.mock("@/components/chain-waves/useChainViewer", () => ({
+  useChainViewer: () => "0xaaaa",
+}));
+let mockFollowed: unknown[] = [];
+jest.mock("@/lib/chain-waves/inBlockWatch", () => ({
+  followedInBlock: () => mockFollowed,
+  resumeInBlock: jest.fn(),
+}));
 jest.mock("@/lib/chain-waves/optimistic", () => ({
   ...jest.requireActual("@/lib/chain-waves/optimistic"),
   whenIndexHasRead: (txId: unknown, onPhase: unknown) =>
@@ -1607,6 +1619,7 @@ describe("CreateDrop", () => {
       mockChainEntriesActive = true;
       mockChainEntrySubmit.mockResolvedValue({ entryId: "0xentry" });
       mockWhenIndexHasRead.mockReset().mockResolvedValue(null);
+      mockHeldEntry.mockReset().mockReturnValue(null);
     });
 
     afterEach(() => {
@@ -1759,6 +1772,101 @@ describe("CreateDrop", () => {
         expect.anything(),
         "1"
       );
+    });
+
+    it("stops saying done and holding when a block not final refuses the entry", async () => {
+      const setToast = jest.fn();
+      const TX = `0x${"7e".repeat(32)}`;
+      mockWhenIndexHasRead.mockImplementationOnce(() => new Promise(() => {}));
+      mockChainEntrySubmit.mockResolvedValue({ entryId: "0xentry", txId: TX });
+      renderComposer(DropMode.PARTICIPATION, setToast);
+
+      fireEvent.click(screen.getByText("submit optimistic drop"));
+      await waitFor(() =>
+        expect(screen.getByRole("status")).toHaveTextContent(
+          "Done. Final in a few minutes."
+        )
+      );
+      const onPhase = mockWhenIndexHasRead.mock.calls[0][1] as (
+        phase: string,
+        refused: boolean
+      ) => void;
+      act(() => onPhase("in_block", true));
+      expect(
+        screen.queryByText("Done. Final in a few minutes.")
+      ).not.toBeInTheDocument();
+      // Not held: another entry can go.
+      fireEvent.click(screen.getByText("submit optimistic drop"));
+      await waitFor(() =>
+        expect(mockChainEntrySubmit).toHaveBeenCalledTimes(2)
+      );
+      expect(setToast).not.toHaveBeenCalledWith(
+        expect.objectContaining({
+          message:
+            "Your last entry isn't final yet. Wait for it before you send another.",
+        })
+      );
+      // The first entry's later moves no longer touch the composer.
+      act(() => onPhase("waiting", false));
+      expect(
+        screen.queryByText("Waiting for a block.")
+      ).not.toBeInTheDocument();
+    });
+
+    it("checks the hold again once the follower loads, before anything is sent", async () => {
+      const setToast = jest.fn();
+      // The composer hasn't heard of the held entry yet; the follower has.
+      mockFollowed = [
+        {
+          txId: `0x${"7e".repeat(32)}`,
+          primaryType: "SubmissionCreate",
+          expiresAt: 0,
+          height: 100,
+          block: null,
+          phase: "in_block",
+          resultName: null,
+          scope: "1",
+          amount: null,
+          wallet: "0xaaaa",
+          seenAt: 0,
+          misses: 0,
+          lapses: 0,
+        },
+      ];
+      try {
+        renderComposer(DropMode.PARTICIPATION, setToast);
+        fireEvent.click(screen.getByText("submit optimistic drop"));
+        await waitFor(() =>
+          expect(setToast).toHaveBeenCalledWith({
+            message:
+              "Your last entry isn't final yet. Wait for it before you send another.",
+            type: "error",
+          })
+        );
+        expect(mockChainEntrySubmit).not.toHaveBeenCalled();
+      } finally {
+        mockFollowed = [];
+      }
+    });
+
+    it("holds a new entry while one sent elsewhere in this browser isn't final", async () => {
+      const setToast = jest.fn();
+      mockHeldEntry.mockImplementation((waveId) =>
+        waveId === "1" ? { phase: "waiting" } : null
+      );
+      renderComposer(DropMode.PARTICIPATION, setToast);
+      expect(screen.getByRole("status")).toHaveTextContent(
+        "Waiting for a block."
+      );
+      fireEvent.click(screen.getByText("submit optimistic drop"));
+      await waitFor(() =>
+        expect(setToast).toHaveBeenCalledWith({
+          message:
+            "Your last entry isn't final yet. Wait for it before you send another.",
+          type: "error",
+        })
+      );
+      expect(mockChainEntrySubmit).not.toHaveBeenCalled();
     });
 
     it("sends one entry at a time and says where it stands", async () => {
@@ -2003,7 +2111,10 @@ describe("CreateDrop", () => {
       try {
         renderComposer(DropMode.PARTICIPATION, setToast);
         fireEvent.click(screen.getByText("submit curation"));
-        expect(mockChainEntrySubmit).toHaveBeenCalledTimes(1);
+        // It goes out once the composer has checked the hold again.
+        await waitFor(() =>
+          expect(mockChainEntrySubmit).toHaveBeenCalledTimes(1)
+        );
 
         fireEvent.click(screen.getByText("submit shown curation reply"));
         act(() => {

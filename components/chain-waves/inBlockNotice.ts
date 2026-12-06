@@ -1,18 +1,22 @@
 import type { AppToastInput } from "@/components/utils/toast/AppToast";
 import type { SupportedLocale } from "@/i18n/locales";
 import { formatDate } from "@/i18n/format";
+import { ChainOperationError } from "@/lib/chain-identity/operation";
 import {
-  IN_BLOCK_WORDS,
+  isRefusedInBlock,
   type InBlockPhase,
   type InBlockRecord,
 } from "@/lib/chain-waves/inBlock";
+import {
+  inBlockWords,
+  type InBlockWrite,
+} from "@/lib/chain-waves/inBlockWords";
+import { chainWavesErrorMessage } from "./chainWavesErrorMessage";
 
 const EXPIRY_TIME: Intl.DateTimeFormatOptions = { timeStyle: "short" };
 
-type ChainWavesWrite = "vote" | "ballot" | "rating" | "entry" | "withdrawal";
-
 /** Which write a record is, by its typed-data type. */
-const WRITE_OF: Readonly<Record<string, ChainWavesWrite>> = {
+const WRITE_OF: Readonly<Record<string, InBlockWrite>> = {
   VoteSet: "vote",
   PollBallotSet: "ballot",
   RatingSet: "rating",
@@ -20,67 +24,63 @@ const WRITE_OF: Readonly<Record<string, ChainWavesWrite>> = {
   SubmissionWithdraw: "withdrawal",
 };
 
-/** The write a notice is about, so a notice on any page says which. */
-const WRITE_NAME: Readonly<Record<ChainWavesWrite, string>> = {
-  vote: "Your vote",
-  ballot: "Your poll answer",
-  rating: "Your wave REP",
-  entry: "Your entry",
-  withdrawal: "Your withdrawal",
-};
-
 /**
  * What to tell the sender when a write a block took moves on, or null
  * when nothing is said: a write that was done and is now final already
- * shows as done.
+ * shows as done, and a refusal in a block not final isn't done, nor yet a
+ * failure. Each notice names its write, since it shows on any page.
+ * `wasRefused`: it left a refusal in a block not final, which didn't stand
+ * (the sender was told of the refusal, so it says the write is done).
  */
-export async function inBlockNotice(
+export function inBlockNotice(
   locale: SupportedLocale,
   record: InBlockRecord,
   previous: InBlockPhase,
-  nowMs: number
-): Promise<AppToastInput | null> {
-  const write = WRITE_OF[record.primaryType];
-  const name = write === undefined ? "Your change" : WRITE_NAME[write];
+  nowMs: number,
+  wasRefused = false
+): AppToastInput | null {
+  const words = inBlockWords(locale);
+  const write = WRITE_OF[record.primaryType] ?? null;
+  const name = words.write(write);
   switch (record.phase) {
     case "waiting":
       return {
         type: "warning",
-        title: `${name}: ${IN_BLOCK_WORDS.waiting}`,
+        title: words.titled(name, words.waiting),
         description:
           nowMs < record.expiresAt
-            ? IN_BLOCK_WORDS.notKeptUntil(
+            ? words.notKeptUntil(
                 formatDate(locale, record.expiresAt, EXPIRY_TIME)
               )
-            : IN_BLOCK_WORDS.notKept,
+            : words.notKept,
       };
     case "lapsed":
       return {
         type: "warning",
         title: name,
-        description: IN_BLOCK_WORDS.notKeptLapsed,
+        description: words.notKeptLapsed,
       };
     case "in_block":
-      // Back in a block after one that wasn't kept.
-      return previous === "waiting"
+      // Back in a block after one that wasn't kept, or taken OK after a
+      // refusal that didn't stand; nothing for a block that refused it.
+      if (isRefusedInBlock(record)) {
+        return null;
+      }
+      return previous === "waiting" || wasRefused
         ? {
             type: "success",
-            title: `${name}: ${IN_BLOCK_WORDS.done}`,
-            description: `${IN_BLOCK_WORDS.finalSoon}.`,
+            title: words.titled(name, words.done),
+            description: words.note,
           }
         : null;
     case "final":
-      // Final straight from waiting (a hidden tab, a sleep, a reload): the
-      // last word was its block not kept, so it says it is done.
-      return previous === "waiting"
-        ? { type: "success", title: `${name}: ${IN_BLOCK_WORDS.done}` }
+      // Final straight from waiting (a hidden tab, a sleep, a reload), or
+      // from a refusal that didn't stand: the last word wasn't done, so it
+      // says it is done.
+      return previous === "waiting" || wasRefused
+        ? { type: "success", title: words.titled(name, words.done) }
         : null;
     case "failed": {
-      const [{ chainWavesErrorMessage }, { ChainOperationError }] =
-        await Promise.all([
-          import("./chainWavesErrorMessage"),
-          import("@/lib/chain-identity/operation"),
-        ]);
       const reason = chainWavesErrorMessage(
         locale,
         new ChainOperationError(
@@ -92,7 +92,7 @@ export async function inBlockNotice(
       );
       return {
         type: "error",
-        title: `${name}: Failed`,
+        title: words.titled(name, words.failed),
         ...(reason === null ? {} : { description: reason }),
       };
     }
