@@ -13654,12 +13654,12 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
           "keyboardWillShow"
         );
       });
-      const sampleMotion = async (
+      const sampleMotionFrom = (
+        background: Awaited<ReturnType<typeof findBackground>>,
         eventName: "keyboardWillShow" | "keyboardWillHide",
         keyboardHeight = 300
-      ) => {
-        const background = await findBackground();
-        return dialog.evaluate(
+      ) =>
+        dialog.evaluate(
           async (element, { eventName, background, keyboardHeight }) => {
             const panel = element.querySelector<HTMLElement>(
               ".mobile-wrapper-dialog"
@@ -13756,6 +13756,16 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
           },
           { eventName, background, keyboardHeight }
         );
+      const sampleMotion = async (
+        eventName: "keyboardWillShow" | "keyboardWillHide",
+        keyboardHeight = 300
+      ) => {
+        const background = await findBackground();
+        try {
+          return await sampleMotionFrom(background, eventName, keyboardHeight);
+        } finally {
+          await background.dispose();
+        }
       };
       const expectAlignedMotion = (
         motion: Awaited<ReturnType<typeof sampleMotion>>
