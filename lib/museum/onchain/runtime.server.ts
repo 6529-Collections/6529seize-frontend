@@ -1,13 +1,18 @@
 import "server-only";
 import { createServerPublicClient } from "@/lib/ethereum/serverPublicClient";
 import { cache } from "react";
+import type { Address } from "viem";
 import { publicEnv } from "@/config/env";
 import { getMuseumOnchainFixtureRoot } from "@/config/museumPublicationEnv.server";
 import { getMediaResolverSource } from "@/lib/media/decentralized-media";
 import { loadFixtureSource } from "./fixture.server";
 import { createCidFetcher } from "./ipfs";
 import { buildOnchainMuseum, type OnchainMuseumSnapshot } from "./museum";
-import { readRegistrySnapshot } from "./registry";
+import {
+  readRegistrySnapshot,
+  RegistryTrustError,
+  registrySuccessor,
+} from "./registry";
 
 const CURRENT_TTL_MS = 10 * 60 * 1000;
 const FAILURE_TTL_MS = 30 * 1000;
@@ -46,6 +51,9 @@ async function loadFresh(): Promise<OnchainMuseumLoadState> {
     lastReady = snapshot;
     return { status: "ready", snapshot };
   } catch (error) {
+    // The address no longer holds the registry the Museum names, so the last
+    // snapshot read from it is not served again either.
+    if (error instanceof RegistryTrustError) lastReady = undefined;
     const message = error instanceof Error ? error.message : "unknown";
     return {
       status: "unavailable",
@@ -71,7 +79,9 @@ function refresh(): Promise<OnchainMuseumLoadState> {
 /**
  * The verified Museum, read once per ten minutes per server process instead
  * of once per visitor. After expiry the last verified snapshot is served while
- * one refresh runs; a failed load is retried after thirty seconds.
+ * one refresh runs; a failed load is retried after thirty seconds. A load
+ * that finds another contract, owner or interface at the registry address
+ * drops the last snapshot, so the pages show the Museum as unavailable.
  */
 async function loadOnchainMuseum(): Promise<OnchainMuseumLoadState> {
   const now = Date.now();
@@ -87,3 +97,11 @@ async function loadOnchainMuseum(): Promise<OnchainMuseumLoadState> {
 
 /** Per-render memoized so a layout and page share one snapshot. */
 export const getOnchainMuseum = cache(loadOnchainMuseum);
+
+/** The successor the frozen registry names, from the same snapshot; else null. */
+export async function getRegistrySuccessor(): Promise<Address | null> {
+  const state = await getOnchainMuseum();
+  return state.status === "ready"
+    ? registrySuccessor(state.snapshot.registry.checks)
+    : null;
+}

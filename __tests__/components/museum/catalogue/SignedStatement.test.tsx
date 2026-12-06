@@ -15,6 +15,7 @@ const source: CatalogueSource = {
   records: 600,
   verified: 600,
   releases: 3,
+  openReleases: [],
   loadedAt: "2026-11-29T12:00:00.000Z",
   custodyAccount: null,
 };
@@ -34,6 +35,7 @@ const statement: CatalogueSignedStatement = {
     recordType: "PRV_DOCUMENT",
     kind: "title_document",
     versionCount: 1,
+    version: 1,
     sequence: 600,
     releaseId: 3,
     digest: `0x${"cd".repeat(32)}`,

@@ -1,15 +1,16 @@
 import {
   keccak256,
+  zeroAddress,
   type Address,
   type Hex,
   type PublicClient,
   type HttpTransportConfig,
 } from "viem";
-import { sepolia } from "viem/chains";
 import { PROVENANCE_REGISTRY_READ_ABI as abi } from "./abi";
 import {
   ERC165_INTERFACE_ID,
   ERC165_INVALID_INTERFACE_ID,
+  ONCHAIN_MUSEUM_NETWORK,
   ONCHAIN_MUSEUM_SOURCE,
 } from "./constants";
 import type { OnchainHashRef } from "./verify";
@@ -94,6 +95,58 @@ export interface RegistryChecks {
   readonly successor: Address;
 }
 
+/**
+ * Which pin the contract at the configured address failed: the runtime code
+ * hash of the build, the registry and ERC-165 interfaces, or the owner.
+ */
+export type RegistryTrustFailure = "code" | "interface" | "owner";
+
+/**
+ * Thrown before any record is read when the contract at the configured
+ * address is not the registry `ONCHAIN_MUSEUM_SOURCE` names. The server then
+ * shows the Museum as unavailable, and Verify reports the failure.
+ */
+export class RegistryTrustError extends Error {
+  readonly failure: RegistryTrustFailure;
+
+  constructor(failure: RegistryTrustFailure) {
+    super(`registry_wrong_${failure}`);
+    this.name = "RegistryTrustError";
+    this.failure = failure;
+  }
+}
+
+/** The first pin the checks fail, in the order they are read; null when none. */
+export function registryTrustFailure(
+  checks: Pick<
+    RegistryChecks,
+    | "codeHashMatches"
+    | "supportsRegistryInterface"
+    | "erc165Conforms"
+    | "ownerMatches"
+  >
+): RegistryTrustFailure | null {
+  if (!checks.codeHashMatches) return "code";
+  if (!checks.supportsRegistryInterface || !checks.erc165Conforms) {
+    return "interface";
+  }
+  if (!checks.ownerMatches) return "owner";
+  return null;
+}
+
+/**
+ * The successor a frozen registry names, or null. The registry checks only
+ * that the successor address holds code (rule AUT-5), so this is the owner's
+ * statement, not a checked registry.
+ */
+export function registrySuccessor(
+  checks: Pick<RegistryChecks, "frozen" | "successor">
+): Address | null {
+  return checks.frozen && checks.successor.toLowerCase() !== zeroAddress
+    ? checks.successor
+    : null;
+}
+
 export interface RegistrySnapshot {
   readonly registry: Address;
   readonly blockNumber: number;
@@ -159,7 +212,7 @@ function countRequest(counter: Counter, body: unknown): void {
 }
 
 type RegistryClientFactory = (options: {
-  readonly chain: typeof sepolia;
+  readonly chain: typeof ONCHAIN_MUSEUM_NETWORK.chain;
   readonly rpcUrl: string;
   readonly retryCount: number;
   readonly retryDelay: number;
@@ -173,7 +226,7 @@ function createOnchainMuseumClient(
   rpcUrl: string = ONCHAIN_MUSEUM_SOURCE.rpcUrl
 ): PublicClient {
   return createClient({
-    chain: sepolia,
+    chain: ONCHAIN_MUSEUM_NETWORK.chain,
     rpcUrl,
     retryCount: RPC_RETRIES,
     retryDelay: 250,
@@ -502,7 +555,9 @@ async function readDetails(
 /**
  * Reads the whole registry from state at the latest finalized block: the
  * code and interface checks, every release, registration, deletion and
- * subject with its current version.
+ * subject with its current version. It reads no subject from a contract
+ * whose code hash, interfaces or owner differ from `ONCHAIN_MUSEUM_SOURCE`:
+ * it throws `RegistryTrustError` once the head is read.
  */
 export async function readRegistrySnapshot(
   client: PublicClient | RegistryClientFactory
@@ -529,7 +584,24 @@ export async function readRegistrySnapshot(
     throw new Error("registry_wrong_chain");
   }
   const codeHash = code === undefined || code === "0x" ? null : keccak256(code);
+  const codeHashMatches =
+    codeHash?.toLowerCase() === build.runtimeCodeHash.toLowerCase();
+  // Other code answers nothing this reader can trust, so its head is not read.
+  if (!codeHashMatches) throw new RegistryTrustError("code");
   const head = await readHead(rpc, blockNumber);
+  const checks: RegistryChecks = {
+    chainId,
+    codeHash,
+    codeHashMatches,
+    supportsRegistryInterface: head.supportsRegistryInterface,
+    erc165Conforms: head.erc165Conforms,
+    owner: head.owner,
+    ownerMatches: head.owner.toLowerCase() === owner.toLowerCase(),
+    frozen: head.frozen,
+    successor: head.successor,
+  };
+  const failure = registryTrustFailure(checks);
+  if (failure !== null) throw new RegistryTrustError(failure);
   const listing = await readListing(rpc, blockNumber, head);
   const details = await readDetails(rpc, blockNumber, listing);
 
@@ -537,18 +609,7 @@ export async function readRegistrySnapshot(
     registry,
     blockNumber: Number(blockNumber),
     blockTimestamp: Number(block.timestamp),
-    checks: {
-      chainId,
-      codeHash,
-      codeHashMatches:
-        codeHash?.toLowerCase() === build.runtimeCodeHash.toLowerCase(),
-      supportsRegistryInterface: head.supportsRegistryInterface,
-      erc165Conforms: head.erc165Conforms,
-      owner: head.owner,
-      ownerMatches: head.owner.toLowerCase() === owner.toLowerCase(),
-      frozen: head.frozen,
-      successor: head.successor,
-    },
+    checks,
     releases: listing.releases,
     recordTypes: details.recordTypes,
     canonicalizations: details.canonicalizations,

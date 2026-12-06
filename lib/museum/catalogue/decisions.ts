@@ -6,6 +6,7 @@ import {
   familyOf,
   museumExt,
 } from "@/lib/museum/onchain/fields";
+import { isWithdrawn } from "@/lib/museum/onchain/presentation";
 import { pathOf } from "./classify";
 import type { CatalogueContext, DecisionDraft, GroupContext } from "./context";
 import {
@@ -216,7 +217,9 @@ function draftOf(
  * decisions.
  */
 export function decisionDraftsOf(context: GroupContext): DecisionDraft[] {
+  // A withdrawn observation neither stands for a vote nor gives an outcome.
   const observations = context.records
+    .filter((record) => !isWithdrawn(record))
     .map((record) => observationOf(record))
     .filter((item): item is Observation => item !== null);
   const decisionRecords = context.records.filter(

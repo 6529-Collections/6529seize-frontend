@@ -3,7 +3,7 @@
  */
 import { readFile } from "node:fs/promises";
 import path from "node:path";
-import { sha256 } from "viem";
+import { sha256, zeroAddress } from "viem";
 import { proofOf } from "@/lib/museum/catalogue/recordFields";
 import { signedStatementOf } from "@/lib/museum/catalogue/statements";
 import { cidFromText } from "@/lib/museum/onchain/cid";
@@ -131,6 +131,9 @@ describe("on-chain Museum, whole release", () => {
         supportsRegistryInterface: true,
         erc165Conforms: true,
         ownerMatches: true,
+        // The Museum's registry is open: no freeze, and no successor declared.
+        frozen: false,
+        successor: zeroAddress,
       });
       await expectWholeRelease(
         await buildOnchainMuseum(registry, createCidFetcher(), startedAt)

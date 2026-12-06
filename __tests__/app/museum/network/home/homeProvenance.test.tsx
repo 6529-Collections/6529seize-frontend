@@ -1,0 +1,132 @@
+import { render, screen } from "@testing-library/react";
+import deed from "@/__tests__/fixtures/museum-signed-statements/deed-of-gift.json";
+import {
+  HomeProvenance,
+  signedStatementLink,
+} from "@/app/museum/network/_home/HomeProvenance";
+import type {
+  CatalogueAcquisition,
+  CatalogueSignedStatement,
+  CatalogueSource,
+} from "@/lib/museum/catalogue/types";
+
+// The Verify button reads the registry in the browser; it is not under test.
+jest.mock("@/app/museum/network/_home/HomeVerify", () => ({
+  HomeVerify: () => null,
+}));
+
+const DONOR = "0x6DAA633C23615a29471dEaFae351727867E7dAD1";
+
+const source: CatalogueSource = {
+  source: "fixture",
+  chainId: 11155111,
+  registryAddress: null,
+  blockNumber: null,
+  blockTimestamp: null,
+  records: 600,
+  verified: 600,
+  releases: 3,
+  openReleases: [],
+  loadedAt: "2026-12-06T00:00:00.000Z",
+  custodyAccount: null,
+};
+
+function statement(title: string): CatalogueSignedStatement {
+  return {
+    title,
+    message: deed.message_utf8,
+    signature: deed.signature as `0x${string}`,
+    scheme: "eip191",
+    signer: deed.signer_address as `0x${string}`,
+    signerNames: [],
+    signedOn: null,
+    publishedAt: [],
+    lots: [],
+    proof: {
+      subjectId: `0x${"ab".repeat(32)}`,
+      recordType: "PRV_DOCUMENT",
+      kind: "report",
+      versionCount: 1,
+      version: 1,
+      sequence: 600,
+      releaseId: 3,
+      digest: null,
+      cid: null,
+      transactionHash: null,
+      blockNumber: null,
+    },
+  };
+}
+
+function acquisition(
+  slug: string,
+  accessionNumber: string,
+  statements: readonly CatalogueSignedStatement[]
+): CatalogueAcquisition {
+  return {
+    slug,
+    href: `/museum/network/acquisitions/${slug}`,
+    accessionNumber,
+    statements,
+  } as unknown as CatalogueAcquisition;
+}
+
+const agentStatement = statement("Purchasing agent's statement");
+const deedStatement = statement(deed.instrument);
+
+describe("signedStatementLink", () => {
+  it("names the deed of gift's signer, checksummed, with its acquisition", () => {
+    expect(
+      signedStatementLink(
+        [agentStatement, deedStatement],
+        [
+          acquisition("agent", "6529NM.2026.001", [agentStatement]),
+          acquisition("gift", "6529NM.2026.002", [deedStatement]),
+        ]
+      )
+    ).toEqual({
+      href: "/museum/network/acquisitions/gift#statements",
+      deedSigner: DONOR,
+    });
+  });
+
+  it("names no signer when no statement is a deed of gift", () => {
+    expect(
+      signedStatementLink(
+        [agentStatement],
+        [acquisition("agent", "6529NM.2026.001", [agentStatement])]
+      )
+    ).toEqual({
+      href: "/museum/network/acquisitions/agent#statements",
+      deedSigner: null,
+    });
+    expect(signedStatementLink([], [])).toBeNull();
+  });
+});
+
+describe("HomeProvenance", () => {
+  it("says who signed the deed of gift, and nothing the records do not tie to it", () => {
+    render(
+      <HomeProvenance
+        source={source}
+        statements={[deedStatement]}
+        acquisitions={[
+          acquisition("gift", "6529NM.2026.002", [deedStatement]),
+        ]}
+      />
+    );
+    const line = screen.getByText(
+      (_, element) =>
+        element?.tagName === "P" &&
+        element.textContent?.startsWith("The deed of gift") === true
+    );
+    expect(line.textContent).toBe(
+      "The deed of gift is signed by the Ethereum address 0x6DAA…dAD1, and anyone can check the signature."
+    );
+    expect(screen.getByTitle(DONOR)).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "check the signature" })
+    ).toHaveAttribute("href", "/museum/network/acquisitions/gift#statements");
+    expect(screen.queryByText(/key that held the works/u)).toBeNull();
+  });
+});

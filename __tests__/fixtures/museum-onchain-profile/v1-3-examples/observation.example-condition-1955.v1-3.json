@@ -1,0 +1,83 @@
+{
+  "$comment": "An invented example: a condition report of 2 and 3 March 1955, carried over from a paper file. The registry stores effective_at as a Unix time and cannot set it before 1970, so under V1.3 an observation that ended before 1970-01-01T00:00:01Z takes effective_at as the time of the institution's statement, as an event does. The registry address and every ID are placeholders.",
+  "envelope": {
+    "registry": "eip155:11155111:0x1111111111111111111111111111111111111111",
+    "recordType": "PRV_OBSERVATION",
+    "schema": "PRV_OBSERVATION_V1.3",
+    "subjectId": "0x046dadb80d020cf2edebf69a62e9f9873dfa9f38905841b0d84b6edaf5305c7f",
+    "version": 1,
+    "effectiveAt": 1796428800
+  },
+  "payload": {
+    "profile": "PRV_PROFILE_V1.3",
+    "record_type": "PRV_OBSERVATION",
+    "kind": "condition",
+    "subject": {
+      "ns": "example.org",
+      "local_id": "EX-OBS-1955-0001"
+    },
+    "effective_at": "2026-12-05T00:00:00Z",
+    "revision": {
+      "reason": "migration",
+      "summary": "Carried over from the paper condition file of 1955."
+    },
+    "status": "active",
+    "assertion": {
+      "mode": "observed",
+      "asserted_by": [
+        {
+          "agent": {
+            "ns": "example.org",
+            "record_type": "PRV_ENTITY",
+            "local_id": "EX-I-0001"
+          },
+          "role": "registrar"
+        }
+      ]
+    },
+    "lang": "en",
+    "visibility": "public",
+    "about": [
+      {
+        "role": "primary",
+        "ref": {
+          "ns": "example.org",
+          "record_type": "PRV_ENTITY",
+          "local_id": "EX-W-0002"
+        }
+      }
+    ],
+    "evidence": [
+      {
+        "class": "B",
+        "ref": "https://example.org/archive/condition-file-1955",
+        "supports": "condition",
+        "label": "Condition file, March 1955"
+      }
+    ],
+    "body": {
+      "method": {
+        "name": "visual_inspection"
+      },
+      "observer": {
+        "agent": {
+          "ns": "example.org",
+          "record_type": "PRV_ENTITY",
+          "local_id": "EX-I-0001"
+        },
+        "role": "conservator"
+      },
+      "observed_from": "1955-03-02T09:00:00Z",
+      "observed_to": "1955-03-03T17:00:00Z",
+      "target": {
+        "ns": "example.org",
+        "record_type": "PRV_ENTITY",
+        "local_id": "EX-W-0002"
+      },
+      "result": {
+        "condition": "good",
+        "notes": "Light surface dirt; no losses."
+      }
+    }
+  }
+}

@@ -2,17 +2,27 @@ import type { Hex } from "viem";
 import { keccakUtf8 } from "./verify";
 
 /**
- * Reading 6529 provenance profile v1.1 and v1.2 payloads: the core fields
- * every family shares, subject IDs, references and the checks a reader makes
- * against the registry version that holds the payload. A payload names its
- * profile version, and its registry version must name that version's schema
- * for the payload's family. V1.2 adds optional vocabulary terms
+ * Reading 6529 provenance profile v1.1, v1.2 and v1.3 payloads: the core
+ * fields every family shares, subject IDs, references and the checks a reader
+ * makes against the registry version that holds the payload. A payload names
+ * its profile version, and its registry version must name that version's
+ * schema for the payload's family. V1.2 adds optional vocabulary terms
  * (`classified_as`, `materials`, `techniques`, `role_classified_as`) and exact
  * EDTF dates, which this reader shows as stored or leaves aside.
+ *
+ * V1.3 (toolkit v0.7.0, `profile/docs/README.md`) keeps the core fields and
+ * the subject derivation. Every field it adds is optional: a decision's EDTF
+ * date in `body.when`, dates as recorded beside EDTF dates, the rights kinds
+ * `moral_rights` and `cultural_protocol`, accounts on other chains and more
+ * signature schemes for attestations. An observation that ended before 1970
+ * takes `effective_at` as the time of the institution's statement, which this
+ * reader does not compare with `observed_to`. The nine `PRV_*_V1.3` schemas
+ * are registered on the Museum's Sepolia registry.
  */
 const SCHEMA_SUFFIX_BY_PROFILE: Readonly<Record<string, string>> = {
   "PRV_PROFILE_V1.1": "_V1.1",
   "PRV_PROFILE_V1.2": "_V1.2",
+  "PRV_PROFILE_V1.3": "_V1.3",
 };
 
 /** Whether a profile version string is one this reader reads. */

@@ -4,7 +4,7 @@ import { connection } from "next/server";
 import { Breadcrumbs } from "@/components/museum/catalogue/Breadcrumbs";
 import {
   ethereumAddressUrl,
-  sepoliaAddressUrl,
+  registryAddressUrl,
   shortenValue,
 } from "@/components/museum/catalogue/explorer";
 import { museumMetadata } from "@/components/museum/catalogue/metadata";
@@ -16,6 +16,7 @@ import { t, type MessageKey } from "@/i18n/messages";
 import { museumRoutes } from "@/lib/museum/catalogue/routes";
 import { getCatalogue } from "@/lib/museum/catalogue/runtime.server";
 import type { Catalogue } from "@/lib/museum/catalogue/types";
+import { ONCHAIN_MUSEUM_NETWORK } from "@/lib/museum/onchain/constants";
 import {
   LinkList,
   ReadingHeader,
@@ -206,17 +207,23 @@ export default async function MuseumAboutPage() {
         <p className={PROSE}>
           {t(locale, "museum.catalogue.about.record.body")}
         </p>
-        <p className={`${PROSE} tw-mt-4`}>
-          {t(locale, "museum.catalogue.about.record.network")}
-        </p>
+        {ONCHAIN_MUSEUM_NETWORK.testnet ? (
+          <p className={`${PROSE} tw-mt-4`}>
+            {t(locale, "museum.catalogue.about.record.network", {
+              network: ONCHAIN_MUSEUM_NETWORK.name,
+            })}
+          </p>
+        ) : null}
         {registry === null ? null : (
           <p className={LINK_ROW}>
             <a
-              href={sepoliaAddressUrl(registry)}
+              href={registryAddressUrl(registry)}
               rel="noreferrer"
               className={TEXT_LINK}
             >
-              {t(locale, "museum.catalogue.about.record.registryLink")}
+              {t(locale, "museum.catalogue.about.record.registryLink", {
+                explorer: ONCHAIN_MUSEUM_NETWORK.explorerName,
+              })}
             </a>
           </p>
         )}

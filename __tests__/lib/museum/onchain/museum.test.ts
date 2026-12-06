@@ -1,7 +1,7 @@
 /**
  * @jest-environment node
  */
-import { keccak256, toBytes, type Hex } from "viem";
+import { keccak256, sha256, toBytes, type Hex } from "viem";
 import {
   fixtureRecord,
   fixtureStore,
@@ -245,5 +245,67 @@ describe("buildOnchainMuseum with profile records", () => {
     const { record } = await recordOf(snapshot, "6529NM-W-0001");
     expect(record.state).toBe("deleted");
     expect(record.content).toBeNull();
+  });
+
+  it("does not call a live version with an Arweave ID and no CID deleted", async () => {
+    // The registry takes an empty CID when an Arweave ID is given.
+    const snapshot = replaceSubject(registry(), "6529NM-W-0001", (subject) => ({
+      ...subject,
+      version: {
+        ...subject.version,
+        cid: "0x",
+        arweaveId: keccak256(toBytes("arweave transaction")),
+      },
+    }));
+    const { museum, record } = await recordOf(snapshot, "6529NM-W-0001");
+    expect(record).toMatchObject({
+      state: "unsupported",
+      check: "arweave_only",
+      content: null,
+    });
+    expect(museum.counts.deleted).toBe(0);
+  });
+
+  /** The payload of 6529NM-W-0001 served under `cid` instead of its raw SHA-256 CID. */
+  async function underCid(cid: Hex) {
+    const store = fixtureStore();
+    store.set(cid.toLowerCase(), payloadBytes("6529NM-W-0001"));
+    const snapshot = replaceSubject(registry(), "6529NM-W-0001", (subject) => ({
+      ...subject,
+      version: { ...subject.version, cid },
+    }));
+    return (await recordOf(snapshot, "6529NM-W-0001", store)).record;
+  }
+
+  it("verifies a payload under a raw Keccak-256 CID, as the toolkit does", async () => {
+    const cid =
+      `0x01551b20${keccak256(payloadBytes("6529NM-W-0001")).slice(2)}` as Hex;
+    const record = await underCid(cid);
+    expect(record).toMatchObject({ state: "verified", cidMatches: true });
+  });
+
+  it("does not show a payload whose CID it cannot tie to the bytes", async () => {
+    // A dag-pb CID over the bytes' SHA-256: the 1 MiB raw-leaf import gives a raw CID for a
+    // payload this small, so another importer made it and only an IPFS node can check it.
+    const cid =
+      `0x01701220${sha256(payloadBytes("6529NM-W-0001")).slice(2)}` as Hex;
+    const record = await underCid(cid);
+    expect(record).toMatchObject({
+      state: "unsupported",
+      check: "cid_unchecked",
+      cidMatches: null,
+      content: null,
+    });
+  });
+
+  it("reports a CID whose multihash names other bytes as a mismatch", async () => {
+    const cid = `0x01551b20${keccak256(toBytes("other bytes")).slice(2)}` as Hex;
+    const record = await underCid(cid);
+    expect(record).toMatchObject({
+      state: "mismatch",
+      check: "cid_mismatch",
+      cidMatches: false,
+      content: null,
+    });
   });
 });

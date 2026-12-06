@@ -11,8 +11,11 @@ import {
 import type { CidFetcher } from "@/lib/museum/onchain/ipfs";
 import { canonicalizeJsonBytes } from "@/lib/museum/onchain/jcs";
 import { loadOnchainMedia } from "@/lib/museum/onchain/media";
+import type { OnchainMuseumRecord } from "@/lib/museum/onchain/museum";
+import type { OnchainMuseumView } from "@/lib/museum/onchain/presentation";
 import { unixfsFileCidV1 } from "@/lib/provenance-core/cid";
 import type { RegistryRelease } from "@/lib/museum/onchain/registry";
+import { workImage } from "@/lib/museum/onchain/works";
 
 const encoder = new TextEncoder();
 const hex = (value: Hex) => value.slice(2);
@@ -131,6 +134,79 @@ function fetcher(store: Record<string, Uint8Array>): CidFetcher {
     return { bytes, host: "media.6529.io", accepted: accept?.(bytes) ?? true };
   };
 }
+
+describe("works whose IDs name members every object inherits", () => {
+  const oddManifest = file(
+    encoder.encode(
+      JSON.stringify({
+        delivery: { status: "approved_for_contextual_museum_display" },
+        items: ["__proto__", "constructor"].map((id) => ({
+          work_entity_id: id,
+          presentation: {
+            alt_text: `A work keyed ${id}.`,
+            derivatives: [
+              {
+                width: 640,
+                height: 640,
+                mime_type: "image/webp",
+                sha256: `sha256:${image640.digest}`,
+                repository_path: imagePath(640),
+              },
+            ],
+          },
+        })),
+      })
+    )
+  );
+  const oddIndex = indexOf({
+    [manifestPath]: {
+      sha256: oddManifest.digest,
+      bytes: oddManifest.bytes.length,
+      cid: cidToText(oddManifest.cid),
+    },
+    [imagePath(640)]: {
+      sha256: image640.digest,
+      bytes: image640.bytes.length,
+      cid: cidToText(image640.cid),
+    },
+  });
+
+  it("keeps each such ID as an own key of a plain object", async () => {
+    const media = await loadOnchainMedia(
+      [release(3, oddIndex.cid)],
+      fetcher({
+        [oddIndex.cid.toLowerCase()]: oddIndex.bytes,
+        [oddManifest.cid.toLowerCase()]: oddManifest.bytes,
+      })
+    );
+    expect(Object.getPrototypeOf(media.images)).toBe(Object.prototype);
+    expect(Object.keys(media.images).sort()).toEqual([
+      "__proto__",
+      "constructor",
+    ]);
+    expect(Object.hasOwn(media.images, "__proto__")).toBe(true);
+    expect(media.images["constructor"]?.altText).toBe(
+      "A work keyed constructor."
+    );
+  });
+
+  it.each(["constructor", "toString", "__proto__"])(
+    "finds no image for a work with the local ID %s and none in the manifests",
+    (localId) => {
+      const view = {
+        snapshot: { media: { images: {} } },
+        edgesOf: () => [],
+      } as unknown as OnchainMuseumView;
+      const work = {
+        subjectId: keccak256(toBytes(localId)),
+        recordType: "PRV_ENTITY",
+        state: "verified",
+        profile: { recordType: "PRV_ENTITY", kind: "work", localId, body: {} },
+      } as unknown as OnchainMuseumRecord;
+      expect(workImage(view, work)).toBeNull();
+    }
+  );
+});
 
 describe("cidFromText", () => {
   it.each(vectors.records)("reads the CID text of $path", (record) => {

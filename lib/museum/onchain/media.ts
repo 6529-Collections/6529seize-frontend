@@ -66,6 +66,7 @@ export interface OnchainMediaState {
    */
   readonly fileCids: Readonly<Record<string, string>>;
   readonly manifests: readonly OnchainManifestState[];
+  /** Each work's image by its key; look a key up with `Object.hasOwn`. */
   readonly images: Readonly<Record<string, OnchainWorkImage>>;
 }
 
@@ -106,12 +107,15 @@ function bareSha256(value: unknown): string | null {
   return HEX_64.test(hex) ? hex : null;
 }
 
-/** Whether a release names a root content ID: a file index. */
+/**
+ * Whether a release is sealed and names a root content ID: a file index.
+ * An open release can still change, so its index is never used.
+ */
 function namesIndex(release: RegistryRelease): boolean {
-  return release.rootCid !== "0x";
+  return release.isSealed && release.rootCid !== "0x";
 }
 
-/** The latest release that names a root content ID. */
+/** The latest sealed release that names a root content ID. */
 function indexRelease(
   releases: readonly RegistryRelease[]
 ): RegistryRelease | null {
@@ -333,8 +337,8 @@ async function sourceFileCids(
 }
 
 /**
- * Builds the verified media layer: the file index from the latest release
- * that names one, then every presentation manifest it lists, fetched by CID
+ * Builds the verified media layer: the file index from the latest sealed
+ * release that names one, then every presentation manifest it lists, fetched by CID
  * and checked by SHA-256. Images themselves are checked in the browser,
  * against the SHA-256 values this returns.
  */
@@ -345,7 +349,7 @@ export async function loadOnchainMedia(
   const latest = indexRelease(releases);
   const index = await loadFileIndex(latest, fetchCid);
   const manifests: OnchainManifestState[] = [];
-  const images: Record<string, OnchainWorkImage> = {};
+  const images = new Map<string, OnchainWorkImage>();
   for (const file of index.files.values()) {
     if (!PRESENTATION_MANIFEST.test(file.path)) continue;
     const loaded = await loadManifest(file, fetchCid);
@@ -355,8 +359,17 @@ export async function loadOnchainMedia(
     }
     const found = imagesOf(file.path, loaded.root, index.files);
     manifests.push({ path: file.path, state: "verified", items: found.length });
-    for (const image of found) images[image.key] ??= image;
+    for (const image of found) {
+      if (!images.has(image.key)) images.set(image.key, image);
+    }
   }
   const fileCids = await sourceFileCids(releases, latest, index, fetchCid);
-  return { index: index.state, fileCids, manifests, images };
+  // `Object.fromEntries` makes every key an own property, `__proto__` too;
+  // readers look a work up with `Object.hasOwn`, never through the prototype.
+  return {
+    index: index.state,
+    fileCids,
+    manifests,
+    images: Object.fromEntries(images),
+  };
 }

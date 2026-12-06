@@ -29,8 +29,13 @@ export interface RecordProof {
   /** The registry's record type literal, such as `PRV_ENTITY`. */
   readonly recordType: string | null;
   readonly kind: string | null;
-  /** Number of versions the subject has; the current one is the last. */
+  /** Number of versions the subject has, deleted ones included. */
   readonly versionCount: number;
+  /**
+   * The number of the version the page shows: the newest one not deleted,
+   * so it is below `versionCount` when a later version was deleted.
+   */
+  readonly version: number | null;
   /** Registry sequence of the current version. */
   readonly sequence: number;
   readonly releaseId: number | null;
@@ -498,6 +503,8 @@ export interface CatalogueSource {
   readonly records: number;
   readonly verified: number;
   readonly releases: number;
+  /** Releases the registry has opened and not yet sealed, by ID. */
+  readonly openReleases: readonly number[];
   /** ISO time the snapshot was read. */
   readonly loadedAt: string;
   /**

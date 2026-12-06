@@ -25,6 +25,11 @@ import { verifyOnchainContent, type OnchainVerificationStatus } from "./verify";
 const CONTENT_CONCURRENCY = 24;
 const decoder = new TextDecoder("utf-8", { fatal: true });
 
+/** Whether a gateway's answer settles the check, so no other gateway is asked. */
+function settles(status: OnchainVerificationStatus): boolean {
+  return status === "verified" || status === "cid_unchecked";
+}
+
 export type OnchainRecordState =
   | "verified"
   | "nonconforming"
@@ -36,9 +41,12 @@ export type OnchainRecordState =
 /**
  * Why a record is not shown: a failed byte check, a profile check that the
  * verified payload failed, or a check of the text a document names.
+ * `arweave_only`: a live version with an Arweave ID and no CID, which this
+ * reader does not fetch.
  */
 export type OnchainRecordCheck =
   | OnchainVerificationStatus
+  | "arweave_only"
   | "profile"
   | "subject_id"
   | "record_type"
@@ -234,8 +242,11 @@ async function loadPayload(
 ): Promise<Outcome> {
   const base = baseRecord(subject, registry);
   const { version } = subject;
-  if (version.deleted || version.cid === "0x") {
-    return { ...base, state: "deleted" };
+  if (version.deleted) return { ...base, state: "deleted" };
+  // The registry takes a version with an Arweave ID and no CID; its bytes are
+  // on Arweave, which this reader does not read.
+  if (version.cid === "0x") {
+    return { ...base, state: "unsupported", check: "arweave_only" };
   }
   if (base.canonicalizationLiteral !== RFC8785_JCS_LITERAL) {
     return { ...base, state: "unsupported" };
@@ -245,11 +256,10 @@ async function loadPayload(
     canonicalizationLiteral: base.canonicalizationLiteral,
     cid: version.cid,
   };
-  const fetched = await fetchCid(
-    version.cid,
-    (bytes) =>
-      verifyOnchainContent(expectation, { kind: "bytes", bytes }).status ===
-      "verified"
+  // Bytes whose CID cannot be checked are still the published bytes; another
+  // gateway would give the same verdict, so the first such answer is kept.
+  const fetched = await fetchCid(version.cid, (bytes) =>
+    settles(verifyOnchainContent(expectation, { kind: "bytes", bytes }).status)
   );
   if (fetched === null) return { ...base, state: "unavailable" };
   const result = verifyOnchainContent(expectation, {
@@ -263,7 +273,7 @@ async function loadPayload(
     cidMatches: result.cidMatches,
     servedBy: fetched.host,
   };
-  if (result.status === "unsupported") {
+  if (result.status === "unsupported" || result.status === "cid_unchecked") {
     return { ...checked, state: "unsupported" };
   }
   if (result.status !== "verified") return { ...checked, state: "mismatch" };
@@ -384,8 +394,8 @@ const NO_TEXT_REFERENCE: OnchainDocumentText = {
 
 /**
  * Fetches the text a document's `body.content` names and checks it under
- * the content reference's canonicalization by SHA-256, its size, and the
- * raw CID when the CID is raw.
+ * the content reference's canonicalization by SHA-256, its size, and its CID
+ * as `checkCid` reads it.
  */
 async function loadDocumentText(
   profile: ProfileCore,
@@ -423,8 +433,7 @@ async function loadDocumentText(
   };
   const accept = (bytes: Uint8Array) =>
     (byteSize === null || bytes.length === byteSize) &&
-    verifyOnchainContent(expectation, { kind: "bytes", bytes }).status ===
-      "verified";
+    settles(verifyOnchainContent(expectation, { kind: "bytes", bytes }).status);
   const fetched = await fetchCid(cid, accept);
   if (fetched === null) {
     return { ...reference, state: "unavailable", servedBy: null, text: null };
@@ -434,7 +443,8 @@ async function loadDocumentText(
     bytes: fetched.bytes,
   }).status;
   const text = bytesToText(fetched.bytes);
-  if (status === "unsupported") {
+  // A text whose CID cannot be tied to its bytes is not shown.
+  if (status === "unsupported" || status === "cid_unchecked") {
     return { ...reference, state: "unsupported", servedBy: null, text: null };
   }
   if (!fetched.accepted || text === null) {

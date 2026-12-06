@@ -1,9 +1,12 @@
+import type { ReactNode } from "react";
 import { formatInteger } from "@/i18n/format";
 import { DEFAULT_LOCALE } from "@/i18n/locales";
-import { t } from "@/i18n/messages";
+import { t, tRich } from "@/i18n/messages";
 import "@/i18n/namespaces/museum-catalogue";
+import "@/i18n/namespaces/museum-onchain";
 import type { CatalogueSource } from "@/lib/museum/catalogue/types";
-import { sepoliaAddressUrl } from "./explorer";
+import { ONCHAIN_MUSEUM_NETWORK } from "@/lib/museum/onchain/constants";
+import { registryAddressUrl } from "./explorer";
 import { PAGE_COLUMN, TEXT_LINK } from "./styles";
 
 const locale = DEFAULT_LOCALE;
@@ -26,10 +29,48 @@ function colophonText(source: CatalogueSource): string {
   });
 }
 
-/** The colophon: what the pages were computed from, and that it is a test registry. */
+/** Where the pages were drawn from: the saved copy, or the test network. */
+function sourceText(source: CatalogueSource): string | null {
+  if (source.source === "fixture") {
+    return t(locale, "museum.catalogue.shell.footer.fixture");
+  }
+  return ONCHAIN_MUSEUM_NETWORK.testnet
+    ? t(locale, "museum.catalogue.shell.footer.testnet", {
+        network: ONCHAIN_MUSEUM_NETWORK.name,
+      })
+    : null;
+}
+
+/** A frozen registry's successor, as its owner named it, with an explorer link. */
+function SuccessorNotice({ successor }: Readonly<{ successor: string }>) {
+  const link = (
+    <a
+      key="successor"
+      href={registryAddressUrl(successor)}
+      rel="noreferrer"
+      className={`${TEXT_LINK} tw-break-all tw-font-mono`}
+    >
+      {successor}
+    </a>
+  );
+  return (
+    <p className="tw-m-0 tw-text-iron-300">
+      {tRich<ReactNode>(locale, "museum.onchain.registry.successor", {
+        address: link,
+      })}
+    </p>
+  );
+}
+
+/**
+ * The colophon: what the pages were computed from, that it is a test
+ * registry, and the successor a frozen registry names.
+ */
 export function MuseumFooter({
   source,
-}: Readonly<{ source: CatalogueSource | null }>) {
+  successor = null,
+}: Readonly<{ source: CatalogueSource | null; successor?: string | null }>) {
+  const origin = source === null ? null : sourceText(source);
   return (
     <footer className="tw-mt-16 tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-iron-800 sm:tw-mt-24">
       <div
@@ -41,27 +82,23 @@ export function MuseumFooter({
         {source === null ? null : (
           <>
             <p className="tw-m-0">{colophonText(source)}</p>
-            <p className="tw-m-0">
-              {t(
-                locale,
-                source.source === "fixture"
-                  ? "museum.catalogue.shell.footer.fixture"
-                  : "museum.catalogue.shell.footer.testnet"
-              )}
-            </p>
+            {origin === null ? null : <p className="tw-m-0">{origin}</p>}
             {source.registryAddress === null ? null : (
               <p className="tw-m-0">
                 <a
-                  href={sepoliaAddressUrl(source.registryAddress)}
+                  href={registryAddressUrl(source.registryAddress)}
                   rel="noreferrer"
                   className={TEXT_LINK}
                 >
-                  {t(locale, "museum.catalogue.shell.footer.registryLink")}
+                  {t(locale, "museum.catalogue.shell.footer.registryLink", {
+                    explorer: ONCHAIN_MUSEUM_NETWORK.explorerName,
+                  })}
                 </a>
               </p>
             )}
           </>
         )}
+        {successor === null ? null : <SuccessorNotice successor={successor} />}
       </div>
     </footer>
   );
