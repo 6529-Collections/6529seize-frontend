@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import type { ReactNode } from "react";
+import { createContext, useContext, type ReactNode } from "react";
 import type { Address, Hex } from "viem";
 
 import { QueryKey } from "@/components/react-query-wrapper/query-keys";
@@ -88,6 +88,9 @@ function SourceLine({ source }: { readonly source: FactSource }) {
   );
 }
 
+/** On the /stream product page the "read from" lines fold behind "For developers". */
+const SourcesFolded = createContext(false);
+
 function FactCard({
   title,
   sources,
@@ -97,16 +100,26 @@ function FactCard({
   readonly sources: readonly FactSource[];
   readonly children: ReactNode;
 }) {
+  const locale = useBrowserLocale();
+  const folded = useContext(SourcesFolded);
+  const lines = sources.map((source) => (
+    <SourceLine key={source.kind === "contract" ? `${source.address}:${source.reads}` : source.transactionHash} source={source} />
+  ));
   return (
     <section className={CARD} aria-label={title}>
       <h3 className={`${LABEL} tw-mb-3`}>{title}</h3>
       {/* Term above value on a phone; side by side from sm, with long terms wrapping in their own column. */}
       <dl className="tw-m-0 tw-grid tw-grid-cols-1 tw-gap-x-4 tw-gap-y-1 tw-text-sm sm:tw-grid-cols-[minmax(0,12rem)_minmax(0,1fr)] sm:tw-gap-y-2">{children}</dl>
-      <p className="tw-m-0 tw-mt-3 tw-flex tw-flex-col tw-gap-1 tw-border-0 tw-border-t tw-border-solid tw-border-white/[0.07] tw-pt-3 tw-text-xs tw-text-iron-500">
-        {sources.map((source) => (
-          <SourceLine key={source.kind === "contract" ? `${source.address}:${source.reads}` : source.transactionHash} source={source} />
-        ))}
-      </p>
+      {folded ? (
+        <details className="tw-mt-3 tw-border-0 tw-border-t tw-border-solid tw-border-white/[0.07] tw-pt-3 tw-text-xs tw-text-iron-500">
+          <summary className="tw-cursor-pointer tw-text-iron-400">{t(locale, "streamSepolia.facts.forDevelopers")}</summary>
+          <p className="tw-m-0 tw-mt-2 tw-flex tw-flex-col tw-gap-1">{lines}</p>
+        </details>
+      ) : (
+        <p className="tw-m-0 tw-mt-3 tw-flex tw-flex-col tw-gap-1 tw-border-0 tw-border-t tw-border-solid tw-border-white/[0.07] tw-pt-3 tw-text-xs tw-text-iron-500">
+          {lines}
+        </p>
+      )}
     </section>
   );
 }
@@ -176,6 +189,7 @@ export function WorkFacts({
   firstStartTx,
   curated,
   editionsToken,
+  embedded = false,
 }: {
   readonly token: Address;
   readonly tokenId: bigint;
@@ -183,6 +197,11 @@ export function WorkFacts({
   readonly curated: boolean;
   /** The editions token, for a work with editions (supply and holders are shown). */
   readonly editionsToken?: Address | null | undefined;
+  /**
+   * Inside the /stream work page's "All on-chain facts" disclosure: no heading
+   * of its own, no item hash, and the "read from" lines behind "For developers".
+   */
+  readonly embedded?: boolean;
 }) {
   const locale = useBrowserLocale();
   const facts = useQuery({
@@ -199,16 +218,27 @@ export function WorkFacts({
     name: displayName(data.collection.name),
   });
   return (
-    <section aria-labelledby="stream-facts" className="tw-mt-10">
-      <h2 id="stream-facts" className="tw-m-0 tw-text-xl tw-font-semibold tw-text-iron-50">
-        {t(locale, "streamSepolia.facts.title")}
-      </h2>
-      <p className="tw-m-0 tw-mt-1 tw-text-sm tw-text-iron-400">{t(locale, "streamSepolia.facts.intro")}</p>
+    <SourcesFolded.Provider value={embedded}>
+    <section
+      aria-labelledby={embedded ? undefined : "stream-facts"}
+      aria-label={embedded ? t(locale, "streamSepolia.facts.title") : undefined}
+      className={embedded ? "" : "tw-mt-10"}
+    >
+      {embedded ? null : (
+        <>
+          <h2 id="stream-facts" className="tw-m-0 tw-text-xl tw-font-semibold tw-text-iron-50">
+            {t(locale, "streamSepolia.facts.title")}
+          </h2>
+          <p className="tw-m-0 tw-mt-1 tw-text-sm tw-text-iron-400">{t(locale, "streamSepolia.facts.intro")}</p>
+        </>
+      )}
       <div className="tw-mt-4 tw-grid tw-items-start tw-gap-4 md:tw-grid-cols-2">
         <FactCard title={t(locale, "streamSepolia.facts.work")} sources={data.sources.work}>
-          <Row term={t(locale, "streamSepolia.facts.itemHash")}>
-            <Hash value={data.itemHash} />
-          </Row>
+          {embedded ? null : (
+            <Row term={t(locale, "streamSepolia.facts.itemHash")}>
+              <Hash value={data.itemHash} />
+            </Row>
+          )}
           <Row term={t(locale, "streamSepolia.facts.collection")}>
             <span className="tw-block tw-truncate" title={collectionName}>
               {collectionName}
@@ -281,5 +311,6 @@ export function WorkFacts({
       </div>
       <MoneyOwed token={token} tokenId={tokenId} split={data.split} />
     </section>
+    </SourcesFolded.Provider>
   );
 }

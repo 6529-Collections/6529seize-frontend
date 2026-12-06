@@ -80,6 +80,9 @@ function Facts({ work }: { readonly work: StreamWork }) {
   const now = useNow();
   const endTime = work.oneOfOne.auction.endTime;
   const editions = editionFact(work, locale);
+  // The edition sale closes after the 1/1; late bids can move its close, never past the backstop.
+  const editionClose = work.edition?.endTimes.endTime ?? 0n;
+  const editionLatest = work.edition?.endTimes.backstop ?? 0n;
   return (
     <section aria-labelledby="stream-facts" className={CARD}>
       <h2 id="stream-facts" className={LABEL}>
@@ -94,6 +97,16 @@ function Facts({ work }: { readonly work: StreamWork }) {
         {endTime > 0n ? (
           <Fact label={t(locale, Number(endTime) > now ? "stream.facts.saleEnds" : "stream.facts.saleEnded")}>
             <span className="tw-tabular-nums">{formatClock(endTime, locale)}</span>
+          </Fact>
+        ) : null}
+        {editionClose > 0n ? (
+          <Fact label={t(locale, Number(editionClose) > now ? "stream.facts.editionsClose" : "stream.facts.editionsClosed")}>
+            <span className="tw-tabular-nums">{formatClock(editionClose, locale)}</span>
+            {Number(editionClose) > now && editionLatest > editionClose ? (
+              <span className="tw-mt-0.5 tw-block tw-text-xs tw-text-iron-500">
+                {t(locale, "stream.facts.latestClose", { latest: formatClock(editionLatest, locale) })}
+              </span>
+            ) : null}
           </Fact>
         ) : null}
       </dl>
@@ -140,6 +153,7 @@ function AllFacts({ work }: { readonly work: StreamWork }) {
             firstStartTx={work.oneOfOne.firstStartTx}
             curated={work.work.curated}
             editionsToken={work.edition?.editionsToken ?? null}
+            embedded
           />
         </div>
       ) : null}
