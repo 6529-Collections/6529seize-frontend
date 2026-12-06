@@ -595,14 +595,17 @@ test.describe("Encrypted messages devices @medium @local-only @e2ee", () => {
  * elements that stick out, outermost first.
  */
 async function expectNoHorizontalOverflow(page: Page) {
+  // The page's own overflow is the check; the elements that stick out only
+  // explain a failure (text can overflow inside a box that fits).
   await expect
     .poll(() =>
       page.evaluate(() => {
         const width = document.documentElement.clientWidth;
-        if (document.documentElement.scrollWidth <= width) {
-          return [];
+        const overflow = document.documentElement.scrollWidth - width;
+        if (overflow <= 0) {
+          return { overflow: 0, offenders: [] };
         }
-        return [...document.querySelectorAll("body *")]
+        const offenders = [...document.querySelectorAll("body *")]
           .filter((element) => element.getBoundingClientRect().right > width + 1)
           .slice(0, 8)
           .map((element) => {
@@ -613,9 +616,10 @@ async function expectNoHorizontalOverflow(page: Page) {
               240
             );
           });
+        return { overflow, offenders };
       })
     )
-    .toEqual([]);
+    .toEqual({ overflow: 0, offenders: [] });
 }
 
 /** The This device card's one "Turn on" while this browser has none. */
