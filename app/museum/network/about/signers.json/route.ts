@@ -10,8 +10,9 @@ import { cachedSignersReport } from "@/lib/museum/safeSignersCache";
  * or threshold, served to the About page as one answer. The server reads
  * them through 6529's RPC and gateway, starting a read at most once every
  * ten minutes in each server process, whether the last one succeeded or
- * failed (see safeSignersCache.ts). The Safe comes from the records; the
- * route takes no address from the caller.
+ * failed (see safeSignersCache.ts). A good answer may be cached until it is
+ * ten minutes old; a stale one is not cached. The Safe comes from the
+ * records; the route takes no address from the caller.
  */
 
 const RPC_TIMEOUT_MS = 15_000;
@@ -24,6 +25,12 @@ function json(body: unknown, status: number, cacheControl: string): Response {
       "Content-Type": "application/json; charset=utf-8",
     },
   });
+}
+
+/** Caching that ends when a good answer is ten minutes old; none when stale. */
+function cachingFor(freshForSeconds: number): string {
+  if (freshForSeconds <= 0) return "no-store";
+  return `public, max-age=${Math.min(60, freshForSeconds)}, s-maxage=${freshForSeconds}`;
 }
 
 function unavailable(): Response {
@@ -43,6 +50,6 @@ export async function GET(): Promise<Response> {
   return json(
     { status: "ready", stale: cached.stale, report: cached.report },
     200,
-    "public, max-age=60, s-maxage=600"
+    cachingFor(cached.freshForSeconds)
   );
 }

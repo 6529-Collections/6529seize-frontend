@@ -24,7 +24,7 @@ type ReadState =
   | { readonly kind: "read"; readonly report: SignersReport }
   | { readonly kind: "failed" };
 
-/** "Signers last changed on 4 December 2026, block 26,560,123", with the transaction. */
+/** "Signers or threshold last changed on 4 December 2026, block 26,560,123", with the transaction. */
 function LastChange({
   change,
 }: Readonly<{ change: NonNullable<SignersReport["change"]> }>) {
