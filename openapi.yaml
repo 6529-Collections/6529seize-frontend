@@ -10051,6 +10051,16 @@ paths:
                 $ref: "#/components/schemas/ApiDrop"
         "400":
           description: Invalid request
+        "403":
+          description: >-
+            Forbidden. Several refusals on this route return 403, some with a
+            code (see ApiErrorResponse); branch on code, not on the status
+            alone. With code DEVICE_SIGNATURE_REQUIRED: a drop post in a wave
+            that moved to the 6529 Network was sent without a device_signature.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
         "409":
           description: >-
             client_drop_id was already used by this author for a different wave
@@ -10294,6 +10304,16 @@ paths:
                 $ref: "#/components/schemas/ApiDrop"
         "400":
           description: Invalid request
+        "403":
+          description: >-
+            Forbidden. Several refusals on this route return 403, some with a
+            code (see ApiErrorResponse); branch on code, not on the status
+            alone. With code DEVICE_SIGNATURE_REQUIRED: an edit in a wave that
+            moved to the 6529 Network was sent without a device_signature.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
         "404":
           description: Drop not found
     delete:
@@ -10320,6 +10340,16 @@ paths:
           description: >-
             Invalid request. A rejected device_signature returns a message
             starting with "Invalid device signature:".
+        "403":
+          description: >-
+            Forbidden. Several refusals on this route return 403, some with a
+            code (see ApiErrorResponse); branch on code, not on the status
+            alone. With code DEVICE_SIGNATURE_REQUIRED: a delete in a wave that
+            moved to the 6529 Network was sent without a device_signature.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
         "404":
           description: Drop not found
   /drops/{dropId}/ratings:
@@ -10350,6 +10380,20 @@ paths:
                 $ref: "#/components/schemas/ApiDrop"
         "400":
           description: Invalid request
+        "403":
+          description: >-
+            Forbidden. Several refusals on this route return 403, some with a
+            code (see ApiErrorResponse); branch on code, not on the status
+            alone. With code DEVICE_SIGNATURE_REQUIRED: a rating of a chat drop
+            (a +1 or -1 reaction) in a wave that moved to the 6529 Network is
+            refused, and this route takes no device_signature, so it cannot be
+            sent here. Send it as a :+1: or :-1: reaction through POST
+            /drops/{dropId}/reaction with a device_signature. Votes on entries
+            never get this code.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
         "404":
           description: Drop not found
   /drops/{dropId}/curations:
@@ -10436,6 +10480,16 @@ paths:
       responses:
         "201":
           description: successful operation
+        "403":
+          description: >-
+            Forbidden. Several refusals on this route return 403, some with a
+            code (see ApiErrorResponse); branch on code, not on the status
+            alone. With code DEVICE_SIGNATURE_REQUIRED: a reaction in a wave
+            that moved to the 6529 Network was sent without a device_signature.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
     delete:
       tags:
         - Drops
@@ -10456,6 +10510,16 @@ paths:
       responses:
         "201":
           description: successful operation
+        "403":
+          description: >-
+            Forbidden. Several refusals on this route return 403, some with a
+            code (see ApiErrorResponse); branch on code, not on the status
+            alone. With code DEVICE_SIGNATURE_REQUIRED: a reaction in a wave
+            that moved to the 6529 Network was sent without a device_signature.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
   /drops/signed-events:
     get:
       tags:
@@ -37073,7 +37137,15 @@ components:
       description: >-
         Ed25519 signature by a granted device key over the EIP-712 event id of
         the write. A rejected signature returns 400 with a message starting with
-        "Invalid device signature:"; the write is then not performed.
+        "Invalid device signature:"; the write is then not performed. In a wave
+        that moved to the 6529 Network (stays_on_site false), drop posts, edits,
+        deletes and reactions must carry one: without it they are refused with
+        403 and code DEVICE_SIGNATURE_REQUIRED. Direct messages and waves that
+        stay on 6529.io accept writes without one. The device key needs a device
+        grant for the profile; see POST /device-grants. Not available to
+        proxies: in such a wave a proxy's unsigned write is refused with the
+        same code, and a signed one is rejected with 400 and code
+        INVALID_DEVICE_SIGNATURE.
       required:
         - grant_id
         - seq
@@ -40504,6 +40576,11 @@ components:
       properties:
         error:
           type: string
+        code:
+          type: string
+          description: >-
+            A machine-readable reason, sent with some errors only, such as
+            DEVICE_SIGNATURE_REQUIRED.
     ApiEthereumAddress:
       type: string
       pattern: ^0x[a-fA-F0-9]{40}$
