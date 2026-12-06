@@ -18,7 +18,13 @@ import {
   programTitlesFor,
 } from "./groups";
 import { isMuseumAct, isMuseumOpen, isMuseumRefusal } from "./museumOutcomes";
-import { observationOf, sourceIds, type Observation } from "./observations";
+import {
+  observationOf,
+  sourceIds,
+  tallyOf,
+  type Observation,
+  type VoteTally,
+} from "./observations";
 import {
   aboutRefsWithRole,
   catalogueSlug,
@@ -139,6 +145,49 @@ function citedObservation(
   );
 }
 
+/**
+ * The decision a tally counts the votes of: the subject its primary `about`
+ * names (read as its current subject), else the decision its own local ID
+ * `<decision>.TALLY-NN` names.
+ */
+function tallyDecision(context: GroupContext, tally: VoteTally): string | null {
+  for (const ref of aboutRefsWithRole(tally.record, "primary")) {
+    const named = context.view.recordForRef(ref);
+    if (named !== null) return context.currentOf(named).subjectId;
+  }
+  if (tally.decisionLocalId === null) return null;
+  const named = context.view.recordForRef({
+    local_id: tally.decisionLocalId,
+    record_type: "PRV_DECISION",
+  });
+  return named === null ? null : context.currentOf(named).subjectId;
+}
+
+/** When the Museum read the Wave for a tally, in milliseconds. */
+function readTime(tally: VoteTally): number {
+  return Date.parse(tally.vote.readAt);
+}
+
+/**
+ * Each decision's vote tally, by the decision's subject: the latest read
+ * when several count one decision. A superseded or withdrawn tally, or a
+ * malformed one, counts none.
+ */
+function talliesByDecision(context: GroupContext): Map<string, VoteTally> {
+  const byDecision = new Map<string, VoteTally>();
+  for (const record of context.records) {
+    if (!isListed(record)) continue;
+    const tally = tallyOf(record);
+    if (tally === null) continue;
+    const decision = tallyDecision(context, tally);
+    if (decision === null) continue;
+    const held = byDecision.get(decision);
+    if (held === undefined || readTime(tally) > readTime(held))
+      byDecision.set(decision, tally);
+  }
+  return byDecision;
+}
+
 /** Acquisitions a decision names: through `about`, its program or work, or (Museum decisions) source lists. */
 function decisionGroupIndexes(
   context: GroupContext,
@@ -220,7 +269,8 @@ function draftOf(
   context: GroupContext,
   record: Rec,
   observation: Observation | null,
-  groups: number[]
+  groups: number[],
+  tally: VoteTally | null = null
 ): Unnamed {
   const decidedBy = decidedByOf(record);
   const stated = stringOf(bodyOf(record)["outcome"]);
@@ -231,6 +281,7 @@ function draftOf(
   return {
     record,
     observation,
+    tally: decidedBy === "network" ? tally : null,
     groups,
     type:
       familyOf(record) === "PRV_OBSERVATION"
@@ -247,12 +298,14 @@ function draftOf(
  * Decisions: PRV_DECISION records and, for a Network vote no decision record
  * cites, the Wave observation itself. A Museum decision never takes a Wave
  * observation: the Network's vote and the Museum's acceptance are two
- * decisions.
+ * decisions. A vote tally is never a decision: it gives a Network decision
+ * its votes, voter by voter.
  */
 export function decisionDraftsOf(context: GroupContext): DecisionDraft[] {
   const observations = context.records
     .map((record) => observationOf(record))
     .filter((item): item is Observation => item !== null);
+  const tallies = talliesByDecision(context);
   const decisionRecords = context.records.filter(
     (record) => familyOf(record) === "PRV_DECISION" && isListed(record)
   );
@@ -265,7 +318,8 @@ export function decisionDraftsOf(context: GroupContext): DecisionDraft[] {
       context,
       record,
       observation,
-      decisionGroupIndexes(context, record, network)
+      decisionGroupIndexes(context, record, network),
+      tallies.get(record.subjectId) ?? null
     );
   });
   const cited = new Set(
@@ -523,6 +577,7 @@ function decisionOf(
   subjectHref.set(draft.record.subjectId, href);
   if (draft.observation !== null)
     subjectHref.set(draft.observation.record.subjectId, href);
+  if (draft.tally !== null) subjectHref.set(draft.tally.record.subjectId, href);
   const groupTitle =
     draft.groups.length > 0
       ? acquisitionTitleOf(view, context.groups[draft.groups[0]!] ?? [])
@@ -579,6 +634,10 @@ function decisionOf(
       .map((index) => context.acquisitionLinks[index])
       .filter((item): item is CatalogueLink => item !== undefined),
     policies,
+    tally:
+      draft.tally === null
+        ? null
+        : { ...draft.tally.vote, proof: proofOf(draft.tally.record) },
     proof: proofOf(draft.record),
   };
 }

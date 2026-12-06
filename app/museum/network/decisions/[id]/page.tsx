@@ -7,7 +7,13 @@ import { Breadcrumbs } from "@/components/museum/catalogue/Breadcrumbs";
 import { museumMetadata } from "@/components/museum/catalogue/metadata";
 import { StatusLabel } from "@/components/museum/catalogue/StatusLabel";
 import { WorkCard } from "@/components/museum/catalogue/WorkCard";
-import { LIST_LINK, TEXT_LINK } from "@/components/museum/catalogue/styles";
+import {
+  FOCUS_RING,
+  LIST_LINK,
+  SCROLL_AREA,
+  TEXT_LINK,
+} from "@/components/museum/catalogue/styles";
+import { formatInteger, formatNumber, formatTime } from "@/i18n/format";
 import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t, tRich, type MessageKey } from "@/i18n/messages";
 import { museumRoutes } from "@/lib/museum/catalogue/routes";
@@ -16,8 +22,14 @@ import type {
   Catalogue,
   CatalogueDecision,
   CatalogueLink,
+  CatalogueTally,
+  CatalogueVote,
 } from "@/lib/museum/catalogue/types";
-import { WorkGrid } from "../../artists/_components/CatalogueParts";
+import {
+  FactList,
+  WorkGrid,
+  type Fact,
+} from "../../artists/_components/CatalogueParts";
 import { findBySegment } from "../../_reading/params";
 import {
   LinkList,
@@ -233,6 +245,309 @@ function FollowedSection({
   );
 }
 
+/** Votes the table shows before the rest fold away under a disclosure. */
+const VOTES_SHOWN = 25;
+
+const NOTE = "tw-m-0 tw-mt-4 tw-text-base tw-leading-7 tw-text-iron-300";
+const CELL = "tw-px-3 tw-py-2 tw-align-top";
+const NUMBER_CELL = `${CELL} tw-text-right tw-tabular-nums`;
+
+/** An ISO time as a UTC instant; null when it is not one. */
+function utcIsoOf(value: string | null): string | null {
+  const time = Date.parse(value ?? "");
+  return Number.isNaN(time) ? null : new Date(time).toISOString();
+}
+
+/** "27 August 2026", the UTC day of an ISO time, as a `<time>`. */
+function VoteDate({ value }: Readonly<{ value: string }>) {
+  const iso = utcIsoOf(value);
+  const date = museumDate(iso);
+  return date === null ? null : <time dateTime={iso ?? value}>{date}</time>;
+}
+
+/** "26 August 2026, 08:11": a vote's UTC day and time. */
+function voteTimeText(iso: string): string | null {
+  const date = museumDate(iso);
+  if (date === null) return null;
+  const time = formatTime(locale, iso, {
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+    timeZone: "UTC",
+  });
+  return time === ""
+    ? date
+    : t(locale, "museum.catalogue.decisions.vote.time", { date, time });
+}
+
+function tdhText(amount: number): string {
+  return t(locale, "museum.catalogue.decisions.vote.tdh", {
+    amount: formatInteger(locale, amount),
+  });
+}
+
+/** "24 hours": the span before the decision over which the Wave averages each vote. */
+function timeLockText(milliseconds: number): string {
+  return formatNumber(locale, milliseconds / 3_600_000, {
+    style: "unit",
+    unit: "hour",
+    unitDisplay: "long",
+    maximumFractionDigits: 1,
+  });
+}
+
+/** For or against; a vote set back to 0 before the decision is withdrawn. */
+function directionText(vote: CatalogueVote): string {
+  if (vote.counted === 0 && vote.cast === 0) {
+    return t(locale, "museum.catalogue.decisions.vote.withdrawn");
+  }
+  return t(
+    locale,
+    vote.direction === "for"
+      ? "museum.catalogue.decisions.vote.for"
+      : "museum.catalogue.decisions.vote.against"
+  );
+}
+
+/** The voter's 6529.io profile, by handle, else by primary wallet. */
+function VoterLink({ vote }: Readonly<{ vote: CatalogueVote }>) {
+  const name = vote.handle ?? vote.wallet;
+  if (name === null) return null;
+  return (
+    <Link
+      href={`/${encodeURIComponent(name)}`}
+      prefetch={false}
+      className={`${LIST_LINK} ${vote.handle === null ? "tw-break-all tw-font-mono tw-text-xs" : ""}`}
+    >
+      {name}
+    </Link>
+  );
+}
+
+function VoteRow({
+  vote,
+  showCast,
+}: Readonly<{ vote: CatalogueVote; showCast: boolean }>) {
+  const iso = utcIsoOf(vote.lastVotedAt);
+  const time = iso === null ? null : voteTimeText(iso);
+  return (
+    <tr className="tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-iron-800">
+      <th scope="row" className={`${CELL} tw-font-normal`}>
+        <VoterLink vote={vote} />
+      </th>
+      <td className={CELL}>{directionText(vote)}</td>
+      <td className={NUMBER_CELL}>{formatInteger(locale, vote.counted)}</td>
+      {showCast ? (
+        <td className={NUMBER_CELL}>
+          {vote.cast === vote.counted ? null : formatInteger(locale, vote.cast)}
+        </td>
+      ) : null}
+      <td className={`${CELL} tw-whitespace-nowrap tw-text-iron-300`}>
+        {time === null ? null : <time dateTime={iso ?? ""}>{time}</time>}
+      </td>
+    </tr>
+  );
+}
+
+/** A table of votes in a box that scrolls sideways on a narrow screen. */
+function VoteTable({
+  id,
+  caption,
+  captionHidden,
+  votes,
+  showCast,
+}: Readonly<{
+  id: string;
+  caption: string;
+  captionHidden: boolean;
+  votes: readonly CatalogueVote[];
+  showCast: boolean;
+}>) {
+  const headings: MessageKey[] = [
+    "museum.catalogue.decisions.vote.column.voter",
+    "museum.catalogue.decisions.vote.column.vote",
+    "museum.catalogue.decisions.vote.column.counted",
+    ...(showCast
+      ? (["museum.catalogue.decisions.vote.column.cast"] as const)
+      : []),
+    "museum.catalogue.decisions.vote.column.time",
+  ];
+  const numeric = new Set<MessageKey>([
+    "museum.catalogue.decisions.vote.column.counted",
+    "museum.catalogue.decisions.vote.column.cast",
+  ]);
+  return (
+    <div
+      role="region"
+      aria-labelledby={id}
+      tabIndex={0}
+      className={`tw-max-w-full tw-overflow-x-auto ${SCROLL_AREA} ${FOCUS_RING}`}
+    >
+      <table className="tw-w-full tw-min-w-[36rem] tw-border-collapse tw-text-left tw-text-sm tw-leading-6 tw-text-iron-200">
+        <caption
+          id={id}
+          className={
+            captionHidden
+              ? "tw-sr-only"
+              : "tw-pb-3 tw-text-left tw-text-sm tw-font-medium tw-text-iron-300"
+          }
+        >
+          {caption}
+        </caption>
+        <thead>
+          <tr>
+            {headings.map((key) => (
+              <th
+                key={key}
+                scope="col"
+                className={`${numeric.has(key) ? NUMBER_CELL : CELL} tw-font-semibold tw-text-iron-100`}
+              >
+                {t(locale, key)}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {votes.map((vote) => (
+            <VoteRow
+              key={vote.profileId ?? vote.wallet ?? vote.handle}
+              vote={vote}
+              showCast={showCast}
+            />
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+/** The facts of the vote: when it was proposed and decided, who voted, the TDH each way. */
+function voteFacts(tally: CatalogueTally): Fact[] {
+  const facts: Fact[] = [];
+  if (tally.proposedAt !== null) {
+    facts.push({
+      label: t(locale, "museum.catalogue.decisions.vote.proposed"),
+      value: <VoteDate value={tally.proposedAt} />,
+    });
+  }
+  if (tally.decidedAt !== null && !tally.votingOpen) {
+    facts.push({
+      label: t(locale, "museum.catalogue.decisions.vote.decided"),
+      value: <VoteDate value={tally.decidedAt} />,
+    });
+  }
+  facts.push(
+    {
+      label: t(locale, "museum.catalogue.decisions.vote.voters"),
+      value: formatInteger(locale, tally.voters),
+    },
+    {
+      label: t(locale, "museum.catalogue.decisions.vote.for"),
+      value: tdhText(tally.tdhFor),
+    },
+    {
+      label: t(locale, "museum.catalogue.decisions.vote.against"),
+      value: tdhText(tally.tdhAgainst),
+    }
+  );
+  return facts;
+}
+
+/**
+ * The Wave vote voter by voter: its facts, how the Wave weighs a vote, the
+ * Wave's own total where the list differs from it, then each vote, the first
+ * 25 shown and the rest under a disclosure that needs no script.
+ */
+function VoteSection({ tally }: Readonly<{ tally: CatalogueTally }>) {
+  const showCast = tally.votes.some((vote) => vote.cast !== vote.counted);
+  const shown = tally.votes.slice(0, VOTES_SHOWN);
+  const rest = tally.votes.slice(VOTES_SHOWN);
+  const readDate = museumDate(utcIsoOf(tally.readAt));
+  return (
+    <ReadingSection
+      id="vote"
+      heading={t(locale, "museum.catalogue.decisions.vote.heading")}
+    >
+      <FactList facts={voteFacts(tally)} />
+      {!tally.votingOpen || readDate === null ? null : (
+        <p className={NOTE}>
+          {t(locale, "museum.catalogue.decisions.vote.open", {
+            date: readDate,
+          })}
+        </p>
+      )}
+      {tally.timeLockMs === null ? null : (
+        <p className={NOTE}>
+          {t(locale, "museum.catalogue.decisions.vote.timeLock", {
+            period: timeLockText(tally.timeLockMs),
+          })}
+        </p>
+      )}
+      {tally.listMinusStored === 0 ? null : (
+        <p className={NOTE}>
+          {t(locale, "museum.catalogue.decisions.vote.storedTotal", {
+            stored: formatInteger(locale, tally.storedTotal),
+            listed: formatInteger(locale, tally.tdhFor - tally.tdhAgainst),
+          })}
+        </p>
+      )}
+      {tally.votes.some((vote) => vote.counted === 0) ? (
+        <p className={NOTE}>
+          {t(locale, "museum.catalogue.decisions.vote.zero")}
+        </p>
+      ) : null}
+      {shown.length === 0 ? null : (
+        <div className="tw-mt-6">
+          <VoteTable
+            id="vote-table"
+            caption={t(locale, "museum.catalogue.decisions.vote.caption")}
+            captionHidden={false}
+            votes={shown}
+            showCast={showCast}
+          />
+        </div>
+      )}
+      {rest.length === 0 ? null : (
+        <details className="tw-group tw-mt-4">
+          <summary
+            className={`hover:tw-text-primary-200 tw-flex tw-min-h-11 tw-cursor-pointer tw-list-none tw-items-center tw-gap-3 tw-text-sm tw-font-medium tw-text-primary-300 [&::-webkit-details-marker]:tw-hidden ${FOCUS_RING}`}
+          >
+            <span>
+              {rest.length === 1
+                ? t(locale, "museum.catalogue.decisions.vote.moreOne")
+                : t(locale, "museum.catalogue.decisions.vote.more", {
+                    count: formatInteger(locale, rest.length),
+                  })}
+            </span>
+            <span
+              aria-hidden="true"
+              className="tw-transition-transform tw-duration-200 group-open:tw-rotate-180 motion-reduce:tw-transition-none"
+            >
+              ▾
+            </span>
+          </summary>
+          <div className="tw-mt-2">
+            <VoteTable
+              id="vote-table-more"
+              caption={t(locale, "museum.catalogue.decisions.vote.moreCaption")}
+              captionHidden
+              votes={rest}
+              showCast={showCast}
+            />
+          </div>
+        </details>
+      )}
+      {readDate === null ? null : (
+        <p className="tw-m-0 tw-mt-4 tw-text-sm tw-leading-6 tw-text-iron-400">
+          {t(locale, "museum.catalogue.decisions.vote.names", {
+            date: readDate,
+          })}
+        </p>
+      )}
+    </ReadingSection>
+  );
+}
+
 export default async function DecisionPage({ params }: DecisionPageProps) {
   await connection();
   const loaded = await loadDecision(params);
@@ -337,6 +652,10 @@ export default async function DecisionPage({ params }: DecisionPageProps) {
               {t(locale, "museum.catalogue.decisions.voting.body")}
             </p>
           </ReadingSection>
+        )}
+
+        {decision.tally === null ? null : (
+          <VoteSection tally={decision.tally} />
         )}
 
         <StandardsSection
