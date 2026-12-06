@@ -19,6 +19,21 @@ import type { SafeSigner, SignersReport } from "@/lib/museum/safeSigners";
 const locale = DEFAULT_LOCALE;
 const FETCH_TIMEOUT_MS = 20_000;
 
+/** The placeholder's rows: one per signer the Safe had when it was drawn. */
+const PLACEHOLDER_ROWS = [1, 2, 3, 4, 5, 6, 7, 8, 9] as const;
+
+/**
+ * While the signers are read, the box keeps the ready box's height (9
+ * signers, 2 of them named: 660 px below the sm breakpoint, where its last
+ * lines wrap, and 591 px from it), so the text after it does not move when
+ * the answer arrives. Its last lines sit at the foot, as in the ready box.
+ */
+const READING_BOX =
+  "tw-flex tw-flex-col tw-min-h-[41.25rem] sm:tw-min-h-[37rem]";
+
+const PLACEHOLDER_BAR =
+  "tw-block tw-h-5 tw-max-w-full tw-rounded tw-bg-iron-900 motion-safe:tw-animate-pulse";
+
 type ReadState =
   | { readonly kind: "reading" }
   | { readonly kind: "read"; readonly report: SignersReport }
@@ -48,6 +63,34 @@ function LastChange({
         {t(locale, "museum.catalogue.about.page.signers.changeLink")}
       </a>
     </p>
+  );
+}
+
+/**
+ * The box while the signers are read: its header line says so, and bars
+ * stand where the signer rows and the lines after them will be.
+ */
+function ReadingPlaceholder() {
+  return (
+    <>
+      <p className="tw-m-0 tw-text-sm tw-leading-7 tw-text-iron-400">
+        {t(locale, "museum.catalogue.about.page.signers.reading")}
+      </p>
+      <ul aria-hidden="true" className="tw-m-0 tw-mt-3 tw-list-none tw-p-0">
+        {PLACEHOLDER_ROWS.map((row) => (
+          <li
+            key={row}
+            className="tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-iron-800 tw-py-3"
+          >
+            <span className={`${PLACEHOLDER_BAR} tw-w-[19rem]`} />
+          </li>
+        ))}
+      </ul>
+      <div aria-hidden="true" className="tw-mt-auto tw-space-y-2 tw-pt-3">
+        <span className={`${PLACEHOLDER_BAR} tw-w-[22rem]`} />
+        <span className={`${PLACEHOLDER_BAR} tw-w-[26rem]`} />
+      </div>
+    </>
   );
 }
 
@@ -162,13 +205,9 @@ export function AboutSigners({ safe }: Readonly<{ safe: Address }>) {
   return (
     <div
       aria-live="polite"
-      className="tw-mt-6 tw-max-w-3xl tw-rounded-lg tw-border tw-border-solid tw-border-iron-800 tw-bg-iron-950 tw-px-4 tw-py-4 sm:tw-px-6"
+      className={`tw-mt-6 tw-max-w-3xl tw-rounded-lg tw-border tw-border-solid tw-border-iron-800 tw-bg-iron-950 tw-px-4 tw-py-4 sm:tw-px-6 ${state.kind === "reading" ? READING_BOX : ""}`}
     >
-      {state.kind === "reading" ? (
-        <p className="tw-m-0 tw-text-sm tw-leading-6 tw-text-iron-400">
-          {t(locale, "museum.catalogue.about.page.signers.reading")}
-        </p>
-      ) : null}
+      {state.kind === "reading" ? <ReadingPlaceholder /> : null}
       {state.kind === "failed" ? (
         <div className="tw-flex tw-flex-wrap tw-items-center tw-gap-4">
           <p className="tw-m-0 tw-text-sm tw-leading-6 tw-text-iron-300">

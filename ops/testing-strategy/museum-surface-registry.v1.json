@@ -272,6 +272,10 @@
       ]
     },
     {
+      "file": "app/museum/network/about/AboutPractical.tsx",
+      "surface_ids": ["museum.about.proposition"]
+    },
+    {
       "file": "app/museum/network/about/AboutSigners.tsx",
       "surface_ids": ["museum.about.proposition"]
     },

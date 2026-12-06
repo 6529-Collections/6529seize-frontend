@@ -1,28 +1,43 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
-import { Fragment, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { isAddress, type Address } from "viem";
 import { MuseumMarkdown } from "@/components/museum/MuseumMarkdown";
 import { Breadcrumbs } from "@/components/museum/catalogue/Breadcrumbs";
 import { museumMetadata } from "@/components/museum/catalogue/metadata";
-import { LIST_LINK, TEXT_LINK } from "@/components/museum/catalogue/styles";
-import { formatInteger } from "@/i18n/format";
-import { getWavePathRoute } from "@/helpers/navigation.helpers";
+import { museumDate } from "@/components/museum/catalogue/museumDate";
+import { TEXT_LINK } from "@/components/museum/catalogue/styles";
 import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t, type MessageKey } from "@/i18n/messages";
 import { museumRoutes } from "@/lib/museum/catalogue/routes";
 import { getCatalogue } from "@/lib/museum/catalogue/runtime.server";
-import type { Catalogue, CatalogueLink } from "@/lib/museum/catalogue/types";
+import type {
+  Catalogue,
+  CatalogueAboutText,
+} from "@/lib/museum/catalogue/types";
 import { ReadingPage, RichMessage } from "../_reading/ReadingParts";
 import { textLinkResolver, type TextLinkResolver } from "../_reading/textLinks";
-import { AboutSigners } from "./AboutSigners";
-import { collectionToday } from "./aboutFigures";
 import {
+  CheckLinks,
+  CollectionToday,
+  ImagesLinks,
+  MUSEUM_WAVE_URL,
+  SMALL_PROSE,
+  TakePartLinks,
+  WorksLinks,
+} from "./AboutPractical";
+import { AboutSigners } from "./AboutSigners";
+import {
+  CHECK_SECTION,
   HELD_SECTION,
+  IMAGES_SECTION,
+  linkedPages,
   statementLayout,
+  TAKE_PART_SECTION,
   WORKS_SECTION,
   type StatementLayout,
+  type StatementSection,
 } from "./aboutStatement";
 import {
   aboutStatement,
@@ -31,11 +46,6 @@ import {
 } from "./aboutTexts";
 
 const locale = DEFAULT_LOCALE;
-
-/** The 6529 Network Museum wave on 6529.io, where gifts are proposed and errors raised. */
-const MUSEUM_WAVE_ID = "5f207393-5418-4a75-8738-e40edb44a94d";
-const MUSEUM_WAVE_URL = getWavePathRoute(MUSEUM_WAVE_ID);
-/** Where a Correction issue is opened in the Museum's repository. */
 
 export const metadata: Metadata = museumMetadata({
   title: t(locale, "museum.catalogue.about.title"),
@@ -48,14 +58,14 @@ const TITLE =
 const LEAD =
   "tw-m-0 tw-text-xl tw-leading-9 tw-text-iron-100 sm:tw-text-2xl sm:tw-leading-10";
 const PROSE = "tw-m-0 tw-text-lg tw-leading-8 tw-text-iron-200";
-const SMALL_PROSE = "tw-m-0 tw-text-base tw-leading-7 tw-text-iron-300";
 const QUOTE =
   "tw-m-0 tw-text-xl tw-leading-9 tw-text-iron-50 sm:tw-text-2xl sm:tw-leading-10";
 const IDEA_HEADING =
   "tw-m-0 tw-mb-4 tw-text-2xl tw-font-semibold tw-leading-tight tw-tracking-tight tw-text-iron-50 sm:tw-text-3xl";
 const PRACTICAL_HEADING =
   "tw-m-0 tw-mb-3 tw-text-lg tw-font-semibold tw-leading-7 tw-text-iron-50";
-const WORKS_LIST = "tw-m-0 tw-list-disc tw-space-y-3 tw-pl-5";
+/** Every bulleted list in the practical layer: one leading, one item gap. */
+const PRACTICAL_LIST = "tw-m-0 tw-list-disc tw-space-y-2 tw-pl-5";
 
 /* The statement's Markdown in the same type as the draft's words. */
 const LEAD_MARKDOWN =
@@ -64,7 +74,7 @@ const IDEA_MARKDOWN = "[&_p]:tw-text-lg [&_p]:tw-leading-8";
 const QUOTE_MARKDOWN =
   "[&_p]:tw-text-xl [&_p]:tw-leading-9 [&_p]:tw-text-iron-50 sm:[&_p]:tw-text-2xl sm:[&_p]:tw-leading-10";
 const PRACTICAL_MARKDOWN =
-  "[&_li]:tw-text-iron-300 [&_p]:tw-text-iron-300 [&_strong]:tw-font-semibold [&_strong]:tw-text-iron-100";
+  "[&_li]:tw-leading-7 [&_li]:tw-text-iron-300 [&_p]:tw-text-iron-300 [&_strong]:tw-font-semibold [&_strong]:tw-text-iron-100";
 const INLINE_MARKDOWN = "tw-inline [&_p]:tw-inline [&_p]:tw-text-iron-300";
 
 /** A section of the idea: its heading, then what it holds. */
@@ -109,14 +119,17 @@ function IdeaSection({
   );
 }
 
-/** A section of the practical layer, in smaller type. */
+/**
+ * A section of the practical layer, in smaller type, on a narrower measure
+ * than the idea's so its lines stay near 68 characters.
+ */
 function PracticalFrame({
   id,
   heading,
   children,
 }: Readonly<{ id: string; heading: string; children: ReactNode }>) {
   return (
-    <section aria-labelledby={id} className="tw-mt-10 tw-max-w-3xl">
+    <section aria-labelledby={id} className="tw-mt-10 tw-max-w-[34rem]">
       <h2 id={id} className={PRACTICAL_HEADING}>
         {heading}
       </h2>
@@ -137,10 +150,13 @@ function PracticalSection({
   );
 }
 
-/** The practical layer, under a rule. */
+/**
+ * The practical layer, under a rule. Its links, the statement's among them,
+ * share one underline.
+ */
 function PracticalLayer({ children }: Readonly<{ children: ReactNode }>) {
   return (
-    <div className="tw-mt-16 tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-iron-800 tw-pt-2">
+    <div className="tw-mt-16 tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-iron-800 tw-pt-2 [&_a]:tw-decoration-primary-300/40">
       {children}
     </div>
   );
@@ -152,7 +168,7 @@ function TermRow({
   children,
 }: Readonly<{ term: string; children: ReactNode }>) {
   return (
-    <li className={SMALL_PROSE}>
+    <li className={`${SMALL_PROSE} tw-pl-1`}>
       <strong className="tw-font-semibold tw-text-iron-100">{term}</strong>{" "}
       {children}
     </li>
@@ -218,7 +234,7 @@ function WaveLink() {
 function TakePart() {
   const wave = { wave: <WaveLink /> };
   return (
-    <ul className="tw-m-0 tw-list-disc tw-space-y-2 tw-pl-5">
+    <ul className={PRACTICAL_LIST}>
       <TermItem term="museum.catalogue.about.page.takePart.vote.term">
         <RichMessage
           messageKey="museum.catalogue.about.page.takePart.vote.body"
@@ -244,37 +260,7 @@ function TakePart() {
   );
 }
 
-function CollectionToday({ catalogue }: Readonly<{ catalogue: Catalogue }>) {
-  const today = collectionToday(catalogue);
-  return (
-    <p className={SMALL_PROSE}>
-      {t(locale, "museum.catalogue.about.page.today.counts", {
-        works: formatInteger(locale, today.works),
-        coming: formatInteger(locale, today.coming),
-        artists: formatInteger(locale, today.artists),
-        acquisitions: formatInteger(locale, today.acquisitions),
-        decisions: formatInteger(locale, today.decisions),
-      })}
-    </p>
-  );
-}
-
 type WorksGroups = ReturnType<typeof howTheMuseumWorks>;
-
-function WorksLinks({ links }: Readonly<{ links: readonly CatalogueLink[] }>) {
-  return (
-    <>
-      {links.map((link, index) => (
-        <Fragment key={link.href}>
-          {index === 0 ? null : " · "}
-          <Link href={link.href} prefetch={false} className={LIST_LINK}>
-            {link.label}
-          </Link>
-        </Fragment>
-      ))}
-    </>
-  );
-}
 
 function WorksGroupItem({ group }: Readonly<{ group: WorksGroups[number] }>) {
   return (
@@ -286,7 +272,7 @@ function WorksGroupItem({ group }: Readonly<{ group: WorksGroups[number] }>) {
 
 function HowTheMuseumWorks({ groups }: Readonly<{ groups: WorksGroups }>) {
   return (
-    <ul className={WORKS_LIST}>
+    <ul className={PRACTICAL_LIST}>
       {groups.map((group) => (
         <WorksGroupItem key={group.key} group={group} />
       ))}
@@ -401,7 +387,7 @@ function DraftAbout({
           id="how-works-come-in"
           heading="museum.catalogue.about.page.ways.heading"
         >
-          <ul className="tw-m-0 tw-list-disc tw-space-y-2 tw-pl-5">
+          <ul className={PRACTICAL_LIST}>
             {WAYS.map((way) => (
               <TermItem key={way.term} term={way.term}>
                 {t(locale, way.body)}
@@ -414,6 +400,7 @@ function DraftAbout({
           heading="museum.catalogue.about.page.takePart.heading"
         >
           <TakePart />
+          <TakePartLinks catalogue={catalogue} />
         </PracticalSection>
         <PracticalSection
           id="using-the-images"
@@ -422,6 +409,7 @@ function DraftAbout({
           <p className={SMALL_PROSE}>
             {t(locale, "museum.catalogue.about.page.images.p1")}
           </p>
+          <ImagesLinks />
         </PracticalSection>
         <PracticalSection
           id="check-it-yourself"
@@ -430,6 +418,7 @@ function DraftAbout({
           <p className={SMALL_PROSE}>
             {t(locale, "museum.catalogue.about.page.check.p1")}
           </p>
+          <CheckLinks catalogue={catalogue} />
         </PracticalSection>
         {worksGroups.length === 0 ? null : (
           <PracticalSection
@@ -533,7 +522,7 @@ function StatementWorks({
     );
   }
   return (
-    <ul className={WORKS_LIST}>
+    <ul className={PRACTICAL_LIST}>
       {works.lines.map((line) => (
         <TermRow key={line.term} term={line.term}>
           <StatementText
@@ -551,21 +540,113 @@ function StatementWorks({
   );
 }
 
+/** The statement's words in a section of the practical layer, then its links. */
+function StatementPractical({
+  section,
+  catalogue,
+  groups,
+  reading,
+}: Readonly<{
+  section: StatementSection;
+  catalogue: Catalogue;
+  groups: WorksGroups;
+  reading: Reading;
+}>) {
+  if (section.id === WORKS_SECTION) {
+    return (
+      <StatementWorks
+        markdown={section.markdown}
+        groups={groups}
+        reading={reading}
+      />
+    );
+  }
+  return (
+    <>
+      <StatementText
+        markdown={section.markdown}
+        className={PRACTICAL_MARKDOWN}
+        reading={reading}
+      />
+      <StatementLinks section={section} catalogue={catalogue} />
+    </>
+  );
+}
+
+/**
+ * The line of links after "Take part", "Using the images" or "Check it
+ * yourself", without the pages the section's own words already link.
+ */
+function StatementLinks({
+  section,
+  catalogue,
+}: Readonly<{ section: StatementSection; catalogue: Catalogue }>) {
+  const given = linkedPages(section.markdown);
+  switch (section.id) {
+    case TAKE_PART_SECTION:
+      return <TakePartLinks catalogue={catalogue} given={given} />;
+    case IMAGES_SECTION:
+      return <ImagesLinks given={given} />;
+    case CHECK_SECTION:
+      return <CheckLinks catalogue={catalogue} given={given} />;
+    default:
+      return null;
+  }
+}
+
+/**
+ * Where the page's words come from: the About statement's title, linked to
+ * its record, and its date.
+ */
+function StatementSource({
+  statement,
+}: Readonly<{ statement: CatalogueAboutText }>) {
+  const published = statement.text.published;
+  const date = museumDate(published);
+  const title = (
+    <Link href={statement.href} prefetch={false} className={TEXT_LINK}>
+      {statement.title}
+    </Link>
+  );
+  return (
+    <p className="tw-m-0 tw-mt-10 tw-max-w-3xl tw-text-sm tw-leading-6 tw-text-iron-400">
+      {date === null ? (
+        <RichMessage
+          messageKey="museum.catalogue.about.page.sourceNoDate"
+          params={{ title }}
+        />
+      ) : (
+        <RichMessage
+          messageKey="museum.catalogue.about.page.source"
+          params={{
+            title,
+            date: <time dateTime={published ?? undefined}>{date}</time>,
+          }}
+        />
+      )}
+    </p>
+  );
+}
+
 /**
  * The page in the words of the About statement the records hold, with the
  * live parts where the draft has them: the signers after the section on
- * custody, the counts first in the practical layer, and the links to the
- * Museum's texts in "How the Museum works".
+ * custody, the counts first in the practical layer, the links to the
+ * Museum's texts in "How the Museum works", and the links after "Take
+ * part", "Using the images" and "Check it yourself". A line before the rule
+ * names the statement.
  */
 function StatementAbout({
   catalogue,
   layout,
   reading,
+  statement,
   safe,
 }: Readonly<{
   catalogue: Catalogue;
   layout: StatementLayout;
   reading: Reading;
+  statement: CatalogueAboutText;
   safe: Address | null;
 }>) {
   const groups = howTheMuseumWorks(catalogue);
@@ -591,6 +672,7 @@ function StatementAbout({
           />
         </InvitationFigure>
       )}
+      <StatementSource statement={statement} />
       <PracticalLayer>
         <PracticalSection
           id="the-collection-today"
@@ -604,19 +686,12 @@ function StatementAbout({
             id={section.id}
             heading={section.heading}
           >
-            {section.id === WORKS_SECTION ? (
-              <StatementWorks
-                markdown={section.markdown}
-                groups={groups}
-                reading={reading}
-              />
-            ) : (
-              <StatementText
-                markdown={section.markdown}
-                className={PRACTICAL_MARKDOWN}
-                reading={reading}
-              />
-            )}
+            <StatementPractical
+              section={section}
+              catalogue={catalogue}
+              groups={groups}
+              reading={reading}
+            />
           </PracticalFrame>
         ))}
       </PracticalLayer>
@@ -634,7 +709,7 @@ function statementOf(catalogue: Catalogue) {
     resolveLink: textLinkResolver(catalogue, museumRoutes.about),
     sourcePath: text.text.path ?? undefined,
   };
-  return { catalogue, layout, reading };
+  return { catalogue, layout, reading, statement: text };
 }
 
 export default async function MuseumAboutPage() {

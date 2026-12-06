@@ -12,6 +12,52 @@ import { plainHeading } from "../_reading/museumText";
 export const HELD_SECTION = "held-for-the-network-forever";
 /** The section the links to the Museum's texts sit in. */
 export const WORKS_SECTION = "how-the-museum-works";
+/** The section the links to where people take part follow. */
+export const TAKE_PART_SECTION = "take-part";
+/** The section the link to the rights guides follows. */
+export const IMAGES_SECTION = "using-the-images";
+/** The section the links to the checks follow. */
+export const CHECK_SECTION = "check-it-yourself";
+
+/** 6529.io's own hosts: a link to them compares by its path. */
+const SITE_HOSTS: ReadonlySet<string> = new Set(["6529.io", "www.6529.io"]);
+const ABSOLUTE_URL = /^https?:\/\/([^/?#]+)([^?#]*)/iu;
+/**
+ * Link targets in Markdown: any web address (in a link, in angle brackets
+ * or bare), a link's `](target`, and a `[label]: target` definition.
+ */
+const MARKDOWN_TARGETS = [
+  /(https?:\/\/[^\s)<>\]"']*[^\s)<>\]"'.,;:!?])/giu,
+  /\]\(\s*<?([^\s)>]+)/gu,
+  /^ {0,3}\[[^\]]+\]:\s*<?([^\s>]+)/gmu,
+] as const;
+
+/**
+ * The page a link opens, to compare links by: a 6529.io address as its
+ * path, any address without its query, fragment or trailing slash.
+ */
+export function linkPage(href: string): string {
+  const target = href.trim();
+  const absolute = ABSOLUTE_URL.exec(target);
+  let page = target.replace(/[?#].*$/u, "");
+  if (absolute !== null) {
+    const host = (absolute[1] ?? "").toLowerCase();
+    const path = absolute[2] ?? "";
+    page = SITE_HOSTS.has(host) ? path : `https://${host}${path}`;
+  }
+  return page.replace(/(.)\/+$/u, "$1") || "/";
+}
+
+/** The pages a section's own Markdown links, compared by `linkPage`. */
+export function linkedPages(markdown: string): ReadonlySet<string> {
+  const pages = new Set<string>();
+  for (const pattern of MARKDOWN_TARGETS) {
+    for (const match of markdown.matchAll(pattern)) {
+      if (match[1] !== undefined) pages.add(linkPage(match[1]));
+    }
+  }
+  return pages;
+}
 
 /** One `##` section: its heading as words, its anchor and its Markdown. */
 export interface StatementSection {

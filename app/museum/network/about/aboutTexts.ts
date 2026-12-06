@@ -66,17 +66,58 @@ function linksOf(
     .map((text) => ({ label: text.title, href: text.href }));
 }
 
+/** The kinds of text the Standards page lists, in its order. */
+const STANDARDS_CLASSES = [
+  "adoptedStandard",
+  "museumStandard",
+  "report",
+] as const satisfies readonly AboutTextClass[];
+
+/** One group on the Standards page: a kind of text, and its texts A to Z. */
+interface StandardsGroup {
+  readonly key: (typeof STANDARDS_CLASSES)[number];
+  readonly links: readonly CatalogueLink[];
+}
+
+/**
+ * The Standards page's groups: the outside standards the Museum adopted,
+ * the standards it wrote, and the reports that measure records against
+ * them, each A to Z by
+ * title. A kind with no text is left out.
+ */
+export function standardsGroups(
+  texts: readonly CatalogueAboutText[]
+): StandardsGroup[] {
+  return STANDARDS_CLASSES.map((key) => ({
+    key,
+    links: linksOf(texts, key),
+  })).filter((group) => group.links.length > 0);
+}
+
+/**
+ * Whether the Standards page shows its groups under headings: only once
+ * the records class a text as an adopted standard or a report. Until then
+ * every text reads as one of the Museum's standards, and the page lists
+ * them as one list.
+ */
+export function standardsAreGrouped(
+  groups: readonly StandardsGroup[]
+): boolean {
+  return groups.some((group) => group.key !== "museumStandard");
+}
+
 /**
  * "How the Museum works", one line per kind of text: the founding note, the
  * policies a decision adopted, the statements, and the standards, which are
- * listed on a page of their own. A kind with no text is left out. The About
+ * listed with the reports on a page of their own. A kind
+ * with no text is left out. The About
  * statement is the About page itself, so it is not among the statements.
  */
 export function howTheMuseumWorks(
   catalogue: Pick<Catalogue, "aboutTexts" | "policies">
 ): WorksGroup[] {
   const texts = catalogue.aboutTexts.filter((text) => !isAboutStatement(text));
-  const standards = linksOf(texts, "museumStandard");
+  const standards = standardsGroups(texts);
   const groups: WorksGroup[] = [
     {
       key: "foundingNote",
@@ -145,11 +186,4 @@ export function statementWorks(
     })),
     rest: groups.filter((group) => !named.has(termOf(group))),
   };
-}
-
-/** The standards, A to Z by title, for their own page. */
-export function standardLinks(
-  texts: readonly CatalogueAboutText[]
-): CatalogueLink[] {
-  return linksOf(texts, "museumStandard");
 }
