@@ -117,7 +117,7 @@ export function StreamHomeView() {
   let body;
   if (home.data) body = <HomeBody home={home.data} />;
   else if (home.isPending) body = <StreamLoading onRetry={() => void home.refetch()} />;
-  else body = <StreamApiMessage error={home.error} />;
+  else body = <StreamApiMessage error={home.error} onRetry={() => void home.refetch()} />;
   return (
     <ServerChainClockProvider chainNow={home.data?.chainNow}>
       <h1 className="tw-m-0 tw-mb-6 tw-text-xl tw-font-semibold tw-leading-tight tw-tracking-tight tw-text-iron-200 sm:tw-text-2xl md:tw-text-3xl">
