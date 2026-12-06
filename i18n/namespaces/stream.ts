@@ -10,6 +10,7 @@ export const STREAM_MESSAGES = registerSourceMessages({
   "stream.home.intro": "New works sold at auction, a 1/1 and editions beside it. Bids are in Sepolia test ETH.",
   "stream.home.howItWorks": "How it works",
   "stream.home.upNext": "Also on sale",
+  "stream.home.independentIntro": "Works artists release on their own contracts. The network does not curate them.",
   "stream.home.recent": "Recent sales",
   "stream.home.empty": "No works are on sale yet.",
   "stream.home.bid": "Bid",

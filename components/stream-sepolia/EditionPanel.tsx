@@ -235,7 +235,11 @@ function Book({
                   {index === lineIndex ? priceLine : null}
                   <tr className={standing === "out" ? "tw-text-iron-500" : "tw-text-iron-200"}>
                     <td className="tw-whitespace-nowrap tw-border-0 tw-border-b tw-border-solid tw-border-white/[0.07] tw-py-2 tw-pr-3 tw-font-semibold tw-tabular-nums">
-                      {formatEth(detail.prices[row.step] ?? 0n, locale)}
+                      {t(locale, "streamSepolia.money.eth", { amount: formatEth(detail.prices[row.step] ?? 0n, locale) })}
+                      {/* On a phone the bidder column is hidden, so the bidder sits under the price. */}
+                      <div className="tw-mt-0.5 tw-text-xs tw-font-normal tw-text-iron-400 sm:tw-hidden">
+                        <StreamIdentity address={row.bidder} />
+                      </div>
                     </td>
                     <td className="tw-border-0 tw-border-b tw-border-solid tw-border-white/[0.07] tw-py-2 tw-pr-3 tw-tabular-nums">
                       {formatCount(row.quantity, locale)}

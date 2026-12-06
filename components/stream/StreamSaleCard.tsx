@@ -45,7 +45,16 @@ function editionLine(edition: NonNullable<SaleCard["edition"]>, locale: Supporte
 }
 
 /** One work in a grid, in the look of The Memes cards. */
-export function StreamSaleCard({ sale, now }: { readonly sale: SaleCard; readonly now: number }) {
+export function StreamSaleCard({
+  sale,
+  now,
+  wide = false,
+}: {
+  readonly sale: SaleCard;
+  readonly now: number;
+  /** The art beside the text from the small breakpoint up, for a shelf with one card. */
+  readonly wide?: boolean;
+}) {
   const locale = useBrowserLocale();
   const title = saleTitle(sale, locale);
   const artist = useStreamName(sale.artist);
@@ -54,10 +63,12 @@ export function StreamSaleCard({ sale, now }: { readonly sale: SaleCard; readonl
     <li className="tw-min-w-0">
       <Link
         href={streamWorkHref(sale)}
-        className="tw-group tw-block tw-min-w-0 tw-overflow-hidden tw-rounded-xl tw-border tw-border-solid tw-border-white/[0.07] tw-bg-iron-950 tw-text-iron-100 tw-no-underline tw-transition tw-duration-200 hover:tw-border-white/20 hover:tw-bg-iron-900/50 focus:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400 focus-visible:tw-ring-offset-2 focus-visible:tw-ring-offset-[#0D0D0F] motion-reduce:tw-transition-none"
+        className={`tw-group tw-block tw-min-w-0 tw-overflow-hidden tw-rounded-xl tw-border tw-border-solid tw-border-white/[0.07] tw-bg-iron-950 tw-text-iron-100 tw-no-underline tw-transition tw-duration-200 hover:tw-border-white/20 hover:tw-bg-iron-900/50 focus:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400 focus-visible:tw-ring-offset-2 focus-visible:tw-ring-offset-[#0D0D0F] motion-reduce:tw-transition-none${
+          wide ? " sm:tw-grid sm:tw-grid-cols-2 sm:tw-items-center" : ""
+        }`}
       >
         <StreamArt src={sale.art} title={title} />
-        <div className="tw-flex tw-min-w-0 tw-flex-col tw-gap-0.5 tw-px-3 tw-pb-4 tw-pt-3 md:tw-px-4">
+        <div className={`tw-flex tw-min-w-0 tw-flex-col tw-gap-0.5 tw-px-3 tw-pb-4 tw-pt-3 md:tw-px-4${wide ? " sm:tw-px-6 sm:tw-py-6" : ""}`}>
           <p className="tw-m-0 tw-truncate tw-text-sm tw-font-semibold tw-text-iron-50 group-hover:tw-text-white md:tw-text-base">
             {title}
           </p>

@@ -71,23 +71,29 @@ function Hero({ sale, now }: { readonly sale: SaleCard; readonly now: number }) 
 function Shelf({
   id,
   title,
+  intro,
   sales,
   now,
 }: {
   readonly id: string;
   readonly title: string;
+  /** One line under the title, saying what the row holds. */
+  readonly intro?: string | undefined;
   readonly sales: readonly SaleCard[];
   readonly now: number;
 }) {
   if (sales.length === 0) return null;
+  // One card alone in a grid leaves a hole beside it, so it lies wide instead.
+  const single = sales.length === 1;
   return (
     <section aria-labelledby={id} className="tw-mt-12">
       <h2 id={id} className="tw-m-0 tw-mb-4 tw-text-lg tw-font-semibold tw-leading-6 tw-text-iron-100">
         {title}
       </h2>
-      <ul className={`tw-m-0 tw-list-none tw-p-0 ${THE_MEMES_GRID_CLASS_NAME}`}>
+      {intro ? <p className="tw-m-0 tw-mb-4 tw-mt-[-0.5rem] tw-max-w-2xl tw-text-sm tw-text-iron-400">{intro}</p> : null}
+      <ul className={`tw-m-0 tw-list-none tw-p-0 ${single ? "tw-grid tw-max-w-3xl tw-grid-cols-1" : THE_MEMES_GRID_CLASS_NAME}`}>
         {sales.map((sale) => (
-          <StreamSaleCard key={`${sale.token}:${sale.tokenId}`} sale={sale} now={now} />
+          <StreamSaleCard key={`${sale.token}:${sale.tokenId}`} sale={sale} now={now} wide={single} />
         ))}
       </ul>
     </section>
@@ -105,7 +111,14 @@ function HomeBody({ home }: { readonly home: StreamHomeResponse }) {
         <p className="tw-m-0 tw-text-sm tw-text-iron-400">{t(locale, "stream.home.empty")}</p>
       )}
       <Shelf id="stream-up-next" title={t(locale, "stream.home.upNext")} sales={home.upNext} now={now} />
-      <Shelf id="stream-recent" title={t(locale, "stream.home.recent")} sales={home.recent} now={now} />
+      <Shelf id="stream-recent" title={t(locale, "stream.home.recent")} sales={home.recent.filter((sale) => sale.curated)} now={now} />
+      <Shelf
+        id="stream-independent"
+        title={t(locale, "streamSepolia.product.independent")}
+        intro={t(locale, "stream.home.independentIntro")}
+        sales={home.recent.filter((sale) => !sale.curated)}
+        now={now}
+      />
     </>
   );
 }
