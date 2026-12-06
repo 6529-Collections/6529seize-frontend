@@ -214,8 +214,15 @@ describe("DropListItemRateGiveSubmit", () => {
       expect(invalidateQueries).not.toHaveBeenCalledWith({
         queryKey: [QueryKey.DROP_VOTERS, { dropId: "1" }],
       });
+      // The index reads final blocks once a minute: not before then.
       await act(async () => {
-        jest.advanceTimersByTime(15_000);
+        await jest.advanceTimersByTimeAsync(74_000);
+      });
+      expect(invalidateQueries).not.toHaveBeenCalledWith({
+        queryKey: [QueryKey.DROP_VOTERS, { dropId: "1" }],
+      });
+      await act(async () => {
+        await jest.advanceTimersByTimeAsync(1_000);
       });
       expect(invalidateQueries).toHaveBeenCalledWith({
         queryKey: [QueryKey.DROP_VOTERS, { dropId: "1" }],

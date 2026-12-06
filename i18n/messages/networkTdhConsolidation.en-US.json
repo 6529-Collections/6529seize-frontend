@@ -1,3 +1,6 @@
 {
-  "network.tdhConsolidation.policy.pendingLimits": "Wallet limits are loading from the selected backend. Check Guided Setup if settings are unavailable."
+  "network.tdhConsolidation.policy.pendingLimits": "Wallet limits are loading from the selected backend. Check Guided Setup if settings are unavailable.",
+  "network.tdhConsolidation.rules.descriptionMoved": "Consolidations are the wallets of one identity on the 6529 Network. Until the freeze on {moveDate} they were registered on the NFTDelegation contract, and 6529 grouped the wallets from those registrations.",
+  "network.tdhConsolidation.add.moved": "Since the freeze on {moveDate}, these registrations on NFTDelegation no longer count for 6529. Your consolidation is your identity's wallets on the 6529 Network.",
+  "network.tdhConsolidation.add.movedLink": "Add wallets to your identity"
 }

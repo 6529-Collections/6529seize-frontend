@@ -1,3 +1,6 @@
 {
-  "network.tdhConsolidation.policy.pendingLimits": "Los límites de carteras se están cargando desde el backend seleccionado. Consulta la configuración guiada si los ajustes no están disponibles."
+  "network.tdhConsolidation.policy.pendingLimits": "Los límites de carteras se están cargando desde el backend seleccionado. Consulta la configuración guiada si los ajustes no están disponibles.",
+  "network.tdhConsolidation.rules.descriptionMoved": "Las consolidaciones son las carteras de una identidad en la 6529 Network. Hasta la congelación del {moveDate} se registraban en el contrato NFTDelegation, y 6529 agrupaba las carteras a partir de esos registros.",
+  "network.tdhConsolidation.add.moved": "Desde la congelación del {moveDate}, estos registros en NFTDelegation ya no cuentan para 6529. Tu consolidación son las carteras de tu identidad en la 6529 Network.",
+  "network.tdhConsolidation.add.movedLink": "Añadir carteras a tu identidad"
 }

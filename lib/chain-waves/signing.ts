@@ -1,9 +1,15 @@
 import type { Hex } from "viem";
 import type { Config } from "wagmi";
-import { chainGateway, type ChainIdentity } from "@/lib/chain-identity/gateway";
+import {
+  chainGateway,
+  type ChainDraft,
+  type ChainIdentity,
+  type ChainTxStatus,
+} from "@/lib/chain-identity/gateway";
 import type { ChainActor } from "@/lib/chain-identity/identityOps";
 import {
   ChainOperationError,
+  isRefusedNotFinal,
   draftOperation,
   runOperation,
   submitAndAwait,
@@ -16,6 +22,7 @@ import {
 } from "@/lib/chain-identity/session";
 import { withinSessionFeeCap } from "@/lib/chain-identity/sessionFeeCap";
 import { sessionSigner, walletSigner } from "@/lib/chain-identity/signers";
+import type { InBlockAbout } from "./inBlock";
 import type { ChainOperationRequest } from "./ops";
 
 /** Who signs a write: the actor the draft names and the signer it uses. */
@@ -80,32 +87,129 @@ export async function sessionOrWalletSigning(
   return walletSigning(config, wallet);
 }
 
+/** The draft's expiresAt (ms), or null when its header gives none. */
+function expiresAtOf(draft: ChainDraft): number | null {
+  const header = draft.typedData.message["header"];
+  const value =
+    typeof header === "object" && header !== null
+      ? (header as Readonly<Record<string, unknown>>)["expiresAt"]
+      : undefined;
+  const ms =
+    typeof value === "string" || typeof value === "number"
+      ? Number(value)
+      : Number.NaN;
+  return Number.isSafeInteger(ms) && ms > 0 ? ms : null;
+}
+
+/**
+ * Follows a write a block took until its block is final; resolves once
+ * its record is stored. The follower loads with the first such write, so
+ * a page's first load doesn't carry it. Following is best effort: the
+ * write is in, so nothing here fails it.
+ */
+async function followed(
+  draft: ChainDraft,
+  status: ChainTxStatus,
+  about: InBlockAbout = {}
+): Promise<ChainDraft> {
+  try {
+    const expiresAt = expiresAtOf(draft);
+    if (expiresAt !== null) {
+      const { followInBlock } = await import("./inBlockWatch");
+      followInBlock(
+        draft.txId,
+        draft.typedData.primaryType,
+        expiresAt,
+        status,
+        about
+      );
+    }
+  } catch (error) {
+    // An unreadable draft or status, a follower that didn't load, or
+    // storage that throws: not followed.
+    console.warn(
+      `A write a block holds isn't followed until final (${String(
+        (draft as ChainDraft | undefined)?.txId
+      )}): ${error instanceof Error ? error.message : String(error)}`
+    );
+  }
+  return draft;
+}
+
+/** The wallet a write is signed for: its own, or the session key's wallet. */
+function walletOf(signing: ChainSigning): Hex | null {
+  if (signing.actor.kind === "wallet") {
+    return signing.actor.address;
+  }
+  const instead = signing.walletInstead?.actor;
+  return instead?.kind === "wallet" ? instead.address : null;
+}
+
 /**
  * Drafts, checks, signs and sends one write, and waits as `until` says:
- * "included" for votes, ballots and ratings, which a later write replaces;
- * "final" for everything a later write builds on. Returns the draft, whose
- * txId names the objects the write creates. The session key signs only a
- * fee within its cap; above it the wallet signs a draft of its own, and
- * `onWalletFee` hears that draft's fee just before the wallet is asked.
+ * "included" until a block holds it with its result known (every waves
+ * write), or "final". Returns the draft, whose txId names the objects the
+ * write creates; a write a block took is followed until its block is final
+ * (inBlockWatch.ts). The session key signs only a fee within its cap; above
+ * it the wallet signs a draft of its own, and `onWalletFee` hears that
+ * draft's fee just before the wallet is asked. `about` says what the
+ * write is about on 6529.io, for the pages that show it until final, and
+ * the record keeps the wallet it is signed for, whose pages alone show it. A
+ * refusal in a block the node says isn't final is followed too, its fee
+ * not yet certain, and thrown as before.
  */
 export async function runChainWrite(
   build: (actor: ChainActor) => ChainOperationRequest,
   signing: ChainSigning,
   until: ChainWait,
   signal?: AbortSignal,
-  onWalletFee?: (maxFee: bigint) => void
-) {
+  onWalletFee?: (maxFee: bigint) => void,
+  about: InBlockAbout = {}
+): Promise<ChainDraft> {
+  const signed: InBlockAbout = { ...about, wallet: walletOf(signing) };
+  try {
+    return await runChainWriteOnce(build, signing, until, {
+      signal,
+      onWalletFee,
+      about: signed,
+    });
+  } catch (error) {
+    if (
+      isRefusedNotFinal(error) &&
+      error instanceof ChainOperationError &&
+      error.context.draft !== undefined &&
+      error.context.status !== undefined
+    ) {
+      await followed(error.context.draft, error.context.status, signed);
+    }
+    throw error;
+  }
+}
+
+/** How one write runs, beside what it is and who signs it. */
+interface WriteRun {
+  readonly signal: AbortSignal | undefined;
+  readonly onWalletFee: ((maxFee: bigint) => void) | undefined;
+  readonly about: InBlockAbout;
+}
+
+async function runChainWriteOnce(
+  build: (actor: ChainActor) => ChainOperationRequest,
+  signing: ChainSigning,
+  until: ChainWait,
+  { signal, onWalletFee, about }: WriteRun
+): Promise<ChainDraft> {
   const wallet = signing.walletInstead;
   if (wallet === undefined) {
     const operation = build(signing.actor);
-    const { draft } = await runOperation(
+    const { draft, status } = await runOperation(
       operation.request,
       operation.primaryType,
       signing.signer,
       signal,
       until
     );
-    return draft;
+    return followed(draft, status, about);
   }
   const operation = build(signing.actor);
   const keyDraft = await draftOperation(
@@ -115,13 +219,13 @@ export async function runChainWrite(
   );
   if (withinSessionFeeCap(keyDraft)) {
     const sig = await signing.signer.sign(keyDraft);
-    await submitAndAwait(
+    const status = await submitAndAwait(
       keyDraft,
       [{ role: 0, keyType: signing.signer.keyType, sig }],
       signal,
       until
     );
-    return keyDraft;
+    return followed(keyDraft, status, about);
   }
   const saysFee: ChainSigner = {
     keyType: wallet.signer.keyType,
@@ -130,5 +234,9 @@ export async function runChainWrite(
       return wallet.signer.sign(draft);
     },
   };
-  return runChainWrite(build, { ...wallet, signer: saysFee }, until, signal);
+  return runChainWriteOnce(build, { ...wallet, signer: saysFee }, until, {
+    signal,
+    onWalletFee: undefined,
+    about,
+  });
 }

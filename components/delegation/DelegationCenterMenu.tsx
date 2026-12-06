@@ -102,6 +102,8 @@ interface Props {
   setCollectionQuery(collection: string): void;
   use_case_query: number;
   setUseCaseQuery(use_case: number): void;
+  /** The visitor came from an nftdelegation.com redirect. */
+  fromNftDelegation?: boolean | undefined;
 }
 
 export default function DelegationCenterMenu(props: Readonly<Props>) {
@@ -362,7 +364,10 @@ export default function DelegationCenterMenu(props: Readonly<Props>) {
 
   return (
     <div className={DELEGATION_PAGE_CONTAINER_CLASS_NAME}>
-      <NftDelegationMoveNotice className="tw-mb-6" />
+      <NftDelegationMoveNotice
+        className="tw-mb-6"
+        fromNftDelegation={props.fromNftDelegation ?? false}
+      />
       {chainIdentityActive &&
         props.section === DelegationCenterSection.CENTER && (
           <div className="tw-mb-6">

@@ -3,6 +3,7 @@ import displayTimeZoneMessages from "@/i18n/messages/displayTimeZone.es-ES.json"
 import shareDropsImageMessages from "@/i18n/messages/shareDropsImage.es-ES.json";
 import delegationTapGuideMessages from "@/i18n/messages/delegationTapGuide.es-ES.json";
 import networkTdhConsolidationMessages from "@/i18n/messages/networkTdhConsolidation.es-ES.json";
+import identityMoveMessages from "@/i18n/messages/identityMove.es-ES.json";
 import { ES_ES_DROP_METADATA_MESSAGES } from "@/i18n/messages/drop-metadata";
 import { ES_SUBMISSION_DISCOVERY_MESSAGES } from "@/i18n/messages/submission-discovery";
 import { ES_ES_DROP_REQUIREMENT_MESSAGES } from "@/i18n/messages/drop-requirements";
@@ -70,6 +71,7 @@ export const ES_ES_MESSAGES = {
   "waves.sidebar.rightPanel.followers.unavailable":
     "Número de miembros no disponible.",
   "waves.sidebar.rightPanel.followers.count": "Miembros: {count}.",
+  ...identityMoveMessages,
   ...ES_SUBMISSION_DISCOVERY_MESSAGES,
   ...ES_ES_DROP_REQUIREMENT_MESSAGES,
   ...ES_ES_DROP_METADATA_MESSAGES,

@@ -14,7 +14,7 @@ import {
 } from "@/helpers/waves/identity-submission-metadata";
 import { ApiCompetitionLifecycle } from "@/generated/models/ApiCompetitionLifecycle";
 import { getMentionedGroupsFromText } from "@/helpers/waves/drop-group-mentions";
-import { useId, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/components/auth/Auth";
@@ -45,6 +45,11 @@ import {
   ChainEntryPendingError,
   type ChainEntryStage,
 } from "@/lib/chain-waves/entryWriters";
+import { inBlockWords } from "@/lib/chain-waves/inBlockWords";
+import type { SupportedLocale } from "@/i18n/locales";
+import { whenIndexHasRead } from "@/lib/chain-waves/optimistic";
+import { ChainStageDetail } from "@/components/chain-waves/ChainStageDetail";
+import { useHeldChainEntry } from "@/components/chain-waves/useHeldChainEntry";
 import { isUserRejectedSigningError } from "@/helpers/wallet-error.helpers";
 import {
   invalidateChainEntryQueries,
@@ -67,10 +72,27 @@ import { competitionSubmissionReceiptKey } from "@/helpers/competition-submissio
 import { getStructuredApiErrorCode } from "@/services/api/common-api";
 
 /** What the form shows while an entry is on its way to the 6529 Network. */
-const CHAIN_STAGE_LABEL: Record<ChainEntryStage, string> = {
+const CHAIN_STAGE_LABEL: Record<
+  Exclude<ChainEntryStage, "in_block" | "waiting">,
+  string
+> = {
   preparing: "Getting your entry ready.",
   wallet: "Waiting for your wallet.",
   sending: "Sending to the 6529 Network.",
+};
+
+/** The line under the form for where the entry stands. */
+const chainStageLabel = (
+  locale: SupportedLocale,
+  stage: ChainEntryStage
+): string => {
+  if (stage === "in_block") {
+    return inBlockWords(locale).stageDone;
+  }
+  if (stage === "waiting") {
+    return inBlockWords(locale).stageWaiting;
+  }
+  return CHAIN_STAGE_LABEL[stage];
 };
 
 function getEntryReferences(
@@ -116,7 +138,8 @@ export default function CompetitionEntryForm({
   readonly onClose: () => void;
 }) {
   const { wave, competition } = useCompetition();
-  const { connectedProfile, activeProfileProxy, requestAuth } = useAuth();
+  const { connectedProfile, activeProfileProxy, requestAuth, setToast } =
+    useAuth();
   const viewer = useCompetitionViewer();
   const locale = useBrowserLocale();
   // Entries move to the 6529 Network: the form stays, sending waits until
@@ -150,6 +173,24 @@ export default function CompetitionEntryForm({
   // ended: it may still land, so the form offers no second send.
   const [chainPending, setChainPending] = useState<string | null>(null);
   const [chainStage, setChainStage] = useState<ChainEntryStage | null>(null);
+  // An entry in this wave a block took, sent from here or from another
+  // form, composer or tab of this browser, until its block is final: this
+  // form says so and sends nothing more.
+  const heldEntry = useHeldChainEntry(submitChainEntry ? wave.id : null);
+  let shownStage = chainStage;
+  if (shownStage === null && heldEntry !== null) {
+    shownStage = heldEntry.phase === "waiting" ? "waiting" : "in_block";
+  }
+  // Whether the form is still open when an entry's hold ends.
+  const mounted = useRef(true);
+  // The entry the form's stage belongs to: a later one takes it over.
+  const chainSendSeq = useRef(0);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
   const failureDescription = failed ? errorId : undefined;
   const pending = useRef<{
     fingerprint: string;
@@ -197,6 +238,8 @@ export default function CompetitionEntryForm({
     (!competition.participation.terms || terms) &&
     canSubmitEntry &&
     chainPending === null &&
+    shownStage !== "in_block" &&
+    shownStage !== "waiting" &&
     competition.lifecycle === ApiCompetitionLifecycle.Published;
   const submit = async () => {
     if (busy || !ready) return;
@@ -251,14 +294,55 @@ export default function CompetitionEntryForm({
       if (submitChainEntry) {
         // On the 6529 Network the consent and the entry carry the wallet's
         // own signatures; the entry shows once 6529.io's index lists it.
-        await submitChainEntry({
+        chainSendSeq.current += 1;
+        const seq = chainSendSeq.current;
+        // Open, and no later entry sent from this form since.
+        const current = () => mounted.current && chainSendSeq.current === seq;
+        const receipt = await submitChainEntry({
           request: await buildDrop(),
           terms: null,
           onStage: setChainStage,
         });
-        await invalidateChainEntryQueries(client, wave.id);
-        onClose();
-        router.push(getCompetitionRoute(wave.id, competition.id));
+        // A block holds it; 6529.io lists it once its block is final. The
+        // form says so, sends nothing more, and opens the competition once
+        // its list likely has the entry; it can be closed meanwhile.
+        setToast({
+          title: inBlockWords(locale).done,
+          description: inBlockWords(locale).entryNote,
+          type: "success",
+        });
+        setChainStage("in_block");
+        const followEntry = async (): Promise<void> => {
+          const outcome = await whenIndexHasRead(
+            receipt.txId,
+            (phase, refused) => {
+              if (!current()) {
+                return;
+              }
+              if (refused) {
+                // A block not final refused it: not done, and not held.
+                setChainStage(null);
+              } else if (phase === "in_block" || phase === "waiting") {
+                setChainStage(phase);
+              }
+            }
+          );
+          // The lists refresh even when the form was closed meanwhile, so
+          // a form opened again sees the entry.
+          try {
+            await invalidateChainEntryQueries(client, wave.id);
+          } catch {
+            // Left to the next refetch.
+          }
+          if (!current()) return;
+          setChainStage(null);
+          // Refused, or its time passed with its block not kept: the notice
+          // says so, and the form stays.
+          if (outcome !== "final" && outcome !== null) return;
+          onClose();
+          router.push(getCompetitionRoute(wave.id, competition.id));
+        };
+        void followEntry();
         return;
       }
       const fingerprint = JSON.stringify(
@@ -335,7 +419,10 @@ export default function CompetitionEntryForm({
       await invalidateCompetition(client, identity);
     } finally {
       setBusy(false);
-      setChainStage(null);
+      // An entry a block took keeps its stage until 6529.io lists it.
+      setChainStage((stage) =>
+        stage === "in_block" || stage === "waiting" ? stage : null
+      );
     }
   };
   if (!profile)
@@ -491,9 +578,17 @@ export default function CompetitionEntryForm({
           {chainFailure !== null && <> {chainFailure}</>}
         </p>
       )}
-      {chainStage !== null && (
+      {shownStage !== null && (
         <p role="status" className="tw-m-0 tw-text-sm tw-text-iron-400">
-          {CHAIN_STAGE_LABEL[chainStage]}
+          <ChainStageDetail
+            detail={
+              shownStage === "in_block"
+                ? inBlockWords(locale).detailInBlock
+                : null
+            }
+          >
+            {chainStageLabel(locale, shownStage)}
+          </ChainStageDetail>
         </p>
       )}
       {chainPending !== null && (

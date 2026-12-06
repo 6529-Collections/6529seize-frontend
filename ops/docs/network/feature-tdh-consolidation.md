@@ -19,6 +19,12 @@ lettered example wallets with the TDH v1.4 engine
 (`components/explained/engine/tdh.ts`, P26 §6.2 and §6.3); every date and
 count comes from the facts layer (`lib/explained`) or the engine's registry.
 
+Since the switch-on of [the identity move](../profiles/feature-identity-move-to-6529-network.md)
+on 30 November 2026, consolidations are the wallets of one identity on the 6529
+Network, changed at `/network/identity`. The NFTDelegation steps these pages
+describe no longer count for 6529. Both pages show the NFTDelegation notice at
+the top.
+
 ## Location in the Site
 
 - Guide route: `/network/tdh/consolidation`

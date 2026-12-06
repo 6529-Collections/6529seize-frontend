@@ -12,7 +12,7 @@ import type { ApiWave } from "@/generated/models/ApiWave";
 import { WaveGroupType } from "../WaveGroup.types";
 import { useWaveGroupEditButtonsController } from "./buttons/hooks/useWaveGroupEditButtonsController";
 import WaveGroupEditButton from "./buttons/subcomponents/WaveGroupEditButton";
-import WaveGroupChangeDialog from "./WaveGroupChangeDialog";
+import WaveGroupChangeDialog from "./LazyWaveGroupChangeDialog";
 import type { ApiCreateGroup } from "@/generated/models/ApiCreateGroup";
 import type { ApiGroupDetails } from "@/generated/models/ApiGroupDetails";
 import { useGroupMutations } from "@/hooks/groups/useGroupMutations";

@@ -1,5 +1,6 @@
 "use client";
 
+import { ChainVoteStageDetail } from "@/components/chain-waves/ChainStageDetail";
 import DropVoteProgressing from "@/components/drops/view/utils/DropVoteProgressing";
 import type { ApiDrop } from "@/generated/models/ApiDrop";
 import { formatNumberWithCommas } from "@/helpers/Helpers";
@@ -59,8 +60,10 @@ export const SingleWaveDropVotes: React.FC<SingleWaveDropVotesProps> = ({
                 isUserVoteNegative ? "tw-text-rose-500" : "tw-text-emerald-500"
               }`}
             >
-              {isUserVoteNegative && "-"}
-              {formatNumberWithCommas(Math.abs(userVote))}{" "}
+              <ChainVoteStageDetail dropId={drop.id} amount={userVote}>
+                {isUserVoteNegative && "-"}
+                {formatNumberWithCommas(Math.abs(userVote))}
+              </ChainVoteStageDetail>{" "}
               <span className="tw-font-normal tw-text-iron-400">
                 {WAVE_VOTING_LABELS[drop.wave.voting_credit_type]}
               </span>

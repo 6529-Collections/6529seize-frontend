@@ -38,6 +38,7 @@ import {
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t, type MessageKey } from "@/i18n/messages";
 import { ChainEntryPendingError } from "@/lib/chain-waves/entryWriters";
+import { inBlockWords } from "@/lib/chain-waves/inBlockWords";
 import { isUserRejectedSigningError } from "@/helpers/wallet-error.helpers";
 import { useProfileActionSession } from "@/hooks/useProfileActionSession";
 
@@ -129,10 +130,16 @@ export default function DropsListItemDeleteDropModal({
         ? await chainWithdrawal.withdrawEntry({ dropId: drop.id })
         : await deleteDrop({ dropId: drop.id, waveId: drop.wave.id }),
     onSuccess: () => {
-      setToast({
-        message: t(locale, copy.done),
-        type: "warning",
-      });
+      // On the 6529 Network a block holds it; its block is final later.
+      setToast(
+        chainWithdrawal
+          ? {
+              title: t(locale, copy.done),
+              description: inBlockWords(locale).note,
+              type: "warning",
+            }
+          : { message: t(locale, copy.done), type: "warning" }
+      );
       invalidateDrops();
       if (chainWithdrawal) {
         void invalidateChainEntryQueries(queryClient, drop.wave.id).catch(
@@ -151,7 +158,7 @@ export default function DropsListItemDeleteDropModal({
       if (isSignedWriteCancelled(error) || isUserRejectedSigningError(error)) {
         return;
       }
-      // Sent, not final yet: it may still land.
+      // Sent, in no block yet: it may still land.
       if (error instanceof ChainEntryPendingError) {
         setToast({ message: error.message, type: "warning" });
         return;

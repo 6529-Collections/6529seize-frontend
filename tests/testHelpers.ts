@@ -9,6 +9,10 @@ import {
 import { installReadonlyMutationGuard } from "./support/readonlyMutationGuard";
 import { installSurfaceSimulation } from "./support/surfaceSimulation";
 import { attachMuseumMediaDiagnostics } from "./support/museumMediaDiagnostics";
+import {
+  compileDevRoutes,
+  DEV_ROUTE_WARMUP_TIMEOUT_MS,
+} from "./support/devRouteWarmup";
 
 const STAGING_HOSTNAME = "staging.6529.io";
 const STAGING_ACCESS_COOKIE_NAME = "x-6529-auth";
@@ -143,7 +147,21 @@ function shouldUnlockStaging(baseURL?: string) {
   }
 }
 
-const test = base.extend({
+type DevRouteFixtures = {
+  /** Routes a local dev server compiles before the test starts. */
+  devRoutes: readonly string[];
+  compiledDevRoutes: void;
+};
+
+const test = base.extend<DevRouteFixtures>({
+  devRoutes: [[], { option: true }],
+  compiledDevRoutes: [
+    async ({ playwright, baseURL, devRoutes }, use, testInfo) => {
+      await compileDevRoutes(playwright.request, baseURL, devRoutes, testInfo);
+      await use();
+    },
+    { auto: true, timeout: DEV_ROUTE_WARMUP_TIMEOUT_MS },
+  ],
   context: async ({ context, baseURL }, runTest, testInfo) => {
     await seedStagingAccessCookie(context, baseURL);
     await installSurfaceSimulation(context, testInfo.project.name, baseURL);

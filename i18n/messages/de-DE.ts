@@ -3,6 +3,7 @@ import displayTimeZoneMessages from "@/i18n/messages/displayTimeZone.de-DE.json"
 import shareDropsImageMessages from "@/i18n/messages/shareDropsImage.de-DE.json";
 import delegationTapGuideMessages from "@/i18n/messages/delegationTapGuide.de-DE.json";
 import networkTdhConsolidationMessages from "@/i18n/messages/networkTdhConsolidation.de-DE.json";
+import identityMoveMessages from "@/i18n/messages/identityMove.de-DE.json";
 import { DE_DE_DROP_METADATA_MESSAGES } from "@/i18n/messages/drop-metadata";
 import { DE_SUBMISSION_DISCOVERY_MESSAGES } from "@/i18n/messages/submission-discovery";
 import { DE_DE_DROP_REQUIREMENT_MESSAGES } from "@/i18n/messages/drop-requirements";
@@ -73,6 +74,7 @@ export const DE_DE_MESSAGES = {
   "waves.sidebar.rightPanel.followers.unavailable":
     "Anzahl der beigetretenen Follower nicht verfügbar.",
   "waves.sidebar.rightPanel.followers.count": "Beigetretene Follower: {count}.",
+  ...identityMoveMessages,
   ...DE_SUBMISSION_DISCOVERY_MESSAGES,
   ...DE_DE_DROP_REQUIREMENT_MESSAGES,
   ...DE_DE_DROP_METADATA_MESSAGES,

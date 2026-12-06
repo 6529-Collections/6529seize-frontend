@@ -1,3 +1,6 @@
 {
-  "network.tdhConsolidation.policy.pendingLimits": "Les limites de portefeuilles sont en cours de chargement depuis le backend sélectionné. Consultez la configuration guidée si les paramètres sont indisponibles."
+  "network.tdhConsolidation.policy.pendingLimits": "Les limites de portefeuilles sont en cours de chargement depuis le backend sélectionné. Consultez la configuration guidée si les paramètres sont indisponibles.",
+  "network.tdhConsolidation.rules.descriptionMoved": "Les consolidations sont les portefeuilles d’une même identité sur le 6529 Network. Jusqu’au gel du {moveDate}, elles étaient enregistrées dans le contrat NFTDelegation, et 6529 regroupait les portefeuilles à partir de ces enregistrements.",
+  "network.tdhConsolidation.add.moved": "Depuis le gel du {moveDate}, ces enregistrements sur NFTDelegation ne comptent plus pour 6529. Votre consolidation, ce sont les portefeuilles de votre identité sur le 6529 Network.",
+  "network.tdhConsolidation.add.movedLink": "Ajouter des portefeuilles à votre identité"
 }

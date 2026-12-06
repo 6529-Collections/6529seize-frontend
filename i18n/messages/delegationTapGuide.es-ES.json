@@ -83,6 +83,7 @@
   "delegation.tapGuide.platform.airdrops.body": "Sin delegación, los airdrops van a la cartera con más TDH. Normalmente es tu bóveda.",
   "delegation.tapGuide.platform.airdrops.link": "Ver los pasos de configuración",
   "delegation.tapGuide.platform.technical": "Para los interesados en los detalles técnicos: son registros públicos del contrato NFTDelegation. Consolidar es el caso de uso 999, un gestor de delegaciones es el 998, una delegación de mint es el 2 y una de airdrops es el 3.",
+  "delegation.tapGuide.platform.technicalMoved": "Para los interesados en los detalles técnicos: son registros públicos de la 6529 Network, copiados del contrato NFTDelegation en la congelación del {moveDate}. Las carteras combinadas son las carteras de una identidad. Las delegaciones conservan los casos de uso de NFTDelegation: un gestor de delegaciones es el 998, una delegación de mint es el 2 y una de airdrops es el 3.",
   "delegation.tapGuide.caveats.title": "Conviene saber",
   "delegation.tapGuide.caveats.description": "Los detalles importantes.",
   "delegation.tapGuide.caveats.manager": "Un gestor de delegaciones no puede mover tus NFT, pero puede registrar cualquier cosa en nombre de tu bóveda: consolidarla con otra cartera, redirigir el mint y los airdrops, establecer su dirección principal y nombrar más gestores. También puede revocar los registros de la bóveda. Usa una cartera de hardware.",

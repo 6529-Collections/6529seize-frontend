@@ -32,6 +32,9 @@ async function readSessionCookie(page: Page) {
 }
 
 test.describe("Session recovery sandbox @auth @local-only", () => {
+  // The pack's first test opens /notifications on a fresh dev server.
+  test.use({ devRoutes: ["/notifications"] });
+
   useLocalSandboxMutationGuard(
     test,
     "PLAYWRIGHT_AUTH_SANDBOX",

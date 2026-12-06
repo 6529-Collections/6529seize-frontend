@@ -28,8 +28,10 @@ subscriptions keep working as if every wallet were one.
 
 ## Sections
 
-1. **Header**: the promise, a note that the page is built on the open-source
-   NFTDelegation contract and cannot move NFTs, a `Set up your wallets` button
+1. **Header**: the promise, a note that the page cannot move NFTs (before the
+   identity move's switch-on it says the page is built on the open-source
+   NFTDelegation contract; after it, that your delegations and consolidations
+   live on the 6529 Network), a `Set up your wallets` button
    (jumps to `#safe-setup`) and a `Check a wallet` link. A diagram shows the
    social and transaction wallets above the vault ("mints for the vault",
    "manages the vault"), the vault ("never connects to anything", "airdrops
