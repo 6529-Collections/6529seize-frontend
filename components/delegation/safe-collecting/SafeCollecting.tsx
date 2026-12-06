@@ -138,7 +138,13 @@ const NETWORK_TASKS = [
 }[];
 
 const CAUTIONS = ["manager", "expiry", "keys"] as const;
-const NETWORK_CAUTIONS = ["identity", "leave", "delegation", "expiry"] as const;
+const NETWORK_CAUTIONS = [
+  "identity",
+  "compromised",
+  "leave",
+  "delegation",
+  "expiry",
+] as const;
 
 const LEARN = [
   { key: "tap", href: delegation(DelegationCenterSection.WALLET_ARCHITECTURE) },
@@ -269,7 +275,7 @@ export default function SafeCollecting({
                   {copy(`benefits.${key}.title`)}
                 </h3>
                 <p className={`${SC_TEXT} tw-mt-1.5`}>
-                  {key === "airdrops" && hideNftPurchasing
+                  {key === "airdrops" && hideNftPurchasing && !network
                     ? t(
                         locale,
                         "safeCollecting.benefits.airdrops.bodyNoSubscriptions"
@@ -428,7 +434,7 @@ function RoleCard({
         </span>
       </div>
       <p className="tw-m-0 tw-mt-1 tw-text-sm tw-text-iron-400">
-        {t(locale, `safeCollecting.roles.${role}.kind`)}
+        {safeCollectingCopy(locale, network, `roles.${role}.kind`)}
       </p>
       <dl className="tw-m-0 tw-mt-4 tw-space-y-3">
         {(
@@ -541,7 +547,7 @@ function SystemFigure({
                 aria-hidden="true"
                 className="tw-size-3.5 tw-flex-shrink-0 tw-text-iron-500"
               />
-              {t(locale, "safeCollecting.figure.airdrops")}
+              {safeCollectingCopy(locale, network, "figure.airdrops")}
             </li>
           </ul>
         </div>

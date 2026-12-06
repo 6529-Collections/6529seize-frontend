@@ -61,8 +61,10 @@ of your identity rather than the vault's manager; the platform cards are
 an identity delegation (to Delegations on the 6529 Network) and airdrops; the
 manager card is dropped; the old-wallet card says an old address joins your
 identity like any other wallet; and `Worth knowing` covers SAFE vaults (they
-can't sign on the 6529 Network yet), leaving an identity, identity
-delegations, expiry, "All" and airdrops, and the NFTDelegation contract tools.
+can't sign on the 6529 Network yet), never adding a wallet whose key may be
+compromised, leaving an identity, identity delegations, expiry, and the
+NFTDelegation contract tools. The copy is advice: 6529 can't tell whether a
+wallet's key is compromised.
 
 ## Section Menu Behavior
 

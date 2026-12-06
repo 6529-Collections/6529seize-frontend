@@ -27,6 +27,10 @@ import TDHSection, {
 import ButtonLink from "@/components/utils/button/ButtonLink";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useChainIdentityActive } from "@/hooks/useIdentityMovePhase";
+import {
+  NETWORK_DELEGATIONS_HREF,
+  NETWORK_IDENTITY_HREF,
+} from "@/components/delegation/safe-collecting/network-links";
 import { useConsolidationPolicy } from "@/hooks/useConsolidationPolicy";
 import { useNftPurchasingVisibility } from "@/hooks/useNftPurchasingVisibility";
 import { formatDate, formatInteger } from "@/i18n/format";
@@ -146,8 +150,6 @@ const CAVEATS = [
 // Once identities live on the 6529 Network: wallets join the identity and
 // delegations are set there, so managers, locks and the guided builder are
 // NFTDelegation contract tools that no longer count for 6529.
-const NETWORK_IDENTITY_HREF = "/network/identity";
-const NETWORK_DELEGATIONS_HREF = "/safe-collecting#chain-delegations";
 
 const NETWORK_PLATFORM_ITEMS = [
   {
@@ -169,10 +171,10 @@ const NETWORK_PLATFORM_ITEMS = [
   {
     key: "airdrops",
     icon: GiftIcon,
-    href: TAP_GUIDE_SETUP_HREF,
-    title: "delegation.tapGuide.platform.airdrops.title",
-    body: "delegation.tapGuide.platform.airdrops.body",
-    link: "delegation.tapGuide.platform.airdrops.link",
+    href: NETWORK_DELEGATIONS_HREF,
+    title: "safeCollectingNetwork.tap.airdrops.title",
+    body: "safeCollectingNetwork.tap.airdrops.body",
+    link: "safeCollectingNetwork.tap.mint.link",
   },
 ] as const satisfies readonly {
   readonly key: string;
@@ -185,10 +187,10 @@ const NETWORK_PLATFORM_ITEMS = [
 
 const NETWORK_CAVEATS = [
   "safeCollectingNetwork.tap.caveats.safe",
+  "safeCollectingNetwork.caution.compromised",
   "safeCollectingNetwork.caution.leave",
   "safeCollectingNetwork.caution.delegation",
   "safeCollectingNetwork.caution.expiry",
-  "safeCollectingNetwork.tap.caveats.airdropAll",
   "safeCollectingNetwork.tap.caveats.contract",
 ] as const satisfies readonly MessageKey[];
 

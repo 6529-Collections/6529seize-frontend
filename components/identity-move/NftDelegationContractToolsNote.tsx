@@ -3,6 +3,7 @@
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/safe-collecting-network";
+import { NETWORK_IDENTITY_HREF } from "@/components/delegation/safe-collecting/network-links";
 import IdentityMoveCallout from "./IdentityMoveCallout";
 
 /**
@@ -30,7 +31,7 @@ export default function NftDelegationContractToolsNote({
           : "safeCollectingNetwork.contractTools.body"
       )}
       link={{
-        href: "/network/identity",
+        href: NETWORK_IDENTITY_HREF,
         label: t(locale, "safeCollectingNetwork.contractTools.identityLink"),
       }}
       testId="nft-delegation-contract-tools"

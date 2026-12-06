@@ -439,6 +439,9 @@ describe("DelegationCenterMenu on the 6529 Network", () => {
     DelegationCenterSection.BUILD_CONSOLIDATION,
     DelegationCenterSection.ASSIGN_PRIMARY_ADDRESS,
     DelegationCenterSection.ANY_COLLECTION,
+    DelegationCenterSection.MEMES_COLLECTION,
+    DelegationCenterSection.MEME_LAB_COLLECTION,
+    DelegationCenterSection.GRADIENTS_COLLECTION,
   ])("labels %s as an NFTDelegation contract tool", async (section) => {
     const { default: Menu } =
       await import("@/components/delegation/DelegationCenterMenu");

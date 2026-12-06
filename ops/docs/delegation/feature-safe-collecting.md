@@ -116,8 +116,9 @@ switches to the network setup. Copy comes from the
   airdrops go, revoke a delegation, remove a wallet (it leaves by signing for
   itself; removing another wallet comes later), and check NFTDelegation
   records.
-- `Worth knowing`: every identity wallet signs for it; a lost or hacked wallet
-  can't yet be removed by your other wallets; an identity delegation covers
+- `Worth knowing`: every identity wallet signs for it; never add a wallet whose
+  key may be compromised (advice only: 6529 can't tell); a lost or hacked
+  wallet can't yet be removed by your other wallets; an identity delegation covers
   every wallet, the vault included; expired delegations count for nothing.
 - `Your setup` lists the identity's wallets and only the "combined" check
   (`Add wallets` goes to `/network/identity`). The per-wallet manager, minting

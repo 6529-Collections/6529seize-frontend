@@ -28,6 +28,7 @@ import { useSetTitle } from "@/contexts/TitleContext";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useChainIdentityActive } from "@/hooks/useIdentityMovePhase";
 import { networkCopy } from "@/components/delegation/safe-collecting/networkCopy";
+import { NETWORK_IDENTITY_HREF } from "@/components/delegation/safe-collecting/network-links";
 import "@/i18n/namespaces/safe-collecting-network";
 import { formatDate, formatInteger } from "@/i18n/format";
 import type { SupportedLocale } from "@/i18n/locales";
@@ -61,7 +62,6 @@ const WALLET_ROLES = [
 ] as const;
 
 const STEPS = ["list", "sign", "done"] as const;
-const NETWORK_IDENTITY_HREF = "/network/identity";
 const BEFORE = ["keys", "merge", "public"] as const;
 const CHANGES = ["add", "remove", "lost", "full"] as const;
 // On the 6529 Network a wallet joins or leaves the identity; there is no
