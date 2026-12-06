@@ -1,5 +1,5 @@
 import { DelegationCenterSection } from "@/types/enums";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { type ComponentProps } from "react";
 
 jest.mock("next/image", () => ({
@@ -77,6 +77,12 @@ jest.mock("wagmi", () => ({ useEnsName: () => ({ data: "ens" }) }));
 jest.mock("next/navigation", () => ({
   useRouter: () => ({ asPath: "/delegation" }),
   usePathname: () => "/delegation",
+}));
+
+let mockNetwork = false;
+jest.mock("@/hooks/useIdentityMovePhase", () => ({
+  ...jest.requireActual("@/hooks/useIdentityMovePhase"),
+  useChainIdentityActive: () => mockNetwork,
 }));
 
 const props = {
@@ -413,4 +419,75 @@ it.each([
   expect(
     screen.getByRole("link", { name: "Back to Safe Collecting" })
   ).toHaveAttribute("href", "/safe-collecting");
+});
+
+describe("DelegationCenterMenu on the 6529 Network", () => {
+  beforeEach(() => {
+    mockConnectedAddress = "0xabc";
+    mockIsConnected = true;
+    mockNetwork = true;
+  });
+
+  afterEach(() => {
+    mockNetwork = false;
+  });
+
+  it.each([
+    DelegationCenterSection.REGISTER_DELEGATION,
+    DelegationCenterSection.REGISTER_SUB_DELEGATION,
+    DelegationCenterSection.REGISTER_CONSOLIDATION,
+    DelegationCenterSection.BUILD_CONSOLIDATION,
+    DelegationCenterSection.ASSIGN_PRIMARY_ADDRESS,
+    DelegationCenterSection.ANY_COLLECTION,
+    DelegationCenterSection.MEMES_COLLECTION,
+    DelegationCenterSection.MEME_LAB_COLLECTION,
+    DelegationCenterSection.GRADIENTS_COLLECTION,
+  ])("labels %s as an NFTDelegation contract tool", async (section) => {
+    const { default: Menu } =
+      await import("@/components/delegation/DelegationCenterMenu");
+    render(<Menu {...props} section={section} />);
+    const note = screen.getByRole("region", {
+      name: "NFTDelegation contract tools",
+    });
+    expect(note).toHaveTextContent(
+      "These tools register on the NFTDelegation contract. That no longer counts for 6529"
+    );
+    expect(
+      within(note).getByRole("link", {
+        name: "Your identity on the 6529 Network",
+      })
+    ).toHaveAttribute("href", "/network/identity");
+  });
+
+  it("says the Wallet Checker shows NFTDelegation records", async () => {
+    const { default: Menu } =
+      await import("@/components/delegation/DelegationCenterMenu");
+    render(<Menu {...props} section={DelegationCenterSection.CHECKER} />);
+    expect(
+      screen.getByRole("region", { name: "NFTDelegation contract tools" })
+    ).toHaveTextContent(
+      "The Wallet Checker shows records on the NFTDelegation contract."
+    );
+  });
+
+  it("leaves guide pages unlabelled", async () => {
+    const { default: Menu } =
+      await import("@/components/delegation/DelegationCenterMenu");
+    render(<Menu {...props} section={DelegationCenterSection.FAQ} />);
+    expect(
+      screen.queryByRole("region", { name: "NFTDelegation contract tools" })
+    ).toBeNull();
+  });
+
+  it("adds no label without the chain flows", async () => {
+    mockNetwork = false;
+    const { default: Menu } =
+      await import("@/components/delegation/DelegationCenterMenu");
+    render(
+      <Menu {...props} section={DelegationCenterSection.REGISTER_DELEGATION} />
+    );
+    expect(
+      screen.queryByRole("region", { name: "NFTDelegation contract tools" })
+    ).toBeNull();
+  });
 });

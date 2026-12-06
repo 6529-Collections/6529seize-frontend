@@ -26,12 +26,18 @@ import TDHSection, {
 } from "@/app/network/tdh/TDHSection";
 import ButtonLink from "@/components/utils/button/ButtonLink";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
+import { useChainIdentityActive } from "@/hooks/useIdentityMovePhase";
+import {
+  NETWORK_DELEGATIONS_HREF,
+  NETWORK_IDENTITY_HREF,
+} from "@/components/delegation/safe-collecting/network-links";
 import { useConsolidationPolicy } from "@/hooks/useConsolidationPolicy";
 import { useNftPurchasingVisibility } from "@/hooks/useNftPurchasingVisibility";
 import { formatDate, formatInteger } from "@/i18n/format";
 import type { SupportedLocale } from "@/i18n/locales";
 import { t, type MessageKey } from "@/i18n/messages";
 import "@/i18n/namespaces/nft-delegation-move";
+import "@/i18n/namespaces/safe-collecting-network";
 import "@/i18n/namespaces/network-tdh-consolidation";
 
 type Icon = ComponentType<SVGProps<SVGSVGElement>>;
@@ -141,6 +147,72 @@ const CAVEATS = [
   "airdropAll",
 ] as const;
 
+// Once identities live on the 6529 Network: wallets join the identity and
+// delegations are set there, so managers, locks and the guided builder are
+// NFTDelegation contract tools that no longer count for 6529.
+
+const NETWORK_PLATFORM_ITEMS = [
+  {
+    key: "combine",
+    icon: UserGroupIcon,
+    href: NETWORK_IDENTITY_HREF,
+    title: "safeCollectingNetwork.tap.combine.title",
+    body: "safeCollectingNetwork.tap.combine.body",
+    link: "safeCollectingNetwork.tap.combine.link",
+  },
+  {
+    key: "mint",
+    icon: SparklesIcon,
+    href: NETWORK_DELEGATIONS_HREF,
+    title: "delegation.tapGuide.platform.mint.title",
+    body: "safeCollectingNetwork.tap.mint.body",
+    link: "safeCollectingNetwork.tap.mint.link",
+  },
+  {
+    key: "airdrops",
+    icon: GiftIcon,
+    href: NETWORK_DELEGATIONS_HREF,
+    title: "safeCollectingNetwork.tap.airdrops.title",
+    body: "safeCollectingNetwork.tap.airdrops.body",
+    link: "safeCollectingNetwork.tap.mint.link",
+  },
+] as const satisfies readonly {
+  readonly key: string;
+  readonly icon: Icon;
+  readonly href: string;
+  readonly title: MessageKey;
+  readonly body: MessageKey;
+  readonly link: MessageKey;
+}[];
+
+const NETWORK_CAVEATS = [
+  "safeCollectingNetwork.tap.caveats.safe",
+  "safeCollectingNetwork.caution.compromised",
+  "safeCollectingNetwork.caution.leave",
+  "safeCollectingNetwork.caution.delegation",
+  "safeCollectingNetwork.caution.expiry",
+  "safeCollectingNetwork.tap.caveats.contract",
+] as const satisfies readonly MessageKey[];
+
+// Role lines that describe NFTDelegation managers or a vault that never
+// connects, and what they say on the 6529 Network instead.
+const NETWORK_ROLE_OVERRIDES: Partial<Record<MessageKey, MessageKey>> = {
+  "delegation.tapGuide.roles.vault.rule.never":
+    "safeCollectingNetwork.tap.vault.never",
+  "delegation.tapGuide.roles.vault.rule.manager":
+    "safeCollectingNetwork.tap.vault.rule",
+  "delegation.tapGuide.roles.transaction.rule.manager":
+    "safeCollectingNetwork.tap.transaction.rule",
+  "delegation.tapGuide.roles.vault.connects":
+    "safeCollectingNetwork.tap.vault.connects",
+};
+
+const NETWORK_LEARN_DESCRIPTIONS: Record<string, MessageKey> = {
+  safe: "safeCollectingNetwork.tap.learn.safe",
+  faq: "safeCollectingNetwork.tap.learn.faq",
+  checker: "safeCollectingNetwork.tap.learn.checker",
+};
+
 const LEARN_LINKS = [
   { key: "safe", href: "/safe-collecting/faq/using-safe" },
   { key: "faq", href: "/safe-collecting/faq" },
@@ -150,8 +222,21 @@ const LEARN_LINKS = [
 export default function TapGuide() {
   const locale = useBrowserLocale();
   const nftDelegationMoveDate = useNftDelegationMoveDate(locale);
+  const network = useChainIdentityActive();
   const { hideNftPurchasing } = useNftPurchasingVisibility();
   const { policy, limits } = useConsolidationPolicy();
+  let oldWalletLimit = t(
+    locale,
+    "network.tdhConsolidation.policy.pendingLimits"
+  );
+  if (network) {
+    oldWalletLimit = t(locale, "safeCollectingNetwork.tap.old.limit");
+  } else if (limits) {
+    oldWalletLimit = t(locale, "delegation.tapGuide.old.retire.limit", {
+      limit: formatInteger(locale, limits.maxWallets),
+      date: fourthWalletDate(locale, policy?.activationMs),
+    });
+  }
 
   return (
     <article
@@ -208,6 +293,7 @@ export default function TapGuide() {
               locale={locale}
               role={role}
               hideNftPurchasing={hideNftPurchasing}
+              network={network}
             />
           ))}
         </ul>
@@ -224,15 +310,15 @@ export default function TapGuide() {
             title={t(locale, "delegation.tapGuide.old.retire.title")}
           >
             <p className={`${TDH_TEXT} tw-mt-1.5`}>
-              {t(locale, "delegation.tapGuide.old.retire.body")}
+              {t(
+                locale,
+                network
+                  ? "safeCollectingNetwork.tap.old.body"
+                  : "delegation.tapGuide.old.retire.body"
+              )}
             </p>
             <p className="tw-mb-0 tw-mt-3 tw-text-sm tw-leading-6 tw-text-iron-400">
-              {limits
-                ? t(locale, "delegation.tapGuide.old.retire.limit", {
-                    limit: formatInteger(locale, limits.maxWallets),
-                    date: fourthWalletDate(locale, policy?.activationMs),
-                  })
-                : t(locale, "network.tdhConsolidation.policy.pendingLimits")}
+              {oldWalletLimit}
             </p>
           </IconPanel>
           <IconPanel
@@ -292,19 +378,26 @@ export default function TapGuide() {
         description={t(locale, "delegation.tapGuide.platform.description")}
       >
         <ul className="tw-m-0 tw-grid tw-list-none tw-grid-cols-1 tw-gap-4 tw-p-0 md:tw-grid-cols-2">
-          {PLATFORM_ITEMS.map(({ key, icon: ItemIcon, href }) => (
+          {(network
+            ? NETWORK_PLATFORM_ITEMS
+            : PLATFORM_ITEMS.map((item) => ({
+                ...item,
+                title:
+                  `delegation.tapGuide.platform.${item.key}.title` as const,
+                body: `delegation.tapGuide.platform.${item.key}.body` as const,
+                link: `delegation.tapGuide.platform.${item.key}.link` as const,
+              }))
+          ).map(({ key, icon: ItemIcon, href, title, body, link }) => (
             <li key={key} className={`${TDH_PANEL} tw-flex tw-flex-col tw-p-5`}>
               <span className={NEUTRAL_ICON_BOX}>
                 <ItemIcon aria-hidden="true" className="tw-size-5" />
               </span>
-              <h3 className={`${CARD_TITLE} tw-mt-4`}>
-                {t(locale, `delegation.tapGuide.platform.${key}.title`)}
-              </h3>
+              <h3 className={`${CARD_TITLE} tw-mt-4`}>{t(locale, title)}</h3>
               <p className={`${TDH_TEXT} tw-mt-1.5 tw-flex-1`}>
-                {t(locale, `delegation.tapGuide.platform.${key}.body`)}
+                {t(locale, body)}
               </p>
               <Link className={`${LINK} tw-mt-2 tw-self-start`} href={href}>
-                {t(locale, `delegation.tapGuide.platform.${key}.link`)}
+                {t(locale, link)}
                 <ArrowRightIcon aria-hidden="true" className="tw-size-4" />
               </Link>
             </li>
@@ -325,9 +418,14 @@ export default function TapGuide() {
         description={t(locale, "delegation.tapGuide.caveats.description")}
       >
         <ul className="tw-m-0 tw-list-none tw-space-y-3 tw-p-0">
-          {CAVEATS.map((key) => (
+          {(network
+            ? NETWORK_CAVEATS
+            : CAVEATS.map(
+                (key) => `delegation.tapGuide.caveats.${key}` as const
+              )
+          ).map((key) => (
             <li key={key} className={`${TDH_PANEL} ${TDH_TEXT} tw-p-5`}>
-              {t(locale, `delegation.tapGuide.caveats.${key}`)}
+              {t(locale, key)}
             </li>
           ))}
         </ul>
@@ -343,7 +441,8 @@ export default function TapGuide() {
             title: t(locale, `delegation.tapGuide.learn.${key}.title`),
             description: t(
               locale,
-              `delegation.tapGuide.learn.${key}.description`
+              (network ? NETWORK_LEARN_DESCRIPTIONS[key] : undefined) ??
+                `delegation.tapGuide.learn.${key}.description`
             ),
           }))}
         />
@@ -373,13 +472,17 @@ function RoleCard({
   locale,
   role,
   hideNftPurchasing,
+  network,
 }: {
   readonly locale: SupportedLocale;
   readonly role: Role;
   readonly hideNftPurchasing: boolean;
+  readonly network: boolean;
 }) {
   const RoleIcon = role.icon;
   const prefix = `delegation.tapGuide.roles.${role.key}` as const;
+  const line = (key: MessageKey): string =>
+    t(locale, (network ? NETWORK_ROLE_OVERRIDES[key] : undefined) ?? key);
 
   return (
     <li className={`${TDH_PANEL} tw-p-5 sm:tw-p-6`}>
@@ -420,7 +523,7 @@ function RoleCard({
               {t(locale, "delegation.tapGuide.roles.connects")}
             </dt>
             <dd className="tw-m-0 tw-mt-0.5 tw-text-sm tw-font-medium tw-leading-6 tw-text-iron-100">
-              {t(locale, `${prefix}.connects`)}
+              {line(`${prefix}.connects`)}
             </dd>
           </div>
         </dl>
@@ -432,7 +535,7 @@ function RoleCard({
                 className="tw-mt-1 tw-size-4 tw-flex-shrink-0 tw-text-success"
               />
               <span className={`${TDH_TEXT} tw-min-w-0`}>
-                {t(locale, socialRuleKey(rule, hideNftPurchasing))}
+                {line(socialRuleKey(rule, hideNftPurchasing))}
               </span>
             </li>
           ))}
