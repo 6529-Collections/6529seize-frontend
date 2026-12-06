@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import { Suspense, type ReactNode } from "react";
 import { ReadonlyURLSearchParams, useSearchParams } from "next/navigation";
 import PhoneNavigationStack from "@/components/mobile-navigation/PhoneNavigationStack";
@@ -52,24 +52,26 @@ beforeEach(() => {
 
 it.each(["waves", "messages"] as const)(
   "shows the open page while the %s list is still loading",
-  (family) => {
-    const { container } = render(
-      <Suspense fallback={<p>App layout loading</p>}>
-        <PhoneNavigationStack
-          route={{ screen: "conversation", destination: family, family }}
-        >
-          <p>Conversation</p>
-        </PhoneNavigationStack>
-      </Suspense>
-    );
+  async (family) => {
+    await act(async () => {
+      render(
+        <Suspense fallback={<p>App layout loading</p>}>
+          <PhoneNavigationStack
+            route={{ screen: "conversation", destination: family, family }}
+          >
+            <p>Conversation</p>
+          </PhoneNavigationStack>
+        </Suspense>
+      );
+    });
 
     expect(screen.getByText("Conversation")).toBeInTheDocument();
     expect(screen.queryByText("App layout loading")).not.toBeInTheDocument();
     expect(
-      container.querySelector("[data-phone-navigation-stack]")
+      document.querySelector("[data-phone-navigation-stack]")
     ).toBeInTheDocument();
     expect(
-      container.querySelector(`[data-phone-navigation-screen="${family}"]`)
+      document.querySelector(`[data-phone-navigation-screen="${family}"]`)
     ).toBeInTheDocument();
   }
 );
