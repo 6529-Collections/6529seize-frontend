@@ -103,8 +103,18 @@ function Shelf({
 function HomeBody({ home }: { readonly home: StreamHomeResponse }) {
   const locale = useBrowserLocale();
   const now = useNow();
+  // Nothing on sale: say so first, then show the most recent sale below.
+  const nothingLive = home.featured?.phase !== "live" && home.upNext.length === 0;
   return (
     <>
+      {nothingLive ? (
+        <section aria-labelledby="stream-none-live" className="tw-mb-8 tw-rounded-xl tw-border tw-border-solid tw-border-white/[0.07] tw-bg-iron-950 tw-px-5 tw-py-4">
+          <h2 id="stream-none-live" className="tw-m-0 tw-text-base tw-font-semibold tw-text-iron-100">
+            {t(locale, "stream.home.noneLive")}
+          </h2>
+          <p className="tw-m-0 tw-mt-1 tw-text-sm tw-text-iron-400">{t(locale, "stream.home.noneLiveNext")}</p>
+        </section>
+      ) : null}
       {home.featured ? (
         <Hero sale={home.featured} now={now} />
       ) : (

@@ -110,11 +110,6 @@ function Facts({ work }: { readonly work: StreamWork }) {
           </Fact>
         ) : null}
       </dl>
-      <p className="tw-m-0 tw-mt-3 tw-text-sm">
-        <a href={`#${ALL_FACTS_ID}`} className={LINK}>
-          {t(locale, "stream.facts.allFacts")}
-        </a>
-      </p>
     </section>
   );
 }
@@ -215,6 +210,14 @@ function WorkBody({ work }: { readonly work: StreamWork }) {
         </div>
       </div>
       {work.edition && sameInstance ? (
+        <p className="tw-m-0 tw-mb-[-1rem] tw-mt-8 tw-text-sm tw-text-iron-400">
+          {t(locale, "stream.work.singlePrice")}{" "}
+          <Link href="/stream/about" className={LINK}>
+            {t(locale, "stream.home.howItWorks")}
+          </Link>
+        </p>
+      ) : null}
+      {work.edition && sameInstance ? (
         <EditionPanel
           detail={work.edition}
           masterOpen={work.oneOfOne.auction.state === AUCTION_STATE.ACTIVE}
@@ -230,6 +233,10 @@ function WorkBody({ work }: { readonly work: StreamWork }) {
 /** /stream/works/[token]/[tokenId]: the art large, one bid box, the bids, and the short facts. */
 export function StreamWorkView({ token, tokenId }: { readonly token: string; readonly tokenId: string }) {
   const work = useStreamWork(token, tokenId);
+  // Arriving from a card, start at the top of the work (unless a link names a part of the page).
+  useEffect(() => {
+    if (!globalThis.location.hash) globalThis.scrollTo({ top: 0 });
+  }, [token, tokenId]);
   let body;
   if (work.data) body = <WorkBody work={work.data} />;
   else if (work.isPending) body = <StreamLoading onRetry={() => void work.refetch()} />;

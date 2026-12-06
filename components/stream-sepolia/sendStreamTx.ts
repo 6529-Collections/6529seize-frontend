@@ -63,17 +63,16 @@ export function errorNameOf(error: unknown): string {
   return "notSent";
 }
 
+/** Viem names it when the RPC says so; reth-style RPCs answer "EVM error: OutOfFunds". */
+function isInsufficientFunds(error: BaseError): boolean {
+  if (error.walk((cause) => (cause as Error).name === "InsufficientFundsError")) return true;
+  return /insufficient funds|OutOfFunds|exceeds (the )?balance/i.test(`${error.message} ${error.details}`);
+}
+
 /** The error name of a viem error that reached the wallet or the chain. */
 function viemErrorName(error: BaseError, described: ReturnType<typeof describeError>): string {
   if (described.userRejected) return "rejected";
-  // Viem names it when the RPC says so; reth-style RPCs answer "EVM error: OutOfFunds".
-  const text = `${error.message} ${error.details}`;
-  if (
-    error.walk((cause) => (cause as Error).name === "InsufficientFundsError") ||
-    /insufficient funds|OutOfFunds|exceeds (the )?balance/i.test(text)
-  ) {
-    return "insufficientFunds";
-  }
+  if (isInsufficientFunds(error)) return "insufficientFunds";
   if (error.name === "ChainMismatchError" || error.walk((cause) => (cause as Error).name === "ChainMismatchError")) {
     return "chain";
   }
@@ -92,6 +91,23 @@ type WriteContract = (parameters: never) => Promise<Hex>;
 const SLOW_AFTER_MS = 90_000;
 /** After a failed receipt read, the next one waits this long. */
 const RECEIPT_RETRY_MS = 3_000;
+
+/**
+ * Waits for a sent transaction's receipt without giving up: after a while it
+ * reports "slow" and keeps waiting. A read that fails (a rate-limited RPC, a
+ * dropped connection) says nothing about the transaction, so it asks again.
+ */
+async function waitForReceipt(hash: Hex, onState: (state: TxState) => void): Promise<TransactionReceipt> {
+  const client = getStreamClient();
+  for (;;) {
+    try {
+      return await client.waitForTransactionReceipt({ hash, timeout: SLOW_AFTER_MS });
+    } catch (error) {
+      if (error instanceof WaitForTransactionReceiptTimeoutError) onState({ phase: "slow", hash });
+      else await new Promise((resolve) => setTimeout(resolve, RECEIPT_RETRY_MS));
+    }
+  }
+}
 
 /**
  * Simulates (so a refusal shows before the wallet opens), sends through the
@@ -127,20 +143,7 @@ export async function sendStreamTx(args: {
   }
   const hash = await args.writeContractAsync({ ...call, chainId: STREAM_CHAIN.id } as never);
   onState({ phase: "pending", hash });
-  let receipt: TransactionReceipt | null = null;
-  while (!receipt) {
-    try {
-      receipt = await client.waitForTransactionReceipt({ hash, timeout: SLOW_AFTER_MS });
-    } catch (error) {
-      if (error instanceof WaitForTransactionReceiptTimeoutError) {
-        onState({ phase: "slow", hash });
-      } else {
-        // A read that fails (a rate-limited RPC, a dropped connection) says
-        // nothing about the transaction: wait a moment and ask again.
-        await new Promise((resolve) => setTimeout(resolve, RECEIPT_RETRY_MS));
-      }
-    }
-  }
+  const receipt = await waitForReceipt(hash, onState);
   if (receipt.status !== "success") {
     let name = "failed";
     try {

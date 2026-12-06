@@ -22,6 +22,11 @@ import { TxAction } from "./TxAction";
 import { useNow } from "./useStreamData";
 import { useStreamWallet, WalletGate } from "./WalletGate";
 
+/** An amount with "ETH", kept on one line. */
+function ethAmount(locale: SupportedLocale, amount: string): string {
+  return t(locale, "streamSepolia.money.eth", { amount });
+}
+
 export const LABEL =
   "tw-m-0 tw-text-[11px] tw-font-semibold tw-uppercase tw-tracking-wider tw-text-iron-500";
 export const CARD =
@@ -56,18 +61,18 @@ function headline(view: OneOfOneView, detail: OneOfOneDetail, locale: SupportedL
       return {
         left: {
           label: view.hasBid ? t(locale, "streamSepolia.one.topBid") : t(locale, "streamSepolia.one.openingBid"),
-          value: `${view.hasBid ? bid : formatEth(detail.minimumBid ?? 0n, locale)} ETH`,
+          value: ethAmount(locale, view.hasBid ? bid : formatEth(detail.minimumBid ?? 0n, locale)),
         },
         right: { label: t(locale, "streamSepolia.one.timeLeft"), value: formatDuration(view.secondsLeft, locale) },
       };
     case "sold":
       return {
-        left: { label: t(locale, "streamSepolia.one.soldFor"), value: `${bid} ETH` },
+        left: { label: t(locale, "streamSepolia.one.soldFor"), value: ethAmount(locale, bid) },
         right: null,
       };
     case "ending":
     case "ended":
-      return { left: { label: t(locale, "streamSepolia.one.winningBid"), value: `${bid} ETH` }, right: null };
+      return { left: { label: t(locale, "streamSepolia.one.winningBid"), value: ethAmount(locale, bid) }, right: null };
     case "unsold_museum":
     case "unsold_waiting":
     case "unsold_restartable":
@@ -75,7 +80,7 @@ function headline(view: OneOfOneView, detail: OneOfOneDetail, locale: SupportedL
     case "paused":
     case "cancelled":
     case "not_started":
-      return { left: { label: t(locale, "streamSepolia.one.topBid"), value: `${bid} ETH` }, right: null };
+      return { left: { label: t(locale, "streamSepolia.one.topBid"), value: ethAmount(locale, bid) }, right: null };
   }
 }
 
@@ -371,7 +376,7 @@ function BidHistory({
               rel="noreferrer"
               className="tw-font-semibold tw-tabular-nums tw-text-iron-100 tw-no-underline hover:tw-underline"
             >
-              {formatEth(bid.amount, locale)} ETH
+              {ethAmount(locale, formatEth(bid.amount, locale))}
             </a>
           </li>
         ))}

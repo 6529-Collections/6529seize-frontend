@@ -14,6 +14,7 @@ export const STREAM_MESSAGES = registerSourceMessages({
   "stream.meta.workNamed": "{title} · 6529 Stream",
   "stream.home.intro": "New works sold at auction, a 1/1 and editions beside it. Bids are in Sepolia test ETH.",
   "stream.home.howItWorks": "How it works",
+  "stream.work.singlePrice": "Editions: every winner pays the same price, the lowest winning price.",
   "stream.about.metaTitle": "How 6529 Stream works",
   "stream.about.metaDescription": "How a 6529 Stream sale works: the 1/1 auction, the editions beside it, who is paid, and what the Sepolia testnet is.",
   "stream.about.back": "6529 Stream",
@@ -34,6 +35,8 @@ export const STREAM_MESSAGES = registerSourceMessages({
   "stream.about.testnet1": "These pages run on Sepolia, a test network. Its ETH has no value, and the works and sales here are tests. The contracts have not been audited.",
 
   "stream.home.upNext": "Also on sale",
+  "stream.home.noneLive": "No auctions running right now",
+  "stream.home.noneLiveNext": "When an artist starts a sale, it appears here, and this page updates by itself. The most recent sale is below.",
   "stream.home.independentIntro": "Works artists release on their own contracts. The network does not curate them.",
   "stream.home.recent": "Recent sales",
   "stream.home.empty": "No works are on sale yet.",
