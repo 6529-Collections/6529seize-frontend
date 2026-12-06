@@ -40,6 +40,7 @@ import {
   CHAIN_HINT_CLASS,
   CHAIN_INPUT_CLASS,
   CHAIN_LABEL_CLASS,
+  ChainBusyText,
   ChainSection,
   shortHex,
 } from "./chainIdentityUi";
@@ -70,15 +71,20 @@ function addWalletHint(
     readonly typedOk: boolean;
     readonly readiness: JoinReadiness | null;
     readonly principalId: Hex;
+    /** The typed wallet is being read and has no answer yet. */
     readonly checking: boolean;
     readonly error: unknown;
   }
 ): string | null {
   const { readiness } = input;
-  if (input.typed !== "" && !input.typedOk) {
+  // Add wallet is off until there is an address: say so.
+  if (input.typed === "") {
+    return t(locale, "chainIdentity.wallets.addEmpty");
+  }
+  if (!input.typedOk) {
     return t(locale, "chainIdentity.wallets.addInvalid");
   }
-  if (input.typedOk && input.checking && readiness === null) {
+  if (input.checking) {
     return t(locale, "chainIdentity.wallets.checking");
   }
   if (readiness?.kind === "bound") {
@@ -184,12 +190,14 @@ export default function ChainIdentityWallets({
     identity.wallets.length > 1 &&
     identity.wallets.some((item) => sameWallet(item, wallet));
 
+  // The wallet typed is being read: the hint shows a spinner meanwhile.
+  const checkingWallet = typedOk && membership.isFetching && readiness === null;
   const readinessText = addWalletHint(locale, {
     typed,
     typedOk,
     readiness,
     principalId: identity.principalId,
-    checking: membership.isFetching,
+    checking: checkingWallet,
     error: membership.isError ? membership.error : null,
   });
 
@@ -344,6 +352,7 @@ export default function ChainIdentityWallets({
                 disabled={
                   !canJoin || join.busy || join.state.kind === "confirm"
                 }
+                aria-describedby="chain-identity-join-hint"
                 onClick={startJoin}
               >
                 {t(locale, "chainIdentity.wallets.addAction")}
@@ -354,7 +363,11 @@ export default function ChainIdentityWallets({
               aria-live="polite"
               className={CHAIN_HINT_CLASS}
             >
-              {readinessText}
+              {checkingWallet && readinessText !== null ? (
+                <ChainBusyText text={readinessText} />
+              ) : (
+                readinessText
+              )}
             </p>
           </>
         )}

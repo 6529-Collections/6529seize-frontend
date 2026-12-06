@@ -119,7 +119,7 @@ export async function readRatingAllowance(
   }
   if (!target) {
     throw notRated(
-      "This profile has no identity on the 6529 Network yet, so it can't be rated there.",
+      "This person has no identity on the 6529 Network yet, so they can't be rated there.",
       "NO_TARGET_IDENTITY"
     );
   }

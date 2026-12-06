@@ -29,9 +29,23 @@ export type ChainActionState =
   | { readonly kind: "signingDocument" }
   | { readonly kind: "signing" }
   | { readonly kind: "sending" }
+  /** 6529.io is taking the first signature to hold for another wallet's. */
+  | { readonly kind: "holding" }
   | { readonly kind: "held" }
   | { readonly kind: "done" }
   | { readonly kind: "failed"; readonly error: unknown };
+
+const UNDER_WAY: ReadonlySet<ChainActionState["kind"]> = new Set([
+  "preparing",
+  "signingDocument",
+  "signing",
+  "sending",
+  "holding",
+]);
+
+/** Whether the step is still under way: the page shows it with a spinner. */
+export const isChainActionUnderWay = (kind: ChainActionState["kind"]) =>
+  UNDER_WAY.has(kind);
 
 interface PreparedChainAction {
   readonly draft: ChainDraft;
@@ -121,7 +135,7 @@ export function useChainAction(onDone?: () => void) {
     update({ kind: "signing" });
     try {
       const sig = await action.signer.sign(action.draft);
-      update({ kind: "sending" });
+      update({ kind: action.held === true ? "holding" : "sending" });
       if (action.submit) {
         await action.submit(action.draft, sig);
       } else {
@@ -142,11 +156,7 @@ export function useChainAction(onDone?: () => void) {
     update({ kind: "idle" });
   }, [update]);
 
-  const busy =
-    state.kind === "preparing" ||
-    state.kind === "signingDocument" ||
-    state.kind === "signing" ||
-    state.kind === "sending";
+  const busy = isChainActionUnderWay(state.kind);
 
   return { state, prepare, confirm, cancel, busy } as const;
 }

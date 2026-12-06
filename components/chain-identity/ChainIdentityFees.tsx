@@ -22,6 +22,7 @@ import {
   CHAIN_HINT_CLASS,
   CHAIN_INPUT_CLASS,
   CHAIN_LABEL_CLASS,
+  ChainBusyText,
   ChainSection,
 } from "./chainIdentityUi";
 import { useChainAction, type ChainActionState } from "./useChainAction";
@@ -175,18 +176,26 @@ export default function ChainIdentityFees({
         variant="secondary"
         size="md"
         disabled={dripping}
+        aria-describedby={dripping ? "chain-identity-drip-status" : undefined}
         onClick={() => void drip()}
       >
         {t(locale, "chainIdentity.fees.drip")}
       </Button>
-      {dripMessage && (
-        <p
-          role="status"
-          className="tw-mb-0 tw-mt-3 tw-text-sm tw-text-iron-300"
-        >
-          {dripMessage}
-        </p>
-      )}
+      {/* One live region (an output: a status), present from the first
+          render, for each step. Each line keeps two lines' height, so the
+          wait and its outcome take the same room. */}
+      <output id="chain-identity-drip-status" className="tw-block">
+        {dripping && (
+          <span className="tw-mb-0 tw-mt-3 tw-block tw-min-h-10 tw-text-sm tw-text-iron-300">
+            <ChainBusyText text={t(locale, "chainIdentity.fees.dripping")} />
+          </span>
+        )}
+        {!dripping && dripMessage && (
+          <span className="tw-mb-0 tw-mt-3 tw-block tw-min-h-10 tw-text-sm tw-text-iron-300">
+            {dripMessage}
+          </span>
+        )}
+      </output>
       {showMove && (
         <div className="tw-mt-5 tw-border-0 tw-border-t tw-border-solid tw-border-white/[0.07] tw-pt-4">
           {moveOffered && (

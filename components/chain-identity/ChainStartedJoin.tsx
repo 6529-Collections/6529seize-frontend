@@ -22,7 +22,7 @@ import {
 } from "@/lib/chain-identity/pendingJoin";
 import { chainRelay, type RelayOperation } from "@/lib/chain-identity/relay";
 import { chainErrorMessage } from "./chainErrorMessage";
-import { shortHex } from "./chainIdentityUi";
+import { ChainBusyText, shortHex } from "./chainIdentityUi";
 import { useChainClock } from "./useChainClock";
 
 const DATE_TIME: Intl.DateTimeFormatOptions = {
@@ -66,7 +66,12 @@ const refusedReason = (locale: SupportedLocale, tx: ChainTxStatus) =>
 function rowState(
   locale: SupportedLocale,
   input: RowInput
-): { readonly text: string; readonly actions: RowActions } {
+): {
+  readonly text: string;
+  readonly actions: RowActions;
+  /** Still waiting on the 6529 Network: the row shows a spinner. */
+  readonly waiting?: boolean;
+} {
   const { status, relayError, tx } = input;
   const sent = status === "SUBMITTED";
   // Expired unsent, unknown to the relay, withdrawn, or sent and then
@@ -102,12 +107,23 @@ function rowState(
       actions: "dismiss",
     };
   }
+  // Final, though the identity read doesn't list the wallet yet: nothing
+  // is under way any more, so no spinner.
+  if (sent && tx?.status === "final") {
+    return {
+      text: t(locale, "chainIdentity.wallets.startedFinal", {
+        wallet: input.wallet,
+      }),
+      actions: "dismiss",
+    };
+  }
   if (sent) {
     return {
       text: t(locale, "chainIdentity.wallets.startedSent", {
         wallet: input.wallet,
       }),
       actions: "dismiss",
+      waiting: true,
     };
   }
   if (status === "FAILED") {
@@ -219,7 +235,7 @@ export default function ChainStartedJoin({
       setBusy(false);
     }
   };
-  const { text, actions } = rowState(locale, {
+  const { text, actions, waiting } = rowState(locale, {
     wallet,
     expired,
     expiresAtMs: join.expiresAtMs,
@@ -233,7 +249,7 @@ export default function ChainStartedJoin({
   return (
     <li className="tw-rounded-lg tw-border tw-border-solid tw-border-primary-400/30 tw-bg-primary-400/5 tw-p-3">
       <p aria-live="polite" className="tw-m-0 tw-text-sm tw-text-iron-200">
-        {text}
+        {waiting === true ? <ChainBusyText text={text} /> : text}
       </p>
       <div className="tw-mt-3 tw-flex tw-flex-wrap tw-gap-2">
         {actions === "retry" && (

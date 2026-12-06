@@ -26,7 +26,7 @@ import {
   type ChainMoneyRules,
 } from "@/lib/chain-identity/feePayer";
 import { formatFake6529 } from "./chainAmount";
-import { ChainSection, shortHex } from "./chainIdentityUi";
+import { ChainBusyText, ChainSection, shortHex } from "./chainIdentityUi";
 import ChainIdentityCreate from "./ChainIdentityCreate";
 import ChainIdentityFees from "./ChainIdentityFees";
 import ChainIdentityHandle from "./ChainIdentityHandle";
@@ -223,8 +223,8 @@ export default function ChainIdentityPage() {
     return (
       <main className={NETWORK_REFERENCE_PAGE_CLASSES}>
         {header}
-        <p role="status" className="tw-text-sm tw-text-iron-400">
-          {t(locale, "chainIdentity.loading")}
+        <p role="status" className="tw-text-sm tw-text-iron-300">
+          <ChainBusyText text={t(locale, "chainIdentity.loading")} />
         </p>
       </main>
     );

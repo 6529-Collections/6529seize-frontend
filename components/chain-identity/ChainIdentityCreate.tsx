@@ -29,7 +29,9 @@ import {
   CHAIN_HINT_CLASS,
   CHAIN_INPUT_CLASS,
   CHAIN_LABEL_CLASS,
+  ChainBusyText,
   ChainSection,
+  shortHex,
 } from "./chainIdentityUi";
 import { useChainAction } from "./useChainAction";
 import { useChainClock } from "./useChainClock";
@@ -45,7 +47,10 @@ const DATE_TIME: Intl.DateTimeFormatOptions = {
  */
 const CREATE_THEN_CLAIM_FROM_RULE_VERSION = 8;
 
-/** What the chain says about the handle typed into Create, in words. */
+/**
+ * What the chain says about the handle typed into Create, in words, and
+ * whether it is still being asked (the hint then shows a spinner).
+ */
 function createHandleHint(
   locale: SupportedLocale,
   normalized: string | null,
@@ -60,31 +65,35 @@ function createHandleHint(
         }
       | undefined;
   }
-): string {
+): { readonly text: string; readonly checking: boolean } {
+  const said = (text: string) => ({ text, checking: false });
   if (normalized === null) {
-    return t(locale, "chainIdentity.handle.invalid");
+    return said(t(locale, "chainIdentity.handle.invalid"));
   }
+  // The field is optional here, so its empty hint only gives the format.
   if (normalized === "") {
-    return t(locale, "chainIdentity.handle.hint");
+    return said(t(locale, "chainIdentity.create.handleHint"));
   }
   if (availability.isError) {
-    return (
+    return said(
       chainErrorMessage(locale, availability.error) ??
-      t(locale, "chainIdentity.error.generic")
+        t(locale, "chainIdentity.error.generic")
     );
   }
   const answer = availability.data;
   if (answer?.handle !== normalized) {
-    return t(locale, "chainIdentity.handle.hint");
+    return { text: t(locale, "chainIdentity.handle.checking"), checking: true };
   }
   if (answer.available) {
-    return t(locale, "chainIdentity.handle.available");
+    return said(t(locale, "chainIdentity.handle.available"));
   }
-  return t(
-    locale,
-    answer.status === "reserved"
-      ? "chainIdentity.handle.reserved"
-      : "chainIdentity.handle.claimed"
+  return said(
+    t(
+      locale,
+      answer.status === "reserved"
+        ? "chainIdentity.handle.reserved"
+        : "chainIdentity.handle.claimed"
+    )
   );
 }
 
@@ -140,6 +149,13 @@ export default function ChainIdentityCreate({
     (availability.data?.handle === normalized &&
       availability.data.available === true);
   const handleHint = createHandleHint(locale, normalized, availability);
+  // The one reason Create is off, if any: the rejoin wait, then the handle.
+  let createReasonId: string | undefined;
+  if (waiting !== null) {
+    createReasonId = "chain-identity-create-waiting";
+  } else if (normalized === null || !handleOk) {
+    createReasonId = "chain-identity-create-handle-hint";
+  }
 
   const start = () => {
     if (normalized === null || !handleOk) {
@@ -172,7 +188,9 @@ export default function ChainIdentityCreate({
     <ChainSection
       id="chain-identity-create"
       heading={t(locale, "chainIdentity.create.heading")}
-      body={t(locale, "chainIdentity.create.body")}
+      body={t(locale, "chainIdentity.create.body", {
+        wallet: shortHex(wallet),
+      })}
     >
       {handleAtCreate ? (
         <>
@@ -199,7 +217,11 @@ export default function ChainIdentityCreate({
             aria-live="polite"
             className={CHAIN_HINT_CLASS}
           >
-            {handleHint}
+            {handleHint.checking ? (
+              <ChainBusyText text={handleHint.text} />
+            ) : (
+              handleHint.text
+            )}
           </p>
         </>
       ) : (
@@ -208,7 +230,10 @@ export default function ChainIdentityCreate({
         </p>
       )}
       {waiting && (
-        <p className="tw-mb-0 tw-mt-3 tw-text-sm tw-text-iron-200">
+        <p
+          id="chain-identity-create-waiting"
+          className="tw-mb-0 tw-mt-3 tw-text-sm tw-text-iron-200"
+        >
           {t(locale, "chainIdentity.create.waiting", {
             left: formatDate(locale, waiting.leftMs, DATE_TIME),
             until: formatDate(locale, waiting.untilMs, DATE_TIME),
@@ -226,6 +251,7 @@ export default function ChainIdentityCreate({
             waiting !== null ||
             action.state.kind === "confirm"
           }
+          aria-describedby={createReasonId}
           onClick={start}
         >
           {t(locale, "chainIdentity.create.action")}

@@ -252,7 +252,11 @@ describe("replacing the profile document", () => {
     const edit = jest.fn(setSite);
     await expect(
       chainProfileDocWriter(config).replaceProfileDoc(edit, "wallet")
-    ).rejects.toMatchObject({ code: "submit_failed" });
+    ).rejects.toMatchObject({
+      code: "submit_failed",
+      message:
+        "Your saved details on the 6529 Network can't be read, so they weren't changed. Save your details once on your 6529 Network identity page, under Details, then try again.",
+    });
     expect(edit).not.toHaveBeenCalled();
     expect(prepareProfileReplace).not.toHaveBeenCalled();
   });

@@ -36,6 +36,7 @@ import {
   CHAIN_HINT_CLASS,
   CHAIN_INPUT_CLASS,
   CHAIN_LABEL_CLASS,
+  ChainBusyText,
   ChainSection,
   shortHex,
 } from "./chainIdentityUi";
@@ -207,13 +208,17 @@ export default function ChainDelegations() {
       heading={t(locale, "chainIdentity.chainDelegations.heading")}
       body={t(locale, "chainIdentity.chainDelegations.body")}
     >
-      {rows.length === 0 ? (
+      {rows.length === 0 && records.isPending && (
+        <output className="tw-m-0 tw-block tw-text-sm tw-text-iron-300">
+          <ChainBusyText text={t(locale, "chainIdentity.loading")} />
+        </output>
+      )}
+      {rows.length === 0 && !records.isPending && (
         <p className="tw-m-0 tw-text-sm tw-text-iron-400">
-          {records.isPending
-            ? t(locale, "chainIdentity.loading")
-            : t(locale, "chainIdentity.chainDelegations.none")}
+          {t(locale, "chainIdentity.chainDelegations.none")}
         </p>
-      ) : (
+      )}
+      {rows.length > 0 && (
         <ul className="tw-m-0 tw-list-none tw-space-y-2 tw-p-0">
           {rows.map((record) => {
             const useCaseLabel =
@@ -444,12 +449,14 @@ export default function ChainDelegations() {
             setAction.busy ||
             setAction.state.kind === "confirm"
           }
+          aria-describedby={formOk ? undefined : "chain-delegations-set-hint"}
           onClick={register}
         >
           {t(locale, "chainIdentity.chainDelegations.set")}
         </Button>
-        {delegate !== "" && !formOk && (
-          <p className={CHAIN_HINT_CLASS}>
+        {/* Why Register is off, also before anything is typed. */}
+        {!formOk && (
+          <p id="chain-delegations-set-hint" className={CHAIN_HINT_CLASS}>
             {t(locale, "chainIdentity.chainDelegations.invalid")}
           </p>
         )}
