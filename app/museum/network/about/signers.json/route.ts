@@ -1,7 +1,11 @@
 import { connection } from "next/server";
 import { isAddress } from "viem";
 import { getCatalogue } from "@/lib/museum/catalogue/runtime.server";
-import { mainnetClient, readSignersReport } from "@/lib/museum/safeSigners";
+import {
+  mainnetClient,
+  readSignersReport,
+  recordedSignerChange,
+} from "@/lib/museum/safeSigners";
 import { cachedSignersReport } from "@/lib/museum/safeSignersCache";
 
 /*
@@ -12,7 +16,9 @@ import { cachedSignersReport } from "@/lib/museum/safeSignersCache";
  * ten minutes in each server process, whether the last one succeeded or
  * failed (see safeSignersCache.ts). A good answer may be cached until it is
  * ten minutes old; a stale one is not cached. The Safe comes from the
- * records; the route takes no address from the caller.
+ * records; the route takes no address from the caller. When the live
+ * look-back finds no change, the last change comes from the Museum's
+ * newest custody reading of the Safe in the records.
  */
 
 const RPC_TIMEOUT_MS = 15_000;
@@ -40,11 +46,16 @@ function unavailable(): Response {
 export async function GET(): Promise<Response> {
   await connection();
   const state = await getCatalogue();
-  const custody =
-    state.status === "ready" ? state.catalogue.source.custodyAccount : null;
+  if (state.status !== "ready") return unavailable();
+  const { catalogue } = state;
+  const custody = catalogue.source.custodyAccount;
   if (custody === null || !isAddress(custody)) return unavailable();
+  const recorded = recordedSignerChange(
+    catalogue.view.snapshot.records,
+    custody
+  );
   const cached = await cachedSignersReport(custody, (safe) =>
-    readSignersReport(mainnetClient(RPC_TIMEOUT_MS), safe)
+    readSignersReport(mainnetClient(RPC_TIMEOUT_MS), safe, fetch, recorded)
   );
   if (cached === null) return unavailable();
   return json(

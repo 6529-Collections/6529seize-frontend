@@ -8,6 +8,7 @@ import {
   readSafeSigners,
   readSignerIdentity,
   readSignersReport,
+  recordedSignerChange,
 } from "@/lib/museum/safeSigners";
 
 /** A made-up 6529 profile document in the gateway's layout. */
@@ -262,5 +263,156 @@ describe("readSignersReport", () => {
     const report = await readSignersReport(reader as never, SAFE, gateway);
     expect(report.change).toBeNull();
     expect(report.signers).toHaveLength(2);
+  });
+
+  const recorded = {
+    block: "25095608",
+    transactionHash: `0x${"a".repeat(64)}` as const,
+    timestamp: "1778788595",
+  };
+
+  it("gives the recorded change when the look-back finds none", async () => {
+    const report = await readSignersReport(
+      client() as never,
+      SAFE,
+      gateway,
+      recorded
+    );
+    expect(report.change).toEqual(recorded);
+  });
+
+  it("gives the recorded change when the look-back fails", async () => {
+    const reader = client({
+      getLogs: jest.fn(async () => {
+        throw new Error("range");
+      }),
+    });
+    const report = await readSignersReport(
+      reader as never,
+      SAFE,
+      gateway,
+      recorded
+    );
+    expect(report.change).toEqual(recorded);
+  });
+
+  it("prefers the change the look-back finds", async () => {
+    const reader = client({
+      getLogs: jest.fn(async () => [log(9_000n, added, "0xchange")]),
+    });
+    const report = await readSignersReport(
+      reader as never,
+      SAFE,
+      gateway,
+      recorded
+    );
+    expect(report.change).toEqual({
+      block: "9000",
+      transactionHash: "0xchange",
+      timestamp: "1796500000",
+    });
+  });
+});
+
+describe("recordedSignerChange", () => {
+  const OTHER_SAFE = "0x3333333333333333333333333333333333333333";
+  const hash = (digit: string) => `0x${digit.repeat(64)}`;
+
+  /** A made-up custody reading of a Safe, as the records keep one. */
+  function reading(
+    localId: string,
+    safe: string,
+    lastChange: unknown,
+    overrides: Record<string, unknown> = {}
+  ) {
+    return {
+      subjectId: hash("0"),
+      recordType: "PRV_OBSERVATION",
+      profile: {
+        recordType: "PRV_OBSERVATION",
+        kind: "chain_state",
+        localId,
+        status: "active",
+        body: { result: { safe: { address: safe }, last_change: lastChange } },
+        ...overrides,
+      },
+    };
+  }
+
+  const first = reading("6529NM-SAFE-SIGNERS-20261206", SAFE, {
+    block: 25_095_608,
+    time: "2026-05-14T19:56:35Z",
+    transaction: hash("a"),
+  });
+  const later = reading("6529NM-SAFE-SIGNERS-20261220", SAFE.toUpperCase(), {
+    block: 26_600_000,
+    time: "2026-12-19T08:00:00Z",
+    transaction: hash("b"),
+  });
+  const otherSafe = reading("6529NM-SAFE-SIGNERS-20261231", OTHER_SAFE, {
+    block: 26_700_000,
+    time: "2026-12-30T08:00:00Z",
+    transaction: hash("c"),
+  });
+
+  it("gives the reading's last change, its time in seconds", () => {
+    expect(recordedSignerChange([first] as never, SAFE)).toEqual({
+      block: "25095608",
+      transactionHash: hash("a"),
+      timestamp: "1778788595",
+    });
+  });
+
+  it("takes the newest reading of the Safe, in any case, and no other Safe's", () => {
+    expect(
+      recordedSignerChange([otherSafe, later, first] as never, SAFE)
+    ).toEqual({
+      block: "26600000",
+      transactionHash: hash("b"),
+      timestamp: "1797667200",
+    });
+    expect(recordedSignerChange([otherSafe] as never, SAFE)).toBeNull();
+  });
+
+  it("passes over withdrawn readings, other records and malformed changes", () => {
+    const records = [
+      reading(
+        "6529NM-SAFE-SIGNERS-20261230",
+        SAFE,
+        { block: 1, time: "2026-12-29T00:00:00Z", transaction: hash("d") },
+        { status: "withdrawn" }
+      ),
+      reading(
+        "6529NM-SAFE-SIGNERS-20261229",
+        SAFE,
+        { block: 2, time: "2026-12-28T00:00:00Z", transaction: hash("e") },
+        { kind: "api_status" }
+      ),
+      reading("6529NM.2026.006.CHAIN.01", SAFE, {
+        block: 3,
+        time: "2026-12-27T00:00:00Z",
+        transaction: hash("f"),
+      }),
+      reading("6529NM-SAFE-SIGNERS-20261228", SAFE, {
+        block: "4",
+        time: "2026-12-26T00:00:00Z",
+        transaction: hash("1"),
+      }),
+      reading("6529NM-SAFE-SIGNERS-20261227", SAFE, {
+        block: 5,
+        time: "not a time",
+        transaction: hash("2"),
+      }),
+      reading("6529NM-SAFE-SIGNERS-20261226", SAFE, {
+        block: 6,
+        time: "2026-12-25T00:00:00Z",
+        transaction: "0x1234",
+      }),
+      first,
+    ];
+    expect(recordedSignerChange(records as never, SAFE)?.block).toBe(
+      "25095608"
+    );
+    expect(recordedSignerChange([], SAFE)).toBeNull();
   });
 });

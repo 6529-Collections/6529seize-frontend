@@ -1,6 +1,7 @@
 import { compareLocalized } from "@/i18n/format";
 import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t, type MessageKey } from "@/i18n/messages";
+import { nameKey } from "@/lib/museum/catalogue/recordFields";
 import { museumRoutes } from "@/lib/museum/catalogue/routes";
 import type {
   AboutTextClass,
@@ -9,8 +10,27 @@ import type {
   CatalogueLink,
 } from "@/lib/museum/catalogue/types";
 import { fitDescription, markdownExcerpt } from "../_reading/museumText";
+import { termLines } from "./aboutStatement";
 
 const locale = DEFAULT_LOCALE;
+
+/**
+ * The About statement's path in the Museum's repository, and the address
+ * segment its file name gives it under About.
+ */
+const STATEMENT_PATH = "docs/the-museum-of-the-network.md";
+const STATEMENT_SLUG = "the-museum-of-the-network";
+
+function isAboutStatement(text: CatalogueAboutText): boolean {
+  return text.text.path === STATEMENT_PATH || text.slug === STATEMENT_SLUG;
+}
+
+/** The About statement, the words of the About page, when the records file it under About. */
+export function aboutStatement(
+  texts: readonly CatalogueAboutText[]
+): CatalogueAboutText | null {
+  return texts.find(isAboutStatement) ?? null;
+}
 
 /** A 110 to 160 character description of an About text, from its opening. */
 export function aboutTextDescription(text: CatalogueAboutText): string {
@@ -49,18 +69,20 @@ function linksOf(
 /**
  * "How the Museum works", one line per kind of text: the founding note, the
  * policies a decision adopted, the statements, and the standards, which are
- * listed on a page of their own. A kind with no text is left out.
+ * listed on a page of their own. A kind with no text is left out. The About
+ * statement is the About page itself, so it is not among the statements.
  */
 export function howTheMuseumWorks(
   catalogue: Pick<Catalogue, "aboutTexts" | "policies">
 ): WorksGroup[] {
-  const standards = linksOf(catalogue.aboutTexts, "museumStandard");
+  const texts = catalogue.aboutTexts.filter((text) => !isAboutStatement(text));
+  const standards = linksOf(texts, "museumStandard");
   const groups: WorksGroup[] = [
     {
       key: "foundingNote",
       term: "museum.catalogue.about.page.works.foundingNote.term",
       body: "museum.catalogue.about.page.works.foundingNote.body",
-      links: linksOf(catalogue.aboutTexts, "foundingNote"),
+      links: linksOf(texts, "foundingNote"),
     },
     {
       key: "policies",
@@ -74,7 +96,7 @@ export function howTheMuseumWorks(
       key: "statements",
       term: "museum.catalogue.about.page.works.statements.term",
       body: "museum.catalogue.about.page.works.statements.body",
-      links: linksOf(catalogue.aboutTexts, "institutionalStatement"),
+      links: linksOf(texts, "institutionalStatement"),
     },
     {
       key: "standards",
@@ -92,6 +114,37 @@ export function howTheMuseumWorks(
     },
   ];
   return groups.filter((group) => group.links.length > 0);
+}
+
+/** A line of "How the Museum works" in the statement's words, with its links. */
+interface WorksLine {
+  readonly term: string;
+  readonly markdown: string;
+  readonly links: readonly CatalogueLink[];
+}
+
+/**
+ * "How the Museum works" in the statement's words: each line with the links
+ * of the kind of text its term names ("Policies." the policies), then the
+ * kinds no line names. Null when the section is not a list of such lines.
+ */
+export function statementWorks(
+  markdown: string,
+  groups: readonly WorksGroup[]
+): { readonly lines: WorksLine[]; readonly rest: WorksGroup[] } | null {
+  const lines = termLines(markdown);
+  if (lines === null) return null;
+  const termOf = (group: WorksGroup) => nameKey(t(locale, group.term));
+  const named = new Set(lines.map((line) => nameKey(line.term)));
+  return {
+    lines: lines.map((line) => ({
+      ...line,
+      links:
+        groups.find((group) => termOf(group) === nameKey(line.term))?.links ??
+        [],
+    })),
+    rest: groups.filter((group) => !named.has(termOf(group))),
+  };
 }
 
 /** The standards, A to Z by title, for their own page. */
