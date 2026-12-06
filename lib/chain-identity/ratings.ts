@@ -1,6 +1,10 @@
 import type { Hex } from "viem";
 import type { Config } from "wagmi";
 import { repCategoryId } from "@/lib/chain/codec/ids";
+import {
+  followRefusedNotFinal,
+  followWrite,
+} from "@/lib/chain-waves/followWrite";
 import { identityHoldsMoney } from "./feePayer";
 import { chainGateway, type ChainDraft, type ChainIdentity } from "./gateway";
 import {
@@ -201,6 +205,15 @@ async function checkRatingPayer(
  * above the cap `onWalletFee` hears the fee first, so the page can say it.
  * Refuses before anything is signed when the rating is the rater's own or
  * goes past its TDH.
+ *
+ * Resolves once a block holds the rating with its result OK: the rating is
+ * done, and its block is final in a few minutes. The next rating's
+ * allowance and version are read at the head, which has this one. What
+ * waits for final is 6529.io's own REP and NIC, whose index reads final
+ * blocks: the rating is followed in this browser until then
+ * (inBlockWatch.ts), so the pages refresh those once it is final
+ * (`scheduleIndexRefresh`). A refusal in a block the node says isn't final
+ * is followed too, and thrown with no fee sentence.
  */
 export async function writeChainRating(
   config: Config,
@@ -261,9 +274,17 @@ export async function writeChainRating(
     input.onWalletFee?.(BigInt(draft.fee.maxFee));
   }
   const sig = await signer.sign(draft);
-  await submitAndAwait(
-    draft,
-    [{ role: 0, keyType: signer.keyType, sig }],
-    signal
-  );
+  const about = { wallet: raterWallet };
+  try {
+    const status = await submitAndAwait(
+      draft,
+      [{ role: 0, keyType: signer.keyType, sig }],
+      signal,
+      "included"
+    );
+    await followWrite(draft, status, about);
+  } catch (error) {
+    await followRefusedNotFinal(error, about);
+    throw error;
+  }
 }

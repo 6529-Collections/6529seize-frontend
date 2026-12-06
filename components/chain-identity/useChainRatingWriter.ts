@@ -5,13 +5,17 @@ import { useContext, useMemo } from "react";
 import { WagmiContext } from "wagmi";
 import { getAccount } from "wagmi/actions";
 import { useAuth } from "@/components/auth/Auth";
+import type { AppToastInput } from "@/components/utils/toast/AppToast";
 import type { ApiIdentity } from "@/generated/models/ApiIdentity";
 import { useBrowserLocale } from "@/hooks/useBrowserLocale";
 import { useChainIdentityActive } from "@/hooks/useIdentityMovePhase";
+import type { SupportedLocale } from "@/i18n/locales";
 import { t } from "@/i18n/messages";
 import "@/i18n/namespaces/chain-identity";
 import { ChainOperationError } from "@/lib/chain-identity/operation";
 import { writeChainRating } from "@/lib/chain-identity/ratings";
+import { inBlockWords } from "@/lib/chain-waves/inBlockWords";
+import { scheduleIndexRefresh } from "@/lib/chain-waves/optimistic";
 import { formatFake6529 } from "./chainAmount";
 import { fetchChainRuleVersion } from "./chainRuleVersion";
 import {
@@ -27,6 +31,38 @@ interface ChainRatingInput {
 }
 
 type ChainRatingWriter = (input: ChainRatingInput) => Promise<void>;
+
+/**
+ * The toast for a REP or NIC change that went in. On the 6529 Network
+ * (`onChain`) a block holds it with its result OK, and its block is final
+ * in a few minutes: the toast says so under `title`.
+ */
+export function ratingSavedToast(
+  locale: SupportedLocale,
+  title: string,
+  onChain: boolean
+): AppToastInput {
+  return onChain
+    ? { type: "success", title, description: inBlockWords(locale).note }
+    : { type: "success", message: title };
+}
+
+/**
+ * Refreshes what 6529.io shows of REP and NIC after a change. On the 6529
+ * Network (`onChain`) 6529.io's index has the change once its block is
+ * final and read, so the refresh waits for that (`scheduleIndexRefresh`);
+ * one now would show the old ratings. Otherwise it runs now.
+ */
+export async function refreshRatings(
+  onChain: boolean,
+  refresh: () => Promise<unknown>
+): Promise<void> {
+  if (onChain) {
+    scheduleIndexRefresh(refresh);
+    return;
+  }
+  await refresh();
+}
 
 /**
  * Writes REP and NIC on the 6529 Network once identities have moved there
