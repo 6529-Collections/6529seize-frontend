@@ -291,7 +291,7 @@ export function HeroSlideshow({
 
   return (
     <section
-      aria-roledescription="carousel"
+      aria-roledescription={t(locale, "museum.catalogue.home.hero.carousel")}
       aria-label={t(locale, "museum.catalogue.home.hero.label")}
       className="tw-mt-10 sm:tw-mt-12"
       onPointerEnter={(event) => onPointer(event, true)}
@@ -306,7 +306,10 @@ export function HeroSlideshow({
       >
         <div
           role="group"
-          aria-roledescription="slide"
+          aria-roledescription={t(
+            locale,
+            "museum.catalogue.home.hero.slideRole"
+          )}
           aria-label={t(locale, "museum.catalogue.home.hero.slide", {
             position: formatInteger(locale, state.shown + 1),
             count: formatInteger(locale, slides.length),

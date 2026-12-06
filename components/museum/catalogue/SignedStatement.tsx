@@ -12,7 +12,7 @@ import type {
 import { shortenValue } from "./explorer";
 import { RecordProof } from "./RecordProof";
 import { SignedStatementVerify } from "./SignedStatementVerify";
-import { TEXT_LINK } from "./styles";
+import { SCROLL_AREA, TEXT_LINK } from "./styles";
 
 interface SignedStatementProps {
   readonly statement: CatalogueSignedStatement;
@@ -136,11 +136,18 @@ export function SignedStatement({
       <section
         aria-label={t(locale, "museum.catalogue.shell.statement.text")}
         tabIndex={0}
-        className="tw-mt-4 tw-rounded-lg tw-border tw-border-solid tw-border-iron-800 tw-bg-iron-950 tw-px-4 tw-py-4 focus-visible:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400 sm:tw-px-6 sm:tw-py-5 md:tw-max-h-[28rem] md:tw-overflow-y-auto"
+        className={`tw-mt-4 tw-rounded-lg tw-border tw-border-solid tw-border-iron-800 tw-bg-iron-950 tw-px-4 tw-py-4 focus-visible:tw-outline-none focus-visible:tw-ring-2 focus-visible:tw-ring-primary-400 sm:tw-px-6 sm:tw-py-5 md:tw-max-h-[28rem] md:tw-overflow-y-auto md:tw-pb-0 ${SCROLL_AREA}`}
       >
         <blockquote className="tw-m-0 tw-whitespace-pre-wrap tw-text-[0.9375rem] tw-leading-7 tw-text-iron-100 [overflow-wrap:anywhere]">
           {statement.message}
         </blockquote>
+        {/* From md up the box scrolls: the text fades at its lower edge
+            while more follows, and at the end the fade is the box's bottom
+            padding, over no text. */}
+        <div
+          aria-hidden="true"
+          className="tw-pointer-events-none tw-sticky tw-bottom-0 tw-hidden tw-h-8 tw-bg-gradient-to-t tw-from-iron-950 tw-to-transparent md:tw-block"
+        />
       </section>
 
       <dl className="tw-m-0 tw-mt-6 tw-grid tw-gap-x-6 tw-gap-y-3 sm:tw-grid-cols-[minmax(8rem,10rem)_minmax(0,1fr)]">

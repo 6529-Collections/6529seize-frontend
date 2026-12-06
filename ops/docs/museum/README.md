@@ -62,15 +62,18 @@ origin may read it), and **Open in a IIIF viewer** opens it in the Theseus
 viewer. A part the records give nothing for is left out.
 
 The home page opens with a slideshow of works in the Collection whose image is
-a landscape still: works shown as video, as an HTML page or running live are
-left out. Each visit starts on a work drawn at random, and the next work fades
-in after about eight seconds, once its image has passed the same SHA-256 check
-as every Museum image; only the next image is fetched ahead. The caption
-changes with the image. **Previous**, **Pause** and **Next** sit under the
-frame, with **Full screen**. The show pauses while the pointer is over it and
-stops when keyboard focus enters it. When the visitor's system asks for reduced
-motion it shows one work and does not move on by itself. The frame and the
-caption keep one size, so nothing below them moves.
+a landscape still. It takes images 1.2 to 1.8 times as wide as they are tall
+and at least 1600 px wide at their largest size. Works shown as video, as an
+HTML page or running live are left out. Each visit starts on a work drawn at
+random. The next work fades in after about eight seconds, once its image has
+passed the same SHA-256 check as every Museum image; only the next image is
+fetched ahead. The caption changes with the image. Three icon buttons,
+**Previous**, **Pause** (**Play** while the show is stopped) and **Next**, sit
+under the frame with **Full screen**. The show pauses while the pointer is over
+it and stops when keyboard focus enters it. When the visitor's system asks for
+reduced motion, the show starts stopped and the works change without the fade;
+**Previous** and **Next** still move it, and **Play** starts it. The frame and
+the caption keep one size, so nothing below them moves.
 
 The home page explains how the registry becomes the Museum; **Verify** checks
 each record's contents against the digest stored on chain, in the visitor's

@@ -435,6 +435,30 @@ test.describe("Museum catalogue IA @surface @readonly", () => {
     );
   });
 
+  test("opens a work from its card's image", async ({ page }) => {
+    const work = MUSEUM_SUBJECTS.molnar;
+    await openMuseumAcceptanceRoute(page, work.seriesPath);
+    const card = page
+      .getByRole("main")
+      .getByRole("article")
+      .filter({
+        has: page.getByRole("link", {
+          name: new RegExp(escapeRegExp(work.title), "u"),
+        }),
+      })
+      .first();
+    const image = card.getByRole("img", { name: work.imageName });
+    await expect(image).toBeVisible({ timeout: 60_000 });
+    await image.scrollIntoViewIfNeeded();
+    const box = await image.boundingBox();
+    if (box === null) throw new Error("The card's image must be on screen");
+    // A click on the image itself, where a visitor clicks, not on the caption.
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+    await expect(page).toHaveURL(
+      new RegExp(`${escapeRegExp(work.path)}$`, "u")
+    );
+  });
+
   test("keeps representative Museum templates free of automated WCAG A and AA violations", async ({
     page,
   }) => {
