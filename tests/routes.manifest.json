@@ -1525,6 +1525,10 @@
       },
       "family": "museum-publication"
     },
+    "/museum/network/about/standards": {
+      "classification": "crawlable",
+      "family": "museum-publication"
+    },
     "/museum/network/acquisitions": {
       "classification": "crawlable",
       "family": "museum-publication"

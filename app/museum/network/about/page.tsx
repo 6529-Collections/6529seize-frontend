@@ -1,37 +1,29 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
+import { Fragment, type ReactNode } from "react";
+import { isAddress, type Address } from "viem";
 import { Breadcrumbs } from "@/components/museum/catalogue/Breadcrumbs";
-import {
-  ethereumAddressUrl,
-  sepoliaAddressUrl,
-  shortenValue,
-} from "@/components/museum/catalogue/explorer";
 import { museumMetadata } from "@/components/museum/catalogue/metadata";
 import { LIST_LINK, TEXT_LINK } from "@/components/museum/catalogue/styles";
-import { compareLocalized, formatInteger } from "@/i18n/format";
+import { formatInteger } from "@/i18n/format";
 import { getWavePathRoute } from "@/helpers/navigation.helpers";
 import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t, type MessageKey } from "@/i18n/messages";
 import { museumRoutes } from "@/lib/museum/catalogue/routes";
 import { getCatalogue } from "@/lib/museum/catalogue/runtime.server";
 import type { Catalogue } from "@/lib/museum/catalogue/types";
-import {
-  LinkList,
-  ReadingHeader,
-  ReadingPage,
-  ReadingSection,
-  RichMessage,
-} from "../_reading/ReadingParts";
-import { aboutFigures } from "./aboutFigures";
-import { aboutTextGroups, type AboutTextGroup } from "./aboutTexts";
+import { ReadingPage, RichMessage } from "../_reading/ReadingParts";
+import { AboutSigners } from "./AboutSigners";
+import { collectionToday } from "./aboutFigures";
+import { howTheMuseumWorks } from "./aboutTexts";
 
 const locale = DEFAULT_LOCALE;
 
-/** The 6529 Network Museum wave on 6529.io, where corrections are raised. */
+/** The 6529 Network Museum wave on 6529.io, where gifts are proposed and errors raised. */
 const MUSEUM_WAVE_ID = "5f207393-5418-4a75-8738-e40edb44a94d";
-const CORRECTIONS_URL = getWavePathRoute(MUSEUM_WAVE_ID);
-const PATHS_ANCHOR = "how-works-come-in";
+const MUSEUM_WAVE_URL = getWavePathRoute(MUSEUM_WAVE_ID);
+/** Where a Correction issue is opened in the Museum's repository. */
 
 export const metadata: Metadata = museumMetadata({
   title: t(locale, "museum.catalogue.about.title"),
@@ -39,73 +31,183 @@ export const metadata: Metadata = museumMetadata({
   path: museumRoutes.about,
 });
 
-const PATHS: readonly { term: MessageKey; body: MessageKey }[] = [
-  {
-    term: "museum.catalogue.about.paths.gift.term",
-    body: "museum.catalogue.about.paths.gift.body",
-  },
-  {
-    term: "museum.catalogue.about.paths.communityPurchase.term",
-    body: "museum.catalogue.about.paths.communityPurchase.body",
-  },
-  {
-    term: "museum.catalogue.about.paths.memeCardFunding.term",
-    body: "museum.catalogue.about.paths.memeCardFunding.body",
-  },
-  {
-    term: "museum.catalogue.about.paths.openCall.term",
-    body: "museum.catalogue.about.paths.openCall.body",
-  },
-];
+const LEAD =
+  "tw-m-0 tw-text-xl tw-leading-9 tw-text-iron-100 sm:tw-text-2xl sm:tw-leading-10";
+const PROSE = "tw-m-0 tw-text-lg tw-leading-8 tw-text-iron-200";
+const SMALL_PROSE = "tw-m-0 tw-text-base tw-leading-7 tw-text-iron-300";
+const IDEA_HEADING =
+  "tw-m-0 tw-mb-4 tw-text-2xl tw-font-semibold tw-leading-tight tw-tracking-tight tw-text-iron-50 sm:tw-text-3xl";
+const PRACTICAL_HEADING =
+  "tw-m-0 tw-mb-3 tw-text-lg tw-font-semibold tw-leading-7 tw-text-iron-50";
 
-const PROSE = "tw-m-0 tw-text-base tw-leading-7 tw-text-iron-300";
-const LINK_ROW =
-  "tw-m-0 tw-mt-4 tw-flex tw-flex-wrap tw-gap-x-6 tw-gap-y-2 tw-text-base tw-leading-7";
-
-/** Works, artists and decisions as figures, each only when there are some. */
-function Figures({ catalogue }: Readonly<{ catalogue: Catalogue }>) {
-  const figures = aboutFigures(catalogue);
-  if (figures.length === 0) return null;
+/** One section of the idea: a heading and its paragraphs, then anything it holds. */
+function IdeaSection({
+  id,
+  heading,
+  paragraphs,
+  children,
+}: Readonly<{
+  id: string;
+  heading: MessageKey;
+  paragraphs: readonly MessageKey[];
+  children?: ReactNode;
+}>) {
   return (
-    <dl
-      aria-label={t(locale, "museum.catalogue.about.counts")}
-      className="tw-m-0 tw-mt-8 tw-grid tw-grid-cols-2 tw-gap-x-6 tw-gap-y-5 sm:tw-flex sm:tw-flex-wrap sm:tw-gap-x-10"
-    >
-      {figures.map((figure) => (
-        <div key={figure.label} className="tw-flex tw-flex-col-reverse">
-          <dt className="tw-text-sm tw-leading-6 tw-text-iron-400">
-            {t(locale, figure.label)}
-          </dt>
-          <dd className="tw-m-0 tw-text-3xl tw-font-semibold tw-tabular-nums tw-text-iron-50">
-            {formatInteger(locale, figure.value)}
-          </dd>
-        </div>
-      ))}
-    </dl>
+    <section aria-labelledby={id} className="tw-mt-14 tw-max-w-3xl">
+      <h2 id={id} className={IDEA_HEADING}>
+        {t(locale, heading)}
+      </h2>
+      <div className="tw-space-y-5">
+        {paragraphs.map((key) => (
+          <p key={key} className={PROSE}>
+            {t(locale, key)}
+          </p>
+        ))}
+      </div>
+      {children}
+    </section>
   );
 }
 
-/** The texts on how the Museum works, by group; absent when there are none. */
-function AboutTexts({
-  groups,
-}: Readonly<{ groups: readonly AboutTextGroup[] }>) {
-  if (groups.length === 0) return null;
+/** One section of the practical layer, in smaller type. */
+function PracticalSection({
+  id,
+  heading,
+  children,
+}: Readonly<{ id: string; heading: MessageKey; children: ReactNode }>) {
   return (
-    <ReadingSection
-      id="how-the-museum-works"
-      heading={t(locale, "museum.catalogue.about.texts.heading")}
-    >
-      <div className="tw-space-y-8">
-        {groups.map((group) => (
-          <div key={group.documentClass}>
-            <h3 className="tw-m-0 tw-mb-3 tw-text-xl tw-font-semibold tw-text-iron-50">
-              {t(locale, group.heading)}
-            </h3>
-            <LinkList links={group.links} linkClassName={LIST_LINK} />
-          </div>
-        ))}
-      </div>
-    </ReadingSection>
+    <section aria-labelledby={id} className="tw-mt-10 tw-max-w-3xl">
+      <h2 id={id} className={PRACTICAL_HEADING}>
+        {t(locale, heading)}
+      </h2>
+      {children}
+    </section>
+  );
+}
+
+/** "**Term.** Body", the bold term and the sentence after it. */
+function TermItem({
+  term,
+  children,
+}: Readonly<{ term: MessageKey; children: ReactNode }>) {
+  return (
+    <li className={SMALL_PROSE}>
+      <strong className="tw-font-semibold tw-text-iron-100">
+        {t(locale, term)}
+      </strong>{" "}
+      {children}
+    </li>
+  );
+}
+
+const WAYS: readonly { term: MessageKey; body: MessageKey }[] = [
+  {
+    term: "museum.catalogue.about.page.ways.gift.term",
+    body: "museum.catalogue.about.page.ways.gift.body",
+  },
+  {
+    term: "museum.catalogue.about.page.ways.communityPurchase.term",
+    body: "museum.catalogue.about.page.ways.communityPurchase.body",
+  },
+  {
+    term: "museum.catalogue.about.page.ways.memeCardFunding.term",
+    body: "museum.catalogue.about.page.ways.memeCardFunding.body",
+  },
+  {
+    term: "museum.catalogue.about.page.ways.openCall.term",
+    body: "museum.catalogue.about.page.ways.openCall.body",
+  },
+];
+
+/**
+ * In the signers' place when the records name no single Safe, or cannot be
+ * read: the paragraph above promises a list, so the box says why there is
+ * none. A full reload asks the registry again.
+ */
+function SignersUnavailable() {
+  return (
+    <div className="tw-mt-6 tw-flex tw-max-w-3xl tw-flex-wrap tw-items-center tw-gap-4 tw-rounded-lg tw-border tw-border-solid tw-border-iron-800 tw-bg-iron-950 tw-px-4 tw-py-4 sm:tw-px-6">
+      <p className="tw-m-0 tw-text-sm tw-leading-6 tw-text-iron-300">
+        {t(locale, "museum.catalogue.about.page.signers.failed")}
+      </p>
+      <a href={museumRoutes.about} className={TEXT_LINK}>
+        {t(locale, "museum.catalogue.about.page.signers.retry")}
+      </a>
+    </div>
+  );
+}
+
+function WaveLink() {
+  return (
+    <Link href={MUSEUM_WAVE_URL} className={TEXT_LINK}>
+      {t(locale, "museum.catalogue.about.page.wave")}
+    </Link>
+  );
+}
+
+function TakePart() {
+  const wave = { wave: <WaveLink /> };
+  return (
+    <ul className="tw-m-0 tw-list-disc tw-space-y-2 tw-pl-5">
+      <TermItem term="museum.catalogue.about.page.takePart.vote.term">
+        <RichMessage
+          messageKey="museum.catalogue.about.page.takePart.vote.body"
+          params={wave}
+        />
+      </TermItem>
+      <TermItem term="museum.catalogue.about.page.takePart.memeCard.term">
+        {t(locale, "museum.catalogue.about.page.takePart.memeCard.body")}
+      </TermItem>
+      <TermItem term="museum.catalogue.about.page.takePart.offer.term">
+        <RichMessage
+          messageKey="museum.catalogue.about.page.takePart.offer.body"
+          params={wave}
+        />
+      </TermItem>
+      <TermItem term="museum.catalogue.about.page.takePart.openCall.term">
+        {t(locale, "museum.catalogue.about.page.takePart.openCall.body")}
+      </TermItem>
+      <TermItem term="museum.catalogue.about.page.takePart.build.term">
+        {t(locale, "museum.catalogue.about.page.takePart.build.body")}
+      </TermItem>
+    </ul>
+  );
+}
+
+function CollectionToday({ catalogue }: Readonly<{ catalogue: Catalogue }>) {
+  const today = collectionToday(catalogue);
+  return (
+    <p className={SMALL_PROSE}>
+      {t(locale, "museum.catalogue.about.page.today.counts", {
+        works: formatInteger(locale, today.works),
+        coming: formatInteger(locale, today.coming),
+        artists: formatInteger(locale, today.artists),
+        acquisitions: formatInteger(locale, today.acquisitions),
+        decisions: formatInteger(locale, today.decisions),
+      })}
+    </p>
+  );
+}
+
+function HowTheMuseumWorks({
+  groups,
+}: Readonly<{ groups: ReturnType<typeof howTheMuseumWorks> }>) {
+  return (
+    <ul className="tw-m-0 tw-list-disc tw-space-y-3 tw-pl-5">
+      {groups.map((group) => (
+        <TermItem key={group.key} term={group.term}>
+          {t(locale, group.body)}{" "}
+          {group.links.map((link, index) => (
+            <Fragment key={link.href}>
+              {index === 0 ? null : " · "}
+              <Link href={link.href} prefetch={false} className={LIST_LINK}>
+                {link.label}
+              </Link>
+            </Fragment>
+          ))}
+        </TermItem>
+      ))}
+    </ul>
   );
 }
 
@@ -113,16 +215,11 @@ export default async function MuseumAboutPage() {
   await connection();
   const state = await getCatalogue();
   const catalogue = state.status === "ready" ? state.catalogue : null;
-  const policies =
-    catalogue === null
-      ? []
-      : [...catalogue.policies].sort((left, right) =>
-          compareLocalized(locale, left.title, right.title)
-        );
-  const textGroups = aboutTextGroups(catalogue?.aboutTexts ?? []);
-  const registry = catalogue?.source.registryAddress ?? null;
   const custody = catalogue?.source.custodyAccount ?? null;
-  const title = t(locale, "museum.catalogue.about.title");
+  const safe: Address | null =
+    custody !== null && isAddress(custody) ? custody : null;
+  // The section is left out when the records file no text it can link.
+  const worksGroups = catalogue === null ? [] : howTheMuseumWorks(catalogue);
 
   return (
     <ReadingPage>
@@ -132,143 +229,153 @@ export default async function MuseumAboutPage() {
             label: t(locale, "museum.catalogue.shell.name"),
             href: museumRoutes.home,
           },
-          { label: title, href: museumRoutes.about },
+          {
+            label: t(locale, "museum.catalogue.about.title"),
+            href: museumRoutes.about,
+          },
         ]}
       />
-      <ReadingHeader title={title}>
-        <p className="tw-m-0 tw-mt-5 tw-text-lg tw-leading-8 tw-text-iron-100 sm:tw-text-xl sm:tw-leading-9">
-          {t(locale, "museum.catalogue.about.intro")}
+      <header className="tw-max-w-3xl">
+        <h1 className="tw-m-0 tw-break-words tw-text-4xl tw-font-semibold tw-leading-[1.05] tw-tracking-[-0.02em] tw-text-iron-50 sm:tw-text-6xl">
+          {t(locale, "museum.catalogue.about.page.title")}
+        </h1>
+        <p className={`${LEAD} tw-mt-6`}>
+          {t(locale, "museum.catalogue.about.page.lead")}
         </p>
-        <p className={`${PROSE} tw-mt-4`}>
-          {custody === null ? (
-            t(locale, "museum.catalogue.about.custody")
-          ) : (
+        <p className={`${LEAD} tw-mt-5 tw-font-semibold`}>
+          {t(locale, "museum.catalogue.about.page.leadClose")}
+        </p>
+      </header>
+
+      <IdeaSection
+        id="art-of-the-network"
+        heading="museum.catalogue.about.page.art.heading"
+        paragraphs={[
+          "museum.catalogue.about.page.art.p1",
+          "museum.catalogue.about.page.art.p2",
+        ]}
+      />
+      <IdeaSection
+        id="museum-of-the-network"
+        heading="museum.catalogue.about.page.museum.heading"
+        paragraphs={["museum.catalogue.about.page.museum.p1"]}
+      />
+      <IdeaSection
+        id="chosen"
+        heading="museum.catalogue.about.page.chosen.heading"
+        paragraphs={["museum.catalogue.about.page.chosen.p1"]}
+      />
+      <IdeaSection
+        id="paid-for"
+        heading="museum.catalogue.about.page.paid.heading"
+        paragraphs={["museum.catalogue.about.page.paid.p1"]}
+      />
+      <IdeaSection
+        id="held"
+        heading="museum.catalogue.about.page.held.heading"
+        paragraphs={[
+          "museum.catalogue.about.page.held.p1",
+          "museum.catalogue.about.page.held.p2",
+        ]}
+      >
+        {safe === null ? <SignersUnavailable /> : <AboutSigners safe={safe} />}
+      </IdeaSection>
+      <IdeaSection
+        id="kept"
+        heading="museum.catalogue.about.page.kept.heading"
+        paragraphs={[
+          "museum.catalogue.about.page.kept.p1",
+          "museum.catalogue.about.page.kept.p2",
+        ]}
+      />
+      <IdeaSection
+        id="any-front-door"
+        heading="museum.catalogue.about.page.doors.heading"
+        paragraphs={["museum.catalogue.about.page.doors.p1"]}
+      />
+
+      <figure className="tw-m-0 tw-mt-16 tw-max-w-3xl tw-border-x-0 tw-border-y-0 tw-border-l-2 tw-border-solid tw-border-primary-400 tw-pl-6 sm:tw-pl-8">
+        <blockquote className="tw-m-0">
+          <p className="tw-m-0 tw-text-xl tw-leading-9 tw-text-iron-50 sm:tw-text-2xl sm:tw-leading-10">
+            {t(locale, "museum.catalogue.about.page.invitation")}
+          </p>
+        </blockquote>
+        <figcaption className="tw-mt-4 tw-text-base tw-leading-7 tw-text-iron-300">
+          <span aria-hidden="true">— </span>
+          {t(locale, "museum.catalogue.about.page.invitationBy")}
+        </figcaption>
+      </figure>
+
+      <div className="tw-mt-16 tw-border-x-0 tw-border-b-0 tw-border-t tw-border-solid tw-border-iron-800 tw-pt-2">
+        {catalogue === null ? null : (
+          <PracticalSection
+            id="the-collection-today"
+            heading="museum.catalogue.about.page.today.heading"
+          >
+            <CollectionToday catalogue={catalogue} />
+          </PracticalSection>
+        )}
+        <PracticalSection
+          id="how-works-come-in"
+          heading="museum.catalogue.about.page.ways.heading"
+        >
+          <ul className="tw-m-0 tw-list-disc tw-space-y-2 tw-pl-5">
+            {WAYS.map((way) => (
+              <TermItem key={way.term} term={way.term}>
+                {t(locale, way.body)}
+              </TermItem>
+            ))}
+          </ul>
+        </PracticalSection>
+        <PracticalSection
+          id="take-part"
+          heading="museum.catalogue.about.page.takePart.heading"
+        >
+          <TakePart />
+        </PracticalSection>
+        <PracticalSection
+          id="using-the-images"
+          heading="museum.catalogue.about.page.images.heading"
+        >
+          <p className={SMALL_PROSE}>
+            {t(locale, "museum.catalogue.about.page.images.p1")}
+          </p>
+        </PracticalSection>
+        <PracticalSection
+          id="check-it-yourself"
+          heading="museum.catalogue.about.page.check.heading"
+        >
+          <p className={SMALL_PROSE}>
+            {t(locale, "museum.catalogue.about.page.check.p1")}
+          </p>
+        </PracticalSection>
+        {worksGroups.length === 0 ? null : (
+          <PracticalSection
+            id="how-the-museum-works"
+            heading="museum.catalogue.about.page.works.heading"
+          >
+            <HowTheMuseumWorks groups={worksGroups} />
+          </PracticalSection>
+        )}
+        <PracticalSection
+          id="corrections"
+          heading="museum.catalogue.about.page.corrections.heading"
+        >
+          <p className={SMALL_PROSE}>
             <RichMessage
-              messageKey="museum.catalogue.about.custodyAccount"
+              messageKey="museum.catalogue.about.page.corrections.p1"
               params={{
-                address: (
-                  <a
-                    href={ethereumAddressUrl(custody)}
-                    rel="noreferrer"
-                    title={custody}
-                    className={TEXT_LINK}
-                  >
-                    <span aria-hidden="true">{shortenValue(custody)}</span>
-                    <span className="tw-sr-only">{custody}</span>
-                  </a>
+                wave: <WaveLink />,
+                // Plain words: the Museum's site carries no GitHub links.
+                issue: t(
+                  locale,
+                  "museum.catalogue.about.page.corrections.issue"
                 ),
               }}
             />
-          )}
-        </p>
-        {catalogue === null ? null : <Figures catalogue={catalogue} />}
-      </ReadingHeader>
-
-      <ReadingSection
-        id="paths"
-        heading={t(locale, "museum.catalogue.about.paths.heading")}
-      >
-        <p className={PROSE}>
-          {t(locale, "museum.catalogue.about.paths.intro")}
-        </p>
-        <dl className="tw-m-0 tw-mt-5 tw-space-y-4">
-          {PATHS.map((path) => (
-            <div key={path.term}>
-              <dt className="tw-text-base tw-font-semibold tw-leading-7 tw-text-iron-50">
-                {t(locale, path.term)}
-              </dt>
-              <dd className={`${PROSE} tw-m-0`}>{t(locale, path.body)}</dd>
-            </div>
-          ))}
-        </dl>
-        <p className={LINK_ROW}>
-          <Link
-            href={`${museumRoutes.home}#${PATHS_ANCHOR}`}
-            prefetch={false}
-            className={TEXT_LINK}
-          >
-            {t(locale, "museum.catalogue.about.paths.link")}
-          </Link>
-          <Link
-            href={museumRoutes.acquisitions}
-            prefetch={false}
-            className={TEXT_LINK}
-          >
-            {t(locale, "museum.catalogue.about.paths.acquisitions")}
-          </Link>
-        </p>
-      </ReadingSection>
-
-      <ReadingSection
-        id="records"
-        heading={t(locale, "museum.catalogue.about.record.heading")}
-      >
-        <p className={PROSE}>
-          {t(locale, "museum.catalogue.about.record.body")}
-        </p>
-        <p className={`${PROSE} tw-mt-4`}>
-          {t(locale, "museum.catalogue.about.record.network")}
-        </p>
-        {registry === null ? null : (
-          <p className={LINK_ROW}>
-            <a
-              href={sepoliaAddressUrl(registry)}
-              rel="noreferrer"
-              className={TEXT_LINK}
-            >
-              {t(locale, "museum.catalogue.about.record.registryLink")}
-            </a>
           </p>
-        )}
-      </ReadingSection>
-
-      <ReadingSection
-        id="decisions"
-        heading={t(locale, "museum.catalogue.about.decisions.heading")}
-      >
-        <p className={PROSE}>
-          {t(locale, "museum.catalogue.about.decisions.body")}
-        </p>
-        <p className={LINK_ROW}>
-          <Link
-            href={museumRoutes.decisions}
-            prefetch={false}
-            className={TEXT_LINK}
-          >
-            {t(locale, "museum.catalogue.about.decisions.link")}
-          </Link>
-        </p>
-        {policies.length === 0 ? null : (
-          <div className="tw-mt-8">
-            <h3 className="tw-m-0 tw-mb-3 tw-text-xl tw-font-semibold tw-text-iron-50">
-              {t(locale, "museum.catalogue.about.policies.heading")}
-            </h3>
-            <LinkList
-              links={policies.map((policy) => ({
-                label: policy.title,
-                href: policy.href,
-              }))}
-              linkClassName={LIST_LINK}
-            />
-          </div>
-        )}
-      </ReadingSection>
-
-      <AboutTexts groups={textGroups} />
-
-      <ReadingSection
-        id="corrections"
-        heading={t(locale, "museum.catalogue.about.corrections.heading")}
-      >
-        <p className={PROSE}>
-          {t(locale, "museum.catalogue.about.corrections.body")}
-        </p>
-        <p className={LINK_ROW}>
-          <Link href={CORRECTIONS_URL} className={TEXT_LINK}>
-            {t(locale, "museum.catalogue.about.corrections.link")}
-          </Link>
-        </p>
-      </ReadingSection>
+        </PracticalSection>
+      </div>
     </ReadingPage>
   );
 }

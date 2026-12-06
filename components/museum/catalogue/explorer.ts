@@ -10,6 +10,11 @@ export function ethereumAddressUrl(address: string): string {
   return `${ETHERSCAN}/address/${address}`;
 }
 
+/** A transaction on Ethereum mainnet, on Etherscan. */
+export function ethereumTransactionUrl(hash: string): string {
+  return `${ETHERSCAN}/tx/${hash}`;
+}
+
 export function sepoliaAddressUrl(address: string): string {
   return `${SEPOLIA_ETHERSCAN}/address/${address}`;
 }

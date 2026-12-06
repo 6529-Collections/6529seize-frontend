@@ -3,9 +3,11 @@ import AboutTextPage, {
   generateMetadata,
 } from "@/app/museum/network/about/[slug]/page";
 import MuseumAboutPage from "@/app/museum/network/about/page";
+import MuseumStandardsPage from "@/app/museum/network/about/standards/page";
 import {
   aboutTextDescription,
-  aboutTextGroups,
+  howTheMuseumWorks,
+  standardLinks,
 } from "@/app/museum/network/about/aboutTexts";
 import { getCatalogue } from "@/lib/museum/catalogue/runtime.server";
 import type {
@@ -113,18 +115,25 @@ function ready(texts: readonly CatalogueAboutText[] = aboutTexts) {
 beforeEach(() => ready());
 
 describe("About texts", () => {
-  it("groups the founding note, then statements, then standards, A to Z", () => {
+  it("gives one line per kind of text, the standards on a page of their own", () => {
     expect(
-      aboutTextGroups(aboutTexts).map((group) => [
-        group.documentClass,
-        group.links.map((link) => link.label),
+      howTheMuseumWorks({ aboutTexts, policies: [] }).map((group) => [
+        group.key,
+        group.links.map((link) => link.href),
       ])
     ).toEqual([
-      ["foundingNote", ["Founding and Operating Principles"]],
-      ["institutionalStatement", ["The Open Museum"]],
-      ["museumStandard", ["BagIt", "CAIP-19"]],
+      [
+        "foundingNote",
+        ["/museum/network/about/founding-and-operating-principles"],
+      ],
+      ["statements", ["/museum/network/about/open-museum"]],
+      ["standards", ["/museum/network/about/standards"]],
     ]);
-    expect(aboutTextGroups([])).toEqual([]);
+    expect(standardLinks(aboutTexts).map((link) => link.label)).toEqual([
+      "BagIt",
+      "CAIP-19",
+    ]);
+    expect(howTheMuseumWorks({ aboutTexts: [], policies: [] })).toEqual([]);
   });
 
   it("describes a text from its opening, in at most 160 characters", () => {
@@ -194,7 +203,44 @@ describe("About text page", () => {
 });
 
 describe("About page", () => {
-  it("lists the texts on how the Museum works, by group", async () => {
+  it("opens on the idea, then the invitation, then the practical layer", async () => {
+    render(await MuseumAboutPage());
+    expect(
+      screen.getByRole("heading", {
+        level: 1,
+        name: "The museum of the network",
+      })
+    ).toBeInTheDocument();
+    expect(
+      screen
+        .getAllByRole("heading", { level: 2 })
+        .map((heading) => heading.textContent)
+    ).toEqual([
+      "Art of the network",
+      "The museum of the network",
+      "Chosen by the network",
+      "Paid for by the network",
+      "Held for the network, forever",
+      "Kept on the network",
+      "Any front door",
+      "The Collection today",
+      "How works come in",
+      "Take part",
+      "Using the images",
+      "Check it yourself",
+      "How the Museum works",
+      "Corrections and contact",
+    ]);
+    const quote = screen.getByText(/most democratic one/u).closest("figure");
+    expect(quote).toHaveTextContent("punk6529");
+    expect(
+      screen.getByText(
+        "0 works in the Collection and 0 coming, by 0 artists, from 0 acquisitions and 0 decisions."
+      )
+    ).toBeInTheDocument();
+  });
+
+  it("links each kind of text under How the Museum works", async () => {
     render(await MuseumAboutPage());
     const heading = screen.getByRole("heading", {
       level: 2,
@@ -203,19 +249,26 @@ describe("About page", () => {
     const section = heading.closest("section") as HTMLElement;
     expect(
       within(section)
-        .getAllByRole("heading", { level: 3 })
-        .map((item) => item.textContent)
-    ).toEqual(["Founding note", "Statements", "Standards"]);
-    expect(
-      within(section)
         .getAllByRole("link")
         .map((link) => link.getAttribute("href"))
     ).toEqual([
       "/museum/network/about/founding-and-operating-principles",
       "/museum/network/about/open-museum",
-      "/museum/network/about/bagit",
-      "/museum/network/about/caip-19",
+      "/museum/network/about/standards",
     ]);
+    expect(section).toHaveTextContent("Founding note.");
+    expect(section).toHaveTextContent("Standards.");
+  });
+
+  it("says the signers could not be read when the records name no Safe", async () => {
+    render(await MuseumAboutPage());
+    expect(
+      screen.getByText("The signers could not be read from Ethereum.")
+    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Try again" })).toHaveAttribute(
+      "href",
+      "/museum/network/about"
+    );
   });
 
   it("leaves the section out when the records file no text under About", async () => {
@@ -225,7 +278,24 @@ describe("About page", () => {
       screen.queryByRole("heading", { name: "How the Museum works" })
     ).toBeNull();
     expect(
-      screen.getByRole("heading", { level: 2, name: "Corrections" })
+      screen.getByRole("heading", { level: 2, name: "Corrections and contact" })
     ).toBeInTheDocument();
+  });
+});
+
+describe("Standards page", () => {
+  it("lists the standards A to Z under About", async () => {
+    render(await MuseumStandardsPage());
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Standards" })
+    ).toBeInTheDocument();
+    const trail = screen.getByRole("navigation", { name: "Breadcrumb" });
+    expect(trail).toHaveTextContent("About");
+    expect(
+      screen
+        .getAllByRole("link")
+        .filter((link) => link.closest("nav") === null)
+        .map((link) => link.getAttribute("href"))
+    ).toEqual(["/museum/network/about/bagit", "/museum/network/about/caip-19"]);
   });
 });

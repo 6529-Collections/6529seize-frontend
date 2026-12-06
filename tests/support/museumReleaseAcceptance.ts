@@ -49,6 +49,8 @@ export interface MuseumIndexRoute {
   readonly heading: string;
   /** The navigation item the index is, or null for the home page. */
   readonly navLabel: MuseumNavigationLabel | null;
+  /** The document title, when it is not the H1: About opens on its idea. */
+  readonly documentTitle?: string;
 }
 
 export const MUSEUM_INDEX_ROUTES: readonly MuseumIndexRoute[] = [
@@ -70,7 +72,12 @@ export const MUSEUM_INDEX_ROUTES: readonly MuseumIndexRoute[] = [
     navLabel: "Decisions",
   },
   { path: "/museum/network/essays", heading: "Essays", navLabel: "Essays" },
-  { path: "/museum/network/about", heading: "About", navLabel: "About" },
+  {
+    path: "/museum/network/about",
+    heading: "The museum of the network",
+    navLabel: "About",
+    documentTitle: "About",
+  },
 ];
 
 /** Subjects from the catalog's first release that every later release keeps. */
@@ -204,7 +211,8 @@ export const MUSEUM_TEMPLATE_ROUTES: readonly MuseumTemplateRoute[] = [
   {
     template: "about",
     path: "/museum/network/about",
-    heading: "About",
+    heading: "The museum of the network",
+    documentTitle: "About",
     navLabel: "About",
     endsWithRecord: false,
   },
