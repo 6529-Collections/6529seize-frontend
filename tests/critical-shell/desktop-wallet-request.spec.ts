@@ -193,6 +193,9 @@ async function routeReadRpc(page: Page, to: string) {
 }
 
 test.describe("Desktop wallet request page", () => {
+  // The first test here is often the first page a fresh dev server compiles.
+  test.use({ devRoutes: ["/browser-connector"] });
+
   test.beforeEach(({ baseURL }) => {
     // The page accepts only 6529 Desktop's local origin.
     test.skip(
