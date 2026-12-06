@@ -18,7 +18,7 @@ import {
 /** 6529's own Ethereum RPC, which the browser reads for the Safe and its history. */
 export const MAINNET_RPC_URL = "https://rpc1.6529.io";
 /** The 6529 chain's public gateway, read until a visitor can choose their own. */
-export const IDENTITY_GATEWAY = "https://gateway.6529.io";
+const IDENTITY_GATEWAY = "https://gateway.6529.io";
 
 const SAFE_ABI = parseAbi([
   "function getOwners() view returns (address[])",

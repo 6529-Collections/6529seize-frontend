@@ -202,6 +202,10 @@ describe("about figures", () => {
         artists: [
           artist("Casey Reas", [], { works: [held] }),
           artist("Open Call Artist", [], { works: [picked] }),
+          artist("Coming Artist", [], {
+            works: [work("coming", { status: "coming" })],
+          }),
+          artist("Magnum Photos", [], { isOrganization: true, works: [held] }),
         ],
         acquisitions: [
           acquisition("reas", "gift", [held]),
@@ -213,7 +217,10 @@ describe("about figures", () => {
     ).toEqual({
       works: 13,
       coming: 0,
-      artists: 1,
+      // People with a work in the Collection or coming: Casey Reas and the
+      // coming artist. The open call's pick has no status, and an
+      // organization is no artist of the count.
+      artists: 2,
       acquisitions: 1,
       decisions: 6,
     });

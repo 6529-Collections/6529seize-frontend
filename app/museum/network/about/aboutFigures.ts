@@ -1,10 +1,10 @@
 import type { Catalogue } from "@/lib/museum/catalogue/types";
-import { acquiredCount, collectionArtistCount } from "../_home/homeModel";
+import { acquiredCount, collectionArtists } from "../_home/homeModel";
 
 type FigureSource = Pick<Catalogue, "counts" | "artists" | "acquisitions">;
 
 /** The figures "The Collection today" gives in one sentence. */
-export interface CollectionToday {
+interface CollectionToday {
   readonly works: number;
   readonly coming: number;
   readonly artists: number;
@@ -17,7 +17,10 @@ export function collectionToday(catalogue: FigureSource): CollectionToday {
   return {
     works: catalogue.counts.worksInCollection,
     coming: catalogue.counts.worksComing,
-    artists: collectionArtistCount(catalogue.artists),
+    // People with a work in the Collection or coming, as the Artists page lists them.
+    artists: collectionArtists(catalogue.artists).filter(
+      (artist) => !artist.isOrganization
+    ).length,
     acquisitions: acquiredCount(catalogue.acquisitions),
     decisions: catalogue.counts.decisions,
   };

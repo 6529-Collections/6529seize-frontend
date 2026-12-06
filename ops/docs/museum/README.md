@@ -39,24 +39,31 @@ header on wide screens, and a **Search** link at the end of the menu below
 short sections. The invitation to take part follows as a pull quote. Below it,
 in smaller type, comes the practical layer: the Collection today (live counts
 from the registry), how works come in, taking part, using the images, checking
-the records, how the Museum works, and corrections.
+the records, how the Museum works, and corrections. The counts and "How the
+Museum works" need the registry, and are left out when it cannot be read.
 
 Under "Held for the network, forever", the visitor's browser reads the signers
 of the Safe that the Museum's records name, and how many must agree. It reads
-them from Ethereum at the latest block, with each signer's ENS name and, where
-the wallet has one, its identity on the 6529 chain through `gateway.6529.io`.
-When the gateway does not answer, the list shows addresses and ENS names only.
-The browser reads Ethereum through 6529's own RPC, `rpc1.6529.io`. It then looks back through the Safe's last 128,000 blocks, about 18 days, for
-the newest change of signers or threshold, and gives its date, block and
-transaction. When no change falls in that span, the line is left out.
+them from Ethereum at the latest block, through 6529's own RPC, `rpc1.6529.io`.
+For each signer it reads the primary ENS name, where there is one, and the
+identity on the 6529 chain through `gateway.6529.io`: handle, display name and
+picture. A signer whose identity cannot be read shows its ENS name and address
+only. When no identity can be read, a line under the list says so. When the
+registry cannot be read, or the records name no single custody account on
+Ethereum mainnet, the box shows "The signers could not be read from Ethereum."
+and **Try again**. The browser then looks back through the Safe's last 128,000
+blocks, about 18 days, for the newest change of signers or threshold, and gives
+its date, block and transaction. When no change falls in that span, the line is
+left out.
+
 "How the Museum works" gives one line each to the founding note, the policies,
 the statements and the standards; the standards are listed on a page of their
 own.
 
 A page shows only what the records establish. A policy text gets a page only
-when a decision of the Network adopts it. The Museum's founding note,
-statements and standards are listed on About, each with its own page, once
-the registry files them there. A work's status is
+when a decision of the Network adopts it. The Museum's founding note and statements are listed on About and its standards
+on the Standards page, each text with its own page, once the registry files
+them there. A work's status is
 **In the Collection**, **Coming** or **Proposed**; a decision's outcome is
 **Adopted**, **Not adopted** or **Open**. A decision page gives what was
 decided in the decision record's own words; a work with no published image

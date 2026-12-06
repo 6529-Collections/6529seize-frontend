@@ -260,6 +260,17 @@ describe("About page", () => {
     expect(section).toHaveTextContent("Standards.");
   });
 
+  it("says the signers could not be read when the records name no Safe", async () => {
+    render(await MuseumAboutPage());
+    expect(
+      screen.getByText("The signers could not be read from Ethereum.")
+    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Try again" })).toHaveAttribute(
+      "href",
+      "/museum/network/about"
+    );
+  });
+
   it("leaves the section out when the records file no text under About", async () => {
     ready([]);
     render(await MuseumAboutPage());

@@ -26,7 +26,7 @@ export function aboutTextDescription(text: CatalogueAboutText): string {
 }
 
 /** One line of "How the Museum works": a kind of text, what it holds, its links. */
-export interface WorksGroup {
+interface WorksGroup {
   readonly key: "foundingNote" | "policies" | "statements" | "standards";
   readonly term: MessageKey;
   readonly body: MessageKey;
@@ -85,7 +85,7 @@ export function howTheMuseumWorks(
           ? []
           : [
               {
-                label: t(locale, "museum.catalogue.about.standards.title"),
+                label: t(locale, "museum.catalogue.about.standards.link"),
                 href: museumRoutes.aboutStandards,
               },
             ],

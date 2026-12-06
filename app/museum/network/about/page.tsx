@@ -121,6 +121,24 @@ const WAYS: readonly { term: MessageKey; body: MessageKey }[] = [
   },
 ];
 
+/**
+ * In the signers' place when the records name no single Safe, or cannot be
+ * read: the paragraph above promises a list, so the box says why there is
+ * none. A full reload asks the registry again.
+ */
+function SignersUnavailable() {
+  return (
+    <div className="tw-mt-6 tw-flex tw-max-w-3xl tw-flex-wrap tw-items-center tw-gap-4 tw-rounded-lg tw-border tw-border-solid tw-border-iron-800 tw-bg-iron-950 tw-px-4 tw-py-4 sm:tw-px-6">
+      <p className="tw-m-0 tw-text-sm tw-leading-6 tw-text-iron-300">
+        {t(locale, "museum.catalogue.about.page.signers.failed")}
+      </p>
+      <a href={museumRoutes.about} className={TEXT_LINK}>
+        {t(locale, "museum.catalogue.about.page.signers.retry")}
+      </a>
+    </div>
+  );
+}
+
 function WaveLink() {
   return (
     <Link href={MUSEUM_WAVE_URL} className={TEXT_LINK}>
@@ -260,7 +278,7 @@ export default async function MuseumAboutPage() {
           "museum.catalogue.about.page.held.p2",
         ]}
       >
-        {safe === null ? null : <AboutSigners safe={safe} />}
+        {safe === null ? <SignersUnavailable /> : <AboutSigners safe={safe} />}
       </IdeaSection>
       <IdeaSection
         id="kept"
