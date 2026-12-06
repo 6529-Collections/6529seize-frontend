@@ -13604,8 +13604,13 @@ ${"Additional terms for review.\n\n".repeat(30)}End of submission terms.`,
       // behind it through its leaderboard card for either voting entry point.
       // The layout can remount while the sheet opens and closes, so find its
       // container from the current card on every read instead of holding one.
+      // The open sheet hides the page from assistive tech, so a role locator
+      // finds nothing then; find the card by CSS instead.
+      const backgroundCard = page.locator(
+        'main [data-competition-entry="entry-alpha"]'
+      );
       const findBackground = () =>
-        leaderboardCard.evaluateHandle((element) => {
+        backgroundCard.evaluateHandle((element) => {
           let parent = element.parentElement;
           while (
             parent &&
