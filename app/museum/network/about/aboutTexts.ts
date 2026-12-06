@@ -1,55 +1,35 @@
 import { compareLocalized } from "@/i18n/format";
 import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { t, type MessageKey } from "@/i18n/messages";
+import { nameKey } from "@/lib/museum/catalogue/recordFields";
+import { museumRoutes } from "@/lib/museum/catalogue/routes";
 import type {
   AboutTextClass,
+  Catalogue,
   CatalogueAboutText,
   CatalogueLink,
 } from "@/lib/museum/catalogue/types";
 import { fitDescription, markdownExcerpt } from "../_reading/museumText";
+import { termLines } from "./aboutStatement";
 
 const locale = DEFAULT_LOCALE;
 
-/** About's groups of texts, in the order the page lists them. */
-const GROUPS: readonly {
-  documentClass: AboutTextClass;
-  heading: MessageKey;
-}[] = [
-  {
-    documentClass: "foundingNote",
-    heading: "museum.catalogue.about.texts.foundingNote",
-  },
-  {
-    documentClass: "institutionalStatement",
-    heading: "museum.catalogue.about.texts.institutionalStatement",
-  },
-  {
-    documentClass: "museumStandard",
-    heading: "museum.catalogue.about.texts.museumStandard",
-  },
-];
+/**
+ * The About statement's path in the Museum's repository, and the address
+ * segment its file name gives it under About.
+ */
+const STATEMENT_PATH = "docs/the-museum-of-the-network.md";
+const STATEMENT_SLUG = "the-museum-of-the-network";
 
-export interface AboutTextGroup {
-  readonly documentClass: AboutTextClass;
-  readonly heading: MessageKey;
-  readonly links: readonly CatalogueLink[];
+function isAboutStatement(text: CatalogueAboutText): boolean {
+  return text.text.path === STATEMENT_PATH || text.slug === STATEMENT_SLUG;
 }
 
-/**
- * The texts on how the Museum works: the founding note, then statements,
- * then standards, each A to Z by title. Groups with no text are left out.
- */
-export function aboutTextGroups(
+/** The About statement, the words of the About page, when the records file it under About. */
+export function aboutStatement(
   texts: readonly CatalogueAboutText[]
-): AboutTextGroup[] {
-  return GROUPS.map(({ documentClass, heading }) => ({
-    documentClass,
-    heading,
-    links: texts
-      .filter((text) => text.documentClass === documentClass)
-      .sort((left, right) => compareLocalized(locale, left.title, right.title))
-      .map((text) => ({ label: text.title, href: text.href })),
-  })).filter((group) => group.links.length > 0);
+): CatalogueAboutText | null {
+  return texts.find(isAboutStatement) ?? null;
 }
 
 /** A 110 to 160 character description of an About text, from its opening. */
@@ -63,4 +43,113 @@ export function aboutTextDescription(text: CatalogueAboutText): string {
     excerpt,
     lead,
   ]);
+}
+
+/** One line of "How the Museum works": a kind of text, what it holds, its links. */
+interface WorksGroup {
+  readonly key: "foundingNote" | "policies" | "statements" | "standards";
+  readonly term: MessageKey;
+  readonly body: MessageKey;
+  readonly links: readonly CatalogueLink[];
+}
+
+const byTitle = (left: { title: string }, right: { title: string }) =>
+  compareLocalized(locale, left.title, right.title);
+
+function linksOf(
+  texts: readonly CatalogueAboutText[],
+  documentClass: AboutTextClass
+): CatalogueLink[] {
+  return texts
+    .filter((text) => text.documentClass === documentClass)
+    .sort(byTitle)
+    .map((text) => ({ label: text.title, href: text.href }));
+}
+
+/**
+ * "How the Museum works", one line per kind of text: the founding note, the
+ * policies a decision adopted, the statements, and the standards, which are
+ * listed on a page of their own. A kind with no text is left out. The About
+ * statement is the About page itself, so it is not among the statements.
+ */
+export function howTheMuseumWorks(
+  catalogue: Pick<Catalogue, "aboutTexts" | "policies">
+): WorksGroup[] {
+  const texts = catalogue.aboutTexts.filter((text) => !isAboutStatement(text));
+  const standards = linksOf(texts, "museumStandard");
+  const groups: WorksGroup[] = [
+    {
+      key: "foundingNote",
+      term: "museum.catalogue.about.page.works.foundingNote.term",
+      body: "museum.catalogue.about.page.works.foundingNote.body",
+      links: linksOf(texts, "foundingNote"),
+    },
+    {
+      key: "policies",
+      term: "museum.catalogue.about.page.works.policies.term",
+      body: "museum.catalogue.about.page.works.policies.body",
+      links: [...catalogue.policies]
+        .sort(byTitle)
+        .map((policy) => ({ label: policy.title, href: policy.href })),
+    },
+    {
+      key: "statements",
+      term: "museum.catalogue.about.page.works.statements.term",
+      body: "museum.catalogue.about.page.works.statements.body",
+      links: linksOf(texts, "institutionalStatement"),
+    },
+    {
+      key: "standards",
+      term: "museum.catalogue.about.page.works.standards.term",
+      body: "museum.catalogue.about.page.works.standards.body",
+      links:
+        standards.length === 0
+          ? []
+          : [
+              {
+                label: t(locale, "museum.catalogue.about.standards.link"),
+                href: museumRoutes.aboutStandards,
+              },
+            ],
+    },
+  ];
+  return groups.filter((group) => group.links.length > 0);
+}
+
+/** A line of "How the Museum works" in the statement's words, with its links. */
+interface WorksLine {
+  readonly term: string;
+  readonly markdown: string;
+  readonly links: readonly CatalogueLink[];
+}
+
+/**
+ * "How the Museum works" in the statement's words: each line with the links
+ * of the kind of text its term names ("Policies." the policies), then the
+ * kinds no line names. Null when the section is not a list of such lines.
+ */
+export function statementWorks(
+  markdown: string,
+  groups: readonly WorksGroup[]
+): { readonly lines: WorksLine[]; readonly rest: WorksGroup[] } | null {
+  const lines = termLines(markdown);
+  if (lines === null) return null;
+  const termOf = (group: WorksGroup) => nameKey(t(locale, group.term));
+  const named = new Set(lines.map((line) => nameKey(line.term)));
+  return {
+    lines: lines.map((line) => ({
+      ...line,
+      links:
+        groups.find((group) => termOf(group) === nameKey(line.term))?.links ??
+        [],
+    })),
+    rest: groups.filter((group) => !named.has(termOf(group))),
+  };
+}
+
+/** The standards, A to Z by title, for their own page. */
+export function standardLinks(
+  texts: readonly CatalogueAboutText[]
+): CatalogueLink[] {
+  return linksOf(texts, "museumStandard");
 }

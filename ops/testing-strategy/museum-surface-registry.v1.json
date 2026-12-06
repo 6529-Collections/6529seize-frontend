@@ -87,6 +87,11 @@
       "surface_ids": ["museum.about.proposition"]
     },
     {
+      "file": "app/museum/network/about/standards/page.tsx",
+      "path": "/museum/network/about/standards",
+      "surface_ids": ["museum.about.proposition"]
+    },
+    {
       "file": "app/museum/network/acquisitions/[slug]/page.tsx",
       "path": "/museum/network/acquisitions/[slug]",
       "surface_ids": ["museum.acquisition"]
@@ -259,11 +264,23 @@
       ]
     },
     {
+      "file": "app/museum/network/about/AboutSigners.tsx",
+      "surface_ids": ["museum.about.proposition"]
+    },
+    {
       "file": "app/museum/network/about/aboutFigures.ts",
       "surface_ids": ["museum.about.proposition"]
     },
     {
+      "file": "app/museum/network/about/aboutStatement.ts",
+      "surface_ids": ["museum.about.proposition"]
+    },
+    {
       "file": "app/museum/network/about/aboutTexts.ts",
+      "surface_ids": ["museum.about.proposition"]
+    },
+    {
+      "file": "app/museum/network/about/signers.json/route.ts",
       "surface_ids": ["museum.about.proposition"]
     },
     {
