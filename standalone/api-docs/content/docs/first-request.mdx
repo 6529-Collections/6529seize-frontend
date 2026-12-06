@@ -1,0 +1,64 @@
+---
+title: Make your first request
+description: Look up the 6529Museum identity with one public GET request.
+---
+
+Identities are public, so this request needs no account, key or wallet. Copy
+it into a terminal:
+
+```bash title="Public 6529 API"
+curl -fsS https://api.6529.io/api/identities/6529museum
+```
+
+Or see the same response in your browser:
+
+<OpenLiveJson href="https://api.6529.io/api/identities/6529museum" />
+
+## What comes back
+
+The response is the identity behind the handle. An excerpt:
+
+```json title="Response (excerpt)"
+{
+  "id": "0f82d63e-87b4-11ee-9d82-029a0e4b6159",
+  "handle": "6529Museum",
+  "normalised_handle": "6529museum",
+  "classification": "ORGANIZATION",
+  "primary_wallet": "0xc6400a5584db71e41b0e5dfbdc769b54b91256cd",
+  "display": "social.6529museum.eth - 6529museum.eth",
+  "level": 100
+}
+```
+
+- `handle` is the profile's name as it is displayed; `normalised_handle` is its
+  lowercase form.
+- `id` identifies the profile in other responses, such as the author of a
+  drop.
+- `primary_wallet` is the profile's main wallet. The full response also lists
+  every consolidated wallet in `wallets`, with community metrics such as
+  `tdh`, `rep` and `level`.
+- `classification` says what kind of profile this is. 6529Museum is an
+  organization.
+
+## Other ways to name an identity
+
+The last part of the path is an identity key. A handle in any letter case, an
+ENS name or a wallet address all find the same profile:
+
+```bash title="Public 6529 API"
+curl -fsS https://api.6529.io/api/identities/6529museum.eth
+curl -fsS https://api.6529.io/api/identities/0xc6400a5584db71e41b0e5dfbdc769b54b91256cd
+```
+
+To print only the handle, pipe the response through
+[jq](https://jqlang.org/):
+
+```bash title="Public 6529 API"
+curl -fsS https://api.6529.io/api/identities/6529museum | jq -r .handle
+```
+
+Every field and status code is in the reference:
+[Look up an identity](/reference/identities/get-identity-by-key).
+
+Next, [authenticate a script](/authenticate-a-script) when you need to act for
+a profile, or [read a wave and its drops](/read-a-wave), which needs no sign-in.

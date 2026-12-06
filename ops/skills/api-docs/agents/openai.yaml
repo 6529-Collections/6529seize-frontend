@@ -1,0 +1,4 @@
+interface:
+  display_name: "API Docs"
+  short_description: "Keep the /api/docs site in step with openapi.yaml."
+  default_prompt: "Check and update the API docs after this openapi.yaml change."

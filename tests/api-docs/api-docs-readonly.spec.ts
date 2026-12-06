@@ -1,0 +1,86 @@
+import { existsSync } from "node:fs";
+
+import {
+  expect,
+  expectNoHorizontalOverflow,
+  test,
+  waitForRouteReady,
+} from "../testHelpers";
+import { inferPlaywrightEnvironment } from "../support/readonlyMutationGuard";
+import { gotoDocumentWithTransientRetry } from "../support/routeReadiness";
+import { expectUrlState } from "../support/urlState";
+
+// The API docs are a static export that deploy builds copy into public/ and
+// the app serves at /api/docs through rewrites (config/apiDocs.ts). Jest
+// covers the rewrites; this checks a deployed site end to end: the page
+// files and their assets are in the deploy, the app's CSP lets them hydrate,
+// client navigation finds the export's payload files, and search reads its
+// index. Guide wording and endpoint pages are checked by `api-docs:check`.
+test.describe("API docs @surface @readonly", () => {
+  // Only deploy builds bundle the docs into public/. A local app serves them
+  // only after `6529 run api-docs:bundle`, so local runs without it skip.
+  test.skip(
+    ({ baseURL }) =>
+      inferPlaywrightEnvironment(baseURL) === "local" &&
+      !existsSync("public/api/docs/index.html"),
+    "the API docs are bundled by deploy builds; run `6529 run api-docs:bundle` before building the app to run this locally"
+  );
+
+  test("serves the docs, navigates between pages and searches", async ({
+    page,
+  }) => {
+    const response = await gotoDocumentWithTransientRetry(page, "/api/docs");
+    expect(response?.status()).toBe(200);
+    await waitForRouteReady(page);
+    await expect(page).toHaveTitle("Welcome | 6529 API docs");
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Welcome" })
+    ).toBeVisible();
+    await expectNoHorizontalOverflow(page);
+
+    // A link in the page body, so it is visible on every viewport.
+    await page
+      .getByRole("main")
+      .getByRole("link", { name: "Key concepts", exact: true })
+      .click();
+    await expectUrlState(page, (url) => url.pathname === "/api/docs/concepts");
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Key concepts" })
+    ).toBeVisible();
+
+    // "Search" in the sidebar on desktop, "Open Search" in the mobile header.
+    await page
+      .getByRole("button", { name: /^(Open )?Search/ })
+      .filter({ visible: true })
+      .first()
+      .click();
+    const search = page.getByRole("dialog", { name: "Search" });
+    await search.getByRole("combobox", { name: "Search" }).fill("identity");
+    const result = search.getByText("Look up an identity").first();
+    await expect(result).toBeVisible({ timeout: 15000 });
+    await result.click();
+    await expectUrlState(
+      page,
+      (url) =>
+        url.pathname === "/api/docs/reference/identities/get-identity-by-key"
+    );
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Look up an identity" })
+    ).toBeVisible();
+  });
+
+  test("redirects a trailing slash and answers a missing page with 404", async ({
+    page,
+  }) => {
+    const redirect = await page.request.get("/api/docs/concepts/", {
+      maxRedirects: 0,
+    });
+    expect(redirect.status()).toBe(308);
+    expect(redirect.headers()["location"]).toMatch(/\/api\/docs\/concepts$/);
+
+    const missing = await page.request.get("/api/docs/no-such-page", {
+      maxRedirects: 0,
+    });
+    expect(missing.status()).toBe(404);
+  });
+});

@@ -271,6 +271,11 @@ live in `generated/` and are produced by:
 If generated output changes, include the source change and the regenerated
 files in the same pull request so reviewers can verify the relationship.
 
+The API docs site in [standalone/api-docs](standalone/api-docs/README.md) is
+built from the same file. After changing `openapi.yaml`, run
+`6529 run api-docs:check` and update the guides it reports, following
+[the API docs skill](ops/skills/api-docs/SKILL.md), in the same pull request.
+
 ## Pull Requests
 
 Before opening a pull request:
