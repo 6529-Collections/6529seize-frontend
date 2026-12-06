@@ -2731,6 +2731,15 @@ function writeEmptyResponse(res, status) {
 }
 
 const mockApiExactReadRoutes = new Map([
+  // These packs build with encrypted DMs off, so the app still runs the
+  // unencrypted DM unread poll. Answer it with a valid empty snapshot for the
+  // signed-in profile: the app then synchronizes once instead of retrying an
+  // answer it cannot read every few seconds.
+  [
+    "/api/dm-drops/unread/snapshot",
+    () => ({ profile_id: SANDBOX_PROFILE_ID, count: 0, conversations: [] }),
+  ],
+  ["/api/dm-drops/unread", () => ({ count: 0 })],
   [
     `/api/v3/waves/${SANDBOX_NOTIFICATION_WAVE_ID}`,
     () => ({
