@@ -164,6 +164,10 @@
   ],
   "support_files": [
     {
+      "file": "app/museum/network/_home/HeroSlideshow.tsx",
+      "surface_ids": ["museum.home"]
+    },
+    {
       "file": "app/museum/network/_home/HomeMechanism.tsx",
       "surface_ids": ["museum.home"]
     },
@@ -177,6 +181,10 @@
     },
     {
       "file": "app/museum/network/_home/HomeVerify.tsx",
+      "surface_ids": ["museum.home"]
+    },
+    {
+      "file": "app/museum/network/_home/heroShow.ts",
       "surface_ids": ["museum.home"]
     },
     {

@@ -5,6 +5,7 @@ import type {
   CatalogueArtist,
   CatalogueDecision,
   CatalogueImage,
+  CataloguePlayable,
   CataloguePublicHolding,
   CatalogueStatus,
   CatalogueWork,
@@ -13,6 +14,22 @@ import type {
 } from "@/lib/museum/catalogue/types";
 
 /** Small hand-built Catalogue-shaped records for the home page's tests. */
+
+/** A landscape image the hero can show: 3:2, 2,400 pixels wide at most. */
+export function heroImage(key: string, aspectRatio = 1.5): CatalogueImage {
+  return {
+    key,
+    altText: `Photograph ${key}`,
+    derivatives: [640, 1280, 2400].map((width) => ({
+      width,
+      height: Math.round(width / aspectRatio),
+      cid: `bafkrei${key}${width}`,
+      sha256: "00".repeat(32),
+      byteSize: width * 100,
+    })),
+    aspectRatio,
+  };
+}
 
 export const IMAGE: CatalogueImage = {
   key: "image",
@@ -39,6 +56,8 @@ export function work(
     readonly image?: CatalogueImage | null;
     readonly copyright?: string | null;
     readonly creditLine?: string | null;
+    readonly playable?: CataloguePlayable | null;
+    readonly liveView?: string | null;
   } = {}
 ): CatalogueWork {
   return {
@@ -54,6 +73,8 @@ export function work(
     image: options.image === undefined ? IMAGE : options.image,
     creditLine: options.creditLine ?? null,
     copyright: options.copyright ?? null,
+    playable: options.playable ?? null,
+    liveView: options.liveView ?? null,
   } as unknown as CatalogueWork;
 }
 

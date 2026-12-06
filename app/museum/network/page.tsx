@@ -8,7 +8,7 @@ import { t } from "@/i18n/messages";
 import { museumRoutes } from "@/lib/museum/catalogue/routes";
 import { getCatalogue } from "@/lib/museum/catalogue/runtime.server";
 import { TEXT_LINK } from "./_home/homeFormat";
-import { pickHeroWork } from "./_home/homeModel";
+import { heroWorks, visitOrder } from "./_home/homeModel";
 import {
   HomeArtists,
   HomeDecisions,
@@ -72,7 +72,9 @@ export default async function MuseumNetworkHomePage() {
   return (
     <div className="tw-min-w-0 tw-space-y-20 sm:tw-space-y-28">
       <JsonLd data={museumJsonLd()} />
-      <HomeHero work={pickHeroWork(catalogue)} />
+      {/* Drawn for each request: the page renders at request time and
+          is not cached, so each visit opens on a different work. */}
+      <HomeHero works={visitOrder(heroWorks(catalogue.works), Math.random)} />
       <HomeArtists artists={catalogue.artists} />
       <HomePaths catalogue={catalogue} />
       <HomeProvenance
