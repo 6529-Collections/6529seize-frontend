@@ -1,4 +1,9 @@
 import { registerSourceMessages } from "@/i18n/messageRegistry";
+import { STREAM_MESSAGES as STREAM_FOUNDATION_MESSAGES } from "@/i18n/messages/stream";
+
+// Staging only: the PR 4526 foundation copy stays registered for its unrouted
+// components; no key is shared with the 6529 Stream pages below.
+export const STREAM_NAMESPACE_MESSAGES = registerSourceMessages(STREAM_FOUNDATION_MESSAGES);
 
 /** Copy for the 6529 Stream collection pages (/stream and its work pages). */
 export const STREAM_MESSAGES = registerSourceMessages({
