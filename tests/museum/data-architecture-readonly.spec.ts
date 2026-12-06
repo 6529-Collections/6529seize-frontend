@@ -24,9 +24,11 @@ import {
 } from "../support/museumReleaseAcceptance";
 
 // The data-architecture reading room is a set of About texts, one per source
-// file, under /museum/network/about/<file-slug>. About lists every one; two
-// representative texts cover the About text template.
+// file, under /museum/network/about/<file-slug>. About links its Standards
+// page, which lists every one; two representative texts cover the About text
+// template.
 const ABOUT_PATH = "/museum/network/about";
+const STANDARDS_PATH = `${ABOUT_PATH}/standards`;
 const MOBILE_PROJECT = "web-mobile-chromium";
 const MOBILE_VIEWPORT = { width: 390, height: 844 } as const;
 const DEPLOYED_ENVIRONMENT =
@@ -119,16 +121,22 @@ test.describe("Museum data architecture texts @surface @readonly", () => {
     }
   });
 
-  test("lists the overview, all eleven standards and the Casey audit on About", async ({
+  test("lists the overview, all eleven standards and the Casey audit on the Standards page that About links", async ({
     page,
   }) => {
     await withDiagnostics(page, async () => {
       await openMuseumAcceptanceRoute(page, ABOUT_PATH);
       await expectMuseumNavigation(page, { label: "About", exact: true });
-      await expectMuseumHeading(page, "About");
+      expect(
+        await museumLinksOnPage(page),
+        "About must link its Standards page"
+      ).toContain(STANDARDS_PATH);
+      await openMuseumAcceptanceRoute(page, STANDARDS_PATH);
+      await expectMuseumNavigation(page, { label: "About", exact: false });
+      await expectMuseumHeading(page, "Standards");
       const links = await museumLinksOnPage(page);
       for (const text of [OVERVIEW, ...STANDARDS, CASEY_AUDIT]) {
-        expect(links, `About must link ${text.title}`).toContain(
+        expect(links, `Standards must link ${text.title}`).toContain(
           textPath(text)
         );
         await expect(
