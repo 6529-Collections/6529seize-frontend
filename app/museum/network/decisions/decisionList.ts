@@ -28,6 +28,7 @@ const DECISION_TYPES: readonly DecisionTypeFilter[] = [
   "governance",
   "approval",
   "correction",
+  "amendment",
 ];
 
 const DECISION_OUTCOMES: readonly DecisionOutcome[] = [
