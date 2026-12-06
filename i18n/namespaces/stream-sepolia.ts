@@ -505,8 +505,6 @@ export const STREAM_SEPOLIA_MESSAGES = registerSourceMessages({
   "streamSepolia.facts.itemHash": "Item hash",
   "streamSepolia.facts.collection": "Collection",
   "streamSepolia.facts.collectionValue": "#{id} {name}",
-  "streamSepolia.facts.serial": "Place in its collection",
-  "streamSepolia.facts.serialValue": "Work {n} of the collection (its token number is {token})",
   "streamSepolia.facts.kind": "Kind",
   "streamSepolia.facts.kindOriginal": "1/1",
   "streamSepolia.facts.kindMaster": "1/1 with editions",
