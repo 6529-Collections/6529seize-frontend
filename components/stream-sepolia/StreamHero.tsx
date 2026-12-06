@@ -56,7 +56,7 @@ function FeaturedWork({ sale, now }: { readonly sale: SaleSummary; readonly now:
       <div className="tw-mt-4 tw-flex tw-flex-wrap tw-items-end tw-justify-between tw-gap-x-6 tw-gap-y-2">
         <div className="tw-min-w-0">
           <p className="tw-m-0 tw-text-[11px] tw-font-semibold tw-uppercase tw-tracking-wider tw-text-primary-300">
-            {live ? t(locale, "streamSepolia.featured.liveLabel") : t(locale, "streamSepolia.featured.soldLabel")}
+            {live ? t(locale, "streamSepolia.featured.liveLabel") : t(locale, "streamSepolia.featured.latestLabel")}
           </p>
           <p className="tw-m-0 tw-mt-1 tw-truncate tw-text-2xl tw-font-semibold tw-text-iron-50 group-hover:tw-text-white">{title}</p>
           {artist ? <p className="tw-m-0 tw-mt-0.5 tw-text-sm tw-text-iron-300">{t(locale, "streamSepolia.card.by", { name: artist })}</p> : null}
