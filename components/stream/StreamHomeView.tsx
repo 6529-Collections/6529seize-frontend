@@ -184,6 +184,14 @@ export function StreamHomeView() {
         </Link>
       </p>
       {body}
+      <p className="tw-m-0 tw-mt-12 tw-border-0 tw-border-t tw-border-solid tw-border-white/[0.07] tw-pt-4 tw-text-sm">
+        <Link
+          href="/stream/developers"
+          className="tw-font-medium tw-text-primary-300 tw-underline tw-decoration-primary-400/50 tw-underline-offset-4 hover:tw-text-primary-400"
+        >
+          {t(locale, "stream.about.developers")}
+        </Link>
+      </p>
     </ServerChainClockProvider>
   );
 }

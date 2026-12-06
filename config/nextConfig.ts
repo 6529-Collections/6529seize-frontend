@@ -202,6 +202,18 @@ export function sharedConfig(
     },
     redirects() {
       return Promise.resolve([
+        // The 6529 Stream Sepolia test tools moved under /stream/developers.
+        // Temporary (307): the test instance and its pages will change again.
+        {
+          source: "/stream/sepolia",
+          destination: "/stream/developers/tools",
+          permanent: false,
+        },
+        {
+          source: "/stream/sepolia/:path*",
+          destination: "/stream/developers/tools/:path*",
+          permanent: false,
+        },
         {
           source: "/delegation/delegation-center",
           destination: "/safe-collecting",

@@ -8,7 +8,7 @@ import { t } from "@/i18n/messages";
 import type { MessageKey } from "@/i18n/messages/en-US.complete";
 import "@/i18n/namespaces/stream-sepolia";
 
-export const STREAM_BASE = "/stream/sepolia";
+export const STREAM_BASE = "/stream/developers/tools";
 
 /** A work's page under the test pages. */
 export function workHref(work: { readonly token: string; readonly tokenId: bigint }): string {

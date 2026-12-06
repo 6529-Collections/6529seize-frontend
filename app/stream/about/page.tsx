@@ -47,6 +47,11 @@ export default function StreamAboutPage() {
           ))}
         </section>
       ))}
+      <p className="tw-m-0 tw-mt-10 tw-text-sm">
+        <Link href="/stream/developers" className={LINK}>
+          {t(locale, "stream.about.developers")}
+        </Link>
+      </p>
     </article>
   );
 }
