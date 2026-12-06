@@ -16,7 +16,7 @@ type AppToastRequest = {
   readonly title: string;
 };
 
-const REQUEST_KEYS = ["title", "type"];
+const REQUEST_KEYS: readonly string[] = ["type", "title"];
 
 /**
  * The checked request, or null. Each field is read once and the values
@@ -27,10 +27,10 @@ function toAppToastRequest(value: unknown): AppToastRequest | null {
   if (typeof value !== "object" || value === null || Array.isArray(value)) {
     return null;
   }
-  const keys = Object.keys(value).sort();
+  const keys = Object.keys(value);
   if (
     keys.length !== REQUEST_KEYS.length ||
-    keys.some((key, index) => key !== REQUEST_KEYS[index])
+    !REQUEST_KEYS.every((key) => keys.includes(key))
   ) {
     return null;
   }
