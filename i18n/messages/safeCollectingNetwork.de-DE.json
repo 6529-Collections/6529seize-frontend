@@ -78,7 +78,7 @@
   "safeCollectingNetwork.contractTools.identityLink": "Deine Identität im 6529 Network",
   "safeCollectingNetwork.tap.vault.connects": "Mit nichts, außer einem Besuch, um deiner Identität beizutreten",
   "safeCollectingNetwork.tap.vault.kind": "Eine Hardware-Wallet. Ein SAFE kann im 6529 Network noch nicht signieren, daher kann ein neuer SAFE-Tresor keiner Identität beitreten.",
-  "safeCollectingNetwork.tap.levels.great.vault": "Eine Hardware-Wallet. SAFE-Multisig-Tresore können noch keiner Identität beitreten.",
+  "safeCollectingNetwork.tap.levels.great.vault": "Eine Hardware-Wallet. Ein neuer SAFE kann noch keiner Identität beitreten.",
   "safeCollectingNetwork.tap.vault.never": "Verbinde ihn nie mit einer Website oder App. Die einzige Ausnahme ist ein einzelner Besuch auf 6529.io, um sich anzumelden und deiner Identität beizutreten.",
   "safeCollectingNetwork.tap.vault.rule": "Auf 6529 kommt er einmal vorbei, um sich anzumelden und deiner Identität beizutreten. Danach muss er es nie wieder tun.",
   "safeCollectingNetwork.tap.transaction.rule": "Auf 6529 ist sie Teil deiner Identität, daher zählt auch, was sie enthält.",

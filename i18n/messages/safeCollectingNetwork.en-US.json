@@ -78,7 +78,7 @@
   "safeCollectingNetwork.contractTools.identityLink": "Your identity on the 6529 Network",
   "safeCollectingNetwork.tap.vault.connects": "Nothing, except one visit to join your identity",
   "safeCollectingNetwork.tap.vault.kind": "A hardware wallet. A SAFE can't sign on the 6529 Network yet, so a new SAFE vault can't join an identity.",
-  "safeCollectingNetwork.tap.levels.great.vault": "A hardware wallet. SAFE multisig vaults can't join an identity yet.",
+  "safeCollectingNetwork.tap.levels.great.vault": "A hardware wallet. A new SAFE can't join an identity yet.",
   "safeCollectingNetwork.tap.vault.never": "Never connect it to any site or app. The one exception is a single visit to 6529.io to sign in and join your identity.",
   "safeCollectingNetwork.tap.vault.rule": "On 6529 it visits once, to sign in and join your identity. After that it never has to.",
   "safeCollectingNetwork.tap.transaction.rule": "On 6529 it is part of your identity, so what it holds counts too.",

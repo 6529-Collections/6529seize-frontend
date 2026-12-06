@@ -231,7 +231,7 @@ describe("TapGuide on the 6529 Network", () => {
     ).toBeNull();
     expect(
       screen.getByText(
-        "A hardware wallet. SAFE multisig vaults can't join an identity yet."
+        "A hardware wallet. A new SAFE can't join an identity yet."
       )
     ).toBeInTheDocument();
     expect(

@@ -78,7 +78,7 @@
   "safeCollectingNetwork.contractTools.identityLink": "Tu identidad en la 6529 Network",
   "safeCollectingNetwork.tap.vault.connects": "Nada, salvo una visita para unirse a tu identidad",
   "safeCollectingNetwork.tap.vault.kind": "Una cartera de hardware. Un SAFE todavía no puede firmar en la 6529 Network, así que una bóveda SAFE nueva no puede unirse a una identidad.",
-  "safeCollectingNetwork.tap.levels.great.vault": "Una cartera de hardware. Las bóvedas SAFE multisig todavía no pueden unirse a una identidad.",
+  "safeCollectingNetwork.tap.levels.great.vault": "Una cartera de hardware. Un SAFE nuevo todavía no puede unirse a una identidad.",
   "safeCollectingNetwork.tap.vault.never": "Nunca la conectes a ningún sitio ni aplicación. La única excepción es una sola visita a 6529.io para iniciar sesión y unirse a tu identidad.",
   "safeCollectingNetwork.tap.vault.rule": "En 6529 entra una vez, para iniciar sesión y unirse a tu identidad. Después nunca tiene que volver a hacerlo.",
   "safeCollectingNetwork.tap.transaction.rule": "En 6529 forma parte de tu identidad, así que lo que contiene también cuenta.",
