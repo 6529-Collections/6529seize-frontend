@@ -21,12 +21,13 @@ const ALLOWED_WORKSPACE_KEYS = new Set([
   "minimumReleaseAge",
   "overrides",
 ]);
-// Optional, and limited to the org's own scope: these packages are published by
-// 6529-Collections' own release workflows with npm provenance, so the seven-day
+// Optional, and limited to one package: the 6529 Stream SDK is published by
+// 6529-Collections' own release workflow with npm provenance, so the seven-day
 // age rule, which guards against a compromised third-party release, does not
-// apply to them. Every other package keeps the rule.
+// apply to it. Every other package, including the rest of the org's scope, keeps
+// the rule.
 const OPTIONAL_WORKSPACE_KEYS = new Set(["minimumReleaseAgeExclude"]);
-const ALLOWED_RELEASE_AGE_EXCLUDES = new Set(["@6529-collections/*"]);
+const ALLOWED_RELEASE_AGE_EXCLUDES = new Set(["@6529-collections/stream-sdk"]);
 const SECURE_REPOSITORY_ROOT_ARGUMENT = "--seize-secure-repository-root";
 const SECURE_PNPM_BINARY_ARGUMENT = "--seize-secure-pnpm-binary";
 const ALLOWED_COMMANDS = new Set([
@@ -165,14 +166,14 @@ function validateReleaseAgeExcludes(text) {
     const value = entry?.[1] ?? entry?.[2] ?? entry?.[3];
     if (value === undefined || !ALLOWED_RELEASE_AGE_EXCLUDES.has(value)) {
       throw policyError(
-        "minimumReleaseAgeExclude may list only @6529-collections/*"
+        "minimumReleaseAgeExclude may list only @6529-collections/stream-sdk"
       );
     }
     entries.push(value);
   }
   if (entries.length !== 1) {
     throw policyError(
-      "minimumReleaseAgeExclude must list @6529-collections/* exactly once"
+      "minimumReleaseAgeExclude must list @6529-collections/stream-sdk exactly once"
     );
   }
 }

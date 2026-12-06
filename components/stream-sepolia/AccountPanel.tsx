@@ -23,6 +23,7 @@ import {
 import { getStreamInstance } from "@/lib/stream/instances";
 
 import { FIELD_LABEL, HINT } from "./createShared";
+import { LoadFailed } from "./HistoryNotice";
 import { formatClock } from "./format";
 import { CARD, LABEL } from "./OneOfOnePanel";
 import { StepRunner, type Step } from "./StepRunner";
@@ -243,6 +244,8 @@ export function AccountPanel({ viewer }: { readonly viewer: Address }) {
     refetchInterval: 60_000,
   });
   if (own.isLoading) return null;
+  // Not read is not "no account": a failed read says so and offers a retry.
+  if (own.isError) return <LoadFailed error={own.error} onRetry={() => void own.refetch()} />;
   if (own.data) {
     return (
       <>
