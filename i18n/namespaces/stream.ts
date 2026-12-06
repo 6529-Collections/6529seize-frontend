@@ -39,6 +39,7 @@ export const STREAM_MESSAGES = registerSourceMessages({
   "stream.editions.closed": "Edition bidding ended · waiting to be finished",
   "stream.editions.noneSold": "No editions sold",
   "stream.editions.notOpened": "Edition sale not open yet",
+  "stream.editions.neverOpened": "No edition sale was held",
   "stream.editions.empty": "No works with editions yet.",
   "stream.editions.metaTitle": "Editions · 6529 Stream",
   "stream.editions.metaDescription": "6529 Stream works sold with editions on the Sepolia testnet, with where each edition sale stands.",

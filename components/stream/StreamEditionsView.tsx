@@ -47,7 +47,8 @@ function editionStatus(entry: StreamEditionCard, now: number, locale: SupportedL
     case "void":
       return { amount: t(locale, "stream.editions.noneSold"), left: null };
     case "notOpened":
-      return { amount: t(locale, "stream.editions.notOpened"), left: null };
+      // An edition sale opens beside a live 1/1; once the 1/1 is over, none was held.
+      return { amount: t(locale, entry.work.phase === "live" ? "stream.editions.notOpened" : "stream.editions.neverOpened"), left: null };
   }
 }
 
