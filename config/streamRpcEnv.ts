@@ -10,6 +10,17 @@ import { getStreamRpcUrlSetting } from "./serverEnv";
  */
 const DEFAULT_STREAM_RPC_URL = "https://sepolia.gateway.tenderly.co";
 
+/**
+ * Tried after the default when STREAM_RPC_URL is not set: the public gateways
+ * rate-limit in bursts, and this one serves log ranges up to 50,000 blocks.
+ */
+const DEFAULT_STREAM_FALLBACK_RPC_URLS: readonly string[] = ["https://ethereum-sepolia-rpc.publicnode.com"];
+
+/** The fallback RPC URLs: none when STREAM_RPC_URL names the server's own RPC. */
+export function getStreamFallbackRpcUrls(): readonly string[] {
+  return getStreamRpcUrlSetting() === undefined ? DEFAULT_STREAM_FALLBACK_RPC_URLS : [];
+}
+
 const streamRpcUrlSchema = z
   .string()
   .url("STREAM_RPC_URL must be a valid URL")

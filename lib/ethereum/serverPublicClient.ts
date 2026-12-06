@@ -3,12 +3,14 @@ import { discardResponse } from "@/lib/fetch/fetchDeadline";
 import { fetchPublicUrl, parsePublicUrl } from "@/lib/security/urlGuard";
 import {
   createPublicClient,
+  fallback,
   http,
   HttpRequestError,
   isHex,
   type CcipRequestParameters,
   type Chain,
   type Hex,
+  type FallbackTransport,
   type HttpTransport,
   type HttpTransportConfig,
   type PublicClient,
@@ -31,6 +33,8 @@ type ServerPublicClientOptions<chain extends Chain> = {
    * page that reads many contracts at once sends a few RPC requests, not dozens.
    */
   readonly multicallBatch?: boolean;
+  /** Further RPC URLs tried in turn when the first fails or rate-limits. */
+  readonly fallbackRpcUrls?: readonly string[];
 };
 
 function toGatewayError(url: string, error: unknown): HttpRequestError {
@@ -140,16 +144,27 @@ export function createServerPublicClient<const chain extends Chain>({
   retryDelay,
   onFetchRequest,
   multicallBatch = false,
-}: ServerPublicClientOptions<chain>): PublicClient<HttpTransport, chain> {
+  fallbackRpcUrls = [],
+}: ServerPublicClientOptions<chain>): PublicClient<HttpTransport | FallbackTransport, chain> {
+  const httpOf = (url: string | undefined, retries: number) =>
+    http(url, {
+      retryCount: retries,
+      ...(retryDelay === undefined ? {} : { retryDelay }),
+      ...(onFetchRequest === undefined ? {} : { onFetchRequest }),
+      timeout: timeoutMs,
+    });
+  // With fallbacks, each URL is asked once in turn and the set is retried as a whole.
+  const transport =
+    fallbackRpcUrls.length === 0
+      ? httpOf(rpcUrl, retryCount)
+      : fallback([rpcUrl, ...fallbackRpcUrls].map((url) => httpOf(url, 0)), {
+          retryCount,
+          ...(retryDelay === undefined ? {} : { retryDelay }),
+        });
   return createPublicClient({
     chain,
     ccipRead: { request: requestCcipGateway },
     ...(multicallBatch ? { batch: { multicall: true } } : {}),
-    transport: http(rpcUrl, {
-      retryCount,
-      ...(retryDelay === undefined ? {} : { retryDelay }),
-      ...(onFetchRequest === undefined ? {} : { onFetchRequest }),
-      timeout: timeoutMs,
-    }),
+    transport,
   });
 }

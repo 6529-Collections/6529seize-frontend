@@ -1,6 +1,6 @@
 import "server-only";
 
-import { getStreamRpcUrl } from "@/config/streamRpcEnv";
+import { getStreamFallbackRpcUrls, getStreamRpcUrl } from "@/config/streamRpcEnv";
 import { createServerPublicClient } from "@/lib/ethereum/serverPublicClient";
 import { sepolia } from "viem/chains";
 
@@ -10,6 +10,7 @@ function createStreamServerClient() {
   return createServerPublicClient({
     chain: sepolia,
     rpcUrl: getStreamRpcUrl(),
+    fallbackRpcUrls: getStreamFallbackRpcUrls(),
     timeoutMs: STREAM_RPC_TIMEOUT_MS,
     // Rate-limit answers come in short bursts: back off 1 s, 2 s, then 4 s.
     retryCount: 3,
