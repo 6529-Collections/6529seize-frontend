@@ -681,6 +681,8 @@ const TEXTS: Record<string, string> = {
   "6529NM-DOC-0029": "# Founding and Operating Principles\n\nPrinciples.",
   "6529NM-DOC-0296": "# The Open Museum\n\nStatement text.",
   "6529NM-DOC-0284": "# BagIt\n\nStandard text.",
+  "6529NM-DOC-0901": "# CIDOC CRM\n\nAdopted standard text.",
+  "6529NM-DOC-0902": "# A gift in the Museum's records\n\nReport text.",
 };
 
 let catalogue: Catalogue;
