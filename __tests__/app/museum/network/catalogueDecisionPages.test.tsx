@@ -331,12 +331,12 @@ describe("the vote, voter by voter", () => {
     });
     expect(
       within(section).getByText(
-        "The Wave weighs each vote by how long it stood in the 24 hours before the decision, so a vote set late counts only in part."
+        "The Wave weighs each vote by how long it stood in the twenty-four hours before the decision, so a vote set late counts only in part."
       )
     ).toBeInTheDocument();
     expect(
       within(section).getByText(
-        "The Wave stores its own total of 97,358,417 TDH; the votes in the table come to 97,358,432 TDH."
+        "The Wave's own total is 97,358,417 TDH; the votes in the table add up to 97,358,432 TDH. The Wave gives no breakdown of its total."
       )
     ).toBeInTheDocument();
     expect(
@@ -395,7 +395,7 @@ describe("the vote, voter by voter", () => {
     ).toBeInTheDocument();
     expect(
       within(section).getByText(
-        "The Wave stores its own total of 18,739,379 TDH; the votes in the table come to 18,739,373 TDH."
+        "The Wave's own total is 18,739,379 TDH; the votes in the table add up to 18,739,373 TDH. The Wave gives no breakdown of its total."
       )
     ).toBeInTheDocument();
     const first = within(section).getByRole("table", {
@@ -431,7 +431,7 @@ describe("the vote, voter by voter", () => {
     });
     expect(
       within(section).getByText(
-        "The Wave had not decided when the Museum read these votes on 6 December 2026."
+        "The Wave had not decided when the Museum read these votes on 6 December 2026; each figure is the vote as it stood then."
       )
     ).toBeInTheDocument();
     // The list and the Wave's own total agree.

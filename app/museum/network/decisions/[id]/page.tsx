@@ -286,9 +286,61 @@ function tdhText(amount: number): string {
   });
 }
 
-/** "24 hours": the span before the decision over which the Wave averages each vote. */
+const ONES = [
+  "",
+  "one",
+  "two",
+  "three",
+  "four",
+  "five",
+  "six",
+  "seven",
+  "eight",
+  "nine",
+  "ten",
+  "eleven",
+  "twelve",
+  "thirteen",
+  "fourteen",
+  "fifteen",
+  "sixteen",
+  "seventeen",
+  "eighteen",
+  "nineteen",
+] as const;
+const TENS = [
+  "",
+  "",
+  "twenty",
+  "thirty",
+  "forty",
+  "fifty",
+  "sixty",
+  "seventy",
+  "eighty",
+  "ninety",
+] as const;
+
+/** A whole number from 1 to 99 in words, as the house style writes numbers in prose. */
+function numberInWords(value: number): string {
+  if (value < 20) return ONES[value]!;
+  const ones = ONES[value % 10]!;
+  return ones === ""
+    ? TENS[Math.floor(value / 10)]!
+    : `${TENS[Math.floor(value / 10)]!}-${ones}`;
+}
+
+/**
+ * "twenty-four hours": the span before the decision over which the Wave
+ * averages each vote, in words for a whole number of hours below a hundred,
+ * else in figures.
+ */
 function timeLockText(milliseconds: number): string {
-  return formatNumber(locale, milliseconds / 3_600_000, {
+  const hours = milliseconds / 3_600_000;
+  if (Number.isInteger(hours) && hours >= 1 && hours < 100) {
+    return hours === 1 ? "hour" : `${numberInWords(hours)} hours`;
+  }
+  return formatNumber(locale, hours, {
     style: "unit",
     unit: "hour",
     unitDisplay: "long",
