@@ -169,6 +169,55 @@ function guideRank(path: string | null): number {
   return rank === -1 ? GUIDE_ORDER.length : rank;
 }
 
+/** Where an essay with its own page goes on the Essays page. */
+type Bucket = "collection" | "guide" | "intro" | "study" | "more";
+
+function ownPageBucket(text: CatalogueText): Bucket {
+  const section = essaySectionOf(text);
+  if (section !== "research") return section;
+  if (text.path !== null && RESEARCH_INTRO_PATH.test(text.path)) return "intro";
+  if (text.path !== null && STUDY_PATH.test(text.path)) return "study";
+  return "more";
+}
+
+interface KeptText {
+  readonly text: CatalogueText;
+  /** The place on its page that holds it. */
+  readonly href: string;
+  /** That page's title. */
+  readonly within: string;
+}
+
+/** Texts kept on acquisition and series pages, each with the place that holds it. */
+function textsKeptElsewhere(
+  catalogue: Pick<Catalogue, "acquisitions" | "series">
+): KeptText[] {
+  const kept: KeptText[] = [];
+  for (const acquisition of catalogue.acquisitions) {
+    const within = acquisition.title;
+    acquisition.texts.forEach((text, index) =>
+      kept.push({ text, href: `${acquisition.href}#text-${index + 1}`, within })
+    );
+    acquisition.records.forEach((line, index) => {
+      if (line.text === null) return;
+      kept.push({
+        text: line.text,
+        href: `${acquisition.href}#record-${index + 1}`,
+        within,
+      });
+    });
+  }
+  for (const series of catalogue.series) {
+    if (series.essay === null) continue;
+    kept.push({
+      text: series.essay,
+      href: `${series.href}#about`,
+      within: series.title,
+    });
+  }
+  return kept;
+}
+
 /**
  * The Essays page in three sections: essays on the Collection (including
  * those kept on acquisition and series pages, linked where they are),
@@ -178,82 +227,61 @@ export function essaySections(
   catalogue: Pick<Catalogue, "essays" | "acquisitions" | "series">
 ): EssaySections {
   const seen = new Set<string>();
-  const once = (key: string) => {
-    if (seen.has(key)) return false;
-    seen.add(key);
-    return true;
-  };
-  const collection: EssayEntry[] = [];
-  const guides: { readonly entry: EssayEntry; readonly path: string | null }[] =
-    [];
-  const studies: EssayEntry[] = [];
-  const more: EssayEntry[] = [];
-  let intro: EssayEntry | null = null;
+  const buckets: Record<
+    Bucket,
+    { readonly entry: EssayEntry; readonly path: string | null }[]
+  > = { collection: [], guide: [], intro: [], study: [], more: [] };
 
   for (const essay of sortEssays(catalogue.essays)) {
     const { text } = essay;
-    if (!once(text.proof.subjectId)) continue;
-    const entry: EssayEntry = {
-      key: text.proof.subjectId,
-      title: essay.title,
-      href: essay.href,
-      summary: summaryOf(text),
-      within: null,
-      published: essayPublishedOn(essay),
-    };
-    const section = essaySectionOf(text);
-    if (section === "collection") collection.push(entry);
-    else if (section === "guide") guides.push({ entry, path: text.path });
-    else if (text.path !== null && RESEARCH_INTRO_PATH.test(text.path))
-      intro = entry;
-    else if (text.path !== null && STUDY_PATH.test(text.path))
-      studies.push({ ...entry, title: studyTitle(essay.title) });
-    else more.push(entry);
-  }
-
-  for (const acquisition of catalogue.acquisitions) {
-    const kept = (text: CatalogueText, anchor: string) => {
-      if (!isCollectionEssay(text) || !once(text.proof.subjectId)) return;
-      collection.push({
+    if (seen.has(text.proof.subjectId)) continue;
+    seen.add(text.proof.subjectId);
+    const bucket = ownPageBucket(text);
+    buckets[bucket].push({
+      entry: {
         key: text.proof.subjectId,
-        title: text.title,
-        href: `${acquisition.href}#${anchor}`,
+        title: bucket === "study" ? studyTitle(essay.title) : essay.title,
+        href: essay.href,
         summary: summaryOf(text),
-        within: acquisition.title,
-        published: null,
-      });
-    };
-    acquisition.texts.forEach((text, index) => kept(text, `text-${index + 1}`));
-    acquisition.records.forEach((line, index) => {
-      if (line.text !== null) kept(line.text, `record-${index + 1}`);
+        within: null,
+        published: essayPublishedOn(essay),
+      },
+      path: text.path,
     });
   }
 
-  for (const series of catalogue.series) {
-    const text = series.essay;
-    if (text === null || !isCollectionEssay(text)) continue;
-    if (!once(text.proof.subjectId)) continue;
-    collection.push({
-      key: text.proof.subjectId,
-      title: text.title,
-      href: `${series.href}#about`,
-      summary: summaryOf(text),
-      within: series.title,
-      published: null,
+  for (const { text, href, within } of textsKeptElsewhere(catalogue)) {
+    if (!isCollectionEssay(text) || seen.has(text.proof.subjectId)) continue;
+    seen.add(text.proof.subjectId);
+    buckets.collection.push({
+      entry: {
+        key: text.proof.subjectId,
+        title: text.title,
+        href,
+        summary: summaryOf(text),
+        within,
+        published: null,
+      },
+      path: text.path,
     });
   }
 
   const byTitle = (left: EssayEntry, right: EssayEntry) =>
     compareLocalized(locale, left.title, right.title);
+  const entries = (bucket: Bucket) => buckets[bucket].map((item) => item.entry);
   return {
-    collection,
-    guides: guides
+    collection: entries("collection"),
+    guides: [...buckets.guide]
       .sort(
         (left, right) =>
           guideRank(left.path) - guideRank(right.path) ||
           byTitle(left.entry, right.entry)
       )
       .map((guide) => guide.entry),
-    research: { intro, studies: studies.sort(byTitle), more },
+    research: {
+      intro: buckets.intro[0]?.entry ?? null,
+      studies: entries("study").sort(byTitle),
+      more: entries("more"),
+    },
   };
 }
