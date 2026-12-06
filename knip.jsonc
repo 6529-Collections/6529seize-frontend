@@ -75,6 +75,11 @@
       "generated/**": ["exports", "types", "enumMembers"], // ignore only these issue kinds
       // wasm-bindgen glue of the MLS module (scripts/build-mls-wasm.cjs).
       "lib/e2ee/wasm/generated/**": ["exports", "types"],
+      // SLH-DSA device-approval signer, its worker and the wasm-bindgen glue
+      // (scripts/build-pq-wasm.cjs). No app code imports the signer yet; its
+      // Jest test, which Knip excludes, is the consumer until device
+      // approval uses it.
+      "lib/e2ee/pq/**": ["files", "exports", "types"],
       // A copy of the @6529-collections/provenance-core package (lib/provenance-core/README.md):
       // its whole public API is kept, used here or not, until the npm package replaces the copy.
       "lib/provenance-core/**": ["files", "exports", "types"],

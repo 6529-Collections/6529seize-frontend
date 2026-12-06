@@ -5,11 +5,13 @@ import path from "node:path";
 import { unstable_getResponseFromNextConfig } from "next/experimental/testing/server";
 import { publicEnvSchema } from "@/config/env.schema";
 import { sharedConfig } from "@/config/nextConfig";
+import { PQ_WASM_MANIFEST } from "@/lib/e2ee/pq/wasm/manifest";
 import { MLS_WASM_MANIFEST } from "@/lib/e2ee/wasm/manifest";
 
 const IMMUTABLE = "public, max-age=31536000, immutable";
 const PUBLIC_E2EE_DIR = path.join(process.cwd(), "public", "e2ee");
-const HASHED_NAME = /^mls-wasm-([0-9a-f]{16})\.wasm$/u;
+const HASHED_NAME = /^(?:mls|pq)-wasm-([0-9a-f]{16})\.wasm$/u;
+const MODULE_FILES = [MLS_WASM_MANIFEST.file, PQ_WASM_MANIFEST.file];
 
 const baseEnv = {
   NODE_ENV: "production",
@@ -33,8 +35,10 @@ function getResponse(
 
 describe("encrypted-messages module cache policy", () => {
   it("ships only content-hashed files in public/e2ee", () => {
-    const files = readdirSync(PUBLIC_E2EE_DIR);
-    expect(files).toEqual([path.basename(MLS_WASM_MANIFEST.file)]);
+    const files = readdirSync(PUBLIC_E2EE_DIR).sort();
+    expect(files).toEqual(
+      MODULE_FILES.map((file) => path.basename(file)).sort()
+    );
     for (const file of files) {
       const match = HASHED_NAME.exec(file);
       expect(match).not.toBeNull();
@@ -46,28 +50,38 @@ describe("encrypted-messages module cache policy", () => {
     }
   });
 
-  it.each(["production", "development"] as const)(
-    "serves the hashed module immutable for a year (NODE_ENV=%s)",
-    async (nodeEnv) => {
-      const response = await getResponse(MLS_WASM_MANIFEST.file, {
-        NODE_ENV: nodeEnv,
-      });
+  it.each(
+    MODULE_FILES.flatMap((file) =>
+      (["production", "development"] as const).map(
+        (nodeEnv) => [file, nodeEnv] as const
+      )
+    )
+  )(
+    "serves the hashed module %s immutable for a year (NODE_ENV=%s)",
+    async (file, nodeEnv) => {
+      const response = await getResponse(file, { NODE_ENV: nodeEnv });
       expect(response.headers.get("cache-control")).toBe(IMMUTABLE);
     }
   );
 
-  it("keeps the security headers on the module", async () => {
-    const response = await getResponse(MLS_WASM_MANIFEST.file);
-    expect(response.headers.get("x-content-type-options")).toBe("nosniff");
-    expect(response.headers.get("content-security-policy")).toContain(
-      "default-src 'none'"
-    );
-  });
+  it.each(MODULE_FILES)(
+    "keeps the security headers on the module %s",
+    async (file) => {
+      const response = await getResponse(file);
+      expect(response.headers.get("x-content-type-options")).toBe("nosniff");
+      expect(response.headers.get("content-security-policy")).toContain(
+        "default-src 'none'"
+      );
+    }
+  );
 
   it.each([
     "/e2ee",
     "/e2ee/mls-wasm.wasm",
     "/e2ee/mls-wasm-latest.wasm",
+    "/e2ee/pq-wasm.wasm",
+    "/e2ee/xpq-wasm-c5dc4d96a05d6406.wasm",
+    "/e2ee/mlspq-wasm-c5dc4d96a05d6406.wasm",
     "/e2ee/other-c5dc4d96a05d6406.wasm",
     "/e2ee/nested/mls-wasm-c5dc4d96a05d6406.wasm",
     "/messages/encrypted",

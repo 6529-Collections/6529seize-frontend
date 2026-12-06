@@ -16,8 +16,8 @@ import {
 
 const PUBLIC_DIR = path.join(process.cwd(), "public");
 const APP_DIR = path.join(process.cwd(), "app");
-// Generated before dev/build (pdfjs) or by build:mls-wasm (e2ee), and handled
-// by their own segment prefixes.
+// Generated before dev/build (pdfjs) or by build:mls-wasm and build:pq-wasm
+// (e2ee), and handled by their own segment prefixes.
 const GENERATED_PUBLIC_DIRECTORIES = new Set(["pdfjs", "e2ee"]);
 const IMAGE_FILE_PATTERN = /\.(?:jpe?g|png|gif|svg|webp)$/i;
 

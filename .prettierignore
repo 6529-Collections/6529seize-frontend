@@ -11,6 +11,7 @@ build
 generated
 *.generated.*
 native/mls-wasm/target
+native/pq-wasm/target
 # Exact payload and text bytes, hashed by the on-chain Museum tests.
 __tests__/fixtures/museum-onchain-profile/payloads
 __tests__/fixtures/museum-onchain-profile/texts
